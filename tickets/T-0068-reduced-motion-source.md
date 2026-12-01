@@ -1,5 +1,5 @@
 ---
-id: T-new
+id: T-0068
 title: One source for reduced motion (OS preference, saved setting, registry)
 kind: bug
 status: draft

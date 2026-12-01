@@ -1,5 +1,5 @@
 ---
-id: T-new
+id: T-0067
 title: Show speaker display names in DialogueBox instead of raw speaker ids
 kind: bug
 status: draft
