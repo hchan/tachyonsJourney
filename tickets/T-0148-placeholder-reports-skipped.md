@@ -2,7 +2,7 @@
 id: T-0148
 title: Placeholder mini-game reports skipped with a coming-soon message
 kind: bug
-status: review
+status: done
 chapter: all
 parent: none
 size: S
