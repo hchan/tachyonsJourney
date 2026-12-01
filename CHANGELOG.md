@@ -87,3 +87,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - GPU config loader and redaction helper
 - SynthHost review fixes
 - ThreeHost pixel budget
+- Responsive DOM CSS and portrait hint
