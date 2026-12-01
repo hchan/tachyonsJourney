@@ -144,3 +144,15 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Reachable platformer levels for ch03 and ch08
 - Story and set-piece overlays live in the UI root and scale; Big Bang teardown no longer throws (T-0275)
 - Zone, Timing and Dodge use the shared miss panel
+- Director.startMiniGame for dev jump and QA
+- Chapter pads follow the Director flow
+- PlatformerGame scene for ch03 and ch08
+- Credits mark every non-cleared licence row
+- GPU exec line works under PowerShell
+- Platformer respawn follows moving platforms
+- Ticket-file library for CI tools
+- Prune tool lists and removes merged worktrees
+- CI tests no longer use os.tmpdir
+- pc-secrets catches CGNAT, mesh-VPN and local hostnames
+- FatalMessage re-shows after its root is detached
+- Title backdrop survives fast restart and mount failure

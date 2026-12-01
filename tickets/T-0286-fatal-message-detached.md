@@ -2,7 +2,7 @@
 id: T-0286
 title: FatalMessage re-shows if its cached root was detached
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
