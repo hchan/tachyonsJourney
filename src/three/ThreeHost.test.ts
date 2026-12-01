@@ -41,6 +41,10 @@ class RecordingRenderer implements RendererLike {
   sizes: Array<[number, number, boolean | undefined]> = [];
   renders: Array<[THREE.Object3D, THREE.Camera]> = [];
   disposed = 0;
+  contextLost = 0;
+  forceContextLoss(): void {
+    this.contextLost++;
+  }
   setPixelRatio(ratio: number): void {
     this.pixelRatio = ratio;
   }
@@ -178,6 +182,18 @@ describe('PlanetStage', () => {
     expect(a.planet.rotation.y).toBeCloseTo(planetAngle(30_000, 2, false), 10);
     a.dispose();
     b.dispose();
+  });
+
+  it('switches reduced motion at runtime without a jump', () => {
+    const stage = new PlanetStage(THREE);
+    stage.update(0);
+    stage.update(10_000);
+    const before = stage.planet.rotation.y;
+    stage.reducedMotion = true;
+    stage.update(20_000);
+    const gained = stage.planet.rotation.y - before;
+    expect(gained).toBeCloseTo(planetAngle(10_000, 2, true), 10);
+    stage.dispose();
   });
 
   it('turns slower with reduced motion', () => {
@@ -335,5 +351,88 @@ describe('ThreeHost', () => {
     });
     expect(host.isDestroyed).toBe(false);
     host.destroy();
+  });
+
+  it('mountForScene twice for one stage leaves a single shutdown hook', async () => {
+    const { host } = await setup();
+    const sceneEvents = new EventEmitter();
+    const stage = new CountingStage(THREE);
+    host.mountForScene(sceneEvents, stage);
+    host.mountForScene(sceneEvents, stage);
+    expect(listenerTotal(sceneEvents)).toBe(1);
+    sceneEvents.emit(SCENE_SHUTDOWN);
+    expect(stage.isDisposed).toBe(true);
+    expect(listenerTotal(sceneEvents)).toBe(0);
+    host.destroy();
+  });
+
+  it('loses the GPU context on destroy and destroys itself when the game does', async () => {
+    const { game, host, renderers } = await setup();
+    const stage = new PlanetStage(THREE);
+    host.mountForScene(new EventEmitter(), stage);
+    game.events.emit(GameEvent.Destroy);
+    expect(host.isDestroyed).toBe(true);
+    expect(stage.isDisposed).toBe(true);
+    expect(renderers[0]!.contextLost).toBe(1);
+    expect(renderers[0]!.disposed).toBe(1);
+    expect(listenerTotal(game.events)).toBe(0);
+  });
+});
+
+describe('ThreeHost disposal fixes', () => {
+  it('returns renderer memory to baseline when a PlanetStage scene shuts down', async () => {
+    const { host, renderers } = await setup();
+    const memory = renderers[0]!.info.memory as { geometries: number; textures: number };
+    const sceneEvents = new EventEmitter();
+    const stage = new PlanetStage(THREE);
+    // Fake renderer bookkeeping: GPU resources count up on upload, down on dispose.
+    memory.geometries += 1;
+    memory.textures += 1;
+    stage.planet.geometry.addEventListener('dispose', () => (memory.geometries -= 1));
+    const mat = stage.planet.material as THREE.MeshStandardMaterial;
+    mat.map!.addEventListener('dispose', () => (memory.textures -= 1));
+    host.mountForScene(sceneEvents, stage);
+    expect(memory).toEqual({ geometries: 1, textures: 1 });
+    sceneEvents.emit(SCENE_SHUTDOWN);
+    expect(memory).toEqual({ geometries: 0, textures: 0 });
+    expect(stage.isDisposed).toBe(true);
+    host.destroy();
+  });
+
+  it('mountForScene twice for one stage leaves a single shutdown hook', async () => {
+    const { host } = await setup();
+    const a = new EventEmitter();
+    const b = new EventEmitter();
+    const stage = new CountingStage(THREE);
+    host.mountForScene(a, stage);
+    host.mountForScene(b, stage);
+    expect(listenerTotal(a)).toBe(0);
+    expect(listenerTotal(b)).toBe(1);
+    host.destroy();
+  });
+
+  it('destroy forces context loss, and game destroy destroys the host', async () => {
+    const { game, host, renderers } = await setup();
+    game.events.emit(GameEvent.Destroy);
+    expect(host.isDestroyed).toBe(true);
+    expect(renderers[0]!.contextLost).toBe(1);
+    expect(renderers[0]!.disposed).toBe(1);
+    expect(listenerTotal(game.events)).toBe(0);
+  });
+
+  it('PlanetStage reduced motion can change at runtime without a jump', () => {
+    const stage = new PlanetStage(THREE);
+    stage.update(0);
+    stage.update(10_000);
+    const before = stage.planet.rotation.y;
+    stage.setReducedMotion(true);
+    stage.update(10_000);
+    expect(stage.planet.rotation.y).toBeCloseTo(before, 10);
+    stage.update(15_000);
+    expect(stage.planet.rotation.y - before).toBeCloseTo(
+      planetAngle(5000, 2, false) * REDUCED_MOTION_FACTOR,
+      10,
+    );
+    stage.dispose();
   });
 });

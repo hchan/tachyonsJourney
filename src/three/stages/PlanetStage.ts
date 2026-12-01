@@ -92,8 +92,10 @@ export class PlanetStage extends ThreeStage {
   readonly planet: THREE.Mesh;
 
   private readonly turnsPerMinute: number;
-  private readonly reducedMotion: boolean;
-  private startMs: number | null = null;
+  /** Changeable at runtime; takes effect from the next update without a jump. */
+  reducedMotion: boolean;
+  private lastMs: number | null = null;
+  private angle = 0;
 
   constructor(three: ThreeModule, options: PlanetOptions = {}) {
     super(three);
@@ -132,12 +134,17 @@ export class PlanetStage extends ThreeStage {
     this.scene.add(this.planet, sun, ambient);
   }
 
+  /** Reduced motion can change while the stage is shown; the spin slows without a jump. */
+  setReducedMotion(reduced: boolean): void {
+    this.reducedMotion = reduced;
+  }
+
   override update(timeMs: number): void {
-    if (this.startMs === null) this.startMs = timeMs;
-    this.planet.rotation.y = planetAngle(
-      timeMs - this.startMs,
-      this.turnsPerMinute,
-      this.reducedMotion,
-    );
+    // Accumulate the angle from elapsed time so the speed can change without a jump.
+    const dt = this.lastMs === null ? 0 : Math.max(0, timeMs - this.lastMs);
+    this.lastMs = timeMs;
+    this.angle =
+      (this.angle + planetAngle(dt, this.turnsPerMinute, this.reducedMotion)) % (Math.PI * 2);
+    this.planet.rotation.y = this.angle;
   }
 }

@@ -23,6 +23,7 @@ export const GameEvent = {
   PostStep: 'poststep',
   Hidden: 'hidden',
   Visible: 'visible',
+  Destroy: 'destroy',
 } as const;
 
 /** Phaser scale manager event names (Phaser.Scale.Events). */
@@ -83,6 +84,8 @@ export interface RendererLike {
   setSize(width: number, height: number, updateStyle?: boolean): void;
   render(scene: THREE.Object3D, camera: THREE.Camera): void;
   dispose(): void;
+  /** Releases the GPU context (WebGLRenderer has it). */
+  forceContextLoss?(): void;
 }
 
 /** Where the back canvas lives and how big the Phaser canvas is. */
@@ -165,6 +168,7 @@ export class ThreeHost {
     game.events.on(GameEvent.PostStep, this.onStep);
     game.events.on(GameEvent.Hidden, this.onHidden);
     game.events.on(GameEvent.Visible, this.onVisible);
+    game.events.on(GameEvent.Destroy, this.onGameDestroy);
     game.scale.on(ScaleEvent.Resize, this.onResize);
     game.scale.on(ScaleEvent.OrientationChange, this.onResize);
     this.sync();
@@ -203,6 +207,8 @@ export class ThreeHost {
    */
   mountForScene(sceneEvents: OnceEmitterLike, stage: ThreeStage): void {
     this.mount(stage);
+    const old = this.sceneHooks.get(stage);
+    if (old) old.events.off(SCENE_SHUTDOWN, old.fn);
     const fn = (): void => {
       this.sceneHooks.delete(stage);
       this.unmount(stage);
@@ -254,9 +260,11 @@ export class ThreeHost {
     this.game.events.off(GameEvent.PostStep, this.onStep);
     this.game.events.off(GameEvent.Hidden, this.onHidden);
     this.game.events.off(GameEvent.Visible, this.onVisible);
+    this.game.events.off(GameEvent.Destroy, this.onGameDestroy);
     this.game.scale.off(ScaleEvent.Resize, this.onResize);
     this.game.scale.off(ScaleEvent.OrientationChange, this.onResize);
     this.view.detach(this.renderer.domElement);
+    this.renderer.forceContextLoss?.();
     this.renderer.dispose();
     this.destroyed = true;
     hosts.delete(this.game);
@@ -278,6 +286,10 @@ export class ThreeHost {
   private readonly onVisible = (): void => {
     this.paused = false;
     this.sync();
+  };
+
+  private readonly onGameDestroy = (): void => {
+    this.destroy();
   };
 
   private readonly onResize = (): void => {
