@@ -333,3 +333,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 1 gets a new spin-matching mini-game where you copy, then mirror, a partner's spin with the arrow keys or buttons. (T-0423)
 - StoryScene shows the chapter's 3D stage (re-land of T-0427). (T-0472)
 - Chapters 5 and 7 now end with a short story beat after the mini-game, chapter 7 explains the real controls, and both chapters get a backdrop and characters. (T-0467)
+- Added the pure, seeded rules for the Starlight Barcode game: element line tables, a mystery star, a judge and a hint. (T-0451)
