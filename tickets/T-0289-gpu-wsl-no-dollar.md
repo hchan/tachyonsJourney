@@ -2,7 +2,7 @@
 id: T-0289
 title: WSL exec line works under PowerShell (no $ in the remote command)
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 size: S

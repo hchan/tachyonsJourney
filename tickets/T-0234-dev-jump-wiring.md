@@ -6,7 +6,7 @@ status: ready
 chapter: none
 size: S
 model: sonnet
-depends: [T-0088, T-0233]
+depends: [T-0088, T-0233, T-0276]
 files: [src/main.ts]
 ---
 

@@ -207,6 +207,22 @@ export class Director {
     return true;
   }
 
+  /**
+   * Dev/QA entry: plays one chapter's mini-game step, then returns to the Title.
+   * Never touches the save. False for an unknown or placeholder chapter, or one with no mini-game.
+   */
+  startMiniGame(id: ChapterId): boolean {
+    const chapter = this.chapters.find((c) => c.id === id);
+    if (chapter === undefined || chapter.status === 'placeholder') return false;
+    const stepIndex = chapter.steps.findIndex((s) => s.kind === 'minigame');
+    const step = chapter.steps[stepIndex];
+    if (step === undefined) return false;
+    this.replay = null;
+    this.announced = null;
+    this.play(chapter, step, stepIndex, () => this.exitToTitle());
+    return true;
+  }
+
   private showReplay(stepIndex: number): void {
     const chapter = this.replay;
     const step = chapter?.steps[stepIndex];
