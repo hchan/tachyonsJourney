@@ -2,7 +2,7 @@
 id: T-0097
 title: Privacy note page, noscript message and page meta for the public build
 kind: task
-status: review
+status: done
 chapter: none
 parent: T-0090
 size: S
