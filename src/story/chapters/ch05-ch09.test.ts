@@ -89,4 +89,16 @@ describe('corrected science', () => {
     expect(t).toContain('cosmological constant');
     expect(t).toContain('static');
   });
+
+  it('ch09 pins the 2 : 5 target in howToPlay and keeps the game rule out of the fact cards', () => {
+    const ch = chapterById('ch09-smartest-man');
+    expect(ch?.miniGame?.howToPlay).toBe(
+      'Add 2 dark matter for every 5 dark energy. Then press Mix it.',
+    );
+    expect(ch?.miniGame?.mission).toBe('Mix pull and push until the meter balances.');
+    expect(ch?.facts.some((f) => f.id === 'ch09.fact.ratio-game')).toBe(false);
+    const real = ch?.facts.find((f) => f.id === 'ch09.fact.ratio-real');
+    expect(real?.tag).toBe('established');
+    expect(real?.body).toContain('2 : 5');
+  });
 });

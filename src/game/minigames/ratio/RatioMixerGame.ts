@@ -12,8 +12,7 @@ export const STANDALONE_INIT: MiniGameInit = {
   spec: {
     id: 'ch09.game',
     family: 'ratio-mixer',
-    mission:
-      'Mix dark matter (unseen stuff that pulls) and dark energy (a mystery push) until they balance.',
+    mission: 'Mix pull and push until the meter balances.',
     howToPlay: 'Add 2 dark matter for every 5 dark energy. Then press Mix it.',
     hint: 'Add a little at a time and watch the balance. You can try again as often as you like.',
   },
@@ -191,6 +190,11 @@ export class RatioMixerGame extends MiniGameScene {
     keysNote.style.cssText = 'margin:0 auto 6px;font-size:14px;';
     keysNote.textContent = 'Keys: M and N change the pull. E and R change the push. Enter = mix.';
 
+    const ruleNote = document.createElement('p');
+    ruleNote.setAttribute('data-ratio-rule', '');
+    ruleNote.style.cssText = 'margin:0 auto 6px;font-size:14px;';
+    ruleNote.textContent = 'This balance is a game rule, not a measurement.';
+
     const mk = (label: string, fn: () => void): HTMLButtonElement => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -209,7 +213,7 @@ export class RatioMixerGame extends MiniGameScene {
     ];
     this.mixBtn = mk('Mix it', () => this.check());
     const hint = mk('Hint', () => this.say(this.miniInit.spec.hint));
-    controls.append(counts, keysNote, ...buttons, this.mixBtn, hint);
+    controls.append(counts, keysNote, ruleNote, ...buttons, this.mixBtn, hint);
     root.append(msg, controls);
     this.controls = controls;
     this.mountOverlay(root);

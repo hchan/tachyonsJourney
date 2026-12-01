@@ -106,18 +106,22 @@ describe('RatioMixerGame', () => {
     expect(STANDALONE_INIT.spec.howToPlay).toBe(spec?.howToPlay);
     expect(STANDALONE_INIT.spec.mission).toBe(spec?.mission);
     expect(spec?.howToPlay).toBe('Add 2 dark matter for every 5 dark energy. Then press Mix it.');
-    expect(spec?.mission).toBe(
-      'Mix dark matter (unseen stuff that pulls) and dark energy (a mystery push) until they balance.',
-    );
+    expect(spec?.mission).toBe('Mix pull and push until the meter balances.');
   });
 
-  it('splits the ratio fact into a game rule and a real fact, both in the steps', () => {
-    const tag = (id: string) => ch09.facts.find((f) => f.id === id)?.tag;
-    expect(tag('ch09.fact.ratio-game')).toBe('what-if');
-    expect(tag('ch09.fact.ratio-real')).toBe('established');
-    expect(tag('ch09.fact.ratio')).toBeUndefined();
-    const ids = ch09.steps.flatMap((s) => (s.kind === 'facts' ? s.factIds : []));
-    expect(ids).toContain('ch09.fact.ratio-game');
-    expect(ids).toContain('ch09.fact.ratio-real');
+  it('moves the game rule into the mixer help text, leaving only the real-mix fact card', () => {
+    start();
+    type N = { attrs: Record<string, string>; textContent: string; children: N[] };
+    const find = (n: N): N | undefined =>
+      'data-ratio-rule' in n.attrs ? n : n.children.map(find).find(Boolean);
+    const rule = find(h.scene['root'] as unknown as N);
+    expect(rule?.textContent).toBe('This balance is a game rule, not a measurement.');
+    const ids = ch09.facts.map((f) => f.id);
+    expect(ids).not.toContain('ch09.fact.ratio-game');
+    expect(ch09.facts.find((f) => f.id === 'ch09.fact.ratio-real')?.tag).toBe('established');
+    expect(ch09.facts.find((f) => f.id === 'ch09.fact.ratio')).toBeUndefined();
+    const stepIds = ch09.steps.flatMap((s) => (s.kind === 'facts' ? s.factIds : []));
+    expect(stepIds).not.toContain('ch09.fact.ratio-game');
+    expect(stepIds).toContain('ch09.fact.ratio-real');
   });
 });

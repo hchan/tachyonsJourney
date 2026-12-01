@@ -18,7 +18,7 @@ export const ch09: Chapter = {
     { kind: 'facts', factIds: ['ch09.fact.relativity', 'ch09.fact.static', 'ch09.fact.blunder'] },
     { kind: 'minigame', miniGameId: 'ch09.game' },
     { kind: 'story', beatId: 'ch09.after' },
-    { kind: 'facts', factIds: ['ch09.fact.dark', 'ch09.fact.ratio-game', 'ch09.fact.ratio-real'] },
+    { kind: 'facts', factIds: ['ch09.fact.dark', 'ch09.fact.ratio-real'] },
   ],
   beats: [
     {
@@ -100,12 +100,6 @@ export const ch09: Chapter = {
       tag: 'established',
     },
     {
-      id: 'ch09.fact.ratio-game',
-      title: 'The mixing game',
-      body: 'In the game, a 2 : 5 mix of dark matter to dark energy keeps the pull and the push even. That balance is a game rule, not a measurement.',
-      tag: 'what-if',
-    },
-    {
       id: 'ch09.fact.ratio-real',
       title: 'The real mix',
       body: 'In the real universe today, the mix is close to 2 : 5 too (Planck, 2018). But it is not balanced. The push is winning, so the universe is spreading out faster and faster.',
@@ -115,8 +109,7 @@ export const ch09: Chapter = {
   miniGame: {
     id: 'ch09.game',
     family: 'ratio-mixer',
-    mission:
-      'Mix dark matter (unseen stuff that pulls) and dark energy (a mystery push) until they balance.',
+    mission: 'Mix pull and push until the meter balances.',
     howToPlay: 'Add 2 dark matter for every 5 dark energy. Then press Mix it.',
     hint: 'Add a little at a time and watch the balance. You can try again as often as you like.',
   },
