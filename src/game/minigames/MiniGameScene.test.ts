@@ -93,3 +93,54 @@ describe('mountOverlay pointer-events', () => {
     expect(panel).toMatch(/box-sizing:border-box/);
   });
 });
+
+describe('sound cue events', () => {
+  function cued() {
+    const cues: string[] = [];
+    const flow = new MiniGameFlow(init, () => {}, (id) => cues.push(id));
+    return { cues, flow };
+  }
+
+  it('emits one cue per outcome and none once finished', () => {
+    const a = cued();
+    a.flow.fail();
+    a.flow.fail();
+    a.flow.skip();
+    a.flow.skip();
+    a.flow.fail();
+    a.flow.win();
+    expect(a.cues).toEqual(['fail', 'fail', 'skip']);
+
+    const b = cued();
+    b.flow.win();
+    b.flow.win();
+    b.flow.fail();
+    expect(b.cues).toEqual(['success']);
+  });
+
+  it('is silent for a refused skip and for unavailable()', () => {
+    const a = cued();
+    a.flow.skip();
+    a.flow.fail();
+    a.flow.skip();
+    expect(a.cues).toEqual(['fail']);
+    const b = cued();
+    b.flow.unavailable();
+    expect(b.cues).toEqual([]);
+  });
+
+  it('the scene emits SOUND_CUE_EVENT on game.events', async () => {
+    const { SOUND_CUE_EVENT } = await import('../../core/audio/cueEvents');
+    const emitted: unknown[][] = [];
+    class Probe extends (MiniGameScene as unknown as new () => Record<string, unknown>) {}
+    const scene = Object.assign(new Probe(), {
+      game: { events: { emit: (...a: unknown[]) => emitted.push(a) } },
+      events: { once: () => {}, emit: () => {} },
+    }) as unknown as { init(d: unknown): void; win(): void; fail(): boolean };
+    scene.init({ init });
+    scene.fail();
+    scene.win();
+    scene.win();
+    expect(emitted).toEqual([[SOUND_CUE_EVENT, 'fail'], [SOUND_CUE_EVENT, 'success']]);
+  });
+});
