@@ -6,6 +6,11 @@ import { isMuted } from '../../core/settings';
 import type { Settings } from '../../story/types';
 import { connectCueRouter, type CueRouter, type CueRouterOptions } from './cueRouter';
 import { connectPadRouter, type PadFlowEvent, type PadRouter } from './padRouter';
+import {
+  createSoundCaption,
+  type SoundCaption,
+  type SoundCaptionOptions,
+} from '../ui/SoundCaption';
 import { SynthHost, type AudioContextLike } from './SynthHost';
 
 /** Registry key that holds the SynthHost. */
@@ -35,6 +40,8 @@ export interface ConnectSynthOptions {
     /** When present, chapter pads follow the flow. */
     onFlowChange?(fn: (e: PadFlowEvent) => void): () => void;
   };
+  /** When present, cues are captioned in this UI root (`uiRootFor(game).el`). */
+  captions?: Pick<SoundCaptionOptions, 'doc' | 'parent'>;
   createContext: () => AudioContextLike;
 }
 
@@ -48,6 +55,7 @@ export function connectSynth({
   game,
   doc,
   director,
+  captions,
   createContext,
 }: ConnectSynthOptions): SynthConnection {
   let ctx: AudioContextLike | null = null;
@@ -77,6 +85,7 @@ export function connectSynth({
   const padRouter: PadRouter | null = director.onFlowChange
     ? connectPadRouter({ director: { onFlowChange: (fn) => director.onFlowChange!(fn) }, synth })
     : null;
+  const caption: SoundCaption | null = captions ? createSoundCaption({ ...captions, synth }) : null;
 
   let listening = true;
   const removeListeners = (): void => {
@@ -105,6 +114,7 @@ export function connectSynth({
       removeListeners();
       router?.destroy();
       padRouter?.destroy();
+      caption?.destroy();
       stopSettings();
       synth.destroy();
     },

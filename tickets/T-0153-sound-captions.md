@@ -2,7 +2,7 @@
 id: T-0153
 title: Captions for cue sounds
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 size: S

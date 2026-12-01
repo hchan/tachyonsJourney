@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { CAPTION_HOLD_MS, createSoundCaption } from './SoundCaption';
+
+function setup() {
+  const el = {
+    textContent: '' as string | null,
+    className: '',
+    style: { cssText: '' },
+    attrs: {} as Record<string, string>,
+    removed: false,
+    setAttribute(k: string, v: string) {
+      this.attrs[k] = v;
+    },
+    remove() {
+      this.removed = true;
+    },
+  };
+  const appended: unknown[] = [];
+  const listeners = new Set<(r: { caption: string }) => void>();
+  let t = 0;
+  let pending: (() => void) | null = null;
+  const cap = createSoundCaption({
+    doc: { createElement: () => el },
+    parent: { append: (...n) => appended.push(...n) },
+    synth: {
+      onCue: (fn) => {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+    },
+    now: () => t,
+    setTimer: (fn) => {
+      pending = fn;
+      return 1;
+    },
+    clearTimer: () => {
+      pending = null;
+    },
+  });
+  const cue = (caption: string) => listeners.forEach((f) => f({ caption }));
+  return {
+    el,
+    appended,
+    listeners,
+    cap,
+    cue,
+    advance: (ms: number) => (t += ms),
+    fire: () => pending?.(),
+  };
+}
+
+describe('createSoundCaption', () => {
+  it('adds a polite status line to the parent', () => {
+    const s = setup();
+    expect(s.appended).toEqual([s.el]);
+    expect(s.el.attrs.role).toBe('status');
+  });
+
+  it('shows the caption and clears it after a while', () => {
+    const s = setup();
+    s.cue('A soft click');
+    expect(s.el.textContent).toBe('A soft click');
+    expect(CAPTION_HOLD_MS).toBeGreaterThan(0);
+    s.fire();
+    expect(s.el.textContent).toBe('');
+  });
+
+  it('allows one caption per second', () => {
+    const s = setup();
+    s.cue('one');
+    s.advance(999);
+    s.cue('two');
+    expect(s.el.textContent).toBe('one');
+  });
+
+  it('lets a newer caption replace the older after the gap', () => {
+    const s = setup();
+    s.cue('one');
+    s.advance(1000);
+    s.cue('two');
+    expect(s.el.textContent).toBe('two');
+  });
+
+  it('unsubscribes and removes the node on destroy, twice safely', () => {
+    const s = setup();
+    s.cue('one');
+    s.cap.destroy();
+    s.cap.destroy();
+    expect(s.listeners.size).toBe(0);
+    expect(s.el.removed).toBe(true);
+    expect(s.fire()).toBeUndefined();
+  });
+});
