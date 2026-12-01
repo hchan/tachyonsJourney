@@ -147,3 +147,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Director.startMiniGame for dev jump and QA
 - Chapter pads follow the Director flow
 - PlatformerGame scene for ch03 and ch08
+- Sound captions for every cue
