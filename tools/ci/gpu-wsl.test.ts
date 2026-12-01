@@ -16,13 +16,23 @@ describe('buildWslCommand', () => {
   const nasty = [`it's "q"`, '$HOME `id`', 'a;b|c&d', 'line1\nline2', 'back\\slash'];
   it('is one line with no raw metacharacters', () => {
     const line = buildWslCommand(['echo', ...nasty], cfg);
-    assert.ok(!/[\r\n`$;]/.test(line));
+    // The only `$` is the fixed command substitution that decodes the base64 script.
+    assert.ok(!/[\r\n`;]/.test(line));
+    assert.equal(line.split('$').length, 2);
+    assert.ok(/\$\(echo [A-Za-z0-9+/=]+ \| base64 -d\)"$/.test(line));
     assert.ok(line.startsWith('wsl -d Ubuntu-test --cd ~ -- '));
   });
   it('round-trips every argument through a real bash', () => {
     const script = scriptOf(buildWslCommand(['printf', '%s\\n', ...nasty], cfg));
     const r = spawnSync('bash', ['-c', script], { encoding: 'utf8' });
     assert.equal(r.stdout, nasty.join('\n') + '\n');
+  });
+  it('delivers stdin to the command (put round-trip through real local bash)', () => {
+    const PAYLOAD = 'payload \u00e9\nline2 $HOME `x`\n';
+    const line = buildWslCommand(['bash', '-c', 'cat > "$1"', '_', '/dev/stdout'], cfg);
+    const tail = line.slice(line.indexOf('-- ') + 3);
+    const r = spawnSync('bash', ['-c', tail], { input: PAYLOAD, encoding: 'utf8' });
+    assert.equal(r.stdout, PAYLOAD);
   });
   it('throws when too long, empty, or the distro is odd', () => {
     assert.throws(() => buildWslCommand(['echo', 'x'.repeat(MAX_LINE)], cfg), GpuError);
