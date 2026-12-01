@@ -151,7 +151,7 @@ describe('sound cue events', () => {
     const scene = Object.assign(new Probe(), {
       game: { events: { emit: (...a: unknown[]) => emitted.push(a) } },
       events: { once: () => {}, emit: () => {} },
-      registry: { get: () => undefined },
+      registry: { get: () => undefined, events: { on() {}, off() {} } },
     }) as unknown as { init(d: unknown): void; win(): void; fail(): boolean };
     scene.init({ init });
     scene.fail();
@@ -170,7 +170,10 @@ describe('reduced motion source', () => {
     const scene = Object.assign(new Probe(), {
       game: { events: { emit: () => {} } },
       events: { once: () => {}, emit: () => {} },
-      registry: { get: (k: string) => (k === 'reducedMotion' ? registryValue : undefined) },
+      registry: {
+        get: (k: string) => (k === 'reducedMotion' ? registryValue : undefined),
+        events: { on() {}, off() {} },
+      },
     }) as unknown as { init(d: unknown): void; miniInit: MiniGameInit };
     scene.init({ init: { ...init, reducedMotion: saved } });
     return scene.miniInit;
@@ -231,7 +234,7 @@ describe('try it easier', () => {
         off: () => {},
         emit: () => {},
       },
-      registry: { get: () => undefined },
+      registry: { get: () => undefined, events: { on() {}, off() {} } },
       time: { removeAllEvents: () => {} },
       tweens: { killAll: () => {} },
     }) as unknown as {
@@ -249,5 +252,97 @@ describe('try it easier', () => {
     expect(scene.panel.easier.hidden).toBe(true);
     shutdown?.();
     expect(scene.panel.root.removed).toBe(true);
+  });
+});
+
+describe('live reduced-motion hook', () => {
+  type Handler = (parent: unknown, value: unknown) => void;
+  class Hooked extends (MiniGameScene as unknown as new () => Record<string, unknown>) {
+    calls: boolean[] = [];
+    onReducedMotionChange(on: boolean): void {
+      this.calls.push(on);
+    }
+  }
+  function boot(saved: boolean) {
+    const handlers = new Map<string, Handler[]>();
+    const bus = (map: Map<string, Handler[]>) => ({
+      on: (e: string, f: Handler) => map.set(e, [...(map.get(e) ?? []), f]),
+      once: (e: string, f: Handler) => {
+        const g: Handler = (p, v) => {
+          map.set(
+            e,
+            (map.get(e) ?? []).filter((h) => h !== g),
+          );
+          f(p, v);
+        };
+        map.set(e, [...(map.get(e) ?? []), g]);
+      },
+      off: (e: string, f?: Handler) =>
+        map.set(e, f ? (map.get(e) ?? []).filter((h) => h !== f) : []),
+      emit: (e: string, ...a: unknown[]) => (map.get(e) ?? []).forEach((h) => h(undefined, a[0])),
+    });
+    const registryBus = bus(handlers);
+    const sceneBus = bus(new Map());
+    const scene = Object.assign(new Hooked(), {
+      registry: { get: () => undefined, events: registryBus },
+      events: sceneBus,
+      game: { events: { emit: () => {} } },
+      time: { removeAllEvents: () => {} },
+      tweens: { killAll: () => {} },
+      domNodes: [],
+      cleanups: [],
+    });
+    const reinit = (): void =>
+      (scene as unknown as { init(d: unknown): void }).init({
+        init: { ...init, reducedMotion: saved },
+      });
+    reinit();
+    return { scene, handlers, registryBus, sceneBus, reinit };
+  }
+
+  it('calls the hook once and updates miniInit', () => {
+    const { scene, registryBus } = boot(false);
+    registryBus.emit('changedata-reducedMotion', true);
+    expect(scene.calls).toEqual([true]);
+    expect((scene as unknown as { miniInit: MiniGameInit }).miniInit.reducedMotion).toBe(true);
+    registryBus.emit('changedata-reducedMotion', false);
+    expect(scene.calls).toEqual([true, false]);
+  });
+
+  it('keeps the saved setting on when the registry turns off', () => {
+    const { scene, registryBus } = boot(true);
+    registryBus.emit('changedata-reducedMotion', false);
+    expect(scene.calls).toEqual([true]);
+  });
+
+  it('leaves no listener after shutdown', () => {
+    const { scene, handlers, sceneBus } = boot(false);
+    sceneBus.emit('shutdown');
+    expect(handlers.get('changedata-reducedMotion')).toEqual([]);
+    expect(scene.calls).toEqual([]);
+  });
+
+  it('init, shutdown repeated keeps exactly one listener while live', () => {
+    const { scene, handlers, registryBus, sceneBus, reinit } = boot(false);
+    const count = (): number => handlers.get('changedata-reducedMotion')?.length ?? 0;
+    expect(count()).toBe(1);
+    sceneBus.emit('shutdown');
+    expect(count()).toBe(0);
+    reinit();
+    expect(count()).toBe(1);
+    sceneBus.emit('shutdown');
+    expect(count()).toBe(0);
+    reinit();
+    expect(count()).toBe(1);
+    registryBus.emit('changedata-reducedMotion', true);
+    expect(scene.calls).toEqual([true]);
+  });
+
+  it('a second init without shutdown does not double-register', () => {
+    const { scene, handlers, registryBus, reinit } = boot(false);
+    reinit();
+    expect(handlers.get('changedata-reducedMotion')).toHaveLength(1);
+    registryBus.emit('changedata-reducedMotion', true);
+    expect(scene.calls).toEqual([true]);
   });
 });

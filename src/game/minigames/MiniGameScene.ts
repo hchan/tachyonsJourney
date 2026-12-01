@@ -115,7 +115,19 @@ export abstract class MiniGameScene extends Phaser.Scene {
     this.domNodes.length = 0;
     this.panel = undefined;
     this.frame = undefined;
-    this.cleanups.length = 0;
+    // A re-init without shutdown must not leak the previous run's listeners.
+    for (const fn of this.cleanups.splice(0)) fn();
+    // Live updates: turning it OFF mid-game does not restart motion until the next attempt.
+    const changeEvent = `changedata-${REGISTRY_REDUCED_MOTION_KEY}`;
+    const onChange = (_parent: unknown, value: unknown): void => {
+      const on = data.init.reducedMotion || value === true;
+      this.miniInit = { ...this.miniInit, reducedMotion: on };
+      this.onReducedMotionChange(on);
+    };
+    // Test doubles for the registry may have no event bus; real Phaser always does.
+    const bus = (this.registry as { events?: Phaser.Events.EventEmitter }).events;
+    bus?.on(changeEvent, onChange);
+    this.cleanups.push(() => bus?.off(changeEvent, onChange));
     // Registered here, not in create(), so a scene that stops early still tears down.
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.onShutdown, this);
@@ -123,6 +135,11 @@ export abstract class MiniGameScene extends Phaser.Scene {
 
   create(): void {
     this.build();
+  }
+
+  /** Called when the reduced-motion setting changes mid-scene. No-op by default. */
+  protected onReducedMotionChange(on: boolean): void {
+    void on;
   }
 
   /** Build the game. Called once from create(). */
