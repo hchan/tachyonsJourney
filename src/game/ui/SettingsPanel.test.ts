@@ -105,6 +105,17 @@ function setup(over: { settings?: Settings; os?: boolean } = {}) {
 }
 
 describe('openSettingsPanel', () => {
+  it('keeps the percentage out of the slider label name', () => {
+    const { byLabel } = setup();
+    const label = byLabel('Volume').parent as FakeEl;
+    const name = label.kids
+      .filter((k) => k.tag === 'span' && k.attrs['aria-hidden'] !== 'true')
+      .map((k) => k.textContent)
+      .join('');
+    expect(name).toBe('Volume');
+    expect(label.textContent).toContain('80%');
+  });
+
   it('is a labelled modal dialog with a visible heading and focuses the first control', () => {
     const { root, host, doc, byLabel } = setup();
     expect(root.attrs.role).toBe('dialog');

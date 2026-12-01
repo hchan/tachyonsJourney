@@ -158,6 +158,8 @@ export function openSettingsPanel(
   volumeRow.appendChild(slider);
   const percent = text(volumeRow, '');
   percent.style.minWidth = '3.5ch';
+  // The slider's aria-valuetext already says the value; keep it out of the label's name.
+  percent.setAttribute('aria-hidden', 'true');
   root.appendChild(volumeRow);
   const sliderPercent = (): number => {
     const n = Number(slider.value);

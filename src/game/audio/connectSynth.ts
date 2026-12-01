@@ -75,6 +75,17 @@ export function connectSynth({
   game.registry.set(REGISTRY_SYNTH, synth);
   let lastVolume = director.state.settings.volume;
   let lastPreview = -Infinity;
+  let trailing: ReturnType<typeof setTimeout> | null = null;
+  const cancelTrailing = (): void => {
+    if (trailing !== null) clearTimeout(trailing);
+    trailing = null;
+  };
+  const playPreview = (): void => {
+    cancelTrailing();
+    lastPreview = now();
+    const reduced = game.registry.get?.('reducedMotion') === true;
+    synth.cue(cueById('click'), { reduced });
+  };
   const applySettings = (s: Settings): void => {
     synth.setEnabled(!isMuted(s));
     synth.setVolume(s.volume);
@@ -83,11 +94,13 @@ export function connectSynth({
     if (s.volume === lastVolume) return;
     lastVolume = s.volume;
     // One click so the player hears the new level (the synth drops it if sound or effects are off).
-    const t = now();
-    if (t - lastPreview < VOLUME_CLICK_MIN_GAP_MS) return;
-    lastPreview = t;
-    const reduced = game.registry.get?.('reducedMotion') === true;
-    synth.cue(cueById('click'), { reduced });
+    // Inside the rate-limit window the click waits for the window's end, so the last value is heard.
+    const wait = VOLUME_CLICK_MIN_GAP_MS - (now() - lastPreview);
+    if (wait > 0) {
+      trailing ??= setTimeout(playPreview, wait);
+      return;
+    }
+    playPreview();
   };
   applySettings(director.state.settings);
   const stopSettings = director.onSettingsChange(applySettings);
@@ -129,6 +142,7 @@ export function connectSynth({
       if (destroyed) return;
       destroyed = true;
       removeListeners();
+      cancelTrailing();
       router?.destroy();
       padRouter?.destroy();
       caption?.destroy();
