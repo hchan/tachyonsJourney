@@ -4,24 +4,24 @@ Layers, import rules, the Director flow, the mini-game contract, saves and the t
 
 ## Layers
 
-| Layer | Path | May import | Holds |
-|---|---|---|---|
-| Core | `src/core` | `src/story` types only | Pure logic: `contracts.ts`, `progression.ts`, `save.ts`, `timeline.ts`, `rng.ts`, `orbit.ts`, `fusion.ts` |
-| Story | `src/story` | Nothing outside `src/story` | `types.ts` (shared contracts), `chapters/chNN-*.ts`, `chapters/index.ts` (registry), `endings.ts` |
-| Game | `src/game` | Core, story, three | Phaser scenes, `Director.ts`, UI (`ui/`), actors, mini-games (`minigames/`) |
-| Three | `src/three` | `three` (types; the module loads lazily) | `ThreeHost.ts`, `ThreeStage.ts`, `stages/` |
-| Entry | `src/main.ts` | Everything | Creates the `Phaser.Game` and the `Director` |
+| Layer | Path          | May import                               | Holds                                                                                                     |
+| ----- | ------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Core  | `src/core`    | `src/story` types only                   | Pure logic: `contracts.ts`, `progression.ts`, `save.ts`, `timeline.ts`, `rng.ts`, `orbit.ts`, `fusion.ts` |
+| Story | `src/story`   | Nothing outside `src/story`              | `types.ts` (shared contracts), `chapters/chNN-*.ts`, `chapters/index.ts` (registry), `endings.ts`         |
+| Game  | `src/game`    | Core, story, three                       | Phaser scenes, `Director.ts`, UI (`ui/`), actors, mini-games (`minigames/`)                               |
+| Three | `src/three`   | `three` (types; the module loads lazily) | `ThreeHost.ts`, `ThreeStage.ts`, `stages/`, `assets/` (`ArtSlot.ts`, `artCatalog.ts`, `GltfAssets.ts`)    |
+| Entry | `src/main.ts` | Everything                               | Creates the `Phaser.Game` and the `Director`                                                              |
 
 Readable text is DOM text (`src/game/ui/`), not canvas text. `index.html` stacks `#three-layer` behind `#game`.
 
 ## Import rules
 
-| Rule | Enforced by | What it bans |
-|---|---|---|
-| `core-purity` | `.dependency-cruiser.cjs` | `src/core` and `src/story` importing `phaser`, `three`, `src/game`, `src/three` |
-| `no-circular` | `.dependency-cruiser.cjs` | Any import cycle in `src/` |
-| `no-restricted-imports` | `eslint.config.js` | Same bans as `core-purity`, at lint time, for `src/core/**` and `src/story/**` |
-| Pure modules | `.claude/rules/core-purity.md` | DOM globals (`window`, `document`, `localStorage`) in core and story; randomness and time come in as arguments |
+| Rule                    | Enforced by                    | What it bans                                                                                                   |
+| ----------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `core-purity`           | `.dependency-cruiser.cjs`      | `src/core` and `src/story` importing `phaser`, `three`, `src/game`, `src/three`                                |
+| `no-circular`           | `.dependency-cruiser.cjs`      | Any import cycle in `src/`                                                                                     |
+| `no-restricted-imports` | `eslint.config.js`             | Same bans as `core-purity`, at lint time, for `src/core/**` and `src/story/**`                                 |
+| Pure modules            | `.claude/rules/core-purity.md` | DOM globals (`window`, `document`, `localStorage`) in core and story; randomness and time come in as arguments |
 
 Never loosen a rule to get green; move the code ([ADR 0005](adr/0005-pure-core.md)). Run them with `corepack pnpm lint` and `corepack pnpm depcruise`.
 
@@ -29,17 +29,17 @@ Never loosen a rule to get green; move the code ([ADR 0005](adr/0005-pure-core.m
 
 `src/main.ts` builds a 1280x720 transparent `Phaser.Game` (`Scale.FIT`, centred) with `PHASE1_SCENES` from `src/game/scenes/registry.ts`. Scene keys live in `src/game/scenes/keys.ts` (`SceneKey`); no code uses a raw key string.
 
-| Scene | Key | Started by |
-|---|---|---|
-| `BootScene` | `boot` | Phaser (first in the list) |
-| `PreloadScene` | `preload` | Boot |
-| `TitleScene` | `title` | Preload, or Ending's back button |
-| `StoryScene` | `story` | Director (`story` steps) |
-| `BigBangScene` | `setpiece-bigbang` | Director (`setpiece` steps) |
+| Scene                 | Key                    | Started by                              |
+| --------------------- | ---------------------- | --------------------------------------- |
+| `BootScene`           | `boot`                 | Phaser (first in the list)              |
+| `PreloadScene`        | `preload`              | Boot                                    |
+| `TitleScene`          | `title`                | Preload, or Ending's back button        |
+| `StoryScene`          | `story`                | Director (`story` steps)                |
+| `BigBangScene`        | `setpiece-bigbang`     | Director (`setpiece` steps)             |
 | `PlaceholderMiniGame` | `minigame-placeholder` | Director (mini-games with no own scene) |
-| `FusionGame` | `minigame-fusion` | Director (`ch02.game`) |
-| `ResultScene` | `result` | Director (`facts` steps) |
-| `EndingScene` | `ending` | Director (end of the registry) |
+| `FusionGame`          | `minigame-fusion`      | Director (`ch02.game`)                  |
+| `ResultScene`         | `result`               | Director (`facts` steps)                |
+| `EndingScene`         | `ending`               | Director (end of the registry)          |
 
 `main.ts` puts the Director in the game registry under `director`. Title's New game calls `director.newGame()`; Continue calls `director.begin()`. Dev shortcut: `?scene=fusion` makes Preload start `minigame-fusion`.
 
@@ -59,13 +59,13 @@ Every `show()` bumps a token, so a late or repeated callback from an old scene i
 
 `src/game/minigames/MiniGameScene.ts` ([ADR 0004](adr/0004-minigame-contract.md)). A subclass implements `build()` and `resetAttempt()` and calls `win()`, `fail()`, `retry()` or `skip()`.
 
-| Rule | Where |
-|---|---|
-| No game over: outcomes are `won` or `skipped` only | `MiniGameFlow`, `MiniGameResult` in `src/story/types.ts` |
-| Skip is offered after `FAILS_BEFORE_SKIP` (2) failed attempts | `src/core/contracts.ts` |
-| The result is reported exactly once, by `onFinish` and the `minigame-finish` scene event | `MiniGameFlow.report` |
-| A mini-game never calls the Director and never writes saves | Base class; review |
-| Shutdown removes tracked DOM nodes, cleanups, timers and tweens | `MiniGameScene.onShutdown` |
+| Rule                                                                                     | Where                                                    |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| No game over: outcomes are `won` or `skipped` only                                       | `MiniGameFlow`, `MiniGameResult` in `src/story/types.ts` |
+| Skip is offered after `FAILS_BEFORE_SKIP` (2) failed attempts                            | `src/core/contracts.ts`                                  |
+| The result is reported exactly once, by `onFinish` and the `minigame-finish` scene event | `MiniGameFlow.report`                                    |
+| A mini-game never calls the Director and never writes saves                              | Base class; review                                       |
+| Shutdown removes tracked DOM nodes, cleanups, timers and tweens                          | `MiniGameScene.onShutdown`                               |
 
 `MiniGameInit` (chapter id, spec, difficulty, reduced motion, seed) comes from `miniGameInit()` in `src/core/contracts.ts`. A per-game doc is [MINIGAMES.md](MINIGAMES.md) (planned).
 
@@ -84,7 +84,7 @@ Motion is a function of time or a tween, never a per-frame increment (a legacy b
 
 ## Teardown
 
-Every scene registers a `shutdown` handler that removes its listeners, timers, tweens and DOM nodes, and must survive two restarts without double-registering. Rules: `.claude/rules/three-render.md`. 3D disposal: [THREE-BRIDGE.md](THREE-BRIDGE.md).
+Every scene registers a `shutdown` handler that removes its listeners, timers, tweens and DOM nodes, and must survive two restarts without double-registering. Rules: `.claude/rules/three-render.md`. 3D disposal: [THREE-BRIDGE.md](THREE-BRIDGE.md). An `ArtSlot` registers itself with its stage, so stage disposal also stops its load timer.
 
 ## Decisions
 
