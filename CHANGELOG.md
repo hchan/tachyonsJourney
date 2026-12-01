@@ -68,3 +68,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Hide Menu button on Title
 - Title heading no longer pulses down to 8px
 - Lazy GLB loader with disposal tracking
+- GLB loader review fixes

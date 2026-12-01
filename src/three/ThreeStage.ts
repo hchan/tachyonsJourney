@@ -74,7 +74,7 @@ export abstract class ThreeStage {
   adopt(resources: Iterable<Disposable>): void {
     for (const resource of resources) {
       if (this.disposed) resource.dispose();
-      else this.owned.push(resource);
+      else if (!this.owned.includes(resource)) this.owned.push(resource);
     }
   }
 
