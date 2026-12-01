@@ -2,7 +2,7 @@
 id: T-0214
 title: Big Bang ends with a fade, not a cut to dark
 kind: code
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
