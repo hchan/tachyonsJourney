@@ -2,7 +2,7 @@
 id: T-0212
 title: Mount Fusion, RatioMixer and TimingRing overlays in the stage frame
 kind: code
-status: ready
+status: done
 chapter: none
 parent: T-0208
 size: S
