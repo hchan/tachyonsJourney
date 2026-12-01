@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../core/contracts';
-import type { Settings } from '../story/types';
+import type { ChapterId, Settings } from '../story/types';
 import { uiFont } from '../core/uiScale';
 import { createShell, type ShellDirector, type ShellGame } from './shell';
 
@@ -121,7 +121,7 @@ function setup(opts: { os?: boolean; titleActive?: boolean; lateTitle?: boolean 
   const listeners = new Set<(s: Settings) => void>();
   const director = {
     get state() {
-      return { settings };
+      return { settings, completedChapters: [] as ChapterId[] };
     },
     updateSettings: vi.fn((patch: Partial<Settings>) => {
       settings = { ...settings, ...patch };
@@ -193,7 +193,7 @@ describe('createShell ui root', () => {
         scene: { getScene: () => null, isActive: () => false },
       },
       director: {
-        state: { settings: { ...DEFAULT_SETTINGS } },
+        state: { settings: { ...DEFAULT_SETTINGS }, completedChapters: [] },
         updateSettings() {},
         onSettingsChange: () => () => {},
         pause() {},
@@ -408,6 +408,20 @@ describe('createShell', () => {
     s.btn('Menu').dispatch('click');
     expect(pause()?.attrs.inert).toBeUndefined();
     expect(pause()?.attrs['aria-hidden']).toBeUndefined();
+  });
+
+  it('the Fact book opens from the pause menu, makes it inert, and closing resumes', async () => {
+    const s = setup();
+    s.btn('Menu').dispatch('click');
+    const pause = () => s.parent.all().find((e) => e.attrs['aria-labelledby'] === 'pause-title');
+    const book = () => s.parent.all().find((e) => e.attrs['aria-labelledby'] === 'fact-book-title');
+    s.btn('Fact book').dispatch('click');
+    expect(pause()?.attrs.inert).toBe('');
+    await vi.waitFor(() => expect(book()).toBeDefined());
+    s.btn('Close').dispatch('click');
+    expect(book()).toBeUndefined();
+    expect(pause()).toBeUndefined();
+    expect(s.director.resume).toHaveBeenCalledTimes(1);
   });
 
   it('Resume removes the pause buttons and Settings together', () => {
