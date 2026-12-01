@@ -3,14 +3,22 @@ import type { Chapter } from '../types';
 /** Chapter 1, from README.md (typos fixed, wording kept; science rewrites are T-0041). */
 export const ch01: Chapter = {
   id: 'ch01-she-said-yes',
-  title: 'She said Yes',
+  title: 'She Said Yes',
   status: 'draft',
   era: 'One Planck time after the Big Bang',
   scienceTopics: ['Big Bang', 'Singularity', 'Tachyons (what-if)'],
   steps: [
     { kind: 'story', beatId: 'ch01.wake' },
     { kind: 'story', beatId: 'ch01.spin' },
-    { kind: 'facts', factIds: ['ch01.fact.big-bang', 'ch01.fact.planck', 'ch01.fact.tachyon'] },
+    {
+      kind: 'facts',
+      factIds: [
+        'ch01.fact.big-bang',
+        'ch01.fact.planck',
+        'ch01.fact.planck-unknown',
+        'ch01.fact.tachyon',
+      ],
+    },
     { kind: 'minigame', miniGameId: 'ch01.game' },
   ],
   beats: [
@@ -25,10 +33,10 @@ export const ch01: Chapter = {
         {
           id: 'ch01.wake.2',
           speaker: 'narrator',
-          text: 'They are all squished together, as if packed into a single point in space. This is called a singularity.',
+          text: "Everything was squeezed incredibly close together. Scientists' maths stops working here, so they call it a singularity.",
         },
-        { id: 'ch01.wake.3', speaker: 'Tachyon', text: 'Hi, fancy meeting you here.' },
-        { id: 'ch01.wake.4', speaker: 'Girl Tachyon', text: "Yeah, it's cozy in here. (blush)" },
+        { id: 'ch01.wake.3', speaker: 'tachyon', text: 'Hi, fancy meeting you here.' },
+        { id: 'ch01.wake.4', speaker: 'girl-tachyon', text: "Yeah, it's cozy in here. (blush)" },
       ],
     },
     {
@@ -36,12 +44,12 @@ export const ch01: Chapter = {
       lines: [
         {
           id: 'ch01.spin.1',
-          speaker: 'Tachyon',
+          speaker: 'tachyon',
           text: "Hey, it's a bit less crowded over there. Want to join me for a spin?",
         },
         {
           id: 'ch01.spin.2',
-          speaker: 'Girl Tachyon',
+          speaker: 'girl-tachyon',
           text: 'Yes ... (a bit reluctantly) ... *YES!* (happily, after some thought)',
         },
         {
@@ -52,7 +60,7 @@ export const ch01: Chapter = {
         {
           id: 'ch01.spin.4',
           speaker: 'narrator',
-          text: 'The singularity exploded and particles flew outwards ... including the Girl Tachyon.',
+          text: 'Then space itself began to grow. That was the Big Bang. Everything rushed apart, including the Girl Tachyon.',
         },
       ],
     },
@@ -67,13 +75,19 @@ export const ch01: Chapter = {
     {
       id: 'ch01.fact.planck',
       title: 'A Planck time',
-      body: 'A Planck time is an unimaginably tiny slice of a second. Scientists are still working out what happened that early.',
+      body: 'A Planck time is a tiny slice of a second, far shorter than a blink.',
+      tag: 'established',
+    },
+    {
+      id: 'ch01.fact.planck-unknown',
+      title: 'Before the first blink',
+      body: 'What happened that early is still unknown.',
       tag: 'best-idea',
     },
     {
       id: 'ch01.fact.tachyon',
       title: 'Tachyons',
-      body: 'A tachyon is an imaginary particle that always moves faster than light. No one has ever found one. In this story, Tachyon is a what-if.',
+      body: 'A tachyon is a made-up particle that has never been found. In stories it always moves faster than light. In this story, Tachyon is a what-if.',
       tag: 'what-if',
     },
   ],
@@ -82,6 +96,6 @@ export const ch01: Chapter = {
     family: 'dodge',
     mission: 'Keep the Girl Tachyon in range.',
     howToPlay: 'Dodge the asteroids as you try to keep up with her.',
-    hint: 'Take your time. You can try again as often as you like.',
+    hint: 'Slide away from the asteroids early, and stay close to her.',
   },
 };
