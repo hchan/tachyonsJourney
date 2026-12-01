@@ -1,5 +1,5 @@
 ---
-id: T-new
+id: T-0066
 title: ThreeHost handles WebGL context loss and restore
 kind: task
 status: draft
