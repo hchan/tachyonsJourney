@@ -28,3 +28,5 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Story: five endings data and EndingScene (T-0027).
 - Game: Big Bang set piece with timed beats (T-0024).
 - Game: MiniGameScene base and PlaceholderMiniGame (T-0025).
+- Game: ResultScene (T-0026).
+- Game: Director walks chapters, saves and resumes (T-0021).
