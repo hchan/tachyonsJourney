@@ -180,3 +180,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Credits intro explains the Not cleared flag
 - Ticket docs describe auto status at landing
 - Builder brief: no git stash, scope stop, string report
+- Fusion hint for Helen points the right way; win line says heavy hydrogen
