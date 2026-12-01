@@ -1,3 +1,5 @@
+import { HIT_CSS } from '../../core/uiScale';
+
 /** Accessible yes/no dialog. DOM only. Focus starts on No, the safe choice. */
 
 export interface ConfirmOptions {
@@ -16,7 +18,7 @@ export interface ConfirmHandle {
 }
 
 type Focusable = HTMLElement & { focus(): void };
-const HIT = '2.75rem'; // 44px at the default size, scales with text size.
+const HIT = HIT_CSS; // at least 44px, grows with --ui-scale.
 let counter = 0;
 
 export function openConfirm(doc: Document, host: HTMLElement, opts: ConfirmOptions): ConfirmHandle {

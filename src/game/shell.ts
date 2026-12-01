@@ -3,6 +3,7 @@ import type { Settings } from '../story/types';
 import { SceneKey } from './scenes/keys';
 import { applySettings, readOsReducedMotion, watchOsReducedMotion } from './ui/applySettings';
 import { mountPauseMenu } from './ui/PauseMenu';
+import { uiRootFor, type UiGameLike } from './ui/uiRoot';
 import { openSettingsPanel, type SettingsPanelHandle } from './ui/SettingsPanel';
 
 /** Registry keys the scenes already read. */
@@ -40,14 +41,27 @@ export interface ShellOptions {
   win: Window;
   game: ShellGame;
   director: ShellDirector;
+  /** Overlay root for the Menu button. Defaults to the game's `.ui-root` when it has one. */
+  uiRoot?: HTMLElement;
+}
+
+/** The game's `.ui-root`, or undefined when the game is not a full Phaser game (tests). */
+function findUiRoot(game: ShellGame): HTMLElement | undefined {
+  const g = game as unknown as Partial<UiGameLike>;
+  if (!g.canvas || typeof g.canvas.getBoundingClientRect !== 'function') return undefined;
+  if (typeof g.canvas.parentElement?.append !== 'function') return undefined;
+  if (!g.scale || !g.events || typeof g.events.once !== 'function') return undefined;
+  return uiRootFor(g as UiGameLike).el as unknown as HTMLElement;
 }
 
 /**
  * Connects settings, the pause menu and the registry once, outside any scene.
  * It never starts or stops scenes; the Director does.
  */
-export function createShell({ doc, win, game, director }: ShellOptions): { destroy(): void } {
+export function createShell({ doc, win, game, director, uiRoot }: ShellOptions): { destroy(): void } {
+  // Modal dialogs stay viewport-centred in the canvas parent; only the Menu button sits on the picture.
   const host = game.canvas?.parentElement ?? doc.body;
+  const buttonHost = uiRoot ?? findUiRoot(game);
   let panel: SettingsPanelHandle | null = null;
   let destroyed = false;
 
@@ -74,6 +88,7 @@ export function createShell({ doc, win, game, director }: ShellOptions): { destr
   };
 
   const menu: ReturnType<typeof mountPauseMenu> = mountPauseMenu(doc, host, {
+    buttonHost,
     onPause: () => director.pause(),
     onResume: () => {
       closePanel();

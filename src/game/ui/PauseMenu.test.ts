@@ -77,29 +77,48 @@ class FakeDoc extends FakeEl {
   }
 }
 
-function setup() {
+function setup(withRoot = false) {
   const doc = new FakeDoc();
   const host = doc.createElement('div');
+  const uiRoot = doc.createElement('div');
+  uiRoot.attrs.class = 'ui-root';
   const opts = { onPause: vi.fn(), onResume: vi.fn(), onOpenSettings: vi.fn(), onExitToTitle: vi.fn() };
-  const h = mountPauseMenu(doc as unknown as Document, host as unknown as HTMLElement, opts);
-  const find = (t: string): FakeEl | undefined => host.all().find((e) => e.tag === 'button' && e.own === t);
+  const h = mountPauseMenu(doc as unknown as Document, host as unknown as HTMLElement, {
+    ...opts,
+    ...(withRoot ? { buttonHost: uiRoot as unknown as HTMLElement } : {}),
+  });
+  const find = (t: string): FakeEl | undefined => [...host.all(), ...uiRoot.all()].find((e) => e.tag === 'button' && e.own === t);
   const btn = (t: string): FakeEl => {
     const b = find(t);
     if (!b) throw new Error(t);
     return b;
   };
   const dialogs = (): FakeEl[] => host.all().filter((e) => e.attrs.role === 'dialog');
-  return { doc, host, opts, h, find, btn, dialogs };
+  return { doc, host, uiRoot, opts, h, find, btn, dialogs };
 }
+
+describe('mountPauseMenu on the ui root', () => {
+  it('mounts the Menu button in the ui root, absolute and clickable; dialogs stay in the host', () => {
+    const { uiRoot, host, btn, dialogs, h } = setup(true);
+    const m = btn('Menu');
+    expect(m.parent).toBe(uiRoot);
+    expect(m.style.position).toBe('absolute');
+    expect(m.style.pointerEvents).toBe('auto');
+    m.dispatch('click');
+    expect(dialogs()[0]?.parent).toBe(host);
+    h.destroy();
+    expect(uiRoot.kids).toHaveLength(0);
+  });
+});
 
 describe('mountPauseMenu', () => {
   it('mounts a labelled Menu button at least 44px with aria-haspopup', () => {
     const { btn } = setup();
     const m = btn('Menu');
     expect(m.attrs['aria-haspopup']).toBe('dialog');
-    expect(m.style.minHeight).toBe('2.75rem');
-    expect(m.style.minWidth).toBe('2.75rem');
-    expect(m.style.position).toBe('fixed');
+    expect(m.style.minHeight).toContain('44px');
+    expect(m.style.minWidth).toContain('var(--ui-scale');
+    expect(m.style.position).toBe('absolute');
   });
 
   it('click Menu pauses once and shows the dialog with named buttons', () => {

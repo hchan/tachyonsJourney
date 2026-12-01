@@ -1,3 +1,4 @@
+import { HIT_CSS } from '../../core/uiScale';
 import type { ChapterChoice } from '../../core/chapterSelect';
 import type { ChapterId } from '../../story/types';
 
@@ -10,7 +11,7 @@ export const CHAPTER_SELECT_TEXT = {
   comingSoon: 'Coming soon',
 } as const;
 
-const HIT = '2.75rem'; // 44px at the default size, scales with text size.
+const HIT = HIT_CSS; // at least 44px, grows with --ui-scale.
 
 export interface ChapterSelectOptions {
   choices: readonly ChapterChoice[];
