@@ -1,0 +1,77 @@
+/**
+ * Routes `game.events` sound cues and delegated UI clicks to the synth.
+ * Reduced motion is read from the registry on every cue. Scenes never touch the synth.
+ */
+import { SOUND_CUE_EVENT } from '../../core/audio/cueEvents';
+import { cueById, type CueId } from '../../core/audio/recipes';
+import type { SynthHost } from './SynthHost';
+
+/** Registry key for the resolved reduced-motion flag (set by the shell). */
+export const CUE_REDUCED_MOTION_KEY = 'reducedMotion';
+
+/** Minimum gap between two UI click sounds. */
+export const CLICK_MIN_GAP_MS = 60;
+
+/** Elements that count as a click target. */
+export const CLICK_SELECTOR = 'button, [role="button"], input[type="checkbox"]';
+
+const KNOWN_OUTCOMES: readonly CueId[] = ['success', 'fail', 'skip'];
+
+export interface CueRouterOptions {
+  game: {
+    events: {
+      on(event: string, fn: (...args: never[]) => void): unknown;
+      off(event: string, fn: (...args: never[]) => void): unknown;
+      once(event: string, fn: (...args: never[]) => void): unknown;
+    };
+    registry: { get(key: string): unknown };
+  };
+  doc: {
+    addEventListener(type: 'click', fn: (e: Event) => void, capture?: boolean): void;
+    removeEventListener(type: 'click', fn: (e: Event) => void, capture?: boolean): void;
+  };
+  synth: Pick<SynthHost, 'cue'>;
+  now?: () => number;
+}
+
+export interface CueRouter {
+  destroy(): void;
+}
+
+export function connectCueRouter({
+  game,
+  doc,
+  synth,
+  now = () => performance.now(),
+}: CueRouterOptions): CueRouter {
+  const reduced = (): boolean => game.registry.get(CUE_REDUCED_MOTION_KEY) === true;
+
+  const onCue = (id: unknown): void => {
+    if (typeof id !== 'string' || !KNOWN_OUTCOMES.includes(id as CueId)) return;
+    synth.cue(cueById(id as CueId), { reduced: reduced() });
+  };
+
+  let lastClick = -Infinity;
+  const onClick = (e: Event): void => {
+    const target = e.target as { closest?: (s: string) => unknown } | null;
+    if (!target || typeof target.closest !== 'function' || !target.closest(CLICK_SELECTOR)) return;
+    const t = now();
+    if (t - lastClick < CLICK_MIN_GAP_MS) return;
+    lastClick = t;
+    synth.cue(cueById('click'), { reduced: reduced() });
+  };
+
+  let destroyed = false;
+  const destroy = (): void => {
+    if (destroyed) return;
+    destroyed = true;
+    game.events.off(SOUND_CUE_EVENT, onCue);
+    game.events.off('destroy', destroy);
+    doc.removeEventListener('click', onClick, true);
+  };
+
+  game.events.on(SOUND_CUE_EVENT, onCue);
+  game.events.once('destroy', destroy);
+  doc.addEventListener('click', onClick, true);
+  return { destroy };
+}
