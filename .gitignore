@@ -71,7 +71,7 @@ html/build/tmp
 ios/
 core/build
 ## Node / web rewrite
-node_modules/
+node_modules
 dist/
 coverage/
 .vite/
