@@ -67,8 +67,8 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
   // the pointer, so the button opts back in.
   menuButton.style.position = 'absolute';
   menuButton.style.pointerEvents = 'auto';
-  menuButton.style.top = '0.5rem';
-  menuButton.style.right = '0.5rem';
+  menuButton.style.top = 'max(0.5rem, env(safe-area-inset-top))';
+  menuButton.style.right = 'max(0.5rem, env(safe-area-inset-right))';
   menuButton.style.fontSize = uiFont(1);
   menuButton.style.zIndex = '10';
   sized(menuButton);

@@ -104,6 +104,8 @@ describe('mountPauseMenu on the ui root', () => {
     expect(m.parent).toBe(uiRoot);
     expect(m.style.position).toBe('absolute');
     expect(m.style.pointerEvents).toBe('auto');
+    expect(m.style.top).toBe('max(0.5rem, env(safe-area-inset-top))');
+    expect(m.style.right).toBe('max(0.5rem, env(safe-area-inset-right))');
     m.dispatch('click');
     expect(dialogs()[0]?.parent).toBe(host);
     h.destroy();
