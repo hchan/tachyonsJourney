@@ -2,7 +2,7 @@
 id: T-0085
 title: ch08 on the PlatformerKit (Molly carries the acorn home)
 kind: feature
-status: ready
+status: done
 chapter: ch08
 parent: T-0046
 size: S
