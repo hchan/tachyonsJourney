@@ -2,7 +2,7 @@
 id: T-0233
 title: Wire FatalMessage and safeStorage into main.ts
 kind: feature
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet
