@@ -117,3 +117,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Kind fatal message and safe storage fallback (wiring is T-0233)
 - tools/ci/asset-licences.ts row writer, owner-only cleared status
 - three.js back canvas uses the same render scale as Phaser
+- tools/ci/art-provenance.ts manifest check
