@@ -7,7 +7,7 @@ chapter: ch02
 parent: T-0046
 size: S
 model: sonnet
-depends: [T-0080, T-0081]
+depends: [T-0255]
 files: [src/game/minigames/fusion/FusionGame.ts, src/game/minigames/fusion/FusionGame.test.ts]
 ---
 ## Goal
@@ -19,3 +19,6 @@ FusionGame predates the base class: it extends `Phaser.Scene`, has its own `MINI
 
 ## Notes / DO NOT
 - Do not change `src/core/fusion.ts` or its tests; if `canSkip` or `hintFor` become unused, file a T-new follow-up.
+
+## Plan notes (2026-11-30, supersedes conflicting text above)
+Extend MiniGameScene, use missed(), drop local MINIGAME_FINISH_EVENT and own buttons; keep standalone init for ?scene=fusion; keep T-0212 stage frame overlay. Use the T-0255 scene harness for tests. Mini-games report via MiniGameScene (win/missed/fail), never the Director; nobody loses; time-based motion; teardown on shutdown, restart twice safe. Acceptance: instanceof MiniGameScene; two misses offer Skip; T-0217 sound cues fire.

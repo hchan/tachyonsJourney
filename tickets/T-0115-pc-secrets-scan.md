@@ -2,7 +2,7 @@
 id: T-0115
 title: Test-time scan that keeps PC host, IP, user, key and tokens out of the repo
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: T-0043
 size: S

@@ -18,7 +18,10 @@ export interface Cdp {
 }
 
 /** Connect to the first page target of the browser listening on 127.0.0.1:<port>. */
-export async function connectToPage(port: number): Promise<Cdp> {
+export async function connectToPage(
+  port: number,
+  timeoutMs = DEFAULT_SEND_TIMEOUT_MS,
+): Promise<Cdp> {
   const targets = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as {
     type: string;
     webSocketDebuggerUrl: string;
@@ -30,8 +33,38 @@ export async function connectToPage(port: number): Promise<Cdp> {
     ws.onopen = () => res();
     ws.onerror = () => rej(new Error('websocket error'));
   });
+  return createCdp(ws as unknown as WsLike, timeoutMs);
+}
+
+/** The slice of WebSocket the client uses; lets tests pass a fake. */
+export interface WsLike {
+  send(data: string): void;
+  close(): void;
+  onmessage: ((ev: { data: unknown }) => void) | null;
+  onclose: (() => void) | null;
+  onerror: (() => void) | null;
+}
+
+export const DEFAULT_SEND_TIMEOUT_MS = 30_000;
+
+/** Wrap a socket: sends time out, and every pending send rejects when the socket closes or errors. */
+export function createCdp(ws: WsLike, timeoutMs = DEFAULT_SEND_TIMEOUT_MS): Cdp {
   let nextId = 1;
-  const pending = new Map<number, { res: (v: CdpParams) => void; rej: (e: Error) => void }>();
+  const pending = new Map<
+    number,
+    { res: (v: CdpParams) => void; rej: (e: Error) => void; timer: ReturnType<typeof setTimeout> }
+  >();
+  let closed: Error | null = null;
+  const failAll = (err: Error): void => {
+    closed ??= err;
+    for (const [id, p] of pending) {
+      clearTimeout(p.timer);
+      pending.delete(id);
+      p.rej(err);
+    }
+  };
+  ws.onclose = () => failAll(new Error('CDP connection closed'));
+  ws.onerror = () => failAll(new Error('CDP websocket error'));
   const listeners = new Map<string, Handler[]>();
   ws.onmessage = (ev) => {
     const msg = JSON.parse(String(ev.data)) as {
@@ -44,6 +77,7 @@ export async function connectToPage(port: number): Promise<Cdp> {
     if (msg.id !== undefined && pending.has(msg.id)) {
       const p = pending.get(msg.id)!;
       pending.delete(msg.id);
+      clearTimeout(p.timer);
       if (msg.error) p.rej(new Error(JSON.stringify(msg.error)));
       else p.res(msg.result ?? {});
     } else if (msg.method) {
@@ -53,9 +87,20 @@ export async function connectToPage(port: number): Promise<Cdp> {
   return {
     send: (method, params = {}) =>
       new Promise((res, rej) => {
+        if (closed) return rej(closed);
         const id = nextId++;
-        pending.set(id, { res, rej });
-        ws.send(JSON.stringify({ id, method, params }));
+        const timer = setTimeout(() => {
+          pending.delete(id);
+          rej(new Error(`CDP ${method} timed out after ${timeoutMs}ms`));
+        }, timeoutMs);
+        pending.set(id, { res, rej, timer });
+        try {
+          ws.send(JSON.stringify({ id, method, params }));
+        } catch (e) {
+          clearTimeout(timer);
+          pending.delete(id);
+          rej(e as Error);
+        }
       }),
     on: (method, fn) => {
       listeners.set(method, [...(listeners.get(method) ?? []), fn]);

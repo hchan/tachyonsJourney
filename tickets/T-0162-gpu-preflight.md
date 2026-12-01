@@ -2,7 +2,7 @@
 id: T-0162
 title: PC preflight and the CLI preflight verb
 kind: ci
-status: draft
+status: done
 chapter: none
 parent: T-0043
 size: S

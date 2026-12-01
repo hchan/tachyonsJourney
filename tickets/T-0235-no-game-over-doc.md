@@ -2,7 +2,7 @@
 id: T-0235
 title: Bring docs/NO-GAME-OVER.md up to date
 kind: docs
-status: ready
+status: done
 chapter: none
 size: XS
 model: sonnet
