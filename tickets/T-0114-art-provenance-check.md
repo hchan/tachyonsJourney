@@ -2,7 +2,7 @@
 id: T-0114
 title: Provenance manifest for every AI-assisted asset, checked in tests
 kind: ci
-status: draft
+status: ready
 chapter: none
 parent: T-0043
 size: S

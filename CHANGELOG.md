@@ -104,3 +104,9 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Render scale survives scene restart
 - GPU transport (ssh alias only, mock for tests)
 - QA CDP runner with own headless Chrome
+- Resolution QA matrix report (docs/qa/resolutions.md)
+- Inline SVG favicon; QA smoke green
+- node --test also runs tools/qa tests
+- Mini-games emit sound-cue events (success, fail, skip)
+- VITE_E2E-only debug probe (__tjProbe) and peekThreeHost
+- GPU PC preflight and CLI preflight verb

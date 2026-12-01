@@ -2,13 +2,13 @@
 id: T-0088
 title: Dev shortcut ?minigame=chNN to open any chapter's mini-game
 kind: task
-status: draft
+status: ready
 chapter: all
 parent: T-0046
 size: S
 model: sonnet
-depends: [T-0080]
-files: [src/main.ts, src/game/devJump.ts, src/game/devJump.test.ts]
+depends: []
+files: [src/game/devJump.ts, src/game/devJump.test.ts]
 ---
 ## Goal
 Human checks for each kit (phone, keyboard, colour-blind) need a fast way in. `?minigame=ch05` starts the scene from `MINIGAME_SCENE_MAP` (or the placeholder) with a real `miniGameInit` for that chapter, after Preload. It generalises the existing `?scene=fusion` shortcut, which stays working. `devJump.ts` holds the pure parse (`'ch05'` -> chapter id or `null` for anything unknown).
