@@ -129,6 +129,26 @@ describe('ResultScene', () => {
     }
   });
 
+  it('one Enter on the focused Next advances exactly one card; unfocused Enter still advances', () => {
+    shown.length = 0;
+    const { scene, handlers, els } = makeScene();
+    const onDone = vi.fn();
+    scene.create({ chapter, step: { kind: 'facts', factIds: ['a', 'b'] }, stepIndex: 0, onDone });
+    const button = els[1] as Record<string, unknown>;
+    const doc = (globalThis as Record<string, unknown>)['document'] as Record<string, unknown>;
+    const click = (button['addEventListener'] as ReturnType<typeof vi.fn>).mock.calls.find((c) => c[0] === 'click')?.[1] as () => void;
+    // Browser: Enter on a focused button fires keydown (Phaser) and click (button).
+    doc['activeElement'] = button;
+    handlers.get('keydown-ENTER')?.();
+    click();
+    expect(shown.map((s) => s.card.id)).toEqual(['a', 'b']);
+    expect(onDone).not.toHaveBeenCalled();
+    // Focus elsewhere: the Phaser key is the only path and still works.
+    doc['activeElement'] = {};
+    handlers.get('keydown-ENTER')?.();
+    expect(onDone).toHaveBeenCalledOnce();
+  });
+
   it('calls onDone immediately for an empty list', () => {
     const { scene } = makeScene();
     const onDone = vi.fn();

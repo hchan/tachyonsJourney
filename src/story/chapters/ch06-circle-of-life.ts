@@ -105,9 +105,9 @@ export const ch06: Chapter = {
   miniGame: {
     id: 'ch06.game',
     family: 'timing-ring',
-    mission: 'Help Tachyon escape the horizon of the black hole.',
+    mission: "Help Tachyon swing away before he reaches the black hole's horizon.",
     howToPlay:
-      'Tachyon circles on an oval path. Tap when he reaches the furthest point to break free.',
-    hint: 'Watch the furthest point of the oval and tap just as Tachyon gets there. You can try again as often as you like.',
+      'Tachyon circles on an oval path. Tap when he is as far out as he goes to swing free.',
+    hint: 'Wait till Tachyon is as far out as he goes, then tap. You can try again as often as you like.',
   },
 };
