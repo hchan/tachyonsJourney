@@ -201,7 +201,7 @@ To switch off: remove the `local.json` file in `tools/gpu` and the ssh alias, an
 | T-0113 | GLB budget check (replaced by T-0165, `tools/ci/glb-budget.ts`)                                     | dropped                             |
 | T-0114 | Provenance manifest check                                                                           | done (`tools/ci/art-provenance.ts`) |
 | T-0115 | PC secrets scan                                                                                     | done (`tools/ci/pc-secrets.ts`)     |
-| T-0116 | Mac job-spec builder and submit wrapper                                                             | draft (after T-0110)                |
+| T-0116 | Mac job-spec builder and submit wrapper (replaced by T-0491, `tools/ci/art-job.ts`)                 | dropped                             |
 | T-0117 | GPU scripts: concept and cutout                                                                     | draft                               |
 | T-0118 | GPU scripts: image to 3D, Blender cleanup and sprite bake                                           | draft                               |
 | T-0119 | Smoke job: the acorn as GLB and sprite, with provenance                                             | blocked (owner at the PC)           |
@@ -209,3 +209,13 @@ To switch off: remove the `local.json` file in `tools/gpu` and the ssh alias, an
 Mac side, built after the plan above: T-0165 GLB budget validator, T-0166 licence row writer, T-0167 one licence parser, T-0168 model manifest, T-0169 `art-import.ts`, T-0172 `ArtSlot` and art catalog. See [ASSET-PIPELINE.md](ASSET-PIPELINE.md).
 
 Not ticketed yet: wiring the face sheets onto procedural bodies, and using `ArtSlot` in a real stage.
+
+## 12. Art job builder (`tools/ci/art-job.ts`)
+
+`buildJob({stage, inputs, prompt?, seeds?, models})` turns a request into a `JobSpec` for `tools/gpu/job.ts` (validated, with a stable `jobId`).
+
+- Stages: `concept`, `cutout`, `mesh`, `cleanup`, `sprites`. An unknown stage throws; the CLI exits 2.
+- Allowed models, and nothing else: `sdxl-base-1.0` (concept), `rembg-u2net` (cutout), `triposr` (mesh). `cleanup` and `sprites` take no model. A denied model throws.
+- Each model is pinned by a hex revision (`id:revision`); a moving name such as `main` is refused. Seeds default to `[1]`.
+- Every input is hashed with sha256. The spec carries a generated `job.json` (stage, prompt, seeds, model pins, input hashes) plus the inputs under `in/`, and runs `python3 stages/<stage>.py --job job.json` (the stage scripts are `(planned)`, T-0117 and T-0118). Inputs are UTF-8 text for now.
+- CLI: `node tools/ci/art-job.ts --stage concept --prompt "..." --model sdxl-base-1.0:<revision> --seed 7 --dry-run` prints the job id and spec. `--dry-run` never reads the GPU config or opens a transport. Without it the job goes through `submit` to the alias `<gpu-host-alias>` from the GPU config; output is redacted. Tests use only `transport-mock.ts`.
