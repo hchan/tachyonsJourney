@@ -2,7 +2,7 @@
 id: T-0074
 title: SettingsPanel: accessible DOM dialog for reduced motion, text size, music (mute) and high contrast
 kind: feature
-status: draft
+status: ready
 chapter: none
 parent: T-0070
 size: S
