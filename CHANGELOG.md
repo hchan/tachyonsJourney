@@ -102,3 +102,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Overlay pointer events
 - Connect synth
 - Render scale survives scene restart
+- GPU transport (ssh alias only, mock for tests)
