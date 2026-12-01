@@ -2,7 +2,7 @@
 id: T-0303
 title: MINIGAME-PLAN shows every wired mini-game as wired
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
