@@ -41,7 +41,7 @@ export const ch03: Chapter = {
         {
           id: 'ch03.garry.2',
           speaker: 'narrator',
-          text: 'Garry was just another kid, except that he had A LOT of energy. He was born in the nuclear fusion of the star.',
+          text: 'Garry was just another kid, except that he had lots and lots of energy. He was born in the nuclear fusion of the star.',
         },
         {
           id: 'ch03.garry.3',
@@ -76,7 +76,7 @@ export const ch03: Chapter = {
     mission: 'Help Garry escape home and into the vacuum of the universe.',
     howToPlay:
       'Help Garry jump from platform to platform, going upwards. Each moving platform has a small window. Jump through the window to reach the next platform.',
-    hint: 'Wait until the window is right above Garry, then jump.',
+    hint: 'Try again, and wait until the window is right above Garry before you jump.',
   },
   art: { backdrop: 'star-core', props: [], cast: ['tachyon', 'garry'] },
 };

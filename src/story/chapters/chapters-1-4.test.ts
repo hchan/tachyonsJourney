@@ -98,9 +98,7 @@ describe('science fixes (T-0143)', () => {
 
   it('ch02 says hydrogen and ch04 says the energy got shared out', () => {
     expect(JSON.stringify(ch02)).toContain('Two little hydrogen atoms, side by side!');
-    expect(JSON.stringify(ch04)).toContain(
-      'he had shared most of his energy with the star around him',
-    );
+    expect(JSON.stringify(ch04)).toContain('he shared most of his energy with the star');
     expect(JSON.stringify(ch01)).toContain('We call it the Big Bang.');
     expect(JSON.stringify(ch03)).toContain('smaller bits of light, called photons');
   });
@@ -130,5 +128,29 @@ describe('speaker ids', () => {
     for (const c of [ch01, ch02, ch03, ch04]) {
       for (const b of c.beats) for (const l of b.lines) expect(ids).toContain(l.speaker);
     }
+  });
+});
+
+describe('story-lint fixes (T-0436)', () => {
+  const text = [ch02, ch03, ch04].map((c) => JSON.stringify(c)).join('');
+  const lineWords = (c: typeof ch04, id: string): number =>
+    c.beats
+      .flatMap((b) => b.lines)
+      .find((l) => l.id === id)!
+      .text.split(/\s+/).length;
+
+  it('has no ?? , ;) or shouted caps', () => {
+    expect(text).not.toContain('??');
+    expect(text).not.toContain(';)');
+    expect(text).not.toContain('A LOT');
+  });
+
+  it('gives each hint a retry cue', () => {
+    for (const c of [ch02, ch03, ch04]) expect(c.miniGame.hint).toMatch(/try again/i);
+  });
+
+  it('keeps the ch04 escape lines at 25 words or fewer', () => {
+    expect(lineWords(ch04, 'ch04.escape.1')).toBeLessThanOrEqual(25);
+    expect(lineWords(ch04, 'ch04.escape.2')).toBeLessThanOrEqual(25);
   });
 });
