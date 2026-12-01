@@ -7,7 +7,7 @@ chapter: none
 size: S
 model: sonnet
 depends: []
-files: [tools/qa/remote.ts, tools/qa/remote.test.ts, tools/qa/cdp.ts, tools/qa/cdp.test.ts, docs/TESTING.md]
+files: [tools/qa/remote.ts, tools/qa/remote.test.ts, tools/qa/cdp.ts, tools/qa/cdp.test.ts, docs/TESTING.md, tools/gpu/pc-lock.ts, tools/qa/remote-chrome.ts, tools/ci/gpu-lock.test.ts, tools/ci/gpu-preflight.test.ts]
 ---
 
 ## Goal

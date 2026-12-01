@@ -31,12 +31,19 @@ export interface LockOptions {
   procDir?: string;
   /** Test hook: path of a stand-in nvidia-smi, used instead of the candidates ('' = none found). */
   smiBin?: string;
+  /**
+   * Opt-in CPU guard (browser QA only): also wait until the 1-minute load is at most
+   * `nproc` x this fraction (0 < f <= 1). Absent means no CPU check (art jobs).
+   */
+  cpuFraction?: number;
+  /** Test hook: core count instead of `nproc`. */
+  cores?: number;
 }
 
 export type LockExit = {
   kind: 'PC_BUSY' | 'QUIET_HOURS';
   message: string;
-  guard?: 'gpu' | 'load' | 'memory' | 'lane';
+  guard?: 'gpu' | 'load' | 'cpu' | 'memory' | 'lane';
   detail?: string;
 };
 
@@ -58,6 +65,17 @@ export function lockedScript(inner: string, opts: LockOptions): string {
   if (!/^[A-Za-z0-9._/-]+$/.test(proc)) throw new GpuError('BAD_CONFIG', 'bad procDir');
   const smi = opts.smiBin ?? NVIDIA_SMI_CANDIDATES.join(' ');
   if (!/^[A-Za-z0-9._/ -]*$/.test(smi)) throw new GpuError('BAD_CONFIG', 'bad smiBin');
+  const f = opts.cpuFraction;
+  if (f !== undefined && !(Number.isFinite(f) && f > 0 && f <= 1))
+    throw new GpuError('BAD_CONFIG', 'bad cpuFraction');
+  if (opts.cores !== undefined && !(Number.isInteger(opts.cores) && opts.cores > 0))
+    throw new GpuError('BAD_CONFIG', 'bad cores');
+  const coresExpr =
+    opts.cores === undefined ? '$(nproc 2>/dev/null || echo 1)' : String(opts.cores);
+  const cpuInit = f === undefined ? '' : `\nC=${coresExpr}`;
+  const cpuOk =
+    f === undefined ? '' : `\n  awk -v l="$L" -v c="$C" 'BEGIN { exit !(l <= c * ${f}) }' || OK=0`;
+  const cpuTail = f === undefined ? '' : ` cpu $C ${f}`;
   const hourExpr = opts.hour === undefined ? '$(date +%H)' : String(Math.trunc(opts.hour));
   return `set -u
 H=${hourExpr}
@@ -65,7 +83,7 @@ H=$((10#$H))
 if [ "$H" -ge 23 ] || [ "$H" -lt 7 ]; then echo "quiet hours (23:00-07:00)" >&2; exit ${EXIT_QUIET_HOURS}; fi
 S=""
 for C in ${smi}; do if command -v "$C" >/dev/null 2>&1; then S=$C; break; fi; done
-T=$((SECONDS + ${waitS}))
+T=$((SECONDS + ${waitS}))${cpuInit}
 while :; do
   L=$(cut -d' ' -f1 ${proc}/loadavg)
   M=$(awk '/^MemAvailable:/ {print $2}' ${proc}/meminfo)
@@ -79,9 +97,9 @@ while :; do
     awk -v l="$L" 'BEGIN { exit !(l <= ${LOAD_CEILING}) }' && OK=1
   else
     [ "$U" -le ${GPU_UTIL_CEILING} ] && [ "$F" -ge ${VRAM_FREE_FLOOR_MIB} ] && OK=1
-  fi
+  fi${cpuOk}
   if [ "$OK" = 1 ] && [ "\${M:-0}" -ge ${MEM_FLOOR_KB} ]; then break; fi
-  if [ "$SECONDS" -ge "$T" ]; then echo "TJ_BUSY $L \${M:-0} $U $F"; echo "PC busy: GPU or memory guard timed out" >&2; exit ${EXIT_PC_BUSY}; fi
+  if [ "$SECONDS" -ge "$T" ]; then echo "TJ_BUSY $L \${M:-0} $U $F${cpuTail}"; echo "PC busy: GPU or memory guard timed out" >&2; exit ${EXIT_PC_BUSY}; fi
   sleep 5
 done
 exec 9>"${GPU_LANE_LOCK}"
@@ -95,7 +113,8 @@ ${inner}
 const fmtNum = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 /** `TJ_BUSY <load> <memKB> <gpuUtil|-> <vramFreeMiB|->`; the last two are `-` without nvidia-smi. */
-const BUSY_RE = /^TJ_BUSY ([0-9.]+) ([0-9]+)(?: ([0-9]+|-) (-?[0-9]+|-))?$/;
+const BUSY_RE =
+  /^TJ_BUSY ([0-9.]+) ([0-9]+)(?: ([0-9]+|-) (-?[0-9]+|-)(?: cpu ([0-9]+) ([0-9.]+))?)?$/;
 
 /** Map a lockedScript exit code to a kind and fixed message, or null for any other code. */
 export function classifyLockExit(code: number, lines: readonly string[] = []): LockExit | null {
@@ -108,6 +127,21 @@ export function classifyLockExit(code: number, lines: readonly string[] = []): L
       const mem = Number(m[2]);
       const util = m[3] === undefined || m[3] === '-' ? null : Number(m[3]);
       const free = m[4] === undefined || m[4] === '-' ? null : Number(m[4]);
+      const cores = m[5] === undefined ? null : Number(m[5]);
+      const frac = m[6] === undefined ? null : Number(m[6]);
+      if (
+        cores !== null &&
+        frac !== null &&
+        cores > 0 &&
+        Number.isFinite(load) &&
+        load > cores * frac
+      )
+        return {
+          kind: 'PC_BUSY',
+          message,
+          guard: 'cpu',
+          detail: `cpu load ${fmtNum(load)} of ${cores} cores`,
+        };
       if (util !== null && util > GPU_UTIL_CEILING)
         return {
           kind: 'PC_BUSY',

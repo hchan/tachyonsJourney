@@ -33,7 +33,49 @@ export async function connectToPage(
     ws.onopen = () => res();
     ws.onerror = () => rej(new Error('websocket error'));
   });
-  return createCdp(ws as unknown as WsLike, timeoutMs);
+  const cdp = createCdp(ws as unknown as WsLike, timeoutMs);
+  try {
+    await probePage(cdp);
+  } catch (e) {
+    cdp.close();
+    throw e;
+  }
+  return cdp;
+}
+
+/** The page target connected but never answered `Runtime.evaluate`; the runner falls back to the laptop. */
+export class PageUnresponsiveError extends Error {
+  readonly code = 'CHROME_FAILED';
+  constructor() {
+    super('The browser page did not answer a probe.');
+    this.name = 'PageUnresponsiveError';
+  }
+}
+
+export const PROBE_TIMEOUT_MS = 5_000;
+
+/** Probe a connected page with `Runtime.evaluate("1")`; one retry, then PageUnresponsiveError. */
+export async function probePage(
+  cdp: Pick<Cdp, 'send'>,
+  probeTimeoutMs = PROBE_TIMEOUT_MS,
+): Promise<void> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        cdp.send('Runtime.evaluate', { expression: '1', returnByValue: true }),
+        new Promise<never>((_, rej) => {
+          timer = setTimeout(() => rej(new Error('probe timed out')), probeTimeoutMs);
+        }),
+      ]);
+      return;
+    } catch {
+      // try once more
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw new PageUnresponsiveError();
 }
 
 /** The slice of WebSocket the client uses; lets tests pass a fake. */

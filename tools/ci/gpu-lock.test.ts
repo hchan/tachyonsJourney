@@ -116,6 +116,8 @@ describe('lockedScript under local bash (fake HOME, fake proc, flock shim)', () 
     waitS?: number;
     /** nvidia-smi stdout; undefined = no nvidia-smi on this machine. */
     smi?: string;
+    cpuFraction?: number;
+    cores?: number;
   }) => {
     const smiPath = join(bin, 'nvidia-smi');
     rmSync(smiPath, { force: true });
@@ -131,6 +133,8 @@ describe('lockedScript under local bash (fake HOME, fake proc, flock shim)', () 
       hour: opts.hour,
       procDir: proc,
       smiBin: opts.smi === undefined ? '' : smiPath,
+      ...(opts.cpuFraction === undefined ? {} : { cpuFraction: opts.cpuFraction }),
+      ...(opts.cores === undefined ? {} : { cores: opts.cores }),
     });
     return spawnSync('/bin/bash', ['-c', script], {
       encoding: 'utf8',
@@ -176,6 +180,35 @@ describe('lockedScript under local bash (fake HOME, fake proc, flock shim)', () 
   it('unparseable nvidia-smi output falls back to load', () => {
     assert.equal(run({ hour: 12, smi: 'garbage', waitS: 0 }).status, 0);
     assert.equal(run({ hour: 12, load: '30.0', smi: 'garbage', waitS: 0 }).status, 75);
+  });
+  it('cpuFraction is opt-in: load 10 of 8 cores passes without it, is refused with it', () => {
+    const smi = '5, 1000, 8188';
+    assert.equal(run({ hour: 12, load: '10.0', smi, waitS: 0, cores: 8 }).status, 0);
+    const r = run({ hour: 12, load: '10.0', smi, waitS: 0, cores: 8, cpuFraction: 0.75 });
+    assert.equal(r.status, 75);
+    const c = classifyLockExit(75, r.stdout.split('\n'));
+    assert.equal(c?.guard, 'cpu');
+    assert.equal(c?.detail, 'cpu load 10 of 8 cores');
+  });
+  it('cpuFraction passes at or below nproc x fraction', () => {
+    const smi = '5, 1000, 8188';
+    assert.equal(
+      run({ hour: 12, load: '6.0', smi, waitS: 0, cores: 8, cpuFraction: 0.75 }).status,
+      0,
+    );
+    assert.equal(
+      run({ hour: 12, load: '6.1', smi, waitS: 0, cores: 8, cpuFraction: 0.75 }).status,
+      75,
+    );
+  });
+  it('classifies the cpu field and rejects bad cpuFraction', () => {
+    assert.equal(
+      classifyLockExit(75, ['TJ_BUSY 7.0 8000000 5 9000 cpu 8 0.75'])?.detail,
+      'cpu load 7 of 8 cores',
+    );
+    assert.equal(classifyLockExit(75, ['TJ_BUSY 5.0 8000000 5 9000 cpu 8 0.75'])?.guard, undefined);
+    assert.throws(() => lockedScript('x', { runId: 'r', cpuFraction: 0 }));
+    assert.throws(() => lockedScript('x', { runId: 'r', cpuFraction: 2 }));
   });
   it('passes at load 19.0', () => {
     assert.equal(run({ hour: 12, load: '19.0', waitS: 0 }).status, 0);
