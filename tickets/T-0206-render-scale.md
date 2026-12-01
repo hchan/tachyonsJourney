@@ -2,7 +2,7 @@
 id: T-0206
 title: Render-scale plugin for crisp Phaser at high resolution
 kind: code
-status: ready
+status: done
 chapter: none
 parent: none
 size: M
