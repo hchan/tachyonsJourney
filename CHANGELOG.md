@@ -106,3 +106,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - QA CDP runner with own headless Chrome
 - Resolution QA matrix report (docs/qa/resolutions.md)
 - Inline SVG favicon; QA smoke green
+- node --test also runs tools/qa tests
