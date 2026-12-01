@@ -83,3 +83,6 @@ coverage/
 .claude/*.lock
 .claude/settings.local.json
 *.log
+
+## GPU box config (alias only, owner-local; see docs/art/GPU-ART.md)
+tools/gpu/local.json
