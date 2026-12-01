@@ -1,6 +1,6 @@
 # Optimistic CI
 
-Scope: the merge-first, gate-later flow for a sole developer. Source: owner preference, 2026-11-30, and [CLAUDE.md](../CLAUDE.md). Status: the guard hooks, settings and the T-0007 scripts (`tools/ci`, `.githooks/pre-push`) exist. The CI workflow (`.github/workflows/ci.yml`, T-0009) exists; the manual Pages deploy workflow (`.github/workflows/pages.yml`, T-0010) exists; T-0011 stays `(planned)` (check with `ls`).
+Scope: the merge-first, gate-later flow for a sole developer. Source: owner preference, 2026-11-30, and [CLAUDE.md](../CLAUDE.md). Status: the guard hooks, settings and the T-0007 scripts (`tools/ci`, `.githooks/pre-push`) exist. The CI workflow (`.github/workflows/ci.yml`, T-0009) exists; the manual Pages deploy workflow (`.github/workflows/pages.yml`, T-0010) exists; T-0011 stays `(planned)`.
 
 ## Idea
 
@@ -9,9 +9,9 @@ Merge first, gate afterwards, for velocity. A red local `master` is cheap becaus
 ## Flow
 
 1. The builder commits in its worktree and runs the cheap check: `corepack pnpm check:post-merge`. If the diff touches a risky path it runs the full gate, `corepack pnpm gate`, instead.
-2. Main-session runs the merge script (`corepack pnpm ci:merge <branch>`): lock, `--no-ff` merge, conflict-marker scan, refuse a diff that deletes tests, post-merge check.
+2. Main-session lands with `corepack pnpm ci:land <slug>...`, which runs the merge script (`corepack pnpm ci:merge <branch> --ticket T-NNNN`): lock, `--no-ff` merge, conflict-marker scan, refuse a diff that deletes tests, post-merge check.
 3. Result:
-   - New red: reset to the pre-merge commit; the ticket returns to its builder.
+   - New red: the merge is reverted with `git revert -m 1` (no reset, no history rewrite); the ticket returns to its builder.
    - Red that was already there: the merge stays and merging FREEZES, except `fix-red` merges.
    - Green: continue.
 4. Local `master` stays unpushed.
@@ -50,7 +50,7 @@ A diff touching any of these gets the full gate before merge:
 | 5 | Merges are serial (the merge script's lock) |
 | 6 | Never push while frozen or red |
 | 7 | While frozen, only `fix-red` merges |
-| 8 | A new red is reset at once, not debugged on master |
+| 8 | A new red is reverted at once, not debugged on master |
 | 9 | A red that was already there is not blamed on the next merge |
 | 10 | The ticket stays open until `master` is green again |
 
