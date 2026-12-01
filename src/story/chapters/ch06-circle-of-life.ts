@@ -18,6 +18,7 @@ export const ch06: Chapter = {
       factIds: ['ch06.fact.white-dwarf', 'ch06.fact.black-hole', 'ch06.fact.tachyon'],
     },
     { kind: 'minigame', miniGameId: 'ch06.game' },
+    { kind: 'story', beatId: 'ch06.escape' },
   ],
   beats: [
     {
@@ -75,6 +76,21 @@ export const ch06: Chapter = {
         },
       ],
     },
+    {
+      id: 'ch06.escape',
+      lines: [
+        {
+          id: 'ch06.escape.1',
+          speaker: 'narrator',
+          text: 'Real black holes let nothing out, not even light. But our story is a what-if: Tachyon is faster than light, so he swung free.',
+        },
+        {
+          id: 'ch06.escape.2',
+          speaker: 'tachyon',
+          text: 'Phew! Not even light gets out of there, but I did! Garry would cheer for that swing!',
+        },
+      ],
+    },
   ],
   facts: [
     {
@@ -123,4 +139,5 @@ export const ch06: Chapter = {
       'Tachyon circles on an oval path. When he is as far out as he goes, tap to swing free.',
     hint: 'Wait till Tachyon is as far out as he goes, then tap. You can try again as often as you like.',
   },
+  art: { backdrop: 'planet', props: [], cast: ['tachyon', 'garry-green'] },
 };

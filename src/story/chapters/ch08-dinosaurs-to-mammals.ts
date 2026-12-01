@@ -18,6 +18,7 @@ export const ch08: Chapter = {
       ],
     },
     { kind: 'minigame', miniGameId: 'ch08.game' },
+    { kind: 'story', beatId: 'ch08.home' },
   ],
   beats: [
     {
@@ -47,6 +48,21 @@ export const ch08: Chapter = {
           id: 'ch08.intro.5',
           speaker: 'tachyon',
           text: 'I had so much fun watching this! Maybe I can give a small mammal a helping hand. Paw? Whatever it has!',
+        },
+      ],
+    },
+    {
+      id: 'ch08.home',
+      lines: [
+        {
+          id: 'ch08.home.1',
+          speaker: 'narrator',
+          text: 'Molly hurried through her door with the acorn. She was home, safe and snug.',
+        },
+        {
+          id: 'ch08.home.2',
+          speaker: 'tachyon',
+          text: 'Molly is home! Our own ancestors were small mammals living in her time. Their family tree grew a branch that leads to us.',
         },
       ],
     },
@@ -81,7 +97,9 @@ export const ch08: Chapter = {
     id: 'ch08.game',
     family: 'platformer',
     mission: 'Help Molly the mammal carry an acorn from the Acorn tree to her home.',
-    howToPlay: 'Jump across the gaps to carry the acorn safely home.',
+    howToPlay:
+      'Carry the acorn home. Arrow keys move, Space jumps. On a touch screen, tap the buttons.',
     hint: 'Jump a little earlier than you think. You can try again as often as you like.',
   },
+  art: { backdrop: 'planet', props: [], cast: ['tachyon'] },
 };
