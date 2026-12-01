@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+import { mulberry32 } from './rng';
+import {
+  DODGE_PLAY_H,
+  DODGE_PLAY_W,
+  circlesOverlap,
+  configFor,
+  hazardGone,
+  inRange,
+  moveHazard,
+  moveToward,
+  newDodge,
+  progressFraction,
+  spawnHazard,
+  stepDodge,
+  variantFor,
+  type DodgeState,
+} from './dodge';
+
+const cfg = configFor('range', 'normal');
+const calm = { hit: false, inRange: true };
+
+function run(s: DodgeState, ms: number, input = calm, c = cfg): DodgeState {
+  let st = s;
+  for (let t = 0; t < ms; t += 100) st = stepDodge(st, 100, input, c);
+  return st;
+}
+
+describe('dodge rules', () => {
+  it('picks the variant from the mini-game id', () => {
+    expect(variantFor('ch11.game')).toBe('star');
+    expect(variantFor('ch01.game')).toBe('range');
+  });
+
+  it('wins after the fixed time survived', () => {
+    expect(run(newDodge(), cfg.winMs - 200).status).toBe('playing');
+    const won = run(newDodge(), cfg.winMs + 200);
+    expect(won.status).toBe('won');
+    expect(progressFraction(won, cfg)).toBe(1);
+  });
+
+  it('a hit only slows progress and counts once per bump', () => {
+    const hit = stepDodge(newDodge(), 100, { hit: true, inRange: true }, cfg);
+    expect(hit.hits).toBe(1);
+    expect(hit.progressMs).toBeCloseTo(100 * cfg.slowFactor);
+    const again = stepDodge(hit, 100, { hit: true, inRange: true }, cfg);
+    expect(again.hits).toBe(1);
+    expect(again.status).toBe('playing');
+  });
+
+  it('never ends tired from a few hits and still wins', () => {
+    let s = newDodge();
+    for (let i = 0; i < 4; i++) s = run(stepDodge(s, 100, { hit: true, inRange: true }, cfg), 2000);
+    expect(s.status).toBe('playing');
+    expect(run(s, cfg.winMs * 3).status).toBe('won');
+  });
+
+  it('range variant ends tired after too long out of range; star does not', () => {
+    const out = { hit: false, inRange: false };
+    expect(run(newDodge(), cfg.rangeGraceMs + 200, out).status).toBe('tired');
+    expect(run(newDodge(), 2000, out).status).toBe('playing');
+    const star = configFor('star', 'normal');
+    expect(run(newDodge(), 20_000, out, star).status).toBe('playing');
+  });
+
+  it('coming back in range resets the out-of-range timer', () => {
+    const out = run(newDodge(), 3000, { hit: false, inRange: false });
+    expect(run(out, 100).outOfRangeMs).toBe(0);
+  });
+
+  it('finished states do not change', () => {
+    const won = run(newDodge(), cfg.winMs + 200);
+    expect(stepDodge(won, 100, { hit: true, inRange: false }, cfg)).toBe(won);
+  });
+
+  it('gentle difficulty is shorter and more forgiving', () => {
+    const g = configFor('range', 'gentle');
+    expect(g.winMs).toBeLessThan(cfg.winMs);
+    expect(g.maxHits).toBeGreaterThan(cfg.maxHits);
+  });
+});
+
+describe('dodge geometry', () => {
+  it('moves toward a target without overshooting and stays in bounds', () => {
+    expect(moveToward({ x: 100, y: 100 }, { x: 110, y: 100 }, 1000, 1000)).toEqual({ x: 110, y: 100 });
+    const p = moveToward({ x: 100, y: 100 }, { x: 5000, y: -5000 }, 1e6, 1000);
+    expect(p.x).toBeLessThanOrEqual(DODGE_PLAY_W);
+    expect(p.y).toBeGreaterThan(0);
+  });
+
+  it('overlap and range checks', () => {
+    expect(circlesOverlap({ x: 0, y: 0 }, 10, { x: 15, y: 0 }, 10)).toBe(true);
+    expect(circlesOverlap({ x: 0, y: 0 }, 10, { x: 25, y: 0 }, 10)).toBe(false);
+    expect(inRange({ x: 0, y: 0 }, { x: 100, y: 0 }, 150)).toBe(true);
+  });
+
+  it('hazards spawn deterministically, scroll left and leave', () => {
+    const a = spawnHazard(mulberry32(3), false);
+    expect(a).toEqual(spawnHazard(mulberry32(3), false));
+    expect(a.y).toBeGreaterThan(0);
+    expect(a.y).toBeLessThan(DODGE_PLAY_H);
+    let h = a;
+    for (let i = 0; i < 100 && !hazardGone(h); i++) h = moveHazard(h, 100);
+    expect(hazardGone(h)).toBe(true);
+  });
+
+  it('reduced motion hazards are slower', () => {
+    const fast = spawnHazard(mulberry32(5), false);
+    const slow = spawnHazard(mulberry32(5), true);
+    expect(slow.speed).toBeLessThan(fast.speed);
+  });
+});
