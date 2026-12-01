@@ -1,3 +1,4 @@
+import { uiFont } from '../../../core/uiScale';
 import Phaser from 'phaser';
 import { MiniGameScene } from '../MiniGameScene';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
@@ -53,8 +54,7 @@ export class ZoneBandGame extends MiniGameScene {
     this.gfx = this.add.graphics();
 
     this.dom = this.trackDom(document.createElement('div'));
-    this.dom.style.cssText =
-      'position:absolute;inset:0;pointer-events:none;color:#fff;font:20px sans-serif;text-align:center;padding:16px;';
+    this.dom.style.cssText = `position:absolute;inset:0;pointer-events:none;color:#fff;font:${uiFont(1.25)} sans-serif;text-align:center;padding:16px;`;
     const how = document.createElement('p');
     how.textContent = this.miniInit.spec.howToPlay;
     this.msg = document.createElement('p');
