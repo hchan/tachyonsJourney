@@ -2,7 +2,7 @@
 id: T-0082
 title: Move FusionGame (ch2) onto MiniGameScene and the attempt panel
 kind: task
-status: draft
+status: done
 chapter: ch02
 parent: T-0046
 size: S
