@@ -2,7 +2,7 @@
 id: T-0277
 title: Fusion text is true, glossed, and shows the hint on a miss
 kind: task
-status: ready
+status: done
 chapter: ch02
 parent: T-0082
 size: S
