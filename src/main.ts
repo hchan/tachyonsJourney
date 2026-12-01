@@ -4,6 +4,7 @@ import { closeTitleOnStart } from './game/scenes/adapters';
 import { renderScalePluginEntry } from './game/renderScale';
 import { connectSynth } from './game/audio/connectSynth';
 import type { AudioContextLike } from './game/audio/SynthHost';
+import { browserCanRender, createBootGuard } from './game/bootGuard';
 import { createShell } from './game/shell';
 import { MINIGAME_SCENES } from './game/scenes/minigameMap';
 import { SceneKey } from './game/scenes/keys';
@@ -11,17 +12,32 @@ import { LAZY_SCENE_LOADERS, lazySceneRunner } from './game/scenes/lazyScenes';
 import { PHASE1_SCENES } from './game/scenes/registry';
 import { CHAPTERS } from './story/chapters/index';
 
-const game = new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: 'game',
-  transparent: true,
-  width: 1280,
-  height: 720,
-  plugins: { scene: [renderScalePluginEntry] },
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  // The first scene in the list (Boot) starts automatically, then Preload, then Title.
-  scene: [...PHASE1_SCENES],
+const guard = createBootGuard({
+  doc: document,
+  win: window,
+  host: document.body,
+  reload: () => window.location.reload(),
+  getStorage: () => window.localStorage,
+  canRender: () => browserCanRender(document),
 });
+
+const game = guard.boot(
+  () =>
+    new Phaser.Game({
+      type: Phaser.AUTO,
+      parent: 'game',
+      transparent: true,
+      width: 1280,
+      height: 720,
+      plugins: { scene: [renderScalePluginEntry] },
+      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+      // The first scene in the list (Boot) starts automatically, then Preload, then Title.
+      scene: [...PHASE1_SCENES],
+    }),
+);
+if (!game) throw new Error('Game did not start'); // the fatal message is already showing
+// Errors after the Title has started are only logged.
+game.scene.getScene(SceneKey.Title)?.events.once('create', () => guard.markStarted());
 
 // The Director owns the flow; the Title scene starts it through the registry.
 const lazy = lazySceneRunner({
@@ -39,7 +55,7 @@ const lazy = lazySceneRunner({
 const director = new Director(
   CHAPTERS,
   closeTitleOnStart(lazy, (key) => game.scene.isActive(key) || game.scene.isPaused(key)),
-  window.localStorage,
+  guard.storage,
   { miniGameScenes: MINIGAME_SCENES },
 );
 game.registry.set('director', director);
@@ -54,10 +70,12 @@ const audio = connectSynth({
   createContext: () => new window.AudioContext() as unknown as AudioContextLike,
 });
 game.events.once(Phaser.Core.Events.DESTROY, () => {
+  guard.destroy();
   shell.destroy();
   audio.destroy();
 });
 
+// SEAM (T-0234): devJump wiring goes here, after the Director and before the QA probe.
 // Dev shortcut: ?scene=fusion jumps straight to the fusion mini-game after preload.
 const target = new URLSearchParams(window.location.search).get('scene');
 if (target === 'fusion') {
