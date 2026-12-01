@@ -2,7 +2,7 @@
 id: T-0112
 title: Style bible, per-chapter asset list and an art-director agent
 kind: docs
-status: draft
+status: review
 chapter: all
 parent: T-0043
 size: S
