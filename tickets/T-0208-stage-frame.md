@@ -2,7 +2,7 @@
 id: T-0208
 title: Stage frame for playfield overlays
 kind: code
-status: ready
+status: done
 chapter: none
 parent: none
 size: M

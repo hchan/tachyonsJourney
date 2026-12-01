@@ -54,7 +54,6 @@ export class ZoneBandGame extends MiniGameScene {
     this.dragStart = null;
     this.gfx = this.add.graphics();
 
-    const parent = this.game.canvas.parentElement ?? document.body;
     this.dom = this.trackDom(document.createElement('div'));
     this.dom.style.cssText =
       'position:absolute;inset:0;pointer-events:none;color:#fff;font:20px sans-serif;text-align:center;padding:16px;';
@@ -95,7 +94,7 @@ export class ZoneBandGame extends MiniGameScene {
     }
     bar.append(this.retryBtn, this.skipBtn);
     this.dom.append(bar);
-    parent.append(this.dom);
+    this.mountOverlay(this.dom);
 
     const kb = this.input.keyboard;
     if (kb) {

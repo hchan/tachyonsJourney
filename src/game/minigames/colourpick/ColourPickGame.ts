@@ -70,7 +70,6 @@ export class ColourPickGame extends MiniGameScene {
 
   protected build(): void {
     const doc = document;
-    const parent = this.game.canvas.parentElement ?? doc.body;
     const root = doc.createElement('div');
     root.setAttribute('data-colourpick', '');
     root.style.cssText =
@@ -89,7 +88,7 @@ export class ColourPickGame extends MiniGameScene {
     const retryBtn = this.actionButton('Try again', () => this.retry());
     const skipBtn = this.actionButton('Skip this game', () => this.skip());
     root.append(mission, how, grid, msg, retryBtn, skipBtn);
-    parent.append(this.trackDom(root));
+    this.mountOverlay(root);
     this.root = root;
     this.grid = grid;
     this.msg = msg;

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { skipOffered } from '../../core/contracts';
+import { createStageFrame, type StageFrame } from '../ui/stageFrame';
 import { buildAttemptPanel, type AttemptPanel } from './attemptPanel';
 import type { MiniGameInit, MiniGameResult } from '../../story/types';
 
@@ -83,6 +84,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
   private readonly domNodes: HTMLElement[] = [];
   private readonly cleanups: (() => void)[] = [];
   private panel: AttemptPanel | undefined;
+  private frame: StageFrame | undefined;
 
   init(data: MiniGameSceneData): void {
     this.miniInit = data.init;
@@ -92,6 +94,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
     });
     this.domNodes.length = 0;
     this.panel = undefined;
+    this.frame = undefined;
     this.cleanups.length = 0;
     // Registered here, not in create(), so a scene that stops early still tears down.
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
@@ -137,12 +140,11 @@ export abstract class MiniGameScene extends Phaser.Scene {
     this.fail();
     if (this.flow.finished) return;
     if (!this.panel) {
-      const parent = this.game.canvas.parentElement ?? document.body;
       this.panel = buildAttemptPanel(document, this.miniInit.spec, {
         onRetry: () => this.retry(),
         onSkip: () => this.skip(),
       });
-      parent.append(this.trackDom(this.panel.root));
+      this.mountOverlay(this.panel.root);
     }
     this.panel.update(this.flow.failedAttempts, this.flow.finished);
     this.panel.retry.focus();
@@ -169,6 +171,20 @@ export abstract class MiniGameScene extends Phaser.Scene {
     return node;
   }
 
+  /**
+   * Mounts a playfield overlay inside `#stage-frame`, which tracks the Phaser canvas box
+   * (not the letterbox). The node is removed on shutdown, with the frame and its listeners.
+   * Pause, settings and confirm dialogs do not use this: they stay viewport-fixed.
+   */
+  protected mountOverlay<T extends HTMLElement>(node: T): T {
+    if (!this.frame) {
+      this.frame = createStageFrame(document, this.game.canvas, this.game.scale, window);
+    }
+    node.style.pointerEvents = 'auto';
+    this.frame.el.append(this.trackDom(node));
+    return node;
+  }
+
   /** Register cleanup (listener removal etc.) to run on shutdown. */
   protected onTeardown(fn: () => void): void {
     this.cleanups.push(fn);
@@ -182,5 +198,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
     this.time.removeAllEvents();
     this.tweens.killAll();
     for (const node of this.domNodes.splice(0)) node.remove();
+    this.frame?.destroy();
+    this.frame = undefined;
   };
 }

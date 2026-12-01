@@ -40,11 +40,10 @@ export class PlaceholderMiniGame extends MiniGameScene {
   }
 
   protected build(): void {
-    const parent = this.game.canvas.parentElement ?? document.body;
     const { root, continueButton } = buildPlaceholderDom(document, this.miniInit.spec, () =>
       this.unavailable(),
     );
-    parent.append(this.trackDom(root));
+    this.mountOverlay(root);
     continueButton.focus();
   }
 
