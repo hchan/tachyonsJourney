@@ -1,0 +1,90 @@
+# Accessibility
+
+Scope: the game's accessibility commitments (DOM text, reduced motion, flash limits, input, text size) and where each is enforced. Source of truth: `src/game` (scenes and `src/game/ui`), `src/core/bigbangBeats.ts`, `Settings` in `src/story/types.ts`, and [../CLAUDE.md](../CLAUDE.md). Status: current where a code path is named; the rest is planned (T-0044 accessibility pass). Open owner decisions are marked **Open**.
+
+## Commitments
+
+| # | Commitment | Status |
+|---|---|---|
+| 1 | Readable text is DOM text, not canvas text (screen readers, browser zoom) | current |
+| 2 | Respect `prefers-reduced-motion` and the in-game setting | partly current (see gaps) |
+| 3 | Flashes stay at or under 3 per second; no large saturated red flashes; fade, never cut | current for the Big Bang |
+| 4 | Every scene can be played with keyboard, mouse or touch | partly current |
+| 5 | Text size can be raised (`normal`, `large`, `huge`) | data exists; no settings screen (planned, T-0044) |
+| 6 | Colour is never the only cue | planned check (T-0044) |
+| 7 | Text contrast at least 4.5:1 | planned check (T-0044) |
+| 8 | Nobody loses for good: retry, hint, then skip | current ([GAME-DESIGN.md](GAME-DESIGN.md)) |
+
+## DOM text
+
+Every readable string is a DOM node over the Phaser canvas.
+
+| Surface | Code | Notes |
+|---|---|---|
+| Title and buttons | `TitleScene` (`h1`, `button`) | Focus moves to Continue, else New game |
+| Dialogue | `src/game/ui/DialogueBox.ts` | The whole line is in an `aria-live="polite"` region at once; the typewriter copy is `aria-hidden` |
+| Fact cards | `src/game/ui/FactCardView.ts`, `ResultScene` | Visible tier label ("Established", "Best idea", "What if") plus a one-line meaning |
+| Big Bang caption and Skip | `BigBangScene` | Caption is `role="status"`; Skip is a 48 px tall button |
+| Mini-game messages | `FusionGame`, `PlaceholderMiniGame` | Fusion hints sit in an `aria-live` region; the placeholder shows mission and how-to-play as plain `p` text |
+| Ending | `EndingScene` (`section role="region"`, `h1`, `p`) | Static, no animation |
+
+## Reduced motion
+
+Today each scene reads the Phaser registry key `reducedMotion` and, if it is not set, the OS `prefers-reduced-motion: reduce` media query.
+
+| Scene | With reduced motion |
+|---|---|
+| `TitleScene` | Title holds full size, no pulse (`titleScale`) |
+| `StoryScene` | Stars do not twinkle; `DialogueBox` shows the full line at once, no typewriter |
+| `BigBangScene` | No growth or spin; the scream fades in over 1.2 s; flashes are lower and softer |
+| Mini-games | Read `MiniGameInit.reducedMotion` (from the saved `Settings`) |
+
+### Known gaps
+
+- Nothing sets the `reducedMotion` registry key, and no settings screen sets `Settings.reducedMotion`. Scenes follow the OS setting, but mini-games get the saved value, which defaults to `false`. So a child with OS reduced motion gets it in story scenes but not in mini-games. Follow-up: `tickets/T-new-reduced-motion-source.md`.
+- `DialogueBox` supports `textScale` and the registry key `textScale`, but nothing sets it from `Settings.textSize` yet (planned, T-0044).
+
+## Flashes (photosensitivity)
+
+The limits live as constants in `src/core/bigbangBeats.ts` and are unit tested.
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `MAX_FLASHES_PER_SECOND` | 3 | Cap from WCAG 2.3.1 "three flashes" |
+| `MIN_FLASH_GAP_MS` | 335 | `ceil(1000 / 3) + 1`, enforced by `canFlash()` |
+| `FLASH_COLOUR` | `0xfff0d0` | Warm white, never saturated red |
+| `FLASH_PEAK_ALPHA` | 0.55 | Overlay never goes fully opaque |
+| `FLASH_FADE_MS` | 900 | Every flash fades out; no hard cut |
+
+With reduced motion a flash peaks at about a third of that alpha and rises and falls smoothly. Any new flash anywhere in the game must reuse `canFlash()` and these constants (planned rule for T-0044).
+
+## Input
+
+| Input | Where it works |
+|---|---|
+| Tap or click | Everywhere |
+| Enter or Space | `DialogueBox` (first finishes the line, then moves on); DOM buttons |
+| Tab focus | DOM buttons; `DialogueBox` takes focus when shown |
+| Arrow keys | Depends on the mini-game; see `src/game/minigames/` |
+
+**Open X1:** should every mini-game have a one-button mode (single tap or Space only)?
+
+## Audio
+
+The Big Bang plays sound once the browser unlocks audio on the first tap. A mute toggle and loudness rules are T-0042 (planned, blocked). Nothing important is said only in sound: every line is on screen.
+
+## Open decisions
+
+| Id | Question | Default until decided |
+|---|---|---|
+| X1 | One-button mode for every mini-game | Not required |
+| X2 | Should the in-game reduced-motion setting start from the OS value on first run? | Proposed: yes |
+| X3 | Read-aloud: optional spoken text per line (T-0062), or rely on the screen reader? | Screen reader only |
+| X4 | Dyslexia-friendly font option, given the display fonts are script faces | Body text uses Georgia, then a serif fallback (`bodyFontStack()`); titles use Tangerine Bold |
+| X5 | Is a minimum mini-game timing window needed (for example no tap window under 500 ms)? | Not set |
+
+## Related
+
+- [AUDIENCE.md](AUDIENCE.md): who the game is for.
+- `.claude/rules/three-render.md`: 3D rules, including motion.
+- T-0044: the full accessibility and photosensitivity pass (planned; the `a11y-ux-reviewer` agent it names is not in `.claude/agents/` yet).
