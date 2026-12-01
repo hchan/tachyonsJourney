@@ -28,7 +28,7 @@ export interface ShellGame {
 /** The slice of the Director the shell uses. */
 export interface ShellDirector {
   readonly state: { readonly settings: Settings };
-  updateSettings(patch: Partial<Settings>): void;
+  updateSettings(patch: Partial<Settings>, options?: { persist?: boolean }): void;
   onSettingsChange(fn: (s: Settings) => void): () => void;
   pause(): void;
   resume(): void;
@@ -85,7 +85,8 @@ export function createShell({ doc, win, game, director }: ShellOptions): { destr
       panel = openSettingsPanel(doc, host, {
         settings: director.state.settings,
         osPrefersReduced: readOsReducedMotion(win),
-        onChange: (patch) => director.updateSettings(patch),
+        onChange: (patch, o) =>
+          o === undefined ? director.updateSettings(patch) : director.updateSettings(patch, o),
         onClose: () => {
           panel = null;
           // Done or Escape in Settings: leave no pause buttons behind.

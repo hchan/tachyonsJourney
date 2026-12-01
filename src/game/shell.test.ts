@@ -221,6 +221,24 @@ describe('createShell', () => {
     expect(s.doc.documentElement.attrs['data-text-size']).toBe('huge');
   });
 
+  it('a volume drag reaches the Director as previews, then one saving update on release', () => {
+    const s = setup();
+    s.btn('Menu').dispatch('click');
+    s.btn('Settings').dispatch('click');
+    const label = s.parent.all().find((e) => e.tag === 'label' && e.textContent.startsWith('Volume'));
+    const slider = label?.kids.find((k) => k.tag === 'input') as (FakeEl & { value: string }) | undefined;
+    if (!slider) throw new Error('Volume slider');
+    for (const v of ['30', '35', '40']) {
+      slider.value = v;
+      slider.dispatch('input');
+    }
+    expect(s.director.updateSettings).toHaveBeenCalledTimes(3);
+    expect(s.director.updateSettings).toHaveBeenLastCalledWith({ volume: 0.4 }, { persist: false });
+    slider.dispatch('change');
+    expect(s.director.updateSettings).toHaveBeenCalledTimes(4);
+    expect(s.director.updateSettings).toHaveBeenLastCalledWith({ volume: 0.4 });
+  });
+
   it('hides the Menu button while Title is active and shows it otherwise', () => {
     const s = setup({ titleActive: true });
     expect(s.btn('Menu').hidden).toBe(true);

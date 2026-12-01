@@ -125,10 +125,14 @@ export class Director {
     this.show(current(this.chapters, this.save));
   }
 
-  /** Merges and saves settings, then tells listeners. The running scene keeps going. */
-  updateSettings(patch: Partial<Settings>): void {
+  /**
+   * Merges and saves settings, then tells listeners. The running scene keeps going.
+   * `{ persist: false }` is a live preview (a slider drag): memory and listeners update,
+   * storage is not written. The caller persists the final value with a normal update.
+   */
+  updateSettings(patch: Partial<Settings>, options?: { persist?: boolean }): void {
     this.save = updateSettings(this.save, patch);
-    writeSave(this.storage, this.save);
+    if (options?.persist !== false) writeSave(this.storage, this.save);
     const settings = this.save.settings;
     for (const fn of [...this.settingsListeners]) fn(settings);
   }

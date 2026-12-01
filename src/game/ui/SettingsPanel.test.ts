@@ -184,7 +184,33 @@ describe('openSettingsPanel', () => {
     const vol = byLabel('Volume');
     vol.value = '35';
     vol.dispatch('input');
-    expect(onChange).toHaveBeenLastCalledWith({ volume: 0.35 });
+    expect(onChange).toHaveBeenLastCalledWith({ volume: 0.35 }, { persist: false });
+  });
+
+  it('a drag previews on every input and persists once on change', () => {
+    const { byLabel, onChange } = setup();
+    const vol = byLabel('Volume');
+    for (const v of ['10', '15', '20', '25']) {
+      vol.value = v;
+      vol.dispatch('input');
+    }
+    expect(onChange).toHaveBeenCalledTimes(4);
+    expect(onChange.mock.calls.every((c) => c[1]?.persist === false)).toBe(true);
+    vol.dispatch('change');
+    expect(onChange).toHaveBeenCalledTimes(5);
+    expect(onChange).toHaveBeenLastCalledWith({ volume: 0.25 });
+    vol.dispatch('change');
+    expect(onChange).toHaveBeenCalledTimes(5);
+  });
+
+  it('closing mid-drag persists the last value once', () => {
+    const { byLabel, onChange, h } = setup();
+    const vol = byLabel('Volume');
+    vol.value = '40';
+    vol.dispatch('input');
+    h.close();
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenLastCalledWith({ volume: 0.4 });
   });
 
   it('the slider is 0-100 by 5, shows a percentage and steps with the arrow keys', () => {
