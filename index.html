@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Tachyon's Journey: an educational game about the history of the universe, for ages 9 to 13."
+    />
     <title>Tachyon's Journey</title>
     <style>
       html,
@@ -47,11 +51,36 @@
         transition: none !important;
         scroll-behavior: auto !important;
       }
+      /* Small privacy link, bottom-right corner, above the game but out of its way. */
+      #privacy-link {
+        position: fixed;
+        right: 8px;
+        bottom: 8px;
+        z-index: 2;
+        padding: 2px 8px;
+        font: 14px system-ui, sans-serif;
+        color: #ffffff;
+        background: rgba(0, 0, 0, 0.7);
+        border-radius: 4px;
+      }
+      #privacy-link:focus-visible {
+        outline: 3px solid #ffe14d;
+        outline-offset: 2px;
+      }
+      noscript p {
+        margin: 2rem 1rem;
+        font: 18px/1.5 system-ui, sans-serif;
+        color: #ffffff;
+      }
     </style>
   </head>
   <body>
     <div id="three-layer"></div>
     <div id="game"></div>
+    <noscript>
+      <p>Tachyon's Journey needs JavaScript to run. Please turn JavaScript on in your browser and reload this page.</p>
+    </noscript>
+    <a id="privacy-link" href="privacy.html">Privacy</a>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
