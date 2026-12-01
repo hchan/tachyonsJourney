@@ -1,6 +1,6 @@
 # GPU art pipeline (RTX 4060)
 
-Scope: how the owner's Windows PC with an RTX 4060 (8 GB VRAM, WSL2 Ubuntu assumed) makes 3D art and sprite renders for Tachyon's Journey, and how that art gets into `public/assets/` with a licence and provenance trail. Source: tickets T-0043, T-0020, T-0058, T-0060, `docs/ASSET-LICENSES.md`, `public/assets/LICENSES.md`, ADR 0002, `docs/story/CAST.md`, `docs/story/CHAPTERS.md`, the legacy Tachyon sprites, and model licences as the planner remembers them (2026-11-30, no web check). Status: plan only. Nothing here is installed, scripted or generated yet; every tool, folder and script below is `(planned)`. The tickets that build it are T-0110 to T-0119 (parent T-0043).
+Scope: how the owner's Windows PC with an RTX 4060 (8 GB VRAM, WSL2 Ubuntu assumed) makes 3D art and sprite renders for Tachyon's Journey, and how that art gets into `public/assets/` with a licence and provenance trail. Source: tickets T-0043, T-0020, T-0058, T-0060, `docs/ASSET-LICENSES.md`, `public/assets/LICENSES.md`, ADR 0002, `docs/story/CAST.md`, `docs/story/CHAPTERS.md`, the legacy Tachyon sprites, and model licences as the planner remembers them (2026-11-30, no web check). Status: the transport in `tools/gpu/` exists (see [GPU-TRANSPORT.md](GPU-TRANSPORT.md)); the model stack, stage scripts and generated art do not, so every model, folder and stage script below is `(planned)`. The tickets that build it are T-0110 to T-0119 (parent T-0043).
 
 Everything marked **VERIFY** must be checked online, on the day, by whoever does the step. Licences and model files change; the planner could not open any web page.
 
@@ -11,7 +11,7 @@ Everything marked **VERIFY** must be checked online, on the day, by whoever does
 - Image-to-3D is for organic or awkward shapes: Molly, the dinosaurs, the acorn, the acorn tree, plants on Donum, a stylised scientist for ch09.
 - Every 3D asset also gets baked sprite renders, so the game works if ADR 0002 falls to plan B (no real-time three).
 - Concept model: SDXL 1.0 base (primary) or FLUX.1 [schnell] (secondary). Image-to-3D: TripoSR (primary), Stable Fast 3D (secondary, after its licence is checked). Cleanup and sprite renders: headless Blender. Not used: Hunyuan3D (territory clause), FLUX.1 [dev] (non-commercial), BRIA RMBG (non-commercial), TRELLIS (needs about 16 GB).
-- Jobs reach the PC only through the shared job server. No host, IP, user name, key or token ever enters this repo, a ticket, a job spec or a log line.
+- Jobs reach the PC only through the direct transport in `tools/gpu/` (ssh to an alias, then the PC's `pueue` `gpu` group). No host, IP, user name, key or token ever enters this repo, a ticket, a job spec or a log line.
 - Every AI-assisted file gets a provenance manifest in `art/provenance/` and a row in `public/assets/LICENSES.md`, and the game states that AI tools helped.
 
 ## 2. Art direction (summary; full style bible in T-0112)
@@ -114,14 +114,15 @@ Every manifest pins each model by Hugging Face repo id and commit hash, so a lat
 
 ```
 Mac (agent or owner)                              PC (WSL2 Ubuntu, RTX 4060)
-  art-job.ts builds a job spec (no secrets)  -->  shared job server, GPU lane, one job at a time
-  submit via the command named in TJ_JOBS_SUBMIT  runs tools/gpu/<stage>.py in ~/tj-art/venv
+  art-job.ts builds a job spec (no secrets)  -->  (art-job.ts is planned; today the spec is written by hand)
+  node tools/gpu/cli.ts run <spec.json>           pueue "gpu" group, one job at a time
+                                                  runs tools/gpu/<stage>.py in ~/tj-art/venv (planned)
   fetch results to ~/.scratch/tj-art/<job-id>/ <-- outputs + stage record (models, revisions, seeds)
   owner approves -> public/assets + art/provenance + LICENSES row
 ```
 
-- The PC is shared with another project's job server. GPU work from this repo goes through that server's GPU lane so two jobs never fight over 8 GB. Whether that server accepts jobs from this repo, its job-spec format and its bulk-art time window are recon questions (T-0110). Nobody here sshes to the PC by hand except the owner.
-- Connection details live only on the owner's Mac, outside every repo: an untracked file such as `~/.config/tachyons-journey/gpu.env` (mode 600) that the owner's shell exports. Planned variable: `TJ_JOBS_SUBMIT` (path of the job-server submit command). If a direct fallback is ever needed: `TJ_GPU_HOST`, `TJ_GPU_KEY` (a key path, never the key). Repo code reads only `process.env`, never prints a value, and exits 97 ("not set up") when a variable is missing.
+- The PC may be shared with another project. This repo's jobs run in the PC's own `pueue` `gpu` group under `flock`, so two of its jobs never fight over 8 GB; the preflight also refuses to start when less than 7000 MiB of VRAM is free or, in `direct` mode, another job holds the lock. Whether a sibling project's job server must be used instead is the open recon question of T-0110 (it may be superseded by the transport). Nobody here sshes to the PC by hand except the owner.
+- Connection details: the repo holds only an ssh alias, a WSL distro name and a mode, in the gitignored `local.json` file in `tools/gpu` (, untracked, mode 600; owner's decision) or in the env variables `TJ_GPU_HOST`, `TJ_GPU_DISTRO`, `TJ_GPU_MODE`. The real host, user and key stay in the owner's `~/.ssh/config`. Code never prints a value and exits 97 ("not set up") when a key is missing. Precedence, exit codes and redaction are in [GPU-TRANSPORT.md](GPU-TRANSPORT.md). The earlier plan (a `TJ_JOBS_SUBMIT` variable and an env file outside the repo) is dropped.
 - The Hugging Face token lives only on the PC, in the Hugging Face cache login inside WSL (`huggingface-cli login`). It is never in a job spec, an env file in the repo, a ticket or an output.
 - Job specs carry: stage, script, arguments, model repo ids and revisions, seeds, prompt text, input file hashes. Nothing about the machine.
 - T-0115 adds `tools/ci/pc-secrets.ts`, a test-time scan of tracked files for private IPv4 addresses, `user@address` strings, Hugging Face tokens, private key blocks and Windows user paths.
