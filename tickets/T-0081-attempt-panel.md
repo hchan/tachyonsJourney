@@ -2,7 +2,7 @@
 id: T-0081
 title: Shared kind attempt panel (hint, retry, skip after 2 fails)
 kind: feature
-status: draft
+status: ready
 chapter: all
 parent: T-0046
 size: S
