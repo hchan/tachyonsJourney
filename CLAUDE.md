@@ -76,6 +76,8 @@ All work is a file in `tickets/` (schema in [tickets/README.md](tickets/README.m
 - One main session per repo. Two main sessions merging into one `master` at once collided; check `git worktree list` and recent `master` commits before dispatching.
 - Tell a builder when anything else may write to its worktree (another agent, the main session editing the ticket). An unexpected diff is otherwise either clobbered or reported as a stop.
 - Builders confirm `pwd` and `git rev-parse --show-toplevel` are inside their worktree before committing. Agent shells reset their cwd between calls, so use absolute paths.
+- To re-land a reverted ticket, never merge master into the old branch and revert the revert: that once undid other tickets' work and reset their statuses. File a new ticket, branch fresh from master, and bring over only the ticket's own files (`git checkout <good-sha> -- <files>`), as T-0320 did for T-0039. `merge.ts` refuses a reverted ticket id (exit 6).
+- Tickets the main session creates take ids after every id in `git log --all`, not just in `tickets/`, so they never clash with ids landing hands out.
 - Vitest only collects `src/**/*.test.ts` (`vite.config.ts`). A test elsewhere is silently skipped; only `tools/ci/*.test.ts` run, through `node --test`.
 
 ## Phaser 4
