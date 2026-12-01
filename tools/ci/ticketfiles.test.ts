@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { changelogLine, fileListsOverlap, globsOverlap, nextId, parseTicket, renameNew, setStatus } from './ticketfiles.ts';
+import { changelogLine, fileListsOverlap, globsOverlap, hasBrace, nextId, parseTicket, renameNew, setStatus } from './ticketfiles.ts';
 
 const T = '---\nid: T-0007\ntitle: X\nstatus: ready\ndepends: [T-0001, T-0002]\nfiles: [src/a.ts, src/b/**/*.ts]\n---\n## Goal\nhi\n';
 
@@ -39,5 +39,15 @@ describe('ticketfiles', () => {
     assert.equal(globsOverlap('src/a*.ts', 'src/b*.ts'), false);
     assert.equal(fileListsOverlap(['a.md', 'b/**'], ['c.md', 'b/x.ts']), true);
     assert.equal(fileListsOverlap(['a.md'], ['c.md']), false);
+  });
+  it('treats a trailing slash as the whole directory', () => {
+    assert.equal(globsOverlap('src/a/', 'src/a/x/y.ts'), true);
+    assert.equal(globsOverlap('src/a/', 'src/b/x.ts'), false);
+    assert.equal(globsOverlap('src/a/', 'src/**/*.test.ts'), true);
+    assert.equal(fileListsOverlap(['docs/'], ['docs/README.md']), true);
+  });
+  it('detects brace globs', () => {
+    assert.equal(hasBrace('src/{a,b}.ts'), true);
+    assert.equal(hasBrace('src/a.ts'), false);
   });
 });

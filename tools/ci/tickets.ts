@@ -8,7 +8,7 @@
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileListsOverlap, globsOverlap, parseTicket } from './ticketfiles.ts';
+import { fileListsOverlap, globsOverlap, hasBrace, parseTicket } from './ticketfiles.ts';
 
 /** Single-writer files (CLAUDE.md "Working rules"). */
 export const SHARED_FILES: string[] = [
@@ -67,6 +67,8 @@ export interface ReadyOptions {
   max?: number;
   /** Paths changed on unmerged worktree branches. */
   busyPaths?: string[];
+  /** Branches checked out in other worktrees (a ticket t-NNNN is busy when t-NNNN is here). */
+  worktreeBranches?: string[];
 }
 
 /** Ready tickets that can start now, as a file-disjoint set. */
@@ -78,8 +80,9 @@ export function readyPack(entries: Entry[], opts: ReadyOptions = {}): Entry[] {
   const picked: Entry[] = [];
   const taken: string[] = [];
   const sharedTaken = new Set<string>();
+  const branches = new Set(opts.worktreeBranches ?? []);
   const candidates = entries
-    .filter((e) => e.status === 'ready' && !e.error && e.files.length > 0 && /^T-\d{4}$/.test(e.id))
+    .filter((e) => e.status === 'ready' && !e.error && !branches.has(e.id.toLowerCase()) && e.files.length > 0 && /^T-\d{4}$/.test(e.id))
     .filter((e) => e.depends.every((d) => byId.get(d)?.status === 'done'))
     .sort((a, b) => a.id.localeCompare(b.id));
   for (const e of candidates) {
@@ -117,6 +120,8 @@ export function lintEntries(entries: Entry[]): Map<string, string[]> {
   for (const e of real) {
     if (e.error !== undefined) continue;
     if (e.status === 'ready' && e.files.length === 0) add(e, 'ready without files:');
+    const braces = e.files.filter(hasBrace);
+    if (braces.length > 0) add(e, `brace globs are not supported in files: ${braces.join(', ')}`);
     const unknown = e.depends.filter((d) => !first.has(d));
     if (unknown.length > 0) add(e, `unknown depends: ${unknown.join(', ')}`);
     if (e.status === 'draft' && e.depends.length > 0 && e.depends.every((d) => first.get(d)?.status === 'done')) {
@@ -161,6 +166,16 @@ function git(cwd: string, ...args: string[]): string {
   return r.status === 0 ? (r.stdout ?? '').trim() : '';
 }
 
+/** Branches checked out in worktrees other than the main checkout. */
+export function worktreeBranchNames(cwd: string): string[] {
+  const out: string[] = [];
+  for (const [i, block] of git(cwd, 'worktree', 'list', '--porcelain').split('\n\n').entries()) {
+    const branch = /^branch refs\/heads\/(.+)$/m.exec(block)?.[1];
+    if (i > 0 && branch !== undefined) out.push(branch);
+  }
+  return out;
+}
+
 /** Files changed on other worktrees' branches relative to master (ticket files excluded). */
 export function worktreeDiffPaths(cwd: string, main = 'master'): string[] {
   const here = git(cwd, 'rev-parse', '--show-toplevel');
@@ -187,7 +202,7 @@ export function main(argv: string[], root: string): number {
       console.error('--max needs a positive integer');
       return 2;
     }
-    for (const l of formatReady(readyPack(entries, { max, busyPaths: worktreeDiffPaths(root) }))) console.log(l);
+    for (const l of formatReady(readyPack(entries, { max, busyPaths: worktreeDiffPaths(root), worktreeBranches: worktreeBranchNames(root) }))) console.log(l);
     return 0;
   }
   if (cmd === 'lint') {
@@ -198,4 +213,4 @@ export function main(argv: string[], root: string): number {
   return 2;
 }
 
-if (import.meta.filename === process.argv[1]) process.exit(main(process.argv.slice(2), join(import.meta.dirname, '..', '..')));
+if (import.meta.main) process.exit(main(process.argv.slice(2), join(import.meta.dirname, '..', '..')));

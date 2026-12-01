@@ -101,7 +101,17 @@ function segsOverlap(a: string[], b: string[]): boolean {
 
 /** True when some path could match both globs (`*` within a segment, `**` across). */
 export function globsOverlap(a: string, b: string): boolean {
-  return segsOverlap(a.split('/'), b.split('/'));
+  return segsOverlap(dirToGlob(a).split('/'), dirToGlob(b).split('/'));
+}
+
+/** A trailing `/` means the whole directory: `src/a/` is `src/a/**`. */
+function dirToGlob(g: string): string {
+  return g.endsWith('/') ? `${g}**` : g;
+}
+
+/** `{a,b}` brace globs are not supported by the overlap check. */
+export function hasBrace(g: string): boolean {
+  return /[{}]/.test(g);
 }
 
 /** True when any glob in `a` overlaps any glob in `b`. */
