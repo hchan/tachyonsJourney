@@ -3,9 +3,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
-const text = readFileSync(join(import.meta.dirname, '..', '..', '.github', 'workflows', 'ci.yml'), 'utf8');
+const text = readFileSync(
+  join(import.meta.dirname, '..', '..', '.github', 'workflows', 'ci.yml'),
+  'utf8',
+);
 const start = text.indexOf('  qa-smoke:');
-const job = start === -1 ? '' : text.slice(start);
+const rest = start === -1 ? '' : text.slice(start + 1);
+const next = rest.search(/\n {2}\w[\w-]*:/);
+const job = start === -1 ? '' : rest.slice(0, next === -1 ? undefined : next);
 
 describe('ci workflow qa-smoke job', () => {
   it('exists and waits for gate', () => {
@@ -27,6 +32,9 @@ describe('ci workflow qa-smoke job', () => {
     const step = job.slice(i);
     assert.match(step, /if: always\(\)/);
     assert.match(step, /path: qa-artifacts\//);
+  });
+  it('fails clearly when google-chrome is missing', () => {
+    assert.match(job, /command -v google-chrome \|\|/);
   });
   it('keeps the gate job', () => {
     assert.match(text, /\n {2}gate:\n/);
