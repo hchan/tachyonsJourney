@@ -41,3 +41,37 @@ A line containing the word `planned` is exempt from checks 2 to 4. A short list 
 ## QA context loss
 
 `node tools/qa/run.ts context-loss` (with a `VITE_E2E=1` build, which the runner makes in its out dir) loses and restores the WebGL context in a real headless Chrome through `WEBGL_lose_context`. The Node tests count `renderer.info.memory` with a fake renderer; only a real browser shows that three's own restore listener runs before ours. The suite reads memory at Title, calls `loseContext()` (the back canvas must hide), `restoreContext()` (it must show again and issue draw calls, with one WebGL context), then enters a chapter, exits to Title and checks memory is back at the first reading. Keys are DOM `KeyboardEvent`s, as above. Suite: `tools/qa/suites/context-loss.ts`.
+
+## QA browser: the GPU PC or the laptop
+
+`node tools/qa/run.ts <suite>... [--local | --remote]` (`tools/qa/run.ts`, `tools/qa/remote.ts`) picks where the browser runs. The suites are the same either way. `--local` and `--remote` together are a usage error (exit 2).
+
+| Mode           | Browser                           | When it applies                                                                           |
+| -------------- | --------------------------------- | ----------------------------------------------------------------------------------------- |
+| auto (no flag) | The GPU PC, else the laptop       | The default. The PC is tried first; any failure falls back to the laptop (reasons below). |
+| `--local`      | Laptop Chrome with `vite preview` | No PC use at all. Use it when the PC is not set up or you want the software renderer.     |
+| `--remote`     | The GPU PC only                   | No fallback: a PC failure, a missing config or a software renderer is an error (exit 2).  |
+
+The build always goes to `<out>/dist` (`--out`, default under `~/.scratch/qa/`), because the PC serves a production build. The `play` and `context-loss` suites get a `VITE_E2E=1` build. On the laptop, `vite preview` serves the same folder. The PC path is set up through the gitignored `local.json` in `tools/gpu`; see [art/GPU-TRANSPORT.md](art/GPU-TRANSPORT.md) section 9. With no config at all, auto mode runs on the laptop and prints no reason.
+
+### The `browser:` line
+
+`qa` prints one line before the suites run:
+
+- `browser: pc` when the PC browser started and its WebGL renderer is a real GPU.
+- `browser: local` with no config, or with `--local`.
+- `browser: local (fallback: <reason>)` when auto mode tried the PC and fell back.
+
+Fallback reasons (a short code, never a host): `PC_BUSY` (lock, load or memory guard timed out), `QUIET_HOURS` (the PC is reserved 23:00 to 07:00), `UNREACHABLE`, `TIMEOUT`, `CHROME_FAILED` (Chrome or the upload did not start), `SOFTWARE_RENDERER` (the PC browser reports SwiftShader, llvmpipe, Basic Render or WARP), a config error code such as `BAD_CONFIG`, and `DROPPED`. `DROPPED` means the PC connection died during the suites: `qa` closes the PC browser, prints a second `browser:` line and reruns the whole suite list once on the laptop.
+
+### report.json fields
+
+`report.json` in the out dir holds `url`, `results` and these browser fields:
+
+| Field            | Meaning                                                                            |
+| ---------------- | ---------------------------------------------------------------------------------- |
+| `browserHost`    | `pc` or `local`                                                                    |
+| `fallbackReason` | Present only on a laptop run that followed a PC attempt; one of the codes above    |
+| `webglRenderer`  | The `UNMASKED_RENDERER_WEBGL` string read over CDP; absent if it could not be read |
+
+The first real run on the PC has not been done yet. Everything above is covered by tests with fakes only (`tools/qa/remote.test.ts`, `tools/qa/remote-chrome.test.ts`).
