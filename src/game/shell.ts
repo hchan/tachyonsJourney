@@ -16,6 +16,7 @@ interface EventSource {
 
 /** The slice of Phaser.Game the shell uses, so tests can fake it. */
 export interface ShellGame {
+  events?: EventSource;
   canvas?: { parentElement: HTMLElement | null };
   registry: { set(key: string, value: unknown): unknown };
   scene: {
@@ -88,24 +89,42 @@ export function createShell({ doc, win, game, director }: ShellOptions): { destr
     },
   });
 
-  // Menu button: hidden while the Title scene is active.
-  const titleEvents = game.scene.getScene(SceneKey.Title)?.events;
+  // Menu button: hidden while the Title scene is active. The Title may not be in the
+  // scene manager yet when the shell is created, so attach as soon as it is there.
   const onTitleUp = (): void => menu.setVisible(false);
   const onTitleDown = (): void => menu.setVisible(true);
-  // The game boots into the Title (Boot, Preload, then Title), so start hidden:
-  // Title is not active yet when the shell is created.
+  // The game boots into the Title (Boot, Preload, then Title): start hidden.
   menu.setVisible(false);
-  titleEvents?.on('start', onTitleUp);
-  titleEvents?.on('create', onTitleUp);
-  titleEvents?.on('shutdown', onTitleDown);
+  let titleEvents: EventSource | null = null;
+  const attach = (): void => {
+    if (destroyed || titleEvents) return;
+    const found = game.scene.getScene(SceneKey.Title)?.events;
+    if (!found) return;
+    titleEvents = found;
+    found.on('start', onTitleUp);
+    found.on('create', onTitleUp);
+    found.on('shutdown', onTitleDown);
+    if (game.scene.isActive(SceneKey.Title)) onTitleUp();
+    game.events?.off('ready', attach);
+    game.events?.off('poststep', attach);
+  };
+  attach();
+  if (!titleEvents) {
+    game.events?.on('ready', attach);
+    // Fallback if the scene is added after ready: retry each frame until found.
+    game.events?.on('poststep', attach);
+  }
 
   return {
     destroy() {
       if (destroyed) return;
       destroyed = true;
-      titleEvents?.off('start', onTitleUp);
-      titleEvents?.off('create', onTitleUp);
-      titleEvents?.off('shutdown', onTitleDown);
+      const bound = titleEvents as EventSource | null;
+      bound?.off('start', onTitleUp);
+      bound?.off('create', onTitleUp);
+      bound?.off('shutdown', onTitleDown);
+      game.events?.off('ready', attach);
+      game.events?.off('poststep', attach);
       stopSettings();
       stopOs();
       panel?.close();
