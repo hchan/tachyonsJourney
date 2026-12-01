@@ -80,3 +80,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Menu button shows after the Title
 - Fix pause and settings panel layout at Huge text
 - Move Big Bang Skip button top-left so Menu cannot cover it
+- Record model licences; file bake-off tickets
