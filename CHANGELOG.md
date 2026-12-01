@@ -361,3 +361,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Dodge now trims or restores its background stars the moment reduced motion is switched on or off mid-game. (T-0473)
 - Added a "How do we know?" panel showing discovery cards by year, each with the clue, what it told us, a tag in words and linked facts. (T-0462)
 - A keyboard-friendly cosmic calendar panel lists events by month, opens a detail card with date, real age and fact tag, and can zoom into 31 December hour by hour. (T-0460)
+- Chapter 8 gets its Fossil Layers game, where you stack fossils in rock layers with the oldest at the bottom. (T-0454)
