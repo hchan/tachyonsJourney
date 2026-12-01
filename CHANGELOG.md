@@ -291,3 +291,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Every mini-game scene is now tested for Skip after two misses and for leaving no key, pointer, window or DOM leftovers on shutdown. (T-0400)
 - The Title screen has a Fact book button that shows the fact cards from chapters you have finished, each marked Established, Best idea or What if. (T-0401)
 - Branching and optimistic-CI docs now describe the real scripts (ci:dispatch, ci:land, ci:prune), branch names and revert-on-red behaviour. (T-0191)
+- Chapters can now carry an optional art manifest (backdrop, props and cast, ids only), and chapters without art stay valid. (T-0171)

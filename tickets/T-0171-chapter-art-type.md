@@ -2,7 +2,7 @@
 id: T-0171
 title: Optional ChapterArt manifest on Chapter
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-0043
 size: S
