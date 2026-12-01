@@ -2,7 +2,7 @@
 id: T-0218
 title: Route cue events and UI clicks to the synth
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 size: S

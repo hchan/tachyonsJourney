@@ -35,7 +35,16 @@ function setup(settings: Settings = DEFAULT_SETTINGS) {
   });
   const master = () => ctx.gains[0]!;
   const flush = () => new Promise((r) => setTimeout(r, 0));
-  return { ctx, handlers, registry, conn, master, flush, change: (s: Settings) => listener?.(s), hasListener: () => listener !== null };
+  return {
+    ctx,
+    handlers,
+    registry,
+    conn,
+    master,
+    flush,
+    change: (s: Settings) => listener?.(s),
+    hasListener: () => listener !== null,
+  };
 }
 
 describe('connectSynth', () => {
@@ -81,11 +90,11 @@ describe('connectSynth', () => {
     const t = setup();
     t.handlers.get('pointerdown')!();
     await t.flush();
-    expect(t.master().gain.value).toBe(MASTER_CAP);
+    expect(t.master().gain.value).toBeCloseTo(MASTER_CAP * DEFAULT_SETTINGS.volume, 10);
     t.change({ ...DEFAULT_SETTINGS, soundOn: false });
     expect(t.master().gain.value).toBe(0);
     t.change({ ...DEFAULT_SETTINGS, soundOn: true });
-    expect(t.master().gain.value).toBe(MASTER_CAP);
+    expect(t.master().gain.value).toBeCloseTo(MASTER_CAP * DEFAULT_SETTINGS.volume, 10);
     expect(t.master().gain.peak).toBeLessThanOrEqual(MASTER_CAP);
   });
 

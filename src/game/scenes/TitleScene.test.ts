@@ -211,7 +211,7 @@ function setup(initial: unknown, erased = true) {
     director: () => dir as never,
     storage: undefined,
     osPrefersReduced: () => false,
-    panels: { confirm: mk(), settings: mk(), chapters: mk() } as never,
+    panels: { confirm: mk(), settings: mk(), chapters: mk(), credits: mk() } as never,
   });
   const labels = () => ctl.dom.buttons.map((b) => b.textContent);
   const click = (label: string) =>
@@ -223,13 +223,14 @@ function setup(initial: unknown, erased = true) {
 
 describe('title save controls', () => {
   it('orders buttons per save state', () => {
-    expect(setup(fresh).labels()).toEqual(['New game', 'Settings']);
-    expect(setup(mid).labels()).toEqual(['Continue', 'New game', 'Settings', 'Erase save']);
+    expect(setup(fresh).labels()).toEqual(['New game', 'Settings', 'Credits']);
+    expect(setup(mid).labels()).toEqual(['Continue', 'New game', 'Settings', 'Credits', 'Erase save']);
     expect(setup(done).labels()).toEqual([
       'Continue',
       'New game',
       'Chapters',
       'Settings',
+      'Credits',
       'Erase save',
     ]);
   });
@@ -255,7 +256,7 @@ describe('title save controls', () => {
     expect(a.dir.eraseSave).not.toHaveBeenCalled();
     a.opened[0]?.['onYes']?.();
     expect(a.dir.eraseSave).toHaveBeenCalledOnce();
-    expect(a.labels()).toEqual(['New game', 'Settings']);
+    expect(a.labels()).toEqual(['New game', 'Settings', 'Credits']);
     expect(a.ctl.dom.status.textContent).toBe('');
   });
 
@@ -276,6 +277,39 @@ describe('title save controls', () => {
     a.click('Chapters');
     a.opened[1]?.['onPick']?.('a' as never);
     expect(a.dir.replayChapter).toHaveBeenCalledWith('a');
+  });
+
+  it('opens the credits panel with parsed rows, and dispose closes it', () => {
+    const a = setup(fresh);
+    a.click('Credits');
+    expect((a.opened[0] as unknown as { rows: unknown[] }).rows.length).toBeGreaterThan(0);
+    a.opened[0]?.['onClose']?.();
+    a.click('Credits');
+    a.ctl.dispose();
+    expect(a.closes[1]).toHaveBeenCalledOnce();
+    expect(a.closes[0]).not.toHaveBeenCalled();
+  });
+
+  it('restarting twice leaves one Credits button and no listeners behind', () => {
+    const host = new FakeEl('div');
+    const ctls = [0, 1, 2].map(() => {
+      const c = createTitleController({
+        doc: fakeDoc,
+        host: host as unknown as HTMLElement,
+        director: () => undefined,
+        storage: undefined,
+        osPrefersReduced: () => false,
+      });
+      return c;
+    });
+    for (const c of ctls.slice(0, 2)) c.dispose();
+    const live = host.children.filter((r) => !r.removed);
+    expect(live).toHaveLength(1);
+    const labels = ((live[0]?.children[1] as FakeEl).children as FakeEl[]).map((b) => b.textContent);
+    expect(labels.filter((l) => l === 'Credits')).toHaveLength(1);
+    for (const c of ctls.slice(0, 2)) {
+      expect(c.dom.buttons.every((b) => (b as unknown as FakeEl).listeners.size === 0)).toBe(true);
+    }
   });
 
   it('closes an open dialog and removes the DOM on dispose', () => {

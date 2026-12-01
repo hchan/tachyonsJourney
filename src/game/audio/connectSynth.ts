@@ -4,6 +4,7 @@
  */
 import { isMuted } from '../../core/settings';
 import type { Settings } from '../../story/types';
+import { connectCueRouter, type CueRouter, type CueRouterOptions } from './cueRouter';
 import { SynthHost, type AudioContextLike } from './SynthHost';
 
 /** Registry key that holds the SynthHost. */
@@ -15,9 +16,18 @@ export const UNLOCK_EVENTS = ['pointerdown', 'pointerup', 'keydown', 'touchend']
 export interface ConnectSynthOptions {
   win: {
     addEventListener(type: string, fn: () => void, options?: boolean | { capture?: boolean }): void;
-    removeEventListener(type: string, fn: () => void, options?: boolean | { capture?: boolean }): void;
+    removeEventListener(
+      type: string,
+      fn: () => void,
+      options?: boolean | { capture?: boolean },
+    ): void;
   };
-  game: { registry: { set(key: string, value: unknown): unknown } };
+  game: {
+    registry: { set(key: string, value: unknown): unknown; get?(key: string): unknown };
+    events?: CueRouterOptions['game']['events'];
+  };
+  /** With `doc` and `game.events`, cue events and UI clicks are routed to the synth. */
+  doc?: CueRouterOptions['doc'];
   director: {
     readonly state: { readonly settings: Settings };
     onSettingsChange(fn: (s: Settings) => void): () => void;
@@ -30,7 +40,13 @@ export interface SynthConnection {
   destroy(): void;
 }
 
-export function connectSynth({ win, game, director, createContext }: ConnectSynthOptions): SynthConnection {
+export function connectSynth({
+  win,
+  game,
+  doc,
+  director,
+  createContext,
+}: ConnectSynthOptions): SynthConnection {
   let ctx: AudioContextLike | null = null;
   const synth = new SynthHost({
     createContext: () => {
@@ -39,8 +55,22 @@ export function connectSynth({ win, game, director, createContext }: ConnectSynt
     },
   });
   game.registry.set(REGISTRY_SYNTH, synth);
-  synth.setEnabled(!isMuted(director.state.settings));
-  const stopSettings = director.onSettingsChange((s) => synth.setEnabled(!isMuted(s)));
+  const applySettings = (s: Settings): void => {
+    synth.setEnabled(!isMuted(s));
+    synth.setVolume(s.volume);
+    synth.setEffectsEnabled(s.effectsOn);
+    synth.setMusicEnabled(s.musicOn);
+  };
+  applySettings(director.state.settings);
+  const stopSettings = director.onSettingsChange(applySettings);
+  let router: CueRouter | null = null;
+  if (doc && game.events && 'get' in game.registry) {
+    router = connectCueRouter({
+      game: { events: game.events, registry: game.registry as never },
+      doc,
+      synth,
+    });
+  }
 
   let listening = true;
   const removeListeners = (): void => {
@@ -67,6 +97,7 @@ export function connectSynth({ win, game, director, createContext }: ConnectSynt
       if (destroyed) return;
       destroyed = true;
       removeListeners();
+      router?.destroy();
       stopSettings();
       synth.destroy();
     },
