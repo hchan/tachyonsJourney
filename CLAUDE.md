@@ -56,7 +56,7 @@ Use `corepack pnpm`; `pnpm` may not be on PATH. `package.json` is the source of 
 
 ## Assets
 
-Every file under `public/assets/` needs a row in `public/assets/LICENSES.md` (source, author, licence, URL or "made in repo by <tool>"). A file without a row is not merged. The music track and the Stoney Billy font have UNKNOWN licences: not cleared for a public build. Art will be AI-generated in 3D on the owner's PC (RTX 4060) later; never put its host, IP, user, key or tokens in this repo.
+Every file under `public/assets/` needs a row in `public/assets/LICENSES.md` (source, author, licence, URL or "made in repo by <tool>"). A file without a row is not merged. The music track and the Stoney Billy font (UNKNOWN licences) were removed from `public/assets/` by T-0092 and remain only in `legacy/` and git history; they must not come back without a cleared licence. Art will be AI-generated in 3D on the owner's PC (RTX 4060) later; never put its host, IP, user, key or tokens in this repo.
 
 ## Tickets
 
