@@ -14,7 +14,7 @@ import {
 } from './transport.ts';
 import { buildWslCommand, decodeWslOutput } from './wsl.ts';
 
-export const SSH_OPTS = [
+const SSH_OPTS = [
   '-o',
   'BatchMode=yes',
   '-o',
@@ -80,24 +80,15 @@ export const makeSpawnRunner =
 
 export const spawnRunner: Runner = makeSpawnRunner(spawn);
 
-export type Sleep = (ms: number) => Promise<void>;
-export const timerSleep: Sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export const RETRY_WAITS_MS: readonly number[] = [1000, 2000, 4000];
-const RESET_RE =
-  /kex_exchange_identification|Connection reset by peer|Connection closed by remote host/;
-
 export class SshTransport implements Transport {
   private readonly cfg: Pick<GpuConfig, 'alias' | 'distro'>;
   private readonly run: Runner;
   private readonly defaultTimeoutMs: number;
-  private readonly sleep: Sleep;
   constructor(
     cfg: Pick<GpuConfig, 'alias' | 'distro'>,
     run: Runner = spawnRunner,
     defaultTimeoutMs = 120_000,
-    sleep: Sleep = timerSleep,
   ) {
-    this.sleep = sleep;
     this.cfg = cfg;
     this.run = run;
     this.defaultTimeoutMs = defaultTimeoutMs;
@@ -108,13 +99,7 @@ export class SshTransport implements Transport {
     stdin: Uint8Array | undefined,
     timeoutMs?: number,
   ): Promise<RunResult> {
-    let r = await this.run(sshArgs(this.cfg, argv), stdin, timeoutMs ?? this.defaultTimeoutMs);
-    // A reset during kex is transient: retry with 1 s, 2 s, 4 s waits. Nothing else is retried.
-    for (const wait of RETRY_WAITS_MS) {
-      if (r.code !== 255 || r.timedOut || !RESET_RE.test(decodeWslOutput(r.stderr))) break;
-      await this.sleep(wait);
-      r = await this.run(sshArgs(this.cfg, argv), stdin, timeoutMs ?? this.defaultTimeoutMs);
-    }
+    const r = await this.run(sshArgs(this.cfg, argv), stdin, timeoutMs ?? this.defaultTimeoutMs);
     const bad = classifyExit(r.code, decodeWslOutput(r.stderr), r.timedOut);
     if (bad) throw transportError(bad);
     return r;
