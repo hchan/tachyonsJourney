@@ -9,3 +9,14 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Docs: chapters, cast, process, optimistic CI, asset licence inventory and ADRs 0001-0008 (T-0032..T-0035).
 - Contracts: shared story and save types, chapter registry with 12 placeholder chapters, Director and scene stubs (T-0006).
 - Docs: legacy spec, migration map and known issues (T-0031).
+- CI: optimistic-CI scripts (check, merge, push-gate, risk) and pre-push hook (T-0007).
+- Core: orbit ellipse, seeded rng, timeline (T-0012).
+- Game: real Boot and Preload scenes (T-0019).
+- CI: GitHub Actions gate workflow (T-0009).
+- Core: save and progression (T-0013).
+- Story: chapters 11 and 12 drafts (T-0017).
+- Story: chapters 1 to 4 drafts (T-0015).
+- Docs: science notes with corrections, and glossary (T-0036).
+- Story: chapters 5 to 9 drafts (T-0016).
+- Process: scratch files live in ~/.scratch/ (CLAUDE.md, rule, docs).
+- Game: fusion mini-game v0 (T-0014); play at ?scene=fusion.

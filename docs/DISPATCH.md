@@ -37,7 +37,7 @@ Risky means: `src/core/save`, story types, the Director, settings, or more than 
     Own files: the ticket's files list
     Do not touch: shared files, legacy/, anything not listed
     Acceptance: the checks from the ticket, commands marked (planned) if absent
-    Rules: no push/tag/merge; one local commit "T-NNNN: <summary>"; scratch in .scratch/; no dependency changes
+    Rules: no push/tag/merge; one local commit "T-NNNN: <summary>"; scratch in ~/.scratch/; no dependency changes
     Report: 15 lines or fewer: files changed, checks run and result, commit hash, follow-ups as T-new files
 
 ## Review

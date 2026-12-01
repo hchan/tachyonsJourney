@@ -2,7 +2,7 @@
 id: T-0014
 title: Fusion mini-game (ch2) as a playable v0 and the first fun check
 kind: feature
-status: ready
+status: done
 chapter: ch02
 parent: none
 size: M

@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import { SAVE_VERSION } from '../story/types';
+import { newSave } from './contracts';
+import {
+  SAVE_KEY,
+  clearSave,
+  hasProgress,
+  loadSave,
+  migrate,
+  writeSave,
+  type StorageLike,
+} from './save';
+
+function fakeStorage(initial?: string): StorageLike & { data: Map<string, string> } {
+  const data = new Map<string, string>();
+  if (initial !== undefined) data.set(SAVE_KEY, initial);
+  return {
+    data,
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => void data.set(k, v),
+    removeItem: (k) => void data.delete(k),
+  };
+}
+
+const throwing: StorageLike = {
+  getItem() {
+    throw new Error('blocked');
+  },
+  setItem() {
+    throw new Error('full');
+  },
+  removeItem() {
+    throw new Error('blocked');
+  },
+};
+
+describe('save', () => {
+  it('fresh start when nothing is stored', () => {
+    const s = loadSave(fakeStorage());
+    expect(s).toEqual(newSave());
+    expect(hasProgress(s)).toBe(false);
+  });
+
+  it('round-trips a mid-chapter save', () => {
+    const st = fakeStorage();
+    const save = {
+      ...newSave(),
+      chapterId: 'ch03-birth-of-gamma-ray' as const,
+      stepIndex: 2,
+      completedChapters: ['ch01-she-said-yes' as const],
+    };
+    expect(writeSave(st, save)).toBe(true);
+    const loaded = loadSave(st);
+    expect(loaded).toEqual(save);
+    expect(hasProgress(loaded)).toBe(true);
+  });
+
+  it.each(['not json{', '[]', 'null', '42', '{"version":1,"chapterId":"nope"}', '{"version":99}'])(
+    'falls back to fresh on corrupt data %s',
+    (text) => {
+      expect(loadSave(fakeStorage(text))).toEqual(newSave());
+    },
+  );
+
+  it('repairs bad fields instead of discarding the save', () => {
+    const text = JSON.stringify({
+      version: 1,
+      chapterId: 'ch02-lost-and-alone',
+      stepIndex: -3,
+      completedChapters: ['ch01-she-said-yes', 'x', 'ch01-she-said-yes'],
+      ending: 'bogus',
+      settings: { textSize: 'gigantic', musicOn: false },
+    });
+    const s = loadSave(fakeStorage(text));
+    expect(s.chapterId).toBe('ch02-lost-and-alone');
+    expect(s.stepIndex).toBe(0);
+    expect(s.completedChapters).toEqual(['ch01-she-said-yes']);
+    expect(s.ending).toBeNull();
+    expect(s.settings).toEqual({ reducedMotion: false, textSize: 'normal', musicOn: false });
+  });
+
+  it('migrates the v0 fixture to the current version', () => {
+    const v0 = {
+      version: 0,
+      chapter: 'ch04-escape-into-the-vacuum',
+      step: 1,
+      done: ['ch01-she-said-yes', 'ch02-lost-and-alone', 'ch03-birth-of-gamma-ray'],
+    };
+    const s = loadSave(fakeStorage(JSON.stringify(v0)));
+    expect(s.version).toBe(SAVE_VERSION);
+    expect(s.chapterId).toBe('ch04-escape-into-the-vacuum');
+    expect(s.stepIndex).toBe(1);
+    expect(s.completedChapters).toHaveLength(3);
+    expect(migrate({ version: 0, chapter: 'bad' })).toBeNull();
+    expect(migrate('x')).toBeNull();
+  });
+
+  it('never throws when storage is blocked', () => {
+    expect(loadSave(throwing)).toEqual(newSave());
+    expect(writeSave(throwing, newSave())).toBe(false);
+    expect(clearSave(throwing)).toBe(false);
+  });
+
+  it('clears the save', () => {
+    const st = fakeStorage();
+    writeSave(st, newSave());
+    expect(clearSave(st)).toBe(true);
+    expect(st.data.size).toBe(0);
+  });
+});

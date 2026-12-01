@@ -1,0 +1,14 @@
+#!/bin/sh
+# Refuse a push unless every pushed commit has a green full-gate record
+# (written by tools/ci/push-gate.ts). Enable: git config core.hooksPath .githooks
+common=$(git rev-parse --git-common-dir) || exit 1
+zero=0000000000000000000000000000000000000000
+while read -r _lref lsha _rref _rsha; do
+  [ "$lsha" = "$zero" ] && continue
+  if [ ! -f "$common/ci/green-$lsha" ]; then
+    echo "pre-push: no green full-gate record for $lsha." >&2
+    echo "Run: node tools/ci/push-gate.ts (on a clean master), then push." >&2
+    exit 1
+  fi
+done
+exit 0

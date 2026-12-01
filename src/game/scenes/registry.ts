@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
 import { SceneKey } from './keys';
+import { FusionGame } from '../minigames/fusion/FusionGame';
+import { BootScene } from './BootScene';
+import { PreloadScene } from './PreloadScene';
 
 /**
  * Compiling stubs for every Phase 1 scene. Each later ticket (T-0019, T-0022..T-0027)
@@ -32,8 +35,9 @@ function stubScene({ key, label, next }: StubOptions): Phaser.Types.Scenes.Scene
 }
 
 export const PHASE1_SCENES: readonly Phaser.Types.Scenes.SceneType[] = [
-  stubScene({ key: SceneKey.Boot, label: 'Boot', next: SceneKey.Preload }),
-  stubScene({ key: SceneKey.Preload, label: 'Preload', next: SceneKey.Title }),
+  BootScene,
+  PreloadScene,
+  FusionGame,
   stubScene({ key: SceneKey.Title, label: "Tachyon's Journey\n(title stub)" }),
   stubScene({ key: SceneKey.Story, label: 'Story (stub)' }),
   stubScene({ key: SceneKey.BigBang, label: 'The Big Bang (stub)' }),

@@ -1,0 +1,117 @@
+/**
+ * Versioned save with injected storage. Pure: the caller passes a StorageLike
+ * (localStorage in the browser, a Map-backed fake in tests). Loading never throws
+ * and never blocks the player: any bad data falls back to a fresh save.
+ */
+import {
+  CHAPTER_IDS,
+  ENDING_IDS,
+  SAVE_VERSION,
+  type ChapterId,
+  type EndingId,
+  type SaveState,
+  type Settings,
+} from '../story/types';
+import { DEFAULT_SETTINGS, newSave } from './contracts';
+
+/** The subset of the Web Storage API the game uses. */
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export const SAVE_KEY = 'tachyons-journey.save';
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const isChapterId = (v: unknown): v is ChapterId =>
+  typeof v === 'string' && (CHAPTER_IDS as readonly string[]).includes(v);
+
+const isEndingId = (v: unknown): v is EndingId =>
+  typeof v === 'string' && (ENDING_IDS as readonly string[]).includes(v);
+
+function sanitiseSettings(raw: unknown): Settings {
+  if (!isRecord(raw)) return DEFAULT_SETTINGS;
+  const size = raw.textSize;
+  return {
+    reducedMotion:
+      typeof raw.reducedMotion === 'boolean' ? raw.reducedMotion : DEFAULT_SETTINGS.reducedMotion,
+    textSize: size === 'normal' || size === 'large' || size === 'huge' ? size : 'normal',
+    musicOn: typeof raw.musicOn === 'boolean' ? raw.musicOn : DEFAULT_SETTINGS.musicOn,
+  };
+}
+
+/** Builds a current-version save from loosely shaped fields, or null if unusable. */
+function build(
+  chapterId: unknown,
+  stepIndex: unknown,
+  completed: unknown,
+  ending: unknown,
+  settings: unknown,
+): SaveState | null {
+  if (!isChapterId(chapterId)) return null;
+  const step =
+    typeof stepIndex === 'number' && Number.isInteger(stepIndex) && stepIndex >= 0 ? stepIndex : 0;
+  const done = Array.isArray(completed) ? [...new Set(completed.filter(isChapterId))] : [];
+  return {
+    version: SAVE_VERSION,
+    chapterId,
+    stepIndex: step,
+    completedChapters: done,
+    ending: isEndingId(ending) ? ending : null,
+    settings: sanitiseSettings(settings),
+  };
+}
+
+/**
+ * Migrates any parsed save to the current shape, or returns null if it cannot.
+ * v0 (early prototype shape): { version: 0, chapter, step, done, settings? }.
+ */
+export function migrate(raw: unknown): SaveState | null {
+  if (!isRecord(raw)) return null;
+  if (raw.version === 0) {
+    return build(raw.chapter, raw.step, raw.done, null, raw.settings);
+  }
+  if (raw.version === SAVE_VERSION) {
+    return build(raw.chapterId, raw.stepIndex, raw.completedChapters, raw.ending, raw.settings);
+  }
+  return null; // unknown or future version
+}
+
+/** True if a save exists that is not a fresh start (for a "Continue" button). */
+export function hasProgress(save: SaveState): boolean {
+  return save.stepIndex > 0 || save.completedChapters.length > 0 || save.ending !== null;
+}
+
+/** Loads the save. Missing, corrupt, unknown or throwing storage all give a fresh save. */
+export function loadSave(storage: StorageLike): SaveState {
+  try {
+    const text = storage.getItem(SAVE_KEY);
+    if (text === null) return newSave();
+    return migrate(JSON.parse(text)) ?? newSave();
+  } catch {
+    return newSave();
+  }
+}
+
+/** Writes the save. Returns false (never throws) if storage is full or blocked. */
+export function writeSave(storage: StorageLike, save: SaveState): boolean {
+  try {
+    storage.setItem(SAVE_KEY, JSON.stringify(save));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Deletes the save. Returns false (never throws) if storage is blocked. */
+export function clearSave(storage: StorageLike): boolean {
+  try {
+    storage.removeItem(SAVE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}

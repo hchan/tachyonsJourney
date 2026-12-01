@@ -1,0 +1,62 @@
+# Glossary
+
+Scope: project terms and the science words used in the story, in plain language for ages 9-13. Source of truth: this repo and `SCIENCE-NOTES.md`. Status: current for terms that exist in `../README.md`, `../CLAUDE.md` and `../tickets/README.md`; terms marked `(planned)` name code that is not built yet.
+
+## Project terms
+
+| Term | Meaning |
+|---|---|
+| Chapter | One of 12 story slots. Id is `chNN-slug`, stable. See [story/CHAPTERS.md](story/CHAPTERS.md). |
+| Mission | What the player must achieve in a chapter. |
+| Mini-game | The playable part of a chapter. One of eight families. |
+| Family | A shared mini-game mechanic, e.g. dodge or tap-sync `(planned)`. |
+| Beat | One step of story text before or after a mini-game. |
+| Director | `src/game/Director.ts`. Runs the flow and starts or stops chapter scenes `(planned)`. |
+| `MiniGameScene` | Base for every mini-game. Reports through a shared contract `(planned)`. |
+| ThreeHost | Owns the one WebGL renderer and the back canvas `(planned)`. |
+| ThreeStage | The 3D content of one scene `(planned)`. |
+| Tier | Confidence label on a fact: established, best-idea or what-if. |
+| Row id | `SN-NNN` id of a claim in [SCIENCE-NOTES.md](SCIENCE-NOTES.md). |
+| Ticket | A file in `tickets/` describing one unit of work. |
+| Worktree | A separate checkout in `.claude/worktrees/<slug>` where a builder works. |
+| Gate | `corepack pnpm gate`. The full check that must pass before a push `(planned)`. |
+| Legacy | The libGDX prototype in `legacy/`. Reference only. |
+
+## Science terms
+
+| Term | Plain meaning | Chapter |
+|---|---|---|
+| Big Bang | The hot, dense start of the universe about 13.8 billion years ago. | 01 |
+| Planck time | A tiny span, about 5 x 10^-44 seconds. | 01 |
+| Singularity | A point where our equations stop working. | 01 |
+| Tachyon | A hypothetical particle faster than light. Never seen. | all |
+| Nuclear fusion | Small nuclei joining to make bigger ones and release energy. | 02 |
+| Star | A huge ball of gas that shines by fusion. | 02 |
+| Gamma ray | Light with the most energy and shortest wavelength. | 03 |
+| Photon | A packet of light. | 04 |
+| Wavelength | The distance between wave peaks. Sets the colour of light. | 04 |
+| Visible spectrum | The colours we can see, red to violet. | 04 |
+| Goldilocks zone | Habitable zone: not too hot, not too cold for liquid water. | 05 |
+| Photosynthesis | How plants turn light into food. | 06 |
+| Supernova | The explosion of a very heavy star. | 06 |
+| White dwarf | The small, hot core left by a Sun-like star. | 06 |
+| Black hole | A place where gravity is so strong nothing escapes. | 06 |
+| Event horizon | The edge of a black hole, the point of no return. | 06 |
+| Momentum | Mass times speed. How hard something is to stop. | 07 |
+| Mass extinction | A time when many species die out. Five are known. | 08 |
+| Mammal | A warm-blooded animal that feeds its young milk. | 08 |
+| Special relativity | Einstein's 1905 theory of space, time and light. | 09 |
+| E=mc2 | Mass and energy are two forms of the same thing. | 09 |
+| Cosmological constant | A term Einstein added to his equations. A candidate for dark energy. | 09 |
+| Dark matter | Unseen matter that adds gravity. About 27% of the universe. | 09, 11 |
+| Dark energy | Whatever speeds up the expansion. About 68% of the universe. | 09, 11 |
+| Ordinary matter | Atoms: stars, planets and us. About 5%. | 09 |
+| Big Crunch | A guess that the universe falls back together. | 11 |
+| Big Freeze | A guess that the universe expands forever and gets cold. | 11 |
+| Big Rip | A guess that expansion tears everything apart. | 11 |
+| Redshift | Light from far galaxies stretched to longer wavelengths. | 10 |
+| Absolute zero | 0 K, the coldest possible. Can be approached, never reached. | 12 |
+| Phase transition | A sudden change of state, like water to ice. | 12 |
+| Cosmic string | A hypothetical thin line of energy from the early universe. | 12 |
+| Wormhole | A hypothetical tunnel through space. Never seen. | 12 |
+| Observable universe | The part we can see, about 46 billion light-years in radius. | 11 |

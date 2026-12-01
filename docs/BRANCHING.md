@@ -14,7 +14,7 @@ One ticket, one branch, one worktree, one local commit. Nothing leaves the lapto
 | Merge | Main-session only, `git merge --no-ff` into local `master` |
 | Merge subject | `Merge <what> (T-NNNN)` |
 | Main checkout | Merging and read-only checks only; edits happen in worktrees |
-| Scratch | The worktree's `.scratch/` (gitignored), or `~/claudetmp/` if it must outlive the worktree. Never `/tmp` |
+| Scratch | `~/.scratch/`. Never `~/claudetmp/` and never `/tmp` |
 
 ## Lifecycle
 
