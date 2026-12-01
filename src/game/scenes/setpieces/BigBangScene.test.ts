@@ -70,6 +70,7 @@ describe('BigBangScene teardown (T-0275)', () => {
       scale: { width: 1280, height: 720 },
       cameras: { main: cam },
       add: { rectangle: () => chain, image: () => chain },
+      textures: { exists: () => true },
       game: { events: gameEvents },
       tweens,
       time,
@@ -96,13 +97,15 @@ describe('BigBangScene teardown (T-0275)', () => {
 });
 
 describe('BigBangScene sound cues (T-0154)', () => {
-  function build() {
+  function build(present = true) {
     uiRoot.el = { append: vi.fn() };
     vi.stubGlobal('document', { createElement: () => fakeEl() });
     const chain: Record<string, unknown> = {};
     for (const k of ['setDepth', 'setVisible', 'setAlpha', 'setDisplaySize', 'setAngle', 'setFrame']) chain[k] = () => chain;
     const cam = { setBackgroundColor: vi.fn(), off: vi.fn(), once: vi.fn(), resetFX: vi.fn(), fadeOut: vi.fn() };
     const emit = vi.fn();
+    const particles = vi.fn(() => ({ explode: vi.fn(), destroy: vi.fn() }));
+    const image = vi.fn(() => chain);
     const scene = new BigBangScene() as unknown as {
       init(d: unknown): void;
       create(): void;
@@ -113,7 +116,8 @@ describe('BigBangScene sound cues (T-0154)', () => {
     Object.assign(scene, {
       scale: { width: 1280, height: 720 },
       cameras: { main: cam },
-      add: { rectangle: () => chain, image: () => chain, particles: () => ({ explode: vi.fn(), destroy: vi.fn() }) },
+      add: { rectangle: () => chain, image, particles },
+      textures: { exists: () => present },
       game: { events: { emit } },
       tweens: { killAll: vi.fn() },
       time: { removeAllEvents: vi.fn() },
@@ -122,7 +126,7 @@ describe('BigBangScene sound cues (T-0154)', () => {
     });
     scene.init({});
     scene.create();
-    return { scene, emit, shutdown: () => shutdown() };
+    return { scene, emit, particles, image, shutdown: () => shutdown() };
   }
 
   it('emits the bang, swell and whoosh cues as the beats arrive', () => {
@@ -166,6 +170,21 @@ describe('BigBangScene sound cues (T-0154)', () => {
     scene.finish();
     scene.update(0, 20000);
     expect(emit.mock.calls).toEqual([['sound-cue', 'bang'], ['sound-cue-stop']]);
+    vi.unstubAllGlobals();
+  });
+
+  it('skips the particle and scream textures when absent, and still finishes', () => {
+    const { scene, particles, image, emit } = build(false);
+    const s = scene as unknown as { finish(): void };
+    expect(() => {
+      scene.update(0, 0);
+      scene.update(0, 5000);
+      scene.update(0, 20000);
+    }).not.toThrow();
+    expect(particles).not.toHaveBeenCalled();
+    expect(image).not.toHaveBeenCalled();
+    expect(emit.mock.calls.at(-1)).toEqual(['sound-cue-stop']);
+    expect(() => s.finish()).not.toThrow();
     vi.unstubAllGlobals();
   });
 });

@@ -220,3 +220,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - land.ts now bisects in a unique temporary folder and shows git's error text, so parallel or repeated landings no longer fail with "cannot bisect". (T-0336)
 - The QA playthrough now sends key presses as in-page DOM events instead of trusted browser input, so it no longer triggers the macOS alert beep. (T-0337)
 - ci:land's bisect no longer fails on files a previous check left behind, and its errors now show git's stderr. (T-0338)
+- The Big Bang no longer breaks if its particle or screaming-Tachyon image fails to load; it plays on without them. (T-0325)

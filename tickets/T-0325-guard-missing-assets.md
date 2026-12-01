@@ -2,7 +2,7 @@
 id: T-0325
 title: Scenes check an asset exists before using it
 kind: feature
-status: draft
+status: done
 chapter: none
 size: S
 model: sonnet
