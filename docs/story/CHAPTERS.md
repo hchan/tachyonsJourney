@@ -8,7 +8,7 @@ Mini-game families: dodge, tap-sync, platformer, zone-hold, colour-pick, timing-
 
 | Id | Title | Era / time | Mission | Game | Science topic | Cast | Family | Status |
 |---|---|---|---|---|---|---|---|---|
-| `ch01-she-said-yes` | She said Yes | One Planck time after the Big Bang | Keep the Girl Tachyon in range | Dodge asteroids while keeping up with her | Big Bang, singularity | Tachyon, Girl Tachyon | dodge | README text exists / game planned |
+| `ch01-she-said-yes` | She said Yes | One Planck time after the Big Bang | Keep the Girl Tachyon in range | Spin game in the singularity, then dodge the hot clumps while keeping up with her | Big Bang, singularity, linked spins | Tachyon, Girl Tachyon | spin-pair, dodge | README text exists / game planned |
 | `ch02-lost-and-alone` | Lost and all alone | 200 million years after the Big Bang | Help Harry and Helen fuse | Tap both hydrogens (Harry from north, Helen from west) at about the same time so they collide in the centre | Nuclear fusion, birth of stars | Tachyon, Harry, Helen | tap-sync | README text exists / game planned |
 | `ch03-birth-of-gamma-ray` | The birth of the Incredible Hulk ... I mean Gamma Ray | Inside the first star | Help Garry escape home into the vacuum | Jump upwards through a window in each moving platform | Gamma rays, energy of fusion | Tachyon, Garry | platformer | README text exists / game planned |
 | `ch04-escape-into-the-vacuum` | The Escape into the Vacuum of the Universe | 250 million years after the Big Bang | Find Garry among the escaped particles | Identify Garry by his wavelength (green) | Photon energy, visible spectrum | Tachyon, Garry | colour-pick | README text exists / game planned |
@@ -25,6 +25,7 @@ Mini-game families: dodge, tap-sync, platformer, zone-hold, colour-pick, timing-
 
 | Family | Chapters | Idea (README) |
 |---|---|---|
+| spin-pair | ch01 | Watch the Girl Tachyon's spins, then answer with opposite spins (before the Big Bang) |
 | dodge | ch01, ch11 | Steer past asteroids toward a goal |
 | tap-sync | ch02 | Tap two things at about the same time |
 | platformer | ch03, ch08 | Jump through moving gaps; carry an acorn |

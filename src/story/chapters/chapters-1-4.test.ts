@@ -21,7 +21,10 @@ describe.each([ch01, ch02, ch03, ch04])('$id story data', (chapter) => {
     for (const s of chapter.steps) {
       if (s.kind === 'story') expect(beats.has(s.beatId)).toBe(true);
       if (s.kind === 'facts') s.factIds.forEach((id) => expect(facts.has(id)).toBe(true));
-      if (s.kind === 'minigame') expect(s.miniGameId).toBe(chapter.miniGame.id);
+      if (s.kind === 'minigame')
+        expect([chapter.miniGame, ...(chapter.extraMiniGames ?? [])].map((g) => g.id)).toContain(
+          s.miniGameId,
+        );
     }
   });
 
@@ -32,6 +35,39 @@ describe.each([ch01, ch02, ch03, ch04])('$id story data', (chapter) => {
     const shownFacts = new Set(chapter.steps.flatMap((s) => (s.kind === 'facts' ? s.factIds : [])));
     chapter.beats.forEach((b) => expect(shownBeats.has(b.id)).toBe(true));
     chapter.facts.forEach((f) => expect(shownFacts.has(f.id)).toBe(true));
+  });
+});
+
+describe('ch01 spin-pair (T-0424)', () => {
+  it('plays wake, spin, spin game, Big Bang, facts, dodge', () => {
+    const order = ch01.steps.map((s) =>
+      s.kind === 'story'
+        ? s.beatId
+        : s.kind === 'setpiece'
+          ? s.setpieceId
+          : s.kind === 'minigame'
+            ? s.miniGameId
+            : 'facts',
+    );
+    expect(order).toEqual([
+      'ch01.wake',
+      'ch01.spin',
+      'ch01.spin',
+      'bigbang',
+      'ch01.bang',
+      'facts',
+      'ch01.game',
+    ]);
+  });
+
+  it('has a spin-pair game with an established tip and tagged facts', () => {
+    const g = ch01.extraMiniGames?.find((x) => x.id === 'ch01.spin');
+    expect(g?.family).toBe('spin-pair');
+    expect(g?.tip?.tag).toBe('established');
+    const tag = (id: string) => ch01.facts.find((f) => f.id === id)?.tag;
+    expect(tag('ch01.fact.entangled')).toBe('established');
+    expect(tag('ch01.fact.no-signal')).toBe('established');
+    expect(tag('ch01.fact.inside')).toBe('what-if');
   });
 });
 
