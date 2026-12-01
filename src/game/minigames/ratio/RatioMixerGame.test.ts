@@ -105,7 +105,7 @@ describe('RatioMixerGame', () => {
     const spec = ch09.miniGame;
     expect(STANDALONE_INIT.spec.howToPlay).toBe(spec?.howToPlay);
     expect(STANDALONE_INIT.spec.mission).toBe(spec?.mission);
-    expect(spec?.howToPlay).toBe('Add 2 dark matter for every 5 dark energy. Then press Mix.');
+    expect(spec?.howToPlay).toBe('Add 2 dark matter for every 5 dark energy. Then press Mix it.');
     expect(spec?.mission).toBe(
       'Mix dark matter (unseen stuff that pulls) and dark energy (a mystery push) until they balance.',
     );

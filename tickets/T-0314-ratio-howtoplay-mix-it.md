@@ -2,7 +2,7 @@
 id: T-0314
 title: Ratio howToPlay says "press Mix it" (ch09 story and RatioMixerGame together)
 kind: content
-status: draft
+status: done
 chapter: 09
 parent: T-0304
 size: S

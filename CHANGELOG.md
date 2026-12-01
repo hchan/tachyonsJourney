@@ -193,3 +193,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - CLAUDE.md documents ci:land as the landing path, ci:prune, tickets:ready and the builder rules; stale guard-git lesson removed. (T-0283)
 - gate now scans the real tree (corepack pnpm scan) for network calls, PC secrets and art provenance. (T-0293)
 - header format now `- <what> (T-NNNN)` (T-0313)
+- Ratio mixer instructions now match the Mix it button label. (T-0314)
