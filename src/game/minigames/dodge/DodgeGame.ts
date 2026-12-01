@@ -56,8 +56,6 @@ export class DodgeGame extends MiniGameScene {
   private ended = false;
   private gfx: Phaser.GameObjects.Graphics | null = null;
   private msg: HTMLElement | null = null;
-  private retryBtn: HTMLButtonElement | null = null;
-  private skipBtn: HTMLButtonElement | null = null;
   private readonly keys = { left: false, right: false, up: false, down: false };
 
   constructor() {
@@ -91,7 +89,6 @@ export class DodgeGame extends MiniGameScene {
       y: this.rng() * DODGE_PLAY_H,
       s: 0.5 + this.rng() * 1.5,
     }));
-    this.setButtons(false, false);
     this.say(`${this.miniInit.spec.mission} ${this.miniInit.spec.howToPlay}`);
   }
 
@@ -131,9 +128,8 @@ export class DodgeGame extends MiniGameScene {
       this.win();
     } else if (this.state.status === 'tired') {
       this.ended = true;
-      const skipNow = this.fail();
-      this.say(`${hintFor(this.state, this.cfg)} ${this.miniInit.spec.hint}`);
-      this.setButtons(true, skipNow);
+      this.say(hintFor(this.state, this.cfg));
+      this.missed();
     }
   }
 
@@ -212,7 +208,7 @@ export class DodgeGame extends MiniGameScene {
       for (const [ev, fn] of handlers) kb?.off(ev, fn);
       this.gfx?.destroy();
       this.gfx = null;
-      this.msg = this.retryBtn = this.skipBtn = null;
+      this.msg = null;
     });
   }
 
@@ -225,28 +221,12 @@ export class DodgeGame extends MiniGameScene {
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto 8px;max-width:640px;';
-    const mk = (label: string, fn: () => void): HTMLButtonElement => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = label;
-      b.hidden = true;
-      b.style.cssText = 'font:inherit;margin:0 6px;padding:12px 22px;pointer-events:auto;';
-      b.addEventListener('click', fn);
-      return b;
-    };
-    this.retryBtn = mk('Try again', () => this.retry());
-    this.skipBtn = mk('Skip', () => this.skip());
-    root.append(msg, this.retryBtn, this.skipBtn);
+    root.append(msg);
     this.mountOverlay(root);
     this.msg = msg;
   }
 
   private say(text: string): void {
     if (this.msg) this.msg.textContent = text;
-  }
-
-  private setButtons(showRetry: boolean, showSkip: boolean): void {
-    if (this.retryBtn) this.retryBtn.hidden = !showRetry;
-    if (this.skipBtn) this.skipBtn.hidden = !showSkip;
   }
 }

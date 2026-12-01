@@ -30,8 +30,6 @@ export class TimingRingGame extends MiniGameScene {
   private tachyon: Phaser.GameObjects.Arc | null = null;
   private ring: Phaser.GameObjects.Arc | null = null;
   private msg: HTMLElement | null = null;
-  private retryBtn: HTMLButtonElement | null = null;
-  private skipBtn: HTMLButtonElement | null = null;
 
   constructor() {
     super(TIMING_SCENE_KEY);
@@ -96,7 +94,6 @@ export class TimingRingGame extends MiniGameScene {
     if (this.state.status === 'escaped') {
       this.flash();
       this.say('You broke free of the black hole!');
-      this.setButtons(false, false);
       this.win();
       return;
     }
@@ -104,16 +101,14 @@ export class TimingRingGame extends MiniGameScene {
       this.say(`On time! ${this.state.onTime} of ${TAPS_TO_ESCAPE}. The ring gets smaller.`);
       return;
     }
-    const skip = this.fail();
-    this.say(`${missHint} Keep going, or tap "Try again" to start over.`);
-    this.setButtons(true, skip);
+    this.say(`${missHint} Keep going, or choose Retry to start over.`);
+    this.missed();
   }
 
   protected resetAttempt(): void {
     this.state = newTiming(this.miniInit.difficulty);
     this.startedAt = this.time.now;
     this.ring?.setRadius(this.ringRadius());
-    this.setButtons(false, this.skipAvailable);
     this.say(this.miniInit.spec.howToPlay);
   }
 
@@ -135,35 +130,16 @@ export class TimingRingGame extends MiniGameScene {
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto 8px;max-width:640px;';
-    const mk = (label: string, fn: () => void): HTMLButtonElement => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = label;
-      b.hidden = true;
-      b.style.cssText = 'font:inherit;margin:0 6px;padding:10px 18px;pointer-events:auto;';
-      b.addEventListener('click', fn);
-      return b;
-    };
-    const hint = document.createElement('p');
-    hint.textContent = this.miniInit.spec.hint;
-    hint.style.cssText = 'margin:0 auto 8px;max-width:640px;font-size:16px;opacity:0.85;';
-    this.retryBtn = mk('Try again', () => this.retry());
-    this.skipBtn = mk('Skip', () => this.skip());
-    root.append(msg, hint, this.retryBtn, this.skipBtn);
+    root.append(msg);
     this.mountOverlay(root);
     this.msg = msg;
     this.onTeardown(() => {
-      this.msg = this.retryBtn = this.skipBtn = null;
+      this.msg = null;
       this.tachyon = this.ring = null;
     });
   }
 
   private say(text: string): void {
     if (this.msg) this.msg.textContent = text;
-  }
-
-  private setButtons(showRetry: boolean, showSkip: boolean): void {
-    if (this.retryBtn) this.retryBtn.hidden = !showRetry;
-    if (this.skipBtn) this.skipBtn.hidden = !showSkip;
   }
 }
