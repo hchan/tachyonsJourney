@@ -200,3 +200,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Settings now has Sound, Music and Sound effects switches and a Volume slider that the synth follows live. (T-0230)
 - land.ts and merge.ts: bisect checks the last merge, ids never reused, batch holds the lock, last-green/frozen kept (T-0317)
 - Re-land the T-0039 docs honesty test on current master (T-0320)
+- QA runner can run the visual suite; --update regenerates baselines. (T-0319)

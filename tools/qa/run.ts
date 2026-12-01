@@ -1,4 +1,4 @@
-// QA runner: node tools/qa/run.ts <suite...> [--chrome <path>] [--out <dir>]
+// QA runner: node tools/qa/run.ts <suite...> [--chrome <path>] [--out <dir>] [--update]
 // Starts `vite preview` on a free port, launches its own headless Chrome, runs the suites,
 // writes report.json to the out dir. Exit 0 all green, 1 a suite failed, 2 usage or setup error.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
@@ -8,6 +8,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { connectToPage, type Cdp } from './cdp.ts';
 import { REPO_ROOT, launchChrome, resolveChromePath } from './chrome.ts';
+import { visual } from './suites/visual.ts';
 
 interface Result {
   suite: string;
@@ -60,7 +61,7 @@ const smoke: Suite = async (cdp, url, out) => {
   return problems;
 };
 
-const SUITES: Record<string, Suite> = { smoke };
+const SUITES: Record<string, Suite> = { smoke, visual };
 
 function freePort(): Promise<number> {
   return new Promise((res, rej) => {
@@ -85,7 +86,7 @@ async function main(): Promise<number> {
   const unknown = suites.filter((s) => !(s in SUITES));
   if (suites.length === 0 || unknown.length > 0) {
     console.error(
-      `usage: qa <${Object.keys(SUITES).join('|')}>... [--chrome <path>] [--out <dir>]`,
+      `usage: qa <${Object.keys(SUITES).join('|')}>... [--chrome <path>] [--out <dir>] [--update]`,
     );
     return 2;
   }
