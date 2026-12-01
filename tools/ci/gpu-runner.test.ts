@@ -21,6 +21,7 @@ const spec: JobSpec = {
 class FakePc implements Transport {
   readonly files = new Map<string, Uint8Array>();
   readonly calls: string[] = [];
+  readonly pueueArgv: string[][] = [];
   up = true;
   jobExit: number | undefined = 0; // undefined: the job never finishes
   corruptGets = 0;
@@ -44,6 +45,7 @@ class FakePc implements Transport {
         return { code: 2, stdout: '', stderr: '' };
       case 'pueue': {
         if (this.failStart) throw transportError('UNREACHABLE');
+        this.pueueArgv.push([...argv]);
         const dir = `tj-art/${argv[argv.indexOf('--label') + 1]}`;
         if (this.jobExit !== undefined)
           this.files.set(`${dir}/exit`, Buffer.from(`${this.jobExit}\n`));
@@ -140,6 +142,12 @@ describe('runner', () => {
       pulled: true,
     });
     assert.ok(pc.files.has(`tj-art/${r.id}/in/run.py`));
+  });
+
+  it('wraps the job in the per-job lock, then the shared GPU-lane lock', async () => {
+    const r = await runJob(deps(), spec);
+    const argv = (pc.pueueArgv[0] ?? []).join(' ');
+    assert.ok(argv.includes(`flock tj-art/${r.id}/lock flock .tj-gpu-lane.lock sh -c`), argv);
   });
 
   it('resumes after a crash without uploading again', async () => {
