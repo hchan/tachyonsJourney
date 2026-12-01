@@ -234,3 +234,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Tests now cover WebGL context loss and restore, including memory returning to baseline when a 3D stage is disposed while the context is lost. (T-0330)
 - The GPU transport's upload now creates the remote job directory first, so the first file of a job no longer fails with "upload failed". (T-0327)
 - The overlay layout now runs once per window resize instead of twice, and one shared helper finds the UI root. (T-0326)
+- Tools: pc-secrets scan checks TJ_GPU_DISTRO (T-0348)
