@@ -122,3 +122,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Licences parser and credits panel
 - Render scale reaches paused and sleeping scenes
 - Title applies reduced motion live
+- QA runner always rebuilds, cleans up on signals, CDP timeouts
