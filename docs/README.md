@@ -4,83 +4,83 @@ This index lists every doc in the repo with its status and source of truth; it i
 
 ## Current docs
 
-| Doc | Purpose | Status | Source of truth |
-|---|---|---|---|
-| [../CLAUDE.md](../CLAUDE.md) | Rules and architecture summary for agents | current | The repo |
-| [../README.md](../README.md) | Story spec for the 12 chapters | current | Owner |
-| [../tickets/README.md](../tickets/README.md) | Ticket schema and workflow | current | `tickets/` |
-| [../legacy/BUILDING.md](../legacy/BUILDING.md) | How the libGDX prototype was built | current | `legacy/` |
-| [../CHANGELOG.md](../CHANGELOG.md) | One line per merge | current | `git log` |
+| Doc                                            | Purpose                                   | Status  | Source of truth |
+| ---------------------------------------------- | ----------------------------------------- | ------- | --------------- |
+| [../CLAUDE.md](../CLAUDE.md)                   | Rules and architecture summary for agents | current | The repo        |
+| [../README.md](../README.md)                   | Story spec for the 12 chapters            | current | Owner           |
+| [../tickets/README.md](../tickets/README.md)   | Ticket schema and workflow                | current | `tickets/`      |
+| [../legacy/BUILDING.md](../legacy/BUILDING.md) | How the libGDX prototype was built        | current | `legacy/`       |
+| [../CHANGELOG.md](../CHANGELOG.md)             | One line per merge                        | current | `git log`       |
 
 ## Product and story
 
-| Doc | Purpose | Status | Source of truth |
-|---|---|---|---|
-| [GAME-DESIGN.md](GAME-DESIGN.md) | Mission, mini-game and progression design | draft, owner decisions open (T-0038) | `src/story` |
-| [story/VOICE.md](story/VOICE.md) | Narrator voice and tone rules | draft, owner decisions open (T-0038) | Owner |
-| [story/CHAPTERS.md](story/CHAPTERS.md) | Chapter list with stable ids | current | `src/story/chapters/index.ts` |
-| [story/ENDINGS.md](story/ENDINGS.md) | How the game and each chapter end | draft, owner decisions open (T-0038) | `src/story` |
-| [story/CAST.md](story/CAST.md) | Characters and their roles | current | `../README.md` |
-| [SCIENCE-NOTES.md](SCIENCE-NOTES.md) | Science claims with tier and row id | current | `src/story` |
-| [AUDIENCE.md](AUDIENCE.md) | Ages 9-13 reading level and safety | draft, owner decisions open (T-0038) | Owner |
-| [ACCESSIBILITY.md](ACCESSIBILITY.md) | Reduced motion, DOM text, flash limits | draft, owner decisions open (T-0038) | `src/game` |
-| [GLOSSARY.md](GLOSSARY.md) | Project and science terms | current | This repo |
-| [story/MINIGAME-PLAN.md](story/MINIGAME-PLAN.md) | Which scene plays each chapter's mini-game and the build order | current | `src/story/chapters/` |
-| [NO-GAME-OVER.md](NO-GAME-OVER.md) | The no-game-over rules and the tests that guard them | current | `src/game/noGameOver.test.ts` |
-| [UI-SCALE.md](UI-SCALE.md) | UI scale and the overlay root | current | `src/core/uiScale.ts` |
-| [PRIVACY.md](PRIVACY.md) | What the game stores and what it never sends | current | `public/privacy.html` |
+| Doc                                              | Purpose                                                        | Status                               | Source of truth               |
+| ------------------------------------------------ | -------------------------------------------------------------- | ------------------------------------ | ----------------------------- |
+| [GAME-DESIGN.md](GAME-DESIGN.md)                 | Mission, mini-game and progression design                      | draft, owner decisions open (T-0038) | `src/story`                   |
+| [story/VOICE.md](story/VOICE.md)                 | Narrator voice and tone rules                                  | draft, owner decisions open (T-0038) | Owner                         |
+| [story/CHAPTERS.md](story/CHAPTERS.md)           | Chapter list with stable ids                                   | current                              | `src/story/chapters/index.ts` |
+| [story/ENDINGS.md](story/ENDINGS.md)             | How the game and each chapter end                              | draft, owner decisions open (T-0038) | `src/story`                   |
+| [story/CAST.md](story/CAST.md)                   | Characters and their roles                                     | current                              | `../README.md`                |
+| [SCIENCE-NOTES.md](SCIENCE-NOTES.md)             | Science claims with tier and row id                            | current                              | `src/story`                   |
+| [AUDIENCE.md](AUDIENCE.md)                       | Ages 9-13 reading level and safety                             | draft, owner decisions open (T-0038) | Owner                         |
+| [ACCESSIBILITY.md](ACCESSIBILITY.md)             | Reduced motion, DOM text, flash limits                         | draft, owner decisions open (T-0038) | `src/game`                    |
+| [GLOSSARY.md](GLOSSARY.md)                       | Project and science terms                                      | current                              | This repo                     |
+| [story/MINIGAME-PLAN.md](story/MINIGAME-PLAN.md) | Which scene plays each chapter's mini-game and the build order | current                              | `src/story/chapters/`         |
+| [NO-GAME-OVER.md](NO-GAME-OVER.md)               | The no-game-over rules and the tests that guard them           | current                              | `src/game/noGameOver.test.ts` |
+| [UI-SCALE.md](UI-SCALE.md)                       | UI scale and the overlay root                                  | current                              | `src/core/uiScale.ts`         |
+| [PRIVACY.md](PRIVACY.md)                         | What the game stores and what it never sends                   | current                              | `public/privacy.html`         |
 
 ## Engineering
 
-| Doc | Purpose | Status | Source of truth |
-|---|---|---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Layers, Director, registry, boundaries | current | `src/` |
-| [THREE-BRIDGE.md](THREE-BRIDGE.md) | ThreeHost, ThreeStage and the two canvases | current | `src/three` |
-| [PLAYER-SHELL.md](PLAYER-SHELL.md) | Settings, Menu button, pause, save controls | current | `src/game/shell.ts` |
-| [MINIGAMES.md](MINIGAMES.md) | The MiniGameScene contract and each mini-game | planned | `src/game/minigames` |
-| [SAVE-FORMAT.md](SAVE-FORMAT.md) | Save schema and migration | planned | `src/core` |
-| [ASSETS.md](ASSETS.md) | Asset pipeline and naming | planned | `public/assets/` |
-| [ASSET-LICENSES.md](ASSET-LICENSES.md) | Licence status of every asset | current | `public/assets/LICENSES.md` |
-| [PERFORMANCE.md](PERFORMANCE.md) | Frame and memory budgets | planned (T-0056) | Tests and `renderer.info` |
-| [AUDIO.md](AUDIO.md) | Synthesised sound: recipes, SynthHost, mix | current | `src/core/audio`, `src/game/audio` |
-| [BUNDLE-SIZE.md](BUNDLE-SIZE.md) | Chunk size budget and the size check | current | `tools/ci/size-check.ts` |
-| [TESTING.md](TESTING.md) | Test commands, layout and the docs honesty test | current | `package.json` |
-| [REPO-MAP.md](REPO-MAP.md) | Where each top-level directory lives | current | The tree |
-| [PLAYTEST.md](PLAYTEST.md) | QA suites, browser safety rules, device pass and kid playtest script | current | `tools/qa/run.ts` |
-| [qa/resolutions.md](qa/resolutions.md) | Resolution QA matrix (T-0210) | current | `tools/qa` |
-| [qa/gl-programs.md](qa/gl-programs.md) | GL program count after title, story, title (T-0246) | current | `tools/qa/probes` |
-| [DEPLOYMENT.md](DEPLOYMENT.md) | How the web build is published | planned | CI config |
+| Doc                                    | Purpose                                                              | Status           | Source of truth                    |
+| -------------------------------------- | -------------------------------------------------------------------- | ---------------- | ---------------------------------- |
+| [ARCHITECTURE.md](ARCHITECTURE.md)     | Layers, Director, registry, boundaries                               | current          | `src/`                             |
+| [THREE-BRIDGE.md](THREE-BRIDGE.md)     | ThreeHost, ThreeStage and the two canvases                           | current          | `src/three`                        |
+| [PLAYER-SHELL.md](PLAYER-SHELL.md)     | Settings, Menu button, pause, save controls                          | current          | `src/game/shell.ts`                |
+| [MINIGAMES.md](MINIGAMES.md)           | The MiniGameScene contract and each mini-game                        | current          | `src/game/minigames`               |
+| [SAVE-FORMAT.md](SAVE-FORMAT.md)       | Save schema and migration                                            | planned          | `src/core`                         |
+| [ASSETS.md](ASSETS.md)                 | Asset pipeline and naming                                            | planned          | `public/assets/`                   |
+| [ASSET-LICENSES.md](ASSET-LICENSES.md) | Licence status of every asset                                        | current          | `public/assets/LICENSES.md`        |
+| [PERFORMANCE.md](PERFORMANCE.md)       | Frame and memory budgets                                             | planned (T-0056) | Tests and `renderer.info`          |
+| [AUDIO.md](AUDIO.md)                   | Synthesised sound: recipes, SynthHost, mix                           | current          | `src/core/audio`, `src/game/audio` |
+| [BUNDLE-SIZE.md](BUNDLE-SIZE.md)       | Chunk size budget and the size check                                 | current          | `tools/ci/size-check.ts`           |
+| [TESTING.md](TESTING.md)               | Test commands, layout and the docs honesty test                      | current          | `package.json`                     |
+| [REPO-MAP.md](REPO-MAP.md)             | Where each top-level directory lives                                 | current          | The tree                           |
+| [PLAYTEST.md](PLAYTEST.md)             | QA suites, browser safety rules, device pass and kid playtest script | current          | `tools/qa/run.ts`                  |
+| [qa/resolutions.md](qa/resolutions.md) | Resolution QA matrix (T-0210)                                        | current          | `tools/qa`                         |
+| [qa/gl-programs.md](qa/gl-programs.md) | GL program count after title, story, title (T-0246)                  | current          | `tools/qa/probes`                  |
+| [DEPLOYMENT.md](DEPLOYMENT.md)         | How the web build is published                                       | planned          | CI config                          |
 
 ## Process
 
-| Doc | Purpose | Status | Source of truth |
-|---|---|---|---|
-| [BRANCHING.md](BRANCHING.md) | Branch and merge rules | current | `../CLAUDE.md` |
-| [OPTIMISTIC-CI.md](OPTIMISTIC-CI.md) | Merge first, check after | current | `package.json` scripts |
-| [TICKETS.md](TICKETS.md) | Ticket lifecycle in detail | current | `../tickets/README.md` |
-| [DISPATCH.md](DISPATCH.md) | How agents are given tickets | current | `../tickets/README.md` |
-| [DEFINITION-OF-DONE.md](DEFINITION-OF-DONE.md) | When a ticket counts as done | current | `../tickets/README.md` |
-| [CLAUDE-SETUP.md](CLAUDE-SETUP.md) | Agents, rules and hooks in `.claude/` | planned | `.claude/` |
-| [RELEASE.md](RELEASE.md) | How a release is cut | planned | `../CHANGELOG.md` |
-| [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md) | What stands between `master` and the first public web build | current, planning | Tickets |
+| Doc                                            | Purpose                                                     | Status            | Source of truth        |
+| ---------------------------------------------- | ----------------------------------------------------------- | ----------------- | ---------------------- |
+| [BRANCHING.md](BRANCHING.md)                   | Branch and merge rules                                      | current           | `../CLAUDE.md`         |
+| [OPTIMISTIC-CI.md](OPTIMISTIC-CI.md)           | Merge first, check after                                    | current           | `package.json` scripts |
+| [TICKETS.md](TICKETS.md)                       | Ticket lifecycle in detail                                  | current           | `../tickets/README.md` |
+| [DISPATCH.md](DISPATCH.md)                     | How agents are given tickets                                | current           | `../tickets/README.md` |
+| [DEFINITION-OF-DONE.md](DEFINITION-OF-DONE.md) | When a ticket counts as done                                | current           | `../tickets/README.md` |
+| [CLAUDE-SETUP.md](CLAUDE-SETUP.md)             | Agents, rules and hooks in `.claude/`                       | planned           | `.claude/`             |
+| [RELEASE.md](RELEASE.md)                       | How a release is cut                                        | planned           | `../CHANGELOG.md`      |
+| [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md)   | What stands between `master` and the first public web build | current, planning | Tickets                |
 
 ## Art
 
-| Doc | Purpose | Status | Source of truth |
-|---|---|---|---|
-| [art/STYLE-BIBLE.md](art/STYLE-BIBLE.md) | Visual style rules for concept, cleanup and renders | planned (proposal) | Owner |
-| [art/ASSET-LIST.md](art/ASSET-LIST.md) | One row per art asset per chapter | planned | `src/story/chapters/` |
-| [art/GPU-TRANSPORT.md](art/GPU-TRANSPORT.md) | Direct ssh transport for the GPU PC: config, CLI, exit codes, redaction | exists (T-0160 to T-0163) | `tools/gpu/` |
-| [art/GPU-ART.md](art/GPU-ART.md) | AI 3D art pipeline (no host, IP or keys) | planned (T-0043) | Owner |
-| [art/ART-DIRECTION.md](art/ART-DIRECTION.md) | Per-chapter art direction | planned | Owner |
+| Doc                                          | Purpose                                                                 | Status                    | Source of truth       |
+| -------------------------------------------- | ----------------------------------------------------------------------- | ------------------------- | --------------------- |
+| [art/STYLE-BIBLE.md](art/STYLE-BIBLE.md)     | Visual style rules for concept, cleanup and renders                     | planned (proposal)        | Owner                 |
+| [art/ASSET-LIST.md](art/ASSET-LIST.md)       | One row per art asset per chapter                                       | planned                   | `src/story/chapters/` |
+| [art/GPU-TRANSPORT.md](art/GPU-TRANSPORT.md) | Direct ssh transport for the GPU PC: config, CLI, exit codes, redaction | exists (T-0160 to T-0163) | `tools/gpu/`          |
+| [art/GPU-ART.md](art/GPU-ART.md)             | AI 3D art pipeline (no host, IP or keys)                                | planned (T-0043)          | Owner                 |
+| [art/ART-DIRECTION.md](art/ART-DIRECTION.md) | Per-chapter art direction                                               | planned                   | Owner                 |
 
 ## Legacy
 
-| Doc | Purpose | Status | Source of truth |
-|---|---|---|---|
-| [legacy/LEGACY-SPEC.md](legacy/LEGACY-SPEC.md) | What the libGDX prototype does | current | `../legacy/` |
-| [legacy/MIGRATION.md](legacy/MIGRATION.md) | What moves from legacy to the rewrite | current | `../legacy/` |
-| [legacy/KNOWN-ISSUES.md](legacy/KNOWN-ISSUES.md) | Known legacy bugs | current | `../legacy/` |
+| Doc                                              | Purpose                               | Status  | Source of truth |
+| ------------------------------------------------ | ------------------------------------- | ------- | --------------- |
+| [legacy/LEGACY-SPEC.md](legacy/LEGACY-SPEC.md)   | What the libGDX prototype does        | current | `../legacy/`    |
+| [legacy/MIGRATION.md](legacy/MIGRATION.md)       | What moves from legacy to the rewrite | current | `../legacy/`    |
+| [legacy/KNOWN-ISSUES.md](legacy/KNOWN-ISSUES.md) | Known legacy bugs                     | current | `../legacy/`    |
 
 ## Decisions (ADRs)
 

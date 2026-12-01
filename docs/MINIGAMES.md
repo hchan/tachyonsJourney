@@ -1,0 +1,89 @@
+# Mini-games
+
+Scope: the shared `MiniGameScene` contract and each mini-game as built in `src/game/minigames/`. Source of truth: `src/game/minigames`, `src/game/scenes/minigameMap.ts`; status: current. Which ticket built which game is in [story/MINIGAME-PLAN.md](story/MINIGAME-PLAN.md). Anything marked `(planned)` does not exist yet.
+
+## The contract
+
+- Every game extends `MiniGameScene` (`src/game/minigames/MiniGameScene.ts`). It receives `MiniGameSceneData` (`init`: a `MiniGameInit` with chapter id, spec, difficulty, reduced motion, seed; optional `onFinish`).
+- A game calls `win()` on success and `missed()` on a miss. It never calls the Director and never writes saves.
+- The result is one `MiniGameResult` (`outcome` is `won` or `skipped`, plus `failedAttempts`). It goes to `onFinish` and to the scene event `minigame-finish` (`MINIGAME_FINISH_EVENT`). `MiniGameFlow` reports exactly once; later calls are ignored.
+- There is no losing outcome. `missed()` counts the miss and shows the shared attempt panel (`attemptPanel.ts`): a kind line, the chapter's `hint` and "Try again" from the first miss, and "Skip for now" from the second (`skipOffered`). Retry calls the game's `resetAttempt()`. Skip reports `skipped`. See [NO-GAME-OVER.md](NO-GAME-OVER.md).
+- `PlaceholderMiniGame` (ch10) reports `skipped` through `unavailable()` with 0 failed attempts when the player continues.
+- Reduced motion: `init()` takes the saved setting or the shell's registry value `reducedMotion` (`REGISTRY_REDUCED_MOTION_KEY`) and puts the result in `miniInit.reducedMotion`.
+- Teardown: `mountOverlay()` puts DOM inside `#stage-frame`, `trackDom()` removes nodes, `onTeardown()` runs cleanups; the base also clears timers and tweens on shutdown.
+- Text size: DOM text uses `uiFont(...)` from `src/core/uiScale.ts`, never a fixed `px` size. `textScale.test.ts` reads each game's source and fails on `font: Npx`.
+
+## Which scene plays which chapter
+
+`MINIGAME_SCENES` in `src/game/scenes/minigameMap.ts` maps ids to scene keys; `src/game/scenes/lazyScenes.ts` loads each class on first use. Ch10 is not mapped and uses the placeholder.
+
+| Scene       | File                                              | Chapters   |
+| ----------- | ------------------------------------------------- | ---------- |
+| Fusion      | `src/game/minigames/fusion/FusionGame.ts`         | ch02       |
+| Dodge       | `src/game/minigames/dodge/DodgeGame.ts`           | ch01, ch11 |
+| Platformer  | `src/game/minigames/platformer/PlatformerGame.ts` | ch03, ch08 |
+| ColourPick  | `src/game/minigames/colourpick/ColourPickGame.ts` | ch04       |
+| Zone        | `src/game/minigames/zone/ZoneBandGame.ts`         | ch05, ch07 |
+| Timing      | `src/game/minigames/timing/TimingRingGame.ts`     | ch06       |
+| Ratio       | `src/game/minigames/ratio/RatioMixerGame.ts`      | ch09       |
+| String      | `src/game/minigames/string/StringGame.ts`         | ch12       |
+| Placeholder | `src/game/minigames/PlaceholderMiniGame.ts`       | ch10       |
+
+Each folder has a `*.test.ts` beside its scene. Pure rules live in `src/core`. Mission and how-to-play text come from the chapter data (`miniGame` in `src/story/chapters/`), not from the scene.
+
+## Fusion (ch02)
+
+Launch Harry and Helen, two hydrogen atoms, so they meet. Pointer: click or tap each atom (the on-screen DOM controls). Keyboard: `H` launches Harry, `L` launches Helen. When both are launched the outcome is revealed after the slower one lands: a match calls `win()`, otherwise `missed()`. Reduced motion: the win burst is one soft fade with no travel, and the atoms are created with the reduced flag. Retry resets the aim.
+
+## Dodge (ch01, ch11)
+
+ch01: keep close to the leader while dodging. ch11 (`star` variant, chosen by `variantFor(spec.id)`): dodge the receding star's pull. Pointer or touch: drag to steer. Keyboard: arrow keys. Hits only slow progress; when the player gets tired (state `tired`) it calls `missed()`, reaching the end calls `win()`. Reduced motion: a quarter of the stars, slower motion and drift.
+
+## Platformer (ch03, ch08)
+
+Run and jump along ledges. Keyboard: `Left`/`A`, `Right`/`D`, jump with `Space`, `Up` or `W`. Touch: on-screen DOM buttons (at least 44 px) in the stage frame. Every second fall calls `missed()`; the first fall says "Oops! Back to the last ledge." and puts the player back. Reaching the end calls `win()`. `reducedMotion` is passed to the platformer config.
+
+## ColourPick (ch04)
+
+Pick Garry, the green-light particle, from near wavelengths. Garry is also the only star-shaped particle, so colour is not the only cue. Pointer, touch and keyboard: the particles are DOM buttons in a labelled group ("Particle N, shape"); the first is focused. A right pick calls `win()`; a wrong one shows a hint and calls `missed()`; Retry draws a new round from the seed. No motion, so reduced motion changes nothing.
+
+## Zone (ch05 hold, ch07 push)
+
+`zoneModeFor(spec.id)` picks the mode: ch07 pushes, everything else holds.
+
+- Hold (ch05): keep a planet in the liquid-water band. Pointer: hold the "Toward star" or "Away from star" buttons. Keyboard (T-0399): `ArrowLeft` steers toward the star, `ArrowRight` away; a focused button also steers while `Enter` or `Space` is held.
+- Push (ch07): slingshot the planet into the band. Pointer: drag back and release, or the Weaker, Stronger and Shoot buttons. Keyboard (T-0399): `ArrowLeft`/`ArrowDown` weaker, `ArrowRight`/`ArrowUp` stronger (strength 1 to 15), `Enter` or `Space` shoots. A focused button keeps its own `Enter` and `Space`.
+
+Reaching the band calls `win()`; a failed attempt calls `missed()` once. Reduced motion is not read by this scene.
+
+## Timing (ch06)
+
+Tap when the ring lines up. Pointer: tap the zone. Keyboard: `Space`. Each on-time tap shrinks the ring; enough on-time taps (`TAPS_TO_ESCAPE`) call `win()`, and a mistimed tap calls `missed()`. Reduced motion: the ring fade is set at once instead of tweened.
+
+## Ratio (ch09)
+
+Mix dark matter and dark energy at 2 : 5, then press "Mix it". Pointer or touch: DOM buttons (at least 44 px). Keyboard: `M` and `N` add and remove dark matter, `E` and `R` add and remove dark energy, `Enter` mixes. A correct mix calls `win()`, otherwise `missed()`. Reduced motion: the mini-universe lean is drawn at once instead of tweened.
+
+## String (ch12)
+
+Follow the string with the tachyon. Pointer: drag. Keyboard: `Up` and `Down`. Drifting off only slows progress, so this game never calls `missed()` and always ends in `win()`; skip is never needed. Reduced motion: the string is flat (`stringY` returns the middle line). The 3D string and wormhole is `(planned)`.
+
+## Placeholder (ch10)
+
+Shows the mission, "This game is coming soon." and a Continue button that reports `skipped`. The real ch10 game (Redshift Ruler) is `(planned)`.
+
+## Tests
+
+- `allGames.contract.test.ts` runs every mapped scene, with and without reduced motion, through the contract: two misses show Skip, Skip reports `skipped` with `failedAttempts` 2, and shutdown leaves no key, pointer, window, scene-event or DOM leftovers. It also checks that the checker itself catches a deliberately broken scene.
+- `MiniGameScene.test.ts`, `attemptPanel.test.ts` and `PlaceholderMiniGame.test.ts` cover the base, the panel and the placeholder.
+- `textScale.test.ts` guards fixed font sizes (above).
+- `testing/sceneHarness.ts` is the fake Phaser scene harness these tests use.
+- Run one file with `corepack pnpm exec vitest run src/game/minigames/allGames.contract.test.ts`.
+
+## Adding a mini-game
+
+1. Add a folder and a class extending `MiniGameScene`. Implement `build()` and `resetAttempt()`. Call `win()` and `missed()`; never the Director.
+2. Put the mission, `howToPlay` and `hint` in the chapter's `miniGame` data. Put pure rules in `src/core`.
+3. Add a scene key in `src/game/scenes/keys.ts`, a loader in `src/game/scenes/lazyScenes.ts` and a row in `MINIGAME_SCENES`. The contract test then covers it automatically.
+4. Use `mountOverlay()` for DOM text, `uiFont()` for sizes, `onTeardown()` for every listener, and honour `miniInit.reducedMotion`.
+5. Add the source file to `TEXT_SCALE_FILES` in `textScale.test.ts`, and a `*.test.ts` beside the game.
