@@ -2,7 +2,7 @@
 id: T-0006
 title: Contracts and skeleton freeze (shared types, Director stub, scene stubs)
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: none
 size: M

@@ -1,0 +1,151 @@
+/**
+ * Shared story and contract types (ADR 0003, 0004, 0006).
+ *
+ * This is a shared file and the costliest one to change later: saves, chapter data,
+ * the Director and every mini-game depend on it. Pure: no phaser, three or DOM.
+ */
+
+/** Stable chapter ids, in display order. Ids never change; display numbers come from registry order. */
+export const CHAPTER_IDS = [
+  'ch01-she-said-yes',
+  'ch02-lost-and-alone',
+  'ch03-birth-of-gamma-ray',
+  'ch04-escape-into-the-vacuum',
+  'ch05-goldilocks-zone',
+  'ch06-circle-of-life',
+  'ch07-a-planet-called-earth',
+  'ch08-dinosaurs-to-mammals',
+  'ch09-smartest-man',
+  'ch10-the-runaway-galaxies',
+  'ch11-war-within-the-universe',
+  'ch12-you-found-me',
+] as const;
+
+export type ChapterId = (typeof CHAPTER_IDS)[number];
+
+/** Science tier shown to players on every fact (.claude/rules/content-science.md). */
+export type FactTag = 'established' | 'best-idea' | 'what-if';
+
+/** Mini-game families from docs/story/CHAPTERS.md; `placeholder` is PlaceholderMiniGame. */
+export type MiniGameFamily =
+  | 'dodge'
+  | 'tap-sync'
+  | 'platformer'
+  | 'zone-hold'
+  | 'colour-pick'
+  | 'timing-ring'
+  | 'ratio-mixer'
+  | 'follow-string'
+  | 'placeholder';
+
+/** The five endings. `phase-transition` is canonical (ch12). */
+export const ENDING_IDS = [
+  'big-freeze',
+  'big-crunch',
+  'big-rip',
+  'phase-transition',
+  'no-end',
+] as const;
+
+export type EndingId = (typeof ENDING_IDS)[number];
+
+export const CANONICAL_ENDING: EndingId = 'phase-transition';
+
+/** Who speaks a line. Free-form cast name or the narrator; ids keep it stable. */
+export type SpeakerId = string;
+
+/** One line of dialogue or narration. `id` is stable (future localisation, saves, reviews). */
+export interface StoryLine {
+  readonly id: string;
+  readonly speaker: SpeakerId;
+  readonly text: string;
+}
+
+/** A named run of story lines, referenced by a `story` step. */
+export interface StoryBeat {
+  readonly id: string;
+  readonly lines: readonly StoryLine[];
+}
+
+/** A tagged science fact. Shown with its tier label. */
+export interface FactCard {
+  readonly id: string;
+  readonly title: string;
+  readonly body: string;
+  readonly tag: FactTag;
+}
+
+/** Data the chapter gives its mini-game; the scene decides how to use it. */
+export interface MiniGameSpec {
+  readonly id: string;
+  readonly family: MiniGameFamily;
+  readonly mission: string;
+  readonly howToPlay: string;
+  /** Shown after a failed attempt; kind, never shaming. */
+  readonly hint: string;
+}
+
+/** One step in a chapter. Steps point at content by id; content lives in the Chapter. */
+export type StepRef =
+  | { readonly kind: 'story'; readonly beatId: string }
+  | { readonly kind: 'setpiece'; readonly setpieceId: string }
+  | { readonly kind: 'minigame'; readonly miniGameId: string }
+  | { readonly kind: 'facts'; readonly factIds: readonly string[] };
+
+export type StepKind = StepRef['kind'];
+
+/** `placeholder`: no story yet; `draft`: seeded, unreviewed; `approved`: owner-approved. */
+export type ChapterStatus = 'placeholder' | 'draft' | 'approved';
+
+export interface Chapter {
+  readonly id: ChapterId;
+  readonly title: string;
+  readonly status: ChapterStatus;
+  readonly era: string;
+  readonly scienceTopics: readonly string[];
+  readonly steps: readonly StepRef[];
+  readonly beats: readonly StoryBeat[];
+  readonly facts: readonly FactCard[];
+  readonly miniGame: MiniGameSpec;
+}
+
+/** What a mini-game receives (ADR 0004). Randomness comes in as a seed. */
+export interface MiniGameInit {
+  readonly chapterId: ChapterId;
+  readonly spec: MiniGameSpec;
+  readonly difficulty: 'gentle' | 'normal';
+  readonly reducedMotion: boolean;
+  readonly seed: number;
+}
+
+/**
+ * What a mini-game reports through `finish()`, exactly once. There is no `lost`:
+ * failures retry inside the mini-game and a skip is offered after 2 of them.
+ */
+export interface MiniGameResult {
+  readonly chapterId: ChapterId;
+  readonly miniGameId: string;
+  readonly outcome: 'won' | 'skipped';
+  readonly failedAttempts: number;
+}
+
+export type TextSize = 'normal' | 'large' | 'huge';
+
+export interface Settings {
+  readonly reducedMotion: boolean;
+  readonly textSize: TextSize;
+  readonly musicOn: boolean;
+}
+
+/** Bump when SaveState changes shape and add a migration (T-0013). */
+export const SAVE_VERSION = 1;
+
+/** Versioned save. Keyed on stable ids, never on display numbers. */
+export interface SaveState {
+  readonly version: typeof SAVE_VERSION;
+  readonly chapterId: ChapterId;
+  readonly stepIndex: number;
+  readonly completedChapters: readonly ChapterId[];
+  readonly ending: EndingId | null;
+  readonly settings: Settings;
+}

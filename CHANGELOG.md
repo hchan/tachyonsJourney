@@ -7,4 +7,5 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - 2026-11-30 legacy moved to legacy/ (tag legacy-libgdx-1.0, local only) (legacy/)
 - 2026-11-30 T-0001..T-0004 project setup, tickets, CLAUDE.md (CLAUDE.md)
 - Docs: chapters, cast, process, optimistic CI, asset licence inventory and ADRs 0001-0008 (T-0032..T-0035).
+- Contracts: shared story and save types, chapter registry with 12 placeholder chapters, Director and scene stubs (T-0006).
 - Docs: legacy spec, migration map and known issues (T-0031).
