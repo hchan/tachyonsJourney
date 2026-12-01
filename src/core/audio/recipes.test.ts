@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MASTER_CAP, clampMaster, envelopeAt, transientsInWindow } from './mix';
-import { CUES, scheduleFor } from './recipes';
+import { MASTER_CAP, MIN_REDUCED_ATTACK_S, clampMaster, envelopeAt, transientsInWindow } from './mix';
+import { CUES, cueById, scheduleFor, type CueId, type Layer } from './recipes';
 
 describe('audio mix', () => {
   it('clampMaster never exceeds the cap', () => {
@@ -40,5 +40,27 @@ describe('cue recipes', () => {
   it('every cue has a non-empty caption', () => {
     expect(CUES.length).toBeGreaterThan(0);
     for (const cue of CUES) expect(cue.caption.trim().length).toBeGreaterThan(0);
+  });
+
+  it('every CueId resolves', () => {
+    const ids: CueId[] = ['click', 'success', 'bang', 'fail', 'skip'];
+    for (const id of ids) expect(cueById(id).id).toBe(id);
+    expect(CUES.length).toBe(ids.length);
+  });
+
+  it('fail is gentle: no square or sawtooth, peak no louder than success', () => {
+    const peak = (layers: readonly Layer[]) => Math.max(...layers.map((l) => l.gain));
+    const fail = cueById('fail');
+    const all = [...fail.layers, ...(fail.reducedLayers ?? [])];
+    for (const l of all) {
+      if (l.kind === 'tone') expect(['square', 'sawtooth']).not.toContain(l.wave);
+    }
+    expect(peak(fail.layers)).toBeLessThanOrEqual(peak(cueById('success').layers));
+  });
+
+  it('reduced layers keep attack at or above the minimum for every cue', () => {
+    for (const cue of CUES) {
+      for (const s of scheduleFor(cue, true)) expect(s.env.attack).toBeGreaterThanOrEqual(MIN_REDUCED_ATTACK_S);
+    }
   });
 });

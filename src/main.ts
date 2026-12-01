@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { Director } from './game/Director';
 import { closeTitleOnStart } from './game/scenes/adapters';
 import { renderScalePluginEntry } from './game/renderScale';
+import { connectSynth } from './game/audio/connectSynth';
+import type { AudioContextLike } from './game/audio/SynthHost';
 import { createShell } from './game/shell';
 import { MINIGAME_SCENES } from './game/scenes/minigameMap';
 import { SceneKey } from './game/scenes/keys';
@@ -44,7 +46,17 @@ game.registry.set('director', director);
 
 // Settings, pause menu and registry flags, wired once outside any scene.
 const shell = createShell({ doc: document, win: window, game, director });
-game.events.once(Phaser.Core.Events.DESTROY, () => shell.destroy());
+const audio = connectSynth({
+  win: window,
+  game,
+  director,
+  // The real AudioContext fits the host's narrow slice; its event typing is wider.
+  createContext: () => new window.AudioContext() as unknown as AudioContextLike,
+});
+game.events.once(Phaser.Core.Events.DESTROY, () => {
+  shell.destroy();
+  audio.destroy();
+});
 
 // Dev shortcut: ?scene=fusion jumps straight to the fusion mini-game after preload.
 const target = new URLSearchParams(window.location.search).get('scene');
