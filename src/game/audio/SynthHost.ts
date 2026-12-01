@@ -47,6 +47,8 @@ export interface AudioContextLike {
   createBufferSource(): BufferSourceNodeLike;
   createBuffer(channels: number, length: number, sampleRate: number): AudioBufferLike;
   resume(): Promise<void>;
+  /** Optional so older fakes still fit; real contexts always have it. */
+  suspend?(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -87,6 +89,8 @@ export class SynthHost {
   private musicEnabled = true;
   private effectsEnabled = true;
   private destroyed = false;
+  private hidden = false;
+  private suspendedByUs = false;
   private pad: ActivePad | null = null;
   private wantedPad: PadRecipe | null = null;
   private readonly live = new Set<LiveVoice>();
@@ -197,6 +201,7 @@ export class SynthHost {
     if (this.destroyed || this.enabled === on) return;
     this.enabled = on;
     if (this.master) this.rampMaster(this.targetMaster());
+    if (on) this.resumeIfOurs();
   }
 
   /** Volume 0..1 scales the master gain, never above MASTER_CAP. NaN counts as 0. */
@@ -221,6 +226,38 @@ export class SynthHost {
   setEffectsEnabled(on: boolean): void {
     if (this.destroyed) return;
     this.effectsEnabled = on;
+  }
+
+  /**
+   * Page visibility. Hidden suspends the context (only a running one, and we remember
+   * that we did it); visible resumes it, but only when sound is on.
+   */
+  setHidden(hidden: boolean): void {
+    if (this.destroyed || this.hidden === hidden) return;
+    this.hidden = hidden;
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (hidden) {
+      if (ctx.state === 'running' && ctx.suspend) {
+        this.suspendedByUs = true;
+        ctx.suspend().catch(() => {});
+      }
+    } else {
+      this.resumeIfOurs();
+    }
+  }
+
+  private resumeIfOurs(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.suspendedByUs || this.hidden || !this.enabled) return;
+    this.suspendedByUs = false;
+    ctx
+      .resume()
+      .then(() => {
+        if (this.destroyed || this.ctx !== ctx) return;
+        if (this.wantedPad && !this.pad && this.musicEnabled) this.startPad(this.wantedPad);
+      })
+      .catch(() => {});
   }
 
   private targetMaster(): number {

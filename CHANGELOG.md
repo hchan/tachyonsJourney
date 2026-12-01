@@ -257,3 +257,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - New `qa matrix` suite checks canvas alignment, render buffer, overlays and 44 px buttons at 12 window sizes plus a no-WebGL2 case. (T-0224)
 - Screen readers now hear the Einstein formula line as "E equals m c squared" instead of symbols. (T-0371)
 - Settings checkboxes, radios and buttons are now at least 44 px, and the Done button stays visible while the panel scrolls. (T-0372)
+- Game sound now pauses when the browser tab is hidden and comes back when you return, unless sound is switched off. (T-0373)

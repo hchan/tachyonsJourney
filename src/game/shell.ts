@@ -3,6 +3,7 @@ import type { Settings } from '../story/types';
 import { SceneKey } from './scenes/keys';
 import { applySettings, readOsReducedMotion, watchOsReducedMotion } from './ui/applySettings';
 import { mountPauseMenu } from './ui/PauseMenu';
+import { REGISTRY_SYNTH } from './audio/connectSynth';
 import { findUiRoot } from './ui/uiRoot';
 import { openSettingsPanel, type SettingsPanelHandle } from './ui/SettingsPanel';
 
@@ -19,7 +20,7 @@ interface EventSource {
 export interface ShellGame {
   events?: EventSource;
   canvas?: { parentElement: HTMLElement | null };
-  registry: { set(key: string, value: unknown): unknown };
+  registry: { set(key: string, value: unknown): unknown; get?(key: string): unknown };
   scene: {
     getScene(key: string): { events: EventSource } | null;
     isActive(key: string): boolean;
@@ -65,6 +66,13 @@ export function createShell({ doc, win, game, director, uiRoot }: ShellOptions):
     panel?.update(settings);
   };
   apply();
+
+  // Hidden tab: suspend sound; visible again: resume (the synth checks the sound setting).
+  const onVisibility = (): void => {
+    const synth = game.registry.get?.(REGISTRY_SYNTH) as { setHidden?(h: boolean): void } | undefined;
+    synth?.setHidden?.(doc.visibilityState === 'hidden');
+  };
+  doc.addEventListener('visibilitychange', onVisibility);
 
   const stopSettings = director.onSettingsChange(apply);
   const stopOs = watchOsReducedMotion(win, apply);
@@ -143,6 +151,7 @@ export function createShell({ doc, win, game, director, uiRoot }: ShellOptions):
       bound?.off('shutdown', onTitleDown);
       game.events?.off('ready', attach);
       game.events?.off('poststep', attach);
+      doc.removeEventListener('visibilitychange', onVisibility);
       stopSettings();
       stopOs();
       closePanel();
