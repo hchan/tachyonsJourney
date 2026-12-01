@@ -2,7 +2,7 @@
 id: T-0192
 title: Add ci:prune for merged worktrees
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: none
 size: S

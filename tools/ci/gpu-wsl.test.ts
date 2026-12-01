@@ -16,10 +16,10 @@ describe('buildWslCommand', () => {
   const nasty = [`it's "q"`, '$HOME `id`', 'a;b|c&d', 'line1\nline2', 'back\\slash'];
   it('is one line with no raw metacharacters', () => {
     const line = buildWslCommand(['echo', ...nasty], cfg);
-    // The only `$` is the fixed command substitution that decodes the base64 script.
+    // No `$` at all: PowerShell would expand it on the Windows side.
     assert.ok(!/[\r\n`;]/.test(line));
-    assert.equal(line.split('$').length, 2);
-    assert.ok(/\$\(echo [A-Za-z0-9+/=]+ \| base64 -d\)"$/.test(line));
+    assert.ok(!line.includes('$'));
+    assert.ok(/bash -c "bash <\(echo [A-Za-z0-9+/=]+ \| base64 -d\)"$/.test(line));
     assert.ok(line.startsWith('wsl -d Ubuntu-test --cd ~ -- '));
   });
   it('round-trips every argument through a real bash', () => {
