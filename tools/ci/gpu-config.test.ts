@@ -4,11 +4,8 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync }
 import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 import { after, describe, it } from 'node:test';
-// @ts-expect-error TS5097: node needs the .ts extension; tsconfig does not allow it (see tickets/T-new-tools-ts-extensions.md)
 import { loadGpuConfig } from '../gpu/config.ts';
-// @ts-expect-error TS5097: node needs the .ts extension; tsconfig does not allow it (see tickets/T-new-tools-ts-extensions.md)
 import { GpuError } from '../gpu/errors.ts';
-// @ts-expect-error TS5097: node needs the .ts extension; tsconfig does not allow it (see tickets/T-new-tools-ts-extensions.md)
 import { redact, safeMessage } from '../gpu/redact.ts';
 
 // Fake values built at runtime so no literal address or alias sits in the repo.
