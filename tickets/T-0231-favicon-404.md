@@ -2,7 +2,7 @@
 id: T-0231
 title: Add a favicon (QA smoke finds /favicon.ico 404)
 kind: code
-status: ready
+status: done
 chapter: none
 parent: T-0221
 size: S
