@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit, MiniGameResult, MiniGameSpec } from '../../story/types';
 
@@ -5,7 +6,11 @@ vi.mock('phaser', () => ({
   default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } } },
 }));
 
-const { MiniGameFlow } = await import('./MiniGameScene');
+vi.mock('../ui/stageFrame', () => ({
+  createStageFrame: () => ({ el: { append: () => {} }, destroy: () => {} }),
+}));
+
+const { MiniGameFlow, MiniGameScene } = await import('./MiniGameScene');
 
 const spec: MiniGameSpec = {
   id: 'demo',
@@ -52,5 +57,39 @@ describe('MiniGameFlow', () => {
     expect(flow.finished).toBe(false);
     flow.win();
     expect(results[0]?.outcome).toBe('won');
+  });
+});
+
+describe('mountOverlay pointer-events', () => {
+  class Probe extends (MiniGameScene as unknown as new () => Record<string, unknown>) {
+    mount(node: unknown): unknown {
+      return (this as unknown as { mountOverlay(n: unknown): unknown }).mountOverlay(node);
+    }
+  }
+  it('leaves pointer-events as the caller set it', () => {
+    const probe = Object.assign(new Probe(), {
+      game: { canvas: {}, scale: {} },
+      domNodes: [],
+    });
+    vi.stubGlobal('document', {});
+    vi.stubGlobal('window', {});
+    for (const value of ['', 'none', 'auto']) {
+      const node = { style: { pointerEvents: value } };
+      probe.mount(node);
+      expect(node.style.pointerEvents).toBe(value);
+    }
+    vi.unstubAllGlobals();
+  });
+
+  it('full-canvas and strip roots are none; panel buttons are auto', () => {
+    const read = (f: string): string => readFileSync(new URL(f, import.meta.url), 'utf8');
+    expect(read('./zone/ZoneBandGame.ts')).toMatch(/inset:0;pointer-events:none/);
+    expect(read('./dodge/DodgeGame.ts')).toMatch(/bottom:12px;[^']*pointer-events:none/);
+    expect(read('./timing/TimingRingGame.ts')).not.toMatch(/style\.pointerEvents/);
+    expect(read('./ratio/RatioMixerGame.ts')).not.toMatch(/style\.pointerEvents/);
+    const panel = read('./attemptPanel.ts');
+    expect(panel.match(/padding:8px 20px;pointer-events:auto/g)).toHaveLength(2);
+    expect(panel).toMatch(/overflow:auto/);
+    expect(panel).toMatch(/box-sizing:border-box/);
   });
 });

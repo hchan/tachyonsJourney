@@ -2,7 +2,7 @@
 id: T-0152
 title: Create one SynthHost and unlock it on the first gesture
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 size: M

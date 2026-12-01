@@ -151,7 +151,6 @@ export class TimingRingGame extends MiniGameScene {
     this.skipBtn = mk('Skip', () => this.skip());
     root.append(msg, hint, this.retryBtn, this.skipBtn);
     this.mountOverlay(root);
-    root.style.pointerEvents = 'none';
     this.msg = msg;
     this.onTeardown(() => {
       this.msg = this.retryBtn = this.skipBtn = null;

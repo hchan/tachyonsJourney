@@ -96,3 +96,9 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Allow .ts import extensions
 - Big Bang fade-out
 - PauseMenu close and inert panel
+- Fail and skip cue recipes
+- Chapter pad data
+- Director flow event
+- Overlay pointer events
+- Connect synth
+- Render scale survives scene restart
