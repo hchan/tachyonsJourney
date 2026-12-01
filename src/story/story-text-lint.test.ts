@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from './chapters';
 import { ENDINGS } from './endings';
+import { KNOWN as KNOWN_01 } from './lint-allow/ch01';
+import { KNOWN as KNOWN_02_04 } from './lint-allow/ch02-04';
+import { KNOWN as KNOWN_06_09 } from './lint-allow/ch06-09';
+import { KNOWN as KNOWN_11_12 } from './lint-allow/ch11-12';
 
 /**
  * Style lint for player-visible story text (T-0405, replaces T-0145).
@@ -68,32 +72,12 @@ function lint(fields: readonly Field[]): string[] {
   return [...keys].sort();
 }
 
-/** Known violations as of 2026-12-01. Remove a key when its text is fixed. */
+/** Known violations as of 2026-12-01, one file per chapter group so chapter tickets don't collide. */
 const KNOWN_VIOLATIONS: readonly string[] = [
-  'caps:ch01.spin.2',
-  'caps:ch03.garry.2',
-  'caps:ch09.einstein.3',
-  'caps:ch12.reunion.14',
-  'cozy:ch01.wake.4',
-  'hint:ch01.game',
-  'hint:ch02.game',
-  'hint:ch03.game',
-  'hint:ch04.game',
-  'long-fact:ch09.fact.dark',
-  'long-fact:ch09.fact.static',
-  'long-fact:ch11.fact.fate',
-  'long-fact:ch11.fact.shares',
-  'long-line:ch04.escape.1',
-  'long-line:ch04.escape.2',
-  'long-line:ch06.star.3',
-  'long-line:ch08.intro.1',
-  'long-line:ch09.einstein.5',
-  'long-line:ch11.intro.3',
-  'long-line:ch11.intro.5',
-  'long-line:ch12.string.1',
-  'qq:ch02.wedding.3',
-  'star:ch01.spin.2',
-  'wink:ch04.cheer.5',
+  ...KNOWN_01,
+  ...KNOWN_02_04,
+  ...KNOWN_06_09,
+  ...KNOWN_11_12,
 ];
 
 describe('story text lint', () => {
@@ -101,6 +85,11 @@ describe('story text lint', () => {
 
   it('has no violation outside KNOWN_VIOLATIONS', () => {
     expect(found.filter((k) => !KNOWN_VIOLATIONS.includes(k))).toEqual([]);
+  });
+
+  it('merges the 24 known keys without duplicates', () => {
+    expect(KNOWN_VIOLATIONS).toHaveLength(24);
+    expect(new Set(KNOWN_VIOLATIONS).size).toBe(24);
   });
 
   it('has no stale KNOWN_VIOLATIONS key', () => {
