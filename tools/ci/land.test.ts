@@ -151,6 +151,23 @@ describe('land', () => {
     assert.notEqual(r.code, 0);
   });
 
+  it('bisects even when land-bisect-<pid> already exists and is not empty', () => {
+    const d = fresh({ 2: { 'bad.txt': 'boom\n' } });
+    const logs = mkdtempSync(join(scratch, 'land-logs-'));
+    repos.push(logs);
+    // `exec` keeps the shell's pid, so node runs with the pid whose folder we pre-filled.
+    const sh = `mkdir -p "$CI_LOG_DIR/land-bisect-$$" && echo x > "$CI_LOG_DIR/land-bisect-$$/stale" && exec "$0" "$@"`;
+    const r = spawnSync('sh', ['-c', sh, process.execPath, script, 't1', 't2', 't3'], {
+      cwd: d,
+      env: { ...ENV, CI_LOG_DIR: logs },
+      encoding: 'utf8',
+    });
+    assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+    assert.match(r.stdout, /T-0002 reverted/);
+    assert.doesNotMatch(r.stdout, /cannot bisect/);
+    assert.equal(git(d, 'worktree', 'list').split('\n').filter((l) => l.includes('land-bisect-')).length, 0);
+  });
+
   it('writes last-green on green and frozen when master was already red', () => {
     const d = fresh({});
     assert.equal(land(d, 't1').code, 0);
