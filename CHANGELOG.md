@@ -48,3 +48,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Game: ColourPick mini-game (T-0051).
 - Game: zone-hold mini-game for chapters 5 and 7 (T-0049).
 - Game: dodge mini-game for chapters 1 and 11 (T-0047).
+- Game: colour-pick mini-game for chapter 4 (T-0051).
