@@ -349,3 +349,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added 11 tagged "How do we know?" discoveries, from Herschel to the Planck satellite, each linked to chapter facts. (T-0461)
 - Added a Word book of 33 simple science words, each with its chapter and a tag, with a filter box and A to Z list. (T-0463)
 - Added pure logic for the chapter 12 fate choice: next step, endings-found list and summary, and rewinding a save. (T-0443)
+- Chapters 9, 11 and 12 now get a backdrop and characters, and chapter 12's mission reads "Follow the string back to where it all began." (T-0469)

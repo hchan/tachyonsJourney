@@ -145,4 +145,5 @@ export const ch11: Chapter = {
     howToPlay: 'Steer past the asteroids until you reach the distant star.',
     hint: 'Take your time. Small moves work best, and you can try again as often as you like.',
   },
+  art: { backdrop: 'galaxies', props: [], cast: ['tachyon'] },
 };
