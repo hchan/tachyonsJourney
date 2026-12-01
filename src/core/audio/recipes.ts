@@ -22,8 +22,10 @@ export interface NoiseLayer {
 
 export type Layer = ToneLayer | NoiseLayer;
 
+export type CueId = 'click' | 'success' | 'bang' | 'fail' | 'skip';
+
 export interface CueRecipe {
-  readonly id: string;
+  readonly id: CueId;
   readonly layers: readonly Layer[];
   /** Softer layers used when reduced motion is on. */
   readonly reducedLayers?: readonly Layer[];
@@ -86,7 +88,34 @@ export const CUES: readonly CueRecipe[] = [
     ],
     caption: 'A deep, rumbling boom',
   },
+  {
+    id: 'fail',
+    layers: [
+      { kind: 'tone', wave: 'sine', freq: 440, freqEnd: 330, gain: 0.25, start: 0, env: { attack: 0.03, hold: 0.1, release: 0.4 } },
+    ],
+    reducedLayers: [
+      { kind: 'tone', wave: 'sine', freq: 400, freqEnd: 330, gain: 0.2, start: 0, env: { attack: 0.15, hold: 0.1, release: 0.4 } },
+    ],
+    caption: 'A soft, gentle sigh. Try again!',
+  },
+  {
+    id: 'skip',
+    layers: [
+      { kind: 'tone', wave: 'triangle', freq: 500, gain: 0.25, start: 0, env: { attack: 0.01, hold: 0.04, release: 0.15 } },
+    ],
+    reducedLayers: [
+      { kind: 'tone', wave: 'sine', freq: 480, gain: 0.2, start: 0, env: { attack: 0.15, hold: 0.04, release: 0.15 } },
+    ],
+    caption: 'A quick, neutral blip',
+  },
 ];
+
+/** Look up a cue by id. Every CueId has a recipe, so this always resolves. */
+export function cueById(id: CueId): CueRecipe {
+  const cue = CUES.find((c) => c.id === id);
+  if (!cue) throw new Error(`Unknown cue: ${id}`);
+  return cue;
+}
 
 export const PADS: readonly PadRecipe[] = [
   { id: 'space', freqs: [110, 165, 220], gain: 0.2, fadeIn: 2, fadeOut: 2 },
