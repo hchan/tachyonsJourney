@@ -2,7 +2,7 @@
 id: T-0131
 title: Hide the Menu button while the Title scene is active (also at boot)
 kind: bug
-status: review
+status: done
 chapter: none
 parent: T-0070
 size: S
