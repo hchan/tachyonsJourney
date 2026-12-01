@@ -26,6 +26,10 @@ export class StoryScene extends Phaser.Scene {
     this.stars = [];
     const reduced = this.readReducedMotion();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
+    // off before on: never two listeners, even if a restart skipped shutdown.
+    const reg = this.registry.events;
+    reg.off(`changedata-${STORY_REDUCED_MOTION_KEY}`, this.onReducedMotionChanged, this);
+    reg.on(`changedata-${STORY_REDUCED_MOTION_KEY}`, this.onReducedMotionChanged, this);
     this.cameras.main.setBackgroundColor(0x05060f);
     this.drawStars(reduced);
 
@@ -63,7 +67,12 @@ export class StoryScene extends Phaser.Scene {
     return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
+  private onReducedMotionChanged(_parent: unknown, value: unknown): void {
+    if (typeof value === 'boolean') this.box?.setReducedMotion(value);
+  }
+
   private teardown(): void {
+    this.registry.events.off(`changedata-${STORY_REDUCED_MOTION_KEY}`, this.onReducedMotionChanged, this);
     this.box?.destroy();
     this.box = undefined;
     this.tweens.killAll();
