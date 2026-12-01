@@ -47,7 +47,7 @@
       @media (orientation: portrait) and (max-width: 599px) {
         #rotate-hint {
           position: fixed;
-          top: calc(0.5rem + env(safe-area-inset-top));
+          bottom: calc(0.5rem + env(safe-area-inset-bottom));
           left: max(0.5rem, env(safe-area-inset-left));
           right: max(0.5rem, env(safe-area-inset-right));
           z-index: 5;
@@ -100,7 +100,7 @@
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
-        width: min(28rem, calc(100vw - 2rem));
+        width: min(calc(28rem * var(--ui-scale, 1)), calc(100vw - 2rem));
         max-height: calc(100vh - 2rem);
         max-height: calc(100dvh - 2rem);
         overflow-y: auto;
@@ -109,7 +109,7 @@
         color: #ffffff;
         border: 2px solid #ffffff;
         border-radius: 8px;
-        font: 1rem/1.4 system-ui, sans-serif;
+        font: calc(1rem * var(--ui-scale, 1)) / 1.4 system-ui, sans-serif;
       }
       [role="alertdialog"] {
         z-index: 21;
@@ -117,7 +117,31 @@
       [role="dialog"] h2,
       [role="alertdialog"] h2 {
         margin: 0;
-        font-size: 1.5rem;
+        font-size: calc(1.5rem * var(--ui-scale, 1));
+      }
+      /* Buttons stay reachable when the dialog scrolls. */
+      .dialog-actions {
+        position: sticky;
+        bottom: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding-top: 0.5rem;
+        background: inherit;
+      }
+      .dialog-actions button,
+      [role="dialog"] button,
+      [role="alertdialog"] button {
+        min-width: max(44px, calc(2.75rem * var(--ui-scale, 1)));
+        min-height: max(44px, calc(2.75rem * var(--ui-scale, 1)));
+        font-size: calc(1rem * var(--ui-scale, 1));
+      }
+      /* One overlay root per game, sized to the canvas box by uiRoot.ts. */
+      .ui-root {
+        position: fixed;
+        z-index: 3;
+        pointer-events: none;
+        font-size: calc(1rem * var(--ui-scale, 1));
       }
       [role="dialog"] p,
       [role="dialog"] fieldset {
@@ -137,6 +161,12 @@
         right: 8px;
         bottom: 8px;
         z-index: 2;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        box-sizing: border-box;
         padding: 2px 8px;
         font: 14px system-ui, sans-serif;
         color: #ffffff;
