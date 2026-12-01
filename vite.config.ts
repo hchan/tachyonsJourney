@@ -11,6 +11,9 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'phaser', test: /node_modules[\\/]phaser[\\/]/ },
+            // GLTFLoader, meshopt decoder and the like: loaded only when a GLB is fetched (T-0440).
+            // Listed before 'three' so the more specific pattern wins.
+            { name: 'three-extras', test: /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]/ },
             { name: 'three', test: /node_modules[\\/]three[\\/]/ },
           ],
         },

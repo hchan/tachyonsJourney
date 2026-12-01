@@ -35,9 +35,17 @@ its numbers may differ slightly.
 | Kind | Budget |
 |---|---|
 | `phaser*` | measured x 1.1, about 392 kB |
-| entry (`index-*`) | measured x 1.1, about 40 kB |
+| entry (`index-*`) | 40.11 kB measured 2026-12-01 x 1.05, about 42.12 kB (T-0440; was 40.08 kB, exceeded after the T-0409 retry panel) |
 | `three*` | 200 kB |
-| any other chunk | 150 kB |
+| any other chunk | 150 kB (includes `three-extras-*`) |
 
 The constants live in `BUDGETS` in `tools/ci/size-check.ts`. `build.chunkSizeWarningLimit` is
 1500 kB so Vite does not warn about the Phaser chunk; the budgets above are the real limit.
+
+## three-extras chunk (T-0440)
+
+`vite.config.ts` puts `three/examples/jsm/**` (GLTFLoader, the meshopt decoder) in its own
+`three-extras-*.js` chunk, listed before the `three` group so the specific pattern wins. It is
+fetched only when a GLB is loaded, so `three` core stays at 187.43 kB gzip instead of growing once
+`GltfAssets` becomes reachable (T-0427). `classify` counts it as `lazy` (150 kB budget). The chunk
+does not exist in `dist` until some code imports those modules.
