@@ -113,4 +113,24 @@ describe('DialogueBox', () => {
     box.destroy();
     expect(parent.kids).toHaveLength(0);
   });
+
+  it('reads `spoken` in the live region and leaves the visible text alone', () => {
+    const doc = { createElement: () => new FakeEl(doc) };
+    const parent = new FakeEl(doc);
+    const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
+    box.show([
+      { id: 'a', speaker: 'narrator', text: 'E = mc²', spoken: 'E equals m c squared' },
+      { id: 'b', speaker: 'narrator', text: 'Plain.' },
+    ]);
+    const live = parent.kids.find((k) => k.className === 'dialogue-box__live') as FakeEl;
+    const visual = (box.element as unknown as FakeEl).kids[1] as FakeEl;
+    expect(live.textContent).toBe('E equals m c squared');
+    expect(visual.textContent).toBe('E = mc²');
+    box.destroy();
+    const parent2 = new FakeEl(doc);
+    const box2 = new DialogueBox(parent2 as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
+    box2.show([{ id: 'b', speaker: 'narrator', text: 'Plain.' }]);
+    const live2 = parent2.kids.find((k) => k.className === 'dialogue-box__live') as FakeEl;
+    expect(live2.textContent).toBe('Plain.');
+  });
 });

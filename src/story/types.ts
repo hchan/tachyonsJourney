@@ -59,6 +59,8 @@ export interface StoryLine {
   readonly id: string;
   readonly speaker: SpeakerId;
   readonly text: string;
+  /** Optional words for screen readers when `text` has symbols ("E = mc²"). Screen shows `text`. */
+  readonly spoken?: string;
 }
 
 /** A named run of story lines, referenced by a `story` step. */

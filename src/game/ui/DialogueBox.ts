@@ -148,7 +148,8 @@ export class DialogueBox {
     const name = speakerName(line.speaker);
     this.speakerEl.textContent = name ?? '';
     this.speakerEl.style.display = name === null ? 'none' : '';
-    this.liveEl.textContent = name === null ? line.text : `${name}: ${line.text}`;
+    const heard = line.spoken ?? line.text;
+    this.liveEl.textContent = name === null ? heard : `${name}: ${heard}`;
     this.startedAt = performance.now();
     this.shown = 0;
     if (this.reducedMotion) {
