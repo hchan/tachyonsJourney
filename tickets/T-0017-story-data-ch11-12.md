@@ -2,7 +2,7 @@
 id: T-0017
 title: Story data for chapters 11-12; chapter 10 stays a placeholder
 kind: content
-status: ready
+status: done
 chapter: ch11
 parent: none
 size: M
