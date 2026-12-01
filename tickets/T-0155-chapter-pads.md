@@ -2,7 +2,7 @@
 id: T-0155
 title: Chapter pad data
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 size: S

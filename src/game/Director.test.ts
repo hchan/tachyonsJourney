@@ -9,6 +9,7 @@ import {
   sceneForStep,
   type DirectorMiniGameData,
   type EndingSceneData,
+  type FlowEvent,
   type SceneRunner,
   type StepSceneData,
 } from './Director';
@@ -353,5 +354,40 @@ describe('Director shell API', () => {
     expect(stored.settings).toEqual({ ...CUSTOM, textSize: 'large' });
     expect(hasProgress(stored)).toBe(false);
     expect(stored.ending).toBeNull();
+  });
+});
+
+describe('Director onFlowChange', () => {
+  it('emits chapter, title, replay chapter and ending in order; unsubscribe works', () => {
+    const storage = memoryStorage();
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, storage, { seed: () => 7 });
+    const events: FlowEvent[] = [];
+    director.onFlowChange(() => {
+      throw new Error('bad listener');
+    });
+    const off = director.onFlowChange((e) => events.push(e));
+    director.begin();
+    const first = CHAPTERS.find((c) => c.steps.length > 0)!;
+    expect(events).toEqual([{ kind: 'chapter', chapterId: first.id }]);
+    director.exitToTitle();
+    expect(events[1]).toEqual({ kind: 'title' });
+
+    const totalSteps = CHAPTERS.reduce((n, c) => n + c.steps.length, 0);
+    director.begin();
+    for (let i = 0; i < totalSteps && runner.last().key !== SceneKey.Ending; i++) finish(runner);
+    expect(runner.last().key).toBe(SceneKey.Ending);
+    const chapterEvents = events.slice(2).filter((e) => e.kind === 'chapter');
+    expect(chapterEvents.map((e) => (e as { chapterId: string }).chapterId)).toEqual(
+      CHAPTERS.filter((c) => c.steps.length > 0).map((c) => c.id),
+    );
+    expect(events[events.length - 1]).toEqual({ kind: 'ending' });
+
+    const n = events.length;
+    expect(director.replayChapter(first.id)).toBe(true);
+    expect(events[n]).toEqual({ kind: 'chapter', chapterId: first.id });
+    off();
+    director.exitToTitle();
+    expect(events.length).toBe(n + 1);
   });
 });

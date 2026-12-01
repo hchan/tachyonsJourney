@@ -205,7 +205,6 @@ export class RatioMixerGame extends MiniGameScene {
     this.skipBtn.hidden = true;
     root.append(msg, counts, keysNote, ...buttons, this.mixBtn, again, hint, this.skipBtn);
     this.mountOverlay(root);
-    root.style.pointerEvents = 'none';
     this.root = root;
     this.msg = msg;
     this.counts = counts;

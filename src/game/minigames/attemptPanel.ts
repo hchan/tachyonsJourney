@@ -36,7 +36,7 @@ export function buildAttemptPanel(
   root.setAttribute('data-attempt-panel', '');
   root.setAttribute('role', 'status');
   root.style.cssText =
-    'position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;background:rgba(20,30,60,0.85);font:18px sans-serif;text-align:center;padding:16px;pointer-events:auto;';
+    'position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;background:rgba(20,30,60,0.85);font:18px sans-serif;text-align:center;padding:16px;box-sizing:border-box;max-height:100%;overflow:auto;pointer-events:auto;';
   const kind = doc.createElement('p');
   kind.textContent = 'Nearly! Have another go.';
   const hint = doc.createElement('p');
@@ -44,12 +44,12 @@ export function buildAttemptPanel(
   const retry = doc.createElement('button');
   retry.type = 'button';
   retry.textContent = 'Retry';
-  retry.style.cssText = 'font:inherit;padding:8px 20px;';
+  retry.style.cssText = 'font:inherit;padding:8px 20px;pointer-events:auto;';
   retry.addEventListener('click', handlers.onRetry);
   const skip = doc.createElement('button');
   skip.type = 'button';
   skip.textContent = 'Skip for now';
-  skip.style.cssText = 'font:inherit;padding:8px 20px;';
+  skip.style.cssText = 'font:inherit;padding:8px 20px;pointer-events:auto;';
   skip.addEventListener('click', handlers.onSkip);
   for (const el of [kind, hint, retry, skip]) root.appendChild(el);
 
