@@ -1,0 +1,150 @@
+import Phaser from 'phaser';
+import { skipOffered } from '../../core/contracts';
+import type { MiniGameInit, MiniGameResult } from '../../story/types';
+
+/** Scene event carrying the one MiniGameResult (same name FusionGame uses). */
+export const MINIGAME_FINISH_EVENT = 'minigame-finish';
+
+export interface MiniGameSceneData {
+  readonly init: MiniGameInit;
+  /** Optional direct callback; the Director may use this or the scene event. */
+  readonly onFinish?: (result: MiniGameResult) => void;
+}
+
+/**
+ * Pure bookkeeping for the ADR 0004 contract: count fails, offer a skip after 2,
+ * report exactly once. There is no game over, so there is no losing state here.
+ */
+export class MiniGameFlow {
+  private fails = 0;
+  private done = false;
+
+  constructor(
+    private readonly init: MiniGameInit,
+    private readonly emit: (result: MiniGameResult) => void,
+  ) {}
+
+  get failedAttempts(): number {
+    return this.fails;
+  }
+  get finished(): boolean {
+    return this.done;
+  }
+  get skipAvailable(): boolean {
+    return !this.done && skipOffered(this.fails);
+  }
+
+  /** Records a failed attempt; the child may retry. Ignored once finished. */
+  fail(): void {
+    if (!this.done) this.fails += 1;
+  }
+
+  /** Reports a win. Returns false (and emits nothing) if already finished. */
+  win(): boolean {
+    return this.report('won');
+  }
+
+  /** Reports a skip, only once a skip is offered. Returns false otherwise. */
+  skip(): boolean {
+    return this.skipAvailable && this.report('skipped');
+  }
+
+  private report(outcome: MiniGameResult['outcome']): boolean {
+    if (this.done) return false;
+    this.done = true;
+    this.emit({
+      chapterId: this.init.chapterId,
+      miniGameId: this.init.spec.id,
+      outcome,
+      failedAttempts: this.fails,
+    });
+    return true;
+  }
+}
+
+/**
+ * Base for every mini-game. Subclasses build their game in `build()`, call `fail()`
+ * on a miss and `win()` on success; the base owns the one-shot finish, retry and
+ * skip rules, and tears down listeners, timers, tweens and DOM on shutdown.
+ * A mini-game never calls the Director and never writes saves.
+ */
+export abstract class MiniGameScene extends Phaser.Scene {
+  protected miniInit!: MiniGameInit;
+  private flow!: MiniGameFlow;
+  private readonly domNodes: HTMLElement[] = [];
+  private readonly cleanups: (() => void)[] = [];
+
+  init(data: MiniGameSceneData): void {
+    this.miniInit = data.init;
+    this.flow = new MiniGameFlow(data.init, (result) => {
+      data.onFinish?.(result);
+      this.events.emit(MINIGAME_FINISH_EVENT, result);
+    });
+    this.domNodes.length = 0;
+    this.cleanups.length = 0;
+    // Registered here, not in create(), so a scene that stops early still tears down.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
+    this.events.once(Phaser.Scenes.Events.DESTROY, this.onShutdown, this);
+  }
+
+  create(): void {
+    this.build();
+  }
+
+  /** Build the game. Called once from create(). */
+  protected abstract build(): void;
+
+  /** Reset the game for another attempt. Called by retry(). */
+  protected abstract resetAttempt(): void;
+
+  protected get failedAttempts(): number {
+    return this.flow.failedAttempts;
+  }
+  protected get skipAvailable(): boolean {
+    return this.flow.skipAvailable;
+  }
+  protected get isFinished(): boolean {
+    return this.flow.finished;
+  }
+
+  /** Report a win. Safe to call more than once; only the first reports. */
+  protected win(): void {
+    this.flow.win();
+  }
+
+  /** Record a failed attempt. Returns true when a skip should now be shown. */
+  protected fail(): boolean {
+    this.flow.fail();
+    return this.flow.skipAvailable;
+  }
+
+  protected retry(): void {
+    if (this.flow.finished) return;
+    this.resetAttempt();
+  }
+
+  protected skip(): void {
+    this.flow.skip();
+  }
+
+  /** Track a DOM node (removed on shutdown). Readable text is DOM, not canvas. */
+  protected trackDom<T extends HTMLElement>(node: T): T {
+    this.domNodes.push(node);
+    return node;
+  }
+
+  /** Register cleanup (listener removal etc.) to run on shutdown. */
+  protected onTeardown(fn: () => void): void {
+    this.cleanups.push(fn);
+  }
+
+  private readonly onShutdown = (): void => {
+    this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
+    this.events.off(Phaser.Scenes.Events.DESTROY, this.onShutdown, this);
+    for (const fn of this.cleanups.splice(0)) fn();
+    this.events.off(MINIGAME_FINISH_EVENT);
+    this.time.removeAllEvents();
+    this.tweens.killAll();
+    for (const node of this.domNodes.splice(0)) node.remove();
+  };
+}
