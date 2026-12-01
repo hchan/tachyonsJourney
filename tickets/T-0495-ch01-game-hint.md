@@ -2,7 +2,7 @@
 id: T-0495
 title: Add kind retry wording to the ch01.game hint
 kind: story
-status: draft
+status: ready
 chapter: ch01-she-said-yes
 size: XS
 model: sonnet
