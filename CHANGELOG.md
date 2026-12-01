@@ -230,3 +230,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The fact card's tier hint is now shown as visible text, and screen readers hear the current fact when the Next button is focused. (T-0345)
 - The Credits Close button now scales with the UI size, and the accessibility doc describes focus rings, sound captions, dialogue labels and fact-card hints. (T-0346)
 - The accessibility doc now matches the game: Skip size, the Big Bang whoosh, the sound settings and the T-0044 status. (T-0347)
+- GPU art tickets now name the real connection settings (TJ_GPU_HOST, TJ_GPU_DISTRO, TJ_GPU_MODE). (T-0328)

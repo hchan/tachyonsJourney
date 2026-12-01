@@ -16,7 +16,7 @@ Scan every tracked text file (`git ls-files`, skip binaries and `legacy/`) for:
 - Hugging Face tokens (`hf_` followed by 30 or more letters and digits);
 - private key blocks (`BEGIN ... PRIVATE KEY`);
 - Windows or WSL user home paths with a real name (`C:\Users\<name>\`, `/mnt/c/Users/<name>/`, excluding the placeholders `<name>`, `<user>`, `USERNAME`);
-- the actual values of `TJ_GPU_HOST`, `TJ_GPU_KEY` and `TJ_JOBS_SUBMIT` when those env vars are set.
+- the actual values of `TJ_GPU_HOST` and `TJ_GPU_DISTRO` when those env vars are set (the connection config in `docs/art/GPU-TRANSPORT.md`; the real host, user and key live only in the owner's `~/.ssh/config`).
 
 Print only `file:line rule-name`, never the matched text. Exit 0 clean, 1 hits, 2 git error. See `docs/art/GPU-ART.md` section 6.
 
