@@ -108,6 +108,15 @@ describe('pc-secrets rules', () => {
     assert.ok(!r.out.includes(fake));
   });
 
+  it('flags a hit in a new untracked file but skips gitignored ones', () => {
+    const hit = `host ${ip(192, 168, 1, 50)}\n`;
+    const r = run({ 'new.txt': hit }, {}, false);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /^new\.txt:1 private-ipv4$/m);
+    const ignored = run({ '.gitignore': 'secret.txt\n', 'secret.txt': hit }, {}, false);
+    assert.equal(ignored.code, 0, ignored.out);
+  });
+
   it('exits 2 when git fails', () => {
     const d = mkdtempSync(join(tmp, 'nogit-'));
     const r = spawnSync('node', [script, join(d, 'missing')], { encoding: 'utf8' });
