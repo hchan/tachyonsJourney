@@ -22,8 +22,9 @@ Every readable string is a DOM node over the Phaser canvas.
 | Surface | Code | Notes |
 |---|---|---|
 | Title and buttons | `TitleScene` (`h1`, `button`) | Focus moves to Continue, else New game |
-| Dialogue | `src/game/ui/DialogueBox.ts` | The whole line is in an `aria-live="polite"` region at once; the typewriter copy is `aria-hidden` |
-| Fact cards | `src/game/ui/FactCardView.ts`, `ResultScene` | Visible tier label ("Established", "Best idea", "What if") plus a one-line meaning |
+| Dialogue | `src/game/ui/DialogueBox.ts` | The box is a focusable `role="button"` named "Dialogue". The whole line sits in an `aria-live="polite"` region that is a sibling of the box, not inside it, so a screen reader still reads it. The typewriter copy is `aria-hidden`. The hint "Press Enter or Space, or tap, to continue." is hidden text linked by `aria-describedby` |
+| Fact cards | `src/game/ui/FactCardView.ts`, `ResultScene` | Visible tier label ("Established", "Best idea", "What if") plus a visible one-line meaning (for example "The best explanation we have so far."). It is plain text, not a tooltip. The Next or Continue button is described by the card (`aria-describedby`) |
+| Sound captions | `src/game/ui/SoundCaption.ts` | A `role="status"` line at the top centre, above the dialogue box. It shows what a cue sounds like, at most one per second, and clears after 3 s |
 | Big Bang caption and Skip | `BigBangScene` | Caption is `role="status"`; Skip is a 48 px tall button |
 | Mini-game messages | `FusionGame`, `PlaceholderMiniGame` | Fusion hints sit in an `aria-live` region; the placeholder shows mission and how-to-play as plain `p` text |
 | Ending | `EndingScene` (`section role="region"`, `h1`, `p`) | Static, no animation |
@@ -35,14 +36,20 @@ The shell resolves reduced motion once (saved setting, else the OS `prefers-redu
 | Scene | With reduced motion |
 |---|---|
 | `TitleScene` | Title holds full size, no pulse (`titleScale`) |
-| `StoryScene` | Stars do not twinkle; `DialogueBox` shows the full line at once, no typewriter |
+| `StoryScene` | Stars do not twinkle; `DialogueBox` shows the full line at once, no typewriter. The scene listens to the registry key, so a change during a story applies at once: turning it on finishes a line that is still typing |
 | `BigBangScene` | No growth or spin; the scream fades in over 1.2 s; flashes are lower and softer |
 | Mini-games | `MiniGameScene.init` sets `MiniGameInit.reducedMotion` to the saved `Settings` value OR the registry key, so OS reduced motion reaches mini-games |
 
 ### Known gaps
 
+- Reduced-motion changes are live in `StoryScene` only. Other scenes read the value when they start.
 - No settings screen sets `Settings.reducedMotion` yet, so the saved value stays `false` until one exists; the registry value (which includes the OS preference) is what reaches mini-games.
 - `DialogueBox` supports `textScale` and the registry key `textScale`, but nothing sets it from `Settings.textSize` yet (planned, T-0044).
+
+## Focus and high contrast
+
+- Keyboard focus is visible everywhere. `index.html` gives buttons, `[tabindex]`, `[role="button"]`, links, inputs, the dialogue box and the privacy link a 3 px yellow (`#ffe14d`) outline with a 2 px offset on `:focus-visible`.
+- High contrast sets `data-high-contrast="true"` on the page. Then sections, the dialogue box, sound captions, buttons and dialogs get a black background and white text, buttons get a 2 px white border, and the focus ring stays yellow.
 
 ## Flashes (photosensitivity)
 
@@ -64,7 +71,7 @@ With reduced motion a flash peaks at about a third of that alpha and rises and f
 |---|---|
 | Tap or click | Everywhere |
 | Enter or Space | `DialogueBox` (first finishes the line, then moves on); DOM buttons |
-| Tab focus | DOM buttons; `DialogueBox` takes focus when shown |
+| Tab focus | DOM buttons; `DialogueBox` takes focus when shown; every focused control has the yellow ring |
 | Arrow keys | Depends on the mini-game; see `src/game/minigames/` |
 
 **Open X1:** should every mini-game have a one-button mode (single tap or Space only)?
@@ -82,6 +89,8 @@ The Big Bang plays sound once the browser unlocks audio on the first tap. A mute
 | X3 | Read-aloud: optional spoken text per line (T-0062), or rely on the screen reader? | Screen reader only |
 | X4 | Dyslexia-friendly font option, given the display fonts are script faces | Body text uses Georgia, then a serif fallback (`bodyFontStack()`); titles use Tangerine Bold |
 | X5 | Is a minimum mini-game timing window needed (for example no tap window under 500 ms)? | Not set |
+| X6 | Should the fact-card tier hint always show, or sit behind a setting? | Always shown |
+| X7 | Is the yellow focus ring right in every mode? | Yes, the same ring in normal and high contrast |
 
 ## Related
 

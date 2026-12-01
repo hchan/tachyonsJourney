@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { parseLicences } from '../../core/licences';
+import { HIT_CSS } from '../../core/uiScale';
 import { openCreditsPanel } from './CreditsPanel';
 
 type Fn = (e: unknown) => void;
@@ -135,5 +136,12 @@ describe('openCreditsPanel', () => {
     button.dispatch('click');
     expect(host.kids).toHaveLength(0);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('sizes the Close button with HIT_CSS so it follows --ui-scale', () => {
+    const { root } = setup();
+    const button = root.all().find((e) => e.tag === 'button') as FakeEl;
+    expect(button.style.minHeight).toBe(HIT_CSS);
+    expect(button.style.minWidth).toBe(HIT_CSS);
   });
 });
