@@ -2,7 +2,7 @@
 id: T-0228
 title: Chapter pads follow the Director
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 size: S

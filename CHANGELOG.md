@@ -145,3 +145,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Story and set-piece overlays live in the UI root and scale; Big Bang teardown no longer throws (T-0275)
 - Zone, Timing and Dodge use the shared miss panel
 - Director.startMiniGame for dev jump and QA
+- Chapter pads follow the Director flow
