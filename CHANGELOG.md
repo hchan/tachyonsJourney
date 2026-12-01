@@ -72,3 +72,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Release asset gate: only cleared assets ship
 - Privacy page and page meta
 - 3D canvas 30 fps cap and occlusion pause
+- Lazy-load mini-game scenes
