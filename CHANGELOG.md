@@ -217,3 +217,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Big Bang now has a soft, code-made boom, swell and whoosh that respect the sound settings and reduced motion. (T-0154)
 - Landing no longer freezes master or reverts a merge when the bisect itself fails to check out or run a check. (T-0335)
 - The Big Bang now has its soft boom, swell and whoosh, and skipping or leaving the scene fades them out instead of letting them ring on. (T-0331)
+- land.ts now bisects in a unique temporary folder and shows git's error text, so parallel or repeated landings no longer fail with "cannot bisect". (T-0336)

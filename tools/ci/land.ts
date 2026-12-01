@@ -11,7 +11,7 @@
 // writes .git/ci/last-green on green and .git/ci/frozen when the base was already red, like merge.ts.
 // Never pushes, never deletes branches. Exit 5: another merge holds the lock.
 import { spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import { globsOverlap, parseTicket } from './ticketfiles.ts';
@@ -22,9 +22,9 @@ const MAIN = process.env['CI_MAIN_BRANCH'] ?? 'master';
 const LOG_DIR = process.env['CI_LOG_DIR'] ?? join(homedir(), '.scratch', 'ci');
 const HERE = dirname(import.meta.filename);
 
-function git(cwd: string, ...args: string[]): { status: number; out: string } {
+function git(cwd: string, ...args: string[]): { status: number; out: string; err: string } {
   const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
-  return { status: r.status ?? 1, out: (r.stdout ?? '').trim() };
+  return { status: r.status ?? 1, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() };
 }
 
 /** Run a command in `cwd`, output to a log file; returns the exit status, or null when it could not run to an exit (spawn error, signal). */
@@ -92,10 +92,17 @@ class BisectError extends Error {}
 type Bisected = number | 'base-red' | 'not-reproducible' | 'error';
 function bisect(root: string, base: string, merges: string[], cmd: string): Bisected {
   mkdirSync(LOG_DIR, { recursive: true });
-  const dir = join(LOG_DIR, `land-bisect-${process.pid}`);
+  // A fresh empty folder per run: a fixed name (the pid) collided with leftovers and with parallel runs.
+  const dir = mkdtempSync(join(LOG_DIR, 'land-bisect-'));
+  const cleanup = (): void => {
+    git(root, 'worktree', 'remove', '--force', dir);
+    rmSync(dir, { recursive: true, force: true });
+    git(root, 'worktree', 'prune');
+  };
   const added = git(root, 'worktree', 'add', '-q', '--detach', dir, base);
   if (added.status !== 0) {
-    console.log(`cannot bisect: git worktree add ${dir} failed (exit ${added.status})`);
+    console.log(`cannot bisect: git worktree add ${dir} failed (exit ${added.status}): ${added.err}`);
+    cleanup();
     return 'error';
   }
   const nm = join(root, 'node_modules');
@@ -125,8 +132,7 @@ function bisect(root: string, base: string, merges: string[], cmd: string): Bise
     }
     throw e;
   } finally {
-    git(root, 'worktree', 'remove', '--force', dir);
-    rmSync(dir, { recursive: true, force: true });
+    cleanup();
   }
 }
 
