@@ -2,7 +2,7 @@
 id: T-0146
 title: Pages deploy runs only from master and only after the full gate
 kind: ci
-status: ready
+status: review
 chapter: none
 parent: T-0090
 size: S
