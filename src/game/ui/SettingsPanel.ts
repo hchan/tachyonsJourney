@@ -67,6 +67,8 @@ export function openSettingsPanel(
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-labelledby', 'settings-title');
   root.style.padding = '1rem';
+  root.style.background = '#1b2540'; // opaque, so the sticky Done row hides what scrolls under it
+  root.style.color = '#e8eefc';
   // A 390x219 frame cannot hold every row: scroll inside the dialog.
   root.style.maxHeight = '100%';
   root.style.overflowY = 'auto';
@@ -88,8 +90,11 @@ export function openSettingsPanel(
   const input = (type: 'checkbox' | 'radio'): HTMLInputElement => {
     const i = doc.createElement('input');
     i.type = type;
-    i.style.width = '1.5rem';
-    i.style.height = '1.5rem';
+    i.style.width = HIT;
+    i.style.height = HIT;
+    i.style.minWidth = HIT;
+    i.style.minHeight = HIT;
+    i.style.margin = '0';
     return i;
   };
   const text = (label: HTMLElement, t: string): HTMLElement => {
@@ -206,7 +211,14 @@ export function openSettingsPanel(
   done.textContent = SETTINGS_TEXT.done;
   done.style.minHeight = HIT;
   done.style.minWidth = HIT;
-  root.appendChild(done);
+  // Sticky footer: Done stays visible while the rest of the panel scrolls.
+  const bar = doc.createElement('div');
+  bar.style.position = 'sticky';
+  bar.style.bottom = '0';
+  bar.style.background = 'inherit';
+  bar.style.paddingTop = '0.5rem';
+  bar.appendChild(done);
+  root.appendChild(bar);
 
   const update = (s: Settings): void => {
     const forced = opts.osPrefersReduced;

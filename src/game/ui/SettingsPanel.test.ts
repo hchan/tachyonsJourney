@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Settings } from '../../story/types';
+import { HIT_CSS } from '../../core/uiScale';
 import { openSettingsPanel } from './SettingsPanel';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
@@ -291,5 +292,30 @@ describe('openSettingsPanel', () => {
     expect(byLabel('High contrast').checked).toBe(true);
     const root = h.root as unknown as FakeEl;
     expect(root.textContent).toMatch(/Music.*Off/);
+  });
+
+  it('every control and button has a hit area of at least 44 px', () => {
+    const { root } = setup();
+    const controls = root.all().filter((e) => e.tag === 'input' || e.tag === 'button');
+    expect(controls.length).toBe(10);
+    for (const c of controls) {
+      expect(c.style.minHeight ?? c.style.height).toBe(HIT_CSS);
+      if (c.type !== 'range') expect(c.style.minWidth ?? c.style.width).toBe(HIT_CSS);
+    }
+    for (const l of root.all().filter((e) => e.tag === 'label')) expect(l.style.minHeight).toBe(HIT_CSS);
+  });
+
+  it('scrolls when short and keeps the Done row sticky at the bottom', () => {
+    const { root } = setup();
+    expect(root.style.overflowY).toBe('auto');
+    expect(root.style.maxHeight).toBe('100%');
+    const done = root.all().find((e) => e.tag === 'button') as FakeEl;
+    const bar = done.parent as FakeEl;
+    expect(bar).not.toBe(root);
+    expect(bar.parent).toBe(root);
+    expect(bar.style.position).toBe('sticky');
+    expect(bar.style.bottom).toBe('0');
+    expect(bar.style.background).not.toBe('');
+    expect(root.kids[root.kids.length - 1]).toBe(bar);
   });
 });
