@@ -2,7 +2,7 @@
 id: T-0029
 title: Process refresh: real commands in CLAUDE.md, lessons learned
 kind: process
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
