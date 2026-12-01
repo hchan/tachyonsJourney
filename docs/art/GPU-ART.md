@@ -122,7 +122,7 @@ Mac (agent or owner)                              PC (WSL2 Ubuntu, RTX 4060)
 ```
 
 - The PC may be shared with another project. This repo's jobs run in the PC's own `pueue` `gpu` group under `flock`, so two of its jobs never fight over 8 GB; the preflight also refuses to start when less than 7000 MiB of VRAM is free or, in `direct` mode, another job holds the lock. Whether a sibling project's job server must be used instead is the open recon question of T-0110 (it may be superseded by the transport). Nobody here sshes to the PC by hand except the owner.
-- Connection details: the repo holds only an ssh alias, a WSL distro name and a mode, in the gitignored `local.json` file in `tools/gpu` (, untracked, mode 600; owner's decision) or in the env variables `TJ_GPU_HOST`, `TJ_GPU_DISTRO`, `TJ_GPU_MODE`. The real host, user and key stay in the owner's `~/.ssh/config`. Code never prints a value and exits 97 ("not set up") when a key is missing. Precedence, exit codes and redaction are in [GPU-TRANSPORT.md](GPU-TRANSPORT.md). The earlier plan (a `TJ_JOBS_SUBMIT` variable and an env file outside the repo) is dropped.
+- Connection details: the repo holds only an ssh alias, a WSL distro name and a mode, in the gitignored `local.json` file in `tools/gpu` (untracked, mode 600; owner's decision) or in the env variables `TJ_GPU_HOST`, `TJ_GPU_DISTRO`, `TJ_GPU_MODE`. The real host, user and key stay in the owner's `~/.ssh/config`. Code never prints a value and exits 97 ("not set up") when a key is missing. Precedence, exit codes and redaction are in [GPU-TRANSPORT.md](GPU-TRANSPORT.md). The earlier plan (a `TJ_JOBS_SUBMIT` variable and an env file outside the repo) is dropped.
 - The Hugging Face token lives only on the PC, in the Hugging Face cache login inside WSL (`huggingface-cli login`). It is never in a job spec, an env file in the repo, a ticket or an output.
 - Job specs carry: stage, script, arguments, model repo ids and revisions, seeds, prompt text, input file hashes. Nothing about the machine.
 - T-0115 adds `tools/ci/pc-secrets.ts`, a test-time scan of tracked files for private IPv4 addresses, `user@address` strings, Hugging Face tokens, private key blocks and Windows user paths.
@@ -155,17 +155,17 @@ Do these in order; tick them in T-0111 and record versions there (not host names
 1. Update the NVIDIA Windows driver (Game Ready or Studio). Run `nvidia-smi` in PowerShell: it should show the RTX 4060 and 8 GB.
 2. Check WSL: `wsl --version` and `wsl -l -v` (Ubuntu, version 2). If missing: `wsl --install -d Ubuntu`. Do not install a Linux NVIDIA driver inside WSL; the Windows driver provides CUDA.
 3. Give WSL enough memory: in `%UserProfile%\.wslconfig` set `[wsl2]` `memory=` to about three quarters of the PC's RAM (FLUX offload needs a lot; SDXL and TripoSR need less). Then `wsl --shutdown`.
-4. In Ubuntu: `nvidia-smi` must also show the card. `df -h ~` should show 40 GB or more free (SDXL about 7 GB, quantised FLUX plus its text encoder 15 GB or more, TripoSR and SF3D a few GB, Blender about 1 GB, plus the job server's own 10 GB floor).
+4. In Ubuntu: `nvidia-smi` must also show the card. `df -h ~` should show 40 GB or more free (SDXL about 7 GB, quantised FLUX plus its text encoder 15 GB or more, TripoSR and SF3D a few GB, Blender about 1 GB, plus headroom; the preflight in `tools/gpu/preflight.ts` requires 40 GB free).
 5. `sudo apt update && sudo apt install -y python3-venv python3-dev git build-essential libgl1 libegl1 libxi6 libxkbcommon0 libxrender1`.
 6. `python3 -m venv ~/tj-art/venv && source ~/tj-art/venv/bin/activate`, then install PyTorch with the CUDA wheel that matches the driver (**VERIFY** the current command on pytorch.org). Check: `python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"` prints `True` and the 4060.
-7. `pip install -r <repo>/tools/gpu/requirements.txt` (T-0117 pins versions; the job server may copy the repo's `tools/gpu/` across).
+7. `pip install -r <repo>/tools/gpu/requirements.txt` (T-0117 pins versions; the stage scripts and this file are `(planned)`; a job would upload what it needs as inputs).
 8. TripoSR: clone the official repository into `~/tj-art/TripoSR` at the commit pinned in T-0118, install its requirements in the same venv (its `torchmcubes` build needs the CUDA toolkit headers; **VERIFY** the current install notes).
 9. Hugging Face: create a read-only token on the website, run `huggingface-cli login` inside WSL, paste it there and nowhere else. Personally read and accept the licence of each gated model before first use (SF3D if used). Record the licence version and date in T-0111, never the token.
 10. Blender: install the current LTS for Linux from blender.org into `~/tj-art/blender` (tarball). Check `~/tj-art/blender/blender -b --version`. **VERIFY** that Cycles sees the GPU in WSL (`--cycles-device CUDA` or `OPTIX`); if not, renders fall back to CPU Cycles or to Windows Blender.
 11. Node in WSL (for `npx @gltf-transform/cli` and `gltfpack`): Node 22 or newer.
-12. Tell the main session the job server's GPU lane name and spec format (from T-0110), then run the smoke job in T-0119.
+12. Run `node tools/gpu/cli.ts preflight` until it passes, then run the smoke job in T-0119. If a sibling project's job server must be used instead (optional path, open in T-0110), tell the main session its lane name and spec format.
 
-To switch off: stop accepting GPU jobs from this repo in the job server; `rm -rf ~/tj-art`; revoke the Hugging Face token on the website.
+To switch off: remove the `local.json` file in `tools/gpu` and the ssh alias, and stop the `pueue` daemon on the PC; `rm -rf ~/tj-art`; revoke the Hugging Face token on the website.
 
 ## 10. Unsure, verify online at the time
 
@@ -177,7 +177,7 @@ To switch off: stop accepting GPU jobs from this repo in the job server; `rm -rf
 - VRAM figures: TripoSR and SF3D about 6 GB, SDXL fits 8 GB with offload, FLUX schnell only quantised. Measured numbers go into T-0110 or T-0119.
 - Whether TripoSR's texture-bake option exists in the pinned version; if not, Blender bakes vertex colours.
 - Whether Blender Cycles (and Eevee, which needs EGL) render on the GPU inside WSL.
-- Whether the shared job server accepts this repo's jobs, its spec format, file transfer (`--with`-style uploads), result retention, and any night-only window for bulk art jobs.
+- Only if the optional sibling job-server path is ever used: whether that server accepts this repo's jobs, its spec format, file transfer (`--with`-style uploads), result retention, and any night-only window for bulk art jobs.
 - Copyright in AI-assisted art: in some places (the US, by Copyright Office guidance) purely AI-generated material is not protected and human selection and editing matter; the UK and EU treat it differently and the rules are under review. The owner should know his protection over these files may be thin. Not legal advice.
 - Disclosure law: the EU AI Act's transparency duties (from August 2026) are aimed mainly at deepfakes and generated text on public-interest matters; game art is probably outside them, but we disclose anyway. **VERIFY**.
 - Personality rights: the Einstein name and likeness are commercially licensed by his estate. A generic stylised scientist avoids the question; naming Einstein in story text is a separate question for the owner.
@@ -187,7 +187,7 @@ To switch off: stop accepting GPU jobs from this repo in the job server; `rm -rf
 
 | Ticket | What | Status |
 |---|---|---|
-| T-0110 | Read-only PC recon through the job server | blocked (needs the job server to accept this repo) |
+| T-0110 | Read-only PC recon (originally through a sibling job server; the direct transport may supersede it) | blocked |
 | T-0111 | Owner installs the stack (section 9) | blocked (owner at the PC) |
 | T-0112 | Style bible, asset list, `art-director` agent | draft (owner approves the style) |
 | T-0113 | GLB budget check | draft |

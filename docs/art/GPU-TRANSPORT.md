@@ -47,7 +47,7 @@ The file is a JSON object with the keys `alias`, `distro` and `mode`, all string
 { "alias": "<gpu-host-alias>", "distro": "<wsl-distro>", "mode": "direct" }
 ```
 
-the `local.json` file in `tools/gpu` is gitignored. This is the owner's decision: the config lives in the repo, untracked, not in a folder outside it.
+The `local.json` file in `tools/gpu` is gitignored. This is the owner's decision: the config lives in the repo, untracked, not in a folder outside it.
 
 ### Safety checks on the file
 
@@ -108,7 +108,7 @@ State for each job lives on the Mac in `~/.scratch/tj-art/<job-id>/state.json` (
 A run goes through these phases; each one is skipped if `state.json` says it is done, so a crash resumes at the right place:
 
 1. push: upload each input to `tj-art/<job-id>/in/` under the WSL home. Limit 5 minutes.
-2. start: add the command to the PC's `gpu` group in `pueue` (the lane that runs one job at a time), under `flock` so two copies of one job cannot overlap. The command writes its exit code to `tj-art/<job-id>/exit`. If `pueue` refuses, the result is exit 2.
+2. start: add the command to the PC's `gpu` group in `pueue` (the lane that runs one job at a time), under `flock` so two copies of one job cannot overlap. The command writes its exit code to `tj-art/<job-id>/exit`. If the `pueue add` call exits non-zero, the run stops with exit 2 (`the GPU lane refused the job`).
 3. wait: poll the exit file every 5 seconds with a Node timer. Limit 2 hours; on expiry exit 124.
 4. pull: for each output, take the remote sha256, download, and compare. Up to 3 tries per file; a mismatch after that is exit 2 (`output failed its sha256 check`). A job that exited non-zero is exit 2 and nothing is pulled.
 
