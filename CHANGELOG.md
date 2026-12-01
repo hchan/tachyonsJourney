@@ -76,3 +76,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Pages deploy only from master after the full gate
 - Pure audio recipes and MASTER_CAP
 - Placeholder mini-game reports skipped, coming soon
+- Dialogue box overlay at the bottom of the screen
