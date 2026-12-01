@@ -114,3 +114,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - docs/NO-GAME-OVER.md matches the erase confirm and Menu button
 - Pure ?minigame=chNN parser (wiring is T-0234)
 - Dialogue shows cast speaker names; narrator has no label
+- Kind fatal message and safe storage fallback (wiring is T-0233)
