@@ -2,7 +2,7 @@
 id: T-0015
 title: Story data for chapters 1-4 from README (typos fixed, facts tagged)
 kind: content
-status: ready
+status: done
 chapter: ch01
 parent: none
 size: M

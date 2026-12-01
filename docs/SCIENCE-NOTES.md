@@ -1,0 +1,75 @@
+# Science notes
+
+Scope: every science claim in the story spec (`../README.md`) with its tier, a correction and a row id. Source of truth: `../README.md` today; `src/story` once chapters are built `(planned)`. Status: current for README text; no row is wired to `src/story` data yet `(planned)`.
+
+## How to read this
+
+Tiers match `.claude/rules/content-science.md` and the `tag` on every fact in `src/story/types.ts`:
+
+| Tier | Meaning |
+|---|---|
+| established | Measured or tested many times. Safe to state as fact. |
+| best-idea | The leading explanation today. Evidence is strong but not final. Say "scientists think". |
+| what-if | Speculation, hypothesis or story. Never present as fact. |
+
+Columns: `Id` (stable, never reused), `Ch` (chapter id number), `Claim as written` (README wording, shortened), `Tier` (tier of the corrected claim), `Correction`, `Source` (type of source to cite), `Reviewed`.
+A row id goes in the data as `noteId`. Fixes to story text are tracked in T-0041; this file does not change the README.
+
+Review status: `science-fact-checker` verdict is **pending** (not yet run on these rows). `Reviewed` shows the date a row was written, not a sign-off.
+
+## Corrections to the README (known errors)
+
+| Id | Ch | Claim as written | Tier | Correction | Source | Reviewed |
+|---|---|---|---|---|---|---|
+| SN-001 | 04 | Garry left the star in "only 50 million years" | established | A photon takes about 10,000 to 170,000 years to wander out of the Sun's core, not 50 million. | Solar physics textbook | 2026-11-30 |
+| SN-002 | 06 | The star went supernova, then "imploded into a black hole" | established | The Sun will not go supernova. It becomes a red giant, then a white dwarf. Only stars many times heavier end as supernovae. | Stellar evolution textbook | 2026-11-30 |
+| SN-003 | 06 | The star lasted 3 billion years, then went supernova | established | Stars heavy enough for a supernova live only millions of years. A star that lives billions of years ends as a white dwarf. | Stellar evolution textbook | 2026-11-30 |
+| SN-004 | 08 | "6 great extinctions"; dinosaurs were "the 5th last" | established | Scientists count five mass extinctions in the past. The dinosaurs (about 66 million years ago) ended the fifth, the most recent. | Palaeontology review | 2026-11-30 |
+| SN-005 | 08 | Humans, "aka homo erectus" | established | Humans are Homo sapiens. Homo erectus was an earlier species. Both are mammals and primates. | Anthropology textbook | 2026-11-30 |
+| SN-006 | 09 | Einstein "proposed that the universe was still expanding" | established | Einstein first thought the universe was static and added a constant to keep it so. Friedmann and Lemaitre found expanding models. Hubble saw the expansion (1929). | History of science | 2026-11-30 |
+| SN-007 | 09 | Einstein called his theory his "greatest blunder", and it was "correct" | best-idea | He called the constant his blunder. A cosmological constant is now one leading idea for dark energy, so the idea survived. | History of science | 2026-11-30 |
+| SN-008 | 09 | Dark matter "25%" and dark energy "70%" of the universe's mass | established | Of all mass-energy: dark matter about 27%, dark energy about 68%, ordinary matter about 5%. Dark energy is not "mass". | Planck 2018 results | 2026-11-30 |
+| SN-009 | 11 | Dark matter and dark energy are two forces "at war" | best-idea | Dark matter is unseen matter that adds gravity. Dark energy is whatever speeds up expansion. They do not fight. Call it a tug of war between gravity and expansion. | Cosmology review | 2026-11-30 |
+| SN-010 | 11 | "As of 2015 scientists predicted ... a Big Freeze" | best-idea | Data favour endless expansion, so a cold, thin universe. Some newer results hint dark energy may change, so this stays open. | Survey results (Planck, DESI) | 2026-11-30 |
+| SN-011 | 11 | Tachyon looks for "the furthest star" at the edge | established | The universe has no centre and no edge. We see only the observable universe, about 46 billion light-years in radius. | Cosmology textbook | 2026-11-30 |
+| SN-012 | 12 | Temperature "drops to absolute zero" | established | Absolute zero (0 K) cannot be reached (third law of thermodynamics). The universe gets very close, never equal. | Thermodynamics textbook | 2026-11-30 |
+| SN-013 | 12 | "At the center where the Big Bang started" | established | The Big Bang happened everywhere at once. There is no centre of the universe and no spot where it began. | Cosmology textbook | 2026-11-30 |
+| SN-014 | 12 | Black holes "were all gone millions of years ago" | best-idea | Black holes could take about 10^67 to 10^100 years to fade by Hawking radiation, far beyond millions of years. | Theoretical physics review | 2026-11-30 |
+| SN-015 | 01, 07 | Tachyon travels faster than light and has "no resting mass" | what-if | Tachyons are hypothetical. None has ever been seen. Nothing we know can go faster than light. "Relativistic mass" is an old term. | Physics textbook | 2026-11-30 |
+
+## Claims that stand, with limits
+
+| Id | Ch | Claim as written | Tier | Note | Source | Reviewed |
+|---|---|---|---|---|---|---|
+| SN-016 | 01 | Universe began at a "planck time" after the Big Bang | established | The Big Bang happened about 13.8 billion years ago. Planck time is about 5 x 10^-44 seconds. | Planck 2018 results | 2026-11-30 |
+| SN-017 | 01 | Everything started in "a singularity" | best-idea | Our equations break down at the start, so we cannot say what it was. It was space itself growing, not an explosion into space. | Cosmology review | 2026-11-30 |
+| SN-018 | 01 | Tachyon meets a Girl Tachyon in the crowd | what-if | Story only. Tachyons are hypothetical (see SN-015). | Story | 2026-11-30 |
+| SN-019 | 02 | First stars appear about 200 million years after the Big Bang | best-idea | Estimates are 100 to 250 million years. Telescopes such as JWST are testing this. | Telescope survey | 2026-11-30 |
+| SN-020 | 02 | Hydrogen "fuses" in a star to make energy | established | Hydrogen nuclei fuse into helium and release energy. Fusion powers stars. | Astrophysics textbook | 2026-11-30 |
+| SN-021 | 03 | Gamma rays are born in the fusion in the star | established | Fusion makes gamma-ray photons. They lose energy as they scatter on the way out. | Astrophysics textbook | 2026-11-30 |
+| SN-022 | 04 | Garry lost energy and became green light | established | Gamma rays scatter down to lower energy, ending mostly as visible light. The Sun's light peaks near green. | Solar physics textbook | 2026-11-30 |
+| SN-023 | 04 | Gamma rays are the most energetic photons | established | Gamma rays have the shortest wavelengths and highest energy of all light. | Physics textbook | 2026-11-30 |
+| SN-024 | 04 | Garry "took off at the speed of light" | established | Light travels at about 300,000 km per second in empty space. | Physics textbook | 2026-11-30 |
+| SN-025 | 05 | Life needs a "Goldilocks zone" with liquid water | best-idea | The habitable zone is the band where liquid water could exist. It helps, but life elsewhere may differ. | Astrobiology review | 2026-11-30 |
+| SN-026 | 06 | Plants use Garry's light for photosynthesis | established | Plants turn light energy into sugar. Light is absorbed, not "given a life". | Biology textbook | 2026-11-30 |
+| SN-027 | 06 | Nothing escapes a black hole, not even light | established | Nothing escapes inside the event horizon. Escaping it is only possible in the story (SN-015). | Physics textbook | 2026-11-30 |
+| SN-028 | 07 | Tachyon pushes Earth into the Goldilocks Zone | what-if | Earth formed in the zone about 4.5 billion years ago. Pushing a planet is story only. | Story | 2026-11-30 |
+| SN-029 | 07 | Momentum is "relativistic mass times speed" | established | Momentum depends on speed and energy. Use "momentum" and skip "relativistic mass" for kids. | Physics textbook | 2026-11-30 |
+| SN-030 | 09 | Einstein found special relativity and E=mc2 | established | Published in 1905. E=mc2 says mass and energy are two forms of the same thing. | History of science | 2026-11-30 |
+| SN-031 | 11 | The universe expands faster than Tachyon can travel | established | Very distant galaxies recede faster than light. This is the stretching of space, not motion through it. | Cosmology textbook | 2026-11-30 |
+| SN-032 | 11 | Big Crunch ending | what-if | Current data disfavour it. Present it as one possible ending, never a prediction. | Cosmology review | 2026-11-30 |
+| SN-033 | 11 | Big Freeze ending | best-idea | The leading guess today. Also called heat death. Takes far longer than any human timescale. | Cosmology review | 2026-11-30 |
+| SN-034 | 11 | Big Rip ending (README TODO) | what-if | Needs dark energy that grows stronger. Not supported by data. | Cosmology review | 2026-11-30 |
+| SN-035 | 12 | The universe has a "phase transition" with "strings" like ice crystals | what-if | Cosmic strings are hypothetical and never seen. A vacuum phase transition is speculation. | Theoretical physics review | 2026-11-30 |
+| SN-036 | 12 | A wormhole leads to another universe | what-if | Wormholes are solutions on paper. None has been seen. Other universes are speculation. | Theoretical physics review | 2026-11-30 |
+| SN-037 | 12 | "Many centillion years later" | what-if | A centillion is 10^303 (short scale). Story timescale, longer than any physics forecast. | Story | 2026-11-30 |
+
+## Open items
+
+| Item | Detail |
+|---|---|
+| Chapter 10 | No README text, so no rows. Rows come after owner approval (T-0040). |
+| Chapter 8 mammals | README gives no dates for mammals or humans beyond SN-004 and SN-005. Add rows when the story is rewritten. |
+| Fixing the story text | Tracked in T-0041. When text changes, update the row and keep its id. |
+| `science-fact-checker` | Verdict pending on all rows. Record it here when run. |
+| Data link | `noteId` on each fact in `src/story` `(planned)`. |

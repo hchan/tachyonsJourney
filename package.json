@@ -14,9 +14,14 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "depcruise": "depcruise src --config .dependency-cruiser.cjs",
-    "test": "vitest run",
+    "test": "vitest run && node --test \"tools/ci/*.test.ts\"",
     "check:post-merge": "corepack pnpm typecheck && corepack pnpm lint && corepack pnpm test",
-    "gate": "corepack pnpm typecheck && corepack pnpm lint && corepack pnpm depcruise && corepack pnpm test && corepack pnpm build"
+    "gate": "corepack pnpm typecheck && corepack pnpm lint && corepack pnpm depcruise && corepack pnpm test && corepack pnpm build",
+    "ci:check": "node tools/ci/check.ts",
+    "ci:merge": "node tools/ci/merge.ts",
+    "ci:push-gate": "node tools/ci/push-gate.ts",
+    "ci:risk": "node tools/ci/risk.ts",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "phaser": "4.2.1",
