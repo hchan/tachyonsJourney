@@ -1,0 +1,114 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import {
+  BACKDROP_IDS,
+  MAX_BACKDROP_TEXTURE,
+  MAX_FADE_HZ,
+  buildBackdrop,
+  fadeLevel,
+  glowPixels,
+} from './backdrops';
+
+/** Free everything under the object; returns counts of what it freed. */
+function freeAll(root: THREE.Object3D): { geometries: number; textures: number; edges: number[] } {
+  const geos = new Set<THREE.BufferGeometry>();
+  const texs = new Set<THREE.Texture>();
+  const mats = new Set<THREE.Material>();
+  root.traverse((o) => {
+    const h = o as THREE.Mesh;
+    if (h.geometry) geos.add(h.geometry);
+    for (const m of Array.isArray(h.material) ? h.material : h.material ? [h.material] : []) {
+      mats.add(m);
+      for (const v of Object.values(m)) if (v instanceof THREE.Texture) texs.add(v);
+    }
+  });
+  let live = geos.size + texs.size;
+  const edges: number[] = [];
+  for (const t of texs) {
+    const img = t.image as { width: number; height: number };
+    edges.push(Math.max(img.width, img.height));
+    t.addEventListener('dispose', () => live--);
+    t.dispose();
+  }
+  for (const g of geos) {
+    g.addEventListener('dispose', () => live--);
+    g.dispose();
+  }
+  for (const m of mats) m.dispose();
+  expect(live).toBe(0);
+  return { geometries: geos.size, textures: texs.size, edges };
+}
+
+describe('backdrops', () => {
+  it.each([...BACKDROP_IDS, 'sky-a', 'backdrop-none'])('%s builds and frees cleanly', (id) => {
+    const { geometries, textures, edges } = freeAll(buildBackdrop(THREE, id));
+    expect(geometries).toBeGreaterThan(0);
+    expect(textures).toBeGreaterThan(0);
+    for (const e of edges) expect(e).toBeLessThanOrEqual(MAX_BACKDROP_TEXTURE);
+  });
+
+  it('new ids add more than the plain starfield', () => {
+    expect(buildBackdrop(THREE, 'nebula').children.length).toBeGreaterThan(1);
+    expect(buildBackdrop(THREE, 'sky-a').children.length).toBe(1);
+  });
+
+  it('caps glow textures at 512 px', () => {
+    expect(glowPixels(4096, [255, 255, 255]).length).toBe(512 * 512 * 4);
+  });
+
+  it('fade changes slowly: at most MAX_FADE_HZ cycles, even if a faster period is asked', () => {
+    expect(MAX_FADE_HZ).toBeLessThanOrEqual(3);
+    // Count direction changes over 60 s with a requested 0.1 s period (clamped).
+    let turns = 0;
+    let prev = fadeLevel(0, 0.1);
+    let dir = 0;
+    for (let t = 0.01; t <= 60; t += 0.01) {
+      const v = fadeLevel(t, 0.1);
+      const d = Math.sign(v - prev);
+      if (d !== 0 && dir !== 0 && d !== dir) turns++;
+      if (d !== 0) dir = d;
+      prev = v;
+    }
+    expect(turns / 2 / 60).toBeLessThanOrEqual(MAX_FADE_HZ + 0.02);
+    for (let t = 0; t < 10; t += 0.01) {
+      const v = fadeLevel(t, 8);
+      expect(v).toBeGreaterThanOrEqual(0.6);
+      expect(v).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('update fades the glow by time', () => {
+    const g = buildBackdrop(THREE, 'bigbang-glow');
+    const update = g.userData.update as (t: number) => void;
+    const mesh = g.children[1] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+    update(0);
+    const a = mesh.material.opacity;
+    update(2);
+    expect(mesh.material.opacity).not.toBe(a);
+    freeAll(g);
+  });
+
+  it('update holds full brightness under reduced motion', () => {
+    const g = buildBackdrop(THREE, 'bigbang-glow');
+    const update = g.userData.update as (t: number, reduced?: boolean) => void;
+    const mesh = g.children[1] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+    const base = mesh.material.opacity;
+    update(0, true);
+    const a = mesh.material.opacity;
+    update(2, true);
+    expect(mesh.material.opacity).toBe(a);
+    expect(a).toBe(base);
+    freeAll(g);
+  });
+
+  it('textures use the sRGB colour space', () => {
+    for (const id of ['planet', 'nebula', 'galaxies', 'star-core', 'bigbang-glow']) {
+      const g = buildBackdrop(THREE, id);
+      g.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
+        if (m?.map) expect(m.map.colorSpace).toBe(THREE.SRGBColorSpace);
+      });
+      freeAll(g);
+    }
+  });
+});
