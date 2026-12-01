@@ -346,3 +346,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added the cosmic calendar data (14 events from the Big Bang to written history) and the date maths that squeezes 13.8 billion years into one year. (T-0459)
 - The Zone Band game now marks the band edges and says "In the zone" in text, and follows the reduced-motion setting live. (T-0431)
 - The platformer goal platform now has a flag on it (not just a colour), and moving windows stop or resume at once when reduced motion is toggled. (T-0433)
+- Added 11 tagged "How do we know?" discoveries, from Herschel to the Planck satellite, each linked to chapter facts. (T-0461)

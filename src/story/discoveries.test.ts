@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { CHAPTERS } from './chapters';
+import { DISCOVERIES } from './discoveries';
+
+const allFacts = new Map(CHAPTERS.flatMap((c) => c.facts.map((f) => [f.id, c.id] as const)));
+const words = (s: string): number => s.trim().split(/\s+/).length;
+
+describe('DISCOVERIES', () => {
+  it('has about 12 entries with unique ids', () => {
+    expect(DISCOVERIES.length).toBeGreaterThanOrEqual(11);
+    expect(DISCOVERIES.length).toBeLessThanOrEqual(13);
+    expect(new Set(DISCOVERIES.map((d) => d.id)).size).toBe(DISCOVERIES.length);
+  });
+
+  it('gives every entry a valid tag and text', () => {
+    for (const d of DISCOVERIES) {
+      expect(['established', 'best-idea', 'what-if']).toContain(d.tag);
+      expect(d.who.length).toBeGreaterThan(0);
+      expect(d.clue.length).toBeGreaterThan(0);
+      expect(words(d.learned)).toBeLessThanOrEqual(35);
+      expect(words(d.clue)).toBeLessThanOrEqual(35);
+      expect(Number.isInteger(d.year)).toBe(true);
+    }
+  });
+
+  it('resolves every factId in CHAPTERS and keeps chapterIds in step', () => {
+    for (const d of DISCOVERIES) {
+      expect(d.factIds.length).toBeGreaterThan(0);
+      const chapters = new Set<string>();
+      for (const id of d.factIds) {
+        expect(allFacts.has(id), id).toBe(true);
+        chapters.add(allFacts.get(id) as string);
+      }
+      expect([...d.chapterIds].sort()).toEqual([...chapters].sort());
+      expect(d.chapterIds).not.toContain('ch10-the-runaway-galaxies');
+    }
+  });
+
+  it('credits Lemaitre and Hubble together and covers the named people', () => {
+    const text = DISCOVERIES.map((d) => d.who).join(' | ');
+    for (const n of [
+      'Payne',
+      'Bethe',
+      'Herschel',
+      'Leavitt',
+      'Lemaître',
+      'Hubble',
+      'Einstein',
+      'Zwicky',
+      'Rubin',
+      'Penzias',
+      'Perlmutter',
+      'Schmidt',
+      'Riess',
+      'LIGO',
+    ]) {
+      expect(text, n).toContain(n);
+    }
+    const lh = DISCOVERIES.find((d) => d.who.includes('Lemaître'));
+    expect(lh?.who).toContain('Hubble');
+    expect(lh?.clue).toContain('1927');
+  });
+});
