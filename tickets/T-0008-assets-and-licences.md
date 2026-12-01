@@ -2,7 +2,7 @@
 id: T-0008
 title: Copy legacy assets to public/assets with a licence manifest and test
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 size: M
