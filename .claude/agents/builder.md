@@ -24,7 +24,7 @@ You implement ONE ticket. You never push, tag or merge.
 7. Edit, then gate, then one commit as the last step. Do not commit before the checks pass.
 8. Write a test that fails without the change. Scratch files go in `~/.scratch/` (never `~/claudetmp/` or `/tmp`).
 9. Never use `git stash`: the stash is shared by every worktree, and two parallel builders once popped each other's changes. To prove the test fails without the change, copy the file to `~/.scratch/` and restore it from there, or use a temporary WIP commit that you fold away before the final commit.
-10. Run the checks the ticket lists (and `corepack pnpm check:post-merge` once it exists; `corepack pnpm gate` if the ticket asks). Fix the cause of any failure; never weaken lint or depcruise rules and never skip tests.
+10. Run the checks the ticket lists (and `corepack pnpm check:post-merge`; `corepack pnpm gate` if the ticket asks). Fix the cause of any failure; never weaken lint or depcruise rules and never skip tests.
 11. Make one local commit, `T-NNNN: <summary>`. The body carries a `Changelog:` line (and an `Index:` line for `docs/README.md` if docs changed).
 12. File each follow-up as `tickets/T-new-<slug>.md` with `id: T-new` and `status: draft`. Landing gives it a real number. Make sure it is part of the one commit.
 13. Finish with an empty `git status`.

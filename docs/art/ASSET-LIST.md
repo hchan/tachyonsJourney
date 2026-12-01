@@ -6,7 +6,6 @@ Scope: one row per art asset per chapter, matched to the real chapter files in `
 
 Routes: P = procedural (code, no file), F = face sheet (AI concept, hand-cleaned 2D sheet on a procedural body), M = image-to-3D mesh plus baked sprites, S = sprite only.
 Tier (for files under `public/assets/3d/`): hero (5,000 triangles or fewer, 1024 px texture) or prop (2,000 or fewer, 512 px); `-` for procedural and face sheets. Budgets are in GPU-ART.md section 4.
-Status: every row is `(planned)`.
 
 ## Cast
 
@@ -62,5 +61,5 @@ Ch03 and ch04 to ch06 appearances follow the "Who appears where" table in CAST.m
 
 ## Science notes for the checker
 
-- Dinosaurs: all three kinds must be from the Late Cretaceous (the era ending about 66 million years ago, as in the ch08 fact text). Feathers only where the fossil evidence supports them (the small one); do not put full feather coats on the big meat-eater without a source. Early mammals are small and lived alongside them. `science-fact-checker` has not yet reviewed these rows (acceptance item, to be recorded in the PR body).
+- Dinosaurs: all three kinds must be from the Late Cretaceous (the era ending about 66 million years ago, as in the ch08 fact text). Feathers only where the fossil evidence supports them (the small one); do not put full feather coats on the big meat-eater without a source. Early mammals are small and lived alongside them. `science-fact-checker` has not yet reviewed these rows (acceptance item, to be recorded in the ticket).
 - Planets and black hole shapes follow the tagged facts in the chapter files; they do not add new facts.

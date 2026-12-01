@@ -8,8 +8,8 @@ One ticket, one branch, one worktree, one local commit. Nothing leaves the lapto
 
 | Item | Rule |
 |---|---|
-| Worktree | `.claude/worktrees/<slug>` |
-| Branch | `t-NNNN-<slug>`, created from `master` |
+| Worktree | `.claude/worktrees/<slug>` (`tNNNN` in practice) |
+| Branch | `t-NNNN`, created from `master` |
 | Builder commit | One local commit, subject `T-NNNN: <summary>`, in the builder's own worktree |
 | Merge | Main-session only, `git merge --no-ff` into local `master` |
 | Merge subject | `Merge <what> (T-NNNN)` |
@@ -18,7 +18,7 @@ One ticket, one branch, one worktree, one local commit. Nothing leaves the lapto
 
 ## Lifecycle
 
-1. Main-session creates the worktree: `git worktree add .claude/worktrees/<slug> -b t-NNNN-<slug> master`.
+1. Main-session creates the worktree: `git worktree add .claude/worktrees/<slug> -b t-NNNN master`.
 2. The builder confirms `pwd` and `git rev-parse --show-toplevel` are inside the worktree, edits only the ticket's `files:`, runs the checks, commits once.
 3. Main-session reviews (see [DISPATCH.md](DISPATCH.md)), then merges with `--no-ff` and runs the post-merge check (see [OPTIMISTIC-CI.md](OPTIMISTIC-CI.md)).
 4. Main-session sets the ticket to `done` and removes the worktree once master is green.

@@ -1,6 +1,6 @@
 # Definition of done
 
-Scope: the checklist a ticket must pass before main-session sets it to `done`. Source: [CLAUDE.md](../CLAUDE.md) and [tickets/README.md](../tickets/README.md). Status: in use today; commands marked `(planned)` do not exist until the scaffold ticket is merged.
+Scope: the checklist a ticket must pass before main-session sets it to `done`. Source: [CLAUDE.md](../CLAUDE.md) and [tickets/README.md](../tickets/README.md). Status: in use today.
 
 A ticket is `done` only when it is merged to local `master` and the post-merge check is green. Every list below adds to the Common list.
 
@@ -12,12 +12,12 @@ A ticket is `done` only when it is merged to local `master` and the post-merge c
 - [ ] The builder did not edit ticket status or CHANGELOG and did not merge master into its branch.
 - [ ] Ticket status updated through the flow in [TICKETS.md](TICKETS.md); follow-ups filed as `T-new-<slug>.md`.
 - [ ] Changelog line: the commit body has a `Changelog:` line.
-- [ ] No host, IP, user, key or token strings anywhere.
+- [ ] No host, IP, user, key or token strings anywhere (`tools/ci/pc-secrets.ts` checks this; `corepack pnpm scan` runs it in the gate).
 
 ## Code
 
 - [ ] A test that fails without the change; the report's fails-first is `yes`, `new-module (assertion: ...)` or `no`.
-- [ ] `corepack pnpm check:post-merge` (planned) green; `corepack pnpm gate` (planned) green if a risky path changed.
+- [ ] `corepack pnpm check:post-merge` green; `corepack pnpm gate` green if a risky path changed.
 - [ ] Boundaries respected (`src/core` and `src/story` pure); no lint or depcruise rule weakened.
 - [ ] Teardown: listeners, timers, tweens and DOM nodes removed on `shutdown`.
 - [ ] Motion uses time or tweens, not per-frame increments.
@@ -44,7 +44,7 @@ A ticket is `done` only when it is merged to local `master` and the post-merge c
 - [ ] Licence row: a row in `public/assets/LICENSES.md` (source, author, licence, URL or "made in repo by <tool>"); no row, no merge.
 - [ ] Files under `public/assets/` only; the UNKNOWN-licence music track and Stoney Billy font are not newly relied on.
 - [ ] Accessibility row: no large saturated red flashes; alt or DOM text for meaning.
-- [ ] No generation host, key or token in the repo.
+- [ ] No generation host, key or token in the repo (`tools/ci/pc-secrets.ts`).
 
 ## Docs
 
