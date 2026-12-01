@@ -27,14 +27,15 @@ function git(cwd: string, ...args: string[]): { status: number; out: string } {
   return { status: r.status ?? 1, out: (r.stdout ?? '').trim() };
 }
 
-/** Run a command in `cwd`, output to a log file; returns the exit status. */
-function run(cmd: string, cwd: string, tag: string): number {
+/** Run a command in `cwd`, output to a log file; returns the exit status, or null when it could not run to an exit (spawn error, signal). */
+function run(cmd: string, cwd: string, tag: string): number | null {
   mkdirSync(LOG_DIR, { recursive: true });
   const log = join(LOG_DIR, `land-${tag}-${new Date().toISOString().replace(/[:.]/g, '-')}.log`);
   const fd = openSync(log, 'w');
-  const status = spawnSync(cmd, { shell: true, cwd, stdio: ['ignore', fd, fd] }).status ?? 1;
+  const r = spawnSync(cmd, { shell: true, cwd, stdio: ['ignore', fd, fd] });
   closeSync(fd);
-  console.error(`${tag}: ${status === 0 ? 'green' : 'RED'} (log ${log})`);
+  const status = r.error !== undefined ? null : r.status;
+  console.error(`${tag}: ${status === 0 ? 'green' : status === null ? 'ERROR' : 'RED'} (log ${log})`);
   return status;
 }
 
@@ -87,6 +88,7 @@ function outsideFiles(root: string, item: Item): string[] {
 }
 
 /** Bisect `merges` (oldest first, last known red) in a scratch worktree; returns the index of the first red. */
+class BisectError extends Error {}
 type Bisected = number | 'base-red' | 'not-reproducible' | 'error';
 function bisect(root: string, base: string, merges: string[], cmd: string): Bisected {
   mkdirSync(LOG_DIR, { recursive: true });
@@ -99,8 +101,10 @@ function bisect(root: string, base: string, merges: string[], cmd: string): Bise
   const nm = join(root, 'node_modules');
   if (existsSync(nm) && !existsSync(join(dir, 'node_modules'))) symlinkSync(nm, join(dir, 'node_modules'));
   const red = (sha: string, tag: string): boolean => {
-    git(dir, 'checkout', '-q', '--detach', sha);
-    return run(cmd, dir, tag) !== 0;
+    if (git(dir, 'checkout', '-q', '--detach', sha).status !== 0) throw new BisectError(`checkout ${sha} failed`);
+    const status = run(cmd, dir, tag);
+    if (status === null) throw new BisectError(`${tag}: the check could not run to an exit`);
+    return status !== 0;
   };
   try {
     let lo = 0;
@@ -114,6 +118,12 @@ function bisect(root: string, base: string, merges: string[], cmd: string): Bise
     if (lo === merges.length - 1 && !red(merges[lo] ?? 'HEAD', `bisect-last`)) return 'not-reproducible';
     if (lo === 0 && red(base, 'bisect-base')) return 'base-red';
     return lo;
+  } catch (e) {
+    if (e instanceof BisectError) {
+      console.log(`bisect error: ${e.message}`);
+      return 'error';
+    }
+    throw e;
   } finally {
     git(root, 'worktree', 'remove', '--force', dir);
     rmSync(dir, { recursive: true, force: true });
@@ -229,7 +239,7 @@ function batch(root: string, slugs: string[], ciDir: string, lock: string): numb
   }
 
   const cmd = checkCommand(root, base);
-  let code = run(cmd, root, 'check');
+  let code = run(cmd, root, 'check') ?? 1;
   if (code !== 0) {
     const bad = bisect(root, base, merges, cmd);
     if (bad === 'base-red') {
@@ -244,7 +254,7 @@ function batch(root: string, slugs: string[], ciDir: string, lock: string): numb
         console.log(`${ids[bad]} is the first bad merge but the revert conflicted: not reverted`);
       } else {
         console.log(`${ids[bad]} reverted (first bad merge)`);
-        code = run(cmd, root, 'recheck');
+        code = run(cmd, root, 'recheck') ?? 1;
       }
     }
   }
