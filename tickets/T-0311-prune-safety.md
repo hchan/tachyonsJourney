@@ -2,7 +2,7 @@
 id: T-0311
 title: prune.ts never removes a fresh or unmerged worktree
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: T-0192
 size: S

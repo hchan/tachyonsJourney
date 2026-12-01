@@ -8,10 +8,12 @@ import { spawnSync } from 'node:child_process';
 export interface Worktree {
   path: string;
   branch: string | undefined;
+  locked?: boolean;
 }
 export interface Plan {
   remove: Worktree[];
   keepDirty: Worktree[];
+  keepLocked: Worktree[];
   keepUnmerged: Array<Worktree & { ageDays: number }>;
 }
 
@@ -26,32 +28,43 @@ export function listWorktrees(cwd: string): Worktree[] {
   for (const block of out.split('\n\n')) {
     let path: string | undefined;
     let branch: string | undefined;
+    let locked = false;
     for (const line of block.split('\n')) {
       if (line.startsWith('worktree ')) path = line.slice('worktree '.length);
       else if (line.startsWith('branch refs/heads/')) branch = line.slice('branch refs/heads/'.length);
+      else if (line === 'locked' || line.startsWith('locked ')) locked = true;
     }
-    if (path !== undefined) list.push({ path, branch });
+    if (path !== undefined) list.push({ path, branch, locked });
   }
   return list;
 }
 
 export function plan(cwd: string, main = 'master', now = Date.now()): Plan {
-  const merged = new Set(
-    git(cwd, 'branch', '--merged', main, '--format=%(refname:short)')
-      .out.split('\n')
-      .filter((b) => b !== ''),
-  );
-  const result: Plan = { remove: [], keepDirty: [], keepUnmerged: [] };
+  // Merged = the branch tip is a non-first parent of a merge on main's first-parent line.
+  // A branch with no commits of its own (tip reachable from main) is never counted.
+  const merged = new Set<string>();
+  for (const line of git(cwd, 'rev-list', '--first-parent', '--merges', '--parents', main).out.split('\n')) {
+    const [, , ...others] = line.split(' ');
+    for (const sha of others) if (sha !== '') merged.add(sha);
+  }
+  const result: Plan = { remove: [], keepDirty: [], keepLocked: [], keepUnmerged: [] };
   // The first entry is the main checkout: never a candidate.
   for (const wt of listWorktrees(cwd).slice(1)) {
     if (wt.branch === undefined || wt.branch === main) continue;
-    if (!merged.has(wt.branch)) {
+    if (wt.locked === true) {
+      result.keepLocked.push(wt);
+      continue;
+    }
+    const tip = git(cwd, 'rev-parse', '--verify', `refs/heads/${wt.branch}`).out;
+    if (tip === '' || !merged.has(tip)) {
       const ts = Number(git(cwd, 'log', '-1', '--format=%ct', wt.branch).out);
       const ageDays = Number.isFinite(ts) && ts > 0 ? Math.floor((now / 1000 - ts) / 86400) : 0;
       result.keepUnmerged.push({ ...wt, ageDays });
       continue;
     }
-    if (git(wt.path, 'status', '--porcelain').out !== '') result.keepDirty.push(wt);
+    // A failed status counts as dirty.
+    const st = git(wt.path, 'status', '--porcelain');
+    if (st.status !== 0 || st.out !== '') result.keepDirty.push(wt);
     else result.remove.push(wt);
   }
   return result;
@@ -81,6 +94,8 @@ function main(): number {
   for (const w of p.remove) console.log(`  ${w.branch} ${w.path}`);
   console.log(`Kept, merged but dirty: ${p.keepDirty.length}`);
   for (const w of p.keepDirty) console.log(`  ${w.branch} ${w.path}`);
+  console.log(`Kept, locked: ${p.keepLocked.length}`);
+  for (const w of p.keepLocked) console.log(`  ${w.branch} ${w.path}`);
   console.log(`Kept, unmerged: ${p.keepUnmerged.length}`);
   for (const w of p.keepUnmerged) console.log(`  ${w.branch} ${w.path} (last commit ${w.ageDays}d ago)`);
   if (!doApply) {
@@ -92,4 +107,4 @@ function main(): number {
   return failures.length > 0 ? 1 : 0;
 }
 
-if (import.meta.filename === process.argv[1]) process.exit(main());
+if (import.meta.main) process.exit(main());
