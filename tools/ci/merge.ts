@@ -47,7 +47,7 @@ const LOG_DIR = process.env['CI_LOG_DIR'] ?? join(homedir(), '.scratch', 'ci');
 /** Run a check command; its output goes to a log under ~/.scratch/ci/, whose path is printed. */
 function sh(cmd: string): boolean {
   mkdirSync(LOG_DIR, { recursive: true });
-  const log = join(LOG_DIR, `merge-${new Date().toISOString().replace(/[:.]/g, '-')}.log`);
+  const log = join(LOG_DIR, `merge-${new Date().toISOString().replace(/[:.]/g, '-')}-${process.pid}.log`);
   const fd = openSync(log, 'w');
   const status = spawnSync(cmd, { shell: true, stdio: ['ignore', fd, fd] }).status;
   closeSync(fd);
@@ -55,13 +55,17 @@ function sh(cmd: string): boolean {
   return status === 0;
 }
 
-/** Sha of a `Revert "Merge ... (id)"` commit that nothing has reverted again, or undefined. */
+/** Sha of a revert of a merge of `id` that no later commit has reverted again, or undefined. */
 function pendingRevert(id: string): string | undefined {
   const log = git('log', '--format=%H %s', '--grep', id, '--fixed-strings').out.split('\n');
+  const ending = `(${id})"`;
   for (const line of log) {
     const m = /^([0-9a-f]+) Revert "(.*)"$/.exec(line);
-    if (m?.[2] === undefined || !m[2].startsWith('Merge ') || !m[2].includes(`(${id})`)) continue;
-    return m[1]; // newest first: a later revert-of-revert would have a `Revert "Revert` subject and come first
+    if (m?.[1] === undefined || m[2] === undefined) continue;
+    if (m[2].startsWith('Revert ') || !`${m[2]}"`.endsWith(ending)) continue;
+    // Cleared when a later commit says it reverts this one (`Revert "Revert ..."` or `Reapply "..."`).
+    const cleared = git('log', '--format=%H', '--grep', `This reverts commit ${m[1]}`, '--fixed-strings').out;
+    if (cleared === '') return m[1];
   }
   return undefined;
 }
@@ -125,6 +129,10 @@ function main(): number {
     );
     return 2;
   }
+  if (git('rev-parse', '--verify', '--quiet', `refs/heads/${branch}^{commit}`).status !== 0) {
+    console.error(`refused: ${branch} is not a local branch`);
+    return 2;
+  }
   if (ti >= 0 && !/^T-\d{4}$/.test(ticketId ?? '')) {
     console.error('--ticket needs an id like T-0190');
     return 2;
@@ -181,19 +189,28 @@ function main(): number {
     }
 
     if (ticketId === undefined) {
-      if (git('merge', '--no-ff', '-m', subject, branch).status !== 0) {
+      if (git('-c', 'merge.conflictStyle=merge', 'merge', '--no-ff', '-m', subject, branch).status !== 0) {
         git('merge', '--abort');
         console.error('merge conflict; aborted');
         return 2;
       }
     } else {
-      const m = git('merge', '--no-ff', '--no-commit', branch);
+      const m = git('-c', 'merge.conflictStyle=merge', 'merge', '--no-ff', '--no-commit', branch);
+      if (git('rev-parse', '--verify', '--quiet', 'MERGE_HEAD').status !== 0) {
+        console.error(`${branch} is already merged (no merge in progress); nothing changed`);
+        return 2;
+      }
       if (m.status !== 0 && !resolveChangelogConflict()) {
         git('merge', '--abort');
         console.error('merge conflict; aborted');
         return 2;
       }
-      const err = landTicket(ticketId, pre, branch);
+      let err: string | undefined;
+      try {
+        err = landTicket(ticketId, pre, branch);
+      } catch (e) {
+        err = e instanceof Error ? e.message : String(e);
+      }
       if (err !== undefined) {
         git('merge', '--abort');
         console.error(`${err}; aborted`);
