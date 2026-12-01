@@ -105,3 +105,38 @@ describe('connectSynth', () => {
     expect(t.master().gain.value).toBe(0);
   });
 });
+
+describe('connectSynth captions', () => {
+  it('captions cues in the given parent and removes the node on destroy', () => {
+    const nodes: { removed: boolean; textContent: string | null }[] = [];
+    const conn = connectSynth({
+      win: { addEventListener: () => {}, removeEventListener: () => {} },
+      game: { registry: { set: () => {} } },
+      director: { state: { settings: DEFAULT_SETTINGS }, onSettingsChange: () => () => {} },
+      captions: {
+        doc: {
+          createElement: () => {
+            const n = {
+              removed: false,
+              textContent: '',
+              className: '',
+              style: { cssText: '' },
+              setAttribute() {},
+              remove() {
+                n.removed = true;
+              },
+            };
+            nodes.push(n);
+            return n;
+          },
+        },
+        parent: { append: () => {} },
+      },
+      createContext: () => new FakeAudioContext(),
+    });
+    conn.synth.cue({ id: 'click', layers: [], caption: 'A soft click' });
+    expect(nodes[0]!.textContent).toBe('A soft click');
+    conn.destroy();
+    expect(nodes[0]!.removed).toBe(true);
+  });
+});
