@@ -2,7 +2,7 @@
 id: T-0308
 title: Credits intro explains the Not cleared flag
 kind: content
-status: ready
+status: done
 chapter: none
 parent: T-0301
 size: XS

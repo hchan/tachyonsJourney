@@ -112,7 +112,7 @@ describe('openCreditsPanel', () => {
 
   it('shows the kind intro and still flags every uncleared row', () => {
     const { root } = setup();
-    expect(root.textContent).toContain('Who made each file. Some we are still checking.');
+    expect(root.textContent).toContain('Who made each picture, sound and font. A few say "Not cleared": we are still checking those.');
     const uncleared = root.all().filter((e) => e.tag === 'li' && e.textContent.includes('UNKNOWN'));
     expect(uncleared.length).toBeGreaterThan(0);
     for (const li of uncleared) expect(li.textContent).toContain('(Not cleared)');

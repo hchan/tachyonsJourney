@@ -177,3 +177,8 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - GLB reader and budget validator
 - GPU job runner with resume, queue and drain
 - Art style bible, per-chapter asset list, art-director agent
+- Credits intro explains the Not cleared flag
+- Ticket docs describe auto status at landing
+- Builder brief: no git stash, scope stop, string report
+- Fusion hint for Helen points the right way; win line says heavy hydrogen
+- ch06 black-hole text matches the picture; horizon glossed
