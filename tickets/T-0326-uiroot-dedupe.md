@@ -2,7 +2,7 @@
 id: T-0326
 title: One resize path and one findUiRoot for the ui root
 kind: cleanup
-status: draft
+status: ready
 chapter: none
 size: S
 model: sonnet
