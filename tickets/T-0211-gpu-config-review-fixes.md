@@ -2,7 +2,7 @@
 id: T-0211
 title: GPU config and redaction review fixes
 kind: code
-status: ready
+status: done
 chapter: none
 parent: T-0160
 size: S
