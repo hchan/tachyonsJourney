@@ -214,3 +214,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Corrected the GPU art plan so its install and switch-off steps describe the direct ssh transport, not a shared job server. (T-0164)
 - QA playthrough suite with memory and WebGL context checks. (T-0223)
 - The 3D background now pauses and hides itself if the browser loses the WebGL context, and comes back when the context is restored. (T-0066)
+- The Big Bang now has a soft, code-made boom, swell and whoosh that respect the sound settings and reduced motion. (T-0154)

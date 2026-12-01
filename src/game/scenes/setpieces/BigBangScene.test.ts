@@ -5,7 +5,6 @@ vi.mock('phaser', () => ({
   default: {
     Scene: class {},
     Scenes: { Events: { SHUTDOWN: 'shutdown' } },
-    Sound: { Events: { UNLOCKED: 'unlocked' } },
     Cameras: { Scene2D: { Events: { FADE_OUT_COMPLETE: 'camerafadeoutcomplete' } } },
   },
 }));
@@ -58,7 +57,7 @@ describe('BigBangScene teardown (T-0275)', () => {
     chain['setVisible'] = () => chain;
     chain['setAlpha'] = () => chain;
     const cam = { setBackgroundColor: vi.fn(), off: vi.fn(), once: vi.fn(), resetFX: vi.fn(), fadeOut: vi.fn() };
-    const sound = { on: vi.fn(), off: vi.fn() };
+    const gameEvents = { emit: vi.fn() };
     const tweens = { killAll: vi.fn() };
     const time = { removeAllEvents: vi.fn() };
     const scene = new BigBangScene() as unknown as Record<string, unknown> & {
@@ -71,7 +70,7 @@ describe('BigBangScene teardown (T-0275)', () => {
       scale: { width: 1280, height: 720 },
       cameras: { main: cam },
       add: { rectangle: () => chain, image: () => chain },
-      sound,
+      game: { events: gameEvents },
       tweens,
       time,
       registry: { get: () => true },
@@ -83,16 +82,84 @@ describe('BigBangScene teardown (T-0275)', () => {
     expect(root.append).toHaveBeenCalled();
 
     // Phaser has nulled the systems by the time SHUTDOWN reaches us.
-    for (const k of ['cameras', 'sound', 'tweens', 'time']) scene[k] = undefined;
+    for (const k of ['cameras', 'game', 'tweens', 'time']) scene[k] = undefined;
     expect(() => shutdown?.()).not.toThrow();
     expect(() => shutdown?.()).not.toThrow();
     expect(cam.off).toHaveBeenCalledOnce();
-    expect(sound.off).toHaveBeenCalledOnce();
     expect(tweens.killAll).toHaveBeenCalledOnce();
 
     // The next step still happens.
     (scene as unknown as { complete(): void }).complete();
     expect(onDone).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('BigBangScene sound cues (T-0154)', () => {
+  it('no longer calls this.sound or queues audio', () => {
+    const src = readFileSync(new URL('./BigBangScene.ts', import.meta.url), 'utf8');
+    expect(src).not.toMatch(/this\.sound/);
+    expect(src).not.toMatch(/pendingAudio/);
+    expect(src).toMatch(/SOUND_CUE_EVENT/);
+  });
+
+  function build() {
+    uiRoot.el = { append: vi.fn() };
+    vi.stubGlobal('document', { createElement: () => fakeEl() });
+    const chain: Record<string, unknown> = {};
+    for (const k of ['setDepth', 'setVisible', 'setAlpha', 'setDisplaySize', 'setAngle', 'setFrame']) chain[k] = () => chain;
+    const cam = { setBackgroundColor: vi.fn(), off: vi.fn(), once: vi.fn(), resetFX: vi.fn(), fadeOut: vi.fn() };
+    const emit = vi.fn();
+    const scene = new BigBangScene() as unknown as {
+      init(d: unknown): void;
+      create(): void;
+      update(t: number, d: number): void;
+      finish(): void;
+    };
+    let shutdown: () => void = () => {};
+    Object.assign(scene, {
+      scale: { width: 1280, height: 720 },
+      cameras: { main: cam },
+      add: { rectangle: () => chain, image: () => chain, particles: () => ({ explode: vi.fn(), destroy: vi.fn() }) },
+      game: { events: { emit } },
+      tweens: { killAll: vi.fn() },
+      time: { removeAllEvents: vi.fn() },
+      registry: { get: () => false },
+      events: { once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)), emit: vi.fn() },
+    });
+    scene.init({});
+    scene.create();
+    return { scene, emit, shutdown: () => shutdown() };
+  }
+
+  it('emits the bang, swell and whoosh cues as the beats arrive', () => {
+    const { scene, emit } = build();
+    scene.update(0, 0);
+    scene.update(0, 5000);
+    scene.update(0, 5000);
+    expect(emit.mock.calls).toEqual([
+      ['sound-cue', 'bang'],
+      ['sound-cue', 'bigbang-swell'],
+      ['sound-cue', 'bigbang-whoosh'],
+    ]);
+    vi.unstubAllGlobals();
+  });
+
+  it('requests no cue after shutdown', () => {
+    const { scene, emit, shutdown } = build();
+    scene.update(0, 0);
+    shutdown();
+    scene.update(0, 20000);
+    expect(emit.mock.calls).toEqual([['sound-cue', 'bang']]);
+    vi.unstubAllGlobals();
+  });
+
+  it('a skipped scene requests no later cues', () => {
+    const { scene, emit } = build();
+    scene.update(0, 0);
+    scene.finish();
+    scene.update(0, 20000);
+    expect(emit.mock.calls).toEqual([['sound-cue', 'bang']]);
     vi.unstubAllGlobals();
   });
 });

@@ -2,7 +2,7 @@
 id: T-0154
 title: Big Bang cue made in code within flash and reduced-motion limits
 kind: feature
-status: draft
+status: done
 chapter: ch01
 parent: none
 size: M
