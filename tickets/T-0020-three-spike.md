@@ -2,7 +2,7 @@
 id: T-0020
 title: Spike: two canvases (three behind transparent Phaser) pass/fail
 kind: spike
-status: ready
+status: review
 chapter: none
 parent: none
 size: M
