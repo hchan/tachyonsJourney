@@ -367,3 +367,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Screen readers now hear the spin-pair and zone mini-games through one live region instead of two overlapping ones. (T-0483)
 - Added docs/REDUCED-MOTION.md, a table of what each game and scene does when reduced motion turns on or off mid-scene. (T-0474)
 - A test now fails if an art catalogue entry names a model missing from the model manifest. (T-0477)
+- The story docs now match the built chapters, art ids, cast ids and the five written endings. (T-0471)
