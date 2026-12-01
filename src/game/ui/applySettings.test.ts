@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applySettings, readOsReducedMotion, watchOsReducedMotion } from './applySettings';
 import type { Settings } from '../../story/types';
 
-const base: Settings = { reducedMotion: false, textSize: 'normal', musicOn: true, highContrast: false };
+const base: Settings = { reducedMotion: false, textSize: 'normal', soundOn: true, musicOn: true, effectsOn: true, volume: 0.8, highContrast: false };
 
 function fakeRoot() {
   const attrs = new Map<string, string>();
