@@ -1,5 +1,5 @@
 // Keeps the art PC's host, IP, user, key and tokens out of the repo (T-0115, docs/art/GPU-ART.md s6).
-// Scans every tracked text file (skips binaries and legacy/). Prints `file:line rule`, never the match.
+// Scans every tracked and untracked-but-not-ignored text file (skips binaries and legacy/). Prints `file:line rule`, never the match.
 // Usage: node tools/ci/pc-secrets.ts [repoRoot]
 // Exit 0 clean, 1 hits, 2 git error.
 import { spawnSync } from 'node:child_process';
@@ -8,15 +8,18 @@ import { join } from 'node:path';
 
 const root = process.argv[2] ?? join(import.meta.dirname, '..', '..');
 
-const ls = spawnSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'buffer', maxBuffer: 64 * 1024 * 1024 });
-if (ls.error || ls.status !== 0) {
-  console.error('pc-secrets: git ls-files failed');
-  process.exit(2);
-}
-const files = ls.stdout
-  .toString('utf8')
-  .split('\0')
-  .filter((f) => f !== '' && !f.startsWith('legacy/'));
+const list = (args: string[]) => {
+  const r = spawnSync('git', ['-C', root, ...args, '-z'], { encoding: 'buffer', maxBuffer: 64 * 1024 * 1024 });
+  if (r.error || r.status !== 0) {
+    console.error('pc-secrets: git ls-files failed');
+    process.exit(2);
+  }
+  return r.stdout.toString('utf8').split('\0');
+};
+// Tracked files, plus new untracked files that are not gitignored (a gate run before `git add` must see them).
+const files = [...new Set([...list(['ls-files']), ...list(['ls-files', '--others', '--exclude-standard'])])].filter(
+  (f) => f !== '' && !f.startsWith('legacy/'),
+);
 
 // IPv4 bounded so that longer dotted numbers (version strings) do not match.
 const octet = '(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)';
