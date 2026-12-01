@@ -37,3 +37,5 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Game: ResultScene shows fact cards (T-0026).
 - Game: Title scene with New game, Continue, planet backdrop (T-0022).
 - Test: headless Title-to-ending walkthrough with resume (T-0028).
+- Story: chapter 1 starts with the Big Bang set piece.
+- Process: real commands and lessons learned in CLAUDE.md (T-0029).
