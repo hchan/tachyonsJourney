@@ -135,6 +135,7 @@ export interface Settings {
   readonly reducedMotion: boolean;
   readonly textSize: TextSize;
   readonly musicOn: boolean;
+  readonly highContrast: boolean;
 }
 
 /** Bump when SaveState changes shape and add a migration (T-0013). */

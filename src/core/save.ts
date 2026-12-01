@@ -32,14 +32,16 @@ const isChapterId = (v: unknown): v is ChapterId =>
 const isEndingId = (v: unknown): v is EndingId =>
   typeof v === 'string' && (ENDING_IDS as readonly string[]).includes(v);
 
-function sanitiseSettings(raw: unknown): Settings {
+export function sanitiseSettings(raw: unknown): Settings {
   if (!isRecord(raw)) return DEFAULT_SETTINGS;
   const size = raw.textSize;
   return {
     reducedMotion:
       typeof raw.reducedMotion === 'boolean' ? raw.reducedMotion : DEFAULT_SETTINGS.reducedMotion,
-    textSize: size === 'normal' || size === 'large' || size === 'huge' ? size : 'normal',
+    textSize: size === 'normal' || size === 'large' || size === 'huge' ? size : DEFAULT_SETTINGS.textSize,
     musicOn: typeof raw.musicOn === 'boolean' ? raw.musicOn : DEFAULT_SETTINGS.musicOn,
+    highContrast:
+      typeof raw.highContrast === 'boolean' ? raw.highContrast : DEFAULT_SETTINGS.highContrast,
   };
 }
 
