@@ -2,7 +2,7 @@
 id: T-0247
 title: QA matrix fails on overlays outside the canvas, small targets, mismatched buffers
 kind: qa
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet
