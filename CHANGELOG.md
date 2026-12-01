@@ -252,3 +252,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA browser launcher on the GPU PC now cleans up Chrome, the server and the ssh forward on every exit path. (T-0365)
 - The GPU tunnel now waits for the forwarded local port to accept connections before it counts as ready, so slow ssh handshakes no longer force a needless laptop fallback. (T-0366)
 - The QA runner now falls back to the laptop mid-run only when the GPU PC session has really exited (never with --update), and a busy PC in auto mode falls back within about 2 minutes. (T-0367)
+- The remote QA launcher now waits for the forwarded Chrome port to answer and exposes isDropped() so QA can fall back to the laptop only when the PC sessions died. (T-0368)
