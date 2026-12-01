@@ -48,7 +48,7 @@ export const ch12: Chapter = {
         {
           id: 'ch12.string.1',
           speaker: 'narrator',
-          text: 'Thin glowing lines appeared in the dark, like cracks in ice. They joined up like a web, and many of them led to one single spot.',
+          text: 'Thin glowing lines appeared in the dark, like cracks in ice. They joined like a web, and many led to one spot.',
         },
         {
           id: 'ch12.string.2',
@@ -132,7 +132,7 @@ export const ch12: Chapter = {
           speaker: 'girl-tachyon',
           text: 'To another universe, of course. Want to come with me?',
         },
-        { id: 'ch12.reunion.14', speaker: 'tachyon', text: 'Yes ... YES!' },
+        { id: 'ch12.reunion.14', speaker: 'tachyon', text: 'Yes ... oh, yes!' },
         {
           id: 'ch12.reunion.15',
           speaker: 'girl-tachyon',

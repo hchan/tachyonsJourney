@@ -40,7 +40,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.intro.3',
           speaker: 'narrator',
-          text: 'Think of a tug-of-war. Dark matter is like a gentle pull that helps hold galaxies together. Dark energy is like a push that makes space stretch faster and faster.',
+          text: "Think of a tug-of-war. Dark matter's gravity gently pulls galaxies together. Dark energy is like a push that makes space stretch faster.",
         },
         {
           id: 'ch11.intro.4',
@@ -50,7 +50,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.intro.5',
           speaker: 'narrator',
-          text: 'In 1998, astronomers found that space is stretching faster and faster. Most scientists think a push called dark energy is behind it. There is still lots to learn!',
+          text: "In 1998, astronomers found that space is stretching faster. Most scientists think a push called dark energy is behind it. There's lots left to learn!",
         },
       ],
     },
@@ -104,7 +104,7 @@ export const ch11: Chapter = {
     {
       id: 'ch11.fact.shares',
       title: 'What the universe is made of',
-      body: 'Measurements from the Planck satellite (2018) suggest that about 5% of the universe is ordinary matter, like stars, planets and you. About 27% is dark matter and about 68% is dark energy. These numbers are rounded. Nobody knows yet what the dark parts are made of.',
+      body: 'The Planck satellite (2018) found the universe is about 5% ordinary matter, like stars and you, about 27% dark matter and about 68% dark energy. Nobody knows yet what the dark parts are.',
       tag: 'established',
     },
     {
@@ -128,7 +128,7 @@ export const ch11: Chapter = {
     {
       id: 'ch11.fact.fate',
       title: 'How might the universe end?',
-      body: 'If dark energy keeps behaving the way it does now, the universe would keep expanding and slowly cool. This is called the Big Freeze. Some new measurements (such as DESI) hint that dark energy may change over time, so other endings are possible, and scientists keep testing them.',
+      body: 'If dark energy stays as it is, the universe would keep expanding and cooling: the Big Freeze. New measurements from the DESI telescope hint that dark energy may change, so other endings are possible.',
       tag: 'best-idea',
     },
     {
