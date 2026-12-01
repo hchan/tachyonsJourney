@@ -1,0 +1,193 @@
+# GPU art pipeline (RTX 4060)
+
+Scope: how the owner's Windows PC with an RTX 4060 (8 GB VRAM, WSL2 Ubuntu assumed) makes 3D art and sprite renders for Tachyon's Journey, and how that art gets into `public/assets/` with a licence and provenance trail. Source: tickets T-0043, T-0020, T-0058, T-0060, `docs/ASSET-LICENSES.md`, `public/assets/LICENSES.md`, ADR 0002, `docs/story/CAST.md`, `docs/story/CHAPTERS.md`, the legacy Tachyon sprites, and model licences as the planner remembers them (2026-11-30, no web check). Status: plan only. Nothing here is installed, scripted or generated yet; every tool, folder and script below is `(planned)`. The tickets that build it are T-0110 to T-0119 (parent T-0043).
+
+Everything marked **VERIFY** must be checked online, on the day, by whoever does the step. Licences and model files change; the planner could not open any web page.
+
+## 1. Decisions at a glance
+
+- Procedural first. Planets, the Sun, Earth, Donum, the black hole, the wormhole, asteroids, star fields and the cosmic string stay procedural in three.js (shaders, noise, `PlanetStage`-style data textures) or Phaser. No AI model is used for them and no file is shipped for them.
+- The particle cast (Tachyon, Girl Tachyon / Tera, Harry, Helen, Garry, Ingrid) are glowing orbs with faces. Bodies are procedural spheres or blobs; faces are 2D expression sheets. AI is used for concept pictures only, then the owner cleans the face sheets by hand. Image-to-3D adds nothing to a sphere.
+- Image-to-3D is for organic or awkward shapes: Molly, the dinosaurs, the acorn, the acorn tree, plants on Donum, a stylised scientist for ch09.
+- Every 3D asset also gets baked sprite renders, so the game works if ADR 0002 falls to plan B (no real-time three).
+- Concept model: SDXL 1.0 base (primary) or FLUX.1 [schnell] (secondary). Image-to-3D: TripoSR (primary), Stable Fast 3D (secondary, after its licence is checked). Cleanup and sprite renders: headless Blender. Not used: Hunyuan3D (territory clause), FLUX.1 [dev] (non-commercial), BRIA RMBG (non-commercial), TRELLIS (needs about 16 GB).
+- Jobs reach the PC only through the shared job server. No host, IP, user name, key or token ever enters this repo, a ticket, a job spec or a log line.
+- Every AI-assisted file gets a provenance manifest in `art/provenance/` and a row in `public/assets/LICENSES.md`, and the game states that AI tools helped.
+
+## 2. Art direction (summary; full style bible in T-0112)
+
+Continuity with the owner's legacy Tachyon (`public/assets/img/spritemap/tachyonWatching.png`): a flat yellow disc, one large off-white eye with a black pupil, a hand-drawn black smile. The rewrite keeps that face language and adds soft 3D shading.
+
+- Look: soft, rounded, toy-like. Thick shapes, no thin spikes, no realistic skin or gore. Friendly faces with big eyes. Readable at 128 px on a phone.
+- Shading: toon or soft-lit with flat colour regions; emissive glow on particles. No photoreal textures.
+- Palette: each character owns one hue that also teaches something. Tachyon yellow; Garry gamma-ray violet that turns green when he becomes green light (ch04); Ingrid deep red-orange (infrared); Harry and Helen pale blue hydrogen with wedding accessories (bow tie, veil). No large saturated red areas that could flash (accessibility rule).
+- Lines: dark outline on sprites (Blender Freestyle or inverted-hull), none on GLBs (the shader adds rim light instead).
+- Scale and camera: three-quarter front view at eye level for concepts (image-to-3D works best on one centred object on a plain background).
+- Science honesty: dinosaurs from the right era for ch08 and feathered where the evidence says so; check with `science-fact-checker`. Einstein is shown as a generic, friendly stylised scientist, not a likeness (see section 10).
+- Prompt rules: never name a living artist, studio, franchise or brand; never feed someone else's picture as a reference; the owner's own legacy sprites may be used as reference once the owner confirms in writing they are his.
+
+### Asset list (planned)
+
+Route: P = procedural (code, no file), F = face sheet (AI concept, hand-cleaned 2D sprite sheet on a procedural body), M = image-to-3D mesh plus baked sprites, S = sprite only.
+
+| Asset | Chapters | Route | Notes |
+|---|---|---|---|
+| Tachyon (Terry) | all | P + F | Yellow orb, one big eye; expressions: watching, smiling, screaming, sad, determined |
+| Girl Tachyon / Tera | ch01, ch12 | P + F | Warm pink-violet orb, shy blush, playful wink |
+| Harry the Hydrogen | ch02 | P + F + M (bow tie) | Pale blue orb; bow tie may be a small mesh |
+| Helen the Hydrogen | ch02 | P + F + M (veil) | Pale blue orb; veil as a mesh or sprite |
+| Garry the Gamma Ray / Green Light | ch03 to ch06 | P + F | Violet orb with a wave trail; green variant from ch04 |
+| Ingrid the Infrared | ch10 (story not approved, T-0040) | P + F | Do not make until the owner approves ch10 |
+| Molly the mammal | ch08 | M | Small early mammal, carries an acorn; walk and jump renders |
+| Acorn | ch08 | M | First smoke-test asset (T-0119): simple, closed, low poly |
+| Acorn tree | ch08 | M or S | Large; may be a sprite only |
+| Dinosaurs (2 or 3 kinds) | ch08 | M | Era-correct; idle and walk renders |
+| Stylised scientist | ch09 | F or M | Generic, not a likeness of Einstein |
+| Donum plants | ch06 | M | Two or three low plants |
+| Planets, Sun, Earth, Donum | ch05 to ch07 | P | Existing `PlanetStage` approach |
+| Black hole | ch06 | P | Shader: dark disc, lensing ring, accretion glow |
+| Wormhole | ch12 | P | Shader tunnel; heart shape over it is a sprite or line art |
+| Asteroids | ch01, ch11 | P | Noise-displaced icosahedra |
+| Cosmic string | ch12 | P | Line geometry or Phaser graphics |
+
+## 3. Pipeline stages
+
+Each stage is one job on the PC, writes its outputs plus a stage record, and can be rerun alone.
+
+1. Concept: text prompt (plus optional owner sketch) to 4 to 8 candidate images, 1024 x 1024, fixed seeds. Owner (or the planned `art-director` agent, then the owner) picks one.
+2. Cutout: remove the background to a transparent PNG and centre the object (rembg with an Apache-2.0 or MIT model, or BiRefNet).
+3. Image to 3D: TripoSR (or SF3D) to a raw mesh with vertex colours or a baked texture.
+4. Cleanup in Blender (headless): fix normals, merge by distance, decimate to the budget, recentre to the origin with feet on y = 0, scale to 1 unit tall, bake vertex colour into one texture, one material, export GLB.
+5. Optimise: gltf-transform or gltfpack on the PC (run with `npx`, not a repo dependency), meshopt compression, texture resize to the budget, WebP or PNG textures. Meshopt decoding ships inside three (`three/examples/jsm/libs/meshopt_decoder.module.js`), so no extra runtime files. Draco and KTX2 are not used for now (they need extra decoder files shipped).
+6. Sprite bake: Blender renders N angles or animation frames with a transparent background, packs an atlas.
+7. Review and import on the Mac: owner approves; files go to `public/assets/3d/...` and `public/assets/sprites/...`, a manifest to `art/provenance/...`, a row to `public/assets/LICENSES.md`; the budget and provenance checks run in `corepack pnpm test`.
+
+Candidates and rejected outputs stay in `~/.scratch/tj-art/<job-id>/` on the Mac and are never committed.
+
+## 4. Budgets (mobile three.js)
+
+| Tier | Folder | Triangles | Textures | GLB size | Use |
+|---|---|---|---|---|---|
+| hero | `public/assets/3d/hero/` | 5,000 or fewer | 1 base colour, 1024 px max | 600 KB or less | Molly, a dinosaur close to camera |
+| prop | `public/assets/3d/props/` | 2,000 or fewer | 1 base colour, 512 px max | 200 KB or less | acorn, bow tie, plants |
+| scene total | - | 30,000 or fewer on screen | 4 textures of 1024 px or the same in memory | - | per chapter |
+
+- One mesh, one material, no skinning at first (animation is sprite frames or simple transforms; skinned rigs are a later decision).
+- Self-contained `.glb` only (no external `.bin` or image files).
+- Sprites: 256 px frames (512 px for close-ups), atlas 2048 x 2048 max, PNG.
+- These numbers are a starting point for a mid-range phone; T-0020's iPhone check may tighten them.
+
+T-0113 builds `tools/ci/glb-budget.ts`, which enforces the GLB rows from `corepack pnpm test`.
+
+## 5. Models and licences
+
+Read this as "what the planner believes", not legal advice. **VERIFY** each row on the model card and licence text before the first download, record the URL, licence version and date in the manifest, and keep a saved copy of any custom licence text with the owner's records.
+
+| Model or tool | Stage | Fits 8 GB? | Licence (believed) | Verdict |
+|---|---|---|---|---|
+| SDXL 1.0 base (Stability AI) | concept | Yes, fp16 with VAE tiling or model offload | CreativeML Open RAIL++-M: commercial use allowed; use-based restrictions (including on content harming minors) pass to anyone you share the model with; no claim on outputs | Primary concept model |
+| FLUX.1 [schnell] (Black Forest Labs) | concept | Only quantised (fp8, NF4 or GGUF) with CPU offload; slow; needs plenty of system RAM | Apache-2.0 | Allowed, secondary. **VERIFY** the licence of any community quantised file (the uploader may add terms) |
+| FLUX.1 [dev] | concept | Quantised | FLUX.1 [dev] Non-Commercial License | Not used |
+| Stable Diffusion 3.5 family | concept | Medium and quantised Large, maybe | Stability AI Community License (free under a revenue threshold) | Not used unless there is a reason; adds terms |
+| Community checkpoints and LoRAs (Civitai and similar) | concept | varies | Each has its own, often restrictive; many are trained on named artists or franchises | Not used |
+| rembg with `u2net` or `isnet-general-use` | cutout | Yes (CPU is fine) | rembg MIT; model weights believed Apache-2.0 | Primary cutout. **VERIFY** the weights' licence |
+| BiRefNet | cutout | Yes | MIT (believed) | Allowed alternative |
+| BRIA RMBG 1.4 / 2.0 | cutout | Yes | Non-commercial (CC BY-NC style or BRIA's own) | Not used. **VERIFY** that TripoSR's or SF3D's default background remover is not this one |
+| TripoSR (Stability AI and Tripo) | image to 3D | Yes, about 6 GB | MIT (code and weights) | Primary |
+| Stable Fast 3D (SF3D) | image to 3D | Yes, about 6 GB (believed) | Stability AI Community License; gated on Hugging Face (accept terms, token) | Secondary, only after **VERIFY**: revenue threshold, any "Powered by Stability AI" or attribution duty, acceptable-use policy, ownership of outputs, whether a free public kids' game needs registration |
+| SPAR3D | image to 3D | Unsure | Stability AI Community License | Not planned; same checks as SF3D if wanted |
+| Hunyuan3D 2.x (all sizes, including 2mini) | image to 3D | 2mini yes | Tencent Hunyuan 3D Community License: excludes the EU, UK and South Korea, plus user-count limits | Not used: a public web game is reachable there |
+| TRELLIS / TRELLIS.2 | image to 3D | No (about 16 GB or more) | MIT (believed) | Not used on this card; low-VRAM forks are unverified |
+| InstantMesh, Zero123++ and other multi-view models | image to 3D | Unsure, likely over 8 GB | Mixed; some weights believed non-commercial | Not used |
+| Blender 4.x | cleanup, renders | Yes | GPL-3.0-or-later; your own files and renders are yours | Used, headless |
+| gltf-transform CLI, gltfpack (meshoptimizer) | optimise | CPU | MIT | Used on the PC via `npx`; not a repo dependency |
+| ComfyUI | optional concept UI | Yes | GPL-3.0 (tool licence; does not cover outputs) | Optional for the owner's own exploring; jobs use plain Python scripts for reproducibility |
+| PyTorch, diffusers, transformers, accelerate | runtime | - | BSD-style / Apache-2.0 | Used |
+
+Every manifest pins each model by Hugging Face repo id and commit hash, so a later licence change on the card can be compared with the version actually used.
+
+## 6. Job flow and secrets
+
+```
+Mac (agent or owner)                              PC (WSL2 Ubuntu, RTX 4060)
+  art-job.ts builds a job spec (no secrets)  -->  shared job server, GPU lane, one job at a time
+  submit via the command named in TJ_JOBS_SUBMIT  runs tools/gpu/<stage>.py in ~/tj-art/venv
+  fetch results to ~/.scratch/tj-art/<job-id>/ <-- outputs + stage record (models, revisions, seeds)
+  owner approves -> public/assets + art/provenance + LICENSES row
+```
+
+- The PC is shared with another project's job server. GPU work from this repo goes through that server's GPU lane so two jobs never fight over 8 GB. Whether that server accepts jobs from this repo, its job-spec format and its bulk-art time window are recon questions (T-0110). Nobody here sshes to the PC by hand except the owner.
+- Connection details live only on the owner's Mac, outside every repo: an untracked file such as `~/.config/tachyons-journey/gpu.env` (mode 600) that the owner's shell exports. Planned variable: `TJ_JOBS_SUBMIT` (path of the job-server submit command). If a direct fallback is ever needed: `TJ_GPU_HOST`, `TJ_GPU_KEY` (a key path, never the key). Repo code reads only `process.env`, never prints a value, and exits 97 ("not set up") when a variable is missing.
+- The Hugging Face token lives only on the PC, in the Hugging Face cache login inside WSL (`huggingface-cli login`). It is never in a job spec, an env file in the repo, a ticket or an output.
+- Job specs carry: stage, script, arguments, model repo ids and revisions, seeds, prompt text, input file hashes. Nothing about the machine.
+- T-0115 adds `tools/ci/pc-secrets.ts`, a test-time scan of tracked files for private IPv4 addresses, `user@address` strings, Hugging Face tokens, private key blocks and Windows user paths.
+
+## 7. Provenance
+
+Two records per shipped AI-assisted file:
+
+1. `art/provenance/<path under public/assets>.json` (T-0114): asset sha256; tier; for each stage the tool, model repo id, revision, licence id, licence URL, date checked; prompt and negative prompt; seeds; sha256 of the chosen concept; who approved and when. `tools/ci/art-provenance.ts` fails the test run if a file under `public/assets/3d/` or `public/assets/sprites/` has no valid manifest, a hash mismatch, or a model outside the allow-list (or on the deny-list: Hunyuan3D, FLUX.1 [dev], BRIA RMBG).
+2. A row in `public/assets/LICENSES.md` with the same five columns as today (the licence test reads column 5 as status). Example:
+
+| File | Source | Author | Licence | Status |
+|---|---|---|---|---|
+| `3d/props/acorn.glb` | AI-assisted on the owner's PC: concept SDXL 1.0 base (CreativeML Open RAIL++-M), cutout rembg u2net, mesh TripoSR (MIT), cleanup Blender; manifest `art/provenance/3d/props/acorn.glb.json` | owner (AI-assisted) | owner's own output; model terms in the manifest | owner-made-unconfirmed |
+
+The row moves to `cleared` only when the owner confirms in writing that he generated, reviewed and accepts the file, and every model licence in the manifest has a URL and date (the six points in `docs/ASSET-LICENSES.md`).
+
+## 8. AI disclosure
+
+Planned wording for the credits screen (T-0059) and the project README, in plain words for 9 to 13 year olds:
+
+> Some pictures and 3D models in this game were made with help from AI tools (Stable Diffusion XL and TripoSR), then chosen, fixed and checked by a person. The planets, stars and black holes are drawn by the game's own code.
+
+The list of tools comes from the manifests, so it stays true. The main session should add this to T-0059's scope.
+
+## 9. Owner at the PC: install checklist
+
+Do these in order; tick them in T-0111 and record versions there (not host names, IPs or user names). Steps 1 to 3 are on Windows, the rest in WSL Ubuntu.
+
+1. Update the NVIDIA Windows driver (Game Ready or Studio). Run `nvidia-smi` in PowerShell: it should show the RTX 4060 and 8 GB.
+2. Check WSL: `wsl --version` and `wsl -l -v` (Ubuntu, version 2). If missing: `wsl --install -d Ubuntu`. Do not install a Linux NVIDIA driver inside WSL; the Windows driver provides CUDA.
+3. Give WSL enough memory: in `%UserProfile%\.wslconfig` set `[wsl2]` `memory=` to about three quarters of the PC's RAM (FLUX offload needs a lot; SDXL and TripoSR need less). Then `wsl --shutdown`.
+4. In Ubuntu: `nvidia-smi` must also show the card. `df -h ~` should show 40 GB or more free (SDXL about 7 GB, quantised FLUX plus its text encoder 15 GB or more, TripoSR and SF3D a few GB, Blender about 1 GB, plus the job server's own 10 GB floor).
+5. `sudo apt update && sudo apt install -y python3-venv python3-dev git build-essential libgl1 libegl1 libxi6 libxkbcommon0 libxrender1`.
+6. `python3 -m venv ~/tj-art/venv && source ~/tj-art/venv/bin/activate`, then install PyTorch with the CUDA wheel that matches the driver (**VERIFY** the current command on pytorch.org). Check: `python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"` prints `True` and the 4060.
+7. `pip install -r <repo>/tools/gpu/requirements.txt` (T-0117 pins versions; the job server may copy the repo's `tools/gpu/` across).
+8. TripoSR: clone the official repository into `~/tj-art/TripoSR` at the commit pinned in T-0118, install its requirements in the same venv (its `torchmcubes` build needs the CUDA toolkit headers; **VERIFY** the current install notes).
+9. Hugging Face: create a read-only token on the website, run `huggingface-cli login` inside WSL, paste it there and nowhere else. Personally read and accept the licence of each gated model before first use (SF3D if used). Record the licence version and date in T-0111, never the token.
+10. Blender: install the current LTS for Linux from blender.org into `~/tj-art/blender` (tarball). Check `~/tj-art/blender/blender -b --version`. **VERIFY** that Cycles sees the GPU in WSL (`--cycles-device CUDA` or `OPTIX`); if not, renders fall back to CPU Cycles or to Windows Blender.
+11. Node in WSL (for `npx @gltf-transform/cli` and `gltfpack`): Node 22 or newer.
+12. Tell the main session the job server's GPU lane name and spec format (from T-0110), then run the smoke job in T-0119.
+
+To switch off: stop accepting GPU jobs from this repo in the job server; `rm -rf ~/tj-art`; revoke the Hugging Face token on the website.
+
+## 10. Unsure, verify online at the time
+
+- All licence rows in section 5, especially SF3D and the Stability AI Community License terms, and the weights licence of the rembg models.
+- Whether TripoSR's default pipeline calls a non-commercial background remover in its current version.
+- VRAM figures: TripoSR and SF3D about 6 GB, SDXL fits 8 GB with offload, FLUX schnell only quantised. Measured numbers go into T-0110 or T-0119.
+- Whether TripoSR's texture-bake option exists in the pinned version; if not, Blender bakes vertex colours.
+- Whether Blender Cycles (and Eevee, which needs EGL) render on the GPU inside WSL.
+- Whether the shared job server accepts this repo's jobs, its spec format, file transfer (`--with`-style uploads), result retention, and any night-only window for bulk art jobs.
+- Copyright in AI-assisted art: in some places (the US, by Copyright Office guidance) purely AI-generated material is not protected and human selection and editing matter; the UK and EU treat it differently and the rules are under review. The owner should know his protection over these files may be thin. Not legal advice.
+- Disclosure law: the EU AI Act's transparency duties (from August 2026) are aimed mainly at deepfakes and generated text on public-interest matters; game art is probably outside them, but we disclose anyway. **VERIFY**.
+- Personality rights: the Einstein name and likeness are commercially licensed by his estate. A generic stylised scientist avoids the question; naming Einstein in story text is a separate question for the owner.
+- App-store or web-portal rules on AI content, if the game is ever listed somewhere other than its own Pages site.
+
+## 11. Tickets
+
+| Ticket | What | Status |
+|---|---|---|
+| T-0110 | Read-only PC recon through the job server | blocked (needs the job server to accept this repo) |
+| T-0111 | Owner installs the stack (section 9) | blocked (owner at the PC) |
+| T-0112 | Style bible, asset list, `art-director` agent | draft (owner approves the style) |
+| T-0113 | GLB budget check | draft |
+| T-0114 | Provenance manifest check | draft |
+| T-0115 | PC secrets scan | draft |
+| T-0116 | Mac job-spec builder and submit wrapper | draft (after T-0110) |
+| T-0117 | GPU scripts: concept and cutout | draft |
+| T-0118 | GPU scripts: image to 3D, Blender cleanup and sprite bake | draft |
+| T-0119 | Smoke job: the acorn as GLB and sprite, with provenance | blocked (owner at the PC) |
+
+Not ticketed yet: loading GLBs at runtime (`GLTFLoader` and meshopt decoder in a `ThreeStage`, with disposal of the loaded scene), wiring the face sheets onto procedural bodies, and the docs index entry for this file.
