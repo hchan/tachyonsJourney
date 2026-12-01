@@ -211,3 +211,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Menu button keeps clear of phone notches and rounded corners again after moving onto the game picture. (T-0243)
 - The release asset check now uses the shared licence parser, rejects unknown statuses and requires a prompt id and provenance file for every 3d/ row. (T-0167)
 - The build now emits separate Phaser and three vendor chunks and the gate fails when a chunk goes over its gzip size budget. (T-0274)
+- Corrected the GPU art plan so its install and switch-off steps describe the direct ssh transport, not a shared job server. (T-0164)

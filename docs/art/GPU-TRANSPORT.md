@@ -1,0 +1,166 @@
+# GPU transport (direct, over ssh)
+
+Scope: the code in `tools/gpu/` that sends one job to the owner's GPU PC and brings the results back. Source: `tools/gpu/*.ts` as of T-0160 to T-0163. This page describes what exists; anything else is marked `(planned)`. The art pipeline that uses it is in [GPU-ART.md](GPU-ART.md).
+
+No real host, IP, user name, key path or token appears in this repo, in this page, in a job spec or in any output. Examples use placeholders such as `<gpu-host-alias>`.
+
+## 1. What it is
+
+A small Node CLI and library. It talks to the PC with the system `ssh` command and runs everything inside a WSL distro on that PC. It has no runtime dependencies and makes no network call except that ssh connection.
+
+| File | Role |
+|---|---|
+| `tools/gpu/config.ts` | Loads the config (section 2) |
+| `tools/gpu/errors.ts` | `GpuError` and its exit codes |
+| `tools/gpu/transport.ts` | `Transport` contract (`exec`, `put`, `get`), `TransportError`, exit classification |
+| `tools/gpu/transport-ssh.ts` | `SshTransport`: builds the ssh argv and runs it |
+| `tools/gpu/transport-mock.ts` | `MockTransport` for tests: fake files, timeouts, ssh exit 255; never connects |
+| `tools/gpu/wsl.ts` | One-line WSL command builder and UTF-16 output decoder |
+| `tools/gpu/job.ts` | `JobSpec`, validation, deny-list, job id |
+| `tools/gpu/preflight.ts` | The six readiness checks |
+| `tools/gpu/runner.ts` | Push, start, wait, pull; the local queue and `drain` |
+| `tools/gpu/redact.ts` | Output redaction |
+| `tools/gpu/cli.ts` | The `preflight`, `run` and `drain` verbs |
+
+## 2. Config
+
+The config has exactly three values:
+
+| Key | Env variable | Meaning |
+|---|---|---|
+| `alias` | `TJ_GPU_HOST` | An ssh host alias (a name from the owner's `~/.ssh/config`), for example `<gpu-host-alias>`. Never a real address. |
+| `distro` | `TJ_GPU_DISTRO` | The WSL distro name, for example `<wsl-distro>` |
+| `mode` | `TJ_GPU_MODE` | `direct` or `queued` (section 5) |
+
+The real host name, user and key live only in the owner's `~/.ssh/config`. ssh is run with `BatchMode=yes` and `IdentitiesOnly=yes`, so it never prompts and uses only the key that config names.
+
+### Precedence
+
+Each key is read from its env variable first. Only when at least one key is missing from the environment is a file read, and the file fills the missing keys. The file is chosen like this:
+
+1. If `TJ_GPU_CONFIG` is set, that file. It REPLACES the default file; the two are never merged. A relative path is taken from the working directory. If it does not exist, the load fails with exit 99.
+2. Otherwise the `local.json` file in `tools/gpu` in the main checkout. Worktrees find it through `git rev-parse --git-common-dir`, so every worktree shares one file. If it does not exist, the missing keys are reported with exit 97.
+
+The file is a JSON object with the keys `alias`, `distro` and `mode`, all strings:
+
+```json
+{ "alias": "<gpu-host-alias>", "distro": "<wsl-distro>", "mode": "direct" }
+```
+
+The `local.json` file in `tools/gpu` is gitignored. This is the owner's decision: the config lives in the repo, untracked, not in a folder outside it.
+
+### Safety checks on the file
+
+- A file inside the repo must have mode 600 (no group or other bits), must not be tracked by git, and must be gitignored. Otherwise exit 98.
+- A file named by `TJ_GPU_CONFIG` that is outside the repo is the owner's choice: only the mode-600 rule is enforced there.
+- A file that is not a JSON object, or a `mode` that is not `direct` or `queued`, is exit 99.
+- Error messages name the key, never its value. JSON parser output is never echoed, because it can quote file content.
+
+## 3. CLI
+
+Run with Node (the repo runs `.ts` files directly):
+
+```
+node tools/gpu/cli.ts preflight
+node tools/gpu/cli.ts run <spec.json>
+node tools/gpu/cli.ts drain
+```
+
+There are no `package.json` script aliases for these verbs yet `(planned)`. Any other verb, or `run` without a file, prints the usage line and exits 99.
+
+- `preflight` prints one `ok` or `FAIL` line per check (section 6).
+- `run <spec.json>` reads a job spec (section 4), runs a preflight, then pushes, runs and pulls the job (section 5). The spec path is resolved from the working directory. Output ends with `<job-id>: <message>`.
+- `drain` runs every job waiting in the local queue (section 5) and ends with `drain: ran N, expired N, left N`.
+
+### Exit codes
+
+| Code | Meaning | Where it comes from |
+|---|---|---|
+| 0 | Done, all checks passed, or the job was queued because the PC is unreachable | all verbs |
+| 2 | A preflight check failed, the job exited non-zero, a sha256 check failed, or the GPU lane refused the job | preflight, run, drain |
+| 94 | The PC is unreachable (ssh gave up with 255) | preflight, run, drain |
+| 97 | Not set up: a config key is missing | config |
+| 98 | Unsafe config file (loose mode, tracked, or not gitignored) | config |
+| 99 | Bad config, bad usage, bad job spec, or any unexpected error | config, cli, job |
+| 124 | Timeout (an ssh call or a job phase ran too long) | transport, runner |
+
+A queued job returns 0 on purpose: nothing failed, the work is parked. Check the output line (`job queued`) to tell it from a finished job.
+
+## 4. Job spec
+
+A job spec is JSON with four fields:
+
+| Field | Type | Rule |
+|---|---|---|
+| `stage` | string | Lowercase letters and digits, starts with a letter, at most 24 characters (for example `concept`) |
+| `command` | list of strings | An argv, run without a shell. No shell characters. The program must not be on the deny-list. Arguments that are not flags must be relative paths without `..`. |
+| `inputs` | list of `{ path, content }` | Text files uploaded before the run. `path` is relative and stays inside the input directory. Optional, defaults to empty. |
+| `outputs` | list of relative paths | Files to pull back. At least one. |
+
+The deny-list covers shells (`sh`, `bash`, `zsh`, `dash`, `fish`), `eval`, `exec`, `env`, privilege tools (`sudo`, `su`, `doas`), destructive tools (`rm`, `rmdir`, `mv`, `dd`, `mkfs`, `chmod`, `chown`), process and power control (`kill`, `pkill`, `killall`, `shutdown`, `reboot`, `halt`, `poweroff`), `mount`, `umount`, network tools (`curl`, `wget`, `nc`, `ncat`, `ssh`, `scp`, `sftp`, `rsync`, `ftp`) and `git`. `job.ts` is the source of truth.
+
+The job id is the stage plus the first 12 hex characters of the sha256 of the canonical spec, for example `concept-0123456789ab`. The same spec always has the same id, so a rerun resumes instead of starting again. A spec holds only relative paths and inline text, so it is safe to park in the local queue. A spec never carries a secret.
+
+## 5. Modes, runner and queue
+
+State for each job lives on the Mac in `~/.scratch/tj-art/<job-id>/state.json` (the flags `pushed`, `started`, `exited`, `pulled`), written atomically after each phase. Pulled files land in `~/.scratch/tj-art/<job-id>/out/`. This folder is scratch and is never committed.
+
+A run goes through these phases; each one is skipped if `state.json` says it is done, so a crash resumes at the right place:
+
+1. push: upload each input to `tj-art/<job-id>/in/` under the WSL home. Limit 5 minutes.
+2. start: add the command to the PC's `gpu` group in `pueue` (the lane that runs one job at a time), under `flock` so two copies of one job cannot overlap. The command writes its exit code to `tj-art/<job-id>/exit`. If the `pueue add` call exits non-zero, the run stops with exit 2 (`the GPU lane refused the job`).
+3. wait: poll the exit file every 5 seconds with a Node timer. Limit 2 hours; on expiry exit 124.
+4. pull: for each output, take the remote sha256, download, and compare. Up to 3 tries per file; a mismatch after that is exit 2 (`output failed its sha256 check`). A job that exited non-zero is exit 2 and nothing is pulled.
+
+Modes:
+
+- `direct`: the preflight `lock` check fails (exit 2) if another GPU job holds the lock file.
+- `queued`: the lock file is expected, so that check passes. Use it when the PC's own job queue owns the lock.
+
+The local queue: when the preflight finds the PC unreachable (94), `run` writes the spec to `~/.scratch/tj-art/queue/<job-id>.json` with a `queuedAt` time, prints `the GPU PC is unreachable; job queued` and exits 0. `drain` later submits each queued job in name order:
+
+- A done job is removed from the queue.
+- An entry older than 7 days, or one that no longer parses, is deleted and counted as expired.
+- If the PC is unreachable again, `drain` stops, leaves the rest queued and exits 94.
+- Any other failure leaves the job queued and sets the exit code to that failure.
+- Draining twice repeats no work, because the job id and `state.json` match.
+
+## 6. Preflight
+
+The preflight first runs `true` on the PC. If that fails, it stops with exit 94. Otherwise it runs these checks and exits 0 if all pass or 2 if any fails:
+
+| Check | Passes when |
+|---|---|
+| `reachable` | the PC answers |
+| `wsl` | `uname -s` inside the distro says Linux |
+| `gpu` | `nvidia-smi` shows a GPU with at least 7000 MiB free |
+| `disk` | at least 40 GB free in the WSL home |
+| `python` | `python3` is version 3.10 or newer |
+| `lock` | no `.tj-gpu.lock` file in direct mode (always passes in queued mode) |
+
+Every message is a fixed string. Remote output is never echoed, because it could hold a host, user or path.
+
+## 7. How a command reaches WSL
+
+`SshTransport` passes only the alias and one line to ssh. `wsl.ts` builds that line: it quotes the argv, base64-encodes the script, and wraps it in a `wsl -d <distro> --cd ~ --` call. The remote login shell may be cmd, PowerShell or bash, and the line holds only base64 characters plus fixed words, so none of them can misread it. A line over 7000 characters is refused. The alias and distro are checked against `[A-Za-z0-9][A-Za-z0-9._-]*`. Output that comes back as UTF-16 (a Windows habit) is decoded before use.
+
+ssh exit 255 means ssh itself failed. It is classed as `AUTH` when stderr mentions a refused login, otherwise `UNREACHABLE` (exit 94). A killed call is `TIMEOUT` (124).
+
+## 8. Redaction
+
+All CLI output passes through `redact.ts` before it is printed, because output gets pasted into tickets and commits. It replaces:
+
+- the configured alias and distro (any case) with `<redacted>`
+- IPv4 and IPv6 addresses with `<addr>`; a user name before an address with `<user>`; any other user-and-host pair with a fixed placeholder
+- private key blocks with `<private-key>`; `Bearer` tokens and GitHub-style tokens with `<token>`; `key=`, `token=`, `secret=` and `password=` values with `<token>`; long hex strings with `<hex>`
+- `.ssh` paths with `<ssh-path>`; home paths with `~/`
+
+Raw ssh stderr is never printed. Only the message of a thrown error is kept, and `GpuError` messages already name keys only. Redaction is a second line of defence: the first is that no secret is in the repo at all. `corepack pnpm scan` runs `tools/ci/pc-secrets.ts` over tracked files as part of `corepack pnpm gate`.
+
+## 9. Not built yet
+
+- `package.json` script aliases for the three verbs `(planned)`.
+- GPU stage scripts that a job runs, such as concept and cutout (`tools/gpu/<stage>.py`, T-0117 and T-0118) `(planned)`.
+- A job-spec builder for art stages with model revisions and seeds (T-0116) `(planned)`. Today the caller writes the spec JSON by hand.
+- Provenance manifests and the budget checks (T-0113, T-0114) `(planned)`.
+- Any use of a job server run by another project. The transport talks to the PC directly and uses `pueue` on the PC for its lane.
