@@ -2,7 +2,7 @@
 id: T-0076
 title: PauseMenu and ConfirmDialog: a Menu button in every scene with Resume, Settings and Exit to title
 kind: feature
-status: draft
+status: review
 chapter: none
 parent: T-0070
 size: M
