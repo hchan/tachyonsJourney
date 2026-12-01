@@ -101,11 +101,13 @@ export function innerScript(
     .map(([k, v]) => `${k}=${sh(v)}`)
     .join(' ');
   // setsid gives each child its own process group, so one signal reaches its helpers too.
+  // The hold runs in the background and is waited on, so a TERM or HUP trap runs at once.
   // 8>&- 9>&- keeps the children off the lock fds: only this shell holds the locks.
   return `P="${P}"
 MAX_HOLD_S=${maxHoldS}
 HP=""
 CP=""
+HOLD=""
 tj_alive() { kill -0 -- -"$1" 2>/dev/null || kill -0 "$1" 2>/dev/null; }
 tj_stop() {
   [ -n "$1" ] || return 0
@@ -114,7 +116,7 @@ tj_stop() {
   kill -KILL -- -"$1" 2>/dev/null || kill -KILL "$1" 2>/dev/null
   return 0
 }
-trap 'c=$?; tj_stop "$CP"; tj_stop "$HP"; rm -rf "$P"; echo "TJ_EXIT $c"' EXIT
+trap 'c=$?; [ -n "$HOLD" ] && kill "$HOLD" 2>/dev/null; tj_stop "$CP"; tj_stop "$HP"; rm -rf "$P"; echo "TJ_EXIT $c"' EXIT
 trap 'exit 143' TERM HUP INT
 rm -rf "$P/profile" "$P/site"
 mkdir -p "$P/site" "$P/profile"
@@ -138,7 +140,10 @@ done
 if [ -z "$OKP" ] || ! kill -0 "$HP" 2>/dev/null || ! kill -0 "$CP" 2>/dev/null; then echo "server or chrome not up" >&2; exit 1; fi
 echo "TJ_CDP $CDP"
 echo TJ_READY
-timeout "$MAX_HOLD_S" cat >/dev/null`;
+exec 3<&0
+timeout "$MAX_HOLD_S" cat <&3 >/dev/null &
+HOLD=$!
+wait "$HOLD"`;
 }
 
 /** Full script sent to the PC: an exit reporter, then the lock, then the inner script. */

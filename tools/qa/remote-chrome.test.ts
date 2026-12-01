@@ -181,7 +181,7 @@ test('the hold is bounded on the PC and children do not inherit the lock fds', a
   await launchRemoteChrome(base(f));
   const s = innerOf(f);
   assert.ok(s.includes('MAX_HOLD_S=1800'));
-  assert.ok(s.trimEnd().endsWith('timeout "$MAX_HOLD_S" cat >/dev/null'));
+  assert.ok(s.trimEnd().endsWith('timeout "$MAX_HOLD_S" cat <&3 >/dev/null &\nHOLD=$!\nwait "$HOLD"'));
   assert.ok(/setsid google-chrome [^\n]* 8>&- 9>&- [^\n]*&\n/.test(s));
   assert.ok(/setsid python3 [^\n]* 8>&- 9>&- /.test(s));
 });
@@ -201,7 +201,8 @@ test('the trap sends TERM, polls kill -0 for a bounded time, sends KILL, then re
   assert.ok(s.includes('tj_alive() { kill -0 -- -"$1"'));
   const iLoop = s.indexOf('seq 1 100');
   const iKill = s.indexOf('kill -KILL -- -"$1"');
-  const iTrap = s.indexOf("trap 'c=$?; tj_stop");
+  const iTrap = s.indexOf("trap 'c=$?; [ -n \"$HOLD\" ]");
+  assert.ok(s.slice(iTrap, s.indexOf('\n', iTrap)).includes('kill "$HOLD"'));
   const iRm = s.indexOf('rm -rf "$P"', iTrap);
   assert.ok(iTerm > 0 && iPoll > iTerm && iLoop > iTerm && iKill > iPoll && iTrap > iKill && iRm > iTrap);
   const trap = s.slice(iTrap, s.indexOf('\n', iTrap));
@@ -325,6 +326,42 @@ test('under local bash a failing http probe exits before TJ_READY and cleans up'
     assert.ok(!res.stdout.includes('TJ_READY'));
     assert.ok(res.stdout.includes('TJ_EXIT 1'), res.stdout + res.stderr);
     assert.ok(!existsSync(join(r.home, 'tj-qa', r.runId)));
+  } finally {
+    r.done();
+  }
+});
+
+test('under local bash a TERM with stdin still open cleans up at once', async () => {
+  const r = rig(true);
+  try {
+    const child = spawn('bash', ['-c', innerScript(r.runId, 18080)], {
+      env: r.env,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    let out = '';
+    child.stdout.on('data', (d: Buffer) => (out += d.toString()));
+    const exited = new Promise<void>((res) => child.once('exit', () => res()));
+    try {
+      for (let i = 0; i < 100 && !out.includes('TJ_READY'); i++)
+        await new Promise((res) => setTimeout(res, 100));
+      assert.ok(out.includes('TJ_READY'), out);
+      const cpid = Number(readFileSync(join(r.home, 'chrome.pid'), 'utf8'));
+      const hpid = Number(readFileSync(join(r.home, 'python.pid'), 'utf8'));
+      assert.ok(alive(cpid) && alive(hpid));
+      const t0 = Date.now();
+      child.kill('SIGTERM'); // stdin stays open
+      await Promise.race([
+        exited,
+        new Promise((_, rej) => setTimeout(() => rej(new Error('cleanup took over 15 s')), 15_000)),
+      ]);
+      assert.ok(Date.now() - t0 < 15_000);
+      assert.ok(!alive(cpid) && !alive(hpid));
+      assert.ok(!existsSync(join(r.home, 'tj-qa', r.runId)));
+      assert.ok(out.includes('TJ_EXIT 143'), out);
+    } finally {
+      child.kill('SIGKILL');
+      child.stdin.destroy();
+    }
   } finally {
     r.done();
   }
