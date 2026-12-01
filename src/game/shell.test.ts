@@ -214,6 +214,17 @@ describe('createShell', () => {
     expect(s.btn('Menu').hidden).toBe(true);
   });
 
+  it('hides the Menu button at boot before Title is active, and across Title cycles', () => {
+    const s = setup({ titleActive: false });
+    expect(s.btn('Menu').hidden).toBe(true);
+    s.emit('create');
+    expect(s.btn('Menu').hidden).toBe(true);
+    s.emit('shutdown');
+    expect(s.btn('Menu').hidden).toBe(false);
+    s.emit('create');
+    expect(s.btn('Menu').hidden).toBe(true);
+  });
+
   it('destroy leaves no listeners and no nodes', () => {
     const s = setup();
     s.btn('Menu').dispatch('click');
