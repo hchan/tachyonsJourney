@@ -7,11 +7,13 @@
 // and only the first bad merge is reverted; then the check runs again.
 // Output: one line per ticket, then `check=N`. Exit: 0 green, 1 red or a ticket was not merged, 2 usage.
 // Env: CI_CHECK_CMD and CI_GATE_CMD override the commands (tests); CI_LOG_DIR overrides ~/.scratch/ci.
-// Never pushes, never deletes branches.
+// Holds .git/ci/merge.lock for the whole batch (merge.ts children get CI_LOCK_HELD=<lock path> and skip it), and
+// writes .git/ci/last-green on green and .git/ci/frozen when the base was already red, like merge.ts.
+// Never pushes, never deletes branches. Exit 5: another merge holds the lock.
 import { spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { globsOverlap, parseTicket } from './ticketfiles.ts';
 
 const CHECK = process.env['CI_CHECK_CMD'] ?? 'corepack pnpm check:post-merge';
@@ -85,10 +87,15 @@ function outsideFiles(root: string, item: Item): string[] {
 }
 
 /** Bisect `merges` (oldest first, last known red) in a scratch worktree; returns the index of the first red. */
-function bisect(root: string, base: string, merges: string[], cmd: string): number | 'base-red' {
+type Bisected = number | 'base-red' | 'not-reproducible' | 'error';
+function bisect(root: string, base: string, merges: string[], cmd: string): Bisected {
   mkdirSync(LOG_DIR, { recursive: true });
   const dir = join(LOG_DIR, `land-bisect-${process.pid}`);
-  git(root, 'worktree', 'add', '-q', '--detach', dir, base);
+  const added = git(root, 'worktree', 'add', '-q', '--detach', dir, base);
+  if (added.status !== 0) {
+    console.log(`cannot bisect: git worktree add ${dir} failed (exit ${added.status})`);
+    return 'error';
+  }
   const nm = join(root, 'node_modules');
   if (existsSync(nm) && !existsSync(join(dir, 'node_modules'))) symlinkSync(nm, join(dir, 'node_modules'));
   const red = (sha: string, tag: string): boolean => {
@@ -103,12 +110,31 @@ function bisect(root: string, base: string, merges: string[], cmd: string): numb
       if (red(merges[mid] ?? base, `bisect-${mid}`)) hi = mid;
       else lo = mid + 1;
     }
+    // `hi` starts as the unchecked last merge; if the search never moved it, check it now.
+    if (lo === merges.length - 1 && !red(merges[lo] ?? 'HEAD', `bisect-last`)) return 'not-reproducible';
     if (lo === 0 && red(base, 'bisect-base')) return 'base-red';
     return lo;
   } finally {
     git(root, 'worktree', 'remove', '--force', dir);
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+/** Drop conflict markers, keep both sides, and drop only the newest `(id)` line inside each conflict region. */
+function resolveChangelog(text: string, id: string): string {
+  const out: string[] = [];
+  let region: string[] | undefined;
+  for (const l of text.split('\n')) {
+    if (/^<<<<<<<( |$)/.test(l)) region = [];
+    else if (region === undefined) out.push(l);
+    else if (/^>>>>>>>( |$)/.test(l)) {
+      const at = region.findLastIndex((x) => x.includes(`(${id})`));
+      out.push(...region.filter((_, i) => i !== at));
+      region = undefined;
+    } else if (!/^(=======|\|\|\|\|\|\|\|)( |$)/.test(l)) region.push(l);
+  }
+  if (region !== undefined) out.push(...region);
+  return out.join('\n');
 }
 
 /**
@@ -118,18 +144,14 @@ function bisect(root: string, base: string, merges: string[], cmd: string): numb
  */
 function revertMerge(root: string, sha: string, id: string): boolean {
   const subject = git(root, 'log', '-1', '--format=%s', sha).out;
-  if (git(root, 'revert', '-m', '1', '--no-commit', sha).status !== 0) {
+  if (git(root, '-c', 'merge.conflictStyle=merge', 'revert', '-m', '1', '--no-commit', sha).status !== 0) {
     const files = git(root, 'diff', '--name-only', '--diff-filter=U').out.split('\n').filter(Boolean);
     if (files.length === 0 || files.some((f) => f !== 'CHANGELOG.md')) {
       git(root, 'revert', '--abort');
       return false;
     }
     const path = join(root, 'CHANGELOG.md');
-    const text = readFileSync(path, 'utf8')
-      .split('\n')
-      .filter((l) => !/^(<<<<<<<|=======|>>>>>>>)( |$)/.test(l) && !l.includes(`(${id})`))
-      .join('\n');
-    writeFileSync(path, text);
+    writeFileSync(path, resolveChangelog(readFileSync(path, 'utf8'), id));
     git(root, 'add', 'CHANGELOG.md');
   }
   if (git(root, 'commit', '-q', '-m', `Revert "${subject}"`).status !== 0) {
@@ -150,6 +172,27 @@ function main(): number {
     console.error(`run from the main checkout, on ${MAIN}`);
     return 2;
   }
+  let common = git(root, 'rev-parse', '--git-common-dir').out;
+  if (!isAbsolute(common)) common = join(root, common);
+  const ciDir = join(common, 'ci');
+  mkdirSync(ciDir, { recursive: true });
+  const lock = join(ciDir, 'merge.lock');
+  try {
+    mkdirSync(lock);
+  } catch {
+    console.error('another merge holds the lock');
+    return 5;
+  }
+  try {
+    return batch(root, slugs, ciDir, lock);
+  } finally {
+    rmSync(lock, { recursive: true, force: true });
+  }
+}
+
+function batch(root: string, slugs: string[], ciDir: string, lock: string): number {
+  const frozen = join(ciDir, 'frozen');
+  const lastGreen = join(ciDir, 'last-green');
   const base = git(root, 'rev-parse', 'HEAD').out;
   const merges: string[] = [];
   const ids: string[] = [];
@@ -166,7 +209,7 @@ function main(): number {
     const r = spawnSync(
       process.execPath,
       [join(HERE, 'merge.ts'), item.branch, '--ticket', item.id, '--no-check', '--subject', `Merge ${item.slug} (${item.id})`],
-      { cwd: root, encoding: 'utf8', env: process.env },
+      { cwd: root, encoding: 'utf8', env: { ...process.env, CI_LOCK_HELD: lock } },
     );
     if (r.status !== 0) {
       const why = (r.stderr ?? '').trim().split('\n').pop() ?? '';
@@ -190,7 +233,12 @@ function main(): number {
   if (code !== 0) {
     const bad = bisect(root, base, merges, cmd);
     if (bad === 'base-red') {
-      console.log(`${MAIN} was already red before the batch: nothing reverted`);
+      writeFileSync(frozen, `${base}\n`);
+      console.log(`${MAIN} was already red before the batch: nothing reverted, merging is FROZEN`);
+    } else if (bad === 'not-reproducible') {
+      console.log('red not reproducible on the last merge (flaky check?): nothing reverted');
+    } else if (bad === 'error') {
+      console.log('bisect failed: nothing reverted');
     } else {
       if (!revertMerge(root, merges[bad] ?? 'HEAD', ids[bad] ?? '')) {
         console.log(`${ids[bad]} is the first bad merge but the revert conflicted: not reverted`);
@@ -199,6 +247,10 @@ function main(): number {
         code = run(cmd, root, 'recheck');
       }
     }
+  }
+  if (code === 0) {
+    writeFileSync(lastGreen, `${git(root, 'rev-parse', 'HEAD').out}\n`);
+    rmSync(frozen, { force: true });
   }
   console.log(`check=${code}`);
   return code === 0 && !failed ? 0 : 1;

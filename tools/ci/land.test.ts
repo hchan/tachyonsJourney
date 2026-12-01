@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -48,7 +48,7 @@ describe('land', () => {
     git(d, 'config', 'user.name', 'T');
     commit(d, 'init', {
       'a.txt': 'a\n',
-      'CHANGELOG.md': '# Changelog\n',
+      'CHANGELOG.md': '# Changelog\n\n- Earlier related work (T-0002)\n',
       'tickets/T-0001-one.md': ticket(1),
       'tickets/T-0002-two.md': ticket(2),
       'tickets/T-0003-three.md': ticket(3),
@@ -60,8 +60,10 @@ describe('land', () => {
     }
     return d;
   };
-  const land = (d: string, ...slugs: string[]): { code: number; out: string } => {
-    const r = spawnSync(process.execPath, [script, ...slugs], { cwd: d, env: ENV, encoding: 'utf8' });
+  const land = (d: string, ...slugs: string[]): { code: number; out: string } =>
+    landEnv(d, {}, ...slugs);
+  const landEnv = (d: string, env: Record<string, string>, ...slugs: string[]): { code: number; out: string } => {
+    const r = spawnSync(process.execPath, [script, ...slugs], { cwd: d, env: { ...ENV, ...env }, encoding: 'utf8' });
     return { code: r.status ?? -1, out: r.stdout };
   };
   after(() => {
@@ -98,5 +100,64 @@ describe('land', () => {
     const r = land(d, 't1');
     assert.match(r.out, /T-0001 warn: stray.txt is outside/);
     assert.doesNotMatch(r.out, /warn: f1.txt/);
+  });
+
+  it('reverts the last merge when only it is red (the bisect checks it)', () => {
+    const d = fresh({ 3: { 'bad.txt': 'boom\n' } });
+    const r = land(d, 't1', 't2', 't3');
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /T-0003 reverted/);
+    assert.doesNotMatch(r.out, /T-0001 reverted|T-0002 reverted/);
+    assert.equal(existsSync(join(d, 'f3.txt')), false);
+    assert.equal(existsSync(join(d, 'f2.txt')), true);
+  });
+
+  it('a red that does not reproduce on the last merge reverts nothing', () => {
+    const d = fresh({});
+    const flag = join(d, '..', `${d.split('/').pop()}-flag`);
+    repos.push(flag);
+    const cmd = `if [ -e ${flag} ]; then exit 0; else touch ${flag}; exit 1; fi`;
+    const r = landEnv(d, { CI_CHECK_CMD: cmd, CI_GATE_CMD: cmd }, 't1', 't2', 't3');
+    assert.match(r.out, /not reproducible/);
+    assert.doesNotMatch(r.out, /T-000\d reverted/);
+    assert.notEqual(r.code, 0);
+    assert.equal(git(d, 'log', '--grep', 'Revert', '--format=%s'), '');
+    assert.equal(existsSync(join(d, 'f3.txt')), true);
+  });
+
+  it('a CHANGELOG revert conflict drops only the reverted line, whatever the conflict style', () => {
+    const d = fresh({ 2: { 'bad.txt': 'boom\n' } });
+    git(d, 'config', 'merge.conflictStyle', 'diff3');
+    const r = land(d, 't1', 't2', 't3');
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /T-0002 reverted/);
+    const log = readFileSync(join(d, 'CHANGELOG.md'), 'utf8');
+    assert.match(log, /Earlier related work \(T-0002\)/);
+    assert.match(log, /\(T-0003\)/);
+    assert.doesNotMatch(log, /Feature 2/);
+    assert.doesNotMatch(log, /^(<<<<<<<|=======|>>>>>>>|\|\|\|\|\|\|\|)/m);
+  });
+
+  it('writes last-green on green and frozen when master was already red', () => {
+    const d = fresh({});
+    assert.equal(land(d, 't1').code, 0);
+    assert.equal(readFileSync(join(d, '.git', 'ci', 'last-green'), 'utf8').trim(), git(d, 'rev-parse', 'HEAD'));
+    assert.equal(existsSync(join(d, '.git', 'ci', 'frozen')), false);
+    const e = fresh({});
+    const base = git(e, 'rev-parse', 'HEAD');
+    const r = landEnv(e, { CI_CHECK_CMD: 'false', CI_GATE_CMD: 'false' }, 't1', 't2');
+    assert.match(r.out, /already red/);
+    assert.equal(readFileSync(join(e, '.git', 'ci', 'frozen'), 'utf8').trim(), base);
+  });
+
+  it('holds the merge lock for the batch and releases it after', () => {
+    const d = fresh({});
+    mkdirSync(join(d, '.git', 'ci', 'merge.lock'), { recursive: true });
+    const base = git(d, 'rev-parse', 'HEAD');
+    assert.equal(land(d, 't1').code, 5);
+    assert.equal(git(d, 'rev-parse', 'HEAD'), base);
+    rmSync(join(d, '.git', 'ci', 'merge.lock'), { recursive: true });
+    assert.equal(land(d, 't1', 't2').code, 0);
+    assert.equal(existsSync(join(d, '.git', 'ci', 'merge.lock')), false);
   });
 });
