@@ -27,9 +27,9 @@ unless its ticket says `done`. Epic: [T-0090](../tickets/T-0090-public-web-build
 
 | # | Item | Ticket | Waits on |
 |---|---|---|---|
-| 1 | Music "Loving Everything I Find" licence UNKNOWN: clear, replace or drop | T-0092 | D1 |
-| 2 | Stoney Billy font licence UNKNOWN: clear, replace or drop | T-0092 | D2 |
-| 3 | Three sound effects and `particle.png` have no provenance | T-0092 | D3 |
+| 1 | ~~Music "Loving Everything I Find" licence UNKNOWN~~ RESOLVED: dropped by T-0092 | T-0092 | D1 (decided) |
+| 2 | ~~Stoney Billy font licence UNKNOWN~~ RESOLVED: dropped by T-0092 | T-0092 | D2 (decided) |
+| 3 | ~~Three sound effects and `particle.png` have no provenance~~ RESOLVED: dropped by T-0092; the particle is drawn at runtime | T-0092 | D3 (decided) |
 | 4 | Owner-made sprites unconfirmed; Tangerine OFL not proven in file | T-0095 | D4, D5 |
 | 5 | Deploy must refuse any non-`cleared` shipped asset | T-0091 | none |
 | 6 | Automated browser smoke test on the Pages base path (loads, no errors, no 404, no outside requests, Title to first beat) | T-0093 | D10 |
