@@ -2,7 +2,7 @@
 id: T-0145
 title: Lint player-visible story text in a Vitest test
 kind: task
-status: draft
+status: dropped
 chapter: all
 parent: none
 size: S
@@ -10,6 +10,8 @@ model: sonnet
 depends: [T-0143, T-0144]
 files: [src/story/story-text-lint.test.ts]
 ---
+Superseded by T-0405 (2026-12-01).
+
 ## Goal
 Walk `CHAPTERS` (beat lines; fact title and body; title, era; miniGame mission, howToPlay, hint) and every `ENDINGS` entry (title, lines, note). Flag:
 - story or ending line over 25 words; fact body over 35 words
