@@ -3,7 +3,7 @@ import type { MiniGameInit } from '../../../story/types';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 
-const { createSceneHarness, FakeNode } = await import('../testing/sceneHarness');
+const { createSceneHarness } = await import('../testing/sceneHarness');
 const { RatioMixerGame } = await import('./RatioMixerGame');
 
 const init = {
@@ -20,19 +20,11 @@ const init = {
   seed: 1,
 } as MiniGameInit;
 
-// Fakes the harness lacks: button lookup by tag, and tween cancelling.
-Object.assign(FakeNode.prototype, {
-  querySelectorAll(this: InstanceType<typeof FakeNode>, sel: string) {
-    return this.all().filter((n) => n.tag === sel);
-  },
-});
-
 let h: ReturnType<typeof createSceneHarness<InstanceType<typeof RatioMixerGame>>>;
 afterEach(() => h?.restore());
 
 function start(): void {
   h = createSceneHarness(RatioMixerGame, { init });
-  Object.assign(h.scene.tweens, { killTweensOf: () => undefined });
   h.create();
 }
 
