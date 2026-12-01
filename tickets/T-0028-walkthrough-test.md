@@ -2,7 +2,7 @@
 id: T-0028
 title: Headless walkthrough Title to ending, with resume
 kind: test
-status: ready
+status: done
 chapter: all
 parent: none
 size: S
