@@ -162,3 +162,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Dev jump straight to a mini-game
 - Sound captions for every cue
 - Captions and cue sounds wired in the real game
+- MINIGAME-PLAN rows match the code
