@@ -341,3 +341,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 12 now has the data for the fate choice: two kind questions, tagged teach cards, and a default that leads to the Phase Transition. (T-0442)
 - Added the pure rules for the Fossil Layers mini-game: a fossil table with rounded ages, a placement judge and an oldest-at-bottom check. (T-0453)
 - Turning on reduced motion mid-game now stops running animations in the Timing, Fusion, Ratio and Colour Pick mini-games. (T-0430)
+- Chapter backdrops now fade gently over time (held steady under reduced motion), and a test checks every backdrop frees its 3D memory. (T-0465)

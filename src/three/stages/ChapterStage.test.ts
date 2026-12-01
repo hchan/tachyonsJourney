@@ -4,7 +4,7 @@ import type { ChapterArt } from '../../story/types';
 import type { GltfLike, GltfSource } from '../assets/GltfAssets';
 import { ChapterStage } from './ChapterStage';
 import { REDUCED_MOTION_FACTOR } from './PlanetStage';
-import { starPositions } from './backdrops';
+import { BACKDROP_IDS, starPositions } from './backdrops';
 
 const art: ChapterArt = {
   backdrop: 'sky-a',
@@ -81,6 +81,41 @@ describe('ChapterStage', () => {
     expect(normal.slots[0]!.root.rotation.y).toBe(0);
     normal.dispose();
     reduced.dispose();
+  });
+
+  it('drives the backdrop fade from loop time, and holds it at 1 under reduced motion', () => {
+    const levels = (s: ChapterStage): number[] => {
+      const out: number[] = [];
+      s.scene.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+        if (m && o.parent?.userData.update) out.push(m.opacity);
+      });
+      return out;
+    };
+    const nebula: ChapterArt = { backdrop: 'nebula', props: [], cast: [] };
+    const normal = new ChapterStage(THREE, nebula);
+    const reduced = new ChapterStage(THREE, nebula, { reducedMotion: true });
+    const base = levels(reduced);
+    const seen = new Set<number>();
+    for (let t = 0; t <= 20000; t += 1000) {
+      normal.update(t);
+      reduced.update(t);
+      for (const v of levels(normal)) seen.add(Math.round(v * 1000));
+      expect(levels(reduced)).toEqual(base);
+    }
+    expect(seen.size).toBeGreaterThan(2);
+    normal.dispose();
+    reduced.dispose();
+  });
+
+  it.each([...BACKDROP_IDS])('backdrop %s frees all its memory on dispose', (id) => {
+    const stage = new ChapterStage(THREE, { backdrop: id, props: [], cast: [] });
+    const mem = countMemory(stage);
+    expect(mem.live).toBeGreaterThan(0);
+    stage.update(0);
+    stage.update(3000);
+    stage.dispose();
+    expect(mem.live).toBe(0);
   });
 
   it('makes the same stars for the same id', () => {
