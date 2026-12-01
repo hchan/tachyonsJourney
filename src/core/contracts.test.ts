@@ -21,6 +21,10 @@ describe('contracts', () => {
     expect(save.settings).toEqual(DEFAULT_SETTINGS);
   });
 
+  it('high contrast is off by default', () => {
+    expect(DEFAULT_SETTINGS.highContrast).toBe(false);
+  });
+
   it('newSave keeps given settings', () => {
     const settings = { ...DEFAULT_SETTINGS, reducedMotion: true };
     expect(newSave(settings).settings.reducedMotion).toBe(true);

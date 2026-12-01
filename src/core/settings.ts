@@ -1,0 +1,42 @@
+/** Pure settings helpers. No phaser, three or DOM. */
+import type { SaveState, Settings, TextSize } from '../story/types';
+import { sanitiseSettings } from './save';
+
+export const TEXT_SCALE: Readonly<Record<TextSize, number>> = {
+  normal: 1,
+  large: 1.25,
+  huge: 1.5,
+};
+
+/** Returns a new save with the patch merged into settings and sanitised. Progress is untouched. */
+export function updateSettings(save: SaveState, patch: Partial<Settings>): SaveState {
+  const merged: Record<string, unknown> = { ...save.settings };
+  for (const key of Object.keys(save.settings)) {
+    const value = (patch as Record<string, unknown>)[key];
+    if (value !== undefined) merged[key] = value;
+  }
+  const clean = sanitiseSettings(merged);
+  // A rejected value keeps the previous setting, not the default.
+  const prev = save.settings;
+  const settings: Settings = {
+    reducedMotion:
+      typeof merged.reducedMotion === 'boolean' ? clean.reducedMotion : prev.reducedMotion,
+    textSize: merged.textSize === clean.textSize ? clean.textSize : prev.textSize,
+    musicOn: typeof merged.musicOn === 'boolean' ? clean.musicOn : prev.musicOn,
+    highContrast: typeof merged.highContrast === 'boolean' ? clean.highContrast : prev.highContrast,
+  };
+  return { ...save, settings };
+}
+
+export function textScale(size: TextSize): number {
+  return TEXT_SCALE[size];
+}
+
+/** The OS can only add calm, never remove it. */
+export function resolveReducedMotion(settings: Settings, osPrefersReduced: boolean): boolean {
+  return settings.reducedMotion || osPrefersReduced;
+}
+
+export function isMuted(settings: Settings): boolean {
+  return !settings.musicOn;
+}
