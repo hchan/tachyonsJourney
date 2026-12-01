@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import type { Cdp } from './cdp.ts';
+import { perf, percentile, summarise } from './suites/perf.ts';
+
+test('percentile is nearest-rank and null when empty', () => {
+  assert.equal(percentile([], 50), null);
+  assert.equal(percentile([5, 1, 3, 2, 4], 50), 3);
+  assert.equal(percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 95), 10);
+  assert.equal(percentile([7], 95), 7);
+});
+
+test('summarise averages draw calls per frame and keeps missing memory null', () => {
+  const s = summarise('x', [16, 17, 33], 30, { geometries: 4, textures: 2 });
+  assert.deepEqual(s, {
+    where: 'x',
+    frames: 3,
+    p50Ms: 17,
+    p95Ms: 33,
+    calls: 10,
+    geometries: 4,
+    textures: 2,
+  });
+  assert.equal(summarise('y', [], 0, null).calls, null);
+});
+
+interface FakeOpts {
+  deltas?: number[];
+  error?: boolean;
+}
+
+/** A fake page: always on the wanted scene, returns canned samples, never touches a browser. */
+function fakeCdp(o: FakeOpts = {}): Cdp {
+  const handlers = new Map<string, (p: Record<string, unknown>) => void>();
+  return {
+    on: (m, fn) => void handlers.set(m, fn),
+    close() {},
+    async send(method, params) {
+      if (method !== 'Runtime.evaluate') return {};
+      const e = String(params?.['expression'] ?? '');
+      const value = (v: unknown): Record<string, unknown> => ({ result: { value: v } });
+      if (e.includes('requestAnimationFrame')) {
+        if (o.error)
+          handlers.get('Runtime.exceptionThrown')?.({ exceptionDetails: { text: 'boom' } });
+        return value({ deltas: o.deltas ?? [16, 16, 17, 40], draws: 8 });
+      }
+      if (e.includes('UNMASKED_RENDERER_WEBGL')) return value('Fake GPU');
+      if (e.includes('memory()')) return value({ geometries: 3, textures: 1 });
+      if (e.includes('__qa.find')) return value({ x: 1, y: 1, hittable: false });
+      return value(true);
+    },
+  };
+}
+
+test('perf records Title and both set pieces plus the GPU name', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'perf-test-'));
+  const problems = await perf(fakeCdp(), 'http://x/', out, 1);
+  assert.deepEqual(problems, []);
+  const r = JSON.parse(readFileSync(join(out, 'perf.json'), 'utf8')) as {
+    webglRenderer: string;
+    samples: { where: string; p50Ms: number; p95Ms: number; calls: number; geometries: number }[];
+  };
+  assert.equal(r.webglRenderer, 'Fake GPU');
+  assert.deepEqual(
+    r.samples.map((s) => s.where),
+    ['title', 'setpiece-bigbang', 'setpiece-wormhole'],
+  );
+  assert.equal(r.samples[0]!.p50Ms, 16);
+  assert.equal(r.samples[0]!.p95Ms, 40);
+  assert.equal(r.samples[0]!.calls, 2);
+  assert.equal(r.samples[0]!.geometries, 3);
+});
+
+test('perf fails when a frame-time sample is missing', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'perf-test-'));
+  const problems = await perf(fakeCdp({ deltas: [] }), 'http://x/', out, 1);
+  assert.equal(problems.length, 3);
+  assert.match(problems[0]!, /no frame-time sample at title/);
+});
+
+test('perf fails on a page error', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'perf-test-'));
+  const problems = await perf(fakeCdp({ error: true }), 'http://x/', out, 1);
+  assert.ok(problems.some((p) => p.startsWith('pageerror: boom')));
+});

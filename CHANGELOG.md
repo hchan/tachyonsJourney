@@ -315,3 +315,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - THREE-BRIDGE, REPO-MAP and ARCHITECTURE now describe ArtSlot, the art catalog and the meshopt decoder. (T-0417)
 - The QA Chrome launcher and GL count probe now have node tests that use a fake spawn and never start a real Chrome. (T-0418)
 - After a miss, mini-games now offer a "Try it easier" button that retries with gentler settings. (T-0409)
+- New `node tools/qa/run.ts perf` suite records frame time, draw calls and renderer memory at Title and each set piece. (T-0419)

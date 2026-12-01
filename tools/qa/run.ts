@@ -26,6 +26,7 @@ import {
 } from './remote.ts';
 import { contextLoss } from './suites/context-loss.ts';
 import { matrix } from './suites/matrix.ts';
+import { perf } from './suites/perf.ts';
 import { playthrough } from './suites/playthrough.ts';
 import { visual } from './suites/visual.ts';
 
@@ -86,6 +87,7 @@ const SUITES: Record<string, Suite> = {
   play: playthrough,
   'context-loss': contextLoss,
   matrix,
+  perf,
 };
 
 function freePort(): Promise<number> {
@@ -117,6 +119,7 @@ async function main(): Promise<number> {
   if (suites.length === 0 || unknown.length > 0) {
     console.error(
       `usage: qa <${Object.keys(SUITES).join('|')}>... ${MODE_USAGE} [--chrome <path>] [--out <dir>] [--update]\n  --local: laptop browser only; --remote: GPU PC only, no fallback; default: PC, else laptop\n  matrix: two-canvas alignment, buffer, overlays and 44 px buttons at 12 sizes (layout only)
+  perf: frame time p50/p95, draw calls and memory at Title and each set piece (record only)
   play: [--reduced] [--seed-save <chapterId>:<step>] [--cycles <n>] [--max-ms <n>]`,
     );
     return 2;
@@ -154,7 +157,11 @@ async function main(): Promise<number> {
 
   // The PC serves a production build, so always build into <out>/dist.
   // The play and context-loss suites need window.__tjProbe, so they get a VITE_E2E=1 build.
-  const e2e = suites.includes('play') || suites.includes('context-loss') || suites.includes('matrix');
+  const e2e =
+    suites.includes('play') ||
+    suites.includes('context-loss') ||
+    suites.includes('matrix') ||
+    suites.includes('perf');
   const distDir = join(out, 'dist');
   const build = (): void => {
     const b = spawnSync(
@@ -241,9 +248,15 @@ async function main(): Promise<number> {
       }
       return rs;
     };
-    const ran = await runWithDropFallback(first, deps, runAll, (b) => {
-      if (!handles.includes(b.chrome)) handles.push(b.chrome);
-    }, { rerun: !argv.includes('--update') });
+    const ran = await runWithDropFallback(
+      first,
+      deps,
+      runAll,
+      (b) => {
+        if (!handles.includes(b.chrome)) handles.push(b.chrome);
+      },
+      { rerun: !argv.includes('--update') },
+    );
     results.push(...ran.value);
     if (ran.browser !== first) console.log(browserLine(ran.browser));
     writeFileSync(
