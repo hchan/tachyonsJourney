@@ -70,3 +70,16 @@ html/build/tmp
 
 ios/
 core/build
+## Node / web rewrite
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+.eslintcache
+.scratch/
+.claude/worktrees/
+.claude/*.on
+.claude/*.lock
+.claude/settings.local.json
+*.log
