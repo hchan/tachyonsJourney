@@ -79,3 +79,33 @@ describe('ColourPickGame', () => {
     expect(scroller?.style.cssText).toContain('pointer-events:auto');
   });
 });
+
+describe('ColourPickGame live reduced motion', () => {
+  it('has no motion to stop: a live switch adds no tweens and keeps the game playable', async () => {
+    const { FakeEmitter } = await import('../testing/sceneHarness');
+    h = createSceneHarness(ColourPickGame, { init });
+    const bus = new FakeEmitter();
+    (h.scene as unknown as { registry: Record<string, unknown> }).registry.events = bus;
+    h.create();
+    bus.emit('changedata-reducedMotion', undefined, true);
+    bus.emit('changedata-reducedMotion', undefined, false);
+    expect(h.tweens).toHaveLength(0);
+    expect(h.timers).toHaveLength(0);
+    expect(root().attrs['data-colourpick']).toBeDefined();
+  });
+});
+
+describe('ColourPickGame reduced-motion listener across restart', () => {
+  it('leaves exactly one registry listener after shutdown, init and create again', async () => {
+    const { FakeEmitter } = await import('../testing/sceneHarness');
+    h = createSceneHarness(ColourPickGame, { init });
+    const bus = new FakeEmitter();
+    (h.scene as unknown as { registry: Record<string, unknown> }).registry.events = bus;
+    h.create();
+    expect(bus.listenerCount()).toBe(1);
+    h.shutdown();
+    expect(bus.listenerCount()).toBe(0);
+    h.create();
+    expect(bus.listenerCount()).toBe(1);
+  });
+});

@@ -47,6 +47,8 @@ const HELEN_START = { x: 120, y: 360 };
 export class FusionGame extends MiniGameScene {
   private state: FusionState = newFusion();
   private actors: Record<HydrogenId, Hydrogen> | null = null;
+  /** Burst sparks still tweening, so reduced motion can snap them away. */
+  private sparks: Phaser.GameObjects.Image[] = [];
   private msg: HTMLElement | null = null;
 
   constructor() {
@@ -59,6 +61,7 @@ export class FusionGame extends MiniGameScene {
     super.init({ init, onFinish: data?.onFinish } satisfies MiniGameSceneData);
     this.state = newFusion(init.difficulty);
     this.actors = null;
+    this.sparks = [];
     this.msg = null;
   }
 
@@ -88,6 +91,7 @@ export class FusionGame extends MiniGameScene {
     keyboard?.on('keydown-H', onH);
     keyboard?.on('keydown-L', onL);
     this.onTeardown(() => {
+      this.sparks = [];
       keyboard?.off('keydown-H', onH);
       keyboard?.off('keydown-L', onL);
       this.actors?.harry.destroy();
@@ -98,8 +102,19 @@ export class FusionGame extends MiniGameScene {
   }
 
   update(time: number): void {
-    this.actors?.harry.syncOrbit(time);
-    this.actors?.helen.syncOrbit(time);
+    // Reduced motion holds the electrons still; read live so a mid-game switch applies.
+    const t = this.miniInit.reducedMotion ? 0 : time;
+    this.actors?.harry.syncOrbit(t);
+    this.actors?.helen.syncOrbit(t);
+  }
+
+  protected override onReducedMotionChange(on: boolean): void {
+    if (!on) return; // OFF does not restart anything mid-game.
+    // Snap running burst sparks to their end state (faded out).
+    for (const spark of this.sparks.splice(0)) {
+      this.tweens.killTweensOf(spark);
+      spark.destroy();
+    }
   }
 
   private tap(id: HydrogenId): void {
@@ -154,13 +169,17 @@ export class FusionGame extends MiniGameScene {
         .image(CENTRE.x, CENTRE.y, PARTICLE_KEY)
         .setScale(reduced ? 3 : 0.6)
         .setDepth(10);
+      this.sparks.push(spark);
       this.tweens.add({
         targets: spark,
         x: CENTRE.x + (reduced ? 0 : Math.cos(a) * 160),
         y: CENTRE.y + (reduced ? 0 : Math.sin(a) * 160),
         alpha: 0,
         duration: reduced ? 900 : 700,
-        onComplete: () => spark.destroy(),
+        onComplete: () => {
+          this.sparks = this.sparks.filter((s) => s !== spark);
+          spark.destroy();
+        },
       });
     }
   }

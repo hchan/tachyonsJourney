@@ -141,3 +141,40 @@ describe('FusionGame Try it easier', () => {
     expect(st().difficulty).toBe('gentle');
   });
 });
+
+describe('FusionGame live reduced motion', () => {
+  it('snaps running sparks when reduced motion turns on, and OFF restarts nothing', async () => {
+    const { FakeEmitter } = await import('../testing/sceneHarness');
+    start();
+    const bus = new FakeEmitter();
+    (h.scene as unknown as { registry: Record<string, unknown> }).registry.events = bus;
+    h.shutdown();
+    h.create();
+    const priv = h.scene as unknown as { burst(): void; sparks: unknown[] };
+    priv.burst();
+    const made = priv.sparks.length;
+    expect(made).toBe(14);
+    expect(h.tweens).toHaveLength(made);
+    bus.emit('changedata-reducedMotion', undefined, true);
+    expect(priv.sparks).toHaveLength(0);
+    expect(h.killedTweenTargets).toHaveLength(made);
+    bus.emit('changedata-reducedMotion', undefined, false);
+    expect(h.tweens).toHaveLength(made);
+    h.restore();
+  });
+});
+
+describe('FusionGame reduced-motion listener across restart', () => {
+  it('leaves exactly one registry listener after shutdown, init and create again', async () => {
+    const { FakeEmitter } = await import('../testing/sceneHarness');
+    h = createSceneHarness(FusionGame, { init });
+    const bus = new FakeEmitter();
+    (h.scene as unknown as { registry: Record<string, unknown> }).registry.events = bus;
+    h.create();
+    expect(bus.listenerCount()).toBe(1);
+    h.shutdown();
+    expect(bus.listenerCount()).toBe(0);
+    h.create();
+    expect(bus.listenerCount()).toBe(1);
+  });
+});

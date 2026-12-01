@@ -36,6 +36,8 @@ export class TimingRingGame extends MiniGameScene {
   private msg: HTMLElement | null = null;
   /** True from a miss until Retry: taps then do nothing, so the panel cannot rack up misses. */
   private waitingOnPanel = false;
+  /** True once the win fade has been started, so a live switch can snap it. */
+  private flashed = false;
 
   constructor() {
     super(TIMING_SCENE_KEY);
@@ -46,6 +48,7 @@ export class TimingRingGame extends MiniGameScene {
     this.state = newTiming(data.init.difficulty);
     this.startedAt = 0;
     this.waitingOnPanel = false;
+    this.flashed = false;
   }
 
   protected build(): void {
@@ -121,14 +124,29 @@ export class TimingRingGame extends MiniGameScene {
     this.say(this.miniInit.spec.howToPlay);
   }
 
+  protected override onReducedMotionChange(on: boolean): void {
+    if (!on || !this.ring || !this.flashed) return;
+    // Snap a running fade to its reduced-motion end state; OFF restarts nothing.
+    this.tweens.killTweensOf(this.ring);
+    this.ring.setAlpha(0.4);
+  }
+
   /** A soft fade, never a hard flash; with reduced motion the change is instant. */
   private flash(): void {
     if (!this.ring) return;
+    this.flashed = true;
     if (this.miniInit.reducedMotion) {
       this.ring.setAlpha(0.4);
       return;
     }
-    this.tweens.add({ targets: this.ring, alpha: 0.2, duration: 900 });
+    this.tweens.add({
+      targets: this.ring,
+      alpha: 0.2,
+      duration: 900,
+      onComplete: () => {
+        this.flashed = false;
+      },
+    });
   }
 
   private buildDom(): void {

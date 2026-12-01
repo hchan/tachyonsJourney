@@ -82,3 +82,38 @@ describe('ch06 horizon wording', () => {
     expect(fact?.tag).toBe('established');
   });
 });
+
+describe('TimingRingGame live reduced motion', () => {
+  it('snaps the win fade when reduced motion turns on, and OFF restarts nothing', async () => {
+    const { FakeEmitter } = await import('../testing/sceneHarness');
+    h = createSceneHarness(TimingRingGame, { init });
+    const bus = new FakeEmitter();
+    (h.scene as unknown as { registry: Record<string, unknown> }).registry.events = bus;
+    h.create();
+    const ring = { alpha: 1, setAlpha(a: number) { this.alpha = a; return this; } };
+    (h.scene as unknown as { ring: unknown }).ring = ring;
+    h.scene.time.now = 0;
+    (h.scene as unknown as { flash(): void }).flash();
+    expect(h.tweens).toHaveLength(1);
+    bus.emit('changedata-reducedMotion', undefined, true);
+    expect(h.killedTweenTargets).toContain(ring);
+    expect(ring.alpha).toBe(0.4);
+    bus.emit('changedata-reducedMotion', undefined, false);
+    expect(h.tweens).toHaveLength(1);
+  });
+});
+
+describe('TimingRingGame reduced-motion listener across restart', () => {
+  it('leaves exactly one registry listener after shutdown, init and create again', async () => {
+    const { FakeEmitter } = await import('../testing/sceneHarness');
+    h = createSceneHarness(TimingRingGame, { init });
+    const bus = new FakeEmitter();
+    (h.scene as unknown as { registry: Record<string, unknown> }).registry.events = bus;
+    h.create();
+    expect(bus.listenerCount()).toBe(1);
+    h.shutdown();
+    expect(bus.listenerCount()).toBe(0);
+    h.create();
+    expect(bus.listenerCount()).toBe(1);
+  });
+});
