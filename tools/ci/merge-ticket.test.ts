@@ -95,6 +95,22 @@ describe('merge --ticket', () => {
     assert.match(readFileSync(join(d, 'CHANGELOG.md'), 'utf8'), /^- Feature seven \(T-0007\)$/m);
   });
 
+  it('skips a "none" Changelog line: older line first, else the ticket title', () => {
+    const d = fresh();
+    branch(d, 't7', () => {
+      commit(d, 'one\n\nChangelog: Game: real line', { 'b.txt': 'b\n' });
+      commit(d, 'two\n\nChangelog: None (process notes only)', { 'c.txt': 'c\n' });
+    });
+    assert.equal(merge(d, 't7', '--ticket', 'T-0007').code, 0);
+    const log = readFileSync(join(d, 'CHANGELOG.md'), 'utf8');
+    assert.match(log, /^- Game: real line \(T-0007\)$/m);
+    assert.doesNotMatch(log, /none/i);
+    const e = fresh();
+    branch(e, 't7', () => commit(e, 'x\n\nChangelog: NONE', { 'b.txt': 'b\n' }));
+    assert.equal(merge(e, 't7', '--ticket', 'T-0007').code, 0);
+    assert.match(readFileSync(join(e, 'CHANGELOG.md'), 'utf8'), /^- Feature seven \(T-0007\)$/m);
+  });
+
   it('renumbers a T-new ticket', () => {
     const d = fresh();
     branch(d, 't7', () =>
@@ -134,6 +150,8 @@ describe('merge --ticket', () => {
     const again = merge(d, 't7', '--ticket', 'T-0007');
     assert.equal(again.code, 6);
     assert.ok(again.err.includes(`git revert ${rev}`), again.err);
+    assert.match(again.err, /new ticket/);
+    assert.match(again.err, /fresh from master/);
     assert.equal(git(d, 'rev-parse', 'HEAD'), rev);
   });
 
