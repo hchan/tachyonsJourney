@@ -2,7 +2,7 @@
 id: T-0300
 title: Title backdrop returns GPU memory to baseline on exit
 kind: test
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
