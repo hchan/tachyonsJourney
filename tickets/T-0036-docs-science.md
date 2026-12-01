@@ -2,7 +2,7 @@
 id: T-0036
 title: Docs: SCIENCE-NOTES ledger and GLOSSARY
 kind: docs
-status: ready
+status: done
 chapter: all
 parent: none
 size: L
