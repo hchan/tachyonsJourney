@@ -48,6 +48,21 @@ describe('corrected science', () => {
     expect(text('ch06-circle-of-life')).toContain('10,000 to 170,000 years');
   });
 
+  it('shows every what-if fact in a facts step with a speaker id in kebab case', () => {
+    for (const id of IDS) {
+      const c = chapterById(id);
+      const used = new Set(c?.steps.flatMap((s) => (s.kind === 'facts' ? s.factIds : [])));
+      for (const f of c?.facts ?? []) expect(used.has(f.id)).toBe(true);
+      for (const l of c?.beats.flatMap((b) => b.lines) ?? [])
+        expect(l.speaker).toMatch(/^[a-z]+(-[a-z]+)*$/);
+    }
+  });
+
+  it('ch09 tags dark matter as established', () => {
+    const f = chapterById('ch09-smartest-man')?.facts.find((x) => x.id === 'ch09.fact.dark');
+    expect(f?.tag).toBe('established');
+  });
+
   it('ch08 says five extinctions and Homo sapiens, never Homo erectus', () => {
     const t = text('ch08-dinosaurs-to-mammals');
     expect(t).toContain('five');

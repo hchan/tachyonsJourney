@@ -3,7 +3,7 @@ import type { Chapter } from '../types';
 /** Chapter 2, from README.md (typos fixed, wording kept; science rewrites are T-0041). */
 export const ch02: Chapter = {
   id: 'ch02-lost-and-alone',
-  title: 'Lost and all alone',
+  title: 'Lost and All Alone',
   status: 'draft',
   era: '200 million years after the Big Bang',
   scienceTopics: ['Nuclear fusion', 'Birth of stars'],
@@ -33,15 +33,19 @@ export const ch02: Chapter = {
     {
       id: 'ch02.wedding',
       lines: [
-        { id: 'ch02.wedding.1', speaker: 'Harry', text: 'Coming through!' },
-        { id: 'ch02.wedding.2', speaker: 'Helen', text: 'Yipeeee!' },
-        { id: 'ch02.wedding.3', speaker: 'Tachyon', text: '??' },
-        { id: 'ch02.wedding.4', speaker: 'Tachyon', text: 'Where are you going?' },
-        { id: 'ch02.wedding.5', speaker: 'Harry & Helen', text: "We're getting married!" },
-        { id: 'ch02.wedding.6', speaker: 'Tachyon', text: "Oh, congrats! I'm so happy for you." },
-        { id: 'ch02.wedding.7', speaker: 'Harry', text: 'The ceremony is at the center of the star.' },
-        { id: 'ch02.wedding.8', speaker: 'Tachyon', text: "Star? What's that?" },
-        { id: 'ch02.wedding.9', speaker: 'Harry', text: "Come along, we'll show you!" },
+        { id: 'ch02.wedding.1', speaker: 'harry', text: 'Coming through!' },
+        { id: 'ch02.wedding.2', speaker: 'helen', text: 'Yipeeee!' },
+        { id: 'ch02.wedding.3', speaker: 'tachyon', text: '??' },
+        { id: 'ch02.wedding.4', speaker: 'tachyon', text: 'Where are you going?' },
+        { id: 'ch02.wedding.5', speaker: 'harry-and-helen', text: "We're getting married!" },
+        { id: 'ch02.wedding.6', speaker: 'tachyon', text: "Oh, congrats! I'm so happy for you." },
+        {
+          id: 'ch02.wedding.7',
+          speaker: 'harry',
+          text: 'The ceremony is at the centre of the star.',
+        },
+        { id: 'ch02.wedding.8', speaker: 'tachyon', text: "Star? What's that?" },
+        { id: 'ch02.wedding.9', speaker: 'harry', text: "Come along, we'll show you!" },
       ],
     },
   ],
@@ -49,13 +53,13 @@ export const ch02: Chapter = {
     {
       id: 'ch02.fact.fusion',
       title: 'Nuclear fusion',
-      body: 'When tiny hydrogen particles squeeze together hard enough, they join and let out energy. This is called nuclear fusion. It is the energy that makes a star shine.',
+      body: 'When the centres of hydrogen atoms squeeze together and join into helium, they let out energy. This is called nuclear fusion. It is the energy that makes a star shine.',
       tag: 'established',
     },
     {
       id: 'ch02.fact.first-stars',
       title: 'The first stars',
-      body: 'The first stars probably lit up a few hundred million years after the Big Bang. The exact time is still being studied.',
+      body: 'The first stars probably lit up about 100 to 250 million years after the Big Bang. The exact time is still being studied.',
       tag: 'best-idea',
     },
   ],
@@ -65,6 +69,6 @@ export const ch02: Chapter = {
     mission: 'Help Harry and Helen "fuse" at their wedding.',
     howToPlay:
       'Harry starts at the north and Helen at the west. Tap both at about the same time so they meet in the middle and fuse.',
-    hint: 'Take your time. You can try again as often as you like.',
+    hint: 'Watch Harry and Helen, then tap both together.',
   },
 };

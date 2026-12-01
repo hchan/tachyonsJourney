@@ -3,7 +3,7 @@ import type { Chapter } from '../types';
 /** Chapter 3, from README.md (typos fixed, wording kept; science rewrites are T-0041). */
 export const ch03: Chapter = {
   id: 'ch03-birth-of-gamma-ray',
-  title: 'The birth of the Incredible Hulk ... I mean Gamma Ray',
+  title: 'The Birth of a Big Green ... I Mean Gamma Ray',
   status: 'draft',
   era: 'Inside the first star',
   scienceTopics: ['Gamma rays', 'Energy of fusion'],
@@ -21,7 +21,7 @@ export const ch03: Chapter = {
         {
           id: 'ch03.wedding.2',
           speaker: 'narrator',
-          text: 'In fact, billions and trillions of hydrogen particles were getting married at the center of this star. The fireworks were fantastic.',
+          text: 'In fact, more hydrogen particles than anyone could count were getting married at the centre of this star. The fireworks were fantastic.',
         },
       ],
     },
@@ -41,12 +41,12 @@ export const ch03: Chapter = {
         {
           id: 'ch03.garry.3',
           speaker: 'narrator',
-          text: 'Garry wanted to explore the universe. First he wanted to leave home, the center of the star.',
+          text: 'Garry wanted to explore the universe. First he wanted to leave home, the centre of the star.',
         },
         {
           id: 'ch03.garry.4',
           speaker: 'narrator',
-          text: 'Even with all that energy, this was not an easy task. It would take a lot of dedication and persistence.',
+          text: 'Even with all that energy, this was not an easy task. It would take lots of hard work, and never giving up.',
         },
       ],
     },
@@ -71,6 +71,6 @@ export const ch03: Chapter = {
     mission: 'Help Garry escape home and into the vacuum of the universe.',
     howToPlay:
       'Help Garry jump from platform to platform, going upwards. Each moving platform has a small window. Jump through the window to reach the next platform.',
-    hint: 'Take your time. You can try again as often as you like.',
+    hint: 'Wait until the window is right above Garry, then jump.',
   },
 };
