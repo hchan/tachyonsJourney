@@ -2,7 +2,7 @@
 id: T-0283
 title: CLAUDE.md names ci:land as the landing path
 kind: process
-status: draft
+status: done
 chapter: none
 parent: none
 size: S

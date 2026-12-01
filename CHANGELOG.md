@@ -190,3 +190,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - added ci:land, ci:prune, tickets:ready and tickets:lint scripts. (T-0282)
 - CI: merge.ts --ticket hardening (cleared reverts, cleanup on throw, branch check) (T-0310)
 - The miss panel button now says "Try again" instead of "Retry". (T-0304)
+- CLAUDE.md documents ci:land as the landing path, ci:prune, tickets:ready and the builder rules; stale guard-git lesson removed. (T-0283)
