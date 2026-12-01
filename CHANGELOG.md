@@ -244,3 +244,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Tools: pc-secrets also scans new untracked files (T-0360)
 - QA: remote launcher runs the headless browser inside WSL on the GPU PC (T-0354)
 - The remote QA browser launcher no longer holds the shared GPU PC forever after a network drop, and it cleans up after itself on every exit path. (T-0361)
+- The GPU tunnel now lets the remote side see end of input before signalling, and reports when a forward session dies. (T-0362)
