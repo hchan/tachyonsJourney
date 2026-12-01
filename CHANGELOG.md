@@ -19,3 +19,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Docs: science notes with corrections, and glossary (T-0036).
 - Story: chapters 5 to 9 drafts (T-0016).
 - Process: scratch files live in ~/.scratch/ (CLAUDE.md, rule, docs).
+- Game: fusion mini-game v0 (T-0014); play at ?scene=fusion.
