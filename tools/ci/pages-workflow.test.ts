@@ -16,6 +16,12 @@ describe('pages workflow', () => {
     assert.ok(gate !== -1, 'gate step missing');
     assert.ok(gate < base, 'gate must come before the VITE_BASE build');
   });
+  it('blocks TODO(owner) after release-assets', () => {
+    const assets = build.indexOf('tools/ci/release-assets.ts');
+    const todo = build.indexOf('tools/ci/release-todo.ts');
+    assert.ok(assets !== -1 && todo !== -1, 'step missing');
+    assert.ok(assets < todo, 'release-todo must come after release-assets');
+  });
   it('deploy keeps pages and id-token write', () => {
     const deploy = text.slice(text.indexOf('  deploy:'));
     assert.match(deploy, /pages: write/);

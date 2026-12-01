@@ -13,8 +13,8 @@ What the game does with data, for maintainers. The player-facing version is `pub
   `tachyons-journey.save` (`SAVE_KEY` in `src/core/save.ts`). Clearing site data removes it.
 - `index.html` has a description meta tag, `lang="en"`, a `<noscript>` message and a small
   "Privacy" link (keyboard reachable, fixed in a corner, not covering the game).
-- Contact line: `TODO(owner)` placeholder in `privacy.html` until decision D6 is answered.
-  T-0099 refuses a release while that placeholder is present.
+- No contact line (decision D6, 2026-12-01). `tools/ci/release-todo.ts` fails a deploy if any
+  `TODO(owner)` text is left in `dist/`; `pages.yml` runs it after release-assets.
 
 ## How to keep it true
 

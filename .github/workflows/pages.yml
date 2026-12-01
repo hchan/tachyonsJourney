@@ -27,6 +27,7 @@ jobs:
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
       - run: node tools/ci/release-assets.ts
+      - run: node tools/ci/release-todo.ts
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
