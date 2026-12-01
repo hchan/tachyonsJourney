@@ -2,13 +2,13 @@
 id: T-0098
 title: Friendly DOM message when the game cannot start or crashes
 kind: feature
-status: draft
+status: ready
 chapter: none
 parent: T-0090
 size: S
 model: sonnet
-depends: [T-0222]
-files: [src/game/ui/FatalMessage.ts, src/game/ui/FatalMessage.test.ts, src/main.ts]
+depends: []
+files: [src/game/ui/FatalMessage.ts, src/game/ui/FatalMessage.test.ts, src/core/safeStorage.ts, src/core/safeStorage.test.ts]
 ---
 ## Goal
 Today a boot failure (no WebGL and no canvas, a thrown error in a scene, storage blocked
