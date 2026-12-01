@@ -16,3 +16,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Core: save and progression (T-0013).
 - Story: chapters 11 and 12 drafts (T-0017).
 - Story: chapters 1 to 4 drafts (T-0015).
+- Docs: science notes with corrections, and glossary (T-0036).
