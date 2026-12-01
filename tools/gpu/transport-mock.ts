@@ -22,6 +22,8 @@ export type MockCall =
 
 export class MockTransport implements Transport {
   readonly calls: MockCall[] = [];
+  /** Remote directories made by put (like `mkdir -p` on the parent). */
+  readonly dirs = new Set<string>();
   readonly files = new Map<string, Uint8Array>();
   private readonly queue: MockReply[];
   private readonly fallback: MockReply;
@@ -57,6 +59,11 @@ export class MockTransport implements Transport {
 
   put(path: string, data: Uint8Array): Promise<void> {
     this.calls.push({ op: 'put', path, bytes: data.length });
+    const cut = path.lastIndexOf('/');
+    if (cut > 0) {
+      const parts = path.slice(0, cut).split('/');
+      for (let i = 1; i <= parts.length; i++) this.dirs.add(parts.slice(0, i).join('/'));
+    }
     this.files.set(path, Uint8Array.from(data));
     return Promise.resolve();
   }
