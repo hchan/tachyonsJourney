@@ -216,6 +216,27 @@ describe('Director shell API', () => {
     expect(loadSave(storage).settings.musicOn).toBe(false);
   });
 
+  it('sound settings survive write, reload and sanitising', () => {
+    const storage = memoryStorage();
+    const first = new Director(CHAPTERS, fakeRunner(), storage);
+    first.updateSettings({ soundOn: false, effectsOn: false, musicOn: false, volume: 0.35 });
+    const reloaded = new Director(CHAPTERS, fakeRunner(), storage);
+    expect(reloaded.state.settings).toMatchObject({
+      soundOn: false,
+      effectsOn: false,
+      musicOn: false,
+      volume: 0.35,
+    });
+    expect(loadSave(storage).settings).toEqual(first.state.settings);
+    first.updateSettings({ soundOn: true, effectsOn: true, musicOn: true, volume: 1 });
+    expect(new Director(CHAPTERS, fakeRunner(), storage).state.settings).toMatchObject({
+      soundOn: true,
+      effectsOn: true,
+      musicOn: true,
+      volume: 1,
+    });
+  });
+
   it('updateSettings does not restart the running scene', () => {
     const runner = fakeRunner();
     const director = new Director(CHAPTERS, runner, memoryStorage());

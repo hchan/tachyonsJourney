@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MASTER_CAP } from '../../core/audio/mix';
 import { DEFAULT_SETTINGS } from '../../core/contracts';
 import type { Settings } from '../../story/types';
-import { connectSynth, REGISTRY_SYNTH, UNLOCK_EVENTS } from './connectSynth';
+import { connectSynth, REGISTRY_SYNTH, UNLOCK_EVENTS, VOLUME_CLICK_MIN_GAP_MS } from './connectSynth';
 import { FakeAudioContext } from './fakeAudioContext';
 import type { SynthHost } from './SynthHost';
 
@@ -143,6 +143,41 @@ describe('connectSynth captions', () => {
 });
 
 describe('connectSynth settings follow', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('a throttled volume change clicks once more when the window ends', async () => {
+    vi.useFakeTimers();
+    const clock = { t: 1000 };
+    const t = setup(DEFAULT_SETTINGS, clock);
+    t.handlers.get('pointerdown')!();
+    await vi.advanceTimersByTimeAsync(0);
+    const ids: string[] = [];
+    t.conn.synth.onCue((r) => ids.push(r.id));
+    t.change({ ...DEFAULT_SETTINGS, volume: 0.5 });
+    clock.t += 10;
+    t.change({ ...DEFAULT_SETTINGS, volume: 0.55 });
+    clock.t += 10;
+    t.change({ ...DEFAULT_SETTINGS, volume: 0.6 });
+    expect(ids).toEqual(['click']);
+    clock.t += VOLUME_CLICK_MIN_GAP_MS;
+    vi.advanceTimersByTime(VOLUME_CLICK_MIN_GAP_MS);
+    expect(ids).toEqual(['click', 'click']);
+    vi.advanceTimersByTime(1000);
+    expect(ids).toHaveLength(2);
+  });
+
+  it('destroy cancels a pending trailing click', async () => {
+    vi.useFakeTimers();
+    const clock = { t: 1000 };
+    const t = setup(DEFAULT_SETTINGS, clock);
+    t.change({ ...DEFAULT_SETTINGS, volume: 0.5 });
+    clock.t += 10;
+    t.change({ ...DEFAULT_SETTINGS, volume: 0.55 });
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    t.conn.destroy();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('the volume preview is dropped (played:false) while effects are off', async () => {
     const t = setup({ ...DEFAULT_SETTINGS, effectsOn: false });
     t.handlers.get('pointerdown')!();

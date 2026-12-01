@@ -27,6 +27,8 @@ export const TEXT_SIZE_LABELS: Readonly<Record<TextSize, string>> = {
 const TEXT_SIZES: readonly TextSize[] = ['normal', 'large', 'huge'];
 const HIT = HIT_CSS; // at least 44px, scales with text size and --ui-scale.
 const VOLUME_STEP = 5;
+/** A drag reports its volume this long after the last move; release reports at once. */
+export const VOLUME_DRAG_DEBOUNCE_MS = 150;
 
 export interface SettingsPanelOptions {
   settings: Settings;
@@ -158,6 +160,8 @@ export function openSettingsPanel(
   volumeRow.appendChild(slider);
   const percent = text(volumeRow, '');
   percent.style.minWidth = '3.5ch';
+  // The slider's aria-valuetext already says the value; keep it out of the label's name.
+  percent.setAttribute('aria-hidden', 'true');
   root.appendChild(volumeRow);
   const sliderPercent = (): number => {
     const n = Number(slider.value);
@@ -168,11 +172,24 @@ export function openSettingsPanel(
     percent.textContent = `${pct}%`;
     slider.setAttribute('aria-valuetext', `${pct} percent`);
   };
+  // A drag fires `input` many times; the Director saves on every onChange, so
+  // report the last value once the drag pauses and flush at once on release.
+  let dragTimer: ReturnType<typeof setTimeout> | null = null;
+  const cancelDrag = (): void => {
+    if (dragTimer !== null) clearTimeout(dragTimer);
+    dragTimer = null;
+  };
+  const reportVolume = (): void => {
+    cancelDrag();
+    opts.onChange({ volume: sliderPercent() / 100 });
+  };
+  cleanups.push(cancelDrag);
   listen(slider, 'input', () => {
-    const pct = sliderPercent();
-    showPercent(pct);
-    opts.onChange({ volume: pct / 100 });
+    showPercent(sliderPercent());
+    cancelDrag();
+    dragTimer = setTimeout(reportVolume, VOLUME_DRAG_DEBOUNCE_MS);
   });
+  listen(slider, 'change', reportVolume);
   // Arrows step by 5 even where the browser would do something finer.
   listen(slider, 'keydown', (e: KeyboardEvent) => {
     const delta =
@@ -183,7 +200,7 @@ export function openSettingsPanel(
     e.preventDefault();
     const pct = Math.min(100, Math.max(0, sliderPercent() + delta));
     showPercent(pct);
-    opts.onChange({ volume: pct / 100 });
+    reportVolume();
   });
 
   const contrast = checkbox(SETTINGS_TEXT.highContrast, (v) => opts.onChange({ highContrast: v }));
