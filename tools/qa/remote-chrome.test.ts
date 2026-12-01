@@ -8,7 +8,7 @@ import type { TunnelSession } from '../gpu/tunnel.ts';
 import { TransportError } from '../gpu/transport.ts';
 import { MockTransport } from '../gpu/transport-mock.ts';
 import type { SpawnFn } from '../gpu/transport-ssh.ts';
-import { profileDir } from '../gpu/pc-lock.ts';
+import { GPU_LANE_LOCK, profileDir } from '../gpu/pc-lock.ts';
 import {
   defaultTimeoutMs,
   innerScript,
@@ -119,6 +119,8 @@ test('lock script has the flocks and TJ_LOCKED before chrome, and uses the GPU',
   const iChrome = s.indexOf('google-chrome');
   assert.ok(iLock > 0 && iMark > iLock && iChrome > iMark);
   assert.ok(s.includes('.tj-gpu-lane.lock') && s.includes('flock -w 600 9'));
+  assert.ok(s.includes(`exec 9>"${GPU_LANE_LOCK}"`));
+  assert.ok(s.includes('cat <&3 >/dev/null 9>&- &'));
   assert.ok(!s.includes('short.lock') && !s.includes('full.lock'));
   assert.ok(!s.toLowerCase().includes('swiftshader'));
   assert.ok(s.includes("GALLIUM_DRIVER='d3d12'"));
@@ -178,7 +180,7 @@ test('PC_BUSY carries which guard stopped the run; QUIET_HOURS keeps its message
   assert.equal(lane.detail, 'GPU lane held by another job');
   assert.equal(lane.message, 'PC busy: GPU lane held by another job');
   const load = await run(['TJ_BUSY 28.0 9000000', 'TJ_EXIT 75']);
-  assert.equal(load.detail, 'load 28.0 > 20');
+  assert.equal(load.detail, 'load 28 > 20');
   const quiet = await run(['TJ_EXIT 76']);
   assert.equal(quiet.code, 'QUIET_HOURS');
   assert.equal(quiet.detail, undefined);
@@ -266,7 +268,7 @@ test('the hold is bounded on the PC and children do not inherit the lock fds', a
   await launchRemoteChrome(base(f));
   const s = innerOf(f);
   assert.ok(s.includes('MAX_HOLD_S=1800'));
-  assert.ok(s.trimEnd().endsWith('timeout "$MAX_HOLD_S" cat <&3 >/dev/null &\nHOLD=$!\nwait "$HOLD"'));
+  assert.ok(s.trimEnd().endsWith('timeout "$MAX_HOLD_S" cat <&3 >/dev/null 9>&- &\nHOLD=$!\nwait "$HOLD"'));
   assert.ok(/setsid google-chrome [^\n]* 9>&- [^\n]*&\n/.test(s));
   assert.ok(/setsid python3 [^\n]* 9>&- /.test(s));
 });

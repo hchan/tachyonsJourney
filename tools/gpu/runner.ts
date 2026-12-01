@@ -2,7 +2,7 @@
 // the upload resumes without uploading again. The job is submitted to the PC's GPU lane
 // (pueue group "gpu"), which serialises jobs and guards VRAM; it writes its exit code to a file
 // that Node timers poll (no shell sleep loop). Each job also holds the shared GPU-lane lock
-// (GPU_LANE_LOCK, blocking, no timeout) so a QA session and an art job never use the 4060 at once. When the PC is unreachable the spec goes to a
+// (GPU_LANE_LOCK, blocking, no timeout; the run deadline allows for LANE_MAX_HOLD_S) so a QA session and an art job never use the 4060 at once. When the PC is unreachable the spec goes to a
 // local queue and `drain` runs it later. Remote paths are relative to the WSL home.
 import {
   existsSync,
@@ -17,7 +17,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { GpuConfig } from './config.ts';
 import { jobId, parseSpec, safeJoin, sha256Hex, validateSpec, type JobSpec } from './job.ts';
-import { GPU_LANE_LOCK } from './pc-lock.ts';
+import { GPU_LANE_LOCK, LANE_MAX_HOLD_S } from './pc-lock.ts';
 import { preflight, PREFLIGHT_EXIT } from './preflight.ts';
 import { TransportError, type Transport } from './transport.ts';
 
@@ -139,11 +139,13 @@ async function start(d: RunnerDeps, id: string, spec: JobSpec, ms: number): Prom
         id,
         '--',
         'flock',
+        '-o',
         `${dir}/lock`,
-        'flock',
-        GPU_LANE_LOCK,
         'sh',
         '-c',
+        // $0 is the job script; the shell expands $HOME for the lane lock. -o keeps the lock fd
+        // out of the job's children.
+        `exec flock -o "${GPU_LANE_LOCK}" sh -c "$0"`,
         script,
       ],
       { timeoutMs: ms },
@@ -155,7 +157,8 @@ async function start(d: RunnerDeps, id: string, spec: JobSpec, ms: number): Prom
 async function waitForExit(d: RunnerDeps, id: string, t: Timeouts): Promise<number | undefined> {
   const now = d.now ?? Date.now;
   const sleep = d.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
-  const deadline = now() + t.runMs;
+  // Waiting behind a QA hold is not the job's run time: allow for the longest hold.
+  const deadline = now() + t.runMs + LANE_MAX_HOLD_S * 1000;
   for (;;) {
     const r = await d.transport.exec(['cat', `${remoteDir(id)}/exit`], { timeoutMs: 30_000 });
     if (r.code === 0 && /^\s*\d+\s*$/.test(r.stdout)) return Number(r.stdout.trim());

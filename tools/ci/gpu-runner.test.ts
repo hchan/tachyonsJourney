@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { runCli } from '../gpu/cli.ts';
 import { isSafeRelPath, jobId, safeJoin, validateSpec, type JobSpec } from '../gpu/job.ts';
+import { GPU_LANE_LOCK, LANE_MAX_HOLD_S } from '../gpu/pc-lock.ts';
 import { drain, readState, runJob, submit, type RunnerDeps } from '../gpu/runner.ts';
 import { transportError, type ExecResult, type Transport } from '../gpu/transport.ts';
 
@@ -147,7 +148,9 @@ describe('runner', () => {
   it('wraps the job in the per-job lock, then the shared GPU-lane lock', async () => {
     const r = await runJob(deps(), spec);
     const argv = (pc.pueueArgv[0] ?? []).join(' ');
-    assert.ok(argv.includes(`flock tj-art/${r.id}/lock flock .tj-gpu-lane.lock sh -c`), argv);
+    assert.ok(argv.includes(`flock -o tj-art/${r.id}/lock sh -c`), argv);
+    assert.ok(argv.includes(`exec flock -o "${GPU_LANE_LOCK}" sh -c "$0"`), argv);
+    assert.equal(GPU_LANE_LOCK, '$HOME/.tj-gpu-lane.lock');
   });
 
   it('resumes after a crash without uploading again', async () => {
@@ -175,8 +178,11 @@ describe('runner', () => {
 
   it('gives 124 when the job never finishes', async () => {
     pc.jobExit = undefined;
+    const t0 = clock;
     const r = await runJob(deps({ timeouts: { runMs: 20_000, pollMs: 5_000 } }), spec);
     assert.equal(r.exitCode, 124);
+    // The deadline covers the longest QA hold on top of the run time.
+    assert.ok(clock - t0 >= 20_000 + LANE_MAX_HOLD_S * 1000);
     assert.equal(readState(deps(), r.id).exited, null);
   });
 
