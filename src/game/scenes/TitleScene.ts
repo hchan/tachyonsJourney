@@ -1,10 +1,14 @@
 import Phaser from 'phaser';
+import { chapterSelectUnlocked, type ChapterChoice } from '../../core/chapterSelect';
 import { hasProgress, loadSave, type StorageLike } from '../../core/save';
+import type { ChapterId, SaveState, Settings } from '../../story/types';
 import { mulberry32 } from '../../core/rng';
 import { getThreeHost } from '../../three/ThreeHost';
 import { PlanetStage } from '../../three/stages/PlanetStage';
-import type { Director } from '../Director';
+import { openChapterSelect } from '../ui/ChapterSelectPanel';
+import { openConfirm } from '../ui/ConfirmDialog';
 import { displayFontStack } from '../ui/fonts';
+import { openSettingsPanel } from '../ui/SettingsPanel';
 import { SceneKey } from './keys';
 
 /** Registry key where the main session stores the Director (wiring is not done here). */
@@ -60,15 +64,28 @@ export function canContinue(storage: StorageLike | undefined): boolean {
 
 export interface TitleHandlers {
   readonly showContinue: boolean;
+  readonly showChapters?: boolean;
+  readonly showErase?: boolean;
   readonly onNewGame: () => void;
   readonly onContinue: () => void;
+  readonly onChapters?: () => void;
+  readonly onSettings?: () => void;
+  readonly onErase?: () => void;
 }
 
 export interface TitleDom {
   readonly root: HTMLElement;
   readonly heading: HTMLElement;
-  readonly newButton: HTMLButtonElement;
-  readonly continueButton: HTMLButtonElement | null;
+  /** Role `status` line for the erase failure message. */
+  readonly status: HTMLElement;
+  newButton: HTMLButtonElement;
+  continueButton: HTMLButtonElement | null;
+  /** Buttons in display order. */
+  buttons: HTMLButtonElement[];
+  /** Replaces the button list (for example after an erase) and drops the old listeners. */
+  render(handlers: TitleHandlers): void;
+  /** Removes every button listener. */
+  dispose(): void;
 }
 
 /** Readable title text is DOM. The heading is scaled by transform from the tween. */
@@ -97,25 +114,214 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
   });
   root.appendChild(heading);
 
-  const makeButton = (label: string, fn: () => void): HTMLButtonElement => {
-    const b = doc.createElement('button');
-    b.type = 'button';
-    b.textContent = label;
-    b.style.fontSize = '1.5rem';
-    b.style.padding = '0.6rem 1.6rem';
-    b.addEventListener('click', fn);
-    root.appendChild(b);
-    return b;
+  const list = doc.createElement('div');
+  Object.assign(list.style, {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '0.8rem',
+  });
+  root.appendChild(list);
+
+  const status = doc.createElement('p');
+  status.setAttribute('role', 'status');
+  status.style.color = '#ffffff';
+  status.style.margin = '0';
+  root.appendChild(status);
+
+  let cleanups: Array<() => void> = [];
+  const dom: TitleDom = {
+    root,
+    heading,
+    status,
+    newButton: undefined as unknown as HTMLButtonElement,
+    continueButton: null,
+    buttons: [],
+    render(h) {
+      dom.dispose();
+      const made: HTMLButtonElement[] = [];
+      const make = (label: string, fn: () => void): HTMLButtonElement => {
+        const b = doc.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.style.fontSize = '1.5rem';
+        b.style.padding = '0.6rem 1.6rem';
+        b.addEventListener('click', fn);
+        cleanups.push(() => b.removeEventListener('click', fn));
+        made.push(b);
+        return b;
+      };
+      dom.continueButton = h.showContinue ? make('Continue', h.onContinue) : null;
+      dom.newButton = make('New game', h.onNewGame);
+      if (h.showChapters && h.onChapters) make('Chapters', h.onChapters);
+      if (h.onSettings) make('Settings', h.onSettings);
+      if (h.showErase && h.onErase) make('Erase save', h.onErase);
+      dom.buttons = made;
+      list.replaceChildren(...made);
+    },
+    dispose() {
+      for (const c of cleanups) c();
+      cleanups = [];
+    },
   };
-  const continueButton = handlers.showContinue ? makeButton('Continue', handlers.onContinue) : null;
-  const newButton = makeButton('New game', handlers.onNewGame);
-  return { root, heading, newButton, continueButton };
+  dom.render(handlers);
+  return dom;
+}
+
+export const TITLE_TEXTS = {
+  newTitle: 'Start a new journey?',
+  newBody: 'Your saved place will be replaced.',
+  eraseTitle: 'Erase your saved journey?',
+  eraseBody: 'Your settings stay. This cannot be undone.',
+  yes: 'Yes',
+  no: 'No',
+  eraseFailed: 'Could not erase. Your browser blocked it.',
+} as const;
+
+/** What the Title needs from the Director. Structural, so the scene never imports it. */
+export interface TitleDirector {
+  readonly state: SaveState;
+  begin(): void;
+  newGame(): void;
+  eraseSave(): boolean;
+  updateSettings(patch: Partial<Settings>): void;
+  chapterChoices(): readonly ChapterChoice[];
+  replayChapter(id: ChapterId): boolean;
+}
+
+/** Injected panel openers (the real ones by default). */
+export interface TitlePanels {
+  confirm: typeof openConfirm;
+  settings: typeof openSettingsPanel;
+  chapters: typeof openChapterSelect;
+}
+
+export interface TitleControllerDeps {
+  readonly doc: Document;
+  readonly host: HTMLElement;
+  readonly director: () => TitleDirector | undefined;
+  readonly storage: StorageLike | undefined;
+  readonly osPrefersReduced: () => boolean;
+  readonly panels?: TitlePanels;
+}
+
+export interface TitleController {
+  readonly dom: TitleDom;
+  /** Closes any open panel or dialog, removes listeners and the DOM. */
+  dispose(): void;
+}
+
+/** Wires the title buttons to the Director and the injected panels. */
+export function createTitleController(deps: TitleControllerDeps): TitleController {
+  const { doc, host } = deps;
+  const panels: TitlePanels = deps.panels ?? {
+    confirm: openConfirm,
+    settings: openSettingsPanel,
+    chapters: openChapterSelect,
+  };
+  let open: { close(): void } | null = null;
+  const closeOpen = (): void => {
+    const o = open;
+    open = null;
+    o?.close();
+  };
+  const progress = (): boolean => {
+    const d = deps.director();
+    return d ? hasProgress(d.state) : canContinue(deps.storage);
+  };
+  const handlers = (): TitleHandlers => {
+    const d = deps.director();
+    const has = progress();
+    return {
+      showContinue: has,
+      showChapters: d ? chapterSelectUnlocked(d.state) : false,
+      showErase: has,
+      onContinue: () => deps.director()?.begin(),
+      onNewGame: () => {
+        if (!progress()) {
+          deps.director()?.newGame();
+          return;
+        }
+        closeOpen();
+        open = panels.confirm(doc, host, {
+          title: TITLE_TEXTS.newTitle,
+          body: TITLE_TEXTS.newBody,
+          yesLabel: TITLE_TEXTS.yes,
+          noLabel: TITLE_TEXTS.no,
+          onYes: () => {
+            open = null;
+            deps.director()?.newGame();
+          },
+          onNo: () => {
+            open = null;
+          },
+        });
+      },
+      onErase: () => {
+        closeOpen();
+        open = panels.confirm(doc, host, {
+          title: TITLE_TEXTS.eraseTitle,
+          body: TITLE_TEXTS.eraseBody,
+          yesLabel: TITLE_TEXTS.yes,
+          noLabel: TITLE_TEXTS.no,
+          onYes: () => {
+            open = null;
+            const ok = deps.director()?.eraseSave() ?? false;
+            dom.status.textContent = ok ? '' : TITLE_TEXTS.eraseFailed;
+            dom.render(handlers());
+            dom.newButton.focus();
+          },
+          onNo: () => {
+            open = null;
+          },
+        });
+      },
+      onSettings: () => {
+        const d2 = deps.director();
+        if (!d2) return;
+        closeOpen();
+        open = panels.settings(doc, host, {
+          settings: d2.state.settings,
+          osPrefersReduced: deps.osPrefersReduced(),
+          onChange: (patch) => deps.director()?.updateSettings(patch),
+          onClose: () => {
+            open = null;
+          },
+        });
+      },
+      onChapters: () => {
+        const d2 = deps.director();
+        if (!d2) return;
+        closeOpen();
+        open = panels.chapters(doc, host, {
+          choices: d2.chapterChoices(),
+          onPick: (id) => {
+            deps.director()?.replayChapter(id);
+          },
+          onClose: () => {
+            open = null;
+          },
+        });
+      },
+    };
+  };
+  const dom = buildTitleDom(doc, handlers());
+  host.appendChild(dom.root);
+  (dom.continueButton ?? dom.newButton).focus();
+  return {
+    dom,
+    dispose() {
+      closeOpen();
+      dom.dispose();
+      dom.root.remove();
+    },
+  };
 }
 
 /** Pulsing yellow title over the planet backdrop (stars when WebGL2 is missing). */
 export class TitleScene extends Phaser.Scene {
-  private dom?: TitleDom;
-  private handlers?: TitleHandlers;
+  private controller?: TitleController;
+  private heading?: HTMLElement;
   private pulse?: Phaser.Tweens.Tween;
   private stars?: Phaser.GameObjects.Graphics;
   private alive = false;
@@ -128,14 +334,16 @@ export class TitleScene extends Phaser.Scene {
     // Scene instances are reused on restart: reset all state.
     this.alive = true;
     const reduced = this.readReducedMotion();
-    this.handlers = {
-      showContinue: canContinue(this.readStorage()),
-      onNewGame: () => this.director()?.newGame(),
-      onContinue: () => this.director()?.begin(),
-    };
-    this.dom = buildTitleDom(document, this.handlers);
-    (this.game.canvas.parentElement ?? document.body).appendChild(this.dom.root);
-    (this.dom.continueButton ?? this.dom.newButton).focus();
+    this.controller = createTitleController({
+      doc: document,
+      host: this.game.canvas.parentElement ?? document.body,
+      director: () => this.director(),
+      storage: this.readStorage(),
+      osPrefersReduced: () =>
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    });
+    this.heading = this.controller.dom.heading;
 
     this.setScale(reduced ? PULSE_MAX : PULSE_MIN);
     if (!reduced) {
@@ -175,11 +383,11 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private setScale(value: number): void {
-    if (this.dom) this.dom.heading.style.transform = `scale(${value})`;
+    if (this.heading) this.heading.style.transform = `scale(${value})`;
   }
 
-  private director(): Director | undefined {
-    return this.registry.get(DIRECTOR_REGISTRY_KEY) as Director | undefined;
+  private director(): TitleDirector | undefined {
+    return this.registry.get(DIRECTOR_REGISTRY_KEY) as TitleDirector | undefined;
   }
 
   private readStorage(): StorageLike | undefined {
@@ -205,12 +413,8 @@ export class TitleScene extends Phaser.Scene {
     this.pulse = undefined;
     this.stars?.destroy();
     this.stars = undefined;
-    if (this.dom && this.handlers) {
-      this.dom.newButton.removeEventListener('click', this.handlers.onNewGame);
-      this.dom.continueButton?.removeEventListener('click', this.handlers.onContinue);
-    }
-    this.dom?.root.remove();
-    this.dom = undefined;
-    this.handlers = undefined;
+    this.controller?.dispose();
+    this.controller = undefined;
+    this.heading = undefined;
   }
 }

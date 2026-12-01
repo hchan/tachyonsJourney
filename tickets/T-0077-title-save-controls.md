@@ -2,7 +2,7 @@
 id: T-0077
 title: Title: Settings, Erase save, Chapters, and a confirm before New game replaces progress
 kind: feature
-status: draft
+status: review
 chapter: none
 parent: T-0070
 size: S
