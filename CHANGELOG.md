@@ -355,3 +355,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 1 now shows the Big Bang glow backdrop with Tachyon and Tera on its story beats, but not over the Big Bang set piece. (T-0479)
 - Added an accessibility contract test for the nine current mini-games, with todo cases for the gaps it found. (T-0478)
 - Chapters 6 and 8 now end with a short story beat after the mini-game, chapter 8 explains the real controls, and both chapters get a backdrop and characters. (T-0468)
+- Chapter 4's Starlight Barcode game is built: match a star's dark lines to the elements that made them. (T-0452)

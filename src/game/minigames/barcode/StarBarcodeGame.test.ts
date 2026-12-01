@@ -1,0 +1,212 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
+import type { FakeEmitter, FakeNode } from '../testing/sceneHarness';
+
+vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
+
+const { createSceneHarness, FakeEmitter: FakeEmitterCtor } =
+  await import('../testing/sceneHarness');
+const { StarBarcodeGame, layoutLines, DOUBLET_GAP_PX } = await import('./StarBarcodeGame');
+const { ELEMENT_IDS, ELEMENT_LINES_NM, makeRound } = await import('../../../core/spectralLines');
+type ElementId = (typeof ELEMENT_IDS)[number];
+
+const spec: MiniGameSpec = {
+  id: 'ch04.barcode',
+  family: 'tap-sync',
+  mission: 'Read the starlight',
+  howToPlay: 'Pick the elements',
+  hint: 'Look at where the dark lines sit',
+};
+const mk = (over: Partial<MiniGameInit> = {}): MiniGameInit =>
+  ({
+    chapterId: 'ch04-starlight',
+    spec,
+    difficulty: 'normal',
+    reducedMotion: false,
+    seed: 5,
+    ...over,
+  }) as MiniGameInit;
+
+let h: ReturnType<typeof createSceneHarness<InstanceType<typeof StarBarcodeGame>>> | undefined;
+afterEach(() => {
+  h?.restore();
+  h = undefined;
+});
+
+interface Priv {
+  round: { elements: ElementId[] };
+  picked: ElementId[];
+  input: { keyboard: FakeEmitter };
+  miniInit: { reducedMotion: boolean };
+}
+const priv = (): Priv => h?.scene as unknown as Priv;
+let bus: FakeEmitter;
+const registryEvents = (): FakeEmitter => bus;
+function start(init: MiniGameInit = mk()): NonNullable<typeof h> {
+  h = createSceneHarness(StarBarcodeGame, { init });
+  bus = new FakeEmitterCtor();
+  (h.scene as unknown as { registry: { events: unknown } }).registry.events = bus;
+  h.create();
+  return h;
+}
+const NAMES = ['ONE', 'TWO', 'THREE', 'FOUR'];
+const keyFor = (e: ElementId): string => `keydown-${NAMES[ELEMENT_IDS.indexOf(e)]}`;
+const emit = (ev: string): void => void priv().input.keyboard.emit(ev);
+const all = (): FakeNode[] =>
+  (globalThis as unknown as { document: { body: FakeNode } }).document.body.all();
+const elementButton = (e: ElementId): FakeNode | undefined =>
+  all().find((n) => n.attrs['data-element'] === e);
+const wrongElement = (): ElementId => ELEMENT_IDS.find((e) => !priv().round.elements.includes(e))!;
+
+describe('StarBarcodeGame', () => {
+  it('keys 1-4 toggle and Enter checks; the right picks win once', () => {
+    start();
+    for (const e of priv().round.elements) emit(keyFor(e));
+    expect([...priv().picked].sort()).toEqual([...priv().round.elements].sort());
+    emit('keydown-ENTER');
+    expect(h!.results).toHaveLength(1);
+    expect(h!.results[0]).toMatchObject({ outcome: 'won', failedAttempts: 0 });
+    emit('keydown-ENTER');
+    expect(h!.results).toHaveLength(1);
+  });
+
+  it('pressing a key twice un-picks the element', () => {
+    start();
+    emit('keydown-ONE');
+    expect(priv().picked).toEqual(['hydrogen']);
+    emit('keydown-ONE');
+    expect(priv().picked).toEqual([]);
+  });
+
+  it('buttons toggle with aria-pressed and a Check button wins', () => {
+    start();
+    expect(ELEMENT_IDS.every((e) => elementButton(e)?.attrs['aria-pressed'] === 'false')).toBe(
+      true,
+    );
+    for (const e of priv().round.elements) h!.click(elementButton(e));
+    expect(elementButton(priv().round.elements[0]!)?.attrs['aria-pressed']).toBe('true');
+    h!.click(h!.panelButton('Check'));
+    expect(h!.results[0]).toMatchObject({ outcome: 'won' });
+  });
+
+  it('a wrong answer calls missed() once and shows a kind hint', () => {
+    start();
+    emit(keyFor(wrongElement()));
+    emit('keydown-ENTER');
+    expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(1);
+    expect(h!.panelButton('Try again')?.hidden).toBe(false);
+    expect(h!.results).toHaveLength(0);
+    const status = all().find((n) => n.attrs['data-barcode-status'] !== undefined)!;
+    expect(status.textContent).toMatch(/not quite/i);
+    // keys are ignored while the retry panel is open
+    emit('keydown-ENTER');
+    expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(1);
+    h!.click(h!.panelButton('Try again'));
+    expect(priv().picked).toEqual([]);
+  });
+
+  it('Enter on a focused element button toggles it once and does not check', () => {
+    start();
+    const [first, last] = priv().round.elements as [ElementId, ElementId];
+    emit(keyFor(first));
+    const b = elementButton(last)!;
+    b.focus();
+    // Phaser's window-level key handler runs first; then the browser clicks the button.
+    priv().input.keyboard.emit('keydown-ENTER', { target: b });
+    expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(0);
+    h!.click(b);
+    expect(priv().picked).toEqual([first, last]);
+    expect(h!.results).toHaveLength(0);
+  });
+
+  it('Retry puts focus on the first element button', () => {
+    start();
+    emit(keyFor(wrongElement()));
+    emit('keydown-ENTER');
+    h!.click(h!.panelButton('Try again'));
+    const doc = (globalThis as unknown as { document: { activeElement?: FakeNode } }).document;
+    expect(doc.activeElement?.attrs['data-element']).toBe('hydrogen');
+  });
+
+  it('Enter with nothing picked asks for a pick and is not a miss', () => {
+    start();
+    emit('keydown-ENTER');
+    expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(0);
+  });
+
+  it('sodium 589.0 and 589.6 are drawn as one doublet with a visible gap', () => {
+    const marks = layoutLines([...ELEMENT_LINES_NM.sodium]);
+    const doublets = marks.filter((m) => m.nm.length === 2);
+    expect(doublets).toHaveLength(1);
+    expect(doublets[0]!.nm).toEqual([589.0, 589.6]);
+    expect(doublets[0]!.xs[1]! - doublets[0]!.xs[0]!).toBeGreaterThanOrEqual(DOUBLET_GAP_PX);
+    expect(marks).toHaveLength(3);
+    expect(layoutLines([...ELEMENT_LINES_NM.hydrogen]).every((m) => m.nm.length === 1)).toBe(true);
+  });
+
+  it('shows ruler numbers, row labels and the doublet label as DOM text', () => {
+    start();
+    const texts = all().map((n) => n.textContent);
+    expect(texts).toContain('500');
+    expect(texts).toContain('600');
+    expect(texts.some((t) => t.includes('589.0') && t.includes('589.6'))).toBe(true);
+    expect(texts.some((t) => t.includes('Sodium'))).toBe(true);
+  });
+
+  it('animates with a tween only when reduced motion is off, read live', () => {
+    start(mk({ reducedMotion: true }));
+    emit('keydown-ONE');
+    expect(h!.tweens).toHaveLength(0);
+    h!.shutdown();
+    h!.restore();
+
+    start(mk({ reducedMotion: false }));
+    emit('keydown-ONE');
+    expect(h!.tweens).toHaveLength(1);
+    // turned on mid-scene through the registry: no new motion
+    registryEvents().emit('changedata-reducedMotion', undefined, true);
+    emit('keydown-TWO');
+    expect(h!.tweens).toHaveLength(1);
+  });
+
+  it('uses no px font sizes', () => {
+    start();
+    const css = all().map((n) => n.style['cssText'] ?? '');
+    expect(css.some((c) => c.includes('font'))).toBe(true);
+    expect(css.some((c) => /font(-size)?:[^;]*\d\s*px/.test(c))).toBe(false);
+  });
+
+  it('leaves no DOM, listeners, timers or tweens after shutdown', () => {
+    start();
+    emit('keydown-ONE');
+    h!.shutdown();
+    expect(h!.liveDomNodes()).toBe(0);
+    expect(h!.sceneListeners()).toBe(0);
+    expect(priv().input.keyboard.listenerCount()).toBe(0);
+    expect(h!.windowListeners()).toBe(0);
+    expect(h!.tweens.every((t) => t.removed)).toBe(true);
+  });
+
+  it('a restarted scene resets its picks and does not accumulate listeners', () => {
+    start();
+    const scene = h!.scene as unknown as { init(d: unknown): void; create(): void };
+    emit('keydown-ONE');
+    h!.shutdown();
+    scene.init({ init: mk(), onFinish: () => {} });
+    scene.create();
+    expect(priv().picked).toEqual([]);
+    expect(priv().input.keyboard.listenerCount()).toBe(5);
+    h!.shutdown();
+    expect(priv().input.keyboard.listenerCount()).toBe(0);
+  });
+
+  it('gentle mode has a one-element star and normal has two', () => {
+    start(mk({ difficulty: 'gentle' }));
+    expect(priv().round.elements).toHaveLength(1);
+    expect(priv().round.elements).toEqual(makeRound(5, 'gentle').elements);
+    h!.shutdown();
+    h!.restore();
+    start();
+    expect(priv().round.elements).toHaveLength(2);
+  });
+});
