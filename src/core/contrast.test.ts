@@ -9,6 +9,11 @@ describe('contrast', () => {
   it('same colour is 1', () => {
     expect(contrastRatio('#123456', '#123456')).toBeCloseTo(1, 5);
   });
+  it('#777 on white is about 4.48 (just under AA)', () => {
+    const r = contrastRatio('#777', '#fff');
+    expect(r).toBeGreaterThan(4.47);
+    expect(r).toBeLessThan(4.49);
+  });
   it('rejects bad hex', () => {
     expect(() => contrastRatio('nope', '#000')).toThrow();
   });

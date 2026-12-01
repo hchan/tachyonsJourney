@@ -5,8 +5,6 @@ import { bodyFontStack, displayFontStack } from './fonts';
 
 export interface DialogueOptions {
   reducedMotion: boolean;
-  /** Text size multiplier from the settings (1 = normal). */
-  textScale?: number;
   /** Typewriter speed. */
   charsPerSecond?: number;
   /** If set, advance by itself this many ms after a line is fully shown. */
@@ -71,7 +69,7 @@ export class DialogueBox {
     el.setAttribute('aria-describedby', hintId);
     el.style.fontFamily = bodyFontStack();
     // Size follows --ui-scale, which tracks the canvas box (docs/UI-SCALE.md).
-    el.style.fontSize = uiFont((opts.textScale ?? 1) * 1.25);
+    el.style.fontSize = uiFont(1.25);
     // Bottom overlay of the UI root (the canvas box), so it sits on the picture, not the window.
     Object.assign(el.style, {
       position: 'absolute',
