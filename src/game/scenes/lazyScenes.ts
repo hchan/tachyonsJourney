@@ -4,8 +4,9 @@ import { SceneKey } from './keys';
 
 type SceneType = Phaser.Types.Scenes.SceneType;
 
-/** Dynamic imports of the mini-game scene classes, one chunk each. */
+/** Dynamic imports of the mini-game and set-piece scene classes, one chunk each. */
 export const LAZY_SCENE_LOADERS: Readonly<Partial<Record<SceneKey, () => Promise<SceneType>>>> = {
+  [SceneKey.Wormhole]: async () => (await import('./setpieces/WormholeScene')).WormholeScene,
   [SceneKey.Fusion]: async () => (await import('../minigames/fusion/FusionGame')).FusionGame,
   [SceneKey.Dodge]: async () => (await import('../minigames/dodge/DodgeGame')).DodgeGame,
   [SceneKey.ColourPick]: async () => (await import('../minigames/colourpick/ColourPickGame')).ColourPickGame,

@@ -7,7 +7,7 @@ chapter: ch12
 size: M
 model: sonnet
 depends: []
-files: [src/game/scenes/setpieces/WormholeScene.ts, src/game/scenes/setpieces/WormholeScene.test.ts, src/game/scenes/keys.ts, src/game/scenes/lazyScenes.ts, src/game/Director.ts, src/game/Director.test.ts, src/story/chapters/ch12-you-found-me.ts, tickets/T-0370-wormhole-finale.md]
+files: [src/game/scenes/setpieces/WormholeScene.ts, src/game/scenes/setpieces/WormholeScene.test.ts, src/game/scenes/keys.ts, src/game/scenes/lazyScenes.ts, src/game/Director.ts, src/game/Director.test.ts, src/game/scenes/adapters.test.ts, src/story/chapters/ch12-you-found-me.ts, tickets/T-0370-wormhole-finale.md]
 ---
 ## Goal
 The finale's wormhole and heart are only a line of narration (ch12-you-found-me.ts ~159). `Director.ts` (~68-69) sends every set piece to the Big Bang scene.
