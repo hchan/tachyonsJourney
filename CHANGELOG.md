@@ -336,3 +336,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added the pure, seeded rules for the Starlight Barcode game: element line tables, a mystery star, a judge and a hint. (T-0451)
 - Added the seeded, never-stuck Star Kitchen fusion rules (H to heavy hydrogen to helium-3 to helium-4) with a gentle goal of 1. (T-0449)
 - Chapters 6, 8 and 9 read a little tighter, with shorter lines and fact cards and the same science. (T-0437)
+- Chapters 11 and 12 story text now follows the story style lint (shorter lines and facts, no shouted words). (T-0438)
