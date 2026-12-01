@@ -2,8 +2,8 @@
  * Pure rules of the chapter 9 ratio mixer. No Phaser, no DOM.
  *
  * The child mixes dark-matter tokens (a pull) and dark-energy tokens (a push). The mix
- * balances when matter : energy is about 2 : 5. Normal accepts 5:14 to 5:12; gentle
- * accepts a wider band. The ratio is a GAME RULE, not a measurement (ch09.fact.ratio).
+ * balances when matter : energy is about 2 : 5. Normal accepts a narrow band
+ * around that; gentle accepts a wider one. The ratio is a GAME RULE, not a measurement (ch09.fact.ratio).
  * A wrong mix is never final: the child keeps adjusting, and after 2 misses a skip is
  * offered (ADR 0004). There is no game over.
  */
@@ -20,7 +20,7 @@ export const MAX_TOKENS = 30;
 /**
  * Accepted band for matter / energy, as whole-number fractions so there is no float
  * fuzz at the edges. Both edges are inclusive.
- * normal: 5/14 to 5/12. gentle: 1/3 to 4/9.
+ * normal: 5/14 to 5/12 (about 0.36 to 0.42). gentle: 1/3 to 4/9.
  */
 export const BAND: Readonly<
   Record<Difficulty, { loNum: number; loDen: number; hiNum: number; hiDen: number }>
