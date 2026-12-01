@@ -368,3 +368,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added docs/REDUCED-MOTION.md, a table of what each game and scene does when reduced motion turns on or off mid-scene. (T-0474)
 - A test now fails if an art catalogue entry names a model missing from the model manifest. (T-0477)
 - The story docs now match the built chapters, art ids, cast ids and the five written endings. (T-0471)
+- Eight mini-games now put keyboard focus on a control when they open, so keyboard and screen-reader players can start at once. (T-0482)

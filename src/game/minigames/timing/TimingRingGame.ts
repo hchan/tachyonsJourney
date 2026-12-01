@@ -160,6 +160,11 @@ export class TimingRingGame extends MiniGameScene {
     root.append(msg);
     this.mountOverlay(root);
     this.msg = msg;
+    // A focusable group: the game's keys already work, so focus here changes nothing in play.
+    root.setAttribute('tabindex', '0');
+    root.setAttribute('role', 'group');
+    root.setAttribute('aria-label', 'Timing game. Press the space bar or tap at the right moment.');
+    root.focus();
     this.onTeardown(() => {
       this.msg = null;
       this.tachyon = this.ring = null;

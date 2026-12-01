@@ -2,14 +2,14 @@
 id: T-0482
 title: Give a control focus after build() in eight mini-games
 kind: task
-status: draft
+status: done
 priority: medium
 chapter: all
 parent: T-0478
 size: M
 model: sonnet
 depends: [T-0478]
-files: [src/game/minigames/a11y.contract.test.ts]
+files: [src/game/minigames/a11y.contract.test.ts, src/game/minigames/dodge/DodgeGame.ts, src/game/minigames/fusion/FusionGame.ts, src/game/minigames/string/StringGame.ts, src/game/minigames/timing/TimingRingGame.ts, src/game/minigames/platformer/PlatformerGame.ts, src/game/minigames/ratio/RatioMixerGame.ts, src/game/minigames/spinpair/SpinPairGame.ts, src/game/minigames/zone/ZoneBandGame.ts]
 ---
 ## Goal
 

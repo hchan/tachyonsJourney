@@ -63,26 +63,7 @@ const GAMES: readonly { id: string; miniGameId: string; load: () => Promise<Scen
 ];
 
 /** Games that fail a check: the case is a todo naming the problem (follow-ups filed in the report). */
-const KNOWN_FAILURES = new Map<string, Partial<Record<'live' | 'names' | 'focus', string>>>([
-  ['dodge', { focus: 'no control has focus after build (DodgeGame.ts:70, no buttons)' }],
-  ['fusion', { focus: 'no control has focus after build (FusionGame.ts:75, no buttons)' }],
-  ['platformer', { focus: 'no control has focus after build (PlatformerGame.ts:46)' }],
-  ['ratio', { focus: 'no control has focus after build (RatioMixerGame.ts:64)' }],
-  [
-    'spinpair',
-    {
-      focus: 'no control has focus after build (SpinPairGame.ts:76)',
-    },
-  ],
-  ['string', { focus: 'no control has focus after build (StringGame.ts:58, no buttons)' }],
-  ['timing', { focus: 'no control has focus after build (TimingRingGame.ts:54, no buttons)' }],
-  [
-    'zone',
-    {
-      focus: 'no control has focus after build (ZoneBandGame.ts:63)',
-    },
-  ],
-]);
+const KNOWN_FAILURES = new Map<string, Partial<Record<'live' | 'names' | 'focus', string>>>();
 
 function initFor(id: string): MiniGameInit {
   const spec: MiniGameSpec = {

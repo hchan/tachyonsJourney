@@ -245,6 +245,11 @@ export class DodgeGame extends MiniGameScene {
     root.append(msg);
     this.mountOverlay(root);
     this.msg = msg;
+    // A focusable group: the game's keys already work, so focus here changes nothing in play.
+    root.setAttribute('tabindex', '0');
+    root.setAttribute('role', 'group');
+    root.setAttribute('aria-label', 'Dodge game. Steer with the arrow keys or by dragging.');
+    root.focus();
   }
 
   private say(text: string): void {
