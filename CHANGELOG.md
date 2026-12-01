@@ -225,3 +225,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Keyboard focus now shows a yellow ring on every button and link in all modes, and sound captions follow high-contrast mode. (T-0340)
 - Screen readers now announce each dialogue line reliably, and the dialogue box can switch reduced motion on mid-line. (T-0341)
 - Turning on reduced motion in settings during a story now stops the typewriter text effect straight away. (T-0342)
+- Sound captions now appear at the top centre of the screen, above the dialogue box, and follow the UI size and game font. (T-0343)

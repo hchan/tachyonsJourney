@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bodyFontStack } from './fonts';
 import { CAPTION_HOLD_MS, createSoundCaption } from './SoundCaption';
 
 function setup() {
@@ -54,6 +55,21 @@ describe('createSoundCaption', () => {
     const s = setup();
     expect(s.appended).toEqual([s.el]);
     expect(s.el.attrs.role).toBe('status');
+  });
+
+  it('sits top-centre above the dialogue box and scales with the UI', () => {
+    const css = setup().el.style.cssText;
+    expect(css).toContain('top:max(0.75rem, env(safe-area-inset-top))');
+    expect(css).not.toContain('bottom:');
+    expect(css).toContain('left:50%');
+    expect(css).toContain('translateX(-50%)');
+    expect(css).toContain('max-width:60%');
+    expect(css).toContain('pointer-events:none');
+    const z = Number(/z-index:(\d+)/.exec(css)?.[1]);
+    expect(z).toBeGreaterThanOrEqual(4);
+    expect(z).toBeLessThan(20);
+    expect(css).toContain('font-size:calc(1rem * var(--ui-scale,1))');
+    expect(css).toContain(`font-family:${bodyFontStack()}`);
   });
 
   it('shows the caption and clears it after a while', () => {
