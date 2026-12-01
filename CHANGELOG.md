@@ -66,3 +66,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Title save controls: settings, erase, chapters
 - Wire the player shell in main.ts
 - Hide Menu button on Title
+- Title heading no longer pulses down to 8px
