@@ -2,7 +2,7 @@
 id: T-0230
 title: Settings panel - sound, music and effects toggles plus a volume slider
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: T-0220
 size: M

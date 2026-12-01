@@ -14,6 +14,9 @@ class FakeEl {
   type = '';
   name = '';
   value = '';
+  min = '';
+  max = '';
+  step = '';
   checked = false;
   disabled = false;
   hidden = false;
@@ -116,7 +119,7 @@ describe('openSettingsPanel', () => {
   it('gives every input an accessible label', () => {
     const { root } = setup();
     const inputs = root.all().filter((e) => e.tag === 'input');
-    expect(inputs).toHaveLength(6);
+    expect(inputs).toHaveLength(9);
     for (const i of inputs) {
       expect(i.parent?.tag).toBe('label');
       expect(i.parent?.textContent.length).toBeGreaterThan(0);
@@ -155,6 +158,54 @@ describe('openSettingsPanel', () => {
     expect(plain.byLabel('Less motion').disabled).toBe(false);
     const hidden = plain.root.all().find((e) => e.own === 'Your device already asks for less motion.');
     expect(hidden?.hidden).toBe(true);
+  });
+
+  it('Sound, Sound effects and Volume emit their own patches', () => {
+    const { byLabel, onChange } = setup();
+    const snd = byLabel('Sound');
+    snd.checked = false;
+    snd.dispatch('change');
+    expect(onChange).toHaveBeenLastCalledWith({ soundOn: false });
+    const fx = byLabel('Sound effects');
+    fx.checked = false;
+    fx.dispatch('change');
+    expect(onChange).toHaveBeenLastCalledWith({ effectsOn: false });
+    const vol = byLabel('Volume');
+    vol.value = '35';
+    vol.dispatch('input');
+    expect(onChange).toHaveBeenLastCalledWith({ volume: 0.35 });
+  });
+
+  it('the slider is 0-100 by 5, shows a percentage and steps with the arrow keys', () => {
+    const { byLabel, onChange, root } = setup();
+    const vol = byLabel('Volume');
+    expect([vol.type, vol.min, vol.max, vol.step]).toEqual(['range', '0', '100', '5']);
+    expect(vol.value).toBe('80');
+    expect(vol.attrs['aria-valuetext']).toBe('80 percent');
+    expect(root.textContent).toContain('80%');
+    vol.dispatch('keydown', { key: 'ArrowLeft' });
+    expect(onChange).toHaveBeenLastCalledWith({ volume: 0.75 });
+    expect(vol.value).toBe('75');
+    vol.dispatch('keydown', { key: 'ArrowUp' });
+    vol.dispatch('keydown', { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenLastCalledWith({ volume: 0.85 });
+    expect(root.textContent).toContain('85%');
+    for (let i = 0; i < 10; i++) vol.dispatch('keydown', { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenLastCalledWith({ volume: 1 });
+    vol.dispatch('keydown', { key: 'a' });
+    expect(onChange).toHaveBeenCalledTimes(13);
+  });
+
+  it('Sound off disables Music, Sound effects and Volume but keeps their values', () => {
+    const { h, byLabel } = setup();
+    h.update({ ...base, soundOn: false, musicOn: false, volume: 0.4 });
+    for (const n of ['Music', 'Sound effects', 'Volume']) expect(byLabel(n).disabled).toBe(true);
+    expect(byLabel('Sound').disabled).toBe(false);
+    expect(byLabel('Music').checked).toBe(false);
+    expect(byLabel('Sound effects').checked).toBe(true);
+    expect(byLabel('Volume').value).toBe('40');
+    h.update({ ...base });
+    for (const n of ['Music', 'Sound effects', 'Volume']) expect(byLabel(n).disabled).toBe(false);
   });
 
   it('Escape closes and restores focus', () => {

@@ -6,7 +6,7 @@ import { connectSynth, REGISTRY_SYNTH, UNLOCK_EVENTS } from './connectSynth';
 import { FakeAudioContext } from './fakeAudioContext';
 import type { SynthHost } from './SynthHost';
 
-function setup(settings: Settings = DEFAULT_SETTINGS) {
+function setup(settings: Settings = DEFAULT_SETTINGS, clock = { t: 0 }) {
   const ctx = new FakeAudioContext();
   const handlers = new Map<string, () => void>();
   const win = {
@@ -32,6 +32,7 @@ function setup(settings: Settings = DEFAULT_SETTINGS) {
     game: { registry: { set: (k, v) => registry.set(k, v) } },
     director,
     createContext: () => ctx,
+    now: () => clock.t,
   });
   const master = () => ctx.gains[0]!;
   const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -138,5 +139,38 @@ describe('connectSynth captions', () => {
     expect(nodes[0]!.textContent).toBe('A soft click');
     conn.destroy();
     expect(nodes[0]!.removed).toBe(true);
+  });
+});
+
+describe('connectSynth settings follow', () => {
+  it('the volume preview is dropped (played:false) while effects are off', async () => {
+    const t = setup({ ...DEFAULT_SETTINGS, effectsOn: false });
+    t.handlers.get('pointerdown')!();
+    await t.flush();
+    const played: boolean[] = [];
+    t.conn.synth.onCue((_r, info) => played.push(info.played));
+    t.change({ ...DEFAULT_SETTINGS, effectsOn: false, volume: 0.5 });
+    expect(played).toEqual([false]);
+    t.change({ ...DEFAULT_SETTINGS, effectsOn: true, volume: 0.5 });
+    expect(played).toEqual([false]);
+  });
+
+  it('a volume change plays one click, rate limited; other changes do not', async () => {
+    const clock = { t: 1000 };
+    const t = setup(DEFAULT_SETTINGS, clock);
+    t.handlers.get('pointerdown')!();
+    await t.flush();
+    const ids: string[] = [];
+    t.conn.synth.onCue((r) => ids.push(r.id));
+    t.change({ ...DEFAULT_SETTINGS, musicOn: false });
+    expect(ids).toEqual([]);
+    t.change({ ...DEFAULT_SETTINGS, volume: 0.5 });
+    expect(ids).toEqual(['click']);
+    clock.t += 10;
+    t.change({ ...DEFAULT_SETTINGS, volume: 0.55 });
+    expect(ids).toEqual(['click']);
+    clock.t += 500;
+    t.change({ ...DEFAULT_SETTINGS, volume: 0.6 });
+    expect(ids).toEqual(['click', 'click']);
   });
 });
