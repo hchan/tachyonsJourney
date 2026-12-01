@@ -1,0 +1,195 @@
+import { openConfirm, type ConfirmHandle } from './ConfirmDialog';
+
+/** Always-available Menu button plus pause dialog. DOM only: callbacks, no Phaser, no Director. */
+
+export const PAUSE_TEXT = {
+  button: 'Menu',
+  title: 'Paused',
+  resume: 'Resume',
+  settings: 'Settings',
+  exit: 'Exit to title',
+  confirmTitle: 'Go back to the title?',
+  confirmBody: 'Your place is saved. You can carry on later.',
+  yes: 'Yes, go back',
+  no: 'No, stay',
+} as const;
+
+export interface PauseMenuOptions {
+  onPause(): void;
+  onResume(): void;
+  onOpenSettings(): void;
+  onExitToTitle(): void;
+}
+
+export interface PauseMenuHandle {
+  setVisible(v: boolean): void;
+  isOpen(): boolean;
+  destroy(): void;
+}
+
+type Focusable = HTMLElement & { focus(): void };
+const HIT = '2.75rem'; // 44px at the default size, scales with text size.
+
+export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenuOptions): PauseMenuHandle {
+  let open = false;
+  let destroyed = false;
+  let confirm: ConfirmHandle | null = null;
+  let dialog: HTMLElement | null = null;
+  let returnFocus: Focusable | null = null;
+  const cleanups: Array<() => void> = [];
+  const listen = (
+    target: { addEventListener: (t: string, f: never) => void; removeEventListener: (t: string, f: never) => void },
+    type: string,
+    fn: (e: never) => void,
+  ): void => {
+    target.addEventListener(type, fn as never);
+    cleanups.push(() => target.removeEventListener(type, fn as never));
+  };
+
+  const sized = (b: HTMLElement): void => {
+    b.style.minHeight = HIT;
+    b.style.minWidth = HIT;
+  };
+
+  const menuButton = doc.createElement('button');
+  menuButton.type = 'button';
+  menuButton.textContent = PAUSE_TEXT.button;
+  menuButton.setAttribute('aria-haspopup', 'dialog');
+  menuButton.style.position = 'fixed';
+  menuButton.style.top = '0.5rem';
+  menuButton.style.right = '0.5rem';
+  menuButton.style.zIndex = '10';
+  sized(menuButton);
+  host.appendChild(menuButton);
+
+  let buttons: HTMLButtonElement[] = [];
+  let dialogCleanups: Array<() => void> = [];
+
+  const inDialog = (): boolean => {
+    const a = doc.activeElement as Node | null;
+    return !!dialog && !!a && (a === dialog || dialog.contains(a));
+  };
+
+  const openMenu = (): void => {
+    if (open || destroyed) return;
+    open = true;
+    returnFocus = doc.activeElement as Focusable | null;
+    opts.onPause();
+    const root = doc.createElement('div');
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-labelledby', 'pause-title');
+    root.style.padding = '1rem';
+    const h = doc.createElement('h2');
+    h.setAttribute('id', 'pause-title');
+    h.textContent = PAUSE_TEXT.title;
+    root.appendChild(h);
+    const make = (label: string, fn: () => void): HTMLButtonElement => {
+      const b = doc.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      sized(b);
+      b.addEventListener('click', fn);
+      dialogCleanups.push(() => b.removeEventListener('click', fn));
+      root.appendChild(b);
+      return b;
+    };
+    buttons = [
+      make(PAUSE_TEXT.resume, () => closeMenu(true)),
+      make(PAUSE_TEXT.settings, () => opts.onOpenSettings()),
+      make(PAUSE_TEXT.exit, askExit),
+    ];
+    dialog = root;
+    host.appendChild(root);
+    buttons[0]?.focus();
+  };
+
+  const closeMenu = (resume: boolean): void => {
+    if (!open) return;
+    open = false;
+    confirm?.close();
+    confirm = null;
+    for (const c of dialogCleanups) c();
+    dialogCleanups = [];
+    dialog?.remove();
+    dialog = null;
+    buttons = [];
+    returnFocus?.focus?.();
+    returnFocus = null;
+    if (resume) opts.onResume();
+  };
+
+  const askExit = (): void => {
+    if (confirm) return;
+    confirm = openConfirm(doc, host, {
+      title: PAUSE_TEXT.confirmTitle,
+      body: PAUSE_TEXT.confirmBody,
+      yesLabel: PAUSE_TEXT.yes,
+      noLabel: PAUSE_TEXT.no,
+      onYes: () => {
+        confirm = null;
+        closeMenu(false);
+        opts.onExitToTitle();
+      },
+      onNo: () => {
+        confirm = null;
+      },
+    });
+  };
+
+  const typing = (): boolean => {
+    const a = doc.activeElement as (HTMLElement & { isContentEditable?: boolean }) | null;
+    if (!a) return false;
+    const tag = String(a.tagName ?? '').toUpperCase();
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || a.isContentEditable === true;
+  };
+
+  listen(menuButton, 'click', openMenu);
+  listen(doc, 'keydown', (e: KeyboardEvent) => {
+    if (destroyed) return;
+    if (!open) {
+      if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && !e.defaultPrevented && !typing() && !menuButton.hidden) {
+        e.preventDefault();
+        openMenu();
+      }
+      return;
+    }
+    // Settings or the confirm dialog on top own the keyboard while focus is in them.
+    if (!inDialog()) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeMenu(true);
+      return;
+    }
+    if (e.key !== 'Tab' || buttons.length === 0) return;
+    const first = buttons[0] as Focusable;
+    const last = buttons[buttons.length - 1] as Focusable;
+    const active = doc.activeElement;
+    const outside = !active || !buttons.includes(active as HTMLButtonElement);
+    if (e.shiftKey && (outside || active === first)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (outside || active === last)) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+
+  return {
+    setVisible(v) {
+      if (destroyed) return;
+      menuButton.hidden = !v;
+      menuButton.style.display = v ? '' : 'none';
+      if (!v) closeMenu(true);
+    },
+    isOpen: () => open,
+    destroy() {
+      if (destroyed) return;
+      closeMenu(false);
+      destroyed = true;
+      for (const c of cleanups) c();
+      cleanups.length = 0;
+      menuButton.remove();
+    },
+  };
+}
