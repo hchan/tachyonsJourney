@@ -8,15 +8,16 @@ Tachyon's Journey: an educational game for ages 9-13 about the history of the un
 
 The libGDX/Java prototype is in `legacy/` (tag `legacy-libgdx-1.0`, notes in [legacy/BUILDING.md](legacy/BUILDING.md)). Reference only: never edit, build or "fix" it.
 
-## Commands (PLANNED: none exist until the scaffold ticket is merged)
+## Commands
 
-Use `corepack pnpm`; `pnpm` may not be on PATH. Check `package.json` before quoting a command.
+Use `corepack pnpm`; `pnpm` may not be on PATH. `package.json` is the source of truth.
 
 - `corepack pnpm install --frozen-lockfile`, `dev`, `build`, `preview`
-- `corepack pnpm test` (Vitest); `test -- <file>` for one file
-- `corepack pnpm lint`, `typecheck`, `depcruise`
-- `corepack pnpm check:post-merge`: the cheap check after every local merge
-- `corepack pnpm gate`: the full gate (lint, typecheck, depcruise, tests, build). It must pass before any push.
+- `corepack pnpm test`: Vitest, then `node --test` on `tools/ci/*.test.ts`. One file: `corepack pnpm exec vitest run <file>`.
+- `corepack pnpm typecheck`, `lint`, `depcruise`
+- `corepack pnpm check:post-merge`: typecheck, lint, test. Run after every local merge.
+- `corepack pnpm gate`: typecheck, lint, depcruise, test, build. Must pass before any push.
+- `corepack pnpm ci:check`, `ci:merge`, `ci:push-gate`, `ci:risk`: scripts in `tools/ci/`. `hooks:install` sets `core.hooksPath` to `.githooks` (pre-push).
 
 ## Architecture
 
@@ -66,6 +67,13 @@ All work is a file in `tickets/` (schema in [tickets/README.md](tickets/README.m
 - No dependency changes outside a ticket that names them. Never read `.env*` or `~/.ssh`.
 - No bare `until`/`while ... sleep` shell loops: use `run_in_background` or Monitor (a hook blocks them).
 - The owner wants lots of documentation under `docs/`. Docs describe only what exists; mark planned items `(planned)`.
+
+## Lessons learned
+
+- One main session per repo. Two main sessions merging into one `master` at once collided; check `git worktree list` and recent `master` commits before dispatching.
+- Tell a builder when anything else may write to its worktree (another agent, the main session editing the ticket). An unexpected diff is otherwise either clobbered or reported as a stop.
+- The `guard-git` hook (`.claude/hooks/guard-git.mjs`) asks the owner about any `git commit` whose repo top level is not `.claude/worktrees/<slug>`. `cd` into the worktree in its own Bash call, then commit.
+- Vitest only collects `src/**/*.test.ts` (`vite.config.ts`). A test elsewhere is silently skipped; only `tools/ci/*.test.ts` run, through `node --test`.
 
 ## Phaser 4
 

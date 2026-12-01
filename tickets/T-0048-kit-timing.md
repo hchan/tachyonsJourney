@@ -2,7 +2,7 @@
 id: T-0048
 title: Kit: TimingRing (ch6 black-hole escape, shares fusion timing)
 kind: feature
-status: draft
+status: done
 chapter: ch06
 parent: T-0046
 size: M
