@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { factBook } from '../../core/factBook';
 import { chapterSelectUnlocked, type ChapterChoice } from '../../core/chapterSelect';
+import { factBook } from '../../core/factBook';
 import { hasProgress, loadSave, type StorageLike } from '../../core/save';
+import { CHAPTERS } from '../../story/chapters';
 import type { ChapterId, SaveState, Settings } from '../../story/types';
 import { mulberry32 } from '../../core/rng';
 import { resolveReducedMotion } from '../../core/settings';
@@ -11,7 +12,6 @@ import { PlanetStage } from '../../three/stages/PlanetStage';
 import { openChapterSelect } from '../ui/ChapterSelectPanel';
 import { openCreditsPanel } from '../ui/CreditsPanel';
 import { openFactBookPanel } from '../ui/FactBookPanel';
-import { CHAPTERS } from '../../story/chapters';
 import { creditsRows } from '../ui/creditsSource';
 import { openConfirm } from '../ui/ConfirmDialog';
 import { displayFontStack } from '../ui/fonts';
@@ -227,7 +227,7 @@ export interface TitlePanels {
   settings: typeof openSettingsPanel;
   chapters: typeof openChapterSelect;
   credits: typeof openCreditsPanel;
-  factBook?: typeof openFactBookPanel;
+  factBook: typeof openFactBookPanel;
 }
 
 export interface TitleControllerDeps {
@@ -342,10 +342,11 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
         });
       },
       onFactBook: () => {
+        const d2 = deps.director();
+        if (!d2) return;
         closeOpen();
-        const open2 = panels.factBook ?? openFactBookPanel;
-        open = open2(doc, host, {
-          groups: factBook(CHAPTERS, deps.director()?.state ?? { completedChapters: [] }),
+        open = panels.factBook(doc, host, {
+          groups: factBook(CHAPTERS, d2.state),
           onClose: () => {
             open = null;
           },

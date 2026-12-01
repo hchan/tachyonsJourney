@@ -11,7 +11,7 @@ const TAG_LABELS: Record<FactTag, string> = {
 const TAG_HINTS: Record<FactTag, string> = {
   established: 'Scientists have tested this many times.',
   'best-idea': 'The best explanation we have so far.',
-  'what-if': 'An imaginative question, not a known fact.',
+  'what-if': 'A fun what-if question, not a known fact.',
 };
 
 /** Visible tier label for a fact tag (content-science rule). */

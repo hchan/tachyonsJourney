@@ -1,14 +1,16 @@
 import type { FactBookChapter } from '../../core/factBook';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
-import { tagHint, tagLabel } from './FactCardView';
+import { tagLabel } from './FactCardView';
 
 /** Fact book dialog. DOM only: takes the grouped cards, shows each with its tier in words. */
 
 export const FACT_BOOK_TEXT = {
   title: 'Fact book',
-  intro: 'The facts you have found, chapter by chapter.',
-  empty: 'Finish a chapter to fill your Fact book!',
-  listLabel: 'Fact book cards',
+  intro: 'Every fact you have found, chapter by chapter.',
+  legend:
+    'Established: tested many times. Best idea: our best guess so far. What if: a fun question, not a known fact.',
+  empty: 'Finish a chapter to start filling your Fact book!',
+  listLabel: 'Your facts',
   close: 'Close',
 } as const;
 
@@ -74,6 +76,9 @@ export function openFactBookPanel(
     const intro = doc.createElement('p');
     intro.textContent = FACT_BOOK_TEXT.intro;
     scroller.appendChild(intro);
+    const legend = doc.createElement('p');
+    legend.textContent = FACT_BOOK_TEXT.legend;
+    scroller.appendChild(legend);
     for (const g of opts.groups) {
       const section = doc.createElement('section');
       const h3 = doc.createElement('h3');
@@ -87,7 +92,7 @@ export function openFactBookPanel(
         name.textContent = card.title;
         const tag = doc.createElement('p');
         // The tier is words, never colour only.
-        tag.textContent = `${tagLabel(card.tag)}: ${tagHint(card.tag)}`;
+        tag.textContent = tagLabel(card.tag);
         const body = doc.createElement('p');
         body.textContent = card.body;
         li.appendChild(name);
@@ -115,7 +120,7 @@ export function openFactBookPanel(
     cleanups.length = 0;
     root.remove();
     opts.onClose();
-    previous?.focus?.();
+    if (previous?.isConnected) previous.focus?.();
   };
 
   listen(button, 'click', close);

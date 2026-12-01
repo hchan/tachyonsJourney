@@ -62,6 +62,10 @@ describe('FactCardView hint', () => {
     }
   });
 
+  it('words the what-if hint kindly', () => {
+    expect(tagHint('what-if')).toBe('A fun what-if question, not a known fact.');
+  });
+
   it('gives each card a stable unique id and removes it on destroy', () => {
     const one = mount();
     const two = mount();

@@ -334,6 +334,30 @@ describe('title save controls', () => {
     expect(b.closes[0]).toHaveBeenCalledOnce();
   });
 
+  it('does not open an empty Fact book when there is no Director', () => {
+    const opened: unknown[] = [];
+    const ctl = createTitleController({
+      doc: fakeDoc,
+      host: new FakeEl('div') as unknown as HTMLElement,
+      director: () => undefined,
+      storage: undefined,
+      osPrefersReduced: () => false,
+      panels: {
+        confirm: vi.fn(),
+        settings: vi.fn(),
+        chapters: vi.fn(),
+        credits: vi.fn(),
+        factBook: ((_d: unknown, _h: unknown, o: unknown) => {
+          opened.push(o);
+          return { root: new FakeEl('div'), close: vi.fn() };
+        }) as never,
+      },
+    });
+    const b = ctl.dom.buttons.find((x) => x.textContent === 'Fact book') as unknown as FakeEl;
+    b.listeners.get('click')?.();
+    expect(opened).toHaveLength(0);
+  });
+
   it('restarting twice leaves one Credits button and no listeners behind', () => {
     const host = new FakeEl('div');
     const ctls = [0, 1, 2].map(() => {
