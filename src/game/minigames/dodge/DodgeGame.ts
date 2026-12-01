@@ -218,7 +218,6 @@ export class DodgeGame extends MiniGameScene {
 
   /** Readable text is DOM text (screen readers, zoom), not canvas text. */
   private buildDom(): void {
-    const parent = this.game.canvas.parentElement ?? document.body;
     const root = document.createElement('div');
     root.setAttribute('data-dodge-ui', '');
     root.style.cssText =
@@ -238,7 +237,7 @@ export class DodgeGame extends MiniGameScene {
     this.retryBtn = mk('Try again', () => this.retry());
     this.skipBtn = mk('Skip', () => this.skip());
     root.append(msg, this.retryBtn, this.skipBtn);
-    parent.append(this.trackDom(root));
+    this.mountOverlay(root);
     this.msg = msg;
   }
 
