@@ -2,7 +2,7 @@
 id: T-0051
 title: Mini-game: find Garry by wavelength (ch4)
 kind: feature
-status: ready
+status: done
 chapter: ch04
 parent: T-0046
 size: S
