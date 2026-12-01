@@ -33,3 +33,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Game: StoryScene (T-0023).
 - Game: TitleScene (T-0022).
 - Game: Director wired into main; Big Bang reports via the Director.
+- Game: StoryScene shows beats in the dialogue box (T-0023).
