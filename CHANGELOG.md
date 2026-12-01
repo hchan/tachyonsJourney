@@ -112,3 +112,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - GPU PC preflight and CLI preflight verb
 - Sound settings data: soundOn, musicOn, effectsOn, volume; old-save migration
 - docs/NO-GAME-OVER.md matches the erase confirm and Menu button
+- Pure ?minigame=chNN parser (wiring is T-0234)
