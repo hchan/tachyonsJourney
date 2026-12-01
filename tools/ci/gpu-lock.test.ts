@@ -4,7 +4,14 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { classifyLockExit, GPU_LANE_LOCK, lockedScript, profileDir } from '../gpu/pc-lock.ts';
+import {
+  classifyLockExit,
+  GPU_LANE_LOCK,
+  GPU_UTIL_CEILING,
+  lockedScript,
+  profileDir,
+  VRAM_FREE_FLOOR_MIB,
+} from '../gpu/pc-lock.ts';
 
 describe('lockedScript text', () => {
   const s = lockedScript('echo hi', { runId: 'r1' });
@@ -22,6 +29,13 @@ describe('lockedScript text', () => {
     assert.ok(s.includes('exit 76') && s.includes('exit 75'));
     assert.ok(s.includes('3670016') && s.includes('<= 20') && s.includes('sleep 5'));
     assert.ok(s.includes('/proc/loadavg') && s.includes('MemAvailable'));
+  });
+  it('queries nvidia-smi with the fixed constants', () => {
+    assert.equal(GPU_UTIL_CEILING, 30);
+    assert.equal(VRAM_FREE_FLOOR_MIB, 2048);
+    assert.ok(s.includes('--query-gpu=utilization.gpu,memory.used,memory.total'));
+    assert.ok(s.includes('--format=csv,noheader,nounits'));
+    assert.ok(s.includes('nvidia-smi /usr/lib/wsl/lib/nvidia-smi'));
   });
   it('has no tte-offload reference and not the preflight file', () => {
     assert.ok(!s.includes('tte-offload'));
@@ -45,11 +59,22 @@ describe('profileDir and classify', () => {
     assert.equal(classifyLockExit(0), null);
   });
   it('says which guard held us', () => {
+    const gpu = classifyLockExit(75, ['TJ_BUSY 3.0 8000000 85 9000']);
+    assert.equal(gpu?.guard, 'gpu');
+    assert.equal(gpu?.detail, 'gpu 85% > 30%');
+    const vram = classifyLockExit(75, ['TJ_BUSY 3.0 8000000 10 900']);
+    assert.equal(vram?.guard, 'gpu');
+    assert.equal(vram?.detail, 'vram free 900 MiB < 2048 MiB');
+    const idle = classifyLockExit(75, ['TJ_BUSY 60.0 1000 5 9000']);
+    assert.equal(idle?.guard, 'memory');
     const load = classifyLockExit(75, ['TJ_BUSY 28.5 8000000']);
     assert.equal(load?.guard, 'load');
-    assert.equal(load?.detail, 'load 28.5 > 20');
-    assert.equal(classifyLockExit(75, ['TJ_BUSY 28.0 8000000'])?.detail, 'load 28 > 20');
-    const mem = classifyLockExit(75, ['TJ_BUSY 0.5 1000']);
+    assert.equal(load?.detail, 'load 28.5 > 20 (no nvidia-smi, load fallback)');
+    assert.equal(
+      classifyLockExit(75, ['TJ_BUSY 28.0 8000000 - -'])?.detail,
+      'load 28 > 20 (no nvidia-smi, load fallback)',
+    );
+    const mem = classifyLockExit(75, ['TJ_BUSY 0.5 1000 - -']);
     assert.equal(mem?.guard, 'memory');
     assert.equal(mem?.detail, 'memory 1000 kB < 3670016 kB');
     const lane = classifyLockExit(77);
@@ -84,7 +109,20 @@ describe('lockedScript under local bash (fake HOME, fake proc, flock shim)', () 
   });
   after(() => rmSync(dir, { recursive: true, force: true }));
 
-  const run = (opts: { hour: number; load?: string; mem?: number; waitS?: number }) => {
+  const run = (opts: {
+    hour: number;
+    load?: string;
+    mem?: number;
+    waitS?: number;
+    /** nvidia-smi stdout; undefined = no nvidia-smi on this machine. */
+    smi?: string;
+  }) => {
+    const smiPath = join(bin, 'nvidia-smi');
+    rmSync(smiPath, { force: true });
+    if (opts.smi !== undefined) {
+      writeFileSync(smiPath, `#!/bin/bash\necho "${opts.smi}"\n`);
+      chmodSync(smiPath, 0o755);
+    }
     writeFileSync(join(proc, 'loadavg'), `${opts.load ?? '0.50'} 0.4 0.3 1/200 99\n`);
     writeFileSync(join(proc, 'meminfo'), `MemAvailable:   ${opts.mem ?? 8000000} kB\n`);
     const script = lockedScript('echo hi', {
@@ -92,6 +130,7 @@ describe('lockedScript under local bash (fake HOME, fake proc, flock shim)', () 
       waitS: opts.waitS,
       hour: opts.hour,
       procDir: proc,
+      smiBin: opts.smi === undefined ? '' : smiPath,
     });
     return spawnSync('/bin/bash', ['-c', script], {
       encoding: 'utf8',
@@ -109,13 +148,34 @@ describe('lockedScript under local bash (fake HOME, fake proc, flock shim)', () 
     assert.equal(run({ hour: 23 }).status, 76);
     assert.equal(run({ hour: 3 }).status, 76);
   });
-  it('exits 75 when load or memory guard times out', () => {
+  it('without nvidia-smi falls back to the load and memory checks', () => {
     const l = run({ hour: 12, load: '21.0', waitS: 0 });
     assert.equal(l.status, 75);
-    assert.ok(l.stdout.includes('TJ_BUSY 21.0 8000000'));
+    assert.ok(l.stdout.includes('TJ_BUSY 21.0 8000000 - -'));
     const m = run({ hour: 12, mem: 1000, waitS: 0 });
     assert.equal(m.status, 75);
-    assert.ok(m.stdout.includes('TJ_BUSY 0.50 1000'));
+    assert.ok(m.stdout.includes('TJ_BUSY 0.50 1000 - -'));
+  });
+  it('high CPU load with an idle GPU passes', () => {
+    assert.equal(run({ hour: 12, load: '58.0', smi: '5, 1000, 8188', waitS: 0 }).status, 0);
+  });
+  it('a busy GPU (util 85) is refused with guard gpu', () => {
+    const r = run({ hour: 12, load: '1.0', smi: '85, 1000, 8188', waitS: 0 });
+    assert.equal(r.status, 75);
+    assert.ok(r.stdout.includes('TJ_BUSY 1.0 8000000 85 7188'));
+    assert.equal(classifyLockExit(75, r.stdout.split('\n'))?.guard, 'gpu');
+  });
+  it('low free VRAM is refused', () => {
+    const r = run({ hour: 12, smi: '5, 7288, 8188', waitS: 0 });
+    assert.equal(r.status, 75);
+    assert.equal(
+      classifyLockExit(75, r.stdout.split('\n'))?.detail,
+      'vram free 900 MiB < 2048 MiB',
+    );
+  });
+  it('unparseable nvidia-smi output falls back to load', () => {
+    assert.equal(run({ hour: 12, smi: 'garbage', waitS: 0 }).status, 0);
+    assert.equal(run({ hour: 12, load: '30.0', smi: 'garbage', waitS: 0 }).status, 75);
   });
   it('passes at load 19.0', () => {
     assert.equal(run({ hour: 12, load: '19.0', waitS: 0 }).status, 0);

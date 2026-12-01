@@ -15,7 +15,7 @@ export interface Browser {
   pageUrl: string;
   browserHost: BrowserHost;
   fallbackReason?: string;
-  /** Why the PC refused, e.g. `PC busy: load 28 > 20`; only with some fallback reasons. */
+  /** Why the PC refused, e.g. `PC busy: gpu 85% > 30%`; only with some fallback reasons. */
   fallbackDetail?: string;
   webglRenderer?: string;
   /** PC only: true once the remote sessions have exited. Absent means never dropped. */
@@ -119,7 +119,11 @@ export async function acquireBrowser(deps: AcquireDeps): Promise<Browser> {
         : await deps.launchRemote(cfg);
   } catch (e) {
     if (deps.mode === 'remote') throw e;
-    return local(deps, reasonOf(e), e instanceof RemoteChromeError && e.detail !== undefined ? e.message : undefined);
+    return local(
+      deps,
+      reasonOf(e),
+      e instanceof RemoteChromeError && e.detail !== undefined ? e.message : undefined,
+    );
   }
 
   let renderer: string;
@@ -136,7 +140,12 @@ export async function acquireBrowser(deps: AcquireDeps): Promise<Browser> {
       throw new RemoteChromeError('CHROME_FAILED', 'The GPU PC browser uses a software renderer.');
     return local(deps, 'SOFTWARE_RENDERER');
   }
-  const pc: Browser = { chrome: handle, pageUrl: handle.pageUrl, browserHost: 'pc', webglRenderer: renderer };
+  const pc: Browser = {
+    chrome: handle,
+    pageUrl: handle.pageUrl,
+    browserHost: 'pc',
+    webglRenderer: renderer,
+  };
   const dropped = (handle as MaybeDropAware).isDropped;
   if (typeof dropped === 'function') pc.isDropped = () => dropped.call(handle);
   return pc;

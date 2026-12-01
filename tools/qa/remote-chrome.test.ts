@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -179,8 +187,9 @@ test('PC_BUSY carries which guard stopped the run; QUIET_HOURS keeps its message
   assert.equal(lane.code, 'PC_BUSY');
   assert.equal(lane.detail, 'GPU lane held by another job');
   assert.equal(lane.message, 'PC busy: GPU lane held by another job');
-  const load = await run(['TJ_BUSY 28.0 9000000', 'TJ_EXIT 75']);
-  assert.equal(load.detail, 'load 28 > 20');
+  const gpu = await run(['TJ_BUSY 28.0 9000000 85 9000', 'TJ_EXIT 75']);
+  assert.equal(gpu.detail, 'gpu 85% > 30%');
+  assert.equal(gpu.message, 'PC busy: gpu 85% > 30%');
   const quiet = await run(['TJ_EXIT 76']);
   assert.equal(quiet.code, 'QUIET_HOURS');
   assert.equal(quiet.detail, undefined);
@@ -268,7 +277,9 @@ test('the hold is bounded on the PC and children do not inherit the lock fds', a
   await launchRemoteChrome(base(f));
   const s = innerOf(f);
   assert.ok(s.includes('MAX_HOLD_S=1800'));
-  assert.ok(s.trimEnd().endsWith('timeout "$MAX_HOLD_S" cat <&3 >/dev/null 9>&- &\nHOLD=$!\nwait "$HOLD"'));
+  assert.ok(
+    s.trimEnd().endsWith('timeout "$MAX_HOLD_S" cat <&3 >/dev/null 9>&- &\nHOLD=$!\nwait "$HOLD"'),
+  );
   assert.ok(/setsid google-chrome [^\n]* 9>&- [^\n]*&\n/.test(s));
   assert.ok(/setsid python3 [^\n]* 9>&- /.test(s));
 });
@@ -288,10 +299,12 @@ test('the trap sends TERM, polls kill -0 for a bounded time, sends KILL, then re
   assert.ok(s.includes('tj_alive() { kill -0 -- -"$1"'));
   const iLoop = s.indexOf('seq 1 100');
   const iKill = s.indexOf('kill -KILL -- -"$1"');
-  const iTrap = s.indexOf("trap 'c=$?; [ -n \"$HOLD\" ]");
+  const iTrap = s.indexOf('trap \'c=$?; [ -n "$HOLD" ]');
   assert.ok(s.slice(iTrap, s.indexOf('\n', iTrap)).includes('kill "$HOLD"'));
   const iRm = s.indexOf('rm -rf "$P"', iTrap);
-  assert.ok(iTerm > 0 && iPoll > iTerm && iLoop > iTerm && iKill > iPoll && iTrap > iKill && iRm > iTrap);
+  assert.ok(
+    iTerm > 0 && iPoll > iTerm && iLoop > iTerm && iKill > iPoll && iTrap > iKill && iRm > iTrap,
+  );
   const trap = s.slice(iTrap, s.indexOf('\n', iTrap));
   assert.ok(trap.indexOf('tj_stop "$CP"') < trap.indexOf('tj_stop "$HP"'));
   assert.ok(trap.indexOf('tj_stop "$HP"') < trap.indexOf('rm -rf "$P"'));
@@ -337,7 +350,12 @@ test('a bad runId rejects CHROME_FAILED', async () => {
 });
 
 /** Fake HOME with shim chrome, python3 and setsid on PATH; the inner script runs under local bash. */
-function rig(probeOk: boolean): { home: string; env: NodeJS.ProcessEnv; runId: string; done: () => void } {
+function rig(probeOk: boolean): {
+  home: string;
+  env: NodeJS.ProcessEnv;
+  runId: string;
+  done: () => void;
+} {
   const scratch = join(homedir(), '.scratch');
   mkdirSync(scratch, { recursive: true });
   const home = mkdtempSync(join(scratch, 'tj-rc-test-'));
@@ -462,7 +480,7 @@ test('under local bash a closed stdout reader after TJ_LOCKED kills the shims an
       writeFileSync(join(bin, name), `#!/bin/bash\n${body}\n`);
       chmodSync(join(bin, name), 0o755);
     };
-    // The load guard reads /proc, which a laptop lacks: fake the readers and the lock.
+    // The load fallback guard reads /proc, which a laptop lacks: fake the readers and the lock.
     shim('flock', 'exit 0');
     shim('cut', 'echo 0');
     shim('awk', 'case "$*" in *MemAvailable*) echo 99999999;; *) exit 0;; esac');
@@ -472,7 +490,12 @@ test('under local bash a closed stdout reader after TJ_LOCKED kills the shims an
     // resets it (as sshd does) before bash starts.
     const child = spawn(
       'bash',
-      ['-c', `perl -e '$SIG{PIPE}="DEFAULT"; exec "bash","-c",$ARGV[0]' "$1" | head -n 1`, 'x', script],
+      [
+        '-c',
+        `perl -e '$SIG{PIPE}="DEFAULT"; exec "bash","-c",$ARGV[0]' "$1" | head -n 1`,
+        'x',
+        script,
+      ],
       { env: r.env, stdio: ['pipe', 'pipe', 'pipe'] },
     );
     const exited = new Promise<void>((res) => child.once('exit', () => res()));
@@ -485,14 +508,16 @@ test('under local bash a closed stdout reader after TJ_LOCKED kills the shims an
     try {
       await Promise.race([
         exited,
-        new Promise((_, rej) => setTimeout(() => rej(new Error('script outlived its reader')), 40_000)),
+        new Promise((_, rej) =>
+          setTimeout(() => rej(new Error('script outlived its reader')), 40_000),
+        ),
       ]);
       await new Promise((res) => setTimeout(res, 500));
       assert.ok(out.includes('TJ_LOCKED'), out + err);
       for (const f of ['chrome.pid', 'python.pid']) {
         const p = join(r.home, f);
         assert.ok(existsSync(p), `${f} written: ${err}`);
-        assert.ok(!alive(Number(readFileSync(p, "utf8"))), `${f} alive; out=${out} err=${err}`);
+        assert.ok(!alive(Number(readFileSync(p, 'utf8'))), `${f} alive; out=${out} err=${err}`);
       }
       assert.ok(!existsSync(join(r.home, 'tj-qa', r.runId)));
     } finally {
