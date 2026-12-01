@@ -2,7 +2,7 @@
 id: T-0272
 title: Photosensitivity guard test
 kind: test
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet
