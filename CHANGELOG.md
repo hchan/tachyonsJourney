@@ -373,3 +373,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The title screen has an "Explore the universe" button that opens the cosmic calendar, the discoveries list and the Word book. (T-0464)
 - Added a test that guards chapter flow: art, retry hints, and what follows each mini-game. (T-0470)
 - Chapters 3 and 4 now end with a short story beat after the mini-game, where Garry gets free and then is found. (T-0487)
+- Every mini-game is now checked by a shared test that reduced motion stops its movement tweens, live and from the start. (T-0484)
