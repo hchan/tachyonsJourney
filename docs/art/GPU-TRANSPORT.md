@@ -8,29 +8,29 @@ No real host, IP, user name, key path or token appears in this repo, in this pag
 
 A small Node CLI and library. It talks to the PC with the system `ssh` command and runs everything inside a WSL distro on that PC. It has no runtime dependencies and makes no network call except that ssh connection.
 
-| File | Role |
-|---|---|
-| `tools/gpu/config.ts` | Loads the config (section 2) |
-| `tools/gpu/errors.ts` | `GpuError` and its exit codes |
-| `tools/gpu/transport.ts` | `Transport` contract (`exec`, `put`, `get`), `TransportError`, exit classification |
-| `tools/gpu/transport-ssh.ts` | `SshTransport`: builds the ssh argv and runs it |
-| `tools/gpu/transport-mock.ts` | `MockTransport` for tests: fake files, timeouts, ssh exit 255; never connects |
-| `tools/gpu/wsl.ts` | One-line WSL command builder and UTF-16 output decoder |
-| `tools/gpu/job.ts` | `JobSpec`, validation, deny-list, job id |
-| `tools/gpu/preflight.ts` | The six readiness checks |
-| `tools/gpu/runner.ts` | Push, start, wait, pull; the local queue and `drain` |
-| `tools/gpu/redact.ts` | Output redaction |
-| `tools/gpu/cli.ts` | The `preflight`, `run` and `drain` verbs |
+| File                          | Role                                                                               |
+| ----------------------------- | ---------------------------------------------------------------------------------- |
+| `tools/gpu/config.ts`         | Loads the config (section 2)                                                       |
+| `tools/gpu/errors.ts`         | `GpuError` and its exit codes                                                      |
+| `tools/gpu/transport.ts`      | `Transport` contract (`exec`, `put`, `get`), `TransportError`, exit classification |
+| `tools/gpu/transport-ssh.ts`  | `SshTransport`: builds the ssh argv and runs it                                    |
+| `tools/gpu/transport-mock.ts` | `MockTransport` for tests: fake files, timeouts, ssh exit 255; never connects      |
+| `tools/gpu/wsl.ts`            | One-line WSL command builder and UTF-16 output decoder                             |
+| `tools/gpu/job.ts`            | `JobSpec`, validation, deny-list, job id                                           |
+| `tools/gpu/preflight.ts`      | The six readiness checks                                                           |
+| `tools/gpu/runner.ts`         | Push, start, wait, pull; the local queue and `drain`                               |
+| `tools/gpu/redact.ts`         | Output redaction                                                                   |
+| `tools/gpu/cli.ts`            | The `preflight`, `run` and `drain` verbs                                           |
 
 ## 2. Config
 
 The config has exactly three values:
 
-| Key | Env variable | Meaning |
-|---|---|---|
-| `alias` | `TJ_GPU_HOST` | An ssh host alias (a name from the owner's `~/.ssh/config`), for example `<gpu-host-alias>`. Never a real address. |
-| `distro` | `TJ_GPU_DISTRO` | The WSL distro name, for example `<wsl-distro>` |
-| `mode` | `TJ_GPU_MODE` | `direct` or `queued` (section 5) |
+| Key      | Env variable    | Meaning                                                                                                            |
+| -------- | --------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `alias`  | `TJ_GPU_HOST`   | An ssh host alias (a name from the owner's `~/.ssh/config`), for example `<gpu-host-alias>`. Never a real address. |
+| `distro` | `TJ_GPU_DISTRO` | The WSL distro name, for example `<wsl-distro>`                                                                    |
+| `mode`   | `TJ_GPU_MODE`   | `direct` or `queued` (section 5)                                                                                   |
 
 The real host name, user and key live only in the owner's `~/.ssh/config`. ssh is run with `BatchMode=yes` and `IdentitiesOnly=yes`, so it never prompts and uses only the key that config names.
 
@@ -74,15 +74,15 @@ There are no `package.json` script aliases for these verbs yet `(planned)`. Any 
 
 ### Exit codes
 
-| Code | Meaning | Where it comes from |
-|---|---|---|
-| 0 | Done, all checks passed, or the job was queued because the PC is unreachable | all verbs |
-| 2 | A preflight check failed, the job exited non-zero, a sha256 check failed, or the GPU lane refused the job | preflight, run, drain |
-| 94 | The PC is unreachable (ssh gave up with 255) | preflight, run, drain |
-| 97 | Not set up: a config key is missing | config |
-| 98 | Unsafe config file (loose mode, tracked, or not gitignored) | config |
-| 99 | Bad config, bad usage, bad job spec, or any unexpected error | config, cli, job |
-| 124 | Timeout (an ssh call or a job phase ran too long) | transport, runner |
+| Code | Meaning                                                                                                   | Where it comes from   |
+| ---- | --------------------------------------------------------------------------------------------------------- | --------------------- |
+| 0    | Done, all checks passed, or the job was queued because the PC is unreachable                              | all verbs             |
+| 2    | A preflight check failed, the job exited non-zero, a sha256 check failed, or the GPU lane refused the job | preflight, run, drain |
+| 94   | The PC is unreachable (ssh gave up with 255)                                                              | preflight, run, drain |
+| 97   | Not set up: a config key is missing                                                                       | config                |
+| 98   | Unsafe config file (loose mode, tracked, or not gitignored)                                               | config                |
+| 99   | Bad config, bad usage, bad job spec, or any unexpected error                                              | config, cli, job      |
+| 124  | Timeout (an ssh call or a job phase ran too long)                                                         | transport, runner     |
 
 A queued job returns 0 on purpose: nothing failed, the work is parked. Check the output line (`job queued`) to tell it from a finished job.
 
@@ -90,12 +90,12 @@ A queued job returns 0 on purpose: nothing failed, the work is parked. Check the
 
 A job spec is JSON with four fields:
 
-| Field | Type | Rule |
-|---|---|---|
-| `stage` | string | Lowercase letters and digits, starts with a letter, at most 24 characters (for example `concept`) |
-| `command` | list of strings | An argv, run without a shell. No shell characters. The program must not be on the deny-list. Arguments that are not flags must be relative paths without `..`. |
-| `inputs` | list of `{ path, content }` | Text files uploaded before the run. `path` is relative and stays inside the input directory. Optional, defaults to empty. |
-| `outputs` | list of relative paths | Files to pull back. At least one. |
+| Field     | Type                        | Rule                                                                                                                                                           |
+| --------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stage`   | string                      | Lowercase letters and digits, starts with a letter, at most 24 characters (for example `concept`)                                                              |
+| `command` | list of strings             | An argv, run without a shell. No shell characters. The program must not be on the deny-list. Arguments that are not flags must be relative paths without `..`. |
+| `inputs`  | list of `{ path, content }` | Text files uploaded before the run. `path` is relative and stays inside the input directory. Optional, defaults to empty.                                      |
+| `outputs` | list of relative paths      | Files to pull back. At least one.                                                                                                                              |
 
 The deny-list covers shells (`sh`, `bash`, `zsh`, `dash`, `fish`), `eval`, `exec`, `env`, privilege tools (`sudo`, `su`, `doas`), destructive tools (`rm`, `rmdir`, `mv`, `dd`, `mkfs`, `chmod`, `chown`), process and power control (`kill`, `pkill`, `killall`, `shutdown`, `reboot`, `halt`, `poweroff`), `mount`, `umount`, network tools (`curl`, `wget`, `nc`, `ncat`, `ssh`, `scp`, `sftp`, `rsync`, `ftp`) and `git`. `job.ts` is the source of truth.
 
@@ -108,8 +108,8 @@ State for each job lives on the Mac in `~/.scratch/tj-art/<job-id>/state.json` (
 A run goes through these phases; each one is skipped if `state.json` says it is done, so a crash resumes at the right place:
 
 1. push: upload each input to `tj-art/<job-id>/in/` under the WSL home. Limit 5 minutes.
-2. start: add the command to the PC's `gpu` group in `pueue` (the lane that runs one job at a time), under `flock` so two copies of one job cannot overlap. The command writes its exit code to `tj-art/<job-id>/exit`. If the `pueue add` call exits non-zero, the run stops with exit 2 (`the GPU lane refused the job`).
-3. wait: poll the exit file every 5 seconds with a Node timer. Limit 2 hours; on expiry exit 124.
+2. start: add the command to the PC's `gpu` group in `pueue` (the lane that runs one job at a time), under two `flock -o` locks, taken in this order: a per-job lock (`tj-art/<job-id>/lock`, so two copies of one job cannot overlap), then the shared GPU-lane lock `$HOME/.tj-gpu-lane.lock` (so an art job and a QA browser never use the GPU at once; section 9). `-o` closes the lock descriptor for the child, so only the flock process holds it. The wait for the lane has no timeout of its own. Instead the job's deadline (step 3) is the 2-hour run limit plus the longest a QA session may hold the lane (30 minutes, `LANE_MAX_HOLD_S`), so waiting behind QA never makes a healthy job time out. The command writes its exit code to `tj-art/<job-id>/exit`. If the `pueue add` call exits non-zero, the run stops with exit 2 (`the GPU lane refused the job`).
+3. wait: poll the exit file every 5 seconds with a Node timer. Limit 2 hours plus 30 minutes for the lane wait; on expiry exit 124.
 4. pull: for each output, take the remote sha256, download, and compare. Up to 3 tries per file; a mismatch after that is exit 2 (`output failed its sha256 check`). A job that exited non-zero is exit 2 and nothing is pulled.
 
 Modes:
@@ -129,14 +129,16 @@ The local queue: when the preflight finds the PC unreachable (94), `run` writes 
 
 The preflight first runs `true` on the PC. If that fails, it stops with exit 94. Otherwise it runs these checks and exits 0 if all pass or 2 if any fails:
 
-| Check | Passes when |
-|---|---|
-| `reachable` | the PC answers |
-| `wsl` | `uname -s` inside the distro says Linux |
-| `gpu` | `nvidia-smi` shows a GPU with at least 7000 MiB free |
-| `disk` | at least 40 GB free in the WSL home |
-| `python` | `python3` is version 3.10 or newer |
-| `lock` | no `.tj-gpu.lock` file in direct mode (always passes in queued mode) |
+| Check       | Passes when                                                          |
+| ----------- | -------------------------------------------------------------------- |
+| `reachable` | the PC answers                                                       |
+| `wsl`       | `uname -s` inside the distro says Linux                              |
+| `gpu`       | `nvidia-smi` shows a GPU with at least 7000 MiB free                 |
+| `disk`      | at least 40 GB free in the WSL home                                  |
+| `python`    | `python3` is version 3.10 or newer                                   |
+| `lock`      | no `.tj-gpu.lock` file in direct mode (always passes in queued mode) |
+
+The `.tj-gpu.lock` file checked here belongs to the preflight and is separate from the GPU-lane lock `$HOME/.tj-gpu-lane.lock` that art jobs and QA runs take (sections 5 and 9). Holding one does not hold the other.
 
 Every message is a fixed string. Remote output is never echoed, because it could hold a host, user or path.
 
@@ -165,11 +167,11 @@ Raw ssh stderr is never printed. Only the message of a thrown error is kept, and
 
 1. The laptop builds into `<out>/dist` and packs it with `tar` into a tarball in `~/.scratch/`, deleted afterwards.
 2. `SshTransport.put` uploads the tarball to `tj-qa/<runId>/dist.tgz` under the WSL home.
-3. One long-lived ssh session (`tunnel.ts`) runs a bash script in WSL. The script waits for the guards and both locks (section below), unpacks the build, serves it with `python3 -m http.server` on loopback (port 18080), and starts Linux Chrome headless with `GALLIUM_DRIVER=d3d12` and ANGLE on GL, so WebGL runs on the GPU through the Mesa d3d12 driver. It prints `TJ_CDP <port>` and `TJ_READY`.
+3. One long-lived ssh session (`tunnel.ts`) runs a bash script in WSL. The script waits for the guards and the GPU-lane lock (section below), unpacks the build, serves it with `python3 -m http.server` on loopback (port 18080), and starts Linux Chrome headless with `GALLIUM_DRIVER=d3d12` and ANGLE on GL, so WebGL runs on the GPU through the Mesa d3d12 driver. It prints `TJ_CDP <port>` and `TJ_READY`.
 4. A second ssh session forwards a free laptop port on loopback to Chrome's DevTools port on the PC. The suites talk CDP through that port and load the page from the PC's loopback server.
 5. `qa` reads the WebGL renderer. A software renderer closes the PC browser and falls back (auto) or fails (`--remote`).
 
-The PC holds Chrome and the locks until the laptop ends the session, or at most 30 minutes (1800 s) after `TJ_READY`.
+The PC holds Chrome and the lane lock until the laptop ends the session, or at most 30 minutes (1800 s) after `TJ_READY`.
 
 ### Cleanup on every path
 
@@ -179,12 +181,14 @@ The script's `EXIT` trap runs on normal end, on error, and on `TERM`, `HUP` or `
 
 The PC is also used by another repo (tamingTheElements). These rules are in `pc-lock.ts` and are not optional:
 
-- Both of its lane locks are taken, `short.lock` then `full.lock` under `$HOME/tte-offload/locks`, with `flock` and a bounded wait (600 s by default). A timeout is `PC_BUSY`.
-- No runs from 23:00 to 07:00 on the PC's clock. That is `QUIET_HOURS` and never waits.
-- Load guard: it waits while the one-minute load average is above 10, and while available memory is under 3670016 kB (3.5 GiB). A timeout is `PC_BUSY`.
+- QA takes one lock, `$HOME/.tj-gpu-lane.lock` in the WSL home, with `flock` and a bounded wait (600 s by default). Our art jobs take the same file (`flock -o`, section 5), so a QA browser and an art job never run on the GPU together. A timeout exits 77 (`PC_BUSY`, detail `GPU lane held by another job`).
+- QA no longer takes tamingTheElements' `short.lock` and `full.lock`. Its CPU lanes are now protected only by the load and memory guards below, not by a lock.
+- No runs from 23:00 to 07:00 on the PC's clock. That is `QUIET_HOURS` (exit 76) and never waits.
+- Load guard: it waits while the one-minute load average is above 20, and while available memory is under 3670016 kB (3.5 GiB). A timeout exits 75 (`PC_BUSY`). The memory floor and the quiet hours are unchanged.
+- Exit 75 and 77 carry a fixed detail line, never a host: `PC busy: load 28 > 20` (load), `PC busy: memory <kB> kB < 3670016 kB` (memory), `PC busy: GPU lane held by another job` (lane) or `PC busy: GPU PC guard busy` (75 with no reading). The detail reaches the `browser:` line and `report.json` (see [TESTING.md](../TESTING.md)).
 - The Chrome profile and the unpacked site live in `$HOME/tj-qa/<runId>`, outside `tte-offload`, whose own cleanup kills processes by profile path.
 - Only our own processes are stopped: the script signals the process groups it started, by PID. It never uses `pkill` or a name match.
-- The lock descriptors are closed for the children (`8>&- 9>&-`), so only the script holds the locks and they free the moment it ends.
+- The lock descriptor is closed for the children (`9>&-`), so only the script holds the lane lock and it frees the moment it ends.
 - Each run id is `qa-<pid>-<time>`, so two runs never share a folder.
 
 ### Setup
