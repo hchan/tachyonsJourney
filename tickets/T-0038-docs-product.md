@@ -2,7 +2,7 @@
 id: T-0038
 title: Docs: GAME-DESIGN, AUDIENCE, VOICE, ENDINGS, ACCESSIBILITY (drafts for owner decisions)
 kind: docs
-status: draft
+status: done
 chapter: all
 parent: none
 size: L

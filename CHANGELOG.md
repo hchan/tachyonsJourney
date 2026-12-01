@@ -52,3 +52,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - CI: dependabot, PR template, docs-links workflow (T-0011).
 - Game: stop Title when the Director starts a step; headless walk (T-0064).
 - Docs: ARCHITECTURE and THREE-BRIDGE (T-0037).
+- Docs: product docs GAME-DESIGN, AUDIENCE, ACCESSIBILITY, VOICE, ENDINGS (drafts, T-0038).
