@@ -91,6 +91,9 @@ export function defaultTimeoutMs(lockWaitS: number = DEFAULT_LOCK_WAIT_S): numbe
   return (2 * lockWaitS + TAR_STEP_S + CHROME_START_S + PROBE_LOOP_S + 30) * 1000;
 }
 
+/** Browser QA also waits for the PC's 1-minute load to be at most this fraction of its cores. */
+export const QA_CPU_FRACTION = 0.75;
+
 /** The bash that runs under the lock: serve dist, start Chrome on the GPU, hold, clean up. */
 export function innerScript(
   runId: string,
@@ -169,7 +172,9 @@ export function remoteScript(
   const P = profileDir(runId);
   const lock = lockedScript(
     innerScript(runId, httpPort, maxHoldS),
-    waitS === undefined ? { runId } : { runId, waitS },
+    waitS === undefined
+      ? { runId, cpuFraction: QA_CPU_FRACTION }
+      : { runId, waitS, cpuFraction: QA_CPU_FRACTION },
   );
   // The real Session has no exit code, so the script reports it; the inner trap replaces this one.
   // It also removes the run folder, so a busy-PC or quiet-hours exit leaves nothing behind.

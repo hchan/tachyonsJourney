@@ -319,3 +319,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - New ASSET-PIPELINE doc describes how an approved GLB is checked, imported and loaded, and GPU-ART now lists the proposed budgets (owner to confirm). (T-0170)
 - Chapters 2 to 4 now name their 3D backdrop and cast (nebula with Harry and Helen, star core with Garry, galaxies with green Garry). (T-0428)
 - Added the pure rules for the singularity spin-pair game: copy then mirror rounds, gentle mode, and a free replay before a miss. (T-0421)
+- Browser QA on the GPU PC now falls back to the laptop at once when the PC's CPU load is above 0.75 of its cores or its page does not answer a 5 s probe (retried once). (T-0420)

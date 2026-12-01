@@ -12,7 +12,13 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { test } from 'node:test';
-import { createCdp, parseDevToolsActivePort, type WsLike } from './cdp.ts';
+import {
+  createCdp,
+  PageUnresponsiveError,
+  parseDevToolsActivePort,
+  probePage,
+  type WsLike,
+} from './cdp.ts';
 import { REPO_ROOT, launchChrome, resolveChromePath } from './chrome.ts';
 
 function alive(pid: number): boolean {
@@ -113,4 +119,36 @@ test('send resolves with the result when answered in time', async () => {
 test('REPO_ROOT is the repo root regardless of cwd', () => {
   assert.ok(existsSync(join(REPO_ROOT, 'package.json')));
   assert.ok(existsSync(join(REPO_ROOT, 'tools', 'qa', 'run.ts')));
+});
+
+test('probePage sends Runtime.evaluate("1") and passes on the first answer', async () => {
+  const calls: string[] = [];
+  await probePage({
+    send: async (m, p) => {
+      calls.push(`${m}:${String(p?.expression)}`);
+      return {};
+    },
+  });
+  assert.deepEqual(calls, ['Runtime.evaluate:1']);
+});
+
+test('probePage retries once after a timeout, then passes', async () => {
+  let n = 0;
+  await probePage({ send: () => (++n === 1 ? new Promise(() => {}) : Promise.resolve({})) }, 20);
+  assert.equal(n, 2);
+});
+
+test('probePage raises PageUnresponsiveError (CHROME_FAILED) after two failures', async () => {
+  let n = 0;
+  await assert.rejects(
+    probePage({ send: () => (++n, new Promise(() => {})) }, 20),
+    (e: unknown) => e instanceof PageUnresponsiveError && e.code === 'CHROME_FAILED',
+  );
+  assert.equal(n, 2);
+  let m = 0;
+  await assert.rejects(
+    probePage({ send: () => (++m, Promise.reject(new Error('closed'))) }, 20),
+    PageUnresponsiveError,
+  );
+  assert.equal(m, 2);
 });
