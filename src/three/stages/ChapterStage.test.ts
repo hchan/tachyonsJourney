@@ -1,0 +1,163 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import type { ChapterArt } from '../../story/types';
+import type { GltfLike, GltfSource } from '../assets/GltfAssets';
+import { ChapterStage } from './ChapterStage';
+import { REDUCED_MOTION_FACTOR } from './PlanetStage';
+import { starPositions } from './backdrops';
+
+const art: ChapterArt = {
+  backdrop: 'sky-a',
+  props: [
+    { id: 'rock', slot: 'left' },
+    { id: 'ring', slot: 'right' },
+  ],
+  cast: ['tachyon'],
+};
+
+/** Counts geometries, materials and textures like renderer.info.memory: up on first sight, down on dispose. */
+function countMemory(stage: ChapterStage): { live: number } {
+  const state = { live: 0 };
+  const seen = new Set<object>();
+  const watch = (r: THREE.BufferGeometry | THREE.Material | THREE.Texture) => {
+    if (seen.has(r)) return;
+    seen.add(r);
+    state.live++;
+    r.addEventListener('dispose', () => state.live--);
+  };
+  stage.scene.traverse((o) => {
+    const h = o as THREE.Mesh;
+    if (h.geometry) watch(h.geometry);
+    const mats = Array.isArray(h.material) ? h.material : h.material ? [h.material] : [];
+    for (const m of mats) {
+      watch(m);
+      for (const v of Object.values(m)) if (v instanceof THREE.Texture) watch(v);
+    }
+  });
+  return state;
+}
+
+describe('ChapterStage', () => {
+  it('builds a slot per backdrop, prop and cast member', () => {
+    const stage = new ChapterStage(THREE, art);
+    expect(stage.slots).toHaveLength(4);
+    expect(stage.slots.every((s) => s.showingPlaceholder)).toBe(true);
+    stage.dispose();
+  });
+
+  it('works with no art at all', () => {
+    const stage = new ChapterStage(THREE, undefined);
+    expect(stage.slots).toHaveLength(1);
+    stage.dispose();
+  });
+
+  it('frees geometries, materials and textures over two enter/exit cycles', () => {
+    for (let cycle = 0; cycle < 2; cycle++) {
+      const stage = new ChapterStage(THREE, art);
+      const mem = countMemory(stage);
+      expect(mem.live).toBeGreaterThan(0);
+      let textures = 0;
+      stage.scene.traverse((o) => {
+        const m = (o as THREE.Points).material as THREE.PointsMaterial | undefined;
+        if (m?.map) textures++;
+      });
+      expect(textures).toBe(1);
+      stage.dispose();
+      expect(mem.live).toBe(0);
+      expect(stage.isDisposed).toBe(true);
+    }
+  });
+
+  it('spins props from time and slows under reduced motion, without a jump', () => {
+    const normal = new ChapterStage(THREE, art);
+    const reduced = new ChapterStage(THREE, art, { reducedMotion: true });
+    for (const s of [normal, reduced]) {
+      s.update(0);
+      s.update(5000);
+    }
+    const prop = (s: ChapterStage) => s.slots[1]!.root.rotation.y;
+    expect(prop(normal)).toBeGreaterThan(0);
+    expect(prop(reduced)).toBeCloseTo(prop(normal) * REDUCED_MOTION_FACTOR, 6);
+    expect(normal.slots[0]!.root.rotation.y).toBe(0);
+    normal.dispose();
+    reduced.dispose();
+  });
+
+  it('makes the same stars for the same id', () => {
+    expect(starPositions('a', 10)).toEqual(starPositions('a', 10));
+    expect(starPositions('a', 10)).not.toEqual(starPositions('b', 10));
+  });
+
+  describe('with catalogued models', () => {
+    const catalog = { 'sky-a': { modelId: 'm' }, rock: { modelId: 'm' } };
+    const one: ChapterArt = { backdrop: 'sky-a', props: [{ id: 'rock', slot: 'left' }], cast: [] };
+    let live = 0;
+    const track = <T extends THREE.BufferGeometry | THREE.Material>(r: T): T => {
+      live++;
+      (r as THREE.EventDispatcher<{ dispose: object }>).addEventListener('dispose', () => live--);
+      return r;
+    };
+    function gated(): { source: GltfSource; open: () => void } {
+      let open!: () => void;
+      const gate = new Promise<void>((resolve) => (open = resolve));
+      const source: GltfSource = {
+        async loadAsync(): Promise<GltfLike> {
+          await gate;
+          const map = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+          const scene = new THREE.Group();
+          const material = track(new THREE.MeshStandardMaterial({ map }));
+          scene.add(new THREE.Mesh(track(new THREE.BoxGeometry()), material));
+          live++;
+          map.addEventListener('dispose', () => live--);
+          return { scene };
+        },
+      };
+      return { source, open };
+    }
+    const opts = (source: GltfSource) => ({ catalog, resolveUrl: (id: string) => id, source });
+
+    it('frees placeholders, models and textures when disposed after the load', async () => {
+      live = 0;
+      const { source, open } = gated();
+      const stage = new ChapterStage(THREE, one, opts(source));
+      const mem = countMemory(stage);
+      const loading = stage.loadArt();
+      open();
+      await loading;
+      expect(stage.slots.some((s) => !s.showingPlaceholder)).toBe(true);
+      stage.dispose();
+      expect(mem.live).toBe(0);
+      expect(live).toBe(0);
+    });
+
+    it('frees a model that arrives after dispose and never shows it', async () => {
+      live = 0;
+      const { source, open } = gated();
+      const stage = new ChapterStage(THREE, one, opts(source));
+      const mem = countMemory(stage);
+      const loading = stage.loadArt();
+      stage.dispose();
+      open();
+      await loading;
+      expect(mem.live).toBe(0);
+      expect(live).toBe(0);
+      let meshes = 0;
+      stage.scene.traverse((o) => {
+        if (o instanceof THREE.Mesh) meshes++;
+      });
+      expect(meshes).toBe(0);
+    });
+
+    it('setReducedMotion reaches slots that are already built', async () => {
+      const { source, open } = gated();
+      const stage = new ChapterStage(THREE, one, opts(source));
+      const loading = stage.loadArt();
+      stage.setReducedMotion(true);
+      open();
+      await loading;
+      const model = stage.slots[1]!.root.children[1]!.children[0] as THREE.Mesh;
+      expect((model.material as THREE.Material).transparent).toBe(false);
+      stage.dispose();
+    });
+  });
+});

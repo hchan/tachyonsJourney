@@ -175,4 +175,22 @@ describe('ArtSlot', () => {
     stage.dispose();
     expect(slot.root.children).toHaveLength(0);
   });
+
+  it('reduced motion given as a function is read when the model loads', async () => {
+    const stage = new TestStage(THREE);
+    let reduced = false;
+    const slot = new ArtSlot({
+      ...base,
+      stage,
+      id: 'thing',
+      source: modelSource(),
+      reducedMotion: () => reduced,
+    });
+    reduced = true;
+    await slot.load();
+    const mat = (slot.root.children[1]!.children[0] as THREE.Mesh).material as THREE.Material;
+    expect(mat.transparent).toBe(false);
+    expect(mat.opacity).toBe(1);
+    stage.dispose();
+  });
 });
