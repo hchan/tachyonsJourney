@@ -2,7 +2,7 @@
 id: T-0144
 title: Science and wording fixes, chapters 7-12 and endings
 kind: content
-status: ready
+status: done
 chapter: ch07-ch12
 parent: none
 size: M

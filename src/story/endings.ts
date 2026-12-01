@@ -42,7 +42,7 @@ export const ENDINGS: Readonly<Record<EndingId, Ending>> = {
       'The universe kept stretching, and the stars glowed softly, one by one, until they rested.',
       'Tachyon drifted through the quiet and remembered every friend.',
     ],
-    note: 'Draft. A what-if about one way the universe could end. Nobody knows for sure.',
+    note: "A slow Big Freeze is scientists' best guess today. This ending is a what-if, and nobody knows for sure.",
   },
   'big-crunch': {
     id: 'big-crunch',
@@ -53,7 +53,7 @@ export const ENDINGS: Readonly<Record<EndingId, Ending>> = {
       'In this what-if, the universe slowly stopped stretching and began to gather together again.',
       'Tachyon smiled, ready for a fresh start.',
     ],
-    note: 'Draft. A what-if. Scientists do not expect this to happen.',
+    note: 'A what-if. Scientists do not expect this to happen.',
   },
   'big-rip': {
     id: 'big-rip',
@@ -64,7 +64,7 @@ export const ENDINGS: Readonly<Record<EndingId, Ending>> = {
       'In this what-if, space stretched faster and faster, and the galaxies drifted far apart.',
       'Tachyon waved to them all and kept on exploring.',
     ],
-    note: 'Draft. A what-if. It is only one idea among many.',
+    note: 'A what-if. It is only one idea among many.',
   },
   'no-end': {
     id: 'no-end',
@@ -75,7 +75,7 @@ export const ENDINGS: Readonly<Record<EndingId, Ending>> = {
       'In this what-if, the universe simply keeps going, with new stars and new friends always on the way.',
       'Tachyon kept travelling, and the journey never had to end.',
     ],
-    note: 'Draft. A what-if about a universe with no ending.',
+    note: 'A what-if about a universe with no ending.',
   },
 };
 

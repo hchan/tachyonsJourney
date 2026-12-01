@@ -36,4 +36,9 @@ describe('resolveEnding', () => {
       expect(e.lines.length).toBeGreaterThan(0);
     }
   });
+
+  it('keeps the word Draft out of player-visible notes and calls the Big Freeze a best guess', () => {
+    for (const e of Object.values(ENDINGS)) expect(e.note).not.toMatch(/draft/i);
+    expect(ENDINGS['big-freeze'].note).toContain('best guess today');
+  });
 });

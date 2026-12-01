@@ -2,12 +2,13 @@ import type { Chapter } from '../types';
 
 export const ch09: Chapter = {
   id: 'ch09-smartest-man',
-  title: "The smartest man in Earth's History",
+  title: "One of the Greatest Scientists in Earth's History",
   status: 'draft',
   era: 'Early 20th century Earth',
   scienceTopics: [
     'Special relativity',
-    'E=mc2',
+    'General relativity',
+    'E = mc²',
     'Cosmological constant',
     'Expanding universe',
     'Dark matter and dark energy',
@@ -37,7 +38,8 @@ export const ch09: Chapter = {
           id: 'ch09.einstein.3',
           speaker: 'narrator',
           text: 'And for E = mc², which says a tiny bit of mass holds a LOT of energy.',
-          spoken: 'And for E equals m c squared, which says a tiny bit of mass holds a LOT of energy.',
+          spoken:
+            'And for E equals m c squared, which says a tiny bit of mass holds a LOT of energy.',
         },
         {
           id: 'ch09.einstein.4',
@@ -47,7 +49,7 @@ export const ch09: Chapter = {
         {
           id: 'ch09.einstein.5',
           speaker: 'narrator',
-          text: 'But gravity pulls everything together. So Einstein added a mystery push to his maths, to keep the universe still.',
+          text: 'But gravity pulls everything together. So Einstein added a mystery push to his theory of gravity, called general relativity, to keep the universe still.',
         },
         {
           id: 'ch09.einstein.6',
@@ -75,14 +77,14 @@ export const ch09: Chapter = {
   facts: [
     {
       id: 'ch09.fact.relativity',
-      title: 'Special relativity and E=mc2',
-      body: 'Einstein showed in 1905 that space and time are linked, and that mass and energy are two sides of one thing: E=mc2.',
+      title: 'Special relativity and E = mc²',
+      body: 'Einstein showed in 1905 that space and time are linked, and that mass and energy are two sides of one thing: E = mc².',
       tag: 'established',
     },
     {
       id: 'ch09.fact.static',
       title: 'The cosmological constant',
-      body: 'In 1917 Einstein added a number called the cosmological constant to his equations. It worked like a gentle push outwards, so that his model universe would stay static.',
+      body: 'In 1917 Einstein added a number called the cosmological constant to the equations of general relativity. It worked like a gentle push outwards, so that his model universe would stay static.',
       tag: 'established',
     },
     {
@@ -94,7 +96,7 @@ export const ch09: Chapter = {
     {
       id: 'ch09.fact.dark',
       title: 'Dark matter and dark energy',
-      body: 'Measurements by the Planck satellite (ESA, 2018) show that about 5% of the universe is ordinary matter, about 27% is dark matter and about 68% is dark energy. Nobody knows what the dark parts are.',
+      body: 'Measurements by the Planck satellite (ESA, 2018) suggest that about 5% of the universe is ordinary matter, about 27% is dark matter and about 68% is dark energy. These numbers are rounded. Nobody knows what the dark parts are.',
       tag: 'established',
     },
     {
