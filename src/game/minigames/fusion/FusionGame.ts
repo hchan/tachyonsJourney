@@ -71,6 +71,9 @@ export class FusionGame extends Phaser.Scene {
     this.arrived = 0;
     this.finished = false;
     this.actors = null;
+    // Registered here, not in create(), so a scene that stops early still tears down.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
+    this.events.once(Phaser.Scenes.Events.DESTROY, this.onShutdown, this);
   }
 
   preload(): void {
@@ -95,8 +98,6 @@ export class FusionGame extends Phaser.Scene {
     // Keyboard fallback: H for Harry, L for Helen.
     this.bindKey('keydown-H', () => this.tap('harry'));
     this.bindKey('keydown-L', () => this.tap('helen'));
-
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.teardown());
   }
 
   update(time: number): void {
@@ -224,7 +225,14 @@ export class FusionGame extends Phaser.Scene {
     if (this.skipBtn) this.skipBtn.hidden = !showSkip;
   }
 
+  private readonly onShutdown = (): void => {
+    this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
+    this.events.off(Phaser.Scenes.Events.DESTROY, this.onShutdown, this);
+    this.teardown();
+  };
+
   private teardown(): void {
+    this.events.off(MINIGAME_FINISH_EVENT);
     for (const [event, fn] of this.keyHandlers) this.input.keyboard?.off(event, fn);
     this.keyHandlers.length = 0;
     this.revealTimer?.remove();
