@@ -28,7 +28,7 @@ export function zoneModeFor(specId: string): ZoneMode {
 /**
  * ZoneBand kit: hold a planet in the liquid-water band (steer with left/right keys or
  * the on-screen buttons), or slingshot it into the band (drag back and release).
- * A failed attempt shows a hint, Try again, and Skip once offered. No game over.
+ * A miss goes through missed(): the shared panel (hint, Retry, Skip from the 2nd miss). No game over.
  */
 export class ZoneBandGame extends MiniGameScene {
   private mode: ZoneMode = 'hold';
@@ -38,8 +38,6 @@ export class ZoneBandGame extends MiniGameScene {
   private dragStart: number | null = null;
   private dom!: HTMLElement;
   private msg!: HTMLElement;
-  private retryBtn!: HTMLButtonElement;
-  private skipBtn!: HTMLButtonElement;
   private failed = false;
 
   constructor() {
@@ -74,10 +72,6 @@ export class ZoneBandGame extends MiniGameScene {
       b.addEventListener('click', onClick);
       return b;
     };
-    this.retryBtn = mk('Try again', () => this.again());
-    this.skipBtn = mk('Skip', () => this.skip());
-    this.retryBtn.hidden = true;
-    this.skipBtn.hidden = true;
     if (this.mode === 'hold') {
       const hold = (v: number) => (b: HTMLButtonElement) => {
         b.addEventListener('pointerdown', () => (this.steer = v));
@@ -92,7 +86,6 @@ export class ZoneBandGame extends MiniGameScene {
     } else {
       bar.append(mk('Shoot', () => this.fire(0.25)));
     }
-    bar.append(this.retryBtn, this.skipBtn);
     this.dom.append(bar);
     this.mountOverlay(this.dom);
 
@@ -128,13 +121,7 @@ export class ZoneBandGame extends MiniGameScene {
   protected resetAttempt(): void {
     this.zone = newZone(this.zone.config);
     this.failed = false;
-    this.retryBtn.hidden = true;
-    this.skipBtn.hidden = true;
     this.say(zoneHint(this.zone));
-  }
-
-  private again(): void {
-    this.retry();
   }
 
   /** Drag right (positive) pulls back from the target, shooting toward cold. */
@@ -157,10 +144,8 @@ export class ZoneBandGame extends MiniGameScene {
       this.win();
     } else if (this.zone.status === 'failed') {
       this.failed = true;
-      const skip = this.fail();
-      this.say(`${this.miniInit.spec.hint}`);
-      this.retryBtn.hidden = false;
-      this.skipBtn.hidden = !skip;
+      this.say(zoneHint(this.zone));
+      this.missed();
     } else {
       this.say(zoneHint(this.zone));
     }

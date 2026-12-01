@@ -1,5 +1,6 @@
 import { speakerName } from './speakers';
 import type { StoryLine } from '../../story/types';
+import { uiFont } from '../../core/uiScale';
 import { bodyFontStack, displayFontStack } from './fonts';
 
 export interface DialogueOptions {
@@ -52,21 +53,21 @@ export class DialogueBox {
     el.setAttribute('role', 'button');
     el.setAttribute('aria-label', 'Dialogue. Press Enter or Space, or tap, to continue.');
     el.style.fontFamily = bodyFontStack();
-    // Full size on desktop; shrinks smoothly on narrow screens (never below 1rem, or the scaled size if smaller).
-    const size = `${(opts.textScale ?? 1) * 1.25}rem`;
-    el.style.fontSize = `clamp(min(1rem, ${size}), 2.2vw + 0.6rem, ${size})`;
-    // Bottom overlay above the canvas. Fixed so it never depends on where the canvas ends.
+    // Size follows --ui-scale, which tracks the canvas box (docs/UI-SCALE.md).
+    el.style.fontSize = uiFont((opts.textScale ?? 1) * 1.25);
+    // Bottom overlay of the UI root (the canvas box), so it sits on the picture, not the window.
     Object.assign(el.style, {
-      position: 'fixed',
+      position: 'absolute',
+      pointerEvents: 'auto',
       left: '0',
       right: '0',
       bottom: '40px', // leaves the privacy link (bottom-right, z-index 2) reachable
       zIndex: '3',
       boxSizing: 'border-box',
-      maxHeight: '45vh',
+      maxHeight: '45%',
       overflowY: 'auto',
       margin: '0 auto',
-      maxWidth: '60rem',
+      maxWidth: 'calc(60rem * var(--ui-scale,1))',
       padding: '0.75rem max(1rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left))',
       background: 'rgba(0, 0, 0, 0.8)',
       color: '#ffffff',

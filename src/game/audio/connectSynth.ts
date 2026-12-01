@@ -5,6 +5,7 @@
 import { isMuted } from '../../core/settings';
 import type { Settings } from '../../story/types';
 import { connectCueRouter, type CueRouter, type CueRouterOptions } from './cueRouter';
+import { connectPadRouter, type PadFlowEvent, type PadRouter } from './padRouter';
 import { SynthHost, type AudioContextLike } from './SynthHost';
 
 /** Registry key that holds the SynthHost. */
@@ -31,6 +32,8 @@ export interface ConnectSynthOptions {
   director: {
     readonly state: { readonly settings: Settings };
     onSettingsChange(fn: (s: Settings) => void): () => void;
+    /** When present, chapter pads follow the flow. */
+    onFlowChange?(fn: (e: PadFlowEvent) => void): () => void;
   };
   createContext: () => AudioContextLike;
 }
@@ -71,6 +74,9 @@ export function connectSynth({
       synth,
     });
   }
+  const padRouter: PadRouter | null = director.onFlowChange
+    ? connectPadRouter({ director: { onFlowChange: (fn) => director.onFlowChange!(fn) }, synth })
+    : null;
 
   let listening = true;
   const removeListeners = (): void => {
@@ -98,6 +104,7 @@ export function connectSynth({
       destroyed = true;
       removeListeners();
       router?.destroy();
+      padRouter?.destroy();
       stopSettings();
       synth.destroy();
     },

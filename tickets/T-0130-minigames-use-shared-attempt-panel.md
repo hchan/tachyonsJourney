@@ -2,7 +2,7 @@
 id: T-0130
 title: Mini-games use the shared attempt panel (hint, Retry, Skip after 2 fails)
 kind: task
-status: draft
+status: done
 chapter: all
 parent: T-0070
 size: M
