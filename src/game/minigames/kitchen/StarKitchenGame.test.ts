@@ -1,0 +1,242 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
+import type { FakeNode } from '../testing/sceneHarness';
+
+vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
+
+const { createSceneHarness, FakeEmitter } = await import('../testing/sceneHarness');
+const { StarKitchenGame } = await import('./StarKitchenGame');
+const { fuse, GRID, areNeighbours } = await import('../../../core/fusionChain');
+type Tile = 'H' | 'D' | 'He3';
+type State = { tiles: Tile[]; helium4: number; goal: number; status: string };
+
+const spec: MiniGameSpec = {
+  id: 'ch02.kitchen',
+  family: 'placeholder',
+  mission: 'Cook helium',
+  howToPlay: 'Fuse neighbours',
+  hint: 'Try hydrogen pairs',
+};
+const mk = (over: Partial<MiniGameInit> = {}): MiniGameInit =>
+  ({
+    chapterId: 'ch02-kitchen',
+    spec,
+    difficulty: 'gentle',
+    reducedMotion: false,
+    seed: 5,
+    ...over,
+  }) as MiniGameInit;
+
+let h: ReturnType<typeof createSceneHarness<InstanceType<typeof StarKitchenGame>>> | undefined;
+afterEach(() => {
+  h?.restore();
+  h = undefined;
+});
+
+type Priv = { state: State; selected: number | null; status: { textContent: string } };
+const priv = (): Priv => h?.scene as unknown as Priv;
+function start(over: Partial<MiniGameInit> = {}): NonNullable<typeof h> {
+  h = createSceneHarness(StarKitchenGame, { init: mk(over) });
+  h.create();
+  return h;
+}
+const body = (): FakeNode =>
+  (globalThis as unknown as { document: { body: FakeNode } }).document.body;
+const tiles = (): FakeNode[] =>
+  body()
+    .all()
+    .filter((n) => n.attrs['data-kitchen-tile'] !== undefined);
+const grid = (): FakeNode =>
+  body()
+    .all()
+    .find((n) => n.attrs['data-kitchen-grid'] !== undefined)!;
+const press = (key: string): void => {
+  for (const fn of grid().listeners['keydown'] ?? [])
+    (fn as (e: unknown) => void)({ key, preventDefault() {} });
+};
+const pick = (i: number): void => h!.click(tiles()[i]);
+/** Finds a pair that merges, from the live state. */
+function goodPair(): [number, number] {
+  const s = priv().state as never;
+  for (let a = 0; a < GRID * GRID; a++)
+    for (let b = 0; b < GRID * GRID; b++)
+      if (areNeighbours(a, b) && fuse(s, a, b).ok) return [a, b];
+  throw new Error('no move');
+}
+function playToWin(): void {
+  for (let n = 0; n < 300 && priv().state.status !== 'won'; n++) {
+    const [a, b] = goodPair();
+    pick(a);
+    pick(b);
+  }
+}
+
+describe('StarKitchenGame', () => {
+  it('draws 25 labelled tile buttons with a letter and a shape, one in the tab order', () => {
+    start();
+    const t = tiles();
+    expect(t).toHaveLength(25);
+    for (const n of t) {
+      expect(n.tag).toBe('button');
+      expect(n.textContent).toMatch(/[●■▲]/);
+      expect(n.textContent).toMatch(/H|D|He-3/);
+      expect(n.attrs['aria-label']).toBeTruthy();
+    }
+    expect(t.filter((n) => n.attrs['tabindex'] === '0')).toHaveLength(1);
+  });
+
+  it('arrows move the roving focus, clamped to the grid', () => {
+    start();
+    const doc = (globalThis as unknown as { document: { activeElement?: FakeNode } }).document;
+    press('ArrowRight');
+    expect(doc.activeElement).toBe(tiles()[1]);
+    press('ArrowDown');
+    expect(doc.activeElement).toBe(tiles()[1 + GRID]);
+    press('ArrowLeft');
+    press('ArrowLeft');
+    expect(doc.activeElement).toBe(tiles()[GRID]);
+    press('ArrowUp');
+    press('ArrowUp');
+    expect(doc.activeElement).toBe(tiles()[0]);
+    expect(tiles().filter((n) => n.attrs['tabindex'] === '0')).toEqual([tiles()[0]]);
+  });
+
+  it('a pick selects, Escape cancels, picking again deselects', () => {
+    start();
+    pick(3);
+    expect(priv().selected).toBe(3);
+    expect(tiles()[3]!.attrs['aria-pressed']).toBe('true');
+    press('Escape');
+    expect(priv().selected).toBeNull();
+    expect(tiles()[3]!.attrs['aria-pressed']).toBe('false');
+    pick(3);
+    pick(3);
+    expect(priv().selected).toBeNull();
+  });
+
+  it('a good pair merges, announces it and never records a miss', () => {
+    start();
+    const before = [...priv().state.tiles];
+    const [a, b] = goodPair();
+    pick(a);
+    pick(b);
+    expect(priv().status.textContent.length).toBeGreaterThan(0);
+    expect(h!.results).toHaveLength(0);
+    expect(priv().state.tiles).not.toEqual(before);
+  });
+
+  it('a touching pair that does not fit calls missed() and shows the kind panel', () => {
+    start();
+    priv().state = {
+      ...priv().state,
+      tiles: priv().state.tiles.map((_, i) => (i === 0 ? 'He3' : 'H')),
+    };
+    pick(0);
+    pick(1);
+    expect(h!.panelButton('Try again')?.hidden).toBe(false);
+    expect(priv().status.textContent).toMatch(/helium-3/i);
+    expect(h!.cues).toContain('fail');
+    expect(h!.results).toHaveLength(0);
+    h!.click(h!.panelButton('Try again'));
+    expect(priv().selected).toBeNull();
+  });
+
+  it('two tiles that do not touch only move the selection', () => {
+    start();
+    pick(0);
+    pick(24);
+    expect(h!.cues).not.toContain('fail');
+    expect(priv().selected).toBe(24);
+  });
+
+  it('wins once with a fade when motion is on', () => {
+    start({ reducedMotion: false });
+    playToWin();
+    expect(priv().state.status).toBe('won');
+    expect(h!.tweens.length).toBeGreaterThan(0);
+    expect(h!.results).toHaveLength(0);
+    const last = h!.tweens[h!.tweens.length - 1]!;
+    (last.config as { onComplete: () => void }).onComplete();
+    expect(h!.results).toHaveLength(1);
+    expect(h!.results[0]).toMatchObject({ outcome: 'won', failedAttempts: 0 });
+  });
+
+  it('uses no tween and wins at once with reduced motion', () => {
+    start({ reducedMotion: true });
+    playToWin();
+    expect(h!.tweens).toHaveLength(0);
+    expect(h!.results).toHaveLength(1);
+    expect(h!.results[0]).toMatchObject({ outcome: 'won' });
+  });
+
+  it('reads reduced motion live through the registry: turning it on stops the fade', () => {
+    h = createSceneHarness(StarKitchenGame, { init: mk({ reducedMotion: false }) });
+    const values: Record<string, unknown> = {};
+    const events = new FakeEmitter();
+    Object.assign(h.scene as object, {
+      registry: { get: (k: string) => values[k], events },
+    });
+    h.create();
+    const [a, b] = goodPair();
+    pick(a);
+    pick(b);
+    const before = h.tweens.length;
+    expect(before).toBeGreaterThan(0);
+    values['reducedMotion'] = true;
+    events.emit('changedata-reducedMotion', null, true);
+    expect(h.killedTweenTargets).toContain((h.scene as unknown as { fade: object }).fade);
+    const [c, d] = goodPair();
+    pick(c);
+    pick(d);
+    expect(h.tweens.length).toBe(before);
+  });
+
+  it('Try it easier wins straight from resetAttempt when enough helium-4 is made', () => {
+    start({ difficulty: 'normal' });
+    expect(priv().state.goal).toBe(2);
+    priv().state = { ...priv().state, helium4: 1 };
+    priv().state.tiles = priv().state.tiles.map((_, i) => (i === 0 ? 'He3' : 'H'));
+    pick(0);
+    pick(1);
+    expect(h!.panelButton('Try it easier')).toBeDefined();
+    h!.click(h!.panelButton('Try it easier'));
+    expect(priv().state.status).toBe('won');
+    // motion is on, so the win waits for the (recorded) fade only if one was started; here none was
+    expect(h!.results).toHaveLength(1);
+    expect(h!.results[0]).toMatchObject({ outcome: 'won', failedAttempts: 1 });
+  });
+
+  it('the win line ends with the tag and has no Established prefix', () => {
+    start({ reducedMotion: true });
+    playToWin();
+    expect(priv().status.textContent).toMatch(
+      /^You made enough helium-4! .* \(established science\)$/,
+    );
+  });
+
+  it('uses no px font sizes', () => {
+    start();
+    for (const n of body().all()) {
+      const css = `${n.style['cssText'] ?? ''}`;
+      for (const m of css.matchAll(/font(?:-size)?:[^;]*/g)) expect(m[0]).not.toMatch(/\d\s*px/);
+    }
+  });
+
+  it('leaves no DOM, listeners or live timers after shutdown, and restarts cleanly', () => {
+    start();
+    const first = [h!.sceneListeners(), h!.liveDomNodes()];
+    h!.shutdown();
+    expect(h!.liveDomNodes()).toBe(0);
+    expect(h!.sceneListeners()).toBe(0);
+    expect(h!.timers.every((t) => t.removed)).toBe(true);
+    expect(h!.tweens.every((t) => t.removed)).toBe(true);
+    const scene = h!.scene as unknown as { init(d: unknown): void; create(): void };
+    scene.init({ init: mk(), onFinish: () => {} });
+    scene.create();
+    expect(h!.sceneListeners()).toBeLessThanOrEqual(first[0]!);
+    expect(h!.liveDomNodes()).toBe(first[1]);
+    expect(priv().selected).toBeNull();
+    h!.shutdown();
+    expect(h!.liveDomNodes()).toBe(0);
+  });
+});
