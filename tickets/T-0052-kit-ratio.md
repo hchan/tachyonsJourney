@@ -15,3 +15,5 @@ Mix tokens to about 2:5 (accept 5:14 to 5:12); a live mini-universe shows the re
 
 ## Acceptance
 - [ ] Ratio judge tests.
+
+Done by T-0052 (a5331bd, merge bdbaea5); ch09 uses it in src/game/scenes/minigameMap.ts.
