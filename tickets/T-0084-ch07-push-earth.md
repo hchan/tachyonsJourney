@@ -2,12 +2,12 @@
 id: T-0084
 title: ch07 on the ZoneBand kit (nudge Earth with momentum)
 kind: feature
-status: draft
+status: dropped
 chapter: ch07
 parent: T-0046
 size: S
 model: sonnet
-depends: [T-0049]
+depends: []
 files: [src/core/zone.ts, src/core/zone.test.ts, src/game/minigames/zone/ZoneGame.ts, src/game/minigames/zone/entry.ts]
 ---
 ## Goal
@@ -20,3 +20,6 @@ T-0049 ships the kit with the ch05 config (hold a planet in the band). This tick
 ## Notes / DO NOT
 - The science fact for ch07 already exists in data; do not add text here.
 - If the kit ticket names its files differently, use its names and say so in the report.
+
+## Plan notes (2026-11-30, supersedes conflicting text above)
+Superseded: minigameMap.ts + lazyScenes.ts (T-0141) do the routing; ch07 ZoneBand and ch11 Dodge are built.
