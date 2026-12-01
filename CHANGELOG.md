@@ -64,3 +64,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Pause menu and confirm dialog (DOM)
 - No-game-over audit test and doc
 - Title save controls: settings, erase, chapters
+- Wire the player shell in main.ts
