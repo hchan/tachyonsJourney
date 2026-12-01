@@ -56,15 +56,28 @@ export abstract class ThreeStage {
     }
   }
 
-  /** Frees everything passed to `own()`, newest first. Safe to call twice. */
+  /**
+   * Frees everything passed to `own()`, newest first. Safe to call twice. A throwing
+   * resource does not stop the rest; the errors are rethrown as one AggregateError at the end.
+   */
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.scene.clear();
+    const errors: unknown[] = [];
+    try {
+      this.scene.clear();
+    } catch (error) {
+      errors.push(error);
+    }
     for (let i = this.owned.length - 1; i >= 0; i--) {
-      this.owned[i]?.dispose();
+      try {
+        this.owned[i]?.dispose();
+      } catch (error) {
+        errors.push(error);
+      }
     }
     this.owned.length = 0;
+    if (errors.length > 0) throw new AggregateError(errors, 'ThreeStage: dispose() had errors');
   }
 
   /**
