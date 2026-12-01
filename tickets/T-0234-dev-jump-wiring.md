@@ -2,7 +2,7 @@
 id: T-0234
 title: Wire the ?minigame=chNN dev shortcut into main.ts
 kind: task
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet
