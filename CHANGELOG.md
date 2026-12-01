@@ -57,3 +57,5 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Core: settings model with highContrast, updateSettings, text scale (T-0071).
 - Game: shared attempt panel (hint, retry, skip after two) (T-0081).
 - Game: shared attempt panel (hint, retry, skip after two) (T-0081).
+- Apply settings to the page: text scale, contrast, reduced motion
+- Settings panel (DOM dialog)

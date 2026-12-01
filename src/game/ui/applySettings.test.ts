@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { applySettings, readOsReducedMotion, watchOsReducedMotion } from './applySettings';
+import type { Settings } from '../../story/types';
+
+const base: Settings = { reducedMotion: false, textSize: 'normal', musicOn: true, highContrast: false };
+
+function fakeRoot() {
+  const attrs = new Map<string, string>();
+  return {
+    style: { fontSize: '' },
+    setAttribute: (k: string, v: string) => void attrs.set(k, v),
+    attrs,
+  };
+}
+
+describe('applySettings', () => {
+  it('huge gives 150%', () => {
+    const r = fakeRoot();
+    applySettings(r as unknown as HTMLElement, { ...base, textSize: 'huge' }, false);
+    expect(r.style.fontSize).toBe('150%');
+    expect(r.attrs.get('data-text-size')).toBe('huge');
+  });
+  it('sets high contrast', () => {
+    const r = fakeRoot();
+    applySettings(r as unknown as HTMLElement, { ...base, highContrast: true }, false);
+    expect(r.attrs.get('data-high-contrast')).toBe('true');
+    applySettings(r as unknown as HTMLElement, base, false);
+    expect(r.attrs.get('data-high-contrast')).toBe('false');
+  });
+  it('OS reduced wins over a false setting', () => {
+    const r = fakeRoot();
+    applySettings(r as unknown as HTMLElement, base, true);
+    expect(r.attrs.get('data-reduced-motion')).toBe('true');
+    applySettings(r as unknown as HTMLElement, base, false);
+    expect(r.attrs.get('data-reduced-motion')).toBe('false');
+  });
+});
+
+describe('OS reduced motion', () => {
+  it('is false without matchMedia', () => {
+    expect(readOsReducedMotion({} as Window)).toBe(false);
+  });
+  it('is false when matchMedia throws', () => {
+    const w = { matchMedia: () => { throw new Error('x'); } } as unknown as Window;
+    expect(readOsReducedMotion(w)).toBe(false);
+  });
+  it('reads matches', () => {
+    const w = { matchMedia: () => ({ matches: true }) } as unknown as Window;
+    expect(readOsReducedMotion(w)).toBe(true);
+  });
+  it('watcher forwards changes and the remover removes the listener', () => {
+    const listeners = new Set<(e: { matches: boolean }) => void>();
+    const mql = {
+      addEventListener: (_: string, l: (e: { matches: boolean }) => void) => listeners.add(l),
+      removeEventListener: (_: string, l: (e: { matches: boolean }) => void) => listeners.delete(l),
+    };
+    const w = { matchMedia: () => mql } as unknown as Window;
+    const seen: boolean[] = [];
+    const off = watchOsReducedMotion(w, (v) => seen.push(v));
+    expect(listeners.size).toBe(1);
+    listeners.forEach((l) => l({ matches: true }));
+    expect(seen).toEqual([true]);
+    off();
+    expect(listeners.size).toBe(0);
+  });
+  it('watcher without matchMedia returns a no-op remover', () => {
+    expect(() => watchOsReducedMotion({} as Window, () => {})()).not.toThrow();
+  });
+});
