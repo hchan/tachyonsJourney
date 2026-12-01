@@ -242,3 +242,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Tools: GPU PC runs share the PC through tamingTheElements' lane locks and host guards (T-0353)
 - Tools: GPU ssh retries connection resets and opens long-lived port-forward sessions (T-0359)
 - Tools: pc-secrets also scans new untracked files (T-0360)
+- QA: remote launcher runs the headless browser inside WSL on the GPU PC (T-0354)
