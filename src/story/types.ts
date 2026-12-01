@@ -95,7 +95,9 @@ export type StepRef =
   | { readonly kind: 'story'; readonly beatId: string }
   | { readonly kind: 'setpiece'; readonly setpieceId: string }
   | { readonly kind: 'minigame'; readonly miniGameId: string }
-  | { readonly kind: 'facts'; readonly factIds: readonly string[] };
+  | { readonly kind: 'facts'; readonly factIds: readonly string[] }
+  /** The chapter 12 fate choice (T-0445). `choiceId` names the question set; unknown ids carry on. */
+  | { readonly kind: 'choice'; readonly choiceId: string };
 
 export type StepKind = StepRef['kind'];
 
@@ -168,7 +170,7 @@ export interface Settings {
 }
 
 /** Bump when SaveState changes shape and add a migration (T-0013). */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** Versioned save. Keyed on stable ids, never on display numbers. */
 export interface SaveState {
@@ -177,5 +179,7 @@ export interface SaveState {
   readonly stepIndex: number;
   readonly completedChapters: readonly ChapterId[];
   readonly ending: EndingId | null;
+  /** Every ending the player has seen, in ENDING_IDS order (v2; older saves are migrated). */
+  readonly endingsFound: readonly EndingId[];
   readonly settings: Settings;
 }

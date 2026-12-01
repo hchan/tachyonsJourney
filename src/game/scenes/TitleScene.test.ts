@@ -180,7 +180,7 @@ describe('TitleScene', () => {
     expect(heading.style['transform']).toBe(`scale(${PULSE_MIN})`);
     expect(() => button.listeners.get('click')?.()).not.toThrow(); // no Director yet
     reg.director = {
-      state: { stepIndex: 0, completedChapters: [], ending: null, settings: {} },
+      state: { stepIndex: 0, completedChapters: [], ending: null, endingsFound: [], settings: {} },
       newGame,
       begin: vi.fn(),
     };
@@ -195,9 +195,9 @@ describe('TitleScene', () => {
 });
 
 const settings = { textSize: 'normal', reducedMotion: 'system' };
-const fresh = { stepIndex: 0, completedChapters: [], ending: null, settings };
-const mid = { stepIndex: 2, completedChapters: [], ending: null, settings };
-const done = { stepIndex: 0, completedChapters: ['a'], ending: 'x', settings };
+const fresh = { stepIndex: 0, completedChapters: [], ending: null, endingsFound: [], settings };
+const mid = { stepIndex: 2, completedChapters: [], ending: null, endingsFound: [], settings };
+const done = { stepIndex: 0, completedChapters: ['a'], ending: 'x', endingsFound: [], settings };
 
 type Opts = Record<string, (...a: never[]) => void> & { settings?: unknown };
 function setup(initial: unknown, erased = true) {
@@ -442,6 +442,7 @@ describe('live reduced motion', () => {
         stepIndex: 0,
         completedChapters: [],
         ending: null,
+        endingsFound: [],
         settings: { reducedMotion: false },
       },
     };

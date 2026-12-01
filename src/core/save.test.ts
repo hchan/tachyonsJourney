@@ -169,3 +169,52 @@ describe('save', () => {
     expect(sanitiseSettings({ volume: NaN }).volume).toBe(DEFAULT_SETTINGS.volume);
   });
 });
+
+describe('save v2: endingsFound (T-0445)', () => {
+  const base = {
+    chapterId: 'ch12-you-found-me',
+    stepIndex: 0,
+    completedChapters: [],
+    settings: {},
+  };
+
+  it('a v1 save with an ending loads with that ending marked found and still opens the ending', () => {
+    const s = loadSave(fakeStorage(JSON.stringify({ ...base, version: 1, ending: 'big-freeze' })));
+    expect(s.version).toBe(2);
+    expect(s.ending).toBe('big-freeze');
+    expect(s.endingsFound).toEqual(['big-freeze']);
+  });
+
+  it('a v1 save without an ending, and a v0 save, load with none found', () => {
+    expect(loadSave(fakeStorage(JSON.stringify({ ...base, version: 1, ending: null }))).endingsFound).toEqual([]);
+    const v0 = { version: 0, chapter: 'ch02-lost-and-alone', step: 1, done: [] };
+    expect(loadSave(fakeStorage(JSON.stringify(v0))).endingsFound).toEqual([]);
+  });
+
+  it('a v2 save keeps a sanitised list in ending order and adds the current ending', () => {
+    const raw = { ...base, version: 2, ending: 'no-end', endingsFound: ['big-rip', 'x', 'big-rip', 'big-freeze'] };
+    expect(loadSave(fakeStorage(JSON.stringify(raw))).endingsFound).toEqual(['big-freeze', 'big-rip', 'no-end']);
+    expect(loadSave(fakeStorage(JSON.stringify({ ...raw, endingsFound: 'bad', ending: null }))).endingsFound).toEqual([]);
+  });
+
+  it('round-trips and counts as progress', () => {
+    const st = fakeStorage();
+    const save = { ...newSave(), endingsFound: ['big-rip' as const] };
+    writeSave(st, save);
+    expect(loadSave(st)).toEqual(save);
+    expect(hasProgress(save)).toBe(true);
+  });
+});
+
+describe('v1 save in chapter 12 (T-0445)', () => {
+  const v1 = (ending: string | null, chapterId = 'ch12-you-found-me') =>
+    JSON.stringify({ version: 1, chapterId, stepIndex: 4, completedChapters: [], ending, settings: {} });
+
+  it('an unfinished one restarts at step 0 so Continue opens the choice', () => {
+    expect(loadSave(fakeStorage(v1(null))).stepIndex).toBe(0);
+  });
+  it('keeps its step in other chapters and when an ending is set', () => {
+    expect(loadSave(fakeStorage(v1(null, 'ch11-war-within-the-universe'))).stepIndex).toBe(4);
+    expect(loadSave(fakeStorage(v1('big-rip'))).stepIndex).toBe(4);
+  });
+});

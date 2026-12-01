@@ -8,6 +8,7 @@ export const ch12: Chapter = {
   era: 'An unimaginably long time later',
   scienceTopics: ['Phase transition', 'Cosmic strings', 'Wormholes', 'Fate of the universe'],
   steps: [
+    { kind: 'choice', choiceId: 'ending-fate' },
     { kind: 'story', beatId: 'ch12.intro' },
     { kind: 'facts', factIds: ['ch12.fact.phase', 'ch12.fact.phase-again', 'ch12.fact.strings'] },
     { kind: 'story', beatId: 'ch12.string' },
