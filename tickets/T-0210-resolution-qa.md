@@ -2,7 +2,7 @@
 id: T-0210
 title: Resolution QA matrix and doc
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
