@@ -2,7 +2,7 @@
 id: T-0190
 title: Make ci:merge the only landing path
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: none
 size: M

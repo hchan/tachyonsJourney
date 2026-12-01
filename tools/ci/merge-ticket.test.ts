@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { after, describe, it } from 'node:test';
+
+const script = join(import.meta.dirname, 'merge.ts');
+const scratch = join(homedir(), '.scratch');
+const ENV = {
+  ...process.env,
+  CI_CHECK_CMD: 'test ! -e bad.txt',
+  CI_GATE_CMD: 'test ! -e bad.txt',
+  CI_LOG_DIR: join(scratch, 'ci-test-logs'),
+};
+
+function git(cwd: string, ...args: string[]): string {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
+  return r.stdout.trim();
+}
+
+function merge(cwd: string, ...args: string[]): { code: number; err: string } {
+  const r = spawnSync(process.execPath, [script, ...args], { cwd, env: ENV, encoding: 'utf8' });
+  return { code: r.status ?? -1, err: r.stderr };
+}
+
+function write(cwd: string, file: string, content: string): void {
+  mkdirSync(join(cwd, file, '..'), { recursive: true });
+  writeFileSync(join(cwd, file), content);
+}
+
+function commit(cwd: string, msg: string, files: Record<string, string>): void {
+  for (const [f, c] of Object.entries(files)) {
+    write(cwd, f, c);
+    git(cwd, 'add', f);
+  }
+  git(cwd, 'commit', '-q', '-m', msg);
+}
+
+const ticket = (id: string, title: string): string =>
+  `---\nid: ${id}\ntitle: ${title}\nstatus: ready\nfiles: [a.txt]\n---\n## Goal\nx\n`;
+
+describe('merge --ticket', () => {
+  const repos: string[] = [];
+  const fresh = (): string => {
+    mkdirSync(scratch, { recursive: true });
+    const d = mkdtempSync(join(scratch, 'mt-repo-'));
+    repos.push(d);
+    git(d, 'init', '-q', '-b', 'master');
+    git(d, 'config', 'user.email', 't@example.invalid');
+    git(d, 'config', 'user.name', 'T');
+    commit(d, 'init', {
+      'a.txt': 'a\n',
+      'CHANGELOG.md': '# Changelog\n\n- first (T-0001)\n',
+      'tickets/T-0005-old.md': ticket('T-0005', 'Old'),
+      'tickets/T-0007-feat.md': ticket('T-0007', 'Feature seven'),
+    });
+    return d;
+  };
+  const branch = (d: string, name: string, fn: () => void): void => {
+    git(d, 'checkout', '-q', '-b', name, 'master');
+    fn();
+    git(d, 'checkout', '-q', 'master');
+  };
+  after(() => {
+    for (const d of repos) rmSync(d, { recursive: true, force: true });
+  });
+
+  it('lands one commit with the id once, ticket done and a CHANGELOG line', () => {
+    const d = fresh();
+    branch(d, 't7', () => commit(d, 'feat\n\nChangelog: Game: feature seven', { 'b.txt': 'b\n' }));
+    const before = git(d, 'rev-list', '--count', 'master');
+    const r = merge(d, 't7', '--ticket', 'T-0007', '--subject', 'Merge feature (T-0007)');
+    assert.equal(r.code, 0, r.err);
+    assert.equal(git(d, 'log', '-1', '--format=%s'), 'Merge feature (T-0007)');
+    assert.equal(git(d, 'rev-list', '--count', 'master'), String(Number(before) + 2)); // branch commit + merge
+    assert.equal(git(d, 'rev-list', '--parents', '-1', 'HEAD').split(' ').length, 3);
+    assert.match(readFileSync(join(d, 'tickets/T-0007-feat.md'), 'utf8'), /^status: done$/m);
+    assert.match(readFileSync(join(d, 'CHANGELOG.md'), 'utf8'), /^- Game: feature seven \(T-0007\)$/m);
+    assert.equal(git(d, 'status', '--porcelain'), '');
+  });
+
+  it('adds the id to the subject when missing and falls back to the ticket title', () => {
+    const d = fresh();
+    branch(d, 't7', () => commit(d, 'feat', { 'b.txt': 'b\n' }));
+    assert.equal(merge(d, 't7', '--ticket', 'T-0007', '--subject', 'Merge feature').code, 0);
+    assert.equal(git(d, 'log', '-1', '--format=%s'), 'Merge feature (T-0007)');
+    assert.match(readFileSync(join(d, 'CHANGELOG.md'), 'utf8'), /^- Feature seven \(T-0007\)$/m);
+  });
+
+  it('renumbers a T-new ticket', () => {
+    const d = fresh();
+    branch(d, 't7', () =>
+      commit(d, 'feat', { 'b.txt': 'b\n', 'tickets/T-new-follow.md': ticket('T-new', 'Follow up') }),
+    );
+    assert.equal(merge(d, 't7', '--ticket', 'T-0007').code, 0);
+    const names = readdirSync(join(d, 'tickets'));
+    assert.ok(names.includes('T-0008-follow.md'), names.join());
+    assert.ok(!names.some((n) => n.startsWith('T-new')));
+    assert.match(readFileSync(join(d, 'tickets/T-0008-follow.md'), 'utf8'), /^id: T-0008$/m);
+  });
+
+  it('does not stop on a CHANGELOG conflict', () => {
+    const d = fresh();
+    branch(d, 't7', () =>
+      commit(d, 'feat', {
+        'b.txt': 'b\n',
+        'CHANGELOG.md': '# Changelog\n\n- first (T-0001)\n- from branch (T-0007)\n',
+      }),
+    );
+    commit(d, 'other', { 'CHANGELOG.md': '# Changelog\n\n- first (T-0001)\n- from master (T-0009)\n' });
+    const r = merge(d, 't7', '--ticket', 'T-0007');
+    assert.equal(r.code, 0, r.err);
+    const log = readFileSync(join(d, 'CHANGELOG.md'), 'utf8');
+    assert.match(log, /from branch/);
+    assert.match(log, /from master/);
+    assert.doesNotMatch(log, /^(<<<<<<<|=======|>>>>>>>)/m);
+  });
+
+  it('reverts a red check, then refuses a re-merge and names the revert', () => {
+    const d = fresh();
+    branch(d, 't7', () => commit(d, 'break', { 'bad.txt': 'x\n' }));
+    assert.equal(merge(d, 't7', '--ticket', 'T-0007').code, 7);
+    assert.equal(existsSync(join(d, 'bad.txt')), false);
+    const rev = git(d, 'rev-parse', 'HEAD');
+    assert.match(git(d, 'log', '-1', '--format=%s'), /^Revert "Merge t7 \(T-0007\)"$/);
+    const again = merge(d, 't7', '--ticket', 'T-0007');
+    assert.equal(again.code, 6);
+    assert.ok(again.err.includes(`git revert ${rev}`), again.err);
+    assert.equal(git(d, 'rev-parse', 'HEAD'), rev);
+  });
+
+  it('--no-check skips the check', () => {
+    const d = fresh();
+    branch(d, 't7', () => commit(d, 'break', { 'bad.txt': 'x\n' }));
+    assert.equal(merge(d, 't7', '--ticket', 'T-0007', '--no-check').code, 0);
+    assert.equal(existsSync(join(d, 'bad.txt')), true);
+  });
+
+  it('still refuses test deletion and a held lock', () => {
+    const d = fresh();
+    commit(d, 'add test', { 'src/x.test.ts': 't\n' });
+    branch(d, 'del', () => {
+      git(d, 'rm', '-q', 'src/x.test.ts');
+      git(d, 'commit', '-q', '-m', 'drop');
+    });
+    assert.equal(merge(d, 'del', '--ticket', 'T-0007').code, 4);
+    mkdirSync(join(d, '.git', 'ci', 'merge.lock'), { recursive: true });
+    assert.equal(merge(d, 'del', '--ticket', 'T-0007').code, 5);
+  });
+});
