@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { newSave } from '../core/contracts';
-import { SAVE_KEY, loadSave, writeSave, type StorageLike } from '../core/save';
+import { chapterChoices } from '../core/chapterSelect';
+import { SAVE_KEY, hasProgress, loadSave, writeSave, type StorageLike } from '../core/save';
 import { CHAPTERS } from '../story/chapters/index';
-import { CANONICAL_ENDING, type SaveState } from '../story/types';
+import { CANONICAL_ENDING, type SaveState, type Settings } from '../story/types';
 import {
   Director,
   sceneForStep,
@@ -29,7 +30,7 @@ function memoryStorage(): StorageLike & { map: Map<string, string>; writes: numb
 }
 
 interface Call {
-  readonly op: 'start' | 'stop';
+  readonly op: 'start' | 'stop' | 'pause' | 'resume';
   readonly key: SceneKey;
   readonly data?: object;
 }
@@ -41,6 +42,8 @@ function fakeRunner(): SceneRunner & { calls: Call[]; last(): Call } {
     calls,
     start: (key, data) => void calls.push({ op: 'start', key, data }),
     stop: (key) => void calls.push({ op: 'stop', key }),
+    pause: (key) => void calls.push({ op: 'pause', key }),
+    resume: (key) => void calls.push({ op: 'resume', key }),
     last() {
       const starts = calls.filter((c) => c.op === 'start');
       const c = starts[starts.length - 1];
@@ -169,5 +172,186 @@ describe('Director', () => {
     director.begin();
     finish(runner);
     expect(director.state.stepIndex + director.state.completedChapters.length).toBeGreaterThan(0);
+  });
+});
+
+const CUSTOM: Settings = { reducedMotion: true, textSize: 'huge', musicOn: false, highContrast: true };
+const PLAYABLE = CHAPTERS.filter((c) => c.status !== 'placeholder' && c.steps.length > 0);
+
+function midGame(): SaveState {
+  const ch = PLAYABLE[1]!;
+  return { ...newSave(), chapterId: ch.id, stepIndex: 1, completedChapters: [PLAYABLE[0]!.id] };
+}
+
+function finishedSave(settings: Settings = CUSTOM): SaveState {
+  return {
+    ...newSave(settings),
+    chapterId: PLAYABLE[PLAYABLE.length - 1]!.id,
+    completedChapters: PLAYABLE.map((c) => c.id),
+    ending: CANONICAL_ENDING,
+  };
+}
+
+const ops = (runner: ReturnType<typeof fakeRunner>): string[] =>
+  runner.calls.map((c) => `${c.op}:${c.key}`);
+
+describe('Director shell API', () => {
+  it('updateSettings before begin keeps a stored mid-game position', () => {
+    const storage = memoryStorage();
+    writeSave(storage, midGame());
+    const director = new Director(CHAPTERS, fakeRunner(), storage);
+    const seen: Settings[] = [];
+    const off = director.onSettingsChange((s) => seen.push(s));
+    director.updateSettings({ textSize: 'large' });
+    const stored = loadSave(storage);
+    expect(stored.chapterId).toBe(midGame().chapterId);
+    expect(stored.stepIndex).toBe(1);
+    expect(stored.completedChapters).toEqual(midGame().completedChapters);
+    expect(stored.settings.textSize).toBe('large');
+    expect(seen).toEqual([stored.settings]);
+    off();
+    director.updateSettings({ musicOn: false });
+    expect(seen).toHaveLength(1);
+    expect(loadSave(storage).settings.musicOn).toBe(false);
+  });
+
+  it('updateSettings does not restart the running scene', () => {
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, memoryStorage());
+    director.begin();
+    const before = runner.calls.length;
+    director.updateSettings({ highContrast: true });
+    expect(runner.calls.length).toBe(before);
+  });
+
+  it('pause and resume call the runner once with the running key', () => {
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, memoryStorage());
+    director.pause();
+    director.resume();
+    expect(runner.calls).toEqual([]);
+    director.begin();
+    const key = runner.last().key;
+    director.pause();
+    director.pause();
+    expect(director.paused).toBe(true);
+    director.resume();
+    director.resume();
+    expect(director.paused).toBe(false);
+    expect(ops(runner).slice(1)).toEqual([`pause:${key}`, `resume:${key}`]);
+  });
+
+  it('exitToTitle starts Title, ignores a stale report, and begin resumes the same step', () => {
+    const storage = memoryStorage();
+    writeSave(storage, midGame());
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, storage);
+    director.begin();
+    const { key, data } = runner.last();
+    director.pause();
+    director.exitToTitle();
+    expect(director.paused).toBe(false);
+    expect(ops(runner).slice(-2)).toEqual([`stop:${key}`, `start:${SceneKey.Title}`]);
+    (data as StepSceneData).onDone();
+    expect(runner.last().key).toBe(SceneKey.Title);
+    expect(director.state).toEqual(midGame());
+    director.begin();
+    expect(runner.last().key).toBe(key);
+    expect((runner.last().data as StepSceneData).stepIndex).toBe(1);
+    expect((runner.last().data as StepSceneData).chapter.id).toBe(midGame().chapterId);
+  });
+
+  it('eraseSave clears progress and keeps settings', () => {
+    const storage = memoryStorage();
+    writeSave(storage, { ...midGame(), settings: CUSTOM });
+    const director = new Director(CHAPTERS, fakeRunner(), storage);
+    expect(director.eraseSave()).toBe(true);
+    const stored = loadSave(storage);
+    expect(hasProgress(stored)).toBe(false);
+    expect(stored.settings).toEqual(CUSTOM);
+    expect(director.state).toEqual(stored);
+  });
+
+  it('eraseSave on a throwing storage returns false and does not throw', () => {
+    const fail = () => {
+      throw new Error('blocked');
+    };
+    const director = new Director(CHAPTERS, fakeRunner(), {
+      getItem: fail,
+      setItem: fail,
+      removeItem: fail,
+    });
+    expect(() => director.eraseSave()).not.toThrow();
+    expect(director.eraseSave()).toBe(false);
+  });
+
+  it('replayChapter on a locked chapter returns false and starts nothing', () => {
+    const storage = memoryStorage();
+    writeSave(storage, midGame());
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, storage);
+    expect(director.replayChapter(PLAYABLE[0]!.id)).toBe(false);
+    expect(director.replayChapter('ch10-the-runaway-galaxies')).toBe(false);
+    expect(runner.calls).toEqual([]);
+  });
+
+  it('replayChapter walks the chapter then starts Title, leaving progress untouched', () => {
+    const storage = memoryStorage();
+    writeSave(storage, finishedSave());
+    const before = storage.map.get(SAVE_KEY);
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, storage, { seed: () => 3 });
+    const ch = PLAYABLE[2]!;
+    expect(director.replayChapter(ch.id)).toBe(true);
+    for (let i = 0; i < ch.steps.length; i++) {
+      const { key, data } = runner.last();
+      expect(key).not.toBe(SceneKey.Title);
+      const d = data as StepSceneData | DirectorMiniGameData;
+      expect(d.chapter.id).toBe(ch.id);
+      expect(d.stepIndex).toBe(i);
+      expect(d.step).toBe(ch.steps[i]);
+      if (i === 1) director.updateSettings({ textSize: 'normal' });
+      finish(runner);
+    }
+    expect(runner.last().key).toBe(SceneKey.Title);
+    const after = loadSave(storage);
+    expect(after.settings.textSize).toBe('normal');
+    expect(JSON.stringify({ ...after, settings: CUSTOM })).toBe(before);
+    expect(director.state).toEqual(after);
+  });
+
+  it('chapterChoices matches the pure helper for the current save', () => {
+    const storage = memoryStorage();
+    writeSave(storage, finishedSave());
+    const director = new Director(CHAPTERS, fakeRunner(), storage);
+    expect(director.chapterChoices()).toEqual(chapterChoices(CHAPTERS, director.state));
+    expect(director.chapterChoices().some((c) => c.state === 'play')).toBe(true);
+  });
+
+  it('newGame before begin keeps the saved settings (T-0065)', () => {
+    const storage = memoryStorage();
+    writeSave(storage, { ...midGame(), settings: CUSTOM });
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, storage);
+    director.newGame();
+    const stored = loadSave(storage);
+    expect(stored.settings).toEqual(CUSTOM);
+    expect(hasProgress(stored)).toBe(false);
+    expect((runner.last().data as StepSceneData).chapter.id).toBe(CHAPTERS[0]!.id);
+  });
+
+  it('newGame after an ending keeps the saved settings and resets progress (T-0065)', () => {
+    const storage = memoryStorage();
+    writeSave(storage, finishedSave(CUSTOM));
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, storage);
+    director.begin();
+    expect(runner.last().key).toBe(SceneKey.Ending);
+    director.updateSettings({ textSize: 'large' });
+    director.newGame();
+    const stored = loadSave(storage);
+    expect(stored.settings).toEqual({ ...CUSTOM, textSize: 'large' });
+    expect(hasProgress(stored)).toBe(false);
+    expect(stored.ending).toBeNull();
   });
 });

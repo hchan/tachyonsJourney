@@ -1,13 +1,17 @@
 import { miniGameInit, newSave } from '../core/contracts';
 import { current, next, type Progress } from '../core/progression';
-import { loadSave, writeSave, type StorageLike } from '../core/save';
+import { chapterChoices, type ChapterChoice } from '../core/chapterSelect';
+import { clearSave, loadSave, writeSave, type StorageLike } from '../core/save';
+import { updateSettings } from '../core/settings';
 import {
   CANONICAL_ENDING,
   type Chapter,
+  type ChapterId,
   type EndingId,
   type MiniGameInit,
   type MiniGameResult,
   type SaveState,
+  type Settings,
   type StepRef,
 } from '../story/types';
 import { SceneKey } from './scenes/keys';
@@ -16,6 +20,10 @@ import { SceneKey } from './scenes/keys';
 export interface SceneRunner {
   start(key: SceneKey, data?: object): void;
   stop(key: SceneKey): void;
+  /** Optional: freezes a running scene (Phaser `scene.pause`). */
+  pause?(key: SceneKey): void;
+  /** Optional: unfreezes a paused scene (Phaser `scene.resume`). */
+  resume?(key: SceneKey): void;
 }
 
 /** Data handed to a story, set-piece or facts scene. It calls `onDone` once when finished. */
@@ -66,53 +74,149 @@ export function sceneForStep(step: StepRef): SceneKey {
  * repeated report is ignored. Saves after every step; a full storage never blocks the player.
  */
 export class Director {
-  private save: SaveState = newSave();
+  private save: SaveState;
   private running: SceneKey | null = null;
   private token = 0;
+  private isPaused = false;
+  /** Set while replaying a finished chapter; progress fields of the save are then left alone. */
+  private replay: Chapter | null = null;
+  private readonly settingsListeners = new Set<(s: Settings) => void>();
 
   constructor(
     private readonly chapters: readonly Chapter[],
     private readonly runner: SceneRunner,
     private readonly storage: StorageLike,
     private readonly options: DirectorOptions = {},
-  ) {}
+  ) {
+    // Loaded now, so a settings change or New game before begin() keeps progress and settings.
+    this.save = loadSave(storage);
+  }
 
   /** The current save (what was last written). */
   get state(): SaveState {
     return this.save;
   }
 
+  /** True while the running scene is paused. */
+  get paused(): boolean {
+    return this.isPaused;
+  }
+
   /** Resumes from the save, or starts fresh when there is none. */
   begin(): void {
-    this.save = loadSave(this.storage);
+    this.replay = null;
     this.show(current(this.chapters, this.save));
   }
 
   /** Starts over but keeps the player's settings. */
   newGame(): void {
+    this.replay = null;
     this.save = newSave(this.save.settings);
     writeSave(this.storage, this.save);
     this.show(current(this.chapters, this.save));
   }
 
-  private show(progress: Progress): void {
-    this.token += 1;
-    const token = this.token;
-    if (this.running !== null) this.runner.stop(this.running);
+  /** Merges and saves settings, then tells listeners. The running scene keeps going. */
+  updateSettings(patch: Partial<Settings>): void {
+    this.save = updateSettings(this.save, patch);
+    writeSave(this.storage, this.save);
+    const settings = this.save.settings;
+    for (const fn of [...this.settingsListeners]) fn(settings);
+  }
 
+  /** Calls `fn` after every settings change. Returns an unsubscribe. */
+  onSettingsChange(fn: (s: Settings) => void): () => void {
+    this.settingsListeners.add(fn);
+    return () => {
+      this.settingsListeners.delete(fn);
+    };
+  }
+
+  pause(): void {
+    if (this.running === null || this.isPaused) return;
+    this.isPaused = true;
+    this.runner.pause?.(this.running);
+  }
+
+  resume(): void {
+    if (this.running === null || !this.isPaused) return;
+    this.isPaused = false;
+    this.runner.resume?.(this.running);
+  }
+
+  /** Leaves the current step for the Title. Progress stays at the start of that step. */
+  exitToTitle(): void {
+    this.token += 1;
+    this.replay = null;
+    this.isPaused = false;
+    if (this.running !== null) this.runner.stop(this.running);
+    this.running = null;
+    this.runner.start(SceneKey.Title);
+  }
+
+  /** Deletes progress but keeps settings. False (never throws) if storage is blocked. */
+  eraseSave(): boolean {
+    const cleared = clearSave(this.storage);
+    this.save = newSave(this.save.settings);
+    const written = writeSave(this.storage, this.save);
+    return cleared && written;
+  }
+
+  /** The chapter select list for the current save. */
+  chapterChoices(): readonly ChapterChoice[] {
+    return chapterChoices(this.chapters, this.save);
+  }
+
+  /** Replays a finished chapter from its first step, then returns to the Title. */
+  replayChapter(id: ChapterId): boolean {
+    const choice = this.chapterChoices().find((c) => c.id === id);
+    const chapter = this.chapters.find((c) => c.id === id);
+    if (choice?.state !== 'play' || chapter === undefined) return false;
+    this.replay = chapter;
+    this.showReplay(0);
+    return true;
+  }
+
+  private showReplay(stepIndex: number): void {
+    const chapter = this.replay;
+    const step = chapter?.steps[stepIndex];
+    if (chapter === null || step === undefined) {
+      this.exitToTitle();
+      return;
+    }
+    this.play(chapter, step, stepIndex, () => this.showReplay(stepIndex + 1));
+  }
+
+  private show(progress: Progress): void {
     if (progress.kind === 'ending') {
+      this.token += 1;
+      this.isPaused = false;
+      if (this.running !== null) this.runner.stop(this.running);
       this.running = SceneKey.Ending;
       const data: EndingSceneData = { ending: progress.ending };
       this.runner.start(SceneKey.Ending, data);
       return;
     }
 
-    const { step, stepIndex } = progress;
     const chapter = this.chapters.find((c) => c.id === progress.chapterId);
     if (chapter === undefined) {
       this.show({ kind: 'ending', ending: this.save.ending ?? CANONICAL_ENDING });
       return;
     }
+    this.play(chapter, progress.step, progress.stepIndex, (result) => this.advance(result));
+  }
+
+  /** Stops the running scene and starts the one for this step; `done` runs once, if not stale. */
+  private play(
+    chapter: Chapter,
+    step: StepRef,
+    stepIndex: number,
+    done: (result?: MiniGameResult) => void,
+  ): void {
+    this.token += 1;
+    const token = this.token;
+    this.isPaused = false;
+    if (this.running !== null) this.runner.stop(this.running);
 
     if (step.kind === 'minigame') {
       const key = this.options.miniGameScenes?.[step.miniGameId] ?? SceneKey.MiniGame;
@@ -122,7 +226,7 @@ export class Director {
         stepIndex,
         init: miniGameInit(chapter, this.save.settings, this.options.seed?.() ?? stepIndex),
         onFinish: (result) => {
-          if (token === this.token) this.advance(result);
+          if (token === this.token) done(result);
         },
       };
       this.running = key;
@@ -136,7 +240,7 @@ export class Director {
       step,
       stepIndex,
       onDone: () => {
-        if (token === this.token) this.advance();
+        if (token === this.token) done();
       },
     };
     this.running = key;
