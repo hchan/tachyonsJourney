@@ -128,3 +128,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Mini-games read reduced motion from the registry too
 - Pure string path for the ch12 mini-game
 - Pure platformer physics with coyote time and respawn
+- tools/ci/size-check.ts and docs/BUNDLE-SIZE.md
