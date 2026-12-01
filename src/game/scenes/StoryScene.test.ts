@@ -13,6 +13,7 @@ interface FakeBox {
   opts: { onDone: () => void; reducedMotion: boolean };
   shown: unknown;
   destroy: ReturnType<typeof vi.fn>;
+  setReducedMotion: ReturnType<typeof vi.fn>;
 }
 const boxes: FakeBox[] = [];
 vi.mock('../ui/DialogueBox', () => ({
@@ -25,6 +26,7 @@ vi.mock('../ui/DialogueBox', () => ({
     ) {
       boxes.push(this);
     }
+    setReducedMotion = vi.fn();
     show(lines: unknown): void {
       this.shown = lines;
     }
@@ -67,9 +69,18 @@ function makeScene() {
   scene['scale'] = { width: 800, height: 600 };
   scene['add'] = { circle: () => circle };
   scene['tweens'] = { add: tweenAdd, killAll };
-  scene['registry'] = { get: (k: string) => (k === 'reducedMotion' ? true : undefined) };
+  const listeners: { f: (...a: unknown[]) => void; c: unknown }[] = [];
+  const regEvents = {
+    on: (_e: string, f: (...a: unknown[]) => void, c: unknown) => listeners.push({ f, c }),
+    off: (_e: string, f: (...a: unknown[]) => void, c: unknown) => {
+      const i = listeners.findIndex((l) => l.f === f && l.c === c);
+      if (i >= 0) listeners.splice(i, 1);
+    },
+  };
+  const emit = (value: boolean) => listeners.slice().forEach((l) => l.f.call(l.c, {}, value, undefined));
+  scene['registry'] = { get: (k: string) => (k === 'reducedMotion' ? true : undefined), events: regEvents };
   scene['events'] = { once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)) };
-  return { scene, circle, killAll, tweenAdd, shutdown: () => shutdown?.() };
+  return { scene, listeners, emit, circle, killAll, tweenAdd, shutdown: () => shutdown?.() };
 }
 
 describe('StoryScene', () => {
@@ -92,6 +103,29 @@ describe('StoryScene', () => {
     }
     expect(s.tweenAdd).not.toHaveBeenCalled();
     expect(s.killAll).toHaveBeenCalledTimes(3);
+  });
+
+  it('forwards a mid-story reducedMotion change to the box, and stops after shutdown', () => {
+    const s = makeScene();
+    const step: StepRef = { kind: 'story', beatId: 'b' };
+    s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
+    const box = boxes.at(-1)!;
+    s.emit(false);
+    expect(box.setReducedMotion).toHaveBeenCalledWith(false);
+    s.shutdown();
+    expect(s.listeners).toHaveLength(0);
+    s.emit(true);
+    expect(box.setReducedMotion).toHaveBeenCalledOnce();
+  });
+
+  it('has one listener after starting twice', () => {
+    const s = makeScene();
+    const step: StepRef = { kind: 'story', beatId: 'b' };
+    s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
+    s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
+    expect(s.listeners).toHaveLength(1);
+    s.emit(true);
+    expect(boxes.at(-1)!.setReducedMotion).toHaveBeenCalledOnce();
   });
 
   it('a missing beat finishes at once via an empty run', () => {
