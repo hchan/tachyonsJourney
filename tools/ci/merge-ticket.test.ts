@@ -208,4 +208,31 @@ describe('merge --ticket', () => {
     assert.equal(merge(d, '-Xours', '--ticket', 'T-0007').code, 2);
     assert.equal(merge(d, 'nope', '--ticket', 'T-0007').code, 2);
   });
+
+  it('never reuses an id that an earlier (now deleted or reverted) ticket file had', () => {
+    const d = fresh();
+    commit(d, 'renumbered once', { 'tickets/T-0008-gone.md': ticket('T-0008', 'Gone') });
+    git(d, 'rm', '-q', 'tickets/T-0008-gone.md');
+    git(d, 'commit', '-q', '-m', 'revert it away');
+    branch(d, 't7', () =>
+      commit(d, 'feat', { 'b.txt': 'b\n', 'tickets/T-new-follow.md': ticket('T-new', 'Follow up') }),
+    );
+    assert.equal(merge(d, 't7', '--ticket', 'T-0007').code, 0);
+    const names = readdirSync(join(d, 'tickets'));
+    assert.ok(names.includes('T-0009-follow.md'), names.join());
+  });
+
+  it('a merge that fails without a merge in progress is not called "already merged"', () => {
+    const d = fresh();
+    git(d, 'checkout', '-q', '--orphan', 'orph');
+    git(d, 'rm', '-rf', '-q', '.');
+    commit(d, 'unrelated', { 'z.txt': 'z\n' });
+    git(d, 'checkout', '-q', 'master');
+    const head = git(d, 'rev-parse', 'HEAD');
+    const r = merge(d, 'orph', '--ticket', 'T-0007', '--no-check');
+    assert.equal(r.code, 2);
+    assert.doesNotMatch(r.err, /already merged/);
+    assert.match(r.err, /merge failed/);
+    assert.equal(git(d, 'rev-parse', 'HEAD'), head);
+  });
 });

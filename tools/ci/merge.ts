@@ -11,7 +11,7 @@
 //   2 usage, dirty tree, wrong branch or merge conflict (nothing changed)
 //   3 conflict markers in the merge (auto-reverted)
 //   4 the branch deletes tests (refused, nothing changed)
-//   5 another merge holds the lock
+//   5 another merge holds the lock (land.ts holds it for a batch and sets CI_LOCK_HELD to its path)
 //   6 the ticket's merge was reverted and the revert not yet undone (refused, nothing changed)
 //   7 NEW red: the merge was auto-reverted
 //   9 master was already red (frozen): the merge stays and merging freezes;
@@ -104,7 +104,11 @@ function landTicket(id: string, pre: string, branch: string): string | undefined
 
   const added = git('diff', '--cached', '--name-only', '--diff-filter=A', 'HEAD').out.split('\n');
   for (const p of added.filter((x) => /^tickets\/T-new-[^/]+\.md$/.test(x))) {
-    const nid = nextId(readdirSync('tickets'));
+    // Ids ever added anywhere in history count as used, so a reverted renumbered ticket's id is never reused.
+    const ever = git('log', '--all', '--diff-filter=A', '--name-only', '--format=', '--', 'tickets/')
+      .out.split('\n')
+      .map((p) => p.slice(p.lastIndexOf('/') + 1));
+    const nid = nextId([...readdirSync('tickets'), ...ever]);
     const r = renameNew(p.slice('tickets/'.length), readFileSync(p, 'utf8'), nid);
     git('rm', '-q', '-f', p);
     writeFileSync(join('tickets', r.fileName), r.text);
@@ -156,11 +160,15 @@ function main(): number {
   const frozen = join(ciDir, 'frozen');
   const lastGreen = join(ciDir, 'last-green');
 
-  try {
-    mkdirSync(lock);
-  } catch {
-    console.error('another merge holds the lock');
-    return 5;
+  // land.ts holds the lock for its whole batch and passes the lock path so its children skip taking it.
+  const heldByParent = process.env['CI_LOCK_HELD'] === lock && existsSync(lock);
+  if (!heldByParent) {
+    try {
+      mkdirSync(lock);
+    } catch {
+      console.error('another merge holds the lock');
+      return 5;
+    }
   }
   try {
     if (existsSync(frozen) && !fixRed) {
@@ -197,7 +205,11 @@ function main(): number {
     } else {
       const m = git('-c', 'merge.conflictStyle=merge', 'merge', '--no-ff', '--no-commit', branch);
       if (git('rev-parse', '--verify', '--quiet', 'MERGE_HEAD').status !== 0) {
-        console.error(`${branch} is already merged (no merge in progress); nothing changed`);
+        if (git('merge-base', '--is-ancestor', branch, 'HEAD').status === 0) {
+          console.error(`${branch} is already merged (no merge in progress); nothing changed`);
+        } else {
+          console.error(`merge failed: no merge in progress and ${branch} is not merged; nothing changed`);
+        }
         return 2;
       }
       if (m.status !== 0 && !resolveChangelogConflict()) {
@@ -264,7 +276,7 @@ function main(): number {
     git('revert', '-m', '1', '--no-edit', 'HEAD');
     return 7;
   } finally {
-    rmSync(lock, { recursive: true, force: true });
+    if (!heldByParent) rmSync(lock, { recursive: true, force: true });
   }
 }
 
