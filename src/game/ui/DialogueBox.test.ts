@@ -35,7 +35,8 @@ describe('DialogueBox', () => {
     const parent = new FakeEl(doc);
     const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
     const st = (box.element as unknown as FakeEl).style;
-    expect(st.position).toBe('fixed');
+    expect(st.position).toBe('absolute');
+    expect(st.pointerEvents).toBe('auto');
     expect(st.bottom).toBeDefined();
     expect(Number(st.zIndex)).toBeGreaterThanOrEqual(2);
     expect(parent.kids).toHaveLength(1);
