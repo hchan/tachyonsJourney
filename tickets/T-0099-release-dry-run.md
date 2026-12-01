@@ -1,0 +1,27 @@
+---
+id: T-0099
+title: Release candidate dry run and owner go/no-go
+kind: process
+status: draft
+chapter: all
+parent: T-0090
+size: S
+model: opus
+depends: [T-0091, T-0092, T-0093, T-0094, T-0095, T-0096, T-0097, T-0044, T-0059]
+files: [docs/RELEASE-CHECKLIST.md]
+---
+## Goal
+Walk the "Release steps" in `docs/RELEASE-CHECKLIST.md` on a clean copy of local `master`
+and record each result (command, exit code, date) in that file: gate, release asset check,
+e2e on the Pages base, size table, the manual device pass, and a play-through from
+chapter 1 to the end with reduced motion on and off. Then ask the owner for "go".
+
+## Acceptance
+- [ ] Every Blocker row in the checklist is ticked with evidence, or the run stops and
+  names the row.
+- [ ] No `TODO(owner)` string in `dist/`.
+- [ ] The owner's go (or no-go and why) is quoted in the checklist with the date.
+
+## Notes / DO NOT
+- This ticket never pushes and never runs `pages.yml`. After a go, the owner asks the
+  main session for the push (`corepack pnpm ci:push-gate`) and runs the Pages workflow.

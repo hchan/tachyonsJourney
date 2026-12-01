@@ -2,7 +2,7 @@
 id: T-0052
 title: Mini-game: dark matter to dark energy mixer (ch9)
 kind: feature
-status: draft
+status: done
 chapter: ch09
 parent: T-0046
 size: S
