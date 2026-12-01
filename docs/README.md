@@ -30,8 +30,8 @@ This index lists every doc in the repo with its status and source of truth; it i
 
 | Doc | Purpose | Status | Source of truth |
 |---|---|---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Layers, Director, registry, boundaries | planned (T-0037) | `src/` |
-| [THREE-BRIDGE.md](THREE-BRIDGE.md) | ThreeHost, ThreeStage and the two canvases | planned (T-0037) | `src/three` |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Layers, Director, registry, boundaries | current | `src/` |
+| [THREE-BRIDGE.md](THREE-BRIDGE.md) | ThreeHost, ThreeStage and the two canvases | current | `src/three` |
 | [MINIGAMES.md](MINIGAMES.md) | The MiniGameScene contract and each mini-game | planned | `src/game/minigames` |
 | [SAVE-FORMAT.md](SAVE-FORMAT.md) | Save schema and migration | planned | `src/core` |
 | [ASSETS.md](ASSETS.md) | Asset pipeline and naming | planned | `public/assets/` |

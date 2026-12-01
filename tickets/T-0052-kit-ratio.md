@@ -2,12 +2,12 @@
 id: T-0052
 title: Mini-game: dark matter to dark energy mixer (ch9)
 kind: feature
-status: draft
+status: done
 chapter: ch09
 parent: T-0046
 size: S
 model: sonnet
-depends: [T-0025]
+depends: [T-0025, T-0080, T-0081, T-0089]
 files: [src/game/minigames/ratio/**, src/core/ratio.ts]
 ---
 ## Goal

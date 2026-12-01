@@ -7,7 +7,7 @@ chapter: ch12
 parent: T-0046
 size: L
 model: opus
-depends: [T-0047, T-0020]
+depends: [T-0086, T-0020]
 files: [src/game/minigames/string/**]
 ---
 ## Goal

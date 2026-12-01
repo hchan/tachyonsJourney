@@ -1,0 +1,253 @@
+import Phaser from 'phaser';
+import {
+  DODGE_PLAY_H,
+  DODGE_PLAY_W,
+  PLAYER_RADIUS,
+  RANGE_RADIUS,
+  circlesOverlap,
+  configFor,
+  hazardGone,
+  hintFor,
+  inRange,
+  keyTarget,
+  leaderPos,
+  moveHazard,
+  moveToward,
+  newDodge,
+  progressFraction,
+  spawnGapMs,
+  spawnHazard,
+  stepDodge,
+  variantFor,
+  type DodgeConfig,
+  type DodgeState,
+  type Hazard,
+  type Vec,
+} from '../../../core/dodge';
+import { mulberry32 } from '../../../core/rng';
+import { MiniGameScene } from '../MiniGameScene';
+
+export const DODGE_SCENE_KEY = 'minigame-dodge';
+
+const PLAYER_SPEED = 420;
+const STAR_COUNT = 60;
+
+interface Star {
+  x: number;
+  y: number;
+  s: number;
+}
+
+/**
+ * Dodge family: ch01 'ch01.game' (keep Girl Tachyon in range) and ch11 'ch11.game'
+ * (dodge the receding star's pull). Drag/touch or arrow keys steer. Hits only slow progress.
+ */
+export class DodgeGame extends MiniGameScene {
+  private cfg!: DodgeConfig;
+  private state: DodgeState = newDodge();
+  private player: Vec = { x: 200, y: DODGE_PLAY_H / 2 };
+  private hazards: Hazard[] = [];
+  private stars: Star[] = [];
+  private rng: () => number = mulberry32(1);
+  private spawnIn = 0;
+  private elapsed = 0;
+  private target: Vec | null = null;
+  private dragging = false;
+  private ended = false;
+  private gfx: Phaser.GameObjects.Graphics | null = null;
+  private msg: HTMLElement | null = null;
+  private retryBtn: HTMLButtonElement | null = null;
+  private skipBtn: HTMLButtonElement | null = null;
+  private readonly keys = { left: false, right: false, up: false, down: false };
+
+  constructor() {
+    super(DODGE_SCENE_KEY);
+  }
+
+  private get reduced(): boolean {
+    return this.miniInit.reducedMotion;
+  }
+
+  protected build(): void {
+    this.cfg = configFor(variantFor(this.miniInit.spec.id), this.miniInit.difficulty);
+    this.gfx = this.add.graphics();
+    this.buildDom();
+    this.bindInput();
+    this.resetAttempt();
+  }
+
+  protected resetAttempt(): void {
+    this.rng = mulberry32(this.miniInit.seed + this.failedAttempts);
+    this.state = newDodge();
+    this.player = { x: 200, y: DODGE_PLAY_H / 2 };
+    this.hazards = [];
+    this.spawnIn = 800;
+    this.elapsed = 0;
+    this.target = null;
+    this.ended = false;
+    const count = this.reduced ? Math.floor(STAR_COUNT / 4) : STAR_COUNT;
+    this.stars = Array.from({ length: count }, () => ({
+      x: this.rng() * DODGE_PLAY_W,
+      y: this.rng() * DODGE_PLAY_H,
+      s: 0.5 + this.rng() * 1.5,
+    }));
+    this.setButtons(false, false);
+    this.say(`${this.miniInit.spec.mission} ${this.miniInit.spec.howToPlay}`);
+  }
+
+  update(_time: number, deltaMs: number): void {
+    if (!this.gfx || this.ended || this.isFinished) return;
+    const dt = Math.min(deltaMs, 50);
+    this.elapsed += dt;
+    const slowMotion = this.reduced;
+
+    // Steering: arrow keys win while held, otherwise follow the finger/pointer.
+    const dx = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
+    const dy = (this.keys.down ? 1 : 0) - (this.keys.up ? 1 : 0);
+    const aim = dx !== 0 || dy !== 0 ? keyTarget(this.player, dx, dy) : this.target;
+    const speed = slowMotion ? PLAYER_SPEED * 0.7 : PLAYER_SPEED;
+    if (aim) this.player = moveToward(this.player, aim, speed, dt);
+
+    this.spawnIn -= dt;
+    if (this.spawnIn <= 0) {
+      this.hazards.push(spawnHazard(this.rng, slowMotion));
+      this.spawnIn = spawnGapMs(this.rng, slowMotion);
+    }
+    this.hazards = this.hazards.map((h) => moveHazard(h, dt)).filter((h) => !hazardGone(h));
+
+    const leader = leaderPos(this.elapsed, slowMotion);
+    const hit = this.hazards.some((h) => circlesOverlap(this.player, PLAYER_RADIUS, h, h.r));
+    const near = this.cfg.variant === 'star' ? true : inRange(this.player, leader);
+    this.state = stepDodge(this.state, dt, { hit, inRange: near }, this.cfg);
+    this.draw(leader, near);
+
+    if (this.state.status === 'won') {
+      this.ended = true;
+      this.say(
+        this.cfg.variant === 'star'
+          ? 'You made it to the furthest star!'
+          : 'You kept up with her. Well flown!',
+      );
+      this.win();
+    } else if (this.state.status === 'tired') {
+      this.ended = true;
+      const skipNow = this.fail();
+      this.say(`${hintFor(this.state, this.cfg)} ${this.miniInit.spec.hint}`);
+      this.setButtons(true, skipNow);
+    }
+  }
+
+  private draw(leader: Vec, near: boolean): void {
+    const g = this.gfx;
+    if (!g) return;
+    g.clear();
+    const drift = this.reduced ? 0.15 : 0.5;
+    g.fillStyle(0xffffff, 0.7);
+    for (const s of this.stars) {
+      s.x -= s.s * drift;
+      if (s.x < 0) s.x = DODGE_PLAY_W;
+      g.fillRect(s.x, s.y, s.s, s.s);
+    }
+    const star = this.cfg.variant === 'star';
+    // Leader: Girl Tachyon (ch01) or the receding star (ch11). Soft ring, no flashing.
+    g.lineStyle(3, near ? 0x66ffcc : 0xffcc66, 0.6);
+    if (!star) g.strokeCircle(leader.x, leader.y, RANGE_RADIUS);
+    g.fillStyle(star ? 0xffee88 : 0xff88cc, 1);
+    g.fillCircle(leader.x, leader.y, star ? 30 : 16);
+    for (const h of this.hazards) {
+      g.fillStyle(0x8a8a99, 1);
+      g.fillCircle(h.x, h.y, h.r);
+    }
+    g.fillStyle(0x66aaff, this.state.slowLeftMs > 0 ? 0.5 : 1);
+    g.fillCircle(this.player.x, this.player.y, PLAYER_RADIUS);
+    // Progress bar along the top.
+    g.fillStyle(0xffffff, 0.2);
+    g.fillRect(240, 16, 800, 8);
+    g.fillStyle(0x66ffcc, 1);
+    g.fillRect(240, 16, 800 * progressFraction(this.state, this.cfg), 8);
+  }
+
+  private bindInput(): void {
+    const toWorld = (p: Phaser.Input.Pointer): Vec => ({ x: p.worldX, y: p.worldY });
+    const down = (p: Phaser.Input.Pointer): void => {
+      this.dragging = true;
+      this.target = toWorld(p);
+    };
+    const move = (p: Phaser.Input.Pointer): void => {
+      if (this.dragging) this.target = toWorld(p);
+    };
+    const up = (): void => {
+      this.dragging = false;
+      this.target = null;
+    };
+    this.input.on('pointerdown', down);
+    this.input.on('pointermove', move);
+    this.input.on('pointerup', up);
+    this.input.on('pointerupoutside', up);
+
+    const kb = this.input.keyboard;
+    const map: [string, keyof DodgeGame['keys']][] = [
+      ['LEFT', 'left'],
+      ['RIGHT', 'right'],
+      ['UP', 'up'],
+      ['DOWN', 'down'],
+    ];
+    const handlers: [string, () => void][] = [];
+    for (const [name, k] of map) {
+      const on = (): void => {
+        this.keys[k] = true;
+      };
+      const off = (): void => {
+        this.keys[k] = false;
+      };
+      kb?.on(`keydown-${name}`, on);
+      kb?.on(`keyup-${name}`, off);
+      handlers.push([`keydown-${name}`, on], [`keyup-${name}`, off]);
+    }
+    this.onTeardown(() => {
+      this.input.off('pointerdown', down);
+      this.input.off('pointermove', move);
+      this.input.off('pointerup', up);
+      this.input.off('pointerupoutside', up);
+      for (const [ev, fn] of handlers) kb?.off(ev, fn);
+      this.gfx?.destroy();
+      this.gfx = null;
+      this.msg = this.retryBtn = this.skipBtn = null;
+    });
+  }
+
+  /** Readable text is DOM text (screen readers, zoom), not canvas text. */
+  private buildDom(): void {
+    const parent = this.game.canvas.parentElement ?? document.body;
+    const root = document.createElement('div');
+    root.setAttribute('data-dodge-ui', '');
+    root.style.cssText =
+      'position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:20px sans-serif;pointer-events:none;';
+    const msg = document.createElement('p');
+    msg.setAttribute('aria-live', 'polite');
+    msg.style.cssText = 'margin:0 auto 8px;max-width:640px;';
+    const mk = (label: string, fn: () => void): HTMLButtonElement => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.hidden = true;
+      b.style.cssText = 'font:inherit;margin:0 6px;padding:12px 22px;pointer-events:auto;';
+      b.addEventListener('click', fn);
+      return b;
+    };
+    this.retryBtn = mk('Try again', () => this.retry());
+    this.skipBtn = mk('Skip', () => this.skip());
+    root.append(msg, this.retryBtn, this.skipBtn);
+    parent.append(this.trackDom(root));
+    this.msg = msg;
+  }
+
+  private say(text: string): void {
+    if (this.msg) this.msg.textContent = text;
+  }
+
+  private setButtons(showRetry: boolean, showSkip: boolean): void {
+    if (this.retryBtn) this.retryBtn.hidden = !showRetry;
+    if (this.skipBtn) this.skipBtn.hidden = !showSkip;
+  }
+}

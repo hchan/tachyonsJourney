@@ -1,0 +1,91 @@
+# Architecture
+
+Layers, import rules, the Director flow, the mini-game contract, saves and the timing rule. Source of truth: `src/`. Status: current (2026-11-30, T-0037). The 3D side is in [THREE-BRIDGE.md](THREE-BRIDGE.md).
+
+## Layers
+
+| Layer | Path | May import | Holds |
+|---|---|---|---|
+| Core | `src/core` | `src/story` types only | Pure logic: `contracts.ts`, `progression.ts`, `save.ts`, `timeline.ts`, `rng.ts`, `orbit.ts`, `fusion.ts` |
+| Story | `src/story` | Nothing outside `src/story` | `types.ts` (shared contracts), `chapters/chNN-*.ts`, `chapters/index.ts` (registry), `endings.ts` |
+| Game | `src/game` | Core, story, three | Phaser scenes, `Director.ts`, UI (`ui/`), actors, mini-games (`minigames/`) |
+| Three | `src/three` | `three` (types; the module loads lazily) | `ThreeHost.ts`, `ThreeStage.ts`, `stages/` |
+| Entry | `src/main.ts` | Everything | Creates the `Phaser.Game` and the `Director` |
+
+Readable text is DOM text (`src/game/ui/`), not canvas text. `index.html` stacks `#three-layer` behind `#game`.
+
+## Import rules
+
+| Rule | Enforced by | What it bans |
+|---|---|---|
+| `core-purity` | `.dependency-cruiser.cjs` | `src/core` and `src/story` importing `phaser`, `three`, `src/game`, `src/three` |
+| `no-circular` | `.dependency-cruiser.cjs` | Any import cycle in `src/` |
+| `no-restricted-imports` | `eslint.config.js` | Same bans as `core-purity`, at lint time, for `src/core/**` and `src/story/**` |
+| Pure modules | `.claude/rules/core-purity.md` | DOM globals (`window`, `document`, `localStorage`) in core and story; randomness and time come in as arguments |
+
+Never loosen a rule to get green; move the code ([ADR 0005](adr/0005-pure-core.md)). Run them with `corepack pnpm lint` and `corepack pnpm depcruise`.
+
+## Boot and scene list
+
+`src/main.ts` builds a 1280x720 transparent `Phaser.Game` (`Scale.FIT`, centred) with `PHASE1_SCENES` from `src/game/scenes/registry.ts`. Scene keys live in `src/game/scenes/keys.ts` (`SceneKey`); no code uses a raw key string.
+
+| Scene | Key | Started by |
+|---|---|---|
+| `BootScene` | `boot` | Phaser (first in the list) |
+| `PreloadScene` | `preload` | Boot |
+| `TitleScene` | `title` | Preload, or Ending's back button |
+| `StoryScene` | `story` | Director (`story` steps) |
+| `BigBangScene` | `setpiece-bigbang` | Director (`setpiece` steps) |
+| `PlaceholderMiniGame` | `minigame-placeholder` | Director (mini-games with no own scene) |
+| `FusionGame` | `minigame-fusion` | Director (`ch02.game`) |
+| `ResultScene` | `result` | Director (`facts` steps) |
+| `EndingScene` | `ending` | Director (end of the registry) |
+
+`main.ts` puts the Director in the game registry under `director`. Title's New game calls `director.newGame()`; Continue calls `director.begin()`. Dev shortcut: `?scene=fusion` makes Preload start `minigame-fusion`.
+
+## Director flow
+
+`src/game/Director.ts` is the only code that starts or stops chapter scenes ([ADR 0003](adr/0003-director-registry.md)). It talks to Phaser through a two-method `SceneRunner` (`start`, `stop`), so `Director.test.ts` runs it against a fake.
+
+1. `begin()` loads the save; `newGame()` makes a fresh one that keeps the settings.
+2. `current()` (`src/core/progression.ts`) turns the save into a `Progress`: a step in a chapter, or an ending.
+3. The Director stops the running scene and starts the scene for the step kind (`sceneForStep`). A mini-game id listed in `miniGameScenes` gets its own scene; others get the placeholder.
+4. The scene gets `StepSceneData` (`onDone`) or `DirectorMiniGameData` (`init`, `onFinish`) and calls the callback once.
+5. `next()` moves the save on, the Director writes it, then shows the next step.
+
+Every `show()` bumps a token, so a late or repeated callback from an old scene is ignored. A missing chapter id goes to the ending rather than trapping the player. Chapter content is data: [story/CHAPTERS.md](story/CHAPTERS.md), [ADR 0006](adr/0006-story-as-data.md).
+
+## Mini-game contract
+
+`src/game/minigames/MiniGameScene.ts` ([ADR 0004](adr/0004-minigame-contract.md)). A subclass implements `build()` and `resetAttempt()` and calls `win()`, `fail()`, `retry()` or `skip()`.
+
+| Rule | Where |
+|---|---|
+| No game over: outcomes are `won` or `skipped` only | `MiniGameFlow`, `MiniGameResult` in `src/story/types.ts` |
+| Skip is offered after `FAILS_BEFORE_SKIP` (2) failed attempts | `src/core/contracts.ts` |
+| The result is reported exactly once, by `onFinish` and the `minigame-finish` scene event | `MiniGameFlow.report` |
+| A mini-game never calls the Director and never writes saves | Base class; review |
+| Shutdown removes tracked DOM nodes, cleanups, timers and tweens | `MiniGameScene.onShutdown` |
+
+`MiniGameInit` (chapter id, spec, difficulty, reduced motion, seed) comes from `miniGameInit()` in `src/core/contracts.ts`. A per-game doc is [MINIGAMES.md](MINIGAMES.md) (planned).
+
+## Saves
+
+`src/core/save.ts` is pure and takes a `StorageLike` (`window.localStorage` in `main.ts`, a Map fake in tests). Key: `tachyons-journey.save`. Loading never throws: bad or unknown data becomes a fresh save, and unknown chapter ids are dropped. A full storage never blocks play. The schema doc is [SAVE-FORMAT.md](SAVE-FORMAT.md) (planned).
+
+## Timing rule
+
+Motion is a function of time or a tween, never a per-frame increment (a legacy bug, issue 13 in [legacy/KNOWN-ISSUES.md](legacy/KNOWN-ISSUES.md)).
+
+- Scenes use Phaser tweens and `this.time` events; both are removed on shutdown.
+- Scripted sequences use `timeline()` in `src/core/timeline.ts`, fed elapsed ms (`BigBangScene`).
+- Orbits use `orbitPoint(centre, tMs, tilt)` in `src/core/orbit.ts` (`Hydrogen` actor); 3D stages get `(timeMs, deltaMs)` from Phaser's loop.
+- Randomness is seeded (`mulberry32` in `src/core/rng.ts`, `MiniGameInit.seed`) so tests repeat.
+
+## Teardown
+
+Every scene registers a `shutdown` handler that removes its listeners, timers, tweens and DOM nodes, and must survive two restarts without double-registering. Rules: `.claude/rules/three-render.md`. 3D disposal: [THREE-BRIDGE.md](THREE-BRIDGE.md).
+
+## Decisions
+
+[ADR 0001](adr/0001-stack.md) stack, [0002](adr/0002-two-canvases.md) two canvases, [0003](adr/0003-director-registry.md) Director and registry, [0004](adr/0004-minigame-contract.md) mini-game contract, [0005](adr/0005-pure-core.md) pure core, [0006](adr/0006-story-as-data.md) story as data.

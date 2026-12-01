@@ -2,12 +2,12 @@
 id: T-0048
 title: Kit: TimingRing (ch6 black-hole escape, shares fusion timing)
 kind: feature
-status: draft
+status: done
 chapter: ch06
 parent: T-0046
 size: M
 model: sonnet
-depends: [T-0014]
+depends: [T-0014, T-0025, T-0080, T-0081]
 files: [src/game/minigames/timing/**, src/core/timing.ts]
 ---
 ## Goal
