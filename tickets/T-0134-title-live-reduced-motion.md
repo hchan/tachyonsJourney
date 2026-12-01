@@ -1,5 +1,5 @@
 ---
-id: T-new
+id: T-0134
 title: Title applies reduced-motion changes to the planet live
 kind: bug
 status: draft
