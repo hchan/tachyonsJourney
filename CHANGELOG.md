@@ -374,3 +374,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a test that guards chapter flow: art, retry hints, and what follows each mini-game. (T-0470)
 - Chapters 3 and 4 now end with a short story beat after the mini-game, where Garry gets free and then is found. (T-0487)
 - Every mini-game is now checked by a shared test that reduced motion stops its movement tweens, live and from the start. (T-0484)
+- Chapters 1 and 2 now end with a short story moment after their games. (T-0486)
