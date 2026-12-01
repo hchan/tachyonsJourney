@@ -165,3 +165,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - MINIGAME-PLAN rows match the code
 - Fusion text is true and the miss shows a hint
 - Ratio text uses 2:5 everywhere; keys ignored while the miss panel is open
+- Timing ring horizon wording; taps ignored while the miss panel is open
