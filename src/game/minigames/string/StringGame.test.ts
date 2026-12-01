@@ -5,7 +5,7 @@ vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMo
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { StringGame, stringY } = await import('./StringGame');
-const { memoryBeads } = await import('./beads');
+const { memoryBeads, beadCountText } = await import('./beads');
 const { STRING_MAX_DURATION_MS } = await import('../../../core/stringPath');
 
 const spec: MiniGameSpec = {
@@ -117,5 +117,35 @@ describe('StringGame', () => {
     sc.miniInit.difficulty = 'gentle';
     sc.resetAttempt();
     expect(sc.difficulty).toBe('gentle');
+  });
+
+  it('shows a "n of total" DOM count that grows as beads are reached', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    const sc = h.scene as unknown as { count: { textContent: string } };
+    const total = memoryBeads().length;
+    expect(sc.count.textContent).toBe(`0 of ${total}`);
+    expect(beadCountText(3, 5)).toBe('3 of 5');
+    run(h, STRING_MAX_DURATION_MS + 2000);
+    expect(sc.count.textContent).toBe(`${total} of ${total}`);
+  });
+
+  it('stops the sway live when reduced motion turns on mid-game', () => {
+    const ys: number[] = [];
+    const rec: unknown = new Proxy(() => rec, {
+      get: (_t, key) =>
+        key === 'then' ? undefined : key === 'scene' ? {} : key === 'fillCircle' ? (_x: number, y: number) => ys.push(y) : () => rec,
+    });
+    h = createSceneHarness(StringGame, { init });
+    (h.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => rec;
+    h.create();
+    h.update(1000);
+    const sc = h.scene as unknown as { miniInit: { reducedMotion: boolean }; onReducedMotionChange(on: boolean): void };
+    ys.length = 0;
+    sc.miniInit = { ...sc.miniInit, reducedMotion: true };
+    sc.onReducedMotionChange(true);
+    // Beads and Tachyon redrawn at once, with no sway: every bead sits on the middle line.
+    expect(ys.length).toBeGreaterThan(1);
+    expect(ys.slice(0, -1).every((y) => y === 360)).toBe(true);
   });
 });
