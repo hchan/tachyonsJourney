@@ -2,7 +2,7 @@
 id: T-0132
 title: Title text "Tachyon's Journey" renders far too small (about 10px) in the browser
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: T-0070
 size: S
