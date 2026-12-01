@@ -317,3 +317,15 @@ describe('panel overlay styles in index.html', () => {
     expect(Number(/z-index: (\d+)/.exec(rule)?.[1])).toBeGreaterThan(3);
   });
 });
+
+describe('Big Bang Skip never sits under the Menu button (T-0197)', () => {
+  const read = (rel: string): string => readFileSync(new URL(rel, import.meta.url), 'utf8');
+  it('Menu is anchored right and Skip is anchored left, so they cannot overlap', () => {
+    const menu = read('./ui/PauseMenu.ts');
+    const skip = read('./scenes/setpieces/BigBangScene.ts');
+    const skipStyle = /skip\.style,\s*\{([^}]*)\}/.exec(skip)?.[1] ?? '';
+    expect(menu).toContain("menuButton.style.right");
+    expect(skipStyle).toContain("left: '16px'");
+    expect(skipStyle).not.toContain('right:');
+  });
+});

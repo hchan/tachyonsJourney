@@ -178,7 +178,8 @@ export class BigBangScene extends Phaser.Scene {
     skip.setAttribute('aria-label', 'Skip the Big Bang');
     Object.assign(skip.style, {
       position: 'absolute',
-      right: '16px',
+      // Top-left: the shell's fixed Menu button owns the top-right corner (T-0197).
+      left: '16px',
       top: '16px',
       minWidth: '64px',
       minHeight: '48px',
