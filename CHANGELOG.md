@@ -313,3 +313,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapters can now build their 3D scene from their art manifest, with procedural stand-ins until real art exists. (T-0413)
 - Added unit tests covering the Hydrogen actor's launch, tap, destroy and orbit behaviour. (T-0416)
 - THREE-BRIDGE, REPO-MAP and ARCHITECTURE now describe ArtSlot, the art catalog and the meshopt decoder. (T-0417)
+- The QA Chrome launcher and GL count probe now have node tests that use a fake spawn and never start a real Chrome. (T-0418)
