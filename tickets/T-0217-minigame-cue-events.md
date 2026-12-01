@@ -2,7 +2,7 @@
 id: T-0217
 title: Mini-games emit sound cue events
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
