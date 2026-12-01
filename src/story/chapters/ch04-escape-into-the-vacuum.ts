@@ -15,6 +15,7 @@ export const ch04: Chapter = {
     },
     { kind: 'story', beatId: 'ch04.cheer' },
     { kind: 'minigame', miniGameId: 'ch04.game' },
+    { kind: 'story', beatId: 'ch04.found' },
   ],
   beats: [
     {
@@ -57,6 +58,31 @@ export const ch04: Chapter = {
           id: 'ch04.cheer.6',
           speaker: 'narrator',
           text: 'And with that, Garry took off at the speed of light.',
+        },
+      ],
+    },
+    {
+      id: 'ch04.found',
+      lines: [
+        {
+          id: 'ch04.found.1',
+          speaker: 'tachyon',
+          text: 'There you are! I spotted your soft green glow.',
+        },
+        {
+          id: 'ch04.found.2',
+          speaker: 'garry',
+          text: "You found me! Come on, let's go and see that planet together!",
+        },
+        {
+          id: 'ch04.found.3',
+          speaker: 'narrator',
+          text: "In our story, Tachyon can zoom faster than light. That's a what-if: nothing we know of really can.",
+        },
+        {
+          id: 'ch04.found.4',
+          speaker: 'narrator',
+          text: 'So the two friends set off side by side.',
         },
       ],
     },
