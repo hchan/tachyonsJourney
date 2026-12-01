@@ -46,3 +46,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Game: ratio-mixer mini-game for chapter 9 (T-0052).
 - Game: real Title, Story and Result scenes wired; Director starts from Title (T-0064).
 - Game: ColourPick mini-game (T-0051).
+- Game: zone-hold mini-game for chapters 5 and 7 (T-0049).
