@@ -2,7 +2,7 @@
 id: T-0151
 title: SynthHost on Web Audio, tested with a fake AudioContext
 kind: feature
-status: draft
+status: done
 chapter: none
 parent: none
 size: S

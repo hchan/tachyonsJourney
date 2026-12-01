@@ -83,3 +83,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Record model licences; file bake-off tickets
 - Depcruise: mini-games must not import the Director
 - Fix release ticket links and stale release docs
+- Audio SynthHost: Web Audio host for the code-made cues and pads
