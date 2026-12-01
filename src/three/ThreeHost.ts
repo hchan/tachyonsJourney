@@ -304,8 +304,19 @@ export class ThreeHost {
   /** Removes every listener, disposes the shown stage and the renderer, frees the canvas. */
   destroy(): void {
     if (this.destroyed) return;
-    if (this.stage) this.unmount(this.stage);
-    for (const stage of [...this.sceneHooks.keys()]) this.unmount(stage);
+    const errors: unknown[] = [];
+    const attempt = (fn: () => void): void => {
+      try {
+        fn();
+      } catch (error) {
+        errors.push(error);
+      }
+    };
+    if (this.stage) {
+      const shown = this.stage;
+      attempt(() => this.unmount(shown));
+    }
+    for (const stage of [...this.sceneHooks.keys()]) attempt(() => this.unmount(stage));
     this.game.events.off(GameEvent.PostStep, this.onStep);
     this.game.events.off(GameEvent.Hidden, this.onHidden);
     this.game.events.off(GameEvent.Visible, this.onVisible);
@@ -314,12 +325,13 @@ export class ThreeHost {
     this.game.scale.off(ScaleEvent.OrientationChange, this.onResize);
     this.renderer.domElement.removeEventListener?.('webglcontextlost', this.onContextLost);
     this.renderer.domElement.removeEventListener?.('webglcontextrestored', this.onContextRestored);
-    this.view.detach(this.renderer.domElement);
-    this.renderer.forceContextLoss?.();
-    this.renderer.dispose();
+    attempt(() => this.view.detach(this.renderer.domElement));
+    attempt(() => this.renderer.forceContextLoss?.());
+    attempt(() => this.renderer.dispose());
     this.destroyed = true;
     hosts.delete(this.game);
     ready.delete(this.game);
+    if (errors.length > 0) throw new AggregateError(errors, 'ThreeHost: destroy() had errors');
   }
 
   // Handlers are bound arrow fields (not context arguments) so any emitter works.

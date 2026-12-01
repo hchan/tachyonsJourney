@@ -382,6 +382,32 @@ describe('ThreeHost', () => {
     fresh.destroy();
   });
 
+  it('destroy still disposes the renderer and removes listeners when a stage dispose throws', async () => {
+    const { game, view, host, renderers } = await setup();
+    const sceneEvents = new EventEmitter();
+    const stage = new CountingStage(THREE);
+    const order: string[] = [];
+    (stage as unknown as { own(r: { dispose(): void }): void }).own({
+      dispose: () => {
+        order.push('bad');
+        throw new Error('boom');
+      },
+    });
+    const watch = watchDisposal(stage);
+    host.mountForScene(sceneEvents, stage);
+    expect(() => host.destroy()).toThrow(AggregateError);
+    expect(order).toEqual(['bad']);
+    expect(stage.isDisposed).toBe(true);
+    expect(watch.disposed()).toBe(watch.total);
+    expect(renderers[0]!.disposed).toBe(1);
+    expect(renderers[0]!.contextLost).toBe(1);
+    expect(listenerTotal(game.events)).toBe(0);
+    expect(listenerTotal(game.scale)).toBe(0);
+    expect(listenerTotal(sceneEvents)).toBe(0);
+    expect(view.attached).toHaveLength(0);
+    expect(host.isDestroyed).toBe(true);
+  });
+
   it('lets a failed start be retried', async () => {
     const game = makeGame();
     await expect(

@@ -304,3 +304,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Ticket tooling now reads YAML block-list files: and depends:, so landing and tickets:ready see every ticket's files. (T-0404)
 - A new test lints all player-visible story text for length, stray symbols, shouting caps, hints and "cozy", with a shrinking allowlist of 24 known violations. (T-0405)
 - art-import now checks every model and builds all its output before writing, so a failed import leaves nothing behind and can be retried. (T-0408)
+- A failing resource dispose no longer leaks the rest of a 3D stage or the renderer; errors are rethrown together afterwards. (T-0415)
