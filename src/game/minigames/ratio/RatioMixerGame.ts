@@ -168,7 +168,6 @@ export class RatioMixerGame extends MiniGameScene {
 
   /** Readable text is DOM text (screen readers, zoom), not canvas text. */
   private buildDom(): void {
-    const parent = this.game.canvas.parentElement ?? document.body;
     const root = this.trackDom(document.createElement('div'));
     root.setAttribute('data-ratio-ui', '');
     root.style.cssText =
@@ -205,7 +204,7 @@ export class RatioMixerGame extends MiniGameScene {
     this.skipBtn = mk('Skip', () => this.skip());
     this.skipBtn.hidden = true;
     root.append(msg, counts, keysNote, ...buttons, this.mixBtn, again, hint, this.skipBtn);
-    parent.append(root);
+    this.mountOverlay(root);
     this.root = root;
     this.msg = msg;
     this.counts = counts;

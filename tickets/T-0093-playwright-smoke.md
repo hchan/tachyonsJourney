@@ -2,7 +2,7 @@
 id: T-0093
 title: Automated browser smoke test with Playwright (adds @playwright/test)
 kind: ci
-status: draft
+status: dropped
 chapter: all
 parent: T-0090
 size: M
@@ -43,3 +43,6 @@ Scripts: `e2e` (`playwright test -c tests/e2e/playwright.config.ts`) and `e2e:in
 - WebKit and Firefox projects are a follow-up (T-0056 browser matrix), not this ticket.
 - Browser binaries download at install time in CI; the game itself makes no network calls.
 - Run `corepack pnpm install` once (lockfile changes); this is a risky-path diff: full gate.
+
+## Dropped 2026-11-30
+Replaced by the QA runner plan T-0221..T-0227 (raw CDP, no Playwright).

@@ -1,18 +1,19 @@
 ---
 id: T-0155
-title: Chapter ambient pads keyed by chapter id
+title: Chapter pad data
 kind: feature
-status: draft
-chapter: all
+status: done
+chapter: none
 parent: none
-size: M
+size: S
 model: sonnet
-depends: [T-0152]
-files: [src/core/audio/pads.ts, src/core/audio/pads.test.ts, src/game/scenes/StoryScene.ts, src/game/scenes/StoryScene.test.ts, src/game/scenes/TitleScene.ts]
+depends: []
+files: [src/core/audio/pads.ts, src/core/audio/pads.test.ts]
 ---
 ## Goal
-PADS: Record<ChapterId, PadRecipe> (ch10 gets a neutral placeholder). StoryScene.create calls setPad(PADS[id]); Title calls setPad(null). Type import from types.ts only; no new Chapter field.
+Audio plan: Opus, 2026-11-30. Pure data in src/core/audio; Phaser/DOM glue in src/game/audio. Scenes never touch the synth; mini-games never call the Director. MASTER_CAP 0.25. No network.
+`CHAPTER_PADS: Record<ChapterId, PadRecipe>`; ch10 gets a neutral placeholder. Import the chapter id type only; add no field to Chapter (src/story/types.ts is not touched).
 
 ## Acceptance
-- [ ] Test: every ChapterId has a pad; pad peak times master is at most 0.25; same chapter does not restart the pad.
-- [ ] gate green.
+- [ ] Tests: every CHAPTER_IDS entry has a pad; pad gain x MASTER_CAP <= 0.25; ids unique.
+- [ ] `corepack pnpm gate` green.

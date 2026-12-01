@@ -54,6 +54,12 @@ export interface DirectorOptions {
   readonly miniGameScenes?: Readonly<Record<string, SceneKey>>;
 }
 
+/** A change of high-level flow, for listeners such as audio. */
+export type FlowEvent =
+  | { readonly kind: 'chapter'; readonly chapterId: ChapterId }
+  | { readonly kind: 'title' }
+  | { readonly kind: 'ending' };
+
 /** Which scene plays each step kind. */
 export function sceneForStep(step: StepRef): SceneKey {
   switch (step.kind) {
@@ -81,6 +87,9 @@ export class Director {
   /** Set while replaying a finished chapter; progress fields of the save are then left alone. */
   private replay: Chapter | null = null;
   private readonly settingsListeners = new Set<(s: Settings) => void>();
+  private readonly flowListeners = new Set<(e: FlowEvent) => void>();
+  /** Chapter last announced, so steps within one chapter emit a single event. */
+  private announced: ChapterId | null = null;
 
   constructor(
     private readonly chapters: readonly Chapter[],
@@ -132,6 +141,24 @@ export class Director {
     };
   }
 
+  /** Calls `fn` on chapter, title and ending changes. Returns an unsubscribe. */
+  onFlowChange(fn: (e: FlowEvent) => void): () => void {
+    this.flowListeners.add(fn);
+    return () => {
+      this.flowListeners.delete(fn);
+    };
+  }
+
+  private emitFlow(event: FlowEvent): void {
+    for (const fn of [...this.flowListeners]) {
+      try {
+        fn(event);
+      } catch {
+        // A faulty listener must never break the flow.
+      }
+    }
+  }
+
   pause(): void {
     if (this.running === null || this.isPaused) return;
     this.isPaused = true;
@@ -151,7 +178,9 @@ export class Director {
     this.isPaused = false;
     if (this.running !== null) this.runner.stop(this.running);
     this.running = null;
+    this.announced = null;
     this.runner.start(SceneKey.Title);
+    this.emitFlow({ kind: 'title' });
   }
 
   /** Deletes progress but keeps settings. False (never throws) if storage is blocked. */
@@ -173,6 +202,7 @@ export class Director {
     const chapter = this.chapters.find((c) => c.id === id);
     if (choice?.state !== 'play' || chapter === undefined) return false;
     this.replay = chapter;
+    this.announced = null;
     this.showReplay(0);
     return true;
   }
@@ -194,7 +224,9 @@ export class Director {
       if (this.running !== null) this.runner.stop(this.running);
       this.running = SceneKey.Ending;
       const data: EndingSceneData = { ending: progress.ending };
+      this.announced = null;
       this.runner.start(SceneKey.Ending, data);
+      this.emitFlow({ kind: 'ending' });
       return;
     }
 
@@ -217,6 +249,10 @@ export class Director {
     const token = this.token;
     this.isPaused = false;
     if (this.running !== null) this.runner.stop(this.running);
+    if (this.announced !== chapter.id) {
+      this.announced = chapter.id;
+      this.emitFlow({ kind: 'chapter', chapterId: chapter.id });
+    }
 
     if (step.kind === 'minigame') {
       const key = this.options.miniGameScenes?.[step.miniGameId] ?? SceneKey.MiniGame;

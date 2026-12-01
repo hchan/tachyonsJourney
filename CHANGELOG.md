@@ -92,3 +92,15 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - GPU config and redaction review fixes
 - Render-scale plugin
 - Stage frame for overlays
+- Mount remaining overlays in stage frame
+- Allow .ts import extensions
+- Big Bang fade-out
+- PauseMenu close and inert panel
+- Fail and skip cue recipes
+- Chapter pad data
+- Director flow event
+- Overlay pointer events
+- Connect synth
+- Render scale survives scene restart
+- GPU transport (ssh alias only, mock for tests)
+- QA CDP runner with own headless Chrome

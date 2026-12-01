@@ -1,18 +1,19 @@
 ---
 id: T-0152
-title: Install SynthHost, unlock on first gesture, follow musicOn
+title: Create one SynthHost and unlock it on the first gesture
 kind: feature
-status: draft
+status: done
 chapter: none
 parent: none
 size: M
 model: sonnet
-depends: [T-0151]
+depends: []
 files: [src/game/audio/connectSynth.ts, src/game/audio/connectSynth.test.ts, src/main.ts, docs/AUDIO.md]
 ---
 ## Goal
-connectSynth({win, game, director, synth}): registry key synth, getSynth(registry) (no-op host if none), resume on first pointerdown/keydown, setEnabled(settings.musicOn) on settings change. main.ts calls it and tears down on game DESTROY. docs/AUDIO.md describes what exists, marks T-0153..T-0155 (planned). musicOn currently means all sound (isMuted); owner to confirm.
+Audio plan: Opus, 2026-11-30. Pure data in src/core/audio; Phaser/DOM glue in src/game/audio. Scenes never touch the synth; mini-games never call the Director. MASTER_CAP 0.25. No network.
+`connectSynth({win, game, director, createContext})` builds one SynthHost and puts it in the game registry as `synth`. It listens once, in capture phase, for pointerdown, pointerup, keydown and touchend on `win`, and calls `unlock()`; listeners are removed once the context is running (kept if resume() rejects). `setEnabled(!isMuted(settings))` at start and on every settings change (default: musicOn off silences all sound; owner question open). `destroy()` removes everything and calls `synth.destroy()`; main.ts creates it beside the shell and destroys it on game DESTROY. docs/AUDIO.md describes only what exists.
 
 ## Acceptance
-- [ ] Test: musicOn off fades master to 0; gesture listeners removed after unlock and on destroy.
-- [ ] Do not touch shell.ts, Director.ts, package.json. gate green.
+- [ ] Fake-context tests: listeners removed after running, kept after a rejected resume, all removed on destroy even before unlock; mute ramps master to 0; master never above MASTER_CAP.
+- [ ] `corepack pnpm gate` green.

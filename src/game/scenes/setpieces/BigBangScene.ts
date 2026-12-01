@@ -18,6 +18,14 @@ export const REDUCED_MOTION_REGISTRY_KEY = 'reducedMotion';
 
 const CAPTION_TEXT = 'THE BIG BANG';
 
+/** End-of-set-piece fade to black. Time-based, never a cut; reduced motion gets a short plain fade. */
+export const END_FADE_MS = 750;
+export const END_FADE_REDUCED_MS = 300;
+
+export function endFadeMs(reduced: boolean): number {
+  return reduced ? END_FADE_REDUCED_MS : END_FADE_MS;
+}
+
 /**
  * Chapter 1 set piece. Beats come from core/bigbangBeats and are driven by elapsed
  * scene time, so frame rate never changes the pacing. The caption and skip button
@@ -147,6 +155,13 @@ export class BigBangScene extends Phaser.Scene {
   private finish(): void {
     if (this.finished) return;
     this.finished = true;
+    const cam = this.cameras.main;
+    // Fade the camera (zoom untouched) and only then report done.
+    cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, this.complete, this);
+    cam.fadeOut(endFadeMs(this.reduced), 0, 0, 0);
+  }
+
+  private complete(): void {
     this.events.emit(BIGBANG_DONE);
     this.onDone?.();
   }
@@ -213,6 +228,8 @@ export class BigBangScene extends Phaser.Scene {
     this.skipButton = undefined;
     this.flashOverlay = undefined;
     this.scream = undefined;
+    this.cameras.main.off(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, this.complete, this);
+    this.cameras.main.resetFX();
     this.tweens.killAll();
     this.time.removeAllEvents();
   }

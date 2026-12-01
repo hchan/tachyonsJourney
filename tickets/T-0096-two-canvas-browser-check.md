@@ -2,7 +2,7 @@
 id: T-0096
 title: Automate the three.js two-canvas browser checks from T-0020
 kind: task
-status: draft
+status: dropped
 chapter: none
 parent: T-0090
 size: M
@@ -42,3 +42,6 @@ write a short manual script for the rest.
 - If a check fails, record the numbers and stop: ADR 0002 plan B is an owner call (D8).
 - Run `three-disposal-reviewer` on the probe. Do not add listeners the probe never removes.
 - `src/main.ts` is also in T-0098: this ticket goes first.
+
+## Dropped 2026-11-30
+Replaced by the QA runner plan T-0221..T-0227 (raw CDP, no Playwright).

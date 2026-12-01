@@ -128,7 +128,6 @@ export class TimingRingGame extends MiniGameScene {
   }
 
   private buildDom(): void {
-    const parent = this.game.canvas.parentElement ?? document.body;
     const root = this.trackDom(document.createElement('div'));
     root.setAttribute('data-timing-ui', '');
     root.style.cssText =
@@ -151,7 +150,7 @@ export class TimingRingGame extends MiniGameScene {
     this.retryBtn = mk('Try again', () => this.retry());
     this.skipBtn = mk('Skip', () => this.skip());
     root.append(msg, hint, this.retryBtn, this.skipBtn);
-    parent.append(root);
+    this.mountOverlay(root);
     this.msg = msg;
     this.onTeardown(() => {
       this.msg = this.retryBtn = this.skipBtn = null;

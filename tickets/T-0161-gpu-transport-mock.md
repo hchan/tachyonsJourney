@@ -2,7 +2,7 @@
 id: T-0161
 title: One-line WSL command builder, Transport, SSH and mock
 kind: ci
-status: draft
+status: done
 chapter: none
 parent: T-0043
 size: M

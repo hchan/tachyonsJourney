@@ -15,6 +15,7 @@ import {
 import type { MiniGameInit, MiniGameResult } from '../../../story/types';
 import { IMAGES } from '../../assets';
 import { Hydrogen } from '../../actors/Hydrogen';
+import { createStageFrame, type StageFrame } from '../../ui/stageFrame';
 
 export const FUSION_SCENE_KEY = 'minigame-fusion';
 
@@ -56,6 +57,7 @@ export class FusionGame extends Phaser.Scene {
   private finished = false;
   private revealTimer: Phaser.Time.TimerEvent | null = null;
   private dom: HTMLElement | null = null;
+  private frame: StageFrame | null = null;
   private msg: HTMLElement | null = null;
   private retryBtn: HTMLButtonElement | null = null;
   private skipBtn: HTMLButtonElement | null = null;
@@ -192,7 +194,6 @@ export class FusionGame extends Phaser.Scene {
 
   /** Readable text is DOM text (screen readers, zoom), not canvas text. */
   private buildDom(): void {
-    const parent = this.game.canvas.parentElement ?? document.body;
     const root = document.createElement('div');
     root.setAttribute('data-fusion-ui', '');
     root.style.cssText =
@@ -212,7 +213,9 @@ export class FusionGame extends Phaser.Scene {
     this.retryBtn = mk('Try again', () => this.onRetry());
     this.skipBtn = mk('Skip', () => this.onSkip());
     root.append(msg, this.retryBtn, this.skipBtn);
-    parent.append(root);
+    this.frame = createStageFrame(document, this.game.canvas, this.game.scale, window);
+    this.frame.el.append(root);
+    root.style.pointerEvents = 'none';
     this.dom = root;
     this.msg = msg;
   }
@@ -243,6 +246,8 @@ export class FusionGame extends Phaser.Scene {
     this.actors = null;
     this.tweens.killAll();
     this.dom?.remove();
+    this.frame?.destroy();
+    this.frame = null;
     this.dom = this.msg = null;
     this.retryBtn = this.skipBtn = null;
   }

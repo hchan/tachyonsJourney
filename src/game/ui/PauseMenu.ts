@@ -24,6 +24,10 @@ export interface PauseMenuOptions {
 export interface PauseMenuHandle {
   setVisible(v: boolean): void;
   isOpen(): boolean;
+  /** Closes the pause dialog. With `resume` it also calls `onResume`. No-op when closed. */
+  close(opts: { resume: boolean }): void;
+  /** Makes the pause dialog inert and aria-hidden (Settings is open on top of it). */
+  setInert(on: boolean): void;
   destroy(): void;
 }
 
@@ -36,6 +40,7 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
   let confirm: ConfirmHandle | null = null;
   let dialog: HTMLElement | null = null;
   let returnFocus: Focusable | null = null;
+  let inert = false;
   const cleanups: Array<() => void> = [];
   const listen = (
     target: { addEventListener: (t: string, f: never) => void; removeEventListener: (t: string, f: never) => void },
@@ -101,13 +106,26 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
       make(PAUSE_TEXT.exit, askExit),
     ];
     dialog = root;
+    applyInert();
     host.appendChild(root);
     buttons[0]?.focus();
+  };
+
+  const applyInert = (): void => {
+    if (!dialog) return;
+    if (inert) {
+      dialog.setAttribute('inert', '');
+      dialog.setAttribute('aria-hidden', 'true');
+    } else {
+      dialog.removeAttribute('inert');
+      dialog.removeAttribute('aria-hidden');
+    }
   };
 
   const closeMenu = (resume: boolean): void => {
     if (!open) return;
     open = false;
+    inert = false;
     confirm?.close();
     confirm = null;
     for (const c of dialogCleanups) c();
@@ -184,6 +202,14 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
       if (!v) closeMenu(true);
     },
     isOpen: () => open,
+    close: ({ resume }) => {
+      if (!destroyed) closeMenu(resume);
+    },
+    setInert(on) {
+      if (destroyed || !open) return;
+      inert = on;
+      applyInert();
+    },
     destroy() {
       if (destroyed) return;
       closeMenu(false);
