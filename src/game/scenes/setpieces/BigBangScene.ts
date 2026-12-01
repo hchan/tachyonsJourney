@@ -45,6 +45,13 @@ export class BigBangScene extends Phaser.Scene {
     super(SceneKey.BigBang);
   }
 
+  /** Optional callback from the Director; called once when the set piece ends. */
+  private onDone: (() => void) | null = null;
+
+  init(data?: { onDone?: () => void }): void {
+    this.onDone = data?.onDone ?? null;
+  }
+
   create(): void {
     // Scene instances are reused on restart: reset all state.
     this.elapsedMs = 0;
@@ -138,6 +145,7 @@ export class BigBangScene extends Phaser.Scene {
     if (this.finished) return;
     this.finished = true;
     this.events.emit(BIGBANG_DONE);
+    this.onDone?.();
   }
 
   private readReducedMotion(): boolean {
