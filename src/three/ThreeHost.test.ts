@@ -638,4 +638,29 @@ describe('ThreeHost context loss', () => {
     expect(host.isContextLost).toBe(false);
     host.destroy();
   });
+
+  it('destroy() while the context is lost removes both listeners from a real EventTarget', async () => {
+    const target = new EventTarget();
+    const canvas: CanvasLike = {
+      style: new RecordingRenderer().domElement.style,
+      addEventListener: (type, fn) => target.addEventListener(type, fn as EventListener),
+      removeEventListener: (type, fn) => target.removeEventListener(type, fn as EventListener),
+    };
+    const game = makeGame();
+    const host = await getThreeHost(game, {
+      view: new TestView(),
+      loadThree: async () => THREE,
+      createRenderer: () => Object.assign(new RecordingRenderer(), { domElement: canvas }),
+    });
+    target.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    expect(host.isContextLost).toBe(true);
+    host.destroy();
+    // A surviving restored listener would flip the flag; a surviving lost listener would
+    // preventDefault the event.
+    target.dispatchEvent(new Event('webglcontextrestored'));
+    expect(host.isContextLost).toBe(true);
+    const again = new Event('webglcontextlost', { cancelable: true });
+    target.dispatchEvent(again);
+    expect(again.defaultPrevented).toBe(false);
+  });
 });

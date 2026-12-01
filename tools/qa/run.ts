@@ -8,6 +8,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { connectToPage, type Cdp } from './cdp.ts';
 import { REPO_ROOT, launchChrome, resolveChromePath } from './chrome.ts';
+import { contextLoss } from './suites/context-loss.ts';
 import { playthrough } from './suites/playthrough.ts';
 import { visual } from './suites/visual.ts';
 
@@ -62,7 +63,12 @@ const smoke: Suite = async (cdp, url, out) => {
   return problems;
 };
 
-const SUITES: Record<string, Suite> = { smoke, visual, play: playthrough };
+const SUITES: Record<string, Suite> = {
+  smoke,
+  visual,
+  play: playthrough,
+  'context-loss': contextLoss,
+};
 
 function freePort(): Promise<number> {
   return new Promise((res, rej) => {
@@ -118,9 +124,9 @@ async function main(): Promise<number> {
     process.once(sig, () => process.exit(sig === 'SIGINT' ? 130 : 143));
 
   // Always build: smoke must test the current source, not a stale dist.
-  // The play suite needs window.__tjProbe, so it gets its own VITE_E2E=1 build in the out dir;
+  // The play and context-loss suites need window.__tjProbe, so it gets its own VITE_E2E=1 build in the out dir;
   // the other suites keep testing the production build in dist.
-  const e2e = suites.includes('play');
+  const e2e = suites.includes('play') || suites.includes('context-loss');
   const distArgs = e2e ? ['--outDir', join(out, 'dist'), '--emptyOutDir'] : [];
   const b = spawnSync(
     'corepack',
