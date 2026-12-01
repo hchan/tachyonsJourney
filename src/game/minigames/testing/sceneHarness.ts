@@ -1,0 +1,275 @@
+/**
+ * Test harness for MiniGameScene subclasses (node environment, no Phaser, no real DOM).
+ *
+ * Usage in a test file:
+ *
+ *   vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
+ *   const { MiniGameScene } = await import('../MiniGameScene');
+ *   const { createSceneHarness } = await import('../testing/sceneHarness');
+ *   const h = createSceneHarness(MyGame, { init });   // installs fake document/window
+ *   h.create();                                       // init(data) then create()
+ *   h.update(16);                                     // update(timeMs, deltaMs); time advances
+ *   h.click(h.panelButton('Retry'));                  // drive the DOM
+ *   h.shutdown();                                     // emits 'shutdown'
+ *   h.restore();                                      // ALWAYS call (afterEach): removes the globals
+ *
+ * Surface:
+ *   h.scene                 the scene instance
+ *   h.results               every MiniGameResult reported (via onFinish)
+ *   h.finishEvents          the same results as seen on the scene 'minigame-finish' event
+ *   h.cues                  sound cue ids emitted on game.events
+ *   h.liveDomNodes()        nodes still attached under document.body (0 after shutdown = no leak)
+ *   h.windowListeners()     window listeners still registered (stage frame resize)
+ *   h.panelButton(label)    a button in the DOM by its text, or undefined
+ *   h.click(node)           runs the node's click listeners
+ *   h.timers / h.tweens     recorded scene.time.addEvent / scene.tweens.add calls, with .removed
+ *   h.sceneListeners()      listeners left on scene.events
+ *
+ * Fakes cover scene.add.graphics, time, tweens, input, input.keyboard and events. They record
+ * calls and accept any method (graphics is a chainable no-op), so a game under test needs no
+ * Phaser. This file has no vitest import, so it stays a plain module.
+ */
+import type { MiniGameInit, MiniGameResult } from '../../../story/types';
+
+/** Factory for `vi.mock('phaser', ...)`: just enough for MiniGameScene to load. */
+export function phaserMock(): unknown {
+  return {
+    default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } } },
+  };
+}
+
+type Listener = (...args: unknown[]) => void;
+
+/** Minimal Phaser-style emitter with listener counting. */
+export class FakeEmitter {
+  private readonly map = new Map<string, { fn: Listener; ctx: unknown; once: boolean }[]>();
+  on(event: string, fn: Listener, ctx?: unknown): this {
+    this.add(event, fn, ctx, false);
+    return this;
+  }
+  once(event: string, fn: Listener, ctx?: unknown): this {
+    this.add(event, fn, ctx, true);
+    return this;
+  }
+  off(event: string, fn?: Listener, ctx?: unknown): this {
+    const list = this.map.get(event) ?? [];
+    this.map.set(event, fn ? list.filter((l) => !(l.fn === fn && l.ctx === ctx)) : []);
+    return this;
+  }
+  emit(event: string, ...args: unknown[]): boolean {
+    const list = [...(this.map.get(event) ?? [])];
+    for (const l of list) {
+      if (l.once) this.off(event, l.fn, l.ctx);
+      l.fn.apply(l.ctx, args);
+    }
+    return list.length > 0;
+  }
+  listenerCount(): number {
+    let n = 0;
+    for (const l of this.map.values()) n += l.length;
+    return n;
+  }
+  private add(event: string, fn: Listener, ctx: unknown, once: boolean): void {
+    const list = this.map.get(event) ?? [];
+    list.push({ fn, ctx, once });
+    this.map.set(event, list);
+  }
+}
+
+/** Tiny fake element tree: enough for attemptPanel and stageFrame. */
+export class FakeNode {
+  parent: FakeNode | undefined;
+  readonly children: FakeNode[] = [];
+  readonly style: Record<string, string> = {};
+  readonly attrs: Record<string, string> = {};
+  readonly listeners: Record<string, Listener[]> = {};
+  className = '';
+  textContent = '';
+  hidden = false;
+  type = '';
+  constructor(
+    readonly tag: string,
+    private readonly doc: FakeDocument,
+  ) {}
+  setAttribute(name: string, value: string): void {
+    this.attrs[name] = value;
+  }
+  append(...nodes: FakeNode[]): void {
+    for (const n of nodes) {
+      n.remove();
+      n.parent = this;
+      this.children.push(n);
+    }
+  }
+  appendChild(n: FakeNode): FakeNode {
+    this.append(n);
+    return n;
+  }
+  remove(): void {
+    if (!this.parent) return;
+    this.parent.children.splice(this.parent.children.indexOf(this), 1);
+    this.parent = undefined;
+  }
+  addEventListener(type: string, fn: Listener): void {
+    (this.listeners[type] ??= []).push(fn);
+  }
+  focus(): void {
+    this.doc.activeElement = this;
+  }
+  getBoundingClientRect(): { left: number; top: number; width: number; height: number } {
+    return { left: 0, top: 0, width: 800, height: 600 };
+  }
+  get parentElement(): FakeNode | null {
+    return this.parent ?? null;
+  }
+  /** This node and all descendants. */
+  all(): FakeNode[] {
+    return [this, ...this.children.flatMap((c) => c.all())];
+  }
+}
+
+export class FakeDocument {
+  readonly body = new FakeNode('body', this);
+  activeElement: FakeNode | undefined;
+  createElement(tag: string): FakeNode {
+    return new FakeNode(tag, this);
+  }
+}
+
+export interface RecordedTimer {
+  readonly config: unknown;
+  removed: boolean;
+}
+
+function chainable(): unknown {
+  const target = (): unknown => proxy;
+  const proxy: unknown = new Proxy(target, { get: (_t, key) => (key === 'then' ? undefined : target) });
+  return proxy;
+}
+
+export interface SceneHarness<S> {
+  readonly scene: S;
+  readonly results: MiniGameResult[];
+  readonly finishEvents: MiniGameResult[];
+  readonly cues: string[];
+  readonly timers: RecordedTimer[];
+  readonly tweens: RecordedTimer[];
+  create(): void;
+  update(deltaMs: number): void;
+  shutdown(): void;
+  click(node: FakeNode | undefined): void;
+  panelButton(label: string): FakeNode | undefined;
+  liveDomNodes(): number;
+  windowListeners(): number;
+  sceneListeners(): number;
+  restore(): void;
+}
+
+export interface HarnessData {
+  readonly init: MiniGameInit;
+  /** Values the fake `scene.registry` returns, e.g. `{ reducedMotion: true }`. */
+  readonly registry?: Readonly<Record<string, unknown>>;
+}
+
+function registryFor(values: Readonly<Record<string, unknown>>): {
+  get(key: string): unknown;
+} {
+  return { get: (key: string) => values[key] };
+}
+
+/** Builds a scene from `SceneClass`, injects the fakes and installs a fake document/window. */
+export function createSceneHarness<S>(
+  SceneClass: new () => S,
+  data: HarnessData,
+): SceneHarness<S> {
+  const doc = new FakeDocument();
+  const canvasParent = new FakeNode('div', doc);
+  doc.body.append(canvasParent);
+  const canvas = new FakeNode('canvas', doc);
+  canvasParent.append(canvas);
+
+  const winListeners = new Set<Listener>();
+  const win = {
+    addEventListener: (_t: string, fn: Listener) => winListeners.add(fn),
+    removeEventListener: (_t: string, fn: Listener) => winListeners.delete(fn),
+  };
+  const g = globalThis as Record<string, unknown>;
+  const saved = { document: g.document, window: g.window };
+  g.document = doc;
+  g.window = win;
+
+  const results: MiniGameResult[] = [];
+  const finishEvents: MiniGameResult[] = [];
+  const cues: string[] = [];
+  const timers: RecordedTimer[] = [];
+  const tweens: RecordedTimer[] = [];
+  const events = new FakeEmitter();
+  events.on('minigame-finish', (r) => finishEvents.push(r as MiniGameResult));
+  const record = (list: RecordedTimer[], config: unknown): RecordedTimer => {
+    const entry = { config, removed: false };
+    list.push(entry);
+    return entry;
+  };
+
+  const scene = new SceneClass();
+  Object.assign(scene as object, {
+    game: {
+      canvas,
+      scale: new FakeEmitter(),
+      events: { emit: (_name: string, id: string) => cues.push(id) },
+    },
+    events,
+    registry: registryFor(data.registry ?? {}),
+    add: { graphics: chainable },
+    input: Object.assign(new FakeEmitter(), { keyboard: new FakeEmitter() }),
+    time: {
+      addEvent: (c: unknown) => record(timers, c),
+      delayedCall: (...c: unknown[]) => record(timers, c),
+      removeAllEvents: () => timers.forEach((t) => (t.removed = true)),
+    },
+    tweens: {
+      add: (c: unknown) => record(tweens, c),
+      killAll: () => tweens.forEach((t) => (t.removed = true)),
+    },
+  });
+
+  let clock = 0;
+  const anyScene = scene as unknown as {
+    init(d: unknown): void;
+    create(): void;
+    update?(time: number, delta: number): void;
+  };
+
+  return {
+    scene,
+    results,
+    finishEvents,
+    cues,
+    timers,
+    tweens,
+    create() {
+      anyScene.init({ init: data.init, onFinish: (r: MiniGameResult) => results.push(r) });
+      anyScene.create();
+    },
+    update(deltaMs) {
+      clock += deltaMs;
+      anyScene.update?.(clock, deltaMs);
+    },
+    shutdown() {
+      events.emit('shutdown');
+    },
+    click(node) {
+      for (const fn of node?.listeners.click ?? []) fn();
+    },
+    panelButton(label) {
+      return doc.body.all().find((n) => n.tag === 'button' && n.textContent === label);
+    },
+    liveDomNodes: () => canvasParent.all().length - 2 /* parent and canvas */,
+    windowListeners: () => winListeners.size,
+    sceneListeners: () => events.listenerCount(),
+    restore() {
+      g.document = saved.document;
+      g.window = saved.window;
+    },
+  };
+}
