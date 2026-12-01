@@ -2,7 +2,7 @@
 id: T-0305
 title: Fusion miss hint for Helen points the right way; win line is true
 kind: bug
-status: ready
+status: done
 chapter: ch02
 parent: T-0277
 size: S

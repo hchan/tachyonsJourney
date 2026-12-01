@@ -4,7 +4,7 @@ One markdown file per unit of work, all in this one folder: code, cleanup, gates
 
 ## Naming
 
-`T-NNNN-<kebab-slug>.md`: four-digit id, never reused. Only the main session hands out ids, at merge. Builders file follow-ups as `T-new-<slug>.md` with `id: T-new`.
+`T-NNNN-<kebab-slug>.md`: four-digit id, never reused. Only landing hands out ids: `node tools/ci/merge.ts <branch> --ticket T-NNNN` renumbers every `T-new-*.md` the branch adds. Builders file follow-ups as `T-new-<slug>.md` with `id: T-new` and never pick a number.
 
 ## Front matter
 
@@ -28,7 +28,7 @@ One markdown file per unit of work, all in this one folder: code, cleanup, gates
 
 ## Status flow
 
-`draft` -> `ready` (scoped, files listed) -> `in-progress` (a builder has it) -> `review` -> `done` (merged to local master and `check:post-merge` green). Any status can go to `blocked` (say why in the body) or `dropped`. Only the main session sets `ready` and `done`.
+`draft` -> `ready` (scoped, files listed) -> `in-progress` (a builder has it) -> `review` -> `done` (merged to local master and `check:post-merge` green). Any status can go to `blocked` (say why in the body) or `dropped`. Only the main session sets `ready`. Landing (`merge.ts --ticket`) sets `done` inside the merge commit; builders leave `done` alone, and the `done` rule above (green post-merge check) is checked by the main session afterwards. (A `land.ts` wrapper is planned, T-0279.)
 
 ## Template
 
