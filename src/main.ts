@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Director } from './game/Director';
 import { closeTitleOnStart } from './game/scenes/adapters';
+import { renderScalePluginEntry } from './game/renderScale';
 import { createShell } from './game/shell';
 import { MINIGAME_SCENES } from './game/scenes/minigameMap';
 import { SceneKey } from './game/scenes/keys';
@@ -14,6 +15,7 @@ const game = new Phaser.Game({
   transparent: true,
   width: 1280,
   height: 720,
+  plugins: { scene: [renderScalePluginEntry] },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   // The first scene in the list (Boot) starts automatically, then Preload, then Title.
   scene: [...PHASE1_SCENES],

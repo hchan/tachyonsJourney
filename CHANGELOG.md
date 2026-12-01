@@ -89,3 +89,5 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - ThreeHost pixel budget
 - Responsive DOM CSS and portrait hint
 - Design constants
+- GPU config and redaction review fixes
+- Render-scale plugin
