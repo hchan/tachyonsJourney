@@ -4,7 +4,7 @@ import { isUncleared, type LicenceRow } from '../../core/licences';
 
 export const CREDITS_TEXT = {
   title: 'Credits and licences',
-  intro: 'Who made each file. Some we are still checking.',
+  intro: 'Who made each picture, sound and font. A few say "Not cleared": we are still checking those.',
   uncleared: 'Not cleared',
   close: 'Close',
 } as const;
