@@ -9,6 +9,13 @@ module.exports = {
       to: { path: ['node_modules/(phaser|three)/', '^src/(game|three|ui)/'] },
     },
     {
+      name: 'minigames-no-director',
+      comment: 'Mini-games report through the MiniGameScene contract, never by importing the Director.',
+      severity: 'error',
+      from: { path: '^src/game/minigames/' },
+      to: { path: '^src/game/Director\\.ts$' },
+    },
+    {
       name: 'no-circular',
       severity: 'error',
       from: {},
