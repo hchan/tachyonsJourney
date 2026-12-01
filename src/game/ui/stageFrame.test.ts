@@ -73,3 +73,17 @@ describe('createStageFrame', () => {
     expect(s.count()).toBe(3);
   });
 });
+
+describe('createStageFrame onSync', () => {
+  it('calls the hook with the element on creation and on every sync, not after destroy', () => {
+    const s = setup();
+    const seen: unknown[] = [];
+    const f = createStageFrame(s.doc, s.canvas, s.scale, s.win, (el) => seen.push(el));
+    expect(seen).toEqual([f.el]);
+    f.sync();
+    expect(seen).toHaveLength(2);
+    f.destroy();
+    f.sync();
+    expect(seen).toHaveLength(2);
+  });
+});

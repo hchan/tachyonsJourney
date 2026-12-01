@@ -14,7 +14,7 @@ import { openConfirm } from '../ui/ConfirmDialog';
 import { displayFontStack } from '../ui/fonts';
 import { watchOsReducedMotion } from '../ui/applySettings';
 import { openSettingsPanel } from '../ui/SettingsPanel';
-import { uiRootFor, type UiGameLike } from '../ui/uiRoot';
+import { findUiRoot } from '../ui/uiRoot';
 import { SceneKey } from './keys';
 
 /** Registry key where the main session stores the Director (wiring is not done here). */
@@ -347,15 +347,6 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
       dom.root.remove();
     },
   };
-}
-
-/** The game's `.ui-root`, or undefined when the game lacks the Phaser pieces (unit tests). */
-function findUiRoot(game: unknown): HTMLElement | undefined {
-  const g = game as Partial<UiGameLike>;
-  if (!g.canvas || typeof g.canvas.getBoundingClientRect !== 'function') return undefined;
-  if (typeof g.canvas.parentElement?.append !== 'function') return undefined;
-  if (!g.scale || !g.events || typeof g.events.once !== 'function') return undefined;
-  return uiRootFor(g as UiGameLike).el as unknown as HTMLElement;
 }
 
 /** Pulsing yellow title over the planet backdrop (stars when WebGL2 is missing). */

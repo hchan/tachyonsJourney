@@ -53,39 +53,43 @@ export function uiRootFor(game: UiGameLike, env: UiEnv = browserEnv()): UiRoot {
   const existing = roots.get(game);
   if (existing) return existing.root;
 
-  const frame: StageFrame = createStageFrame(env.doc, game.canvas, game.scale, env.win);
-  frame.el.className = UI_ROOT_CLASS;
   const html = env.doc.documentElement;
 
-  const sync = (): void => {
-    frame.sync();
-    const w = game.canvas.getBoundingClientRect().width;
-    const h = game.canvas.getBoundingClientRect().height;
-    if (w <= 0 || h <= 0) return;
-    const values = [String(computeUiScale(w)), `${w}px`, `${h}px`];
+  // The frame owns the resize listeners; this hook only refreshes the CSS variables after it re-measures.
+  const refresh = (el: FrameElement): void => {
+    const rect = game.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const values = [String(computeUiScale(rect.width)), `${rect.width}px`, `${rect.height}px`];
     VARS.forEach((name, i) => {
-      (frame.el as unknown as StyleTarget).style.setProperty(name, values[i]!);
+      (el as unknown as StyleTarget).style.setProperty(name, values[i]!);
       html.style.setProperty(name, values[i]!);
     });
   };
+  const frame: StageFrame = createStageFrame(env.doc, game.canvas, game.scale, env.win, refresh);
+  frame.el.className = UI_ROOT_CLASS;
 
   const destroy = (): void => {
-    game.scale.off('resize', sync);
-    game.scale.off('orientationchange', sync);
-    env.win.removeEventListener('resize', sync);
     game.events.off('destroy', destroy);
     frame.destroy();
     for (const name of VARS) html.style.removeProperty(name);
     roots.delete(game);
   };
 
-  game.scale.on('resize', sync);
-  game.scale.on('orientationchange', sync);
-  env.win.addEventListener('resize', sync);
   game.events.once('destroy', destroy);
-  sync();
 
-  const root: UiRoot = { el: frame.el, sync };
+  const root: UiRoot = { el: frame.el, sync: frame.sync };
   roots.set(game, { root, destroy });
   return root;
+}
+
+/**
+ * The game's `.ui-root` element, or undefined when `game` is not a full Phaser game (partial
+ * fakes in unit tests). One guard for every caller.
+ */
+export function findUiRoot(game: unknown, env?: UiEnv): HTMLElement | undefined {
+  const g = game as Partial<UiGameLike>;
+  if (!g.canvas || typeof g.canvas.getBoundingClientRect !== 'function') return undefined;
+  if (typeof g.canvas.parentElement?.append !== 'function') return undefined;
+  if (!g.scale || !g.events || typeof g.events.once !== 'function') return undefined;
+  return uiRootFor(g as UiGameLike, env).el as unknown as HTMLElement;
 }

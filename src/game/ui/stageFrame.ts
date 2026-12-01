@@ -55,12 +55,14 @@ export interface StageFrame {
  * `position:absolute`) and keeps it on the canvas box (same rect
  * logic as ThreeHost.sync: canvas rect relative to the parent). The frame ignores the pointer
  * so the canvas still gets input; children that need clicks set `pointer-events:auto`.
+ * `onSync` runs after each successful re-measure (the frame owns the only resize listeners).
  */
 export function createStageFrame(
   doc: FrameDoc,
   canvas: FrameCanvas,
   scale: Emitter,
   win: WindowLike,
+  onSync?: (el: FrameElement) => void,
 ): StageFrame {
   const parent = canvas.parentElement ?? doc.body;
   const el = doc.createElement('div');
@@ -78,6 +80,7 @@ export function createStageFrame(
     el.style.top = `${c.top - p.top}px`;
     el.style.width = `${c.width}px`;
     el.style.height = `${c.height}px`;
+    onSync?.(el);
   };
 
   parent.append(el);
