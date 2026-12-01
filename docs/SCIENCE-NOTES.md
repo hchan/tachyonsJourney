@@ -65,6 +65,7 @@ Review status: `science-fact-checker` verdict is **pending** (not yet run on the
 | SN-037 | 12 | "Many centillion years later" | what-if | A centillion is 10^303 (short scale). Story timescale, longer than any physics forecast. | Story | 2026-11-30 |
 | SN-038 | 03 | Garry's star is a younger Sun-like star, not "the first star" | established | The first stars lived only millions of years and had no heavy elements, so no planets. Garry's star formed billions of years later. Wording fixed in T-0143. | Astrophysics textbook | 2026-12-01 |
 | SN-039 | 06 | Donum is a planet with plants and life | what-if | Donum is made up. Earth is the only place we know has life. Fact added in T-0143. | Story | 2026-12-01 |
+| SN-040 | 01 | The tachyon pair spin together before the Big Bang | established | Linked (entangled) particles show matching or opposite spins when measured the same way, depending on how they were linked, and this is tested (2022 Nobel Prize press material, nobelprize.org). No message travels between them, so no faster-than-light signal. That the pair spins inside the singularity is story only (what-if). | University quantum-physics course notes on Bell states; nobelprize.org 2022 physics press material | 2026-12-01 |
 
 ## Open items
 

@@ -8,9 +8,11 @@ export const ch01: Chapter = {
   era: 'The very start of the universe',
   scienceTopics: ['Big Bang', 'Singularity', 'Tachyons (what-if)'],
   steps: [
-    { kind: 'setpiece', setpieceId: 'bigbang' },
     { kind: 'story', beatId: 'ch01.wake' },
     { kind: 'story', beatId: 'ch01.spin' },
+    { kind: 'minigame', miniGameId: 'ch01.spin' },
+    { kind: 'setpiece', setpieceId: 'bigbang' },
+    { kind: 'story', beatId: 'ch01.bang' },
     {
       kind: 'facts',
       factIds: [
@@ -19,6 +21,9 @@ export const ch01: Chapter = {
         'ch01.fact.planck',
         'ch01.fact.planck-unknown',
         'ch01.fact.tachyon',
+        'ch01.fact.entangled',
+        'ch01.fact.no-signal',
+        'ch01.fact.inside',
       ],
     },
     { kind: 'minigame', miniGameId: 'ch01.game' },
@@ -54,6 +59,11 @@ export const ch01: Chapter = {
           speaker: 'girl-tachyon',
           text: 'Yes ... (a bit reluctantly) ... *YES!* (happily, after some thought)',
         },
+      ],
+    },
+    {
+      id: 'ch01.bang',
+      lines: [
         {
           id: 'ch01.spin.4',
           speaker: 'narrator',
@@ -92,6 +102,39 @@ export const ch01: Chapter = {
       title: 'Tachyons',
       body: 'As far as we know, nothing can travel faster than light. A tachyon is an idea from maths, and nobody has ever found one. In this story, Tachyon is a what-if.',
       tag: 'what-if',
+    },
+    {
+      id: 'ch01.fact.entangled',
+      title: 'Linked spins',
+      body: 'Some tiny particles can be linked. Measure one spin, and you know what the other will show. This is called entanglement. Experiments have shown it again and again.',
+      tag: 'established',
+    },
+    {
+      id: 'ch01.fact.no-signal',
+      title: 'No message sent',
+      body: 'Linked particles do not send a message to each other. Nothing travels between them, so they cannot be used to signal faster than light.',
+      tag: 'established',
+    },
+    {
+      id: 'ch01.fact.inside',
+      title: 'Spinning inside the singularity',
+      body: 'What if tachyons could spin inside the singularity? Nobody knows what it was like in there. This part of the story is a what-if.',
+      tag: 'what-if',
+    },
+  ],
+  extraMiniGames: [
+    {
+      id: 'ch01.spin',
+      family: 'spin-pair',
+      mission: 'Spin with the Girl Tachyon.',
+      howToPlay: 'Watch her spins, then make yours with the arrow keys or buttons.',
+      hint: 'No worries, try again! Watch her spin first, then copy her or pick the opposite, as this round asks.',
+      tip: {
+        id: 'ch01.tip.linked-spins',
+        title: 'Linked spins',
+        body: "In this game, your spins are linked. Some linked pairs always match, others always show opposites. In real life the results are random and no message travels, so they can't send signals faster than light.",
+        tag: 'established',
+      },
     },
   ],
   miniGame: {
