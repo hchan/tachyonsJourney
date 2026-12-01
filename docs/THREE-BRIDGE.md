@@ -1,0 +1,74 @@
+# Three bridge
+
+How three.js draws behind Phaser: the two canvases, the loop, input, pixel ratio, disposal and context loss. Source of truth: `src/three` and `index.html`. Status: current (2026-11-30, T-0037), with context-loss recovery planned. Decision: [ADR 0002](adr/0002-two-canvases.md) (Proposed until spike T-0020 is accepted).
+
+## Two canvases
+
+| Layer | Element | Owner | Notes |
+|---|---|---|---|
+| Back | `<canvas>` inside `#three-layer` (`z-index: 0`, `pointer-events: none`) | `ThreeHost` | WebGL2, `alpha: true`, hidden while no stage is mounted |
+| Front | Phaser canvas inside `#game` (`z-index: 1`) | `Phaser.Game` | `transparent: true`, so the back layer shows through |
+| Text | DOM nodes from `src/game/ui/` | Each scene | Readable text is never canvas text |
+
+The two renderers never share a WebGL context: Phaser 4 and three cache GL state separately (ADR 0002).
+
+## Pieces
+
+| Piece | File | Job |
+|---|---|---|
+| `getThreeHost(game)` | `src/three/ThreeHost.ts` | Returns the game's one host; the first call loads `three` with a dynamic `import('three')`, so three is its own chunk |
+| `ThreeHost` | `src/three/ThreeHost.ts` | Owns the one `WebGLRenderer` and back canvas; mounts one stage at a time; renders it |
+| `domView(game)` | `src/three/ThreeHost.ts` | Attaches the back canvas to `#three-layer` and measures the Phaser canvas |
+| `ThreeStage` | `src/three/ThreeStage.ts` | One scene's 3D: `scene`, `camera`, `update()`, `resize()`, `own()`, `dispose()` |
+| `PlanetStage` | `src/three/stages/PlanetStage.ts` | A seeded procedural planet; no asset files |
+
+`ThreeHost` imports no Phaser: it uses small structural types (`GameLike`, `EmitterLike`, `RendererLike`, `HostView`) that `Phaser.Game` satisfies and Node emitters fake in `ThreeHost.test.ts`.
+
+## Using it from a scene
+
+`TitleScene` is the only user today. It checks `webgl2Available()`, awaits `getThreeHost(this.game)`, returns if the scene shut down meanwhile, then calls `host.mountForScene(this.events, new PlanetStage(host.three, { reducedMotion }))`. If WebGL2 is missing or three fails to load, it draws a 2D star field instead; the next `getThreeHost` call retries.
+
+A stage is created with `host.three` (the lazily loaded module), never with a static `import * as THREE from 'three'` value import.
+
+## Loop and timing
+
+- Phaser owns the one loop. The host renders on Phaser's `poststep` game event with `(time, delta)` in ms; three never calls `requestAnimationFrame`.
+- `stage.update(timeMs, deltaMs)` must move things as a function of time. `PlanetStage` turns by `planetAngle(elapsedMs, ...)`.
+- The host pauses on Phaser's `hidden` event (Page Visibility) and resumes and re-syncs on `visible`.
+- Reduced motion slows stage motion: `PlanetStage` turns at `REDUCED_MOTION_FACTOR` (0.25) and `setReducedMotion()` changes it without a jump.
+
+## Input
+
+Phaser owns all input. The back canvas and `#three-layer` both have `pointer-events: none`, and the Phaser canvas sits above them, so every pointer event reaches Phaser. 3D picking (raycasting from a Phaser pointer into a stage) does not exist (planned).
+
+## Size and pixel ratio
+
+`ThreeHost.sync()` runs on construction, on Phaser scale `resize` and `orientationchange`, and on `visible`.
+
+1. `domView.measure()` reads the Phaser canvas rect relative to `#three-layer`.
+2. Pixel ratio is `min(max(devicePixelRatio, 1), maxPixelRatio)`; `DEFAULT_MAX_PIXEL_RATIO` is 2, to protect phone fill-rate.
+3. The renderer gets `setPixelRatio()` and `setSize(w, h, false)`; the host writes the CSS `left`, `top`, `width`, `height` itself.
+4. The mounted stage gets `resize(w, h)`; the base class updates a `PerspectiveCamera` aspect.
+
+A zero-size rect or an unchanged size is skipped.
+
+## Disposal
+
+| Who | Frees | When |
+|---|---|---|
+| `ThreeStage.dispose()` | Everything passed to `own()` (geometry, material, texture, light), newest first; clears the scene | Called by the host; safe twice; `own()` after dispose throws |
+| `ThreeHost.mountForScene` | Unmounts and disposes the stage | The Phaser scene's `shutdown` event |
+| `ThreeHost.mount` | Disposes the previous stage | A new stage is mounted |
+| `ThreeHost.destroy()` | Stage, listeners, back canvas, `forceContextLoss()`, `renderer.dispose()` | Phaser's game `destroy` event |
+
+Only `ThreeHost` creates or disposes the renderer. Leaving a scene returns `renderer.info.memory` (geometries, textures) to its earlier value; `ThreeHost.test.ts` asserts it for `PlanetStage` and over 50 enter and exit cycles. Rules: `.claude/rules/three-render.md`; run `three-disposal-reviewer` on any `src/three` change.
+
+## Context loss
+
+- On `destroy()` the host calls `forceContextLoss()` to release the GPU context at once.
+- Recovering from a browser `webglcontextlost` / `webglcontextrestored` (rebuilding the stage, or falling back to 2D) is not handled (planned).
+- Nothing listens for context loss today. The Phaser layer and DOM text do not depend on the back canvas.
+
+## Tests
+
+`src/three/ThreeHost.test.ts` runs in Node with fake emitters and a fake renderer: one host per game, lazy load, render only on `poststep`, pause while hidden, 10 resizes, 50 mount cycles, shutdown hooks, destroy and memory baseline. Real-browser checks: spike T-0020 and the browser matrix [PERFORMANCE.md](PERFORMANCE.md) (planned, T-0056).
