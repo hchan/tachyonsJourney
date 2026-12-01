@@ -15,6 +15,7 @@ export const LAZY_SCENE_LOADERS: Readonly<Partial<Record<SceneKey, () => Promise
   [SceneKey.Ratio]: async () => (await import('../minigames/ratio/RatioMixerGame')).RatioMixerGame,
   [SceneKey.Platformer]: async () => (await import('../minigames/platformer/PlatformerGame')).PlatformerGame,
   [SceneKey.StringPath]: async () => (await import('../minigames/string/StringGame')).StringGame,
+  [SceneKey.Spin]: async () => (await import('../minigames/spinpair/SpinPairGame')).SpinPairGame,
 };
 
 /**

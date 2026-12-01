@@ -27,6 +27,7 @@ Scope: the shared `MiniGameScene` contract and each mini-game as built in `src/g
 | Timing      | `src/game/minigames/timing/TimingRingGame.ts`     | ch06       |
 | Ratio       | `src/game/minigames/ratio/RatioMixerGame.ts`      | ch09       |
 | String      | `src/game/minigames/string/StringGame.ts`         | ch12       |
+| SpinPair    | `src/game/minigames/spinpair/SpinPairGame.ts`     | ch01 (`ch01.spin`) |
 | Placeholder | `src/game/minigames/PlaceholderMiniGame.ts`       | ch10       |
 
 Each folder has a `*.test.ts` beside its scene. Pure rules live in `src/core`. Mission and how-to-play text come from the chapter data (`miniGame` in `src/story/chapters/`), not from the scene.
@@ -63,6 +64,10 @@ Tap when the ring lines up. Pointer: tap the zone. Keyboard: `Space`. Each on-ti
 ## Ratio (ch09)
 
 Mix dark matter and dark energy at 2 : 5, then press "Mix it". Pointer or touch: DOM buttons (at least 44 px). Keyboard: `M` and `N` add and remove dark matter, `E` and `R` add and remove dark energy, `Enter` mixes. A correct mix calls `win()`, otherwise `missed()`. Reduced motion: the mini-universe lean is drawn at once instead of tweened.
+
+## SpinPair (ch01, `ch01.spin`)
+
+Watch her spin, then give the linked spin. Playback uses `time.delayedCall` (no per-frame counting); each move shows an arrow glyph, a position on the ring and a DOM line such as "Move 3 of 7: UP". Answer with the arrow keys or four DOM buttons (`aria-label` "Spin up" and so on, at least 44 px). Round 1 is a copy, rounds 2 and 3 are mirrored ("yours is found DOWN when hers is UP"). After round 1 the chapter's `spec.tip` shows as DOM text with its tag and a "Got it" button, once. One wrong move gives a free replay; a second miss calls `missed()`. "Try it easier" (`resetAttempt()` reads `difficulty`) uses the gentle round lengths and slower playback. Reduced motion: no pulse tween, only the highlight; it also reacts live through `onReducedMotionChange`. At most 1.43 highlights per second. Three rounds call `win()`.
 
 ## String (ch12)
 
