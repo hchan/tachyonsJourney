@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { runCli } from '../gpu/cli.ts';
 import {
@@ -94,11 +97,20 @@ describe('cli', () => {
   });
   it('maps a config problem to 97 and prints no value', async () => {
     const lines: string[] = [];
+    // Hermetic: an empty config file, so a real tools/gpu/local.json in the main checkout cannot
+    // fill the blank distro, and a transport that throws, so nothing ever connects.
+    const dir = mkdtempSync(join(homedir(), '.scratch', 'gpu-cfg-'));
+    const empty = join(dir, 'empty.json');
+    writeFileSync(empty, '{}\n', { mode: 0o600 });
     const code = await runCli(['preflight'], {
-      env: { TJ_GPU_HOST: 'x-alias.test', TJ_GPU_MODE: 'direct', TJ_GPU_DISTRO: ' ' },
+      env: { TJ_GPU_HOST: 'x-alias.test', TJ_GPU_MODE: 'direct', TJ_GPU_DISTRO: ' ', TJ_GPU_CONFIG: empty },
       cwd: process.cwd(),
       out: (l) => lines.push(l),
+      makeTransport: () => {
+        throw new Error('test must not connect');
+      },
     });
+    rmSync(dir, { recursive: true, force: true });
     assert.ok([97, 98, 99].includes(code));
     assert.ok(!lines.join('').includes('x-alias.test'));
   });
