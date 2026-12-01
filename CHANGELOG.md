@@ -108,3 +108,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Inline SVG favicon; QA smoke green
 - node --test also runs tools/qa tests
 - Mini-games emit sound-cue events (success, fail, skip)
+- VITE_E2E-only debug probe (__tjProbe) and peekThreeHost
