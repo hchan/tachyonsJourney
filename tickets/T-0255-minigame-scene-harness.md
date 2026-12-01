@@ -2,7 +2,7 @@
 id: T-0255
 title: Mini-game scene test harness
 kind: test
-status: done
+status: ready
 chapter: none
 size: S
 model: sonnet
