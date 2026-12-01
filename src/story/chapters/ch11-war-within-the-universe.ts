@@ -114,7 +114,7 @@ export const ch11: Chapter = {
     {
       id: 'ch11.fact.fate',
       title: 'How might the universe end?',
-      body: 'If dark energy keeps behaving the way it does now, the universe would keep expanding and slowly cool. This is called the Big Freeze. Other endings are possible, and scientists keep testing them.',
+      body: 'If dark energy keeps behaving the way it does now, the universe would keep expanding and slowly cool. This is called the Big Freeze. Some new measurements (such as DESI) hint that dark energy may change over time, so other endings are possible, and scientists keep testing them.',
       tag: 'best-idea',
     },
     {
