@@ -2,7 +2,7 @@
 id: T-0296
 title: Ratio mixer text agrees with itself and Enter ignores the open panel
 kind: bug
-status: ready
+status: done
 chapter: ch09
 parent: none
 size: S

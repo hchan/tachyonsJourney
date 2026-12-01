@@ -36,7 +36,7 @@ Commit message bodies carry `Index:` and `Changelog:` lines when the ticket may 
 
 | Guard | File | Effect |
 |---|---|---|
-| Commit hook | `.claude/hooks/guard-git.mjs` | A `git commit` outside `.claude/worktrees/<slug>` asks the owner first. It only ever asks, never allows |
+| Commit hook | `.claude/hooks/guard-git.mjs` | No-op since 2026-11-30: it never asks (the owner does not want prompts). The commit-in-worktree rule lives in CLAUDE.md |
 | Sleep-loop hook | `.claude/hooks/reject-bare-sleep-loops.mjs` | Blocks bare `until`/`while ... sleep` loops; use `run_in_background` or Monitor |
 | Settings: ask | `.claude/settings.json` | `git push*`, `git tag*`, `git reset --hard*`, `git rebase*`, `git branch -D`, forced worktree removal, dependency add/remove, `rm -rf`, edits to settings |
 | Settings: deny | `.claude/settings.json` | Any `git push` with `--force` or `-f`; edits to `legacy/`; reading `.env*` and `~/.ssh` |

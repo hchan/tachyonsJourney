@@ -30,6 +30,8 @@ export class TimingRingGame extends MiniGameScene {
   private tachyon: Phaser.GameObjects.Arc | null = null;
   private ring: Phaser.GameObjects.Arc | null = null;
   private msg: HTMLElement | null = null;
+  /** True from a miss until Retry: taps then do nothing, so the panel cannot rack up misses. */
+  private waitingOnPanel = false;
 
   constructor() {
     super(TIMING_SCENE_KEY);
@@ -39,6 +41,7 @@ export class TimingRingGame extends MiniGameScene {
     super.init(data);
     this.state = newTiming(data.init.difficulty);
     this.startedAt = 0;
+    this.waitingOnPanel = false;
   }
 
   protected build(): void {
@@ -85,7 +88,7 @@ export class TimingRingGame extends MiniGameScene {
   }
 
   private onTap(): void {
-    if (this.isFinished || this.state.status === 'escaped') return;
+    if (this.isFinished || this.waitingOnPanel || this.state.status === 'escaped') return;
     const t = this.elapsed();
     const hit = isOnTime(this.state, t);
     const missHint = hintFor(this.state, t);
@@ -93,7 +96,7 @@ export class TimingRingGame extends MiniGameScene {
     this.ring?.setRadius(this.ringRadius());
     if (this.state.status === 'escaped') {
       this.flash();
-      this.say('You broke free of the black hole!');
+      this.say('You swung free, just before the horizon!');
       this.win();
       return;
     }
@@ -101,11 +104,13 @@ export class TimingRingGame extends MiniGameScene {
       this.say(`On time! ${this.state.onTime} of ${TAPS_TO_ESCAPE}. The ring gets smaller.`);
       return;
     }
-    this.say(`${missHint} Keep going, or choose Retry to start over.`);
+    this.say(missHint);
+    this.waitingOnPanel = true;
     this.missed();
   }
 
   protected resetAttempt(): void {
+    this.waitingOnPanel = false;
     this.state = newTiming(this.miniInit.difficulty);
     this.startedAt = this.time.now;
     this.ring?.setRadius(this.ringRadius());

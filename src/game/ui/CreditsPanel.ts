@@ -4,7 +4,7 @@ import { isUncleared, type LicenceRow } from '../../core/licences';
 
 export const CREDITS_TEXT = {
   title: 'Credits and licences',
-  intro: 'Every file in the game and where it came from. Anything marked unknown is not cleared yet.',
+  intro: 'Who made each file. Some we are still checking.',
   uncleared: 'Not cleared',
   close: 'Close',
 } as const;
@@ -84,10 +84,13 @@ export function openCreditsPanel(
   listen(button, 'click', close);
   listen(doc, 'keydown', (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
+      // Keep Phaser keys from also seeing this press while the dialog is open.
+      e.stopPropagation();
       e.preventDefault();
       close();
     } else if (e.key === 'Tab') {
       // One focusable control: keep focus on it.
+      e.stopPropagation();
       e.preventDefault();
       (button as Focusable).focus();
     }

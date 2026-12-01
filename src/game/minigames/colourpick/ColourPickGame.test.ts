@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit } from '../../../story/types';
+import type { FakeDocument, FakeNode } from '../testing/sceneHarness';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 
-const { createSceneHarness, FakeNode, FakeDocument } = await import('../testing/sceneHarness');
+const { createSceneHarness } = await import('../testing/sceneHarness');
 const { ColourPickGame } = await import('./ColourPickGame');
 
 const init = {
@@ -19,24 +20,6 @@ const init = {
   reducedMotion: false,
   seed: 3,
 } as MiniGameInit;
-
-// The harness fakes only what the shared panel needs; add the few DOM calls this game makes.
-Object.assign(FakeNode.prototype, {
-  replaceChildren(this: InstanceType<typeof FakeNode>, ...n: InstanceType<typeof FakeNode>[]) {
-    for (const c of [...this.children]) c.remove();
-    this.append(...n);
-  },
-});
-Object.defineProperty(FakeNode.prototype, 'firstElementChild', {
-  get(this: InstanceType<typeof FakeNode>) {
-    return this.children[0] ?? null;
-  },
-});
-Object.assign(FakeDocument.prototype, {
-  createElementNS(this: InstanceType<typeof FakeDocument>, _ns: string, tag: string) {
-    return this.createElement(tag);
-  },
-});
 
 let h: ReturnType<typeof createSceneHarness<InstanceType<typeof ColourPickGame>>>;
 afterEach(() => h?.restore());
