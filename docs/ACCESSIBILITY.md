@@ -10,7 +10,7 @@ Scope: the game's accessibility commitments (DOM text, reduced motion, flash lim
 | 2 | Respect `prefers-reduced-motion` and the in-game setting | partly current (see gaps) |
 | 3 | Flashes stay at or under 3 per second; no large saturated red flashes; fade, never cut | current for the Big Bang |
 | 4 | Every scene can be played with keyboard, mouse or touch | partly current |
-| 5 | Text size can be raised (`normal`, `large`, `huge`) | current: the Settings panel sets it and the root `font-size` follows; the dialogue box follows through the `textScale` registry key |
+| 5 | Text size can be raised (`normal`, `large`, `huge`) | current: the Settings panel sets it and the root `font-size` follows; the dialogue box follows through the root rem |
 | 6 | Colour is never the only cue | planned check (T-0044) |
 | 7 | Text contrast at least 4.5:1 | planned check (T-0044) |
 | 8 | Nobody loses for good: retry, hint, then skip | current ([GAME-DESIGN.md](GAME-DESIGN.md)) |
@@ -44,7 +44,7 @@ The shell resolves reduced motion once (saved setting, else the OS `prefers-redu
 
 - Reduced-motion changes are live in `StoryScene` only. Other scenes read the value when they start.
 - The Settings panel (`src/game/ui/SettingsPanel.ts`) has a "Less motion" checkbox that saves `Settings.reducedMotion`; the registry value (saved setting OR the OS preference) is what reaches mini-games. The panel notes when the OS already asks for less motion.
-- The text size setting scales the root `font-size` (`src/game/ui/applySettings.ts`), so rem-based DOM text follows. The shell (`src/game/shell.ts`) also sets the registry key `textScale` from `Settings.textSize` at start and on every change; `StoryScene` reads it for the `DialogueBox` and updates an open beat when it changes. Note the dialogue size is rem-based, so the root scale and this key both apply to it.
+- The text size setting scales the root `font-size` (`src/game/ui/applySettings.ts`), so rem-based DOM text follows. The `DialogueBox` font size is rem-based (`uiFont`), so the story dialogue scales through the root `font-size` once, and an open beat follows a live change (the shell re-applies settings on every change). There is no separate dialogue scale in the registry: a second scale would make the dialogue grow twice.
 
 ## Settings panel
 

@@ -10,11 +10,10 @@ vi.mock('../ui/uiRoot', () => ({ uiRootFor: () => ({ el: uiRoot.el }) }));
 
 interface FakeBox {
   parent: unknown;
-  opts: { onDone: () => void; reducedMotion: boolean; textScale?: number };
+  opts: { onDone: () => void; reducedMotion: boolean };
   shown: unknown;
   destroy: ReturnType<typeof vi.fn>;
   setReducedMotion: ReturnType<typeof vi.fn>;
-  element: { style: { fontSize: string } };
 }
 const boxes: FakeBox[] = [];
 vi.mock('../ui/DialogueBox', () => ({
@@ -28,7 +27,6 @@ vi.mock('../ui/DialogueBox', () => ({
       boxes.push(this);
     }
     setReducedMotion = vi.fn();
-    element = { style: { fontSize: '' } };
     show(lines: unknown): void {
       this.shown = lines;
     }
@@ -71,20 +69,18 @@ function makeScene() {
   scene['scale'] = { width: 800, height: 600 };
   scene['add'] = { circle: () => circle };
   scene['tweens'] = { add: tweenAdd, killAll };
-  const listeners: { e: string; f: (...a: unknown[]) => void; c: unknown }[] = [];
+  const listeners: { f: (...a: unknown[]) => void; c: unknown }[] = [];
   const regEvents = {
-    on: (e: string, f: (...a: unknown[]) => void, c: unknown) => listeners.push({ e, f, c }),
-    off: (e: string, f: (...a: unknown[]) => void, c: unknown) => {
-      const i = listeners.findIndex((l) => l.e === e && l.f === f && l.c === c);
+    on: (_e: string, f: (...a: unknown[]) => void, c: unknown) => listeners.push({ f, c }),
+    off: (_e: string, f: (...a: unknown[]) => void, c: unknown) => {
+      const i = listeners.findIndex((l) => l.f === f && l.c === c);
       if (i >= 0) listeners.splice(i, 1);
     },
   };
-  const emitKey = (e: string, value: unknown) => listeners.slice().filter((l) => l.e === e).forEach((l) => l.f.call(l.c, {}, value, undefined));
-  const emit = (value: boolean) => emitKey('changedata-reducedMotion', value);
-  let textScale: number | undefined;
-  scene['registry'] = { get: (k: string) => (k === 'reducedMotion' ? true : k === 'textScale' ? textScale : undefined), events: regEvents };
+  const emit = (value: boolean) => listeners.slice().forEach((l) => l.f.call(l.c, {}, value, undefined));
+  scene['registry'] = { get: (k: string) => (k === 'reducedMotion' ? true : undefined), events: regEvents };
   scene['events'] = { once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)) };
-  return { scene, listeners, emit, emitKey, setScale: (v: number) => (textScale = v), circle, killAll, tweenAdd, shutdown: () => shutdown?.() };
+  return { scene, listeners, emit, circle, killAll, tweenAdd, shutdown: () => shutdown?.() };
 }
 
 describe('StoryScene', () => {
@@ -122,26 +118,12 @@ describe('StoryScene', () => {
     expect(box.setReducedMotion).toHaveBeenCalledOnce();
   });
 
-  it('applies the textScale registry key at start and on a mid-story change', () => {
-    const s = makeScene();
-    const step: StepRef = { kind: 'story', beatId: 'b' };
-    s.setScale(1.25);
-    s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
-    const box = boxes.at(-1)!;
-    expect(box.opts.textScale).toBe(1.25);
-    s.emitKey('changedata-textScale', 1.5);
-    expect(box.element.style.fontSize).toBe('calc(1.875rem * var(--ui-scale,1))');
-    s.shutdown();
-    s.emitKey('changedata-textScale', 1);
-    expect(box.element.style.fontSize).toBe('calc(1.875rem * var(--ui-scale,1))');
-  });
-
   it('has one listener after starting twice', () => {
     const s = makeScene();
     const step: StepRef = { kind: 'story', beatId: 'b' };
     s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
     s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
-    expect(s.listeners).toHaveLength(2); // reducedMotion + textScale, never doubled
+    expect(s.listeners).toHaveLength(1);
     s.emit(true);
     expect(boxes.at(-1)!.setReducedMotion).toHaveBeenCalledOnce();
   });

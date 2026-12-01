@@ -1,4 +1,4 @@
-import { resolveReducedMotion, textScale } from '../core/settings';
+import { resolveReducedMotion } from '../core/settings';
 import type { Settings } from '../story/types';
 import { SceneKey } from './scenes/keys';
 import { applySettings, readOsReducedMotion, watchOsReducedMotion } from './ui/applySettings';
@@ -10,8 +10,6 @@ import { openSettingsPanel, type SettingsPanelHandle } from './ui/SettingsPanel'
 /** Registry keys the scenes already read. */
 export const REGISTRY_REDUCED_MOTION = 'reducedMotion';
 export const REGISTRY_MUSIC_ON = 'musicOn';
-/** Same key as STORY_TEXT_SCALE_KEY in StoryScene (kept literal so the shell does not import Phaser scenes). */
-export const REGISTRY_TEXT_SCALE = 'textScale';
 
 interface EventSource {
   on(event: string, fn: () => void): unknown;
@@ -65,7 +63,6 @@ export function createShell({ doc, win, game, director, uiRoot }: ShellOptions):
     applySettings(doc.documentElement, settings, os);
     game.registry.set(REGISTRY_REDUCED_MOTION, resolveReducedMotion(settings, os));
     game.registry.set(REGISTRY_MUSIC_ON, settings.musicOn);
-    game.registry.set(REGISTRY_TEXT_SCALE, textScale(settings.textSize));
     panel?.update(settings);
   };
   apply();
