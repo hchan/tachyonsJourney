@@ -375,3 +375,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapters 3 and 4 now end with a short story beat after the mini-game, where Garry gets free and then is found. (T-0487)
 - Every mini-game is now checked by a shared test that reduced motion stops its movement tweens, live and from the start. (T-0484)
 - Chapters 1 and 2 now end with a short story moment after their games. (T-0486)
+- BootScene and the story-stage mounter now have tests covering the Preload hand-off, per-chapter art, the no-art and no-WebGL2 fallbacks, and teardown on shutdown. (T-0489)
