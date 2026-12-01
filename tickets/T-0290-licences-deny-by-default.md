@@ -2,7 +2,7 @@
 id: T-0290
 title: Credits mark every non-cleared licence row and parse escaped pipes
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 size: S

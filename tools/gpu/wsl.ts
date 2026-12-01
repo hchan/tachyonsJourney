@@ -18,9 +18,10 @@ export function buildWslCommand(argv: readonly string[], cfg: Pick<GpuConfig, 'd
   if (!DISTRO_RE.test(cfg.distro))
     throw new GpuError('BAD_CONFIG', 'GPU config "distro" has bad characters');
   const script = argv.map(shQuote).join(' ');
-  // bash -c "$(...)" keeps stdin free for the script (put() and exec stdin), unlike `| bash`.
+  // bash <(...) keeps stdin free for the script (put() and exec stdin), unlike `| bash`, and has
+  // no `$`, which PowerShell on the Windows side would expand before bash sees it.
   const b64 = Buffer.from(script, 'utf8').toString('base64');
-  const line = `wsl -d ${cfg.distro} --cd ~ -- bash -c "$(echo ${b64} | base64 -d)"`;
+  const line = `wsl -d ${cfg.distro} --cd ~ -- bash -c "bash <(echo ${b64} | base64 -d)"`;
   if (line.length > MAX_LINE)
     throw new GpuError('BAD_CONFIG', `command line is over ${MAX_LINE} characters`);
   return line;

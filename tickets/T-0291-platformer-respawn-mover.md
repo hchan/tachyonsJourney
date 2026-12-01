@@ -2,7 +2,7 @@
 id: T-0291
 title: Platformer respawn follows a moving platform
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
