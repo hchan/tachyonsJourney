@@ -12,6 +12,7 @@ export const ch02: Chapter = {
     { kind: 'story', beatId: 'ch02.wedding' },
     { kind: 'minigame', miniGameId: 'ch02.game' },
     { kind: 'facts', factIds: ['ch02.fact.fusion', 'ch02.fact.first-stars'] },
+    { kind: 'story', beatId: 'ch02.shine' },
   ],
   beats: [
     {
@@ -50,6 +51,27 @@ export const ch02: Chapter = {
         },
         { id: 'ch02.wedding.8', speaker: 'tachyon', text: "Star? What's that?" },
         { id: 'ch02.wedding.9', speaker: 'harry', text: "Come along, we'll show you!" },
+      ],
+    },
+    {
+      id: 'ch02.shine',
+      lines: [
+        {
+          id: 'ch02.shine.1',
+          speaker: 'narrator',
+          text: 'Harry and Helen squeezed so close they fused, which means they joined into one.',
+        },
+        {
+          id: 'ch02.shine.2',
+          speaker: 'narrator',
+          text: 'All around them, countless other pairs did the same, and the star began to shine.',
+        },
+        { id: 'ch02.shine.3', speaker: 'harry-and-helen', text: 'We did it! Thank you, Tachyon!' },
+        {
+          id: 'ch02.shine.4',
+          speaker: 'tachyon',
+          text: "Wow ... I'm not lonely any more! Who else lives in a star?",
+        },
       ],
     },
   ],

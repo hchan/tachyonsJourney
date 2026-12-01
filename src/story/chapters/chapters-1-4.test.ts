@@ -57,6 +57,7 @@ describe('ch01 spin-pair (T-0424)', () => {
       'ch01.bang',
       'facts',
       'ch01.game',
+      'ch01.apart',
     ]);
   });
 

@@ -27,6 +27,7 @@ export const ch01: Chapter = {
       ],
     },
     { kind: 'minigame', miniGameId: 'ch01.game' },
+    { kind: 'story', beatId: 'ch01.apart' },
   ],
   beats: [
     {
@@ -68,6 +69,26 @@ export const ch01: Chapter = {
           id: 'ch01.spin.4',
           speaker: 'narrator',
           text: 'And then ... it happened. Space itself began to grow. We call it the Big Bang. Everything rushed apart, even the Girl Tachyon.',
+        },
+      ],
+    },
+    {
+      id: 'ch01.apart',
+      lines: [
+        {
+          id: 'ch01.apart.1',
+          speaker: 'narrator',
+          text: 'Tachyon swam after her as fast as he could ...',
+        },
+        {
+          id: 'ch01.apart.2',
+          speaker: 'tachyon',
+          text: "She said yes ... I'll find her again. Somehow!",
+        },
+        {
+          id: 'ch01.apart.3',
+          speaker: 'narrator',
+          text: 'And off he swam, into the growing dark.',
         },
       ],
     },
