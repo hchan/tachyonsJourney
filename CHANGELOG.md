@@ -324,3 +324,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A chapter can now hold more than one mini-game, picked by the step's id, with a new spin-pair game family and an optional mid-play tip card. (T-0422)
 - The particle cast now exist as procedural 3D glowing orbs with faces drawn by shader, ready to appear in chapters. (T-0425)
 - Chapter skies now have procedural looks (Big Bang glow, nebula, planet, galaxies, star core). (T-0426)
+- Story beats now show the chapter's 3D stage behind the dialogue, with the star field as fallback when WebGL2 is missing. (T-0427)
