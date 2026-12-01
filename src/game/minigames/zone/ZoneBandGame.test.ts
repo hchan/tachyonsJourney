@@ -147,11 +147,82 @@ describe('ZoneBandGame Try it easier', () => {
     h = createSceneHarness(ZoneBandGame, { init });
     h.create();
     const cfg = (): { graceMs: number; bandMin: number; bandMax: number } =>
-      (h.scene as unknown as { zone: { config: { graceMs: number; bandMin: number; bandMax: number } } }).zone.config;
+      (
+        h.scene as unknown as {
+          zone: { config: { graceMs: number; bandMin: number; bandMax: number } };
+        }
+      ).zone.config;
     const before = { ...cfg() };
     forceMiss(h);
     h.click(h.panelButton('Try it easier'));
     expect(cfg()).not.toEqual(before);
     expect(cfg().bandMax - cfg().bandMin).toBeGreaterThan(before.bandMax - before.bandMin);
+  });
+});
+
+describe('ZoneBandGame reduced motion and non-colour cue', () => {
+  type Priv = {
+    reduced: boolean;
+    zoneEl: { textContent: string; attrs: Record<string, string> };
+    zone: { position: number; config: { bandMin: number; bandMax: number } };
+    onReducedMotionChange(on: boolean): void;
+  };
+  it('follows a live reduced-motion toggle', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const s = h.scene as unknown as Priv;
+    expect(s.reduced).toBe(false);
+    s.onReducedMotionChange(true);
+    expect(s.reduced).toBe(true);
+    s.onReducedMotionChange(false);
+    expect(s.reduced).toBe(false);
+    h.shutdown();
+  });
+
+  it('shows "In the zone" in a polite live region only while inside the band', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const s = h.scene as unknown as Priv;
+    const upd = (now: number): void =>
+      (h.scene as unknown as { update(t: number, d: number): void }).update(now, 16);
+    expect(s.zoneEl.attrs['aria-live']).toBe('polite');
+    s.zone.position = 0;
+    upd(5000);
+    expect(s.zoneEl.textContent).toBe('');
+    s.zone.position = (s.zone.config.bandMin + s.zone.config.bandMax) / 2;
+    upd(6000);
+    expect(s.zoneEl.textContent).toBe('In the zone');
+    s.zone.position = 0;
+    upd(7000);
+    expect(s.zoneEl.textContent).toBe('');
+    h.shutdown();
+  });
+
+  it('announces only on entry, at least 1.5 s apart, and clears on exit', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const s = h.scene as unknown as Priv;
+    const mid = (s.zone.config.bandMin + s.zone.config.bandMax) / 2;
+    const upd = (now: number): void =>
+      (h.scene as unknown as { update(t: number, d: number): void }).update(now, 16);
+    const step = (pos: number, now: number): void => {
+      s.zone.position = pos;
+      (h.scene as unknown as { update(t: number, d: number): void }).update(now, 16);
+    };
+    step(mid, 100);
+    expect(s.zoneEl.textContent).toBe('In the zone');
+    step(0, 200);
+    expect(s.zoneEl.textContent).toBe('');
+    step(mid, 600); // re-entry 500 ms after the announcement: held back
+    expect(s.zoneEl.textContent).toBe('');
+    step(0, 700);
+    step(mid, 1700); // 1600 ms after the first announcement: allowed
+    expect(s.zoneEl.textContent).toBe('In the zone');
+    s.zone.position = mid;
+    upd(5000);
+    expect(s.zoneEl.textContent).toBe('In the zone');
+    forceMiss(h);
+    expect(s.zoneEl.textContent).toBe('');
+    h.shutdown();
   });
 });

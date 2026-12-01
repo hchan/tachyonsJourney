@@ -344,3 +344,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter backdrops now fade gently over time (held steady under reduced motion), and a test checks every backdrop frees its 3D memory. (T-0465)
 - In the follow-the-string game, reached beads now get a ring and a bigger core and a "3 of 5" count shows, and reduced motion takes effect immediately. (T-0432)
 - Added the cosmic calendar data (14 events from the Big Bang to written history) and the date maths that squeezes 13.8 billion years into one year. (T-0459)
+- The Zone Band game now marks the band edges and says "In the zone" in text, and follows the reduced-motion setting live. (T-0431)
