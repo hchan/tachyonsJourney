@@ -123,7 +123,11 @@ export class ResultScene extends Phaser.Scene {
       render();
     };
     button.addEventListener('click', this.onNext);
-    this.keyHandler = this.onNext;
+    // A focused button already turns Enter/Space into a click: let that be the only path.
+    this.keyHandler = () => {
+      if (doc.activeElement === button) return;
+      this.onNext?.();
+    };
     const kb = this.input.keyboard;
     kb?.on('keydown-ENTER', this.keyHandler);
     kb?.on('keydown-SPACE', this.keyHandler);

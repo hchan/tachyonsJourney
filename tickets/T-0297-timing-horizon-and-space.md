@@ -2,7 +2,7 @@
 id: T-0297
 title: Timing ring never says you escape a horizon, and Space ignores the open panel
 kind: bug
-status: ready
+status: done
 chapter: ch06
 parent: none
 size: S

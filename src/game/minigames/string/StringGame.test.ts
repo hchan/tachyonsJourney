@@ -27,6 +27,22 @@ function run(hh: NonNullable<typeof h>, maxMs: number): void {
   for (let t = 0; t < maxMs && hh.results.length === 0; t += 50) hh.update(50);
 }
 
+/** A graphics fake whose destroy() throws if it runs twice, like a display list already torn down. */
+function strictGraphics(): { gfx: unknown; destroy(): void; destroyed(): number } {
+  let alive = true;
+  let calls = 0;
+  const target = (): unknown => proxy;
+  const destroy = (): void => {
+    calls++;
+    if (!alive) throw new Error('gfx destroyed twice');
+    alive = false;
+  };
+  const proxy: unknown = new Proxy(target, {
+    get: (_t, key) => (key === 'then' ? undefined : key === 'scene' ? (alive ? {} : undefined) : key === 'destroy' ? destroy : target),
+  });
+  return { gfx: proxy, destroy, destroyed: () => calls };
+}
+
 describe('StringGame', () => {
   it('always ends won with no attempt panel, even with steering held off the string', () => {
     h = createSceneHarness(StringGame, { init });
@@ -68,5 +84,15 @@ describe('StringGame', () => {
   it('has no sway under reduced motion', () => {
     expect(stringY(300, 0, true)).toBe(stringY(900, 7000, true));
     expect(stringY(300, 0, false)).not.toBe(stringY(900, 7000, false));
+  });
+  it('does not destroy graphics twice when shutdown follows an external destroy, then DESTROY', () => {
+    h = createSceneHarness(StringGame, { init });
+    const fake = strictGraphics();
+    (h.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => fake.gfx;
+    h.create();
+    fake.destroy();
+    expect(() => h!.shutdown()).not.toThrow();
+    expect(() => (h!.scene as unknown as { events: { emit(e: string): void } }).events.emit('destroy')).not.toThrow();
+    expect(fake.destroyed()).toBe(1);
   });
 });
