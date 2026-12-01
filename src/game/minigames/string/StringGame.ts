@@ -1,3 +1,4 @@
+import { uiFont } from '../../../core/uiScale';
 import Phaser from 'phaser';
 import {
   STRING_START,
@@ -174,7 +175,7 @@ export class StringGame extends MiniGameScene {
     const root = document.createElement('div');
     root.setAttribute('data-string-ui', '');
     root.style.cssText =
-      'position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:22px sans-serif;pointer-events:none;';
+      `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.375)} sans-serif;pointer-events:none;`;
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto;max-width:640px;';
