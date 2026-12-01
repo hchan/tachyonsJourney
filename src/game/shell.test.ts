@@ -72,6 +72,7 @@ class FakeEl {
 
 class FakeDoc extends FakeEl {
   activeElement: FakeEl | null = null;
+  visibilityState = 'visible';
   documentElement = new FakeEl('html', null as unknown as FakeDoc);
   body = new FakeEl('body', null as unknown as FakeDoc);
   constructor() {
@@ -113,7 +114,7 @@ function setup(opts: { os?: boolean; titleActive?: boolean; lateTitle?: boolean 
       off: (e, f) => void gameHandlers.get(e)?.delete(f),
     },
     canvas: { parentElement: parent as unknown as HTMLElement },
-    registry: { set: (k, v) => void registry.set(k, v) },
+    registry: { set: (k, v) => void registry.set(k, v), get: (k) => registry.get(k) },
     scene: { getScene: () => (titleExists ? { events: titleEvents } : null), isActive: () => opts.titleActive === true },
   };
   let settings: Settings = { ...DEFAULT_SETTINGS };
@@ -345,6 +346,38 @@ describe('createShell', () => {
     for (const set of s.titleHandlers.values()) expect(set.size).toBe(0);
     expect(s.parent.kids).toHaveLength(0);
     expect(s.doc.count()).toBe(0);
+  });
+
+  it('forwards tab hidden and visible to the synth in the registry', () => {
+    const s = setup();
+    const setHidden = vi.fn();
+    s.registry.set('synth', { setHidden });
+    s.doc.visibilityState = 'hidden';
+    s.doc.dispatch('visibilitychange');
+    expect(setHidden).toHaveBeenLastCalledWith(true);
+    s.doc.visibilityState = 'visible';
+    s.doc.dispatch('visibilitychange');
+    expect(setHidden).toHaveBeenLastCalledWith(false);
+    expect(setHidden).toHaveBeenCalledTimes(2);
+  });
+
+  it('a missing synth, or one without setHidden, is harmless on visibilitychange', () => {
+    const s = setup();
+    s.doc.visibilityState = 'hidden';
+    expect(() => s.doc.dispatch('visibilitychange')).not.toThrow();
+    s.registry.set('synth', {});
+    expect(() => s.doc.dispatch('visibilitychange')).not.toThrow();
+  });
+
+  it('destroy removes the visibilitychange listener', () => {
+    const s = setup();
+    expect(s.doc.listeners.get('visibilitychange')?.size).toBe(1);
+    const setHidden = vi.fn();
+    s.registry.set('synth', { setHidden });
+    s.shell.destroy();
+    expect(s.doc.listeners.get('visibilitychange')?.size ?? 0).toBe(0);
+    s.doc.dispatch('visibilitychange');
+    expect(setHidden).not.toHaveBeenCalled();
   });
 
   it('closing Settings with Done leaves no pause buttons and resumes', () => {
