@@ -31,17 +31,27 @@ export const ch09: Chapter = {
         {
           id: 'ch09.einstein.2',
           speaker: 'narrator',
-          text: 'He is famous for special relativity and for the equation E=mc2.',
+          text: 'He is famous for special relativity, big ideas about space, time and speed.',
         },
         {
           id: 'ch09.einstein.3',
           speaker: 'narrator',
-          text: 'In those days, most people thought the universe stayed the same size forever. Einstein thought so too.',
+          text: 'And for E = mc², which says a tiny bit of mass holds a LOT of energy.',
         },
         {
           id: 'ch09.einstein.4',
           speaker: 'narrator',
+          text: 'In those days, most people thought the universe stayed the same size forever. Einstein thought so too.',
+        },
+        {
+          id: 'ch09.einstein.5',
+          speaker: 'narrator',
           text: 'But gravity pulls everything together. So Einstein added a mystery push to his maths, to keep the universe still.',
+        },
+        {
+          id: 'ch09.einstein.6',
+          speaker: 'tachyon',
+          text: 'A mystery push? Ooh ... I love a mystery.',
         },
       ],
     },
@@ -51,7 +61,7 @@ export const ch09: Chapter = {
         {
           id: 'ch09.after.1',
           speaker: 'narrator',
-          text: 'Later, scientists found that the universe is expanding. Einstein called his extra push his greatest blunder.',
+          text: 'Later, scientists found that the universe is expanding. Einstein called his extra push his greatest blunder, his biggest mistake.',
         },
         {
           id: 'ch09.after.2',
@@ -83,8 +93,8 @@ export const ch09: Chapter = {
     {
       id: 'ch09.fact.dark',
       title: 'Dark matter and dark energy',
-      body: 'Today, scientists think that about 5% of the universe is ordinary matter, about 27% is dark matter and about 68% is dark energy. Nobody knows yet what the dark parts are.',
-      tag: 'best-idea',
+      body: 'Measurements by the Planck satellite (ESA, 2018) show that about 5% of the universe is ordinary matter, about 27% is dark matter and about 68% is dark energy. Nobody knows what the dark parts are.',
+      tag: 'established',
     },
     {
       id: 'ch09.fact.ratio',
@@ -97,7 +107,7 @@ export const ch09: Chapter = {
     id: 'ch09.game',
     family: 'ratio-mixer',
     mission:
-      "Add a mysterious force of gravity and a mysterious force of expansion to Einstein's model until he is happy.",
+      "Mix gravity (a pull) and dark energy (a push) in Einstein's model until it balances.",
     howToPlay: 'Mix the two forces in a 5 : 14 ratio of gravity to expansion.',
     hint: 'Add a little at a time and watch the balance. You can try again as often as you like.',
   },
