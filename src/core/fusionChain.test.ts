@@ -144,4 +144,12 @@ describe('fusionChain', () => {
     );
     expect(FUSION_FACT.tag).toBe('established');
   });
+
+  it('H + H message glosses proton and neutron in 25 words or fewer', () => {
+    const r = fuse(board(allH()), 0, 1);
+    expect(r.message).toBe(
+      'Heavy hydrogen made! A proton, a tiny bit inside an atom, turned into a neutron, a tiny bit with no charge.',
+    );
+    expect(r.message.split(/\s+/).length).toBeLessThanOrEqual(25);
+  });
 });

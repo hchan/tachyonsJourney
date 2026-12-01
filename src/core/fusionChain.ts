@@ -96,7 +96,8 @@ export function fuse(state: FusionState, a: number, b: number): FuseResult {
   } else if (x === 'H' && y === 'H') {
     tiles[a] = 'D';
     tiles[b] = 'H';
-    message = 'Heavy hydrogen made! One proton turned into a neutron.';
+    message =
+      'Heavy hydrogen made! A proton, a tiny bit inside an atom, turned into a neutron, a tiny bit with no charge.';
   } else {
     tiles[a] = 'He3';
     tiles[b] = 'H';
