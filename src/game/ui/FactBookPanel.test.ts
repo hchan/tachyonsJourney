@@ -47,7 +47,7 @@ class FakeEl {
   }
   dispatch(t: string, e: object = {}): void {
     for (const f of [...(this.listeners.get(t) ?? [])])
-      f({ preventDefault() {}, stopPropagation() {}, ...e });
+      f({ preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {}, ...e });
   }
   focus(): void {
     this.doc.activeElement = this;
@@ -71,7 +71,7 @@ class FakeDoc extends FakeEl {
   }
 }
 
-function setup(completed: (typeof CHAPTERS)[number]['id'][]) {
+function setup(completed: (typeof CHAPTERS)[number]['id'][], quizSeed = 1) {
   const doc = new FakeDoc();
   const host = doc.createElement('div');
   const opener = doc.createElement('button');
@@ -81,6 +81,7 @@ function setup(completed: (typeof CHAPTERS)[number]['id'][]) {
   const h = openFactBookPanel(doc as unknown as Document, host as unknown as HTMLElement, {
     groups,
     onClose,
+    quizSeed,
   });
   const root = h.root as unknown as FakeEl;
   const button = root.all().find((e) => e.tag === 'button') as FakeEl;
@@ -173,5 +174,47 @@ describe('openFactBookPanel', () => {
     expect(scroller.style.overflowY).toBe('auto');
     expect(scroller.attrs.tabindex).toBe('0');
     expect(root.style.fontSize).toContain('--ui-scale');
+  });
+
+  it('offers the quiz only with at least 3 facts, and returns focus to the Fact book', async () => {
+    const none = setup([]);
+    expect(none.root.all().some((e) => e.textContent === FACT_BOOK_TEXT.quiz)).toBe(false);
+    const all = CHAPTERS.map((c) => c.id);
+    const s = setup(all as never);
+    const quizBtn = s.root.all().find((e) => e.textContent === FACT_BOOK_TEXT.quiz) as FakeEl;
+    expect(quizBtn).toBeDefined();
+    quizBtn.focus();
+    quizBtn.dispatch('click');
+    quizBtn.dispatch('click'); // a double click opens one quiz
+    await vi.waitFor(() =>
+      expect(s.root.all().some((e) => e.attrs.role === 'dialog' && e !== s.root)).toBe(true),
+    );
+    const dialogs = s.root.all().filter((e) => e.attrs.role === 'dialog');
+    expect(dialogs).toHaveLength(2);
+    // Escape closes only the quiz; the Fact book stays and focus returns to its button.
+    s.doc.dispatch('keydown', { key: 'Escape' });
+    expect(s.root.all().filter((e) => e.attrs.role === 'dialog')).toHaveLength(1);
+    expect(s.host.kids).toContain(s.root);
+    expect(s.onClose).not.toHaveBeenCalled();
+    expect(s.doc.activeElement).toBe(quizBtn);
+    // Closing the Fact book with the quiz open tears everything down.
+    quizBtn.dispatch('click');
+    await vi.waitFor(() =>
+      expect(s.root.all().filter((e) => e.attrs.role === 'dialog')).toHaveLength(2),
+    );
+    s.h.close();
+    expect(s.doc.count()).toBe(0);
+    expect(s.host.kids).toHaveLength(0);
+    expect(s.doc.activeElement).toBe(s.opener);
+  });
+
+  it('does not open the quiz if the Fact book closed while it loaded', async () => {
+    const s = setup(CHAPTERS.map((c) => c.id) as never);
+    const quizBtn = s.root.all().find((e) => e.textContent === FACT_BOOK_TEXT.quiz) as FakeEl;
+    quizBtn.dispatch('click');
+    s.h.close();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(s.doc.count()).toBe(0);
+    expect(s.host.kids).toHaveLength(0);
   });
 });

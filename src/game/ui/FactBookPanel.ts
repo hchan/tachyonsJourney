@@ -1,6 +1,8 @@
 import type { FactBookChapter } from '../../core/factBook';
+import { buildTagQuiz, canQuiz } from '../../core/tagQuiz';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { tagLabel } from './FactCardView';
+import type { TagQuizPanelHandle } from './TagQuizPanel';
 
 /** Fact book dialog. DOM only: takes the grouped cards, shows each with its tier in words. */
 
@@ -12,11 +14,14 @@ export const FACT_BOOK_TEXT = {
   empty: 'Finish a chapter to start filling your Fact book!',
   listLabel: 'Your facts',
   close: 'Close',
+  quiz: 'Try the fact quiz',
 } as const;
 
 export interface FactBookPanelOptions {
   groups: readonly FactBookChapter[];
   onClose(): void;
+  /** Seed for the quiz question order; defaults to a random one. */
+  quizSeed?: number;
 }
 
 export interface FactBookPanelHandle {
@@ -105,6 +110,16 @@ export function openFactBookPanel(
     }
   }
 
+  let quiz: TagQuizPanelHandle | null = null;
+  const quizButton = doc.createElement('button');
+  quizButton.type = 'button';
+  quizButton.textContent = FACT_BOOK_TEXT.quiz;
+  quizButton.style.minHeight = HIT_CSS;
+  quizButton.style.minWidth = HIT_CSS;
+  quizButton.style.fontSize = uiFont(1.2);
+  const showQuiz = canQuiz(opts.groups);
+  if (showQuiz) root.appendChild(quizButton);
+
   const button = doc.createElement('button');
   button.type = 'button';
   button.textContent = FACT_BOOK_TEXT.close;
@@ -116,6 +131,7 @@ export function openFactBookPanel(
   const close = (): void => {
     if (closed) return;
     closed = true;
+    quiz?.close();
     for (const c of cleanups) c();
     cleanups.length = 0;
     root.remove();
@@ -124,7 +140,27 @@ export function openFactBookPanel(
   };
 
   listen(button, 'click', close);
+  // The quiz code loads on first use, so it stays out of the entry chunk.
+  let pending = false;
+  listen(quizButton, 'click', async () => {
+    if (quiz || pending) return;
+    pending = true;
+    try {
+      const { openTagQuizPanel } = await import('./TagQuizPanel');
+      if (closed) return;
+      const seed = opts.quizSeed ?? Math.floor(Math.random() * 0x100000000);
+      quiz = openTagQuizPanel(doc, root, {
+        questions: buildTagQuiz(opts.groups, seed),
+        onClose: () => {
+          quiz = null;
+        },
+      });
+    } finally {
+      pending = false;
+    }
+  });
   listen(doc, 'keydown', (e: KeyboardEvent) => {
+    if (quiz) return; // the quiz owns the keys while it is open
     if (e.key === 'Escape') {
       e.stopPropagation();
       e.preventDefault();
@@ -133,7 +169,7 @@ export function openFactBookPanel(
       // Trap: cycle between the scroll region and Close only.
       e.stopPropagation();
       e.preventDefault();
-      const order = [scroller, button] as Focusable[];
+      const order = (showQuiz ? [scroller, quizButton, button] : [scroller, button]) as Focusable[];
       const at = order.indexOf(doc.activeElement as Focusable);
       const step = e.shiftKey ? -1 : 1;
       const next =

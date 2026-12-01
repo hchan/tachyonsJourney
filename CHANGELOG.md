@@ -309,3 +309,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The contrast test now also checks the Fact book, pause, chapter select, credits and confirm panels, the sound caption and the mini-game overlays at 4.5:1. (T-0414)
 - The Big Freeze, Big Crunch, Big Rip and No End endings now have full, kind epilogues with honest science notes. (T-0411)
 - The resolution QA matrix now also tests 5120x2880 and fails when the back canvas buffer differs from the Phaser buffer or an overlay or button leaves the window. (T-0247)
+- The Fact book has a gentle optional quiz where you guess whether each fact is Established, a Best idea or a What if, with no score and a kind explanation after every answer. (T-0412)
