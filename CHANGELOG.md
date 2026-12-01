@@ -156,3 +156,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - pc-secrets catches CGNAT, mesh-VPN and local hostnames
 - FatalMessage re-shows after its root is detached
 - Title backdrop survives fast restart and mount failure
+- Scene harness fakes more Phaser and DOM calls
