@@ -138,3 +138,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Global CSS scales text, hit targets and dialogs with --ui-scale
 - Boot guard shows a kind message if the game cannot start
 - ch12 string mini-game scene (wiring is T-0252)
+- Credits button on the Title
