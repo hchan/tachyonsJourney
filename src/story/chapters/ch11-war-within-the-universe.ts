@@ -5,11 +5,19 @@ export const ch11: Chapter = {
   id: 'ch11-war-within-the-universe',
   title: 'The War Within The Universe',
   status: 'draft',
-  era: 'Earth year 2015 onward',
+  era: 'Earth year 1998 onward',
   scienceTopics: ['Dark matter', 'Dark energy', 'Expanding universe', 'Fate of the universe'],
   steps: [
     { kind: 'story', beatId: 'ch11.intro' },
-    { kind: 'facts', factIds: ['ch11.fact.shares', 'ch11.fact.dark-matter', 'ch11.fact.dark-energy'] },
+    {
+      kind: 'facts',
+      factIds: [
+        'ch11.fact.shares',
+        'ch11.fact.dark-matter',
+        'ch11.fact.dark-energy',
+        'ch11.fact.dark-energy-idea',
+      ],
+    },
     { kind: 'story', beatId: 'ch11.quest' },
     { kind: 'minigame', miniGameId: 'ch11.game' },
     { kind: 'story', beatId: 'ch11.beyond' },
@@ -42,7 +50,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.intro.5',
           speaker: 'narrator',
-          text: 'Around the year 2015, most scientists thought the push was winning. They still do, but they are careful. There is a lot left to learn.',
+          text: 'In 1998, astronomers found that the stretching of space is speeding up. Most scientists think a push, dark energy, is behind it. They are careful, because there is a lot left to learn.',
         },
       ],
     },
@@ -57,7 +65,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.quest.2',
           speaker: 'narrator',
-          text: 'Tachyon set off for the most distant star he could find. Asteroids drifted across his path. No rush. Slow and steady works.',
+          text: 'Tachyon set off for a very distant star. Asteroids drifted across his path. No rush. Slow and steady works.',
         },
       ],
     },
@@ -96,7 +104,7 @@ export const ch11: Chapter = {
     {
       id: 'ch11.fact.shares',
       title: 'What the universe is made of',
-      body: 'Careful measurements suggest about 5% of the universe is ordinary matter, like stars, planets and you. About 27% is dark matter and about 68% is dark energy. These are rounded best estimates, and nobody knows yet what the dark parts are made of.',
+      body: 'Measurements from the Planck satellite (2018) suggest that about 5% of the universe is ordinary matter, like stars, planets and you. About 27% is dark matter and about 68% is dark energy. These numbers are rounded. Nobody knows yet what the dark parts are made of.',
       tag: 'established',
     },
     {
@@ -109,6 +117,12 @@ export const ch11: Chapter = {
       id: 'ch11.fact.dark-energy',
       title: 'Dark energy',
       body: 'Far-away galaxies are moving apart faster and faster. Dark energy is the name for whatever is causing that. We do not yet know what it really is.',
+      tag: 'established',
+    },
+    {
+      id: 'ch11.fact.dark-energy-idea',
+      title: 'What might dark energy be?',
+      body: "One idea is that dark energy is Einstein's cosmological constant, a push built into space itself. Scientists are still testing this and other ideas.",
       tag: 'best-idea',
     },
     {
@@ -120,15 +134,15 @@ export const ch11: Chapter = {
     {
       id: 'ch11.fact.faster-than-light',
       title: 'Tachyon and the speed limit',
-      body: 'Tachyons are a made-up particle that has never been found. If they existed, they would always travel faster than light. Tachyon is a story character.',
+      body: 'Tachyons are an idea from physics maths, and nobody has ever found one. Nothing we know of goes faster than light. Tachyon is a story character.',
       tag: 'what-if',
     },
   ],
   miniGame: {
     id: 'ch11.game',
     family: 'dodge',
-    mission: 'Help Tachyon reach the furthest star and see what is beyond.',
-    howToPlay: 'Steer past the asteroids until you reach the furthest star.',
+    mission: 'Help Tachyon reach a very distant star and see what is beyond.',
+    howToPlay: 'Steer past the asteroids until you reach the distant star.',
     hint: 'Take your time. Small moves work best, and you can try again as often as you like.',
   },
 };

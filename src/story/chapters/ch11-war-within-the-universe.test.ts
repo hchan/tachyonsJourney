@@ -25,6 +25,23 @@ describe('ch11 science', () => {
     expect(shares?.tag).toBe('established');
     expect(ch11.facts.find((f) => f.id === 'ch11.fact.fate')?.tag).toBe('best-idea');
   });
+
+  it('tags dark energy as established and keeps the cosmological-constant guess best-idea', () => {
+    expect(ch11.facts.find((f) => f.id === 'ch11.fact.dark-energy')?.tag).toBe('established');
+    const idea = ch11.facts.find((f) => f.id === 'ch11.fact.dark-energy-idea');
+    expect(idea?.tag).toBe('best-idea');
+    expect(idea?.body).toContain("Einstein's cosmological constant");
+  });
+
+  it('dates the stretching discovery to 1998 and calls tachyons an idea, never found', () => {
+    expect(ch11.era).toContain('1998');
+    const text = ch11.beats.flatMap((b) => b.lines.map((l) => l.text)).join(' ');
+    expect(text).toContain('In 1998, astronomers found');
+    const tach = ch11.facts.find((f) => f.id === 'ch11.fact.faster-than-light');
+    expect(tach?.body).toContain('Nothing we know of goes faster than light');
+    expect(tach?.body).not.toContain('made-up');
+    expect(ch11.miniGame?.mission).toContain('very distant star');
+  });
 });
 
 describe('ch12 ending', () => {

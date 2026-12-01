@@ -8,7 +8,15 @@ export const ch08: Chapter = {
   scienceTopics: ['Mass extinctions', 'Evolution', 'Mammals'],
   steps: [
     { kind: 'story', beatId: 'ch08.intro' },
-    { kind: 'facts', factIds: ['ch08.fact.extinctions', 'ch08.fact.mammals', 'ch08.fact.sapiens', 'ch08.fact.help'] },
+    {
+      kind: 'facts',
+      factIds: [
+        'ch08.fact.extinctions',
+        'ch08.fact.mammals',
+        'ch08.fact.sapiens',
+        'ch08.fact.help',
+      ],
+    },
     { kind: 'minigame', miniGameId: 'ch08.game' },
   ],
   beats: [
@@ -18,7 +26,7 @@ export const ch08: Chapter = {
         {
           id: 'ch08.intro.1',
           speaker: 'narrator',
-          text: 'Like a magic recipe, the Goldilocks zone is a place where life grows.',
+          text: 'The Goldilocks zone is the ring around a star where a planet can be warm enough for liquid water. Life as we know it needs that.',
         },
         {
           id: 'ch08.intro.2',
@@ -33,7 +41,7 @@ export const ch08: Chapter = {
         {
           id: 'ch08.intro.4',
           speaker: 'narrator',
-          text: 'It took a long time, but it was worth the wait. Much later, our own kind appeared: Homo sapiens.',
+          text: 'It took a very long time. Much later, our own kind appeared: Homo sapiens.',
         },
         {
           id: 'ch08.intro.5',

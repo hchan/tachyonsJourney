@@ -63,7 +63,7 @@ export const ch07: Chapter = {
     family: 'zone-hold',
     mission: 'Help Tachyon push Earth into the Goldilocks Zone.',
     howToPlay:
-      'Fast things push hard. Scientists call this momentum, the oomph of something moving. Use it to nudge Earth.',
+      'Heavy, fast things push hard. Scientists call this momentum, the oomph of something moving. Use it to nudge Earth.',
     hint: 'Small, gentle nudges work best. You can try again as often as you like.',
   },
 };
