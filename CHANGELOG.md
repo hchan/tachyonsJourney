@@ -39,3 +39,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Test: headless Title-to-ending walkthrough with resume (T-0028).
 - Story: chapter 1 starts with the Big Bang set piece.
 - Process: real commands and lessons learned in CLAUDE.md (T-0029).
+- Story: apply science corrections to README and ch11 hint (T-0041).
