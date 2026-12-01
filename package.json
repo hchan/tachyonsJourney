@@ -14,7 +14,7 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "depcruise": "depcruise src --config .dependency-cruiser.cjs",
-    "test": "vitest run && node --test \"tools/ci/*.test.ts\"",
+    "test": "vitest run && node --test \"tools/ci/*.test.ts\" \"tools/qa/*.test.ts\"",
     "check:post-merge": "corepack pnpm typecheck && corepack pnpm lint && corepack pnpm test",
     "gate": "corepack pnpm typecheck && corepack pnpm lint && corepack pnpm depcruise && corepack pnpm test && corepack pnpm build",
     "ci:check": "node tools/ci/check.ts",
