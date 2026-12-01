@@ -2,7 +2,7 @@
 id: T-0203
 title: Allow .ts import extensions under tools/ (tsconfig)
 kind: ci
-status: draft
+status: ready
 chapter: none
 parent: T-0160
 size: S
