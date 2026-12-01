@@ -1,0 +1,176 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { SceneKey as SceneKeyT } from '../keys';
+
+vi.mock('phaser', () => ({
+  default: {
+    Scene: class {},
+    Scenes: { Events: { SHUTDOWN: 'shutdown' } },
+    Cameras: { Scene2D: { Events: { FADE_OUT_COMPLETE: 'camerafadeoutcomplete' } } },
+    Math: { Vector2: class { constructor(public x: number, public y: number) {} } },
+  },
+}));
+const uiRoot = vi.hoisted(() => ({ el: undefined as unknown }));
+vi.mock('../../ui/uiRoot', () => ({ uiRootFor: () => ({ el: uiRoot.el }) }));
+
+const m = await import('./WormholeScene');
+
+describe('wormhole maths', () => {
+  it('forms the heart over time, never by frame count', () => {
+    expect(m.heartProgress(0)).toBe(0);
+    expect(m.heartProgress(m.HEART_START_MS + m.HEART_FORM_MS)).toBe(1);
+    expect(m.heartProgress(m.HEART_START_MS + m.HEART_FORM_MS / 2)).toBeCloseTo(0.5);
+  });
+  it('flows the rings and wraps', () => {
+    const a = m.ringFractions(0);
+    const b = m.ringFractions(1000);
+    expect(b).not.toEqual(a);
+    for (const f of b) expect(f >= 0 && f < 1).toBe(true);
+  });
+  it('uses no saturated red', () => {
+    expect(m.WORMHOLE_COLOURS_SAFE).toBe(true);
+  });
+});
+
+function fakeEl(): Record<string, unknown> {
+  const el: Record<string, unknown> = {
+    style: {},
+    removed: 0,
+    setAttribute: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  };
+  el['remove'] = () => {
+    (el['removed'] as number) += 1;
+  };
+  return el;
+}
+
+function build(reduced: boolean) {
+  uiRoot.el = { append: vi.fn() };
+  const els: Record<string, unknown>[] = [];
+  vi.stubGlobal('document', { createElement: () => { const e = fakeEl(); els.push(e); return e; } });
+  const g: Record<string, unknown> = {};
+  for (const k of ['setDepth', 'clear', 'lineStyle', 'beginPath', 'arc', 'strokePath', 'fillStyle', 'moveTo', 'lineTo', 'closePath', 'fillPath']) g[k] = () => g;
+  g['destroy'] = vi.fn();
+  const rect: Record<string, unknown> = {};
+  const alphas: number[] = [];
+  rect['setDepth'] = () => rect;
+  rect['setAlpha'] = (a: number) => (alphas.push(a), rect);
+  const cam = { setBackgroundColor: vi.fn(), off: vi.fn(), once: vi.fn(), resetFX: vi.fn(), fadeOut: vi.fn() };
+  const tweens = { killAll: vi.fn() };
+  const time = { removeAllEvents: vi.fn() };
+  const scene = new m.WormholeScene() as unknown as Record<string, unknown> & {
+    init(d: unknown): void;
+    create(): void;
+    update(t: number, d: number): void;
+  };
+  let shutdown: (() => void) | undefined;
+  Object.assign(scene, {
+    scale: { width: 1280, height: 720 },
+    cameras: { main: cam },
+    add: { graphics: () => g, rectangle: () => rect },
+    game: {},
+    tweens,
+    time,
+    registry: { get: () => reduced },
+    events: { once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)), emit: vi.fn() },
+  });
+  return { scene, els, g, cam, tweens, time, alphas, shutdown: () => shutdown?.() };
+}
+
+describe('WormholeScene', () => {
+  it('shutdown removes DOM nodes, tweens, timers and listeners, and survives twice', () => {
+    const t = build(false);
+    t.scene.init({});
+    t.scene.create();
+    expect(t.els.length).toBe(2);
+    t.shutdown();
+    for (const e of t.els) expect(e['removed']).toBe(1);
+    expect(t.g['destroy']).toHaveBeenCalledTimes(1);
+    expect(t.tweens.killAll).toHaveBeenCalled();
+    expect(t.time.removeAllEvents).toHaveBeenCalled();
+    expect(t.cam.off).toHaveBeenCalled();
+    expect(() => t.shutdown()).not.toThrow();
+  });
+
+  it('full motion fades the camera at the end and then reports done', () => {
+    const t = build(false);
+    const onDone = vi.fn();
+    t.scene.init({ onDone });
+    t.scene.create();
+    t.scene.update(0, m.WORMHOLE_END_MS + 1);
+    expect(t.cam.fadeOut).toHaveBeenCalledTimes(1);
+    expect(onDone).not.toHaveBeenCalled();
+    (t.cam.once.mock.calls[0]?.[1] as (() => void)).call(t.scene);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('reduced motion holds one calm frame, keeps the caption, then fades briefly', () => {
+    const t = build(true);
+    t.scene.init({});
+    t.scene.create();
+    expect(t.els[0]?.['textContent']).toBe(m.WORMHOLE_CAPTION);
+    const draws = vi.spyOn(t.g as { clear: () => void }, 'clear');
+    t.scene.update(0, 1000);
+    expect(draws).not.toHaveBeenCalled();
+    t.scene.update(0, m.WORMHOLE_REDUCED_HOLD_MS);
+    expect(t.cam.fadeOut).toHaveBeenCalledTimes(1);
+    expect(t.cam.fadeOut.mock.calls[0]?.[0]).toBe(300);
+  });
+
+  it('removes the exact Skip click listener it added on shutdown', () => {
+    const t = build(false);
+    t.scene.init({});
+    t.scene.create();
+    const skip = t.els[1] as { addEventListener: { mock: { calls: unknown[][] } }; removeEventListener: { mock: { calls: unknown[][] } } };
+    const added = skip.addEventListener.mock.calls[0];
+    t.shutdown();
+    expect(skip.removeEventListener.mock.calls[0]).toEqual(added);
+  });
+
+  it('flashes once after the heart forms: alpha peaks, then fades back to 0', () => {
+    const t = build(false);
+    t.scene.init({});
+    t.scene.create();
+    t.scene.update(0, m.HEART_START_MS + m.HEART_FORM_MS);
+    const peak = Math.max(...t.alphas);
+    expect(peak).toBeGreaterThan(0);
+    expect(peak).toBeLessThan(0.6);
+    t.scene.update(0, 450);
+    t.scene.update(0, 1000);
+    expect(t.alphas.at(-1)).toBe(0);
+    expect(t.alphas.filter((a) => a === peak)).toHaveLength(1);
+  });
+
+  it('stopping mid-fade removes the fade listener and never reports done', () => {
+    const t = build(false);
+    const onDone = vi.fn();
+    t.scene.init({ onDone });
+    t.scene.create();
+    t.scene.update(0, m.WORMHOLE_END_MS + 1);
+    const handler = t.cam.once.mock.calls[0]?.[1];
+    t.shutdown();
+    expect(t.cam.off.mock.calls[0]?.[1]).toBe(handler);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+});
+
+describe('lazy set-piece failure', () => {
+  it('a failed Wormhole chunk calls onDone and never starts the fallback scene', async () => {
+    const { lazySceneRunner } = await import('../lazyScenes');
+    const started: string[] = [];
+    const lazy = lazySceneRunner({
+      loaders: { 'setpiece-wormhole': () => Promise.reject(new Error('offline')) },
+      add: () => undefined,
+      runner: { start: (k) => void started.push(k), stop: () => undefined },
+      onError: () => undefined,
+      fallbackKey: 'minigame-placeholder' as SceneKeyT,
+    });
+    const onDone = vi.fn();
+    lazy.start('setpiece-wormhole' as SceneKeyT, { onDone });
+    await lazy.ensure('setpiece-wormhole' as SceneKeyT);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(started).toEqual([]);
+  });
+});

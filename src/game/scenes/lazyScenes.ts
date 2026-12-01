@@ -4,8 +4,9 @@ import { SceneKey } from './keys';
 
 type SceneType = Phaser.Types.Scenes.SceneType;
 
-/** Dynamic imports of the mini-game scene classes, one chunk each. */
+/** Dynamic imports of the mini-game and set-piece scene classes, one chunk each. */
 export const LAZY_SCENE_LOADERS: Readonly<Partial<Record<SceneKey, () => Promise<SceneType>>>> = {
+  [SceneKey.Wormhole]: async () => (await import('./setpieces/WormholeScene')).WormholeScene,
   [SceneKey.Fusion]: async () => (await import('../minigames/fusion/FusionGame')).FusionGame,
   [SceneKey.Dodge]: async () => (await import('../minigames/dodge/DodgeGame')).DodgeGame,
   [SceneKey.ColourPick]: async () => (await import('../minigames/colourpick/ColourPickGame')).ColourPickGame,
@@ -15,6 +16,12 @@ export const LAZY_SCENE_LOADERS: Readonly<Partial<Record<SceneKey, () => Promise
   [SceneKey.Platformer]: async () => (await import('../minigames/platformer/PlatformerGame')).PlatformerGame,
   [SceneKey.StringPath]: async () => (await import('../minigames/string/StringGame')).StringGame,
 };
+
+/**
+ * Set-piece scenes. Their start data is a step's `onDone` callback, not mini-game data, so the
+ * placeholder mini-game cannot stand in: if the chunk fails, skip the set piece instead.
+ */
+export const SKIP_ON_FAILURE: ReadonlySet<SceneKey> = new Set<SceneKey>([SceneKey.Wormhole]);
 
 export interface LazySceneOptions {
   readonly loaders: Readonly<Partial<Record<SceneKey, () => Promise<SceneType>>>>;
@@ -85,6 +92,8 @@ export function lazySceneRunner(options: LazySceneOptions): LazySceneRunner {
         wanted.delete(key);
         if (ok) {
           runner.start(key, latest);
+        } else if (SKIP_ON_FAILURE.has(key)) {
+          (latest as { onDone?: () => void } | undefined)?.onDone?.();
         } else {
           substituted.add(key);
           runner.start(fallbackKey, latest);

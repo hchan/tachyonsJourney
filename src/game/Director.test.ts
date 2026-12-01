@@ -74,6 +74,8 @@ describe('Director', () => {
   it('maps every step kind to a scene', () => {
     expect(sceneForStep({ kind: 'story', beatId: 'x' })).toBe(SceneKey.Story);
     expect(sceneForStep({ kind: 'setpiece', setpieceId: 'x' })).toBe(SceneKey.BigBang);
+    expect(sceneForStep({ kind: 'setpiece', setpieceId: 'wormhole' })).toBe(SceneKey.Wormhole);
+    expect(sceneForStep({ kind: 'setpiece', setpieceId: 'toString' })).toBe(SceneKey.BigBang);
     expect(sceneForStep({ kind: 'minigame', miniGameId: 'x' })).toBe(SceneKey.MiniGame);
     expect(sceneForStep({ kind: 'facts', factIds: [] })).toBe(SceneKey.Result);
   });

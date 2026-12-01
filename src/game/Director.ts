@@ -60,13 +60,20 @@ export type FlowEvent =
   | { readonly kind: 'title' }
   | { readonly kind: 'ending' };
 
+/** Set-piece scene by `setpieceId`. Unknown ids play the Big Bang scene. */
+export const SETPIECE_SCENES: Readonly<Record<string, SceneKey>> = {
+  wormhole: SceneKey.Wormhole,
+};
+
 /** Which scene plays each step kind. */
 export function sceneForStep(step: StepRef): SceneKey {
   switch (step.kind) {
     case 'story':
       return SceneKey.Story;
     case 'setpiece':
-      return SceneKey.BigBang;
+      return Object.hasOwn(SETPIECE_SCENES, step.setpieceId)
+        ? SETPIECE_SCENES[step.setpieceId]!
+        : SceneKey.BigBang;
     case 'minigame':
       return SceneKey.MiniGame;
     case 'facts':

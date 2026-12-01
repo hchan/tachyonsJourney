@@ -12,6 +12,7 @@ export const ch12: Chapter = {
     { kind: 'facts', factIds: ['ch12.fact.phase', 'ch12.fact.phase-again', 'ch12.fact.strings'] },
     { kind: 'story', beatId: 'ch12.string' },
     { kind: 'minigame', miniGameId: 'ch12.game' },
+    { kind: 'setpiece', setpieceId: 'wormhole' },
     { kind: 'story', beatId: 'ch12.reunion' },
     { kind: 'facts', factIds: ['ch12.fact.wormhole', 'ch12.fact.ending'] },
   ],
