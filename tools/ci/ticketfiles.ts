@@ -2,8 +2,12 @@ export interface Ticket {
   fields: Record<string, string>;
   files: string[];
   depends: string[];
+  /** `high`, `normal` (default) or `low`; any other raw value is kept so lint can report it. */
+  priority: string;
   body: string;
 }
+
+export const PRIORITIES = ['high', 'normal', 'low'] as const;
 
 const FM = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 
@@ -44,6 +48,7 @@ export function parseTicket(text: string): Ticket {
     fields,
     files: list('files'),
     depends: list('depends'),
+    priority: (fields['priority'] ?? '') === '' ? 'normal' : (fields['priority'] ?? 'normal'),
     body: m[2] ?? '',
   };
 }

@@ -97,9 +97,34 @@ describe('tickets ready', () => {
     const e = [mk('T-0001', 'ready', ['a.ts']), mk('T-0002', 'ready', ['b.ts'])];
     assert.deepEqual(ids(readyPack(e, { worktreeBranches: ['t-0001', 'other'] })), ['T-0002']);
   });
+  it('lists high priority first, then normal, then low, ties by id', () => {
+    const withP = (id: string, p?: string) =>
+      loadEntry(
+        `${id}-x.md`,
+        `---\nid: ${id}\ntitle: t\nstatus: ready\n${p ? `priority: ${p}\n` : ''}files: [${id}.ts]\n---\n`,
+      );
+    const e = [
+      withP('T-0001', 'low'),
+      withP('T-0002'),
+      withP('T-0003', 'high'),
+      withP('T-0004', 'normal'),
+      withP('T-0005', 'high'),
+    ];
+    assert.deepEqual(ids(readyPack(e)), ['T-0003', 'T-0005', 'T-0002', 'T-0004', 'T-0001']);
+    assert.match(formatReady([withP('T-0003', 'high')])[0] ?? '', /^T-0003 \(high\) /);
+  });
+  it('lint reports an unknown priority with the ticket id', () => {
+    const e = [
+      loadEntry('T-0001-x.md', '---\nid: T-0001\nstatus: draft\npriority: urgent\n---\n'),
+      loadEntry('T-0002-x.md', '---\nid: T-0002\nstatus: draft\npriority: high\n---\n'),
+    ];
+    const p = lintEntries(e);
+    assert.match(p.get('T-0001-x.md')?.join(';') ?? '', /T-0001 has unknown priority: urgent/);
+    assert.equal(p.has('T-0002-x.md'), false);
+  });
   it('formats one line per ticket', () => {
     assert.deepEqual(formatReady([mk('T-0001', 'ready', ['a.ts', 'b.ts'])]), [
-      'T-0001 t T-0001 [a.ts, b.ts]',
+      'T-0001 (normal) t T-0001 [a.ts, b.ts]',
     ]);
   });
 });

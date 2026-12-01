@@ -2,13 +2,19 @@
 // Usage: node tools/ci/tickets.ts ready [--max 20]
 //        node tools/ci/tickets.ts lint
 // `ready` lists ready tickets whose depends are all done, whose files do not overlap
-// in-progress/review tickets or unmerged worktree diffs, packed greedily (lowest id first)
+// in-progress/review tickets or unmerged worktree diffs, packed greedily (high priority first, then lowest id)
 // into a file-disjoint set with at most one writer per shared file.
 // `lint` prints one line per problem ticket. Both exit 0 (they report, they do not gate).
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileListsOverlap, globsOverlap, hasBrace, parseTicket } from './ticketfiles.ts';
+import {
+  PRIORITIES,
+  fileListsOverlap,
+  globsOverlap,
+  hasBrace,
+  parseTicket,
+} from './ticketfiles.ts';
 
 /** Single-writer files (CLAUDE.md "Working rules"). */
 export const SHARED_FILES: string[] = [
@@ -34,6 +40,8 @@ export interface Entry {
   status: string;
   files: string[];
   depends: string[];
+  /** `high`, `normal` or `low` (default `normal`); other values are lint errors. */
+  priority?: string;
   /** True when the front matter has a `files:` key. */
   hasFilesKey?: boolean;
   /** Set when the front matter could not be parsed. */
@@ -50,6 +58,7 @@ export function loadEntry(file: string, text: string): Entry {
       status: t.fields['status'] ?? '',
       files: t.files,
       depends: t.depends,
+      priority: t.priority,
       hasFilesKey: 'files' in t.fields,
     };
   } catch (e) {
@@ -70,6 +79,12 @@ export function loadEntries(dir: string): Entry[] {
     .filter((f) => /^T-.+\.md$/.test(f))
     .sort()
     .map((f) => loadEntry(f, readFileSync(join(dir, f), 'utf8')));
+}
+
+/** Sort rank: high 0, normal 1, low 2; an unknown value sorts as normal. */
+function priorityRank(e: Entry): number {
+  const i = PRIORITIES.indexOf((e.priority ?? 'normal') as (typeof PRIORITIES)[number]);
+  return i < 0 ? 1 : i;
 }
 
 const sharedHit = (files: string[]): string[] =>
@@ -104,7 +119,7 @@ export function readyPack(entries: Entry[], opts: ReadyOptions = {}): Entry[] {
         /^T-\d{4}$/.test(e.id),
     )
     .filter((e) => e.depends.every((d) => byId.get(d)?.status === 'done'))
-    .sort((a, b) => a.id.localeCompare(b.id));
+    .sort((a, b) => priorityRank(a) - priorityRank(b) || a.id.localeCompare(b.id));
   for (const e of candidates) {
     if (picked.length >= max) break;
     if (fileListsOverlap(e.files, busy)) continue;
@@ -145,6 +160,8 @@ export function lintEntries(entries: Entry[]): Map<string, string[]> {
     if (e.status === 'in-progress' && e.hasFilesKey === true && e.files.length === 0) {
       add(e, `${e.id} has a files: key that parses to nothing`);
     }
+    if (e.priority !== undefined && !(PRIORITIES as readonly string[]).includes(e.priority))
+      add(e, `${e.id} has unknown priority: ${e.priority}`);
     const braces = e.files.filter(hasBrace);
     if (braces.length > 0) add(e, `brace globs are not supported in files: ${braces.join(', ')}`);
     const unknown = e.depends.filter((d) => !first.has(d));
@@ -178,7 +195,9 @@ export function lintEntries(entries: Entry[]): Map<string, string[]> {
 }
 
 export function formatReady(picked: Entry[]): string[] {
-  return picked.map((e) => `${e.id} ${e.title} [${e.files.join(', ')}]`);
+  return picked.map(
+    (e) => `${e.id} (${e.priority ?? 'normal'}) ${e.title} [${e.files.join(', ')}]`,
+  );
 }
 
 export function formatLint(entries: Entry[], problems: Map<string, string[]>): string[] {
