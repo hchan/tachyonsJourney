@@ -151,3 +151,52 @@ describe('spawnRunner stdin errors', () => {
     assert.equal(await code(t.put('/x', enc('data'))), 'UNREACHABLE');
   });
 });
+
+describe('SshTransport retries kex resets (fake runner and sleep)', () => {
+  const reset = 'kex_exchange_identification: read: Connection reset by peer';
+  const seq = (
+    results: { code: number; stderr?: string }[],
+  ): { run: Runner; calls: () => number } => {
+    let n = 0;
+    return {
+      calls: () => n,
+      run: () => {
+        const r = results[Math.min(n++, results.length - 1)] as { code: number; stderr?: string };
+        return Promise.resolve({
+          code: r.code,
+          stdout: enc('ok'),
+          stderr: enc(r.stderr ?? ''),
+          timedOut: false,
+        });
+      },
+    };
+  };
+  it('two resets then success makes 3 calls with 1 s then 2 s waits', async () => {
+    const s = seq([{ code: 255, stderr: reset }, { code: 255, stderr: reset }, { code: 0 }]);
+    const waits: number[] = [];
+    const t = new SshTransport(cfg, s.run, 1000, (ms) => {
+      waits.push(ms);
+      return Promise.resolve();
+    });
+    assert.equal((await t.exec(['true'])).code, 0);
+    assert.equal(s.calls(), 3);
+    assert.deepEqual(waits, [1000, 2000]);
+  });
+  it('gives up after 3 retries', async () => {
+    const s = seq([{ code: 255, stderr: reset }]);
+    const waits: number[] = [];
+    const t = new SshTransport(cfg, s.run, 1000, (ms) => {
+      waits.push(ms);
+      return Promise.resolve();
+    });
+    assert.equal(await code(t.exec(['true'])), 'UNREACHABLE');
+    assert.equal(s.calls(), 4);
+    assert.deepEqual(waits, [1000, 2000, 4000]);
+  });
+  it('does not retry an auth failure', async () => {
+    const s = seq([{ code: 255, stderr: 'Permission denied (publickey).' }]);
+    const t = new SshTransport(cfg, s.run, 1000, () => Promise.resolve());
+    assert.equal(await code(t.get('/x')), 'AUTH');
+    assert.equal(s.calls(), 1);
+  });
+});
