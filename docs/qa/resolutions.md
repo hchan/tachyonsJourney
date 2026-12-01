@@ -1,4 +1,10 @@
-# Resolution QA matrix (T-0210)
+# Resolution QA matrix (T-0210, T-0224)
+
+## How to run
+
+`corepack pnpm qa matrix --local` builds a `VITE_E2E=1` bundle, starts `vite preview` and its own headless Chrome (own profile, muted, killed by PID), then visits all 12 sizes below with `Emulation.setDeviceMetricsOverride` and a fresh load each. Per size it measures the title, the first story screen after New game, and the pause menu. It prints a table (size, screen, Phaser buffer, ok or FAIL) and exits 0 when every row passes, 1 otherwise. Rules (`tools/qa/resolutions.ts`): the back canvas box equals the Phaser canvas box within 1 CSS px while it is visible; the Phaser buffer width is about CSS width x DPR (at least the 1280 design width, at most 2560, 16:9, at most 2560x1440 pixels); visible sections, the dialogue box and dialogs lie inside the canvas box; visible buttons, inputs and links are at least 44x44 CSS px. One extra case makes `getContext('webgl2')` return null and expects the Title to appear with no page error. Layout only: no fps, since SwiftShader is too slow. Add `--local` always on the laptop; the report is `report.json` under `~/.scratch/qa/`.
+
+The tables below are the one-off T-0210 findings; the suite is the repeatable check. Its first run (2026-12-01) passed at every size, so the overlay, tap-size and rotate-hint failures listed under "Failures to fix" no longer reproduce on these three screens. The settings panel, mini-games and Big Bang were not re-measured by the suite.
 
 Status: run once on 2026-11-30 against the dev server of branch `t-0210` (code at `df8ee1a`). Raw data: `~/.scratch/qa/res/matrix.json` (not in the repo). Re-run by repeating the method below.
 
@@ -78,6 +84,6 @@ Live GL object counts on the title screen: 13 buffers, 16 textures, 2 programs, 
 
 ## Not done
 
-- `renderer.info.memory` itself (planned: a debug probe or test hook).
+- `renderer.info.memory` itself (now reachable as `window.__tjProbe.memory()` in a `VITE_E2E=1` build; `qa context-loss` uses it).
 - Fusion, RatioMixer and TimingRing overlays (`#game` append; T-0212).
-- Real GPU fps (planned, on hardware).
+- Real GPU fps (not measured here; layout only).

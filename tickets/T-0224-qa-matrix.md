@@ -2,7 +2,7 @@
 id: T-0224
 title: Two-canvas alignment and resolution matrix suite
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: none
 size: M

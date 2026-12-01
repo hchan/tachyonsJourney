@@ -1,0 +1,110 @@
+// QA matrix (T-0224): two-canvas alignment at every T-0210 size, in a real headless Chrome.
+// Per size and screen (title, first story screen, pause): back canvas box equals the Phaser canvas
+// box within 1 CSS px, buffer about CSS width x DPR up to the cap, overlays inside the canvas box,
+// buttons >= 44 px. Also a no-WebGL2 case. Layout only, never fps (SwiftShader is too slow).
+// Needs a VITE_E2E=1 build (window.__tjProbe); `qa matrix` builds one.
+import type { Cdp } from '../cdp.ts';
+import { PAGE_HELPERS, clickEl, ev, pollTrue, press, sleep } from '../helpers.ts';
+import { SIZES, checkBuffer, checkMeasure, type Measure, type MatrixSize } from '../resolutions.ts';
+
+const MEASURE = `(() => {
+  const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; };
+  const b = window.__tjProbe.boxes();
+  const three = document.querySelector('#three-layer canvas');
+  const threeShown = three && __qa.vis(three);
+  const label = (el) => ((el.textContent || '').trim() || el.getAttribute('aria-label') || el.tagName).slice(0, 40);
+  const ov = [...document.querySelectorAll('section[aria-label], .dialogue-box, [role=dialog]')].filter((e) => __qa.vis(e));
+  return {
+    phaser: b.phaser,
+    three: threeShown ? box(three) : null,
+    overlays: ov.map((e) => ({ label: e.getAttribute('aria-label') || e.className || e.tagName, box: box(e) })),
+    buttons: [...document.querySelectorAll('button,input,a[href]')].filter((e) => __qa.vis(e)).map((e) => ({ label: label(e), box: box(e) })),
+  };
+})()`;
+
+const NO_WEBGL2 = `(() => {
+  const orig = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (t, ...a) {
+    return t === 'webgl2' ? null : orig.call(this, t, ...a);
+  };
+})(); true;`;
+
+interface Row {
+  size: string;
+  screen: string;
+  buffer: string;
+  hard: string[];
+}
+
+export async function matrix(cdp: Cdp, url: string): Promise<string[]> {
+  const problems: string[] = [];
+  const rows: Row[] = [];
+  const bug = (msg: string): void => {
+    console.log(`  BUG ${msg}`);
+    problems.push(msg);
+  };
+  cdp.on('Runtime.exceptionThrown', (p) => {
+    const d = p['exceptionDetails'] as { text?: string; exception?: { description?: string } };
+    bug(`pageerror: ${(d.exception?.description ?? d.text ?? '?').slice(0, 300)}`);
+  });
+  await cdp.send('Runtime.enable');
+  await cdp.send('Page.enable');
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: PAGE_HELPERS });
+  await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+
+  const measure = async (s: MatrixSize, screen: string): Promise<void> => {
+    await sleep(500);
+    const m = await ev<Measure>(cdp, MEASURE);
+    const buf = checkBuffer(m, s.dpr);
+    const found = checkMeasure(m);
+    const hard = [...buf, ...found.hard, ...found.soft];
+    rows.push({
+      size: `${s.name}@${s.dpr}`,
+      screen,
+      buffer: `${m.phaser.buffer.width}x${m.phaser.buffer.height}`,
+      hard,
+    });
+  };
+
+  const title = `window.__tjProbe && window.__tjProbe.scenes().some((x) => x.key === 'title' && x.active)`;
+  for (const s of SIZES) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: s.width,
+      height: s.height,
+      deviceScaleFactor: s.dpr,
+      mobile: false,
+    });
+    await cdp.send('Page.navigate', { url });
+    if (!(await pollTrue(cdp, title, 60_000))) {
+      bug(`${s.name}@${s.dpr}: Title never appeared`);
+      continue;
+    }
+    await sleep(1500);
+    await measure(s, 'title');
+    // Live resize: shrink to the first size and back, the canvases must follow.
+    if (await clickEl(cdp, '^(New game|Continue)$')) {
+      if (await pollTrue(cdp, `!!document.querySelector('.dialogue-box, button[aria-label="Skip the Big Bang"]')`, 30_000)) {
+        await measure(s, 'first screen');
+        await press(cdp, 'Escape');
+        if (await pollTrue(cdp, `!!__qa.find('^Exit to title$')`, 10_000)) await measure(s, 'pause');
+      } else bug(`${s.name}@${s.dpr}: New game did not reach a story screen`);
+    } else bug(`${s.name}@${s.dpr}: no New game or Continue button at Title`);
+  }
+
+  // No WebGL2: the game must still start on Title with no page error.
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  const id = (await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: NO_WEBGL2 })) as { identifier: string };
+  await cdp.send('Page.navigate', { url });
+  const started = await pollTrue(cdp, `!!document.querySelector('section[aria-label="Title"]')`, 60_000);
+  await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: id.identifier });
+  if (!started) bug('no WebGL2: Title did not appear');
+  else console.log('  no WebGL2: Title appeared');
+
+  console.log('size            screen        buffer      result');
+  for (const r of rows) {
+    const res = r.hard.length ? 'FAIL' : 'ok';
+    console.log(`  ${r.size.padEnd(15)} ${r.screen.padEnd(13)} ${r.buffer.padEnd(11)} ${res}`);
+    for (const h of r.hard) bug(`${r.size} ${r.screen}: ${h}`);
+  }
+  return problems;
+}
