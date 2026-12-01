@@ -2,7 +2,7 @@
 id: T-0293
 title: Run no-network, pc-secrets and art-provenance on the real tree in gate
 kind: ci
-status: draft
+status: done
 chapter: none
 parent: none
 size: S
