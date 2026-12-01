@@ -186,3 +186,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Title backdrop freed on DESTROY; memory test through the real scene
 - tools/ci/land.ts lands a batch, bisects and reverts only the bad merge
 - prune.ts no longer lists a freshly added worktree as merged. (T-0311)
+- tickets.ts ready skips tickets with a live worktree; trailing-slash dirs overlap; brace globs linted. (T-0312)

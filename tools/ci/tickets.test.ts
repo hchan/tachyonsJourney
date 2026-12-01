@@ -30,6 +30,10 @@ describe('tickets ready', () => {
     const busy = [mk('T-0009', 'in-progress', ['package.json']), mk('T-0010', 'ready', ['package.json'])];
     assert.deepEqual(ids(readyPack(busy)), []);
   });
+  it('skips tickets with a worktree branch t-NNNN', () => {
+    const e = [mk('T-0001', 'ready', ['a.ts']), mk('T-0002', 'ready', ['b.ts'])];
+    assert.deepEqual(ids(readyPack(e, { worktreeBranches: ['t-0001', 'other'] })), ['T-0002']);
+  });
   it('formats one line per ticket', () => {
     assert.deepEqual(formatReady([mk('T-0001', 'ready', ['a.ts', 'b.ts'])]), ['T-0001 t T-0001 [a.ts, b.ts]']);
   });
@@ -61,6 +65,10 @@ describe('tickets lint', () => {
     const l = run([mk('T-0001', 'ready', [], ['T-0042'])]);
     assert.equal(l.length, 1);
     assert.match(l[0] ?? '', /ready without files:; unknown depends/);
+  });
+  it('flags brace globs', () => {
+    assert.ok(run([mk('T-0001', 'ready', ['src/{a,b}.ts'])]).length >= 1);
+    assert.match(run([mk('T-0001', 'ready', ['src/{a|b}.ts'])])[0] ?? '', /brace globs/);
   });
   it('reports a clean set as nothing', () => {
     assert.deepEqual(run([mk('T-0001', 'done', []), mk('T-0002', 'ready', ['a.ts'], ['T-0001'])]), []);

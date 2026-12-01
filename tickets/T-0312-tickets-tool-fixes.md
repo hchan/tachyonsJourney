@@ -2,7 +2,7 @@
 id: T-0312
 title: tickets.ts ready skips dispatched tickets; directory globs overlap
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: T-0280
 size: S
