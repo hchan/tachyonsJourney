@@ -52,6 +52,23 @@ export class DialogueBox {
     el.setAttribute('aria-label', 'Dialogue. Press Enter or Space, or tap, to continue.');
     el.style.fontFamily = bodyFontStack();
     el.style.fontSize = `${(opts.textScale ?? 1) * 1.25}rem`;
+    // Bottom overlay above the canvas. Fixed so it never depends on where the canvas ends.
+    Object.assign(el.style, {
+      position: 'fixed',
+      left: '0',
+      right: '0',
+      bottom: '40px', // leaves the privacy link (bottom-right, z-index 2) reachable
+      zIndex: '3',
+      boxSizing: 'border-box',
+      maxHeight: '45vh',
+      overflowY: 'auto',
+      margin: '0 auto',
+      maxWidth: '60rem',
+      padding: '0.75rem max(1rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left))',
+      background: 'rgba(0, 0, 0, 0.8)',
+      color: '#ffffff',
+      cursor: 'pointer',
+    });
 
     this.speakerEl = this.doc.createElement('div');
     this.speakerEl.className = 'dialogue-box__speaker';
