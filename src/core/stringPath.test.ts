@@ -4,6 +4,7 @@ import {
   STRING_START,
   beadPositions,
   isStringEnd,
+  maxDurationMs,
   speedFraction,
   stepString,
   type StringState,
@@ -45,5 +46,20 @@ describe('stringPath', () => {
     const gaps = b.slice(1).map((v, i) => v - b[i]!);
     for (const g of gaps) expect(g).toBeCloseTo(gaps[0]!, 9);
     expect(beadPositions(0)).toEqual([]);
+  });
+  it('gentle is easier than normal: less slowdown off the string, faster pull home, shorter worst case', () => {
+    expect(speedFraction(1, 'gentle')).toBeGreaterThan(speedFraction(1, 'normal'));
+    expect(speedFraction(0, 'gentle')).toBe(speedFraction(0, 'normal'));
+    const off: StringState = { progress: 0, offset: 0.8 };
+    expect(stepString(off, 0, 500, 'gentle').offset).toBeLessThan(stepString(off, 0, 500, 'normal').offset);
+    expect(maxDurationMs('gentle')).toBeLessThan(maxDurationMs('normal'));
+    expect(maxDurationMs('normal')).toBe(STRING_MAX_DURATION_MS);
+    let g = STRING_START;
+    let n = STRING_START;
+    for (let t = 0; t < 10000; t += 16) {
+      g = stepString(g, 1, 16, 'gentle');
+      n = stepString(n, 1, 16, 'normal');
+    }
+    expect(g.progress).toBeGreaterThan(n.progress);
   });
 });

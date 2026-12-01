@@ -5,6 +5,7 @@ import {
   beadPositions,
   isStringEnd,
   stepString,
+  type StringDifficulty,
   type StringState,
 } from '../../../core/stringPath';
 import { MiniGameScene } from '../MiniGameScene';
@@ -47,6 +48,8 @@ export class StringGame extends MiniGameScene {
     super(STRING_SCENE_KEY);
   }
 
+  private difficulty: StringDifficulty = 'normal';
+
   private get reduced(): boolean {
     return this.miniInit.reducedMotion;
   }
@@ -61,6 +64,7 @@ export class StringGame extends MiniGameScene {
   }
 
   protected resetAttempt(): void {
+    this.difficulty = this.miniInit.difficulty === 'gentle' ? 'gentle' : 'normal';
     this.state = STRING_START;
     this.elapsed = 0;
     this.reachedCount = 0;
@@ -73,7 +77,7 @@ export class StringGame extends MiniGameScene {
     if (!this.gfx || this.ended || this.isFinished) return;
     const dt = Math.min(Math.max(0, deltaMs), MAX_STEP_MS);
     this.elapsed += dt;
-    this.state = stepString(this.state, this.steer(), dt);
+    this.state = stepString(this.state, this.steer(), dt, this.difficulty);
 
     while (this.reachedCount < this.beads.length && this.state.progress >= (this.positions[this.reachedCount] ?? 1)) {
       this.say(this.beads[this.reachedCount]?.title ?? '');
