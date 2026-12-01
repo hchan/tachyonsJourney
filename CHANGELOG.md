@@ -101,3 +101,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Director flow event
 - Overlay pointer events
 - Connect synth
+- Render scale survives scene restart
