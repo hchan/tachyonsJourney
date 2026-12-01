@@ -12,7 +12,11 @@ import {
   type Browser,
   type BrowserMode,
 } from './remote.ts';
-import { RemoteChromeError, type RemoteChromeCode, type RemoteChromeHandle } from './remote-chrome.ts';
+import {
+  RemoteChromeError,
+  type RemoteChromeCode,
+  type RemoteChromeHandle,
+} from './remote-chrome.ts';
 
 const cfg = { alias: 'gpu-host-alias', distro: 'Ubuntu', mode: 'direct' as const };
 
@@ -48,7 +52,8 @@ function fake(mode: BrowserMode, over: Partial<AcquireDeps> = {}, dropped?: { va
       log.push('local');
       return Promise.resolve({ chrome: handle('local', log), pageUrl: 'http://127.0.0.1:5000/' });
     },
-    readRenderer: (port) => Promise.resolve(port === 1111 ? 'NVIDIA GeForce RTX 4060' : 'ANGLE (SwiftShader)'),
+    readRenderer: (port) =>
+      Promise.resolve(port === 1111 ? 'NVIDIA GeForce RTX 4060' : 'ANGLE (SwiftShader)'),
     ...over,
   };
   return { deps, log };
@@ -85,7 +90,13 @@ test('auto uses the PC when it works', async () => {
   assert.equal(browserLine(b), 'browser: pc');
 });
 
-for (const code of ['PC_BUSY', 'QUIET_HOURS', 'UNREACHABLE', 'TIMEOUT', 'CHROME_FAILED'] as RemoteChromeCode[]) {
+for (const code of [
+  'PC_BUSY',
+  'QUIET_HOURS',
+  'UNREACHABLE',
+  'TIMEOUT',
+  'CHROME_FAILED',
+] as RemoteChromeCode[]) {
   test(`auto falls back when the PC says ${code}`, async () => {
     const { deps } = fake('auto', {
       launchRemote: () => Promise.reject(new RemoteChromeError(code, 'm')),
@@ -134,6 +145,25 @@ test('a software renderer closes the remote handle and falls back', async () => 
   assert.ok(log.indexOf('pc:close') >= 0 && log.indexOf('pc:close') < log.indexOf('local'));
 });
 
+test('an AMD renderer closes the remote handle and falls back as a wrong GPU', async () => {
+  const amd = 'ANGLE (Microsoft Corporation, D3D12 (AMD Radeon(TM) Graphics), OpenGL 4.6)';
+  const { deps, log } = fake('auto', {
+    readRenderer: (port) => Promise.resolve(port === 1111 ? amd : 'x'),
+  });
+  const b = await acquireBrowser(deps);
+  assert.equal(b.fallbackReason, `wrong GPU: ${amd}`);
+  assert.equal(b.browserHost, 'local');
+  assert.ok(log.indexOf('pc:close') >= 0 && log.indexOf('pc:close') < log.indexOf('local'));
+});
+
+test('an AMD renderer with --remote closes the handle and fails', async () => {
+  const { deps, log } = fake('remote', {
+    readRenderer: () => Promise.resolve('AMD Radeon(TM) Graphics'),
+  });
+  await assert.rejects(acquireBrowser(deps), /wrong GPU/);
+  assert.ok(log.includes('pc:close'));
+});
+
 test('a software renderer with --remote closes the handle and fails', async () => {
   const { deps, log } = fake('remote', { readRenderer: () => Promise.resolve('llvmpipe') });
   await assert.rejects(acquireBrowser(deps), RemoteChromeError);
@@ -144,7 +174,8 @@ test('a software renderer with --remote closes the handle and fails', async () =
 test('a renderer read failure closes the remote handle and falls back', async () => {
   let n = 0;
   const { deps, log } = fake('auto', {
-    readRenderer: () => (n++ === 0 ? Promise.reject(new Error('CDP closed')) : Promise.resolve('x')),
+    readRenderer: () =>
+      n++ === 0 ? Promise.reject(new Error('CDP closed')) : Promise.resolve('x'),
   });
   const b = await acquireBrowser(deps);
   assert.equal(b.fallbackReason, 'CHROME_FAILED');
@@ -178,7 +209,9 @@ test('a CDP timeout without a dropped session is not rerun', async () => {
     const { deps, log } = fake('auto', {}, d);
     const first = await acquireBrowser(deps);
     await assert.rejects(
-      runWithDropFallback(first, deps, () => Promise.reject(new Error('CDP timeout: socket closed'))),
+      runWithDropFallback(first, deps, () =>
+        Promise.reject(new Error('CDP timeout: socket closed')),
+      ),
       /CDP timeout/,
     );
     assert.ok(!log.includes('local'));

@@ -132,6 +132,7 @@ test('lock script has the flocks and TJ_LOCKED before chrome, and uses the GPU',
   assert.ok(!s.includes('short.lock') && !s.includes('full.lock'));
   assert.ok(!s.toLowerCase().includes('swiftshader'));
   assert.ok(s.includes("GALLIUM_DRIVER='d3d12'"));
+  assert.ok(s.includes("MESA_D3D12_DEFAULT_ADAPTER_NAME='NVIDIA'"));
   assert.ok(s.includes('--use-angle=gl'));
 });
 

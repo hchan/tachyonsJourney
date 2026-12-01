@@ -12,6 +12,8 @@ files:
   - tools/qa/chrome-flags.test.ts
   - tools/qa/remote-chrome.ts
   - tools/qa/remote-chrome.test.ts
+  - tools/qa/remote.ts
+  - tools/qa/remote.test.ts
   - docs/TESTING.md
 ---
 
