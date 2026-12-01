@@ -2,7 +2,7 @@
 id: T-0063
 title: Fix three-disposal-reviewer findings (ThreeHost, PlanetStage, FusionGame)
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
