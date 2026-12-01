@@ -30,4 +30,19 @@ describe('parseLicences', () => {
     expect(rows.every(isUncleared)).toBe(true);
     expect(isUncleared({ file: 'x', source: '', author: '', licence: 'MIT', status: 'cleared' })).toBe(false);
   });
+
+  it('treats ai-generated-unreviewed and any other non-cleared status as uncleared', () => {
+    const r = (status: string) => ({ file: 'x', source: '', author: '', licence: '', status });
+    expect(isUncleared(r('ai-generated-unreviewed'))).toBe(true);
+    expect(isUncleared(r('whatever'))).toBe(true);
+    expect(isUncleared(r('cleared'))).toBe(false);
+  });
+
+  it('keeps escaped pipes inside a cell', () => {
+    const rows = parseLicences('| `a.png` | src \\| more | me | MIT | ai-generated-unreviewed |');
+    expect(rows).toEqual([
+      { file: 'a.png', source: 'src | more', author: 'me', licence: 'MIT', status: 'ai-generated-unreviewed' },
+    ]);
+    expect(isUncleared(rows[0]!)).toBe(true);
+  });
 });

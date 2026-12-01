@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { randomBytes } from 'node:crypto';
 import { BUDGETS, classify, measure } from './size-check.ts';
 
+const base = join(homedir(), '.scratch');
+mkdirSync(base, { recursive: true });
 const made: string[] = [];
 function fakeDist(files: Record<string, Buffer>): string {
-  const dist = mkdtempSync(join(tmpdir(), 'size-check-'));
+  const dist = mkdtempSync(join(base, 'size-check-'));
   made.push(dist);
   mkdirSync(join(dist, 'assets'));
   for (const [n, b] of Object.entries(files)) writeFileSync(join(dist, 'assets', n), b);
@@ -44,7 +46,7 @@ describe('size-check', () => {
   });
 
   it('exits 2 when there is no dist', () => {
-    const dist = mkdtempSync(join(tmpdir(), 'size-check-'));
+    const dist = mkdtempSync(join(base, 'size-check-'));
     made.push(dist);
     assert.equal(run(dist).status, 2);
   });
