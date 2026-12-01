@@ -28,6 +28,7 @@ const {
   canContinue,
   TitleScene,
   createTitleController,
+  PREVIEW_LABEL_TEXT,
 } = await import('./TitleScene');
 
 class FakeEl {
@@ -175,7 +176,7 @@ describe('TitleScene', () => {
     scene.create();
     const root = parent.children[0] as FakeEl;
     const heading = root.children[0] as FakeEl;
-    const button = (root.children[1] as FakeEl).children[0] as FakeEl; // New game
+    const button = (root.children[2] as FakeEl).children[0] as FakeEl; // New game
     expect(heading.style['transform']).toBe(`scale(${PULSE_MIN})`);
     expect(() => button.listeners.get('click')?.()).not.toThrow(); // no Director yet
     reg.director = {
@@ -327,7 +328,7 @@ describe('title save controls', () => {
     for (const c of ctls.slice(0, 2)) c.dispose();
     const live = host.children.filter((r) => !r.removed);
     expect(live).toHaveLength(1);
-    const labels = ((live[0]?.children[1] as FakeEl).children as FakeEl[]).map(
+    const labels = ((live[0]?.children[2] as FakeEl).children as FakeEl[]).map(
       (b) => b.textContent,
     );
     expect(labels.filter((l) => l === 'Credits')).toHaveLength(1);
@@ -538,5 +539,25 @@ describe('TitleScene backdrop races', () => {
     expect(hostMock.stages[0]?.dispose).toHaveBeenCalledOnce();
     expect(scene['stage']).toBeUndefined();
     vi.unstubAllGlobals();
+  });
+});
+
+describe('early preview label', () => {
+  it('is DOM text on the title section, scales with the text size, and goes with the DOM', () => {
+    const root = new FakeEl('div');
+    const ctl = createTitleController({
+      doc: fakeDoc,
+      host: root as unknown as HTMLElement,
+      director: () => undefined,
+      storage: undefined,
+      osPrefersReduced: () => false,
+    });
+    const section = ctl.dom.root as unknown as FakeEl;
+    const label = section.children.find((c) => c.textContent === PREVIEW_LABEL_TEXT);
+    expect(label?.tag).toBe('p');
+    expect(label?.style['fontSize']).toContain('var(--ui-scale');
+    expect(PREVIEW_LABEL_TEXT).toBe('Early preview: one chapter is still being written');
+    ctl.dispose();
+    expect(section.removed).toBe(true);
   });
 });
