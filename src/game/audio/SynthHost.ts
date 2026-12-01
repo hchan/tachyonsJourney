@@ -92,12 +92,20 @@ export class SynthHost {
     if (this.destroyed) return;
     if (!this.ctx) {
       const ctx = this.opts.createContext();
-      const master = ctx.createGain();
-      master.gain.value = 0;
-      master.connect(ctx.destination);
-      this.ctx = ctx;
-      this.master = master;
-      this.rampMaster(this.targetMaster());
+      try {
+        const master = ctx.createGain();
+        master.gain.value = 0;
+        master.connect(ctx.destination);
+        this.ctx = ctx;
+        this.master = master;
+        this.rampMaster(this.targetMaster());
+      } catch (err) {
+        // Never keep or leak a half-built context: close it and allow a retry.
+        this.ctx = null;
+        this.master = null;
+        ctx.close().catch(() => {});
+        throw err;
+      }
     }
     const ctx = this.ctx;
     await ctx.resume();

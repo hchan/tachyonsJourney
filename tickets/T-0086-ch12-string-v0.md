@@ -2,7 +2,7 @@
 id: T-0086
 title: ch12 follow-the-string v0 (2D, never fails)
 kind: feature
-status: draft
+status: done
 chapter: ch12
 parent: T-0046
 size: S

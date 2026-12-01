@@ -2,7 +2,7 @@
 id: T-0253
 title: ColourPick and RatioMixer use missed(); ColourPick scrolls
 kind: feature
-status: draft
+status: done
 chapter: none
 size: S
 model: sonnet

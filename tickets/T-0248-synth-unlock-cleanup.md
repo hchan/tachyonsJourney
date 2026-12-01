@@ -2,7 +2,7 @@
 id: T-0248
 title: SynthHost.unlock closes a new AudioContext if setup fails
 kind: bug
-status: ready
+status: done
 chapter: none
 size: XS
 model: sonnet
