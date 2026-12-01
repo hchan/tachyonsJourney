@@ -4,10 +4,13 @@ import { SceneKey } from './keys';
 export const MINIGAME_SCENES: Readonly<Record<string, SceneKey>> = {
   'ch01.game': SceneKey.Dodge,
   'ch02.game': SceneKey.Fusion,
+  'ch03.game': SceneKey.Platformer,
   'ch04.game': SceneKey.ColourPick,
   'ch05.game': SceneKey.Zone,
   'ch06.game': SceneKey.Timing,
   'ch07.game': SceneKey.Zone,
+  'ch08.game': SceneKey.Platformer,
   'ch09.game': SceneKey.Ratio,
   'ch11.game': SceneKey.Dodge,
+  'ch12.game': SceneKey.StringPath,
 };

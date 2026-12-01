@@ -12,6 +12,8 @@ export const SceneKey = {
   Zone: 'minigame-zone',
   Timing: 'minigame-timing',
   Ratio: 'minigame-ratio',
+  Platformer: 'minigame-platformer',
+  StringPath: 'minigame-string',
   Result: 'result',
   Ending: 'ending',
 } as const;
