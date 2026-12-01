@@ -1,0 +1,143 @@
+import type { FactBookChapter } from '../../core/factBook';
+import { HIT_CSS, uiFont } from '../../core/uiScale';
+import { tagHint, tagLabel } from './FactCardView';
+
+/** Fact book dialog. DOM only: takes the grouped cards, shows each with its tier in words. */
+
+export const FACT_BOOK_TEXT = {
+  title: 'Fact book',
+  intro: 'The facts you have found, chapter by chapter.',
+  empty: 'Finish a chapter to fill your Fact book!',
+  listLabel: 'Fact book cards',
+  close: 'Close',
+} as const;
+
+export interface FactBookPanelOptions {
+  groups: readonly FactBookChapter[];
+  onClose(): void;
+}
+
+export interface FactBookPanelHandle {
+  root: HTMLElement;
+  close(): void;
+}
+
+type Focusable = HTMLElement & { focus(): void };
+
+export function openFactBookPanel(
+  doc: Document,
+  host: HTMLElement,
+  opts: FactBookPanelOptions,
+): FactBookPanelHandle {
+  const previous = doc.activeElement as Focusable | null;
+  let closed = false;
+  const cleanups: Array<() => void> = [];
+  const listen = (
+    target: {
+      addEventListener: (t: string, f: never) => void;
+      removeEventListener: (t: string, f: never) => void;
+    },
+    type: string,
+    fn: (e: never) => void,
+  ): void => {
+    target.addEventListener(type, fn as never);
+    cleanups.push(() => target.removeEventListener(type, fn as never));
+  };
+
+  const root = doc.createElement('div');
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-modal', 'true');
+  root.setAttribute('aria-labelledby', 'fact-book-title');
+  root.style.padding = '1rem';
+  root.style.fontSize = uiFont(1);
+
+  const title = doc.createElement('h2');
+  title.setAttribute('id', 'fact-book-title');
+  title.textContent = FACT_BOOK_TEXT.title;
+  title.style.fontSize = uiFont(1.6);
+  root.appendChild(title);
+
+  // Keyboard users can scroll this region (it is the one that grows at Huge text).
+  const scroller = doc.createElement('div');
+  scroller.setAttribute('role', 'region');
+  scroller.setAttribute('aria-label', FACT_BOOK_TEXT.listLabel);
+  scroller.setAttribute('tabindex', '0');
+  scroller.style.maxHeight = '60vh';
+  scroller.style.overflowY = 'auto';
+  root.appendChild(scroller);
+
+  if (opts.groups.length === 0) {
+    const empty = doc.createElement('p');
+    empty.textContent = FACT_BOOK_TEXT.empty;
+    scroller.appendChild(empty);
+  } else {
+    const intro = doc.createElement('p');
+    intro.textContent = FACT_BOOK_TEXT.intro;
+    scroller.appendChild(intro);
+    for (const g of opts.groups) {
+      const section = doc.createElement('section');
+      const h3 = doc.createElement('h3');
+      h3.textContent = `Chapter ${g.number}: ${g.title}`;
+      h3.style.fontSize = uiFont(1.3);
+      section.appendChild(h3);
+      const list = doc.createElement('ul');
+      for (const card of g.cards) {
+        const li = doc.createElement('li');
+        const name = doc.createElement('strong');
+        name.textContent = card.title;
+        const tag = doc.createElement('p');
+        // The tier is words, never colour only.
+        tag.textContent = `${tagLabel(card.tag)}: ${tagHint(card.tag)}`;
+        const body = doc.createElement('p');
+        body.textContent = card.body;
+        li.appendChild(name);
+        li.appendChild(tag);
+        li.appendChild(body);
+        list.appendChild(li);
+      }
+      section.appendChild(list);
+      scroller.appendChild(section);
+    }
+  }
+
+  const button = doc.createElement('button');
+  button.type = 'button';
+  button.textContent = FACT_BOOK_TEXT.close;
+  button.style.minHeight = HIT_CSS;
+  button.style.minWidth = HIT_CSS;
+  button.style.fontSize = uiFont(1.2);
+  root.appendChild(button);
+
+  const close = (): void => {
+    if (closed) return;
+    closed = true;
+    for (const c of cleanups) c();
+    cleanups.length = 0;
+    root.remove();
+    opts.onClose();
+    previous?.focus?.();
+  };
+
+  listen(button, 'click', close);
+  listen(doc, 'keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      e.preventDefault();
+      close();
+    } else if (e.key === 'Tab') {
+      // Trap: cycle between the scroll region and Close only.
+      e.stopPropagation();
+      e.preventDefault();
+      const order = [scroller, button] as Focusable[];
+      const at = order.indexOf(doc.activeElement as Focusable);
+      const step = e.shiftKey ? -1 : 1;
+      const next =
+        at === -1 ? (e.shiftKey ? order.length - 1 : 0) : (at + step + order.length) % order.length;
+      order[next]?.focus();
+    }
+  });
+
+  host.appendChild(root);
+  (button as Focusable).focus();
+  return { root, close };
+}

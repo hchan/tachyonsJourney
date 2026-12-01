@@ -228,7 +228,13 @@ function setup(initial: unknown, erased = true) {
     director: () => dir as never,
     storage: undefined,
     osPrefersReduced: () => false,
-    panels: { confirm: mk(), settings: mk(), chapters: mk(), credits: mk() } as never,
+    panels: {
+      confirm: mk(),
+      settings: mk(),
+      chapters: mk(),
+      credits: mk(),
+      factBook: mk(),
+    } as never,
   });
   const labels = () => ctl.dom.buttons.map((b) => b.textContent);
   const click = (label: string) =>
@@ -240,10 +246,11 @@ function setup(initial: unknown, erased = true) {
 
 describe('title save controls', () => {
   it('orders buttons per save state', () => {
-    expect(setup(fresh).labels()).toEqual(['New game', 'Settings', 'Credits']);
+    expect(setup(fresh).labels()).toEqual(['New game', 'Fact book', 'Settings', 'Credits']);
     expect(setup(mid).labels()).toEqual([
       'Continue',
       'New game',
+      'Fact book',
       'Settings',
       'Credits',
       'Erase save',
@@ -252,6 +259,7 @@ describe('title save controls', () => {
       'Continue',
       'New game',
       'Chapters',
+      'Fact book',
       'Settings',
       'Credits',
       'Erase save',
@@ -279,7 +287,7 @@ describe('title save controls', () => {
     expect(a.dir.eraseSave).not.toHaveBeenCalled();
     a.opened[0]?.['onYes']?.();
     expect(a.dir.eraseSave).toHaveBeenCalledOnce();
-    expect(a.labels()).toEqual(['New game', 'Settings', 'Credits']);
+    expect(a.labels()).toEqual(['New game', 'Fact book', 'Settings', 'Credits']);
     expect(a.ctl.dom.status.textContent).toBe('');
   });
 
@@ -311,6 +319,19 @@ describe('title save controls', () => {
     a.ctl.dispose();
     expect(a.closes[1]).toHaveBeenCalledOnce();
     expect(a.closes[0]).not.toHaveBeenCalled();
+  });
+
+  it('opens the Fact book with finished chapters only, and dispose closes it', () => {
+    const a = setup(fresh);
+    a.click('Fact book');
+    expect((a.opened[0] as unknown as { groups: unknown[] }).groups).toEqual([]);
+    a.opened[0]?.['onClose']?.();
+    const b = setup({ ...done, completedChapters: ['ch01-she-said-yes'] });
+    b.click('Fact book');
+    const groups = (b.opened[0] as unknown as { groups: { id: string }[] }).groups;
+    expect(groups.map((g) => g.id)).toEqual(['ch01-she-said-yes']);
+    b.ctl.dispose();
+    expect(b.closes[0]).toHaveBeenCalledOnce();
   });
 
   it('restarting twice leaves one Credits button and no listeners behind', () => {

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { factBook } from '../../core/factBook';
 import { chapterSelectUnlocked, type ChapterChoice } from '../../core/chapterSelect';
 import { hasProgress, loadSave, type StorageLike } from '../../core/save';
 import type { ChapterId, SaveState, Settings } from '../../story/types';
@@ -9,6 +10,8 @@ import { getThreeHost, type ThreeHost } from '../../three/ThreeHost';
 import { PlanetStage } from '../../three/stages/PlanetStage';
 import { openChapterSelect } from '../ui/ChapterSelectPanel';
 import { openCreditsPanel } from '../ui/CreditsPanel';
+import { openFactBookPanel } from '../ui/FactBookPanel';
+import { CHAPTERS } from '../../story/chapters';
 import { creditsRows } from '../ui/creditsSource';
 import { openConfirm } from '../ui/ConfirmDialog';
 import { displayFontStack } from '../ui/fonts';
@@ -79,6 +82,7 @@ export interface TitleHandlers {
   readonly onNewGame: () => void;
   readonly onContinue: () => void;
   readonly onChapters?: () => void;
+  readonly onFactBook?: () => void;
   readonly onSettings?: () => void;
   readonly onCredits?: () => void;
   readonly onErase?: () => void;
@@ -180,6 +184,7 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
       dom.continueButton = h.showContinue ? make('Continue', h.onContinue) : null;
       dom.newButton = make('New game', h.onNewGame);
       if (h.showChapters && h.onChapters) make('Chapters', h.onChapters);
+      if (h.onFactBook) make('Fact book', h.onFactBook);
       if (h.onSettings) make('Settings', h.onSettings);
       if (h.onCredits) make('Credits', h.onCredits);
       if (h.showErase && h.onErase) make('Erase save', h.onErase);
@@ -222,6 +227,7 @@ export interface TitlePanels {
   settings: typeof openSettingsPanel;
   chapters: typeof openChapterSelect;
   credits: typeof openCreditsPanel;
+  factBook?: typeof openFactBookPanel;
 }
 
 export interface TitleControllerDeps {
@@ -251,6 +257,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
     settings: openSettingsPanel,
     chapters: openChapterSelect,
     credits: openCreditsPanel,
+    factBook: openFactBookPanel,
   };
   let open: { close(): void } | null = null;
   const closeOpen = (): void => {
@@ -329,6 +336,16 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
         closeOpen();
         open = panels.credits(doc, host, {
           rows: creditsRows(),
+          onClose: () => {
+            open = null;
+          },
+        });
+      },
+      onFactBook: () => {
+        closeOpen();
+        const open2 = panels.factBook ?? openFactBookPanel;
+        open = open2(doc, host, {
+          groups: factBook(CHAPTERS, deps.director()?.state ?? { completedChapters: [] }),
           onClose: () => {
             open = null;
           },
