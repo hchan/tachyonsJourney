@@ -3,6 +3,13 @@ import { bigBangCueById } from '../../core/audio/bigbangCue';
 import { MASTER_CAP } from '../../core/audio/mix';
 import { CUES, PADS, type PadRecipe } from '../../core/audio/recipes';
 import { FakeAudioContext } from './fakeAudioContext';
+
+class SuspendingContext extends FakeAudioContext {
+  suspend(): Promise<void> {
+    this.state = 'suspended';
+    return Promise.resolve();
+  }
+}
 import { GROUP_STOP_FADE_S, SynthHost } from './SynthHost';
 
 function setup() {
@@ -266,5 +273,51 @@ describe('SynthHost', () => {
     host.stopGroup('other');
     ctx.advance(0.1);
     expect(ctx.sources.some((s) => s.stopped)).toBe(false);
+  });
+});
+
+describe('SynthHost hidden tab', () => {
+  async function ready() {
+    const ctx = new SuspendingContext();
+    const host = new SynthHost({ createContext: () => ctx });
+    await host.unlock();
+    return { ctx, host };
+  }
+
+  it('suspends when hidden and resumes when visible', async () => {
+    const { ctx, host } = await ready();
+    host.setHidden(true);
+    expect(ctx.state).toBe('suspended');
+    host.setHidden(false);
+    await Promise.resolve();
+    expect(ctx.state).toBe('running');
+  });
+
+  it('stays suspended while sound is off, and resumes when it comes back on', async () => {
+    const { ctx, host } = await ready();
+    host.setEnabled(false);
+    host.setHidden(true);
+    host.setHidden(false);
+    await Promise.resolve();
+    expect(ctx.state).toBe('suspended');
+    host.setEnabled(true);
+    await Promise.resolve();
+    expect(ctx.state).toBe('running');
+  });
+
+  it('does not resume a context it did not suspend', async () => {
+    const { ctx, host } = await ready();
+    ctx.state = 'suspended';
+    host.setHidden(true);
+    host.setHidden(false);
+    await Promise.resolve();
+    expect(ctx.state).toBe('suspended');
+  });
+
+  it('ignores visibility after destroy', async () => {
+    const { ctx, host } = await ready();
+    host.destroy();
+    host.setHidden(true);
+    expect(ctx.state).toBe('closed');
   });
 });
