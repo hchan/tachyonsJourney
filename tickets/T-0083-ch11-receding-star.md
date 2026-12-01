@@ -2,12 +2,12 @@
 id: T-0083
 title: ch11 on the FlightField kit (reach the furthest star)
 kind: feature
-status: draft
+status: dropped
 chapter: ch11
 parent: T-0046
 size: S
 model: sonnet
-depends: [T-0047]
+depends: []
 files: [src/core/flight.ts, src/core/flight.test.ts, src/game/minigames/flight/FlightGame.ts, src/game/minigames/flight/entry.ts]
 ---
 ## Goal
@@ -21,3 +21,6 @@ T-0047 ships the kit with the ch01 config (keep the Girl Tachyon in range). This
 ## Notes / DO NOT
 - Mission and hint text come from `ch11` data; no story text in scene code.
 - If the kit ticket names its files differently, use its names and say so in the report.
+
+## Plan notes (2026-11-30, supersedes conflicting text above)
+Superseded: minigameMap.ts + lazyScenes.ts (T-0141) do the routing; ch07 ZoneBand and ch11 Dodge are built.
