@@ -1,4 +1,5 @@
 import { isUncleared, type LicenceRow } from '../../core/licences';
+import { HIT_CSS } from '../../core/uiScale';
 
 /** Credits dialog. DOM only: takes parsed licence rows, shows every one honestly. */
 
@@ -67,8 +68,8 @@ export function openCreditsPanel(
   const button = doc.createElement('button');
   button.type = 'button';
   button.textContent = CREDITS_TEXT.close;
-  button.style.minHeight = '2.75rem';
-  button.style.minWidth = '2.75rem';
+  button.style.minHeight = HIT_CSS;
+  button.style.minWidth = HIT_CSS;
   root.appendChild(button);
 
   const close = (): void => {
