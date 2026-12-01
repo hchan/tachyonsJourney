@@ -16,3 +16,6 @@ preflight(transport,cfg) -> {ok, checks[reachable, wsl, gpu, disk, python, lock]
 ## Acceptance
 - [ ] Fixtures: nvidia-smi missing, low VRAM, low disk each fail with a safe message.
 - [ ] Tests fail with the module removed. corepack pnpm gate green.
+
+## Opus plan 2026-11-30 (shrink)
+Preflight = ping plus the job server's status reply (GPU, disk, load), as in the sibling's `ctl.py`.

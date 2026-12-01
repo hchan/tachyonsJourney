@@ -17,3 +17,6 @@ buildWslCommand(argv,cfg) returns ONE line (script base64-encoded so cmd/PowerSh
 - [ ] Quotes, $, backticks and ; round-trip; no newline in output; UTF-16 variants decode equal.
 - [ ] 255, auth failure and timeout classify correctly.
 - [ ] Tests fail with the module removed. corepack pnpm gate green.
+
+## Opus plan 2026-11-30 (rewrite to port)
+Port the small pure helpers from the sibling `tools/ci/pc-remote.ts` (`sshArgs`, ping, exit 255/94 "unreachable" handling, UTF-16 WSL output decoding, fake-ssh test idea), each with a "ported from tamingTheElements@<sha>" header. Copy, do not import or vendor (relative ../ci imports, ~20 modules). Confirm the owner is happy to reuse the sibling code (no LICENSE file there).
