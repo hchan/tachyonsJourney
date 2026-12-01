@@ -2,12 +2,12 @@
 id: T-0080
 title: Wire every mini-game through one self-registering catalogue
 kind: feature
-status: draft
+status: dropped
 chapter: all
 parent: T-0046
 size: M
 model: sonnet
-depends: [T-0025, T-0014]
+depends: []
 files: [src/game/minigames/catalogue.ts, src/game/minigames/catalogueTable.ts, src/game/minigames/catalogueTable.test.ts, src/game/minigames/fusion/entry.ts, src/game/scenes/keys.ts, src/game/scenes/registry.ts, src/main.ts]
 ---
 ## Goal
@@ -33,3 +33,6 @@ The full id-to-key table is in `docs/story/MINIGAME-PLAN.md`. An id with no entr
 ## Notes / DO NOT
 - Do not edit `Director.ts`: its `miniGameScenes` option already does the routing.
 - If the eager glob trips the `no-circular` depcruise rule, fix the import direction (entry files import the scene and `keys.ts`, never `catalogue.ts`). Do not relax the rule.
+
+## Plan notes (2026-11-30, supersedes conflicting text above)
+Superseded: minigameMap.ts + lazyScenes.ts (T-0141) do the routing; ch07 ZoneBand and ch11 Dodge are built.

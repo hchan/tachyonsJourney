@@ -2,12 +2,12 @@
 id: T-0144
 title: Science and wording fixes, chapters 7-12 and endings
 kind: content
-status: draft
+status: blocked
 chapter: ch07-ch12
 parent: none
 size: M
 model: sonnet
-depends: [T-0143]
+depends: []
 files: [src/story/chapters/ch07-a-planet-called-earth.ts, src/story/chapters/ch08-dinosaurs-to-mammals.ts, src/story/chapters/ch09-smartest-man.ts, src/story/chapters/ch11-war-within-the-universe.ts, src/story/chapters/ch12-you-found-me.ts, src/story/endings.ts]
 ---
 ## Goal
@@ -27,3 +27,6 @@ Apply the science-fact-checker findings of 2026-11-30 for ch07-12. Owner approve
 ## Acceptance
 - [ ] Every changed line re-checked by science-fact-checker and dialogue-tone-editor.
 - [ ] corepack pnpm gate green.
+
+## Plan notes (2026-11-30, supersedes conflicting text above)
+Blocked on owner approval of the wording. Files: ch07, ch08, ch09, ch11, ch12 chapter files, src/story/endings.ts, ch11 test, endings.test.ts; owns ch08:21; reports SCIENCE-NOTES rows to T-0143. No dependency on T-0143 (no shared files). ch10 untouched.
