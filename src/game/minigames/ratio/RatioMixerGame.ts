@@ -28,7 +28,12 @@ const TWEEN_MS = 250;
 
 interface KeyBinding {
   readonly key: string;
-  readonly run: () => void;
+  readonly run: (event?: KeyboardEvent) => void;
+}
+
+/** True for a real button (false where the DOM has no HTMLButtonElement). */
+function isButton(el: unknown): boolean {
+  return typeof HTMLButtonElement !== 'undefined' && el instanceof HTMLButtonElement;
 }
 
 /**
@@ -47,6 +52,7 @@ export class RatioMixerGame extends MiniGameScene {
   /** True while the shared miss panel is open: keys are ignored then. */
   private panelOpen = false;
   private mixBtn: HTMLButtonElement | null = null;
+  private firstControl: HTMLButtonElement | null = null;
   /** Counts, keys note and buttons: hidden while the shared miss panel covers the bottom. */
   private controls: HTMLElement | null = null;
 
@@ -72,7 +78,14 @@ export class RatioMixerGame extends MiniGameScene {
       { key: 'keydown-N', run: () => this.change('matter', -1) },
       { key: 'keydown-E', run: () => this.change('energy', 1) },
       { key: 'keydown-R', run: () => this.change('energy', -1) },
-      { key: 'keydown-ENTER', run: () => this.check() },
+      {
+        key: 'keydown-ENTER',
+        run: (event) => {
+          // Enter on a focused button already clicks it; do not also mix.
+          if (isButton(event?.target) || isButton(document.activeElement)) return;
+          this.check();
+        },
+      },
     ];
     const kb = this.input.keyboard;
     for (const { key, run } of keys) kb?.on(key, run);
@@ -89,6 +102,7 @@ export class RatioMixerGame extends MiniGameScene {
     if (this.controls) this.controls.hidden = false;
     this.say(this.miniInit.spec.howToPlay);
     this.refresh(false);
+    this.firstControl?.focus();
   }
 
   private change(kind: keyof Mix, delta: number): void {
@@ -183,8 +197,7 @@ export class RatioMixerGame extends MiniGameScene {
   private buildDom(): void {
     const root = this.trackDom(document.createElement('div'));
     root.setAttribute('data-ratio-ui', '');
-    root.style.cssText =
-      `position:absolute;left:0;right:0;top:0;bottom:0;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     // The message sits at the top so the shared miss panel (bottom) never covers it.
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
@@ -219,6 +232,7 @@ export class RatioMixerGame extends MiniGameScene {
       mk('+ Dark energy', () => this.change('energy', 1)),
       mk('- Dark energy', () => this.change('energy', -1)),
     ];
+    this.firstControl = buttons[0] ?? null;
     this.mixBtn = mk('Mix it', () => this.check());
     const hint = mk('Hint', () => this.say(this.miniInit.spec.hint));
     controls.append(counts, keysNote, ruleNote, ...buttons, this.mixBtn, hint);
@@ -231,6 +245,7 @@ export class RatioMixerGame extends MiniGameScene {
     this.onTeardown(() => {
       this.root = this.msg = this.counts = this.controls = null;
       this.mixBtn = null;
+      this.firstControl = null;
     });
   }
 
