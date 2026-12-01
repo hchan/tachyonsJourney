@@ -2,7 +2,7 @@
 id: T-0041
 title: Apply the science corrections to the story text
 kind: content
-status: draft
+status: ready
 chapter: all
 parent: none
 size: M
