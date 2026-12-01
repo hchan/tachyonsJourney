@@ -2,7 +2,7 @@
 id: T-0223
 title: QA playthrough with memory baseline
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: none
 size: M
