@@ -82,10 +82,13 @@ export class BigBangScene extends Phaser.Scene {
     this.flashOverlay = this.add
       .rectangle(width / 2, height / 2, width, height, FLASH_COLOUR, 0)
       .setDepth(10);
-    this.scream = this.add
-      .image(width / 2, height / 2, 'tachyonScreaming', 0)
-      .setVisible(false)
-      .setAlpha(0);
+    // A missing file (see `missingAssets` in PreloadScene) is skipped quietly: the beats, fade and finish still run.
+    if (this.textures.exists('tachyonScreaming')) {
+      this.scream = this.add
+        .image(width / 2, height / 2, 'tachyonScreaming', 0)
+        .setVisible(false)
+        .setAlpha(0);
+    }
 
     this.createDom();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
@@ -127,8 +130,8 @@ export class BigBangScene extends Phaser.Scene {
 
   private bang(): void {
     if (canFlash(this.flashStarts, this.elapsedMs)) this.flashStarts.push(this.elapsedMs);
-    // Particles are skipped in reduced motion: the soft overlay fade carries the moment.
-    if (!this.reduced) {
+    // Particles are skipped in reduced motion or when the texture is missing: the soft overlay fade carries the moment.
+    if (!this.reduced && this.textures.exists('particle')) {
       this.burst = this.add.particles(DESIGN_WIDTH / 2, DESIGN_HEIGHT / 2, 'particle', {
         speed: { min: 40, max: 320 },
         lifespan: 4000,
