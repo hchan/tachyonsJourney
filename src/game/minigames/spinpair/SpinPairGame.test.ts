@@ -1,0 +1,254 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
+import type { FakeEmitter, FakeNode } from '../testing/sceneHarness';
+
+vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
+
+const { createSceneHarness } = await import('../testing/sceneHarness');
+const { SpinPairGame, ruleLine } = await import('./SpinPairGame');
+const { linkedSpin, roundRule, ROUND_LENGTHS, highlightsPerSecond } =
+  await import('../../../core/spinPair');
+type Spin = 'up' | 'down' | 'left' | 'right';
+
+const spec: MiniGameSpec = {
+  id: 'ch01.spin',
+  family: 'spin-pair',
+  mission: 'Match the spin',
+  howToPlay: 'Give the linked spin',
+  hint: 'Watch again',
+  tip: { id: 'tip', title: 'Entangled pairs', body: 'Linked spins.', tag: 'best-idea' },
+};
+const mk = (over: Partial<MiniGameInit> = {}, s: MiniGameSpec = spec): MiniGameInit =>
+  ({
+    chapterId: 'ch01-she-said-yes',
+    spec: s,
+    difficulty: 'normal',
+    reducedMotion: false,
+    seed: 3,
+    ...over,
+  }) as MiniGameInit;
+
+let h: ReturnType<typeof createSceneHarness<InstanceType<typeof SpinPairGame>>> | undefined;
+afterEach(() => {
+  h?.restore();
+  h = undefined;
+});
+
+type Priv = {
+  state: {
+    round: number;
+    sequence: Spin[];
+    rule: 'copy' | 'mirror';
+    phase: string;
+    replayUsed: boolean;
+  };
+  input: { keyboard: FakeEmitter };
+};
+const priv = (): Priv => h?.scene as unknown as Priv;
+
+/** Fires every pending recorded timer in creation order, until playback reaches input. */
+let fired = 0;
+function play(hh: NonNullable<typeof h>): void {
+  while (fired < hh.timers.length) {
+    const t = hh.timers[fired++]!;
+    if (t.removed) continue;
+    const cfg = t.config as unknown[];
+    (cfg[1] as () => void)();
+    if (priv().state.phase === 'input') return;
+  }
+}
+function start(init: MiniGameInit = mk()): NonNullable<typeof h> {
+  fired = 0;
+  h = createSceneHarness(SpinPairGame, { init });
+  h.create();
+  play(h);
+  return h;
+}
+const wantAt = (i: number): Spin => linkedSpin(priv().state.sequence[i]!, priv().state.rule);
+function key(dir: Spin): void {
+  priv().input.keyboard.emit(`keydown-${dir.toUpperCase()}`);
+}
+function answerRound(): void {
+  const n = priv().state.sequence.length;
+  for (let i = 0; i < n; i++) key(wantAt(i));
+}
+function button(label: string): FakeNode | undefined {
+  return h?.panelButton(label);
+}
+function allButtons(): FakeNode[] {
+  const out: FakeNode[] = [];
+  const walk = (n: FakeNode): void => {
+    if (n.tag === 'button') out.push(n);
+    n.children.forEach(walk);
+  };
+  const body = (globalThis as unknown as { document: { body: FakeNode } }).document.body;
+  walk(body);
+  return out;
+}
+
+describe('SpinPairGame', () => {
+  it('a wrong move gives one free replay, then the kind panel', () => {
+    start();
+    const wrong = (['up', 'down', 'left', 'right'] as Spin[]).find(
+      (d) => d !== linkedSpin(priv().state.sequence[0]!, 'copy'),
+    )!;
+    key(wrong);
+    expect(priv().state.phase).toBe('playing');
+    expect(priv().state.replayUsed).toBe(true);
+    expect(button('Try again')).toBeUndefined();
+    play(h!);
+    key(wrong);
+    expect(button('Try again')?.hidden).toBe(false);
+    expect(h!.results).toHaveLength(0);
+  });
+
+  it('keyboard and the four labelled buttons give the same answers', () => {
+    start();
+    const buttons = allButtons().filter((b) => b.attrs['aria-label']?.startsWith('Spin '));
+    expect(buttons.map((b) => b.attrs['aria-label'])).toEqual([
+      'Spin up',
+      'Spin down',
+      'Spin left',
+      'Spin right',
+    ]);
+    expect(buttons.every((b) => (b.style['cssText'] ?? '').includes('min-height:max(44px'))).toBe(
+      true,
+    );
+    const first = linkedSpin(priv().state.sequence[0]!, 'copy');
+    h!.click(buttons.find((b) => b.attrs['aria-label'] === `Spin ${first}`));
+    const afterButton = (h!.scene as unknown as { state: { progress: number } }).state.progress;
+    expect(afterButton).toBe(1);
+    key(linkedSpin(priv().state.sequence[1]!, 'copy'));
+    expect((h!.scene as unknown as { state: { progress: number } }).state.progress).toBe(2);
+  });
+
+  it('uses no tween with reduced motion, and a tween without', () => {
+    for (const [reducedMotion, expected] of [
+      [true, 0],
+      [false, 1],
+    ] as const) {
+      start(mk({ reducedMotion }));
+      // fire every playback timer, so each move is shown
+      while (fired < h!.timers.length)
+        ((h!.timers[fired++]!.config as unknown[])[1] as () => void)();
+      if (reducedMotion) expect(h!.tweens).toHaveLength(expected);
+      else expect(h!.tweens.length).toBeGreaterThanOrEqual(expected);
+      h!.shutdown();
+      h!.restore();
+    }
+  });
+
+  it('shows the tip once, between rounds 1 and 2, with its tag and a Got it button', () => {
+    start();
+    answerRound();
+    expect(button('Got it')).toBeDefined();
+    const tagNode = (globalThis as unknown as { document: { body: FakeNode } }).document.body
+      .all()
+      .find((n) => n.attrs['data-spin-tag'] !== undefined);
+    expect(tagNode?.textContent.startsWith('Best idea')).toBe(true);
+    expect(priv().state.round).toBe(1);
+    h!.click(button('Got it'));
+    expect(priv().state.round).toBe(2);
+    expect(button('Got it')).toBeUndefined();
+    play(h!);
+    answerRound();
+    // after round 2 no second tip: a pause timer advances to round 3
+    expect(button('Got it')).toBeUndefined();
+    expect(priv().state.round).toBe(2);
+    play(h!);
+    expect(priv().state.round).toBe(3);
+  });
+
+  it('three rounds call win() once, with no fails', () => {
+    start();
+    answerRound();
+    h!.click(button('Got it'));
+    for (let r = 2; r <= 3; r++) {
+      play(h!);
+      answerRound();
+      if (r === 2) play(h!);
+    }
+    expect(h!.results).toHaveLength(1);
+    expect(h!.results[0]).toMatchObject({ outcome: 'won', failedAttempts: 0 });
+  });
+
+  it('Try it easier uses the gentle round lengths and slower playback', () => {
+    start();
+    const wrong = (d: Spin): Spin => (d === 'up' ? 'down' : 'up');
+    key(wrong(linkedSpin(priv().state.sequence[0]!, 'copy')));
+    play(h!);
+    key(wrong(linkedSpin(priv().state.sequence[0]!, 'copy')));
+    h!.click(button('Try it easier'));
+    expect(priv().state.sequence).toHaveLength(ROUND_LENGTHS.gentle[0]!);
+    expect(highlightsPerSecond('gentle')).toBeLessThanOrEqual(3);
+  });
+
+  it('mirror wording says "found", never "you answer her"', () => {
+    expect(roundRule(2)).toBe('mirror');
+    expect(ruleLine(2)).toContain('yours is found DOWN');
+    expect(ruleLine(1) + ruleLine(2)).not.toMatch(/you answer her/i);
+  });
+
+  it('leaves no DOM, listeners or live timers after shutdown', () => {
+    start();
+    h!.shutdown();
+    expect(h!.liveDomNodes()).toBe(0);
+    expect(h!.sceneListeners()).toBe(0);
+    expect(priv().input.keyboard.listenerCount()).toBe(0);
+    expect(h!.timers.every((t) => t.removed)).toBe(true);
+  });
+
+  it('a restarted scene shows the tip again and does not accumulate listeners or DOM', () => {
+    fired = 0;
+    h = createSceneHarness(SpinPairGame, { init: mk() });
+    const scene = h.scene as unknown as { init(d: unknown): void; create(): void };
+    const data = { init: mk(), onFinish: () => {} };
+    h.create();
+    play(h);
+    answerRound();
+    expect(button('Got it')).toBeDefined();
+    h.shutdown();
+    const counts: number[][] = [];
+    for (let run = 0; run < 2; run++) {
+      scene.init(data);
+      scene.create();
+      play(h);
+      answerRound();
+      expect(button('Got it')).toBeDefined();
+      counts.push([priv().input.keyboard.listenerCount(), h.sceneListeners(), h.liveDomNodes()]);
+      h.shutdown();
+    }
+    expect(counts[0]![0]).toBeLessThanOrEqual(4);
+    expect(counts[1]).toEqual(counts[0]);
+  });
+
+  it('keys after a miss change nothing while the retry panel is open', () => {
+    start();
+    const wrong = (['up', 'down', 'left', 'right'] as Spin[]).find((d) => d !== wantAt(0))!;
+    key(wrong);
+    play(h!);
+    key(wrong);
+    expect(button('Try again')?.hidden).toBe(false);
+    const before = JSON.stringify(priv().state);
+    for (const d of ['up', 'down', 'left', 'right'] as Spin[]) key(d);
+    expect(JSON.stringify(priv().state)).toBe(before);
+    expect(h!.results).toHaveLength(0);
+    h!.click(button('Try again'));
+    play(h!);
+    key(wantAt(0));
+    expect((priv().state as unknown as { progress: number }).progress).toBe(1);
+  });
+
+  it('keeps the replay message, drops fired timers and focuses a spin button when input starts', () => {
+    start();
+    const wrong = (['up', 'down', 'left', 'right'] as Spin[]).find((d) => d !== wantAt(0))!;
+    key(wrong);
+    const status = (): string =>
+      (h!.scene as unknown as { status: { textContent: string } }).status.textContent;
+    expect(status()).toMatch(/^Not quite/);
+    play(h!);
+    expect((h!.scene as unknown as { pending: unknown[] }).pending).toHaveLength(0);
+    const doc = (globalThis as unknown as { document: { activeElement?: FakeNode } }).document;
+    expect(doc.activeElement?.attrs['aria-label']).toBe('Spin up');
+  });
+});

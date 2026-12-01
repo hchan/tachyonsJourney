@@ -15,6 +15,7 @@ export const SceneKey = {
   Ratio: 'minigame-ratio',
   Platformer: 'minigame-platformer',
   StringPath: 'minigame-string',
+  Spin: 'minigame-spin',
   Result: 'result',
   Ending: 'ending',
 } as const;

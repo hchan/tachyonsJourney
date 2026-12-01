@@ -14,6 +14,7 @@ export const TEXT_SCALE_FILES = [
   'colourpick/ColourPickGame.ts',
   'dodge/DodgeGame.ts',
   'string/StringGame.ts',
+  'spinpair/SpinPairGame.ts',
 ];
 
 describe('mini-game text follows Text size', () => {

@@ -2,6 +2,7 @@ import { SceneKey } from './keys';
 
 /** Which scene plays each chapter's mini-game. Chapters not listed use the placeholder. */
 export const MINIGAME_SCENES: Readonly<Record<string, SceneKey>> = {
+  'ch01.spin': SceneKey.Spin,
   'ch01.game': SceneKey.Dodge,
   'ch02.game': SceneKey.Fusion,
   'ch03.game': SceneKey.Platformer,
