@@ -37,7 +37,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@types/node": "22.20.7",
+    "@types/node": "26.6.11",
     "@types/three": "0.187.0",
     "dependency-cruiser": "18.9.0",
     "eslint": "10.16.0",
