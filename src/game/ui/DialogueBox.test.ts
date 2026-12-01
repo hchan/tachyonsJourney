@@ -39,7 +39,7 @@ describe('DialogueBox', () => {
     expect(st.pointerEvents).toBe('auto');
     expect(st.bottom).toBeDefined();
     expect(Number(st.zIndex)).toBeGreaterThanOrEqual(2);
-    expect(parent.kids).toHaveLength(1);
+    expect(parent.kids.length).toBeGreaterThanOrEqual(1);
     box.destroy();
     expect(parent.kids).toHaveLength(0);
   });
@@ -50,8 +50,9 @@ describe('DialogueBox', () => {
       const parent = new FakeEl(doc);
       const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
       box.show([{ speaker, text }] as never);
-      const kids = (box.element as unknown as FakeEl).kids as [FakeEl, FakeEl];
-      return kids;
+      const live = parent.kids.find((k) => k.className === 'dialogue-box__live') as FakeEl;
+      const label = (box.element as unknown as FakeEl).kids[0] as FakeEl;
+      return [label, live] as [FakeEl, FakeEl];
     };
     const [girlLabel, girlLive] = mk('girl-tachyon', 'Hey you!!');
     expect(girlLabel.textContent).toBe('Girl Tachyon');
@@ -60,5 +61,56 @@ describe('DialogueBox', () => {
     expect(narLabel.textContent).toBe('');
     expect(narLabel.style.display).toBe('none');
     expect(narLive.textContent).toBe('Once upon a time.');
+  });
+
+  const setup = (opts: { reducedMotion: boolean }) => {
+    const doc = { createElement: () => new FakeEl(doc) };
+    const parent = new FakeEl(doc);
+    const box = new DialogueBox(parent as unknown as HTMLElement, { ...opts, onDone: () => {} });
+    return { parent, box, el: box.element as unknown as FakeEl };
+  };
+  const within = (root: FakeEl, n: FakeEl): boolean => root.kids.some((k) => k === n || within(k, n));
+
+  it('keeps the live region outside the role=button element and gives it the full line', () => {
+    const { parent, box, el } = setup({ reducedMotion: false });
+    box.show([{ speaker: 'narrator', text: 'A long line of text.' }] as never);
+    const live = parent.kids.find((k) => k.className === 'dialogue-box__live') as FakeEl;
+    expect(live).toBeDefined();
+    expect(within(el, live)).toBe(false);
+    expect(live.parent).toBe(parent);
+    expect(live.textContent).toBe('A long line of text.');
+    box.destroy();
+  });
+
+  it('uses a short label and describes the instruction through a hidden element', () => {
+    const { parent, box, el } = setup({ reducedMotion: true });
+    expect(el.attrs['aria-label']).toBe('Dialogue');
+    const id = el.attrs['aria-describedby'];
+    expect(id).toBeTruthy();
+    const hint = parent.kids.find((k) => k.attrs.id === id) as FakeEl;
+    expect(hint.textContent).toBe('Press Enter or Space, or tap, to continue.');
+    expect(within(el, hint)).toBe(false);
+    box.destroy();
+  });
+
+  it('setReducedMotion(true) mid-line finishes the line and stops the timer', () => {
+    const { box, el } = setup({ reducedMotion: false });
+    box.show([{ speaker: 'narrator', text: 'Hello there, traveller.' }, { speaker: 'narrator', text: 'Second line.' }] as never);
+    const visual = el.kids.find((k) => k.className === 'dialogue-box__text') as FakeEl;
+    expect(visual.textContent).toBe('');
+    box.setReducedMotion(true);
+    expect(visual.textContent).toBe('Hello there, traveller.');
+    expect((box as unknown as { timer: unknown }).timer).toBeUndefined();
+    (box as unknown as { onAdvance: () => void }).onAdvance();
+    expect(visual.textContent).toBe('Second line.');
+    box.destroy();
+  });
+
+  it('destroy leaves no nodes behind in the parent', () => {
+    const { parent, box } = setup({ reducedMotion: true });
+    box.show([{ speaker: 'narrator', text: 'Hi.' }] as never);
+    expect(parent.kids.length).toBeGreaterThan(1);
+    box.destroy();
+    expect(parent.kids).toHaveLength(0);
   });
 });
