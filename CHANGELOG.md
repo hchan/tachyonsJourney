@@ -31,3 +31,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Game: ResultScene (T-0026).
 - Game: Director walks chapters, saves and resumes (T-0021).
 - Game: StoryScene (T-0023).
+- Game: TitleScene (T-0022).

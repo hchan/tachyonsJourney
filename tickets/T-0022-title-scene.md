@@ -2,7 +2,7 @@
 id: T-0022
 title: Title scene (pulsing yellow title, planet behind)
 kind: feature
-status: draft
+status: done
 chapter: none
 parent: none
 size: S
