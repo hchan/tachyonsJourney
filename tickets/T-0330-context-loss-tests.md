@@ -2,7 +2,7 @@
 id: T-0330
 title: Context-loss tests against a real canvas and the memory baseline
 kind: test
-status: draft
+status: done
 chapter: none
 parent: T-0066
 size: S

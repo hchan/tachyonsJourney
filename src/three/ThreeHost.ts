@@ -345,7 +345,12 @@ export class ThreeHost {
     this.renderer.domElement.style.visibility = 'hidden';
   };
 
-  /** three re-initialises its GL state and re-uploads resources itself; we show and draw again. */
+  /**
+   * three re-initialises its GL state and re-uploads resources itself; we show and draw again.
+   * This relies on three's own `webglcontextrestored` listener, registered in the
+   * WebGLRenderer constructor before ours, running first: by the time this runs the
+   * renderer is usable again. Do not draw from here; the next poststep does.
+   */
   private readonly onContextRestored = (): void => {
     this.contextLost = false;
     this.renderDue = true;

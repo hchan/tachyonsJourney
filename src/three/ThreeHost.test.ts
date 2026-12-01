@@ -560,4 +560,82 @@ describe('ThreeHost context loss', () => {
     expect(r.canvasListeners.get('webglcontextlost')?.size).toBe(0);
     expect(r.canvasListeners.get('webglcontextrestored')?.size).toBe(0);
   });
+
+  /** Memory bookkeeping like a GPU renderer: up on upload, down on dispose. */
+  function track(
+    r: RecordingRenderer,
+    stage: PlanetStage,
+  ): { geometries: number; textures: number } {
+    const memory = r.info.memory as { geometries: number; textures: number };
+    memory.geometries += 1;
+    memory.textures += 1;
+    stage.planet.geometry.addEventListener('dispose', () => (memory.geometries -= 1));
+    const mat = stage.planet.material as THREE.MeshStandardMaterial;
+    mat.map!.addEventListener('dispose', () => (memory.textures -= 1));
+    return memory;
+  }
+
+  it('returns renderer memory to baseline after mount, lose, restore, unmount', async () => {
+    const { game, host, renderers } = await setup();
+    const r = renderers[0]!;
+    const stage = new PlanetStage(THREE);
+    const memory = track(r, stage);
+    host.mount(stage);
+    expect(memory).toEqual({ geometries: 1, textures: 1 });
+
+    fire(r, 'webglcontextlost');
+    expect(host.isContextLost).toBe(true);
+    fire(r, 'webglcontextrestored');
+    expect(host.isContextLost).toBe(false);
+    game.events.emit(GameEvent.PostStep, 0, 100);
+    expect(r.renders).toHaveLength(1);
+
+    host.unmount(stage);
+    expect(memory).toEqual({ geometries: 0, textures: 0 });
+    host.destroy();
+  });
+
+  it('returns memory to baseline when a stage is disposed while the context is lost', async () => {
+    const { host, renderers } = await setup();
+    const r = renderers[0]!;
+    const stage = new PlanetStage(THREE);
+    const memory = track(r, stage);
+    host.mount(stage);
+
+    fire(r, 'webglcontextlost');
+    expect(host.isContextLost).toBe(true);
+    host.unmount(stage);
+    expect(stage.isDisposed).toBe(true);
+    expect(memory).toEqual({ geometries: 0, textures: 0 });
+
+    fire(r, 'webglcontextrestored');
+    expect(host.isContextLost).toBe(false);
+    // Nothing is mounted, so the canvas stays hidden after the restore.
+    expect(r.domElement.style.visibility).toBe('hidden');
+    expect(memory).toEqual({ geometries: 0, textures: 0 });
+    host.destroy();
+  });
+
+  it('handles loss on a canvas with real EventTarget semantics', async () => {
+    // jsdom is not a dependency; Node's EventTarget gives real dispatch and cancelable events.
+    const target = new EventTarget();
+    const canvas: CanvasLike = {
+      style: new RecordingRenderer().domElement.style,
+      addEventListener: (type, fn) => target.addEventListener(type, fn as EventListener),
+      removeEventListener: (type, fn) => target.removeEventListener(type, fn as EventListener),
+    };
+    const game = makeGame();
+    const host = await getThreeHost(game, {
+      view: new TestView(),
+      loadThree: async () => THREE,
+      createRenderer: () => Object.assign(new RecordingRenderer(), { domElement: canvas }),
+    });
+    const lost = new Event('webglcontextlost', { cancelable: true });
+    target.dispatchEvent(lost);
+    expect(lost.defaultPrevented).toBe(true);
+    expect(host.isContextLost).toBe(true);
+    target.dispatchEvent(new Event('webglcontextrestored'));
+    expect(host.isContextLost).toBe(false);
+    host.destroy();
+  });
 });
