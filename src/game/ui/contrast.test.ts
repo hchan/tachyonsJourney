@@ -15,7 +15,11 @@ function toHex(css: string): string {
   if (m) {
     const a = m[4] === undefined ? 1 : Number(m[4]);
     const hex = [m[1], m[2], m[3]]
-      .map((v) => Math.round(Number(v) * a + 255 * (1 - a)).toString(16).padStart(2, '0'))
+      .map((v) =>
+        Math.round(Number(v) * a + 255 * (1 - a))
+          .toString(16)
+          .padStart(2, '0'),
+      )
       .join('');
     return `#${hex}`;
   }
@@ -24,15 +28,33 @@ function toHex(css: string): string {
   return c;
 }
 
-const COLOUR = String.raw`(#[0-9a-fA-F]{3,6}|rgba?\([^)]*\))`;
+const COLOUR = String.raw`(#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b|rgba?\([^)]*\))`;
 
 /** Value of a `prop: '...'` (TS) or `prop: ...;` (CSS) setting, or `root.style.prop = '...'`. */
 function find(src: string, prop: string, from = 0): string {
-  const re = new RegExp(String.raw`(?:${prop}\s*[:=]\s*'?|style\.${prop}\s*=\s*')${COLOUR}`, 'g');
+  const re = new RegExp(
+    String.raw`(?:(?<![-\w])${prop}\s*[:=]\s*'?|style\.${prop}\s*=\s*')${COLOUR}`,
+    'g',
+  );
   re.lastIndex = from;
   const m = re.exec(src);
   if (!m?.[1]) throw new Error(`no ${prop} colour found after ${from}`);
   return toHex(m[1]);
+}
+
+/** The lines around the first `color`/`background` setting, up to a blank line or a brace. */
+function styleBlock(src: string): string {
+  const lines = src.split('\n');
+  const at = lines.findIndex((l) =>
+    /(?<![-\w])(?:color|background)\s*[:=]|style\.(?:color|background)\s*=/.test(l),
+  );
+  if (at < 0) throw new Error('no style block found');
+  const stop = (l: string): boolean => l.trim() === '' || /[{}]/.test(l);
+  let a = at;
+  let b = at;
+  while (a > 0 && !stop(lines[a - 1] ?? '')) a--;
+  while (b < lines.length - 1 && !stop(lines[b + 1] ?? '')) b++;
+  return lines.slice(a, b + 1).join('\n');
 }
 
 interface Pair {
@@ -54,10 +76,20 @@ function pairs(): Pair[] {
   const out: Pair[] = [];
   const rotate = html.indexOf('#rotate-hint {', html.indexOf('@media (orientation'));
   const rotateBody = html.slice(rotate, html.indexOf('}', rotate));
-  out.push({ name: 'index.html #rotate-hint', fg: find(rotateBody, 'color'), bg: find(rotateBody, 'background') });
-  out.push({ name: 'index.html [role="alertdialog"]', ...cssRulePair(html, '[role="alertdialog"]') });
+  out.push({
+    name: 'index.html #rotate-hint',
+    fg: find(rotateBody, 'color'),
+    bg: find(rotateBody, 'background'),
+  });
+  out.push({
+    name: 'index.html [role="alertdialog"]',
+    ...cssRulePair(html, '[role="alertdialog"]'),
+  });
   out.push({ name: 'index.html #privacy-link', ...cssRulePair(html, '#privacy-link') });
-  out.push({ name: 'index.html high contrast', ...cssRulePair(html, 'html[data-high-contrast="true"] section,') });
+  out.push({
+    name: 'index.html high contrast',
+    ...cssRulePair(html, 'html[data-high-contrast="true"] section,'),
+  });
   for (const [name, file] of [
     ['DialogueBox', 'src/game/ui/DialogueBox.ts'],
     ['SettingsPanel', 'src/game/ui/SettingsPanel.ts'],
@@ -65,11 +97,24 @@ function pairs(): Pair[] {
     ['EndingScene', 'src/game/scenes/EndingScene.ts'],
     ['ResultScene', 'src/game/scenes/ResultScene.ts'],
   ] as const) {
-    const src = read(file);
+    const src = styleBlock(read(file));
     out.push({ name, fg: find(src, 'color'), bg: find(src, 'background') });
   }
   return out;
 }
+
+describe('colour lookup', () => {
+  it('does not pick up border-color or outline-color', () => {
+    const css = 'border-color: #ff0000; outline-color: #00ff00; color: #123456;';
+    expect(find(css, 'color')).toBe('#123456');
+    expect(() => find('border-color: #ff0000;', 'color')).toThrow();
+  });
+
+  it('accepts only 3 or 6 digit hex', () => {
+    expect(() => find('color: #12345;', 'color')).toThrow();
+    expect(find('color: #abc;', 'color')).toBe('#abc');
+  });
+});
 
 describe('DOM text contrast (WCAG AA, 4.5:1)', () => {
   const all = pairs();
