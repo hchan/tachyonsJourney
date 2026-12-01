@@ -2,7 +2,7 @@
 id: T-0143
 title: Science and wording fixes, chapters 1-6
 kind: content
-status: blocked
+status: ready
 chapter: ch01-ch06
 parent: none
 size: M
@@ -31,3 +31,6 @@ Apply the science-fact-checker findings of 2026-11-30 for ch01-06. Owner approve
 
 ## Plan notes (2026-11-30, supersedes conflicting text above)
 Blocked on owner approval of the wording. Files: ch01-ch06 chapter files, chapters-1-4.test.ts, ch05-ch09.test.ts, docs/SCIENCE-NOTES.md. The ch08:21 line moves to T-0144. science-fact-checker and dialogue-tone-editor must be clean.
+
+## Owner decision (2026-12-01)
+Owner delegated approval 2026-12-01; apply the fact-checker wording as listed; science-fact-checker and dialogue-tone-editor must be clean.

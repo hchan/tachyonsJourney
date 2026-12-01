@@ -52,20 +52,22 @@ unless its ticket says `done`. Epic: [T-0090](../tickets/T-0090-public-web-build
 
 ## Owner decisions
 
-| Id | Question | Default if no answer |
-|---|---|---|
-| D1 | Music: where did it come from and may a public web game use it? Or replace (CC0 track, commission) or ship silent? | Drop it; ship without music |
-| D2 | Stoney Billy: source and licence (web embedding, commercial)? Or replace with an OFL display font? | Drop it; use the Tangerine/serif stack |
-| D3 | The three sound effects and `particle.png`: who made them? | Drop the sounds; draw the particle at runtime |
-| D4 | Confirm in writing that the Tachyon sprites and the two balls are your own work | Not cleared; blocks release |
-| D5 | Where was Tangerine downloaded (to prove OFL-1.1)? | Builder checks the upstream Google Fonts release |
-| D6 | Contact line on the privacy page (none, or a project address) | Placeholder; blocks release |
-| D7 | Is the GitHub repo public? The unlicensed music and font sit in `legacy/` and git history, which is distribution in itself if the repo is public | Ask before any push |
-| D8 | If three fails the browser checks (iPhone fps, alignment), accept plan B from ADR 0002 (bake 3D to sprites or video)? | Hold the release on the 3D planet |
-| D9 | Accept the bundle budgets in T-0094 (first load about measured + 10%, app 150 kB gzip, three 200 kB gzip)? | Use those numbers |
-| D10 | Approve the new devDependency `@playwright/test` (browser download at install and in CI) | Needed for blocker 6 |
-| D11 | Scope of the first build: all 11 written chapters have a real mini-game (`src/game/scenes/minigameMap.ts`) and chapter 10 is a placeholder. Ship as an "early preview" now, or wait for chapter 10 and more polish? | Early preview, labelled |
-| D12 | Switch Settings > Pages > Source from the old `gh-pages` branch to GitHub Actions | Owner step, at release |
+On 2026-12-01 the owner delegated these questions ("you decide"). D4, D7, D9 and D10 stay open.
+
+| Id | Question | Default if no answer | Decision (2026-12-01) |
+|---|---|---|---|
+| D1 | Music: where did it come from and may a public web game use it? Or replace (CC0 track, commission) or ship silent? | Drop it; ship without music | DECIDED: drop. Ship without music. |
+| D2 | Stoney Billy: source and licence (web embedding, commercial)? Or replace with an OFL display font? | Drop it; use the Tangerine/serif stack | DECIDED: drop. Use the Tangerine/serif stack. |
+| D3 | The three sound effects and `particle.png`: who made them? | Drop the sounds; draw the particle at runtime | DECIDED: drop the sounds; draw the particle at runtime. |
+| D4 | Confirm in writing that the Tachyon sprites and the two balls are your own work | Not cleared; blocks release | OPEN. Only the owner can confirm authorship; still blocks a public release. |
+| D5 | Where was Tangerine downloaded (to prove OFL-1.1)? | Builder checks the upstream Google Fonts release | DECIDED: the builder checks the upstream Google Fonts OFL-1.1 release. |
+| D6 | Contact line on the privacy page (none, or a project address) | Placeholder; blocks release | DECIDED: no contact. The page says no data is collected and gives no contact line. |
+| D7 | Is the GitHub repo public? The unlicensed music and font sit in `legacy/` and git history, which is distribution in itself if the repo is public | Ask before any push | OPEN. The repo is public (checked 2026-12-01), so the unlicensed files in `legacy/` and in git history are already published. Removing them needs a history rewrite and force-push, or making the repo private; both are the owner's call. Dropping the files from `public/` (T-0092) is done either way. |
+| D8 | If three fails the browser checks (iPhone fps, alignment), accept plan B from ADR 0002 (bake 3D to sprites or video)? | Hold the release on the 3D planet | DECIDED: accept plan B from ADR 0002 (bake the 3D to sprites or video) instead of holding the release. |
+| D9 | Accept the bundle budgets in T-0094 (first load about measured + 10%, app 150 kB gzip, three 200 kB gzip)? | Use those numbers | OPEN. Unchanged. |
+| D10 | Approve the new devDependency `@playwright/test` (browser download at install and in CI) | Needed for blocker 6 | OPEN. Unchanged. |
+| D11 | Scope of the first build: all 11 written chapters have a real mini-game (`src/game/scenes/minigameMap.ts`) and chapter 10 is a placeholder. Ship as an "early preview" now, or wait for chapter 10 and more polish? | Early preview, labelled | DECIDED: ship an early preview, labelled, with chapter 10 as its placeholder. |
+| D12 | Switch Settings > Pages > Source from the old `gh-pages` branch to GitHub Actions | Owner step, at release | Owner step, at release. Unchanged. |
 
 ## Release steps (planned, run by T-0099)
 

@@ -28,3 +28,6 @@ Blocked on owner decisions D4 and D5 in `docs/RELEASE-CHECKLIST.md`. Paperwork o
 - Never write `cleared` without all six items from "How to fill a row" in
   `docs/ASSET-LICENSES.md`. No confirmation, no flip.
 - Runs after T-0092 (same `LICENSES.md`); T-0059 runs after this.
+
+## Owner decision (2026-12-01)
+D5 is answered: check the upstream Google Fonts release. Only D4 (authorship of the sprites and balls) is still open, so this ticket stays blocked.

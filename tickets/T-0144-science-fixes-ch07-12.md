@@ -2,7 +2,7 @@
 id: T-0144
 title: Science and wording fixes, chapters 7-12 and endings
 kind: content
-status: blocked
+status: ready
 chapter: ch07-ch12
 parent: none
 size: M
@@ -30,3 +30,6 @@ Apply the science-fact-checker findings of 2026-11-30 for ch07-12. Owner approve
 
 ## Plan notes (2026-11-30, supersedes conflicting text above)
 Blocked on owner approval of the wording. Files: ch07, ch08, ch09, ch11, ch12 chapter files, src/story/endings.ts, ch11 test, endings.test.ts; owns ch08:21; reports SCIENCE-NOTES rows to T-0143. No dependency on T-0143 (no shared files). ch10 untouched.
+
+## Owner decision (2026-12-01)
+Owner delegated approval 2026-12-01; apply the fact-checker wording as listed; science-fact-checker and dialogue-tone-editor must be clean.
