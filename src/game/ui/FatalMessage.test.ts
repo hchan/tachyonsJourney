@@ -7,6 +7,7 @@ class FakeEl {
   attrs: Record<string, string> = {};
   style: Record<string, string> = {};
   kids: FakeEl[] = [];
+  parent: FakeEl | null = null;
   listeners = new Map<string, Fn[]>();
   type = '';
   textContent = '';
@@ -19,10 +20,18 @@ class FakeEl {
   }
   appendChild(c: FakeEl): FakeEl {
     this.kids.push(c);
+    c.parent = this;
     return c;
   }
   addEventListener(t: string, f: Fn): void {
     this.listeners.set(t, [...(this.listeners.get(t) ?? []), f]);
+  }
+  get isConnected(): boolean {
+    return this.parent !== null;
+  }
+  remove(): void {
+    this.parent?.kids.splice(this.parent.kids.indexOf(this), 1);
+    this.parent = null;
   }
   focus(): void {
     this.doc.activeElement = this;
@@ -74,6 +83,15 @@ describe('showFatalMessage', () => {
     const b = call();
     expect(b).toBe(a);
     expect(host.kids).toHaveLength(1);
+  });
+
+  it('builds a fresh message if the cached root was detached', () => {
+    const { host, call } = setup();
+    const a = call();
+    (a.root as unknown as FakeEl).remove();
+    const b = call();
+    expect(b).not.toBe(a);
+    expect(host.kids).toContain(b.root as unknown as FakeEl);
   });
 
   it('uses no red', () => {
