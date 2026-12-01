@@ -23,6 +23,7 @@
     "ci:merge": "node tools/ci/merge.ts",
     "ci:land": "node tools/ci/land.ts",
     "ci:prune": "node tools/ci/prune.ts",
+    "ci:dispatch": "node tools/ci/dispatch.ts",
     "ci:push-gate": "node tools/ci/push-gate.ts",
     "ci:risk": "node tools/ci/risk.ts",
     "tickets:ready": "node tools/ci/tickets.ts ready",
