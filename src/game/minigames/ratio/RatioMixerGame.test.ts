@@ -44,6 +44,17 @@ function wrongMix(): void {
 }
 
 describe('RatioMixerGame', () => {
+  it('ignores keys while the miss panel is open, so Enter on Retry adds no miss', () => {
+    start();
+    wrongMix();
+    const failed = () => (h.scene['flow'] as unknown as { failedAttempts: number }).failedAttempts;
+    expect(failed()).toBe(1);
+    h.scene.input.keyboard?.emit('keydown-ENTER');
+    h.scene.input.keyboard?.emit('keydown-M');
+    expect(failed()).toBe(1);
+    expect(h.scene['mix']).toEqual({ matter: 1, energy: 1 });
+  });
+
   it('has no own retry or skip, and shows the shared panel on a miss', () => {
     start();
     expect(h.panelButton('Start again')).toBeUndefined();
