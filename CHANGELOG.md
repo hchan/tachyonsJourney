@@ -99,3 +99,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Fail and skip cue recipes
 - Chapter pad data
 - Director flow event
+- Overlay pointer events
