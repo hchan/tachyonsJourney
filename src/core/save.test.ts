@@ -76,7 +76,12 @@ describe('save', () => {
     expect(s.stepIndex).toBe(0);
     expect(s.completedChapters).toEqual(['ch01-she-said-yes']);
     expect(s.ending).toBeNull();
-    expect(s.settings).toEqual({ reducedMotion: false, textSize: 'normal', musicOn: false });
+    expect(s.settings).toEqual({
+      reducedMotion: false,
+      textSize: 'normal',
+      musicOn: false,
+      highContrast: false,
+    });
   });
 
   it('migrates the v0 fixture to the current version', () => {
@@ -106,5 +111,37 @@ describe('save', () => {
     writeSave(st, newSave());
     expect(clearSave(st)).toBe(true);
     expect(st.data.size).toBe(0);
+  });
+
+  it('a v1 save without highContrast loads with it false and progress intact', () => {
+    const stored = JSON.stringify({
+      version: 1,
+      chapterId: 'ch01-she-said-yes',
+      stepIndex: 3,
+      completedChapters: [],
+      ending: null,
+      settings: { reducedMotion: true, textSize: 'large', musicOn: false },
+    });
+    const s = loadSave(fakeStorage(stored));
+    expect(s.stepIndex).toBe(3);
+    expect(s.settings).toEqual({
+      reducedMotion: true,
+      textSize: 'large',
+      musicOn: false,
+      highContrast: false,
+    });
+  });
+
+  it('a non-boolean highContrast loads as false', () => {
+    const base = newSave();
+    const stored = JSON.stringify({ ...base, settings: { ...base.settings, highContrast: 'yes' } });
+    expect(loadSave(fakeStorage(stored)).settings.highContrast).toBe(false);
+  });
+
+  it('highContrast true round-trips', () => {
+    const storage = fakeStorage();
+    const base = newSave();
+    writeSave(storage, { ...base, settings: { ...base.settings, highContrast: true } });
+    expect(loadSave(storage).settings.highContrast).toBe(true);
   });
 });

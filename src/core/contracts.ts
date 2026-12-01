@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reducedMotion: false,
   textSize: 'normal',
   musicOn: true,
+  highContrast: false,
 };
 
 /** A fresh save at the first step of the first chapter. */

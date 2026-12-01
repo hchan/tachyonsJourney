@@ -2,7 +2,7 @@
 id: T-0071
 title: Core settings model: add highContrast, pure updateSettings, text scale and reduced-motion resolve
 kind: feature
-status: draft
+status: ready
 chapter: none
 parent: T-0070
 size: M
