@@ -11,7 +11,8 @@ const ENV: NodeJS.ProcessEnv = {
   ...process.env,
   CI_CHECK_CMD: 'test ! -e bad.txt',
   CI_GATE_CMD: 'test ! -e bad.txt',
-  CI_LOG_DIR: join(scratch, 'ci-test-logs'),
+  // Private per file: deleting a shared folder here once removed land.test.ts's bisect worktree mid-run.
+  CI_LOG_DIR: (mkdirSync(scratch, { recursive: true }), mkdtempSync(join(scratch, 'ci-test-logs-merge-'))),
 };
 
 for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'CI_MAIN_BRANCH']) {

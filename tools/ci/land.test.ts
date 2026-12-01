@@ -14,7 +14,8 @@ const ENV = {
   ...inherited,
   CI_CHECK_CMD: 'test ! -e bad.txt',
   CI_GATE_CMD: 'test ! -e bad.txt',
-  CI_LOG_DIR: join(scratch, 'ci-test-logs'),
+  // Private per file: merge-ticket.test.ts runs in parallel and once deleted a shared folder under our bisect.
+  CI_LOG_DIR: (mkdirSync(scratch, { recursive: true }), mkdtempSync(join(scratch, 'ci-test-logs-land-'))),
 };
 
 function git(cwd: string, ...args: string[]): string {
@@ -72,6 +73,7 @@ describe('land', () => {
     return { code: r.status ?? -1, out: r.stdout, err: r.stderr };
   };
   after(() => {
+    rmSync(ENV.CI_LOG_DIR, { recursive: true, force: true });
     for (const d of repos) rmSync(d, { recursive: true, force: true });
   });
 
