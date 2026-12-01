@@ -1,5 +1,10 @@
 // Merge a builder branch into local master, optimistically.
-// Usage: node tools/ci/merge.ts <branch> [--subject "Merge x (T-NNNN)"] [--fix-red] [--allow-test-deletion]
+// Usage: node tools/ci/merge.ts <branch> [--ticket T-NNNN] [--no-check] [--subject "Merge x (T-NNNN)"]
+//        [--fix-red] [--allow-test-deletion]
+// With --ticket the ticket is set to done, the CHANGELOG line (the branch's `Changelog:` commit-body line,
+// else the ticket title) is appended and any tickets/T-new-*.md are renumbered, all inside the one merge
+// commit `Merge <what> (T-NNNN)`. --no-check skips the check/gate (batches). A ticket whose merge was
+// reverted is refused (exit 6) with the `git revert <revert-sha>` to run first.
 // Run from the main checkout, on master, with a clean tree. Never pushes.
 // Exit codes:
 //   0 merged and green
@@ -7,13 +12,25 @@
 //   3 conflict markers in the merge (auto-reverted)
 //   4 the branch deletes tests (refused, nothing changed)
 //   5 another merge holds the lock
+//   6 the ticket's merge was reverted and the revert not yet undone (refused, nothing changed)
 //   7 NEW red: the merge was auto-reverted
 //   9 master was already red (frozen): the merge stays and merging freezes;
 //     or a merge was refused because master is frozen (only --fix-red passes)
-// Env: CI_CHECK_CMD and CI_GATE_CMD override the commands (used by tests).
+// Env: CI_CHECK_CMD and CI_GATE_CMD override the commands (used by tests); CI_LOG_DIR overrides ~/.scratch/ci.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
+import { nextId, parseTicket, renameNew, setStatus } from './ticketfiles.ts';
 
 const CHECK = process.env['CI_CHECK_CMD'] ?? 'corepack pnpm check:post-merge';
 const GATE = process.env['CI_GATE_CMD'] ?? 'corepack pnpm gate';
@@ -25,20 +42,95 @@ function git(...args: string[]): { status: number; out: string } {
   return { status: r.status ?? 1, out: (r.stdout ?? '').trim() };
 }
 
+const LOG_DIR = process.env['CI_LOG_DIR'] ?? join(homedir(), '.scratch', 'ci');
+
+/** Run a check command; its output goes to a log under ~/.scratch/ci/, whose path is printed. */
 function sh(cmd: string): boolean {
-  return spawnSync(cmd, { shell: true, stdio: 'inherit' }).status === 0;
+  mkdirSync(LOG_DIR, { recursive: true });
+  const log = join(LOG_DIR, `merge-${new Date().toISOString().replace(/[:.]/g, '-')}.log`);
+  const fd = openSync(log, 'w');
+  const status = spawnSync(cmd, { shell: true, stdio: ['ignore', fd, fd] }).status;
+  closeSync(fd);
+  console.error(`check ${status === 0 ? 'passed' : 'FAILED'}: log ${log}`);
+  return status === 0;
+}
+
+/** Sha of a `Revert "Merge ... (id)"` commit that nothing has reverted again, or undefined. */
+function pendingRevert(id: string): string | undefined {
+  const log = git('log', '--format=%H %s', '--grep', id, '--fixed-strings').out.split('\n');
+  for (const line of log) {
+    const m = /^([0-9a-f]+) Revert "(.*)"$/.exec(line);
+    if (m?.[2] === undefined || !m[2].startsWith('Merge ') || !m[2].includes(`(${id})`)) continue;
+    return m[1]; // newest first: a later revert-of-revert would have a `Revert "Revert` subject and come first
+  }
+  return undefined;
+}
+
+/** Resolve a CHANGELOG-only conflict by keeping both sides. Returns false when anything else conflicts. */
+function resolveChangelogConflict(): boolean {
+  const files = git('diff', '--name-only', '--diff-filter=U').out.split('\n').filter(Boolean);
+  if (files.length === 0 || files.some((f) => f !== 'CHANGELOG.md')) return false;
+  const text = readFileSync('CHANGELOG.md', 'utf8')
+    .split('\n')
+    .filter((l) => !/^(<<<<<<<|=======|>>>>>>>)( |$)/.test(l))
+    .join('\n');
+  writeFileSync('CHANGELOG.md', text);
+  git('add', 'CHANGELOG.md');
+  return true;
+}
+
+/** Edit the staged merge: ticket done, CHANGELOG line, T-new renumbering. Returns an error or undefined. */
+function landTicket(id: string, pre: string, branch: string): string | undefined {
+  const names = readdirSync('tickets');
+  const file = names.find((n) => n.startsWith(`${id}-`) && n.endsWith('.md'));
+  if (file === undefined) return `no tickets/${id}-*.md in the merge`;
+  const path = join('tickets', file);
+  const ticket = readFileSync(path, 'utf8');
+  writeFileSync(path, setStatus(ticket, 'done'));
+  git('add', path);
+
+  const bodies = git('log', '--format=%B', `${pre}..${branch}`).out.split('\n');
+  const given = bodies.map((l) => /^Changelog:\s*(.+)$/.exec(l)?.[1]).find((x) => x !== undefined);
+  const what = (given ?? parseTicket(ticket).fields['title'] ?? id).trim();
+  const line = what.includes(id) ? `- ${what}` : `- ${what} (${id})`;
+  let log = existsSync('CHANGELOG.md') ? readFileSync('CHANGELOG.md', 'utf8') : '# Changelog\n';
+  if (!log.includes(line)) log = `${log.endsWith('\n') ? log : `${log}\n`}${line}\n`;
+  writeFileSync('CHANGELOG.md', log);
+  git('add', 'CHANGELOG.md');
+
+  const added = git('diff', '--cached', '--name-only', '--diff-filter=A', 'HEAD').out.split('\n');
+  for (const p of added.filter((x) => /^tickets\/T-new-[^/]+\.md$/.test(x))) {
+    const nid = nextId(readdirSync('tickets'));
+    const r = renameNew(p.slice('tickets/'.length), readFileSync(p, 'utf8'), nid);
+    git('rm', '-q', '-f', p);
+    writeFileSync(join('tickets', r.fileName), r.text);
+    git('add', join('tickets', r.fileName));
+  }
+  return undefined;
 }
 
 function main(): number {
   const argv = process.argv.slice(2);
-  const branch = argv.find((a) => !a.startsWith('--') && argv[argv.indexOf(a) - 1] !== '--subject');
+  const branch = argv.find(
+    (a, i) => !a.startsWith('--') && argv[i - 1] !== '--subject' && argv[i - 1] !== '--ticket',
+  );
   const si = argv.indexOf('--subject');
+  const ti = argv.indexOf('--ticket');
+  const ticketId = ti >= 0 ? argv[ti + 1] : undefined;
+  const noCheck = argv.includes('--no-check');
   const fixRed = argv.includes('--fix-red');
   if (!branch) {
-    console.error('usage: merge.ts <branch> [--subject s] [--fix-red] [--allow-test-deletion]');
+    console.error(
+      'usage: merge.ts <branch> [--ticket T-NNNN] [--no-check] [--subject s] [--fix-red] [--allow-test-deletion]',
+    );
     return 2;
   }
-  const subject = (si >= 0 ? argv[si + 1] : undefined) ?? `Merge ${branch}`;
+  if (ti >= 0 && !/^T-\d{4}$/.test(ticketId ?? '')) {
+    console.error('--ticket needs an id like T-0190');
+    return 2;
+  }
+  let subject = (si >= 0 ? argv[si + 1] : undefined) ?? `Merge ${branch}`;
+  if (ticketId !== undefined && !subject.includes(ticketId)) subject = `${subject} (${ticketId})`;
 
   if (git('symbolic-ref', '--short', 'HEAD').out !== MAIN) {
     console.error(`not on ${MAIN}`);
@@ -68,6 +160,15 @@ function main(): number {
       return 9;
     }
     const pre = git('rev-parse', 'HEAD').out;
+    if (ticketId !== undefined) {
+      const rev = pendingRevert(ticketId);
+      if (rev !== undefined) {
+        console.error(
+          `refused: ${ticketId} was merged and reverted. Undo the revert first, then merge again:\n  git revert ${rev}`,
+        );
+        return 6;
+      }
+    }
 
     if (!argv.includes('--allow-test-deletion')) {
       const del = git('diff', '--diff-filter=D', '--name-only', `${pre}...${branch}`)
@@ -79,16 +180,41 @@ function main(): number {
       }
     }
 
-    if (git('merge', '--no-ff', '-m', subject, branch).status !== 0) {
-      git('merge', '--abort');
-      console.error('merge conflict; aborted');
-      return 2;
+    if (ticketId === undefined) {
+      if (git('merge', '--no-ff', '-m', subject, branch).status !== 0) {
+        git('merge', '--abort');
+        console.error('merge conflict; aborted');
+        return 2;
+      }
+    } else {
+      const m = git('merge', '--no-ff', '--no-commit', branch);
+      if (m.status !== 0 && !resolveChangelogConflict()) {
+        git('merge', '--abort');
+        console.error('merge conflict; aborted');
+        return 2;
+      }
+      const err = landTicket(ticketId, pre, branch);
+      if (err !== undefined) {
+        git('merge', '--abort');
+        console.error(`${err}; aborted`);
+        return 2;
+      }
+      if (git('commit', '-q', '-m', subject).status !== 0) {
+        git('merge', '--abort');
+        console.error('commit failed; aborted');
+        return 2;
+      }
     }
 
     if (git('grep', '-nE', '^(<<<<<<<|>>>>>>>) ').status === 0) {
       console.error('conflict markers found; reverting the merge');
       git('revert', '-m', '1', '--no-edit', 'HEAD');
       return 3;
+    }
+
+    if (noCheck) {
+      console.error('--no-check: merged without a check');
+      return 0;
     }
 
     const riskScript = join(dirname(import.meta.filename), 'risk.ts');
