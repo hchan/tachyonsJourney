@@ -1,6 +1,6 @@
 # Cast
 
-Scope: characters, places and objects of Tachyon's Journey. Source: README.md quotes; art checked by listing `legacy/gimp` and `legacy/android/assets/img/spritemap`. Status: README text exists; nothing is built in the Phaser rewrite, so all rewrite art is `(planned)`. Chapter ids are in [CHAPTERS.md](CHAPTERS.md).
+Scope: characters, places and objects of Tachyon's Journey. Source: README.md quotes; art checked by listing `legacy/gimp` and `legacy/android/assets/img/spritemap`. Status: README text exists; the rewrite has simple orb looks for six cast ids in `src/three/cast/castLooks.ts` (`tachyon`, `tera`, `harry`, `helen`, `garry`, `garry-green`); every other character has no cast id yet and no art `(planned)`. Chapter ids are in [CHAPTERS.md](CHAPTERS.md).
 
 ## Characters
 
@@ -11,8 +11,8 @@ Scope: characters, places and objects of Tachyon's Journey. Source: README.md qu
 | Harry the Hydrogen | Groom; hydrogen particle, starts at the north in the ch02 game | ch02 | "Coming through!"; "We're getting married!"; "Come along, we'll show you". Excited, welcoming | Legacy code only (`HydrogenSprite.java`, `HydrogenPairSprite.java`); no image asset. Rewrite art `(planned)` |
 | Helen the Hydrogen | Bride; hydrogen particle, starts at the west in the ch02 game | ch02 | "Yipeeee!". Cheerful | As Harry. `(planned)` |
 | Garry the Gamma Ray / Green Light | Newborn from fusion, "just another kid" with a lot of energy; becomes green light; gives his energy to Donum's plants | ch03, ch04, ch05, ch06 | "Thanks, I didn't think it was going to be that tough!"; "Try to keep keep up if you can ;)"; "I'd love to see organic life". Adventurous, persistent, teasing; ends in a "transformation in a circle of life" | None. `(planned)` |
-| Molly the mammal | Small mammal; carries an acorn home, helped by Tachyon along the evolution to humans | ch08 | No spoken lines in README | None. `(planned)` |
-| Einstein (Albert) | Scientist who theorised the universe was not static; his "greatest blunder" was correct | ch09 (mentioned in ch11) | No spoken lines; narrated | None. `(planned)` |
+| Molly the mammal | Small mammal; carries an acorn home, helped by Tachyon along the evolution to humans | ch08 | No spoken lines in README | No cast id yet. `(planned)` |
+| Einstein (Albert) | Scientist who theorised the universe was not static; his "greatest blunder" was correct | ch09 (mentioned in ch11) | No spoken lines; narrated | No cast id yet. `(planned)` |
 | Ingrid the Infrared | Announced in the README intro, never appears in any chapter; planned for chapter 10 | ch10 `(planned)` | No lines. Concept (draft): redshift companion. Awaiting owner approval (T-0040) | None. `(planned)` |
 
 ## Places and objects

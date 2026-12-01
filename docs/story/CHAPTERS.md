@@ -1,25 +1,25 @@
 # Chapters
 
-Scope: the 12 chapter slots of Tachyon's Journey: stable id, display number, era, mission, game, science topic, cast, mini-game family. Source: README.md (story spec), TODO.txt. Status: only README text exists; no chapter is built in the Phaser rewrite yet, so every game is `(planned)`.
+Scope: the 12 chapter slots of Tachyon's Journey: stable id, display number, era, mission, game, science topic, cast, mini-game family. Source: README.md (story spec), `src/story/chapters/` (data on this branch). Status: chapters 1 to 9, 11 and 12 are built and wired (story beats, fact cards, mini-game and art in data; status `draft` in data means the text awaits owner review); chapter 10 is a typed placeholder.
 
 Ids use the format `chNN-slug`, where NN is the display number in README. Ids are stable and never reused. Display numbers come from registry order (`src/story/chapters/index.ts`), so they can change if chapters are reordered; the id does not.
 
 Mini-game families: dodge, tap-sync, platformer, zone-hold, colour-pick, timing-ring, ratio-mixer, follow-string. A mechanic used by several chapters repeats the family.
 
-| Id | Title | Era / time | Mission | Game | Science topic | Cast | Family | Status |
-|---|---|---|---|---|---|---|---|---|
-| `ch01-she-said-yes` | She said Yes | One Planck time after the Big Bang | Keep the Girl Tachyon in range | Spin game in the singularity, then dodge the hot clumps while keeping up with her | Big Bang, singularity, linked spins | Tachyon, Girl Tachyon | spin-pair, dodge | README text exists / game planned |
-| `ch02-lost-and-alone` | Lost and all alone | 200 million years after the Big Bang | Help Harry and Helen fuse | Tap both hydrogens (Harry from north, Helen from west) at about the same time so they collide in the centre | Nuclear fusion, birth of stars | Tachyon, Harry, Helen | tap-sync | README text exists / game planned |
-| `ch03-birth-of-gamma-ray` | The birth of the Incredible Hulk ... I mean Gamma Ray | Inside the first star | Help Garry escape home into the vacuum | Jump upwards through a window in each moving platform | Gamma rays, energy of fusion | Tachyon, Garry | platformer | README text exists / game planned |
-| `ch04-escape-into-the-vacuum` | The Escape into the Vacuum of the Universe | 250 million years after the Big Bang | Find Garry among the escaped particles | Identify Garry by his wavelength (green) | Photon energy, visible spectrum | Tachyon, Garry | colour-pick | README text exists / game planned |
-| `ch05-goldilocks-zone` | The Goldilocks Zone | Early stars and planets | Find a planet in the Goldilocks Zone | Move left and right between the heat of the sun and the cold of space | Habitable zone, liquid water | Tachyon, Garry | zone-hold | README text exists / game planned |
-| `ch06-circle-of-life` | The circle of life | About 3 billion years in the Donum system | Escape the horizon of the black hole | Tap at the furthest point of the ellipse to break free | Photosynthesis, supernova, black holes, escape speed | Tachyon, Garry, Donum | timing-ring | README text exists / game planned |
-| `ch07-a-planet-called-earth` | A planet called Earth | Early Solar System (Milky Way, Sun) | Push Earth into the Goldilocks Zone | Use Tachyon's momentum to push Earth into the zone | Momentum, habitable zone | Tachyon | zone-hold (tentative; README gives no mechanic) | README text exists / game planned |
-| `ch08-dinosaurs-to-mammals` | From Dinosaurs to mammals | Earth, dinosaurs to early mammals | Carry an acorn from the Acorn tree to her home | Jumping game | Extinctions, evolution, mammals | Tachyon, Molly | platformer | README text exists / game planned |
-| `ch09-smartest-man` | The smartest man in Earth's History | Early 20th century Earth | Add a Mysterious Force of Gravity and one of Expansion until Einstein is content | Mix a 5 : 14 ratio of gravity to expansion | Relativity, E=mc2, expanding universe, dark matter and dark energy | Tachyon, Einstein | ratio-mixer | README text exists / game planned |
-| `ch10-the-runaway-galaxies` | The Runaway Galaxies (working title) | Not decided | Not decided | Not decided | Hubble, redshift, expanding universe | Ingrid the Infrared | not decided | planned: missing from README; draft concept "The Runaway Galaxies" (Hubble, redshift, Ingrid the Infrared) awaiting owner approval, tracked in T-0040 |
-| `ch11-war-within-the-universe` | The War Within The Universe - Dark Matter vs Dark Energy | Earth year 2015 onward | Reach the furthest star and see what is beyond | Navigate past asteroids to the furthest star | Dark matter, dark energy, Big Crunch, Big Freeze | Tachyon | dodge | README text exists / game planned |
-| `ch12-you-found-me` | You Found Me | Many centillion years later | Follow the string | Progress through a summary of all friends met (a history of the journey) | Phase transition, cosmic strings, wormholes | Tachyon, Girl Tachyon (Tera), wormhole | follow-string | README text exists / game planned |
+| Id | Title | Era / time | Mission | Game | Science topic | Cast | Family | Status | Art (backdrop; cast ids) |
+|---|---|---|---|---|---|---|---|---|---|
+| `ch01-she-said-yes` | She Said Yes | The very start of the universe | Keep the Girl Tachyon in range | Spin game in the singularity, then dodge the hot clumps while keeping up with her | Big Bang, singularity, linked spins | Tachyon, Girl Tachyon | spin-pair, dodge | built and wired | `bigbang-glow`; `tachyon`, `tera` |
+| `ch02-lost-and-alone` | Lost and All Alone | 200 million years after the Big Bang | Help Harry and Helen fuse at their wedding | Tap slow Harry first, then Helen a moment later, so they meet in the middle | Nuclear fusion, birth of stars | Tachyon, Harry, Helen | tap-sync | built and wired | `nebula`; `tachyon`, `harry`, `helen` |
+| `ch03-birth-of-gamma-ray` | The Birth of a Big Green ... I Mean Gamma Ray | A younger star, billions of years after the first ones | Help Garry escape home and into the vacuum | Jump upwards through a window in each moving platform | Gamma rays, energy of fusion | Tachyon, Garry | platformer | built and wired | `star-core`; `tachyon`, `garry` |
+| `ch04-escape-into-the-vacuum` | The Escape into the Vacuum of the Universe | A younger star, billions of years after the first ones | Find Garry among the escaped particles | Pick Garry out by his colour: green | Photon energy, visible spectrum | Tachyon, Garry | colour-pick | built and wired | `galaxies`; `tachyon`, `garry-green` |
+| `ch05-goldilocks-zone` | The Goldilocks Zone | Early stars and planets | Find a planet in the Goldilocks Zone | Move left and right between the heat of the star and the cold of space (zone mode `hold`) | Habitable zone, liquid water | Tachyon, Garry | zone-hold | built and wired | `galaxies`; `tachyon`, `garry-green` |
+| `ch06-circle-of-life` | The circle of life | About 3 billion years in the Donum system | Swing away before the black hole's horizon | Tap when Tachyon is as far out as his oval path goes, to swing free | Photosynthesis, supernova, black holes, escape speed | Tachyon, Garry, Donum | timing-ring | built and wired | `planet`; `tachyon`, `garry-green` |
+| `ch07-a-planet-called-earth` | A planet called Earth | Early Solar System | Push Earth into the Goldilocks Zone | Drag back and let go to nudge Earth with Tachyon's momentum (zone mode `push`) | Momentum, habitable zone | Tachyon | zone-hold | built and wired | `planet`; `tachyon` |
+| `ch08-dinosaurs-to-mammals` | From dinosaurs to mammals | Earth, dinosaurs to early mammals | Help Molly carry an acorn from the Acorn tree to her home | Jumping game | Extinctions, evolution, mammals | Tachyon, Molly | platformer | built and wired | `planet`; `tachyon` (Molly has no cast id yet) |
+| `ch09-smartest-man` | One of Earth's greatest scientists | Late 1800s to 1930s, Earth | Mix pull and push until the meter balances | Mix 2 dark matter for every 5 dark energy, then press Mix it (2 : 5) | Relativity, E=mc2, expanding universe, dark matter and dark energy | Tachyon, Einstein | ratio-mixer | built and wired | `planet`; `tachyon` (Einstein has no cast id yet) |
+| `ch10-the-runaway-galaxies` | The Runaway Galaxies (working title) | Not decided | Not decided | Placeholder game: press Continue | Hubble, redshift, expanding universe | Ingrid the Infrared `(planned)` | placeholder | placeholder: awaiting owner approval (T-0040) | none |
+| `ch11-war-within-the-universe` | The War Within The Universe | Earth year 1998 onward | Reach a very distant star and see what is beyond | Steer past asteroids to the distant star | Dark matter, dark energy, how the universe might end | Tachyon | dodge | built and wired | `galaxies`; `tachyon` |
+| `ch12-you-found-me` | You Found Me | An unimaginably long time later | Follow the string back to where it all began | Follow the glowing string past every friend met, then the wormhole set piece | Phase transition, cosmic strings, wormholes | Tachyon, Girl Tachyon (Tera), wormhole | follow-string | built and wired | `bigbang-glow`; `tachyon`, `tera` |
 
 ## Mini-game families in use
 
@@ -29,26 +29,19 @@ Mini-game families: dodge, tap-sync, platformer, zone-hold, colour-pick, timing-
 | dodge | ch01, ch11 | Steer past asteroids toward a goal |
 | tap-sync | ch02 | Tap two things at about the same time |
 | platformer | ch03, ch08 | Jump through moving gaps; carry an acorn |
-| colour-pick | ch04 | Pick the green particle by wavelength |
-| zone-hold | ch05, ch07 | Stay in or push into the habitable band |
+| colour-pick | ch04 | Pick the green particle by colour |
+| zone-hold | ch05, ch07 | Stay in (`hold`, ch05) or push Earth into (`push`, ch07) the habitable band |
 | timing-ring | ch06 | Tap at the right point on an orbit |
-| ratio-mixer | ch09 | Mix two forces to a target ratio |
+| ratio-mixer | ch09 | Mix dark matter and dark energy to 2 : 5 |
 | follow-string | ch12 | Follow a string through the journey history |
 
-Each family is one shared `MiniGameScene` implementation `(planned)`, configured per chapter in data.
+Each family is one shared `MiniGameScene` implementation in `src/game/minigames`, configured per chapter in data. The chapter 10 placeholder uses a `PlaceholderMiniGame`.
 
 ## Notes
 
 - README skips chapter 10 (it goes from Chapter 9 to Chapter 11). The `ch10` row above is a placeholder: Ingrid the Infrared is announced in the README intro but never appears. The registry keeps chapter 10 as a typed placeholder until the owner approves the story (T-0040).
 - `ch12-you-found-me` is the canonical ending: the Phase Transition ending.
-- Five endings are planned: Big Freeze, Big Crunch, Big Rip, Phase Transition (canonical), No End to the Universe. They come from the README TODO (player choices decide how the universe ends) and are described elsewhere (planned doc `docs/story/ENDINGS.md`). TODO.txt still lists only three (Big Crunch, Big Rip, Big Freeze).
-- Chapter 11 as written concludes with the Big Freeze; the choice mechanic is `(planned)`.
-- The story text still contains science errors, tracked in T-0041. They are not fixed here. Topics:
-  - photon escape time
-  - black hole from a Sun-like star
-  - Homo erectus
-  - extinction count
-  - Einstein and the cosmological constant
-  - dark matter and energy shares
-  - the 2015 "war" wording
-  - absolute zero and the centre of the universe
+- Five endings exist as written data in `src/story/endings.ts`: Big Freeze, Big Crunch, Big Rip, Phase Transition (canonical), No End to the Universe. See [ENDINGS.md](ENDINGS.md). TODO.txt still lists only three (Big Crunch, Big Rip, Big Freeze).
+- Chapter 11 as written ends with the question of how the universe might end; the in-game choice that picks an ending is `(planned)` (T-0445).
+- Art ids come from `BACKDROP_IDS` in `src/three/stages/backdrops.ts` and `CAST_IDS` in `src/three/cast/castLooks.ts`. Molly and Einstein have no cast id yet, so ch08 and ch09 show Tachyon alone.
+- Earlier science errors in the story text (T-0041) have been fixed and are no longer listed here. Science claims carry a tag (established, best-idea or what-if) in the chapter data.

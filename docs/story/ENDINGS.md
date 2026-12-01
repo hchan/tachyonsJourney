@@ -1,6 +1,6 @@
 # Endings
 
-Scope: the five ways the game can end, which one is canonical, how the game picks one, and how each is labelled for science. Source of truth: `src/story/endings.ts`, `ENDING_IDS` and `CANONICAL_ENDING` in `src/story/types.ts`, `src/game/scenes/EndingScene.ts`. Status: current for the data and the canonical ending; the choice mechanic and the other four texts are planned (T-0055). Open owner decisions are marked **Open**.
+Scope: the five ways the game can end, which one is canonical, how the game picks one, and how each is labelled for science. Source of truth: `src/story/endings.ts`, `ENDING_IDS` and `CANONICAL_ENDING` in `src/story/types.ts`, `src/game/scenes/EndingScene.ts`. Status: all five endings are `written` in data; the data and the chapter 12 fate-choice panel exist, but the in-game wiring of the choice into the flow is planned (T-0445). Open owner decisions are marked **Open**.
 
 ## The five endings
 
@@ -9,12 +9,12 @@ The list comes from the README TODO ("give MULTIPLE choices for Tachyon, each wi
 | Id | Title | Text status | Data tag | Science row | Tone of the current text |
 |---|---|---|---|---|---|
 | `phase-transition` | The Phase Transition | `written` (canonical) | `what-if` | SN-035, SN-036, SN-037 | Tachyon follows a string to Tera; a wormhole to a new universe |
-| `big-freeze` | The Big Freeze | `draft` | `what-if` | SN-033 (`best-idea`) | Stars rest one by one; Tachyon remembers every friend |
-| `big-crunch` | The Big Crunch | `draft` | `what-if` | SN-032 | The universe gathers together again; a fresh start |
-| `big-rip` | The Big Rip | `draft` | `what-if` | SN-034 | Galaxies drift apart; Tachyon waves and keeps exploring |
-| `no-end` | No End to the Universe | `draft` | `what-if` | none yet | The universe keeps going, new stars and friends |
+| `big-freeze` | The Big Freeze | `written` | `what-if` | SN-033 (`best-idea`) | Stars rest one by one; Tachyon remembers every friend |
+| `big-crunch` | The Big Crunch | `written` | `what-if` | SN-032 | The universe gathers together again; a fresh start |
+| `big-rip` | The Big Rip | `written` | `what-if` | SN-034 | Galaxies drift apart; Tachyon waves and keeps exploring |
+| `no-end` | No End to the Universe | `written` | `what-if` | none yet | The universe keeps going, new stars and friends |
 
-Each ending has a title, credits-style `lines`, and a short honest `note` on the real science. Draft text is placeholder until T-0055 and owner review.
+Each ending has a title, credits-style `lines`, and a short honest `note` on the real science. All five texts are `written` (T-0411) and still await owner review.
 
 ## Canonical ending
 
@@ -28,6 +28,13 @@ Each ending has a title, credits-style `lines`, and a short honest `note` on the
 4. `EndingScene` shows the title, lines and note as DOM text (no animation) with a "Back to title" button.
 
 Nothing in the game sets a non-canonical ending yet.
+
+## What exists for the choice
+
+- `src/story/endingChoices.ts`: the chapter 12 "fate" questions (`q1`, `q2`), each option with a `what-if` teach card, and `resolveFateChoice()`. Phase Transition is first in every list and is the fallback.
+- `src/core/endingPath.ts`: `pick`, the found-endings list (`addFound`, `foundSummary`) and save rewind.
+- `src/game/ui/EndingChoicePanel.ts`: the DOM panel for one question. No score, no timer, no wrong answer.
+- Wiring the panel and the found list into the game flow is `(planned)` (T-0445).
 
 ## How an ending will be chosen (planned, T-0055)
 
