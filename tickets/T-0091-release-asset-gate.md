@@ -2,7 +2,7 @@
 id: T-0091
 title: Pages deploy refuses any shipped asset without a cleared licence row
 kind: ci
-status: review
+status: done
 chapter: none
 parent: T-0090
 size: S

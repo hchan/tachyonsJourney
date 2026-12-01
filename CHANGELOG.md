@@ -69,3 +69,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Title heading no longer pulses down to 8px
 - Lazy GLB loader with disposal tracking
 - GLB loader review fixes
+- Release asset gate: only cleared assets ship
