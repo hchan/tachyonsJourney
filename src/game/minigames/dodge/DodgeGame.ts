@@ -68,7 +68,6 @@ export class DodgeGame extends MiniGameScene {
   }
 
   protected build(): void {
-    this.cfg = configFor(variantFor(this.miniInit.spec.id), this.miniInit.difficulty);
     this.gfx = this.add.graphics();
     this.buildDom();
     this.bindInput();
@@ -76,6 +75,8 @@ export class DodgeGame extends MiniGameScene {
   }
 
   protected resetAttempt(): void {
+    // Re-read the difficulty: "Try it easier" switches it between attempts.
+    this.cfg = configFor(variantFor(this.miniInit.spec.id), this.miniInit.difficulty);
     this.rng = mulberry32(this.miniInit.seed + this.failedAttempts);
     this.state = newDodge();
     this.player = { x: 200, y: DODGE_PLAY_H / 2 };

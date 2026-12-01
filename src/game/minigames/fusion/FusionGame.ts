@@ -134,6 +134,9 @@ export class FusionGame extends MiniGameScene {
   }
 
   protected resetAttempt(): void {
+    // "Try it easier" switches difficulty between attempts: take the wider window.
+    if (this.state.difficulty !== this.miniInit.difficulty)
+      this.state = { ...this.state, difficulty: this.miniInit.difficulty };
     if (!this.actors || this.state.status !== 'missed') return;
     this.state = retry(this.state);
     this.actors.harry.reset();

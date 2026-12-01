@@ -12,17 +12,37 @@ const spec: MiniGameSpec = {
 
 describe('panelState', () => {
   it('shows nothing before a miss', () => {
-    expect(panelState(0, false)).toEqual({ showHint: false, showRetry: false, showSkip: false });
+    expect(panelState(0, false)).toEqual({
+      showHint: false,
+      showRetry: false,
+      showSkip: false,
+      showEasier: false,
+    });
   });
   it('shows hint and retry after one miss', () => {
-    expect(panelState(1, false)).toEqual({ showHint: true, showRetry: true, showSkip: false });
+    expect(panelState(1, false)).toEqual({
+      showHint: true,
+      showRetry: true,
+      showSkip: false,
+      showEasier: true,
+    });
   });
   it('adds skip from two misses', () => {
-    expect(panelState(2, false)).toEqual({ showHint: true, showRetry: true, showSkip: true });
+    expect(panelState(2, false)).toEqual({
+      showHint: true,
+      showRetry: true,
+      showSkip: true,
+      showEasier: true,
+    });
     expect(panelState(3, false).showSkip).toBe(true);
   });
   it('hides everything once finished', () => {
-    expect(panelState(3, true)).toEqual({ showHint: false, showRetry: false, showSkip: false });
+    expect(panelState(3, true)).toEqual({
+      showHint: false,
+      showRetry: false,
+      showSkip: false,
+      showEasier: false,
+    });
   });
 });
 
@@ -44,10 +64,18 @@ describe('buildAttemptPanel', () => {
   const doc = {
     createElement: (tag: string) => {
       const el: Fake = {
-        tag, textContent: '', hidden: false, style: {}, kids: [],
+        tag,
+        textContent: '',
+        hidden: false,
+        style: {},
+        kids: [],
         setAttribute() {},
-        appendChild(c) { el.kids.push(c); },
-        addEventListener(_, f) { el.click = f; },
+        appendChild(c) {
+          el.kids.push(c);
+        },
+        addEventListener(_, f) {
+          el.click = f;
+        },
       };
       made.push(el);
       return el;
@@ -57,14 +85,24 @@ describe('buildAttemptPanel', () => {
   it('builds kind DOM text, wires buttons and reveals parts by attempts', () => {
     const onRetry = vi.fn();
     const onSkip = vi.fn();
-    const panel = buildAttemptPanel(doc, spec, { onRetry, onSkip });
+    const onEasier = vi.fn();
+    const panel = buildAttemptPanel(doc, spec, { onRetry, onSkip, onEasier });
     const texts = made.map((m) => m.textContent);
     expect(texts).toContain('Nearly! Have another go.');
     expect(texts).toContain('Gently');
     expect(texts).toContain('Try again');
     expect(texts).toContain('Skip for now');
+    expect(texts).toContain('Try it easier');
     expect(texts.join(' ')).not.toMatch(/fail|lose|game over/i);
 
+    panel.update(0, false);
+    expect(panel.easier.hidden).toBe(true);
+    panel.update(1, false);
+    expect(panel.easier.hidden).toBe(false);
+    panel.setGentle(true);
+    panel.update(1, false);
+    expect(panel.easier.hidden).toBe(true);
+    panel.setGentle(false);
     panel.update(1, false);
     expect(panel.retry.hidden).toBe(false);
     expect(panel.skip.hidden).toBe(true);
@@ -75,6 +113,8 @@ describe('buildAttemptPanel', () => {
 
     (panel.retry as unknown as Fake).click?.();
     (panel.skip as unknown as Fake).click?.();
+    (panel.easier as unknown as Fake).click?.();
+    expect(onEasier).toHaveBeenCalledOnce();
     expect(onRetry).toHaveBeenCalledOnce();
     expect(onSkip).toHaveBeenCalledOnce();
   });

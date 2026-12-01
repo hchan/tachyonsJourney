@@ -6,23 +6,35 @@ export interface PanelState {
   readonly showHint: boolean;
   readonly showRetry: boolean;
   readonly showSkip: boolean;
+  readonly showEasier: boolean;
 }
 
-/** Hint and retry from the first miss, skip from the second, nothing once finished. */
+/** Hint, retry and try-it-easier from the first miss, skip from the second, nothing once finished. */
 export function panelState(failedAttempts: number, finished: boolean): PanelState {
-  if (finished || failedAttempts < 1) return { showHint: false, showRetry: false, showSkip: false };
-  return { showHint: true, showRetry: true, showSkip: skipOffered(failedAttempts) };
+  if (finished || failedAttempts < 1)
+    return { showHint: false, showRetry: false, showSkip: false, showEasier: false };
+  return {
+    showHint: true,
+    showRetry: true,
+    showSkip: skipOffered(failedAttempts),
+    showEasier: true,
+  };
 }
 
 export interface AttemptPanelHandlers {
   readonly onRetry: () => void;
   readonly onSkip: () => void;
+  /** The child chose the gentler setting; the caller retries on 'gentle'. */
+  readonly onEasier: () => void;
 }
 
 export interface AttemptPanel {
   readonly root: HTMLElement;
   readonly retry: HTMLButtonElement;
   readonly skip: HTMLButtonElement;
+  readonly easier: HTMLButtonElement;
+  /** Hides the easier button once the game is already gentle. */
+  setGentle(gentle: boolean): void;
   /** Shows or hides the parts for the current attempt count. */
   update(failedAttempts: number, finished: boolean): void;
 }
@@ -51,18 +63,30 @@ export function buildAttemptPanel(
   skip.textContent = 'Skip for now';
   skip.style.cssText = 'font:inherit;padding:8px 20px;pointer-events:auto;';
   skip.addEventListener('click', handlers.onSkip);
-  for (const el of [kind, hint, retry, skip]) root.appendChild(el);
+  const easier = doc.createElement('button');
+  easier.type = 'button';
+  easier.textContent = 'Try it easier';
+  easier.style.cssText = 'font:inherit;padding:8px 20px;pointer-events:auto;';
+  easier.addEventListener('click', handlers.onEasier);
+  let gentle = false;
+  for (const el of [kind, hint, retry, easier, skip]) root.appendChild(el);
 
   return {
     root,
     retry,
     skip,
+    easier,
+    setGentle(value) {
+      gentle = value;
+      if (gentle) easier.hidden = true;
+    },
     update(failedAttempts, finished) {
       const s = panelState(failedAttempts, finished);
       root.hidden = !(s.showHint || s.showRetry || s.showSkip);
       hint.hidden = !s.showHint;
       retry.hidden = !s.showRetry;
       skip.hidden = !s.showSkip;
+      easier.hidden = gentle || !s.showEasier;
     },
   };
 }

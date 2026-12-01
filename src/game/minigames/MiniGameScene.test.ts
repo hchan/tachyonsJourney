@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit, MiniGameResult, MiniGameSpec } from '../../story/types';
 
 vi.mock('phaser', () => ({
@@ -19,7 +19,13 @@ const spec: MiniGameSpec = {
   howToPlay: 'Tap it',
   hint: 'Gently',
 };
-const init = { chapterId: 'ch02-lost-and-alone', spec, difficulty: 'normal', reducedMotion: false, seed: 1 } as MiniGameInit;
+const init = {
+  chapterId: 'ch02-lost-and-alone',
+  spec,
+  difficulty: 'normal',
+  reducedMotion: false,
+  seed: 1,
+} as MiniGameInit;
 
 function make() {
   const results: MiniGameResult[] = [];
@@ -47,7 +53,12 @@ describe('MiniGameFlow', () => {
     expect(flow.skipAvailable).toBe(true);
     expect(flow.skip()).toBe(true);
     expect(results).toEqual([
-      { chapterId: 'ch02-lost-and-alone', miniGameId: 'demo', outcome: 'skipped', failedAttempts: 2 },
+      {
+        chapterId: 'ch02-lost-and-alone',
+        miniGameId: 'demo',
+        outcome: 'skipped',
+        failedAttempts: 2,
+      },
     ]);
   });
 
@@ -88,7 +99,7 @@ describe('mountOverlay pointer-events', () => {
     expect(read('./timing/TimingRingGame.ts')).not.toMatch(/style\.pointerEvents/);
     expect(read('./ratio/RatioMixerGame.ts')).not.toMatch(/style\.pointerEvents/);
     const panel = read('./attemptPanel.ts');
-    expect(panel.match(/padding:8px 20px;pointer-events:auto/g)).toHaveLength(2);
+    expect(panel.match(/padding:8px 20px;pointer-events:auto/g)).toHaveLength(3);
     expect(panel).toMatch(/overflow:auto/);
     expect(panel).toMatch(/box-sizing:border-box/);
   });
@@ -97,7 +108,11 @@ describe('mountOverlay pointer-events', () => {
 describe('sound cue events', () => {
   function cued() {
     const cues: string[] = [];
-    const flow = new MiniGameFlow(init, () => {}, (id) => cues.push(id));
+    const flow = new MiniGameFlow(
+      init,
+      () => {},
+      (id) => cues.push(id),
+    );
     return { cues, flow };
   }
 
@@ -142,7 +157,10 @@ describe('sound cue events', () => {
     scene.fail();
     scene.win();
     scene.win();
-    expect(emitted).toEqual([[SOUND_CUE_EVENT, 'fail'], [SOUND_CUE_EVENT, 'success']]);
+    expect(emitted).toEqual([
+      [SOUND_CUE_EVENT, 'fail'],
+      [SOUND_CUE_EVENT, 'success'],
+    ]);
   });
 });
 
@@ -170,5 +188,66 @@ describe('reduced motion source', () => {
     const { REGISTRY_REDUCED_MOTION } = await import('../shell');
     const { REGISTRY_REDUCED_MOTION_KEY } = await import('./MiniGameScene');
     expect(REGISTRY_REDUCED_MOTION_KEY).toBe(REGISTRY_REDUCED_MOTION);
+  });
+});
+
+describe('try it easier', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('a miss mounts the panel with the button; clicking it retries on gentle; shutdown removes it', () => {
+    const buttons: Record<string, () => void> = {};
+    const mk = (tag: string) => {
+      const el: Record<string, unknown> = {
+        tag,
+        hidden: false,
+        style: {},
+        textContent: '',
+        focus: () => {},
+        setAttribute() {},
+        appendChild() {},
+        remove: () => {
+          el.removed = true;
+        },
+      };
+      el.addEventListener = (_: string, f: () => void) => {
+        buttons[el.textContent as string] = f;
+      };
+      return el;
+    };
+    vi.stubGlobal('document', { createElement: mk });
+    vi.stubGlobal('window', {});
+    const resets: string[] = [];
+    let shutdown: (() => void) | undefined;
+    class Probe extends (MiniGameScene as unknown as new () => Record<string, unknown>) {
+      resetAttempt(): void {
+        resets.push((this as unknown as { miniInit: MiniGameInit }).miniInit.difficulty);
+      }
+    }
+    const scene = Object.assign(new Probe(), {
+      game: { events: { emit: () => {} }, canvas: {}, scale: {} },
+      events: {
+        once: (e: string, f: () => void) => {
+          if (e === 'shutdown') shutdown = f;
+        },
+        off: () => {},
+        emit: () => {},
+      },
+      registry: { get: () => undefined },
+      time: { removeAllEvents: () => {} },
+      tweens: { killAll: () => {} },
+    }) as unknown as {
+      init(d: unknown): void;
+      missed(): void;
+      miniInit: MiniGameInit;
+      panel: { easier: { hidden: boolean; removed?: boolean }; root: { removed?: boolean } };
+    };
+    scene.init({ init });
+    scene.missed();
+    expect(scene.panel.easier.hidden).toBe(false);
+    buttons['Try it easier']?.();
+    expect(scene.miniInit.difficulty).toBe('gentle');
+    expect(resets).toEqual(['gentle']);
+    expect(scene.panel.easier.hidden).toBe(true);
+    shutdown?.();
+    expect(scene.panel.root.removed).toBe(true);
   });
 });

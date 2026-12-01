@@ -130,3 +130,14 @@ describe('FusionGame on MiniGameScene', () => {
     }
   });
 });
+
+describe('FusionGame Try it easier', () => {
+  it('widens the fuse window after the child chooses it', () => {
+    start();
+    attempt(0);
+    const st = (): { difficulty: string } => (h.scene as unknown as { state: { difficulty: string } }).state;
+    expect(st().difficulty).toBe('normal');
+    h.click(h.panelButton('Try it easier'));
+    expect(st().difficulty).toBe('gentle');
+  });
+});

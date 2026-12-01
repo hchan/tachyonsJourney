@@ -165,7 +165,7 @@ export class ZoneBandGame extends MiniGameScene {
   }
 
   protected resetAttempt(): void {
-    this.zone = newZone(this.zone.config);
+    this.zone = newZone(zoneConfig(this.mode, this.miniInit.difficulty));
     this.failed = false;
     this.say(zoneHint(this.zone));
   }
