@@ -76,6 +76,9 @@ export interface CanvasStyleLike {
 
 export interface CanvasLike {
   readonly style: CanvasStyleLike;
+  /** Present on a real canvas; the host listens for WebGL context loss through it. */
+  addEventListener?(type: string, listener: (event: { preventDefault(): void }) => void): void;
+  removeEventListener?(type: string, listener: (event: { preventDefault(): void }) => void): void;
 }
 
 /** The part of `THREE.WebGLRenderer` the host uses. */
@@ -165,6 +168,7 @@ export class ThreeHost {
   private sinceRender = 0;
   private renderDue = true;
   private destroyed = false;
+  private contextLost = false;
   private lastSizeKey = '';
   private size = { width: 0, height: 0 };
   private readonly sceneHooks = new Map<ThreeStage, { events: OnceEmitterLike; fn: () => void }>();
@@ -183,6 +187,8 @@ export class ThreeHost {
     style.pointerEvents = 'none';
     style.visibility = 'hidden';
     view.attach(this.renderer.domElement);
+    this.renderer.domElement.addEventListener?.('webglcontextlost', this.onContextLost);
+    this.renderer.domElement.addEventListener?.('webglcontextrestored', this.onContextRestored);
 
     game.events.on(GameEvent.PostStep, this.onStep);
     game.events.on(GameEvent.Hidden, this.onHidden);
@@ -219,6 +225,11 @@ export class ThreeHost {
     }
   }
 
+  /** True between `webglcontextlost` and `webglcontextrestored`; nothing renders then. */
+  get isContextLost(): boolean {
+    return this.contextLost;
+  }
+
   get isDestroyed(): boolean {
     return this.destroyed;
   }
@@ -236,7 +247,7 @@ export class ThreeHost {
     this.stage = stage;
     this.renderDue = true;
     stage.resize(this.size.width, this.size.height);
-    this.renderer.domElement.style.visibility = 'visible';
+    if (!this.contextLost) this.renderer.domElement.style.visibility = 'visible';
   }
 
   /**
@@ -301,6 +312,8 @@ export class ThreeHost {
     this.game.events.off(GameEvent.Destroy, this.onGameDestroy);
     this.game.scale.off(ScaleEvent.Resize, this.onResize);
     this.game.scale.off(ScaleEvent.OrientationChange, this.onResize);
+    this.renderer.domElement.removeEventListener?.('webglcontextlost', this.onContextLost);
+    this.renderer.domElement.removeEventListener?.('webglcontextrestored', this.onContextRestored);
     this.view.detach(this.renderer.domElement);
     this.renderer.forceContextLoss?.();
     this.renderer.dispose();
@@ -313,7 +326,7 @@ export class ThreeHost {
   /** Phaser's `poststep` passes `(time, delta)` in ms. */
   private readonly onStep = (time: unknown, delta: unknown): void => {
     const stage = this.stage;
-    if (this.paused || this.occluders.size > 0 || !stage) return;
+    if (this.paused || this.contextLost || this.occluders.size > 0 || !stage) return;
     const dt = typeof delta === 'number' ? delta : 0;
     // Elapsed time drives the cap; motion uses the `time` argument, never a frame count.
     this.sinceRender += dt;
@@ -323,6 +336,20 @@ export class ThreeHost {
     this.renderDue = false;
     stage.update(typeof time === 'number' ? time : 0, dt);
     this.renderer.render(stage.scene, stage.camera);
+  };
+
+  /** preventDefault tells the browser we want `webglcontextrestored` to fire. */
+  private readonly onContextLost = (event: { preventDefault(): void }): void => {
+    event.preventDefault();
+    this.contextLost = true;
+    this.renderer.domElement.style.visibility = 'hidden';
+  };
+
+  /** three re-initialises its GL state and re-uploads resources itself; we show and draw again. */
+  private readonly onContextRestored = (): void => {
+    this.contextLost = false;
+    this.renderDue = true;
+    if (this.stage) this.renderer.domElement.style.visibility = 'visible';
   };
 
   private readonly onHidden = (): void => {
