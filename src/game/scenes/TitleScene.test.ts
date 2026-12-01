@@ -4,8 +4,15 @@ vi.mock('phaser', () => ({
   default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown' } } },
 }));
 
-const { titleScale, buildTitleDom, webgl2Available, starField, canContinue, TitleScene } =
-  await import('./TitleScene');
+const {
+  titleScale,
+  buildTitleDom,
+  webgl2Available,
+  starField,
+  canContinue,
+  TitleScene,
+  createTitleController,
+} = await import('./TitleScene');
 
 class FakeEl {
   children: FakeEl[] = [];
@@ -15,7 +22,13 @@ class FakeEl {
   type = '';
   removed = false;
   constructor(readonly tag: string) {}
-  setAttribute(): void {}
+  attrs: Record<string, string> = {};
+  setAttribute(k: string, v: string): void {
+    this.attrs[k] = v;
+  }
+  replaceChildren(...c: FakeEl[]): void {
+    this.children = c;
+  }
   appendChild(c: FakeEl): void {
     this.children.push(c);
   }
@@ -105,7 +118,7 @@ describe('TitleScene', () => {
       localStorage: { getItem: () => null },
     });
     const newGame = vi.fn();
-    const reg: { director?: { newGame: () => void; begin: () => void } } = {};
+    const reg: { director?: Record<string, unknown> } = {};
     const remove = vi.fn();
     const scene = new TitleScene() as unknown as {
       create(): void;
@@ -130,10 +143,14 @@ describe('TitleScene', () => {
     scene.create();
     const root = parent.children[0] as FakeEl;
     const heading = root.children[0] as FakeEl;
-    const button = root.children[1] as FakeEl;
+    const button = (root.children[1] as FakeEl).children[0] as FakeEl; // New game
     expect(heading.style['transform']).toBe('scale(0.1)');
     expect(() => button.listeners.get('click')?.()).not.toThrow(); // no Director yet
-    reg.director = { newGame, begin: vi.fn() };
+    reg.director = {
+      state: { stepIndex: 0, completedChapters: [], ending: null, settings: {} },
+      newGame,
+      begin: vi.fn(),
+    };
     button.listeners.get('click')?.();
     expect(newGame).toHaveBeenCalledOnce();
     shutdown?.();
@@ -141,5 +158,116 @@ describe('TitleScene', () => {
     expect(root.removed).toBe(true);
     expect(button.listeners.size).toBe(0);
     vi.unstubAllGlobals();
+  });
+});
+
+const settings = { textSize: 'normal', reducedMotion: 'system' };
+const fresh = { stepIndex: 0, completedChapters: [], ending: null, settings };
+const mid = { stepIndex: 2, completedChapters: [], ending: null, settings };
+const done = { stepIndex: 0, completedChapters: ['a'], ending: 'x', settings };
+
+type Opts = Record<string, (...a: never[]) => void> & { settings?: unknown };
+function setup(initial: unknown, erased = true) {
+  const dir = {
+    state: initial as unknown,
+    begin: vi.fn(),
+    newGame: vi.fn(),
+    eraseSave: vi.fn(() => {
+      dir.state = fresh;
+      return erased;
+    }),
+    updateSettings: vi.fn(),
+    chapterChoices: vi.fn(() => []),
+    replayChapter: vi.fn(() => true),
+  };
+  const closes: Array<ReturnType<typeof vi.fn>> = [];
+  const opened: Opts[] = [];
+  const mk = () => (_d: unknown, _h: unknown, o: Opts) => {
+    opened.push(o);
+    const close = vi.fn();
+    closes.push(close);
+    return { root: new FakeEl('div'), close };
+  };
+  const host = new FakeEl('div');
+  const ctl = createTitleController({
+    doc: fakeDoc,
+    host: host as unknown as HTMLElement,
+    director: () => dir as never,
+    storage: undefined,
+    osPrefersReduced: () => false,
+    panels: { confirm: mk(), settings: mk(), chapters: mk() } as never,
+  });
+  const labels = () => ctl.dom.buttons.map((b) => b.textContent);
+  const click = (label: string) =>
+    (ctl.dom.buttons.find((b) => b.textContent === label) as unknown as FakeEl).listeners.get(
+      'click',
+    )?.();
+  return { dir, ctl, host, opened, closes, labels, click };
+}
+
+describe('title save controls', () => {
+  it('orders buttons per save state', () => {
+    expect(setup(fresh).labels()).toEqual(['New game', 'Settings']);
+    expect(setup(mid).labels()).toEqual(['Continue', 'New game', 'Settings', 'Erase save']);
+    expect(setup(done).labels()).toEqual([
+      'Continue',
+      'New game',
+      'Chapters',
+      'Settings',
+      'Erase save',
+    ]);
+  });
+
+  it('asks before New game replaces progress, starts at once without', () => {
+    const a = setup(mid);
+    a.click('New game');
+    expect(a.dir.newGame).not.toHaveBeenCalled();
+    expect(a.opened[0]).toMatchObject({
+      title: 'Start a new journey?',
+      body: 'Your saved place will be replaced.',
+    });
+    a.opened[0]?.['onYes']?.();
+    expect(a.dir.newGame).toHaveBeenCalledOnce();
+    const b = setup(fresh);
+    b.click('New game');
+    expect(b.dir.newGame).toHaveBeenCalledOnce();
+  });
+
+  it('erases after Yes and rebuilds the list', () => {
+    const a = setup(mid);
+    a.click('Erase save');
+    expect(a.dir.eraseSave).not.toHaveBeenCalled();
+    a.opened[0]?.['onYes']?.();
+    expect(a.dir.eraseSave).toHaveBeenCalledOnce();
+    expect(a.labels()).toEqual(['New game', 'Settings']);
+    expect(a.ctl.dom.status.textContent).toBe('');
+  });
+
+  it('shows a status line when erase fails', () => {
+    const a = setup(mid, false);
+    a.click('Erase save');
+    a.opened[0]?.['onYes']?.();
+    expect((a.ctl.dom.status as unknown as FakeEl).attrs['role']).toBe('status');
+    expect(a.ctl.dom.status.textContent).toBe('Could not erase. Your browser blocked it.');
+  });
+
+  it('passes settings patches and chapter picks to the Director', () => {
+    const a = setup(done);
+    a.click('Settings');
+    expect(a.opened[0]?.settings).toBe(settings);
+    a.opened[0]?.['onChange']?.({ textSize: 'large' } as never);
+    expect(a.dir.updateSettings).toHaveBeenCalledWith({ textSize: 'large' });
+    a.click('Chapters');
+    a.opened[1]?.['onPick']?.('a' as never);
+    expect(a.dir.replayChapter).toHaveBeenCalledWith('a');
+  });
+
+  it('closes an open dialog and removes the DOM on dispose', () => {
+    const a = setup(mid);
+    a.click('Erase save');
+    a.ctl.dispose();
+    expect(a.closes[0]).toHaveBeenCalledOnce();
+    expect((a.ctl.dom.root as unknown as FakeEl).removed).toBe(true);
+    expect((a.ctl.dom.buttons[0] as unknown as FakeEl).listeners.size).toBe(0);
   });
 });
