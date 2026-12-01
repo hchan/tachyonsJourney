@@ -2,7 +2,7 @@
 id: T-0024
 title: Big Bang set piece (time-based beats, photosensitivity-safe)
 kind: feature
-status: draft
+status: done
 chapter: ch01
 parent: none
 size: M
