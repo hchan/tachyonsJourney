@@ -265,3 +265,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Remote GPU QA now takes one shared GPU-lane lock with a load ceiling of 20 and reports which guard (load, memory or lane) kept the PC busy. (T-0378)
 - The shell's tab-visibility handling (hidden and visible reach the synth, missing synth is harmless, destroy removes the listener) is now covered by tests. (T-0376)
 - Art jobs on the GPU PC now wait for the shared GPU-lane lock, so a QA session and an art job never use the 4060 at once. (T-0379)
+- QA now says which PC guard (load, memory or GPU lane) stopped a remote run, in the browser line and report.json. (T-0380)

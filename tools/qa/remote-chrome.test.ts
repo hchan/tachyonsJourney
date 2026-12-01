@@ -167,6 +167,24 @@ test('lock exits map to typed errors', async () => {
   }
 });
 
+test('PC_BUSY carries which guard stopped the run; QUIET_HOURS keeps its message', async () => {
+  const run = (lines: string[]): Promise<RemoteChromeError> =>
+    launchRemoteChrome(base(fake({ lines, reject: new TransportError('UNREACHABLE', 'x') }))).then(
+      () => assert.fail('should reject'),
+      (e: unknown) => e as RemoteChromeError,
+    );
+  const lane = await run(['TJ_EXIT 77']);
+  assert.equal(lane.code, 'PC_BUSY');
+  assert.equal(lane.detail, 'GPU lane held by another job');
+  assert.equal(lane.message, 'PC busy: GPU lane held by another job');
+  const load = await run(['TJ_BUSY 28.0 9000000', 'TJ_EXIT 75']);
+  assert.equal(load.detail, 'load 28.0 > 20');
+  const quiet = await run(['TJ_EXIT 76']);
+  assert.equal(quiet.code, 'QUIET_HOURS');
+  assert.equal(quiet.detail, undefined);
+  assert.equal(quiet.message, 'The GPU PC is reserved from 23:00 to 07:00.');
+});
+
 test('an exit before TJ_READY rejects CHROME_FAILED; no output rejects UNREACHABLE; timeout TIMEOUT', async () => {
   const run = (lines: string[], err: TransportError): Promise<unknown> =>
     launchRemoteChrome(base(fake({ lines, reject: err }))).catch((e: unknown) => e);
@@ -228,7 +246,7 @@ test('the outer script traps PIPE, TERM, HUP and INT before the lock', async () 
 
 test('the deadline covers tar, Chrome start and the probe loop', () => {
   assert.ok(defaultTimeoutMs(0) >= (60 + 60 + 110) * 1000);
-  assert.equal(defaultTimeoutMs(10), (30 + 60 + 60 + 110 + 30) * 1000);
+  assert.equal(defaultTimeoutMs(10), (20 + 60 + 60 + 110 + 30) * 1000);
 });
 
 test('error messages carry no host or address', async () => {
@@ -249,8 +267,8 @@ test('the hold is bounded on the PC and children do not inherit the lock fds', a
   const s = innerOf(f);
   assert.ok(s.includes('MAX_HOLD_S=1800'));
   assert.ok(s.trimEnd().endsWith('timeout "$MAX_HOLD_S" cat <&3 >/dev/null &\nHOLD=$!\nwait "$HOLD"'));
-  assert.ok(/setsid google-chrome [^\n]* 8>&- 9>&- [^\n]*&\n/.test(s));
-  assert.ok(/setsid python3 [^\n]* 8>&- 9>&- /.test(s));
+  assert.ok(/setsid google-chrome [^\n]* 9>&- [^\n]*&\n/.test(s));
+  assert.ok(/setsid python3 [^\n]* 9>&- /.test(s));
 });
 
 test('maxHoldS is range-checked', () => {
@@ -297,14 +315,14 @@ test('stale state is cleared, tar is checked, and readiness probes the http port
   assert.ok(s.indexOf('kill -0 "$HP"') < s.indexOf('echo TJ_READY'));
 });
 
-test('default timeout covers three lock waits plus the PC steps', async () => {
-  assert.equal(defaultTimeoutMs(600), 2_060_000);
+test('default timeout covers two lock waits plus the PC steps', async () => {
+  assert.equal(defaultTimeoutMs(600), 1_460_000);
   const f = fake({ lines: OK });
   await launchRemoteChrome({ ...base(f), lockWaitS: 600 });
-  assert.ok((f.calls[0]?.timeoutMs ?? 0) >= 2_060_000);
+  assert.ok((f.calls[0]?.timeoutMs ?? 0) >= 1_460_000);
   const g = fake({ lines: OK });
   await launchRemoteChrome({ ...base(g), lockWaitS: 10 });
-  assert.equal(g.calls[0]?.timeoutMs, 290_000);
+  assert.equal(g.calls[0]?.timeoutMs, 280_000);
 });
 
 test('a bad runId rejects CHROME_FAILED', async () => {

@@ -15,6 +15,8 @@ export interface Browser {
   pageUrl: string;
   browserHost: BrowserHost;
   fallbackReason?: string;
+  /** Why the PC refused, e.g. `PC busy: load 28 > 20`; only with some fallback reasons. */
+  fallbackDetail?: string;
   webglRenderer?: string;
   /** PC only: true once the remote sessions have exited. Absent means never dropped. */
   isDropped?: () => boolean;
@@ -72,10 +74,11 @@ async function tryRenderer(deps: AcquireDeps, port: number): Promise<string | un
   }
 }
 
-async function local(deps: AcquireDeps, reason?: string): Promise<Browser> {
+async function local(deps: AcquireDeps, reason?: string, detail?: string): Promise<Browser> {
   const l = await deps.launchLocal();
   const b: Browser = { chrome: l.chrome, pageUrl: l.pageUrl, browserHost: 'local' };
   if (reason !== undefined) b.fallbackReason = reason;
+  if (detail !== undefined) b.fallbackDetail = detail;
   try {
     const r = await tryRenderer(deps, l.chrome.port);
     if (r !== undefined) b.webglRenderer = r;
@@ -116,7 +119,7 @@ export async function acquireBrowser(deps: AcquireDeps): Promise<Browser> {
         : await deps.launchRemote(cfg);
   } catch (e) {
     if (deps.mode === 'remote') throw e;
-    return local(deps, reasonOf(e));
+    return local(deps, reasonOf(e), e instanceof RemoteChromeError && e.detail !== undefined ? e.message : undefined);
   }
 
   let renderer: string;
@@ -176,7 +179,11 @@ export async function runWithDropFallback<T>(
 export function browserLine(b: Browser): string {
   return b.browserHost === 'pc'
     ? 'browser: pc'
-    : `browser: local${b.fallbackReason ? ` (fallback: ${b.fallbackReason})` : ''}`;
+    : `browser: local${
+        b.fallbackReason
+          ? ` (fallback: ${b.fallbackReason}${b.fallbackDetail ? `, ${b.fallbackDetail}` : ''})`
+          : ''
+      }`;
 }
 
 export function buildReport<R>(url: string, results: R[], b: Browser): Record<string, unknown> {
@@ -184,6 +191,7 @@ export function buildReport<R>(url: string, results: R[], b: Browser): Record<st
     url,
     browserHost: b.browserHost,
     ...(b.fallbackReason !== undefined ? { fallbackReason: b.fallbackReason } : {}),
+    ...(b.fallbackDetail !== undefined ? { fallbackDetail: b.fallbackDetail } : {}),
     ...(b.webglRenderer !== undefined ? { webglRenderer: b.webglRenderer } : {}),
     results,
   };

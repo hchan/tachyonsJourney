@@ -267,3 +267,15 @@ test('buildReport carries the browser fields', () => {
   const plain: Browser = { chrome: b.chrome, pageUrl: 'u', browserHost: 'pc' };
   assert.ok(!('fallbackReason' in buildReport('u', [], plain)));
 });
+
+test('auto fallback carries the PC busy detail into the line and the report', async () => {
+  const { deps } = fake('auto', {
+    launchRemote: () =>
+      Promise.reject(new RemoteChromeError('PC_BUSY', 'PC busy: load 28 > 20', 'load 28 > 20')),
+  });
+  const b = await acquireBrowser(deps);
+  assert.equal(b.fallbackReason, 'PC_BUSY');
+  assert.equal(b.fallbackDetail, 'PC busy: load 28 > 20');
+  assert.equal(browserLine(b), 'browser: local (fallback: PC_BUSY, PC busy: load 28 > 20)');
+  assert.equal(buildReport('u', [], b)['fallbackDetail'], 'PC busy: load 28 > 20');
+});
