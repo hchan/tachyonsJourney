@@ -118,6 +118,13 @@ export class RatioMixerGame extends MiniGameScene {
     this.missed();
   }
 
+  protected override onReducedMotionChange(on: boolean): void {
+    if (!on) return; // OFF does not restart a tween.
+    this.tweens.killTweensOf(this.shown);
+    this.shown.lean = lean(this.mix);
+    this.draw();
+  }
+
   /** Redraw the mini-universe and counts. Tweens the lean unless reduced motion. */
   private refresh(immediate: boolean): void {
     if (this.counts) {

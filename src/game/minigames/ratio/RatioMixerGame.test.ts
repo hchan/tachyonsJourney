@@ -125,3 +125,38 @@ describe('RatioMixerGame', () => {
     expect(stepIds).toContain('ch09.fact.ratio-real');
   });
 });
+
+describe('RatioMixerGame live reduced motion', () => {
+  it('snaps the lean tween when reduced motion turns on, and OFF restarts nothing', async () => {
+    const { FakeEmitter } = await import('../testing/sceneHarness');
+    h = createSceneHarness(RatioMixerGame, { init: { ...init, reducedMotion: false } });
+    const bus = new FakeEmitter();
+    (h.scene as unknown as { registry: Record<string, unknown> }).registry.events = bus;
+    h.create();
+    h.scene.input.keyboard?.emit('keydown-M');
+    expect(h.tweens.length).toBeGreaterThan(0);
+    const tweens = h.tweens.length;
+    const shown = (h.scene as unknown as { shown: { lean: number } }).shown;
+    expect(shown.lean).toBe(0);
+    bus.emit('changedata-reducedMotion', undefined, true);
+    expect(h.killedTweenTargets.at(-1)).toBe(shown);
+    expect(shown.lean).not.toBe(0);
+    bus.emit('changedata-reducedMotion', undefined, false);
+    expect(h.tweens).toHaveLength(tweens);
+  });
+});
+
+describe('RatioMixerGame reduced-motion listener across restart', () => {
+  it('leaves exactly one registry listener after shutdown, init and create again', async () => {
+    const { FakeEmitter } = await import('../testing/sceneHarness');
+    h = createSceneHarness(RatioMixerGame, { init });
+    const bus = new FakeEmitter();
+    (h.scene as unknown as { registry: Record<string, unknown> }).registry.events = bus;
+    h.create();
+    expect(bus.listenerCount()).toBe(1);
+    h.shutdown();
+    expect(bus.listenerCount()).toBe(0);
+    h.create();
+    expect(bus.listenerCount()).toBe(1);
+  });
+});
