@@ -29,6 +29,9 @@ class FakeEl {
   setAttribute(k: string, v: string): void {
     this.attrs[k] = v;
   }
+  removeAttribute(k: string): void {
+    delete this.attrs[k];
+  }
   appendChild(c: FakeEl): FakeEl {
     c.parent = this;
     this.kids.push(c);
@@ -194,6 +197,39 @@ describe('mountPauseMenu', () => {
     expect(h.isOpen()).toBe(false);
     h.setVisible(true);
     expect(btn('Menu').hidden).toBe(false);
+  });
+
+  it('close({resume}) closes the dialog and resumes only when asked', () => {
+    const { btn, opts, h, dialogs } = setup();
+    h.close({ resume: true });
+    expect(opts.onResume).not.toHaveBeenCalled();
+    btn('Menu').dispatch('click');
+    h.close({ resume: false });
+    expect(h.isOpen()).toBe(false);
+    expect(dialogs()).toHaveLength(0);
+    expect(opts.onResume).not.toHaveBeenCalled();
+    expect(btn('Menu').hidden).toBe(false);
+    btn('Menu').dispatch('click');
+    h.close({ resume: true });
+    expect(dialogs()).toHaveLength(0);
+    expect(opts.onResume).toHaveBeenCalledTimes(1);
+  });
+
+  it('setInert toggles inert and aria-hidden on the dialog, and reopening starts clean', () => {
+    const { btn, h, dialogs } = setup();
+    h.setInert(true);
+    btn('Menu').dispatch('click');
+    expect(dialogs()[0]?.attrs.inert).toBeUndefined();
+    h.setInert(true);
+    expect(dialogs()[0]?.attrs.inert).toBe('');
+    expect(dialogs()[0]?.attrs['aria-hidden']).toBe('true');
+    h.setInert(false);
+    expect(dialogs()[0]?.attrs.inert).toBeUndefined();
+    expect(dialogs()[0]?.attrs['aria-hidden']).toBeUndefined();
+    h.setInert(true);
+    h.close({ resume: false });
+    btn('Menu').dispatch('click');
+    expect(dialogs()[0]?.attrs.inert).toBeUndefined();
   });
 
   it('destroy removes all nodes and listeners; Escape and P do nothing', () => {
