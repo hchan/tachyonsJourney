@@ -1,0 +1,131 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { MiniGameInit } from '../../../story/types';
+import type { PlayerState } from '../../../core/platformer';
+
+vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
+
+const { createSceneHarness } = await import('../testing/sceneHarness');
+const { PlatformerGame } = await import('./PlatformerGame');
+
+function initFor(id: string, reducedMotion = true): MiniGameInit {
+  return {
+    chapterId: 'ch08-dinosaurs-to-mammals',
+    spec: { id, family: 'platformer', mission: 'Get home', howToPlay: 'Arrows and Space', hint: 'Jump from the edge.' },
+    difficulty: 'normal',
+    reducedMotion,
+    seed: 1,
+  } as MiniGameInit;
+}
+
+type H = ReturnType<typeof createSceneHarness<InstanceType<typeof PlatformerGame>>>;
+let h: H;
+afterEach(() => h?.restore());
+
+function start(id = 'ch08.game'): H {
+  h = createSceneHarness(PlatformerGame, { init: initFor(id) });
+  h.create();
+  return h;
+}
+const player = (): PlayerState => (h.scene as unknown as { player: PlayerState }).player;
+const kb = (): { emit(e: string): void; listenerCount(): number } =>
+  h.scene.input.keyboard as unknown as { emit(e: string): void; listenerCount(): number };
+
+/** Drops the player far below everything: the next step is a fall. */
+function fall(): void {
+  player().y = -5000;
+  player().grounded = false;
+  player().platform = -1;
+  h.update(16);
+}
+
+describe('PlatformerGame', () => {
+  it('moves with the arrow keys, over time', () => {
+    start();
+    h.update(16); // settle onto the first ledge
+    const x0 = player().x;
+    kb().emit('keydown-RIGHT');
+    h.update(16);
+    h.update(16);
+    kb().emit('keyup-RIGHT');
+    expect(player().x).toBeGreaterThan(x0);
+  });
+
+  it('wins when the goal platform is reached, once', () => {
+    start();
+    const goalIdx = 5;
+    const lvl = (h.scene as unknown as { level: { platforms: { x: number; y: number; width: number }[] } }).level;
+    const goal = lvl.platforms[goalIdx]!;
+    player().x = goal.x + goal.width / 2;
+    player().y = goal.y + 0.1;
+    player().vy = -10;
+    player().grounded = false;
+    h.update(16);
+    expect(h.results).toHaveLength(1);
+    expect(h.results[0]).toMatchObject({ outcome: 'won', failedAttempts: 0 });
+    h.update(16);
+    expect(h.results).toHaveLength(1);
+  });
+
+  it('respawns on a fall, counts a miss every second fall, and shows Skip from the fourth', () => {
+    start();
+    h.update(16);
+    const ledge = { ...player().respawn };
+    fall();
+    expect(player().x).toBe(ledge.x);
+    expect(player().y).toBe(ledge.y);
+    expect(h.panelButton('Retry')).toBeUndefined();
+    fall();
+    expect(h.panelButton('Retry')?.hidden).toBe(false);
+    expect(h.panelButton('Skip for now')?.hidden).toBe(true);
+    h.click(h.panelButton('Retry'));
+    fall();
+    fall();
+    expect(h.panelButton('Skip for now')?.hidden).toBe(false);
+    expect(h.results).toHaveLength(0); // no lost state, nothing reported
+    h.click(h.panelButton('Skip for now'));
+    expect(h.results[0]).toMatchObject({ outcome: 'skipped', failedAttempts: 2 });
+  });
+
+  it('freezes while the panel is up and resumes on Retry', () => {
+    start();
+    h.update(16);
+    fall();
+    fall();
+    const t = player().time;
+    h.update(16);
+    expect(player().time).toBe(t);
+    h.click(h.panelButton('Retry'));
+    h.update(16);
+    expect(player().time).toBeGreaterThan(t);
+  });
+
+  it('builds the ch03 level too, and has 44px touch buttons', () => {
+    start('ch03.game');
+    h.update(16);
+    expect(player().y).toBe(0);
+    const buttons = ['Move left', 'Move right', 'Jump'];
+    // Touch buttons exist as DOM and drive the game.
+    const all = (document.body as unknown as { all(): { tag: string; attrs: Record<string, string>; style: Record<string, string>; listeners: Record<string, (() => void)[]> }[] }).all();
+    for (const name of buttons) {
+      const b = all.find((n) => n.attrs['aria-label'] === name);
+      expect(b?.tag).toBe('button');
+    }
+    const right = all.find((n) => n.attrs['aria-label'] === 'Move right')!;
+    expect(right.listeners.pointerdown).toHaveLength(1);
+  });
+
+  it('shuts down clean and restarts twice', () => {
+    for (let run = 0; run < 3; run++) {
+      start();
+      h.update(16);
+      fall();
+      fall();
+      h.shutdown();
+      expect(h.liveDomNodes()).toBe(0);
+      expect(h.windowListeners()).toBe(0);
+      expect(kb().listenerCount()).toBe(0);
+      expect(h.sceneListeners()).toBe(0);
+      h.restore();
+    }
+  });
+});

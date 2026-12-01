@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { aiRow, appendRow, parseLicences, setStatus } from './asset-licences.ts';
 
 const script = join(import.meta.dirname, 'asset-licences.ts');
 const BASE = '# L\n\n| File | Source | Author | Licence | Status |\n|---|---|---|---|---|\n| `a.png` | s | me | none | unknown |\n';
+const base = join(homedir(), '.scratch');
 let tmp = '';
 before(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'asset-licences-'));
+  mkdirSync(base, { recursive: true });
+  tmp = mkdtempSync(join(base, 'asset-licences-'));
 });
 after(() => rmSync(tmp, { recursive: true, force: true }));
 

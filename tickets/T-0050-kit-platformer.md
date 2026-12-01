@@ -2,7 +2,7 @@
 id: T-0050
 title: Kit: PlatformerKit (ch3 gamma escape, ch8 Molly)
 kind: feature
-status: draft
+status: done
 chapter: ch03
 parent: T-0046
 size: M
