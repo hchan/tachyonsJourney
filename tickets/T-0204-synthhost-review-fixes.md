@@ -2,7 +2,7 @@
 id: T-0204
 title: SynthHost review fixes (stale pad, close rejection, throwing listener)
 kind: code
-status: ready
+status: done
 chapter: none
 parent: T-0151
 size: S

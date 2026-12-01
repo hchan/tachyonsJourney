@@ -58,6 +58,7 @@ export type CueListener = (recipe: CueRecipe, info: { played: boolean; reduced: 
 const FADE_S = 0.25;
 const STOP_PAD_S = 0.05;
 const NOISE_SECONDS = 2;
+const MAX_LIVE_VOICES = 32;
 
 interface LiveVoice {
   readonly source: SourceNodeLike;
@@ -118,7 +119,13 @@ export class SynthHost {
     const reduced = opts.reduced === true;
     const ctx = this.ctx;
     const played = ctx !== null && ctx.state === 'running' && this.enabled && this.master !== null;
-    for (const fn of [...this.listeners]) fn(recipe, { played, reduced });
+    for (const fn of [...this.listeners]) {
+      try {
+        fn(recipe, { played, reduced });
+      } catch {
+        // one bad listener must not stop the cue or the others
+      }
+    }
     if (!played || !ctx || !this.master) return;
     const now = ctx.currentTime;
     for (const s of scheduleFor(recipe, reduced)) this.playLayer(ctx, this.master, s, now);
@@ -129,8 +136,8 @@ export class SynthHost {
     if (this.destroyed) return;
     if ((this.wantedPad?.id ?? null) === (recipe?.id ?? null)) return;
     this.wantedPad = recipe;
-    if (!this.ctx || this.ctx.state !== 'running') return;
     this.fadeOutPad();
+    if (!this.ctx || this.ctx.state !== 'running') return;
     if (recipe) this.startPad(recipe);
   }
 
@@ -156,7 +163,7 @@ export class SynthHost {
     this.ctx = null;
     this.noise.clear();
     this.listeners.clear();
-    if (ctx) void ctx.close();
+    if (ctx) ctx.close().catch(() => {});
   }
 
   private rampMaster(target: number): void {
@@ -171,6 +178,12 @@ export class SynthHost {
 
   private playLayer(ctx: AudioContextLike, dest: AudioNodeLike, s: ScheduledLayer, now: number): void {
     const { layer, env } = s;
+    while (this.live.size >= MAX_LIVE_VOICES) {
+      const oldest = this.live.values().next().value;
+      if (!oldest) break;
+      this.release(oldest, true);
+      this.live.delete(oldest);
+    }
     const gain = ctx.createGain();
     gain.gain.value = 0;
     gain.connect(dest);
