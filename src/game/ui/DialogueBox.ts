@@ -1,3 +1,4 @@
+import { speakerName } from './speakers';
 import type { StoryLine } from '../../story/types';
 import { bodyFontStack, displayFontStack } from './fonts';
 
@@ -118,8 +119,10 @@ export class DialogueBox {
     const line = this.line;
     if (!line) return;
     this.clearTimers();
-    this.speakerEl.textContent = line.speaker;
-    this.liveEl.textContent = `${line.speaker}: ${line.text}`;
+    const name = speakerName(line.speaker);
+    this.speakerEl.textContent = name ?? '';
+    this.speakerEl.style.display = name === null ? 'none' : '';
+    this.liveEl.textContent = name === null ? line.text : `${name}: ${line.text}`;
     this.startedAt = performance.now();
     this.shown = 0;
     if (this.opts.reducedMotion) {

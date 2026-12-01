@@ -109,3 +109,10 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - node --test also runs tools/qa tests
 - Mini-games emit sound-cue events (success, fail, skip)
 - VITE_E2E-only debug probe (__tjProbe) and peekThreeHost
+- GPU PC preflight and CLI preflight verb
+- Sound settings data: soundOn, musicOn, effectsOn, volume; old-save migration
+- docs/NO-GAME-OVER.md matches the erase confirm and Menu button
+- Pure ?minigame=chNN parser (wiring is T-0234)
+- Dialogue shows cast speaker names; narrator has no label
+- Kind fatal message and safe storage fallback (wiring is T-0233)
+- tools/ci/asset-licences.ts row writer, owner-only cleared status
