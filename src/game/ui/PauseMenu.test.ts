@@ -82,7 +82,7 @@ function setup(withRoot = false) {
   const host = doc.createElement('div');
   const uiRoot = doc.createElement('div');
   uiRoot.attrs.class = 'ui-root';
-  const opts = { onPause: vi.fn(), onResume: vi.fn(), onOpenSettings: vi.fn(), onExitToTitle: vi.fn() };
+  const opts = { onPause: vi.fn(), onResume: vi.fn(), onOpenSettings: vi.fn(), onOpenFactBook: vi.fn(), onExitToTitle: vi.fn() };
   const h = mountPauseMenu(doc as unknown as Document, host as unknown as HTMLElement, {
     ...opts,
     ...(withRoot ? { buttonHost: uiRoot as unknown as HTMLElement } : {}),
@@ -132,7 +132,7 @@ describe('mountPauseMenu', () => {
     expect(d).toHaveLength(1);
     expect(d[0]?.all().find((e) => e.tag === 'h2')?.own).toBe('Paused');
     expect(doc.activeElement).toBe(btn('Resume'));
-    for (const t of ['Resume', 'Settings', 'Exit to title']) expect(btn(t).own).toBe(t);
+    for (const t of ['Resume', 'Settings', 'Fact book', 'Exit to title']) expect(btn(t).own).toBe(t);
   });
 
   it('Escape resumes once and returns focus to the Menu button', () => {
@@ -180,6 +180,29 @@ describe('mountPauseMenu', () => {
     doc.dispatch('keydown', { key: 'Escape' });
     expect(h.isOpen()).toBe(true);
     expect(opts.onResume).not.toHaveBeenCalled();
+  });
+
+  it('Fact book calls onOpenFactBook and keys in the panel on top do not close the menu', () => {
+    const { btn, opts, doc, h } = setup();
+    btn('Menu').dispatch('click');
+    btn('Fact book').dispatch('click');
+    expect(opts.onOpenFactBook).toHaveBeenCalledTimes(1);
+    doc.activeElement = doc.createElement('button');
+    doc.dispatch('keydown', { key: 'Escape' });
+    expect(h.isOpen()).toBe(true);
+    expect(opts.onResume).not.toHaveBeenCalled();
+  });
+
+  it('focus returns to the Menu button after Escape closes a menu that opened the Fact book', () => {
+    const { btn, doc, h } = setup();
+    btn('Menu').focus();
+    btn('Menu').dispatch('click');
+    btn('Fact book').dispatch('click');
+    h.close({ resume: true }); // what shell does once the Fact book closes
+    expect(doc.activeElement).toBe(btn('Menu'));
+    btn('Menu').dispatch('click');
+    doc.dispatch('keydown', { key: 'Escape' });
+    expect(doc.activeElement).toBe(btn('Menu'));
   });
 
   it('Exit then Yes calls onExitToTitle and not onResume', () => {

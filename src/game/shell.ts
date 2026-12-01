@@ -1,10 +1,13 @@
 import { resolveReducedMotion } from '../core/settings';
-import type { Settings } from '../story/types';
+import type { SaveState, Settings } from '../story/types';
 import { SceneKey } from './scenes/keys';
 import { applySettings, readOsReducedMotion, watchOsReducedMotion } from './ui/applySettings';
 import { mountPauseMenu } from './ui/PauseMenu';
 import { REGISTRY_SYNTH } from './audio/connectSynth';
 import { findUiRoot } from './ui/uiRoot';
+import { factBook } from '../core/factBook';
+import { CHAPTERS } from '../story/chapters/index';
+import type { FactBookPanelHandle } from './ui/FactBookPanel';
 import { openSettingsPanel, type SettingsPanelHandle } from './ui/SettingsPanel';
 
 /** Registry keys the scenes already read. */
@@ -29,7 +32,7 @@ export interface ShellGame {
 
 /** The slice of the Director the shell uses. */
 export interface ShellDirector {
-  readonly state: { readonly settings: Settings };
+  readonly state: { readonly settings: Settings } & Pick<SaveState, 'completedChapters'>;
   updateSettings(patch: Partial<Settings>, options?: { persist?: boolean }): void;
   onSettingsChange(fn: (s: Settings) => void): () => void;
   pause(): void;
@@ -50,11 +53,15 @@ export interface ShellOptions {
  * Connects settings, the pause menu and the registry once, outside any scene.
  * It never starts or stops scenes; the Director does.
  */
-export function createShell({ doc, win, game, director, uiRoot }: ShellOptions): { destroy(): void } {
+export function createShell({ doc, win, game, director, uiRoot }: ShellOptions): {
+  destroy(): void;
+} {
   // Modal dialogs stay viewport-centred in the canvas parent; only the Menu button sits on the picture.
   const host = game.canvas?.parentElement ?? doc.body;
   const buttonHost = uiRoot ?? findUiRoot(game);
   let panel: SettingsPanelHandle | null = null;
+  let factPanel: FactBookPanelHandle | null = null;
+  let factSeq = 0; // bumps on close so a late lazy load never opens a stale panel
   let destroyed = false;
 
   const apply = (): void => {
@@ -69,7 +76,8 @@ export function createShell({ doc, win, game, director, uiRoot }: ShellOptions):
 
   // Hidden tab: suspend sound; visible again: resume (the synth checks the sound setting).
   const onVisibility = (): void => {
-    const synth = game.registry.get?.(REGISTRY_SYNTH) as { setHidden?(h: boolean): void } | undefined;
+    const synth = game.registry.get?.(REGISTRY_SYNTH) as
+      { setHidden?(h: boolean): void } | undefined;
     synth?.setHidden?.(doc.visibilityState === 'hidden');
   };
   doc.addEventListener('visibilitychange', onVisibility);
@@ -83,6 +91,9 @@ export function createShell({ doc, win, game, director, uiRoot }: ShellOptions):
     silent = true;
     panel?.close();
     panel = null;
+    factSeq++;
+    factPanel?.close();
+    factPanel = null;
     silent = false;
   };
 
@@ -107,6 +118,23 @@ export function createShell({ doc, win, game, director, uiRoot }: ShellOptions):
           menu.setInert(false);
           if (!silent && !destroyed && menu.isOpen()) menu.close({ resume: true });
         },
+      });
+    },
+    onOpenFactBook: () => {
+      if (factPanel) return;
+      const seq = ++factSeq;
+      menu.setInert(true);
+      // Lazy, as TitleScene's Fact book will be once it stops importing the panel statically.
+      void import('./ui/FactBookPanel').then(({ openFactBookPanel }) => {
+        if (destroyed || seq !== factSeq || factPanel) return;
+        factPanel = openFactBookPanel(doc, host, {
+          groups: factBook(CHAPTERS, director.state),
+          onClose: () => {
+            factPanel = null;
+            menu.setInert(false);
+            if (!silent && !destroyed && menu.isOpen()) menu.close({ resume: true });
+          },
+        });
       });
     },
     onExitToTitle: () => {

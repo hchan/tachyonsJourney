@@ -8,6 +8,7 @@ export const PAUSE_TEXT = {
   title: 'Paused',
   resume: 'Resume',
   settings: 'Settings',
+  factBook: 'Fact book',
   exit: 'Exit to title',
   confirmTitle: 'Go back to the title?',
   confirmBody: 'Your place is saved. You can carry on later.',
@@ -19,6 +20,7 @@ export interface PauseMenuOptions {
   onPause(): void;
   onResume(): void;
   onOpenSettings(): void;
+  onOpenFactBook(): void;
   onExitToTitle(): void;
   /** Where the Menu button mounts (the `.ui-root`). Defaults to `host`. */
   buttonHost?: HTMLElement;
@@ -29,7 +31,7 @@ export interface PauseMenuHandle {
   isOpen(): boolean;
   /** Closes the pause dialog. With `resume` it also calls `onResume`. No-op when closed. */
   close(opts: { resume: boolean }): void;
-  /** Makes the pause dialog inert and aria-hidden (Settings is open on top of it). */
+  /** Makes the pause dialog inert and aria-hidden (Settings or the Fact book is open on top of it). */
   setInert(on: boolean): void;
   destroy(): void;
 }
@@ -110,6 +112,7 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
     buttons = [
       make(PAUSE_TEXT.resume, () => closeMenu(true)),
       make(PAUSE_TEXT.settings, () => opts.onOpenSettings()),
+      make(PAUSE_TEXT.factBook, () => opts.onOpenFactBook()),
       make(PAUSE_TEXT.exit, askExit),
     ];
     dialog = root;

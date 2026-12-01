@@ -326,3 +326,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter skies now have procedural looks (Big Bang glow, nebula, planet, galaxies, star core). (T-0426)
 - Story beats now show the chapter's 3D stage behind the dialogue, with the star field as fallback when WebGL2 is missing. (T-0427)
 - Mini-games now react to the reduced-motion setting changing mid-scene through a new onReducedMotionChange hook. (T-0429)
+- The Pause menu now has a Fact book button that opens your collected facts. (T-0434)
