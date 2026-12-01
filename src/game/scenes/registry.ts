@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { SceneKey } from './keys';
 import { FusionGame } from '../minigames/fusion/FusionGame';
 import { EndingScene } from './EndingScene';
+import { BigBangScene } from './setpieces/BigBangScene';
 import { BootScene } from './BootScene';
 import { PreloadScene } from './PreloadScene';
 
@@ -41,7 +42,7 @@ export const PHASE1_SCENES: readonly Phaser.Types.Scenes.SceneType[] = [
   FusionGame,
   stubScene({ key: SceneKey.Title, label: "Tachyon's Journey\n(title stub)" }),
   stubScene({ key: SceneKey.Story, label: 'Story (stub)' }),
-  stubScene({ key: SceneKey.BigBang, label: 'The Big Bang (stub)' }),
+  BigBangScene,
   stubScene({ key: SceneKey.MiniGame, label: 'Mini-game (stub)' }),
   stubScene({ key: SceneKey.Result, label: 'Result (stub)' }),
   EndingScene,
