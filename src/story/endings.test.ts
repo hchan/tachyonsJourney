@@ -26,10 +26,15 @@ describe('resolveEnding', () => {
     expect(ENDINGS['big-rip'].note).toContain('Most scientists think this is unlikely');
   });
 
-  it('writes the canonical ending in full and marks the rest draft', () => {
-    expect(ENDINGS[CANONICAL_ENDING].status).toBe('written');
-    for (const id of ENDING_IDS.filter((i) => i !== CANONICAL_ENDING)) {
-      expect(ENDINGS[id].status).toBe('draft');
+  it('writes all five endings with 3-5 short lines each', () => {
+    for (const e of Object.values(ENDINGS)) {
+      expect(e.status).toBe('written');
+      expect(e.lines.length).toBeGreaterThanOrEqual(3);
+      expect(e.lines.length).toBeLessThanOrEqual(5);
+      for (const line of e.lines) {
+        expect(line.split(/\s+/).length).toBeLessThanOrEqual(25);
+        expect(line).not.toMatch(/\*|;\)|\?\?|cozy/i);
+      }
     }
   });
 
