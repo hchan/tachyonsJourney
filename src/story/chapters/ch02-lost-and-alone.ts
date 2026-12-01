@@ -68,7 +68,7 @@ export const ch02: Chapter = {
     family: 'tap-sync',
     mission: 'Help Harry and Helen "fuse" at their wedding.',
     howToPlay:
-      'To fuse is to squeeze together into one new atom. Harry is slower. Tap him first, then Helen a moment later, so they meet in the middle.',
+      'To fuse is to squeeze two atom centres together into one. Harry is slower. Tap him first, then Helen a moment later, so they meet in the middle.',
     hint: 'Harry is slower. Tap him first, then Helen a moment later.',
   },
 };
