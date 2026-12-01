@@ -339,3 +339,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapters 11 and 12 story text now follows the story style lint (shorter lines and facts, no shouted words). (T-0438)
 - Chapters 2-4 text now follows the story style rules (retry cues in hints, no ?? or winks, shorter lines). (T-0436)
 - Chapter 12 now has the data for the fate choice: two kind questions, tagged teach cards, and a default that leads to the Phase Transition. (T-0442)
+- Added the pure rules for the Fossil Layers mini-game: a fossil table with rounded ages, a placement judge and an oldest-at-bottom check. (T-0453)
