@@ -1,0 +1,44 @@
+# Repo map
+
+Covers every top-level directory and where code lives inside `src/`. Source of truth: the tree; status: current. A test (`tools/ci/docs-links.test.ts`) fails when a top-level directory is missing here.
+
+## Top-level directories
+
+| Directory | What it holds |
+|---|---|
+| `src/` | The game: `main.ts` plus the layers below |
+| `public/` | Static files served as is: `public/assets/` (listed in `public/assets/LICENSES.md`) and `public/privacy.html` |
+| `docs/` | Documentation; start at [README.md](README.md) |
+| `tickets/` | One file per unit of work; schema in [../tickets/README.md](../tickets/README.md) |
+| `tests/` | QA baselines (`tests/qa/baselines/`), kept outside `src/` |
+| `tools/` | Scripts that are not the game: `tools/ci/` (merge, gates, checks), `tools/qa/` (browser QA), `tools/gpu/` (art box client) |
+| `art/` | Art provenance records (`art/provenance/`) |
+| `legacy/` | The libGDX/Java prototype. Reference only, never edited |
+| `.claude/` | Agents, rules and hooks for Claude Code |
+| `.github/` | Workflows and the pull request template |
+| `.githooks/` | The pre-push hook, installed with `corepack pnpm hooks:install` |
+
+`node_modules/`, `dist/` and `.scratch/` are generated or local and not tracked.
+
+## Inside `src/`
+
+| Path | Layer | Rule |
+|---|---|---|
+| `src/core/` | State, rules and maths | Pure TypeScript, no `phaser`, `three` or DOM |
+| `src/story/` | Chapters, endings and types as data | Pure, same rule |
+| `src/game/` | Phaser scenes, `Director.ts`, shell, audio glue | Only `Director.ts` starts or stops chapter scenes |
+| `src/game/minigames/` | One folder per mini-game kit | Report through `MiniGameScene`, never the Director |
+| `src/three/` | `ThreeHost`, `ThreeStage` and stages | Only `ThreeHost` creates the renderer |
+
+Details: [ARCHITECTURE.md](ARCHITECTURE.md) and [THREE-BRIDGE.md](THREE-BRIDGE.md). Tests sit next to the code as `*.test.ts`.
+
+## Root files
+
+| File | Purpose |
+|---|---|
+| `package.json` | Scripts, the source of truth for commands |
+| `CLAUDE.md` | Rules for agents |
+| `README.md` | Story spec |
+| `CHANGELOG.md` | One line per merge |
+| `vite.config.ts` | Vite and Vitest config |
+| `eslint.config.js`, `.dependency-cruiser.cjs` | Layer boundary enforcement |
