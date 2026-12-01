@@ -2,7 +2,7 @@
 id: T-0016
 title: Story data for chapters 5-9 from README
 kind: content
-status: ready
+status: done
 chapter: ch05
 parent: none
 size: M
