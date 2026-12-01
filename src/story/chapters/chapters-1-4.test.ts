@@ -26,7 +26,9 @@ describe.each([ch01, ch02, ch03, ch04])('$id story data', (chapter) => {
   });
 
   it('shows every beat and fact in the steps', () => {
-    const shownBeats = new Set(chapter.steps.flatMap((s) => (s.kind === 'story' ? [s.beatId] : [])));
+    const shownBeats = new Set(
+      chapter.steps.flatMap((s) => (s.kind === 'story' ? [s.beatId] : [])),
+    );
     const shownFacts = new Set(chapter.steps.flatMap((s) => (s.kind === 'facts' ? s.factIds : [])));
     chapter.beats.forEach((b) => expect(shownBeats.has(b.id)).toBe(true));
     chapter.facts.forEach((f) => expect(shownFacts.has(f.id)).toBe(true));
@@ -36,5 +38,22 @@ describe.each([ch01, ch02, ch03, ch04])('$id story data', (chapter) => {
 describe('tachyons', () => {
   it('are presented as what-if', () => {
     expect(ch01.facts.find((f) => f.id === 'ch01.fact.tachyon')?.tag).toBe('what-if');
+  });
+});
+
+describe('speaker ids', () => {
+  it('are lowercase kebab ids from the known set', () => {
+    const ids = new Set([
+      'narrator',
+      'tachyon',
+      'girl-tachyon',
+      'garry',
+      'harry',
+      'helen',
+      'harry-and-helen',
+    ]);
+    for (const c of [ch01, ch02, ch03, ch04]) {
+      for (const b of c.beats) for (const l of b.lines) expect(ids).toContain(l.speaker);
+    }
   });
 });
