@@ -136,11 +136,39 @@ describe('sound cue events', () => {
     const scene = Object.assign(new Probe(), {
       game: { events: { emit: (...a: unknown[]) => emitted.push(a) } },
       events: { once: () => {}, emit: () => {} },
+      registry: { get: () => undefined },
     }) as unknown as { init(d: unknown): void; win(): void; fail(): boolean };
     scene.init({ init });
     scene.fail();
     scene.win();
     scene.win();
     expect(emitted).toEqual([[SOUND_CUE_EVENT, 'fail'], [SOUND_CUE_EVENT, 'success']]);
+  });
+});
+
+describe('reduced motion source', () => {
+  async function initWith(saved: boolean, registryValue: unknown): Promise<MiniGameInit> {
+    class Probe extends (MiniGameScene as unknown as new () => Record<string, unknown>) {}
+    const scene = Object.assign(new Probe(), {
+      game: { events: { emit: () => {} } },
+      events: { once: () => {}, emit: () => {} },
+      registry: { get: (k: string) => (k === 'reducedMotion' ? registryValue : undefined) },
+    }) as unknown as { init(d: unknown): void; miniInit: MiniGameInit };
+    scene.init({ init: { ...init, reducedMotion: saved } });
+    return scene.miniInit;
+  }
+
+  it('registry true with saved false gives reducedMotion true', async () => {
+    expect((await initWith(false, true)).reducedMotion).toBe(true);
+  });
+  it('saved true stays true; neither set stays false', async () => {
+    expect((await initWith(true, undefined)).reducedMotion).toBe(true);
+    expect((await initWith(false, undefined)).reducedMotion).toBe(false);
+    expect((await initWith(false, false)).reducedMotion).toBe(false);
+  });
+  it('the key matches the shell registry key', async () => {
+    const { REGISTRY_REDUCED_MOTION } = await import('../shell');
+    const { REGISTRY_REDUCED_MOTION_KEY } = await import('./MiniGameScene');
+    expect(REGISTRY_REDUCED_MOTION_KEY).toBe(REGISTRY_REDUCED_MOTION);
   });
 });

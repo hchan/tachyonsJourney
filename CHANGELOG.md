@@ -125,3 +125,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - QA runner always rebuilds, cleans up on signals, CDP timeouts
 - tools/ci/pc-secrets.ts scan for GPU PC details
 - Per-game UI root with --ui-scale (docs/UI-SCALE.md)
+- Mini-games read reduced motion from the registry too
