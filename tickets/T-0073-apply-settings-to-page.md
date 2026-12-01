@@ -2,7 +2,7 @@
 id: T-0073
 title: Apply settings to the page: text size, high contrast and reduced motion via root attributes and CSS
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: T-0070
 size: M
