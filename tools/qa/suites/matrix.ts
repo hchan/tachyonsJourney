@@ -17,6 +17,8 @@ const MEASURE = `(() => {
   return {
     phaser: b.phaser,
     three: threeShown ? box(three) : null,
+    threeBuffer: threeShown ? { width: three.width, height: three.height } : null,
+    viewport: { width: window.innerWidth, height: window.innerHeight },
     overlays: ov.map((e) => ({ label: e.getAttribute('aria-label') || e.className || e.tagName, box: box(e) })),
     buttons: [...document.querySelectorAll('button,input,a[href]')].filter((e) => __qa.vis(e)).map((e) => ({ label: label(e), box: box(e) })),
   };
@@ -83,19 +85,37 @@ export async function matrix(cdp: Cdp, url: string): Promise<string[]> {
     await measure(s, 'title');
     // Live resize: shrink to the first size and back, the canvases must follow.
     if (await clickEl(cdp, '^(New game|Continue)$')) {
-      if (await pollTrue(cdp, `!!document.querySelector('.dialogue-box, button[aria-label="Skip the Big Bang"]')`, 30_000)) {
+      if (
+        await pollTrue(
+          cdp,
+          `!!document.querySelector('.dialogue-box, button[aria-label="Skip the Big Bang"]')`,
+          30_000,
+        )
+      ) {
         await measure(s, 'first screen');
         await press(cdp, 'Escape');
-        if (await pollTrue(cdp, `!!__qa.find('^Exit to title$')`, 10_000)) await measure(s, 'pause');
+        if (await pollTrue(cdp, `!!__qa.find('^Exit to title$')`, 10_000))
+          await measure(s, 'pause');
       } else bug(`${s.name}@${s.dpr}: New game did not reach a story screen`);
     } else bug(`${s.name}@${s.dpr}: no New game or Continue button at Title`);
   }
 
   // No WebGL2: the game must still start on Title with no page error.
-  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
-  const id = (await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: NO_WEBGL2 })) as { identifier: string };
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 1280,
+    height: 720,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  const id = (await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: NO_WEBGL2 })) as {
+    identifier: string;
+  };
   await cdp.send('Page.navigate', { url });
-  const started = await pollTrue(cdp, `!!document.querySelector('section[aria-label="Title"]')`, 60_000);
+  const started = await pollTrue(
+    cdp,
+    `!!document.querySelector('section[aria-label="Title"]')`,
+    60_000,
+  );
   await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: id.identifier });
   if (!started) bug('no WebGL2: Title did not appear');
   else console.log('  no WebGL2: Title appeared');
