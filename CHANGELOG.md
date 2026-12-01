@@ -12,3 +12,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - CI: optimistic-CI scripts (check, merge, push-gate, risk) and pre-push hook (T-0007).
 - Core: orbit ellipse, seeded rng, timeline (T-0012).
 - Game: real Boot and Preload scenes (T-0019).
+- CI: GitHub Actions gate workflow (T-0009).

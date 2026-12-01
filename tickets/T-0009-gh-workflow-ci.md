@@ -2,7 +2,7 @@
 id: T-0009
 title: GitHub workflow: CI (gate on push and pull request)
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
