@@ -2,7 +2,7 @@
 id: T-0013
 title: Core save and progression (pure, injectable storage)
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: none
 size: M

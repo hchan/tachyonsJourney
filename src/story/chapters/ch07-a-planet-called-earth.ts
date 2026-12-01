@@ -1,28 +1,69 @@
 import type { Chapter } from '../types';
 
-/** Placeholder for ch07-a-planet-called-earth. Story data is filled in by a story-data ticket (T-0015..T-0017). */
 export const ch07: Chapter = {
   id: 'ch07-a-planet-called-earth',
   title: 'A planet called Earth',
-  status: 'placeholder',
+  status: 'draft',
   era: 'Early Solar System',
-  scienceTopics: ['Momentum', 'Habitable zone'],
+  scienceTopics: ['Momentum', 'Habitable zone', 'Age of the Solar System'],
   steps: [
     { kind: 'story', beatId: 'ch07.intro' },
+    { kind: 'facts', factIds: ['ch07.fact.sun', 'ch07.fact.earth', 'ch07.fact.push'] },
     { kind: 'minigame', miniGameId: 'ch07.game' },
   ],
   beats: [
     {
       id: 'ch07.intro',
-      lines: [{ id: 'ch07.intro.1', speaker: 'narrator', text: 'A planet called Earth' }],
+      lines: [
+        {
+          id: 'ch07.intro.1',
+          speaker: 'narrator',
+          text: 'The circle of life did not begin or end with that black hole. Tachyon decided to explore other galaxies.',
+        },
+        {
+          id: 'ch07.intro.2',
+          speaker: 'narrator',
+          text: 'He chose a galaxy called the Milky Way, and a star in it called the Sun.',
+        },
+        {
+          id: 'ch07.intro.3',
+          speaker: 'narrator',
+          text: 'It was the early days of this solar system. Life was not here yet, but it might be on its way.',
+        },
+        {
+          id: 'ch07.intro.4',
+          speaker: 'tachyon',
+          text: 'Earth has a good chance of having life. I remember Donum so fondly. Let me see how I can help!',
+        },
+      ],
     },
   ],
-  facts: [],
+  facts: [
+    {
+      id: 'ch07.fact.sun',
+      title: 'Our Sun',
+      body: 'The Sun is a star in the Milky Way galaxy. It is about 4.6 billion years old. It looks yellow from Earth.',
+      tag: 'established',
+    },
+    {
+      id: 'ch07.fact.earth',
+      title: 'Earth in the zone',
+      body: "Earth orbits the Sun at just the right distance for liquid water. That puts it in the Sun's Goldilocks zone.",
+      tag: 'established',
+    },
+    {
+      id: 'ch07.fact.push',
+      title: 'Pushing a planet',
+      body: 'In real life, Earth did not need a push to find its orbit. Tachyon pushing Earth is a story idea, a what-if.',
+      tag: 'what-if',
+    },
+  ],
   miniGame: {
     id: 'ch07.game',
     family: 'zone-hold',
-    mission: 'Push Earth into the Goldilocks Zone.',
-    howToPlay: 'Use your momentum to push Earth into the zone.',
-    hint: 'Take your time. You can try again as often as you like.',
+    mission: 'Help Tachyon push Earth into the Goldilocks Zone.',
+    howToPlay:
+      'Tachyon moves very fast, so he has lots of momentum. Use it to nudge Earth into the zone.',
+    hint: 'Small, gentle nudges work best. You can try again as often as you like.',
   },
 };
