@@ -7,8 +7,11 @@ import { after, describe, it } from 'node:test';
 
 const script = join(import.meta.dirname, 'land.ts');
 const scratch = join(homedir(), '.scratch');
+const inherited = Object.fromEntries(
+  Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_') && k !== 'CI_LOCK_HELD' && k !== 'CI_MAIN_BRANCH'),
+);
 const ENV = {
-  ...process.env,
+  ...inherited,
   CI_CHECK_CMD: 'test ! -e bad.txt',
   CI_GATE_CMD: 'test ! -e bad.txt',
   CI_LOG_DIR: join(scratch, 'ci-test-logs'),
@@ -60,11 +63,11 @@ describe('land', () => {
     }
     return d;
   };
-  const land = (d: string, ...slugs: string[]): { code: number; out: string } =>
+  const land = (d: string, ...slugs: string[]): { code: number; out: string; err: string } =>
     landEnv(d, {}, ...slugs);
-  const landEnv = (d: string, env: Record<string, string>, ...slugs: string[]): { code: number; out: string } => {
+  const landEnv = (d: string, env: Record<string, string>, ...slugs: string[]): { code: number; out: string; err: string } => {
     const r = spawnSync(process.execPath, [script, ...slugs], { cwd: d, env: { ...ENV, ...env }, encoding: 'utf8' });
-    return { code: r.status ?? -1, out: r.stdout };
+    return { code: r.status ?? -1, out: r.stdout, err: r.stderr };
   };
   after(() => {
     for (const d of repos) rmSync(d, { recursive: true, force: true });
@@ -74,7 +77,7 @@ describe('land', () => {
     const d = fresh({});
     const base = git(d, 'rev-parse', 'HEAD');
     const r = land(d, 't1', 't2', 't3');
-    assert.equal(r.code, 0, r.out);
+    assert.equal(r.code, 0, `${r.out}${r.err}`);
     assert.match(r.out, /check=0/);
     assert.equal(git(d, 'rev-list', '--merges', '--count', `${base}..HEAD`), '3');
     assert.equal(git(d, 'rev-list', '--merges', '--grep', 'Revert', '--count', `${base}..HEAD`), '0');
@@ -84,7 +87,7 @@ describe('land', () => {
   it('a batch of 3 where #2 breaks the check reverts only #2 and ends green', () => {
     const d = fresh({ 2: { 'bad.txt': 'boom\n' } });
     const r = land(d, 't1', 't2', 't3');
-    assert.equal(r.code, 0, r.out);
+    assert.equal(r.code, 0, `${r.out}${r.err}`);
     assert.match(r.out, /T-0002 reverted/);
     assert.doesNotMatch(r.out, /T-0001 reverted|T-0003 reverted/);
     assert.match(r.out, /check=0\n$/);
@@ -105,7 +108,7 @@ describe('land', () => {
   it('reverts the last merge when only it is red (the bisect checks it)', () => {
     const d = fresh({ 3: { 'bad.txt': 'boom\n' } });
     const r = land(d, 't1', 't2', 't3');
-    assert.equal(r.code, 0, r.out);
+    assert.equal(r.code, 0, `${r.out}${r.err}`);
     assert.match(r.out, /T-0003 reverted/);
     assert.doesNotMatch(r.out, /T-0001 reverted|T-0002 reverted/);
     assert.equal(existsSync(join(d, 'f3.txt')), false);
@@ -129,13 +132,23 @@ describe('land', () => {
     const d = fresh({ 2: { 'bad.txt': 'boom\n' } });
     git(d, 'config', 'merge.conflictStyle', 'diff3');
     const r = land(d, 't1', 't2', 't3');
-    assert.equal(r.code, 0, r.out);
+    assert.equal(r.code, 0, `${r.out}${r.err}`);
     assert.match(r.out, /T-0002 reverted/);
     const log = readFileSync(join(d, 'CHANGELOG.md'), 'utf8');
     assert.match(log, /Earlier related work \(T-0002\)/);
     assert.match(log, /\(T-0003\)/);
     assert.doesNotMatch(log, /Feature 2/);
     assert.doesNotMatch(log, /^(<<<<<<<|=======|>>>>>>>|\|\|\|\|\|\|\|)/m);
+  });
+
+  it('a check that is killed by a signal is a bisect error, not red: nothing frozen or reverted', () => {
+    const d = fresh({});
+    const r = landEnv(d, { CI_CHECK_CMD: 'kill -9 $$', CI_GATE_CMD: 'kill -9 $$' }, 't1', 't2', 't3');
+    assert.match(r.out, /bisect failed/);
+    assert.doesNotMatch(r.out, /already red|T-000\d reverted/);
+    assert.equal(existsSync(join(d, '.git', 'ci', 'frozen')), false);
+    assert.equal(git(d, 'log', '--grep', 'Revert', '--format=%s'), '');
+    assert.notEqual(r.code, 0);
   });
 
   it('writes last-green on green and frozen when master was already red', () => {
