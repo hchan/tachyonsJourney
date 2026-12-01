@@ -2,7 +2,7 @@
 id: T-0133
 title: GLB loader review fixes (all scenes, skeleton, non-circular test, memory baseline)
 kind: task
-status: review
+status: done
 chapter: none
 parent: T-0120
 size: M
