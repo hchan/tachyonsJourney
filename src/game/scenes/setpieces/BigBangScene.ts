@@ -7,6 +7,8 @@ import {
   flashAlpha,
   screamState,
 } from '../../../core/bigbangBeats';
+import { SOUND_CUE_EVENT } from '../../../core/audio/cueEvents';
+import { cueIdForBeat } from '../../../core/audio/bigbangCue';
 import { timeline } from '../../../core/timeline';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
@@ -31,7 +33,7 @@ export function endFadeMs(reduced: boolean): number {
 /**
  * Chapter 1 set piece. Beats come from core/bigbangBeats and are driven by elapsed
  * scene time, so frame rate never changes the pacing. The caption and skip button
- * are DOM nodes. Sound starts only once the browser has unlocked audio (a user tap).
+ * are DOM nodes. Sound is requested with SOUND_CUE_EVENT; the synth waits for a user tap and honours the sound settings.
  */
 export class BigBangScene extends Phaser.Scene {
   private elapsedMs = 0;
@@ -44,22 +46,15 @@ export class BigBangScene extends Phaser.Scene {
   private burst?: Phaser.GameObjects.Particles.ParticleEmitter;
   private caption?: HTMLElement;
   private skipButton?: HTMLButtonElement;
-  private sounds: Phaser.Sound.BaseSound[] = [];
   /**
    * Systems captured at create time. When the Director stops this scene, Phaser can null
-   * `this.cameras`, `this.sound` and friends before our SHUTDOWN handler runs (T-0275).
+   * `this.cameras`, `this.game` and friends before our SHUTDOWN handler runs (T-0275).
    */
   private refs?: {
-    sound: Phaser.Sound.BaseSoundManager;
+    events: Phaser.Events.EventEmitter;
     cam: Phaser.Cameras.Scene2D.Camera;
     tweens: Phaser.Tweens.TweenManager;
     time: Phaser.Time.Clock;
-  };
-  private pendingAudio: (() => void)[] = [];
-  private onUnlocked = (): void => {
-    const queued = this.pendingAudio;
-    this.pendingAudio = [];
-    for (const play of queued) play();
   };
 
   constructor() {
@@ -79,12 +74,10 @@ export class BigBangScene extends Phaser.Scene {
     this.finished = false;
     this.beats = timeline(BIGBANG_BEATS);
     this.flashStarts = [];
-    this.pendingAudio = [];
-    this.sounds = [];
     this.reduced = this.readReducedMotion();
 
     const { width, height } = this.scale;
-    this.refs = { sound: this.sound, cam: this.cameras.main, tweens: this.tweens, time: this.time };
+    this.refs = { events: this.game.events, cam: this.cameras.main, tweens: this.tweens, time: this.time };
     this.cameras.main.setBackgroundColor(0x000000);
     this.flashOverlay = this.add
       .rectangle(width / 2, height / 2, width, height, FLASH_COLOUR, 0)
@@ -94,7 +87,6 @@ export class BigBangScene extends Phaser.Scene {
       .setVisible(false)
       .setAlpha(0);
 
-    this.sound.on(Phaser.Sound.Events.UNLOCKED, this.onUnlocked);
     this.createDom();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
   }
@@ -129,17 +121,11 @@ export class BigBangScene extends Phaser.Scene {
       case 'caption':
         if (this.caption) this.caption.style.opacity = '1';
         break;
-      case 'music':
-        this.playWhenUnlocked('music', { volume: 0.8 });
-        break;
-      case 'scream':
-        this.playWhenUnlocked('tachyonScreaming', { volume: 1, rate: 0.9 });
-        break;
     }
+    this.emitCue(id);
   }
 
   private bang(): void {
-    this.playWhenUnlocked('explosion', { volume: 1 });
     if (canFlash(this.flashStarts, this.elapsedMs)) this.flashStarts.push(this.elapsedMs);
     // Particles are skipped in reduced motion: the soft overlay fade carries the moment.
     if (!this.reduced) {
@@ -154,15 +140,11 @@ export class BigBangScene extends Phaser.Scene {
     }
   }
 
-  private playWhenUnlocked(key: string, config: Phaser.Types.Sound.SoundConfig): void {
-    const play = (): void => {
-      if (this.finished && key !== 'explosion') return;
-      const s = this.sound.add(key, config);
-      this.sounds.push(s);
-      s.play();
-    };
-    if (this.sound.locked) this.pendingAudio.push(play);
-    else play();
+  /** Ask the synth for this beat's sound. Silent once the scene has finished or shut down. */
+  private emitCue(beat: (typeof BIGBANG_BEATS)[number]['id']): void {
+    const cue = cueIdForBeat(beat);
+    if (!cue || this.finished) return;
+    this.refs?.events.emit(SOUND_CUE_EVENT, cue);
   }
 
   private finish(): void {
@@ -229,17 +211,7 @@ export class BigBangScene extends Phaser.Scene {
   private teardown(): void {
     const refs = this.refs;
     this.refs = undefined;
-    refs?.sound?.off(Phaser.Sound.Events.UNLOCKED, this.onUnlocked);
-    this.pendingAudio = [];
-    for (const s of this.sounds) {
-      try {
-        s.stop();
-        s.destroy();
-      } catch {
-        // Already destroyed with the sound manager: nothing left to release.
-      }
-    }
-    this.sounds = [];
+    this.finished = true;
     this.burst?.destroy();
     this.burst = undefined;
     this.caption?.remove();
