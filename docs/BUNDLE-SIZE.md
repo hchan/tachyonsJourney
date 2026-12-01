@@ -37,15 +37,25 @@ its numbers may differ slightly.
 | `phaser*` | measured x 1.1, about 392 kB |
 | entry (`index-*`) | 40.11 kB measured 2026-12-01 x 1.05, about 42.12 kB (T-0440; was 40.08 kB, exceeded after the T-0409 retry panel) |
 | `three*` | 200 kB |
-| any other chunk | 150 kB (includes `three-extras-*`) |
+| `three-extras*` | 21.21 kB measured x 1.1, about 23.33 kB (T-0472) |
+| any other chunk | 150 kB |
 
 The constants live in `BUDGETS` in `tools/ci/size-check.ts`. `build.chunkSizeWarningLimit` is
 1500 kB so Vite does not warn about the Phaser chunk; the budgets above are the real limit.
 
-## three-extras chunk (T-0440)
+## three-extras chunk (T-0440, fixed T-0472)
 
 `vite.config.ts` puts `three/examples/jsm/**` (GLTFLoader, the meshopt decoder) in its own
-`three-extras-*.js` chunk, listed before the `three` group so the specific pattern wins. It is
-fetched only when a GLB is loaded, so `three` core stays at 187.43 kB gzip instead of growing once
-`GltfAssets` becomes reachable (T-0427). `classify` counts it as `lazy` (150 kB budget). The chunk
-does not exist in `dist` until some code imports those modules.
+`three-extras-*.js` chunk. It is fetched only when a GLB is loaded, so `three` core stays at
+187.43 kB gzip. The `three` group is listed first and its test excludes `examples/jsm`: with the
+broader test listed second (the T-0440 order), Rolldown pulled all of three, core included, into
+`three-extras` once `GltfAssets` became reachable (T-0427, reverted). `classify` gives
+`three-extras-*` its own budget, so a regression fails `size`.
+
+Measured 2026-12-01 (T-0472, StoryScene mounts ChapterStage, Vite reporter):
+
+| Chunk | Raw kB | Gzip kB |
+|---|---|---|
+| `three-*.js` | 742.28 | 187.43 |
+| `three-extras-*.js` | 73.71 | 21.21 |
+| `ChapterStage-*.js` | 8.51 | 3.67 |
