@@ -8,7 +8,6 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { connectToPage, type Cdp } from './cdp.ts';
 import { REPO_ROOT, launchChrome, resolveChromePath } from './chrome.ts';
-import { playthrough } from './suites/playthrough.ts';
 import { visual } from './suites/visual.ts';
 
 interface Result {
@@ -62,7 +61,7 @@ const smoke: Suite = async (cdp, url, out) => {
   return problems;
 };
 
-const SUITES: Record<string, Suite> = { smoke, visual, play: playthrough };
+const SUITES: Record<string, Suite> = { smoke, visual };
 
 function freePort(): Promise<number> {
   return new Promise((res, rej) => {
@@ -82,12 +81,12 @@ function flag(name: string): string | undefined {
 
 async function main(): Promise<number> {
   const argv = process.argv.slice(2);
-  const valueFlags = new Set(['--chrome', '--out', '--seed-save', '--cycles', '--max-ms']);
+  const valueFlags = new Set(['--chrome', '--out']);
   const suites = argv.filter((a, i) => !a.startsWith('--') && !valueFlags.has(argv[i - 1] ?? ''));
   const unknown = suites.filter((s) => !(s in SUITES));
   if (suites.length === 0 || unknown.length > 0) {
     console.error(
-      `usage: qa <${Object.keys(SUITES).join('|')}>... [--chrome <path>] [--out <dir>] [--update]\n  play: [--reduced] [--seed-save <chapterId>:<step>] [--cycles <n>] [--max-ms <n>]`,
+      `usage: qa <${Object.keys(SUITES).join('|')}>... [--chrome <path>] [--out <dir>] [--update]`,
     );
     return 2;
   }
@@ -118,19 +117,7 @@ async function main(): Promise<number> {
     process.once(sig, () => process.exit(sig === 'SIGINT' ? 130 : 143));
 
   // Always build: smoke must test the current source, not a stale dist.
-  // The play suite needs window.__tjProbe, so it gets its own VITE_E2E=1 build in the out dir;
-  // the other suites keep testing the production build in dist.
-  const e2e = suites.includes('play');
-  const distArgs = e2e ? ['--outDir', join(out, 'dist'), '--emptyOutDir'] : [];
-  const b = spawnSync(
-    'corepack',
-    e2e ? ['pnpm', 'exec', 'vite', 'build', ...distArgs] : ['pnpm', 'build'],
-    {
-      stdio: 'inherit',
-      cwd: REPO_ROOT,
-      env: e2e ? { ...process.env, VITE_E2E: '1' } : process.env,
-    },
-  );
+  const b = spawnSync('corepack', ['pnpm', 'build'], { stdio: 'inherit', cwd: REPO_ROOT });
   if (b.status !== 0) return 2;
   const vitePort = await freePort();
   vite = spawn(
@@ -140,7 +127,6 @@ async function main(): Promise<number> {
       'exec',
       'vite',
       'preview',
-      ...(e2e ? ['--outDir', join(out, 'dist')] : []),
       '--port',
       String(vitePort),
       '--strictPort',

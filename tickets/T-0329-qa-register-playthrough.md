@@ -2,7 +2,7 @@
 id: T-0329
 title: Register the playthrough suite in the QA runner
 kind: ci
-status: done
+status: draft
 chapter: none
 parent: T-0223
 size: S
