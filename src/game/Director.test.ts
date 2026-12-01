@@ -237,6 +237,21 @@ describe('Director shell API', () => {
     });
   });
 
+  it('a volume drag updates listeners on every preview but writes the save once', () => {
+    const storage = memoryStorage();
+    const director = new Director(CHAPTERS, fakeRunner(), storage);
+    const volumes: number[] = [];
+    director.onSettingsChange((s) => volumes.push(s.volume));
+    const before = storage.writes;
+    for (const v of [0.1, 0.2, 0.3, 0.4, 0.5]) director.updateSettings({ volume: v }, { persist: false });
+    expect(volumes).toEqual([0.1, 0.2, 0.3, 0.4, 0.5]);
+    expect(director.state.settings.volume).toBe(0.5);
+    expect(storage.writes).toBe(before);
+    director.updateSettings({ volume: 0.5 });
+    expect(storage.writes).toBe(before + 1);
+    expect(loadSave(storage).settings.volume).toBe(0.5);
+  });
+
   it('updateSettings does not restart the running scene', () => {
     const runner = fakeRunner();
     const director = new Director(CHAPTERS, runner, memoryStorage());

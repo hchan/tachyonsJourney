@@ -31,7 +31,8 @@ const VOLUME_STEP = 5;
 export interface SettingsPanelOptions {
   settings: Settings;
   osPrefersReduced: boolean;
-  onChange(patch: Partial<Settings>): void;
+  /** `{ persist: false }` marks a live preview (slider drag); the final value arrives without it. */
+  onChange(patch: Partial<Settings>, options?: { persist?: boolean }): void;
   onClose(): void;
 }
 
@@ -170,11 +171,20 @@ export function openSettingsPanel(
     percent.textContent = `${pct}%`;
     slider.setAttribute('aria-valuetext', `${pct} percent`);
   };
+  // A drag previews live on every `input`; it is saved once on `change` (release) or on close.
+  let unsavedVolume = false;
+  const saveVolume = (): void => {
+    if (!unsavedVolume) return;
+    unsavedVolume = false;
+    opts.onChange({ volume: sliderPercent() / 100 });
+  };
   listen(slider, 'input', () => {
     const pct = sliderPercent();
     showPercent(pct);
-    opts.onChange({ volume: pct / 100 });
+    unsavedVolume = true;
+    opts.onChange({ volume: pct / 100 }, { persist: false });
   });
+  listen(slider, 'change', saveVolume);
   // Arrows step by 5 even where the browser would do something finer.
   listen(slider, 'keydown', (e: KeyboardEvent) => {
     const delta =
@@ -185,6 +195,7 @@ export function openSettingsPanel(
     e.preventDefault();
     const pct = Math.min(100, Math.max(0, sliderPercent() + delta));
     showPercent(pct);
+    unsavedVolume = false;
     opts.onChange({ volume: pct / 100 });
   });
 
@@ -222,6 +233,7 @@ export function openSettingsPanel(
   const close = (): void => {
     if (closed) return;
     closed = true;
+    saveVolume(); // closing mid-drag must not lose the last value
     for (const c of cleanups) c();
     cleanups.length = 0;
     root.remove();
