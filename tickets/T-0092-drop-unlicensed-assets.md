@@ -2,7 +2,7 @@
 id: T-0092
 title: Drop or replace the unlicensed music, Stoney Billy font, sound effects and particle
 kind: task
-status: blocked
+status: ready
 chapter: all
 parent: T-0090
 size: M
@@ -39,3 +39,6 @@ missing-key console error, no crash, the Big Bang still finishes.
 - Do not touch `docs/ASSET-LICENSES.md` (T-0095) or the Credits scene (T-0059).
 - Unlicensed files stay in `legacy/` and in git history: see owner decision D7.
 - Read `node_modules/phaser/skills/text/SKILL.md` before the font change.
+
+## Owner decision (2026-12-01)
+D1 to D3 are answered: use the DROP/REPLACE defaults in the table above.

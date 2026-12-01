@@ -268,3 +268,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - QA now says which PC guard (load, memory or GPU lane) stopped a remote run, in the browser line and report.json. (T-0380)
 - The GPU lane lock no longer leaks to child processes, uses one shared $HOME path, and a job waiting behind a QA hold no longer times out. (T-0382)
 - The docs now describe QA and art jobs sharing one GPU-lane lock, the load ceiling of 20, and the fallbackDetail field. (T-0381)
+- The release checklist now records the owner's 2026-12-01 decisions (drop music, font and sounds; early preview; plan B allowed) and which questions stay open. (T-0383)

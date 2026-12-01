@@ -68,7 +68,7 @@ Which mini-games are built changes often: see `src/game/minigames/` and the kit 
 | D2 | Who turns on `gentle` difficulty | Always `normal` |
 | D3 | Should a skipped mini-game be replayable later from a chapter menu? | No chapter menu exists |
 | D4 | Is there any reward (stars, badges) for a win without skipping? | None; a reward must never shame a skip |
-| D5 | How the ending choice is made (menu first, tug-of-war later per T-0055) | Canonical ending only |
+| D5 | How the ending choice is made (menu first, tug-of-war later per T-0055) | **Decided 2026-12-01:** canonical ending only; a menu or tug-of-war later (planned) |
 
 ## Related
 
