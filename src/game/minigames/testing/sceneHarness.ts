@@ -18,14 +18,16 @@
  *   h.results               every MiniGameResult reported (via onFinish)
  *   h.finishEvents          the same results as seen on the scene 'minigame-finish' event
  *   h.cues                  sound cue ids emitted on game.events
- *   h.liveDomNodes()        nodes still attached under document.body (0 after shutdown = no leak)
+ *   h.liveDomNodes()        nodes under document.body beyond those present before create()
+ *                           (0 after shutdown = no leak, even for nodes added straight to body)
  *   h.windowListeners()     window listeners still registered (stage frame resize)
  *   h.panelButton(label)    a button in the DOM by its text, or undefined
  *   h.click(node)           runs the node's click listeners
  *   h.timers / h.tweens     recorded scene.time.addEvent / scene.tweens.add calls, with .removed
  *   h.sceneListeners()      listeners left on scene.events
  *
- * Fakes cover scene.add.graphics, time, tweens, input, input.keyboard and events. They record
+ * Fakes cover scene.add.graphics/circle/zone/image, time (with .now), tweens (with killTweensOf),
+ * document.createElementNS, FakeNode.replaceChildren/firstElementChild/querySelectorAll, tweens, input, input.keyboard and events. They record
  * calls and accept any method (graphics is a chainable no-op), so a game under test needs no
  * Phaser. This file has no vitest import, so it stays a plain module.
  */
@@ -53,13 +55,19 @@ export class FakeEmitter {
   }
   off(event: string, fn?: Listener, ctx?: unknown): this {
     const list = this.map.get(event) ?? [];
-    this.map.set(event, fn ? list.filter((l) => !(l.fn === fn && l.ctx === ctx)) : []);
+    // Phaser: no context removes every listener with that fn; a context narrows it.
+    const hit = (l: { fn: Listener; ctx: unknown }): boolean =>
+      l.fn === fn && (ctx === undefined || l.ctx === ctx);
+    this.map.set(event, fn ? list.filter((l) => !hit(l)) : []);
     return this;
   }
   emit(event: string, ...args: unknown[]): boolean {
     const list = [...(this.map.get(event) ?? [])];
     for (const l of list) {
-      if (l.once) this.off(event, l.fn, l.ctx);
+      if (l.once) {
+        const cur = this.map.get(event) ?? [];
+        this.map.set(event, cur.filter((e) => e !== l));
+      }
       l.fn.apply(l.ctx, args);
     }
     return list.length > 0;
@@ -119,6 +127,24 @@ export class FakeNode {
   getBoundingClientRect(): { left: number; top: number; width: number; height: number } {
     return { left: 0, top: 0, width: 800, height: 600 };
   }
+  replaceChildren(...nodes: FakeNode[]): void {
+    for (const c of [...this.children]) c.remove();
+    this.append(...nodes);
+  }
+  get firstElementChild(): FakeNode | null {
+    return this.children[0] ?? null;
+  }
+  /** Supports `tag`, `.class`, `[attr]` and comma lists, which is all the games use. */
+  querySelectorAll(selector: string): FakeNode[] {
+    const tests = selector.split(',').map((raw) => {
+      const sel = raw.trim();
+      if (sel.startsWith('.')) return (n: FakeNode) => n.className.split(/\s+/).includes(sel.slice(1));
+      const attr = /^\[([^\]=]+)\]$/.exec(sel);
+      if (attr) return (n: FakeNode) => n.attrs[attr[1] as string] !== undefined;
+      return (n: FakeNode) => n.tag === sel;
+    });
+    return this.all().slice(1).filter((n) => tests.some((t) => t(n)));
+  }
   get parentElement(): FakeNode | null {
     return this.parent ?? null;
   }
@@ -134,11 +160,16 @@ export class FakeDocument {
   createElement(tag: string): FakeNode {
     return new FakeNode(tag, this);
   }
+  createElementNS(_ns: string, tag: string): FakeNode {
+    return this.createElement(tag);
+  }
 }
 
 export interface RecordedTimer {
   readonly config: unknown;
   removed: boolean;
+  remove(): void;
+  stop(): void;
 }
 
 function chainable(): unknown {
@@ -160,6 +191,8 @@ export interface SceneHarness<S> {
   click(node: FakeNode | undefined): void;
   panelButton(label: string): FakeNode | undefined;
   liveDomNodes(): number;
+  /** Targets passed to scene.tweens.killTweensOf. */
+  readonly killedTweenTargets: unknown[];
   windowListeners(): number;
   sceneListeners(): number;
   restore(): void;
@@ -206,11 +239,21 @@ export function createSceneHarness<S>(
   const events = new FakeEmitter();
   events.on('minigame-finish', (r) => finishEvents.push(r as MiniGameResult));
   const record = (list: RecordedTimer[], config: unknown): RecordedTimer => {
-    const entry = { config, removed: false };
+    const entry: RecordedTimer = {
+      config,
+      removed: false,
+      remove() {
+        entry.removed = true;
+      },
+      stop() {
+        entry.removed = true;
+      },
+    };
     list.push(entry);
     return entry;
   };
 
+  const killedTweenTargets: unknown[] = [];
   const scene = new SceneClass();
   Object.assign(scene as object, {
     game: {
@@ -220,9 +263,10 @@ export function createSceneHarness<S>(
     },
     events,
     registry: registryFor(data.registry ?? {}),
-    add: { graphics: chainable },
+    add: { graphics: chainable, circle: chainable, zone: chainable, image: chainable },
     input: Object.assign(new FakeEmitter(), { keyboard: new FakeEmitter() }),
     time: {
+      now: 0,
       addEvent: (c: unknown) => record(timers, c),
       delayedCall: (...c: unknown[]) => record(timers, c),
       removeAllEvents: () => timers.forEach((t) => (t.removed = true)),
@@ -230,10 +274,12 @@ export function createSceneHarness<S>(
     tweens: {
       add: (c: unknown) => record(tweens, c),
       killAll: () => tweens.forEach((t) => (t.removed = true)),
+      killTweensOf: (target: unknown) => killedTweenTargets.push(target),
     },
   });
 
   let clock = 0;
+  let baseline = doc.body.all().length;
   const anyScene = scene as unknown as {
     init(d: unknown): void;
     create(): void;
@@ -247,12 +293,15 @@ export function createSceneHarness<S>(
     cues,
     timers,
     tweens,
+    killedTweenTargets,
     create() {
+      baseline = doc.body.all().length;
       anyScene.init({ init: data.init, onFinish: (r: MiniGameResult) => results.push(r) });
       anyScene.create();
     },
     update(deltaMs) {
       clock += deltaMs;
+      (scene as unknown as { time: { now: number } }).time.now = clock;
       anyScene.update?.(clock, deltaMs);
     },
     shutdown() {
@@ -264,7 +313,8 @@ export function createSceneHarness<S>(
     panelButton(label) {
       return doc.body.all().find((n) => n.tag === 'button' && n.textContent === label);
     },
-    liveDomNodes: () => canvasParent.all().length - 2 /* parent and canvas */,
+    // Everything under body, so a node leaked into document.body counts, minus the pre-create tree.
+    liveDomNodes: () => doc.body.all().length - baseline,
     windowListeners: () => winListeners.size,
     sceneListeners: () => events.listenerCount(),
     restore() {
