@@ -2,7 +2,7 @@
 id: T-0387
 title: ch09 mixer mission wording and move the ratio game rule out of the fact cards
 kind: content
-status: draft
+status: done
 chapter: ch09
 parent: T-0144
 size: S

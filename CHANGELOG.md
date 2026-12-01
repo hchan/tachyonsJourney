@@ -275,3 +275,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The privacy page no longer has a contact placeholder, and the Pages deploy now fails if any TODO(owner) text is left in the build. (T-0386)
 - The build no longer ships the unlicensed music, Stoney Billy font, three sound files or particle image; the Big Bang and Wormhole captions use the Tangerine display font and the sparks are drawn in code. (T-0092)
 - A new test checks that every DOM text box with its own background keeps text contrast at or above 4.5:1, and the unused dialogue textScale option is gone. (T-0385)
+- Chapter 9's mixer now says "Mix pull and push until the meter balances." and shows "This balance is a game rule, not a measurement." as help text instead of a fact card. (T-0387)
