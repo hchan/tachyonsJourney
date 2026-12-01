@@ -2,7 +2,7 @@
 id: T-0239
 title: QA runner: fresh build, cleanup on signals, no hang on Chrome crash
 kind: bug
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet

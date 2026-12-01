@@ -2,7 +2,7 @@
 id: T-0240
 title: UI root that tracks the canvas box, and UI scale maths
 kind: feature
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet

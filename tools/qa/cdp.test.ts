@@ -12,8 +12,8 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { test } from 'node:test';
-import { parseDevToolsActivePort } from './cdp.ts';
-import { launchChrome, resolveChromePath } from './chrome.ts';
+import { createCdp, parseDevToolsActivePort, type WsLike } from './cdp.ts';
+import { REPO_ROOT, launchChrome, resolveChromePath } from './chrome.ts';
 
 function alive(pid: number): boolean {
   try {
@@ -73,4 +73,44 @@ setInterval(() => {}, 1000);
     bystander.kill('SIGTERM');
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+function fakeWs(): WsLike & { sent: string[] } {
+  return {
+    sent: [],
+    onmessage: null,
+    onclose: null,
+    onerror: null,
+    send(d: string) {
+      this.sent.push(d);
+    },
+    close() {},
+  };
+}
+
+test('pending sends reject when the socket closes, and later sends fail fast', async () => {
+  const ws = fakeWs();
+  const cdp = createCdp(ws, 60_000);
+  const p = cdp.send('Page.enable');
+  ws.onclose?.();
+  await assert.rejects(p, /closed/);
+  await assert.rejects(cdp.send('Page.enable'), /closed/);
+});
+
+test('send times out when Chrome never answers', async () => {
+  const cdp = createCdp(fakeWs(), 30);
+  await assert.rejects(cdp.send('Page.enable'), /timed out/);
+});
+
+test('send resolves with the result when answered in time', async () => {
+  const ws = fakeWs();
+  const cdp = createCdp(ws, 1000);
+  const p = cdp.send('X');
+  ws.onmessage?.({ data: JSON.stringify({ id: 1, result: { ok: 1 } }) });
+  assert.deepEqual(await p, { ok: 1 });
+});
+
+test('REPO_ROOT is the repo root regardless of cwd', () => {
+  assert.ok(existsSync(join(REPO_ROOT, 'package.json')));
+  assert.ok(existsSync(join(REPO_ROOT, 'tools', 'qa', 'run.ts')));
 });

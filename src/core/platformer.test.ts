@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import {
+  COYOTE_TIME, JUMP_BUFFER, MAX_DT, createPlayer, maxGapWithCoyote, maxJumpDistance,
+  maxJumpHeight, platformAt, stepPlayer, type Platform,
+} from './platformer';
+
+const ground: Platform = { x: -1000, y: 0, width: 2000 };
+const none = { move: 0, jumpPressed: false };
+
+function peak(fps: number): number {
+  const s = createPlayer(0, 0);
+  const dt = 1 / fps;
+  stepPlayer(s, [ground], none, dt);
+  s.grounded = true; s.platform = 0;
+  stepPlayer(s, [ground], { move: 0, jumpPressed: true }, dt);
+  let max = s.y;
+  for (let i = 0; i < fps * 2; i++) {
+    stepPlayer(s, [ground], none, dt);
+    max = Math.max(max, s.y);
+  }
+  return max;
+}
+
+describe('platformer', () => {
+  it('same jump height at 30 and 120 fps', () => {
+    expect(peak(30)).toBeCloseTo(peak(120), 0);
+    expect(Math.abs(peak(30) - maxJumpHeight())).toBeLessThan(40);
+  });
+
+  it('caps dt', () => {
+    const s = createPlayer(0, 100);
+    stepPlayer(s, [], none, 5);
+    expect(s.time).toBeCloseTo(MAX_DT);
+  });
+
+  it('buffered jump fires on landing', () => {
+    const s = createPlayer(0, 20);
+    let jumped = false;
+    stepPlayer(s, [ground], { move: 0, jumpPressed: true }, 1 / 60);
+    expect(s.buffer).toBeGreaterThan(0);
+    for (let i = 0; i < 60 && !s.grounded && !jumped; i++) {
+      jumped = stepPlayer(s, [ground], none, 1 / 60).jumped;
+    }
+    expect(jumped).toBe(true);
+    expect(s.vy).toBeGreaterThan(0);
+    expect(JUMP_BUFFER).toBeGreaterThan(0.1);
+  });
+
+  it('coyote time allows a jump just after leaving a ledge', () => {
+    const ledge: Platform = { x: 0, y: 0, width: 100 };
+    const s = createPlayer(200, 0);
+    s.grounded = true; s.platform = 0; s.coyote = COYOTE_TIME;
+    s.x = 200; // beyond the edge
+    stepPlayer(s, [ledge], none, 1 / 60);
+    expect(s.grounded).toBe(false);
+    const r = stepPlayer(s, [ledge], { move: 0, jumpPressed: true }, 1 / 60);
+    expect(r.jumped).toBe(true);
+  });
+
+  it('a fall respawns at the last ledge and never ends', () => {
+    const ledge: Platform = { x: 0, y: 0, width: 100 };
+    const s = createPlayer(50, 30);
+    for (let i = 0; i < 20; i++) stepPlayer(s, [ledge], none, 1 / 60);
+    expect(s.grounded).toBe(true);
+    s.x = 500;
+    let respawned = false;
+    for (let i = 0; i < 600 && !respawned; i++) {
+      respawned = stepPlayer(s, [ledge], none, 1 / 60).respawned;
+    }
+    expect(respawned).toBe(true);
+    expect(s.respawns).toBe(1);
+    expect(s.y).toBeCloseTo(0);
+    expect(s.x).toBeLessThan(100);
+  });
+
+  it('moving platform carries the player', () => {
+    const p: Platform = { x: 0, y: 0, width: 100, move: { ax: 50, ay: 0, period: 4 } };
+    const s = createPlayer(50, 5);
+    for (let i = 0; i < 10; i++) stepPlayer(s, [p], none, 1 / 60);
+    expect(s.grounded).toBe(true);
+    const x0 = s.x;
+    for (let i = 0; i < 30; i++) stepPlayer(s, [p], none, 1 / 60);
+    expect(s.x - x0).toBeCloseTo(platformAt(p, s.time).x - platformAt(p, s.time - 0.5).x, 3);
+  });
+
+  it('exports clearable reach for level checks', () => {
+    expect(maxJumpHeight()).toBeGreaterThan(100);
+    expect(maxJumpDistance()).toBeGreaterThan(100);
+    expect(maxGapWithCoyote()).toBeGreaterThan(maxJumpDistance());
+  });
+});
