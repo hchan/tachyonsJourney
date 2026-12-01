@@ -29,6 +29,8 @@ export const PULSE_MIN = 0.7;
 export const TITLE_FONT_PX = 80;
 export const PULSE_MAX = 1;
 export const STAR_COUNT = 120;
+/** Shown on the title screen: the build ships with chapter 10 still a placeholder. */
+export const PREVIEW_LABEL_TEXT = 'Early preview: one chapter is still being written';
 
 /**
  * Title scale from elapsed time: PULSE_MIN -> PULSE_MAX -> PULSE_MIN over one period,
@@ -85,6 +87,8 @@ export interface TitleHandlers {
 export interface TitleDom {
   readonly root: HTMLElement;
   readonly heading: HTMLElement;
+  /** Early-preview note under the heading (DOM text, scales with the text-size setting). */
+  readonly preview: HTMLElement;
   /** Role `status` line for the erase failure message. */
   readonly status: HTMLElement;
   newButton: HTMLButtonElement;
@@ -124,6 +128,15 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
   });
   root.appendChild(heading);
 
+  const preview = doc.createElement('p');
+  preview.textContent = PREVIEW_LABEL_TEXT;
+  Object.assign(preview.style, {
+    color: '#cfe3ff',
+    fontSize: uiFont(1.1),
+    margin: '0',
+  });
+  root.appendChild(preview);
+
   const list = doc.createElement('div');
   Object.assign(list.style, {
     display: 'flex',
@@ -143,6 +156,7 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
   const dom: TitleDom = {
     root,
     heading,
+    preview,
     status,
     newButton: undefined as unknown as HTMLButtonElement,
     continueButton: null,
