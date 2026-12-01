@@ -55,7 +55,7 @@ const rules: PathRule[] = [
   { name: 'wsl-user-path', re: new RegExp(`/mnt/[a-z]/Users/(${nameChars})/`, 'i'), group: 1 },
 ];
 
-const envRules = ['TJ_GPU_HOST', 'TJ_GPU_KEY', 'TJ_JOBS_SUBMIT']
+const envRules = ['TJ_GPU_HOST', 'TJ_GPU_DISTRO']
   .map((v) => ({ name: `env-${v}`, value: process.env[v] ?? '' }))
   .filter((r) => r.value.length >= 4);
 

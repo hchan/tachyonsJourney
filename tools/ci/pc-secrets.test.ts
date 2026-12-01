@@ -29,7 +29,7 @@ function run(files: Record<string, string | Buffer>, env: Record<string, string>
     writeFileSync(join(d, name), body);
   }
   if (track) spawnSync('git', ['-C', d, 'add', '-A']);
-  const cleanEnv = { ...process.env, TJ_GPU_HOST: '', TJ_GPU_KEY: '', TJ_JOBS_SUBMIT: '', ...env };
+  const cleanEnv = { ...process.env, TJ_GPU_HOST: '', TJ_GPU_DISTRO: '', ...env };
   const r = spawnSync('node', [script, d], { encoding: 'utf8', env: cleanEnv });
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 }
@@ -98,6 +98,14 @@ describe('pc-secrets rules', () => {
     assert.match(r.out, /^n\.md:2 env-TJ_GPU_HOST$/m);
     assert.ok(!r.out.includes(fake));
     assert.equal(run({ 'n.md': `connect to ${fake}\n` }).code, 0);
+  });
+
+  it('flags a TJ_GPU_DISTRO value in a tracked file', () => {
+    const fake = ['distro', 'fake', '42'].join('-');
+    const r = run({ 'd.md': `one\nrun on ${fake}\n` }, { TJ_GPU_DISTRO: fake });
+    assert.equal(r.code, 1);
+    assert.match(r.out, /^d\.md:2 env-TJ_GPU_DISTRO$/m);
+    assert.ok(!r.out.includes(fake));
   });
 
   it('exits 2 when git fails', () => {
