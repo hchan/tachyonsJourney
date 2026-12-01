@@ -2,7 +2,7 @@
 id: T-0072
 title: Director: update settings, pause/resume, exit to title, erase save, replay a finished chapter
 kind: feature
-status: draft
+status: review
 chapter: none
 parent: T-0070
 size: M
@@ -24,16 +24,16 @@ The Director is the only code that starts or stops chapter scenes, so every shel
    - Director `replayChapter(id): boolean`: false unless that choice is `'play'`. Plays that chapter's steps from 0 with the usual scenes; mini-games still use the normal contract. When the chapter's last step finishes, it calls `exitToTitle()`. Also `chapterChoices(): readonly ChapterChoice[]` on the Director (its registry + current save) so UI never needs the registry. During a replay the progress fields of the save (`chapterId`, `stepIndex`, `completedChapters`, `ending`) are never changed or written; settings changes still are.
 
 ## Acceptance
-- [ ] `Director.test.ts` (fake runner + Map storage), each failing before the change:
+- [x] `Director.test.ts` (fake runner + Map storage), each failing before the change:
   - `updateSettings` before `begin()` keeps a stored mid-game position; listener called once with the new settings; unsubscribe stops it.
   - `pause`/`resume` call the runner with the running key; double pause calls once.
   - `exitToTitle` starts Title, stops the running scene, and a stale `onDone` from the old scene does not advance; `begin()` afterwards starts the same chapter and step.
   - `eraseSave` leaves storage with no progress (`hasProgress` false) and the old `textSize` kept; a throwing storage returns false and does not throw.
   - `replayChapter` on a locked chapter returns false and starts nothing; on a finished game it walks the chapter's steps then starts Title, and the stored save is byte-identical apart from settings.
-- [ ] `director.chapterChoices()` equals `chapterChoices(CHAPTERS, director.state)`.
-- [ ] `chapterSelect.test.ts`: lock before ending, unlock after; ch10 placeholder is `'coming-soon'`; numbers follow list order.
-- [ ] Existing `Director.test.ts` and `src/game/walkthrough.test.ts` still pass unchanged.
-- [ ] `corepack pnpm typecheck`, `lint`, `depcruise`, `test` exit 0.
+- [x] `director.chapterChoices()` equals `chapterChoices(CHAPTERS, director.state)`.
+- [x] `chapterSelect.test.ts`: lock before ending, unlock after; ch10 placeholder is `'coming-soon'`; numbers follow list order.
+- [x] Existing `Director.test.ts` and `src/game/walkthrough.test.ts` still pass unchanged.
+- [x] `corepack pnpm typecheck`, `lint`, `depcruise`, `test` exit 0.
 
 ## Notes / DO NOT
 - `Director.ts` is a shared file: only this ticket in the epic touches it. `main.ts` wiring of `pause`/`resume` is T-0078.
