@@ -139,4 +139,58 @@ describe('openSession with a fake child', () => {
     c.emit('close', 3);
     assert.deepEqual(await s.exited, { code: 3, reason: 'exit' });
   });
+  describe('probePort readiness', () => {
+    const probeOpts = { timeoutMs: 1000, probePort: 9222, probeEveryMs: 5, readyAfterMs: 0 };
+    it('ready waits for the probe to succeed', async () => {
+      const c = new FakeChild();
+      let calls = 0;
+      const s = openSession(spawnOf(c), ['x'], {
+        ...probeOpts,
+        probe: async (p) => {
+          assert.equal(p, 9222);
+          return ++calls >= 3;
+        },
+      });
+      c.emit('spawn');
+      await tick();
+      assert.ok(calls >= 1);
+      await s.ready;
+      assert.equal(calls, 3);
+      s.closeNow();
+    });
+    it('an exit before the probe succeeds rejects', async () => {
+      const c = new FakeChild();
+      const s = openSession(spawnOf(c), ['x'], { ...probeOpts, probe: async () => false });
+      c.emit('spawn');
+      await tick();
+      c.emit('close', 255);
+      await assert.rejects(s.ready, (e: unknown) => e instanceof TransportError);
+    });
+    it('a timeout rejects', async () => {
+      const c = new FakeChild();
+      const s = openSession(spawnOf(c), ['x'], {
+        ...probeOpts,
+        timeoutMs: 30,
+        probe: async () => false,
+      });
+      c.emit('spawn');
+      await assert.rejects(
+        s.ready,
+        (e: unknown) => e instanceof TransportError && e.code === 'TIMEOUT',
+      );
+    });
+    it('without probePort the settle window still applies and no probe runs', async () => {
+      const c = new FakeChild();
+      let calls = 0;
+      const s = openSession(spawnOf(c), ['x'], {
+        timeoutMs: 1000,
+        readyAfterMs: 10,
+        probe: async () => (calls++, false),
+      });
+      c.emit('spawn');
+      await s.ready;
+      assert.equal(calls, 0);
+      s.closeNow();
+    });
+  });
 });
