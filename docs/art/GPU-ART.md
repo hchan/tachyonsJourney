@@ -87,10 +87,14 @@ Read this as "what the planner believes", not legal advice. **VERIFY** each row 
 |---|---|---|---|---|
 | SDXL 1.0 base (Stability AI) | concept | Yes, fp16 with VAE tiling or model offload | CreativeML Open RAIL++-M: commercial use allowed; use-based restrictions (including on content harming minors) pass to anyone you share the model with; no claim on outputs | Primary concept model |
 | FLUX.1 [schnell] (Black Forest Labs) | concept | Only quantised (fp8, NF4 or GGUF) with CPU offload; slow; needs plenty of system RAM | Apache-2.0 | Allowed, secondary. **VERIFY** the licence of any community quantised file (the uploader may add terms) |
-| FLUX.1 [dev] | concept | Quantised | FLUX.1 [dev] Non-Commercial License | Not used |
+| FLUX.1 [dev] | concept | Quantised | FLUX.1 [dev] Non-Commercial License | **Denied** (non-commercial licence) |
+| Z-Image-Turbo (`Tongyi-MAI/Z-Image-Turbo`, Tongyi-MAI) | concept | Card says fits 16 GB; 8 GB unverified, needs offload or quantising | Apache-2.0 (Hugging Face card tag, checked 2026-11-30); no attribution duty | Allowed, bake-off candidate. Full LICENSE file not yet read |
+| FLUX.2 klein 4B (`black-forest-labs/FLUX.2-klein-4B`) | concept | Card says about 13 GB; 8 GB only with CPU offload or quantising, unverified | Apache-2.0 (card tag and text, checked 2026-11-30); no attribution duty; BFL trademark limit on modified versions | Allowed, bake-off candidate. Full LICENSE file not yet read |
+| FLUX.2 klein 9B (`black-forest-labs/FLUX.2-klein-9B`) | concept | No (card says about 29 GB) | FLUX Non-Commercial License, gated. Outputs may be used commercially (s2(d)) but the model grant is non-commercial only (s1(c)) | **Denied** |
+| BiRefNet weights (`ZhengPeng7/BiRefNet`, rembg `birefnet-general`) | cutout | Yes (0.2B parameters; VRAM not stated on the card) | MIT (card tag, checked 2026-11-30); LICENSE file and training-data terms not read | Primary cutout |
 | Stable Diffusion 3.5 family | concept | Medium and quantised Large, maybe | Stability AI Community License (free under a revenue threshold) | Not used unless there is a reason; adds terms |
 | Community checkpoints and LoRAs (Civitai and similar) | concept | varies | Each has its own, often restrictive; many are trained on named artists or franchises | Not used |
-| rembg with `u2net` or `isnet-general-use` | cutout | Yes (CPU is fine) | rembg MIT; model weights believed Apache-2.0 | Primary cutout. **VERIFY** the weights' licence |
+| rembg with `isnet-general-use` | cutout | Yes (CPU is fine) | Tool is MIT (README). Model weights have their own licences. `isnet-general-use` weights have no stated licence (DIS code is Apache-2.0; DIS5K data has separate terms). Never use rembg's default model `bria-rmbg` (BRIA RMBG-2.0 needs a paid agreement for commercial use) | Use `birefnet-general` instead unless the DIS weights are cleared |
 | BiRefNet | cutout | Yes | MIT (believed) | Allowed alternative |
 | BRIA RMBG 1.4 / 2.0 | cutout | Yes | Non-commercial (CC BY-NC style or BRIA's own) | Not used. **VERIFY** that TripoSR's or SF3D's default background remover is not this one |
 | TripoSR (Stability AI and Tripo) | image to 3D | Yes, about 6 GB | MIT (code and weights) | Primary |
@@ -165,6 +169,9 @@ To switch off: stop accepting GPU jobs from this repo in the job server; `rm -rf
 ## 10. Unsure, verify online at the time
 
 - All licence rows in section 5, especially SF3D and the Stability AI Community License terms, and the weights licence of the rembg models.
+- Z-Image-Turbo and FLUX.2 klein 4B: Apache-2.0 per the Hugging Face card tags (2026-11-30); read each repo's LICENSE file and record the commit hash. 8 GB RTX 4060 feasibility is unmeasured (cards say about 16 GB and about 13 GB); measured numbers go into T-0110 or T-0119.
+- rembg `isnet-general-use` weights: no licence stated on the source repo; DIS5K dataset terms not read. Use `birefnet-general` unless cleared. BiRefNet's LICENSE file is not yet read.
+- TripoSR's README does not name a background remover; confirm the pinned `run.py` never calls rembg's default `bria-rmbg`, and pass the cutout model explicitly (`--no-remove-bg`).
 - Whether TripoSR's default pipeline calls a non-commercial background remover in its current version.
 - VRAM figures: TripoSR and SF3D about 6 GB, SDXL fits 8 GB with offload, FLUX schnell only quantised. Measured numbers go into T-0110 or T-0119.
 - Whether TripoSR's texture-bake option exists in the pinned version; if not, Blender bakes vertex colours.

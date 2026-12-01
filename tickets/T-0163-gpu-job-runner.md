@@ -16,3 +16,6 @@ JobSpec with deny-list; jobId = stage + 12 hex of sha256 of the canonical spec, 
 ## Acceptance
 - [ ] Mock tests: full run; crash after push resumes without re-upload; hash mismatch re-pulls; timeout gives 124; ../ path refused.
 - [ ] Tests fail with the module removed. corepack pnpm gate green.
+
+## Opus plan 2026-11-30 (rewrite)
+"Direct" means submit to the PC's GPU lane (pueue-based job server, with its VRAM watchdog and art window), not a raw detached run: two raw jobs could fight over the 8 GB card. Keep what is new here: jobId hash, sha256 checks on pull, refuse `../` paths, local queue under `~/.scratch/tj-art/queue/` with `cli.ts drain`. Queued specs hold no absolute paths; drain is idempotent (same jobId); old jobs expire.

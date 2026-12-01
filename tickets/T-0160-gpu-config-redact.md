@@ -17,3 +17,6 @@ loadGpuConfig(env, opts): env TJ_GPU_HOST/_USER/_KEY/_PORT/_MODE/_DISTRO wins, t
 - [ ] Env beats file; missing value exits 97 without printing values; a file with mode looser than 600 is refused.
 - [ ] Fake host/user/key built at runtime never appear in any message.
 - [ ] Tests fail with the module removed. corepack pnpm gate green.
+
+## Opus plan 2026-11-30 (narrowing)
+`local.json` holds only an ssh alias, the WSL distro and the mode; the real host, user and key stay in `~/.ssh/config`. Write fresh; model the redact helper on the sibling repo's `redact.ts` (tamingTheElements), port with a header "ported from tamingTheElements@<sha>". Keep check-ignore and mode-600 tests. Do not import from the sibling repo.

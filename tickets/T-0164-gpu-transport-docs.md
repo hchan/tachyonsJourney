@@ -15,3 +15,6 @@ Describe what exists (config precedence, modes, exit codes, redaction). Mark pla
 
 ## Acceptance
 - [ ] docs-reviewer clean.
+
+## Opus plan 2026-11-30
+Run last. Also fix docs/art/GPU-ART.md section 6, which still says the config lives outside every repo (owner decided: in the repo, gitignored). T-0110 and T-0116 are superseded or need rewriting once the sibling's `ctl.py` answers their open questions.
