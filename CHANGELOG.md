@@ -279,3 +279,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - CI now runs a separate qa-smoke job (smoke and matrix browser checks, local Chrome only) after the gate and uploads qa-artifacts. (T-0226)
 - Added a playtest and QA runbook covering the browser suites, safety rules, baselines, a phone device pass and a kid playtest script. (T-0227)
 - ci:dispatch can now dispatch a ticket file that is already committed on master, skipping the copy and the empty ticket commit, and refuses done tickets. (T-0390)
+- The wormhole finale now switches to the calm frame and short fade if reduced motion is turned on while it plays. (T-0389)
