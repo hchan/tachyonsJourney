@@ -132,3 +132,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Photosensitivity guard test
 - Mini-game scene test harness
 - tools/ci/no-network.ts scan
+- SynthHost.unlock closes a failed AudioContext
