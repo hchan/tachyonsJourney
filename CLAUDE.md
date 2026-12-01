@@ -17,7 +17,10 @@ Use `corepack pnpm`; `pnpm` may not be on PATH. `package.json` is the source of 
 - `corepack pnpm typecheck`, `lint`, `depcruise`
 - `corepack pnpm check:post-merge`: typecheck, lint, test. Run after every local merge.
 - `corepack pnpm gate`: typecheck, lint, depcruise, test, build. Must pass before any push.
-- `corepack pnpm ci:check`, `ci:merge`, `ci:push-gate`, `ci:risk`: scripts in `tools/ci/`. `hooks:install` sets `core.hooksPath` to `.githooks` (pre-push).
+- `corepack pnpm ci:land <slug>...`: the landing path. Merges each builder worktree `.claude/worktrees/<slug>` into local `master` (via `merge.ts --ticket`), checks once, and on red bisects and reverts only the first bad merge. Run from the main checkout, on a clean `master`.
+- `corepack pnpm ci:prune`: dry run listing clean, merged worktrees; `ci:prune --apply` removes them and their branches (never forced).
+- `corepack pnpm tickets:ready` lists ready, file-disjoint tickets that can be dispatched together; `tickets:lint` reports problem tickets. Both are read-only.
+- `corepack pnpm ci:check`, `ci:merge`, `ci:push-gate`, `ci:risk`: other scripts in `tools/ci/`. `hooks:install` sets `core.hooksPath` to `.githooks` (pre-push).
 
 ## Architecture
 
@@ -60,7 +63,7 @@ All work is a file in `tickets/` (schema in [tickets/README.md](tickets/README.m
 
 ## Working rules (owner, 2026-11-30)
 
-- **Optimistic CI is the owner's preference:** merge first, gate afterwards. Builders commit in their own worktree under `.claude/worktrees/<slug>`; main-session merges `--no-ff` into local `master` (subject `Merge <what> (T-NNNN)`), then runs `check:post-merge`. A new red is reverted at once (`git revert -m 1 <merge>`) and the ticket reopens. Look for conflict markers with `git grep -nE '^(<<<<<<<|>>>>>>>) '`.
+- **Optimistic CI is the owner's preference:** merge first, gate afterwards. Builders commit in their own worktree under `.claude/worktrees/<slug>`; main-session lands them with `ci:land <slug>...` (`--no-ff` merges into local `master`, subject `Merge <what> (T-NNNN)`, then one `check:post-merge`). Builders never edit a ticket's status or `CHANGELOG.md`: landing sets the ticket to done, appends the changelog line and numbers any `T-new-*` follow-up tickets. A new red is reverted at once (`git revert -m 1 <merge>`) and the ticket reopens. Look for conflict markers with `git grep -nE '^(<<<<<<<|>>>>>>>) '`.
 - **Never push, tag-push, force-push or rewrite history** unless the owner asks for that push in this conversation. Only a green `master` is ever pushed.
 - Opus plans, Sonnet builds. One narrow task per agent (about 12 files, 20 tool calls). Never two agents on one shared file: `package.json`, `pnpm-lock.yaml`, `src/story/types.ts`, `src/story/chapters/index.ts`, `src/game/Director.ts`, `CLAUDE.md`, `tickets/README.md`, `public/assets/LICENSES.md`, and the tsconfig, vite and eslint configs.
 - The main checkout is for merging and read-only checks; edits happen in worktrees. Scratch files (scripts, notes, throwaway output) go in `~/.scratch/`. Never `~/claudetmp/` and never `/tmp`.
@@ -72,7 +75,7 @@ All work is a file in `tickets/` (schema in [tickets/README.md](tickets/README.m
 
 - One main session per repo. Two main sessions merging into one `master` at once collided; check `git worktree list` and recent `master` commits before dispatching.
 - Tell a builder when anything else may write to its worktree (another agent, the main session editing the ticket). An unexpected diff is otherwise either clobbered or reported as a stop.
-- The `guard-git` hook (`.claude/hooks/guard-git.mjs`) asks the owner about any `git commit` whose repo top level is not `.claude/worktrees/<slug>`. `cd` into the worktree in its own Bash call, then commit.
+- Builders confirm `pwd` and `git rev-parse --show-toplevel` are inside their worktree before committing. Agent shells reset their cwd between calls, so use absolute paths.
 - Vitest only collects `src/**/*.test.ts` (`vite.config.ts`). A test elsewhere is silently skipped; only `tools/ci/*.test.ts` run, through `node --test`.
 
 ## Phaser 4
