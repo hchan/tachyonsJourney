@@ -167,3 +167,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Ratio text uses 2:5 everywhere; keys ignored while the miss panel is open
 - Timing ring horizon wording; taps ignored while the miss panel is open
 - Result screen advances one card per key press
+- Platformer and String guard graphics teardown
