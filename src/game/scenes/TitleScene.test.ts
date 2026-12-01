@@ -78,8 +78,9 @@ describe('titleScale', () => {
       onNewGame: vi.fn(),
       onContinue: vi.fn(),
     });
-    const px = parseFloat(a.heading.style['fontSize'] ?? '0');
-    expect(a.heading.style['fontSize']).toMatch(/px$/);
+    const size = a.heading.style['fontSize'] ?? '';
+    expect(size).toContain('var(--ui-scale');
+    const px = parseFloat(/calc\((\d+)px/.exec(size)?.[1] ?? '0');
     expect(px * titleScale(0)).toBeGreaterThanOrEqual(48);
     expect(px).toBeGreaterThan(24); // larger than the 1.5rem buttons
     expect(titleScale(700, true)).toBe(1);
@@ -342,6 +343,32 @@ describe('title save controls', () => {
     expect(a.closes[0]).toHaveBeenCalledOnce();
     expect((a.ctl.dom.root as unknown as FakeEl).removed).toBe(true);
     expect((a.ctl.dom.buttons[0] as unknown as FakeEl).listeners.size).toBe(0);
+  });
+});
+
+describe('title section on the ui root', () => {
+  it('mounts in the ui root, and restarting twice leaves one section', () => {
+    const host = new FakeEl('div');
+    const root = new FakeEl('div');
+    const make = () =>
+      createTitleController({
+        doc: fakeDoc,
+        host: host as unknown as HTMLElement,
+        uiRoot: root as unknown as HTMLElement,
+        director: () => undefined,
+        storage: undefined,
+        osPrefersReduced: () => false,
+      });
+    let ctl = make();
+    expect(host.children).toHaveLength(0);
+    expect(root.children).toEqual([ctl.dom.root]);
+    expect((ctl.dom.root as unknown as FakeEl).style['pointerEvents']).toBe('auto');
+    for (let i = 0; i < 2; i++) {
+      ctl.dispose();
+      root.children = root.children.filter((c) => !c.removed);
+      ctl = make();
+    }
+    expect(root.children.filter((c) => !c.removed)).toHaveLength(1);
   });
 });
 

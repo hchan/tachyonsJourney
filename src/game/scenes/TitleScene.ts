@@ -4,6 +4,7 @@ import { hasProgress, loadSave, type StorageLike } from '../../core/save';
 import type { ChapterId, SaveState, Settings } from '../../story/types';
 import { mulberry32 } from '../../core/rng';
 import { resolveReducedMotion } from '../../core/settings';
+import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { getThreeHost, type ThreeHost } from '../../three/ThreeHost';
 import { PlanetStage } from '../../three/stages/PlanetStage';
 import { openChapterSelect } from '../ui/ChapterSelectPanel';
@@ -13,6 +14,7 @@ import { openConfirm } from '../ui/ConfirmDialog';
 import { displayFontStack } from '../ui/fonts';
 import { watchOsReducedMotion } from '../ui/applySettings';
 import { openSettingsPanel } from '../ui/SettingsPanel';
+import { uiRootFor, type UiGameLike } from '../ui/uiRoot';
 import { SceneKey } from './keys';
 
 /** Registry key where the main session stores the Director (wiring is not done here). */
@@ -103,6 +105,7 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
     position: 'absolute',
     inset: '0',
     zIndex: '10',
+    pointerEvents: 'auto',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
@@ -116,7 +119,7 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
   Object.assign(heading.style, {
     color: '#ffe14d',
     fontFamily: displayFontStack(),
-    fontSize: `${TITLE_FONT_PX}px`,
+    fontSize: `calc(${TITLE_FONT_PX}px * var(--ui-scale,1))`,
     margin: '0',
   });
   root.appendChild(heading);
@@ -151,7 +154,9 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
         const b = doc.createElement('button');
         b.type = 'button';
         b.textContent = label;
-        b.style.fontSize = '1.5rem';
+        b.style.fontSize = uiFont(1.5);
+        b.style.minHeight = HIT_CSS;
+        b.style.minWidth = HIT_CSS;
         b.style.padding = '0.6rem 1.6rem';
         b.addEventListener('click', fn);
         cleanups.push(() => b.removeEventListener('click', fn));
@@ -208,6 +213,8 @@ export interface TitlePanels {
 export interface TitleControllerDeps {
   readonly doc: Document;
   readonly host: HTMLElement;
+  /** Where the title section mounts (the `.ui-root`). Defaults to `host`. */
+  readonly uiRoot?: HTMLElement;
   readonly director: () => TitleDirector | undefined;
   readonly storage: StorageLike | undefined;
   readonly osPrefersReduced: () => boolean;
@@ -330,7 +337,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
     };
   };
   const dom = buildTitleDom(doc, handlers());
-  host.appendChild(dom.root);
+  (deps.uiRoot ?? host).appendChild(dom.root);
   (dom.continueButton ?? dom.newButton).focus();
   return {
     dom,
@@ -340,6 +347,15 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
       dom.root.remove();
     },
   };
+}
+
+/** The game's `.ui-root`, or undefined when the game lacks the Phaser pieces (unit tests). */
+function findUiRoot(game: unknown): HTMLElement | undefined {
+  const g = game as Partial<UiGameLike>;
+  if (!g.canvas || typeof g.canvas.getBoundingClientRect !== 'function') return undefined;
+  if (typeof g.canvas.parentElement?.append !== 'function') return undefined;
+  if (!g.scale || !g.events || typeof g.events.once !== 'function') return undefined;
+  return uiRootFor(g as UiGameLike).el as unknown as HTMLElement;
 }
 
 /** Pulsing yellow title over the planet backdrop (stars when WebGL2 is missing). */
@@ -374,6 +390,7 @@ export class TitleScene extends Phaser.Scene {
     this.controller = createTitleController({
       doc: document,
       host: this.game.canvas.parentElement ?? document.body,
+      uiRoot: findUiRoot(this.game),
       director: () => this.director(),
       storage: this.readStorage(),
       osPrefersReduced: () =>

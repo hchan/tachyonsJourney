@@ -208,3 +208,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Dragging the volume slider no longer writes the save dozens of times; the volume is saved once when you let go or close Settings. (T-0324)
 - The game now starts even if a music, sound or font file is missing from the build. (T-0271)
 - Models under public/assets/models now get a generated manifest (size, triangles, hash, budget status) with modelUrl(id), and a --check mode that fails when it drifts. (T-0168)
+- The Menu button keeps clear of phone notches and rounded corners again after moving onto the game picture. (T-0243)

@@ -1,3 +1,4 @@
+import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { openConfirm, type ConfirmHandle } from './ConfirmDialog';
 
 /** Always-available Menu button plus pause dialog. DOM only: callbacks, no Phaser, no Director. */
@@ -19,6 +20,8 @@ export interface PauseMenuOptions {
   onResume(): void;
   onOpenSettings(): void;
   onExitToTitle(): void;
+  /** Where the Menu button mounts (the `.ui-root`). Defaults to `host`. */
+  buttonHost?: HTMLElement;
 }
 
 export interface PauseMenuHandle {
@@ -32,7 +35,7 @@ export interface PauseMenuHandle {
 }
 
 type Focusable = HTMLElement & { focus(): void };
-const HIT = '2.75rem'; // 44px at the default size, scales with text size.
+const HIT = HIT_CSS; // at least 44px, grows with --ui-scale.
 
 export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenuOptions): PauseMenuHandle {
   let open = false;
@@ -60,12 +63,16 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
   menuButton.type = 'button';
   menuButton.textContent = PAUSE_TEXT.button;
   menuButton.setAttribute('aria-haspopup', 'dialog');
-  menuButton.style.position = 'fixed';
-  menuButton.style.top = 'calc(0.5rem + env(safe-area-inset-top))';
-  menuButton.style.right = 'calc(0.5rem + env(safe-area-inset-right))';
+  // Absolute, top-right of the picture (the ui-root tracks the canvas box). The root ignores
+  // the pointer, so the button opts back in.
+  menuButton.style.position = 'absolute';
+  menuButton.style.pointerEvents = 'auto';
+  menuButton.style.top = 'max(0.5rem, env(safe-area-inset-top))';
+  menuButton.style.right = 'max(0.5rem, env(safe-area-inset-right))';
+  menuButton.style.fontSize = uiFont(1);
   menuButton.style.zIndex = '10';
   sized(menuButton);
-  host.appendChild(menuButton);
+  (opts.buttonHost ?? host).appendChild(menuButton);
 
   let buttons: HTMLButtonElement[] = [];
   let dialogCleanups: Array<() => void> = [];

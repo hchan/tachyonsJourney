@@ -175,6 +175,39 @@ function setup(opts: { os?: boolean; titleActive?: boolean; lateTitle?: boolean 
   };
 }
 
+describe('createShell ui root', () => {
+  it('mounts the Menu button in the given ui root and removes it on destroy', () => {
+    const doc = new FakeDoc();
+    const root = doc.createElement('div');
+    const s = setup();
+    s.shell.destroy();
+    const parent = doc.createElement('div');
+    const sh = createShell({
+      doc: doc as unknown as Document,
+      win: { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) } as unknown as Window,
+      game: {
+        canvas: { parentElement: parent as unknown as HTMLElement },
+        registry: { set() {} },
+        scene: { getScene: () => null, isActive: () => false },
+      },
+      director: {
+        state: { settings: { ...DEFAULT_SETTINGS } },
+        updateSettings() {},
+        onSettingsChange: () => () => {},
+        pause() {},
+        resume() {},
+        exitToTitle() {},
+      },
+      uiRoot: root as unknown as HTMLElement,
+    });
+    const b = root.kids.find((k) => k.own === 'Menu');
+    expect(b?.style.position).toBe('absolute');
+    expect(parent.kids).toHaveLength(0);
+    sh.destroy();
+    expect(root.kids).toHaveLength(0);
+  });
+});
+
 describe('createShell', () => {
   it('applies settings and the registry flags on boot', () => {
     const s = setup();

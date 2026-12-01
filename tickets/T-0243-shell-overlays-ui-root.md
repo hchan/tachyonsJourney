@@ -2,7 +2,7 @@
 id: T-0243
 title: Shell overlays (Menu, title section, chapter select, confirm) use the UI root
 kind: feature
-status: draft
+status: done
 chapter: none
 size: S
 model: sonnet
