@@ -35,11 +35,13 @@ export async function launchChrome(opts: {
   chromePath: string;
   outDir: string;
   timeoutMs?: number;
+  /** Test seam: replaces child_process.spawn. */
+  spawnFn?: typeof spawn;
 }): Promise<ChromeHandle> {
   const profile = join(opts.outDir, `profile-${process.pid}`);
   rmSync(profile, { recursive: true, force: true });
   mkdirSync(profile, { recursive: true });
-  const child = spawn(
+  const child = (opts.spawnFn ?? spawn)(
     opts.chromePath,
     chromeArgs({ profile, gl: 'swiftshader' }),
     { stdio: ['ignore', 'ignore', 'pipe'] },
@@ -60,6 +62,7 @@ export async function launchChrome(opts: {
   const cleanup = (): void => {
     if (done) return;
     done = true;
+    process.removeListener('exit', cleanup);
     try {
       if (child.exitCode === null) child.kill('SIGTERM');
     } catch {
