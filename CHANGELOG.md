@@ -158,3 +158,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Title backdrop survives fast restart and mount failure
 - Scene harness fakes more Phaser and DOM calls
 - Ratio mixer controls never sit under the miss panel
+- Chapters 3, 8 and 12 play their mini-games
