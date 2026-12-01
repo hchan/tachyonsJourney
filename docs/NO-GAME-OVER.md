@@ -11,8 +11,8 @@ CLAUDE.md promises that nobody can lose for good. `src/game/noGameOver.test.ts` 
 | Hint: every mini-game spec carries a `hint` string shown with Retry | `MiniGameSpec.hint`, `attemptPanel` | Not in the walk. Whether each game shows it: `(planned)`, see follow-up "minigames use shared attempt panel" |
 | Exit keeps your place | `Director.exitToTitle` then `begin` | Test 4 (every step) |
 | Erase keeps settings; New game starts at chapter 1 step 0 | `Director.eraseSave`, `newGame` | Test 4 |
-| Erase asks first | no UI calls `eraseSave` yet | `(planned)`, follow-up "erase save confirm" |
-| Menu always available | `Director.pause`, `resume` exist; no Menu button | `(planned)`, follow-up "in-game menu pause" |
+| Erase asks first | Title erase goes through `openConfirm` (`src/game/ui/ConfirmDialog.ts`) in `src/game/scenes/TitleScene.ts` before `Director.eraseSave` | `src/game/scenes/TitleScene.test.ts` ("erases after Yes and rebuilds the list", "asks before New game replaces progress"), `src/game/ui/ConfirmDialog.test.ts` |
+| Menu always available | Menu button from `mountPauseMenu` (`src/game/ui/PauseMenu.ts`), wired in `src/game/shell.ts`; it pauses and resumes the Director and is hidden only on the Title scene | `src/game/ui/PauseMenu.test.ts`, `src/game/shell.test.ts` ("Menu pauses once; Exit then Yes goes to the title", "hides the Menu button while Title is active") |
 | Storage failure never blocks | `writeSave`, `loadSave`, `clearSave` never throw | Test 5 |
 | No losing words in the source | `src/` non-test files | Test 6 |
 

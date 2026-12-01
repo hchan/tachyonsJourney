@@ -7,7 +7,7 @@ chapter: all
 parent: none
 size: S
 model: sonnet
-depends: []
+depends: [T-0143, T-0144]
 files: [src/story/story-text-lint.test.ts]
 ---
 ## Goal
@@ -35,3 +35,6 @@ Violations are keyed `rule:fieldId`. The test fails on any key missing from `KNO
 ## Notes
 - Test only, no data edits. Style fixes ride T-0143, T-0144 (which also covers endings.ts "Draft."); owner to say whether "YES"/"LOT" stay as emphasis and whether the hint wording rule is exact.
 - Imports `CHAPTERS` and `ENDINGS` only; no shared file.
+
+## Plan notes (2026-11-30, supersedes conflicting text above)
+Runs after the wording fixes so the known-violations list is worked out once.

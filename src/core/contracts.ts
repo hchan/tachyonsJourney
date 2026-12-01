@@ -17,7 +17,10 @@ export const FAILS_BEFORE_SKIP = 2;
 export const DEFAULT_SETTINGS: Settings = {
   reducedMotion: false,
   textSize: 'normal',
+  soundOn: true,
   musicOn: true,
+  effectsOn: true,
+  volume: 0.8,
   highContrast: false,
 };
 
