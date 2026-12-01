@@ -13,6 +13,7 @@ class FakeEl {
   parent: FakeEl | null = null;
   listeners = new Map<string, Set<Fn>>();
   type = '';
+  isConnected = true;
   own = '';
   constructor(
     public tag: string,
@@ -95,7 +96,7 @@ describe('openFactBookPanel', () => {
     const h2 = root.all().find((e) => e.tag === 'h2');
     expect(root.attrs['aria-labelledby']).toBe(h2?.attrs.id);
     expect(host.kids).toContain(root);
-    expect(root.textContent).toContain('Finish a chapter to fill your Fact book!');
+    expect(root.textContent).toContain('Finish a chapter to start filling your Fact book!');
     expect(root.all().some((e) => e.tag === 'li')).toBe(false);
   });
 
@@ -107,6 +108,30 @@ describe('openFactBookPanel', () => {
     expect(root.textContent).toContain(`Chapter 1: ${ch01?.title}`);
     expect(groups).toHaveLength(1);
     for (const li of items) expect(li.textContent).toMatch(/Established|Best idea|What if/);
+  });
+
+  it('shows only the tag label on a card, and the legend once under the intro', () => {
+    const { root } = setup([CHAPTERS[0]?.id as never]);
+    const items = root.all().filter((e) => e.tag === 'li');
+    for (const li of items) {
+      expect(li.textContent).not.toMatch(/tested many times|best guess|fun question/);
+      const tagLine = li.kids[1]?.textContent ?? '';
+      expect(['Established', 'Best idea', 'What if']).toContain(tagLine);
+    }
+    const all = root.textContent;
+    expect(all.split(FACT_BOOK_TEXT.legend)).toHaveLength(2);
+    expect(FACT_BOOK_TEXT.legend).toBe(
+      'Established: tested many times. Best idea: our best guess so far. What if: a fun question, not a known fact.',
+    );
+    expect(FACT_BOOK_TEXT.intro).toBe('Every fact you have found, chapter by chapter.');
+    expect(FACT_BOOK_TEXT.listLabel).toBe('Your facts');
+  });
+
+  it('does not refocus an opener that is no longer connected', () => {
+    const { doc, opener, button } = setup([]);
+    opener.isConnected = false;
+    button.dispatch('click');
+    expect(doc.activeElement).not.toBe(opener);
   });
 
   it('traps focus between the scroll region and Close', () => {

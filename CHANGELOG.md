@@ -295,3 +295,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The PC QA run now selects the NVIDIA card and falls back to the laptop (or fails with --remote) when the PC browser reports another GPU. (T-0402)
 - A new tools/ci/art-import.ts validates one approved GLB and its provenance, copies it in, appends the LICENSES.md row and rewrites the model manifest. (T-0169)
 - Text in the ratio, timing, colour pick, dodge and string mini-games now follows the Text size setting. (T-0398)
+- The Fact book now explains the three fact tiers once, shows only a short label on each card, and no longer opens empty without a game running. (T-0403)
