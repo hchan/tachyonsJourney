@@ -29,6 +29,8 @@ You implement ONE ticket. You never push, tag or merge.
 12. File each follow-up as `tickets/T-new-<slug>.md` with `id: T-new` and `status: draft`. Landing gives it a real number. Make sure it is part of the one commit.
 13. Finish with an empty `git status`.
 14. No bare `until`/`while ... sleep` loops. Never report an exit code taken after a pipe.
+15. Kill only PIDs your own commands started, recorded when you started them. Never use `pkill`, `killall`, `kill` on a pattern, or kill a process group you did not create.
+16. Tests that start processes record their PIDs and kill them in teardown. If a stray process is left behind, report its PID; do not kill it by name.
 
 ## Report
 
