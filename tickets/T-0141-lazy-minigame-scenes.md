@@ -2,7 +2,7 @@
 id: T-0141
 title: Load mini-game scenes lazily so the entry chunk shrinks
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-0094
 size: M

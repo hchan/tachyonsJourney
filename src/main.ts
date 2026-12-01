@@ -3,6 +3,8 @@ import { Director } from './game/Director';
 import { closeTitleOnStart } from './game/scenes/adapters';
 import { createShell } from './game/shell';
 import { MINIGAME_SCENES } from './game/scenes/minigameMap';
+import { SceneKey } from './game/scenes/keys';
+import { LAZY_SCENE_LOADERS, lazySceneRunner } from './game/scenes/lazyScenes';
 import { PHASE1_SCENES } from './game/scenes/registry';
 import { CHAPTERS } from './story/chapters/index';
 
@@ -18,15 +20,21 @@ const game = new Phaser.Game({
 });
 
 // The Director owns the flow; the Title scene starts it through the registry.
+const lazy = lazySceneRunner({
+  loaders: LAZY_SCENE_LOADERS,
+  add: (key, scene) => void game.scene.add(key, scene),
+  runner: {
+    start: (key, data) => game.scene.start(key, data),
+    stop: (key) => game.scene.stop(key),
+    pause: (key) => game.scene.pause(key),
+    resume: (key) => game.scene.resume(key),
+  },
+  onError: (key, error) => console.error(`Could not load scene ${key}`, error),
+  fallbackKey: SceneKey.MiniGame,
+});
 const director = new Director(
   CHAPTERS,
-  closeTitleOnStart(
-    { start: (key, data) => game.scene.start(key, data), stop: (key) => game.scene.stop(key),
-      pause: (key) => game.scene.pause(key),
-      resume: (key) => game.scene.resume(key),
-    },
-    (key) => game.scene.isActive(key) || game.scene.isPaused(key),
-  ),
+  closeTitleOnStart(lazy, (key) => game.scene.isActive(key) || game.scene.isPaused(key)),
   window.localStorage,
   { miniGameScenes: MINIGAME_SCENES },
 );
@@ -38,4 +46,9 @@ game.events.once(Phaser.Core.Events.DESTROY, () => shell.destroy());
 
 // Dev shortcut: ?scene=fusion jumps straight to the fusion mini-game after preload.
 const target = new URLSearchParams(window.location.search).get('scene');
-if (target === 'fusion') game.registry.set('startScene', 'minigame-fusion');
+if (target === 'fusion') {
+  // Fusion is lazy: register it before Preload starts it.
+  void lazy.ensure(SceneKey.Fusion).then((ok) => {
+    if (ok) game.registry.set('startScene', SceneKey.Fusion);
+  });
+}
