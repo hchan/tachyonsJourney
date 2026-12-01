@@ -2,7 +2,7 @@
 id: T-0310
 title: merge.ts --ticket hardening from code review
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: T-0190
 size: M

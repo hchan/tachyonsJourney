@@ -188,3 +188,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - prune.ts no longer lists a freshly added worktree as merged. (T-0311)
 - tickets.ts ready skips tickets with a live worktree; trailing-slash dirs overlap; brace globs linted. (T-0312)
 - added ci:land, ci:prune, tickets:ready and tickets:lint scripts. (T-0282)
+- CI: merge.ts --ticket hardening (cleared reverts, cleanup on throw, branch check) (T-0310)

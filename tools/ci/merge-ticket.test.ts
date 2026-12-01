@@ -7,15 +7,20 @@ import { after, describe, it } from 'node:test';
 
 const script = join(import.meta.dirname, 'merge.ts');
 const scratch = join(homedir(), '.scratch');
-const ENV = {
+const ENV: NodeJS.ProcessEnv = {
   ...process.env,
   CI_CHECK_CMD: 'test ! -e bad.txt',
   CI_GATE_CMD: 'test ! -e bad.txt',
   CI_LOG_DIR: join(scratch, 'ci-test-logs'),
 };
 
+for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'CI_MAIN_BRANCH']) {
+  delete ENV[k];
+  delete process.env[k];
+}
+
 function git(cwd: string, ...args: string[]): string {
-  const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  const r = spawnSync('git', ['-c', 'commit.gpgsign=false', ...args], { cwd, env: ENV, encoding: 'utf8' });
   assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
   return r.stdout.trim();
 }
@@ -64,6 +69,7 @@ describe('merge --ticket', () => {
     git(d, 'checkout', '-q', 'master');
   };
   after(() => {
+    rmSync(ENV['CI_LOG_DIR'] ?? '', { recursive: true, force: true });
     for (const d of repos) rmSync(d, { recursive: true, force: true });
   });
 
@@ -148,5 +154,58 @@ describe('merge --ticket', () => {
     assert.equal(merge(d, 'del', '--ticket', 'T-0007').code, 4);
     mkdirSync(join(d, '.git', 'ci', 'merge.lock'), { recursive: true });
     assert.equal(merge(d, 'del', '--ticket', 'T-0007').code, 5);
+  });
+
+  it('merge, auto-revert, revert the revert, then merge again succeeds', () => {
+    const d = fresh();
+    branch(d, 't7', () => commit(d, 'break', { 'bad.txt': 'x\n' }));
+    assert.equal(merge(d, 't7', '--ticket', 'T-0007', '--subject', 'Merge feature (T-0007)').code, 7);
+    const rev = git(d, 'rev-parse', 'HEAD');
+    assert.equal(merge(d, 't7', '--ticket', 'T-0007').code, 6);
+    git(d, 'revert', '--no-edit', rev);
+    // the branch is fixed, so the re-merge is green
+    git(d, 'checkout', '-q', 't7');
+    git(d, 'rm', '-q', 'bad.txt');
+    git(d, 'commit', '-q', '-m', 'fix');
+    git(d, 'checkout', '-q', 'master');
+    const r = merge(d, 't7', '--ticket', 'T-0007');
+    assert.equal(r.code, 0, r.err);
+  });
+
+  it('detects a revert whose subject has no Merge prefix', () => {
+    const d = fresh();
+    commit(d, 'feat (T-0007)', { 'b.txt': 'b\n' });
+    const sha = git(d, 'rev-parse', 'HEAD');
+    git(d, 'revert', '--no-edit', sha);
+    branch(d, 't7', () => commit(d, 'more', { 'c.txt': 'c\n' }));
+    const r = merge(d, 't7', '--ticket', 'T-0007');
+    assert.equal(r.code, 6, r.err);
+  });
+
+  it('aborts and exits 2 when the ticket has no status field', () => {
+    const d = fresh();
+    commit(d, 'nostatus', { 'tickets/T-0007-feat.md': '---\nid: T-0007\ntitle: X\n---\nbody\n' });
+    branch(d, 't7', () => commit(d, 'feat', { 'b.txt': 'b\n' }));
+    const head = git(d, 'rev-parse', 'HEAD');
+    const r = merge(d, 't7', '--ticket', 'T-0007');
+    assert.equal(r.code, 2, r.err);
+    assert.equal(git(d, 'rev-parse', 'HEAD'), head);
+    assert.equal(existsSync(join(d, '.git', 'MERGE_HEAD')), false);
+    assert.equal(git(d, 'status', '--porcelain', '--untracked-files=no'), '');
+  });
+
+  it('refuses a branch that is already merged', () => {
+    const d = fresh();
+    branch(d, 't7', () => commit(d, 'feat', { 'b.txt': 'b\n' }));
+    assert.equal(merge(d, 't7', '--ticket', 'T-0007', '--no-check').code, 0);
+    const head = git(d, 'rev-parse', 'HEAD');
+    assert.equal(merge(d, 't7', '--ticket', 'T-0007', '--no-check').code, 2);
+    assert.equal(git(d, 'rev-parse', 'HEAD'), head);
+  });
+
+  it('refuses a branch argument that is an option or not a branch', () => {
+    const d = fresh();
+    assert.equal(merge(d, '-Xours', '--ticket', 'T-0007').code, 2);
+    assert.equal(merge(d, 'nope', '--ticket', 'T-0007').code, 2);
   });
 });
