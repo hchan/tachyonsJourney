@@ -2,7 +2,7 @@
 id: T-0010
 title: GitHub workflow: build and deploy to GitHub Pages
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
