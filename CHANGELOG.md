@@ -348,3 +348,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The platformer goal platform now has a flag on it (not just a colour), and moving windows stop or resume at once when reduced motion is toggled. (T-0433)
 - Added 11 tagged "How do we know?" discoveries, from Herschel to the Planck satellite, each linked to chapter facts. (T-0461)
 - Added a Word book of 33 simple science words, each with its chapter and a tag, with a filter box and A to Z list. (T-0463)
+- Added pure logic for the chapter 12 fate choice: next step, endings-found list and summary, and rewinding a save. (T-0443)
