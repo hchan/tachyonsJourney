@@ -5,10 +5,19 @@
 // slug `tNNNN`, branch `t-NNNN`. Refuses: an existing worktree or branch, an id already in `git log --all`
 // (--reuse-id allows an id that is reserved but unused: it only lifts this check), a master that is not clean,
 // and any cwd other than the main checkout. On failure it removes that ticket's half-made worktree and branch only.
+// A file already committed on master in the repo's tickets/ is not copied or committed; its id is allowed
+// (no branch or worktree may exist) unless its status is done.
 // Exit 0 all ready, 1 refused or failed.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, symlinkSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  symlinkSync,
+} from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 
 const PC_SECRETS = join(import.meta.dirname, 'pc-secrets.ts');
 
@@ -34,48 +43,83 @@ export function ticketId(file: string): string {
   return m[1];
 }
 
+/** Front matter `status:` value of a ticket file, or '' when absent. */
+export function ticketStatus(file: string): string {
+  const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(file, 'utf8'));
+  return /^status:\s*["']?([\w-]+)["']?\s*$/m.exec(fm?.[1] ?? '')?.[1] ?? '';
+}
+
+/** True when `file` is directly inside the repo's tickets/ and committed on master. */
+export function isTrackedTicket(main: string, file: string): boolean {
+  if (!existsSync(file)) return false;
+  const real = realpathSync(file);
+  if (dirname(real) !== join(realpathSync(main), 'tickets')) return false;
+  return git(main, 'cat-file', '-e', `master:tickets/${basename(real)}`).status === 0;
+}
+
 /** Refusals that apply to the whole run: not the main checkout, or master not clean. */
 export function checkMain(cwd: string): void {
   const top = git(cwd, 'rev-parse', '--show-toplevel').out;
   const gitDir = git(cwd, 'rev-parse', '--path-format=absolute', '--git-dir').out;
   const common = git(cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir').out;
   if (top === '' || realpathSync(top) !== realpathSync(resolve(cwd)) || gitDir !== common) {
-    throw new DispatchError('run from the root of the main checkout (not a subfolder or a worktree)');
+    throw new DispatchError(
+      'run from the root of the main checkout (not a subfolder or a worktree)',
+    );
   }
-  if (git(cwd, 'rev-parse', '--abbrev-ref', 'HEAD').out !== 'master') throw new DispatchError('main checkout is not on master');
+  if (git(cwd, 'rev-parse', '--abbrev-ref', 'HEAD').out !== 'master')
+    throw new DispatchError('main checkout is not on master');
   if (git(cwd, 'status', '--porcelain').out !== '') throw new DispatchError('master is not clean');
 }
 
 export function dispatchOne(main: string, file: string, reuseId = false): string {
   const id = ticketId(file);
+  const tracked = isTrackedTicket(main, file);
+  if (tracked && ticketStatus(file) === 'done')
+    throw new DispatchError(`${id}: ticket is already done`);
   const num = id.slice(2);
   const slug = `t${num}`;
   const branch = `t-${num}`;
   const rel = `.claude/worktrees/${slug}`;
   const wt = join(main, rel);
-  if (existsSync(wt) || git(main, 'worktree', 'list', '--porcelain').out.includes(`worktree ${wt}\n`)) {
+  if (
+    existsSync(wt) ||
+    git(main, 'worktree', 'list', '--porcelain').out.includes(`worktree ${wt}\n`)
+  ) {
     throw new DispatchError(`${id}: worktree ${rel} already exists`);
   }
   if (git(main, 'show-ref', '--verify', '--quiet', `refs/heads/${branch}`).status === 0) {
     throw new DispatchError(`${id}: branch ${branch} already exists`);
   }
-  if (!reuseId && git(main, 'log', '--all', '-E', `--grep=${id}([^0-9]|$)`, '--format=%h', '-n', '1').out !== '') {
-    throw new DispatchError(`${id}: id already used in git log --all (--reuse-id only for a reserved, unused id)`);
+  if (
+    !tracked &&
+    !reuseId &&
+    git(main, 'log', '--all', '-E', `--grep=${id}([^0-9]|$)`, '--format=%h', '-n', '1').out !== ''
+  ) {
+    throw new DispatchError(
+      `${id}: id already used in git log --all (--reuse-id only for a reserved, unused id)`,
+    );
   }
   try {
     const add = git(main, 'worktree', 'add', '-q', wt, '-b', branch, 'master');
     if (add.status !== 0) throw new DispatchError(`${id}: git worktree add failed: ${add.err}`);
     symlinkSync(join(main, 'node_modules'), join(wt, 'node_modules'));
-    mkdirSync(join(wt, 'tickets'), { recursive: true });
-    copyFileSync(file, join(wt, 'tickets', basename(file)));
+    if (!tracked) {
+      mkdirSync(join(wt, 'tickets'), { recursive: true });
+      copyFileSync(file, join(wt, 'tickets', basename(file)));
+    }
     const sec = spawnSync(process.execPath, [PC_SECRETS, wt], { encoding: 'utf8' });
     if (sec.status !== 0) {
-      throw new DispatchError(`${id}: pc-secrets stopped it (exit ${sec.status ?? 1}), no commit:\n${(sec.stdout ?? '') + (sec.stderr ?? '')}`.trimEnd());
+      throw new DispatchError(
+        `${id}: pc-secrets stopped it (exit ${sec.status ?? 1}), no commit:\n${(sec.stdout ?? '') + (sec.stderr ?? '')}`.trimEnd(),
+      );
     }
-    const addT = git(wt, 'add', 'tickets');
-    if (addT.status !== 0) throw new DispatchError(`${id}: git add failed: ${addT.err}`);
-    const c = git(wt, 'commit', '-q', '-m', `${id}: ticket`);
-    if (c.status !== 0) throw new DispatchError(`${id}: git commit failed: ${c.err}`);
+    if (!tracked) {
+      const addT = git(wt, 'add', 'tickets');
+      if (addT.status !== 0) throw new DispatchError(`${id}: git add failed: ${addT.err}`);
+      const c = git(wt, 'commit', '-q', '-m', `${id}: ticket`);
+      if (c.status !== 0) throw new DispatchError(`${id}: git commit failed: ${c.err}`);
+    }
   } catch (e) {
     git(main, 'worktree', 'remove', '--force', wt);
     git(main, 'worktree', 'prune');
