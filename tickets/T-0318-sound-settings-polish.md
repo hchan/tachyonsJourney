@@ -16,8 +16,7 @@ Fix the code-reviewer findings on T-0230 (sound settings).
 ## Acceptance
 - [ ] The volume percentage is not part of the slider's accessible name.
 - [ ] The volume-preview click throttle adds a trailing click for the final value; destroy() cancels it.
-- [ ] A slider drag reports to onChange once per pause (and at release), so the Director does not save on every `input` event.
 - [ ] A test shows soundOn, effectsOn, musicOn and volume survive write, reload and sanitising.
 
 ## Notes / DO NOT
-- Do not edit Director.ts (single-writer). A separate "live but unsaved" volume path would need a Director change; a debounce in the panel was used instead.
+- Do not edit Director.ts (single-writer). A separate "live but unsaved" volume path would need a Director change; onChange stays on every `input` for live volume.

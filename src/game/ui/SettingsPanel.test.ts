@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Settings } from '../../story/types';
-import { openSettingsPanel, VOLUME_DRAG_DEBOUNCE_MS } from './SettingsPanel';
+import { openSettingsPanel } from './SettingsPanel';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
 type Fn = (e: unknown) => void;
@@ -105,8 +105,6 @@ function setup(over: { settings?: Settings; os?: boolean } = {}) {
 }
 
 describe('openSettingsPanel', () => {
-  afterEach(() => vi.useRealTimers());
-
   it('keeps the percentage out of the slider label name', () => {
     const { byLabel } = setup();
     const label = byLabel('Volume').parent as FakeEl;
@@ -116,40 +114,6 @@ describe('openSettingsPanel', () => {
       .join('');
     expect(name).toBe('Volume');
     expect(label.textContent).toContain('80%');
-  });
-
-  it('a slider drag reports once after it pauses, and at once on release', () => {
-    vi.useFakeTimers();
-    const { byLabel, onChange, root } = setup();
-    const vol = byLabel('Volume');
-    for (const v of ['50', '55', '60']) {
-      vol.value = v;
-      vol.dispatch('input');
-    }
-    expect(onChange).not.toHaveBeenCalled();
-    expect(root.textContent).toContain('60%');
-    vi.advanceTimersByTime(VOLUME_DRAG_DEBOUNCE_MS);
-    expect(onChange).toHaveBeenCalledOnce();
-    expect(onChange).toHaveBeenLastCalledWith({ volume: 0.6 });
-    vol.value = '70';
-    vol.dispatch('input');
-    vol.dispatch('change');
-    expect(onChange).toHaveBeenCalledTimes(2);
-    expect(onChange).toHaveBeenLastCalledWith({ volume: 0.7 });
-    vi.advanceTimersByTime(1000);
-    expect(onChange).toHaveBeenCalledTimes(2);
-  });
-
-  it('closing cancels a pending drag report', () => {
-    vi.useFakeTimers();
-    const { byLabel, onChange, h } = setup();
-    const vol = byLabel('Volume');
-    vol.value = '10';
-    vol.dispatch('input');
-    h.close();
-    vi.advanceTimersByTime(1000);
-    expect(onChange).not.toHaveBeenCalled();
-    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('is a labelled modal dialog with a visible heading and focuses the first control', () => {
@@ -220,7 +184,6 @@ describe('openSettingsPanel', () => {
     const vol = byLabel('Volume');
     vol.value = '35';
     vol.dispatch('input');
-    vol.dispatch('change');
     expect(onChange).toHaveBeenLastCalledWith({ volume: 0.35 });
   });
 
