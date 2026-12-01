@@ -90,12 +90,25 @@ function pairs(): Pair[] {
     name: 'index.html high contrast',
     ...cssRulePair(html, 'html[data-high-contrast="true"] section,'),
   });
+  // The shared dialog rule styles the Fact book, PauseMenu, ChapterSelectPanel, CreditsPanel and
+  // ConfirmDialog (role=dialog / alertdialog). Match it from its own line, not the high-contrast rule.
+  const dialogAt = html.indexOf('\n      [role="dialog"],\n      [role="alertdialog"] {');
+  if (dialogAt < 0) throw new Error('no shared dialog rule');
+  const dialogBody = html.slice(html.indexOf('{', dialogAt), html.indexOf('}', dialogAt));
+  out.push({
+    name: 'index.html dialog panels (FactBook, PauseMenu, ChapterSelect, Credits, ConfirmDialog)',
+    fg: find(dialogBody, 'color'),
+    bg: find(dialogBody, 'background'),
+  });
   for (const [name, file] of [
     ['DialogueBox', 'src/game/ui/DialogueBox.ts'],
     ['SettingsPanel', 'src/game/ui/SettingsPanel.ts'],
     ['FatalMessage', 'src/game/ui/FatalMessage.ts'],
     ['EndingScene', 'src/game/scenes/EndingScene.ts'],
     ['ResultScene', 'src/game/scenes/ResultScene.ts'],
+    ['SoundCaption', 'src/game/ui/SoundCaption.ts'],
+    ['mini-game attempt panel', 'src/game/minigames/attemptPanel.ts'],
+    ['ColourPick swatch button', 'src/game/minigames/colourpick/ColourPickGame.ts'],
   ] as const) {
     const src = styleBlock(read(file));
     out.push({ name, fg: find(src, 'color'), bg: find(src, 'background') });
@@ -116,15 +129,38 @@ describe('colour lookup', () => {
   });
 });
 
+/**
+ * Pairs known to fall under 4.5:1. Colours are not changed here: each entry is a finding for a
+ * fix ticket. Empty today (every checked pair passes). Remove the entry when the colour is fixed.
+ */
+const KNOWN_LOW: ReadonlySet<string> = new Set<string>();
+
 describe('DOM text contrast (WCAG AA, 4.5:1)', () => {
   const all = pairs();
 
   it('finds every expected text box', () => {
-    expect(all.map((p) => p.name)).toHaveLength(9);
+    expect(all.map((p) => p.name)).toHaveLength(13);
+  });
+
+  it('covers the Fact book, PauseMenu, ChapterSelectPanel, CreditsPanel, ConfirmDialog, SoundCaption and mini-game overlays', () => {
+    const names = all.map((p) => p.name).join('|');
+    for (const w of [
+      'FactBook',
+      'PauseMenu',
+      'ChapterSelect',
+      'Credits',
+      'ConfirmDialog',
+      'SoundCaption',
+      'attempt panel',
+      'ColourPick',
+    ]) {
+      expect(names).toContain(w);
+    }
   });
 
   for (const p of all) {
-    it(`${p.name}: ${p.fg} on ${p.bg}`, () => {
+    const check = KNOWN_LOW.has(p.name) ? it.fails : it;
+    check(`${p.name}: ${p.fg} on ${p.bg}`, () => {
       expect(contrastRatio(p.fg, p.bg)).toBeGreaterThanOrEqual(4.5);
     });
   }
