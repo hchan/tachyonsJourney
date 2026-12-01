@@ -146,3 +146,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Zone, Timing and Dodge use the shared miss panel
 - Director.startMiniGame for dev jump and QA
 - Chapter pads follow the Director flow
+- PlatformerGame scene for ch03 and ch08
