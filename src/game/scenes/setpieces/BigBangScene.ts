@@ -9,6 +9,8 @@ import {
 } from '../../../core/bigbangBeats';
 import { timeline } from '../../../core/timeline';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
+import { HIT_CSS, uiFont } from '../../../core/uiScale';
+import { uiRootFor } from '../../ui/uiRoot';
 import { SceneKey } from '../keys';
 
 /** Emitted on the scene's own events when the set piece ends (finished or skipped). Wiring is the Director's job. */
@@ -43,6 +45,16 @@ export class BigBangScene extends Phaser.Scene {
   private caption?: HTMLElement;
   private skipButton?: HTMLButtonElement;
   private sounds: Phaser.Sound.BaseSound[] = [];
+  /**
+   * Systems captured at create time. When the Director stops this scene, Phaser can null
+   * `this.cameras`, `this.sound` and friends before our SHUTDOWN handler runs (T-0275).
+   */
+  private refs?: {
+    sound: Phaser.Sound.BaseSoundManager;
+    cam: Phaser.Cameras.Scene2D.Camera;
+    tweens: Phaser.Tweens.TweenManager;
+    time: Phaser.Time.Clock;
+  };
   private pendingAudio: (() => void)[] = [];
   private onUnlocked = (): void => {
     const queued = this.pendingAudio;
@@ -72,6 +84,7 @@ export class BigBangScene extends Phaser.Scene {
     this.reduced = this.readReducedMotion();
 
     const { width, height } = this.scale;
+    this.refs = { sound: this.sound, cam: this.cameras.main, tweens: this.tweens, time: this.time };
     this.cameras.main.setBackgroundColor(0x000000);
     this.flashOverlay = this.add
       .rectangle(width / 2, height / 2, width, height, FLASH_COLOUR, 0)
@@ -176,7 +189,7 @@ export class BigBangScene extends Phaser.Scene {
   }
 
   private createDom(): void {
-    const parent = this.game.canvas.parentElement ?? document.body;
+    const parent = uiRootFor(this.game).el as unknown as HTMLElement;
     const caption = document.createElement('div');
     caption.setAttribute('role', 'status');
     caption.textContent = CAPTION_TEXT;
@@ -188,7 +201,7 @@ export class BigBangScene extends Phaser.Scene {
       textAlign: 'center',
       color: '#ffe84a',
       fontFamily: "stoneyBilly, 'Trebuchet MS', sans-serif",
-      fontSize: 'clamp(24px, 5vw, 56px)',
+      fontSize: uiFont(2.5),
       pointerEvents: 'none',
       opacity: '0',
       transition: `opacity ${FLASH_FADE_MS}ms ease-in`,
@@ -200,11 +213,12 @@ export class BigBangScene extends Phaser.Scene {
     Object.assign(skip.style, {
       position: 'absolute',
       // Top-left: the shell's fixed Menu button owns the top-right corner (T-0197).
-      left: '16px',
-      top: '16px',
-      minWidth: '64px',
-      minHeight: '48px',
-      fontSize: '20px',
+      left: 'calc(16px * var(--ui-scale,1))',
+      top: 'calc(16px * var(--ui-scale,1))',
+      minWidth: HIT_CSS,
+      minHeight: HIT_CSS,
+      fontSize: uiFont(1.25),
+      pointerEvents: 'auto',
     });
     skip.addEventListener('click', this.finish.bind(this));
     parent.append(caption, skip);
@@ -213,11 +227,17 @@ export class BigBangScene extends Phaser.Scene {
   }
 
   private teardown(): void {
-    this.sound.off(Phaser.Sound.Events.UNLOCKED, this.onUnlocked);
+    const refs = this.refs;
+    this.refs = undefined;
+    refs?.sound?.off(Phaser.Sound.Events.UNLOCKED, this.onUnlocked);
     this.pendingAudio = [];
     for (const s of this.sounds) {
-      s.stop();
-      s.destroy();
+      try {
+        s.stop();
+        s.destroy();
+      } catch {
+        // Already destroyed with the sound manager: nothing left to release.
+      }
     }
     this.sounds = [];
     this.burst?.destroy();
@@ -228,9 +248,9 @@ export class BigBangScene extends Phaser.Scene {
     this.skipButton = undefined;
     this.flashOverlay = undefined;
     this.scream = undefined;
-    this.cameras.main.off(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, this.complete, this);
-    this.cameras.main.resetFX();
-    this.tweens.killAll();
-    this.time.removeAllEvents();
+    refs?.cam?.off(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, this.complete, this);
+    refs?.cam?.resetFX?.();
+    refs?.tweens?.killAll();
+    refs?.time?.removeAllEvents();
   }
 }

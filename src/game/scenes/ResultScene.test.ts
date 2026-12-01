@@ -5,6 +5,9 @@ vi.mock('phaser', () => ({
   default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown' } } },
 }));
 
+const uiRoot = vi.hoisted(() => ({ el: undefined as unknown }));
+vi.mock('../ui/uiRoot', () => ({ uiRootFor: () => ({ el: uiRoot.el }) }));
+
 const shown: { card: FactCard; destroy: ReturnType<typeof vi.fn> }[] = [];
 vi.mock('../ui/FactCardView', () => ({
   FactCardView: class {
@@ -81,7 +84,9 @@ function makeScene() {
       return e;
     },
   };
-  scene['game'] = { canvas: { parentElement: parent } };
+  uiRoot.el = parent;
+  scene['game'] = { canvas: { parentElement: null } };
+  (scene as Record<string, unknown>)['parentForTest'] = parent;
   scene['input'] = {
     keyboard: {
       on: (k: string, f: () => void) => handlers.set(k, f),
@@ -93,7 +98,7 @@ function makeScene() {
     once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
     off: vi.fn(),
   };
-  return { scene, handlers, els, shutdown: () => shutdown?.() };
+  return { scene, parent, handlers, els, shutdown: () => shutdown?.() };
 }
 
 describe('ResultScene', () => {
@@ -102,10 +107,15 @@ describe('ResultScene', () => {
   it('shows cards via Enter, calls onDone once, tears down, survives restarts', () => {
     for (let run = 0; run < 3; run++) {
       shown.length = 0;
-      const { scene, handlers, els, shutdown } = makeScene();
+      const { scene, parent, handlers, els, shutdown } = makeScene();
       const onDone = vi.fn();
       scene.create({ chapter, step: { kind: 'facts', factIds: ['a', 'nope', 'b'] }, stepIndex: 0, onDone });
       expect(shown.map((s) => s.card.id)).toEqual(['a']);
+      // Mounted in the UI root, clickable, not fixed.
+      expect(parent['append']).toHaveBeenCalledWith(els[0]);
+      const rootStyle = (els[0]?.['style'] ?? {}) as Record<string, string>;
+      expect(rootStyle['position']).not.toBe('fixed');
+      expect(rootStyle['pointerEvents']).toBe('auto');
       handlers.get('keydown-ENTER')?.();
       expect(shown.map((s) => s.card.id)).toEqual(['a', 'b']);
       expect(shown[0]?.destroy).toHaveBeenCalled();

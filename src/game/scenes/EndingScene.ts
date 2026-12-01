@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { resolveEnding } from '../../story/endings';
 import type { Ending } from '../../story/endings';
 import type { EndingId } from '../../story/types';
+import { HIT_CSS, uiFont } from '../../core/uiScale';
+import { uiRootFor } from '../ui/uiRoot';
 import { SceneKey } from './keys';
 
 export interface EndingSceneData {
@@ -32,6 +34,7 @@ export function buildEndingDom(
     position: 'absolute',
     inset: '0',
     zIndex: '10',
+    pointerEvents: 'auto',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
@@ -43,7 +46,7 @@ export function buildEndingDom(
     color: '#fff',
     background: 'rgba(0, 0, 0, 0.75)',
     fontFamily: 'sans-serif',
-    fontSize: '1.25rem',
+    fontSize: uiFont(1.25),
   });
 
   const heading = doc.createElement('h1');
@@ -63,6 +66,8 @@ export function buildEndingDom(
 
   const button = doc.createElement('button');
   button.type = 'button';
+  button.style.minWidth = HIT_CSS;
+  button.style.minHeight = HIT_CSS;
   button.textContent = 'Back to title';
   button.addEventListener('click', onBack);
   root.appendChild(button);
@@ -83,7 +88,7 @@ export class EndingScene extends Phaser.Scene {
     const ending = resolveEnding(data.ending);
     this.onBack = () => this.scene.start(SceneKey.Title);
     this.dom = buildEndingDom(document, ending, this.onBack);
-    document.body.appendChild(this.dom.root);
+    uiRootFor(this.game).el.append(this.dom.root);
     this.dom.button.focus();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
   }

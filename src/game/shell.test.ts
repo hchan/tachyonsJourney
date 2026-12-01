@@ -343,7 +343,7 @@ describe('Big Bang Skip never sits under the Menu button (T-0197)', () => {
     const skip = read('./scenes/setpieces/BigBangScene.ts');
     const skipStyle = /skip\.style,\s*\{([^}]*)\}/.exec(skip)?.[1] ?? '';
     expect(menu).toContain("menuButton.style.right");
-    expect(skipStyle).toContain("left: '16px'");
+    expect(skipStyle).toMatch(/left: '[^']*16px/);
     expect(skipStyle).not.toContain('right:');
   });
 });
