@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { skipOffered } from '../../core/contracts';
+import { buildAttemptPanel, type AttemptPanel } from './attemptPanel';
 import type { MiniGameInit, MiniGameResult } from '../../story/types';
 
 /** Scene event carrying the one MiniGameResult (same name FusionGame uses). */
@@ -73,6 +74,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
   private flow!: MiniGameFlow;
   private readonly domNodes: HTMLElement[] = [];
   private readonly cleanups: (() => void)[] = [];
+  private panel: AttemptPanel | undefined;
 
   init(data: MiniGameSceneData): void {
     this.miniInit = data.init;
@@ -81,6 +83,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
       this.events.emit(MINIGAME_FINISH_EVENT, result);
     });
     this.domNodes.length = 0;
+    this.panel = undefined;
     this.cleanups.length = 0;
     // Registered here, not in create(), so a scene that stops early still tears down.
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
@@ -118,13 +121,33 @@ export abstract class MiniGameScene extends Phaser.Scene {
     return this.flow.skipAvailable;
   }
 
+  /**
+   * A miss: records it, then shows the shared kind panel (hint and Retry, plus
+   * Skip from the second miss). Focus moves to Retry. Mini-games never build their own.
+   */
+  protected missed(): void {
+    this.fail();
+    if (this.flow.finished) return;
+    if (!this.panel) {
+      const parent = this.game.canvas.parentElement ?? document.body;
+      this.panel = buildAttemptPanel(document, this.miniInit.spec, {
+        onRetry: () => this.retry(),
+        onSkip: () => this.skip(),
+      });
+      parent.append(this.trackDom(this.panel.root));
+    }
+    this.panel.update(this.flow.failedAttempts, this.flow.finished);
+    this.panel.retry.focus();
+  }
+
   protected retry(): void {
     if (this.flow.finished) return;
+    this.panel?.update(0, false);
     this.resetAttempt();
   }
 
   protected skip(): void {
-    this.flow.skip();
+    if (this.flow.skip()) this.panel?.update(this.flow.failedAttempts, true);
   }
 
   /** Track a DOM node (removed on shutdown). Readable text is DOM, not canvas. */

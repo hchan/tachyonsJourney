@@ -1,0 +1,68 @@
+import { skipOffered } from '../../core/contracts';
+import type { MiniGameSpec } from '../../story/types';
+
+export interface PanelState {
+  readonly showHint: boolean;
+  readonly showRetry: boolean;
+  readonly showSkip: boolean;
+}
+
+/** Hint and retry from the first miss, skip from the second, nothing once finished. */
+export function panelState(failedAttempts: number, finished: boolean): PanelState {
+  if (finished || failedAttempts < 1) return { showHint: false, showRetry: false, showSkip: false };
+  return { showHint: true, showRetry: true, showSkip: skipOffered(failedAttempts) };
+}
+
+export interface AttemptPanelHandlers {
+  readonly onRetry: () => void;
+  readonly onSkip: () => void;
+}
+
+export interface AttemptPanel {
+  readonly root: HTMLElement;
+  readonly retry: HTMLButtonElement;
+  readonly skip: HTMLButtonElement;
+  /** Shows or hides the parts for the current attempt count. */
+  update(failedAttempts: number, finished: boolean): void;
+}
+
+/** Builds the kind panel as DOM text (screen readers, zoom). Neutral colours, gentle words. */
+export function buildAttemptPanel(
+  doc: Document,
+  spec: MiniGameSpec,
+  handlers: AttemptPanelHandlers,
+): AttemptPanel {
+  const root = doc.createElement('div');
+  root.setAttribute('data-attempt-panel', '');
+  root.setAttribute('role', 'status');
+  root.style.cssText =
+    'position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;background:rgba(20,30,60,0.85);font:18px sans-serif;text-align:center;padding:16px;';
+  const kind = doc.createElement('p');
+  kind.textContent = 'Nearly! Have another go.';
+  const hint = doc.createElement('p');
+  hint.textContent = spec.hint;
+  const retry = doc.createElement('button');
+  retry.type = 'button';
+  retry.textContent = 'Retry';
+  retry.style.cssText = 'font:inherit;padding:8px 20px;';
+  retry.addEventListener('click', handlers.onRetry);
+  const skip = doc.createElement('button');
+  skip.type = 'button';
+  skip.textContent = 'Skip for now';
+  skip.style.cssText = 'font:inherit;padding:8px 20px;';
+  skip.addEventListener('click', handlers.onSkip);
+  for (const el of [kind, hint, retry, skip]) root.appendChild(el);
+
+  return {
+    root,
+    retry,
+    skip,
+    update(failedAttempts, finished) {
+      const s = panelState(failedAttempts, finished);
+      root.hidden = !(s.showHint || s.showRetry || s.showSkip);
+      hint.hidden = !s.showHint;
+      retry.hidden = !s.showRetry;
+      skip.hidden = !s.showSkip;
+    },
+  };
+}

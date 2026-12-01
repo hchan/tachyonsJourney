@@ -1,0 +1,81 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { MiniGameSpec } from '../../story/types';
+import { buildAttemptPanel, panelState } from './attemptPanel';
+
+const spec: MiniGameSpec = {
+  id: 'demo',
+  family: 'tap-sync',
+  mission: 'Do the thing',
+  howToPlay: 'Tap it',
+  hint: 'Gently',
+};
+
+describe('panelState', () => {
+  it('shows nothing before a miss', () => {
+    expect(panelState(0, false)).toEqual({ showHint: false, showRetry: false, showSkip: false });
+  });
+  it('shows hint and retry after one miss', () => {
+    expect(panelState(1, false)).toEqual({ showHint: true, showRetry: true, showSkip: false });
+  });
+  it('adds skip from two misses', () => {
+    expect(panelState(2, false)).toEqual({ showHint: true, showRetry: true, showSkip: true });
+    expect(panelState(3, false).showSkip).toBe(true);
+  });
+  it('hides everything once finished', () => {
+    expect(panelState(3, true)).toEqual({ showHint: false, showRetry: false, showSkip: false });
+  });
+});
+
+interface Fake {
+  tag: string;
+  textContent: string;
+  hidden: boolean;
+  type?: string;
+  style: Record<string, string>;
+  kids: Fake[];
+  click?: () => void;
+  setAttribute(): void;
+  appendChild(c: Fake): void;
+  addEventListener(_: string, f: () => void): void;
+}
+
+describe('buildAttemptPanel', () => {
+  const made: Fake[] = [];
+  const doc = {
+    createElement: (tag: string) => {
+      const el: Fake = {
+        tag, textContent: '', hidden: false, style: {}, kids: [],
+        setAttribute() {},
+        appendChild(c) { el.kids.push(c); },
+        addEventListener(_, f) { el.click = f; },
+      };
+      made.push(el);
+      return el;
+    },
+  } as unknown as Document;
+
+  it('builds kind DOM text, wires buttons and reveals parts by attempts', () => {
+    const onRetry = vi.fn();
+    const onSkip = vi.fn();
+    const panel = buildAttemptPanel(doc, spec, { onRetry, onSkip });
+    const texts = made.map((m) => m.textContent);
+    expect(texts).toContain('Nearly! Have another go.');
+    expect(texts).toContain('Gently');
+    expect(texts).toContain('Retry');
+    expect(texts).toContain('Skip for now');
+    expect(texts.join(' ')).not.toMatch(/fail|lose|game over/i);
+
+    panel.update(1, false);
+    expect(panel.retry.hidden).toBe(false);
+    expect(panel.skip.hidden).toBe(true);
+    panel.update(2, false);
+    expect(panel.skip.hidden).toBe(false);
+    panel.update(2, true);
+    expect(panel.root.hidden).toBe(true);
+
+    (panel.retry as unknown as Fake).click?.();
+    (panel.skip as unknown as Fake).click?.();
+    expect(onRetry).toHaveBeenCalledOnce();
+    expect(onSkip).toHaveBeenCalledOnce();
+  });
+});
