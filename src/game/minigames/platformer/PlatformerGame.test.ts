@@ -38,6 +38,22 @@ function fall(): void {
   h.update(16);
 }
 
+/** A graphics fake whose destroy() throws if it runs twice, like a display list already torn down. */
+function strictGraphics(): { gfx: unknown; destroy(): void; destroyed(): number } {
+  let alive = true;
+  let calls = 0;
+  const target = (): unknown => proxy;
+  const destroy = (): void => {
+    calls++;
+    if (!alive) throw new Error('gfx destroyed twice');
+    alive = false;
+  };
+  const proxy: unknown = new Proxy(target, {
+    get: (_t, key) => (key === 'then' ? undefined : key === 'scene' ? (alive ? {} : undefined) : key === 'destroy' ? destroy : target),
+  });
+  return { gfx: proxy, destroy, destroyed: () => calls };
+}
+
 describe('PlatformerGame', () => {
   it('moves with the arrow keys, over time', () => {
     start();
@@ -127,5 +143,15 @@ describe('PlatformerGame', () => {
       expect(h.sceneListeners()).toBe(0);
       h.restore();
     }
+  });
+  it('does not destroy graphics twice when shutdown follows an external destroy, then DESTROY', () => {
+    h = createSceneHarness(PlatformerGame, { init: initFor('ch08.game') });
+    const fake = strictGraphics();
+    (h.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => fake.gfx;
+    h.create();
+    fake.destroy();
+    expect(() => h!.shutdown()).not.toThrow();
+    expect(() => (h!.scene as unknown as { events: { emit(e: string): void } }).events.emit('destroy')).not.toThrow();
+    expect(fake.destroyed()).toBe(1);
   });
 });
