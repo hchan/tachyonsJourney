@@ -167,6 +167,14 @@ export interface SceneHarness<S> {
 
 export interface HarnessData {
   readonly init: MiniGameInit;
+  /** Values the fake `scene.registry` returns, e.g. `{ reducedMotion: true }`. */
+  readonly registry?: Readonly<Record<string, unknown>>;
+}
+
+function registryFor(values: Readonly<Record<string, unknown>>): {
+  get(key: string): unknown;
+} {
+  return { get: (key: string) => values[key] };
 }
 
 /** Builds a scene from `SceneClass`, injects the fakes and installs a fake document/window. */
@@ -211,6 +219,7 @@ export function createSceneHarness<S>(
       events: { emit: (_name: string, id: string) => cues.push(id) },
     },
     events,
+    registry: registryFor(data.registry ?? {}),
     add: { graphics: chainable },
     input: Object.assign(new FakeEmitter(), { keyboard: new FakeEmitter() }),
     time: {

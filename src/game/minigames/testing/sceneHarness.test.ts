@@ -29,6 +29,9 @@ class Tiny extends MiniGameScene {
   update(_time: number, delta: number): void {
     this.elapsed += delta;
   }
+  get reduced(): boolean {
+    return this.miniInit.reducedMotion;
+  }
   miss(): void {
     this.missed();
   }
@@ -72,6 +75,13 @@ describe('scene harness', () => {
     expect(h.sceneListeners()).toBe(0);
     expect(h.timers.every((t) => t.removed)).toBe(true);
     expect(h.tweens.every((t) => t.removed)).toBe(true);
+  });
+
+  it('passes registry values to the scene', () => {
+    h = createSceneHarness(Tiny, { init, registry: { reducedMotion: true } });
+    h.create();
+    expect(h.scene.reduced).toBe(true);
+    h.shutdown();
   });
 
   it('reports a win once', () => {
