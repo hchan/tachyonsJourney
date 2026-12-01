@@ -2,7 +2,7 @@
 id: T-0142
 title: Cap the 3D canvas at 30 fps and stop rendering while a DOM panel covers the game
 kind: feature
-status: ready
+status: review
 chapter: none
 parent: T-0094
 size: S

@@ -254,6 +254,35 @@ describe('ThreeHost', () => {
     host.destroy();
   });
 
+  it('caps rendering at 30 fps by elapsed time', async () => {
+    const { game, host, renderers } = await setup();
+    const r = renderers[0]!;
+    host.mount(new CountingStage(THREE));
+    for (let i = 0; i < 60; i++) game.events.emit(GameEvent.PostStep, i * 16.7, 16.7);
+    expect(r.renders.length).toBeGreaterThan(20);
+    expect(r.renders.length).toBeLessThanOrEqual(30);
+    host.destroy();
+  });
+
+  it('does not render while occluded; every reason must be cleared to resume', async () => {
+    const { game, host, renderers } = await setup();
+    const r = renderers[0]!;
+    host.mount(new CountingStage(THREE));
+    host.setOccluded('a', true);
+    host.setOccluded('b', true);
+    for (let i = 0; i < 10; i++) game.events.emit(GameEvent.PostStep, i * 50, 50);
+    expect(r.renders).toHaveLength(0);
+    host.setOccluded('a', false);
+    expect(host.isOccluded).toBe(true);
+    game.events.emit(GameEvent.PostStep, 600, 50);
+    expect(r.renders).toHaveLength(0);
+    host.setOccluded('b', false);
+    expect(host.isOccluded).toBe(false);
+    game.events.emit(GameEvent.PostStep, 650, 16);
+    expect(r.renders).toHaveLength(1);
+    host.destroy();
+  });
+
   it('keeps the back canvas on the Phaser canvas through 10 resizes and orientation changes', async () => {
     const { game, view, host, renderers } = await setup();
     const r = renderers[0]!;
