@@ -92,7 +92,10 @@ export function createShell({ doc, win, game, director }: ShellOptions): { destr
   const titleEvents = game.scene.getScene(SceneKey.Title)?.events;
   const onTitleUp = (): void => menu.setVisible(false);
   const onTitleDown = (): void => menu.setVisible(true);
-  menu.setVisible(!game.scene.isActive(SceneKey.Title));
+  // The game boots into the Title (Boot, Preload, then Title), so start hidden:
+  // Title is not active yet when the shell is created.
+  menu.setVisible(false);
+  titleEvents?.on('start', onTitleUp);
   titleEvents?.on('create', onTitleUp);
   titleEvents?.on('shutdown', onTitleDown);
 
@@ -100,6 +103,7 @@ export function createShell({ doc, win, game, director }: ShellOptions): { destr
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      titleEvents?.off('start', onTitleUp);
       titleEvents?.off('create', onTitleUp);
       titleEvents?.off('shutdown', onTitleDown);
       stopSettings();
