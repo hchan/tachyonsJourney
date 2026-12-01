@@ -95,4 +95,27 @@ describe('StringGame', () => {
     expect(() => (h!.scene as unknown as { events: { emit(e: string): void } }).events.emit('destroy')).not.toThrow();
     expect(fake.destroyed()).toBe(1);
   });
+
+  it('reads init.difficulty, including on retry (resetAttempt)', () => {
+    const progressAfter = (difficulty: string): number => {
+      const hh = createSceneHarness(StringGame, { init: { ...init, difficulty } as MiniGameInit });
+      h = hh;
+      hh.create();
+      (hh.scene.input.keyboard as unknown as { emit(e: string): void }).emit('keydown-UP');
+      for (let i = 0; i < 100; i++) hh.update(50);
+      const p = (hh.scene as unknown as { state: { progress: number } }).state.progress;
+      hh.restore();
+      h = undefined;
+      return p;
+    };
+    expect(progressAfter('gentle')).toBeGreaterThan(progressAfter('normal'));
+
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    const sc = h.scene as unknown as { miniInit: { difficulty: string }; resetAttempt(): void; difficulty: string };
+    expect(sc.difficulty).toBe('normal');
+    sc.miniInit.difficulty = 'gentle';
+    sc.resetAttempt();
+    expect(sc.difficulty).toBe('gentle');
+  });
 });
