@@ -1,0 +1,296 @@
+/**
+ * SynthHost: plays code-made cues and a looping pad on Web Audio.
+ * No Phaser imports. The host alone creates and closes the AudioContext, and
+ * only inside unlock(), which must be called from a user gesture.
+ */
+import { MASTER_CAP, clampMaster } from '../../core/audio/mix';
+import { scheduleFor, type CueRecipe, type PadRecipe, type ScheduledLayer } from '../../core/audio/recipes';
+
+/** The slice of the Web Audio API the host uses (so tests can fake it). */
+export interface AudioParamLike {
+  value: number;
+  setValueAtTime(value: number, time: number): unknown;
+  linearRampToValueAtTime(value: number, time: number): unknown;
+  cancelScheduledValues(time: number): unknown;
+}
+export interface AudioNodeLike {
+  connect(dest: AudioNodeLike): unknown;
+  disconnect(): void;
+}
+export interface GainNodeLike extends AudioNodeLike {
+  readonly gain: AudioParamLike;
+}
+export interface SourceNodeLike extends AudioNodeLike {
+  onended: (() => void) | null;
+  start(when?: number): void;
+  stop(when?: number): void;
+}
+export interface OscillatorNodeLike extends SourceNodeLike {
+  type: string;
+  readonly frequency: AudioParamLike;
+}
+export interface BufferSourceNodeLike extends SourceNodeLike {
+  buffer: unknown;
+  loop: boolean;
+}
+export interface AudioBufferLike {
+  getChannelData(channel: number): Float32Array;
+}
+export interface AudioContextLike {
+  readonly currentTime: number;
+  readonly sampleRate: number;
+  readonly state: string;
+  readonly destination: AudioNodeLike;
+  createGain(): GainNodeLike;
+  createOscillator(): OscillatorNodeLike;
+  createBufferSource(): BufferSourceNodeLike;
+  createBuffer(channels: number, length: number, sampleRate: number): AudioBufferLike;
+  resume(): Promise<void>;
+  close(): Promise<void>;
+}
+
+export interface SynthHostOptions {
+  createContext: () => AudioContextLike;
+}
+
+export type CueListener = (recipe: CueRecipe, info: { played: boolean; reduced: boolean }) => void;
+
+const FADE_S = 0.25;
+const STOP_PAD_S = 0.05;
+const NOISE_SECONDS = 2;
+
+interface LiveVoice {
+  readonly source: SourceNodeLike;
+  readonly gain: GainNodeLike;
+}
+
+interface ActivePad {
+  readonly recipe: PadRecipe;
+  readonly bus: GainNodeLike;
+  readonly voices: LiveVoice[];
+}
+
+export class SynthHost {
+  private ctx: AudioContextLike | null = null;
+  private master: GainNodeLike | null = null;
+  private enabled = true;
+  private destroyed = false;
+  private pad: ActivePad | null = null;
+  private wantedPad: PadRecipe | null = null;
+  private readonly live = new Set<LiveVoice>();
+  private readonly listeners = new Set<CueListener>();
+  private readonly noise = new Map<string, AudioBufferLike>();
+
+  constructor(private readonly opts: SynthHostOptions) {}
+
+  /** Create (once) and resume the context. Call from a user gesture. */
+  async unlock(): Promise<void> {
+    if (this.destroyed) return;
+    if (!this.ctx) {
+      const ctx = this.opts.createContext();
+      const master = ctx.createGain();
+      master.gain.value = 0;
+      master.connect(ctx.destination);
+      this.ctx = ctx;
+      this.master = master;
+      this.rampMaster(this.enabled ? MASTER_CAP : 0);
+    }
+    const ctx = this.ctx;
+    await ctx.resume();
+    if (this.destroyed || this.ctx !== ctx) return;
+    if (this.wantedPad && !this.pad) this.startPad(this.wantedPad);
+  }
+
+  /** Subscribe to cue requests (for captions). Returns the unsubscribe. */
+  onCue(fn: CueListener): () => void {
+    this.listeners.add(fn);
+    return () => {
+      this.listeners.delete(fn);
+    };
+  }
+
+  /**
+   * Play a cue. Dropped (no sound) while locked, suspended, disabled or
+   * destroyed; listeners are still told, with played=false, so captions work.
+   */
+  cue(recipe: CueRecipe, opts: { reduced?: boolean } = {}): void {
+    if (this.destroyed) return;
+    const reduced = opts.reduced === true;
+    const ctx = this.ctx;
+    const played = ctx !== null && ctx.state === 'running' && this.enabled && this.master !== null;
+    for (const fn of [...this.listeners]) fn(recipe, { played, reduced });
+    if (!played || !ctx || !this.master) return;
+    const now = ctx.currentTime;
+    for (const s of scheduleFor(recipe, reduced)) this.playLayer(ctx, this.master, s, now);
+  }
+
+  /** Crossfade to a pad (null fades out). The same id is a no-op. */
+  setPad(recipe: PadRecipe | null): void {
+    if (this.destroyed) return;
+    if ((this.wantedPad?.id ?? null) === (recipe?.id ?? null)) return;
+    this.wantedPad = recipe;
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    this.fadeOutPad();
+    if (recipe) this.startPad(recipe);
+  }
+
+  /** Sound on/off setting: fades, never cuts. */
+  setEnabled(on: boolean): void {
+    if (this.destroyed || this.enabled === on) return;
+    this.enabled = on;
+    if (this.master) this.rampMaster(on ? MASTER_CAP : 0);
+  }
+
+  destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    for (const v of [...this.live]) this.release(v, true);
+    this.live.clear();
+    for (const v of this.pad?.voices ?? []) this.release(v, true);
+    this.pad?.bus.disconnect();
+    this.pad = null;
+    this.wantedPad = null;
+    this.master?.disconnect();
+    this.master = null;
+    const ctx = this.ctx;
+    this.ctx = null;
+    this.noise.clear();
+    this.listeners.clear();
+    if (ctx) void ctx.close();
+  }
+
+  private rampMaster(target: number): void {
+    const ctx = this.ctx;
+    const g = this.master?.gain;
+    if (!ctx || !g) return;
+    const t = ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(clampMaster(g.value), t);
+    g.linearRampToValueAtTime(clampMaster(target), t + FADE_S);
+  }
+
+  private playLayer(ctx: AudioContextLike, dest: AudioNodeLike, s: ScheduledLayer, now: number): void {
+    const { layer, env } = s;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.connect(dest);
+    let source: SourceNodeLike;
+    if (layer.kind === 'tone') {
+      const osc = ctx.createOscillator();
+      osc.type = layer.wave;
+      const t0 = now + s.start;
+      osc.frequency.setValueAtTime(layer.freq, t0);
+      if (layer.freqEnd !== undefined) {
+        osc.frequency.linearRampToValueAtTime(layer.freqEnd, t0 + env.attack + env.hold + env.release);
+      }
+      source = osc;
+    } else {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer(ctx, layer.colour);
+      src.loop = true;
+      source = src;
+    }
+    const t0 = now + s.start;
+    const peak = Math.min(1, Math.max(0, layer.gain));
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(peak, t0 + env.attack);
+    gain.gain.setValueAtTime(peak, t0 + env.attack + env.hold);
+    const end = t0 + env.attack + env.hold + env.release;
+    gain.gain.linearRampToValueAtTime(0, end);
+    source.connect(gain);
+    const voice: LiveVoice = { source, gain };
+    this.live.add(voice);
+    source.onended = () => {
+      this.release(voice, false);
+      this.live.delete(voice);
+    };
+    source.start(t0);
+    source.stop(end + STOP_PAD_S);
+  }
+
+  private startPad(recipe: PadRecipe): void {
+    const ctx = this.ctx;
+    const master = this.master;
+    if (!ctx || !master) return;
+    const bus = ctx.createGain();
+    bus.gain.value = 0;
+    bus.connect(master);
+    const t = ctx.currentTime;
+    bus.gain.setValueAtTime(0, t);
+    bus.gain.linearRampToValueAtTime(Math.min(1, Math.max(0, recipe.gain)), t + recipe.fadeIn);
+    const voices: LiveVoice[] = [];
+    const per = 1 / Math.max(1, recipe.freqs.length);
+    for (const f of recipe.freqs) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t);
+      const gain = ctx.createGain();
+      gain.gain.value = per;
+      osc.connect(gain);
+      gain.connect(bus);
+      osc.start(t);
+      voices.push({ source: osc, gain });
+    }
+    this.pad = { recipe, bus, voices };
+  }
+
+  private fadeOutPad(): void {
+    const ctx = this.ctx;
+    const pad = this.pad;
+    if (!ctx || !pad) return;
+    this.pad = null;
+    const t = ctx.currentTime;
+    const end = t + pad.recipe.fadeOut;
+    pad.bus.gain.cancelScheduledValues(t);
+    pad.bus.gain.setValueAtTime(pad.bus.gain.value, t);
+    pad.bus.gain.linearRampToValueAtTime(0, end);
+    let remaining = pad.voices.length;
+    for (const v of pad.voices) {
+      this.live.add(v);
+      v.source.onended = () => {
+        this.release(v, false);
+        this.live.delete(v);
+        remaining -= 1;
+        if (remaining === 0) pad.bus.disconnect();
+      };
+      v.source.stop(end + STOP_PAD_S);
+    }
+    if (pad.voices.length === 0) pad.bus.disconnect();
+  }
+
+  /** Disconnect a voice; optionally stop it first. Safe to call twice. */
+  private release(v: LiveVoice, stop: boolean): void {
+    v.source.onended = null;
+    if (stop) {
+      try {
+        v.source.stop();
+      } catch {
+        // already stopped
+      }
+    }
+    v.source.disconnect();
+    v.gain.disconnect();
+  }
+
+  private noiseBuffer(ctx: AudioContextLike, colour: 'white' | 'pink' | 'brown'): AudioBufferLike {
+    const cached = this.noise.get(colour);
+    if (cached) return cached;
+    const len = Math.floor(ctx.sampleRate * NOISE_SECONDS);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      if (colour === 'white') data[i] = white;
+      else if (colour === 'brown') {
+        last = (last + 0.02 * white) / 1.02;
+        data[i] = last * 3.5;
+      } else {
+        last = 0.9 * last + 0.1 * white;
+        data[i] = last * 3;
+      }
+    }
+    this.noise.set(colour, buf);
+    return buf;
+  }
+}
