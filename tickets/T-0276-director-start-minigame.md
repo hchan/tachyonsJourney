@@ -2,7 +2,7 @@
 id: T-0276
 title: Director.startMiniGame(chapterId) public dev entry for the ?minigame jump
 kind: task
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet
