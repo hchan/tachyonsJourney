@@ -130,6 +130,32 @@ describe('PlatformerGame', () => {
     expect(right.listeners.pointerdown).toHaveLength(1);
   });
 
+  it('marks the goal with a flag shape and names it in the DOM', () => {
+    const calls: string[] = [];
+    const rec: unknown = new Proxy(() => rec, { get: (_t, k) => (k === 'then' ? undefined : (...a: unknown[]) => (calls.push(String(k)), rec, a, rec)) });
+    h = createSceneHarness(PlatformerGame, { init: initFor('ch08.game') });
+    (h.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => rec;
+    h.create();
+    h.update(16);
+    expect(calls).toContain('fillTriangle');
+    const all = (document.body as unknown as { all(): { attrs: Record<string, string>; textContent: string }[] }).all();
+    const note = all.find((n) => 'data-platformer-goal' in n.attrs);
+    expect(note?.textContent).toMatch(/flag/);
+  });
+
+  it('stops and restarts the moving windows live when reduced motion changes', () => {
+    h = createSceneHarness(PlatformerGame, { init: initFor('ch03.game', false) });
+    h.create();
+    type L = { level: { platforms: { move?: unknown }[] } };
+    const moving = (): number => (h.scene as unknown as L).level.platforms.filter((p) => p.move).length;
+    const hook = h.scene as unknown as { onReducedMotionChange(on: boolean): void };
+    expect(moving()).toBeGreaterThan(0);
+    hook.onReducedMotionChange(true);
+    expect(moving()).toBe(0);
+    hook.onReducedMotionChange(false);
+    expect(moving()).toBeGreaterThan(0);
+  });
+
   it('shuts down clean and restarts twice', () => {
     for (let run = 0; run < 3; run++) {
       start();

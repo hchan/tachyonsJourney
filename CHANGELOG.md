@@ -345,3 +345,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the follow-the-string game, reached beads now get a ring and a bigger core and a "3 of 5" count shows, and reduced motion takes effect immediately. (T-0432)
 - Added the cosmic calendar data (14 events from the Big Bang to written history) and the date maths that squeezes 13.8 billion years into one year. (T-0459)
 - The Zone Band game now marks the band edges and says "In the zone" in text, and follows the reduced-motion setting live. (T-0431)
+- The platformer goal platform now has a flag on it (not just a colour), and moving windows stop or resume at once when reduced motion is toggled. (T-0433)

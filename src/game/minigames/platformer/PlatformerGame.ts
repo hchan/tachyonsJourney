@@ -18,6 +18,7 @@ const VIEW_H = 720;
 const GROUND_SCREEN_Y = 600;
 const PLAYER_HEIGHT = 36;
 const PLATFORM_THICKNESS = 14;
+const FLAG_HEIGHT = 56;
 /** Every this-many falls counts as one miss (shared hint / Retry / Skip panel). */
 export const FALLS_PER_MISS = 2;
 
@@ -84,6 +85,12 @@ export class PlatformerGame extends MiniGameScene {
     p.coyote = 0;
     p.buffer = 0;
     this.say(this.miniInit.spec.howToPlay);
+  }
+
+  /** Live toggle: stand the windows still (or let them move again) without moving the player. */
+  protected override onReducedMotionChange(on: boolean): void {
+    this.level = levelFor(this.miniInit.spec.id, { gentle: this.levelGentle, reducedMotion: on });
+    this.draw();
   }
 
   update(_time: number, deltaMs: number): void {
@@ -205,7 +212,11 @@ export class PlatformerGame extends MiniGameScene {
       dirs,
       mk('▲', 'Jump', () => (this.jumpQueued = true)),
     );
-    root.append(msg, pad);
+    const goalNote = document.createElement('p');
+    goalNote.setAttribute('data-platformer-goal', '');
+    goalNote.textContent = 'The goal is the last platform, marked with a flag.';
+    goalNote.style.cssText = 'margin:4px auto 0;max-width:640px;text-align:center;';
+    root.append(msg, goalNote, pad);
     this.mountOverlay(root);
     this.msg = msg;
   }
@@ -232,6 +243,14 @@ export class PlatformerGame extends MiniGameScene {
       const at = platformAt(p, player.time);
       g.fillStyle(i === level.goal ? 0x66ffcc : 0x8a8aff, 1);
       g.fillRect(sx(at.x), sy(at.y), p.width, PLATFORM_THICKNESS);
+      if (i === level.goal) {
+        // A flag, so the goal does not rely on colour alone.
+        const poleX = sx(at.x + p.width / 2);
+        const top = sy(at.y) - FLAG_HEIGHT;
+        g.fillStyle(0xffffff, 1);
+        g.fillRect(poleX - 2, top, 4, FLAG_HEIGHT);
+        g.fillTriangle(poleX + 2, top, poleX + 2 + FLAG_HEIGHT / 2, top + FLAG_HEIGHT / 4, poleX + 2, top + FLAG_HEIGHT / 2);
+      }
     });
     g.fillStyle(0xffcc66, 1);
     g.fillRect(
