@@ -37,6 +37,7 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [ARCHITECTURE.md](ARCHITECTURE.md)     | Layers, Director, registry, boundaries                               | current | `src/`                             |
 | [THREE-BRIDGE.md](THREE-BRIDGE.md)     | ThreeHost, ThreeStage and the two canvases                           | current | `src/three`                        |
 | [PLAYER-SHELL.md](PLAYER-SHELL.md)     | Settings, Menu button, pause, save controls                          | current | `src/game/shell.ts`                |
+| [REDUCED-MOTION.md](REDUCED-MOTION.md) | How each scene reacts to the setting changing live                   | current | `src/game`                         |
 | [MINIGAMES.md](MINIGAMES.md)           | The MiniGameScene contract and each mini-game                        | current | `src/game/minigames`               |
 | [SAVE-FORMAT.md](SAVE-FORMAT.md)       | Save schema and migration                                            | planned | `src/core`                         |
 | [ASSETS.md](ASSETS.md)                 | Asset pipeline and naming                                            | planned | `public/assets/`                   |
@@ -66,14 +67,14 @@ This index lists every doc in the repo with its status and source of truth; it i
 
 ## Art
 
-| Doc                                          | Purpose                                                                 | Status                    | Source of truth       |
-| -------------------------------------------- | ----------------------------------------------------------------------- | ------------------------- | --------------------- |
-| [art/STYLE-BIBLE.md](art/STYLE-BIBLE.md)     | Visual style rules for concept, cleanup and renders                     | planned (proposal)        | Owner                 |
-| [art/ASSET-LIST.md](art/ASSET-LIST.md)       | One row per art asset per chapter                                       | planned                   | `src/story/chapters/` |
-| [art/GPU-TRANSPORT.md](art/GPU-TRANSPORT.md) | Direct ssh transport for the GPU PC: config, CLI, exit codes, redaction | exists (T-0160 to T-0163) | `tools/gpu/`          |
-| [art/ASSET-PIPELINE.md](art/ASSET-PIPELINE.md) | Mac side of the art pipeline: budgets, import, model manifest, ArtSlot | exists (T-0165 to T-0169, T-0172) | `tools/ci/`, `src/three/assets/` |
-| [art/GPU-ART.md](art/GPU-ART.md) | AI 3D art pipeline (no host, IP or keys) | partly exists (PC stages planned, T-0043) | Owner |
-| [art/ART-DIRECTION.md](art/ART-DIRECTION.md) | Per-chapter art direction                                               | planned                   | Owner                 |
+| Doc                                            | Purpose                                                                 | Status                                    | Source of truth                  |
+| ---------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------- | -------------------------------- |
+| [art/STYLE-BIBLE.md](art/STYLE-BIBLE.md)       | Visual style rules for concept, cleanup and renders                     | planned (proposal)                        | Owner                            |
+| [art/ASSET-LIST.md](art/ASSET-LIST.md)         | One row per art asset per chapter                                       | planned                                   | `src/story/chapters/`            |
+| [art/GPU-TRANSPORT.md](art/GPU-TRANSPORT.md)   | Direct ssh transport for the GPU PC: config, CLI, exit codes, redaction | exists (T-0160 to T-0163)                 | `tools/gpu/`                     |
+| [art/ASSET-PIPELINE.md](art/ASSET-PIPELINE.md) | Mac side of the art pipeline: budgets, import, model manifest, ArtSlot  | exists (T-0165 to T-0169, T-0172)         | `tools/ci/`, `src/three/assets/` |
+| [art/GPU-ART.md](art/GPU-ART.md)               | AI 3D art pipeline (no host, IP or keys)                                | partly exists (PC stages planned, T-0043) | Owner                            |
+| [art/ART-DIRECTION.md](art/ART-DIRECTION.md)   | Per-chapter art direction                                               | planned                                   | Owner                            |
 
 ## Legacy
 
