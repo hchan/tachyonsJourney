@@ -1,7 +1,8 @@
 // Resumable push, run, pull. State lives in <stateRoot>/<jobId>/state.json, so a crash after
 // the upload resumes without uploading again. The job is submitted to the PC's GPU lane
 // (pueue group "gpu"), which serialises jobs and guards VRAM; it writes its exit code to a file
-// that Node timers poll (no shell sleep loop). When the PC is unreachable the spec goes to a
+// that Node timers poll (no shell sleep loop). Each job also holds the shared GPU-lane lock
+// (GPU_LANE_LOCK, blocking, no timeout) so a QA session and an art job never use the 4060 at once. When the PC is unreachable the spec goes to a
 // local queue and `drain` runs it later. Remote paths are relative to the WSL home.
 import {
   existsSync,
@@ -16,6 +17,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { GpuConfig } from './config.ts';
 import { jobId, parseSpec, safeJoin, sha256Hex, validateSpec, type JobSpec } from './job.ts';
+import { GPU_LANE_LOCK } from './pc-lock.ts';
 import { preflight, PREFLIGHT_EXIT } from './preflight.ts';
 import { TransportError, type Transport } from './transport.ts';
 
@@ -138,6 +140,8 @@ async function start(d: RunnerDeps, id: string, spec: JobSpec, ms: number): Prom
         '--',
         'flock',
         `${dir}/lock`,
+        'flock',
+        GPU_LANE_LOCK,
         'sh',
         '-c',
         script,
