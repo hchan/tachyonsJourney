@@ -12,11 +12,19 @@ let root = '';
 let repo = '';
 const PRUNE = join(import.meta.dirname, 'prune.ts');
 
+function cleanEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
+  delete env.GIT_INDEX_FILE;
+  return env;
+}
 function git(cwd: string, ...args: string[]): string {
-  const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], {
-    cwd,
-    encoding: 'utf8',
-  });
+  const r = spawnSync(
+    'git',
+    ['-c', 'commit.gpgsign=false', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args],
+    { cwd, encoding: 'utf8', env: cleanEnv() },
+  );
   assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
   return (r.stdout ?? '').trim();
 }
@@ -33,11 +41,22 @@ before(() => {
   mkdirSync(repo);
   git(repo, 'init', '-b', 'master');
   commit(repo, 'a.txt');
-  // merged + clean
+  // merged + clean (own commit, merged --no-ff)
   git(repo, 'worktree', 'add', join(root, 'merged'), '-b', 'merged-clean');
+  commit(join(root, 'merged'), 'm.txt');
   // merged + dirty
   git(repo, 'worktree', 'add', join(root, 'dirty'), '-b', 'merged-dirty');
+  commit(join(root, 'dirty'), 'd.txt');
+  git(repo, 'merge', '--no-ff', '-m', 'merge clean', 'merged-clean');
+  git(repo, 'merge', '--no-ff', '-m', 'merge dirty', 'merged-dirty');
   writeFileSync(join(root, 'dirty', 'junk.txt'), 'x');
+  // fresh: just added, no commits of its own
+  git(repo, 'worktree', 'add', join(root, 'fresh'), '-b', 'fresh');
+  // locked + merged
+  git(repo, 'worktree', 'add', join(root, 'locked'), '-b', 'merged-locked');
+  commit(join(root, 'locked'), 'l.txt');
+  git(repo, 'merge', '--no-ff', '-m', 'merge locked', 'merged-locked');
+  git(repo, 'worktree', 'lock', join(root, 'locked'));
   // unmerged
   git(repo, 'worktree', 'add', join(root, 'unmerged'), '-b', 'unmerged');
   commit(join(root, 'unmerged'), 'u.txt');
@@ -51,12 +70,19 @@ describe('prune', () => {
     const p = plan(repo);
     assert.deepEqual(p.remove.map((w) => w.branch), ['merged-clean']);
     assert.deepEqual(p.keepDirty.map((w) => w.branch), ['merged-dirty']);
-    assert.deepEqual(p.keepUnmerged.map((w) => w.branch), ['unmerged']);
+    assert.deepEqual(p.keepLocked.map((w) => w.branch), ['merged-locked']);
+    assert.deepEqual(p.keepUnmerged.map((w) => w.branch).sort(), ['fresh', 'unmerged']);
     assert.equal(p.keepUnmerged[0]?.ageDays, 0);
   });
 
+  it('keeps a freshly added worktree with no commits of its own', () => {
+    const p = plan(repo);
+    assert.ok(!p.remove.some((w) => w.branch === 'fresh'));
+    assert.ok(p.keepUnmerged.some((w) => w.branch === 'fresh'));
+  });
+
   it('dry run changes nothing', () => {
-    const r = spawnSync(process.execPath, [PRUNE], { cwd: repo, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [PRUNE], { cwd: repo, encoding: 'utf8', env: cleanEnv() });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /Would remove.*: 1/);
     assert.ok(existsSync(join(root, 'merged')));
@@ -69,6 +95,8 @@ describe('prune', () => {
     assert.equal(git(repo, 'branch', '--list', 'merged-clean'), '');
     assert.ok(existsSync(join(root, 'dirty')));
     assert.ok(existsSync(join(root, 'unmerged')));
+    assert.ok(existsSync(join(root, 'fresh')));
+    assert.ok(existsSync(join(root, 'locked')));
     assert.match(git(repo, 'branch', '--list', 'unmerged'), /unmerged/);
   });
 });
