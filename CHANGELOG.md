@@ -171,3 +171,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - PlanetStage memory returns to baseline test
 - Kinder credits intro; credits keys stay in the dialog
 - tools/ci/tickets.ts ready and lint reporter
+- merge.ts --ticket lands a ticket in one commit; CHANGELOG merges as union
