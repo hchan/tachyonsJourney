@@ -237,3 +237,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Tools: pc-secrets scan checks TJ_GPU_DISTRO (T-0348)
 - QA: real-browser context-loss check (qa context-loss) (T-0349)
 - QA: playthrough bot retries the timing mini-game (T-0350)
+- Tests: gpu-preflight CLI test no longer reads the owner's GPU config (T-0357)
