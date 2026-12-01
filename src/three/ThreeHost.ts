@@ -313,6 +313,7 @@ export class ThreeHost {
     this.renderer.dispose();
     this.destroyed = true;
     hosts.delete(this.game);
+    ready.delete(this.game);
   }
 
   // Handlers are bound arrow fields (not context arguments) so any emitter works.
@@ -355,6 +356,13 @@ export class ThreeHost {
 }
 
 const hosts = new WeakMap<GameLike, Promise<ThreeHost>>();
+/** Hosts that finished loading, for the synchronous `peekThreeHost`. */
+const ready = new WeakMap<GameLike, ThreeHost>();
+
+/** The game's existing host, or null. Never creates one and never loads three. */
+export function peekThreeHost(game: GameLike): ThreeHost | null {
+  return ready.get(game) ?? null;
+}
 
 /**
  * Returns the game's one ThreeHost, creating it (and loading three) on first call.
@@ -373,6 +381,12 @@ export function getThreeHost(game: GameLike, options: ThreeHostOptions = {}): Pr
         options.createRenderer ?? defaultRenderer,
         options.maxPixelRatio ?? DEFAULT_MAX_PIXEL_RATIO,
       ),
+  );
+  void created.then(
+    (host) => {
+      if (hosts.get(game) === created && !host.isDestroyed) ready.set(game, host);
+    },
+    () => undefined,
   );
   created.catch(() => {
     if (hosts.get(game) === created) hosts.delete(game);

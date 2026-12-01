@@ -2,7 +2,7 @@
 id: T-0222
 title: VITE_E2E debug probe
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: none
 size: M

@@ -66,3 +66,10 @@ if (target === 'fusion') {
     if (ok) game.registry.set('startScene', SceneKey.Fusion);
   });
 }
+
+// QA probe: present only in a VITE_E2E build; the branch is dead code otherwise.
+if (import.meta.env.VITE_E2E === '1') {
+  void import('./game/debugProbe').then((m) =>
+    m.installProbe({ enabled: true, win: window, doc: document, game }),
+  );
+}

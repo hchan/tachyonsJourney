@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { skipOffered } from '../../core/contracts';
+import { SOUND_CUE_EVENT, type OutcomeCueId } from '../../core/audio/cueEvents';
 import { createStageFrame, type StageFrame } from '../ui/stageFrame';
 import { buildAttemptPanel, type AttemptPanel } from './attemptPanel';
 import type { MiniGameInit, MiniGameResult } from '../../story/types';
@@ -24,6 +25,7 @@ export class MiniGameFlow {
   constructor(
     private readonly init: MiniGameInit,
     private readonly emit: (result: MiniGameResult) => void,
+    private readonly cue: (id: OutcomeCueId) => void = () => {},
   ) {}
 
   get failedAttempts(): number {
@@ -38,17 +40,24 @@ export class MiniGameFlow {
 
   /** Records a failed attempt; the child may retry. Ignored once finished. */
   fail(): void {
-    if (!this.done) this.fails += 1;
+    if (this.done) return;
+    this.fails += 1;
+    this.cue('fail');
   }
 
   /** Reports a win. Returns false (and emits nothing) if already finished. */
   win(): boolean {
-    return this.report('won');
+    const reported = this.report('won');
+    if (reported) this.cue('success');
+    return reported;
   }
 
   /** Reports a skip, only once a skip is offered. Returns false otherwise. */
   skip(): boolean {
-    return this.skipAvailable && this.report('skipped');
+    if (!this.skipAvailable) return false;
+    const reported = this.report('skipped');
+    if (reported) this.cue('skip');
+    return reported;
   }
 
   /**
@@ -88,10 +97,14 @@ export abstract class MiniGameScene extends Phaser.Scene {
 
   init(data: MiniGameSceneData): void {
     this.miniInit = data.init;
-    this.flow = new MiniGameFlow(data.init, (result) => {
-      data.onFinish?.(result);
-      this.events.emit(MINIGAME_FINISH_EVENT, result);
-    });
+    this.flow = new MiniGameFlow(
+      data.init,
+      (result) => {
+        data.onFinish?.(result);
+        this.events.emit(MINIGAME_FINISH_EVENT, result);
+      },
+      (id) => this.game.events.emit(SOUND_CUE_EVENT, id),
+    );
     this.domNodes.length = 0;
     this.panel = undefined;
     this.frame = undefined;
