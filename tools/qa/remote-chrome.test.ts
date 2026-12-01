@@ -118,7 +118,8 @@ test('lock script has the flocks and TJ_LOCKED before chrome, and uses the GPU',
   const iMark = s.indexOf('echo TJ_LOCKED');
   const iChrome = s.indexOf('google-chrome');
   assert.ok(iLock > 0 && iMark > iLock && iChrome > iMark);
-  assert.ok(s.includes('short.lock') && s.includes('full.lock'));
+  assert.ok(s.includes('.tj-gpu-lane.lock') && s.includes('flock -w 600 9'));
+  assert.ok(!s.includes('short.lock') && !s.includes('full.lock'));
   assert.ok(!s.toLowerCase().includes('swiftshader'));
   assert.ok(s.includes("GALLIUM_DRIVER='d3d12'"));
   assert.ok(s.includes('--use-angle=gl'));

@@ -8,25 +8,23 @@ import { classifyLockExit, lockedScript, profileDir } from '../gpu/pc-lock.ts';
 
 describe('lockedScript text', () => {
   const s = lockedScript('echo hi', { runId: 'r1' });
-  it('flocks both lock files with -w 600 before TJ_LOCKED', () => {
-    const a = s.indexOf('flock -w 600 8');
-    const b = s.indexOf('flock -w 600 9');
+  it('flocks the lane lock with -w 600 9 before TJ_LOCKED', () => {
+    const a = s.indexOf('flock -w 600 9');
     const m = s.indexOf('echo TJ_LOCKED');
-    assert.ok(a > 0 && b > a && m > b);
-    assert.ok(s.includes('exec 8>"$HOME/tte-offload/locks/short.lock"'));
-    assert.ok(s.includes('exec 9>"$HOME/tte-offload/locks/full.lock"'));
+    assert.ok(a > 0 && m > a);
+    assert.ok(s.includes('exec 9>"$HOME/.tj-gpu-lane.lock"'));
+    assert.ok(!s.includes('flock -w 600 8'));
     assert.ok(s.indexOf('echo hi') > m);
   });
   it('has the quiet-hours check, guards and exit codes', () => {
     assert.ok(s.includes('-ge 23') && s.includes('-lt 7'));
     assert.ok(s.includes('exit 76') && s.includes('exit 75'));
-    assert.ok(s.includes('3670016') && s.includes('<= 10') && s.includes('sleep 5'));
+    assert.ok(s.includes('3670016') && s.includes('<= 20') && s.includes('sleep 5'));
     assert.ok(s.includes('/proc/loadavg') && s.includes('MemAvailable'));
   });
-  it('touches nothing under tte-offload except the two lock files', () => {
-    const paths = s.match(/tte-offload[^\s"']*/g) ?? [];
-    for (const p of paths)
-      assert.ok(p === 'tte-offload/locks' || /^tte-offload\/locks\/(short|full)\.lock$/.test(p), p);
+  it('has no tte-offload reference and not the preflight file', () => {
+    assert.ok(!s.includes('tte-offload'));
+    assert.ok(!s.includes('.tj-gpu.lock'));
   });
 });
 
@@ -44,6 +42,24 @@ describe('profileDir and classify', () => {
     );
     assert.equal(classifyLockExit(76)?.message, 'The GPU PC is reserved from 23:00 to 07:00.');
     assert.equal(classifyLockExit(0), null);
+  });
+  it('says which guard held us', () => {
+    const load = classifyLockExit(75, ['TJ_BUSY 28.5 8000000']);
+    assert.equal(load?.guard, 'load');
+    assert.equal(load?.detail, 'load 28.5 > 20');
+    const mem = classifyLockExit(75, ['TJ_BUSY 0.5 1000']);
+    assert.equal(mem?.guard, 'memory');
+    assert.equal(mem?.detail, 'memory 1000 kB < 3670016 kB');
+    const lane = classifyLockExit(77);
+    assert.equal(lane?.kind, 'PC_BUSY');
+    assert.equal(lane?.guard, 'lane');
+    assert.equal(lane?.detail, 'GPU lane held by another job');
+  });
+  it('ignores junk TJ_BUSY text', () => {
+    const r = classifyLockExit(75, ['TJ_BUSY rm -rf / 5', 'TJ_BUSY 1e9 5x']);
+    assert.equal(r?.kind, 'PC_BUSY');
+    assert.equal(r?.guard, undefined);
+    assert.ok(!r?.detail?.includes('rm'));
   });
 });
 
@@ -85,14 +101,29 @@ describe('lockedScript under local bash (fake HOME, fake proc, flock shim)', () 
     const r = run({ hour: 12 });
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, 'TJ_LOCKED\nhi\n');
-    assert.equal(readFileSync(join(dir, 'flock.log'), 'utf8'), '-w 600 8\n-w 600 9\n');
+    assert.equal(readFileSync(join(dir, 'flock.log'), 'utf8'), '-w 600 9\n');
   });
   it('exits 76 in quiet hours', () => {
     assert.equal(run({ hour: 23 }).status, 76);
     assert.equal(run({ hour: 3 }).status, 76);
   });
   it('exits 75 when load or memory guard times out', () => {
-    assert.equal(run({ hour: 12, load: '11.0', waitS: 0 }).status, 75);
-    assert.equal(run({ hour: 12, mem: 1000, waitS: 0 }).status, 75);
+    const l = run({ hour: 12, load: '21.0', waitS: 0 });
+    assert.equal(l.status, 75);
+    assert.ok(l.stdout.includes('TJ_BUSY 21.0 8000000'));
+    const m = run({ hour: 12, mem: 1000, waitS: 0 });
+    assert.equal(m.status, 75);
+    assert.ok(m.stdout.includes('TJ_BUSY 0.50 1000'));
+  });
+  it('passes at load 19.0', () => {
+    assert.equal(run({ hour: 12, load: '19.0', waitS: 0 }).status, 0);
+  });
+  it('exits 77 when the lane flock fails', () => {
+    writeFileSync(join(bin, 'flock'), '#!/bin/bash\nexit 1\n');
+    try {
+      assert.equal(run({ hour: 12, waitS: 0 }).status, 77);
+    } finally {
+      writeFileSync(join(bin, 'flock'), `#!/bin/bash\necho "$@" >> "${dir}/flock.log"\n`);
+    }
   });
 });

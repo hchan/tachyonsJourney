@@ -7,7 +7,7 @@ chapter: none
 size: S
 model: sonnet
 depends: []
-files: [tools/gpu/pc-lock.ts, tools/ci/gpu-lock.test.ts, tickets/T-0378-gpu-lane-lock.md]
+files: [tools/gpu/pc-lock.ts, tools/ci/gpu-lock.test.ts, tools/qa/remote-chrome.test.ts, tickets/T-0378-gpu-lane-lock.md]
 ---
 ## Goal
 Owner-approved (2026-12-01): remote QA stops taking tamingTheElements' `short.lock`/`full.lock` and takes one GPU-lane lock that our art jobs will also take (T-0379).
