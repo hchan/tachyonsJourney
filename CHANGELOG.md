@@ -148,3 +148,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Chapter pads follow the Director flow
 - PlatformerGame scene for ch03 and ch08
 - Credits mark every non-cleared licence row
+- GPU exec line works under PowerShell
