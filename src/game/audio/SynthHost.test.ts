@@ -204,4 +204,30 @@ describe('SynthHost', () => {
     host.cue(click);
     expect(seen).toEqual([false, true]);
   });
+
+  it('closes a context whose setup throws and lets a later unlock retry', async () => {
+    const made: FakeAudioContext[] = [];
+    let fail = true;
+    const host = new SynthHost({
+      createContext: () => {
+        const c = new FakeAudioContext();
+        if (fail) {
+          c.createGain = () => {
+            throw new Error('createGain failed');
+          };
+        }
+        made.push(c);
+        return c;
+      },
+    });
+    await expect(host.unlock()).rejects.toThrow('createGain failed');
+    expect(made[0]!.closed).toBe(true);
+    fail = false;
+    await host.unlock();
+    await host.unlock();
+    expect(made.length).toBe(2);
+    expect(made.filter((c) => !c.closed).length).toBe(1);
+    host.destroy();
+    expect(made.every((c) => c.closed)).toBe(true);
+  });
 });
