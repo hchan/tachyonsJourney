@@ -164,6 +164,7 @@ describe('ZoneBandGame reduced motion and non-colour cue', () => {
   type Priv = {
     reduced: boolean;
     zoneEl: { textContent: string; attrs: Record<string, string> };
+    dom: { all(): { attrs: Record<string, string> }[] };
     zone: { position: number; config: { bandMin: number; bandMax: number } };
     onReducedMotionChange(on: boolean): void;
   };
@@ -185,7 +186,8 @@ describe('ZoneBandGame reduced motion and non-colour cue', () => {
     const s = h.scene as unknown as Priv;
     const upd = (now: number): void =>
       (h.scene as unknown as { update(t: number, d: number): void }).update(now, 16);
-    expect(s.zoneEl.attrs['aria-live']).toBe('polite');
+    // One polite region (the wrapper holding both lines), not one per line.
+    expect(s.dom.all().filter((n) => n.attrs['aria-live'] === 'polite')).toHaveLength(1);
     s.zone.position = 0;
     upd(5000);
     expect(s.zoneEl.textContent).toBe('');

@@ -364,3 +364,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 8 gets its Fossil Layers game, where you stack fossils in rock layers with the oldest at the bottom. (T-0454)
 - The Star Kitchen's heavy hydrogen message now explains protons and neutrons in plain words. (T-0480)
 - Added unit tests for the story-beat line lookup and the deterministic star field. (T-0476)
+- Screen readers now hear the spin-pair and zone mini-games through one live region instead of two overlapping ones. (T-0483)

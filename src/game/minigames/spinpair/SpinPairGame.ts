@@ -301,11 +301,13 @@ export class SpinPairGame extends MiniGameScene {
     };
     this.ruleEl = para('data-spin-rule');
     this.moveLine = para('data-spin-move');
-    this.moveLine.setAttribute('aria-live', 'polite');
     this.glyph = para('data-spin-glyph', `font-size:${uiFont(3)};min-height:1.2em;`);
     this.glyph.setAttribute('aria-hidden', 'true');
     this.status = para('data-spin-status');
-    this.status.setAttribute('aria-live', 'polite');
+    // One polite region wraps the move line and the status so each is still announced.
+    const live = document.createElement('div');
+    live.setAttribute('aria-live', 'polite');
+    live.append(this.moveLine, this.glyph, this.status);
 
     const tip = document.createElement('div');
     tip.setAttribute('data-spin-tip', '');
@@ -323,7 +325,7 @@ export class SpinPairGame extends MiniGameScene {
       return b;
     });
     pad.append(...this.buttons);
-    root.append(this.ruleEl, this.moveLine, this.glyph, this.status, tip, pad);
+    root.append(this.ruleEl, live, tip, pad);
     this.mountOverlay(root);
   }
 

@@ -71,7 +71,6 @@ const KNOWN_FAILURES = new Map<string, Partial<Record<'live' | 'names' | 'focus'
   [
     'spinpair',
     {
-      live: 'two aria-live regions, expected one (SpinPairGame.ts:304 and :308)',
       focus: 'no control has focus after build (SpinPairGame.ts:76)',
     },
   ],
@@ -80,7 +79,6 @@ const KNOWN_FAILURES = new Map<string, Partial<Record<'live' | 'names' | 'focus'
   [
     'zone',
     {
-      live: 'two aria-live regions, expected one (ZoneBandGame.ts:83 and :86)',
       focus: 'no control has focus after build (ZoneBandGame.ts:63)',
     },
   ],

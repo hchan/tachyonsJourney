@@ -79,12 +79,13 @@ export class ZoneBandGame extends MiniGameScene {
     const how = document.createElement('p');
     how.textContent = this.miniInit.spec.howToPlay;
     this.msg = document.createElement('p');
-    this.msg.setAttribute('role', 'status');
-    this.msg.setAttribute('aria-live', 'polite');
     this.zoneEl = document.createElement('p');
-    this.zoneEl.setAttribute('role', 'status');
-    this.zoneEl.setAttribute('aria-live', 'polite');
-    this.dom.append(how, this.msg, this.zoneEl);
+    // One polite status region wraps both lines; the "In the zone" debounce is unchanged.
+    const live = document.createElement('div');
+    live.setAttribute('role', 'status');
+    live.setAttribute('aria-live', 'polite');
+    live.append(this.msg, this.zoneEl);
+    this.dom.append(how, live);
     const bar = document.createElement('div');
     bar.style.cssText =
       'position:absolute;bottom:24px;left:0;right:0;display:flex;gap:12px;justify-content:center;pointer-events:auto;';
