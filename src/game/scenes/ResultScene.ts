@@ -1,87 +1,85 @@
 import Phaser from 'phaser';
-import type { FactCard, MiniGameResult } from '../../story/types';
+import type { Chapter, FactCard } from '../../story/types';
+import type { StepSceneData } from '../Director';
 import { FactCardView } from '../ui/FactCardView';
-import { bodyFontStack, displayFontStack } from '../ui/fonts';
+import { bodyFontStack } from '../ui/fonts';
 import { SceneKey } from './keys';
 
-/** Scene event emitted once when the child chooses to continue. */
-export const RESULT_CONTINUE_EVENT = 'result-continue';
-
-export interface ResultSceneData {
-  /** Absent when the chapter has no mini-game result to show. */
-  readonly result?: MiniGameResult;
-  /** The chapter's fact cards, shown after the outcome. */
-  readonly facts?: readonly FactCard[];
-  /** Called once on continue; the Director decides what scene follows. */
-  readonly onContinue?: () => void;
-}
-
-/** Kind, encouraging outcome text. Nobody loses: a skip is just a different road. */
-export function outcomeText(result?: MiniGameResult): { title: string; body: string } {
-  if (result?.outcome === 'skipped') {
-    return { title: 'On we go!', body: 'You can try this one again any time. Here is what it was about.' };
+/** Resolve fact ids against the chapter's facts, in order. Missing ids are skipped. */
+export function resolveFacts(chapter: Pick<Chapter, 'facts'>, factIds: readonly string[]): FactCard[] {
+  const out: FactCard[] = [];
+  for (const id of factIds) {
+    const card = chapter.facts.find((f) => f.id === id);
+    if (card) out.push(card);
   }
-  if (result) return { title: 'Well done!', body: 'You did it. Here is what you found out.' };
-  return { title: 'Here is what we learned', body: 'A few things worth remembering.' };
+  return out;
 }
 
-export type ResultStage = 'outcome' | 'facts';
-
-/** Pure stage logic: outcome first, then the fact card(s), then continue exactly once. */
-export class ResultFlow {
-  private stage: ResultStage = 'outcome';
-  private done = false;
+/** Pure sequencer: one card at a time, then `onDone` exactly once. */
+export class FactSequence {
+  private index = 0;
+  private finished = false;
 
   constructor(
-    private readonly facts: readonly FactCard[],
-    private readonly onContinue: () => void,
+    private readonly cards: readonly FactCard[],
+    private readonly onDone: () => void,
   ) {}
 
-  get current(): ResultStage {
-    return this.stage;
+  /** The card to show now, or undefined when finished. */
+  get current(): FactCard | undefined {
+    return this.finished ? undefined : this.cards[this.index];
   }
-  /** Label for the single action button. */
-  get actionLabel(): string {
-    return this.stage === 'outcome' && this.facts.length > 0 ? 'See the fact' : 'Continue';
+  get isLast(): boolean {
+    return this.index >= this.cards.length - 1;
   }
-  /** Moves on one step. Returns true if this call finished the scene. */
-  advance(): boolean {
-    if (this.done) return false;
-    if (this.stage === 'outcome' && this.facts.length > 0) {
-      this.stage = 'facts';
-      return false;
-    }
-    this.done = true;
-    this.onContinue();
-    return true;
+  get buttonLabel(): string {
+    return this.isLast ? 'Continue' : 'Next';
+  }
+  /** Starts: an empty list finishes at once. */
+  start(): void {
+    if (this.cards.length === 0) this.finish();
+  }
+  /** Next card, or finish after the last. Ignored once finished. */
+  next(): void {
+    if (this.finished) return;
+    if (this.isLast) this.finish();
+    else this.index += 1;
+  }
+  private finish(): void {
+    if (this.finished) return;
+    this.finished = true;
+    this.onDone();
   }
 }
 
-/** Shows the outcome, then the fact card(s), then continues. Text is DOM, static (reduced-motion safe). */
+/** Shows a facts step's cards one at a time, then calls `data.onDone()` once. DOM text, static. */
 export class ResultScene extends Phaser.Scene {
   private root?: HTMLElement;
   private button?: HTMLButtonElement;
-  private cards: FactCardView[] = [];
-  private flow?: ResultFlow;
-  private onClick?: () => void;
+  private view?: FactCardView;
+  private seq?: FactSequence;
+  private onNext?: () => void;
+  private keyHandler?: () => void;
 
   constructor() {
     super(SceneKey.Result);
   }
 
-  create(data: ResultSceneData = {}): void {
-    const facts = data.facts ?? [];
-    this.flow = new ResultFlow(facts, () => {
-      data.onContinue?.();
-      this.events.emit(RESULT_CONTINUE_EVENT);
-    });
+  create(data: StepSceneData): void {
+    this.teardown();
+    const facts = data.step.kind === 'facts' ? resolveFacts(data.chapter, data.step.factIds) : [];
+    const seq = new FactSequence(facts, data.onDone);
+    this.seq = seq;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
-    this.events.once(Phaser.Scenes.Events.DESTROY, this.teardown, this);
+    if (facts.length === 0) {
+      seq.start();
+      return;
+    }
 
     const doc = document;
     const root = doc.createElement('section');
     root.setAttribute('role', 'region');
-    root.setAttribute('aria-label', 'Result');
+    root.setAttribute('aria-label', 'Fact card');
     Object.assign(root.style, {
       position: 'absolute',
       inset: '0',
@@ -99,50 +97,49 @@ export class ResultScene extends Phaser.Scene {
       fontFamily: bodyFontStack(),
       fontSize: '1.25rem',
     });
-    const heading = doc.createElement('h1');
-    heading.style.fontFamily = displayFontStack();
-    const text = doc.createElement('p');
-    heading.setAttribute('aria-live', 'polite');
     const button = doc.createElement('button');
     button.type = 'button';
-    root.append(heading, text);
-    document.body.append(root);
+    (this.game.canvas.parentElement ?? doc.body).append(root);
     this.root = root;
     this.button = button;
 
     const render = (): void => {
-      const flow = this.flow;
-      if (!flow) return;
-      if (flow.current === 'outcome') {
-        const o = outcomeText(data.result);
-        heading.textContent = o.title;
-        text.textContent = o.body;
-      } else {
-        heading.textContent = 'Fact card';
-        text.textContent = '';
-        for (const card of facts) this.cards.push(new FactCardView(root, card));
-      }
-      button.textContent = flow.actionLabel;
+      this.view?.destroy();
+      this.view = undefined;
+      const card = seq.current;
+      if (!card) return;
+      this.view = new FactCardView(root, card);
+      button.textContent = seq.buttonLabel;
       root.append(button);
       button.focus();
     };
-    this.onClick = () => {
-      if (!this.flow?.advance()) render();
+    this.onNext = () => {
+      seq.next();
+      render();
     };
-    button.addEventListener('click', this.onClick);
+    button.addEventListener('click', this.onNext);
+    this.keyHandler = this.onNext;
+    const kb = this.input.keyboard;
+    kb?.on('keydown-ENTER', this.keyHandler);
+    kb?.on('keydown-SPACE', this.keyHandler);
     render();
   }
 
   private teardown(): void {
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
-    this.events.off(Phaser.Scenes.Events.DESTROY, this.teardown, this);
-    if (this.button && this.onClick) this.button.removeEventListener('click', this.onClick);
-    for (const c of this.cards) c.destroy();
-    this.cards = [];
+    if (this.button && this.onNext) this.button.removeEventListener('click', this.onNext);
+    if (this.keyHandler) {
+      const kb = this.input?.keyboard;
+      kb?.off('keydown-ENTER', this.keyHandler);
+      kb?.off('keydown-SPACE', this.keyHandler);
+    }
+    this.view?.destroy();
     this.root?.remove();
+    this.view = undefined;
     this.root = undefined;
     this.button = undefined;
-    this.onClick = undefined;
-    this.flow = undefined;
+    this.onNext = undefined;
+    this.keyHandler = undefined;
+    this.seq = undefined;
   }
 }

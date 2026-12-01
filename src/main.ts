@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
+import { Director } from './game/Director';
+import { SceneKey } from './game/scenes/keys';
 import { PHASE1_SCENES } from './game/scenes/registry';
+import { CHAPTERS } from './story/chapters/index';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -11,6 +14,15 @@ const game = new Phaser.Game({
   // The first scene in the list (Boot) starts automatically, then Preload, then Title.
   scene: [...PHASE1_SCENES],
 });
+
+// The Director owns the flow; the Title scene starts it through the registry.
+const director = new Director(
+  CHAPTERS,
+  { start: (key, data) => game.scene.start(key, data), stop: (key) => game.scene.stop(key) },
+  window.localStorage,
+  { miniGameScenes: { 'ch02.game': SceneKey.Fusion } },
+);
+game.registry.set('director', director);
 
 // Dev shortcut: ?scene=fusion jumps straight to the fusion mini-game after preload.
 const target = new URLSearchParams(window.location.search).get('scene');

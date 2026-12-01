@@ -1,46 +1,59 @@
 import Phaser from 'phaser';
-import type { StoryBeat } from '../../story/types';
+import type { StepSceneData } from '../Director';
 import { DialogueBox } from '../ui/DialogueBox';
 import { SceneKey } from './keys';
+import { linesForStep, starField } from './storyBeat';
 
-/** Emitted on the scene's own events when the beat has been read to the end. Wiring is the Director's job. */
-export const STORY_DONE = 'story-done';
 /** Optional registry booleans / numbers; reduced motion falls back to the OS setting. */
 export const STORY_REDUCED_MOTION_KEY = 'reducedMotion';
 export const STORY_TEXT_SCALE_KEY = 'textScale';
+const STAR_COUNT = 80;
 
-export interface StorySceneData {
-  readonly beat?: StoryBeat;
-}
-
-/** Plays one story beat through the DOM DialogueBox, then emits STORY_DONE once. */
+/** Plays one story step through the DOM DialogueBox over a starfield, then calls data.onDone() once. */
 export class StoryScene extends Phaser.Scene {
   private box?: DialogueBox;
   private done = false;
+  private stars: Phaser.GameObjects.Arc[] = [];
 
   constructor() {
     super(SceneKey.Story);
   }
 
-  create(data: StorySceneData = {}): void {
+  create(data: StepSceneData): void {
     // Scene instances are reused on restart: reset all state.
     this.done = false;
+    this.stars = [];
+    const reduced = this.readReducedMotion();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
+    this.cameras.main.setBackgroundColor(0x05060f);
+    this.drawStars(reduced);
+
+    const lines = linesForStep(data.chapter, data.step);
     const parent = this.game.canvas.parentElement ?? document.body;
-    this.cameras.main.setBackgroundColor(0x000000);
     const scale = this.registry.get(STORY_TEXT_SCALE_KEY) as number | undefined;
     this.box = new DialogueBox(parent, {
-      reducedMotion: this.readReducedMotion(),
+      reducedMotion: reduced,
       textScale: typeof scale === 'number' ? scale : 1,
-      onDone: () => this.finish(),
+      onDone: () => this.finish(data),
     });
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
-    this.box.show(data.beat?.lines ?? []);
+    this.box.show(lines);
   }
 
-  private finish(): void {
+  private drawStars(reduced: boolean): void {
+    const { width, height } = this.scale;
+    for (const s of starField(STAR_COUNT)) {
+      const star = this.add.circle(s.x * width, s.y * height, s.r, 0xffffff, 0.8);
+      this.stars.push(star);
+      if (!reduced) {
+        this.tweens.add({ targets: star, alpha: 0.25, duration: 1500 + s.phase * 1500, yoyo: true, repeat: -1, delay: s.phase * 1500 });
+      }
+    }
+  }
+
+  private finish(data: StepSceneData): void {
     if (this.done) return;
     this.done = true;
-    this.events.emit(STORY_DONE);
+    data.onDone();
   }
 
   private readReducedMotion(): boolean {
@@ -52,5 +65,8 @@ export class StoryScene extends Phaser.Scene {
   private teardown(): void {
     this.box?.destroy();
     this.box = undefined;
+    this.tweens.killAll();
+    for (const s of this.stars) s.destroy();
+    this.stars = [];
   }
 }

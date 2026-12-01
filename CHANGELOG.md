@@ -32,3 +32,7 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Game: Director walks chapters, saves and resumes (T-0021).
 - Game: StoryScene (T-0023).
 - Game: TitleScene (T-0022).
+- Game: Director wired into main; Big Bang reports via the Director.
+- Game: StoryScene shows beats in the dialogue box (T-0023).
+- Game: ResultScene shows fact cards (T-0026).
+- Game: Title scene with New game, Continue, planet backdrop (T-0022).
