@@ -141,3 +141,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Credits button on the Title
 - ColourPick and Ratio use the shared miss panel; ColourPick scrolls on small screens
 - Fusion runs on the shared mini-game base
+- Reachable platformer levels for ch03 and ch08
