@@ -2,7 +2,7 @@
 id: T-0284
 title: Ticket docs say landing sets status and renumbers follow-ups
 kind: docs
-status: review
+status: done
 chapter: none
 parent: none
 size: S
