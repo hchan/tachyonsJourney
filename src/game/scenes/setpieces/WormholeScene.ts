@@ -1,12 +1,9 @@
 import Phaser from 'phaser';
-import { FLASH_COLOUR, FLASH_FADE_MS, canFlash, flashAlpha, isSaturatedRed } from '../../../core/bigbangBeats';
+import { FLASH_COLOUR, canFlash, flashAlpha, isSaturatedRed } from '../../../core/bigbangBeats';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { uiRootFor } from '../../ui/uiRoot';
 import { SceneKey } from '../keys';
 import { REDUCED_MOTION_REGISTRY_KEY, endFadeMs } from './BigBangScene';
-
-/** Emitted on the scene's own events when the set piece ends (finished or skipped). */
-export const WORMHOLE_DONE = 'wormhole-done';
 
 export const WORMHOLE_CAPTION = 'A wormhole opens, and a heart takes shape.';
 /** The heart starts forming here and is complete `HEART_FORM_MS` later. */
@@ -58,6 +55,7 @@ export class WormholeScene extends Phaser.Scene {
   private flashOverlay?: Phaser.GameObjects.Rectangle;
   private caption?: HTMLElement;
   private skipButton?: HTMLButtonElement;
+  private readonly onSkip = (): void => this.finish();
   private onDone: (() => void) | null = null;
   private refs?: {
     cam: Phaser.Cameras.Scene2D.Camera;
@@ -131,9 +129,14 @@ export class WormholeScene extends Phaser.Scene {
     const p = heartProgress(atMs);
     if (p > 0) {
       const pulse = this.reduced ? 1 : 1 + 0.04 * Math.sin(atMs / 400);
-      const pts = heartPoints(height * 0.18 * p * pulse).map((q) => new Phaser.Math.Vector2(cx + q.x, cy + q.y));
       g.fillStyle(HEART_COLOUR, 0.4 + 0.6 * p);
-      g.fillPoints(pts, true);
+      g.beginPath();
+      heartPoints(height * 0.18 * p * pulse).forEach((q, i) => {
+        if (i === 0) g.moveTo(cx + q.x, cy + q.y);
+        else g.lineTo(cx + q.x, cy + q.y);
+      });
+      g.closePath();
+      g.fillPath();
     }
   }
 
@@ -146,7 +149,6 @@ export class WormholeScene extends Phaser.Scene {
   }
 
   private complete(): void {
-    this.events.emit(WORMHOLE_DONE);
     this.onDone?.();
   }
 
@@ -186,7 +188,7 @@ export class WormholeScene extends Phaser.Scene {
       fontSize: uiFont(1.25),
       pointerEvents: 'auto',
     });
-    skip.addEventListener('click', this.finish.bind(this));
+    skip.addEventListener('click', this.onSkip);
     parent.append(caption, skip);
     this.caption = caption;
     this.skipButton = skip;
@@ -197,6 +199,7 @@ export class WormholeScene extends Phaser.Scene {
     this.refs = undefined;
     this.finished = true;
     this.caption?.remove();
+    this.skipButton?.removeEventListener('click', this.onSkip);
     this.skipButton?.remove();
     this.caption = undefined;
     this.skipButton = undefined;
@@ -212,4 +215,3 @@ export class WormholeScene extends Phaser.Scene {
 
 /** Guard: the heart and tunnel colours are never a large saturated red. */
 export const WORMHOLE_COLOURS_SAFE = [HEART_COLOUR, ...RING_COLOURS].every((c) => !isSaturatedRed(c));
-export const WORMHOLE_FLASH_FADE_MS = FLASH_FADE_MS;

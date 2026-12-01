@@ -17,6 +17,12 @@ export const LAZY_SCENE_LOADERS: Readonly<Partial<Record<SceneKey, () => Promise
   [SceneKey.StringPath]: async () => (await import('../minigames/string/StringGame')).StringGame,
 };
 
+/**
+ * Set-piece scenes. Their start data is a step's `onDone` callback, not mini-game data, so the
+ * placeholder mini-game cannot stand in: if the chunk fails, skip the set piece instead.
+ */
+export const SKIP_ON_FAILURE: ReadonlySet<SceneKey> = new Set<SceneKey>([SceneKey.Wormhole]);
+
 export interface LazySceneOptions {
   readonly loaders: Readonly<Partial<Record<SceneKey, () => Promise<SceneType>>>>;
   /** Phaser `game.scene.add(key, scene)`; called at most once per key. */
@@ -86,6 +92,8 @@ export function lazySceneRunner(options: LazySceneOptions): LazySceneRunner {
         wanted.delete(key);
         if (ok) {
           runner.start(key, latest);
+        } else if (SKIP_ON_FAILURE.has(key)) {
+          (latest as { onDone?: () => void } | undefined)?.onDone?.();
         } else {
           substituted.add(key);
           runner.start(fallbackKey, latest);

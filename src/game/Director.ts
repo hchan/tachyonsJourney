@@ -72,7 +72,7 @@ export function sceneForStep(step: StepRef): SceneKey {
       return SceneKey.Story;
     case 'setpiece':
       return Object.hasOwn(SETPIECE_SCENES, step.setpieceId)
-        ? (SETPIECE_SCENES[step.setpieceId] ?? SceneKey.BigBang)
+        ? SETPIECE_SCENES[step.setpieceId]!
         : SceneKey.BigBang;
     case 'minigame':
       return SceneKey.MiniGame;
