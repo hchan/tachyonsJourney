@@ -78,9 +78,9 @@ describe('FusionGame on MiniGameScene', () => {
     start();
     attempt(0);
     expect(message()).toBe('Harry got there last. Tap him a little earlier!');
-    expect(h.panelButton('Retry')).toBeDefined();
+    expect(h.panelButton('Try again')).toBeDefined();
     expect(h.panelButton('Skip for now')?.hidden).toBe(true);
-    h.click(h.panelButton('Retry'));
+    h.click(h.panelButton('Try again'));
     attempt(0);
     expect(h.panelButton('Skip for now')?.hidden).toBe(false);
     h.click(h.panelButton('Skip for now'));
@@ -93,7 +93,7 @@ describe('FusionGame on MiniGameScene', () => {
     start();
     attempt(500);
     (h.timers[0]?.config as [number, () => void])[1](); // a stray second reveal
-    h.click(h.panelButton('Retry'));
+    h.click(h.panelButton('Try again'));
     expect(h.results).toHaveLength(1);
     expect(h.results[0]?.outcome).toBe('won');
     expect(h.finishEvents).toHaveLength(1);

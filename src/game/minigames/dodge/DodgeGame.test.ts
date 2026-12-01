@@ -21,7 +21,7 @@ function prepare(h: H): void {
 }
 /** Standing still, the child falls out of range until the attempt ends tired. */
 function forceMiss(h: H): void {
-  for (let i = 0; i < 5000 && h.panelButton("Retry")?.hidden !== false; i += 1) h.update(50);
+  for (let i = 0; i < 5000 && h.panelButton('Try again')?.hidden !== false; i += 1) h.update(50);
 }
 
 let h: ReturnType<typeof createSceneHarness<InstanceType<typeof DodgeGame>>>;
@@ -32,16 +32,16 @@ describe('DodgeGame attempt panel', () => {
     h = createSceneHarness(DodgeGame, { init });
     prepare(h);
     h.create();
-    expect(h.panelButton('Retry')?.hidden ?? true).toBe(true);
+    expect(h.panelButton('Try again')?.hidden ?? true).toBe(true);
 
     forceMiss(h);
-    expect(h.panelButton('Retry')?.hidden).toBe(false);
+    expect(h.panelButton('Try again')?.hidden).toBe(false);
     expect(h.panelButton('Skip for now')?.hidden).toBe(true);
-    expect(h.panelButton('Try again')).toBeUndefined();
+    expect(h.panelButton('Retry')).toBeUndefined();
     expect(h.panelButton('Skip')).toBeUndefined();
 
-    h.click(h.panelButton('Retry'));
-    expect(h.panelButton('Retry')?.hidden).toBe(true);
+    h.click(h.panelButton('Try again'));
+    expect(h.panelButton('Try again')?.hidden).toBe(true);
 
     forceMiss(h);
     expect(h.panelButton('Skip for now')?.hidden).toBe(false);

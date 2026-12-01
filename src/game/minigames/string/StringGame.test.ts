@@ -52,7 +52,7 @@ describe('StringGame', () => {
     expect(h.results).toHaveLength(1);
     expect(h.results[0]?.outcome).toBe('won');
     expect(h.results[0]?.failedAttempts).toBe(0);
-    expect(h.panelButton('Retry')).toBeUndefined();
+    expect(h.panelButton('Try again')).toBeUndefined();
   });
 
   it('shows each bead title as DOM text when reached', () => {

@@ -61,7 +61,7 @@ describe('buildAttemptPanel', () => {
     const texts = made.map((m) => m.textContent);
     expect(texts).toContain('Nearly! Have another go.');
     expect(texts).toContain('Gently');
-    expect(texts).toContain('Retry');
+    expect(texts).toContain('Try again');
     expect(texts).toContain('Skip for now');
     expect(texts.join(' ')).not.toMatch(/fail|lose|game over/i);
 

@@ -49,14 +49,14 @@ describe('ColourPickGame', () => {
   it('shows the shared panel on a miss and Skip on the second, with no own retry/skip', () => {
     h = createSceneHarness(ColourPickGame, { init });
     h.create();
-    expect(h.panelButton('Try again')).toBeUndefined();
-    expect(h.panelButton('Skip this game')).toBeUndefined();
     expect(h.panelButton('Retry')).toBeUndefined();
+    expect(h.panelButton('Skip this game')).toBeUndefined();
+    expect(h.panelButton('Try again')).toBeUndefined();
 
     wrongPick();
-    expect(h.panelButton('Retry')?.hidden).toBe(false);
+    expect(h.panelButton('Try again')?.hidden).toBe(false);
     expect(h.panelButton('Skip for now')?.hidden).toBe(true);
-    h.click(h.panelButton('Retry'));
+    h.click(h.panelButton('Try again'));
     wrongPick();
     wrongPick();
     expect(h.panelButton('Skip for now')?.hidden).toBe(false);

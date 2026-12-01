@@ -9,7 +9,7 @@
  *   const h = createSceneHarness(MyGame, { init });   // installs fake document/window
  *   h.create();                                       // init(data) then create()
  *   h.update(16);                                     // update(timeMs, deltaMs); time advances
- *   h.click(h.panelButton('Retry'));                  // drive the DOM
+ *   h.click(h.panelButton('Try again'));                  // drive the DOM
  *   h.shutdown();                                     // emits 'shutdown'
  *   h.restore();                                      // ALWAYS call (afterEach): removes the globals
  *
