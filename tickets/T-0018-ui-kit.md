@@ -2,7 +2,7 @@
 id: T-0018
 title: UI kit: web fonts, DOM DialogueBox, FactCardView
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: none
 size: S
