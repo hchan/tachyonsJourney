@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import type { Chapter, FactCard } from '../../story/types';
 import type { StepSceneData } from '../Director';
+import { uiRootFor } from '../ui/uiRoot';
+import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { FactCardView } from '../ui/FactCardView';
 import { bodyFontStack } from '../ui/fonts';
 import { SceneKey } from './keys';
@@ -84,6 +86,7 @@ export class ResultScene extends Phaser.Scene {
       position: 'absolute',
       inset: '0',
       zIndex: '10',
+      pointerEvents: 'auto',
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
@@ -95,11 +98,13 @@ export class ResultScene extends Phaser.Scene {
       color: '#fff',
       background: 'rgba(0, 0, 0, 0.75)',
       fontFamily: bodyFontStack(),
-      fontSize: '1.25rem',
+      fontSize: uiFont(1.25),
     });
     const button = doc.createElement('button');
     button.type = 'button';
-    (this.game.canvas.parentElement ?? doc.body).append(root);
+    button.style.minWidth = HIT_CSS;
+    button.style.minHeight = HIT_CSS;
+    uiRootFor(this.game).el.append(root);
     this.root = root;
     this.button = button;
 

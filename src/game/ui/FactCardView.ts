@@ -34,6 +34,7 @@ export class FactCardView {
     el.dataset.factId = card.id;
     el.setAttribute('aria-label', `${tagLabel(card.tag)}: ${card.title}`);
     el.style.fontFamily = bodyFontStack();
+    el.style.pointerEvents = 'auto';
 
     const label = doc.createElement('p');
     label.className = 'fact-card__tag';
