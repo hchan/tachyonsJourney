@@ -51,4 +51,20 @@ describe('index.html global CSS', () => {
     expect(m?.[1]).toContain('bottom:');
     expect(m?.[1]).not.toMatch(/\btop:/);
   });
+
+  it('has a global visible :focus-visible ring on interactive elements', () => {
+    for (const sel of ['button:focus-visible', '[tabindex]:focus-visible', '[role="button"]:focus-visible', 'a:focus-visible', 'input:focus-visible', '.dialogue-box:focus-visible']) {
+      const r = rule(sel);
+      expect(r, sel).toContain('outline: 3px solid #ffe14d');
+      expect(r, sel).toContain('outline-offset: 2px');
+    }
+  });
+
+  it('never removes an outline without a replacement', () => {
+    expect(html).not.toMatch(/outline:\s*(none|0)\b/);
+  });
+
+  it('high-contrast block covers .sound-caption', () => {
+    expect(rule('html[data-high-contrast="true"] .sound-caption')).toContain('background: #000000 !important');
+  });
 });

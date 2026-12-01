@@ -75,6 +75,7 @@
       /* High contrast: DOM UI only. !important beats the inline styles scenes set. */
       html[data-high-contrast="true"] section,
       html[data-high-contrast="true"] .dialogue-box,
+      html[data-high-contrast="true"] .sound-caption,
       html[data-high-contrast="true"] button,
       html[data-high-contrast="true"] [role="dialog"],
       html[data-high-contrast="true"] [role="alertdialog"] {
@@ -87,6 +88,16 @@
       html[data-high-contrast="true"] :focus-visible {
         outline: 3px solid #ffe14d !important;
         outline-offset: 2px !important;
+      }
+      /* Keyboard focus is visible in every mode. */
+      button:focus-visible,
+      [tabindex]:focus-visible,
+      [role="button"]:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      .dialogue-box:focus-visible {
+        outline: 3px solid #ffe14d;
+        outline-offset: 2px;
       }
       /* Pause, Settings and confirm panels: fixed, centred, column, scrollable, above the dialogue box (z 3). */
       [role="dialog"],
