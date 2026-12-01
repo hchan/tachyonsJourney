@@ -179,3 +179,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Art style bible, per-chapter asset list, art-director agent
 - Credits intro explains the Not cleared flag
 - Ticket docs describe auto status at landing
+- Builder brief: no git stash, scope stop, string report
