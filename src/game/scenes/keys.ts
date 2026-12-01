@@ -6,6 +6,7 @@ export const SceneKey = {
   Story: 'story',
   BigBang: 'setpiece-bigbang',
   MiniGame: 'minigame-placeholder',
+  Fusion: 'minigame-fusion',
   Result: 'result',
   Ending: 'ending',
 } as const;
