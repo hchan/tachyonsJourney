@@ -8,6 +8,11 @@ const hostMock = vi.hoisted(() => ({
   getThreeHost: vi.fn(),
   stages: [] as Array<{ dispose: ReturnType<typeof vi.fn> }>,
 }));
+const exploreMod = vi.hoisted(() => ({ loaded: 0, open: vi.fn() }));
+vi.mock('../ui/ExplorePanel', () => {
+  exploreMod.loaded += 1;
+  return { openExplorePanel: exploreMod.open };
+});
 vi.mock('../../three/ThreeHost', () => ({ getThreeHost: hostMock.getThreeHost }));
 vi.mock('../../three/stages/PlanetStage', () => ({
   PlanetStage: class {
@@ -29,6 +34,7 @@ const {
   TitleScene,
   createTitleController,
   PREVIEW_LABEL_TEXT,
+  openExploreLazy,
 } = await import('./TitleScene');
 
 class FakeEl {
@@ -234,6 +240,7 @@ function setup(initial: unknown, erased = true) {
       chapters: mk(),
       credits: mk(),
       factBook: mk(),
+      explore: mk(),
     } as never,
   });
   const labels = () => ctl.dom.buttons.map((b) => b.textContent);
@@ -246,11 +253,18 @@ function setup(initial: unknown, erased = true) {
 
 describe('title save controls', () => {
   it('orders buttons per save state', () => {
-    expect(setup(fresh).labels()).toEqual(['New game', 'Fact book', 'Settings', 'Credits']);
+    expect(setup(fresh).labels()).toEqual([
+      'New game',
+      'Fact book',
+      'Explore the universe',
+      'Settings',
+      'Credits',
+    ]);
     expect(setup(mid).labels()).toEqual([
       'Continue',
       'New game',
       'Fact book',
+      'Explore the universe',
       'Settings',
       'Credits',
       'Erase save',
@@ -260,6 +274,7 @@ describe('title save controls', () => {
       'New game',
       'Chapters',
       'Fact book',
+      'Explore the universe',
       'Settings',
       'Credits',
       'Erase save',
@@ -287,7 +302,13 @@ describe('title save controls', () => {
     expect(a.dir.eraseSave).not.toHaveBeenCalled();
     a.opened[0]?.['onYes']?.();
     expect(a.dir.eraseSave).toHaveBeenCalledOnce();
-    expect(a.labels()).toEqual(['New game', 'Fact book', 'Settings', 'Credits']);
+    expect(a.labels()).toEqual([
+      'New game',
+      'Fact book',
+      'Explore the universe',
+      'Settings',
+      'Credits',
+    ]);
     expect(a.ctl.dom.status.textContent).toBe('');
   });
 
@@ -334,6 +355,64 @@ describe('title save controls', () => {
     expect(b.closes[0]).toHaveBeenCalledOnce();
   });
 
+  it('opens Explore from its own button, with or without a Director, and dispose closes it', () => {
+    const a = setup(fresh);
+    a.click('Explore the universe');
+    expect(a.opened).toHaveLength(1);
+    a.opened[0]?.['onClose']?.();
+    a.click('Explore the universe');
+    a.ctl.dispose();
+    expect(a.closes[1]).toHaveBeenCalledOnce();
+    expect(a.closes[0]).not.toHaveBeenCalled();
+  });
+
+  it('hands the Explore button to the hub so focus can return to it', () => {
+    const a = setup(fresh);
+    a.click('Explore the universe');
+    const btn = a.ctl.dom.buttons.find((b) => b.textContent === 'Explore the universe');
+    expect(a.opened[0]?.['returnFocus']).toBe(btn);
+  });
+
+  it('clicking Explore twice before the import resolves opens one hub', async () => {
+    exploreMod.open.mockClear();
+    exploreMod.open.mockReturnValue({ root: {}, close: vi.fn() });
+    const ctl = createTitleController({
+      doc: fakeDoc,
+      host: new FakeEl('div') as unknown as HTMLElement,
+      director: () => undefined,
+      storage: undefined,
+      osPrefersReduced: () => false,
+    });
+    const b = ctl.dom.buttons.find(
+      (x) => x.textContent === 'Explore the universe',
+    ) as unknown as FakeEl;
+    b.listeners.get('click')?.();
+    b.listeners.get('click')?.();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(exploreMod.open).toHaveBeenCalledOnce();
+    ctl.dispose();
+    exploreMod.open.mockReset();
+  });
+
+  it('loads the Explore hub only on click, and a close before it arrives opens nothing', async () => {
+    const before = exploreMod.loaded;
+    exploreMod.open.mockClear();
+    const onClose = vi.fn();
+    const early = openExploreLazy(fakeDoc, new FakeEl('div') as never, { onClose });
+    early.close();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(exploreMod.loaded - before).toBeLessThanOrEqual(1);
+    expect(exploreMod.open).not.toHaveBeenCalled();
+    const close = vi.fn();
+    exploreMod.open.mockReturnValueOnce({ root: {}, close });
+    const live = openExploreLazy(fakeDoc, new FakeEl('div') as never, { onClose });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(exploreMod.open).toHaveBeenCalledOnce();
+    live.close();
+    live.close();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
   it('does not open an empty Fact book when there is no Director', () => {
     const opened: unknown[] = [];
     const ctl = createTitleController({
@@ -347,6 +426,7 @@ describe('title save controls', () => {
         settings: vi.fn(),
         chapters: vi.fn(),
         credits: vi.fn(),
+        explore: vi.fn(),
         factBook: ((_d: unknown, _h: unknown, o: unknown) => {
           opened.push(o);
           return { root: new FakeEl('div'), close: vi.fn() };

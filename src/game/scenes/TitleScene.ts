@@ -83,6 +83,7 @@ export interface TitleHandlers {
   readonly onContinue: () => void;
   readonly onChapters?: () => void;
   readonly onFactBook?: () => void;
+  readonly onExplore?: () => void;
   readonly onSettings?: () => void;
   readonly onCredits?: () => void;
   readonly onErase?: () => void;
@@ -185,6 +186,7 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
       dom.newButton = make('New game', h.onNewGame);
       if (h.showChapters && h.onChapters) make('Chapters', h.onChapters);
       if (h.onFactBook) make('Fact book', h.onFactBook);
+      if (h.onExplore) make('Explore the universe', h.onExplore);
       if (h.onSettings) make('Settings', h.onSettings);
       if (h.onCredits) make('Credits', h.onCredits);
       if (h.showErase && h.onErase) make('Erase save', h.onErase);
@@ -208,6 +210,7 @@ export const TITLE_TEXTS = {
   yes: 'Yes',
   no: 'No',
   eraseFailed: 'Could not erase. Your browser blocked it.',
+  exploreFailed: 'Could not open Explore. Please try again.',
 } as const;
 
 /** What the Title needs from the Director. Structural, so the scene never imports it. */
@@ -221,6 +224,50 @@ export interface TitleDirector {
   replayChapter(id: ChapterId): boolean;
 }
 
+export interface ExploreOpenOptions {
+  onClose(): void;
+  /** Focused when the hub closes (the Explore button). */
+  returnFocus?: HTMLElement;
+  /** Called instead of `onClose` when the hub's code could not be loaded. */
+  onError?(): void;
+}
+
+/**
+ * Opens the Explore hub. The hub and everything behind it is fetched with `import()` on the
+ * first click, so none of it is in the entry chunk. Closing before it arrives opens nothing.
+ */
+export function openExploreLazy(
+  doc: Document,
+  host: HTMLElement,
+  opts: ExploreOpenOptions,
+): { close(): void } {
+  let handle: { close(): void } | null = null;
+  let cancelled = false;
+  import('../ui/ExplorePanel').then(
+    (m) => {
+      if (!cancelled)
+        handle = m.openExplorePanel(doc, host, {
+          onClose: opts.onClose,
+          ...(opts.returnFocus ? { returnFocus: opts.returnFocus } : {}),
+        });
+    },
+    () => {
+      if (cancelled) return;
+      cancelled = true;
+      opts.onClose();
+      opts.onError?.();
+    },
+  );
+  return {
+    close() {
+      cancelled = true;
+      const h = handle;
+      handle = null;
+      h?.close();
+    },
+  };
+}
+
 /** Injected panel openers (the real ones by default). */
 export interface TitlePanels {
   confirm: typeof openConfirm;
@@ -228,6 +275,7 @@ export interface TitlePanels {
   chapters: typeof openChapterSelect;
   credits: typeof openCreditsPanel;
   factBook: typeof openFactBookPanel;
+  explore: typeof openExploreLazy;
 }
 
 export interface TitleControllerDeps {
@@ -258,6 +306,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
     chapters: openChapterSelect,
     credits: openCreditsPanel,
     factBook: openFactBookPanel,
+    explore: openExploreLazy,
   };
   let open: { close(): void } | null = null;
   const closeOpen = (): void => {
@@ -349,6 +398,19 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
           groups: factBook(CHAPTERS, d2.state),
           onClose: () => {
             open = null;
+          },
+        });
+      },
+      onExplore: () => {
+        closeOpen();
+        const opener = dom.buttons.find((b) => b.textContent === 'Explore the universe');
+        open = panels.explore(doc, host, {
+          ...(opener ? { returnFocus: opener } : {}),
+          onClose: () => {
+            open = null;
+          },
+          onError: () => {
+            dom.status.textContent = TITLE_TEXTS.exploreFailed;
           },
         });
       },
