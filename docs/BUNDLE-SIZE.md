@@ -2,8 +2,8 @@
 
 `node tools/ci/size-check.ts [dist]` (T-0094) measures the JS chunks in `dist/assets`, prints a
 table of raw and gzip sizes, and exits 1 when a chunk is over budget (2 when there is no build).
-It is not in `gate` yet; the `size` script, the gate hook and the vendor chunk split are
-planned (T-0274).
+It runs as `corepack pnpm size`, the last step of `gate` (after `build`). `vite.config.ts` splits
+Phaser and three into `phaser-*.js` and `three-*.js` vendor chunks (T-0274).
 
 ## Measured 2026-11-30 (before any splitting)
 
@@ -21,14 +21,23 @@ planned (T-0274).
 Sizes are from the Vite reporter (1 kB = 1000 bytes). `size-check` gzips the files itself, so
 its numbers may differ slightly.
 
+## Measured 2026-11-30 (after the vendor split, T-0274)
+
+| Chunk | Raw kB | Gzip kB |
+|---|---|---|
+| `phaser-*.js` | 1366.93 | 356.83 |
+| `three-*.js` (lazy) | 742.28 | 187.43 |
+| `index-*.js` (entry) | 112.03 | 36.44 |
+| largest mini-game chunk (`PlatformerGame-*`) | 6.42 | 2.73 |
+
 ## Budgets (gzip, PROVISIONAL until the owner sets them, D9)
 
 | Kind | Budget |
 |---|---|
-| entry (`index-*`) | measured + 10%, about 426 kB |
+| `phaser*` | measured x 1.1, about 392 kB |
+| entry (`index-*`) | measured x 1.1, about 40 kB |
 | `three*` | 200 kB |
 | any other chunk | 150 kB |
 
-The constants live in `BUDGETS` in `tools/ci/size-check.ts`. After the Phaser vendor split
-(T-0274) the entry budget should be re-measured. Vite still warns about chunks over 500 kB until
-then (planned: `build.chunkSizeWarningLimit`).
+The constants live in `BUDGETS` in `tools/ci/size-check.ts`. `build.chunkSizeWarningLimit` is
+1500 kB so Vite does not warn about the Phaser chunk; the budgets above are the real limit.

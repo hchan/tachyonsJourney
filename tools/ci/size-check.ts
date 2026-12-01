@@ -1,6 +1,6 @@
 // Bundle size budgets (T-0094). Reads the JS chunks in dist/assets, prints a table of raw and
 // gzip sizes, exits 1 when a budget is exceeded, 2 when dist has no chunks.
-// Not yet part of `gate` (the script and gate hook are T-0274).
+// Part of `gate` through the `size` script (T-0274).
 // Usage: node tools/ci/size-check.ts [distDir]
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,10 +8,12 @@ import { gzipSync } from 'node:zlib';
 
 const KB = 1000;
 
-// PROVISIONAL budgets (gzip, bytes): the owner has not set them yet (D9). Measured 2026-11-30:
-// entry 387.37 kB gzip, three 187.43 kB gzip, largest mini-game chunk 2.98 kB gzip.
+// PROVISIONAL budgets (gzip, bytes): the owner has not set them yet (D9). Measured 2026-11-30
+// after the vendor split (T-0274): phaser 356.83 kB, three 187.43 kB, entry 36.44 kB (Vite
+// reporter), largest mini-game chunk 2.73 kB. Phaser and entry are measured + 10%.
 export const BUDGETS = {
-  entry: Math.round(387.37 * KB * 1.1), // measured + 10%; phaser still lives in the entry
+  entry: Math.round(36.44 * KB * 1.1),
+  phaser: Math.round(356.83 * KB * 1.1),
   three: 200 * KB,
   lazy: 150 * KB, // any other (mini-game) chunk
 } as const;
@@ -28,6 +30,7 @@ export interface ChunkSize {
 
 export function classify(file: string): ChunkKind {
   if (file.startsWith('three')) return 'three';
+  if (file.startsWith('phaser')) return 'phaser';
   if (file.startsWith('index-')) return 'entry';
   return 'lazy';
 }
