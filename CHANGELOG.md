@@ -50,3 +50,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Game: dodge mini-game for chapters 1 and 11 (T-0047).
 - Game: colour-pick mini-game for chapter 4 (T-0051).
 - CI: dependabot, PR template, docs-links workflow (T-0011).
+- Game: stop Title when the Director starts a step; headless walk (T-0064).
