@@ -10,3 +10,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Contracts: shared story and save types, chapter registry with 12 placeholder chapters, Director and scene stubs (T-0006).
 - Docs: legacy spec, migration map and known issues (T-0031).
 - CI: optimistic-CI scripts (check, merge, push-gate, risk) and pre-push hook (T-0007).
+- Core: orbit ellipse, seeded rng, timeline (T-0012).

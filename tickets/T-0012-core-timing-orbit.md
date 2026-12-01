@@ -2,7 +2,7 @@
 id: T-0012
 title: Core pure maths: timeline, orbit ellipse, seeded rng
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: none
 size: S
