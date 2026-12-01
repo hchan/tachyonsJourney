@@ -82,19 +82,61 @@ describe('openSession with a fake child', () => {
       (e: unknown) => e instanceof TransportError && e.code === 'TIMEOUT',
     );
   });
-  it('close ends stdin and signals only its own child', async () => {
-    const a = new FakeChild();
-    const b = new FakeChild();
-    const s = openSession(spawnOf(a), ['x'], { timeoutMs: 1000 });
-    openSession(spawnOf(b), ['x'], { timeoutMs: 1000 }).close();
-    a.emit('spawn');
+  it('close ends stdin first and sends no signal when the child exits in time', async () => {
+    const c = new FakeChild();
+    const s = openSession(spawnOf(c), ['x'], { timeoutMs: 1000, readyAfterMs: 0, graceMs: 200 });
+    c.emit('spawn');
     await s.ready;
     let ended = false;
-    a.stdin.on('finish', () => (ended = true));
-    s.close();
+    c.stdin.on('finish', () => (ended = true));
+    const closing = s.close();
     await tick();
-    assert.deepEqual(a.signals, ['SIGTERM']);
-    assert.deepEqual(b.signals, ['SIGTERM']);
     assert.ok(ended);
+    assert.deepEqual(c.signals, []);
+    c.emit('close', 0);
+    await closing;
+    assert.deepEqual(c.signals, []);
+  });
+  it('close sends SIGTERM after graceMs, then SIGKILL, to its own child only', async () => {
+    const a = new FakeChild();
+    const b = new FakeChild();
+    const s = openSession(spawnOf(a), ['x'], {
+      timeoutMs: 1000,
+      readyAfterMs: 0,
+      graceMs: 20,
+      killMs: 20,
+    });
+    openSession(spawnOf(b), ['x'], { timeoutMs: 1000 });
+    a.emit('spawn');
+    await s.ready;
+    const closing = s.close();
+    assert.deepEqual(a.signals, []);
+    await closing;
+    assert.deepEqual(a.signals, ['SIGTERM', 'SIGKILL']);
+    assert.deepEqual(b.signals, []);
+    b.emit('close', 0);
+  });
+  it('closeNow signals at once', async () => {
+    const c = new FakeChild();
+    const s = openSession(spawnOf(c), ['x'], { timeoutMs: 1000, readyAfterMs: 0 });
+    c.emit('spawn');
+    await s.ready;
+    s.closeNow();
+    assert.deepEqual(c.signals, ['SIGTERM']);
+  });
+  it('an exit within the settle window rejects ready', async () => {
+    const c = new FakeChild();
+    const s = openSession(spawnOf(c), ['x'], { timeoutMs: 1000, readyAfterMs: 100 });
+    c.emit('spawn');
+    c.emit('close', 255);
+    await assert.rejects(s.ready, (e: unknown) => e instanceof TransportError);
+  });
+  it('exited resolves on a later exit', async () => {
+    const c = new FakeChild();
+    const s = openSession(spawnOf(c), ['x'], { timeoutMs: 1000, readyAfterMs: 0 });
+    c.emit('spawn');
+    await s.ready;
+    c.emit('close', 3);
+    assert.deepEqual(await s.exited, { code: 3, reason: 'exit' });
   });
 });

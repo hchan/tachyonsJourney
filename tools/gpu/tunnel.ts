@@ -42,11 +42,32 @@ export interface Session {
   close(): void;
 }
 
+/** What openSession returns: a Session whose close is graceful. */
+export interface TunnelSession extends Session {
+  /** Resolves when the ssh child ends (any time, also after ready). */
+  readonly exited: Promise<SessionExit>;
+  /** Ends stdin, waits up to graceMs, then SIGTERM, then SIGKILL after killMs. */
+  close(): Promise<void>;
+  /** Synchronous: ends stdin and sends SIGTERM at once (for exit handlers). */
+  closeNow(): void;
+}
+
+export interface SessionExit {
+  readonly code: number | null;
+  readonly reason: 'exit' | 'error';
+}
+
 export function openSession(
   spawnFn: SpawnFn,
   args: readonly string[],
-  opts: { marker?: string; timeoutMs: number },
-): Session {
+  opts: {
+    marker?: string;
+    timeoutMs: number;
+    graceMs?: number;
+    killMs?: number;
+    readyAfterMs?: number;
+  },
+): TunnelSession {
   const child: ChildProcess = spawnFn('ssh', [...args], { stdio: ['pipe', 'pipe', 'pipe'] });
   const lines: string[] = [];
   const errChunks: string[] = [];
@@ -58,6 +79,17 @@ export function openSession(
     resolveReady = res;
     rejectReady = rej;
   });
+  const settleRef: { t?: ReturnType<typeof setTimeout> } = {};
+  let hasExited = false;
+  let resolveExited: (e: SessionExit) => void = () => undefined;
+  const exited = new Promise<SessionExit>((res) => {
+    resolveExited = res;
+  });
+  const gone = (e: SessionExit): void => {
+    if (hasExited) return;
+    hasExited = true;
+    resolveExited(e);
+  };
   const ok = (): void => {
     if (settled) return;
     settled = true;
@@ -68,6 +100,7 @@ export function openSession(
     if (settled) return;
     settled = true;
     clearTimeout(timerRef.t);
+    clearTimeout(settleRef.t);
     rejectReady(new TransportError(code, redact(transportError(code).message)));
   };
   timerRef.t = setTimeout(() => {
@@ -87,21 +120,56 @@ export function openSession(
     }
   });
   child.stderr?.on('data', (d: Buffer | string) => errChunks.push(d.toString()));
-  if (opts.marker === undefined) child.on('spawn', ok);
-  child.on('error', () => fail('UNREACHABLE'));
+  if (opts.marker === undefined)
+    child.on('spawn', () => {
+      const wait = opts.readyAfterMs ?? 500;
+      if (wait <= 0) ok();
+      else settleRef.t = setTimeout(ok, wait);
+    });
+  child.on('error', () => {
+    gone({ code: null, reason: 'error' });
+    fail('UNREACHABLE');
+  });
   child.on('close', (code: number | null) => {
+    gone({ code, reason: 'exit' });
     fail(classifyExit(code ?? 255, errChunks.join('')) ?? 'UNREACHABLE');
   });
   // Ready is awaited by callers; a rejection nobody awaited must not crash the process.
   ready.catch(() => undefined);
 
+  const closeNow = (): void => {
+    clearTimeout(timerRef.t);
+    clearTimeout(settleRef.t);
+    child.stdin?.end();
+    child.kill('SIGTERM');
+  };
+  const waitFor = (ms: number): Promise<boolean> =>
+    new Promise((res) => {
+      const t = setTimeout(() => res(false), ms);
+      t.unref();
+      void exited.then(() => {
+        clearTimeout(t);
+        res(true);
+      });
+    });
+  let closing: Promise<void> | undefined;
   return {
     ready,
     lines,
-    close(): void {
-      clearTimeout(timerRef.t);
-      child.stdin?.end();
-      child.kill('SIGTERM');
+    exited,
+    closeNow,
+    close(): Promise<void> {
+      closing ??= (async () => {
+        clearTimeout(timerRef.t);
+        clearTimeout(settleRef.t);
+        if (hasExited) return;
+        child.stdin?.end();
+        if (await waitFor(opts.graceMs ?? 10000)) return;
+        child.kill('SIGTERM');
+        if (await waitFor(opts.killMs ?? 2000)) return;
+        child.kill('SIGKILL');
+      })();
+      return closing;
     },
   };
 }
