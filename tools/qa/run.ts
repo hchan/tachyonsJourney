@@ -25,6 +25,7 @@ import {
   type RemoteLaunchOpts,
 } from './remote.ts';
 import { contextLoss } from './suites/context-loss.ts';
+import { matrix } from './suites/matrix.ts';
 import { playthrough } from './suites/playthrough.ts';
 import { visual } from './suites/visual.ts';
 
@@ -84,6 +85,7 @@ const SUITES: Record<string, Suite> = {
   visual,
   play: playthrough,
   'context-loss': contextLoss,
+  matrix,
 };
 
 function freePort(): Promise<number> {
@@ -114,7 +116,8 @@ async function main(): Promise<number> {
   }
   if (suites.length === 0 || unknown.length > 0) {
     console.error(
-      `usage: qa <${Object.keys(SUITES).join('|')}>... ${MODE_USAGE} [--chrome <path>] [--out <dir>] [--update]\n  --local: laptop browser only; --remote: GPU PC only, no fallback; default: PC, else laptop\n  play: [--reduced] [--seed-save <chapterId>:<step>] [--cycles <n>] [--max-ms <n>]`,
+      `usage: qa <${Object.keys(SUITES).join('|')}>... ${MODE_USAGE} [--chrome <path>] [--out <dir>] [--update]\n  --local: laptop browser only; --remote: GPU PC only, no fallback; default: PC, else laptop\n  matrix: two-canvas alignment, buffer, overlays and 44 px buttons at 12 sizes (layout only)
+  play: [--reduced] [--seed-save <chapterId>:<step>] [--cycles <n>] [--max-ms <n>]`,
     );
     return 2;
   }
@@ -151,7 +154,7 @@ async function main(): Promise<number> {
 
   // The PC serves a production build, so always build into <out>/dist.
   // The play and context-loss suites need window.__tjProbe, so they get a VITE_E2E=1 build.
-  const e2e = suites.includes('play') || suites.includes('context-loss');
+  const e2e = suites.includes('play') || suites.includes('context-loss') || suites.includes('matrix');
   const distDir = join(out, 'dist');
   const build = (): void => {
     const b = spawnSync(
