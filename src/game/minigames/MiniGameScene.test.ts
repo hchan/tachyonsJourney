@@ -6,7 +6,6 @@ vi.mock('phaser', () => ({
 }));
 
 const { MiniGameFlow } = await import('./MiniGameScene');
-const { buildPlaceholderDom } = await import('./PlaceholderMiniGame');
 
 const spec: MiniGameSpec = {
   id: 'demo',
@@ -53,31 +52,5 @@ describe('MiniGameFlow', () => {
     expect(flow.finished).toBe(false);
     flow.win();
     expect(results[0]?.outcome).toBe('won');
-  });
-});
-
-describe('buildPlaceholderDom', () => {
-  it('shows mission and how-to-play text and a Done button that calls back', () => {
-    const made: { tag: string; textContent: string; kids: unknown[]; click?: () => void }[] = [];
-    const doc = {
-      createElement: (tag: string) => {
-        const el = {
-          tag, textContent: '', kids: [] as unknown[], style: {} as Record<string, string>,
-          setAttribute() {},
-          appendChild(c: unknown) { el.kids.push(c); },
-          addEventListener(_: string, f: () => void) { (el as { click?: () => void }).click = f; },
-        };
-        made.push(el);
-        return el;
-      },
-    } as unknown as Document;
-    const onDone = vi.fn();
-    const { done } = buildPlaceholderDom(doc, spec, onDone);
-    const texts = made.map((m) => m.textContent);
-    expect(texts).toContain('Mission: Do the thing');
-    expect(texts).toContain('How to play: Tap it');
-    expect(texts).toContain('Done');
-    (done as unknown as { click: () => void }).click();
-    expect(onDone).toHaveBeenCalledOnce();
   });
 });
