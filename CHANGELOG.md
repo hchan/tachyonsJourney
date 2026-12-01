@@ -262,3 +262,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The accessibility, release checklist and no-game-over docs now describe the Settings panel, the 11 real mini-games and the hint, retry and skip flow. (T-0374)
 - The text-size setting resizes the story dialogue text through the page text size, once and live. (T-0375)
 - Ticket records now point at the work that finished them, and T-0044 lists what is still open. (T-0377)
+- Remote GPU QA now takes one shared GPU-lane lock with a load ceiling of 20 and reports which guard (load, memory or lane) kept the PC busy. (T-0378)
