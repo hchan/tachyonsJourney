@@ -2,7 +2,7 @@
 id: T-0207
 title: ThreeHost pixel budget
 kind: code
-status: ready
+status: done
 chapter: none
 parent: none
 size: S

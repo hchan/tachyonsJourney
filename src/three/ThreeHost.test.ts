@@ -6,6 +6,7 @@ import {
   SCENE_SHUTDOWN,
   ScaleEvent,
   getThreeHost,
+  pixelRatioFor,
   type CanvasLike,
   type CanvasStyleLike,
   type GameLike,
@@ -463,5 +464,20 @@ describe('ThreeHost disposal fixes', () => {
       10,
     );
     stage.dispose();
+  });
+});
+
+describe('pixelRatioFor', () => {
+  it('keeps the ratio at 1280x720@1', () => {
+    expect(pixelRatioFor(1, 2, 1280, 720)).toBe(1);
+  });
+  it('caps 2560x1440@2 to the budget', () => {
+    const r = pixelRatioFor(2, 2, 2560, 1440);
+    expect(r).toBeLessThan(2);
+    expect(r).toBeGreaterThanOrEqual(1);
+    expect(2560 * 1440 * r * r).toBeLessThanOrEqual(3.7e6 + 1);
+  });
+  it('never goes below 1 at 3840x2160@1', () => {
+    expect(pixelRatioFor(1, 2, 3840, 2160)).toBe(1);
   });
 });
