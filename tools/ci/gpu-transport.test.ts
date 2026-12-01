@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { redact, safeMessage } from '../gpu/redact.ts';
+import { classifyExit, ping, TransportError } from '../gpu/transport.ts';
+import { MockTransport } from '../gpu/transport-mock.ts';
+import { SshTransport, sshArgs, type Runner } from '../gpu/transport-ssh.ts';
+
+const cfg = { alias: 'gpu-alias.example.test', distro: 'Ubuntu-test' };
+const enc = (s: string): Uint8Array => Buffer.from(s);
+
+async function code(p: Promise<unknown>): Promise<string> {
+  try {
+    await p;
+  } catch (e) {
+    assert.ok(e instanceof TransportError);
+    return e.code;
+  }
+  return 'none';
+}
+
+describe('classifyExit', () => {
+  it('splits 255 into AUTH and UNREACHABLE, flags timeouts, passes others', () => {
+    assert.equal(classifyExit(255, 'ssh: Permission denied (publickey).'), 'AUTH');
+    assert.equal(classifyExit(255, 'connect: Connection timed out'), 'UNREACHABLE');
+    assert.equal(classifyExit(0, '', true), 'TIMEOUT');
+    assert.equal(classifyExit(1, 'Permission denied'), undefined);
+  });
+});
+
+describe('sshArgs', () => {
+  it('sets BatchMode and IdentitiesOnly, passes only the alias', () => {
+    const a = sshArgs(cfg, ['true']);
+    assert.ok(a.includes('BatchMode=yes') && a.includes('IdentitiesOnly=yes'));
+    assert.equal(a[a.length - 2], cfg.alias);
+    assert.ok(!(a[a.length - 1] as string).includes('\n'));
+    assert.throws(() => sshArgs({ ...cfg, alias: '-oProxyCommand=x' }, ['true']));
+  });
+});
+
+describe('SshTransport with a fake runner (no ssh is spawned)', () => {
+  const fake =
+    (
+      r: { code: number; stdout?: Uint8Array; stderr?: string; timedOut?: boolean },
+      seen: string[][] = [],
+    ): Runner =>
+    (args) => {
+      seen.push([...args]);
+      return Promise.resolve({
+        code: r.code,
+        stdout: r.stdout ?? enc(''),
+        stderr: enc(r.stderr ?? ''),
+        timedOut: r.timedOut ?? false,
+      });
+    };
+  it('classifies 255, auth failure and timeout', async () => {
+    assert.equal(
+      await code(
+        new SshTransport(cfg, fake({ code: 255, stderr: 'connection refused' })).exec(['true']),
+      ),
+      'UNREACHABLE',
+    );
+    assert.equal(
+      await code(
+        new SshTransport(cfg, fake({ code: 255, stderr: 'Permission denied (publickey)' })).exec([
+          'true',
+        ]),
+      ),
+      'AUTH',
+    );
+    assert.equal(
+      await code(new SshTransport(cfg, fake({ code: 255, timedOut: true })).exec(['true'])),
+      'TIMEOUT',
+    );
+  });
+  it('returns a remote failure as a result and decodes UTF-16 output', async () => {
+    const out = Buffer.from('ok', 'utf16le');
+    const r = await new SshTransport(cfg, fake({ code: 3, stdout: out })).exec(['false']);
+    assert.deepEqual([r.code, r.stdout], [3, 'ok']);
+  });
+});
+
+describe('MockTransport', () => {
+  it('records calls and keeps a file store', async () => {
+    const m = new MockTransport([{ stdout: 'hi' }]);
+    assert.equal((await m.exec(['echo', 'hi'])).stdout, 'hi');
+    await m.put('/job/a.txt', enc('data'));
+    assert.equal(Buffer.from(await m.get('/job/a.txt')).toString(), 'data');
+    assert.deepEqual(
+      m.calls.map((c) => c.op),
+      ['exec', 'put', 'get'],
+    );
+  });
+  it('simulates timeout, 255 and UTF-16 output', async () => {
+    assert.equal(await code(new MockTransport([{ kind: 'timeout' }]).exec(['x'])), 'TIMEOUT');
+    assert.equal(await code(new MockTransport([{ kind: 'ssh255' }]).exec(['x'])), 'UNREACHABLE');
+    assert.equal(
+      await code(new MockTransport([{ kind: 'ssh255', stderr: 'Permission denied' }]).exec(['x'])),
+      'AUTH',
+    );
+    for (const utf16 of [true, 'bom'] as const)
+      assert.equal(
+        (await new MockTransport([{ stdout: 'wörld', utf16 }]).exec(['x'])).stdout,
+        'wörld',
+      );
+  });
+  it('ping is false on unreachable, true on success', async () => {
+    assert.equal(await ping(new MockTransport([{ kind: 'ssh255' }])), false);
+    assert.equal(await ping(new MockTransport()), true);
+  });
+  it('error messages stay free of config values', () => {
+    const e = new TransportError('UNREACHABLE', `cannot reach ${cfg.alias}`);
+    assert.ok(!safeMessage(e, [cfg.alias]).includes(cfg.alias));
+    assert.ok(!redact(`x ${cfg.alias}`, [cfg.alias]).includes(cfg.alias));
+  });
+});
