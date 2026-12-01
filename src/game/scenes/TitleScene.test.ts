@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({
-  default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown' } } },
+  default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } } },
 }));
 
 const hostMock = vi.hoisted(() => ({
@@ -161,7 +161,7 @@ describe('TitleScene', () => {
       add: {
         graphics: () => { fillStyle: () => void; fillCircle: () => void; destroy: () => void };
       };
-      events: { once: (e: string, f: () => void, c: unknown) => void };
+      events: { once: (e: string, f: () => void, c: unknown) => void; off: () => void };
     };
     let shutdown: (() => void) | undefined;
     scene.game = { canvas: { parentElement: parent } };
@@ -170,7 +170,7 @@ describe('TitleScene', () => {
     scene.scale = { width: 100, height: 100 };
     scene.cameras = { main: { setBackgroundColor: () => {} } };
     scene.add = { graphics: () => ({ fillStyle() {}, fillCircle() {}, destroy() {} }) };
-    scene.events = { once: (_e, f, c) => (shutdown = f.bind(c)) };
+    scene.events = { once: (_e, f, c) => (shutdown = f.bind(c)), off: () => {} };
     scene.create();
     const root = parent.children[0] as FakeEl;
     const heading = root.children[0] as FakeEl;
@@ -384,7 +384,10 @@ describe('live reduced motion', () => {
       scale: { width: 1, height: 1 },
       cameras: { main: { setBackgroundColor: () => {} } },
       add: { graphics: () => ({ fillStyle() {}, fillCircle() {}, destroy() {} }) },
-      events: { once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)) },
+      events: {
+        once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
+        off: () => {},
+      },
     });
     scene.create();
     const setReducedMotion = vi.fn();
@@ -460,7 +463,10 @@ describe('TitleScene backdrop races', () => {
     scene['scale'] = { width: 100, height: 100 };
     scene['cameras'] = { main: { setBackgroundColor: () => {} } };
     scene['add'] = { graphics: () => ({ fillStyle() {}, fillCircle() {}, destroy() {} }) };
-    scene['events'] = { once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)) };
+    scene['events'] = {
+      once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
+      off: () => {},
+    };
     const restart = (): void => {
       shutdown?.();
       scene.init();
@@ -482,7 +488,7 @@ describe('TitleScene backdrop races', () => {
     scene.create();
     restart();
     expect(resolvers).toHaveLength(2);
-    for (const r of resolvers) r({ three: {}, mountForScene });
+    for (const r of resolvers) r({ three: {}, mountForScene, unmount: vi.fn() });
     await flush();
     expect(hostMock.stages).toHaveLength(1);
     expect(mountForScene).toHaveBeenCalledOnce();
@@ -493,6 +499,7 @@ describe('TitleScene backdrop races', () => {
     hostMock.stages.length = 0;
     hostMock.getThreeHost.mockResolvedValue({
       three: {},
+      unmount: vi.fn(),
       mountForScene: () => {
         throw new Error('mount failed');
       },

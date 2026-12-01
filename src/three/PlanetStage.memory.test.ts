@@ -13,9 +13,11 @@ import {
 } from './ThreeHost';
 import { PlanetStage } from './stages/PlanetStage';
 
-// Node has no WebGL, so this renderer stands in for three's own `info.memory` bookkeeping:
-// on render it "uploads" each geometry and texture it sees once (count up) and counts down
-// when three fires that resource's `dispose` event, as the real WebGLRenderer does.
+// Node has no WebGL, so this renderer stands in for three's own `info.memory` bookkeeping.
+// It mimics the real WebGLRenderer: the first render that sees a geometry or texture uploads
+// it (`info.memory` counts up), and the renderer's listener on that resource's `dispose` event
+// frees it (counts down). It does NOT model: render targets, programs or shader compiles,
+// context loss, uploads of resources not reachable from a Mesh, or any real GPU memory.
 
 class MemoryRenderer implements RendererLike {
   readonly domElement: CanvasLike = {
