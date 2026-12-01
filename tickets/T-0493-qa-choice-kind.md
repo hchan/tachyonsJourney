@@ -2,7 +2,7 @@
 id: T-0493
 title: QA playthrough recognises the chapter 12 choice panel
 kind: test
-status: draft
+status: ready
 chapter: ch12
 parent: T-0441
 size: S
