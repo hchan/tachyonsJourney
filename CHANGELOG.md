@@ -161,3 +161,6 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Chapters 3, 8 and 12 play their mini-games
 - Dev jump straight to a mini-game
 - Sound captions for every cue
+- Captions and cue sounds wired in the real game
+- MINIGAME-PLAN rows match the code
+- Fusion text is true and the miss shows a hint
