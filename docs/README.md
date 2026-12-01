@@ -21,10 +21,10 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [story/CHAPTERS.md](story/CHAPTERS.md) | Chapter list with stable ids | current | `src/story/chapters/index.ts` |
 | [story/ENDINGS.md](story/ENDINGS.md) | How the game and each chapter end | planned (T-0038) | `src/story` |
 | [story/CAST.md](story/CAST.md) | Characters and their roles | current | `../README.md` |
-| [SCIENCE-NOTES.md](SCIENCE-NOTES.md) | Science claims with tier and row id | planned (T-0036) | `src/story` |
+| [SCIENCE-NOTES.md](SCIENCE-NOTES.md) | Science claims with tier and row id | current | `src/story` |
 | [AUDIENCE.md](AUDIENCE.md) | Ages 9-13 reading level and safety | planned (T-0038) | Owner |
 | [ACCESSIBILITY.md](ACCESSIBILITY.md) | Reduced motion, DOM text, flash limits | planned (T-0038) | `src/game` |
-| [GLOSSARY.md](GLOSSARY.md) | Project and science terms | planned (T-0036) | This repo |
+| [GLOSSARY.md](GLOSSARY.md) | Project and science terms | current | This repo |
 
 ## Engineering
 
