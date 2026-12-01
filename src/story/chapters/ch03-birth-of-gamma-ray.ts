@@ -66,7 +66,7 @@ export const ch03: Chapter = {
     {
       id: 'ch03.fact.star-core',
       title: 'Leaving the star',
-      body: 'Light made deep inside a star bumps around for a very long time before it gets out. Its energy gets shared out into many photons with less energy.',
+      body: 'Light made deep inside a star bumps around for a very long time before it gets out. Its energy gets shared out into many smaller bits of light, called photons.',
       tag: 'established',
     },
   ],

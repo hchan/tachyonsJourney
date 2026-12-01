@@ -37,6 +37,8 @@ describe('ch11 science', () => {
     expect(ch11.era).toContain('1998');
     const text = ch11.beats.flatMap((b) => b.lines.map((l) => l.text)).join(' ');
     expect(text).toContain('In 1998, astronomers found');
+    expect(text).toContain('a push called dark energy is behind it');
+    expect(text).toContain('How amazing is that?');
     const tach = ch11.facts.find((f) => f.id === 'ch11.fact.faster-than-light');
     expect(tach?.body).toContain('As far as we know, nothing can travel faster than light');
     expect(tach?.body).not.toContain('made-up');
