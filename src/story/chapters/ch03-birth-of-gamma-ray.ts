@@ -5,7 +5,7 @@ export const ch03: Chapter = {
   id: 'ch03-birth-of-gamma-ray',
   title: 'The Birth of a Big Green ... I Mean Gamma Ray',
   status: 'draft',
-  era: 'Inside the first star',
+  era: 'A younger star, billions of years after the first ones',
   scienceTopics: ['Gamma rays', 'Energy of fusion'],
   steps: [
     { kind: 'story', beatId: 'ch03.wedding' },

@@ -58,6 +58,20 @@ describe('corrected science', () => {
     }
   });
 
+  it('ch05 splits water into an established and a best-idea fact', () => {
+    const facts = chapterById('ch05-goldilocks-zone')?.facts ?? [];
+    expect(facts.find((f) => f.id === 'ch05.fact.water')?.tag).toBe('established');
+    expect(facts.find((f) => f.id === 'ch05.fact.life-guess')?.tag).toBe('best-idea');
+  });
+
+  it('ch06 marks Donum as a what-if and says event horizon and outer layers', () => {
+    const c = chapterById('ch06-circle-of-life');
+    expect(c?.facts.find((f) => f.id === 'ch06.fact.donum')?.tag).toBe('what-if');
+    expect(text('ch06-circle-of-life')).toContain('event horizon');
+    expect(text('ch06-circle-of-life')).toContain('puffs off its outer layers');
+    expect(text('ch06-circle-of-life')).not.toContain('shrinks');
+  });
+
   it('ch09 tags dark matter as established', () => {
     const f = chapterById('ch09-smartest-man')?.facts.find((x) => x.id === 'ch09.fact.dark');
     expect(f?.tag).toBe('established');

@@ -5,7 +5,7 @@ export const ch04: Chapter = {
   id: 'ch04-escape-into-the-vacuum',
   title: 'The Escape into the Vacuum of the Universe',
   status: 'draft',
-  era: 'Soon after the first stars lit up',
+  era: 'A younger star, billions of years after the first ones',
   scienceTopics: ['Photon energy', 'Visible spectrum'],
   steps: [
     { kind: 'story', beatId: 'ch04.escape' },
@@ -28,7 +28,7 @@ export const ch04: Chapter = {
         {
           id: 'ch04.escape.2',
           speaker: 'narrator',
-          text: 'Garry was a changed particle. He had lost a lot of energy on the way out. Now he was a particle of green light.',
+          text: 'Garry was a changed particle. He had lost a lot of energy on the way out. His energy got shared out along the way. Now he was a particle of green light.',
         },
         {
           id: 'ch04.escape.3',

@@ -8,7 +8,7 @@ export const ch05: Chapter = {
   scienceTopics: ['Habitable zone', 'Liquid water'],
   steps: [
     { kind: 'story', beatId: 'ch05.intro' },
-    { kind: 'facts', factIds: ['ch05.fact.zone', 'ch05.fact.water'] },
+    { kind: 'facts', factIds: ['ch05.fact.zone', 'ch05.fact.water', 'ch05.fact.life-guess'] },
     { kind: 'minigame', miniGameId: 'ch05.game' },
   ],
   beats: [
@@ -58,7 +58,13 @@ export const ch05: Chapter = {
     {
       id: 'ch05.fact.water',
       title: 'Why liquid water?',
-      body: 'Every living thing we know needs liquid water. Many scientists think life elsewhere might need it too, but nobody has found out yet.',
+      body: 'Every living thing we know of needs liquid water.',
+      tag: 'established',
+    },
+    {
+      id: 'ch05.fact.life-guess',
+      title: 'Life somewhere else?',
+      body: 'Many scientists think life elsewhere might need liquid water too, but nobody has found out yet.',
       tag: 'best-idea',
     },
   ],
