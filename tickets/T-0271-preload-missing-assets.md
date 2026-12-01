@@ -2,7 +2,7 @@
 id: T-0271
 title: Preload keeps going when assets are missing
 kind: feature
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet

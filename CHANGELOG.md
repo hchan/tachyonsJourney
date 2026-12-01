@@ -206,3 +206,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Volume percent is no longer read as part of the slider name; the last volume change always clicks; sound settings save round-trip test. (T-0318)
 - Landing skips a Changelog line that says none, and the already-reverted message names the usual re-land path. (T-0323)
 - Dragging the volume slider no longer writes the save dozens of times; the volume is saved once when you let go or close Settings. (T-0324)
+- The game now starts even if a music, sound or font file is missing from the build. (T-0271)
