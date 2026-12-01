@@ -2,7 +2,7 @@
 id: T-0232
 title: Run tools/qa tests in the test script
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: T-0221
 size: S
