@@ -1,13 +1,28 @@
-// QA runner: node tools/qa/run.ts <suite...> [--chrome <path>] [--out <dir>] [--update]
-// Starts `vite preview` on a free port, launches its own headless Chrome, runs the suites,
-// writes report.json to the out dir. Exit 0 all green, 1 a suite failed, 2 usage or setup error.
+// QA runner: node tools/qa/run.ts <suite...> [--local | --remote] [--chrome <path>] [--out <dir>] [--update]
+// Builds into <out>/dist, then runs the browser on the GPU PC when it can (auto), or only on the laptop
+// (--local), or only on the PC (--remote). On the laptop it starts `vite preview` and its own headless Chrome.
+// Writes report.json to the out dir. Exit 0 all green, 1 a suite failed, 2 usage or setup error.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { SshTransport } from '../gpu/transport-ssh.ts';
+import { loadGpuConfig, type GpuConfig } from '../gpu/config.ts';
+import { safeMessage } from '../gpu/redact.ts';
 import { connectToPage, type Cdp } from './cdp.ts';
 import { REPO_ROOT, launchChrome, resolveChromePath } from './chrome.ts';
+import { launchRemoteChrome } from './remote-chrome.ts';
+import {
+  acquireBrowser,
+  browserLine,
+  buildReport,
+  cdpReadRenderer,
+  MODE_USAGE,
+  parseMode,
+  runWithDropFallback,
+  type Browser,
+} from './remote.ts';
 import { contextLoss } from './suites/context-loss.ts';
 import { playthrough } from './suites/playthrough.ts';
 import { visual } from './suites/visual.ts';
@@ -91,9 +106,14 @@ async function main(): Promise<number> {
   const valueFlags = new Set(['--chrome', '--out', '--seed-save', '--cycles', '--max-ms']);
   const suites = argv.filter((a, i) => !a.startsWith('--') && !valueFlags.has(argv[i - 1] ?? ''));
   const unknown = suites.filter((s) => !(s in SUITES));
+  const parsed = parseMode(argv);
+  if ('error' in parsed) {
+    console.error(`${parsed.error}\nusage: qa <suite>... ${MODE_USAGE}`);
+    return 2;
+  }
   if (suites.length === 0 || unknown.length > 0) {
     console.error(
-      `usage: qa <${Object.keys(SUITES).join('|')}>... [--chrome <path>] [--out <dir>] [--update]\n  play: [--reduced] [--seed-save <chapterId>:<step>] [--cycles <n>] [--max-ms <n>]`,
+      `usage: qa <${Object.keys(SUITES).join('|')}>... ${MODE_USAGE} [--chrome <path>] [--out <dir>] [--update]\n  --local: laptop browser only; --remote: GPU PC only, no fallback; default: PC, else laptop\n  play: [--reduced] [--seed-save <chapterId>:<step>] [--cycles <n>] [--max-ms <n>]`,
     );
     return 2;
   }
@@ -105,7 +125,7 @@ async function main(): Promise<number> {
 
   // Handlers first, so a signal at any later point still cleans up whatever exists by then.
   let vite: ChildProcess | null = null;
-  let chromeCleanup: (() => void) | null = null;
+  const handles: Browser['chrome'][] = [];
   const stopVite = (): void => {
     // corepack and pnpm wrap vite: signal our own process group so the server dies too.
     if (vite && vite.exitCode === null && vite.pid) {
@@ -118,80 +138,120 @@ async function main(): Promise<number> {
   };
   process.once('exit', () => {
     stopVite();
-    chromeCleanup?.();
+    for (const h of handles) h.cleanup();
   });
   for (const sig of ['SIGINT', 'SIGTERM'] as const)
-    process.once(sig, () => process.exit(sig === 'SIGINT' ? 130 : 143));
+    process.once(sig, () => {
+      // Await the close so the PC side ends cleanly, then exit; the exit handler is the backstop.
+      const code = sig === 'SIGINT' ? 130 : 143;
+      void Promise.allSettled(handles.map((h) => h.close())).then(() => process.exit(code));
+      setTimeout(() => process.exit(code), 10_000).unref();
+    });
 
-  // Always build: smoke must test the current source, not a stale dist.
-  // The play and context-loss suites need window.__tjProbe, so it gets its own VITE_E2E=1 build in the out dir;
-  // the other suites keep testing the production build in dist.
+  // The PC serves a production build, so always build into <out>/dist.
+  // The play and context-loss suites need window.__tjProbe, so they get a VITE_E2E=1 build.
   const e2e = suites.includes('play') || suites.includes('context-loss');
-  const distArgs = e2e ? ['--outDir', join(out, 'dist'), '--emptyOutDir'] : [];
-  const b = spawnSync(
-    'corepack',
-    e2e ? ['pnpm', 'exec', 'vite', 'build', ...distArgs] : ['pnpm', 'build'],
-    {
-      stdio: 'inherit',
-      cwd: REPO_ROOT,
-      env: e2e ? { ...process.env, VITE_E2E: '1' } : process.env,
-    },
-  );
-  if (b.status !== 0) return 2;
-  const vitePort = await freePort();
-  vite = spawn(
-    'corepack',
-    [
-      'pnpm',
-      'exec',
-      'vite',
-      'preview',
-      ...(e2e ? ['--outDir', join(out, 'dist')] : []),
-      '--port',
-      String(vitePort),
-      '--strictPort',
-      '--host',
-      '127.0.0.1',
-    ],
-    { stdio: 'ignore', detached: true, cwd: REPO_ROOT },
-  );
-  const url = `http://127.0.0.1:${vitePort}/`;
-  let up = false;
-  for (let i = 0; i < 100 && !up; i++) {
-    try {
-      up = (await fetch(url)).ok;
-    } catch {
-      await sleep(200);
+  const distDir = join(out, 'dist');
+  const build = (): void => {
+    const b = spawnSync(
+      'corepack',
+      ['pnpm', 'exec', 'vite', 'build', '--outDir', distDir, '--emptyOutDir'],
+      {
+        stdio: 'inherit',
+        cwd: REPO_ROOT,
+        env: e2e ? { ...process.env, VITE_E2E: '1' } : process.env,
+      },
+    );
+    if (b.status !== 0) throw new Error('build failed');
+  };
+  const launchLocal = async (): Promise<{ chrome: Browser['chrome']; pageUrl: string }> => {
+    const vitePort = await freePort();
+    vite = spawn(
+      'corepack',
+      [
+        'pnpm',
+        'exec',
+        'vite',
+        'preview',
+        '--outDir',
+        distDir,
+        '--port',
+        String(vitePort),
+        '--strictPort',
+        '--host',
+        '127.0.0.1',
+      ],
+      { stdio: 'ignore', detached: true, cwd: REPO_ROOT },
+    );
+    const pageUrl = `http://127.0.0.1:${vitePort}/`;
+    let up = false;
+    for (let i = 0; i < 100 && !up; i++) {
+      try {
+        up = (await fetch(pageUrl)).ok;
+      } catch {
+        await sleep(200);
+      }
     }
-  }
-  if (!up) {
-    console.error('vite preview did not start');
-    return 2;
-  }
+    if (!up) throw new Error('vite preview did not start');
+    const chrome = await launchChrome({
+      chromePath: resolveChromePath(flag('--chrome')),
+      outDir: out,
+    });
+    return { chrome, pageUrl };
+  };
+  const deps = {
+    mode: parsed.mode,
+    loadConfig: () => loadGpuConfig(process.env),
+    build,
+    launchRemote: (cfg: GpuConfig) =>
+      launchRemoteChrome({
+        transport: new SshTransport(cfg),
+        cfg,
+        spawnFn: spawn,
+        distDir,
+        runId: `qa-${process.pid}-${Date.now().toString(36)}`,
+      }),
+    launchLocal,
+    readRenderer: (port: number) => cdpReadRenderer(port, connectToPage),
+    log: (l: string) => console.log(l),
+  };
 
-  const chrome = await launchChrome({
-    chromePath: resolveChromePath(flag('--chrome')),
-    outDir: out,
-  });
-  chromeCleanup = chrome.cleanup;
   const results: Result[] = [];
   try {
-    for (const name of suites) {
-      const cdp = await connectToPage(chrome.port);
-      try {
-        const problems = await SUITES[name]!(cdp, url, out);
-        results.push({ suite: name, ok: problems.length === 0, problems });
-      } finally {
-        cdp.close();
+    const first = await acquireBrowser(deps);
+    handles.push(first.chrome);
+    console.log(browserLine(first));
+    const runAll = async (b: Browser): Promise<Result[]> => {
+      const rs: Result[] = [];
+      for (const name of suites) {
+        const cdp = await connectToPage(b.chrome.port);
+        try {
+          const problems = await SUITES[name]!(cdp, b.pageUrl, out);
+          rs.push({ suite: name, ok: problems.length === 0, problems });
+        } finally {
+          cdp.close();
+        }
+        console.log(`${name}: ${rs.at(-1)!.ok ? 'ok' : 'FAIL'}`);
+        for (const p of rs.at(-1)!.problems) console.log(`  ${p}`);
       }
-      console.log(`${name}: ${results.at(-1)!.ok ? 'ok' : 'FAIL'}`);
-      for (const p of results.at(-1)!.problems) console.log(`  ${p}`);
-    }
+      return rs;
+    };
+    const ran = await runWithDropFallback(first, deps, runAll, (b) => {
+      if (!handles.includes(b.chrome)) handles.push(b.chrome);
+    });
+    results.push(...ran.value);
+    if (ran.browser !== first) console.log(browserLine(ran.browser));
+    writeFileSync(
+      join(out, 'report.json'),
+      JSON.stringify(buildReport(ran.browser.pageUrl, results, ran.browser), null, 2),
+    );
+  } catch (e) {
+    console.error(safeMessage(e));
+    return 2;
   } finally {
-    await chrome.close();
+    await Promise.allSettled(handles.map((h) => h.close()));
     stopVite();
   }
-  writeFileSync(join(out, 'report.json'), JSON.stringify({ url, results }, null, 2));
   console.log(`report: ${join(out, 'report.json')}`);
   return results.every((r) => r.ok) ? 0 : 1;
 }
