@@ -46,6 +46,14 @@ function draft(id: string, extra = ''): string {
   writeFileSync(f, `---\nid: ${id}\ntitle: "t"\nstatus: ready\n---\n## Goal\n${extra}\n`);
   return f;
 }
+function tracked(id: string, status: string): string {
+  mkdirSync(join(repo, 'tickets'), { recursive: true });
+  const f = join(repo, 'tickets', `${id}-x.md`);
+  writeFileSync(f, `---\nid: ${id}\ntitle: "t"\nstatus: ${status}\n---\n## Goal\n`);
+  git(repo, 'add', 'tickets');
+  git(repo, 'commit', '-m', `${id}: add ticket`);
+  return f;
+}
 const branches = () => git(repo, 'branch', '--format=%(refname:short)').split('\n').sort();
 
 before(() => {
@@ -130,8 +138,23 @@ describe('dispatch', () => {
   });
 
   it('refuses a tracked ticket whose branch exists', () => {
-    const f = join(repo, 'tickets/T-0200-x.md');
-    assert.throws(() => dispatch(repo, [f]), /already exists/);
+    const f = tracked('T-0203', 'ready');
+    git(repo, 'branch', 't-0203');
+    assert.throws(() => dispatch(repo, [f]), /branch t-0203 already exists/);
+  });
+
+  it('refuses a tracked blocked ticket and names the status', () => {
+    const f = tracked('T-0204', 'blocked');
+    assert.throws(() => dispatch(repo, [f]), /status is 'blocked'/);
+    assert.equal(existsSync(join(repo, '.claude/worktrees/t0204')), false);
+  });
+
+  it('refuses a tracked ticket whose id was merged and reverted', () => {
+    const f = tracked('T-0205', 'ready');
+    git(repo, 'commit', '--allow-empty', '-m', 'Merge t0205 (T-0205)');
+    git(repo, 'commit', '--allow-empty', '-m', 'Revert "Merge t0205 (T-0205)"');
+    assert.throws(() => dispatch(repo, [f]), /merged or reverted/);
+    assert.equal(existsSync(join(repo, '.claude/worktrees/t0205')), false);
   });
 
   it('refuses a tracked done ticket', () => {
@@ -139,7 +162,7 @@ describe('dispatch', () => {
     writeFileSync(f, '---\nid: T-0201\ntitle: "t"\nstatus: done\n---\n## Goal\n');
     git(repo, 'add', 'tickets');
     git(repo, 'commit', '-m', 'T-0201: add ticket');
-    assert.throws(() => dispatch(repo, [f]), /already done/);
+    assert.throws(() => dispatch(repo, [f]), /status is 'done'/);
     assert.equal(existsSync(join(repo, '.claude/worktrees/t0201')), false);
   });
 

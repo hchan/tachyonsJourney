@@ -41,6 +41,8 @@ jobs:
           node-version-file: .nvmrc
       - run: corepack enable
       - run: corepack pnpm install --frozen-lockfile
+      - name: Require google-chrome
+        run: command -v google-chrome || { echo "google-chrome not found on this runner" >&2; exit 1; }
       - run: corepack pnpm qa smoke matrix --local --chrome "$(command -v google-chrome)" --out qa-artifacts
       - uses: actions/upload-artifact@v4
         if: always()

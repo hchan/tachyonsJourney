@@ -6,7 +6,7 @@
 // (--reuse-id allows an id that is reserved but unused: it only lifts this check), a master that is not clean,
 // and any cwd other than the main checkout. On failure it removes that ticket's half-made worktree and branch only.
 // A file already committed on master in the repo's tickets/ is not copied or committed; its id is allowed
-// (no branch or worktree may exist) unless its status is done.
+// (no branch or worktree may exist) unless its status is not ready or git log --all has a merge or revert of it.
 // Exit 0 all ready, 1 refused or failed.
 import { spawnSync } from 'node:child_process';
 import {
@@ -75,8 +75,11 @@ export function checkMain(cwd: string): void {
 export function dispatchOne(main: string, file: string, reuseId = false): string {
   const id = ticketId(file);
   const tracked = isTrackedTicket(main, file);
-  if (tracked && ticketStatus(file) === 'done')
-    throw new DispatchError(`${id}: ticket is already done`);
+  if (tracked) {
+    const status = ticketStatus(file);
+    if (status !== 'ready')
+      throw new DispatchError(`${id}: ticket status is '${status}', only 'ready' dispatches`);
+  }
   const num = id.slice(2);
   const slug = `t${num}`;
   const branch = `t-${num}`;
@@ -99,6 +102,21 @@ export function dispatchOne(main: string, file: string, reuseId = false): string
     throw new DispatchError(
       `${id}: id already used in git log --all (--reuse-id only for a reserved, unused id)`,
     );
+  }
+  if (
+    tracked &&
+    git(
+      main,
+      'log',
+      '--all',
+      '-E',
+      `--grep=^(Merge .*\\(${id}\\)|Revert .*${id}([^0-9]|$))`,
+      '--format=%h',
+      '-n',
+      '1',
+    ).out !== ''
+  ) {
+    throw new DispatchError(`${id}: already merged or reverted in git log --all`);
   }
   try {
     const add = git(main, 'worktree', 'add', '-q', wt, '-b', branch, 'master');
