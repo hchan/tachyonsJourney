@@ -41,3 +41,6 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Process: real commands and lessons learned in CLAUDE.md (T-0029).
 - Story: apply science corrections to README and ch11 hint (T-0041).
 - Game: FlightField mini-game (T-0047).
+- Game: timing-ring mini-game for chapter 6 (T-0048).
+- Game: ZoneBand mini-game (T-0049).
+- Game: ratio-mixer mini-game for chapter 9 (T-0052).
