@@ -5,7 +5,7 @@
 Scope: one row per art asset per chapter, matched to the real chapter files in `src/story/chapters/` and the cast in [../story/CAST.md](../story/CAST.md). Rules for how each looks: [STYLE-BIBLE.md](STYLE-BIBLE.md). Pipeline, routes and budgets: [GPU-ART.md](GPU-ART.md).
 
 Routes: P = procedural (code, no file), F = face sheet (AI concept, hand-cleaned 2D sheet on a procedural body), M = image-to-3D mesh plus baked sprites, S = sprite only.
-Tier (for files under `public/assets/3d/`): hero (5,000 triangles or fewer, 1024 px texture) or prop (2,000 or fewer, 512 px); `-` for procedural and face sheets. Budgets are in GPU-ART.md section 4.
+Tier (for files under `public/assets/3d/`, planned): hero (5,000 triangles or fewer, 1024 px texture) or prop (2,000 or fewer, 512 px); `-` for procedural and face sheets. Budgets are in GPU-ART.md section 4.
 
 ## Cast
 

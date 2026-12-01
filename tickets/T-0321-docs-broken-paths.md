@@ -2,7 +2,7 @@
 id: T-0321
 title: Fix broken backticked paths found by the docs honesty test
 kind: docs
-status: draft
+status: done
 chapter: none
 parent: T-0039
 size: S

@@ -60,7 +60,7 @@ Each stage is one job on the PC, writes its outputs plus a stage record, and can
 4. Cleanup in Blender (headless): fix normals, merge by distance, decimate to the budget, recentre to the origin with feet on y = 0, scale to 1 unit tall, bake vertex colour into one texture, one material, export GLB.
 5. Optimise: gltf-transform or gltfpack on the PC (run with `npx`, not a repo dependency), meshopt compression, texture resize to the budget, WebP or PNG textures. Meshopt decoding ships inside three (`three/examples/jsm/libs/meshopt_decoder.module.js`), so no extra runtime files. Draco and KTX2 are not used for now (they need extra decoder files shipped).
 6. Sprite bake: Blender renders N angles or animation frames with a transparent background, packs an atlas.
-7. Review and import on the Mac: owner approves; files go to `public/assets/3d/...` and `public/assets/sprites/...`, a manifest to `art/provenance/...`, a row to `public/assets/LICENSES.md`; the budget and provenance checks run in `corepack pnpm test`.
+7. Review and import on the Mac: owner approves; files go to `public/assets/3d/...` and `public/assets/sprites/...`, a manifest to `art/provenance/...`, a row to `public/assets/LICENSES.md`; the budget and provenance checks run in `corepack pnpm test`. (planned)
 
 Candidates and rejected outputs stay in `~/.scratch/tj-art/<job-id>/` on the Mac and are never committed.
 
@@ -68,8 +68,8 @@ Candidates and rejected outputs stay in `~/.scratch/tj-art/<job-id>/` on the Mac
 
 | Tier | Folder | Triangles | Textures | GLB size | Use |
 |---|---|---|---|---|---|
-| hero | `public/assets/3d/hero/` | 5,000 or fewer | 1 base colour, 1024 px max | 600 KB or less | Molly, a dinosaur close to camera |
-| prop | `public/assets/3d/props/` | 2,000 or fewer | 1 base colour, 512 px max | 200 KB or less | acorn, bow tie, plants |
+| hero | `public/assets/3d/hero/` | 5,000 or fewer | 1 base colour, 1024 px max | 600 KB or less | Molly, a dinosaur close to camera | (planned)
+| prop | `public/assets/3d/props/` | 2,000 or fewer | 1 base colour, 512 px max | 200 KB or less | acorn, bow tie, plants | (planned)
 | scene total | - | 30,000 or fewer on screen | 4 textures of 1024 px or the same in memory | - | per chapter |
 
 - One mesh, one material, no skinning at first (animation is sprite frames or simple transforms; skinned rigs are a later decision).
@@ -130,12 +130,12 @@ Mac (agent or owner)                              PC (WSL2 Ubuntu, RTX 4060)
 
 Two records per shipped AI-assisted file:
 
-1. `art/provenance/<path under public/assets>.json` (T-0114): asset sha256; tier; for each stage the tool, model repo id, revision, licence id, licence URL, date checked; prompt and negative prompt; seeds; sha256 of the chosen concept; who approved and when. `tools/ci/art-provenance.ts` fails the test run if a file under `public/assets/3d/` or `public/assets/sprites/` has no valid manifest, a hash mismatch, or a model outside the allow-list (or on the deny-list: Hunyuan3D, FLUX.1 [dev], BRIA RMBG).
+1. `art/provenance/<path under public/assets>.json` (T-0114): asset sha256; tier; for each stage the tool, model repo id, revision, licence id, licence URL, date checked; prompt and negative prompt; seeds; sha256 of the chosen concept; who approved and when. `tools/ci/art-provenance.ts` fails the test run if a file under `public/assets/3d/` or `public/assets/sprites/` has no valid manifest, a hash mismatch, or a model outside the allow-list (or on the deny-list: Hunyuan3D, FLUX.1 [dev], BRIA RMBG). (planned: no 3d or sprite assets exist yet)
 2. A row in `public/assets/LICENSES.md` with the same five columns as today (the licence test reads column 5 as status). Example:
 
 | File | Source | Author | Licence | Status |
 |---|---|---|---|---|
-| `3d/props/acorn.glb` | AI-assisted on the owner's PC: concept SDXL 1.0 base (CreativeML Open RAIL++-M), cutout rembg u2net, mesh TripoSR (MIT), cleanup Blender; manifest `art/provenance/3d/props/acorn.glb.json` | owner (AI-assisted) | owner's own output; model terms in the manifest | owner-made-unconfirmed |
+| `3d/props/acorn.glb` | AI-assisted on the owner's PC: concept SDXL 1.0 base (CreativeML Open RAIL++-M), cutout rembg u2net, mesh TripoSR (MIT), cleanup Blender; manifest `art/provenance/3d/props/acorn.glb.json` | owner (AI-assisted) | owner's own output; model terms in the manifest | owner-made-unconfirmed | (planned)
 
 The row moves to `cleared` only when the owner confirms in writing that he generated, reviewed and accepts the file, and every model licence in the manifest has a URL and date (the six points in `docs/ASSET-LICENSES.md`).
 
