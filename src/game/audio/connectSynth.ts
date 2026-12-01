@@ -2,6 +2,7 @@
  * Creates the one SynthHost, unlocks it on the first user gesture and keeps its
  * on/off state in step with the settings. No scene touches the synth.
  */
+import { cueById } from '../../core/audio/recipes';
 import { isMuted } from '../../core/settings';
 import type { Settings } from '../../story/types';
 import { connectCueRouter, type CueRouter, type CueRouterOptions } from './cueRouter';
@@ -15,6 +16,9 @@ import { SynthHost, type AudioContextLike } from './SynthHost';
 
 /** Registry key that holds the SynthHost. */
 export const REGISTRY_SYNTH = 'synth';
+
+/** Minimum gap between two volume-preview clicks. */
+export const VOLUME_CLICK_MIN_GAP_MS = 120;
 
 /** Gestures that may unlock audio. */
 export const UNLOCK_EVENTS = ['pointerdown', 'pointerup', 'keydown', 'touchend'] as const;
@@ -43,6 +47,8 @@ export interface ConnectSynthOptions {
   /** When present, cues are captioned in this UI root (`uiRootFor(game).el`). */
   captions?: Pick<SoundCaptionOptions, 'doc' | 'parent'>;
   createContext: () => AudioContextLike;
+  /** Clock for the volume-preview rate limit; defaults to performance.now. */
+  now?: () => number;
 }
 
 export interface SynthConnection {
@@ -57,6 +63,7 @@ export function connectSynth({
   director,
   captions,
   createContext,
+  now = () => performance.now(),
 }: ConnectSynthOptions): SynthConnection {
   let ctx: AudioContextLike | null = null;
   const synth = new SynthHost({
@@ -66,11 +73,21 @@ export function connectSynth({
     },
   });
   game.registry.set(REGISTRY_SYNTH, synth);
+  let lastVolume = director.state.settings.volume;
+  let lastPreview = -Infinity;
   const applySettings = (s: Settings): void => {
     synth.setEnabled(!isMuted(s));
     synth.setVolume(s.volume);
     synth.setEffectsEnabled(s.effectsOn);
     synth.setMusicEnabled(s.musicOn);
+    if (s.volume === lastVolume) return;
+    lastVolume = s.volume;
+    // One click so the player hears the new level (the synth drops it if sound or effects are off).
+    const t = now();
+    if (t - lastPreview < VOLUME_CLICK_MIN_GAP_MS) return;
+    lastPreview = t;
+    const reduced = game.registry.get?.('reducedMotion') === true;
+    synth.cue(cueById('click'), { reduced });
   };
   applySettings(director.state.settings);
   const stopSettings = director.onSettingsChange(applySettings);

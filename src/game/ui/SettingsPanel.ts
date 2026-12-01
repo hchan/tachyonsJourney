@@ -1,3 +1,4 @@
+import { HIT_CSS } from '../../core/uiScale';
 import type { Settings, TextSize } from '../../story/types';
 
 /** Accessible settings dialog. DOM only: takes values, reports one-field patches. */
@@ -7,7 +8,10 @@ export const SETTINGS_TEXT = {
   lessMotion: 'Less motion',
   osReduced: 'Your device already asks for less motion.',
   textSize: 'Text size',
+  sound: 'Sound',
   music: 'Music',
+  effects: 'Sound effects',
+  volume: 'Volume',
   highContrast: 'High contrast',
   done: 'Done',
   on: 'On',
@@ -21,7 +25,8 @@ export const TEXT_SIZE_LABELS: Readonly<Record<TextSize, string>> = {
 };
 
 const TEXT_SIZES: readonly TextSize[] = ['normal', 'large', 'huge'];
-const HIT = '2.75rem'; // 44px at the default size, scales with text size.
+const HIT = HIT_CSS; // at least 44px, scales with text size and --ui-scale.
+const VOLUME_STEP = 5;
 
 export interface SettingsPanelOptions {
   settings: Settings;
@@ -61,6 +66,9 @@ export function openSettingsPanel(
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-labelledby', 'settings-title');
   root.style.padding = '1rem';
+  // A 390x219 frame cannot hold every row: scroll inside the dialog.
+  root.style.maxHeight = '100%';
+  root.style.overflowY = 'auto';
 
   const title = doc.createElement('h2');
   title.setAttribute('id', 'settings-title');
@@ -132,7 +140,52 @@ export function openSettingsPanel(
   }
   root.appendChild(group);
 
+  const sound = checkbox(SETTINGS_TEXT.sound, (v) => opts.onChange({ soundOn: v }));
   const music = checkbox(SETTINGS_TEXT.music, (v) => opts.onChange({ musicOn: v }));
+  const effects = checkbox(SETTINGS_TEXT.effects, (v) => opts.onChange({ effectsOn: v }));
+
+  // Volume slider, 0-100 in steps of 5, with a visible percentage.
+  const volumeRow = row();
+  text(volumeRow, SETTINGS_TEXT.volume);
+  const slider = doc.createElement('input');
+  slider.type = 'range';
+  slider.min = '0';
+  slider.max = '100';
+  slider.step = String(VOLUME_STEP);
+  slider.style.minHeight = HIT;
+  slider.style.flex = '1 1 6rem';
+  slider.style.minWidth = '6rem';
+  volumeRow.appendChild(slider);
+  const percent = text(volumeRow, '');
+  percent.style.minWidth = '3.5ch';
+  root.appendChild(volumeRow);
+  const sliderPercent = (): number => {
+    const n = Number(slider.value);
+    return Number.isFinite(n) ? Math.min(100, Math.max(0, Math.round(n))) : 0;
+  };
+  const showPercent = (pct: number): void => {
+    slider.value = String(pct);
+    percent.textContent = `${pct}%`;
+    slider.setAttribute('aria-valuetext', `${pct} percent`);
+  };
+  listen(slider, 'input', () => {
+    const pct = sliderPercent();
+    showPercent(pct);
+    opts.onChange({ volume: pct / 100 });
+  });
+  // Arrows step by 5 even where the browser would do something finer.
+  listen(slider, 'keydown', (e: KeyboardEvent) => {
+    const delta =
+      e.key === 'ArrowRight' || e.key === 'ArrowUp' ? VOLUME_STEP
+      : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -VOLUME_STEP
+      : 0;
+    if (delta === 0) return;
+    e.preventDefault();
+    const pct = Math.min(100, Math.max(0, sliderPercent() + delta));
+    showPercent(pct);
+    opts.onChange({ volume: pct / 100 });
+  });
+
   const contrast = checkbox(SETTINGS_TEXT.highContrast, (v) => opts.onChange({ highContrast: v }));
 
   const done = doc.createElement('button');
@@ -147,6 +200,13 @@ export function openSettingsPanel(
     less.box.checked = forced || s.reducedMotion;
     less.box.disabled = forced;
     less.state.textContent = less.box.checked ? SETTINGS_TEXT.on : SETTINGS_TEXT.off;
+    sound.box.checked = s.soundOn;
+    sound.state.textContent = s.soundOn ? SETTINGS_TEXT.on : SETTINGS_TEXT.off;
+    effects.box.checked = s.effectsOn;
+    effects.state.textContent = s.effectsOn ? SETTINGS_TEXT.on : SETTINGS_TEXT.off;
+    showPercent(Math.round(s.volume * 100));
+    // Sound off disables the dependent controls but keeps their values.
+    for (const c of [music.box, effects.box, slider]) c.disabled = !s.soundOn;
     music.box.checked = s.musicOn;
     music.state.textContent = s.musicOn ? SETTINGS_TEXT.on : SETTINGS_TEXT.off;
     contrast.box.checked = s.highContrast;
@@ -174,9 +234,9 @@ export function openSettingsPanel(
     TEXT_SIZES.map((s) => radios.get(s) as HTMLInputElement).find((r) => r.checked) ??
     (radios.get('normal') as HTMLInputElement);
 
-  // Focus order: Less motion (unless disabled), text size, music, contrast, Done.
+  // Focus order: Less motion (unless disabled), text size, sound, music, effects, volume, contrast, Done.
   const ring = (): Focusable[] =>
-    [less.box, checkedRadio(), music.box, contrast.box, done].filter(
+    [less.box, checkedRadio(), sound.box, music.box, effects.box, slider, contrast.box, done].filter(
       (e) => !e.disabled,
     ) as Focusable[];
 
