@@ -82,7 +82,7 @@ class FakeDoc extends FakeEl {
 }
 
 
-function setup(opts: { os?: boolean; titleActive?: boolean } = {}) {
+function setup(opts: { os?: boolean; titleActive?: boolean; lateTitle?: boolean } = {}) {
   const doc = new FakeDoc();
   const parent = doc.createElement('div');
   const registry = new Map<string, unknown>();
@@ -97,10 +97,22 @@ function setup(opts: { os?: boolean; titleActive?: boolean } = {}) {
   const emit = (e: string): void => {
     for (const f of [...(titleHandlers.get(e) ?? [])]) f();
   };
+  let titleExists = opts.lateTitle !== true;
+  const gameHandlers = new Map<string, Set<() => void>>();
+  const gameEmit = (e: string): void => {
+    for (const f of [...(gameHandlers.get(e) ?? [])]) f();
+  };
   const game: ShellGame = {
+    events: {
+      on: (e, f) => {
+        if (!gameHandlers.has(e)) gameHandlers.set(e, new Set());
+        gameHandlers.get(e)?.add(f);
+      },
+      off: (e, f) => void gameHandlers.get(e)?.delete(f),
+    },
     canvas: { parentElement: parent as unknown as HTMLElement },
     registry: { set: (k, v) => void registry.set(k, v) },
-    scene: { getScene: () => ({ events: titleEvents }), isActive: () => opts.titleActive === true },
+    scene: { getScene: () => (titleExists ? { events: titleEvents } : null), isActive: () => opts.titleActive === true },
   };
   let settings: Settings = { ...DEFAULT_SETTINGS };
   const listeners = new Set<(s: Settings) => void>();
@@ -147,7 +159,10 @@ function setup(opts: { os?: boolean; titleActive?: boolean } = {}) {
     return b;
   };
   return {
-    doc, parent, registry, director, shell, btn, emit, listeners, titleHandlers,
+    doc, parent, registry, director, shell, btn, emit, listeners, titleHandlers, gameHandlers, gameEmit,
+    addTitle: () => {
+      titleExists = true;
+    },
     setOs: (v: boolean) => {
       os = v;
       osFn?.({ matches: v });
@@ -223,6 +238,28 @@ describe('createShell', () => {
     expect(s.btn('Menu').hidden).toBe(false);
     s.emit('create');
     expect(s.btn('Menu').hidden).toBe(true);
+  });
+
+  it('attaches when the Title appears after creation', () => {
+    const s = setup({ lateTitle: true });
+    expect(s.btn('Menu').hidden).toBe(true);
+    s.emit('shutdown');
+    expect(s.btn('Menu').hidden).toBe(true);
+    s.addTitle();
+    s.gameEmit('ready');
+    s.emit('create');
+    expect(s.btn('Menu').hidden).toBe(true);
+    s.emit('shutdown');
+    expect(s.btn('Menu').hidden).toBe(false);
+    s.emit('create');
+    expect(s.btn('Menu').hidden).toBe(true);
+    for (const set of s.gameHandlers.values()) expect(set.size).toBe(0);
+  });
+
+  it('destroy before the Title appears leaves no game listeners', () => {
+    const s = setup({ lateTitle: true });
+    s.shell.destroy();
+    for (const set of s.gameHandlers.values()) expect(set.size).toBe(0);
   });
 
   it('destroy leaves no listeners and no nodes', () => {

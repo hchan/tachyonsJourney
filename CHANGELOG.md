@@ -77,3 +77,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Pure audio recipes and MASTER_CAP
 - Placeholder mini-game reports skipped, coming soon
 - Dialogue box overlay at the bottom of the screen
+- Menu button shows after the Title
