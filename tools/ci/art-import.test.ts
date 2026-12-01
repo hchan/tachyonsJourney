@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import { ImportError, importArt } from './art-import.ts';
+import { makeGlb } from './glb-fixtures.ts';
+import { CHAPTER_IDS } from '../../src/story/types.ts';
+
+const base = join(homedir(), '.scratch');
+let tmp = '';
+const chapter = CHAPTER_IDS[0] as string;
+const rel = `models/${chapter}/acorn-prop.glb`;
+const sha = (b: Uint8Array | string) => createHash('sha256').update(b).digest('hex');
+
+before(() => {
+  mkdirSync(base, { recursive: true });
+  tmp = mkdtempSync(join(base, 'art-import-'));
+});
+after(() => rmSync(tmp, { recursive: true, force: true }));
+
+type Obj = Record<string, unknown>;
+const manifest = (glb: Uint8Array, over: Obj = {}): Obj => ({
+  asset: rel,
+  sha256: sha(glb),
+  tier: 'prop',
+  stages: [
+    {
+      stage: 'mesh',
+      tool: 'diffusers',
+      model: 'stabilityai/TripoSR',
+      revision: 'abc',
+      licence: 'MIT',
+      licenceUrl: 'https://example.org/l',
+      checked: '2026-11-30',
+    },
+  ],
+  prompt: 'a friendly acorn',
+  negativePrompt: 'text',
+  seeds: [1],
+  conceptSha256: sha('concept'),
+  approvedBy: 'owner',
+  approvedOn: '2026-11-30',
+  ...over,
+});
+
+function setup(glb: Uint8Array, m: Obj) {
+  const d = mkdtempSync(join(tmp, 'r-'));
+  const root = join(d, 'repo');
+  mkdirSync(join(root, 'public', 'assets'), { recursive: true });
+  writeFileSync(
+    join(root, 'public', 'assets', 'LICENSES.md'),
+    '# Licences\n\n| File | Source | Author | Licence | Status |\n|---|---|---|---|---|\n| `a.png` | x | y | z | cleared |\n',
+  );
+  const g = join(d, 'in.glb');
+  const p = join(d, 'in.json');
+  writeFileSync(g, glb);
+  writeFileSync(p, JSON.stringify(m));
+  return { root, g, p };
+}
+
+describe('art-import', () => {
+  it('imports a good GLB: copy, provenance, licence row, manifest', async () => {
+    const glb = makeGlb();
+    const { root, g, p } = setup(glb, manifest(glb));
+    const r = await importArt(root, g, p);
+    assert.equal(r.asset, rel);
+    assert.deepEqual(readFileSync(join(root, 'public', 'assets', rel)), Buffer.from(glb));
+    assert.equal(
+      JSON.parse(readFileSync(join(root, 'art', 'provenance', `${rel}.json`), 'utf8')).asset,
+      rel,
+    );
+    const lic = readFileSync(join(root, 'public', 'assets', 'LICENSES.md'), 'utf8');
+    assert.match(lic, /`models\/[^`]+acorn-prop\.glb`.*ai-generated-unreviewed/);
+    assert.match(lic, /`a\.png`/);
+    const man = readFileSync(join(root, 'src', 'three', 'assets', 'modelManifest.ts'), 'utf8');
+    assert.ok(man.includes(`"id":"${chapter}/acorn-prop"`));
+  });
+
+  it('refuses an over-budget GLB and writes nothing', async () => {
+    const glb = makeGlb({ triangles: 9000 });
+    const { root, g, p } = setup(glb, manifest(glb));
+    await assert.rejects(
+      importArt(root, g, p),
+      (e: unknown) => e instanceof ImportError && /triangles/.test(e.message),
+    );
+    assert.equal(existsSync(join(root, 'public', 'assets', rel)), false);
+    assert.equal(existsSync(join(root, 'art')), false);
+  });
+
+  it('refuses bad provenance, an unknown chapter and a repeat import', async () => {
+    const glb = makeGlb();
+    const bad = setup(glb, manifest(glb, { approvedBy: 'me' }));
+    await assert.rejects(importArt(bad.root, bad.g, bad.p), /approvedBy/);
+    const ch = setup(glb, manifest(glb, { asset: 'models/nope/x.glb' }));
+    await assert.rejects(importArt(ch.root, ch.g, ch.p), /unknown chapter id/);
+    const ok = setup(glb, manifest(glb));
+    await importArt(ok.root, ok.g, ok.p);
+    await assert.rejects(importArt(ok.root, ok.g, ok.p), /already imported/);
+  });
+});
