@@ -163,7 +163,7 @@ export class StringGame extends MiniGameScene {
       this.input.off('pointerupoutside', up);
       for (const [ev, fn] of handlers) kb?.off(ev, fn);
       this.keys.up = this.keys.down = false;
-      this.gfx?.destroy();
+      if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
       this.msg = null;
     });

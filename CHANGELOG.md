@@ -161,3 +161,12 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Chapters 3, 8 and 12 play their mini-games
 - Dev jump straight to a mini-game
 - Sound captions for every cue
+- Captions and cue sounds wired in the real game
+- MINIGAME-PLAN rows match the code
+- Fusion text is true and the miss shows a hint
+- Ratio text uses 2:5 everywhere; keys ignored while the miss panel is open
+- Timing ring horizon wording; taps ignored while the miss panel is open
+- Result screen advances one card per key press
+- Platformer and String guard graphics teardown
+- PlanetStage memory returns to baseline test
+- Kinder credits intro; credits keys stay in the dialog

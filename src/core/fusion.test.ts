@@ -1,26 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { MiniGameInit } from '../story/types';
 import {
   TRAVEL_MS,
   WINDOW_MS,
   arrivalTime,
-  canSkip,
   fuses,
   hintFor,
   launch,
   newFusion,
-  resultFor,
   retry,
   type FusionState,
 } from './fusion';
-
-const INIT: MiniGameInit = {
-  chapterId: 'ch02-lost-and-alone',
-  spec: { id: 'fusion', family: 'tap-sync', mission: 'm', howToPlay: 'h', hint: 'x' },
-  difficulty: 'normal',
-  reducedMotion: false,
-  seed: 1,
-};
 
 /** Harry tapped at t=0; Helen tapped so her arrival is `gap` ms after Harry's. */
 function play(state: FusionState, gapMs: number): FusionState {
@@ -87,35 +76,9 @@ describe('fusion rules', () => {
     expect(retry(again)).toBe(again);
   });
 
-  it('skip is offered after 2 fails, never before, never after a win', () => {
-    let s = play(newFusion(), 1000);
-    expect(canSkip(s)).toBe(false);
-    s = play(retry(s), 1000);
-    expect(s.failedAttempts).toBe(2);
-    expect(canSkip(s)).toBe(true);
-    expect(canSkip(play(retry(s), 0))).toBe(false);
-  });
-
   it('hint names the late hydrogen and is empty unless missed', () => {
     expect(hintFor(newFusion())).toBe('');
     expect(hintFor(play(newFusion(), -1000))).toContain('Harry');
     expect(hintFor(play(newFusion(), 1000))).toContain('Helen');
-  });
-
-  it('resultFor reports won, skipped only when allowed, else null', () => {
-    expect(resultFor(newFusion(), INIT, true)).toBeNull();
-    const won = resultFor(play(newFusion(), 0), INIT, false);
-    expect(won).toEqual({
-      chapterId: 'ch02-lost-and-alone',
-      miniGameId: 'fusion',
-      outcome: 'won',
-      failedAttempts: 0,
-    });
-    const one = play(newFusion(), 1000);
-    expect(resultFor(one, INIT, true)).toBeNull();
-    const two = play(retry(one), 1000);
-    expect(resultFor(two, INIT, false)).toBeNull();
-    expect(resultFor(two, INIT, true)?.outcome).toBe('skipped');
-    expect(resultFor(two, INIT, true)?.failedAttempts).toBe(2);
   });
 });

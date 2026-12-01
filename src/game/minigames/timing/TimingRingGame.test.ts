@@ -62,4 +62,17 @@ describe('TimingRingGame attempt panel', () => {
     expect(h.timers.every((t) => t.removed)).toBe(true);
     expect(h.tweens.every((t) => t.removed)).toBe(true);
   });
+
+  it('ignores taps while the panel is open, and counts again after Retry', () => {
+    h = createSceneHarness(TimingRingGame, { init });
+    prepare(h);
+    h.create();
+    forceMiss(h);
+    forceMiss(h);
+    forceMiss(h);
+    expect(h.cues).toEqual(['fail']);
+    h.click(h.panelButton('Retry'));
+    forceMiss(h);
+    expect(h.cues).toEqual(['fail', 'fail']);
+  });
 });

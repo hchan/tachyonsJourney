@@ -6,8 +6,7 @@
  * window. Harry is slower, so a child has to tap him first. A miss is never final:
  * retry, and after 2 misses a skip is offered (ADR 0004).
  */
-import type { MiniGameInit, MiniGameResult } from '../story/types';
-import { skipOffered } from './contracts';
+import type { MiniGameInit } from '../story/types';
 
 export type HydrogenId = 'harry' | 'helen';
 
@@ -73,39 +72,10 @@ export function retry(state: FusionState): FusionState {
   return { ...state, launches: {}, status: 'aiming', lastGapMs: null };
 }
 
-export function canSkip(state: FusionState): boolean {
-  return state.status !== 'won' && skipOffered(state.failedAttempts);
-}
-
 /** Kind hint after a miss; names who should have gone earlier. Empty when not missed. */
 export function hintFor(state: FusionState): string {
   if (state.status !== 'missed' || state.lastGapMs === null) return '';
   return state.lastGapMs > 0
     ? 'Harry got there last. Tap him a little earlier!'
     : 'Helen got there last. Wait a little before you tap her!';
-}
-
-/** Builds the one result to report. Null while the child is still playing. */
-export function resultFor(
-  state: FusionState,
-  init: MiniGameInit,
-  wantSkip: boolean,
-): MiniGameResult | null {
-  if (state.status === 'won') {
-    return {
-      chapterId: init.chapterId,
-      miniGameId: init.spec.id,
-      outcome: 'won',
-      failedAttempts: state.failedAttempts,
-    };
-  }
-  if (wantSkip && canSkip(state)) {
-    return {
-      chapterId: init.chapterId,
-      miniGameId: init.spec.id,
-      outcome: 'skipped',
-      failedAttempts: state.failedAttempts,
-    };
-  }
-  return null;
 }
