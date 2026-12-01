@@ -7,7 +7,7 @@ chapter: ch01
 parent: T-0046
 size: M
 model: sonnet
-depends: [T-0025]
+depends: [T-0025, T-0080, T-0081]
 files: [src/game/minigames/flight/**, src/core/flight.ts]
 ---
 ## Goal
