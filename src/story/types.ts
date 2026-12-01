@@ -99,6 +99,19 @@ export type StepKind = StepRef['kind'];
 /** `placeholder`: no story yet; `draft`: seeded, unreviewed; `approved`: owner-approved. */
 export type ChapterStatus = 'placeholder' | 'draft' | 'approved';
 
+/** A prop the chapter shows, by id, placed in a named slot of the backdrop. */
+export interface ChapterArtProp {
+  readonly id: string;
+  readonly slot: string;
+}
+
+/** Art manifest: ids only, never URLs (the asset layer resolves them). */
+export interface ChapterArt {
+  readonly backdrop: string;
+  readonly props: readonly ChapterArtProp[];
+  readonly cast: readonly string[];
+}
+
 export interface Chapter {
   readonly id: ChapterId;
   readonly title: string;
@@ -109,6 +122,8 @@ export interface Chapter {
   readonly beats: readonly StoryBeat[];
   readonly facts: readonly FactCard[];
   readonly miniGame: MiniGameSpec;
+  /** Optional art manifest; a chapter without art is valid. */
+  readonly art?: ChapterArt;
 }
 
 /** What a mini-game receives (ADR 0004). Randomness comes in as a seed. */
