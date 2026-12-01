@@ -5,10 +5,12 @@ import { GpuError } from './errors.ts';
 export const EXIT_PC_BUSY = 75;
 export const EXIT_QUIET_HOURS = 76;
 export const EXIT_LANE_BUSY = 77;
-/** Lock file in the WSL home, shared by remote QA and art jobs. */
-export const GPU_LANE_LOCK = '.tj-gpu-lane.lock';
+/** Lock file in the WSL home, shared by remote QA and art jobs. Expanded by a shell on the PC. */
+export const GPU_LANE_LOCK = '$HOME/.tj-gpu-lane.lock';
+/** Longest a QA session holds the lane; an art job waiting behind it must allow this much. */
+export const LANE_MAX_HOLD_S = 1800;
 export const LOCKED_MARKER = 'TJ_LOCKED';
-/** Their floor for one worker: (2048 + 1536) MiB in kB. */
+/** Least free memory (kB) the PC needs before we start: (2048 + 1536) MiB. */
 export const MEM_FLOOR_KB = 3670016;
 export const LOAD_CEILING = 20;
 
@@ -58,12 +60,15 @@ while :; do
   if [ "$SECONDS" -ge "$T" ]; then echo "TJ_BUSY $L \${M:-0}"; echo "PC busy: load or memory guard timed out" >&2; exit ${EXIT_PC_BUSY}; fi
   sleep 5
 done
-exec 9>"$HOME/${GPU_LANE_LOCK}"
+exec 9>"${GPU_LANE_LOCK}"
 flock -w ${waitS} 9 || { echo "PC busy: GPU lane lock timed out" >&2; exit ${EXIT_LANE_BUSY}; }
 echo ${LOCKED_MARKER}
 ${inner}
 `;
 }
+
+/** Whole numbers plain, otherwise one decimal place. */
+const fmtNum = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 const BUSY_RE = /^TJ_BUSY ([0-9.]+) ([0-9]+)$/;
 
@@ -81,7 +86,7 @@ export function classifyLockExit(code: number, lines: readonly string[] = []): L
           kind: 'PC_BUSY',
           message,
           guard: 'load',
-          detail: `load ${m[1]} > ${LOAD_CEILING}`,
+          detail: `load ${fmtNum(load)} > ${LOAD_CEILING}`,
         };
       if (mem < MEM_FLOOR_KB)
         return {

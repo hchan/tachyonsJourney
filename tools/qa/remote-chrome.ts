@@ -7,7 +7,7 @@ import { createServer } from 'node:net';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { GpuConfig } from '../gpu/config.ts';
-import { classifyLockExit, lockedScript, profileDir } from '../gpu/pc-lock.ts';
+import { classifyLockExit, LANE_MAX_HOLD_S, lockedScript, profileDir } from '../gpu/pc-lock.ts';
 import { redact } from '../gpu/redact.ts';
 import { TransportError, type Transport } from '../gpu/transport.ts';
 import type { SpawnFn } from '../gpu/transport-ssh.ts';
@@ -81,7 +81,7 @@ const fail = (code: RemoteChromeCode): RemoteChromeError =>
 const sh = (s: string): string => `'${s.replace(/'/g, `'\\''`)}'`;
 
 export const DEFAULT_LOCK_WAIT_S = 600;
-export const DEFAULT_MAX_HOLD_S = 1800;
+export const DEFAULT_MAX_HOLD_S = LANE_MAX_HOLD_S;
 
 /** Longest the inner script waits for Chrome's DevToolsActivePort (120 x 0.5 s). */
 export const CHROME_START_S = 60;
@@ -158,7 +158,7 @@ if [ -z "$OKP" ] || ! kill -0 "$HP" 2>/dev/null || ! kill -0 "$CP" 2>/dev/null; 
 echo "TJ_CDP $CDP"
 echo TJ_READY
 exec 3<&0
-timeout "$MAX_HOLD_S" cat <&3 >/dev/null &
+timeout "$MAX_HOLD_S" cat <&3 >/dev/null 9>&- &
 HOLD=$!
 wait "$HOLD"`;
 }

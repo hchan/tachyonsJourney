@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { classifyLockExit, lockedScript, profileDir } from '../gpu/pc-lock.ts';
+import { classifyLockExit, GPU_LANE_LOCK, lockedScript, profileDir } from '../gpu/pc-lock.ts';
 
 describe('lockedScript text', () => {
   const s = lockedScript('echo hi', { runId: 'r1' });
@@ -13,6 +13,7 @@ describe('lockedScript text', () => {
     const m = s.indexOf('echo TJ_LOCKED');
     assert.ok(a > 0 && m > a);
     assert.ok(s.includes('exec 9>"$HOME/.tj-gpu-lane.lock"'));
+    assert.equal(GPU_LANE_LOCK, '$HOME/.tj-gpu-lane.lock');
     assert.ok(!s.includes('flock -w 600 8'));
     assert.ok(s.indexOf('echo hi') > m);
   });
@@ -47,6 +48,7 @@ describe('profileDir and classify', () => {
     const load = classifyLockExit(75, ['TJ_BUSY 28.5 8000000']);
     assert.equal(load?.guard, 'load');
     assert.equal(load?.detail, 'load 28.5 > 20');
+    assert.equal(classifyLockExit(75, ['TJ_BUSY 28.0 8000000'])?.detail, 'load 28 > 20');
     const mem = classifyLockExit(75, ['TJ_BUSY 0.5 1000']);
     assert.equal(mem?.guard, 'memory');
     assert.equal(mem?.detail, 'memory 1000 kB < 3670016 kB');

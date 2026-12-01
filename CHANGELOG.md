@@ -266,3 +266,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The shell's tab-visibility handling (hidden and visible reach the synth, missing synth is harmless, destroy removes the listener) is now covered by tests. (T-0376)
 - Art jobs on the GPU PC now wait for the shared GPU-lane lock, so a QA session and an art job never use the 4060 at once. (T-0379)
 - QA now says which PC guard (load, memory or GPU lane) stopped a remote run, in the browser line and report.json. (T-0380)
+- The GPU lane lock no longer leaks to child processes, uses one shared $HOME path, and a job waiting behind a QA hold no longer times out. (T-0382)
