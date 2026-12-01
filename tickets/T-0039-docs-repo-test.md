@@ -2,7 +2,7 @@
 id: T-0039
 title: Docs honesty test, TESTING and REPO-MAP
 kind: docs
-status: done
+status: ready
 chapter: none
 parent: none
 size: M
