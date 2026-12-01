@@ -77,5 +77,5 @@ export function hintFor(state: FusionState): string {
   if (state.status !== 'missed' || state.lastGapMs === null) return '';
   return state.lastGapMs > 0
     ? 'Harry got there last. Tap him a little earlier!'
-    : 'Helen got there last. Wait a little before you tap her!';
+    : 'Helen got there last. Tap her a little sooner!';
 }

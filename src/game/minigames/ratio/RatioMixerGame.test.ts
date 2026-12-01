@@ -4,7 +4,8 @@ import type { MiniGameInit } from '../../../story/types';
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
-const { RatioMixerGame } = await import('./RatioMixerGame');
+const { RatioMixerGame, STANDALONE_INIT } = await import('./RatioMixerGame');
+const { ch09 } = await import('../../../story/chapters/ch09-smartest-man');
 
 const init = {
   chapterId: 'ch09-smartest-man',
@@ -87,5 +88,36 @@ describe('RatioMixerGame', () => {
     expect((h.scene.input.keyboard as unknown as { listenerCount(): number }).listenerCount()).toBe(
       0,
     );
+  });
+
+  it('says a short win line when the mix balances', () => {
+    start();
+    const say = vi.spyOn(h.scene as unknown as { say(t: string): void }, 'say');
+    for (let i = 0; i < 2; i++) h.scene.input.keyboard?.emit('keydown-M');
+    for (let i = 0; i < 5; i++) h.scene.input.keyboard?.emit('keydown-E');
+    h.scene.input.keyboard?.emit('keydown-ENTER');
+    expect(say).toHaveBeenCalledWith(
+      'It balances! In this game, 2 dark matter to 5 dark energy keeps the pull and the push even.',
+    );
+  });
+
+  it('uses the same mission and howToPlay as the ch09 story', () => {
+    const spec = ch09.miniGame;
+    expect(STANDALONE_INIT.spec.howToPlay).toBe(spec?.howToPlay);
+    expect(STANDALONE_INIT.spec.mission).toBe(spec?.mission);
+    expect(spec?.howToPlay).toBe('Add 2 dark matter for every 5 dark energy. Then press Mix.');
+    expect(spec?.mission).toBe(
+      'Mix dark matter (unseen stuff that pulls) and dark energy (a mystery push) until they balance.',
+    );
+  });
+
+  it('splits the ratio fact into a game rule and a real fact, both in the steps', () => {
+    const tag = (id: string) => ch09.facts.find((f) => f.id === id)?.tag;
+    expect(tag('ch09.fact.ratio-game')).toBe('what-if');
+    expect(tag('ch09.fact.ratio-real')).toBe('established');
+    expect(tag('ch09.fact.ratio')).toBeUndefined();
+    const ids = ch09.steps.flatMap((s) => (s.kind === 'facts' ? s.factIds : []));
+    expect(ids).toContain('ch09.fact.ratio-game');
+    expect(ids).toContain('ch09.fact.ratio-real');
   });
 });

@@ -8,14 +8,15 @@ A ticket is `done` only when it is merged to local `master` and the post-merge c
 
 - [ ] Only files in the ticket's `files:` changed; no shared file the ticket does not name.
 - [ ] Every Acceptance item is met.
-- [ ] One local commit `T-NNNN: <summary>` in the worktree; nothing pushed or tagged.
+- [ ] One local commit `T-NNNN: <summary>` in the worktree, made last (edit, gate, commit); nothing pushed or tagged; no `git stash` used.
+- [ ] The builder did not edit ticket status or CHANGELOG and did not merge master into its branch.
 - [ ] Ticket status updated through the flow in [TICKETS.md](TICKETS.md); follow-ups filed as `T-new-<slug>.md`.
 - [ ] Changelog line: the commit body has a `Changelog:` line.
 - [ ] No host, IP, user, key or token strings anywhere.
 
 ## Code
 
-- [ ] A test that fails without the change.
+- [ ] A test that fails without the change; the report's fails-first is `yes`, `new-module (assertion: ...)` or `no`.
 - [ ] `corepack pnpm check:post-merge` (planned) green; `corepack pnpm gate` (planned) green if a risky path changed.
 - [ ] Boundaries respected (`src/core` and `src/story` pure); no lint or depcruise rule weakened.
 - [ ] Teardown: listeners, timers, tweens and DOM nodes removed on `shutdown`.

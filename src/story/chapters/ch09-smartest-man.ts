@@ -17,7 +17,7 @@ export const ch09: Chapter = {
     { kind: 'facts', factIds: ['ch09.fact.relativity', 'ch09.fact.static', 'ch09.fact.blunder'] },
     { kind: 'minigame', miniGameId: 'ch09.game' },
     { kind: 'story', beatId: 'ch09.after' },
-    { kind: 'facts', factIds: ['ch09.fact.dark', 'ch09.fact.ratio'] },
+    { kind: 'facts', factIds: ['ch09.fact.dark', 'ch09.fact.ratio-game', 'ch09.fact.ratio-real'] },
   ],
   beats: [
     {
@@ -61,7 +61,7 @@ export const ch09: Chapter = {
         {
           id: 'ch09.after.1',
           speaker: 'narrator',
-          text: 'Later, scientists found that the universe is expanding. Einstein called his extra push his greatest blunder, his biggest mistake.',
+          text: 'Later, scientists found that the universe is expanding. Einstein is said to have called his extra push his greatest blunder, his biggest mistake.',
         },
         {
           id: 'ch09.after.2',
@@ -97,17 +97,24 @@ export const ch09: Chapter = {
       tag: 'established',
     },
     {
-      id: 'ch09.fact.ratio',
+      id: 'ch09.fact.ratio-game',
       title: 'The mixing game',
-      body: 'The game uses a 2 : 5 mix of dark matter to dark energy because it is easy to play. The real mix is close to that too (Planck, 2018), but the real universe is not balanced: the push is winning. The balance in the game is a rule, not a measurement.',
+      body: 'In the game, a 2 : 5 mix of dark matter to dark energy keeps the pull and the push even. That balance is a game rule, not a measurement.',
       tag: 'what-if',
+    },
+    {
+      id: 'ch09.fact.ratio-real',
+      title: 'The real mix',
+      body: 'In the real universe today, the mix is close to 2 : 5 too (Planck, 2018). But it is not balanced. The push is winning, so the universe is spreading out faster and faster.',
+      tag: 'established',
     },
   ],
   miniGame: {
     id: 'ch09.game',
     family: 'ratio-mixer',
-    mission: 'Mix dark matter (a pull) and dark energy (a push) until the mix balances.',
-    howToPlay: 'Mix dark matter and dark energy in a 2 : 5 ratio.',
+    mission:
+      'Mix dark matter (unseen stuff that pulls) and dark energy (a mystery push) until they balance.',
+    howToPlay: 'Add 2 dark matter for every 5 dark energy. Then press Mix.',
     hint: 'Add a little at a time and watch the balance. You can try again as often as you like.',
   },
 };

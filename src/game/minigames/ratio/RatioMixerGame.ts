@@ -7,13 +7,14 @@ import { MiniGameScene, type MiniGameSceneData } from '../MiniGameScene';
 export const RATIO_SCENE_KEY = 'minigame-ratio';
 
 /** Used when the scene is opened on its own. */
-const STANDALONE_INIT: MiniGameInit = {
+export const STANDALONE_INIT: MiniGameInit = {
   chapterId: 'ch09-smartest-man',
   spec: {
     id: 'ch09.game',
     family: 'ratio-mixer',
-    mission: 'Mix dark matter (a pull) and dark energy (a push) until the mix balances.',
-    howToPlay: 'Mix dark matter and dark energy in a 2 : 5 ratio.',
+    mission:
+      'Mix dark matter (unseen stuff that pulls) and dark energy (a mystery push) until they balance.',
+    howToPlay: 'Add 2 dark matter for every 5 dark energy. Then press Mix.',
     hint: 'Add a little at a time and watch the balance. You can try again as often as you like.',
   },
   difficulty: 'normal',
@@ -101,8 +102,7 @@ export class RatioMixerGame extends MiniGameScene {
     const verdict = judge(this.mix, this.miniInit.difficulty);
     if (verdict === 'balanced') {
       this.say(
-        'It balances! In this game a 2 : 5 mix keeps the pull and the push even. ' +
-          'The real mix is close to 2 : 5 too (Planck, 2018), but the real universe is not balanced: the push is winning.',
+        'It balances! In this game, 2 dark matter to 5 dark energy keeps the pull and the push even.',
       );
       this.win();
       this.setDisabled(true);
