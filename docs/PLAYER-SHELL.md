@@ -29,6 +29,6 @@ The Chapters list on the Title unlocks chapters after an ending. Replaying a cha
 
 ## Known limits
 
-- A reduced-motion change applies to a running canvas scene from its next start. PlanetStage has a `setReducedMotion` method for live changes, but nothing calls it yet (planned, with T-0060).
+- A reduced-motion change applies live on the Title: the planet (`PlanetStage.setReducedMotion`) and the title pulse follow the setting or the OS preference at once. A running chapter canvas scene still picks it up from its next start.
 - Music has no effect yet (planned, T-0042).
 - The in-browser check (Escape, Settings, Huge, Exit to title, Continue) is a human check.

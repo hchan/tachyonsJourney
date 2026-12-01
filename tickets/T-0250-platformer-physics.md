@@ -2,7 +2,7 @@
 id: T-0250
 title: Platformer physics (pure)
 kind: feature
-status: ready
+status: done
 chapter: none
 size: M
 model: sonnet

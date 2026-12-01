@@ -71,12 +71,14 @@ function makeGame(canvasWidth: number) {
     }),
   });
   const active: unknown[] = [];
+  const all: unknown[] = [];
   return {
     scale,
     events: new Emitter(),
     canvas: { getBoundingClientRect: () => ({ width: canvasWidth }) },
-    scene: { getScenes: () => active },
+    scene: { getScenes: (activeOnly?: boolean) => (activeOnly ? active : all) },
     active,
+    all,
   };
 }
 
@@ -85,17 +87,26 @@ function makeScene(game: ReturnType<typeof makeGame>) {
   const scene = {
     game,
     scale: game.scale,
-    sys: { events, game },
+    paused: false,
+    sys: {
+      events,
+      game,
+      isActive: () => game.active.includes(scene),
+      isPaused: () => scene.paused,
+      isSleeping: () => false,
+    },
     cameras: { main: { zoom: 1, setZoom: vi.fn(), centerOn: vi.fn() } },
     start() {
       // Phaser rebuilds the cameras at zoom 1 before the START event reaches plugins.
       scene.cameras.main = { zoom: 1, setZoom: vi.fn(function (this: { zoom: number }, z: number) { this.zoom = z; }), centerOn: vi.fn() };
       game.active.push(scene);
+      if (!game.all.includes(scene)) game.all.push(scene);
       events.emit('start');
       events.emit('create');
     },
     stop() {
       game.active.splice(game.active.indexOf(scene), 1);
+      game.all.splice(game.all.indexOf(scene), 1);
       events.emit('shutdown');
     },
   };
@@ -135,6 +146,23 @@ describe('RenderScalePlugin restarts', () => {
     game.scale.emit('resize');
     expect(a.scene.cameras.main.zoom).toBe(1);
     expect(game.scale.setGameSize).toHaveBeenCalled();
+  });
+
+  it('zooms a paused scene on resize so the camera is right after resume', () => {
+    const game = makeGame(1280);
+    const { scene } = makeScene(game);
+    new RenderScalePlugin(scene as never, {} as never, 'renderScale').boot();
+    scene.start();
+    expect(scene.cameras.main.zoom).toBe(2);
+    // Pause: the scene leaves the running list but stays registered.
+    game.active.splice(game.active.indexOf(scene), 1);
+    scene.paused = true;
+    (game.canvas as { getBoundingClientRect: () => { width: number } }).getBoundingClientRect = () => ({ width: 640 });
+    game.scale.emit('resize');
+    // Resume: no further event is needed.
+    scene.paused = false;
+    game.active.push(scene);
+    expect(scene.cameras.main.zoom).toBe(1);
   });
 
   it('removes scene listeners on destroy and the game listener on game destroy', () => {

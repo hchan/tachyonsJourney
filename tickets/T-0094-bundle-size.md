@@ -2,7 +2,7 @@
 id: T-0094
 title: Split vendor chunks and enforce per-chunk size budgets
 kind: task
-status: ready
+status: done
 chapter: none
 parent: T-0090
 size: M

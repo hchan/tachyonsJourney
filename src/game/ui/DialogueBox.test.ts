@@ -42,4 +42,22 @@ describe('DialogueBox', () => {
     box.destroy();
     expect(parent.kids).toHaveLength(0);
   });
+
+  it('shows display names and hides the narrator label', () => {
+    const mk = (speaker: string, text: string) => {
+      const doc = { createElement: () => new FakeEl(doc) };
+      const parent = new FakeEl(doc);
+      const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
+      box.show([{ speaker, text }] as never);
+      const kids = (box.element as unknown as FakeEl).kids as [FakeEl, FakeEl];
+      return kids;
+    };
+    const [girlLabel, girlLive] = mk('girl-tachyon', 'Hey you!!');
+    expect(girlLabel.textContent).toBe('Girl Tachyon');
+    expect(girlLive.textContent).toBe('Girl Tachyon: Hey you!!');
+    const [narLabel, narLive] = mk('narrator', 'Once upon a time.');
+    expect(narLabel.textContent).toBe('');
+    expect(narLabel.style.display).toBe('none');
+    expect(narLive.textContent).toBe('Once upon a time.');
+  });
 });
