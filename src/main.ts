@@ -6,6 +6,7 @@ import { connectSynth } from './game/audio/connectSynth';
 import type { AudioContextLike } from './game/audio/SynthHost';
 import { browserCanRender, createBootGuard } from './game/bootGuard';
 import { createShell } from './game/shell';
+import { uiRootFor } from './game/ui/uiRoot';
 import { MINIGAME_SCENES } from './game/scenes/minigameMap';
 import { SceneKey } from './game/scenes/keys';
 import { LAZY_SCENE_LOADERS, lazySceneRunner } from './game/scenes/lazyScenes';
@@ -66,7 +67,9 @@ const shell = createShell({ doc: document, win: window, game, director });
 const audio = connectSynth({
   win: window,
   game,
+  doc: document,
   director,
+  captions: { doc: document, parent: uiRootFor(game).el },
   // The real AudioContext fits the host's narrow slice; its event typing is wider.
   createContext: () => new window.AudioContext() as unknown as AudioContextLike,
 });

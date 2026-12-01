@@ -1,26 +1,28 @@
 # Mini-game plan
 
-Scope: which scene plays each chapter's mini-game, which ticket builds it, how it is wired, and the build order. Source: chapter data in `src/story/chapters/`, [CHAPTERS.md](CHAPTERS.md), tickets T-0046..T-0054 and T-0080..T-0089. Status: ch03, ch08 and ch12 are wired to their scenes by T-0252 (alongside the other wired chapters); chapters without a wired scene run `PlaceholderMiniGame`, so the whole 1-12 path is already playable (the walkthrough test checks this). Everything else here is `(planned)`.
+Scope: which scene plays each chapter's mini-game, which ticket builds it, how it is wired, and the build order. Source: chapter data in `src/story/chapters/`, [CHAPTERS.md](CHAPTERS.md), tickets T-0046..T-0054 and T-0080..T-0089. Status: every chapter except ch10 is wired to its own scene in `src/game/scenes/minigameMap.ts` (`MINIGAME_SCENES`), and `src/game/scenes/lazyScenes.ts` loads each scene class on first use; chapters without a wired scene (ch10) run `PlaceholderMiniGame`, so the whole 1-12 path is already playable (the walkthrough test checks this). Everything else here is `(planned)`.
 
 ## Chapter table
 
 | Chapter | Mini-game id | Family | Scene key | Kit / game ticket | Status |
 |---|---|---|---|---|---|
-| `ch01-she-said-yes` | `ch01.game` | dodge | `minigame-flight` (planned) | T-0047 (kit + ch01 config) | planned |
+| `ch01-she-said-yes` | `ch01.game` | dodge | `minigame-dodge` | T-0047 (kit + ch01 config) | built, wired |
 | `ch02-lost-and-alone` | `ch02.game` | tap-sync | `minigame-fusion` | T-0014 (done); T-0082 moves it onto the base class | built, wired |
 | `ch03-birth-of-gamma-ray` | `ch03.game` | platformer | `minigame-platformer` | T-0050 (kit + ch03 config) | built, wired |
-| `ch04-escape-into-the-vacuum` | `ch04.game` | colour-pick | `minigame-colourpick` (planned) | T-0051 | planned |
-| `ch05-goldilocks-zone` | `ch05.game` | zone-hold | `minigame-zone` (planned) | T-0049 (kit + ch05 config) | planned |
-| `ch06-circle-of-life` | `ch06.game` | timing-ring | `minigame-timing` (planned) | T-0048 | planned |
-| `ch07-a-planet-called-earth` | `ch07.game` | zone-hold | `minigame-zone` (planned) | T-0084 (push mode on T-0049) | planned |
+| `ch04-escape-into-the-vacuum` | `ch04.game` | colour-pick | `minigame-colourpick` | T-0051 | built, wired |
+| `ch05-goldilocks-zone` | `ch05.game` | zone-hold | `minigame-zone` | T-0049 (kit + ch05 config) | built, wired |
+| `ch06-circle-of-life` | `ch06.game` | timing-ring | `minigame-timing` | T-0048 | built, wired |
+| `ch07-a-planet-called-earth` | `ch07.game` | zone-hold | `minigame-zone` | T-0084 (push mode on T-0049) | built, wired |
 | `ch08-dinosaurs-to-mammals` | `ch08.game` | platformer | `minigame-platformer` | T-0085 (sideways config on T-0050) | built, wired |
-| `ch09-smartest-man` | `ch09.game` | ratio-mixer | `minigame-ratio` (planned) | T-0089 (target), then T-0052 | planned |
+| `ch09-smartest-man` | `ch09.game` | ratio-mixer | `minigame-ratio` | T-0089 (target), then T-0052 | built, wired |
 | `ch10-the-runaway-galaxies` | `ch10.game` | placeholder | `minigame-placeholder` | T-0087 (Redshift Ruler), blocked on T-0040 | placeholder |
-| `ch11-war-within-the-universe` | `ch11.game` | dodge | `minigame-flight` (planned) | T-0083 (receding-star config on T-0047) | planned |
+| `ch11-war-within-the-universe` | `ch11.game` | dodge | `minigame-dodge` | T-0083 (receding-star config on T-0047) | built, wired |
 | `ch12-you-found-me` | `ch12.game` | follow-string | `minigame-string` | T-0086 (2D v0), later T-0053 (3D + wormhole) | built, wired |
 | bonus (no chapter) | none | none | `minigame-force` not reserved | T-0054 | idea, not wired |
 
-## Wiring (planned, T-0080)
+## Wiring
+
+Built today: `MINIGAME_SCENES` in `minigameMap.ts` maps each mini-game id to a `SceneKey` (ids not listed use the placeholder), and `LAZY_SCENE_LOADERS` in `lazyScenes.ts` dynamically imports each scene class. The scene folders are `src/game/minigames/<kit>/` (`dodge`, `colourpick`, `zone`, `timing`, `ratio`, `platformer`, `string`, `fusion`) with no `entry.ts` files. The rest of this section is `(planned)`: T-0080 and the `import.meta.glob` catalogue do not exist, and the flight kit is named `dodge` in code.
 
 - T-0080 is the only ticket that edits `src/game/scenes/keys.ts`, `src/game/scenes/registry.ts` and `src/main.ts` for mini-games. It adds every key in the table above at once and replaces the hand-written `{ 'ch02.game': SceneKey.Fusion }` map with `MINIGAME_SCENE_MAP`.
 - `src/game/minigames/catalogue.ts` finds every `src/game/minigames/<kit>/entry.ts` through `import.meta.glob`. Each entry exports `MINIGAME_ENTRY = { sceneKey, scene, miniGameIds }`.
