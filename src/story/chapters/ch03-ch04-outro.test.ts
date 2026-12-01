@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import { ch03 } from './ch03-birth-of-gamma-ray';
+import { ch04 } from './ch04-escape-into-the-vacuum';
+
+describe('ch03 and ch04 outro beats', () => {
+  for (const ch of [ch03, ch04]) {
+    it(`${ch.id} ends with a story beat after the mini-game`, () => {
+      const gameAt = ch.steps.findIndex((s) => s.kind === 'minigame');
+      expect(gameAt).toBeGreaterThanOrEqual(0);
+      expect(gameAt).toBeLessThan(ch.steps.length - 1);
+      const last = ch.steps[ch.steps.length - 1]!;
+      expect(last.kind).toBe('story');
+      if (last.kind !== 'story') return;
+      const beat = ch.beats.find((b) => b.id === last.beatId);
+      expect(beat?.lines.length).toBeGreaterThan(0);
+    });
+  }
+
+  it('ch04 outro marks faster-than-light as a what-if', () => {
+    const last = ch04.steps[ch04.steps.length - 1]!;
+    const beat = ch04.beats.find((b) => last.kind === 'story' && b.id === last.beatId)!;
+    expect(beat.lines.map((l) => l.text).join(' ')).toContain('what-if');
+  });
+});

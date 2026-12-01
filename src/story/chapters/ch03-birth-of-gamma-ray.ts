@@ -12,6 +12,7 @@ export const ch03: Chapter = {
     { kind: 'story', beatId: 'ch03.garry' },
     { kind: 'facts', factIds: ['ch03.fact.gamma', 'ch03.fact.star-core'] },
     { kind: 'minigame', miniGameId: 'ch03.game' },
+    { kind: 'story', beatId: 'ch03.free' },
   ],
   beats: [
     {
@@ -52,6 +53,26 @@ export const ch03: Chapter = {
           id: 'ch03.garry.4',
           speaker: 'narrator',
           text: 'Even with all that energy, this was not an easy task. It would take lots of hard work, and never giving up.',
+        },
+      ],
+    },
+    {
+      id: 'ch03.free',
+      lines: [
+        {
+          id: 'ch03.free.1',
+          speaker: 'narrator',
+          text: 'Garry jumped up to the very last platform. He could almost see outside!',
+        },
+        {
+          id: 'ch03.free.2',
+          speaker: 'garry',
+          text: 'Nearly there ... just one more push!',
+        },
+        {
+          id: 'ch03.free.3',
+          speaker: 'tachyon',
+          text: "You never gave up, Garry. Go on, I'm right behind you!",
         },
       ],
     },
