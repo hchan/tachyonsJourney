@@ -23,12 +23,12 @@ export const ch04: Chapter = {
         {
           id: 'ch04.escape.1',
           speaker: 'narrator',
-          text: 'And so Garry finally did it. He left home! Getting from inside the star out into empty space, the vacuum, took him many thousands of years.',
+          text: 'And so Garry finally did it. He left home! Getting out of the star into empty space, the vacuum, took him thousands of years.',
         },
         {
           id: 'ch04.escape.2',
           speaker: 'narrator',
-          text: 'Garry was a changed particle. On his long way out, he had shared most of his energy with the star around him. Now he was a particle of green light.',
+          text: 'Garry was changed. On his long way out, he shared most of his energy with the star. Now he was a packet of green light.',
         },
         {
           id: 'ch04.escape.3',
@@ -52,7 +52,7 @@ export const ch04: Chapter = {
           speaker: 'garry',
           text: "I hear there's a planet just a few minutes away from here. Let's go!",
         },
-        { id: 'ch04.cheer.5', speaker: 'garry', text: 'Try to keep up if you can! ;)' },
+        { id: 'ch04.cheer.5', speaker: 'garry', text: 'Try to keep up if you can!' },
         {
           id: 'ch04.cheer.6',
           speaker: 'narrator',
@@ -86,7 +86,7 @@ export const ch04: Chapter = {
     family: 'colour-pick',
     mission: 'Find Garry among all the other particles that escaped the star.',
     howToPlay: 'Pick Garry out by his colour: green.',
-    hint: 'Look for the soft green glow.',
+    hint: 'Try again, and look for the soft green glow.',
   },
   art: { backdrop: 'galaxies', props: [], cast: ['tachyon', 'garry-green'] },
 };

@@ -35,7 +35,7 @@ export const ch02: Chapter = {
       lines: [
         { id: 'ch02.wedding.1', speaker: 'harry', text: 'Coming through!' },
         { id: 'ch02.wedding.2', speaker: 'helen', text: 'Yipeeee!' },
-        { id: 'ch02.wedding.3', speaker: 'tachyon', text: '??' },
+        { id: 'ch02.wedding.3', speaker: 'tachyon', text: 'Wait, what?' },
         { id: 'ch02.wedding.4', speaker: 'tachyon', text: 'Where are you going?' },
         {
           id: 'ch02.wedding.5',
@@ -73,7 +73,7 @@ export const ch02: Chapter = {
     mission: 'Help Harry and Helen "fuse" at their wedding.',
     howToPlay:
       'To fuse is to squeeze two atom centres together into one. Harry is slower. Tap him first, then Helen a moment later, so they meet in the middle.',
-    hint: 'Harry is slower. Tap him first, then Helen a moment later.',
+    hint: 'Try again: tap slow Harry first, then Helen a moment later.',
   },
   art: { backdrop: 'nebula', props: [], cast: ['tachyon', 'harry', 'helen'] },
 };

@@ -337,3 +337,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added the seeded, never-stuck Star Kitchen fusion rules (H to heavy hydrogen to helium-3 to helium-4) with a gentle goal of 1. (T-0449)
 - Chapters 6, 8 and 9 read a little tighter, with shorter lines and fact cards and the same science. (T-0437)
 - Chapters 11 and 12 story text now follows the story style lint (shorter lines and facts, no shouted words). (T-0438)
+- Chapters 2-4 text now follows the story style rules (retry cues in hints, no ?? or winks, shorter lines). (T-0436)
