@@ -2,7 +2,7 @@
 id: T-0078
 title: Wire the player shell in main.ts: settings on boot, pause menu in every scene, docs
 kind: feature
-status: draft
+status: review
 chapter: none
 parent: T-0070
 size: M

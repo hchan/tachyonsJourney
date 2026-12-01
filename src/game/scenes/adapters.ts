@@ -15,5 +15,7 @@ export function closeTitleOnStart(runner: SceneRunner, isRunning: (key: SceneKey
     stop(key) {
       runner.stop(key);
     },
+    pause: runner.pause ? (key) => runner.pause?.(key) : undefined,
+    resume: runner.resume ? (key) => runner.resume?.(key) : undefined,
   };
 }

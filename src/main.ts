@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Director } from './game/Director';
 import { closeTitleOnStart } from './game/scenes/adapters';
+import { createShell } from './game/shell';
 import { MINIGAME_SCENES } from './game/scenes/minigameMap';
 import { PHASE1_SCENES } from './game/scenes/registry';
 import { CHAPTERS } from './story/chapters/index';
@@ -20,13 +21,20 @@ const game = new Phaser.Game({
 const director = new Director(
   CHAPTERS,
   closeTitleOnStart(
-    { start: (key, data) => game.scene.start(key, data), stop: (key) => game.scene.stop(key) },
+    { start: (key, data) => game.scene.start(key, data), stop: (key) => game.scene.stop(key),
+      pause: (key) => game.scene.pause(key),
+      resume: (key) => game.scene.resume(key),
+    },
     (key) => game.scene.isActive(key) || game.scene.isPaused(key),
   ),
   window.localStorage,
   { miniGameScenes: MINIGAME_SCENES },
 );
 game.registry.set('director', director);
+
+// Settings, pause menu and registry flags, wired once outside any scene.
+const shell = createShell({ doc: document, win: window, game, director });
+game.events.once(Phaser.Core.Events.DESTROY, () => shell.destroy());
 
 // Dev shortcut: ?scene=fusion jumps straight to the fusion mini-game after preload.
 const target = new URLSearchParams(window.location.search).get('scene');

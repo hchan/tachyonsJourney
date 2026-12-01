@@ -1,0 +1,228 @@
+import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_SETTINGS } from '../core/contracts';
+import type { Settings } from '../story/types';
+import { createShell, type ShellDirector, type ShellGame } from './shell';
+
+// Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
+type Fn = (e: unknown) => void;
+
+class FakeEl {
+  attrs: Record<string, string> = {};
+  style: Record<string, string> = {};
+  kids: FakeEl[] = [];
+  parent: FakeEl | null = null;
+  listeners = new Map<string, Set<Fn>>();
+  type = '';
+  hidden = false;
+  own = '';
+  constructor(
+    public tag: string,
+    public doc: FakeDoc,
+  ) {}
+  get tagName(): string {
+    return this.tag.toUpperCase();
+  }
+  get textContent(): string {
+    return this.own + this.kids.map((k) => k.textContent).join('');
+  }
+  set textContent(v: string) {
+    this.own = v;
+  }
+  setAttribute(k: string, v: string): void {
+    this.attrs[k] = v;
+  }
+  removeAttribute(k: string): void {
+    delete this.attrs[k];
+  }
+  appendChild(c: FakeEl): FakeEl {
+    c.parent = this;
+    this.kids.push(c);
+    return c;
+  }
+  contains(n: FakeEl): boolean {
+    return this.all().includes(n);
+  }
+  remove(): void {
+    if (!this.parent) return;
+    this.parent.kids = this.parent.kids.filter((k) => k !== this);
+    this.parent = null;
+  }
+  addEventListener(t: string, f: Fn): void {
+    if (!this.listeners.has(t)) this.listeners.set(t, new Set());
+    this.listeners.get(t)?.add(f);
+  }
+  removeEventListener(t: string, f: Fn): void {
+    this.listeners.get(t)?.delete(f);
+  }
+  dispatch(t: string, e: object = {}): void {
+    for (const f of [...(this.listeners.get(t) ?? [])]) f({ preventDefault() {}, ...e });
+  }
+  focus(): void {
+    this.doc.activeElement = this;
+  }
+  all(): FakeEl[] {
+    return [this, ...this.kids.flatMap((k) => k.all())];
+  }
+  count(): number {
+    return [...this.listeners.values()].reduce((n, s) => n + s.size, 0);
+  }
+}
+
+class FakeDoc extends FakeEl {
+  activeElement: FakeEl | null = null;
+  documentElement = new FakeEl('html', null as unknown as FakeDoc);
+  body = new FakeEl('body', null as unknown as FakeDoc);
+  constructor() {
+    super('#document', null as unknown as FakeDoc);
+    this.doc = this;
+  }
+  createElement(tag: string): FakeEl {
+    return new FakeEl(tag, this);
+  }
+}
+
+
+function setup(opts: { os?: boolean; titleActive?: boolean } = {}) {
+  const doc = new FakeDoc();
+  const parent = doc.createElement('div');
+  const registry = new Map<string, unknown>();
+  const titleHandlers = new Map<string, Set<() => void>>();
+  const titleEvents = {
+    on: (e: string, f: () => void) => {
+      if (!titleHandlers.has(e)) titleHandlers.set(e, new Set());
+      titleHandlers.get(e)?.add(f);
+    },
+    off: (e: string, f: () => void) => void titleHandlers.get(e)?.delete(f),
+  };
+  const emit = (e: string): void => {
+    for (const f of [...(titleHandlers.get(e) ?? [])]) f();
+  };
+  const game: ShellGame = {
+    canvas: { parentElement: parent as unknown as HTMLElement },
+    registry: { set: (k, v) => void registry.set(k, v) },
+    scene: { getScene: () => ({ events: titleEvents }), isActive: () => opts.titleActive === true },
+  };
+  let settings: Settings = { ...DEFAULT_SETTINGS };
+  const listeners = new Set<(s: Settings) => void>();
+  const director = {
+    get state() {
+      return { settings };
+    },
+    updateSettings: vi.fn((patch: Partial<Settings>) => {
+      settings = { ...settings, ...patch };
+      for (const f of [...listeners]) f(settings);
+    }),
+    onSettingsChange: (fn: (s: Settings) => void) => {
+      listeners.add(fn);
+      return () => void listeners.delete(fn);
+    },
+    pause: vi.fn(),
+    resume: vi.fn(),
+    exitToTitle: vi.fn(),
+  } satisfies ShellDirector;
+  let osFn: ((e: { matches: boolean }) => void) | null = null;
+  let os = opts.os === true;
+  const win = {
+    matchMedia: () => ({
+      get matches() {
+        return os;
+      },
+      addEventListener: (_t: string, f: (e: { matches: boolean }) => void) => {
+        osFn = f;
+      },
+      removeEventListener: () => {
+        osFn = null;
+      },
+    }),
+  };
+  const shell = createShell({
+    doc: doc as unknown as Document,
+    win: win as unknown as Window,
+    game,
+    director,
+  });
+  const btn = (t: string): FakeEl => {
+    const b = parent.all().find((e) => e.tag === 'button' && e.own === t);
+    if (!b) throw new Error(t);
+    return b;
+  };
+  return {
+    doc, parent, registry, director, shell, btn, emit, listeners, titleHandlers,
+    setOs: (v: boolean) => {
+      os = v;
+      osFn?.({ matches: v });
+    },
+    osListening: () => osFn !== null,
+    setSettings: (s: Settings) => {
+      settings = s;
+    },
+  };
+}
+
+describe('createShell', () => {
+  it('applies settings and the registry flags on boot', () => {
+    const s = setup();
+    expect(s.doc.documentElement.attrs['data-text-size']).toBe('normal');
+    expect(s.registry.get('reducedMotion')).toBe(false);
+    expect(s.registry.get('musicOn')).toBe(true);
+  });
+
+  it('re-applies on a Director settings change', () => {
+    const s = setup();
+    s.director.updateSettings({ textSize: 'huge', reducedMotion: true, musicOn: false });
+    expect(s.doc.documentElement.attrs['data-text-size']).toBe('huge');
+    expect(s.registry.get('reducedMotion')).toBe(true);
+    expect(s.registry.get('musicOn')).toBe(false);
+  });
+
+  it('re-applies when the OS reduced-motion preference changes', () => {
+    const s = setup();
+    expect(s.registry.get('reducedMotion')).toBe(false);
+    s.setOs(true);
+    expect(s.registry.get('reducedMotion')).toBe(true);
+    expect(s.doc.documentElement.attrs['data-reduced-motion']).toBe('true');
+  });
+
+  it('Menu pauses once; Exit then Yes goes to the title', () => {
+    const s = setup();
+    s.btn('Menu').dispatch('click');
+    expect(s.director.pause).toHaveBeenCalledTimes(1);
+    s.btn('Exit to title').dispatch('click');
+    s.btn('Yes, go back').dispatch('click');
+    expect(s.director.exitToTitle).toHaveBeenCalledTimes(1);
+  });
+
+  it('Settings opens the panel, and a choice reaches the Director', () => {
+    const s = setup();
+    s.btn('Menu').dispatch('click');
+    s.btn('Settings').dispatch('click');
+    const label = s.parent.all().find((e) => e.tag === 'label' && e.textContent.startsWith('Huge'));
+    const radio = label?.kids.find((k) => k.tag === 'input') as (FakeEl & { checked?: boolean }) | undefined;
+    if (!radio) throw new Error('Huge radio');
+    radio.checked = true;
+    radio.dispatch('change');
+    expect(s.director.updateSettings).toHaveBeenCalledWith({ textSize: 'huge' });
+    expect(s.doc.documentElement.attrs['data-text-size']).toBe('huge');
+  });
+
+  it('hides the Menu button while Title is active and shows it otherwise', () => {
+    const s = setup({ titleActive: true });
+    expect(s.btn('Menu').hidden).toBe(true);
+    s.emit('shutdown');
+    expect(s.btn('Menu').hidden).toBe(false);
+    s.emit('create');
+    expect(s.btn('Menu').hidden).toBe(true);
+  });
+
+  it('destroy leaves no listeners and no nodes', () => {
+    const s = setup();
+    s.btn('Menu').dispatch('click');
+    s.btn('Settings').dispatch('click');
+    s.shell.destroy();
+    expect(s.listeners.size).toBe(0);
+    expect(s.osListening()).toBe(false);
+    for (const set of s.titleHandlers.values()) expect(set.size).toBe(0);
+    expect(s.parent.kids).toHaveLength(0);
+    expect(s.doc.count()).toBe(0);
+  });
+});
