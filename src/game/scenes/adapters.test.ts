@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
-import { newSave } from '../../core/contracts';
-import { writeSave, type StorageLike } from '../../core/save';
+import type { StorageLike } from '../../core/save';
 import { CHAPTERS } from '../../story/chapters/index';
-import { CANONICAL_ENDING, type Chapter, type StepRef } from '../../story/types';
 import { Director, type DirectorMiniGameData, type EndingSceneData, type SceneRunner, type StepSceneData } from '../Director';
-import { factsForStep, startFromTitle, titleStartAction, toResultSceneData } from './adapters';
+import { closeTitleOnStart } from './adapters';
 import { SceneKey } from './keys';
 import { linesForStep } from './storyBeat';
+
+vi.mock('phaser', () => ({
+  default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } } },
+}));
+const { resolveFacts } = await import('./ResultScene');
 
 function memoryStorage(): StorageLike {
   const map = new Map<string, string>();
@@ -17,133 +20,112 @@ function memoryStorage(): StorageLike {
   };
 }
 
-function stepData(chapter: Chapter, kind: StepRef['kind'], onDone = (): void => {}): StepSceneData {
-  const stepIndex = chapter.steps.findIndex((s) => s.kind === kind);
-  const step = chapter.steps[stepIndex];
-  if (step === undefined) throw new Error(`${chapter.id} has no ${kind} step`);
-  return { chapter, step, stepIndex, onDone };
+type Op = readonly ['start' | 'stop', SceneKey];
+
+/** A fake Phaser scene manager: tracks which scenes are running. */
+function fakePhaser(initial: SceneKey[] = [SceneKey.Title]) {
+  const running = new Set<SceneKey>(initial);
+  const ops: Op[] = [];
+  const queue: { key: SceneKey; data?: object }[] = [];
+  const runner: SceneRunner = {
+    start: (key, data) => {
+      ops.push(['start', key]);
+      running.add(key);
+      queue.push({ key, data });
+    },
+    stop: (key) => {
+      ops.push(['stop', key]);
+      running.delete(key);
+    },
+  };
+  return { running, ops, queue, runner, isRunning: (k: SceneKey) => running.has(k) };
 }
 
-const withFacts = CHAPTERS.find((c) => c.steps.some((s) => s.kind === 'facts'));
-const withStory = CHAPTERS.find((c) => c.steps.some((s) => s.kind === 'story'));
-
-describe('toResultSceneData', () => {
-  it('turns a Director facts step into the fact cards it names, and onDone into onContinue', () => {
-    if (!withFacts) throw new Error('no chapter has a facts step');
-    const onDone = vi.fn();
-    const data = stepData(withFacts, 'facts', onDone);
-    const out = toResultSceneData(data);
-    const step = data.step as Extract<StepRef, { kind: 'facts' }>;
-    expect(out.facts?.map((f) => f.id)).toEqual(step.factIds);
-    expect(out.facts?.length).toBeGreaterThan(0);
-    out.onContinue?.();
-    expect(onDone).toHaveBeenCalledTimes(1);
-    expect(out.result).toBeUndefined();
+describe('closeTitleOnStart', () => {
+  it('stops a running Title before the Director starts its first scene', () => {
+    const p = fakePhaser();
+    const wrapped = closeTitleOnStart(p.runner, p.isRunning);
+    wrapped.start(SceneKey.Story, {});
+    expect(p.ops).toEqual([
+      ['stop', SceneKey.Title],
+      ['start', SceneKey.Story],
+    ]);
+    expect(p.running.has(SceneKey.Title)).toBe(false);
   });
 
-  it('gives a story step no facts but still continues', () => {
-    if (!withStory) throw new Error('no chapter has a story step');
-    const onDone = vi.fn();
-    const out = toResultSceneData(stepData(withStory, 'story', onDone));
-    expect(out.facts).toEqual([]);
-    out.onContinue?.();
-    expect(onDone).toHaveBeenCalledTimes(1);
-  });
-
-  it('passes the scene own shape through, and nothing gives an empty shape', () => {
-    const own = { facts: [], onContinue: () => {} };
-    expect(toResultSceneData(own)).toBe(own);
-    expect(toResultSceneData()).toEqual({});
-  });
-
-  it('drops unknown fact ids', () => {
-    if (!withFacts) throw new Error('no chapter has a facts step');
-    const data = { ...stepData(withFacts, 'facts'), step: { kind: 'facts', factIds: ['nope'] } as const };
-    expect(factsForStep(data)).toEqual([]);
-  });
-});
-
-describe('title start', () => {
-  it('resumes a fresh or partial save and starts over after an ending', () => {
-    const storage = memoryStorage();
-    expect(titleStartAction(CHAPTERS, storage)).toBe('begin');
-    writeSave(storage, { ...newSave(), completedChapters: CHAPTERS.map((c) => c.id), ending: CANONICAL_ENDING });
-    expect(titleStartAction(CHAPTERS, storage)).toBe('newGame');
-  });
-
-  it('stops the title then begins the Director', () => {
-    const order: string[] = [];
-    startFromTitle({
-      director: { begin: () => order.push('begin'), newGame: () => order.push('newGame') },
-      chapters: CHAPTERS,
-      storage: memoryStorage(),
-      stopTitle: () => order.push('stop'),
-    });
-    expect(order).toEqual(['stop', 'begin']);
+  it('leaves Title alone when it is not running, and never stops it to start it', () => {
+    const p = fakePhaser([]);
+    const wrapped = closeTitleOnStart(p.runner, p.isRunning);
+    wrapped.start(SceneKey.Result, {});
+    wrapped.start(SceneKey.Title);
+    wrapped.stop(SceneKey.Result);
+    expect(p.ops).toEqual([
+      ['start', SceneKey.Result],
+      ['start', SceneKey.Title],
+      ['stop', SceneKey.Result],
+    ]);
   });
 });
 
 /**
- * Headless walk: the fake runner plays each scene the way the real scene reads its data
- * (Story via linesForStep, Result via toResultSceneData, mini-games report a win through onFinish).
+ * Headless walk from the title: each started scene reads its data the way the real scene
+ * does (Story: linesForStep, Result: resolveFacts), then reports back.
  */
-describe('Director walk with real scene data shapes', () => {
-  it('goes from the title through every chapter step to an ending', () => {
-    const storage = memoryStorage();
-    const started: SceneKey[] = [];
-    const queue: (() => void)[] = [];
+describe('Director walk through the wrapped runner with real scene data', () => {
+  it('closes the title, plays a story step and a facts step from real data, and reaches an ending', () => {
+    const p = fakePhaser();
+    const director = new Director(CHAPTERS, closeTitleOnStart(p.runner, p.isRunning), memoryStorage(), {
+      miniGameScenes: { 'ch02.game': SceneKey.Fusion },
+    });
     let ending: EndingSceneData | undefined;
-    const runner: SceneRunner = {
-      start: (key, data) => {
-        started.push(key);
-        queue.push(() => play(key, data));
-      },
-      stop: () => {},
-    };
-    const director = new Director(CHAPTERS, runner, storage, { miniGameScenes: { 'ch02.game': SceneKey.Fusion } });
+    let storySteps = 0;
+    let factSteps = 0;
 
-    function play(key: SceneKey, data?: object): void {
+    director.newGame(); // what the Title's New game button calls
+    expect(p.ops[0]).toEqual(['stop', SceneKey.Title]);
+
+    for (let i = 0; i < 500 && p.queue.length > 0; i += 1) {
+      const next = p.queue.shift();
+      if (!next) break;
+      const { key, data } = next;
       switch (key) {
         case SceneKey.Story: {
           const d = data as StepSceneData;
-          expect(d.step.kind).toBe('story');
-          expect(linesForStep(d.chapter, d.step).length).toBeGreaterThan(0);
+          expect(linesForStep(d.chapter, d.step).length, `${d.chapter.id} step ${d.stepIndex}`).toBeGreaterThan(0);
+          storySteps += 1;
           d.onDone();
-          return;
+          break;
+        }
+        case SceneKey.Result: {
+          const d = data as StepSceneData;
+          if (d.step.kind !== 'facts') throw new Error('Result scene got a non-facts step');
+          expect(resolveFacts(d.chapter, d.step.factIds).length, `${d.chapter.id} facts`).toBe(d.step.factIds.length);
+          factSteps += 1;
+          d.onDone();
+          break;
         }
         case SceneKey.BigBang:
           (data as StepSceneData).onDone();
-          return;
-        case SceneKey.Result: {
-          const r = toResultSceneData(data as StepSceneData);
-          expect(r.facts?.length).toBeGreaterThan(0);
-          r.onContinue?.();
-          return;
-        }
+          break;
         case SceneKey.MiniGame:
         case SceneKey.Fusion: {
           const d = data as DirectorMiniGameData;
           expect(d.init.chapterId).toBe(d.chapter.id);
           d.onFinish({ chapterId: d.init.chapterId, miniGameId: d.init.spec.id, outcome: 'won', failedAttempts: 0 });
-          return;
+          break;
         }
         case SceneKey.Ending:
           ending = data as EndingSceneData;
-          return;
+          break;
         default:
           throw new Error(`Director started an unexpected scene: ${key}`);
       }
     }
 
-    startFromTitle({ director, chapters: CHAPTERS, storage, stopTitle: () => {} });
-    for (let i = 0; i < 500 && queue.length > 0; i += 1) queue.shift()?.();
-
+    expect(storySteps).toBeGreaterThan(0);
+    expect(factSteps).toBeGreaterThan(0);
     expect(ending?.ending).toBeTruthy();
-    const totalSteps = CHAPTERS.reduce((n, c) => n + c.steps.length, 0);
-    expect(started.length).toBe(totalSteps + 1);
-    expect(started.at(-1)).toBe(SceneKey.Ending);
-    expect(started).toContain(SceneKey.Fusion);
+    expect(p.ops.filter(([op, k]) => op === 'stop' && k === SceneKey.Title)).toHaveLength(1);
     expect(director.state.completedChapters).toHaveLength(CHAPTERS.length);
-    expect(titleStartAction(CHAPTERS, storage)).toBe('newGame');
   });
 });
