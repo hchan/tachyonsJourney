@@ -307,3 +307,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A failing resource dispose no longer leaks the rest of a 3D stage or the renderer; errors are rethrown together afterwards. (T-0415)
 - The String game now has a gentler setting that loses less speed off the string and pulls Tachyon back faster. (T-0410)
 - The contrast test now also checks the Fact book, pause, chapter select, credits and confirm panels, the sound caption and the mini-game overlays at 4.5:1. (T-0414)
+- The Big Freeze, Big Crunch, Big Rip and No End endings now have full, kind epilogues with honest science notes. (T-0411)

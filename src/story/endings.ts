@@ -3,8 +3,7 @@ import type { EndingId, FactTag } from './types';
 
 /**
  * Typed data for the five endings (T-0027). Pure: no phaser, three or DOM.
- * Only `phase-transition` is fully written. The other four are short, kind
- * placeholders (`status: 'draft'`) until the epilogue cards land (T-0055).
+ * All five endings are written (T-0411): short, kind epilogues for ages 9-13.
  * Every ending is a story, so every one carries the `what-if` tag.
  */
 export interface Ending {
@@ -36,46 +35,54 @@ export const ENDINGS: Readonly<Record<EndingId, Ending>> = {
   'big-freeze': {
     id: 'big-freeze',
     title: 'The Big Freeze',
-    status: 'draft',
+    status: 'written',
     tag: 'what-if',
     lines: [
-      'The universe kept stretching, and the stars glowed softly, one by one, until they rested.',
-      'Tachyon drifted through the quiet and remembered every friend.',
+      'The universe kept stretching, and it grew wider and wider.',
+      'One by one, the stars glowed softly and rested, like lanterns at the end of a party.',
+      'Tachyon drifted through the quiet and remembered every friend: Garry, Tera, and all the rest.',
+      'The quiet was calm and gentle, and every memory glowed like a little star of its own.',
     ],
     note: 'Scientists think a slow Big Freeze is the most likely ending. Still, this story is a what-if, and nobody knows for sure.',
   },
   'big-crunch': {
     id: 'big-crunch',
     title: 'The Big Crunch',
-    status: 'draft',
+    status: 'written',
     tag: 'what-if',
     lines: [
       'In this what-if, the universe slowly stopped stretching and began to gather together again.',
-      'Tachyon smiled, ready for a fresh start.',
+      'Galaxies drifted closer, like friends coming home after a long trip.',
+      'Tachyon watched them come, and he smiled.',
+      'Everything he loved was gathering in one place, ready for a fresh start.',
     ],
-    note: 'A what-if. Scientists do not expect this to happen.',
+    note: 'A what-if. Most scientists do not expect this to happen. Measurements today suggest the universe will keep stretching.',
   },
   'big-rip': {
     id: 'big-rip',
     title: 'The Big Rip',
-    status: 'draft',
+    status: 'written',
     tag: 'what-if',
     lines: [
-      'In this what-if, space stretched faster and faster until even galaxies and stars gently came apart.',
-      'Tachyon waved to them all and kept on exploring.',
+      'In this what-if, space stretched faster and faster, until even the galaxies came gently apart.',
+      'The stars let go of each other, like dandelion seeds drifting on the wind.',
+      'Tachyon waved to every one of them and said thank you.',
+      'Then he kept on exploring, because he was a traveller at heart.',
     ],
-    note: 'A what-if. Most scientists think this is unlikely.',
+    note: 'A what-if. Most scientists think this is unlikely. It would need dark energy to grow stronger over time. So far, measurements have not shown that.',
   },
   'no-end': {
     id: 'no-end',
     title: 'No End to the Universe',
-    status: 'draft',
+    status: 'written',
     tag: 'what-if',
     lines: [
       'In this what-if, the universe simply keeps going, with new stars and new friends always on the way.',
-      'Tachyon kept travelling, and the journey never had to end.',
+      'Tachyon kept travelling, and every corner of space had something new to show him.',
+      'Sometimes he found a friend. Sometimes he made one.',
+      'The journey never had to end.',
     ],
-    note: 'A what-if about a universe with no ending.',
+    note: 'A what-if. The universe may well go on forever, but scientists think new stars will stop being born one day, very far in the future, when the gas to make them runs out.',
   },
 };
 
