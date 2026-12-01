@@ -71,3 +71,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - GLB loader review fixes
 - Release asset gate: only cleared assets ship
 - Privacy page and page meta
+- 3D canvas 30 fps cap and occlusion pause
