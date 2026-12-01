@@ -33,9 +33,6 @@ vi.mock('../ui/DialogueBox', () => ({
   },
 }));
 
-const mountStoryStage = vi.fn<(req: unknown) => Promise<unknown>>(async () => undefined);
-vi.mock('./storyStage', () => ({ mountStoryStage: (req: unknown) => mountStoryStage(req) }));
-
 const { StoryScene } = await import('./StoryScene');
 const { linesForStep, starField } = await import('./storyBeat');
 
@@ -62,9 +59,7 @@ describe('starField', () => {
 });
 
 function makeScene() {
-  const scene = new StoryScene() as unknown as Record<string, unknown> & {
-    create(d: unknown): void;
-  };
+  const scene = new StoryScene() as unknown as Record<string, unknown> & { create(d: unknown): void };
   const circle = { destroy: vi.fn() };
   const killAll = vi.fn();
   const tweenAdd = vi.fn();
@@ -82,27 +77,10 @@ function makeScene() {
       if (i >= 0) listeners.splice(i, 1);
     },
   };
-  const emit = (value: boolean) =>
-    listeners.slice().forEach((l) => l.f.call(l.c, {}, value, undefined));
-  scene['registry'] = {
-    get: (k: string) => (k === 'reducedMotion' ? true : undefined),
-    events: regEvents,
-  };
-  scene['events'] = {
-    once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
-    off: () => undefined,
-  };
-  const bg = scene['cameras'] as { main: { setBackgroundColor: ReturnType<typeof vi.fn> } };
-  return {
-    scene,
-    bg: bg.main.setBackgroundColor,
-    listeners,
-    emit,
-    circle,
-    killAll,
-    tweenAdd,
-    shutdown: () => shutdown?.(),
-  };
+  const emit = (value: boolean) => listeners.slice().forEach((l) => l.f.call(l.c, {}, value, undefined));
+  scene['registry'] = { get: (k: string) => (k === 'reducedMotion' ? true : undefined), events: regEvents };
+  scene['events'] = { once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)) };
+  return { scene, listeners, emit, circle, killAll, tweenAdd, shutdown: () => shutdown?.() };
 }
 
 describe('StoryScene', () => {
@@ -155,182 +133,5 @@ describe('StoryScene', () => {
     const onDone = vi.fn();
     s.scene.create({ chapter, step: { kind: 'story', beatId: 'zzz' }, stepIndex: 0, onDone });
     expect(boxes.at(-1)!.shown).toEqual([]);
-  });
-
-  it('paints the opaque background only on fallback, and mounts the stage otherwise', async () => {
-    const step: StepRef = { kind: 'story', beatId: 'b' };
-    const art = { backdrop: 'x' };
-    const withArt = { ...chapter, art } as unknown as Chapter;
-
-    const fb = makeScene();
-    mountStoryStage.mockResolvedValueOnce(undefined);
-    fb.scene.create({ chapter: withArt, step, stepIndex: 0, onDone: vi.fn() });
-    expect(fb.bg).not.toHaveBeenCalled();
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(fb.bg).toHaveBeenCalledOnce();
-    expect(mountStoryStage.mock.calls.at(-1)![0]).toMatchObject({ art, reducedMotion: true });
-
-    const ok = makeScene();
-    const stage = { reducedMotion: true };
-    mountStoryStage.mockResolvedValueOnce(stage);
-    ok.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(ok.bg).not.toHaveBeenCalled();
-    ok.emit(false);
-    expect(stage.reducedMotion).toBe(false);
-  });
-
-  it('ignores a stage that resolves after shutdown or a restart', async () => {
-    const step: StepRef = { kind: 'story', beatId: 'b' };
-    const s = makeScene();
-    mountStoryStage.mockResolvedValueOnce(undefined);
-    s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
-    const isCurrent = (mountStoryStage.mock.calls.at(-1)![0] as { isCurrent(): boolean }).isCurrent;
-    expect(isCurrent()).toBe(true);
-    s.shutdown();
-    expect(isCurrent()).toBe(false);
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(s.bg).not.toHaveBeenCalled();
-    s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
-    expect(isCurrent()).toBe(false);
-  });
-});
-
-describe('mountStoryStage', () => {
-  it('returns undefined without WebGL2 and builds nothing', async () => {
-    vi.resetModules();
-    vi.doUnmock('./storyStage');
-    const getThreeHost = vi.fn();
-    vi.doMock('../../three/ThreeHost', () => ({ getThreeHost }));
-    vi.stubGlobal('document', {
-      createCanvas: 0,
-      createElement: () => ({ getContext: () => null }),
-    });
-    const { mountStoryStage: real } = await import('./storyStage');
-    const out = await real({
-      game: {} as never,
-      events: {} as never,
-      art: undefined,
-      reducedMotion: false,
-      isCurrent: () => true,
-    });
-    expect(out).toBeUndefined();
-    expect(getThreeHost).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
-  });
-
-  describe('real stage disposal', () => {
-    type Listener = () => void;
-    function fakeEvents() {
-      const ls: Listener[] = [];
-      return {
-        count: () => ls.length,
-        once: (_e: string, f: Listener) => void ls.push(f),
-        off: (_e: string, f: Listener) => {
-          const i = ls.indexOf(f);
-          if (i >= 0) ls.splice(i, 1);
-        },
-        emit: () => ls.splice(0).forEach((f) => f()),
-      };
-    }
-
-    async function setup(mountThrows = false) {
-      vi.resetModules();
-      vi.doUnmock('./storyStage');
-      const three = await import('three');
-      const stages: { scene: import('three').Scene; isDisposed: boolean }[] = [];
-      const host = {
-        three,
-        mountForScene: vi.fn(
-          (
-            events: ReturnType<typeof fakeEvents>,
-            stage: (typeof stages)[0] & { dispose(): void },
-          ) => {
-            stages.push(stage);
-            if (mountThrows) throw new Error('mount failed');
-            events.once('shutdown', () => stage.dispose());
-          },
-        ),
-        unmount: vi.fn((stage: { dispose(): void }) => stage.dispose()),
-      };
-      vi.doMock('../../three/ThreeHost', () => ({ getThreeHost: async () => host }));
-      vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({}) }) });
-      const { mountStoryStage: real } = await import('./storyStage');
-      return { host, stages, real };
-    }
-
-    /** Disposable GPU resources reachable from a stage, each with a dispose counter. */
-    function track(scene: import('three').Scene) {
-      const seen = new Set<{ addEventListener: (t: string, f: () => void) => void }>();
-      let disposed = 0;
-      scene.traverse((o) => {
-        const m = o as import('three').Mesh;
-        const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
-        for (const r of [m.geometry, ...mats].filter(Boolean)) {
-          const res = r as unknown as { addEventListener: (t: string, f: () => void) => void };
-          if (seen.has(res)) continue;
-          seen.add(res);
-          res.addEventListener('dispose', () => disposed++);
-        }
-      });
-      return { total: seen.size, disposed: () => disposed };
-    }
-
-    it('frees every geometry and material on shutdown, across restarts', async () => {
-      const { stages, real, host } = await setup();
-      for (let i = 0; i < 2; i++) {
-        const events = fakeEvents();
-        const stage = await real({
-          game: {} as never,
-          events: events as never,
-          art: undefined,
-          reducedMotion: false,
-          isCurrent: () => true,
-        });
-        expect(stage).toBe(stages[i]);
-        const t = track(stages[i]!.scene);
-        expect(t.total).toBeGreaterThan(0);
-        expect(t.disposed()).toBe(0);
-        events.emit();
-        expect(t.disposed()).toBe(t.total);
-        expect(stages[i]!.isDisposed).toBe(true);
-        expect(events.count()).toBe(0);
-      }
-      expect(host.mountForScene).toHaveBeenCalledTimes(2);
-      vi.unstubAllGlobals();
-    });
-
-    it('builds nothing when shutdown came before the host resolved', async () => {
-      const { stages, real } = await setup();
-      const out = await real({
-        game: {} as never,
-        events: fakeEvents() as never,
-        art: undefined,
-        reducedMotion: false,
-        isCurrent: () => false,
-      });
-      expect(out).toBeUndefined();
-      expect(stages).toHaveLength(0);
-      vi.unstubAllGlobals();
-    });
-
-    it('unmounts through the host when mounting throws', async () => {
-      const { stages, real, host } = await setup(true);
-      vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      const out = await real({
-        game: {} as never,
-        events: fakeEvents() as never,
-        art: undefined,
-        reducedMotion: false,
-        isCurrent: () => true,
-      });
-      expect(out).toBeUndefined();
-      expect(host.unmount).toHaveBeenCalledWith(stages[0]);
-      expect(stages[0]!.isDisposed).toBe(true);
-      vi.unstubAllGlobals();
-    });
   });
 });

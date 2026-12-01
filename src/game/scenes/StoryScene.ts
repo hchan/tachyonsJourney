@@ -3,9 +3,7 @@ import type { StepSceneData } from '../Director';
 import { uiRootFor } from '../ui/uiRoot';
 import { DialogueBox } from '../ui/DialogueBox';
 import { SceneKey } from './keys';
-import type { ChapterStage } from '../../three/stages/ChapterStage';
 import { linesForStep, starField } from './storyBeat';
-import { mountStoryStage } from './storyStage';
 
 /** Optional registry booleans / numbers; reduced motion falls back to the OS setting. */
 export const STORY_REDUCED_MOTION_KEY = 'reducedMotion';
@@ -16,9 +14,6 @@ export class StoryScene extends Phaser.Scene {
   private box?: DialogueBox;
   private done = false;
   private stars: Phaser.GameObjects.Arc[] = [];
-  private stage?: ChapterStage;
-  private generation = 0;
-  private alive = false;
 
   constructor() {
     super(SceneKey.Story);
@@ -28,17 +23,14 @@ export class StoryScene extends Phaser.Scene {
     // Scene instances are reused on restart: reset all state.
     this.done = false;
     this.stars = [];
-    this.stage = undefined;
-    this.alive = true;
-    const gen = ++this.generation;
     const reduced = this.readReducedMotion();
-    this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
     // off before on: never two listeners, even if a restart skipped shutdown.
     const reg = this.registry.events;
     reg.off(`changedata-${STORY_REDUCED_MOTION_KEY}`, this.onReducedMotionChanged, this);
     reg.on(`changedata-${STORY_REDUCED_MOTION_KEY}`, this.onReducedMotionChanged, this);
-    void this.mountBackdrop(data, gen, reduced);
+    this.cameras.main.setBackgroundColor(0x05060f);
+    this.drawStars(reduced);
 
     const lines = linesForStep(data.chapter, data.step);
     const parent = uiRootFor(this.game).el as unknown as HTMLElement;
@@ -49,39 +41,13 @@ export class StoryScene extends Phaser.Scene {
     this.box.show(lines);
   }
 
-  /** 3D stage behind the beat; the opaque colour and Phaser stars are only the fallback. */
-  private async mountBackdrop(data: StepSceneData, gen: number, reduced: boolean): Promise<void> {
-    const isCurrent = (): boolean => this.alive && gen === this.generation;
-    const stage = await mountStoryStage({
-      game: this.game as never,
-      events: this.events as never,
-      art: data.chapter.art,
-      reducedMotion: reduced,
-      isCurrent,
-    });
-    if (!isCurrent()) return;
-    if (stage) {
-      this.stage = stage;
-      return;
-    }
-    this.cameras.main.setBackgroundColor(0x05060f);
-    this.drawStars(reduced);
-  }
-
   private drawStars(reduced: boolean): void {
     const { width, height } = this.scale;
     for (const s of starField(STAR_COUNT)) {
       const star = this.add.circle(s.x * width, s.y * height, s.r, 0xffffff, 0.8);
       this.stars.push(star);
       if (!reduced) {
-        this.tweens.add({
-          targets: star,
-          alpha: 0.25,
-          duration: 1500 + s.phase * 1500,
-          yoyo: true,
-          repeat: -1,
-          delay: s.phase * 1500,
-        });
+        this.tweens.add({ targets: star, alpha: 0.25, duration: 1500 + s.phase * 1500, yoyo: true, repeat: -1, delay: s.phase * 1500 });
       }
     }
   }
@@ -95,27 +61,15 @@ export class StoryScene extends Phaser.Scene {
   private readReducedMotion(): boolean {
     const fromRegistry = this.registry.get(STORY_REDUCED_MOTION_KEY) as boolean | undefined;
     if (typeof fromRegistry === 'boolean') return fromRegistry;
-    return (
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
+    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
   private onReducedMotionChanged(_parent: unknown, value: unknown): void {
-    if (typeof value !== 'boolean') return;
-    this.box?.setReducedMotion(value);
-    if (this.stage) this.stage.reducedMotion = value;
+    if (typeof value === 'boolean') this.box?.setReducedMotion(value);
   }
 
   private teardown(): void {
-    this.alive = false;
-    this.generation++;
-    this.stage = undefined;
-    this.registry.events.off(
-      `changedata-${STORY_REDUCED_MOTION_KEY}`,
-      this.onReducedMotionChanged,
-      this,
-    );
+    this.registry.events.off(`changedata-${STORY_REDUCED_MOTION_KEY}`, this.onReducedMotionChanged, this);
     this.box?.destroy();
     this.box = undefined;
     this.tweens.killAll();
