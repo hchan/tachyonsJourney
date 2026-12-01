@@ -335,3 +335,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapters 5 and 7 now end with a short story beat after the mini-game, chapter 7 explains the real controls, and both chapters get a backdrop and characters. (T-0467)
 - Added the pure, seeded rules for the Starlight Barcode game: element line tables, a mystery star, a judge and a hint. (T-0451)
 - Added the seeded, never-stuck Star Kitchen fusion rules (H to heavy hydrogen to helium-3 to helium-4) with a gentle goal of 1. (T-0449)
+- Chapters 6, 8 and 9 read a little tighter, with shorter lines and fact cards and the same science. (T-0437)

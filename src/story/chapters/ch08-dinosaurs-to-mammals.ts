@@ -26,7 +26,7 @@ export const ch08: Chapter = {
         {
           id: 'ch08.intro.1',
           speaker: 'narrator',
-          text: 'The Goldilocks zone is the ring around a star where a planet can be warm enough for liquid water. Life as we know it needs that.',
+          text: 'The Goldilocks zone is the ring around a star where a planet is warm enough for liquid water. Life as we know it needs that.',
         },
         {
           id: 'ch08.intro.2',

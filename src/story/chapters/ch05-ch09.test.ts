@@ -69,7 +69,7 @@ describe('corrected science', () => {
     expect(c?.facts.find((f) => f.id === 'ch06.fact.donum')?.tag).toBe('what-if');
     expect(text('ch06-circle-of-life')).toContain('event horizon');
     expect(text('ch06-circle-of-life')).toContain(
-      'not even light gets out. its edge is called the event horizon.',
+      'inside its edge, not even light escapes. that edge is the event horizon.',
     );
     expect(text('ch06-circle-of-life')).toContain('puffs off its outer layers');
     expect(text('ch06-circle-of-life')).not.toContain('shrinks');
@@ -113,5 +113,20 @@ describe('corrected science', () => {
     expect(real?.tag).toBe('established');
     expect(real?.body).toContain('2 : 5');
     expect(real?.body).toContain('dark matter and dark energy are close to 2 : 5');
+  });
+
+  it('keeps ch06, ch08 and ch09 lines and facts short and free of shouting caps (T-0437)', () => {
+    for (const id of [
+      'ch06-circle-of-life',
+      'ch08-dinosaurs-to-mammals',
+      'ch09-smartest-man',
+    ] as const) {
+      const c = chapterById(id);
+      for (const l of c?.beats.flatMap((b) => b.lines) ?? [])
+        expect(l.text.trim().split(/\s+/).length).toBeLessThanOrEqual(25);
+      for (const f of c?.facts ?? [])
+        expect(f.body.trim().split(/\s+/).length).toBeLessThanOrEqual(35);
+    }
+    expect(JSON.stringify(chapterById('ch09-smartest-man'))).not.toContain('a LOT');
   });
 });
