@@ -119,3 +119,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - three.js back canvas uses the same render scale as Phaser
 - tools/ci/art-provenance.ts manifest check
 - GPU put() stdin really reaches the remote; EPIPE is a TransportError
+- Licences parser and credits panel
