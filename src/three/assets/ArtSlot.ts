@@ -25,8 +25,8 @@ export interface ArtSlotOptions {
   readonly resolveUrl?: (modelId: string) => string;
   readonly source?: GltfSource;
   readonly timeoutMs?: number;
-  /** Reduced motion: show the model without a fade. */
-  readonly reducedMotion?: boolean;
+  /** Reduced motion: show the model without a fade. A function is read when the model loads. */
+  readonly reducedMotion?: boolean | (() => boolean);
 }
 
 export class ArtSlot {
@@ -127,7 +127,8 @@ export class ArtSlot {
     this.model = scene;
     this.placeholderObject.visible = false;
     this.root.add(scene);
-    if (this.opts.reducedMotion) return;
+    const reduced = this.opts.reducedMotion;
+    if (typeof reduced === 'function' ? reduced() : reduced) return;
     const mats = new Set<THREE.Material>();
     scene.traverse((node) => {
       const material = (node as THREE.Mesh).material as

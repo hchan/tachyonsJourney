@@ -2,7 +2,7 @@
 id: T-0173
 title: ChapterStage built from chapter.art
 kind: feature
-status: draft
+status: dropped
 chapter: all
 parent: T-0043
 size: M
@@ -16,3 +16,5 @@ Builds backdrop and slots from chapter.art; procedural backdrops as fallback; pr
 ## Acceptance
 - [ ] Memory baseline after two enter/exit cycles; reduced motion slows spin.
 - [ ] three-disposal-reviewer clean.
+
+Superseded by T-0413 (2026-12-01).

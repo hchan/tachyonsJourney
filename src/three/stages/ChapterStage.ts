@@ -1,0 +1,112 @@
+/**
+ * A chapter's 3D scene built from its `art` manifest (T-0413). The backdrop and every
+ * prop and cast member is an ArtSlot: a procedural stand-in now, the catalogued model once
+ * one exists. Props turn slowly; reduced motion slows them to REDUCED_MOTION_FACTOR.
+ * Motion is a function of loop time, with no scale pop. The stage never mounts itself:
+ * ThreeHost does, and calls `dispose()` on scene shutdown.
+ */
+import type * as THREE from 'three';
+import type { ChapterArt } from '../../story/types';
+import { ThreeStage, type ThreeModule } from '../ThreeStage';
+import { ArtSlot, type ArtSlotOptions } from '../assets/ArtSlot';
+import { buildBackdrop, hashId } from './backdrops';
+import { REDUCED_MOTION_FACTOR } from './PlanetStage';
+
+export interface ChapterStageOptions {
+  readonly reducedMotion?: boolean;
+  /** Full turns per minute for props at normal motion. */
+  readonly turnsPerMinute?: number;
+  readonly catalog?: ArtSlotOptions['catalog'];
+  readonly resolveUrl?: ArtSlotOptions['resolveUrl'];
+  readonly source?: ArtSlotOptions['source'];
+}
+
+export class ChapterStage extends ThreeStage {
+  readonly camera: THREE.PerspectiveCamera;
+  readonly slots: readonly ArtSlot[];
+  private readonly spinning: THREE.Object3D[] = [];
+  private readonly turnsPerMinute: number;
+  reducedMotion: boolean;
+  private lastMs: number | null = null;
+  private angle = 0;
+
+  constructor(three: ThreeModule, art: ChapterArt | undefined, options: ChapterStageOptions = {}) {
+    super(three);
+    this.turnsPerMinute = options.turnsPerMinute ?? 1;
+    this.reducedMotion = options.reducedMotion ?? false;
+    this.camera = new three.PerspectiveCamera(40, 16 / 9, 0.1, 200);
+    this.camera.position.set(0, 0, 8);
+
+    const slotBase = {
+      stage: this,
+      three,
+      catalog: options.catalog,
+      resolveUrl: options.resolveUrl,
+      source: options.source,
+      reducedMotion: () => this.reducedMotion,
+    };
+    const slots: ArtSlot[] = [];
+    const add = (
+      id: string,
+      x: number,
+      y: number,
+      spins: boolean,
+      build: ArtSlotOptions['placeholder'],
+    ) => {
+      const slot = new ArtSlot({ ...slotBase, id, placeholder: build });
+      slot.root.position.set(x, y, 0);
+      this.scene.add(slot.root);
+      if (spins) this.spinning.push(slot.root);
+      slots.push(slot);
+    };
+
+    add(art?.backdrop ?? 'backdrop-none', 0, 0, false, (t) =>
+      buildBackdrop(t, art?.backdrop ?? 'backdrop-none'),
+    );
+
+    const props = art?.props ?? [];
+    props.forEach((prop, i) => {
+      const jitter = (hashId(prop.slot) % 100) / 100;
+      const x = (i - (props.length - 1) / 2) * 2.4;
+      add(prop.id, x, 0.6 + jitter, true, (t) => this.stand(t, 0.7, 0x88aaff));
+    });
+    const cast = art?.cast ?? [];
+    cast.forEach((id, i) => {
+      const x = (i - (cast.length - 1) / 2) * 2;
+      add(id, x, -1.8, false, (t) => this.stand(t, 0.5, 0xffcc88));
+    });
+    this.slots = slots;
+
+    const light = this.own(new three.DirectionalLight(0xffffff, 2));
+    light.position.set(4, 3, 5);
+    const ambient = this.own(new three.AmbientLight(0xffffff, 0.4));
+    this.scene.add(light, ambient);
+  }
+
+  /** Procedural stand-in for a prop or cast member. The slot adopts its resources. */
+  private stand(three: ThreeModule, size: number, color: number): THREE.Object3D {
+    return new three.Mesh(
+      new three.IcosahedronGeometry(size, 1),
+      new three.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true }),
+    );
+  }
+
+  /** Starts every slot's model load. Never rejects. */
+  loadArt(): Promise<void> {
+    return Promise.all(this.slots.map((s) => s.load())).then(() => undefined);
+  }
+
+  setReducedMotion(reduced: boolean): void {
+    this.reducedMotion = reduced;
+  }
+
+  override update(timeMs: number): void {
+    const dt = this.lastMs === null ? 0 : Math.max(0, timeMs - this.lastMs);
+    this.lastMs = timeMs;
+    const factor = this.reducedMotion ? REDUCED_MOTION_FACTOR : 1;
+    this.angle =
+      (this.angle + (dt / 60_000) * this.turnsPerMinute * factor * Math.PI * 2) % (Math.PI * 2);
+    for (const obj of this.spinning) obj.rotation.y = this.angle;
+    for (const slot of this.slots) slot.update(timeMs);
+  }
+}

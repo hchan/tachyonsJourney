@@ -310,3 +310,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Big Freeze, Big Crunch, Big Rip and No End endings now have full, kind epilogues with honest science notes. (T-0411)
 - The resolution QA matrix now also tests 5120x2880 and fails when the back canvas buffer differs from the Phaser buffer or an overlay or button leaves the window. (T-0247)
 - The Fact book has a gentle optional quiz where you guess whether each fact is Established, a Best idea or a What if, with no score and a kind explanation after every answer. (T-0412)
+- Chapters can now build their 3D scene from their art manifest, with procedural stand-ins until real art exists. (T-0413)
