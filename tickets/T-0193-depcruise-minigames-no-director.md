@@ -2,7 +2,7 @@
 id: T-0193
 title: Enforce: mini-games never import the Director
 kind: ci
-status: draft
+status: done
 chapter: none
 parent: none
 size: S
