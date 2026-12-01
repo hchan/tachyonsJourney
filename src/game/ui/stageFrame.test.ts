@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createStageFrame, STAGE_FRAME_ID, type FrameDoc, type FrameCanvas } from './stageFrame';
+import { createStageFrame, STAGE_FRAME_CLASS, type FrameDoc, type FrameCanvas } from './stageFrame';
 
 function setup(canvasRect = { left: 100, top: 20, width: 390, height: 219 }) {
   const handlers = new Map<string, Set<() => void>>();
@@ -21,7 +21,7 @@ function setup(canvasRect = { left: 100, top: 20, width: 390, height: 219 }) {
   } as unknown as FrameCanvas;
   const doc = {
     createElement: () => ({
-      id: '',
+      className: '',
       style: { cssText: '', left: '', top: '', width: '', height: '' },
       setAttribute() {},
       remove() { removed = true; },
@@ -35,10 +35,10 @@ function setup(canvasRect = { left: 100, top: 20, width: 390, height: 219 }) {
 }
 
 describe('createStageFrame', () => {
-  it('mounts #stage-frame on the canvas box relative to its parent', () => {
+  it('mounts .stage-frame on the canvas box relative to its parent', () => {
     const s = setup();
     const f = createStageFrame(s.doc, s.canvas, s.scale, s.win);
-    expect(f.el.id).toBe(STAGE_FRAME_ID);
+    expect(f.el.className).toBe(STAGE_FRAME_CLASS);
     expect(s.appended).toHaveLength(1);
     expect(f.el.style).toMatchObject({ left: '90px', top: '15px', width: '390px', height: '219px' });
   });
@@ -60,5 +60,16 @@ describe('createStageFrame', () => {
     f.destroy();
     expect(s.count()).toBe(0);
     expect(s.isRemoved()).toBe(true);
+  });
+
+  it('lets two frames coexist and removes only its own', () => {
+    const s = setup();
+    const a = createStageFrame(s.doc, s.canvas, s.scale, s.win);
+    const b = createStageFrame(s.doc, s.canvas, s.scale, s.win);
+    expect(a.el).not.toBe(b.el);
+    expect(a.el.className).toBe(b.el.className);
+    expect(s.appended).toHaveLength(2);
+    a.destroy();
+    expect(s.count()).toBe(3);
   });
 });

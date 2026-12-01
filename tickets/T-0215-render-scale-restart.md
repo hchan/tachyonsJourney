@@ -2,7 +2,7 @@
 id: T-0215
 title: Render-scale plugin survives scene restarts (one game-level resize listener)
 kind: code
-status: ready
+status: done
 chapter: none
 parent: T-0206
 size: S
