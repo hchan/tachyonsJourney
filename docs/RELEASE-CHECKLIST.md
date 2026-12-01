@@ -1,0 +1,89 @@
+# Release checklist: first public web build
+
+Scope: what stands between local `master` and a playable public build on GitHub Pages
+(`/tachyonsJourney/`). Source: repo state on 2026-11-30 (tickets, `public/assets/LICENSES.md`,
+`docs/ASSET-LICENSES.md`, `docs/OPTIMISTIC-CI.md`). Status: planning; nothing below is done
+unless its ticket says `done`. Epic: [T-0090](../tickets/T-0090-public-web-build.md).
+
+## What exists today
+
+- `corepack pnpm gate` (typecheck, lint, depcruise, Vitest, build) and `ci.yml` on GitHub.
+- `pages.yml`: manual-dispatch deploy with `VITE_BASE=/<repo>/` (T-0010). It has no licence
+  check yet.
+- `src/game/licenses.test.ts`: every file under `public/assets/` has a row. It does not stop
+  UNKNOWN rows from shipping.
+- `ThreeHost`, `PlanetStage` and the Title wiring are in; their browser behaviour is
+  unverified (T-0020 Results).
+- `pnpm build` warns about chunks over 500 kB (Phaser; three is already a lazy chunk).
+
+## Ranked checklist
+
+### Blockers (no public build until each is ticked)
+
+| # | Item | Ticket | Waits on |
+|---|---|---|---|
+| 1 | Music "Loving Everything I Find" licence UNKNOWN: clear, replace or drop | T-0092 | D1 |
+| 2 | Stoney Billy font licence UNKNOWN: clear, replace or drop | T-0092 | D2 |
+| 3 | Three sound effects and `particle.png` have no provenance | T-0092 | D3 |
+| 4 | Owner-made sprites unconfirmed; Tangerine OFL not proven in file | T-0095 | D4, D5 |
+| 5 | Deploy must refuse any non-`cleared` shipped asset | T-0091 | none |
+| 6 | Automated browser smoke test on the Pages base path (loads, no errors, no 404, no outside requests, Title to first beat) | T-0093 | D10 |
+| 7 | Two-canvas browser verification (alignment, taps, memory back to baseline, one context, no-WebGL2 fallback) | T-0096, T-0060 | none; a fail needs D8 |
+| 8 | Accessibility and photosensitivity pass (Big Bang flashes at most 3 per second) | T-0044 | none |
+| 9 | Credits screen listing every shipped asset's author and licence | T-0059 | T-0095 |
+| 10 | Privacy note page (no data collected, local save only) | T-0097 | D6 |
+| 11 | Release candidate dry run and owner go | T-0099 | all above |
+
+### Nice to have (can ship without)
+
+| Item | Ticket |
+|---|---|
+| Per-chunk size budgets and a separate Phaser vendor chunk (removes the 500 kB warning) | T-0094 |
+| Friendly message when the game cannot start; storage fallback in private mode | T-0098 |
+| Browser matrix (Safari, iOS Safari, Firefox), pause on hidden tab, 30 fps floor | T-0056 |
+| Kid playtest and local feedback button | T-0045 |
+| Favicon and share image (after the icon is confirmed owner-made) | follow-up |
+| Lazy-load mini-game scenes | follow-up |
+
+## Owner decisions
+
+| Id | Question | Default if no answer |
+|---|---|---|
+| D1 | Music: where did it come from and may a public web game use it? Or replace (CC0 track, commission) or ship silent? | Drop it; ship without music |
+| D2 | Stoney Billy: source and licence (web embedding, commercial)? Or replace with an OFL display font? | Drop it; use the Tangerine/serif stack |
+| D3 | The three sound effects and `particle.png`: who made them? | Drop the sounds; draw the particle at runtime |
+| D4 | Confirm in writing that the Tachyon sprites and the two balls are your own work | Not cleared; blocks release |
+| D5 | Where was Tangerine downloaded (to prove OFL-1.1)? | Builder checks the upstream Google Fonts release |
+| D6 | Contact line on the privacy page (none, or a project address) | Placeholder; blocks release |
+| D7 | Is the GitHub repo public? The unlicensed music and font sit in `legacy/` and git history, which is distribution in itself if the repo is public | Ask before any push |
+| D8 | If three fails the browser checks (iPhone fps, alignment), accept plan B from ADR 0002 (bake 3D to sprites or video)? | Hold the release on the 3D planet |
+| D9 | Accept the bundle budgets in T-0094 (first load about measured + 10%, app 150 kB gzip, three 200 kB gzip)? | Use those numbers |
+| D10 | Approve the new devDependency `@playwright/test` (browser download at install and in CI) | Needed for blocker 6 |
+| D11 | Scope of the first build: only chapter 2 has a real mini-game and chapter 10 is a placeholder. Ship as an "early preview" now, or wait for more kits (T-0047 to T-0053)? | Early preview, labelled |
+| D12 | Switch Settings > Pages > Source from the old `gh-pages` branch to GitHub Actions | Owner step, at release |
+
+## Release steps (planned, run by T-0099)
+
+1. On a clean copy of local `master`: `corepack pnpm install --frozen-lockfile`, then
+   `corepack pnpm gate` exits 0.
+2. `VITE_BASE=/tachyonsJourney/ corepack pnpm build`, then
+   `node tools/ci/release-assets.ts` (planned, T-0091) exits 0.
+3. `corepack pnpm e2e` (planned, T-0093 and T-0096) exits 0.
+4. Manual: real iPhone (fps, rotation), desktop Safari and Firefox, keyboard-only play,
+   reduced motion on; Big Bang watched for flashes.
+5. Play chapter 1 to the end once; no dead end, every failed mini-game offers retry, hint
+   or skip.
+6. Owner says go; the owner asks for the push (`corepack pnpm ci:push-gate`), flips the
+   Pages source (D12) and runs the Pages workflow.
+
+## Serial order on shared files
+
+`public/assets/LICENSES.md`: T-0092, then T-0095, then T-0059. `package.json` and the
+lockfile: T-0093, then T-0094. `src/main.ts`: T-0096, then T-0098.
+`tests/e2e/playwright.config.ts`: T-0093, then T-0096. T-0056 must drop
+`tools/ci/size-check.ts` from its `files:` (T-0094 owns it).
+
+## Related
+
+[ASSET-LICENSES.md](ASSET-LICENSES.md), [OPTIMISTIC-CI.md](OPTIMISTIC-CI.md),
+[DEFINITION-OF-DONE.md](DEFINITION-OF-DONE.md), [adr/0002-two-canvases.md](adr/0002-two-canvases.md).
