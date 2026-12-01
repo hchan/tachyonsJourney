@@ -2,7 +2,7 @@
 id: T-0213
 title: PauseMenu close/hide API and inert pause panel under Settings
 kind: code
-status: ready
+status: done
 chapter: none
 parent: T-0196
 size: S
