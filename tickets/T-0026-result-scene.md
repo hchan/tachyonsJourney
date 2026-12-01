@@ -2,7 +2,7 @@
 id: T-0026
 title: Result scene and fact card
 kind: feature
-status: draft
+status: ready
 chapter: all
 parent: none
 size: S
