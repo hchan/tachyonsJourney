@@ -59,3 +59,9 @@ Measured 2026-12-01 (T-0472, StoryScene mounts ChapterStage, Vite reporter):
 | `three-*.js` | 742.28 | 187.43 |
 | `three-extras-*.js` | 73.71 | 21.21 |
 | `ChapterStage-*.js` | 8.51 | 3.67 |
+
+## Explore hub (T-0464)
+
+The Title screen's "Explore the universe" button loads the hub with `import()` on the first click (`openExploreLazy` in `TitleScene.ts`). The hub (`ExplorePanel.ts`) in turn imports the calendar, discoveries and Word book panels, and their data, only when each button is clicked. So none of it is in the entry chunk except the button and the small loader.
+
+Measured 2026-12-01 (Vite reporter, gzip): entry `index-*.js` 40.52 kB (`size-check` 40.25 kB against the 42.12 kB budget, up about 0.14 kB from the 40.11 kB noted above); `ExplorePanel-*` 1.74 kB, `CosmicCalendarPanel-*` 1.80 kB, `DiscoveriesPanel-*` 1.16 kB, `WordBookPanel-*` 2.81 kB. Each of these lazy chunks is far under the 150 kB budget.

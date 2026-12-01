@@ -370,3 +370,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The story docs now match the built chapters, art ids, cast ids and the five written endings. (T-0471)
 - Eight mini-games now put keyboard focus on a control when they open, so keyboard and screen-reader players can start at once. (T-0482)
 - Chapter 12 now starts with a choice about how the universe ends, and the game remembers which of the five endings you have found. (T-0445)
+- The title screen has an "Explore the universe" button that opens the cosmic calendar, the discoveries list and the Word book. (T-0464)
