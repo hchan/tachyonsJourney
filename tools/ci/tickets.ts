@@ -34,6 +34,8 @@ export interface Entry {
   status: string;
   files: string[];
   depends: string[];
+  /** True when the front matter has a `files:` key. */
+  hasFilesKey?: boolean;
   /** Set when the front matter could not be parsed. */
   error?: string;
 }
@@ -48,9 +50,18 @@ export function loadEntry(file: string, text: string): Entry {
       status: t.fields['status'] ?? '',
       files: t.files,
       depends: t.depends,
+      hasFilesKey: 'files' in t.fields,
     };
   } catch (e) {
-    return { file, id: file.replace(/\.md$/, ''), title: '', status: '', files: [], depends: [], error: (e as Error).message };
+    return {
+      file,
+      id: file.replace(/\.md$/, ''),
+      title: '',
+      status: '',
+      files: [],
+      depends: [],
+      error: (e as Error).message,
+    };
   }
 }
 
@@ -61,7 +72,8 @@ export function loadEntries(dir: string): Entry[] {
     .map((f) => loadEntry(f, readFileSync(join(dir, f), 'utf8')));
 }
 
-const sharedHit = (files: string[]): string[] => SHARED_FILES.filter((s) => files.some((f) => globsOverlap(f, s)));
+const sharedHit = (files: string[]): string[] =>
+  SHARED_FILES.filter((s) => files.some((f) => globsOverlap(f, s)));
 
 export interface ReadyOptions {
   max?: number;
@@ -76,13 +88,21 @@ export function readyPack(entries: Entry[], opts: ReadyOptions = {}): Entry[] {
   const max = opts.max ?? 20;
   const byId = new Map(entries.map((e) => [e.id, e]));
   const busy: string[] = [...(opts.busyPaths ?? [])];
-  for (const e of entries) if (e.status === 'in-progress' || e.status === 'review') busy.push(...e.files);
+  for (const e of entries)
+    if (e.status === 'in-progress' || e.status === 'review') busy.push(...e.files);
   const picked: Entry[] = [];
   const taken: string[] = [];
   const sharedTaken = new Set<string>();
   const branches = new Set(opts.worktreeBranches ?? []);
   const candidates = entries
-    .filter((e) => e.status === 'ready' && !e.error && !branches.has(e.id.toLowerCase()) && e.files.length > 0 && /^T-\d{4}$/.test(e.id))
+    .filter(
+      (e) =>
+        e.status === 'ready' &&
+        !e.error &&
+        !branches.has(e.id.toLowerCase()) &&
+        e.files.length > 0 &&
+        /^T-\d{4}$/.test(e.id),
+    )
     .filter((e) => e.depends.every((d) => byId.get(d)?.status === 'done'))
     .sort((a, b) => a.id.localeCompare(b.id));
   for (const e of candidates) {
@@ -112,19 +132,28 @@ export function lintEntries(entries: Entry[]): Map<string, string[]> {
 
   for (const e of entries) {
     if (e.error !== undefined) add(e, `unreadable front matter: ${e.error}`);
-    if (e.file.startsWith('T-new-') || e.id === 'T-new') add(e, 'leftover T-new file: needs a real id');
+    if (e.file.startsWith('T-new-') || e.id === 'T-new')
+      add(e, 'leftover T-new file: needs a real id');
   }
   for (const [id, list] of byId) {
-    if (list.length > 1) for (const e of list) add(e, `duplicate id ${id} (${list.map((x) => x.file).join(', ')})`);
+    if (list.length > 1)
+      for (const e of list) add(e, `duplicate id ${id} (${list.map((x) => x.file).join(', ')})`);
   }
   for (const e of real) {
     if (e.error !== undefined) continue;
     if (e.status === 'ready' && e.files.length === 0) add(e, 'ready without files:');
+    if (e.status === 'in-progress' && e.hasFilesKey === true && e.files.length === 0) {
+      add(e, `${e.id} has a files: key that parses to nothing`);
+    }
     const braces = e.files.filter(hasBrace);
     if (braces.length > 0) add(e, `brace globs are not supported in files: ${braces.join(', ')}`);
     const unknown = e.depends.filter((d) => !first.has(d));
     if (unknown.length > 0) add(e, `unknown depends: ${unknown.join(', ')}`);
-    if (e.status === 'draft' && e.depends.length > 0 && e.depends.every((d) => first.get(d)?.status === 'done')) {
+    if (
+      e.status === 'draft' &&
+      e.depends.length > 0 &&
+      e.depends.every((d) => first.get(d)?.status === 'done')
+    ) {
       add(e, 'draft whose depends are all done: could be ready');
     }
   }
@@ -202,7 +231,14 @@ export function main(argv: string[], root: string): number {
       console.error('--max needs a positive integer');
       return 2;
     }
-    for (const l of formatReady(readyPack(entries, { max, busyPaths: worktreeDiffPaths(root), worktreeBranches: worktreeBranchNames(root) }))) console.log(l);
+    for (const l of formatReady(
+      readyPack(entries, {
+        max,
+        busyPaths: worktreeDiffPaths(root),
+        worktreeBranches: worktreeBranchNames(root),
+      }),
+    ))
+      console.log(l);
     return 0;
   }
   if (cmd === 'lint') {
@@ -213,4 +249,5 @@ export function main(argv: string[], root: string): number {
   return 2;
 }
 
-if (import.meta.main) process.exit(main(process.argv.slice(2), join(import.meta.dirname, '..', '..')));
+if (import.meta.main)
+  process.exit(main(process.argv.slice(2), join(import.meta.dirname, '..', '..')));

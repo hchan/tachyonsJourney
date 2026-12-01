@@ -21,14 +21,29 @@ export function parseTicket(text: string): Ticket {
   const m = FM.exec(text);
   if (!m) throw new Error('ticket has no front matter');
   const fields: Record<string, string> = {};
+  const blocks: Record<string, string[]> = {};
+  let current: string | undefined;
   for (const line of (m[1] ?? '').split(/\r?\n/)) {
     const kv = /^([A-Za-z_-]+):\s*(.*)$/.exec(line);
-    if (kv?.[1] !== undefined) fields[kv[1]] = (kv[2] ?? '').trim();
+    if (kv?.[1] !== undefined) {
+      fields[kv[1]] = (kv[2] ?? '').trim();
+      current = fields[kv[1]] === '' ? kv[1] : undefined;
+      continue;
+    }
+    const item = /^\s+-\s+(.*)$/.exec(line);
+    if (current !== undefined && item?.[1] !== undefined) {
+      const v = item[1].trim().replace(/^["']|["']$/g, '');
+      if (v !== '' && v !== 'none') (blocks[current] ??= []).push(v);
+    }
   }
+  const list = (key: string): string[] => {
+    const inline = parseInlineArray(fields[key] ?? '');
+    return inline.length > 0 ? inline : (blocks[key] ?? []);
+  };
   return {
     fields,
-    files: parseInlineArray(fields['files'] ?? ''),
-    depends: parseInlineArray(fields['depends'] ?? ''),
+    files: list('files'),
+    depends: list('depends'),
     body: m[2] ?? '',
   };
 }
@@ -61,7 +76,11 @@ export function nextId(names: string[]): string {
 }
 
 /** Rename `T-new-<slug>.md` to a real id and rewrite `id:`. */
-export function renameNew(fileName: string, text: string, id: string): { fileName: string; text: string } {
+export function renameNew(
+  fileName: string,
+  text: string,
+  id: string,
+): { fileName: string; text: string } {
   const m = /^T-new-(.+\.md)$/.exec(fileName);
   if (m?.[1] === undefined) throw new Error(`not a T-new file: ${fileName}`);
   return { fileName: `${id}-${m[1]}`, text: setField(text, 'id', id) };
@@ -74,7 +93,12 @@ export function changelogLine(date: string, id: string, what: string, mainPath: 
 const hasStar = (s: string): boolean => s.includes('*');
 
 function segMatch(pattern: string, literal: string): boolean {
-  const re = new RegExp(`^${pattern.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
+  const re = new RegExp(
+    `^${pattern
+      .split('*')
+      .map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+      .join('.*')}$`,
+  );
   return re.test(literal);
 }
 
