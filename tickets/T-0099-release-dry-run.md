@@ -7,7 +7,7 @@ chapter: all
 parent: T-0090
 size: S
 model: opus
-depends: [T-0091, T-0092, T-0093, T-0094, T-0095, T-0096, T-0097, T-0044, T-0059]
+depends: [T-0091, T-0092, T-0093, T-0094, T-0095, T-0096, T-0097, T-0044, T-0059, T-0060]
 files: [docs/RELEASE-CHECKLIST.md]
 ---
 ## Goal
