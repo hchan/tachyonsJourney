@@ -151,3 +151,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - GPU exec line works under PowerShell
 - Platformer respawn follows moving platforms
 - Ticket-file library for CI tools
+- Prune tool lists and removes merged worktrees
