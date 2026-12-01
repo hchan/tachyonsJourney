@@ -114,6 +114,7 @@ export class ResultScene extends Phaser.Scene {
       const card = seq.current;
       if (!card) return;
       this.view = new FactCardView(root, card);
+      button.setAttribute('aria-describedby', this.view.element.id);
       button.textContent = seq.buttonLabel;
       root.append(button);
       button.focus();
