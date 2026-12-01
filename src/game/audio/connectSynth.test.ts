@@ -82,15 +82,15 @@ describe('connectSynth', () => {
     t.handlers.get('pointerdown')!();
     await t.flush();
     expect(t.master().gain.value).toBe(MASTER_CAP);
-    t.change({ ...DEFAULT_SETTINGS, musicOn: false });
+    t.change({ ...DEFAULT_SETTINGS, soundOn: false });
     expect(t.master().gain.value).toBe(0);
-    t.change({ ...DEFAULT_SETTINGS, musicOn: true });
+    t.change({ ...DEFAULT_SETTINGS, soundOn: true });
     expect(t.master().gain.value).toBe(MASTER_CAP);
     expect(t.master().gain.peak).toBeLessThanOrEqual(MASTER_CAP);
   });
 
   it('starts silent when settings are already muted', async () => {
-    const t = setup({ ...DEFAULT_SETTINGS, musicOn: false });
+    const t = setup({ ...DEFAULT_SETTINGS, soundOn: false });
     t.handlers.get('pointerdown')!();
     await t.flush();
     expect(t.master().gain.value).toBe(0);
