@@ -4,6 +4,8 @@
  * motion needs nothing special. The node and the cue subscription go on destroy.
  */
 import type { CueRecipe } from '../../core/audio/recipes';
+import { uiFont } from '../../core/uiScale';
+import { bodyFontStack } from './fonts';
 
 /** Minimum gap between two captions. */
 export const CAPTION_MIN_GAP_MS = 1000;
@@ -45,9 +47,10 @@ export function createSoundCaption({
   el.setAttribute('role', 'status');
   el.setAttribute('aria-live', 'polite');
   el.style.cssText =
-    'position:absolute;left:50%;bottom:1rem;transform:translateX(-50%);max-width:90%;' +
+    'position:absolute;left:50%;top:max(0.75rem, env(safe-area-inset-top));' +
+    'transform:translateX(-50%);max-width:60%;z-index:4;' +
     'padding:0.25rem 0.75rem;border-radius:0.5rem;background:#1b2540;color:#e8eefc;' +
-    'font:1rem sans-serif;text-align:center;pointer-events:none;';
+    `font-family:${bodyFontStack()};font-size:${uiFont(1)};text-align:center;pointer-events:none;`;
   el.textContent = '';
   parent.append(el);
 
