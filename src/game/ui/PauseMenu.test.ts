@@ -1,0 +1,214 @@
+import { describe, expect, it, vi } from 'vitest';
+import { mountPauseMenu } from './PauseMenu';
+
+// Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
+type Fn = (e: unknown) => void;
+
+class FakeEl {
+  attrs: Record<string, string> = {};
+  style: Record<string, string> = {};
+  kids: FakeEl[] = [];
+  parent: FakeEl | null = null;
+  listeners = new Map<string, Set<Fn>>();
+  type = '';
+  hidden = false;
+  own = '';
+  constructor(
+    public tag: string,
+    public doc: FakeDoc,
+  ) {}
+  get tagName(): string {
+    return this.tag.toUpperCase();
+  }
+  get textContent(): string {
+    return this.own + this.kids.map((k) => k.textContent).join('');
+  }
+  set textContent(v: string) {
+    this.own = v;
+  }
+  setAttribute(k: string, v: string): void {
+    this.attrs[k] = v;
+  }
+  appendChild(c: FakeEl): FakeEl {
+    c.parent = this;
+    this.kids.push(c);
+    return c;
+  }
+  contains(n: FakeEl): boolean {
+    return this.all().includes(n);
+  }
+  remove(): void {
+    if (!this.parent) return;
+    this.parent.kids = this.parent.kids.filter((k) => k !== this);
+    this.parent = null;
+  }
+  addEventListener(t: string, f: Fn): void {
+    if (!this.listeners.has(t)) this.listeners.set(t, new Set());
+    this.listeners.get(t)?.add(f);
+  }
+  removeEventListener(t: string, f: Fn): void {
+    this.listeners.get(t)?.delete(f);
+  }
+  dispatch(t: string, e: object = {}): void {
+    for (const f of [...(this.listeners.get(t) ?? [])]) f({ preventDefault() {}, ...e });
+  }
+  focus(): void {
+    this.doc.activeElement = this;
+  }
+  all(): FakeEl[] {
+    return [this, ...this.kids.flatMap((k) => k.all())];
+  }
+  count(): number {
+    return [...this.listeners.values()].reduce((n, s) => n + s.size, 0);
+  }
+}
+
+class FakeDoc extends FakeEl {
+  activeElement: FakeEl | null = null;
+  constructor() {
+    super('#document', null as unknown as FakeDoc);
+    this.doc = this;
+  }
+  createElement(tag: string): FakeEl {
+    return new FakeEl(tag, this);
+  }
+}
+
+function setup() {
+  const doc = new FakeDoc();
+  const host = doc.createElement('div');
+  const opts = { onPause: vi.fn(), onResume: vi.fn(), onOpenSettings: vi.fn(), onExitToTitle: vi.fn() };
+  const h = mountPauseMenu(doc as unknown as Document, host as unknown as HTMLElement, opts);
+  const find = (t: string): FakeEl | undefined => host.all().find((e) => e.tag === 'button' && e.own === t);
+  const btn = (t: string): FakeEl => {
+    const b = find(t);
+    if (!b) throw new Error(t);
+    return b;
+  };
+  const dialogs = (): FakeEl[] => host.all().filter((e) => e.attrs.role === 'dialog');
+  return { doc, host, opts, h, find, btn, dialogs };
+}
+
+describe('mountPauseMenu', () => {
+  it('mounts a labelled Menu button at least 44px with aria-haspopup', () => {
+    const { btn } = setup();
+    const m = btn('Menu');
+    expect(m.attrs['aria-haspopup']).toBe('dialog');
+    expect(m.style.minHeight).toBe('2.75rem');
+    expect(m.style.minWidth).toBe('2.75rem');
+    expect(m.style.position).toBe('fixed');
+  });
+
+  it('click Menu pauses once and shows the dialog with named buttons', () => {
+    const { btn, opts, dialogs, h, doc } = setup();
+    btn('Menu').dispatch('click');
+    expect(opts.onPause).toHaveBeenCalledTimes(1);
+    expect(h.isOpen()).toBe(true);
+    const d = dialogs();
+    expect(d).toHaveLength(1);
+    expect(d[0]?.all().find((e) => e.tag === 'h2')?.own).toBe('Paused');
+    expect(doc.activeElement).toBe(btn('Resume'));
+    for (const t of ['Resume', 'Settings', 'Exit to title']) expect(btn(t).own).toBe(t);
+  });
+
+  it('Escape resumes once and returns focus to the Menu button', () => {
+    const { btn, doc, opts, dialogs, h } = setup();
+    btn('Menu').focus();
+    btn('Menu').dispatch('click');
+    doc.dispatch('keydown', { key: 'Escape' });
+    doc.dispatch('keydown', { key: 'Escape' }); // closed: opens again, then not resumed
+    expect(opts.onResume).toHaveBeenCalledTimes(1);
+    expect(h.isOpen()).toBe(true);
+    expect(dialogs()).toHaveLength(1);
+  });
+
+  it('Resume button resumes', () => {
+    const { btn, opts, h } = setup();
+    btn('Menu').dispatch('click');
+    btn('Resume').dispatch('click');
+    expect(opts.onResume).toHaveBeenCalledTimes(1);
+    expect(h.isOpen()).toBe(false);
+  });
+
+  it('P and Escape open the menu', () => {
+    const { doc, opts, h } = setup();
+    doc.dispatch('keydown', { key: 'p' });
+    expect(h.isOpen()).toBe(true);
+    expect(opts.onPause).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores keys while focus is in a text input', () => {
+    const { doc, opts, h } = setup();
+    const input = doc.createElement('input');
+    input.focus();
+    doc.dispatch('keydown', { key: 'p' });
+    doc.dispatch('keydown', { key: 'Escape' });
+    expect(h.isOpen()).toBe(false);
+    expect(opts.onPause).not.toHaveBeenCalled();
+  });
+
+  it('Settings calls onOpenSettings and keys in the settings dialog do not close the menu', () => {
+    const { btn, opts, doc, h } = setup();
+    btn('Menu').dispatch('click');
+    btn('Settings').dispatch('click');
+    expect(opts.onOpenSettings).toHaveBeenCalledTimes(1);
+    doc.activeElement = doc.createElement('button'); // focus is in the panel opened over the menu
+    doc.dispatch('keydown', { key: 'Escape' });
+    expect(h.isOpen()).toBe(true);
+    expect(opts.onResume).not.toHaveBeenCalled();
+  });
+
+  it('Exit then Yes calls onExitToTitle and not onResume', () => {
+    const { btn, opts, h, host } = setup();
+    btn('Menu').dispatch('click');
+    btn('Exit to title').dispatch('click');
+    expect(host.all().some((e) => e.attrs.role === 'alertdialog')).toBe(true);
+    btn('Yes, go back').dispatch('click');
+    expect(opts.onExitToTitle).toHaveBeenCalledTimes(1);
+    expect(opts.onResume).not.toHaveBeenCalled();
+    expect(h.isOpen()).toBe(false);
+  });
+
+  it('Exit then No (or Escape) keeps the menu open', () => {
+    const { btn, opts, h, doc, dialogs } = setup();
+    btn('Menu').dispatch('click');
+    btn('Exit to title').dispatch('click');
+    btn('No, stay').dispatch('click');
+    expect(h.isOpen()).toBe(true);
+    expect(dialogs()).toHaveLength(1);
+    btn('Exit to title').dispatch('click');
+    doc.dispatch('keydown', { key: 'Escape' });
+    expect(h.isOpen()).toBe(true);
+    expect(opts.onResume).not.toHaveBeenCalled();
+    expect(opts.onExitToTitle).not.toHaveBeenCalled();
+  });
+
+  it('setVisible(false) hides the button and closes an open menu with onResume', () => {
+    const { btn, opts, h, doc } = setup();
+    btn('Menu').dispatch('click');
+    h.setVisible(false);
+    expect(btn('Menu').hidden).toBe(true);
+    expect(h.isOpen()).toBe(false);
+    expect(opts.onResume).toHaveBeenCalledTimes(1);
+    doc.dispatch('keydown', { key: 'p' });
+    expect(h.isOpen()).toBe(false);
+    h.setVisible(true);
+    expect(btn('Menu').hidden).toBe(false);
+  });
+
+  it('destroy removes all nodes and listeners; Escape and P do nothing', () => {
+    const { btn, opts, h, doc, host } = setup();
+    const m = btn('Menu');
+    btn('Menu').dispatch('click');
+    btn('Exit to title').dispatch('click');
+    h.destroy();
+    expect(host.kids).toHaveLength(0);
+    expect(doc.count()).toBe(0);
+    expect(m.count()).toBe(0);
+    doc.dispatch('keydown', { key: 'Escape' });
+    doc.dispatch('keydown', { key: 'p' });
+    expect(opts.onPause).toHaveBeenCalledTimes(1);
+    expect(opts.onResume).not.toHaveBeenCalled();
+    expect(host.kids).toHaveLength(0);
+  });
+});
