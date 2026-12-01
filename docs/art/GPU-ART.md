@@ -1,6 +1,6 @@
 # GPU art pipeline (RTX 4060)
 
-Scope: how the owner's Windows PC with an RTX 4060 (8 GB VRAM, WSL2 Ubuntu assumed) makes 3D art and sprite renders for Tachyon's Journey, and how that art gets into `public/assets/` with a licence and provenance trail. Source: tickets T-0043, T-0020, T-0058, T-0060, `docs/ASSET-LICENSES.md`, `public/assets/LICENSES.md`, ADR 0002, `docs/story/CAST.md`, `docs/story/CHAPTERS.md`, the legacy Tachyon sprites, and model licences as the planner remembers them (2026-11-30, no web check). Status: the transport in `tools/gpu/` exists (see [GPU-TRANSPORT.md](GPU-TRANSPORT.md)); the model stack, stage scripts and generated art do not, so every model, folder and stage script below is `(planned)`. The tickets that build it are T-0110 to T-0119 (parent T-0043).
+Scope: how the owner's Windows PC with an RTX 4060 (8 GB VRAM, WSL2 Ubuntu assumed) makes 3D art and sprite renders for Tachyon's Journey, and how that art gets into `public/assets/` with a licence and provenance trail. Source: tickets T-0043, T-0020, T-0058, T-0060, `docs/ASSET-LICENSES.md`, `public/assets/LICENSES.md`, ADR 0002, `docs/story/CAST.md`, `docs/story/CHAPTERS.md`, the legacy Tachyon sprites, and model licences as the planner remembers them (2026-11-30, no web check). Status: the transport in `tools/gpu/` exists (see [GPU-TRANSPORT.md](GPU-TRANSPORT.md)), and so does the Mac side that checks and imports a finished GLB and loads it at runtime (see [ASSET-PIPELINE.md](ASSET-PIPELINE.md)); the model stack, the stage scripts and any generated art do not, so every model and stage script below is `(planned)`. The tickets that build it are T-0110 to T-0119 (parent T-0043).
 
 Everything marked **VERIFY** must be checked online, on the day, by whoever does the step. Licences and model files change; the planner could not open any web page.
 
@@ -30,25 +30,25 @@ Continuity with the owner's legacy Tachyon (`public/assets/img/spritemap/tachyon
 
 Route: P = procedural (code, no file), F = face sheet (AI concept, hand-cleaned 2D sprite sheet on a procedural body), M = image-to-3D mesh plus baked sprites, S = sprite only.
 
-| Asset | Chapters | Route | Notes |
-|---|---|---|---|
-| Tachyon (Terry) | all | P + F | Yellow orb, one big eye; expressions: watching, smiling, screaming, sad, determined |
-| Girl Tachyon / Tera | ch01, ch12 | P + F | Warm pink-violet orb, shy blush, playful wink |
-| Harry the Hydrogen | ch02 | P + F + M (bow tie) | Pale blue orb; bow tie may be a small mesh |
-| Helen the Hydrogen | ch02 | P + F + M (veil) | Pale blue orb; veil as a mesh or sprite |
-| Garry the Gamma Ray / Green Light | ch03 to ch06 | P + F | Violet orb with a wave trail; green variant from ch04 |
-| Ingrid the Infrared | ch10 (story not approved, T-0040) | P + F | Do not make until the owner approves ch10 |
-| Molly the mammal | ch08 | M | Small early mammal, carries an acorn; walk and jump renders |
-| Acorn | ch08 | M | First smoke-test asset (T-0119): simple, closed, low poly |
-| Acorn tree | ch08 | M or S | Large; may be a sprite only |
-| Dinosaurs (2 or 3 kinds) | ch08 | M | Era-correct; idle and walk renders |
-| Stylised scientist | ch09 | F or M | Generic, not a likeness of Einstein |
-| Donum plants | ch06 | M | Two or three low plants |
-| Planets, Sun, Earth, Donum | ch05 to ch07 | P | Existing `PlanetStage` approach |
-| Black hole | ch06 | P | Shader: dark disc, lensing ring, accretion glow |
-| Wormhole | ch12 | P | Shader tunnel; heart shape over it is a sprite or line art |
-| Asteroids | ch01, ch11 | P | Noise-displaced icosahedra |
-| Cosmic string | ch12 | P | Line geometry or Phaser graphics |
+| Asset                             | Chapters                          | Route               | Notes                                                                               |
+| --------------------------------- | --------------------------------- | ------------------- | ----------------------------------------------------------------------------------- |
+| Tachyon (Terry)                   | all                               | P + F               | Yellow orb, one big eye; expressions: watching, smiling, screaming, sad, determined |
+| Girl Tachyon / Tera               | ch01, ch12                        | P + F               | Warm pink-violet orb, shy blush, playful wink                                       |
+| Harry the Hydrogen                | ch02                              | P + F + M (bow tie) | Pale blue orb; bow tie may be a small mesh                                          |
+| Helen the Hydrogen                | ch02                              | P + F + M (veil)    | Pale blue orb; veil as a mesh or sprite                                             |
+| Garry the Gamma Ray / Green Light | ch03 to ch06                      | P + F               | Violet orb with a wave trail; green variant from ch04                               |
+| Ingrid the Infrared               | ch10 (story not approved, T-0040) | P + F               | Do not make until the owner approves ch10                                           |
+| Molly the mammal                  | ch08                              | M                   | Small early mammal, carries an acorn; walk and jump renders                         |
+| Acorn                             | ch08                              | M                   | First smoke-test asset (T-0119): simple, closed, low poly                           |
+| Acorn tree                        | ch08                              | M or S              | Large; may be a sprite only                                                         |
+| Dinosaurs (2 or 3 kinds)          | ch08                              | M                   | Era-correct; idle and walk renders                                                  |
+| Stylised scientist                | ch09                              | F or M              | Generic, not a likeness of Einstein                                                 |
+| Donum plants                      | ch06                              | M                   | Two or three low plants                                                             |
+| Planets, Sun, Earth, Donum        | ch05 to ch07                      | P                   | Existing `PlanetStage` approach                                                     |
+| Black hole                        | ch06                              | P                   | Shader: dark disc, lensing ring, accretion glow                                     |
+| Wormhole                          | ch12                              | P                   | Shader tunnel; heart shape over it is a sprite or line art                          |
+| Asteroids                         | ch01, ch11                        | P                   | Noise-displaced icosahedra                                                          |
+| Cosmic string                     | ch12                              | P                   | Line geometry or Phaser graphics                                                    |
 
 ## 3. Pipeline stages
 
@@ -57,56 +57,64 @@ Each stage is one job on the PC, writes its outputs plus a stage record, and can
 1. Concept: text prompt (plus optional owner sketch) to 4 to 8 candidate images, 1024 x 1024, fixed seeds. Owner (or the planned `art-director` agent, then the owner) picks one.
 2. Cutout: remove the background to a transparent PNG and centre the object (rembg with an Apache-2.0 or MIT model, or BiRefNet).
 3. Image to 3D: TripoSR (or SF3D) to a raw mesh with vertex colours or a baked texture.
-4. Cleanup in Blender (headless): fix normals, merge by distance, decimate to the budget, recentre to the origin with feet on y = 0, scale to 1 unit tall, bake vertex colour into one texture, one material, export GLB.
-5. Optimise: gltf-transform or gltfpack on the PC (run with `npx`, not a repo dependency), meshopt compression, texture resize to the budget, WebP or PNG textures. Meshopt decoding ships inside three (`three/examples/jsm/libs/meshopt_decoder.module.js`), so no extra runtime files. Draco and KTX2 are not used for now (they need extra decoder files shipped).
+4. Cleanup in Blender (headless, `cleanup.py`, planned): fix normals, merge by distance, decimate to the budget in section 4, recentre to the origin with feet on y = 0, scale to 1 unit tall, bake vertex colour into one texture, one material, export GLB. Decimation runs here, on the PC; the Mac never decimates, it only checks.
+5. Optimise: gltf-transform or gltfpack on the PC (run with `npx`, not a repo dependency), meshopt compression, texture resize to the budget, WebP or PNG textures. Meshopt decoding ships inside three (`three/examples/jsm/libs/meshopt_decoder.module.js`) and the runtime loader already sets it (`src/three/assets/GltfAssets.ts`, T-0172), so no extra runtime files. Draco and KTX2 are not used for now (they need extra decoder files shipped).
 6. Sprite bake: Blender renders N angles or animation frames with a transparent background, packs an atlas.
-7. Review and import on the Mac: owner approves; files go to `public/assets/3d/...` and `public/assets/sprites/...`, a manifest to `art/provenance/...`, a row to `public/assets/LICENSES.md`; the budget and provenance checks run in `corepack pnpm test`. (planned)
+7. Review and import on the Mac: the owner approves, then `node tools/ci/art-import.ts <file.glb> <provenance.json>` checks the GLB against the budgets, checks the provenance, and only then copies the GLB to `public/assets/models/<chapter-id>/<name>.glb`, writes `art/provenance/models/<chapter-id>/<name>.glb.json`, appends a `public/assets/LICENSES.md` row with status `ai-generated-unreviewed` and regenerates `src/three/assets/modelManifest.ts`. Details: [ASSET-PIPELINE.md](ASSET-PIPELINE.md). Sprite import has no tool yet. (planned)
 
 Candidates and rejected outputs stay in `~/.scratch/tj-art/<job-id>/` on the Mac and are never committed.
 
 ## 4. Budgets (mobile three.js)
 
-| Tier | Folder | Triangles | Textures | GLB size | Use |
-|---|---|---|---|---|---|
-| hero | `public/assets/3d/hero/` | 5,000 or fewer | 1 base colour, 1024 px max | 600 KB or less | Molly, a dinosaur close to camera | (planned)
-| prop | `public/assets/3d/props/` | 2,000 or fewer | 1 base colour, 512 px max | 200 KB or less | acorn, bow tie, plants | (planned)
-| scene total | - | 30,000 or fewer on screen | 4 textures of 1024 px or the same in memory | - | per chapter |
+These are the proposed budgets, in force in code as constants in `tools/ci/glb-budget.ts` (T-0165). **Owner to confirm.** They replace the earlier, tighter numbers (5,000 hero and 2,000 prop triangles) that this page and T-0113 first proposed.
 
+| Tier  | Triangles       | Texture (longest side) | Use                                       |
+| ----- | --------------- | ---------------------- | ----------------------------------------- |
+| hero  | 15,000 or fewer | 1024 px                | Molly, a dinosaur close to camera         |
+| prop  | 5,000 or fewer  | 512 px                 | acorn, bow tie, plants (the default tier) |
+| crowd | 1,000 or fewer  | 512 px                 | many small copies on screen               |
+
+| Limit                          | Value             |
+| ------------------------------ | ----------------- |
+| Per chapter, all GLBs together | 1.5 MiB           |
+| Whole game, all GLBs together  | 6 MiB             |
+| Bounding box, largest side     | 0.001 to 10 units |
+
+- The tier comes from the file name: a name containing `hero` is hero, `crowd` is crowd, anything else is prop.
+- One scene per file, self-contained `.glb` only (no external `.bin` or image files, no `uri` references), no NaN or Infinity in vertex data.
 - One mesh, one material, no skinning at first (animation is sprite frames or simple transforms; skinned rigs are a later decision).
-- Self-contained `.glb` only (no external `.bin` or image files).
-- Sprites: 256 px frames (512 px for close-ups), atlas 2048 x 2048 max, PNG.
+- Sprites: 256 px frames (512 px for close-ups), atlas 2048 x 2048 max, PNG. (planned: no sprite check exists yet)
 - These numbers are a starting point for a mid-range phone; T-0020's iPhone check may tighten them.
-
-T-0113 builds `tools/ci/glb-budget.ts`, which enforces the GLB rows from `corepack pnpm test`.
+- Not part of `gate` yet: `glb-budget.ts` runs on its own and inside `art-import.ts`. Per-chapter and whole-game byte totals (`validateTotals`) are checked when the CLI runs over a directory, not when it checks one file or when `art-import.ts` runs.
 
 ## 5. Models and licences
 
 Read this as "what the planner believes", not legal advice. **VERIFY** each row on the model card and licence text before the first download, record the URL, licence version and date in the manifest, and keep a saved copy of any custom licence text with the owner's records.
 
-| Model or tool | Stage | Fits 8 GB? | Licence (believed) | Verdict |
-|---|---|---|---|---|
-| SDXL 1.0 base (Stability AI) | concept | Yes, fp16 with VAE tiling or model offload | CreativeML Open RAIL++-M: commercial use allowed; use-based restrictions (including on content harming minors) pass to anyone you share the model with; no claim on outputs | Primary concept model |
-| FLUX.1 [schnell] (Black Forest Labs) | concept | Only quantised (fp8, NF4 or GGUF) with CPU offload; slow; needs plenty of system RAM | Apache-2.0 | Allowed, secondary. **VERIFY** the licence of any community quantised file (the uploader may add terms) |
-| FLUX.1 [dev] | concept | Quantised | FLUX.1 [dev] Non-Commercial License | **Denied** (non-commercial licence) |
-| Z-Image-Turbo (`Tongyi-MAI/Z-Image-Turbo`, Tongyi-MAI) | concept | Card says fits 16 GB; 8 GB unverified, needs offload or quantising | Apache-2.0 (Hugging Face card tag, checked 2026-11-30); no attribution duty | Allowed, bake-off candidate. Full LICENSE file not yet read |
-| FLUX.2 klein 4B (`black-forest-labs/FLUX.2-klein-4B`) | concept | Card says about 13 GB; 8 GB only with CPU offload or quantising, unverified | Apache-2.0 (card tag and text, checked 2026-11-30); no attribution duty; BFL trademark limit on modified versions | Allowed, bake-off candidate. Full LICENSE file not yet read |
-| FLUX.2 klein 9B (`black-forest-labs/FLUX.2-klein-9B`) | concept | No (card says about 29 GB) | FLUX Non-Commercial License, gated. Outputs may be used commercially (s2(d)) but the model grant is non-commercial only (s1(c)) | **Denied** |
-| BiRefNet weights (`ZhengPeng7/BiRefNet`, rembg `birefnet-general`) | cutout | Yes (0.2B parameters; VRAM not stated on the card) | MIT (card tag, checked 2026-11-30); LICENSE file and training-data terms not read | Primary cutout |
-| Stable Diffusion 3.5 family | concept | Medium and quantised Large, maybe | Stability AI Community License (free under a revenue threshold) | Not used unless there is a reason; adds terms |
-| Community checkpoints and LoRAs (Civitai and similar) | concept | varies | Each has its own, often restrictive; many are trained on named artists or franchises | Not used |
-| rembg with `isnet-general-use` | cutout | Yes (CPU is fine) | Tool is MIT (README). Model weights have their own licences. `isnet-general-use` weights have no stated licence (DIS code is Apache-2.0; DIS5K data has separate terms). Never use rembg's default model `bria-rmbg` (BRIA RMBG-2.0 needs a paid agreement for commercial use) | Use `birefnet-general` instead unless the DIS weights are cleared |
-| BiRefNet | cutout | Yes | MIT (believed) | Allowed alternative |
-| BRIA RMBG 1.4 / 2.0 | cutout | Yes | Non-commercial (CC BY-NC style or BRIA's own) | Not used. **VERIFY** that TripoSR's or SF3D's default background remover is not this one |
-| TripoSR (Stability AI and Tripo) | image to 3D | Yes, about 6 GB | MIT (code and weights) | Primary |
-| Stable Fast 3D (SF3D) | image to 3D | Yes, about 6 GB (believed) | Stability AI Community License; gated on Hugging Face (accept terms, token) | Secondary, only after **VERIFY**: revenue threshold, any "Powered by Stability AI" or attribution duty, acceptable-use policy, ownership of outputs, whether a free public kids' game needs registration |
-| SPAR3D | image to 3D | Unsure | Stability AI Community License | Not planned; same checks as SF3D if wanted |
-| Hunyuan3D 2.x (all sizes, including 2mini) | image to 3D | 2mini yes | Tencent Hunyuan 3D Community License: excludes the EU, UK and South Korea, plus user-count limits | Not used: a public web game is reachable there |
-| TRELLIS / TRELLIS.2 | image to 3D | No (about 16 GB or more) | MIT (believed) | Not used on this card; low-VRAM forks are unverified |
-| InstantMesh, Zero123++ and other multi-view models | image to 3D | Unsure, likely over 8 GB | Mixed; some weights believed non-commercial | Not used |
-| Blender 4.x | cleanup, renders | Yes | GPL-3.0-or-later; your own files and renders are yours | Used, headless |
-| gltf-transform CLI, gltfpack (meshoptimizer) | optimise | CPU | MIT | Used on the PC via `npx`; not a repo dependency |
-| ComfyUI | optional concept UI | Yes | GPL-3.0 (tool licence; does not cover outputs) | Optional for the owner's own exploring; jobs use plain Python scripts for reproducibility |
-| PyTorch, diffusers, transformers, accelerate | runtime | - | BSD-style / Apache-2.0 | Used |
+| Model or tool                                                      | Stage               | Fits 8 GB?                                                                           | Licence (believed)                                                                                                                                                                                                                                                             | Verdict                                                                                                                                                                                                  |
+| ------------------------------------------------------------------ | ------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SDXL 1.0 base (Stability AI)                                       | concept             | Yes, fp16 with VAE tiling or model offload                                           | CreativeML Open RAIL++-M: commercial use allowed; use-based restrictions (including on content harming minors) pass to anyone you share the model with; no claim on outputs                                                                                                    | Primary concept model                                                                                                                                                                                    |
+| FLUX.1 [schnell] (Black Forest Labs)                               | concept             | Only quantised (fp8, NF4 or GGUF) with CPU offload; slow; needs plenty of system RAM | Apache-2.0                                                                                                                                                                                                                                                                     | Allowed, secondary. **VERIFY** the licence of any community quantised file (the uploader may add terms)                                                                                                  |
+| FLUX.1 [dev]                                                       | concept             | Quantised                                                                            | FLUX.1 [dev] Non-Commercial License                                                                                                                                                                                                                                            | **Denied** (non-commercial licence)                                                                                                                                                                      |
+| Z-Image-Turbo (`Tongyi-MAI/Z-Image-Turbo`, Tongyi-MAI)             | concept             | Card says fits 16 GB; 8 GB unverified, needs offload or quantising                   | Apache-2.0 (Hugging Face card tag, checked 2026-11-30); no attribution duty                                                                                                                                                                                                    | Allowed, bake-off candidate. Full LICENSE file not yet read                                                                                                                                              |
+| FLUX.2 klein 4B (`black-forest-labs/FLUX.2-klein-4B`)              | concept             | Card says about 13 GB; 8 GB only with CPU offload or quantising, unverified          | Apache-2.0 (card tag and text, checked 2026-11-30); no attribution duty; BFL trademark limit on modified versions                                                                                                                                                              | Allowed, bake-off candidate. Full LICENSE file not yet read                                                                                                                                              |
+| FLUX.2 klein 9B (`black-forest-labs/FLUX.2-klein-9B`)              | concept             | No (card says about 29 GB)                                                           | FLUX Non-Commercial License, gated. Outputs may be used commercially (s2(d)) but the model grant is non-commercial only (s1(c))                                                                                                                                                | **Denied**                                                                                                                                                                                               |
+| BiRefNet weights (`ZhengPeng7/BiRefNet`, rembg `birefnet-general`) | cutout              | Yes (0.2B parameters; VRAM not stated on the card)                                   | MIT (card tag, checked 2026-11-30); LICENSE file and training-data terms not read                                                                                                                                                                                              | Primary cutout                                                                                                                                                                                           |
+| Stable Diffusion 3.5 family                                        | concept             | Medium and quantised Large, maybe                                                    | Stability AI Community License (free under a revenue threshold)                                                                                                                                                                                                                | Not used unless there is a reason; adds terms                                                                                                                                                            |
+| Community checkpoints and LoRAs (Civitai and similar)              | concept             | varies                                                                               | Each has its own, often restrictive; many are trained on named artists or franchises                                                                                                                                                                                           | Not used                                                                                                                                                                                                 |
+| rembg with `isnet-general-use`                                     | cutout              | Yes (CPU is fine)                                                                    | Tool is MIT (README). Model weights have their own licences. `isnet-general-use` weights have no stated licence (DIS code is Apache-2.0; DIS5K data has separate terms). Never use rembg's default model `bria-rmbg` (BRIA RMBG-2.0 needs a paid agreement for commercial use) | Use `birefnet-general` instead unless the DIS weights are cleared                                                                                                                                        |
+| BiRefNet                                                           | cutout              | Yes                                                                                  | MIT (believed)                                                                                                                                                                                                                                                                 | Allowed alternative                                                                                                                                                                                      |
+| BRIA RMBG 1.4 / 2.0                                                | cutout              | Yes                                                                                  | Non-commercial (CC BY-NC style or BRIA's own)                                                                                                                                                                                                                                  | Not used. **VERIFY** that TripoSR's or SF3D's default background remover is not this one                                                                                                                 |
+| TripoSR (Stability AI and Tripo)                                   | image to 3D         | Yes, about 6 GB                                                                      | MIT (code and weights)                                                                                                                                                                                                                                                         | Primary                                                                                                                                                                                                  |
+| Stable Fast 3D (SF3D)                                              | image to 3D         | Yes, about 6 GB (believed)                                                           | Stability AI Community License; gated on Hugging Face (accept terms, token)                                                                                                                                                                                                    | Secondary, only after **VERIFY**: revenue threshold, any "Powered by Stability AI" or attribution duty, acceptable-use policy, ownership of outputs, whether a free public kids' game needs registration |
+| SPAR3D                                                             | image to 3D         | Unsure                                                                               | Stability AI Community License                                                                                                                                                                                                                                                 | Not planned; same checks as SF3D if wanted                                                                                                                                                               |
+| Hunyuan3D 2.x (all sizes, including 2mini)                         | image to 3D         | 2mini yes                                                                            | Tencent Hunyuan 3D Community License: excludes the EU, UK and South Korea, plus user-count limits                                                                                                                                                                              | Not used: a public web game is reachable there                                                                                                                                                           |
+| TRELLIS / TRELLIS.2                                                | image to 3D         | No (about 16 GB or more)                                                             | MIT (believed)                                                                                                                                                                                                                                                                 | Not used on this card; low-VRAM forks are unverified                                                                                                                                                     |
+| InstantMesh, Zero123++ and other multi-view models                 | image to 3D         | Unsure, likely over 8 GB                                                             | Mixed; some weights believed non-commercial                                                                                                                                                                                                                                    | Not used                                                                                                                                                                                                 |
+| Blender 4.x                                                        | cleanup, renders    | Yes                                                                                  | GPL-3.0-or-later; your own files and renders are yours                                                                                                                                                                                                                         | Used, headless                                                                                                                                                                                           |
+| gltf-transform CLI, gltfpack (meshoptimizer)                       | optimise            | CPU                                                                                  | MIT                                                                                                                                                                                                                                                                            | Used on the PC via `npx`; not a repo dependency                                                                                                                                                          |
+| ComfyUI                                                            | optional concept UI | Yes                                                                                  | GPL-3.0 (tool licence; does not cover outputs)                                                                                                                                                                                                                                 | Optional for the owner's own exploring; jobs use plain Python scripts for reproducibility                                                                                                                |
+| PyTorch, diffusers, transformers, accelerate                       | runtime             | -                                                                                    | BSD-style / Apache-2.0                                                                                                                                                                                                                                                         | Used                                                                                                                                                                                                     |
 
 Every manifest pins each model by Hugging Face repo id and commit hash, so a later licence change on the card can be compared with the version actually used.
 
@@ -131,14 +139,14 @@ Mac (agent or owner)                              PC (WSL2 Ubuntu, RTX 4060)
 
 Two records per shipped AI-assisted file:
 
-1. `art/provenance/<path under public/assets>.json` (T-0114): asset sha256; tier; for each stage the tool, model repo id, revision, licence id, licence URL, date checked; prompt and negative prompt; seeds; sha256 of the chosen concept; who approved and when. `tools/ci/art-provenance.ts` fails the test run if a file under `public/assets/3d/` or `public/assets/sprites/` has no valid manifest, a hash mismatch, or a model outside the allow-list (or on the deny-list: Hunyuan3D, FLUX.1 [dev], BRIA RMBG). (planned: no 3d or sprite assets exist yet)
-2. A row in `public/assets/LICENSES.md` with the same five columns as today (the licence test reads column 5 as status). Example:
+1. `art/provenance/<path under public/assets>.json` (T-0114, schema in `art/provenance/README.md`): asset sha256; tier; for each stage the tool, model repo id, revision, licence id, licence URL, date checked; prompt and negative prompt; seeds; sha256 of the chosen concept; who approved and when. `tools/ci/art-provenance.ts` (run by `corepack pnpm scan`, so by `gate`) fails if a file in the `3d` or `sprites` folder under `public/assets` has no valid manifest, a hash mismatch, or a model outside the allow-list (or on the deny-list: Hunyuan3D, FLUX.1 [dev], BRIA RMBG). Imported GLBs live in the `models` folder under `public/assets`, which that scan does not walk; `art-import.ts` runs the same manifest check once, at import time. No AI-assisted asset exists yet.
+2. A row in `public/assets/LICENSES.md` with the same five columns as today (the licence test reads column 5 as status). `art-import.ts` writes it (T-0166) with status `ai-generated-unreviewed`; the owner moves it to `cleared` by hand. Example of the old, hand-written shape (the importer's text differs: source `AI-generated; model <id>; prompt <manifest path>`, author `made in repo by <tool>`):
 
-| File | Source | Author | Licence | Status |
-|---|---|---|---|---|
-| `3d/props/acorn.glb` | AI-assisted on the owner's PC: concept SDXL 1.0 base (CreativeML Open RAIL++-M), cutout rembg u2net, mesh TripoSR (MIT), cleanup Blender; manifest `art/provenance/3d/props/acorn.glb.json` | owner (AI-assisted) | owner's own output; model terms in the manifest | owner-made-unconfirmed | (planned)
+| File                            | Source                                                                                                                                                                                                         | Author              | Licence                                         | Status                 |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------- | ---------------------- |
+| `models/ch08-example/acorn.glb` | AI-assisted on the owner's PC: concept SDXL 1.0 base (CreativeML Open RAIL++-M), cutout rembg u2net, mesh TripoSR (MIT), cleanup Blender; manifest `models/ch08-example/acorn.glb.json` under `art/provenance` | owner (AI-assisted) | owner's own output; model terms in the manifest | owner-made-unconfirmed | (illustration only) |
 
-The row moves to `cleared` only when the owner confirms in writing that he generated, reviewed and accepts the file, and every model licence in the manifest has a URL and date (the six points in `docs/ASSET-LICENSES.md`).
+The row moves to `cleared` only by the owner's interactive `review` command (`tools/ci/asset-licences.ts`, refused in CI, in an agent session and without a TTY), and only when the owner confirms in writing that he generated, reviewed and accepts the file, and every model licence in the manifest has a URL and date (the six points in `docs/ASSET-LICENSES.md`).
 
 ## 8. AI disclosure
 
@@ -185,17 +193,19 @@ To switch off: remove the `local.json` file in `tools/gpu` and the ssh alias, an
 
 ## 11. Tickets
 
-| Ticket | What | Status |
-|---|---|---|
-| T-0110 | Read-only PC recon (originally through a sibling job server; the direct transport may supersede it) | blocked |
-| T-0111 | Owner installs the stack (section 9) | blocked (owner at the PC) |
-| T-0112 | Style bible, asset list, `art-director` agent | draft (owner approves the style) |
-| T-0113 | GLB budget check | draft |
-| T-0114 | Provenance manifest check | draft |
-| T-0115 | PC secrets scan | draft |
-| T-0116 | Mac job-spec builder and submit wrapper | draft (after T-0110) |
-| T-0117 | GPU scripts: concept and cutout | draft |
-| T-0118 | GPU scripts: image to 3D, Blender cleanup and sprite bake | draft |
-| T-0119 | Smoke job: the acorn as GLB and sprite, with provenance | blocked (owner at the PC) |
+| Ticket | What                                                                                                | Status                              |
+| ------ | --------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| T-0110 | Read-only PC recon (originally through a sibling job server; the direct transport may supersede it) | blocked                             |
+| T-0111 | Owner installs the stack (section 9)                                                                | blocked (owner at the PC)           |
+| T-0112 | Style bible, asset list, `art-director` agent                                                       | draft (owner approves the style)    |
+| T-0113 | GLB budget check (replaced by T-0165, `tools/ci/glb-budget.ts`)                                     | dropped                             |
+| T-0114 | Provenance manifest check                                                                           | done (`tools/ci/art-provenance.ts`) |
+| T-0115 | PC secrets scan                                                                                     | done (`tools/ci/pc-secrets.ts`)     |
+| T-0116 | Mac job-spec builder and submit wrapper                                                             | draft (after T-0110)                |
+| T-0117 | GPU scripts: concept and cutout                                                                     | draft                               |
+| T-0118 | GPU scripts: image to 3D, Blender cleanup and sprite bake                                           | draft                               |
+| T-0119 | Smoke job: the acorn as GLB and sprite, with provenance                                             | blocked (owner at the PC)           |
 
-Not ticketed yet: loading GLBs at runtime (`GLTFLoader` and meshopt decoder in a `ThreeStage`, with disposal of the loaded scene), wiring the face sheets onto procedural bodies, and the docs index entry for this file.
+Mac side, built after the plan above: T-0165 GLB budget validator, T-0166 licence row writer, T-0167 one licence parser, T-0168 model manifest, T-0169 `art-import.ts`, T-0172 `ArtSlot` and art catalog. See [ASSET-PIPELINE.md](ASSET-PIPELINE.md).
+
+Not ticketed yet: wiring the face sheets onto procedural bodies, and using `ArtSlot` in a real stage.

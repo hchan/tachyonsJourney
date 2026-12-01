@@ -2,7 +2,7 @@
 id: T-0170
 title: Art pipeline docs and budgets
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: T-0043
 size: S
