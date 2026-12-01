@@ -1,0 +1,92 @@
+/**
+ * One ShaderMaterial per cast member: soft body glow, cool rim light and the face drawn
+ * by maths in the fragment shader (no texture). The face looks down +Z in object space.
+ */
+import type { ThreeModule } from '../ThreeStage';
+import type { CastLook } from './castLooks';
+
+export const CAST_VERTEX_SHADER = /* glsl */ `
+varying vec3 vObj;
+varying vec3 vNormalView;
+varying vec3 vViewDir;
+void main() {
+  vObj = position;
+  vNormalView = normalize(normalMatrix * normal);
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vViewDir = normalize(-mv.xyz);
+  gl_Position = projectionMatrix * mv;
+}
+`;
+
+export const CAST_FRAGMENT_SHADER = /* glsl */ `
+uniform vec3 uBody;
+uniform float uEyes;
+uniform float uBlush;
+uniform float uOpen;
+varying vec3 vObj;
+varying vec3 vNormalView;
+varying vec3 vViewDir;
+
+float ellipse(vec2 p, vec2 c, vec2 r) {
+  vec2 q = (p - c) / r;
+  return 1.0 - smoothstep(0.85, 1.0, length(q));
+}
+
+void main() {
+  vec3 n = normalize(vNormalView);
+  // Warm key light from upper left, one soft shadow step.
+  float lit = dot(n, normalize(vec3(-0.5, 0.6, 0.6)));
+  float shade = mix(0.78, 1.0, smoothstep(-0.1, 0.25, lit));
+  vec3 col = uBody * shade;
+  // Glow lifts the body a little; cool rim light at the edge.
+  col += uBody * 0.18;
+  float rim = pow(1.0 - clamp(dot(n, normalize(vViewDir)), 0.0, 1.0), 3.0);
+  col += vec3(0.55, 0.7, 1.0) * rim * 0.45;
+
+  vec3 p = normalize(vObj);
+  float front = step(0.0, p.z);
+  vec2 f = p.xy;
+  float open = max(uOpen, 0.08);
+  if (uEyes < 1.5) {
+    // Tachyon: one big off-white eye, about a third of the body width, black pupil.
+    float eye = ellipse(f, vec2(0.0, 0.2), vec2(0.34, 0.34 * open)) * front;
+    float pupil = ellipse(f, vec2(0.04, 0.2), vec2(0.13, 0.13 * open)) * front;
+    col = mix(col, vec3(0.953, 0.957, 0.878), eye);
+    col = mix(col, vec3(0.0), pupil);
+  } else {
+    float eyeL = ellipse(f, vec2(-0.3, 0.2), vec2(0.15, 0.19 * open));
+    float eyeR = ellipse(f, vec2(0.3, 0.2), vec2(0.15, 0.19 * open));
+    float eyes = max(eyeL, eyeR) * front;
+    col = mix(col, vec3(0.953, 0.957, 0.878), eyes);
+    float pupL = ellipse(f, vec2(-0.29, 0.19), vec2(0.07, 0.09 * open));
+    float pupR = ellipse(f, vec2(0.31, 0.19), vec2(0.07, 0.09 * open));
+    col = mix(col, vec3(0.0), max(pupL, pupR) * front);
+  }
+  // Smile: a thin arc below the eyes, no teeth.
+  float arc = (1.0 - smoothstep(0.02, 0.045, abs(length(f - vec2(0.0, 0.32)) - 0.42)))
+            * step(f.y, -0.1) * step(abs(f.x), 0.3) * front;
+  col = mix(col, vec3(0.0), arc);
+  // Blush (Tera).
+  float blush = max(ellipse(f, vec2(-0.5, -0.02), vec2(0.12, 0.07)),
+                    ellipse(f, vec2(0.5, -0.02), vec2(0.12, 0.07))) * front * uBlush;
+  col = mix(col, vec3(1.0, 0.45, 0.55), blush * 0.55);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+/** Builds the material for one cast member. The caller owns it and must dispose it. */
+export function createCastMaterial(
+  three: ThreeModule,
+  look: CastLook,
+): InstanceType<ThreeModule['ShaderMaterial']> {
+  return new three.ShaderMaterial({
+    vertexShader: CAST_VERTEX_SHADER,
+    fragmentShader: CAST_FRAGMENT_SHADER,
+    uniforms: {
+      uBody: { value: new three.Color(look.body) },
+      uEyes: { value: look.eyes },
+      uBlush: { value: look.blush ? 1 : 0 },
+      uOpen: { value: 1 },
+    },
+  });
+}

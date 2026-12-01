@@ -322,3 +322,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Browser QA on the GPU PC now falls back to the laptop at once when the PC's CPU load is above 0.75 of its cores or its page does not answer a 5 s probe (retried once). (T-0420)
 - The GLTF loader gets its own lazily loaded chunk and the provisional entry bundle budget is re-measured, so the size check passes again. (T-0440)
 - A chapter can now hold more than one mini-game, picked by the step's id, with a new spin-pair game family and an optional mid-play tip card. (T-0422)
+- The particle cast now exist as procedural 3D glowing orbs with faces drawn by shader, ready to appear in chapters. (T-0425)
