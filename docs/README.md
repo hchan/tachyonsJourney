@@ -18,9 +18,9 @@ This index lists every doc in the repo with its status and source of truth; it i
 |---|---|---|---|
 | [GAME-DESIGN.md](GAME-DESIGN.md) | Mission, mini-game and progression design | planned (T-0038) | `src/story` |
 | [story/VOICE.md](story/VOICE.md) | Narrator voice and tone rules | planned (T-0038) | Owner |
-| [story/CHAPTERS.md](story/CHAPTERS.md) | Chapter list with stable ids | planned (T-0032) | `src/story/chapters/index.ts` |
+| [story/CHAPTERS.md](story/CHAPTERS.md) | Chapter list with stable ids | current | `src/story/chapters/index.ts` |
 | [story/ENDINGS.md](story/ENDINGS.md) | How the game and each chapter end | planned (T-0038) | `src/story` |
-| [story/CAST.md](story/CAST.md) | Characters and their roles | planned (T-0032) | `../README.md` |
+| [story/CAST.md](story/CAST.md) | Characters and their roles | current | `../README.md` |
 | [SCIENCE-NOTES.md](SCIENCE-NOTES.md) | Science claims with tier and row id | planned (T-0036) | `src/story` |
 | [AUDIENCE.md](AUDIENCE.md) | Ages 9-13 reading level and safety | planned (T-0038) | Owner |
 | [ACCESSIBILITY.md](ACCESSIBILITY.md) | Reduced motion, DOM text, flash limits | planned (T-0038) | `src/game` |
@@ -35,7 +35,7 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [MINIGAMES.md](MINIGAMES.md) | The MiniGameScene contract and each mini-game | planned | `src/game/minigames` |
 | [SAVE-FORMAT.md](SAVE-FORMAT.md) | Save schema and migration | planned | `src/core` |
 | [ASSETS.md](ASSETS.md) | Asset pipeline and naming | planned | `public/assets/` |
-| [ASSET-LICENSES.md](ASSET-LICENSES.md) | Licence status of every asset | planned (T-0034) | `public/assets/LICENSES.md` |
+| [ASSET-LICENSES.md](ASSET-LICENSES.md) | Licence status of every asset | current | `public/assets/LICENSES.md` |
 | [PERFORMANCE.md](PERFORMANCE.md) | Frame and memory budgets | planned (T-0056) | Tests and `renderer.info` |
 | [TESTING.md](TESTING.md) | Test commands, layout and fixtures | planned (T-0039) | `package.json` |
 | [REPO-MAP.md](REPO-MAP.md) | Where each directory and module lives | planned (T-0039) | The tree |
@@ -45,11 +45,11 @@ This index lists every doc in the repo with its status and source of truth; it i
 
 | Doc | Purpose | Status | Source of truth |
 |---|---|---|---|
-| [BRANCHING.md](BRANCHING.md) | Branch and merge rules | planned (T-0033) | `../CLAUDE.md` |
-| [OPTIMISTIC-CI.md](OPTIMISTIC-CI.md) | Merge first, check after | planned (T-0033) | `package.json` scripts |
-| [TICKETS.md](TICKETS.md) | Ticket lifecycle in detail | planned (T-0033) | `../tickets/README.md` |
-| [DISPATCH.md](DISPATCH.md) | How agents are given tickets | planned (T-0033) | `../tickets/README.md` |
-| [DEFINITION-OF-DONE.md](DEFINITION-OF-DONE.md) | When a ticket counts as done | planned (T-0033) | `../tickets/README.md` |
+| [BRANCHING.md](BRANCHING.md) | Branch and merge rules | current | `../CLAUDE.md` |
+| [OPTIMISTIC-CI.md](OPTIMISTIC-CI.md) | Merge first, check after | current | `package.json` scripts |
+| [TICKETS.md](TICKETS.md) | Ticket lifecycle in detail | current | `../tickets/README.md` |
+| [DISPATCH.md](DISPATCH.md) | How agents are given tickets | current | `../tickets/README.md` |
+| [DEFINITION-OF-DONE.md](DEFINITION-OF-DONE.md) | When a ticket counts as done | current | `../tickets/README.md` |
 | [CLAUDE-SETUP.md](CLAUDE-SETUP.md) | Agents, rules and hooks in `.claude/` | planned | `.claude/` |
 | [RELEASE.md](RELEASE.md) | How a release is cut | planned | `../CHANGELOG.md` |
 

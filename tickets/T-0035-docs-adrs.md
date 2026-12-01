@@ -2,7 +2,7 @@
 id: T-0035
 title: Docs: first eight ADRs
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 size: M

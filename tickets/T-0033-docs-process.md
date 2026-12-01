@@ -2,7 +2,7 @@
 id: T-0033
 title: Docs: BRANCHING, TICKETS, DISPATCH, OPTIMISTIC-CI, DEFINITION-OF-DONE
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 size: M
