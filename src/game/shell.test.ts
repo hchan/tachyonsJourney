@@ -284,7 +284,25 @@ describe('createShell', () => {
     expect(labels).toEqual(['Menu']);
     expect(s.parent.all().some((e) => e.attrs.role === 'dialog')).toBe(false);
     expect(s.director.resume).toHaveBeenCalledTimes(1);
+    // Closing no longer toggles the Menu button; the Title events own its visibility.
+    expect(s.btn('Menu').hidden).toBe(true);
+    s.emit('shutdown');
     expect(s.btn('Menu').hidden).toBe(false);
+  });
+
+  it('the pause panel is inert and aria-hidden while Settings is open, and not after', () => {
+    const s = setup();
+    s.btn('Menu').dispatch('click');
+    const pause = () => s.parent.all().find((e) => e.attrs['aria-labelledby'] === 'pause-title');
+    expect(pause()?.attrs.inert).toBeUndefined();
+    s.btn('Settings').dispatch('click');
+    expect(pause()?.attrs.inert).toBe('');
+    expect(pause()?.attrs['aria-hidden']).toBe('true');
+    s.btn('Done').dispatch('click');
+    expect(pause()).toBeUndefined();
+    s.btn('Menu').dispatch('click');
+    expect(pause()?.attrs.inert).toBeUndefined();
+    expect(pause()?.attrs['aria-hidden']).toBeUndefined();
   });
 
   it('Resume removes the pause buttons and Settings together', () => {

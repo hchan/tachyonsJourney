@@ -81,18 +81,16 @@ export function createShell({ doc, win, game, director }: ShellOptions): { destr
     },
     onOpenSettings: () => {
       if (panel) return;
+      menu.setInert(true);
       panel = openSettingsPanel(doc, host, {
         settings: director.state.settings,
         osPrefersReduced: readOsReducedMotion(win),
         onChange: (patch) => director.updateSettings(patch),
         onClose: () => {
           panel = null;
-          // Done or Escape in Settings: leave no pause buttons behind. Hiding the Menu
-          // button closes the pause dialog and resumes; show it again straight after.
-          if (!silent && !destroyed && menu.isOpen()) {
-            menu.setVisible(false);
-            menu.setVisible(true);
-          }
+          // Done or Escape in Settings: leave no pause buttons behind.
+          menu.setInert(false);
+          if (!silent && !destroyed && menu.isOpen()) menu.close({ resume: true });
         },
       });
     },

@@ -7,7 +7,7 @@ chapter: all
 parent: none
 size: S
 model: sonnet
-depends: [T-0014]
+depends: [T-0014, T-0227]
 files: [src/game/ui/FeedbackButton.ts]
 ---
 ## Goal

@@ -7,7 +7,7 @@ chapter: none
 parent: T-0090
 size: M
 model: sonnet
-depends: [T-0093]
+depends: [T-0221]
 files: [vite.config.ts, tools/ci/size-check.ts, tools/ci/size-check.test.ts, package.json, docs/BUNDLE-SIZE.md]
 ---
 ## Goal
