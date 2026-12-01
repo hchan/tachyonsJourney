@@ -1,6 +1,6 @@
 # Glossary
 
-Scope: project terms and the science words used in the story, in plain language for ages 9-13. Source of truth: this repo and `SCIENCE-NOTES.md`. Status: current for terms that exist in `../README.md`, `../CLAUDE.md` and `../tickets/README.md`; terms marked `(planned)` name code that is not built yet.
+Scope: project terms and the science words used in the story, in plain language for ages 9-13. Source of truth: this repo and `SCIENCE-NOTES.md`. Status: current for terms that exist in `../README.md`, `../CLAUDE.md` and `../tickets/README.md`; a term marked `(planned)` would name code that is not built yet.
 
 ## Project terms
 
@@ -9,17 +9,22 @@ Scope: project terms and the science words used in the story, in plain language 
 | Chapter | One of 12 story slots. Id is `chNN-slug`, stable. See [story/CHAPTERS.md](story/CHAPTERS.md). |
 | Mission | What the player must achieve in a chapter. |
 | Mini-game | The playable part of a chapter. One of eight families. |
-| Family | A shared mini-game mechanic, e.g. dodge or tap-sync `(planned)`. |
+| Family | A shared mini-game mechanic, e.g. dodge or tap-sync. See `MiniGameFamily` in `src/story/types.ts`. |
 | Beat | One step of story text before or after a mini-game. |
-| Director | `src/game/Director.ts`. Runs the flow and starts or stops chapter scenes `(planned)`. |
-| `MiniGameScene` | Base for every mini-game. Reports through a shared contract `(planned)`. |
-| ThreeHost | Owns the one WebGL renderer and the back canvas `(planned)`. |
-| ThreeStage | The 3D content of one scene `(planned)`. |
+| Director | `src/game/Director.ts`. Runs the flow and starts or stops chapter scenes. |
+| `MiniGameScene` | Base for every mini-game. Reports through a shared contract. Source: `src/game/minigames/MiniGameScene.ts`. |
+| ThreeHost | Owns the one WebGL renderer and the back canvas. Source: `src/three/ThreeHost.ts`. |
+| ThreeStage | The 3D content of one scene. Source: `src/three/ThreeStage.ts`. |
 | Tier | Confidence label on a fact: established, best-idea or what-if. |
 | Row id | `SN-NNN` id of a claim in [SCIENCE-NOTES.md](SCIENCE-NOTES.md). |
 | Ticket | A file in `tickets/` describing one unit of work. |
 | Worktree | A separate checkout in `.claude/worktrees/<slug>` where a builder works. |
-| Gate | `corepack pnpm gate`. The full check that must pass before a push `(planned)`. |
+| Gate | `corepack pnpm gate`. The full check that must pass before a push. Defined in `package.json`. |
+| Try it easier / gentle | A button offered after a miss. It switches the rest of the run to `gentle` difficulty and retries. Sources: `src/game/minigames/attemptPanel.ts`, `MiniGameScene.tryEasier` in `src/game/minigames/MiniGameScene.ts`. |
+| Fact book | The panel listing the science facts a child has met, by chapter. Sources: `src/game/ui/FactBookPanel.ts`, `src/core/factBook.ts`. |
+| Word book | The panel of science words learned. Source: `src/game/ui/WordBookPanel.ts`. |
+| Discoveries | The panel of story discoveries found so far. Sources: `src/game/ui/DiscoveriesPanel.ts`, `src/story/discoveries.ts`. |
+| Cosmic calendar | The 13.8 billion years squeezed into one year, with dated entries. Sources: `src/game/ui/CosmicCalendarPanel.ts`, `src/core/cosmicCalendar.ts`. |
 | Legacy | The libGDX prototype in `legacy/`. Reference only. |
 
 ## Science terms

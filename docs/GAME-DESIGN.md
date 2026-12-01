@@ -56,16 +56,16 @@ Which mini-games are built changes often: see `src/game/minigames/` and the kit 
 
 ## Difficulty
 
-`MiniGameInit.difficulty` is `'gentle' | 'normal'`. Today `miniGameInit()` always passes `'normal'`.
+`MiniGameInit.difficulty` is `'gentle' | 'normal'`. `miniGameInit()` always starts a run on `'normal'`.
 
-**Open D2:** should `gentle` be a setting the child or a parent picks, or switch on by itself after a skip? No code chooses it yet (planned).
+**D2 (decided):** the child turns on `gentle` with the shared "Try it easier" button. It is built in `src/game/minigames/attemptPanel.ts` and shown from the first miss. Pressing it calls `MiniGameScene.tryEasier` in `src/game/minigames/MiniGameScene.ts`, which sets `difficulty` to `'gentle'` for the rest of the run and retries. No parent setting and no automatic switch after a skip exist.
 
 ## Open decisions
 
 | Id | Question | Default until decided |
 |---|---|---|
 | D1 | Confirm the five pillars above | Use them as written |
-| D2 | Who turns on `gentle` difficulty | Always `normal` |
+| D2 | Who turns on `gentle` difficulty | **Decided:** the child, with "Try it easier"; `normal` otherwise |
 | D3 | Should a skipped mini-game be replayable later from a chapter menu? | No chapter menu exists |
 | D4 | Is there any reward (stars, badges) for a win without skipping? | None; a reward must never shame a skip |
 | D5 | How the ending choice is made (menu first, tug-of-war later per T-0055) | **Decided 2026-12-01:** canonical ending only; a menu or tug-of-war later (planned) |

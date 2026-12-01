@@ -377,3 +377,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapters 1 and 2 now end with a short story moment after their games. (T-0486)
 - BootScene and the story-stage mounter now have tests covering the Preload hand-off, per-chapter art, the no-art and no-WebGL2 fallbacks, and teardown on shutdown. (T-0489)
 - Developers can build and dry-run pinned, allow-listed GPU art job specs with tools/ci/art-job.ts. (T-0491)
+- The glossary and game design docs now match the built code, with new entries for Try it easier, Fact book, Word book, Discoveries and Cosmic calendar. (T-0488)
