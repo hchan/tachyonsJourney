@@ -12,9 +12,10 @@ export default defineConfig({
           groups: [
             { name: 'phaser', test: /node_modules[\\/]phaser[\\/]/ },
             // GLTFLoader, meshopt decoder and the like: loaded only when a GLB is fetched (T-0440).
-            // Listed before 'three' so the more specific pattern wins.
+            // T-0472: 'three' comes first and its test excludes examples/jsm. With the broader test
+            // second (T-0440 order), Rolldown pulled all of three, core included, into three-extras.
+            { name: 'three', test: /node_modules[\\/]three[\\/](?!examples[\\/]jsm[\\/])/ },
             { name: 'three-extras', test: /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]/ },
-            { name: 'three', test: /node_modules[\\/]three[\\/]/ },
           ],
         },
       },

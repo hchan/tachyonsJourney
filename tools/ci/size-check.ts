@@ -17,6 +17,8 @@ export const BUDGETS = {
   entry: Math.round(40.11 * KB * 1.05),
   phaser: Math.round(356.83 * KB * 1.1),
   three: 200 * KB,
+  // GLTFLoader + meshopt decoder (T-0472): measured 21.21 kB gzip + 10%. PROVISIONAL (D9).
+  'three-extras': Math.round(21.21 * KB * 1.1),
   lazy: 150 * KB, // any other (mini-game) chunk
 } as const;
 
@@ -31,7 +33,7 @@ export interface ChunkSize {
 }
 
 export function classify(file: string): ChunkKind {
-  if (file.startsWith('three-extras')) return 'lazy'; // GLTFLoader etc., fetched with the first GLB
+  if (file.startsWith('three-extras')) return 'three-extras'; // GLTFLoader etc., fetched with the first GLB
   if (file.startsWith('three')) return 'three';
   if (file.startsWith('phaser')) return 'phaser';
   if (file.startsWith('index-')) return 'entry';
@@ -56,7 +58,7 @@ export function formatTable(rows: ChunkSize[]): string {
   const kb = (n: number): string => (n / KB).toFixed(2).padStart(9);
   const lines = rows.map(
     (r) =>
-      `${r.ok ? 'ok  ' : 'OVER'} ${r.kind.padEnd(5)} ${r.file.padEnd(36)} raw ${kb(r.raw)} kB  gzip ${kb(r.gzip)} kB  budget ${kb(r.budget)} kB`,
+      `${r.ok ? 'ok  ' : 'OVER'} ${r.kind.padEnd(12)} ${r.file.padEnd(36)} raw ${kb(r.raw)} kB  gzip ${kb(r.gzip)} kB  budget ${kb(r.budget)} kB`,
   );
   return lines.join('\n');
 }

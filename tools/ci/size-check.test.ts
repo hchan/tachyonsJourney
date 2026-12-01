@@ -30,7 +30,17 @@ describe('size-check', () => {
     assert.equal(classify('DodgeGame-abc.js'), 'lazy');
     assert.equal(classify('phaser-abc.js'), 'phaser');
     assert.equal(classify('three-abc.js'), 'three');
-    assert.equal(classify('three-extras-abc.js'), 'lazy');
+    assert.equal(classify('three-extras-abc.js'), 'three-extras');
+  });
+
+  it('gives three-extras its own budget and fails a three-extras chunk that holds core', () => {
+    assert.ok(BUDGETS['three-extras'] < BUDGETS.three);
+    assert.notEqual(BUDGETS['three-extras'], BUDGETS.lazy);
+    // incompressible bytes standing in for all of three landing in the extras chunk (T-0427 revert)
+    const dist = fakeDist({ 'three-extras-a.js': randomBytes(BUDGETS['three-extras'] + 5000) });
+    const r = run(dist);
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /OVER three-extras three-extras-a\.js/);
   });
 
   it('passes a dist under budget and prints a table', () => {
