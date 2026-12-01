@@ -2,7 +2,7 @@
 id: T-0160
 title: GPU config loader, errors and redaction
 kind: ci
-status: draft
+status: done
 chapter: none
 parent: T-0043
 size: S
