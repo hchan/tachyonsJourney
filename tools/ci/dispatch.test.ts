@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import { dispatch } from './dispatch.ts';
+
+// Temp repo under ~/.scratch (never /tmp); the real repo's worktrees and branches are never touched.
+const scratch = join(homedir(), '.scratch');
+let root = '';
+let repo = '';
+let drafts = '';
+
+function git(cwd: string, ...args: string[]): string {
+  const env = { ...process.env };
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
+  delete env.GIT_INDEX_FILE;
+  const r = spawnSync(
+    'git',
+    ['-c', 'commit.gpgsign=false', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args],
+    { cwd, encoding: 'utf8', env },
+  );
+  assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
+  return (r.stdout ?? '').trim();
+}
+function draft(id: string, extra = ''): string {
+  const f = join(drafts, `${id}-x.md`);
+  writeFileSync(f, `---\nid: ${id}\ntitle: "t"\nstatus: ready\n---\n## Goal\n${extra}\n`);
+  return f;
+}
+const branches = () => git(repo, 'branch', '--format=%(refname:short)').split('\n').sort();
+
+before(() => {
+  mkdirSync(scratch, { recursive: true });
+  root = realpathSync(mkdtempSync(join(scratch, 'dispatch-test-')));
+  repo = join(root, 'repo');
+  drafts = join(root, 'drafts');
+  mkdirSync(repo);
+  mkdirSync(drafts);
+  git(repo, 'init', '-b', 'master');
+  mkdirSync(join(repo, 'node_modules'));
+  writeFileSync(join(repo, '.gitignore'), 'node_modules\n.claude/worktrees\n');
+  writeFileSync(join(repo, 'a.txt'), 'a');
+  git(repo, 'add', '.');
+  git(repo, 'commit', '-m', 'T-0001: first');
+});
+after(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe('dispatch', () => {
+  it('makes the worktree, the symlink and one commit', () => {
+    const out = dispatch(repo, [draft('T-0100')]);
+    assert.deepEqual(out, ['T-0100 ready in .claude/worktrees/t0100']);
+    const wt = join(repo, '.claude/worktrees/t0100');
+    assert.ok(lstatSync(join(wt, 'node_modules')).isSymbolicLink());
+    assert.ok(existsSync(join(wt, 'tickets/T-0100-x.md')));
+    assert.equal(git(wt, 'rev-parse', '--abbrev-ref', 'HEAD'), 't-0100');
+    assert.equal(git(wt, 'log', '--format=%s', 'master..HEAD'), 'T-0100: ticket');
+    assert.equal(git(wt, 'status', '--porcelain'), '');
+  });
+
+  it('refuses an existing worktree', () => {
+    assert.throws(() => dispatch(repo, [draft('T-0100')]), /worktree .* already exists/);
+  });
+
+  it('refuses an existing branch', () => {
+    git(repo, 'branch', 't-0101');
+    assert.throws(() => dispatch(repo, [draft('T-0101')]), /branch t-0101 already exists/);
+  });
+
+  it('refuses an id used in git log --all, unless --reuse-id', () => {
+    assert.throws(() => dispatch(repo, [draft('T-0001')]), /already used/);
+    assert.equal(existsSync(join(repo, '.claude/worktrees/t0001')), false);
+    assert.deepEqual(dispatch(repo, [draft('T-0001')], true), ['T-0001 ready in .claude/worktrees/t0001']);
+  });
+
+  it('refuses a dirty master', () => {
+    writeFileSync(join(repo, 'dirty.txt'), 'x');
+    assert.throws(() => dispatch(repo, [draft('T-0102')]), /not clean/);
+    rmSync(join(repo, 'dirty.txt'));
+  });
+
+  it('refuses a cwd that is not the main checkout', () => {
+    const wt = join(repo, '.claude/worktrees/t0100');
+    assert.throws(() => dispatch(wt, [draft('T-0103')]), /main checkout/);
+    assert.throws(() => dispatch(root, [draft('T-0103')]), /main checkout/);
+  });
+
+  it('a pc-secrets hit leaves no commit, worktree or branch', () => {
+    const before = branches();
+    const ip = ['192', '168', '1', '5'].join('.');
+    assert.throws(() => dispatch(repo, [draft('T-0104', `host ${ip}`)]), /pc-secrets/);
+    assert.equal(existsSync(join(repo, '.claude/worktrees/t0104')), false);
+    assert.deepEqual(branches(), before);
+    assert.ok(!git(repo, 'worktree', 'list').includes('t0104'));
+  });
+});

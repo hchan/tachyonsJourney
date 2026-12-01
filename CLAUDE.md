@@ -19,6 +19,7 @@ Use `corepack pnpm`; `pnpm` may not be on PATH. `package.json` is the source of 
 - `corepack pnpm gate`: typecheck, lint, depcruise, test, build. Must pass before any push.
 - `corepack pnpm ci:land <slug>...`: the landing path. Merges each builder worktree `.claude/worktrees/<slug>` into local `master` (via `merge.ts --ticket`), checks once, and on red bisects and reverts only the first bad merge. Run from the main checkout, on a clean `master`.
 - `corepack pnpm ci:prune`: dry run listing clean, merged worktrees; `ci:prune --apply` removes them and their branches (never forced).
+- `corepack pnpm ci:dispatch <ticket-file>...`: sets up a builder worktree per ticket (branch `t-NNNN`, node_modules link, ticket copied in, pc-secrets scan, one `T-NNNN: ticket` commit). Run from the main checkout on a clean `master`; `--reuse-id` allows a reserved, unused id.
 - `corepack pnpm tickets:ready` lists ready, file-disjoint tickets that can be dispatched together; `tickets:lint` reports problem tickets. Both are read-only.
 - `corepack pnpm ci:check`, `ci:merge`, `ci:push-gate`, `ci:risk`: other scripts in `tools/ci/`. `hooks:install` sets `core.hooksPath` to `.githooks` (pre-push).
 

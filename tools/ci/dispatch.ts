@@ -1,0 +1,113 @@
+// Set up a builder worktree for each ticket file: worktree + branch, node_modules symlink, the ticket copied in,
+// pc-secrets scan, one commit `T-NNNN: ticket`.
+// Usage: node tools/ci/dispatch.ts [--reuse-id] <ticket-file>...   (run from the main checkout, on a clean master)
+// The ticket file can live anywhere (e.g. a draft in ~/.scratch/tickets/). Id comes from its front matter,
+// slug `tNNNN`, branch `t-NNNN`. Refuses: an existing worktree or branch, an id already in `git log --all`
+// (--reuse-id allows an id that is reserved but unused: it only lifts this check), a master that is not clean,
+// and any cwd other than the main checkout. On failure it removes that ticket's half-made worktree and branch only.
+// Exit 0 all ready, 1 refused or failed.
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, symlinkSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+
+const PC_SECRETS = join(import.meta.dirname, 'pc-secrets.ts');
+
+function cleanEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
+  delete env.GIT_INDEX_FILE;
+  return env;
+}
+function git(cwd: string, ...args: string[]): { status: number; out: string; err: string } {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8', env: cleanEnv() });
+  return { status: r.status ?? 1, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() };
+}
+
+export class DispatchError extends Error {}
+
+export function ticketId(file: string): string {
+  const text = readFileSync(file, 'utf8');
+  const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  const m = fm === null ? null : /^id:\s*["']?(T-\d{4})["']?\s*$/m.exec(fm[1] ?? '');
+  if (m?.[1] === undefined) throw new DispatchError(`${file}: no front matter id like T-0123`);
+  return m[1];
+}
+
+/** Refusals that apply to the whole run: not the main checkout, or master not clean. */
+export function checkMain(cwd: string): void {
+  const top = git(cwd, 'rev-parse', '--show-toplevel').out;
+  const gitDir = git(cwd, 'rev-parse', '--path-format=absolute', '--git-dir').out;
+  const common = git(cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir').out;
+  if (top === '' || realpathSync(top) !== realpathSync(resolve(cwd)) || gitDir !== common) {
+    throw new DispatchError('run from the root of the main checkout (not a subfolder or a worktree)');
+  }
+  if (git(cwd, 'rev-parse', '--abbrev-ref', 'HEAD').out !== 'master') throw new DispatchError('main checkout is not on master');
+  if (git(cwd, 'status', '--porcelain').out !== '') throw new DispatchError('master is not clean');
+}
+
+export function dispatchOne(main: string, file: string, reuseId = false): string {
+  const id = ticketId(file);
+  const num = id.slice(2);
+  const slug = `t${num}`;
+  const branch = `t-${num}`;
+  const rel = `.claude/worktrees/${slug}`;
+  const wt = join(main, rel);
+  if (existsSync(wt) || git(main, 'worktree', 'list', '--porcelain').out.includes(`worktree ${wt}\n`)) {
+    throw new DispatchError(`${id}: worktree ${rel} already exists`);
+  }
+  if (git(main, 'show-ref', '--verify', '--quiet', `refs/heads/${branch}`).status === 0) {
+    throw new DispatchError(`${id}: branch ${branch} already exists`);
+  }
+  if (!reuseId && git(main, 'log', '--all', '-E', `--grep=${id}([^0-9]|$)`, '--format=%h', '-n', '1').out !== '') {
+    throw new DispatchError(`${id}: id already used in git log --all (--reuse-id only for a reserved, unused id)`);
+  }
+  try {
+    const add = git(main, 'worktree', 'add', '-q', wt, '-b', branch, 'master');
+    if (add.status !== 0) throw new DispatchError(`${id}: git worktree add failed: ${add.err}`);
+    symlinkSync(join(main, 'node_modules'), join(wt, 'node_modules'));
+    mkdirSync(join(wt, 'tickets'), { recursive: true });
+    copyFileSync(file, join(wt, 'tickets', basename(file)));
+    const sec = spawnSync(process.execPath, [PC_SECRETS, wt], { encoding: 'utf8' });
+    if (sec.status !== 0) {
+      throw new DispatchError(`${id}: pc-secrets stopped it (exit ${sec.status ?? 1}), no commit:\n${(sec.stdout ?? '') + (sec.stderr ?? '')}`.trimEnd());
+    }
+    const addT = git(wt, 'add', 'tickets');
+    if (addT.status !== 0) throw new DispatchError(`${id}: git add failed: ${addT.err}`);
+    const c = git(wt, 'commit', '-q', '-m', `${id}: ticket`);
+    if (c.status !== 0) throw new DispatchError(`${id}: git commit failed: ${c.err}`);
+  } catch (e) {
+    git(main, 'worktree', 'remove', '--force', wt);
+    git(main, 'worktree', 'prune');
+    git(main, 'branch', '-D', branch);
+    throw e;
+  }
+  return `${id} ready in ${rel}`;
+}
+
+export function dispatch(main: string, files: string[], reuseId = false): string[] {
+  checkMain(main);
+  return files.map((f) => dispatchOne(main, resolve(f), reuseId));
+}
+
+function main(): number {
+  const args = process.argv.slice(2);
+  const reuse = args.includes('--reuse-id');
+  const files = args.filter((a) => a !== '--reuse-id');
+  if (files.length === 0) {
+    console.error('usage: ci:dispatch [--reuse-id] <ticket-file>...');
+    return 1;
+  }
+  try {
+    checkMain(process.cwd());
+    for (const f of files) console.log(dispatchOne(process.cwd(), resolve(f), reuse));
+    return 0;
+  } catch (e) {
+    if (e instanceof DispatchError) {
+      console.error(`ci:dispatch: ${e.message}`);
+      return 1;
+    }
+    throw e;
+  }
+}
+if (import.meta.main) process.exit(main());
