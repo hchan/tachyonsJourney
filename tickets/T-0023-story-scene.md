@@ -2,7 +2,7 @@
 id: T-0023
 title: Story scene (beats with DialogueBox)
 kind: feature
-status: draft
+status: done
 chapter: all
 parent: none
 size: S
