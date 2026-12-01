@@ -2,7 +2,7 @@
 id: T-0349
 title: "QA: lose and restore the WebGL context in a real headless browser and check memory"
 kind: test
-status: draft
+status: ready
 chapter: none
 parent: T-0330
 size: S
