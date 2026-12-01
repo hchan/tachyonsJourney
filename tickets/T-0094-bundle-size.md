@@ -2,13 +2,13 @@
 id: T-0094
 title: Split vendor chunks and enforce per-chunk size budgets
 kind: task
-status: draft
+status: ready
 chapter: none
 parent: T-0090
 size: M
 model: sonnet
-depends: [T-0221]
-files: [vite.config.ts, tools/ci/size-check.ts, tools/ci/size-check.test.ts, package.json, docs/BUNDLE-SIZE.md]
+depends: []
+files: [tools/ci/size-check.ts, tools/ci/size-check.test.ts, docs/BUNDLE-SIZE.md]
 ---
 ## Goal
 `pnpm build` warns about chunks over 500 kB. Phaser (about 1.2 MB raw) cannot get under
@@ -37,3 +37,6 @@ real budgets:
 - `package.json` only gains scripts here; no dependency change.
 - Lazy-loading mini-game scenes is a follow-up ticket, not this one.
 - T-0056 listed `tools/ci/size-check.ts`; this ticket owns it now (main session edits T-0056).
+
+## Plan notes (2026-11-30, supersedes conflicting text above)
+Narrowed: measure dist chunks, print a table, exit 1 over budget (budgets as constants, marked provisional until the owner sets them). Vendor chunk split and gate hook move to T-0274. Acceptance: fake dist over budget fails, under passes.

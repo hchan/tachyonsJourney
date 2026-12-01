@@ -176,7 +176,7 @@ describe('Director', () => {
   });
 });
 
-const CUSTOM: Settings = { reducedMotion: true, textSize: 'huge', musicOn: false, highContrast: true };
+const CUSTOM: Settings = { reducedMotion: true, textSize: 'huge', soundOn: true, musicOn: false, effectsOn: true, volume: 0.8, highContrast: true };
 const PLAYABLE = CHAPTERS.filter((c) => c.status !== 'placeholder' && c.steps.length > 0);
 
 function midGame(): SaveState {
