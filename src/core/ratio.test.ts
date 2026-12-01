@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import { MAX_TOKENS, adjust, hintFor, isBalanced, judge, lean } from './ratio';
+
+describe('ratio judge', () => {
+  it('accepts 2:5 and both band edges (normal)', () => {
+    expect(judge({ matter: 2, energy: 5 })).toBe('balanced');
+    expect(judge({ matter: 5, energy: 14 })).toBe('balanced');
+    expect(judge({ matter: 5, energy: 12 })).toBe('balanced');
+    expect(judge({ matter: 10, energy: 25 })).toBe('balanced');
+  });
+
+  it('too little matter below 5:14, too much above 5:12', () => {
+    expect(judge({ matter: 1, energy: 3 })).toBe('too-little-matter');
+    expect(judge({ matter: 4, energy: 12 })).toBe('too-little-matter');
+    expect(judge({ matter: 1, energy: 2 })).toBe('too-much-matter');
+    expect(judge({ matter: 3, energy: 7 })).toBe('too-much-matter');
+  });
+
+  it('needs at least one of each kind', () => {
+    expect(judge({ matter: 0, energy: 0 })).toBe('empty');
+    expect(judge({ matter: 3, energy: 0 })).toBe('empty');
+    expect(judge({ matter: 0, energy: 5 })).toBe('empty');
+  });
+
+  it('gentle widens the band and never narrows it', () => {
+    expect(judge({ matter: 3, energy: 7 }, 'normal')).toBe('too-much-matter');
+    expect(judge({ matter: 3, energy: 7 }, 'gentle')).toBe('balanced');
+    expect(judge({ matter: 1, energy: 3 }, 'gentle')).toBe('balanced');
+    for (let m = 1; m <= MAX_TOKENS; m++) {
+      for (let e = 1; e <= MAX_TOKENS; e++) {
+        if (isBalanced({ matter: m, energy: e }, 'normal')) {
+          expect(isBalanced({ matter: m, energy: e }, 'gentle')).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('hints say too much or too little, and nothing when balanced', () => {
+    expect(hintFor('too-much-matter')).toMatch(/too much dark matter/i);
+    expect(hintFor('too-little-matter')).toMatch(/too little dark matter/i);
+    expect(hintFor('balanced')).toBe('');
+    expect(hintFor('empty')).not.toBe('');
+  });
+
+  it('adjust stays within 0..MAX_TOKENS', () => {
+    expect(adjust({ matter: 0, energy: 1 }, 'matter', -1).matter).toBe(0);
+    expect(adjust({ matter: MAX_TOKENS, energy: 1 }, 'matter', 1).matter).toBe(MAX_TOKENS);
+    expect(adjust({ matter: 1, energy: 1 }, 'energy', 2)).toEqual({ matter: 1, energy: 3 });
+  });
+
+  it('lean is 0 at the target and signed either side, within -1..1', () => {
+    expect(lean({ matter: 2, energy: 5 })).toBeCloseTo(0);
+    expect(lean({ matter: 5, energy: 5 })).toBe(1);
+    expect(lean({ matter: 1, energy: 10 })).toBeLessThan(0);
+    expect(lean({ matter: 0, energy: 0 })).toBe(0);
+  });
+});
