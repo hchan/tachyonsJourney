@@ -78,4 +78,5 @@ export const ch03: Chapter = {
       'Help Garry jump from platform to platform, going upwards. Each moving platform has a small window. Jump through the window to reach the next platform.',
     hint: 'Wait until the window is right above Garry, then jump.',
   },
+  art: { backdrop: 'star-core', props: [], cast: ['tachyon', 'garry'] },
 };

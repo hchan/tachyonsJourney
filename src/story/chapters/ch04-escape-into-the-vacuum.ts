@@ -88,4 +88,5 @@ export const ch04: Chapter = {
     howToPlay: 'Pick Garry out by his colour: green.',
     hint: 'Look for the soft green glow.',
   },
+  art: { backdrop: 'galaxies', props: [], cast: ['tachyon', 'garry-green'] },
 };
