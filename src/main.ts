@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { Director } from './game/Director';
 import { closeTitleOnStart } from './game/scenes/adapters';
-import { SceneKey } from './game/scenes/keys';
+import { MINIGAME_SCENES } from './game/scenes/minigameMap';
 import { PHASE1_SCENES } from './game/scenes/registry';
 import { CHAPTERS } from './story/chapters/index';
 
@@ -24,7 +24,7 @@ const director = new Director(
     (key) => game.scene.isActive(key) || game.scene.isPaused(key),
   ),
   window.localStorage,
-  { miniGameScenes: { 'ch02.game': SceneKey.Fusion } },
+  { miniGameScenes: MINIGAME_SCENES },
 );
 game.registry.set('director', director);
 

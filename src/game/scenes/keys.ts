@@ -7,6 +7,11 @@ export const SceneKey = {
   BigBang: 'setpiece-bigbang',
   MiniGame: 'minigame-placeholder',
   Fusion: 'minigame-fusion',
+  Dodge: 'minigame-dodge',
+  ColourPick: 'minigame-colourpick',
+  Zone: 'minigame-zone',
+  Timing: 'minigame-timing',
+  Ratio: 'minigame-ratio',
   Result: 'result',
   Ending: 'ending',
 } as const;
