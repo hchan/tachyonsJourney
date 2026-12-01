@@ -273,3 +273,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapters 7, 8, 9 and 11 and the ending notes now use more careful science wording (general relativity, the 1998 dark energy discovery, tachyons as an idea never found), and "Draft" no longer shows in ending notes. (T-0144)
 - Chapters 1 to 6 now describe Garry's star, the singularity, liquid water, Donum and faster-than-light travel more accurately. (T-0143)
 - The privacy page no longer has a contact placeholder, and the Pages deploy now fails if any TODO(owner) text is left in the build. (T-0386)
+- The build no longer ships the unlicensed music, Stoney Billy font, three sound files or particle image; the Big Bang and Wormhole captions use the Tangerine display font and the sparks are drawn in code. (T-0092)

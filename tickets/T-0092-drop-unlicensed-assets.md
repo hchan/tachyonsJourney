@@ -2,7 +2,7 @@
 id: T-0092
 title: Drop or replace the unlicensed music, Stoney Billy font, sound effects and particle
 kind: task
-status: ready
+status: done
 chapter: all
 parent: T-0090
 size: M
