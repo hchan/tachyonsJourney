@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../core/contracts';
 import type { Settings } from '../story/types';
+import { uiFont } from '../core/uiScale';
 import { createShell, type ShellDirector, type ShellGame } from './shell';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
@@ -222,6 +223,26 @@ describe('createShell', () => {
     expect(s.doc.documentElement.attrs['data-text-size']).toBe('huge');
     expect(s.registry.get('reducedMotion')).toBe(true);
     expect(s.registry.get('musicOn')).toBe(false);
+  });
+
+  it('scales text once, through the root font-size, on boot and on every live change', () => {
+    const s = setup();
+    const root = s.doc.documentElement;
+    expect(root.style['fontSize']).toBe('100%');
+    s.director.updateSettings({ textSize: 'large' });
+    expect(root.style['fontSize']).toBe('125%');
+    s.director.updateSettings({ textSize: 'huge' });
+    expect(root.style['fontSize']).toBe('150%');
+    s.director.updateSettings({ textSize: 'normal' });
+    expect(root.style['fontSize']).toBe('100%');
+  });
+
+  it('does not add a second scale through the registry (dialogue is rem-based and follows the root)', () => {
+    const s = setup();
+    s.director.updateSettings({ textSize: 'huge' });
+    expect(s.registry.has('textScale')).toBe(false);
+    expect(uiFont(1.25)).toContain('rem');
+    expect(readFileSync(new URL('./ui/DialogueBox.ts', import.meta.url), 'utf8')).toContain('uiFont(');
   });
 
   it('re-applies when the OS reduced-motion preference changes', () => {

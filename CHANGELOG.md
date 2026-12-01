@@ -260,3 +260,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Game sound now pauses when the browser tab is hidden and comes back when you return, unless sound is switched off. (T-0373)
 - If the chapter 12 wormhole scene cannot load, the game now skips it and carries on instead of getting stuck. (T-0370)
 - The accessibility, release checklist and no-game-over docs now describe the Settings panel, the 11 real mini-games and the hint, retry and skip flow. (T-0374)
+- The text-size setting resizes the story dialogue text through the page text size, once and live. (T-0375)

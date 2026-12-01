@@ -7,7 +7,6 @@ import { linesForStep, starField } from './storyBeat';
 
 /** Optional registry booleans / numbers; reduced motion falls back to the OS setting. */
 export const STORY_REDUCED_MOTION_KEY = 'reducedMotion';
-export const STORY_TEXT_SCALE_KEY = 'textScale';
 const STAR_COUNT = 80;
 
 /** Plays one story step through the DOM DialogueBox over a starfield, then calls data.onDone() once. */
@@ -35,10 +34,8 @@ export class StoryScene extends Phaser.Scene {
 
     const lines = linesForStep(data.chapter, data.step);
     const parent = uiRootFor(this.game).el as unknown as HTMLElement;
-    const scale = this.registry.get(STORY_TEXT_SCALE_KEY) as number | undefined;
     this.box = new DialogueBox(parent, {
       reducedMotion: reduced,
-      textScale: typeof scale === 'number' ? scale : 1,
       onDone: () => this.finish(data),
     });
     this.box.show(lines);
