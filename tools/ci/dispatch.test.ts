@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -19,7 +27,15 @@ function git(cwd: string, ...args: string[]): string {
   delete env.GIT_INDEX_FILE;
   const r = spawnSync(
     'git',
-    ['-c', 'commit.gpgsign=false', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args],
+    [
+      '-c',
+      'commit.gpgsign=false',
+      '-c',
+      'user.name=t',
+      '-c',
+      'user.email=t@example.invalid',
+      ...args,
+    ],
     { cwd, encoding: 'utf8', env },
   );
   assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
@@ -74,7 +90,9 @@ describe('dispatch', () => {
   it('refuses an id used in git log --all, unless --reuse-id', () => {
     assert.throws(() => dispatch(repo, [draft('T-0001')]), /already used/);
     assert.equal(existsSync(join(repo, '.claude/worktrees/t0001')), false);
-    assert.deepEqual(dispatch(repo, [draft('T-0001')], true), ['T-0001 ready in .claude/worktrees/t0001']);
+    assert.deepEqual(dispatch(repo, [draft('T-0001')], true), [
+      'T-0001 ready in .claude/worktrees/t0001',
+    ]);
   });
 
   it('refuses a dirty master', () => {
@@ -96,5 +114,40 @@ describe('dispatch', () => {
     assert.equal(existsSync(join(repo, '.claude/worktrees/t0104')), false);
     assert.deepEqual(branches(), before);
     assert.ok(!git(repo, 'worktree', 'list').includes('t0104'));
+  });
+
+  it('a tracked ready ticket dispatches with no extra commit', () => {
+    mkdirSync(join(repo, 'tickets'), { recursive: true });
+    const f = join(repo, 'tickets/T-0200-x.md');
+    writeFileSync(f, '---\nid: T-0200\ntitle: "t"\nstatus: ready\n---\n## Goal\n');
+    git(repo, 'add', 'tickets');
+    git(repo, 'commit', '-m', 'T-0200: add ticket');
+    assert.deepEqual(dispatch(repo, [f]), ['T-0200 ready in .claude/worktrees/t0200']);
+    const wt = join(repo, '.claude/worktrees/t0200');
+    assert.equal(git(wt, 'log', '--format=%s', 'master..HEAD'), '');
+    assert.ok(existsSync(join(wt, 'tickets/T-0200-x.md')));
+    assert.equal(git(wt, 'status', '--porcelain'), '');
+  });
+
+  it('refuses a tracked ticket whose branch exists', () => {
+    const f = join(repo, 'tickets/T-0200-x.md');
+    assert.throws(() => dispatch(repo, [f]), /already exists/);
+  });
+
+  it('refuses a tracked done ticket', () => {
+    const f = join(repo, 'tickets/T-0201-x.md');
+    writeFileSync(f, '---\nid: T-0201\ntitle: "t"\nstatus: done\n---\n## Goal\n');
+    git(repo, 'add', 'tickets');
+    git(repo, 'commit', '-m', 'T-0201: add ticket');
+    assert.throws(() => dispatch(repo, [f]), /already done/);
+    assert.equal(existsSync(join(repo, '.claude/worktrees/t0201')), false);
+  });
+
+  it('an outside draft still gets its ticket commit', () => {
+    dispatch(repo, [draft('T-0202')]);
+    assert.equal(
+      git(join(repo, '.claude/worktrees/t0202'), 'log', '--format=%s', 'master..HEAD'),
+      'T-0202: ticket',
+    );
   });
 });
