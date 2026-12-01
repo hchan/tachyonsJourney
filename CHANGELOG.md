@@ -300,3 +300,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Art slots fall back to a procedural placeholder when a model is missing or slow, and compressed (meshopt) models can now load. (T-0172)
 - CLAUDE.md now says the music track and Stoney Billy font were removed from public/assets/ by T-0092 and must not return without a cleared licence. (T-0407)
 - The accessibility doc now records a code audit of keyboard, colour cues, Fact book and text size, with a list of real gaps. (T-0044)
+- New docs/MINIGAMES.md covers the shared mini-game contract, each of the eight scenes plus the placeholder, their controls, and how to add a mini-game. (T-0406)
