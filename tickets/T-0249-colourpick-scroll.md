@@ -2,7 +2,7 @@
 id: T-0249
 title: ColourPick root can scroll on short screens
 kind: bug
-status: ready
+status: dropped
 chapter: none
 size: XS
 model: sonnet
@@ -16,3 +16,6 @@ Disposal review: the root has overflow:auto with pointer-events:none, so it cann
 ## Acceptance
 - [ ] Test asserts the scrolling element has pointer-events auto. Fails today.
 - [ ] Gate green.
+
+## Plan notes (2026-11-30, supersedes conflicting text above)
+Folded into T-0253 (same file, ColourPickGame.ts).

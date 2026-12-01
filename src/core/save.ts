@@ -35,11 +35,21 @@ const isEndingId = (v: unknown): v is EndingId =>
 export function sanitiseSettings(raw: unknown): Settings {
   if (!isRecord(raw)) return DEFAULT_SETTINGS;
   const size = raw.textSize;
+  // Old saves (no soundOn) used musicOn:false for "all sound off".
+  const legacySilent = !('soundOn' in raw) && raw.musicOn === false;
+  const flag = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);
+  const vol = raw.volume;
   return {
     reducedMotion:
       typeof raw.reducedMotion === 'boolean' ? raw.reducedMotion : DEFAULT_SETTINGS.reducedMotion,
     textSize: size === 'normal' || size === 'large' || size === 'huge' ? size : DEFAULT_SETTINGS.textSize,
-    musicOn: typeof raw.musicOn === 'boolean' ? raw.musicOn : DEFAULT_SETTINGS.musicOn,
+    soundOn: legacySilent ? false : flag(raw.soundOn, DEFAULT_SETTINGS.soundOn),
+    musicOn: legacySilent ? true : flag(raw.musicOn, DEFAULT_SETTINGS.musicOn),
+    effectsOn: flag(raw.effectsOn, DEFAULT_SETTINGS.effectsOn),
+    volume:
+      typeof vol === 'number' && Number.isFinite(vol)
+        ? Math.min(1, Math.max(0, vol))
+        : DEFAULT_SETTINGS.volume,
     highContrast:
       typeof raw.highContrast === 'boolean' ? raw.highContrast : DEFAULT_SETTINGS.highContrast,
   };
