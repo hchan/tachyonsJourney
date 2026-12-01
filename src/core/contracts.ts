@@ -1,0 +1,49 @@
+/**
+ * Small pure helpers around the shared contracts in src/story/types.ts.
+ * Save logic and progression belong to T-0013; this file only freezes the shapes.
+ */
+import {
+  CHAPTER_IDS,
+  SAVE_VERSION,
+  type Chapter,
+  type MiniGameInit,
+  type SaveState,
+  type Settings,
+} from '../story/types';
+
+/** A skip is offered after this many failed attempts (ADR 0004). */
+export const FAILS_BEFORE_SKIP = 2;
+
+export const DEFAULT_SETTINGS: Settings = {
+  reducedMotion: false,
+  textSize: 'normal',
+  musicOn: true,
+};
+
+/** A fresh save at the first step of the first chapter. */
+export function newSave(settings: Settings = DEFAULT_SETTINGS): SaveState {
+  return {
+    version: SAVE_VERSION,
+    chapterId: CHAPTER_IDS[0],
+    stepIndex: 0,
+    completedChapters: [],
+    ending: null,
+    settings,
+  };
+}
+
+/** True once a child has failed enough times to be offered a skip. */
+export function skipOffered(failedAttempts: number): boolean {
+  return failedAttempts >= FAILS_BEFORE_SKIP;
+}
+
+/** Builds the mini-game context for a chapter. Seed and settings are passed in. */
+export function miniGameInit(chapter: Chapter, settings: Settings, seed: number): MiniGameInit {
+  return {
+    chapterId: chapter.id,
+    spec: chapter.miniGame,
+    difficulty: 'normal',
+    reducedMotion: settings.reducedMotion,
+    seed,
+  };
+}

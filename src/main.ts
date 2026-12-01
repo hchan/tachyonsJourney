@@ -1,16 +1,5 @@
 import Phaser from 'phaser';
-
-class PlaceholderScene extends Phaser.Scene {
-  constructor() {
-    super('placeholder');
-  }
-
-  create(): void {
-    this.add
-      .text(640, 360, "Tachyon's Journey", { fontSize: '48px', color: '#ffffff' })
-      .setOrigin(0.5);
-  }
-}
+import { PHASE1_SCENES } from './game/scenes/registry';
 
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -19,5 +8,6 @@ new Phaser.Game({
   width: 1280,
   height: 720,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: PlaceholderScene,
+  // The first scene in the list (Boot) starts automatically, then Preload, then Title.
+  scene: [...PHASE1_SCENES],
 });
