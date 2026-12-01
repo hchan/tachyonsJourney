@@ -2,7 +2,7 @@
 id: T-0246
 title: Investigate the +1 GL program after title -> story -> title
 kind: investigation
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet
