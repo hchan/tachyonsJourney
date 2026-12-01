@@ -37,6 +37,7 @@ export const ch09: Chapter = {
           id: 'ch09.einstein.3',
           speaker: 'narrator',
           text: 'And for E = mc², which says a tiny bit of mass holds a LOT of energy.',
+          spoken: 'And for E equals m c squared, which says a tiny bit of mass holds a LOT of energy.',
         },
         {
           id: 'ch09.einstein.4',

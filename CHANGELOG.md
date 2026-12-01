@@ -255,3 +255,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The remote QA launcher now waits for the forwarded Chrome port to answer and exposes isDropped() so QA can fall back to the laptop only when the PC sessions died. (T-0368)
 - The builder agent may now kill only processes it started itself, never by name pattern (pkill, killall). (T-0369)
 - New `qa matrix` suite checks canvas alignment, render buffer, overlays and 44 px buttons at 12 window sizes plus a no-WebGL2 case. (T-0224)
+- Screen readers now hear the Einstein formula line as "E equals m c squared" instead of symbols. (T-0371)
