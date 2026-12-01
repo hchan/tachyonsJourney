@@ -1,0 +1,34 @@
+# Player shell
+
+The player shell is the code that sits outside every scene: settings, the Menu button and pause. It is wired once in `src/main.ts` through `createShell` (`src/game/shell.ts`). The shell never starts or stops scenes; the Director does.
+
+## Settings
+
+Settings are saved with the game and changed through `Director.updateSettings`. On boot, and after every change, the shell re-applies them (`src/game/ui/applySettings.ts`).
+
+| Setting | Where it takes effect |
+|---|---|
+| Text size (normal, large, huge) | Root element `font-size` (100%, 125%, 150% by `textScale`) and `data-text-size`. DOM text uses rem units, so it follows. |
+| High contrast | Root attribute `data-high-contrast`, used by CSS. |
+| Less motion | Root attribute `data-reduced-motion` and the registry key `reducedMotion`. The value is the setting OR the OS `prefers-reduced-motion`. |
+| Music | Stored as registry key `musicOn`. No music plays yet; T-0042 will read it. |
+
+An OS reduced-motion change re-applies everything while the game runs.
+
+## Save controls on the Title
+
+Continue (when a save exists), New game (asks before replacing progress), Chapters, Settings and Erase save (asks first). Erase and New game keep the player's settings.
+
+## Menu button and pausing
+
+The Menu button is fixed at the top right of every scene except the Title. Escape or P also opens it. Opening it calls `Director.pause()`, which pauses the running scene (`game.scene.pause`); Resume or Escape calls `Director.resume()`. The dialog offers Resume, Settings and Exit to title. Exit asks first, then calls `Director.exitToTitle()`; progress stays at the start of the current step, so Continue returns to that beat. Settings opens the settings panel; a change applies at once.
+
+## Chapter replay
+
+The Chapters list on the Title unlocks chapters after an ending. Replaying a chapter runs it from its first step, then returns to the Title. It never changes saved progress.
+
+## Known limits
+
+- A reduced-motion change applies to a running canvas scene from its next start, except PlanetStage, which reads it live.
+- Music has no effect yet (planned, T-0042).
+- The in-browser check (Escape, Settings, Huge, Exit to title, Continue) is a human check.

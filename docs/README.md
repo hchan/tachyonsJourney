@@ -32,6 +32,7 @@ This index lists every doc in the repo with its status and source of truth; it i
 |---|---|---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Layers, Director, registry, boundaries | current | `src/` |
 | [THREE-BRIDGE.md](THREE-BRIDGE.md) | ThreeHost, ThreeStage and the two canvases | current | `src/three` |
+| [PLAYER-SHELL.md](PLAYER-SHELL.md) | Settings, Menu button, pause, save controls | current | `src/game/shell.ts` |
 | [MINIGAMES.md](MINIGAMES.md) | The MiniGameScene contract and each mini-game | planned | `src/game/minigames` |
 | [SAVE-FORMAT.md](SAVE-FORMAT.md) | Save schema and migration | planned | `src/core` |
 | [ASSETS.md](ASSETS.md) | Asset pipeline and naming | planned | `public/assets/` |

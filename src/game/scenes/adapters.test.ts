@@ -67,6 +67,19 @@ describe('closeTitleOnStart', () => {
   });
 });
 
+describe('closeTitleOnStart pause and resume', () => {
+  it('passes pause and resume through to the inner runner', () => {
+    const pause = vi.fn();
+    const resume = vi.fn();
+    const p = fakePhaser();
+    const wrapped = closeTitleOnStart({ ...p.runner, pause, resume }, p.isRunning);
+    wrapped.pause?.(SceneKey.Story);
+    wrapped.resume?.(SceneKey.Story);
+    expect(pause).toHaveBeenCalledWith(SceneKey.Story);
+    expect(resume).toHaveBeenCalledWith(SceneKey.Story);
+  });
+});
+
 /**
  * Headless walk from the title: each started scene reads its data the way the real scene
  * does (Story: linesForStep, Result: resolveFacts), then reports back.
