@@ -214,6 +214,7 @@ describe('createShell', () => {
     expect(s.doc.documentElement.attrs['data-text-size']).toBe('normal');
     expect(s.registry.get('reducedMotion')).toBe(false);
     expect(s.registry.get('musicOn')).toBe(true);
+    expect(s.registry.get('textScale')).toBe(1);
   });
 
   it('re-applies on a Director settings change', () => {
@@ -222,6 +223,9 @@ describe('createShell', () => {
     expect(s.doc.documentElement.attrs['data-text-size']).toBe('huge');
     expect(s.registry.get('reducedMotion')).toBe(true);
     expect(s.registry.get('musicOn')).toBe(false);
+    expect(s.registry.get('textScale')).toBe(1.5);
+    s.director.updateSettings({ textSize: 'large' });
+    expect(s.registry.get('textScale')).toBe(1.25);
   });
 
   it('re-applies when the OS reduced-motion preference changes', () => {

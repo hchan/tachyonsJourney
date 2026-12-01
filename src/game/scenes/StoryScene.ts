@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { StepSceneData } from '../Director';
 import { uiRootFor } from '../ui/uiRoot';
+import { uiFont } from '../../core/uiScale';
 import { DialogueBox } from '../ui/DialogueBox';
 import { SceneKey } from './keys';
 import { linesForStep, starField } from './storyBeat';
@@ -30,6 +31,8 @@ export class StoryScene extends Phaser.Scene {
     const reg = this.registry.events;
     reg.off(`changedata-${STORY_REDUCED_MOTION_KEY}`, this.onReducedMotionChanged, this);
     reg.on(`changedata-${STORY_REDUCED_MOTION_KEY}`, this.onReducedMotionChanged, this);
+    reg.off(`changedata-${STORY_TEXT_SCALE_KEY}`, this.onTextScaleChanged, this);
+    reg.on(`changedata-${STORY_TEXT_SCALE_KEY}`, this.onTextScaleChanged, this);
     this.cameras.main.setBackgroundColor(0x05060f);
     this.drawStars(reduced);
 
@@ -71,7 +74,13 @@ export class StoryScene extends Phaser.Scene {
     if (typeof value === 'boolean') this.box?.setReducedMotion(value);
   }
 
+  /** Same size rule as the DialogueBox constructor: base 1.25rem times the scale. */
+  private onTextScaleChanged(_parent: unknown, value: unknown): void {
+    if (typeof value === 'number' && this.box) this.box.element.style.fontSize = uiFont(value * 1.25);
+  }
+
   private teardown(): void {
+    this.registry.events.off(`changedata-${STORY_TEXT_SCALE_KEY}`, this.onTextScaleChanged, this);
     this.registry.events.off(`changedata-${STORY_REDUCED_MOTION_KEY}`, this.onReducedMotionChanged, this);
     this.box?.destroy();
     this.box = undefined;
