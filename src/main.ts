@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Director } from './game/Director';
+import { closeTitleOnStart } from './game/scenes/adapters';
 import { SceneKey } from './game/scenes/keys';
 import { PHASE1_SCENES } from './game/scenes/registry';
 import { CHAPTERS } from './story/chapters/index';
@@ -18,7 +19,10 @@ const game = new Phaser.Game({
 // The Director owns the flow; the Title scene starts it through the registry.
 const director = new Director(
   CHAPTERS,
-  { start: (key, data) => game.scene.start(key, data), stop: (key) => game.scene.stop(key) },
+  closeTitleOnStart(
+    { start: (key, data) => game.scene.start(key, data), stop: (key) => game.scene.stop(key) },
+    (key) => game.scene.isActive(key) || game.scene.isPaused(key),
+  ),
   window.localStorage,
   { miniGameScenes: { 'ch02.game': SceneKey.Fusion } },
 );

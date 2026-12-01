@@ -71,7 +71,7 @@ though each windows to progress to the next platform.
 # Chapter 4 - The Escape into the Vacuum of the Universe
 Time: 250 million years after the Big Bang  
 And so Garry finally did it.  He left home!  The journey from the inside
-to vacuum of the universe had *only* taken him 50 million years.  
+to vacuum of the universe had taken him many thousands of years.  
 And Garry was also a changed particle.  He had lost a lot of energy
 in his escape from the star.  Garry has now
 become a particle of the Green light.  But most importantly, his hope to
@@ -113,8 +113,8 @@ As for Tachyon, he was inspired by Garry's dreams and so he spent the next 3 bil
 He witnessed the early beginnings of this planet to the migration of the organic life to this planet to others.
 Yet still, the circle of life of this solar system didn't stop there ... eventually the centerpiece of
 this solar system, the star had to go through its own transformation.  
-After 3 billion years, the star had gone supernova, but even that wasn't the end or the beginning.
-The solar system was in a state of being pulled in to itself, the sun has imploded into a black hole.  
+After 3 billion years, the star swelled up and puffed away its outer layers, leaving a small white dwarf, but even that wasn't the end or the beginning.
+Far away, Tachyon watched a much bigger star explode and collapse into a black hole.  
 *Mission*: Help Tachyon escape the Horizon of the Black Hole.  It is said that nothing, can escape the gravitational
 pull of a black hole, not even light.  Help Tachyon become a legend with his faster-than-light-speed ability by escaping the horizon.  
 *Game*: on the furthest point of the eclipse, time it right so that Tachyon can break free.  Its a timing/tap game
@@ -128,18 +128,17 @@ It was the early centuries for this solar system and organic life was on its way
 The planet in this solar sytem with the greatest chance of sustaining life was Earth.
 Having fond memories of Donum, Tachyon decided to do what he can do to bring life to Earth.  
 *Mission*: Help Tachyon by push Earth to the Goldilocks Zone  
-*Game*: Although Tachyon has no resting mass, he still has momentum and considering his
-faster-than-light speed, he has a lot of momentum (fyi, the momentum is a product
-of relativistic mass and his speed).  Use Tachyon's momentum to push Earth
+*Game*: Tachyon is a what-if particle with a lot of momentum, because he is so fast
+(momentum depends on speed and energy).  Use Tachyon's momentum to push Earth
 to a Goldilock's Zone.  
 
 # Chapter 8 - From Dinosaurs to mammals
 Like a magical formula, the Goldilock's zone proved to be a place where life grows.
 But sometimes things are unpredictable and even with these ideal conditions for life ...
 life still comes with extinction.  
-In fact, there were 6 great extinctions on Earth.  The 5th last extinction were the dinosaurs.  
+In fact, scientists count 5 great extinctions on Earth.  The most recent, about 66 million years ago, ended the dinosaurs.  
 And when the dinosaurs laid to rest, humans became the heir to this planet.  
-Humans, aka homo erectus belong to the animal kingdom called mammals.  It took a while
+Humans, Homo sapiens, belong to the animal kingdom called mammals.  It took a while
 for mammals to evolve, but it was worth the wait and Tachyon had fun watching this evolution.
 In fact, Tachyon gave a helping hand to the evolution of small mammals to humans.  
 *Mission*: Help molly the mammal carry an acorn from the Acorn tree to her home  
@@ -149,21 +148,21 @@ In fact, Tachyon gave a helping hand to the evolution of small mammals to humans
 As Earth evolved, the most brilliant scientist came to be.  
 His name was Albert Einstein.  He was famous for many scientific discoveries
 including special relativity and E=mc2.  
-He also theorized that the universe wasn't static.  
+He also thought the universe stayed the same size, so he added a mysterious push to his maths to keep it still.  
 *Mission*:  Add a Mysterious Force of Gravity and Mysterious Force of Expansion
 to the universe in Einstein's mind until he is content with this model  
 *Game*: Create a 5 : 14 ratio of Mysterious Force of Gravity to Mysterious Force of Expansion
-This would later be known as Dark Mater (consisting of 25% of the Universe's mass) 
-and Dark Energy (consisting of 70% of the Universe's mass) of the universe  
-Einstein had proposed that the universe was still expanding!!
-However later, Einstein would call this theory his greatest blunder.  
-In truth, his greatest blunder was ... correct
+This would later be known as Dark Mater (about 27% of the Universe's mass and energy) 
+and Dark Energy (about 68%), with ordinary matter only about 5%  
+Later, telescopes showed that the universe is expanding!!
+Einstein would call his extra push his greatest blunder.  
+But today something like his push may be real after all: we call it Dark Energy.
 
 # Chapter 11 - The War Within The Universe - Dark Matter vs Dark Energy
 Einstein's theory of an exanding universe had huge ramifications, and it
 also affected Tachyon's mood and moreover his optimism.  
 Before the end, let's start off with the cause.  
-There are 2 great forces in the universe currently at war - Dark Matter and Dark Energy.
+Think of a tug of war between gravity and expansion - Dark Matter and Dark Energy.
 Dark Matter exerts a gravitational force to pull in matter.
 Should the victor of this war be Dark Matter, the universe will see a Big Crunch, and converge
 into a singularity.
@@ -173,20 +172,21 @@ of the universe.  This was what Einstein had theorized had existed.
 Future earth scientists further believed this theory and expanded it even further.
 Should the victor of this war be Dark Energy, the Universe will
 end in a Big Freeze.
-As of the Earth year 2015, scientists have predicted that the victor will be Dark Energy
-and the universe would end in a Big Freeze.
+Today, scientists think the victor will probably be Dark Energy
+and the universe would end in a Big Freeze.  Some new results (such as DESI) hint that
+Dark Energy may change over time, so this is still an open question.
 Tachyon was shocked and disturbed to learn this from Earth scientists.  Even now,
 Tachyon didn't know what he was looking for, but now he knew his journey would
 inevitably come to an end ... eventually.  Disturbed by this theory, Tachyon set forth to look for the most distant
-object and see if it was bound by the universe.  
+object and see if it had an edge.  
 *Mission*:  Help Tachyon reach the furthest star and see what is beyond.  
-*Game*: Navigate past asteroids until you reach the further star  
+*Game*: Navigate past asteroids until you reach the furthest star  
 
-And when Tachyon got there, he realized ... that there was no the furthest point of
-the universe, for it was still expanding.  The Earth scientists were correct, the universe was still expanding.
+And when Tachyon got there, he realized ... that there was no furthest point of
+the universe: no edge and no centre.  The Earth scientists were correct, the universe was still expanding.
 In fact, even as fast as Tachyon was, with faster-than-light speed, he realized that
 the universe was expanding even faster than he could travel.
-That meant ... the universe was doomed to a Big Freeze.
+That meant ... in this story, the universe was heading for a Big Freeze.
 
 # TODO - give MULTIPLE choices for Tachyon, each will determine how the Universe
 Ends, i.e. Big Rip, Big Crunch, Big Freeze, Phase Transition, No End to the Universe
@@ -198,7 +198,7 @@ It seems like the war of the universe has come to an end and the
 victor is Dark Energy.
 Once again, Tachyon was lost and all alone.
 And so he stayed where he was as the universe got colder and colder ...  
-As the temperature of the universe started to drop to absolute zero,
+As the temperature of the universe started to drop very close to absolute zero,
 so did Tachyon's hope to be happy and to find anyone, anything to experience besides the void.  
 
 But then it happened ...  
@@ -221,10 +221,10 @@ Girl Tachyon: "Me too.  Where have you been?"
 Tachyon: "Umm ... pretty much all over the universe.  And yourself?"  
 Girl Tachyon: "Generally around here and the other side..."  
 Tachyon: "Here and the other side?  Where are we?"  
-Girl Tachyon: "We're at the center where the Big Bang started!"  
-She points to a black hole just a few meters away.  
-Tachyon: "Oh wow, is that the last black hole ... I thought they
-were all gone millions of years ago"  
+Girl Tachyon: "We're somewhere the Big Bang happened - it happened everywhere!"  
+She points to a swirling doorway just a few meters away.  
+Tachyon: "Oh wow, is that a black hole ... I thought they
+would all have faded away by now"  
 Girl Tachyon: "No silly ... its a worm hole, not a black hole"  
 Tachyon: "And where does that lead to?"  
 Girl Tachyon: "To another universe of course.  Wanna join me?"  

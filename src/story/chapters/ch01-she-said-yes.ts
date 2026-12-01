@@ -8,6 +8,7 @@ export const ch01: Chapter = {
   era: 'One Planck time after the Big Bang',
   scienceTopics: ['Big Bang', 'Singularity', 'Tachyons (what-if)'],
   steps: [
+    { kind: 'setpiece', setpieceId: 'bigbang' },
     { kind: 'story', beatId: 'ch01.wake' },
     { kind: 'story', beatId: 'ch01.spin' },
     {

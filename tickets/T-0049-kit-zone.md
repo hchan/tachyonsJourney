@@ -2,7 +2,7 @@
 id: T-0049
 title: Kit: ZoneBand (ch5 Goldilocks, ch7 push Earth)
 kind: feature
-status: draft
+status: done
 chapter: ch05
 parent: T-0046
 size: M
