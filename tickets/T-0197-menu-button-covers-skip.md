@@ -2,7 +2,7 @@
 id: T-0197
 title: Menu button covers the Big Bang Skip button
 kind: bug
-status: ready
+status: done
 chapter: ch01
 parent: none
 size: S
