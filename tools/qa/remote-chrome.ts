@@ -34,12 +34,14 @@ export class RemoteChromeError extends Error {
 export interface RemoteChromeHandle extends ChromeHandle {
   pageUrl: string;
   host: 'pc';
+  /** True once the lock or forward session exited before close() or cleanup() was called. */
+  isDropped(): boolean;
 }
 
 export type OpenSessionFn = (
   spawnFn: SpawnFn,
   args: readonly string[],
-  opts: { marker?: string; timeoutMs: number },
+  opts: { marker?: string; timeoutMs: number; probePort?: number },
 ) => TunnelSession;
 
 export interface RemoteChromeOpts {
@@ -278,6 +280,7 @@ export async function launchRemoteChrome(opts: RemoteChromeOpts): Promise<Remote
     localPort = await (opts.freePort ?? defaultFreePort)();
     fwd = open(opts.spawnFn, sessionArgs(opts.cfg, { forwards: [[localPort, cdpPort]] }), {
       timeoutMs: 30_000,
+      probePort: localPort,
     });
     await fwd.ready;
   } catch (e) {
@@ -288,7 +291,15 @@ export async function launchRemoteChrome(opts: RemoteChromeOpts): Promise<Remote
   const fwdSession = fwd;
   let closing: Promise<void> | undefined;
   let closedNow = false;
+  let closeCalled = false;
+  let dropped = false;
+  const onExit = (): void => {
+    if (!closeCalled && !closedNow) dropped = true;
+  };
+  void lock.exited.then(onExit);
+  void fwdSession.exited.then(onExit);
   const close = (): Promise<void> => {
+    closeCalled = true;
     if (closedNow) return Promise.resolve();
     closing ??= Promise.all([fwdSession.close(), lock.close()]).then(() => undefined);
     return closing;
@@ -296,6 +307,7 @@ export async function launchRemoteChrome(opts: RemoteChromeOpts): Promise<Remote
   const cleanup = (): void => {
     if (closedNow) return;
     closedNow = true;
+    closeCalled = true;
     fwdSession.closeNow();
     lock.closeNow();
   };
@@ -307,5 +319,6 @@ export async function launchRemoteChrome(opts: RemoteChromeOpts): Promise<Remote
     host: 'pc',
     cleanup,
     close,
+    isDropped: () => dropped,
   };
 }

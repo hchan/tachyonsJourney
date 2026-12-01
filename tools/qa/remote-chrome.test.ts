@@ -25,7 +25,14 @@ const spawnFn = (() => {
 
 interface Fake {
   open: OpenSessionFn;
-  calls: { args: readonly string[]; marker: string | undefined; timeoutMs: number }[];
+  calls: {
+    args: readonly string[];
+    marker: string | undefined;
+    timeoutMs: number;
+    probePort: number | undefined;
+  }[];
+  /** Resolve a session's exited promise (named lock or forward). */
+  exit: Record<string, () => void>;
   events: string[];
   now: string[];
   /** When set, each session's close() waits on its gate. */
@@ -37,16 +44,19 @@ function fake(lock: { lines: string[]; reject?: TransportError }): Fake {
   const calls: Fake['calls'] = [];
   const events: string[] = [];
   const now: string[] = [];
-  const out: Fake = { open: undefined as unknown as OpenSessionFn, calls, events, now };
+  const exit: Fake['exit'] = {};
+  const out: Fake = { open: undefined as unknown as OpenSessionFn, calls, events, now, exit };
   const open: OpenSessionFn = (_s, args, o) => {
     const n = calls.length;
-    calls.push({ args, marker: o.marker, timeoutMs: o.timeoutMs });
+    calls.push({ args, marker: o.marker, timeoutMs: o.timeoutMs, probePort: o.probePort });
     const name = n === 0 ? 'lock' : 'forward';
     const bad = n === 0 ? lock.reject : undefined;
     const session: TunnelSession = {
       ready: bad ? Promise.reject(bad) : Promise.resolve(),
       lines: n === 0 ? lock.lines : [],
-      exited: new Promise(() => undefined),
+      exited: new Promise((res) => {
+        exit[name] = () => res({ code: 255, reason: 'exit' });
+      }),
       close: () => {
         events.push(`close ${name}`);
         return out.gates?.[name] ?? Promise.resolve();
@@ -470,4 +480,49 @@ test('under local bash a closed stdout reader after TJ_LOCKED kills the shims an
   } finally {
     r.done();
   }
+});
+
+const tick = (): Promise<void> => new Promise((r) => setImmediate(r));
+
+test('the forward session is opened with probePort set to the local port', async () => {
+  const f = fake({ lines: OK });
+  await launchRemoteChrome(base(f));
+  assert.equal(f.calls[1]?.probePort, 50555);
+  assert.equal(f.calls[0]?.probePort, undefined);
+});
+
+test('isDropped is false while both sessions are alive', async () => {
+  const f = fake({ lines: OK });
+  const h = await launchRemoteChrome(base(f));
+  await tick();
+  assert.equal(h.isDropped(), false);
+});
+
+for (const who of ['lock', 'forward']) {
+  test(`isDropped becomes true when the ${who} session exits early`, async () => {
+    const f = fake({ lines: OK });
+    const h = await launchRemoteChrome(base(f));
+    f.exit[who]?.();
+    await tick();
+    assert.equal(h.isDropped(), true);
+  });
+}
+
+test('isDropped stays false after a normal close()', async () => {
+  const f = fake({ lines: OK });
+  const h = await launchRemoteChrome(base(f));
+  await h.close();
+  f.exit['lock']?.();
+  f.exit['forward']?.();
+  await tick();
+  assert.equal(h.isDropped(), false);
+});
+
+test('isDropped stays false after cleanup()', async () => {
+  const f = fake({ lines: OK });
+  const h = await launchRemoteChrome(base(f));
+  h.cleanup();
+  f.exit['lock']?.();
+  await tick();
+  assert.equal(h.isDropped(), false);
 });
