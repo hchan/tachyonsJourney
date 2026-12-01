@@ -2,7 +2,7 @@
 id: T-0027
 title: Endings: canonical Phase Transition first, data model for five
 kind: feature
-status: draft
+status: done
 chapter: all
 parent: none
 size: S

@@ -25,3 +25,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - CI: manual GitHub Pages deploy workflow (T-0010); owner switches Pages source to Actions.
 - Game: UI kit (fonts, DOM DialogueBox, FactCardView) (T-0018).
 - Three: disposal fixes from review (T-0063).
+- Story: five endings data and EndingScene (T-0027).
