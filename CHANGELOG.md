@@ -105,3 +105,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - GPU transport (ssh alias only, mock for tests)
 - QA CDP runner with own headless Chrome
 - Resolution QA matrix report (docs/qa/resolutions.md)
+- Inline SVG favicon; QA smoke green
