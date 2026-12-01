@@ -62,7 +62,7 @@ All work is a file in `tickets/` (schema in [tickets/README.md](tickets/README.m
 - **Optimistic CI is the owner's preference:** merge first, gate afterwards. Builders commit in their own worktree under `.claude/worktrees/<slug>`; main-session merges `--no-ff` into local `master` (subject `Merge <what> (T-NNNN)`), then runs `check:post-merge`. A new red is reverted at once (`git revert -m 1 <merge>`) and the ticket reopens. Look for conflict markers with `git grep -nE '^(<<<<<<<|>>>>>>>) '`.
 - **Never push, tag-push, force-push or rewrite history** unless the owner asks for that push in this conversation. Only a green `master` is ever pushed.
 - Opus plans, Sonnet builds. One narrow task per agent (about 12 files, 20 tool calls). Never two agents on one shared file: `package.json`, `pnpm-lock.yaml`, `src/story/types.ts`, `src/story/chapters/index.ts`, `src/game/Director.ts`, `CLAUDE.md`, `tickets/README.md`, `public/assets/LICENSES.md`, and the tsconfig, vite and eslint configs.
-- The main checkout is for merging and read-only checks; edits happen in worktrees. Scratch files go in the worktree's `.scratch/` (gitignored), or `~/claudetmp/` if they must outlive it. Never `/tmp`.
+- The main checkout is for merging and read-only checks; edits happen in worktrees. Scratch files (scripts, notes, throwaway output) go in `~/.scratch/`. Never `~/claudetmp/` and never `/tmp`.
 - No dependency changes outside a ticket that names them. Never read `.env*` or `~/.ssh`.
 - No bare `until`/`while ... sleep` shell loops: use `run_in_background` or Monitor (a hook blocks them).
 - The owner wants lots of documentation under `docs/`. Docs describe only what exists; mark planned items `(planned)`.

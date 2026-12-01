@@ -18,3 +18,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Story: chapters 1 to 4 drafts (T-0015).
 - Docs: science notes with corrections, and glossary (T-0036).
 - Story: chapters 5 to 9 drafts (T-0016).
+- Process: scratch files live in ~/.scratch/ (CLAUDE.md, rule, docs).
