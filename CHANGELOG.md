@@ -27,3 +27,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Three: disposal fixes from review (T-0063).
 - Story: five endings data and EndingScene (T-0027).
 - Game: Big Bang set piece with timed beats (T-0024).
+- Game: MiniGameScene base and PlaceholderMiniGame (T-0025).

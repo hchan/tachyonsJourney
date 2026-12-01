@@ -2,7 +2,7 @@
 id: T-0025
 title: MiniGameScene base and PlaceholderMiniGame
 kind: feature
-status: draft
+status: done
 chapter: all
 parent: none
 size: S
