@@ -143,3 +143,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Fusion runs on the shared mini-game base
 - Reachable platformer levels for ch03 and ch08
 - Story and set-piece overlays live in the UI root and scale; Big Bang teardown no longer throws (T-0275)
+- Zone, Timing and Dodge use the shared miss panel
