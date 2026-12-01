@@ -2,7 +2,7 @@
 id: T-0295
 title: Wire sound captions and cue router in main.ts
 kind: feature
-status: draft
+status: done
 chapter: none
 parent: T-0153
 size: S
