@@ -110,3 +110,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Mini-games emit sound-cue events (success, fail, skip)
 - VITE_E2E-only debug probe (__tjProbe) and peekThreeHost
 - GPU PC preflight and CLI preflight verb
+- Sound settings data: soundOn, musicOn, effectsOn, volume; old-save migration
