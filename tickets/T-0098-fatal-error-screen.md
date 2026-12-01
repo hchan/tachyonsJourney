@@ -7,7 +7,7 @@ chapter: none
 parent: T-0090
 size: S
 model: sonnet
-depends: [T-0096]
+depends: [T-0222]
 files: [src/game/ui/FatalMessage.ts, src/game/ui/FatalMessage.test.ts, src/main.ts]
 ---
 ## Goal
