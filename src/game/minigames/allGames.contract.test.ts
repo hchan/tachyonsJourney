@@ -1,0 +1,95 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { MiniGameInit, MiniGameSpec } from '../../story/types';
+import type { FakeEmitter } from './testing/sceneHarness';
+
+vi.mock('phaser', async () => (await import('./testing/sceneHarness')).phaserMock());
+
+const { createSceneHarness } = await import('./testing/sceneHarness');
+const { MiniGameScene } = await import('./MiniGameScene');
+const { MINIGAME_SCENES } = await import('../scenes/minigameMap');
+const { LAZY_SCENE_LOADERS } = await import('../scenes/lazyScenes');
+
+/**
+ * Cross-game contract (extends noGameOver.test.ts, which covers the flow and Director):
+ * for every mapped scene, two misses show Skip, Skip reports `skipped`, and shutdown leaves
+ * no key, pointer, window, scene-event or DOM leftovers.
+ */
+
+type SceneClass = new () => object;
+interface Driven {
+  missed(): void;
+  input: FakeEmitter & { keyboard: FakeEmitter };
+}
+
+function initFor(id: string, reducedMotion: boolean): MiniGameInit {
+  const spec: MiniGameSpec = { id, family: 'tap-sync', mission: 'm', howToPlay: 'h', hint: 'Shared hint' };
+  return { chapterId: 'ch02-lost-and-alone', spec, difficulty: 'normal', reducedMotion, seed: 1 } as MiniGameInit;
+}
+
+/** Returns every contract violation found (empty = the scene keeps the contract). */
+function violations(Scene: SceneClass, id: string, reducedMotion: boolean): string[] {
+  const bad: string[] = [];
+  const h = createSceneHarness(Scene, { init: initFor(id, reducedMotion) });
+  try {
+    h.create();
+    const driven = h.scene as unknown as Driven;
+    driven.missed();
+    if (h.panelButton('Skip for now')?.hidden !== true) bad.push('skip shown after one miss');
+    if (h.panelButton('Try again')?.hidden !== false) bad.push('no retry after one miss');
+    driven.missed();
+    const skip = h.panelButton('Skip for now');
+    if (skip === undefined || skip.hidden) bad.push('no skip after two misses');
+    h.click(skip);
+    if (h.results.length !== 1 || h.results[0]?.outcome !== 'skipped') bad.push('skip did not report skipped');
+    if (h.results[0]?.failedAttempts !== 2) bad.push('failedAttempts is not 2');
+    h.shutdown();
+    if (h.windowListeners() !== 0) bad.push('window listeners left');
+    if (driven.input.listenerCount() !== 0) bad.push('pointer listeners left');
+    if (driven.input.keyboard.listenerCount() !== 0) bad.push('key listeners left');
+    if (h.sceneListeners() !== 0) bad.push('scene event listeners left');
+    if (h.liveDomNodes() !== 0) bad.push('DOM nodes left');
+  } finally {
+    h.restore();
+  }
+  return bad;
+}
+
+/** Deliberately broken: misses show Skip, but it leaks a key, a pointer, a window listener and a node. */
+class BrokenStub extends MiniGameScene {
+  protected build(): void {
+    const noop = (): void => {};
+    this.input.keyboard?.on('keydown-SPACE', noop);
+    this.input.on('pointerdown', noop);
+    window.addEventListener('keydown', noop);
+    document.body.append(document.createElement('div'));
+  }
+  protected resetAttempt(): void {}
+}
+
+describe('every mini-game keeps the shared contract', () => {
+  it('the checker catches a broken scene', () => {
+    const bad = violations(BrokenStub as unknown as SceneClass, 'stub.game', false);
+    expect(bad).toEqual(
+      expect.arrayContaining([
+        'window listeners left',
+        'pointer listeners left',
+        'key listeners left',
+        'DOM nodes left',
+      ]),
+    );
+  });
+
+  const entries = Object.entries(MINIGAME_SCENES);
+  it('maps something to check', () => expect(entries.length).toBeGreaterThan(0));
+
+  for (const [id, key] of entries) {
+    for (const reducedMotion of [false, true]) {
+      it(`${id} (${key}, reducedMotion=${reducedMotion})`, async () => {
+        const load = LAZY_SCENE_LOADERS[key];
+        if (load === undefined) throw new Error(`no loader for ${key}`);
+        const Scene = (await load()) as unknown as SceneClass;
+        expect(violations(Scene, id, reducedMotion)).toEqual([]);
+      });
+    }
+  }
+});
