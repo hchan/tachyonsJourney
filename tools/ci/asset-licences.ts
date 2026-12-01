@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { splitCells } from '../../src/core/licences.ts';
 
 export interface LicenceRow {
   file: string;
@@ -13,24 +14,6 @@ export interface LicenceRow {
 const HEADER = '| File | Source | Author | Licence | Status |';
 export const UNREVIEWED = 'ai-generated-unreviewed';
 export const CLEARED = 'cleared';
-
-/** Split a table line on unescaped pipes. */
-function splitCells(line: string): string[] {
-  const cells: string[] = [];
-  let cur = '';
-  for (let i = 0; i < line.length; i++) {
-    const ch = line.charAt(i);
-    if (ch === '\\' && line.charAt(i + 1) === '|') {
-      cur += '|';
-      i++;
-    } else if (ch === '|') {
-      cells.push(cur.trim());
-      cur = '';
-    } else cur += ch;
-  }
-  cells.push(cur.trim());
-  return cells.slice(1, -1);
-}
 
 const esc = (s: string): string => s.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 
