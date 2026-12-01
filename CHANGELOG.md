@@ -173,3 +173,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - tools/ci/tickets.ts ready and lint reporter
 - merge.ts --ticket lands a ticket in one commit; CHANGELOG merges as union
 - merge.ts --ticket lands a ticket in one commit; CHANGELOG merges as union
+- Mini-game tests use the shared harness, no local patches
