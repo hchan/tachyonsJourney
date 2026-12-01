@@ -358,3 +358,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 4's Starlight Barcode game is built: match a star's dark lines to the elements that made them. (T-0452)
 - Pressing Enter on a focused button in the Ratio Mixer now only presses that button and no longer also mixes, and Retry puts focus back on a game control. (T-0481)
 - Added unit tests covering envelope, master-gain clamp and transient-window edge cases in the audio mix maths. (T-0475)
+- Dodge now trims or restores its background stars the moment reduced motion is switched on or off mid-game. (T-0473)

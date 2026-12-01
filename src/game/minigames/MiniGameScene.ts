@@ -117,7 +117,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
     this.frame = undefined;
     // A re-init without shutdown must not leak the previous run's listeners.
     for (const fn of this.cleanups.splice(0)) fn();
-    // Live updates: turning it OFF mid-game does not restart motion until the next attempt.
+    // Games may opt in to live changes in both directions through onReducedMotionChange
     const changeEvent = `changedata-${REGISTRY_REDUCED_MOTION_KEY}`;
     const onChange = (_parent: unknown, value: unknown): void => {
       const on = data.init.reducedMotion || value === true;

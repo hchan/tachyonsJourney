@@ -71,3 +71,29 @@ describe('DodgeGame Try it easier', () => {
     expect(cfg().winMs).toBeLessThan(before);
   });
 });
+
+describe('DodgeGame live reduced motion', () => {
+  it('trims and restores the star field through the registry event, then tears down', () => {
+    h = createSceneHarness(DodgeGame, { init });
+    const handlers = new Map<string, Set<(...a: unknown[]) => void>>();
+    const bus = {
+      on: (e: string, fn: (...a: unknown[]) => void) => {
+        (handlers.get(e) ?? handlers.set(e, new Set()).get(e)!).add(fn);
+      },
+      off: (e: string, fn: (...a: unknown[]) => void) => handlers.get(e)?.delete(fn),
+      emit: (e: string, ...a: unknown[]) => handlers.get(e)?.forEach((fn) => fn(...a)),
+    };
+    (h.scene as unknown as { registry: { events: typeof bus } }).registry.events = bus;
+    h.create();
+    const count = (): number => (h.scene as unknown as { stars: unknown[] }).stars.length;
+    expect(count()).toBe(60);
+    bus.emit('changedata-reducedMotion', null, true);
+    expect(count()).toBe(15);
+    bus.emit('changedata-reducedMotion', null, false);
+    expect(count()).toBe(60);
+    bus.emit('changedata-reducedMotion', null, true);
+    expect(count()).toBe(15);
+    h.shutdown();
+    expect([...handlers.values()].every((s) => s.size === 0)).toBe(true);
+  });
+});

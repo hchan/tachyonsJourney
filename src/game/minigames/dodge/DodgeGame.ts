@@ -50,6 +50,8 @@ export class DodgeGame extends MiniGameScene {
   private hazards: Hazard[] = [];
   private stars: Star[] = [];
   private rng: () => number = mulberry32(1);
+  /** Stars have their own rng so a mid-game toggle never shifts obstacle spawns. */
+  private starRng: () => number = mulberry32(1);
   private spawnIn = 0;
   private elapsed = 0;
   private target: Vec | null = null;
@@ -85,13 +87,30 @@ export class DodgeGame extends MiniGameScene {
     this.elapsed = 0;
     this.target = null;
     this.ended = false;
-    const count = this.reduced ? Math.floor(STAR_COUNT / 4) : STAR_COUNT;
-    this.stars = Array.from({ length: count }, () => ({
-      x: this.rng() * DODGE_PLAY_W,
-      y: this.rng() * DODGE_PLAY_H,
-      s: 0.5 + this.rng() * 1.5,
-    }));
+    this.starRng = mulberry32(this.miniInit.seed + this.failedAttempts + 7919);
+    this.stars = [];
+    this.setStarCount(this.starTarget());
     this.say(`${this.miniInit.spec.mission} ${this.miniInit.spec.howToPlay}`);
+  }
+
+  private starTarget(): number {
+    return this.reduced ? Math.floor(STAR_COUNT / 4) : STAR_COUNT;
+  }
+
+  /** Trim from the end, or grow with the star rng, so the field changes at once. */
+  private setStarCount(count: number): void {
+    if (this.stars.length > count) this.stars.length = count;
+    while (this.stars.length < count) {
+      this.stars.push({
+        x: this.starRng() * DODGE_PLAY_W,
+        y: this.starRng() * DODGE_PLAY_H,
+        s: 0.5 + this.starRng() * 1.5,
+      });
+    }
+  }
+
+  protected override onReducedMotionChange(on: boolean): void {
+    this.setStarCount(on ? Math.floor(STAR_COUNT / 4) : STAR_COUNT);
   }
 
   update(_time: number, deltaMs: number): void {
