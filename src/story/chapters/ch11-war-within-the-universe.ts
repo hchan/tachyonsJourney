@@ -22,7 +22,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.intro.1',
           speaker: 'narrator',
-          text: 'Einstein’s big idea changed how Tachyon felt about the sky. A universe that grows is a universe with a story.',
+          text: "Einstein's big idea changed how Tachyon felt about the sky. A universe that grows is a universe with a story.",
         },
         {
           id: 'ch11.intro.2',
@@ -72,17 +72,22 @@ export const ch11: Chapter = {
         {
           id: 'ch11.beyond.2',
           speaker: 'tachyon',
-          text: 'It keeps stretching, even while I fly. Not even I can catch the far end.',
+          text: 'I can never reach the farthest galaxies. The space between keeps stretching.',
         },
         {
           id: 'ch11.beyond.3',
           speaker: 'narrator',
-          text: 'If the push keeps going the way it does today, the universe could slowly grow cold and quiet over a very, very long time. Scientists call that idea the Big Freeze. It is a best guess, not a promise.',
+          text: 'If the push keeps going, the universe may slowly grow cold and quiet over a very, very long time.',
         },
         {
           id: 'ch11.beyond.4',
+          speaker: 'narrator',
+          text: "Scientists call this the Big Freeze. It's a best guess, not a promise.",
+        },
+        {
+          id: 'ch11.beyond.5',
           speaker: 'tachyon',
-          text: 'Cold and quiet. Hmm. Then I had better keep looking for someone to share it with.',
+          text: "Cold and quiet ... hmm. Then I'd better find someone to keep warm with.",
         },
       ],
     },
@@ -91,7 +96,7 @@ export const ch11: Chapter = {
     {
       id: 'ch11.fact.shares',
       title: 'What the universe is made of',
-      body: 'Careful measurements suggest about 5% of the universe is ordinary matter, like stars, planets and you. About 27% is dark matter and about 68% is dark energy. These are rounded best estimates.',
+      body: 'Careful measurements suggest about 5% of the universe is ordinary matter, like stars, planets and you. About 27% is dark matter and about 68% is dark energy. These are rounded best estimates, and nobody knows yet what the dark parts are made of.',
       tag: 'established',
     },
     {
@@ -115,7 +120,7 @@ export const ch11: Chapter = {
     {
       id: 'ch11.fact.faster-than-light',
       title: 'Tachyon and the speed limit',
-      body: 'Tachyons are imaginary particles that would always travel faster than light. Nobody has ever found one. Tachyon is a story character.',
+      body: 'Tachyons are a made-up particle that has never been found. If they existed, they would always travel faster than light. Tachyon is a story character.',
       tag: 'what-if',
     },
   ],
