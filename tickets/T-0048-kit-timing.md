@@ -15,3 +15,5 @@ Tap at the far point of the orbit inside a shrinking window; three on-time taps 
 
 ## Acceptance
 - [ ] Judge-logic tests.
+
+Done by T-0048 (719cd8e, merge 27e21ee); ch06 uses it in src/game/scenes/minigameMap.ts.

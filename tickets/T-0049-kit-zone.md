@@ -15,3 +15,5 @@ Hold a planet in the liquid-water band; slingshot momentum shots for ch7.
 
 ## Acceptance
 - [ ] Zone and momentum tests.
+
+Done by T-0049 (2bf0ca8, merge 617d9d0); ch05 and ch07 use it in src/game/scenes/minigameMap.ts.

@@ -15,3 +15,5 @@ Pick the green photon among near wavelengths; shape or pattern cue too, never co
 
 ## Acceptance
 - [x] Colour-blind check recorded (src/core/colourpick.test.ts: Garry is the only star, so shape alone identifies him).
+
+Done by T-0051 (181f781, merge 7b3f58b); ch04 uses it in src/game/scenes/minigameMap.ts.

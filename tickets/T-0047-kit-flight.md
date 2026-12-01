@@ -15,3 +15,5 @@ Pointer or keyboard steering, scrolling hazards, range ring (ch1: keep Girl Tach
 
 ## Acceptance
 - [ ] Logic tests; human check on a phone.
+
+Done by T-0047 (3c0a885, merge 4df270d); ch01 and ch11 use it in src/game/scenes/minigameMap.ts.

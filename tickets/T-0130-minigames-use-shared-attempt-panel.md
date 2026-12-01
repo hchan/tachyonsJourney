@@ -15,3 +15,5 @@ Found by T-0079: `MiniGameScene.missed()` builds the shared panel (hint, Retry, 
 
 ## Plan notes (2026-11-30, supersedes conflicting text above)
 Narrowed to Zone, Timing, Dodge (ColourPick and Ratio are T-0253). Remove each game's own retry/skip DOM, call missed(), put the dynamic hint in the status line; keep mountOverlay. Verify exact paths before editing. Use the T-0255 scene harness for tests. Mini-games report via MiniGameScene (win/missed/fail), never the Director; nobody loses; time-based motion; teardown on shutdown, restart twice safe. Acceptance: forced miss shows the shared panel; two misses show Skip; fail today.
+
+Done by T-0130 (2806c23, 9e45677): Zone, Timing, Dodge call missed().
