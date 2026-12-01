@@ -2,7 +2,7 @@
 id: T-0282
 title: package.json scripts for land, prune and tickets
 kind: ci
-status: draft
+status: done
 chapter: none
 parent: none
 size: S

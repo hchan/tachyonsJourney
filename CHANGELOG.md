@@ -187,3 +187,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - tools/ci/land.ts lands a batch, bisects and reverts only the bad merge
 - prune.ts no longer lists a freshly added worktree as merged. (T-0311)
 - tickets.ts ready skips tickets with a live worktree; trailing-slash dirs overlap; brace globs linted. (T-0312)
+- added ci:land, ci:prune, tickets:ready and tickets:lint scripts. (T-0282)
