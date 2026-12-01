@@ -72,9 +72,13 @@ export function collectGltfResources(gltf: GltfLike): Set<Disposable> {
   return found;
 }
 
-async function defaultSource(): Promise<GltfSource> {
-  const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
-  return new GLTFLoader();
+/** The real loader, with the meshopt decoder so compressed models load. */
+export async function defaultSource(): Promise<GltfSource> {
+  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+    import('three/examples/jsm/loaders/GLTFLoader.js'),
+    import('three/examples/jsm/libs/meshopt_decoder.module.js'),
+  ]);
+  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 }
 
 /**

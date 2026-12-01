@@ -2,7 +2,7 @@
 id: T-0172
 title: Art catalog, ArtSlot with procedural fallback, meshopt decoder
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: T-0043
 size: M

@@ -297,3 +297,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Text in the ratio, timing, colour pick, dodge and string mini-games now follows the Text size setting. (T-0398)
 - The Fact book now explains the three fact tiers once, shows only a short label on each card, and no longer opens empty without a game running. (T-0403)
 - The planet-zone game can now be played fully from the keyboard, including choosing the shot strength in chapter 7. (T-0399)
+- Art slots fall back to a procedural placeholder when a model is missing or slow, and compressed (meshopt) models can now load. (T-0172)
