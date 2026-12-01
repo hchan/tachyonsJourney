@@ -22,6 +22,7 @@ import {
   parseMode,
   runWithDropFallback,
   type Browser,
+  type RemoteLaunchOpts,
 } from './remote.ts';
 import { contextLoss } from './suites/context-loss.ts';
 import { playthrough } from './suites/playthrough.ts';
@@ -203,8 +204,9 @@ async function main(): Promise<number> {
     mode: parsed.mode,
     loadConfig: () => loadGpuConfig(process.env),
     build,
-    launchRemote: (cfg: GpuConfig) =>
+    launchRemote: (cfg: GpuConfig, o?: RemoteLaunchOpts) =>
       launchRemoteChrome({
+        ...(o?.lockWaitS !== undefined ? { lockWaitS: o.lockWaitS } : {}),
         transport: new SshTransport(cfg),
         cfg,
         spawnFn: spawn,
@@ -238,7 +240,7 @@ async function main(): Promise<number> {
     };
     const ran = await runWithDropFallback(first, deps, runAll, (b) => {
       if (!handles.includes(b.chrome)) handles.push(b.chrome);
-    });
+    }, { rerun: !argv.includes('--update') });
     results.push(...ran.value);
     if (ran.browser !== first) console.log(browserLine(ran.browser));
     writeFileSync(

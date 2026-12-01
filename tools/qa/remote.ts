@@ -16,7 +16,21 @@ export interface Browser {
   browserHost: BrowserHost;
   fallbackReason?: string;
   webglRenderer?: string;
+  /** PC only: true once the remote sessions have exited. Absent means never dropped. */
+  isDropped?: () => boolean;
 }
+
+/** Options the caller passes to the remote launch. */
+export interface RemoteLaunchOpts {
+  /** Seconds to wait for the PC lock; absent means the launcher default. */
+  lockWaitS?: number;
+}
+
+/** Auto mode waits briefly for a busy PC, so it falls back within about 2 minutes. */
+export const AUTO_LOCK_WAIT_S = 60;
+
+/** A remote handle may report that its sessions exited (optional until remote-chrome adds it). */
+type MaybeDropAware = { isDropped?: () => boolean };
 
 export interface LocalLaunch {
   chrome: ChromeHandle;
@@ -29,7 +43,7 @@ export interface AcquireDeps {
   loadConfig: () => GpuConfig;
   /** Builds the production bundle the PC will serve. Throws on failure. */
   build: () => void | Promise<void>;
-  launchRemote: (cfg: GpuConfig) => Promise<RemoteChromeHandle>;
+  launchRemote: (cfg: GpuConfig, opts?: RemoteLaunchOpts) => Promise<RemoteChromeHandle>;
   /** Starts the local preview server and Chrome. */
   launchLocal: () => Promise<LocalLaunch>;
   /** UNMASKED_RENDERER_WEBGL of the browser listening on this CDP port. */
@@ -96,7 +110,10 @@ export async function acquireBrowser(deps: AcquireDeps): Promise<Browser> {
 
   let handle: RemoteChromeHandle;
   try {
-    handle = await deps.launchRemote(cfg);
+    handle =
+      deps.mode === 'auto'
+        ? await deps.launchRemote(cfg, { lockWaitS: AUTO_LOCK_WAIT_S })
+        : await deps.launchRemote(cfg);
   } catch (e) {
     if (deps.mode === 'remote') throw e;
     return local(deps, reasonOf(e));
@@ -116,31 +133,30 @@ export async function acquireBrowser(deps: AcquireDeps): Promise<Browser> {
       throw new RemoteChromeError('CHROME_FAILED', 'The GPU PC browser uses a software renderer.');
     return local(deps, 'SOFTWARE_RENDERER');
   }
-  return { chrome: handle, pageUrl: handle.pageUrl, browserHost: 'pc', webglRenderer: renderer };
-}
-
-const DROP_RE = /CDP|websocket|fetch failed|ECONNREFUSED|ECONNRESET|socket|closed/i;
-
-/** True when an error from the suites looks like the PC connection died. */
-export function isDrop(e: unknown): boolean {
-  return e instanceof Error && DROP_RE.test(e.message);
+  const pc: Browser = { chrome: handle, pageUrl: handle.pageUrl, browserHost: 'pc', webglRenderer: renderer };
+  const dropped = (handle as MaybeDropAware).isDropped;
+  if (typeof dropped === 'function') pc.isDropped = () => dropped.call(handle);
+  return pc;
 }
 
 /**
- * Runs the suites. If the PC connection dies, closes it and reruns the whole list once on the
- * laptop with reason DROPPED. `onBrowser` is told about each browser so the caller can close it.
+ * Runs the suites. Only when the PC handle reports its sessions exited (not on any CDP-looking
+ * error, which could be a real game hang), closes it and reruns the whole list once on the
+ * laptop with reason DROPPED. `rerun: false` (--update) never reruns: baselines must not come
+ * from the laptop renderer. `onBrowser` is told about each browser so the caller can close it.
  */
 export async function runWithDropFallback<T>(
   first: Browser,
   deps: Pick<AcquireDeps, 'launchLocal' | 'readRenderer' | 'log'>,
   runAll: (b: Browser) => Promise<T>,
   onBrowser: (b: Browser) => void = () => {},
+  opts: { rerun?: boolean } = {},
 ): Promise<{ value: T; browser: Browser }> {
   onBrowser(first);
   try {
     return { value: await runAll(first), browser: first };
   } catch (e) {
-    if (first.browserHost !== 'pc' || !isDrop(e)) throw e;
+    if (opts.rerun === false || first.browserHost !== 'pc' || first.isDropped?.() !== true) throw e;
   }
   deps.log?.('browser: the PC connection dropped; rerunning on the laptop');
   await first.chrome.close();
