@@ -56,3 +56,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Game: mini-game kits wired for chapters 1, 4, 5, 6, 7, 9, 11 (T-0100).
 - Core: settings model with highContrast, updateSettings, text scale (T-0071).
 - Game: shared attempt panel (hint, retry, skip after two) (T-0081).
+- Game: shared attempt panel (hint, retry, skip after two) (T-0081).
