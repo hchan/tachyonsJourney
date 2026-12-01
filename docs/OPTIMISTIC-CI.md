@@ -1,0 +1,78 @@
+# Optimistic CI
+
+Scope: the merge-first, gate-later flow for a sole developer. Source: owner preference, 2026-11-30, and [CLAUDE.md](../CLAUDE.md). Status: only the guard hooks and settings exist today. The scripts are planned in T-0007 and the GitHub Actions workflows in T-0009 to T-0011; every command and path below is `(planned)` until it exists (check with `ls`).
+
+## Idea
+
+Merge first, gate afterwards, for velocity. A red local `master` is cheap because nothing is pushed until a full gate has passed on a clean copy of it.
+
+## Flow
+
+1. The builder commits in its worktree and runs the cheap check: `corepack pnpm check:post-merge` (planned). If the diff touches a risky path it runs the full gate, `corepack pnpm gate` (planned), instead.
+2. Main-session runs the merge script (planned): lock, `--no-ff` merge, conflict-marker scan, refuse a diff that deletes tests, post-merge check.
+3. Result:
+   - New red: reset to the pre-merge commit; the ticket returns to its builder.
+   - Red that was already there: the merge stays and merging FREEZES, except `fix-red` merges.
+   - Green: continue.
+4. Local `master` stays unpushed.
+5. Only when the owner asks, the push-gate (planned) runs the full gate on a clean copy of `master`, refuses a red, then runs `git push`.
+6. A git `pre-push` hook (planned, `.githooks`) refuses any commit without a green full-gate record.
+7. GitHub Actions (planned) runs the same gate and deploys Pages only from origin.
+
+Rule: while the full gate's median stays under 45 s, run the full gate after every merge. Switch to the cheap check for non-risky merges only past 45 s.
+
+## Risky paths
+
+A diff touching any of these gets the full gate before merge:
+
+`package.json`, the lockfile, `tsconfig*`, vite, vitest, eslint and depcruise config, `src/core/save`, `src/story/types`, `src/story/chapters/index.ts`, `src/core/contracts`, `index.html`, `src/main.ts`, `tools/ci`, `.githooks`, `.github`, `.claude`.
+
+## What exists today
+
+| Piece | State |
+|---|---|
+| `.claude/hooks/guard-git.mjs` (asks before a commit outside a worktree) | exists |
+| `.claude/hooks/reject-bare-sleep-loops.mjs` | exists |
+| `.claude/settings.json` (ask on push and tag, deny force-push) | exists |
+| `check:post-merge`, `gate` | `(planned)`, after the scaffold ticket |
+| Merge script, push-gate, `pre-push` hook | `(planned)`, T-0007 |
+| GitHub Actions gate and Pages deploy | `(planned)`, T-0009 to T-0011 |
+
+## Ten solo rules for a red master
+
+| # | Rule |
+|---|---|
+| 1 | One fixer builder per red |
+| 2 | Revert after 60 minutes or 2 tries |
+| 3 | A flaky test: rerun once, then skip it with a `// FLAKY T-NNNN` marker and a ticket |
+| 4 | At most 3 builders while red |
+| 5 | Merges are serial (the merge script's lock) |
+| 6 | Never push while frozen or red |
+| 7 | While frozen, only `fix-red` merges |
+| 8 | A new red is reset at once, not debugged on master |
+| 9 | A red that was already there is not blamed on the next merge |
+| 10 | The ticket stays open until `master` is green again |
+
+## Numbers to watch
+
+| Number | Meaning | Action |
+|---|---|---|
+| Undo rate | new-red merges / merges per week | Over 20% means builders skip the check: tighten the brief |
+| Red-master minutes per week | time `master` was red | Rising: fewer parallel builders |
+| Median full-gate time | full gate wall time | Over 45 s: allow the cheap check for non-risky merges |
+
+## Features to adopt only when a trigger fires
+
+| Feature | Trigger |
+|---|---|
+| Merge queue | More than 4 builders finishing together |
+| Cheap check for non-risky merges | Gate median over 45 s |
+| Nightly e2e | Smoke suite over 3 minutes |
+| Red-main bisect helper | More than 2 reds a week with an unclear culprit |
+| File claims | Same-file conflicts more than once a week |
+
+None of these is built; do not add machinery before its trigger fires.
+
+## Related
+
+[BRANCHING.md](BRANCHING.md), [DISPATCH.md](DISPATCH.md), [DEFINITION-OF-DONE.md](DEFINITION-OF-DONE.md).

@@ -1,0 +1,91 @@
+# Documentation index
+
+This index lists every doc in the repo with its status and source of truth; it is current. Paths are relative to `docs/` unless they start with `../`.
+
+## Current docs
+
+| Doc | Purpose | Status | Source of truth |
+|---|---|---|---|
+| [../CLAUDE.md](../CLAUDE.md) | Rules and architecture summary for agents | current | The repo |
+| [../README.md](../README.md) | Story spec for the 12 chapters | current | Owner |
+| [../tickets/README.md](../tickets/README.md) | Ticket schema and workflow | current | `tickets/` |
+| [../legacy/BUILDING.md](../legacy/BUILDING.md) | How the libGDX prototype was built | current | `legacy/` |
+| [../CHANGELOG.md](../CHANGELOG.md) | One line per merge | current | `git log` |
+
+## Product and story
+
+| Doc | Purpose | Status | Source of truth |
+|---|---|---|---|
+| [GAME-DESIGN.md](GAME-DESIGN.md) | Mission, mini-game and progression design | planned (T-0038) | `src/story` |
+| [story/VOICE.md](story/VOICE.md) | Narrator voice and tone rules | planned (T-0038) | Owner |
+| [story/CHAPTERS.md](story/CHAPTERS.md) | Chapter list with stable ids | current | `src/story/chapters/index.ts` |
+| [story/ENDINGS.md](story/ENDINGS.md) | How the game and each chapter end | planned (T-0038) | `src/story` |
+| [story/CAST.md](story/CAST.md) | Characters and their roles | current | `../README.md` |
+| [SCIENCE-NOTES.md](SCIENCE-NOTES.md) | Science claims with tier and row id | planned (T-0036) | `src/story` |
+| [AUDIENCE.md](AUDIENCE.md) | Ages 9-13 reading level and safety | planned (T-0038) | Owner |
+| [ACCESSIBILITY.md](ACCESSIBILITY.md) | Reduced motion, DOM text, flash limits | planned (T-0038) | `src/game` |
+| [GLOSSARY.md](GLOSSARY.md) | Project and science terms | planned (T-0036) | This repo |
+
+## Engineering
+
+| Doc | Purpose | Status | Source of truth |
+|---|---|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Layers, Director, registry, boundaries | planned (T-0037) | `src/` |
+| [THREE-BRIDGE.md](THREE-BRIDGE.md) | ThreeHost, ThreeStage and the two canvases | planned (T-0037) | `src/three` |
+| [MINIGAMES.md](MINIGAMES.md) | The MiniGameScene contract and each mini-game | planned | `src/game/minigames` |
+| [SAVE-FORMAT.md](SAVE-FORMAT.md) | Save schema and migration | planned | `src/core` |
+| [ASSETS.md](ASSETS.md) | Asset pipeline and naming | planned | `public/assets/` |
+| [ASSET-LICENSES.md](ASSET-LICENSES.md) | Licence status of every asset | current | `public/assets/LICENSES.md` |
+| [PERFORMANCE.md](PERFORMANCE.md) | Frame and memory budgets | planned (T-0056) | Tests and `renderer.info` |
+| [TESTING.md](TESTING.md) | Test commands, layout and fixtures | planned (T-0039) | `package.json` |
+| [REPO-MAP.md](REPO-MAP.md) | Where each directory and module lives | planned (T-0039) | The tree |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | How the web build is published | planned | CI config |
+
+## Process
+
+| Doc | Purpose | Status | Source of truth |
+|---|---|---|---|
+| [BRANCHING.md](BRANCHING.md) | Branch and merge rules | current | `../CLAUDE.md` |
+| [OPTIMISTIC-CI.md](OPTIMISTIC-CI.md) | Merge first, check after | current | `package.json` scripts |
+| [TICKETS.md](TICKETS.md) | Ticket lifecycle in detail | current | `../tickets/README.md` |
+| [DISPATCH.md](DISPATCH.md) | How agents are given tickets | current | `../tickets/README.md` |
+| [DEFINITION-OF-DONE.md](DEFINITION-OF-DONE.md) | When a ticket counts as done | current | `../tickets/README.md` |
+| [CLAUDE-SETUP.md](CLAUDE-SETUP.md) | Agents, rules and hooks in `.claude/` | planned | `.claude/` |
+| [RELEASE.md](RELEASE.md) | How a release is cut | planned | `../CHANGELOG.md` |
+
+## Art
+
+| Doc | Purpose | Status | Source of truth |
+|---|---|---|---|
+| [art/ART-STYLE.md](art/ART-STYLE.md) | Visual style rules | planned | Owner |
+| [art/GPU-ART.md](art/GPU-ART.md) | AI 3D art pipeline (no host, IP or keys) | planned (T-0043) | Owner |
+| [art/ART-DIRECTION.md](art/ART-DIRECTION.md) | Per-chapter art direction | planned | Owner |
+
+## Legacy
+
+| Doc | Purpose | Status | Source of truth |
+|---|---|---|---|
+| [legacy/LEGACY-SPEC.md](legacy/LEGACY-SPEC.md) | What the libGDX prototype does | planned (T-0031) | `../legacy/` |
+| [legacy/MIGRATION.md](legacy/MIGRATION.md) | What moves from legacy to the rewrite | planned (T-0031) | `../legacy/` |
+| [legacy/KNOWN-ISSUES.md](legacy/KNOWN-ISSUES.md) | Known legacy bugs | planned (T-0031) | `../legacy/` |
+
+## Decisions (ADRs)
+
+Index: [adr/README.md](adr/README.md). Template: [adr/TEMPLATE.md](adr/TEMPLATE.md). The eight first ADRs are listed there.
+
+## Planned markers
+
+A whole doc about something not built starts with `> Status: planned. Nothing here exists yet (DATE, T-NNNN).`. A single line about something not built ends with `(planned)`.
+
+## Style guide
+
+1. The first line under the title says what the doc covers, its source of truth and whether it is current or planned.
+2. Describe only what is merged. Mark the rest `(planned)` with a ticket id.
+3. Use tables for more than 3 parallel items. Use prose only for reasons.
+4. Target 40-150 lines. Split a doc past 200 lines. Keep table rows under 200 characters.
+5. No filler. Link instead of recapping. One fact lives in one place.
+6. Use plain words, active voice and present tense. Write for an agent that has read nothing else.
+7. Date a decision (`owner, 2026-11-30`) only when it overrides a default or will be questioned.
+8. Put commands and paths in backticks exactly as they run. Never write a host, IP address, user name or key.
+9. Science claims carry their tier (established, best current idea, what-if) and a SCIENCE-NOTES row id.
+10. When code and a doc disagree, the code wins and the doc is fixed in the same commit.

@@ -2,7 +2,7 @@
 id: T-0034
 title: Docs: ASSET-LICENSES inventory
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 size: S

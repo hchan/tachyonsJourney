@@ -2,7 +2,7 @@
 id: T-0032
 title: Docs: CHAPTERS table and CAST
 kind: docs
-status: ready
+status: done
 chapter: all
 parent: none
 size: M

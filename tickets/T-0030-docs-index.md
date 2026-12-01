@@ -2,7 +2,7 @@
 id: T-0030
 title: Docs index, CHANGELOG and ADR template
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
