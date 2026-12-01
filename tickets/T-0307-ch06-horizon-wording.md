@@ -2,7 +2,7 @@
 id: T-0307
 title: ch06 black-hole text - win line matches the picture, horizon glossed, light set up
 kind: content
-status: ready
+status: done
 chapter: ch06
 parent: T-0297
 size: S
