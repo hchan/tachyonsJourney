@@ -2,7 +2,7 @@
 id: T-0120
 title: Lazy GLB loader for ThreeStage with disposal tracking
 kind: feature
-status: review
+status: done
 chapter: none
 parent: T-0043
 size: M
