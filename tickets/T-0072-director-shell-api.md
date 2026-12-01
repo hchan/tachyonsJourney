@@ -2,7 +2,7 @@
 id: T-0072
 title: Director: update settings, pause/resume, exit to title, erase save, replay a finished chapter
 kind: feature
-status: review
+status: done
 chapter: none
 parent: T-0070
 size: M
