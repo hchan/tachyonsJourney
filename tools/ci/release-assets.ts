@@ -1,13 +1,16 @@
 // Deploy gate (T-0091): every licensed asset shipped in dist/assets must have a
 // LICENSES.md row whose status is exactly `cleared`. Not part of `gate`; only pages.yml runs it.
-// Usage: node tools/ci/release-assets.ts [distDir] [licensesFile]
-// Exit 0 all cleared, 1 some file not cleared or without a row, 2 dist missing.
+// Also checks every LICENSES.md row: allowed status, and 3d/ rows need a prompt id and a provenance file.
+// Usage: node tools/ci/release-assets.ts [distDir] [licensesFile] [provenanceDir]
+// Exit 0 all cleared, 1 some file not cleared, without a row or a bad row, 2 dist missing.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { parseLicences } from './asset-licences.ts';
 
 const root = join(import.meta.dirname, '..', '..');
 const dist = process.argv[2] ?? join(root, 'dist');
 const licenses = process.argv[3] ?? join(root, 'public', 'assets', 'LICENSES.md');
+const provenance = process.argv[4] ?? join(root, 'art', 'provenance');
 const assetsDir = join(dist, 'assets');
 
 if (!existsSync(assetsDir)) {
@@ -15,12 +18,21 @@ if (!existsSync(assetsDir)) {
   process.exit(2);
 }
 
-// Same row parsing as src/game/licenses.test.ts.
-const status = new Map<string, string>();
-for (const line of readFileSync(licenses, 'utf8').split('\n')) {
-  if (!line.startsWith('| `')) continue;
-  const c = line.split('|').map((s) => s.trim());
-  status.set((c[1] ?? '').replaceAll('`', ''), (c[5] ?? '').toLowerCase());
+const ALLOWED = ['unknown', 'owner-made-unconfirmed', 'ai-generated-unreviewed', 'reviewed', 'cleared'];
+const rows = parseLicences(readFileSync(licenses, 'utf8'));
+const status = new Map(rows.map((r) => [r.file, r.status.toLowerCase()]));
+
+const badRows: string[] = [];
+for (const r of rows) {
+  if (!ALLOWED.includes(r.status.toLowerCase())) badRows.push(`${r.file}: bad status "${r.status}"`);
+  if (r.file.startsWith('3d/')) {
+    if (!/\bprompt\s+\S+/i.test(r.source)) badRows.push(`${r.file}: no prompt id in Source`);
+    if (!existsSync(join(provenance, `${r.file}.json`))) badRows.push(`${r.file}: no provenance file`);
+  }
+}
+if (badRows.length > 0) {
+  console.error(`release-assets: ${badRows.length} bad licence row(s):\n${badRows.join('\n')}`);
+  process.exit(1);
 }
 
 function walk(dir: string): string[] {

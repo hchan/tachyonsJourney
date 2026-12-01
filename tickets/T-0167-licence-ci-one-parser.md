@@ -2,7 +2,7 @@
 id: T-0167
 title: One licence parser, status list and AI-row rules in CI
 kind: ci
-status: draft
+status: done
 chapter: none
 parent: T-0043
 size: S

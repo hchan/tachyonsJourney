@@ -15,7 +15,7 @@ before(() => {
 });
 after(() => rmSync(tmp, { recursive: true, force: true }));
 
-function run(files: string[], rows: Record<string, string>, makeDist = true) {
+function run(files: string[], rows: Record<string, string>, makeDist = true, source = 'src', prov: string[] = []) {
   const d = mkdtempSync(join(tmp, 'c-'));
   const dist = join(d, 'dist');
   if (makeDist) {
@@ -26,9 +26,14 @@ function run(files: string[], rows: Record<string, string>, makeDist = true) {
     }
   }
   const lic = join(d, 'LICENSES.md');
-  const table = Object.entries(rows).map(([f, s]) => `| \`${f}\` | src | a | l | ${s} |`);
+  const table = Object.entries(rows).map(([f, s]) => `| \`${f}\` | ${source} | a | l | ${s} |`);
   writeFileSync(lic, ['| File | Source | Author | Licence | Status |', '|---|---|---|---|---|', ...table].join('\n'));
-  const r = spawnSync(process.execPath, [script, dist, lic], { encoding: 'utf8' });
+  const pd = join(d, 'prov');
+  for (const f of prov) {
+    mkdirSync(join(pd, f, '..'), { recursive: true });
+    writeFileSync(join(pd, `${f}.json`), '{}');
+  }
+  const r = spawnSync(process.execPath, [script, dist, lic, pd], { encoding: 'utf8' });
   return { code: r.status, out: r.stdout + r.stderr };
 }
 
@@ -51,5 +56,23 @@ describe('release-assets', () => {
   });
   it('exits 2 when dist is missing', () => {
     assert.equal(run([], {}, false).code, 2);
+  });
+  it('exits 1 for a status outside the allowed list', () => {
+    const r = run(['img/a.png'], { 'img/a.png': 'probably-fine' });
+    assert.equal(r.code, 1);
+    assert.match(r.out, /bad status/);
+  });
+  it('exits 1 for a 3d row with no provenance file', () => {
+    const r = run(['3d/a.glb'], { '3d/a.glb': 'cleared' }, true, 'AI-generated; prompt p1');
+    assert.equal(r.code, 1);
+    assert.match(r.out, /no provenance file/);
+  });
+  it('exits 1 for a 3d row with no prompt id', () => {
+    const r = run(['3d/a.glb'], { '3d/a.glb': 'cleared' }, true, 'AI-generated', ['3d/a.glb']);
+    assert.equal(r.code, 1);
+    assert.match(r.out, /no prompt id/);
+  });
+  it('exits 0 for a cleared 3d row with prompt id and provenance', () => {
+    assert.equal(run(['3d/a.glb'], { '3d/a.glb': 'cleared' }, true, 'AI-generated; prompt p1', ['3d/a.glb']).code, 0);
   });
 });

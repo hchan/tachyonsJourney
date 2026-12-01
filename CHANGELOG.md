@@ -209,3 +209,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The game now starts even if a music, sound or font file is missing from the build. (T-0271)
 - Models under public/assets/models now get a generated manifest (size, triangles, hash, budget status) with modelUrl(id), and a --check mode that fails when it drifts. (T-0168)
 - The Menu button keeps clear of phone notches and rounded corners again after moving onto the game picture. (T-0243)
+- The release asset check now uses the shared licence parser, rejects unknown statuses and requires a prompt id and provenance file for every 3d/ row. (T-0167)
