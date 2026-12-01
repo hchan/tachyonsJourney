@@ -2,7 +2,7 @@
 id: T-0225
 title: PNG diff baselines
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: none
 size: M
