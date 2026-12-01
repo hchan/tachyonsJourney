@@ -2,7 +2,7 @@
 id: T-0037
 title: Docs: ARCHITECTURE and THREE-BRIDGE (planned until built)
 kind: docs
-status: draft
+status: ready
 chapter: none
 parent: none
 size: L
