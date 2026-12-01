@@ -2,7 +2,7 @@
 id: T-0281
 title: Tighter builder brief and fixed report shape
 kind: process
-status: draft
+status: review
 chapter: none
 parent: none
 size: S
