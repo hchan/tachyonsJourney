@@ -67,6 +67,17 @@ export abstract class ThreeStage {
     this.owned.length = 0;
   }
 
+  /**
+   * Registers resources made outside the stage (a loaded GLTF) so `dispose()` frees them.
+   * If the stage is already disposed (a load finished late) they are freed at once.
+   */
+  adopt(resources: Iterable<Disposable>): void {
+    for (const resource of resources) {
+      if (this.disposed) resource.dispose();
+      else this.owned.push(resource);
+    }
+  }
+
   /** Registers a resource to be freed by `dispose()` and returns it. */
   protected own<T extends Disposable>(resource: T): T {
     if (this.disposed) {
