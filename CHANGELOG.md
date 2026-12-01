@@ -323,3 +323,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The GLTF loader gets its own lazily loaded chunk and the provisional entry bundle budget is re-measured, so the size check passes again. (T-0440)
 - A chapter can now hold more than one mini-game, picked by the step's id, with a new spin-pair game family and an optional mid-play tip card. (T-0422)
 - The particle cast now exist as procedural 3D glowing orbs with faces drawn by shader, ready to appear in chapters. (T-0425)
+- Chapter skies now have procedural looks (Big Bang glow, nebula, planet, galaxies, star core). (T-0426)

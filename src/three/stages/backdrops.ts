@@ -5,6 +5,7 @@
  */
 import type * as THREE from 'three';
 import type { ThreeModule } from '../ThreeStage';
+import { planetPixels } from './PlanetStage';
 
 /** Small string hash (FNV-1a) used to seed positions and tints. */
 export function hashId(id: string): number {
@@ -59,11 +60,148 @@ export function dotPixels(): Uint8Array {
   return data;
 }
 
-/** A starfield tinted by the id. Static: it never moves, so reduced motion needs nothing. */
+/** Ids with a dedicated look. Any other id keeps the plain tinted starfield. */
+export const BACKDROP_IDS = ['bigbang-glow', 'nebula', 'planet', 'galaxies', 'star-core'] as const;
+
+/** Largest texture edge a backdrop makes, in pixels. */
+export const MAX_BACKDROP_TEXTURE = 512;
+
+/** Brightness cycles per second, at most (the flash limit is 3 per second; we stay far below). */
+export const MAX_FADE_HZ = 0.25;
+
+/**
+ * Slow fade by time: brightness in [min, 1] following a sine of the elapsed seconds.
+ * `periodSeconds` is clamped so the rate never exceeds MAX_FADE_HZ cycles per second.
+ */
+export function fadeLevel(elapsedSeconds: number, periodSeconds: number, min = 0.6): number {
+  const period = Math.max(periodSeconds, 1 / MAX_FADE_HZ);
+  const wave = 0.5 + 0.5 * Math.sin((elapsedSeconds / period) * Math.PI * 2);
+  return min + (1 - min) * wave;
+}
+
+/** RGBA pixels of a soft radial glow: `inner` colour at the middle fading to nothing. */
+export function glowPixels(size: number, inner: [number, number, number]): Uint8Array {
+  const n = Math.min(size, MAX_BACKDROP_TEXTURE);
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const d = Math.min(1, Math.hypot(x - (n - 1) / 2, y - (n - 1) / 2) / (n / 2));
+      const a = (1 - d) ** 2.2;
+      const i = (y * n + x) * 4;
+      data[i] = inner[0];
+      data[i + 1] = inner[1];
+      data[i + 2] = inner[2];
+      data[i + 3] = Math.round(a * 255);
+    }
+  }
+  return data;
+}
+
+/** RGBA pixels of a cloudy nebula: summed soft blobs, blue and violet (no saturated red). */
+export function nebulaPixels(seed: number, size: number): Uint8Array {
+  const n = Math.min(size, MAX_BACKDROP_TEXTURE);
+  const rand = rng(seed);
+  const blobs = Array.from({ length: 7 }, () => ({
+    x: (0.2 + rand() * 0.6) * n,
+    y: (0.2 + rand() * 0.6) * n,
+    r: (0.12 + rand() * 0.18) * n,
+    hue: rand(),
+  }));
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      let a = 0;
+      let mix = 0;
+      for (const b of blobs) {
+        const w = Math.exp(-(((x - b.x) ** 2 + (y - b.y) ** 2) / (2 * b.r * b.r)));
+        a += w;
+        mix += w * b.hue;
+      }
+      const t = a > 0 ? mix / a : 0;
+      const i = (y * n + x) * 4;
+      data[i] = Math.round(110 + 70 * t);
+      data[i + 1] = Math.round(90 + 40 * (1 - t));
+      data[i + 2] = Math.round(200 - 30 * t);
+      data[i + 3] = Math.round(Math.min(1, a) * 150);
+    }
+  }
+  return data;
+}
+
+/** RGBA pixels of a spiral galaxy: a bright core and two arms of dots. */
+export function galaxyPixels(seed: number, size: number): Uint8Array {
+  const n = Math.min(size, MAX_BACKDROP_TEXTURE);
+  const rand = rng(seed);
+  const data = new Uint8Array(n * n * 4);
+  const put = (px: number, py: number, v: number): void => {
+    const x = Math.round(px);
+    const y = Math.round(py);
+    if (x < 0 || y < 0 || x >= n || y >= n) return;
+    const i = (y * n + x) * 4;
+    data[i] = Math.min(255, (data[i] ?? 0) + 200 * v);
+    data[i + 1] = Math.min(255, (data[i + 1] ?? 0) + 210 * v);
+    data[i + 2] = Math.min(255, (data[i + 2] ?? 0) + 255 * v);
+    data[i + 3] = Math.min(255, (data[i + 3] ?? 0) + 255 * v);
+  };
+  const c = n / 2;
+  for (let k = 0; k < 1500; k++) {
+    const arm = k % 2;
+    const t = rand();
+    const radius = t * c * 0.9;
+    const angle = t * 5 + arm * Math.PI + (rand() - 0.5) * 0.5;
+    put(c + Math.cos(angle) * radius, c + Math.sin(angle) * radius * 0.5, 0.5 + 0.5 * (1 - t));
+  }
+  for (let k = 0; k < 300; k++) {
+    put(c + (rand() - 0.5) * c * 0.3, c + (rand() - 0.5) * c * 0.15, 0.8);
+  }
+  return data;
+}
+
+function dataTexture(
+  three: ThreeModule,
+  pixels: Uint8Array,
+  w: number,
+  h: number,
+): THREE.DataTexture {
+  const tex = new three.DataTexture(pixels, w, h, three.RGBAFormat);
+  tex.colorSpace = three.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** One camera-facing plane showing `map`, added at the back of the sky. */
+function addBillboard(
+  three: ThreeModule,
+  group: THREE.Group,
+  map: THREE.Texture,
+  x: number,
+  y: number,
+  size: number,
+  opacity: number,
+): THREE.MeshBasicMaterial {
+  const material = new three.MeshBasicMaterial({
+    map,
+    transparent: true,
+    depthWrite: false,
+    opacity,
+  });
+  const mesh = new three.Mesh(new three.PlaneGeometry(size, size), material);
+  mesh.position.set(x, y, -46);
+  group.add(mesh);
+  return material;
+}
+
+/**
+ * A backdrop for the id: a starfield always, plus a dedicated look for the ids in
+ * BACKDROP_IDS. Textures are at most 512 px and are owned by the materials, so the
+ * stage's resource collection frees them. The group's `userData.update(elapsedSeconds)`
+ * applies a slow fade (held at full brightness when its second argument, reducedMotion, is true); the stage may call it, and without it the look is simply static.
+ */
 export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
   const geometry = new three.BufferGeometry();
   geometry.setAttribute('position', new three.BufferAttribute(starPositions(id, 400), 3));
   const map = new three.DataTexture(dotPixels(), 16, 16, three.RGBAFormat);
+  map.colorSpace = three.SRGBColorSpace;
   map.needsUpdate = true;
   const hue = (hashId(id) % 360) / 360;
   const material = new three.PointsMaterial({
@@ -75,5 +213,83 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
   });
   const group = new three.Group();
   group.add(new three.Points(geometry, material));
+
+  const seed = hashId(id);
+  const fading: { material: THREE.Material & { opacity: number }; base: number; period: number }[] =
+    [];
+  const fade = (m: THREE.MeshBasicMaterial, period: number): void => {
+    fading.push({ material: m, base: m.opacity, period });
+  };
+
+  if (id === 'bigbang-glow') {
+    const m = addBillboard(
+      three,
+      group,
+      dataTexture(three, glowPixels(256, [255, 236, 190]), 256, 256),
+      0,
+      0,
+      90,
+      0.9,
+    );
+    fade(m, 8);
+  } else if (id === 'nebula') {
+    const m = addBillboard(
+      three,
+      group,
+      dataTexture(three, nebulaPixels(seed, 256), 256, 256),
+      0,
+      0,
+      100,
+      0.8,
+    );
+    fade(m, 12);
+  } else if (id === 'planet') {
+    const tex = dataTexture(three, planetPixels(seed, 256, 128), 256, 128);
+    tex.wrapS = three.RepeatWrapping;
+    const sphere = new three.Mesh(
+      new three.SphereGeometry(12, 24, 16),
+      new three.MeshBasicMaterial({ map: tex }),
+    );
+    sphere.position.set(10, -4, -40);
+    group.add(sphere);
+  } else if (id === 'galaxies') {
+    const sizes = [60, 40, 30];
+    const spots: [number, number][] = [
+      [-14, 8],
+      [22, -10],
+      [30, 22],
+    ];
+    sizes.forEach((size, i) => {
+      const [x, y] = spots[i] ?? [0, 0];
+      const m = addBillboard(
+        three,
+        group,
+        dataTexture(three, galaxyPixels(seed + i, 256), 256, 256),
+        x,
+        y,
+        size,
+        0.85,
+      );
+      fade(m, 10 + i * 3);
+    });
+  } else if (id === 'star-core') {
+    const m = addBillboard(
+      three,
+      group,
+      dataTexture(three, glowPixels(256, [190, 215, 255]), 256, 256),
+      0,
+      0,
+      70,
+      0.95,
+    );
+    fade(m, 6);
+  }
+
+  if (fading.length > 0) {
+    group.userData.update = (elapsedSeconds: number, reducedMotion = false): void => {
+      for (const f of fading)
+        f.material.opacity = f.base * (reducedMotion ? 1 : fadeLevel(elapsedSeconds, f.period));
+    };
+  }
   return group;
 }
