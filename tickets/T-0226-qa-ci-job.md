@@ -2,7 +2,7 @@
 id: T-0226
 title: CI job qa-smoke
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
