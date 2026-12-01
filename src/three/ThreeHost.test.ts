@@ -1,0 +1,339 @@
+import { EventEmitter } from 'node:events';
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import {
+  GameEvent,
+  SCENE_SHUTDOWN,
+  ScaleEvent,
+  getThreeHost,
+  type CanvasLike,
+  type CanvasStyleLike,
+  type GameLike,
+  type HostView,
+  type Rect,
+  type RendererLike,
+} from './ThreeHost';
+import { ThreeStage, type ThreeModule } from './ThreeStage';
+import {
+  PlanetStage,
+  REDUCED_MOTION_FACTOR,
+  planetAngle,
+  planetPixels,
+} from './stages/PlanetStage';
+
+// three's scene graph, geometries, materials and textures run in Node; only WebGL does not.
+// So stages use the real three module and only the renderer is a recording stand-in.
+
+class RecordingRenderer implements RendererLike {
+  readonly domElement: CanvasLike = {
+    style: {
+      position: '',
+      left: '',
+      top: '',
+      width: '',
+      height: '',
+      pointerEvents: '',
+      visibility: '',
+    },
+  };
+  readonly info = { memory: { geometries: 0, textures: 0 } };
+  pixelRatio = 1;
+  sizes: Array<[number, number, boolean | undefined]> = [];
+  renders: Array<[THREE.Object3D, THREE.Camera]> = [];
+  disposed = 0;
+  setPixelRatio(ratio: number): void {
+    this.pixelRatio = ratio;
+  }
+  setSize(width: number, height: number, updateStyle?: boolean): void {
+    this.sizes.push([width, height, updateStyle]);
+  }
+  render(scene: THREE.Object3D, camera: THREE.Camera): void {
+    this.renders.push([scene, camera]);
+  }
+  dispose(): void {
+    this.disposed++;
+  }
+}
+
+class TestView implements HostView {
+  rect: Rect = { left: 0, top: 0, width: 1280, height: 720 };
+  dpr = 1;
+  attached: CanvasLike[] = [];
+  attach(canvas: CanvasLike): void {
+    this.attached.push(canvas);
+  }
+  detach(canvas: CanvasLike): void {
+    this.attached = this.attached.filter((c) => c !== canvas);
+  }
+  measure(): Rect {
+    return this.rect;
+  }
+  devicePixelRatio(): number {
+    return this.dpr;
+  }
+}
+
+function makeGame(): GameLike & { events: EventEmitter; scale: EventEmitter } {
+  return {
+    events: new EventEmitter(),
+    scale: new EventEmitter(),
+    canvas: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }) },
+  };
+}
+
+function listenerTotal(e: EventEmitter): number {
+  return e.eventNames().reduce((n, name) => n + e.listenerCount(name), 0);
+}
+
+async function setup() {
+  const game = makeGame();
+  const view = new TestView();
+  const renderers: RecordingRenderer[] = [];
+  let loads = 0;
+  const host = await getThreeHost(game, {
+    view,
+    loadThree: async () => {
+      loads++;
+      return THREE;
+    },
+    createRenderer: () => {
+      const r = new RecordingRenderer();
+      renderers.push(r);
+      return r;
+    },
+  });
+  return { game, view, renderers, host, loads: () => loads };
+}
+
+/** Records every GPU-backed resource a stage creates and whether three saw it disposed. */
+function watchDisposal(stage: ThreeStage): { total: number; disposed: () => number } {
+  const seen = new Set<THREE.EventDispatcher<{ dispose: object }>>();
+  let disposed = 0;
+  stage.scene.traverse((obj) => {
+    if (obj instanceof THREE.Mesh) {
+      seen.add(obj.geometry);
+      const materials: THREE.Material[] = Array.isArray(obj.material)
+        ? obj.material
+        : [obj.material];
+      for (const m of materials) {
+        seen.add(m);
+        for (const value of Object.values(m)) if (value instanceof THREE.Texture) seen.add(value);
+      }
+    }
+  });
+  for (const r of seen) r.addEventListener('dispose', () => disposed++);
+  return { total: seen.size, disposed: () => disposed };
+}
+
+class CountingStage extends ThreeStage {
+  readonly camera = new this.three.PerspectiveCamera(50, 1, 0.1, 10);
+  updates: number[] = [];
+  constructor(three: ThreeModule) {
+    super(three);
+    const geo = this.own(new three.BoxGeometry());
+    const mat = this.own(new three.MeshBasicMaterial());
+    this.scene.add(new three.Mesh(geo, mat));
+  }
+  override update(time: number): void {
+    this.updates.push(time);
+  }
+}
+
+describe('ThreeStage disposal bookkeeping', () => {
+  it('frees every geometry, material and texture of the planet exactly once', () => {
+    const stage = new PlanetStage(THREE);
+    const watch = watchDisposal(stage);
+    expect(watch.total).toBe(3); // sphere geometry, material, surface texture
+    stage.dispose();
+    expect(watch.disposed()).toBe(3);
+    stage.dispose();
+    expect(watch.disposed()).toBe(3);
+    expect(stage.isDisposed).toBe(true);
+    expect(stage.ownedCount).toBe(0);
+    expect(stage.scene.children).toHaveLength(0);
+  });
+
+  it('refuses to own resources after dispose', () => {
+    class Late extends CountingStage {
+      addLate(): void {
+        this.own(new this.three.BoxGeometry());
+      }
+    }
+    const stage = new Late(THREE);
+    stage.dispose();
+    expect(() => stage.addLate()).toThrow(/after dispose/);
+  });
+});
+
+describe('PlanetStage', () => {
+  it('turns as a function of time, not of frame count', () => {
+    const a = new PlanetStage(THREE);
+    const b = new PlanetStage(THREE);
+    a.update(1000);
+    a.update(31_000);
+    b.update(1000);
+    for (let t = 1016; t <= 31_000; t += 16) b.update(t);
+    b.update(31_000);
+    expect(a.planet.rotation.y).toBeCloseTo(b.planet.rotation.y, 10);
+    expect(a.planet.rotation.y).toBeCloseTo(planetAngle(30_000, 2, false), 10);
+    a.dispose();
+    b.dispose();
+  });
+
+  it('turns slower with reduced motion', () => {
+    expect(planetAngle(5000, 2, true)).toBeCloseTo(
+      planetAngle(5000, 2, false) * REDUCED_MOTION_FACTOR,
+      10,
+    );
+  });
+
+  it('makes the same surface for the same seed', () => {
+    const p = planetPixels(3, 32, 16);
+    expect(p).toHaveLength(32 * 16 * 4);
+    expect(planetPixels(3, 32, 16)).toEqual(p);
+    expect(planetPixels(4, 32, 16)).not.toEqual(p);
+  });
+});
+
+describe('ThreeHost', () => {
+  it('is created once per game: one load, one renderer, one context', async () => {
+    const { game, host, renderers, loads } = await setup();
+    const again = await getThreeHost(game, { createRenderer: () => new RecordingRenderer() });
+    expect(again).toBe(host);
+    expect(renderers).toHaveLength(1);
+    expect(loads()).toBe(1);
+    host.destroy();
+  });
+
+  it('loads three with a dynamic import when no loader is given', async () => {
+    const game = makeGame();
+    const host = await getThreeHost(game, {
+      view: new TestView(),
+      createRenderer: () => new RecordingRenderer(),
+    });
+    expect(typeof host.three.WebGLRenderer).toBe('function');
+    host.destroy();
+  });
+
+  it('renders the mounted stage on Phaser poststep only, and pauses while hidden', async () => {
+    const { game, host, renderers } = await setup();
+    const r = renderers[0]!;
+    game.events.emit(GameEvent.PostStep, 0, 16);
+    expect(r.renders).toHaveLength(0);
+    expect(r.domElement.style.visibility).toBe('hidden');
+
+    const stage = new CountingStage(THREE);
+    host.mount(stage);
+    expect(r.domElement.style.visibility).toBe('visible');
+    game.events.emit(GameEvent.PostStep, 16, 16);
+    expect(r.renders).toEqual([[stage.scene, stage.camera]]);
+    expect(stage.updates).toEqual([16]);
+
+    game.events.emit(GameEvent.Hidden);
+    game.events.emit(GameEvent.PostStep, 32, 16);
+    expect(r.renders).toHaveLength(1);
+    game.events.emit(GameEvent.Visible);
+    game.events.emit(GameEvent.PostStep, 48, 16);
+    expect(r.renders).toHaveLength(2);
+    host.destroy();
+  });
+
+  it('keeps the back canvas on the Phaser canvas through 10 resizes and orientation changes', async () => {
+    const { game, view, host, renderers } = await setup();
+    const r = renderers[0]!;
+    const stage = new CountingStage(THREE);
+    host.mount(stage);
+    const style: CanvasStyleLike = r.domElement.style;
+    expect(style.position).toBe('absolute');
+    expect(style.pointerEvents).toBe('none');
+    for (let i = 0; i < 10; i++) {
+      const portrait = i % 2 === 1;
+      view.rect = portrait
+        ? { left: 0, top: 120.5 + i, width: 390, height: 219.375 }
+        : { left: 37.25 + i, top: 0, width: 1100 - i * 10, height: (1100 - i * 10) * (9 / 16) };
+      view.dpr = portrait ? 3 : 1.5;
+      game.scale.emit(
+        portrait ? ScaleEvent.OrientationChange : ScaleEvent.Resize,
+        'resize-args-ignored',
+      );
+      expect(style.left).toBe(`${view.rect.left}px`);
+      expect(style.top).toBe(`${view.rect.top}px`);
+      expect(style.width).toBe(`${view.rect.width}px`);
+      expect(style.height).toBe(`${view.rect.height}px`);
+      expect(r.sizes.at(-1)).toEqual([view.rect.width, view.rect.height, false]);
+      expect(r.pixelRatio).toBe(portrait ? 2 : 1.5); // capped at 2
+      expect(stage.camera.aspect).toBeCloseTo(view.rect.width / view.rect.height, 10);
+    }
+    host.destroy();
+  });
+
+  it('disposes the stage on scene shutdown and leaks nothing over 50 enter/exit cycles', async () => {
+    const { game, host, renderers } = await setup();
+    const baseGame = listenerTotal(game.events);
+    const baseScale = listenerTotal(game.scale);
+    const sceneEvents = new EventEmitter();
+    for (let i = 0; i < 50; i++) {
+      const stage = new PlanetStage(THREE, { seed: i });
+      const watch = watchDisposal(stage);
+      host.mountForScene(sceneEvents, stage);
+      game.events.emit(GameEvent.PostStep, i * 16, 16);
+      sceneEvents.emit(SCENE_SHUTDOWN);
+      expect(stage.isDisposed).toBe(true);
+      expect(watch.disposed()).toBe(watch.total);
+      expect(host.activeStage).toBeNull();
+    }
+    expect(listenerTotal(sceneEvents)).toBe(0);
+    expect(listenerTotal(game.events)).toBe(baseGame);
+    expect(listenerTotal(game.scale)).toBe(baseScale);
+    expect(renderers).toHaveLength(1);
+    expect(renderers[0]!.disposed).toBe(0);
+    host.destroy();
+  });
+
+  it('mounting a new stage disposes the old one and drops its shutdown hook', async () => {
+    const { host } = await setup();
+    const sceneEvents = new EventEmitter();
+    const first = new CountingStage(THREE);
+    host.mountForScene(sceneEvents, first);
+    const second = new CountingStage(THREE);
+    host.mount(second);
+    expect(first.isDisposed).toBe(true);
+    expect(listenerTotal(sceneEvents)).toBe(0);
+    expect(host.activeStage).toBe(second);
+    host.destroy();
+    expect(second.isDisposed).toBe(true);
+  });
+
+  it('destroy removes all listeners, frees the canvas and disposes the renderer once', async () => {
+    const { game, view, host, renderers } = await setup();
+    host.destroy();
+    host.destroy();
+    expect(listenerTotal(game.events)).toBe(0);
+    expect(listenerTotal(game.scale)).toBe(0);
+    expect(view.attached).toHaveLength(0);
+    expect(renderers[0]!.disposed).toBe(1);
+    expect(() => host.mount(new CountingStage(THREE))).toThrow(/after destroy/);
+    const fresh = await getThreeHost(game, { view, createRenderer: () => new RecordingRenderer() });
+    expect(fresh).not.toBe(host);
+    fresh.destroy();
+  });
+
+  it('lets a failed start be retried', async () => {
+    const game = makeGame();
+    await expect(
+      getThreeHost(game, {
+        view: new TestView(),
+        loadThree: async () => THREE,
+        createRenderer: () => {
+          throw new Error('no WebGL2');
+        },
+      }),
+    ).rejects.toThrow(/WebGL2/);
+    const host = await getThreeHost(game, {
+      view: new TestView(),
+      createRenderer: () => new RecordingRenderer(),
+    });
+    expect(host.isDestroyed).toBe(false);
+    host.destroy();
+  });
+});

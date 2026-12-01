@@ -15,3 +15,35 @@ Time-boxed. Lazy ThreeHost (dynamic import of three), one renderer, DPR and size
 
 ## Acceptance
 - [ ] Results recorded in the ticket; build shows three as its own chunk.
+
+## Results (builder, 2026-11-30)
+
+Verdict: NOT YET DECIDED. The code side is built and unit-tested in Node; every browser
+and device item below is UNVERIFIED and ADR 0002 stays Proposed until they are run.
+
+Built: `ThreeHost` (lazy `import('three')`, one renderer per game, back canvas in
+`#three-layer`, renders on Phaser game `poststep`, pauses on `hidden`, syncs position,
+CSS size and pixel ratio (capped at 2) on scale `resize` and `orientationchange`),
+`ThreeStage` (`own()` + idempotent `dispose()`), `PlanetStage` (procedural seeded
+DataTexture, time-based spin, quarter speed with reduced motion).
+
+Verified here:
+- [x] three is its own chunk: a scratch Vite build of an entry that calls `getThreeHost`
+  emitted `entry` 7.6 kB and `three.module` 742 kB (187 kB gzip) as separate files. The
+  real `pnpm build` has no three chunk yet because nothing in the app imports ThreeHost.
+- [x] Disposal bookkeeping (Node, real three objects): every planet geometry, material and
+  texture fires three's `dispose` event exactly once, on scene `shutdown`.
+- [x] 50 mount/shutdown cycles: one renderer, no leaked game, scale or scene listeners.
+- [x] 10 resizes and orientation changes: the back canvas style matches the measured Phaser
+  canvas rect exactly; camera aspect follows.
+
+Unverified (needs a browser; not runnable by a builder):
+- [ ] Planet behind the Title. Not wired: the Title scene is outside this ticket's files.
+- [ ] Alignment within 1 CSS px after 10 window resizes and 10 rotations (desktop Chrome,
+  iOS Safari): compare `getBoundingClientRect()` of the Phaser canvas and the back canvas.
+- [ ] Taps hit Phaser sprites through the stack (back canvas has `pointer-events: none`).
+- [ ] 55+ fps on a real iPhone with the planet showing (Safari Web Inspector timeline).
+- [ ] Alpha blend: Phaser sprites with soft edges over the planet show no dark fringes.
+- [ ] 50 Title enter/exit cycles: `renderer.info.memory` back to baseline, exactly one
+  WebGL2 context (no "too many active WebGL contexts" warning).
+- [ ] No WebGL2: `getThreeHost` rejects and the game carries on in 2D.
