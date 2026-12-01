@@ -1,28 +1,79 @@
 import type { Chapter } from '../types';
 
-/** Placeholder for ch08-dinosaurs-to-mammals. Story data is filled in by a story-data ticket (T-0015..T-0017). */
 export const ch08: Chapter = {
   id: 'ch08-dinosaurs-to-mammals',
   title: 'From Dinosaurs to mammals',
-  status: 'placeholder',
+  status: 'draft',
   era: 'Earth, dinosaurs to early mammals',
-  scienceTopics: ['Extinctions', 'Evolution', 'Mammals'],
+  scienceTopics: ['Mass extinctions', 'Evolution', 'Mammals'],
   steps: [
     { kind: 'story', beatId: 'ch08.intro' },
+    { kind: 'facts', factIds: ['ch08.fact.extinctions', 'ch08.fact.mammals', 'ch08.fact.sapiens'] },
     { kind: 'minigame', miniGameId: 'ch08.game' },
   ],
   beats: [
     {
       id: 'ch08.intro',
-      lines: [{ id: 'ch08.intro.1', speaker: 'narrator', text: 'From Dinosaurs to mammals' }],
+      lines: [
+        {
+          id: 'ch08.intro.1',
+          speaker: 'narrator',
+          text: 'Like a magic recipe, the Goldilocks zone is a place where life grows.',
+        },
+        {
+          id: 'ch08.intro.2',
+          speaker: 'narrator',
+          text: 'But life changes, and sometimes whole groups of animals disappear. Scientists call these mass extinctions.',
+        },
+        {
+          id: 'ch08.intro.3',
+          speaker: 'narrator',
+          text: 'The most recent of the five big ones ended the age of the dinosaurs. Then small furry animals, the mammals, had room to grow.',
+        },
+        {
+          id: 'ch08.intro.4',
+          speaker: 'narrator',
+          text: 'It took a long time, but it was worth the wait. Much later, our own kind appeared: Homo sapiens.',
+        },
+        {
+          id: 'ch08.intro.5',
+          speaker: 'tachyon',
+          text: 'I had so much fun watching this! Maybe I can give a small mammal a helping hand.',
+        },
+      ],
     },
   ],
-  facts: [],
+  facts: [
+    {
+      id: 'ch08.fact.extinctions',
+      title: 'Five mass extinctions',
+      body: "Scientists have found five times in Earth's past when many kinds of living things vanished together. The most recent was about 66 million years ago and ended the dinosaurs, except for birds.",
+      tag: 'established',
+    },
+    {
+      id: 'ch08.fact.mammals',
+      title: 'Mammals',
+      body: 'Mammals are animals with fur or hair that feed their babies milk. The first small mammals lived alongside the dinosaurs and became many more kinds afterwards.',
+      tag: 'established',
+    },
+    {
+      id: 'ch08.fact.sapiens',
+      title: 'Homo sapiens',
+      body: 'Humans are mammals. Our species is called Homo sapiens, and it first appeared roughly 300,000 years ago.',
+      tag: 'established',
+    },
+    {
+      id: 'ch08.fact.help',
+      title: 'Tachyon helping evolution',
+      body: 'Evolution happens by itself, over many generations. Tachyon lending a hand is only part of the story.',
+      tag: 'what-if',
+    },
+  ],
   miniGame: {
     id: 'ch08.game',
     family: 'platformer',
-    mission: 'Carry an acorn home for Molly.',
-    howToPlay: 'Jump from the Acorn tree to her home.',
-    hint: 'Take your time. You can try again as often as you like.',
+    mission: 'Help Molly the mammal carry an acorn from the Acorn tree to her home.',
+    howToPlay: 'Jump across the gaps to carry the acorn safely home.',
+    hint: 'Jump a little earlier than you think. You can try again as often as you like.',
   },
 };

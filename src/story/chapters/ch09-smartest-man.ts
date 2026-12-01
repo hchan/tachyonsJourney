@@ -1,30 +1,104 @@
 import type { Chapter } from '../types';
 
-/** Placeholder for ch09-smartest-man. Story data is filled in by a story-data ticket (T-0015..T-0017). */
 export const ch09: Chapter = {
   id: 'ch09-smartest-man',
   title: "The smartest man in Earth's History",
-  status: 'placeholder',
+  status: 'draft',
   era: 'Early 20th century Earth',
-  scienceTopics: ['Relativity', 'Expanding universe'],
+  scienceTopics: [
+    'Special relativity',
+    'E=mc2',
+    'Cosmological constant',
+    'Expanding universe',
+    'Dark matter and dark energy',
+  ],
   steps: [
-    { kind: 'story', beatId: 'ch09.intro' },
+    { kind: 'story', beatId: 'ch09.einstein' },
+    { kind: 'facts', factIds: ['ch09.fact.relativity', 'ch09.fact.static', 'ch09.fact.blunder'] },
     { kind: 'minigame', miniGameId: 'ch09.game' },
+    { kind: 'story', beatId: 'ch09.after' },
+    { kind: 'facts', factIds: ['ch09.fact.dark', 'ch09.fact.ratio'] },
   ],
   beats: [
     {
-      id: 'ch09.intro',
+      id: 'ch09.einstein',
       lines: [
-        { id: 'ch09.intro.1', speaker: 'narrator', text: "The smartest man in Earth's History" },
+        {
+          id: 'ch09.einstein.1',
+          speaker: 'narrator',
+          text: 'As Earth changed, one of its most brilliant scientists was born. His name was Albert Einstein.',
+        },
+        {
+          id: 'ch09.einstein.2',
+          speaker: 'narrator',
+          text: 'He is famous for special relativity and for the equation E=mc2.',
+        },
+        {
+          id: 'ch09.einstein.3',
+          speaker: 'narrator',
+          text: 'In those days, most people thought the universe stayed the same size forever. Einstein thought so too.',
+        },
+        {
+          id: 'ch09.einstein.4',
+          speaker: 'narrator',
+          text: 'But gravity pulls everything together. So Einstein added a mystery push to his maths, to keep the universe still.',
+        },
+      ],
+    },
+    {
+      id: 'ch09.after',
+      lines: [
+        {
+          id: 'ch09.after.1',
+          speaker: 'narrator',
+          text: 'Later, scientists found that the universe is expanding. Einstein called his extra push his greatest blunder.',
+        },
+        {
+          id: 'ch09.after.2',
+          speaker: 'narrator',
+          text: 'But today the story has a twist. Something like his push may be real after all. We call it dark energy.',
+        },
       ],
     },
   ],
-  facts: [],
+  facts: [
+    {
+      id: 'ch09.fact.relativity',
+      title: 'Special relativity and E=mc2',
+      body: 'Einstein showed in 1905 that space and time are linked, and that mass and energy are two sides of one thing: E=mc2.',
+      tag: 'established',
+    },
+    {
+      id: 'ch09.fact.static',
+      title: 'The cosmological constant',
+      body: 'In 1917 Einstein added a number called the cosmological constant to his equations. It worked like a gentle push outwards, so that his model universe would stay static.',
+      tag: 'established',
+    },
+    {
+      id: 'ch09.fact.blunder',
+      title: 'The greatest blunder',
+      body: 'In the 1920s and 1930s, telescopes showed that the universe is expanding. Einstein is said to have called his constant his greatest blunder.',
+      tag: 'established',
+    },
+    {
+      id: 'ch09.fact.dark',
+      title: 'Dark matter and dark energy',
+      body: 'Today, scientists think that about 5% of the universe is ordinary matter, about 27% is dark matter and about 68% is dark energy. Nobody knows yet what the dark parts are.',
+      tag: 'best-idea',
+    },
+    {
+      id: 'ch09.fact.ratio',
+      title: 'The mixing game',
+      body: 'The game uses a 5 : 14 mix of gravity to expansion because it is easy to play. It is a game rule, not a measurement.',
+      tag: 'what-if',
+    },
+  ],
   miniGame: {
     id: 'ch09.game',
     family: 'ratio-mixer',
-    mission: 'Help Einstein balance gravity and expansion.',
-    howToPlay: 'Mix gravity and expansion until Einstein is happy.',
-    hint: 'Take your time. You can try again as often as you like.',
+    mission:
+      "Add a mysterious force of gravity and a mysterious force of expansion to Einstein's model until he is happy.",
+    howToPlay: 'Mix the two forces in a 5 : 14 ratio of gravity to expansion.',
+    hint: 'Add a little at a time and watch the balance. You can try again as often as you like.',
   },
 };
