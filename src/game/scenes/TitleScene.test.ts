@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('phaser', () => ({ default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown' } } } }));
+vi.mock('phaser', () => ({
+  default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown' } } },
+}));
 
-const { titleScale, buildTitleDom, TITLE_START, TitleScene } = await import('./TitleScene');
+const { titleScale, buildTitleDom, webgl2Available, starField, canContinue, TitleScene } =
+  await import('./TitleScene');
 
 class FakeEl {
   children: FakeEl[] = [];
@@ -43,43 +46,98 @@ describe('titleScale', () => {
   });
 });
 
+describe('webgl2Available / starField / canContinue', () => {
+  it('detects webgl2 without throwing', () => {
+    expect(webgl2Available(() => ({ getContext: () => ({}) }))).toBe(true);
+    expect(webgl2Available(() => ({ getContext: () => null }))).toBe(false);
+    expect(
+      webgl2Available(() => {
+        throw new Error('x');
+      }),
+    ).toBe(false);
+  });
+  it('makes a repeatable sky', () => {
+    expect(starField(10)).toEqual(starField(10));
+    expect(starField(10)).toHaveLength(10);
+  });
+  it('continues only with progress, never throws', () => {
+    expect(canContinue(undefined)).toBe(false);
+    expect(canContinue({ getItem: () => null, setItem: () => {}, removeItem: () => {} })).toBe(
+      false,
+    );
+    expect(
+      canContinue({
+        getItem: () => {
+          throw new Error('blocked');
+        },
+        setItem: () => {},
+        removeItem: () => {},
+      }),
+    ).toBe(false);
+  });
+});
+
 describe('buildTitleDom', () => {
-  it('has a yellow heading and a start button that calls back', () => {
-    const onStart = vi.fn();
-    const { heading, button } = buildTitleDom(fakeDoc, onStart);
-    expect(heading.textContent).toBe("Tachyon's Journey");
-    expect(heading.style.color).toBe('#ffe14d');
-    (button as unknown as FakeEl).listeners.get('click')?.();
-    expect(onStart).toHaveBeenCalledOnce();
+  it('has a yellow h1 and wired buttons; Continue only when asked', () => {
+    const onNewGame = vi.fn();
+    const onContinue = vi.fn();
+    const a = buildTitleDom(fakeDoc, { showContinue: true, onNewGame, onContinue });
+    expect(a.heading.textContent).toBe("Tachyon's Journey");
+    expect(a.heading.style.color).toBe('#ffe14d');
+    (a.newButton as unknown as FakeEl).listeners.get('click')?.();
+    (a.continueButton as unknown as FakeEl).listeners.get('click')?.();
+    expect(onNewGame).toHaveBeenCalledOnce();
+    expect(onContinue).toHaveBeenCalledOnce();
+    const b = buildTitleDom(fakeDoc, { showContinue: false, onNewGame, onContinue });
+    expect(b.continueButton).toBeNull();
   });
 });
 
 describe('TitleScene', () => {
-  it('pulses by time, emits TITLE_START on tap and tears down on shutdown', () => {
+  it('starts a new game via the Director, survives a missing one, and tears down', () => {
     const parent = new FakeEl('div');
-    vi.stubGlobal('document', { createElement: fakeDoc.createElement, body: new FakeEl('body') });
-    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+    vi.stubGlobal('document', {
+      createElement: (t: string) => (t === 'canvas' ? { getContext: () => null } : new FakeEl(t)),
+      body: new FakeEl('body'),
+    });
+    vi.stubGlobal('window', {
+      matchMedia: () => ({ matches: false }),
+      localStorage: { getItem: () => null },
+    });
+    const newGame = vi.fn();
+    const reg: { director?: { newGame: () => void; begin: () => void } } = {};
+    const remove = vi.fn();
     const scene = new TitleScene() as unknown as {
       create(): void;
-      update(t: number, d: number): void;
       game: unknown;
-      registry: { get: () => undefined };
-      events: { once: (e: string, f: () => void, c: unknown) => void; emit: ReturnType<typeof vi.fn> };
+      registry: { get: () => unknown };
+      tweens: { addCounter: () => { remove: () => void } };
+      scale: { width: number; height: number };
+      cameras: { main: { setBackgroundColor: () => void } };
+      add: {
+        graphics: () => { fillStyle: () => void; fillCircle: () => void; destroy: () => void };
+      };
+      events: { once: (e: string, f: () => void, c: unknown) => void };
     };
     let shutdown: (() => void) | undefined;
     scene.game = { canvas: { parentElement: parent } };
-    scene.registry = { get: () => undefined };
-    scene.events = { once: (_e, f, c) => (shutdown = f.bind(c)), emit: vi.fn() };
+    scene.registry = { get: () => reg.director };
+    scene.tweens = { addCounter: () => ({ remove }) };
+    scene.scale = { width: 100, height: 100 };
+    scene.cameras = { main: { setBackgroundColor: () => {} } };
+    scene.add = { graphics: () => ({ fillStyle() {}, fillCircle() {}, destroy() {} }) };
+    scene.events = { once: (_e, f, c) => (shutdown = f.bind(c)) };
     scene.create();
     const root = parent.children[0] as FakeEl;
     const heading = root.children[0] as FakeEl;
     const button = root.children[1] as FakeEl;
     expect(heading.style['transform']).toBe('scale(0.1)');
-    scene.update(0, 1500);
-    expect(heading.style['transform']).toBe('scale(1)');
+    expect(() => button.listeners.get('click')?.()).not.toThrow(); // no Director yet
+    reg.director = { newGame, begin: vi.fn() };
     button.listeners.get('click')?.();
-    expect(scene.events.emit).toHaveBeenCalledWith(TITLE_START);
+    expect(newGame).toHaveBeenCalledOnce();
     shutdown?.();
+    expect(remove).toHaveBeenCalledOnce();
     expect(root.removed).toBe(true);
     expect(button.listeners.size).toBe(0);
     vi.unstubAllGlobals();
