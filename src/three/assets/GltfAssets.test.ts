@@ -4,7 +4,13 @@ import { EventEmitter } from 'node:events';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { SCENE_SHUTDOWN, getThreeHost, type RendererLike } from '../ThreeHost';
 import { ThreeStage } from '../ThreeStage';
-import { collectGltfResources, loadGltf, type GltfLike, type GltfSource } from './GltfAssets';
+import {
+  collectGltfResources,
+  defaultSource,
+  loadGltf,
+  type GltfLike,
+  type GltfSource,
+} from './GltfAssets';
 
 class TestStage extends ThreeStage {
   readonly camera = new THREE.PerspectiveCamera();
@@ -230,5 +236,14 @@ describe('loadGltf', () => {
     sceneEvents.emit(SCENE_SHUTDOWN);
     expect(memory).toEqual({ geometries: 0, textures: 0 });
     host.destroy();
+  });
+});
+
+describe('defaultSource', () => {
+  it('has the meshopt decoder set so compressed models load', async () => {
+    const loader = (await defaultSource()) as unknown as GLTFLoader & {
+      meshoptDecoder: { supported?: boolean } | null;
+    };
+    expect(loader.meshoptDecoder).not.toBeNull();
   });
 });
