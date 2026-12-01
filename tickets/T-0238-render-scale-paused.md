@@ -2,7 +2,7 @@
 id: T-0238
 title: Render scale reaches paused scenes on resize
 kind: bug
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet
