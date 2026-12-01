@@ -66,6 +66,10 @@ function attempt(gap: number): void {
   reveal?.[1]();
 }
 
+function message(): string | undefined {
+  return (h.scene as unknown as { msg: { textContent: string } | null }).msg?.textContent;
+}
+
 afterEach(() => h.restore());
 
 describe('FusionGame on MiniGameScene', () => {
@@ -78,6 +82,7 @@ describe('FusionGame on MiniGameScene', () => {
   it('a miss shows the hint and Retry, and Skip only after two misses', () => {
     start();
     attempt(0);
+    expect(message()).toBe('Harry got there last. Tap him a little earlier!');
     expect(h.panelButton('Retry')).toBeDefined();
     expect(h.panelButton('Skip for now')?.hidden).toBe(true);
     h.click(h.panelButton('Retry'));

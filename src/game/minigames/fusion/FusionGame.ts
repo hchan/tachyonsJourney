@@ -2,6 +2,7 @@ import { mulberry32, randomTilt } from '../../../core/rng';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import {
   TRAVEL_MS,
+  hintFor,
   launch,
   newFusion,
   retry,
@@ -29,8 +30,8 @@ const STANDALONE_INIT: MiniGameInit = {
     family: 'tap-sync',
     mission: 'Help Harry and Helen fuse',
     howToPlay:
-      'Tap Harry (top) and Helen (left) so they reach the middle together. Harry is slower, so tap him first.',
-    hint: 'Tap Harry first, then Helen a moment later.',
+      'Harry is slower. Tap him first, then Helen a moment later, so they reach the middle together and fuse (squeeze into one new atom).',
+    hint: 'Harry is slower. Tap him first, then Helen a moment later.',
   },
   difficulty: 'normal',
   reducedMotion: false,
@@ -119,12 +120,12 @@ export class FusionGame extends MiniGameScene {
       this.burst();
       this.actors.harry.setHidden(true);
       this.actors.helen.setHidden(true);
-      this.say('Fusion! Harry and Helen made helium and a burst of energy.');
+      this.say('Fusion! Harry and Helen joined and let out a burst of energy. Many joins like this build helium.');
       this.win();
       return;
     }
     // Miss: gentle, no penalty. The shared panel shows the hint, Retry and (from 2 misses) Skip.
-    this.say('');
+    this.say(hintFor(this.state));
     this.missed();
   }
 
