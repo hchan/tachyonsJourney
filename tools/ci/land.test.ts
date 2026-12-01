@@ -49,6 +49,8 @@ describe('land', () => {
     git(d, 'init', '-q', '-b', 'master');
     git(d, 'config', 'user.email', 't@example.invalid');
     git(d, 'config', 'user.name', 'T');
+    git(d, 'config', 'gc.auto', '0');
+    git(d, 'config', 'maintenance.auto', 'false');
     commit(d, 'init', {
       'a.txt': 'a\n',
       'CHANGELOG.md': '# Changelog\n\n- Earlier related work (T-0002)\n',
@@ -96,6 +98,17 @@ describe('land', () => {
     assert.equal(existsSync(join(d, 'f2.txt')), false);
     assert.equal(existsSync(join(d, 'f3.txt')), true);
     assert.equal(git(d, 'status', '--porcelain', '--untracked-files=no'), '');
+  });
+
+  it('bisects when a check leaves an untracked file that a later commit tracks', () => {
+    // m2's check leaves leftover.txt untracked; m3 tracks it, so a plain checkout of m3 would refuse.
+    const d = fresh({ 3: { 'bad.txt': 'boom\n', 'leftover.txt': 'x\n' } });
+    const check = 'r=0; test ! -e bad.txt || r=1; touch leftover.txt; exit $r';
+    const r = landEnv(d, { CI_CHECK_CMD: check, CI_GATE_CMD: check }, 't1', 't2', 't3');
+    assert.equal(r.code, 0, `${r.out}${r.err}`);
+    assert.doesNotMatch(r.out, /bisect error/);
+    assert.match(r.out, /T-0003 reverted/);
+    assert.doesNotMatch(r.out, /T-0001 reverted|T-0002 reverted/);
   });
 
   it('warns about changed files outside the ticket files', () => {

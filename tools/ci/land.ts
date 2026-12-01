@@ -22,8 +22,11 @@ const MAIN = process.env['CI_MAIN_BRANCH'] ?? 'master';
 const LOG_DIR = process.env['CI_LOG_DIR'] ?? join(homedir(), '.scratch', 'ci');
 const HERE = dirname(import.meta.filename);
 
+/** `-c gc.auto=0 -c maintenance.auto=false`: no background gc/maintenance racing the index or the checkout. */
+const QUIET = ['-c', 'gc.auto=0', '-c', 'maintenance.auto=false'];
+
 function git(cwd: string, ...args: string[]): { status: number; out: string; err: string } {
-  const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  const r = spawnSync('git', [...QUIET, ...args], { cwd, encoding: 'utf8' });
   return { status: r.status ?? 1, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() };
 }
 
@@ -108,7 +111,14 @@ function bisect(root: string, base: string, merges: string[], cmd: string): Bise
   const nm = join(root, 'node_modules');
   if (existsSync(nm) && !existsSync(join(dir, 'node_modules'))) symlinkSync(nm, join(dir, 'node_modules'));
   const red = (sha: string, tag: string): boolean => {
-    if (git(dir, 'checkout', '-q', '--detach', sha).status !== 0) throw new BisectError(`checkout ${sha} failed`);
+    // A check's leftovers (changed or untracked files) must not block the next checkout: force it and clean up.
+    let out = git(dir, 'checkout', '-q', '-f', '--detach', sha);
+    if (out.status !== 0 && out.err.includes('index.lock')) {
+      spawnSync('sleep', ['1']);
+      out = git(dir, 'checkout', '-q', '-f', '--detach', sha);
+    }
+    if (out.status !== 0) throw new BisectError(`checkout ${sha} failed (exit ${out.status}): ${out.err}`);
+    git(dir, 'clean', '-fdq', '-e', 'node_modules');
     const status = run(cmd, dir, tag);
     if (status === null) throw new BisectError(`${tag}: the check could not run to an exit`);
     return status !== 0;
