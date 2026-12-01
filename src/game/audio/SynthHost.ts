@@ -75,6 +75,9 @@ export class SynthHost {
   private ctx: AudioContextLike | null = null;
   private master: GainNodeLike | null = null;
   private enabled = true;
+  private volume = 1;
+  private musicEnabled = true;
+  private effectsEnabled = true;
   private destroyed = false;
   private pad: ActivePad | null = null;
   private wantedPad: PadRecipe | null = null;
@@ -94,12 +97,12 @@ export class SynthHost {
       master.connect(ctx.destination);
       this.ctx = ctx;
       this.master = master;
-      this.rampMaster(this.enabled ? MASTER_CAP : 0);
+      this.rampMaster(this.targetMaster());
     }
     const ctx = this.ctx;
     await ctx.resume();
     if (this.destroyed || this.ctx !== ctx) return;
-    if (this.wantedPad && !this.pad) this.startPad(this.wantedPad);
+    if (this.wantedPad && !this.pad && this.musicEnabled) this.startPad(this.wantedPad);
   }
 
   /** Subscribe to cue requests (for captions). Returns the unsubscribe. */
@@ -118,7 +121,7 @@ export class SynthHost {
     if (this.destroyed) return;
     const reduced = opts.reduced === true;
     const ctx = this.ctx;
-    const played = ctx !== null && ctx.state === 'running' && this.enabled && this.master !== null;
+    const played = ctx !== null && ctx.state === 'running' && this.enabled && this.effectsEnabled && this.master !== null;
     for (const fn of [...this.listeners]) {
       try {
         fn(recipe, { played, reduced });
@@ -138,14 +141,42 @@ export class SynthHost {
     this.wantedPad = recipe;
     this.fadeOutPad();
     if (!this.ctx || this.ctx.state !== 'running') return;
-    if (recipe) this.startPad(recipe);
+    if (recipe && this.musicEnabled) this.startPad(recipe);
   }
 
   /** Sound on/off setting: fades, never cuts. */
   setEnabled(on: boolean): void {
     if (this.destroyed || this.enabled === on) return;
     this.enabled = on;
-    if (this.master) this.rampMaster(on ? MASTER_CAP : 0);
+    if (this.master) this.rampMaster(this.targetMaster());
+  }
+
+  /** Volume 0..1 scales the master gain, never above MASTER_CAP. NaN counts as 0. */
+  setVolume(v: number): void {
+    if (this.destroyed) return;
+    this.volume = Number.isNaN(v) ? 0 : Math.min(1, Math.max(0, v));
+    if (this.master) this.rampMaster(this.targetMaster());
+  }
+
+  /** Music setting: fades the pad out, or brings the wanted pad back. */
+  setMusicEnabled(on: boolean): void {
+    if (this.destroyed || this.musicEnabled === on) return;
+    this.musicEnabled = on;
+    if (!on) {
+      this.fadeOutPad();
+    } else if (this.wantedPad && !this.pad && this.ctx?.state === 'running') {
+      this.startPad(this.wantedPad);
+    }
+  }
+
+  /** Effects setting: cues are dropped while off (listeners get played:false). */
+  setEffectsEnabled(on: boolean): void {
+    if (this.destroyed) return;
+    this.effectsEnabled = on;
+  }
+
+  private targetMaster(): number {
+    return this.enabled ? MASTER_CAP * this.volume : 0;
   }
 
   destroy(): void {
