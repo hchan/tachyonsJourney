@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { adjust, hintFor, judge, lean, MAX_TOKENS, type Mix } from '../../../core/ratio';
+import { DESIGN_WIDTH } from '../../../core/design';
 import type { MiniGameInit } from '../../../story/types';
 import { MiniGameScene, type MiniGameSceneData } from '../MiniGameScene';
 
@@ -20,7 +21,7 @@ const STANDALONE_INIT: MiniGameInit = {
   seed: 1,
 };
 
-const CENTRE = { x: 640, y: 300 };
+const CENTRE = { x: DESIGN_WIDTH / 2, y: 300 };
 const BASE_RADIUS = 110;
 const TWEEN_MS = 250;
 

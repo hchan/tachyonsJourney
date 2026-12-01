@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { AUDIO, FONTS, IMAGES, SPRITESHEETS } from '../assets';
+import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../core/design';
 import { SceneKey } from './keys';
 
 const BAR_WIDTH = 480;
@@ -35,8 +36,8 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
-    const x = (this.scale.width - BAR_WIDTH) / 2;
-    const y = (this.scale.height - BAR_HEIGHT) / 2;
+    const x = (DESIGN_WIDTH - BAR_WIDTH) / 2;
+    const y = (DESIGN_HEIGHT - BAR_HEIGHT) / 2;
     const bar = this.add.graphics();
     this.bar = bar;
     bar.lineStyle(2, 0xffffff, 1).strokeRect(x, y, BAR_WIDTH, BAR_HEIGHT);
@@ -59,7 +60,10 @@ export class PreloadScene extends Phaser.Scene {
     void loadFonts()
       .catch(() => undefined)
       .then(() => {
-        if (this.scene.isActive()) this.scene.start((this.registry.get('startScene') as string | undefined) ?? SceneKey.Title);
+        if (this.scene.isActive())
+          this.scene.start(
+            (this.registry.get('startScene') as string | undefined) ?? SceneKey.Title,
+          );
       });
   }
 }

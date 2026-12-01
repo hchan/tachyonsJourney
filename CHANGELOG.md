@@ -88,3 +88,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - SynthHost review fixes
 - ThreeHost pixel budget
 - Responsive DOM CSS and portrait hint
+- Design constants

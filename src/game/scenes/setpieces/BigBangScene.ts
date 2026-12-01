@@ -8,6 +8,7 @@ import {
   screamState,
 } from '../../../core/bigbangBeats';
 import { timeline } from '../../../core/timeline';
+import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import { SceneKey } from '../keys';
 
 /** Emitted on the scene's own events when the set piece ends (finished or skipped). Wiring is the Director's job. */
@@ -64,7 +65,9 @@ export class BigBangScene extends Phaser.Scene {
 
     const { width, height } = this.scale;
     this.cameras.main.setBackgroundColor(0x000000);
-    this.flashOverlay = this.add.rectangle(width / 2, height / 2, width, height, FLASH_COLOUR, 0).setDepth(10);
+    this.flashOverlay = this.add
+      .rectangle(width / 2, height / 2, width, height, FLASH_COLOUR, 0)
+      .setDepth(10);
     this.scream = this.add
       .image(width / 2, height / 2, 'tachyonScreaming', 0)
       .setVisible(false)
@@ -85,7 +88,7 @@ export class BigBangScene extends Phaser.Scene {
       this.flashOverlay.setAlpha(flashAlpha(this.elapsedMs - last, this.reduced));
     }
 
-    const state = screamState(this.elapsedMs, this.scale.width, this.scale.height, this.reduced);
+    const state = screamState(this.elapsedMs, DESIGN_WIDTH, DESIGN_HEIGHT, this.reduced);
     if (this.scream && state.visible) {
       this.scream
         .setVisible(true)
@@ -119,7 +122,7 @@ export class BigBangScene extends Phaser.Scene {
     if (canFlash(this.flashStarts, this.elapsedMs)) this.flashStarts.push(this.elapsedMs);
     // Particles are skipped in reduced motion: the soft overlay fade carries the moment.
     if (!this.reduced) {
-      this.burst = this.add.particles(this.scale.width / 2, this.scale.height / 2, 'particle', {
+      this.burst = this.add.particles(DESIGN_WIDTH / 2, DESIGN_HEIGHT / 2, 'particle', {
         speed: { min: 40, max: 320 },
         lifespan: 4000,
         scale: { start: 0.6, end: 0 },
@@ -151,7 +154,10 @@ export class BigBangScene extends Phaser.Scene {
   private readReducedMotion(): boolean {
     const fromRegistry = this.registry.get(REDUCED_MOTION_REGISTRY_KEY) as boolean | undefined;
     if (typeof fromRegistry === 'boolean') return fromRegistry;
-    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return (
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
   }
 
   private createDom(): void {

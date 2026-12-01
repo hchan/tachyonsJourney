@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import {
   FAR_PHASE,
   ORBIT_MS,
@@ -51,7 +52,9 @@ export class TimingRingGame extends MiniGameScene {
     this.tachyon = this.add.circle(0, 0, 12, 0xffffff);
     this.startedAt = this.time.now;
 
-    const zone = this.add.zone(640, 360, 1280, 720).setInteractive();
+    const zone = this.add
+      .zone(DESIGN_WIDTH / 2, DESIGN_HEIGHT / 2, DESIGN_WIDTH, DESIGN_HEIGHT)
+      .setInteractive();
     zone.on('pointerdown', this.onTap, this);
     const onSpace = (): void => this.onTap();
     this.input.keyboard?.on('keydown-SPACE', onSpace);
