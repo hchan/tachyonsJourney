@@ -2,7 +2,7 @@
 id: T-0079
 title: No-game-over audit: a test that proves every path ends forward, plus a doc
 kind: task
-status: draft
+status: done
 chapter: all
 parent: T-0070
 size: S
