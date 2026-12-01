@@ -2,7 +2,7 @@
 id: T-0165
 title: GLB reader and budget validator (rescopes T-0113)
 kind: ci
-status: draft
+status: done
 chapter: none
 parent: T-0043
 size: M

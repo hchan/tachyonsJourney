@@ -2,7 +2,7 @@
 id: T-0299
 title: Platformer and String games do not double-destroy graphics
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 size: S

@@ -9,7 +9,7 @@ describe('ratio judge', () => {
     expect(judge({ matter: 10, energy: 25 })).toBe('balanced');
   });
 
-  it('too little matter below 5:14, too much above 5:12', () => {
+  it('too little matter below the normal band, too much above it', () => {
     expect(judge({ matter: 1, energy: 3 })).toBe('too-little-matter');
     expect(judge({ matter: 4, energy: 12 })).toBe('too-little-matter');
     expect(judge({ matter: 1, energy: 2 })).toBe('too-much-matter');

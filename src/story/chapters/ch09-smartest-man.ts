@@ -99,16 +99,15 @@ export const ch09: Chapter = {
     {
       id: 'ch09.fact.ratio',
       title: 'The mixing game',
-      body: 'The game uses a 5 : 14 mix of gravity to expansion because it is easy to play. It is a game rule, not a measurement.',
+      body: 'The game uses a 2 : 5 mix of dark matter to dark energy because it is easy to play. The real mix is close to that too (Planck, 2018), but the real universe is not balanced: the push is winning. The balance in the game is a rule, not a measurement.',
       tag: 'what-if',
     },
   ],
   miniGame: {
     id: 'ch09.game',
     family: 'ratio-mixer',
-    mission:
-      "Mix gravity (a pull) and dark energy (a push) in Einstein's model until it balances.",
-    howToPlay: 'Mix the two forces in a 5 : 14 ratio of gravity to expansion.',
+    mission: 'Mix dark matter (a pull) and dark energy (a push) until the mix balances.',
+    howToPlay: 'Mix dark matter and dark energy in a 2 : 5 ratio.',
     hint: 'Add a little at a time and watch the balance. You can try again as often as you like.',
   },
 };
