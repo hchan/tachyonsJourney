@@ -50,6 +50,14 @@ export class MiniGameFlow {
     return this.skipAvailable && this.report('skipped');
   }
 
+  /**
+   * For a game that is not built yet: reports skipped once with the real fail
+   * count (0), without needing two fails. skip() is unchanged.
+   */
+  unavailable(): boolean {
+    return this.report('skipped');
+  }
+
   private report(outcome: MiniGameResult['outcome']): boolean {
     if (this.done) return false;
     this.done = true;
@@ -144,6 +152,11 @@ export abstract class MiniGameScene extends Phaser.Scene {
     if (this.flow.finished) return;
     this.panel?.update(0, false);
     this.resetAttempt();
+  }
+
+  /** Report that this game is not available yet (skipped, no fails needed). */
+  protected unavailable(): void {
+    this.flow.unavailable();
   }
 
   protected skip(): void {
