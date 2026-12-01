@@ -1,6 +1,6 @@
 # Changelog
 
-One line per merge, newest last, under the heading for its release. Format: `- YYYY-MM-DD T-NNNN <what> (<main path>)`.
+One line per merge, newest last, under the heading for its release. Format: `- <what> (T-NNNN)`.
 
 ## Unreleased
 
