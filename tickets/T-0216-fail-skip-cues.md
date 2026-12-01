@@ -2,7 +2,7 @@
 id: T-0216
 title: Fail and skip cue recipes
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
