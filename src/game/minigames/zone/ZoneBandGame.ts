@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { MiniGameScene } from '../MiniGameScene';
+import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import {
   newZone,
   shoot,
@@ -13,8 +14,8 @@ import {
 
 export const ZONE_SCENE_KEY = 'minigame-zone';
 
-const W = 1280;
-const H = 720;
+const W = DESIGN_WIDTH;
+const H = DESIGN_HEIGHT;
 const X0 = 160;
 const X1 = 1120;
 const Y = 380;
@@ -114,10 +115,10 @@ export class ZoneBandGame extends MiniGameScene {
       });
     }
     if (this.mode === 'push') {
-      this.input.on('pointerdown', (p: Phaser.Input.Pointer) => (this.dragStart = p.x));
+      this.input.on('pointerdown', (p: Phaser.Input.Pointer) => (this.dragStart = p.worldX));
       this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
         if (this.dragStart === null) return;
-        this.fire((p.x - this.dragStart) / (X1 - X0));
+        this.fire((p.worldX - this.dragStart) / (X1 - X0));
         this.dragStart = null;
       });
       this.onTeardown(() => this.input.off('pointerdown').off('pointerup'));
