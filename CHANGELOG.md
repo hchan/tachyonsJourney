@@ -184,3 +184,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - ch06 black-hole text matches the picture; horizon glossed
 - ch09 ratio fact split into game rule and real fact; short win line
 - Title backdrop freed on DESTROY; memory test through the real scene
+- tools/ci/land.ts lands a batch, bisects and reverts only the bad merge

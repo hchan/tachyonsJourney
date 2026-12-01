@@ -2,7 +2,7 @@
 id: T-0279
 title: ci land batch with automatic bisect and revert
 kind: ci
-status: draft
+status: done
 chapter: none
 parent: none
 size: M
