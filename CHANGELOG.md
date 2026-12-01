@@ -73,3 +73,5 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Privacy page and page meta
 - 3D canvas 30 fps cap and occlusion pause
 - Lazy-load mini-game scenes
+- Pages deploy only from master after the full gate
+- Pure audio recipes and MASTER_CAP

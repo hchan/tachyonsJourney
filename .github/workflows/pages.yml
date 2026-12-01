@@ -12,6 +12,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -21,6 +22,7 @@ jobs:
           node-version-file: .nvmrc
       - run: corepack enable
       - run: corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm gate
       - run: corepack pnpm build
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
