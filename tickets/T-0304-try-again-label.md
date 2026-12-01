@@ -1,5 +1,5 @@
 ---
-id: T-new
+id: T-0304
 title: Rename the attempt panel Retry button to Try again
 kind: content
 status: draft
