@@ -229,3 +229,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - CI tests no longer delete each other's scratch folders, which fixes the flaky land test. (T-0344)
 - The fact card's tier hint is now shown as visible text, and screen readers hear the current fact when the Next button is focused. (T-0345)
 - The Credits Close button now scales with the UI size, and the accessibility doc describes focus rings, sound captions, dialogue labels and fact-card hints. (T-0346)
+- The accessibility doc now matches the game: Skip size, the Big Bang whoosh, the sound settings and the T-0044 status. (T-0347)

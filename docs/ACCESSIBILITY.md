@@ -25,7 +25,7 @@ Every readable string is a DOM node over the Phaser canvas.
 | Dialogue | `src/game/ui/DialogueBox.ts` | The box is a focusable `role="button"` named "Dialogue". The whole line sits in an `aria-live="polite"` region that is a sibling of the box, not inside it, so a screen reader still reads it. The typewriter copy is `aria-hidden`. The hint "Press Enter or Space, or tap, to continue." is hidden text linked by `aria-describedby` |
 | Fact cards | `src/game/ui/FactCardView.ts`, `ResultScene` | Visible tier label ("Established", "Best idea", "What if") plus a visible one-line meaning (for example "The best explanation we have so far."). It is plain text, not a tooltip. The Next or Continue button is described by the card (`aria-describedby`) |
 | Sound captions | `src/game/ui/SoundCaption.ts` | A `role="status"` line at the top centre, above the dialogue box. It shows what a cue sounds like, at most one per second, and clears after 3 s |
-| Big Bang caption and Skip | `BigBangScene` | Caption is `role="status"`; Skip is a 48 px tall button |
+| Big Bang caption and Skip | `BigBangScene` | Caption is `role="status"`; Skip is a button at least 44 px tall and wide (`HIT_CSS`, grows with `--ui-scale`) |
 | Mini-game messages | `FusionGame`, `PlaceholderMiniGame` | Fusion hints sit in an `aria-live` region; the placeholder shows mission and how-to-play as plain `p` text |
 | Ending | `EndingScene` (`section role="region"`, `h1`, `p`) | Static, no animation |
 
@@ -37,7 +37,7 @@ The shell resolves reduced motion once (saved setting, else the OS `prefers-redu
 |---|---|
 | `TitleScene` | Title holds full size, no pulse (`titleScale`) |
 | `StoryScene` | Stars do not twinkle; `DialogueBox` shows the full line at once, no typewriter. The scene listens to the registry key, so a change during a story applies at once: turning it on finishes a line that is still typing |
-| `BigBangScene` | No growth or spin; the scream fades in over 1.2 s; flashes are lower and softer |
+| `BigBangScene` | No growth or spin; the sound cues use their quieter, slower-fading `reducedLayers` (`src/core/audio/bigbangCue.ts`); flashes are lower and softer |
 | Mini-games | `MiniGameScene.init` sets `MiniGameInit.reducedMotion` to the saved `Settings` value OR the registry key, so OS reduced motion reaches mini-games |
 
 ### Known gaps
@@ -78,7 +78,7 @@ With reduced motion a flash peaks at about a third of that alpha and rises and f
 
 ## Audio
 
-The Big Bang plays sound once the browser unlocks audio on the first tap. A mute toggle and loudness rules are T-0042 (planned, blocked). Nothing important is said only in sound: every line is on screen.
+The Big Bang plays sound once the browser unlocks audio on the first tap. The Settings panel has Sound, Music and Effects toggles and a Volume slider (`SettingsPanel.ts`). The old scream is now a soft rising whoosh, captioned on screen. Nothing important is said only in sound: every line is on screen.
 
 ## Open decisions
 
@@ -96,4 +96,4 @@ The Big Bang plays sound once the browser unlocks audio on the first tap. A mute
 
 - [AUDIENCE.md](AUDIENCE.md): who the game is for.
 - `.claude/rules/three-render.md`: 3D rules, including motion.
-- T-0044: the full accessibility and photosensitivity pass (planned; the `a11y-ux-reviewer` agent it names is not in `.claude/agents/` yet).
+- T-0044: the full accessibility and photosensitivity pass (parts A-F landed as T-0340 to T-0346; the `a11y-ux-reviewer` agent it names is (planned)).
