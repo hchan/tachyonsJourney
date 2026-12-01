@@ -4,6 +4,21 @@ vi.mock('phaser', () => ({
   default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown' } } },
 }));
 
+const hostMock = vi.hoisted(() => ({
+  getThreeHost: vi.fn(),
+  stages: [] as Array<{ dispose: ReturnType<typeof vi.fn> }>,
+}));
+vi.mock('../../three/ThreeHost', () => ({ getThreeHost: hostMock.getThreeHost }));
+vi.mock('../../three/stages/PlanetStage', () => ({
+  PlanetStage: class {
+    dispose = vi.fn();
+    setReducedMotion = vi.fn();
+    constructor() {
+      hostMock.stages.push(this);
+    }
+  },
+}));
+
 const {
   titleScale,
   PULSE_MIN,
@@ -224,7 +239,13 @@ function setup(initial: unknown, erased = true) {
 describe('title save controls', () => {
   it('orders buttons per save state', () => {
     expect(setup(fresh).labels()).toEqual(['New game', 'Settings', 'Credits']);
-    expect(setup(mid).labels()).toEqual(['Continue', 'New game', 'Settings', 'Credits', 'Erase save']);
+    expect(setup(mid).labels()).toEqual([
+      'Continue',
+      'New game',
+      'Settings',
+      'Credits',
+      'Erase save',
+    ]);
     expect(setup(done).labels()).toEqual([
       'Continue',
       'New game',
@@ -305,7 +326,9 @@ describe('title save controls', () => {
     for (const c of ctls.slice(0, 2)) c.dispose();
     const live = host.children.filter((r) => !r.removed);
     expect(live).toHaveLength(1);
-    const labels = ((live[0]?.children[1] as FakeEl).children as FakeEl[]).map((b) => b.textContent);
+    const labels = ((live[0]?.children[1] as FakeEl).children as FakeEl[]).map(
+      (b) => b.textContent,
+    );
     expect(labels.filter((l) => l === 'Credits')).toHaveLength(1);
     for (const c of ctls.slice(0, 2)) {
       expect(c.dom.buttons.every((b) => (b as unknown as FakeEl).listeners.size === 0)).toBe(true);
@@ -407,5 +430,79 @@ describe('live reduced motion', () => {
     )?.();
     opts?.['onChange']?.({ reducedMotion: true } as never);
     expect(changed).toHaveBeenCalledOnce();
+  });
+});
+
+describe('TitleScene backdrop races', () => {
+  function makeScene() {
+    const parent = new FakeEl('div');
+    vi.stubGlobal('document', {
+      createElement: (t: string) => (t === 'canvas' ? { getContext: () => ({}) } : new FakeEl(t)),
+      body: new FakeEl('body'),
+    });
+    vi.stubGlobal('window', {
+      matchMedia: () => ({
+        matches: false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+      localStorage: { getItem: () => null },
+    });
+    const scene = new TitleScene() as unknown as {
+      init(): void;
+      create(): void;
+      [k: string]: unknown;
+    };
+    let shutdown: (() => void) | undefined;
+    scene['game'] = { canvas: { parentElement: parent } };
+    scene['registry'] = { get: () => undefined };
+    scene['tweens'] = { addCounter: () => ({ remove: () => {} }) };
+    scene['scale'] = { width: 100, height: 100 };
+    scene['cameras'] = { main: { setBackgroundColor: () => {} } };
+    scene['add'] = { graphics: () => ({ fillStyle() {}, fillCircle() {}, destroy() {} }) };
+    scene['events'] = { once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)) };
+    const restart = (): void => {
+      shutdown?.();
+      scene.init();
+      scene.create();
+    };
+    scene.init();
+    return { scene, restart };
+  }
+  const flush = async (): Promise<void> => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  };
+
+  it('builds one stage when a restart lands during the pending host promise', async () => {
+    hostMock.stages.length = 0;
+    const mountForScene = vi.fn();
+    const resolvers: Array<(h: unknown) => void> = [];
+    hostMock.getThreeHost.mockImplementation(() => new Promise((res) => resolvers.push(res)));
+    const { scene, restart } = makeScene();
+    scene.create();
+    restart();
+    expect(resolvers).toHaveLength(2);
+    for (const r of resolvers) r({ three: {}, mountForScene });
+    await flush();
+    expect(hostMock.stages).toHaveLength(1);
+    expect(mountForScene).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
+
+  it('disposes the stage when mountForScene throws', async () => {
+    hostMock.stages.length = 0;
+    hostMock.getThreeHost.mockResolvedValue({
+      three: {},
+      mountForScene: () => {
+        throw new Error('mount failed');
+      },
+    });
+    const { scene } = makeScene();
+    scene.create();
+    await flush();
+    expect(hostMock.stages).toHaveLength(1);
+    expect(hostMock.stages[0]?.dispose).toHaveBeenCalledOnce();
+    expect(scene['stage']).toBeUndefined();
+    vi.unstubAllGlobals();
   });
 });

@@ -353,9 +353,15 @@ export class TitleScene extends Phaser.Scene {
   private stopOsWatch?: () => void;
   private stars?: Phaser.GameObjects.Graphics;
   private alive = false;
+  /** Bumped in init and teardown so a backdrop mount that awaited across a restart bails. */
+  private generation = 0;
 
   constructor() {
     super(SceneKey.Title);
+  }
+
+  init(): void {
+    this.generation++;
   }
 
   create(): void {
@@ -387,15 +393,25 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private async mountBackdrop(): Promise<void> {
+    const gen = this.generation;
+    let stage: PlanetStage | undefined;
     try {
       if (!webgl2Available(() => document.createElement('canvas'))) throw new Error('no webgl2');
       const host = await getThreeHost(this.game);
-      if (!this.alive) return;
-      const stage = new PlanetStage(host.three, { reducedMotion: this.reduced });
+      if (!this.alive || gen !== this.generation) return;
+      stage = new PlanetStage(host.three, { reducedMotion: this.reduced });
       this.stage = stage;
       host.mountForScene(this.events, stage);
     } catch {
-      if (this.alive) this.drawStars();
+      if (stage) {
+        if (this.stage === stage) this.stage = undefined;
+        try {
+          stage.dispose();
+        } catch {
+          // already disposed or never mounted: nothing more to free
+        }
+      }
+      if (this.alive && gen === this.generation) this.drawStars();
     }
   }
 
@@ -472,6 +488,7 @@ export class TitleScene extends Phaser.Scene {
 
   private teardown(): void {
     this.alive = false;
+    this.generation++;
     this.stopOsWatch?.();
     this.stopOsWatch = undefined;
     this.stage = undefined;

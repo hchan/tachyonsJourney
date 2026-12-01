@@ -155,3 +155,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - CI tests no longer use os.tmpdir
 - pc-secrets catches CGNAT, mesh-VPN and local hostnames
 - FatalMessage re-shows after its root is detached
+- Title backdrop survives fast restart and mount failure
