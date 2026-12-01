@@ -2,20 +2,22 @@
 
 Scope: every asset under `legacy/android/assets/` and `legacy/gimp/`. Source: file metadata read from the repo on 2026-11-30 (`file`, `strings`, `.fnt` headers); no licence file exists anywhere in the repo. Status: draft, nothing is cleared; owner answers needed (see the end).
 
+Update 2026-12-01: T-0092 (merge 869da1f) removed the music track, the Stoney Billy font files, the three sound effects and `particle.png` from `public/assets/`. They are no longer shipped; the files remain in `legacy/` and git history (see D7 in [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md)). The particle is drawn at runtime (`src/game/ui/particleTexture.ts`). Their rows below stay as audit facts.
+
 Status values: `cleared` (licence proven and shippable), `unknown` (no provenance or licence), `blocked` (must not ship), `owner-made-unconfirmed` (presumed owner's own work, nothing in the repo says so).
 
 ## Inventory
 
 | File or group | Kind | Origin as far as the repo shows | Author | Licence | Status | Notes |
 |---|---|---|---|---|---|---|
-| `music/Loving Everything I Find.mp3` | music | ID3 tags: title "Loving Everything I Find", artist "Adam Michaels", album "2Simple", year 2012, publisher "Freeplaymusic" (BMI/ASCAP). Composers tagged: Adam M. Greenberg, Edgar Jaude, Katrina Russ | Adam Michaels (per tag) | none recorded | unknown | Tags show a third-party library track, not a licence. Freeplaymusic terms were not checked and may not allow a game or web release. Blocks a public release |
-| `fonts/STONB___.TTF` | font | Embedded name "Stoney Billy", dated 2001-09-12, made with Fontographer; the copyright string is truncated in the file (reads "2001, Font...licious Fonts") | unverified (tag points at a font foundry) | none embedded | unknown (UNVERIFIED) | Fonts from this kind of source are often free for personal use only. Commercial use and web embedding (`@font-face`) need checking against the source licence before any use |
-| `fonts/StoneyBilly.fnt`, `fonts/StoneyBilly.png` | bitmap font | Rendered from the Stoney Billy TTF (72 px, 80 glyphs) | derived from Stoney Billy | same as the TTF | unknown | Derivative of the row above; cleared only if that is |
+| `music/Loving Everything I Find.mp3` | music | ID3 tags: title "Loving Everything I Find", artist "Adam Michaels", album "2Simple", year 2012, publisher "Freeplaymusic" (BMI/ASCAP). Composers tagged: Adam M. Greenberg, Edgar Jaude, Katrina Russ | Adam Michaels (per tag) | none recorded | unknown | NOT SHIPPED (dropped by T-0092). Tags show a third-party library track, not a licence. Freeplaymusic terms were not checked and may not allow a game or web release. Blocks a public release |
+| `fonts/STONB___.TTF` | font | Embedded name "Stoney Billy", dated 2001-09-12, made with Fontographer; the copyright string is truncated in the file (reads "2001, Font...licious Fonts") | unverified (tag points at a font foundry) | none embedded | unknown (UNVERIFIED) | NOT SHIPPED (dropped by T-0092). Fonts from this kind of source are often free for personal use only. Commercial use and web embedding (`@font-face`) need checking against the source licence before any use |
+| `fonts/StoneyBilly.fnt`, `fonts/StoneyBilly.png` | bitmap font | Rendered from the Stoney Billy TTF (72 px, 80 glyphs) | derived from Stoney Billy | same as the TTF | unknown | NOT SHIPPED (dropped by T-0092). Derivative of the row above; cleared only if that is |
 | `fonts/Tangerine_Regular.ttf`, `fonts/Tangerine_Bold.ttf` | font | Name tables: "Tangerine", "Copyright (c) 2010 by Toshi Omagari", version 1.3 | Toshi Omagari | Expected SIL OFL 1.1 upstream, but the font metadata carries no OFL text or licence URL | unknown | Not marked cleared: the file itself does not say OFL. Confirm against the upstream release, then ship the OFL text and keep the copyright notice. OFL forbids selling the font alone and reusing the reserved name for modified versions |
 | `fonts/arial-15.fnt`, `fonts/arial-15_00.png` | bitmap font | Header: face "Arial", size 15, generated bitmap | Monotype (Arial) | proprietary | blocked | Arial-derived. Do not ship; use the Stoney Billy or Tangerine path instead once cleared |
-| `sound/explosion.mp3` | sound effect | MP3, 128 kbps, ID3 v2.3 header with no useful tags | unknown | none recorded | unknown | No provenance |
-| `sound/mediumExplosion.ogg` | sound effect | Ogg Vorbis (libVorbis 1.2.0), no tags | unknown | none recorded | unknown | No provenance |
-| `sound/tachyonScreaming.ogg` | sound effect | Ogg Vorbis mono (libVorbis 1.2.0), no tags | unknown | none recorded | unknown | No provenance. Name suggests a character voice; may be a recording of the owner |
+| `sound/explosion.mp3` | sound effect | MP3, 128 kbps, ID3 v2.3 header with no useful tags | unknown | none recorded | unknown | NOT SHIPPED (dropped by T-0092). No provenance |
+| `sound/mediumExplosion.ogg` | sound effect | Ogg Vorbis (libVorbis 1.2.0), no tags | unknown | none recorded | unknown | NOT SHIPPED (dropped by T-0092). No provenance |
+| `sound/tachyonScreaming.ogg` | sound effect | Ogg Vorbis mono (libVorbis 1.2.0), no tags | unknown | none recorded | unknown | NOT SHIPPED (dropped by T-0092). No provenance. Name suggests a character voice; may be a recording of the owner |
 | `badlogic.jpg` | image | libGDX project template placeholder (256x256) | libGDX project | n/a (template) | blocked | Drop; do not ship. Not used by the game |
 | `img/icon.png` | image | 1024x1024 app icon | presumed owner | none recorded | owner-made-unconfirmed | |
 | `img/redBall.png`, `img/blueBall.png` | image | 100x100 sprites; sources `gimp/redBall.xcf`, `gimp/blueBall.xcf` | presumed owner | none recorded | owner-made-unconfirmed | |
@@ -23,7 +25,7 @@ Status values: `cleared` (licence proven and shippable), `unknown` (no provenanc
 | `gimp/*.xcf`, `gimp/sprites/*.xcf` | GIMP sources | `tachyonsJourney`, `blueBall`, `redBall`, four `tachyon*` sprites | presumed owner | none recorded | owner-made-unconfirmed | Check layers for pasted third-party images |
 | `gimp/gimpTips.txt` | notes | Plain text editing tips | presumed owner | none | owner-made-unconfirmed | Not shipped |
 | `effects/explosion.p`, `stars.p`, `hydrogenCollision.p` | particle configs | libGDX ParticleEditor output | presumed owner | none recorded | owner-made-unconfirmed | Config data only; the Phaser port will not reuse the format |
-| `effects/particle.png` | image | 32x32 particle texture | unknown (may be a libGDX sample) | none recorded | unknown | Check whether it came from the libGDX ParticleEditor defaults |
+| `effects/particle.png` | image | 32x32 particle texture | unknown (may be a libGDX sample) | none recorded | unknown | NOT SHIPPED (dropped by T-0092). Check whether it came from the libGDX ParticleEditor defaults |
 | `blender/*.blend`, `*.blend1`, `*.fbx`, `*.g3dj` (sphere, terry, blackHole) | 3D models | Blender sources and exports | presumed owner | none recorded | owner-made-unconfirmed | `.blend1` are Blender backups; do not ship |
 | `blender/*.png` (sphere, terry, blackHole) | textures | 32x32 model textures | presumed owner | none recorded | owner-made-unconfirmed | |
 | `blender/convert2G3DJ.pl`, `convert2G3DJ.sh` | scripts | FBX to G3DJ conversion helpers | presumed owner | none recorded | owner-made-unconfirmed | Tooling, not shipped |

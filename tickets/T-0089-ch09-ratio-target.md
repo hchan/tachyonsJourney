@@ -2,7 +2,7 @@
 id: T-0089
 title: Settle the ch09 mixer target (5 : 14 in data vs about 2 : 5 in T-0052)
 kind: content
-status: ready
+status: done
 chapter: ch09
 parent: T-0046
 size: S
@@ -23,3 +23,5 @@ files: [src/story/chapters/ch09-smartest-man.ts, src/story/chapters/ch05-ch09.te
 
 ## Owner decision (2026-12-01)
 Choice: 2 : 5 dark matter to dark energy, the target already in ch09 data since T-0306. What remains is the acceptance test pinning `howToPlay` and the `ch09.fact.ratio-game` wording. Depends on T-0143 and T-0144 because they share files.
+
+Resolved: T-0387 (merge 3c4f5db) pinned the 2 : 5 `howToPlay` and removed `ch09.fact.ratio-game`.
