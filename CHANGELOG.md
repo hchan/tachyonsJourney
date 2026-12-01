@@ -86,3 +86,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Audio SynthHost: Web Audio host for the code-made cues and pads
 - GPU config loader and redaction helper
 - SynthHost review fixes
+- ThreeHost pixel budget
