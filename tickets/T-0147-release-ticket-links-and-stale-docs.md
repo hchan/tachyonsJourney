@@ -2,7 +2,7 @@
 id: T-0147
 title: Fix release ticket links and out-of-date release docs
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: T-0090
 size: S

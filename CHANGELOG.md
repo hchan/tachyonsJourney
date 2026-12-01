@@ -81,3 +81,6 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Fix pause and settings panel layout at Huge text
 - Move Big Bang Skip button top-left so Menu cannot cover it
 - Record model licences; file bake-off tickets
+- Depcruise: mini-games must not import the Director
+- Fix release ticket links and stale release docs
+- Audio SynthHost: Web Audio host for the code-made cues and pads
