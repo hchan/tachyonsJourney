@@ -222,3 +222,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ci:land's bisect no longer fails on files a previous check left behind, and its errors now show git's stderr. (T-0338)
 - The Big Bang no longer breaks if its particle or screaming-Tachyon image fails to load; it plays on without them. (T-0325)
 - `corepack pnpm qa play --reduced` now runs the headless playthrough from Title to the ending (re-landed after a false revert). (T-0339)
+- Keyboard focus now shows a yellow ring on every button and link in all modes, and sound captions follow high-contrast mode. (T-0340)
