@@ -2,7 +2,7 @@
 id: T-0007
 title: Optimistic-CI scripts: check, merge, push-gate, pre-push hook
 kind: process
-status: ready
+status: done
 chapter: none
 parent: none
 size: M
