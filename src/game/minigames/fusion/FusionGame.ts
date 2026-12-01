@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { mulberry32, randomTilt } from '../../../core/rng';
+import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import {
   TRAVEL_MS,
   canSkip,
@@ -42,8 +43,8 @@ const STANDALONE_INIT: MiniGameInit = {
   seed: 1,
 };
 
-const CENTRE = { x: 640, y: 360 };
-const HARRY_START = { x: 640, y: 90 };
+const CENTRE = { x: DESIGN_WIDTH / 2, y: DESIGN_HEIGHT / 2 };
+const HARRY_START = { x: DESIGN_WIDTH / 2, y: 90 };
 const HELEN_START = { x: 120, y: 360 };
 
 export class FusionGame extends Phaser.Scene {

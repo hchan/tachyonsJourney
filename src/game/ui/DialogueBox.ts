@@ -51,7 +51,9 @@ export class DialogueBox {
     el.setAttribute('role', 'button');
     el.setAttribute('aria-label', 'Dialogue. Press Enter or Space, or tap, to continue.');
     el.style.fontFamily = bodyFontStack();
-    el.style.fontSize = `${(opts.textScale ?? 1) * 1.25}rem`;
+    // Full size on desktop; shrinks smoothly on narrow screens (never below 1rem, or the scaled size if smaller).
+    const size = `${(opts.textScale ?? 1) * 1.25}rem`;
+    el.style.fontSize = `clamp(min(1rem, ${size}), 2.2vw + 0.6rem, ${size})`;
     // Bottom overlay above the canvas. Fixed so it never depends on where the canvas ends.
     Object.assign(el.style, {
       position: 'fixed',

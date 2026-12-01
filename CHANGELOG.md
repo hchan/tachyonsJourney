@@ -85,3 +85,7 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Fix release ticket links and stale release docs
 - Audio SynthHost: Web Audio host for the code-made cues and pads
 - GPU config loader and redaction helper
+- SynthHost review fixes
+- ThreeHost pixel budget
+- Responsive DOM CSS and portrait hint
+- Design constants

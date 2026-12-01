@@ -2,7 +2,7 @@
 id: T-0205
 title: Design constants and scene coordinate fixes
 kind: code
-status: ready
+status: done
 chapter: none
 parent: none
 size: M
