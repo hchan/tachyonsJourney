@@ -249,3 +249,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA remote launcher now frees the GPU PC's Chrome and locks at once when its ssh session is cut, instead of up to 30 minutes later. (T-0363)
 - The testing and GPU transport docs now explain the QA browser modes (auto, --local, --remote), the browser line, the new report.json fields and the rules for sharing the GPU PC. (T-0356)
 - `corepack pnpm ci:dispatch <ticket-file>...` now makes each builder worktree, links node_modules, copies the ticket in, scans for PC secrets and commits it in one step. (T-0364)
+- The QA browser launcher on the GPU PC now cleans up Chrome, the server and the ssh forward on every exit path. (T-0365)

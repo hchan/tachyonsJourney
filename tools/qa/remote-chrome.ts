@@ -11,7 +11,7 @@ import { classifyLockExit, lockedScript, profileDir } from '../gpu/pc-lock.ts';
 import { redact } from '../gpu/redact.ts';
 import { TransportError, type Transport } from '../gpu/transport.ts';
 import type { SpawnFn } from '../gpu/transport-ssh.ts';
-import { openSession as realOpenSession, sessionArgs, type Session } from '../gpu/tunnel.ts';
+import { openSession as realOpenSession, sessionArgs, type TunnelSession } from '../gpu/tunnel.ts';
 import { chromeArgs, GPU_ENV } from './chrome-flags.ts';
 import type { ChromeHandle } from './chrome.ts';
 
@@ -40,7 +40,7 @@ export type OpenSessionFn = (
   spawnFn: SpawnFn,
   args: readonly string[],
   opts: { marker?: string; timeoutMs: number },
-) => Session;
+) => TunnelSession;
 
 export interface RemoteChromeOpts {
   transport: Transport;
@@ -78,9 +78,16 @@ const sh = (s: string): string => `'${s.replace(/'/g, `'\\''`)}'`;
 export const DEFAULT_LOCK_WAIT_S = 600;
 export const DEFAULT_MAX_HOLD_S = 1800;
 
-/** Load guard plus two flock waits, then 60 s to start Chrome, then 30 s margin. */
+/** Longest the inner script waits for Chrome's DevToolsActivePort (120 x 0.5 s). */
+export const CHROME_START_S = 60;
+/** Longest the server probe loop runs (20 x (5 s probe + 0.5 s sleep)). */
+export const PROBE_LOOP_S = 110;
+/** Allowance for unpacking the tarball on the PC. */
+export const TAR_STEP_S = 60;
+
+/** Load guard plus two flock waits, tar, Chrome start, the server probe loop, then 30 s margin. */
 export function defaultTimeoutMs(lockWaitS: number = DEFAULT_LOCK_WAIT_S): number {
-  return (3 * lockWaitS + 60 + 30) * 1000;
+  return (3 * lockWaitS + TAR_STEP_S + CHROME_START_S + PROBE_LOOP_S + 30) * 1000;
 }
 
 /** The bash that runs under the lock: serve dist, start Chrome on the GPU, hold, clean up. */
@@ -100,6 +107,7 @@ export function innerScript(
   const env = Object.entries(GPU_ENV)
     .map(([k, v]) => `${k}=${sh(v)}`)
     .join(' ');
+  // tj_mine: a child bash has already reaped is gone (its pid may be reused), so it is never signalled.
   // setsid gives each child its own process group, so one signal reaches its helpers too.
   // The hold runs in the background and is waited on, so a TERM or HUP trap runs at once.
   // 8>&- 9>&- keeps the children off the lock fds: only this shell holds the locks.
@@ -109,14 +117,17 @@ HP=""
 CP=""
 HOLD=""
 tj_alive() { kill -0 -- -"$1" 2>/dev/null || kill -0 "$1" 2>/dev/null; }
+tj_mine() { ps -o ppid= -p "$1" 2>/dev/null | grep -Eq "^ *$$ *\\$"; }
 tj_stop() {
   [ -n "$1" ] || return 0
+  tj_mine "$1" || return 0
   kill -TERM -- -"$1" 2>/dev/null || kill -TERM "$1" 2>/dev/null
   for _ in $(seq 1 100); do tj_alive "$1" || return 0; sleep 0.1; done
   kill -KILL -- -"$1" 2>/dev/null || kill -KILL "$1" 2>/dev/null
   return 0
 }
 trap 'c=$?; [ -n "$HOLD" ] && kill "$HOLD" 2>/dev/null; tj_stop "$CP"; tj_stop "$HP"; rm -rf "$P"; echo "TJ_EXIT $c"' EXIT
+trap 'exec >/dev/null 2>&1; exit 141' PIPE
 trap 'exit 143' TERM HUP INT
 rm -rf "$P/profile" "$P/site"
 mkdir -p "$P/site" "$P/profile"
@@ -137,6 +148,7 @@ for _ in $(seq 1 20); do
   if timeout 5 python3 -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:${httpPort}/", timeout=2)' 8>&- 9>&- >/dev/null 2>&1; then OKP=1; break; fi
   sleep 0.5
 done
+sleep 1
 if [ -z "$OKP" ] || ! kill -0 "$HP" 2>/dev/null || ! kill -0 "$CP" 2>/dev/null; then echo "server or chrome not up" >&2; exit 1; fi
 echo "TJ_CDP $CDP"
 echo TJ_READY
@@ -160,7 +172,10 @@ export function remoteScript(
   );
   // The real Session has no exit code, so the script reports it; the inner trap replaces this one.
   // It also removes the run folder, so a busy-PC or quiet-hours exit leaves nothing behind.
-  return `P="${P}"\ntrap 'c=$?; rm -rf "$P"; echo "TJ_EXIT $c"' EXIT\n${lock}`;
+  // PIPE, TERM, HUP and INT turn into an exit, so a dropped laptop still runs the EXIT trap.
+  // The PIPE trap first points stdout at /dev/null. tj_mine uses a pipeline, not $(...): text a
+  // failed echo left buffered would leak into a capture.
+  return `P="${P}"\ntrap 'c=$?; rm -rf "$P"; echo "TJ_EXIT $c"' EXIT\ntrap 'exec >/dev/null 2>&1; exit 141' PIPE\ntrap 'exit 143' TERM HUP INT\n${lock}`;
 }
 
 function exitCodeOf(lines: readonly string[]): number | null {
@@ -247,17 +262,17 @@ export async function launchRemoteChrome(opts: RemoteChromeOpts): Promise<Remote
   try {
     await lock.ready;
   } catch (e) {
-    lock.close();
+    await lock.close();
     throw classifyFailure(e, lock.lines);
   }
   const cdpLine = lock.lines.map((l) => /TJ_CDP (\d+)/.exec(l)).find((m) => m !== null);
   const cdpPort = cdpLine ? Number(cdpLine[1]) : 0;
   if (!(cdpPort > 0 && cdpPort < 65536)) {
-    lock.close();
+    await lock.close();
     throw fail('CHROME_FAILED');
   }
 
-  let fwd: Session | undefined;
+  let fwd: TunnelSession | undefined;
   let localPort: number;
   try {
     localPort = await (opts.freePort ?? defaultFreePort)();
@@ -266,18 +281,23 @@ export async function launchRemoteChrome(opts: RemoteChromeOpts): Promise<Remote
     });
     await fwd.ready;
   } catch (e) {
-    fwd?.close();
-    lock.close();
+    await Promise.all([fwd?.close(), lock.close()]);
     throw transportFailure(e);
   }
 
   const fwdSession = fwd;
-  let closed = false;
-  const shut = (): void => {
-    if (closed) return;
-    closed = true;
-    fwdSession.close();
-    lock.close();
+  let closing: Promise<void> | undefined;
+  let closedNow = false;
+  const close = (): Promise<void> => {
+    if (closedNow) return Promise.resolve();
+    closing ??= Promise.all([fwdSession.close(), lock.close()]).then(() => undefined);
+    return closing;
+  };
+  const cleanup = (): void => {
+    if (closedNow) return;
+    closedNow = true;
+    fwdSession.closeNow();
+    lock.closeNow();
   };
   return {
     pid: 0,
@@ -285,10 +305,7 @@ export async function launchRemoteChrome(opts: RemoteChromeOpts): Promise<Remote
     profile: dir,
     pageUrl: `http://127.0.0.1:${httpPort}/`,
     host: 'pc',
-    cleanup: shut,
-    close: () => {
-      shut();
-      return Promise.resolve();
-    },
+    cleanup,
+    close,
   };
 }
