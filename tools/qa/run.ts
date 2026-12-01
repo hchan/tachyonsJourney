@@ -1,13 +1,13 @@
 // QA runner: node tools/qa/run.ts <suite...> [--chrome <path>] [--out <dir>]
 // Starts `vite preview` on a free port, launches its own headless Chrome, runs the suites,
 // writes report.json to the out dir. Exit 0 all green, 1 a suite failed, 2 usage or setup error.
-import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { connectToPage, type Cdp } from './cdp.ts';
-import { launchChrome, resolveChromePath } from './chrome.ts';
+import { REPO_ROOT, launchChrome, resolveChromePath } from './chrome.ts';
 
 interface Result {
   suite: string;
@@ -95,12 +95,31 @@ async function main(): Promise<number> {
   );
   mkdirSync(out, { recursive: true });
 
-  if (!existsSync('dist/index.html')) {
-    const b = spawnSync('corepack', ['pnpm', 'build'], { stdio: 'inherit' });
-    if (b.status !== 0) return 2;
-  }
+  // Handlers first, so a signal at any later point still cleans up whatever exists by then.
+  let vite: ChildProcess | null = null;
+  let chromeCleanup: (() => void) | null = null;
+  const stopVite = (): void => {
+    // corepack and pnpm wrap vite: signal our own process group so the server dies too.
+    if (vite && vite.exitCode === null && vite.pid) {
+      try {
+        process.kill(-vite.pid, 'SIGTERM');
+      } catch {
+        /* already gone */
+      }
+    }
+  };
+  process.once('exit', () => {
+    stopVite();
+    chromeCleanup?.();
+  });
+  for (const sig of ['SIGINT', 'SIGTERM'] as const)
+    process.once(sig, () => process.exit(sig === 'SIGINT' ? 130 : 143));
+
+  // Always build: smoke must test the current source, not a stale dist.
+  const b = spawnSync('corepack', ['pnpm', 'build'], { stdio: 'inherit', cwd: REPO_ROOT });
+  if (b.status !== 0) return 2;
   const vitePort = await freePort();
-  const vite = spawn(
+  vite = spawn(
     'corepack',
     [
       'pnpm',
@@ -113,19 +132,8 @@ async function main(): Promise<number> {
       '--host',
       '127.0.0.1',
     ],
-    { stdio: 'ignore', detached: true },
+    { stdio: 'ignore', detached: true, cwd: REPO_ROOT },
   );
-  const stopVite = (): void => {
-    // corepack and pnpm wrap vite: signal our own process group so the server dies too.
-    if (vite.exitCode === null && vite.pid) {
-      try {
-        process.kill(-vite.pid, 'SIGTERM');
-      } catch {
-        /* already gone */
-      }
-    }
-  };
-  process.once('exit', stopVite);
   const url = `http://127.0.0.1:${vitePort}/`;
   let up = false;
   for (let i = 0; i < 100 && !up; i++) {
@@ -144,6 +152,7 @@ async function main(): Promise<number> {
     chromePath: resolveChromePath(flag('--chrome')),
     outDir: out,
   });
+  chromeCleanup = chrome.cleanup;
   const results: Result[] = [];
   try {
     for (const name of suites) {
