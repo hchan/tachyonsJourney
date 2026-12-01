@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { CHAPTERS } from '../story/chapters/index';
+import { CANONICAL_ENDING, ENDING_IDS, SAVE_VERSION } from '../story/types';
+import {
+  DEFAULT_SETTINGS,
+  FAILS_BEFORE_SKIP,
+  miniGameInit,
+  newSave,
+  skipOffered,
+} from './contracts';
+
+describe('contracts', () => {
+  it('newSave is versioned and starts at chapter 1, step 0', () => {
+    const save = newSave();
+    expect(SAVE_VERSION).toBe(1);
+    expect(save.version).toBe(SAVE_VERSION);
+    expect(save.chapterId).toBe('ch01-she-said-yes');
+    expect(save.stepIndex).toBe(0);
+    expect(save.completedChapters).toEqual([]);
+    expect(save.ending).toBeNull();
+    expect(save.settings).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('newSave keeps given settings', () => {
+    const settings = { ...DEFAULT_SETTINGS, reducedMotion: true };
+    expect(newSave(settings).settings.reducedMotion).toBe(true);
+  });
+
+  it('offers a skip after 2 failed attempts', () => {
+    expect(FAILS_BEFORE_SKIP).toBe(2);
+    expect(skipOffered(0)).toBe(false);
+    expect(skipOffered(1)).toBe(false);
+    expect(skipOffered(2)).toBe(true);
+  });
+
+  it('miniGameInit passes chapter, spec, seed and reduced motion', () => {
+    const chapter = CHAPTERS[1]!;
+    const init = miniGameInit(chapter, { ...DEFAULT_SETTINGS, reducedMotion: true }, 42);
+    expect(init).toEqual({
+      chapterId: chapter.id,
+      spec: chapter.miniGame,
+      difficulty: 'normal',
+      reducedMotion: true,
+      seed: 42,
+    });
+  });
+
+  it('has five endings, phase-transition canonical', () => {
+    expect(ENDING_IDS).toHaveLength(5);
+    expect(new Set(ENDING_IDS).size).toBe(5);
+    expect(ENDING_IDS).toContain(CANONICAL_ENDING);
+    expect(CANONICAL_ENDING).toBe('phase-transition');
+  });
+});
