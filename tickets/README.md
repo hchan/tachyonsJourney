@@ -28,7 +28,7 @@ One markdown file per unit of work, all in this one folder: code, cleanup, gates
 
 ## Status flow
 
-`draft` -> `ready` (scoped, files listed) -> `in-progress` (a builder has it) -> `review` -> `done` (merged to local master and `check:post-merge` green). Any status can go to `blocked` (say why in the body) or `dropped`. Only the main session sets `ready`. Landing (`merge.ts --ticket`) sets `done` inside the merge commit; builders leave `done` alone, and the `done` rule above (green post-merge check) is checked by the main session afterwards. (A `land.ts` wrapper is planned, T-0279.)
+`draft` -> `ready` (scoped, files listed) -> `in-progress` (a builder has it) -> `review` -> `done` (merged to local master and `check:post-merge` green). Any status can go to `blocked` (say why in the body) or `dropped`. Only the main session sets `ready`. Landing (`merge.ts --ticket`) sets `done` inside the merge commit; builders leave `done` alone, and the main session checks afterwards that `check:post-merge` is green, which `done` requires. `corepack pnpm ci:land` wraps the landing steps. `corepack pnpm tickets:ready` lists tickets ready to build, `corepack pnpm tickets:lint` reports malformed tickets, and `corepack pnpm ci:prune` lists merged worktrees to remove.
 
 ## Template
 

@@ -6,7 +6,7 @@ Scope: how the main session hands tickets to agents and reviews the result. Sour
 
 | Role | Model | Does |
 |---|---|---|
-| Main-session | owner's session | Coordinates, hands out ids, merges, sets `ready` and `done`. Does not build |
+| Main-session | owner's session | Coordinates, merges, sets `ready`. Landing (`merge.ts --ticket`, via `land.ts`) hands out ids and sets `done`. Does not build |
 | Planner | Opus | Plans large or risky work and splits it |
 | Small-planner | Sonnet | Plans a medium ticket (`.claude/agents/small-planner.md`) |
 | Builder | Sonnet | Implements one ticket in its worktree (`.claude/agents/builder.md`) |
@@ -71,8 +71,8 @@ Fix only Blockers and Majors. At most 2 review rounds; after that main-session d
 
 | ticket | branch | merged | review verdict | follow-ups |
 |---|---|---|---|---|
-| T-NNNN | `t-NNNN-<slug>` | yes/no (merge subject) | clean / fixed N Majors | `T-new-<slug>` or none |
+| T-NNNN | `t-NNNN` | yes/no (merge subject) | clean / fixed N Majors | `T-new-<slug>` or none |
 
 ## Flow
 
-Main-session picks a `ready` ticket, sizes it, writes the brief, creates the worktree ([BRANCHING.md](BRANCHING.md)), dispatches the builder, dispatches reviewers, merges and checks ([OPTIMISTIC-CI.md](OPTIMISTIC-CI.md)), then closes the ticket ([TICKETS.md](TICKETS.md)).
+Main-session picks a `ready` ticket (`corepack pnpm tickets:ready`), sizes it, writes the brief, creates the worktree ([BRANCHING.md](BRANCHING.md)), dispatches the builder, dispatches reviewers, lands it with `corepack pnpm ci:land` and checks ([OPTIMISTIC-CI.md](OPTIMISTIC-CI.md)), cleans up merged worktrees with `corepack pnpm ci:prune`, then closes the ticket ([TICKETS.md](TICKETS.md)).

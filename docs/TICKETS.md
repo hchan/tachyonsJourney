@@ -56,16 +56,16 @@ A builder never invents an id. Follow-up work is filed as `tickets/T-new-<slug>.
 - appends the CHANGELOG line (the branch's `Changelog:` commit-body line, else the ticket title);
 - renumbers every `tickets/T-new-*.md` the branch added.
 
-It refuses a ticket whose merge was reverted and not yet undone. Run `corepack pnpm check:post-merge` afterwards. A `land.ts` wrapper around these steps is `(planned)`, T-0279, as are any new `package.json` script names for it, T-0282.
+It refuses a ticket whose merge was reverted and not yet undone. Run `corepack pnpm check:post-merge` afterwards. `corepack pnpm ci:land` (`tools/ci/land.ts`) wraps these steps.
 
 ## Tools
 
 | Tool | Use |
 |---|---|
-| `node tools/ci/tickets.ts ready [--max 20]` | Lists ready tickets whose `depends` are done and whose `files` do not overlap in-progress or review tickets or unmerged worktree diffs; packed file-disjoint, one writer per shared file. Read-only |
-| `node tools/ci/tickets.ts lint` | One line per problem ticket. Read-only; exits 0 |
+| `corepack pnpm tickets:ready` (`node tools/ci/tickets.ts ready [--max 20]`) | Lists ready tickets whose `depends` are done and whose `files` do not overlap in-progress or review tickets or unmerged worktree diffs; packed file-disjoint, one writer per shared file. Read-only |
+| `corepack pnpm tickets:lint` (`node tools/ci/tickets.ts lint`) | One line per problem ticket. Read-only; exits 0 |
 | `tools/ci/ticketfiles.ts` | Library used by the others: front-matter parsing, `setStatus`, `nextId`, `renameNew`, file-list overlap |
-| `node tools/ci/prune.ts [--apply]` | Lists worktrees whose branch is merged and clean; `--apply` removes them (never forced) |
+| `corepack pnpm ci:prune` (`node tools/ci/prune.ts [--apply]`) | Lists worktrees whose branch is merged and clean; `--apply` removes them (never forced) |
 
 ## Writing a good ticket
 
@@ -76,4 +76,4 @@ It refuses a ticket whose merge was reverted and not yet undone. Run `corepack p
 
 ## Branch and commit link
 
-Branch `t-NNNN-<slug>`, commit subject `T-NNNN: <summary>`, merge subject `Merge <what> (T-NNNN)`. See [BRANCHING.md](BRANCHING.md).
+Branch `t-NNNN`, commit subject `T-NNNN: <summary>`, merge subject `Merge <what> (T-NNNN)`. See [BRANCHING.md](BRANCHING.md).

@@ -67,7 +67,7 @@ Rules:
 - Readable at 128 px on a phone: check every candidate at that size, and as a flat silhouette.
 - No large saturated red. Saturated reds (hue about 345 to 20 degrees, saturation above 70 percent) cover at most a small accent area. Ingrid's red-orange body is the closest case; check it when she is approved.
 - Contrast: character body against background at least 3 to 1.
-- Nothing flashes more than 3 times a second; glow pulses are slow. Fade, do not cut. See `.claude/rules` and [../ACCESSIBILITY.md](../ACCESSIBILITY.md).
+- Nothing flashes more than 3 times a second; glow pulses are slow. Fade, do not cut. See [../../CLAUDE.md](../../CLAUDE.md) (Kids, safety and accessibility), `.claude/rules/three-render.md` and [../ACCESSIBILITY.md](../ACCESSIBILITY.md).
 - Colour never carries meaning alone: ch04 colour-pick needs a second cue (shape, sparkle or label); Harry and Helen differ by accessory.
 - Every art file has an alt text or a caption in DOM text; text is never baked into the picture.
 
