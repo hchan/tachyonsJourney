@@ -2,7 +2,7 @@
 id: T-0327
 title: SshTransport.put creates the remote directory first
 kind: code
-status: draft
+status: done
 chapter: none
 parent: T-0043
 size: S

@@ -232,3 +232,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The accessibility doc now matches the game: Skip size, the Big Bang whoosh, the sound settings and the T-0044 status. (T-0347)
 - GPU art tickets now name the real connection settings (TJ_GPU_HOST, TJ_GPU_DISTRO, TJ_GPU_MODE). (T-0328)
 - Tests now cover WebGL context loss and restore, including memory returning to baseline when a 3D stage is disposed while the context is lost. (T-0330)
+- The GPU transport's upload now creates the remote job directory first, so the first file of a job no longer fails with "upload failed". (T-0327)

@@ -115,7 +115,12 @@ export class SshTransport implements Transport {
   }
 
   async put(remotePath: string, data: Uint8Array): Promise<void> {
-    const r = await this.go(['bash', '-c', 'cat > "$1"', '_', remotePath], data);
+    // The path is an argv word, never part of the script text. Create the parent first: the
+    // first upload of a job (tj-art/<job-id>/in/<path>) has no directory yet.
+    if (remotePath.includes('\0') || remotePath.split('/').includes('..'))
+      throw new GpuError('BAD_CONFIG', 'remote path escapes its directory');
+    const script = 'mkdir -p -- "$(dirname -- "$1")" && cat > "$1"';
+    const r = await this.go(['bash', '-c', script, '_', remotePath], data);
     if (r.code !== 0) throw new GpuError('BAD_CONFIG', 'upload failed');
   }
 

@@ -74,6 +74,17 @@ describe('SshTransport with a fake runner (no ssh is spawned)', () => {
       'TIMEOUT',
     );
   });
+  it('put creates the parent directory first, argv-only, and refuses ".." paths', async () => {
+    const seen: string[][] = [];
+    const t = new SshTransport(cfg, fake({ code: 0 }, seen));
+    await t.put('tj-art/job-1/in/sub/a.txt', enc('data'));
+    const line = (seen[0] as string[]).at(-1) as string;
+    const b64 = /echo ([A-Za-z0-9+/=]+) \|/.exec(line)?.[1] as string;
+    const script = Buffer.from(b64, 'base64').toString('utf8');
+    assert.match(script, /mkdir -p -- "\$\(dirname -- "\$1"\)" && cat > "\$1"/);
+    assert.ok(script.includes(`'tj-art/job-1/in/sub/a.txt'`));
+    await assert.rejects(t.put('a/../x', enc('d')), /escapes/);
+  });
   it('returns a remote failure as a result and decodes UTF-16 output', async () => {
     const out = Buffer.from('ok', 'utf16le');
     const r = await new SshTransport(cfg, fake({ code: 3, stdout: out })).exec(['false']);
@@ -91,6 +102,11 @@ describe('MockTransport', () => {
       m.calls.map((c) => c.op),
       ['exec', 'put', 'get'],
     );
+  });
+  it('put records the parent directories like mkdir -p', async () => {
+    const m = new MockTransport();
+    await m.put('tj-art/job-1/in/a.txt', enc('d'));
+    assert.deepEqual([...m.dirs], ['tj-art', 'tj-art/job-1', 'tj-art/job-1/in']);
   });
   it('simulates timeout, 255 and UTF-16 output', async () => {
     assert.equal(await code(new MockTransport([{ kind: 'timeout' }]).exec(['x'])), 'TIMEOUT');
