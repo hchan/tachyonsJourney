@@ -55,3 +55,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Docs: product docs GAME-DESIGN, AUDIENCE, ACCESSIBILITY, VOICE, ENDINGS (drafts, T-0038).
 - Game: mini-game kits wired for chapters 1, 4, 5, 6, 7, 9, 11 (T-0100).
 - Core: settings model with highContrast, updateSettings, text scale (T-0071).
+- Game: shared attempt panel (hint, retry, skip after two) (T-0081).
