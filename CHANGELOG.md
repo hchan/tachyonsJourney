@@ -40,3 +40,14 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Story: chapter 1 starts with the Big Bang set piece.
 - Process: real commands and lessons learned in CLAUDE.md (T-0029).
 - Story: apply science corrections to README and ch11 hint (T-0041).
+- Game: FlightField mini-game (T-0047).
+- Game: timing-ring mini-game for chapter 6 (T-0048).
+- Game: ZoneBand mini-game (T-0049).
+- Game: ratio-mixer mini-game for chapter 9 (T-0052).
+- Game: real Title, Story and Result scenes wired; Director starts from Title (T-0064).
+- Game: ColourPick mini-game (T-0051).
+- Game: zone-hold mini-game for chapters 5 and 7 (T-0049).
+- Game: dodge mini-game for chapters 1 and 11 (T-0047).
+- Game: colour-pick mini-game for chapter 4 (T-0051).
+- CI: dependabot, PR template, docs-links workflow (T-0011).
+- Game: stop Title when the Director starts a step; headless walk (T-0064).
