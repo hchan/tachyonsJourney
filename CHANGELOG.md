@@ -135,3 +135,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - SynthHost.unlock closes a failed AudioContext
 - Sound cues and UI clicks reach the synth (cueRouter)
 - GL program count is flat: no leak (docs/qa/gl-programs.md)
+- Global CSS scales text, hit targets and dialogs with --ui-scale

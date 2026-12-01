@@ -1,0 +1,54 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+
+/** Body of the first rule whose selector list contains `selector` (whitespace-normalised). */
+function rule(selector: string): string {
+  const re = /([^{}]+)\{([^{}]*)\}/g;
+  for (const m of html.matchAll(re)) {
+    const sels = (m[1] ?? '').split(',').map((x) => x.trim().replace(/\s+/g, ' '));
+    if (sels.includes(selector)) return (m[2] ?? '').replace(/\s+/g, ' ');
+  }
+  return '';
+}
+
+describe('index.html global CSS', () => {
+  it('privacy link is a 44px hit target', () => {
+    const r = rule('#privacy-link');
+    expect(r).toContain('display: inline-flex');
+    expect(r).toContain('min-width: 44px');
+    expect(r).toContain('min-height: 44px');
+  });
+
+  it('dialog actions are sticky at the bottom', () => {
+    const r = rule('.dialog-actions');
+    expect(r).toContain('position: sticky');
+    expect(r).toContain('bottom: 0');
+  });
+
+  it('dialogs scale with --ui-scale and stay viewport-centred', () => {
+    const r = rule('[role="dialog"]');
+    expect(r).toContain('var(--ui-scale, 1)');
+    expect(r).toContain('position: fixed');
+    expect(r).toContain('100vw - 2rem');
+    expect(r).toContain('overflow-y: auto');
+  });
+
+  it('dialog buttons use the HIT_CSS formula', () => {
+    expect(rule('[role="dialog"] button')).toContain(
+      'min-height: max(44px, calc(2.75rem * var(--ui-scale, 1)))',
+    );
+  });
+
+  it('has a .ui-root base rule that ignores pointer events', () => {
+    expect(rule('.ui-root')).toContain('pointer-events: none');
+  });
+
+  it('rotate hint sits at the bottom, not the top', () => {
+    const m = /#rotate-hint\s*\{([^}]*position: fixed[^}]*)\}/.exec(html);
+    expect(m?.[1]).toContain('bottom:');
+    expect(m?.[1]).not.toMatch(/\btop:/);
+  });
+});
