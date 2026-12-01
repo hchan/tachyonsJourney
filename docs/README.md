@@ -71,7 +71,8 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [art/STYLE-BIBLE.md](art/STYLE-BIBLE.md)     | Visual style rules for concept, cleanup and renders                     | planned (proposal)        | Owner                 |
 | [art/ASSET-LIST.md](art/ASSET-LIST.md)       | One row per art asset per chapter                                       | planned                   | `src/story/chapters/` |
 | [art/GPU-TRANSPORT.md](art/GPU-TRANSPORT.md) | Direct ssh transport for the GPU PC: config, CLI, exit codes, redaction | exists (T-0160 to T-0163) | `tools/gpu/`          |
-| [art/GPU-ART.md](art/GPU-ART.md)             | AI 3D art pipeline (no host, IP or keys)                                | planned (T-0043)          | Owner                 |
+| [art/ASSET-PIPELINE.md](art/ASSET-PIPELINE.md) | Mac side of the art pipeline: budgets, import, model manifest, ArtSlot | exists (T-0165 to T-0169, T-0172) | `tools/ci/`, `src/three/assets/` |
+| [art/GPU-ART.md](art/GPU-ART.md) | AI 3D art pipeline (no host, IP or keys) | partly exists (PC stages planned, T-0043) | Owner |
 | [art/ART-DIRECTION.md](art/ART-DIRECTION.md) | Per-chapter art direction                                               | planned                   | Owner                 |
 
 ## Legacy
