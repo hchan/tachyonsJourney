@@ -2,7 +2,7 @@
 id: T-0021
 title: Director: walk the chapter registry, save after each step
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: none
 size: M
