@@ -10,6 +10,7 @@ import { MINIGAME_SCENES } from './game/scenes/minigameMap';
 import { SceneKey } from './game/scenes/keys';
 import { LAZY_SCENE_LOADERS, lazySceneRunner } from './game/scenes/lazyScenes';
 import { PHASE1_SCENES } from './game/scenes/registry';
+import { parseMiniGameJump } from './game/devJump';
 import { CHAPTERS } from './story/chapters/index';
 
 const guard = createBootGuard({
@@ -75,7 +76,20 @@ game.events.once(Phaser.Core.Events.DESTROY, () => {
   audio.destroy();
 });
 
-// SEAM (T-0234): devJump wiring goes here, after the Director and before the QA probe.
+// Dev only: ?minigame=chNN opens that chapter's mini-game once the Title exists.
+// Vite replaces import.meta.env.DEV with false in production, so this is dropped from the build.
+if (import.meta.env.DEV) {
+  const jump = parseMiniGameJump(window.location.search, CHAPTERS, MINIGAME_SCENES);
+  if (jump) {
+    game.scene.getScene(SceneKey.Title)?.events.once('create', () => {
+      const chapter = CHAPTERS.find((c) => c.id === jump.chapterId);
+      if (!chapter || !director.startMiniGame(chapter.id)) {
+        console.warn(`?minigame: no mini-game to start for ${jump.chapterId}`);
+      }
+    });
+  }
+}
+
 // Dev shortcut: ?scene=fusion jumps straight to the fusion mini-game after preload.
 const target = new URLSearchParams(window.location.search).get('scene');
 if (target === 'fusion') {
