@@ -2,7 +2,7 @@
 id: T-0360
 title: "pc-secrets also scans new, untracked (not ignored) files"
 kind: code
-status: draft
+status: ready
 chapter: none
 parent: T-0359
 size: XS
