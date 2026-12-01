@@ -121,3 +121,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - GPU put() stdin really reaches the remote; EPIPE is a TransportError
 - Licences parser and credits panel
 - Render scale reaches paused and sleeping scenes
+- Title applies reduced motion live

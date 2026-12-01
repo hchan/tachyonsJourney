@@ -58,7 +58,11 @@ describe('titleScale', () => {
     expect(titleScale(4500)).toBeCloseTo(titleScale(1500));
   });
   it('keeps the title at least 48px even at the smallest pulse', () => {
-    const a = buildTitleDom(fakeDoc, { showContinue: false, onNewGame: vi.fn(), onContinue: vi.fn() });
+    const a = buildTitleDom(fakeDoc, {
+      showContinue: false,
+      onNewGame: vi.fn(),
+      onContinue: vi.fn(),
+    });
     const px = parseFloat(a.heading.style['fontSize'] ?? '0');
     expect(a.heading.style['fontSize']).toMatch(/px$/);
     expect(px * titleScale(0)).toBeGreaterThanOrEqual(48);
@@ -122,7 +126,11 @@ describe('TitleScene', () => {
       body: new FakeEl('body'),
     });
     vi.stubGlobal('window', {
-      matchMedia: () => ({ matches: false }),
+      matchMedia: () => ({
+        matches: false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
       localStorage: { getItem: () => null },
     });
     const newGame = vi.fn();
@@ -277,5 +285,93 @@ describe('title save controls', () => {
     expect(a.closes[0]).toHaveBeenCalledOnce();
     expect((a.ctl.dom.root as unknown as FakeEl).removed).toBe(true);
     expect((a.ctl.dom.buttons[0] as unknown as FakeEl).listeners.size).toBe(0);
+  });
+});
+
+describe('live reduced motion', () => {
+  it('reaches the stage and the pulse from the OS watcher and from settings, then cleans up', () => {
+    const parent = new FakeEl('div');
+    vi.stubGlobal('document', {
+      createElement: (t: string) => (t === 'canvas' ? { getContext: () => null } : new FakeEl(t)),
+      body: new FakeEl('body'),
+    });
+    let osListener: ((e: { matches: boolean }) => void) | undefined;
+    const removeListener = vi.fn();
+    vi.stubGlobal('window', {
+      matchMedia: () => ({
+        matches: false,
+        addEventListener: (_n: string, f: typeof osListener) => (osListener = f),
+        removeEventListener: removeListener,
+      }),
+      localStorage: { getItem: () => null },
+    });
+    const pulseRemove = vi.fn();
+    const addCounter = vi.fn(() => ({ remove: pulseRemove }));
+    const dir = {
+      state: {
+        stepIndex: 0,
+        completedChapters: [],
+        ending: null,
+        settings: { reducedMotion: false },
+      },
+    };
+    const scene = new TitleScene() as unknown as Record<string, unknown> & {
+      create(): void;
+      teardown(): void;
+    };
+    let shutdown: (() => void) | undefined;
+    Object.assign(scene, {
+      game: { canvas: { parentElement: parent } },
+      registry: { get: (k: string) => (k === 'director' ? dir : undefined) },
+      tweens: { addCounter },
+      scale: { width: 1, height: 1 },
+      cameras: { main: { setBackgroundColor: () => {} } },
+      add: { graphics: () => ({ fillStyle() {}, fillCircle() {}, destroy() {} }) },
+      events: { once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)) },
+    });
+    scene.create();
+    const setReducedMotion = vi.fn();
+    scene['stage'] = { setReducedMotion };
+    expect(addCounter).toHaveBeenCalledTimes(1);
+
+    osListener?.({ matches: true });
+    expect(setReducedMotion).toHaveBeenLastCalledWith(true);
+    expect(pulseRemove).toHaveBeenCalledOnce();
+    expect(addCounter).toHaveBeenCalledTimes(1); // no pulse while reduced
+
+    osListener?.({ matches: false });
+    expect(setReducedMotion).toHaveBeenLastCalledWith(false);
+    expect(addCounter).toHaveBeenCalledTimes(2);
+
+    dir.state.settings.reducedMotion = true; // the settings panel changed it
+    (scene['refreshReducedMotion'] as () => void).call(scene);
+    expect(setReducedMotion).toHaveBeenLastCalledWith(true);
+
+    shutdown?.();
+    expect(removeListener).toHaveBeenCalledOnce();
+    expect(scene['stage']).toBeUndefined();
+    vi.unstubAllGlobals();
+  });
+
+  it('tells the scene after a settings patch', () => {
+    const changed = vi.fn();
+    const dir = { state: mid, updateSettings: vi.fn(), chapterChoices: () => [] };
+    let opts: Opts | undefined;
+    const ctl = createTitleController({
+      doc: fakeDoc,
+      host: new FakeEl('div') as unknown as HTMLElement,
+      director: () => dir as never,
+      storage: undefined,
+      osPrefersReduced: () => false,
+      onSettingsChange: changed,
+      panels: {
+        settings: (_d: unknown, _h: unknown, o: Opts) => ((opts = o), { close() {} }),
+      } as never,
+    });
+    (ctl.dom.buttons.find((b) => b.textContent === 'Settings') as unknown as FakeEl).listeners.get(
+      'click',
+    )?.();
+    opts?.['onChange']?.({ reducedMotion: true } as never);
+    expect(changed).toHaveBeenCalledOnce();
   });
 });
