@@ -8,13 +8,15 @@ vi.mock('phaser', () => ({
 const uiRoot = vi.hoisted(() => ({ el: undefined as unknown }));
 vi.mock('../ui/uiRoot', () => ({ uiRootFor: () => ({ el: uiRoot.el }) }));
 
-const shown: { card: FactCard; destroy: ReturnType<typeof vi.fn> }[] = [];
+const shown: { card: FactCard; destroy: ReturnType<typeof vi.fn>; element: { id: string } }[] = [];
 vi.mock('../ui/FactCardView', () => ({
   FactCardView: class {
     destroy = vi.fn();
     card: FactCard;
+    element: { id: string };
     constructor(_p: unknown, card: FactCard) {
       this.card = card;
+      this.element = { id: `card-${card.id}-${shown.length}` };
       shown.push(this);
     }
   },
@@ -147,6 +149,20 @@ describe('ResultScene', () => {
     doc['activeElement'] = {};
     handlers.get('keydown-ENTER')?.();
     expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it('points the button aria-describedby at the current card and follows Next', () => {
+    shown.length = 0;
+    const { scene, handlers, els, shutdown } = makeScene();
+    scene.create({ chapter, step: { kind: 'facts', factIds: ['a', 'b'] }, stepIndex: 0, onDone: vi.fn() });
+    const button = els[1] as Record<string, unknown>;
+    const calls = (button['setAttribute'] as ReturnType<typeof vi.fn>).mock.calls;
+    const last = (): unknown => calls.filter((c) => c[0] === 'aria-describedby').at(-1)?.[1];
+    expect(last()).toBe(shown[0]?.element.id);
+    handlers.get('keydown-ENTER')?.();
+    expect(last()).toBe(shown[1]?.element.id);
+    expect(shown[1]?.element.id).not.toBe(shown[0]?.element.id);
+    shutdown();
   });
 
   it('calls onDone immediately for an empty list', () => {

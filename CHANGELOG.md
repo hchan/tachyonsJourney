@@ -227,3 +227,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Turning on reduced motion in settings during a story now stops the typewriter text effect straight away. (T-0342)
 - Sound captions now appear at the top centre of the screen, above the dialogue box, and follow the UI size and game font. (T-0343)
 - CI tests no longer delete each other's scratch folders, which fixes the flaky land test. (T-0344)
+- The fact card's tier hint is now shown as visible text, and screen readers hear the current fact when the Next button is focused. (T-0345)

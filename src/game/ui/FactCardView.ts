@@ -1,4 +1,5 @@
 import type { FactCard, FactTag } from '../../story/types';
+import { uiFont } from '../../core/uiScale';
 import { bodyFontStack, displayFontStack } from './fonts';
 
 const TAG_LABELS: Record<FactTag, string> = {
@@ -23,6 +24,8 @@ export function tagHint(tag: FactTag): string {
   return TAG_HINTS[tag];
 }
 
+let nextId = 0;
+
 /** DOM card showing a fact's title, body and its visible tier label. */
 export class FactCardView {
   readonly element: HTMLElement;
@@ -31,6 +34,7 @@ export class FactCardView {
     const doc = parent.ownerDocument;
     const el = doc.createElement('article');
     el.className = `fact-card fact-card--${card.tag}`;
+    el.id = `fact-card-${++nextId}`;
     el.dataset.factId = card.id;
     el.setAttribute('aria-label', `${tagLabel(card.tag)}: ${card.title}`);
     el.style.fontFamily = bodyFontStack();
@@ -39,7 +43,13 @@ export class FactCardView {
     const label = doc.createElement('p');
     label.className = 'fact-card__tag';
     label.textContent = tagLabel(card.tag);
-    label.title = tagHint(card.tag);
+
+    // Visible, not a title tooltip: touch, keyboard and screen-reader users get it too.
+    const hint = doc.createElement('p');
+    hint.className = 'fact-card__hint';
+    hint.textContent = tagHint(card.tag);
+    hint.style.fontFamily = bodyFontStack();
+    hint.style.fontSize = uiFont(1.0625);
 
     const title = doc.createElement('h2');
     title.className = 'fact-card__title';
@@ -50,7 +60,7 @@ export class FactCardView {
     body.className = 'fact-card__body';
     body.textContent = card.body;
 
-    el.append(label, title, body);
+    el.append(label, hint, title, body);
     parent.append(el);
     this.element = el;
   }

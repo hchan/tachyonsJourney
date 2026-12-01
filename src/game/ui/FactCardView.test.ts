@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { FactCardView, tagHint } from './FactCardView';
+import type { FactCard } from '../../story/types';
+
+// Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
+class FakeEl {
+  attrs: Record<string, string> = {};
+  style: Record<string, string> = {};
+  dataset: Record<string, string> = {};
+  kids: FakeEl[] = [];
+  parent: FakeEl | null = null;
+  className = '';
+  id = '';
+  textContent = '';
+  title = '';
+  constructor(
+    public tag: string,
+    public ownerDocument: FakeDoc,
+  ) {}
+  setAttribute(k: string, v: string): void {
+    this.attrs[k] = v;
+  }
+  hasAttribute(k: string): boolean {
+    return k in this.attrs || (k === 'title' && this.title !== '');
+  }
+  append(...n: FakeEl[]): void {
+    for (const k of n) {
+      k.parent = this;
+      this.kids.push(k);
+    }
+  }
+  remove(): void {
+    if (this.parent) this.parent.kids = this.parent.kids.filter((k) => k !== this);
+    this.parent = null;
+  }
+  all(): FakeEl[] {
+    return [this, ...this.kids.flatMap((k) => k.all())];
+  }
+}
+class FakeDoc {
+  createElement(tag: string): FakeEl {
+    return new FakeEl(tag, this);
+  }
+}
+
+const card: FactCard = { id: 'f1', title: 'T', body: 'B', tag: 'best-idea' };
+
+function mount(c: FactCard = card): { parent: FakeEl; view: FactCardView; el: FakeEl } {
+  const parent = new FakeDoc().createElement('div');
+  const view = new FactCardView(parent as unknown as HTMLElement, c);
+  return { parent, view, el: view.element as unknown as FakeEl };
+}
+
+describe('FactCardView hint', () => {
+  it('shows the tier hint as visible text and sets no title tooltip', () => {
+    const { el } = mount();
+    const hint = el.all().find((n) => n.className === 'fact-card__hint');
+    expect(hint?.textContent).toBe(tagHint('best-idea'));
+    for (const n of el.all()) {
+      expect(n.title).toBe('');
+      expect(n.hasAttribute('title')).toBe(false);
+    }
+  });
+
+  it('gives each card a stable unique id and removes it on destroy', () => {
+    const one = mount();
+    const two = mount();
+    expect(one.el.id).not.toBe('');
+    expect(one.el.id).not.toBe(two.el.id);
+    one.view.destroy();
+    expect(one.parent.kids).toHaveLength(0);
+  });
+});
