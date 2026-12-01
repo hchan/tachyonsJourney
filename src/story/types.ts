@@ -36,6 +36,7 @@ export type MiniGameFamily =
   | 'timing-ring'
   | 'ratio-mixer'
   | 'follow-string'
+  | 'spin-pair'
   | 'placeholder';
 
 /** The five endings. `phase-transition` is canonical (ch12). */
@@ -85,6 +86,8 @@ export interface MiniGameSpec {
   readonly howToPlay: string;
   /** Shown after a failed attempt; kind, never shaming. */
   readonly hint: string;
+  /** A card the game may show mid-play. */
+  readonly tip?: FactCard;
 }
 
 /** One step in a chapter. Steps point at content by id; content lives in the Chapter. */
@@ -122,6 +125,8 @@ export interface Chapter {
   readonly beats: readonly StoryBeat[];
   readonly facts: readonly FactCard[];
   readonly miniGame: MiniGameSpec;
+  /** More mini-games a `minigame` step can name by id. */
+  readonly extraMiniGames?: readonly MiniGameSpec[];
   /** Optional art manifest; a chapter without art is valid. */
   readonly art?: ChapterArt;
 }

@@ -178,7 +178,15 @@ describe('Director', () => {
   });
 });
 
-const CUSTOM: Settings = { reducedMotion: true, textSize: 'huge', soundOn: true, musicOn: false, effectsOn: true, volume: 0.8, highContrast: true };
+const CUSTOM: Settings = {
+  reducedMotion: true,
+  textSize: 'huge',
+  soundOn: true,
+  musicOn: false,
+  effectsOn: true,
+  volume: 0.8,
+  highContrast: true,
+};
 const PLAYABLE = CHAPTERS.filter((c) => c.status !== 'placeholder' && c.steps.length > 0);
 
 function midGame(): SaveState {
@@ -245,7 +253,8 @@ describe('Director shell API', () => {
     const volumes: number[] = [];
     director.onSettingsChange((s) => volumes.push(s.volume));
     const before = storage.writes;
-    for (const v of [0.1, 0.2, 0.3, 0.4, 0.5]) director.updateSettings({ volume: v }, { persist: false });
+    for (const v of [0.1, 0.2, 0.3, 0.4, 0.5])
+      director.updateSettings({ volume: v }, { persist: false });
     expect(volumes).toEqual([0.1, 0.2, 0.3, 0.4, 0.5]);
     expect(director.state.settings.volume).toBe(0.5);
     expect(storage.writes).toBe(before);
@@ -438,7 +447,10 @@ describe('Director.startMiniGame (T-0276)', () => {
     const runner = fakeRunner();
     const director = new Director(CHAPTERS, runner, storage, {
       seed: () => 5,
-      miniGameScenes: { [(withGame.steps.find((x) => x.kind === 'minigame') as { miniGameId: string }).miniGameId]: SceneKey.MiniGame },
+      miniGameScenes: {
+        [(withGame.steps.find((x) => x.kind === 'minigame') as { miniGameId: string }).miniGameId]:
+          SceneKey.MiniGame,
+      },
     });
     expect(director.startMiniGame(withGame.id)).toBe(true);
     const { key, data } = runner.last();
@@ -459,8 +471,23 @@ describe('Director.startMiniGame (T-0276)', () => {
     const director = new Director(CHAPTERS, runner, memoryStorage());
     expect(director.startMiniGame('nope' as ChapterId)).toBe(false);
     expect(director.startMiniGame('ch10-the-runaway-galaxies')).toBe(false);
-    const none = CHAPTERS.find((c) => c.status !== 'placeholder' && !c.steps.some((x) => x.kind === 'minigame'));
+    const none = CHAPTERS.find(
+      (c) => c.status !== 'placeholder' && !c.steps.some((x) => x.kind === 'minigame'),
+    );
     if (none !== undefined) expect(director.startMiniGame(none.id)).toBe(false);
     expect(runner.calls).toEqual([]);
+  });
+
+  it('starts the mini-game named by the step, including an extra one', () => {
+    const base = PLAYABLE[0]!;
+    const extra = { ...base.miniGame, id: 'extra-game' };
+    const chapter = {
+      ...base,
+      extraMiniGames: [extra],
+      steps: [{ kind: 'minigame' as const, miniGameId: 'extra-game' }],
+    };
+    const runner = fakeRunner();
+    new Director([chapter], runner, memoryStorage()).begin();
+    expect((runner.last().data as DirectorMiniGameData).init.spec).toBe(extra);
   });
 });
