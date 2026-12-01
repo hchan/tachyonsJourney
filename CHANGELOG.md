@@ -92,3 +92,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - GPU config and redaction review fixes
 - Render-scale plugin
 - Stage frame for overlays
+- Mount remaining overlays in stage frame
