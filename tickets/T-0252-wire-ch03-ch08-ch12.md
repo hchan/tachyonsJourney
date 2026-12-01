@@ -2,7 +2,7 @@
 id: T-0252
 title: Wire ch03, ch08 and ch12 to real mini-game scenes
 kind: feature
-status: draft
+status: done
 chapter: none
 size: S
 model: sonnet

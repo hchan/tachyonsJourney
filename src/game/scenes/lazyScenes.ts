@@ -12,6 +12,8 @@ export const LAZY_SCENE_LOADERS: Readonly<Partial<Record<SceneKey, () => Promise
   [SceneKey.Zone]: async () => (await import('../minigames/zone/ZoneBandGame')).ZoneBandGame,
   [SceneKey.Timing]: async () => (await import('../minigames/timing/TimingRingGame')).TimingRingGame,
   [SceneKey.Ratio]: async () => (await import('../minigames/ratio/RatioMixerGame')).RatioMixerGame,
+  [SceneKey.Platformer]: async () => (await import('../minigames/platformer/PlatformerGame')).PlatformerGame,
+  [SceneKey.StringPath]: async () => (await import('../minigames/string/StringGame')).StringGame,
 };
 
 export interface LazySceneOptions {
