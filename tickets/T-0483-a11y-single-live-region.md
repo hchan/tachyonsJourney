@@ -2,7 +2,7 @@
 id: T-0483
 title: One aria-live region in spinpair and zone
 kind: task
-status: draft
+status: ready
 priority: medium
 chapter: all
 parent: T-0478
