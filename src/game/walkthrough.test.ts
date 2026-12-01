@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { SAVE_KEY, loadSave, type StorageLike } from '../src/core/save';
+import { SAVE_KEY, loadSave, type StorageLike } from '../core/save';
 import {
   Director,
   type DirectorMiniGameData,
   type EndingSceneData,
   type SceneRunner,
   type StepSceneData,
-} from '../src/game/Director';
-import { SceneKey } from '../src/game/scenes/keys';
-import { CHAPTERS } from '../src/story/chapters/index';
-import { CANONICAL_ENDING } from '../src/story/types';
+} from './Director';
+import { SceneKey } from './scenes/keys';
+import { CHAPTERS } from '../story/chapters/index';
+import { CANONICAL_ENDING } from '../story/types';
 
 function memoryStorage(): StorageLike {
   const map = new Map<string, string>();
