@@ -12,8 +12,8 @@ const STANDALONE_INIT: MiniGameInit = {
   spec: {
     id: 'ch09.game',
     family: 'ratio-mixer',
-    mission: "Mix gravity (a pull) and dark energy (a push) in Einstein's model until it balances.",
-    howToPlay: 'Mix the two forces in a 5 : 14 ratio of gravity to expansion.',
+    mission: 'Mix dark matter (a pull) and dark energy (a push) until the mix balances.',
+    howToPlay: 'Mix dark matter and dark energy in a 2 : 5 ratio.',
     hint: 'Add a little at a time and watch the balance. You can try again as often as you like.',
   },
   difficulty: 'normal',
@@ -43,6 +43,8 @@ export class RatioMixerGame extends MiniGameScene {
   private root: HTMLElement | null = null;
   private msg: HTMLElement | null = null;
   private counts: HTMLElement | null = null;
+  /** True while the shared miss panel is open: keys are ignored then. */
+  private panelOpen = false;
   private mixBtn: HTMLButtonElement | null = null;
   /** Counts, keys note and buttons: hidden while the shared miss panel covers the bottom. */
   private controls: HTMLElement | null = null;
@@ -55,6 +57,7 @@ export class RatioMixerGame extends MiniGameScene {
     super.init({ init: data?.init ?? STANDALONE_INIT, onFinish: data?.onFinish });
     this.mix = { matter: 0, energy: 0 };
     this.shown = { lean: 0 };
+    this.panelOpen = false;
   }
 
   protected build(): void {
@@ -74,31 +77,32 @@ export class RatioMixerGame extends MiniGameScene {
     for (const { key, run } of keys) kb?.on(key, run);
     this.onTeardown(() => {
       for (const { key, run } of keys) kb?.off(key, run);
-      this.gfx?.destroy();
+      if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
     });
   }
 
   protected resetAttempt(): void {
     this.mix = { matter: 0, energy: 0 };
+    this.panelOpen = false;
     if (this.controls) this.controls.hidden = false;
     this.say(this.miniInit.spec.howToPlay);
     this.refresh(false);
   }
 
   private change(kind: keyof Mix, delta: number): void {
-    if (this.isFinished) return;
+    if (this.isFinished || this.panelOpen) return;
     this.mix = adjust(this.mix, kind, delta);
     this.refresh(false);
   }
 
   private check(): void {
-    if (this.isFinished) return;
+    if (this.isFinished || this.panelOpen) return;
     const verdict = judge(this.mix, this.miniInit.difficulty);
     if (verdict === 'balanced') {
       this.say(
-        'It balances! In this game a mix of about 2 : 5 keeps the pull and the push even. ' +
-          'That is a game rule, not a measurement of the real universe.',
+        'It balances! In this game a 2 : 5 mix keeps the pull and the push even. ' +
+          'The real mix is close to 2 : 5 too (Planck, 2018), but the real universe is not balanced: the push is winning.',
       );
       this.win();
       this.setDisabled(true);
@@ -108,15 +112,16 @@ export class RatioMixerGame extends MiniGameScene {
       this.say(hintFor(verdict));
       return;
     }
-    this.say(`${hintFor(verdict)} Try again whenever you like.`);
+    this.say(hintFor(verdict));
     if (this.controls) this.controls.hidden = true;
+    this.panelOpen = true;
     this.missed();
   }
 
   /** Redraw the mini-universe and counts. Tweens the lean unless reduced motion. */
   private refresh(immediate: boolean): void {
     if (this.counts) {
-      this.counts.textContent = `Dark matter (pull): ${this.mix.matter}. Dark energy (push): ${this.mix.energy}. Most of each: ${MAX_TOKENS}.`;
+      this.counts.textContent = `Pull: ${this.mix.matter}. Push: ${this.mix.energy}. (Up to ${MAX_TOKENS} each.)`;
     }
     const target = lean(this.mix);
     this.tweens.killTweensOf(this.shown);
@@ -184,8 +189,7 @@ export class RatioMixerGame extends MiniGameScene {
     counts.style.cssText = 'margin:0 auto 6px;max-width:640px;';
     const keysNote = document.createElement('p');
     keysNote.style.cssText = 'margin:0 auto 6px;font-size:14px;';
-    keysNote.textContent =
-      'Keys: M or N = more or less dark matter. E or R = more or less dark energy. Enter = mix.';
+    keysNote.textContent = 'Keys: M and N change the pull. E and R change the push. Enter = mix.';
 
     const mk = (label: string, fn: () => void): HTMLButtonElement => {
       const b = document.createElement('button');

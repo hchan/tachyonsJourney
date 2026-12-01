@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { describe, it } from 'node:test';
+import { formatLint, formatReady, lintEntries, loadEntries, loadEntry, main, readyPack } from './tickets.ts';
+
+function mk(id: string, status: string, files: string[], depends: string[] = [], file = `${id}-x.md`) {
+  return loadEntry(file, `---\nid: ${id}\ntitle: t ${id}\nstatus: ${status}\ndepends: [${depends.join(', ')}]\nfiles: [${files.join(', ')}]\n---\nbody\n`);
+}
+const ids = (l: Array<{ id: string }>): string[] => l.map((e) => e.id);
+
+describe('tickets ready', () => {
+  it('needs all depends done and files present', () => {
+    const e = [mk('T-0001', 'done', []), mk('T-0002', 'ready', ['a.ts'], ['T-0001']), mk('T-0003', 'ready', ['b.ts'], ['T-0009']), mk('T-0004', 'ready', ['c.ts'], ['T-0005']), mk('T-0005', 'draft', []), mk('T-0006', 'ready', [])];
+    assert.deepEqual(ids(readyPack(e)), ['T-0002']);
+  });
+  it('skips overlap with in-progress, review and worktree diffs', () => {
+    const e = [mk('T-0001', 'in-progress', ['src/a/**']), mk('T-0002', 'review', ['b.ts']), mk('T-0003', 'ready', ['src/a/x.ts']), mk('T-0004', 'ready', ['b.ts']), mk('T-0005', 'ready', ['w.ts']), mk('T-0006', 'ready', ['ok.ts'])];
+    assert.deepEqual(ids(readyPack(e, { busyPaths: ['w.ts'] })), ['T-0006']);
+  });
+  it('packs greedily, lowest id first, file-disjoint, within max', () => {
+    const e = [mk('T-0003', 'ready', ['a.ts']), mk('T-0001', 'ready', ['src/**']), mk('T-0002', 'ready', ['src/x.ts']), mk('T-0004', 'ready', ['z.ts']), mk('T-0005', 'ready', ['y.ts'])];
+    assert.deepEqual(ids(readyPack(e)), ['T-0001', 'T-0003', 'T-0004', 'T-0005']);
+    assert.deepEqual(ids(readyPack(e, { max: 2 })), ['T-0001', 'T-0003']);
+  });
+  it('allows one writer per shared file, also via globs and busy tickets', () => {
+    const e = [mk('T-0001', 'ready', ['CLAUDE.md', 'a.ts']), mk('T-0002', 'ready', ['src/game/*.ts']), mk('T-0003', 'ready', ['src/game/Director.ts']), mk('T-0004', 'ready', ['package.json']), mk('T-0005', 'ready', ['tsconfig.app.json'])];
+    assert.deepEqual(ids(readyPack(e)), ['T-0001', 'T-0002', 'T-0004', 'T-0005']);
+    const busy = [mk('T-0009', 'in-progress', ['package.json']), mk('T-0010', 'ready', ['package.json'])];
+    assert.deepEqual(ids(readyPack(busy)), []);
+  });
+  it('formats one line per ticket', () => {
+    assert.deepEqual(formatReady([mk('T-0001', 'ready', ['a.ts', 'b.ts'])]), ['T-0001 t T-0001 [a.ts, b.ts]']);
+  });
+});
+
+describe('tickets lint', () => {
+  const run = (e: ReturnType<typeof mk>[]): string[] => formatLint(e, lintEntries(e));
+  it('flags ready without files', () => {
+    assert.deepEqual(run([mk('T-0001', 'ready', [])]), ['T-0001-x.md: ready without files:']);
+  });
+  it('flags unknown depends', () => {
+    assert.deepEqual(run([mk('T-0001', 'draft', [], ['T-0042'])]), ['T-0001-x.md: unknown depends: T-0042']);
+  });
+  it('flags cycles on every member', () => {
+    const l = run([mk('T-0001', 'draft', [], ['T-0002']), mk('T-0002', 'draft', [], ['T-0003']), mk('T-0003', 'draft', [], ['T-0001']), mk('T-0004', 'draft', [], ['T-0001'])]);
+    assert.equal(l.length, 3);
+    assert.ok(l.every((x) => x.endsWith('depends cycle')));
+  });
+  it('flags duplicate ids', () => {
+    const l = run([mk('T-0001', 'done', [], [], 'T-0001-a.md'), mk('T-0001', 'done', [], [], 'T-0001-b.md')]);
+    assert.equal(l.length, 2);
+    assert.match(l[0] ?? '', /duplicate id T-0001/);
+  });
+  it('flags leftover T-new files', () => {
+    assert.deepEqual(run([mk('T-new', 'draft', [], [], 'T-new-foo.md')]), ['T-new-foo.md: leftover T-new file: needs a real id']);
+  });
+  it('flags drafts whose depends are all done, one line with several problems', () => {
+    assert.deepEqual(run([mk('T-0001', 'done', []), mk('T-0002', 'draft', [], ['T-0001']), mk('T-0003', 'draft', [], ['T-0002'])]), ['T-0002-x.md: draft whose depends are all done: could be ready']);
+    const l = run([mk('T-0001', 'ready', [], ['T-0042'])]);
+    assert.equal(l.length, 1);
+    assert.match(l[0] ?? '', /ready without files:; unknown depends/);
+  });
+  it('reports a clean set as nothing', () => {
+    assert.deepEqual(run([mk('T-0001', 'done', []), mk('T-0002', 'ready', ['a.ts'], ['T-0001'])]), []);
+  });
+});
+
+describe('tickets cli', () => {
+  it('reads a fixture directory and exits 0', () => {
+    const base = join(homedir(), '.scratch');
+    mkdirSync(base, { recursive: true });
+    const root = mkdtempSync(join(base, 'tickets-fixture-'));
+    try {
+      mkdirSync(join(root, 'tickets'));
+      writeFileSync(join(root, 'tickets', 'T-0001-a.md'), '---\nid: T-0001\ntitle: A\nstatus: done\ndepends: []\nfiles: []\n---\n');
+      writeFileSync(join(root, 'tickets', 'T-0002-b.md'), '---\nid: T-0002\ntitle: B\nstatus: ready\ndepends: [T-0001]\nfiles: [b.ts]\n---\n');
+      writeFileSync(join(root, 'tickets', 'README.md'), 'not a ticket');
+      assert.equal(loadEntries(join(root, 'tickets')).length, 2);
+      assert.equal(main(['lint'], root), 0);
+      assert.equal(main(['ready', '--max', '1'], root), 0);
+      assert.equal(main(['ready', '--max', 'x'], root), 2);
+      assert.equal(main(['nope'], root), 2);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

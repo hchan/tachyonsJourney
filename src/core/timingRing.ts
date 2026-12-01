@@ -69,6 +69,6 @@ export function tap(state: TimingState, tMs: number, difficulty: Difficulty = 'n
 
 export function hintFor(state: TimingState, tMs: number): string {
   return offsetFromFar(tMs) < 0
-    ? 'A little early. Wait for the furthest point of the oval.'
-    : 'A little late. Tap a touch sooner, just as Tachyon reaches the furthest point.';
+    ? 'A little early. Wait till Tachyon is as far out as he goes.'
+    : 'A little late. Tap a touch sooner, just as Tachyon is as far out as he goes.';
 }
