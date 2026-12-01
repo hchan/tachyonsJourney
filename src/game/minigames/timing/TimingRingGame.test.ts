@@ -4,7 +4,8 @@ import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
-const { TimingRingGame } = await import('./TimingRingGame');
+const { TimingRingGame, WIN_LINE } = await import('./TimingRingGame');
+const { ch06 } = await import('../../../story/chapters/ch06-circle-of-life');
 
 const spec: MiniGameSpec = {
   id: 'ch09.game',
@@ -65,5 +66,19 @@ describe('TimingRingGame attempt panel', () => {
     h.click(h.panelButton('Retry'));
     forceMiss(h);
     expect(h.cues).toEqual(['fail', 'fail']);
+  });
+});
+
+describe('ch06 horizon wording', () => {
+  it('win line matches the far-point tap, and the how-to-play is unambiguous', () => {
+    expect(WIN_LINE).toBe('Tachyon swung free, well away from the horizon! Phew ...');
+    const g = ch06.miniGame;
+    expect(g.howToPlay).toBe(
+      'Tachyon circles on an oval path. When he is as far out as he goes, tap to swing free.',
+    );
+    expect(g.mission).toContain('the edge of no return');
+    const fact = ch06.facts.find((f) => f.id === 'ch06.fact.black-hole');
+    expect(fact?.body).toContain('event horizon');
+    expect(fact?.tag).toBe('established');
   });
 });

@@ -14,6 +14,9 @@ import { MiniGameScene, type MiniGameSceneData } from '../MiniGameScene';
 
 export const TIMING_SCENE_KEY = 'minigame-timing';
 
+/** Said on the winning tap, which happens at the far point of the orbit. */
+export const WIN_LINE = 'Tachyon swung free, well away from the horizon! Phew ...';
+
 const CENTRE = { x: 640, y: 360 };
 const RX = 300;
 const RY = 150;
@@ -96,7 +99,7 @@ export class TimingRingGame extends MiniGameScene {
     this.ring?.setRadius(this.ringRadius());
     if (this.state.status === 'escaped') {
       this.flash();
-      this.say('You swung free, just before the horizon!');
+      this.say(WIN_LINE);
       this.win();
       return;
     }
