@@ -2,12 +2,12 @@
 id: T-0274
 title: Phaser vendor chunk and size check in the gate
 kind: ci
-status: draft
+status: done
 chapter: none
 size: S
 model: sonnet
 depends: [T-0094, T-0232]
-files: [vite.config.ts, package.json]
+files: [vite.config.ts, package.json, tools/ci/size-check.ts, tools/ci/size-check.test.ts, docs/BUNDLE-SIZE.md]
 ---
 
 ## Goal
