@@ -34,7 +34,7 @@ Body sections: Goal, Acceptance (each item a test that fails without the change,
 | `ready` | Main-session only, once scoped and `files` is listed |
 | `in-progress` | The builder that takes it |
 | `review` | The builder, after its commit |
-| `done` | Main-session only, after merge to local `master` and a green post-merge check |
+| `done` | Set by landing (`merge.ts --ticket`) in the merge commit, never by a builder; confirmed by a green post-merge check |
 
 ## Sizes
 
@@ -46,7 +46,26 @@ Body sections: Goal, Acceptance (each item a test that fails without the change,
 
 ## Follow-ups
 
-A builder never invents an id. Follow-up work is filed as `tickets/T-new-<slug>.md` with `id: T-new`, and listed in the builder's report. Main-session numbers it at merge, renames the file and sets its status. The `files` list may name a shared file only if the ticket truly needs it.
+A builder never invents an id. Follow-up work is filed as `tickets/T-new-<slug>.md` with `id: T-new` (status `draft`), committed on the builder's branch and listed in the builder's report. Landing numbers it: `node tools/ci/merge.ts <branch> --ticket T-NNNN` renames each added `T-new-*.md` to the next free id and rewrites its `id:`. Builders do not set `done` or renumber anything by hand. The `files` list may name a shared file only if the ticket truly needs it.
+
+## Landing a ticket
+
+`node tools/ci/merge.ts <branch> --ticket T-NNNN` does the bookkeeping inside the one merge commit `Merge <what> (T-NNNN)`:
+
+- sets the ticket's `status: done`;
+- appends the CHANGELOG line (the branch's `Changelog:` commit-body line, else the ticket title);
+- renumbers every `tickets/T-new-*.md` the branch added.
+
+It refuses a ticket whose merge was reverted and not yet undone. Run `corepack pnpm check:post-merge` afterwards. A `land.ts` wrapper around these steps is `(planned)`, T-0279, as are any new `package.json` script names for it, T-0282.
+
+## Tools
+
+| Tool | Use |
+|---|---|
+| `node tools/ci/tickets.ts ready [--max 20]` | Lists ready tickets whose `depends` are done and whose `files` do not overlap in-progress or review tickets or unmerged worktree diffs; packed file-disjoint, one writer per shared file. Read-only |
+| `node tools/ci/tickets.ts lint` | One line per problem ticket. Read-only; exits 0 |
+| `tools/ci/ticketfiles.ts` | Library used by the others: front-matter parsing, `setStatus`, `nextId`, `renameNew`, file-list overlap |
+| `node tools/ci/prune.ts [--apply]` | Lists worktrees whose branch is merged and clean; `--apply` removes them (never forced) |
 
 ## Writing a good ticket
 
