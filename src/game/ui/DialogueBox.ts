@@ -1,167 +1,181 @@
 import type { StoryLine } from '../../story/types';
-import { READABLE_STACK } from './fonts';
+import { bodyFontStack, displayFontStack } from './fonts';
 
-export type TextSize = 'normal' | 'large' | 'huge';
-export const TEXT_SIZE_PX: Record<TextSize, number> = { normal: 22, large: 28, huge: 36 };
-
-/** Characters to show after `elapsedMs`. Reduced motion shows everything at once. */
-export function visibleChars(
-  total: number,
-  elapsedMs: number,
-  charsPerSecond: number,
-  reducedMotion: boolean,
-): number {
-  if (reducedMotion || charsPerSecond <= 0) return total;
-  return Math.max(0, Math.min(total, Math.floor((elapsedMs / 1000) * charsPerSecond)));
+export interface DialogueOptions {
+  reducedMotion: boolean;
+  /** Text size multiplier from the settings (1 = normal). */
+  textScale?: number;
+  /** Typewriter speed. */
+  charsPerSecond?: number;
+  /** If set, advance by itself this many ms after a line is fully shown. */
+  autoAdvanceMs?: number;
+  /** Called when the player advances past the last line. */
+  onDone: () => void;
 }
 
-/** Keys that advance the dialogue. */
-export function isAdvanceKey(key: string): boolean {
-  return key === 'Enter' || key === ' ' || key === 'Spacebar' || key === 'ArrowRight';
-}
-
-export interface DialogueBoxOptions {
-  readonly parent: HTMLElement;
-  readonly lines: readonly StoryLine[];
-  readonly onDone: () => void;
-  readonly reducedMotion?: boolean;
-  readonly size?: TextSize;
-  readonly charsPerSecond?: number;
-  /** Speaker display names by id; falls back to the id. */
-  readonly speakerNames?: Readonly<Record<string, string>>;
+/** How many characters are visible after `elapsedMs`. Reduced motion shows everything at once. */
+export function visibleChars(total: number, elapsedMs: number, cps: number, reducedMotion: boolean): number {
+  if (reducedMotion || cps <= 0) return total;
+  return Math.min(total, Math.max(0, Math.floor((elapsedMs / 1000) * cps)));
 }
 
 /**
- * DOM dialogue: one line at a time in an aria-live region. Tap or press
- * Enter/Space/Right to finish the reveal, then to advance. Typewriter reveal is
- * visual only; the full line is always in the accessible text.
+ * DOM dialogue box. The full line sits in an aria-live region at once (screen readers do not
+ * hear the typewriter); the animated copy is aria-hidden. Tap, Enter or Space first completes
+ * the line, then advances.
  */
 export class DialogueBox {
-  readonly root: HTMLElement;
+  readonly element: HTMLElement;
   private readonly speakerEl: HTMLElement;
-  private readonly textEl: HTMLElement;
-  private readonly full: HTMLElement;
-  private index = 0;
-  private revealed = 0;
-  private timer: ReturnType<typeof setInterval> | undefined;
-  private startedAt = 0;
-  private destroyed = false;
-  private readonly reduced: boolean;
+  private readonly liveEl: HTMLElement;
+  private readonly visualEl: HTMLElement;
+  private readonly doc: Document;
   private readonly cps: number;
+  private lines: readonly StoryLine[] = [];
+  private index = 0;
+  private shown = 0;
+  private startedAt = 0;
+  private timer: ReturnType<typeof setInterval> | undefined;
+  private autoTimer: ReturnType<typeof setTimeout> | undefined;
+  private destroyed = false;
 
-  constructor(private readonly opts: DialogueBoxOptions) {
-    const doc = opts.parent.ownerDocument;
-    this.reduced = opts.reducedMotion ?? false;
+  constructor(
+    private readonly parent: HTMLElement,
+    private readonly opts: DialogueOptions,
+  ) {
+    this.doc = parent.ownerDocument;
     this.cps = opts.charsPerSecond ?? 40;
-    this.root = doc.createElement('div');
-    this.root.setAttribute('role', 'dialog');
-    this.root.setAttribute('aria-label', 'Story');
-    this.root.tabIndex = 0;
-    Object.assign(this.root.style, {
-      fontFamily: READABLE_STACK,
-      fontSize: `${TEXT_SIZE_PX[opts.size ?? 'large']}px`,
-      lineHeight: '1.4',
-    });
-    this.speakerEl = doc.createElement('strong');
-    this.textEl = doc.createElement('p');
-    this.textEl.setAttribute('aria-hidden', 'true');
-    this.full = doc.createElement('p');
-    this.full.setAttribute('aria-live', 'polite');
-    this.full.setAttribute('role', 'status');
-    Object.assign(this.full.style, {
+    const el = this.doc.createElement('div');
+    el.className = 'dialogue-box';
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', 'Dialogue. Press Enter or Space, or tap, to continue.');
+    el.style.fontFamily = bodyFontStack();
+    el.style.fontSize = `${(opts.textScale ?? 1) * 1.25}rem`;
+
+    this.speakerEl = this.doc.createElement('div');
+    this.speakerEl.className = 'dialogue-box__speaker';
+    this.speakerEl.style.fontFamily = displayFontStack();
+
+    this.liveEl = this.doc.createElement('div');
+    this.liveEl.className = 'dialogue-box__live';
+    this.liveEl.setAttribute('aria-live', 'polite');
+    Object.assign(this.liveEl.style, {
       position: 'absolute',
       width: '1px',
       height: '1px',
       overflow: 'hidden',
       clip: 'rect(0 0 0 0)',
     });
-    this.root.append(this.speakerEl, this.textEl, this.full);
-    this.root.addEventListener('click', this.onClick);
-    this.root.addEventListener('keydown', this.onKey);
-    opts.parent.appendChild(this.root);
-    if (opts.lines.length === 0) {
-      queueMicrotask(() => this.finish());
-    } else {
-      this.showLine();
-      this.root.focus();
+
+    this.visualEl = this.doc.createElement('div');
+    this.visualEl.className = 'dialogue-box__text';
+    this.visualEl.setAttribute('aria-hidden', 'true');
+
+    el.append(this.speakerEl, this.liveEl, this.visualEl);
+    el.addEventListener('click', this.onAdvance);
+    el.addEventListener('keydown', this.onKey);
+    parent.append(el);
+    this.element = el;
+  }
+
+  /** Show a run of lines from the first one. An empty run finishes at once. */
+  show(lines: readonly StoryLine[]): void {
+    this.lines = lines;
+    this.index = 0;
+    if (lines.length === 0) {
+      this.opts.onDone();
+      return;
     }
+    this.beginLine();
+    this.element.focus();
   }
 
-  private get line(): StoryLine {
-    return this.opts.lines[this.index] as StoryLine;
+  private get line(): StoryLine | undefined {
+    return this.lines[this.index];
   }
 
-  private showLine(): void {
-    this.stopTimer();
+  private beginLine(): void {
     const line = this.line;
-    this.speakerEl.textContent = this.opts.speakerNames?.[line.speaker] ?? line.speaker;
-    this.full.textContent = line.text;
-    this.startedAt = Date.now();
-    this.revealed = visibleChars(line.text.length, 0, this.cps, this.reduced);
-    this.render();
-    if (this.revealed < line.text.length) {
-      this.timer = setInterval(() => this.tick(), 50);
+    if (!line) return;
+    this.clearTimers();
+    this.speakerEl.textContent = line.speaker;
+    this.liveEl.textContent = `${line.speaker}: ${line.text}`;
+    this.startedAt = performance.now();
+    this.shown = 0;
+    if (this.opts.reducedMotion) {
+      this.finishLine();
+      return;
     }
+    this.render();
+    this.timer = setInterval(() => this.tick(), 30);
   }
 
   private tick(): void {
-    this.revealed = visibleChars(
-      this.line.text.length,
-      Date.now() - this.startedAt,
-      this.cps,
-      this.reduced,
-    );
+    const line = this.line;
+    if (!line) return;
+    this.shown = visibleChars(line.text.length, performance.now() - this.startedAt, this.cps, false);
     this.render();
-    if (this.revealed >= this.line.text.length) this.stopTimer();
+    if (this.shown >= line.text.length) this.finishLine();
   }
 
   private render(): void {
-    this.textEl.textContent = this.line.text.slice(0, this.revealed);
+    this.visualEl.textContent = (this.line?.text ?? '').slice(0, this.shown);
   }
 
-  private stopTimer(): void {
+  private finishLine(): void {
     if (this.timer !== undefined) clearInterval(this.timer);
     this.timer = undefined;
+    this.shown = this.line?.text.length ?? 0;
+    this.render();
+    const ms = this.opts.autoAdvanceMs;
+    if (ms !== undefined && ms > 0) {
+      this.autoTimer = setTimeout(() => this.next(), ms);
+    }
   }
 
-  /** Finish the reveal, or move to the next line, or finish the beat. */
-  advance(): void {
+  private next(): void {
     if (this.destroyed) return;
-    if (this.revealed < this.line.text.length) {
-      this.stopTimer();
-      this.revealed = this.line.text.length;
-      this.render();
+    this.index += 1;
+    if (this.index >= this.lines.length) {
+      this.clearTimers();
+      this.opts.onDone();
       return;
     }
-    if (this.index + 1 < this.opts.lines.length) {
-      this.index += 1;
-      this.showLine();
+    this.beginLine();
+  }
+
+  private readonly onAdvance = (): void => {
+    const line = this.line;
+    if (!line) return;
+    if (this.shown < line.text.length) {
+      this.finishLine();
       return;
     }
-    this.finish();
-  }
+    if (this.autoTimer !== undefined) clearTimeout(this.autoTimer);
+    this.autoTimer = undefined;
+    this.next();
+  };
 
-  private finish(): void {
-    if (this.destroyed) return;
-    this.destroy();
-    this.opts.onDone();
-  }
-
-  private readonly onClick = (): void => this.advance();
   private readonly onKey = (e: KeyboardEvent): void => {
-    if (isAdvanceKey(e.key)) {
+    if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      this.advance();
+      this.onAdvance();
     }
   };
 
-  /** Removes the node, timer and listeners. Safe to call twice. */
+  private clearTimers(): void {
+    if (this.timer !== undefined) clearInterval(this.timer);
+    if (this.autoTimer !== undefined) clearTimeout(this.autoTimer);
+    this.timer = undefined;
+    this.autoTimer = undefined;
+  }
+
   destroy(): void {
-    if (this.destroyed) return;
     this.destroyed = true;
-    this.stopTimer();
-    this.root.removeEventListener('click', this.onClick);
-    this.root.removeEventListener('keydown', this.onKey);
-    this.root.remove();
+    this.clearTimers();
+    this.element.removeEventListener('click', this.onAdvance);
+    this.element.removeEventListener('keydown', this.onKey);
+    this.element.remove();
   }
 }

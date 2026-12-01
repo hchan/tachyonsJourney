@@ -1,40 +1,60 @@
 import type { FactCard, FactTag } from '../../story/types';
-import { READABLE_STACK } from './fonts';
+import { bodyFontStack, displayFontStack } from './fonts';
 
-/** Visible labels for the science tiers (.claude/rules/content-science.md). */
-export const FACT_TAG_LABELS: Record<FactTag, string> = {
+const TAG_LABELS: Record<FactTag, string> = {
   established: 'Established',
-  'best-idea': 'Best idea so far',
-  'what-if': 'What if...?',
+  'best-idea': 'Best idea',
+  'what-if': 'What if',
 };
 
-export function factTagLabel(tag: FactTag): string {
-  return FACT_TAG_LABELS[tag];
+const TAG_HINTS: Record<FactTag, string> = {
+  established: 'Scientists have tested this many times.',
+  'best-idea': 'The best explanation we have so far.',
+  'what-if': 'An imaginative question, not a known fact.',
+};
+
+/** Visible tier label for a fact tag (content-science rule). */
+export function tagLabel(tag: FactTag): string {
+  return TAG_LABELS[tag];
 }
 
-/** DOM card: tag label, title, body. Screen readers get it as an article. */
-export class FactCardView {
-  readonly root: HTMLElement;
+/** One short kid-friendly sentence explaining the tier. */
+export function tagHint(tag: FactTag): string {
+  return TAG_HINTS[tag];
+}
 
-  constructor(parent: HTMLElement, fact: FactCard) {
+/** DOM card showing a fact's title, body and its visible tier label. */
+export class FactCardView {
+  readonly element: HTMLElement;
+
+  constructor(parent: HTMLElement, card: FactCard) {
     const doc = parent.ownerDocument;
-    this.root = doc.createElement('article');
-    this.root.setAttribute('aria-label', fact.title);
-    this.root.dataset.tag = fact.tag;
-    this.root.style.fontFamily = READABLE_STACK;
-    this.root.style.fontSize = '22px';
-    const label = doc.createElement('span');
-    label.className = 'fact-tag';
-    label.textContent = factTagLabel(fact.tag);
-    const title = doc.createElement('h3');
-    title.textContent = fact.title;
+    const el = doc.createElement('article');
+    el.className = `fact-card fact-card--${card.tag}`;
+    el.dataset.factId = card.id;
+    el.setAttribute('aria-label', `${tagLabel(card.tag)}: ${card.title}`);
+    el.style.fontFamily = bodyFontStack();
+
+    const label = doc.createElement('p');
+    label.className = 'fact-card__tag';
+    label.textContent = tagLabel(card.tag);
+    label.title = tagHint(card.tag);
+
+    const title = doc.createElement('h2');
+    title.className = 'fact-card__title';
+    title.textContent = card.title;
+    title.style.fontFamily = displayFontStack();
+
     const body = doc.createElement('p');
-    body.textContent = fact.body;
-    this.root.append(label, title, body);
-    parent.appendChild(this.root);
+    body.className = 'fact-card__body';
+    body.textContent = card.body;
+
+    el.append(label, title, body);
+    parent.append(el);
+    this.element = el;
   }
 
   destroy(): void {
-    this.root.remove();
+    this.element.remove();
   }
 }
