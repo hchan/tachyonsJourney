@@ -4,7 +4,7 @@ import { hasProgress, loadSave, type StorageLike } from '../../core/save';
 import type { ChapterId, SaveState, Settings } from '../../story/types';
 import { mulberry32 } from '../../core/rng';
 import { resolveReducedMotion } from '../../core/settings';
-import { getThreeHost } from '../../three/ThreeHost';
+import { getThreeHost, type ThreeHost } from '../../three/ThreeHost';
 import { PlanetStage } from '../../three/stages/PlanetStage';
 import { openChapterSelect } from '../ui/ChapterSelectPanel';
 import { openCreditsPanel } from '../ui/CreditsPanel';
@@ -348,6 +348,7 @@ export class TitleScene extends Phaser.Scene {
   private heading?: HTMLElement;
   private pulse?: Phaser.Tweens.Tween;
   private stage?: PlanetStage;
+  private host?: ThreeHost;
   private reduced = false;
   private osReduced = false;
   private stopOsWatch?: () => void;
@@ -389,6 +390,7 @@ export class TitleScene extends Phaser.Scene {
     this.startPulse(reduced);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
+    this.events.once(Phaser.Scenes.Events.DESTROY, this.teardown, this);
     void this.mountBackdrop();
   }
 
@@ -401,6 +403,7 @@ export class TitleScene extends Phaser.Scene {
       if (!this.alive || gen !== this.generation) return;
       stage = new PlanetStage(host.three, { reducedMotion: this.reduced });
       this.stage = stage;
+      this.host = host;
       host.mountForScene(this.events, stage);
     } catch {
       if (stage) {
@@ -487,11 +490,18 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private teardown(): void {
+    // Whichever of SHUTDOWN or DESTROY fires first, drop the other so it cannot run later.
+    this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
+    this.events.off(Phaser.Scenes.Events.DESTROY, this.teardown, this);
     this.alive = false;
     this.generation++;
     this.stopOsWatch?.();
     this.stopOsWatch = undefined;
+    // SHUTDOWN also unmounts through the host's own hook; DESTROY has none, so unmount here
+    // (safe to repeat: it hides the canvas and disposes the stage once).
+    if (this.stage) this.host?.unmount(this.stage);
     this.stage = undefined;
+    this.host = undefined;
     this.pulse?.remove();
     this.pulse = undefined;
     this.stars?.destroy();

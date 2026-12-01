@@ -2,7 +2,7 @@
 id: T-0309
 title: Title backdrop memory test through the real scene; teardown on DESTROY
 kind: test
-status: ready
+status: done
 chapter: none
 parent: T-0300
 size: S
