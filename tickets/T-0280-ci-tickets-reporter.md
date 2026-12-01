@@ -2,7 +2,7 @@
 id: T-0280
 title: tickets ready and lint reporter
 kind: ci
-status: draft
+status: review
 chapter: none
 parent: none
 size: S
