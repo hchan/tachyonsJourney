@@ -42,7 +42,7 @@ export const ENDINGS: Readonly<Record<EndingId, Ending>> = {
       'The universe kept stretching, and the stars glowed softly, one by one, until they rested.',
       'Tachyon drifted through the quiet and remembered every friend.',
     ],
-    note: "A slow Big Freeze is scientists' best guess today. This ending is a what-if, and nobody knows for sure.",
+    note: 'Scientists think a slow Big Freeze is the most likely ending. Still, this story is a what-if, and nobody knows for sure.',
   },
   'big-crunch': {
     id: 'big-crunch',
@@ -61,7 +61,7 @@ export const ENDINGS: Readonly<Record<EndingId, Ending>> = {
     status: 'draft',
     tag: 'what-if',
     lines: [
-      'In this what-if, space stretched faster and faster, and the galaxies drifted far apart.',
+      'In this what-if, space stretched faster and faster until even galaxies and stars gently came apart.',
       'Tachyon waved to them all and kept on exploring.',
     ],
     note: 'A what-if. It is only one idea among many.',

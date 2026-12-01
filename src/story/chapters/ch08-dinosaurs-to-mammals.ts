@@ -41,7 +41,7 @@ export const ch08: Chapter = {
         {
           id: 'ch08.intro.4',
           speaker: 'narrator',
-          text: 'It took a very long time. Much later, our own kind appeared: Homo sapiens.',
+          text: 'It took a very, very long time ... but it was worth the wait. Much later, our own kind appeared: Homo sapiens.',
         },
         {
           id: 'ch08.intro.5',

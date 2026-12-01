@@ -280,3 +280,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a playtest and QA runbook covering the browser suites, safety rules, baselines, a phone device pass and a kid playtest script. (T-0227)
 - ci:dispatch can now dispatch a ticket file that is already committed on master, skipping the copy and the empty ticket commit, and refuses done tickets. (T-0390)
 - The wormhole finale now switches to the calm frame and short fade if reduced motion is turned on while it plays. (T-0389)
+- Story wording is clearer and more accurate: no asteroids at the Big Bang, a bridge from the first stars to the younger star, a distinct Big Rip, and Einstein's era fixed. (T-0388)

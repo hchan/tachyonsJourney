@@ -38,7 +38,7 @@ describe('ch11 science', () => {
     const text = ch11.beats.flatMap((b) => b.lines.map((l) => l.text)).join(' ');
     expect(text).toContain('In 1998, astronomers found');
     const tach = ch11.facts.find((f) => f.id === 'ch11.fact.faster-than-light');
-    expect(tach?.body).toContain('Nothing we know of goes faster than light');
+    expect(tach?.body).toContain('As far as we know, nothing can travel faster than light');
     expect(tach?.body).not.toContain('made-up');
     expect(ch11.miniGame?.mission).toContain('very distant star');
   });
