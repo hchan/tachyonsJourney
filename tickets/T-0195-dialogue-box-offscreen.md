@@ -2,7 +2,7 @@
 id: T-0195
 title: Dialogue box sits below the visible screen
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 size: S
