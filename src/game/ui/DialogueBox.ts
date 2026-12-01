@@ -21,6 +21,17 @@ export function visibleChars(total: number, elapsedMs: number, cps: number, redu
   return Math.min(total, Math.max(0, Math.floor((elapsedMs / 1000) * cps)));
 }
 
+let hintCounter = 0;
+
+/** Visually hidden but still read by screen readers. */
+const HIDDEN_STYLE = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+};
+
 /**
  * DOM dialogue box. The full line sits in an aria-live region at once (screen readers do not
  * hear the typewriter); the animated copy is aria-hidden. Tap, Enter or Space first completes
@@ -30,6 +41,7 @@ export class DialogueBox {
   readonly element: HTMLElement;
   private readonly speakerEl: HTMLElement;
   private readonly liveEl: HTMLElement;
+  private readonly hintEl: HTMLElement;
   private readonly visualEl: HTMLElement;
   private readonly doc: Document;
   private readonly cps: number;
@@ -40,6 +52,7 @@ export class DialogueBox {
   private timer: ReturnType<typeof setInterval> | undefined;
   private autoTimer: ReturnType<typeof setTimeout> | undefined;
   private destroyed = false;
+  private reducedMotion: boolean;
 
   constructor(
     private readonly parent: HTMLElement,
@@ -47,11 +60,15 @@ export class DialogueBox {
   ) {
     this.doc = parent.ownerDocument;
     this.cps = opts.charsPerSecond ?? 40;
+    this.reducedMotion = opts.reducedMotion;
     const el = this.doc.createElement('div');
     el.className = 'dialogue-box';
     el.tabIndex = 0;
     el.setAttribute('role', 'button');
-    el.setAttribute('aria-label', 'Dialogue. Press Enter or Space, or tap, to continue.');
+    // Short name; the instruction lives in a hidden element so the line text is not hidden by the label.
+    el.setAttribute('aria-label', 'Dialogue');
+    const hintId = `dialogue-box-hint-${(hintCounter += 1)}`;
+    el.setAttribute('aria-describedby', hintId);
     el.style.fontFamily = bodyFontStack();
     // Size follows --ui-scale, which tracks the canvas box (docs/UI-SCALE.md).
     el.style.fontSize = uiFont((opts.textScale ?? 1) * 1.25);
@@ -81,22 +98,23 @@ export class DialogueBox {
     this.liveEl = this.doc.createElement('div');
     this.liveEl.className = 'dialogue-box__live';
     this.liveEl.setAttribute('aria-live', 'polite');
-    Object.assign(this.liveEl.style, {
-      position: 'absolute',
-      width: '1px',
-      height: '1px',
-      overflow: 'hidden',
-      clip: 'rect(0 0 0 0)',
-    });
+    Object.assign(this.liveEl.style, HIDDEN_STYLE);
+
+    this.hintEl = this.doc.createElement('div');
+    this.hintEl.className = 'dialogue-box__hint';
+    this.hintEl.setAttribute('id', hintId);
+    this.hintEl.textContent = 'Press Enter or Space, or tap, to continue.';
+    Object.assign(this.hintEl.style, HIDDEN_STYLE);
 
     this.visualEl = this.doc.createElement('div');
     this.visualEl.className = 'dialogue-box__text';
     this.visualEl.setAttribute('aria-hidden', 'true');
 
-    el.append(this.speakerEl, this.liveEl, this.visualEl);
+    el.append(this.speakerEl, this.visualEl);
     el.addEventListener('click', this.onAdvance);
     el.addEventListener('keydown', this.onKey);
-    parent.append(el);
+    // The live region is a sibling, not a child: screen readers flatten a button's children.
+    parent.append(el, this.liveEl, this.hintEl);
     this.element = el;
   }
 
@@ -110,6 +128,13 @@ export class DialogueBox {
     }
     this.beginLine();
     this.element.focus();
+  }
+
+  /** Turn reduced motion on or off. Turning it on finishes a typing line at once. */
+  setReducedMotion(on: boolean): void {
+    this.reducedMotion = on;
+    const line = this.line;
+    if (on && line && this.timer !== undefined) this.finishLine();
   }
 
   private get line(): StoryLine | undefined {
@@ -126,7 +151,7 @@ export class DialogueBox {
     this.liveEl.textContent = name === null ? line.text : `${name}: ${line.text}`;
     this.startedAt = performance.now();
     this.shown = 0;
-    if (this.opts.reducedMotion) {
+    if (this.reducedMotion) {
       this.finishLine();
       return;
     }
@@ -200,5 +225,7 @@ export class DialogueBox {
     this.element.removeEventListener('click', this.onAdvance);
     this.element.removeEventListener('keydown', this.onKey);
     this.element.remove();
+    this.liveEl.remove();
+    this.hintEl.remove();
   }
 }
