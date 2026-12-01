@@ -16,15 +16,11 @@ import { chromeArgs, GPU_ENV } from './chrome-flags.ts';
 import type { ChromeHandle } from './chrome.ts';
 
 export type RemoteChromeCode =
-  | 'PC_BUSY'
-  | 'QUIET_HOURS'
-  | 'UNREACHABLE'
-  | 'TIMEOUT'
-  | 'CHROME_FAILED';
+  'PC_BUSY' | 'QUIET_HOURS' | 'UNREACHABLE' | 'TIMEOUT' | 'CHROME_FAILED';
 
 export class RemoteChromeError extends Error {
   readonly code: RemoteChromeCode;
-  /** Which guard stopped the run, e.g. `load 28 > 20`; set for PC_BUSY only. */
+  /** Which guard stopped the run, e.g. `gpu 85% > 30%`; set for PC_BUSY only. */
   readonly detail?: string;
   constructor(code: RemoteChromeCode, message: string, detail?: string) {
     super(redact(message));
@@ -90,7 +86,7 @@ export const PROBE_LOOP_S = 110;
 /** Allowance for unpacking the tarball on the PC. */
 export const TAR_STEP_S = 60;
 
-/** Two lock waits (load/memory guard, GPU lane), tar, Chrome start, the server probe loop, then 30 s margin. */
+/** Two lock waits (GPU/memory guard, GPU lane), tar, Chrome start, the server probe loop, then 30 s margin. */
 export function defaultTimeoutMs(lockWaitS: number = DEFAULT_LOCK_WAIT_S): number {
   return (2 * lockWaitS + TAR_STEP_S + CHROME_START_S + PROBE_LOOP_S + 30) * 1000;
 }
@@ -208,7 +204,9 @@ function classifyFailure(e: unknown, lines: readonly string[]): RemoteChromeErro
 
 function transportFailure(e: unknown): RemoteChromeError {
   if (e instanceof RemoteChromeError) return e;
-  return e instanceof TransportError && e.code === 'TIMEOUT' ? fail('TIMEOUT') : fail('UNREACHABLE');
+  return e instanceof TransportError && e.code === 'TIMEOUT'
+    ? fail('TIMEOUT')
+    : fail('UNREACHABLE');
 }
 
 async function defaultPack(distDir: string, runId: string): Promise<Uint8Array> {
@@ -216,7 +214,10 @@ async function defaultPack(distDir: string, runId: string): Promise<Uint8Array> 
   mkdirSync(dir, { recursive: true });
   const out = join(dir, `tj-dist-${runId}.tgz`);
   try {
-    const r = spawnSync('tar', ['-czf', out, '-C', distDir, '.'], { stdio: 'ignore', timeout: 120_000 });
+    const r = spawnSync('tar', ['-czf', out, '-C', distDir, '.'], {
+      stdio: 'ignore',
+      timeout: 120_000,
+    });
     if (r.status !== 0) throw fail('CHROME_FAILED');
     return new Uint8Array(readFileSync(out));
   } finally {
@@ -262,11 +263,10 @@ export async function launchRemoteChrome(opts: RemoteChromeOpts): Promise<Remote
     throw transportFailure(e);
   }
 
-  const lock = open(
-    opts.spawnFn,
-    sessionArgs(opts.cfg, { argv: ['bash', '-c', script] }),
-    { marker: 'TJ_READY', timeoutMs: opts.timeoutMs ?? defaultTimeoutMs(opts.lockWaitS) },
-  );
+  const lock = open(opts.spawnFn, sessionArgs(opts.cfg, { argv: ['bash', '-c', script] }), {
+    marker: 'TJ_READY',
+    timeoutMs: opts.timeoutMs ?? defaultTimeoutMs(opts.lockWaitS),
+  });
   try {
     await lock.ready;
   } catch (e) {

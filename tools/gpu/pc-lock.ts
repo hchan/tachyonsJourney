@@ -12,7 +12,14 @@ export const LANE_MAX_HOLD_S = 1800;
 export const LOCKED_MARKER = 'TJ_LOCKED';
 /** Least free memory (kB) the PC needs before we start: (2048 + 1536) MiB. */
 export const MEM_FLOOR_KB = 3670016;
+/** CPU load ceiling: only a fallback when the PC has no nvidia-smi; otherwise load is information. */
 export const LOAD_CEILING = 20;
+/** Highest GPU utilisation (percent) at which we still start. */
+export const GPU_UTIL_CEILING = 30;
+/** Least free VRAM (MiB) the GPU needs before we start. */
+export const VRAM_FREE_FLOOR_MIB = 2048;
+/** Where nvidia-smi lives on the PC, tried in order (the WSL one is not on PATH). */
+export const NVIDIA_SMI_CANDIDATES = ['nvidia-smi', '/usr/lib/wsl/lib/nvidia-smi'] as const;
 
 export interface LockOptions {
   /** Bound for the guard wait and for each flock, in seconds. */
@@ -22,12 +29,14 @@ export interface LockOptions {
   hour?: number;
   /** Test hook: directory holding loadavg and meminfo (default /proc). */
   procDir?: string;
+  /** Test hook: path of a stand-in nvidia-smi, used instead of the candidates ('' = none found). */
+  smiBin?: string;
 }
 
 export type LockExit = {
   kind: 'PC_BUSY' | 'QUIET_HOURS';
   message: string;
-  guard?: 'load' | 'memory' | 'lane';
+  guard?: 'gpu' | 'load' | 'memory' | 'lane';
   detail?: string;
 };
 
@@ -47,17 +56,32 @@ export function lockedScript(inner: string, opts: LockOptions): string {
   profileDir(opts.runId);
   const proc = opts.procDir ?? '/proc';
   if (!/^[A-Za-z0-9._/-]+$/.test(proc)) throw new GpuError('BAD_CONFIG', 'bad procDir');
+  const smi = opts.smiBin ?? NVIDIA_SMI_CANDIDATES.join(' ');
+  if (!/^[A-Za-z0-9._/ -]*$/.test(smi)) throw new GpuError('BAD_CONFIG', 'bad smiBin');
   const hourExpr = opts.hour === undefined ? '$(date +%H)' : String(Math.trunc(opts.hour));
   return `set -u
 H=${hourExpr}
 H=$((10#$H))
 if [ "$H" -ge 23 ] || [ "$H" -lt 7 ]; then echo "quiet hours (23:00-07:00)" >&2; exit ${EXIT_QUIET_HOURS}; fi
+S=""
+for C in ${smi}; do if command -v "$C" >/dev/null 2>&1; then S=$C; break; fi; done
 T=$((SECONDS + ${waitS}))
 while :; do
   L=$(cut -d' ' -f1 ${proc}/loadavg)
   M=$(awk '/^MemAvailable:/ {print $2}' ${proc}/meminfo)
-  if awk -v l="$L" 'BEGIN { exit !(l <= ${LOAD_CEILING}) }' && [ "\${M:-0}" -ge ${MEM_FLOOR_KB} ]; then break; fi
-  if [ "$SECONDS" -ge "$T" ]; then echo "TJ_BUSY $L \${M:-0}"; echo "PC busy: load or memory guard timed out" >&2; exit ${EXIT_PC_BUSY}; fi
+  U=-; F=-
+  if [ -n "$S" ]; then
+    GI=$("$S" --query-gpu=utilization.gpu,memory.used,memory.total --format=csv,noheader,nounits 2>/dev/null | head -n1 | awk -F, 'NF>=3 && $1 ~ /^ *[0-9]+ *$/ && $2 ~ /^ *[0-9]+ *$/ && $3 ~ /^ *[0-9]+ *$/ { print int($1), int($3) - int($2) }')
+    if [ -n "$GI" ]; then U=\${GI% *}; F=\${GI#* }; fi
+  fi
+  OK=0
+  if [ "$U" = - ]; then
+    awk -v l="$L" 'BEGIN { exit !(l <= ${LOAD_CEILING}) }' && OK=1
+  else
+    [ "$U" -le ${GPU_UTIL_CEILING} ] && [ "$F" -ge ${VRAM_FREE_FLOOR_MIB} ] && OK=1
+  fi
+  if [ "$OK" = 1 ] && [ "\${M:-0}" -ge ${MEM_FLOOR_KB} ]; then break; fi
+  if [ "$SECONDS" -ge "$T" ]; then echo "TJ_BUSY $L \${M:-0} $U $F"; echo "PC busy: GPU or memory guard timed out" >&2; exit ${EXIT_PC_BUSY}; fi
   sleep 5
 done
 exec 9>"${GPU_LANE_LOCK}"
@@ -70,7 +94,8 @@ ${inner}
 /** Whole numbers plain, otherwise one decimal place. */
 const fmtNum = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
-const BUSY_RE = /^TJ_BUSY ([0-9.]+) ([0-9]+)$/;
+/** `TJ_BUSY <load> <memKB> <gpuUtil|-> <vramFreeMiB|->`; the last two are `-` without nvidia-smi. */
+const BUSY_RE = /^TJ_BUSY ([0-9.]+) ([0-9]+)(?: ([0-9]+|-) (-?[0-9]+|-))?$/;
 
 /** Map a lockedScript exit code to a kind and fixed message, or null for any other code. */
 export function classifyLockExit(code: number, lines: readonly string[] = []): LockExit | null {
@@ -81,12 +106,28 @@ export function classifyLockExit(code: number, lines: readonly string[] = []): L
       if (!m) continue;
       const load = Number(m[1]);
       const mem = Number(m[2]);
-      if (Number.isFinite(load) && load > LOAD_CEILING)
+      const util = m[3] === undefined || m[3] === '-' ? null : Number(m[3]);
+      const free = m[4] === undefined || m[4] === '-' ? null : Number(m[4]);
+      if (util !== null && util > GPU_UTIL_CEILING)
+        return {
+          kind: 'PC_BUSY',
+          message,
+          guard: 'gpu',
+          detail: `gpu ${util}% > ${GPU_UTIL_CEILING}%`,
+        };
+      if (free !== null && free < VRAM_FREE_FLOOR_MIB)
+        return {
+          kind: 'PC_BUSY',
+          message,
+          guard: 'gpu',
+          detail: `vram free ${free} MiB < ${VRAM_FREE_FLOOR_MIB} MiB`,
+        };
+      if (util === null && Number.isFinite(load) && load > LOAD_CEILING)
         return {
           kind: 'PC_BUSY',
           message,
           guard: 'load',
-          detail: `load ${fmtNum(load)} > ${LOAD_CEILING}`,
+          detail: `load ${fmtNum(load)} > ${LOAD_CEILING} (no nvidia-smi, load fallback)`,
         };
       if (mem < MEM_FLOOR_KB)
         return {

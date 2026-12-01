@@ -61,19 +61,19 @@ The build always goes to `<out>/dist` (`--out`, default under `~/.scratch/qa/`),
 - `browser: pc` when the PC browser started and its WebGL renderer is a real GPU.
 - `browser: local` with no config, or with `--local`.
 - `browser: local (fallback: <reason>)` when auto mode tried the PC and fell back.
-- `browser: local (fallback: <reason>, <detail>)` when the PC also said why, for example `browser: local (fallback: PC_BUSY, PC busy: load 28 > 20)`.
+- `browser: local (fallback: <reason>, <detail>)` when the PC also said why, for example `browser: local (fallback: PC_BUSY, PC busy: gpu 85% > 30%)`.
 
-Fallback reasons (a short code, never a host): `PC_BUSY` (the GPU-lane lock, the load guard (ceiling 20) or the memory guard timed out), `QUIET_HOURS` (the PC is reserved 23:00 to 07:00), `UNREACHABLE`, `TIMEOUT`, `CHROME_FAILED` (Chrome or the upload did not start), `SOFTWARE_RENDERER` (the PC browser reports SwiftShader, llvmpipe, Basic Render or WARP), a config error code such as `BAD_CONFIG`, and `DROPPED`. `DROPPED` means the PC connection died during the suites: `qa` closes the PC browser, prints a second `browser:` line and reruns the whole suite list once on the laptop.
+Fallback reasons (a short code, never a host): `PC_BUSY` (the GPU-lane lock, the GPU guard (utilisation at most 30 %, free VRAM at least 2048 MiB; CPU load only as a fallback when the PC has no `nvidia-smi`) or the memory guard timed out), `QUIET_HOURS` (the PC is reserved 23:00 to 07:00), `UNREACHABLE`, `TIMEOUT`, `CHROME_FAILED` (Chrome or the upload did not start), `SOFTWARE_RENDERER` (the PC browser reports SwiftShader, llvmpipe, Basic Render or WARP), a config error code such as `BAD_CONFIG`, and `DROPPED`. `DROPPED` means the PC connection died during the suites: `qa` closes the PC browser, prints a second `browser:` line and reruns the whole suite list once on the laptop.
 
 ### report.json fields
 
 `report.json` in the out dir holds `url`, `results` and these browser fields:
 
-| Field            | Meaning                                                                                                                                                                               |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `browserHost`    | `pc` or `local`                                                                                                                                                                       |
-| `fallbackReason` | Present only on a laptop run that followed a PC attempt; one of the codes above                                                                                                       |
-| `fallbackDetail` | Present only with `fallbackReason` when the PC gave a detail line, such as `PC busy: load 28 > 20`, `PC busy: memory <kB> kB < 3670016 kB` or `PC busy: GPU lane held by another job` |
-| `webglRenderer`  | The `UNMASKED_RENDERER_WEBGL` string read over CDP; absent if it could not be read                                                                                                    |
+| Field            | Meaning                                                                                                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `browserHost`    | `pc` or `local`                                                                                                                                                                                                                 |
+| `fallbackReason` | Present only on a laptop run that followed a PC attempt; one of the codes above                                                                                                                                                 |
+| `fallbackDetail` | Present only with `fallbackReason` when the PC gave a detail line, such as `PC busy: gpu 85% > 30%`, `PC busy: vram free 900 MiB < 2048 MiB`, `PC busy: memory <kB> kB < 3670016 kB` or `PC busy: GPU lane held by another job` |
+| `webglRenderer`  | The `UNMASKED_RENDERER_WEBGL` string read over CDP; absent if it could not be read                                                                                                                                              |
 
 The first real run on the PC has not been done yet. Everything above is covered by tests with fakes only (`tools/qa/remote.test.ts`, `tools/qa/remote-chrome.test.ts`).
