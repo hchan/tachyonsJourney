@@ -29,18 +29,19 @@ function handle(name: string, log: string[]): ChromeHandle {
   };
 }
 
-function fake(mode: BrowserMode, over: Partial<AcquireDeps> = {}) {
+function fake(mode: BrowserMode, over: Partial<AcquireDeps> = {}, dropped?: { value: boolean }) {
   const log: string[] = [];
   const deps: AcquireDeps = {
     mode,
     loadConfig: () => cfg,
     build: () => void log.push('build'),
-    launchRemote: () => {
-      log.push('remote');
+    launchRemote: (_cfg, opts) => {
+      log.push(opts?.lockWaitS === undefined ? 'remote' : `remote:lockWaitS=${opts.lockWaitS}`);
       return Promise.resolve({
         ...handle('pc', log),
         pageUrl: 'http://127.0.0.1:18080/',
         host: 'pc',
+        ...(dropped ? { isDropped: () => dropped.value } : {}),
       } as RemoteChromeHandle);
     },
     launchLocal: () => {
@@ -151,7 +152,7 @@ test('a renderer read failure closes the remote handle and falls back', async ()
 });
 
 test('a mid-run drop closes the PC and reruns the whole list once on the laptop', async () => {
-  const { deps, log } = fake('auto');
+  const { deps, log } = fake('auto', {}, { value: true });
   const first = await acquireBrowser(deps);
   const seen: string[] = [];
   const tracked: Browser[] = [];
@@ -170,6 +171,55 @@ test('a mid-run drop closes the PC and reruns the whole list once on the laptop'
   assert.equal(out.browser.fallbackReason, 'DROPPED');
   assert.ok(log.includes('pc:close'));
   assert.equal(tracked.length, 2);
+});
+
+test('a CDP timeout without a dropped session is not rerun', async () => {
+  for (const d of [undefined, { value: false }]) {
+    const { deps, log } = fake('auto', {}, d);
+    const first = await acquireBrowser(deps);
+    await assert.rejects(
+      runWithDropFallback(first, deps, () => Promise.reject(new Error('CDP timeout: socket closed'))),
+      /CDP timeout/,
+    );
+    assert.ok(!log.includes('local'));
+  }
+});
+
+test('a dropped session is rerun exactly once', async () => {
+  const { deps, log } = fake('auto', {}, { value: true });
+  const first = await acquireBrowser(deps);
+  let n = 0;
+  await assert.rejects(
+    runWithDropFallback(first, deps, () => {
+      n++;
+      return Promise.reject(new Error('boom'));
+    }),
+    /boom/,
+  );
+  assert.equal(n, 2);
+  assert.equal(log.filter((l) => l === 'local').length, 1);
+});
+
+test('with rerun false (--update) a dropped session is not rerun', async () => {
+  const { deps, log } = fake('auto', {}, { value: true });
+  const first = await acquireBrowser(deps);
+  await assert.rejects(
+    runWithDropFallback(first, deps, () => Promise.reject(new Error('CDP closed')), undefined, {
+      rerun: false,
+    }),
+    /CDP closed/,
+  );
+  assert.ok(!log.includes('local'));
+});
+
+test('auto passes lockWaitS 60 to the remote launch; --remote does not', async () => {
+  const a = fake('auto');
+  await acquireBrowser(a.deps);
+  assert.ok(a.log.includes('remote:lockWaitS=60'));
+  const r = fake('remote');
+  await acquireBrowser(r.deps);
+  assert.ok(r.log.includes('remote'));
+  assert.ok(!r.log.some((l) => l.startsWith('remote:lockWaitS')));
 });
 
 test('a failure that is not a drop is not rerun', async () => {

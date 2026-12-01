@@ -251,3 +251,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - `corepack pnpm ci:dispatch <ticket-file>...` now makes each builder worktree, links node_modules, copies the ticket in, scans for PC secrets and commits it in one step. (T-0364)
 - The QA browser launcher on the GPU PC now cleans up Chrome, the server and the ssh forward on every exit path. (T-0365)
 - The GPU tunnel now waits for the forwarded local port to accept connections before it counts as ready, so slow ssh handshakes no longer force a needless laptop fallback. (T-0366)
+- The QA runner now falls back to the laptop mid-run only when the GPU PC session has really exited (never with --update), and a busy PC in auto mode falls back within about 2 minutes. (T-0367)
