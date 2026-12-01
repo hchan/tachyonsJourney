@@ -2,7 +2,7 @@
 id: T-0169
 title: Import one approved GLB from scratch
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: T-0043
 size: S

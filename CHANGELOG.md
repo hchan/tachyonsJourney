@@ -293,3 +293,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Branching and optimistic-CI docs now describe the real scripts (ci:dispatch, ci:land, ci:prune), branch names and revert-on-red behaviour. (T-0191)
 - Chapters can now carry an optional art manifest (backdrop, props and cast, ids only), and chapters without art stay valid. (T-0171)
 - The PC QA run now selects the NVIDIA card and falls back to the laptop (or fails with --remote) when the PC browser reports another GPU. (T-0402)
+- A new tools/ci/art-import.ts validates one approved GLB and its provenance, copies it in, appends the LICENSES.md row and rewrites the model manifest. (T-0169)
