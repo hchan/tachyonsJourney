@@ -2,7 +2,7 @@
 id: T-0348
 title: pc-secrets scan checks TJ_GPU_DISTRO and drops the dead variable names
 kind: code
-status: draft
+status: ready
 chapter: none
 parent: T-0328
 size: XS
