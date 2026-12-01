@@ -21,8 +21,15 @@ The two renderers never share a WebGL context: Phaser 4 and three cache GL state
 | `domView(game)`      | `src/three/ThreeHost.ts`          | Attaches the back canvas to `#three-layer` and measures the Phaser canvas                                             |
 | `ThreeStage`         | `src/three/ThreeStage.ts`         | One scene's 3D: `scene`, `camera`, `update()`, `resize()`, `own()`, `dispose()`                                       |
 | `PlanetStage`        | `src/three/stages/PlanetStage.ts` | A seeded procedural planet; no asset files                                                                            |
+| `ArtSlot`            | `src/three/assets/ArtSlot.ts`     | One place in a stage where art goes: a procedural placeholder at once, then the catalogued model fades in over it     |
+| `ART_CATALOG`        | `src/three/assets/artCatalog.ts`  | Maps an art id to a model id in `MODELS` (`modelManifest.ts`); empty today, so every slot keeps its placeholder       |
+| `loadGltf`           | `src/three/assets/GltfAssets.ts`  | Loads a `.glb` into a stage; `defaultSource()` sets the meshopt decoder so compressed models load                     |
 
 `ThreeHost` imports no Phaser: it uses small structural types (`GameLike`, `EmitterLike`, `RendererLike`, `HostView`) that `Phaser.Game` satisfies and Node emitters fake in `ThreeHost.test.ts`.
+
+## Art slots
+
+`ArtSlot` takes a stage, an art id and a `placeholder` builder. The constructor builds the placeholder into `slot.root` and hands its resources to the stage. `load()` looks the id up in `ART_CATALOG`, resolves the model URL with `modelUrl()` and calls `loadGltf`. On success the placeholder is hidden and the model fades in over 400 ms (`ART_FADE_MS`), driven by the time passed to `update(timeMs)`; with reduced motion it appears at once. A missing catalog entry, a failed load or the 8 s timeout (`ART_LOAD_TIMEOUT_MS`) keeps the placeholder and logs one `console.warn`. `load()` never rejects. The slot registers itself with the stage, so disposing the stage clears the timer and ignores late results. The catalog is empty: the game ships with no AI models yet. No scene uses `ArtSlot` today, and `ChapterStage` is (planned).
 
 ## Using it from a scene
 
@@ -75,4 +82,4 @@ Only `ThreeHost` creates or disposes the renderer. Leaving a scene returns `rend
 
 ## Tests
 
-`src/three/ThreeHost.test.ts` runs in Node with fake emitters and a fake renderer: one host per game, lazy load, render only on `poststep`, pause while hidden, 10 resizes, 50 mount cycles, shutdown hooks, destroy and memory baseline. Real-browser checks: spike T-0020 and the browser matrix [PERFORMANCE.md](PERFORMANCE.md) (planned, T-0056).
+`src/three/ThreeHost.test.ts` runs in Node with fake emitters and a fake renderer: one host per game, lazy load, render only on `poststep`, pause while hidden, 10 resizes, 50 mount cycles, shutdown hooks, destroy and memory baseline. `src/three/assets/ArtSlot.test.ts`, `GltfAssets.test.ts` and `modelManifest.test.ts` cover the art slot, the loader and the manifest. Real-browser checks: spike T-0020 and the browser matrix PERFORMANCE.md (planned).

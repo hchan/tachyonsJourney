@@ -312,3 +312,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Fact book has a gentle optional quiz where you guess whether each fact is Established, a Best idea or a What if, with no score and a kind explanation after every answer. (T-0412)
 - Chapters can now build their 3D scene from their art manifest, with procedural stand-ins until real art exists. (T-0413)
 - Added unit tests covering the Hydrogen actor's launch, tap, destroy and orbit behaviour. (T-0416)
+- THREE-BRIDGE, REPO-MAP and ARCHITECTURE now describe ArtSlot, the art catalog and the meshopt decoder. (T-0417)
