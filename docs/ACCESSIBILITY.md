@@ -10,9 +10,9 @@ Scope: the game's accessibility commitments (DOM text, reduced motion, flash lim
 | 2 | Respect `prefers-reduced-motion` and the in-game setting | partly current (see gaps) |
 | 3 | Flashes stay at or under 3 per second; no large saturated red flashes; fade, never cut | current for the Big Bang |
 | 4 | Every scene can be played with keyboard, mouse or touch | partly current |
-| 5 | Text size can be raised (`normal`, `large`, `huge`) | current: the Settings panel sets it and the root `font-size` follows; the dialogue box follows through the root rem |
+| 5 | Text size can be raised (`normal`, `large`, `huge`) | current: the Settings panel sets it and the root `font-size` follows; the dialogue box follows through the root rem; `DialogueBox` has no text scale option of its own |
 | 6 | Colour is never the only cue | planned check (T-0044) |
-| 7 | Text contrast at least 4.5:1 | planned check (T-0044) |
+| 7 | Text contrast at least 4.5:1 | current for DOM text boxes with an explicit background (`contrastRatio` in `src/core/contrast.ts`, checked by `src/game/ui/contrast.test.ts` against the colours in the source). Title screen text over the canvas is out of scope |
 | 8 | Nobody loses for good: retry, hint, then skip | current ([GAME-DESIGN.md](GAME-DESIGN.md)) |
 
 ## DOM text

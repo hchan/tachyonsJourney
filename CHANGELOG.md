@@ -274,3 +274,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapters 1 to 6 now describe Garry's star, the singularity, liquid water, Donum and faster-than-light travel more accurately. (T-0143)
 - The privacy page no longer has a contact placeholder, and the Pages deploy now fails if any TODO(owner) text is left in the build. (T-0386)
 - The build no longer ships the unlicensed music, Stoney Billy font, three sound files or particle image; the Big Bang and Wormhole captions use the Tangerine display font and the sparks are drawn in code. (T-0092)
+- A new test checks that every DOM text box with its own background keeps text contrast at or above 4.5:1, and the unused dialogue textScale option is gone. (T-0385)
