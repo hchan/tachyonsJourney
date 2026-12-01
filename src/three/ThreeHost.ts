@@ -107,6 +107,9 @@ export interface ThreeHostOptions {
 
 export const DEFAULT_MAX_PIXEL_RATIO = 2;
 export const THREE_LAYER_ID = 'three-layer';
+/** The 3D canvas renders at most 30 times a second; Phaser keeps its own rate. */
+export const MAX_RENDER_FPS = 30;
+const RENDER_INTERVAL_MS = 1000 / MAX_RENDER_FPS;
 
 /** Browser view: the back canvas goes in `#three-layer`, aligned with Phaser's canvas. */
 export function domView(game: GameLike, layerId: string = THREE_LAYER_ID): HostView {
@@ -145,6 +148,10 @@ export class ThreeHost {
 
   private stage: ThreeStage | null = null;
   private paused = false;
+  private readonly occluders = new Set<string>();
+  /** Elapsed ms since the last render; `renderDue` makes the next frame draw at once. */
+  private sinceRender = 0;
+  private renderDue = true;
   private destroyed = false;
   private lastSizeKey = '';
   private size = { width: 0, height: 0 };
@@ -182,6 +189,24 @@ export class ThreeHost {
     return this.paused;
   }
 
+  get isOccluded(): boolean {
+    return this.occluders.size > 0;
+  }
+
+  /**
+   * While any reason is set (for example a DOM panel covers the game) the host does not
+   * render and the last frame stays on screen. Rendering resumes when every reason is cleared.
+   */
+  setOccluded(reason: string, on: boolean): void {
+    if (on) {
+      this.occluders.add(reason);
+      return;
+    }
+    if (this.occluders.delete(reason) && this.occluders.size === 0) {
+      this.renderDue = true;
+    }
+  }
+
   get isDestroyed(): boolean {
     return this.destroyed;
   }
@@ -197,6 +222,7 @@ export class ThreeHost {
     if (this.stage === stage) return;
     if (this.stage) this.unmount(this.stage);
     this.stage = stage;
+    this.renderDue = true;
     stage.resize(this.size.width, this.size.height);
     this.renderer.domElement.style.visibility = 'visible';
   }
@@ -274,8 +300,15 @@ export class ThreeHost {
   /** Phaser's `poststep` passes `(time, delta)` in ms. */
   private readonly onStep = (time: unknown, delta: unknown): void => {
     const stage = this.stage;
-    if (this.paused || !stage) return;
-    stage.update(typeof time === 'number' ? time : 0, typeof delta === 'number' ? delta : 0);
+    if (this.paused || this.occluders.size > 0 || !stage) return;
+    const dt = typeof delta === 'number' ? delta : 0;
+    // Elapsed time drives the cap; motion uses the `time` argument, never a frame count.
+    this.sinceRender += dt;
+    if (!this.renderDue && this.sinceRender < RENDER_INTERVAL_MS) return;
+    // After a forced-due frame start counting from zero, else keep the remainder.
+    this.sinceRender = this.renderDue ? 0 : this.sinceRender % RENDER_INTERVAL_MS;
+    this.renderDue = false;
+    stage.update(typeof time === 'number' ? time : 0, dt);
     this.renderer.render(stage.scene, stage.camera);
   };
 
@@ -285,6 +318,7 @@ export class ThreeHost {
 
   private readonly onVisible = (): void => {
     this.paused = false;
+    this.renderDue = true;
     this.sync();
   };
 
