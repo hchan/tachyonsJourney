@@ -1,5 +1,8 @@
-/** Id of the element that tracks the Phaser canvas box. Playfield overlays live inside it. */
-export const STAGE_FRAME_ID = 'stage-frame';
+/**
+ * Class of the element that tracks the Phaser canvas box. Playfield overlays live inside it.
+ * A class, not an id: two scenes may briefly overlap and each owns its own frame.
+ */
+export const STAGE_FRAME_CLASS = 'stage-frame';
 
 interface RectLike {
   readonly left: number;
@@ -13,7 +16,7 @@ interface NodeLike {
 }
 
 export interface FrameElement {
-  id: string;
+  className: string;
   style: { cssText: string; left: string; top: string; width: string; height: string };
   setAttribute(name: string, value: string): void;
   remove(): void;
@@ -48,7 +51,8 @@ export interface StageFrame {
 }
 
 /**
- * Creates `#stage-frame` in the canvas's parent and keeps it on the canvas box (same rect
+ * Creates a `.stage-frame` in the canvas's parent (which must be positioned, since the frame is
+ * `position:absolute`) and keeps it on the canvas box (same rect
  * logic as ThreeHost.sync: canvas rect relative to the parent). The frame ignores the pointer
  * so the canvas still gets input; children that need clicks set `pointer-events:auto`.
  */
@@ -60,7 +64,7 @@ export function createStageFrame(
 ): StageFrame {
   const parent = canvas.parentElement ?? doc.body;
   const el = doc.createElement('div');
-  el.id = STAGE_FRAME_ID;
+  el.className = STAGE_FRAME_CLASS;
   el.setAttribute('data-stage-frame', '');
   el.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;';
   let destroyed = false;
