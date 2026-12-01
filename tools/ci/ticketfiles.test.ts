@@ -34,6 +34,12 @@ describe('ticketfiles', () => {
     assert.deepEqual(parseTicket('---\nfiles: [x.ts]\n---\n').files, ['x.ts']);
     assert.deepEqual(parseTicket('---\nfiles:\ntitle: t\n---\n').files, []);
   });
+  it('parses priority: present, absent (normal) and invalid (kept raw)', () => {
+    assert.equal(parseTicket('---\nid: x\npriority: high\n---\n').priority, 'high');
+    assert.equal(parseTicket('---\nid: x\n---\n').priority, 'normal');
+    assert.equal(parseTicket('---\nid: x\npriority:\n---\n').priority, 'normal');
+    assert.equal(parseTicket('---\nid: x\npriority: urgent\n---\n').priority, 'urgent');
+  });
   it('sets status in place', () => {
     const out = setStatus(T, 'done');
     assert.equal(out, T.replace('status: ready', 'status: done'));

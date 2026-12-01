@@ -15,6 +15,7 @@ One markdown file per unit of work, all in this one folder: code, cleanup, gates
     status: draft | ready | in-progress | review | done | blocked | dropped
     chapter: ch01 .. ch12 | all | none
     parent: T-NNNN | none
+    priority: high | normal | low
     size: S | M | L
     model: haiku | sonnet | opus
     depends: [T-NNNN]
@@ -23,6 +24,7 @@ One markdown file per unit of work, all in this one folder: code, cleanup, gates
 
 - `size`: S = 3 files or fewer; M = 4-8 files; L = more than 8 files, which must be split before building.
 - `files` lists every file the ticket may touch. Name a shared file (see CLAUDE.md) only if the ticket truly needs it. `files` is required on `ready` tickets and optional on `draft` and `idea` ones.
+- `priority` is optional and defaults to `normal`. Owner-flagged wants are `high`; builders never change it. `tickets:ready` lists high first, then normal, then low (ties by id).
 - An `epic` only groups child tickets (they point to it with `parent:`).
 - `chapter` links a ticket to a chapter id from the registry; `all` and `none` are allowed.
 

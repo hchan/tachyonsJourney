@@ -328,3 +328,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Mini-games now react to the reduced-motion setting changing mid-scene through a new onReducedMotionChange hook. (T-0429)
 - The Pause menu now has a Fact book button that opens your collected facts. (T-0434)
 - The story-text lint allowlist now lives in four per-chapter-group files so chapter tickets stop editing one shared test. (T-0435)
+- tickets now carry an optional priority (high, normal, low); tickets:ready lists high first and shows it, and tickets:lint rejects unknown values. (T-0439)
