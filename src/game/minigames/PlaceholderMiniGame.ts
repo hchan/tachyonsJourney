@@ -1,3 +1,4 @@
+import { uiFont } from '../../core/uiScale';
 import { MiniGameScene } from './MiniGameScene';
 import type { MiniGameSpec } from '../../story/types';
 
@@ -16,8 +17,7 @@ export function buildPlaceholderDom(
 ): PlaceholderDom {
   const root = doc.createElement('div');
   root.setAttribute('data-placeholder-minigame', '');
-  root.style.cssText =
-    'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font:20px sans-serif;text-align:center;padding:24px;';
+  root.style.cssText = `position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font:${uiFont(1.25)} sans-serif;text-align:center;padding:24px;`;
   const mission = doc.createElement('p');
   mission.textContent = `Mission: ${spec.mission}`;
   const soon = doc.createElement('p');

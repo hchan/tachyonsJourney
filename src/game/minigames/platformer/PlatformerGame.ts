@@ -1,5 +1,12 @@
+import { uiFont } from '../../../core/uiScale';
 import type Phaser from 'phaser';
-import { createPlayer, platformAt, stepPlayer, PLAYER_WIDTH, type PlayerState } from '../../../core/platformer';
+import {
+  createPlayer,
+  platformAt,
+  stepPlayer,
+  PLAYER_WIDTH,
+  type PlayerState,
+} from '../../../core/platformer';
 import { levelFor, type Level } from '../../../core/platformerLevels';
 import { MiniGameScene } from '../MiniGameScene';
 
@@ -76,11 +83,20 @@ export class PlatformerGame extends MiniGameScene {
     const move = (this.held.right ? 1 : 0) - (this.held.left ? 1 : 0);
     const jumpPressed = this.jumpQueued;
     this.jumpQueued = false;
-    const res = stepPlayer(this.player, this.level.platforms, { move, jumpPressed }, deltaMs / 1000);
+    const res = stepPlayer(
+      this.player,
+      this.level.platforms,
+      { move, jumpPressed },
+      deltaMs / 1000,
+    );
     this.draw();
 
     if (this.player.grounded && this.player.platform === this.level.goal) {
-      this.say(this.level.direction === 'up' ? 'You made it out! Well climbed!' : 'Home at last. Well done!');
+      this.say(
+        this.level.direction === 'up'
+          ? 'You made it out! Well climbed!'
+          : 'Home at last. Well done!',
+      );
       this.win();
     } else if (res.respawned) {
       this.falls += 1;
@@ -108,8 +124,16 @@ export class PlatformerGame extends MiniGameScene {
       return out;
     };
     const handlers = [
-      ...bind(['LEFT', 'A'], () => (this.held.left = true), () => (this.held.left = false)),
-      ...bind(['RIGHT', 'D'], () => (this.held.right = true), () => (this.held.right = false)),
+      ...bind(
+        ['LEFT', 'A'],
+        () => (this.held.left = true),
+        () => (this.held.left = false),
+      ),
+      ...bind(
+        ['RIGHT', 'D'],
+        () => (this.held.right = true),
+        () => (this.held.right = false),
+      ),
       ...bind(['SPACE', 'UP', 'W'], () => (this.jumpQueued = true)),
     ];
     this.onTeardown(() => {
@@ -124,34 +148,51 @@ export class PlatformerGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-platformer-ui', '');
-    root.style.cssText =
-      'position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:20px sans-serif;pointer-events:none;';
+    root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:12px auto 0;max-width:640px;text-align:center;';
     const pad = document.createElement('div');
     pad.style.cssText =
       'position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;';
-    const mk = (label: string, name: string, press: () => void, release?: () => void): HTMLButtonElement => {
+    const mk = (
+      label: string,
+      name: string,
+      press: () => void,
+      release?: () => void,
+    ): HTMLButtonElement => {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = label;
       b.setAttribute('aria-label', name);
-      b.style.cssText =
-        'min-width:44px;min-height:44px;width:72px;height:72px;font:28px sans-serif;border-radius:12px;touch-action:none;pointer-events:auto;';
+      b.style.cssText = `min-width:44px;min-height:44px;width:72px;height:72px;font:${uiFont(1.75)} sans-serif;border-radius:12px;touch-action:none;pointer-events:auto;`;
       b.addEventListener('pointerdown', press);
       if (release) {
-        for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, release);
+        for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
+          b.addEventListener(ev, release);
       }
       return b;
     };
     const dirs = document.createElement('div');
     dirs.style.cssText = 'display:flex;gap:12px;';
     dirs.append(
-      mk('◀', 'Move left', () => (this.held.left = true), () => (this.held.left = false)),
-      mk('▶', 'Move right', () => (this.held.right = true), () => (this.held.right = false)),
+      mk(
+        '◀',
+        'Move left',
+        () => (this.held.left = true),
+        () => (this.held.left = false),
+      ),
+      mk(
+        '▶',
+        'Move right',
+        () => (this.held.right = true),
+        () => (this.held.right = false),
+      ),
     );
-    pad.append(dirs, mk('▲', 'Jump', () => (this.jumpQueued = true)));
+    pad.append(
+      dirs,
+      mk('▲', 'Jump', () => (this.jumpQueued = true)),
+    );
     root.append(msg, pad);
     this.mountOverlay(root);
     this.msg = msg;
@@ -181,6 +222,11 @@ export class PlatformerGame extends MiniGameScene {
       g.fillRect(sx(at.x), sy(at.y), p.width, PLATFORM_THICKNESS);
     });
     g.fillStyle(0xffcc66, 1);
-    g.fillRect(sx(player.x - PLAYER_WIDTH / 2), sy(player.y) - PLAYER_HEIGHT, PLAYER_WIDTH, PLAYER_HEIGHT);
+    g.fillRect(
+      sx(player.x - PLAYER_WIDTH / 2),
+      sy(player.y) - PLAYER_HEIGHT,
+      PLAYER_WIDTH,
+      PLAYER_HEIGHT,
+    );
   }
 }
