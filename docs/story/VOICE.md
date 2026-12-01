@@ -15,7 +15,7 @@ Lines live in `src/story/chapters/chNN-*.ts` as `StoryLine { id, speaker, text }
 | 5 | What-if ideas sound like what-ifs ("in this what-if", "maybe") | "Maybe Garry's journey did not end." |
 | 6 | Present facts with their tier; "scientists think" for `best-idea` | [../SCIENCE-NOTES.md](../SCIENCE-NOTES.md) |
 | 7 | UK spelling in new text ("centre", "colour") | `ch02.wedding.7`: "the centre of the star" |
-| 8 | A hint names what to try next, never what went wrong with the child | "Watch Harry and Helen, then tap both together." |
+| 8 | A hint names what to try next, never what went wrong with the child | "Harry is slower. Tap him first, then Helen a moment later." |
 | 9 | No sarcasm aimed at the player; jokes come from the characters | Garry: "Try to keep up if you can! ;)" |
 | 10 | Every line has a stable id `chNN.<beat>.<n>`; never reuse an id | `ch02.alone.2` |
 

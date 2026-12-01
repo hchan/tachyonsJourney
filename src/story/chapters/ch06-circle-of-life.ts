@@ -60,7 +60,7 @@ export const ch06: Chapter = {
         {
           id: 'ch06.star.3',
           speaker: 'narrator',
-          text: 'Far away, Tachyon saw a much bigger star explode. What was left of it collapsed into a black hole, and its pull was very strong.',
+          text: 'Far away, Tachyon saw a much bigger star explode. What was left collapsed into a black hole. Its pull was so strong that not even light could get out.',
         },
         {
           id: 'ch06.star.4',
@@ -92,22 +92,22 @@ export const ch06: Chapter = {
     {
       id: 'ch06.fact.black-hole',
       title: 'Black holes',
-      body: 'A black hole can form when a star much bigger than our Sun ends its life. Its pull is so strong that nothing, not even light, can get out once it crosses the edge, called the horizon.',
+      body: 'A black hole can form when a star much bigger than our Sun ends its life. Its edge is called the event horizon. Once anything crosses it, nothing can get out, not even light.',
       tag: 'established',
     },
     {
       id: 'ch06.fact.tachyon',
       title: 'Could a tachyon escape?',
-      body: 'Tachyons are an idea from stories and from maths. Nobody has ever found one. Escaping a black hole is a what-if.',
+      body: 'Tachyons are an idea from stories and from maths. Nobody has ever found one, and nothing we know of goes faster than light. Tachyon escaping a black hole is a what-if.',
       tag: 'what-if',
     },
   ],
   miniGame: {
     id: 'ch06.game',
     family: 'timing-ring',
-    mission: "Help Tachyon swing away before he reaches the black hole's horizon.",
+    mission: "Help Tachyon swing away before he reaches the black hole's horizon, the edge of no return.",
     howToPlay:
-      'Tachyon circles on an oval path. Tap when he is as far out as he goes to swing free.',
+      'Tachyon circles on an oval path. When he is as far out as he goes, tap to swing free.',
     hint: 'Wait till Tachyon is as far out as he goes, then tap. You can try again as often as you like.',
   },
 };

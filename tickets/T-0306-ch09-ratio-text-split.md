@@ -2,7 +2,7 @@
 id: T-0306
 title: ch09 ratio text - split game rule from real fact, short win line, glossed terms
 kind: content
-status: ready
+status: done
 chapter: ch09
 parent: T-0296
 size: S
