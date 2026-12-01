@@ -3,8 +3,9 @@
  * No Phaser imports. The host alone creates and closes the AudioContext, and
  * only inside unlock(), which must be called from a user gesture.
  */
-import { MASTER_CAP, clampMaster } from '../../core/audio/mix';
-import { scheduleFor, type CueRecipe, type PadRecipe, type ScheduledLayer } from '../../core/audio/recipes';
+import type { BigBangCueRecipe } from '../../core/audio/bigbangCue';
+import { MASTER_CAP, MIN_REDUCED_ATTACK_S, clampMaster } from '../../core/audio/mix';
+import type { CueRecipe, PadRecipe, ScheduledLayer } from '../../core/audio/recipes';
 
 /** The slice of the Web Audio API the host uses (so tests can fake it). */
 export interface AudioParamLike {
@@ -53,16 +54,23 @@ export interface SynthHostOptions {
   createContext: () => AudioContextLike;
 }
 
-export type CueListener = (recipe: CueRecipe, info: { played: boolean; reduced: boolean }) => void;
+/** Anything the synth can play as a one-shot cue. */
+export type PlayableCue = CueRecipe | BigBangCueRecipe;
+
+export type CueListener = (recipe: PlayableCue, info: { played: boolean; reduced: boolean }) => void;
 
 const FADE_S = 0.25;
 const STOP_PAD_S = 0.05;
+/** Ramp length when a cue group is stopped early: short, but long enough to avoid a click. */
+export const GROUP_STOP_FADE_S = 0.2;
 const NOISE_SECONDS = 2;
 const MAX_LIVE_VOICES = 32;
 
 interface LiveVoice {
   readonly source: SourceNodeLike;
   readonly gain: GainNodeLike;
+  /** Set for cue voices started with a group, so the group can be faded out together. */
+  readonly group?: string;
 }
 
 interface ActivePad {
@@ -125,7 +133,7 @@ export class SynthHost {
    * Play a cue. Dropped (no sound) while locked, suspended, disabled or
    * destroyed; listeners are still told, with played=false, so captions work.
    */
-  cue(recipe: CueRecipe, opts: { reduced?: boolean } = {}): void {
+  cue(recipe: PlayableCue, opts: { reduced?: boolean; group?: string } = {}): void {
     if (this.destroyed) return;
     const reduced = opts.reduced === true;
     const ctx = this.ctx;
@@ -139,7 +147,39 @@ export class SynthHost {
     }
     if (!played || !ctx || !this.master) return;
     const now = ctx.currentTime;
-    for (const s of scheduleFor(recipe, reduced)) this.playLayer(ctx, this.master, s, now);
+    for (const s of this.schedule(recipe, reduced)) this.playLayer(ctx, this.master, s, now, opts.group);
+  }
+
+  /**
+   * Fade out every live voice started with this group over GROUP_STOP_FADE_S, then stop
+   * and disconnect it. A ramp, never a hard cut. No-op while locked or destroyed.
+   */
+  stopGroup(group: string): void {
+    const ctx = this.ctx;
+    if (this.destroyed || !ctx) return;
+    const t = ctx.currentTime;
+    const end = t + GROUP_STOP_FADE_S;
+    for (const v of this.live) {
+      if (v.group !== group) continue;
+      v.gain.gain.cancelScheduledValues(t);
+      v.gain.gain.setValueAtTime(v.gain.gain.value, t);
+      v.gain.gain.linearRampToValueAtTime(0, end);
+      try {
+        v.source.stop(end + STOP_PAD_S);
+      } catch {
+        // already stopped
+      }
+    }
+  }
+
+  /** Same rule as scheduleFor (reduced attacks raised to the floor), for any PlayableCue. */
+  private schedule(recipe: PlayableCue, reduced: boolean): ScheduledLayer[] {
+    const layers = reduced ? (recipe.reducedLayers ?? recipe.layers) : recipe.layers;
+    return layers.map((layer) => ({
+      layer,
+      start: layer.start,
+      env: reduced ? { ...layer.env, attack: Math.max(layer.env.attack, MIN_REDUCED_ATTACK_S) } : layer.env,
+    }));
   }
 
   /** Crossfade to a pad (null fades out). The same id is a no-op. */
@@ -215,7 +255,13 @@ export class SynthHost {
     g.linearRampToValueAtTime(clampMaster(target), t + FADE_S);
   }
 
-  private playLayer(ctx: AudioContextLike, dest: AudioNodeLike, s: ScheduledLayer, now: number): void {
+  private playLayer(
+    ctx: AudioContextLike,
+    dest: AudioNodeLike,
+    s: ScheduledLayer,
+    now: number,
+    group?: string,
+  ): void {
     const { layer, env } = s;
     while (this.live.size >= MAX_LIVE_VOICES) {
       const oldest = this.live.values().next().value;
@@ -250,7 +296,7 @@ export class SynthHost {
     const end = t0 + env.attack + env.hold + env.release;
     gain.gain.linearRampToValueAtTime(0, end);
     source.connect(gain);
-    const voice: LiveVoice = { source, gain };
+    const voice: LiveVoice = group === undefined ? { source, gain } : { source, gain, group };
     this.live.add(voice);
     source.onended = () => {
       this.release(voice, false);

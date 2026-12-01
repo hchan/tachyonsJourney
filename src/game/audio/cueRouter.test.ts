@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { describe, expect, it } from 'vitest';
-import { SOUND_CUE_EVENT } from '../../core/audio/cueEvents';
+import { BIGBANG_CUE_GROUP, SOUND_CUE_EVENT, SOUND_CUE_STOP_EVENT } from '../../core/audio/cueEvents';
 import { cueById } from '../../core/audio/recipes';
 import { connectCueRouter } from './cueRouter';
 
@@ -8,6 +8,8 @@ function setup(reduced = false) {
   const events = new EventEmitter();
   const reg = new Map<string, unknown>([['reducedMotion', reduced]]);
   const calls: { id: string; reduced: boolean | undefined }[] = [];
+  const groups: (string | undefined)[] = [];
+  const stops: string[] = [];
   const handlers = new Set<(e: Event) => void>();
   const doc = {
     addEventListener: (_t: 'click', fn: (e: Event) => void) => void handlers.add(fn),
@@ -15,9 +17,11 @@ function setup(reduced = false) {
   };
   let clock = 1000;
   const synth = {
-    cue: (r: { id?: string }, o: { reduced?: boolean } = {}) => {
+    cue: (r: { id?: string }, o: { reduced?: boolean; group?: string } = {}) => {
       calls.push({ id: (r as { id: string }).id, reduced: o.reduced });
+      groups.push(o.group);
     },
+    stopGroup: (g: string) => void stops.push(g),
   };
   const router = connectCueRouter({
     game: { events: events as never, registry: { get: (k) => reg.get(k) } },
@@ -29,7 +33,7 @@ function setup(reduced = false) {
     [...handlers].forEach((h) =>
       h({ target: { closest: () => (matches ? {} : null) } } as unknown as Event),
     );
-  return { events, reg, calls, handlers, router, click, advance: (ms: number) => (clock += ms) };
+  return { events, reg, calls, groups, stops, handlers, router, click, advance: (ms: number) => (clock += ms) };
 }
 
 describe('connectCueRouter', () => {
@@ -47,10 +51,31 @@ describe('connectCueRouter', () => {
   it('ignores unknown ids and non-string payloads', () => {
     const t = setup();
     t.events.emit(SOUND_CUE_EVENT, 'nope');
-    t.events.emit(SOUND_CUE_EVENT, 'bang');
+    t.events.emit(SOUND_CUE_EVENT, 'bigbang');
     t.events.emit(SOUND_CUE_EVENT, 42);
     t.events.emit(SOUND_CUE_EVENT);
     expect(t.calls).toEqual([]);
+  });
+
+  it('plays each Big Bang cue id, in its group, with the registry reduced flag', () => {
+    const t = setup(true);
+    for (const id of ['bang', 'bigbang-swell', 'bigbang-whoosh']) t.events.emit(SOUND_CUE_EVENT, id);
+    expect(t.calls).toEqual([
+      { id: 'bang', reduced: true },
+      { id: 'bigbang-swell', reduced: true },
+      { id: 'bigbang-whoosh', reduced: true },
+    ]);
+    expect(t.groups).toEqual(Array(3).fill(BIGBANG_CUE_GROUP));
+  });
+
+  it('stops the Big Bang group on the stop event, and not after destroy', () => {
+    const t = setup();
+    t.events.emit(SOUND_CUE_STOP_EVENT);
+    expect(t.stops).toEqual([BIGBANG_CUE_GROUP]);
+    t.router.destroy();
+    expect(t.events.listenerCount(SOUND_CUE_STOP_EVENT)).toBe(0);
+    t.events.emit(SOUND_CUE_STOP_EVENT);
+    expect(t.stops).toHaveLength(1);
   });
 
   it('plays click for matching targets only, at most once per 60 ms', () => {

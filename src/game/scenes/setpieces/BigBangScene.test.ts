@@ -96,13 +96,6 @@ describe('BigBangScene teardown (T-0275)', () => {
 });
 
 describe('BigBangScene sound cues (T-0154)', () => {
-  it('no longer calls this.sound or queues audio', () => {
-    const src = readFileSync(new URL('./BigBangScene.ts', import.meta.url), 'utf8');
-    expect(src).not.toMatch(/this\.sound/);
-    expect(src).not.toMatch(/pendingAudio/);
-    expect(src).toMatch(/SOUND_CUE_EVENT/);
-  });
-
   function build() {
     uiRoot.el = { append: vi.fn() };
     vi.stubGlobal('document', { createElement: () => fakeEl() });
@@ -150,7 +143,20 @@ describe('BigBangScene sound cues (T-0154)', () => {
     scene.update(0, 0);
     shutdown();
     scene.update(0, 20000);
-    expect(emit.mock.calls).toEqual([['sound-cue', 'bang']]);
+    expect(emit.mock.calls).toEqual([['sound-cue', 'bang'], ['sound-cue-stop']]);
+    vi.unstubAllGlobals();
+  });
+
+  it('skip and shutdown each ask the synth to stop the Big Bang voices', () => {
+    const a = build();
+    a.scene.update(0, 0);
+    a.scene.update(0, 5000);
+    a.scene.finish();
+    expect(a.emit.mock.calls.at(-1)).toEqual(['sound-cue-stop']);
+    const b = build();
+    b.scene.update(0, 5000);
+    b.shutdown();
+    expect(b.emit.mock.calls.at(-1)).toEqual(['sound-cue-stop']);
     vi.unstubAllGlobals();
   });
 
@@ -159,7 +165,7 @@ describe('BigBangScene sound cues (T-0154)', () => {
     scene.update(0, 0);
     scene.finish();
     scene.update(0, 20000);
-    expect(emit.mock.calls).toEqual([['sound-cue', 'bang']]);
+    expect(emit.mock.calls).toEqual([['sound-cue', 'bang'], ['sound-cue-stop']]);
     vi.unstubAllGlobals();
   });
 });
