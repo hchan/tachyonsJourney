@@ -173,14 +173,14 @@ export abstract class MiniGameScene extends Phaser.Scene {
 
   /**
    * Mounts a playfield overlay inside `#stage-frame`, which tracks the Phaser canvas box
-   * (not the letterbox). The node is removed on shutdown, with the frame and its listeners.
+   * (not the letterbox). pointer-events is left as the caller set it (the frame is `none`, so
+   * children opt in with `auto`). The node is removed on shutdown, with the frame and its listeners.
    * Pause, settings and confirm dialogs do not use this: they stay viewport-fixed.
    */
   protected mountOverlay<T extends HTMLElement>(node: T): T {
     if (!this.frame) {
       this.frame = createStageFrame(document, this.game.canvas, this.game.scale, window);
     }
-    node.style.pointerEvents = 'auto';
     this.frame.el.append(this.trackDom(node));
     return node;
   }

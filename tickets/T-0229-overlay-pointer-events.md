@@ -2,7 +2,7 @@
 id: T-0229
 title: Stage-frame overlays must not swallow canvas input
 kind: code
-status: ready
+status: done
 chapter: none
 parent: T-0208
 size: S

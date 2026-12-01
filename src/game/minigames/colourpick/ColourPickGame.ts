@@ -37,7 +37,7 @@ export function buildParticleButton(
   btn.type = 'button';
   btn.setAttribute('aria-label', label);
   btn.style.cssText =
-    'background:#101028;border:2px solid #fff;border-radius:12px;padding:8px;min-width:72px;min-height:72px;cursor:pointer;color:#fff;font:14px sans-serif;';
+    'background:#101028;border:2px solid #fff;border-radius:12px;padding:8px;min-width:72px;min-height:72px;cursor:pointer;color:#fff;font:14px sans-serif;pointer-events:auto;';
   const svg = doc.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 40 40');
   svg.setAttribute('width', '56');
@@ -73,7 +73,7 @@ export class ColourPickGame extends MiniGameScene {
     const root = doc.createElement('div');
     root.setAttribute('data-colourpick', '');
     root.style.cssText =
-      'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff;font:20px sans-serif;text-align:center;padding:24px;';
+      'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff;font:20px sans-serif;text-align:center;padding:24px;box-sizing:border-box;overflow:auto;pointer-events:none;';
     const mission = doc.createElement('p');
     mission.textContent = `Mission: ${this.miniInit.spec.mission}`;
     const how = doc.createElement('p');
@@ -146,7 +146,7 @@ export class ColourPickGame extends MiniGameScene {
     b.type = 'button';
     b.textContent = text;
     b.hidden = true;
-    b.style.cssText = 'font:inherit;padding:10px 24px;';
+    b.style.cssText = 'font:inherit;padding:10px 24px;pointer-events:auto;';
     b.addEventListener('click', onClick);
     return b;
   }
