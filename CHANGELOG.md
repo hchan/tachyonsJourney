@@ -140,3 +140,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - ch12 string mini-game scene (wiring is T-0252)
 - Credits button on the Title
 - ColourPick and Ratio use the shared miss panel; ColourPick scrolls on small screens
+- Fusion runs on the shared mini-game base
