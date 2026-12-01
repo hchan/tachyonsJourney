@@ -55,6 +55,16 @@ Exactly 6 lines, in this order:
 | deviations | `none`, or what differed; before and after text of every changed player-facing string |
 | followups | `T-new-<slug>` files, or `none` |
 
+## Re-landing a reverted ticket
+
+Never merge master into the old branch and revert the revert: that once undid other tickets' work and reset their statuses. `merge.ts` refuses a reverted ticket id (exit 6). Instead:
+
+1. File a new ticket (parent: the reverted one) and branch fresh from master.
+2. Bring over only the old ticket's own files: `git checkout <good-sha> -- <files>`.
+3. Gate and commit once, then land the new ticket as usual.
+
+T-0320 did this for T-0039.
+
 ## Review
 
 | Reviewer agent | When |
