@@ -7,7 +7,7 @@ import {
   flashAlpha,
   screamState,
 } from '../../../core/bigbangBeats';
-import { SOUND_CUE_EVENT } from '../../../core/audio/cueEvents';
+import { SOUND_CUE_EVENT, SOUND_CUE_STOP_EVENT } from '../../../core/audio/cueEvents';
 import { cueIdForBeat } from '../../../core/audio/bigbangCue';
 import { timeline } from '../../../core/timeline';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
@@ -143,13 +143,15 @@ export class BigBangScene extends Phaser.Scene {
   /** Ask the synth for this beat's sound. Silent once the scene has finished or shut down. */
   private emitCue(beat: (typeof BIGBANG_BEATS)[number]['id']): void {
     const cue = cueIdForBeat(beat);
-    if (!cue || this.finished) return;
-    this.refs?.events.emit(SOUND_CUE_EVENT, cue);
+    if (!cue || this.finished || !this.refs) return;
+    this.refs.events.emit(SOUND_CUE_EVENT, cue);
   }
 
   private finish(): void {
     if (this.finished) return;
     this.finished = true;
+    // The swell and whoosh outlast a skip: ask the synth to fade them out.
+    this.refs?.events.emit(SOUND_CUE_STOP_EVENT);
     const cam = this.cameras.main;
     // Fade the camera (zoom untouched) and only then report done.
     cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, this.complete, this);
@@ -212,6 +214,7 @@ export class BigBangScene extends Phaser.Scene {
     const refs = this.refs;
     this.refs = undefined;
     this.finished = true;
+    refs?.events?.emit(SOUND_CUE_STOP_EVENT);
     this.burst?.destroy();
     this.burst = undefined;
     this.caption?.remove();

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { bigBangCueById } from '../../core/audio/bigbangCue';
 import { MASTER_CAP } from '../../core/audio/mix';
 import { CUES, PADS, type PadRecipe } from '../../core/audio/recipes';
 import { FakeAudioContext } from './fakeAudioContext';
-import { SynthHost } from './SynthHost';
+import { GROUP_STOP_FADE_S, SynthHost } from './SynthHost';
 
 function setup() {
   const ctx = new FakeAudioContext();
@@ -229,5 +230,41 @@ describe('SynthHost', () => {
     expect(made.filter((c) => !c.closed).length).toBe(1);
     host.destroy();
     expect(made.every((c) => c.closed)).toBe(true);
+  });
+
+  it('plays a Big Bang recipe and fades its group out with a ramp, not a hard cut', async () => {
+    const { ctx, host } = setup();
+    await host.unlock();
+    host.cue(bigBangCueById('bigbang-swell'), { group: 'bigbang' });
+    host.cue(click);
+    const swell = ctx.sources.slice(0, 3);
+    const clickSrc = ctx.sources[3]!;
+    expect(swell.every((s) => s.started)).toBe(true);
+    ctx.advance(2);
+    host.stopGroup('bigbang');
+    // Not cut yet: a stop is scheduled after a short ramp.
+    expect(swell.every((s) => !s.stopped)).toBe(true);
+    for (const s of swell) {
+      expect(s.stopAt).toBeGreaterThan(ctx.currentTime + GROUP_STOP_FADE_S - 1e-9);
+      expect(s.stopAt).toBeLessThan(ctx.currentTime + 1);
+    }
+    // Its gain was ramped to zero.
+    const swellGains = ctx.gains.slice(1, 4);
+    expect(swellGains.every((g) => g.gain.history.at(-1) === 0)).toBe(true);
+    ctx.advance(0.5);
+    expect(swell.every((s) => s.stopped && !s.connected)).toBe(true);
+    // Other voices (not in the group) are untouched.
+    expect(clickSrc.stopAt).not.toBeNull();
+    expect(ctx.liveNodes.filter((n) => swell.includes(n as never))).toEqual([]);
+  });
+
+  it('stopGroup is a no-op while locked and for unknown groups', async () => {
+    const { ctx, host } = setup();
+    expect(() => host.stopGroup('bigbang')).not.toThrow();
+    await host.unlock();
+    host.cue(bigBangCueById('bang'), { group: 'bigbang' });
+    host.stopGroup('other');
+    ctx.advance(0.1);
+    expect(ctx.sources.some((s) => s.stopped)).toBe(false);
   });
 });

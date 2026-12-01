@@ -216,3 +216,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The 3D background now pauses and hides itself if the browser loses the WebGL context, and comes back when the context is restored. (T-0066)
 - The Big Bang now has a soft, code-made boom, swell and whoosh that respect the sound settings and reduced motion. (T-0154)
 - Landing no longer freezes master or reverts a merge when the bisect itself fails to check out or run a check. (T-0335)
+- The Big Bang now has its soft boom, swell and whoosh, and skipping or leaving the scene fades them out instead of letting them ring on. (T-0331)

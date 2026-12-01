@@ -2,7 +2,8 @@
  * Routes `game.events` sound cues and delegated UI clicks to the synth.
  * Reduced motion is read from the registry on every cue. Scenes never touch the synth.
  */
-import { SOUND_CUE_EVENT } from '../../core/audio/cueEvents';
+import { bigBangCueById, isBigBangCueId } from '../../core/audio/bigbangCue';
+import { BIGBANG_CUE_GROUP, SOUND_CUE_EVENT, SOUND_CUE_STOP_EVENT } from '../../core/audio/cueEvents';
 import { cueById, type CueId } from '../../core/audio/recipes';
 import type { SynthHost } from './SynthHost';
 
@@ -30,7 +31,7 @@ export interface CueRouterOptions {
     addEventListener(type: 'click', fn: (e: Event) => void, capture?: boolean): void;
     removeEventListener(type: 'click', fn: (e: Event) => void, capture?: boolean): void;
   };
-  synth: Pick<SynthHost, 'cue'>;
+  synth: Pick<SynthHost, 'cue' | 'stopGroup'>;
   now?: () => number;
 }
 
@@ -47,9 +48,16 @@ export function connectCueRouter({
   const reduced = (): boolean => game.registry.get(CUE_REDUCED_MOTION_KEY) === true;
 
   const onCue = (id: unknown): void => {
-    if (typeof id !== 'string' || !KNOWN_OUTCOMES.includes(id as CueId)) return;
+    if (typeof id !== 'string') return;
+    if (isBigBangCueId(id)) {
+      synth.cue(bigBangCueById(id), { reduced: reduced(), group: BIGBANG_CUE_GROUP });
+      return;
+    }
+    if (!KNOWN_OUTCOMES.includes(id as CueId)) return;
     synth.cue(cueById(id as CueId), { reduced: reduced() });
   };
+
+  const onStop = (): void => synth.stopGroup(BIGBANG_CUE_GROUP);
 
   let lastClick = -Infinity;
   const onClick = (e: Event): void => {
@@ -66,11 +74,13 @@ export function connectCueRouter({
     if (destroyed) return;
     destroyed = true;
     game.events.off(SOUND_CUE_EVENT, onCue);
+    game.events.off(SOUND_CUE_STOP_EVENT, onStop);
     game.events.off('destroy', destroy);
     doc.removeEventListener('click', onClick, true);
   };
 
   game.events.on(SOUND_CUE_EVENT, onCue);
+  game.events.on(SOUND_CUE_STOP_EVENT, onStop);
   game.events.once('destroy', destroy);
   doc.addEventListener('click', onClick, true);
   return { destroy };

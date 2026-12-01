@@ -2,7 +2,7 @@
 id: T-0331
 title: Route Big Bang cue ids to the synth, and stop them on skip
 kind: feature
-status: draft
+status: done
 chapter: ch01
 parent: T-0154
 size: S
