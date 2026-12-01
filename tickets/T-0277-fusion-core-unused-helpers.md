@@ -1,5 +1,5 @@
 ---
-id: T-new
+id: T-0277
 title: Remove or reuse unused canSkip, hintFor and resultFor in src/core/fusion.ts
 kind: task
 status: draft
