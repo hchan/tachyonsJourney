@@ -65,9 +65,9 @@ This index lists every doc in the repo with its status and source of truth; it i
 
 | Doc | Purpose | Status | Source of truth |
 |---|---|---|---|
-| [legacy/LEGACY-SPEC.md](legacy/LEGACY-SPEC.md) | What the libGDX prototype does | planned (T-0031) | `../legacy/` |
-| [legacy/MIGRATION.md](legacy/MIGRATION.md) | What moves from legacy to the rewrite | planned (T-0031) | `../legacy/` |
-| [legacy/KNOWN-ISSUES.md](legacy/KNOWN-ISSUES.md) | Known legacy bugs | planned (T-0031) | `../legacy/` |
+| [legacy/LEGACY-SPEC.md](legacy/LEGACY-SPEC.md) | What the libGDX prototype does | current | `../legacy/` |
+| [legacy/MIGRATION.md](legacy/MIGRATION.md) | What moves from legacy to the rewrite | current | `../legacy/` |
+| [legacy/KNOWN-ISSUES.md](legacy/KNOWN-ISSUES.md) | Known legacy bugs | current | `../legacy/` |
 
 ## Decisions (ADRs)
 

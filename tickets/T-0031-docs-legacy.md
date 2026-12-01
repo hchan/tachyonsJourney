@@ -2,7 +2,7 @@
 id: T-0031
 title: Docs: LEGACY-SPEC, MIGRATION, KNOWN-ISSUES
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 size: M
