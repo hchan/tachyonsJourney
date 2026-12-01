@@ -2,7 +2,7 @@
 id: T-0011
 title: GitHub hygiene: dependabot, PR template, docs-link workflow
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
