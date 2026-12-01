@@ -13,7 +13,7 @@ import {
 describe('contracts', () => {
   it('newSave is versioned and starts at chapter 1, step 0', () => {
     const save = newSave();
-    expect(SAVE_VERSION).toBe(1);
+    expect(SAVE_VERSION).toBe(2);
     expect(save.version).toBe(SAVE_VERSION);
     expect(save.chapterId).toBe('ch01-she-said-yes');
     expect(save.stepIndex).toBe(0);

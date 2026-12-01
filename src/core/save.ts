@@ -13,6 +13,7 @@ import {
   type Settings,
 } from '../story/types';
 import { DEFAULT_SETTINGS, newSave } from './contracts';
+import { sanitiseFound } from './endingPath';
 
 /** The subset of the Web Storage API the game uses. */
 export interface StorageLike {
@@ -62,17 +63,25 @@ function build(
   completed: unknown,
   ending: unknown,
   settings: unknown,
+  found?: unknown,
 ): SaveState | null {
   if (!isChapterId(chapterId)) return null;
   const step =
     typeof stepIndex === 'number' && Number.isInteger(stepIndex) && stepIndex >= 0 ? stepIndex : 0;
   const done = Array.isArray(completed) ? [...new Set(completed.filter(isChapterId))] : [];
+  const endingId = isEndingId(ending) ? ending : null;
+  // v0 and v1 saves have no list: the one ending they recorded counts as found.
+  const endingsFound = sanitiseFound([
+    ...(Array.isArray(found) ? (found as unknown[]) : []),
+    ...(endingId === null ? [] : [endingId]),
+  ]);
   return {
     version: SAVE_VERSION,
     chapterId,
     stepIndex: step,
     completedChapters: done,
-    ending: isEndingId(ending) ? ending : null,
+    ending: endingId,
+    endingsFound,
     settings: sanitiseSettings(settings),
   };
 }
@@ -80,21 +89,41 @@ function build(
 /**
  * Migrates any parsed save to the current shape, or returns null if it cannot.
  * v0 (early prototype shape): { version: 0, chapter, step, done, settings? }.
+ * v1 has no `endingsFound`: it becomes `[ending]` or `[]`.
  */
 export function migrate(raw: unknown): SaveState | null {
   if (!isRecord(raw)) return null;
   if (raw.version === 0) {
     return build(raw.chapter, raw.step, raw.done, null, raw.settings);
   }
+  if (raw.version === 1) {
+    const s = build(raw.chapterId, raw.stepIndex, raw.completedChapters, raw.ending, raw.settings);
+    // Chapter 12 now opens with the fate choice: an unfinished v1 save restarts it there.
+    return s !== null && s.chapterId === 'ch12-you-found-me' && s.ending === null
+      ? { ...s, stepIndex: 0 }
+      : s;
+  }
   if (raw.version === SAVE_VERSION) {
-    return build(raw.chapterId, raw.stepIndex, raw.completedChapters, raw.ending, raw.settings);
+    return build(
+      raw.chapterId,
+      raw.stepIndex,
+      raw.completedChapters,
+      raw.ending,
+      raw.settings,
+      raw.endingsFound,
+    );
   }
   return null; // unknown or future version
 }
 
 /** True if a save exists that is not a fresh start (for a "Continue" button). */
 export function hasProgress(save: SaveState): boolean {
-  return save.stepIndex > 0 || save.completedChapters.length > 0 || save.ending !== null;
+  return (
+    save.stepIndex > 0 ||
+    save.completedChapters.length > 0 ||
+    save.ending !== null ||
+    save.endingsFound.length > 0
+  );
 }
 
 /** Loads the save. Missing, corrupt, unknown or throwing storage all give a fresh save. */

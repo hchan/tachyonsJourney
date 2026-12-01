@@ -15,9 +15,9 @@ export interface ChapterChoice {
   readonly state: ChapterChoiceState;
 }
 
-/** Chapter select opens once the game has reached an ending. */
+/** Chapter select opens once any ending is found, so rewinding for another ending keeps it open. */
 export function chapterSelectUnlocked(save: SaveState): boolean {
-  return save.ending !== null;
+  return save.ending !== null || save.endingsFound.length > 0;
 }
 
 /** One choice per registry chapter, in registry order. */

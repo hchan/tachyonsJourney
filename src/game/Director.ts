@@ -1,6 +1,7 @@
 import { miniGameInit, newSave } from '../core/contracts';
 import { current, next, type Progress } from '../core/progression';
 import { chapterChoices, type ChapterChoice } from '../core/chapterSelect';
+import { addFound, rewindTo } from '../core/endingPath';
 import { clearSave, loadSave, writeSave, type StorageLike } from '../core/save';
 import { updateSettings } from '../core/settings';
 import {
@@ -43,6 +44,16 @@ export interface DirectorMiniGameData {
   readonly onFinish: (result: MiniGameResult) => void;
 }
 
+/**
+ * Data handed to the fate choice scene. `onDone` carries on with chapter 12 (Phase Transition);
+ * `onEnding` jumps to the chosen ending. Each is honoured once, if not stale.
+ */
+export interface EndingChoiceSceneData extends StepSceneData {
+  readonly onEnding: (ending: EndingId) => void;
+  readonly found: readonly EndingId[];
+  readonly reducedMotion: boolean;
+}
+
 export interface EndingSceneData {
   readonly ending: EndingId;
 }
@@ -78,6 +89,8 @@ export function sceneForStep(step: StepRef): SceneKey {
       return SceneKey.MiniGame;
     case 'facts':
       return SceneKey.Result;
+    case 'choice':
+      return SceneKey.EndingChoice;
   }
 }
 
@@ -194,6 +207,24 @@ export class Director {
     this.emitFlow({ kind: 'title' });
   }
 
+  /**
+   * From the ending screen: rewinds to the fate choice to look for another ending.
+   * Keeps progress and the endings found. False unless the ending screen is showing, or when no chapter has a choice step.
+   */
+  tryAnotherEnding(): boolean {
+    if (this.running !== SceneKey.Ending) return false;
+    for (const chapter of this.chapters) {
+      const index = chapter.steps.findIndex((s) => s.kind === 'choice');
+      if (index < 0) continue;
+      this.replay = null;
+      this.save = rewindTo(this.save, chapter.id, index);
+      writeSave(this.storage, this.save);
+      this.show(current(this.chapters, this.save));
+      return true;
+    }
+    return false;
+  }
+
   /** Deletes progress but keeps settings. False (never throws) if storage is blocked. */
   eraseSave(): boolean {
     const cleared = clearSave(this.storage);
@@ -241,7 +272,36 @@ export class Director {
       this.exitToTitle();
       return;
     }
-    this.play(chapter, step, stepIndex, () => this.showReplay(stepIndex + 1));
+    this.play(
+      chapter,
+      step,
+      stepIndex,
+      () => this.showReplay(stepIndex + 1),
+      (ending) => this.replayEnding(ending),
+    );
+  }
+
+  /** An ending chosen while replaying a chapter: remember it, leave progress alone. */
+  private replayEnding(ending: EndingId): void {
+    this.save = { ...this.save, endingsFound: addFound(this.save.endingsFound, ending) };
+    writeSave(this.storage, this.save);
+    this.replay = null;
+    this.show({ kind: 'ending', ending });
+  }
+
+  /** An ending chosen in the story: it becomes the save's ending and counts as found. */
+  private chooseEnding(chapter: Chapter, ending: EndingId): void {
+    const completed = this.save.completedChapters.includes(chapter.id)
+      ? this.save.completedChapters
+      : [...this.save.completedChapters, chapter.id];
+    this.save = {
+      ...this.save,
+      completedChapters: completed,
+      ending,
+      endingsFound: addFound(this.save.endingsFound, ending),
+    };
+    writeSave(this.storage, this.save);
+    this.show({ kind: 'ending', ending });
   }
 
   private show(progress: Progress): void {
@@ -262,7 +322,13 @@ export class Director {
       this.show({ kind: 'ending', ending: this.save.ending ?? CANONICAL_ENDING });
       return;
     }
-    this.play(chapter, progress.step, progress.stepIndex, (result) => this.advance(result));
+    this.play(
+      chapter,
+      progress.step,
+      progress.stepIndex,
+      (result) => this.advance(result),
+      (ending) => this.chooseEnding(chapter, ending),
+    );
   }
 
   /** Stops the running scene and starts the one for this step; `done` runs once, if not stale. */
@@ -271,6 +337,7 @@ export class Director {
     step: StepRef,
     stepIndex: number,
     done: (result?: MiniGameResult) => void,
+    chosen?: (ending: EndingId) => void,
   ): void {
     this.token += 1;
     const token = this.token;
@@ -303,6 +370,24 @@ export class Director {
     }
 
     const key = sceneForStep(step);
+    if (step.kind === 'choice') {
+      const choiceData: EndingChoiceSceneData = {
+        chapter,
+        step,
+        stepIndex,
+        found: this.save.endingsFound,
+        reducedMotion: this.save.settings.reducedMotion,
+        onDone: () => {
+          if (token === this.token) done();
+        },
+        onEnding: (ending) => {
+          if (token === this.token) chosen?.(ending);
+        },
+      };
+      this.running = key;
+      this.runner.start(key, choiceData);
+      return;
+    }
     const data: StepSceneData = {
       chapter,
       step,
@@ -318,6 +403,9 @@ export class Director {
   private advance(result?: MiniGameResult): void {
     const out = next(this.chapters, this.save, result);
     this.save = out.save;
+    if (out.progress.kind === 'ending') {
+      this.save = { ...this.save, endingsFound: addFound(this.save.endingsFound, out.progress.ending) };
+    }
     writeSave(this.storage, this.save);
     this.show(out.progress);
   }

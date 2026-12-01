@@ -3,11 +3,13 @@ import { newSave } from '../core/contracts';
 import { chapterChoices } from '../core/chapterSelect';
 import { SAVE_KEY, hasProgress, loadSave, writeSave, type StorageLike } from '../core/save';
 import { CHAPTERS } from '../story/chapters/index';
-import { CANONICAL_ENDING, type ChapterId, type SaveState, type Settings } from '../story/types';
+import { chapterSelectUnlocked } from '../core/chapterSelect';
+import { ENDING_IDS, CANONICAL_ENDING, type ChapterId, type SaveState, type Settings } from '../story/types';
 import {
   Director,
   sceneForStep,
   type DirectorMiniGameData,
+  type EndingChoiceSceneData,
   type EndingSceneData,
   type FlowEvent,
   type SceneRunner,
@@ -200,6 +202,7 @@ function finishedSave(settings: Settings = CUSTOM): SaveState {
     chapterId: PLAYABLE[PLAYABLE.length - 1]!.id,
     completedChapters: PLAYABLE.map((c) => c.id),
     ending: CANONICAL_ENDING,
+    endingsFound: [CANONICAL_ENDING],
   };
 }
 
@@ -489,5 +492,131 @@ describe('Director.startMiniGame (T-0276)', () => {
     const runner = fakeRunner();
     new Director([chapter], runner, memoryStorage()).begin();
     expect((runner.last().data as DirectorMiniGameData).init.spec).toBe(extra);
+  });
+});
+
+describe('fate choice (T-0445)', () => {
+  const CH12 = 'ch12-you-found-me' as const;
+  const at12 = (): SaveState => ({ ...newSave(), chapterId: CH12, stepIndex: 0 });
+
+  function startAt12(): {
+    runner: ReturnType<typeof fakeRunner>;
+    director: Director;
+    storage: ReturnType<typeof memoryStorage>;
+  } {
+    const storage = memoryStorage();
+    writeSave(storage, at12());
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, storage);
+    director.begin();
+    return { runner, director, storage };
+  }
+
+  it('maps the choice step to the choice scene and chapter 12 opens with it', () => {
+    expect(sceneForStep({ kind: 'choice', choiceId: 'x' })).toBe(SceneKey.EndingChoice);
+    expect(CHAPTERS.find((c) => c.id === CH12)!.steps[0]!.kind).toBe('choice');
+    const { runner } = startAt12();
+    expect(runner.last().key).toBe(SceneKey.EndingChoice);
+  });
+
+  it('carrying on (onDone) plays the Phase Transition story to the canonical ending', () => {
+    const { runner, director } = startAt12();
+    finish(runner);
+    expect(runner.last().key).not.toBe(SceneKey.EndingChoice);
+    for (let i = 0; i < 20 && runner.last().key !== SceneKey.Ending; i++) finish(runner);
+    expect((runner.last().data as EndingSceneData).ending).toBe(CANONICAL_ENDING);
+    expect(director.state.endingsFound).toEqual([CANONICAL_ENDING]);
+  });
+
+  it('reaches all five endings and nobody is stuck: each can be left via another try', () => {
+    const { runner, director, storage } = startAt12();
+    for (const ending of ENDING_IDS) {
+      expect(runner.last().key).toBe(SceneKey.EndingChoice);
+      if (ending === CANONICAL_ENDING) {
+        for (let i = 0; i < 20 && runner.last().key !== SceneKey.Ending; i++) finish(runner);
+      } else {
+        (runner.last().data as EndingChoiceSceneData).onEnding(ending);
+      }
+      expect(runner.last().key).toBe(SceneKey.Ending);
+      expect((runner.last().data as EndingSceneData).ending).toBe(ending);
+      expect(director.state.ending).toBe(ending);
+      expect(loadSave(storage)).toEqual(director.state);
+      if (ending !== ENDING_IDS[ENDING_IDS.length - 1]) expect(director.tryAnotherEnding()).toBe(true);
+    }
+    expect(director.state.endingsFound).toEqual([...ENDING_IDS]);
+  });
+
+  it('tryAnotherEnding rewinds to the choice, keeps chapter select open, and Continue does not skip it', () => {
+    const { runner, director, storage } = startAt12();
+    (runner.last().data as EndingChoiceSceneData).onEnding('big-rip');
+    expect(director.tryAnotherEnding()).toBe(true);
+    expect(runner.last().key).toBe(SceneKey.EndingChoice);
+    expect((runner.last().data as EndingChoiceSceneData).found).toEqual(['big-rip']);
+    expect(director.state.ending).toBeNull();
+    expect(chapterSelectUnlocked(director.state)).toBe(true);
+    const again = fakeRunner();
+    new Director(CHAPTERS, again, storage).begin();
+    expect(again.last().key).toBe(SceneKey.EndingChoice);
+  });
+
+  it('an old v1 save with an ending still opens the ending screen', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      SAVE_KEY,
+      JSON.stringify({ version: 1, chapterId: CH12, stepIndex: 3, completedChapters: [], ending: 'big-crunch', settings: {} }),
+    );
+    const runner = fakeRunner();
+    new Director(CHAPTERS, runner, storage).begin();
+    expect(runner.last().key).toBe(SceneKey.Ending);
+    expect((runner.last().data as EndingSceneData).ending).toBe('big-crunch');
+  });
+
+  it('ignores a stale choice report', () => {
+    const { runner, director } = startAt12();
+    const stale = runner.last().data as EndingChoiceSceneData;
+    stale.onEnding('big-freeze');
+    const after = director.state;
+    stale.onEnding('no-end');
+    stale.onDone();
+    expect(director.state).toBe(after);
+  });
+
+  it('an ending found while replaying chapter 12 counts but leaves progress alone', () => {
+    const storage = memoryStorage();
+    const done: SaveState = {
+      ...newSave(),
+      chapterId: CH12,
+      completedChapters: PLAYABLE.map((c) => c.id),
+      ending: CANONICAL_ENDING,
+      endingsFound: [CANONICAL_ENDING],
+    };
+    writeSave(storage, done);
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, storage);
+    expect(director.replayChapter(CH12)).toBe(true);
+    expect(runner.last().key).toBe(SceneKey.EndingChoice);
+    (runner.last().data as EndingChoiceSceneData).onEnding('no-end');
+    expect(director.state.ending).toBe(CANONICAL_ENDING);
+    expect(director.state.endingsFound).toEqual(['phase-transition', 'no-end']);
+  });
+
+  it('a v1 save in the middle of chapter 12 opens the choice on Continue', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      SAVE_KEY,
+      JSON.stringify({ version: 1, chapterId: CH12, stepIndex: 4, completedChapters: [], ending: null, settings: {} }),
+    );
+    const runner = fakeRunner();
+    new Director(CHAPTERS, runner, storage).begin();
+    expect(runner.last().key).toBe(SceneKey.EndingChoice);
+  });
+
+  it('tryAnotherEnding does nothing unless the ending screen is showing', () => {
+    const { runner, director } = startAt12();
+    const starts = runner.calls.length;
+    expect(director.tryAnotherEnding()).toBe(false);
+    expect(runner.calls).toHaveLength(starts);
+    director.exitToTitle();
+    expect(director.tryAnotherEnding()).toBe(false);
   });
 });

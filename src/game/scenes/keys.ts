@@ -17,6 +17,7 @@ export const SceneKey = {
   StringPath: 'minigame-string',
   Spin: 'minigame-spin',
   Result: 'result',
+  EndingChoice: 'ending-choice',
   Ending: 'ending',
 } as const;
 

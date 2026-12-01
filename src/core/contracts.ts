@@ -33,6 +33,7 @@ export function newSave(settings: Settings = DEFAULT_SETTINGS): SaveState {
     stepIndex: 0,
     completedChapters: [],
     ending: null,
+    endingsFound: [],
     settings,
   };
 }

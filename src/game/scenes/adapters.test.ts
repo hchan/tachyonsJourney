@@ -117,6 +117,7 @@ describe('Director walk through the wrapped runner with real scene data', () => 
           d.onDone();
           break;
         }
+        case SceneKey.EndingChoice:
         case SceneKey.Wormhole:
         case SceneKey.BigBang:
           (data as StepSceneData).onDone();
