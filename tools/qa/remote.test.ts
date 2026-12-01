@@ -1,0 +1,219 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { GpuError } from '../gpu/errors.ts';
+import type { ChromeHandle } from './chrome.ts';
+import {
+  acquireBrowser,
+  browserLine,
+  buildReport,
+  parseMode,
+  runWithDropFallback,
+  type AcquireDeps,
+  type Browser,
+  type BrowserMode,
+} from './remote.ts';
+import { RemoteChromeError, type RemoteChromeCode, type RemoteChromeHandle } from './remote-chrome.ts';
+
+const cfg = { alias: 'gpu-host-alias', distro: 'Ubuntu', mode: 'direct' as const };
+
+function handle(name: string, log: string[]): ChromeHandle {
+  return {
+    pid: 0,
+    port: name === 'pc' ? 1111 : 2222,
+    profile: '',
+    cleanup: () => log.push(`${name}:cleanup`),
+    close: () => {
+      log.push(`${name}:close`);
+      return Promise.resolve();
+    },
+  };
+}
+
+function fake(mode: BrowserMode, over: Partial<AcquireDeps> = {}) {
+  const log: string[] = [];
+  const deps: AcquireDeps = {
+    mode,
+    loadConfig: () => cfg,
+    build: () => void log.push('build'),
+    launchRemote: () => {
+      log.push('remote');
+      return Promise.resolve({
+        ...handle('pc', log),
+        pageUrl: 'http://127.0.0.1:18080/',
+        host: 'pc',
+      } as RemoteChromeHandle);
+    },
+    launchLocal: () => {
+      log.push('local');
+      return Promise.resolve({ chrome: handle('local', log), pageUrl: 'http://127.0.0.1:5000/' });
+    },
+    readRenderer: (port) => Promise.resolve(port === 1111 ? 'NVIDIA GeForce RTX 4060' : 'ANGLE (SwiftShader)'),
+    ...over,
+  };
+  return { deps, log };
+}
+
+test('auto with no config uses the laptop, with no reason', async () => {
+  const { deps, log } = fake('auto', {
+    loadConfig: () => {
+      throw new GpuError('NOT_SET_UP', 'x');
+    },
+  });
+  const b = await acquireBrowser(deps);
+  assert.equal(b.browserHost, 'local');
+  assert.equal(b.fallbackReason, undefined);
+  assert.equal(browserLine(b), 'browser: local');
+  assert.ok(!log.includes('remote'));
+});
+
+test('auto with a broken config falls back with the error code', async () => {
+  const { deps } = fake('auto', {
+    loadConfig: () => {
+      throw new GpuError('BAD_CONFIG', 'x');
+    },
+  });
+  assert.equal((await acquireBrowser(deps)).fallbackReason, 'BAD_CONFIG');
+});
+
+test('auto uses the PC when it works', async () => {
+  const { deps } = fake('auto');
+  const b = await acquireBrowser(deps);
+  assert.equal(b.browserHost, 'pc');
+  assert.equal(b.pageUrl, 'http://127.0.0.1:18080/');
+  assert.equal(b.webglRenderer, 'NVIDIA GeForce RTX 4060');
+  assert.equal(browserLine(b), 'browser: pc');
+});
+
+for (const code of ['PC_BUSY', 'QUIET_HOURS', 'UNREACHABLE', 'TIMEOUT', 'CHROME_FAILED'] as RemoteChromeCode[]) {
+  test(`auto falls back when the PC says ${code}`, async () => {
+    const { deps } = fake('auto', {
+      launchRemote: () => Promise.reject(new RemoteChromeError(code, 'm')),
+    });
+    const b = await acquireBrowser(deps);
+    assert.equal(b.browserHost, 'local');
+    assert.equal(b.fallbackReason, code);
+    assert.equal(browserLine(b), `browser: local (fallback: ${code})`);
+  });
+}
+
+test('--remote rethrows and never falls back', async () => {
+  const { deps, log } = fake('remote', {
+    launchRemote: () => Promise.reject(new RemoteChromeError('PC_BUSY', 'busy')),
+  });
+  await assert.rejects(acquireBrowser(deps), (e: RemoteChromeError) => e.code === 'PC_BUSY');
+  assert.ok(!log.includes('local'));
+});
+
+test('--remote with no config rethrows the config error', async () => {
+  const { deps, log } = fake('remote', {
+    loadConfig: () => {
+      throw new GpuError('NOT_SET_UP', 'x');
+    },
+  });
+  await assert.rejects(acquireBrowser(deps), GpuError);
+  assert.ok(!log.includes('local'));
+});
+
+test('--local never calls launchRemote or loadConfig', async () => {
+  const { deps, log } = fake('local', {
+    loadConfig: () => {
+      throw new Error('must not load config');
+    },
+  });
+  const b = await acquireBrowser(deps);
+  assert.equal(b.browserHost, 'local');
+  assert.ok(!log.includes('remote'));
+});
+
+test('a software renderer closes the remote handle and falls back', async () => {
+  const { deps, log } = fake('auto', { readRenderer: () => Promise.resolve('Google SwiftShader') });
+  const b = await acquireBrowser(deps);
+  assert.equal(b.fallbackReason, 'SOFTWARE_RENDERER');
+  assert.equal(b.browserHost, 'local');
+  assert.ok(log.indexOf('pc:close') >= 0 && log.indexOf('pc:close') < log.indexOf('local'));
+});
+
+test('a software renderer with --remote closes the handle and fails', async () => {
+  const { deps, log } = fake('remote', { readRenderer: () => Promise.resolve('llvmpipe') });
+  await assert.rejects(acquireBrowser(deps), RemoteChromeError);
+  assert.ok(log.includes('pc:close'));
+  assert.ok(!log.includes('local'));
+});
+
+test('a renderer read failure closes the remote handle and falls back', async () => {
+  let n = 0;
+  const { deps, log } = fake('auto', {
+    readRenderer: () => (n++ === 0 ? Promise.reject(new Error('CDP closed')) : Promise.resolve('x')),
+  });
+  const b = await acquireBrowser(deps);
+  assert.equal(b.fallbackReason, 'CHROME_FAILED');
+  assert.ok(log.includes('pc:close'));
+});
+
+test('a mid-run drop closes the PC and reruns the whole list once on the laptop', async () => {
+  const { deps, log } = fake('auto');
+  const first = await acquireBrowser(deps);
+  const seen: string[] = [];
+  const tracked: Browser[] = [];
+  const out = await runWithDropFallback(
+    first,
+    deps,
+    (b) => {
+      seen.push(b.browserHost);
+      if (b.browserHost === 'pc') return Promise.reject(new Error('CDP connection closed'));
+      return Promise.resolve('done');
+    },
+    (b) => tracked.push(b),
+  );
+  assert.deepEqual(seen, ['pc', 'local']);
+  assert.equal(out.value, 'done');
+  assert.equal(out.browser.fallbackReason, 'DROPPED');
+  assert.ok(log.includes('pc:close'));
+  assert.equal(tracked.length, 2);
+});
+
+test('a failure that is not a drop is not rerun', async () => {
+  const { deps, log } = fake('auto');
+  const first = await acquireBrowser(deps);
+  await assert.rejects(
+    runWithDropFallback(first, deps, () => Promise.reject(new Error('assertion broke'))),
+    /assertion broke/,
+  );
+  assert.ok(!log.includes('local'));
+});
+
+test('a drop on the laptop is not rerun', async () => {
+  const { deps } = fake('local');
+  const first = await acquireBrowser(deps);
+  let n = 0;
+  await assert.rejects(
+    runWithDropFallback(first, deps, () => {
+      n++;
+      return Promise.reject(new Error('CDP connection closed'));
+    }),
+  );
+  assert.equal(n, 1);
+});
+
+test('parseMode: neither is auto, both is an error', () => {
+  assert.deepEqual(parseMode(['smoke']), { mode: 'auto' });
+  assert.deepEqual(parseMode(['--local']), { mode: 'local' });
+  assert.deepEqual(parseMode(['--remote']), { mode: 'remote' });
+  assert.ok('error' in parseMode(['--remote', '--local']));
+});
+
+test('buildReport carries the browser fields', () => {
+  const b: Browser = {
+    chrome: handle('local', []),
+    pageUrl: 'u',
+    browserHost: 'local',
+    fallbackReason: 'PC_BUSY',
+    webglRenderer: 'R',
+  };
+  const r = buildReport('u', [], b);
+  assert.equal(r['browserHost'], 'local');
+  assert.equal(r['fallbackReason'], 'PC_BUSY');
+  assert.equal(r['webglRenderer'], 'R');
+  const plain: Browser = { chrome: b.chrome, pageUrl: 'u', browserHost: 'pc' };
+  assert.ok(!('fallbackReason' in buildReport('u', [], plain)));
+});

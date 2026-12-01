@@ -1,0 +1,199 @@
+// Chooses where the QA browser runs: the GPU PC when it can, else the laptop.
+// Everything that touches ssh, Chrome or the build is injected; tests use fakes only.
+// No host, alias or user is named or printed here.
+import { GpuError } from '../gpu/errors.ts';
+import type { GpuConfig } from '../gpu/config.ts';
+import { safeMessage } from '../gpu/redact.ts';
+import type { ChromeHandle } from './chrome.ts';
+import { RemoteChromeError, type RemoteChromeHandle } from './remote-chrome.ts';
+
+export type BrowserMode = 'auto' | 'local' | 'remote';
+export type BrowserHost = 'pc' | 'local';
+
+export interface Browser {
+  chrome: ChromeHandle;
+  pageUrl: string;
+  browserHost: BrowserHost;
+  fallbackReason?: string;
+  webglRenderer?: string;
+}
+
+export interface LocalLaunch {
+  chrome: ChromeHandle;
+  pageUrl: string;
+}
+
+export interface AcquireDeps {
+  mode: BrowserMode;
+  /** Throws GpuError when there is no usable config. */
+  loadConfig: () => GpuConfig;
+  /** Builds the production bundle the PC will serve. Throws on failure. */
+  build: () => void | Promise<void>;
+  launchRemote: (cfg: GpuConfig) => Promise<RemoteChromeHandle>;
+  /** Starts the local preview server and Chrome. */
+  launchLocal: () => Promise<LocalLaunch>;
+  /** UNMASKED_RENDERER_WEBGL of the browser listening on this CDP port. */
+  readRenderer: (port: number) => Promise<string>;
+  /** Progress lines; never carries host details. */
+  log?: (line: string) => void;
+}
+
+export const SOFTWARE_RENDERER = /SwiftShader|llvmpipe|Basic Render|WARP/i;
+
+/** `--local` and `--remote` are exclusive; neither means auto. */
+export function parseMode(argv: readonly string[]): { mode: BrowserMode } | { error: string } {
+  const local = argv.includes('--local');
+  const remote = argv.includes('--remote');
+  if (local && remote) return { error: '--local and --remote cannot be used together' };
+  return { mode: local ? 'local' : remote ? 'remote' : 'auto' };
+}
+
+export const MODE_USAGE = '[--local | --remote]';
+
+async function tryRenderer(deps: AcquireDeps, port: number): Promise<string | undefined> {
+  try {
+    return await deps.readRenderer(port);
+  } catch {
+    return undefined;
+  }
+}
+
+async function local(deps: AcquireDeps, reason?: string): Promise<Browser> {
+  const l = await deps.launchLocal();
+  const b: Browser = { chrome: l.chrome, pageUrl: l.pageUrl, browserHost: 'local' };
+  if (reason !== undefined) b.fallbackReason = reason;
+  try {
+    const r = await tryRenderer(deps, l.chrome.port);
+    if (r !== undefined) b.webglRenderer = r;
+  } catch (e) {
+    await l.chrome.close();
+    throw e;
+  }
+  return b;
+}
+
+/** Why a remote attempt failed, as one short code. */
+function reasonOf(e: unknown): string {
+  if (e instanceof RemoteChromeError) return e.code;
+  if (e instanceof GpuError) return e.code;
+  return 'CHROME_FAILED';
+}
+
+/** Builds, then starts the browser on the PC or the laptop according to the mode. */
+export async function acquireBrowser(deps: AcquireDeps): Promise<Browser> {
+  await deps.build();
+  if (deps.mode === 'local') return local(deps);
+
+  let cfg: GpuConfig;
+  try {
+    cfg = deps.loadConfig();
+  } catch (e) {
+    if (deps.mode === 'remote') throw e;
+    // No config at all is the normal laptop-only setup: no reason to report.
+    if (e instanceof GpuError && e.code === 'NOT_SET_UP') return local(deps);
+    return local(deps, reasonOf(e));
+  }
+
+  let handle: RemoteChromeHandle;
+  try {
+    handle = await deps.launchRemote(cfg);
+  } catch (e) {
+    if (deps.mode === 'remote') throw e;
+    return local(deps, reasonOf(e));
+  }
+
+  let renderer: string;
+  try {
+    renderer = await deps.readRenderer(handle.port);
+  } catch (e) {
+    await handle.close();
+    if (deps.mode === 'remote') throw new RemoteChromeError('CHROME_FAILED', safeMessage(e));
+    return local(deps, 'CHROME_FAILED');
+  }
+  if (SOFTWARE_RENDERER.test(renderer)) {
+    await handle.close();
+    if (deps.mode === 'remote')
+      throw new RemoteChromeError('CHROME_FAILED', 'The GPU PC browser uses a software renderer.');
+    return local(deps, 'SOFTWARE_RENDERER');
+  }
+  return { chrome: handle, pageUrl: handle.pageUrl, browserHost: 'pc', webglRenderer: renderer };
+}
+
+const DROP_RE = /CDP|websocket|fetch failed|ECONNREFUSED|ECONNRESET|socket|closed/i;
+
+/** True when an error from the suites looks like the PC connection died. */
+export function isDrop(e: unknown): boolean {
+  return e instanceof Error && DROP_RE.test(e.message);
+}
+
+/**
+ * Runs the suites. If the PC connection dies, closes it and reruns the whole list once on the
+ * laptop with reason DROPPED. `onBrowser` is told about each browser so the caller can close it.
+ */
+export async function runWithDropFallback<T>(
+  first: Browser,
+  deps: Pick<AcquireDeps, 'launchLocal' | 'readRenderer' | 'log'>,
+  runAll: (b: Browser) => Promise<T>,
+  onBrowser: (b: Browser) => void = () => {},
+): Promise<{ value: T; browser: Browser }> {
+  onBrowser(first);
+  try {
+    return { value: await runAll(first), browser: first };
+  } catch (e) {
+    if (first.browserHost !== 'pc' || !isDrop(e)) throw e;
+  }
+  deps.log?.('browser: the PC connection dropped; rerunning on the laptop');
+  await first.chrome.close();
+  const l = await deps.launchLocal();
+  const b: Browser = {
+    chrome: l.chrome,
+    pageUrl: l.pageUrl,
+    browserHost: 'local',
+    fallbackReason: 'DROPPED',
+  };
+  onBrowser(b);
+  const r = await tryRenderer(deps as AcquireDeps, l.chrome.port);
+  if (r !== undefined) b.webglRenderer = r;
+  return { value: await runAll(b), browser: b };
+}
+
+export function browserLine(b: Browser): string {
+  return b.browserHost === 'pc'
+    ? 'browser: pc'
+    : `browser: local${b.fallbackReason ? ` (fallback: ${b.fallbackReason})` : ''}`;
+}
+
+export function buildReport<R>(url: string, results: R[], b: Browser): Record<string, unknown> {
+  return {
+    url,
+    browserHost: b.browserHost,
+    ...(b.fallbackReason !== undefined ? { fallbackReason: b.fallbackReason } : {}),
+    ...(b.webglRenderer !== undefined ? { webglRenderer: b.webglRenderer } : {}),
+    results,
+  };
+}
+
+/** Reads the WebGL renderer string over CDP (the default for AcquireDeps.readRenderer). */
+export async function cdpReadRenderer(
+  port: number,
+  connect: (port: number) => Promise<{
+    send(m: string, p?: Record<string, unknown>): Promise<Record<string, unknown>>;
+    close(): void;
+  }>,
+): Promise<string> {
+  const cdp = await connect(port);
+  try {
+    const r = (await cdp.send('Runtime.evaluate', {
+      returnByValue: true,
+      expression: `(() => {
+        const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
+        if (!gl) return 'no-webgl';
+        const x = gl.getExtension('WEBGL_debug_renderer_info');
+        return String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+      })()`,
+    })) as { result?: { value?: unknown } };
+    return String(r.result?.value ?? 'unknown');
+  } finally {
+    cdp.close();
+  }
+}
