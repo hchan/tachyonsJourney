@@ -43,7 +43,7 @@ export function buildAttemptPanel(
   hint.textContent = spec.hint;
   const retry = doc.createElement('button');
   retry.type = 'button';
-  retry.textContent = 'Retry';
+  retry.textContent = 'Try again';
   retry.style.cssText = 'font:inherit;padding:8px 20px;pointer-events:auto;';
   retry.addEventListener('click', handlers.onRetry);
   const skip = doc.createElement('button');

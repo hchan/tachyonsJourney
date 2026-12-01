@@ -89,11 +89,11 @@ describe('PlatformerGame', () => {
     fall();
     expect(player().x).toBe(ledge.x);
     expect(player().y).toBe(ledge.y);
-    expect(h.panelButton('Retry')).toBeUndefined();
+    expect(h.panelButton('Try again')).toBeUndefined();
     fall();
-    expect(h.panelButton('Retry')?.hidden).toBe(false);
+    expect(h.panelButton('Try again')?.hidden).toBe(false);
     expect(h.panelButton('Skip for now')?.hidden).toBe(true);
-    h.click(h.panelButton('Retry'));
+    h.click(h.panelButton('Try again'));
     fall();
     fall();
     expect(h.panelButton('Skip for now')?.hidden).toBe(false);
@@ -110,7 +110,7 @@ describe('PlatformerGame', () => {
     const t = player().time;
     h.update(16);
     expect(player().time).toBe(t);
-    h.click(h.panelButton('Retry'));
+    h.click(h.panelButton('Try again'));
     h.update(16);
     expect(player().time).toBeGreaterThan(t);
   });

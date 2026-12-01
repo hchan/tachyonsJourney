@@ -52,9 +52,9 @@ describe('RatioMixerGame', () => {
     start();
     expect(h.panelButton('Start again')).toBeUndefined();
     expect(h.panelButton('Skip')).toBeUndefined();
-    expect(h.panelButton('Retry')).toBeUndefined();
+    expect(h.panelButton('Try again')).toBeUndefined();
     wrongMix();
-    expect(h.panelButton('Retry')?.hidden).toBe(false);
+    expect(h.panelButton('Try again')?.hidden).toBe(false);
     expect(h.panelButton('Skip for now')?.hidden).toBe(true);
   });
 
@@ -64,14 +64,14 @@ describe('RatioMixerGame', () => {
     expect(controls().hidden).toBeFalsy();
     wrongMix();
     expect(controls().hidden).toBe(true);
-    h.click(h.panelButton('Retry'));
+    h.click(h.panelButton('Try again'));
     expect(controls().hidden).toBe(false);
   });
 
   it('offers Skip from the second miss, and Retry clears the mix', () => {
     start();
     wrongMix();
-    h.click(h.panelButton('Retry'));
+    h.click(h.panelButton('Try again'));
     wrongMix();
     wrongMix();
     expect(h.panelButton('Skip for now')?.hidden).toBe(false);

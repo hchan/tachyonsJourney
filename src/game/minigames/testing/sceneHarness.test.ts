@@ -45,7 +45,7 @@ let h: ReturnType<typeof createSceneHarness<Tiny>>;
 afterEach(() => h?.restore());
 
 describe('scene harness', () => {
-  it('runs miss, Retry, Skip and shutdown without leaving DOM behind', () => {
+  it('runs miss, Try again, Skip and shutdown without leaving DOM behind', () => {
     h = createSceneHarness(Tiny, { init });
     h.create();
     h.update(16);
@@ -53,9 +53,9 @@ describe('scene harness', () => {
     expect(h.scene.elapsed).toBe(32);
 
     h.scene.miss();
-    expect(h.panelButton('Retry')?.hidden).toBe(false);
+    expect(h.panelButton('Try again')?.hidden).toBe(false);
     expect(h.panelButton('Skip for now')?.hidden).toBe(true);
-    h.click(h.panelButton('Retry'));
+    h.click(h.panelButton('Try again'));
     expect(h.scene.resets).toBe(1);
 
     h.scene.miss();

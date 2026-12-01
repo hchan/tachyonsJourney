@@ -2,7 +2,7 @@
 id: T-0304
 title: Rename the attempt panel Retry button to Try again
 kind: content
-status: draft
+status: done
 chapter: none
 parent: T-0301
 size: S

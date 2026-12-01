@@ -29,16 +29,16 @@ describe('TimingRingGame attempt panel', () => {
   it('shows the shared panel on a miss, Skip from the 2nd miss, and tears down', () => {
     h = createSceneHarness(TimingRingGame, { init });
     h.create();
-    expect(h.panelButton('Retry')?.hidden ?? true).toBe(true);
+    expect(h.panelButton('Try again')?.hidden ?? true).toBe(true);
 
     forceMiss(h);
-    expect(h.panelButton('Retry')?.hidden).toBe(false);
+    expect(h.panelButton('Try again')?.hidden).toBe(false);
     expect(h.panelButton('Skip for now')?.hidden).toBe(true);
-    expect(h.panelButton('Try again')).toBeUndefined();
+    expect(h.panelButton('Retry')).toBeUndefined();
     expect(h.panelButton('Skip')).toBeUndefined();
 
-    h.click(h.panelButton('Retry'));
-    expect(h.panelButton('Retry')?.hidden).toBe(true);
+    h.click(h.panelButton('Try again'));
+    expect(h.panelButton('Try again')?.hidden).toBe(true);
 
     forceMiss(h);
     expect(h.panelButton('Skip for now')?.hidden).toBe(false);
@@ -63,7 +63,7 @@ describe('TimingRingGame attempt panel', () => {
     forceMiss(h);
     forceMiss(h);
     expect(h.cues).toEqual(['fail']);
-    h.click(h.panelButton('Retry'));
+    h.click(h.panelButton('Try again'));
     forceMiss(h);
     expect(h.cues).toEqual(['fail', 'fail']);
   });
