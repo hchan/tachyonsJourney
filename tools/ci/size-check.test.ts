@@ -30,6 +30,7 @@ describe('size-check', () => {
     assert.equal(classify('DodgeGame-abc.js'), 'lazy');
     assert.equal(classify('phaser-abc.js'), 'phaser');
     assert.equal(classify('three-abc.js'), 'three');
+    assert.equal(classify('three-extras-abc.js'), 'lazy');
   });
 
   it('passes a dist under budget and prints a table', () => {
