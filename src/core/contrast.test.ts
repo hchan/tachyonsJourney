@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import { contrastRatio, HIGH_CONTRAST_PALETTE, UI_PALETTE } from './contrast';
+
+describe('contrast', () => {
+  it('black on white is 21', () => {
+    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 5);
+    expect(contrastRatio('#fff', '#000')).toBeCloseTo(21, 5);
+  });
+  it('same colour is 1', () => {
+    expect(contrastRatio('#123456', '#123456')).toBeCloseTo(1, 5);
+  });
+  it('rejects bad hex', () => {
+    expect(() => contrastRatio('nope', '#000')).toThrow();
+  });
+  it('UI pairs meet AA 4.5', () => {
+    for (const [name, p] of Object.entries(UI_PALETTE)) {
+      expect(contrastRatio(p.fg, p.bg), name).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  it('high contrast pairs meet 7', () => {
+    for (const [name, p] of Object.entries(HIGH_CONTRAST_PALETTE)) {
+      expect(contrastRatio(p.fg, p.bg), name).toBeGreaterThanOrEqual(7);
+    }
+  });
+});

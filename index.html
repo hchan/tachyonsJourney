@@ -24,6 +24,29 @@
         width: 100%;
         height: 100%;
       }
+
+      /* High contrast: DOM UI only. !important beats the inline styles scenes set. */
+      html[data-high-contrast="true"] section,
+      html[data-high-contrast="true"] button,
+      html[data-high-contrast="true"] [role="dialog"] {
+        background: #000000 !important;
+        color: #ffffff !important;
+      }
+      html[data-high-contrast="true"] button {
+        border: 2px solid #ffffff !important;
+      }
+      html[data-high-contrast="true"] :focus-visible {
+        outline: 3px solid #ffe14d !important;
+        outline-offset: 2px !important;
+      }
+      /* Reduced motion: !important beats animations and transitions set inline or by scenes. */
+      html[data-reduced-motion="true"] *,
+      html[data-reduced-motion="true"] *::before,
+      html[data-reduced-motion="true"] *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
     </style>
   </head>
   <body>
