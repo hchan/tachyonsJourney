@@ -2,7 +2,7 @@
 id: T-0301
 title: Kinder labels in the attempt panel, credits and fatal message
 kind: content
-status: review
+status: done
 chapter: none
 parent: none
 size: S

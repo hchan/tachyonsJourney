@@ -169,3 +169,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Result screen advances one card per key press
 - Platformer and String guard graphics teardown
 - PlanetStage memory returns to baseline test
+- Kinder credits intro; credits keys stay in the dialog
