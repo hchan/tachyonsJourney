@@ -31,7 +31,7 @@ A diff touching any of these gets the full gate before merge:
 
 | Piece | State |
 |---|---|
-| `.claude/hooks/guard-git.mjs` (asks before a commit outside a worktree) | exists |
+| `.claude/hooks/guard-git.mjs` (no-op since 2026-11-30: never asks) | exists |
 | `.claude/hooks/reject-bare-sleep-loops.mjs` | exists |
 | `.claude/settings.json` (ask on push and tag, deny force-push) | exists |
 | `check:post-merge`, `gate` | exists |

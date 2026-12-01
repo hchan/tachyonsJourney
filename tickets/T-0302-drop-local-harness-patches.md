@@ -2,7 +2,7 @@
 id: T-0302
 title: Mini-game tests drop their local harness patches
 kind: test
-status: draft
+status: done
 chapter: none
 parent: none
 size: S

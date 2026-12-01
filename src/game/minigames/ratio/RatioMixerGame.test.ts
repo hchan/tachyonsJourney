@@ -3,7 +3,7 @@ import type { MiniGameInit } from '../../../story/types';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 
-const { createSceneHarness, FakeNode } = await import('../testing/sceneHarness');
+const { createSceneHarness } = await import('../testing/sceneHarness');
 const { RatioMixerGame } = await import('./RatioMixerGame');
 
 const init = {
@@ -20,19 +20,11 @@ const init = {
   seed: 1,
 } as MiniGameInit;
 
-// Fakes the harness lacks: button lookup by tag, and tween cancelling.
-Object.assign(FakeNode.prototype, {
-  querySelectorAll(this: InstanceType<typeof FakeNode>, sel: string) {
-    return this.all().filter((n) => n.tag === sel);
-  },
-});
-
 let h: ReturnType<typeof createSceneHarness<InstanceType<typeof RatioMixerGame>>>;
 afterEach(() => h?.restore());
 
 function start(): void {
   h = createSceneHarness(RatioMixerGame, { init });
-  Object.assign(h.scene.tweens, { killTweensOf: () => undefined });
   h.create();
 }
 
@@ -44,6 +36,17 @@ function wrongMix(): void {
 }
 
 describe('RatioMixerGame', () => {
+  it('ignores keys while the miss panel is open, so Enter on Retry adds no miss', () => {
+    start();
+    wrongMix();
+    const failed = () => (h.scene['flow'] as unknown as { failedAttempts: number }).failedAttempts;
+    expect(failed()).toBe(1);
+    h.scene.input.keyboard?.emit('keydown-ENTER');
+    h.scene.input.keyboard?.emit('keydown-M');
+    expect(failed()).toBe(1);
+    expect(h.scene['mix']).toEqual({ matter: 1, energy: 1 });
+  });
+
   it('has no own retry or skip, and shows the shared panel on a miss', () => {
     start();
     expect(h.panelButton('Start again')).toBeUndefined();

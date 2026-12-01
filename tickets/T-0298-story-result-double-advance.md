@@ -2,7 +2,7 @@
 id: T-0298
 title: Enter or Space advances one card, not two
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
