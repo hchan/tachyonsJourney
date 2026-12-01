@@ -26,8 +26,19 @@ import {
 // three's scene graph, geometries, materials and textures run in Node; only WebGL does not.
 // So stages use the real three module and only the renderer is a recording stand-in.
 
+type CanvasListener = (event: { preventDefault(): void }) => void;
+
 class RecordingRenderer implements RendererLike {
+  readonly canvasListeners = new Map<string, Set<CanvasListener>>();
   readonly domElement: CanvasLike = {
+    addEventListener: (type: string, fn: CanvasListener) => {
+      const set = this.canvasListeners.get(type) ?? new Set<CanvasListener>();
+      set.add(fn);
+      this.canvasListeners.set(type, set);
+    },
+    removeEventListener: (type: string, fn: CanvasListener) => {
+      this.canvasListeners.get(type)?.delete(fn);
+    },
     style: {
       position: '',
       left: '',
@@ -496,5 +507,57 @@ describe('pixelRatioFor', () => {
       const k = computeRenderScale({ displayWidth: w, dpr });
       expect(w * pixelRatioFor(dpr, 3, w)).toBeCloseTo(1280 * k, 6);
     }
+  });
+});
+
+describe('ThreeHost context loss', () => {
+  function fire(r: RecordingRenderer, type: string): { prevented: boolean } {
+    const e = {
+      prevented: false,
+      preventDefault() {
+        this.prevented = true;
+      },
+    };
+    for (const fn of [...(r.canvasListeners.get(type) ?? [])]) fn(e);
+    return e;
+  }
+
+  it('stops rendering and hides the canvas while lost, then resumes on restore', async () => {
+    const { game, host, renderers } = await setup();
+    const r = renderers[0]!;
+    host.mount(new CountingStage(THREE));
+    game.events.emit(GameEvent.PostStep, 0, 100);
+    expect(r.renders).toHaveLength(1);
+
+    expect(fire(r, 'webglcontextlost').prevented).toBe(true);
+    expect(host.isContextLost).toBe(true);
+    expect(r.domElement.style.visibility).toBe('hidden');
+    game.events.emit(GameEvent.PostStep, 100, 100);
+    game.events.emit(GameEvent.PostStep, 200, 100);
+    expect(r.renders).toHaveLength(1);
+
+    fire(r, 'webglcontextrestored');
+    expect(host.isContextLost).toBe(false);
+    expect(r.domElement.style.visibility).toBe('visible');
+    game.events.emit(GameEvent.PostStep, 300, 100);
+    expect(r.renders).toHaveLength(2);
+  });
+
+  it('keeps the canvas hidden if a stage is mounted while lost', async () => {
+    const { host, renderers } = await setup();
+    const r = renderers[0]!;
+    fire(r, 'webglcontextlost');
+    host.mount(new CountingStage(THREE));
+    expect(r.domElement.style.visibility).toBe('hidden');
+  });
+
+  it('removes both canvas listeners on destroy', async () => {
+    const { host, renderers } = await setup();
+    const r = renderers[0]!;
+    expect(r.canvasListeners.get('webglcontextlost')?.size).toBe(1);
+    expect(r.canvasListeners.get('webglcontextrestored')?.size).toBe(1);
+    host.destroy();
+    expect(r.canvasListeners.get('webglcontextlost')?.size).toBe(0);
+    expect(r.canvasListeners.get('webglcontextrestored')?.size).toBe(0);
   });
 });

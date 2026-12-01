@@ -213,3 +213,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The build now emits separate Phaser and three vendor chunks and the gate fails when a chunk goes over its gzip size budget. (T-0274)
 - Corrected the GPU art plan so its install and switch-off steps describe the direct ssh transport, not a shared job server. (T-0164)
 - QA playthrough suite with memory and WebGL context checks. (T-0223)
+- The 3D background now pauses and hides itself if the browser loses the WebGL context, and comes back when the context is restored. (T-0066)
