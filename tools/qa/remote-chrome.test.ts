@@ -4,7 +4,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import type { Session } from '../gpu/tunnel.ts';
+import type { TunnelSession } from '../gpu/tunnel.ts';
 import { TransportError } from '../gpu/transport.ts';
 import { MockTransport } from '../gpu/transport-mock.ts';
 import type { SpawnFn } from '../gpu/transport-ssh.ts';
@@ -13,6 +13,7 @@ import {
   defaultTimeoutMs,
   innerScript,
   launchRemoteChrome,
+  remoteScript,
   RemoteChromeError,
   type OpenSessionFn,
 } from './remote-chrome.ts';
@@ -26,26 +27,39 @@ interface Fake {
   open: OpenSessionFn;
   calls: { args: readonly string[]; marker: string | undefined; timeoutMs: number }[];
   events: string[];
+  now: string[];
+  /** When set, each session's close() waits on its gate. */
+  gates?: Record<string, Promise<void>>;
 }
 
 /** Fake openSession: first session is the lock, the second is the forward. */
 function fake(lock: { lines: string[]; reject?: TransportError }): Fake {
   const calls: Fake['calls'] = [];
   const events: string[] = [];
+  const now: string[] = [];
+  const out: Fake = { open: undefined as unknown as OpenSessionFn, calls, events, now };
   const open: OpenSessionFn = (_s, args, o) => {
     const n = calls.length;
     calls.push({ args, marker: o.marker, timeoutMs: o.timeoutMs });
     const name = n === 0 ? 'lock' : 'forward';
     const bad = n === 0 ? lock.reject : undefined;
-    const session: Session = {
+    const session: TunnelSession = {
       ready: bad ? Promise.reject(bad) : Promise.resolve(),
       lines: n === 0 ? lock.lines : [],
-      close: () => events.push(`close ${name}`),
+      exited: new Promise(() => undefined),
+      close: () => {
+        events.push(`close ${name}`);
+        return out.gates?.[name] ?? Promise.resolve();
+      },
+      closeNow: () => {
+        now.push(name);
+      },
     };
     session.ready.catch(() => undefined);
     return session;
   };
-  return { open, calls, events };
+  out.open = open;
+  return out;
 }
 
 const base = (f: Fake, t = new MockTransport()) => ({
@@ -159,9 +173,51 @@ test('close closes the forward first, then the lock session, once', async () => 
   const f = fake({ lines: OK });
   const h = await launchRemoteChrome(base(f));
   await h.close();
-  h.cleanup();
   await h.close();
   assert.deepEqual(f.events, ['close forward', 'close lock']);
+});
+
+test('close resolves only after both sessions close', async () => {
+  const f = fake({ lines: OK });
+  let openFwd = (): void => undefined;
+  let openLock = (): void => undefined;
+  f.gates = {
+    forward: new Promise<void>((res) => (openFwd = res)),
+    lock: new Promise<void>((res) => (openLock = res)),
+  };
+  const h = await launchRemoteChrome(base(f));
+  let done = false;
+  const p = h.close().then(() => (done = true));
+  openFwd();
+  await new Promise((res) => setTimeout(res, 20));
+  assert.equal(done, false);
+  openLock();
+  await p;
+  assert.equal(done, true);
+});
+
+test('cleanup calls closeNow on both sessions, once', async () => {
+  const f = fake({ lines: OK });
+  const h = await launchRemoteChrome(base(f));
+  h.cleanup();
+  h.cleanup();
+  assert.deepEqual(f.now, ['forward', 'lock']);
+  assert.deepEqual(f.events, []);
+});
+
+test('the outer script traps PIPE, TERM, HUP and INT before the lock', async () => {
+  const f = fake({ lines: OK });
+  await launchRemoteChrome(base(f));
+  const s = scriptOf((f.calls[0] ?? { args: [] }).args);
+  const head = s.slice(0, s.indexOf('set -u'));
+  assert.ok(head.includes("trap 'exec >/dev/null 2>&1; exit 141' PIPE"));
+  assert.ok(head.includes("trap 'exit 143' TERM HUP INT"));
+  assert.ok(innerScript('r', 18080).includes("trap 'exec >/dev/null 2>&1; exit 141' PIPE"));
+});
+
+test('the deadline covers tar, Chrome start and the probe loop', () => {
+  assert.ok(defaultTimeoutMs(0) >= (60 + 60 + 110) * 1000);
+  assert.equal(defaultTimeoutMs(10), (30 + 60 + 60 + 110 + 30) * 1000);
 });
 
 test('error messages carry no host or address', async () => {
@@ -230,14 +286,14 @@ test('stale state is cleared, tar is checked, and readiness probes the http port
   assert.ok(s.indexOf('kill -0 "$HP"') < s.indexOf('echo TJ_READY'));
 });
 
-test('default timeout covers three lock waits plus 90 s', async () => {
-  assert.equal(defaultTimeoutMs(600), 1_890_000);
+test('default timeout covers three lock waits plus the PC steps', async () => {
+  assert.equal(defaultTimeoutMs(600), 2_060_000);
   const f = fake({ lines: OK });
   await launchRemoteChrome({ ...base(f), lockWaitS: 600 });
-  assert.ok((f.calls[0]?.timeoutMs ?? 0) >= 1_890_000);
+  assert.ok((f.calls[0]?.timeoutMs ?? 0) >= 2_060_000);
   const g = fake({ lines: OK });
   await launchRemoteChrome({ ...base(g), lockWaitS: 10 });
-  assert.equal(g.calls[0]?.timeoutMs, 120_000);
+  assert.equal(g.calls[0]?.timeoutMs, 290_000);
 });
 
 test('a bad runId rejects CHROME_FAILED', async () => {
@@ -361,6 +417,55 @@ test('under local bash a TERM with stdin still open cleans up at once', async ()
     } finally {
       child.kill('SIGKILL');
       child.stdin.destroy();
+    }
+  } finally {
+    r.done();
+  }
+});
+
+test('under local bash a closed stdout reader after TJ_LOCKED kills the shims and removes the folder', async () => {
+  const r = rig(true);
+  try {
+    const bin = join(r.home, 'bin');
+    const shim = (name: string, body: string): void => {
+      writeFileSync(join(bin, name), `#!/bin/bash\n${body}\n`);
+      chmodSync(join(bin, name), 0o755);
+    };
+    // The load guard reads /proc, which a laptop lacks: fake the readers and the lock.
+    shim('flock', 'exit 0');
+    shim('cut', 'echo 0');
+    shim('awk', 'case "$*" in *MemAvailable*) echo 99999999;; *) exit 0;; esac');
+    const script = remoteScript(r.runId, 18080, 5).replace('H=$(date +%H)', 'H=12');
+    // A real pipe to `head -n 1` (node's own stdio is a socket, which gives EPIPE and no SIGPIPE).
+    // Node starts children with SIGPIPE ignored and an ignored signal cannot be trapped, so perl
+    // resets it (as sshd does) before bash starts.
+    const child = spawn(
+      'bash',
+      ['-c', `perl -e '$SIG{PIPE}="DEFAULT"; exec "bash","-c",$ARGV[0]' "$1" | head -n 1`, 'x', script],
+      { env: r.env, stdio: ['pipe', 'pipe', 'pipe'] },
+    );
+    const exited = new Promise<void>((res) => child.once('exit', () => res()));
+    let out = '';
+    child.stdout.on('data', (d: Buffer) => {
+      out += d.toString();
+    });
+    let err = '';
+    child.stderr.on('data', (d: Buffer) => (err += d.toString()));
+    try {
+      await Promise.race([
+        exited,
+        new Promise((_, rej) => setTimeout(() => rej(new Error('script outlived its reader')), 40_000)),
+      ]);
+      await new Promise((res) => setTimeout(res, 500));
+      assert.ok(out.includes('TJ_LOCKED'), out + err);
+      for (const f of ['chrome.pid', 'python.pid']) {
+        const p = join(r.home, f);
+        assert.ok(existsSync(p), `${f} written: ${err}`);
+        assert.ok(!alive(Number(readFileSync(p, "utf8"))), `${f} alive; out=${out} err=${err}`);
+      }
+      assert.ok(!existsSync(join(r.home, 'tj-qa', r.runId)));
+    } finally {
+      child.kill('SIGKILL');
     }
   } finally {
     r.done();
