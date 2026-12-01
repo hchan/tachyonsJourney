@@ -1,0 +1,484 @@
+// QA playthrough (T-0223), ported from the owner's pt.mjs.
+// Plays the game from Title to the ending in headless Chrome and reports bugs:
+//   - 20 Title enter/exit cycles must keep exactly one WebGL context and a flat memory baseline;
+//   - renderer.info.memory (geometries, textures) must return after leaving each chapter;
+//   - no pageerror, console.error or off-origin request; no screen stuck for 120 s.
+// Usage: node tools/qa/suites/playthrough.ts [--reduced] [--seed-save <chapterId>:<step>]
+//        [--cycles 20] [--max-ms 1200000] [--chrome <path>] [--out <dir>]
+// Needs a VITE_E2E=1 build; standalone mode builds and serves one, launches its OWN headless
+// Chrome and kills only the PIDs it started. `export playthrough` has the runner's Suite shape.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import type { Cdp } from '../cdp.ts';
+import { connectToPage } from '../cdp.ts';
+import { launchChrome, resolveChromePath } from '../chrome.ts';
+import {
+  PAGE_HELPERS,
+  buildAndServeE2E,
+  clickEl,
+  ev,
+  flag,
+  keyEvent,
+  memoryLeak,
+  memoryOf,
+  mouseClick,
+  pollTrue,
+  press,
+  screenOf,
+  sleep,
+  type Memory,
+  type Screen,
+} from '../helpers.ts';
+
+export interface PlaythroughOptions {
+  reduced: boolean;
+  /** `<chapterId>:<stepIndex>`; presses Continue from a seeded save. */
+  seedSave: string | null;
+  cycles: number;
+  maxMs: number;
+  stuckMs: number;
+}
+
+export const DEFAULT_OPTIONS: PlaythroughOptions = {
+  reduced: false,
+  seedSave: null,
+  cycles: 20,
+  maxMs: 20 * 60 * 1000,
+  stuckMs: 120_000,
+};
+
+const SAVE_KEY = 'tachyons-journey.save';
+const CHAPTER_ORDER = [
+  'ch01-she-said-yes',
+  'ch02-lost-and-alone',
+  'ch03-birth-of-gamma-ray',
+  'ch04-escape-into-the-vacuum',
+  'ch05-goldilocks-zone',
+  'ch06-circle-of-life',
+  'ch07-a-planet-called-earth',
+  'ch08-dinosaurs-to-mammals',
+  'ch09-smartest-man',
+  'ch10-the-runaway-galaxies',
+  'ch11-war-within-the-universe',
+  'ch12-you-found-me',
+];
+
+const activeScene = (key: string): string =>
+  `window.__tjProbe.scenes().some((s) => s.key === ${JSON.stringify(key)} && s.active)`;
+
+function seedExpr(chapterId: string, stepIndex: number): string {
+  const done = CHAPTER_ORDER.slice(0, Math.max(0, CHAPTER_ORDER.indexOf(chapterId)));
+  const save = {
+    version: 1,
+    chapterId,
+    stepIndex,
+    completedChapters: done,
+    ending: null,
+    settings: {},
+  };
+  return `localStorage.setItem(${JSON.stringify(SAVE_KEY)}, ${JSON.stringify(JSON.stringify(save))})`;
+}
+
+export async function runPlaythrough(
+  cdp: Cdp,
+  url: string,
+  out: string,
+  opts: PlaythroughOptions,
+): Promise<string[]> {
+  const t0 = Date.now();
+  const problems: string[] = [];
+  const bug = (msg: string): void => {
+    console.log(`  BUG ${msg}`);
+    problems.push(msg);
+  };
+  const log = (msg: string): void =>
+    console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] ${msg}`);
+  const origin = new URL(url).origin;
+  let shotN = 0;
+  const shot = async (name: string): Promise<void> => {
+    const r = (await cdp.send('Page.captureScreenshot', { format: 'png' })) as { data: string };
+    writeFileSync(
+      join(out, `${String(++shotN).padStart(3, '0')}-${name}.png`),
+      Buffer.from(r.data, 'base64'),
+    );
+  };
+
+  cdp.on('Runtime.exceptionThrown', (p) => {
+    const d = p['exceptionDetails'] as { text?: string; exception?: { description?: string } };
+    bug(`pageerror: ${(d.exception?.description ?? d.text ?? '?').slice(0, 300)}`);
+  });
+  cdp.on('Runtime.consoleAPICalled', (p) => {
+    if (p['type'] !== 'error') return;
+    const args = (p['args'] as { value?: unknown; description?: string }[]) ?? [];
+    bug(
+      `console.error: ${args
+        .map((a) => a.value ?? a.description)
+        .join(' ')
+        .slice(0, 300)}`,
+    );
+  });
+  cdp.on('Network.requestWillBeSent', (p) => {
+    const u = (p['request'] as { url: string }).url;
+    if (
+      !u.startsWith(origin) &&
+      !u.startsWith('data:') &&
+      !u.startsWith('blob:') &&
+      u !== 'about:blank'
+    )
+      bug(`off-origin request: ${u}`);
+  });
+  cdp.on('Network.responseReceived', (p) => {
+    const r = p['response'] as { url: string; status: number };
+    if (r.status >= 400) bug(`HTTP ${r.status}: ${r.url}`);
+  });
+  await cdp.send('Runtime.enable');
+  await cdp.send('Network.enable');
+  await cdp.send('Page.enable');
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: PAGE_HELPERS });
+  await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 1280,
+    height: 720,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  if (opts.reduced) {
+    await cdp.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+    });
+  }
+
+  const load = async (): Promise<void> => {
+    await cdp.send('Page.navigate', { url });
+    if (!(await pollTrue(cdp, `!!window.__tjProbe && ${activeScene('title')}`, 30_000)))
+      throw new Error('Title never appeared (is this a VITE_E2E=1 build?)');
+    await sleep(1500);
+  };
+
+  await load();
+  const baseline: Memory | null = await memoryOf(cdp);
+  log(`baseline memory ${JSON.stringify(baseline)}`);
+
+  // ---- Phase 1: Title enter/exit cycles, one WebGL context, flat memory ----
+  if (opts.cycles > 0) {
+    await ev(cdp, seedExpr('ch02-lost-and-alone', 0));
+    await load();
+    for (let c = 1; c <= opts.cycles; c++) {
+      if (!(await clickEl(cdp, '^Continue$'))) throw new Error(`cycle ${c}: no Continue button`);
+      if (!(await pollTrue(cdp, activeScene('story'), 20_000)))
+        throw new Error(`cycle ${c}: story never started`);
+      await sleep(400);
+      await press(cdp, 'Escape');
+      if (!(await pollTrue(cdp, `!!__qa.find('^Exit to title$')`, 10_000)))
+        throw new Error(`cycle ${c}: no Exit to title`);
+      await clickEl(cdp, '^Exit to title$');
+      await sleep(400);
+      await clickEl(cdp, '^Yes, go back$');
+      if (!(await pollTrue(cdp, activeScene('title'), 20_000)))
+        throw new Error(`cycle ${c}: Title did not return`);
+      await sleep(400);
+      const contexts = await ev<number>(cdp, 'window.__tjProbe.contexts()');
+      if (contexts !== 1)
+        bug(`cycle ${c}: ${contexts} WebGL contexts at Title, expected exactly 1`);
+    }
+    const leak = memoryLeak(baseline, await memoryOf(cdp));
+    if (leak) bug(`after ${opts.cycles} Title cycles memory did not return to baseline: ${leak}`);
+    log(`${opts.cycles} Title cycles done`);
+    await ev(cdp, `localStorage.removeItem(${JSON.stringify(SAVE_KEY)})`);
+    await load();
+  }
+
+  // ---- Phase 2: the playthrough ----
+  if (opts.seedSave) {
+    const [chapterId = '', step = '0'] = opts.seedSave.split(':');
+    await ev(cdp, seedExpr(chapterId, Number(step)));
+    await load();
+    await clickEl(cdp, '^Continue$');
+  } else {
+    await clickEl(cdp, '^New game$');
+    await sleep(500);
+    if ((await screenOf(cdp)).buttons.includes('Yes')) await clickEl(cdp, '^Yes$');
+  }
+
+  const chaptersSeen: string[] = [];
+  /** memory at each chapter's first story beat ("before"); null host reads as 0/0. */
+  const before = new Map<string, Memory | null>();
+  let lastChapter: string | null = null;
+  let lastSig = '';
+  let sigSince = Date.now();
+  let mg = { key: '', clickedSkip: false, skipAt: 0 };
+  let ended = false;
+  const checkLeft = async (left: string, where: string): Promise<void> => {
+    const after = await memoryOf(cdp);
+    const leak = memoryLeak(before.get(left) ?? null, after);
+    log(
+      `left ${left} (${where}): memory ${JSON.stringify(before.get(left))} -> ${JSON.stringify(after)}`,
+    );
+    if (leak) bug(`memory did not return after leaving ${left}: ${leak}`);
+  };
+
+  while (Date.now() - t0 < opts.maxMs) {
+    const s = await screenOf(cdp).catch(() => null);
+    if (!s) {
+      await sleep(300);
+      continue;
+    }
+    const ch = s.save?.chapterId ?? '?';
+    const sig = `${s.kind}|${s.line ?? s.text.slice(0, 120)}|${ch}|${s.save?.stepIndex}`;
+    if (sig !== lastSig) {
+      lastSig = sig;
+      sigSince = Date.now();
+    } else if (Date.now() - sigSince > opts.stuckMs) {
+      await shot(`stuck-${ch}-${s.kind}`);
+      bug(`stuck on ${s.kind} in ${ch} for ${opts.stuckMs / 1000}s: ${s.text.slice(0, 120)}`);
+      break;
+    }
+
+    if (s.kind === 'ending') {
+      await sleep(1500);
+      await shot('ending');
+      if (lastChapter) await checkLeft(lastChapter, 'ending');
+      log('ending reached');
+      ended = true;
+      break;
+    }
+    if (s.kind === 'title') {
+      await shot(`unexpected-title-${ch}`);
+      bug(`returned to Title unexpectedly in ${ch}`);
+      if (!(await clickEl(cdp, '^Continue$'))) break;
+      await sleep(800);
+      continue;
+    }
+    if (s.kind === 'story') {
+      if (ch !== lastChapter) {
+        if (lastChapter) await checkLeft(lastChapter, `now in ${ch}`);
+        chaptersSeen.push(ch);
+        lastChapter = ch;
+        await sleep(1200);
+        before.set(ch, await memoryOf(cdp));
+        await shot(`${ch}-first-beat`);
+      }
+      const box = await ev<{ x: number; y: number; hittable: boolean } | null>(
+        cdp,
+        `(() => { const el = document.querySelector('.dialogue-box'); return el && __qa.centre(el); })()`,
+      );
+      if (box?.hittable && box.y < 720) await mouseClick(cdp, box.x, box.y);
+      else {
+        await ev(cdp, `document.querySelector('.dialogue-box')?.focus()`);
+        await press(cdp, 'Enter');
+      }
+      await sleep(120);
+      continue;
+    }
+    if (s.kind === 'bigbang') {
+      await sleep(2500);
+      await clickEl(cdp, '^Skip$');
+      await sleep(800);
+      continue;
+    }
+    if (s.kind === 'facts') {
+      if (!(await clickEl(cdp, '.', 'section[aria-label="Fact card"]'))) await press(cdp, 'Enter');
+      await sleep(400);
+      continue;
+    }
+    if (s.kind === 'dialog') {
+      await shot(`unexpected-dialog-${ch}`);
+      bug(`unexpected dialog open in ${ch}: ${s.text.slice(0, 120)}`);
+      await press(cdp, 'Escape');
+      await sleep(500);
+      continue;
+    }
+    if (s.kind.startsWith('mg-')) {
+      const key = `${ch}:${s.save?.stepIndex}`;
+      if (mg.key !== key) {
+        mg = { key, clickedSkip: false, skipAt: 0 };
+        await sleep(1500);
+        await shot(`${ch}-${s.kind}`);
+        log(`mini-game ${s.kind} in ${ch}`);
+      }
+      mg = await playMini(cdp, s, ch, mg, bug);
+      continue;
+    }
+    await sleep(250);
+  }
+  if (!ended) bug('the run did not reach the ending');
+  if (!(chaptersSeen.length > 0)) bug('no chapter story was ever seen');
+  log(`chapters seen: ${chaptersSeen.join(', ')}`);
+  return problems;
+}
+
+type MgState = { key: string; clickedSkip: boolean; skipAt: number };
+
+/** Fail the mini-game on purpose until Skip is offered, then take it (nobody loses for good). */
+async function playMini(
+  cdp: Cdp,
+  s: Screen,
+  ch: string,
+  mg: MgState,
+  bug: (m: string) => void,
+): Promise<MgState> {
+  const b = s.buttons;
+  const skip = b.find((x) => /^(Skip|Skip this game|Skip for now)$/.test(x));
+  if (skip && !mg.clickedSkip) {
+    await clickEl(cdp, `^${skip}$`);
+    await sleep(800);
+    return { ...mg, clickedSkip: true, skipAt: Date.now() };
+  }
+  if (mg.clickedSkip && Date.now() - mg.skipAt > 5000) {
+    bug(`pressed Skip in ${ch} but the mini-game did not finish`);
+    return { ...mg, clickedSkip: false };
+  }
+  const retry = b.find((x) => /^(Try again|Retry|Start again)$/.test(x));
+  switch (s.kind) {
+    case 'mg-placeholder':
+      await clickEl(cdp, '^(Done|Continue)$', '[data-placeholder-minigame]');
+      await sleep(600);
+      break;
+    case 'mg-colourpick': {
+      if (retry) {
+        await clickEl(cdp, `^${retry}$`);
+        await sleep(300);
+        break;
+      }
+      const c = await ev<{ x: number; y: number } | null>(
+        cdp,
+        `(() => { const el = [...document.querySelectorAll('[aria-label=Particles] button')].find((x) => !/star/.test(x.getAttribute('aria-label'))); return el && __qa.centre(el); })()`,
+      );
+      if (c) await mouseClick(cdp, c.x, c.y);
+      await sleep(400);
+      break;
+    }
+    case 'mg-ratio':
+      // The mixer hides while the miss panel is open: retry first.
+      if (retry) {
+        await clickEl(cdp, `^${retry}$`);
+        await sleep(400);
+        break;
+      }
+      for (const l of [
+        '\\+ Dark matter',
+        '\\+ Dark matter',
+        '\\+ Dark matter',
+        '\\+ Dark energy',
+      ]) {
+        await clickEl(cdp, `^${l}$`);
+        await sleep(120);
+      }
+      await clickEl(cdp, '^Mix it$');
+      await sleep(500);
+      break;
+    case 'mg-fusion':
+      if (retry) {
+        await clickEl(cdp, `^${retry}$`);
+        await sleep(600);
+        break;
+      }
+      await press(cdp, 'l');
+      await press(cdp, 'h');
+      await sleep(3500);
+      break;
+    case 'mg-timing':
+      await press(cdp, ' ');
+      await sleep(700);
+      break;
+    case 'mg-zone-hold':
+      if (retry) {
+        await clickEl(cdp, `^${retry}$`);
+        await sleep(300);
+      }
+      await keyEvent(cdp, 'down', 'ArrowLeft');
+      await sleep(2500);
+      await keyEvent(cdp, 'up', 'ArrowLeft');
+      break;
+    case 'mg-zone-push':
+      if (retry) {
+        await clickEl(cdp, `^${retry}$`);
+        await sleep(300);
+      }
+      await press(cdp, ' ');
+      await sleep(1500);
+      break;
+    case 'mg-platformer':
+      // Walk off the ledge: falls respawn, and every few falls count as a miss.
+      if (retry) {
+        await clickEl(cdp, `^${retry}$`);
+        await sleep(300);
+      }
+      await keyEvent(cdp, 'down', 'ArrowLeft');
+      await press(cdp, ' ');
+      await sleep(2500);
+      await keyEvent(cdp, 'up', 'ArrowLeft');
+      break;
+    case 'mg-string':
+      if (retry) {
+        await clickEl(cdp, `^${retry}$`);
+        await sleep(300);
+      }
+      await keyEvent(cdp, 'down', 'ArrowDown');
+      await sleep(2500);
+      await keyEvent(cdp, 'up', 'ArrowDown');
+      break;
+    default:
+      if (retry) {
+        await clickEl(cdp, `^${retry}$`);
+        await sleep(300);
+      } else await sleep(1000);
+  }
+  return mg;
+}
+
+/** The runner's Suite shape: (cdp, url, out) -> problems. Reads flags from process.argv. */
+export const playthrough = (cdp: Cdp, url: string, out: string): Promise<string[]> =>
+  runPlaythrough(cdp, url, out, optionsFromArgv());
+
+export function optionsFromArgv(argv = process.argv): PlaythroughOptions {
+  return {
+    reduced: argv.includes('--reduced'),
+    seedSave: flag('--seed-save', argv) ?? null,
+    cycles: Number(flag('--cycles', argv) ?? DEFAULT_OPTIONS.cycles),
+    maxMs: Number(flag('--max-ms', argv) ?? DEFAULT_OPTIONS.maxMs),
+    stuckMs: DEFAULT_OPTIONS.stuckMs,
+  };
+}
+
+async function main(): Promise<number> {
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const out = resolve(flag('--out') ?? join(homedir(), '.scratch', 'qa', `play-${stamp}`));
+  mkdirSync(out, { recursive: true });
+  const served = await buildAndServeE2E(out);
+  if (!served) {
+    console.error('could not build or serve the VITE_E2E build');
+    return 2;
+  }
+  const chrome = await launchChrome({
+    chromePath: resolveChromePath(flag('--chrome')),
+    outDir: out,
+  });
+  let problems: string[];
+  try {
+    const cdp = await connectToPage(chrome.port);
+    try {
+      problems = await playthrough(cdp, served.url, out);
+    } catch (e) {
+      problems = [`fatal: ${(e as Error).message}`];
+    } finally {
+      cdp.close();
+    }
+  } finally {
+    await chrome.close();
+    served.stop();
+  }
+  writeFileSync(
+    join(out, 'report.json'),
+    JSON.stringify({ ok: problems.length === 0, problems }, null, 2),
+  );
+  console.log(`playthrough: ${problems.length === 0 ? 'ok' : 'FAIL'}`);
+  for (const p of problems) console.log(`  ${p}`);
+  console.log(`report: ${join(out, 'report.json')}`);
+  return problems.length === 0 ? 0 : 1;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
+  process.exit(await main());
+}

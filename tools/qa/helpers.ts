@@ -1,0 +1,250 @@
+// Shared QA helpers (T-0223): flags, a free port, an E2E build served by vite preview,
+// page evaluation, polling, and pointer/keyboard input over CDP. No dependencies.
+import { spawn, spawnSync } from 'node:child_process';
+import { createServer } from 'node:net';
+import { join } from 'node:path';
+import type { Cdp } from './cdp.ts';
+import { REPO_ROOT } from './chrome.ts';
+
+export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+export function flag(name: string, argv = process.argv): string | undefined {
+  const i = argv.indexOf(name);
+  return i >= 0 ? argv[i + 1] : undefined;
+}
+
+export function freePort(): Promise<number> {
+  return new Promise((res, rej) => {
+    const s = createServer();
+    s.once('error', rej);
+    s.listen(0, '127.0.0.1', () => {
+      const { port } = s.address() as { port: number };
+      s.close(() => res(port));
+    });
+  });
+}
+
+export interface Served {
+  url: string;
+  stop(): void;
+}
+
+/** Builds with VITE_E2E=1 (so window.__tjProbe exists) into <out>/dist and serves it. Null if the build fails. */
+export async function buildAndServeE2E(out: string): Promise<Served | null> {
+  const dist = join(out, 'dist');
+  const b = spawnSync(
+    'corepack',
+    ['pnpm', 'exec', 'vite', 'build', '--outDir', dist, '--emptyOutDir'],
+    { stdio: 'inherit', cwd: REPO_ROOT, env: { ...process.env, VITE_E2E: '1' } },
+  );
+  if (b.status !== 0) return null;
+  const port = await freePort();
+  const vite = spawn(
+    'corepack',
+    [
+      'pnpm',
+      'exec',
+      'vite',
+      'preview',
+      '--outDir',
+      dist,
+      '--port',
+      String(port),
+      '--strictPort',
+      '--host',
+      '127.0.0.1',
+    ],
+    { stdio: 'ignore', detached: true, cwd: REPO_ROOT },
+  );
+  const stop = (): void => {
+    // corepack and pnpm wrap vite: signal our own process group so the server dies too.
+    if (vite.exitCode === null && vite.pid) {
+      try {
+        process.kill(-vite.pid, 'SIGTERM');
+      } catch {
+        /* already gone */
+      }
+    }
+  };
+  process.once('exit', stop);
+  const url = `http://127.0.0.1:${port}/`;
+  for (let i = 0; i < 100; i++) {
+    try {
+      if ((await fetch(url)).ok) return { url, stop };
+    } catch {
+      await sleep(200);
+    }
+  }
+  stop();
+  return null;
+}
+
+/** Evaluate an expression in the page and return its value. Throws if the page throws. */
+export async function ev<T>(cdp: Cdp, expression: string): Promise<T> {
+  const r = (await cdp.send('Runtime.evaluate', {
+    expression,
+    returnByValue: true,
+    awaitPromise: true,
+  })) as { result: { value: T }; exceptionDetails?: unknown };
+  if (r.exceptionDetails)
+    throw new Error(`evaluate failed: ${JSON.stringify(r.exceptionDetails).slice(0, 300)}`);
+  return r.result.value;
+}
+
+/** Poll a page expression until truthy; resolves false on timeout. */
+export async function pollTrue(cdp: Cdp, expression: string, ms = 30_000): Promise<boolean> {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await ev<boolean>(cdp, expression).catch(() => false)) return true;
+    await sleep(200);
+  }
+  return false;
+}
+
+const KEYS: Record<string, [number, string, string?]> = {
+  Enter: [13, 'Enter', '\r'],
+  ' ': [32, 'Space', ' '],
+  ArrowLeft: [37, 'ArrowLeft'],
+  ArrowRight: [39, 'ArrowRight'],
+  ArrowUp: [38, 'ArrowUp'],
+  ArrowDown: [40, 'ArrowDown'],
+  Escape: [27, 'Escape'],
+  h: [72, 'KeyH', 'h'],
+  l: [76, 'KeyL', 'l'],
+};
+
+export async function keyEvent(cdp: Cdp, type: 'down' | 'up', key: string): Promise<void> {
+  const [vk, code, text] = KEYS[key] ?? [0, key];
+  await cdp.send('Input.dispatchKeyEvent', {
+    type: type === 'down' ? (text ? 'keyDown' : 'rawKeyDown') : 'keyUp',
+    key,
+    code,
+    windowsVirtualKeyCode: vk,
+    nativeVirtualKeyCode: vk,
+    ...(type === 'down' && text ? { text } : {}),
+  });
+}
+
+export async function press(cdp: Cdp, key: string, holdMs = 40): Promise<void> {
+  await keyEvent(cdp, 'down', key);
+  await sleep(holdMs);
+  await keyEvent(cdp, 'up', key);
+}
+
+export async function mouseClick(cdp: Cdp, x: number, y: number): Promise<void> {
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x,
+    y,
+    button: 'left',
+    clickCount: 1,
+  });
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x,
+    y,
+    button: 'left',
+    clickCount: 1,
+  });
+}
+
+/** Installed on every load: visibility, button lookup, and a screen classifier. */
+export const PAGE_HELPERS = `
+window.__qa = {
+  vis(el) {
+    if (!el || !el.isConnected || el.hidden || el.closest('[hidden]')) return false;
+    const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
+  },
+  buttons() { return [...document.querySelectorAll('button')].filter((b) => this.vis(b) && !b.disabled); },
+  find(re, scope) {
+    const rx = new RegExp(re);
+    return [...(scope ? document.querySelectorAll(scope) : [document])]
+      .flatMap((s) => [...s.querySelectorAll('button,[role=button],input')])
+      .find((b) => this.vis(b) && !b.disabled && (rx.test((b.textContent || '').trim()) || rx.test(b.getAttribute('aria-label') || '') || rx.test(b.value || '')));
+  },
+  centre(el) {
+    const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return { x, y, hittable: !!hit && (hit === el || el.contains(hit)) };
+  },
+  screen() {
+    const q = (s) => document.querySelector(s), has = (s) => this.vis(q(s));
+    let kind = 'unknown';
+    if (has('section[aria-label="The ending"]')) kind = 'ending';
+    else if (has('section[aria-label="Title"]')) kind = 'title';
+    else if (has('[role=dialog]') || has('[aria-labelledby=pause-title]')) kind = 'dialog';
+    else if (has('button[aria-label="Skip the Big Bang"]')) kind = 'bigbang';
+    else if (has('section[aria-label="Fact card"]')) kind = 'facts';
+    else if (has('.dialogue-box')) kind = 'story';
+    else if (q('[data-placeholder-minigame]')) kind = 'mg-placeholder';
+    else if (q('[data-dodge-ui]')) kind = 'mg-dodge';
+    else if (q('[data-fusion-ui]')) kind = 'mg-fusion';
+    else if (q('[data-colourpick]')) kind = 'mg-colourpick';
+    else if (q('[data-timing-ui]')) kind = 'mg-timing';
+    else if (q('[data-platformer-ui]')) kind = 'mg-platformer';
+    else if (q('[data-string-ui]')) kind = 'mg-string';
+    else if (q('[data-ratio-ui]') || this.find('^Mix it$')) kind = 'mg-ratio';
+    else if (this.find('^(Toward star|Away from star)$')) kind = 'mg-zone-hold';
+    else if (this.find('^Shoot$')) kind = 'mg-zone-push';
+    const live = q('.dialogue-box__live');
+    let save = null;
+    try { save = JSON.parse(localStorage.getItem('tachyons-journey.save')); } catch {}
+    return {
+      kind, line: live ? live.textContent : null,
+      text: (document.body.innerText || '').replace(/\\s+/g, ' ').slice(0, 300),
+      buttons: this.buttons().map((b) => (b.textContent || '').trim() || b.getAttribute('aria-label')),
+      save,
+      scenes: window.__tjProbe ? window.__tjProbe.scenes().filter((s) => s.active).map((s) => s.key) : [],
+    };
+  },
+};
+true;`;
+
+export interface Screen {
+  kind: string;
+  line: string | null;
+  text: string;
+  buttons: string[];
+  save: {
+    chapterId?: string;
+    stepIndex?: number;
+    completedChapters?: string[];
+    ending?: unknown;
+  } | null;
+  scenes: string[];
+}
+
+export const screenOf = (cdp: Cdp): Promise<Screen> => ev<Screen>(cdp, '__qa.screen()');
+
+/** Click the first visible button matching a regex. Falls back to el.click() if a pointer cannot reach it. */
+export async function clickEl(cdp: Cdp, re: string, scope: string | null = null): Promise<boolean> {
+  const arg = `${JSON.stringify(re)}, ${JSON.stringify(scope)}`;
+  const c = await ev<{ x: number; y: number; hittable: boolean } | null>(
+    cdp,
+    `(() => { const el = __qa.find(${arg}); return el ? __qa.centre(el) : null; })()`,
+  );
+  if (!c) return false;
+  if (c.hittable) await mouseClick(cdp, c.x, c.y);
+  else await ev(cdp, `__qa.find(${arg}).click()`);
+  return true;
+}
+
+export interface Memory {
+  geometries: number;
+  textures: number;
+}
+
+export const memoryOf = (cdp: Cdp): Promise<Memory | null> =>
+  ev<Memory | null>(cdp, 'window.__tjProbe.memory()');
+
+/** Pure: why `after` is not back to `before`, or null when it is. A missing host counts as 0/0. */
+export function memoryLeak(before: Memory | null, after: Memory | null): string | null {
+  const b = before ?? { geometries: 0, textures: 0 };
+  const a = after ?? { geometries: 0, textures: 0 };
+  const parts: string[] = [];
+  if (a.geometries > b.geometries) parts.push(`geometries ${b.geometries} -> ${a.geometries}`);
+  if (a.textures > b.textures) parts.push(`textures ${b.textures} -> ${a.textures}`);
+  return parts.length ? parts.join(', ') : null;
+}
