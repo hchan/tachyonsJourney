@@ -2,7 +2,7 @@
 id: T-0328
 title: Drop TJ_GPU_KEY and TJ_JOBS_SUBMIT from T-0115 and T-0116
 kind: docs
-status: draft
+status: ready
 chapter: none
 parent: T-0043
 size: S
