@@ -281,3 +281,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ci:dispatch can now dispatch a ticket file that is already committed on master, skipping the copy and the empty ticket commit, and refuses done tickets. (T-0390)
 - The wormhole finale now switches to the calm frame and short fade if reduced motion is turned on while it plays. (T-0389)
 - Story wording is clearer and more accurate: no asteroids at the Big Bang, a bridge from the first stars to the younger star, a distinct Big Rip, and Einstein's era fixed. (T-0388)
+- Internal clean-up: dead audio key types removed, the fusion game uses the shared particle key, and the contrast test reads only each text box's own style. (T-0391)

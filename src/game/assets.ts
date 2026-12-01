@@ -6,12 +6,10 @@
 
 export const IMAGE_KEYS = ['redBall', 'blueBall'] as const;
 export const SPRITESHEET_KEYS = ['tachyonWatching', 'tachyonScreaming'] as const;
-export const AUDIO_KEYS = [] as const;
 export const FONT_KEYS = ['tangerineRegular', 'tangerineBold'] as const;
 
 export type ImageKey = (typeof IMAGE_KEYS)[number];
 export type SpritesheetKey = (typeof SPRITESHEET_KEYS)[number];
-export type AudioKey = (typeof AUDIO_KEYS)[number];
 export type FontKey = (typeof FONT_KEYS)[number];
 
 export const IMAGES: Record<ImageKey, string> = {

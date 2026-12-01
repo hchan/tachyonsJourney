@@ -11,7 +11,7 @@ import {
 } from '../../../core/fusion';
 import type { MiniGameInit, MiniGameResult } from '../../../story/types';
 import { IMAGES } from '../../assets';
-import { ensureParticleTexture } from '../../ui/particleTexture';
+import { ensureParticleTexture, PARTICLE_KEY } from '../../ui/particleTexture';
 import { Hydrogen } from '../../actors/Hydrogen';
 import { MiniGameScene, type MiniGameSceneData } from '../MiniGameScene';
 
@@ -147,7 +147,7 @@ export class FusionGame extends MiniGameScene {
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2;
       const spark = this.add
-        .image(CENTRE.x, CENTRE.y, 'particle')
+        .image(CENTRE.x, CENTRE.y, PARTICLE_KEY)
         .setScale(reduced ? 3 : 0.6)
         .setDepth(10);
       this.tweens.add({

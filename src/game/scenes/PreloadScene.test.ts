@@ -9,7 +9,7 @@ vi.mock('phaser', () => ({
 }));
 
 const { queueManifest, trackMissingAssets, MISSING_ASSETS_KEY } = await import('./PreloadScene');
-const { AUDIO_KEYS, IMAGE_KEYS, SPRITESHEET_KEYS } = await import('../assets');
+const { IMAGE_KEYS, SPRITESHEET_KEYS } = await import('../assets');
 
 describe('queueManifest', () => {
   it('queues every manifest image, spritesheet and audio key', () => {
@@ -22,7 +22,7 @@ describe('queueManifest', () => {
       audio: record,
     };
     queueManifest(load as never);
-    expect(queued.sort()).toEqual([...IMAGE_KEYS, ...SPRITESHEET_KEYS, ...AUDIO_KEYS].sort());
+    expect(queued.sort()).toEqual([...IMAGE_KEYS, ...SPRITESHEET_KEYS].sort());
     expect(load.setPath).toHaveBeenCalledOnce();
   });
 });
@@ -35,10 +35,10 @@ describe('trackMissingAssets', () => {
       off: vi.fn(),
     };
     const t = trackMissingAssets(load as never);
-    handler?.({ key: 'music' });
-    handler?.({ key: 'music' });
-    handler?.({ key: 'particle' });
-    expect(t.missing).toEqual(['music', 'particle']);
+    handler?.({ key: 'someKey' });
+    handler?.({ key: 'someKey' });
+    handler?.({ key: 'otherKey' });
+    expect(t.missing).toEqual(['someKey', 'otherKey']);
     t.stop();
     expect(load.off).toHaveBeenCalledWith('loaderror', handler);
   });
@@ -69,10 +69,10 @@ describe('trackMissingAssets', () => {
     );
     vi.stubGlobal('document', { fonts: { add: vi.fn() } });
     (scene as unknown as { preload(): void }).preload();
-    listeners.loaderror?.({ key: 'music' });
+    listeners.loaderror?.({ key: 'someKey' });
     (scene as unknown as { create(): void }).create();
     await new Promise((r) => setTimeout(r, 0));
-    expect(store.get(MISSING_ASSETS_KEY)).toEqual(['music']);
+    expect(store.get(MISSING_ASSETS_KEY)).toEqual(['someKey']);
     expect(started).toHaveLength(1);
     vi.unstubAllGlobals();
   });
