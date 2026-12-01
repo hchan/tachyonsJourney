@@ -98,3 +98,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - PauseMenu close and inert panel
 - Fail and skip cue recipes
 - Chapter pad data
+- Director flow event
