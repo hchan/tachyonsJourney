@@ -2,7 +2,7 @@
 id: T-0245
 title: three.js buffer uses the same render scale as Phaser
 kind: feature
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet

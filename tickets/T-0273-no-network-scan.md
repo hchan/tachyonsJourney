@@ -2,7 +2,7 @@
 id: T-0273
 title: No network or tracker scan
 kind: ci
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet

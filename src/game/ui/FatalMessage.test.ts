@@ -1,0 +1,86 @@
+import { describe, expect, it, vi } from 'vitest';
+import { showFatalMessage } from './FatalMessage';
+
+type Fn = (e: unknown) => void;
+
+class FakeEl {
+  attrs: Record<string, string> = {};
+  style: Record<string, string> = {};
+  kids: FakeEl[] = [];
+  listeners = new Map<string, Fn[]>();
+  type = '';
+  textContent = '';
+  constructor(
+    public tag: string,
+    public doc: FakeDoc,
+  ) {}
+  setAttribute(k: string, v: string): void {
+    this.attrs[k] = v;
+  }
+  appendChild(c: FakeEl): FakeEl {
+    this.kids.push(c);
+    return c;
+  }
+  addEventListener(t: string, f: Fn): void {
+    this.listeners.set(t, [...(this.listeners.get(t) ?? []), f]);
+  }
+  focus(): void {
+    this.doc.activeElement = this;
+  }
+  click(): void {
+    for (const f of this.listeners.get('click') ?? []) f({});
+  }
+  all(): FakeEl[] {
+    return [this, ...this.kids.flatMap((k) => k.all())];
+  }
+}
+class FakeDoc {
+  activeElement: FakeEl | null = null;
+  createElement(tag: string): FakeEl {
+    return new FakeEl(tag, this);
+  }
+}
+
+function setup() {
+  const doc = new FakeDoc();
+  const host = doc.createElement('div');
+  const reload = vi.fn();
+  const call = () => showFatalMessage(doc as unknown as Document, host as unknown as HTMLElement, { reload });
+  return { doc, host, reload, call };
+}
+
+describe('showFatalMessage', () => {
+  it('renders an alert with a focused Try again button and a browser hint', () => {
+    const { doc, host, call } = setup();
+    const root = call().root as unknown as FakeEl;
+    expect(root.attrs.role).toBe('alert');
+    const btn = root.all().find((e) => e.tag === 'button');
+    expect(btn?.textContent).toBe('Try again');
+    expect(doc.activeElement).toBe(btn);
+    expect(root.all().some((e) => /another browser/.test(e.textContent))).toBe(true);
+    expect(host.kids).toContain(root);
+  });
+
+  it('reloads when the button is pressed', () => {
+    const { reload, call } = setup();
+    const root = call().root as unknown as FakeEl;
+    root.all().find((e) => e.tag === 'button')?.click();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('is idempotent', () => {
+    const { host, call } = setup();
+    const a = call();
+    const b = call();
+    expect(b).toBe(a);
+    expect(host.kids).toHaveLength(1);
+  });
+
+  it('uses no red', () => {
+    const { call } = setup();
+    const root = call().root as unknown as FakeEl;
+    for (const e of root.all()) {
+      expect(JSON.stringify(e.style)).not.toMatch(/red|#f00|#ff0000/i);
+    }
+  });
+});
