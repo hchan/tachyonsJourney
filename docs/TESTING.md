@@ -46,11 +46,11 @@ A line containing the word `planned` is exempt from checks 2 to 4. A short list 
 
 `node tools/qa/run.ts <suite>... [--local | --remote]` (`tools/qa/run.ts`, `tools/qa/remote.ts`) picks where the browser runs. The suites are the same either way. `--local` and `--remote` together are a usage error (exit 2).
 
-| Mode           | Browser                           | When it applies                                                                           |
-| -------------- | --------------------------------- | ----------------------------------------------------------------------------------------- |
-| auto (no flag) | The GPU PC, else the laptop       | The default. The PC is tried first; any failure falls back to the laptop (reasons below). |
-| `--local`      | Laptop Chrome with `vite preview` | No PC use at all. Use it when the PC is not set up or you want the software renderer.     |
-| `--remote`     | The GPU PC only                   | No fallback: a PC failure, a missing config or a software renderer is an error (exit 2).  |
+| Mode           | Browser                           | When it applies                                                                                            |
+| -------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| auto (no flag) | The GPU PC, else the laptop       | The default. The PC is tried first; any failure falls back to the laptop (reasons below).                  |
+| `--local`      | Laptop Chrome with `vite preview` | No PC use at all. Use it when the PC is not set up or you want the software renderer.                      |
+| `--remote`     | The GPU PC only                   | No fallback: a PC failure, a missing config, a software renderer or a non-NVIDIA GPU is an error (exit 2). |
 
 The build always goes to `<out>/dist` (`--out`, default under `~/.scratch/qa/`), because the PC serves a production build. The `play` and `context-loss` suites get a `VITE_E2E=1` build. On the laptop, `vite preview` serves the same folder. The PC path is set up through the gitignored `local.json` in `tools/gpu`; see [art/GPU-TRANSPORT.md](art/GPU-TRANSPORT.md) section 9. With no config at all, auto mode runs on the laptop and prints no reason.
 
@@ -63,7 +63,7 @@ The build always goes to `<out>/dist` (`--out`, default under `~/.scratch/qa/`),
 - `browser: local (fallback: <reason>)` when auto mode tried the PC and fell back.
 - `browser: local (fallback: <reason>, <detail>)` when the PC also said why, for example `browser: local (fallback: PC_BUSY, PC busy: gpu 85% > 30%)`.
 
-Fallback reasons (a short code, never a host): `PC_BUSY` (the GPU-lane lock, the GPU guard (utilisation at most 30 %, free VRAM at least 2048 MiB; CPU load only as a fallback when the PC has no `nvidia-smi`) or the memory guard timed out), `QUIET_HOURS` (the PC is reserved 23:00 to 07:00), `UNREACHABLE`, `TIMEOUT`, `CHROME_FAILED` (Chrome or the upload did not start), `SOFTWARE_RENDERER` (the PC browser reports SwiftShader, llvmpipe, Basic Render or WARP), a config error code such as `BAD_CONFIG`, and `DROPPED`. `DROPPED` means the PC connection died during the suites: `qa` closes the PC browser, prints a second `browser:` line and reruns the whole suite list once on the laptop.
+Fallback reasons (a short code, never a host): `PC_BUSY` (the GPU-lane lock, the GPU guard (utilisation at most 30 %, free VRAM at least 2048 MiB; CPU load only as a fallback when the PC has no `nvidia-smi`) or the memory guard timed out), `QUIET_HOURS` (the PC is reserved 23:00 to 07:00), `UNREACHABLE`, `TIMEOUT`, `CHROME_FAILED` (Chrome or the upload did not start), `SOFTWARE_RENDERER` (the PC browser reports SwiftShader, llvmpipe, Basic Render or WARP), `wrong GPU: <renderer>` (the PC browser's WebGL renderer does not name NVIDIA, for example the integrated AMD GPU; the launcher sets `MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA` so the RTX card is chosen), a config error code such as `BAD_CONFIG`, and `DROPPED`. `DROPPED` means the PC connection died during the suites: `qa` closes the PC browser, prints a second `browser:` line and reruns the whole suite list once on the laptop.
 
 ### report.json fields
 

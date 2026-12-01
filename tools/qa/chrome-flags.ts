@@ -1,7 +1,10 @@
 // Pure builder for the QA Chrome command line. No I/O.
 
-/** Env for the launcher when gl is 'gpu' (Mesa d3d12 driver, Linux Chrome in WSL). */
-export const GPU_ENV = { GALLIUM_DRIVER: 'd3d12' } as const;
+/** Env for the launcher when gl is 'gpu' (Mesa d3d12 driver, Linux Chrome in WSL; the adapter name picks the NVIDIA card over the integrated GPU). */
+export const GPU_ENV = {
+  GALLIUM_DRIVER: 'd3d12',
+  MESA_D3D12_DEFAULT_ADAPTER_NAME: 'NVIDIA',
+} as const;
 
 const GL_FLAGS = {
   swiftshader: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],

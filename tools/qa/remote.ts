@@ -140,6 +140,12 @@ export async function acquireBrowser(deps: AcquireDeps): Promise<Browser> {
       throw new RemoteChromeError('CHROME_FAILED', 'The GPU PC browser uses a software renderer.');
     return local(deps, 'SOFTWARE_RENDERER');
   }
+  if (!/NVIDIA/i.test(renderer)) {
+    await handle.close();
+    const reason = `wrong GPU: ${renderer}`;
+    if (deps.mode === 'remote') throw new RemoteChromeError('CHROME_FAILED', reason);
+    return local(deps, reason);
+  }
   const pc: Browser = {
     chrome: handle,
     pageUrl: handle.pageUrl,

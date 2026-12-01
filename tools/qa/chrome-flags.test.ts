@@ -47,6 +47,6 @@ test('extra is appended after the page url and the profile is passed through', (
   assert.ok(args.includes(`--user-data-dir=${P}`));
 });
 
-test('GPU_ENV selects the d3d12 gallium driver', () => {
-  assert.deepEqual(GPU_ENV, { GALLIUM_DRIVER: 'd3d12' });
+test('GPU_ENV selects the d3d12 gallium driver and the NVIDIA adapter', () => {
+  assert.deepEqual(GPU_ENV, { GALLIUM_DRIVER: 'd3d12', MESA_D3D12_DEFAULT_ADAPTER_NAME: 'NVIDIA' });
 });
