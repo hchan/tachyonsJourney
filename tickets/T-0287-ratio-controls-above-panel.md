@@ -2,7 +2,7 @@
 id: T-0287
 title: RatioMixer controls sit above the shared miss panel
 kind: bug
-status: ready
+status: done
 chapter: ch09
 parent: none
 size: S
