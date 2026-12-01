@@ -2,7 +2,7 @@
 id: T-0068
 title: One source for reduced motion (OS preference, saved setting, registry)
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 size: M
