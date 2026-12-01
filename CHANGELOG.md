@@ -239,3 +239,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - QA: playthrough bot retries the timing mini-game (T-0350)
 - Tests: gpu-preflight CLI test no longer reads the owner's GPU config (T-0357)
 - QA: Chrome flags come from one builder (swiftshader or gpu) (T-0351)
+- Tools: GPU PC runs share the PC through tamingTheElements' lane locks and host guards (T-0353)
