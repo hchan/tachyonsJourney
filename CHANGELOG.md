@@ -356,3 +356,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added an accessibility contract test for the nine current mini-games, with todo cases for the gaps it found. (T-0478)
 - Chapters 6 and 8 now end with a short story beat after the mini-game, chapter 8 explains the real controls, and both chapters get a backdrop and characters. (T-0468)
 - Chapter 4's Starlight Barcode game is built: match a star's dark lines to the elements that made them. (T-0452)
+- Pressing Enter on a focused button in the Ratio Mixer now only presses that button and no longer also mixes, and Retry puts focus back on a game control. (T-0481)

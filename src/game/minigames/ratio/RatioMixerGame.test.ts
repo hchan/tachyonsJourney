@@ -36,6 +36,46 @@ function wrongMix(): void {
   h.scene.input.keyboard?.emit('keydown-ENTER');
 }
 
+describe('RatioMixerGame Enter on a focused button', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  type Btn = { tag: string; focus(): void };
+  const stubButtonClass = () =>
+    vi.stubGlobal(
+      'HTMLButtonElement',
+      class {
+        static [Symbol.hasInstance](o: unknown): boolean {
+          return (o as { tag?: string } | undefined)?.tag === 'button';
+        }
+      },
+    );
+  const failed = () => (h.scene['flow'] as unknown as { failedAttempts: number }).failedAttempts;
+
+  it('changes the pull once and gives no miss when Enter is pressed on a pull button', () => {
+    stubButtonClass();
+    start();
+    const pull = h.panelButton('+ Dark matter') as unknown as Btn;
+    pull.focus();
+    // Browser: Enter on a focused button clicks it, and Phaser also sees the keydown.
+    h.scene.input.keyboard?.emit('keydown-E'); // a non-empty, wrong mix: 0 : 1 would be empty
+    h.click(pull as never);
+    h.scene.input.keyboard?.emit('keydown-ENTER', { target: pull });
+    expect(h.scene['mix']).toEqual({ matter: 1, energy: 1 });
+    expect(failed()).toBe(0);
+    expect(h.panelButton('Try again')?.hidden).not.toBe(false);
+    expect(h.cues).not.toContain('fail');
+  });
+
+  it('puts focus on a game control after Retry', () => {
+    stubButtonClass();
+    start();
+    wrongMix();
+    h.click(h.panelButton('Try again'));
+    const active = (globalThis as unknown as { document: { activeElement: unknown } }).document
+      .activeElement;
+    expect(active).toBe(h.panelButton('+ Dark matter'));
+  });
+});
+
 describe('RatioMixerGame', () => {
   it('ignores keys while the miss panel is open, so Enter on Retry adds no miss', () => {
     start();
