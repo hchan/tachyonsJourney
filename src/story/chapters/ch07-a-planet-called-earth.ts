@@ -10,6 +10,7 @@ export const ch07: Chapter = {
     { kind: 'story', beatId: 'ch07.intro' },
     { kind: 'facts', factIds: ['ch07.fact.sun', 'ch07.fact.earth', 'ch07.fact.push'] },
     { kind: 'minigame', miniGameId: 'ch07.game' },
+    { kind: 'story', beatId: 'ch07.settled' },
   ],
   beats: [
     {
@@ -34,6 +35,21 @@ export const ch07: Chapter = {
           id: 'ch07.intro.4',
           speaker: 'tachyon',
           text: 'Earth is in a lovely spot for life. It reminds me of Donum! I wonder how I can help ...',
+        },
+      ],
+    },
+    {
+      id: 'ch07.settled',
+      lines: [
+        {
+          id: 'ch07.settled.1',
+          speaker: 'narrator',
+          text: 'Earth rolled gently into place. In our story, Tachyon gave it a push. Really, Earth formed right here, not too hot and not too cold.',
+        },
+        {
+          id: 'ch07.settled.2',
+          speaker: 'tachyon',
+          text: 'Just right! Now water can stay runny here, and life has a chance.',
         },
       ],
     },
@@ -63,7 +79,8 @@ export const ch07: Chapter = {
     family: 'zone-hold',
     mission: 'Help Tachyon push Earth into the Goldilocks Zone.',
     howToPlay:
-      'Heavy, fast things push hard. Scientists call this momentum, the oomph of something moving. Use it to nudge Earth.',
+      'Heavy, fast things push hard. Scientists call this momentum, the oomph of something moving. Drag back and let go to nudge Earth. Or pick a strength with the arrow keys, then press Space or Shoot.',
     hint: 'Small, gentle nudges work best. You can try again as often as you like.',
   },
+  art: { backdrop: 'planet', props: [], cast: ['tachyon'] },
 };
