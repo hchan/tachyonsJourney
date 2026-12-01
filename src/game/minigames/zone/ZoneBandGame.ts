@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { MiniGameScene } from '../MiniGameScene';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import {
+  inBand,
   newZone,
   shoot,
   stepHold,
@@ -23,6 +24,7 @@ const Y = 380;
 const MIN_STRENGTH = 1;
 const MAX_STRENGTH = 15;
 const DEFAULT_STRENGTH = 5;
+const ZONE_ANNOUNCE_GAP_MS = 1500;
 
 /** Chooses the mode from the spec id: ch07 pushes, everything else holds. */
 export function zoneModeFor(specId: string): ZoneMode {
@@ -42,6 +44,13 @@ export class ZoneBandGame extends MiniGameScene {
   private dragStart: number | null = null;
   private dom!: HTMLElement;
   private msg!: HTMLElement;
+  /** Non-colour cue: DOM text while the planet is inside the band. */
+  private zoneEl!: HTMLElement;
+  private reduced = false;
+  private clock = 0;
+  private wasInside = false;
+  /** Scene-clock time of the last "In the zone" announcement (null: none yet). */
+  private announcedAt: number | null = null;
   private failed = false;
   /** Keyboard shot strength in tenths (1..15); the pull is strength / 10. */
   private strength = DEFAULT_STRENGTH;
@@ -59,6 +68,10 @@ export class ZoneBandGame extends MiniGameScene {
     this.dragStart = null;
     this.strength = DEFAULT_STRENGTH;
     this.strengthEl = null;
+    this.reduced = this.miniInit.reducedMotion;
+    this.clock = 0;
+    this.wasInside = false;
+    this.announcedAt = null;
     this.gfx = this.add.graphics();
 
     this.dom = this.trackDom(document.createElement('div'));
@@ -68,7 +81,10 @@ export class ZoneBandGame extends MiniGameScene {
     this.msg = document.createElement('p');
     this.msg.setAttribute('role', 'status');
     this.msg.setAttribute('aria-live', 'polite');
-    this.dom.append(how, this.msg);
+    this.zoneEl = document.createElement('p');
+    this.zoneEl.setAttribute('role', 'status');
+    this.zoneEl.setAttribute('aria-live', 'polite');
+    this.dom.append(how, this.msg, this.zoneEl);
     const bar = document.createElement('div');
     bar.style.cssText =
       'position:absolute;bottom:24px;left:0;right:0;display:flex;gap:12px;justify-content:center;pointer-events:auto;';
@@ -138,6 +154,7 @@ export class ZoneBandGame extends MiniGameScene {
       });
       this.onTeardown(() => this.input.off('pointerdown').off('pointerup'));
     }
+    this.showZone();
     this.say(zoneHint(this.zone));
   }
 
@@ -167,6 +184,10 @@ export class ZoneBandGame extends MiniGameScene {
   protected resetAttempt(): void {
     this.zone = newZone(zoneConfig(this.mode, this.miniInit.difficulty));
     this.failed = false;
+    this.wasInside = false;
+    this.announcedAt = null;
+    this.clearZone();
+    this.showZone();
     this.say(zoneHint(this.zone));
   }
 
@@ -175,21 +196,50 @@ export class ZoneBandGame extends MiniGameScene {
     this.zone = shoot(this.zone, -pull);
   }
 
+  /** Live setting change: stop the edge-mark pulse at once (marks stay, drawn steady). */
+  protected override onReducedMotionChange(on: boolean): void {
+    this.reduced = on;
+    if (this.gfx && this.zone) this.draw();
+  }
+
+  /** Announce only on entry, at least ZONE_ANNOUNCE_GAP_MS apart; clear on exit. */
+  private showZone(): void {
+    const inside = inBand(this.zone.config, this.zone.position);
+    if (!inside) this.clearZone();
+    else if (!this.wasInside) {
+      const due =
+        this.announcedAt === null || this.clock - this.announcedAt >= ZONE_ANNOUNCE_GAP_MS;
+      if (due) {
+        this.zoneEl.textContent = 'In the zone';
+        this.announcedAt = this.clock;
+      }
+    }
+    this.wasInside = inside;
+  }
+
+  private clearZone(): void {
+    if (this.zoneEl.textContent !== '') this.zoneEl.textContent = '';
+  }
+
   private say(text: string): void {
     if (this.msg.textContent !== text) this.msg.textContent = text;
   }
 
-  override update(_time: number, delta: number): void {
+  override update(time: number, delta: number): void {
     if (this.isFinished || this.failed) return;
     const dt = Math.min(delta, 100);
+    this.clock = time;
     this.zone =
       this.mode === 'hold' ? stepHold(this.zone, dt, this.steer) : stepPush(this.zone, dt);
     this.draw();
+    this.showZone();
     if (this.zone.status === 'won') {
+      this.clearZone();
       this.say('You found the Goldilocks Zone!');
       this.win();
     } else if (this.zone.status === 'failed') {
       this.failed = true;
+      this.clearZone();
       this.say(zoneHint(this.zone));
       this.missed();
     } else {
@@ -208,6 +258,13 @@ export class ZoneBandGame extends MiniGameScene {
       (X1 - X0) * (c.bandMax - c.bandMin),
       160,
     );
+    // Edge marks: the band reads by shape, not only by teal. They pulse unless motion is reduced.
+    const a = this.reduced ? 1 : 0.7 + 0.3 * Math.sin(this.clock / 400);
+    const e0 = X0 + (X1 - X0) * c.bandMin;
+    const e1 = X0 + (X1 - X0) * c.bandMax;
+    g.lineStyle(4, 0xffffff, a);
+    g.lineBetween(e0, Y - 90, e0, Y + 90);
+    g.lineBetween(e1, Y - 90, e1, Y + 90);
     g.fillStyle(0x66ccff, 1).fillCircle(X0 + (X1 - X0) * this.zone.position, Y, 24);
     g.lineStyle(2, 0xffffff, 0.4).strokeRect(0, 0, W, H);
   }
