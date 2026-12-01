@@ -1,0 +1,181 @@
+import type { StoryLine } from '../../story/types';
+import { bodyFontStack, displayFontStack } from './fonts';
+
+export interface DialogueOptions {
+  reducedMotion: boolean;
+  /** Text size multiplier from the settings (1 = normal). */
+  textScale?: number;
+  /** Typewriter speed. */
+  charsPerSecond?: number;
+  /** If set, advance by itself this many ms after a line is fully shown. */
+  autoAdvanceMs?: number;
+  /** Called when the player advances past the last line. */
+  onDone: () => void;
+}
+
+/** How many characters are visible after `elapsedMs`. Reduced motion shows everything at once. */
+export function visibleChars(total: number, elapsedMs: number, cps: number, reducedMotion: boolean): number {
+  if (reducedMotion || cps <= 0) return total;
+  return Math.min(total, Math.max(0, Math.floor((elapsedMs / 1000) * cps)));
+}
+
+/**
+ * DOM dialogue box. The full line sits in an aria-live region at once (screen readers do not
+ * hear the typewriter); the animated copy is aria-hidden. Tap, Enter or Space first completes
+ * the line, then advances.
+ */
+export class DialogueBox {
+  readonly element: HTMLElement;
+  private readonly speakerEl: HTMLElement;
+  private readonly liveEl: HTMLElement;
+  private readonly visualEl: HTMLElement;
+  private readonly doc: Document;
+  private readonly cps: number;
+  private lines: readonly StoryLine[] = [];
+  private index = 0;
+  private shown = 0;
+  private startedAt = 0;
+  private timer: ReturnType<typeof setInterval> | undefined;
+  private autoTimer: ReturnType<typeof setTimeout> | undefined;
+  private destroyed = false;
+
+  constructor(
+    private readonly parent: HTMLElement,
+    private readonly opts: DialogueOptions,
+  ) {
+    this.doc = parent.ownerDocument;
+    this.cps = opts.charsPerSecond ?? 40;
+    const el = this.doc.createElement('div');
+    el.className = 'dialogue-box';
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', 'Dialogue. Press Enter or Space, or tap, to continue.');
+    el.style.fontFamily = bodyFontStack();
+    el.style.fontSize = `${(opts.textScale ?? 1) * 1.25}rem`;
+
+    this.speakerEl = this.doc.createElement('div');
+    this.speakerEl.className = 'dialogue-box__speaker';
+    this.speakerEl.style.fontFamily = displayFontStack();
+
+    this.liveEl = this.doc.createElement('div');
+    this.liveEl.className = 'dialogue-box__live';
+    this.liveEl.setAttribute('aria-live', 'polite');
+    Object.assign(this.liveEl.style, {
+      position: 'absolute',
+      width: '1px',
+      height: '1px',
+      overflow: 'hidden',
+      clip: 'rect(0 0 0 0)',
+    });
+
+    this.visualEl = this.doc.createElement('div');
+    this.visualEl.className = 'dialogue-box__text';
+    this.visualEl.setAttribute('aria-hidden', 'true');
+
+    el.append(this.speakerEl, this.liveEl, this.visualEl);
+    el.addEventListener('click', this.onAdvance);
+    el.addEventListener('keydown', this.onKey);
+    parent.append(el);
+    this.element = el;
+  }
+
+  /** Show a run of lines from the first one. An empty run finishes at once. */
+  show(lines: readonly StoryLine[]): void {
+    this.lines = lines;
+    this.index = 0;
+    if (lines.length === 0) {
+      this.opts.onDone();
+      return;
+    }
+    this.beginLine();
+    this.element.focus();
+  }
+
+  private get line(): StoryLine | undefined {
+    return this.lines[this.index];
+  }
+
+  private beginLine(): void {
+    const line = this.line;
+    if (!line) return;
+    this.clearTimers();
+    this.speakerEl.textContent = line.speaker;
+    this.liveEl.textContent = `${line.speaker}: ${line.text}`;
+    this.startedAt = performance.now();
+    this.shown = 0;
+    if (this.opts.reducedMotion) {
+      this.finishLine();
+      return;
+    }
+    this.render();
+    this.timer = setInterval(() => this.tick(), 30);
+  }
+
+  private tick(): void {
+    const line = this.line;
+    if (!line) return;
+    this.shown = visibleChars(line.text.length, performance.now() - this.startedAt, this.cps, false);
+    this.render();
+    if (this.shown >= line.text.length) this.finishLine();
+  }
+
+  private render(): void {
+    this.visualEl.textContent = (this.line?.text ?? '').slice(0, this.shown);
+  }
+
+  private finishLine(): void {
+    if (this.timer !== undefined) clearInterval(this.timer);
+    this.timer = undefined;
+    this.shown = this.line?.text.length ?? 0;
+    this.render();
+    const ms = this.opts.autoAdvanceMs;
+    if (ms !== undefined && ms > 0) {
+      this.autoTimer = setTimeout(() => this.next(), ms);
+    }
+  }
+
+  private next(): void {
+    if (this.destroyed) return;
+    this.index += 1;
+    if (this.index >= this.lines.length) {
+      this.clearTimers();
+      this.opts.onDone();
+      return;
+    }
+    this.beginLine();
+  }
+
+  private readonly onAdvance = (): void => {
+    const line = this.line;
+    if (!line) return;
+    if (this.shown < line.text.length) {
+      this.finishLine();
+      return;
+    }
+    if (this.autoTimer !== undefined) clearTimeout(this.autoTimer);
+    this.autoTimer = undefined;
+    this.next();
+  };
+
+  private readonly onKey = (e: KeyboardEvent): void => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      this.onAdvance();
+    }
+  };
+
+  private clearTimers(): void {
+    if (this.timer !== undefined) clearInterval(this.timer);
+    if (this.autoTimer !== undefined) clearTimeout(this.autoTimer);
+    this.timer = undefined;
+    this.autoTimer = undefined;
+  }
+
+  destroy(): void {
+    this.destroyed = true;
+    this.clearTimers();
+    this.element.removeEventListener('click', this.onAdvance);
+    this.element.removeEventListener('keydown', this.onKey);
+    this.element.remove();
+  }
+}
