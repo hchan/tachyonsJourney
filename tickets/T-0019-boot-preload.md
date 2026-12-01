@@ -2,7 +2,7 @@
 id: T-0019
 title: Boot and Preload scenes
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 size: S

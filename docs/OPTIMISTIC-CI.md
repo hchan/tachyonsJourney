@@ -1,6 +1,6 @@
 # Optimistic CI
 
-Scope: the merge-first, gate-later flow for a sole developer. Source: owner preference, 2026-11-30, and [CLAUDE.md](../CLAUDE.md). Status: only the guard hooks and settings exist today. The scripts are planned in T-0007 and the GitHub Actions workflows in T-0009 to T-0011; every command and path below is `(planned)` until it exists (check with `ls`).
+Scope: the merge-first, gate-later flow for a sole developer. Source: owner preference, 2026-11-30, and [CLAUDE.md](../CLAUDE.md). Status: the guard hooks, settings and the T-0007 scripts (`tools/ci`, `.githooks/pre-push`) exist. The CI workflow (`.github/workflows/ci.yml`, T-0009) exists; the Pages deploy workflows are planned in T-0010 and T-0011 and stay `(planned)` (check with `ls`).
 
 ## Idea
 
@@ -8,16 +8,16 @@ Merge first, gate afterwards, for velocity. A red local `master` is cheap becaus
 
 ## Flow
 
-1. The builder commits in its worktree and runs the cheap check: `corepack pnpm check:post-merge` (planned). If the diff touches a risky path it runs the full gate, `corepack pnpm gate` (planned), instead.
-2. Main-session runs the merge script (planned): lock, `--no-ff` merge, conflict-marker scan, refuse a diff that deletes tests, post-merge check.
+1. The builder commits in its worktree and runs the cheap check: `corepack pnpm check:post-merge`. If the diff touches a risky path it runs the full gate, `corepack pnpm gate`, instead.
+2. Main-session runs the merge script (`corepack pnpm ci:merge <branch>`): lock, `--no-ff` merge, conflict-marker scan, refuse a diff that deletes tests, post-merge check.
 3. Result:
    - New red: reset to the pre-merge commit; the ticket returns to its builder.
    - Red that was already there: the merge stays and merging FREEZES, except `fix-red` merges.
    - Green: continue.
 4. Local `master` stays unpushed.
-5. Only when the owner asks, the push-gate (planned) runs the full gate on a clean copy of `master`, refuses a red, then runs `git push`.
-6. A git `pre-push` hook (planned, `.githooks`) refuses any commit without a green full-gate record.
-7. GitHub Actions (planned) runs the same gate and deploys Pages only from origin.
+5. Only when the owner asks, the push-gate (`corepack pnpm ci:push-gate`) runs the full gate on a clean copy of `master`, refuses a red, then runs `git push`.
+6. A git `pre-push` hook (`.githooks`; enable with `corepack pnpm hooks:install`) refuses any commit without a green full-gate record.
+7. GitHub Actions runs the same gate (`ci.yml`); the Pages deploy (planned) runs only from origin.
 
 Rule: while the full gate's median stays under 45 s, run the full gate after every merge. Switch to the cheap check for non-risky merges only past 45 s.
 
@@ -34,9 +34,10 @@ A diff touching any of these gets the full gate before merge:
 | `.claude/hooks/guard-git.mjs` (asks before a commit outside a worktree) | exists |
 | `.claude/hooks/reject-bare-sleep-loops.mjs` | exists |
 | `.claude/settings.json` (ask on push and tag, deny force-push) | exists |
-| `check:post-merge`, `gate` | `(planned)`, after the scaffold ticket |
-| Merge script, push-gate, `pre-push` hook | `(planned)`, T-0007 |
-| GitHub Actions gate and Pages deploy | `(planned)`, T-0009 to T-0011 |
+| `check:post-merge`, `gate` | exists |
+| `tools/ci` (check, merge, push-gate, risk), `.githooks/pre-push` | exists. Exit codes: 0 ok, 1 red, 2 precondition or conflict, 3 conflict markers, 4 deletes tests, 5 lock busy, 7 new red (auto-reverted), 9 frozen or already red |
+| GitHub Actions gate (`ci.yml`) | exists, T-0009 |
+| Pages deploy | `(planned)`, T-0010 to T-0011 |
 
 ## Ten solo rules for a red master
 
