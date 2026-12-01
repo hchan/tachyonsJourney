@@ -89,6 +89,19 @@ export class WormholeScene extends Phaser.Scene {
     // Reduced motion: one calm frame (heart formed), no flow.
     this.draw(this.reduced ? HEART_START_MS + HEART_FORM_MS : 0);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
+    // off before on: never two listeners, even if a restart skipped shutdown.
+    const reg = this.registry.events;
+    reg.off(`changedata-${REDUCED_MOTION_REGISTRY_KEY}`, this.onReducedMotionChanged, this);
+    reg.on(`changedata-${REDUCED_MOTION_REGISTRY_KEY}`, this.onReducedMotionChanged, this);
+  }
+
+  /** A mid-scene settings change: reduced holds the calm frame and uses the short fade. */
+  private onReducedMotionChanged(_parent: unknown, value: unknown): void {
+    if (typeof value !== 'boolean' || value === this.reduced) return;
+    this.reduced = value;
+    if (this.finished) return;
+    this.draw(value ? HEART_START_MS + HEART_FORM_MS : this.elapsedMs);
+    if (value) this.flashOverlay?.setAlpha(0);
   }
 
   update(_time: number, delta: number): void {
@@ -201,6 +214,11 @@ export class WormholeScene extends Phaser.Scene {
   }
 
   private teardown(): void {
+    this.registry?.events?.off(
+      `changedata-${REDUCED_MOTION_REGISTRY_KEY}`,
+      this.onReducedMotionChanged,
+      this,
+    );
     const refs = this.refs;
     this.refs = undefined;
     this.finished = true;

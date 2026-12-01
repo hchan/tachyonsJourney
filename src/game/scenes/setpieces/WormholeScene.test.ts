@@ -97,6 +97,15 @@ function build(reduced: boolean) {
     update(t: number, d: number): void;
   };
   let shutdown: (() => void) | undefined;
+  const handlers: { fn: (p: unknown, v: unknown) => void; ctx: unknown }[] = [];
+  const regEvents = {
+    on: (_e: string, fn: (p: unknown, v: unknown) => void, ctx: unknown) =>
+      void handlers.push({ fn, ctx }),
+    off: (_e: string, fn: (p: unknown, v: unknown) => void) => {
+      const i = handlers.findIndex((h) => h.fn === fn);
+      if (i >= 0) handlers.splice(i, 1);
+    },
+  };
   Object.assign(scene, {
     scale: { width: 1280, height: 720 },
     cameras: { main: cam },
@@ -104,13 +113,25 @@ function build(reduced: boolean) {
     game: {},
     tweens,
     time,
-    registry: { get: () => reduced },
+    registry: { get: () => reduced, events: regEvents },
     events: {
       once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
       emit: vi.fn(),
     },
   });
-  return { scene, els, g, cam, tweens, time, alphas, shutdown: () => shutdown?.() };
+  const change = (v: boolean): void => handlers.forEach((h) => h.fn.call(h.ctx, {}, v));
+  return {
+    scene,
+    els,
+    g,
+    cam,
+    tweens,
+    time,
+    alphas,
+    handlers,
+    change,
+    shutdown: () => shutdown?.(),
+  };
 }
 
 describe('WormholeScene', () => {
@@ -151,6 +172,29 @@ describe('WormholeScene', () => {
     t.scene.update(0, m.WORMHOLE_REDUCED_HOLD_MS);
     expect(t.cam.fadeOut).toHaveBeenCalledTimes(1);
     expect(t.cam.fadeOut.mock.calls[0]?.[0]).toBe(300);
+  });
+
+  it('switches to reduced mode when the registry changes mid-scene', () => {
+    const t = build(false);
+    t.scene.init({});
+    t.scene.create();
+    t.scene.update(0, 1000);
+    t.change(true);
+    const draws = vi.spyOn(t.g as { clear: () => void }, 'clear');
+    t.scene.update(0, 100);
+    expect(draws).not.toHaveBeenCalled();
+    t.scene.update(0, m.WORMHOLE_REDUCED_HOLD_MS);
+    expect(t.cam.fadeOut).toHaveBeenCalledTimes(1);
+    expect(t.cam.fadeOut.mock.calls[0]?.[0]).toBe(300);
+  });
+
+  it('removes its registry listener on shutdown', () => {
+    const t = build(false);
+    t.scene.init({});
+    t.scene.create();
+    expect(t.handlers).toHaveLength(1);
+    t.shutdown();
+    expect(t.handlers).toHaveLength(0);
   });
 
   it('removes the exact Skip click listener it added on shutdown', () => {
