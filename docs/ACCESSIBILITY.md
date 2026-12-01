@@ -30,18 +30,18 @@ Every readable string is a DOM node over the Phaser canvas.
 
 ## Reduced motion
 
-Today each scene reads the Phaser registry key `reducedMotion` and, if it is not set, the OS `prefers-reduced-motion: reduce` media query.
+The shell resolves reduced motion once (saved setting, else the OS `prefers-reduced-motion: reduce` query) and puts it in the Phaser registry key `reducedMotion` (`shell.ts`). Scenes read that key, falling back to the OS query.
 
 | Scene | With reduced motion |
 |---|---|
 | `TitleScene` | Title holds full size, no pulse (`titleScale`) |
 | `StoryScene` | Stars do not twinkle; `DialogueBox` shows the full line at once, no typewriter |
 | `BigBangScene` | No growth or spin; the scream fades in over 1.2 s; flashes are lower and softer |
-| Mini-games | Read `MiniGameInit.reducedMotion` (from the saved `Settings`) |
+| Mini-games | `MiniGameScene.init` sets `MiniGameInit.reducedMotion` to the saved `Settings` value OR the registry key, so OS reduced motion reaches mini-games |
 
 ### Known gaps
 
-- Nothing sets the `reducedMotion` registry key, and no settings screen sets `Settings.reducedMotion`. Scenes follow the OS setting, but mini-games get the saved value, which defaults to `false`. So a child with OS reduced motion gets it in story scenes but not in mini-games. Follow-up: `tickets/T-new-reduced-motion-source.md`.
+- No settings screen sets `Settings.reducedMotion` yet, so the saved value stays `false` until one exists; the registry value (which includes the OS preference) is what reaches mini-games.
 - `DialogueBox` supports `textScale` and the registry key `textScale`, but nothing sets it from `Settings.textSize` yet (planned, T-0044).
 
 ## Flashes (photosensitivity)

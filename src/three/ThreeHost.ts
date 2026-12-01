@@ -8,7 +8,7 @@
  * - Phaser owns the loop. The host renders on Phaser's `poststep` game event; three never
  *   runs its own requestAnimationFrame. It pauses on the Page Visibility `hidden` event.
  * - The back canvas is sized and placed to match the Phaser canvas on every Phaser scale
- *   `resize` and `orientationchange`, with the pixel ratio capped (default 2).
+ *   `resize` and `orientationchange`, with the pixel ratio from the Phaser render scale k (buffer 1280k wide), capped (default 2).
  * - Only the host creates or disposes the renderer. Stages are disposed when the Phaser
  *   scene they were mounted for shuts down.
  *
@@ -16,6 +16,8 @@
  * which a real `Phaser.Game` satisfies and which plain emitters satisfy in Node tests.
  */
 import type * as THREE from 'three';
+import { computeRenderScale } from '../core/renderScale';
+import { DESIGN_WIDTH } from '../core/design';
 import type { ThreeModule, ThreeStage } from './ThreeStage';
 
 /** Phaser game event names used by the host (Phaser.Core.Events). */
@@ -106,19 +108,15 @@ export interface ThreeHostOptions {
 }
 
 export const DEFAULT_MAX_PIXEL_RATIO = 2;
-/** Back-buffer pixel budget (about 3.7 million, a little over 1440p at ratio 1). */
-export const PIXEL_BUDGET = 3.7e6;
 
-/** Pixel ratio: min(dpr, maxPixelRatio, sqrt(budget / (w * h))), never below 1. */
-export function pixelRatioFor(
-  dpr: number,
-  maxPixelRatio: number,
-  width: number,
-  height: number,
-  budget: number = PIXEL_BUDGET,
-): number {
-  const area = Math.max(width * height, 1);
-  return Math.max(1, Math.min(dpr, maxPixelRatio, Math.sqrt(budget / area)));
+/**
+ * Pixel ratio for the back canvas: min(1280k / width, maxPixelRatio), where k is the
+ * Phaser render scale (`computeRenderScale`), so both canvases share one buffer size
+ * (1280k x 720k). May be below 1 on very large displays, where k is budget-capped.
+ */
+export function pixelRatioFor(dpr: number, maxPixelRatio: number, width: number): number {
+  const k = computeRenderScale({ displayWidth: width, dpr });
+  return Math.min((DESIGN_WIDTH * k) / Math.max(width, 1), maxPixelRatio);
 }
 export const THREE_LAYER_ID = 'three-layer';
 /** The 3D canvas renders at most 30 times a second; Phaser keeps its own rate. */
@@ -276,12 +274,7 @@ export class ThreeHost {
     if (this.destroyed) return;
     const rect = this.view.measure();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const ratio = pixelRatioFor(
-      this.view.devicePixelRatio(),
-      this.maxPixelRatio,
-      rect.width,
-      rect.height,
-    );
+    const ratio = pixelRatioFor(this.view.devicePixelRatio(), this.maxPixelRatio, rect.width);
     const key = `${rect.left}|${rect.top}|${rect.width}|${rect.height}|${ratio}`;
     if (key === this.lastSizeKey) return;
     this.lastSizeKey = key;
