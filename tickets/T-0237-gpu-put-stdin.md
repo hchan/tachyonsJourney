@@ -2,7 +2,7 @@
 id: T-0237
 title: GPU transport: put() and exec stdin actually deliver data; no EPIPE crash
 kind: bug
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet

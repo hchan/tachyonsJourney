@@ -2,7 +2,7 @@
 id: T-0220
 title: Sound settings data - separate toggles and a volume level
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 size: M

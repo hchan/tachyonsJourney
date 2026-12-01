@@ -1,8 +1,12 @@
 // Launches our OWN headless Chrome. Never attaches to an existing browser; kills only the PID it spawned.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseDevToolsActivePort } from './cdp.ts';
+
+/** Repo root, from this file's location, independent of the cwd. */
+export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const MAC = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const WIN = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
@@ -98,7 +102,6 @@ export async function launchChrome(opts: {
     removeProfile();
   };
   process.once('exit', cleanup);
-  process.once('SIGINT', () => process.exit(130));
   const portFile = join(profile, 'DevToolsActivePort');
   const deadline = Date.now() + (opts.timeoutMs ?? 30_000);
   while (Date.now() < deadline) {

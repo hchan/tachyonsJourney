@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Settings } from '../story/types';
 import { DEFAULT_SETTINGS, newSave } from './contracts';
-import { TEXT_SCALE, isMuted, resolveReducedMotion, textScale, updateSettings } from './settings';
+import { TEXT_SCALE, effectsAllowed, isMuted, musicAllowed, resolveReducedMotion, textScale, updateSettings } from './settings';
 
 describe('updateSettings', () => {
   it('merges one field into a new object without mutating', () => {
@@ -46,9 +46,31 @@ describe('resolveReducedMotion', () => {
   });
 });
 
-describe('isMuted', () => {
-  it('is the negation of musicOn', () => {
-    expect(isMuted({ ...DEFAULT_SETTINGS, musicOn: false })).toBe(true);
+describe('sound settings', () => {
+  it('has the documented defaults', () => {
+    expect(DEFAULT_SETTINGS).toMatchObject({ soundOn: true, musicOn: true, effectsOn: true, volume: 0.8 });
+  });
+
+  it('isMuted is the negation of soundOn', () => {
+    expect(isMuted({ ...DEFAULT_SETTINGS, soundOn: false })).toBe(true);
+    expect(isMuted({ ...DEFAULT_SETTINGS, musicOn: false })).toBe(false);
     expect(isMuted(DEFAULT_SETTINGS)).toBe(false);
+  });
+
+  it('music and effects are only allowed while sound is on', () => {
+    const off = { ...DEFAULT_SETTINGS, soundOn: false };
+    expect(musicAllowed(off)).toBe(false);
+    expect(effectsAllowed(off)).toBe(false);
+    expect(musicAllowed({ ...DEFAULT_SETTINGS, musicOn: false })).toBe(false);
+    expect(effectsAllowed({ ...DEFAULT_SETTINGS, musicOn: false })).toBe(true);
+    expect(effectsAllowed({ ...DEFAULT_SETTINGS, effectsOn: false })).toBe(false);
+    expect(musicAllowed(DEFAULT_SETTINGS)).toBe(true);
+  });
+
+  it('updateSettings keeps the previous volume when the patch is out of range', () => {
+    const save = newSave();
+    expect(updateSettings(save, { volume: 0.3 }).settings.volume).toBe(0.3);
+    expect(updateSettings(save, { volume: 5 }).settings.volume).toBe(0.8);
+    expect(updateSettings(save, { soundOn: false }).settings.soundOn).toBe(false);
   });
 });

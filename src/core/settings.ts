@@ -22,7 +22,10 @@ export function updateSettings(save: SaveState, patch: Partial<Settings>): SaveS
     reducedMotion:
       typeof merged.reducedMotion === 'boolean' ? clean.reducedMotion : prev.reducedMotion,
     textSize: merged.textSize === clean.textSize ? clean.textSize : prev.textSize,
+    soundOn: typeof merged.soundOn === 'boolean' ? clean.soundOn : prev.soundOn,
     musicOn: typeof merged.musicOn === 'boolean' ? clean.musicOn : prev.musicOn,
+    effectsOn: typeof merged.effectsOn === 'boolean' ? clean.effectsOn : prev.effectsOn,
+    volume: merged.volume === clean.volume ? clean.volume : prev.volume,
     highContrast: typeof merged.highContrast === 'boolean' ? clean.highContrast : prev.highContrast,
   };
   return { ...save, settings };
@@ -37,6 +40,15 @@ export function resolveReducedMotion(settings: Settings, osPrefersReduced: boole
   return settings.reducedMotion || osPrefersReduced;
 }
 
+/** Master switch: off silences everything. */
 export function isMuted(settings: Settings): boolean {
-  return !settings.musicOn;
+  return !settings.soundOn;
+}
+
+export function musicAllowed(settings: Settings): boolean {
+  return settings.soundOn && settings.musicOn;
+}
+
+export function effectsAllowed(settings: Settings): boolean {
+  return settings.soundOn && settings.effectsOn;
 }
