@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { uiRootFor, UI_ROOT_CLASS, type UiEnv, type UiGameLike } from './uiRoot';
+import { findUiRoot, uiRootFor, UI_ROOT_CLASS, type UiEnv, type UiGameLike } from './uiRoot';
 
 function setup(width = 2560) {
   const handlers = new Map<string, Set<() => void>>();
@@ -69,6 +69,20 @@ describe('uiRootFor', () => {
     expect(s.htmlVars.get('--ui-scale')).toBe('0.75');
   });
 
+  it('runs the layout once per resize event, whichever source fires', () => {
+    const s = setup(1280);
+    const parent = s.game.canvas.parentElement as unknown as { getBoundingClientRect(): unknown };
+    let measures = 0;
+    const rectOf = parent.getBoundingClientRect;
+    parent.getBoundingClientRect = () => (measures++, rectOf());
+    uiRootFor(s.game, s.env);
+    for (const key of ['s:resize', 's:orientationchange', 'w:resize']) {
+      measures = 0;
+      s.fire(key);
+      expect(measures, key).toBe(1);
+    }
+  });
+
   it('removes the node, variables and every listener when the game is destroyed', () => {
     const s = setup();
     const a = uiRootFor(s.game, s.env);
@@ -78,5 +92,21 @@ describe('uiRootFor', () => {
     expect(s.nodes[0]!.removed).toBe(true);
     expect(s.htmlVars.size).toBe(0);
     expect(uiRootFor(s.game, s.env)).not.toBe(a);
+  });
+});
+
+describe('findUiRoot', () => {
+  it('returns the root element of a full game, the same one each time', () => {
+    const s = setup();
+    const a = findUiRoot(s.game, s.env);
+    expect(a).toBeDefined();
+    expect(findUiRoot(s.game, s.env)).toBe(a);
+    expect(s.nodes).toHaveLength(1);
+  });
+
+  it('returns undefined for partial fakes', () => {
+    expect(findUiRoot({})).toBeUndefined();
+    expect(findUiRoot({ canvas: { getBoundingClientRect: () => ({}) } })).toBeUndefined();
+    expect(findUiRoot({ canvas: { getBoundingClientRect() {}, parentElement: { append() {} } } })).toBeUndefined();
   });
 });

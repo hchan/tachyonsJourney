@@ -3,7 +3,7 @@ import type { Settings } from '../story/types';
 import { SceneKey } from './scenes/keys';
 import { applySettings, readOsReducedMotion, watchOsReducedMotion } from './ui/applySettings';
 import { mountPauseMenu } from './ui/PauseMenu';
-import { uiRootFor, type UiGameLike } from './ui/uiRoot';
+import { findUiRoot } from './ui/uiRoot';
 import { openSettingsPanel, type SettingsPanelHandle } from './ui/SettingsPanel';
 
 /** Registry keys the scenes already read. */
@@ -43,15 +43,6 @@ export interface ShellOptions {
   director: ShellDirector;
   /** Overlay root for the Menu button. Defaults to the game's `.ui-root` when it has one. */
   uiRoot?: HTMLElement;
-}
-
-/** The game's `.ui-root`, or undefined when the game is not a full Phaser game (tests). */
-function findUiRoot(game: ShellGame): HTMLElement | undefined {
-  const g = game as unknown as Partial<UiGameLike>;
-  if (!g.canvas || typeof g.canvas.getBoundingClientRect !== 'function') return undefined;
-  if (typeof g.canvas.parentElement?.append !== 'function') return undefined;
-  if (!g.scale || !g.events || typeof g.events.once !== 'function') return undefined;
-  return uiRootFor(g as UiGameLike).el as unknown as HTMLElement;
 }
 
 /**
