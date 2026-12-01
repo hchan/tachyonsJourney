@@ -25,19 +25,8 @@ const topDirs = new Set(
   ),
 );
 
-/** Real broken paths found when this test landed; see tickets/T-new-docs-broken-paths.md. Shrink, never grow. */
-const knownBroken: [string, string][] = [
-  ['docs/RELEASE-CHECKLIST.md', 'tests/e2e/playwright.config.ts'],
-  ['docs/BRANCHING.md', '.claude/hooks/guard-git.mjs'],
-  ['docs/OPTIMISTIC-CI.md', '.claude/hooks/guard-git.mjs'],
-  ['docs/art/ASSET-LIST.md', 'public/assets/3d/'],
-  ['docs/art/GPU-ART.md', 'public/assets/3d/'],
-  ['docs/art/GPU-ART.md', 'public/assets/sprites/'],
-  ['docs/art/GPU-ART.md', 'public/assets/3d/hero/'],
-  ['docs/art/GPU-ART.md', 'public/assets/3d/props/'],
-  ['docs/art/GPU-ART.md', 'art/provenance/3d/props/acorn.glb.json'],
-  ['docs/story/MINIGAME-PLAN.md', 'src/game/minigames/catalogue.ts'],
-];
+/** Real broken paths found when this test landed; fixed by T-0321. Shrink, never grow. */
+const knownBroken: [string, string][] = [];
 const isKnownBroken = (file: string, tok: string) =>
   knownBroken.some(([f, t]) => f === file && t === tok);
 

@@ -26,7 +26,7 @@ Scope: which scene plays each chapter's mini-game, which ticket builds it, how i
 - `LAZY_SCENE_LOADERS` in `src/game/scenes/lazyScenes.ts` dynamically imports each scene class on first use, one chunk each.
 - The scene keys are in `src/game/scenes/keys.ts`. The Director routes by mini-game id and does not change when a game is added.
 - One scene per kit. A kit's second chapter is a config row or mode picked from the chapter id, not a second scene.
-- The catalogue plan (T-0080, `catalogue.ts`, `entry.ts` files) was dropped; `minigameMap.ts` and `lazyScenes.ts` replaced it.
+- The catalogue plan (T-0080, the catalogue and entry files) was dropped; `minigameMap.ts` and `lazyScenes.ts` replaced it.
 
 | Scene folder | Scene key | Scene class | Mini-game ids |
 |---|---|---|---|
