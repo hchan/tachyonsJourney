@@ -2,7 +2,7 @@
 id: T-0005
 title: Scaffold Phaser 4 + TypeScript + Vite + Vitest with pnpm via corepack
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 size: M
