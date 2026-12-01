@@ -57,7 +57,9 @@ export interface RemoteChromeOpts {
   httpPort?: number;
   /** Bound for the lock wait on the PC, in seconds. */
   lockWaitS?: number;
-  /** Bound for the lock session to reach TJ_READY. */
+  /** Longest the PC keeps Chrome and the locks after TJ_READY, in seconds (default 1800). */
+  maxHoldS?: number;
+  /** Bound for the lock session to reach TJ_READY. Default: derived from lockWaitS. */
   timeoutMs?: number;
 }
 
@@ -73,27 +75,53 @@ const fail = (code: RemoteChromeCode): RemoteChromeError =>
 
 const sh = (s: string): string => `'${s.replace(/'/g, `'\\''`)}'`;
 
+export const DEFAULT_LOCK_WAIT_S = 600;
+export const DEFAULT_MAX_HOLD_S = 1800;
+
+/** Load guard plus two flock waits, then 60 s to start Chrome, then 30 s margin. */
+export function defaultTimeoutMs(lockWaitS: number = DEFAULT_LOCK_WAIT_S): number {
+  return (3 * lockWaitS + 60 + 30) * 1000;
+}
+
 /** The bash that runs under the lock: serve dist, start Chrome on the GPU, hold, clean up. */
-export function innerScript(runId: string, httpPort: number): string {
+export function innerScript(
+  runId: string,
+  httpPort: number,
+  maxHoldS: number = DEFAULT_MAX_HOLD_S,
+): string {
   const P = profileDir(runId);
   if (!Number.isInteger(httpPort) || httpPort < 1024 || httpPort > 65535)
     throw new RemoteChromeError('CHROME_FAILED', 'bad http port');
+  if (!Number.isInteger(maxHoldS) || maxHoldS < 10 || maxHoldS > 86400)
+    throw new RemoteChromeError('CHROME_FAILED', 'bad max hold');
   const args = chromeArgs({ profile: '$P/profile', gl: 'gpu' })
     .map((a) => (a.includes('$P') ? `"${a}"` : sh(a)))
     .join(' ');
   const env = Object.entries(GPU_ENV)
     .map(([k, v]) => `${k}=${sh(v)}`)
     .join(' ');
+  // setsid gives each child its own process group, so one signal reaches its helpers too.
+  // 8>&- 9>&- keeps the children off the lock fds: only this shell holds the locks.
   return `P="${P}"
+MAX_HOLD_S=${maxHoldS}
 HP=""
 CP=""
-trap 'c=$?; [ -n "\${HP:-}" ] && kill "$HP" 2>/dev/null; [ -n "\${CP:-}" ] && kill "$CP" 2>/dev/null; rm -rf "$P"; echo "TJ_EXIT $c"' EXIT
+tj_alive() { kill -0 -- -"$1" 2>/dev/null || kill -0 "$1" 2>/dev/null; }
+tj_stop() {
+  [ -n "$1" ] || return 0
+  kill -TERM -- -"$1" 2>/dev/null || kill -TERM "$1" 2>/dev/null
+  for _ in $(seq 1 100); do tj_alive "$1" || return 0; sleep 0.1; done
+  kill -KILL -- -"$1" 2>/dev/null || kill -KILL "$1" 2>/dev/null
+  return 0
+}
+trap 'c=$?; tj_stop "$CP"; tj_stop "$HP"; rm -rf "$P"; echo "TJ_EXIT $c"' EXIT
 trap 'exit 143' TERM HUP INT
+rm -rf "$P/profile" "$P/site"
 mkdir -p "$P/site" "$P/profile"
-tar -xzf "$P/dist.tgz" -C "$P/site"
-(cd "$P/site" && exec python3 -m http.server ${httpPort} --bind 127.0.0.1 >/dev/null 2>&1) &
+tar -xzf "$P/dist.tgz" -C "$P/site" || { echo "tar failed" >&2; exit 1; }
+(cd "$P/site" && exec setsid python3 -m http.server ${httpPort} --bind 127.0.0.1 8>&- 9>&- >/dev/null 2>&1) &
 HP=$!
-${env} google-chrome ${args} >"$P/chrome.log" 2>&1 &
+${env} setsid google-chrome ${args} 8>&- 9>&- >"$P/chrome.log" 2>&1 &
 CP=$!
 for _ in $(seq 1 120); do
   [ -s "$P/profile/DevToolsActivePort" ] && break
@@ -101,16 +129,33 @@ for _ in $(seq 1 120); do
 done
 CDP=$(head -n 1 "$P/profile/DevToolsActivePort" 2>/dev/null || true)
 if [ -z "$CDP" ]; then echo "chrome did not start" >&2; exit 1; fi
+OKP=""
+for _ in $(seq 1 20); do
+  kill -0 "$HP" 2>/dev/null || break
+  if timeout 5 python3 -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:${httpPort}/", timeout=2)' 8>&- 9>&- >/dev/null 2>&1; then OKP=1; break; fi
+  sleep 0.5
+done
+if [ -z "$OKP" ] || ! kill -0 "$HP" 2>/dev/null || ! kill -0 "$CP" 2>/dev/null; then echo "server or chrome not up" >&2; exit 1; fi
 echo "TJ_CDP $CDP"
 echo TJ_READY
-cat >/dev/null`;
+timeout "$MAX_HOLD_S" cat >/dev/null`;
 }
 
 /** Full script sent to the PC: an exit reporter, then the lock, then the inner script. */
-export function remoteScript(runId: string, httpPort: number, waitS?: number): string {
-  const lock = lockedScript(innerScript(runId, httpPort), waitS === undefined ? { runId } : { runId, waitS });
+export function remoteScript(
+  runId: string,
+  httpPort: number,
+  waitS?: number,
+  maxHoldS?: number,
+): string {
+  const P = profileDir(runId);
+  const lock = lockedScript(
+    innerScript(runId, httpPort, maxHoldS),
+    waitS === undefined ? { runId } : { runId, waitS },
+  );
   // The real Session has no exit code, so the script reports it; the inner trap replaces this one.
-  return `trap 'echo "TJ_EXIT $?"' EXIT\n${lock}`;
+  // It also removes the run folder, so a busy-PC or quiet-hours exit leaves nothing behind.
+  return `P="${P}"\ntrap 'c=$?; rm -rf "$P"; echo "TJ_EXIT $c"' EXIT\n${lock}`;
 }
 
 function exitCodeOf(lines: readonly string[]): number | null {
@@ -143,7 +188,7 @@ async function defaultPack(distDir: string, runId: string): Promise<Uint8Array> 
   mkdirSync(dir, { recursive: true });
   const out = join(dir, `tj-dist-${runId}.tgz`);
   try {
-    const r = spawnSync('tar', ['-czf', out, '-C', distDir, '.'], { stdio: 'ignore' });
+    const r = spawnSync('tar', ['-czf', out, '-C', distDir, '.'], { stdio: 'ignore', timeout: 120_000 });
     if (r.status !== 0) throw fail('CHROME_FAILED');
     return new Uint8Array(readFileSync(out));
   } finally {
@@ -166,8 +211,14 @@ function defaultFreePort(): Promise<number> {
 export async function launchRemoteChrome(opts: RemoteChromeOpts): Promise<RemoteChromeHandle> {
   const open = opts.openSession ?? realOpenSession;
   const httpPort = opts.httpPort ?? 18080;
-  const dir = profileDir(opts.runId);
-  const script = remoteScript(opts.runId, httpPort, opts.lockWaitS);
+  let dir: string;
+  let script: string;
+  try {
+    dir = profileDir(opts.runId);
+    script = remoteScript(opts.runId, httpPort, opts.lockWaitS, opts.maxHoldS);
+  } catch {
+    throw fail('CHROME_FAILED');
+  }
 
   let tarball: Uint8Array;
   try {
@@ -186,7 +237,7 @@ export async function launchRemoteChrome(opts: RemoteChromeOpts): Promise<Remote
   const lock = open(
     opts.spawnFn,
     sessionArgs(opts.cfg, { argv: ['bash', '-c', script] }),
-    { marker: 'TJ_READY', timeoutMs: opts.timeoutMs ?? 660_000 },
+    { marker: 'TJ_READY', timeoutMs: opts.timeoutMs ?? defaultTimeoutMs(opts.lockWaitS) },
   );
   try {
     await lock.ready;
