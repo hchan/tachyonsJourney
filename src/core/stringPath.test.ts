@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import {
+  STRING_MAX_DURATION_MS,
+  STRING_START,
+  beadPositions,
+  isStringEnd,
+  speedFraction,
+  stepString,
+  type StringState,
+} from './stringPath';
+
+function run(steer: number, totalMs: number, dt: number): StringState {
+  let s = STRING_START;
+  for (let t = 0; t < totalMs; t += dt) s = stepString(s, steer, dt);
+  return s;
+}
+
+describe('stringPath', () => {
+  it('reaches the end with no input within the set time', () => {
+    expect(isStringEnd(run(0, STRING_MAX_DURATION_MS, 16))).toBe(true);
+  });
+  it('reaches the end even when steering away the whole time', () => {
+    expect(isStringEnd(run(1, STRING_MAX_DURATION_MS + 100, 16))).toBe(true);
+  });
+  it('drifting off only slows, never stops', () => {
+    expect(speedFraction(1)).toBeGreaterThan(0);
+    expect(speedFraction(1)).toBeLessThan(speedFraction(0));
+  });
+  it('is frame-rate independent', () => {
+    const a = run(0, 5000, 10);
+    const b = run(0, 5000, 50);
+    expect(a.progress).toBeCloseTo(b.progress, 6);
+  });
+  it('steering moves up and down, and eases home with no input', () => {
+    const up = stepString(STRING_START, 1, 100);
+    const down = stepString(STRING_START, -1, 100);
+    expect(up.offset).toBeGreaterThan(0);
+    expect(down.offset).toBeLessThan(0);
+    expect(stepString(up, 0, 10000).offset).toBe(0);
+  });
+  it('spaces beads evenly', () => {
+    const b = beadPositions(6);
+    expect(b[0]).toBe(0);
+    expect(b[5]).toBe(1);
+    const gaps = b.slice(1).map((v, i) => v - b[i]!);
+    for (const g of gaps) expect(g).toBeCloseTo(gaps[0]!, 9);
+    expect(beadPositions(0)).toEqual([]);
+  });
+});

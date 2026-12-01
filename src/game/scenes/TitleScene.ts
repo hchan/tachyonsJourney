@@ -3,11 +3,13 @@ import { chapterSelectUnlocked, type ChapterChoice } from '../../core/chapterSel
 import { hasProgress, loadSave, type StorageLike } from '../../core/save';
 import type { ChapterId, SaveState, Settings } from '../../story/types';
 import { mulberry32 } from '../../core/rng';
+import { resolveReducedMotion } from '../../core/settings';
 import { getThreeHost } from '../../three/ThreeHost';
 import { PlanetStage } from '../../three/stages/PlanetStage';
 import { openChapterSelect } from '../ui/ChapterSelectPanel';
 import { openConfirm } from '../ui/ConfirmDialog';
 import { displayFontStack } from '../ui/fonts';
+import { watchOsReducedMotion } from '../ui/applySettings';
 import { openSettingsPanel } from '../ui/SettingsPanel';
 import { SceneKey } from './keys';
 
@@ -205,6 +207,8 @@ export interface TitleControllerDeps {
   readonly storage: StorageLike | undefined;
   readonly osPrefersReduced: () => boolean;
   readonly panels?: TitlePanels;
+  /** Called after the player changes a setting (the Director already holds the new value). */
+  readonly onSettingsChange?: () => void;
 }
 
 export interface TitleController {
@@ -285,7 +289,10 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
         open = panels.settings(doc, host, {
           settings: d2.state.settings,
           osPrefersReduced: deps.osPrefersReduced(),
-          onChange: (patch) => deps.director()?.updateSettings(patch),
+          onChange: (patch) => {
+            deps.director()?.updateSettings(patch);
+            deps.onSettingsChange?.();
+          },
           onClose: () => {
             open = null;
           },
@@ -325,6 +332,10 @@ export class TitleScene extends Phaser.Scene {
   private controller?: TitleController;
   private heading?: HTMLElement;
   private pulse?: Phaser.Tweens.Tween;
+  private stage?: PlanetStage;
+  private reduced = false;
+  private osReduced = false;
+  private stopOsWatch?: () => void;
   private stars?: Phaser.GameObjects.Graphics;
   private alive = false;
 
@@ -336,6 +347,8 @@ export class TitleScene extends Phaser.Scene {
     // Scene instances are reused on restart: reset all state.
     this.alive = true;
     const reduced = this.readReducedMotion();
+    this.reduced = reduced;
+    this.osReduced = this.readOs();
     this.controller = createTitleController({
       doc: document,
       host: this.game.canvas.parentElement ?? document.body,
@@ -344,35 +357,68 @@ export class TitleScene extends Phaser.Scene {
       osPrefersReduced: () =>
         typeof window.matchMedia === 'function' &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      onSettingsChange: () => this.refreshReducedMotion(),
+    });
+    this.stopOsWatch = watchOsReducedMotion(window, (os) => {
+      this.osReduced = os;
+      this.refreshReducedMotion();
     });
     this.heading = this.controller.dom.heading;
 
-    this.setScale(reduced ? PULSE_MAX : PULSE_MIN);
-    if (!reduced) {
-      this.pulse = this.tweens.addCounter({
-        from: PULSE_MIN,
-        to: PULSE_MAX,
-        duration: PULSE_PERIOD_MS / 2,
-        ease: 'Sine.easeInOut',
-        yoyo: true,
-        repeat: -1,
-        onUpdate: (tween) => this.setScale(tween.getValue() ?? PULSE_MAX),
-      });
-    }
+    this.startPulse(reduced);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
-    void this.mountBackdrop(reduced);
+    void this.mountBackdrop();
   }
 
-  private async mountBackdrop(reduced: boolean): Promise<void> {
+  private async mountBackdrop(): Promise<void> {
     try {
       if (!webgl2Available(() => document.createElement('canvas'))) throw new Error('no webgl2');
       const host = await getThreeHost(this.game);
       if (!this.alive) return;
-      host.mountForScene(this.events, new PlanetStage(host.three, { reducedMotion: reduced }));
+      const stage = new PlanetStage(host.three, { reducedMotion: this.reduced });
+      this.stage = stage;
+      host.mountForScene(this.events, stage);
     } catch {
       if (this.alive) this.drawStars();
     }
+  }
+
+  private startPulse(reduced: boolean): void {
+    this.pulse?.remove();
+    this.pulse = undefined;
+    this.setScale(reduced ? PULSE_MAX : PULSE_MIN);
+    if (reduced) return;
+    this.pulse = this.tweens.addCounter({
+      from: PULSE_MIN,
+      to: PULSE_MAX,
+      duration: PULSE_PERIOD_MS / 2,
+      ease: 'Sine.easeInOut',
+      yoyo: true,
+      repeat: -1,
+      onUpdate: (tween) => this.setScale(tween.getValue() ?? PULSE_MAX),
+    });
+  }
+
+  /** Re-resolves the setting plus the OS preference and applies it to the planet and the pulse. */
+  private refreshReducedMotion(): void {
+    if (!this.alive) return;
+    const settings = this.director()?.state.settings;
+    const next = resolveReducedMotion(
+      { reducedMotion: settings?.reducedMotion ?? false } as Settings,
+      this.osReduced,
+    );
+    if (next === this.reduced) return;
+    this.reduced = next;
+    this.stage?.setReducedMotion(next);
+    this.startPulse(next);
+  }
+
+  private readOs(): boolean {
+    return (
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
   }
 
   private drawStars(): void {
@@ -411,6 +457,9 @@ export class TitleScene extends Phaser.Scene {
 
   private teardown(): void {
     this.alive = false;
+    this.stopOsWatch?.();
+    this.stopOsWatch = undefined;
+    this.stage = undefined;
     this.pulse?.remove();
     this.pulse = undefined;
     this.stars?.destroy();

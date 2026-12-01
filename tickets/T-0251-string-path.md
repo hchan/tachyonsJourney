@@ -2,7 +2,7 @@
 id: T-0251
 title: String path glide (pure)
 kind: feature
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet
