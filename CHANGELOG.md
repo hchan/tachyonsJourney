@@ -133,3 +133,13 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Mini-game scene test harness
 - tools/ci/no-network.ts scan
 - SynthHost.unlock closes a failed AudioContext
+- Sound cues and UI clicks reach the synth (cueRouter)
+- GL program count is flat: no leak (docs/qa/gl-programs.md)
+- Global CSS scales text, hit targets and dialogs with --ui-scale
+- Boot guard shows a kind message if the game cannot start
+- ch12 string mini-game scene (wiring is T-0252)
+- Credits button on the Title
+- ColourPick and Ratio use the shared miss panel; ColourPick scrolls on small screens
+- Fusion runs on the shared mini-game base
+- Reachable platformer levels for ch03 and ch08
+- Story and set-piece overlays live in the UI root and scale; Big Bang teardown no longer throws (T-0275)

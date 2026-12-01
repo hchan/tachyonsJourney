@@ -2,7 +2,7 @@
 id: T-0242
 title: Story and set-piece overlays mount in the UI root
 kind: feature
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet

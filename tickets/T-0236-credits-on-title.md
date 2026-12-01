@@ -2,7 +2,7 @@
 id: T-0236
 title: Credits button on the Title opens the CreditsPanel
 kind: feature
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet

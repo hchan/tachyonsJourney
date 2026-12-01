@@ -2,7 +2,7 @@
 id: T-0241
 title: Global CSS: scaled dialogs, sticky actions, 44px privacy link, rotate hint at bottom
 kind: feature
-status: ready
+status: done
 chapter: none
 size: S
 model: sonnet

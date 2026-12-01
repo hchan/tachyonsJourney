@@ -61,8 +61,6 @@ export class ColourPickGame extends MiniGameScene {
   private root: HTMLElement | null = null;
   private grid: HTMLElement | null = null;
   private msg: HTMLElement | null = null;
-  private retryBtn: HTMLButtonElement | null = null;
-  private skipBtn: HTMLButtonElement | null = null;
 
   constructor() {
     super(COLOURPICK_SCENE_KEY);
@@ -73,7 +71,12 @@ export class ColourPickGame extends MiniGameScene {
     const root = doc.createElement('div');
     root.setAttribute('data-colourpick', '');
     root.style.cssText =
-      'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff;font:20px sans-serif;text-align:center;padding:24px;box-sizing:border-box;overflow:auto;pointer-events:none;';
+      'position:absolute;inset:0;color:#fff;font:20px sans-serif;text-align:center;box-sizing:border-box;pointer-events:none;';
+    // The root never takes pointer events (it covers the canvas); this child scrolls and does.
+    const scroller = doc.createElement('div');
+    scroller.setAttribute('data-colourpick-scroll', '');
+    scroller.style.cssText =
+      'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px;box-sizing:border-box;overflow:auto;pointer-events:auto;';
     const mission = doc.createElement('p');
     mission.textContent = `Mission: ${this.miniInit.spec.mission}`;
     const how = doc.createElement('p');
@@ -85,15 +88,12 @@ export class ColourPickGame extends MiniGameScene {
     const msg = doc.createElement('p');
     msg.setAttribute('role', 'status');
     msg.setAttribute('aria-live', 'polite');
-    const retryBtn = this.actionButton('Try again', () => this.retry());
-    const skipBtn = this.actionButton('Skip this game', () => this.skip());
-    root.append(mission, how, grid, msg, retryBtn, skipBtn);
+    scroller.append(mission, how, grid, msg);
+    root.append(scroller);
     this.mountOverlay(root);
     this.root = root;
     this.grid = grid;
     this.msg = msg;
-    this.retryBtn = retryBtn;
-    this.skipBtn = skipBtn;
     this.resetAttempt();
   }
 
@@ -115,7 +115,6 @@ export class ColourPickGame extends MiniGameScene {
       );
     });
     this.setMessage('Which one is Garry?');
-    this.setButtons(false, false);
     (grid.firstElementChild as HTMLElement | null)?.focus();
   }
 
@@ -123,31 +122,14 @@ export class ColourPickGame extends MiniGameScene {
     if (this.isFinished) return;
     if (isGarry(this.round, id)) {
       this.setMessage('You found Garry!');
-      this.setButtons(false, false);
       this.win();
       return;
     }
-    const skipNow = this.fail();
-    this.setMessage(`${hintFor(this.round, id)} Tap "Try again" when you are ready.`);
-    this.setButtons(true, skipNow);
+    this.setMessage(hintFor(this.round, id));
+    this.missed();
   }
 
   private setMessage(text: string): void {
     if (this.msg) this.msg.textContent = text;
-  }
-
-  private setButtons(retry: boolean, skip: boolean): void {
-    if (this.retryBtn) this.retryBtn.hidden = !retry;
-    if (this.skipBtn) this.skipBtn.hidden = !skip;
-  }
-
-  private actionButton(text: string, onClick: () => void): HTMLButtonElement {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = text;
-    b.hidden = true;
-    b.style.cssText = 'font:inherit;padding:10px 24px;pointer-events:auto;';
-    b.addEventListener('click', onClick);
-    return b;
   }
 }

@@ -1,0 +1,72 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
+
+vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
+
+const { createSceneHarness } = await import('../testing/sceneHarness');
+const { StringGame, stringY } = await import('./StringGame');
+const { memoryBeads } = await import('./beads');
+const { STRING_MAX_DURATION_MS } = await import('../../../core/stringPath');
+
+const spec: MiniGameSpec = {
+  id: 'ch12.game',
+  family: 'follow-string',
+  mission: 'Follow the string',
+  howToPlay: 'Steer up and down',
+  hint: 'Stay close',
+};
+const init = { chapterId: 'ch12-you-found-me', spec, difficulty: 'normal', reducedMotion: false, seed: 1 } as MiniGameInit;
+
+let h: ReturnType<typeof createSceneHarness<InstanceType<typeof StringGame>>> | undefined;
+afterEach(() => {
+  h?.restore();
+  h = undefined;
+});
+
+function run(hh: NonNullable<typeof h>, maxMs: number): void {
+  for (let t = 0; t < maxMs && hh.results.length === 0; t += 50) hh.update(50);
+}
+
+describe('StringGame', () => {
+  it('always ends won with no attempt panel, even with steering held off the string', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    (h.scene.input.keyboard as unknown as { emit(e: string): void }).emit('keydown-DOWN');
+    run(h, STRING_MAX_DURATION_MS + 2000);
+    expect(h.results).toHaveLength(1);
+    expect(h.results[0]?.outcome).toBe('won');
+    expect(h.results[0]?.failedAttempts).toBe(0);
+    expect(h.panelButton('Retry')).toBeUndefined();
+  });
+
+  it('shows each bead title as DOM text when reached', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    const msg = (): string => (h?.scene as unknown as { msg: { textContent: string } }).msg.textContent;
+    const titles = memoryBeads().map((b) => b.title);
+    const seen: string[] = [];
+    for (let t = 0; t < STRING_MAX_DURATION_MS && h.results.length === 0; t += 50) {
+      h.update(50);
+      if (titles.includes(msg()) && seen[seen.length - 1] !== msg()) seen.push(msg());
+    }
+    expect(seen).toEqual(titles);
+  });
+
+  it('leaves no DOM, listeners or timers after shutdown, and restarts cleanly', () => {
+    for (let i = 0; i < 3; i++) {
+      h = createSceneHarness(StringGame, { init });
+      h.create();
+      h.update(100);
+      h.shutdown();
+      expect(h.liveDomNodes()).toBe(0);
+      expect(h.windowListeners()).toBe(0);
+      expect(h.sceneListeners()).toBe(0);
+      h.restore();
+    }
+  });
+
+  it('has no sway under reduced motion', () => {
+    expect(stringY(300, 0, true)).toBe(stringY(900, 7000, true));
+    expect(stringY(300, 0, false)).not.toBe(stringY(900, 7000, false));
+  });
+});

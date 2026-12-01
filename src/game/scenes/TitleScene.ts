@@ -7,6 +7,8 @@ import { resolveReducedMotion } from '../../core/settings';
 import { getThreeHost } from '../../three/ThreeHost';
 import { PlanetStage } from '../../three/stages/PlanetStage';
 import { openChapterSelect } from '../ui/ChapterSelectPanel';
+import { openCreditsPanel } from '../ui/CreditsPanel';
+import { creditsRows } from '../ui/creditsSource';
 import { openConfirm } from '../ui/ConfirmDialog';
 import { displayFontStack } from '../ui/fonts';
 import { watchOsReducedMotion } from '../ui/applySettings';
@@ -74,6 +76,7 @@ export interface TitleHandlers {
   readonly onContinue: () => void;
   readonly onChapters?: () => void;
   readonly onSettings?: () => void;
+  readonly onCredits?: () => void;
   readonly onErase?: () => void;
 }
 
@@ -159,6 +162,7 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
       dom.newButton = make('New game', h.onNewGame);
       if (h.showChapters && h.onChapters) make('Chapters', h.onChapters);
       if (h.onSettings) make('Settings', h.onSettings);
+      if (h.onCredits) make('Credits', h.onCredits);
       if (h.showErase && h.onErase) make('Erase save', h.onErase);
       dom.buttons = made;
       list.replaceChildren(...made);
@@ -198,6 +202,7 @@ export interface TitlePanels {
   confirm: typeof openConfirm;
   settings: typeof openSettingsPanel;
   chapters: typeof openChapterSelect;
+  credits: typeof openCreditsPanel;
 }
 
 export interface TitleControllerDeps {
@@ -224,6 +229,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
     confirm: openConfirm,
     settings: openSettingsPanel,
     chapters: openChapterSelect,
+    credits: openCreditsPanel,
   };
   let open: { close(): void } | null = null;
   const closeOpen = (): void => {
@@ -293,6 +299,15 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
             deps.director()?.updateSettings(patch);
             deps.onSettingsChange?.();
           },
+          onClose: () => {
+            open = null;
+          },
+        });
+      },
+      onCredits: () => {
+        closeOpen();
+        open = panels.credits(doc, host, {
+          rows: creditsRows(),
           onClose: () => {
             open = null;
           },
