@@ -1,0 +1,89 @@
+/**
+ * Pure rules of the chapter 9 ratio mixer. No Phaser, no DOM.
+ *
+ * The child mixes dark-matter tokens (a pull) and dark-energy tokens (a push). The mix
+ * balances when matter : energy is about 2 : 5. Normal accepts 5:14 to 5:12; gentle
+ * accepts a wider band. The ratio is a GAME RULE, not a measurement (ch09.fact.ratio).
+ * A wrong mix is never final: the child keeps adjusting, and after 2 misses a skip is
+ * offered (ADR 0004). There is no game over.
+ */
+import type { MiniGameInit } from '../story/types';
+
+export type Difficulty = MiniGameInit['difficulty'];
+
+/** The ideal matter : energy mix. */
+export const TARGET = { matter: 2, energy: 5 } as const;
+
+/** Most tokens of one kind. */
+export const MAX_TOKENS = 30;
+
+/**
+ * Accepted band for matter / energy, as whole-number fractions so there is no float
+ * fuzz at the edges. Both edges are inclusive.
+ * normal: 5/14 to 5/12. gentle: 1/3 to 4/9.
+ */
+export const BAND: Readonly<
+  Record<Difficulty, { loNum: number; loDen: number; hiNum: number; hiDen: number }>
+> = {
+  normal: { loNum: 5, loDen: 14, hiNum: 5, hiDen: 12 },
+  gentle: { loNum: 1, loDen: 3, hiNum: 4, hiDen: 9 },
+};
+
+export interface Mix {
+  readonly matter: number;
+  readonly energy: number;
+}
+
+export type Verdict = 'empty' | 'balanced' | 'too-much-matter' | 'too-little-matter';
+
+export function clampTokens(n: number): number {
+  return Math.max(0, Math.min(MAX_TOKENS, Math.trunc(n)));
+}
+
+/** Returns a new mix with one kind changed by `delta`, kept within 0..MAX_TOKENS. */
+export function adjust(mix: Mix, kind: keyof Mix, delta: number): Mix {
+  return { ...mix, [kind]: clampTokens(mix[kind] + delta) };
+}
+
+/** Judges a mix. Needs at least one of each kind to count as a mix. */
+export function judge(mix: Mix, difficulty: Difficulty = 'normal'): Verdict {
+  const { matter, energy } = mix;
+  if (matter <= 0 || energy <= 0) return 'empty';
+  const b = BAND[difficulty];
+  // matter/energy >= loNum/loDen  <=>  matter*loDen >= loNum*energy (all positive)
+  if (matter * b.loDen < b.loNum * energy) return 'too-little-matter';
+  if (matter * b.hiDen > b.hiNum * energy) return 'too-much-matter';
+  return 'balanced';
+}
+
+export function isBalanced(mix: Mix, difficulty: Difficulty = 'normal'): boolean {
+  return judge(mix, difficulty) === 'balanced';
+}
+
+/**
+ * How far the live mini-universe leans, -1..1. 0 is balanced at the target ratio,
+ * positive means too much matter (it squeezes in), negative too much energy (it
+ * stretches out). An empty mix leans nowhere.
+ */
+export function lean(mix: Mix): number {
+  if (mix.matter <= 0 && mix.energy <= 0) return 0;
+  if (mix.energy <= 0) return 1;
+  if (mix.matter <= 0) return -1;
+  const ratio = mix.matter / mix.energy;
+  const target = TARGET.matter / TARGET.energy;
+  return Math.max(-1, Math.min(1, Math.log2(ratio / target)));
+}
+
+/** Kind hint for a verdict. Empty string when balanced. */
+export function hintFor(verdict: Verdict): string {
+  switch (verdict) {
+    case 'empty':
+      return 'Add some of both kinds first: dark matter pulls, dark energy pushes.';
+    case 'too-much-matter':
+      return 'Too much dark matter, so the pull wins. Take a little away, or add some dark energy.';
+    case 'too-little-matter':
+      return 'Too little dark matter, so the push wins. Add a little dark matter, or take some dark energy away.';
+    default:
+      return '';
+  }
+}
