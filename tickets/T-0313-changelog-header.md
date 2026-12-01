@@ -2,7 +2,7 @@
 id: T-0313
 title: CHANGELOG.md header matches the line merge.ts writes
 kind: docs
-status: draft
+status: done
 chapter: none
 parent: T-0310
 size: S

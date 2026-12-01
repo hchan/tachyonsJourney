@@ -1,6 +1,6 @@
 # Changelog
 
-One line per merge, newest last, under the heading for its release. Format: `- YYYY-MM-DD T-NNNN <what> (<main path>)`.
+One line per merge, newest last, under the heading for its release. Format: `- <what> (T-NNNN)`.
 
 ## Unreleased
 
@@ -192,3 +192,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - The miss panel button now says "Try again" instead of "Retry". (T-0304)
 - CLAUDE.md documents ci:land as the landing path, ci:prune, tickets:ready and the builder rules; stale guard-git lesson removed. (T-0283)
 - gate now scans the real tree (corepack pnpm scan) for network calls, PC secrets and art provenance. (T-0293)
+- header format now `- <what> (T-NNNN)` (T-0313)
