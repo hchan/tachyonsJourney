@@ -113,22 +113,64 @@ const KEYS: Record<string, [number, string, string?]> = {
   l: [76, 'KeyL', 'l'],
 };
 
-export async function keyEvent(cdp: Cdp, type: 'down' | 'up', key: string): Promise<void> {
-  const [vk, code, text] = KEYS[key] ?? [0, key];
-  await cdp.send('Input.dispatchKeyEvent', {
-    type: type === 'down' ? (text ? 'keyDown' : 'rawKeyDown') : 'keyUp',
-    key,
-    code,
-    windowsVirtualKeyCode: vk,
-    nativeVirtualKeyCode: vk,
-    ...(type === 'down' && text ? { text } : {}),
-  });
+export interface KeyOptions {
+  /**
+   * Send real browser input through `Input.dispatchKeyEvent`. Off by default: a key the page
+   * does not preventDefault travels up the Cocoa responder chain and Chrome plays the system
+   * alert beep (NSBeep) on macOS. Only set this if a test needs trusted (isTrusted) input.
+   */
+  trusted?: boolean;
 }
 
-export async function press(cdp: Cdp, key: string, holdMs = 40): Promise<void> {
-  await keyEvent(cdp, 'down', key);
+/**
+ * Press or release a key. By default this dispatches a DOM KeyboardEvent in the page, on the
+ * focused element (or body), bubbling up to document and window. Phaser's keyboard plugin
+ * listens on window and reads keyCode; the DOM UI listens on document or an element.
+ */
+export async function keyEvent(
+  cdp: Cdp,
+  type: 'down' | 'up',
+  key: string,
+  opts: KeyOptions = {},
+): Promise<void> {
+  const [vk, code, text] = KEYS[key] ?? [0, key];
+  if (opts.trusted) {
+    await cdp.send('Input.dispatchKeyEvent', {
+      type: type === 'down' ? (text ? 'keyDown' : 'rawKeyDown') : 'keyUp',
+      key,
+      code,
+      windowsVirtualKeyCode: vk,
+      nativeVirtualKeyCode: vk,
+      ...(type === 'down' && text ? { text } : {}),
+    });
+    return;
+  }
+  const init = JSON.stringify({
+    key,
+    code,
+    keyCode: vk,
+    which: vk,
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+  });
+  await ev<boolean>(
+    cdp,
+    `(document.activeElement || document.body).dispatchEvent(new KeyboardEvent(${JSON.stringify(
+      type === 'down' ? 'keydown' : 'keyup',
+    )}, ${init}))`,
+  );
+}
+
+export async function press(
+  cdp: Cdp,
+  key: string,
+  holdMs = 40,
+  opts: KeyOptions = {},
+): Promise<void> {
+  await keyEvent(cdp, 'down', key, opts);
   await sleep(holdMs);
-  await keyEvent(cdp, 'up', key);
+  await keyEvent(cdp, 'up', key, opts);
 }
 
 export async function mouseClick(cdp: Cdp, x: number, y: number): Promise<void> {

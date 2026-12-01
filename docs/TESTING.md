@@ -4,20 +4,20 @@ Covers how to run the tests, where they live and what the docs honesty test chec
 
 ## Commands
 
-| Command | Runs |
-|---|---|
-| `corepack pnpm test` | Vitest, then `node --test` on `tools/ci/*.test.ts` and `tools/qa/*.test.ts` |
-| `corepack pnpm exec vitest run <file>` | One Vitest file |
-| `corepack pnpm check:post-merge` | typecheck, lint, test (after each local merge) |
-| `corepack pnpm gate` | typecheck, lint, depcruise, test, build (before any push) |
+| Command                                | Runs                                                                        |
+| -------------------------------------- | --------------------------------------------------------------------------- |
+| `corepack pnpm test`                   | Vitest, then `node --test` on `tools/ci/*.test.ts` and `tools/qa/*.test.ts` |
+| `corepack pnpm exec vitest run <file>` | One Vitest file                                                             |
+| `corepack pnpm check:post-merge`       | typecheck, lint, test (after each local merge)                              |
+| `corepack pnpm gate`                   | typecheck, lint, depcruise, test, build (before any push)                   |
 
 ## Layout
 
-| Where | Runner | Notes |
-|---|---|---|
-| `src/**/*.test.ts` | Vitest, `environment: 'node'` | The only place Vitest collects from (`vite.config.ts`) |
-| `tools/ci/*.test.ts` | `node --test` | Tests for the CI scripts and the docs honesty test |
-| `tools/qa/*.test.ts` | `node --test` | Tests for the QA tooling |
+| Where                | Runner                        | Notes                                                  |
+| -------------------- | ----------------------------- | ------------------------------------------------------ |
+| `src/**/*.test.ts`   | Vitest, `environment: 'node'` | The only place Vitest collects from (`vite.config.ts`) |
+| `tools/ci/*.test.ts` | `node --test`                 | Tests for the CI scripts and the docs honesty test     |
+| `tools/qa/*.test.ts` | `node --test`                 | Tests for the QA tooling                               |
 
 A test placed anywhere else is silently skipped. Scratch output goes in `~/.scratch/`.
 
@@ -33,3 +33,7 @@ A test placed anywhere else is silently skipped. Scratch output goes in `~/.scra
 6. [REPO-MAP.md](REPO-MAP.md) names every top-level directory.
 
 A line containing the word `planned` is exempt from checks 2 to 4. A short list of known broken paths in the test file is the only other exemption; it shrinks as the docs are fixed and never grows.
+
+## QA key presses
+
+`press()` and `keyEvent()` in `tools/qa/helpers.ts` dispatch DOM `KeyboardEvent`s through `Runtime.evaluate` (on the focused element, bubbling to `document` and `window`, with key, code and keyCode set). Phaser's keyboard plugin listens on `window` and reads `keyCode`, and the DOM panels listen on `document` or an element, so both receive them. `Input.dispatchKeyEvent` is only used with the explicit `{ trusted: true }` option, because a key the page does not `preventDefault` makes Chrome play the system alert beep (NSBeep) on macOS. `tools/qa/helpers.test.ts` checks the default with a fake CDP.

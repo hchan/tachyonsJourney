@@ -218,3 +218,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Landing no longer freezes master or reverts a merge when the bisect itself fails to check out or run a check. (T-0335)
 - The Big Bang now has its soft boom, swell and whoosh, and skipping or leaving the scene fades them out instead of letting them ring on. (T-0331)
 - land.ts now bisects in a unique temporary folder and shows git's error text, so parallel or repeated landings no longer fail with "cannot bisect". (T-0336)
+- The QA playthrough now sends key presses as in-page DOM events instead of trusted browser input, so it no longer triggers the macOS alert beep. (T-0337)
