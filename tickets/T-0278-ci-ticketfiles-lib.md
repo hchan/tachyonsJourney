@@ -2,7 +2,7 @@
 id: T-0278
 title: Ticket-file library for the CI tools
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: none
 size: S

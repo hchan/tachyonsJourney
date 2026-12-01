@@ -13,10 +13,11 @@ type Focusable = HTMLElement & { focus(): void };
 const HIT = '2.75rem';
 const shown = new WeakMap<object, FatalHandle>();
 
-/** Shows the message once per host. A second call returns the same handle and changes nothing. */
+/** Shows the message once per host. A second call returns the same handle and changes nothing,
+ * unless the old root was detached, in which case a fresh message is built. */
 export function showFatalMessage(doc: Document, host: HTMLElement, opts: FatalOptions): FatalHandle {
   const existing = shown.get(host);
-  if (existing) return existing;
+  if (existing && existing.root.isConnected !== false) return existing;
 
   const root = doc.createElement('div');
   root.setAttribute('role', 'alert');

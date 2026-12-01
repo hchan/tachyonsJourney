@@ -67,7 +67,7 @@ export interface PlayerState {
   buffer: number; // seconds left
   time: number;
   /** Last safe spot, used for respawn. */
-  respawn: { x: number; y: number };
+  respawn: { x: number; y: number; platform?: number; dx?: number };
   /** Count of respawns (never a lost state). */
   respawns: number;
 }
@@ -160,7 +160,7 @@ export function stepPlayer(
           s.grounded = true;
           s.platform = i;
           s.coyote = COYOTE_TIME;
-          s.respawn = { x: s.x, y: s.y };
+          s.respawn = { x: s.x, y: s.y, platform: i, dx: s.x - b.x };
           res.landed = true;
           break;
         }
@@ -184,12 +184,25 @@ export function stepPlayer(
     ? Math.min(...platforms.map((p) => p.y - Math.abs(p.move?.ay ?? 0)))
     : 0;
   if (s.y < lowest - FALL_LIMIT) {
-    s.x = s.respawn.x;
-    s.y = s.respawn.y;
+    // Respawn on the platform's current position, so a mover cannot leave
+    // the player over air.
+    const rp = s.respawn.platform ?? -1;
+    const rpl = rp >= 0 ? platforms[rp] : undefined;
+    if (rpl) {
+      const at = platformAt(rpl, t1);
+      s.x = at.x + (s.respawn.dx ?? 0);
+      s.y = at.y;
+      s.grounded = true;
+      s.platform = rp;
+      s.coyote = COYOTE_TIME;
+    } else {
+      s.x = s.respawn.x;
+      s.y = s.respawn.y;
+      s.grounded = false;
+      s.platform = -1;
+      s.coyote = 0;
+    }
     s.vy = 0;
-    s.grounded = false;
-    s.platform = -1;
-    s.coyote = 0;
     s.buffer = 0;
     s.respawns += 1;
     res.respawned = true;

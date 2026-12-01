@@ -73,6 +73,25 @@ describe('platformer', () => {
     expect(s.x).toBeLessThan(100);
   });
 
+  it('respawn after landing on a mover is grounded on its current position', () => {
+    const mover: Platform = { x: 0, y: 0, width: 100, move: { ax: 300, ay: 0, period: 4 } };
+    const s = createPlayer(50, 5);
+    for (let i = 0; i < 20; i++) stepPlayer(s, [mover], none, 1 / 60);
+    expect(s.grounded).toBe(true);
+    s.x += 5000; // walk off into the void
+    let respawned = false;
+    for (let i = 0; i < 600 && !respawned; i++) {
+      respawned = stepPlayer(s, [mover], none, 1 / 60).respawned;
+    }
+    expect(respawned).toBe(true);
+    const at = platformAt(mover, s.time);
+    expect(s.grounded).toBe(true);
+    expect(s.platform).toBe(0);
+    expect(s.y).toBeCloseTo(at.y);
+    expect(s.x).toBeGreaterThanOrEqual(at.x);
+    expect(s.x).toBeLessThanOrEqual(at.x + mover.width);
+  });
+
   it('moving platform carries the player', () => {
     const p: Platform = { x: 0, y: 0, width: 100, move: { ax: 50, ay: 0, period: 4 } };
     const s = createPlayer(50, 5);

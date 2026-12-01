@@ -2,7 +2,7 @@
 id: T-0285
 title: TitleScene backdrop survives fast restart and mount failure
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 size: S

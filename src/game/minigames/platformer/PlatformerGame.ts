@@ -1,0 +1,186 @@
+import type Phaser from 'phaser';
+import { createPlayer, platformAt, stepPlayer, PLAYER_WIDTH, type PlayerState } from '../../../core/platformer';
+import { levelFor, type Level } from '../../../core/platformerLevels';
+import { MiniGameScene } from '../MiniGameScene';
+
+export const PLATFORMER_SCENE_KEY = 'minigame-platformer';
+
+const VIEW_W = 1280;
+const VIEW_H = 720;
+/** Screen height of the take-off surface when the view is at its lowest. */
+const GROUND_SCREEN_Y = 600;
+const PLAYER_HEIGHT = 36;
+const PLATFORM_THICKNESS = 14;
+/** Every this-many falls counts as one miss (shared hint / Retry / Skip panel). */
+export const FALLS_PER_MISS = 2;
+
+/**
+ * Platformer family: ch03 'ch03.game' (Garry climbs the moving windows) and ch08
+ * 'ch08.game' (Molly carries the acorn home). Physics are pure (core/platformer); this
+ * scene only feeds input, draws with Graphics and reports. A fall respawns at the last
+ * ledge; every second fall is one missed(). Nobody loses.
+ */
+export class PlatformerGame extends MiniGameScene {
+  private level!: Level;
+  private player!: PlayerState;
+  private gfx: Phaser.GameObjects.Graphics | null = null;
+  private msg: HTMLElement | null = null;
+  private falls = 0;
+  private paused = false;
+  private jumpQueued = false;
+  private readonly held = { left: false, right: false };
+
+  constructor() {
+    super(PLATFORMER_SCENE_KEY);
+  }
+
+  protected build(): void {
+    this.level = levelFor(this.miniInit.spec.id, {
+      gentle: this.miniInit.difficulty === 'gentle',
+      reducedMotion: this.miniInit.reducedMotion,
+    });
+    this.player = createPlayer(this.level.start.x, this.level.start.y);
+    this.falls = 0;
+    this.paused = false;
+    this.jumpQueued = false;
+    this.held.left = this.held.right = false;
+    this.gfx = this.add.graphics();
+    this.buildDom();
+    this.bindKeys();
+    this.say(`${this.miniInit.spec.mission} ${this.miniInit.spec.howToPlay}`);
+    this.draw();
+  }
+
+  /** Retry: carry on from the last ledge (nothing is lost). */
+  protected resetAttempt(): void {
+    this.paused = false;
+    this.jumpQueued = false;
+    this.held.left = this.held.right = false;
+    const p = this.player;
+    p.x = p.respawn.x;
+    p.y = p.respawn.y;
+    p.vy = 0;
+    p.grounded = false;
+    p.platform = -1;
+    p.coyote = 0;
+    p.buffer = 0;
+    this.say(this.miniInit.spec.howToPlay);
+  }
+
+  update(_time: number, deltaMs: number): void {
+    if (!this.gfx || this.isFinished) return;
+    if (this.paused) {
+      this.draw();
+      return;
+    }
+    const move = (this.held.right ? 1 : 0) - (this.held.left ? 1 : 0);
+    const jumpPressed = this.jumpQueued;
+    this.jumpQueued = false;
+    const res = stepPlayer(this.player, this.level.platforms, { move, jumpPressed }, deltaMs / 1000);
+    this.draw();
+
+    if (this.player.grounded && this.player.platform === this.level.goal) {
+      this.say(this.level.direction === 'up' ? 'You made it out! Well climbed!' : 'Home at last. Well done!');
+      this.win();
+    } else if (res.respawned) {
+      this.falls += 1;
+      if (this.falls % FALLS_PER_MISS === 0) {
+        this.paused = true;
+        this.missed();
+      } else {
+        this.say('Oops! Back to the last ledge. Have another go.');
+      }
+    }
+  }
+
+  private bindKeys(): void {
+    const kb = this.input.keyboard;
+    const bind = (names: string[], down: () => void, up?: () => void): [string, () => void][] => {
+      const out: [string, () => void][] = [];
+      for (const n of names) {
+        kb?.on(`keydown-${n}`, down);
+        out.push([`keydown-${n}`, down]);
+        if (up) {
+          kb?.on(`keyup-${n}`, up);
+          out.push([`keyup-${n}`, up]);
+        }
+      }
+      return out;
+    };
+    const handlers = [
+      ...bind(['LEFT', 'A'], () => (this.held.left = true), () => (this.held.left = false)),
+      ...bind(['RIGHT', 'D'], () => (this.held.right = true), () => (this.held.right = false)),
+      ...bind(['SPACE', 'UP', 'W'], () => (this.jumpQueued = true)),
+    ];
+    this.onTeardown(() => {
+      for (const [ev, fn] of handlers) kb?.off(ev, fn);
+      this.gfx?.destroy();
+      this.gfx = null;
+      this.msg = null;
+    });
+  }
+
+  /** Readable text and on-screen touch buttons are DOM, inside the stage frame. */
+  private buildDom(): void {
+    const root = document.createElement('div');
+    root.setAttribute('data-platformer-ui', '');
+    root.style.cssText =
+      'position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:20px sans-serif;pointer-events:none;';
+    const msg = document.createElement('p');
+    msg.setAttribute('aria-live', 'polite');
+    msg.style.cssText = 'margin:12px auto 0;max-width:640px;text-align:center;';
+    const pad = document.createElement('div');
+    pad.style.cssText =
+      'position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;';
+    const mk = (label: string, name: string, press: () => void, release?: () => void): HTMLButtonElement => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.setAttribute('aria-label', name);
+      b.style.cssText =
+        'min-width:44px;min-height:44px;width:72px;height:72px;font:28px sans-serif;border-radius:12px;touch-action:none;pointer-events:auto;';
+      b.addEventListener('pointerdown', press);
+      if (release) {
+        for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, release);
+      }
+      return b;
+    };
+    const dirs = document.createElement('div');
+    dirs.style.cssText = 'display:flex;gap:12px;';
+    dirs.append(
+      mk('◀', 'Move left', () => (this.held.left = true), () => (this.held.left = false)),
+      mk('▶', 'Move right', () => (this.held.right = true), () => (this.held.right = false)),
+    );
+    pad.append(dirs, mk('▲', 'Jump', () => (this.jumpQueued = true)));
+    root.append(msg, pad);
+    this.mountOverlay(root);
+    this.msg = msg;
+  }
+
+  private say(text: string): void {
+    if (this.msg) this.msg.textContent = text;
+  }
+
+  private draw(): void {
+    const g = this.gfx;
+    if (!g) return;
+    g.clear();
+    const { player, level } = this;
+    const sideways = level.direction === 'sideways';
+    // View follows the player (time-free, no sway). Y points up in the world.
+    const viewX = sideways ? Math.max(0, player.x - VIEW_W / 2) : 0;
+    const viewY = sideways ? 0 : Math.max(0, player.y - 260);
+    const sx = (x: number): number => x - viewX;
+    const sy = (y: number): number => GROUND_SCREEN_Y - (y - viewY);
+
+    g.fillStyle(0x10163a, 1);
+    g.fillRect(0, 0, VIEW_W, VIEW_H);
+    level.platforms.forEach((p, i) => {
+      const at = platformAt(p, player.time);
+      g.fillStyle(i === level.goal ? 0x66ffcc : 0x8a8aff, 1);
+      g.fillRect(sx(at.x), sy(at.y), p.width, PLATFORM_THICKNESS);
+    });
+    g.fillStyle(0xffcc66, 1);
+    g.fillRect(sx(player.x - PLAYER_WIDTH / 2), sy(player.y) - PLAYER_HEIGHT, PLAYER_WIDTH, PLAYER_HEIGHT);
+  }
+}

@@ -24,12 +24,17 @@ const tail = `\\.${octet}\\.${octet}`;
 const bound = '(?<![\\d.])';
 const after = '(?!\\d|\\.\\d)';
 const privateIp = `${bound}(?:10\\.${octet}${tail}|172\\.(?:1[6-9]|2\\d|3[01])${tail}|192\\.168${tail})${after}`;
+// 100.64/10 (CGNAT, also used by mesh VPNs).
+const cgnatIp = `${bound}100\\.(?:6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])${tail}${after}`;
 const anyIp = `${octet}\\.${octet}${tail}`;
 
 // Placeholders, plus single-character stand-ins such as `x` (not a plausible real account name).
 const placeholder = /^(?:<name>|<user>|USERNAME|.)$/i;
 // A real name: no template, glob or placeholder characters.
 const nameChars = '[^\\\\/\\s<>"\'`$*{}()|]+';
+// A hostname label run, ending at a suffix; the lookbehind stops globs (`*.local`) and templates (`<host>.lan`).
+const hostWith = (suffix: string) =>
+  `(?<![\\w.*<>{}$-])[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\\.${suffix}(?![\\w-]|\\.\\w|\\()`;
 
 interface PathRule {
   name: string;
@@ -38,6 +43,11 @@ interface PathRule {
 }
 const rules: PathRule[] = [
   { name: 'private-ipv4', re: new RegExp(privateIp) },
+  { name: 'cgnat-ipv4', re: new RegExp(cgnatIp) },
+  { name: 'mesh-vpn-host', re: new RegExp(hostWith('ts\\.net'), 'i') },
+  { name: 'local-hostname', re: new RegExp(hostWith('(?:local|lan)'), 'i') },
+  // ssh config: a concrete Host or HostName value (not `*`, a template or a placeholder).
+  { name: 'ssh-host-line', re: new RegExp(`^\\s*Host(?:Name)?[ \\t=]+(${nameChars})`), group: 1 },
   { name: 'user-at-ipv4', re: new RegExp(`[\\w.-]+@${bound}${anyIp}${after}`) },
   { name: 'hf-token', re: /\bhf_[A-Za-z0-9]{30,}/ },
   { name: 'private-key', re: /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----/ },
