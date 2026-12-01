@@ -63,3 +63,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Chapter select panel (DOM)
 - Pause menu and confirm dialog (DOM)
 - No-game-over audit test and doc
+- Title save controls: settings, erase, chapters
