@@ -144,4 +144,5 @@ export const ch01: Chapter = {
     howToPlay: 'Dodge the hot, glowing clumps as you try to keep up with her.',
     hint: 'Slide away from the hot clumps early, and stay close to her.',
   },
+  art: { backdrop: 'bigbang-glow', props: [], cast: ['tachyon', 'tera'] },
 };

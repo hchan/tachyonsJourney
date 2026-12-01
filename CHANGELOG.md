@@ -352,3 +352,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapters 9, 11 and 12 now get a backdrop and characters, and chapter 12's mission reads "Follow the string back to where it all began." (T-0469)
 - The Star Kitchen mini-game scene (ch02) lets players fuse hydrogen tiles on a 5x5 keyboard-friendly grid into helium-4. (T-0450)
 - Chapter 12 gets an accessible ending-choice panel and an endings-found list that shows "Not found yet" for endings the player has not seen. (T-0444)
+- Chapter 1 now shows the Big Bang glow backdrop with Tachyon and Tera on its story beats, but not over the Big Bang set piece. (T-0479)
