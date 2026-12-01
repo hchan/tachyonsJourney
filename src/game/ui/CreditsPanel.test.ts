@@ -45,7 +45,7 @@ class FakeEl {
     this.listeners.get(t)?.delete(f);
   }
   dispatch(t: string, e: object = {}): void {
-    for (const f of [...(this.listeners.get(t) ?? [])]) f({ preventDefault() {}, ...e });
+    for (const f of [...(this.listeners.get(t) ?? [])]) f({ preventDefault() {}, stopPropagation() {}, ...e });
   }
   focus(): void {
     this.doc.activeElement = this;
@@ -108,6 +108,24 @@ describe('openCreditsPanel', () => {
     expect(doc.activeElement).toBe(opener);
     doc.dispatch('keydown', { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the kind intro and still flags every uncleared row', () => {
+    const { root } = setup();
+    expect(root.textContent).toContain('Who made each file. Some we are still checking.');
+    const uncleared = root.all().filter((e) => e.tag === 'li' && e.textContent.includes('UNKNOWN'));
+    expect(uncleared.length).toBeGreaterThan(0);
+    for (const li of uncleared) expect(li.textContent).toContain('(Not cleared)');
+  });
+
+  it('stops propagation of Escape and Tab so scene keys do not fire', () => {
+    const { doc } = setup();
+    const tab = vi.fn();
+    doc.dispatch('keydown', { key: 'Tab', stopPropagation: tab });
+    expect(tab).toHaveBeenCalledOnce();
+    const esc = vi.fn();
+    doc.dispatch('keydown', { key: 'Escape', stopPropagation: esc });
+    expect(esc).toHaveBeenCalledOnce();
   });
 
   it('closes with the button and focuses it first', () => {
