@@ -2,7 +2,7 @@
 id: T-0070
 title: Player shell around the game (settings, save controls, pause, chapter select, no game over)
 kind: epic
-status: draft
+status: done
 chapter: all
 parent: none
 size: S
@@ -35,3 +35,6 @@ Parallel lanes once T-0071 is merged: {T-0072}, {T-0073}, {T-0074}. After T-0072
 - Readable text is DOM, not canvas (CLAUDE.md). All panels here are DOM.
 - Mute means `Settings.musicOn = false`. Audio playback itself is T-0042 (blocked on ffmpeg); this epic only stores and exposes the flag.
 - No analytics, no network, no accounts.
+
+## Audit note (2026-12-01)
+Epic with no open children.

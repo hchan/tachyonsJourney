@@ -2,7 +2,7 @@
 id: T-0113
 title: GLB budget check for public/assets/3d (triangles, texture size, file size)
 kind: ci
-status: draft
+status: dropped
 chapter: none
 parent: T-0043
 size: S
@@ -28,3 +28,6 @@ A Node script (no new dependencies) that reads a binary glTF and enforces the bu
 ## Notes / DO NOT
 - No `package.json` change (wiring a script name is a main-session follow-up). No gltf library.
 - Meshopt-compressed buffers (`EXT_meshopt_compression`) keep their accessor counts in JSON, so triangle counting still works without decoding; add a test for that.
+
+## Audit note (2026-12-01)
+Superseded by T-0165 (`tools/ci/glb-budget.ts` exists). The budgets still need the owner to confirm.

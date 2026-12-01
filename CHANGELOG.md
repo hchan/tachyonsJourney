@@ -286,3 +286,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ci:dispatch now refuses a ticket whose id was merged or reverted, or whose status is not ready, and CI fails clearly when Chrome is missing. (T-0392)
 - Remote QA and art runs on the GPU PC are now held back only by a busy GPU or low VRAM, not by CPU load from other projects. (T-0394)
 - Story wording is gentler and clearer: photons, the Big Bang, black holes, dark energy and the Big Rip note. (T-0395)
+- Ticket board cleaned up: seven stale tickets closed, eight reopened or trimmed to what is really left. (T-0396)

@@ -2,12 +2,12 @@
 id: T-0099
 title: Release candidate dry run and owner go/no-go
 kind: process
-status: draft
+status: blocked
 chapter: all
 parent: T-0090
 size: S
 model: opus
-depends: [T-0091, T-0092, T-0094, T-0095, T-0226, T-0227, T-0097, T-0044, T-0059, T-0060]
+depends: [T-0091, T-0092, T-0094, T-0095, T-0226, T-0227, T-0097, T-0060]
 files: [docs/RELEASE-CHECKLIST.md]
 ---
 ## Goal
@@ -25,3 +25,6 @@ chapter 1 to the end with reduced motion on and off. Then ask the owner for "go"
 ## Notes / DO NOT
 - This ticket never pushes and never runs `pages.yml`. After a go, the owner asks the
   main session for the push (`corepack pnpm ci:push-gate`) and runs the Pages workflow.
+
+## Audit note (2026-12-01)
+Blocked on owner decisions D4, D9 and D10 (see docs/RELEASE-CHECKLIST.md) and on a person running T-0060 (status review). T-0059 and T-0044 removed from `depends`.

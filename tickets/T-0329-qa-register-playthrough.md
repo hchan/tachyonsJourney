@@ -2,7 +2,7 @@
 id: T-0329
 title: Register the playthrough suite in the QA runner
 kind: ci
-status: draft
+status: dropped
 chapter: none
 parent: T-0223
 size: S
@@ -16,3 +16,6 @@ files: [tools/qa/run.ts, package.json]
 ## Acceptance
 - [ ] `corepack pnpm qa play --reduced` reaches the ending.
 - [ ] `corepack pnpm gate` green.
+
+## Audit note (2026-12-01)
+Reverted (6069427), superseded by T-0339: `tools/qa/run.ts` has `play` in SUITES.

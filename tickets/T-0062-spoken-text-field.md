@@ -2,7 +2,7 @@
 id: T-0062
 title: Add an optional spoken-text field to StoryLine for read-aloud
 kind: code
-status: draft
+status: done
 chapter: all
 parent: T-0061
 size: S
@@ -16,3 +16,6 @@ files: [src/story/types.ts, src/story/chapters/ch09-smartest-man.ts]
 ## Acceptance
 - [ ] `StoryLine.spoken?: string`, with a test.
 - [ ] ch09.einstein.3 sets it.
+
+## Audit note (2026-12-01)
+`src/story/types.ts` has `spoken?: string`, used in `src/story/chapters/ch09-smartest-man.ts`; landed with T-0061.

@@ -2,7 +2,7 @@
 id: T-0244
 title: Settings: 44px controls and a sticky Done row
 kind: feature
-status: draft
+status: dropped
 chapter: none
 size: S
 model: sonnet
@@ -16,3 +16,6 @@ Resolution QA (T-0210, docs/qa/resolutions.md) found DOM overlays positioned aga
 ## Acceptance
 - [ ] Test asserts input/label size is not 1.5rem and Done's parent has class dialog-actions; fails today.
 - [ ] Gate green.
+
+## Audit note (2026-12-01)
+Superseded by T-0230, T-0241 and T-0243 (`HIT_CSS`, sticky Done footer).
