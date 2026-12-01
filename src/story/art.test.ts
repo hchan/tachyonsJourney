@@ -19,7 +19,13 @@ describe('ChapterArt', () => {
     const withArt: Chapter = { ...CHAPTERS[0]!, art };
     expect(withArt.art?.props[0]?.slot).toBe('left');
     expect(withArt.art?.cast).toEqual(['tachyon']);
-    const withoutArt: Chapter = { ...CHAPTERS[0]! };
+    const withoutArt: Chapter = { ...CHAPTERS[0]!, art: undefined };
     expect(withoutArt.art).toBeUndefined();
+  });
+
+  it('ch01 has the bigbang-glow art with tachyon and tera, and its Big Bang set piece is a separate step', () => {
+    const ch01 = CHAPTERS.find((c) => c.id === 'ch01-she-said-yes');
+    expect(ch01?.art).toEqual({ backdrop: 'bigbang-glow', props: [], cast: ['tachyon', 'tera'] });
+    expect(ch01?.steps.some((s) => s.kind === 'setpiece' && s.setpieceId === 'bigbang')).toBe(true);
   });
 });
