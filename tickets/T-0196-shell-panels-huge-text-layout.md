@@ -2,7 +2,7 @@
 id: T-0196
 title: Pause and Settings panels break at Huge text and stay on screen after Done
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 size: S
