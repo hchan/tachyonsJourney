@@ -1,0 +1,167 @@
+import type { FactTag } from './types';
+
+/** Word book data. Pure: plain-language science words for ages 9-13, seeded from docs/GLOSSARY.md. */
+
+export interface GlossaryEntry {
+  readonly term: string;
+  readonly meaning: string;
+  /** Chapter numbers (1 to 12) where the word matters, or 'all'. */
+  readonly chapters: readonly number[] | 'all';
+  readonly tag: FactTag;
+}
+
+const e = (
+  term: string,
+  meaning: string,
+  chapters: readonly number[] | 'all',
+  tag: FactTag,
+): GlossaryEntry => ({ term, meaning, chapters, tag });
+
+export const GLOSSARY: readonly GlossaryEntry[] = [
+  e(
+    'Big Bang',
+    'The hot, dense start of the universe about 13.8 billion years ago.',
+    [1],
+    'established',
+  ),
+  e(
+    'Planck time',
+    'A tiny span of time, far shorter than a blink: about 5 × 10⁻⁴⁴ seconds.',
+    [1],
+    'established',
+  ),
+  e('Singularity', 'A point where our equations stop working.', [1], 'best-idea'),
+  e(
+    'Tachyon',
+    'A made-up particle that would always go faster than light. Nobody has ever found one.',
+    'all',
+    'what-if',
+  ),
+  e(
+    'Nuclear fusion',
+    'The centres (nuclei) of tiny atoms join to make bigger ones and let out energy.',
+    [2],
+    'established',
+  ),
+  e('Star', 'A huge ball of gas that shines by fusion.', [2], 'established'),
+  e('Gamma ray', 'Light with the most energy and the shortest wavelength.', [3], 'established'),
+  e('Photon', 'A tiny packet of light.', [4], 'established'),
+  e(
+    'Wavelength',
+    'The distance between wave peaks. For light we can see, it sets the colour.',
+    [4],
+    'established',
+  ),
+  e('Visible spectrum', 'The colours we can see, from red to violet.', [4], 'established'),
+  e(
+    'Goldilocks zone',
+    'The distance from a star where a planet is not too hot or too cold for liquid water.',
+    [5],
+    'established',
+  ),
+  e(
+    'Photosynthesis',
+    'How plants use sunlight to make food from water and air.',
+    [6],
+    'established',
+  ),
+  e(
+    'Supernova',
+    'A huge star explosion. Some come from very heavy stars, some from white dwarfs.',
+    [6],
+    'established',
+  ),
+  e('White dwarf', 'The small, hot core left by a star like our Sun.', [6], 'established'),
+  e('Black hole', 'A place where gravity is so strong that nothing escapes.', [6], 'established'),
+  e('Event horizon', 'The edge of a black hole, the point of no return.', [6], 'established'),
+  e('Momentum', 'Mass times speed. It shows how hard something is to stop.', [7], 'established'),
+  e(
+    'Mass extinction',
+    'A time when many kinds of living things die out. Five are known.',
+    [8],
+    'established',
+  ),
+  e('Mammal', 'A warm-blooded animal that feeds its babies milk.', [8], 'established'),
+  e('Special relativity', "Einstein's 1905 idea about space, time and light.", [9], 'established'),
+  e('E=mc²', 'Mass and energy are two forms of the same thing.', [9], 'established'),
+  e(
+    'Cosmological constant',
+    'An extra number Einstein added to his equations. It may be dark energy.',
+    [9],
+    'best-idea',
+  ),
+  e(
+    'Dark matter',
+    'Unseen stuff we know about only from its gravity. About 27% of the universe. Nobody knows what it is.',
+    [9, 11],
+    'established',
+  ),
+  e(
+    'Dark energy',
+    'Whatever speeds up the stretching of space. About 68% of the universe. Nobody knows what it is.',
+    [9, 11],
+    'established',
+  ),
+  e(
+    'Ordinary matter',
+    'Stuff made of atoms, like stars, planets and us. About 5% of the universe.',
+    [9],
+    'established',
+  ),
+  e('Big Crunch', 'A guess that the universe falls back together.', [11], 'what-if'),
+  e(
+    'Big Freeze',
+    'Our best idea: the universe keeps growing and gets very cold.',
+    [11],
+    'best-idea',
+  ),
+  e('Big Rip', 'A guess that stretching space tears everything apart.', [11], 'what-if'),
+  e(
+    'Redshift',
+    'Light from far galaxies gets stretched to longer wavelengths.',
+    [9, 11],
+    'established',
+  ),
+  e(
+    'Absolute zero',
+    '0 kelvin (about -273 °C), the coldest possible. We can get close but never reach it.',
+    [12],
+    'established',
+  ),
+  e(
+    'Phase transition',
+    'A sudden change of state, like water turning to ice.',
+    [12],
+    'established',
+  ),
+  e(
+    'Cosmic string',
+    'A thin line of energy from the early universe. Nobody has seen one.',
+    [12],
+    'what-if',
+  ),
+  e(
+    'Wormhole',
+    'A possible shortcut through space that appears in some maths. Nobody has seen one.',
+    [12],
+    'what-if',
+  ),
+  e(
+    'Observable universe',
+    'The part we can see, about 46 billion light-years (how far light goes in a year) each way.',
+    [11],
+    'established',
+  ),
+];
+
+/** A copy sorted A to Z by term. */
+export function sortedGlossary(entries: readonly GlossaryEntry[]): GlossaryEntry[] {
+  return [...entries].sort((a, b) => a.term.localeCompare(b.term, 'en'));
+}
+
+/** Entries whose term or meaning contains the query (case-insensitive). Empty query keeps all. */
+export function filterGlossary(entries: readonly GlossaryEntry[], query: string): GlossaryEntry[] {
+  const q = query.trim().toLowerCase();
+  if (q === '') return [...entries];
+  return entries.filter((g) => `${g.term} ${g.meaning}`.toLowerCase().includes(q));
+}
