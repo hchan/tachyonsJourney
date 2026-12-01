@@ -24,10 +24,13 @@ export type RemoteChromeCode =
 
 export class RemoteChromeError extends Error {
   readonly code: RemoteChromeCode;
-  constructor(code: RemoteChromeCode, message: string) {
+  /** Which guard stopped the run, e.g. `load 28 > 20`; set for PC_BUSY only. */
+  readonly detail?: string;
+  constructor(code: RemoteChromeCode, message: string, detail?: string) {
     super(redact(message));
     this.name = 'RemoteChromeError';
     this.code = code;
+    if (detail !== undefined) this.detail = redact(detail);
   }
 }
 
@@ -87,9 +90,9 @@ export const PROBE_LOOP_S = 110;
 /** Allowance for unpacking the tarball on the PC. */
 export const TAR_STEP_S = 60;
 
-/** Load guard plus two flock waits, tar, Chrome start, the server probe loop, then 30 s margin. */
+/** Two lock waits (load/memory guard, GPU lane), tar, Chrome start, the server probe loop, then 30 s margin. */
 export function defaultTimeoutMs(lockWaitS: number = DEFAULT_LOCK_WAIT_S): number {
-  return (3 * lockWaitS + TAR_STEP_S + CHROME_START_S + PROBE_LOOP_S + 30) * 1000;
+  return (2 * lockWaitS + TAR_STEP_S + CHROME_START_S + PROBE_LOOP_S + 30) * 1000;
 }
 
 /** The bash that runs under the lock: serve dist, start Chrome on the GPU, hold, clean up. */
@@ -112,7 +115,7 @@ export function innerScript(
   // tj_mine: a child bash has already reaped is gone (its pid may be reused), so it is never signalled.
   // setsid gives each child its own process group, so one signal reaches its helpers too.
   // The hold runs in the background and is waited on, so a TERM or HUP trap runs at once.
-  // 8>&- 9>&- keeps the children off the lock fds: only this shell holds the locks.
+  // 9>&- keeps the children off the lane lock fd (the only one held): only this shell holds it.
   return `P="${P}"
 MAX_HOLD_S=${maxHoldS}
 HP=""
@@ -134,9 +137,9 @@ trap 'exit 143' TERM HUP INT
 rm -rf "$P/profile" "$P/site"
 mkdir -p "$P/site" "$P/profile"
 tar -xzf "$P/dist.tgz" -C "$P/site" || { echo "tar failed" >&2; exit 1; }
-(cd "$P/site" && exec setsid python3 -m http.server ${httpPort} --bind 127.0.0.1 8>&- 9>&- >/dev/null 2>&1) &
+(cd "$P/site" && exec setsid python3 -m http.server ${httpPort} --bind 127.0.0.1 9>&- >/dev/null 2>&1) &
 HP=$!
-${env} setsid google-chrome ${args} 8>&- 9>&- >"$P/chrome.log" 2>&1 &
+${env} setsid google-chrome ${args} 9>&- >"$P/chrome.log" 2>&1 &
 CP=$!
 for _ in $(seq 1 120); do
   [ -s "$P/profile/DevToolsActivePort" ] && break
@@ -147,7 +150,7 @@ if [ -z "$CDP" ]; then echo "chrome did not start" >&2; exit 1; fi
 OKP=""
 for _ in $(seq 1 20); do
   kill -0 "$HP" 2>/dev/null || break
-  if timeout 5 python3 -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:${httpPort}/", timeout=2)' 8>&- 9>&- >/dev/null 2>&1; then OKP=1; break; fi
+  if timeout 5 python3 -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:${httpPort}/", timeout=2)' 9>&- >/dev/null 2>&1; then OKP=1; break; fi
   sleep 0.5
 done
 sleep 1
@@ -191,8 +194,11 @@ function exitCodeOf(lines: readonly string[]): number | null {
 function classifyFailure(e: unknown, lines: readonly string[]): RemoteChromeError {
   const code = exitCodeOf(lines);
   if (code !== null) {
-    const lock = classifyLockExit(code);
-    if (lock) return new RemoteChromeError(lock.kind, lock.message);
+    const lock = classifyLockExit(code, lines);
+    if (lock)
+      return lock.detail === undefined
+        ? new RemoteChromeError(lock.kind, lock.message)
+        : new RemoteChromeError(lock.kind, `PC busy: ${lock.detail}`, lock.detail);
     return fail('CHROME_FAILED');
   }
   if (e instanceof TransportError && e.code === 'TIMEOUT') return fail('TIMEOUT');
