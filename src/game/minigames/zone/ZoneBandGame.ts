@@ -20,6 +20,9 @@ const H = DESIGN_HEIGHT;
 const X0 = 160;
 const X1 = 1120;
 const Y = 380;
+const MIN_STRENGTH = 1;
+const MAX_STRENGTH = 15;
+const DEFAULT_STRENGTH = 5;
 
 /** Chooses the mode from the spec id: ch07 pushes, everything else holds. */
 export function zoneModeFor(specId: string): ZoneMode {
@@ -40,6 +43,9 @@ export class ZoneBandGame extends MiniGameScene {
   private dom!: HTMLElement;
   private msg!: HTMLElement;
   private failed = false;
+  /** Keyboard shot strength in tenths (1..15); the pull is strength / 10. */
+  private strength = DEFAULT_STRENGTH;
+  private strengthEl: HTMLElement | null = null;
 
   constructor() {
     super(ZONE_SCENE_KEY);
@@ -51,6 +57,8 @@ export class ZoneBandGame extends MiniGameScene {
     this.failed = false;
     this.steer = 0;
     this.dragStart = null;
+    this.strength = DEFAULT_STRENGTH;
+    this.strengthEl = null;
     this.gfx = this.add.graphics();
 
     this.dom = this.trackDom(document.createElement('div'));
@@ -77,6 +85,16 @@ export class ZoneBandGame extends MiniGameScene {
         b.addEventListener('pointerdown', () => (this.steer = v));
         b.addEventListener('pointerup', () => (this.steer = 0));
         b.addEventListener('pointerleave', () => (this.steer = 0));
+        // Keyboard: hold Enter or Space on the focused button to steer.
+        b.addEventListener('keydown', (e: KeyboardEvent) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          this.steer = v;
+        });
+        b.addEventListener('keyup', (e: KeyboardEvent) => {
+          if (e.key === 'Enter' || e.key === ' ') this.steer = 0;
+        });
+        b.addEventListener('blur', () => (this.steer = 0));
         return b;
       };
       bar.append(
@@ -84,18 +102,23 @@ export class ZoneBandGame extends MiniGameScene {
         hold(1)(mk('Away from star', () => undefined)),
       );
     } else {
-      bar.append(mk('Shoot', () => this.fire(0.25)));
+      this.strengthEl = document.createElement('span');
+      this.strengthEl.setAttribute('role', 'status');
+      this.strengthEl.style.cssText = 'align-self:center;';
+      this.showStrength();
+      bar.append(
+        mk('Weaker', () => this.setStrength(this.strength - 1)),
+        this.strengthEl,
+        mk('Stronger', () => this.setStrength(this.strength + 1)),
+        mk('Shoot', () => this.fire(this.strength / 10)),
+      );
     }
     this.dom.append(bar);
     this.mountOverlay(this.dom);
 
     const kb = this.input.keyboard;
     if (kb) {
-      const down = (e: KeyboardEvent): void => {
-        if (e.key === 'ArrowLeft') this.steer = -1;
-        else if (e.key === 'ArrowRight') this.steer = 1;
-        else if (e.key === ' ' && this.mode === 'push') this.fire(0.25);
-      };
+      const down = (e: KeyboardEvent): void => this.onKeyDown(e);
       const up = (e: KeyboardEvent): void => {
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') this.steer = 0;
       };
@@ -116,6 +139,29 @@ export class ZoneBandGame extends MiniGameScene {
       this.onTeardown(() => this.input.off('pointerdown').off('pointerup'));
     }
     this.say(zoneHint(this.zone));
+  }
+
+  /** Window keydown. A focused button keeps its own Enter and Space; arrows always count. */
+  private onKeyDown(e: KeyboardEvent): void {
+    const onButton = (e.target as HTMLElement | null)?.tagName === 'BUTTON';
+    const activate = e.key === ' ' || e.key === 'Enter';
+    if (onButton && activate) return;
+    if (this.mode === 'push') {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') this.setStrength(this.strength - 1);
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') this.setStrength(this.strength + 1);
+      else if (activate) this.fire(this.strength / 10);
+    } else if (e.key === 'ArrowLeft') this.steer = -1;
+    else if (e.key === 'ArrowRight') this.steer = 1;
+  }
+
+  private setStrength(n: number): void {
+    this.strength = Math.min(MAX_STRENGTH, Math.max(MIN_STRENGTH, n));
+    this.showStrength();
+  }
+
+  private showStrength(): void {
+    if (this.strengthEl)
+      this.strengthEl.textContent = `Strength ${this.strength} of ${MAX_STRENGTH}`;
   }
 
   protected resetAttempt(): void {

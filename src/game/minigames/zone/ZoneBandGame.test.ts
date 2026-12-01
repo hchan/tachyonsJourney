@@ -13,7 +13,13 @@ const spec: MiniGameSpec = {
   howToPlay: 'How to play text',
   hint: 'Shared hint text',
 };
-const init = { chapterId: 'ch04-escape-into-the-vacuum', spec, difficulty: 'normal', reducedMotion: false, seed: 1 } as MiniGameInit;
+const init = {
+  chapterId: 'ch04-escape-into-the-vacuum',
+  spec,
+  difficulty: 'normal',
+  reducedMotion: false,
+  seed: 1,
+} as MiniGameInit;
 
 type H = ReturnType<typeof createSceneHarness<InstanceType<typeof ZoneBandGame>>>;
 function prepare(h: H): void {
@@ -48,7 +54,12 @@ describe('ZoneBandGame attempt panel', () => {
     expect(h.cues).toEqual(['fail', 'fail']);
     h.click(h.panelButton('Skip for now'));
     expect(h.results).toEqual([
-      { chapterId: 'ch04-escape-into-the-vacuum', miniGameId: 'ch04.game', outcome: 'skipped', failedAttempts: 2 },
+      {
+        chapterId: 'ch04-escape-into-the-vacuum',
+        miniGameId: 'ch04.game',
+        outcome: 'skipped',
+        failedAttempts: 2,
+      },
     ]);
 
     h.shutdown();
@@ -57,5 +68,76 @@ describe('ZoneBandGame attempt panel', () => {
     expect(h.sceneListeners()).toBe(0);
     expect(h.timers.every((t) => t.removed)).toBe(true);
     expect(h.tweens.every((t) => t.removed)).toBe(true);
+  });
+});
+
+const key = (k: string) => ({ key: k, preventDefault: () => undefined });
+const fire = (
+  node: { listeners: Record<string, ((e?: unknown) => void)[]> } | undefined,
+  type: string,
+  k: string,
+): void => {
+  for (const fn of node?.listeners[type] ?? []) fn(key(k));
+};
+
+describe('ZoneBandGame keyboard control', () => {
+  it('steers while Enter is held on a focused steer button', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const away = h.panelButton('Away from star');
+    const zone = () => (h.scene as unknown as { zone: { position: number } }).zone;
+    const start = zone().position;
+    fire(away, 'keydown', 'Enter');
+    for (let i = 0; i < 5; i += 1) h.update(100);
+    expect(zone().position - start).toBeGreaterThan(0.1);
+    fire(away, 'keyup', 'Enter');
+    const held = zone().position;
+    for (let i = 0; i < 5; i += 1) h.update(100);
+    expect(zone().position - held).toBeLessThan(0.05);
+    h.shutdown();
+    expect(h.windowListeners()).toBe(0);
+  });
+
+  it('lets a keyboard-only ch07 run choose two strengths and win', () => {
+    const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+    h = createSceneHarness(ZoneBandGame, { init: push });
+    h.create();
+    const text = () =>
+      h.panelButton('Stronger') &&
+      (h.scene as unknown as { strengthEl: { textContent: string } }).strengthEl.textContent;
+    expect(text()).toBe('Strength 5 of 15');
+    h.click(h.panelButton('Shoot'));
+    for (let i = 0; i < 100; i += 1) h.update(50);
+    expect(h.results).toEqual([]);
+    h.click(h.panelButton('Stronger'));
+    expect(text()).toBe('Strength 6 of 15');
+    h.click(h.panelButton('Shoot'));
+    for (let i = 0; i < 100; i += 1) h.update(50);
+    expect(h.results[0]?.outcome).toBe('won');
+    h.shutdown();
+    expect(h.windowListeners()).toBe(0);
+  });
+
+  it('still handles arrow keys when a button has focus, but not its Enter or Space', () => {
+    const onKey = (e: object): void =>
+      (h.scene as unknown as { onKeyDown(e: object): void }).onKeyDown(e);
+    const onButton = (k: string) => ({ key: k, target: { tagName: 'BUTTON' } });
+    const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+    h = createSceneHarness(ZoneBandGame, { init: push });
+    h.create();
+    const el = () => (h.scene as unknown as { strengthEl: { textContent: string } }).strengthEl;
+    onKey(onButton('ArrowRight'));
+    expect(el().textContent).toBe('Strength 6 of 15');
+    onKey(onButton('ArrowLeft'));
+    expect(el().textContent).toBe('Strength 5 of 15');
+    onKey(onButton('Enter'));
+    expect((h.scene as unknown as { zone: { shotsLeft: number } }).zone.shotsLeft).toBe(3);
+    h.shutdown();
+    h.restore();
+
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    onKey(onButton('ArrowRight'));
+    expect((h.scene as unknown as { steer: number }).steer).toBe(1);
   });
 });
