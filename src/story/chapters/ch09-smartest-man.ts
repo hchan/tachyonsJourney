@@ -114,7 +114,7 @@ export const ch09: Chapter = {
     family: 'ratio-mixer',
     mission:
       'Mix dark matter (unseen stuff that pulls) and dark energy (a mystery push) until they balance.',
-    howToPlay: 'Add 2 dark matter for every 5 dark energy. Then press Mix.',
+    howToPlay: 'Add 2 dark matter for every 5 dark energy. Then press Mix it.',
     hint: 'Add a little at a time and watch the balance. You can try again as often as you like.',
   },
 };
