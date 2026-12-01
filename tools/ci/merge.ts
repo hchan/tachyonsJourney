@@ -94,7 +94,10 @@ function landTicket(id: string, pre: string, branch: string): string | undefined
   git('add', path);
 
   const bodies = git('log', '--format=%B', `${pre}..${branch}`).out.split('\n');
-  const given = bodies.map((l) => /^Changelog:\s*(.+)$/.exec(l)?.[1]).find((x) => x !== undefined);
+  // A "none ..." value is not a changelog sentence: skip it, fall back to an older line, then the title.
+  const given = bodies
+    .map((l) => /^Changelog:\s*(.+)$/.exec(l)?.[1])
+    .find((x) => x !== undefined && !/^none/i.test(x.trim()));
   const what = (given ?? parseTicket(ticket).fields['title'] ?? id).trim();
   const line = what.includes(id) ? `- ${what}` : `- ${what} (${id})`;
   let log = existsSync('CHANGELOG.md') ? readFileSync('CHANGELOG.md', 'utf8') : '# Changelog\n';
@@ -180,7 +183,7 @@ function main(): number {
       const rev = pendingRevert(ticketId);
       if (rev !== undefined) {
         console.error(
-          `refused: ${ticketId} was merged and reverted. Undo the revert first, then merge again:\n  git revert ${rev}`,
+          `refused: ${ticketId} was merged and reverted. Undo the revert first, then merge again:\n  git revert ${rev}\nUsually better (CLAUDE.md lesson): file a new ticket and branch fresh from master with only the ticket's files.`,
         );
         return 6;
       }

@@ -201,6 +201,7 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - land.ts and merge.ts: bisect checks the last merge, ids never reused, batch holds the lock, last-green/frozen kept (T-0317)
 - Re-land the T-0039 docs honesty test on current master (T-0320)
 - QA runner can run the visual suite; --update regenerates baselines. (T-0319)
-- none (process notes only) (T-0322)
+- CLAUDE.md and DISPATCH.md explain how to re-land a reverted ticket. (T-0322)
 - docs paths fixed; docs-links knownBroken list emptied. (T-0321)
 - Volume percent is no longer read as part of the slider name; the last volume change always clicks; sound settings save round-trip test. (T-0318)
+- Landing skips a Changelog line that says none, and the already-reverted message names the usual re-land path. (T-0323)
