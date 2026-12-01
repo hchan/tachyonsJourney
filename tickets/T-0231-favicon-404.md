@@ -1,8 +1,8 @@
 ---
-id: T-new
+id: T-0231
 title: Add a favicon (QA smoke finds /favicon.ico 404)
 kind: code
-status: draft
+status: ready
 chapter: none
 parent: T-0221
 size: S
