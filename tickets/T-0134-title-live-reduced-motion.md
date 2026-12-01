@@ -2,7 +2,7 @@
 id: T-0134
 title: Title applies reduced-motion changes to the planet live
 kind: bug
-status: draft
+status: ready
 chapter: none
 parent: T-0060
 size: S
