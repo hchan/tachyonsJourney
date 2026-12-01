@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseDevToolsActivePort } from './cdp.ts';
+import { chromeArgs } from './chrome-flags.ts';
 
 /** Repo root, from this file's location, independent of the cwd. */
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -40,23 +41,7 @@ export async function launchChrome(opts: {
   mkdirSync(profile, { recursive: true });
   const child = spawn(
     opts.chromePath,
-    [
-      '--headless=new',
-      '--remote-debugging-port=0',
-      `--user-data-dir=${profile}`,
-      '--use-gl=angle',
-      '--use-angle=swiftshader',
-      '--enable-unsafe-swiftshader',
-      '--window-size=1280,720',
-      '--no-first-run',
-      '--no-default-browser-check',
-      '--mute-audio',
-      '--autoplay-policy=user-gesture-required',
-      '--disable-renderer-backgrounding',
-      '--disable-background-timer-throttling',
-      '--disable-backgrounding-occluded-windows',
-      'about:blank',
-    ],
+    chromeArgs({ profile, gl: 'swiftshader' }),
     { stdio: ['ignore', 'ignore', 'pipe'] },
   );
   let stderr = '';

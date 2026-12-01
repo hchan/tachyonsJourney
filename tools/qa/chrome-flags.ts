@@ -1,0 +1,32 @@
+// Pure builder for the QA Chrome command line. No I/O.
+
+/** Env for the launcher when gl is 'gpu' (Mesa d3d12 driver, Linux Chrome in WSL). */
+export const GPU_ENV = { GALLIUM_DRIVER: 'd3d12' } as const;
+
+const GL_FLAGS = {
+  swiftshader: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  gpu: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'],
+} as const;
+
+export function chromeArgs(opts: {
+  profile: string;
+  gl: 'swiftshader' | 'gpu';
+  extra?: string[];
+}): string[] {
+  return [
+    '--headless=new',
+    '--remote-debugging-port=0',
+    `--user-data-dir=${opts.profile}`,
+    ...GL_FLAGS[opts.gl],
+    '--window-size=1280,720',
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--mute-audio',
+    '--autoplay-policy=user-gesture-required',
+    '--disable-renderer-backgrounding',
+    '--disable-background-timer-throttling',
+    '--disable-backgrounding-occluded-windows',
+    'about:blank',
+    ...(opts.extra ?? []),
+  ];
+}
