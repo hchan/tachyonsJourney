@@ -103,3 +103,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Connect synth
 - Render scale survives scene restart
 - GPU transport (ssh alias only, mock for tests)
+- QA CDP runner with own headless Chrome

@@ -2,7 +2,7 @@
 id: T-0221
 title: QA runner core (CDP, own headless Chrome)
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: none
 size: M

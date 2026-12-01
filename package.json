@@ -21,6 +21,7 @@
     "ci:merge": "node tools/ci/merge.ts",
     "ci:push-gate": "node tools/ci/push-gate.ts",
     "ci:risk": "node tools/ci/risk.ts",
+    "qa": "node tools/qa/run.ts",
     "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
