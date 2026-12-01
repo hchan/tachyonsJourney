@@ -22,6 +22,10 @@ describe('resolveEnding', () => {
     expect(resolveEnding(input).id).toBe(expected);
   });
 
+  it('says most scientists think the Big Rip is unlikely', () => {
+    expect(ENDINGS['big-rip'].note).toContain('Most scientists think this is unlikely');
+  });
+
   it('writes the canonical ending in full and marks the rest draft', () => {
     expect(ENDINGS[CANONICAL_ENDING].status).toBe('written');
     for (const id of ENDING_IDS.filter((i) => i !== CANONICAL_ENDING)) {

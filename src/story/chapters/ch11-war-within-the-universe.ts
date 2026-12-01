@@ -50,7 +50,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.intro.5',
           speaker: 'narrator',
-          text: 'In 1998, astronomers found that the stretching of space is speeding up. Most scientists think a push is behind it. They call it dark energy. They are careful, because there is a lot left to learn.',
+          text: 'In 1998, astronomers found that space is stretching faster and faster. Most scientists think a push called dark energy is behind it. There is still lots to learn!',
         },
       ],
     },
@@ -80,7 +80,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.beyond.2',
           speaker: 'tachyon',
-          text: 'Even light can never reach the farthest galaxies. The space between keeps stretching.',
+          text: 'If the push keeps going, even light can never reach the farthest galaxies ... the space between keeps stretching. How amazing is that?',
         },
         {
           id: 'ch11.beyond.3',

@@ -68,6 +68,9 @@ describe('corrected science', () => {
     const c = chapterById('ch06-circle-of-life');
     expect(c?.facts.find((f) => f.id === 'ch06.fact.donum')?.tag).toBe('what-if');
     expect(text('ch06-circle-of-life')).toContain('event horizon');
+    expect(text('ch06-circle-of-life')).toContain(
+      'not even light gets out. its edge is called the event horizon.',
+    );
     expect(text('ch06-circle-of-life')).toContain('puffs off its outer layers');
     expect(text('ch06-circle-of-life')).not.toContain('shrinks');
   });
@@ -109,5 +112,6 @@ describe('corrected science', () => {
     const real = ch?.facts.find((f) => f.id === 'ch09.fact.ratio-real');
     expect(real?.tag).toBe('established');
     expect(real?.body).toContain('2 : 5');
+    expect(real?.body).toContain('dark matter and dark energy are close to 2 : 5');
   });
 });

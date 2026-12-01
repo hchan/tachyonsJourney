@@ -64,7 +64,7 @@ export const ENDINGS: Readonly<Record<EndingId, Ending>> = {
       'In this what-if, space stretched faster and faster until even galaxies and stars gently came apart.',
       'Tachyon waved to them all and kept on exploring.',
     ],
-    note: 'A what-if. It is only one idea among many.',
+    note: 'A what-if. Most scientists think this is unlikely.',
   },
   'no-end': {
     id: 'no-end',

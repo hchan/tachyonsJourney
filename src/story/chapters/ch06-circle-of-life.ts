@@ -66,7 +66,7 @@ export const ch06: Chapter = {
         {
           id: 'ch06.star.3',
           speaker: 'narrator',
-          text: 'Far away, a much bigger star exploded. What was left became a black hole. Its edge is the event horizon. Past it, not even light gets out.',
+          text: 'Far away, a much bigger star exploded. It left a black hole, with a pull so strong that not even light gets out. Its edge is called the event horizon.',
         },
         {
           id: 'ch06.star.4',
