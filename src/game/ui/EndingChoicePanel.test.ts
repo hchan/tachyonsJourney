@@ -1,0 +1,188 @@
+import { describe, expect, it, vi } from 'vitest';
+import { FATE_QUESTIONS } from '../../story/endingChoices';
+import { ENDING_CHOICE_TEXT, EndingChoicePanel } from './EndingChoicePanel';
+
+// Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
+type Fn = (e: unknown) => void;
+
+class FakeEl {
+  attrs: Record<string, string> = {};
+  style: Record<string, string> = {};
+  dataset: Record<string, string> = {};
+  kids: FakeEl[] = [];
+  parent: FakeEl | null = null;
+  listeners = new Map<string, Set<Fn>>();
+  className = '';
+  id = '';
+  type = '';
+  disabled = false;
+  tabIndex = 0;
+  textContent = '';
+  constructor(
+    public tag: string,
+    public ownerDocument: FakeDoc,
+  ) {}
+  setAttribute(k: string, v: string): void {
+    this.attrs[k] = v;
+  }
+  append(...n: FakeEl[]): void {
+    for (const k of n) this.appendChild(k);
+  }
+  appendChild(c: FakeEl): FakeEl {
+    c.parent = this;
+    this.kids.push(c);
+    return c;
+  }
+  remove(): void {
+    if (this.parent) this.parent.kids = this.parent.kids.filter((k) => k !== this);
+    this.parent = null;
+  }
+  addEventListener(t: string, f: Fn): void {
+    if (!this.listeners.has(t)) this.listeners.set(t, new Set());
+    this.listeners.get(t)?.add(f);
+  }
+  removeEventListener(t: string, f: Fn): void {
+    this.listeners.get(t)?.delete(f);
+  }
+  click(): void {
+    for (const f of [...(this.listeners.get('click') ?? [])]) f({});
+  }
+  focus(): void {
+    this.ownerDocument.activeElement = this;
+  }
+  all(): FakeEl[] {
+    return [this, ...this.kids.flatMap((k) => k.all())];
+  }
+  listenerCount(): number {
+    return this.all().reduce(
+      (n, e) => n + [...e.listeners.values()].reduce((m, s) => m + s.size, 0),
+      0,
+    );
+  }
+}
+class FakeDoc {
+  activeElement: FakeEl | null = null;
+  createElement(tag: string): FakeEl {
+    return new FakeEl(tag, this);
+  }
+}
+
+function setup(reducedMotion = false) {
+  const doc = new FakeDoc();
+  const host = doc.createElement('div');
+  const onChoose = vi.fn();
+  const q = FATE_QUESTIONS.q1;
+  const panel = new EndingChoicePanel(host as unknown as HTMLElement, q, {
+    onChoose,
+    reducedMotion,
+  });
+  const root = host.kids[0] as FakeEl;
+  const buttons = root.all().filter((e) => e.tag === 'button');
+  return { doc, host, onChoose, q, panel, root, buttons };
+}
+
+describe('EndingChoicePanel', () => {
+  it('is a labelled region with one button per option', () => {
+    const { root, buttons, q } = setup();
+    expect(root.attrs.role).toBe('region');
+    const labelId = root.attrs['aria-labelledby'];
+    expect(root.all().find((e) => e.id === labelId)?.textContent).toBe(q.prompt);
+    const options = buttons.filter((b) => b.dataset.optionId);
+    expect(options.map((b) => b.textContent)).toEqual(q.options.map((o) => o.label));
+    expect(options.every((b) => b.type === 'button' && b.style.minHeight)).toBe(true);
+  });
+
+  it('focuses the first option', () => {
+    const { doc, buttons } = setup();
+    expect(doc.activeElement).toBe(buttons[0]);
+  });
+
+  it('uses real native buttons, so Enter and Space activate them without extra key code', () => {
+    const { buttons } = setup();
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(buttons.every((b) => b.tag === 'button' && b.type === 'button')).toBe(true);
+  });
+
+  it('starts every option with aria-pressed false', () => {
+    const { buttons } = setup();
+    const options = buttons.filter((b) => b.dataset.optionId);
+    expect(options.every((b) => b.attrs['aria-pressed'] === 'false')).toBe(true);
+  });
+
+  it('shows the teach card with its tag label, then reports on Continue', () => {
+    const { root, buttons, onChoose, q, doc } = setup();
+    buttons[1]?.click();
+    const text = root.all().map((e) => e.textContent);
+    expect(text).toContain('What if');
+    expect(text).toContain(q.options[1]?.card.body);
+    expect(onChoose).not.toHaveBeenCalled();
+    const next = buttons.find((b) => b.textContent === ENDING_CHOICE_TEXT.next);
+    expect(next?.style.display).toBe('');
+    const card = root.all().find((e) => e.tag === 'article');
+    expect(doc.activeElement).toBe(card);
+    expect(card?.tabIndex).toBe(-1);
+    expect(card?.parent?.attrs.role).toBe('group');
+    expect(card?.parent?.attrs['aria-label']).toBe(ENDING_CHOICE_TEXT.cardLabel);
+    next?.click();
+    next?.click();
+    expect(onChoose).toHaveBeenCalledTimes(1);
+    expect(onChoose).toHaveBeenCalledWith(q.options[1]);
+  });
+
+  it('announces the card politely', () => {
+    const { root } = setup();
+    const live = root.all().find((e) => e.attrs['aria-live'] === 'polite');
+    expect(live?.attrs.role).toBe('status');
+  });
+
+  it('a second pick leaves one card and moves aria-pressed', () => {
+    const { root, buttons } = setup();
+    buttons[0]?.click();
+    buttons[2]?.click();
+    expect(root.all().filter((e) => e.tag === 'article')).toHaveLength(1);
+    expect(buttons[0]?.attrs['aria-pressed']).toBe('false');
+    expect(buttons[2]?.attrs['aria-pressed']).toBe('true');
+  });
+
+  it('ignores option clicks after Continue and disables the controls', () => {
+    const { root, buttons, onChoose, q } = setup();
+    buttons[1]?.click();
+    const next = buttons.find((b) => b.textContent === ENDING_CHOICE_TEXT.next);
+    next?.click();
+    buttons[2]?.click();
+    expect(onChoose).toHaveBeenCalledTimes(1);
+    expect(onChoose).toHaveBeenCalledWith(q.options[1]);
+    expect(root.all().filter((e) => e.tag === 'article')).toHaveLength(1);
+    expect(buttons.every((b) => b.disabled)).toBe(true);
+  });
+
+  it('records the motion setting on the panel', () => {
+    expect(setup(true).root.dataset.motion).toBe('reduced');
+    expect(setup(false).root.dataset.motion).toBe('full');
+  });
+
+  it('destroys cleanly after Continue and before any pick', () => {
+    const a = setup();
+    a.buttons[0]?.click();
+    a.buttons.find((b) => b.textContent === ENDING_CHOICE_TEXT.next)?.click();
+    a.panel.destroy();
+    expect(a.host.kids).toHaveLength(0);
+    expect(a.root.listenerCount()).toBe(0);
+    const b = setup();
+    b.panel.destroy();
+    expect(b.host.kids).toHaveLength(0);
+    expect(b.root.listenerCount()).toBe(0);
+  });
+
+  it('removes every node and listener on destroy, and is safe twice', () => {
+    const { host, root, buttons, panel, onChoose } = setup();
+    buttons[0]?.click();
+    expect(root.listenerCount()).toBeGreaterThan(0);
+    panel.destroy();
+    expect(host.kids).toHaveLength(0);
+    expect(root.listenerCount()).toBe(0);
+    buttons[0]?.click();
+    expect(onChoose).not.toHaveBeenCalled();
+    expect(() => panel.destroy()).not.toThrow();
+  });
+});
