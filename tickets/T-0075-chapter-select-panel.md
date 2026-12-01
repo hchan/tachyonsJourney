@@ -2,7 +2,7 @@
 id: T-0075
 title: ChapterSelectPanel: DOM list of finished chapters to replay
 kind: feature
-status: draft
+status: review
 chapter: all
 parent: T-0070
 size: S
