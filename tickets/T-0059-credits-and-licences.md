@@ -1,17 +1,17 @@
 ---
 id: T-0059
-title: Credits screen and replacements for unlicensed assets
+title: Credits screen listing asset authors and licences
 kind: task
 status: blocked
 chapter: none
-parent: none
+parent: T-0090
 size: M
 model: sonnet
-depends: [T-0008]
+depends: [T-0095]
 files: [src/game/scenes/CreditsScene.ts, public/assets/LICENSES.md]
 ---
 ## Goal
-Blocked on the owner: where did the music and the Stoney Billy font come from? Replace anything that cannot be cleared before a public release (Tangerine is OFL).
+Build the Credits screen that lists the authors and licences from `public/assets/LICENSES.md`. Removing or replacing unlicensed files is owned by T-0092, not this ticket.
 
 ## Acceptance
-- [ ] No UNKNOWN row in a release build.
+- [ ] The Credits screen lists every cleared row with author and licence.

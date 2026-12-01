@@ -43,7 +43,7 @@ Mark `cleared` only when all six are present and the licence allows commercial w
 
 ## Release rule
 
-No row may be `unknown`, `blocked` or `owner-made-unconfirmed` in a public build. Blocked files are removed from the shipped asset set, not merely hidden. A build test is planned in T-0008 (fails if a shipped asset lacks a cleared row); the credits screen that lists authors and licences is planned in T-0059. Neither exists yet.
+No row may be `unknown`, `blocked` or `owner-made-unconfirmed` in a public build. Blocked files are removed from the shipped asset set, not merely hidden. `tools/ci/release-assets.ts` (T-0091) fails the `pages.yml` deploy if a file shipped in `dist/assets` has no row or a row that is not `cleared`; it is not part of `gate`. The credits screen that lists authors and licences is planned in T-0059 `(planned)`.
 
 ## Questions for the owner
 

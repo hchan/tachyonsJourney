@@ -10,7 +10,7 @@ unless its ticket says `done`. Epic: [T-0090](../tickets/T-0090-public-web-build
 - `corepack pnpm gate` (typecheck, lint, depcruise, Vitest, build) and `ci.yml` on GitHub.
 - `pages.yml`: manual-dispatch deploy with `VITE_BASE=/<repo>/` (T-0010). The build job runs
   only on `refs/heads/master` and runs `corepack pnpm gate` before the `VITE_BASE` build
-  (T-0146). It has no licence check yet. Owner step: restrict the `github-pages`
+  (T-0146), then runs `node tools/ci/release-assets.ts` (T-0091). Owner step: restrict the `github-pages`
   environment to master in GitHub settings.
 - `src/game/licenses.test.ts`: every file under `public/assets/` has a row. It does not stop
   UNKNOWN rows from shipping.
