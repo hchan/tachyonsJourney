@@ -130,4 +130,11 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Pure platformer physics with coyote time and respawn
 - tools/ci/size-check.ts and docs/BUNDLE-SIZE.md
 - Photosensitivity guard test
+- Mini-game scene test harness
 - tools/ci/no-network.ts scan
+- SynthHost.unlock closes a failed AudioContext
+- Sound cues and UI clicks reach the synth (cueRouter)
+- GL program count is flat: no leak (docs/qa/gl-programs.md)
+- Global CSS scales text, hit targets and dialogs with --ui-scale
+- Boot guard shows a kind message if the game cannot start
+- ch12 string mini-game scene (wiring is T-0252)
