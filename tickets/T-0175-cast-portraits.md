@@ -1,0 +1,18 @@
+---
+id: T-0175
+title: Cast portraits: procedural orb plus face-sheet frames
+kind: feature
+status: draft
+chapter: all
+parent: T-0043
+size: M
+model: sonnet
+depends: [T-0174]
+files: [src/game/actors/CastPortrait.ts, src/game/actors/CastPortrait.test.ts, src/game/actors/castCatalog.ts, src/game/scenes/StoryScene.ts]
+---
+## Goal
+Characters stay drawn 2D faces on procedural orbs (recommended: readable at 128 px, one ~150 KB atlas, frame swaps look fine at the 30 fps cap). Molly, dinosaurs and props are GLBs. With no atlas the code-drawn face shows. OWNER DECISION: confirm 2D faces over 3D characters.
+
+## Acceptance
+- [ ] No atlas -> drawn face; face textures removed on shutdown; expression change is a frame swap.
+- [ ] Tests fail with the module removed. corepack pnpm gate green.
