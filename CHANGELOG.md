@@ -299,3 +299,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The planet-zone game can now be played fully from the keyboard, including choosing the shot strength in chapter 7. (T-0399)
 - Art slots fall back to a procedural placeholder when a model is missing or slow, and compressed (meshopt) models can now load. (T-0172)
 - CLAUDE.md now says the music track and Stoney Billy font were removed from public/assets/ by T-0092 and must not return without a cleared licence. (T-0407)
+- The accessibility doc now records a code audit of keyboard, colour cues, Fact book and text size, with a list of real gaps. (T-0044)

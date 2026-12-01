@@ -2,7 +2,7 @@
 id: T-0044
 title: Accessibility and photosensitivity pass
 kind: task
-status: ready
+status: done
 chapter: all
 parent: none
 size: M

@@ -7,11 +7,11 @@ Scope: the game's accessibility commitments (DOM text, reduced motion, flash lim
 | # | Commitment | Status |
 |---|---|---|
 | 1 | Readable text is DOM text, not canvas text (screen readers, browser zoom) | current |
-| 2 | Respect `prefers-reduced-motion` and the in-game setting | partly current (see gaps) |
+| 2 | Respect `prefers-reduced-motion` and the in-game setting | current; live change only in some scenes (see Known gaps) |
 | 3 | Flashes stay at or under 3 per second; no large saturated red flashes; fade, never cut | current for the Big Bang |
-| 4 | Every scene can be played with keyboard, mouse or touch | partly current |
+| 4 | Every scene can be played with keyboard, mouse or touch | current for every mini-game (see Input); title, dialogs and the Fact book are keyboard-operable |
 | 5 | Text size can be raised (`normal`, `large`, `huge`) | current: the Settings panel sets it and the root `font-size` follows; the dialogue box follows through the root rem; `DialogueBox` has no text scale option of its own |
-| 6 | Colour is never the only cue | planned check (T-0044) |
+| 6 | Colour is never the only cue | current where audited (see Colour cues); not every scene has a test |
 | 7 | Text contrast at least 4.5:1 | current for DOM text boxes with an explicit background (`contrastRatio` in `src/core/contrast.ts`, checked by `src/game/ui/contrast.test.ts` against the colours in the source). Title screen text over the canvas is out of scope |
 | 8 | Nobody loses for good: retry, hint, then skip | current ([GAME-DESIGN.md](GAME-DESIGN.md)) |
 
@@ -69,6 +69,12 @@ The limits live as constants in `src/core/bigbangBeats.ts` and are unit tested.
 
 With reduced motion a flash peaks at about a third of that alpha and rises and falls smoothly. Any new flash anywhere in the game must reuse `canFlash()` and these constants (planned rule for T-0044).
 
+## Colour cues
+
+- Colour pick (`ColourPickGame.ts`): each particle is a button with an `aria-label` and a distinct SVG shape (`SHAPE_PATHS`) with a white stroke; the how-to-play text says Garry is the only star-shaped particle. Colour is not the only cue.
+- Fact cards and the Fact book (`FactCardView.ts`, `FactBookPanel.ts`): the tier is written in words, with a legend, never only a colour.
+- Not audited for colour-only cues: Zone band, Dodge, String and Platformer art (planned check; see Gaps found).
+
 ## Input
 
 | Input | Where it works |
@@ -76,13 +82,43 @@ With reduced motion a flash peaks at about a third of that alpha and rises and f
 | Tap or click | Everywhere |
 | Enter or Space | `DialogueBox` (first finishes the line, then moves on); DOM buttons |
 | Tab focus | DOM buttons; `DialogueBox` takes focus when shown; every focused control has the yellow ring |
-| Arrow keys | Depends on the mini-game; see `src/game/minigames/` |
+| Escape and Tab in dialogs | Settings, Pause menu, Confirm, Chapter select, Credits and Fact book are `aria-modal` dialogs; Escape closes them and Tab stays inside (`src/game/ui/*Panel.ts`, `ConfirmDialog.ts`, `PauseMenu.ts`) |
+
+Mini-game keyboard controls (audit of master, 2026-12-01). Each mini-game also has a pointer or button path.
+
+| Mini-game | Keys | Source |
+|---|---|---|
+| Timing ring | Space | `timing/TimingRingGame.ts` |
+| Fusion | H, L | `fusion/FusionGame.ts` |
+| Ratio mixer | M, N, E, R, Enter (also DOM buttons, 44 px) | `ratio/RatioMixerGame.ts` |
+| Dodge, String | Arrow keys (and others, see source) while held; pointer follows otherwise | `dodge/DodgeGame.ts`, `string/StringGame.ts` |
+| Platformer | Left, right, jump keys; on-screen buttons at least 44 px (72 px by default) | `platformer/PlatformerGame.ts` |
+| Colour pick | Tab to each particle button, Enter or Space | `colourpick/ColourPickGame.ts` |
+| Zone band | Left and right arrows steer; up and down change strength; focused buttons keep Enter and Space (T-0399) | `zone/ZoneBandGame.ts` |
 
 **Open X1:** should every mini-game have a one-button mode (single tap or Space only)?
 
 ## Audio
 
 The Big Bang plays sound once the browser unlocks audio on the first tap. When the tab is hidden the sound is suspended, and it resumes when the tab is visible again if Sound is on (`onVisibility` in `src/game/shell.ts`). The Settings panel has Sound, Music and Effects toggles and a Volume slider (`SettingsPanel.ts`). The old scream is now a soft rising whoosh, captioned on screen. Nothing important is said only in sound: every line is on screen.
+
+## Fact book
+
+`openFactBookPanel` (`src/game/ui/FactBookPanel.ts`) is a labelled `aria-modal` dialog (`aria-labelledby`), opened from the Title screen's "Fact book" button (`TitleScene`). It has a legend of the three tiers in words, an empty-state message, and a scrollable list region that is itself focusable (`tabindex="0"`, `role="region"`) so keyboard users can scroll it. Escape closes it, Tab is trapped inside, and focus goes back to the opener.
+
+## Text size
+
+The Settings panel sets `Settings.textSize`; `applySettings` writes `font-size` on the root (100%, 125%, 150% from `textScale` in `src/core/settings.ts`) and `data-text-size`. Rem-based DOM text follows, including the dialogue. Nothing writes a `textScale` registry key, on purpose: `src/game/shell.test.ts` asserts the key is absent, because a second scale would make the dialogue grow twice. The old T-0377 note asking for that key is therefore not a gap.
+
+## Gaps found
+
+Found by a read-only audit of `master` on 2026-12-01 (T-0044). No `a11y-ux-reviewer` agent exists in the repo, so this audit is by reading code and tests, not a reviewer verdict.
+
+1. **Contrast test covers too few surfaces.** `src/game/ui/contrast.test.ts` checks `index.html` rules, `DialogueBox`, `SettingsPanel`, `FatalMessage`, `EndingScene` and `ResultScene`. It does not check `FactBookPanel`, `PauseMenu`, `ChapterSelectPanel`, `CreditsPanel`, `ConfirmDialog`, `SoundCaption` or the mini-game overlays (white text over the canvas, no explicit background). Proposed ticket: extend the test to the dialogs and give mini-game text a backing panel.
+2. **Live reduced-motion change is partial.** `StoryScene` and `WormholeScene` react to a change mid-scene; Title, Big Bang and mini-games read it at start (the global CSS rule in `index.html` still stops CSS animation at once).
+3. **Fact book is only reachable from the Title.** `grep` finds `openFactBookPanel` only in `TitleScene`; there is no entry in the in-game Pause menu.
+4. **No colour-only-cue test or review of the Zone band, Dodge, String and Platformer art.**
+5. **No recorded `a11y-ux-reviewer` verdict.** The agent is (planned); T-0044 acceptance ("reviewer verdict clean") cannot be met until it exists.
 
 ## Open decisions
 
@@ -100,4 +136,4 @@ The Big Bang plays sound once the browser unlocks audio on the first tap. When t
 
 - [AUDIENCE.md](AUDIENCE.md): who the game is for.
 - `.claude/rules/three-render.md`: 3D rules, including motion.
-- T-0044: the full accessibility and photosensitivity pass (parts A-F landed as T-0340 to T-0346; the `a11y-ux-reviewer` agent it names is (planned)).
+- T-0044: the full accessibility and photosensitivity pass (parts A-F landed as T-0340 to T-0346; the `a11y-ux-reviewer` agent it names is (planned); see Gaps found).
