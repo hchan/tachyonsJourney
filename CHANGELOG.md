@@ -363,3 +363,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A keyboard-friendly cosmic calendar panel lists events by month, opens a detail card with date, real age and fact tag, and can zoom into 31 December hour by hour. (T-0460)
 - Chapter 8 gets its Fossil Layers game, where you stack fossils in rock layers with the oldest at the bottom. (T-0454)
 - The Star Kitchen's heavy hydrogen message now explains protons and neutrons in plain words. (T-0480)
+- Added unit tests for the story-beat line lookup and the deterministic star field. (T-0476)
