@@ -27,6 +27,45 @@
         z-index: 1;
         width: 100%;
         height: 100%;
+        height: 100dvh;
+      }
+      /* Short landscape screens (phones): the dialogue box must not cover most of the canvas. !important beats the inline cap. */
+      @media (max-height: 500px) {
+        .dialogue-box {
+          max-height: 35vh !important;
+          max-height: 35dvh !important;
+        }
+      }
+      /* Portrait phone hint: non-blocking, dismissible. */
+      #rotate-hint {
+        display: none;
+      }
+      @media (orientation: portrait) and (max-width: 599px) {
+        #rotate-hint {
+          position: fixed;
+          top: calc(0.5rem + env(safe-area-inset-top));
+          left: max(0.5rem, env(safe-area-inset-left));
+          right: max(0.5rem, env(safe-area-inset-right));
+          z-index: 5;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.5rem;
+          padding: 0.5rem 0.75rem;
+          background: rgba(0, 0, 0, 0.85);
+          color: #ffffff;
+          border: 1px solid #ffffff;
+          border-radius: 8px;
+          font: clamp(0.875rem, 4vw, 1rem) / 1.4 system-ui, sans-serif;
+          pointer-events: auto;
+        }
+        #rotate-hint[hidden] {
+          display: none;
+        }
+        #rotate-hint button {
+          min-width: 44px;
+          min-height: 44px;
+        }
       }
 
       /* High contrast: DOM UI only. !important beats the inline styles scenes set. */
@@ -117,7 +156,21 @@
     <noscript>
       <p>Tachyon's Journey needs JavaScript to run. Please turn JavaScript on in your browser and reload this page.</p>
     </noscript>
+    <div id="rotate-hint" role="status" hidden>
+      <span>This game works best sideways. Turn your device to landscape.</span>
+      <button type="button" aria-label="Dismiss hint">OK</button>
+    </div>
     <a id="privacy-link" href="privacy.html">Privacy</a>
+    <script>
+      (function () {
+        var hint = document.getElementById("rotate-hint");
+        if (!hint) return;
+        hint.hidden = false; // CSS shows it only in portrait under 600px wide
+        hint.querySelector("button").addEventListener("click", function () {
+          hint.hidden = true;
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

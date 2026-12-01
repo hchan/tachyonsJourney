@@ -2,7 +2,7 @@
 id: T-0209
 title: Responsive DOM CSS and safe areas
 kind: code
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
