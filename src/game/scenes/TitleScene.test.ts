@@ -6,6 +6,7 @@ vi.mock('phaser', () => ({
 
 const {
   titleScale,
+  PULSE_MIN,
   buildTitleDom,
   webgl2Available,
   starField,
@@ -46,15 +47,22 @@ class FakeEl {
 const fakeDoc = { createElement: (t: string) => new FakeEl(t) } as unknown as Document;
 
 describe('titleScale', () => {
-  it('goes 0.1 -> 1.0 -> 0.1 over 3 s', () => {
-    expect(titleScale(0)).toBeCloseTo(0.1);
+  it('goes min -> 1.0 -> min over 3 s', () => {
+    expect(titleScale(0)).toBeCloseTo(PULSE_MIN);
     expect(titleScale(1500)).toBeCloseTo(1);
-    expect(titleScale(3000)).toBeCloseTo(0.1);
-    expect(titleScale(750)).toBeGreaterThan(0.1);
+    expect(titleScale(3000)).toBeCloseTo(PULSE_MIN);
+    expect(titleScale(750)).toBeGreaterThan(PULSE_MIN);
     expect(titleScale(750)).toBeLessThan(1);
   });
   it('is time based and holds full size in reduced motion', () => {
     expect(titleScale(4500)).toBeCloseTo(titleScale(1500));
+  });
+  it('keeps the title at least 48px even at the smallest pulse', () => {
+    const a = buildTitleDom(fakeDoc, { showContinue: false, onNewGame: vi.fn(), onContinue: vi.fn() });
+    const px = parseFloat(a.heading.style['fontSize'] ?? '0');
+    expect(a.heading.style['fontSize']).toMatch(/px$/);
+    expect(px * titleScale(0)).toBeGreaterThanOrEqual(48);
+    expect(px).toBeGreaterThan(24); // larger than the 1.5rem buttons
     expect(titleScale(700, true)).toBe(1);
   });
 });
@@ -144,7 +152,7 @@ describe('TitleScene', () => {
     const root = parent.children[0] as FakeEl;
     const heading = root.children[0] as FakeEl;
     const button = (root.children[1] as FakeEl).children[0] as FakeEl; // New game
-    expect(heading.style['transform']).toBe('scale(0.1)');
+    expect(heading.style['transform']).toBe(`scale(${PULSE_MIN})`);
     expect(() => button.listeners.get('click')?.()).not.toThrow(); // no Director yet
     reg.director = {
       state: { stepIndex: 0, completedChapters: [], ending: null, settings: {} },

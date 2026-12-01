@@ -18,7 +18,9 @@ export const REDUCED_MOTION_REGISTRY_KEY = 'reducedMotion';
 
 export const TITLE_TEXT = "Tachyon's Journey";
 export const PULSE_PERIOD_MS = 3000;
-export const PULSE_MIN = 0.1;
+/** Smallest pulse scale. Heading is 80px, so 0.7 keeps it at 56px or more (readable). */
+export const PULSE_MIN = 0.7;
+export const TITLE_FONT_PX = 80;
 export const PULSE_MAX = 1;
 export const STAR_COUNT = 120;
 
@@ -109,7 +111,7 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
   Object.assign(heading.style, {
     color: '#ffe14d',
     fontFamily: displayFontStack(),
-    fontSize: '5rem',
+    fontSize: `${TITLE_FONT_PX}px`,
     margin: '0',
   });
   root.appendChild(heading);
