@@ -221,3 +221,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA playthrough now sends key presses as in-page DOM events instead of trusted browser input, so it no longer triggers the macOS alert beep. (T-0337)
 - ci:land's bisect no longer fails on files a previous check left behind, and its errors now show git's stderr. (T-0338)
 - The Big Bang no longer breaks if its particle or screaming-Tachyon image fails to load; it plays on without them. (T-0325)
+- `corepack pnpm qa play --reduced` now runs the headless playthrough from Title to the ending (re-landed after a false revert). (T-0339)
