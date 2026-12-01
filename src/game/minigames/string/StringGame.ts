@@ -9,7 +9,7 @@ import {
   type StringState,
 } from '../../../core/stringPath';
 import { MiniGameScene } from '../MiniGameScene';
-import { memoryBeads, type MemoryBead } from './beads';
+import { beadCountText, memoryBeads, type MemoryBead } from './beads';
 
 export const STRING_SCENE_KEY = 'minigame-string';
 
@@ -42,6 +42,7 @@ export class StringGame extends MiniGameScene {
   private ended = false;
   private gfx: Phaser.GameObjects.Graphics | null = null;
   private msg: HTMLElement | null = null;
+  private count: HTMLElement | null = null;
   private readonly keys = { up: false, down: false };
 
   constructor() {
@@ -70,6 +71,7 @@ export class StringGame extends MiniGameScene {
     this.reachedCount = 0;
     this.ended = false;
     this.pointerY = null;
+    this.showCount();
     this.say(`${this.miniInit.spec.mission} ${this.miniInit.spec.howToPlay}`);
   }
 
@@ -82,6 +84,7 @@ export class StringGame extends MiniGameScene {
     while (this.reachedCount < this.beads.length && this.state.progress >= (this.positions[this.reachedCount] ?? 1)) {
       this.say(this.beads[this.reachedCount]?.title ?? '');
       this.reachedCount += 1;
+      this.showCount();
     }
     this.draw();
 
@@ -122,8 +125,17 @@ export class StringGame extends MiniGameScene {
     }
     this.positions.forEach((p, i) => {
       const x = X0 + (X1 - X0) * p;
-      g.fillStyle(i < this.reachedCount ? 0xffee88 : 0x8a8aa8, 1);
-      g.fillCircle(x, stringY(x, this.elapsed, this.reduced), 9);
+      const y = stringY(x, this.elapsed, this.reduced);
+      if (i < this.reachedCount) {
+        // Reached: bigger, with a white ring, so it differs by shape and not only by colour.
+        g.lineStyle(3, 0xffffff, 1);
+        g.strokeCircle(x, y, 15);
+        g.fillStyle(0xffee88, 1);
+        g.fillCircle(x, y, 11);
+      } else {
+        g.fillStyle(0x8a8aa8, 1);
+        g.fillCircle(x, y, 7);
+      }
     });
     g.fillStyle(0x66aaff, 1);
     g.fillCircle(this.tachyonX(), this.tachyonY(), 14);
@@ -171,6 +183,7 @@ export class StringGame extends MiniGameScene {
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
       this.msg = null;
+      this.count = null;
     });
   }
 
@@ -180,12 +193,26 @@ export class StringGame extends MiniGameScene {
     root.setAttribute('data-string-ui', '');
     root.style.cssText =
       `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.375)} sans-serif;pointer-events:none;`;
+    const count = document.createElement('p');
+    count.setAttribute('data-string-count', '');
+    count.style.cssText = 'margin:0 auto 4px;';
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto;max-width:640px;';
-    root.append(msg);
+    root.append(count, msg);
     this.mountOverlay(root);
     this.msg = msg;
+    this.count = count;
+  }
+
+  private showCount(): void {
+    if (this.count) this.count.textContent = beadCountText(this.reachedCount, this.beads.length);
+  }
+
+  /** The base class already updated miniInit; redraw now so sway stops or resumes at once. */
+  protected override onReducedMotionChange(on: boolean): void {
+    void on;
+    if (!this.ended && !this.isFinished) this.draw();
   }
 
   private say(text: string): void {

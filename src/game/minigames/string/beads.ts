@@ -19,3 +19,8 @@ export function memoryBeads(chapters: readonly Chapter[] = CHAPTERS): MemoryBead
     .filter((c) => c.status !== 'placeholder' && c.id !== STRING_CHAPTER_ID)
     .map((c) => ({ chapterId: c.id, title: c.title }));
 }
+
+/** DOM text for progress, e.g. "3 of 5", so a reached bead is not shown by colour alone. */
+export function beadCountText(reached: number, total: number): string {
+  return `${Math.min(Math.max(0, reached), total)} of ${total}`;
+}
