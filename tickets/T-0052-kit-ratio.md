@@ -1,0 +1,17 @@
+---
+id: T-0052
+title: Mini-game: dark matter to dark energy mixer (ch9)
+kind: feature
+status: draft
+chapter: ch09
+parent: T-0046
+size: S
+model: sonnet
+depends: [T-0025]
+files: [src/game/minigames/ratio/**, src/core/ratio.ts]
+---
+## Goal
+Mix tokens to about 2:5 (accept 5:14 to 5:12); a live mini-universe shows the result.
+
+## Acceptance
+- [ ] Ratio judge tests.
