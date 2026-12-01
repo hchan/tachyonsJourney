@@ -271,3 +271,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The release checklist now records the owner's 2026-12-01 decisions (drop music, font and sounds; early preview; plan B allowed) and which questions stay open. (T-0383)
 - The title screen now says "Early preview: one chapter is still being written". (T-0384)
 - Chapters 7, 8, 9 and 11 and the ending notes now use more careful science wording (general relativity, the 1998 dark energy discovery, tachyons as an idea never found), and "Draft" no longer shows in ending notes. (T-0144)
+- Chapters 1 to 6 now describe Garry's star, the singularity, liquid water, Donum and faster-than-light travel more accurately. (T-0143)

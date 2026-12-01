@@ -8,9 +8,15 @@ export const ch06: Chapter = {
   scienceTopics: ['Photosynthesis', 'Star life cycles', 'Black holes'],
   steps: [
     { kind: 'story', beatId: 'ch06.donum' },
-    { kind: 'facts', factIds: ['ch06.fact.photosynthesis', 'ch06.fact.photon-escape'] },
+    {
+      kind: 'facts',
+      factIds: ['ch06.fact.photosynthesis', 'ch06.fact.photon-escape', 'ch06.fact.donum'],
+    },
     { kind: 'story', beatId: 'ch06.star' },
-    { kind: 'facts', factIds: ['ch06.fact.white-dwarf', 'ch06.fact.black-hole', 'ch06.fact.tachyon'] },
+    {
+      kind: 'facts',
+      factIds: ['ch06.fact.white-dwarf', 'ch06.fact.black-hole', 'ch06.fact.tachyon'],
+    },
     { kind: 'minigame', miniGameId: 'ch06.game' },
   ],
   beats: [
@@ -55,12 +61,12 @@ export const ch06: Chapter = {
         {
           id: 'ch06.star.2',
           speaker: 'narrator',
-          text: 'A star like this one swells up, then slowly shrinks into a small, glowing white dwarf.',
+          text: 'A star like this one swells up, then puffs off its outer layers and leaves a small, glowing white dwarf.',
         },
         {
           id: 'ch06.star.3',
           speaker: 'narrator',
-          text: 'Far away, Tachyon saw a much bigger star explode. What was left collapsed into a black hole. Its pull was so strong that not even light could get out.',
+          text: 'Far away, Tachyon saw a much bigger star explode. What was left collapsed into a black hole. Its pull was so strong that past its edge, the event horizon, not even light could get out.',
         },
         {
           id: 'ch06.star.4',
@@ -71,6 +77,12 @@ export const ch06: Chapter = {
     },
   ],
   facts: [
+    {
+      id: 'ch06.fact.donum',
+      title: 'Is Donum real?',
+      body: 'Donum is a made-up planet. So far, Earth is the only place where we know life exists.',
+      tag: 'what-if',
+    },
     {
       id: 'ch06.fact.photosynthesis',
       title: 'Light into food',
@@ -98,14 +110,15 @@ export const ch06: Chapter = {
     {
       id: 'ch06.fact.tachyon',
       title: 'Could a tachyon escape?',
-      body: 'Tachyons are an idea from stories and from maths. Nobody has ever found one, and nothing we know of goes faster than light. Tachyon escaping a black hole is a what-if.',
+      body: 'Tachyons are an idea from stories and from maths. Nobody has ever found one, and as far as we know, nothing can travel faster than light. Tachyon escaping a black hole is a what-if.',
       tag: 'what-if',
     },
   ],
   miniGame: {
     id: 'ch06.game',
     family: 'timing-ring',
-    mission: "Help Tachyon swing away before he reaches the black hole's horizon, the edge of no return.",
+    mission:
+      "Help Tachyon swing away before he reaches the black hole's horizon, the edge of no return.",
     howToPlay:
       'Tachyon circles on an oval path. When he is as far out as he goes, tap to swing free.',
     hint: 'Wait till Tachyon is as far out as he goes, then tap. You can try again as often as you like.',

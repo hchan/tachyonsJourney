@@ -63,6 +63,8 @@ Review status: `science-fact-checker` verdict is **pending** (not yet run on the
 | SN-035 | 12 | The universe has a "phase transition" with "strings" like ice crystals | what-if | Cosmic strings are hypothetical and never seen. A vacuum phase transition is speculation. | Theoretical physics review | 2026-11-30 |
 | SN-036 | 12 | A wormhole leads to another universe | what-if | Wormholes are solutions on paper. None has been seen. Other universes are speculation. | Theoretical physics review | 2026-11-30 |
 | SN-037 | 12 | "Many centillion years later" | what-if | A centillion is 10^303 (short scale). Story timescale, longer than any physics forecast. | Story | 2026-11-30 |
+| SN-038 | 03 | Garry's star is a younger Sun-like star, not "the first star" | established | The first stars lived only millions of years and had no heavy elements, so no planets. Garry's star formed billions of years later. Wording fixed in T-0143. | Astrophysics textbook | 2026-12-01 |
+| SN-039 | 06 | Donum is a planet with plants and life | what-if | Donum is made up. Earth is the only place we know has life. Fact added in T-0143. | Story | 2026-12-01 |
 
 ## Open items
 

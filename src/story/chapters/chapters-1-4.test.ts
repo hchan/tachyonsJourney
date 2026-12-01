@@ -41,6 +41,31 @@ describe('tachyons', () => {
   });
 });
 
+describe('science fixes (T-0143)', () => {
+  it("ch03 and ch04 call Garry's star a younger star, not the first star", () => {
+    for (const c of [ch03, ch04]) {
+      expect(c.era.toLowerCase()).not.toContain('first star');
+      expect(c.era).toContain('younger star');
+    }
+  });
+
+  it('ch01 tags the singularity best-idea and the Planck unknown established', () => {
+    expect(ch01.facts.find((f) => f.id === 'ch01.fact.singularity')?.tag).toBe('best-idea');
+    expect(ch01.facts.find((f) => f.id === 'ch01.fact.planck-unknown')?.tag).toBe('established');
+    expect(ch01.era).toBe('The very start of the universe');
+  });
+
+  it('ch01 hedges faster-than-light travel', () => {
+    const f = ch01.facts.find((x) => x.id === 'ch01.fact.tachyon');
+    expect(f?.body).toContain('As far as we know, nothing can travel faster than light');
+  });
+
+  it('ch02 says hydrogen and ch04 says the energy got shared out', () => {
+    expect(JSON.stringify(ch02)).toContain('hydrogen atoms, and we');
+    expect(JSON.stringify(ch04)).toContain('His energy got shared out along the way.');
+  });
+});
+
 describe('speaker ids', () => {
   it('are lowercase kebab ids from the known set', () => {
     const ids = new Set([

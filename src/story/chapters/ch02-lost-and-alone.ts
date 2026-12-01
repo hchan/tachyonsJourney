@@ -37,7 +37,11 @@ export const ch02: Chapter = {
         { id: 'ch02.wedding.2', speaker: 'helen', text: 'Yipeeee!' },
         { id: 'ch02.wedding.3', speaker: 'tachyon', text: '??' },
         { id: 'ch02.wedding.4', speaker: 'tachyon', text: 'Where are you going?' },
-        { id: 'ch02.wedding.5', speaker: 'harry-and-helen', text: "We're getting married!" },
+        {
+          id: 'ch02.wedding.5',
+          speaker: 'harry-and-helen',
+          text: "We're two hydrogen atoms, and we're getting married!",
+        },
         { id: 'ch02.wedding.6', speaker: 'tachyon', text: "Oh, congrats! I'm so happy for you." },
         {
           id: 'ch02.wedding.7',

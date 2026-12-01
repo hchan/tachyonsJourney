@@ -2,7 +2,7 @@
 id: T-0143
 title: Science and wording fixes, chapters 1-6
 kind: content
-status: ready
+status: done
 chapter: ch01-ch06
 parent: none
 size: M

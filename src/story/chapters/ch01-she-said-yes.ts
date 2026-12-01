@@ -5,7 +5,7 @@ export const ch01: Chapter = {
   id: 'ch01-she-said-yes',
   title: 'She Said Yes',
   status: 'draft',
-  era: 'One Planck time after the Big Bang',
+  era: 'The very start of the universe',
   scienceTopics: ['Big Bang', 'Singularity', 'Tachyons (what-if)'],
   steps: [
     { kind: 'setpiece', setpieceId: 'bigbang' },
@@ -15,6 +15,7 @@ export const ch01: Chapter = {
       kind: 'facts',
       factIds: [
         'ch01.fact.big-bang',
+        'ch01.fact.singularity',
         'ch01.fact.planck',
         'ch01.fact.planck-unknown',
         'ch01.fact.tachyon',
@@ -54,11 +55,6 @@ export const ch01: Chapter = {
           text: 'Yes ... (a bit reluctantly) ... *YES!* (happily, after some thought)',
         },
         {
-          id: 'ch01.spin.3',
-          speaker: 'narrator',
-          text: 'But it was too late, for then it happened ... the Big Bang.',
-        },
-        {
           id: 'ch01.spin.4',
           speaker: 'narrator',
           text: 'Then space itself began to grow. That was the Big Bang. Everything rushed apart, including the Girl Tachyon.',
@@ -74,6 +70,12 @@ export const ch01: Chapter = {
       tag: 'established',
     },
     {
+      id: 'ch01.fact.singularity',
+      title: 'The singularity',
+      body: 'At the very start, the maths we use stops working, so scientists call it a singularity. Nobody knows what it was really like.',
+      tag: 'best-idea',
+    },
+    {
       id: 'ch01.fact.planck',
       title: 'A Planck time',
       body: 'A Planck time is a tiny slice of a second, far shorter than a blink.',
@@ -83,12 +85,12 @@ export const ch01: Chapter = {
       id: 'ch01.fact.planck-unknown',
       title: 'Before the first blink',
       body: 'What happened that early is still unknown.',
-      tag: 'best-idea',
+      tag: 'established',
     },
     {
       id: 'ch01.fact.tachyon',
       title: 'Tachyons',
-      body: 'A tachyon is a made-up particle that has never been found. In stories it always moves faster than light. In this story, Tachyon is a what-if.',
+      body: 'As far as we know, nothing can travel faster than light. A tachyon is an idea from maths, and nobody has ever found one. In this story, Tachyon is a what-if.',
       tag: 'what-if',
     },
   ],
