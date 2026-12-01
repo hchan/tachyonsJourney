@@ -236,3 +236,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The overlay layout now runs once per window resize instead of twice, and one shared helper finds the UI root. (T-0326)
 - Tools: pc-secrets scan checks TJ_GPU_DISTRO (T-0348)
 - QA: real-browser context-loss check (qa context-loss) (T-0349)
+- QA: playthrough bot retries the timing mini-game (T-0350)

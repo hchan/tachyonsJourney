@@ -379,6 +379,12 @@ async function playMini(
       await sleep(3500);
       break;
     case 'mg-timing':
+      // After a miss, taps do nothing until Try again (TimingRingGame.ts).
+      if (retry) {
+        await clickEl(cdp, `^${retry}$`);
+        await sleep(300);
+        break;
+      }
       await press(cdp, ' ');
       await sleep(700);
       break;
