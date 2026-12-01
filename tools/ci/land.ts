@@ -1,0 +1,207 @@
+// Land a batch of builder worktrees on local master, then check once; on red, bisect and revert the first bad merge.
+// Usage: node tools/ci/land.ts <slug> [<slug> ...]      (run from the main checkout, on master, clean tree)
+// Each slug is a worktree under .claude/worktrees/<slug>. Its branch and ticket id (T-NNNN, from the branch name
+// or else the ticket file the branch touches) are resolved, files outside the ticket's `files:` are warned about,
+// and the branch is merged with `merge.ts --ticket T-NNNN --no-check`. Then one check runs (the gate when risk.ts
+// says full). On red the batch's merge commits are bisected in a detached scratch worktree under ~/.scratch/ci/
+// and only the first bad merge is reverted; then the check runs again.
+// Output: one line per ticket, then `check=N`. Exit: 0 green, 1 red or a ticket was not merged, 2 usage.
+// Env: CI_CHECK_CMD and CI_GATE_CMD override the commands (tests); CI_LOG_DIR overrides ~/.scratch/ci.
+// Never pushes, never deletes branches.
+import { spawnSync } from 'node:child_process';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { globsOverlap, parseTicket } from './ticketfiles.ts';
+
+const CHECK = process.env['CI_CHECK_CMD'] ?? 'corepack pnpm check:post-merge';
+const GATE = process.env['CI_GATE_CMD'] ?? 'corepack pnpm gate';
+const MAIN = process.env['CI_MAIN_BRANCH'] ?? 'master';
+const LOG_DIR = process.env['CI_LOG_DIR'] ?? join(homedir(), '.scratch', 'ci');
+const HERE = dirname(import.meta.filename);
+
+function git(cwd: string, ...args: string[]): { status: number; out: string } {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  return { status: r.status ?? 1, out: (r.stdout ?? '').trim() };
+}
+
+/** Run a command in `cwd`, output to a log file; returns the exit status. */
+function run(cmd: string, cwd: string, tag: string): number {
+  mkdirSync(LOG_DIR, { recursive: true });
+  const log = join(LOG_DIR, `land-${tag}-${new Date().toISOString().replace(/[:.]/g, '-')}.log`);
+  const fd = openSync(log, 'w');
+  const status = spawnSync(cmd, { shell: true, cwd, stdio: ['ignore', fd, fd] }).status ?? 1;
+  closeSync(fd);
+  console.error(`${tag}: ${status === 0 ? 'green' : 'RED'} (log ${log})`);
+  return status;
+}
+
+function checkCommand(root: string, base: string): string {
+  const r = spawnSync(process.execPath, [join(HERE, 'risk.ts'), base, 'HEAD'], {
+    cwd: root,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  return r.stdout.trim() === 'full' ? GATE : CHECK;
+}
+
+interface Item {
+  slug: string;
+  branch: string;
+  id: string;
+}
+
+function resolve(root: string, slug: string): Item | string {
+  const wt = join(root, '.claude', 'worktrees', slug);
+  if (!existsSync(wt)) return `no worktree .claude/worktrees/${slug}`;
+  const branch = git(wt, 'branch', '--show-current').out;
+  if (branch === '') return `${slug}: worktree has no branch (detached)`;
+  let id = /^t-?(\d{4})\b/i.exec(branch)?.[1];
+  if (id === undefined) {
+    const names = git(root, 'diff', '--name-only', `${MAIN}...${branch}`).out.split('\n');
+    id = names.map((n) => /^tickets\/T-(\d{4})-/.exec(n)?.[1]).find((x) => x !== undefined);
+  }
+  if (id === undefined) return `${slug}: cannot tell the ticket id from branch ${branch}`;
+  return { slug, branch, id: `T-${id}` };
+}
+
+/** Changed files of the branch that no entry of the ticket's `files:` covers. */
+function outsideFiles(root: string, item: Item): string[] {
+  const tree = git(root, 'ls-tree', '--name-only', item.branch, 'tickets/').out.split('\n');
+  const file = tree.find((p) => p.startsWith(`tickets/${item.id}-`) && p.endsWith('.md'));
+  if (file === undefined) return [];
+  const shown = git(root, 'show', `${item.branch}:${file}`);
+  if (shown.status !== 0) return [];
+  let allowed: string[];
+  try {
+    allowed = parseTicket(shown.out).files;
+  } catch {
+    return [];
+  }
+  const changed = git(root, 'diff', '--name-only', `${MAIN}...${item.branch}`).out.split('\n').filter(Boolean);
+  return changed.filter(
+    (p) => p !== file && !/^tickets\/T-new-[^/]+\.md$/.test(p) && !allowed.some((g) => globsOverlap(p, g)),
+  );
+}
+
+/** Bisect `merges` (oldest first, last known red) in a scratch worktree; returns the index of the first red. */
+function bisect(root: string, base: string, merges: string[], cmd: string): number | 'base-red' {
+  mkdirSync(LOG_DIR, { recursive: true });
+  const dir = join(LOG_DIR, `land-bisect-${process.pid}`);
+  git(root, 'worktree', 'add', '-q', '--detach', dir, base);
+  const nm = join(root, 'node_modules');
+  if (existsSync(nm) && !existsSync(join(dir, 'node_modules'))) symlinkSync(nm, join(dir, 'node_modules'));
+  const red = (sha: string, tag: string): boolean => {
+    git(dir, 'checkout', '-q', '--detach', sha);
+    return run(cmd, dir, tag) !== 0;
+  };
+  try {
+    let lo = 0;
+    let hi = merges.length - 1;
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (red(merges[mid] ?? base, `bisect-${mid}`)) hi = mid;
+      else lo = mid + 1;
+    }
+    if (lo === 0 && red(base, 'bisect-base')) return 'base-red';
+    return lo;
+  } finally {
+    git(root, 'worktree', 'remove', '--force', dir);
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Revert one batch merge. Later merges append CHANGELOG lines next to the reverted one, so a CHANGELOG-only
+ * conflict is resolved by keeping both sides and dropping the reverted ticket's line. Returns false (and aborts)
+ * on any other conflict.
+ */
+function revertMerge(root: string, sha: string, id: string): boolean {
+  const subject = git(root, 'log', '-1', '--format=%s', sha).out;
+  if (git(root, 'revert', '-m', '1', '--no-commit', sha).status !== 0) {
+    const files = git(root, 'diff', '--name-only', '--diff-filter=U').out.split('\n').filter(Boolean);
+    if (files.length === 0 || files.some((f) => f !== 'CHANGELOG.md')) {
+      git(root, 'revert', '--abort');
+      return false;
+    }
+    const path = join(root, 'CHANGELOG.md');
+    const text = readFileSync(path, 'utf8')
+      .split('\n')
+      .filter((l) => !/^(<<<<<<<|=======|>>>>>>>)( |$)/.test(l) && !l.includes(`(${id})`))
+      .join('\n');
+    writeFileSync(path, text);
+    git(root, 'add', 'CHANGELOG.md');
+  }
+  if (git(root, 'commit', '-q', '-m', `Revert "${subject}"`).status !== 0) {
+    git(root, 'revert', '--abort');
+    return false;
+  }
+  return true;
+}
+
+function main(): number {
+  const slugs = process.argv.slice(2);
+  if (slugs.length === 0 || slugs.some((s) => s.startsWith('-'))) {
+    console.error('usage: land.ts <slug> [<slug> ...]');
+    return 2;
+  }
+  const root = git(process.cwd(), 'rev-parse', '--show-toplevel').out;
+  if (root === '' || git(root, 'symbolic-ref', '--short', 'HEAD').out !== MAIN) {
+    console.error(`run from the main checkout, on ${MAIN}`);
+    return 2;
+  }
+  const base = git(root, 'rev-parse', 'HEAD').out;
+  const merges: string[] = [];
+  const ids: string[] = [];
+  let failed = false;
+
+  for (const slug of slugs) {
+    const item = resolve(root, slug);
+    if (typeof item === 'string') {
+      console.log(`${slug} skipped: ${item}`);
+      failed = true;
+      continue;
+    }
+    for (const p of outsideFiles(root, item)) console.log(`${item.id} warn: ${p} is outside the ticket's files`);
+    const r = spawnSync(
+      process.execPath,
+      [join(HERE, 'merge.ts'), item.branch, '--ticket', item.id, '--no-check', '--subject', `Merge ${item.slug} (${item.id})`],
+      { cwd: root, encoding: 'utf8', env: process.env },
+    );
+    if (r.status !== 0) {
+      const why = (r.stderr ?? '').trim().split('\n').pop() ?? '';
+      console.log(`${item.id} skipped: merge.ts exit ${r.status}${why === '' ? '' : ` (${why})`}`);
+      failed = true;
+      continue;
+    }
+    const sha = git(root, 'rev-parse', 'HEAD').out;
+    merges.push(sha);
+    ids.push(item.id);
+    console.log(`${item.id} merged ${sha.slice(0, 7)}`);
+  }
+
+  if (merges.length === 0) {
+    console.log('check=skipped (nothing merged)');
+    return 1;
+  }
+
+  const cmd = checkCommand(root, base);
+  let code = run(cmd, root, 'check');
+  if (code !== 0) {
+    const bad = bisect(root, base, merges, cmd);
+    if (bad === 'base-red') {
+      console.log(`${MAIN} was already red before the batch: nothing reverted`);
+    } else {
+      if (!revertMerge(root, merges[bad] ?? 'HEAD', ids[bad] ?? '')) {
+        console.log(`${ids[bad]} is the first bad merge but the revert conflicted: not reverted`);
+      } else {
+        console.log(`${ids[bad]} reverted (first bad merge)`);
+        code = run(cmd, root, 'recheck');
+      }
+    }
+  }
+  console.log(`check=${code}`);
+  return code === 0 && !failed ? 0 : 1;
+}
+
+process.exit(main());
