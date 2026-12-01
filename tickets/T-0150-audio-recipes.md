@@ -2,7 +2,7 @@
 id: T-0150
 title: Pure audio recipes, mix maths and MASTER_CAP
 kind: feature
-status: review
+status: done
 chapter: none
 parent: none
 size: S
