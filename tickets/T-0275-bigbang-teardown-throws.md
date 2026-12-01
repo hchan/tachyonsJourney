@@ -2,7 +2,7 @@
 id: T-0275
 title: BigBangScene.teardown throws on shutdown, the chapter 1 story never starts
 kind: bug
-status: in-progress
+status: done
 chapter: ch01
 size: S
 model: sonnet
