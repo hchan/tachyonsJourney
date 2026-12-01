@@ -22,6 +22,7 @@ describe('ch11 science', () => {
   it('gives the 5/27/68 shares and keeps fate claims as best-idea', () => {
     const shares = ch11.facts.find((f) => f.id === 'ch11.fact.shares');
     expect(shares?.body).toMatch(/5%.*27%.*68%/);
+    expect(shares?.tag).toBe('established');
     expect(ch11.facts.find((f) => f.id === 'ch11.fact.fate')?.tag).toBe('best-idea');
   });
 });
@@ -32,5 +33,7 @@ describe('ch12 ending', () => {
     const text = ch12.beats.flatMap((b) => b.lines.map((l) => l.text)).join(' ');
     expect(text).toContain('Terry');
     expect(text).toContain('wormhole');
+    expect(ch12.facts.find((f) => f.id === 'ch12.fact.phase-again')?.tag).toBe('what-if');
+    expect(text).not.toContain('centre');
   });
 });

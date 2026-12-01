@@ -5,11 +5,11 @@ export const ch12: Chapter = {
   id: 'ch12-you-found-me',
   title: 'You Found Me',
   status: 'draft',
-  era: 'Many centillion years later',
+  era: 'An unimaginably long time later',
   scienceTopics: ['Phase transition', 'Cosmic strings', 'Wormholes', 'Fate of the universe'],
   steps: [
     { kind: 'story', beatId: 'ch12.intro' },
-    { kind: 'facts', factIds: ['ch12.fact.phase', 'ch12.fact.strings'] },
+    { kind: 'facts', factIds: ['ch12.fact.phase', 'ch12.fact.phase-again', 'ch12.fact.strings'] },
     { kind: 'story', beatId: 'ch12.string' },
     { kind: 'minigame', miniGameId: 'ch12.game' },
     { kind: 'story', beatId: 'ch12.reunion' },
@@ -32,7 +32,7 @@ export const ch12: Chapter = {
         {
           id: 'ch12.intro.3',
           speaker: 'tachyon',
-          text: 'It is so quiet out here. I wonder if anyone is still out there.',
+          text: "It's so quiet out here. I wonder if anyone is still out there.",
         },
         {
           id: 'ch12.intro.4',
@@ -52,7 +52,7 @@ export const ch12: Chapter = {
         {
           id: 'ch12.string.2',
           speaker: 'tachyon',
-          text: 'Let me try something. I will give this string a little tug.',
+          text: "Let me try something. I'll give this string a little tug.",
         },
         {
           id: 'ch12.string.3',
@@ -62,7 +62,7 @@ export const ch12: Chapter = {
         {
           id: 'ch12.string.4',
           speaker: 'tachyon',
-          text: 'Someone is answering me! I am going to follow it.',
+          text: "Someone is answering me! I'm going to follow it!",
         },
         {
           id: 'ch12.string.5',
@@ -88,7 +88,7 @@ export const ch12: Chapter = {
         {
           id: 'ch12.reunion.4',
           speaker: 'girl-tachyon',
-          text: 'Me too. Where have you been?',
+          text: 'Me neither! Where have you been?',
         },
         {
           id: 'ch12.reunion.5',
@@ -108,7 +108,7 @@ export const ch12: Chapter = {
         {
           id: 'ch12.reunion.8',
           speaker: 'girl-tachyon',
-          text: 'We are at the centre, where it all began!',
+          text: 'We are where all the strings meet!',
         },
         {
           id: 'ch12.reunion.9',
@@ -131,7 +131,7 @@ export const ch12: Chapter = {
           speaker: 'girl-tachyon',
           text: 'To another universe, of course. Want to come with me?',
         },
-        { id: 'ch12.reunion.14', speaker: 'tachyon', text: 'Yes. YES!' },
+        { id: 'ch12.reunion.14', speaker: 'tachyon', text: 'Yes ... YES!' },
         {
           id: 'ch12.reunion.15',
           speaker: 'girl-tachyon',
@@ -145,9 +145,9 @@ export const ch12: Chapter = {
         {
           id: 'ch12.reunion.17',
           speaker: 'tera',
-          text: 'By the way, my name is Tera. What is yours?',
+          text: "By the way, my name is Tera. What's yours?",
         },
-        { id: 'ch12.reunion.18', speaker: 'tachyon', text: 'I do not have one.' },
+        { id: 'ch12.reunion.18', speaker: 'tachyon', text: "I don't have one ..." },
         {
           id: 'ch12.reunion.19',
           speaker: 'tera',
@@ -165,8 +165,14 @@ export const ch12: Chapter = {
     {
       id: 'ch12.fact.phase',
       title: 'Phase transitions',
-      body: 'When water freezes, it changes from liquid to ice. That is a phase transition. Some scientists think the early universe went through changes like this. Whether it happens again, far in the future, is only an idea.',
+      body: 'When water freezes, it changes from liquid to ice. That is a phase transition. Some scientists think the early universe went through changes like this.',
       tag: 'best-idea',
+    },
+    {
+      id: 'ch12.fact.phase-again',
+      title: 'Could it happen again?',
+      body: 'The universe changing again, far in the future, is only a what-if.',
+      tag: 'what-if',
     },
     {
       id: 'ch12.fact.strings',
@@ -177,7 +183,7 @@ export const ch12: Chapter = {
     {
       id: 'ch12.fact.wormhole',
       title: 'Wormholes',
-      body: 'A wormhole would be a shortcut through space. It is a solution that fits in the maths of Einstein’s theory, but nobody has ever seen one. Whether other universes exist is an open question.',
+      body: "A wormhole would be a shortcut through space. It is a solution that fits in the maths of Einstein's theory, but nobody has ever seen one. Whether other universes exist is an open question.",
       tag: 'what-if',
     },
     {
