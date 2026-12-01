@@ -6,7 +6,14 @@ vi.mock('phaser', () => ({
     Scene: class {},
     Scenes: { Events: { SHUTDOWN: 'shutdown' } },
     Cameras: { Scene2D: { Events: { FADE_OUT_COMPLETE: 'camerafadeoutcomplete' } } },
-    Math: { Vector2: class { constructor(public x: number, public y: number) {} } },
+    Math: {
+      Vector2: class {
+        constructor(
+          public x: number,
+          public y: number,
+        ) {}
+      },
+    },
   },
 }));
 const uiRoot = vi.hoisted(() => ({ el: undefined as unknown }));
@@ -48,15 +55,40 @@ function fakeEl(): Record<string, unknown> {
 function build(reduced: boolean) {
   uiRoot.el = { append: vi.fn() };
   const els: Record<string, unknown>[] = [];
-  vi.stubGlobal('document', { createElement: () => { const e = fakeEl(); els.push(e); return e; } });
+  vi.stubGlobal('document', {
+    createElement: () => {
+      const e = fakeEl();
+      els.push(e);
+      return e;
+    },
+  });
   const g: Record<string, unknown> = {};
-  for (const k of ['setDepth', 'clear', 'lineStyle', 'beginPath', 'arc', 'strokePath', 'fillStyle', 'moveTo', 'lineTo', 'closePath', 'fillPath']) g[k] = () => g;
+  for (const k of [
+    'setDepth',
+    'clear',
+    'lineStyle',
+    'beginPath',
+    'arc',
+    'strokePath',
+    'fillStyle',
+    'moveTo',
+    'lineTo',
+    'closePath',
+    'fillPath',
+  ])
+    g[k] = () => g;
   g['destroy'] = vi.fn();
   const rect: Record<string, unknown> = {};
   const alphas: number[] = [];
   rect['setDepth'] = () => rect;
   rect['setAlpha'] = (a: number) => (alphas.push(a), rect);
-  const cam = { setBackgroundColor: vi.fn(), off: vi.fn(), once: vi.fn(), resetFX: vi.fn(), fadeOut: vi.fn() };
+  const cam = {
+    setBackgroundColor: vi.fn(),
+    off: vi.fn(),
+    once: vi.fn(),
+    resetFX: vi.fn(),
+    fadeOut: vi.fn(),
+  };
   const tweens = { killAll: vi.fn() };
   const time = { removeAllEvents: vi.fn() };
   const scene = new m.WormholeScene() as unknown as Record<string, unknown> & {
@@ -73,7 +105,10 @@ function build(reduced: boolean) {
     tweens,
     time,
     registry: { get: () => reduced },
-    events: { once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)), emit: vi.fn() },
+    events: {
+      once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
+      emit: vi.fn(),
+    },
   });
   return { scene, els, g, cam, tweens, time, alphas, shutdown: () => shutdown?.() };
 }
@@ -101,7 +136,7 @@ describe('WormholeScene', () => {
     t.scene.update(0, m.WORMHOLE_END_MS + 1);
     expect(t.cam.fadeOut).toHaveBeenCalledTimes(1);
     expect(onDone).not.toHaveBeenCalled();
-    (t.cam.once.mock.calls[0]?.[1] as (() => void)).call(t.scene);
+    (t.cam.once.mock.calls[0]?.[1] as () => void).call(t.scene);
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
@@ -122,7 +157,10 @@ describe('WormholeScene', () => {
     const t = build(false);
     t.scene.init({});
     t.scene.create();
-    const skip = t.els[1] as { addEventListener: { mock: { calls: unknown[][] } }; removeEventListener: { mock: { calls: unknown[][] } } };
+    const skip = t.els[1] as {
+      addEventListener: { mock: { calls: unknown[][] } };
+      removeEventListener: { mock: { calls: unknown[][] } };
+    };
     const added = skip.addEventListener.mock.calls[0];
     t.shutdown();
     expect(skip.removeEventListener.mock.calls[0]).toEqual(added);

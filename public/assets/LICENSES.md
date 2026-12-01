@@ -10,11 +10,5 @@ Status: `unknown`, `owner-made-unconfirmed` (presumed owner's own work, not conf
 | `img/spritemap/tachyonScreaming.png` | legacy/android/assets/img/spritemap; made from gimp/sprites/tachyonScreaming.xcf | presumed owner | none recorded | owner-made-unconfirmed |
 | `img/redBall.png` | legacy/android/assets/img; made from gimp/redBall.xcf | presumed owner | none recorded | owner-made-unconfirmed |
 | `img/blueBall.png` | legacy/android/assets/img; made from gimp/blueBall.xcf | presumed owner | none recorded | owner-made-unconfirmed |
-| `effects/particle.png` | legacy/android/assets/effects; may be a libGDX ParticleEditor sample | unknown | none recorded | unknown |
-| `music/loving-everything-i-find.mp3` | legacy "Loving Everything I Find.mp3" (renamed); ID3 says Freeplaymusic, artist Adam Michaels | Adam Michaels (per tag) | none recorded | UNKNOWN |
-| `sound/explosion.mp3` | legacy/android/assets/sound; no provenance | unknown | none recorded | unknown |
-| `sound/mediumExplosion.ogg` | legacy/android/assets/sound; no provenance | unknown | none recorded | unknown |
-| `sound/tachyonScreaming.ogg` | legacy/android/assets/sound; no provenance, may be a recording of the owner | unknown | none recorded | unknown |
-| `fonts/STONB___.TTF` | legacy/android/assets/fonts; embedded name "Stoney Billy", Fontographer 2001, copyright string truncated ("Font...licious Fonts") | unverified | none embedded | UNKNOWN |
 | `fonts/Tangerine_Regular.ttf` | legacy/android/assets/fonts; name table "Copyright (c) 2010 by Toshi Omagari" | Toshi Omagari | expected OFL-1.1 upstream, not proven in file | unknown |
 | `fonts/Tangerine_Bold.ttf` | legacy/android/assets/fonts; name table "Copyright (c) 2010 by Toshi Omagari" | Toshi Omagari | expected OFL-1.1 upstream, not proven in file | unknown |

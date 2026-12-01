@@ -11,6 +11,7 @@ import {
 } from '../../../core/fusion';
 import type { MiniGameInit, MiniGameResult } from '../../../story/types';
 import { IMAGES } from '../../assets';
+import { ensureParticleTexture } from '../../ui/particleTexture';
 import { Hydrogen } from '../../actors/Hydrogen';
 import { MiniGameScene, type MiniGameSceneData } from '../MiniGameScene';
 
@@ -64,7 +65,7 @@ export class FusionGame extends MiniGameScene {
     // Normally Preload has loaded these; standalone runs load them here.
     if (!this.textures.exists('redBall')) this.load.image('redBall', IMAGES.redBall);
     if (!this.textures.exists('blueBall')) this.load.image('blueBall', IMAGES.blueBall);
-    if (!this.textures.exists('particle')) this.load.image('particle', IMAGES.particle);
+    ensureParticleTexture(this);
   }
 
   protected build(): void {
@@ -120,7 +121,9 @@ export class FusionGame extends MiniGameScene {
       this.burst();
       this.actors.harry.setHidden(true);
       this.actors.helen.setHidden(true);
-      this.say('Fusion! Harry and Helen joined into heavy hydrogen and let out a burst of energy. A few more joins after this one make helium.');
+      this.say(
+        'Fusion! Harry and Helen joined into heavy hydrogen and let out a burst of energy. A few more joins after this one make helium.',
+      );
       this.win();
       return;
     }

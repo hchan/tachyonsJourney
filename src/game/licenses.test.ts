@@ -17,7 +17,13 @@ const files = listFiles(root)
   .filter((f) => f !== 'LICENSES.md');
 
 const rows = parseLicences(readFileSync(join(root, 'LICENSES.md'), 'utf8'));
-const ALLOWED = ['unknown', 'owner-made-unconfirmed', 'ai-generated-unreviewed', 'reviewed', 'cleared'];
+const ALLOWED = [
+  'unknown',
+  'owner-made-unconfirmed',
+  'ai-generated-unreviewed',
+  'reviewed',
+  'cleared',
+];
 const provenance = join(import.meta.dirname, '../../art/provenance');
 
 describe('asset licences', () => {
@@ -30,11 +36,19 @@ describe('asset licences', () => {
     expect(rows.map((r) => r.file).filter((f) => !files.includes(f))).toEqual([]);
   });
 
-  it('lists the UNKNOWN rows (music and Stoney Billy must be among them)', () => {
+  it('lists the UNKNOWN rows, and none is a dropped or replaced file (T-0092)', () => {
     const unknown = rows.filter((r) => r.status.toLowerCase() === 'unknown').map((r) => r.file);
     console.warn(`UNKNOWN licence rows (${unknown.length}):\n${unknown.join('\n')}`);
-    expect(unknown).toContain('music/loving-everything-i-find.mp3');
-    expect(unknown).toContain('fonts/STONB___.TTF');
+    const dropped = [
+      'music/loving-everything-i-find.mp3',
+      'fonts/STONB___.TTF',
+      'sound/explosion.mp3',
+      'sound/mediumExplosion.ogg',
+      'sound/tachyonScreaming.ogg',
+      'effects/particle.png',
+    ];
+    expect(rows.filter((r) => dropped.includes(r.file))).toEqual([]);
+    expect(files.filter((f) => dropped.includes(f))).toEqual([]);
   });
 
   it('manifest paths all exist and have rows', () => {
@@ -47,13 +61,17 @@ describe('asset licences', () => {
   });
 
   it('every row has an allowed status', () => {
-    expect(rows.filter((r) => !ALLOWED.includes(r.status.toLowerCase())).map((r) => r.file)).toEqual([]);
+    expect(
+      rows.filter((r) => !ALLOWED.includes(r.status.toLowerCase())).map((r) => r.file),
+    ).toEqual([]);
   });
 
   it('every 3d/ row has a prompt id and a provenance file', () => {
     const bad = rows
       .filter((r) => r.file.startsWith('3d/'))
-      .filter((r) => !/\bprompt\s+\S+/i.test(r.source) || !existsSync(join(provenance, `${r.file}.json`)));
+      .filter(
+        (r) => !/\bprompt\s+\S+/i.test(r.source) || !existsSync(join(provenance, `${r.file}.json`)),
+      );
     expect(bad.map((r) => r.file)).toEqual([]);
   });
 });

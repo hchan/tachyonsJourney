@@ -46,7 +46,8 @@ class FakeEl {
     this.listeners.get(t)?.delete(f);
   }
   dispatch(t: string, e: object = {}): void {
-    for (const f of [...(this.listeners.get(t) ?? [])]) f({ preventDefault() {}, stopPropagation() {}, ...e });
+    for (const f of [...(this.listeners.get(t) ?? [])])
+      f({ preventDefault() {}, stopPropagation() {}, ...e });
   }
   focus(): void {
     this.doc.activeElement = this;
@@ -70,9 +71,19 @@ class FakeDoc extends FakeEl {
   }
 }
 
-const rows = parseLicences(
-  readFileSync(join(import.meta.dirname, '../../../public/assets/LICENSES.md'), 'utf8'),
-);
+// The real file has no UNKNOWN row now (T-0092), so one fixture row keeps that display path covered.
+const rows = [
+  ...parseLicences(
+    readFileSync(join(import.meta.dirname, '../../../public/assets/LICENSES.md'), 'utf8'),
+  ),
+  {
+    file: 'x/unknown.bin',
+    source: 'fixture',
+    author: 'nobody',
+    licence: 'none',
+    status: 'UNKNOWN',
+  },
+];
 
 function setup() {
   const doc = new FakeDoc();
@@ -80,7 +91,10 @@ function setup() {
   const opener = doc.createElement('button');
   opener.focus();
   const onClose = vi.fn();
-  const h = openCreditsPanel(doc as unknown as Document, host as unknown as HTMLElement, { rows, onClose });
+  const h = openCreditsPanel(doc as unknown as Document, host as unknown as HTMLElement, {
+    rows,
+    onClose,
+  });
   const root = h.root as unknown as FakeEl;
   return { doc, host, opener, onClose, h, root };
 }
@@ -113,7 +127,9 @@ describe('openCreditsPanel', () => {
 
   it('shows the kind intro and still flags every uncleared row', () => {
     const { root } = setup();
-    expect(root.textContent).toContain('Who made each picture, sound and font. A few say "Not cleared": we are still checking those.');
+    expect(root.textContent).toContain(
+      'Who made each picture, sound and font. A few say "Not cleared": we are still checking those.',
+    );
     const uncleared = root.all().filter((e) => e.tag === 'li' && e.textContent.includes('UNKNOWN'));
     expect(uncleared.length).toBeGreaterThan(0);
     for (const li of uncleared) expect(li.textContent).toContain('(Not cleared)');

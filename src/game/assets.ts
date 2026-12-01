@@ -4,10 +4,10 @@
  * Frame sizes are measured from the PNG dimensions (strips are 400x400 frames).
  */
 
-export const IMAGE_KEYS = ['redBall', 'blueBall', 'particle'] as const;
+export const IMAGE_KEYS = ['redBall', 'blueBall'] as const;
 export const SPRITESHEET_KEYS = ['tachyonWatching', 'tachyonScreaming'] as const;
-export const AUDIO_KEYS = ['music', 'explosion', 'mediumExplosion', 'tachyonScreaming'] as const;
-export const FONT_KEYS = ['stoneyBilly', 'tangerineRegular', 'tangerineBold'] as const;
+export const AUDIO_KEYS = [] as const;
+export const FONT_KEYS = ['tangerineRegular', 'tangerineBold'] as const;
 
 export type ImageKey = (typeof IMAGE_KEYS)[number];
 export type SpritesheetKey = (typeof SPRITESHEET_KEYS)[number];
@@ -17,7 +17,6 @@ export type FontKey = (typeof FONT_KEYS)[number];
 export const IMAGES: Record<ImageKey, string> = {
   redBall: 'assets/img/redBall.png',
   blueBall: 'assets/img/blueBall.png',
-  particle: 'assets/effects/particle.png',
 };
 
 export interface SpritesheetAsset {
@@ -42,15 +41,10 @@ export const SPRITESHEETS: Record<SpritesheetKey, SpritesheetAsset> = {
   },
 };
 
-export const AUDIO: Record<AudioKey, string> = {
-  music: 'assets/music/loving-everything-i-find.mp3',
-  explosion: 'assets/sound/explosion.mp3',
-  mediumExplosion: 'assets/sound/mediumExplosion.ogg',
-  tachyonScreaming: 'assets/sound/tachyonScreaming.ogg',
-};
+/** No audio files ship: sound is made in code (src/core/audio). Dropped unlicensed files: T-0092. */
+export const AUDIO: Readonly<Record<string, string>> = {};
 
 export const FONTS: Record<FontKey, string> = {
-  stoneyBilly: 'assets/fonts/STONB___.TTF',
   tangerineRegular: 'assets/fonts/Tangerine_Regular.ttf',
   tangerineBold: 'assets/fonts/Tangerine_Bold.ttf',
 };

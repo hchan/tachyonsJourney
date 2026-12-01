@@ -12,6 +12,8 @@ import { cueIdForBeat } from '../../../core/audio/bigbangCue';
 import { timeline } from '../../../core/timeline';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
+import { displayFontStack } from '../../ui/fonts';
+import { ensureParticleTexture } from '../../ui/particleTexture';
 import { uiRootFor } from '../../ui/uiRoot';
 import { SceneKey } from '../keys';
 
@@ -77,7 +79,12 @@ export class BigBangScene extends Phaser.Scene {
     this.reduced = this.readReducedMotion();
 
     const { width, height } = this.scale;
-    this.refs = { events: this.game.events, cam: this.cameras.main, tweens: this.tweens, time: this.time };
+    this.refs = {
+      events: this.game.events,
+      cam: this.cameras.main,
+      tweens: this.tweens,
+      time: this.time,
+    };
     this.cameras.main.setBackgroundColor(0x000000);
     this.flashOverlay = this.add
       .rectangle(width / 2, height / 2, width, height, FLASH_COLOUR, 0)
@@ -130,15 +137,20 @@ export class BigBangScene extends Phaser.Scene {
 
   private bang(): void {
     if (canFlash(this.flashStarts, this.elapsedMs)) this.flashStarts.push(this.elapsedMs);
-    // Particles are skipped in reduced motion or when the texture is missing: the soft overlay fade carries the moment.
-    if (!this.reduced && this.textures.exists('particle')) {
-      this.burst = this.add.particles(DESIGN_WIDTH / 2, DESIGN_HEIGHT / 2, 'particle', {
-        speed: { min: 40, max: 320 },
-        lifespan: 4000,
-        scale: { start: 0.6, end: 0 },
-        alpha: { start: 0.9, end: 0 },
-        emitting: false,
-      });
+    // Particles are skipped in reduced motion: the soft overlay fade carries the moment.
+    if (!this.reduced) {
+      this.burst = this.add.particles(
+        DESIGN_WIDTH / 2,
+        DESIGN_HEIGHT / 2,
+        ensureParticleTexture(this),
+        {
+          speed: { min: 40, max: 320 },
+          lifespan: 4000,
+          scale: { start: 0.6, end: 0 },
+          alpha: { start: 0.9, end: 0 },
+          emitting: false,
+        },
+      );
       this.burst.explode(60);
     }
   }
@@ -187,7 +199,7 @@ export class BigBangScene extends Phaser.Scene {
       bottom: '12%',
       textAlign: 'center',
       color: '#ffe84a',
-      fontFamily: "stoneyBilly, 'Trebuchet MS', sans-serif",
+      fontFamily: displayFontStack(),
       fontSize: uiFont(2.5),
       pointerEvents: 'none',
       opacity: '0',

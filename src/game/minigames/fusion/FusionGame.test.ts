@@ -11,7 +11,15 @@ const actorsMade: Actor[] = [];
 vi.mock('../../actors/Hydrogen', () => ({
   Hydrogen: class {
     destroyed = false;
-    constructor(_s: unknown, _a: unknown, _b: unknown, _t: unknown, _m: unknown, _r: unknown, onTap: () => void) {
+    constructor(
+      _s: unknown,
+      _a: unknown,
+      _b: unknown,
+      _t: unknown,
+      _m: unknown,
+      _r: unknown,
+      onTap: () => void,
+    ) {
       actorsMade.push(Object.assign(this, { tap: onTap }));
     }
     launch(): void {}
@@ -30,7 +38,13 @@ const { FusionGame, FUSION_SCENE_KEY } = await import('./FusionGame');
 
 const init: MiniGameInit = {
   chapterId: 'ch02-lost-and-alone',
-  spec: { id: 'fusion', family: 'tap-sync', mission: 'm', howToPlay: 'Tap both', hint: 'Harry first' },
+  spec: {
+    id: 'fusion',
+    family: 'tap-sync',
+    mission: 'm',
+    howToPlay: 'Tap both',
+    hint: 'Harry first',
+  },
   difficulty: 'normal',
   reducedMotion: false,
   seed: 1,

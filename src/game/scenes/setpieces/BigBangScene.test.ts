@@ -11,7 +11,8 @@ vi.mock('phaser', () => ({
 const uiRoot = vi.hoisted(() => ({ el: undefined as unknown }));
 vi.mock('../../ui/uiRoot', () => ({ uiRootFor: () => ({ el: uiRoot.el }) }));
 
-const { END_FADE_MS, END_FADE_REDUCED_MS, endFadeMs, BigBangScene } = await import('./BigBangScene');
+const { END_FADE_MS, END_FADE_REDUCED_MS, endFadeMs, BigBangScene } =
+  await import('./BigBangScene');
 
 describe('BigBangScene end fade', () => {
   it('fades for at least 300 ms, longer when motion is allowed', () => {
@@ -40,7 +41,12 @@ describe('BigBangScene end fade', () => {
 });
 
 function fakeEl(): Record<string, unknown> {
-  const el: Record<string, unknown> = { style: {}, removed: 0, setAttribute: vi.fn(), addEventListener: vi.fn() };
+  const el: Record<string, unknown> = {
+    style: {},
+    removed: 0,
+    setAttribute: vi.fn(),
+    addEventListener: vi.fn(),
+  };
   el['remove'] = () => {
     (el['removed'] as number) += 1;
   };
@@ -56,7 +62,13 @@ describe('BigBangScene teardown (T-0275)', () => {
     chain['setDepth'] = () => chain;
     chain['setVisible'] = () => chain;
     chain['setAlpha'] = () => chain;
-    const cam = { setBackgroundColor: vi.fn(), off: vi.fn(), once: vi.fn(), resetFX: vi.fn(), fadeOut: vi.fn() };
+    const cam = {
+      setBackgroundColor: vi.fn(),
+      off: vi.fn(),
+      once: vi.fn(),
+      resetFX: vi.fn(),
+      fadeOut: vi.fn(),
+    };
     const gameEvents = { emit: vi.fn() };
     const tweens = { killAll: vi.fn() };
     const time = { removeAllEvents: vi.fn() };
@@ -101,8 +113,22 @@ describe('BigBangScene sound cues (T-0154)', () => {
     uiRoot.el = { append: vi.fn() };
     vi.stubGlobal('document', { createElement: () => fakeEl() });
     const chain: Record<string, unknown> = {};
-    for (const k of ['setDepth', 'setVisible', 'setAlpha', 'setDisplaySize', 'setAngle', 'setFrame']) chain[k] = () => chain;
-    const cam = { setBackgroundColor: vi.fn(), off: vi.fn(), once: vi.fn(), resetFX: vi.fn(), fadeOut: vi.fn() };
+    for (const k of [
+      'setDepth',
+      'setVisible',
+      'setAlpha',
+      'setDisplaySize',
+      'setAngle',
+      'setFrame',
+    ])
+      chain[k] = () => chain;
+    const cam = {
+      setBackgroundColor: vi.fn(),
+      off: vi.fn(),
+      once: vi.fn(),
+      resetFX: vi.fn(),
+      fadeOut: vi.fn(),
+    };
     const emit = vi.fn();
     const particles = vi.fn(() => ({ explode: vi.fn(), destroy: vi.fn() }));
     const image = vi.fn(() => chain);
@@ -118,11 +144,22 @@ describe('BigBangScene sound cues (T-0154)', () => {
       cameras: { main: cam },
       add: { rectangle: () => chain, image, particles },
       textures: { exists: () => present },
+      make: {
+        graphics: () => ({
+          fillStyle: vi.fn(),
+          fillCircle: vi.fn(),
+          generateTexture: vi.fn(),
+          destroy: vi.fn(),
+        }),
+      },
       game: { events: { emit } },
       tweens: { killAll: vi.fn() },
       time: { removeAllEvents: vi.fn() },
       registry: { get: () => false },
-      events: { once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)), emit: vi.fn() },
+      events: {
+        once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
+        emit: vi.fn(),
+      },
     });
     scene.init({});
     scene.create();
@@ -173,7 +210,7 @@ describe('BigBangScene sound cues (T-0154)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('skips the particle and scream textures when absent, and still finishes', () => {
+  it('skips the scream texture when absent, draws the spark itself, and still finishes', () => {
     const { scene, particles, image, emit } = build(false);
     const s = scene as unknown as { finish(): void };
     expect(() => {
@@ -181,7 +218,7 @@ describe('BigBangScene sound cues (T-0154)', () => {
       scene.update(0, 5000);
       scene.update(0, 20000);
     }).not.toThrow();
-    expect(particles).not.toHaveBeenCalled();
+    expect(particles).toHaveBeenCalled();
     expect(image).not.toHaveBeenCalled();
     expect(emit.mock.calls.at(-1)).toEqual(['sound-cue-stop']);
     expect(() => s.finish()).not.toThrow();

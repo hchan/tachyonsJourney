@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FLASH_COLOUR, canFlash, flashAlpha, isSaturatedRed } from '../../../core/bigbangBeats';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
+import { displayFontStack } from '../../ui/fonts';
 import { uiRootFor } from '../../ui/uiRoot';
 import { SceneKey } from '../keys';
 import { REDUCED_MOTION_REGISTRY_KEY, endFadeMs } from './BigBangScene';
@@ -81,7 +82,9 @@ export class WormholeScene extends Phaser.Scene {
     this.refs = { cam: this.cameras.main, tweens: this.tweens, time: this.time };
     this.cameras.main.setBackgroundColor(0x05030f);
     this.gfx = this.add.graphics().setDepth(1);
-    this.flashOverlay = this.add.rectangle(width / 2, height / 2, width, height, FLASH_COLOUR, 0).setDepth(10);
+    this.flashOverlay = this.add
+      .rectangle(width / 2, height / 2, width, height, FLASH_COLOUR, 0)
+      .setDepth(10);
     this.createDom();
     // Reduced motion: one calm frame (heart formed), no flow.
     this.draw(this.reduced ? HEART_START_MS + HEART_FORM_MS : 0);
@@ -155,7 +158,10 @@ export class WormholeScene extends Phaser.Scene {
   private readReducedMotion(): boolean {
     const fromRegistry = this.registry.get(REDUCED_MOTION_REGISTRY_KEY) as boolean | undefined;
     if (typeof fromRegistry === 'boolean') return fromRegistry;
-    return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return (
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
   }
 
   private createDom(): void {
@@ -170,7 +176,7 @@ export class WormholeScene extends Phaser.Scene {
       bottom: '12%',
       textAlign: 'center',
       color: '#ffe0ee',
-      fontFamily: "stoneyBilly, 'Trebuchet MS', sans-serif",
+      fontFamily: displayFontStack(),
       fontSize: uiFont(2),
       pointerEvents: 'none',
     });
@@ -214,4 +220,6 @@ export class WormholeScene extends Phaser.Scene {
 }
 
 /** Guard: the heart and tunnel colours are never a large saturated red. */
-export const WORMHOLE_COLOURS_SAFE = [HEART_COLOUR, ...RING_COLOURS].every((c) => !isSaturatedRed(c));
+export const WORMHOLE_COLOURS_SAFE = [HEART_COLOUR, ...RING_COLOURS].every(
+  (c) => !isSaturatedRed(c),
+);

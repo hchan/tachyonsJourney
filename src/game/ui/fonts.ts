@@ -2,7 +2,6 @@ import { FONTS, type FontKey } from '../assets';
 
 /** CSS family names and fallbacks for each manifest font. */
 export const FONT_FAMILIES: Record<FontKey, string> = {
-  stoneyBilly: 'Stoney Billy',
   tangerineRegular: 'Tangerine',
   tangerineBold: 'Tangerine',
 };
