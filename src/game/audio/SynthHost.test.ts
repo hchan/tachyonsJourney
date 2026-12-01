@@ -115,4 +115,46 @@ describe('SynthHost', () => {
     await host.unlock();
     expect(ctx.nodes.length).toBe(count);
   });
+
+  it('fades out the old pad even while suspended, then starts the wanted pad on unlock', async () => {
+    const { ctx, host } = setup();
+    await host.unlock();
+    host.setPad(space);
+    ctx.state = 'suspended';
+    host.setPad(other);
+    expect(ctx.sources.length).toBe(3);
+    expect(ctx.sources.every((s) => s.stopAt !== null)).toBe(true);
+    await host.unlock();
+    expect(ctx.sources.length).toBe(6);
+  });
+
+  it('swallows a rejected ctx.close()', async () => {
+    const { ctx, host } = setup();
+    ctx.close = () => Promise.reject(new Error('already closed'));
+    await host.unlock();
+    expect(() => host.destroy()).not.toThrow();
+    await new Promise((r) => setTimeout(r, 0));
+  });
+
+  it('keeps cueing when a listener throws', async () => {
+    const { ctx, host } = setup();
+    const seen: boolean[] = [];
+    host.onCue(() => {
+      throw new Error('boom');
+    });
+    host.onCue((_r, i) => seen.push(i.played));
+    await host.unlock();
+    expect(() => host.cue(click)).not.toThrow();
+    expect(seen).toEqual([true]);
+    expect(ctx.sources.length).toBeGreaterThan(0);
+  });
+
+  it('caps live voices by dropping the oldest', async () => {
+    const { ctx, host } = setup();
+    await host.unlock();
+    for (let i = 0; i < 60; i++) host.cue(bang);
+    const active = ctx.sources.filter((s) => !s.stopped);
+    expect(active.length).toBeLessThanOrEqual(32);
+    expect(ctx.sources.length).toBeGreaterThan(32);
+  });
 });
