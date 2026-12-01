@@ -317,3 +317,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - After a miss, mini-games now offer a "Try it easier" button that retries with gentler settings. (T-0409)
 - New `node tools/qa/run.ts perf` suite records frame time, draw calls and renderer memory at Title and each set piece. (T-0419)
 - New ASSET-PIPELINE doc describes how an approved GLB is checked, imported and loaded, and GPU-ART now lists the proposed budgets (owner to confirm). (T-0170)
+- Chapters 2 to 4 now name their 3D backdrop and cast (nebula with Harry and Helen, star core with Garry, galaxies with green Garry). (T-0428)

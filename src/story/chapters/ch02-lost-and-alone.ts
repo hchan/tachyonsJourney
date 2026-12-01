@@ -75,4 +75,5 @@ export const ch02: Chapter = {
       'To fuse is to squeeze two atom centres together into one. Harry is slower. Tap him first, then Helen a moment later, so they meet in the middle.',
     hint: 'Harry is slower. Tap him first, then Helen a moment later.',
   },
+  art: { backdrop: 'nebula', props: [], cast: ['tachyon', 'harry', 'helen'] },
 };
