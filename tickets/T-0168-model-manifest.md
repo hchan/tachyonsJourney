@@ -2,7 +2,7 @@
 id: T-0168
 title: Generated model manifest and chapter size totals
 kind: feature
-status: draft
+status: done
 chapter: none
 parent: T-0043
 size: M
