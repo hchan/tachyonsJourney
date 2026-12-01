@@ -2,7 +2,7 @@
 id: T-0163
 title: Job spec and resumable push, run, pull
 kind: ci
-status: draft
+status: done
 chapter: none
 parent: T-0043
 size: M

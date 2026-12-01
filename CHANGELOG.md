@@ -175,3 +175,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - merge.ts --ticket lands a ticket in one commit; CHANGELOG merges as union
 - Mini-game tests use the shared harness, no local patches
 - GLB reader and budget validator
+- GPU job runner with resume, queue and drain
