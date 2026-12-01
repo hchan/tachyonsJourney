@@ -28,7 +28,7 @@ export const ch04: Chapter = {
         {
           id: 'ch04.escape.2',
           speaker: 'narrator',
-          text: 'Garry was a changed particle. He had lost a lot of energy on the way out. His energy got shared out along the way. Now he was a particle of green light.',
+          text: 'Garry was a changed particle. On his long way out, he had shared most of his energy. Now he was a particle of green light.',
         },
         {
           id: 'ch04.escape.3',

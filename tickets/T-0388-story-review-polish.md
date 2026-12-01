@@ -20,6 +20,8 @@ files:
   - .claude/rules/content-science.md
   - src/story/chapters/chapters-1-4.test.ts
   - src/story/chapters/ch05-ch09.test.ts
+  - src/story/endings.test.ts
+  - src/story/chapters/ch11-war-within-the-universe.test.ts
 ---
 
 ## Goal

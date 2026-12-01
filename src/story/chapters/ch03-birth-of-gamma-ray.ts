@@ -17,6 +17,11 @@ export const ch03: Chapter = {
     {
       id: 'ch03.wedding',
       lines: [
+        {
+          id: 'ch03.wedding.0',
+          speaker: 'narrator',
+          text: 'Long after the first stars, Tachyon joined another wedding in a younger star.',
+        },
         { id: 'ch03.wedding.1', speaker: 'narrator', text: 'The wedding was awesome.' },
         {
           id: 'ch03.wedding.2',
@@ -61,7 +66,7 @@ export const ch03: Chapter = {
     {
       id: 'ch03.fact.star-core',
       title: 'Leaving the star',
-      body: 'Light made deep inside a star bumps around for a very long time before it gets out. It slowly loses energy on the way.',
+      body: 'Light made deep inside a star bumps around for a very long time before it gets out. Its energy gets shared out into many photons with less energy.',
       tag: 'established',
     },
   ],

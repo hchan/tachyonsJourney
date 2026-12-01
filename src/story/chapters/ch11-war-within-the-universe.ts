@@ -50,7 +50,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.intro.5',
           speaker: 'narrator',
-          text: 'In 1998, astronomers found that the stretching of space is speeding up. Most scientists think a push, dark energy, is behind it. They are careful, because there is a lot left to learn.',
+          text: 'In 1998, astronomers found that the stretching of space is speeding up. Most scientists think a push is behind it. They call it dark energy. They are careful, because there is a lot left to learn.',
         },
       ],
     },
@@ -80,7 +80,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.beyond.2',
           speaker: 'tachyon',
-          text: 'I can never reach the farthest galaxies. The space between keeps stretching.',
+          text: 'Even light can never reach the farthest galaxies. The space between keeps stretching.',
         },
         {
           id: 'ch11.beyond.3',
@@ -111,7 +111,7 @@ export const ch11: Chapter = {
       id: 'ch11.fact.dark-matter',
       title: 'Dark matter',
       body: 'Galaxies spin as if there is extra stuff pulling on them with gravity. We cannot see it, so we call it dark matter. What it is made of is still unknown.',
-      tag: 'best-idea',
+      tag: 'established',
     },
     {
       id: 'ch11.fact.dark-energy',
@@ -134,7 +134,7 @@ export const ch11: Chapter = {
     {
       id: 'ch11.fact.faster-than-light',
       title: 'Tachyon and the speed limit',
-      body: 'Tachyons are an idea from physics maths, and nobody has ever found one. Nothing we know of goes faster than light. Tachyon is a story character.',
+      body: 'A tachyon is an idea from maths, and nobody has ever found one. As far as we know, nothing can travel faster than light. Tachyon is a story character.',
       tag: 'what-if',
     },
   ],

@@ -61,8 +61,18 @@ describe('science fixes (T-0143)', () => {
   });
 
   it('ch02 says hydrogen and ch04 says the energy got shared out', () => {
-    expect(JSON.stringify(ch02)).toContain('hydrogen atoms, and we');
-    expect(JSON.stringify(ch04)).toContain('His energy got shared out along the way.');
+    expect(JSON.stringify(ch02)).toContain('Two little hydrogen atoms, side by side!');
+    expect(JSON.stringify(ch04)).toContain('he had shared most of his energy');
+  });
+
+  it('ch03 opens with a bridge from the first stars and ch01 has no asteroids', () => {
+    expect(ch03.beats[0]?.lines[0]?.text).toBe(
+      'Long after the first stars, Tachyon joined another wedding in a younger star.',
+    );
+    expect(ch01.miniGame?.howToPlay).toBe(
+      'Dodge the hot, glowing clumps as you try to keep up with her.',
+    );
+    expect(JSON.stringify(ch01).toLowerCase()).not.toContain('asteroid');
   });
 });
 

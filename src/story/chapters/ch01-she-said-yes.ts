@@ -57,7 +57,7 @@ export const ch01: Chapter = {
         {
           id: 'ch01.spin.4',
           speaker: 'narrator',
-          text: 'Then space itself began to grow. That was the Big Bang. Everything rushed apart, including the Girl Tachyon.',
+          text: 'And then ... it happened. Space itself began to grow. Everything rushed apart, even the Girl Tachyon.',
         },
       ],
     },
@@ -98,7 +98,7 @@ export const ch01: Chapter = {
     id: 'ch01.game',
     family: 'dodge',
     mission: 'Keep the Girl Tachyon in range.',
-    howToPlay: 'Dodge the asteroids as you try to keep up with her.',
-    hint: 'Slide away from the asteroids early, and stay close to her.',
+    howToPlay: 'Dodge the hot, glowing clumps as you try to keep up with her.',
+    hint: 'Slide away from the hot clumps early, and stay close to her.',
   },
 };

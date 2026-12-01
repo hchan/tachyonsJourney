@@ -2,9 +2,9 @@ import type { Chapter } from '../types';
 
 export const ch09: Chapter = {
   id: 'ch09-smartest-man',
-  title: "One of the Greatest Scientists in Earth's History",
+  title: "One of Earth's greatest scientists",
   status: 'draft',
-  era: 'Early 20th century Earth',
+  era: 'Late 1800s to 1930s, Earth',
   scienceTopics: [
     'Special relativity',
     'General relativity',
@@ -49,7 +49,7 @@ export const ch09: Chapter = {
         {
           id: 'ch09.einstein.5',
           speaker: 'narrator',
-          text: 'But gravity pulls everything together. So Einstein added a mystery push to his theory of gravity, called general relativity, to keep the universe still.',
+          text: "But gravity pulls everything together. Einstein's big idea about gravity is called general relativity. He added a mystery push to it, to keep the universe still.",
         },
         {
           id: 'ch09.einstein.6',
@@ -84,7 +84,7 @@ export const ch09: Chapter = {
     {
       id: 'ch09.fact.static',
       title: 'The cosmological constant',
-      body: 'In 1917 Einstein added a number called the cosmological constant to the equations of general relativity. It worked like a gentle push outwards, so that his model universe would stay static.',
+      body: 'In 1917 Einstein added a number called the cosmological constant to the equations of general relativity. It worked like a gentle push outwards, so the universe in his maths would stay still, neither growing nor shrinking.',
       tag: 'established',
     },
     {

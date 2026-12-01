@@ -87,7 +87,16 @@ describe('corrected science', () => {
   it('ch09 mentions the cosmological constant keeping the universe static', () => {
     const t = text('ch09-smartest-man');
     expect(t).toContain('cosmological constant');
-    expect(t).toContain('static');
+    expect(t).toContain('neither growing nor shrinking');
+  });
+
+  it('ch09 era fits Einstein, and ch11 tags dark matter established and Freeze best-idea', () => {
+    const ch9 = chapterById('ch09-smartest-man');
+    expect(ch9?.era).toBe('Late 1800s to 1930s, Earth');
+    expect(ch9?.title).toBe("One of Earth's greatest scientists");
+    const ch11 = chapterById('ch11-war-within-the-universe');
+    expect(ch11?.facts.find((f) => f.id === 'ch11.fact.dark-matter')?.tag).toBe('established');
+    expect(ch11?.facts.find((f) => f.id === 'ch11.fact.fate')?.tag).toBe('best-idea');
   });
 
   it('ch09 pins the 2 : 5 target in howToPlay and keeps the game rule out of the fact cards', () => {
