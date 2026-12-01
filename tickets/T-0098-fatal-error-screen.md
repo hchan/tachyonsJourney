@@ -2,7 +2,7 @@
 id: T-0098
 title: Friendly DOM message when the game cannot start or crashes
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: T-0090
 size: S
