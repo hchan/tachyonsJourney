@@ -2,7 +2,7 @@
 id: T-0061
 title: Apply science-fact-checker and tone-editor findings to the story drafts
 kind: content
-status: in-progress
+status: done
 chapter: all
 parent: none
 size: M
