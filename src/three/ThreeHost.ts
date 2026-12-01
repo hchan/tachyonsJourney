@@ -106,6 +106,20 @@ export interface ThreeHostOptions {
 }
 
 export const DEFAULT_MAX_PIXEL_RATIO = 2;
+/** Back-buffer pixel budget (about 3.7 million, a little over 1440p at ratio 1). */
+export const PIXEL_BUDGET = 3.7e6;
+
+/** Pixel ratio: min(dpr, maxPixelRatio, sqrt(budget / (w * h))), never below 1. */
+export function pixelRatioFor(
+  dpr: number,
+  maxPixelRatio: number,
+  width: number,
+  height: number,
+  budget: number = PIXEL_BUDGET,
+): number {
+  const area = Math.max(width * height, 1);
+  return Math.max(1, Math.min(dpr, maxPixelRatio, Math.sqrt(budget / area)));
+}
 export const THREE_LAYER_ID = 'three-layer';
 /** The 3D canvas renders at most 30 times a second; Phaser keeps its own rate. */
 export const MAX_RENDER_FPS = 30;
@@ -262,7 +276,12 @@ export class ThreeHost {
     if (this.destroyed) return;
     const rect = this.view.measure();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const ratio = Math.min(Math.max(this.view.devicePixelRatio(), 1), this.maxPixelRatio);
+    const ratio = pixelRatioFor(
+      this.view.devicePixelRatio(),
+      this.maxPixelRatio,
+      rect.width,
+      rect.height,
+    );
     const key = `${rect.left}|${rect.top}|${rect.width}|${rect.height}|${ratio}`;
     if (key === this.lastSizeKey) return;
     this.lastSizeKey = key;

@@ -56,8 +56,8 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
   menuButton.textContent = PAUSE_TEXT.button;
   menuButton.setAttribute('aria-haspopup', 'dialog');
   menuButton.style.position = 'fixed';
-  menuButton.style.top = '0.5rem';
-  menuButton.style.right = '0.5rem';
+  menuButton.style.top = 'calc(0.5rem + env(safe-area-inset-top))';
+  menuButton.style.right = 'calc(0.5rem + env(safe-area-inset-right))';
   menuButton.style.zIndex = '10';
   sized(menuButton);
   host.appendChild(menuButton);
@@ -79,7 +79,8 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-labelledby', 'pause-title');
-    root.style.padding = '1rem';
+    root.style.padding =
+      'max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left))';
     const h = doc.createElement('h2');
     h.setAttribute('id', 'pause-title');
     h.textContent = PAUSE_TEXT.title;
