@@ -81,4 +81,10 @@ describe('fusion rules', () => {
     expect(hintFor(play(newFusion(), -1000))).toContain('Harry');
     expect(hintFor(play(newFusion(), 1000))).toContain('Helen');
   });
+
+  it('hint direction follows the sign of lastGapMs', () => {
+    const missed = (lastGapMs: number): FusionState => ({ ...newFusion(), status: 'missed', lastGapMs });
+    expect(hintFor(missed(800))).toBe('Harry got there last. Tap him a little earlier!');
+    expect(hintFor(missed(-800))).toBe('Helen got there last. Tap her a little sooner!');
+  });
 });

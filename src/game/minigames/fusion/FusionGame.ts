@@ -30,7 +30,7 @@ const STANDALONE_INIT: MiniGameInit = {
     family: 'tap-sync',
     mission: 'Help Harry and Helen fuse',
     howToPlay:
-      'Harry is slower. Tap him first, then Helen a moment later, so they reach the middle together and fuse (squeeze into one new atom).',
+      'To fuse is to squeeze two atom centres together into one. Harry is slower. Tap him first, then Helen a moment later, so they meet in the middle.',
     hint: 'Harry is slower. Tap him first, then Helen a moment later.',
   },
   difficulty: 'normal',
@@ -120,7 +120,7 @@ export class FusionGame extends MiniGameScene {
       this.burst();
       this.actors.harry.setHidden(true);
       this.actors.helen.setHidden(true);
-      this.say('Fusion! Harry and Helen joined and let out a burst of energy. Many joins like this build helium.');
+      this.say('Fusion! Harry and Helen joined into heavy hydrogen and let out a burst of energy. A few more joins after this one make helium.');
       this.win();
       return;
     }
