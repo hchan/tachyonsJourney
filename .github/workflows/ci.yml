@@ -25,3 +25,26 @@ jobs:
       - run: corepack enable
       - run: corepack pnpm install --frozen-lockfile
       - run: corepack pnpm gate
+
+  # Browser QA on the runner's own system Chrome. Separate from gate and never blocks it (optimistic CI).
+  # --local: CI must never try the remote GPU PC. The runner builds into qa-artifacts/dist itself and
+  # sets VITE_E2E=1 for matrix; VITE_BASE is left unset because the runner serves the build at "/".
+  # The visual suite is left out for now: its baselines are Mac-made and may not match Linux Chrome.
+  qa-smoke:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm qa smoke matrix --local --chrome "$(command -v google-chrome)" --out qa-artifacts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-artifacts
+          path: qa-artifacts/
+          if-no-files-found: ignore
