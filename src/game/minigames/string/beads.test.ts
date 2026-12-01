@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest';
+import { CHAPTERS } from '../../../story/chapters';
+import { STRING_CHAPTER_ID, memoryBeads } from './beads';
+
+describe('memoryBeads', () => {
+  it('follows registry order and skips placeholders and ch12', () => {
+    const beads = memoryBeads();
+    const expected = CHAPTERS.filter((c) => c.status !== 'placeholder' && c.id !== STRING_CHAPTER_ID);
+    expect(beads.map((b) => b.chapterId)).toEqual(expected.map((c) => c.id));
+    expect(beads.map((b) => b.title)).toEqual(expected.map((c) => c.title));
+  });
+
+  it('excludes ch10 while it is a placeholder, and ch12 itself', () => {
+    const ids = memoryBeads().map((b) => b.chapterId);
+    expect(CHAPTERS.find((c) => c.id.startsWith('ch10'))?.status).toBe('placeholder');
+    expect(ids.some((id) => id.startsWith('ch10'))).toBe(false);
+    expect(ids).not.toContain(STRING_CHAPTER_ID);
+    expect(ids[0]).toBe(CHAPTERS[0]?.id);
+  });
+});

@@ -1,0 +1,98 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { StorageLike } from '../core/save';
+import { createBootGuard } from './bootGuard';
+
+class FakeEl {
+  kids: FakeEl[] = [];
+  style: Record<string, string> = {};
+  attrs: Record<string, string> = {};
+  textContent = '';
+  type = '';
+  setAttribute(k: string, v: string): void {
+    this.attrs[k] = v;
+  }
+  appendChild(c: FakeEl): FakeEl {
+    this.kids.push(c);
+    return c;
+  }
+  addEventListener(): void {}
+  focus(): void {}
+}
+const doc = { createElement: () => new FakeEl() } as unknown as Document;
+
+function setup(over: { canRender?: boolean; getStorage?: () => StorageLike } = {}) {
+  const handlers = new Map<string, (e: unknown) => void>();
+  const host = new FakeEl();
+  const log = vi.fn();
+  const guard = createBootGuard({
+    doc,
+    host: host as unknown as HTMLElement,
+    win: {
+      addEventListener: (t, f) => void handlers.set(t, f),
+      removeEventListener: (t) => void handlers.delete(t),
+    },
+    reload: vi.fn(),
+    getStorage: over.getStorage ?? (() => ({ getItem: () => null, setItem() {}, removeItem() {} })),
+    canRender: () => over.canRender ?? true,
+    log,
+  });
+  const alerts = () => host.kids.filter((k) => k.attrs.role === 'alert').length;
+  return { guard, handlers, alerts, log };
+}
+
+describe('bootGuard', () => {
+  it('boots with in-memory storage when localStorage throws', () => {
+    const { guard } = setup({
+      getStorage: () => {
+        throw new Error('blocked');
+      },
+    });
+    guard.storage.setItem('a', '1');
+    expect(guard.storage.getItem('a')).toBe('1');
+  });
+
+  it('shows the alert once when the game throws on creation', () => {
+    const { guard, alerts } = setup();
+    expect(
+      guard.boot(() => {
+        throw new Error('boom');
+      }),
+    ).toBeNull();
+    guard.boot(() => {
+      throw new Error('again');
+    });
+    expect(alerts()).toBe(1);
+  });
+
+  it('shows the alert when there is no renderer, without creating the game', () => {
+    const { guard, alerts } = setup({ canRender: false });
+    const create = vi.fn();
+    expect(guard.boot(create)).toBeNull();
+    expect(create).not.toHaveBeenCalled();
+    expect(alerts()).toBe(1);
+  });
+
+  it('returns the game when creation works', () => {
+    const { guard, alerts } = setup();
+    expect(guard.boot(() => 42)).toBe(42);
+    expect(alerts()).toBe(0);
+  });
+
+  it('shows the alert for errors before the Title, only logs after', () => {
+    const { handlers, alerts, log } = setup();
+    handlers.get('unhandledrejection')?.(new Error('early'));
+    expect(alerts()).toBe(1);
+    const later = setup();
+    later.guard.markStarted();
+    later.handlers.get('error')?.(new Error('late'));
+    expect(later.alerts()).toBe(0);
+    expect(later.log).toHaveBeenCalled();
+    expect(log).toHaveBeenCalled();
+  });
+
+  it('stops listening on destroy', () => {
+    const { guard, handlers } = setup();
+    guard.destroy();
+    expect(handlers.size).toBe(0);
+  });
+});

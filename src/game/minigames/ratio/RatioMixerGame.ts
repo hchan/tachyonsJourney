@@ -43,7 +43,6 @@ export class RatioMixerGame extends MiniGameScene {
   private root: HTMLElement | null = null;
   private msg: HTMLElement | null = null;
   private counts: HTMLElement | null = null;
-  private skipBtn: HTMLButtonElement | null = null;
   private mixBtn: HTMLButtonElement | null = null;
 
   constructor() {
@@ -102,13 +101,8 @@ export class RatioMixerGame extends MiniGameScene {
       this.setDisabled(true);
       return;
     }
-    if (verdict !== 'empty') this.fail();
-    this.say(`${hintFor(verdict)} You can keep adjusting, or tap "Start again".`);
-    this.showSkip();
-  }
-
-  private showSkip(): void {
-    if (this.skipBtn) this.skipBtn.hidden = !this.skipAvailable;
+    this.say(`${hintFor(verdict)} Tap Retry to start again.`);
+    if (verdict !== 'empty') this.missed();
   }
 
   /** Redraw the mini-universe and counts. Tweens the lean unless reduced motion. */
@@ -116,7 +110,6 @@ export class RatioMixerGame extends MiniGameScene {
     if (this.counts) {
       this.counts.textContent = `Dark matter (pull): ${this.mix.matter}. Dark energy (push): ${this.mix.energy}. Most of each: ${MAX_TOKENS}.`;
     }
-    this.showSkip();
     const target = lean(this.mix);
     this.tweens.killTweensOf(this.shown);
     if (immediate || this.miniInit.reducedMotion) {
@@ -199,18 +192,15 @@ export class RatioMixerGame extends MiniGameScene {
       mk('- Dark energy', () => this.change('energy', -1)),
     ];
     this.mixBtn = mk('Mix it', () => this.check());
-    const again = mk('Start again', () => this.retry());
     const hint = mk('Hint', () => this.say(this.miniInit.spec.hint));
-    this.skipBtn = mk('Skip', () => this.skip());
-    this.skipBtn.hidden = true;
-    root.append(msg, counts, keysNote, ...buttons, this.mixBtn, again, hint, this.skipBtn);
+    root.append(msg, counts, keysNote, ...buttons, this.mixBtn, hint);
     this.mountOverlay(root);
     this.root = root;
     this.msg = msg;
     this.counts = counts;
     this.onTeardown(() => {
       this.root = this.msg = this.counts = null;
-      this.skipBtn = this.mixBtn = null;
+      this.mixBtn = null;
     });
   }
 
