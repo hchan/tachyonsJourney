@@ -1,6 +1,7 @@
 // Long-lived ssh session with optional port forwards (for the remote QA browser).
 // Only the ssh ALIAS is used; nothing here knows a host, user or key.
 import type { ChildProcess } from 'node:child_process';
+import { connect } from 'node:net';
 import type { GpuConfig } from './config.ts';
 import { GpuError } from './errors.ts';
 import { redact } from './redact.ts';
@@ -16,6 +17,20 @@ import { buildWslCommand } from './wsl.ts';
 export interface SessionOpts {
   readonly forwards?: readonly (readonly [number, number])[];
   readonly argv?: readonly string[];
+}
+
+/** True when 127.0.0.1:<port> accepts a TCP connection. */
+export function tcpProbe(p: number, timeoutMs = 400): Promise<boolean> {
+  return new Promise((res) => {
+    const sock = connect({ host: '127.0.0.1', port: p });
+    const done = (v: boolean): void => {
+      sock.destroy();
+      res(v);
+    };
+    sock.setTimeout(timeoutMs, () => done(false));
+    sock.once('connect', () => done(true));
+    sock.once('error', () => done(false));
+  });
 }
 
 const port = (n: number): boolean => Number.isInteger(n) && n > 0 && n < 65536;
@@ -66,6 +81,12 @@ export function openSession(
     graceMs?: number;
     killMs?: number;
     readyAfterMs?: number;
+    /** Ready only when 127.0.0.1:<probePort> accepts a connection (polled). */
+    probePort?: number;
+    /** Injectable probe (tests); defaults to a TCP connect. */
+    probe?: (port: number) => Promise<boolean>;
+    /** Poll interval for the probe; default 200 ms. */
+    probeEveryMs?: number;
   },
 ): TunnelSession {
   const child: ChildProcess = spawnFn('ssh', [...args], { stdio: ['pipe', 'pipe', 'pipe'] });
@@ -80,6 +101,7 @@ export function openSession(
     rejectReady = rej;
   });
   const settleRef: { t?: ReturnType<typeof setTimeout> } = {};
+  let probing = false;
   let hasExited = false;
   let resolveExited: (e: SessionExit) => void = () => undefined;
   const exited = new Promise<SessionExit>((res) => {
@@ -93,12 +115,15 @@ export function openSession(
   const ok = (): void => {
     if (settled) return;
     settled = true;
+    probing = false;
     clearTimeout(timerRef.t);
+    clearTimeout(settleRef.t);
     resolveReady();
   };
   const fail = (code: TransportErrorCode): void => {
     if (settled) return;
     settled = true;
+    probing = false;
     clearTimeout(timerRef.t);
     clearTimeout(settleRef.t);
     rejectReady(new TransportError(code, redact(transportError(code).message)));
@@ -120,7 +145,27 @@ export function openSession(
     }
   });
   child.stderr?.on('data', (d: Buffer | string) => errChunks.push(d.toString()));
-  if (opts.marker === undefined)
+  const startProbe = (p: number): void => {
+    const probe = opts.probe ?? tcpProbe;
+    probing = true;
+    const poll = (): void => {
+      if (!probing) return;
+      probe(p).then(
+        (up) => {
+          if (!probing) return;
+          if (up) ok();
+          else settleRef.t = setTimeout(poll, opts.probeEveryMs ?? 200);
+        },
+        () => {
+          if (probing) settleRef.t = setTimeout(poll, opts.probeEveryMs ?? 200);
+        },
+      );
+    };
+    poll();
+  };
+  if (opts.marker === undefined && opts.probePort !== undefined)
+    child.on('spawn', () => startProbe(opts.probePort as number));
+  else if (opts.marker === undefined)
     child.on('spawn', () => {
       const wait = opts.readyAfterMs ?? 500;
       if (wait <= 0) ok();
@@ -138,6 +183,7 @@ export function openSession(
   ready.catch(() => undefined);
 
   const closeNow = (): void => {
+    probing = false;
     clearTimeout(timerRef.t);
     clearTimeout(settleRef.t);
     child.stdin?.end();
@@ -160,6 +206,7 @@ export function openSession(
     closeNow,
     close(): Promise<void> {
       closing ??= (async () => {
+        probing = false;
         clearTimeout(timerRef.t);
         clearTimeout(settleRef.t);
         if (hasExited) return;
