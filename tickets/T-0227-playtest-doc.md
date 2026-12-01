@@ -2,7 +2,7 @@
 id: T-0227
 title: docs/PLAYTEST.md
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 size: S

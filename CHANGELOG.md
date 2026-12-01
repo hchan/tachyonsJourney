@@ -277,3 +277,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new test checks that every DOM text box with its own background keeps text contrast at or above 4.5:1, and the unused dialogue textScale option is gone. (T-0385)
 - Chapter 9's mixer now says "Mix pull and push until the meter balances." and shows "This balance is a game rule, not a measurement." as help text instead of a fact card. (T-0387)
 - CI now runs a separate qa-smoke job (smoke and matrix browser checks, local Chrome only) after the gate and uploads qa-artifacts. (T-0226)
+- Added a playtest and QA runbook covering the browser suites, safety rules, baselines, a phone device pass and a kid playtest script. (T-0227)

@@ -46,6 +46,7 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [BUNDLE-SIZE.md](BUNDLE-SIZE.md) | Chunk size budget and the size check | current | `tools/ci/size-check.ts` |
 | [TESTING.md](TESTING.md) | Test commands, layout and the docs honesty test | current | `package.json` |
 | [REPO-MAP.md](REPO-MAP.md) | Where each top-level directory lives | current | The tree |
+| [PLAYTEST.md](PLAYTEST.md) | QA suites, browser safety rules, device pass and kid playtest script | current | `tools/qa/run.ts` |
 | [qa/resolutions.md](qa/resolutions.md) | Resolution QA matrix (T-0210) | current | `tools/qa` |
 | [qa/gl-programs.md](qa/gl-programs.md) | GL program count after title, story, title (T-0246) | current | `tools/qa/probes` |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How the web build is published | planned | CI config |
