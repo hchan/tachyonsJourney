@@ -2,7 +2,7 @@
 id: T-0294
 title: CI tool tests stop using os.tmpdir
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: none
 size: S

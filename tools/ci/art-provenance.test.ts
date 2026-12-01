@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
@@ -11,10 +11,12 @@ const repo = join(import.meta.dirname, '..', '..');
 const asset = '3d/props/acorn.glb';
 const bytes = Buffer.from('glb-bytes');
 const sha = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
+const base = join(homedir(), '.scratch');
 let tmp = '';
 
 before(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'art-provenance-'));
+  mkdirSync(base, { recursive: true });
+  tmp = mkdtempSync(join(base, 'art-provenance-'));
 });
 after(() => rmSync(tmp, { recursive: true, force: true }));
 
