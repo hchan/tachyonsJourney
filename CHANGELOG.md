@@ -95,3 +95,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Mount remaining overlays in stage frame
 - Allow .ts import extensions
 - Big Bang fade-out
+- PauseMenu close and inert panel
