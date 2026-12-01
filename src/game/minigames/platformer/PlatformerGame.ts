@@ -114,7 +114,7 @@ export class PlatformerGame extends MiniGameScene {
     ];
     this.onTeardown(() => {
       for (const [ev, fn] of handlers) kb?.off(ev, fn);
-      this.gfx?.destroy();
+      if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
       this.msg = null;
     });
