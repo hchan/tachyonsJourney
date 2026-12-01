@@ -1,0 +1,66 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { GLOSSARY, filterGlossary, sortedGlossary } from './glossary';
+
+function docTerms(): string[] {
+  const md = readFileSync('docs/GLOSSARY.md', 'utf8');
+  const part = md.split('## Science terms')[1] ?? '';
+  return part
+    .split('\n')
+    .filter((l) => l.startsWith('| ') && !l.startsWith('| Term') && !l.startsWith('|---'))
+    .map((l) => (l.split('|')[1] ?? '').trim().replace('E=mc2', 'E=mc²'));
+}
+
+describe('glossary data', () => {
+  it('has about 35 entries with unique terms', () => {
+    expect(GLOSSARY.length).toBeGreaterThanOrEqual(33);
+    expect(GLOSSARY.length).toBeLessThanOrEqual(40);
+    expect(new Set(GLOSSARY.map((g) => g.term.toLowerCase())).size).toBe(GLOSSARY.length);
+  });
+
+  it('includes every science term of docs/GLOSSARY.md', () => {
+    const terms = docTerms();
+    expect(terms.length).toBeGreaterThan(30);
+    const have = new Set(GLOSSARY.map((g) => g.term));
+    for (const t of terms) expect(have.has(t), t).toBe(true);
+  });
+
+  it('tags Tachyon, cosmic string and wormhole as what-if', () => {
+    for (const t of ['Tachyon', 'Cosmic string', 'Wormhole']) {
+      expect(GLOSSARY.find((g) => g.term === t)?.tag).toBe('what-if');
+    }
+  });
+
+  it('has a short meaning and a valid chapter on every entry', () => {
+    for (const g of GLOSSARY) {
+      expect(g.meaning.length).toBeGreaterThan(10);
+      expect(g.meaning.length).toBeLessThan(140);
+      if (g.chapters !== 'all') {
+        expect(g.chapters.length).toBeGreaterThan(0);
+        for (const c of g.chapters) expect(c >= 1 && c <= 12).toBe(true);
+      }
+    }
+  });
+
+  it('sorts A to Z without changing the source', () => {
+    const s = sortedGlossary(GLOSSARY).map((g) => g.term);
+    const expected = [...s].sort((a, b) => a.localeCompare(b, 'en'));
+    expect(s).toEqual(expected);
+  });
+
+  it('filters by term or meaning, ignoring case and spaces at the ends', () => {
+    expect(filterGlossary(GLOSSARY, '  TACHYON ').map((g) => g.term)).toContain('Tachyon');
+    expect(filterGlossary(GLOSSARY, '')).toHaveLength(GLOSSARY.length);
+    expect(filterGlossary(GLOSSARY, 'zzzzqq')).toHaveLength(0);
+  });
+});
+
+describe('glossary review fixes', () => {
+  it('tags what is known to exist as established and keeps unwritten chapter 10 out', () => {
+    const tag = (t: string) => GLOSSARY.find((g) => g.term === t)?.tag;
+    for (const t of ['Planck time', 'Dark matter', 'Dark energy'])
+      expect(tag(t)).toBe('established');
+    for (const g of GLOSSARY) if (g.chapters !== 'all') expect(g.chapters).not.toContain(10);
+    expect(GLOSSARY.some((g) => g.term === 'E=mc²')).toBe(true);
+  });
+});

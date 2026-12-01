@@ -347,3 +347,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Zone Band game now marks the band edges and says "In the zone" in text, and follows the reduced-motion setting live. (T-0431)
 - The platformer goal platform now has a flag on it (not just a colour), and moving windows stop or resume at once when reduced motion is toggled. (T-0433)
 - Added 11 tagged "How do we know?" discoveries, from Herschel to the Planck satellite, each linked to chapter facts. (T-0461)
+- Added a Word book of 33 simple science words, each with its chapter and a tag, with a filter box and A to Z list. (T-0463)
