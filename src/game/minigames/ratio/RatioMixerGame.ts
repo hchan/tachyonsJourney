@@ -44,6 +44,8 @@ export class RatioMixerGame extends MiniGameScene {
   private msg: HTMLElement | null = null;
   private counts: HTMLElement | null = null;
   private mixBtn: HTMLButtonElement | null = null;
+  /** Counts, keys note and buttons: hidden while the shared miss panel covers the bottom. */
+  private controls: HTMLElement | null = null;
 
   constructor() {
     super(RATIO_SCENE_KEY);
@@ -79,6 +81,7 @@ export class RatioMixerGame extends MiniGameScene {
 
   protected resetAttempt(): void {
     this.mix = { matter: 0, energy: 0 };
+    if (this.controls) this.controls.hidden = false;
     this.say(this.miniInit.spec.howToPlay);
     this.refresh(false);
   }
@@ -101,8 +104,13 @@ export class RatioMixerGame extends MiniGameScene {
       this.setDisabled(true);
       return;
     }
-    this.say(`${hintFor(verdict)} Tap Retry to start again.`);
-    if (verdict !== 'empty') this.missed();
+    if (verdict === 'empty') {
+      this.say(hintFor(verdict));
+      return;
+    }
+    this.say(`${hintFor(verdict)} Try again whenever you like.`);
+    if (this.controls) this.controls.hidden = true;
+    this.missed();
   }
 
   /** Redraw the mini-universe and counts. Tweens the lean unless reduced motion. */
@@ -164,10 +172,14 @@ export class RatioMixerGame extends MiniGameScene {
     const root = this.trackDom(document.createElement('div'));
     root.setAttribute('data-ratio-ui', '');
     root.style.cssText =
-      'position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:20px sans-serif;pointer-events:none;';
+      'position:absolute;left:0;right:0;top:0;bottom:0;text-align:center;color:#fff;font:20px sans-serif;pointer-events:none;';
+    // The message sits at the top so the shared miss panel (bottom) never covers it.
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
-    msg.style.cssText = 'margin:0 auto 6px;max-width:640px;';
+    msg.style.cssText = 'position:absolute;left:0;right:0;top:12px;margin:0 auto;max-width:640px;';
+    const controls = document.createElement('div');
+    controls.setAttribute('data-ratio-controls', '');
+    controls.style.cssText = 'position:absolute;left:0;right:0;bottom:12px;';
     const counts = document.createElement('p');
     counts.style.cssText = 'margin:0 auto 6px;max-width:640px;';
     const keysNote = document.createElement('p');
@@ -193,13 +205,15 @@ export class RatioMixerGame extends MiniGameScene {
     ];
     this.mixBtn = mk('Mix it', () => this.check());
     const hint = mk('Hint', () => this.say(this.miniInit.spec.hint));
-    root.append(msg, counts, keysNote, ...buttons, this.mixBtn, hint);
+    controls.append(counts, keysNote, ...buttons, this.mixBtn, hint);
+    root.append(msg, controls);
+    this.controls = controls;
     this.mountOverlay(root);
     this.root = root;
     this.msg = msg;
     this.counts = counts;
     this.onTeardown(() => {
-      this.root = this.msg = this.counts = null;
+      this.root = this.msg = this.counts = this.controls = null;
       this.mixBtn = null;
     });
   }
