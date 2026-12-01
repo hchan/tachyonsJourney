@@ -365,3 +365,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Star Kitchen's heavy hydrogen message now explains protons and neutrons in plain words. (T-0480)
 - Added unit tests for the story-beat line lookup and the deterministic star field. (T-0476)
 - Screen readers now hear the spin-pair and zone mini-games through one live region instead of two overlapping ones. (T-0483)
+- Added docs/REDUCED-MOTION.md, a table of what each game and scene does when reduced motion turns on or off mid-scene. (T-0474)
