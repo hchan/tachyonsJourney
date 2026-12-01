@@ -54,6 +54,16 @@ describe('RatioMixerGame', () => {
     expect(h.panelButton('Skip for now')?.hidden).toBe(true);
   });
 
+  it('hides the controls while the miss panel is open and restores them on Retry', () => {
+    start();
+    const controls = () => h.scene['controls'] as unknown as { hidden: boolean };
+    expect(controls().hidden).toBeFalsy();
+    wrongMix();
+    expect(controls().hidden).toBe(true);
+    h.click(h.panelButton('Retry'));
+    expect(controls().hidden).toBe(false);
+  });
+
   it('offers Skip from the second miss, and Retry clears the mix', () => {
     start();
     wrongMix();

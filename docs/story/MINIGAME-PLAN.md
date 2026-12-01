@@ -1,6 +1,6 @@
 # Mini-game plan
 
-Scope: which scene plays each chapter's mini-game, which ticket builds it, how it is wired, and the build order. Source: chapter data in `src/story/chapters/`, [CHAPTERS.md](CHAPTERS.md), tickets T-0046..T-0054 and T-0080..T-0089. Status: only ch02 (fusion) is built and wired today. Every other chapter runs `PlaceholderMiniGame`, so the whole 1-12 path is already playable (the walkthrough test checks this). Everything else here is `(planned)`.
+Scope: which scene plays each chapter's mini-game, which ticket builds it, how it is wired, and the build order. Source: chapter data in `src/story/chapters/`, [CHAPTERS.md](CHAPTERS.md), tickets T-0046..T-0054 and T-0080..T-0089. Status: ch03, ch08 and ch12 are wired to their scenes by T-0252 (alongside the other wired chapters); chapters without a wired scene run `PlaceholderMiniGame`, so the whole 1-12 path is already playable (the walkthrough test checks this). Everything else here is `(planned)`.
 
 ## Chapter table
 
@@ -8,16 +8,16 @@ Scope: which scene plays each chapter's mini-game, which ticket builds it, how i
 |---|---|---|---|---|---|
 | `ch01-she-said-yes` | `ch01.game` | dodge | `minigame-flight` (planned) | T-0047 (kit + ch01 config) | planned |
 | `ch02-lost-and-alone` | `ch02.game` | tap-sync | `minigame-fusion` | T-0014 (done); T-0082 moves it onto the base class | built, wired |
-| `ch03-birth-of-gamma-ray` | `ch03.game` | platformer | `minigame-platformer` (planned) | T-0050 (kit + ch03 config) | planned |
+| `ch03-birth-of-gamma-ray` | `ch03.game` | platformer | `minigame-platformer` | T-0050 (kit + ch03 config) | built, wired |
 | `ch04-escape-into-the-vacuum` | `ch04.game` | colour-pick | `minigame-colourpick` (planned) | T-0051 | planned |
 | `ch05-goldilocks-zone` | `ch05.game` | zone-hold | `minigame-zone` (planned) | T-0049 (kit + ch05 config) | planned |
 | `ch06-circle-of-life` | `ch06.game` | timing-ring | `minigame-timing` (planned) | T-0048 | planned |
 | `ch07-a-planet-called-earth` | `ch07.game` | zone-hold | `minigame-zone` (planned) | T-0084 (push mode on T-0049) | planned |
-| `ch08-dinosaurs-to-mammals` | `ch08.game` | platformer | `minigame-platformer` (planned) | T-0085 (sideways config on T-0050) | planned |
+| `ch08-dinosaurs-to-mammals` | `ch08.game` | platformer | `minigame-platformer` | T-0085 (sideways config on T-0050) | built, wired |
 | `ch09-smartest-man` | `ch09.game` | ratio-mixer | `minigame-ratio` (planned) | T-0089 (target), then T-0052 | planned |
 | `ch10-the-runaway-galaxies` | `ch10.game` | placeholder | `minigame-placeholder` | T-0087 (Redshift Ruler), blocked on T-0040 | placeholder |
 | `ch11-war-within-the-universe` | `ch11.game` | dodge | `minigame-flight` (planned) | T-0083 (receding-star config on T-0047) | planned |
-| `ch12-you-found-me` | `ch12.game` | follow-string | `minigame-string` (planned) | T-0086 (2D v0), later T-0053 (3D + wormhole) | planned |
+| `ch12-you-found-me` | `ch12.game` | follow-string | `minigame-string` | T-0086 (2D v0), later T-0053 (3D + wormhole) | built, wired |
 | bonus (no chapter) | none | none | `minigame-force` not reserved | T-0054 | idea, not wired |
 
 ## Wiring (planned, T-0080)

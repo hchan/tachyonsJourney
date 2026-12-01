@@ -86,3 +86,14 @@ describe('lazySceneRunner', () => {
     expect(t.log.slice(-2)).toEqual(['add minigame-fusion', 'start minigame-fusion']);
   });
 });
+
+describe('LAZY_SCENE_LOADERS', () => {
+  it('has a loader for the platformer and string scenes, keyed to their scene keys', async () => {
+    const { LAZY_SCENE_LOADERS } = await import('./lazyScenes');
+    // Literals match PLATFORMER_SCENE_KEY and STRING_SCENE_KEY; importing those needs a DOM.
+    expect(SceneKey.Platformer).toBe('minigame-platformer');
+    expect(SceneKey.StringPath).toBe('minigame-string');
+    expect(LAZY_SCENE_LOADERS[SceneKey.Platformer]).toBeTypeOf('function');
+    expect(LAZY_SCENE_LOADERS[SceneKey.StringPath]).toBeTypeOf('function');
+  });
+});

@@ -9,14 +9,23 @@ export interface LicenceRow {
   status: string;
 }
 
-/** Split one table line into trimmed cells (outer pipes dropped). */
-function cells(line: string): string[] {
-  return line
-    .trim()
-    .replace(/^\|/, '')
-    .replace(/\|$/, '')
-    .split('|')
-    .map((c) => c.trim());
+/** Split a table line on unescaped pipes into trimmed cells (outer pipes dropped); `\|` becomes `|`. */
+export function splitCells(line: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  const t = line.trim();
+  for (let i = 0; i < t.length; i++) {
+    const ch = t.charAt(i);
+    if (ch === '\\' && t.charAt(i + 1) === '|') {
+      cur += '|';
+      i++;
+    } else if (ch === '|') {
+      out.push(cur.trim());
+      cur = '';
+    } else cur += ch;
+  }
+  out.push(cur.trim());
+  return out.slice(1, -1);
 }
 
 const stripTicks = (s: string): string => s.replace(/`/g, '');
@@ -26,7 +35,7 @@ export function parseLicences(md: string): LicenceRow[] {
   const rows: LicenceRow[] = [];
   for (const line of md.split(/\r?\n/)) {
     if (!line.trimStart().startsWith('| `')) continue;
-    const c = cells(line);
+    const c = splitCells(line);
     if (c.length < 5) continue;
     const [file, source, author, licence, status] = c.map(stripTicks) as [
       string,
@@ -40,7 +49,7 @@ export function parseLicences(md: string): LicenceRow[] {
   return rows;
 }
 
-/** True for any row that is not cleared: nothing in the file says otherwise yet. */
+/** Deny by default: only a row whose status is exactly `cleared` counts as cleared. */
 export function isUncleared(row: LicenceRow): boolean {
-  return /^(unknown|owner-made-unconfirmed|blocked|unconfirmed)/i.test(row.status);
+  return row.status.trim().toLowerCase() !== 'cleared';
 }

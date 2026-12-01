@@ -39,6 +39,14 @@ describe('pc-secrets rules', () => {
     ['private-ipv4', `host ${ip(192, 168, 1, 50)} ok`, ip(192, 168, 1, 50)],
     ['private-ipv4', `x ${ip(10, 0, 0, 7)}`, ip(10, 0, 0, 7)],
     ['private-ipv4', `x ${ip(172, 20, 3, 4)}`, ip(172, 20, 3, 4)],
+    ['cgnat-ipv4', `x ${ip(100, 64, 1, 2)}`, ip(100, 64, 1, 2)],
+    ['cgnat-ipv4', `x ${ip(100, 127, 9, 9)}`, ip(100, 127, 9, 9)],
+    ['mesh-vpn-host', `ping example-pc.${'ts'}.net now`, 'example-pc'],
+    ['mesh-vpn-host', `ping box.tail1234.${'ts'}.net`, 'tail1234'],
+    ['local-hostname', `ssh example-pc.${'local'}`, 'example-pc'],
+    ['local-hostname', `open http://example-nas.${'lan'}:8080/`, 'example-nas'],
+    ['ssh-host-line', `Host ${'example-pc'}`, 'example-pc'],
+    ['ssh-host-line', `  HostName ${'example-pc'}`, 'example-pc'],
     ['user-at-ipv4', `ssh ${fakeUser}@${ip(8, 8, 4, 4)}`, `${fakeUser}@${ip(8, 8, 4, 4)}`],
     ['hf-token', `t=hf_${'a1B2'.repeat(8)}`, 'hf_' + 'a1B2'.repeat(8)],
     ['private-key', ['-----BEGIN', 'OPENSSH', 'PRIVATE KEY-----'].join(' '), 'OPENSSH'],
@@ -64,6 +72,12 @@ describe('pc-secrets rules', () => {
       'C:' + bs + bs + 'Users' + bs + bs + '${u}' + bs + bs,
       'const re = /-----BEGIN [A-Z ]*PRIVATE KEY-----/;',
       'hf_short',
+      `x ${ip(100, 63, 1, 2)} and ${ip(100, 128, 1, 2)} and v${ip(100, 64, 1, 2, 3)}`,
+      'match *.ts.net, *.local and *.lan globs; use <host>.ts.net or <name>.local',
+      'Host *',
+      'Host <alias>',
+      'HostName <host>',
+      'The Host header is sent; the Hostname field; window.local(); obj.local.x; foo.lanes',
     ].join('\n');
     const r = run({ 'ok.txt': body });
     assert.equal(r.code, 0, r.out);

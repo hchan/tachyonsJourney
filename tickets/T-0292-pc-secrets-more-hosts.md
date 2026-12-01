@@ -2,7 +2,7 @@
 id: T-0292
 title: pc-secrets catches CGNAT, mesh-VPN and local hostnames
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: none
 size: S
@@ -11,7 +11,7 @@ depends: []
 files: [tools/ci/pc-secrets.ts, tools/ci/pc-secrets.test.ts]
 ---
 ## Goal
-code-reviewer (2026-11-30, T-0115): only RFC1918 and user@ip are caught. Add 100.64.0.0/10, `*.ts.net`, `*.local`, `*.lan` and ssh `Host`/`HostName` lines, with the existing placeholder exemptions. Fixtures use made-up values only.
+code-reviewer (2026-11-30, T-0115): only RFC1918 and user@ip are caught. Add 100.64/10, `*.ts.net`, `*.local`, `*.lan` and ssh `Host`/`HostName` lines, with the existing placeholder exemptions. Fixtures use made-up values only.
 
 ## Acceptance
 - [ ] A fixture per new rule fails; placeholders pass.
