@@ -194,3 +194,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - gate now scans the real tree (corepack pnpm scan) for network calls, PC secrets and art provenance. (T-0293)
 - header format now `- <what> (T-NNNN)` (T-0313)
 - Ratio mixer instructions now match the Mix it button label. (T-0314)
+- MINIGAME-PLAN describes the real wiring, built kind-safety and build status. (T-0315)
