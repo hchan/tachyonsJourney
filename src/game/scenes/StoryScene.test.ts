@@ -5,7 +5,11 @@ vi.mock('phaser', () => ({
   default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown' } } },
 }));
 
+const uiRoot = { el: {} as unknown };
+vi.mock('../ui/uiRoot', () => ({ uiRootFor: () => ({ el: uiRoot.el }) }));
+
 interface FakeBox {
+  parent: unknown;
   opts: { onDone: () => void; reducedMotion: boolean };
   shown: unknown;
   destroy: ReturnType<typeof vi.fn>;
@@ -16,7 +20,7 @@ vi.mock('../ui/DialogueBox', () => ({
     shown: unknown;
     destroy = vi.fn();
     constructor(
-      _p: unknown,
+      public parent: unknown,
       public opts: { onDone: () => void; reducedMotion: boolean },
     ) {
       boxes.push(this);
@@ -77,6 +81,7 @@ describe('StoryScene', () => {
       const box0 = boxes.length;
       s.scene.create({ chapter, step, stepIndex: 0, onDone });
       const box = boxes[box0]!;
+      expect(box.parent).toBe(uiRoot.el);
       expect(box.shown).toBe(lines);
       expect(box.opts.reducedMotion).toBe(true);
       box.opts.onDone();

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { StepSceneData } from '../Director';
+import { uiRootFor } from '../ui/uiRoot';
 import { DialogueBox } from '../ui/DialogueBox';
 import { SceneKey } from './keys';
 import { linesForStep, starField } from './storyBeat';
@@ -29,7 +30,7 @@ export class StoryScene extends Phaser.Scene {
     this.drawStars(reduced);
 
     const lines = linesForStep(data.chapter, data.step);
-    const parent = this.game.canvas.parentElement ?? document.body;
+    const parent = uiRootFor(this.game).el as unknown as HTMLElement;
     const scale = this.registry.get(STORY_TEXT_SCALE_KEY) as number | undefined;
     this.box = new DialogueBox(parent, {
       reducedMotion: reduced,
