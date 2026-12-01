@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { changelogLine, fileListsOverlap, globsOverlap, hasBrace, nextId, parseTicket, renameNew, setStatus } from './ticketfiles.ts';
+import {
+  changelogLine,
+  fileListsOverlap,
+  globsOverlap,
+  hasBrace,
+  nextId,
+  parseTicket,
+  renameNew,
+  setStatus,
+} from './ticketfiles.ts';
 
-const T = '---\nid: T-0007\ntitle: X\nstatus: ready\ndepends: [T-0001, T-0002]\nfiles: [src/a.ts, src/b/**/*.ts]\n---\n## Goal\nhi\n';
+const T =
+  '---\nid: T-0007\ntitle: X\nstatus: ready\ndepends: [T-0001, T-0002]\nfiles: [src/a.ts, src/b/**/*.ts]\n---\n## Goal\nhi\n';
 
 describe('ticketfiles', () => {
   it('parses front matter and inline arrays', () => {
@@ -11,6 +21,18 @@ describe('ticketfiles', () => {
     assert.deepEqual(t.files, ['src/a.ts', 'src/b/**/*.ts']);
     assert.deepEqual(t.depends, ['T-0001', 'T-0002']);
     assert.equal(t.body, '## Goal\nhi\n');
+  });
+  it('parses block lists, CRLF and following keys', () => {
+    const b =
+      '---\nid: T-1\nstatus: ready\ndepends:\n  - T-0001\n  - "T-0002"\nfiles:\n  - src/a.ts\n    \n  - \'src/b.ts\'\n  - none\ntitle: after\n---\nx\n';
+    for (const text of [b, b.replace(/\n/g, '\r\n')]) {
+      const t = parseTicket(text);
+      assert.deepEqual(t.files, ['src/a.ts', 'src/b.ts']);
+      assert.deepEqual(t.depends, ['T-0001', 'T-0002']);
+      assert.equal(t.fields['title'], 'after');
+    }
+    assert.deepEqual(parseTicket('---\nfiles: [x.ts]\n---\n').files, ['x.ts']);
+    assert.deepEqual(parseTicket('---\nfiles:\ntitle: t\n---\n').files, []);
   });
   it('sets status in place', () => {
     const out = setStatus(T, 'done');
@@ -28,7 +50,10 @@ describe('ticketfiles', () => {
     assert.throws(() => renameNew('T-0001-x.md', '', 'T-0002'));
   });
   it('formats a changelog line', () => {
-    assert.equal(changelogLine('2026-11-30', 'T-0278', 'Ticket lib', 'tools/ci/ticketfiles.ts'), '- 2026-11-30 T-0278 Ticket lib (tools/ci/ticketfiles.ts)');
+    assert.equal(
+      changelogLine('2026-11-30', 'T-0278', 'Ticket lib', 'tools/ci/ticketfiles.ts'),
+      '- 2026-11-30 T-0278 Ticket lib (tools/ci/ticketfiles.ts)',
+    );
   });
   it('detects glob overlap', () => {
     assert.equal(globsOverlap('src/a.ts', 'src/a.ts'), true);
