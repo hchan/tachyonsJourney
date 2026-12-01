@@ -18,7 +18,7 @@ export const ch07: Chapter = {
         {
           id: 'ch07.intro.1',
           speaker: 'narrator',
-          text: 'The circle of life did not begin or end with that black hole. Tachyon decided to explore other galaxies.',
+          text: 'After the black hole, Tachyon wanted somewhere new. He set off to explore other galaxies, huge families of stars.',
         },
         {
           id: 'ch07.intro.2',
@@ -33,7 +33,7 @@ export const ch07: Chapter = {
         {
           id: 'ch07.intro.4',
           speaker: 'tachyon',
-          text: 'Earth has a good chance of having life. I remember Donum so fondly. Let me see how I can help!',
+          text: 'Earth is in a lovely spot for life. It reminds me of Donum! I wonder how I can help ...',
         },
       ],
     },
@@ -42,7 +42,7 @@ export const ch07: Chapter = {
     {
       id: 'ch07.fact.sun',
       title: 'Our Sun',
-      body: 'The Sun is a star in the Milky Way galaxy. It is about 4.6 billion years old. It looks yellow from Earth.',
+      body: 'The Sun is a star in the Milky Way galaxy. It is about 4.6 billion years old. It looks yellow-white from Earth.',
       tag: 'established',
     },
     {
@@ -63,7 +63,7 @@ export const ch07: Chapter = {
     family: 'zone-hold',
     mission: 'Help Tachyon push Earth into the Goldilocks Zone.',
     howToPlay:
-      'Tachyon moves very fast, so he has lots of momentum. Use it to nudge Earth into the zone.',
+      'Fast things push hard. Scientists call this momentum, the oomph of something moving. Use it to nudge Earth.',
     hint: 'Small, gentle nudges work best. You can try again as often as you like.',
   },
 };

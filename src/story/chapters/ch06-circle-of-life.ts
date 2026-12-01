@@ -5,12 +5,12 @@ export const ch06: Chapter = {
   title: 'The circle of life',
   status: 'draft',
   era: 'About 3 billion years in the Donum system',
-  scienceTopics: ['Photosynthesis', 'Star life cycles', 'Black holes', 'Escape speed'],
+  scienceTopics: ['Photosynthesis', 'Star life cycles', 'Black holes'],
   steps: [
     { kind: 'story', beatId: 'ch06.donum' },
     { kind: 'facts', factIds: ['ch06.fact.photosynthesis', 'ch06.fact.photon-escape'] },
     { kind: 'story', beatId: 'ch06.star' },
-    { kind: 'facts', factIds: ['ch06.fact.white-dwarf', 'ch06.fact.black-hole'] },
+    { kind: 'facts', factIds: ['ch06.fact.white-dwarf', 'ch06.fact.black-hole', 'ch06.fact.tachyon'] },
     { kind: 'minigame', miniGameId: 'ch06.game' },
   ],
   beats: [
@@ -50,7 +50,7 @@ export const ch06: Chapter = {
         {
           id: 'ch06.star.1',
           speaker: 'narrator',
-          text: 'Stars have a circle of life too. Even the star at the centre of the system had to change one day.',
+          text: 'Billions of years later, even this star began to change.',
         },
         {
           id: 'ch06.star.2',
@@ -65,7 +65,7 @@ export const ch06: Chapter = {
         {
           id: 'ch06.star.4',
           speaker: 'tachyon',
-          text: 'They say nothing can escape a black hole, not even light. What if I could? Tachyons are a story about going faster than light!',
+          text: "Not even light? Well ... I'm faster than light. Let's find out!",
         },
       ],
     },

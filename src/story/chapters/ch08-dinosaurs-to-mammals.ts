@@ -2,13 +2,13 @@ import type { Chapter } from '../types';
 
 export const ch08: Chapter = {
   id: 'ch08-dinosaurs-to-mammals',
-  title: 'From Dinosaurs to mammals',
+  title: 'From dinosaurs to mammals',
   status: 'draft',
   era: 'Earth, dinosaurs to early mammals',
   scienceTopics: ['Mass extinctions', 'Evolution', 'Mammals'],
   steps: [
     { kind: 'story', beatId: 'ch08.intro' },
-    { kind: 'facts', factIds: ['ch08.fact.extinctions', 'ch08.fact.mammals', 'ch08.fact.sapiens'] },
+    { kind: 'facts', factIds: ['ch08.fact.extinctions', 'ch08.fact.mammals', 'ch08.fact.sapiens', 'ch08.fact.help'] },
     { kind: 'minigame', miniGameId: 'ch08.game' },
   ],
   beats: [
@@ -38,7 +38,7 @@ export const ch08: Chapter = {
         {
           id: 'ch08.intro.5',
           speaker: 'tachyon',
-          text: 'I had so much fun watching this! Maybe I can give a small mammal a helping hand.',
+          text: 'I had so much fun watching this! Maybe I can give a small mammal a helping hand. Paw? Whatever it has!',
         },
       ],
     },

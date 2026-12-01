@@ -33,12 +33,17 @@ export const ch05: Chapter = {
         {
           id: 'ch05.intro.4',
           speaker: 'garry',
-          text: 'Scientists think life as we know it needs a place that is not too hot and not too cold. Liquid water seems to help life the most. If a planet is too close to its star, the water turns into gas. If it is too far, the water turns into ice.',
+          text: "Not too hot, not too cold ... just right! Like Goldilocks's porridge.",
         },
         {
           id: 'ch05.intro.5',
+          speaker: 'garry',
+          text: 'Too close to a star, water boils away. Too far, it freezes. Life likes it runny!',
+        },
+        {
+          id: 'ch05.intro.6',
           speaker: 'tachyon',
-          text: "Wow, I'm game! Let's find this planet!",
+          text: "Wow, I'm game! Let's find this planet before my porridge gets cold!",
         },
       ],
     },
@@ -62,7 +67,7 @@ export const ch05: Chapter = {
     family: 'zone-hold',
     mission: 'Find a planet in the Goldilocks Zone.',
     howToPlay:
-      'Move left and right between the heat of the sun and the cold of space. Stay in the just-right zone.',
+      'Move left and right between the heat of its star and the cold of space. Stay in the just-right zone.',
     hint: 'Take your time. Stay in the middle, not too hot and not too cold. You can try again as often as you like.',
   },
 };
