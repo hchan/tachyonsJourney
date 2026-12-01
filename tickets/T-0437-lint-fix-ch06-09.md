@@ -7,7 +7,7 @@ chapter: ch06
 size: M
 model: sonnet
 depends: [T-0435]
-files: [src/story/chapters/ch06-circle-of-life.ts, src/story/chapters/ch08-dinosaurs-to-mammals.ts, src/story/chapters/ch09-smartest-man.ts, src/story/lint-allow/ch06-09.ts, src/story/chapters/ch05-ch09.test.ts]
+files: [src/story/chapters/ch06-circle-of-life.ts, src/story/chapters/ch08-dinosaurs-to-mammals.ts, src/story/chapters/ch09-smartest-man.ts, src/story/lint-allow/ch06-09.ts, src/story/chapters/ch05-ch09.test.ts, src/story/story-text-lint.test.ts]
 ---
 
 ## Goal

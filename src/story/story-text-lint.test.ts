@@ -87,9 +87,10 @@ describe('story text lint', () => {
     expect(found.filter((k) => !KNOWN_VIOLATIONS.includes(k))).toEqual([]);
   });
 
-  it('merges the 24 known keys without duplicates', () => {
-    expect(KNOWN_VIOLATIONS).toHaveLength(24);
-    expect(new Set(KNOWN_VIOLATIONS).size).toBe(24);
+  it('merges the known keys of all four files without duplicates', () => {
+    const total = KNOWN_01.length + KNOWN_02_04.length + KNOWN_06_09.length + KNOWN_11_12.length;
+    expect(KNOWN_VIOLATIONS).toHaveLength(total);
+    expect(new Set(KNOWN_VIOLATIONS).size).toBe(total);
   });
 
   it('has no stale KNOWN_VIOLATIONS key', () => {

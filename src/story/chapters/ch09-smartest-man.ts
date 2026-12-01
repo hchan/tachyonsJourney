@@ -37,9 +37,9 @@ export const ch09: Chapter = {
         {
           id: 'ch09.einstein.3',
           speaker: 'narrator',
-          text: 'And for E = mc², which says a tiny bit of mass holds a LOT of energy.',
+          text: 'And for E = mc², which says a tiny bit of mass holds a huge amount of energy.',
           spoken:
-            'And for E equals m c squared, which says a tiny bit of mass holds a LOT of energy.',
+            'And for E equals m c squared, which says a tiny bit of mass holds a huge amount of energy.',
         },
         {
           id: 'ch09.einstein.4',
@@ -49,7 +49,7 @@ export const ch09: Chapter = {
         {
           id: 'ch09.einstein.5',
           speaker: 'narrator',
-          text: "But gravity pulls everything together. Einstein's big idea about gravity is called general relativity. He added a mystery push to it, to keep the universe still.",
+          text: "But gravity pulls everything together. Einstein's big idea about gravity is general relativity. He added a mystery push to keep the universe still.",
         },
         {
           id: 'ch09.einstein.6',
@@ -84,7 +84,7 @@ export const ch09: Chapter = {
     {
       id: 'ch09.fact.static',
       title: 'The cosmological constant',
-      body: 'In 1917 Einstein added a number called the cosmological constant to the equations of general relativity. It worked like a gentle push outwards, so the universe in his maths would stay still, neither growing nor shrinking.',
+      body: 'In 1917 Einstein added a number, the cosmological constant, to the equations of general relativity. It worked like a gentle outward push, so the universe in his maths stayed still, neither growing nor shrinking.',
       tag: 'established',
     },
     {
@@ -96,7 +96,7 @@ export const ch09: Chapter = {
     {
       id: 'ch09.fact.dark',
       title: 'Dark matter and dark energy',
-      body: 'Measurements by the Planck satellite (ESA, 2018) suggest that about 5% of the universe is ordinary matter, about 27% is dark matter and about 68% is dark energy. These numbers are rounded. Nobody knows what the dark parts are.',
+      body: 'The Planck satellite (ESA, 2018) suggests the universe is about 5% ordinary matter, 27% dark matter and 68% dark energy. These numbers are rounded. Nobody knows what the dark parts are.',
       tag: 'established',
     },
     {
