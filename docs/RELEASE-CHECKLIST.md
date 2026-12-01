@@ -45,7 +45,7 @@ unless its ticket says `done`. Epic: [T-0090](../tickets/T-0090-public-web-build
 |---|---|
 | Per-chunk size budgets and a separate Phaser vendor chunk (removes the 500 kB warning) | T-0094 |
 | Friendly message when the game cannot start; storage fallback in private mode | T-0098 |
-| Browser matrix (Safari, iOS Safari, Firefox), pause on hidden tab, 30 fps floor | T-0056 |
+| Browser matrix (Safari, iOS Safari, Firefox), 30 fps floor (sound already suspends on a hidden tab, `src/game/shell.ts`) | T-0056 |
 | Kid playtest and local feedback button | T-0045 |
 | Favicon and share image (after the icon is confirmed owner-made) | follow-up |
 | Lazy-load mini-game scenes | follow-up |
@@ -64,7 +64,7 @@ unless its ticket says `done`. Epic: [T-0090](../tickets/T-0090-public-web-build
 | D8 | If three fails the browser checks (iPhone fps, alignment), accept plan B from ADR 0002 (bake 3D to sprites or video)? | Hold the release on the 3D planet |
 | D9 | Accept the bundle budgets in T-0094 (first load about measured + 10%, app 150 kB gzip, three 200 kB gzip)? | Use those numbers |
 | D10 | Approve the new devDependency `@playwright/test` (browser download at install and in CI) | Needed for blocker 6 |
-| D11 | Scope of the first build: only chapter 2 has a real mini-game and chapter 10 is a placeholder. Ship as an "early preview" now, or wait for more kits (T-0047 to T-0053)? | Early preview, labelled |
+| D11 | Scope of the first build: all 11 written chapters have a real mini-game (`src/game/scenes/minigameMap.ts`) and chapter 10 is a placeholder. Ship as an "early preview" now, or wait for chapter 10 and more polish? | Early preview, labelled |
 | D12 | Switch Settings > Pages > Source from the old `gh-pages` branch to GitHub Actions | Owner step, at release |
 
 ## Release steps (planned, run by T-0099)

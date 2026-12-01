@@ -10,7 +10,7 @@ Scope: the game's accessibility commitments (DOM text, reduced motion, flash lim
 | 2 | Respect `prefers-reduced-motion` and the in-game setting | partly current (see gaps) |
 | 3 | Flashes stay at or under 3 per second; no large saturated red flashes; fade, never cut | current for the Big Bang |
 | 4 | Every scene can be played with keyboard, mouse or touch | partly current |
-| 5 | Text size can be raised (`normal`, `large`, `huge`) | data exists; no settings screen (planned, T-0044) |
+| 5 | Text size can be raised (`normal`, `large`, `huge`) | current: the Settings panel sets it and the root `font-size` follows; the dialogue box scale is a gap (see below) |
 | 6 | Colour is never the only cue | planned check (T-0044) |
 | 7 | Text contrast at least 4.5:1 | planned check (T-0044) |
 | 8 | Nobody loses for good: retry, hint, then skip | current ([GAME-DESIGN.md](GAME-DESIGN.md)) |
@@ -43,8 +43,12 @@ The shell resolves reduced motion once (saved setting, else the OS `prefers-redu
 ### Known gaps
 
 - Reduced-motion changes are live in `StoryScene` only. Other scenes read the value when they start.
-- No settings screen sets `Settings.reducedMotion` yet, so the saved value stays `false` until one exists; the registry value (which includes the OS preference) is what reaches mini-games.
-- `DialogueBox` supports `textScale` and the registry key `textScale`, but nothing sets it from `Settings.textSize` yet (planned, T-0044).
+- The Settings panel (`src/game/ui/SettingsPanel.ts`) has a "Less motion" checkbox that saves `Settings.reducedMotion`; the registry value (saved setting OR the OS preference) is what reaches mini-games. The panel notes when the OS already asks for less motion.
+- The text size setting scales the root `font-size` (`src/game/ui/applySettings.ts`), so rem-based DOM text follows. `DialogueBox` also supports `textScale` and the registry key `textScale` (read by `StoryScene`), but nothing sets that key from `Settings.textSize` yet (planned, T-0044).
+
+## Settings panel
+
+`openSettingsPanel` (`src/game/ui/SettingsPanel.ts`) is a labelled dialog opened from the Title (Settings) and from the in-game Menu. Controls: Less motion, Text size (Normal, Large, Huge), Sound, Music, Sound effects, Volume (0-100, step 5) and High contrast. Every control and the Done button is at least 44 px (`HIT_CSS`, grows with `--ui-scale` and text size). The Done row is sticky at the bottom, so it stays reachable when the panel scrolls. Changes apply at once and are saved. Details: [PLAYER-SHELL.md](PLAYER-SHELL.md).
 
 ## Focus and high contrast
 
@@ -78,7 +82,7 @@ With reduced motion a flash peaks at about a third of that alpha and rises and f
 
 ## Audio
 
-The Big Bang plays sound once the browser unlocks audio on the first tap. The Settings panel has Sound, Music and Effects toggles and a Volume slider (`SettingsPanel.ts`). The old scream is now a soft rising whoosh, captioned on screen. Nothing important is said only in sound: every line is on screen.
+The Big Bang plays sound once the browser unlocks audio on the first tap. When the tab is hidden the sound is suspended, and it resumes when the tab is visible again if Sound is on (`onVisibility` in `src/game/shell.ts`). The Settings panel has Sound, Music and Effects toggles and a Volume slider (`SettingsPanel.ts`). The old scream is now a soft rising whoosh, captioned on screen. Nothing important is said only in sound: every line is on screen.
 
 ## Open decisions
 

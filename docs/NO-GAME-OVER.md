@@ -6,15 +6,28 @@ CLAUDE.md promises that nobody can lose for good. `src/game/noGameOver.test.ts` 
 | --- | --- | --- |
 | A result is only `won` or `skipped`; there is no losing outcome | `MiniGameResult` in `src/story/types.ts` | Test 1 (type level), test 6 (text scan) |
 | A failed attempt reports nothing; the child may retry | `MiniGameFlow` | Test 2 |
-| A skip is offered after 2 fails and reports once | `skipOffered`, `MiniGameFlow` | Test 2, test 3 (worst child) |
+| A skip is offered after 2 fails and reports once | `skipOffered` (`FAILS_BEFORE_SKIP = 2`), `MiniGameFlow` | Test 2, test 3 (worst child), `src/game/minigames/attemptPanel.test.ts` |
 | The whole game can be finished by failing every mini-game twice and skipping | `Director`, `progression` | Test 3 (no step starts twice) |
-| Hint: every mini-game spec carries a `hint` string shown with Retry | `MiniGameSpec.hint`, `attemptPanel` | Not in the walk. Whether each game shows it: `(planned)`, see follow-up "minigames use shared attempt panel" |
+| Hint: every mini-game spec carries a `hint` string, shown with Retry from the first miss | `MiniGameSpec.hint`, `src/game/minigames/attemptPanel.ts` | `attemptPanel.test.ts`, `MiniGameScene.test.ts`. Not in the walk (fake runner) |
 | Exit keeps your place | `Director.exitToTitle` then `begin` | Test 4 (every step) |
 | Erase keeps settings; New game starts at chapter 1 step 0 | `Director.eraseSave`, `newGame` | Test 4 |
 | Erase asks first | Title erase goes through `openConfirm` (`src/game/ui/ConfirmDialog.ts`) in `src/game/scenes/TitleScene.ts` before `Director.eraseSave` | `src/game/scenes/TitleScene.test.ts` ("erases after Yes and rebuilds the list", "asks before New game replaces progress"), `src/game/ui/ConfirmDialog.test.ts` |
 | Menu always available | Menu button from `mountPauseMenu` (`src/game/ui/PauseMenu.ts`), wired in `src/game/shell.ts`; it pauses and resumes the Director and is hidden only on the Title scene | `src/game/ui/PauseMenu.test.ts`, `src/game/shell.test.ts` ("Menu pauses once; Exit then Yes goes to the title", "hides the Menu button while Title is active") |
 | Storage failure never blocks | `writeSave`, `loadSave`, `clearSave` never throw | Test 5 |
 | No losing words in the source | `src/` non-test files | Test 6 |
+
+## The attempt flow
+
+A mini-game calls `missed()` on `MiniGameScene` when the child misses. It records the fail and mounts one shared DOM panel (`buildAttemptPanel`, role `status`), then moves focus to Try again. `panelState(failedAttempts, finished)` decides what shows:
+
+| Misses so far | Panel shows |
+|---|---|
+| 0 | Nothing |
+| 1 | "Nearly! Have another go.", the spec's hint, "Try again" |
+| 2 or more | The same, plus "Skip for now" |
+| Finished (won or skipped) | Nothing |
+
+"Try again" resets the attempt and hides the panel (`retry()` calls `update(0, false)`); the fail count in `MiniGameFlow` is kept, so the next miss shows the panel again, with Skip once there have been two. "Skip for now" reports `skipped`. Misses go through `missed()` in the Fusion, Ratio, Platformer, Timing, Dodge, Zone and ColourPick games. The string game (`StringGame`) and the placeholder (`PlaceholderMiniGame`) never miss: the placeholder reports skipped on Continue (chapter 10 has no mini-game yet).
 
 Notes:
 - The text scan ignores the phrase "no game over" so comments that state the rule are allowed.
