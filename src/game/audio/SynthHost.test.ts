@@ -157,4 +157,77 @@ describe('SynthHost', () => {
     expect(active.length).toBeLessThanOrEqual(32);
     expect(ctx.sources.length).toBeGreaterThan(32);
   });
+
+  it('volume scales the master and never exceeds MASTER_CAP', async () => {
+    const { ctx, host, master } = setup();
+    await host.unlock();
+    ctx.advance(1);
+    host.setVolume(0.5);
+    ctx.advance(1);
+    expect(master().gain.value).toBeCloseTo(MASTER_CAP * 0.5);
+    host.setVolume(5);
+    ctx.advance(1);
+    expect(master().gain.value).toBe(MASTER_CAP);
+    expect(master().gain.peak).toBeLessThanOrEqual(MASTER_CAP);
+    host.setVolume(-1);
+    ctx.advance(1);
+    expect(master().gain.value).toBe(0);
+  });
+
+  it('music off fades the pad and music on brings it back', async () => {
+    const { ctx, host } = setup();
+    await host.unlock();
+    host.setPad(space);
+    expect(ctx.sources.length).toBe(3);
+    host.setMusicEnabled(false);
+    ctx.advance(10);
+    expect(ctx.sources.every((s) => s.stopped)).toBe(true);
+    host.setPad(other);
+    expect(ctx.sources.length).toBe(3);
+    host.setMusicEnabled(true);
+    expect(ctx.sources.length).toBe(6);
+    expect(ctx.sources.slice(3).every((s) => s.started && !s.stopped)).toBe(true);
+  });
+
+  it('effects off drops cues but tells listeners played:false; music still plays', async () => {
+    const { ctx, host } = setup();
+    await host.unlock();
+    const seen: boolean[] = [];
+    host.onCue((_r, i) => seen.push(i.played));
+    host.setEffectsEnabled(false);
+    host.cue(click);
+    expect(seen).toEqual([false]);
+    expect(ctx.sources.length).toBe(0);
+    host.setPad(space);
+    expect(ctx.sources.length).toBe(3);
+    host.setEffectsEnabled(true);
+    host.cue(click);
+    expect(seen).toEqual([false, true]);
+  });
+
+  it('closes a context whose setup throws and lets a later unlock retry', async () => {
+    const made: FakeAudioContext[] = [];
+    let fail = true;
+    const host = new SynthHost({
+      createContext: () => {
+        const c = new FakeAudioContext();
+        if (fail) {
+          c.createGain = () => {
+            throw new Error('createGain failed');
+          };
+        }
+        made.push(c);
+        return c;
+      },
+    });
+    await expect(host.unlock()).rejects.toThrow('createGain failed');
+    expect(made[0]!.closed).toBe(true);
+    fail = false;
+    await host.unlock();
+    await host.unlock();
+    expect(made.length).toBe(2);
+    expect(made.filter((c) => !c.closed).length).toBe(1);
+    host.destroy();
+    expect(made.every((c) => c.closed)).toBe(true);
+  });
 });

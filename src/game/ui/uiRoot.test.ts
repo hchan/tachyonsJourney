@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { uiRootFor, UI_ROOT_CLASS, type UiEnv, type UiGameLike } from './uiRoot';
+
+function setup(width = 2560) {
+  const handlers = new Map<string, Set<() => void>>();
+  const reg = (p: string) => ({
+    on: (e: string, f: () => void) => {
+      if (!handlers.has(p + e)) handlers.set(p + e, new Set());
+      handlers.get(p + e)!.add(f);
+    },
+    off: (e: string, f: () => void) => void handlers.get(p + e)?.delete(f),
+  });
+  const count = () => [...handlers.values()].reduce((n, s) => n + s.size, 0);
+  const fire = (key: string) => handlers.get(key)?.forEach((f) => f());
+  const rect = { left: 0, top: 0, width, height: width * 0.5625 };
+  const parent = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 4000, height: 3000 }), append() {} };
+  const nodes: { removed: boolean; style: Record<string, string> }[] = [];
+  const htmlVars = new Map<string, string>();
+  const s = reg('s:');
+  const e = reg('e:');
+  const w = reg('w:');
+  const game = {
+    canvas: { getBoundingClientRect: () => rect, parentElement: parent },
+    scale: s,
+    events: { ...e, once: e.on },
+  } as unknown as UiGameLike;
+  const env = {
+    doc: {
+      createElement: () => {
+        const vars: Record<string, string> = {};
+        const n = {
+          className: '',
+          removed: false,
+          vars,
+          style: { cssText: '', left: '', top: '', width: '', height: '', setProperty: (k: string, v: string) => void (vars[k] = v) },
+          setAttribute() {},
+          remove() { n.removed = true; },
+          append() {},
+        };
+        nodes.push(n as never);
+        return n;
+      },
+      body: parent,
+      documentElement: { style: { setProperty: (k: string, v: string) => void htmlVars.set(k, v), removeProperty: (k: string) => void htmlVars.delete(k) } },
+    },
+    win: { addEventListener: w.on, removeEventListener: w.off },
+  } as unknown as UiEnv;
+  return { game, env, count, fire, rect, nodes, htmlVars };
+}
+
+describe('uiRootFor', () => {
+  it('returns the same root for one game and sets the variables', () => {
+    const s = setup(2560);
+    const a = uiRootFor(s.game, s.env);
+    const b = uiRootFor(s.game, s.env);
+    expect(b).toBe(a);
+    expect(s.nodes).toHaveLength(1);
+    expect(a.el.className).toBe(UI_ROOT_CLASS);
+    expect(s.htmlVars.get('--ui-scale')).toBe('2');
+    expect(s.htmlVars.get('--stage-w')).toBe('2560px');
+    expect((a.el as unknown as { vars: Record<string, string> }).vars['--stage-h']).toBe('1440px');
+  });
+
+  it('refreshes the scale on resize', () => {
+    const s = setup(1280);
+    uiRootFor(s.game, s.env);
+    s.rect.width = 390;
+    s.fire('s:resize');
+    expect(s.htmlVars.get('--ui-scale')).toBe('0.75');
+  });
+
+  it('removes the node, variables and every listener when the game is destroyed', () => {
+    const s = setup();
+    const a = uiRootFor(s.game, s.env);
+    expect(s.count()).toBeGreaterThan(0);
+    s.fire('e:destroy');
+    expect(s.count()).toBe(0);
+    expect(s.nodes[0]!.removed).toBe(true);
+    expect(s.htmlVars.size).toBe(0);
+    expect(uiRootFor(s.game, s.env)).not.toBe(a);
+  });
+});
