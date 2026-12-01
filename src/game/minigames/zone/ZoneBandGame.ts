@@ -132,6 +132,7 @@ export class ZoneBandGame extends MiniGameScene {
     }
     this.dom.append(bar);
     this.mountOverlay(this.dom);
+    (bar.firstElementChild as HTMLElement | null)?.focus();
 
     const kb = this.input.keyboard;
     if (kb) {

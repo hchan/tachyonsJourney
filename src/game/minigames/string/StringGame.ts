@@ -202,6 +202,11 @@ export class StringGame extends MiniGameScene {
     root.append(count, msg);
     this.mountOverlay(root);
     this.msg = msg;
+    // A focusable group: the game's keys already work, so focus here changes nothing in play.
+    root.setAttribute('tabindex', '0');
+    root.setAttribute('role', 'group');
+    root.setAttribute('aria-label', 'String game. Hold the up or down arrow, or drag, to steer.');
+    root.focus();
     this.count = count;
   }
 

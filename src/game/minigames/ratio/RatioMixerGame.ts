@@ -72,6 +72,7 @@ export class RatioMixerGame extends MiniGameScene {
     this.buildDom();
     this.say(this.miniInit.spec.howToPlay);
     this.refresh(true);
+    this.firstControl?.focus();
 
     const keys: KeyBinding[] = [
       { key: 'keydown-M', run: () => this.change('matter', 1) },

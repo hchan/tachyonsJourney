@@ -81,6 +81,8 @@ export class SpinPairGame extends MiniGameScene {
     this.state = createSpinPair(this.miniInit.seed, this.difficulty);
     this.gfx = this.add.graphics();
     this.buildDom();
+    // Buttons are off while her spin plays, so the rule line holds focus until they wake.
+    this.ruleEl?.focus();
     this.bindInput();
     this.onTeardown(() => {
       this.clearPending();
@@ -300,6 +302,7 @@ export class SpinPairGame extends MiniGameScene {
       return p;
     };
     this.ruleEl = para('data-spin-rule');
+    this.ruleEl.setAttribute('tabindex', '-1');
     this.moveLine = para('data-spin-move');
     this.glyph = para('data-spin-glyph', `font-size:${uiFont(3)};min-height:1.2em;`);
     this.glyph.setAttribute('aria-hidden', 'true');

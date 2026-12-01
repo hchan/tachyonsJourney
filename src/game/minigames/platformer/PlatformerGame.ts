@@ -34,6 +34,7 @@ export class PlatformerGame extends MiniGameScene {
   private player!: PlayerState;
   private gfx: Phaser.GameObjects.Graphics | null = null;
   private msg: HTMLElement | null = null;
+  private firstButton: HTMLButtonElement | null = null;
   private falls = 0;
   private paused = false;
   private jumpQueued = false;
@@ -56,6 +57,7 @@ export class PlatformerGame extends MiniGameScene {
     this.held.left = this.held.right = false;
     this.gfx = this.add.graphics();
     this.buildDom();
+    this.firstButton?.focus();
     this.bindKeys();
     this.say(`${this.miniInit.spec.mission} ${this.miniInit.spec.howToPlay}`);
     this.draw();
@@ -160,6 +162,7 @@ export class PlatformerGame extends MiniGameScene {
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
       this.msg = null;
+      this.firstButton = null;
     });
   }
 
@@ -193,14 +196,16 @@ export class PlatformerGame extends MiniGameScene {
       return b;
     };
     const dirs = document.createElement('div');
+    const left = mk(
+      '◀',
+      'Move left',
+      () => (this.held.left = true),
+      () => (this.held.left = false),
+    );
+    this.firstButton = left;
     dirs.style.cssText = 'display:flex;gap:12px;';
     dirs.append(
-      mk(
-        '◀',
-        'Move left',
-        () => (this.held.left = true),
-        () => (this.held.left = false),
-      ),
+      left,
       mk(
         '▶',
         'Move right',
