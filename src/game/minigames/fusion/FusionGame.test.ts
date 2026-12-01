@@ -37,30 +37,25 @@ const init: MiniGameInit = {
 };
 
 let h: ReturnType<typeof createSceneHarness<InstanceType<typeof FusionGame>>>;
-let now = 0;
+/** Sets the fake scene clock (the harness's plain `time.now`). */
+function setNow(t: number): void {
+  h.scene.time.now = t;
+}
 
 function start(): void {
   actorsMade.length = 0;
-  now = 0;
   h = createSceneHarness(FusionGame, { init });
-  const s = h.scene as unknown as { time: { now: number }; add: Record<string, unknown> };
-  Object.defineProperty(s.time, 'now', { get: () => now });
-  s.add.image = chainableImage;
+  setNow(0);
   h.create();
-}
-
-function chainableImage(): unknown {
-  const p: unknown = new Proxy(() => p, { get: (_t, k) => (k === 'then' ? undefined : () => p) });
-  return p;
 }
 
 /** Taps both, then fires the reveal timer. Harry-first by `gap` ms; gap 500 fuses, 0 misses. */
 function attempt(gap: number): void {
   const [harry, helen] = actorsMade as [Actor, Actor];
   const before = h.timers.length;
-  now = 0;
+  setNow(0);
   harry.tap();
-  now = gap;
+  setNow(gap);
   helen.tap();
   const reveal = h.timers[before]?.config as [number, () => void];
   reveal?.[1]();
