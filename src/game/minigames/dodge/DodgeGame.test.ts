@@ -59,3 +59,15 @@ describe('DodgeGame attempt panel', () => {
     expect(h.tweens.every((t) => t.removed)).toBe(true);
   });
 });
+
+describe('DodgeGame Try it easier', () => {
+  it('retries with the gentle config', () => {
+    h = createSceneHarness(DodgeGame, { init });
+    h.create();
+    const cfg = (): { winMs: number } => (h.scene as unknown as { cfg: { winMs: number } }).cfg;
+    const before = cfg().winMs;
+    forceMiss(h);
+    h.click(h.panelButton('Try it easier'));
+    expect(cfg().winMs).toBeLessThan(before);
+  });
+});

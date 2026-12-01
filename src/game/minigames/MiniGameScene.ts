@@ -100,8 +100,10 @@ export abstract class MiniGameScene extends Phaser.Scene {
 
   init(data: MiniGameSceneData): void {
     // One source: the saved setting or the shell's resolved registry value (OS + saved).
-    const reducedMotion = data.init.reducedMotion || this.registry.get(REGISTRY_REDUCED_MOTION_KEY) === true;
-    this.miniInit = reducedMotion === data.init.reducedMotion ? data.init : { ...data.init, reducedMotion };
+    const reducedMotion =
+      data.init.reducedMotion || this.registry.get(REGISTRY_REDUCED_MOTION_KEY) === true;
+    this.miniInit =
+      reducedMotion === data.init.reducedMotion ? data.init : { ...data.init, reducedMotion };
     this.flow = new MiniGameFlow(
       data.init,
       (result) => {
@@ -161,7 +163,9 @@ export abstract class MiniGameScene extends Phaser.Scene {
       this.panel = buildAttemptPanel(document, this.miniInit.spec, {
         onRetry: () => this.retry(),
         onSkip: () => this.skip(),
+        onEasier: () => this.tryEasier(),
       });
+      this.panel.setGentle(this.miniInit.difficulty === 'gentle');
       this.mountOverlay(this.panel.root);
     }
     this.panel.update(this.flow.failedAttempts, this.flow.finished);
@@ -172,6 +176,14 @@ export abstract class MiniGameScene extends Phaser.Scene {
     if (this.flow.finished) return;
     this.panel?.update(0, false);
     this.resetAttempt();
+  }
+
+  /** The child chose "Try it easier": gentle tuning for the rest of this run, then retry. */
+  protected tryEasier(): void {
+    if (this.flow.finished) return;
+    this.miniInit = { ...this.miniInit, difficulty: 'gentle' };
+    this.panel?.setGentle(true);
+    this.retry();
   }
 
   /** Report that this game is not available yet (skipped, no fails needed). */

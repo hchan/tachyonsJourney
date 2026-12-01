@@ -141,3 +141,17 @@ describe('ZoneBandGame keyboard control', () => {
     expect((h.scene as unknown as { steer: number }).steer).toBe(1);
   });
 });
+
+describe('ZoneBandGame Try it easier', () => {
+  it('retries with the gentle zone config', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const cfg = (): { graceMs: number; bandMin: number; bandMax: number } =>
+      (h.scene as unknown as { zone: { config: { graceMs: number; bandMin: number; bandMax: number } } }).zone.config;
+    const before = { ...cfg() };
+    forceMiss(h);
+    h.click(h.panelButton('Try it easier'));
+    expect(cfg()).not.toEqual(before);
+    expect(cfg().bandMax - cfg().bandMin).toBeGreaterThan(before.bandMax - before.bandMin);
+  });
+});

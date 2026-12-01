@@ -155,3 +155,18 @@ describe('PlatformerGame', () => {
     expect(fake.destroyed()).toBe(1);
   });
 });
+
+describe('PlatformerGame Try it easier', () => {
+  it('swaps in the gentle level and restarts on its first ledge', () => {
+    start();
+    const lvl = (): { platforms: { x: number }[]; start: { x: number } } =>
+      (h.scene as unknown as { level: { platforms: { x: number }[]; start: { x: number } } }).level;
+    const before = JSON.stringify(lvl().platforms);
+    fall();
+    fall();
+    h.click(h.panelButton('Try it easier'));
+    expect(JSON.stringify(lvl().platforms)).not.toBe(before);
+    expect(player().x).toBe(lvl().start.x);
+    expect((h.scene as unknown as { falls: number }).falls).toBe(0);
+  });
+});

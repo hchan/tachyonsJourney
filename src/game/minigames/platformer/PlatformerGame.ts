@@ -29,6 +29,7 @@ export const FALLS_PER_MISS = 2;
  */
 export class PlatformerGame extends MiniGameScene {
   private level!: Level;
+  private levelGentle = false;
   private player!: PlayerState;
   private gfx: Phaser.GameObjects.Graphics | null = null;
   private msg: HTMLElement | null = null;
@@ -42,8 +43,9 @@ export class PlatformerGame extends MiniGameScene {
   }
 
   protected build(): void {
+    this.levelGentle = this.miniInit.difficulty === 'gentle';
     this.level = levelFor(this.miniInit.spec.id, {
-      gentle: this.miniInit.difficulty === 'gentle',
+      gentle: this.levelGentle,
       reducedMotion: this.miniInit.reducedMotion,
     });
     this.player = createPlayer(this.level.start.x, this.level.start.y);
@@ -63,6 +65,16 @@ export class PlatformerGame extends MiniGameScene {
     this.paused = false;
     this.jumpQueued = false;
     this.held.left = this.held.right = false;
+    if (!this.levelGentle && this.miniInit.difficulty === 'gentle') {
+      // "Try it easier": the gentle level has other ledges, so start it from its first one.
+      this.levelGentle = true;
+      this.level = levelFor(this.miniInit.spec.id, {
+        gentle: true,
+        reducedMotion: this.miniInit.reducedMotion,
+      });
+      this.player = createPlayer(this.level.start.x, this.level.start.y);
+      this.falls = 0;
+    }
     const p = this.player;
     p.x = p.respawn.x;
     p.y = p.respawn.y;
