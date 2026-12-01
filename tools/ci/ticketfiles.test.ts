@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { changelogLine, fileListsOverlap, globsOverlap, nextId, parseTicket, renameNew, setStatus } from './ticketfiles.ts';
+
+const T = '---\nid: T-0007\ntitle: X\nstatus: ready\ndepends: [T-0001, T-0002]\nfiles: [src/a.ts, src/b/**/*.ts]\n---\n## Goal\nhi\n';
+
+describe('ticketfiles', () => {
+  it('parses front matter and inline arrays', () => {
+    const t = parseTicket(T);
+    assert.equal(t.fields['status'], 'ready');
+    assert.deepEqual(t.files, ['src/a.ts', 'src/b/**/*.ts']);
+    assert.deepEqual(t.depends, ['T-0001', 'T-0002']);
+    assert.equal(t.body, '## Goal\nhi\n');
+  });
+  it('sets status in place', () => {
+    const out = setStatus(T, 'done');
+    assert.equal(out, T.replace('status: ready', 'status: done'));
+    assert.throws(() => setStatus('---\nid: x\n---\n', 'done'));
+  });
+  it('finds the next id after the highest', () => {
+    assert.equal(nextId(['T-0001-a.md', 'T-0278-b.md', 'T-new-c.md', 'README.md']), 'T-0279');
+    assert.equal(nextId([]), 'T-0001');
+  });
+  it('renames T-new files and rewrites id', () => {
+    const r = renameNew('T-new-foo.md', '---\nid: T-new\nstatus: draft\n---\nb\n', 'T-0300');
+    assert.equal(r.fileName, 'T-0300-foo.md');
+    assert.equal(r.text, '---\nid: T-0300\nstatus: draft\n---\nb\n');
+    assert.throws(() => renameNew('T-0001-x.md', '', 'T-0002'));
+  });
+  it('formats a changelog line', () => {
+    assert.equal(changelogLine('2026-11-30', 'T-0278', 'Ticket lib', 'tools/ci/ticketfiles.ts'), '- 2026-11-30 T-0278 Ticket lib (tools/ci/ticketfiles.ts)');
+  });
+  it('detects glob overlap', () => {
+    assert.equal(globsOverlap('src/a.ts', 'src/a.ts'), true);
+    assert.equal(globsOverlap('src/**', 'src/game/Director.ts'), true);
+    assert.equal(globsOverlap('src/*.ts', 'src/game/x.ts'), false);
+    assert.equal(globsOverlap('src/**/*.test.ts', 'src/core/**'), true);
+    assert.equal(globsOverlap('tools/ci/*.ts', 'docs/**'), false);
+    assert.equal(globsOverlap('src/a*.ts', 'src/b*.ts'), false);
+    assert.equal(fileListsOverlap(['a.md', 'b/**'], ['c.md', 'b/x.ts']), true);
+    assert.equal(fileListsOverlap(['a.md'], ['c.md']), false);
+  });
+});
