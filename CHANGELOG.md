@@ -247,3 +247,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The GPU tunnel now lets the remote side see end of input before signalling, and reports when a forward session dies. (T-0362)
 - `qa` now runs its headless browser on the GPU PC when it can and falls back to the laptop, with --local and --remote to force either. (T-0355)
 - The QA remote launcher now frees the GPU PC's Chrome and locks at once when its ssh session is cut, instead of up to 30 minutes later. (T-0363)
+- The testing and GPU transport docs now explain the QA browser modes (auto, --local, --remote), the browser line, the new report.json fields and the rules for sharing the GPU PC. (T-0356)

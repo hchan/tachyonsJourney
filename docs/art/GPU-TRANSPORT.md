@@ -157,7 +157,41 @@ All CLI output passes through `redact.ts` before it is printed, because output g
 
 Raw ssh stderr is never printed. Only the message of a thrown error is kept, and `GpuError` messages already name keys only. Redaction is a second line of defence: the first is that no secret is in the repo at all. `corepack pnpm scan` runs `tools/ci/pc-secrets.ts` over tracked files as part of `corepack pnpm gate`.
 
-## 9. Not built yet
+## 9. The remote QA browser
+
+`node tools/qa/run.ts <suite>...` can run its Chrome on the PC instead of the laptop (modes and report fields: [TESTING.md](../TESTING.md)). Code: `tools/qa/remote.ts` (choice and fallback), `tools/qa/remote-chrome.ts` (launch), `tools/qa/chrome-flags.ts` (flags), `tools/gpu/tunnel.ts` (ssh session and port forward) and `tools/gpu/pc-lock.ts` (sharing). The first real run on the PC has not been done yet; the code is tested with fakes only.
+
+### Path
+
+1. The laptop builds into `<out>/dist` and packs it with `tar` into a tarball in `~/.scratch/`, deleted afterwards.
+2. `SshTransport.put` uploads the tarball to `tj-qa/<runId>/dist.tgz` under the WSL home.
+3. One long-lived ssh session (`tunnel.ts`) runs a bash script in WSL. The script waits for the guards and both locks (section below), unpacks the build, serves it with `python3 -m http.server` on loopback (port 18080), and starts Linux Chrome headless with `GALLIUM_DRIVER=d3d12` and ANGLE on GL, so WebGL runs on the GPU through the Mesa d3d12 driver. It prints `TJ_CDP <port>` and `TJ_READY`.
+4. A second ssh session forwards a free laptop port on loopback to Chrome's DevTools port on the PC. The suites talk CDP through that port and load the page from the PC's loopback server.
+5. `qa` reads the WebGL renderer. A software renderer closes the PC browser and falls back (auto) or fails (`--remote`).
+
+The PC holds Chrome and the locks until the laptop ends the session, or at most 30 minutes (1800 s) after `TJ_READY`.
+
+### Cleanup on every path
+
+The script's `EXIT` trap runs on normal end, on error, and on `TERM`, `HUP` or `INT` (they exit 143 and trigger the trap). It stops Chrome and the server by process group (TERM, then KILL after 10 s), removes `$HOME/tj-qa/<runId>` and prints `TJ_EXIT <code>`. An outer trap removes the run folder even when the guard or a lock refuses. On the laptop, `qa` closes both ssh sessions on success, failure, a drop, `SIGINT` and `SIGTERM`, and the process exit handler is the backstop. Closing the ssh session ends the script's stdin, which ends the hold.
+
+### Sharing the PC with the other repo
+
+The PC is also used by another repo (tamingTheElements). These rules are in `pc-lock.ts` and are not optional:
+
+- Both of its lane locks are taken, `short.lock` then `full.lock` under `$HOME/tte-offload/locks`, with `flock` and a bounded wait (600 s by default). A timeout is `PC_BUSY`.
+- No runs from 23:00 to 07:00 on the PC's clock. That is `QUIET_HOURS` and never waits.
+- Load guard: it waits while the one-minute load average is above 10, and while available memory is under 3670016 kB (3.5 GiB). A timeout is `PC_BUSY`.
+- The Chrome profile and the unpacked site live in `$HOME/tj-qa/<runId>`, outside `tte-offload`, whose own cleanup kills processes by profile path.
+- Only our own processes are stopped: the script signals the process groups it started, by PID. It never uses `pkill` or a name match.
+- The lock descriptors are closed for the children (`8>&- 9>&-`), so only the script holds the locks and they free the moment it ends.
+- Each run id is `qa-<pid>-<time>`, so two runs never share a folder.
+
+### Setup
+
+Create the gitignored `local.json` file in `tools/gpu` as in section 2, with mode 600. The PC needs `google-chrome`, `python3`, `bash`, `flock`, `tar` and a Mesa d3d12 stack in the WSL distro. Without that file (and without the env variables), auto mode runs on the laptop, and `--remote` stops with exit 2 and a "not set up" message. The ssh alias is `<gpu-host-alias>`, the distro `<wsl-distro>`; the real values stay in your `~/.ssh/config` and in `local.json`.
+
+## 10. Not built yet
 
 - `package.json` script aliases for the three verbs `(planned)`.
 - GPU stage scripts that a job runs, such as concept and cutout (`tools/gpu/<stage>.py`, T-0117 and T-0118) `(planned)`.
