@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parseLicences } from '../../tools/ci/asset-licences.ts';
 import { allAssetPaths } from './assets';
 
 const root = join(import.meta.dirname, '../../public/assets');
@@ -15,11 +16,9 @@ const files = listFiles(root)
   .map((f) => relative(root, f).split('\\').join('/'))
   .filter((f) => f !== 'LICENSES.md');
 
-const rows = readFileSync(join(root, 'LICENSES.md'), 'utf8')
-  .split('\n')
-  .filter((l) => l.startsWith('| `'))
-  .map((l) => l.split('|').map((c) => c.trim()))
-  .map((c) => ({ file: (c[1] ?? '').replaceAll('`', ''), status: c[5] ?? '' }));
+const rows = parseLicences(readFileSync(join(root, 'LICENSES.md'), 'utf8'));
+const ALLOWED = ['unknown', 'owner-made-unconfirmed', 'ai-generated-unreviewed', 'reviewed', 'cleared'];
+const provenance = join(import.meta.dirname, '../../art/provenance');
 
 describe('asset licences', () => {
   it('has a LICENSES.md row for every file under public/assets', () => {
@@ -45,5 +44,16 @@ describe('asset licences', () => {
       expect(files, p).toContain(rel);
       expect(rowFiles.has(rel), p).toBe(true);
     }
+  });
+
+  it('every row has an allowed status', () => {
+    expect(rows.filter((r) => !ALLOWED.includes(r.status.toLowerCase())).map((r) => r.file)).toEqual([]);
+  });
+
+  it('every 3d/ row has a prompt id and a provenance file', () => {
+    const bad = rows
+      .filter((r) => r.file.startsWith('3d/'))
+      .filter((r) => !/\bprompt\s+\S+/i.test(r.source) || !existsSync(join(provenance, `${r.file}.json`)));
+    expect(bad.map((r) => r.file)).toEqual([]);
   });
 });
