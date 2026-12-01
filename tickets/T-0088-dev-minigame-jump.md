@@ -2,7 +2,7 @@
 id: T-0088
 title: Dev shortcut ?minigame=chNN to open any chapter's mini-game
 kind: task
-status: ready
+status: done
 chapter: all
 parent: T-0046
 size: S

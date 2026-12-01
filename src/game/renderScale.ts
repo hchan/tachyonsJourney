@@ -39,7 +39,12 @@ function watchGame(game: Phaser.Game): void {
   watched.add(game);
   const onResize = (): void => {
     const k = syncGameSize(game);
-    for (const scene of game.scene.getScenes(true)) zoomScene(scene, k);
+    // getScenes(true) skips paused and sleeping scenes (the Director pauses chapters under the
+    // pause menu), which would keep the old zoom after resume. Include them.
+    for (const scene of game.scene.getScenes(false)) {
+      const sys = scene.sys;
+      if (sys.isActive() || sys.isPaused() || sys.isSleeping()) zoomScene(scene, k);
+    }
   };
   game.scale.on(Phaser.Scale.Events.RESIZE, onResize);
   game.events.once(Phaser.Core.Events.DESTROY, () => {

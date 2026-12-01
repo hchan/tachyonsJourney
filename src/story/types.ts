@@ -134,7 +134,14 @@ export type TextSize = 'normal' | 'large' | 'huge';
 export interface Settings {
   readonly reducedMotion: boolean;
   readonly textSize: TextSize;
+  /** Master: off silences everything. */
+  readonly soundOn: boolean;
+  /** Chapter pads only. */
   readonly musicOn: boolean;
+  /** Cues and clicks. */
+  readonly effectsOn: boolean;
+  /** 0..1, scales the master gain. */
+  readonly volume: number;
   readonly highContrast: boolean;
 }
 

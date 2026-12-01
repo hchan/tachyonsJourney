@@ -73,7 +73,7 @@ class FakeDoc extends FakeEl {
   }
 }
 
-const base: Settings = { reducedMotion: false, textSize: 'normal', musicOn: true, highContrast: false };
+const base: Settings = { reducedMotion: false, textSize: 'normal', soundOn: true, musicOn: true, effectsOn: true, volume: 0.8, highContrast: false };
 
 function setup(over: { settings?: Settings; os?: boolean } = {}) {
   const doc = new FakeDoc();
@@ -195,7 +195,7 @@ describe('openSettingsPanel', () => {
 
   it('update() reflects new values', () => {
     const { h, byLabel } = setup();
-    h.update({ reducedMotion: true, textSize: 'large', musicOn: false, highContrast: true });
+    h.update({ reducedMotion: true, textSize: 'large', soundOn: true, musicOn: false, effectsOn: true, volume: 0.8, highContrast: true });
     expect(byLabel('Less motion').checked).toBe(true);
     expect(byLabel('Large').checked).toBe(true);
     expect(byLabel('Normal').checked).toBe(false);

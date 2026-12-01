@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
 import { describe, it } from 'node:test';
 import { redact, safeMessage } from '../gpu/redact.ts';
 import { classifyExit, ping, TransportError } from '../gpu/transport.ts';
 import { MockTransport } from '../gpu/transport-mock.ts';
-import { SshTransport, sshArgs, type Runner } from '../gpu/transport-ssh.ts';
+import { SshTransport, makeSpawnRunner, sshArgs, type Runner } from '../gpu/transport-ssh.ts';
 
 const cfg = { alias: 'gpu-alias.example.test', distro: 'Ubuntu-test' };
 const enc = (s: string): Uint8Array => Buffer.from(s);
@@ -111,5 +113,25 @@ describe('MockTransport', () => {
     const e = new TransportError('UNREACHABLE', `cannot reach ${cfg.alias}`);
     assert.ok(!safeMessage(e, [cfg.alias]).includes(cfg.alias));
     assert.ok(!redact(`x ${cfg.alias}`, [cfg.alias]).includes(cfg.alias));
+  });
+});
+
+describe('spawnRunner stdin errors', () => {
+  it('turns an early-closed stdin into a TransportError, not an uncaught EPIPE', async () => {
+    const fakeSpawn = (() => {
+      const child = new EventEmitter() as EventEmitter & Record<string, unknown>;
+      const stdin = new PassThrough();
+      stdin.end = ((): PassThrough => {
+        queueMicrotask(() => stdin.emit('error', new Error('write EPIPE')));
+        return stdin;
+      }) as PassThrough['end'];
+      child.stdin = stdin;
+      child.stdout = new PassThrough();
+      child.stderr = new PassThrough();
+      child.kill = () => true;
+      return child;
+    }) as unknown as Parameters<typeof makeSpawnRunner>[0];
+    const t = new SshTransport(cfg, makeSpawnRunner(fakeSpawn));
+    assert.equal(await code(t.put('/x', enc('data'))), 'UNREACHABLE');
   });
 });

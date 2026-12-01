@@ -48,26 +48,37 @@ export type Runner = (
   timeoutMs: number,
 ) => Promise<RunResult>;
 
-export const spawnRunner: Runner = (args, stdin, timeoutMs) =>
-  new Promise((resolve) => {
-    const p = spawn('ssh', [...args], { stdio: [stdin ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
-    const out: Buffer[] = [];
-    const err: Buffer[] = [];
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      p.kill('SIGKILL');
-    }, timeoutMs);
-    p.stdout?.on('data', (d: Buffer) => out.push(d));
-    p.stderr?.on('data', (d: Buffer) => err.push(d));
-    const done = (code: number): void => {
-      clearTimeout(timer);
-      resolve({ code, stdout: Buffer.concat(out), stderr: Buffer.concat(err), timedOut });
-    };
-    p.on('error', () => done(255));
-    p.on('close', (code) => done(code ?? 255));
-    if (stdin) p.stdin?.end(stdin);
-  });
+export type SpawnFn = typeof spawn;
+
+export const makeSpawnRunner =
+  (spawnFn: SpawnFn): Runner =>
+  (args, stdin, timeoutMs) =>
+    new Promise((resolve) => {
+      const p = spawnFn('ssh', [...args], { stdio: [stdin ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
+      const out: Buffer[] = [];
+      const err: Buffer[] = [];
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        p.kill('SIGKILL');
+      }, timeoutMs);
+      p.stdout?.on('data', (d: Buffer) => out.push(d));
+      p.stderr?.on('data', (d: Buffer) => err.push(d));
+      let finished = false;
+      const done = (code: number): void => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        resolve({ code, stdout: Buffer.concat(out), stderr: Buffer.concat(err), timedOut });
+      };
+      p.on('error', () => done(255));
+      p.on('close', (code) => done(code ?? 255));
+      // An early ssh exit closes the pipe: report a failed run, never an uncaught EPIPE.
+      p.stdin?.on('error', () => done(255));
+      if (stdin) p.stdin?.end(stdin);
+    });
+
+export const spawnRunner: Runner = makeSpawnRunner(spawn);
 
 export class SshTransport implements Transport {
   private readonly cfg: Pick<GpuConfig, 'alias' | 'distro'>;

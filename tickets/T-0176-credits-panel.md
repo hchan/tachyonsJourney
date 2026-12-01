@@ -2,7 +2,7 @@
 id: T-0176
 title: Credits panel from LICENSES.md (split from T-0059)
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: T-0059
 size: M
