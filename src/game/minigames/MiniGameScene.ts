@@ -5,6 +5,9 @@ import { createStageFrame, type StageFrame } from '../ui/stageFrame';
 import { buildAttemptPanel, type AttemptPanel } from './attemptPanel';
 import type { MiniGameInit, MiniGameResult } from '../../story/types';
 
+/** Registry key the shell writes the resolved value to (a test asserts it equals shell.ts's). */
+export const REGISTRY_REDUCED_MOTION_KEY = 'reducedMotion';
+
 /** Scene event carrying the one MiniGameResult (same name FusionGame uses). */
 export const MINIGAME_FINISH_EVENT = 'minigame-finish';
 
@@ -96,7 +99,9 @@ export abstract class MiniGameScene extends Phaser.Scene {
   private frame: StageFrame | undefined;
 
   init(data: MiniGameSceneData): void {
-    this.miniInit = data.init;
+    // One source: the saved setting or the shell's resolved registry value (OS + saved).
+    const reducedMotion = data.init.reducedMotion || this.registry.get(REGISTRY_REDUCED_MOTION_KEY) === true;
+    this.miniInit = reducedMotion === data.init.reducedMotion ? data.init : { ...data.init, reducedMotion };
     this.flow = new MiniGameFlow(
       data.init,
       (result) => {

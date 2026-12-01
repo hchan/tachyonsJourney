@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, describe, it } from 'node:test';
+import { randomBytes } from 'node:crypto';
+import { BUDGETS, classify, measure } from './size-check.ts';
+
+const made: string[] = [];
+function fakeDist(files: Record<string, Buffer>): string {
+  const dist = mkdtempSync(join(tmpdir(), 'size-check-'));
+  made.push(dist);
+  mkdirSync(join(dist, 'assets'));
+  for (const [n, b] of Object.entries(files)) writeFileSync(join(dist, 'assets', n), b);
+  return dist;
+}
+after(() => {
+  for (const d of made) rmSync(d, { recursive: true, force: true });
+});
+const run = (dist: string) =>
+  spawnSync(process.execPath, [join(import.meta.dirname, 'size-check.ts'), dist], { encoding: 'utf8' });
+
+describe('size-check', () => {
+  it('classifies chunks', () => {
+    assert.equal(classify('index-abc.js'), 'entry');
+    assert.equal(classify('three.module-abc.js'), 'three');
+    assert.equal(classify('DodgeGame-abc.js'), 'lazy');
+  });
+
+  it('passes a dist under budget and prints a table', () => {
+    const r = run(fakeDist({ 'index-a.js': Buffer.from('x'.repeat(1000)), 'DodgeGame-a.js': Buffer.from('y') }));
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /index-a\.js/);
+  });
+
+  it('fails a dist over budget', () => {
+    // random bytes do not compress, so gzip size is about the raw size
+    const dist = fakeDist({ 'index-a.js': randomBytes(BUDGETS.entry + 5000) });
+    assert.equal(measure(dist)[0]?.ok, false);
+    const r = run(dist);
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /OVER/);
+  });
+
+  it('exits 2 when there is no dist', () => {
+    const dist = mkdtempSync(join(tmpdir(), 'size-check-'));
+    made.push(dist);
+    assert.equal(run(dist).status, 2);
+  });
+});
