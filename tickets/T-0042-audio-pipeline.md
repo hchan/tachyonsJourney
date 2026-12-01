@@ -2,7 +2,7 @@
 id: T-0042
 title: Audio: iOS unlock on first tap, ogg + m4a, loudness, mute toggle
 kind: task
-status: blocked
+status: dropped
 chapter: none
 parent: none
 size: M
@@ -15,3 +15,5 @@ Blocked on the owner approving `brew install ffmpeg`. Format policy: ogg + m4a f
 
 ## Acceptance
 - [ ] Music plays on first tap on iOS Safari; mute persists.
+
+Dropped 2026-11-30: replaced by code-made audio, T-0150..T-0155.
