@@ -152,3 +152,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Platformer respawn follows moving platforms
 - Ticket-file library for CI tools
 - Prune tool lists and removes merged worktrees
+- CI tests no longer use os.tmpdir
