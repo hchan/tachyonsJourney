@@ -29,6 +29,7 @@ export class ChapterStage extends ThreeStage {
   reducedMotion: boolean;
   private lastMs: number | null = null;
   private angle = 0;
+  private backdrop: THREE.Object3D | null = null;
 
   constructor(three: ThreeModule, art: ChapterArt | undefined, options: ChapterStageOptions = {}) {
     super(three);
@@ -60,9 +61,10 @@ export class ChapterStage extends ThreeStage {
       slots.push(slot);
     };
 
-    add(art?.backdrop ?? 'backdrop-none', 0, 0, false, (t) =>
-      buildBackdrop(t, art?.backdrop ?? 'backdrop-none'),
-    );
+    add(art?.backdrop ?? 'backdrop-none', 0, 0, false, (t) => {
+      this.backdrop = buildBackdrop(t, art?.backdrop ?? 'backdrop-none');
+      return this.backdrop;
+    });
 
     const props = art?.props ?? [];
     props.forEach((prop, i) => {
@@ -107,6 +109,9 @@ export class ChapterStage extends ThreeStage {
     this.angle =
       (this.angle + (dt / 60_000) * this.turnsPerMinute * factor * Math.PI * 2) % (Math.PI * 2);
     for (const obj of this.spinning) obj.rotation.y = this.angle;
+    const fade = this.backdrop?.userData.update as
+      ((elapsedSeconds: number, reducedMotion: boolean) => void) | undefined;
+    fade?.(timeMs / 1000, this.reducedMotion);
     for (const slot of this.slots) slot.update(timeMs);
   }
 }
