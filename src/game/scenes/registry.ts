@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SceneKey } from './keys';
 import { FusionGame } from '../minigames/fusion/FusionGame';
+import { EndingScene } from './EndingScene';
 import { BootScene } from './BootScene';
 import { PreloadScene } from './PreloadScene';
 
@@ -43,5 +44,5 @@ export const PHASE1_SCENES: readonly Phaser.Types.Scenes.SceneType[] = [
   stubScene({ key: SceneKey.BigBang, label: 'The Big Bang (stub)' }),
   stubScene({ key: SceneKey.MiniGame, label: 'Mini-game (stub)' }),
   stubScene({ key: SceneKey.Result, label: 'Result (stub)' }),
-  stubScene({ key: SceneKey.Ending, label: 'Ending (stub)' }),
+  EndingScene,
 ];
