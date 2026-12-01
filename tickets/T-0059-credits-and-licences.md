@@ -2,7 +2,7 @@
 id: T-0059
 title: Credits screen listing asset authors and licences
 kind: task
-status: blocked
+status: done
 chapter: none
 parent: T-0090
 size: M
@@ -15,3 +15,6 @@ Build the Credits screen that lists the authors and licences from `public/assets
 
 ## Acceptance
 - [ ] The Credits screen lists every cleared row with author and licence.
+
+## Audit note (2026-12-01)
+`src/game/ui/CreditsPanel.ts` and `creditsSource.ts` read `LICENSES.md` (T-0301, T-0308, T-0346).

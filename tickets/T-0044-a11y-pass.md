@@ -2,7 +2,7 @@
 id: T-0044
 title: Accessibility and photosensitivity pass
 kind: task
-status: draft
+status: ready
 chapter: all
 parent: none
 size: M
@@ -21,3 +21,6 @@ Parts A-F landed as T-0340 (3a9e7fa), T-0341 (9851410), T-0342 (f68579e), T-0343
 - No `a11y-ux-reviewer` verdict was recorded (docs/ACCESSIBILITY.md still calls the agent planned).
 - Colour-is-never-the-only-cue and 4.5:1 contrast checks are still "planned check" in docs/ACCESSIBILITY.md.
 - Nothing sets the `textScale` registry key from `Settings.textSize` yet.
+
+## Audit note (2026-12-01)
+All depends (T-0022, T-0023, T-0024) are done. Remaining work is listed in the T-0377 note above.

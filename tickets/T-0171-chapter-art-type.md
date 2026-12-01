@@ -2,7 +2,7 @@
 id: T-0171
 title: Optional ChapterArt manifest on Chapter
 kind: feature
-status: draft
+status: ready
 chapter: all
 parent: T-0043
 size: S
@@ -16,3 +16,6 @@ Add optional art?: ChapterArt {backdrop, props:[{id,slot}], cast:[ids]} to Chapt
 ## Acceptance
 - [ ] typecheck passes; a chapter without art is still valid.
 - [ ] Tests fail with the module removed. corepack pnpm gate green.
+
+## Audit note (2026-12-01)
+`depends` is empty.
