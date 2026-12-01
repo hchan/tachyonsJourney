@@ -1,3 +1,4 @@
+import { uiFont } from '../../../core/uiScale';
 import Phaser from 'phaser';
 import {
   DODGE_PLAY_H,
@@ -217,7 +218,7 @@ export class DodgeGame extends MiniGameScene {
     const root = document.createElement('div');
     root.setAttribute('data-dodge-ui', '');
     root.style.cssText =
-      'position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:20px sans-serif;pointer-events:none;';
+      `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto 8px;max-width:640px;';

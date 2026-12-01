@@ -1,3 +1,4 @@
+import { uiFont } from '../../../core/uiScale';
 import { MiniGameScene } from '../MiniGameScene';
 import {
   hintFor,
@@ -37,7 +38,7 @@ export function buildParticleButton(
   btn.type = 'button';
   btn.setAttribute('aria-label', label);
   btn.style.cssText =
-    'background:#101028;border:2px solid #fff;border-radius:12px;padding:8px;min-width:72px;min-height:72px;cursor:pointer;color:#fff;font:14px sans-serif;pointer-events:auto;';
+    `background:#101028;border:2px solid #fff;border-radius:12px;padding:8px;min-width:72px;min-height:72px;cursor:pointer;color:#fff;font:${uiFont(0.875)} sans-serif;pointer-events:auto;`;
   const svg = doc.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 40 40');
   svg.setAttribute('width', '56');
@@ -71,7 +72,7 @@ export class ColourPickGame extends MiniGameScene {
     const root = doc.createElement('div');
     root.setAttribute('data-colourpick', '');
     root.style.cssText =
-      'position:absolute;inset:0;color:#fff;font:20px sans-serif;text-align:center;box-sizing:border-box;pointer-events:none;';
+      `position:absolute;inset:0;color:#fff;font:${uiFont(1.25)} sans-serif;text-align:center;box-sizing:border-box;pointer-events:none;`;
     // The root never takes pointer events (it covers the canvas); this child scrolls and does.
     const scroller = doc.createElement('div');
     scroller.setAttribute('data-colourpick-scroll', '');

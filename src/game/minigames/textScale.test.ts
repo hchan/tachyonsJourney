@@ -9,6 +9,11 @@ export const TEXT_SCALE_FILES = [
   'platformer/PlatformerGame.ts',
   'fusion/FusionGame.ts',
   'zone/ZoneBandGame.ts',
+  'ratio/RatioMixerGame.ts',
+  'timing/TimingRingGame.ts',
+  'colourpick/ColourPickGame.ts',
+  'dodge/DodgeGame.ts',
+  'string/StringGame.ts',
 ];
 
 describe('mini-game text follows Text size', () => {

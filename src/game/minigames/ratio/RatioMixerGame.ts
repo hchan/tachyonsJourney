@@ -1,3 +1,4 @@
+import { uiFont } from '../../../core/uiScale';
 import Phaser from 'phaser';
 import { adjust, hintFor, judge, lean, MAX_TOKENS, type Mix } from '../../../core/ratio';
 import { DESIGN_WIDTH } from '../../../core/design';
@@ -176,7 +177,7 @@ export class RatioMixerGame extends MiniGameScene {
     const root = this.trackDom(document.createElement('div'));
     root.setAttribute('data-ratio-ui', '');
     root.style.cssText =
-      'position:absolute;left:0;right:0;top:0;bottom:0;text-align:center;color:#fff;font:20px sans-serif;pointer-events:none;';
+      `position:absolute;left:0;right:0;top:0;bottom:0;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     // The message sits at the top so the shared miss panel (bottom) never covers it.
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
@@ -187,12 +188,12 @@ export class RatioMixerGame extends MiniGameScene {
     const counts = document.createElement('p');
     counts.style.cssText = 'margin:0 auto 6px;max-width:640px;';
     const keysNote = document.createElement('p');
-    keysNote.style.cssText = 'margin:0 auto 6px;font-size:14px;';
+    keysNote.style.cssText = `margin:0 auto 6px;font-size:${uiFont(0.875)};`;
     keysNote.textContent = 'Keys: M and N change the pull. E and R change the push. Enter = mix.';
 
     const ruleNote = document.createElement('p');
     ruleNote.setAttribute('data-ratio-rule', '');
-    ruleNote.style.cssText = 'margin:0 auto 6px;font-size:14px;';
+    ruleNote.style.cssText = `margin:0 auto 6px;font-size:${uiFont(0.875)};`;
     ruleNote.textContent = 'This balance is a game rule, not a measurement.';
 
     const mk = (label: string, fn: () => void): HTMLButtonElement => {
