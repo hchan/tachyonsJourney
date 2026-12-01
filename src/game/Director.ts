@@ -287,7 +287,12 @@ export class Director {
         chapter,
         step,
         stepIndex,
-        init: miniGameInit(chapter, this.save.settings, this.options.seed?.() ?? stepIndex),
+        init: miniGameInit(
+          chapter,
+          this.save.settings,
+          this.options.seed?.() ?? stepIndex,
+          step.miniGameId,
+        ),
         onFinish: (result) => {
           if (token === this.token) done(result);
         },

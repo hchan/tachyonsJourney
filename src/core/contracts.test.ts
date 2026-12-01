@@ -5,6 +5,7 @@ import {
   DEFAULT_SETTINGS,
   FAILS_BEFORE_SKIP,
   miniGameInit,
+  miniGameSpecs,
   newSave,
   skipOffered,
 } from './contracts';
@@ -54,5 +55,16 @@ describe('contracts', () => {
     expect(new Set(ENDING_IDS).size).toBe(5);
     expect(ENDING_IDS).toContain(CANONICAL_ENDING);
     expect(CANONICAL_ENDING).toBe('phase-transition');
+  });
+
+  it('miniGameInit picks an extra mini-game by id and throws on an unknown id', () => {
+    const base = CHAPTERS[1]!;
+    const extra = { ...base.miniGame, id: 'extra-one', family: 'spin-pair' as const };
+    const chapter = { ...base, extraMiniGames: [extra] };
+    expect(miniGameSpecs(chapter)).toEqual([base.miniGame, extra]);
+    expect(miniGameSpecs(base)).toEqual([base.miniGame]);
+    expect(miniGameInit(chapter, DEFAULT_SETTINGS, 1, 'extra-one').spec).toBe(extra);
+    expect(miniGameInit(chapter, DEFAULT_SETTINGS, 1, base.miniGame.id).spec).toBe(base.miniGame);
+    expect(() => miniGameInit(chapter, DEFAULT_SETTINGS, 1, 'nope')).toThrow(/nope/);
   });
 });

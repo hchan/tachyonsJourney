@@ -7,6 +7,7 @@ import {
   SAVE_VERSION,
   type Chapter,
   type MiniGameInit,
+  type MiniGameSpec,
   type SaveState,
   type Settings,
 } from '../story/types';
@@ -41,11 +42,26 @@ export function skipOffered(failedAttempts: number): boolean {
   return failedAttempts >= FAILS_BEFORE_SKIP;
 }
 
+/** Every mini-game spec of a chapter: the main one first, then the extras. */
+export function miniGameSpecs(chapter: Chapter): readonly MiniGameSpec[] {
+  return [chapter.miniGame, ...(chapter.extraMiniGames ?? [])];
+}
+
 /** Builds the mini-game context for a chapter. Seed and settings are passed in. */
-export function miniGameInit(chapter: Chapter, settings: Settings, seed: number): MiniGameInit {
+export function miniGameInit(
+  chapter: Chapter,
+  settings: Settings,
+  seed: number,
+  miniGameId?: string,
+): MiniGameInit {
+  const spec =
+    miniGameId === undefined
+      ? chapter.miniGame
+      : miniGameSpecs(chapter).find((s) => s.id === miniGameId);
+  if (spec === undefined) throw new Error(`Unknown mini-game ${miniGameId} in ${chapter.id}`);
   return {
     chapterId: chapter.id,
-    spec: chapter.miniGame,
+    spec,
     difficulty: 'normal',
     reducedMotion: settings.reducedMotion,
     seed,
