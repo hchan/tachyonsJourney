@@ -1,3 +1,4 @@
+import { computeRenderScale } from '../core/renderScale';
 import { EventEmitter } from 'node:events';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
@@ -307,7 +308,13 @@ describe('ThreeHost', () => {
       expect(style.width).toBe(`${view.rect.width}px`);
       expect(style.height).toBe(`${view.rect.height}px`);
       expect(r.sizes.at(-1)).toEqual([view.rect.width, view.rect.height, false]);
-      expect(r.pixelRatio).toBe(portrait ? 2 : 1.5); // capped at 2
+      expect(r.pixelRatio).toBeCloseTo(
+        portrait
+          ? 2
+          : (1280 * computeRenderScale({ displayWidth: view.rect.width, dpr: 1.5 })) /
+              view.rect.width,
+        10,
+      );
       expect(stage.camera.aspect).toBeCloseTo(view.rect.width / view.rect.height, 10);
     }
     host.destroy();
@@ -469,15 +476,25 @@ describe('ThreeHost disposal fixes', () => {
 
 describe('pixelRatioFor', () => {
   it('keeps the ratio at 1280x720@1', () => {
-    expect(pixelRatioFor(1, 2, 1280, 720)).toBe(1);
+    expect(pixelRatioFor(1, 2, 1280)).toBe(1);
   });
-  it('caps 2560x1440@2 to the budget', () => {
-    const r = pixelRatioFor(2, 2, 2560, 1440);
-    expect(r).toBeLessThan(2);
-    expect(r).toBeGreaterThanOrEqual(1);
-    expect(2560 * 1440 * r * r).toBeLessThanOrEqual(3.7e6 + 1);
+  it('gives a 2560-wide buffer at 1920x1080@1.25', () => {
+    expect(1920 * pixelRatioFor(1.25, 2, 1920)).toBeCloseTo(2560, 6);
   });
-  it('never goes below 1 at 3840x2160@1', () => {
-    expect(pixelRatioFor(1, 2, 3840, 2160)).toBe(1);
+  it('drops below 1 at 3840x2160@1 so the buffer is 2560 wide', () => {
+    expect(pixelRatioFor(1, 2, 3840)).toBeCloseTo(2 / 3, 10);
+  });
+  it('matches the Phaser buffer width at many sizes', () => {
+    for (const [w, dpr] of [
+      [800, 1],
+      [1280, 2],
+      [1440, 1],
+      [2560, 1],
+      [2560, 2],
+      [3840, 1.5],
+    ] as const) {
+      const k = computeRenderScale({ displayWidth: w, dpr });
+      expect(w * pixelRatioFor(dpr, 3, w)).toBeCloseTo(1280 * k, 6);
+    }
   });
 });
