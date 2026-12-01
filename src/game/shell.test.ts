@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../core/contracts';
 import type { Settings } from '../story/types';
@@ -272,5 +273,47 @@ describe('createShell', () => {
     for (const set of s.titleHandlers.values()) expect(set.size).toBe(0);
     expect(s.parent.kids).toHaveLength(0);
     expect(s.doc.count()).toBe(0);
+  });
+
+  it('closing Settings with Done leaves no pause buttons and resumes', () => {
+    const s = setup();
+    s.btn('Menu').dispatch('click');
+    s.btn('Settings').dispatch('click');
+    s.btn('Done').dispatch('click');
+    const labels = s.parent.all().filter((e) => e.tag === 'button').map((e) => e.own);
+    expect(labels).toEqual(['Menu']);
+    expect(s.parent.all().some((e) => e.attrs.role === 'dialog')).toBe(false);
+    expect(s.director.resume).toHaveBeenCalledTimes(1);
+    expect(s.btn('Menu').hidden).toBe(false);
+  });
+
+  it('Resume removes the pause buttons and Settings together', () => {
+    const s = setup();
+    s.btn('Menu').dispatch('click');
+    s.btn('Settings').dispatch('click');
+    s.btn('Resume').dispatch('click');
+    expect(s.parent.all().filter((e) => e.tag === 'button').map((e) => e.own)).toEqual(['Menu']);
+    expect(s.director.resume).toHaveBeenCalledTimes(1);
+  });
+
+  it('destroy with Settings open does not resume the game', () => {
+    const s = setup();
+    s.btn('Menu').dispatch('click');
+    s.btn('Settings').dispatch('click');
+    s.shell.destroy();
+    expect(s.director.resume).not.toHaveBeenCalled();
+  });
+});
+
+describe('panel overlay styles in index.html', () => {
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  const rule = /\[role="dialog"\],\s*\[role="alertdialog"\]\s*\{([^}]*)\}/.exec(html)?.[1] ?? '';
+  it('makes dialogs fixed, centred, scrollable, column, above the dialogue box', () => {
+    expect(rule).toContain('position: fixed');
+    expect(rule).toContain('translate(-50%, -50%)');
+    expect(rule).toContain('flex-direction: column');
+    expect(rule).toContain('overflow-y: auto');
+    expect(rule).toMatch(/max-height: calc\(100d?vh - 2rem\)/);
+    expect(Number(/z-index: (\d+)/.exec(rule)?.[1])).toBeGreaterThan(3);
   });
 });

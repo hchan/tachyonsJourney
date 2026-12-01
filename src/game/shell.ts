@@ -64,11 +64,19 @@ export function createShell({ doc, win, game, director }: ShellOptions): { destr
   const stopSettings = director.onSettingsChange(apply);
   const stopOs = watchOsReducedMotion(win, apply);
 
-  const menu = mountPauseMenu(doc, host, {
+  // Closes the panel without the "user pressed Done" follow-up below.
+  let silent = false;
+  const closePanel = (): void => {
+    silent = true;
+    panel?.close();
+    panel = null;
+    silent = false;
+  };
+
+  const menu: ReturnType<typeof mountPauseMenu> = mountPauseMenu(doc, host, {
     onPause: () => director.pause(),
     onResume: () => {
-      panel?.close();
-      panel = null;
+      closePanel();
       director.resume();
     },
     onOpenSettings: () => {
@@ -79,12 +87,17 @@ export function createShell({ doc, win, game, director }: ShellOptions): { destr
         onChange: (patch) => director.updateSettings(patch),
         onClose: () => {
           panel = null;
+          // Done or Escape in Settings: leave no pause buttons behind. Hiding the Menu
+          // button closes the pause dialog and resumes; show it again straight after.
+          if (!silent && !destroyed && menu.isOpen()) {
+            menu.setVisible(false);
+            menu.setVisible(true);
+          }
         },
       });
     },
     onExitToTitle: () => {
-      panel?.close();
-      panel = null;
+      closePanel();
       director.exitToTitle();
     },
   });
@@ -127,8 +140,7 @@ export function createShell({ doc, win, game, director }: ShellOptions): { destr
       game.events?.off('poststep', attach);
       stopSettings();
       stopOs();
-      panel?.close();
-      panel = null;
+      closePanel();
       menu.destroy();
     },
   };
