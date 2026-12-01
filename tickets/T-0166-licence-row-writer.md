@@ -2,7 +2,7 @@
 id: T-0166
 title: LICENSES.md parser, AI-row writer and review gate
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: T-0043
 size: S

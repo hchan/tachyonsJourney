@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { SAVE_VERSION } from '../story/types';
-import { newSave } from './contracts';
+import { DEFAULT_SETTINGS, newSave } from './contracts';
 import {
   SAVE_KEY,
   clearSave,
   hasProgress,
   loadSave,
   migrate,
+  sanitiseSettings,
   writeSave,
   type StorageLike,
 } from './save';
@@ -79,7 +80,10 @@ describe('save', () => {
     expect(s.settings).toEqual({
       reducedMotion: false,
       textSize: 'normal',
-      musicOn: false,
+      soundOn: false,
+      musicOn: true,
+      effectsOn: true,
+      volume: 0.8,
       highContrast: false,
     });
   });
@@ -127,7 +131,10 @@ describe('save', () => {
     expect(s.settings).toEqual({
       reducedMotion: true,
       textSize: 'large',
-      musicOn: false,
+      soundOn: false,
+      musicOn: true,
+      effectsOn: true,
+      volume: 0.8,
       highContrast: false,
     });
   });
@@ -143,5 +150,22 @@ describe('save', () => {
     const base = newSave();
     writeSave(storage, { ...base, settings: { ...base.settings, highContrast: true } });
     expect(loadSave(storage).settings.highContrast).toBe(true);
+  });
+
+  it('an old save with musicOn:true keeps all sound on', () => {
+    expect(sanitiseSettings({ musicOn: true })).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('a new save with soundOn present keeps musicOn:false as music only', () => {
+    const s = sanitiseSettings({ soundOn: true, musicOn: false, effectsOn: true, volume: 0.5 });
+    expect(s).toMatchObject({ soundOn: true, musicOn: false, effectsOn: true, volume: 0.5 });
+  });
+
+  it('bad sound values fall back to defaults and volume is clamped', () => {
+    const s = sanitiseSettings({ soundOn: 'x', musicOn: 1, effectsOn: null, volume: 'loud' });
+    expect(s).toEqual(DEFAULT_SETTINGS);
+    expect(sanitiseSettings({ volume: 7 }).volume).toBe(1);
+    expect(sanitiseSettings({ volume: -2 }).volume).toBe(0);
+    expect(sanitiseSettings({ volume: NaN }).volume).toBe(DEFAULT_SETTINGS.volume);
   });
 });
