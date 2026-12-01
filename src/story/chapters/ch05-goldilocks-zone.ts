@@ -10,6 +10,7 @@ export const ch05: Chapter = {
     { kind: 'story', beatId: 'ch05.intro' },
     { kind: 'facts', factIds: ['ch05.fact.zone', 'ch05.fact.water', 'ch05.fact.life-guess'] },
     { kind: 'minigame', miniGameId: 'ch05.game' },
+    { kind: 'story', beatId: 'ch05.found' },
   ],
   beats: [
     {
@@ -47,6 +48,26 @@ export const ch05: Chapter = {
         },
       ],
     },
+    {
+      id: 'ch05.found',
+      lines: [
+        {
+          id: 'ch05.found.1',
+          speaker: 'tachyon',
+          text: 'Look! A little blue and green planet, right in the just-right zone!',
+        },
+        {
+          id: 'ch05.found.2',
+          speaker: 'garry',
+          text: "It's called Donum. It might have liquid water, and maybe living things too!",
+        },
+        {
+          id: 'ch05.found.3',
+          speaker: 'tachyon',
+          text: "Let's go and say hello to Donum!",
+        },
+      ],
+    },
   ],
   facts: [
     {
@@ -76,4 +97,5 @@ export const ch05: Chapter = {
       'Move left and right between the heat of its star and the cold of space. Stay in the just-right zone.',
     hint: 'Take your time. Stay in the middle, not too hot and not too cold. You can try again as often as you like.',
   },
+  art: { backdrop: 'galaxies', props: [], cast: ['tachyon', 'garry-green'] },
 };
