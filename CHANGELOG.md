@@ -23,3 +23,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Three: ThreeHost, ThreeStage, PlanetStage; spike T-0020 awaiting browser checks (T-0060).
 - Story: applied science and tone review fixes to chapters (T-0061).
 - CI: manual GitHub Pages deploy workflow (T-0010); owner switches Pages source to Actions.
+- Game: UI kit (fonts, DOM DialogueBox, FactCardView) (T-0018).
