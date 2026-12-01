@@ -25,6 +25,10 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [AUDIENCE.md](AUDIENCE.md) | Ages 9-13 reading level and safety | draft, owner decisions open (T-0038) | Owner |
 | [ACCESSIBILITY.md](ACCESSIBILITY.md) | Reduced motion, DOM text, flash limits | draft, owner decisions open (T-0038) | `src/game` |
 | [GLOSSARY.md](GLOSSARY.md) | Project and science terms | current | This repo |
+| [story/MINIGAME-PLAN.md](story/MINIGAME-PLAN.md) | Which scene plays each chapter's mini-game and the build order | current | `src/story/chapters/` |
+| [NO-GAME-OVER.md](NO-GAME-OVER.md) | The no-game-over rules and the tests that guard them | current | `src/game/noGameOver.test.ts` |
+| [UI-SCALE.md](UI-SCALE.md) | UI scale and the overlay root | current | `src/core/uiScale.ts` |
+| [PRIVACY.md](PRIVACY.md) | What the game stores and what it never sends | current | `public/privacy.html` |
 
 ## Engineering
 
@@ -38,8 +42,12 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [ASSETS.md](ASSETS.md) | Asset pipeline and naming | planned | `public/assets/` |
 | [ASSET-LICENSES.md](ASSET-LICENSES.md) | Licence status of every asset | current | `public/assets/LICENSES.md` |
 | [PERFORMANCE.md](PERFORMANCE.md) | Frame and memory budgets | planned (T-0056) | Tests and `renderer.info` |
-| [TESTING.md](TESTING.md) | Test commands, layout and fixtures | planned (T-0039) | `package.json` |
-| [REPO-MAP.md](REPO-MAP.md) | Where each directory and module lives | planned (T-0039) | The tree |
+| [AUDIO.md](AUDIO.md) | Synthesised sound: recipes, SynthHost, mix | current | `src/core/audio`, `src/game/audio` |
+| [BUNDLE-SIZE.md](BUNDLE-SIZE.md) | Chunk size budget and the size check | current | `tools/ci/size-check.ts` |
+| [TESTING.md](TESTING.md) | Test commands, layout and the docs honesty test | current | `package.json` |
+| [REPO-MAP.md](REPO-MAP.md) | Where each top-level directory lives | current | The tree |
+| [qa/resolutions.md](qa/resolutions.md) | Resolution QA matrix (T-0210) | current | `tools/qa` |
+| [qa/gl-programs.md](qa/gl-programs.md) | GL program count after title, story, title (T-0246) | current | `tools/qa/probes` |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How the web build is published | planned | CI config |
 
 ## Process
@@ -53,12 +61,14 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [DEFINITION-OF-DONE.md](DEFINITION-OF-DONE.md) | When a ticket counts as done | current | `../tickets/README.md` |
 | [CLAUDE-SETUP.md](CLAUDE-SETUP.md) | Agents, rules and hooks in `.claude/` | planned | `.claude/` |
 | [RELEASE.md](RELEASE.md) | How a release is cut | planned | `../CHANGELOG.md` |
+| [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md) | What stands between `master` and the first public web build | current, planning | Tickets |
 
 ## Art
 
 | Doc | Purpose | Status | Source of truth |
 |---|---|---|---|
-| [art/ART-STYLE.md](art/ART-STYLE.md) | Visual style rules | planned | Owner |
+| [art/STYLE-BIBLE.md](art/STYLE-BIBLE.md) | Visual style rules for concept, cleanup and renders | planned (proposal) | Owner |
+| [art/ASSET-LIST.md](art/ASSET-LIST.md) | One row per art asset per chapter | planned | `src/story/chapters/` |
 | [art/GPU-ART.md](art/GPU-ART.md) | AI 3D art pipeline (no host, IP or keys) | planned (T-0043) | Owner |
 | [art/ART-DIRECTION.md](art/ART-DIRECTION.md) | Per-chapter art direction | planned | Owner |
 
