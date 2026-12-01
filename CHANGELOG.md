@@ -150,3 +150,4 @@ One line per merge, newest last, under the heading for its release. Format: `- Y
 - Credits mark every non-cleared licence row
 - GPU exec line works under PowerShell
 - Platformer respawn follows moving platforms
+- Ticket-file library for CI tools
