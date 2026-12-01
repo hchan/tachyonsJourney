@@ -16,14 +16,14 @@ This index lists every doc in the repo with its status and source of truth; it i
 
 | Doc | Purpose | Status | Source of truth |
 |---|---|---|---|
-| [GAME-DESIGN.md](GAME-DESIGN.md) | Mission, mini-game and progression design | planned (T-0038) | `src/story` |
-| [story/VOICE.md](story/VOICE.md) | Narrator voice and tone rules | planned (T-0038) | Owner |
+| [GAME-DESIGN.md](GAME-DESIGN.md) | Mission, mini-game and progression design | draft, owner decisions open (T-0038) | `src/story` |
+| [story/VOICE.md](story/VOICE.md) | Narrator voice and tone rules | draft, owner decisions open (T-0038) | Owner |
 | [story/CHAPTERS.md](story/CHAPTERS.md) | Chapter list with stable ids | current | `src/story/chapters/index.ts` |
-| [story/ENDINGS.md](story/ENDINGS.md) | How the game and each chapter end | planned (T-0038) | `src/story` |
+| [story/ENDINGS.md](story/ENDINGS.md) | How the game and each chapter end | draft, owner decisions open (T-0038) | `src/story` |
 | [story/CAST.md](story/CAST.md) | Characters and their roles | current | `../README.md` |
 | [SCIENCE-NOTES.md](SCIENCE-NOTES.md) | Science claims with tier and row id | current | `src/story` |
-| [AUDIENCE.md](AUDIENCE.md) | Ages 9-13 reading level and safety | planned (T-0038) | Owner |
-| [ACCESSIBILITY.md](ACCESSIBILITY.md) | Reduced motion, DOM text, flash limits | planned (T-0038) | `src/game` |
+| [AUDIENCE.md](AUDIENCE.md) | Ages 9-13 reading level and safety | draft, owner decisions open (T-0038) | Owner |
+| [ACCESSIBILITY.md](ACCESSIBILITY.md) | Reduced motion, DOM text, flash limits | draft, owner decisions open (T-0038) | `src/game` |
 | [GLOSSARY.md](GLOSSARY.md) | Project and science terms | current | This repo |
 
 ## Engineering

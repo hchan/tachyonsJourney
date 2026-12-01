@@ -1,0 +1,77 @@
+# Game design
+
+Scope: pillars, the core loop, chapter steps, mini-game rules and progression. Source of truth: `src/story/types.ts`, `src/core/progression.ts`, `src/core/contracts.ts`, `src/game/Director.ts`; the story itself is [../README.md](../README.md). Status: current for the loop and rules; the pillars are a draft for owner decisions (marked **Open**).
+
+## Pillars (draft)
+
+Proposed by T-0038 from the README and CLAUDE.md. **Open D1:** the owner confirms, reorders or rewrites them.
+
+| # | Pillar | What it means in practice |
+|---|---|---|
+| 1 | Wonder first | Each chapter opens on a sight (Big Bang, a star's core, a black hole) before any explaining |
+| 2 | Honest science | Every fact shows its tier (`established`, `best-idea`, `what-if`); the story bends physics only where labelled |
+| 3 | Nobody loses for good | No game over, no lives, no score to fail; a miss offers retry and a hint, then a skip |
+| 4 | A friend's story | Tachyon meets, loses and finds friends; the science rides on that feeling |
+| 5 | Short and complete | A chapter fits one sitting; the whole journey ends in a kind ending |
+
+## Core loop
+
+1. Title: New game or Continue (`TitleScene`; Continue shows only when the save has progress).
+2. The `Director` walks the chapter registry (`src/story/chapters/index.ts`) step by step.
+3. Each chapter is a list of steps; each step is one scene (table below).
+4. After every step the Director saves (`localStorage`; a full or blocked storage never stops play).
+5. After the last step of the last chapter the `EndingScene` shows the ending.
+
+| Step kind | Scene | What the player does |
+|---|---|---|
+| `story` | `StoryScene` | Reads DOM dialogue lines; tap, Enter or Space to go on |
+| `setpiece` | `BigBangScene` | Watches a short scripted moment; a Skip button is always there |
+| `minigame` | The chapter's mini-game scene, else `PlaceholderMiniGame` | Plays the mission |
+| `facts` | `ResultScene` | Reads tagged fact cards |
+
+Chapter order, ids and mini-game families are in [story/CHAPTERS.md](story/CHAPTERS.md). Story, facts and mini-game ids live in chapter data, never in scene code ([adr/0006-story-as-data.md](adr/0006-story-as-data.md)).
+
+## Mini-game rules
+
+The contract is [adr/0004-minigame-contract.md](adr/0004-minigame-contract.md). In short:
+
+| Rule | Where it lives |
+|---|---|
+| A mini-game gets `MiniGameInit`: chapter id, spec, difficulty, reduced motion, seed | `src/story/types.ts` |
+| It reports exactly one `MiniGameResult`: `won` or `skipped`, plus `failedAttempts` | `MiniGameFlow` in `src/game/minigames/MiniGameScene.ts` |
+| There is no `lost` outcome | `src/story/types.ts` |
+| A miss shows the spec's `hint` and lets the child retry at once | `MiniGameSpec.hint` |
+| A skip is offered after 2 failed attempts | `FAILS_BEFORE_SKIP` in `src/core/contracts.ts` |
+| Both `won` and `skipped` move the story on | `next()` in `src/core/progression.ts` |
+| Randomness comes from the seed, so a run repeats in tests | `src/core/rng.ts` |
+
+Which mini-games are built changes often: see `src/game/minigames/` and the kit tickets under T-0046. A per-game doc is `docs/MINIGAMES.md` (planned).
+
+## Progression
+
+- Progress is keyed on stable chapter ids, never display numbers (`SaveState` in `src/story/types.ts`).
+- A chapter with no steps is skipped, never a dead end. Chapter 10 is a `placeholder` chapter with a stand-in story and mini-game (T-0040).
+- A stale save (unknown chapter id, step past the end) falls back safely (`current()` in `src/core/progression.ts`).
+- The ending is always the canonical Phase Transition for now ([story/ENDINGS.md](story/ENDINGS.md)).
+
+## Difficulty
+
+`MiniGameInit.difficulty` is `'gentle' | 'normal'`. Today `miniGameInit()` always passes `'normal'`.
+
+**Open D2:** should `gentle` be a setting the child or a parent picks, or switch on by itself after a skip? No code chooses it yet (planned).
+
+## Open decisions
+
+| Id | Question | Default until decided |
+|---|---|---|
+| D1 | Confirm the five pillars above | Use them as written |
+| D2 | Who turns on `gentle` difficulty | Always `normal` |
+| D3 | Should a skipped mini-game be replayable later from a chapter menu? | No chapter menu exists |
+| D4 | Is there any reward (stars, badges) for a win without skipping? | None; a reward must never shame a skip |
+| D5 | How the ending choice is made (menu first, tug-of-war later per T-0055) | Canonical ending only |
+
+## Related
+
+- [AUDIENCE.md](AUDIENCE.md): who the game is for.
+- [ACCESSIBILITY.md](ACCESSIBILITY.md): motion, text and flash rules.
+- [story/VOICE.md](story/VOICE.md): how lines are written.
