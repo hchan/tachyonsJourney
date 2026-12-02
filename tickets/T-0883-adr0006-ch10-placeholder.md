@@ -2,7 +2,7 @@
 id: T-0883
 title: ADR 0006 still says chapter 10 stays a typed placeholder
 kind: docs
-status: draft
+status: done
 chapter: ch10
 parent: T-0850
 priority: low
