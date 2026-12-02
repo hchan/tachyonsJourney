@@ -1,6 +1,7 @@
 import type { FactBookChapter } from '../../core/factBook';
 import { buildTagQuiz, canQuiz } from '../../core/tagQuiz';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
+import { CHAPTERS } from '../../story/chapters';
 import { tagLabel } from './FactCardView';
 import type { TagQuizPanelHandle } from './TagQuizPanel';
 
@@ -91,7 +92,8 @@ export function openFactBookPanel(
       h3.style.fontSize = uiFont(1.3);
       section.appendChild(h3);
       const list = doc.createElement('ul');
-      for (const card of g.cards) {
+      const tip = CHAPTERS.find((c) => c.id === g.id)?.miniGame.tip;
+      for (const card of tip ? [...g.cards, tip] : g.cards) {
         const li = doc.createElement('li');
         const name = doc.createElement('strong');
         name.textContent = card.title;

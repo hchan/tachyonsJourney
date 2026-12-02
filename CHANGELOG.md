@@ -405,3 +405,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The 3D stage has a star-system backdrop: a glowing star with three slowly turning orbit bands, held still under reduced motion. (T-0524)
 - From the second miss, the attempt panel shows a gentle line pointing at the "Try it easier" button and moves focus to it. (T-0526)
 - A headless walkthrough now checks that every mini-game takes a miss, a retry and a skip and the game still reaches the ending with no game over. (T-0527)
+- The fact book now also shows each reached chapter's game tip with its tag label. (T-0528)

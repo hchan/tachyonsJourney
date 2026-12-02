@@ -128,6 +128,17 @@ describe('openFactBookPanel', () => {
     expect(FACT_BOOK_TEXT.listLabel).toBe('Your facts');
   });
 
+  it('lists the game tip of a reached chapter only', () => {
+    const tipped = CHAPTERS.filter((c) => c.miniGame.tip);
+    const [a, b] = [tipped[0], tipped[1]];
+    expect(a && b).toBeTruthy();
+    const { root } = setup([a?.id as never]);
+    const at = a?.miniGame.tip;
+    expect(root.textContent).toContain(at?.title);
+    expect(root.textContent).toContain(at?.body);
+    expect(root.textContent).not.toContain(b?.miniGame.tip?.title);
+  });
+
   it('does not refocus an opener that is no longer connected', () => {
     const { doc, opener, button } = setup([]);
     opener.isConnected = false;
