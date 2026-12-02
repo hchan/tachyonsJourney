@@ -474,3 +474,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The docs:planned check on a builder branch now treats that branch's own ticket as done, so landing no longer turns master red over (planned) markers. (T-0641)
 - Ticket board cleaned up: finished GPU tickets marked done, superseded ones dropped, priorities normalised, and the duplicate T-0622 id renumbered to T-0642. (T-0640)
 - Added ten fixed-seed SDXL bake-off prompts that follow the style bible, with a test that checks the set. (T-0199)
+- The cosmic calendar's large-life and first-farms entries now say smaller life came earlier and that farming led to the first villages and towns. (T-0645)
