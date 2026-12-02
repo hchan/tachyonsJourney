@@ -600,3 +600,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The README and story docs now describe draft chapter 10, The Runaway Galaxies, with Ingrid the Infrared and the Redshift Ruler. (T-0820)
 - Docs now describe chapter 10 as the draft chapter "The Runaway Galaxies" with the Redshift Ruler, not a placeholder. (T-0850)
 - The docs check now warns when a (planned) doc line points at a dropped ticket. (T-0837)
+- The gate now checks every GLB under public/assets/models against the 1.5 MiB per chapter and 6 MiB total budget. (T-0838)
