@@ -86,7 +86,7 @@ Record the device, result and any bug in a ticket. Nobody can lose for good in t
 
 ## Kid playtest script (for T-0045)
 
-Audience: ages 9 to 13 (see [AUDIENCE.md](AUDIENCE.md)). The "this was confusing" button and the three-face rating are (planned), part of T-0045; until they exist, take notes by hand.
+Audience: ages 9 to 13 (see [AUDIENCE.md](AUDIENCE.md)). The Pause menu has a Feedback button (`src/game/ui/FeedbackPanel.ts`, T-0829) with a three-face rating, a "This was confusing" button and a short export code an adult can copy by hand; nothing is sent anywhere. The button shows only where the shell passes the `feedback` option to `mountPauseMenu` (wiring is a follow-up); until then, take notes by hand.
 
 Before: get a parent or carer's agreement. Collect no name, photo or recording. Notes carry only an age and a first-session or repeat tag.
 
@@ -97,5 +97,5 @@ Before: get a parent or carer's agreement. Collect no name, photo or recording. 
 5. In the fusion mini-game, note whether they work out the goal without help, whether they ask for a hint, and what they do after a failed try.
 6. After 10 to 15 minutes, ask: "What was the game about?", "What was the most confusing part?", "What would you change?", "Would you play it again?"
 7. Check one science idea: ask them to say in their own words what happened just after the Big Bang. Wrong answers are a finding about the story, not the child.
-8. Show the three faces and ask for one pick (planned, T-0045).
+8. Show the three faces and ask for one pick (Pause menu, Feedback).
 9. Thank them. Write up the notes the same day as findings, each with an age tag, and file them as tickets; do not name the child.

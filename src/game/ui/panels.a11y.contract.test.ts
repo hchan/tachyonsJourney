@@ -16,6 +16,7 @@ import { openExplorePanel } from './ExplorePanel';
 import { openBonusGamesPanel } from './BonusGamesPanel';
 import { openSettingsPanel } from './SettingsPanel';
 import { openTagQuizPanel } from './TagQuizPanel';
+import { openFeedbackPanel } from './FeedbackPanel';
 import { openConfirm } from './ConfirmDialog';
 import { mountPauseMenu } from './PauseMenu';
 import { openRecapQuizPanel } from './RecapQuizPanel';
@@ -209,6 +210,17 @@ const openConfirmDialog: Open = (doc, host, onClose) =>
  */
 
 const REAL: Array<[string, Open]> = [
+  [
+    'Feedback',
+    (doc, host, onClose) =>
+      openFeedbackPanel(doc, host, {
+        store: { getItem: () => null, setItem() {}, removeItem() {} },
+        chapterId: 'a',
+        stepIndex: 0,
+        chapterIds: ['a', 'b'],
+        onClose,
+      }),
+  ],
   ['ConfirmDialog', openConfirmDialog],
   [
     'Settings',

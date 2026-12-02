@@ -300,3 +300,46 @@ describe('mountPauseMenu', () => {
     expect(host.kids).toHaveLength(0);
   });
 });
+
+describe('mountPauseMenu feedback', () => {
+  const mk = (withFeedback: boolean) => {
+    const doc = new FakeDoc();
+    const host = doc.createElement('div');
+    const mem = new Map<string, string>();
+    const store = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => void mem.set(k, v),
+      removeItem: (k: string) => void mem.delete(k),
+    };
+    const h = mountPauseMenu(doc as unknown as Document, host as unknown as HTMLElement, {
+      onPause() {},
+      onResume() {},
+      onOpenSettings() {},
+      onOpenFactBook() {},
+      onExitToTitle() {},
+      ...(withFeedback
+        ? { feedback: { store, chapterIds: ['a'], current: () => ({ chapterId: 'a', stepIndex: 0 }) } }
+        : {}),
+    });
+    const btn = (t: string): FakeEl | undefined =>
+      host.all().find((e) => e.tag === 'button' && e.own === t);
+    return { doc, host, h, btn };
+  };
+
+  it('has no Feedback button unless configured', () => {
+    const { btn } = mk(false);
+    btn('Menu')?.dispatch('click');
+    expect(btn('Feedback')).toBeUndefined();
+  });
+
+  it('Feedback opens the panel on top and closing the menu removes it and its listeners', () => {
+    const { btn, host, h, doc } = mk(true);
+    btn('Menu')?.dispatch('click');
+    btn('Feedback')?.dispatch('click');
+    expect(host.all().filter((e) => e.attrs.role === 'dialog')).toHaveLength(2);
+    h.close({ resume: false });
+    expect(host.all().filter((e) => e.attrs.role === 'dialog')).toHaveLength(0);
+    h.destroy();
+    expect(doc.count()).toBe(0);
+  });
+});
