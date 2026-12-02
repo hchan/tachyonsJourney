@@ -55,6 +55,7 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [qa/resolutions.md](qa/resolutions.md)       | Resolution QA matrix (T-0210)                                        | current | `tools/qa`                         |
 | [qa/gl-programs.md](qa/gl-programs.md)       | GL program count after title, story, title (T-0246)                  | current | `tools/qa/probes`                  |
 | [qa/gpu-lane-proof.md](qa/gpu-lane-proof.md) | GPU lane proof run 1: remote smoke failed, probe unanswered (T-0610) | current | `tools/qa`                         |
+| [qa/REMOTE-PROBE.md](qa/REMOTE-PROBE.md)     | Remote QA probe failure: symptom, evidence, cause, using --debug     | current | `tools/qa`                         |
 | [DEPLOYMENT.md](DEPLOYMENT.md)               | How the web build is published                                       | planned | CI config                          |
 
 ## Process
