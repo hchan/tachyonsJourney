@@ -79,7 +79,7 @@ Follow the string with the tachyon. Pointer: drag. Keyboard: `Up` and `Down`. Dr
 
 ## Redshift Ruler (ch10, `ch10.game`; bonus `ch10.redshift`)
 
-Sort galaxy cards from nearest to furthest, then press Check. Further galaxies are shifted more towards red (Hubble-Lemaître law, established), so each card shows a hydrogen line in nanometres, a position strip and a shape glyph, so colour is never the only cue. Pure rules are in `src/core/redshift.ts` (`makeRound`, `judgeOrder`, `hintFor`). Pointer: drag a card. Keyboard: pick a card, then Left or Right moves it; Enter checks. A wrong order gives a kind hint through `missed()`; the right order calls `win()` with a line tagged established. The round has 3 cards when gentle and 4 otherwise ("Try it easier" rebuilds it). Chapter 10 is a draft awaiting owner review (T-0812). Its copy in the scene is marked draft for the owner.
+Sort galaxy cards from nearest to furthest, then press Check. Further galaxies are shifted more towards red (Hubble-Lemaître law, established), so each card shows a hydrogen line in nanometres, a position strip and a shape glyph, so colour is never the only cue. Pure rules are in `src/core/redshift.ts` (`makeRound`, `judgeOrder`, `hintFor`). Pointer: drag a card. Keyboard: pick a card, then Left or Right moves it; Enter checks. A wrong order gives a kind hint through `missed()`; the right order calls `win()` with a line tagged established. The round has 3 cards when gentle and 4 otherwise ("Try it easier" rebuilds it). Chapter 10 is a draft awaiting owner review (T-0040). Its copy in the scene is marked draft for the owner.
 
 ## Placeholder (fallback)
 

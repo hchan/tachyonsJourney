@@ -21,7 +21,7 @@ Tier (for files under `public/assets/3d/`, planned): hero (5,000 triangles or fe
 | Garry as green light | ch04 to ch06 | P + F | - | same 3, green variant plus a wave trail | (planned) |
 | Molly the mammal | ch08 | M | hero | idle, walk, jump, carrying acorn (about 8 frames) | (planned) |
 | Stylised scientist (not Einstein) | ch09 | F or M | hero | content, puzzled (2) | (planned) |
-| Ingrid the Infrared | ch10 | P + F | - | on hold until T-0040; do not make | on hold until T-0040 |
+| Ingrid the Infrared | ch10 | P + F | - | owner approval of the draft ch10 | after owner approves the draft |
 
 Ch03 and ch04 to ch06 appearances follow the "Who appears where" table in CAST.md; ch03 also shows the wedding from ch02, so Harry and Helen reappear there as in the story beat `ch03.wedding`.
 
@@ -52,7 +52,7 @@ Ch03 and ch04 to ch06 appearances follow the "Who appears where" table in CAST.m
 | ch08-dinosaurs-to-mammals | Dinosaurs, 3 kinds (a big meat-eater, a horned plant-eater, a small feathered one), Late Cretaceous only | M | hero | idle, walk (2 each) | (planned) |
 | ch09-smartest-man | Stylised scientist (see Cast) | F or M | hero | see Cast | (planned) |
 | ch09-smartest-man | Gravity and expansion mixer art | S | - | two icons; labels are DOM text | (planned) |
-| ch10-the-runaway-galaxies | Placeholder only. Story not approved (T-0040); no assets are planned | - | - | - | on hold until T-0040 |
+| ch10-the-runaway-galaxies | Draft chapter (T-0040 closed); art waits for owner approval of the draft | - | - | - | after owner approves the draft |
 | ch11-war-within-the-universe | Asteroids and furthest star | P | - | as ch01 asteroids | (planned) |
 | ch12-you-found-me | Wormhole | P | - | shader tunnel | (planned) |
 | ch12-you-found-me | Heart shape over the wormhole | S | - | line art, one sprite | (planned) |

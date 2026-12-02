@@ -24,7 +24,7 @@ Each character owns one hue that also teaches something. Hex values are starting
 | Harry and Helen | Pale blue (hydrogen) | `#A9D4F5` | Hydrogen; one hue for the pair, accessories tell them apart |
 | Garry (gamma ray) | Violet | `#8A4DFF` | Gamma ray, high energy |
 | Garry (green light, from ch04) | Green | `#3DDC5A` | Visible light he becomes; matches the ch04 colour-pick game |
-| Ingrid the Infrared | Deep red-orange | `#C8501C` | Infrared. On hold until T-0040 (ch10 is not approved); do not make her |
+| Ingrid the Infrared | Deep red-orange | `#C8501C` | Infrared. Ingrid speaks in the draft ch10 (T-0040 closed); make her art only after the owner approves the draft |
 | Molly | Warm brown | `#A8763E` | Small furry mammal |
 | Space background | Deep blue-black | `#0B0E2A` | Keeps glow readable |
 | Outline | Near-black | `#15101F` | Sprite outline, see section 5 |
