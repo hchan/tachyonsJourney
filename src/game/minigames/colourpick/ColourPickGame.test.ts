@@ -3,6 +3,9 @@ import type { MiniGameInit } from '../../../story/types';
 import type { FakeDocument, FakeNode } from '../testing/sceneHarness';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
+vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
+
+const { winSparkle } = await import('../winSparkle');
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { ColourPickGame } = await import('./ColourPickGame');
@@ -22,7 +25,10 @@ const init = {
 } as MiniGameInit;
 
 let h: ReturnType<typeof createSceneHarness<InstanceType<typeof ColourPickGame>>>;
-afterEach(() => h?.restore());
+afterEach(() => {
+  h?.restore();
+  vi.mocked(winSparkle).mockClear();
+});
 
 function root(): InstanceType<typeof FakeNode> {
   const doc = (globalThis as unknown as { document: InstanceType<typeof FakeDocument> }).document;
@@ -109,8 +115,13 @@ describe('ColourPickGame', () => {
     rightPick();
     expect(liveText()).toContain('Round 3 of 3');
     expect(h.results).toHaveLength(0);
+    expect(winSparkle).not.toHaveBeenCalled();
     rightPick();
     expect(h.results.filter((r) => r.outcome === 'won')).toHaveLength(1);
+    expect(winSparkle).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(winSparkle).mock.calls[0]?.[3]).toBe(false);
+    // No scale on the bare scene: the 1280x720 centre.
+    expect(vi.mocked(winSparkle).mock.calls[0]?.slice(1, 3)).toEqual([640, 360]);
     h.shutdown();
     expect(h.liveDomNodes()).toBe(0);
     expect(h.windowListeners()).toBe(0);
@@ -125,6 +136,18 @@ describe('ColourPickGame', () => {
     const scroller = r.all().find((n) => n.attrs['data-colourpick-scroll'] !== undefined);
     expect(scroller?.style.cssText).toContain('overflow:auto');
     expect(scroller?.style.cssText).toContain('pointer-events:auto');
+  });
+});
+
+describe('ColourPickGame win sparkle position', () => {
+  it('sparkles at the centre of the scale size', () => {
+    h = createSceneHarness(ColourPickGame, { init });
+    (h.scene as unknown as { scale: unknown }).scale = { width: 800, height: 400 };
+    h.create();
+    rightPick();
+    rightPick();
+    rightPick();
+    expect(vi.mocked(winSparkle).mock.calls[0]?.slice(1, 3)).toEqual([400, 200]);
   });
 });
 

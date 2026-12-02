@@ -3,6 +3,9 @@ import type { MiniGameInit } from '../../../story/types';
 import type { PlayerState } from '../../../core/platformer';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
+vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
+
+const { winSparkle } = await import('../winSparkle');
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { PlatformerGame } = await import('./PlatformerGame');
@@ -26,7 +29,10 @@ function initFor(id: string, reducedMotion = true): MiniGameInit {
 
 type H = ReturnType<typeof createSceneHarness<InstanceType<typeof PlatformerGame>>>;
 let h: H;
-afterEach(() => h?.restore());
+afterEach(() => {
+  h?.restore();
+  vi.mocked(winSparkle).mockClear();
+});
 
 function start(id = 'ch08.game'): H {
   h = createSceneHarness(PlatformerGame, { init: initFor(id) });
@@ -96,6 +102,7 @@ describe('PlatformerGame', () => {
     h.update(16);
     expect(h.results).toHaveLength(1);
     expect(h.results[0]).toMatchObject({ outcome: 'won', failedAttempts: 0 });
+    expect(winSparkle).toHaveBeenCalledTimes(1);
     h.update(16);
     expect(h.results).toHaveLength(1);
   });

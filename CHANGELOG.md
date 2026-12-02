@@ -647,3 +647,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The mini-game accessibility and reduced-motion checks now fail on any new problem; a todo is allowed only for ids in an explicit, empty KNOWN_GAPS list. (T-0924)
 - Chapter 5's zone game now asks for two holds: a second, shorter one in which the planet drifts faster. (T-0941)
 - Glossary links in story text now also catch simple plurals such as fossils and photons. (T-0942)
+- Colour pick and platformer wins now show a gentle sparkle (a single soft fade with reduced motion). (T-0934)
