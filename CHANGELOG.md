@@ -496,3 +496,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The docs index now links the remote QA probe failure guide (docs/qa/REMOTE-PROBE.md). (T-0731)
 - Three bonus-game science texts are more precise about atom centres, a star's outer layers and each kind of atom. (T-0730)
 - docs/MINIGAMES.md now describes the Star Kitchen, Starlight Barcode and Fossil Layers bonus games and how to preview them. (T-0661)
+- A new story test locks in the Yes, Tera and Terry bookends between the first and last chapters. (T-0703)
