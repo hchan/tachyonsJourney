@@ -526,3 +526,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - REPO-MAP.md now has a Notable modules table covering the bonus games, string memories, harmonics, string notes and ending backdrop modules. (T-0746)
 - Remote QA now cleans up the GPU PC browser fully and lets the GPU settle before the next run starts. (T-0748)
 - The ending screen backdrop now frees its graphics memory even if it fails to start. (T-0714)
+- AUDIO.md documents the harmonic layers and that cueRouter plays string-note cues, with scene emission still planned. (T-0752)

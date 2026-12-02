@@ -18,6 +18,20 @@ Called once from `src/main.ts`, beside the shell.
 
 Scenes never touch the synth; mini-games never call the Director.
 
+## Harmonics (`src/core/audio/harmonics.ts`)
+
+Pure helpers for string notes: no DOM, no `AudioContext`.
+
+- `HARMONIC_CEILING_HZ` is 2000 Hz, the highest frequency a harmonic may have.
+- `harmonicFreqs(base, count)` returns `n * base` for n = 1..count and stops at the first value above the ceiling. A `base` or `count` that is not positive gives an empty list.
+- `harmonicLayers(base, count, gain = 0.12)` makes one soft sine `ToneLayer` per frequency from `harmonicFreqs`, with gain `gain / (i + 1)` so higher harmonics are quieter, and a gentle envelope (attack 0.15 s, hold 0.2 s, release 0.8 s).
+
+## String notes (`src/core/audio/stringNotes.ts`)
+
+`stringNoteCue(i)` builds the soft string-note recipe for the chapter 12 mini-game: a rising pentatonic base (220 Hz, two octaves, `STRING_NOTE_COUNT` notes) with four quiet harmonics from `harmonicLayers`. `reducedLayers` keeps one harmonic and holds attack at the reduced-motion floor. The caption is "Soft string note".
+
+`cueRouter` plays `string-note-<i>` cues through `stringNoteCue`. No scene emits them yet (planned).
+
 ## Settings panel controls (`src/game/ui/SettingsPanel.ts`)
 
 DOM controls, labelled, keyboard reachable and sized with `--ui-scale` (at least 44px): checkboxes "Sound", "Music" and "Sound effects", and a "Volume" range slider (0-100, step 5, visible percentage, `aria-valuetext`). Arrow keys move the slider by 5. When Sound is off, Music, Sound effects and Volume are disabled but keep their values. Each change is reported as a one-field patch; the Director saves it and `connectSynth` applies it live.
