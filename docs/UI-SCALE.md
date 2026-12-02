@@ -25,9 +25,9 @@ Why: DOM overlays must sit on the picture (the canvas box), not on the window. L
 
 ## QA: textmax suite
 
-- `corepack pnpm qa textmax --local` seeds a save with `settings.textSize: 'max'` and opens Pause, Settings and the chapter 12 choice (EndingChoice) at 1280x720 and 1024x768 in headless Chrome.
+- `corepack pnpm qa textmax --local` seeds a save with `settings.textSize: 'max'` and opens Pause, Settings, the chapter 12 choice (EndingChoice), Bonus games, Explore, Chapter select, the Fact book, the RecapQuiz (from Explore) and the TagQuiz (from the Fact book) at 1280x720 and 1024x768 in headless Chrome.
 - `panelProblems(box, viewport, scroll)` in `tools/qa/suites/textmax.ts` (pure, unit-tested) passes a panel that sits inside the viewport, or is a scroll container (`overflow-y` auto or scroll, `scrollHeight > clientHeight`) whose buttons can be scrolled into view. Each problem is listed as `<panel> @ <width>x<height>: <what>`.
-- It reports overflow and never fixes CSS. RecapQuiz and TagQuiz are skipped: no scene mounts them yet, so no save step reaches them (planned).
+- It reports overflow and never fixes CSS. RecapQuiz and TagQuiz are covered like the other panels; nothing is skipped.
 
 ## Usage
 

@@ -167,10 +167,25 @@ export const PANELS: Panel[] = [
       (await clickEl(cdp, '^Fact book$')) &&
       pollTrue(cdp, `!!document.querySelector('[aria-labelledby=fact-book-title]')`, 8000),
   },
+  {
+    name: 'RecapQuiz',
+    selector: '[aria-labelledby=recap-quiz-title]',
+    fromTitle: true,
+    reach: async (cdp) =>
+      (await clickEl(cdp, '^Explore the universe$')) &&
+      (await sleep(1500), await clickEl(cdp, '^Chapter recap quiz$')) &&
+      pollTrue(cdp, `!!document.querySelector('[aria-labelledby=recap-quiz-title]')`, 8000),
+  },
+  {
+    name: 'TagQuiz',
+    selector: '[aria-labelledby=tag-quiz-title]',
+    fromTitle: true,
+    reach: async (cdp) =>
+      (await clickEl(cdp, '^Fact book$')) &&
+      (await sleep(1000), await clickEl(cdp, '^Try the fact quiz$')) &&
+      pollTrue(cdp, `!!document.querySelector('[aria-labelledby=tag-quiz-title]')`, 8000),
+  },
 ];
-
-// RecapQuiz and TagQuiz are not mounted by any scene yet, so no save step reaches them (not seedable).
-export const UNSEEDABLE = ['RecapQuiz', 'TagQuiz'];
 
 export async function textmax(cdp: Cdp, url: string): Promise<string[]> {
   const problems: string[] = [];
@@ -208,7 +223,6 @@ export async function textmax(cdp: Cdp, url: string): Promise<string[]> {
       for (const p of panelProblems(m.box, vp, m.scroll))
         problems.push(`${panel.name} @ ${tag}: ${p}`);
     }
-    console.log(`  ${tag}: not seedable, skipped: ${UNSEEDABLE.join(', ')}`);
   }
   return problems;
 }
