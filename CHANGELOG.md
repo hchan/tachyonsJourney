@@ -457,3 +457,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The mission line no longer overlaps the Platformer's top message, and mini-game top offsets scale with the UI size setting. (T-0621)
 - Fix red master - GPU docs still mark T-0117 stage scripts as planned (T-0622)
 - "How do we know?" now tells how Paul Villard found gamma rays in 1900 and Rutherford named them in 1903. (T-0613)
+- The GPU art pipeline gains mesh (TripoSR, no background removal), Blender cleanup to the size budget and 8-angle sprite atlas stage scripts. (T-0118)
