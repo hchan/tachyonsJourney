@@ -7,6 +7,7 @@ import { after, before, describe, it } from 'node:test';
 import {
   staleInRoot,
   findDroppedPlanned,
+  findUnknownPlanned,
   findStalePlanned,
   ticketStatuses,
 } from './docs-planned.ts';
@@ -124,6 +125,29 @@ describe('docs-planned', () => {
       );
       assert.equal(p.status, 0);
       assert.match(p.stderr, /docs-planned: warn: .*dropped/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('warns, without failing, on (planned) citing an id with no ticket', () => {
+    const root = mkdtempSync(join(base, 'docs-planned-unknown-'));
+    try {
+      mkdirSync(join(root, 'tickets'));
+      mkdirSync(join(root, 'docs'));
+      writeFileSync(join(root, 'docs', 'a.md'), 'x\nThing (planned) T-9999\n');
+      const statuses = ticketStatuses(join(root, 'tickets'));
+      assert.equal(findUnknownPlanned(join(root, 'docs'), statuses).length, 1);
+      assert.equal(findUnknownPlanned(join(root, 'docs'), statuses, new Set(['T-9999'])).length, 0);
+      const env = { ...process.env };
+      delete env.CI_SKIP_DOCS_PLANNED;
+      const p = spawnSync(
+        process.execPath,
+        [join(import.meta.dirname, 'docs-planned.ts'), '--root', root],
+        { encoding: 'utf8', env },
+      );
+      assert.equal(p.status, 0);
+      assert.match(p.stderr, /docs-planned: warn: .*a\.md:2.*T-9999/);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

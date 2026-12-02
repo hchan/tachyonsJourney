@@ -631,3 +631,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The accessibility docs now describe the Friends panel (dialog, Escape, Tab wrap, focus return, 44 px Close) and the contract test checks it. (T-0918)
 - The Explore hub opened from the title screen now offers the Friends you have met button. (T-0919)
 - The audience doc now says the Feedback panel is reachable from the Pause menu. (T-0922)
+- The docs-planned check now warns when a (planned) doc line cites a ticket id that has no ticket file and is not in git history. (T-0923)
