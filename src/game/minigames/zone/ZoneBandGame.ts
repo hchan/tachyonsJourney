@@ -9,6 +9,7 @@ import {
   stepHold,
   stepPush,
   zoneConfig,
+  zoneEdgeCue,
   zoneHint,
   type ZoneMode,
   type ZoneState,
@@ -25,6 +26,7 @@ const MIN_STRENGTH = 1;
 const MAX_STRENGTH = 15;
 const DEFAULT_STRENGTH = 5;
 const ZONE_ANNOUNCE_GAP_MS = 1500;
+const STEAM_CYCLE_MS = 1600;
 
 /** Chooses the mode from the spec id: ch07 pushes, everything else holds. */
 export function zoneModeFor(specId: string): ZoneMode {
@@ -52,6 +54,8 @@ export class ZoneBandGame extends MiniGameScene {
   /** Scene-clock time of the last "In the zone" announcement (null: none yet). */
   private announcedAt: number | null = null;
   private failed = false;
+  /** Shape cue last drawn for the planet's side of the band (steam puffs or ice marks). */
+  private edgeCue: 'steam' | 'ice' | null = null;
   /** Keyboard shot strength in tenths (1..15); the pull is strength / 10. */
   private strength = DEFAULT_STRENGTH;
   private strengthEl: HTMLElement | null = null;
@@ -249,6 +253,16 @@ export class ZoneBandGame extends MiniGameScene {
     }
   }
 
+  /**
+   * One steam puff: it rises 24 px over STEAM_CYCLE_MS and fades to nothing at the top, so
+   * the wrap back to the bottom is invisible (no flicker). Reduced motion: no lift, steady.
+   */
+  private steamPuff(i: number): { lift: number; alpha: number } {
+    if (this.reduced) return { lift: 0, alpha: 0.8 };
+    const t = (this.clock / STEAM_CYCLE_MS + i / 3) % 1;
+    return { lift: t * 24, alpha: 0.8 * (1 - t) };
+  }
+
   private draw(): void {
     const g = this.gfx;
     const c = this.zone.config;
@@ -267,7 +281,28 @@ export class ZoneBandGame extends MiniGameScene {
     g.lineStyle(4, 0xffffff, a);
     g.lineBetween(e0, Y - 90, e0, Y + 90);
     g.lineBetween(e1, Y - 90, e1, Y + 90);
-    g.fillStyle(0x66ccff, 1).fillCircle(X0 + (X1 - X0) * this.zone.position, Y, 24);
+    const px = X0 + (X1 - X0) * this.zone.position;
+    this.edgeCue = zoneEdgeCue(this.zone);
+    // Water-state cue by shape (static under reduced motion): steam puffs rise when hot,
+    // ice crosses sit around the planet when cold.
+    if (this.edgeCue === 'steam') {
+      for (let i = 0; i < 3; i += 1) {
+        const puff = this.steamPuff(i);
+        g.fillStyle(0xffffff, puff.alpha).fillCircle(
+          px - 20 + i * 20,
+          Y - 40 - i * 8 - puff.lift,
+          8 - i,
+        );
+      }
+    } else if (this.edgeCue === 'ice') {
+      g.lineStyle(3, 0xffffff, 1);
+      for (let i = 0; i < 3; i += 1) {
+        const ix = px - 24 + i * 24;
+        g.lineBetween(ix - 7, Y - 44, ix + 7, Y - 30);
+        g.lineBetween(ix + 7, Y - 44, ix - 7, Y - 30);
+      }
+    }
+    g.fillStyle(0x66ccff, 1).fillCircle(px, Y, 24);
     g.lineStyle(2, 0xffffff, 0.4).strokeRect(0, 0, W, H);
   }
 }

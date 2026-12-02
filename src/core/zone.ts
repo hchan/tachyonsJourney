@@ -157,10 +157,28 @@ function settle(state: ZoneState): ZoneState {
   return { ...state, velocity: 0 };
 }
 
-/** A kind hint for the DOM, based on where the planet is. */
+/** Which side of the band the planet is on: hot (steam) or cold (ice); null inside the band. */
+export function zoneEdgeCue(state: ZoneState): 'steam' | 'ice' | null {
+  const c = state.config;
+  if (state.position < c.bandMin) return 'steam';
+  if (state.position > c.bandMax) return 'ice';
+  return null;
+}
+
+/**
+ * A kind hint for the DOM, based on where the planet is. Hold mode (ch05) says what
+ * happens to the water; push mode (ch07) keeps the plain hot/cold lines (draft for owner).
+ */
 export function zoneHint(state: ZoneState): string {
   const c = state.config;
-  if (state.position < c.bandMin) return 'Too hot! Move away from the star.';
-  if (state.position > c.bandMax) return 'Too cold! Move closer to the star.';
+  const water = c.mode === 'hold';
+  if (state.position < c.bandMin)
+    return water
+      ? 'Too hot! The water boils away. Move away from the star.'
+      : 'Too hot! Move away from the star.';
+  if (state.position > c.bandMax)
+    return water
+      ? 'Too cold! The water freezes. Move closer to the star.'
+      : 'Too cold! Move closer to the star.';
   return 'Just right! Liquid water can stay liquid here.';
 }

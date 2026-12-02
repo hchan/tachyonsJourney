@@ -338,3 +338,55 @@ describe('ZoneBandGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => {
     h.shutdown();
   });
 });
+
+describe('ZoneBandGame water cue (ch05)', () => {
+  it('shows steam and the boiling line when hot, ice and the freezing line when cold', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const sc = h.scene as unknown as {
+      edgeCue: string | null;
+      msg: { textContent: string };
+      zone: { position: number };
+    };
+    sc.zone = { ...sc.zone, position: 0.05 } as typeof sc.zone;
+    h.update(16);
+    expect(sc.edgeCue).toBe('steam');
+    expect(sc.msg.textContent).toMatch(/boils away/);
+    sc.zone = { ...sc.zone, position: 0.95 } as typeof sc.zone;
+    h.update(16);
+    expect(sc.edgeCue).toBe('ice');
+    expect(sc.msg.textContent).toMatch(/freezes/);
+    sc.zone = { ...sc.zone, position: 0.5 } as typeof sc.zone;
+    h.update(16);
+    expect(sc.edgeCue).toBeNull();
+  });
+});
+
+describe('ZoneBandGame steam cue motion', () => {
+  type Puffs = { clock: number; steamPuff(i: number): { lift: number; alpha: number } };
+  it('is static with reduced motion on', () => {
+    h = createSceneHarness(ZoneBandGame, {
+      init: { ...init, reducedMotion: true } as MiniGameInit,
+    });
+    h.create();
+    const sc = h.scene as unknown as Puffs;
+    for (const clock of [0, 400, 1234]) {
+      sc.clock = clock;
+      expect(sc.steamPuff(1)).toEqual({ lift: 0, alpha: 0.8 });
+    }
+  });
+
+  it('moves slowly and fades out before wrapping when motion is on', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const sc = h.scene as unknown as Puffs;
+    sc.clock = 1599;
+    const top = sc.steamPuff(0);
+    expect(top.lift).toBeGreaterThan(23);
+    expect(top.alpha).toBeLessThan(0.01);
+    sc.clock = 1600;
+    expect(sc.steamPuff(0).lift).toBe(0);
+    sc.clock = 800;
+    expect(sc.steamPuff(0).lift).toBeCloseTo(12);
+  });
+});
