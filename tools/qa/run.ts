@@ -10,7 +10,7 @@ import { join, resolve } from 'node:path';
 import { SshTransport } from '../gpu/transport-ssh.ts';
 import { loadGpuConfig, type GpuConfig } from '../gpu/config.ts';
 import { safeMessage } from '../gpu/redact.ts';
-import { connectToPage, type Cdp } from './cdp.ts';
+import { connectToPage, LOCAL_DEADLINE_MS, REMOTE_DEADLINE_MS, type Cdp } from './cdp.ts';
 import { REPO_ROOT, launchChrome, resolveChromePath } from './chrome.ts';
 import { launchRemoteChrome } from './remote-chrome.ts';
 import {
@@ -118,7 +118,7 @@ async function main(): Promise<number> {
   }
   if (suites.length === 0 || unknown.length > 0) {
     console.error(
-      `usage: qa <${Object.keys(SUITES).join('|')}>... ${MODE_USAGE} [--chrome <path>] [--out <dir>] [--update] [--debug]\n  --debug: write <out>/debug/ (targets, probe timing, PC browser log) for a failed remote run\n  --local: laptop browser only; --remote: GPU PC, no fallback except an unresponsive page; default: PC, else laptop\n  matrix: two-canvas alignment, buffer, overlays and 44 px buttons at 12 sizes (layout only)
+      `usage: qa <${Object.keys(SUITES).join('|')}>... ${MODE_USAGE} [--chrome <path>] [--out <dir>] [--update] [--debug]\n  --debug: write <out>/debug/ (targets, probe tries, PC browser log) for a failed remote run\n  --local: laptop browser only; --remote: GPU PC, never falls back (fails loudly); default: PC, else laptop\n  matrix: two-canvas alignment, buffer, overlays and 44 px buttons at 12 sizes (layout only)
   perf: frame time p50/p95, draw calls and memory at Title and each set piece (record only)
   play: [--reduced] [--seed-save <chapterId>:<step>] [--cycles <n>] [--max-ms <n>]`,
     );
@@ -211,12 +211,13 @@ async function main(): Promise<number> {
     });
     return { chrome, pageUrl };
   };
+  const remotePorts = new Set<number>();
   const deps = {
     mode: parsed.mode,
     loadConfig: () => loadGpuConfig(process.env),
     build,
-    launchRemote: (cfg: GpuConfig, o?: RemoteLaunchOpts) =>
-      launchRemoteChrome({
+    launchRemote: async (cfg: GpuConfig, o?: RemoteLaunchOpts) => {
+      const h = await launchRemoteChrome({
         ...(o?.lockWaitS !== undefined ? { lockWaitS: o.lockWaitS } : {}),
         transport: new SshTransport(cfg),
         cfg,
@@ -224,25 +225,36 @@ async function main(): Promise<number> {
         distDir,
         ...(debugOn ? { debugDir: join(out, 'debug') } : {}),
         runId: `qa-${process.pid}-${Date.now().toString(36)}`,
-      }),
+      });
+      remotePorts.add(h.port);
+      return h;
+    },
     launchLocal,
-    readRenderer: (port: number) => cdpReadRenderer(port, connectToPage),
+    readRenderer: (port: number) =>
+      cdpReadRenderer(port, (p) =>
+        connectToPage(p, undefined, {
+          deadlineMs: remotePorts.has(p) ? REMOTE_DEADLINE_MS : LOCAL_DEADLINE_MS,
+        }),
+      ),
     log: (l: string) => console.log(l),
   };
 
   const results: Result[] = [];
+  let pageReadyMs: number | undefined;
   try {
     const first = await acquireBrowser(deps);
     handles.push(first.chrome);
     console.log(browserLine(first));
     const runAll = async (b: Browser): Promise<Result[]> => {
+      pageReadyMs = undefined;
       const rs: Result[] = [];
       for (const name of suites) {
-        const cdp = await connectToPage(
-          b.chrome.port,
-          undefined,
-          debugOn ? { dir: join(out, 'debug') } : undefined,
-        );
+        const cdp = await connectToPage(b.chrome.port, undefined, {
+          deadlineMs: remotePorts.has(b.chrome.port) ? REMOTE_DEADLINE_MS : LOCAL_DEADLINE_MS,
+          origin: new URL(b.pageUrl).origin,
+          ...(debugOn ? { debug: { dir: join(out, 'debug') } } : {}),
+        });
+        pageReadyMs ??= cdp.pageReadyMs;
         try {
           const problems = await SUITES[name]!(cdp, b.pageUrl, out);
           rs.push({ suite: name, ok: problems.length === 0, problems });
@@ -261,13 +273,13 @@ async function main(): Promise<number> {
       (b) => {
         if (!handles.includes(b.chrome)) handles.push(b.chrome);
       },
-      { rerun: !argv.includes('--update') },
+      { rerun: !argv.includes('--update'), mode: parsed.mode },
     );
     results.push(...ran.value);
     if (ran.browser !== first) console.log(browserLine(ran.browser));
     writeFileSync(
       join(out, 'report.json'),
-      JSON.stringify(buildReport(ran.browser.pageUrl, results, ran.browser), null, 2),
+      JSON.stringify(buildReport(ran.browser.pageUrl, results, ran.browser, pageReadyMs), null, 2),
     );
   } catch (e) {
     console.error(safeMessage(e));

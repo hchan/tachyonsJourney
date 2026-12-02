@@ -313,24 +313,100 @@ test('auto fallback carries the PC busy detail into the line and the report', as
   assert.equal(buildReport('u', [], b)['fallbackDetail'], 'PC busy: load 28 > 20');
 });
 
-for (const mode of ['auto', 'remote'] as const) {
-  test(`${mode}: an unresponsive PC page falls back to local, closes the PC handle and records it`, async () => {
-    const { PageUnresponsiveError } = await import('./cdp.ts');
-    const { deps, log } = fake(mode);
-    const lines: string[] = [];
-    deps.log = (l) => lines.push(l);
-    const first = await acquireBrowser(deps);
-    const out = await runWithDropFallback(first, deps, (b) =>
+test('auto: an unresponsive PC page falls back to local, closes the PC handle and records it', async () => {
+  const { PageUnresponsiveError } = await import('./cdp.ts');
+  const { deps, log } = fake('auto');
+  const lines: string[] = [];
+  deps.log = (l) => lines.push(l);
+  const first = await acquireBrowser(deps);
+  const out = await runWithDropFallback(
+    first,
+    deps,
+    (b) =>
       b.browserHost === 'pc' ? Promise.reject(new PageUnresponsiveError()) : Promise.resolve('ok'),
-    );
-    assert.equal(out.value, 'ok');
-    assert.equal(out.browser.browserHost, 'local');
-    assert.ok(log.includes('pc:close'));
-    assert.ok(lines.includes('remote browser unresponsive; falling back to local'));
-    const r = buildReport('u', [], out.browser);
-    assert.equal(r.browser, 'local (fallback)');
+    () => {},
+    { mode: 'auto' },
+  );
+  assert.equal(out.value, 'ok');
+  assert.equal(out.browser.browserHost, 'local');
+  assert.ok(log.includes('pc:close'));
+  assert.ok(lines.includes('remote browser unresponsive; falling back to local'));
+  const r = buildReport('u', [], out.browser);
+  assert.equal(r.browser, 'local (fallback)');
+});
+
+test('remote: an unresponsive PC page fails and never launches the laptop', async () => {
+  const { PageUnresponsiveError } = await import('./cdp.ts');
+  const { deps, log } = fake('remote');
+  const first = await acquireBrowser(deps);
+  let ranLocal = false;
+  await assert.rejects(
+    runWithDropFallback(
+      first,
+      deps,
+      (b) => {
+        if (b.browserHost === 'local') ranLocal = true;
+        return Promise.reject(new PageUnresponsiveError());
+      },
+      () => {},
+      { mode: 'remote' },
+    ),
+    PageUnresponsiveError,
+  );
+  assert.equal(ranLocal, false);
+  assert.ok(!log.includes('local'));
+});
+
+test('remote: a dropped PC connection fails and never reruns on the laptop', async () => {
+  const { deps } = fake('remote');
+  const first = await acquireBrowser(deps);
+  first.isDropped = () => true;
+  let runs = 0;
+  await assert.rejects(
+    runWithDropFallback(
+      first,
+      deps,
+      () => (++runs, Promise.reject(new Error('CDP connection closed'))),
+      () => {},
+      { mode: 'remote' },
+    ),
+    /closed/,
+  );
+  assert.equal(runs, 1);
+});
+
+test('remote: a PC page that never answers during acquire fails, not local', async () => {
+  const { PageUnresponsiveError } = await import('./cdp.ts');
+  const { deps, log } = fake('remote', {
+    readRenderer: () => Promise.reject(new PageUnresponsiveError()),
   });
-}
+  await assert.rejects(acquireBrowser(deps), (e: unknown) => e instanceof RemoteChromeError);
+  assert.ok(!log.includes('local'));
+});
+
+test('auto: a PC page that never answers during acquire falls back to local', async () => {
+  const { PageUnresponsiveError } = await import('./cdp.ts');
+  const { deps } = fake('auto', {
+    readRenderer: (port) =>
+      port === 1111 ? Promise.reject(new PageUnresponsiveError()) : Promise.resolve('ok'),
+  });
+  const b = await acquireBrowser(deps);
+  assert.equal(b.browserHost, 'local');
+  assert.equal(b.fallbackReason, 'PAGE_UNRESPONSIVE');
+});
+
+test('buildReport records pageReadyMs when given', () => {
+  const chrome = { pid: 0, port: 1, profile: '', cleanup() {}, close: () => Promise.resolve() };
+  const b: Browser = { chrome, pageUrl: 'u', browserHost: 'pc' };
+  assert.equal(buildReport('u', [], b, 20000)['pageReadyMs'], 20000);
+  assert.ok(!('pageReadyMs' in buildReport('u', [], b)));
+});
+
+test('the probe deadlines are 60 s remote and 10 s local', async () => {
+  const { REMOTE_DEADLINE_MS, LOCAL_DEADLINE_MS } = await import('./cdp.ts');
+  assert.equal(REMOTE_DEADLINE_MS, 60_000);
+  assert.equal(LOCAL_DEADLINE_MS, 10_000);
+});
 
 test('an unresponsive PC page with --update does not rerun', async () => {
   const { PageUnresponsiveError } = await import('./cdp.ts');
