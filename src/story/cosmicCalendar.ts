@@ -91,7 +91,7 @@ export const COSMIC_EVENTS: readonly CosmicEvent[] = [
     id: 'complex-life',
     yearsAgo: 575e6,
     title: 'Large living things',
-    body: 'About 575 million years ago, the first large living things made of many cells appeared in the fossil record. On our calendar, that is about 16 December.',
+    body: 'About 575 million years ago, large living things made of many cells appear in the fossil record. Smaller ones lived even earlier. On our calendar, that is about 16 December.',
     tag: 'established',
   },
   {
@@ -129,7 +129,7 @@ export const COSMIC_EVENTS: readonly CosmicEvent[] = [
     id: 'first-farms',
     yearsAgo: 12_000,
     title: 'The first farms',
-    body: 'About 12,000 years ago, people began to farm and build towns. That was the start of civilisation. On our calendar, it is about 23:59:33 on 31 December.',
+    body: 'About 12,000 years ago, people began to farm. Soon after, some families settled down and built the first villages and towns. On our calendar, it is about 23:59:33 on 31 December.',
     tag: 'established',
   },
   {
