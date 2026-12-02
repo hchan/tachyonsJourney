@@ -95,6 +95,11 @@ export function defaultTimeoutMs(lockWaitS: number = DEFAULT_LOCK_WAIT_S): numbe
   return (2 * lockWaitS + TAR_STEP_S + CHROME_START_S + PROBE_LOOP_S + 30) * 1000;
 }
 
+/** Polls (0.1 s each) the teardown waits for helpers that left Chrome's process group. */
+export const REAP_POLLS = 50;
+/** Seconds the teardown idles before the lane lock is released, so the next run's GPU process starts on a settled GPU (T-0748). */
+export const GPU_SETTLE_S = 5;
+
 /** Browser QA also waits for the PC's 1-minute load to be at most this fraction of its cores. */
 export const QA_CPU_FRACTION = 0.75;
 
@@ -131,7 +136,13 @@ CP=""
 HOLD=""
 tj_alive() { kill -0 -- -"$1" 2>/dev/null || kill -0 "$1" 2>/dev/null; }
 tj_mine() { ps -o ppid= -p "$1" 2>/dev/null | grep -Eq "^ *$$ *\\$"; }
-${debug ? `tj_log() { [ -f "$P/chrome.log" ] && tail -n ${LOG_TAIL_LINES} "$P/chrome.log" | sed 's/^/TJ_LOG /'; return 0; }\n` : ''}tj_stop() {
+${debug ? `tj_log() { [ -f "$P/chrome.log" ] && tail -n ${LOG_TAIL_LINES} "$P/chrome.log" | sed 's/^/TJ_LOG /'; return 0; }\n` : ''}tj_reap() {
+  for _ in $(seq 1 ${REAP_POLLS}); do pgrep -f -- "$P/" >/dev/null 2>&1 || break; sleep 0.1; done
+  for p in $(pgrep -f -- "$P/" 2>/dev/null); do kill -KILL "$p" 2>/dev/null; done
+  sleep ${GPU_SETTLE_S}
+  return 0
+}
+tj_stop() {
   [ -n "$1" ] || return 0
   tj_mine "$1" || return 0
   kill -TERM -- -"$1" 2>/dev/null || kill -TERM "$1" 2>/dev/null
@@ -139,7 +150,7 @@ ${debug ? `tj_log() { [ -f "$P/chrome.log" ] && tail -n ${LOG_TAIL_LINES} "$P/ch
   kill -KILL -- -"$1" 2>/dev/null || kill -KILL "$1" 2>/dev/null
   return 0
 }
-trap 'c=$?; [ -n "$HOLD" ] && kill "$HOLD" 2>/dev/null; tj_stop "$CP"; tj_stop "$HP"; ${debug ? 'tj_log; ' : ''}rm -rf "$P"; echo "TJ_EXIT $c"' EXIT
+trap 'c=$?; [ -n "$HOLD" ] && kill "$HOLD" 2>/dev/null; tj_stop "$CP"; tj_stop "$HP"; tj_reap; ${debug ? 'tj_log; ' : ''}rm -rf "$P"; echo "TJ_EXIT $c"' EXIT
 trap 'exec >/dev/null 2>&1; exit 141' PIPE
 trap 'exit 143' TERM HUP INT
 rm -rf "$P/profile" "$P/site"
