@@ -8,7 +8,12 @@ import { runCli } from '../gpu/cli.ts';
 import { isSafeRelPath, jobId, safeJoin, validateSpec, type JobSpec } from '../gpu/job.ts';
 import { GPU_LANE_LOCK, LANE_MAX_HOLD_S } from '../gpu/pc-lock.ts';
 import { drain, readState, runJob, submit, type RunnerDeps } from '../gpu/runner.ts';
-import { transportError, type ExecResult, type Transport } from '../gpu/transport.ts';
+import {
+  transportError,
+  type ExecOpts,
+  type ExecResult,
+  type Transport,
+} from '../gpu/transport.ts';
 
 const sha = (b: Uint8Array): string => createHash('sha256').update(b).digest('hex');
 const spec: JobSpec = {
@@ -29,7 +34,9 @@ class FakePc implements Transport {
   jobExit: number | undefined = 0; // undefined: the job never finishes
   corruptGets = 0;
   failStart = false;
-  async exec(argv: readonly string[]): Promise<ExecResult> {
+  readonly directOpts: (ExecOpts | undefined)[] = [];
+  attachedCode = 0;
+  async exec(argv: readonly string[], opts?: ExecOpts): Promise<ExecResult> {
     this.calls.push(argv[0] as string);
     if (!this.up) throw transportError('UNREACHABLE');
     const ok = (stdout = ''): ExecResult => ({ code: 0, stdout, stderr: '' });
@@ -58,9 +65,11 @@ class FakePc implements Transport {
         const text = argv[2] ?? '';
         if (text === 'command -v pueue')
           return this.hasPueue ? ok('/usr/bin/pueue\n') : { code: 1, stdout: '', stderr: '' };
-        if (text.startsWith('nohup setsid ')) {
+        if (text.startsWith('flock -o ')) {
           if (this.failStart) throw transportError('UNREACHABLE');
           this.directArgv.push([...argv]);
+          this.directOpts.push(opts);
+          if (this.attachedCode !== 0) return { code: this.attachedCode, stdout: '', stderr: '' };
           const m = /tj-art\/([^/ ]+)\//.exec(text);
           if (this.jobExit !== undefined && m)
             this.files.set(`tj-art/${m[1]}/exit`, Buffer.from(`${this.jobExit}\n`));
@@ -169,16 +178,30 @@ describe('runner', () => {
     assert.equal(GPU_LANE_LOCK, '$HOME/.tj-gpu-lane.lock');
   });
 
-  it('starts detached with nohup setsid flock when the PC has no pueue', async () => {
+  it('runs attached, with no nohup or setsid, when the PC has no pueue', async () => {
     pc.hasPueue = false;
-    const r = await runJob(deps(), spec);
+    const lines: string[] = [];
+    const r = await runJob({ ...deps(), out: (l) => lines.push(l) }, spec);
     assert.equal(r.exitCode, 0);
     assert.equal(pc.pueueArgv.length, 0);
+    assert.equal(pc.directArgv.length, 1);
     const text = (pc.directArgv[0] ?? []).join(' ');
-    assert.ok(text.startsWith('sh -c nohup setsid flock -o '), text);
+    assert.ok(!/nohup|setsid|&\s*$/.test(text), text);
     assert.ok(text.includes(`flock -o tj-art/${r.id}/lock sh -c`), text);
     assert.ok(text.includes(`exec flock -o "${GPU_LANE_LOCK}" sh -c "$0"`), text);
-    assert.ok(text.includes(`> tj-art/${r.id}/run.log 2>&1 < /dev/null &`), text);
+    assert.ok(text.includes(`tee tj-art/${r.id}/run.log`), text);
+    assert.ok((pc.directOpts[0]?.timeoutMs ?? 0) >= 2 * 3600 * 1000 + LANE_MAX_HOLD_S * 1000);
+    assert.ok(lines.includes('lane: attached (no pueue)'), lines.join('|'));
+  });
+
+  it('reports failure without a retry when the attached exec exits 255 with no exit file', async () => {
+    pc.hasPueue = false;
+    pc.attachedCode = 255;
+    pc.jobExit = undefined;
+    const r = await runJob(deps(), spec);
+    assert.equal(r.exitCode, 2);
+    assert.match(r.message, /attached run/);
+    assert.equal(pc.directArgv.length, 1);
   });
 
   it('keeps the pueue add argv when pueue is present', async () => {
