@@ -33,6 +33,20 @@ Covers every top-level directory and where code lives inside `src/`. Source of t
 
 Details: [ARCHITECTURE.md](ARCHITECTURE.md) and [THREE-BRIDGE.md](THREE-BRIDGE.md). Tests sit next to the code as `*.test.ts`.
 
+## Notable modules
+
+Paths are relative to `src/`.
+
+| Path                              | What it does                                                                             |
+| --------------------------------- | ---------------------------------------------------------------------------------------- |
+| `core/bonusGames.ts`              | Lists the bonus mini-games in registry order; each unlocks once its chapter is completed |
+| `game/ui/BonusGamesPanel.ts`      | DOM panel listing the bonus games; an unlocked game has a Play button                    |
+| `story/stringMemories.ts`         | Per-chapter friend and memory line shown on the String game's beads                      |
+| `game/minigames/string/beads.ts`  | Builds the String game's memory beads from the chapters and `STRING_MEMORIES`            |
+| `core/audio/harmonics.ts`         | Pure harmonic series for string notes, capped at 2000 Hz                                 |
+| `core/audio/stringNotes.ts`       | Soft rising string-note cues (base plus quiet harmonics) for chapter 12                  |
+| `three/stages/endingBackdrops.ts` | Pure maths for one calm backdrop motion per ending, driven by elapsed seconds            |
+
 ## Root files
 
 | File                                          | Purpose                                   |
