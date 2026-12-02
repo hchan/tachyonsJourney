@@ -85,6 +85,11 @@ export class MiniGameFlow {
   }
 }
 
+/** Where the mission line starts (scaled), under the HUD. */
+export const MISSION_TOP = 'calc(3rem * var(--ui-scale,1))';
+/** Where text below the mission line may start: clears a mission line wrapped to 3 lines. */
+export const MISSION_CLEAR = 'calc(8rem * var(--ui-scale,1))';
+
 /**
  * Base for every mini-game. Subclasses build their game in `build()`, call `fail()`
  * on a miss and `win()` on success; the base owns the one-shot finish, retry and
@@ -147,7 +152,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
     const line = document.createElement('p');
     line.setAttribute('data-mission', '');
     line.textContent = `Mission: ${this.miniInit.spec.mission}`;
-    line.style.cssText = `position:absolute;left:0;right:0;top:3rem;margin:0;padding:0 24px;color:#fff;font:${uiFont(1.1)} sans-serif;text-align:center;pointer-events:none;`;
+    line.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_TOP};margin:0;padding:0 24px;color:#fff;font:${uiFont(1.1)} sans-serif;text-align:center;pointer-events:none;`;
     this.mountOverlay(line);
   }
 

@@ -8,7 +8,7 @@ import {
   type PlayerState,
 } from '../../../core/platformer';
 import { levelFor, type Level } from '../../../core/platformerLevels';
-import { MiniGameScene } from '../MiniGameScene';
+import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 
 export const PLATFORMER_SCENE_KEY = 'minigame-platformer';
 
@@ -170,7 +170,7 @@ export class PlatformerGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-platformer-ui', '');
-    root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;padding-top:${MISSION_CLEAR};box-sizing:border-box;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:12px auto 0;max-width:640px;text-align:center;';
@@ -254,7 +254,14 @@ export class PlatformerGame extends MiniGameScene {
         const top = sy(at.y) - FLAG_HEIGHT;
         g.fillStyle(0xffffff, 1);
         g.fillRect(poleX - 2, top, 4, FLAG_HEIGHT);
-        g.fillTriangle(poleX + 2, top, poleX + 2 + FLAG_HEIGHT / 2, top + FLAG_HEIGHT / 4, poleX + 2, top + FLAG_HEIGHT / 2);
+        g.fillTriangle(
+          poleX + 2,
+          top,
+          poleX + 2 + FLAG_HEIGHT / 2,
+          top + FLAG_HEIGHT / 4,
+          poleX + 2,
+          top + FLAG_HEIGHT / 2,
+        );
       }
     });
     g.fillStyle(0xffcc66, 1);

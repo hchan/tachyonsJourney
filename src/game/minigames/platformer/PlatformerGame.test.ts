@@ -6,11 +6,18 @@ vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMo
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { PlatformerGame } = await import('./PlatformerGame');
+const { MISSION_CLEAR } = await import('../MiniGameScene');
 
 function initFor(id: string, reducedMotion = true): MiniGameInit {
   return {
     chapterId: 'ch08-dinosaurs-to-mammals',
-    spec: { id, family: 'platformer', mission: 'Get home', howToPlay: 'Arrows and Space', hint: 'Jump from the edge.' },
+    spec: {
+      id,
+      family: 'platformer',
+      mission: 'Get home',
+      howToPlay: 'Arrows and Space',
+      hint: 'Jump from the edge.',
+    },
     difficulty: 'normal',
     reducedMotion,
     seed: 1,
@@ -49,7 +56,16 @@ function strictGraphics(): { gfx: unknown; destroy(): void; destroyed(): number 
     alive = false;
   };
   const proxy: unknown = new Proxy(target, {
-    get: (_t, key) => (key === 'then' ? undefined : key === 'scene' ? (alive ? {} : undefined) : key === 'destroy' ? destroy : target),
+    get: (_t, key) =>
+      key === 'then'
+        ? undefined
+        : key === 'scene'
+          ? alive
+            ? {}
+            : undefined
+          : key === 'destroy'
+            ? destroy
+            : target,
   });
   return { gfx: proxy, destroy, destroyed: () => calls };
 }
@@ -69,7 +85,9 @@ describe('PlatformerGame', () => {
   it('wins when the goal platform is reached, once', () => {
     start();
     const goalIdx = 5;
-    const lvl = (h.scene as unknown as { level: { platforms: { x: number; y: number; width: number }[] } }).level;
+    const lvl = (
+      h.scene as unknown as { level: { platforms: { x: number; y: number; width: number }[] } }
+    ).level;
     const goal = lvl.platforms[goalIdx]!;
     player().x = goal.x + goal.width / 2;
     player().y = goal.y + 0.1;
@@ -121,7 +139,16 @@ describe('PlatformerGame', () => {
     expect(player().y).toBe(0);
     const buttons = ['Move left', 'Move right', 'Jump'];
     // Touch buttons exist as DOM and drive the game.
-    const all = (document.body as unknown as { all(): { tag: string; attrs: Record<string, string>; style: Record<string, string>; listeners: Record<string, (() => void)[]> }[] }).all();
+    const all = (
+      document.body as unknown as {
+        all(): {
+          tag: string;
+          attrs: Record<string, string>;
+          style: Record<string, string>;
+          listeners: Record<string, (() => void)[]>;
+        }[];
+      }
+    ).all();
     for (const name of buttons) {
       const b = all.find((n) => n.attrs['aria-label'] === name);
       expect(b?.tag).toBe('button');
@@ -132,13 +159,20 @@ describe('PlatformerGame', () => {
 
   it('marks the goal with a flag shape and names it in the DOM', () => {
     const calls: string[] = [];
-    const rec: unknown = new Proxy(() => rec, { get: (_t, k) => (k === 'then' ? undefined : (...a: unknown[]) => (calls.push(String(k)), rec, a, rec)) });
+    const rec: unknown = new Proxy(() => rec, {
+      get: (_t, k) =>
+        k === 'then' ? undefined : (...a: unknown[]) => (calls.push(String(k)), rec, a, rec),
+    });
     h = createSceneHarness(PlatformerGame, { init: initFor('ch08.game') });
     (h.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => rec;
     h.create();
     h.update(16);
     expect(calls).toContain('fillTriangle');
-    const all = (document.body as unknown as { all(): { attrs: Record<string, string>; textContent: string }[] }).all();
+    const all = (
+      document.body as unknown as {
+        all(): { attrs: Record<string, string>; textContent: string }[];
+      }
+    ).all();
     const note = all.find((n) => 'data-platformer-goal' in n.attrs);
     expect(note?.textContent).toMatch(/flag/);
   });
@@ -147,13 +181,26 @@ describe('PlatformerGame', () => {
     h = createSceneHarness(PlatformerGame, { init: initFor('ch03.game', false) });
     h.create();
     type L = { level: { platforms: { move?: unknown }[] } };
-    const moving = (): number => (h.scene as unknown as L).level.platforms.filter((p) => p.move).length;
+    const moving = (): number =>
+      (h.scene as unknown as L).level.platforms.filter((p) => p.move).length;
     const hook = h.scene as unknown as { onReducedMotionChange(on: boolean): void };
     expect(moving()).toBeGreaterThan(0);
     hook.onReducedMotionChange(true);
     expect(moving()).toBe(0);
     hook.onReducedMotionChange(false);
     expect(moving()).toBeGreaterThan(0);
+  });
+
+  it('starts its top message below the mission line', () => {
+    start();
+    const all = (
+      document.body as unknown as {
+        all(): { attrs: Record<string, string>; style: Record<string, string> }[];
+      }
+    ).all();
+    const ui = all.find((n) => 'data-platformer-ui' in n.attrs)!;
+    expect(ui.style.cssText).toContain(`padding-top:${MISSION_CLEAR}`);
+    expect(MISSION_CLEAR).toBe('calc(8rem * var(--ui-scale,1))');
   });
 
   it('shuts down clean and restarts twice', () => {
@@ -177,7 +224,9 @@ describe('PlatformerGame', () => {
     h.create();
     fake.destroy();
     expect(() => h!.shutdown()).not.toThrow();
-    expect(() => (h!.scene as unknown as { events: { emit(e: string): void } }).events.emit('destroy')).not.toThrow();
+    expect(() =>
+      (h!.scene as unknown as { events: { emit(e: string): void } }).events.emit('destroy'),
+    ).not.toThrow();
     expect(fake.destroyed()).toBe(1);
   });
 });
