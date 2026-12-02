@@ -660,3 +660,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Holding a number key or Enter in the Star barcode game no longer toggles or re-checks repeatedly. (T-0953)
 - The Ratio Mixer and Star Kitchen messages no longer overlap the mission line or the Hint button. (T-0945)
 - The final String game now ends with a gentle white sparkle (a single soft fade under reduced motion). (T-0954)
+- The accessibility doc now describes what is actually built (flash rule test, OS reduced motion, chapter card focus, key repeat, win sparkle). (T-0955)

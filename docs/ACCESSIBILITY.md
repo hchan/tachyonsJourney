@@ -1,6 +1,6 @@
 # Accessibility
 
-Scope: the game's accessibility commitments (DOM text, reduced motion, flash limits, input, text size) and where each is enforced. Source of truth: `src/game` (scenes and `src/game/ui`), `src/core/bigbangBeats.ts`, `Settings` in `src/story/types.ts`, and [../CLAUDE.md](../CLAUDE.md). Status: current where a code path is named; the rest is planned (T-0044 accessibility pass). Open owner decisions are marked **Open**.
+Scope: the game's accessibility commitments (DOM text, reduced motion, flash limits, input, text size) and where each is enforced. Source of truth: `src/game` (scenes and `src/game/ui`), `src/core/bigbangBeats.ts`, `Settings` in `src/story/types.ts`, and [../CLAUDE.md](../CLAUDE.md). Status: current where a code path is named; the accessibility pass (T-0044) is done, and only the `a11y-ux-reviewer` agent is unbuilt (see Gaps found). Open owner decisions are marked **Open**.
 
 ## Commitments
 
@@ -82,7 +82,7 @@ The limits live as constants in `src/core/bigbangBeats.ts` and are unit tested.
 | `FLASH_PEAK_ALPHA` | 0.55 | Overlay never goes fully opaque |
 | `FLASH_FADE_MS` | 900 | Every flash fades out; no hard cut |
 
-With reduced motion a flash peaks at about a third of that alpha and rises and falls smoothly. Any new flash anywhere in the game must reuse `canFlash()` and these constants (planned rule for T-0044).
+With reduced motion a flash peaks at about a third of that alpha and rises and falls smoothly. Any new flash anywhere in the game must reuse `canFlash()` and these constants. `src/game/photosensitivity.test.ts` enforces the rule by scanning the non-test files of `src/game`: it fails on a camera flash or shake, an alpha tween that repeats faster than 500 ms per leg, and a saturated red fill, unless the file is in its allowlist, and every allowlist entry must name `canFlash` or reduced motion. The allowlist is empty today. The win sparkle (`src/game/minigames/winSparkle.ts`, used by Dodge) is white, fades within 1 s and does not flash; with reduced motion it is one spark that fades in place.
 
 ## Colour cues
 
@@ -98,8 +98,9 @@ With reduced motion a flash peaks at about a third of that alpha and rises and f
 | Input | Where it works |
 |---|---|
 | Tap or click | Everywhere |
-| Enter or Space | `DialogueBox` (first finishes the line, then moves on); DOM buttons |
+| Enter or Space | `DialogueBox` (first finishes the line, then moves on; a held key's repeat events are ignored, so holding does not skip lines); DOM buttons |
 | Tab focus | DOM buttons; `DialogueBox` takes focus when shown; every focused control has the yellow ring |
+| Chapter opening card | `ChapterOpeningCard` has one focusable control, Continue. Tab and Shift+Tab keep focus on it |
 | Escape and Tab in dialogs | Settings, Pause menu, Confirm, Chapter select, Credits and Fact book are `aria-modal` dialogs; Escape closes them and Tab stays inside (`src/game/ui/*Panel.ts`, `ConfirmDialog.ts`, `PauseMenu.ts`) |
 | Bonus games panel | `openBonusGamesPanel` (`src/game/ui/BonusGamesPanel.ts`) is an `aria-modal` dialog labelled by its heading. Focus starts on the intro content block (`tabindex="-1"`). Tab and Shift+Tab cycle through that block, each Play button and Close, and wrap. An unlocked game has a Play button named "Play <mission>"; a locked game is plain text ("Unlocks when you finish Chapter N") with no button. Escape or Close closes it once, calls `onClose` and returns focus to the opener. Play removes the panel without `onClose`, then calls `onPlay` once. Buttons are at least 44 px (`HIT_CSS`). No motion |
 | Friends panel | `openFriendsPanel` (`src/game/ui/FriendsPanel.ts`) is an `aria-modal` dialog labelled by its heading. Focus starts on the content block (`tabindex="-1"`). Tab and Shift+Tab cycle through that block and Close, and wrap. Escape or Close closes it once, calls `onClose` and returns focus to the opener. The Close button is at least 44 px (`HIT_CSS`) |
@@ -147,7 +148,7 @@ Found by a read-only audit of `master` on 2026-12-01 (T-0044). No `a11y-ux-revie
 | Id | Question | Default until decided |
 |---|---|---|
 | X1 | One-button mode for every mini-game | Not required |
-| X2 | Should the in-game reduced-motion setting start from the OS value on first run? | Proposed: yes |
+| X2 | Should the in-game reduced-motion setting itself start from the OS value on first run? | Not copied: the saved setting starts off, but the OS preference is read and watched live and OR-ed in (`resolveReducedMotion`, `readOsReducedMotion`, `watchOsReducedMotion` in `src/game/ui/applySettings.ts`), so the OS can only add calm. **Open:** whether to also copy it into the saved setting |
 | X3 | Read-aloud: optional spoken text per line (T-0062), or rely on the screen reader? | Screen reader only |
 | X4 | Dyslexia-friendly font option, given the display fonts are script faces | Body text uses Georgia, then a serif fallback (`bodyFontStack()`); titles use Tangerine Bold |
 | X5 | Is a minimum mini-game timing window needed (for example no tap window under 500 ms)? | Not set |
