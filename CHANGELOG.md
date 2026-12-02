@@ -674,3 +674,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - With High contrast on, the dodge game draws white outlines and fully opaque shapes. (T-0940)
 - Holding Enter or Space on the Hint or Try again button no longer makes the panel flicker open and shut. (T-0968)
 - In the chapter 12 ending choice, holding Enter or Space no longer picks an ending and then skips past Continue. (T-0969)
+- The dark matter and dark energy percentages in chapter 9 are now labelled a best idea and say they come from our best model. (T-0965)
