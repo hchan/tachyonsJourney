@@ -422,3 +422,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The word book's Dinosaur, Asteroid and Species meanings are now more accurate. (T-0548)
 - Chapter 11 now shows the cosmic-web backdrop instead of the galaxies one. (T-0545)
 - The story data now builds into its own startup chunk, so the entry bundle shrinks from 43.22 kB to 29.77 kB gzip. (T-0552)
+- The cosmic calendar's Milky Way event now links to chapter 7. (T-0553)

@@ -39,6 +39,7 @@ export const COSMIC_EVENTS: readonly CosmicEvent[] = [
     title: 'The Milky Way begins',
     body: 'Our home galaxy began to take shape early on. Scientists think it grew by joining with smaller galaxies over a very long time.',
     tag: 'best-idea',
+    chapterId: 'ch07-a-planet-called-earth',
   },
   {
     id: 'sun-forms',
