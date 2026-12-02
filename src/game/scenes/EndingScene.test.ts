@@ -43,6 +43,34 @@ vi.mock('../ui/EpilogueCards', () => ({
   },
 }));
 
+const host = vi.hoisted(() => ({ mounted: [] as unknown[], on: false }));
+vi.mock('../../three/ThreeHost', async () => ({
+  getThreeHost: async () => {
+    if (!host.on) throw new Error('no webgl');
+    return {
+      three: await import('three'),
+      mountForScene: (_e: unknown, stage: unknown) => host.mounted.push(stage),
+    };
+  },
+}));
+
+const bus = vi.hoisted(() => {
+  type H = { f: (...a: unknown[]) => void; ctx: unknown };
+  const handlers = new Map<string, H[]>();
+  return {
+    handlers,
+    on: (n: string, f: H['f'], ctx: unknown) =>
+      handlers.set(n, [...(handlers.get(n) ?? []), { f, ctx }]),
+    off: (n: string, f: H['f']) =>
+      handlers.set(
+        n,
+        (handlers.get(n) ?? []).filter((h) => h.f !== f),
+      ),
+    emit: (n: string, ...a: unknown[]) =>
+      (handlers.get(n) ?? []).forEach((h) => h.f.apply(h.ctx, a)),
+  };
+});
+
 const { buildEndingDom, EndingScene, EndingBackdropStage, loadEndingBackdropKit } =
   await import('./EndingScene');
 const THREE = await import('three');
@@ -102,13 +130,13 @@ describe('EndingScene', () => {
     const scene = new EndingScene() as unknown as {
       create(d?: unknown): void;
       game: unknown;
-      registry: { get: () => unknown };
+      registry: { get: () => unknown; events: typeof bus };
       scene: { start: ReturnType<typeof vi.fn> };
       events: { once: (e: string, f: () => void, c: unknown) => void };
     };
     let shutdown: (() => void) | undefined;
     scene.game = {};
-    scene.registry = { get: () => registry };
+    scene.registry = { get: () => registry, events: bus };
     scene.scene = { start: vi.fn() };
     scene.events = { once: (_e, f, c) => (shutdown = f.bind(c)) };
     scene.create(data);
@@ -243,6 +271,48 @@ describe('EndingScene', () => {
     shutdown();
     await flush();
     expect(epi.made).toHaveLength(0);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('EndingScene live reduced motion', () => {
+  const flush = () => new Promise((r) => setTimeout(r, 20));
+  it('holds the drift after a live change and drops the listener on shutdown', async () => {
+    host.on = true;
+    host.mounted.length = 0;
+    bus.handlers.clear();
+    const body = new FakeEl('ui-root');
+    uiRoot.el = body;
+    vi.stubGlobal('document', { createElement: fakeDoc.createElement, body: new FakeEl('body') });
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const scene = new EndingScene() as unknown as {
+      create(d?: unknown): void;
+      game: unknown;
+      registry: unknown;
+      events: { once: (e: string, f: () => void, c: unknown) => void };
+    };
+    let shutdown: (() => void) | undefined;
+    scene.game = {};
+    scene.registry = { get: () => undefined, events: bus };
+    scene.events = { once: (_e, f, c) => (shutdown = f.bind(c)) };
+    scene.create({ ending: 'big-crunch' });
+    await flush();
+    const stage = host.mounted[0] as InstanceType<typeof EndingBackdropStage>;
+    expect(stage).toBeDefined();
+    stage.update(0);
+    stage.update(10_000);
+    const scaleAt = (): number => stage.scene.children[0]?.scale.x ?? 0;
+    expect(scaleAt()).not.toBe(1);
+    bus.emit('changedata-reducedMotion', undefined, true);
+    stage.update(20_000);
+    const a = scaleAt();
+    stage.update(60_000);
+    expect(scaleAt()).toBe(a);
+    expect(bus.handlers.get('changedata-reducedMotion')).toHaveLength(1);
+    shutdown?.();
+    expect(bus.handlers.get('changedata-reducedMotion')).toHaveLength(0);
+    stage.dispose();
+    host.on = false;
     vi.unstubAllGlobals();
   });
 });

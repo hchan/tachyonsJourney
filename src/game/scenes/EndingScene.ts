@@ -184,6 +184,7 @@ export class EndingScene extends Phaser.Scene {
   private list?: EndingsFoundList;
   private cards?: EpilogueCards;
   private runId = 0;
+  private stage?: EndingBackdropStage;
 
   constructor() {
     super(SceneKey.Ending);
@@ -212,6 +213,10 @@ export class EndingScene extends Phaser.Scene {
     this.dom = dom;
     uiRootFor(this.game).el.append(dom.root);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
+    // off before on: never two listeners, even if a restart skipped shutdown.
+    const reg = this.registryEvents();
+    reg?.off(`changedata-${REDUCED_MOTION_REGISTRY_KEY}`, this.onReducedMotionChanged, this);
+    reg?.on(`changedata-${REDUCED_MOTION_REGISTRY_KEY}`, this.onReducedMotionChanged, this);
     const found = data.found ?? director()?.state?.endingsFound ?? [];
     import('../ui/EndingsFoundList')
       .then((m) => {
@@ -247,14 +252,31 @@ export class EndingScene extends Phaser.Scene {
           matchMedia('(prefers-reduced-motion: reduce)').matches,
       );
       host.mountForScene(this.events, stage);
+      this.stage = stage;
     } catch {
       // Nothing to show; free the stage if it was made but never mounted.
       stage?.dispose();
     }
   }
 
+  /** The registry's emitter (a bare registry stub may lack one). */
+  private registryEvents(): Phaser.Events.EventEmitter | undefined {
+    return (this.registry as { events?: Phaser.Events.EventEmitter } | undefined)?.events;
+  }
+
+  private onReducedMotionChanged(_parent: unknown, value: unknown): void {
+    if (typeof value !== 'boolean') return;
+    if (this.stage) this.stage.reducedMotion = value;
+  }
+
   private teardown(): void {
     this.runId++;
+    this.registryEvents()?.off(
+      `changedata-${REDUCED_MOTION_REGISTRY_KEY}`,
+      this.onReducedMotionChanged,
+      this,
+    );
+    this.stage = undefined;
     if (this.dom && this.onTry) this.dom.tryButton.removeEventListener('click', this.onTry);
     if (this.dom && this.onBack) this.dom.button.removeEventListener('click', this.onBack);
     this.list?.destroy();
