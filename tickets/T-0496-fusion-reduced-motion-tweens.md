@@ -2,7 +2,7 @@
 id: T-0496
 title: Fusion game still tweens position under reduced motion
 kind: bug
-status: draft
+status: done
 chapter: ch02
 parent: none
 priority: medium
@@ -16,3 +16,7 @@ files: [src/game/minigames/fusion/FusionGame.ts, src/game/actors/Hydrogen.ts, sr
 ## Acceptance
 - [ ] The fusion `reduced` entry is removed from `KNOWN_FAILURES` and the test passes.
 - [ ] `corepack pnpm gate` exits 0.
+
+## Also covers T-0497
+
+Same files: also make a running Hydrogen travel tween finish or be killed when reduced motion switches on mid-game (FusionGame.ts:111, Hydrogen.ts:49), and turn both fusion KNOWN_FAILURES todos into real passing tests.

@@ -106,17 +106,7 @@ const GAMES: readonly GameCase[] = [
 type Check = 'reduced' | 'switch';
 
 /** Games that fail a check: the case is a todo naming the problem (follow-ups filed in the report). */
-const KNOWN_FAILURES = new Map<string, Partial<Record<Check, string>>>([
-  [
-    'fusion',
-    {
-      reduced:
-        'tweens x/y (zero-distance spark, FusionGame.ts:173) and Hydrogen travel progress (Hydrogen.ts:49) under reduced motion',
-      switch:
-        'a running Hydrogen travel tween is not killed or finished on the switch (FusionGame.ts:111, Hydrogen.ts:49)',
-    },
-  ],
-]);
+const KNOWN_FAILURES = new Map<string, Partial<Record<Check, string>>>([]);
 
 function initFor(id: string, reducedMotion: boolean): MiniGameInit {
   const spec: MiniGameSpec = {
