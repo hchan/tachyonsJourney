@@ -578,3 +578,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 10, The Runaway Galaxies, now has a draft story with Ingrid the Infrared, redshift facts, a Redshift Ruler game and a bonus sky. (T-0816)
 - Settings gain a fourth text size, "Biggest (200 %)", that scales all text to twice its normal size. (T-0823)
 - pnpm test now runs the QA suite tests in tools/qa/suites, which were silently skipped before. (T-0825)
+- tickets:lint now reports 'depends on dropped T-NNNN' for any live ticket that depends on a dropped one. (T-0827)
