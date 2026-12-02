@@ -6,7 +6,7 @@ import { ch12 } from './ch12-you-found-me';
 describe('ch09, ch11 and ch12 art and missions', () => {
   it('ch09 art', () => {
     expect(ch09.art).toEqual({
-      backdrop: 'planet',
+      backdrop: 'lensing',
       props: [{ id: 'blackboard', slot: 'foreground' }],
       cast: ['tachyon'],
     });

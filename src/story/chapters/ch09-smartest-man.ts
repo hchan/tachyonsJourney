@@ -120,5 +120,5 @@ export const ch09: Chapter = {
       tag: 'established',
     },
   },
-  art: { backdrop: 'planet', props: [{ id: 'blackboard', slot: 'foreground' }], cast: ['tachyon'] },
+  art: { backdrop: 'lensing', props: [{ id: 'blackboard', slot: 'foreground' }], cast: ['tachyon'] },
 };
