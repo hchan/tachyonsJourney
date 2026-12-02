@@ -62,23 +62,14 @@ export function recordConfusing(store: StorageLike, chapterId: string, stepIndex
   append(store, { kind: 'confusing', chapterId, value: stepIndex });
 }
 
-/** Two base-36 characters naming a chapter id (FNV-1a, 1296 buckets). */
-function chapterTag(id: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < id.length; i++) {
-    h ^= id.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return (h % 1296).toString(36).toUpperCase().padStart(2, '0');
-}
-
 /**
  * Short code of capital letters and digits: "F" then, per chapter (the 12 most
- * recently touched), 2 characters naming it and 1 character holding the latest
- * rating (0 = none, 1-3) times 9 plus the confusing-note count (capped at 8).
- * 37 characters for 12 chapters.
+ * recently touched), 1 base-36 character for its index in `chapterIds` and 1
+ * character holding the latest rating (0 = none, 1-3) times 9 plus the
+ * confusing-note count (capped at 8). Ids missing from `chapterIds` are
+ * skipped. 25 characters for 12 chapters.
  */
-export function exportCode(store: StorageLike): string {
+export function exportCode(store: StorageLike, chapterIds: readonly string[]): string {
   const entries = loadFeedback(store);
   const byChapter = new Map<string, { rating: number; confusing: number }>();
   for (const e of entries) {
@@ -88,10 +79,16 @@ export function exportCode(store: StorageLike): string {
     else cur.confusing += 1;
     byChapter.set(e.chapterId, cur);
   }
-  const recent = [...byChapter].slice(-MAX_CODE_CHAPTERS);
+  const known = [...byChapter].filter(([id]) => {
+    const i = chapterIds.indexOf(id);
+    return i >= 0 && i < 36;
+  });
+  const recent = known.slice(-MAX_CODE_CHAPTERS);
   let code = 'F';
   for (const [id, c] of recent) {
-    code += chapterTag(id) + (c.rating * 9 + Math.min(c.confusing, 8)).toString(36).toUpperCase();
+    code +=
+      chapterIds.indexOf(id).toString(36).toUpperCase() +
+      (c.rating * 9 + Math.min(c.confusing, 8)).toString(36).toUpperCase();
   }
   return code;
 }
