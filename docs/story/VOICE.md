@@ -37,6 +37,7 @@ Speaker ids in use: `narrator`, `tachyon`, `girl-tachyon`, `tera`, `harry`, `hel
 | Girl Tachyon / Tera | Shy at first, then playful and teasing | Short replies, gentle teasing ("No silly ...") | Anything that sounds like a grown-up romance |
 | Harry and Helen | Excited, welcoming | Exclamations, inviting Tachyon along | Long speeches |
 | Garry | Energetic kid, adventurous, a bit cheeky | Bravado, a wink | Talking down to Tachyon |
+| Ingrid | Warm, a little dry, well-travelled | Gentle corrections ("Usually."), stretch puns | Lecturing; long number lines |
 | Einstein | Not given spoken lines yet | Narrated only | Inventing quotes he never said |
 
 **Open V3:** does Einstein get spoken lines? If yes, they must be clearly story ("in this story, Einstein says") and never fake quotes.

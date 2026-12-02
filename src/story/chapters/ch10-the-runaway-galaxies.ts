@@ -68,13 +68,14 @@ export const ch10: Chapter = {
         {
           id: 'ch10.ruler.1',
           speaker: 'narrator',
-          text: 'On Earth, in the 1920s, astronomers did the same thing with big telescopes.',
+          text: 'On Earth, in the 1920s, astronomers spotted the same reddening with big telescopes.',
         },
         {
           id: 'ch10.ruler.2',
           speaker: 'ingrid',
-          text: 'Each galaxy glows with hydrogen, the simplest stuff in the universe. Watch how far its bright line slides towards red.',
+          text: 'Many galaxies glow with hydrogen, the simplest stuff in the universe. Hydrogen paints bright lines at exact colours. We will watch one.',
         },
+        { id: 'ch10.ruler.5', speaker: 'ingrid', text: 'Watch that bright line slide towards red.' },
         {
           id: 'ch10.ruler.3',
           speaker: 'tachyon',
@@ -98,12 +99,12 @@ export const ch10: Chapter = {
         {
           id: 'ch10.afterglow.2',
           speaker: 'ingrid',
-          text: 'The oldest light. About 380,000 years after the Big Bang, the universe cooled enough for light to fly free.',
+          text: 'The oldest light we can see. About 380,000 years after the Big Bang, the universe cooled enough for light to fly free.',
         },
         {
           id: 'ch10.afterglow.3',
           speaker: 'ingrid',
-          text: "It has travelled about 13.8 billion years. Now it's stretched all the way to microwaves, waves far longer than red.",
+          text: "It has travelled for about 13.8 billion years. Now it's stretched all the way to microwaves, waves far longer than red.",
         },
         {
           id: 'ch10.afterglow.4',
@@ -133,19 +134,19 @@ export const ch10: Chapter = {
     {
       id: 'ch10.fact.redshift',
       title: 'Redshift',
-      body: 'As light crosses stretching space, its waves get stretched too. Longer waves look redder. This is redshift. The further the galaxy, the bigger its redshift usually is.',
+      body: 'As light crosses stretching space, its waves get stretched too. Longer waves look redder. This is redshift. Usually, the further the galaxy, the bigger its redshift.',
       tag: 'established',
     },
     {
       id: 'ch10.fact.rate',
       title: 'How fast?',
-      body: 'For every 3.3 million light-years further away, a galaxy moves away about 70 kilometres per second faster. Different methods give slightly different answers, so scientists are still checking.',
+      body: "A light-year is how far light travels in a year. Each 3.3 million light-years further adds about 70 kilometres per second to a galaxy's speed. Measurements differ a little.",
       tag: 'established',
     },
     {
       id: 'ch10.fact.space-stretches',
       title: 'Space itself stretches',
-      body: 'Galaxies are not flying through space like rockets. The space between them is growing. Nearby galaxies held by gravity can still move closer: Andromeda is heading our way.',
+      body: 'Far galaxies are not really flying like rockets. The space between them is growing. Nearby galaxies held by gravity can still move closer: Andromeda, our big neighbour galaxy, is heading our way.',
       tag: 'established',
     },
     {
@@ -172,12 +173,12 @@ export const ch10: Chapter = {
     family: 'redshift-sort',
     mission: 'Help Ingrid line up the galaxies, from nearest to furthest.',
     howToPlay:
-      'Drag a galaxy card, or tap it and use the Left and Right arrow keys. Put the nearest galaxy first, then press Check.',
+      'Drag a galaxy card into place, or choose it and press Move left or Move right. Put the nearest galaxy on the left, then press Check.',
     hint: 'Look where each line sits. Less slide towards red usually means a nearer galaxy. You can try again as often as you like.',
     tip: {
       id: 'ch10.tip.ruler',
       title: 'A ruler made of light',
-      body: "Astronomers cannot walk to a far galaxy with a tape measure. Once Hubble and Lemaître's rule was known, they could measure how far its light has stretched instead.",
+      body: 'Nobody can walk to a galaxy with a tape measure. Hubble and Lemaître showed that stretched light works as a ruler instead.',
       tag: 'established',
     },
   },
@@ -187,7 +188,7 @@ export const ch10: Chapter = {
       family: 'redshift-sort',
       mission: 'Sort a new sky of runaway galaxies, nearest to furthest.',
       howToPlay:
-        'Drag a galaxy card, or tap it and use the Left and Right arrow keys. Put the nearest galaxy first, then press Check.',
+        'Drag a galaxy card into place, or choose it and press Move left or Move right. Put the nearest galaxy on the left, then press Check.',
       hint: 'Start with the line that has slid least towards red. You can try again as often as you like.',
       tip: {
         id: 'ch10.tip.hydrogen',

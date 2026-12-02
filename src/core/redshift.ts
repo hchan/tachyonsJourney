@@ -86,5 +86,5 @@ export function hintFor(order: readonly RedshiftGalaxy[]): string {
     return 'That looks right. The more a line has moved towards red, the further away the galaxy usually is.';
   const a = order[j.firstWrong]!;
   const b = order[j.firstWrong + 1]!;
-  return `Look at the ${a.marker} and the ${b.marker}: the galaxy with the redder line is usually further away.`;
+  return `Look at the ${a.marker} and the ${b.marker}. The redder line is usually further away, so try again.`;
 }

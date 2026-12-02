@@ -1,6 +1,6 @@
 # Science notes
 
-Scope: every science claim in the story spec (`../README.md`) with its tier, a correction and a row id. Source of truth: `../README.md` today; `src/story` once chapters are built `(planned)`. Status: current for README text; the chapter 10 rows (SN-043 to SN-046) cite `ch10.fact.*` ids in `src/story`; other rows are not wired to story data yet `(planned)`.
+Scope: every science claim in the story spec (`../README.md`) with its tier, a correction and a row id. Source of truth: `../README.md` today; `src/story` once chapters are built `(planned)`. Status: current for README text; the chapter 10 rows (SN-043 to SN-047) cite `ch10.fact.*` ids in `src/story`; other rows are not wired to story data yet `(planned)`.
 
 ## How to read this
 
@@ -103,7 +103,7 @@ One row per entry in `src/story/discoveries.ts` (18 entries, 1676 to 2018, in th
 
 | Item | Detail |
 |---|---|
-| Chapter 10 | Draft story (T-0040), rows SN-043 to SN-047 below; `science-fact-checker` verdict pending, owner review pending. |
+| Chapter 10 | Draft story (T-0040), rows SN-043 to SN-047 below; `science-fact-checker` verdict: pass (2026-12-01), owner review pending. |
 | Chapter 8 mammals | README gives no dates for mammals or humans beyond SN-004 and SN-005. Add rows when the story is rewritten. |
 | Fixing the story text | Tracked in T-0041. When text changes, update the row and keep its id. |
 | `science-fact-checker` | Verdict pending on all rows. Record it here when run. |

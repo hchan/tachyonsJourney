@@ -27,12 +27,12 @@ const GLYPH: Record<Marker, string> = { circle: '●', square: '■', triangle: 
 // Draft for owner: all copy below is placeholder text. The intro comes from spec.howToPlay and
 // the win fact from spec.tip; WIN_FACT is only the fallback when the spec has no tip.
 const CAPTION =
-  'Each strip runs from violet (about 380 nanometres, nm) on the left to red (about 700 nanometres) on the right. The strip only shows where a line sits: the order of the cards is what you are sorting.';
+  'Each strip goes from violet on the left to red on the right. Numbers are in nanometres (nm), a billionth of a metre.';
 /** The win line states an established fact (content-science rule), so it carries that tag. */
 const WIN_FACT = 'A line that has moved further towards red usually means a galaxy further away.';
 const COPY = {
-  mapKeys: 'Arrow keys move the chosen card. Enter checks.',
-  miss: 'Not quite, and that is fine. Try again when you are ready.',
+  mapKeys: 'Choose a card, then use the arrow keys to move it. Press Enter to check.',
+  miss: "Not yet, and that's fine! Try again when you're ready.",
 } as const;
 
 /** Index of the slot under a pointer x (px inside the row), clamped to the row. */
@@ -187,11 +187,11 @@ export class RedshiftGame extends MiniGameScene {
   }
 
   private cardText(g: RedshiftGalaxy, chosen: boolean): string {
-    return `${chosen ? 'Chosen\n' : ''}${GLYPH[g.marker]} ${g.marker}\nLine at ${g.observedNm.toFixed(1)} nm`;
+    return `${chosen ? 'Chosen\n' : ''}${GLYPH[g.marker]} ${g.marker}\nLine at ${g.observedNm.toFixed(0)} nm`;
   }
 
   private cardLabel(g: RedshiftGalaxy, i: number): string {
-    return `Position ${i + 1} of ${this.order.length}: ${g.marker} galaxy, line at ${g.observedNm.toFixed(1)} nanometres`;
+    return `Position ${i + 1} of ${this.order.length}: ${g.marker} galaxy, line at ${g.observedNm.toFixed(0)} nanometres`;
   }
 
   /** Per card: a dark strip for the visible spectrum with one bright tick at the observed line. */
