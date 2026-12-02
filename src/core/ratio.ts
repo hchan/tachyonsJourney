@@ -3,7 +3,7 @@
  *
  * The child mixes dark-matter tokens (a pull) and dark-energy tokens (a push). The mix
  * balances when matter : energy is about 2 : 5. Normal accepts a narrow band
- * around that; gentle accepts a wider one. The ratio is a GAME RULE, not a measurement (ch09.fact.ratio).
+ * around that; gentle accepts a wider one. The ratio is a GAME RULE, not a measurement (ch09.fact.ratio-real).
  * A wrong mix is never final: the child keeps adjusting, and after 2 misses a skip is
  * offered (ADR 0004). There is no game over.
  */
@@ -87,3 +87,26 @@ export function hintFor(verdict: Verdict): string {
       return '';
   }
 }
+
+export type EinsteinMood = 'puzzled' | 'closer' | 'content';
+
+/** How far (in lean units, log2 of the ratio) still counts as "closer" to the target. */
+export const CLOSER_LEAN = 0.6;
+
+/**
+ * Einstein's mood for a mix. Content when the mix is in the accepted band around the
+ * target (5 : 14 is the band edge, so it counts); closer when within CLOSER_LEAN of the
+ * target ratio; otherwise puzzled. An empty or one-sided mix is puzzled.
+ */
+export function einsteinMood(mix: Mix, difficulty: Difficulty = 'normal'): EinsteinMood {
+  if (mix.matter <= 0 || mix.energy <= 0) return 'puzzled';
+  if (isBalanced(mix, difficulty)) return 'content';
+  return Math.abs(lean(mix)) <= CLOSER_LEAN ? 'closer' : 'puzzled';
+}
+
+/** Warm, blame-free line for each mood (draft for owner). */
+export const EINSTEIN_LINES: Readonly<Record<EinsteinMood, string>> = {
+  puzzled: 'Einstein scratches his head. He is puzzled, and that is fine. Keep trying mixes.',
+  closer: 'Einstein leans in. He thinks you are getting closer.',
+  content: 'Einstein smiles. He is content with this mix.',
+};

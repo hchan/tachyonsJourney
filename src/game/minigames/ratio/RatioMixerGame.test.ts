@@ -201,4 +201,27 @@ describe('RatioMixerGame reduced-motion listener across restart', () => {
     h.create();
     expect(bus.listenerCount()).toBe(1);
   });
+
+  it('posts one Einstein line per mood change and leaves nothing behind', () => {
+    start();
+    const el = h.scene['msg'] as unknown as { textContent: string };
+    expect(el.textContent).toBe('Mix 2 : 5');
+    const posts: string[] = [];
+    let last = el?.textContent ?? '';
+    const watch = (key: string, n: number) => {
+      for (let i = 0; i < n; i++) {
+        h.scene.input.keyboard?.emit(key);
+        if (el && el.textContent !== last) posts.push((last = el.textContent));
+      }
+    };
+    watch('keydown-E', 5); // 0:1..0:5, still puzzled: no post
+    expect(posts).toEqual([]);
+    watch('keydown-M', 2); // 2:5 content, passing 1:5 (puzzled, no change)
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toMatch(/content/);
+    watch('keydown-N', 2);
+    expect(el?.textContent).toMatch(/puzzled/);
+    h.shutdown();
+    expect(h.liveDomNodes()).toBe(0);
+  });
 });
