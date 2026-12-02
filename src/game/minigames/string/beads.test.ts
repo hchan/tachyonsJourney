@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../../../story/chapters';
-import { STRING_CHAPTER_ID, beadText, memoryBeads } from './beads';
+import { STRING_CHAPTER_ID, beadLabel, beadText, memoryBeads } from './beads';
 
 describe('memoryBeads', () => {
   it('follows registry order and skips placeholders and ch12', () => {
@@ -44,5 +44,17 @@ describe('beadText', () => {
     expect(beadText({ chapterId: 'ch01-she-said-yes', title: 'Chapter title' })).toBe(
       'Chapter title',
     );
+  });
+});
+
+describe('beadLabel', () => {
+  it('names the friend and the chapter number from list order', () => {
+    const beads = memoryBeads(CHAPTERS, { [CHAPTERS[0]!.id]: { friend: 'Pip', line: 'L' } });
+    expect(beadLabel(0, beads)).toBe('Pip, chapter 1');
+  });
+  it('falls back to the cast friend of that chapter, and is null out of range', () => {
+    const labels = memoryBeads(CHAPTERS, {}).map((_, i) => beadLabel(i, memoryBeads(CHAPTERS, {})));
+    expect(labels.some((l) => l !== null && /, chapter \d+$/.test(l))).toBe(true);
+    expect(beadLabel(999)).toBeNull();
   });
 });

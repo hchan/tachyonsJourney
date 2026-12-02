@@ -1,3 +1,5 @@
+import { friendsMet } from '../../../core/friends';
+import { speakerName } from '../../ui/speakers';
 import { CHAPTERS } from '../../../story/chapters';
 import { STRING_MEMORIES, type StringMemory } from '../../../story/stringMemories';
 import type { Chapter, ChapterId } from '../../../story/types';
@@ -39,4 +41,27 @@ export function beadCountText(reached: number, total: number): string {
 /** DOM text when a bead is reached: "<friend>: <line>" when a memory exists (format is a draft), else the title. */
 export function beadText(bead: MemoryBead): string {
   return bead.friend ? `${bead.friend}: ${bead.title}` : bead.title;
+}
+
+/**
+ * "<Friend>, chapter N" for bead i (a draft format for the owner), read by a screen reader when the
+ * bead is reached. The friend is the memory's friend, else the first cast friend first met in that
+ * chapter (src/core/friends.ts); N is the chapter's place in the registry plus 1. Null when the
+ * bead has no friend, or i is out of range.
+ */
+export function beadLabel(
+  i: number,
+  beads: readonly MemoryBead[] = memoryBeads(),
+  chapters: readonly Chapter[] = CHAPTERS,
+): string | null {
+  const bead = beads[i];
+  if (!bead) return null;
+  const index = chapters.findIndex((c) => c.id === bead.chapterId);
+  if (index < 0) return null;
+  const chapterNumber = index + 1;
+  const met = friendsMet({ completedChapters: chapters.map((c) => c.id) }, chapters).find(
+    (f) => f.chapterNumber === chapterNumber,
+  );
+  const name = bead.friend ?? (met ? speakerName(met.id) : null);
+  return name ? `${name}, chapter ${chapterNumber}` : null;
 }

@@ -11,7 +11,7 @@ import {
   type StringState,
 } from '../../../core/stringPath';
 import { MiniGameScene } from '../MiniGameScene';
-import { beadCountText, beadText, memoryBeads, type MemoryBead } from './beads';
+import { beadCountText, beadLabel, beadText, memoryBeads, type MemoryBead } from './beads';
 
 export const STRING_SCENE_KEY = 'minigame-string';
 
@@ -135,7 +135,9 @@ export class StringGame extends MiniGameScene {
 
     while (this.reachedCount < this.beads.length && this.state.progress >= (this.positions[this.reachedCount] ?? 1)) {
       const bead = this.beads[this.reachedCount];
-      this.say(bead ? beadText(bead) : '');
+      const label = beadLabel(this.reachedCount, this.beads);
+      const text = bead ? beadText(bead) : '';
+      this.say(label && bead ? `${label}. ${bead.friend ? bead.title : text}` : text);
       this.game.events.emit(SOUND_CUE_EVENT, stringNoteId(this.reachedCount));
       this.reachedCount += 1;
       this.showCount();
