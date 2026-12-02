@@ -607,3 +607,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Art, design and cast docs now say ch10 is a draft awaiting owner approval, that Ingrid is drawn as a procedural CastOrb, and that art-job and the GPU stage scripts exist. (T-0882)
 - The QA play bot now plays the Redshift Ruler (Check, then retry or skip), so a full local run reaches the ending and checks memory at Title afterwards. (T-0861)
 - ADR 0006 now describes chapter 10 as a draft (T-0812) awaiting owner approval. (T-0883)
+- Docs now list the Biggest (200 %) text size alongside normal, large and huge. (T-0885)

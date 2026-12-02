@@ -21,7 +21,7 @@ This doc covers the save as stored by `src/core/save.ts` and `src/core/safeStora
 | `endingsFound`      | `EndingId[]`         | Every ending seen, in `ENDING_IDS` order (new in v2)       |
 | `settings`          | `Settings`           | See below                                                  |
 
-Saves use stable ids, never display numbers. `settings` holds `reducedMotion`, `textSize` (`normal`, `large` or `huge`), `soundOn`, `musicOn`, `effectsOn`, `volume` (0 to 1) and `highContrast`. Defaults are `DEFAULT_SETTINGS` in `src/core/contracts.ts`. A fresh save (`newSave()`) starts at the first chapter id, step 0, with nothing completed.
+Saves use stable ids, never display numbers. `settings` holds `reducedMotion`, `textSize` (`normal`, `large`, `huge` or `max`, label "Biggest (200 %)"), `soundOn`, `musicOn`, `effectsOn`, `volume` (0 to 1) and `highContrast`. Defaults are `DEFAULT_SETTINGS` in `src/core/contracts.ts`. A fresh save (`newSave()`) starts at the first chapter id, step 0, with nothing completed.
 
 ## Loading and migration
 
