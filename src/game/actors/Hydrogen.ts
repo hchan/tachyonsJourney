@@ -46,14 +46,17 @@ export class Hydrogen {
 
   private offRegistry: () => void = () => undefined;
   private readonly onRegistryChange = (_parent: unknown, value: unknown): void => {
-    if (value === true) this.setReducedMotion(true);
+    this.setReducedMotion(value === true);
   };
 
   get position(): Point {
     return { x: this.proton.x, y: this.proton.y };
   }
 
-  /** Sends the hydrogen to the centre. `onArrive` fires when it gets there. */
+  /**
+   * Sends the hydrogen to the centre. `onArrive` fires when it gets there.
+   * With reduced motion on there is no travel, so `onArrive` runs synchronously inside this call.
+   */
   launch(onArrive: () => void): void {
     if (this.launched) return;
     this.launched = true;

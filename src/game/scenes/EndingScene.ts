@@ -127,14 +127,14 @@ export class EndingScene extends Phaser.Scene {
   private onBack?: () => void;
   private onTry?: () => void;
   private list?: EndingsFoundList;
-  private cancelled = false;
+  private runId = 0;
 
   constructor() {
     super(SceneKey.Ending);
   }
 
   create(data: EndingSceneData = {}): void {
-    this.cancelled = false;
+    const run = ++this.runId;
     const ending = resolveEnding(data.ending);
     const director = (): EndingDirector | undefined =>
       this.registry?.get(DIRECTOR_REGISTRY_KEY) as EndingDirector | undefined;
@@ -157,20 +157,19 @@ export class EndingScene extends Phaser.Scene {
     uiRootFor(this.game).el.append(dom.root);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
     const found = data.found ?? director()?.state?.endingsFound ?? [];
-    import('../ui/EndingsFoundList').then(
-      (m) => {
-        if (this.cancelled) return;
+    import('../ui/EndingsFoundList')
+      .then((m) => {
+        if (run !== this.runId) return;
         this.list = new m.EndingsFoundList(dom.listSlot, found);
-      },
-      () => {
+      })
+      .catch(() => {
         // The list is a bonus: without it the buttons still work.
-      },
-    );
+      });
     dom.tryButton.focus();
   }
 
   private teardown(): void {
-    this.cancelled = true;
+    this.runId++;
     if (this.dom && this.onTry) this.dom.tryButton.removeEventListener('click', this.onTry);
     if (this.dom && this.onBack) this.dom.button.removeEventListener('click', this.onBack);
     this.list?.destroy();

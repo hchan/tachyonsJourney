@@ -386,3 +386,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Under reduced motion the fusion game no longer moves hydrogens or sparks, and switching it on mid-game finishes any running travel at once. (T-0496)
 - A new read-only CI script reports docs lines that mark a done ticket as (planned). (T-0498)
 - The QA playthrough now recognises the chapter 12 fate choice panel, picks the Phase Transition path and carries on to the ending. (T-0493)
+- Turning reduced motion off mid-game now restores the hydrogen's travel animation, and a fast restart of the ending screen can no longer show a stale endings list. (T-0519)

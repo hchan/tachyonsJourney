@@ -74,7 +74,14 @@ function setup(reducedMotion = false) {
   const tweens: FakeTween[] = [];
   const zone = new FakeZone();
   const images: FakeImage[] = [];
+  const handlers = new Map<string, (parent: unknown, value: unknown) => void>();
   const scene = {
+    registry: {
+      events: {
+        on: (e: string, f: (parent: unknown, value: unknown) => void) => handlers.set(e, f),
+        off: (e: string) => handlers.delete(e),
+      },
+    },
     add: {
       image: (x: number, y: number) => {
         const i = new FakeImage(x, y);
@@ -108,7 +115,9 @@ function setup(reducedMotion = false) {
     t.config.onUpdate();
     if (p >= 1) t.config.onComplete();
   };
-  return { h, tweens, zone, images, onTap, run, centre };
+  const setMotion = (v: boolean): void =>
+    handlers.get('changedata-reducedMotion')?.(undefined, v);
+  return { h, tweens, zone, images, onTap, run, centre, setMotion };
 }
 
 describe('Hydrogen', () => {
@@ -192,6 +201,16 @@ describe('Hydrogen', () => {
     h.syncOrbit(333);
     expect(images[1]?.x).toBe(x);
     expect(images[1]?.y).toBe(y);
+  });
+
+  it('reduced motion on then off: launch tweens again', () => {
+    const { h, tweens, setMotion } = setup();
+    setMotion(true);
+    setMotion(false);
+    const arrive = vi.fn();
+    h.launch(arrive);
+    expect(tweens).toHaveLength(1);
+    expect(arrive).not.toHaveBeenCalled();
   });
 
   it('setHidden hides both balls and freezes the orbit', () => {
