@@ -135,6 +135,14 @@ describe('mountPauseMenu', () => {
     for (const t of ['Resume', 'Settings', 'Fact book', 'Exit to title']) expect(btn(t).own).toBe(t);
   });
 
+  it('the menu panel scrolls inside a short frame', () => {
+    const { btn, dialogs } = setup();
+    btn('Menu').dispatch('click');
+    const d = dialogs()[0];
+    expect(d?.style.maxHeight).toBe('100%');
+    expect(d?.style.overflowY).toBe('auto');
+  });
+
   it('Escape resumes once and returns focus to the Menu button', () => {
     const { btn, doc, opts, dialogs, h } = setup();
     btn('Menu').focus();
