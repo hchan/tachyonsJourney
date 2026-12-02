@@ -96,6 +96,12 @@ export const ch02: Chapter = {
     howToPlay:
       'To fuse is to squeeze two atom centres together into one. Harry is slower. Tap him first, then Helen a moment later, so they meet in the middle.',
     hint: 'Try again: tap slow Harry first, then Helen a moment later.',
+    tip: {
+      id: 'ch02.tip.sun-fusion',
+      title: 'Fusion in our Sun',
+      body: 'Right now, the Sun turns about 600 million tonnes of hydrogen into helium every second. That fusion makes the light and warmth that reach us.',
+      tag: 'established',
+    },
   },
   art: { backdrop: 'nebula', props: [], cast: ['tachyon', 'harry', 'helen'] },
 };

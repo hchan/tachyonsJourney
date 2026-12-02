@@ -400,3 +400,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The glossary now says stars join hydrogen atoms by fusion to make light and heat, and that evolution favours living things that suit their surroundings. (T-0529)
 - Docs no longer mark finished work (credits screen, read-aloud field, CI hygiene files, ending choice, wormhole) as planned. (T-0518)
 - The entry chunk size budget is re-baselined to 44.72 kB gzip (measured 42.59 kB + 5%), so the gate's size step is green again. (T-0531)
+- The Harry-and-Helen, Garry-platformer and colour-pick games now show tips about the Sun's fusion, its hot core and why our eyes love green. (T-0521)

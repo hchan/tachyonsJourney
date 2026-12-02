@@ -113,6 +113,12 @@ export const ch04: Chapter = {
     mission: 'Find Garry among all the other particles that escaped the star.',
     howToPlay: 'Pick Garry out by his colour: green.',
     hint: 'Try again, and look for the soft green glow.',
+    tip: {
+      id: 'ch04.tip.eye-green',
+      title: 'Eyes love green',
+      body: 'Human eyes are most sensitive to green-yellow light. That is one reason green things stand out so clearly to us, even in dim light.',
+      tag: 'established',
+    },
   },
   art: { backdrop: 'galaxies', props: [], cast: ['tachyon', 'garry-green'] },
 };
