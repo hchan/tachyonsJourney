@@ -463,3 +463,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - `corepack pnpm gate:remote` runs the gate on the PC when this machine is busy and falls back to the local gate when the PC is unreachable, busy or in quiet hours. (T-0618)
 - The last fact card of each chapter now shows a What did we learn? recap, and every fact card says Fact N of M. (T-0602)
 - SCIENCE-NOTES now has one checked row for each of the 18 How-do-we-know discoveries, from Rømer (1676) to Planck (2018). (T-0530)
+- Chapters 9, 11 and 12 now list a prop in their art manifest (blackboard, distant star, cosmic string). (T-0631)

@@ -209,5 +209,9 @@ export const ch12: Chapter = {
       tag: 'what-if',
     },
   },
-  art: { backdrop: 'bigbang-glow', props: [], cast: ['tachyon', 'tera'] },
+  art: {
+    backdrop: 'bigbang-glow',
+    props: [{ id: 'cosmic-string', slot: 'center' }],
+    cast: ['tachyon', 'tera'],
+  },
 };
