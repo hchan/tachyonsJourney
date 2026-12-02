@@ -228,11 +228,12 @@ window.__qa = {
     else if (q('[data-timing-ui]')) kind = 'mg-timing';
     else if (q('[data-platformer-ui]')) kind = 'mg-platformer';
     else if (q('[data-string-ui]')) kind = 'mg-string';
-    else if (has('[data-spin-ui]')) kind = 'mg-spin';
-    else if (has('[data-barcode-ui]')) kind = 'mg-barcode';
-    else if (has('[data-fossil-ui]')) kind = 'mg-fossil';
-    else if (has('[data-kitchen-ui]')) kind = 'mg-kitchen';
-    else if (has('[data-redshift-ui]')) kind = 'mg-redshift';
+    // Presence, not vis(): the stage frame starts 0x0 so these left:0;right:0 roots can measure zero.
+    else if (q('[data-spin-ui]')) kind = 'mg-spin';
+    else if (q('[data-barcode-ui]')) kind = 'mg-barcode';
+    else if (q('[data-fossil-ui]')) kind = 'mg-fossil';
+    else if (q('[data-kitchen-ui]')) kind = 'mg-kitchen';
+    else if (q('[data-redshift-ui]')) kind = 'mg-redshift';
     else if (q('[data-ratio-ui]') || this.find('^Mix it$')) kind = 'mg-ratio';
     else if (this.find('^(Toward star|Away from star)$')) kind = 'mg-zone-hold';
     else if (this.find('^Shoot$')) kind = 'mg-zone-push';

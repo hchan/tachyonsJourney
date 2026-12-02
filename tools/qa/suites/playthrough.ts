@@ -442,9 +442,8 @@ async function playMini(
     case 'mg-redshift': {
       // No bot for these yet: click Try again if shown, else the first enabled button in the
       // game root, so the Skip path ends the game.
-      const root = `[data-${s.kind.slice(3)}-ui]`;
-      if (retry) await clickEl(cdp, `^${retry}$`, root);
-      else await clickEl(cdp, '', root);
+      const target = fallbackClick(s.kind, retry);
+      await clickEl(cdp, target.re, target.scope);
       await sleep(700);
       break;
     }
@@ -455,6 +454,19 @@ async function playMini(
       } else await sleep(1000);
   }
   return mg;
+}
+
+/**
+ * What the no-bot mini-games click: Try again when shown, else the first enabled button in the
+ * game root. The attempt panel (Try again, Skip for now) is mounted beside the game root, not
+ * inside it, so a retry must be looked up unscoped or it is never found and the game stalls.
+ */
+export function fallbackClick(
+  kind: string,
+  retry: string | undefined,
+): { re: string; scope: string } | { re: string; scope: null } {
+  if (retry) return { re: `^${retry}$`, scope: null };
+  return { re: '', scope: `[data-${kind.slice(3)}-ui]` };
 }
 
 /** The runner's Suite shape: (cdp, url, out) -> problems. Reads flags from process.argv. */
