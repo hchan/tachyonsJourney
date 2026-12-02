@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { TagQuestion } from '../../core/tagQuiz';
 import { TAG_QUIZ_TEXT, openTagQuizPanel } from './TagQuizPanel';
+import { textScale } from '../../core/settings';
 
 type Fn = (e: unknown) => void;
 
@@ -114,6 +115,14 @@ describe('openTagQuizPanel', () => {
   });
 
   it('scrolls instead of overflowing at huge text', () => {
+    const { root } = setup();
+    expect(root.style.maxHeight ?? '').toBe('');
+    expect(root.style.overflowY).toBe('auto');
+    expect(root.style.boxSizing).toBe('border-box');
+  });
+
+  it('still scrolls and fits at max (200 %) text', () => {
+    expect(textScale('max')).toBe(2);
     const { root } = setup();
     expect(root.style.maxHeight ?? '').toBe('');
     expect(root.style.overflowY).toBe('auto');
