@@ -16,7 +16,7 @@ type SceneClass = new () => object;
 const GAMES: readonly { id: string; miniGameId: string; load: () => Promise<SceneClass> }[] = [
   {
     id: 'barcode',
-    miniGameId: 'bonus.barcode',
+    miniGameId: 'ch04.barcode',
     load: async () => (await import('./barcode/StarBarcodeGame')).StarBarcodeGame,
   },
   {
@@ -31,7 +31,7 @@ const GAMES: readonly { id: string; miniGameId: string; load: () => Promise<Scen
   },
   {
     id: 'fossils',
-    miniGameId: 'bonus.fossils',
+    miniGameId: 'ch08.fossils',
     load: async () => (await import('./fossils/FossilLayersGame')).FossilLayersGame,
   },
   {
@@ -41,7 +41,7 @@ const GAMES: readonly { id: string; miniGameId: string; load: () => Promise<Scen
   },
   {
     id: 'kitchen',
-    miniGameId: 'bonus.kitchen',
+    miniGameId: 'ch02.kitchen',
     load: async () => (await import('./kitchen/StarKitchenGame')).StarKitchenGame,
   },
   {
