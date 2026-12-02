@@ -335,6 +335,7 @@ export class StarBarcodeGame extends MiniGameScene {
    * would check before the toggle lands, so only a bare Enter checks.
    */
   private onEnter(ev?: KeyboardEvent): void {
+    if (ev?.repeat) return;
     const own: unknown[] = [...this.buttons.values(), this.checkButton];
     // The real keydown carries its target; the focused button is not consulted, because the first
     // element button holds focus from build() and a bare Enter must still check.
@@ -347,7 +348,10 @@ export class StarBarcodeGame extends MiniGameScene {
     const handlers: [string, (ev?: KeyboardEvent) => void][] = [
       ...ELEMENT_IDS.map((e, i): [string, (ev?: KeyboardEvent) => void] => [
         `keydown-${KEY_EVENTS[i]}`,
-        () => this.toggle(e),
+        (ev) => {
+          if (ev?.repeat) return;
+          this.toggle(e);
+        },
       ]),
       ['keydown-ENTER', (ev) => this.onEnter(ev)],
     ];
