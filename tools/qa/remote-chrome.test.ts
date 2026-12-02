@@ -104,6 +104,14 @@ function scriptOf(args: readonly string[]): string {
   return body.split("'\\''").join("'");
 }
 
+test('inner script uses EGL (no X display) and stops early when the GPU process exits', () => {
+  const s = innerScript('r', 18080);
+  assert.ok(s.includes("'--use-angle=gl-egl'"));
+  assert.ok(!s.includes("'--use-angle=gl'"));
+  assert.ok(s.includes('Exiting GPU process'));
+  assert.ok(s.indexOf('Exiting GPU process') < s.indexOf('TJ_READY'));
+});
+
 test('upload path is under the run profile dir', async () => {
   const f = fake({ lines: OK });
   const t = new MockTransport();

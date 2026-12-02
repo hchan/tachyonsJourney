@@ -33,12 +33,19 @@ test('gpu profile has no swiftshader and keeps the safety flags', () => {
     '--mute-audio',
     '--autoplay-policy=user-gesture-required',
     '--use-gl=angle',
-    '--use-angle=gl',
+    '--use-angle=gl-egl',
+    '--ozone-platform=headless',
     '--ignore-gpu-blocklist',
     '--enable-gpu-rasterization',
   ]) {
     assert.ok(args.includes(f), f);
   }
+});
+
+test('gpu profile needs no X display: EGL on ANGLE, headless ozone, never the GLX backend', () => {
+  const args = chromeArgs({ profile: P, gl: 'gpu' });
+  assert.ok(!args.includes('--use-angle=gl'));
+  assert.ok(args.includes('--use-angle=gl-egl'));
 });
 
 test('extra is appended after the page url and the profile is passed through', () => {
