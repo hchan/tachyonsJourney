@@ -39,6 +39,7 @@ export class PlatformerGame extends MiniGameScene {
   private bestLedge = 0;
   private stageIdx = -1;
   private stageEl: HTMLElement | null = null;
+  private ledgeEl: HTMLElement | null = null;
   private paused = false;
   private jumpQueued = false;
   private readonly held = { left: false, right: false };
@@ -66,6 +67,7 @@ export class PlatformerGame extends MiniGameScene {
     this.bindKeys();
     this.say(this.miniInit.spec.howToPlay);
     this.updateStage(false);
+    this.updateLedge();
     this.draw();
   }
 
@@ -86,6 +88,7 @@ export class PlatformerGame extends MiniGameScene {
       this.bestLedge = 0;
       this.stageIdx = -1;
       this.updateStage(false);
+      this.updateLedge();
     }
     const p = this.player;
     p.x = p.respawn.x;
@@ -123,6 +126,7 @@ export class PlatformerGame extends MiniGameScene {
     if (this.player.grounded && this.player.platform > this.bestLedge) {
       this.bestLedge = this.player.platform;
       this.updateStage(true);
+      this.updateLedge();
     }
 
     if (this.player.grounded && this.player.platform === this.level.goal) {
@@ -176,6 +180,7 @@ export class PlatformerGame extends MiniGameScene {
       this.gfx = null;
       this.msg = null;
       this.stageEl = null;
+      this.ledgeEl = null;
       this.firstButton = null;
     });
   }
@@ -238,10 +243,14 @@ export class PlatformerGame extends MiniGameScene {
     const stage = document.createElement('p');
     stage.setAttribute('data-platformer-stage', '');
     stage.style.cssText = 'margin:4px auto 0;max-width:640px;text-align:center;';
-    root.append(msg, goalNote, stage, pad);
+    const ledge = document.createElement('p');
+    ledge.setAttribute('data-platformer-ledge', '');
+    ledge.style.cssText = 'margin:4px auto 0;max-width:640px;text-align:center;';
+    root.append(msg, goalNote, ledge, stage, pad);
     this.mountOverlay(root);
     this.msg = msg;
     this.stageEl = stage;
+    this.ledgeEl = ledge;
   }
 
   /** Shows Garry's current energy step as text; one live line per change (draft wording for the owner). */
@@ -252,6 +261,12 @@ export class PlatformerGame extends MiniGameScene {
     const st = this.level.stages?.[idx];
     if (this.stageEl) this.stageEl.textContent = st ? `Garry is now: ${st.label}` : '';
     if (st && announce) this.say(`Garry has lost some energy. He is now ${st.phrase}.`);
+  }
+
+  /** Persistent (not live) line: the highest ledge reached. Changes only on a higher landing (draft wording for the owner). */
+  private updateLedge(): void {
+    if (this.ledgeEl)
+      this.ledgeEl.textContent = `Ledge ${this.bestLedge + 1} of ${this.level.platforms.length}`;
   }
 
   private say(text: string): void {

@@ -336,3 +336,49 @@ describe('PlatformerGame energy stages (ch03)', () => {
     h.shutdown();
   });
 });
+
+describe('PlatformerGame ledge progress', () => {
+  const ledgeText = (): string | undefined =>
+    (
+      document.body as unknown as {
+        all(): { attrs: Record<string, string>; textContent: string }[];
+      }
+    )
+      .all()
+      .find((n) => 'data-platformer-ledge' in n.attrs)?.textContent;
+  const land = (idx: number): void => {
+    const lvl = (
+      h.scene as unknown as { level: { platforms: { x: number; y: number; width: number }[] } }
+    ).level;
+    const p = lvl.platforms[idx]!;
+    player().x = p.x + p.width / 2;
+    player().y = p.y + 0.1;
+    player().vy = -10;
+    player().grounded = false;
+    h.update(16);
+  };
+
+  for (const id of ['ch03.game', 'ch08.game']) {
+    it(`reads Ledge N of total on ${id}, only on a higher landing`, () => {
+      start(id);
+      const n = (h.scene as unknown as { level: { platforms: unknown[] } }).level.platforms.length;
+      expect(ledgeText()).toBe(`Ledge 1 of ${n}`);
+      land(2);
+      expect(ledgeText()).toBe(`Ledge 3 of ${n}`);
+      land(1);
+      expect(ledgeText()).toBe(`Ledge 3 of ${n}`);
+      fall();
+      expect(ledgeText()).toBe(`Ledge 3 of ${n}`);
+      h.shutdown();
+    });
+  }
+
+  it('adds no second aria-live region', () => {
+    start('ch03.game');
+    const live = (document.body as unknown as { all(): { attrs: Record<string, string> }[] })
+      .all()
+      .filter((n) => 'aria-live' in n.attrs);
+    expect(live).toHaveLength(1);
+    h.shutdown();
+  });
+});
