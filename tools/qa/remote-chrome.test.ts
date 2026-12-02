@@ -573,3 +573,46 @@ test('isDropped stays false after cleanup()', async () => {
   await tick();
   assert.equal(h.isDropped(), false);
 });
+
+test('--debug: Chrome logs to stderr and the PC echoes the log tail before it removes the profile', () => {
+  const on = innerScript('run-1', 18080, 600, true);
+  assert.match(on, /--enable-logging=stderr/);
+  assert.match(on, /tail -n 200 "\$P\/chrome\.log" \| sed 's\/\^\/TJ_LOG \/'/);
+  assert.ok(on.indexOf('tj_log; rm -rf') > 0);
+  const off = innerScript('run-1', 18080, 600);
+  assert.ok(!off.includes('enable-logging'));
+  assert.ok(!off.includes('TJ_LOG'));
+  assert.equal(off, innerScript('run-1', 18080, 600, false));
+});
+
+const ADDR = ['10', '1', '2', '3'].join('.');
+
+test('--debug: TJ_LOG lines are redacted and saved to session.log on close', async () => {
+  const dir = mkdtempSync(join(homedir(), '.scratch', 'tj-dbg-'));
+  try {
+    const lines = [
+      ...OK,
+      `TJ_LOG [1] connect to ${ADDR} failed`,
+      'TJ_LOG ok /home/someone/x',
+      'other',
+    ];
+    const f = fake({ lines });
+    const h = await launchRemoteChrome({ ...base(f), debugDir: join(dir, 'debug') });
+    await h.close();
+    const log = readFileSync(join(dir, 'debug', 'session.log'), 'utf8');
+    assert.ok(!log.includes(ADDR));
+    assert.ok(!log.includes('someone'));
+    assert.ok(!log.includes('TJ_LOG'));
+    assert.ok(!log.includes('other'));
+    assert.match(log, /connect to <addr> failed/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('without debugDir nothing is written and the script is unchanged', async () => {
+  const f = fake({ lines: [...OK, 'TJ_LOG x'] });
+  const h = await launchRemoteChrome(base(f));
+  await h.close();
+  assert.ok(!scriptOf(f.calls[0]!.args).includes('TJ_LOG'));
+});

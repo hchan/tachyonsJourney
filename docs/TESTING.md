@@ -68,6 +68,14 @@ A line containing the word `planned` is exempt from checks 2 to 4. A short list 
 
 The build always goes to `<out>/dist` (`--out`, default under `~/.scratch/qa/`), because the PC serves a production build. The `play` and `context-loss` suites get a `VITE_E2E=1` build. On the laptop, `vite preview` serves the same folder. The PC path is set up through the gitignored `local.json` in `tools/gpu`; see [art/GPU-TRANSPORT.md](art/GPU-TRANSPORT.md) section 9. With no config at all, auto mode runs on the laptop and prints no reason.
 
+### `--debug`
+
+`qa --debug` keeps evidence of what the remote browser was doing, in `<out>/debug/` (nothing changes without the flag):
+
+- `targets.json`: the `/json/list` target types and URLs, written at each connect.
+- `probe.json`: a timestamp for each `Runtime.evaluate("1")` probe try. After a probe failure the runner keeps asking for up to 60 s and records `recoveredAfterMs` (the time to the first answer, or `"none"`), which tells a slow page from a hung one.
+- `session.log`: the last 200 lines of the PC browser's log. Chrome runs with `--enable-logging=stderr`, and the PC script echoes the lines as `TJ_LOG` before it removes the run folder (no new files stay on the PC). The Mac side strips the prefix, passes them through `redact()` and saves them when the session closes.
+
 ### The `browser:` line
 
 `qa` prints one line before the suites run:

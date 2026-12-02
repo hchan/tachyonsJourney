@@ -118,12 +118,13 @@ async function main(): Promise<number> {
   }
   if (suites.length === 0 || unknown.length > 0) {
     console.error(
-      `usage: qa <${Object.keys(SUITES).join('|')}>... ${MODE_USAGE} [--chrome <path>] [--out <dir>] [--update]\n  --local: laptop browser only; --remote: GPU PC, no fallback except an unresponsive page; default: PC, else laptop\n  matrix: two-canvas alignment, buffer, overlays and 44 px buttons at 12 sizes (layout only)
+      `usage: qa <${Object.keys(SUITES).join('|')}>... ${MODE_USAGE} [--chrome <path>] [--out <dir>] [--update] [--debug]\n  --debug: write <out>/debug/ (targets, probe timing, PC browser log) for a failed remote run\n  --local: laptop browser only; --remote: GPU PC, no fallback except an unresponsive page; default: PC, else laptop\n  matrix: two-canvas alignment, buffer, overlays and 44 px buttons at 12 sizes (layout only)
   perf: frame time p50/p95, draw calls and memory at Title and each set piece (record only)
   play: [--reduced] [--seed-save <chapterId>:<step>] [--cycles <n>] [--max-ms <n>]`,
     );
     return 2;
   }
+  const debugOn = argv.includes('--debug');
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const out = resolve(
     flag('--out') ?? join(homedir(), '.scratch', 'qa', `${suites.join('+')}-${stamp}`),
@@ -221,6 +222,7 @@ async function main(): Promise<number> {
         cfg,
         spawnFn: spawn,
         distDir,
+        ...(debugOn ? { debugDir: join(out, 'debug') } : {}),
         runId: `qa-${process.pid}-${Date.now().toString(36)}`,
       }),
     launchLocal,
@@ -236,7 +238,11 @@ async function main(): Promise<number> {
     const runAll = async (b: Browser): Promise<Result[]> => {
       const rs: Result[] = [];
       for (const name of suites) {
-        const cdp = await connectToPage(b.chrome.port);
+        const cdp = await connectToPage(
+          b.chrome.port,
+          undefined,
+          debugOn ? { dir: join(out, 'debug') } : undefined,
+        );
         try {
           const problems = await SUITES[name]!(cdp, b.pageUrl, out);
           rs.push({ suite: name, ok: problems.length === 0, problems });

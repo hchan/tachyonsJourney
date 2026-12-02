@@ -2,7 +2,7 @@
 // Everything that touches the network or the disk is injectable; tests use fakes only.
 // Wiring into `qa` and the laptop fallback belong to T-0355. No host, user or key is named here.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -62,6 +62,8 @@ export interface RemoteChromeOpts {
   maxHoldS?: number;
   /** Bound for the lock session to reach TJ_READY. Default: derived from lockWaitS. */
   timeoutMs?: number;
+  /** `qa --debug`: Chrome logs to stderr, the PC echoes its log tail, and it is saved to <debugDir>/session.log. */
+  debugDir?: string;
 }
 
 const MESSAGES: Record<RemoteChromeCode, string> = {
@@ -77,6 +79,8 @@ const fail = (code: RemoteChromeCode): RemoteChromeError =>
 const sh = (s: string): string => `'${s.replace(/'/g, `'\\''`)}'`;
 
 export const DEFAULT_LOCK_WAIT_S = 600;
+/** Lines of chrome.log the PC echoes as TJ_LOG under --debug. */
+export const LOG_TAIL_LINES = 200;
 export const DEFAULT_MAX_HOLD_S = LANE_MAX_HOLD_S;
 
 /** Longest the inner script waits for Chrome's DevToolsActivePort (120 x 0.5 s). */
@@ -99,13 +103,18 @@ export function innerScript(
   runId: string,
   httpPort: number,
   maxHoldS: number = DEFAULT_MAX_HOLD_S,
+  debug = false,
 ): string {
   const P = profileDir(runId);
   if (!Number.isInteger(httpPort) || httpPort < 1024 || httpPort > 65535)
     throw new RemoteChromeError('CHROME_FAILED', 'bad http port');
   if (!Number.isInteger(maxHoldS) || maxHoldS < 10 || maxHoldS > 86400)
     throw new RemoteChromeError('CHROME_FAILED', 'bad max hold');
-  const args = chromeArgs({ profile: '$P/profile', gl: 'gpu' })
+  const args = chromeArgs({
+    profile: '$P/profile',
+    gl: 'gpu',
+    ...(debug ? { extra: ['--enable-logging=stderr'] } : {}),
+  })
     .map((a) => (a.includes('$P') ? `"${a}"` : sh(a)))
     .join(' ');
   const env = Object.entries(GPU_ENV)
@@ -122,7 +131,7 @@ CP=""
 HOLD=""
 tj_alive() { kill -0 -- -"$1" 2>/dev/null || kill -0 "$1" 2>/dev/null; }
 tj_mine() { ps -o ppid= -p "$1" 2>/dev/null | grep -Eq "^ *$$ *\\$"; }
-tj_stop() {
+${debug ? `tj_log() { [ -f "$P/chrome.log" ] && tail -n ${LOG_TAIL_LINES} "$P/chrome.log" | sed 's/^/TJ_LOG /'; return 0; }\n` : ''}tj_stop() {
   [ -n "$1" ] || return 0
   tj_mine "$1" || return 0
   kill -TERM -- -"$1" 2>/dev/null || kill -TERM "$1" 2>/dev/null
@@ -130,7 +139,7 @@ tj_stop() {
   kill -KILL -- -"$1" 2>/dev/null || kill -KILL "$1" 2>/dev/null
   return 0
 }
-trap 'c=$?; [ -n "$HOLD" ] && kill "$HOLD" 2>/dev/null; tj_stop "$CP"; tj_stop "$HP"; rm -rf "$P"; echo "TJ_EXIT $c"' EXIT
+trap 'c=$?; [ -n "$HOLD" ] && kill "$HOLD" 2>/dev/null; tj_stop "$CP"; tj_stop "$HP"; ${debug ? 'tj_log; ' : ''}rm -rf "$P"; echo "TJ_EXIT $c"' EXIT
 trap 'exec >/dev/null 2>&1; exit 141' PIPE
 trap 'exit 143' TERM HUP INT
 rm -rf "$P/profile" "$P/site"
@@ -168,10 +177,11 @@ export function remoteScript(
   httpPort: number,
   waitS?: number,
   maxHoldS?: number,
+  debug = false,
 ): string {
   const P = profileDir(runId);
   const lock = lockedScript(
-    innerScript(runId, httpPort, maxHoldS),
+    innerScript(runId, httpPort, maxHoldS, debug),
     waitS === undefined
       ? { runId, cpuFraction: QA_CPU_FRACTION }
       : { runId, waitS, cpuFraction: QA_CPU_FRACTION },
@@ -182,6 +192,15 @@ export function remoteScript(
   // The PIPE trap first points stdout at /dev/null. tj_mine uses a pipeline, not $(...): text a
   // failed echo left buffered would leak into a capture.
   return `P="${P}"\ntrap 'c=$?; rm -rf "$P"; echo "TJ_EXIT $c"' EXIT\ntrap 'exec >/dev/null 2>&1; exit 141' PIPE\ntrap 'exit 143' TERM HUP INT\n${lock}`;
+}
+
+/** Saves the TJ_LOG lines (prefix stripped, redacted) to <dir>/session.log. */
+export function saveSessionLog(dir: string, lines: readonly string[]): void {
+  const log = lines
+    .filter((l) => l.startsWith('TJ_LOG '))
+    .map((l) => redact(l.slice('TJ_LOG '.length)));
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'session.log'), log.join('\n') + (log.length ? '\n' : ''));
 }
 
 function exitCodeOf(lines: readonly string[]): number | null {
@@ -249,7 +268,13 @@ export async function launchRemoteChrome(opts: RemoteChromeOpts): Promise<Remote
   let script: string;
   try {
     dir = profileDir(opts.runId);
-    script = remoteScript(opts.runId, httpPort, opts.lockWaitS, opts.maxHoldS);
+    script = remoteScript(
+      opts.runId,
+      httpPort,
+      opts.lockWaitS,
+      opts.maxHoldS,
+      opts.debugDir !== undefined,
+    );
   } catch {
     throw fail('CHROME_FAILED');
   }
@@ -276,6 +301,7 @@ export async function launchRemoteChrome(opts: RemoteChromeOpts): Promise<Remote
     await lock.ready;
   } catch (e) {
     await lock.close();
+    if (opts.debugDir !== undefined) saveSessionLog(opts.debugDir, lock.lines);
     throw classifyFailure(e, lock.lines);
   }
   const cdpLine = lock.lines.map((l) => /TJ_CDP (\d+)/.exec(l)).find((m) => m !== null);
@@ -312,7 +338,9 @@ export async function launchRemoteChrome(opts: RemoteChromeOpts): Promise<Remote
   const close = (): Promise<void> => {
     closeCalled = true;
     if (closedNow) return Promise.resolve();
-    closing ??= Promise.all([fwdSession.close(), lock.close()]).then(() => undefined);
+    closing ??= Promise.all([fwdSession.close(), lock.close()]).then(() => {
+      if (opts.debugDir !== undefined) saveSessionLog(opts.debugDir, lock.lines);
+    });
     return closing;
   };
   const cleanup = (): void => {

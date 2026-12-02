@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   rmSync,
   writeFileSync,
@@ -16,6 +17,7 @@ import {
   createCdp,
   PageUnresponsiveError,
   parseDevToolsActivePort,
+  type ProbeDebug,
   probePage,
   type WsLike,
 } from './cdp.ts';
@@ -151,4 +153,61 @@ test('probePage raises PageUnresponsiveError (CHROME_FAILED) after two failures'
     PageUnresponsiveError,
   );
   assert.equal(m, 2);
+});
+
+function dbgDir(): ProbeDebug & { root: string } {
+  const root = mkdtempSync(join(homedir(), '.scratch', 'tj-cdp-'));
+  return { root, dir: join(root, 'debug'), recoverWindowMs: 300, pollMs: 10 };
+}
+
+test('probePage with debug writes probe.json with a timestamp per try', async () => {
+  const d = dbgDir();
+  try {
+    await probePage({ send: () => Promise.resolve({}) }, 20, d);
+    const j = JSON.parse(readFileSync(join(d.dir, 'probe.json'), 'utf8'));
+    assert.equal(j.tries.length, 1);
+    assert.ok(!Number.isNaN(Date.parse(j.tries[0])));
+  } finally {
+    rmSync(d.root, { recursive: true, force: true });
+  }
+});
+
+test('probePage with debug records the time to the first late answer', async () => {
+  const d = dbgDir();
+  const t0 = Date.now();
+  try {
+    await assert.rejects(
+      probePage(
+        { send: () => (Date.now() - t0 > 120 ? Promise.resolve({}) : new Promise(() => {})) },
+        20,
+        d,
+      ),
+      PageUnresponsiveError,
+    );
+    const j = JSON.parse(readFileSync(join(d.dir, 'probe.json'), 'utf8'));
+    assert.equal(j.tries.length, 2);
+    assert.equal(typeof j.recoveredAfterMs, 'number');
+  } finally {
+    rmSync(d.root, { recursive: true, force: true });
+  }
+});
+
+test('probePage with debug records "none" for a hung page', async () => {
+  const d = dbgDir();
+  try {
+    await assert.rejects(
+      probePage({ send: () => new Promise(() => {}) }, 20, d),
+      PageUnresponsiveError,
+    );
+    assert.equal(
+      JSON.parse(readFileSync(join(d.dir, 'probe.json'), 'utf8')).recoveredAfterMs,
+      'none',
+    );
+  } finally {
+    rmSync(d.root, { recursive: true, force: true });
+  }
+});
+
+test('probePage without debug writes nothing', async () => {
+  await probePage({ send: () => Promise.resolve({}) }, 20);
 });
