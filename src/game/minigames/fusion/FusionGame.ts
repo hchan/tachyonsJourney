@@ -1,4 +1,4 @@
-import { uiFont } from '../../../core/uiScale';
+import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { mulberry32, randomTilt } from '../../../core/rng';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import {
@@ -50,6 +50,7 @@ export class FusionGame extends MiniGameScene {
   /** Burst sparks still tweening, so reduced motion can snap them away. */
   private sparks: Phaser.GameObjects.Image[] = [];
   private msg: HTMLElement | null = null;
+  private harryBtn: HTMLButtonElement | null = null;
 
   constructor() {
     super(FUSION_SCENE_KEY);
@@ -63,6 +64,7 @@ export class FusionGame extends MiniGameScene {
     this.actors = null;
     this.sparks = [];
     this.msg = null;
+    this.harryBtn = null;
   }
 
   preload(): void {
@@ -98,6 +100,7 @@ export class FusionGame extends MiniGameScene {
       this.actors?.helen.destroy();
       this.actors = null;
       this.msg = null;
+      this.harryBtn = null;
     });
   }
 
@@ -157,6 +160,8 @@ export class FusionGame extends MiniGameScene {
     this.actors.harry.reset();
     this.actors.helen.reset();
     this.say(this.miniInit.spec.howToPlay);
+    // The attempt panel took focus on the miss; hand it back to the first launch button.
+    this.harryBtn?.focus();
   }
 
   /** Radial sparks. With reduced motion: a single soft fade, no travel. */
@@ -192,13 +197,29 @@ export class FusionGame extends MiniGameScene {
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto 8px;max-width:640px;';
     root.append(msg);
+    const harryBtn = this.launchButton('Launch Harry', 'harry');
+    this.harryBtn = harryBtn;
+    root.append(harryBtn, this.launchButton('Launch Helen', 'helen'));
     this.mountOverlay(root);
     this.msg = msg;
     // A focusable group: the game's keys already work, so focus here changes nothing in play.
     root.setAttribute('tabindex', '0');
     root.setAttribute('role', 'group');
     root.setAttribute('aria-label', 'Fusion game. Press H for Harry and L for Helen.');
-    root.focus();
+    harryBtn.focus();
+  }
+
+  /** A real button so switch, screen-reader and small-phone players can launch an atom. */
+  private launchButton(label: string, id: HydrogenId): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.style.cssText = `pointer-events:auto;margin:0 6px;padding:0 16px;font:${uiFont(1.1)} sans-serif;`;
+    button.style.minHeight = HIT_CSS;
+    button.style.minWidth = HIT_CSS;
+    // The overlay (and so the button and its listener) is removed on shutdown.
+    button.addEventListener('click', () => this.tap(id));
+    return button;
   }
 
   private say(text: string): void {
