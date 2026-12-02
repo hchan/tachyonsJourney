@@ -1,6 +1,4 @@
 import type Phaser from 'phaser';
-import { EndingScene } from './EndingScene';
-import { EndingChoiceScene } from './EndingChoiceScene';
 import { BigBangScene } from './setpieces/BigBangScene';
 import { PlaceholderMiniGame } from '../minigames/PlaceholderMiniGame';
 import { BootScene } from './BootScene';
@@ -18,6 +16,4 @@ export const PHASE1_SCENES: readonly Phaser.Types.Scenes.SceneType[] = [
   BigBangScene,
   PlaceholderMiniGame,
   ResultScene,
-  EndingChoiceScene,
-  EndingScene,
 ];

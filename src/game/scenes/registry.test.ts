@@ -29,4 +29,12 @@ describe('PHASE1_SCENES', () => {
     const lazy = new Set(Object.keys(LAZY_SCENE_LOADERS));
     for (const s of PHASE1_SCENES) expect(lazy.has(keyOf(s)), keyOf(s)).toBe(false);
   });
+
+  it('loads the ending scenes lazily', () => {
+    const eager = PHASE1_SCENES.map(keyOf);
+    for (const key of [SceneKey.EndingChoice, SceneKey.Ending]) {
+      expect(eager).not.toContain(key);
+      expect(LAZY_SCENE_LOADERS[key], key).toBeTypeOf('function');
+    }
+  });
 });

@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type Phaser from 'phaser';
 import type { SceneRunner } from '../Director';
 import { SceneKey } from './keys';
-import { lazySceneRunner } from './lazyScenes';
+import {
+  PREFETCH_SCENES,
+  lazySceneRunner,
+  prefetchAfterTitle,
+  type LazySceneRunner,
+} from './lazyScenes';
 
 type SceneType = Phaser.Types.Scenes.SceneType;
 
@@ -35,7 +40,11 @@ describe('lazySceneRunner', () => {
     await t.lazy.ensure(SceneKey.Fusion);
     await Promise.resolve();
     t.lazy.start(SceneKey.Fusion, {});
-    expect(t.log).toEqual(['add minigame-fusion', 'start minigame-fusion', 'start minigame-fusion']);
+    expect(t.log).toEqual([
+      'add minigame-fusion',
+      'start minigame-fusion',
+      'start minigame-fusion',
+    ]);
     expect(t.loader).toHaveBeenCalledTimes(1);
   });
 
@@ -95,5 +104,139 @@ describe('LAZY_SCENE_LOADERS', () => {
     expect(SceneKey.StringPath).toBe('minigame-string');
     expect(LAZY_SCENE_LOADERS[SceneKey.Platformer]).toBeTypeOf('function');
     expect(LAZY_SCENE_LOADERS[SceneKey.StringPath]).toBeTypeOf('function');
+  });
+});
+
+describe('ending scenes on a failed chunk', () => {
+  function endingSetup() {
+    const log: string[] = [];
+    const errors: unknown[] = [];
+    const lazy = lazySceneRunner({
+      loaders: {
+        [SceneKey.Ending]: async () => Promise.reject(new Error('offline')),
+        [SceneKey.EndingChoice]: async () => Promise.reject(new Error('offline')),
+      },
+      add: (key) => void log.push(`add ${key}`),
+      runner: {
+        start: (key) => void log.push(`start ${key}`),
+        stop: (key) => void log.push(`stop ${key}`),
+      },
+      onError: (_k, e) => void errors.push(e),
+      fallbackKey: SceneKey.MiniGame,
+    });
+    return { log, errors, lazy };
+  }
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  it('a failed Ending starts the Title, not the mini-game placeholder, and stop follows it', async () => {
+    const t = endingSetup();
+    t.lazy.start(SceneKey.Ending, { ending: 'x' });
+    await tick();
+    expect(t.log).toEqual(['start title']);
+    t.lazy.stop(SceneKey.Ending);
+    expect(t.log.at(-1)).toBe('stop title');
+  });
+
+  it('a failed EndingChoice calls onDone so the story carries on', async () => {
+    const t = endingSetup();
+    const onDone = vi.fn();
+    t.lazy.start(SceneKey.EndingChoice, { onDone });
+    await tick();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(t.log).toEqual([]);
+  });
+
+  it('a quiet prefetch failure is silent and can be retried', async () => {
+    const t = endingSetup();
+    expect(await t.lazy.ensure(SceneKey.Ending, true)).toBe(false);
+    expect(t.errors).toHaveLength(0);
+    expect(await t.lazy.ensure(SceneKey.Ending)).toBe(false);
+    expect(t.errors).toHaveLength(1);
+  });
+
+  it('prefetches both ending scenes', () => {
+    expect(PREFETCH_SCENES).toEqual([SceneKey.EndingChoice, SceneKey.Ending]);
+  });
+});
+
+describe('prefetchAfterTitle', () => {
+  function fakeGame() {
+    const handlers = new Map<string, () => void>();
+    const titleHandlers = new Map<string, () => void>();
+    let registered = false;
+    let active = false;
+    const game = {
+      events: { once: (e: string, fn: () => void) => void handlers.set(e, fn) },
+      scene: {
+        getScene: () =>
+          registered
+            ? { events: { once: (e: string, fn: () => void) => void titleHandlers.set(e, fn) } }
+            : null,
+        isActive: () => active,
+      },
+    };
+    return {
+      game,
+      ready: () => {
+        registered = true;
+        handlers.get('ready')?.();
+      },
+      titleCreate: () => {
+        const fn = titleHandlers.get('create');
+        titleHandlers.delete('create'); // once() semantics
+        fn?.();
+      },
+      setActive: (v: boolean) => (active = v),
+    };
+  }
+  function fakeLazy() {
+    const calls: [string, boolean | undefined][] = [];
+    const lazy = {
+      ensure: (key: string, quiet?: boolean) => {
+        calls.push([key, quiet]);
+        return Promise.resolve(true);
+      },
+    } as unknown as LazySceneRunner;
+    return { lazy, calls };
+  }
+
+  it('waits for READY (Title unknown before it), then for Title create, and prefetches once quietly', () => {
+    const f = fakeGame();
+    const l = fakeLazy();
+    prefetchAfterTitle(f.game, l.lazy);
+    expect(f.game.scene.getScene()).toBeNull();
+    f.ready();
+    expect(l.calls).toEqual([]);
+    f.titleCreate();
+    f.titleCreate();
+    f.titleCreate();
+    expect(l.calls).toEqual(PREFETCH_SCENES.map((k) => [k, true]));
+  });
+
+  it('prefetches at READY if the Title is already running', () => {
+    const f = fakeGame();
+    const l = fakeLazy();
+    f.setActive(true);
+    prefetchAfterTitle(f.game, l.lazy);
+    f.ready();
+    expect(l.calls).toEqual(PREFETCH_SCENES.map((k) => [k, true]));
+  });
+});
+
+describe('quiet is per caller', () => {
+  it('a real start that joins a failing quiet prefetch still reports the error', async () => {
+    const errors: unknown[] = [];
+    const lazy = lazySceneRunner({
+      loaders: { [SceneKey.Ending]: async () => Promise.reject(new Error('offline')) },
+      add: () => undefined,
+      runner: { start: () => undefined, stop: () => undefined },
+      onError: (_k, e) => void errors.push(e),
+      fallbackKey: SceneKey.MiniGame,
+    });
+    const quiet = lazy.ensure(SceneKey.Ending, true);
+    const loud = lazy.ensure(SceneKey.Ending);
+    expect(await quiet).toBe(false);
+    expect(await loud).toBe(false);
+    expect(errors).toHaveLength(1);
   });
 });

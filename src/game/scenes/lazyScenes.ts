@@ -9,24 +9,47 @@ export const LAZY_SCENE_LOADERS: Readonly<Partial<Record<SceneKey, () => Promise
   [SceneKey.Wormhole]: async () => (await import('./setpieces/WormholeScene')).WormholeScene,
   [SceneKey.Fusion]: async () => (await import('../minigames/fusion/FusionGame')).FusionGame,
   [SceneKey.Dodge]: async () => (await import('../minigames/dodge/DodgeGame')).DodgeGame,
-  [SceneKey.ColourPick]: async () => (await import('../minigames/colourpick/ColourPickGame')).ColourPickGame,
+  [SceneKey.ColourPick]: async () =>
+    (await import('../minigames/colourpick/ColourPickGame')).ColourPickGame,
   [SceneKey.Zone]: async () => (await import('../minigames/zone/ZoneBandGame')).ZoneBandGame,
-  [SceneKey.Timing]: async () => (await import('../minigames/timing/TimingRingGame')).TimingRingGame,
+  [SceneKey.Timing]: async () =>
+    (await import('../minigames/timing/TimingRingGame')).TimingRingGame,
   [SceneKey.Ratio]: async () => (await import('../minigames/ratio/RatioMixerGame')).RatioMixerGame,
-  [SceneKey.Platformer]: async () => (await import('../minigames/platformer/PlatformerGame')).PlatformerGame,
+  [SceneKey.Platformer]: async () =>
+    (await import('../minigames/platformer/PlatformerGame')).PlatformerGame,
   [SceneKey.StringPath]: async () => (await import('../minigames/string/StringGame')).StringGame,
   [SceneKey.Spin]: async () => (await import('../minigames/spinpair/SpinPairGame')).SpinPairGame,
-  [SceneKey.Kitchen]: async () => (await import('../minigames/kitchen/StarKitchenGame')).StarKitchenGame,
-  [SceneKey.Barcode]: async () => (await import('../minigames/barcode/StarBarcodeGame')).StarBarcodeGame,
-  [SceneKey.Fossils]: async () => (await import('../minigames/fossils/FossilLayersGame')).FossilLayersGame,
-  [SceneKey.Redshift]: async () => (await import('../minigames/redshift/RedshiftGame')).RedshiftGame,
+  [SceneKey.Kitchen]: async () =>
+    (await import('../minigames/kitchen/StarKitchenGame')).StarKitchenGame,
+  [SceneKey.Barcode]: async () =>
+    (await import('../minigames/barcode/StarBarcodeGame')).StarBarcodeGame,
+  [SceneKey.Fossils]: async () =>
+    (await import('../minigames/fossils/FossilLayersGame')).FossilLayersGame,
+  [SceneKey.Redshift]: async () =>
+    (await import('../minigames/redshift/RedshiftGame')).RedshiftGame,
+  [SceneKey.EndingChoice]: async () => (await import('./EndingChoiceScene')).EndingChoiceScene,
+  [SceneKey.Ending]: async () => (await import('./EndingScene')).EndingScene,
 };
 
 /**
  * Set-piece scenes. Their start data is a step's `onDone` callback, not mini-game data, so the
  * placeholder mini-game cannot stand in: if the chunk fails, skip the set piece instead.
  */
-export const SKIP_ON_FAILURE: ReadonlySet<SceneKey> = new Set<SceneKey>([SceneKey.Wormhole]);
+export const SKIP_ON_FAILURE: ReadonlySet<SceneKey> = new Set<SceneKey>([
+  SceneKey.Wormhole,
+  SceneKey.EndingChoice, // its data has `onDone`, so the story carries on to chapter 12
+]);
+
+/**
+ * Scenes with no `onDone` and no mini-game data: if the chunk fails, the always-loaded scene named
+ * here is started instead (no game over). A failed Ending lands the player on the Title.
+ */
+export const FALLBACK_ON_FAILURE: Readonly<Partial<Record<SceneKey, SceneKey>>> = {
+  [SceneKey.Ending]: SceneKey.Title,
+};
+
+/** Scenes prefetched quietly once the game is running. */
+export const PREFETCH_SCENES: readonly SceneKey[] = [SceneKey.EndingChoice, SceneKey.Ending];
 
 export interface LazySceneOptions {
   readonly loaders: Readonly<Partial<Record<SceneKey, () => Promise<SceneType>>>>;
@@ -43,8 +66,15 @@ export interface LazySceneOptions {
 }
 
 export interface LazySceneRunner extends SceneRunner {
-  /** Loads and registers a scene without starting it. Resolves false if the import failed. */
-  ensure(key: SceneKey): Promise<boolean>;
+  /** Loads and registers a scene without starting it. Resolves false if the import failed; `quiet` skips `onError` (prefetch). */
+  ensure(key: SceneKey, quiet?: boolean): Promise<boolean>;
+}
+
+interface LoadResult {
+  ok: boolean;
+  error?: unknown;
+  /** Set once a non-quiet caller has reported the failure, so it is reported once per load. */
+  reported?: boolean;
 }
 
 /**
@@ -54,31 +84,40 @@ export interface LazySceneRunner extends SceneRunner {
 export function lazySceneRunner(options: LazySceneOptions): LazySceneRunner {
   const { loaders, add, runner, onError, fallbackKey } = options;
   const added = new Set<SceneKey>();
-  const loading = new Map<SceneKey, Promise<boolean>>();
+  const loading = new Map<SceneKey, Promise<LoadResult>>();
   /** Start requests waiting for a chunk. Presence means "start when ready". */
   const wanted = new Map<SceneKey, object | undefined>();
   /** Keys whose chunk failed and which are showing the fallback instead. */
-  const substituted = new Set<SceneKey>();
+  const substituted = new Map<SceneKey, SceneKey>();
 
-  function ensure(key: SceneKey): Promise<boolean> {
+  /** One shared load per key; the error is kept so each caller decides whether to report it. */
+  function load(key: SceneKey): Promise<LoadResult> {
     const loader = loaders[key];
-    if (loader === undefined || added.has(key)) return Promise.resolve(true);
+    if (loader === undefined || added.has(key)) return Promise.resolve({ ok: true });
     const existing = loading.get(key);
     if (existing) return existing;
     const promise = (async () => {
       try {
         add(key, await loader());
         added.add(key);
-        return true;
+        return { ok: true };
       } catch (error) {
-        onError(key, error);
-        return false;
+        return { ok: false, error };
       } finally {
-        loading.delete(key); // a failed import can be retried by the next start
+        loading.delete(key); // a failed import can be tried again by the next start
       }
     })();
     loading.set(key, promise);
     return promise;
+  }
+
+  async function ensure(key: SceneKey, quiet = false): Promise<boolean> {
+    const result = await load(key);
+    if (!result.ok && !quiet && !result.reported) {
+      result.reported = true;
+      onError(key, result.error);
+    }
+    return result.ok;
   }
 
   return {
@@ -100,17 +139,43 @@ export function lazySceneRunner(options: LazySceneOptions): LazySceneRunner {
         } else if (SKIP_ON_FAILURE.has(key)) {
           (latest as { onDone?: () => void } | undefined)?.onDone?.();
         } else {
-          substituted.add(key);
-          runner.start(fallbackKey, latest);
+          const alt = FALLBACK_ON_FAILURE[key];
+          substituted.set(key, alt ?? fallbackKey);
+          runner.start(alt ?? fallbackKey, alt === undefined ? latest : undefined);
         }
       });
     },
     stop(key) {
       wanted.delete(key);
-      if (substituted.delete(key)) runner.stop(fallbackKey);
-      else runner.stop(key);
+      const alt = substituted.get(key);
+      substituted.delete(key);
+      runner.stop(alt ?? key);
     },
-    pause: runner.pause ? (key) => runner.pause?.(substituted.has(key) ? fallbackKey : key) : undefined,
-    resume: runner.resume ? (key) => runner.resume?.(substituted.has(key) ? fallbackKey : key) : undefined,
+    pause: runner.pause ? (key) => runner.pause?.(substituted.get(key) ?? key) : undefined,
+    resume: runner.resume ? (key) => runner.resume?.(substituted.get(key) ?? key) : undefined,
   };
+}
+
+/** The slice of a Phaser game that `prefetchAfterTitle` needs (structural, so tests can fake it). */
+export interface PrefetchGame {
+  readonly events: { once(event: string, fn: () => void): unknown };
+  readonly scene: {
+    getScene(key: string): { events: { once(event: string, fn: () => void): unknown } } | null;
+    isActive(key: string): boolean;
+  };
+}
+
+/**
+ * Quietly prefetches `PREFETCH_SCENES` once the Title has been created. The scene manager only
+ * knows the Title after the game's READY event, so wait for that, then hook the Title's `create`
+ * (or prefetch at once if it is already running). A failed prefetch is silent.
+ */
+export function prefetchAfterTitle(game: PrefetchGame, lazy: LazySceneRunner): void {
+  const prefetch = (): void => {
+    for (const key of PREFETCH_SCENES) void lazy.ensure(key, true);
+  };
+  game.events.once('ready', () => {
+    if (game.scene.isActive(SceneKey.Title)) prefetch();
+    else game.scene.getScene(SceneKey.Title)?.events.once('create', prefetch);
+  });
 }
