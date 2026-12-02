@@ -13,6 +13,7 @@ import { openFactBookPanel } from './FactBookPanel';
 import { openWordBookPanel } from './WordBookPanel';
 import { openChapterSelect } from './ChapterSelectPanel';
 import { openExplorePanel } from './ExplorePanel';
+import { openBonusGamesPanel } from './BonusGamesPanel';
 import { openSettingsPanel } from './SettingsPanel';
 import { openTagQuizPanel } from './TagQuizPanel';
 import { openRecapQuizPanel } from './RecapQuizPanel';
@@ -191,6 +192,18 @@ const REAL: Array<[string, Open]> = [
       }),
   ],
   ['Explore', (doc, host, onClose) => openExplorePanel(doc, host, { onClose })],
+  [
+    'BonusGames',
+    (doc, host, onClose) =>
+      openBonusGamesPanel(doc, host, {
+        entries: [
+          { id: 'a', mission: 'Game A', chapterNumber: 1, chapterTitle: 'Alpha', unlocked: true },
+          { id: 'b', mission: 'Game B', chapterNumber: 2, chapterTitle: 'Beta', unlocked: false },
+        ],
+        onPlay() {},
+        onClose,
+      }),
+  ],
   ['WordBook', (doc, host, onClose) => openWordBookPanel(doc, host, { onClose })],
   [
     'Discoveries',
@@ -239,7 +252,7 @@ const REAL: Array<[string, Open]> = [
 ];
 
 /** Panels the docs table in docs/ACCESSIBILITY.md does not list yet (see the follow-up ticket). */
-const UNDOCUMENTED = new Set(['RecapQuiz']);
+const UNDOCUMENTED = new Set(['RecapQuiz', 'BonusGames']);
 
 /** Panels that fail the contract today: name, opener, and the violation that must still be reported. */
 const KNOWN_GAPS: Array<[string, Open, string]> = [];

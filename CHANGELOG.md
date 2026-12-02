@@ -489,3 +489,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Fact cards now show a "Words on this card" list with the meaning of each Word book term they use. (T-0666)
 - The String game's memory beads can now show a friend's memory line per chapter, falling back to the chapter title until lines are written. (T-0700)
 - The Director can now start an unlocked bonus mini-game and send the player back to the Explore panel afterwards, without touching the save. (T-0673)
+- The Explore hub can show a Bonus games panel listing each extra game with a Play button, or "Finish chapter N to unlock" while it is locked. (T-0674)

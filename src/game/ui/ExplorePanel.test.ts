@@ -87,7 +87,10 @@ function groupsOf(n: number): FactBookChapter[] {
   })) as unknown as FactBookChapter[];
 }
 
-function setup(recapGroups?: readonly FactBookChapter[]) {
+function setup(
+  recapGroups?: readonly FactBookChapter[],
+  bonus?: { completed: readonly string[]; onPlay(id: string): void },
+) {
   const doc = new FakeDoc();
   const host = doc.createElement('div');
   const opener = doc.createElement('button');
@@ -103,12 +106,14 @@ function setup(recapGroups?: readonly FactBookChapter[]) {
     discoveries: vi.fn(() => Promise.resolve(open as never)),
     words: vi.fn(() => Promise.resolve(open as never)),
     recap: vi.fn(() => Promise.resolve(open as never)),
+    bonus: vi.fn(() => Promise.resolve(open as never)),
   };
   const onClose = vi.fn();
   const h = openExplorePanel(doc as unknown as Document, host as unknown as HTMLElement, {
     onClose,
     loaders,
     ...(recapGroups ? { recapGroups } : {}),
+    ...(bonus ? { bonus: bonus as never } : {}),
   });
   const root = h.root as unknown as FakeEl;
   const buttons = () => root.all().filter((e) => e.tag === 'button');
@@ -283,5 +288,46 @@ describe('recap quiz button', () => {
     a.h.close();
     expect(a.doc.count()).toBe(0);
     expect(a.root.all().reduce((n, e) => n + e.count(), 0)).toBe(0);
+  });
+});
+
+describe('bonus games button', () => {
+  it('is hidden without the bonus option', () => {
+    expect(
+      setup()
+        .buttons()
+        .some((b) => b.textContent.startsWith(EXPLORE_TEXT.bonus)),
+    ).toBe(false);
+  });
+
+  it('loads lazily, opens the sub panel, and Escape in it returns to the hub', async () => {
+    const a = setup(undefined, { completed: ['a'], onPlay: vi.fn() });
+    await a.flush();
+    expect(a.loaders.bonus).not.toHaveBeenCalled();
+    a.byText(EXPLORE_TEXT.bonus).dispatch('click');
+    await a.flush();
+    expect(a.loaders.bonus).toHaveBeenCalledOnce();
+    expect((a.loaders.bonus as ReturnType<typeof vi.fn>).mock.calls[0]?.[0]).toEqual(['a']);
+    expect(a.host.kids).not.toContain(a.root);
+    a.subs[0]?.onClose();
+    expect(a.host.kids).toContain(a.root);
+    expect(a.onClose).not.toHaveBeenCalled();
+  });
+
+  it('Play closes the sub panel and the hub, then calls onPlay once', async () => {
+    const onPlay = vi.fn();
+    const a = setup(undefined, { completed: [], onPlay });
+    a.byText(EXPLORE_TEXT.bonus).dispatch('click');
+    await a.flush();
+    const play = (a.loaders.bonus as ReturnType<typeof vi.fn>).mock.calls[0]?.[1] as (
+      id: string,
+    ) => void;
+    play('g1');
+    expect(onPlay).toHaveBeenCalledOnce();
+    expect(onPlay).toHaveBeenCalledWith('g1');
+    expect(a.subs[0]?.close).toHaveBeenCalled();
+    expect(a.onClose).toHaveBeenCalledOnce();
+    expect(a.host.kids).not.toContain(a.root);
+    expect(a.doc.count()).toBe(0);
   });
 });
