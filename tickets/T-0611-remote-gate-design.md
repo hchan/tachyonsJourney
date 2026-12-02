@@ -8,7 +8,7 @@ size: S
 model: sonnet
 priority: normal
 depends: []
-files: [docs/ci/REMOTE-GATE.md]
+files: [docs/ci/REMOTE-GATE.md, docs/README.md]
 ---
 
 ## Goal
