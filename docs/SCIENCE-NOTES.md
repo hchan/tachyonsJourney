@@ -69,6 +69,31 @@ Review status: `science-fact-checker` verdict is **pending** (not yet run on the
 | SN-041 | all | Cosmic calendar: 13.8 billion years squeezed into one year, with 14 events (T-0459) | established and best-idea | The calendar is a scale model, not a measurement: each event's date is `toCalendar` of its rounded "years ago" figure, with the Big Bang at 1 January 00:00:00 and today at 31 December 23:59:59. Each event keeps its own tier in `src/story/cosmicCalendar.ts`: the first stars, the Milky Way, the Moon and first life are best-idea, the rest established. Dates are rounded, so the panel says "about". | Astronomy and Earth-history textbooks; the Planck age of the universe | 2026-12-01 |
 | SN-042 | all | "How do we know?": 18 discoveries from Rømer (1676) to the Planck mix (2018) (T-0461, T-0547) | established | Each entry names who noticed what, what it told us, and its tier (all established in the data), and links to the chapter facts it supports (see SN-006 for the Einstein and Hubble entries). Rømer (1676): Io eclipses showed light takes time to travel; his speed was rough. Eddington (1920): used Aston's measurements to propose that stars shine by fusing hydrogen into helium, linked to ch02.fact.fusion; later scientists such as Bethe (1939) worked out the steps. Villard (1900): found a penetrating kind of ray from radium that passed through things that stopped the other known rays; Rutherford named them gamma rays in 1903; linked to ch03.fact.gamma. Chapter 10 is never linked. | History of science; the original papers or a university astronomy course | 2026-12-01 |
 
+## SN-042 entries
+
+One row per entry in `src/story/discoveries.ts` (18 entries, 1676 to 2018, in the same order), all `established`. Source for every row: History of science; the original papers or a university astronomy course. Checked: 2026-12-01.
+
+| Entry id | Year | Who | What it showed | Linked facts | Checked |
+|---|---|---|---|---|---|
+| romer-light-takes-time | 1676 | Ole Rømer | Io eclipses ran late when Earth was farther from Jupiter, so light takes time to cross space. His speed was rough. | `ch04.fact.light-speed` | 2026-12-01 |
+| ingenhousz-photosynthesis | 1779 | Jan Ingenhousz | Plants under water made bubbles in sunlight, not in the dark: plants use light to make oxygen (photosynthesis). | `ch06.fact.photosynthesis` | 2026-12-01 |
+| herschel-infrared | 1800 | William Herschel | A thermometer past the red end of a prism's spectrum warmed up: sunlight holds light we cannot see (infrared). | `ch04.fact.spectrum` | 2026-12-01 |
+| villard-gamma-rays | 1900 | Paul Villard | Radium gives a very penetrating ray; Rutherford named gamma rays in 1903. | `ch03.fact.gamma` | 2026-12-01 |
+| leavitt-cepheids | 1912 | Henrietta Leavitt | Slower-pulsing Cepheid stars are brighter, which gives a distance ruler. | `ch09.fact.blunder` | 2026-12-01 |
+| einstein-constant | 1917 | Albert Einstein | He added the cosmological constant to keep the universe still; the "biggest mistake" remark is reported, not certain (see SN-006). | `ch09.fact.static`, `ch09.fact.blunder` | 2026-12-01 |
+| eddington-star-fusion | 1920 | Arthur Eddington | Four hydrogen atoms weigh a little more than one helium atom, so stars may shine by fusion; Bethe worked out the steps in 1939. | `ch02.fact.fusion` | 2026-12-01 |
+| payne-hydrogen | 1925 | Cecilia Payne | Starlight shows stars are mostly hydrogen, with some helium. | `ch02.fact.fusion` | 2026-12-01 |
+| lemaitre-hubble-expansion | 1929 | Georges Lemaître and Edwin Hubble | Lemaître worked out stretching space in 1927; Hubble showed farther galaxies recede faster in 1929 (see SN-006). | `ch09.fact.blunder` | 2026-12-01 |
+| zwicky-rubin-dark-matter | 1933 | Fritz Zwicky and Vera Rubin | Galaxy groups (1933) and galaxy edges (1970s) move too fast: there is more mass than we see, called dark matter, of unknown make-up. | `ch11.fact.dark-matter` | 2026-12-01 |
+| bethe-fusion | 1939 | Hans Bethe | Worked out the steps that fuse hydrogen into helium in a star's core. | `ch02.fact.fusion`, `ch03.fact.gamma` | 2026-12-01 |
+| patterson-earth-age | 1956 | Clair Patterson | Lead in a meteorite gives Earth an age of about 4.5 billion years (rounded). | `ch07.fact.sun` | 2026-12-01 |
+| penzias-wilson-cmb | 1965 | Arno Penzias and Robert Wilson | A faint hiss from every direction was the cosmic microwave background, a clue for the Big Bang. | `ch01.fact.big-bang` | 2026-12-01 |
+| alvarez-iridium | 1980 | Luis and Walter Alvarez and their team | An iridium-rich clay layer 66 million years old points to a space-rock impact that helped end the dinosaurs. | `ch08.fact.extinctions` | 2026-12-01 |
+| mayor-queloz-planet | 1995 | Michel Mayor and Didier Queloz | A wobbling Sun-like star showed the first planet found around such a star outside the Solar System. | `ch05.fact.zone` | 2026-12-01 |
+| supernova-acceleration | 1998 | Saul Perlmutter, Brian Schmidt and Adam Riess | Dim far supernovae show the expansion is speeding up; dark energy is the name, its nature unknown. | `ch11.fact.dark-energy`, `ch09.fact.dark` | 2026-12-01 |
+| ligo-waves | 2015 | LIGO scientists | Two merging black holes made a tiny ripple in space: gravitational waves, predicted in 1916. | `ch09.fact.relativity` | 2026-12-01 |
+| planck-mix | 2018 | The Planck satellite team | Early-universe glow maps give about 5% ordinary matter, 27% dark matter, 68% dark energy (rounded). | `ch11.fact.shares` | 2026-12-01 |
+
 ## Open items
 
 | Item | Detail |
