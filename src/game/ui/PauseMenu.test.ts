@@ -139,7 +139,7 @@ describe('mountPauseMenu', () => {
     const { btn, dialogs } = setup();
     btn('Menu').dispatch('click');
     const d = dialogs()[0];
-    expect(d?.style.maxHeight).toBe('100%');
+    expect(d?.style.maxHeight ?? '').toBe('');
     expect(d?.style.overflowY).toBe('auto');
   });
 

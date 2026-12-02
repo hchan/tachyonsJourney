@@ -109,7 +109,7 @@ describe('openConfirm', () => {
 
   it('scrolls inside a short frame', () => {
     const { root } = setup();
-    expect(root.style.maxHeight).toBe('100%');
+    expect(root.style.maxHeight ?? '').toBe('');
     expect(root.style.overflowY).toBe('auto');
   });
 

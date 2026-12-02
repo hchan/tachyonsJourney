@@ -308,7 +308,7 @@ describe('openSettingsPanel', () => {
   it('scrolls when short and keeps the Done row sticky at the bottom', () => {
     const { root } = setup();
     expect(root.style.overflowY).toBe('auto');
-    expect(root.style.maxHeight).toBe('100%');
+    expect(root.style.maxHeight ?? '').toBe('');
     const done = root.all().find((e) => e.tag === 'button') as FakeEl;
     const bar = done.parent as FakeEl;
     expect(bar).not.toBe(root);

@@ -559,3 +559,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Developer note in memoryRenderer.ts explains why ThreeHost.test.ts keeps its own renderer fake. (T-0799)
 - The StoryScene memory test now reuses the shared MemoryRenderer and TestView fakes instead of local copies. (T-0798)
 - Recap and tag quiz dialogs keep their 1rem screen-edge gap at huge text. (T-0800)
+- Pause, confirm and settings panels keep a 1rem gap from the screen edges at huge text. (T-0801)
