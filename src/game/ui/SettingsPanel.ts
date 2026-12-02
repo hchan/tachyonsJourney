@@ -70,7 +70,6 @@ export function openSettingsPanel(
   root.style.background = '#1b2540'; // opaque, so the sticky Done row hides what scrolls under it
   root.style.color = '#e8eefc';
   // A 390x219 frame cannot hold every row: scroll inside the dialog.
-  root.style.maxHeight = '100%';
   root.style.overflowY = 'auto';
 
   const title = doc.createElement('h2');

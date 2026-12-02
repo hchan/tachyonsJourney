@@ -96,7 +96,6 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
     root.style.padding =
       'max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left))';
     // Huge text can outgrow a short frame: scroll inside the panel.
-    root.style.maxHeight = '100%';
     root.style.overflowY = 'auto';
     const h = doc.createElement('h2');
     h.setAttribute('id', 'pause-title');
