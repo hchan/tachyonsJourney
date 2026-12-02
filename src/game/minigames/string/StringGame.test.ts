@@ -7,7 +7,8 @@ vi.mock('../../../story/stringMemories', () => ({
 }));
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
-const { StringGame, stringY } = await import('./StringGame');
+const { StringGame, stringY, TUG_PROMPT, TUG_LINES, TUG_SKIP_LABEL } = await import('./StringGame');
+const { stringNoteId } = await import('../../../core/audio/stringNotes');
 const { memoryBeads, beadCountText, beadText } = await import('./beads');
 const { STRING_MAX_DURATION_MS } = await import('../../../core/stringPath');
 
@@ -25,6 +26,10 @@ afterEach(() => {
   h?.restore();
   h = undefined;
 });
+
+function skipOpening(hh: NonNullable<typeof h>): void {
+  (hh.scene.input.keyboard as unknown as { emit(e: string): void }).emit('keydown-S');
+}
 
 function run(hh: NonNullable<typeof h>, maxMs: number): void {
   for (let t = 0; t < maxMs && hh.results.length === 0; t += 50) hh.update(50);
@@ -50,6 +55,7 @@ describe('StringGame', () => {
   it('always ends won with no attempt panel, even with steering held off the string', () => {
     h = createSceneHarness(StringGame, { init });
     h.create();
+    skipOpening(h);
     (h.scene.input.keyboard as unknown as { emit(e: string): void }).emit('keydown-DOWN');
     run(h, STRING_MAX_DURATION_MS + 2000);
     expect(h.results).toHaveLength(1);
@@ -61,6 +67,7 @@ describe('StringGame', () => {
   it('shows each bead title as DOM text when reached', () => {
     h = createSceneHarness(StringGame, { init });
     h.create();
+    skipOpening(h);
     const msg = (): string => (h?.scene as unknown as { msg: { textContent: string } }).msg.textContent;
     const titles = memoryBeads().map(beadText);
     const seen: string[] = [];
@@ -76,6 +83,7 @@ describe('StringGame', () => {
     for (let i = 0; i < 3; i++) {
       h = createSceneHarness(StringGame, { init });
       h.create();
+      skipOpening(h);
       h.update(100);
       h.shutdown();
       expect(h.liveDomNodes()).toBe(0);
@@ -94,6 +102,7 @@ describe('StringGame', () => {
     const fake = strictGraphics();
     (h.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => fake.gfx;
     h.create();
+    skipOpening(h);
     fake.destroy();
     expect(() => h!.shutdown()).not.toThrow();
     expect(() => (h!.scene as unknown as { events: { emit(e: string): void } }).events.emit('destroy')).not.toThrow();
@@ -105,6 +114,7 @@ describe('StringGame', () => {
       const hh = createSceneHarness(StringGame, { init: { ...init, difficulty } as MiniGameInit });
       h = hh;
       hh.create();
+      skipOpening(hh);
       (hh.scene.input.keyboard as unknown as { emit(e: string): void }).emit('keydown-UP');
       for (let i = 0; i < 100; i++) hh.update(50);
       const p = (hh.scene as unknown as { state: { progress: number } }).state.progress;
@@ -116,6 +126,7 @@ describe('StringGame', () => {
 
     h = createSceneHarness(StringGame, { init });
     h.create();
+    skipOpening(h);
     const sc = h.scene as unknown as { miniInit: { difficulty: string }; resetAttempt(): void; difficulty: string };
     expect(sc.difficulty).toBe('normal');
     sc.miniInit.difficulty = 'gentle';
@@ -126,6 +137,7 @@ describe('StringGame', () => {
   it('shows a "n of total" DOM count that grows as beads are reached', () => {
     h = createSceneHarness(StringGame, { init });
     h.create();
+    skipOpening(h);
     const sc = h.scene as unknown as { count: { textContent: string } };
     const total = memoryBeads().length;
     expect(sc.count.textContent).toBe(`0 of ${total}`);
@@ -143,6 +155,7 @@ describe('StringGame', () => {
     h = createSceneHarness(StringGame, { init });
     (h.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => rec;
     h.create();
+    skipOpening(h);
     h.update(1000);
     const sc = h.scene as unknown as { miniInit: { reducedMotion: boolean }; onReducedMotionChange(on: boolean): void };
     ys.length = 0;
@@ -156,6 +169,7 @@ describe('StringGame', () => {
   it('emits string-note-i once when bead i is reached, nothing otherwise, and restarts at note 0', () => {
     h = createSceneHarness(StringGame, { init });
     h.create();
+    skipOpening(h);
     const hh = h;
     const key = hh.scene.input.keyboard as unknown as { emit(e: string): void };
     // Nothing is emitted by building the scene or by steering input; bead 0 sits at progress 0.
@@ -177,11 +191,13 @@ describe('StringGame', () => {
     hh.cues.length = 0;
     sc.resetAttempt();
     expect(hh.cues).toEqual([]);
+    skipOpening(hh);
     hh.update(50);
     expect(hh.cues).toEqual(['string-note-0']);
 
     // A full run plays each note once, in order (the win cue is a different id).
     sc.resetAttempt();
+    skipOpening(hh);
     hh.cues.length = 0;
     run(hh, STRING_MAX_DURATION_MS + 2000);
     const notes = hh.cues.filter((c) => c.startsWith('string-note-'));
@@ -208,6 +224,7 @@ describe('StringGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => {
   it('gives a reached bead a white ring and a bigger disc, and says it in text', () => {
     h = createSceneHarness(StringGame, { init });
     h.create();
+    skipOpening(h);
     const s = h.scene as unknown as P;
     const rec = recorder();
     s.gfx = rec.gfx;
@@ -227,5 +244,94 @@ describe('StringGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => {
     expect(radii).toContain(11);
     expect(radii).toContain(7);
     h.shutdown();
+  });
+});
+
+describe('StringGame opening tugs', () => {
+  const emit = (hh: NonNullable<typeof h>, e: string): void =>
+    (hh.scene.input.keyboard as unknown as { emit(e: string): void }).emit(e);
+  const msg = (hh: NonNullable<typeof h>): string => (hh.scene as unknown as { msg: { textContent: string } }).msg.textContent;
+  const progress = (hh: NonNullable<typeof h>): number =>
+    (hh.scene as unknown as { state: { progress: number } }).state.progress;
+
+  it('two tugs emit two cues and two live lines, then the glide starts', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    expect(msg(h)).toBe(TUG_PROMPT);
+    h.update(500);
+    expect(progress(h)).toBe(0);
+    emit(h, 'keydown-SPACE');
+    expect(msg(h)).toBe(TUG_LINES[0]);
+    h.update(500);
+    expect(progress(h)).toBe(0);
+    emit(h, 'keydown-ENTER');
+    expect(msg(h)).toBe(TUG_LINES[1]);
+    expect(h.cues).toEqual([stringNoteId(0), stringNoteId(1)]);
+    emit(h, 'keydown-SPACE');
+    expect(h.cues).toHaveLength(2);
+    h.update(500);
+    expect(progress(h)).toBeGreaterThan(0);
+    expect(h.tweens.length).toBeGreaterThan(0);
+  });
+
+  it('keeps every line to 25 words or fewer', () => {
+    for (const l of [TUG_PROMPT, ...TUG_LINES]) expect(l.split(/\s+/).length).toBeLessThanOrEqual(25);
+  });
+
+  it('can be skipped with the key or the button, with no cues', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    emit(h, 'keydown-S');
+    expect(msg(h)).toBe(spec.howToPlay);
+    expect(h.cues).toEqual([]);
+    h.update(500);
+    expect(progress(h)).toBeGreaterThan(0);
+    h.shutdown();
+    h.restore();
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    h.click(h.panelButton(TUG_SKIP_LABEL));
+    expect(h.cues).toEqual([]);
+    h.update(500);
+    expect(progress(h)).toBeGreaterThan(0);
+  });
+
+  it('begins with the opening again on restart', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    emit(h, 'keydown-SPACE');
+    emit(h, 'keydown-SPACE');
+    (h.scene as unknown as { resetAttempt(): void }).resetAttempt();
+    expect(msg(h)).toBe(TUG_PROMPT);
+    h.update(500);
+    expect(progress(h)).toBe(0);
+    emit(h, 'keydown-SPACE');
+    expect(h.cues).toHaveLength(3);
+  });
+
+  it('counts a repeated keydown once, and ignores keys aimed at the Skip button or a text field', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    const kb = h.scene.input.keyboard as unknown as { emit(e: string, ev?: unknown): void };
+    kb.emit('keydown-SPACE', { repeat: false });
+    kb.emit('keydown-SPACE', { repeat: true });
+    kb.emit('keydown-SPACE', { repeat: true });
+    expect(h.cues).toEqual([stringNoteId(0)]);
+    kb.emit('keydown-SPACE', { target: { tagName: 'BUTTON' } });
+    kb.emit('keydown-ENTER', { target: { tagName: 'INPUT' } });
+    kb.emit('keydown-S', { target: { tagName: 'TEXTAREA' } });
+    expect(h.cues).toEqual([stringNoteId(0)]);
+    expect(msg(h)).toBe(TUG_LINES[0]);
+    h.update(500);
+    expect(progress(h)).toBe(0);
+  });
+
+  it('makes no tweens under reduced motion', () => {
+    h = createSceneHarness(StringGame, { init: { ...init, reducedMotion: true } as MiniGameInit });
+    h.create();
+    emit(h, 'keydown-SPACE');
+    emit(h, 'keydown-SPACE');
+    expect(h.cues).toHaveLength(2);
+    expect(h.tweens).toHaveLength(0);
   });
 });
