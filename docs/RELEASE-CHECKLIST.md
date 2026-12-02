@@ -66,7 +66,7 @@ On 2026-12-01 the owner delegated these questions ("you decide"). All of D1 to D
 | D8 | If three fails the browser checks (iPhone fps, alignment), accept plan B from ADR 0002 (bake 3D to sprites or video)? | Hold the release on the 3D planet | DECIDED: accept plan B from ADR 0002 (bake the 3D to sprites or video) instead of holding the release. |
 | D9 | Accept the bundle budgets in T-0094 (first load about measured + 10%, app 150 kB gzip, three 200 kB gzip)? | Use those numbers | DECIDED 2026-12-01: accept the T-0094 budgets. |
 | D10 | Approve the new devDependency `@playwright/test` (browser download at install and in CI) | Needed for blocker 6 | DECIDED 2026-12-01: no `@playwright/test`. Blocker 6 uses the repo's own `tools/qa` headless-Chrome runner. |
-| D11 | Scope of the first build: all 11 written chapters have a real mini-game (`src/game/scenes/minigameMap.ts`) and chapter 10 is a placeholder. Ship as an "early preview" now, or wait for chapter 10 and more polish? | Early preview, labelled | DECIDED: ship an early preview, labelled, with chapter 10 as its placeholder. |
+| D11 | Scope of the first build: all 11 written chapters have a real mini-game (`src/game/scenes/minigameMap.ts`) and chapter 10 is a placeholder. Ship as an "early preview" now, or wait for chapter 10 and more polish? | Early preview, labelled | DECIDED: ship an early preview, labelled, with chapter 10 as its placeholder. Update: chapter 10 is now a draft chapter, "The Runaway Galaxies" (T-0040). |
 | D12 | Switch Settings > Pages > Source from the old `gh-pages` branch to GitHub Actions | Owner step, at release | Owner step, at release. Unchanged. |
 
 ## Release steps (planned, run by T-0099)
