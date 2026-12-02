@@ -125,7 +125,14 @@ export class ChapterStage extends ThreeStage {
     this.reducedMotion = reduced;
   }
 
+  override dispose(): void {
+    // Drop the orbs first so a late update() cannot pose a freed orb.
+    this.orbs.length = 0;
+    super.dispose();
+  }
+
   override update(timeMs: number): void {
+    if (this.isDisposed) return;
     const dt = this.lastMs === null ? 0 : Math.max(0, timeMs - this.lastMs);
     this.lastMs = timeMs;
     const factor = this.reducedMotion ? REDUCED_MOTION_FACTOR : 1;

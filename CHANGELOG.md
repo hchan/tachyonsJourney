@@ -602,3 +602,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The docs check now warns when a (planned) doc line points at a dropped ticket. (T-0837)
 - The gate now checks every GLB under public/assets/models against the 1.5 MiB per chapter and 6 MiB total budget. (T-0838)
 - The Pause menu now has a Feedback button that saves ratings on this device only. (T-0862)
+- The chapter stage no longer poses a cast orb after it is disposed, and a test covers a model loading over an orb. (T-0880)
