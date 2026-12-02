@@ -28,6 +28,8 @@ Every readable string is a DOM node over the Phaser canvas.
 | Big Bang caption and Skip | `BigBangScene` | Caption is `role="status"`; Skip is a button at least 44 px tall and wide (`HIT_CSS`, grows with `--ui-scale`) |
 | Mini-game messages | `FusionGame`, `PlaceholderMiniGame` | Fusion hints sit in an `aria-live` region; the placeholder shows mission and how-to-play as plain `p` text |
 | Ending | `EndingScene` (`section role="region"`, `h1`, `p`) | Static, no animation |
+| Ending choice | `EndingChoiceScene`, `src/game/ui/EndingChoicePanel.ts` | A labelled `region` with a `group` of option buttons (`aria-pressed`, at least 44 px). The teach card sits in a polite `role="status"` region and takes focus when picked, so a screen reader reads it. Continue appears after a pick. No timer. [ENDINGS.md](ENDINGS.md) |
+| Endings found list | `src/game/ui/EndingsFoundList.ts` | A labelled `region`; the summary ("2 of 5 endings found") is a polite `role="status"`. Unfound endings read "Not found yet" |
 
 ## Reduced motion
 
@@ -94,6 +96,7 @@ Mini-game keyboard controls (audit of master, 2026-12-01). Each mini-game also h
 | Dodge, String | Arrow keys (and others, see source) while held; pointer follows otherwise | `dodge/DodgeGame.ts`, `string/StringGame.ts` |
 | Platformer | Left, right, jump keys; on-screen buttons at least 44 px (72 px by default) | `platformer/PlatformerGame.ts` |
 | Colour pick | Tab to each particle button, Enter or Space | `colourpick/ColourPickGame.ts` |
+| Ending choice, ending screen | Focus starts on the first answer (choice) or on "Try another ending" (ending screen); Tab moves between buttons, Enter or Space presses | `EndingChoicePanel.ts`, `scenes/EndingScene.ts` |
 | Zone band | Left and right arrows steer; up and down change strength; focused buttons keep Enter and Space (T-0399) | `zone/ZoneBandGame.ts` |
 
 **Open X1:** should every mini-game have a one-button mode (single tap or Space only)?
