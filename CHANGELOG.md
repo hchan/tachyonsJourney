@@ -594,3 +594,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Art docs now say the job-spec builder and the PC stage scripts exist but have not run on the PC. (T-0836)
 - The QA play bot now checks that memory back at Title after the ending equals the first Title reading, and no longer treats a missing reading as zero. (T-0826)
 - Cast members now appear as their own coloured orbs (Ingrid's warm amber included) that bob and blink with time. (T-0860)
+- Tickets T-0046, T-0054 and T-0119 no longer depend on dropped tickets; epic T-0046 is dropped. (T-0835)

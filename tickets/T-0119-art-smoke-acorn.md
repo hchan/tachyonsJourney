@@ -7,8 +7,8 @@ chapter: ch08
 parent: T-0043
 size: M
 model: opus
-depends: [T-0111, T-0113, T-0114, T-0115, T-0116, T-0118]
-files: [public/assets/3d/props/acorn.glb, public/assets/sprites/acorn.png, public/assets/sprites/acorn.json, art/provenance/3d/props/acorn.glb.json, art/provenance/sprites/acorn.png.json, art/provenance/sprites/acorn.json.json, public/assets/LICENSES.md]
+depends: [T-0111, T-0114, T-0115, T-0118, T-0165, T-0491]
+files: [public/assets/models/ch08-acorn/acorn.glb, public/assets/sprites/acorn.png, public/assets/sprites/acorn.json, art/provenance/models/ch08-acorn/acorn.glb.json, art/provenance/sprites/acorn.png.json, art/provenance/sprites/acorn.json.json, public/assets/LICENSES.md]
 ---
 ## Goal
 Run the whole pipeline once on a simple prop and meet T-0043's acceptance (one image to a GLB and a sprite). Concept (SDXL, 4 seeds) -> owner picks -> cutout -> TripoSR -> Blender cleanup (prop tier) -> meshopt via gltf-transform -> sprite bake -> fetch to `~/.scratch/tj-art/` -> owner approves -> files, manifests and LICENSES rows in the repo.
@@ -25,3 +25,5 @@ Blocked: needs the installed PC (T-0111), the owner's choice and approval, and t
 - `public/assets/LICENSES.md` is a shared file: no other ticket may touch it while this one is in progress.
 - Rejected candidates stay in `~/.scratch/tj-art/`; never commit them.
 - Loading the GLB in a `ThreeStage` is not part of this ticket.
+
+- 2026-12-01: depends re-pointed (T-0113 replaced by T-0165, T-0116 by T-0491). Per the modelManifest.ts layout the GLB path is `public/assets/models/ch08-<slug>/acorn.glb`. Stays blocked (needs the owner at the PC).
