@@ -12,6 +12,7 @@ import {
   type HydrogenId,
 } from '../../../core/fusion';
 import type { MiniGameInit, MiniGameResult } from '../../../story/types';
+import { FUSION_LINES } from '../../../story/miniGameLines';
 import { IMAGES } from '../../assets';
 import { ensureParticleTexture, PARTICLE_KEY } from '../../ui/particleTexture';
 import { Hydrogen } from '../../actors/Hydrogen';
@@ -165,9 +166,7 @@ export class FusionGame extends MiniGameScene {
       this.actors.harry.reset();
       this.actors.helen.reset();
       this.showRoundLook();
-      this.say(
-        'Fusion! Harry and Helen joined into heavy hydrogen and let out a burst of energy. A few more joins after this one make helium.',
-      );
+      this.say(FUSION_LINES.firstJoin);
       this.harryBtn?.focus();
       return;
     }
@@ -197,8 +196,14 @@ export class FusionGame extends MiniGameScene {
   private showRoundLook(): void {
     const second = this.state.joins >= 1;
     this.actors?.harry.setHeavy(second);
-    if (this.harryBtn) this.harryBtn.textContent = second ? 'Launch heavy hydrogen' : 'Launch Harry';
-    if (this.helenBtn) this.helenBtn.textContent = second ? 'Launch new hydrogen' : 'Launch Helen';
+    if (this.harryBtn)
+      this.harryBtn.textContent = second
+        ? FUSION_LINES.launchHeavyHydrogen
+        : FUSION_LINES.launchHarry;
+    if (this.helenBtn)
+      this.helenBtn.textContent = second
+        ? FUSION_LINES.launchNewHydrogen
+        : FUSION_LINES.launchHelen;
   }
 
   /** Radial sparks. With reduced motion: a single soft fade, no travel. */
@@ -234,9 +239,9 @@ export class FusionGame extends MiniGameScene {
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto 8px;max-width:640px;';
     root.append(msg);
-    const harryBtn = this.launchButton('Launch Harry', 'harry');
+    const harryBtn = this.launchButton(FUSION_LINES.launchHarry, 'harry');
     this.harryBtn = harryBtn;
-    const helenBtn = this.launchButton('Launch Helen', 'helen');
+    const helenBtn = this.launchButton(FUSION_LINES.launchHelen, 'helen');
     this.helenBtn = helenBtn;
     root.append(harryBtn, helenBtn);
     this.mountOverlay(root);
@@ -244,7 +249,7 @@ export class FusionGame extends MiniGameScene {
     // A focusable group: the game's keys already work, so focus here changes nothing in play.
     root.setAttribute('tabindex', '0');
     root.setAttribute('role', 'group');
-    root.setAttribute('aria-label', 'Fusion game. Press H for Harry and L for Helen.');
+    root.setAttribute('aria-label', FUSION_LINES.groupLabel);
     harryBtn.focus();
   }
 
