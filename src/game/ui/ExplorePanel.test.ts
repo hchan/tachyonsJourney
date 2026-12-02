@@ -99,6 +99,7 @@ function groupsOf(n: number): FactBookChapter[] {
 function setup(
   recapGroups?: readonly FactBookChapter[],
   bonus?: { completed: readonly string[]; onPlay(id: string): void },
+  friendsCompleted?: readonly string[],
 ) {
   const doc = new FakeDoc();
   const host = doc.createElement('div');
@@ -116,6 +117,7 @@ function setup(
     words: vi.fn(() => Promise.resolve(open as never)),
     recap: vi.fn(() => Promise.resolve(open as never)),
     bonus: vi.fn(() => Promise.resolve(open as never)),
+    friends: vi.fn(() => Promise.resolve(open as never)),
   };
   const onClose = vi.fn();
   const h = openExplorePanel(doc as unknown as Document, host as unknown as HTMLElement, {
@@ -123,6 +125,7 @@ function setup(
     loaders,
     ...(recapGroups ? { recapGroups } : {}),
     ...(bonus ? { bonus: bonus as never } : {}),
+    ...(friendsCompleted ? { friendsCompleted: friendsCompleted as never } : {}),
   });
   const root = h.root as unknown as FakeEl;
   const buttons = () => root.all().filter((e) => e.tag === 'button');
@@ -338,6 +341,42 @@ describe('bonus games button', () => {
     expect(a.onClose).toHaveBeenCalledOnce();
     expect(a.host.kids).not.toContain(a.root);
     expect(a.doc.count()).toBe(0);
+  });
+});
+
+describe('friends button', () => {
+  it('is hidden without the friendsCompleted option', () => {
+    expect(
+      setup()
+        .buttons()
+        .some((b) => b.textContent.startsWith(EXPLORE_TEXT.friends)),
+    ).toBe(false);
+  });
+
+  it('loads lazily with the finished chapters, and closing the sub panel returns to the hub', async () => {
+    const a = setup(undefined, undefined, ['a']);
+    await a.flush();
+    expect(a.loaders.friends).not.toHaveBeenCalled();
+    a.byText(EXPLORE_TEXT.friends).dispatch('click');
+    await a.flush();
+    expect(a.loaders.friends).toHaveBeenCalledWith(['a']);
+    expect(a.host.kids).not.toContain(a.root);
+    a.subs[0]?.onClose();
+    expect(a.host.kids).toContain(a.root);
+    expect(a.onClose).not.toHaveBeenCalled();
+  });
+
+  it('the default loader lists the cast of a finished chapter', async () => {
+    const { CHAPTERS } = await import('../../story/chapters');
+    const done = CHAPTERS.filter((c) => c.art?.cast.includes('tera')).map((c) => c.id);
+    const open = await DEFAULT_LOADERS.friends(done);
+    const doc = new FakeDoc();
+    const host = doc.createElement('div');
+    const h = open(doc as unknown as Document, host as unknown as HTMLElement, () => {}) as {
+      close(): void;
+    };
+    expect(host.kids[0]?.textContent).toContain('Tera');
+    h.close();
   });
 });
 

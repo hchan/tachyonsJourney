@@ -25,6 +25,8 @@ export const EXPLORE_TEXT = {
   recapHint: 'Which chapter was that fact from?',
   bonus: 'Bonus games',
   bonusHint: 'Extra games you unlock as you finish chapters.',
+  friends: 'Friends you have met',
+  friendsHint: 'The characters you have met on the journey.',
   loading: 'Loading...',
   loadFailed: 'Could not open that. Please try again.',
   close: 'Close',
@@ -43,6 +45,7 @@ export interface ExploreLoaders {
   words(): Promise<ExploreOpener>;
   recap(groups: readonly FactBookChapter[]): Promise<ExploreOpener>;
   bonus(completed: readonly ChapterId[], onPlay: (id: string) => void): Promise<ExploreOpener>;
+  friends(completed: readonly ChapterId[]): Promise<ExploreOpener>;
 }
 
 /** The real loaders: each one imports its panel and data on demand. */
@@ -106,6 +109,14 @@ export const DEFAULT_LOADERS: ExploreLoaders = {
     return (doc, host, onClose) =>
       panel.openBonusGamesPanel(doc, host, { entries, onPlay, onClose });
   },
+  async friends(completed) {
+    const [panel, core] = await Promise.all([
+      import('./FriendsPanel'),
+      import('../../core/friends'),
+    ]);
+    const entries = core.friendsMet({ completedChapters: completed }, CHAPTERS);
+    return (doc, host, onClose) => panel.openFriendsPanel(doc, host, { entries, onClose });
+  },
 };
 
 export interface ExplorePanelOptions {
@@ -116,6 +127,8 @@ export interface ExplorePanelOptions {
   recapGroups?: readonly FactBookChapter[];
   /** When set, the hub shows "Bonus games". Play closes the hub, then calls `onPlay(id)`. */
   bonus?: { completed: readonly ChapterId[]; onPlay(id: string): void };
+  /** When set, the hub shows "Friends you have met", listing the cast of these finished chapters. */
+  friendsCompleted?: readonly ChapterId[];
   /** Focused on close. Safari and Firefox do not focus a clicked button, so pass the opener. */
   returnFocus?: HTMLElement;
 }
@@ -236,6 +249,13 @@ export function openExplorePanel(
           close();
           bonus.onPlay(id);
         }),
+    ]);
+  const friendsCompleted = opts.friendsCompleted;
+  if (friendsCompleted)
+    items.push([
+      EXPLORE_TEXT.friends,
+      EXPLORE_TEXT.friendsHint,
+      () => loaders.friends(friendsCompleted),
     ]);
   const list = doc.createElement('ul');
   for (const [label, hint, load] of items) {

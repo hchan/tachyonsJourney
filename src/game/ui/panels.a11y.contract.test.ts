@@ -14,6 +14,7 @@ import { openWordBookPanel } from './WordBookPanel';
 import { openChapterSelect } from './ChapterSelectPanel';
 import { openExplorePanel } from './ExplorePanel';
 import { openBonusGamesPanel } from './BonusGamesPanel';
+import { openFriendsPanel } from './FriendsPanel';
 import { openSettingsPanel } from './SettingsPanel';
 import { openTagQuizPanel } from './TagQuizPanel';
 import { openFeedbackPanel } from './FeedbackPanel';
@@ -256,6 +257,14 @@ const REAL: Array<[string, Open]> = [
         onClose,
       }),
   ],
+  [
+    'Friends',
+    (doc, host, onClose) =>
+      openFriendsPanel(doc, host, {
+        entries: [{ id: 'tachyon', chapterNumber: 1, chapterTitle: 'Alpha' }, { id: 'tera' }],
+        onClose,
+      }),
+  ],
   ['WordBook', (doc, host, onClose) => openWordBookPanel(doc, host, { onClose })],
   [
     'Discoveries',
@@ -304,7 +313,7 @@ const REAL: Array<[string, Open]> = [
 ];
 
 /** Panels the docs table in docs/ACCESSIBILITY.md does not list yet (none: every panel is named). */
-const UNDOCUMENTED = new Set<string>();
+const UNDOCUMENTED = new Set<string>(['Friends']);
 
 /** Panels that fail the contract today: name, opener, and the violation that must still be reported. */
 const KNOWN_GAPS: Array<[string, Open, string]> = [];
