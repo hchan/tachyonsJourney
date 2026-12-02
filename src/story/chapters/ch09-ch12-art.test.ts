@@ -5,15 +5,27 @@ import { ch12 } from './ch12-you-found-me';
 
 describe('ch09, ch11 and ch12 art and missions', () => {
   it('ch09 art', () => {
-    expect(ch09.art).toEqual({ backdrop: 'planet', props: [], cast: ['tachyon'] });
+    expect(ch09.art).toEqual({
+      backdrop: 'planet',
+      props: [{ id: 'blackboard', slot: 'foreground' }],
+      cast: ['tachyon'],
+    });
   });
 
   it('ch11 art', () => {
-    expect(ch11.art).toEqual({ backdrop: 'cosmic-web', props: [], cast: ['tachyon'] });
+    expect(ch11.art).toEqual({
+      backdrop: 'cosmic-web',
+      props: [{ id: 'distant-star', slot: 'background' }],
+      cast: ['tachyon'],
+    });
   });
 
   it('ch12 art', () => {
-    expect(ch12.art).toEqual({ backdrop: 'bigbang-glow', props: [], cast: ['tachyon', 'tera'] });
+    expect(ch12.art).toEqual({
+      backdrop: 'bigbang-glow',
+      props: [{ id: 'cosmic-string', slot: 'center' }],
+      cast: ['tachyon', 'tera'],
+    });
   });
 
   it('ch12 mission', () => {
