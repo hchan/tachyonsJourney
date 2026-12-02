@@ -7,7 +7,10 @@ import { uiRootFor } from '../ui/uiRoot';
 import type { EndingsFoundList } from '../ui/EndingsFoundList';
 import type { EpilogueCards } from '../ui/EpilogueCards';
 import { epilogueCards } from '../../story/epilogueCards';
-import { DIRECTOR_REGISTRY_KEY } from './TitleScene';
+import type * as THREE from 'three';
+import { getThreeHost } from '../../three/ThreeHost';
+import { ThreeStage, type ThreeModule } from '../../three/ThreeStage';
+import { DIRECTOR_REGISTRY_KEY, REDUCED_MOTION_REGISTRY_KEY } from './TitleScene';
 import { SceneKey } from './keys';
 
 export const ENDING_TEXT = {
@@ -128,6 +131,52 @@ export function buildEndingDom(
   return { root, tryButton, button, listSlot, cardsSlot, status };
 }
 
+/** The backdrop modules, loaded on demand so the startup chunk stays small. */
+export const loadEndingBackdropKit = () =>
+  Promise.all([
+    import('../../three/stages/backdrops'),
+    import('../../three/stages/endingBackdrops'),
+  ]);
+export type EndingBackdropKit = Awaited<ReturnType<typeof loadEndingBackdropKit>>;
+
+/**
+ * The ending's backdrop (T-0713 poses) on the shared back canvas. Everything it makes is
+ * adopted by the stage, so `dispose()` frees it. Motion is a function of elapsed time.
+ */
+export class EndingBackdropStage extends ThreeStage {
+  readonly camera: THREE.PerspectiveCamera;
+  private readonly group: THREE.Object3D;
+  private readonly look: ReturnType<EndingBackdropKit[1]['endingBackdrop']>;
+  private startMs: number | null = null;
+  reducedMotion: boolean;
+
+  constructor(three: ThreeModule, kit: EndingBackdropKit, endingId: string, reducedMotion = false) {
+    super(three);
+    this.reducedMotion = reducedMotion;
+    this.look = kit[1].endingBackdrop(endingId);
+    this.camera = new three.PerspectiveCamera(40, 16 / 9, 0.1, 200);
+    this.camera.position.z = 8;
+    this.group = kit[0].buildBackdrop(three, this.look.id);
+    this.scene.add(this.group);
+    this.group.traverse((node) => {
+      const m = node as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+      for (const r of [m.geometry, m.material, m.material?.map]) if (r) this.own(r);
+    });
+  }
+
+  override update(timeMs: number): void {
+    this.startMs ??= timeMs;
+    const pose = this.look.pose((timeMs - this.startMs) / 1000, this.reducedMotion);
+    this.group.scale.setScalar(pose.scale);
+    this.group.traverse((node) => {
+      // Backdrop materials are single (never arrays); the first opacity seen is the base.
+      const m = (node as THREE.Mesh).material as THREE.Material | undefined;
+      if (m)
+        m.opacity = ((m.userData['base'] as number | undefined) ??= m.opacity) * pose.brightness;
+    });
+  }
+}
+
 /** Shows the ending, the endings found so far, and the way on: try another or back to the title. */
 export class EndingScene extends Phaser.Scene {
   private dom?: EndingDom;
@@ -181,7 +230,22 @@ export class EndingScene extends Phaser.Scene {
       .catch(() => {
         // The cards are a bonus: without them the screen still works.
       });
+    void this.mountBackdrop(ending.id, run);
     dom.tryButton.focus();
+  }
+
+  /** The backdrop is a bonus: without WebGL2 (the host throws) or three the DOM screen stands alone. */
+  private async mountBackdrop(endingId: string, run: number): Promise<void> {
+    try {
+      const [host, kit] = await Promise.all([getThreeHost(this.game), loadEndingBackdropKit()]);
+      if (run !== this.runId) return;
+      const reduced =
+        (this.registry?.get(REDUCED_MOTION_REGISTRY_KEY) as boolean | undefined) ??
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      host.mountForScene(this.events, new EndingBackdropStage(host.three, kit, endingId, reduced));
+    } catch {
+      // Nothing to show; whatever was half made is freed by teardown.
+    }
   }
 
   private teardown(): void {
@@ -192,6 +256,7 @@ export class EndingScene extends Phaser.Scene {
     this.list = undefined;
     this.cards?.destroy();
     this.cards = undefined;
+    // The host unmounts and disposes the stage on this same SHUTDOWN (mountForScene).
     this.dom?.root.remove();
     this.dom = undefined;
     this.onBack = undefined;
