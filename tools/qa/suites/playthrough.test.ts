@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ChapterMemory } from '../helpers.ts';
-import { fallbackClick } from './playthrough.ts';
+import { fallbackClick, zonePushShoot } from './playthrough.ts';
 
 test('fallbackClick looks up Try again unscoped: the attempt panel is outside the game root', () => {
   assert.deepEqual(fallbackClick('mg-spin', 'Try again'), { re: '^Try again$', scope: null });
@@ -31,4 +31,8 @@ test('ChapterMemory still reports growth inside one chapter', () => {
   m.enter('ch03', { geometries: 4, textures: 3 });
   m.sample({ geometries: 6, textures: 5 });
   assert.equal(m.leak(), 'geometries 4 -> 6, textures 3 -> 5');
+});
+
+test('the zone-push bot shoots by clicking the Shoot button, not by a focus-bound Space key', () => {
+  assert.equal(zonePushShoot(), '^Shoot$');
 });
