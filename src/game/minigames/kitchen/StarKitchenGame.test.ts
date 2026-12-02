@@ -71,6 +71,20 @@ function playToWin(): void {
   }
 }
 
+describe('StarKitchenGame held keys', () => {
+  it.each(['Enter', ' '])('swallows a repeated %j keydown so a held key picks once', (key) => {
+    start();
+    let prevented = 0;
+    for (const fn of grid().listeners['keydown'] ?? [])
+      (fn as (e: unknown) => void)({ key, repeat: true, preventDefault: () => prevented++ });
+    expect(prevented).toBe(1);
+    prevented = 0;
+    for (const fn of grid().listeners['keydown'] ?? [])
+      (fn as (e: unknown) => void)({ key, repeat: false, preventDefault: () => prevented++ });
+    expect(prevented).toBe(0);
+  });
+});
+
 describe('StarKitchenGame message position', () => {
   it('starts the messages below the mission line and Hint button', async () => {
     start();

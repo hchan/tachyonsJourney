@@ -323,6 +323,10 @@ export class FossilLayersGame extends MiniGameScene {
   private makeButton(): HTMLButtonElement {
     const b = document.createElement('button');
     b.type = 'button';
+    // A held Enter or Space must choose once: swallow the auto-repeats so no extra click follows.
+    b.addEventListener('keydown', (e) => {
+      if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+    });
     b.style.cssText = `font:inherit;margin:4px;padding:10px 16px;min-width:${HIT_CSS};min-height:${HIT_CSS};color:#fff;background:#1b1b3a;border:2px solid #fff;pointer-events:auto;`;
     return b;
   }
