@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
+vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
+
+const { winSparkle } = await import('../winSparkle');
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { ZoneBandGame } = await import('./ZoneBandGame');
@@ -31,7 +34,10 @@ function forceMiss(h: H): void {
 }
 
 let h: ReturnType<typeof createSceneHarness<InstanceType<typeof ZoneBandGame>>>;
-afterEach(() => h?.restore());
+afterEach(() => {
+  h?.restore();
+  vi.mocked(winSparkle).mockClear();
+});
 
 describe('ZoneBandGame attempt panel', () => {
   it('shows the shared panel on a miss, Skip from the 2nd miss, and tears down', () => {
@@ -420,4 +426,38 @@ describe('ZoneBandGame second hold (ch05)', () => {
     h.click(h.panelButton('Try again'));
     expect(zoneOf().round).toBe(2);
   });
+});
+
+describe('ZoneBandGame held keys and win sparkle', () => {
+  it('fires once for a held Space (repeat events ignored)', () => {
+    const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+    h = createSceneHarness(ZoneBandGame, { init: push });
+    h.create();
+    const onKey = (e: object): void =>
+      (h.scene as unknown as { onKeyDown(e: object): void }).onKeyDown(e);
+    const fire = vi.spyOn(h.scene as unknown as { fire(p: number): void }, 'fire');
+    onKey({ key: ' ', repeat: false });
+    onKey({ key: ' ', repeat: true });
+    onKey({ key: ' ', repeat: true });
+    expect(fire).toHaveBeenCalledTimes(1);
+    h.shutdown();
+  });
+
+  for (const reducedMotion of [false, true]) {
+    it(`sparkles once on a win (reduced motion ${reducedMotion})`, () => {
+      h = createSceneHarness(ZoneBandGame, {
+        init: { ...init, reducedMotion } as MiniGameInit,
+      });
+      h.create();
+      const sc = h.scene as unknown as { steer: number; zone: { position: number; round: number } };
+      for (let i = 0; i < 800 && h.results.length === 0; i += 1) {
+        sc.steer = sc.zone.position > 0.5 ? -0.2 : 0;
+        h.update(50);
+      }
+      expect(h.results[0]?.outcome).toBe('won');
+      expect(winSparkle).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(winSparkle).mock.calls[0]?.[3]).toBe(reducedMotion);
+      h.shutdown();
+    });
+  }
 });
