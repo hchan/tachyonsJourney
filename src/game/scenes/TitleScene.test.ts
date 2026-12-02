@@ -627,6 +627,112 @@ describe('live reduced motion', () => {
   });
 });
 
+describe('TitleScene reopen and bonus', () => {
+  function boot(reg: Record<string, unknown>) {
+    const parent = new FakeEl('div');
+    vi.stubGlobal('document', {
+      createElement: (t: string) => (t === 'canvas' ? { getContext: () => null } : new FakeEl(t)),
+      body: new FakeEl('body'),
+    });
+    vi.stubGlobal('window', {
+      matchMedia: () => ({
+        matches: false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+      localStorage: { getItem: () => null },
+    });
+    const scene = new TitleScene() as unknown as Record<string, unknown> & {
+      init(d?: { reopen?: 'explore' }): void;
+      create(): void;
+    };
+    const timers: Array<{ fn: () => void; remove: ReturnType<typeof vi.fn> }> = [];
+    let shutdown: (() => void) | undefined;
+    Object.assign(scene, {
+      game: { canvas: { parentElement: parent } },
+      registry: { get: () => reg['director'] },
+      tweens: { addCounter: () => ({ remove() {} }) },
+      time: {
+        delayedCall: (_ms: number, fn: () => void) => {
+          const t = { fn, remove: vi.fn() };
+          timers.push(t);
+          return t;
+        },
+      },
+      scale: { width: 1, height: 1 },
+      cameras: { main: { setBackgroundColor: () => {} } },
+      add: { graphics: () => ({ fillStyle() {}, fillCircle() {}, destroy() {} }) },
+      events: {
+        once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
+        off: () => {},
+      },
+    });
+    return { scene, timers, parent, shutdown: () => shutdown?.() };
+  }
+  const director = (playBonus = vi.fn()) => ({
+    state: { stepIndex: 0, completedChapters: ['a'], ending: null, endingsFound: [], settings: {} },
+    begin: vi.fn(),
+    newGame: vi.fn(),
+    playBonus,
+  });
+
+  it('opens Explore once after create when started with reopen, and not on a plain start', async () => {
+    exploreMod.open.mockReset();
+    exploreMod.open.mockReturnValue({ root: {}, close: vi.fn() });
+    const a = boot({ director: director() });
+    a.scene.init({ reopen: 'explore' });
+    a.scene.create();
+    expect(a.timers).toHaveLength(1);
+    a.timers[0]?.fn();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(exploreMod.open).toHaveBeenCalledOnce();
+    a.shutdown();
+    // the reused instance restarts plainly: reopen is reset
+    a.scene.init();
+    a.scene.create();
+    expect(a.timers).toHaveLength(1);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(exploreMod.open).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
+
+  it('shutdown cancels a pending reopen and closes nothing left open', async () => {
+    exploreMod.open.mockReset();
+    const a = boot({ director: director() });
+    a.scene.init({ reopen: 'explore' });
+    a.scene.create();
+    a.shutdown();
+    expect(a.timers[0]?.remove).toHaveBeenCalledOnce();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(exploreMod.open).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('passes bonus state to Explore; onPlay closes the hub, then plays the bonus game', () => {
+    const playBonus = vi.fn();
+    const a = setup({ ...fresh, completedChapters: ['a', 'b'] });
+    (a.dir as unknown as { playBonus: unknown }).playBonus = playBonus;
+    a.click('Explore the universe');
+    const bonus = a.opened[0]?.['bonus'] as unknown as {
+      completed: string[];
+      onPlay(id: string): void;
+    };
+    expect(bonus.completed).toEqual(['a', 'b']);
+    bonus.onPlay('g1');
+    expect(a.closes[0]).toHaveBeenCalledOnce();
+    expect(playBonus).toHaveBeenCalledWith('g1');
+  });
+
+  it('openExploreLazy hands bonus to the hub', async () => {
+    exploreMod.open.mockReset();
+    exploreMod.open.mockReturnValueOnce({ root: {}, close: vi.fn() });
+    const bonus = { completed: [], onPlay: vi.fn() };
+    openExploreLazy(fakeDoc, new FakeEl('div') as never, { onClose: vi.fn(), bonus });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(exploreMod.open.mock.calls[0]?.[2]).toMatchObject({ bonus });
+  });
+});
+
 describe('TitleScene backdrop races', () => {
   function makeScene() {
     const parent = new FakeEl('div');
