@@ -8,7 +8,8 @@ vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { RedshiftGame, moveCard, slotAtX } = await import('./RedshiftGame');
 const { winSparkle } = await import('../winSparkle');
-const { judgeOrder } = await import('../../../core/redshift');
+const { judgeOrder, makeRound } = await import('../../../core/redshift');
+const { MISSION_CLEAR } = await import('../MiniGameScene');
 
 const spec: MiniGameSpec = {
   id: 'ch10.redshift',
@@ -170,6 +171,30 @@ describe('RedshiftGame', () => {
     emit('keydown-ENTER');
     expect(h!.results).toHaveLength(1);
     expect(h!.results[0]).toMatchObject({ outcome: 'won' });
+  });
+
+  it('round line sits below the mission line, scaled with the UI', () => {
+    start();
+    const line = all().find((n) => n.attrs['data-redshift-round'] !== undefined)!;
+    expect(line.style.cssText).toContain(`top:${MISSION_CLEAR}`);
+    expect(line.style.cssText).not.toContain('top:12px');
+  });
+
+  it('round 2 uses seed+1 and win sparkle gets the reduced-motion flag', () => {
+    start(mk({ reducedMotion: true }));
+    finishRound1();
+    const ids2 = priv().order.map((g) => g.id);
+    const round = makeRound(4, 5) as { id: number }[];
+    const expected = judgeOrder(round as never).ok ? [...round].reverse() : round;
+    expect(ids2).toEqual(expected.map((g) => g.id));
+    solveByKeys();
+    emit('keydown-ENTER');
+    expect(winSparkle).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.any(Number),
+      expect.any(Number),
+      true,
+    );
   });
 
   it('gentle rounds have 3 then 4 cards', () => {
