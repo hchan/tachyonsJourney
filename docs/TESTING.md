@@ -32,6 +32,8 @@ A test placed anywhere else is silently skipped. Scratch output goes in `~/.scra
 5. No IPv4 address and no user-at-host string appears.
 6. [REPO-MAP.md](REPO-MAP.md) names every top-level directory.
 
+`corepack pnpm docs:planned` (`tools/ci/docs-planned.ts`, part of `gate`) fails if a doc line says `(planned)` next to a ticket id whose ticket is done.
+
 A line containing the word `planned` is exempt from checks 2 to 4. A short list of known broken paths in the test file is the only other exemption; it shrinks as the docs are fixed and never grows.
 
 ## QA key presses

@@ -8,7 +8,7 @@ size: S
 model: sonnet
 priority: normal
 depends: [T-0518]
-files: [package.json, docs/ENDINGS.md, docs/TESTING.md, docs/legacy/MIGRATION.md]
+files: [package.json, docs/story/ENDINGS.md, docs/TESTING.md, docs/legacy/MIGRATION.md]
 ---
 
 ## Goal
