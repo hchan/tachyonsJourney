@@ -271,3 +271,15 @@ describe('RedshiftGame', () => {
     expect(status.textContent).not.toMatch(/established/);
   });
 });
+
+describe('RedshiftGame guide text', () => {
+  it('shows the spec howToPlay (Ingrid line from data) and has no placeholder marker', async () => {
+    const line = 'Ingrid says: space stretches light redder.';
+    start(mk({ spec: { ...spec, howToPlay: line } }));
+    const status = all().find((n) => n.attrs['data-redshift-status'] !== undefined);
+    expect(status?.textContent).toBe(line);
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('./RedshiftGame.ts', import.meta.url), 'utf8');
+    expect(src).not.toMatch(/placeholder/i);
+  });
+});

@@ -24,8 +24,8 @@ const STRIP_Y = CARD_Y + 120;
 /** Shapes as text, so the marker is readable and never only a colour. */
 const GLYPH: Record<Marker, string> = { circle: '●', square: '■', triangle: '▲', diamond: '◆' };
 
-// Draft for owner: all copy below is placeholder text. The intro comes from spec.howToPlay and
-// the win fact from spec.tip; WIN_FACT is only the fallback when the spec has no tip.
+// Draft for owner: the intro comes from spec.howToPlay (Ingrid's guide line in the chapter data)
+// and the win fact from spec.tip; WIN_FACT is only the fallback when the spec has no tip.
 const CAPTION =
   'Each strip goes from violet on the left to red on the right. Numbers are in nanometres (nm), a billionth of a metre.';
 /** The win line states an established fact (content-science rule), so it carries that tag. */
