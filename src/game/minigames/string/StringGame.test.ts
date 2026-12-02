@@ -152,4 +152,39 @@ describe('StringGame', () => {
     expect(ys.length).toBeGreaterThan(1);
     expect(ys.slice(0, -1).every((y) => y === 360)).toBe(true);
   });
+
+  it('emits string-note-i once when bead i is reached, nothing otherwise, and restarts at note 0', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    const hh = h;
+    const key = hh.scene.input.keyboard as unknown as { emit(e: string): void };
+    // Nothing is emitted by building the scene or by steering input; bead 0 sits at progress 0.
+    key.emit('keydown-DOWN');
+    key.emit('keyup-DOWN');
+    key.emit('keydown-UP');
+    expect(hh.cues).toEqual([]);
+    key.emit('keyup-UP');
+    // Between beads (a bead reached, the next one not yet) a step emits nothing more.
+    hh.update(50);
+    expect(hh.cues).toEqual(['string-note-0']);
+    hh.update(50);
+    expect(hh.cues).toEqual(['string-note-0']);
+    // Reach a few more beads, retry mid-game: the next note is string-note-0 again.
+    const sc = hh.scene as unknown as { resetAttempt(): void; state: { progress: number } };
+    sc.state = { ...sc.state, progress: 0.5 };
+    hh.update(50);
+    expect(hh.cues.length).toBeGreaterThan(1);
+    hh.cues.length = 0;
+    sc.resetAttempt();
+    expect(hh.cues).toEqual([]);
+    hh.update(50);
+    expect(hh.cues).toEqual(['string-note-0']);
+
+    // A full run plays each note once, in order (the win cue is a different id).
+    sc.resetAttempt();
+    hh.cues.length = 0;
+    run(hh, STRING_MAX_DURATION_MS + 2000);
+    const notes = hh.cues.filter((c) => c.startsWith('string-note-'));
+    expect(notes).toEqual(Array.from({ length: memoryBeads().length }, (_, i) => `string-note-${i}`));
+  });
 });
