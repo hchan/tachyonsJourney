@@ -382,3 +382,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The ending screen now lists the endings you have found and offers a Try another ending button next to Back to title. (T-0446)
 - The star kitchen, star barcode and fossil layers bonus games are now registered as scenes, so they can be launched and are covered by the all-games contract tests. (T-0455)
 - Added a developer doc, docs/LEARN.md, describing the Explore hub. (T-0494)
+- Chapter 1's game hint now tells players they can always try again. (T-0495)
