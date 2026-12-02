@@ -27,3 +27,7 @@ How each scene reacts when the reduced-motion setting changes while it is runnin
 ## Not covered
 
 - Scenes with no `onReducedMotionChange` hook do not change mid-scene; they read the setting when they start.
+
+## Backdrop contract test
+
+`src/three/stages/backdropFlash.contract.test.ts` runs every id in `BACKDROP_IDS` through `userData.update(t)` at 60 frames a second for 10 seconds. No material's opacity may change direction more than 3 times in any one second. With reduced motion on, opacity and rotation must not change at all. A made-up backdrop that flashes at 5 Hz proves the check can fail. The test iterates `BACKDROP_IDS`, so new backdrops are covered automatically.
