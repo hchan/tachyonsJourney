@@ -55,6 +55,11 @@ export function buildParticleButton(
   path.setAttribute('stroke-width', '2');
   svg.appendChild(path);
   btn.appendChild(svg);
+  // A held Enter or Space repeats the click on a focused button; swallow the repeats.
+  // Registered before click: some test fakes keep only the last listener.
+  btn.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+  });
   btn.addEventListener('click', onPick);
   return btn;
 }

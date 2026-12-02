@@ -230,4 +230,13 @@ describe('ColourPickGame full teardown', () => {
     expect(h.liveDomNodes()).toBe(0);
     expect(missionLines()).toBe(0);
   });
+
+  it('a held Enter on a focused particle button picks once', () => {
+    h = createSceneHarness(ColourPickGame, { init });
+    h.create();
+    const s = h.scene as unknown as { pick(id: number): void };
+    const pick = vi.spyOn(s, 'pick');
+    h.press('Enter', 5);
+    expect(pick).toHaveBeenCalledTimes(1);
+  });
 });
