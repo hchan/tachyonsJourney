@@ -50,3 +50,25 @@ test('trusted option still uses Input.dispatchKeyEvent', async () => {
     ['Input.dispatchKeyEvent', 'Input.dispatchKeyEvent'],
   );
 });
+
+test('screen() classifies the chapter 12 choice panel as choice', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const { PAGE_HELPERS } = await import('./helpers.ts');
+  const h2 = { textContent: 'Choose what happens next' };
+  const doc = {
+    querySelector: () => null,
+    querySelectorAll: (sel: string) => (sel === 'section h2' ? [h2] : []),
+    body: { innerText: 'Choose what happens next' },
+  };
+  const win: Record<string, unknown> = {};
+  runInNewContext(PAGE_HELPERS, {
+    window: win,
+    document: doc,
+    localStorage: { getItem: () => null },
+    getComputedStyle: () => ({ visibility: 'visible', display: 'block' }),
+  });
+  // Only the heading is visible.
+  const qa = win.__qa as { vis: (e: unknown) => boolean; screen: () => { kind: string } };
+  qa.vis = (e) => e === h2;
+  assert.equal(qa.screen().kind, 'choice');
+});
