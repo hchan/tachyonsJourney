@@ -551,3 +551,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The pause menu and the confirm dialog now scroll instead of overflowing when text is very large or the screen is short. (T-0793)
 - ci:land checks no longer go red because the docs-planned usage test inherited CI_SKIP_DOCS_PLANNED. (T-0797)
 - The reduced-motion doc now lists every scene that reacts to a live change, and a test keeps it complete. (T-0788)
+- A save that cannot be read is now copied to a backup key before a new save replaces it, so a corrupt byte or downgrade no longer erases progress for good. (T-0790)
