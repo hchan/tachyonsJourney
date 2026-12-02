@@ -52,7 +52,7 @@ Example: `corepack pnpm qa play --reduced --local`.
 
 Everything lands in `~/.scratch/qa/<suites>-<timestamp>/`, or in `--out <dir>`:
 
-- `report.json`: the browser used, and per suite `ok` and its problems.
+- `report.json`: the browser used, and per suite `ok` and its problems. When the run fails with exit 2 it is still written, with `ok: false`, the `stage` it stopped at, an `errorCode` and the suites finished so far (see `docs/TESTING.md`, Failure report).
 - `smoke-title.png` and other screenshots.
 - `dist/`: the build the run served.
 

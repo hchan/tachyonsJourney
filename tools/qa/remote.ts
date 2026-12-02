@@ -53,6 +53,8 @@ export interface AcquireDeps {
   readRenderer: (port: number) => Promise<string>;
   /** Progress lines; never carries host details. */
   log?: (line: string) => void;
+  /** Told which stage is starting (`build`, `acquire`, `renderer`), for the failure report. */
+  onStage?: (stage: string) => void;
 }
 
 export const SOFTWARE_RENDERER = /SwiftShader|llvmpipe|Basic Render|WARP/i;
@@ -102,7 +104,9 @@ export const UNRESPONSIVE_LINE = 'remote browser unresponsive; falling back to l
 
 /** Builds, then starts the browser on the PC or the laptop according to the mode. */
 export async function acquireBrowser(deps: AcquireDeps): Promise<Browser> {
+  deps.onStage?.('build');
   await deps.build();
+  deps.onStage?.('acquire');
   if (deps.mode === 'local') return local(deps);
 
   let cfg: GpuConfig;
@@ -131,6 +135,7 @@ export async function acquireBrowser(deps: AcquireDeps): Promise<Browser> {
   }
 
   let renderer: string;
+  deps.onStage?.('renderer');
   try {
     renderer = await deps.readRenderer(handle.port);
   } catch (e) {
@@ -237,6 +242,31 @@ export function buildReport<R>(
     ...(b.fallbackReason !== undefined ? { fallbackReason: b.fallbackReason } : {}),
     ...(b.fallbackDetail !== undefined ? { fallbackDetail: b.fallbackDetail } : {}),
     ...(b.webglRenderer !== undefined ? { webglRenderer: b.webglRenderer } : {}),
+    results,
+  };
+}
+
+/** The short code for a failed run: the error's own upper-case code, else by stage. */
+export function errorCodeOf(e: unknown, stage: string): string {
+  const c = (e as { code?: unknown } | null)?.code;
+  if (typeof c === 'string' && /^[A-Z][A-Z0-9_]*$/.test(c)) return c;
+  return stage === 'build' ? 'BUILD_FAILED' : 'ERROR';
+}
+
+/** report.json for a run that exits 2: `ok: false`, where it stopped, a code and any suite results. Redacted. */
+export function buildFailureReport<R>(
+  mode: BrowserMode,
+  stage: string,
+  e: unknown,
+  results: R[],
+): Record<string, unknown> {
+  return {
+    ok: false,
+    stage,
+    errorCode: errorCodeOf(e, stage),
+    error: safeMessage(e),
+    ...(e instanceof PageUnresponsiveError ? { lastProbe: e.lastKind } : {}),
+    mode,
     results,
   };
 }

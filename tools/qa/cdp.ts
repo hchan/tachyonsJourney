@@ -102,10 +102,26 @@ export async function connectToPage(
 /** The page target connected but never answered `Runtime.evaluate`. `--remote` fails; auto falls back. */
 export class PageUnresponsiveError extends Error {
   readonly code = 'CHROME_FAILED';
-  constructor() {
-    super('The browser page did not answer a probe.');
+  /** What the last probe try hit: refused, wrong-target, timeout or unknown. Never a host. */
+  readonly lastKind: ProbeFailKind;
+  constructor(lastError?: string) {
+    const kind = lastError === undefined ? 'unknown' : classifyProbeError(lastError);
+    super(
+      `The browser page did not answer a probe.${lastError === undefined ? '' : ` Last try: ${kind}.`}`,
+    );
     this.name = 'PageUnresponsiveError';
+    this.lastKind = kind;
   }
+}
+
+export type ProbeFailKind = 'refused' | 'wrong-target' | 'timeout' | 'unknown';
+
+/** Sorts a probe error string (as recorded in probe.json) into a short kind; the text itself is dropped. */
+export function classifyProbeError(text: string): ProbeFailKind {
+  if (/no page target/i.test(text)) return 'wrong-target';
+  if (/timed out|no answer/i.test(text)) return 'timeout';
+  if (/refused|ECONN|fetch failed|websocket error|closed/i.test(text)) return 'refused';
+  return 'unknown';
 }
 
 export const PROBE_TIMEOUT_MS = 5_000;
@@ -241,7 +257,7 @@ export async function probeUntil(
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   }
   record(false, null);
-  throw new PageUnresponsiveError();
+  throw new PageUnresponsiveError(errors.at(-1));
 }
 
 /** The slice of WebSocket the client uses; lets tests pass a fake. */

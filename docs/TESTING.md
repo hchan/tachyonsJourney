@@ -99,4 +99,20 @@ Fallback reasons (a short code, never a host): `PC_BUSY` (the GPU-lane lock, the
 | `pageReadyMs`    | Milliseconds from the first connect until the page answered its first probe (the PC cold start is slow)                                                                                                                         |
 | `webglRenderer`  | The `UNMASKED_RENDERER_WEBGL` string read over CDP; absent if it could not be read                                                                                                                                              |
 
+### Failure report
+
+A run that exits 2 (build, browser start, renderer check or a suite that throws) still writes `report.json` in the out dir, so a failed run leaves evidence. It holds:
+
+| Field       | Meaning                                                                                                                     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `ok`        | Always `false`                                                                                                              |
+| `stage`     | `build`, `acquire`, `renderer` or `suite:<name>`: where the run stopped                                                     |
+| `errorCode` | A short code such as `CHROME_FAILED` or `NOT_SET_UP`; `BUILD_FAILED` for a failed build; `ERROR` when the error has no code |
+| `error`     | The error message, redacted (no host, address, user, alias or key path)                                                     |
+| `lastProbe` | Only when the page never answered: what the last probe try hit, `refused`, `wrong-target`, `timeout` or `unknown`           |
+| `mode`      | The requested mode: `auto`, `local` or `remote`                                                                             |
+| `results`   | Suite results finished before the failure (empty when it failed earlier)                                                    |
+
+With `--remote` a page that never answers is reported as `stage: renderer`, `errorCode: CHROME_FAILED`, and the `error` text ends with `Last try: <kind>.`. A socket that connects after the probe deadline is closed, so a failed probe leaves no connection open. The unit tests use fakes only.
+
 The remote smoke suite passed on the PC's GPU on 2026-12-01 (13:01 and 13:20). The unit tests use fakes only (`tools/qa/remote.test.ts`, `tools/qa/remote-chrome.test.ts`).
