@@ -110,7 +110,8 @@ export const ch09: Chapter = {
     id: 'ch09.game',
     family: 'ratio-mixer',
     mission: 'Mix pull and push until the meter balances.',
-    howToPlay: 'Add 2 dark matter for every 5 dark energy. Then press Mix it.',
+    howToPlay:
+      'Add 2 dark matter for every 5 dark energy: tap the buttons, or press M or N for matter and E or R for energy. Then tap Mix it, or press Enter.',
     hint: 'Add a little at a time and watch the balance. You can try again as often as you like.',
     tip: {
       id: 'ch09.tip.balance',

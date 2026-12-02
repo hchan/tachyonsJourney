@@ -105,7 +105,7 @@ describe('corrected science', () => {
   it('ch09 pins the 2 : 5 target in howToPlay and keeps the game rule out of the fact cards', () => {
     const ch = chapterById('ch09-smartest-man');
     expect(ch?.miniGame?.howToPlay).toBe(
-      'Add 2 dark matter for every 5 dark energy. Then press Mix it.',
+      'Add 2 dark matter for every 5 dark energy: tap the buttons, or press M or N for matter and E or R for energy. Then tap Mix it, or press Enter.',
     );
     expect(ch?.miniGame?.mission).toBe('Mix pull and push until the meter balances.');
     expect(ch?.facts.some((f) => f.id === 'ch09.fact.ratio-game')).toBe(false);
