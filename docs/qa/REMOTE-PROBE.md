@@ -64,3 +64,37 @@ T-0652 spent its remote runs on diagnosis. T-0734 tried the candidates in order;
 Read `diag` first: calls that answer say the browser and tunnel are alive; calls that hang say the
 renderer is not. Then read `session.log` for GPU or renderer errors. Never put the host, address or
 user in notes; use `<gpu-host-alias>`.
+
+## A second remote start right after a passing smoke (T-0748, 2026-12-01)
+
+Symptom: `qa smoke --remote` passed, and a `play --remote` started about 20 s later failed at stage
+`renderer` with the same `did not answer a probe` (8 tries, all `probe: no answer`).
+
+Evidence (`--debug`, reports `~/.scratch/qa-runs/t0748-1-smoke` and `t0748-1-play`):
+
+- `targets.json` and `probe.json` look like the T-0734 case: one `about:blank` page, `Browser.getVersion`
+  and `Target.getTargets` answer, every page-level call hangs.
+- `session.log` differs: the passing smoke logs the GPU process starting (`InitializeSandbox() ...
+gpu-process`); the failing play never logs it in the 100 s it ran. The renderer waits on a GPU
+  process that does not come up.
+- A read-only look at the PC after the failure found no leftover `google-chrome` or `http.server`,
+  an empty `$HOME/tj-qa/`, GPU 0 %, and plenty of memory. So no profile, port or process was left
+  behind by the first run (each run already has its own profile folder and the PC's http port is free).
+- The same `play --remote` run alone, a minute later (`t0748-2-play`), connected on the first try. So
+  the failure needs the previous session to have just ended; it is not the build or the flags.
+
+Cause (not fully proven): the GPU process of the next Chrome is started while the previous run's
+GPU/D3D12 teardown is still settling. The old teardown signalled only Chrome's process group and
+released the lane lock at once, so a helper outside that group, or the GPU itself, could still be
+mid-exit when the next run took the lock.
+
+Change: the inner script's trap now also runs `tj_reap`: it waits up to 5 s for every process
+whose command line holds this run's folder to exit, sends KILL to those PIDs (matched on the unique run folder,
+so only our own Chrome), and idles `GPU_SETTLE_S` (5 s) before the lane lock is released.
+Tests: a fake helper in its own session must be gone before `TJ_EXIT`.
+
+Not confirmed on the real GPU: the three remote runs allowed for T-0748 were used up reproducing the
+failure, so the smoke-then-play pair has not been re-run with the change. Re-run it
+(`qa smoke --remote`, then `qa play --remote` at once) and, if it still fails, read `session.log`
+for the GPU process line first. (The second play run also ended `FAIL` in chapter 1 ("stuck" in the
+spin mission); that is a play-bot matter, not a probe one.)

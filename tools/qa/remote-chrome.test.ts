@@ -19,6 +19,7 @@ import type { SpawnFn } from '../gpu/transport-ssh.ts';
 import { GPU_LANE_LOCK, profileDir } from '../gpu/pc-lock.ts';
 import {
   defaultTimeoutMs,
+  GPU_SETTLE_S,
   innerScript,
   launchRemoteChrome,
   remoteScript,
@@ -626,4 +627,44 @@ test('without debugDir nothing is written and the script is unchanged', async ()
   const h = await launchRemoteChrome(base(f));
   await h.close();
   assert.ok(!scriptOf(f.calls[0]!.args).includes('TJ_LOG'));
+});
+
+test('under local bash the teardown reaps a helper outside the process group before it reports TJ_EXIT', async () => {
+  const r = rig(true);
+  try {
+    // A helper in its own session (like a Chrome GPU process) that carries the run folder in its argv.
+    writeFileSync(
+      join(r.home, 'bin', 'google-chrome'),
+      `#!/bin/bash\nprintf '41234\\n/devtools\\n' > "$HOME/tj-qa/${r.runId}/profile/DevToolsActivePort"\n` +
+        `perl -e 'use POSIX; POSIX::setsid(); exec @ARGV' sleep 301 "$HOME/tj-qa/${r.runId}/profile/helper" 9>&- >/dev/null 2>&1 &\necho $! > "$HOME/helper.pid"\nexec sleep 300\n`,
+    );
+    const child = spawn('bash', ['-c', innerScript(r.runId, 18080)], {
+      env: r.env,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    let out = '';
+    child.stdout.on('data', (d: Buffer) => (out += d.toString()));
+    const exited = new Promise<void>((res) => child.once('exit', () => res()));
+    for (let i = 0; i < 100 && !out.includes('TJ_READY'); i++)
+      await new Promise((res) => setTimeout(res, 100));
+    assert.ok(out.includes('TJ_READY'), out);
+    const hpid = Number(readFileSync(join(r.home, 'helper.pid'), 'utf8'));
+    assert.ok(alive(hpid));
+    child.stdin.end();
+    await exited;
+    assert.ok(out.includes('TJ_EXIT 0'), out);
+    assert.ok(!alive(hpid), 'the helper outlived the teardown');
+  } finally {
+    r.done();
+  }
+});
+
+test('the teardown reaps by run folder, then idles GPU_SETTLE_S before the lane lock is released', () => {
+  const s = innerScript('r', 18080);
+  const iTrap = s.indexOf('trap \'c=$?; [ -n "$HOLD"');
+  const trap = s.slice(iTrap, s.indexOf('\n', iTrap));
+  assert.ok(trap.indexOf('tj_stop "$HP"') < trap.indexOf('tj_reap'));
+  assert.ok(trap.indexOf('tj_reap') < trap.indexOf('rm -rf "$P"'));
+  assert.ok(s.includes('for p in $(pgrep -f -- "$P/"'));
+  assert.ok(s.includes(`sleep ${GPU_SETTLE_S}`));
 });
