@@ -153,4 +153,15 @@ describe('EndingScene', () => {
     expect(list.made).toHaveLength(0);
     vi.unstubAllGlobals();
   });
+
+  it('a stale import from a previous run does nothing after shutdown and restart', async () => {
+    list.made.length = 0;
+    const { scene, shutdown } = setup({ found: ['a'] });
+    shutdown();
+    scene.create({ found: ['b'] });
+    await flush();
+    expect(list.made).toHaveLength(1);
+    expect(list.made[0]?.found).toEqual(['b']);
+    vi.unstubAllGlobals();
+  });
 });
