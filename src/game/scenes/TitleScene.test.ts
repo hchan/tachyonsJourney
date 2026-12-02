@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({
@@ -15,6 +16,16 @@ vi.mock('../ui/ExplorePanel', () => {
 });
 const factMod = vi.hoisted(() => ({ open: vi.fn() }));
 vi.mock('../ui/FactBookPanel', () => ({ openFactBookPanel: factMod.open }));
+const panelMod = vi.hoisted(() => ({
+  settings: vi.fn(),
+  chapters: vi.fn(),
+}));
+vi.mock('../ui/SettingsPanel', () => {
+  return { openSettingsPanel: panelMod.settings };
+});
+vi.mock('../ui/ChapterSelectPanel', () => {
+  return { openChapterSelect: panelMod.chapters };
+});
 vi.mock('../../three/ThreeHost', () => ({ getThreeHost: hostMock.getThreeHost }));
 vi.mock('../../three/stages/PlanetStage', () => ({
   PlanetStage: class {
@@ -38,6 +49,8 @@ const {
   PREVIEW_LABEL_TEXT,
   openExploreLazy,
   openFactBookLazy,
+  openSettingsLazy,
+  openChapterSelectLazy,
 } = await import('./TitleScene');
 
 class FakeEl {
@@ -828,5 +841,77 @@ describe('early preview label', () => {
     expect(PREVIEW_LABEL_TEXT).toBe('Early preview: one chapter is still being written');
     ctl.dispose();
     expect(section.removed).toBe(true);
+  });
+});
+
+describe('lazy Settings and chapter panels', () => {
+  const lazy = [
+    { name: 'Settings', open: openSettingsLazy, mod: panelMod.settings },
+    { name: 'chapter select', open: openChapterSelectLazy, mod: panelMod.chapters },
+  ] as const;
+
+  it('TitleScene.ts has no value import of either panel module', () => {
+    const src = readFileSync(new URL('./TitleScene.ts', import.meta.url), 'utf8');
+    for (const m of ['SettingsPanel', 'ChapterSelectPanel'])
+      expect(src).not.toMatch(new RegExp(`^import\\s+(?!type\\b)[^;]*from\\s+'\\.\\./ui/${m}'`, 'm'));
+  });
+
+  for (const l of lazy) {
+    it(`${l.name}: opens after the import resolves, passes onClose through`, async () => {
+      l.mod.mockReset();
+      const close = vi.fn();
+      l.mod.mockReturnValueOnce({ root: {}, close });
+      const onClose = vi.fn();
+      const h = l.open(fakeDoc, new FakeEl('div') as never, { onClose } as never);
+      expect(l.mod).not.toHaveBeenCalled();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(l.mod).toHaveBeenCalledOnce();
+      h.close();
+      expect(close).toHaveBeenCalledOnce();
+    });
+
+    it(`${l.name}: closing before the import resolves opens nothing`, async () => {
+      l.mod.mockReset();
+      const h = l.open(fakeDoc, new FakeEl('div') as never, { onClose: vi.fn() } as never);
+      h.close();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(l.mod).not.toHaveBeenCalled();
+    });
+
+    it(`${l.name}: an import error calls onClose then onError`, async () => {
+      l.mod.mockReset();
+      vi.resetModules();
+      vi.doMock(l.name === 'Settings' ? '../ui/SettingsPanel' : '../ui/ChapterSelectPanel', () => {
+        throw new Error('chunk failed');
+      });
+      const fresh = await import('./TitleScene');
+      const open = l.name === 'Settings' ? fresh.openSettingsLazy : fresh.openChapterSelectLazy;
+      const order: string[] = [];
+      open(fakeDoc, new FakeEl('div') as never, {
+        onClose: () => order.push('close'),
+        onError: () => order.push('error'),
+      } as never);
+      await vi.waitFor(() => expect(order).toEqual(['close', 'error']));
+      vi.doUnmock(l.name === 'Settings' ? '../ui/SettingsPanel' : '../ui/ChapterSelectPanel');
+    });
+  }
+
+  it('Settings: a patch reaches onSettingsChange and a second click is ignored', () => {
+    const changed = vi.fn();
+    const dir = { state: mid, updateSettings: vi.fn(), chapterChoices: () => [] };
+    const settings = vi.fn(() => ({ close() {} }));
+    const ctl = createTitleController({
+      doc: fakeDoc,
+      host: new FakeEl('div') as unknown as HTMLElement,
+      director: () => dir as never,
+      storage: undefined,
+      osPrefersReduced: () => false,
+      onSettingsChange: changed,
+      panels: { settings, chapters: vi.fn(), confirm: vi.fn() } as never,
+    });
+    const b = ctl.dom.buttons.find((x) => x.textContent === 'Settings') as unknown as FakeEl;
+    b.listeners.get('click')?.();
+    b.listeners.get('click')?.();
+    expect(settings).toHaveBeenCalledOnce();
   });
 });

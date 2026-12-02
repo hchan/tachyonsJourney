@@ -85,7 +85,9 @@ class FakeDoc extends FakeEl {
 }
 
 
-function setup(opts: { os?: boolean; titleActive?: boolean; lateTitle?: boolean } = {}) {
+function setup(
+  opts: { os?: boolean; titleActive?: boolean; lateTitle?: boolean; create?: typeof createShell } = {},
+) {
   const doc = new FakeDoc();
   const parent = doc.createElement('div');
   const registry = new Map<string, unknown>();
@@ -150,7 +152,7 @@ function setup(opts: { os?: boolean; titleActive?: boolean; lateTitle?: boolean 
       },
     }),
   };
-  const shell = createShell({
+  const shell = (opts.create ?? createShell)({
     doc: doc as unknown as Document,
     win: win as unknown as Window,
     game,
@@ -210,6 +212,10 @@ describe('createShell ui root', () => {
   });
 });
 
+async function settingsUp(s: { btn(t: string): FakeEl }): Promise<void> {
+  await vi.waitFor(() => expect(s.btn('Done')).toBeDefined());
+}
+
 describe('createShell', () => {
   it('applies settings and the registry flags on boot', () => {
     const s = setup();
@@ -263,10 +269,11 @@ describe('createShell', () => {
     expect(s.director.exitToTitle).toHaveBeenCalledTimes(1);
   });
 
-  it('Settings opens the panel, and a choice reaches the Director', () => {
+  it('Settings opens the panel, and a choice reaches the Director', async () => {
     const s = setup();
     s.btn('Menu').dispatch('click');
     s.btn('Settings').dispatch('click');
+    await settingsUp(s);
     const label = s.parent.all().find((e) => e.tag === 'label' && e.textContent.startsWith('Huge'));
     const radio = label?.kids.find((k) => k.tag === 'input') as (FakeEl & { checked?: boolean }) | undefined;
     if (!radio) throw new Error('Huge radio');
@@ -276,10 +283,11 @@ describe('createShell', () => {
     expect(s.doc.documentElement.attrs['data-text-size']).toBe('huge');
   });
 
-  it('a volume drag reaches the Director as previews, then one saving update on release', () => {
+  it('a volume drag reaches the Director as previews, then one saving update on release', async () => {
     const s = setup();
     s.btn('Menu').dispatch('click');
     s.btn('Settings').dispatch('click');
+    await settingsUp(s);
     const label = s.parent.all().find((e) => e.tag === 'label' && e.textContent.startsWith('Volume'));
     const slider = label?.kids.find((k) => k.tag === 'input') as (FakeEl & { value: string }) | undefined;
     if (!slider) throw new Error('Volume slider');
@@ -380,10 +388,11 @@ describe('createShell', () => {
     expect(setHidden).not.toHaveBeenCalled();
   });
 
-  it('closing Settings with Done leaves no pause buttons and resumes', () => {
+  it('closing Settings with Done leaves no pause buttons and resumes', async () => {
     const s = setup();
     s.btn('Menu').dispatch('click');
     s.btn('Settings').dispatch('click');
+    await settingsUp(s);
     s.btn('Done').dispatch('click');
     const labels = s.parent.all().filter((e) => e.tag === 'button').map((e) => e.own);
     expect(labels).toEqual(['Menu']);
@@ -395,12 +404,13 @@ describe('createShell', () => {
     expect(s.btn('Menu').hidden).toBe(false);
   });
 
-  it('the pause panel is inert and aria-hidden while Settings is open, and not after', () => {
+  it('the pause panel is inert and aria-hidden while Settings is open, and not after', async () => {
     const s = setup();
     s.btn('Menu').dispatch('click');
     const pause = () => s.parent.all().find((e) => e.attrs['aria-labelledby'] === 'pause-title');
     expect(pause()?.attrs.inert).toBeUndefined();
     s.btn('Settings').dispatch('click');
+    await settingsUp(s);
     expect(pause()?.attrs.inert).toBe('');
     expect(pause()?.attrs['aria-hidden']).toBe('true');
     s.btn('Done').dispatch('click');
@@ -424,21 +434,69 @@ describe('createShell', () => {
     expect(s.director.resume).toHaveBeenCalledTimes(1);
   });
 
-  it('Resume removes the pause buttons and Settings together', () => {
+  it('Resume removes the pause buttons and Settings together', async () => {
     const s = setup();
     s.btn('Menu').dispatch('click');
     s.btn('Settings').dispatch('click');
+    await settingsUp(s);
     s.btn('Resume').dispatch('click');
     expect(s.parent.all().filter((e) => e.tag === 'button').map((e) => e.own)).toEqual(['Menu']);
     expect(s.director.resume).toHaveBeenCalledTimes(1);
   });
 
-  it('destroy with Settings open does not resume the game', () => {
+  it('destroy with Settings open does not resume the game', async () => {
     const s = setup();
     s.btn('Menu').dispatch('click');
     s.btn('Settings').dispatch('click');
+    await settingsUp(s);
     s.shell.destroy();
     expect(s.director.resume).not.toHaveBeenCalled();
+  });
+
+  it('SettingsPanel is not a static import of the shell (it loads on the click)', () => {
+    const src = readFileSync(new URL('./shell.ts', import.meta.url), 'utf8');
+    expect(src).not.toMatch(/^import\s+(?!type\b)[^;]*from\s+'\.\/ui\/SettingsPanel'/m);
+  });
+
+  it('Resume before the Settings code arrives opens nothing', async () => {
+    const s = setup();
+    s.btn('Menu').dispatch('click');
+    s.btn('Settings').dispatch('click');
+    s.btn('Resume').dispatch('click');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(s.parent.all().some((e) => e.attrs.role === 'dialog')).toBe(false);
+    expect(s.director.resume).toHaveBeenCalledTimes(1);
+  });
+
+  it('a double click on Settings opens one panel', async () => {
+    const s = setup();
+    s.btn('Menu').dispatch('click');
+    const settings = s.btn('Settings');
+    settings.dispatch('click');
+    settings.dispatch('click');
+    await settingsUp(s);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(s.parent.all().filter((e) => e.attrs.role === 'dialog' && e.attrs['aria-labelledby'] !== 'pause-title')).toHaveLength(1);
+  });
+
+  it('an import error leaves the menu usable and focus on the Settings button', async () => {
+    vi.resetModules();
+    vi.doMock('./ui/SettingsPanel', () => {
+      throw new Error('chunk failed');
+    });
+    const { createShell: fresh } = await import('./shell');
+    const s = setup({ create: fresh });
+    s.btn('Menu').dispatch('click');
+    const pause = () => s.parent.all().find((e) => e.attrs['aria-labelledby'] === 'pause-title');
+    const settings = s.btn('Settings');
+    settings.focus();
+    settings.dispatch('click');
+    await vi.waitFor(() => expect(pause()?.attrs.inert).toBeUndefined());
+    expect(s.doc.activeElement).toBe(settings);
+    expect(s.director.resume).not.toHaveBeenCalled();
+    s.btn('Settings').dispatch('click');
+    vi.doUnmock('./ui/SettingsPanel');
+    vi.resetModules();
   });
 });
 
