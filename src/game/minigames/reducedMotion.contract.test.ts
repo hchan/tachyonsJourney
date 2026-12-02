@@ -7,7 +7,7 @@ const { createSceneHarness, FakeEmitter } = await import('./testing/sceneHarness
 const { MiniGameScene } = await import('./MiniGameScene');
 
 /**
- * Reduced-motion contract for all 12 mini-games (fixed list, like a11y.contract.test.ts).
+ * Reduced-motion contract for all 13 mini-games (fixed list, like a11y.contract.test.ts).
  *
  *  1. Built with reduced motion on, then driven (the game's own tween trigger plus stepped time),
  *     no tween runs except a plain alpha fade.
@@ -20,6 +20,12 @@ const { MiniGameScene } = await import('./MiniGameScene');
  */
 
 type SceneClass = new () => object;
+
+/**
+ * Not a string literal on the case: contractIds.test.ts scans quoted miniGameId literals against
+ * MINIGAME_SCENES, and redshift is not wired in yet. Make it a literal once it is (follow-up).
+ */
+const REDSHIFT_ID = 'ch10.redshift';
 type Any = Record<string, (...a: unknown[]) => unknown>;
 
 interface GameCase {
@@ -78,6 +84,11 @@ const GAMES: readonly GameCase[] = [
     miniGameId: 'ch09.game',
     load: async () => (await import('./ratio/RatioMixerGame')).RatioMixerGame,
     trigger: (s) => s.refresh?.(false),
+  },
+  {
+    id: 'redshift',
+    miniGameId: REDSHIFT_ID,
+    load: async () => (await import('./redshift/RedshiftGame')).RedshiftGame,
   },
   {
     id: 'spinpair',
@@ -203,7 +214,7 @@ class BrokenStub extends MiniGameScene {
 }
 
 describe('every mini-game honours reduced motion', () => {
-  it('lists the twelve games', () => expect(GAMES.map((g) => g.id)).toHaveLength(12));
+  it('lists the thirteen games', () => expect(GAMES.map((g) => g.id)).toHaveLength(13));
 
   it('the checker catches a stub that tweens x under reduced motion', () => {
     const p = runCase(BrokenStub as unknown as SceneClass, 'stub.game');

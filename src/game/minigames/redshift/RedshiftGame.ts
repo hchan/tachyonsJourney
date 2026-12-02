@@ -98,6 +98,7 @@ export class RedshiftGame extends MiniGameScene {
     });
     this.say(INTRO);
     this.refresh();
+    this.cards[0]?.focus();
   }
 
   /** A 3-card round when gentle, 4 otherwise; never starts already solved. */

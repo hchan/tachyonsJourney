@@ -18,6 +18,7 @@ export const TEXT_SCALE_FILES = [
   'kitchen/StarKitchenGame.ts',
   'barcode/StarBarcodeGame.ts',
   'fossils/FossilLayersGame.ts',
+  'redshift/RedshiftGame.ts',
 ];
 
 describe('mini-game text follows Text size', () => {
