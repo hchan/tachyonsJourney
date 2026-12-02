@@ -553,3 +553,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The reduced-motion doc now lists every scene that reacts to a live change, and a test keeps it complete. (T-0788)
 - A save that cannot be read is now copied to a backup key before a new save replaces it, so a corrupt byte or downgrade no longer erases progress for good. (T-0790)
 - Director tests now pin skipped mini-games, exit mid-replay, stale replay callbacks, pause before replay and an out-of-range saved step. (T-0791)
+- Every chapter's mini-game hints are now tested to be non-blank, different from the how-to-play text, carry a try-again cue and stay within 30 words. (T-0794)
