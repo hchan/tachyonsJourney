@@ -556,3 +556,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Every chapter's mini-game hints are now tested to be non-blank, different from the how-to-play text, carry a try-again cue and stay within 30 words. (T-0794)
 - A new test walks every story, facts and fate-choice step of every chapter with only Tab, Enter and Space, so a step that needs a mouse now fails the build. (T-0795)
 - Developers reading docs/UI-SCALE.md now see that main.ts already calls uiRootFor and how Text size (TEXT_SCALE) sets the root font size. (T-0796)
+- Developer note in memoryRenderer.ts explains why ThreeHost.test.ts keeps its own renderer fake. (T-0799)

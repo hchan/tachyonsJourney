@@ -7,6 +7,8 @@ import type { CanvasLike, HostView, Rect, RendererLike } from '../ThreeHost';
 // frees it (counts down). It does NOT model: render targets, programs or shader compiles,
 // context loss, uploads of resources not reachable from a Mesh, Points or Line, or any real
 // GPU memory.
+// ThreeHost.test.ts keeps its own RecordingRenderer and resizable TestView on purpose: it needs
+// canvas listeners, context loss and recorded sizes, which this shared fake does not model.
 export class MemoryRenderer implements RendererLike {
   readonly domElement: CanvasLike = {
     style: {
