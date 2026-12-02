@@ -116,6 +116,8 @@ Read this as "what the planner believes", not legal advice. **VERIFY** each row 
 | ComfyUI                                                            | optional concept UI | Yes                                                                                  | GPL-3.0 (tool licence; does not cover outputs)                                                                                                                                                                                                                                 | Optional for the owner's own exploring; jobs use plain Python scripts for reproducibility                                                                                                                |
 | PyTorch, diffusers, transformers, accelerate                       | runtime             | -                                                                                    | BSD-style / Apache-2.0                                                                                                                                                                                                                                                         | Used                                                                                                                                                                                                     |
 
+**rembg's default model is `bria-rmbg` (paid licence for commercial use). Always name `u2net`. Run TripoSR with `--no-remove-bg`.** Measured 2026-12-01: rembg 2.0.88 does default to `bria-rmbg`, and TripoSR's `run.py` calls `rembg.new_session()` with no model name. The `u2net` weights run on the CPU here and are the cutout model in use (section 13).
+
 Every manifest pins each model by Hugging Face repo id and commit hash, so a later licence change on the card can be compared with the version actually used.
 
 ## 6. Job flow and secrets
@@ -181,11 +183,11 @@ To switch off: remove the `local.json` file in `tools/gpu` and the ssh alias, an
 - Z-Image-Turbo and FLUX.2 klein 4B: Apache-2.0 per the Hugging Face card tags (2026-11-30); read each repo's LICENSE file and record the commit hash. 8 GB RTX 4060 feasibility is unmeasured (cards say about 16 GB and about 13 GB); measured numbers go into T-0110 or T-0119.
 - rembg `isnet-general-use` weights: no licence stated on the source repo; DIS5K dataset terms not read. Use `birefnet-general` unless cleared. BiRefNet's LICENSE file is not yet read.
 - TripoSR's README does not name a background remover; confirm the pinned `run.py` never calls rembg's default `bria-rmbg`, and pass the cutout model explicitly (`--no-remove-bg`).
-- Whether TripoSR's default pipeline calls a non-commercial background remover in its current version.
-- VRAM figures: TripoSR and SF3D about 6 GB, SDXL fits 8 GB with offload, FLUX schnell only quantised. Measured numbers go into T-0110 or T-0119.
+- Whether TripoSR's default pipeline calls a non-commercial background remover in its current version. Answered 2026-12-01: yes, `run.py` calls `rembg.new_session()` with no name, which defaults to `bria-rmbg`. Use `--no-remove-bg` (section 13).
+- VRAM figures: TripoSR and SF3D about 6 GB, SDXL fits 8 GB with offload, FLUX schnell only quantised. Measured 2026-12-01 for SDXL and TripoSR (section 13); SF3D and FLUX are not measured.
 - Whether TripoSR's texture-bake option exists in the pinned version; if not, Blender bakes vertex colours.
-- Whether Blender Cycles (and Eevee, which needs EGL) render on the GPU inside WSL.
-- Only if the optional sibling job-server path is ever used: whether that server accepts this repo's jobs, its spec format, file transfer (`--with`-style uploads), result retention, and any night-only window for bulk art jobs.
+- Whether Blender Cycles (and Eevee, which needs EGL) render on the GPU inside WSL. Answered 2026-12-01: Cycles uses the GPU (CUDA) when `/usr/lib/wsl/lib` is on `LD_LIBRARY_PATH`; Eevee was not tested.
+- Not applicable (2026-12-01: the PC is reached directly, section 13). Only if the optional sibling job-server path is ever used: whether that server accepts this repo's jobs, its spec format, file transfer (`--with`-style uploads), result retention, and any night-only window for bulk art jobs.
 - Copyright in AI-assisted art: in some places (the US, by Copyright Office guidance) purely AI-generated material is not protected and human selection and editing matter; the UK and EU treat it differently and the rules are under review. The owner should know his protection over these files may be thin. Not legal advice.
 - Disclosure law: the EU AI Act's transparency duties (from August 2026) are aimed mainly at deepfakes and generated text on public-interest matters; game art is probably outside them, but we disclose anyway. **VERIFY**.
 - Personality rights: the Einstein name and likeness are commercially licensed by his estate. A generic stylised scientist avoids the question; naming Einstein in story text is a separate question for the owner.
@@ -195,9 +197,9 @@ To switch off: remove the `local.json` file in `tools/gpu` and the ssh alias, an
 
 | Ticket | What                                                                                                | Status                              |
 | ------ | --------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| T-0110 | Read-only PC recon (originally through a sibling job server; the direct transport may supersede it) | blocked                             |
-| T-0111 | Owner installs the stack (section 9)                                                                | blocked (owner at the PC)           |
-| T-0112 | Style bible, asset list, `art-director` agent                                                       | draft (owner approves the style)    |
+| T-0110 | Read-only PC recon (originally through a sibling job server; the direct transport superseded it)    | results recorded 2026-12-01         |
+| T-0111 | Owner installs the stack (section 9)                                                                | results recorded; steps 3, 11, 12 open |
+| T-0112 | Style bible, asset list, `art-director` agent                                                       | done                                |
 | T-0113 | GLB budget check (replaced by T-0165, `tools/ci/glb-budget.ts`)                                     | dropped                             |
 | T-0114 | Provenance manifest check                                                                           | done (`tools/ci/art-provenance.ts`) |
 | T-0115 | PC secrets scan                                                                                     | done (`tools/ci/pc-secrets.ts`)     |
@@ -219,3 +221,39 @@ Not ticketed yet: wiring the face sheets onto procedural bodies, and using `ArtS
 - Each model is pinned by a hex revision (`id:revision`); a moving name such as `main` is refused. Seeds default to `[1]`.
 - Every input is hashed with sha256. The spec carries a generated `job.json` (stage, prompt, seeds, model pins, input hashes) plus the inputs under `in/`, and runs `python3 stages/<stage>.py --job job.json` (the stage scripts are `(planned)`, T-0117 and T-0118). Inputs are UTF-8 text for now.
 - CLI: `node tools/ci/art-job.ts --stage concept --prompt "..." --model sdxl-base-1.0:<revision> --seed 7 --dry-run` prints the job id and spec. `--dry-run` never reads the GPU config or opens a transport. Without it the job goes through `submit` to the alias `<gpu-host-alias>` from the GPU config; output is redacted. Tests use only `transport-mock.ts`.
+
+## 13. Install results (2026-12-01)
+
+The owner approved a remote install on 2026-12-01. Most of the stack had been set up earlier that day; it was checked and Blender was upgraded. No art was generated. Per-step detail with versions: `tickets/T-0111-gpu-install.md`; the recon facts: `tickets/T-0110-gpu-recon.md`. The art folder is `~/tj-art` on the PC (alias `<gpu-host-alias>`), not in this repo.
+
+> **rembg's default model is `bria-rmbg` (paid licence for commercial use). Always name `u2net`. Run TripoSR with `--no-remove-bg`.**
+
+### Measured
+
+- Machine: RTX 4060 with 8188 MiB VRAM (7956 MiB free idle), 27 GiB RAM, 12 CPUs, 589 GB free disk.
+- Stack: torch 2.14.1+cu126, diffusers 0.35.2, transformers 4.57.6, rembg 2.0.88 (u2net), TripoSR at commit `107cefdc244c39106fa830359024f6a2f1c78871`, Blender 5.2.5 LTS.
+- SDXL 1024 px fp16: peak 5333 MiB allocated, 7482 MiB reserved (from the earlier smoke logs).
+- TripoSR at resolution 256: peak 2378 MiB allocated, 3016 MiB reserved; model load 54 s, mesh 10 s.
+- rembg on the CPU: 1.8 s per 1024 px image, warm cache.
+- Both models fit in 8 GB, one at a time. Run them one after another under the GPU-lane lock, never together.
+
+### Degraded
+
+1. torchmcubes has no CUDA build (system CUDA 12.0 toolkit against torch cu126). A scikit-image CPU shim stands in; the cost is about 10 s per mesh.
+2. onnxruntime-gpu 1.32.0 cannot load its CUDA provider (it wants CUDA 13 libraries; the venv has CUDA 12 ones), so rembg runs on the CPU.
+3. Blender Cycles sees the GPU only with `/usr/lib/wsl/lib` on `LD_LIBRARY_PATH`; use the wrapper `bin/blender` in the art folder.
+4. Node on the PC is 18.19.1, below the 22 that gltf-transform and gltfpack need.
+
+### Disk use
+
+The art folder is 18 GB: venv 7.7 GB, Hugging Face cache 8.1 GB, Blender 1.2 GB, u2net 168 MB, TripoSR 71 MB. Free space stayed at 589 GB.
+
+### Owner steps still open
+
+1. Optional, GPU marching cubes: install `cuda-toolkit-12-6` from NVIDIA's WSL-Ubuntu repo (not Ubuntu's `nvidia-cuda-toolkit`), rebuild torchmcubes in the venv and delete the shim.
+2. Node 22 or newer in WSL (NodeSource repo, or a user-local tarball under the art folder).
+3. Optional: `.wslconfig` `memory=` on the Windows side, only if FLUX offload is used later.
+4. Decide whether to keep the earlier session's smoke outputs (an acorn image, its cutout and a mesh).
+5. T-0111 steps 3, 11 and 12 stay open. No Hugging Face token or licence acceptance is needed.
+
+Follow-ups filed: onnxruntime-gpu for CUDA 12 in the venv; torchmcubes with GPU.
