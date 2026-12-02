@@ -545,3 +545,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The panel accessibility contract now covers every dialog (ConfirmDialog and PauseMenu included) and the accessibility doc lists no known gaps. (T-0783)
 - The Big Bang now calms its flash and particles if reduced motion is switched on while it plays. (T-0785)
 - The title screen stops its pulsing heading at once when Less motion is turned on from Settings. (T-0786)
+- The ending backdrop stops drifting as soon as reduced motion is switched on, without leaving the screen. (T-0787)
