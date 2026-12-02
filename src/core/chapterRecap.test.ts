@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import type { Chapter, FactCard, FactTag, StepRef } from '../story/types';
+import { chapterRecap } from './chapterRecap';
+
+const fact = (id: string, tag: FactTag = 'established'): FactCard => ({
+  id,
+  title: `Title ${id}`,
+  body: `Body ${id}`,
+  tag,
+});
+
+function make(over: Partial<Chapter> & { steps?: readonly StepRef[] }): Chapter {
+  return {
+    id: 'ch01-she-said-yes',
+    title: 'Made up',
+    status: 'draft',
+    era: 'x',
+    scienceTopics: [],
+    steps: [],
+    beats: [],
+    facts: [fact('a'), fact('b', 'best-idea'), fact('c', 'what-if'), fact('d')],
+    miniGame: { id: 'm', family: 'placeholder', mission: '', howToPlay: '', hint: '' },
+    ...over,
+  };
+}
+
+describe('chapterRecap', () => {
+  it('follows step order and heading/title', () => {
+    const r = chapterRecap(
+      make({
+        steps: [
+          { kind: 'facts', factIds: ['c'] },
+          { kind: 'story', beatId: 'x' },
+          { kind: 'facts', factIds: ['a'] },
+        ],
+      }),
+    );
+    expect(r?.heading).toBe('What did we learn?');
+    expect(r?.chapterTitle).toBe('Made up');
+    expect(r?.items.map((i) => i.factId)).toEqual(['c', 'a']);
+  });
+
+  it('has no repeats', () => {
+    const r = chapterRecap(
+      make({
+        steps: [
+          { kind: 'facts', factIds: ['a', 'a'] },
+          { kind: 'facts', factIds: ['a', 'b'] },
+        ],
+      }),
+    );
+    expect(r?.items.map((i) => i.factId)).toEqual(['a', 'b']);
+  });
+
+  it('caps at 3', () => {
+    const r = chapterRecap(make({ steps: [{ kind: 'facts', factIds: ['a', 'b', 'c', 'd'] }] }));
+    expect(r?.items).toHaveLength(3);
+  });
+
+  it('falls back to chapter.facts', () => {
+    const r = chapterRecap(make({ steps: [{ kind: 'story', beatId: 'x' }] }));
+    expect(r?.items.map((i) => i.factId)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('is null for a placeholder or no facts', () => {
+    expect(chapterRecap(make({ status: 'placeholder' }))).toBeNull();
+    expect(chapterRecap(make({ facts: [] }))).toBeNull();
+  });
+
+  it('keeps every tag and title', () => {
+    const r = chapterRecap(make({ steps: [{ kind: 'facts', factIds: ['a', 'b', 'c'] }] }));
+    expect(r?.items).toEqual([
+      { factId: 'a', title: 'Title a', tag: 'established' },
+      { factId: 'b', title: 'Title b', tag: 'best-idea' },
+      { factId: 'c', title: 'Title c', tag: 'what-if' },
+    ]);
+  });
+});
