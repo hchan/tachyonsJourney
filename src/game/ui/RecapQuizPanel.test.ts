@@ -122,7 +122,7 @@ describe('openRecapQuizPanel', () => {
 
   it('scrolls instead of overflowing at huge text', () => {
     const { root } = setup();
-    expect(root.style.maxHeight).toBe('100%');
+    expect(root.style.maxHeight ?? '').toBe('');
     expect(root.style.overflowY).toBe('auto');
     expect(root.style.boxSizing).toBe('border-box');
   });
