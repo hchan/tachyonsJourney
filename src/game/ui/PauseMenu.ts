@@ -168,6 +168,8 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
     const fb = opts.feedback;
     if (feedbackPanel || !fb) return;
     const cur = fb.current();
+    inert = true;
+    applyInert();
     feedbackPanel = openFeedbackPanel(doc, host, {
       store: fb.store,
       chapterId: cur.chapterId,
@@ -175,6 +177,8 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
       chapterIds: fb.chapterIds,
       onClose: () => {
         feedbackPanel = null;
+        inert = false;
+        applyInert();
       },
     });
   };

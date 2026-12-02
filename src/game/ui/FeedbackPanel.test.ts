@@ -102,7 +102,10 @@ describe('openFeedbackPanel', () => {
     expect(root.attrs['aria-modal']).toBe('true');
     for (const f of FEEDBACK_TEXT.faces) expect(btn(f).tag).toBe('button');
     btn(FEEDBACK_TEXT.confusing);
-    expect(root.textContent).toContain('F');
+    const out = root.all().find((e) => e.tag === 'output');
+    expect(out?.own).toBe('F');
+    expect(out?.attrs['aria-label']).toBeUndefined();
+    expect(out?.attrs['aria-labelledby']).toBeTruthy();
     expect(doc.activeElement).toBe(btn(FEEDBACK_TEXT.faces[0]));
   });
 
@@ -112,6 +115,28 @@ describe('openFeedbackPanel', () => {
     expect(loadFeedback(store)).toEqual([{ kind: 'rating', chapterId: 'a', value: 3 }]);
     expect(btn('Fun').attrs['aria-pressed']).toBe('true');
     expect(root.textContent).toContain('F0' + (27).toString(36).toUpperCase());
+  });
+
+  it('opens with the saved rating pressed', () => {
+    const first = setup();
+    first.btn('Okay').dispatch('click');
+    const doc = first.doc;
+    const again = openFeedbackPanel(doc as unknown as Document, first.host as unknown as HTMLElement, {
+      store: first.store,
+      chapterId: 'a',
+      stepIndex: 0,
+      chapterIds: ['a', 'b'],
+      onClose() {},
+    }).root as unknown as FakeEl;
+    const faces = again.all().filter((e) => e.tag === 'button' && FEEDBACK_TEXT.faces.includes(e.own as never));
+    expect(faces.map((f) => f.attrs['aria-pressed'])).toEqual(['false', 'true', 'false']);
+  });
+
+  it('a second "confusing" press adds no note', () => {
+    const { store, btn } = setup();
+    btn(FEEDBACK_TEXT.confusing).dispatch('click');
+    btn(FEEDBACK_TEXT.confusing).dispatch('click');
+    expect(loadFeedback(store)).toHaveLength(1);
   });
 
   it('"This was confusing" records the step', () => {
