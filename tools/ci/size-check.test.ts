@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -21,7 +21,9 @@ after(() => {
   for (const d of made) rmSync(d, { recursive: true, force: true });
 });
 const run = (dist: string) =>
-  spawnSync(process.execPath, [join(import.meta.dirname, 'size-check.ts'), dist], { encoding: 'utf8' });
+  spawnSync(process.execPath, [join(import.meta.dirname, 'size-check.ts'), dist], {
+    encoding: 'utf8',
+  });
 
 describe('size-check', () => {
   it('classifies chunks', () => {
@@ -52,7 +54,9 @@ describe('size-check', () => {
   });
 
   it('passes a dist under budget and prints a table', () => {
-    const r = run(fakeDist({ 'index-a.js': Buffer.from('x'.repeat(1000)), 'DodgeGame-a.js': Buffer.from('y') }));
+    const r = run(
+      fakeDist({ 'index-a.js': Buffer.from('x'.repeat(1000)), 'DodgeGame-a.js': Buffer.from('y') }),
+    );
     assert.equal(r.status, 0);
     assert.match(r.stdout, /index-a\.js/);
   });
@@ -70,5 +74,19 @@ describe('size-check', () => {
     const dist = mkdtempSync(join(base, 'size-check-'));
     made.push(dist);
     assert.equal(run(dist).status, 2);
+  });
+});
+
+describe('vite story group (T-0612)', () => {
+  const src = readFileSync(join(import.meta.dirname, '..', '..', 'vite.config.ts'), 'utf8');
+  const m = /name: 'story',\s*test: (\/.*\/),/.exec(src);
+  it('keeps panel-only data out of the startup story chunk', () => {
+    assert.ok(m, 'story group found');
+    const re = new RegExp((m[1] ?? '').slice(1, -1));
+    assert.ok(re.test('/x/src/story/winLines.ts'));
+    assert.ok(re.test('/x/src/story/chapters/ch01-she-said-yes.ts'));
+    for (const f of ['glossary', 'discoveries', 'cosmicCalendar']) {
+      assert.ok(!re.test(`/x/src/story/${f}.ts`), f);
+    }
   });
 });

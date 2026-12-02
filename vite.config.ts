@@ -17,7 +17,12 @@ export default defineConfig({
             { name: 'three', test: /node_modules[\\/]three[\\/](?!examples[\\/]jsm[\\/])/ },
             { name: 'three-extras', test: /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]/ },
             // T-0552: story data in its own startup chunk, so it no longer inflates the entry chunk.
-            { name: 'story', test: /[\\/]src[\\/]story[\\/]/ },
+            // T-0612: panel-only data (glossary, discoveries, cosmicCalendar) is excluded so it
+            // stays in the lazy panel chunks.
+            {
+              name: 'story',
+              test: /[\\/]src[\\/]story[\\/](?!(?:glossary|discoveries|cosmicCalendar)\.ts)/,
+            },
           ],
         },
       },
