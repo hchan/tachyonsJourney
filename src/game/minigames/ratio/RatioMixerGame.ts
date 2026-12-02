@@ -8,6 +8,7 @@ import {
   judge,
   lean,
   MAX_TOKENS,
+  ROUNDS,
   type EinsteinMood,
   type Mix,
 } from '../../../core/ratio';
@@ -54,6 +55,8 @@ function isButton(el: unknown): boolean {
  */
 export class RatioMixerGame extends MiniGameScene {
   private mix: Mix = { matter: 0, energy: 0 };
+  /** Index into ROUNDS: round 1 is 2 : 5, round 2 is 4 : 10. */
+  private round = 0;
   private gfx: Phaser.GameObjects.Graphics | null = null;
   /** Currently drawn lean (-1..1), tweened unless reduced motion. */
   private shown = { lean: 0 };
@@ -76,6 +79,7 @@ export class RatioMixerGame extends MiniGameScene {
   override init(data?: Partial<MiniGameSceneData>): void {
     super.init({ init: data?.init ?? STANDALONE_INIT, onFinish: data?.onFinish });
     this.mix = { matter: 0, energy: 0 };
+    this.round = 0;
     this.shown = { lean: 0 };
     this.panelOpen = false;
     this.mood = null;
@@ -116,9 +120,19 @@ export class RatioMixerGame extends MiniGameScene {
     this.panelOpen = false;
     this.mood = null;
     if (this.controls) this.controls.hidden = false;
-    this.say(this.miniInit.spec.howToPlay);
+    this.say(this.round > 0 ? this.roundPrompt() : this.miniInit.spec.howToPlay);
     this.refresh(false);
     this.firstControl?.focus();
+  }
+
+  /** The round-2 prompt, shown after the first balance and again after a retry. */
+  private roundPrompt(afterWin = false): string {
+    const t = this.target();
+    return `${afterWin ? 'Now try' : 'Try'} ${t.matter} dark matter and ${t.energy} dark energy.`;
+  }
+
+  private target(): Mix {
+    return ROUNDS[this.round] ?? ROUNDS[0]!;
   }
 
   private change(kind: keyof Mix, delta: number): void {
@@ -129,20 +143,32 @@ export class RatioMixerGame extends MiniGameScene {
 
   private check(): void {
     if (this.isFinished || this.panelOpen) return;
-    const verdict = judge(this.mix, this.miniInit.difficulty);
+    const verdict = judge(this.mix, this.miniInit.difficulty, this.target());
+    if (verdict === 'balanced' && this.round < ROUNDS.length - 1) {
+      // Round 1 is not the win: the same balance again at a bigger size comes next.
+      this.round += 1;
+      this.mix = { matter: 0, energy: 0 };
+      this.mood = null;
+      this.refresh(false);
+      const t = this.target();
+      this.say(
+        `It balances! Now try again with ${t.matter} dark matter and ${t.energy} dark energy.`,
+      );
+      return;
+    }
     if (verdict === 'balanced') {
       this.say(
-        'It balances! In this game, 2 dark matter to 5 dark energy keeps the pull and the push even.',
+        'Twice as much of each still balances in this game. In real space, the push of dark energy is winning.',
       );
       this.win();
       this.setDisabled(true);
       return;
     }
     if (verdict === 'empty') {
-      this.say(hintFor(verdict));
+      this.say(hintFor(verdict, this.target()));
       return;
     }
-    this.say(hintFor(verdict));
+    this.say(hintFor(verdict, this.target()));
     if (this.controls) this.controls.hidden = true;
     this.panelOpen = true;
     this.missed();
@@ -158,7 +184,7 @@ export class RatioMixerGame extends MiniGameScene {
   /** Redraw the mini-universe and counts. Tweens the lean unless reduced motion. */
   private refresh(immediate: boolean): void {
     if (this.counts) {
-      this.counts.textContent = `Pull: ${this.mix.matter}. Push: ${this.mix.energy}. (Up to ${MAX_TOKENS} each.)`;
+      this.counts.textContent = `Pull: ${this.mix.matter}. Push: ${this.mix.energy}. (Up to ${MAX_TOKENS} each.) Round ${this.round + 1} of ${ROUNDS.length}.`;
     }
     this.updateMood();
     const target = lean(this.mix);
@@ -179,7 +205,7 @@ export class RatioMixerGame extends MiniGameScene {
 
   /** Posts Einstein's line only when his mood changes, not every frame. */
   private updateMood(): void {
-    const mood = einsteinMood(this.mix, this.miniInit.difficulty);
+    const mood = einsteinMood(this.mix, this.miniInit.difficulty, this.target());
     if (mood === this.mood) return;
     const first = this.mood === null;
     this.mood = mood;
@@ -218,7 +244,7 @@ export class RatioMixerGame extends MiniGameScene {
     if (!g) return;
     const l = this.shown.lean;
     const radius = BASE_RADIUS * (1 - 0.4 * l);
-    const balanced = judge(this.mix, this.miniInit.difficulty) === 'balanced';
+    const balanced = judge(this.mix, this.miniInit.difficulty, this.target()) === 'balanced';
     g.clear();
     this.drawFace(g);
     g.lineStyle(4, 0x6688aa, 0.6);

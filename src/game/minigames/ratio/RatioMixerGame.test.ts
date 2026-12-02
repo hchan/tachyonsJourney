@@ -139,15 +139,44 @@ describe('RatioMixerGame', () => {
     );
   });
 
-  it('says a short win line when the mix balances', () => {
+  const press = (key: string, n: number) => {
+    for (let i = 0; i < n; i++) h.scene.input.keyboard?.emit(key);
+  };
+
+  it('does not win on the first balance, and moves to round 2', () => {
     start();
-    const say = vi.spyOn(h.scene as unknown as { say(t: string): void }, 'say');
-    for (let i = 0; i < 2; i++) h.scene.input.keyboard?.emit('keydown-M');
-    for (let i = 0; i < 5; i++) h.scene.input.keyboard?.emit('keydown-E');
-    h.scene.input.keyboard?.emit('keydown-ENTER');
-    expect(say).toHaveBeenCalledWith(
-      'It balances! In this game, 2 dark matter to 5 dark energy keeps the pull and the push even.',
+    press('keydown-M', 2);
+    press('keydown-E', 5);
+    press('keydown-ENTER', 1);
+    expect(h.results).toHaveLength(0);
+    expect(h.scene['mix']).toEqual({ matter: 0, energy: 0 });
+    expect((h.scene['counts'] as unknown as { textContent: string }).textContent).toMatch(
+      /Round 2 of 2/,
     );
+  });
+
+  it('wins on 4:10 in round 2 and says the scaling line; 2:5 again is a miss', () => {
+    start();
+    press('keydown-M', 2);
+    press('keydown-E', 5);
+    press('keydown-ENTER', 1);
+    const say = vi.spyOn(h.scene as unknown as { say(t: string): void }, 'say');
+    press('keydown-M', 2);
+    press('keydown-E', 5);
+    press('keydown-ENTER', 1);
+    expect(h.results).toHaveLength(0);
+    expect(h.panelButton('Try again')?.hidden).toBe(false);
+    h.click(h.panelButton('Try again'));
+    expect((h.scene['msg'] as unknown as { textContent: string }).textContent).toBe(
+      'Try 4 dark matter and 10 dark energy.',
+    );
+    press('keydown-M', 4);
+    press('keydown-E', 10);
+    press('keydown-ENTER', 1);
+    expect(say).toHaveBeenCalledWith(
+      'Twice as much of each still balances in this game. In real space, the push of dark energy is winning.',
+    );
+    expect(h.results.at(-1)?.outcome).toBe('won');
   });
 
   it('uses the same mission and howToPlay as the ch09 story', () => {

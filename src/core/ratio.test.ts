@@ -8,6 +8,7 @@ import {
   isBalanced,
   judge,
   lean,
+  ROUNDS,
 } from './ratio';
 
 describe('ratio judge', () => {
@@ -62,6 +63,31 @@ describe('ratio judge', () => {
     expect(lean({ matter: 5, energy: 5 })).toBe(1);
     expect(lean({ matter: 1, energy: 10 })).toBeLessThan(0);
     expect(lean({ matter: 0, energy: 0 })).toBe(0);
+  });
+});
+
+describe('ratio rounds', () => {
+  const round2 = ROUNDS[1]!;
+  it('has rounds 2:5 then 4:10', () => {
+    expect(ROUNDS).toEqual([
+      { matter: 2, energy: 5 },
+      { matter: 4, energy: 10 },
+    ]);
+  });
+  it('4:10 is balanced in round 2 and 2:5 is not', () => {
+    expect(judge({ matter: 4, energy: 10 }, 'normal', round2)).toBe('balanced');
+    expect(judge({ matter: 2, energy: 5 }, 'normal', round2)).toBe('too-small');
+    expect(judge({ matter: 2, energy: 5 }, 'gentle', round2)).toBe('too-small');
+    expect(isBalanced({ matter: 2, energy: 5 }, 'normal', round2)).toBe(false);
+  });
+  it('round 2 still rejects a wrong ratio and round 1 is unchanged', () => {
+    expect(judge({ matter: 10, energy: 10 }, 'normal', round2)).toBe('too-much-matter');
+    expect(judge({ matter: 4, energy: 10 }, 'normal', ROUNDS[0])).toBe('balanced');
+    expect(hintFor('too-small', round2)).toBe(
+      'The balance is right, but this round needs bigger amounts. Try at least 4 dark matter and 10 dark energy.',
+    );
+    expect(judge({ matter: 6, energy: 15 }, 'normal', round2)).toBe('balanced');
+    expect(einsteinMood({ matter: 2, energy: 5 }, 'normal', round2)).not.toBe('content');
   });
 });
 
