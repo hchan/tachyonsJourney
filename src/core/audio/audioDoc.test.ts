@@ -13,7 +13,8 @@ describe('docs/AUDIO.md harmonics section', () => {
     expect(doc).toContain('HARMONIC_CEILING_HZ');
     expect(doc).toContain(`${HARMONIC_CEILING_HZ} Hz`);
   });
-  it('marks scene emission of string notes as planned', () => {
-    expect(doc).toMatch(/string.note[^\n]*\(planned\)/i);
+  it('says StringGame plays the string notes and not that no scene does', () => {
+    expect(doc).toMatch(/string.note[^\n]*StringGame|StringGame[^\n]*string.note/i);
+    expect(doc).not.toContain('No scene emits');
   });
 });

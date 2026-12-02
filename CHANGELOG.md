@@ -582,3 +582,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a local-only feedback store for chapter ratings and confusing-step notes, with a short copyable export code. (T-0828)
 - The Redshift Ruler hints now say a redder line usually, not always, means a galaxy is further away. (T-0749)
 - Housekeeping closed seven tickets whose goals were already met or replaced. (T-0831)
+- The audio docs now say the string mini-game plays a rising note at each bead, restarting from the first note on retry. (T-0830)
