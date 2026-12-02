@@ -1,7 +1,7 @@
 # Asset pipeline: from a finished GLB to a model in the game
 
 Scope: the Mac side of the AI art pipeline. It covers what checks, imports and loads a 3D model once the GPU PC has produced it. Source: `tools/ci/glb-budget.ts`, `glb-read.ts`, `art-provenance.ts`, `asset-licences.ts`, `asset-manifest.ts`, `art-import.ts`, `src/three/assets/*` (T-0165 to T-0169, T-0172). Status: exists.
-The PC side (concept, cutout, image to 3D, Blender cleanup, optimise, sprite bake) is described in [GPU-ART.md](GPU-ART.md) and does not exist yet `(planned)`.
+The PC side (concept, cutout, image to 3D, Blender cleanup, optimise, sprite bake) is described in [GPU-ART.md](GPU-ART.md). The stage scripts exist in `tools/gpu/stages/` but have not run on the PC yet.
 The transport that carries jobs is in [GPU-TRANSPORT.md](GPU-TRANSPORT.md).
 
 No host, IP, user name, key or token appears here. The PC is always reached through the ssh alias `<gpu-host-alias>` held in the gitignored `local.json` file in `tools/gpu`.
@@ -10,11 +10,11 @@ No host, IP, user name, key or token appears here. The PC is always reached thro
 
 ```
 PC (WSL, RTX 4060)                                Mac (this repo)
-  concept -> cutout -> image to 3D (planned)
+  concept -> cutout -> image to 3D (scripts exist, not run on the PC)
   Blender cleanup.py: normals, decimate,
-    recentre, one material, GLB (planned)
+    recentre, one material, GLB (scripts exist, not run on the PC)
   gltfpack or gltf-transform via npx: meshopt,
-    texture resize (planned; not repo dependencies)
+    texture resize (planned; not repo dependencies, not run)
         |  fetched with tools/gpu/cli.ts
         v
   ~/.scratch/tj-art/<job-id>/ (never committed)
@@ -74,9 +74,9 @@ node tools/ci/art-import.ts <file.glb> <provenance.json> [--root <repoRoot>]
 - No stage creates an `ArtSlot` yet. (planned: first use with the T-0119 acorn)
 - Tests assert that `renderer.info.memory` returns to its earlier value in the loaded, failed, late-after-shutdown and empty-catalog cases, as `CLAUDE.md` requires.
 
-## 7. Not built yet (planned)
+## 7. Not built or not run yet
 
-- The PC stage scripts: concept, cutout, image to 3D, `cleanup.py`, optimise, sprite bake (T-0117, T-0118).
+- Real runs of the PC stage scripts (`concept.py`, `cutout.py`, `mesh.py`, `cleanup.py`, `sprites.py` and the two Blender scripts in `tools/gpu/stages/`): they exist with unit tests but have not run on the PC `(planned)`. The optimise step (gltfpack or gltf-transform) is not built `(planned)`.
 - Importing sprite atlases, and a sprite budget check.
 - Calling `glb-budget.ts` over the models folder from `gate`.
 - The smoke asset, the acorn (T-0119), which needs the owner at the PC.

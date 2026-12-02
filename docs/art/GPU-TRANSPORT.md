@@ -203,7 +203,7 @@ Create the gitignored `local.json` file in `tools/gpu` as in section 2, with mod
 
 - `package.json` script aliases for the three verbs `(planned)`.
 - Real runs of the stage scripts. `concept`, `cutout`, `mesh`, `cleanup` and `sprites` exist in `tools/gpu/stages/`, with unit tests for their job plumbing. The two Blender scripts (`blender_cleanup.py`, `blender_sprites.py`) have never been run against a real Blender, and no stage has yet run on the PC.
-- A job-spec builder for art stages with model revisions and seeds (T-0116) `(planned)`. Today the caller writes the spec JSON by hand.
+- The job-spec builder for art stages exists: `tools/ci/art-job.ts` (T-0491) takes a stage, inputs, a prompt, seeds and pinned models from an allow-list and writes them into `job.json`. It has not yet driven a real run on the PC.
 - Provenance manifests and the budget check exist on the Mac side (`tools/ci/art-provenance.ts`, `tools/ci/glb-budget.ts`; T-0114, T-0165); the transport does not yet attach manifests to a job.
 - Any use of a job server run by another project. The transport talks to the PC directly and uses `pueue` on the PC for its lane when it is installed, and an attached `flock` command when it is not.
 
