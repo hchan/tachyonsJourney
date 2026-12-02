@@ -140,6 +140,20 @@ export class Director {
   /** Resumes from the save, or starts fresh when there is none. */
   begin(): void {
     this.replay = null;
+    const { ending, chapterId, completedChapters } = this.save;
+    if (ending === null && !this.chapters.some((c) => c.id === chapterId)) {
+      // A renamed or removed chapter id: resume at the first unfinished chapter, not the start.
+      const open = this.chapters.find(
+        (c) => c.steps.length > 0 && !completedChapters.includes(c.id),
+      );
+      if (open === undefined) {
+        // Everything is done: show the ending without saving it, so the fate choice stays open.
+        this.show({ kind: 'ending', ending: CANONICAL_ENDING });
+        return;
+      }
+      this.save = { ...this.save, chapterId: open.id, stepIndex: 0 };
+      writeSave(this.storage, this.save);
+    }
     this.show(current(this.chapters, this.save));
   }
 

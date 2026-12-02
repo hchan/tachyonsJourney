@@ -591,6 +591,81 @@ describe('fate choice (T-0445)', () => {
     expect((runner.last().data as EndingSceneData).ending).toBe('big-crunch');
   });
 
+  it('Continue with an unknown saved chapter resumes at the first unfinished chapter (T-0903)', () => {
+    const storage = memoryStorage();
+    writeSave(storage, {
+      ...newSave(),
+      chapterId: CH12, // a valid id the registry below no longer holds
+      stepIndex: 3,
+      completedChapters: [CHAPTERS[0]!.id, CHAPTERS[1]!.id],
+    });
+    const runner = fakeRunner();
+    new Director(
+      CHAPTERS.filter((c) => c.id !== CH12),
+      runner,
+      storage,
+    ).begin();
+    expect(runner.last().key).not.toBe(SceneKey.Ending);
+    expect((runner.last().data as StepSceneData).chapter.id).toBe(CHAPTERS[2]!.id);
+    expect(runner.last().key).toBe(sceneForStep(CHAPTERS[2]!.steps[0]!));
+    const saved = loadSave(storage);
+    expect(saved.chapterId).toBe(CHAPTERS[2]!.id);
+    expect(saved.stepIndex).toBe(0);
+  });
+
+  it('Continue with a missing mid-registry chapter resumes at the first open one after it (T-0903)', () => {
+    const storage = memoryStorage();
+    const missing = CHAPTERS[2]!.id;
+    writeSave(storage, {
+      ...newSave(),
+      chapterId: missing,
+      completedChapters: [CHAPTERS[0]!.id, CHAPTERS[1]!.id],
+    });
+    const runner = fakeRunner();
+    new Director(
+      CHAPTERS.filter((c) => c.id !== missing),
+      runner,
+      storage,
+    ).begin();
+    expect((runner.last().data as StepSceneData).chapter.id).toBe(CHAPTERS[3]!.id);
+    expect(loadSave(storage).stepIndex).toBe(0);
+  });
+
+  it('Continue with a missing chapter and an ending set still shows that ending (T-0903)', () => {
+    const storage = memoryStorage();
+    writeSave(storage, {
+      ...newSave(),
+      chapterId: CH12,
+      ending: 'big-crunch',
+      endingsFound: ['big-crunch'],
+    });
+    const runner = fakeRunner();
+    new Director(
+      CHAPTERS.filter((c) => c.id !== CH12),
+      runner,
+      storage,
+    ).begin();
+    expect(runner.last().key).toBe(SceneKey.Ending);
+    expect((runner.last().data as EndingSceneData).ending).toBe('big-crunch');
+  });
+
+  it('Continue with an unknown chapter and everything complete reaches the ending (T-0903)', () => {
+    const storage = memoryStorage();
+    writeSave(storage, {
+      ...newSave(),
+      chapterId: CH12,
+      completedChapters: CHAPTERS.map((c) => c.id),
+    });
+    const runner = fakeRunner();
+    new Director(
+      CHAPTERS.filter((c) => c.id !== CH12),
+      runner,
+      storage,
+    ).begin();
+    expect(runner.last().key).toBe(SceneKey.Ending);
+    expect(loadSave(storage).ending).toBeNull();
+  });
+
   it('ignores a stale choice report', () => {
     const { runner, director } = startAt12();
     const stale = runner.last().data as EndingChoiceSceneData;

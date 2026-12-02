@@ -615,3 +615,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The remote-chrome quiet-hours test now pins the HM=$(date +%H:%M) clock line, so it passes at any time of day. (T-0904)
 - The 200 % text QA suite now checks the Bonus games, Explore, Chapter select and Fact book dialogs fit or scroll to their buttons. (T-0886)
 - The loading screen now has a readable, screen-reader-friendly progress bar labelled "Loading the universe...". (T-0902)
+- Pressing Continue with a save pointing at a chapter that no longer exists now resumes at the first unfinished chapter instead of restarting the story. (T-0903)
