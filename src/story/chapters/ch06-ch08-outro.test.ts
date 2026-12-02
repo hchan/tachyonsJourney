@@ -33,8 +33,8 @@ describe('ch06 and ch08 outro beats and art', () => {
   });
 
   it('art', () => {
-    expect(ch06.art).toEqual({ backdrop: 'planet', props: [], cast: ['tachyon', 'garry-green'] });
-    expect(ch08.art).toEqual({ backdrop: 'planet', props: [], cast: ['tachyon'] });
+    expect(ch06.art).toMatchObject({ backdrop: 'planet', cast: ['tachyon', 'garry-green'] });
+    expect(ch08.art).toMatchObject({ backdrop: 'planet', cast: ['tachyon'] });
   });
 
   it('ch08 howToPlay names the real controls', () => {

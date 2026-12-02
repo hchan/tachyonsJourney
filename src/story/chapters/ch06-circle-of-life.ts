@@ -145,5 +145,9 @@ export const ch06: Chapter = {
       tag: 'established',
     },
   },
-  art: { backdrop: 'planet', props: [], cast: ['tachyon', 'garry-green'] },
+  art: {
+    backdrop: 'planet',
+    props: [{ id: 'white-dwarf', slot: 'sky' }],
+    cast: ['tachyon', 'garry-green'],
+  },
 };

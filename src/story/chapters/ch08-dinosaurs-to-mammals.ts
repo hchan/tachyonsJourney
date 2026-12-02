@@ -107,5 +107,12 @@ export const ch08: Chapter = {
       tag: 'best-idea',
     },
   },
-  art: { backdrop: 'planet', props: [], cast: ['tachyon'] },
+  art: {
+    backdrop: 'planet',
+    props: [
+      { id: 'acorn', slot: 'ground' },
+      { id: 'acorn-tree', slot: 'center' },
+    ],
+    cast: ['tachyon'],
+  },
 };
