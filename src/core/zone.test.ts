@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { inBand, newZone, shoot, stepHold, stepPush, zoneConfig, zoneHint } from './zone';
+import {
+  inBand,
+  newZone,
+  shoot,
+  stepHold,
+  stepPush,
+  zoneConfig,
+  zoneEdgeCue,
+  zoneHint,
+} from './zone';
 
 describe('zone hold', () => {
   const cfg = zoneConfig('hold');
@@ -79,5 +88,31 @@ describe('zone push (momentum)', () => {
   it('stops at the ends', () => {
     const s = run(shoot(newZone(cfg), -50));
     expect(s.position).toBe(1);
+  });
+});
+
+describe('zone water wording (draft for owner)', () => {
+  it('ch05 hold mode says the water boils or freezes', () => {
+    const s = newZone(zoneConfig('hold'));
+    expect(zoneHint({ ...s, position: 0.1 })).toBe(
+      'Too hot! The water boils away. Move away from the star.',
+    );
+    expect(zoneHint({ ...s, position: 0.9 })).toBe(
+      'Too cold! The water freezes. Move closer to the star.',
+    );
+    expect(zoneHint({ ...s, position: 0.1 }).split(' ').length).toBeLessThanOrEqual(25);
+  });
+
+  it('ch07 push mode keeps the plain hot and cold lines', () => {
+    const s = newZone(zoneConfig('push'));
+    expect(zoneHint({ ...s, position: 0.1 })).toBe('Too hot! Move away from the star.');
+    expect(zoneHint({ ...s, position: 0.99 })).toBe('Too cold! Move closer to the star.');
+  });
+
+  it('names the edge cue: steam when hot, ice when cold, none inside', () => {
+    const s = newZone(zoneConfig('hold'));
+    expect(zoneEdgeCue({ ...s, position: 0.1 })).toBe('steam');
+    expect(zoneEdgeCue({ ...s, position: 0.9 })).toBe('ice');
+    expect(zoneEdgeCue({ ...s, position: 0.5 })).toBeNull();
   });
 });

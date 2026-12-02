@@ -624,3 +624,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the Dodge game, being in range of the leader now shows as a thicker ring and a hit shows as a white halo around Tachyon, not only by colour and fade. (T-0910)
 - In the chapter 9 mixer, Einstein now looks puzzled, then closer, then content as the mix nears 5:14, with a face shape and a spoken line. (T-0913)
 - In chapter 3, a text label shows Garry changing from gamma ray to X-ray, ultraviolet and green light as he climbs (draft wording). (T-0915)
+- In chapter 5, a planet that is too close to the star now shows steam and says the water boils away, and one that is too far shows ice and says the water freezes. (T-0916)
