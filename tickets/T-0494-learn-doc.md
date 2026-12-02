@@ -2,7 +2,7 @@
 id: T-0494
 title: Add docs/LEARN.md and index it
 kind: docs
-status: draft
+status: done
 chapter: all
 parent: T-0458
 size: S
