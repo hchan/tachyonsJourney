@@ -599,3 +599,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - New `qa textmax` suite checks Settings, Pause and the chapter 12 choice fit 1280x720 and 1024x768 at the 200 % text size, and it found the choice panel overflows. (T-0834)
 - The README and story docs now describe draft chapter 10, The Runaway Galaxies, with Ingrid the Infrared and the Redshift Ruler. (T-0820)
 - Docs now describe chapter 10 as the draft chapter "The Runaway Galaxies" with the Redshift Ruler, not a placeholder. (T-0850)
+- The docs check now warns when a (planned) doc line points at a dropped ticket. (T-0837)
