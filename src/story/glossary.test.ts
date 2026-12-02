@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GLOSSARY, filterGlossary, sortedGlossary } from './glossary';
+import { CHAPTERS } from './chapters';
 
 function docTerms(): string[] {
   const md = readFileSync('docs/GLOSSARY.md', 'utf8');
@@ -142,5 +143,38 @@ describe('glossary chapter 10 words', () => {
       expect(find(t)?.chapters, t).toEqual([10]);
       expect(find(t)?.tag, t).toBe('established');
     }
+  });
+});
+
+describe('glossary T-0939 words', () => {
+  const added: Record<string, { chapters: number[]; tag: string }> = {
+    Gravity: { chapters: [9, 10, 11], tag: 'established' },
+    Fossil: { chapters: [8], tag: 'established' },
+    'General relativity': { chapters: [9], tag: 'established' },
+  };
+
+  it('has each added word in chapter text and an entry with a tag, chapters and at most 25 words', () => {
+    const text = JSON.stringify(CHAPTERS).toLowerCase();
+    for (const [term, want] of Object.entries(added)) {
+      expect(text, term).toContain(term.toLowerCase());
+      const g = GLOSSARY.find((x) => x.term === term);
+      expect(g, term).toBeDefined();
+      expect(g?.tag, term).toBe(want.tag);
+      expect(g?.chapters, term).toEqual(want.chapters);
+      expect(g?.meaning.split(/\s+/).length, term).toBeLessThanOrEqual(25);
+    }
+  });
+
+  it('already covers gamma ray, photon, black hole, mammal, visible spectrum and special relativity', () => {
+    const have = new Set(GLOSSARY.map((g) => g.term.toLowerCase()));
+    for (const t of [
+      'gamma ray',
+      'photon',
+      'black hole',
+      'mammal',
+      'visible spectrum',
+      'special relativity',
+    ])
+      expect(have.has(t), t).toBe(true);
   });
 });

@@ -122,12 +122,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     [9, 10, 11],
     'established',
   ),
-  e(
-    'Infrared',
-    'Light just past red that our eyes cannot see.',
-    [10],
-    'established',
-  ),
+  e('Infrared', 'Light just past red that our eyes cannot see.', [10], 'established'),
   e(
     'Cosmic microwave background',
     'The oldest light we can see, now stretched to microwaves.',
@@ -276,6 +271,24 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     'Light-year',
     'A distance, not a time: how far light travels in one year. That is about 9.5 trillion km.',
     [4],
+    'established',
+  ),
+  e(
+    'Gravity',
+    'The pull between everything that has mass. It keeps us on the ground and holds galaxies together.',
+    [9, 10, 11],
+    'established',
+  ),
+  e(
+    'Fossil',
+    'The preserved remains or traces of a living thing from long ago, often found in rock.',
+    [8],
+    'established',
+  ),
+  e(
+    'General relativity',
+    "Einstein's idea that mass and energy curve space and time, and this curving is gravity.",
+    [9],
     'established',
   ),
 ];

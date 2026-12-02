@@ -640,3 +640,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the String game, a screen reader now hears the friend's name and chapter number when Tachyon reaches each bead. (T-0932)
 - Each chapter now opens with a card showing its number, title, era and cosmic calendar date, with a Continue button (also Enter and Space). (T-0926)
 - Chapter 5's era line now reads as looking for planets around the younger star, instead of a step back to early stars. (T-0933)
+- The word book now explains gravity, fossils and general relativity in plain words. (T-0939)

@@ -77,3 +77,6 @@ Scope: project terms and the science words used in the story, in plain language 
 | Vacuum | A space with almost nothing in it. Outer space is almost, but not completely, empty. | 04 |
 | Speed of light | How fast light travels: about 300,000 km every second. | 04 |
 | Light-year | A distance, not a time: how far light travels in one year. | 04 |
+| Gravity | The pull between everything that has mass. It keeps us on the ground and holds galaxies together. | 09, 10, 11 |
+| Fossil | The preserved remains or traces of a living thing from long ago, often found in rock. | 08 |
+| General relativity | Einstein's idea that mass and energy curve space and time, and this curving is gravity. | 09 |
