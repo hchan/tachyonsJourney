@@ -38,14 +38,12 @@ function mdFiles(dir: string): string[] {
   return out.sort();
 }
 
-/** Lines with "(planned)" and a T-NNNN id whose ticket is done. */
-export function findStalePlanned(
+/** Lines with "(planned)" and a T-NNNN id whose ticket has the given status. */
+function findPlannedWithStatus(
   docsDir: string,
-  statuses: Map<string, string>,
-  assumeDone?: string,
+  effective: Map<string, string>,
+  status: string,
 ): StalePlanned[] {
-  const effective = new Map(statuses);
-  if (assumeDone !== undefined) effective.set(assumeDone, 'done');
   const found: StalePlanned[] = [];
   if (!existsSync(docsDir)) return found;
   for (const file of mdFiles(docsDir)) {
@@ -54,11 +52,27 @@ export function findStalePlanned(
       .forEach((text, i) => {
         if (!text.includes('(planned)')) return;
         for (const m of text.matchAll(/\bT-\d{4}\b/g)) {
-          if (effective.get(m[0]) === 'done') found.push({ file, line: i + 1, id: m[0] });
+          if (effective.get(m[0]) === status) found.push({ file, line: i + 1, id: m[0] });
         }
       });
   }
   return found;
+}
+
+/** Lines with "(planned)" and a T-NNNN id whose ticket is done. */
+export function findStalePlanned(
+  docsDir: string,
+  statuses: Map<string, string>,
+  assumeDone?: string,
+): StalePlanned[] {
+  const effective = new Map(statuses);
+  if (assumeDone !== undefined) effective.set(assumeDone, 'done');
+  return findPlannedWithStatus(docsDir, effective, 'done');
+}
+
+/** Lines with "(planned)" and a T-NNNN id whose ticket is dropped (a warning, not a failure). */
+export function findDroppedPlanned(docsDir: string, statuses: Map<string, string>): StalePlanned[] {
+  return findPlannedWithStatus(docsDir, statuses, 'dropped');
 }
 
 /** Stale lines of a repo root (files relative to it); a missing docs/ or tickets/ is nothing stale. */
@@ -106,5 +120,8 @@ if (import.meta.main) {
     assumeDone,
   );
   for (const s of stale) console.error(`${s.file}:${s.line}: (planned) but ${s.id} is done`);
+  const dropped = findDroppedPlanned(join(root, 'docs'), ticketStatuses(join(root, 'tickets')));
+  for (const s of dropped)
+    console.error(`docs-planned: warn: ${s.file}:${s.line}: (planned) but ${s.id} is dropped`);
   process.exit(stale.length > 0 ? 1 : 0);
 }

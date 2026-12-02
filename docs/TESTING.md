@@ -43,7 +43,7 @@ shutdown or `create`. Two deliberately leaky stub scenes prove the check fails. 
 5. No IPv4 address and no user-at-host string appears.
 6. [REPO-MAP.md](REPO-MAP.md) names every top-level directory.
 
-`corepack pnpm docs:planned` (`tools/ci/docs-planned.ts`, part of `gate`) fails if a doc line says `(planned)` next to a ticket id whose ticket is done.
+`corepack pnpm docs:planned` (`tools/ci/docs-planned.ts`, part of `gate`) fails if a doc line says `(planned)` next to a ticket id whose ticket is done. It only warns (`docs-planned: warn: ... dropped`, exit code unchanged) when the ticket is dropped.
 
 `tools/ci/size-check.ts` (the `size` script in `gate`) holds provisional gzip budgets per chunk kind: entry, `story` (`src/story/**`, split out in `vite.config.ts` so story data does not inflate the entry, T-0552), phaser, three, three-extras and lazy.
 

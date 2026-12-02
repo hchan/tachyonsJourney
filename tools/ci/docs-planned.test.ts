@@ -4,7 +4,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { staleInRoot, findStalePlanned, ticketStatuses } from './docs-planned.ts';
+import {
+  staleInRoot,
+  findDroppedPlanned,
+  findStalePlanned,
+  ticketStatuses,
+} from './docs-planned.ts';
 
 const base = join(homedir(), '.scratch');
 let tmp = '';
@@ -95,5 +100,32 @@ describe('docs-planned', () => {
       },
     );
     assert.equal(r.status, 0);
+  });
+
+  it('warns, without failing, on (planned) next to a dropped ticket', () => {
+    const root = mkdtempSync(join(base, 'docs-planned-drop-'));
+    try {
+      mkdirSync(join(root, 'tickets'));
+      mkdirSync(join(root, 'docs'));
+      writeFileSync(
+        join(root, 'tickets', 'T-0001-a.md'),
+        '---\nid: T-0001\nstatus: dropped\n---\n',
+      );
+      writeFileSync(join(root, 'docs', 'a.md'), 'x\nThing (planned) T-0001\n');
+      const r = findDroppedPlanned(join(root, 'docs'), ticketStatuses(join(root, 'tickets')));
+      assert.equal(r.length, 1);
+      assert.equal(r[0]?.line, 2);
+      const env = { ...process.env };
+      delete env.CI_SKIP_DOCS_PLANNED;
+      const p = spawnSync(
+        process.execPath,
+        [join(import.meta.dirname, 'docs-planned.ts'), '--root', root],
+        { encoding: 'utf8', env },
+      );
+      assert.equal(p.status, 0);
+      assert.match(p.stderr, /docs-planned: warn: .*dropped/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
