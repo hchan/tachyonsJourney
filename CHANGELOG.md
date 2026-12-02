@@ -522,3 +522,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The title screen now loads the Credits panel only when it is opened, making the game start a little faster. (T-0742)
 - Chapter 12 string-note sound cues are now routed to the synth, so a string-note-N cue event plays a soft pentatonic note. (T-0741)
 - The bundle-size doc now lists the real entry (31.26 kB), story (19.00 kB) and other budgets, and a test keeps it in step with size-check.ts. (T-0743)
+- The three.js bridge doc now lists every backdrop id and the ending backdrops, and ChapterStage is no longer called planned. (T-0744)

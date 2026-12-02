@@ -29,11 +29,41 @@ The two renderers never share a WebGL context: Phaser 4 and three cache GL state
 
 ## Art slots
 
-`ArtSlot` takes a stage, an art id and a `placeholder` builder. The constructor builds the placeholder into `slot.root` and hands its resources to the stage. `load()` looks the id up in `ART_CATALOG`, resolves the model URL with `modelUrl()` and calls `loadGltf`. On success the placeholder is hidden and the model fades in over 400 ms (`ART_FADE_MS`), driven by the time passed to `update(timeMs)`; with reduced motion it appears at once. A missing catalog entry, a failed load or the 8 s timeout (`ART_LOAD_TIMEOUT_MS`) keeps the placeholder and logs one `console.warn`. `load()` never rejects. The slot registers itself with the stage, so disposing the stage clears the timer and ignores late results. The catalog is empty: the game ships with no AI models yet. No scene uses `ArtSlot` today, and `ChapterStage` is (planned).
+`ArtSlot` takes a stage, an art id and a `placeholder` builder. The constructor builds the placeholder into `slot.root` and hands its resources to the stage. `load()` looks the id up in `ART_CATALOG`, resolves the model URL with `modelUrl()` and calls `loadGltf`. On success the placeholder is hidden and the model fades in over 400 ms (`ART_FADE_MS`), driven by the time passed to `update(timeMs)`; with reduced motion it appears at once. A missing catalog entry, a failed load or the 8 s timeout (`ART_LOAD_TIMEOUT_MS`) keeps the placeholder and logs one `console.warn`. `load()` never rejects. The slot registers itself with the stage, so disposing the stage clears the timer and ignores late results. The catalog is empty: the game ships with no AI models yet. `ChapterStage` (`src/three/stages/ChapterStage.ts`) builds a chapter's backdrop, props and cast from its `art` manifest, each as an `ArtSlot`; no scene mounts it yet.
 
 ## Backdrops
 
 `buildBackdrop` in `src/three/stages/backdrops.ts` makes a procedural sky per id (`BACKDROP_IDS`). `cosmic-web` (dark matter) is faint threads (`LineSegments`) joining about 36 knots (`Points` with a 64 px glow texture), in blue and violet, no saturated red. Its group drifts slowly from elapsed time and fades with `fadeLevel`; with reduced motion it holds still at full brightness. The stage's resource collection frees its geometries, materials and textures like any other backdrop.
+
+### Backdrop ids
+
+| Id               | Look                                                             | Chapter  |
+| ---------------- | ---------------------------------------------------------------- | -------- |
+| `bigbang-glow`   | A warm glow billboard                                            | 1, 12    |
+| `nebula`         | A soft gas cloud                                                 | 2        |
+| `planet`         | A planet sky                                                     | 6, 7, 8  |
+| `galaxies`       | Scattered galaxies                                               | 4        |
+| `star-core`      | The inside of a star                                             | 3        |
+| `star-system`    | A star with its planets                                          | 5        |
+| `cosmic-web`     | Faint threads and knots (above)                                  | 11       |
+| `lensing`        | A soft cluster with thin arcs of bent light (gravitational lens) | 9        |
+| `redshift-field` | Galaxies from near (blue-white, big) to far (warm, small, faint) | none yet |
+
+Any other id gets a generic star field.
+
+### Ending backdrops
+
+`src/three/stages/endingBackdrops.ts` maps each ending id to one backdrop and a calm motion: `endingBackdrop(id)` returns the backdrop id and a `pose(elapsedSeconds, reducedMotion)` giving a `scale` and `brightness`. It is pure maths with no three imports; an unknown id gets the canonical ending's. With reduced motion the pose is the static starting one.
+
+| Ending             | Backdrop      | Motion                             |
+| ------------------ | ------------- | ---------------------------------- |
+| `big-rip`          | `galaxies`    | Spreads apart (scale up to 1.5)    |
+| `big-crunch`       | `galaxies`    | Draws together (scale down to 0.5) |
+| `big-freeze`       | `star-system` | Dims to 30 percent                 |
+| `no-end`           | `nebula`      | Brightens from 50 percent          |
+| `phase-transition` | `cosmic-web`  | Slow fade                          |
+
+`EndingScene` will use it once T-0714 lands (planned); no scene reads it today.
 
 ## Using it from a scene
 
