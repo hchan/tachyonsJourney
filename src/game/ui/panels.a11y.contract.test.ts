@@ -313,7 +313,7 @@ const REAL: Array<[string, Open]> = [
 ];
 
 /** Panels the docs table in docs/ACCESSIBILITY.md does not list yet (none: every panel is named). */
-const UNDOCUMENTED = new Set<string>(['Friends']);
+const UNDOCUMENTED = new Set<string>();
 
 /** Panels that fail the contract today: name, opener, and the violation that must still be reported. */
 const KNOWN_GAPS: Array<[string, Open, string]> = [];
