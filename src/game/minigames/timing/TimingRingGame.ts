@@ -37,6 +37,8 @@ export class TimingRingGame extends MiniGameScene {
   private msg: HTMLElement | null = null;
   /** True from a miss until Retry: taps then do nothing, so the panel cannot rack up misses. */
   private waitingOnPanel = false;
+  /** True once this attempt's free first mistimed tap has been spent (reset on retry). */
+  private freeTryUsed = false;
   /** True once the win fade has been started, so a live switch can snap it. */
   private flashed = false;
 
@@ -49,6 +51,7 @@ export class TimingRingGame extends MiniGameScene {
     this.state = newTiming(data.init.difficulty);
     this.startedAt = 0;
     this.waitingOnPanel = false;
+    this.freeTryUsed = false;
     this.flashed = false;
   }
 
@@ -118,12 +121,18 @@ export class TimingRingGame extends MiniGameScene {
       return;
     }
     this.say(missHint);
+    if (!this.freeTryUsed) {
+      // Free warm-up: hint only; progress and the widened window stay, nothing is reported.
+      this.freeTryUsed = true;
+      return;
+    }
     this.waitingOnPanel = true;
     this.missed();
   }
 
   protected resetAttempt(): void {
     this.waitingOnPanel = false;
+    this.freeTryUsed = false;
     // Progress and the widened window stay; only the orbit restarts.
     this.startedAt = this.time.now;
     this.ring?.setRadius(this.ringRadius());
