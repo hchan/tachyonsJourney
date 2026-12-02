@@ -455,3 +455,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The glossary now says light speed is for empty space and gives the light-year as about 9.5 trillion km. (T-0620)
 - Developer tooling can now run the repo gate on the remote PC under its own CPU lock, with a pinned user-local Node 22 install step. (T-0617)
 - The mission line no longer overlaps the Platformer's top message, and mini-game top offsets scale with the UI size setting. (T-0621)
+- Fix red master - GPU docs still mark T-0117 stage scripts as planned (T-0622)

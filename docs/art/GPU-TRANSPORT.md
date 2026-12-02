@@ -202,7 +202,7 @@ Create the gitignored `local.json` file in `tools/gpu` as in section 2, with mod
 ## 10. Not built yet
 
 - `package.json` script aliases for the three verbs `(planned)`.
-- GPU stage scripts that a job runs, such as concept and cutout (`tools/gpu/<stage>.py`, T-0117 and T-0118) `(planned)`.
+- GPU stage scripts that a job runs: concept and cutout exist in `tools/gpu/stages/`; mesh, cleanup and sprites are `(planned)` (T-0118).
 - A job-spec builder for art stages with model revisions and seeds (T-0116) `(planned)`. Today the caller writes the spec JSON by hand.
 - Provenance manifests and the budget check exist on the Mac side (`tools/ci/art-provenance.ts`, `tools/ci/glb-budget.ts`; T-0114, T-0165); the transport does not yet attach manifests to a job.
 - Any use of a job server run by another project. The transport talks to the PC directly and uses `pueue` on the PC for its lane.

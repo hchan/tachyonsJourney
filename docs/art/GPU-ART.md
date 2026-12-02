@@ -168,7 +168,7 @@ Do these in order; tick them in T-0111 and record versions there (not host names
 4. In Ubuntu: `nvidia-smi` must also show the card. `df -h ~` should show 40 GB or more free (SDXL about 7 GB, quantised FLUX plus its text encoder 15 GB or more, TripoSR and SF3D a few GB, Blender about 1 GB, plus headroom; the preflight in `tools/gpu/preflight.ts` requires 40 GB free).
 5. `sudo apt update && sudo apt install -y python3-venv python3-dev git build-essential libgl1 libegl1 libxi6 libxkbcommon0 libxrender1`.
 6. `python3 -m venv ~/tj-art/venv && source ~/tj-art/venv/bin/activate`, then install PyTorch with the CUDA wheel that matches the driver (**VERIFY** the current command on pytorch.org). Check: `python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"` prints `True` and the 4060.
-7. `pip install -r <repo>/tools/gpu/requirements.txt` (T-0117 pins versions; the stage scripts and this file are `(planned)`; a job would upload what it needs as inputs).
+7. `pip install -r <repo>/tools/gpu/requirements.txt` (T-0117 pins the versions; a job uploads what it needs as inputs).
 8. TripoSR: clone the official repository into `~/tj-art/TripoSR` at the commit pinned in T-0118, install its requirements in the same venv (its `torchmcubes` build needs the CUDA toolkit headers; **VERIFY** the current install notes).
 9. Hugging Face: create a read-only token on the website, run `huggingface-cli login` inside WSL, paste it there and nowhere else. Personally read and accept the licence of each gated model before first use (SF3D if used). Record the licence version and date in T-0111, never the token.
 10. Blender: install the current LTS for Linux from blender.org into `~/tj-art/blender` (tarball). Check `~/tj-art/blender/blender -b --version`. **VERIFY** that Cycles sees the GPU in WSL (`--cycles-device CUDA` or `OPTIX`); if not, renders fall back to CPU Cycles or to Windows Blender.
@@ -219,7 +219,7 @@ Not ticketed yet: wiring the face sheets onto procedural bodies, and using `ArtS
 - Stages: `concept`, `cutout`, `mesh`, `cleanup`, `sprites`. An unknown stage throws; the CLI exits 2.
 - Allowed models, and nothing else: `sdxl-base-1.0` (concept), `rembg-u2net` (cutout), `triposr` (mesh). `cleanup` and `sprites` take no model. A denied model throws.
 - Each model is pinned by a hex revision (`id:revision`); a moving name such as `main` is refused. Seeds default to `[1]`.
-- Every input is hashed with sha256. The spec carries a generated `job.json` (stage, prompt, seeds, model pins, input hashes) plus the inputs under `in/`, and runs `python3 stages/<stage>.py --job job.json` (the stage scripts are `(planned)`, T-0117 and T-0118). Inputs are UTF-8 text for now.
+- Every input is hashed with sha256. The spec carries a generated `job.json` (stage, prompt, seeds, model pins, input hashes) plus the inputs under `in/`, and runs `python3 stages/<stage>.py --job job.json`. The concept and cutout stages exist in `tools/gpu/stages/`; the mesh and Blender stages are `(planned)` (T-0118). Inputs are UTF-8 text for now.
 - CLI: `node tools/ci/art-job.ts --stage concept --prompt "..." --model sdxl-base-1.0:<revision> --seed 7 --dry-run` prints the job id and spec. `--dry-run` never reads the GPU config or opens a transport. Without it the job goes through `submit` to the alias `<gpu-host-alias>` from the GPU config; output is redacted. Tests use only `transport-mock.ts`.
 
 ## 13. Install results (2026-12-01)
