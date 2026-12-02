@@ -80,6 +80,12 @@ function attempt(gap: number): void {
   reveal?.[1]();
 }
 
+/** A miss that reaches the panel: the first miss in an attempt is free, the second counts. */
+function miss(): void {
+  attempt(0);
+  attempt(0);
+}
+
 function message(): string | undefined {
   return (h.scene as unknown as { msg: { textContent: string } | null }).msg?.textContent;
 }
@@ -95,17 +101,34 @@ describe('FusionGame on MiniGameScene', () => {
 
   it('a miss shows the hint and Retry, and Skip only after two misses', () => {
     start();
-    attempt(0);
+    miss();
     expect(message()).toBe('Harry got there last. Tap him a little earlier!');
     expect(h.panelButton('Try again')).toBeDefined();
     expect(h.panelButton('Skip for now')?.hidden).toBe(true);
     h.click(h.panelButton('Try again'));
-    attempt(0);
+    miss();
     expect(h.panelButton('Skip for now')?.hidden).toBe(false);
     h.click(h.panelButton('Skip for now'));
     expect(h.results).toEqual([
       { chapterId: init.chapterId, miniGameId: 'fusion', outcome: 'skipped', failedAttempts: 2 },
     ]);
+  });
+
+  it('the first miss re-aims with the hint and no panel; the second calls missed(); retry resets it', () => {
+    start();
+    attempt(0);
+    expect(message()).toBe('Harry got there last. Tap him a little earlier!');
+    expect(h.panelButton('Try again')).toBeUndefined();
+    expect(h.results).toHaveLength(0);
+    const st = (): { status: string } =>
+      (h.scene as unknown as { state: { status: string } }).state;
+    expect(st().status).toBe('aiming');
+    attempt(0);
+    expect(st().status).toBe('missed');
+    expect(h.panelButton('Try again')).toBeDefined();
+    h.click(h.panelButton('Try again'));
+    attempt(0);
+    expect(st().status).toBe('aiming');
   });
 
   it('a win reports once, with a success cue', () => {
@@ -134,7 +157,7 @@ describe('FusionGame on MiniGameScene', () => {
   it('a miss in round 2 keeps one join and offers retry', () => {
     start();
     attempt(500);
-    attempt(0);
+    miss();
     const st = (h.scene as unknown as { state: { joins: number; status: string } }).state;
     expect(st.status).toBe('missed');
     expect(st.joins).toBe(1);
@@ -143,9 +166,9 @@ describe('FusionGame on MiniGameScene', () => {
 
   it('a skip after two misses, with a reveal still pending, reports once and does not throw', () => {
     start();
-    attempt(0);
+    miss();
     h.click(h.panelButton('Try again'));
-    attempt(0);
+    miss();
     h.click(h.panelButton('Try again'));
     const before = h.timers.length;
     setNow(0);
@@ -199,7 +222,7 @@ describe('FusionGame round 2 look', () => {
     expect([harry.heavy, helen.heavy]).toEqual([true, false]);
     expect(h.panelButton('Launch heavy hydrogen')).toBeDefined();
     expect(h.panelButton('Launch new hydrogen')).toBeDefined();
-    attempt(0); // a round 2 miss
+    miss(); // a round 2 miss
     h.click(h.panelButton('Try again'));
     expect(harry.heavy).toBe(true);
   });
@@ -208,7 +231,7 @@ describe('FusionGame round 2 look', () => {
 describe('FusionGame Try it easier', () => {
   it('widens the fuse window after the child chooses it', () => {
     start();
-    attempt(0);
+    miss();
     const st = (): { difficulty: string } =>
       (h.scene as unknown as { state: { difficulty: string } }).state;
     expect(st().difficulty).toBe('normal');
@@ -313,7 +336,7 @@ describe('FusionGame launch buttons across restart and retry', () => {
 
   it('returns focus to Launch Harry when the attempt is reset', () => {
     start();
-    attempt(0);
+    miss();
     const doc = (globalThis as unknown as { document: { activeElement?: unknown } }).document;
     doc.activeElement = h.panelButton('Try again'); // focus moved to the attempt panel
     h.click(h.panelButton('Try again'));
