@@ -8,6 +8,7 @@
  *   const { createSceneHarness } = await import('../testing/sceneHarness');
  *   const h = createSceneHarness(MyGame, { init });   // installs fake document/window
  *   h.create();                                       // init(data) then create()
+ *   h.reinit();                                       // init(data) again, no shutdown, no create
  *   h.update(16);                                     // update(timeMs, deltaMs); time advances
  *   h.click(h.panelButton('Try again'));                  // drive the DOM
  *   h.shutdown();                                     // emits 'shutdown'
@@ -66,7 +67,10 @@ export class FakeEmitter {
     for (const l of list) {
       if (l.once) {
         const cur = this.map.get(event) ?? [];
-        this.map.set(event, cur.filter((e) => e !== l));
+        this.map.set(
+          event,
+          cur.filter((e) => e !== l),
+        );
       }
       l.fn.apply(l.ctx, args);
     }
@@ -138,12 +142,15 @@ export class FakeNode {
   querySelectorAll(selector: string): FakeNode[] {
     const tests = selector.split(',').map((raw) => {
       const sel = raw.trim();
-      if (sel.startsWith('.')) return (n: FakeNode) => n.className.split(/\s+/).includes(sel.slice(1));
+      if (sel.startsWith('.'))
+        return (n: FakeNode) => n.className.split(/\s+/).includes(sel.slice(1));
       const attr = /^\[([^\]=]+)\]$/.exec(sel);
       if (attr) return (n: FakeNode) => n.attrs[attr[1] as string] !== undefined;
       return (n: FakeNode) => n.tag === sel;
     });
-    return this.all().slice(1).filter((n) => tests.some((t) => t(n)));
+    return this.all()
+      .slice(1)
+      .filter((n) => tests.some((t) => t(n)));
   }
   get parentElement(): FakeNode | null {
     return this.parent ?? null;
@@ -174,7 +181,9 @@ export interface RecordedTimer {
 
 function chainable(): unknown {
   const target = (): unknown => proxy;
-  const proxy: unknown = new Proxy(target, { get: (_t, key) => (key === 'then' ? undefined : target) });
+  const proxy: unknown = new Proxy(target, {
+    get: (_t, key) => (key === 'then' ? undefined : target),
+  });
   return proxy;
 }
 
@@ -186,6 +195,8 @@ export interface SceneHarness<S> {
   readonly timers: RecordedTimer[];
   readonly tweens: RecordedTimer[];
   create(): void;
+  /** Runs `init` again with the same data and no shutdown (a scene restarted in place). */
+  reinit(): void;
   update(deltaMs: number): void;
   shutdown(): void;
   click(node: FakeNode | undefined): void;
@@ -211,10 +222,7 @@ function registryFor(values: Readonly<Record<string, unknown>>): {
 }
 
 /** Builds a scene from `SceneClass`, injects the fakes and installs a fake document/window. */
-export function createSceneHarness<S>(
-  SceneClass: new () => S,
-  data: HarnessData,
-): SceneHarness<S> {
+export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData): SceneHarness<S> {
   const doc = new FakeDocument();
   const canvasParent = new FakeNode('div', doc);
   doc.body.append(canvasParent);
@@ -298,6 +306,9 @@ export function createSceneHarness<S>(
       baseline = doc.body.all().length;
       anyScene.init({ init: data.init, onFinish: (r: MiniGameResult) => results.push(r) });
       anyScene.create();
+    },
+    reinit() {
+      anyScene.init({ init: data.init, onFinish: (r: MiniGameResult) => results.push(r) });
     },
     update(deltaMs) {
       clock += deltaMs;
