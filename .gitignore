@@ -87,3 +87,7 @@ coverage/
 ## GPU box config (alias only, owner-local; see docs/art/GPU-ART.md)
 tools/gpu/local.json
 qa-artifacts/
+
+# Python bytecode
+__pycache__/
+*.pyc
