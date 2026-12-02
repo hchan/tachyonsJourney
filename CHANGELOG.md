@@ -418,3 +418,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Every 3D backdrop is now tested to stay at or under 3 brightness reversals per second and to hold still in reduced motion. (T-0543)
 - Added a faint cosmic-web backdrop (drifting threads and glowing knots) for dark matter scenes. (T-0544)
 - A test now makes sure calendar events link only to chapters whose text mentions the topic. (T-0546)
+- The Eddington entry in How do we know? now credits Aston's measurements, links to the fusion fact and names Bethe's later work. (T-0547)

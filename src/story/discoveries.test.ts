@@ -6,9 +6,9 @@ const allFacts = new Map(CHAPTERS.flatMap((c) => c.facts.map((f) => [f.id, c.id]
 const words = (s: string): number => s.trim().split(/\s+/).length;
 
 describe('DISCOVERIES', () => {
-  it('has 11 to 16 entries with unique ids', () => {
+  it('has 11 to 17 entries with unique ids', () => {
     expect(DISCOVERIES.length).toBeGreaterThanOrEqual(11);
-    expect(DISCOVERIES.length).toBeLessThanOrEqual(16);
+    expect(DISCOVERIES.length).toBeLessThanOrEqual(17);
     expect(new Set(DISCOVERIES.map((d) => d.id)).size).toBe(DISCOVERIES.length);
   });
 
@@ -50,6 +50,28 @@ describe('DISCOVERIES', () => {
     }
   });
 
+  it('links Romer to light speed and Eddington to star fusion', () => {
+    const r = DISCOVERIES.find((d) => d.id === 'romer-light-takes-time');
+    expect(r?.year).toBe(1676);
+    expect(r?.factIds).toEqual(['ch04.fact.light-speed']);
+    const e = DISCOVERIES.find((d) => d.id === 'eddington-star-fusion');
+    expect(e?.year).toBe(1920);
+    expect(e?.factIds).toEqual(['ch02.fact.fusion']);
+    expect(e?.chapterIds).toEqual(['ch02-lost-and-alone']);
+    expect(e?.clue).toBe(
+      "He used Francis Aston's new measurements: four hydrogen atoms weigh a little more than one helium atom.",
+    );
+    expect(e?.learned).toBe(
+      'He proposed that stars shine by fusing hydrogen into helium, letting out the missing mass as energy. Later scientists, such as Hans Bethe in 1939, worked out the steps.',
+    );
+  });
+
+  it('avoids discouraging words in learned text', () => {
+    for (const d of DISCOVERIES) {
+      expect(d.learned.toLowerCase()).not.toMatch(/\b(fail|lose|lost|wrong|bad|game over)\b/);
+    }
+  });
+
   it('keeps entries in year order', () => {
     const years = DISCOVERIES.map((d) => d.year);
     expect(years).toEqual([...years].sort((a, b) => a - b));
@@ -59,6 +81,8 @@ describe('DISCOVERIES', () => {
     const text = DISCOVERIES.map((d) => d.who).join(' | ');
     for (const n of [
       'Payne',
+      'Rømer',
+      'Eddington',
       'Bethe',
       'Herschel',
       'Leavitt',
