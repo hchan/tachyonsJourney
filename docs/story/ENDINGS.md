@@ -1,18 +1,18 @@
 # Endings
 
-Scope: the five ways the game can end, which one is canonical, how the game picks one, and how each is labelled for science. Source of truth: `src/story/endings.ts`, `ENDING_IDS` and `CANONICAL_ENDING` in `src/story/types.ts`, `src/game/scenes/EndingScene.ts`. Status: all five endings are `written` in data; the data, the chapter 12 fate-choice panel and its wiring into the game flow exist (T-0445); the later phases below are planned. Open owner decisions are marked **Open**.
+Scope: the five ways the game can end, which one is canonical, how the game picks one, and how each is labelled for science. Source of truth: `src/story/endings.ts`, `ENDING_IDS` and `CANONICAL_ENDING` in `src/story/types.ts`, `src/game/scenes/EndingScene.ts`. Status: all five endings are `written` in data; the data, the chapter 12 fate-choice menu and its wiring into the game flow (T-0445) and the epilogue cards exist; the link to chapter 11 and phase 4 are planned. Open owner decisions are marked **Open**.
 
 ## The five endings
 
 The list comes from the README TODO ("give MULTIPLE choices for Tachyon, each will determine how the Universe Ends").
 
-| Id | Title | Text status | Data tag | Science row | Tone of the current text |
-|---|---|---|---|---|---|
-| `phase-transition` | The Phase Transition | `written` (canonical) | `what-if` | SN-035, SN-036, SN-037 | Tachyon follows a string to Tera; a wormhole to a new universe |
-| `big-freeze` | The Big Freeze | `written` | `what-if` | SN-033 (`best-idea`) | Stars rest one by one; Tachyon remembers every friend |
-| `big-crunch` | The Big Crunch | `written` | `what-if` | SN-032 | The universe gathers together again; a fresh start |
-| `big-rip` | The Big Rip | `written` | `what-if` | SN-034 | Galaxies drift apart; Tachyon waves and keeps exploring |
-| `no-end` | No End to the Universe | `written` | `what-if` | none yet | The universe keeps going, new stars and friends |
+| Id                 | Title                  | Text status           | Data tag  | Science row            | Tone of the current text                                       |
+| ------------------ | ---------------------- | --------------------- | --------- | ---------------------- | -------------------------------------------------------------- |
+| `phase-transition` | The Phase Transition   | `written` (canonical) | `what-if` | SN-035, SN-036, SN-037 | Tachyon follows a string to Tera; a wormhole to a new universe |
+| `big-freeze`       | The Big Freeze         | `written`             | `what-if` | SN-033 (`best-idea`)   | Stars rest one by one; Tachyon remembers every friend          |
+| `big-crunch`       | The Big Crunch         | `written`             | `what-if` | SN-032                 | The universe gathers together again; a fresh start             |
+| `big-rip`          | The Big Rip            | `written`             | `what-if` | SN-034                 | Galaxies drift apart; Tachyon waves and keeps exploring        |
+| `no-end`           | No End to the Universe | `written`             | `what-if` | none yet               | The universe keeps going, new stars and friends                |
 
 Each ending has a title, credits-style `lines`, and a short honest `note` on the real science. All five texts are `written` (T-0411) and still await owner review.
 
@@ -25,7 +25,7 @@ Each ending has a title, credits-style `lines`, and a short honest `note` on the
 1. Finishing the last step of the last chapter sets `SaveState.ending` (`next()` in `src/core/progression.ts`).
 2. If no ending was set earlier, it is `CANONICAL_ENDING`.
 3. `resolveEnding()` maps the save's id to data; null, undefined or unknown ids fall back to the canonical one.
-4. `EndingScene` shows the title, lines and note as DOM text (no animation) with a "Back to title" button.
+4. `EndingScene` shows the title, lines and note as DOM text (no animation), the endings found list, a collapsed panel of the other four endings (epilogue cards, `src/story/epilogueCards.ts`, `src/game/ui/EpilogueCards.ts`), and two buttons: "Try another ending" and "Back to title".
 
 The chapter 12 fate choice can set a non-canonical ending (T-0445).
 
@@ -36,14 +36,14 @@ The chapter 12 fate choice can set a non-canonical ending (T-0445).
 - `src/game/ui/EndingChoicePanel.ts`: the DOM panel for one question. No score, no timer, no wrong answer.
 - `src/game/Director.ts` (`chooseEnding`) and `EndingChoiceScene` wire the panel and the found list into chapter 12 (T-0445).
 
-## How an ending will be chosen (planned, T-0055)
+## How an ending is chosen: phases (T-0055)
 
-| Phase | Mechanic | Status |
-|---|---|---|
-| 1 | Canonical ending only | current |
-| 2 | Other four shown as epilogue cards after the canonical ending | planned (T-0055) |
-| 3 | A menu choice for Tachyon, tied to the chapter 11 tug of war | planned (T-0055) |
-| 4 | The menu replaced by a physical tug-of-war game and "heart-moment" counts | planned (T-0055) |
+| Phase | Mechanic                                                                  | Status                                                     |
+| ----- | ------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| 1     | Canonical ending only                                                     | built (the fallback)                                       |
+| 2     | The other four endings shown as epilogue cards on the ending screen       | built                                                      |
+| 3     | A menu choice for Tachyon in chapter 12 (the fate questions)              | built; not tied to the chapter 11 tug of war yet (planned) |
+| 4     | The menu replaced by a physical tug-of-war game and "heart-moment" counts | (planned)                                                  |
 
 ## Rules for every ending
 
@@ -54,14 +54,14 @@ The chapter 12 fate choice can set a non-canonical ending (T-0445).
 
 ## Open decisions
 
-| Id | Question | Default until decided |
-|---|---|---|
-| E1 | Big Freeze: data tag is `what-if` but SN-033 rates the Big Freeze `best-idea`. Keep `what-if` because the scene is story, or show `best-idea` on the note? | `what-if` (all endings are stories) |
-| E2 | `no-end` has no SCIENCE-NOTES row. Add one, and what tier? | No row |
-| E3 | Phase 2 or 3 first: epilogue cards, or the player choice? | Epilogue cards (T-0055 order) |
-| E4 | Should the other four endings be reachable at all for ages 9-13, or only as "what scientists wonder" cards? (see AUDIENCE A5) | Reachable, kind text |
-| E5 | Does Tachyon meet Tera in every ending, or only the canonical one? | Only canonical |
-| E6 | Is a "heart-moment" count (T-0055) a hidden score? If so it must never block the canonical ending | Not built |
+| Id  | Question                                                                                                                                                   | Default until decided               |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| E1  | Big Freeze: data tag is `what-if` but SN-033 rates the Big Freeze `best-idea`. Keep `what-if` because the scene is story, or show `best-idea` on the note? | `what-if` (all endings are stories) |
+| E2  | `no-end` has no SCIENCE-NOTES row. Add one, and what tier?                                                                                                 | No row                              |
+| E3  | Phase 2 or 3 first: epilogue cards, or the player choice?                                                                                                  | Epilogue cards (T-0055 order)       |
+| E4  | Should the other four endings be reachable at all for ages 9-13, or only as "what scientists wonder" cards? (see AUDIENCE A5)                              | Reachable, kind text                |
+| E5  | Does Tachyon meet Tera in every ending, or only the canonical one?                                                                                         | Only canonical                      |
+| E6  | Is a "heart-moment" count (T-0055) a hidden score? If so it must never block the canonical ending                                                          | Not built                           |
 
 ## Related
 
