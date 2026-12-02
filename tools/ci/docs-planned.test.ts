@@ -68,12 +68,15 @@ describe('docs-planned', () => {
   });
 
   it('--root with no value or a flag exits 2 with a usage line', () => {
+    const env = { ...process.env };
+    delete env.CI_SKIP_DOCS_PLANNED;
     for (const args of [['--root'], ['--root', '--x']]) {
       const r = spawnSync(
         process.execPath,
         [join(import.meta.dirname, 'docs-planned.ts'), ...args],
         {
           encoding: 'utf8',
+          env,
         },
       );
       assert.equal(r.status, 2);
