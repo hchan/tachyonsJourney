@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -64,5 +65,32 @@ describe('docs-planned', () => {
     const r = staleInRoot(tmp);
     assert.equal(r.length, 1);
     assert.equal(r[0]?.file, join('docs', 'sub', 'bad.md'));
+  });
+
+  it('--root with no value or a flag exits 2 with a usage line', () => {
+    for (const args of [['--root'], ['--root', '--x']]) {
+      const r = spawnSync(
+        process.execPath,
+        [join(import.meta.dirname, 'docs-planned.ts'), ...args],
+        {
+          encoding: 'utf8',
+        },
+      );
+      assert.equal(r.status, 2);
+      assert.match(r.stderr, /usage: docs-planned\.ts/);
+    }
+  });
+
+  it('CI_SKIP_DOCS_PLANNED=1 exits 0 even with a stale line', () => {
+    const env = { ...process.env, CI_SKIP_DOCS_PLANNED: '1' };
+    const r = spawnSync(
+      process.execPath,
+      [join(import.meta.dirname, 'docs-planned.ts'), '--root', tmp],
+      {
+        encoding: 'utf8',
+        env,
+      },
+    );
+    assert.equal(r.status, 0);
   });
 });

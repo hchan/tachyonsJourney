@@ -9,10 +9,21 @@
 // Env: CI_CHECK_CMD and CI_GATE_CMD override the commands (tests); CI_LOG_DIR overrides ~/.scratch/ci.
 // Holds .git/ci/merge.lock for the whole batch (merge.ts children get CI_LOCK_HELD=<lock path> and skip it), and
 // writes .git/ci/last-green on green and .git/ci/frozen when the base was already red, like merge.ts.
-// After a green check it reports stale "(planned)" docs lines (docs-planned.ts); that exits 1 and skips last-green, nothing is reverted.
+// Checks run with CI_SKIP_DOCS_PLANNED=1 so docs:planned never fails them. After a green check it reports stale "(planned)" docs
+// lines of the tickets still landed (docs-planned.ts); that exits 1 and skips last-green, nothing is reverted. Other stale lines are warnings.
 // Never pushes, never deletes branches. Exit 5: another merge holds the lock.
 import { spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import { staleInRoot } from './docs-planned.ts';
@@ -37,10 +48,18 @@ function run(cmd: string, cwd: string, tag: string): number | null {
   mkdirSync(LOG_DIR, { recursive: true });
   const log = join(LOG_DIR, `land-${tag}-${new Date().toISOString().replace(/[:.]/g, '-')}.log`);
   const fd = openSync(log, 'w');
-  const r = spawnSync(cmd, { shell: true, cwd, stdio: ['ignore', fd, fd] });
+  // CI_SKIP_DOCS_PLANNED: the gate's docs:planned step passes, so a stale line never reds (and bisects) a check.
+  const r = spawnSync(cmd, {
+    shell: true,
+    cwd,
+    stdio: ['ignore', fd, fd],
+    env: { ...process.env, CI_SKIP_DOCS_PLANNED: '1' },
+  });
   closeSync(fd);
   const status = r.error !== undefined ? null : r.status;
-  console.error(`${tag}: ${status === 0 ? 'green' : status === null ? 'ERROR' : 'RED'} (log ${log})`);
+  console.error(
+    `${tag}: ${status === 0 ? 'green' : status === null ? 'ERROR' : 'RED'} (log ${log})`,
+  );
   return status;
 }
 
@@ -86,9 +105,14 @@ function outsideFiles(root: string, item: Item): string[] {
   } catch {
     return [];
   }
-  const changed = git(root, 'diff', '--name-only', `${MAIN}...${item.branch}`).out.split('\n').filter(Boolean);
+  const changed = git(root, 'diff', '--name-only', `${MAIN}...${item.branch}`)
+    .out.split('\n')
+    .filter(Boolean);
   return changed.filter(
-    (p) => p !== file && !/^tickets\/T-new-[^/]+\.md$/.test(p) && !allowed.some((g) => globsOverlap(p, g)),
+    (p) =>
+      p !== file &&
+      !/^tickets\/T-new-[^/]+\.md$/.test(p) &&
+      !allowed.some((g) => globsOverlap(p, g)),
   );
 }
 
@@ -106,12 +130,15 @@ function bisect(root: string, base: string, merges: string[], cmd: string): Bise
   };
   const added = git(root, 'worktree', 'add', '-q', '--detach', dir, base);
   if (added.status !== 0) {
-    console.log(`cannot bisect: git worktree add ${dir} failed (exit ${added.status}): ${added.err}`);
+    console.log(
+      `cannot bisect: git worktree add ${dir} failed (exit ${added.status}): ${added.err}`,
+    );
     cleanup();
     return 'error';
   }
   const nm = join(root, 'node_modules');
-  if (existsSync(nm) && !existsSync(join(dir, 'node_modules'))) symlinkSync(nm, join(dir, 'node_modules'));
+  if (existsSync(nm) && !existsSync(join(dir, 'node_modules')))
+    symlinkSync(nm, join(dir, 'node_modules'));
   const red = (sha: string, tag: string): boolean => {
     // A check's leftovers (changed or untracked files) must not block the next checkout: force it and clean up.
     let out = git(dir, 'checkout', '-q', '-f', '--detach', sha);
@@ -119,7 +146,8 @@ function bisect(root: string, base: string, merges: string[], cmd: string): Bise
       spawnSync('sleep', ['1']);
       out = git(dir, 'checkout', '-q', '-f', '--detach', sha);
     }
-    if (out.status !== 0) throw new BisectError(`checkout ${sha} failed (exit ${out.status}): ${out.err}`);
+    if (out.status !== 0)
+      throw new BisectError(`checkout ${sha} failed (exit ${out.status}): ${out.err}`);
     git(dir, 'clean', '-fdq', '-e', 'node_modules');
     const status = run(cmd, dir, tag);
     if (status === null) throw new BisectError(`${tag}: the check could not run to an exit`);
@@ -134,7 +162,8 @@ function bisect(root: string, base: string, merges: string[], cmd: string): Bise
       else lo = mid + 1;
     }
     // `hi` starts as the unchecked last merge; if the search never moved it, check it now.
-    if (lo === merges.length - 1 && !red(merges[lo] ?? 'HEAD', `bisect-last`)) return 'not-reproducible';
+    if (lo === merges.length - 1 && !red(merges[lo] ?? 'HEAD', `bisect-last`))
+      return 'not-reproducible';
     if (lo === 0 && red(base, 'bisect-base')) return 'base-red';
     return lo;
   } catch (e) {
@@ -172,8 +201,13 @@ function resolveChangelog(text: string, id: string): string {
  */
 function revertMerge(root: string, sha: string, id: string): boolean {
   const subject = git(root, 'log', '-1', '--format=%s', sha).out;
-  if (git(root, '-c', 'merge.conflictStyle=merge', 'revert', '-m', '1', '--no-commit', sha).status !== 0) {
-    const files = git(root, 'diff', '--name-only', '--diff-filter=U').out.split('\n').filter(Boolean);
+  if (
+    git(root, '-c', 'merge.conflictStyle=merge', 'revert', '-m', '1', '--no-commit', sha).status !==
+    0
+  ) {
+    const files = git(root, 'diff', '--name-only', '--diff-filter=U')
+      .out.split('\n')
+      .filter(Boolean);
     if (files.length === 0 || files.some((f) => f !== 'CHANGELOG.md')) {
       git(root, 'revert', '--abort');
       return false;
@@ -233,10 +267,19 @@ function batch(root: string, slugs: string[], ciDir: string, lock: string): numb
       failed = true;
       continue;
     }
-    for (const p of outsideFiles(root, item)) console.log(`${item.id} warn: ${p} is outside the ticket's files`);
+    for (const p of outsideFiles(root, item))
+      console.log(`${item.id} warn: ${p} is outside the ticket's files`);
     const r = spawnSync(
       process.execPath,
-      [join(HERE, 'merge.ts'), item.branch, '--ticket', item.id, '--no-check', '--subject', `Merge ${item.slug} (${item.id})`],
+      [
+        join(HERE, 'merge.ts'),
+        item.branch,
+        '--ticket',
+        item.id,
+        '--no-check',
+        '--subject',
+        `Merge ${item.slug} (${item.id})`,
+      ],
       { cwd: root, encoding: 'utf8', env: { ...process.env, CI_LOCK_HELD: lock } },
     );
     if (r.status !== 0) {
@@ -258,6 +301,7 @@ function batch(root: string, slugs: string[], ciDir: string, lock: string): numb
 
   const cmd = checkCommand(root, base);
   let code = run(cmd, root, 'check') ?? 1;
+  const reverted = new Set<string>();
   if (code !== 0) {
     const bad = bisect(root, base, merges, cmd);
     if (bad === 'base-red') {
@@ -272,6 +316,7 @@ function batch(root: string, slugs: string[], ciDir: string, lock: string): numb
         console.log(`${ids[bad]} is the first bad merge but the revert conflicted: not reverted`);
       } else {
         console.log(`${ids[bad]} reverted (first bad merge)`);
+        reverted.add(ids[bad] ?? '');
         code = run(cmd, root, 'recheck') ?? 1;
       }
     }
@@ -279,16 +324,30 @@ function batch(root: string, slugs: string[], ciDir: string, lock: string): numb
   // check:post-merge does not run docs:planned: report stale "(planned)" lines against the landed tree.
   // Never reverted or bisected: the line can belong to a different ticket than the one marked done.
   let stale = 0;
+  let scanError = false;
   if (code === 0) {
-    for (const s of staleInRoot(root)) {
-      console.log(`docs-planned: ${s.file}:${s.line} (planned) but ${s.id} is done`);
-      stale++;
+    const landed = new Set(ids.filter((i) => !reverted.has(i)));
+    try {
+      for (const s of staleInRoot(root)) {
+        if (landed.has(s.id)) {
+          console.log(`docs-planned: ${s.file}:${s.line} (planned) but ${s.id} is done`);
+          stale++;
+        } else {
+          console.log(
+            `docs-planned: warn: ${s.file}:${s.line} (planned) but ${s.id} is done (not in this batch)`,
+          );
+        }
+      }
+    } catch (e) {
+      console.log(`docs-planned: scan error: ${e instanceof Error ? e.message : String(e)}`);
+      scanError = true;
     }
     rmSync(frozen, { force: true });
-    if (stale === 0) writeFileSync(lastGreen, `${git(root, 'rev-parse', 'HEAD').out}\n`);
+    if (stale === 0 && !scanError)
+      writeFileSync(lastGreen, `${git(root, 'rev-parse', 'HEAD').out}\n`);
   }
   console.log(`check=${code}`);
-  return code === 0 && !failed && stale === 0 ? 0 : 1;
+  return code === 0 && !failed && stale === 0 && !scanError ? 0 : 1;
 }
 
 process.exit(main());
