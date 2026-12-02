@@ -446,3 +446,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The startup story chunk shrank from 19.09 kB to 14.05 kB gzip by loading the glossary, discoveries and cosmic calendar data only with their panels. (T-0612)
 - Added docs/ci/REMOTE-GATE.md, a design (all planned) for running the gate on the GPU PC. (T-0611)
 - The accessibility contract test now also checks the Settings, Chapter select, Fact quiz and Explore panels. (T-0605)
+- Added the concept (SDXL) and cutout (rembg u2net) GPU stage scripts, a provenance manifest writer, pinned requirements and a torch-free unittest. (T-0117)
