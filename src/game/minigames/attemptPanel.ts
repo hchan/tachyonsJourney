@@ -68,6 +68,11 @@ export function button(doc: Document, text: string, onClick: () => void): HTMLBu
   b.style.cssText = 'font:inherit;padding:8px 20px;pointer-events:auto;';
   b.style.minHeight = HIT_CSS;
   b.style.minWidth = HIT_CSS;
+  // A held Enter or Space repeats the click on a focused button; swallow the repeats.
+  // Registered before click: some test fakes keep only the last listener.
+  b.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+  });
   b.addEventListener('click', onClick);
   return b;
 }

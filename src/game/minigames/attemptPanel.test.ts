@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MiniGameSpec } from '../../story/types';
 import { HIT_CSS } from '../../core/uiScale';
-import { buildAttemptPanel, panelState } from './attemptPanel';
+import { button, buildAttemptPanel, panelState } from './attemptPanel';
 
 const spec: MiniGameSpec = {
   id: 'demo',
@@ -65,9 +65,10 @@ interface Fake {
   style: Record<string, string>;
   kids: Fake[];
   click?: () => void;
+  keydown?: (e: KeyboardEvent) => void;
   setAttribute(): void;
   appendChild(c: Fake): void;
-  addEventListener(_: string, f: () => void): void;
+  addEventListener(type: string, f: (e: never) => void): void;
 }
 
 describe('buildAttemptPanel', () => {
@@ -84,8 +85,9 @@ describe('buildAttemptPanel', () => {
         appendChild(c) {
           el.kids.push(c);
         },
-        addEventListener(_, f) {
-          el.click = f;
+        addEventListener(type, f) {
+          if (type === 'click') el.click = f as () => void;
+          if (type === 'keydown') el.keydown = f as (e: KeyboardEvent) => void;
         },
       };
       made.push(el);
@@ -230,5 +232,28 @@ describe('buildAttemptPanel', () => {
     panel.setGentle(true);
     panel.update(3, false);
     expect(line?.hidden).toBe(true);
+  });
+
+  it('button() prevents held Enter and Space repeats but not a first press, and click works', () => {
+    const onClick = vi.fn();
+    const b = button(doc, 'Hint', onClick) as unknown as Fake;
+    const key = (k: string, repeat: boolean) => {
+      const e = {
+        key: k,
+        repeat,
+        defaultPrevented: false,
+        preventDefault() {
+          e.defaultPrevented = true;
+        },
+      };
+      b.keydown?.(e as unknown as KeyboardEvent);
+      return e.defaultPrevented;
+    };
+    expect(key('Enter', true)).toBe(true);
+    expect(key(' ', true)).toBe(true);
+    expect(key('Enter', false)).toBe(false);
+    expect(key('a', true)).toBe(false);
+    b.click?.();
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });
