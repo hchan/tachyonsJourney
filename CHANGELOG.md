@@ -483,3 +483,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Docs record the owner's decisions on asset authorship, history rewrite, bundle budgets, e2e tooling, bonus games and cast faces. (T-0670)
 - The Star Kitchen, Starlight Barcode and Fossil Layers bonus games now have their missions, instructions, hints and science tips in the story data. (T-0671)
 - Added a pure helper that lists each chapter's bonus mini-games and whether the chapter that holds them is finished. (T-0672)
+- After an ending, the game can now pick the other four ending cards (title, tag, note, found) without spoiling their story lines. (T-0680)
