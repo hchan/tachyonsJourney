@@ -155,6 +155,30 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   e(
     'Hydrogen',
     'The lightest and most common atom. Stars join hydrogen atoms together by fusion to make light and heat.',
+    [2, 3],
+    'established',
+  ),
+  e(
+    'Helium',
+    'The second lightest atom. Fusion in stars makes it from hydrogen.',
+    [2],
+    'established',
+  ),
+  e(
+    'Atom',
+    'A tiny building block of ordinary matter. Too small to see, even with a normal microscope.',
+    [2],
+    'established',
+  ),
+  e(
+    'Core',
+    'The very middle of a star, hot and squeezed enough for fusion to happen.',
+    [3],
+    'established',
+  ),
+  e(
+    'Energy',
+    'What makes things move, heat up or glow. Stars send it out as light and heat.',
     [3],
     'established',
   ),
