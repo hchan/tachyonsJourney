@@ -267,3 +267,57 @@ describe('unreadable save backup (T-0790)', () => {
     expect(loadSave(failing)).toEqual(newSave());
   });
 });
+
+describe('unreadable save keeps settings (T-0979)', () => {
+  it('keeps settings but no progress from a future version', () => {
+    const text = JSON.stringify({
+      version: 99,
+      chapterId: 'ch02-lost-and-alone',
+      completedChapters: ['ch01-big-bang'],
+      settings: { reducedMotion: true, textSize: 'huge' },
+    });
+    const st = fakeStorage(text);
+    const s = loadSave(st);
+    expect(s.settings.reducedMotion).toBe(true);
+    expect(s.settings.textSize).toBe('huge');
+    expect(s).toEqual(newSave(s.settings));
+    expect(st.data.get(UNREADABLE_KEY)).toBe(text);
+  });
+
+  it('gives defaults for unparseable text, with a backup', () => {
+    const st = fakeStorage('{not json');
+    expect(loadSave(st)).toEqual(newSave());
+    expect(st.data.get(UNREADABLE_KEY)).toBe('{not json');
+  });
+
+  it('sanitises odd settings from a future version and writes the backup', () => {
+    const text = JSON.stringify({
+      version: 99,
+      settings: { reducedMotion: 'yes', volume: 99, textSize: 'giant', evil: 1 },
+    });
+    const st = fakeStorage(text);
+    const s = loadSave(st);
+    expect(s.settings).toEqual({ ...DEFAULT_SETTINGS, volume: 1 });
+    expect('evil' in s.settings).toBe(false);
+    expect(st.data.get(UNREADABLE_KEY)).toBe(text);
+  });
+
+  it.each([null, []])('gives a fresh save when settings is %j', (settings) => {
+    const st = fakeStorage(JSON.stringify({ version: 99, settings }));
+    expect(loadSave(st)).toEqual(newSave());
+  });
+
+  it('keeps settings but no progress from a current-version save with an unknown chapter', () => {
+    const text = JSON.stringify({
+      version: SAVE_VERSION,
+      chapterId: 'nope',
+      completedChapters: ['ch01-big-bang'],
+      settings: { reducedMotion: true },
+    });
+    const st = fakeStorage(text);
+    const s = loadSave(st);
+    expect(s.settings.reducedMotion).toBe(true);
+    expect(s).toEqual(newSave(s.settings));
+    expect(st.data.get(UNREADABLE_KEY)).toBe(text);
+  });
+});

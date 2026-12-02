@@ -684,3 +684,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Word book terms now also link in their -ies and -ae plurals (galaxies, supernovae). (T-0950)
 - Star Kitchen now ends with a gentle sparkle at the centre of the grid (a single soft spark with reduced motion). (T-0970)
 - Late errors after the title screen no longer show the start-up failure message, because the boot guard now notices the Title really started. (T-0977)
+- A save the game cannot read now keeps the player's settings, so reduced motion stays on. (T-0979)
