@@ -29,6 +29,11 @@ describe('ch10 story data', () => {
     expect(ch10.steps[i + 1]?.kind).toBe('story');
   });
 
+  it('says "its redshift" in the redshift fact', () => {
+    const f = ch10.facts.find((x) => x.id === 'ch10.fact.redshift');
+    expect(f?.body).toContain('its redshift');
+  });
+
   it('offers an unlocked ch10.redshift bonus once the chapter is done', () => {
     const list = bonusGames(CHAPTERS, ['ch10-the-runaway-galaxies']);
     expect(list.find((b) => b.miniGameId === 'ch10.redshift')?.unlocked).toBe(true);

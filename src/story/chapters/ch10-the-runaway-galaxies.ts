@@ -48,17 +48,17 @@ export const ch10: Chapter = {
         {
           id: 'ch10.intro.5',
           speaker: 'ingrid',
-          text: "It's light just past red, too stretched for eyes to see. I set off as yellow light from a galaxy far away.",
+          text: "It's light with waves just longer than red, too long for eyes to see. I set off as yellow light from a galaxy far away.",
         },
         {
           id: 'ch10.intro.6',
           speaker: 'ingrid',
-          text: 'Space stretched while I travelled. The longer the trip, the more I stretched.',
+          text: "Space stretched while I travelled. Long trip. I'm still a bit ... stretched out.",
         },
         {
           id: 'ch10.intro.7',
           speaker: 'tachyon',
-          text: 'So far-away light gets redder ... the far galaxies must be running away!',
+          text: 'Ooh ... so far-away light gets redder. The far galaxies must be running away!',
         },
       ],
     },
@@ -73,7 +73,7 @@ export const ch10: Chapter = {
         {
           id: 'ch10.ruler.2',
           speaker: 'ingrid',
-          text: 'Want to try? Each galaxy has a bright line of hydrogen light. Watch how far it slides towards red.',
+          text: 'Each galaxy glows with hydrogen, the simplest stuff in the universe. Watch how far its bright line slides towards red.',
         },
         {
           id: 'ch10.ruler.3',
@@ -83,7 +83,7 @@ export const ch10: Chapter = {
         {
           id: 'ch10.ruler.4',
           speaker: 'ingrid',
-          text: 'Usually, yes! Close neighbours can wobble a bit, but far away the rule works well.',
+          text: 'Usually. Close neighbours wobble a bit. Far away, the rule works nicely.',
         },
       ],
     },
@@ -103,7 +103,7 @@ export const ch10: Chapter = {
         {
           id: 'ch10.afterglow.3',
           speaker: 'ingrid',
-          text: 'It has travelled for about 13.8 billion years. Now it is stretched past red, past infrared, all the way to microwaves.',
+          text: "It has travelled about 13.8 billion years. Now it's stretched all the way to microwaves, waves far longer than red.",
         },
         {
           id: 'ch10.afterglow.4',
@@ -118,7 +118,7 @@ export const ch10: Chapter = {
         {
           id: 'ch10.afterglow.6',
           speaker: 'ingrid',
-          text: "That's a big question. Some very clever people are about to find out.",
+          text: "That's a big question. Some very clever people are about to find out ... and the answer is a surprise.",
         },
       ],
     },
@@ -133,13 +133,13 @@ export const ch10: Chapter = {
     {
       id: 'ch10.fact.redshift',
       title: 'Redshift',
-      body: 'As light crosses stretching space, its waves get stretched too. Longer waves look redder. This is redshift. The further the galaxy, the bigger it usually is.',
+      body: 'As light crosses stretching space, its waves get stretched too. Longer waves look redder. This is redshift. The further the galaxy, the bigger its redshift usually is.',
       tag: 'established',
     },
     {
       id: 'ch10.fact.rate',
       title: 'How fast?',
-      body: 'Space grows by about 70 kilometres per second for every 3.3 million light-years. Different methods give slightly different answers, so scientists are still checking.',
+      body: 'For every 3.3 million light-years further away, a galaxy moves away about 70 kilometres per second faster. Different methods give slightly different answers, so scientists are still checking.',
       tag: 'established',
     },
     {
@@ -163,7 +163,7 @@ export const ch10: Chapter = {
     {
       id: 'ch10.fact.story-light',
       title: 'Talking light?',
-      body: 'Ingrid is made up for this story. Real light cannot talk. Tachyon racing alongside light is a what-if too: nothing we know of goes faster than light.',
+      body: 'Ingrid is made up for this story. Real light cannot talk. Tachyon is a what-if too: nothing we know of travels faster than light.',
       tag: 'what-if',
     },
   ],
@@ -177,7 +177,7 @@ export const ch10: Chapter = {
     tip: {
       id: 'ch10.tip.ruler',
       title: 'A ruler made of light',
-      body: 'Astronomers cannot pace out the distance to a galaxy. Instead they measure how far its light has stretched. More stretch usually means further away.',
+      body: "Astronomers cannot walk to a far galaxy with a tape measure. Once Hubble and Lemaître's rule was known, they could measure how far its light has stretched instead.",
       tag: 'established',
     },
   },
@@ -188,7 +188,7 @@ export const ch10: Chapter = {
       mission: 'Sort a new sky of runaway galaxies, nearest to furthest.',
       howToPlay:
         'Drag a galaxy card, or tap it and use the Left and Right arrow keys. Put the nearest galaxy first, then press Check.',
-      hint: 'Start with the line nearest the violet end. You can try again as often as you like.',
+      hint: 'Start with the line that has slid least towards red. You can try again as often as you like.',
       tip: {
         id: 'ch10.tip.hydrogen',
         title: "Hydrogen's fingerprint",

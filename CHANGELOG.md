@@ -583,3 +583,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Redshift Ruler hints now say a redder line usually, not always, means a galaxy is further away. (T-0749)
 - Housekeeping closed seven tickets whose goals were already met or replaced. (T-0831)
 - The audio docs now say the string mini-game plays a rising note at each bead, restarting from the first note on retry. (T-0830)
+- Chapter 10 draft text now follows the science and tone review (clearer redshift, rate and infrared wording). (T-0832)
