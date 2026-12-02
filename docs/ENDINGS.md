@@ -31,6 +31,10 @@ The data is in `FATE_QUESTIONS`. Phase Transition is first in every option list,
 
 Every ending is a short, kind epilogue, tagged `what-if`, with a note on the real science. `EndingScene` shows it as static DOM text (no animation), with the endings found list and two buttons: "Try another ending" and "Back to title".
 
+## Epilogue cards
+
+Below the endings found list, `EndingScene` loads `EpilogueCards` (`src/game/ui/EpilogueCards.ts`) on demand. It is a collapsed `details` panel headed "Other ways the universe might end". `epilogueCards()` in `src/story/epilogueCards.ts` builds one card for each of the other four endings, in `ENDING_IDS` order, leaving out the one on screen. A card shows the title, the science tag, the note and "Found" or "Not found yet". The story lines are left out so nothing is spoiled. It is all DOM text and nothing animates. If the panel code cannot load, the ending screen works without it.
+
 ## Save v2 and endings found
 
 `SAVE_VERSION` is 2. The save keeps `ending` (the current one) and `endingsFound`, every ending seen, always in `ENDING_IDS` order with no duplicates and no unknown ids (`sanitiseFound`, `addFound` in `src/core/endingPath.ts`).
