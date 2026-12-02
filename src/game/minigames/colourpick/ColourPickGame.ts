@@ -4,6 +4,7 @@ import {
   hintFor,
   isGarry,
   newRound,
+  ROUND_COUNT,
   wavelengthToHex,
   type ColourPickRound,
   type ParticleShape,
@@ -19,6 +20,9 @@ const SHAPE_PATHS: Record<ParticleShape, string> = {
   triangle: 'M20 4 L37 35 H3 Z',
   diamond: 'M20 2 L38 20 L20 38 L2 20 Z',
 };
+
+/** Wrong picks in one round before the shared Retry/Skip panel appears. */
+const WRONG_PICKS_BEFORE_PANEL = 3;
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -58,6 +62,8 @@ export function buildParticleButton(
 export class ColourPickGame extends MiniGameScene {
   private round!: ColourPickRound;
   private attempt = 0;
+  private roundIndex = 0;
+  private wrongInRound = 0;
   private root: HTMLElement | null = null;
   private grid: HTMLElement | null = null;
   private msg: HTMLElement | null = null;
@@ -91,12 +97,24 @@ export class ColourPickGame extends MiniGameScene {
     this.root = root;
     this.grid = grid;
     this.msg = msg;
+    this.roundIndex = 0;
     this.resetAttempt();
   }
 
+  /** Retry keeps the current round (a fresh deal of it); build() starts at round 1. */
   protected resetAttempt(): void {
-    this.round = newRound(this.miniInit.seed + this.attempt, this.miniInit.difficulty);
     this.attempt += 1;
+    this.startRound();
+  }
+
+  /** Deals the current round and announces it in the one live region. */
+  private startRound(): void {
+    this.wrongInRound = 0;
+    this.round = newRound(
+      this.miniInit.seed + this.attempt * ROUND_COUNT + this.roundIndex,
+      this.miniInit.difficulty,
+      this.roundIndex,
+    );
     const grid = this.grid;
     if (!grid) return;
     grid.replaceChildren();
@@ -111,19 +129,27 @@ export class ColourPickGame extends MiniGameScene {
         ),
       );
     });
-    this.setMessage('Which one is Garry?');
+    this.setMessage(`Round ${this.roundIndex + 1} of ${ROUND_COUNT}. Which one is Garry?`);
     (grid.firstElementChild as HTMLElement | null)?.focus();
   }
 
   private pick(id: number): void {
     if (this.isFinished) return;
     if (isGarry(this.round, id)) {
-      this.setMessage('You found Garry!');
-      this.win();
+      if (this.roundIndex + 1 >= ROUND_COUNT) {
+        this.setMessage('You found Garry!');
+        this.win();
+        return;
+      }
+      this.roundIndex += 1;
+      this.startRound();
       return;
     }
+    // The first wrong picks are free: hint line, same round. The third opens the shared panel
+    // (hint, Retry, Skip) so a child is never stuck.
+    this.wrongInRound += 1;
     this.setMessage(hintFor(this.round, id));
-    this.missed();
+    if (this.wrongInRound >= WRONG_PICKS_BEFORE_PANEL) this.missed();
   }
 
   private setMessage(text: string): void {
