@@ -7,7 +7,7 @@ Scope: the shared `MiniGameScene` contract and each mini-game as built in `src/g
 - Every game extends `MiniGameScene` (`src/game/minigames/MiniGameScene.ts`). It receives `MiniGameSceneData` (`init`: a `MiniGameInit` with chapter id, spec, difficulty, reduced motion, seed; optional `onFinish`).
 - A game calls `win()` on success and `missed()` on a miss. It never calls the Director and never writes saves.
 - The result is one `MiniGameResult` (`outcome` is `won` or `skipped`, plus `failedAttempts`). It goes to `onFinish` and to the scene event `minigame-finish` (`MINIGAME_FINISH_EVENT`). `MiniGameFlow` reports exactly once; later calls are ignored.
-- There is no losing outcome. `missed()` counts the miss and shows the shared attempt panel (`attemptPanel.ts`): a kind line, the chapter's `hint` and "Try again" from the first miss, and "Skip for now" from the second (`skipOffered`). Retry calls the game's `resetAttempt()`. Skip reports `skipped`. See [NO-GAME-OVER.md](NO-GAME-OVER.md).
+- There is no losing outcome. `missed()` counts the miss and shows the shared attempt panel (`attemptPanel.ts`): a kind line, the chapter's `hint` (and `tip`, if any) and "Try again" from the first miss, and "Skip for now" from the second (`skipOffered`). Every game except `RatioMixerGame` (T-0921; it opts out by `family: 'ratio-mixer'`) also has a "Hint" button (`[data-hint-button]`, `HIT_CSS` size, top right of the stage, just under the Menu button (`top:calc(3.25rem*var(--ui-scale,1))`, right inset 0.5rem with the safe area), `z-index:20` so it sits above game DOM and the panel) from the start. Pressing it shows the panel with only the hint and tip and a "Close" button, no Retry or Skip, and it is not a miss (`failedAttempts` stays 0). Pressing Hint again or Close hides it (Close returns focus to Hint); `aria-expanded` follows. The button hides after a miss (the miss panel already has the hint), returns on Retry, and hides once the game is won or skipped (a hint panel open at that moment closes too). It has no hotkey, so it cannot clash with game keys. See [NO-GAME-OVER.md](NO-GAME-OVER.md).
 - `PlaceholderMiniGame` is the fallback for any chapter id not in `MINIGAME_SCENES`; it reports `skipped` through `unavailable()` with 0 failed attempts when the player continues. No current chapter uses it.
 - Reduced motion: `init()` takes the saved setting or the shell's registry value `reducedMotion` (`REGISTRY_REDUCED_MOTION_KEY`) and puts the result in `miniInit.reducedMotion`.
 - Teardown: `mountOverlay()` puts DOM inside `#stage-frame`, `trackDom()` removes nodes, `onTeardown()` runs cleanups; the base also clears timers and tweens on shutdown.
@@ -91,7 +91,7 @@ A bonus game is an extra game listed in its chapter's `extraMiniGames` (ch02, ch
 
 `playBonus` returns false for an unknown id, a placeholder or unfinished chapter, or a game a chapter step already plays, and never touches the save.
 
-`(planned)`: placing bonus games inside a chapter's own steps (waiting on T-0456).
+`(planned)`: placing bonus games inside a chapter's own steps (no ticket yet).
 
 To preview one in a dev build (`corepack pnpm dev`), open the page with `?minigame=ch02.kitchen` (or `ch04.barcode`, `ch08.fossils`, `ch10.redshift`). A full id jumps straight to that game; `?minigame=ch02` still opens the chapter's own game. The jump is dev only (`devJump.ts`, under `import.meta.env.DEV`).
 

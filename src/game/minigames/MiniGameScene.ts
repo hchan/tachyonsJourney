@@ -3,7 +3,7 @@ import { skipOffered } from '../../core/contracts';
 import { SOUND_CUE_EVENT, type OutcomeCueId } from '../../core/audio/cueEvents';
 import { uiFont } from '../../core/uiScale';
 import { createStageFrame, type StageFrame } from '../ui/stageFrame';
-import { buildAttemptPanel, type AttemptPanel } from './attemptPanel';
+import { button as panelButton, buildAttemptPanel, type AttemptPanel } from './attemptPanel';
 import type { MiniGameInit, MiniGameResult } from '../../story/types';
 
 /** Registry key the shell writes the resolved value to (a test asserts it equals shell.ts's). */
@@ -103,6 +103,9 @@ export abstract class MiniGameScene extends Phaser.Scene {
   private readonly cleanups: (() => void)[] = [];
   private panel: AttemptPanel | undefined;
   private frame: StageFrame | undefined;
+  /** True while the child has asked for the hint before any miss (a toggle; not a miss). */
+  private hintAsked = false;
+  private hintButton: HTMLButtonElement | undefined;
 
   init(data: MiniGameSceneData): void {
     // One source: the saved setting or the shell's resolved registry value (OS + saved).
@@ -122,7 +125,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
     for (const node of this.domNodes.splice(0)) node.remove();
     this.frame?.destroy();
     this.frame = undefined;
-    this.panel = undefined;
+    this.resetUi();
     for (const fn of this.cleanups.splice(0)) fn();
     // Games may opt in to live changes in both directions through onReducedMotionChange
     const changeEvent = `changedata-${REGISTRY_REDUCED_MOTION_KEY}`;
@@ -142,7 +145,66 @@ export abstract class MiniGameScene extends Phaser.Scene {
 
   create(): void {
     this.mountMission();
+    // RatioMixerGame has its own hint flow until T-0921 lands; remove this check with that ticket.
+    if (this.miniInit.spec.family !== 'ratio-mixer') this.mountHintButton();
     this.build();
+  }
+
+  /**
+   * The always-available Hint button (DOM, HIT_CSS size). Pressing it toggles the attempt panel
+   * with only the hint and tip; it never counts as a miss. Removed on shutdown (the listener goes with the node).
+   */
+  private mountHintButton(): void {
+    const button = panelButton(document, 'Hint', () => this.setHintAsked(!this.hintAsked));
+    button.setAttribute('data-hint-button', '');
+    button.style.cssText +=
+      'position:absolute;right:max(.5rem,env(safe-area-inset-right));top:calc(3.25rem*var(--ui-scale,1));z-index:20;';
+    this.hintButton = button;
+    this.syncHintButton();
+    this.mountOverlay(button);
+  }
+
+  private setHintAsked(asked: boolean): void {
+    this.hintAsked = asked;
+    // update(0, ...) hides the panel outright on close, even after earlier misses.
+    this.ensurePanel().update(0, false, asked);
+    this.syncHintButton();
+  }
+
+  /** Hidden while the miss panel is up (it has the hint) and once finished; aria-expanded follows. */
+  private resetUi(): void {
+    this.panel = undefined;
+    this.hintButton = undefined;
+    this.hintAsked = false;
+  }
+
+  private syncHintButton(): void {
+    const b = this.hintButton;
+    if (this.flow.finished) {
+      // A win or skip closes whatever panel is up, the hint-only one too.
+      this.hintAsked = false;
+      this.panel?.update(this.flow.failedAttempts, true);
+    }
+    if (!b) return;
+    b.hidden = this.flow.finished || (!this.hintAsked && this.panel?.root.hidden === false);
+    b.setAttribute('aria-expanded', `${this.hintAsked}`);
+  }
+
+  private ensurePanel(): AttemptPanel {
+    if (!this.panel) {
+      this.panel = buildAttemptPanel(document, this.miniInit.spec, {
+        onRetry: () => this.retry(),
+        onSkip: () => this.skip(),
+        onEasier: () => this.tryEasier(),
+        onClose: () => {
+          this.setHintAsked(false);
+          this.hintButton?.focus();
+        },
+      });
+      this.panel.setGentle(this.miniInit.difficulty === 'gentle');
+      this.mountOverlay(this.panel.root);
+    }
+    return this.panel;
   }
 
   /**
@@ -181,6 +243,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
   /** Report a win. Safe to call more than once; only the first reports. */
   protected win(): void {
     this.flow.win();
+    this.syncHintButton();
   }
 
   /** Record a failed attempt. Returns true when a skip should now be shown. */
@@ -196,23 +259,19 @@ export abstract class MiniGameScene extends Phaser.Scene {
   protected missed(): void {
     this.fail();
     if (this.flow.finished) return;
-    if (!this.panel) {
-      this.panel = buildAttemptPanel(document, this.miniInit.spec, {
-        onRetry: () => this.retry(),
-        onSkip: () => this.skip(),
-        onEasier: () => this.tryEasier(),
-      });
-      this.panel.setGentle(this.miniInit.difficulty === 'gentle');
-      this.mountOverlay(this.panel.root);
-    }
-    this.panel.update(this.flow.failedAttempts, this.flow.finished);
-    const target = this.panel.focusTarget();
+    const panel = this.ensurePanel();
+    this.hintAsked = false;
+    panel.update(this.flow.failedAttempts, false);
+    this.syncHintButton();
+    const target = panel.focusTarget();
     if (typeof target.focus === 'function') target.focus();
   }
 
   protected retry(): void {
     if (this.flow.finished) return;
+    this.hintAsked = false;
     this.panel?.update(0, false);
+    this.syncHintButton();
     this.resetAttempt();
   }
 
@@ -227,10 +286,11 @@ export abstract class MiniGameScene extends Phaser.Scene {
   /** Report that this game is not available yet (skipped, no fails needed). */
   protected unavailable(): void {
     this.flow.unavailable();
+    this.syncHintButton();
   }
 
   protected skip(): void {
-    if (this.flow.skip()) this.panel?.update(this.flow.failedAttempts, true);
+    if (this.flow.skip()) this.syncHintButton();
   }
 
   /** Track a DOM node (removed on shutdown). Readable text is DOM, not canvas. */
@@ -268,5 +328,6 @@ export abstract class MiniGameScene extends Phaser.Scene {
     for (const node of this.domNodes.splice(0)) node.remove();
     this.frame?.destroy();
     this.frame = undefined;
+    this.resetUi();
   };
 }

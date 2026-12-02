@@ -99,7 +99,7 @@ describe('mountOverlay pointer-events', () => {
     expect(read('./timing/TimingRingGame.ts')).not.toMatch(/style\.pointerEvents/);
     expect(read('./ratio/RatioMixerGame.ts')).not.toMatch(/style\.pointerEvents/);
     const panel = read('./attemptPanel.ts');
-    expect(panel.match(/padding:8px 20px;pointer-events:auto/g)).toHaveLength(3);
+    expect(panel.match(/padding:8px 20px;pointer-events:auto/g)).toHaveLength(1);
     expect(panel).toMatch(/overflow:auto/);
     expect(panel).toMatch(/box-sizing:border-box/);
   });
@@ -250,8 +250,10 @@ describe('try it easier', () => {
     expect(scene.miniInit.difficulty).toBe('gentle');
     expect(resets).toEqual(['gentle']);
     expect(scene.panel.easier.hidden).toBe(true);
+    const root = scene.panel.root;
     shutdown?.();
-    expect(scene.panel.root.removed).toBe(true);
+    expect(root.removed).toBe(true);
+    expect(scene.panel).toBeUndefined();
   });
   it('focuses Try it easier once on the nudge miss, then Retry on later misses', () => {
     const focused: string[] = [];
@@ -492,5 +494,168 @@ describe('persistent mission line', () => {
       shutdown?.();
       expect(live()).toBe(0);
     }
+  });
+});
+
+describe('Hint button', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  interface HintScene {
+    init(d: unknown): void;
+    create(): void;
+    missed(): void;
+    retry(): void;
+    win(): void;
+    failedAttempts: number;
+    panel: {
+      root: { hidden: boolean };
+      retry: { hidden: boolean };
+      skip: { hidden: boolean };
+      close: { hidden: boolean };
+    };
+  }
+
+  function boot(family = 'tap-sync') {
+    const clicks: Record<string, () => void> = {};
+    const created: Record<string, unknown>[] = [];
+    const focused: string[] = [];
+    const mk = (tag: string) => {
+      const el: Record<string, unknown> = {
+        tag,
+        hidden: false,
+        style: {},
+        textContent: '',
+        appendChild() {},
+        remove: () => {
+          el.removed = true;
+        },
+      };
+      el.focus = () => focused.push(el.textContent as string);
+      el.setAttribute = (k: string, v: string) => {
+        el.attrs = { ...((el.attrs as object) ?? {}), [k]: v };
+      };
+      el.addEventListener = (_: string, f: () => void) => {
+        clicks[el.textContent as string] = f;
+      };
+      created.push(el);
+      return el;
+    };
+    vi.stubGlobal('document', { createElement: mk });
+    vi.stubGlobal('window', {});
+    let shutdown: (() => void) | undefined;
+    class Probe extends (MiniGameScene as unknown as new () => Record<string, unknown>) {
+      build(): void {}
+      resetAttempt(): void {}
+    }
+    const scene = Object.assign(new Probe(), {
+      game: { events: { emit: () => {} }, canvas: {}, scale: {} },
+      events: {
+        once: (e: string, f: () => void) => {
+          if (e === 'shutdown') shutdown = f;
+        },
+        off: () => {},
+        emit: () => {},
+      },
+      registry: { get: () => undefined, events: { on() {}, off() {} } },
+      time: { removeAllEvents: () => {} },
+      tweens: { killAll: () => {} },
+    }) as unknown as HintScene;
+    const data = { init: { ...init, spec: { ...spec, family } as MiniGameSpec } };
+    const buttons = (): Record<string, unknown>[] =>
+      created.filter((e) => e.attrs && 'data-hint-button' in (e.attrs as object));
+    const live = (): number => buttons().filter((e) => !e.removed).length;
+    return {
+      scene,
+      data,
+      clicks,
+      created,
+      focused,
+      buttons,
+      live,
+      shutdown: () => shutdown?.(),
+    };
+  }
+
+  it('shows the hint before any miss without counting one; Close hides it and refocuses Hint', () => {
+    const t = boot();
+    t.scene.init(t.data);
+    t.scene.create();
+    const button = t.buttons()[0];
+    expect(button?.textContent).toBe('Hint');
+    expect((button?.style as Record<string, string>).cssText).toContain(
+      'right:max(.5rem,env(safe-area-inset-right));top:calc(3.25rem*var(--ui-scale,1))',
+    );
+    expect((button?.style as Record<string, string>).cssText).toMatch(/z-index:20/);
+    expect((button?.attrs as Record<string, string>)['aria-expanded']).toBe('false');
+    t.clicks['Hint']?.();
+    expect((button?.attrs as Record<string, string>)['aria-expanded']).toBe('true');
+    expect(t.scene.panel.root.hidden).toBe(false);
+    expect(t.created.some((e) => e.textContent === 'Gently' && !e.hidden)).toBe(true);
+    expect(t.scene.panel.retry.hidden).toBe(true);
+    expect(t.scene.panel.skip.hidden).toBe(true);
+    expect(t.scene.panel.close.hidden).toBe(false);
+    expect(t.scene.failedAttempts).toBe(0);
+    t.clicks['Close']?.();
+    expect(t.scene.panel.root.hidden).toBe(true);
+    expect(t.focused).toEqual(['Hint']);
+    expect((button?.attrs as Record<string, string>)['aria-expanded']).toBe('false');
+    t.clicks['Hint']?.();
+    t.clicks['Hint']?.();
+    expect(t.scene.panel.root.hidden).toBe(true);
+    t.shutdown();
+    expect(button?.removed).toBe(true);
+  });
+
+  it('hides after a miss, returns on retry, and hides once finished', () => {
+    const t = boot();
+    t.scene.init(t.data);
+    t.scene.create();
+    const button = t.buttons()[0];
+    t.scene.missed();
+    expect(button?.hidden).toBe(true);
+    t.scene.retry();
+    expect(button?.hidden).toBe(false);
+    t.clicks['Hint']?.();
+    expect(t.scene.panel.retry.hidden).toBe(true);
+    expect(t.scene.panel.close.hidden).toBe(false);
+    t.clicks['Close']?.();
+    expect(t.scene.panel.root.hidden).toBe(true);
+    t.scene.win();
+    expect(button?.hidden).toBe(true);
+  });
+
+  it('a win with the hint panel open hides the panel and the button', () => {
+    const t = boot();
+    t.scene.init(t.data);
+    t.scene.create();
+    t.clicks['Hint']?.();
+    expect(t.scene.panel.root.hidden).toBe(false);
+    t.scene.win();
+    expect(t.scene.panel.root.hidden).toBe(true);
+    expect(t.buttons()[0]?.hidden).toBe(true);
+    expect(t.buttons()[0]?.attrs).toMatchObject({ 'aria-expanded': 'false' });
+  });
+
+  it('does not mount for the ratio mixer until T-0921', () => {
+    const t = boot('ratio-mixer');
+    t.scene.init(t.data);
+    t.scene.create();
+    expect(t.buttons()).toHaveLength(0);
+  });
+
+  it('restart leaves exactly one live hint button', () => {
+    const t = boot();
+    t.scene.init(t.data);
+    t.scene.create();
+    expect(t.live()).toBe(1);
+    t.shutdown();
+    expect(t.live()).toBe(0);
+    t.scene.init(t.data);
+    t.scene.create();
+    expect(t.live()).toBe(1);
+    t.scene.init(t.data);
+    t.scene.create();
+    expect(t.live()).toBe(1);
+    expect(t.buttons()).toHaveLength(3);
   });
 });
