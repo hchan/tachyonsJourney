@@ -81,6 +81,12 @@ export const ch07: Chapter = {
     howToPlay:
       'Heavy, fast things push hard. Scientists call this momentum, the oomph of something moving. Drag back and let go to nudge Earth. Or pick a strength with the arrow keys, then press Space or Shoot.',
     hint: 'Small, gentle nudges work best. You can try again as often as you like.',
+    tip: {
+      id: 'ch07.tip.seasons-tilt',
+      title: 'Why we have seasons',
+      body: 'Earth is tilted. As it orbits, first one half and then the other leans toward the Sun. That tilt makes the seasons, not Earth being closer or farther away.',
+      tag: 'established',
+    },
   },
   art: { backdrop: 'planet', props: [], cast: ['tachyon'] },
 };

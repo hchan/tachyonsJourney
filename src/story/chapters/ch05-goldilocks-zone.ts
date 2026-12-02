@@ -96,6 +96,12 @@ export const ch05: Chapter = {
     howToPlay:
       'Move left and right between the heat of its star and the cold of space. Stay in the just-right zone.',
     hint: 'Take your time. Stay in the middle, not too hot and not too cold. You can try again as often as you like.',
+    tip: {
+      id: 'ch05.tip.other-stars',
+      title: 'Planets around other stars',
+      body: "Astronomers have found thousands of planets circling other stars. A few of them orbit in their star's Goldilocks zone, so they could have liquid water.",
+      tag: 'established',
+    },
   },
   art: { backdrop: 'galaxies', props: [], cast: ['tachyon', 'garry-green'] },
 };
