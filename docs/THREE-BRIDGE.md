@@ -116,4 +116,6 @@ Only `ThreeHost` creates or disposes the renderer. Leaving a scene returns `rend
 
 ## Tests
 
-`src/three/ThreeHost.test.ts` runs in Node with fake emitters and a fake renderer: one host per game, lazy load, render only on `poststep`, pause while hidden, 10 resizes, 50 mount cycles, shutdown hooks, destroy and memory baseline. `src/three/assets/ArtSlot.test.ts`, `GltfAssets.test.ts` and `modelManifest.test.ts` cover the art slot, the loader and the manifest. Real-browser checks: spike T-0020 and the browser matrix PERFORMANCE.md (planned).
+`src/three/ThreeHost.test.ts` runs in Node with fake emitters and a fake renderer: one host per game, lazy load, render only on `poststep`, pause while hidden, 10 resizes, 50 mount cycles, shutdown hooks, destroy and memory baseline. `src/three/assets/ArtSlot.test.ts`, `GltfAssets.test.ts` and `modelManifest.test.ts` cover the art slot, the loader and the manifest. Memory baseline tests for leaving scenes: `src/game/scenes/TitleScene.memory.test.ts`, `src/game/scenes/EndingScene.memory.test.ts` and `src/three/PlanetStage.memory.test.ts`; `src/three/stages/ChapterStage.test.ts` covers `ChapterStage` backdrops freeing their memory on dispose.
+
+Real-browser checks: spike T-0020 and the browser matrix PERFORMANCE.md (planned).
