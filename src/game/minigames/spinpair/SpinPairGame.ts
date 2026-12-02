@@ -291,9 +291,12 @@ export class SpinPairGame extends MiniGameScene {
 
   private bindInput(): void {
     const kb = this.input.keyboard;
-    const handlers: [string, () => void][] = KEYS.map(([name, dir]) => [
+    const handlers: [string, (e?: KeyboardEvent) => void][] = KEYS.map(([name, dir]) => [
       `keydown-${name}`,
-      () => this.answer(dir),
+      (e?: KeyboardEvent) => {
+        if (e?.repeat) return; // a held arrow is one answer
+        this.answer(dir);
+      },
     ]);
     for (const [ev, fn] of handlers) kb?.on(ev, fn);
     this.onTeardown(() => {
