@@ -681,3 +681,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Winning the ratio mixer's second round now shows a gentle sparkle (a single soft spark with reduced motion). (T-0971)
 - Recap card tests now cover a chapter with no calendar date and prove a destroyed card stays empty after the lazy import resolves. (T-0944)
 - A win sparkle already on screen now disappears at once when reduced motion is turned on. (T-0972)
+- Word book terms now also link in their -ies and -ae plurals (galaxies, supernovae). (T-0950)

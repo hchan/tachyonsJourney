@@ -21,6 +21,14 @@ describe('termSpans', () => {
     expect(termSpans('two gases', ['gas'])).toEqual([{ start: 4, end: 9, term: 'gas' }]);
     expect(termSpans('the boxes', ['box'])).toEqual([{ start: 4, end: 9, term: 'box' }]);
   });
+  it('matches -ies and -ae plurals', () => {
+    expect(termSpans('two galaxies', ['galaxy'])).toEqual([{ start: 4, end: 12, term: 'galaxy' }]);
+    expect(termSpans('supernovae', ['supernova'])).toEqual([
+      { start: 0, end: 10, term: 'supernova' },
+    ]);
+    expect(termSpans('stares', ['star'])).toEqual([]);
+    expect(termSpans('new novas', ['nova'])).toEqual([{ start: 4, end: 9, term: 'nova' }]);
+  });
   it('matches multi-word terms', () => {
     expect(termSpans('A black hole formed.', ['black hole'])).toEqual([
       { start: 2, end: 12, term: 'black hole' },
