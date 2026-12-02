@@ -407,3 +407,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A headless walkthrough now checks that every mini-game takes a miss, a retry and a skip and the game still reaches the ending with no game over. (T-0527)
 - The fact book now also shows each reached chapter's game tip with its tag label. (T-0528)
 - Two game tips are now more accurate: the Sun's core heat (atoms' centres fuse) and why eyes find green easy to see (in daylight). (T-0549)
+- Chapter 5 (Goldilocks zone) now shows the star-system backdrop instead of galaxies. (T-0525)
