@@ -431,3 +431,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA runner now falls back to the laptop browser when the GPU PC browser page stops answering. (T-0570)
 - The chapter 2 and chapter 9 how-to-play texts now read more clearly and list the keys. (T-0560)
 - The Garry, Goldilocks and string mini-game instructions now read more clearly and name the controls. (T-0578)
+- Every mini-game now keeps its Mission line at the top of the screen from start to finish, and the duplicate mission text inside the games is gone. (T-0562)

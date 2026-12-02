@@ -382,3 +382,63 @@ describe('live reduced-motion hook', () => {
     expect(scene.calls).toEqual([true]);
   });
 });
+
+describe('persistent mission line', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('mounts one [data-mission] node, keeps it after a miss, removes it on shutdown', () => {
+    const attrs = new Map<string, Record<string, string>>();
+    const mk = (tag: string) => {
+      const el: Record<string, unknown> = {
+        tag,
+        hidden: false,
+        style: {},
+        textContent: '',
+        focus: () => {},
+        appendChild() {},
+        addEventListener() {},
+        remove: () => {
+          el.removed = true;
+        },
+      };
+      attrs.set(tag, {});
+      el.setAttribute = (k: string, v: string) => {
+        el.attrs = { ...((el.attrs as object) ?? {}), [k]: v };
+      };
+      created.push(el);
+      return el;
+    };
+    const created: Record<string, unknown>[] = [];
+    vi.stubGlobal('document', { createElement: mk });
+    vi.stubGlobal('window', {});
+    let shutdown: (() => void) | undefined;
+    class Probe extends (MiniGameScene as unknown as new () => Record<string, unknown>) {
+      build(): void {}
+      resetAttempt(): void {}
+    }
+    const scene = Object.assign(new Probe(), {
+      game: { events: { emit: () => {} }, canvas: {}, scale: {} },
+      events: {
+        once: (e: string, f: () => void) => {
+          if (e === 'shutdown') shutdown = f;
+        },
+        off: () => {},
+        emit: () => {},
+      },
+      registry: { get: () => undefined, events: { on() {}, off() {} } },
+      time: { removeAllEvents: () => {} },
+      tweens: { killAll: () => {} },
+    }) as unknown as { init(d: unknown): void; create(): void; missed(): void };
+    const missions = (): Record<string, unknown>[] =>
+      created.filter((e) => e.attrs && 'data-mission' in (e.attrs as object));
+    scene.init({ init });
+    scene.create();
+    expect(missions()).toHaveLength(1);
+    const line = missions()[0]!;
+    expect(line.textContent).toBe('Mission: Do the thing');
+    expect((line.attrs as Record<string, string>)['aria-live']).toBeUndefined();
+    scene.missed();
+    expect(line.removed).toBeUndefined();
+    shutdown?.();
+    expect(line.removed).toBe(true);
+  });
+});

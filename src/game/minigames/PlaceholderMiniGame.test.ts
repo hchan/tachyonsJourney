@@ -54,9 +54,9 @@ describe('buildPlaceholderDom', () => {
       },
     } as unknown as Document;
     const onContinue = vi.fn();
-    const dom = buildPlaceholderDom(doc, spec, onContinue);
+    const dom = buildPlaceholderDom(doc, onContinue);
     const texts = made.map((m) => m.textContent);
-    expect(texts).toContain('Mission: Do the thing');
+    expect(texts.join(' ')).not.toMatch(/Mission/);
     expect(texts.join(' ')).toMatch(/coming soon/i);
     expect(texts).toContain('Continue');
     expect(texts.join(' ')).not.toMatch(/\b(done|win)\b/i);

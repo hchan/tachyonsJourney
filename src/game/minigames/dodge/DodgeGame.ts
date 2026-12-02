@@ -90,7 +90,7 @@ export class DodgeGame extends MiniGameScene {
     this.starRng = mulberry32(this.miniInit.seed + this.failedAttempts + 7919);
     this.stars = [];
     this.setStarCount(this.starTarget());
-    this.say(`${this.miniInit.spec.mission} ${this.miniInit.spec.howToPlay}`);
+    this.say(this.miniInit.spec.howToPlay);
   }
 
   private starTarget(): number {
