@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newSave } from '../core/contracts';
 import { chapterChoices } from '../core/chapterSelect';
+import { bonusGames } from '../core/bonusGames';
 import { SAVE_KEY, hasProgress, loadSave, writeSave, type StorageLike } from '../core/save';
 import { CHAPTERS } from '../story/chapters/index';
 import { chapterSelectUnlocked } from '../core/chapterSelect';
@@ -618,5 +619,53 @@ describe('fate choice (T-0445)', () => {
     expect(runner.calls).toHaveLength(starts);
     director.exitToTitle();
     expect(director.tryAnotherEnding()).toBe(false);
+  });
+});
+
+describe('Director.playBonus (T-0673)', () => {
+  const KITCHEN = 'ch02.kitchen';
+  const owner = CHAPTERS.find((c) => c.extraMiniGames?.some((g) => g.id === KITCHEN))!;
+
+  function setup(completed: readonly ChapterId[]) {
+    const storage = memoryStorage();
+    writeSave(storage, { ...newSave(), completedChapters: [...completed] });
+    const writes = storage.writes;
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, storage, {
+      miniGameScenes: { [KITCHEN]: SceneKey.Kitchen },
+    });
+    return { storage, writes, runner, director };
+  }
+
+  it('returns false and starts nothing for a locked, unknown or placeholder id', () => {
+    const { runner, director } = setup([]);
+    expect(director.playBonus(KITCHEN)).toBe(false);
+    expect(director.playBonus('nope')).toBe(false);
+    expect(runner.calls).toHaveLength(0);
+  });
+
+  it('starts the Kitchen for an unlocked id and returns to Explore on won or skipped', () => {
+    for (const outcome of ['won', 'skipped'] as const) {
+      const { storage, writes, runner, director } = setup([owner.id]);
+      expect(director.playBonus(KITCHEN)).toBe(true);
+      const { key, data } = runner.last();
+      expect(key).toBe(SceneKey.Kitchen);
+      const d = data as DirectorMiniGameData;
+      expect(d.init.spec.id).toBe(KITCHEN);
+      d.onFinish({ chapterId: owner.id, miniGameId: KITCHEN, outcome, failedAttempts: 0 });
+      expect(runner.last().key).toBe(SceneKey.Title);
+      expect(runner.last().data).toEqual({ reopen: 'explore' });
+      expect(storage.writes).toBe(writes);
+    }
+  });
+
+  it('the inline unlock check agrees with bonusGames() for every bonus game', () => {
+    const all = CHAPTERS.filter((c) => c.status !== 'placeholder').map((c) => c.id);
+    for (const completed of [[], all]) {
+      for (const game of bonusGames(CHAPTERS, completed)) {
+        const { director } = setup(completed);
+        expect(director.playBonus(game.miniGameId)).toBe(game.unlocked);
+      }
+    }
   });
 });

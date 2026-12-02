@@ -488,3 +488,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added docs/qa/gpu-lane-proof.md, the record of the first remote GPU lane proof run (smoke failed, probe unanswered), with its docs index row. (T-0690)
 - Fact cards now show a "Words on this card" list with the meaning of each Word book term they use. (T-0666)
 - The String game's memory beads can now show a friend's memory line per chapter, falling back to the chapter title until lines are written. (T-0700)
+- The Director can now start an unlocked bonus mini-game and send the player back to the Explore panel afterwards, without touching the save. (T-0673)

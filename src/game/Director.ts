@@ -196,14 +196,14 @@ export class Director {
   }
 
   /** Leaves the current step for the Title. Progress stays at the start of that step. */
-  exitToTitle(): void {
+  exitToTitle(data?: object): void {
     this.token += 1;
     this.replay = null;
     this.isPaused = false;
     if (this.running !== null) this.runner.stop(this.running);
     this.running = null;
     this.announced = null;
-    this.runner.start(SceneKey.Title);
+    this.runner.start(SceneKey.Title, data);
     this.emitFlow({ kind: 'title' });
   }
 
@@ -262,6 +262,26 @@ export class Director {
     this.replay = null;
     this.announced = null;
     this.play(chapter, step, stepIndex, () => this.exitToTitle());
+    return true;
+  }
+
+  /**
+   * Plays an unlocked bonus mini-game, then returns to the Title with `{ reopen: 'explore' }`.
+   * Never touches the save. False if the id is unknown, its chapter is a placeholder or not
+   * completed, or a step of the chapter already plays it.
+   */
+  playBonus(miniGameId: string): boolean {
+    const chapter = this.chapters.find((c) => c.extraMiniGames?.some((g) => g.id === miniGameId));
+    if (chapter === undefined || chapter.status === 'placeholder') return false;
+    if (!this.save.completedChapters.includes(chapter.id)) return false;
+    if (chapter.steps.some((s) => s.kind === 'minigame' && s.miniGameId === miniGameId)) return false;
+    this.replay = null;
+    this.announced = null;
+    this.play(chapter, { kind: 'minigame', miniGameId }, 0, () => {
+      if (this.running !== null) this.runner.stop(this.running);
+      this.running = null;
+      this.runner.start(SceneKey.Title, { reopen: 'explore' });
+    });
     return true;
   }
 
