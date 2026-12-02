@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import {
   ELEMENT_IDS,
   ELEMENT_LINES_NM,
+  ROUND_COUNT,
   judgePick,
   hintFor,
   makeRound,
@@ -11,7 +12,7 @@ import {
   type ElementId,
 } from '../../../core/spectralLines';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
-import { MiniGameScene } from '../MiniGameScene';
+import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 
 export const BARCODE_SCENE_KEY = 'minigame-barcode';
@@ -22,9 +23,10 @@ const NM_MIN = 380;
 const NM_MAX = 700;
 const X0 = 160;
 const PX_PER_NM = 3;
-const STAR_Y = 100;
+// Starts low enough that the round line (MISSION_CLEAR) sits clear above the star.
+const STAR_Y = 180;
 const STAR_H = 60;
-const ROW_Y = 200;
+const ROW_Y = 280;
 const ROW_STEP = 40;
 const ROW_H = 30;
 /** Lines closer than this (nm) are one doublet: sodium's 589.0 and 589.6 are 0.6 nm apart. */
@@ -81,6 +83,9 @@ export class StarBarcodeGame extends MiniGameScene {
   private round!: BarcodeRound;
   private picked: ElementId[] = [];
   private awaitingRetry = false;
+  /** 1 or 2. Only the last round of the difficulty wins. */
+  private roundNo = 1;
+  private roundLine: HTMLElement | null = null;
   private lastToggled: ElementId | null = null;
   private fade = { k: 1 };
   private gfx: Phaser.GameObjects.Graphics | null = null;
@@ -99,12 +104,14 @@ export class StarBarcodeGame extends MiniGameScene {
   protected build(): void {
     this.picked = [];
     this.awaitingRetry = false;
+    this.roundNo = 1;
     this.lastToggled = null;
     this.fade = { k: 1 };
     this.buttons = new Map();
     this.checkButton = null;
     this.status = null;
-    this.round = makeRound(this.miniInit.seed, this.difficulty);
+    this.roundLine = null;
+    this.round = makeRound(this.miniInit.seed, this.difficulty, this.roundNo);
     this.gfx = this.add.graphics();
     this.buildDom();
     this.bindInput();
@@ -113,7 +120,7 @@ export class StarBarcodeGame extends MiniGameScene {
       this.tweens.killTweensOf(this.fade);
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
-      this.status = this.checkButton = null;
+      this.status = this.checkButton = this.roundLine = null;
       this.buttons = new Map();
     });
     this.say(this.introLine());
@@ -126,9 +133,10 @@ export class StarBarcodeGame extends MiniGameScene {
     this.lastToggled = null;
     this.tweens.killTweensOf(this.fade);
     this.fade.k = 1;
-    // "Try it easier" means a simpler star (one element).
+    // "Try it easier" means a simpler star (one element, one round). Otherwise the round stays.
     if (this.round.difficulty !== this.difficulty) {
-      this.round = makeRound(this.miniInit.seed, this.difficulty);
+      this.roundNo = 1;
+      this.round = makeRound(this.miniInit.seed, this.difficulty, this.roundNo);
     }
     this.syncButtons();
     this.say(this.introLine());
@@ -143,6 +151,16 @@ export class StarBarcodeGame extends MiniGameScene {
       this.fade.k = 1;
     }
     this.draw();
+  }
+
+  private get totalRounds(): number {
+    return ROUND_COUNT[this.difficulty];
+  }
+
+  /** Draft for owner. Gentle has one round, so it shows no round line. */
+  private roundText(): string {
+    if (this.totalRounds < 2) return '';
+    return this.roundNo === 1 ? 'Round 1 of 2' : 'Round 2 of 2: a busier star';
   }
 
   private introLine(): string {
@@ -182,6 +200,22 @@ export class StarBarcodeGame extends MiniGameScene {
       return;
     }
     const verdict = judgePick(this.round, this.picked);
+    if (verdict.correct && this.roundNo < this.totalRounds) {
+      // Round 1 won: on to a busier star. Held Enter never reaches here (repeat is ignored).
+      this.roundNo += 1;
+      this.round = makeRound(this.miniInit.seed, this.difficulty, this.roundNo);
+      this.picked = [];
+      this.lastToggled = null;
+      this.tweens.killTweensOf(this.fade);
+      this.fade.k = 1;
+      this.syncButtons();
+      this.say(
+        `Well done! Round 2 has a busier star, made of ${this.round.elements.length} elements. Pick its matches, then press Check.`,
+      );
+      this.draw();
+      this.buttons.get(ELEMENT_IDS[0]!)?.focus();
+      return;
+    }
     if (verdict.correct) {
       this.say(
         'Yes! Those elements make the barcode. Starlight told you what the star is made of.',
@@ -221,6 +255,7 @@ export class StarBarcodeGame extends MiniGameScene {
   }
 
   private draw(): void {
+    if (this.roundLine) this.roundLine.textContent = this.roundText();
     const g = this.gfx;
     if (!g) return;
     g.clear();
@@ -278,6 +313,12 @@ export class StarBarcodeGame extends MiniGameScene {
     const root = document.createElement('div');
     root.setAttribute('data-barcode-ui', '');
     root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+
+    const roundLine = document.createElement('p');
+    roundLine.setAttribute('data-barcode-round', '');
+    roundLine.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_CLEAR};margin:0;text-align:center;`;
+    this.roundLine = roundLine;
+    root.append(roundLine);
 
     // Ruler numbers in nanometres, under the star band.
     const ruler = document.createElement('div');

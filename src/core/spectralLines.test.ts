@@ -7,6 +7,7 @@ import {
   hintFor,
   judgePick,
   makeRound,
+  ROUND_COUNT,
   mysteryLines,
 } from './spectralLines';
 
@@ -71,6 +72,17 @@ describe('makeRound', () => {
       expect([...lines].sort((a, b) => a - b)).toEqual(lines);
       expect(lines).toHaveLength(r.elements.flatMap((e) => ELEMENT_LINES_NM[e]).length);
     }
+  });
+  it('round 2 on normal has 3 different elements; gentle stays at 1', () => {
+    for (let s = 0; s < 30; s++) {
+      const r2 = makeRound(s, 'normal', 2);
+      expect(r2.elements).toHaveLength(3);
+      expect(new Set(r2.elements).size).toBe(3);
+      expect(makeRound(s, 'normal', 1).elements).toHaveLength(2);
+      expect(makeRound(s, 'gentle', 2).elements).toHaveLength(1);
+      expect(makeRound(s, 'normal', 2)).toEqual(r2);
+    }
+    expect(ROUND_COUNT).toEqual({ gentle: 1, normal: 2 });
   });
   it('different seeds vary the answer', () => {
     const seen = new Set<string>();

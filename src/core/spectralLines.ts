@@ -57,8 +57,16 @@ export const LINE_REFERENCES: Readonly<Record<ElementId, readonly LineReference[
   ],
 };
 
-/** Elements in the mystery star: normal 2, gentle 1. */
+/** Elements in the mystery star in round 1: normal 2, gentle 1. */
 export const ELEMENT_COUNT: Readonly<Record<Difficulty, number>> = { gentle: 1, normal: 2 };
+
+/** Rounds to win: normal 2, gentle 1 (main-session decision 2026-12-02). */
+export const ROUND_COUNT: Readonly<Record<Difficulty, number>> = { gentle: 1, normal: 2 };
+
+/** Elements in a round: round 2 on normal is a busier star with one more element. */
+export function elementCount(difficulty: Difficulty, round: number): number {
+  return ELEMENT_COUNT[difficulty] + (difficulty === 'normal' && round >= 2 ? 1 : 0);
+}
 
 export interface BarcodeRound {
   readonly seed: number;
@@ -77,15 +85,16 @@ export interface Hint {
   readonly unmatchedNm: readonly number[];
 }
 
-/** Seeded mystery star: the same seed and difficulty give the same star. */
-export function makeRound(seed: number, difficulty: Difficulty): BarcodeRound {
-  const rng = mulberry32(seed);
+/** Seeded mystery star: the same seed, difficulty and round give the same star. Round is 1 or 2. */
+export function makeRound(seed: number, difficulty: Difficulty, round = 1): BarcodeRound {
+  const r = round >= 2 ? 2 : 1;
+  const rng = mulberry32(seed + (r - 1));
   const pool = [...ELEMENT_IDS];
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [pool[i], pool[j]] = [pool[j]!, pool[i]!];
   }
-  return { seed, difficulty, elements: pool.slice(0, ELEMENT_COUNT[difficulty]) };
+  return { seed, difficulty, elements: pool.slice(0, elementCount(difficulty, r)) };
 }
 
 function linesOf(elements: readonly ElementId[]): number[] {
