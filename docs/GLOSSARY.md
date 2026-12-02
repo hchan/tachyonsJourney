@@ -72,3 +72,6 @@ Scope: project terms and the science words used in the story, in plain language 
 | Asteroid | A rocky or metal lump left over from when the planets formed. A big one hit Earth about 66 million years ago. | 08 |
 | Species | One kind of living thing. Its members can have young together, and those young can have young too. | 08 |
 | Homo sapiens | Our species: modern humans. | 08 |
+| Vacuum | A space with almost nothing in it. Outer space is almost, but not completely, empty. | 04 |
+| Speed of light | How fast light travels: about 300,000 km every second. | 04 |
+| Light-year | A distance, not a time: how far light travels in one year. | 04 |
