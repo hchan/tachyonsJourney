@@ -2,7 +2,9 @@ import { EventEmitter } from 'node:events';
 import { describe, expect, it } from 'vitest';
 import { BIGBANG_CUE_GROUP, SOUND_CUE_EVENT, SOUND_CUE_STOP_EVENT } from '../../core/audio/cueEvents';
 import { cueById } from '../../core/audio/recipes';
+import { stringNoteCue } from '../../core/audio/stringNotes';
 import { connectCueRouter } from './cueRouter';
+import type { PlayableCue } from './SynthHost';
 
 function setup(reduced = false) {
   const events = new EventEmitter();
@@ -37,6 +39,11 @@ function setup(reduced = false) {
 }
 
 describe('connectCueRouter', () => {
+  it('PlayableCue accepts a string-note recipe without a cast', () => {
+    const cue: PlayableCue = stringNoteCue(1);
+    expect(cue.caption).toBeTruthy();
+  });
+
   it('plays string-note cues and ignores unknown string-note ids', () => {
     const t = setup(true);
     t.events.emit(SOUND_CUE_EVENT, 'string-note-2');

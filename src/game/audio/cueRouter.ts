@@ -55,10 +55,8 @@ export function connectCueRouter({
       return;
     }
     if (isStringNoteId(id)) {
-      // StringNoteRecipe has the same layers/reducedLayers/caption shape; PlayableCue (SynthHost.ts)
-      // does not list it yet, so cast until that union is widened.
       const recipe = stringNoteCue(Number(id.slice('string-note-'.length)));
-      synth.cue(recipe as unknown as Parameters<typeof synth.cue>[0], { reduced: reduced() });
+      synth.cue(recipe, { reduced: reduced() });
       return;
     }
     if (!KNOWN_OUTCOMES.includes(id as CueId)) return;
