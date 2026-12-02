@@ -7,6 +7,7 @@ import type { AudioContextLike } from './game/audio/SynthHost';
 import { browserCanRender, createBootGuard } from './game/bootGuard';
 import { createShell } from './game/shell';
 import { uiRootFor } from './game/ui/uiRoot';
+import { createWinMoment } from './game/ui/WinMoment';
 import { MINIGAME_SCENES } from './game/scenes/minigameMap';
 import { SceneKey } from './game/scenes/keys';
 import { LAZY_SCENE_LOADERS, lazySceneRunner } from './game/scenes/lazyScenes';
@@ -73,8 +74,15 @@ const audio = connectSynth({
   // The real AudioContext fits the host's narrow slice; its event typing is wider.
   createContext: () => new window.AudioContext() as unknown as AudioContextLike,
 });
+const winMoment = createWinMoment({
+  doc: document,
+  parent: uiRootFor(game).el,
+  events: game.events,
+  reducedMotion: () => game.registry.get('reducedMotion') === true,
+});
 game.events.once(Phaser.Core.Events.DESTROY, () => {
   guard.destroy();
+  winMoment.destroy();
   shell.destroy();
   audio.destroy();
 });
