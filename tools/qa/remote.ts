@@ -4,6 +4,7 @@
 import { GpuError } from '../gpu/errors.ts';
 import type { GpuConfig } from '../gpu/config.ts';
 import { safeMessage } from '../gpu/redact.ts';
+import { PageUnresponsiveError } from './cdp.ts';
 import type { ChromeHandle } from './chrome.ts';
 import { RemoteChromeError, type RemoteChromeHandle } from './remote-chrome.ts';
 
@@ -96,6 +97,9 @@ function reasonOf(e: unknown): string {
   return 'CHROME_FAILED';
 }
 
+export const UNRESPONSIVE_REASON = 'PAGE_UNRESPONSIVE';
+export const UNRESPONSIVE_LINE = 'remote browser unresponsive; falling back to local';
+
 /** Builds, then starts the browser on the PC or the laptop according to the mode. */
 export async function acquireBrowser(deps: AcquireDeps): Promise<Browser> {
   await deps.build();
@@ -131,6 +135,10 @@ export async function acquireBrowser(deps: AcquireDeps): Promise<Browser> {
     renderer = await deps.readRenderer(handle.port);
   } catch (e) {
     await handle.close();
+    if (e instanceof PageUnresponsiveError) {
+      deps.log?.(UNRESPONSIVE_LINE);
+      return local(deps, UNRESPONSIVE_REASON);
+    }
     if (deps.mode === 'remote') throw new RemoteChromeError('CHROME_FAILED', safeMessage(e));
     return local(deps, 'CHROME_FAILED');
   }
@@ -160,7 +168,8 @@ export async function acquireBrowser(deps: AcquireDeps): Promise<Browser> {
 /**
  * Runs the suites. Only when the PC handle reports its sessions exited (not on any CDP-looking
  * error, which could be a real game hang), closes it and reruns the whole list once on the
- * laptop with reason DROPPED. `rerun: false` (--update) never reruns: baselines must not come
+ * laptop with reason DROPPED, or PAGE_UNRESPONSIVE when the page never answered a probe
+ * (the laptop run happens even with --remote). `rerun: false` (--update) never reruns: baselines must not come
  * from the laptop renderer. `onBrowser` is told about each browser so the caller can close it.
  */
 export async function runWithDropFallback<T>(
@@ -171,19 +180,28 @@ export async function runWithDropFallback<T>(
   opts: { rerun?: boolean } = {},
 ): Promise<{ value: T; browser: Browser }> {
   onBrowser(first);
+  let reason: string;
   try {
     return { value: await runAll(first), browser: first };
   } catch (e) {
-    if (opts.rerun === false || first.browserHost !== 'pc' || first.isDropped?.() !== true) throw e;
+    if (opts.rerun === false || first.browserHost !== 'pc') throw e;
+    if (e instanceof PageUnresponsiveError) reason = UNRESPONSIVE_REASON;
+    else if (first.isDropped?.() === true) reason = 'DROPPED';
+    else throw e;
   }
-  deps.log?.('browser: the PC connection dropped; rerunning on the laptop');
+  deps.log?.(
+    reason === UNRESPONSIVE_REASON
+      ? UNRESPONSIVE_LINE
+      : 'browser: the PC connection dropped; rerunning on the laptop',
+  );
+  // Closing the PC handle releases the GPU-lane lock and ends the tunnel and remote Chrome.
   await first.chrome.close();
   const l = await deps.launchLocal();
   const b: Browser = {
     chrome: l.chrome,
     pageUrl: l.pageUrl,
     browserHost: 'local',
-    fallbackReason: 'DROPPED',
+    fallbackReason: reason,
   };
   onBrowser(b);
   const r = await tryRenderer(deps as AcquireDeps, l.chrome.port);
@@ -205,6 +223,9 @@ export function buildReport<R>(url: string, results: R[], b: Browser): Record<st
   return {
     url,
     browserHost: b.browserHost,
+    ...(b.browserHost === 'local' && b.fallbackReason === UNRESPONSIVE_REASON
+      ? { browser: 'local (fallback)' }
+      : {}),
     ...(b.fallbackReason !== undefined ? { fallbackReason: b.fallbackReason } : {}),
     ...(b.fallbackDetail !== undefined ? { fallbackDetail: b.fallbackDetail } : {}),
     ...(b.webglRenderer !== undefined ? { webglRenderer: b.webglRenderer } : {}),
