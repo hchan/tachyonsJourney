@@ -41,6 +41,9 @@ export function openConfirm(doc: Document, host: HTMLElement, opts: ConfirmOptio
   root.setAttribute('aria-labelledby', `confirm-title-${n}`);
   root.setAttribute('aria-describedby', `confirm-body-${n}`);
   root.style.padding = '1rem';
+  // Huge text can outgrow a short frame: scroll inside the dialog.
+  root.style.maxHeight = '100%';
+  root.style.overflowY = 'auto';
 
   const title = doc.createElement('h2');
   title.setAttribute('id', `confirm-title-${n}`);

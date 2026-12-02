@@ -107,6 +107,12 @@ describe('openConfirm', () => {
     expect(doc.activeElement).toBe(btn('No'));
   });
 
+  it('scrolls inside a short frame', () => {
+    const { root } = setup();
+    expect(root.style.maxHeight).toBe('100%');
+    expect(root.style.overflowY).toBe('auto');
+  });
+
   it('Escape calls onNo once and closes, returning focus', () => {
     const { doc, onNo, onYes, host, opener } = setup();
     doc.dispatch('keydown', { key: 'Escape' });
