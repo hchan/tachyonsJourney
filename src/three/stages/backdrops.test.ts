@@ -84,6 +84,22 @@ describe('backdrops', () => {
     freeAll(g);
   });
 
+  it('lensing has a cluster and 3-5 thin arcs, fades, and holds still when reduced', () => {
+    const g = buildBackdrop(THREE, 'lensing');
+    const arcs = g.children.filter((c) => (c as THREE.Mesh).geometry instanceof THREE.RingGeometry);
+    expect(arcs.length).toBeGreaterThanOrEqual(3);
+    expect(arcs.length).toBeLessThanOrEqual(5);
+    const mat = (arcs[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>).material;
+    const update = g.userData.update as (t: number, reduced?: boolean) => void;
+    update(0);
+    const a = mat.opacity;
+    update(3);
+    expect(mat.opacity).not.toBe(a);
+    update(3, true);
+    expect(mat.opacity).toBeCloseTo(0.6);
+    freeAll(g);
+  });
+
   it('caps glow textures at 512 px', () => {
     expect(glowPixels(4096, [255, 255, 255]).length).toBe(512 * 512 * 4);
   });

@@ -69,6 +69,7 @@ export const BACKDROP_IDS = [
   'star-core',
   'star-system',
   'cosmic-web',
+  'lensing',
 ] as const;
 
 /** Largest texture edge a backdrop makes, in pixels. */
@@ -370,6 +371,38 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
     fading.push({ material: lineMat, base: lineMat.opacity, period: 9 });
     fading.push({ material: knotMat, base: knotMat.opacity, period: 11 });
     web = { group: webGroup, speed: 0.012 };
+  } else if (id === 'lensing') {
+    // A soft cluster with thin arcs of bent light around it (gravitational lensing).
+    const m = addBillboard(
+      three,
+      group,
+      dataTexture(three, glowPixels(256, [255, 226, 170]), 256, 256),
+      0,
+      0,
+      34,
+      0.9,
+    );
+    fade(m, 9);
+    const rand = rng(seed);
+    const arcCount = 3 + Math.floor(rand() * 3);
+    for (let i = 0; i < arcCount; i++) {
+      const radius = 11 + i * 2.6;
+      const start = rand() * Math.PI * 2;
+      const mat = new three.MeshBasicMaterial({
+        color: i % 2 === 0 ? 0xaecbff : 0xd9c8ff,
+        transparent: true,
+        opacity: 0.6,
+        side: three.DoubleSide,
+        depthWrite: false,
+      });
+      const arc = new three.Mesh(
+        new three.RingGeometry(radius, radius + 0.35, 64, 1, start, 0.9 + rand() * 0.9),
+        mat,
+      );
+      arc.position.set(0, 0, -45);
+      group.add(arc);
+      fade(mat, 8 + i * 2);
+    }
   }
 
   if (fading.length > 0 || rings.length > 0) {

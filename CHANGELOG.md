@@ -491,3 +491,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Director can now start an unlocked bonus mini-game and send the player back to the Explore panel afterwards, without touching the save. (T-0673)
 - The Explore hub can show a Bonus games panel listing each extra game with a Play button, or "Finish chapter N to unlock" while it is locked. (T-0674)
 - The ending screen can show a collapsed panel of the other ways the universe might end, with a tag and a found state on each card. (T-0681)
+- Chapter 9 now has a lensing backdrop: a soft glowing cluster with thin arcs of bent light that fade slowly and hold still under reduced motion. (T-0724)
