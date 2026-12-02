@@ -585,3 +585,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The audio docs now say the string mini-game plays a rising note at each bead, restarting from the first note on retry. (T-0830)
 - Chapter 10 draft text now follows the science and tone review (clearer redshift, rate and infrared wording). (T-0832)
 - The QA play bot now gets through the ch07 zone-push mini-game by clicking the Shoot button instead of pressing Space. (T-0810)
+- The Redshift Ruler shows its intro and win fact from the chapter data instead of hard-coded text. (T-0818)

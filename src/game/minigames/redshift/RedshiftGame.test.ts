@@ -238,4 +238,23 @@ describe('RedshiftGame', () => {
     expect(status.textContent).toMatch(/usually means a galaxy further away/);
     expect(status.textContent).toMatch(/established science/);
   });
+
+  it('reads its intro and win line from the spec, tag included', () => {
+    start(
+      mk({
+        spec: {
+          ...spec,
+          howToPlay: 'Custom intro words',
+          tip: { id: 't', title: 'T', body: 'Custom tip body', tag: 'best-idea' },
+        },
+      }),
+    );
+    const status = all().find((n) => n.attrs['data-redshift-status'] !== undefined)!;
+    expect(status.textContent).toBe('Custom intro words');
+    solveByKeys();
+    emit('keydown-ENTER');
+    expect(status.textContent).toMatch(/Custom tip body/);
+    expect(status.textContent).toMatch(/best idea science/i);
+    expect(status.textContent).not.toMatch(/established/);
+  });
 });
