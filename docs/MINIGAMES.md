@@ -82,7 +82,11 @@ Shows the mission, "This game is coming soon." and a Continue button that report
 
 ## Bonus games
 
-A bonus game is an extra game listed in its chapter's `extraMiniGames` (ch02, ch04 and ch08 each have one). Bonus games are meant to live in the Explore menu, each unlocked once its chapter is finished. `bonusGames()` in `src/core/bonusGames.ts` lists them in registry order with an `unlocked` flag (true once the chapter is completed); it skips placeholder chapters and any extra a chapter step already plays. All three are built, mapped in `MINIGAME_SCENES` and covered by the contract tests, but no chapter step reaches them yet. `(planned)`: the Explore bonus panel, `Director.playBonus` and the in-chapter placement (waiting on T-0456); today the only way to see one is the dev preview below.
+A bonus game is an extra game listed in its chapter's `extraMiniGames` (ch02, ch04 and ch08 each have one). Bonus games live in the Explore menu, each unlocked once its chapter is finished. `bonusGames()` in `src/core/bonusGames.ts` lists them in registry order with an `unlocked` flag (true once the chapter is completed); it skips placeholder chapters and any extra a chapter step already plays. All three are built, mapped in `MINIGAME_SCENES` and covered by the contract tests. The flow: Title -> Explore -> `BonusGamesPanel` (`openBonusGamesPanel` in `src/game/ui/BonusGamesPanel.ts`, opened from `ExplorePanel`) -> `Director.playBonus(miniGameId)` -> back to the Title with the Explore panel reopened (`{ reopen: 'explore' }`).
+
+`playBonus` returns false for an unknown id, a placeholder or unfinished chapter, or a game a chapter step already plays, and never touches the save.
+
+`(planned)`: placing bonus games inside a chapter's own steps (waiting on T-0456).
 
 To preview one in a dev build (`corepack pnpm dev`), open the page with `?minigame=ch02.kitchen` (or `ch04.barcode`, `ch08.fossils`). A full id jumps straight to that game; `?minigame=ch02` still opens the chapter's own game. The jump is dev only (`devJump.ts`, under `import.meta.env.DEV`).
 

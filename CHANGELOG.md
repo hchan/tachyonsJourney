@@ -515,3 +515,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The GPU runner now keeps the job attached over ssh when the PC has no pueue, so the job no longer dies when the session closes. (T-0747)
 - The Explore cosmic calendar now shows the "Next year?" card about the future. (T-0736)
 - The accessibility doc now describes the Bonus games and Recap quiz panels, and the contract test requires every panel to be documented. (T-0737)
+- The mini-games doc now describes the built bonus flow (Title, Explore, BonusGamesPanel, playBonus, back to Explore). (T-0738)
