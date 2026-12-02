@@ -20,6 +20,17 @@ export interface Discovery {
 
 export const DISCOVERIES: readonly Discovery[] = [
   {
+    id: 'ingenhousz-photosynthesis',
+    year: 1779,
+    who: 'Jan Ingenhousz',
+    clue: 'He put plants under water and saw tiny bubbles rise from their green leaves in sunlight, but not in the dark.',
+    learned:
+      'Plants use light to make the oxygen that animals breathe. We now call this photosynthesis.',
+    tag: 'established',
+    factIds: ['ch06.fact.photosynthesis'],
+    chapterIds: ['ch06-circle-of-life'],
+  },
+  {
     id: 'herschel-infrared',
     year: 1800,
     who: 'William Herschel',
@@ -97,6 +108,16 @@ export const DISCOVERIES: readonly Discovery[] = [
     chapterIds: ['ch02-lost-and-alone', 'ch03-birth-of-gamma-ray'],
   },
   {
+    id: 'patterson-earth-age',
+    year: 1956,
+    who: 'Clair Patterson',
+    clue: 'He measured lead in a meteorite that fell to Earth, a left-over lump from when the planets formed.',
+    learned: 'Earth and the other planets are about 4.5 billion years old. This number is rounded.',
+    tag: 'established',
+    factIds: ['ch07.fact.earth'],
+    chapterIds: ['ch07-a-planet-called-earth'],
+  },
+  {
     id: 'penzias-wilson-cmb',
     year: 1965,
     who: 'Arno Penzias and Robert Wilson',
@@ -106,6 +127,28 @@ export const DISCOVERIES: readonly Discovery[] = [
     tag: 'established',
     factIds: ['ch01.fact.big-bang'],
     chapterIds: ['ch01-she-said-yes'],
+  },
+  {
+    id: 'alvarez-iridium',
+    year: 1980,
+    who: 'Luis and Walter Alvarez and their team',
+    clue: 'They found a thin layer of clay, 66 million years old, rich in iridium. Iridium is rare in Earth rock but common in space rocks.',
+    learned:
+      'A huge space rock probably hit Earth about 66 million years ago. That fits the time the dinosaurs, except birds, died out.',
+    tag: 'established',
+    factIds: ['ch08.fact.extinctions'],
+    chapterIds: ['ch08-dinosaurs-to-mammals'],
+  },
+  {
+    id: 'mayor-queloz-planet',
+    year: 1995,
+    who: 'Michel Mayor and Didier Queloz',
+    clue: 'They saw a Sun-like star wobble a little, as if something unseen was tugging it.',
+    learned:
+      'A planet circles that star. It was the first planet found around a Sun-like star outside our own Solar System. We now know thousands of others.',
+    tag: 'established',
+    factIds: ['ch05.fact.zone'],
+    chapterIds: ['ch05-goldilocks-zone'],
   },
   {
     id: 'supernova-acceleration',
