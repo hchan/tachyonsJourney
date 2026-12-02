@@ -227,4 +227,30 @@ describe('EndingScene GPU memory', () => {
     expect(host.activeStage).toBeNull();
     expect(renderer.info.memory).toEqual({ geometries: 0, textures: 0 });
   });
+
+  it('disposes the stage when mounting it throws', async () => {
+    const { game, renderer } = await setup();
+    const host = await getThreeHost(game as unknown as GameLike);
+    const baseline = { ...renderer.info.memory };
+    let made: { isDisposed: boolean } | undefined;
+    let freed = 0;
+    let total = 0;
+    vi.spyOn(host, 'mountForScene').mockImplementation((_events, stage) => {
+      made = stage;
+      stage.scene.traverse((n) => {
+        const g = (n as THREE.Mesh).geometry;
+        if (!g) return;
+        total++;
+        g.addEventListener('dispose', () => freed++);
+      });
+      throw new Error('mount failed');
+    });
+    const { scene } = makeScene(game);
+    scene.create({ ending: 'big-rip', found: [], onBack: () => undefined });
+    await flush();
+    expect(made?.isDisposed).toBe(true);
+    expect(total).toBeGreaterThan(0);
+    expect(freed).toBe(total);
+    expect(renderer.info.memory).toEqual(baseline);
+  });
 });

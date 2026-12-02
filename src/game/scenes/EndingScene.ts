@@ -147,7 +147,7 @@ export class EndingBackdropStage extends ThreeStage {
   readonly camera: THREE.PerspectiveCamera;
   private readonly group: THREE.Object3D;
   private readonly look: ReturnType<EndingBackdropKit[1]['endingBackdrop']>;
-  private startMs: number | null = null;
+  private startMs?: number;
   reducedMotion: boolean;
 
   constructor(three: ThreeModule, kit: EndingBackdropKit, endingId: string, reducedMotion = false) {
@@ -171,8 +171,7 @@ export class EndingBackdropStage extends ThreeStage {
     this.group.traverse((node) => {
       // Backdrop materials are single (never arrays); the first opacity seen is the base.
       const m = (node as THREE.Mesh).material as THREE.Material | undefined;
-      if (m)
-        m.opacity = ((m.userData['base'] as number | undefined) ??= m.opacity) * pose.brightness;
+      if (m) m.opacity = ((m.userData.base as number | undefined) ??= m.opacity) * pose.brightness;
     });
   }
 }
@@ -236,15 +235,21 @@ export class EndingScene extends Phaser.Scene {
 
   /** The backdrop is a bonus: without WebGL2 (the host throws) or three the DOM screen stands alone. */
   private async mountBackdrop(endingId: string, run: number): Promise<void> {
+    let stage: EndingBackdropStage | undefined;
     try {
       const [host, kit] = await Promise.all([getThreeHost(this.game), loadEndingBackdropKit()]);
       if (run !== this.runId) return;
-      const reduced =
-        (this.registry?.get(REDUCED_MOTION_REGISTRY_KEY) as boolean | undefined) ??
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      host.mountForScene(this.events, new EndingBackdropStage(host.three, kit, endingId, reduced));
+      stage = new EndingBackdropStage(
+        host.three,
+        kit,
+        endingId,
+        (this.registry.get(REDUCED_MOTION_REGISTRY_KEY) as boolean | undefined) ??
+          matchMedia('(prefers-reduced-motion: reduce)').matches,
+      );
+      host.mountForScene(this.events, stage);
     } catch {
-      // Nothing to show; whatever was half made is freed by teardown.
+      // Nothing to show; free the stage if it was made but never mounted.
+      stage?.dispose();
     }
   }
 
