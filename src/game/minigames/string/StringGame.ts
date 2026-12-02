@@ -1,4 +1,6 @@
 import { uiFont } from '../../../core/uiScale';
+import { SOUND_CUE_EVENT } from '../../../core/audio/cueEvents';
+import { stringNoteId } from '../../../core/audio/stringNotes';
 import Phaser from 'phaser';
 import {
   STRING_START,
@@ -84,6 +86,7 @@ export class StringGame extends MiniGameScene {
     while (this.reachedCount < this.beads.length && this.state.progress >= (this.positions[this.reachedCount] ?? 1)) {
       const bead = this.beads[this.reachedCount];
       this.say(bead ? beadText(bead) : '');
+      this.game.events.emit(SOUND_CUE_EVENT, stringNoteId(this.reachedCount));
       this.reachedCount += 1;
       this.showCount();
     }
