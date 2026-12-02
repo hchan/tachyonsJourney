@@ -1,0 +1,46 @@
+import { uiFont } from '../../core/uiScale';
+import type { EpilogueCard } from '../../story/epilogueCards';
+import { tagLabel } from './FactCardView';
+
+/** Collapsed DOM panel of the other endings. All text is DOM text; nothing animates. */
+
+export const EPILOGUE_CARDS_TEXT = {
+  heading: 'Other ways the universe might end',
+  found: 'Found',
+  notFound: 'Not found yet',
+} as const;
+
+export class EpilogueCards {
+  readonly element: HTMLElement;
+
+  constructor(parent: HTMLElement, cards: readonly EpilogueCard[]) {
+    const doc = parent.ownerDocument;
+    const root = doc.createElement('details');
+    root.style.fontSize = uiFont(1);
+    root.style.pointerEvents = 'auto';
+    const summary = doc.createElement('summary');
+    summary.textContent = EPILOGUE_CARDS_TEXT.heading;
+    const list = doc.createElement('ul');
+    for (const card of cards) {
+      const li = doc.createElement('li');
+      li.dataset.found = String(card.found);
+      const title = doc.createElement('h3');
+      title.textContent = card.title;
+      const tag = doc.createElement('span');
+      tag.textContent = tagLabel(card.tag);
+      const note = doc.createElement('p');
+      note.textContent = card.note;
+      const state = doc.createElement('span');
+      state.textContent = card.found ? EPILOGUE_CARDS_TEXT.found : EPILOGUE_CARDS_TEXT.notFound;
+      li.append(title, tag, note, state);
+      list.appendChild(li);
+    }
+    root.append(summary, list);
+    parent.appendChild(root);
+    this.element = root;
+  }
+
+  destroy(): void {
+    this.element.remove();
+  }
+}
