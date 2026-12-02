@@ -432,3 +432,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The chapter 2 and chapter 9 how-to-play texts now read more clearly and list the keys. (T-0560)
 - The Garry, Goldilocks and string mini-game instructions now read more clearly and name the controls. (T-0578)
 - Every mini-game now keeps its Mission line at the top of the screen from start to finish, and the duplicate mission text inside the games is gone. (T-0562)
+- Winning a mini-game now shows a short, kind "You did it!" line that fades in and out (no movement with reduced motion). (T-0571)
