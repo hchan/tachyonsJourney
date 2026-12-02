@@ -1,6 +1,16 @@
 import { uiFont } from '../../../core/uiScale';
 import Phaser from 'phaser';
-import { adjust, hintFor, judge, lean, MAX_TOKENS, type Mix } from '../../../core/ratio';
+import {
+  adjust,
+  EINSTEIN_LINES,
+  einsteinMood,
+  hintFor,
+  judge,
+  lean,
+  MAX_TOKENS,
+  type EinsteinMood,
+  type Mix,
+} from '../../../core/ratio';
 import { DESIGN_WIDTH } from '../../../core/design';
 import type { MiniGameInit } from '../../../story/types';
 import { MiniGameScene, type MiniGameSceneData } from '../MiniGameScene';
@@ -50,6 +60,8 @@ export class RatioMixerGame extends MiniGameScene {
   private root: HTMLElement | null = null;
   private msg: HTMLElement | null = null;
   private counts: HTMLElement | null = null;
+  /** Last mood posted: the live region only changes when this does. */
+  private mood: EinsteinMood | null = null;
   /** True while the shared miss panel is open: keys are ignored then. */
   private panelOpen = false;
   private mixBtn: HTMLButtonElement | null = null;
@@ -66,6 +78,7 @@ export class RatioMixerGame extends MiniGameScene {
     this.mix = { matter: 0, energy: 0 };
     this.shown = { lean: 0 };
     this.panelOpen = false;
+    this.mood = null;
   }
 
   protected build(): void {
@@ -101,6 +114,7 @@ export class RatioMixerGame extends MiniGameScene {
   protected resetAttempt(): void {
     this.mix = { matter: 0, energy: 0 };
     this.panelOpen = false;
+    this.mood = null;
     if (this.controls) this.controls.hidden = false;
     this.say(this.miniInit.spec.howToPlay);
     this.refresh(false);
@@ -146,6 +160,7 @@ export class RatioMixerGame extends MiniGameScene {
     if (this.counts) {
       this.counts.textContent = `Pull: ${this.mix.matter}. Push: ${this.mix.energy}. (Up to ${MAX_TOKENS} each.)`;
     }
+    this.updateMood();
     const target = lean(this.mix);
     this.tweens.killTweensOf(this.shown);
     if (immediate || this.miniInit.reducedMotion) {
@@ -162,6 +177,41 @@ export class RatioMixerGame extends MiniGameScene {
     });
   }
 
+  /** Posts Einstein's line only when his mood changes, not every frame. */
+  private updateMood(): void {
+    const mood = einsteinMood(this.mix, this.miniInit.difficulty);
+    if (mood === this.mood) return;
+    const first = this.mood === null;
+    this.mood = mood;
+    if (first) return; // the how-to-play line stays on screen until the mood changes
+    this.say(EINSTEIN_LINES[mood]);
+  }
+
+  /** Einstein's face: a shape cue that does not rely on colour (flat zigzag, line, smile). */
+  private drawFace(g: Phaser.GameObjects.Graphics): void {
+    const x = 90;
+    const y = 190;
+    g.lineStyle(3, 0xffffff, 1);
+    g.strokeCircle(x, y, 32);
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(x - 11, y - 8, 3);
+    g.fillCircle(x + 11, y - 8, 3);
+    g.beginPath();
+    if (this.mood === 'content') {
+      g.arc(x, y + 2, 18, 0.2 * Math.PI, 0.8 * Math.PI, false);
+    } else if (this.mood === 'closer') {
+      g.moveTo(x - 12, y + 14);
+      g.lineTo(x + 12, y + 14);
+    } else {
+      g.moveTo(x - 14, y + 16);
+      g.lineTo(x - 7, y + 10);
+      g.lineTo(x, y + 16);
+      g.lineTo(x + 7, y + 10);
+      g.lineTo(x + 14, y + 16);
+    }
+    g.strokePath();
+  }
+
   /** Positive lean squeezes the universe in; negative stretches it out. */
   private draw(): void {
     const g = this.gfx;
@@ -170,6 +220,7 @@ export class RatioMixerGame extends MiniGameScene {
     const radius = BASE_RADIUS * (1 - 0.4 * l);
     const balanced = judge(this.mix, this.miniInit.difficulty) === 'balanced';
     g.clear();
+    this.drawFace(g);
     g.lineStyle(4, 0x6688aa, 0.6);
     g.strokeCircle(CENTRE.x, CENTRE.y, BASE_RADIUS);
     g.fillStyle(balanced ? 0x66cc88 : l > 0 ? 0x5577dd : 0xdd9944, 0.85);

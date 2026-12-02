@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_TOKENS, adjust, hintFor, isBalanced, judge, lean } from './ratio';
+import {
+  MAX_TOKENS,
+  adjust,
+  einsteinMood,
+  EINSTEIN_LINES,
+  hintFor,
+  isBalanced,
+  judge,
+  lean,
+} from './ratio';
 
 describe('ratio judge', () => {
   it('accepts 2:5 and both band edges (normal)', () => {
@@ -53,5 +62,25 @@ describe('ratio judge', () => {
     expect(lean({ matter: 5, energy: 5 })).toBe(1);
     expect(lean({ matter: 1, energy: 10 })).toBeLessThan(0);
     expect(lean({ matter: 0, energy: 0 })).toBe(0);
+  });
+});
+
+describe('einsteinMood', () => {
+  it('is content in the band, including exactly 5:14 and 2:5', () => {
+    expect(einsteinMood({ matter: 5, energy: 14 })).toBe('content');
+    expect(einsteinMood({ matter: 2, energy: 5 })).toBe('content');
+  });
+  it('is closer near the band and puzzled far from it or when empty', () => {
+    expect(einsteinMood({ matter: 3, energy: 7 })).toBe('closer');
+    expect(einsteinMood({ matter: 3, energy: 7 }, 'gentle')).toBe('content');
+    expect(einsteinMood({ matter: 5, energy: 5 })).toBe('puzzled');
+    expect(einsteinMood({ matter: 1, energy: 10 })).toBe('puzzled');
+    expect(einsteinMood({ matter: 0, energy: 0 })).toBe('puzzled');
+    expect(einsteinMood({ matter: 4, energy: 0 })).toBe('puzzled');
+  });
+  it('has a short line per mood', () => {
+    for (const line of Object.values(EINSTEIN_LINES)) {
+      expect(line.split(/\s+/).length).toBeLessThanOrEqual(25);
+    }
   });
 });
