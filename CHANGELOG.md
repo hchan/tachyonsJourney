@@ -535,3 +535,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The cross-game mini-game contract now also checks RedshiftGame and fails if a built game is neither mapped nor listed. (T-0773)
 - The panel accessibility test now covers the Pause menu and the Confirm dialog, and records two known gaps in the contract. (T-0774)
 - The game design doc now describes the Explore menu and bonus games panel that exist, with links to the code. (T-0775)
+- Developer-facing: the GPU-memory test fake now lives in src/three/testing/memoryRenderer.ts instead of three copies. (T-0778)
