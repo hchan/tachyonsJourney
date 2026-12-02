@@ -75,8 +75,18 @@ export function canContinue(storage: StorageLike | undefined): boolean {
   }
 }
 
+function safeLoad(storage: StorageLike): SaveState | undefined {
+  try {
+    return loadSave(storage);
+  } catch {
+    return undefined;
+  }
+}
+
 export interface TitleHandlers {
   readonly showContinue: boolean;
+  /** Full Continue label naming the saved chapter; absent keeps the bare "Continue". */
+  readonly continueLabel?: string;
   readonly showChapters?: boolean;
   readonly showErase?: boolean;
   readonly onNewGame: () => void;
@@ -182,7 +192,9 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
         made.push(b);
         return b;
       };
-      dom.continueButton = h.showContinue ? make('Continue', h.onContinue) : null;
+      dom.continueButton = h.showContinue
+        ? make(h.continueLabel ?? 'Continue', h.onContinue)
+        : null;
       dom.newButton = make('New game', h.onNewGame);
       if (h.showChapters && h.onChapters) make('Chapters', h.onChapters);
       if (h.onFactBook) make('Fact book', h.onFactBook);
@@ -217,6 +229,14 @@ export const TITLE_TEXTS = {
   settingsFailed: 'Could not open Settings. Please try again.',
   chaptersFailed: 'Could not open the chapter list. Please try again.',
 } as const;
+
+/** "Continue: Chapter 5, The Goldilocks Zone", or bare "Continue" when the chapter is unknown. */
+export function continueLabel(state: Pick<SaveState, 'chapterId' | 'ending'> | undefined): string {
+  if (!state || state.ending !== null) return 'Continue';
+  const i = CHAPTERS.findIndex((c) => c.id === state.chapterId);
+  const chapter = CHAPTERS[i];
+  return chapter ? `Continue: Chapter ${i + 1}, ${chapter.title}` : 'Continue';
+}
 
 /** What the Title needs from the Director. Structural, so the scene never imports it. */
 export interface TitleDirector {
@@ -538,8 +558,10 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
   const handlers = (): TitleHandlers => {
     const d = deps.director();
     const has = progress();
+    const saved = d?.state ?? (deps.storage ? safeLoad(deps.storage) : undefined);
     return {
       showContinue: has,
+      continueLabel: continueLabel(saved),
       showChapters: d ? chapterSelectUnlocked(d.state) : false,
       showErase: has,
       onContinue: () => deps.director()?.begin(),
