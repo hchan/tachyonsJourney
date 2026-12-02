@@ -15,6 +15,20 @@ describe('fossil table', () => {
     expect(FOSSILS).toHaveLength(5);
     expect(new Set(FOSSILS.map((f) => f.mya)).size).toBe(5);
   });
+  it('every row cites a source and a period that contains its age', () => {
+    for (const f of FOSSILS) {
+      expect(f.source.length, f.id).toBeGreaterThan(10);
+      expect(f.period.length, f.id).toBeGreaterThan(0);
+      const [from, to] = f.periodMya;
+      expect(from, f.id).toBeGreaterThan(to);
+      expect(f.mya, f.id).toBeLessThanOrEqual(from);
+      expect(f.mya, f.id).toBeGreaterThanOrEqual(to);
+    }
+  });
+  it('ages shrink from the trilobite up to the mammoth', () => {
+    const ages = FOSSILS.map((f) => f.mya);
+    expect([...ages].sort((a, b) => b - a)).toEqual(ages);
+  });
   it('carries the established layer fact', () => {
     expect(LAYER_FACT.tag).toBe('established');
     expect(LAYER_FACT.text).toContain('Lower rock layers');
@@ -50,7 +64,11 @@ describe('dealFossils', () => {
   });
   it('varies with seed', () => {
     const seen = new Set(
-      [1, 2, 3, 4, 5, 6].map((s) => dealFossils(s, 'full').map((f) => f.id).join()),
+      [1, 2, 3, 4, 5, 6].map((s) =>
+        dealFossils(s, 'full')
+          .map((f) => f.id)
+          .join(),
+      ),
     );
     expect(seen.size).toBeGreaterThan(1);
   });

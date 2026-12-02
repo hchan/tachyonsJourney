@@ -3,6 +3,7 @@ import {
   ELEMENT_IDS,
   ELEMENT_LINES_NM,
   ELEMENT_COUNT,
+  LINE_REFERENCES,
   hintFor,
   judgePick,
   makeRound,
@@ -25,6 +26,29 @@ describe('line tables', () => {
   it('no two elements share a line', () => {
     const all = ELEMENT_IDS.flatMap((id) => ELEMENT_LINES_NM[id]);
     expect(new Set(all).size).toBe(all.length);
+  });
+});
+
+describe('line sources', () => {
+  it('every line has a cited reference that rounds to it', () => {
+    for (const id of ELEMENT_IDS) {
+      const refs = LINE_REFERENCES[id];
+      expect(refs).toHaveLength(ELEMENT_LINES_NM[id].length);
+      refs.forEach((r, i) => {
+        expect(r.source.length).toBeGreaterThan(10);
+        expect(r.label.length).toBeGreaterThan(0);
+        expect(Math.abs(r.refNm - ELEMENT_LINES_NM[id][i]!)).toBeLessThanOrEqual(0.06);
+      });
+    }
+  });
+  it('pins the Balmer series to 656.3, 486.1, 434.0 and 410.2 nm', () => {
+    expect(ELEMENT_LINES_NM.hydrogen).toEqual([656.3, 486.1, 434.0, 410.2]);
+  });
+  it('pins the sodium D doublet and calcium H and K', () => {
+    expect(ELEMENT_LINES_NM.sodium).toContain(589.0);
+    expect(ELEMENT_LINES_NM.sodium).toContain(589.6);
+    expect(ELEMENT_LINES_NM.calcium).toContain(396.8);
+    expect(ELEMENT_LINES_NM.calcium).toContain(393.4);
   });
 });
 

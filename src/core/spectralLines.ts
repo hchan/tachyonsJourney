@@ -19,6 +19,44 @@ export const ELEMENT_LINES_NM: Readonly<Record<ElementId, readonly number[]>> = 
   calcium: [430.8, 422.7, 396.8, 393.4],
 };
 
+/** One cited line: the reference air wavelength (nm, 2 decimals) and where it is from. */
+export interface LineReference {
+  readonly refNm: number;
+  readonly label: string;
+  readonly source: string;
+}
+
+const NIST = 'NIST Atomic Spectra Database (physics.nist.gov/asd), observed air wavelength';
+const FRAUNHOFER = 'Fraunhofer line list (Wikipedia: Fraunhofer lines), air wavelength';
+
+/** Source for every row of ELEMENT_LINES_NM, in the same order. */
+export const LINE_REFERENCES: Readonly<Record<ElementId, readonly LineReference[]>> = {
+  hydrogen: [
+    { refNm: 656.28, label: 'H-alpha (Balmer)', source: NIST },
+    { refNm: 486.13, label: 'H-beta (Balmer)', source: NIST },
+    { refNm: 434.05, label: 'H-gamma (Balmer)', source: NIST },
+    { refNm: 410.17, label: 'H-delta (Balmer)', source: NIST },
+  ],
+  helium: [
+    { refNm: 587.56, label: 'He I D3', source: NIST },
+    { refNm: 501.57, label: 'He I', source: NIST },
+    { refNm: 447.15, label: 'He I', source: NIST },
+    { refNm: 402.62, label: 'He I', source: NIST },
+  ],
+  sodium: [
+    { refNm: 615.42, label: 'Na I', source: NIST },
+    { refNm: 588.995, label: 'Na I D2', source: FRAUNHOFER },
+    { refNm: 589.592, label: 'Na I D1', source: FRAUNHOFER },
+    { refNm: 568.82, label: 'Na I', source: NIST },
+  ],
+  calcium: [
+    { refNm: 430.77, label: 'Ca I (blends into Fraunhofer G)', source: NIST },
+    { refNm: 422.67, label: 'Ca I', source: NIST },
+    { refNm: 396.85, label: 'Ca II H', source: FRAUNHOFER },
+    { refNm: 393.37, label: 'Ca II K', source: FRAUNHOFER },
+  ],
+};
+
 /** Elements in the mystery star: normal 2, gentle 1. */
 export const ELEMENT_COUNT: Readonly<Record<Difficulty, number>> = { gentle: 1, normal: 2 };
 
