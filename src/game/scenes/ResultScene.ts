@@ -3,12 +3,17 @@ import type { Chapter, FactCard } from '../../story/types';
 import type { StepSceneData } from '../Director';
 import { uiRootFor } from '../ui/uiRoot';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
+import { chapterRecap } from '../../core/chapterRecap';
+import { ChapterRecapCard } from '../ui/ChapterRecapCard';
 import { FactCardView } from '../ui/FactCardView';
 import { bodyFontStack } from '../ui/fonts';
 import { SceneKey } from './keys';
 
 /** Resolve fact ids against the chapter's facts, in order. Missing ids are skipped. */
-export function resolveFacts(chapter: Pick<Chapter, 'facts'>, factIds: readonly string[]): FactCard[] {
+export function resolveFacts(
+  chapter: Pick<Chapter, 'facts'>,
+  factIds: readonly string[],
+): FactCard[] {
   const out: FactCard[] = [];
   for (const id of factIds) {
     const card = chapter.facts.find((f) => f.id === id);
@@ -54,11 +59,25 @@ export class FactSequence {
   }
 }
 
+let nextPositionId = 0;
+
+/** True when no later step of the chapter is a facts step. */
+export function isLastFactsStep(chapter: Pick<Chapter, 'steps'>, stepIndex: number): boolean {
+  return !chapter.steps.slice(stepIndex + 1).some((s) => s.kind === 'facts');
+}
+
+/** The visible position line, e.g. "Fact 2 of 3". */
+export function factPositionText(n: number, m: number): string {
+  return `Fact ${n} of ${m}`;
+}
+
 /** Shows a facts step's cards one at a time, then calls `data.onDone()` once. DOM text, static. */
 export class ResultScene extends Phaser.Scene {
   private root?: HTMLElement;
   private button?: HTMLButtonElement;
   private view?: FactCardView;
+  private position?: HTMLElement;
+  private recap?: ChapterRecapCard;
   private seq?: FactSequence;
   private onNext?: () => void;
   private keyHandler?: () => void;
@@ -108,13 +127,28 @@ export class ResultScene extends Phaser.Scene {
     this.root = root;
     this.button = button;
 
+    const lastFactsStep = isLastFactsStep(data.chapter, data.stepIndex);
     const render = (): void => {
       this.view?.destroy();
       this.view = undefined;
+      this.position?.remove();
+      this.position = undefined;
+      this.recap?.destroy();
+      this.recap = undefined;
       const card = seq.current;
       if (!card) return;
       this.view = new FactCardView(root, card);
-      button.setAttribute('aria-describedby', this.view.element.id);
+      const pos = doc.createElement('p');
+      pos.id = `fact-position-${++nextPositionId}`;
+      pos.className = 'fact-position';
+      pos.textContent = factPositionText(facts.indexOf(card) + 1, facts.length);
+      root.append(pos);
+      this.position = pos;
+      if (seq.isLast && lastFactsStep) {
+        const recap = chapterRecap(data.chapter);
+        if (recap) this.recap = new ChapterRecapCard(root, recap);
+      }
+      button.setAttribute('aria-describedby', pos.id);
       button.textContent = seq.buttonLabel;
       root.append(button);
       button.focus();
@@ -144,8 +178,12 @@ export class ResultScene extends Phaser.Scene {
       kb?.off('keydown-SPACE', this.keyHandler);
     }
     this.view?.destroy();
+    this.recap?.destroy();
+    this.position?.remove();
     this.root?.remove();
     this.view = undefined;
+    this.recap = undefined;
+    this.position = undefined;
     this.root = undefined;
     this.button = undefined;
     this.onNext = undefined;
