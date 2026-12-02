@@ -685,3 +685,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Star Kitchen now ends with a gentle sparkle at the centre of the grid (a single soft spark with reduced motion). (T-0970)
 - Late errors after the title screen no longer show the start-up failure message, because the boot guard now notices the Title really started. (T-0977)
 - A save the game cannot read now keeps the player's settings, so reduced motion stays on. (T-0979)
+- The Starlight Barcode game now has a second, busier round with three elements on normal difficulty; gentle stays one round. (T-0980)

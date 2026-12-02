@@ -63,7 +63,7 @@ const wrongElement = (): ElementId => ELEMENT_IDS.find((e) => !priv().round.elem
 
 describe('StarBarcodeGame', () => {
   it.each([false, true])('sparkles once on win (reduced motion %s)', (reduced) => {
-    start(mk({ reducedMotion: reduced }));
+    start(mk({ reducedMotion: reduced, difficulty: 'gentle' }));
     for (const e of priv().round.elements) emit(keyFor(e));
     emit('keydown-ENTER');
     emit('keydown-ENTER');
@@ -73,7 +73,7 @@ describe('StarBarcodeGame', () => {
   });
 
   it('keys 1-4 toggle and Enter checks; the right picks win once', () => {
-    start();
+    start(mk({ difficulty: 'gentle' }));
     for (const e of priv().round.elements) emit(keyFor(e));
     expect([...priv().picked].sort()).toEqual([...priv().round.elements].sort());
     emit('keydown-ENTER');
@@ -103,7 +103,7 @@ describe('StarBarcodeGame', () => {
   });
 
   it('buttons toggle with aria-pressed and a Check button wins', () => {
-    start();
+    start(mk({ difficulty: 'gentle' }));
     expect(ELEMENT_IDS.every((e) => elementButton(e)?.attrs['aria-pressed'] === 'false')).toBe(
       true,
     );
@@ -222,6 +222,64 @@ describe('StarBarcodeGame', () => {
     expect(priv().input.keyboard.listenerCount()).toBe(5);
     h!.shutdown();
     expect(priv().input.keyboard.listenerCount()).toBe(0);
+  });
+
+  const roundLine = (): string =>
+    all().find((n) => n.attrs['data-barcode-round'] !== undefined)?.textContent ?? '';
+  const solve = (): void => {
+    for (const e of priv().round.elements) emit(keyFor(e));
+    emit('keydown-ENTER');
+  };
+
+  it('normal: round 1 starts round 2 (3 elements) and only round 2 wins, sparkling once', () => {
+    start();
+    expect(roundLine()).toBe('Round 1 of 2');
+    solve();
+    expect(h!.results).toHaveLength(0);
+    expect(winSparkle).not.toHaveBeenCalled();
+    expect(priv().round.elements).toEqual(makeRound(5, 'normal', 2).elements);
+    expect(priv().round.elements).toHaveLength(3);
+    expect(priv().picked).toEqual([]);
+    expect(roundLine()).toBe('Round 2 of 2: a busier star');
+    const status = all().find((n) => n.attrs['data-barcode-status'] !== undefined)!;
+    expect(status.textContent).toBe(
+      'Well done! Round 2 has a busier star, made of 3 elements. Pick its matches, then press Check.',
+    );
+    for (const e of priv().round.elements) emit(keyFor(e));
+    emit('keydown-ENTER');
+    priv().input.keyboard.emit('keydown-ENTER', { repeat: true });
+    expect(h!.results).toHaveLength(1);
+    expect(h!.results[0]).toMatchObject({ outcome: 'won', failedAttempts: 0 });
+    expect(winSparkle).toHaveBeenCalledTimes(1);
+  });
+
+  it('a held Enter does not skip through round 1', () => {
+    start();
+    for (const e of priv().round.elements) emit(keyFor(e));
+    priv().input.keyboard.emit('keydown-ENTER', { repeat: false });
+    priv().input.keyboard.emit('keydown-ENTER', { repeat: true });
+    expect(priv().round.elements).toHaveLength(3);
+    expect(priv().picked).toEqual([]);
+    expect(h!.results).toHaveLength(0);
+  });
+
+  it('retry in round 2 keeps round 2 (round 1 stays won)', () => {
+    start();
+    solve();
+    emit(keyFor(wrongElement()));
+    emit('keydown-ENTER');
+    h!.click(h!.panelButton('Try again'));
+    expect(priv().round.elements).toHaveLength(3);
+    expect(roundLine()).toBe('Round 2 of 2: a busier star');
+    expect(priv().picked).toEqual([]);
+  });
+
+  it('gentle wins after one round and shows no round line', () => {
+    start(mk({ difficulty: 'gentle' }));
+    expect(roundLine()).toBe('');
+    solve();
+    expect(h!.results).toHaveLength(1);
+    expect(winSparkle).toHaveBeenCalledTimes(1);
   });
 
   it('gentle mode has a one-element star and normal has two', () => {
