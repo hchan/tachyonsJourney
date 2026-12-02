@@ -15,6 +15,12 @@ export interface ZoneConfig {
   readonly bandMax: number;
   /** hold: total ms inside the band needed to win. */
   readonly holdMs: number;
+  /** hold: holds to win in a row (push is always 1). */
+  readonly rounds: number;
+  /** hold: holdMs of every hold after the first (shorter). */
+  readonly laterHoldMs: number;
+  /** hold: drift multiplier for every hold after the first (faster). */
+  readonly laterDriftMul: number;
   /** hold: ms outside the band in a row before the attempt fails. */
   readonly graceMs: number;
   /** hold: steady drift toward cold space, in axis units per second. */
@@ -39,6 +45,8 @@ export interface ZoneState {
   readonly inBandMs: number;
   readonly outMs: number;
   readonly shotsLeft: number;
+  /** Which hold the child is on, from 1. Retry keeps it. */
+  readonly round: number;
   readonly status: 'playing' | 'won' | 'failed';
 }
 
@@ -48,6 +56,9 @@ const HOLD_BASE: ZoneConfig = {
   bandMax: 0.6,
   holdMs: 5000,
   graceMs: 1500,
+  rounds: 2,
+  laterHoldMs: 3000,
+  laterDriftMul: 1.5,
   driftPerSec: 0.05,
   steerPerSec: 0.3,
   keepPerSec: 0.2,
@@ -71,6 +82,7 @@ export function zoneConfig(mode: ZoneMode, difficulty: 'gentle' | 'normal' = 'no
   return {
     ...HOLD_BASE,
     mode: 'push',
+    rounds: 1,
     bandMin: gentle ? 0.65 : 0.7,
     bandMax: gentle ? 0.95 : 0.9,
     shots: gentle ? 5 : 3,
@@ -84,7 +96,7 @@ export function inBand(config: ZoneConfig, position: number): boolean {
 }
 
 /** Fresh attempt. Hold starts in the band; push starts near the star, at rest. */
-export function newZone(config: ZoneConfig): ZoneState {
+export function newZone(config: ZoneConfig, round = 1): ZoneState {
   const start = config.mode === 'hold' ? (config.bandMin + config.bandMax) / 2 : 0.15;
   return {
     config,
@@ -93,24 +105,40 @@ export function newZone(config: ZoneConfig): ZoneState {
     inBandMs: 0,
     outMs: 0,
     shotsLeft: config.mode === 'push' ? config.shots : 0,
+    round: Math.min(Math.max(1, round), config.rounds),
     status: 'playing',
   };
 }
 
+/** Ms to hold in the band on a given round: the later holds are shorter. */
+export function holdMsFor(config: ZoneConfig, round: number): number {
+  return round > 1 ? config.laterHoldMs : config.holdMs;
+}
+
+/** Drift on a given round: the later holds drift faster (gentle stays gentle, just quicker). */
+export function driftFor(config: ZoneConfig, round: number): number {
+  return round > 1 ? config.driftPerSec * config.laterDriftMul : config.driftPerSec;
+}
+
 /**
  * Hold mode: advance `dtMs`. `steer` in [-1, 1] (negative toward the star).
- * Win after `holdMs` total inside the band; fail after `graceMs` in a row outside.
+ * Each hold needs `holdMs` (later holds `laterHoldMs`) total inside the band; the last wins; fail after `graceMs` in a row outside.
  */
 export function stepHold(state: ZoneState, dtMs: number, steer: number): ZoneState {
   if (state.status !== 'playing' || state.config.mode !== 'hold' || dtMs <= 0) return state;
   const c = state.config;
   const s = Math.min(1, Math.max(-1, steer));
   const dt = dtMs / 1000;
-  const position = clamp01(state.position + (c.driftPerSec + s * c.steerPerSec) * dt);
+  const position = clamp01(state.position + (driftFor(c, state.round) + s * c.steerPerSec) * dt);
   const inside = inBand(c, position);
   const inBandMs = inside ? state.inBandMs + dtMs : state.inBandMs;
   const outMs = inside ? 0 : state.outMs + dtMs;
-  const status = inBandMs >= c.holdMs ? 'won' : outMs >= c.graceMs ? 'failed' : 'playing';
+  if (inBandMs >= holdMsFor(c, state.round)) {
+    // Not the last hold: start the next one from the middle of the band.
+    if (state.round < c.rounds) return newZone(c, state.round + 1);
+    return { ...state, position, inBandMs, outMs, status: 'won' };
+  }
+  const status = outMs >= c.graceMs ? 'failed' : 'playing';
   return { ...state, position, inBandMs, outMs, status };
 }
 

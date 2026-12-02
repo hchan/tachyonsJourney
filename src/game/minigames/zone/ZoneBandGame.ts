@@ -27,6 +27,9 @@ const MAX_STRENGTH = 15;
 const DEFAULT_STRENGTH = 5;
 const ZONE_ANNOUNCE_GAP_MS = 1500;
 const STEAM_CYCLE_MS = 1600;
+/** Draft for the owner. */
+const ROUND_NOTE_MS = 2500;
+export const ROUND_TWO_TEXT = 'Well held! One more hold: the planet drifts faster this time.';
 
 /** Chooses the mode from the spec id: ch07 pushes, everything else holds. */
 export function zoneModeFor(specId: string): ZoneMode {
@@ -54,6 +57,8 @@ export class ZoneBandGame extends MiniGameScene {
   /** Scene-clock time of the last "In the zone" announcement (null: none yet). */
   private announcedAt: number | null = null;
   private failed = false;
+  /** Scene-clock time until which the "next hold" note stays on screen. */
+  private noteUntil = 0;
   /** Shape cue last drawn for the planet's side of the band (steam puffs or ice marks). */
   private edgeCue: 'steam' | 'ice' | null = null;
   /** Keyboard shot strength in tenths (1..15); the pull is strength / 10. */
@@ -68,6 +73,7 @@ export class ZoneBandGame extends MiniGameScene {
     this.mode = zoneModeFor(this.miniInit.spec.id);
     this.zone = newZone(zoneConfig(this.mode, this.miniInit.difficulty));
     this.failed = false;
+    this.noteUntil = 0;
     this.steer = 0;
     this.dragStart = null;
     this.strength = DEFAULT_STRENGTH;
@@ -188,8 +194,10 @@ export class ZoneBandGame extends MiniGameScene {
   }
 
   protected resetAttempt(): void {
-    this.zone = newZone(zoneConfig(this.mode, this.miniInit.difficulty));
+    // Retry keeps the current hold (round).
+    this.zone = newZone(zoneConfig(this.mode, this.miniInit.difficulty), this.zone.round);
     this.failed = false;
+    this.noteUntil = 0;
     this.wasInside = false;
     this.announcedAt = null;
     this.clearZone();
@@ -235,8 +243,15 @@ export class ZoneBandGame extends MiniGameScene {
     if (this.isFinished || this.failed) return;
     const dt = Math.min(delta, 100);
     this.clock = time;
+    const prevRound = this.zone.round;
     this.zone =
       this.mode === 'hold' ? stepHold(this.zone, dt, this.steer) : stepPush(this.zone, dt);
+    if (this.zone.round !== prevRound) {
+      this.draw();
+      this.noteUntil = time + ROUND_NOTE_MS;
+      this.say(ROUND_TWO_TEXT);
+      return;
+    }
     this.draw();
     this.showZone();
     if (this.zone.status === 'won') {
@@ -248,7 +263,7 @@ export class ZoneBandGame extends MiniGameScene {
       this.clearZone();
       this.say(zoneHint(this.zone));
       this.missed();
-    } else {
+    } else if (time >= this.noteUntil) {
       this.say(zoneHint(this.zone));
     }
   }
