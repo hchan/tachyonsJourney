@@ -387,3 +387,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new read-only CI script reports docs lines that mark a done ticket as (planned). (T-0498)
 - The QA playthrough now recognises the chapter 12 fate choice panel, picks the Phase Transition path and carries on to the ending. (T-0493)
 - Turning reduced motion off mid-game now restores the hydrogen's travel animation, and a fast restart of the ending screen can no longer show a stale endings list. (T-0519)
+- New docs/ENDINGS.md explains the two fate questions, the five endings, save v2 endings found and the try-another-ending rewind, with matching rows in docs/ACCESSIBILITY.md. (T-0447)

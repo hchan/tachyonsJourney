@@ -20,6 +20,7 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [story/VOICE.md](story/VOICE.md)                 | Narrator voice and tone rules                                  | draft, owner decisions open (T-0038) | Owner                         |
 | [story/CHAPTERS.md](story/CHAPTERS.md)           | Chapter list with stable ids                                   | current                              | `src/story/chapters/index.ts` |
 | [story/ENDINGS.md](story/ENDINGS.md)             | How the game and each chapter end                              | draft, owner decisions open (T-0038) | `src/story`                   |
+| [ENDINGS.md](ENDINGS.md)                         | Choose your ending: questions, endings, save v2, rewind        | current                              | `src/story/endingChoices.ts`  |
 | [story/CAST.md](story/CAST.md)                   | Characters and their roles                                     | current                              | `../README.md`                |
 | [SCIENCE-NOTES.md](SCIENCE-NOTES.md)             | Science claims with tier and row id                            | current                              | `src/story`                   |
 | [AUDIENCE.md](AUDIENCE.md)                       | Ages 9-13 reading level and safety                             | draft, owner decisions open (T-0038) | Owner                         |
