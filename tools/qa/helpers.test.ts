@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Cdp, CdpParams } from './cdp.ts';
-import { keyEvent, press } from './helpers.ts';
+import { keyEvent, memoryLeak, press, titleReturnLeak } from './helpers.ts';
 
 function fakeCdp(): { cdp: Cdp; calls: { method: string; params: CdpParams }[] } {
   const calls: { method: string; params: CdpParams }[] = [];
@@ -127,4 +127,19 @@ test('every data-<name>-ui root a mini-game sets is named in PAGE_HELPERS', asyn
   assert.ok(found.size >= 10, `expected to find the roots, got ${found.size}`);
   const missing = [...found].filter((a) => !PAGE_HELPERS.includes(`[${a}]`));
   assert.deepEqual(missing, []);
+});
+
+test('titleReturnLeak reports growth, a null reading, and passes on equal readings', () => {
+  const base = { geometries: 3, textures: 2 };
+  assert.equal(titleReturnLeak(base, { geometries: 5, textures: 2 }), 'geometries 3 -> 5');
+  assert.equal(titleReturnLeak(base, null), 'no reading');
+  assert.equal(titleReturnLeak(null, base), 'no reading');
+  assert.equal(titleReturnLeak(base, { ...base }), null);
+});
+
+test('memoryLeak treats a null reading as a problem, not zero', () => {
+  const m = { geometries: 3, textures: 2 };
+  assert.equal(memoryLeak(m, null), 'no reading');
+  assert.equal(memoryLeak(null, m), 'no reading');
+  assert.equal(memoryLeak(m, { geometries: 4, textures: 2 }), 'geometries 3 -> 4');
 });

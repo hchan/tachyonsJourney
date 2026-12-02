@@ -23,6 +23,7 @@ import {
   ChapterMemory,
   memoryLeak,
   memoryOf,
+  titleReturnLeak,
   mouseClick,
   pollTrue,
   press,
@@ -315,6 +316,19 @@ export async function runPlaythrough(
     await sleep(250);
   }
   if (!ended) bug('the run did not reach the ending');
+  else {
+    // The ending's Back to title must leave the same memory as the first Title reading.
+    if (!(await clickEl(cdp, '^Back to title$'))) bug('the ending has no Back to title button');
+    else if (!(await pollTrue(cdp, activeScene('title'), 20_000)))
+      bug('Back to title from the ending never reached Title');
+    else {
+      await sleep(1500);
+      const leak = titleReturnLeak(baseline, await memoryOf(cdp));
+      log(`Title after the ending: ${leak ?? 'memory equals the first Title reading'}`);
+      if (leak)
+        bug(`memory at Title after the ending differs from the first Title reading: ${leak}`);
+    }
+  }
   if (!(chaptersSeen.length > 0)) bug('no chapter story was ever seen');
   log(`chapters seen: ${chaptersSeen.join(', ')}`);
   return problems;
