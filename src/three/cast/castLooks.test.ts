@@ -11,11 +11,26 @@ import {
 } from './castLooks';
 
 describe('castLooks', () => {
-  it('has the six members, no Ingrid, and only Tachyon has one eye', () => {
-    expect([...CAST_IDS]).toEqual(['tachyon', 'tera', 'harry', 'helen', 'garry', 'garry-green']);
+  it('has the seven members, including Ingrid, and only Tachyon has one eye', () => {
+    expect([...CAST_IDS]).toEqual(['tachyon', 'tera', 'harry', 'helen', 'garry', 'garry-green', 'ingrid']);
     expect(CAST_LOOKS.tachyon.body).toBe(0xf4f32d);
     expect(CAST_LOOKS.tera.body).toBe(0xe58ac8);
     for (const id of CAST_IDS) expect(CAST_LOOKS[id].eyes).toBe(id === 'tachyon' ? 1 : 2);
+  });
+
+  it('Ingrid is a warm amber orb with a slow phase and no saturated red', () => {
+    const { body, phaseMs } = CAST_LOOKS.ingrid;
+    expect(phaseMs).toBeGreaterThanOrEqual(2500);
+    const r = (body >> 16) & 255;
+    const g = (body >> 8) & 255;
+    const b = body & 255;
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const hue = (60 * (g - b)) / (max - min);
+    const sat = (max - min) / max;
+    expect(hue > 20 || sat <= 0.7).toBe(true);
   });
 
   it('bob is a pure function of time and bounded', () => {
