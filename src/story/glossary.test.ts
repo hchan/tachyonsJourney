@@ -122,5 +122,11 @@ describe('glossary chapter 4 light words', () => {
       expect(g?.tag).toBe('established');
     }
     expect(GLOSSARY.find((x) => x.term === 'Speed of light')?.meaning).toContain('300,000 km');
+    expect(GLOSSARY.find((x) => x.term === 'Speed of light')?.meaning).toBe(
+      'How fast light travels in empty space: about 300,000 km every second. As far as we know, nothing can go faster.',
+    );
+    expect(GLOSSARY.find((x) => x.term === 'Light-year')?.meaning).toBe(
+      'A distance, not a time: how far light travels in one year. That is about 9.5 trillion km.',
+    );
   });
 });
