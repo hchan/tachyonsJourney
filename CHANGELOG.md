@@ -619,3 +619,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The 200 % text-size QA run now checks the chapter recap quiz and the fact quiz panels too. (T-0905)
 - Tests now check that the Zone band, String, Platformer and Dodge games give their key states as text or shape, not only colour, and list the two Dodge gaps. (T-0907)
 - The glossary entry for the cosmic microwave background now reads 'The oldest light we can see, now stretched to microwaves.' (draft for owner) (T-0908)
+- If a bonus game cannot start from the Explore hub, the Title now says so and returns focus to the Explore button instead of leaving nothing on screen. (T-0909)

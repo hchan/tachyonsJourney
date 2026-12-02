@@ -48,6 +48,7 @@ const {
   TitleScene,
   createTitleController,
   PREVIEW_LABEL_TEXT,
+  TITLE_TEXTS,
   openExploreLazy,
   openFactBookLazy,
   openSettingsLazy,
@@ -738,6 +739,30 @@ describe('TitleScene reopen and bonus', () => {
     bonus.onPlay('g1');
     expect(a.closes[0]).toHaveBeenCalledOnce();
     expect(playBonus).toHaveBeenCalledWith('g1');
+  });
+
+  it('when playBonus returns false the status says so and focus returns to the opener', () => {
+    for (const [ok, expectMsg] of [
+      [false, true],
+      [true, false],
+    ] as const) {
+      const playBonus = vi.fn(() => ok);
+      const a = setup({ ...fresh, completedChapters: ['a'] });
+      (a.dir as unknown as { playBonus: unknown }).playBonus = playBonus;
+      a.click('Explore the universe');
+      const btn = a.ctl.dom.buttons.find((b) => b.textContent === 'Explore the universe');
+      expect(btn).toBeDefined();
+      const focus = vi.spyOn(btn as { focus(): void }, 'focus');
+      (a.opened[0]?.['bonus'] as unknown as { onPlay(id: string): void }).onPlay('g1');
+      expect(a.closes[0]).toHaveBeenCalledOnce();
+      if (expectMsg) {
+        expect(a.ctl.dom.status.textContent).toBe(TITLE_TEXTS.bonusFailed);
+        expect(focus).toHaveBeenCalledOnce();
+      } else {
+        expect(a.ctl.dom.status.textContent).not.toBe(TITLE_TEXTS.bonusFailed);
+        expect(focus).not.toHaveBeenCalled();
+      }
+    }
   });
 
   it('openExploreLazy hands bonus to the hub', async () => {
