@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import type { StepSceneData } from '../Director';
 import { uiRootFor } from '../ui/uiRoot';
 import { DialogueBox } from '../ui/DialogueBox';
+import { ChapterOpeningCard } from '../ui/ChapterOpeningCard';
+import { displayNumber } from '../../story/chapters';
 import { SceneKey } from './keys';
 import type { ChapterStage } from '../../three/stages/ChapterStage';
 import { linesForStep, starField } from './storyBeat';
@@ -14,6 +16,7 @@ const STAR_COUNT = 80;
 /** Plays one story step through the DOM DialogueBox over a starfield, then calls data.onDone() once. */
 export class StoryScene extends Phaser.Scene {
   private box?: DialogueBox;
+  private card?: ChapterOpeningCard;
   private done = false;
   private stars: Phaser.GameObjects.Arc[] = [];
   private stage?: ChapterStage;
@@ -42,11 +45,55 @@ export class StoryScene extends Phaser.Scene {
 
     const lines = linesForStep(data.chapter, data.step);
     const parent = uiRootFor(this.game).el as unknown as HTMLElement;
-    this.box = new DialogueBox(parent, {
-      reducedMotion: reduced,
-      onDone: () => this.finish(data),
-    });
-    this.box.show(lines);
+    const play = (): void => {
+      if (!this.alive || gen !== this.generation) return;
+      this.box = new DialogueBox(parent, {
+        reducedMotion: reduced,
+        onDone: () => this.finish(data),
+      });
+      this.box.show(lines);
+    };
+    // The opening card comes only before the chapter's first story step.
+    const firstStory = data.chapter.steps?.findIndex((s) => s.kind === 'story') ?? -1;
+    if (firstStory >= 0 && data.stepIndex === firstStory) {
+      this.showOpening(data, reduced, gen, parent, play);
+    } else {
+      play();
+    }
+  }
+
+  /** The card shows at once (focus is on Continue); the calendar date follows from a lazy chunk. */
+  private showOpening(
+    data: StepSceneData,
+    reduced: boolean,
+    gen: number,
+    parent: HTMLElement,
+    play: () => void,
+  ): void {
+    const { chapter } = data;
+    const card = new ChapterOpeningCard(
+      parent,
+      { number: displayNumber(chapter.id), title: chapter.title, era: chapter.era, calendar: null },
+      {
+        reducedMotion: reduced,
+        onContinue: () => {
+          card.destroy();
+          if (this.card === card) this.card = undefined;
+          play();
+        },
+      },
+    );
+    this.card = card;
+    // Lazy: the cosmic calendar data stays out of the entry chunk.
+    void import('../../core/chapterOpening')
+      .then(({ chapterOpening }) => {
+        if (this.alive && gen === this.generation && this.card === card) {
+          card.setCalendar(chapterOpening(chapter).calendar);
+        }
+      })
+      .catch(() => {
+        // The card works without the date (a failed chunk load must not be an unhandled rejection).
+      });
   }
 
   /** 3D stage behind the beat; the opaque colour and Phaser stars are only the fallback. */
@@ -118,6 +165,8 @@ export class StoryScene extends Phaser.Scene {
     );
     this.box?.destroy();
     this.box = undefined;
+    this.card?.destroy();
+    this.card = undefined;
     this.tweens.killAll();
     for (const s of this.stars) s.destroy();
     this.stars = [];

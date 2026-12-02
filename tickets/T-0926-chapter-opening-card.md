@@ -9,7 +9,7 @@ priority: high
 size: M
 model: sonnet
 depends: []
-files: [src/core/chapterOpening.ts, src/core/chapterOpening.test.ts, src/game/ui/ChapterOpeningCard.ts, src/game/ui/ChapterOpeningCard.test.ts, src/game/scenes/StoryScene.ts, src/game/scenes/StoryScene.test.ts]
+files: [src/core/chapterOpening.ts, src/core/chapterOpening.test.ts, src/game/ui/ChapterOpeningCard.ts, src/game/ui/ChapterOpeningCard.test.ts, src/game/scenes/StoryScene.ts, src/game/scenes/StoryScene.test.ts, tools/ci/size-check.ts, docs/BUNDLE-SIZE.md]
 ---
 ## Goal
 The player never sees where or when a chapter happens: `Chapter.era` is unused in `src/game`. Before the first `story` step of each chapter, show a DOM card: "Chapter N: <title>", the `era`, and "On the cosmic calendar: <date>" from `COSMIC_EVENTS` (src/story/cosmicCalendar.ts) with a matching `chapterId` (earliest event when several match) via the existing calendar conversion in src/core/cosmicCalendar.ts; leave that line out when none matches. N comes from list order in `chapters/index.ts` (read only). The card waits for a Continue button (also Enter and Space); main-session decision 2026-12-01. Fade only; no motion with reduced motion on. New strings are draft for owner.

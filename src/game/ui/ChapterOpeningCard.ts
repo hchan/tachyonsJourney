@@ -1,0 +1,115 @@
+import type { ChapterOpening } from '../../core/chapterOpening';
+import { uiFont } from '../../core/uiScale';
+import { bodyFontStack, displayFontStack } from './fonts';
+
+/** Draft strings for the owner. */
+export const OPENING_TEXT = {
+  chapter: (n: number, title: string): string => `Chapter ${n}: ${title}`,
+  calendar: (date: string): string => `On the cosmic calendar: ${date}`,
+  continue: 'Continue',
+} as const;
+
+const FADE_MS = 600;
+
+/** DOM card shown before a chapter's first story step. Fades in (not with reduced motion); Continue, Enter or Space. */
+export class ChapterOpeningCard {
+  readonly element: HTMLElement;
+  private readonly button: HTMLButtonElement;
+  private calendarEl?: HTMLElement;
+  private done = false;
+  private raf?: number;
+  private readonly onKey = (ev: KeyboardEvent): void => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    ev.preventDefault();
+    this.finish();
+  };
+
+  constructor(
+    parent: HTMLElement,
+    opening: ChapterOpening,
+    private readonly opts: { reducedMotion: boolean; onContinue: () => void },
+  ) {
+    // The page document: the UI root always lives in it.
+    const doc = document;
+    const el = doc.createElement('section');
+    el.className = 'chapter-opening';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.tabIndex = -1;
+    el.style.fontFamily = bodyFontStack();
+    el.style.pointerEvents = 'auto';
+
+    const heading = doc.createElement('h2');
+    heading.className = 'chapter-opening__title';
+    heading.id = `chapter-opening-title-${opening.number}`;
+    heading.textContent = OPENING_TEXT.chapter(opening.number, opening.title);
+    heading.style.fontFamily = displayFontStack();
+    heading.style.fontSize = uiFont(1.75);
+    el.setAttribute('aria-labelledby', heading.id);
+
+    const era = doc.createElement('p');
+    era.className = 'chapter-opening__era';
+    era.textContent = opening.era;
+    era.style.fontSize = uiFont(1.125);
+
+    el.append(heading, era);
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.className = 'chapter-opening__continue';
+    button.textContent = OPENING_TEXT.continue;
+    button.style.fontSize = uiFont(1.0625);
+    button.addEventListener('click', () => this.finish());
+    el.append(button);
+    el.addEventListener('keydown', this.onKey);
+
+    if (!opts.reducedMotion) {
+      el.style.opacity = '0';
+      el.style.transition = `opacity ${FADE_MS}ms ease-in`;
+      const win = doc.defaultView;
+      if (win) this.raf = win.requestAnimationFrame(() => (el.style.opacity = '1'));
+      else el.style.opacity = '1';
+    }
+
+    parent.append(el);
+    button.focus();
+    this.element = el;
+    this.button = button;
+    this.setCalendar(opening.calendar);
+  }
+
+  /** Adds, updates or (with null) removes the cosmic calendar line; the date can arrive after the card shows. */
+  setCalendar(date: string | null): void {
+    if (date === null) {
+      this.calendarEl?.remove();
+      this.calendarEl = undefined;
+      return;
+    }
+    if (!this.calendarEl) {
+      const cal = document.createElement('p');
+      cal.className = 'chapter-opening__calendar';
+      cal.style.fontSize = uiFont(1.0625);
+      // Appending moves the button to the end again, so the date sits above it.
+      this.element.append(cal);
+      this.element.append(this.button);
+      this.calendarEl = cal;
+    }
+    this.calendarEl.textContent = OPENING_TEXT.calendar(date);
+  }
+
+  private finish(): void {
+    if (this.done) return;
+    this.done = true;
+    this.opts.onContinue();
+  }
+
+  /** Removes the card and its listeners; safe to call twice. */
+  destroy(): void {
+    this.done = true;
+    if (this.raf !== undefined) document.defaultView?.cancelAnimationFrame(this.raf);
+    this.raf = undefined;
+    this.element.removeEventListener('keydown', this.onKey);
+    this.calendarEl = undefined;
+    this.button.remove();
+    this.element.remove();
+  }
+}
