@@ -414,7 +414,8 @@ async function playMini(
         await clickEl(cdp, `^${retry}$`);
         await sleep(300);
       }
-      await press(cdp, ' ');
+      // Click Shoot: a Space keydown is ignored while a button (Menu, Skip) holds focus.
+      await clickEl(cdp, zonePushShoot());
       await sleep(1500);
       break;
     case 'mg-platformer':
@@ -469,6 +470,11 @@ export function fallbackClick(
 ): { re: string; scope: string } | { re: string; scope: null } {
   if (retry) return { re: `^${retry}$`, scope: null };
   return { re: '', scope: `[data-${kind.slice(3)}-ui]` };
+}
+
+/** The button the ch07 bot presses to shoot; a click works whichever element has focus. */
+export function zonePushShoot(): string {
+  return '^Shoot$';
 }
 
 /** The runner's Suite shape: (cdp, url, out) -> problems. Reads flags from process.argv. */
