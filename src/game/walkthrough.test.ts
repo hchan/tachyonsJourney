@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SAVE_KEY, loadSave, type StorageLike } from '../core/save';
 import {
   Director,
@@ -8,8 +8,14 @@ import {
   type StepSceneData,
 } from './Director';
 import { SceneKey } from './scenes/keys';
+import type { MiniGameResult } from '../story/types';
 import { CHAPTERS } from '../story/chapters/index';
 import { CANONICAL_ENDING } from '../story/types';
+
+vi.mock('phaser', () => ({
+  default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } } },
+}));
+const { MiniGameFlow } = await import('./minigames/MiniGameScene');
 
 function memoryStorage(): StorageLike {
   const map = new Map<string, string>();
@@ -54,6 +60,25 @@ function playStep(r: ReturnType<typeof fakeRunner>): void {
   }
 }
 
+/**
+ * Plays a mini-game with one miss: the miss alone must not offer a skip, a retry
+ * that misses again must, and the skip then reports through the real contract.
+ */
+function playWithMisses(r: ReturnType<typeof fakeRunner>, seen: MiniGameResult[]): void {
+  const d = r.last().data as DirectorMiniGameData;
+  const flow = new MiniGameFlow(d.init, (result) => {
+    seen.push(result);
+    d.onFinish(result);
+  });
+  flow.fail();
+  expect(flow.skipAvailable).toBe(false);
+  expect(flow.skip()).toBe(false);
+  expect(flow.finished).toBe(false);
+  flow.fail(); // the retry misses too
+  expect(flow.skipAvailable).toBe(true);
+  expect(flow.skip()).toBe(true);
+}
+
 function playToEnding(r: ReturnType<typeof fakeRunner>, limit: number): number {
   let plays = 0;
   while (r.last().key !== SceneKey.Ending) {
@@ -78,6 +103,35 @@ describe('headless walkthrough', () => {
     expect(ending.ending).toBe(CANONICAL_ENDING);
     expect(director.state.ending).toBe(CANONICAL_ENDING);
     expect(director.state.completedChapters).toEqual(playable.map((c) => c.id));
+    expect(loadSave(storage).ending).toBe(CANONICAL_ENDING);
+  });
+
+  it('reaches the ending when every mini-game takes a miss, a retry and a skip', () => {
+    const storage = memoryStorage();
+    const r = fakeRunner();
+    const director = new Director(CHAPTERS, r.runner, storage);
+    director.begin();
+    const seen: MiniGameResult[] = [];
+    let plays = 0;
+    while (r.last().key !== SceneKey.Ending) {
+      if (plays++ > totalSteps + 5) throw new Error('never reached the ending');
+      const { key, data } = r.last();
+      if (key === SceneKey.MiniGame || (data as DirectorMiniGameData).onFinish !== undefined) {
+        playWithMisses(r, seen);
+      } else {
+        (data as StepSceneData).onDone();
+      }
+    }
+    expect(plays).toBe(totalSteps);
+    expect(seen.length).toBeGreaterThan(0);
+    for (const result of seen) {
+      expect(result.outcome).toBe('skipped');
+      expect(result.failedAttempts).toBe(2);
+    }
+    const ending = r.last().data as EndingSceneData;
+    expect(ending.ending).toBe(CANONICAL_ENDING);
+    expect(director.state.completedChapters).toEqual(playable.map((c) => c.id));
+    expect(loadSave(storage).completedChapters).toEqual(playable.map((c) => c.id));
     expect(loadSave(storage).ending).toBe(CANONICAL_ENDING);
   });
 
