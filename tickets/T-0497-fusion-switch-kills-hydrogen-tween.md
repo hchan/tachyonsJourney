@@ -2,7 +2,7 @@
 id: T-0497
 title: Fusion game keeps a Hydrogen travel tween running when reduced motion switches on
 kind: bug
-status: draft
+status: done
 chapter: ch02
 parent: none
 priority: normal
@@ -16,3 +16,6 @@ files: [src/game/minigames/fusion/FusionGame.ts, src/game/actors/Hydrogen.ts, sr
 ## Acceptance
 - [ ] The fusion `switch` entry is removed from `KNOWN_FAILURES` and the test passes.
 - [ ] `corepack pnpm gate` exits 0.
+
+## Closed (T-0831, 2026-12-01)
+Met: `KNOWN_FAILURES` in src/game/minigames/reducedMotion.contract.test.ts is empty, so the fusion switch check passes.

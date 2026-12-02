@@ -2,7 +2,7 @@
 id: T-0174
 title: Mount ChapterStage in StoryScene, prefetch, DOM loading status
 kind: feature
-status: draft
+status: dropped
 chapter: all
 parent: T-0043
 size: M
@@ -16,3 +16,6 @@ Scene picks its stage from chapter.art; Director.ts untouched. Chapter start pre
 ## Acceptance
 - [ ] Status appears only after 400 ms and is gone after shutdown; two restarts register nothing twice.
 - [ ] Tests fail with the module removed. corepack pnpm gate green.
+
+## Closed (T-0831, 2026-12-01)
+Dropped: depends on T-0173 (ChapterStage), which was dropped.

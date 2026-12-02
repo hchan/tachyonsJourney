@@ -2,7 +2,7 @@
 id: T-0087
 title: ch10 Redshift Ruler mini-game (after the chapter is approved)
 kind: feature
-status: blocked
+status: dropped
 chapter: ch10
 parent: T-0046
 size: M
@@ -22,3 +22,6 @@ Once approved: show 3-4 galaxies with a spectral line each; the child sorts them
 ## Notes / DO NOT
 - If T-0040 picks the Fleming left-hand-rule chapter instead, drop this ticket and reuse T-0054 for ch10.
 - Changing the ch10 data file (family, mission text) belongs to T-0040, not here.
+
+## Closed (T-0831, 2026-12-01)
+Dropped: replaced by T-0814 (wire RedshiftGame as a scene), which is done.
