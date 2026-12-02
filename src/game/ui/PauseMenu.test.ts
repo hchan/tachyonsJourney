@@ -113,6 +113,30 @@ describe('mountPauseMenu on the ui root', () => {
   });
 });
 
+describe('mountPauseMenu mission line', () => {
+  const open = (getMission?: () => string | null) => {
+    const doc = new FakeDoc();
+    const host = doc.createElement('div');
+    mountPauseMenu(doc as unknown as Document, host as unknown as HTMLElement, {
+      onPause() {},
+      onResume() {},
+      onOpenSettings() {},
+      onOpenFactBook() {},
+      onExitToTitle() {},
+      ...(getMission ? { getMission } : {}),
+    });
+    host.all().find((e) => e.tag === 'button' && e.own === 'Menu')?.dispatch('click');
+    return host.all().find((e) => e.attrs.role === 'dialog')?.textContent ?? '';
+  };
+  it('shows the mission when getMission returns text', () => {
+    expect(open(() => 'Spin with the Girl Tachyon.')).toContain('Your mission: Spin with the Girl Tachyon.');
+  });
+  it('shows nothing for null or when the option is absent', () => {
+    expect(open(() => null)).not.toContain('Your mission');
+    expect(open()).not.toContain('Your mission');
+  });
+});
+
 describe('mountPauseMenu', () => {
   it('mounts a labelled Menu button at least 44px with aria-haspopup', () => {
     const { btn } = setup();

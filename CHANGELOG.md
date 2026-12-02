@@ -686,3 +686,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Late errors after the title screen no longer show the start-up failure message, because the boot guard now notices the Title really started. (T-0977)
 - A save the game cannot read now keeps the player's settings, so reduced motion stays on. (T-0979)
 - The Starlight Barcode game now has a second, busier round with three elements on normal difficulty; gentle stays one round. (T-0980)
+- The pause menu can now show a "Your mission: ..." line when the game supplies the current mission (wiring follows in a later ticket). (T-0982)
