@@ -57,6 +57,12 @@ const flush = async (): Promise<void> => {
   for (let i = 0; i < 10; i++) await Promise.resolve();
 };
 
+/** Polls until `cond` holds (the stage loads by dynamic import, slow under load); fails on timeout. */
+const waitFor = async (cond: () => boolean, what: string): Promise<void> => {
+  for (let i = 0; i < 200 && !cond(); i++) await new Promise((r) => setTimeout(r, 10));
+  if (!cond()) throw new Error(`timed out after 2000 ms waiting for ${what}`);
+};
+
 async function setup(opts: { holdHost?: boolean } = {}) {
   vi.stubGlobal('document', {
     createElement: (t: string) => (t === 'canvas' ? { getContext: () => ({}) } : new FakeEl()),
@@ -118,6 +124,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('TitleScene GPU memory', () => {
   it('returns to baseline over create, shutdown, create, shutdown', async () => {
     const { game, gameEvents, renderer } = await setup();
+    const host = await getThreeHost(game as unknown as GameLike);
     const memory = renderer.info.memory;
     const baseline = { ...memory };
     const { scene, events } = makeScene(game);
@@ -125,7 +132,7 @@ describe('TitleScene GPU memory', () => {
     for (let i = 0; i < 2; i++) {
       scene.init();
       scene.create();
-      await flush();
+      await waitFor(() => host.activeStage !== null, 'the title stage');
       gameEvents.emit(GameEvent.PostStep, i * 100, 100);
       expect(memory.geometries).toBeGreaterThan(baseline.geometries);
       expect(memory.textures).toBeGreaterThan(baseline.textures);
@@ -136,12 +143,13 @@ describe('TitleScene GPU memory', () => {
 
   it('tears down on DESTROY and leaves no listeners behind', async () => {
     const { game, gameEvents, renderer } = await setup();
+    const host = await getThreeHost(game as unknown as GameLike);
     const memory = renderer.info.memory;
     const baseline = { ...memory };
     const { scene, events } = makeScene(game);
     scene.init();
     scene.create();
-    await flush();
+    await waitFor(() => host.activeStage !== null, 'the title stage');
     gameEvents.emit(GameEvent.PostStep, 0, 100);
     expect(memory.geometries).toBeGreaterThan(baseline.geometries);
     events.emit('destroy');
