@@ -511,7 +511,9 @@ test('under local bash a closed stdout reader after TJ_LOCKED kills the shims an
     shim('flock', 'exit 0');
     shim('cut', 'echo 0');
     shim('awk', 'case "$*" in *MemAvailable*) echo 99999999;; *) exit 0;; esac');
-    const script = remoteScript(r.runId, 18080, 5).replace('H=$(date +%H)', 'H=12');
+    const base = remoteScript(r.runId, 18080, 5);
+    const script = base.replace('HM=$(date +%H:%M)', 'HM=12:00');
+    assert.notEqual(script, base, 'the clock line was not rewritten');
     // A real pipe to `head -n 1` (node's own stdio is a socket, which gives EPIPE and no SIGPIPE).
     // Node starts children with SIGPIPE ignored and an ignored signal cannot be trapped, so perl
     // resets it (as sshd does) before bash starts.
