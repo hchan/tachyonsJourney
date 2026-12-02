@@ -539,3 +539,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The docs now list the built memory tests and say the Redshift Ruler prototype exists but is not wired yet. (T-0779)
 - Added a test that PreloadScene removes its loader listeners and destroys its progress bar on shutdown. (T-0780)
 - Added a test that proves each story chapter's 3D backdrop frees its GPU memory when the scene shuts down. (T-0776)
+- Scene registry order (Boot, then Preload) is now pinned by a test and the stale mini-game count comment is gone. (T-0781)
