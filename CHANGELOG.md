@@ -438,3 +438,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The cosmic calendar now shows "Space starts speeding up" (about 5 billion years ago), linked to chapter 11. (T-0574)
 - The all-games contract test now starts, shuts down, restarts and re-initialises every mini-game and checks for leftover handlers. (T-0575)
 - The chapters doc now quotes every chapter's how-to-play text. (T-0577)
+- Added a pure "What did we learn?" recap that picks up to 3 tagged facts for a finished chapter. (T-0600)
