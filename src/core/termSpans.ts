@@ -7,8 +7,9 @@ export interface TermSpan {
 const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Finds Word book terms in a line of text. Whole-word, case-insensitive; the
- * longest match wins; each term is marked once; spans never overlap.
+ * Finds Word book terms in a line of text. Whole-word, case-insensitive, a
+ * simple plural (s, es) links to the singular; the longest match wins; each
+ * term is marked once; spans never overlap.
  * Result is sorted by start.
  */
 export function termSpans(text: string, terms: readonly string[]): TermSpan[] {
@@ -18,7 +19,10 @@ export function termSpans(text: string, terms: readonly string[]): TermSpan[] {
     const key = term.toLowerCase();
     if (term === '' || seen.has(key)) continue;
     seen.add(key);
-    const re = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(term)}(?![\\p{L}\\p{N}])`, 'giu');
+    const re = new RegExp(
+      `(?<![\\p{L}\\p{N}])${escapeRegExp(term)}(?:s|(?<=(?:s|x|z|ch|sh))es)?(?![\\p{L}\\p{N}])`,
+      'giu',
+    );
     for (const m of text.matchAll(re)) {
       candidates.push({ start: m.index, end: m.index + m[0].length, term });
     }
