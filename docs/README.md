@@ -48,6 +48,7 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [PERFORMANCE.md](PERFORMANCE.md)       | What the QA perf suite measures; budgets are planned                 | current | `tools/qa/suites/perf.ts`          |
 | [AUDIO.md](AUDIO.md)                   | Synthesised sound: recipes, SynthHost, mix                           | current | `src/core/audio`, `src/game/audio` |
 | [BUNDLE-SIZE.md](BUNDLE-SIZE.md)       | Chunk size budget and the size check                                 | current | `tools/ci/size-check.ts`           |
+| [ci/REMOTE-GATE.md](ci/REMOTE-GATE.md) | Design: run the gate on the GPU PC | planned | `tools/gpu/` |
 | [TESTING.md](TESTING.md)               | Test commands, layout and the docs honesty test                      | current | `package.json`                     |
 | [REPO-MAP.md](REPO-MAP.md)             | Where each top-level directory lives                                 | current | The tree                           |
 | [PLAYTEST.md](PLAYTEST.md)             | QA suites, browser safety rules, device pass and kid playtest script | current | `tools/qa/run.ts`                  |
