@@ -10,7 +10,7 @@ import { uiRootFor } from './game/ui/uiRoot';
 import { createWinMoment } from './game/ui/WinMoment';
 import { MINIGAME_SCENES } from './game/scenes/minigameMap';
 import { SceneKey } from './game/scenes/keys';
-import { LAZY_SCENE_LOADERS, lazySceneRunner } from './game/scenes/lazyScenes';
+import { LAZY_SCENE_LOADERS, lazySceneRunner, prefetchAfterTitle } from './game/scenes/lazyScenes';
 import { PHASE1_SCENES } from './game/scenes/registry';
 import { parseMiniGameJump } from './game/devJump';
 import { CHAPTERS } from './story/chapters/index';
@@ -55,6 +55,8 @@ const lazy = lazySceneRunner({
   onError: (key, error) => console.error(`Could not load scene ${key}`, error),
   fallbackKey: SceneKey.MiniGame,
 });
+// Quietly fetch the ending chunks once the Title shows; a failure is silent and a later use tries again.
+prefetchAfterTitle(game, lazy);
 // Dev only: a full-id ?minigame= swaps in a one-step copy of its chapter.
 const jump = import.meta.env.DEV
   ? parseMiniGameJump(window.location.search, CHAPTERS, MINIGAME_SCENES)

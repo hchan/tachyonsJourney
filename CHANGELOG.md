@@ -676,3 +676,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the chapter 12 ending choice, holding Enter or Space no longer picks an ending and then skips past Continue. (T-0969)
 - The dark matter and dark energy percentages in chapter 9 are now labelled a best idea and say they come from our best model. (T-0965)
 - Chapter 11 now tells players that space has no edge and no centre, matching the story spec. (T-0966)
+- The ending scenes now load on demand, trimming the first download by about 2.4 kB. (T-0976)
