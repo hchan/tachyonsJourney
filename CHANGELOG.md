@@ -448,3 +448,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The accessibility contract test now also checks the Settings, Chapter select, Fact quiz and Explore panels. (T-0605)
 - Added the concept (SDXL) and cutout (rembg u2net) GPU stage scripts, a provenance manifest writer, pinned requirements and a torch-free unittest. (T-0117)
 - `qa --debug` now saves the remote browser's targets, probe timing and a redacted log tail, so an unresponsive page can be diagnosed. (T-0608)
+- The GPU art-stack install results (versions, VRAM, licences, degraded parts) and the owner's style-bible and art-job-hours approvals are now in the docs. (T-0616)

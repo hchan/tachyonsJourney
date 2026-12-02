@@ -1,6 +1,6 @@
 # Style bible
 
-> Status: planned. Nothing here is generated yet; no AI-made art exists in the repo (2026-11-30, T-0112). The look is a proposal until the owner approves the palette and the Tachyon face rules.
+> Status: planned. Nothing here is generated yet; no AI-made art exists in the repo (2026-11-30, T-0112). The owner approved the palette and the Tachyon face rules as written, directly in conversation on 2026-12-01.
 
 Scope: the look of Tachyon's Journey for ages 9 to 13, as one set of rules that concept prompts, hand cleanup, Blender renders and the `art-director` agent ([.claude/agents/art-director.md](../../.claude/agents/art-director.md)) all use. It expands section 2 of [GPU-ART.md](GPU-ART.md). What to make, per chapter: [ASSET-LIST.md](ASSET-LIST.md). Who the characters are: [../story/CAST.md](../story/CAST.md). The pipeline steps that make the art are `(planned)` in GPU-ART.md.
 

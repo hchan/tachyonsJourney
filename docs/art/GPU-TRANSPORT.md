@@ -181,6 +181,8 @@ The script's `EXIT` trap runs on normal end, on error, and on `TERM`, `HUP` or `
 
 ### Sharing the PC with the other repo
 
+The owner allows art jobs on the PC under the same GPU-lane lock, and never during 23:00 to 07:00 (decided 2026-12-01).
+
 The PC is also used by another repo (tamingTheElements). These rules are in `pc-lock.ts` and are not optional:
 
 - QA takes one lock, `$HOME/.tj-gpu-lane.lock` in the WSL home, with `flock` and a bounded wait (600 s by default). Our art jobs take the same file (`flock -o`, section 5), so a QA browser and an art job never run on the GPU together. A timeout exits 77 (`PC_BUSY`, detail `GPU lane held by another job`).
