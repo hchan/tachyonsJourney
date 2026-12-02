@@ -563,3 +563,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The EndingScene live reduced-motion test no longer fails intermittently under load. (T-0802)
 - Restarting the ending screen without leaving it no longer leaves a duplicate screen, button handlers or listeners behind. (T-0803)
 - EndingChoiceScene now has a restart test, and its import-race test waits for the import instead of sleeping. (T-0804)
+- The Credits and Fact book lazy-import guard tests now await the import itself instead of sleeping, so they can no longer pass vacuously. (T-0805)
