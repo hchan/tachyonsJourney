@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
 export interface StalePlanned {
@@ -13,8 +14,14 @@ export function ticketStatuses(ticketsDir: string): Map<string, string> {
   for (const name of readdirSync(ticketsDir)) {
     if (!name.endsWith('.md')) continue;
     const head = readFileSync(join(ticketsDir, name), 'utf8').split('\n').slice(0, 30);
-    const id = head.find((l) => l.startsWith('id:'))?.slice(3).trim();
-    const status = head.find((l) => l.startsWith('status:'))?.slice(7).trim();
+    const id = head
+      .find((l) => l.startsWith('id:'))
+      ?.slice(3)
+      .trim();
+    const status = head
+      .find((l) => l.startsWith('status:'))
+      ?.slice(7)
+      .trim();
     if (id !== undefined && status !== undefined) out.set(id, status);
   }
   return out;
@@ -31,7 +38,13 @@ function mdFiles(dir: string): string[] {
 }
 
 /** Lines with "(planned)" and a T-NNNN id whose ticket is done. */
-export function findStalePlanned(docsDir: string, statuses: Map<string, string>): StalePlanned[] {
+export function findStalePlanned(
+  docsDir: string,
+  statuses: Map<string, string>,
+  assumeDone?: string,
+): StalePlanned[] {
+  const effective = new Map(statuses);
+  if (assumeDone !== undefined) effective.set(assumeDone, 'done');
   const found: StalePlanned[] = [];
   for (const file of mdFiles(docsDir)) {
     readFileSync(file, 'utf8')
@@ -39,7 +52,7 @@ export function findStalePlanned(docsDir: string, statuses: Map<string, string>)
       .forEach((text, i) => {
         if (!text.includes('(planned)')) return;
         for (const m of text.matchAll(/\bT-\d{4}\b/g)) {
-          if (statuses.get(m[0]) === 'done') found.push({ file, line: i + 1, id: m[0] });
+          if (effective.get(m[0]) === 'done') found.push({ file, line: i + 1, id: m[0] });
         }
       });
   }
@@ -48,7 +61,26 @@ export function findStalePlanned(docsDir: string, statuses: Map<string, string>)
 
 if (import.meta.main) {
   const root = join(import.meta.dirname, '..', '..');
-  const stale = findStalePlanned(join(root, 'docs'), ticketStatuses(join(root, 'tickets')));
+  let branch = '';
+  try {
+    branch = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
+      cwd: root,
+      encoding: 'utf8',
+    }).trim();
+  } catch {
+    // not a git checkout: no assumption
+  }
+  const m = /^t-(\d{4})$/.exec(branch);
+  const assumeDone = m ? `T-${m[1]}` : undefined;
+  if (assumeDone !== undefined)
+    console.log(
+      `docs-planned: branch ${branch}, treating ${assumeDone} as done (landing will set it)`,
+    );
+  const stale = findStalePlanned(
+    join(root, 'docs'),
+    ticketStatuses(join(root, 'tickets')),
+    assumeDone,
+  );
   for (const s of stale) console.error(`${s.file}:${s.line}: (planned) but ${s.id} is done`);
   process.exit(stale.length > 0 ? 1 : 0);
 }
