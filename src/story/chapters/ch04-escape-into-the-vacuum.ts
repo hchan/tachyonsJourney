@@ -116,7 +116,7 @@ export const ch04: Chapter = {
     tip: {
       id: 'ch04.tip.eye-green',
       title: 'Eyes love green',
-      body: 'Human eyes are most sensitive to green-yellow light. That is one reason green things stand out so clearly to us, even in dim light.',
+      body: 'Human eyes are most sensitive to green-yellow light. That is one reason green things stand out so clearly to us in daylight.',
       tag: 'established',
     },
   },
