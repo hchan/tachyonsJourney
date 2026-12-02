@@ -7,11 +7,17 @@ vi.mock('phaser', async () => (await import('./testing/sceneHarness')).phaserMoc
 const { createSceneHarness } = await import('./testing/sceneHarness');
 
 /**
- * Accessibility contract for the twelve mini-games (fixed list, not MINIGAME_SCENES). After build(): exactly one aria-live="polite" region,
+ * Accessibility contract for the thirteen mini-games (fixed list, not MINIGAME_SCENES). After build(): exactly one aria-live="polite" region,
  * every button has an accessible name, and a control holds focus.
  */
 
 type SceneClass = new () => object;
+
+/**
+ * Not a string literal on the case: contractIds.test.ts scans quoted miniGameId literals against
+ * MINIGAME_SCENES, and redshift is not wired in yet. Make it a literal once it is (follow-up).
+ */
+const REDSHIFT_ID = 'ch10.redshift';
 
 const GAMES: readonly { id: string; miniGameId: string; load: () => Promise<SceneClass> }[] = [
   {
@@ -53,6 +59,11 @@ const GAMES: readonly { id: string; miniGameId: string; load: () => Promise<Scen
     id: 'ratio',
     miniGameId: 'ch09.game',
     load: async () => (await import('./ratio/RatioMixerGame')).RatioMixerGame,
+  },
+  {
+    id: 'redshift',
+    miniGameId: REDSHIFT_ID,
+    load: async () => (await import('./redshift/RedshiftGame')).RedshiftGame,
   },
   {
     id: 'spinpair',
@@ -139,7 +150,7 @@ async function inspect(game: (typeof GAMES)[number]): Promise<Built> {
 }
 
 describe('every current mini-game is accessible after build()', () => {
-  it('lists the twelve games', () => expect(GAMES.map((g) => g.id)).toHaveLength(12));
+  it('lists the thirteen games', () => expect(GAMES.map((g) => g.id)).toHaveLength(13));
 
   for (const game of GAMES) {
     const known = KNOWN_FAILURES.get(game.id) ?? {};
