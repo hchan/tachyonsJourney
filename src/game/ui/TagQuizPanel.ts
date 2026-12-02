@@ -65,7 +65,6 @@ export function openTagQuizPanel(
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-labelledby', 'tag-quiz-title');
   root.style.padding = '1rem';
-  root.style.maxHeight = '100%';
   root.style.overflowY = 'auto';
   root.style.boxSizing = 'border-box';
   root.style.fontSize = uiFont(1);

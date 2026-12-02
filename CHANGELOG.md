@@ -558,3 +558,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Developers reading docs/UI-SCALE.md now see that main.ts already calls uiRootFor and how Text size (TEXT_SCALE) sets the root font size. (T-0796)
 - Developer note in memoryRenderer.ts explains why ThreeHost.test.ts keeps its own renderer fake. (T-0799)
 - The StoryScene memory test now reuses the shared MemoryRenderer and TestView fakes instead of local copies. (T-0798)
+- Recap and tag quiz dialogs keep their 1rem screen-edge gap at huge text. (T-0800)
