@@ -2,7 +2,7 @@
 id: T-0175
 title: Cast portraits: procedural orb plus face-sheet frames
 kind: feature
-status: draft
+status: dropped
 chapter: all
 parent: T-0043
 size: M
@@ -16,3 +16,6 @@ Characters stay drawn 2D faces on procedural orbs (recommended: readable at 128 
 ## Acceptance
 - [ ] No atlas -> drawn face; face textures removed on shutdown; expression change is a frame swap.
 - [ ] Tests fail with the module removed. corepack pnpm gate green.
+
+## Closed (T-0831, 2026-12-01)
+Dropped: depends on T-0174, which was dropped with T-0173 (ChapterStage).
