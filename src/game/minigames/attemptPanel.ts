@@ -10,10 +10,24 @@ export interface PanelState {
   readonly showEasier: boolean;
 }
 
-/** Hint, retry and try-it-easier from the first miss, skip from the second, nothing once finished. */
-export function panelState(failedAttempts: number, finished: boolean): PanelState {
-  if (finished || failedAttempts < 1)
-    return { showHint: false, showRetry: false, showSkip: false, showEasier: false };
+/**
+ * Hint, retry and try-it-easier from the first miss, skip from the second, nothing once finished.
+ * `asked` (the child pressed Hint) shows only the hint and tip: no Retry, Skip or Try it easier.
+ */
+export function panelState(
+  failedAttempts: number,
+  finished: boolean,
+  opts: { readonly asked?: boolean } = {},
+): PanelState {
+  if (finished) return { showHint: false, showRetry: false, showSkip: false, showEasier: false };
+  const asked = opts.asked === true;
+  if (asked || failedAttempts < 1)
+    return {
+      showHint: asked,
+      showRetry: false,
+      showSkip: false,
+      showEasier: false,
+    };
   return {
     showHint: true,
     showRetry: true,
@@ -27,6 +41,8 @@ export interface AttemptPanelHandlers {
   readonly onSkip: () => void;
   /** The child chose the gentler setting; the caller retries on 'gentle'. */
   readonly onEasier: () => void;
+  /** The child closed the hint-only panel. */
+  readonly onClose?: () => void;
 }
 
 export interface AttemptPanel {
@@ -34,12 +50,26 @@ export interface AttemptPanel {
   readonly retry: HTMLButtonElement;
   readonly skip: HTMLButtonElement;
   readonly easier: HTMLButtonElement;
+  /** Shown only in the hint-only view, so a mouse or touch child can dismiss it. */
+  readonly close: HTMLButtonElement;
   /** Hides the easier button once the game is already gentle. */
   setGentle(gentle: boolean): void;
   /** Shows or hides the parts for the current attempt count. */
-  update(failedAttempts: number, finished: boolean): void;
+  update(failedAttempts: number, finished: boolean, asked?: boolean): void;
   /** The button to focus after a miss: Try it easier the first time the nudge shows, else Retry. */
   focusTarget(): HTMLButtonElement;
+}
+
+/** A HIT_CSS-sized DOM button, shared with the Hint button. */
+export function button(doc: Document, text: string, onClick: () => void): HTMLButtonElement {
+  const b = doc.createElement('button');
+  b.type = 'button';
+  b.textContent = text;
+  b.style.cssText = 'font:inherit;padding:8px 20px;pointer-events:auto;';
+  b.style.minHeight = HIT_CSS;
+  b.style.minWidth = HIT_CSS;
+  b.addEventListener('click', onClick);
+  return b;
 }
 
 /** Builds the kind panel as DOM text (screen readers, zoom). Neutral colours, gentle words. */
@@ -56,27 +86,11 @@ export function buildAttemptPanel(
   kind.textContent = 'Nearly! Have another go.';
   const hint = doc.createElement('p');
   hint.textContent = spec.hint;
-  const retry = doc.createElement('button');
-  retry.type = 'button';
-  retry.textContent = 'Try again';
-  retry.style.cssText = 'font:inherit;padding:8px 20px;pointer-events:auto;';
-  retry.style.minHeight = HIT_CSS;
-  retry.style.minWidth = HIT_CSS;
-  retry.addEventListener('click', handlers.onRetry);
-  const skip = doc.createElement('button');
-  skip.type = 'button';
-  skip.textContent = 'Skip for now';
-  skip.style.cssText = 'font:inherit;padding:8px 20px;pointer-events:auto;';
-  skip.style.minHeight = HIT_CSS;
-  skip.style.minWidth = HIT_CSS;
-  skip.addEventListener('click', handlers.onSkip);
-  const easier = doc.createElement('button');
-  easier.type = 'button';
-  easier.textContent = 'Try it easier';
-  easier.style.cssText = 'font:inherit;padding:8px 20px;pointer-events:auto;';
-  easier.style.minHeight = HIT_CSS;
-  easier.style.minWidth = HIT_CSS;
-  easier.addEventListener('click', handlers.onEasier);
+  const retry = button(doc, 'Try again', handlers.onRetry);
+  const skip = button(doc, 'Skip for now', handlers.onSkip);
+  const easier = button(doc, 'Try it easier', handlers.onEasier);
+  const close = button(doc, 'Close', () => handlers.onClose?.());
+  close.hidden = true;
   let gentle = false;
   let nudgeFocused = false;
   // The spec's tip (if any) sits beside the hint, as plain DOM text with its tag label. It is a
@@ -102,7 +116,7 @@ export function buildAttemptPanel(
   nudge.setAttribute('data-attempt-nudge', '');
   nudge.textContent = "Want a gentler go? Press 'Try it easier'.";
   nudge.hidden = true;
-  for (const el of [kind, hint, ...(tipEl ? [tipEl] : []), nudge, retry, easier, skip])
+  for (const el of [kind, hint, ...(tipEl ? [tipEl] : []), nudge, retry, easier, skip, close])
     root.appendChild(el);
 
   return {
@@ -110,6 +124,7 @@ export function buildAttemptPanel(
     retry,
     skip,
     easier,
+    close,
     setGentle(value) {
       gentle = value;
       if (gentle) {
@@ -117,14 +132,16 @@ export function buildAttemptPanel(
         nudge.hidden = true;
       }
     },
-    update(failedAttempts, finished) {
-      const s = panelState(failedAttempts, finished);
+    update(failedAttempts, finished, asked = false) {
+      const s = panelState(failedAttempts, finished, { asked });
       root.hidden = !(s.showHint || s.showRetry || s.showSkip);
+      kind.hidden = !s.showRetry;
       hint.hidden = !s.showHint;
       if (tipEl) tipEl.hidden = !s.showHint;
       retry.hidden = !s.showRetry;
       skip.hidden = !s.showSkip;
       easier.hidden = gentle || !s.showEasier;
+      close.hidden = !asked || finished;
       const showNudge = !gentle && !finished && failedAttempts >= 2;
       nudge.hidden = !showNudge;
     },

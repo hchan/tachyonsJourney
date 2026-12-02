@@ -37,6 +37,16 @@ describe('panelState', () => {
     });
     expect(panelState(3, false).showSkip).toBe(true);
   });
+  it('asked before any miss shows only the hint and tip, no buttons', () => {
+    expect(panelState(0, false, { asked: true })).toEqual({
+      showHint: true,
+      showRetry: false,
+      showSkip: false,
+      showEasier: false,
+    });
+    expect(panelState(0, true, { asked: true }).showHint).toBe(false);
+    expect(panelState(2, false, { asked: true })).toEqual(panelState(0, false, { asked: true }));
+  });
   it('hides everything once finished', () => {
     expect(panelState(3, true)).toEqual({
       showHint: false,
@@ -106,7 +116,7 @@ describe('buildAttemptPanel', () => {
     expect(texts).toContain('Try again');
     expect(texts).toContain('Skip for now');
     expect(texts).toContain('Try it easier');
-    expect(texts.join(' ')).not.toMatch(/fail|lose|game over/i);
+    expect(texts.join(' ')).not.toMatch(/fail|\blose\b|game over/i);
 
     panel.update(0, false);
     expect(panel.easier.hidden).toBe(true);

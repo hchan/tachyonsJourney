@@ -8,7 +8,7 @@ CLAUDE.md promises that nobody can lose for good. `src/game/noGameOver.test.ts` 
 | A failed attempt reports nothing; the child may retry | `MiniGameFlow` | Test 2 |
 | A skip is offered after 2 fails and reports once | `skipOffered` (`FAILS_BEFORE_SKIP = 2`), `MiniGameFlow` | Test 2, test 3 (worst child), `src/game/minigames/attemptPanel.test.ts` |
 | The whole game can be finished by failing every mini-game twice and skipping | `Director`, `progression` | Test 3 (no step starts twice) |
-| Hint: every mini-game spec carries a `hint` string, shown with Retry from the first miss | `MiniGameSpec.hint`, `src/game/minigames/attemptPanel.ts` | `attemptPanel.test.ts`, `MiniGameScene.test.ts`. Not in the walk (fake runner) |
+| Hint: every mini-game spec carries a `hint` string, shown with Retry from the first miss, or on request from the start with the Hint button | `MiniGameSpec.hint`, `src/game/minigames/attemptPanel.ts` | `attemptPanel.test.ts`, `MiniGameScene.test.ts`. Not in the walk (fake runner) |
 | Exit keeps your place | `Director.exitToTitle` then `begin` | Test 4 (every step) |
 | Erase keeps settings; New game starts at chapter 1 step 0 | `Director.eraseSave`, `newGame` | Test 4 |
 | Erase asks first | Title erase goes through `openConfirm` (`src/game/ui/ConfirmDialog.ts`) in `src/game/scenes/TitleScene.ts` before `Director.eraseSave` | `src/game/scenes/TitleScene.test.ts` ("erases after Yes and rebuilds the list", "asks before New game replaces progress"), `src/game/ui/ConfirmDialog.test.ts` |
@@ -18,11 +18,12 @@ CLAUDE.md promises that nobody can lose for good. `src/game/noGameOver.test.ts` 
 
 ## The attempt flow
 
-A mini-game calls `missed()` on `MiniGameScene` when the child misses. It records the fail and mounts one shared DOM panel (`buildAttemptPanel`, role `status`), then moves focus to Try again. `panelState(failedAttempts, finished)` decides what shows:
+A mini-game calls `missed()` on `MiniGameScene` when the child misses. It records the fail and mounts one shared DOM panel (`buildAttemptPanel`, role `status`), then moves focus to Try again. `panelState(failedAttempts, finished, { asked })` decides what shows:
 
 | Misses so far | Panel shows |
 |---|---|
-| 0 | Nothing |
+| 0 | Nothing, until the child presses the "Hint" button |
+| 0, Hint pressed | The spec's hint and tip only, with "Close": no Try again, no Skip. Not a miss |
 | 1 | "Nearly! Have another go.", the spec's hint, "Try again" |
 | 2 or more | The same, plus "Skip for now" |
 | Finished (won or skipped) | Nothing |
