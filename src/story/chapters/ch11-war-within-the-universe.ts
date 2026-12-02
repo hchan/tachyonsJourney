@@ -142,7 +142,8 @@ export const ch11: Chapter = {
     id: 'ch11.game',
     family: 'dodge',
     mission: 'Help Tachyon reach a very distant star and see what is beyond.',
-    howToPlay: 'Steer past the asteroids until you reach the distant star.',
+    howToPlay:
+      'Steer past the asteroids until you reach the distant star. Use the arrow keys, or drag with your finger.',
     hint: 'Take your time. Small moves work best, and you can try again as often as you like.',
     tip: {
       id: 'ch11.tip.empty-belt',

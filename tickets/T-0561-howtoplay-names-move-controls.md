@@ -9,7 +9,7 @@ priority: high
 size: M
 model: sonnet
 depends: []
-files: [src/story/chapters/ch01-she-said-yes.ts, src/story/chapters/ch03-birth-of-gamma-ray.ts, src/story/chapters/ch04-escape-into-the-vacuum.ts, src/story/chapters/ch05-goldilocks-zone.ts, src/story/chapters/ch11-war-within-the-universe.ts, src/story/chapters/ch12-you-found-me.ts, src/story/howToPlay-keys-b.test.ts]
+files: [src/story/chapters/ch01-she-said-yes.ts, src/story/chapters/ch03-birth-of-gamma-ray.ts, src/story/chapters/ch04-escape-into-the-vacuum.ts, src/story/chapters/ch05-goldilocks-zone.ts, src/story/chapters/ch11-war-within-the-universe.ts, src/story/chapters/ch12-you-found-me.ts, src/story/howToPlay-keys-b.test.ts, src/story/chapters/chapters-1-4.test.ts]
 ---
 ## Goal
 Each `howToPlay` names the keyboard keys and the touch control. Read the real bindings in DodgeGame.ts (~line 210; used by ch01.game and ch11), PlatformerGame.ts (~138), ZoneBandGame.ts (~143) and StringGame.ts (~172). ch04 gets "Click or tap him" and takes over the sentence "Garry is also the only star-shaped particle." from ColourPickGame.ts:84.

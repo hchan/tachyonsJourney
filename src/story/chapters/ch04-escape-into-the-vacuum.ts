@@ -111,7 +111,8 @@ export const ch04: Chapter = {
     id: 'ch04.game',
     family: 'colour-pick',
     mission: 'Find Garry among all the other particles that escaped the star.',
-    howToPlay: 'Pick Garry out by his colour: green.',
+    howToPlay:
+      'Pick Garry out by his colour: green. Click or tap him. Garry is also the only star-shaped particle.',
     hint: 'Try again, and look for the soft green glow.',
     tip: {
       id: 'ch04.tip.eye-green',

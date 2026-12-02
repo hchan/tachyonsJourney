@@ -94,7 +94,7 @@ export const ch05: Chapter = {
     family: 'zone-hold',
     mission: 'Find a planet in the Goldilocks Zone.',
     howToPlay:
-      'Move left and right between the heat of its star and the cold of space. Stay in the just-right zone.',
+      'Stay in the just-right zone, between the heat of its star and the cold of space. Hold the left and right arrow keys, or press the on-screen buttons.',
     hint: 'Take your time. Stay in the middle, not too hot and not too cold. You can try again as often as you like.',
     tip: {
       id: 'ch05.tip.other-stars',

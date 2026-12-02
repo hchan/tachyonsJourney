@@ -96,7 +96,7 @@ export const ch03: Chapter = {
     family: 'platformer',
     mission: 'Help Garry escape home and into the vacuum of the universe.',
     howToPlay:
-      'Help Garry jump from platform to platform, going upwards. Each moving platform has a small window. Jump through the window to reach the next platform.',
+      'Help Garry jump upwards from platform to platform, through the small window in each moving one. Use the arrow keys and Space, or the on-screen buttons.',
     hint: 'Try again, and wait until the window is right above Garry before you jump.',
     tip: {
       id: 'ch03.tip.core-heat',
