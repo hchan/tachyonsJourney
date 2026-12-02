@@ -2,9 +2,9 @@
 id: T-0749
 title: Hedge the "further away" wording in redshift hintFor
 kind: content
-status: draft
+status: ready
 chapter: ch10
-parent: none
+parent: T-0812
 priority: low
 size: S
 model: sonnet
