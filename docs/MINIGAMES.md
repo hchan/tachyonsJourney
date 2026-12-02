@@ -8,30 +8,31 @@ Scope: the shared `MiniGameScene` contract and each mini-game as built in `src/g
 - A game calls `win()` on success and `missed()` on a miss. It never calls the Director and never writes saves.
 - The result is one `MiniGameResult` (`outcome` is `won` or `skipped`, plus `failedAttempts`). It goes to `onFinish` and to the scene event `minigame-finish` (`MINIGAME_FINISH_EVENT`). `MiniGameFlow` reports exactly once; later calls are ignored.
 - There is no losing outcome. `missed()` counts the miss and shows the shared attempt panel (`attemptPanel.ts`): a kind line, the chapter's `hint` and "Try again" from the first miss, and "Skip for now" from the second (`skipOffered`). Retry calls the game's `resetAttempt()`. Skip reports `skipped`. See [NO-GAME-OVER.md](NO-GAME-OVER.md).
-- `PlaceholderMiniGame` (ch10) reports `skipped` through `unavailable()` with 0 failed attempts when the player continues.
+- `PlaceholderMiniGame` is the fallback for any chapter id not in `MINIGAME_SCENES`; it reports `skipped` through `unavailable()` with 0 failed attempts when the player continues. No current chapter uses it.
 - Reduced motion: `init()` takes the saved setting or the shell's registry value `reducedMotion` (`REGISTRY_REDUCED_MOTION_KEY`) and puts the result in `miniInit.reducedMotion`.
 - Teardown: `mountOverlay()` puts DOM inside `#stage-frame`, `trackDom()` removes nodes, `onTeardown()` runs cleanups; the base also clears timers and tweens on shutdown.
 - Text size: DOM text uses `uiFont(...)` from `src/core/uiScale.ts`, never a fixed `px` size. `textScale.test.ts` reads each game's source and fails on `font: Npx`.
 
 ## Which scene plays which chapter
 
-`MINIGAME_SCENES` in `src/game/scenes/minigameMap.ts` maps ids to scene keys; `src/game/scenes/lazyScenes.ts` loads each class on first use. Ch10 is not mapped and uses the placeholder.
+`MINIGAME_SCENES` in `src/game/scenes/minigameMap.ts` maps ids to scene keys; `src/game/scenes/lazyScenes.ts` loads each class on first use. Both ch10 ids (`ch10.game`, `ch10.redshift`) map to the Redshift scene; ids that are not mapped fall back to the placeholder.
 
-| Scene       | File                                              | Chapters                     |
-| ----------- | ------------------------------------------------- | ---------------------------- |
-| Fusion      | `src/game/minigames/fusion/FusionGame.ts`         | ch02                         |
-| Dodge       | `src/game/minigames/dodge/DodgeGame.ts`           | ch01, ch11                   |
-| Platformer  | `src/game/minigames/platformer/PlatformerGame.ts` | ch03, ch08                   |
-| ColourPick  | `src/game/minigames/colourpick/ColourPickGame.ts` | ch04                         |
-| Zone        | `src/game/minigames/zone/ZoneBandGame.ts`         | ch05, ch07                   |
-| Timing      | `src/game/minigames/timing/TimingRingGame.ts`     | ch06                         |
-| Ratio       | `src/game/minigames/ratio/RatioMixerGame.ts`      | ch09                         |
-| String      | `src/game/minigames/string/StringGame.ts`         | ch12                         |
-| SpinPair    | `src/game/minigames/spinpair/SpinPairGame.ts`     | ch01 (`ch01.spin`)           |
-| Kitchen     | `src/game/minigames/kitchen/StarKitchenGame.ts`   | ch02 (`ch02.kitchen`, bonus) |
-| Barcode     | `src/game/minigames/barcode/StarBarcodeGame.ts`   | ch04 (`ch04.barcode`, bonus) |
-| Fossils     | `src/game/minigames/fossils/FossilLayersGame.ts`  | ch08 (`ch08.fossils`, bonus) |
-| Placeholder | `src/game/minigames/PlaceholderMiniGame.ts`       | ch10                         |
+| Scene       | File                                              | Chapters                            |
+| ----------- | ------------------------------------------------- | ----------------------------------- |
+| Fusion      | `src/game/minigames/fusion/FusionGame.ts`         | ch02                                |
+| Dodge       | `src/game/minigames/dodge/DodgeGame.ts`           | ch01, ch11                          |
+| Platformer  | `src/game/minigames/platformer/PlatformerGame.ts` | ch03, ch08                          |
+| ColourPick  | `src/game/minigames/colourpick/ColourPickGame.ts` | ch04                                |
+| Zone        | `src/game/minigames/zone/ZoneBandGame.ts`         | ch05, ch07                          |
+| Timing      | `src/game/minigames/timing/TimingRingGame.ts`     | ch06                                |
+| Ratio       | `src/game/minigames/ratio/RatioMixerGame.ts`      | ch09                                |
+| String      | `src/game/minigames/string/StringGame.ts`         | ch12                                |
+| SpinPair    | `src/game/minigames/spinpair/SpinPairGame.ts`     | ch01 (`ch01.spin`)                  |
+| Kitchen     | `src/game/minigames/kitchen/StarKitchenGame.ts`   | ch02 (`ch02.kitchen`, bonus)        |
+| Barcode     | `src/game/minigames/barcode/StarBarcodeGame.ts`   | ch04 (`ch04.barcode`, bonus)        |
+| Fossils     | `src/game/minigames/fossils/FossilLayersGame.ts`  | ch08 (`ch08.fossils`, bonus)        |
+| Redshift    | `src/game/minigames/redshift/RedshiftGame.ts`     | ch10, ch10 (`ch10.redshift`, bonus) |
+| Placeholder | `src/game/minigames/PlaceholderMiniGame.ts`       | fallback, no chapter                |
 
 Each folder has a `*.test.ts` beside its scene. Pure rules live in `src/core`. Mission and how-to-play text come from the chapter data (`miniGame` in `src/story/chapters/`), not from the scene.
 
@@ -76,19 +77,23 @@ Watch her spin, then give the linked spin. Playback uses `time.delayedCall` (no 
 
 Follow the string with the tachyon. Pointer: drag. Keyboard: `Up` and `Down`. Drifting off only slows progress, so this game never calls `missed()` and always ends in `win()`; skip is never needed. Reduced motion: the string is flat (`stringY` returns the middle line). The 3D string and wormhole is `(planned)`.
 
-## Placeholder (ch10)
+## Redshift Ruler (ch10, `ch10.game`; bonus `ch10.redshift`)
 
-Shows the mission, "This game is coming soon." and a Continue button that reports `skipped`. A Redshift Ruler prototype exists in `src/game/minigames/redshift/RedshiftGame.ts` with its own test, but it is not wired: it is in neither `keys.ts` nor `minigameMap.ts`, and ch10 does not use it. Only the wiring is `(planned)`.
+Sort galaxy cards from nearest to furthest, then press Check. Further galaxies are shifted more towards red (Hubble-Lemaître law, established), so each card shows a hydrogen line in nanometres, a position strip and a shape glyph, so colour is never the only cue. Pure rules are in `src/core/redshift.ts` (`makeRound`, `judgeOrder`, `hintFor`). Pointer: drag a card. Keyboard: pick a card, then Left or Right moves it; Enter checks. A wrong order gives a kind hint through `missed()`; the right order calls `win()` with a line tagged established. The round has 3 cards when gentle and 4 otherwise ("Try it easier" rebuilds it). Chapter 10 is a draft awaiting owner review (T-0812). Its copy in the scene is marked draft for the owner.
+
+## Placeholder (fallback)
+
+`PlaceholderMiniGame` shows the mission, "This game is coming soon." and a Continue button that reports `skipped`. It stands in for a mini-game id with no entry in `MINIGAME_SCENES`; no chapter needs it now.
 
 ## Bonus games
 
-A bonus game is an extra game listed in its chapter's `extraMiniGames` (ch02, ch04 and ch08 each have one). Bonus games live in the Explore menu, each unlocked once its chapter is finished. `bonusGames()` in `src/core/bonusGames.ts` lists them in registry order with an `unlocked` flag (true once the chapter is completed); it skips placeholder chapters and any extra a chapter step already plays. All three are built, mapped in `MINIGAME_SCENES` and covered by the contract tests. The flow: Title -> Explore -> `BonusGamesPanel` (`openBonusGamesPanel` in `src/game/ui/BonusGamesPanel.ts`, opened from `ExplorePanel`) -> `Director.playBonus(miniGameId)` -> back to the Title with the Explore panel reopened (`{ reopen: 'explore' }`).
+A bonus game is an extra game listed in its chapter's `extraMiniGames` (ch02, ch04, ch08 and ch10 each have one). Bonus games live in the Explore menu, each unlocked once its chapter is finished. `bonusGames()` in `src/core/bonusGames.ts` lists them in registry order with an `unlocked` flag (true once the chapter is completed); it skips placeholder chapters and any extra a chapter step already plays. All four are built, mapped in `MINIGAME_SCENES` and covered by the contract tests. The flow: Title -> Explore -> `BonusGamesPanel` (`openBonusGamesPanel` in `src/game/ui/BonusGamesPanel.ts`, opened from `ExplorePanel`) -> `Director.playBonus(miniGameId)` -> back to the Title with the Explore panel reopened (`{ reopen: 'explore' }`).
 
 `playBonus` returns false for an unknown id, a placeholder or unfinished chapter, or a game a chapter step already plays, and never touches the save.
 
 `(planned)`: placing bonus games inside a chapter's own steps (waiting on T-0456).
 
-To preview one in a dev build (`corepack pnpm dev`), open the page with `?minigame=ch02.kitchen` (or `ch04.barcode`, `ch08.fossils`). A full id jumps straight to that game; `?minigame=ch02` still opens the chapter's own game. The jump is dev only (`devJump.ts`, under `import.meta.env.DEV`).
+To preview one in a dev build (`corepack pnpm dev`), open the page with `?minigame=ch02.kitchen` (or `ch04.barcode`, `ch08.fossils`, `ch10.redshift`). A full id jumps straight to that game; `?minigame=ch02` still opens the chapter's own game. The jump is dev only (`devJump.ts`, under `import.meta.env.DEV`).
 
 ### StarKitchen (ch02, `ch02.kitchen`)
 

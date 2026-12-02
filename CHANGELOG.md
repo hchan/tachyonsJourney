@@ -588,3 +588,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Redshift Ruler shows its intro and win fact from the chapter data instead of hard-coded text. (T-0818)
 - The ending, recap and tag quiz panels are now tested to still scroll and fit at the 200 % text size. (T-0824)
 - The word book now explains Infrared and the Cosmic microwave background, and lists Redshift for chapter 10 (draft for owner). (T-0819)
+- The developer docs now describe chapter 10 as a draft with the Redshift Ruler game, its bonus, and its science sources. (T-0821)

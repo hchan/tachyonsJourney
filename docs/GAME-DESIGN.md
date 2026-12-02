@@ -50,7 +50,7 @@ Which mini-games are built changes often: see `src/game/minigames/` and the kit 
 ## Progression
 
 - Progress is keyed on stable chapter ids, never display numbers (`SaveState` in `src/story/types.ts`).
-- A chapter with no steps is skipped, never a dead end. Chapter 10 is a `placeholder` chapter with a stand-in story and mini-game (T-0040).
+- A chapter with no steps is skipped, never a dead end. Chapter 10 is a `draft` chapter (T-0812): its story is data, awaiting owner review, and its mini-game is the Redshift Ruler (`redshift-sort`, bonus `ch10.redshift`) from [MINIGAMES.md](MINIGAMES.md). Ingrid the Infrared speaks in it; her cast look is `(planned)`.
 - A stale save (unknown chapter id, step past the end) falls back safely (`current()` in `src/core/progression.ts`).
 - The ending is always the canonical Phase Transition for now ([story/ENDINGS.md](story/ENDINGS.md)).
 
