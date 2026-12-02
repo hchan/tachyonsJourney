@@ -191,6 +191,8 @@ export class EndingScene extends Phaser.Scene {
   }
 
   create(data: EndingSceneData = {}): void {
+    // A restart may skip shutdown: free the previous run first.
+    this.teardown();
     const run = ++this.runId;
     const ending = resolveEnding(data.ending);
     const director = (): EndingDirector | undefined =>
@@ -212,6 +214,7 @@ export class EndingScene extends Phaser.Scene {
     const dom = buildEndingDom(document, ending, this.onBack, 'normal', this.onTry);
     this.dom = dom;
     uiRootFor(this.game).el.append(dom.root);
+    this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
     // off before on: never two listeners, even if a restart skipped shutdown.
     const reg = this.registryEvents();
