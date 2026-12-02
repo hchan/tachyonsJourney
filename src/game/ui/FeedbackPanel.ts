@@ -1,4 +1,4 @@
-import { exportCode, recordConfusing, recordRating, type Rating } from '../../core/feedback';
+import { exportCode, loadFeedback, recordConfusing, recordRating, type Rating } from '../../core/feedback';
 import type { StorageLike } from '../../core/save';
 import { HIT_CSS } from '../../core/uiScale';
 
@@ -73,6 +73,7 @@ export function openFeedbackPanel(
   root.appendChild(question);
 
   const buttons: HTMLButtonElement[] = [];
+  const faceButtons: HTMLButtonElement[] = [];
   const button = (label: string, fn: () => void): HTMLButtonElement => {
     const b = doc.createElement('button');
     b.type = 'button';
@@ -87,21 +88,29 @@ export function openFeedbackPanel(
 
   const status = doc.createElement('p');
   status.setAttribute('role', 'status');
-  const code = doc.createElement('p');
+  const code = doc.createElement('output');
   const refresh = (): void => {
     code.textContent = exportCode(opts.store, opts.chapterIds);
   };
 
+  let saved = 0;
+  for (const e of loadFeedback(opts.store)) if (e.kind === 'rating' && e.chapterId === opts.chapterId) saved = e.value;
   FEEDBACK_TEXT.faces.forEach((label, i) => {
     const b = button(label, () => {
       recordRating(opts.store, opts.chapterId, (i + 1) as Rating);
-      for (const other of buttons.slice(0, 3)) other.setAttribute('aria-pressed', 'false');
+      for (const other of faceButtons) other.setAttribute('aria-pressed', 'false');
       b.setAttribute('aria-pressed', 'true');
       refresh();
     });
-    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-pressed', saved === i + 1 ? 'true' : 'false');
+    faceButtons.push(b);
   });
-  button(FEEDBACK_TEXT.confusing, () => {
+  let noted = false;
+  const confusingButton = button(FEEDBACK_TEXT.confusing, () => {
+    if (noted) return;
+    noted = true;
+    confusingButton.setAttribute('aria-disabled', 'true');
+    confusingButton.style.opacity = '0.6';
     recordConfusing(opts.store, opts.chapterId, opts.stepIndex);
     status.textContent = FEEDBACK_TEXT.confusingDone;
     refresh();
@@ -109,8 +118,9 @@ export function openFeedbackPanel(
   root.appendChild(status);
   const codeLabel = doc.createElement('p');
   codeLabel.textContent = FEEDBACK_TEXT.codeLabel;
+  codeLabel.setAttribute('id', `feedback-code-label-${n}`);
   root.appendChild(codeLabel);
-  code.setAttribute('aria-label', 'Feedback code');
+  code.setAttribute('aria-labelledby', `feedback-code-label-${n}`);
   refresh();
   root.appendChild(code);
   button(FEEDBACK_TEXT.close, () => close());
@@ -121,8 +131,9 @@ export function openFeedbackPanel(
     for (const c of cleanups) c();
     cleanups.length = 0;
     root.remove();
-    previous?.focus?.();
+    // onClose first: the caller clears inert on the opener, which cannot take focus while inert.
     opts.onClose();
+    previous?.focus?.();
   };
 
   listen(doc, 'keydown', (e: KeyboardEvent) => {

@@ -342,4 +342,19 @@ describe('mountPauseMenu feedback', () => {
     h.destroy();
     expect(doc.count()).toBe(0);
   });
+
+  it('Pause is inert while Feedback is open; one Escape leaves Pause open, focused on Feedback', () => {
+    const { btn, host, doc } = mk(true);
+    btn('Menu')?.dispatch('click');
+    const fb = btn('Feedback');
+    fb?.focus();
+    fb?.dispatch('click');
+    const dialogs = (): FakeEl[] => host.all().filter((e) => e.attrs.role === 'dialog');
+    const pause = dialogs()[0];
+    expect(pause?.attrs.inert).toBe('');
+    doc.dispatch('keydown', { key: 'Escape' });
+    expect(dialogs()).toEqual([pause]);
+    expect(pause?.attrs.inert).toBeUndefined();
+    expect(doc.activeElement).toBe(fb);
+  });
 });

@@ -86,7 +86,7 @@ Record the device, result and any bug in a ticket. Nobody can lose for good in t
 
 ## Kid playtest script (for T-0045)
 
-Audience: ages 9 to 13 (see [AUDIENCE.md](AUDIENCE.md)). The Pause menu has a Feedback button (`src/game/ui/FeedbackPanel.ts`, T-0829) with a three-face rating, a "This was confusing" button and a short export code an adult can copy by hand; nothing is sent anywhere. The button shows only where the shell passes the `feedback` option to `mountPauseMenu` (wiring is a follow-up); until then, take notes by hand.
+Audience: ages 9 to 13 (see [AUDIENCE.md](AUDIENCE.md)). The Pause menu has a Feedback button (`src/game/ui/FeedbackPanel.ts`) with a three-face rating, a "This was confusing" button and a short export code an adult can copy by hand; nothing is sent anywhere. Also take notes by hand.
 
 Before: get a parent or carer's agreement. Collect no name, photo or recording. Notes carry only an age and a first-session or repeat tag.
 
