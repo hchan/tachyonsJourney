@@ -188,3 +188,44 @@ describe('StringGame', () => {
     expect(notes).toEqual(Array.from({ length: memoryBeads().length }, (_, i) => `string-note-${i}`));
   });
 });
+
+describe('StringGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => {
+  type P = { gfx: unknown; msg: { textContent: string }; count: { textContent: string } };
+  function recorder(): { gfx: unknown; calls: { m: string; a: unknown[] }[] } {
+    const calls: { m: string; a: unknown[] }[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    return { gfx: proxy, calls };
+  }
+
+  it('gives a reached bead a white ring and a bigger disc, and says it in text', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    const s = h.scene as unknown as P;
+    const rec = recorder();
+    s.gfx = rec.gfx;
+    h.update(16);
+    const rings0 = rec.calls.filter((c) => c.m === 'strokeCircle').length;
+    const before = s.count.textContent;
+    const msgBefore = s.msg.textContent;
+    for (let i = 0; i < 400 && s.count.textContent === before; i += 1) h.update(50);
+    expect(s.count.textContent).not.toBe(before);
+    expect(s.msg.textContent).not.toBe(msgBefore);
+    rec.calls.length = 0;
+    h.update(16);
+    const ring = rec.calls.filter((c) => c.m === 'strokeCircle');
+    expect(ring.length).toBeGreaterThan(rings0);
+    expect(ring[0]?.a[2]).toBe(15);
+    const radii = rec.calls.filter((c) => c.m === 'fillCircle').map((c) => c.a[2]);
+    expect(radii).toContain(11);
+    expect(radii).toContain(7);
+    h.shutdown();
+  });
+});

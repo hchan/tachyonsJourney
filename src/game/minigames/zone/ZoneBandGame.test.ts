@@ -280,3 +280,61 @@ describe('ZoneBandGame teardown and steering reset', () => {
     h.shutdown();
   });
 });
+
+/** Records every Graphics call so a test can see which shapes were drawn, not their colours. */
+function recorder(): { gfx: unknown; calls: { m: string; a: unknown[] }[] } {
+  const calls: { m: string; a: unknown[] }[] = [];
+  const proxy: unknown = new Proxy(() => proxy, {
+    get: (_t, m) =>
+      m === 'then'
+        ? undefined
+        : (...a: unknown[]) => {
+            calls.push({ m: String(m), a });
+            return proxy;
+          },
+  });
+  return { gfx: proxy, calls };
+}
+
+describe('ZoneBandGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => {
+  type P = {
+    gfx: unknown;
+    msg: { textContent: string };
+    zone: { position: number; config: { bandMin: number; bandMax: number } };
+  };
+
+  it('marks the teal band with two white edge lines, so it reads by shape', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const s = h.scene as unknown as P;
+    const rec = recorder();
+    s.gfx = rec.gfx;
+    h.update(16);
+    const { bandMin, bandMax } = s.zone.config;
+    const lines = rec.calls.filter((c) => c.m === 'lineBetween');
+    expect(lines.map((c) => c.a[0])).toEqual([160 + 960 * bandMin, 160 + 960 * bandMax]);
+    h.shutdown();
+  });
+
+  it('says the state in text: a hint while playing and "In the zone" inside the band', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const s = h.scene as unknown as P & { zoneEl: { textContent: string } };
+    s.zone.position = 0;
+    h.update(2000);
+    expect(s.msg.textContent).not.toBe('');
+    expect(s.zoneEl.textContent).toBe('');
+    s.zone.position = (s.zone.config.bandMin + s.zone.config.bandMax) / 2;
+    h.update(2000);
+    expect(s.zoneEl.textContent).toBe('In the zone');
+    h.shutdown();
+  });
+
+  it('says a miss in text through the live region', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    forceMiss(h);
+    expect((h.scene as unknown as P).msg.textContent).not.toBe('');
+    h.shutdown();
+  });
+});

@@ -159,3 +159,51 @@ describe('DodgeGame restart', () => {
     expect(h.timers.every((t) => t.removed)).toBe(true);
   });
 });
+
+describe('DodgeGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => {
+  type P = { gfx: unknown; msg: { textContent: string } };
+  function recorder(): { gfx: unknown; calls: { m: string; a: unknown[] }[] } {
+    const calls: { m: string; a: unknown[] }[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    return { gfx: proxy, calls };
+  }
+
+  it('shows progress as a bar that grows, not only as teal', () => {
+    h = createSceneHarness(DodgeGame, { init });
+    h.create();
+    const rec = recorder();
+    (h.scene as unknown as P).gfx = rec.gfx;
+    const barWidth = (): number =>
+      (rec.calls.filter((c) => c.m === 'fillRect' && c.a[0] === 240 && c.a[1] === 16).at(-1)
+        ?.a[2] as number) ?? 0;
+    h.update(16);
+    const first = barWidth();
+    for (let i = 0; i < 60; i += 1) h.update(50);
+    expect(barWidth()).toBeGreaterThan(first);
+    h.shutdown();
+  });
+
+  it('says the end of an attempt in the polite live region', () => {
+    h = createSceneHarness(DodgeGame, { init });
+    h.create();
+    const s = h.scene as unknown as P;
+    const start = s.msg.textContent;
+    forceMiss(h);
+    expect(s.msg.textContent).not.toBe('');
+    expect(s.msg.textContent).not.toBe(start);
+    h.shutdown();
+  });
+
+  // The ring turns green or amber for in range or out, and the player fades while slowed
+  // after a hit. Neither has a text or shape cue yet: see T-new-dodge-range-and-hit-cues.
+  it.todo('says or shows (not only by ring colour) when Tachyon is in range of the leader');
+  it.todo('says or shows (not only by player fade) that a hit slowed Tachyon');
+});
