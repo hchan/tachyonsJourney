@@ -4,6 +4,7 @@ import type { MiniGameInit } from '../../../story/types';
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 
 interface Actor {
+  heavy: boolean;
   tap: () => void;
   destroyed: boolean;
 }
@@ -24,6 +25,10 @@ vi.mock('../../actors/Hydrogen', () => ({
     }
     launch(): void {}
     reset(): void {}
+    heavy = false;
+    setHeavy(on: boolean): void {
+      this.heavy = on;
+    }
     setHidden(): void {}
     syncOrbit(): void {}
     destroy(): void {
@@ -181,6 +186,22 @@ describe('FusionGame on MiniGameScene', () => {
       expect(actorsMade.every((a) => a.destroyed)).toBe(true);
       h.restore();
     }
+  });
+});
+
+describe('FusionGame round 2 look', () => {
+  it('round 2 shows heavy hydrogen and a new hydrogen; round 1 and a retry keep the right look', () => {
+    start();
+    const [harry, helen] = actorsMade as [Actor, Actor];
+    expect([harry.heavy, helen.heavy]).toEqual([false, false]);
+    expect(h.panelButton('Launch Harry')).toBeDefined();
+    attempt(500);
+    expect([harry.heavy, helen.heavy]).toEqual([true, false]);
+    expect(h.panelButton('Launch heavy hydrogen')).toBeDefined();
+    expect(h.panelButton('Launch new hydrogen')).toBeDefined();
+    attempt(0); // a round 2 miss
+    h.click(h.panelButton('Try again'));
+    expect(harry.heavy).toBe(true);
   });
 });
 

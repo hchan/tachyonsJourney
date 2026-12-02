@@ -648,3 +648,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 5's zone game now asks for two holds: a second, shorter one in which the planet drifts faster. (T-0941)
 - Glossary links in story text now also catch simple plurals such as fossils and photons. (T-0942)
 - Colour pick and platformer wins now show a gentle sparkle (a single soft fade with reduced motion). (T-0934)
+- In fusion round 2 the joined pair now looks like heavy hydrogen (a two-dot core) meeting one new hydrogen. (T-0943)
