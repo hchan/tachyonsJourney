@@ -525,3 +525,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The three.js bridge doc now lists every backdrop id and the ending backdrops, and ChapterStage is no longer called planned. (T-0744)
 - REPO-MAP.md now has a Notable modules table covering the bonus games, string memories, harmonics, string notes and ending backdrop modules. (T-0746)
 - Remote QA now cleans up the GPU PC browser fully and lets the GPU settle before the next run starts. (T-0748)
+- The ending screen backdrop now frees its graphics memory even if it fails to start. (T-0714)

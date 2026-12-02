@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({
   default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown' } } },
@@ -43,7 +43,9 @@ vi.mock('../ui/EpilogueCards', () => ({
   },
 }));
 
-const { buildEndingDom, EndingScene } = await import('./EndingScene');
+const { buildEndingDom, EndingScene, EndingBackdropStage, loadEndingBackdropKit } =
+  await import('./EndingScene');
+const THREE = await import('three');
 const { resolveEnding } = await import('../../story/endings');
 
 class FakeEl {
@@ -242,5 +244,45 @@ describe('EndingScene', () => {
     await flush();
     expect(epi.made).toHaveLength(0);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('EndingBackdropStage', () => {
+  let kit: Awaited<ReturnType<typeof loadEndingBackdropKit>>;
+  beforeAll(async () => {
+    kit = await loadEndingBackdropKit();
+  });
+  const opacities = (stage: InstanceType<typeof EndingBackdropStage>): number[] => {
+    const out: number[] = [];
+    stage.scene.traverse((n) => {
+      const m = (n as import('three').Mesh).material as { opacity?: number } | undefined;
+      if (m?.opacity !== undefined) out.push(m.opacity);
+    });
+    return out;
+  };
+
+  it('big-crunch pulls the backdrop closer over time and big-freeze dims it', () => {
+    const crunch = new EndingBackdropStage(THREE, kit, 'big-crunch');
+    crunch.update(0);
+    const before = crunch.scene.children[0]?.scale.x ?? 0;
+    crunch.update(120_000);
+    expect(crunch.scene.children[0]?.scale.x ?? 9).toBeLessThan(before);
+    crunch.dispose();
+
+    const freeze = new EndingBackdropStage(THREE, kit, 'big-freeze');
+    freeze.update(0);
+    const bright = Math.max(...opacities(freeze));
+    freeze.update(120_000);
+    expect(Math.max(...opacities(freeze))).toBeLessThan(bright);
+    freeze.dispose();
+  });
+
+  it('holds still with reduced motion', () => {
+    const stage = new EndingBackdropStage(THREE, kit, 'big-crunch', true);
+    stage.update(0);
+    const a = stage.scene.children[0]?.scale.x;
+    stage.update(120_000);
+    expect(stage.scene.children[0]?.scale.x).toBe(a);
+    stage.dispose();
   });
 });
