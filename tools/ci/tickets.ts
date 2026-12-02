@@ -166,6 +166,11 @@ export function lintEntries(entries: Entry[]): Map<string, string[]> {
     if (braces.length > 0) add(e, `brace globs are not supported in files: ${braces.join(', ')}`);
     const unknown = e.depends.filter((d) => !first.has(d));
     if (unknown.length > 0) add(e, `unknown depends: ${unknown.join(', ')}`);
+    if (e.status !== 'done' && e.status !== 'dropped') {
+      for (const d of e.depends) {
+        if (first.get(d)?.status === 'dropped') add(e, `depends on dropped ${d}`);
+      }
+    }
     if (
       e.status === 'draft' &&
       e.depends.length > 0 &&

@@ -44,6 +44,21 @@ describe('tickets lint block lists', () => {
   });
 });
 
+describe('tickets lint dropped depends', () => {
+  it('flags a live ticket that depends on a dropped one', () => {
+    const e = [
+      mk('T-0001', 'dropped', []),
+      mk('T-0002', 'ready', ['a.ts'], ['T-0001']),
+      mk('T-0003', 'done', [], ['T-0001']),
+      mk('T-0004', 'dropped', [], ['T-0001']),
+    ];
+    const p = lintEntries(e);
+    assert.ok((p.get('T-0002-x.md') ?? []).includes('depends on dropped T-0001'));
+    assert.equal(p.has('T-0003-x.md'), false);
+    assert.equal(p.has('T-0004-x.md'), false);
+  });
+});
+
 describe('tickets ready', () => {
   it('needs all depends done and files present', () => {
     const e = [
