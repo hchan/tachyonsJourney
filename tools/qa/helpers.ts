@@ -288,13 +288,29 @@ export interface Memory {
 export const memoryOf = (cdp: Cdp): Promise<Memory | null> =>
   ev<Memory | null>(cdp, 'window.__tjProbe.memory()');
 
-/** Pure: why `after` is not back to `before`, or null when it is. A missing host counts as 0/0. */
+/** Pure: why `after` is not back to `before`, or null when it is. A missing reading is a problem, not zero. */
 export function memoryLeak(before: Memory | null, after: Memory | null): string | null {
-  const b = before ?? { geometries: 0, textures: 0 };
-  const a = after ?? { geometries: 0, textures: 0 };
+  if (!before || !after) return 'no reading';
   const parts: string[] = [];
-  if (a.geometries > b.geometries) parts.push(`geometries ${b.geometries} -> ${a.geometries}`);
-  if (a.textures > b.textures) parts.push(`textures ${b.textures} -> ${a.textures}`);
+  if (after.geometries > before.geometries)
+    parts.push(`geometries ${before.geometries} -> ${after.geometries}`);
+  if (after.textures > before.textures)
+    parts.push(`textures ${before.textures} -> ${after.textures}`);
+  return parts.length ? parts.join(', ') : null;
+}
+
+/**
+ * Pure: why the memory read back at Title differs from the first Title reading, or null when
+ * equal. Unlike memoryLeak, any difference counts (a stage that outlived its chapter shows as
+ * extra counts; fewer would mean the baseline itself was wrong), and a null reading is "no reading".
+ */
+export function titleReturnLeak(baseline: Memory | null, after: Memory | null): string | null {
+  if (!baseline || !after) return 'no reading';
+  const parts: string[] = [];
+  if (after.geometries !== baseline.geometries)
+    parts.push(`geometries ${baseline.geometries} -> ${after.geometries}`);
+  if (after.textures !== baseline.textures)
+    parts.push(`textures ${baseline.textures} -> ${after.textures}`);
   return parts.length ? parts.join(', ') : null;
 }
 
