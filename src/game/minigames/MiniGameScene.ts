@@ -118,10 +118,11 @@ export abstract class MiniGameScene extends Phaser.Scene {
       },
       (id) => this.game.events.emit(SOUND_CUE_EVENT, id),
     );
-    this.domNodes.length = 0;
-    this.panel = undefined;
+    // A re-init without shutdown must not leak the previous run's nodes, frame or listeners.
+    for (const node of this.domNodes.splice(0)) node.remove();
+    this.frame?.destroy();
     this.frame = undefined;
-    // A re-init without shutdown must not leak the previous run's listeners.
+    this.panel = undefined;
     for (const fn of this.cleanups.splice(0)) fn();
     // Games may opt in to live changes in both directions through onReducedMotionChange
     const changeEvent = `changedata-${REGISTRY_REDUCED_MOTION_KEY}`;

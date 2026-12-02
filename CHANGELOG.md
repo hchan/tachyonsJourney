@@ -467,3 +467,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapters 5 to 8 now list their art props (goldilocks-planet, white-dwarf, earth, acorn, acorn-tree) for the future art catalog. (T-0630)
 - The panel accessibility test now also covers the recap quiz dialog and the inline chapter recap card. (T-0633)
 - The Explore hub now has a "Chapter recap quiz" button once two chapters are finished. (T-0624)
+- Restarting a mini-game scene in place no longer leaves old overlay elements or a resize listener behind. (T-0579)
