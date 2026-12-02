@@ -10,8 +10,7 @@ const { judgeOrder } = await import('../../../core/redshift');
 
 const spec: MiniGameSpec = {
   id: 'ch10.redshift',
-  // Placeholder family: ch10 has no approved game yet, so no family is final.
-  family: 'layer-sort',
+  family: 'redshift-sort',
   mission: 'Order the galaxies',
   howToPlay: 'Move the cards',
   hint: 'Redder means further',
