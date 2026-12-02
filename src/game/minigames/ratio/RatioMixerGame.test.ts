@@ -77,6 +77,15 @@ describe('RatioMixerGame Enter on a focused button', () => {
 });
 
 describe('RatioMixerGame', () => {
+  it('has exactly one button named Hint, the shared one', () => {
+    start();
+    const body = (
+      document as unknown as { body: { all(): { tag: string; textContent: string }[] } }
+    ).body;
+    const hints = body.all().filter((n) => n.tag === 'button' && n.textContent === 'Hint');
+    expect(hints).toHaveLength(1);
+  });
+
   it('ignores keys while the miss panel is open, so Enter on Retry adds no miss', () => {
     start();
     wrongMix();

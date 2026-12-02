@@ -287,8 +287,7 @@ export class RatioMixerGame extends MiniGameScene {
     ];
     this.firstControl = buttons[0] ?? null;
     this.mixBtn = mk('Mix it', () => this.check());
-    const hint = mk('Hint', () => this.say(this.miniInit.spec.hint));
-    controls.append(counts, keysNote, ruleNote, ...buttons, this.mixBtn, hint);
+    controls.append(counts, keysNote, ruleNote, ...buttons, this.mixBtn);
     root.append(msg, controls);
     this.controls = controls;
     this.mountOverlay(root);

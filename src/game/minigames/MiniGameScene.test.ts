@@ -636,11 +636,11 @@ describe('Hint button', () => {
     expect(t.buttons()[0]?.attrs).toMatchObject({ 'aria-expanded': 'false' });
   });
 
-  it('does not mount for the ratio mixer until T-0921', () => {
+  it('mounts for the ratio mixer too (T-0921)', () => {
     const t = boot('ratio-mixer');
     t.scene.init(t.data);
     t.scene.create();
-    expect(t.buttons()).toHaveLength(0);
+    expect(t.buttons()).toHaveLength(1);
   });
 
   it('restart leaves exactly one live hint button', () => {
