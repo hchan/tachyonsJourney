@@ -37,6 +37,26 @@ Mini-game families: dodge, tap-sync, platformer, zone-hold, colour-pick, timing-
 
 Each family is one shared `MiniGameScene` implementation in `src/game/minigames`, configured per chapter in data. The chapter 10 placeholder uses a `PlaceholderMiniGame`.
 
+## How-to-play text
+
+The `howToPlay` string each chapter shows before its mini-game (data in `src/story/chapters/`). Ch03, ch05 and ch12 quote the text from T-0578.
+
+| Chapter | howToPlay |
+|---|---|
+| ch01 (spin round) | Watch her spins, then make yours with the arrow keys or buttons. |
+| ch01 (dodge round) | Dodge the hot, glowing clumps to keep up with her. Steer with the arrow keys, or drag with your finger. |
+| ch02 | Fusing squeezes two atom centres into one, so Harry and Helen must meet in the middle. Harry is slower: tap him (or press H) first, then Helen (or press L). |
+| ch03 | Help Garry jump up through the window in each moving platform. Move with the arrow keys and jump with Space, or use the on-screen buttons. |
+| ch04 | Pick Garry out by his colour: green. Click or tap him. Garry is also the only star-shaped particle. |
+| ch05 | Move left and right to stay in the just-right zone, not too hot and not too cold. Hold the left or right arrow key, or press the on-screen buttons. |
+| ch06 | Tachyon circles on an oval path. When he is as far out as he goes, tap or press Space to swing free. |
+| ch07 | Heavy, fast things push hard. Scientists call this momentum, the oomph of something moving. Drag back and let go to nudge Earth. Or pick a strength with the arrow keys, then press Space or Shoot. |
+| ch08 | Carry the acorn home. Arrow keys move, Space jumps. On a touch screen, tap the buttons. |
+| ch09 | Add 2 dark matter for every 5 dark energy, then tap Mix it. Keys: M or N for matter, E or R for energy, Enter to mix. |
+| ch10 | Press Continue to carry on. |
+| ch11 | Steer past the asteroids until you reach the distant star. Use the arrow keys, or drag with your finger. |
+| ch12 | Follow the glowing string past every friend Tachyon met. Hold the up or down arrow key, or touch and drag. |
+
 ## Notes
 
 - README skips chapter 10 (it goes from Chapter 9 to Chapter 11). The `ch10` row above is a placeholder: Ingrid the Infrared is announced in the README intro but never appears. The registry keeps chapter 10 as a typed placeholder until the owner approves the story (T-0040).
