@@ -88,5 +88,9 @@ export const ch07: Chapter = {
       tag: 'established',
     },
   },
-  art: { backdrop: 'planet', props: [], cast: ['tachyon'] },
+  art: {
+    backdrop: 'planet',
+    props: [{ id: 'earth', slot: 'center' }],
+    cast: ['tachyon'],
+  },
 };

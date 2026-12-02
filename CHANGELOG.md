@@ -464,3 +464,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The last fact card of each chapter now shows a What did we learn? recap, and every fact card says Fact N of M. (T-0602)
 - SCIENCE-NOTES now has one checked row for each of the 18 How-do-we-know discoveries, from Rømer (1676) to Planck (2018). (T-0530)
 - Chapters 9, 11 and 12 now list a prop in their art manifest (blackboard, distant star, cosmic string). (T-0631)
+- Chapters 5 to 8 now list their art props (goldilocks-planet, white-dwarf, earth, acorn, acorn-tree) for the future art catalog. (T-0630)
