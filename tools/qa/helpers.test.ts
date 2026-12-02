@@ -73,7 +73,7 @@ test('screen() classifies the chapter 12 choice panel as choice', async () => {
   assert.equal(qa.screen().kind, 'choice');
 });
 
-async function screenKind(rootSel: string): Promise<string> {
+async function screenKind(rootSel: string, rootVisible = true): Promise<string> {
   const { runInNewContext } = await import('node:vm');
   const { PAGE_HELPERS } = await import('./helpers.ts');
   const root = { id: rootSel };
@@ -90,13 +90,20 @@ async function screenKind(rootSel: string): Promise<string> {
     getComputedStyle: () => ({ visibility: 'visible', display: 'block' }),
   });
   const qa = win.__qa as { vis: (e: unknown) => boolean; screen: () => { kind: string } };
-  qa.vis = (e) => e === root;
+  qa.vis = (e) => rootVisible && e === root;
   return qa.screen().kind;
 }
 
 test('screen() names the five newer mini-game roots', async () => {
   for (const n of ['spin', 'barcode', 'fossil', 'kitchen', 'redshift']) {
     assert.equal(await screenKind(`[data-${n}-ui]`), `mg-${n}`);
+  }
+});
+
+test('screen() names a mini-game root even when its box measures zero (stage frame not yet synced)', async () => {
+  // The stage frame starts 0x0 and the root is left:0;right:0, so vis() is false while the game is up.
+  for (const n of ['spin', 'barcode', 'fossil', 'kitchen', 'redshift']) {
+    assert.equal(await screenKind(`[data-${n}-ui]`, false), `mg-${n}`);
   }
 });
 

@@ -568,3 +568,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The ending screen now always clears its DOM and listeners even when the 3D backdrop fails to dispose. (T-0807)
 - Remote QA now restarts the GPU PC browser once, inside the same lock hold, when its GPU process never starts. (T-0770)
 - EndingScene restart is now tested against a real ThreeHost for memory baseline and stale-run mounts. (T-0808)
+- The QA play bot now gets past the chapter 1 spin mini-game instead of stalling there. (T-0809)
