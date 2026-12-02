@@ -2,10 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
+vi.mock('../../../story/stringMemories', () => ({
+  STRING_MEMORIES: { 'ch01-she-said-yes': { friend: 'Pip', line: 'We hummed together.' } },
+}));
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { StringGame, stringY } = await import('./StringGame');
-const { memoryBeads, beadCountText } = await import('./beads');
+const { memoryBeads, beadCountText, beadText } = await import('./beads');
 const { STRING_MAX_DURATION_MS } = await import('../../../core/stringPath');
 
 const spec: MiniGameSpec = {
@@ -59,13 +62,14 @@ describe('StringGame', () => {
     h = createSceneHarness(StringGame, { init });
     h.create();
     const msg = (): string => (h?.scene as unknown as { msg: { textContent: string } }).msg.textContent;
-    const titles = memoryBeads().map((b) => b.title);
+    const titles = memoryBeads().map(beadText);
     const seen: string[] = [];
     for (let t = 0; t < STRING_MAX_DURATION_MS && h.results.length === 0; t += 50) {
       h.update(50);
       if (titles.includes(msg()) && seen[seen.length - 1] !== msg()) seen.push(msg());
     }
     expect(seen).toEqual(titles);
+    expect(seen[0]).toBe('Pip: We hummed together.');
   });
 
   it('leaves no DOM, listeners or timers after shutdown, and restarts cleanly', () => {

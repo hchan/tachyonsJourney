@@ -516,3 +516,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Explore cosmic calendar now shows the "Next year?" card about the future. (T-0736)
 - The accessibility doc now describes the Bonus games and Recap quiz panels, and the contract test requires every panel to be documented. (T-0737)
 - The mini-games doc now describes the built bonus flow (Title, Explore, BonusGamesPanel, playBonus, back to Explore). (T-0738)
+- The String game now shows "<friend>: <line>" when a bead with a friend memory is reached. (T-0739)

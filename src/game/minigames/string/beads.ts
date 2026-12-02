@@ -35,3 +35,8 @@ export function memoryBeads(
 export function beadCountText(reached: number, total: number): string {
   return `${Math.min(Math.max(0, reached), total)} of ${total}`;
 }
+
+/** DOM text when a bead is reached: "<friend>: <line>" when a memory exists (format is a draft), else the title. */
+export function beadText(bead: MemoryBead): string {
+  return bead.friend ? `${bead.friend}: ${bead.title}` : bead.title;
+}

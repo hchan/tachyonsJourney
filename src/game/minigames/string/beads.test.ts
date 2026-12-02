@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../../../story/chapters';
-import { STRING_CHAPTER_ID, memoryBeads } from './beads';
+import { STRING_CHAPTER_ID, beadText, memoryBeads } from './beads';
 
 describe('memoryBeads', () => {
   it('follows registry order and skips placeholders and ch12', () => {
@@ -31,5 +31,12 @@ describe('memoryBeads', () => {
       (b) => b.chapterId,
     );
     expect(ids).not.toContain(STRING_CHAPTER_ID);
+  });
+});
+
+describe('beadText', () => {
+  it('prefixes the friend, and falls back to the title without one', () => {
+    expect(beadText({ chapterId: 'ch01-she-said-yes', title: 'A line', friend: 'Pip' })).toBe('Pip: A line');
+    expect(beadText({ chapterId: 'ch01-she-said-yes', title: 'Chapter title' })).toBe('Chapter title');
   });
 });

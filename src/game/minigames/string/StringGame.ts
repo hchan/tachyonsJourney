@@ -9,7 +9,7 @@ import {
   type StringState,
 } from '../../../core/stringPath';
 import { MiniGameScene } from '../MiniGameScene';
-import { beadCountText, memoryBeads, type MemoryBead } from './beads';
+import { beadCountText, beadText, memoryBeads, type MemoryBead } from './beads';
 
 export const STRING_SCENE_KEY = 'minigame-string';
 
@@ -82,7 +82,8 @@ export class StringGame extends MiniGameScene {
     this.state = stepString(this.state, this.steer(), dt, this.difficulty);
 
     while (this.reachedCount < this.beads.length && this.state.progress >= (this.positions[this.reachedCount] ?? 1)) {
-      this.say(this.beads[this.reachedCount]?.title ?? '');
+      const bead = this.beads[this.reachedCount];
+      this.say(bead ? beadText(bead) : '');
       this.reachedCount += 1;
       this.showCount();
     }
