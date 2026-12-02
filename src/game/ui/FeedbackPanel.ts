@@ -1,0 +1,151 @@
+import { exportCode, recordConfusing, recordRating, type Rating } from '../../core/feedback';
+import type { StorageLike } from '../../core/save';
+import { HIT_CSS } from '../../core/uiScale';
+
+/**
+ * Feedback dialog (opened from the Pause menu). DOM only. Everything stays on the device: ratings
+ * and "this was confusing" notes go to the injected store, and the short export code is text an
+ * adult can copy by hand. No network. Button labels are draft copy for the owner.
+ */
+
+export const FEEDBACK_TEXT = {
+  title: 'Tell us how it went',
+  question: 'How was this part?',
+  faces: ['Not fun', 'Okay', 'Fun'],
+  confusing: 'This was confusing',
+  confusingDone: 'Thanks, we noted that.',
+  codeLabel: 'A grown-up can copy this code to share your feedback:',
+  close: 'Close',
+} as const;
+
+export interface FeedbackPanelOptions {
+  store: StorageLike;
+  /** The chapter the feedback is about. */
+  chapterId: string;
+  /** The step the player is on (recorded with a confusing note). */
+  stepIndex: number;
+  /** All chapter ids in list order, for the export code. */
+  chapterIds: readonly string[];
+  onClose(): void;
+}
+
+export interface FeedbackHandle {
+  root: HTMLElement;
+  /** Removes the dialog and its listeners, returns focus, calls onClose once. */
+  close(): void;
+}
+
+type Focusable = HTMLElement & { focus(): void };
+const HIT = HIT_CSS; // at least 44px, grows with --ui-scale.
+let counter = 0;
+
+export function openFeedbackPanel(
+  doc: Document,
+  host: HTMLElement,
+  opts: FeedbackPanelOptions,
+): FeedbackHandle {
+  const previous = doc.activeElement as Focusable | null;
+  let closed = false;
+  const cleanups: Array<() => void> = [];
+  const listen = (
+    target: { addEventListener: (t: string, f: never) => void; removeEventListener: (t: string, f: never) => void },
+    type: string,
+    fn: (e: never) => void,
+  ): void => {
+    target.addEventListener(type, fn as never);
+    cleanups.push(() => target.removeEventListener(type, fn as never));
+  };
+
+  const n = ++counter;
+  const root = doc.createElement('div');
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-modal', 'true');
+  root.setAttribute('aria-labelledby', `feedback-title-${n}`);
+  root.style.padding = '1rem';
+  root.style.overflowY = 'auto';
+
+  const title = doc.createElement('h2');
+  title.setAttribute('id', `feedback-title-${n}`);
+  title.textContent = FEEDBACK_TEXT.title;
+  root.appendChild(title);
+  const question = doc.createElement('p');
+  question.textContent = FEEDBACK_TEXT.question;
+  root.appendChild(question);
+
+  const buttons: HTMLButtonElement[] = [];
+  const button = (label: string, fn: () => void): HTMLButtonElement => {
+    const b = doc.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.minHeight = HIT;
+    b.style.minWidth = HIT;
+    listen(b, 'click', fn);
+    root.appendChild(b);
+    buttons.push(b);
+    return b;
+  };
+
+  const status = doc.createElement('p');
+  status.setAttribute('role', 'status');
+  const code = doc.createElement('p');
+  const refresh = (): void => {
+    code.textContent = exportCode(opts.store, opts.chapterIds);
+  };
+
+  FEEDBACK_TEXT.faces.forEach((label, i) => {
+    const b = button(label, () => {
+      recordRating(opts.store, opts.chapterId, (i + 1) as Rating);
+      for (const other of buttons.slice(0, 3)) other.setAttribute('aria-pressed', 'false');
+      b.setAttribute('aria-pressed', 'true');
+      refresh();
+    });
+    b.setAttribute('aria-pressed', 'false');
+  });
+  button(FEEDBACK_TEXT.confusing, () => {
+    recordConfusing(opts.store, opts.chapterId, opts.stepIndex);
+    status.textContent = FEEDBACK_TEXT.confusingDone;
+    refresh();
+  });
+  root.appendChild(status);
+  const codeLabel = doc.createElement('p');
+  codeLabel.textContent = FEEDBACK_TEXT.codeLabel;
+  root.appendChild(codeLabel);
+  code.setAttribute('aria-label', 'Feedback code');
+  refresh();
+  root.appendChild(code);
+  button(FEEDBACK_TEXT.close, () => close());
+
+  const close = (): void => {
+    if (closed) return;
+    closed = true;
+    for (const c of cleanups) c();
+    cleanups.length = 0;
+    root.remove();
+    previous?.focus?.();
+    opts.onClose();
+  };
+
+  listen(doc, 'keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    const first = buttons[0] as Focusable;
+    const last = buttons[buttons.length - 1] as Focusable;
+    const active = doc.activeElement;
+    const outside = !active || !buttons.includes(active as HTMLButtonElement);
+    if (e.shiftKey && (outside || active === first)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (outside || active === last)) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+
+  host.appendChild(root);
+  (buttons[0] as Focusable).focus();
+  return { root, close };
+}

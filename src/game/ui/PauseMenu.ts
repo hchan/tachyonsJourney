@@ -1,5 +1,7 @@
 import { HIT_CSS, uiFont } from '../../core/uiScale';
+import type { StorageLike } from '../../core/save';
 import { openConfirm, type ConfirmHandle } from './ConfirmDialog';
+import { openFeedbackPanel, type FeedbackHandle } from './FeedbackPanel';
 
 /** Always-available Menu button plus pause dialog. DOM only: callbacks, no Phaser, no Director. */
 
@@ -9,6 +11,7 @@ export const PAUSE_TEXT = {
   resume: 'Resume',
   settings: 'Settings',
   factBook: 'Fact book',
+  feedback: 'Feedback',
   exit: 'Exit to title',
   confirmTitle: 'Go back to the title?',
   confirmBody: 'Your place is saved. You can carry on later.',
@@ -22,6 +25,13 @@ export interface PauseMenuOptions {
   onOpenSettings(): void;
   onOpenFactBook(): void;
   onExitToTitle(): void;
+  /** When set, the dialog gets a Feedback button that opens the feedback panel (local only). */
+  feedback?: {
+    store: StorageLike;
+    chapterIds: readonly string[];
+    /** Read when the panel opens: the chapter and step the player is on. */
+    current(): { chapterId: string; stepIndex: number };
+  };
   /** Where the Menu button mounts (the `.ui-root`). Defaults to `host`. */
   buttonHost?: HTMLElement;
 }
@@ -43,6 +53,7 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
   let open = false;
   let destroyed = false;
   let confirm: ConfirmHandle | null = null;
+  let feedbackPanel: FeedbackHandle | null = null;
   let dialog: HTMLElement | null = null;
   let returnFocus: Focusable | null = null;
   let inert = false;
@@ -115,6 +126,7 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
       make(PAUSE_TEXT.resume, () => closeMenu(true)),
       make(PAUSE_TEXT.settings, () => opts.onOpenSettings()),
       make(PAUSE_TEXT.factBook, () => opts.onOpenFactBook()),
+      ...(opts.feedback ? [make(PAUSE_TEXT.feedback, askFeedback)] : []),
       make(PAUSE_TEXT.exit, askExit),
     ];
     dialog = root;
@@ -140,6 +152,8 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
     inert = false;
     confirm?.close();
     confirm = null;
+    feedbackPanel?.close();
+    feedbackPanel = null;
     for (const c of dialogCleanups) c();
     dialogCleanups = [];
     dialog?.remove();
@@ -148,6 +162,21 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
     returnFocus?.focus?.();
     returnFocus = null;
     if (resume) opts.onResume();
+  };
+
+  const askFeedback = (): void => {
+    const fb = opts.feedback;
+    if (feedbackPanel || !fb) return;
+    const cur = fb.current();
+    feedbackPanel = openFeedbackPanel(doc, host, {
+      store: fb.store,
+      chapterId: cur.chapterId,
+      stepIndex: cur.stepIndex,
+      chapterIds: fb.chapterIds,
+      onClose: () => {
+        feedbackPanel = null;
+      },
+    });
   };
 
   const askExit = (): void => {
