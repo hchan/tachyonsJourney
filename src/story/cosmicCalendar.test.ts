@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { toCalendar } from '../core/cosmicCalendar';
 import { CHAPTER_IDS } from './types';
 import { COSMIC_EVENTS } from './cosmicCalendar';
+import { chapterById } from './chapters';
 
 const byId = (id: string) => {
   const e = COSMIC_EVENTS.find((x) => x.id === id);
@@ -35,6 +36,19 @@ describe('COSMIC_EVENTS', () => {
     expect(COSMIC_EVENTS.find((e) => e.id === 'first-stars')?.chapterId).toBe(
       'ch02-lost-and-alone',
     );
+  });
+  it('links Milky Way and Moon events only to chapters whose text mentions them', () => {
+    const topics: Record<string, RegExp> = { 'milky-way': /galax/i, 'moon-forms': /moon/i };
+    for (const [id, re] of Object.entries(topics)) {
+      const chapterId = COSMIC_EVENTS.find((e) => e.id === id)?.chapterId;
+      // ch04 text never mentions galaxies and ch07 text never mentions the Moon (T-0546),
+      // so both stay unlinked. Linking later is fine once the chapter text covers the topic.
+      if (!chapterId) continue;
+      const text = JSON.stringify(chapterById(chapterId));
+      expect(text).toMatch(re);
+    }
+    expect(JSON.stringify(chapterById('ch04-escape-into-the-vacuum')?.beats)).not.toMatch(/galax/i);
+    expect(JSON.stringify(chapterById('ch07-a-planet-called-earth'))).not.toMatch(/moon/i);
   });
   it('lands the anchors on the right dates', () => {
     expect(byId('sun-forms')).toMatchObject({ month: 9, day: 2 });
