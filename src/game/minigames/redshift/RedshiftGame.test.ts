@@ -124,6 +124,26 @@ describe('RedshiftGame', () => {
     expect(status.textContent).toMatch(/^Not yet, and that's fine! Try again when you're ready\./);
   });
 
+  it('a miss marks the two cards the hint names, and the next move or retry clears them', () => {
+    start();
+    const first = judgeOrder(priv().order as never).firstWrong;
+    emit('keydown-ENTER');
+    const marked = (): number[] =>
+      cards().flatMap((c, i) => (c.style.border === '6px dashed #ffd23f' ? [i] : []));
+    const labelled = (): number[] =>
+      cards().flatMap((c, i) => (c.attrs['aria-label']?.endsWith(', look at this one') ? [i] : []));
+    expect(marked()).toEqual([first, first + 1]);
+    expect(labelled()).toEqual([first, first + 1]);
+    h!.click(h!.panelButton('Try again'));
+    expect(marked()).toEqual([]);
+    expect(labelled()).toEqual([]);
+    emit('keydown-ENTER');
+    expect(marked()).toHaveLength(2);
+    h!.click(h!.panelButton('Try again'));
+    emit('keydown-RIGHT');
+    expect(marked()).toEqual([]);
+  });
+
   it('the right order completes once, after round 2', () => {
     start();
     finishRound1();

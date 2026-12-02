@@ -42,6 +42,8 @@ const COPY = {
   mapKeys: 'Choose a card, then use the arrow keys to move it. Press Enter to check.',
   // Draft for owner: shown when round 1 is solved.
   roundTwo: 'Well done! Round 2 has one more galaxy. Put them in order again.',
+  // Draft for owner: added to the accessible name of the two cards a miss hint names.
+  lookHere: ', look at this one',
   miss: "Not yet, and that's fine! Try again when you're ready.",
 } as const;
 
@@ -74,6 +76,8 @@ export class RedshiftGame extends MiniGameScene {
   private initial: RedshiftGalaxy[] = [];
   private selected = 0;
   private awaitingRetry = false;
+  /** Card slots named by the last miss hint; cleared on the next move or retry. */
+  private marked: number[] = [];
   /** 1 or 2. Only a solved round 2 wins. */
   private round = 1;
   private roundLine: HTMLElement | null = null;
@@ -93,6 +97,7 @@ export class RedshiftGame extends MiniGameScene {
   protected build(): void {
     this.selected = 0;
     this.awaitingRetry = false;
+    this.marked = [];
     this.round = 1;
     this.dragFrom = -1;
     this.suppressClick = false;
@@ -103,6 +108,7 @@ export class RedshiftGame extends MiniGameScene {
     this.onTeardown(() => {
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
+      this.marked = [];
       this.status = this.row = this.roundLine = null;
       this.cards = [];
       this.controls = [];
@@ -126,6 +132,7 @@ export class RedshiftGame extends MiniGameScene {
 
   protected resetAttempt(): void {
     this.awaitingRetry = false;
+    this.marked = [];
     this.dragFrom = -1;
     this.suppressClick = false;
     // "Try it easier" means fewer cards: rebuild the current round and the card buttons.
@@ -161,6 +168,7 @@ export class RedshiftGame extends MiniGameScene {
     if (!this.canPlay()) return;
     const to = this.selected + by;
     if (to < 0 || to >= this.order.length) return;
+    this.marked = [];
     this.order = moveCard(this.order, this.selected, to);
     this.selected = to;
     this.refresh();
@@ -195,6 +203,9 @@ export class RedshiftGame extends MiniGameScene {
     this.awaitingRetry = true;
     this.setEnabled(false);
     this.say(`${COPY.miss} ${hintFor(this.order)}`);
+    const wrong = judgeOrder(this.order).firstWrong;
+    this.marked = wrong >= 0 ? [wrong, wrong + 1] : [];
+    this.refresh();
     this.missed();
   }
 
@@ -218,7 +229,12 @@ export class RedshiftGame extends MiniGameScene {
       b.setAttribute('aria-label', this.cardLabel(g, i));
       const text = b.firstElementChild;
       if (text) text.textContent = this.cardText(g, i === this.selected);
-      b.style.border = i === this.selected ? '4px solid #fff' : '2px solid #888';
+      // A marked card is thick and dashed, so the cue is never colour alone.
+      b.style.border = this.marked.includes(i)
+        ? '6px dashed #ffd23f'
+        : i === this.selected
+          ? '4px solid #fff'
+          : '2px solid #888';
     });
     this.draw();
   }
@@ -228,7 +244,8 @@ export class RedshiftGame extends MiniGameScene {
   }
 
   private cardLabel(g: RedshiftGalaxy, i: number): string {
-    return `Position ${i + 1} of ${this.order.length}: ${g.marker} galaxy, line at ${g.observedNm.toFixed(0)} nanometres`;
+    const look = this.marked.includes(i) ? COPY.lookHere : '';
+    return `Position ${i + 1} of ${this.order.length}: ${g.marker} galaxy, line at ${g.observedNm.toFixed(0)} nanometres${look}`;
   }
 
   /** Per card: a dark strip for the visible spectrum with one bright tick at the observed line. */
@@ -351,6 +368,7 @@ export class RedshiftGame extends MiniGameScene {
     const to = slotAtX(x, this.order.length);
     if (to === from) return; // a tap: the click that follows selects the card
     this.suppressClick = true;
+    this.marked = [];
     this.order = moveCard(this.order, from, to);
     this.selected = to;
     this.refresh();

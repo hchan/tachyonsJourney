@@ -689,3 +689,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The pause menu can now show a "Your mission: ..." line when the game supplies the current mission (wiring follows in a later ticket). (T-0982)
 - Chapter 1 now has a test that its story lines, facts and mission lines all reach screen-reader text. (T-0983)
 - Core rng, orbit and timeline now have their own edge-case tests (range, per-seed repeat, period repeat, firedBetween boundaries, time running backwards). (T-0986)
+- In the Redshift game, a wrong check now outlines the two galaxy cards the hint is about. (T-0981)
