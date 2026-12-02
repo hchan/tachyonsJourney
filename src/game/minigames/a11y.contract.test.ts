@@ -72,6 +72,8 @@ function initFor(id: string): MiniGameInit {
     mission: 'm',
     howToPlay: 'h',
     hint: 'A hint',
+    // A tip joins the attempt panel after a miss; it must not add a live region.
+    tip: { id: 'tip', title: 'A tip', body: 'Tip body', tag: 'best-idea' },
   };
   return {
     chapterId: 'ch02-lost-and-alone',

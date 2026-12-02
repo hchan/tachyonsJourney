@@ -118,4 +118,49 @@ describe('buildAttemptPanel', () => {
     expect(onRetry).toHaveBeenCalledOnce();
     expect(onSkip).toHaveBeenCalledOnce();
   });
+
+  it('shows a spec tip with its tag label beside the hint, and adds no node without one', () => {
+    const none: Fake[] = [];
+    const mk = (sink: Fake[]): Document =>
+      ({
+        createElement: (tag: string) => {
+          const el: Fake = {
+            tag,
+            textContent: '',
+            hidden: false,
+            style: {},
+            kids: [],
+            setAttribute() {},
+            appendChild(c) {
+              el.kids.push(c);
+            },
+            addEventListener() {},
+          };
+          sink.push(el);
+          return el;
+        },
+      }) as unknown as Document;
+    const handlers = { onRetry: vi.fn(), onSkip: vi.fn(), onEasier: vi.fn() };
+    buildAttemptPanel(mk(none), spec, handlers);
+    const withTip: Fake[] = [];
+    const tipSpec: MiniGameSpec = {
+      ...spec,
+      tip: { id: 't', title: 'Tip title', body: 'Tip body', tag: 'best-idea' },
+    };
+    const panel = buildAttemptPanel(mk(withTip), tipSpec, handlers);
+    const texts = withTip.map((m) => m.textContent);
+    expect(texts).toContain('Tip title');
+    expect(texts).toContain('Tip body');
+    expect(texts).toContain('Best idea');
+    expect(withTip.length).toBe(none.length + 4);
+    const tipBox = withTip.find((m) => m.kids.some((k) => k.textContent === 'Tip title'));
+    expect(tipBox).toBeDefined();
+    panel.update(0, false);
+    expect(tipBox?.hidden).toBe(true);
+    panel.update(1, false);
+    expect(tipBox?.hidden).toBe(false);
+    expect((panel.root as unknown as Fake).kids).toContain(tipBox);
+    panel.update(1, true);
+    expect(tipBox?.hidden).toBe(true);
+  });
 });
