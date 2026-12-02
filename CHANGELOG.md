@@ -692,3 +692,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the Redshift game, a wrong check now outlines the two galaxy cards the hint is about. (T-0981)
 - A contract test now checks that holding a confirm, fire or answer key acts once in every mini-game. (T-0964)
 - A new contract test fails if any mini-game stops showing the gentle sparkle when it is won. (T-0973)
+- A new developer doc, CHAPTER-FLOW.md, walks one chapter from opening card to the next chapter. (T-0985)

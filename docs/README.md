@@ -32,6 +32,7 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [PRIVACY.md](PRIVACY.md)                         | What the game stores and what it never sends                   | current                              | `public/privacy.html`         |
 | [LEARN.md](LEARN.md)                             | The Explore hub: calendar, discoveries and Word book           | current                              | `src/game/ui/ExplorePanel.ts` |
 | [FACT-BOOK.md](FACT-BOOK.md)                     | The Fact book and the tag quiz                                 | current                              | `src/core/factBook.ts`        |
+| [CHAPTER-FLOW.md](CHAPTER-FLOW.md)               | One chapter end to end: card, beats, facts, mini-game, saves   | current                              | `src/game/Director.ts`        |
 
 ## Engineering
 
