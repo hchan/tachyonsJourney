@@ -7,6 +7,7 @@ const BONUS = [
   { id: 'ch02.kitchen', chapter: 'ch02-lost-and-alone', family: 'merge-chain' },
   { id: 'ch04.barcode', chapter: 'ch04-escape-into-the-vacuum', family: 'line-match' },
   { id: 'ch08.fossils', chapter: 'ch08-dinosaurs-to-mammals', family: 'layer-sort' },
+  { id: 'ch10.redshift', chapter: 'ch10-the-runaway-galaxies', family: 'redshift-sort' },
 ] as const;
 
 // Story code may not import src/game, so read the scene map as text.
