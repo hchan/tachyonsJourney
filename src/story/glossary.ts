@@ -254,8 +254,18 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     [4],
     'established',
   ),
-  e('Speed of light', 'How fast light travels: about 300,000 km every second.', [4], 'established'),
-  e('Light-year', 'A distance, not a time: how far light travels in one year.', [4], 'established'),
+  e(
+    'Speed of light',
+    'How fast light travels in empty space: about 300,000 km every second. As far as we know, nothing can go faster.',
+    [4],
+    'established',
+  ),
+  e(
+    'Light-year',
+    'A distance, not a time: how far light travels in one year. That is about 9.5 trillion km.',
+    [4],
+    'established',
+  ),
 ];
 
 /** A copy sorted A to Z by term. */
