@@ -6,9 +6,9 @@ const allFacts = new Map(CHAPTERS.flatMap((c) => c.facts.map((f) => [f.id, c.id]
 const words = (s: string): number => s.trim().split(/\s+/).length;
 
 describe('DISCOVERIES', () => {
-  it('has about 12 entries with unique ids', () => {
+  it('has 11 to 16 entries with unique ids', () => {
     expect(DISCOVERIES.length).toBeGreaterThanOrEqual(11);
-    expect(DISCOVERIES.length).toBeLessThanOrEqual(13);
+    expect(DISCOVERIES.length).toBeLessThanOrEqual(16);
     expect(new Set(DISCOVERIES.map((d) => d.id)).size).toBe(DISCOVERIES.length);
   });
 
@@ -36,6 +36,25 @@ describe('DISCOVERIES', () => {
     }
   });
 
+  it('has a discovery for every chapter from ch05 to ch08', () => {
+    for (const c of [
+      'ch05-goldilocks-zone',
+      'ch06-circle-of-life',
+      'ch07-a-planet-called-earth',
+      'ch08-dinosaurs-to-mammals',
+    ]) {
+      expect(
+        DISCOVERIES.some((d) => (d.chapterIds as readonly string[]).includes(c)),
+        c,
+      ).toBe(true);
+    }
+  });
+
+  it('keeps entries in year order', () => {
+    const years = DISCOVERIES.map((d) => d.year);
+    expect(years).toEqual([...years].sort((a, b) => a - b));
+  });
+
   it('credits Lemaitre and Hubble together and covers the named people', () => {
     const text = DISCOVERIES.map((d) => d.who).join(' | ');
     for (const n of [
@@ -53,6 +72,11 @@ describe('DISCOVERIES', () => {
       'Schmidt',
       'Riess',
       'LIGO',
+      'Ingenhousz',
+      'Patterson',
+      'Alvarez',
+      'Mayor',
+      'Queloz',
     ]) {
       expect(text, n).toContain(n);
     }
