@@ -32,6 +32,12 @@ export const DODGE_SCENE_KEY = 'minigame-dodge';
 
 const PLAYER_SPEED = 420;
 const STAR_COUNT = 60;
+/** Range ring line widths: thick when in range, thin when out (a shape cue, not only colour). */
+export const RING_NEAR_W = 6;
+export const RING_FAR_W = 2;
+/** Halo on the slowed player. */
+export const HALO_W = 3;
+export const HALO_GAP = 6;
 
 interface Star {
   x: number;
@@ -167,7 +173,8 @@ export class DodgeGame extends MiniGameScene {
     }
     const star = this.cfg.variant === 'star';
     // Leader: Girl Tachyon (ch01) or the receding star (ch11). Soft ring, no flashing.
-    g.lineStyle(3, near ? 0x66ffcc : 0xffcc66, 0.6);
+    // In range is also a shape cue: a thick solid ring, against a thin one when out of range.
+    g.lineStyle(near ? RING_NEAR_W : RING_FAR_W, near ? 0x66ffcc : 0xffcc66, 0.6);
     if (!star) g.strokeCircle(leader.x, leader.y, RANGE_RADIUS);
     g.fillStyle(star ? 0xffee88 : 0xff88cc, 1);
     g.fillCircle(leader.x, leader.y, star ? 30 : 16);
@@ -177,6 +184,11 @@ export class DodgeGame extends MiniGameScene {
     }
     g.fillStyle(0x66aaff, this.state.slowLeftMs > 0 ? 0.5 : 1);
     g.fillCircle(this.player.x, this.player.y, PLAYER_RADIUS);
+    if (this.state.slowLeftMs > 0) {
+      // Slowed after a hit: a static white halo, so the fade is not the only cue.
+      g.lineStyle(HALO_W, 0xffffff, 1);
+      g.strokeCircle(this.player.x, this.player.y, PLAYER_RADIUS + HALO_GAP);
+    }
     // Progress bar along the top.
     g.fillStyle(0xffffff, 0.2);
     g.fillRect(240, 16, 800, 8);

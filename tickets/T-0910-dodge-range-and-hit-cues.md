@@ -4,7 +4,7 @@ title: Dodge range and hit states need a non-colour cue
 kind: bug
 chapter: none
 parent: none
-status: draft
+status: done
 priority: normal
 size: S
 model: sonnet
@@ -16,3 +16,5 @@ In `DodgeGame.ts`, in range of the leader is shown only by the ring turning gree
 ## Acceptance
 - [ ] Both `it.todo` entries are real tests that fail when the cue is removed.
 - [ ] `corepack pnpm gate` exits 0.
+## Notes (main session)
+Prefer a shape cue (thicker or dashed ring when in range, a halo or outline on the slowed player) so no new player-facing text is needed; if you add live-region text, mark it draft for owner, ≤ 25 words. Respect reduced motion (no pulsing). Read node_modules/phaser/skills graphics-and-shapes SKILL.md first. Main session runs three-disposal-reviewer and docs-reviewer.

@@ -621,3 +621,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The glossary entry for the cosmic microwave background now reads 'The oldest light we can see, now stretched to microwaves.' (draft for owner) (T-0908)
 - If a bonus game cannot start from the Explore hub, the Title now says so and returns focus to the Explore button instead of leaving nothing on screen. (T-0909)
 - The science notes now cite a source and tag for every spectral line wavelength and fossil period date used in the game (SN-048 to SN-068). (T-0906)
+- In the Dodge game, being in range of the leader now shows as a thicker ring and a hit shows as a white halo around Tachyon, not only by colour and fade. (T-0910)

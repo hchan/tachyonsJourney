@@ -91,7 +91,7 @@ With reduced motion a flash peaks at about a third of that alpha and rises and f
 - Zone band (`ZoneBandGame.ts`): the teal band has two white edge lines, and "In the zone", the hint and a miss are live-region text. Tested in `ZoneBandGame.test.ts`.
 - String (`StringGame.ts`): a reached bead gets a white ring and a bigger disc, with the bead count and bead text in the live region. Tested in `StringGame.test.ts`.
 - Platformer (`PlatformerGame.ts`): the goal ledge has a flag and a text note, and a fall is live-region text. Tested in `PlatformerGame.test.ts`.
-- Dodge (`DodgeGame.ts`): the progress bar grows and win or tired is live-region text (tested). Two states are colour or fade only: the ring turning green or amber for in range, and the player fading while slowed after a hit. Both are `it.todo` in `DodgeGame.test.ts`; fix ticket filed as `T-new-dodge-range-and-hit-cues`.
+- Dodge (`DodgeGame.ts`): the progress bar grows and win or tired is live-region text. The range ring (ch01 variant) is thick (6 px) when in range and thin (2 px) when out, not only green or amber, and a slowed player gets a static white halo ring, not only the fade. No pulsing, so reduced motion needs no change. Tested in `DodgeGame.test.ts`.
 
 ## Input
 
@@ -138,7 +138,7 @@ Found by a read-only audit of `master` on 2026-12-01 (T-0044). No `a11y-ux-revie
 1. **Contrast test covers too few surfaces (fixed).** `src/game/ui/contrast.test.ts` now covers the Fact book, PauseMenu, ChapterSelectPanel, CreditsPanel, ConfirmDialog, SoundCaption and the mini-game overlays.
 2. **Live reduced-motion change is partial.** It is per scene; see [REDUCED-MOTION.md](REDUCED-MOTION.md) for which scenes react live.
 3. **Fact book is only reachable from the Title (fixed).** The Pause menu has a "Fact book" button (`PauseMenu.ts`).
-4. **Colour-only cues in Zone band, Dodge, String and Platformer art (mostly covered).** Tests cover Zone, String and Platformer, and Dodge's progress and end states. Still open: Dodge's in-range ring colour and hit fade have no text or shape cue (see Colour cues).
+4. **Colour-only cues in Zone band, Dodge, String and Platformer art (fixed).** Tests cover Zone, String, Platformer and Dodge (progress, end states, range ring width and the slowed halo; see Colour cues).
 5. **No recorded `a11y-ux-reviewer` verdict.** The `a11y-ux-reviewer` agent does not exist yet `(planned)`, so the "reviewer verdict clean" acceptance of the accessibility pass cannot be met.
 
 ## Open decisions

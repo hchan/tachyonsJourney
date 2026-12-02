@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PLAYER_RADIUS, RANGE_RADIUS, leaderPos } from '../../../core/dodge';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
@@ -202,8 +203,57 @@ describe('DodgeGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => {
     h.shutdown();
   });
 
-  // The ring turns green or amber for in range or out, and the player fades while slowed
-  // after a hit. Neither has a text or shape cue yet: see T-new-dodge-range-and-hit-cues.
-  it.todo('says or shows (not only by ring colour) when Tachyon is in range of the leader');
-  it.todo('says or shows (not only by player fade) that a hit slowed Tachyon');
+  type Call = { m: string; a: unknown[] };
+  type D = {
+    gfx: unknown;
+    player: { x: number; y: number };
+    state: { slowLeftMs: number };
+    elapsed: number;
+  };
+  /** Draw one frame, return the calls. */
+  function frame(configure: (s: D) => void): Call[] {
+    h = createSceneHarness(DodgeGame, { init });
+    h.create();
+    const rec = recorder();
+    const s = h.scene as unknown as D;
+    s.gfx = rec.gfx;
+    configure(s);
+    h.update(1);
+    h.shutdown();
+    return rec.calls;
+  }
+  /** Line width in force for the stroke of the range ring (radius RANGE_RADIUS). */
+  function ringWidth(calls: Call[]): number {
+    const idx = calls.findIndex((c) => c.m === 'strokeCircle' && c.a[2] === RANGE_RADIUS);
+    const style = calls
+      .slice(0, idx)
+      .filter((c) => c.m === 'lineStyle')
+      .at(-1);
+    return style?.a[0] as number;
+  }
+
+  it('draws the range ring thicker when in range, not only green', () => {
+    // Leader sits near the player at the start of an attempt; move the player on top of it.
+    const near = frame((s) => {
+      s.player = leaderPos(0, false);
+    });
+    const far = frame((s) => {
+      s.player = { x: 1200, y: 700 };
+    });
+    expect(ringWidth(near)).toBeGreaterThan(ringWidth(far));
+  });
+
+  it('draws a halo around the player while a hit slows it, not only a fade', () => {
+    const halo = (calls: Call[]): Call[] =>
+      calls.filter(
+        (c) =>
+          c.m === 'strokeCircle' && (c.a[2] as number) > PLAYER_RADIUS && c.a[2] !== RANGE_RADIUS,
+      );
+    const slowed = frame((s) => {
+      s.state = { ...s.state, slowLeftMs: 1000 };
+    });
+    const normal = frame(() => undefined);
+    expect(halo(slowed).length).toBe(1);
+    expect(halo(normal).length).toBe(0);
+  });
 });
