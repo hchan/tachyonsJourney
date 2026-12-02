@@ -9,6 +9,7 @@ import { resolveReducedMotion } from '../../core/settings';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { getThreeHost, type ThreeHost } from '../../three/ThreeHost';
 import { PlanetStage } from '../../three/stages/PlanetStage';
+import type { TitleSceneData } from '../Director';
 import { openChapterSelect } from '../ui/ChapterSelectPanel';
 import { openCreditsPanel } from '../ui/CreditsPanel';
 import type { openFactBookPanel } from '../ui/FactBookPanel';
@@ -223,6 +224,7 @@ export interface TitleDirector {
   updateSettings(patch: Partial<Settings>): void;
   chapterChoices(): readonly ChapterChoice[];
   replayChapter(id: ChapterId): boolean;
+  playBonus(miniGameId: string): boolean;
 }
 
 export interface ExploreOpenOptions {
@@ -233,6 +235,8 @@ export interface ExploreOpenOptions {
   onError?(): void;
   /** Finished chapters (from `factBook`); the hub offers the recap quiz when there are enough. */
   recapGroups?: readonly FactBookChapter[];
+  /** Bonus games for the hub (finished chapters and the play hook). */
+  bonus?: { completed: readonly ChapterId[]; onPlay(id: string): void };
 }
 
 /**
@@ -253,6 +257,7 @@ export function openExploreLazy(
           onClose: opts.onClose,
           ...(opts.returnFocus ? { returnFocus: opts.returnFocus } : {}),
           ...(opts.recapGroups ? { recapGroups: opts.recapGroups } : {}),
+          ...(opts.bonus ? { bonus: opts.bonus } : {}),
         });
     },
     () => {
@@ -338,6 +343,8 @@ export interface TitleController {
   readonly dom: TitleDom;
   /** Closes any open panel or dialog, removes listeners and the DOM. */
   dispose(): void;
+  /** Opens the Explore hub (the button's action). */
+  openExplore(): void;
 }
 
 /** Wires the title buttons to the Director and the injected panels. */
@@ -360,6 +367,32 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
   const progress = (): boolean => {
     const d = deps.director();
     return d ? hasProgress(d.state) : canContinue(deps.storage);
+  };
+  const openExplore = (): void => {
+    closeOpen();
+    const opener = dom.buttons.find((b) => b.textContent === 'Explore the universe');
+    const d2 = deps.director();
+    open = panels.explore(doc, host, {
+      ...(d2
+        ? {
+            recapGroups: factBook(CHAPTERS, d2.state),
+            bonus: {
+              completed: d2.state.completedChapters,
+              onPlay: (id: string) => {
+                closeOpen();
+                d2.playBonus(id);
+              },
+            },
+          }
+        : {}),
+      ...(opener ? { returnFocus: opener } : {}),
+      onClose: () => {
+        open = null;
+      },
+      onError: () => {
+        dom.status.textContent = TITLE_TEXTS.exploreFailed;
+      },
+    });
   };
   const handlers = (): TitleHandlers => {
     const d = deps.director();
@@ -447,21 +480,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
           },
         });
       },
-      onExplore: () => {
-        closeOpen();
-        const opener = dom.buttons.find((b) => b.textContent === 'Explore the universe');
-        const d2 = deps.director();
-        open = panels.explore(doc, host, {
-          ...(d2 ? { recapGroups: factBook(CHAPTERS, d2.state) } : {}),
-          ...(opener ? { returnFocus: opener } : {}),
-          onClose: () => {
-            open = null;
-          },
-          onError: () => {
-            dom.status.textContent = TITLE_TEXTS.exploreFailed;
-          },
-        });
-      },
+      onExplore: openExplore,
       onChapters: () => {
         const d2 = deps.director();
         if (!d2) return;
@@ -483,6 +502,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
   (dom.continueButton ?? dom.newButton).focus();
   return {
     dom,
+    openExplore,
     dispose() {
       closeOpen();
       dom.dispose();
@@ -505,13 +525,16 @@ export class TitleScene extends Phaser.Scene {
   private alive = false;
   /** Bumped in init and teardown so a backdrop mount that awaited across a restart bails. */
   private generation = 0;
+  private reopen = false;
+  private reopenTimer?: Phaser.Time.TimerEvent;
 
   constructor() {
     super(SceneKey.Title);
   }
 
-  init(): void {
+  init(data?: TitleSceneData): void {
     this.generation++;
+    this.reopen = data?.reopen === 'explore';
   }
 
   create(): void {
@@ -542,6 +565,10 @@ export class TitleScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.teardown, this);
     void this.mountBackdrop();
+    if (this.reopen) {
+      this.reopen = false;
+      this.reopenTimer = this.time.delayedCall(0, () => this.controller?.openExplore());
+    }
   }
 
   private async mountBackdrop(): Promise<void> {
@@ -645,6 +672,8 @@ export class TitleScene extends Phaser.Scene {
     this.events.off(Phaser.Scenes.Events.DESTROY, this.teardown, this);
     this.alive = false;
     this.generation++;
+    this.reopenTimer?.remove();
+    this.reopenTimer = undefined;
     this.stopOsWatch?.();
     this.stopOsWatch = undefined;
     // SHUTDOWN also unmounts through the host's own hook; DESTROY has none, so unmount here
