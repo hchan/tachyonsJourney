@@ -68,6 +68,37 @@ describe('ChapterStage', () => {
     }
   });
 
+  it('draws each known prop id with its own shape and frees it all on dispose', () => {
+    const many: ChapterArt = {
+      backdrop: 'sky-a',
+      props: [
+        { id: 'earth', slot: 'a' },
+        { id: 'acorn', slot: 'b' },
+        { id: 'cosmic-string', slot: 'c' },
+        { id: 'mystery', slot: 'd' },
+      ],
+      cast: [],
+    };
+    const stage = new ChapterStage(THREE, many);
+    const mem = countMemory(stage);
+    const types = stage.slots.slice(1).map((s) => {
+      let t = '';
+      s.root.traverse((o) => {
+        if (!t && o instanceof THREE.Mesh) t = o.geometry.type;
+      });
+      return t;
+    });
+    expect(types).toEqual([
+      'SphereGeometry',
+      'SphereGeometry',
+      'TorusGeometry',
+      'IcosahedronGeometry',
+    ]);
+    expect(mem.live).toBeGreaterThan(0);
+    stage.dispose();
+    expect(mem.live).toBe(0);
+  });
+
   it('spins props from time and slows under reduced motion, without a jump', () => {
     const normal = new ChapterStage(THREE, art);
     const reduced = new ChapterStage(THREE, art, { reducedMotion: true });
