@@ -24,6 +24,17 @@ const SWAY_PX = 40;
 const STEER_RANGE_PX = 220;
 const MAX_STEP_MS = 100;
 
+/** Draft for owner: the opening prompt and one live line per tug (README ~:222-224). Each is 25 words or fewer. */
+export const TUG_PROMPT = 'Tug the string twice. Press Space or Enter, or tap, to pull it toward the centre.';
+export const TUG_LINES: readonly string[] = [
+  'You tug the string toward the centre. Far away, someone feels it.',
+  'You tug again, and the answer comes back at once! Now follow the string.',
+];
+export const TUG_COUNT = TUG_LINES.length;
+const TUG_SHAKE_MS = 400;
+const TUG_SHAKE_PX = 14;
+export const TUG_SKIP_LABEL = 'Skip the tugs';
+
 /** Height of the string at x. Pure of frame count; amplitude is 0 under reduced motion. */
 export function stringY(x: number, timeMs: number, reduced: boolean): number {
   if (reduced) return MID_Y;
@@ -42,9 +53,13 @@ export class StringGame extends MiniGameScene {
   private reachedCount = 0;
   private pointerY: number | null = null;
   private ended = false;
+  private tugs = 0;
+  private tugFx = { k: 0 };
+  private readonly tugKeys: string[] = ['SPACE', 'ENTER'];
   private gfx: Phaser.GameObjects.Graphics | null = null;
   private msg: HTMLElement | null = null;
   private count: HTMLElement | null = null;
+  private skipBtn: HTMLButtonElement | null = null;
   private readonly keys = { up: false, down: false };
 
   constructor() {
@@ -73,14 +88,49 @@ export class StringGame extends MiniGameScene {
     this.reachedCount = 0;
     this.ended = false;
     this.pointerY = null;
+    this.tugs = 0;
+    this.tugFx.k = 0;
+    this.tweens.killTweensOf(this.tugFx);
+    if (this.skipBtn) this.skipBtn.hidden = false;
     this.showCount();
-    this.say(this.miniInit.spec.howToPlay);
+    this.say(TUG_PROMPT);
+  }
+
+  /** True while the player is still doing the opening tugs. */
+  private get opening(): boolean {
+    return this.tugs < TUG_COUNT;
+  }
+
+  /** One tug: a cue, a live line, and a shake (a tween), or a static highlight under reduced motion. */
+  private tug(): void {
+    if (!this.opening || this.ended || this.isFinished) return;
+    this.say(TUG_LINES[this.tugs] ?? '');
+    this.game.events.emit(SOUND_CUE_EVENT, stringNoteId(this.tugs));
+    this.tugs += 1;
+    if (!this.reduced) {
+      this.tweens.killTweensOf(this.tugFx);
+      this.tugFx.k = 1;
+      this.tweens.add({ targets: this.tugFx, k: 0, duration: TUG_SHAKE_MS, ease: 'Sine.easeOut' });
+    }
+    if (!this.opening) this.endOpening(false);
+    this.draw();
+  }
+
+  /** Leave the opening. Skipping jumps straight to the glide with no cues. */
+  private endOpening(skipped: boolean): void {
+    this.tugs = TUG_COUNT;
+    if (this.skipBtn) this.skipBtn.hidden = true;
+    if (skipped) this.say(this.miniInit.spec.howToPlay);
   }
 
   update(_time: number, deltaMs: number): void {
     if (!this.gfx || this.ended || this.isFinished) return;
     const dt = Math.min(Math.max(0, deltaMs), MAX_STEP_MS);
     this.elapsed += dt;
+    if (this.opening) {
+      this.draw();
+      return;
+    }
     this.state = stepString(this.state, this.steer(), dt, this.difficulty);
 
     while (this.reachedCount < this.beads.length && this.state.progress >= (this.positions[this.reachedCount] ?? 1)) {
@@ -115,16 +165,24 @@ export class StringGame extends MiniGameScene {
     return stringY(this.tachyonX(), this.elapsed, this.reduced) - this.state.offset * STEER_RANGE_PX;
   }
 
+  /** String height at x with the tug shake added. */
+  private bend(x: number, shake: number): number {
+    return stringY(x, this.elapsed, this.reduced) + shake * Math.sin(x / 40 + this.elapsed / 40);
+  }
+
   private draw(): void {
     const g = this.gfx;
     if (!g) return;
     g.clear();
     // Glowing string: a wide dim line under a thin bright one. Steady, no flashing.
+    // A tug shakes it (a tween value); under reduced motion it only gets a static highlight.
+    const shake = this.reduced ? 0 : this.tugFx.k * TUG_SHAKE_PX;
+    const lit = this.reduced && this.tugs > 0 && this.opening;
     for (const [width, alpha] of [[10, 0.25], [3, 0.9]] as const) {
-      g.lineStyle(width, 0x88ddff, alpha);
+      g.lineStyle(lit ? width + 4 : width, lit ? 0xffffff : 0x88ddff, alpha);
       g.beginPath();
-      g.moveTo(X0, stringY(X0, this.elapsed, this.reduced));
-      for (let x = X0 + 20; x <= X1; x += 20) g.lineTo(x, stringY(x, this.elapsed, this.reduced));
+      g.moveTo(X0, this.bend(X0, shake));
+      for (let x = X0 + 20; x <= X1; x += 20) g.lineTo(x, this.bend(x, shake));
       g.strokePath();
     }
     this.positions.forEach((p, i) => {
@@ -159,13 +217,15 @@ export class StringGame extends MiniGameScene {
     const move = (p: Phaser.Input.Pointer): void => {
       if (this.pointerY !== null) this.pointerY = p.worldY;
     };
+    const tapTug = (): void => this.tug();
+    this.input.on('pointerdown', tapTug);
     this.input.on('pointerdown', down);
     this.input.on('pointermove', move);
     this.input.on('pointerup', up);
     this.input.on('pointerupoutside', up);
 
     const kb = this.input.keyboard;
-    const handlers: [string, () => void][] = [];
+    const handlers: [string, (e?: KeyboardEvent) => void][] = [];
     for (const [name, k] of [['UP', 'up'], ['DOWN', 'down']] as const) {
       const on = (): void => {
         this.keys[k] = true;
@@ -177,7 +237,26 @@ export class StringGame extends MiniGameScene {
       kb?.on(`keyup-${name}`, off);
       handlers.push([`keydown-${name}`, on], [`keyup-${name}`, off]);
     }
+    // Ignore held keys, and keys aimed at the Skip button or a text field.
+    const usable = (e?: KeyboardEvent): boolean => {
+      if (e?.repeat) return false;
+      const tag = (e?.target as { tagName?: string } | null | undefined)?.tagName?.toUpperCase();
+      return tag !== 'BUTTON' && tag !== 'INPUT' && tag !== 'TEXTAREA';
+    };
+    const skipKey = (e?: KeyboardEvent): void => {
+      if (usable(e) && this.opening) this.endOpening(true);
+    };
+    const tugKey = (e?: KeyboardEvent): void => {
+      if (usable(e)) this.tug();
+    };
+    for (const name of this.tugKeys) {
+      kb?.on(`keydown-${name}`, tugKey);
+      handlers.push([`keydown-${name}`, tugKey]);
+    }
+    kb?.on('keydown-S', skipKey);
+    handlers.push(['keydown-S', skipKey]);
     this.onTeardown(() => {
+      this.input.off('pointerdown', tapTug);
       this.input.off('pointerdown', down);
       this.input.off('pointermove', move);
       this.input.off('pointerup', up);
@@ -188,6 +267,8 @@ export class StringGame extends MiniGameScene {
       this.gfx = null;
       this.msg = null;
       this.count = null;
+      this.skipBtn = null;
+      this.tweens.killTweensOf(this.tugFx);
     });
   }
 
@@ -203,13 +284,21 @@ export class StringGame extends MiniGameScene {
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto;max-width:640px;';
-    root.append(count, msg);
+    const skip = document.createElement('button');
+    skip.type = 'button';
+    skip.textContent = TUG_SKIP_LABEL;
+    skip.style.cssText = 'pointer-events:auto;margin:6px auto 0;';
+    skip.addEventListener('click', () => {
+      if (this.opening) this.endOpening(true);
+    });
+    this.skipBtn = skip;
+    root.append(count, msg, skip);
     this.mountOverlay(root);
     this.msg = msg;
     // A focusable group: the game's keys already work, so focus here changes nothing in play.
     root.setAttribute('tabindex', '0');
     root.setAttribute('role', 'group');
-    root.setAttribute('aria-label', 'String game. Hold the up or down arrow, or drag, to steer.');
+    root.setAttribute('aria-label', 'String game. Press Space or Enter twice to tug the string, then hold the up or down arrow, or drag, to steer. S skips the tugs.');
     root.focus();
     this.count = count;
   }

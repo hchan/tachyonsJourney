@@ -75,7 +75,7 @@ Watch her spin, then give the linked spin. Playback uses `time.delayedCall` (no 
 
 ## String (ch12)
 
-Follow the string with the tachyon. Pointer: drag. Keyboard: `Up` and `Down`. Drifting off only slows progress, so this game never calls `missed()` and always ends in `win()`; skip is never needed. Reduced motion: the string is flat (`stringY` returns the middle line). The 3D string and wormhole is `(planned)`.
+Opening: the player tugs the string twice (`Space` or `Enter`, or a tap); each tug plays a string-note cue and posts one live line (draft for owner, `TUG_LINES`), then the glide starts. `S` or the "Skip the tugs" button skips the opening with no cues; retry starts it again. Under reduced motion the string does not shake, it only gets a static highlight. Then follow the string with the tachyon. Pointer: drag. Keyboard: `Up` and `Down`. Drifting off only slows progress, so this game never calls `missed()` and always ends in `win()`; skip is never needed. Reduced motion: the string is flat (`stringY` returns the middle line). The 3D string and wormhole is `(planned)`.
 
 ## Redshift Ruler (ch10, `ch10.game`; bonus `ch10.redshift`)
 
