@@ -72,3 +72,52 @@ test('screen() classifies the chapter 12 choice panel as choice', async () => {
   qa.vis = (e) => e === h2;
   assert.equal(qa.screen().kind, 'choice');
 });
+
+async function screenKind(rootSel: string): Promise<string> {
+  const { runInNewContext } = await import('node:vm');
+  const { PAGE_HELPERS } = await import('./helpers.ts');
+  const root = { id: rootSel };
+  const doc = {
+    querySelector: (sel: string) => (sel === rootSel ? root : null),
+    querySelectorAll: () => [],
+    body: { innerText: '' },
+  };
+  const win: Record<string, unknown> = {};
+  runInNewContext(PAGE_HELPERS, {
+    window: win,
+    document: doc,
+    localStorage: { getItem: () => null },
+    getComputedStyle: () => ({ visibility: 'visible', display: 'block' }),
+  });
+  const qa = win.__qa as { vis: (e: unknown) => boolean; screen: () => { kind: string } };
+  qa.vis = (e) => e === root;
+  return qa.screen().kind;
+}
+
+test('screen() names the five newer mini-game roots', async () => {
+  for (const n of ['spin', 'barcode', 'fossil', 'kitchen', 'redshift']) {
+    assert.equal(await screenKind(`[data-${n}-ui]`), `mg-${n}`);
+  }
+});
+
+test('every data-<name>-ui root a mini-game sets is named in PAGE_HELPERS', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { PAGE_HELPERS } = await import('./helpers.ts');
+  const base = new URL('../../src/game/minigames', import.meta.url).pathname;
+  const walk = (d: string): string[] =>
+    readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory()
+        ? walk(join(d, e.name))
+        : e.name.endsWith('.ts') && !e.name.endsWith('.test.ts')
+          ? [join(d, e.name)]
+          : [],
+    );
+  const found = new Set<string>();
+  for (const f of walk(base))
+    for (const m of readFileSync(f, 'utf8').matchAll(/setAttribute\(\s*'(data-[a-z]+-ui)'/g))
+      found.add(m[1] as string);
+  assert.ok(found.size >= 10, `expected to find the roots, got ${found.size}`);
+  const missing = [...found].filter((a) => !PAGE_HELPERS.includes(`[${a}]`));
+  assert.deepEqual(missing, []);
+});
