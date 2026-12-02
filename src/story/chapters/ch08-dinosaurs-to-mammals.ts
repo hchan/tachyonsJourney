@@ -100,6 +100,12 @@ export const ch08: Chapter = {
     howToPlay:
       'Carry the acorn home. Arrow keys move, Space jumps. On a touch screen, tap the buttons.',
     hint: 'Jump a little earlier than you think. You can try again as often as you like.',
+    tip: {
+      id: 'ch08.tip.burrow-seeds',
+      title: 'Small, hidden and hungry',
+      body: 'After the asteroid hit, food was scarce. Scientists think small mammals that burrowed underground and ate seeds may have made it through. This is a best idea, not a sure answer.',
+      tag: 'best-idea',
+    },
   },
   art: { backdrop: 'planet', props: [], cast: ['tachyon'] },
 };

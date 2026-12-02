@@ -138,6 +138,12 @@ export const ch06: Chapter = {
     howToPlay:
       'Tachyon circles on an oval path. When he is as far out as he goes, tap to swing free.',
     hint: 'Wait till Tachyon is as far out as he goes, then tap. You can try again as often as you like.',
+    tip: {
+      id: 'ch06.tip.green-leaves',
+      title: 'Why leaves look green',
+      body: 'Sunlight holds many colours. Leaves soak up mostly red and blue light and bounce green light back to your eyes. That is why most plants look green.',
+      tag: 'established',
+    },
   },
   art: { backdrop: 'planet', props: [], cast: ['tachyon', 'garry-green'] },
 };
