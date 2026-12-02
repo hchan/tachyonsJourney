@@ -89,6 +89,22 @@ export const ch02: Chapter = {
       tag: 'best-idea',
     },
   ],
+  extraMiniGames: [
+    {
+      id: 'ch02.kitchen',
+      family: 'merge-chain',
+      mission: 'Cook up heavier atoms in the Star Kitchen.',
+      howToPlay:
+        'Pick a tile, then pick a tile beside it to fuse them. Tap or click, or use the arrow keys to move and Enter to pick. Esc puts a tile back.',
+      hint: 'No worries, try again! Pick two tiles that sit side by side.',
+      tip: {
+        id: 'ch02.tip.star-kitchen',
+        title: 'Stars are atom kitchens',
+        body: 'Inside stars, small atoms are squeezed together to make bigger ones. Hydrogen becomes helium first, and heavier atoms come later.',
+        tag: 'established',
+      },
+    },
+  ],
   miniGame: {
     id: 'ch02.game',
     family: 'tap-sync',

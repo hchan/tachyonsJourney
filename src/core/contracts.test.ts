@@ -62,7 +62,7 @@ describe('contracts', () => {
     const extra = { ...base.miniGame, id: 'extra-one', family: 'spin-pair' as const };
     const chapter = { ...base, extraMiniGames: [extra] };
     expect(miniGameSpecs(chapter)).toEqual([base.miniGame, extra]);
-    expect(miniGameSpecs(base)).toEqual([base.miniGame]);
+    expect(miniGameSpecs(base)).toEqual([base.miniGame, ...(base.extraMiniGames ?? [])]);
     expect(miniGameInit(chapter, DEFAULT_SETTINGS, 1, 'extra-one').spec).toBe(extra);
     expect(miniGameInit(chapter, DEFAULT_SETTINGS, 1, base.miniGame.id).spec).toBe(base.miniGame);
     expect(() => miniGameInit(chapter, DEFAULT_SETTINGS, 1, 'nope')).toThrow(/nope/);
