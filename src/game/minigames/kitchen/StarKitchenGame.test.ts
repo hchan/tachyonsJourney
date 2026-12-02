@@ -240,3 +240,19 @@ describe('StarKitchenGame', () => {
     expect(h!.liveDomNodes()).toBe(0);
   });
 });
+
+describe('StarKitchenGame grid key handler teardown', () => {
+  it('ignores keys on the old grid after shutdown and removes the grid from the page', () => {
+    start();
+    const old = grid();
+    const focus = (): number => (priv() as unknown as { focusAt: number }).focusAt;
+    for (const fn of old.listeners['keydown'] ?? [])
+      (fn as (e: unknown) => void)({ key: 'ArrowRight', preventDefault() {} });
+    expect(focus()).toBe(1);
+    h!.shutdown();
+    for (const fn of old.listeners['keydown'] ?? [])
+      (fn as (e: unknown) => void)({ key: 'ArrowRight', preventDefault() {} });
+    expect(focus()).toBe(1);
+    expect(tiles()).toHaveLength(0);
+  });
+});

@@ -228,3 +228,55 @@ describe('ZoneBandGame reduced motion and non-colour cue', () => {
     h.shutdown();
   });
 });
+
+describe('ZoneBandGame teardown and steering reset', () => {
+  /** Records window listeners by type so the test can fire them and count the survivors. */
+  function trackWindow(): { live(type: string): ((e: unknown) => void)[] } {
+    const w = (globalThis as unknown as { window: Record<string, unknown> }).window;
+    const live = new Map<string, Set<(e: unknown) => void>>();
+    const add = w.addEventListener as (t: string, f: (e: unknown) => void) => void;
+    const rem = w.removeEventListener as (t: string, f: (e: unknown) => void) => void;
+    w.addEventListener = (t: string, f: (e: unknown) => void) => {
+      (live.get(t) ?? live.set(t, new Set()).get(t)!).add(f);
+      add(t, f);
+    };
+    w.removeEventListener = (t: string, f: (e: unknown) => void) => {
+      live.get(t)?.delete(f);
+      rem(t, f);
+    };
+    return { live: (t) => [...(live.get(t) ?? [])] };
+  }
+  const steer = (): number => (h.scene as unknown as { steer: number }).steer;
+
+  it('removes its window keydown and keyup listeners on shutdown', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    const win = trackWindow();
+    h.create();
+    expect(win.live('keydown')).toHaveLength(1);
+    expect(win.live('keyup')).toHaveLength(1);
+    win.live('keydown')[0]?.(key('ArrowRight'));
+    expect(steer()).toBe(1);
+    win.live('keyup')[0]?.(key('ArrowRight'));
+    expect(steer()).toBe(0);
+    h.shutdown();
+    expect(win.live('keydown')).toHaveLength(0);
+    expect(win.live('keyup')).toHaveLength(0);
+    expect(h.liveDomNodes()).toBe(0);
+  });
+
+  it('puts steering back to 0 on blur or pointerleave of a steer button', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const toward = h.panelButton('Toward star');
+    const away = h.panelButton('Away from star');
+    fire(toward, 'pointerdown', '');
+    expect(steer()).toBe(-1);
+    fire(toward, 'pointerleave', '');
+    expect(steer()).toBe(0);
+    fire(away, 'keydown', 'Enter');
+    expect(steer()).toBe(1);
+    fire(away, 'blur', '');
+    expect(steer()).toBe(0);
+    h.shutdown();
+  });
+});
