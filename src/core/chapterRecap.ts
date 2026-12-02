@@ -6,6 +6,11 @@ import type { Chapter, FactTag } from '../story/types';
 export const RECAP_HEADING = 'What did we learn?';
 export const RECAP_MAX_ITEMS = 3;
 
+/** Draft wording (owner to review). */
+export function recapCalendarLine(calendar: string): string {
+  return `On the cosmic calendar, this was ${calendar}.`;
+}
+
 export interface RecapItem {
   readonly factId: string;
   readonly title: string;
@@ -14,6 +19,7 @@ export interface RecapItem {
 
 export interface ChapterRecap {
   readonly heading: string;
+  readonly chapterId: string;
   readonly chapterTitle: string;
   readonly items: readonly RecapItem[];
 }
@@ -37,5 +43,10 @@ export function chapterRecap(chapter: Chapter): ChapterRecap | null {
     return { factId: f.id, title: f.title, tag: f.tag };
   });
   if (items.length === 0) return null;
-  return { heading: RECAP_HEADING, chapterTitle: chapter.title, items };
+  return {
+    heading: RECAP_HEADING,
+    chapterId: chapter.id,
+    chapterTitle: chapter.title,
+    items,
+  };
 }

@@ -36,6 +36,7 @@ describe('chapterRecap', () => {
       }),
     );
     expect(r?.heading).toBe('What did we learn?');
+    expect(r?.chapterId).toBe('ch01-she-said-yes');
     expect(r?.chapterTitle).toBe('Made up');
     expect(r?.items.map((i) => i.factId)).toEqual(['c', 'a']);
   });
@@ -75,4 +76,4 @@ describe('chapterRecap', () => {
       { factId: 'c', title: 'Title c', tag: 'what-if' },
     ]);
   });
-});
+})

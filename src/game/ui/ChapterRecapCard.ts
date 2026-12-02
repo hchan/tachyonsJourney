@@ -1,4 +1,4 @@
-import type { ChapterRecap } from '../../core/chapterRecap';
+import { recapCalendarLine, type ChapterRecap } from '../../core/chapterRecap';
 import { uiFont } from '../../core/uiScale';
 import { tagLabel } from './FactCardView';
 import { bodyFontStack, displayFontStack } from './fonts';
@@ -8,6 +8,7 @@ let nextId = 0;
 /** DOM card listing what a chapter taught: a heading and one line per fact, tier in words. No motion. */
 export class ChapterRecapCard {
   readonly element: HTMLElement;
+  private destroyed = false;
 
   constructor(parent: HTMLElement, recap: ChapterRecap) {
     const doc = parent.ownerDocument;
@@ -40,10 +41,26 @@ export class ChapterRecapCard {
     el.append(heading, list);
     parent.append(el);
     this.element = el;
+
+    // Lazy: keeps the calendar data out of the entry chunk (T-0926 does the same).
+    void Promise.all([import('../../core/chapterOpening'), import('../../story/chapters')])
+      .then(([{ chapterOpening }, { CHAPTERS }]) => {
+        if (this.destroyed) return;
+        const chapter = CHAPTERS.find((c) => c.id === recap.chapterId);
+        const calendar = chapter ? chapterOpening(chapter).calendar : null;
+        if (!calendar) return;
+        const p = doc.createElement('p');
+        p.className = 'chapter-recap__calendar';
+        p.textContent = recapCalendarLine(calendar);
+        p.style.fontSize = uiFont(1.0625);
+        list.before(p);
+      })
+      .catch(() => {});
   }
 
   /** Removes the card; safe to call twice. */
   destroy(): void {
+    this.destroyed = true;
     this.element.remove();
   }
 }
