@@ -2,17 +2,17 @@
 id: T-0199
 title: Bake-off prompt set (10 prompts, fixed seeds)
 kind: art
-status: blocked
+status: ready
 chapter: none
 parent: T-0043
 size: S
 model: sonnet
-depends: [T-0112]
-files: [art/bakeoff/prompts.json, tools/gpu/test_bakeoff_prompts.py]
+depends: []
+files: [art/bakeoff/prompts.json, tools/ci/bakeoff-prompts.test.ts]
 ---
 ## Goal
-Ten prompts covering the cast, a planet, a nebula and a UI icon in the style bible, each with a fixed seed. Blocked until the style bible T-0112 exists.
+Ten prompts that follow `docs/art/STYLE-BIBLE.md` (approved 2026-12-01): Tachyon, three more cast members, a planet, a nebula, a star, a prop, a UI icon and one free choice. Each has an `id`, `prompt`, `negative` (from the style bible), an integer `seed` and `model: "sdxl-base-1.0"`.
 
 ## Acceptance
-- [ ] A test validates the JSON schema: 10 ids, seeds, no duplicate ids.
-- [ ] gate green.
+- [ ] `tools/ci/bakeoff-prompts.test.ts` (node --test) checks: exactly 10 entries, unique ids, integer seeds, the model is on the `ALLOWED_MODELS` list in `art-job.ts`, and no prompt names a real person or brand.
+- [ ] `corepack pnpm gate` exits 0.
