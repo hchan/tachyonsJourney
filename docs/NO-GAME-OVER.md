@@ -27,7 +27,7 @@ A mini-game calls `missed()` on `MiniGameScene` when the child misses. It record
 | 2 or more | The same, plus "Skip for now" |
 | Finished (won or skipped) | Nothing |
 
-"Try again" resets the attempt and hides the panel (`retry()` calls `update(0, false)`); the fail count in `MiniGameFlow` is kept, so the next miss shows the panel again, with Skip once there have been two. "Skip for now" reports `skipped`. Misses go through `missed()` in the Fusion, Ratio, Platformer, Timing, Dodge, Zone and ColourPick games. The string game (`StringGame`) and the placeholder (`PlaceholderMiniGame`) never miss: the placeholder reports skipped on Continue (chapter 10 has no mini-game yet).
+"Try again" resets the attempt and hides the panel (`retry()` calls `update(0, false)`); the fail count in `MiniGameFlow` is kept, so the next miss shows the panel again, with Skip once there have been two. "Skip for now" reports `skipped`. Misses go through `missed()` in the Fusion, Ratio, Platformer, Timing, Dodge, Zone and ColourPick games. The string game (`StringGame`) and the placeholder (`PlaceholderMiniGame`) never miss: the placeholder reports skipped on Continue (chapter 10 has the Redshift Ruler; the placeholder is only a fallback).
 
 Notes:
 - The text scan ignores the phrase "no game over" so comments that state the rule are allowed.

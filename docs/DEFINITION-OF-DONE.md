@@ -29,7 +29,7 @@ A ticket is `done` only when it is merged to local `master` and the post-merge c
 - [ ] Text and facts live in data under `src/story`, not in scene code.
 - [ ] Science row: every fact has a tag (`established`, `best-idea`, `what-if`); `science-fact-checker` clean.
 - [ ] `dialogue-tone-editor` clean: reading level for ages 9 to 13.
-- [ ] Chapter 10 stays a typed placeholder until its story is approved.
+- [ ] Chapter 10 ("The Runaway Galaxies") stays a draft (T-0040) until the owner approves its story.
 
 ## Mini-game
 
