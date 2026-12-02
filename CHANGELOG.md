@@ -639,3 +639,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 4's colour pick now has three rounds, and the decoy colours get closer to Garry's green each round. (T-0927)
 - In the String game, a screen reader now hears the friend's name and chapter number when Tachyon reaches each bead. (T-0932)
 - Each chapter now opens with a card showing its number, title, era and cosmic calendar date, with a Continue button (also Enter and Space). (T-0926)
+- Chapter 5's era line now reads as looking for planets around the younger star, instead of a step back to early stars. (T-0933)
