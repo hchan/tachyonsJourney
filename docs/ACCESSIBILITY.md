@@ -33,7 +33,7 @@ Every readable string is a DOM node over the Phaser canvas.
 
 ## DOM panel contract
 
-Every `open*Panel(doc, host, opts)` dialog must meet this contract. `src/game/ui/panels.a11y.contract.test.ts` checks it for WordBook, Discoveries, FactBook, CosmicCalendar and Credits, and proves the check fails on a made-up panel with an unnamed button. Panels not yet in the table (Settings, ChapterSelect, TagQuiz, Explore) are not covered.
+Every `open*Panel(doc, host, opts)` dialog must meet this contract. `src/game/ui/panels.a11y.contract.test.ts` checks it for WordBook, Discoveries, FactBook, CosmicCalendar, Credits, Settings, ChapterSelect, TagQuiz and Explore, and proves the check fails on a made-up panel with an unnamed button. A panel that fails goes in the test's `KNOWN_GAPS` table (currently empty) with its reason checked.
 
 1. The root has `role="dialog"` and a label (`aria-label`, or `aria-labelledby` pointing at a heading inside the panel).
 2. Every `button` has an accessible name (text, `aria-label` or `aria-labelledby`).

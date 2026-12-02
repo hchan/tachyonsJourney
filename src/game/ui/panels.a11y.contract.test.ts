@@ -11,6 +11,12 @@ import { openCreditsPanel } from './CreditsPanel';
 import { openDiscoveriesPanel } from './DiscoveriesPanel';
 import { openFactBookPanel } from './FactBookPanel';
 import { openWordBookPanel } from './WordBookPanel';
+import { openChapterSelect } from './ChapterSelectPanel';
+import { openExplorePanel } from './ExplorePanel';
+import { openSettingsPanel } from './SettingsPanel';
+import { openTagQuizPanel } from './TagQuizPanel';
+import type { ChapterChoice } from '../../core/chapterSelect';
+import type { Settings } from '../../story/types';
 
 /**
  * Accessibility contract for every `open*Panel(doc, host, opts)` dialog (docs/ACCESSIBILITY.md,
@@ -71,7 +77,7 @@ class FakeEl {
   }
   dispatch(t: string, e: object = {}): void {
     for (const f of [...(this.listeners.get(t) ?? [])])
-      f({ preventDefault() {}, stopPropagation() {}, ...e });
+      f({ preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {}, ...e });
   }
   focus(): void {
     this.doc.activeElement = this;
@@ -133,7 +139,45 @@ const brokenPanel: Open = (doc, host, onClose) => {
   return { root, close };
 };
 
+const settings: Settings = {
+  reducedMotion: false,
+  textSize: 'normal',
+  soundOn: true,
+  musicOn: true,
+  effectsOn: true,
+  volume: 0.8,
+  highContrast: false,
+};
+
+const chapterChoices = [
+  { id: 'a', title: 'Alpha', number: 1, state: 'play' },
+  { id: 'b', title: 'Beta', number: 2, state: 'locked' },
+  { id: 'c', title: 'Gamma', number: 3, state: 'coming-soon' },
+] as unknown as readonly ChapterChoice[];
+
 const REAL: Array<[string, Open]> = [
+  [
+    'Settings',
+    (doc, host, onClose) =>
+      openSettingsPanel(doc, host, { settings, osPrefersReduced: false, onChange() {}, onClose }),
+  ],
+  [
+    'ChapterSelect',
+    (doc, host, onClose) =>
+      openChapterSelect(doc, host, { choices: chapterChoices, onPick() {}, onClose }),
+  ],
+  [
+    'TagQuiz',
+    (doc, host, onClose) =>
+      openTagQuizPanel(doc, host, {
+        questions: [
+          { factId: 'a', title: 'Fact A', body: 'Body A', answer: 'established' },
+          { factId: 'b', title: 'Fact B', body: 'Body B', answer: 'what-if' },
+        ],
+        onClose,
+      }),
+  ],
+  ['Explore', (doc, host, onClose) => openExplorePanel(doc, host, { onClose })],
   ['WordBook', (doc, host, onClose) => openWordBookPanel(doc, host, { onClose })],
   [
     'Discoveries',
@@ -169,6 +213,9 @@ const REAL: Array<[string, Open]> = [
   ],
   ['Credits', (doc, host, onClose) => openCreditsPanel(doc, host, { rows: licenceRows, onClose })],
 ];
+
+/** Panels that fail the contract today: name, opener, and the violation that must still be reported. */
+const KNOWN_GAPS: Array<[string, Open, string]> = [];
 
 function accessibleName(el: FakeEl, root: FakeEl): string {
   const label = el.attrs['aria-label']?.trim();
@@ -241,5 +288,18 @@ describe('DOM panel accessibility contract', () => {
 
   it.each(REAL)('%s panel meets the contract', (_name, open) => {
     expect(checkContract(open)).toEqual([]);
+  });
+
+  it.each(KNOWN_GAPS)('%s panel still has its known gap', (_name, open, reason) => {
+    expect(checkContract(open)).toContain(reason);
+  });
+
+  it('lists every panel in docs/ACCESSIBILITY.md', () => {
+    const doc = readFileSync(join(import.meta.dirname, '../../../docs/ACCESSIBILITY.md'), 'utf8');
+    for (const [name] of [...REAL, ...KNOWN_GAPS]) expect(doc).toContain(name);
+  });
+
+  it('has no known gaps right now', () => {
+    expect(KNOWN_GAPS).toHaveLength(0);
   });
 });
