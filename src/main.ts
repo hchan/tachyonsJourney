@@ -4,7 +4,7 @@ import { closeTitleOnStart } from './game/scenes/adapters';
 import { renderScalePluginEntry } from './game/renderScale';
 import { connectSynth } from './game/audio/connectSynth';
 import type { AudioContextLike } from './game/audio/SynthHost';
-import { browserCanRender, createBootGuard } from './game/bootGuard';
+import { browserCanRender, createBootGuard, markStartedAfterTitle } from './game/bootGuard';
 import { createShell } from './game/shell';
 import { uiRootFor } from './game/ui/uiRoot';
 import { createWinMoment } from './game/ui/WinMoment';
@@ -40,7 +40,7 @@ const game = guard.boot(
 );
 if (!game) throw new Error('Game did not start'); // the fatal message is already showing
 // Errors after the Title has started are only logged.
-game.scene.getScene(SceneKey.Title)?.events.once('create', () => guard.markStarted());
+markStartedAfterTitle(game, guard, SceneKey.Title);
 
 // The Director owns the flow; the Title scene starts it through the registry.
 const lazy = lazySceneRunner({

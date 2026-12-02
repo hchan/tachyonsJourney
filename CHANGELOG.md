@@ -683,3 +683,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A win sparkle already on screen now disappears at once when reduced motion is turned on. (T-0972)
 - Word book terms now also link in their -ies and -ae plurals (galaxies, supernovae). (T-0950)
 - Star Kitchen now ends with a gentle sparkle at the centre of the grid (a single soft spark with reduced motion). (T-0970)
+- Late errors after the title screen no longer show the start-up failure message, because the boot guard now notices the Title really started. (T-0977)

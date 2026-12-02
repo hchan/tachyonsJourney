@@ -82,3 +82,28 @@ export function browserCanRender(doc: Document): boolean {
     return false;
   }
 }
+
+/** The slice of a Phaser game that `markStartedAfterTitle` needs (structural, so tests can fake it). */
+export interface StartedGame {
+  readonly events: { once(event: string, fn: () => void): unknown };
+  readonly scene: {
+    getScene(key: string): { events: { once(event: string, fn: () => void): unknown } } | null;
+    isActive(key: string): boolean;
+  };
+}
+
+/**
+ * Calls `guard.markStarted()` once the Title has been created. The scene manager only knows the
+ * Title after the game's READY event (before that `getScene` returns null), so wait for READY,
+ * then hook the Title's `create` (or mark at once if it is already running).
+ */
+export function markStartedAfterTitle(
+  game: StartedGame,
+  guard: Pick<BootGuard, 'markStarted'>,
+  titleKey: string,
+): void {
+  game.events.once('ready', () => {
+    if (game.scene.isActive(titleKey)) guard.markStarted();
+    else game.scene.getScene(titleKey)?.events.once('create', () => guard.markStarted());
+  });
+}
