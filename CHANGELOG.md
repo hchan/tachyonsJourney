@@ -439,3 +439,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The all-games contract test now starts, shuts down, restarts and re-initialises every mini-game and checks for leftover handlers. (T-0575)
 - The chapters doc now quotes every chapter's how-to-play text. (T-0577)
 - Added a pure "What did we learn?" recap that picks up to 3 tagged facts for a finished chapter. (T-0600)
+- Added a pure recap quiz that asks which finished chapter a fact came from, with kind feedback. (T-0603)
