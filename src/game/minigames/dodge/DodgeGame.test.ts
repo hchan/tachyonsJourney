@@ -276,3 +276,52 @@ describe('DodgeGame win sparkle', () => {
     h.shutdown();
   });
 });
+
+describe('DodgeGame high contrast', () => {
+  type Call = { m: string; a: unknown[] };
+  type D = { gfx: unknown; hazards: { x: number; y: number; r: number }[] };
+  function frame(hc: boolean): Call[] {
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    h = createSceneHarness(DodgeGame, { init });
+    // The harness's fake document has no <html>; give it one carrying the flag.
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    h.create();
+    const s = h.scene as unknown as D;
+    s.gfx = proxy;
+    s.hazards = [{ x: 600, y: 300, r: 41 }];
+    h.update(1);
+    h.shutdown();
+    return calls;
+  }
+  /** The lineStyle [width, colour, alpha] in force for the hazard's stroke, if any. */
+  function hazardOutline(calls: Call[]): unknown[] | undefined {
+    const idx = calls.findIndex((c) => c.m === 'strokeCircle' && c.a[2] === 41);
+    if (idx < 0) return undefined;
+    return calls
+      .slice(0, idx)
+      .filter((c) => c.m === 'lineStyle')
+      .at(-1)?.a;
+  }
+
+  it('outlines hazards in opaque white, at least 3 px wide', () => {
+    const [w, colour, alpha] = hazardOutline(frame(true)) as number[];
+    expect(w).toBeGreaterThanOrEqual(3);
+    expect(colour).toBe(0xffffff);
+    expect(alpha).toBe(1);
+  });
+
+  it('leaves the look unchanged without the attribute', () => {
+    expect(hazardOutline(frame(false))).toBeUndefined();
+  });
+});

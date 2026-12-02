@@ -671,3 +671,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Spin pair and Star barcode now show a gentle white sparkle when you win (a single soft glow with reduced motion). (T-0961)
 - The timing ring game now shows a gentle sparkle when Tachyon swings free, a single soft fade with reduced motion. (T-0960)
 - The fossil layers game now ends with a gentle sparkle (a single soft fade with reduced motion). (T-0956)
+- With High contrast on, the dodge game draws white outlines and fully opaque shapes. (T-0940)
