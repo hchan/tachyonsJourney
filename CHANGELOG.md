@@ -626,3 +626,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In chapter 3, a text label shows Garry changing from gamma ray to X-ray, ultraviolet and green light as he climbs (draft wording). (T-0915)
 - In chapter 5, a planet that is too close to the star now shows steam and says the water boils away, and one that is too far shows ice and says the water freezes. (T-0916)
 - The String game in chapter 12 now opens with two tugs on the string, each answered with a note and a line of text, before the glide begins. (T-0912)
+- In chapter 10, Ingrid the Infrared now explains in the mini-game text how stretched light turns redder and, far enough, infrared (draft for owner). (T-0914)

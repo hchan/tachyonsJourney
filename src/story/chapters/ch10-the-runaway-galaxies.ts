@@ -38,7 +38,11 @@ export const ch10: Chapter = {
           speaker: 'narrator',
           text: "Tachyon could not stop thinking about Einstein's mystery push. If the universe was not standing still, what was it doing?",
         },
-        { id: 'ch10.intro.2', speaker: 'tachyon', text: 'Somebody out there must know. Hello? Anybody?' },
+        {
+          id: 'ch10.intro.2',
+          speaker: 'tachyon',
+          text: 'Somebody out there must know. Hello? Anybody?',
+        },
         {
           id: 'ch10.intro.3',
           speaker: 'ingrid',
@@ -75,7 +79,11 @@ export const ch10: Chapter = {
           speaker: 'ingrid',
           text: 'Many galaxies glow with hydrogen, the simplest stuff in the universe. Hydrogen paints bright lines at exact colours. We will watch one.',
         },
-        { id: 'ch10.ruler.5', speaker: 'ingrid', text: 'Watch that bright line slide towards red.' },
+        {
+          id: 'ch10.ruler.5',
+          speaker: 'ingrid',
+          text: 'Watch that bright line slide towards red.',
+        },
         {
           id: 'ch10.ruler.3',
           speaker: 'tachyon',
@@ -173,8 +181,8 @@ export const ch10: Chapter = {
     family: 'redshift-sort',
     mission: 'Help Ingrid line up the galaxies, from nearest to furthest.',
     howToPlay:
-      'Drag a galaxy card into place, or choose it and press Move left or Move right. Put the nearest galaxy on the left, then press Check.',
-    hint: 'Look where each line sits. Less slide towards red usually means a nearer galaxy. You can try again as often as you like.',
+      'Ingrid says: stretching space turns far light infrared. Drag a card, or press Move left or Move right. Nearest goes left; press Check.',
+    hint: 'Ingrid says: a line that slid less towards red usually means a nearer galaxy. Try again as often as you like.',
     tip: {
       id: 'ch10.tip.ruler',
       title: 'A ruler made of light',
@@ -188,8 +196,8 @@ export const ch10: Chapter = {
       family: 'redshift-sort',
       mission: 'Sort a new sky of runaway galaxies, nearest to furthest.',
       howToPlay:
-        'Drag a galaxy card into place, or choose it and press Move left or Move right. Put the nearest galaxy on the left, then press Check.',
-      hint: 'Start with the line that has slid least towards red. You can try again as often as you like.',
+        'Ingrid says: space stretches, so far light arrives redder. Drag a card, or press Move left or Move right. Nearest goes left; press Check.',
+      hint: 'Ingrid says: start with the line that has slid least towards red. You can try again as often as you like.',
       tip: {
         id: 'ch10.tip.hydrogen',
         title: "Hydrogen's fingerprint",

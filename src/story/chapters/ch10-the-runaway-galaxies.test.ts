@@ -39,3 +39,23 @@ describe('ch10 story data', () => {
     expect(list.find((b) => b.miniGameId === 'ch10.redshift')?.unlocked).toBe(true);
   });
 });
+
+describe('ch10 Ingrid guides the redshift games', () => {
+  it('names Ingrid in every mini-game howToPlay and hint, within 25 words', () => {
+    for (const g of [ch10.miniGame, ...(ch10.extraMiniGames ?? [])]) {
+      for (const text of [g.howToPlay, g.hint]) {
+        expect(text).toContain('Ingrid');
+        expect(text.split(/\s+/).length).toBeLessThanOrEqual(25);
+      }
+    }
+  });
+
+  it('mentions infrared in at least one howToPlay and keeps the controls text', () => {
+    const games = [ch10.miniGame, ...(ch10.extraMiniGames ?? [])];
+    expect(games.some((g) => g.howToPlay.includes('infrared'))).toBe(true);
+    for (const g of games) {
+      expect(g.howToPlay).toContain('Drag');
+      expect(g.howToPlay).toContain('Move left');
+    }
+  });
+});
