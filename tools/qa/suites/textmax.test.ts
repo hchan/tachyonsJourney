@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import * as textmaxModule from './textmax.ts';
 import { PANELS, panelProblems } from './textmax.ts';
 
 const VP = { width: 1280, height: 720 };
@@ -37,9 +38,16 @@ test('PANELS covers the Title-screen dialogs, each with a unique selector', () =
     'Explore',
     'ChapterSelect',
     'FactBook',
+    'RecapQuiz',
+    'TagQuiz',
   ])
     assert.ok(names.includes(n), `${n} is in PANELS`);
   const selectors = PANELS.map((p) => p.selector);
   assert.equal(new Set(selectors).size, selectors.length);
   assert.equal(new Set(names).size, names.length);
+});
+
+test('no panel is left unseedable', () => {
+  const left = (textmaxModule as Record<string, unknown>)['UNSEEDABLE'];
+  assert.ok(left === undefined || (Array.isArray(left) && left.length === 0));
 });
