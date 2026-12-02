@@ -14,10 +14,31 @@ vi.mock('../ui/EndingsFoundList', () => ({
   EndingsFoundList: class {
     destroy = vi.fn();
     constructor(
-      _p: unknown,
+      readonly parent: unknown,
       readonly found: readonly string[],
     ) {
       list.made.push(this);
+    }
+  },
+}));
+
+const epi = vi.hoisted(() => ({
+  made: [] as {
+    parent: unknown;
+    items: { id: string; found: boolean }[];
+    destroy: ReturnType<typeof vi.fn>;
+  }[],
+  fail: false,
+}));
+vi.mock('../ui/EpilogueCards', () => ({
+  EpilogueCards: class {
+    destroy = vi.fn();
+    constructor(
+      readonly parent: unknown,
+      readonly items: { id: string; found: boolean }[],
+    ) {
+      if (epi.fail) throw new Error('boom');
+      epi.made.push(this);
     }
   },
 }));
@@ -162,6 +183,64 @@ describe('EndingScene', () => {
     await flush();
     expect(list.made).toHaveLength(1);
     expect(list.made[0]?.found).toEqual(['b']);
+    vi.unstubAllGlobals();
+  });
+
+  it('shows the other four endings as cards for every ending, with found flags', async () => {
+    const ids = ['phase-transition', 'big-rip', 'big-crunch', 'heat-death', 'cyclic'];
+    for (const ending of ids) {
+      epi.made.length = 0;
+      const { root, shutdown } = setup({ ending, found: ['big-rip'] });
+      await flush();
+      expect(epi.made).toHaveLength(1);
+      const made = epi.made[0];
+      const shown = resolveEnding(ending).id;
+      expect(made?.items).toHaveLength(4);
+      expect(made?.items.map((i) => i.id)).not.toContain(shown);
+      expect(made?.items.find((i) => i.id === 'big-rip')?.found).toBe(
+        shown === 'big-rip' ? undefined : true,
+      );
+      expect(root.children).toContain(made?.parent);
+      shutdown();
+      expect(made?.destroy).toHaveBeenCalledOnce();
+    }
+    vi.unstubAllGlobals();
+  });
+
+  it('puts the cards slot right below the found list and keeps the actions last', async () => {
+    epi.made.length = 0;
+    list.made.length = 0;
+    const { root } = setup({});
+    await flush();
+    const listParent = (list.made[0] as unknown as { parent: unknown }).parent;
+    const at = root.children.indexOf(epi.made[0]?.parent as FakeEl);
+    expect(at).toBeGreaterThan(-1);
+    expect(at).toBe(root.children.indexOf(listParent as FakeEl) + 1);
+    const actions = root.children[root.children.length - 1] as FakeEl;
+    expect(actions.children[0]?.textContent).toBe('Try another ending');
+    vi.unstubAllGlobals();
+  });
+
+  it('still works when the cards fail to load', async () => {
+    epi.made.length = 0;
+    epi.fail = true;
+    const { root, shutdown } = setup({});
+    await flush();
+    expect(epi.made).toHaveLength(0);
+    const actions = root.children[root.children.length - 1] as FakeEl;
+    expect(actions.children).toHaveLength(2);
+    shutdown();
+    expect(root.removed).toBe(true);
+    epi.fail = false;
+    vi.unstubAllGlobals();
+  });
+
+  it('mounts no cards when shut down during the import', async () => {
+    epi.made.length = 0;
+    const { shutdown } = setup({});
+    shutdown();
+    await flush();
+    expect(epi.made).toHaveLength(0);
     vi.unstubAllGlobals();
   });
 });
