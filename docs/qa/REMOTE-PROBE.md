@@ -98,3 +98,29 @@ failure, so the smoke-then-play pair has not been re-run with the change. Re-run
 (`qa smoke --remote`, then `qa play --remote` at once) and, if it still fails, read `session.log`
 for the GPU process line first. (The second play run also ended `FAIL` in chapter 1 ("stuck" in the
 spin mission); that is a play-bot matter, not a probe one.)
+
+## One retry when the GPU process never starts (T-0770)
+
+T-0748's reap and 5 s settle did not fix the back-to-back case: a `play --remote` started right after a
+passing `smoke --remote` (proof3, 2026-12-01 19:58-20:00) again failed at stage `renderer` with every
+probe `no answer`, and its `session.log` had no `InitializeSandbox() ... gpu-process` line, while the
+passing smoke's log did. A lone run a minute later works.
+
+Change (`tools/qa/remote-chrome.ts`, inside the same lane-lock hold, on the PC): after Chrome's
+`DevToolsActivePort` appears, the script waits up to `GPU_START_S` (45 s) for the GPU-process line
+(`InitializeSandbox() ... in process gpu-process`) in `chrome.log`; Chrome now always logs to stderr,
+which goes to that file (`--debug` still only decides whether the tail is echoed). A first live try that
+looked for a `type=gpu-process` process instead reached TJ_READY on a run whose log never showed the
+line, so the log is the signal. If none appears it prints `chrome: retry after GPU start failure`, stops Chrome (own PIDs
+only, then `tj_reap`), idles `GPU_RETRY_WAIT_S` (60 s), and starts Chrome once more with a fresh profile
+folder and a fresh DevTools port. A second miss exits `GPU process did not start` before TJ_READY, which
+the laptop reports as `CHROME_FAILED` (the normal laptop fallback applies unless `--remote`). At most one
+retry. A failure of another kind (Chrome never writes its port, the http probe fails) does not retry.
+`defaultTimeoutMs` includes the retry time. The check runs on the PC, before TJ_READY, rather than after
+the laptop's renderer probe, so the wait stays inside one lock hold without changing `remote.ts`.
+
+Live result (2026-12-01, three remote runs): run 1 (`smoke`, with a `type=gpu-process` process check)
+failed like proof3 (no GPU-process line in `session.log`) and no retry fired, which is why the log is the
+signal. Runs 2 and 3 (`smoke`, then `play` right after) both reached a working page with the log check, on the
+first attempt each, so the retry path itself has only been exercised by the local-bash tests, not on the PC.
+(The `play` run then ended `FAIL` in chapter 1: a play-bot matter.)
