@@ -678,3 +678,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 11 now tells players that space has no edge and no centre, matching the story spec. (T-0966)
 - The ending scenes now load on demand, trimming the first download by about 2.4 kB. (T-0976)
 - In Fossil layers and Star kitchen, holding Enter or Space now picks once instead of repeating. (T-0963)
+- Winning the ratio mixer's second round now shows a gentle sparkle (a single soft spark with reduced motion). (T-0971)

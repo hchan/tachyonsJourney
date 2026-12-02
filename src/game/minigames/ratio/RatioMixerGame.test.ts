@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit } from '../../../story/types';
 
+const sparkle = vi.hoisted(() => vi.fn());
+vi.mock('../winSparkle', () => ({ winSparkle: sparkle }));
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
@@ -22,7 +24,10 @@ const init = {
 } as MiniGameInit;
 
 let h: ReturnType<typeof createSceneHarness<InstanceType<typeof RatioMixerGame>>>;
-afterEach(() => h?.restore());
+afterEach(() => {
+  h?.restore();
+  sparkle.mockClear();
+});
 
 function start(): void {
   h = createSceneHarness(RatioMixerGame, { init });
@@ -290,5 +295,45 @@ describe('RatioMixerGame reduced-motion listener across restart', () => {
     expect(el?.textContent).toMatch(/puzzled/);
     h.shutdown();
     expect(h.liveDomNodes()).toBe(0);
+  });
+});
+
+describe('RatioMixerGame win sparkle', () => {
+  const press = (key: string, n: number) => {
+    for (let i = 0; i < n; i++) h.scene.input.keyboard?.emit(key);
+  };
+  const round1 = () => {
+    press('keydown-M', 2);
+    press('keydown-E', 5);
+    press('keydown-ENTER', 1);
+  };
+  const round2 = () => {
+    press('keydown-M', 4);
+    press('keydown-E', 10);
+    press('keydown-ENTER', 1);
+  };
+
+  it('sparkles once at the centre when the last round is won, not on round 1', () => {
+    start();
+    round1();
+    expect(sparkle).not.toHaveBeenCalled();
+    round2();
+    expect(h.results.at(-1)?.outcome).toBe('won');
+    expect(sparkle).toHaveBeenCalledTimes(1);
+    expect(sparkle.mock.calls[0]?.slice(1)).toEqual([640, 300, true]);
+  });
+
+  it('does not sparkle on a wrong mix', () => {
+    start();
+    wrongMix();
+    expect(sparkle).not.toHaveBeenCalled();
+  });
+
+  it('passes reducedMotion false through when motion is on', () => {
+    h = createSceneHarness(RatioMixerGame, { init: { ...init, reducedMotion: false } });
+    h.create();
+    round1();
+    round2();
+    expect(sparkle.mock.calls[0]?.[3]).toBe(false);
   });
 });
