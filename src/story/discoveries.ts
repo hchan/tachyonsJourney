@@ -53,17 +53,6 @@ export const DISCOVERIES: readonly Discovery[] = [
     chapterIds: ['ch04-escape-into-the-vacuum'],
   },
   {
-    id: 'villard-gamma-rays',
-    year: 1900,
-    who: 'Paul Villard',
-    clue: 'He studied rays from radium and found a kind that passed through things that stopped the other rays he knew.',
-    learned:
-      'There is a very strong kind of light, now called gamma rays. Ernest Rutherford gave them that name in 1903. Fusion inside stars makes them too.',
-    tag: 'established',
-    factIds: ['ch03.fact.gamma'],
-    chapterIds: ['ch03-birth-of-gamma-ray'],
-  },
-  {
     id: 'leavitt-cepheids',
     year: 1912,
     who: 'Henrietta Leavitt',

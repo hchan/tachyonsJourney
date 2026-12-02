@@ -6,9 +6,9 @@ const allFacts = new Map(CHAPTERS.flatMap((c) => c.facts.map((f) => [f.id, c.id]
 const words = (s: string): number => s.trim().split(/\s+/).length;
 
 describe('DISCOVERIES', () => {
-  it('has 11 to 18 entries with unique ids', () => {
+  it('has 11 to 17 entries with unique ids', () => {
     expect(DISCOVERIES.length).toBeGreaterThanOrEqual(11);
-    expect(DISCOVERIES.length).toBeLessThanOrEqual(18);
+    expect(DISCOVERIES.length).toBeLessThanOrEqual(17);
     expect(new Set(DISCOVERIES.map((d) => d.id)).size).toBe(DISCOVERIES.length);
   });
 
@@ -48,16 +48,6 @@ describe('DISCOVERIES', () => {
         c,
       ).toBe(true);
     }
-  });
-
-  it('has a discovery of its own for ch03 (Villard, gamma rays)', () => {
-    const v = DISCOVERIES.find((d) => d.id === 'villard-gamma-rays');
-    expect(v?.year).toBe(1900);
-    expect(v?.tag).toBe('established');
-    expect(v?.factIds).toEqual(['ch03.fact.gamma']);
-    expect(v?.chapterIds).toEqual(['ch03-birth-of-gamma-ray']);
-    expect(v?.learned).toContain('Rutherford');
-    expect(v?.learned).toContain('1903');
   });
 
   it('links Romer to light speed and Eddington to star fusion', () => {
@@ -107,7 +97,6 @@ describe('DISCOVERIES', () => {
       'Riess',
       'LIGO',
       'Ingenhousz',
-      'Villard',
       'Patterson',
       'Alvarez',
       'Mayor',
