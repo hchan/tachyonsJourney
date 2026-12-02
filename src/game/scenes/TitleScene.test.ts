@@ -270,6 +270,13 @@ function setup(initial: unknown, erased = true) {
 }
 
 describe('title save controls', () => {
+  it('Continue names the saved chapter; an unknown id keeps the bare label', () => {
+    const at5 = { ...mid, chapterId: 'ch05-goldilocks-zone' };
+    expect(setup(at5).labels()[0]).toBe('Continue: Chapter 5, The Goldilocks Zone');
+    expect(setup({ ...mid, chapterId: 'no-such-chapter' }).labels()[0]).toBe('Continue');
+    expect(setup(mid).labels()[0]).toBe('Continue');
+  });
+
   it('orders buttons per save state', () => {
     expect(setup(fresh).labels()).toEqual([
       'New game',
