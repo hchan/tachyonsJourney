@@ -699,3 +699,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Zone game's steer, strength and shoot buttons now tell screen readers which keys control them. (T-0995)
 - A new test checks every manifest asset file exists under public/ and that asset keys and paths are unique. (T-0997)
 - In the Timing ring, the first mistimed tap of each try is a free warm-up that only shows the hint. (T-0992)
+- The Platformer's on-screen buttons now tell screen readers which keys do the same job (arrows or A/D to move, Space, Up or W to jump). (T-0996)
