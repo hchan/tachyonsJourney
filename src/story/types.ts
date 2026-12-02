@@ -37,6 +37,9 @@ export type MiniGameFamily =
   | 'ratio-mixer'
   | 'follow-string'
   | 'spin-pair'
+  | 'merge-chain'
+  | 'line-match'
+  | 'layer-sort'
   | 'placeholder';
 
 /** The five endings. `phase-transition` is canonical (ch12). */
