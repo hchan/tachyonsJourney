@@ -13,7 +13,15 @@ Why: DOM overlays must sit on the picture (the canvas box), not on the window. L
   - The root is `pointer-events:none`; a child that needs clicks sets `pointer-events:auto`.
   - CSS variables `--ui-scale`, `--stage-w` and `--stage-h` are set on the root and on `<html>`.
   - On the game's `destroy` event the node, the listeners and the `<html>` variables are removed.
-  - It can be called before or after scenes start. It is not called by `main.ts` yet; consumers call it.
+  - It can be called before or after scenes start. `src/main.ts` calls it for the sound captions and the win moment; the story, ending, result and wormhole scenes call it too.
+
+## Text size
+
+- The player picks `textSize` in Settings: `normal`, `large` or `huge` (`TextSize` in `src/story/types.ts`).
+- `TEXT_SCALE` in `src/core/settings.ts` maps them to 1, 1.25 and 1.5. `textScale(size)` returns the factor.
+- `applySettings` (`src/game/ui/applySettings.ts`) sets the `<html>` element's `font-size` to that percentage (100%, 125% or 150%) and writes `data-text-size` on it.
+- `createShell` (`src/game/shell.ts`) calls `applySettings` at start, on every settings change and on an OS reduced-motion change.
+- Because `rem` is relative to the root font size, `HIT_CSS` and `uiFont(rem)` grow with Text size as well as with `--ui-scale`.
 
 ## Usage
 
