@@ -37,17 +37,13 @@ describe('COSMIC_EVENTS', () => {
       'ch02-lost-and-alone',
     );
   });
-  it('links Milky Way and Moon events only to chapters whose text mentions them', () => {
-    const topics: Record<string, RegExp> = { 'milky-way': /galax/i, 'moon-forms': /moon/i };
-    for (const [id, re] of Object.entries(topics)) {
-      const chapterId = COSMIC_EVENTS.find((e) => e.id === id)?.chapterId;
-      // ch04 text never mentions galaxies and ch07 text never mentions the Moon (T-0546),
-      // so both stay unlinked. Linking later is fine once the chapter text covers the topic.
-      if (!chapterId) continue;
-      const text = JSON.stringify(chapterById(chapterId));
-      expect(text).toMatch(re);
-    }
-    expect(JSON.stringify(chapterById('ch04-escape-into-the-vacuum')?.beats)).not.toMatch(/galax/i);
+  it('links the Milky Way event to ch07 and only where the text mentions it', () => {
+    const e = COSMIC_EVENTS.find((x) => x.id === 'milky-way');
+    expect(e?.chapterId).toBe('ch07-a-planet-called-earth');
+    expect(JSON.stringify(chapterById('ch07-a-planet-called-earth'))).toMatch(/Milky Way/);
+    const moon = COSMIC_EVENTS.find((x) => x.id === 'moon-forms');
+    expect(moon?.chapterId).toBeUndefined();
+    // ch07 text never mentions the Moon (T-0546), so moon-forms stays unlinked.
     expect(JSON.stringify(chapterById('ch07-a-planet-called-earth'))).not.toMatch(/moon/i);
   });
   it('lands the anchors on the right dates', () => {
