@@ -20,7 +20,14 @@ function fakeScene() {
     images.push(o as { destroyed: boolean });
     return o;
   };
+  const regHandlers = new Set<(p: unknown, v: unknown) => void>();
   const scene = {
+    registry: {
+      events: {
+        on: (_e: string, fn: (p: unknown, v: unknown) => void) => regHandlers.add(fn),
+        off: (_e: string, fn: (p: unknown, v: unknown) => void) => regHandlers.delete(fn),
+      },
+    },
     textures: { exists: () => true },
     make: {},
     add: { image },
@@ -51,6 +58,8 @@ function fakeScene() {
     timers,
     shutdown,
     listenerCount,
+    regHandlers,
+    emitReduced: (v: unknown): void => [...regHandlers].forEach((h) => h({}, v)),
   };
 }
 
@@ -95,5 +104,28 @@ describe('winSparkle', () => {
     for (const t of f.tweens) (t.config.onComplete as () => void)();
     expect(f.images.every((i) => i.destroyed)).toBe(true);
     expect(f.listenerCount()).toBe(0);
+  });
+
+  it('a live reduced-motion change to true removes all sparks at once', () => {
+    const f = fakeScene();
+    winSparkle(f.scene, 0, 0, false);
+    f.emitReduced(true);
+    expect(f.images.every((i) => i.destroyed)).toBe(true);
+    expect(f.tweens.every((t) => t.removed)).toBe(true);
+    expect(f.regHandlers.size).toBe(0);
+  });
+
+  it('a false value changes nothing', () => {
+    const f = fakeScene();
+    winSparkle(f.scene, 0, 0, false);
+    f.emitReduced(false);
+    expect(f.images.some((i) => i.destroyed)).toBe(false);
+    expect(f.regHandlers.size).toBe(1);
+  });
+
+  it('destroy() leaves no registry listener', () => {
+    const f = fakeScene();
+    winSparkle(f.scene, 0, 0, false).destroy();
+    expect(f.regHandlers.size).toBe(0);
   });
 });
