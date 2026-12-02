@@ -1,0 +1,329 @@
+import Phaser from 'phaser';
+import {
+  hintFor,
+  judgeOrder,
+  makeRound,
+  MAX_VISIBLE_NM,
+  MIN_VISIBLE_NM,
+  type Marker,
+  type RedshiftGalaxy,
+} from '../../../core/redshift';
+import { HIT_CSS, uiFont } from '../../../core/uiScale';
+import { tagLabel } from '../../ui/FactCardView';
+import { MiniGameScene } from '../MiniGameScene';
+
+/** Not in keys.ts or minigameMap.ts on purpose: wiring waits for T-0087 (owner approves ch10). */
+export const REDSHIFT_SCENE_KEY = 'minigame-redshift';
+
+const WIDTH = 1280;
+const HEIGHT = 720;
+const CARD_W = 260;
+const CARD_GAP = 20;
+const CARD_Y = 250;
+const STRIP_H = 24;
+const STRIP_Y = CARD_Y + 120;
+
+/** Shapes as text, so the marker is readable and never only a colour. */
+const GLYPH: Record<Marker, string> = { circle: '●', square: '■', triangle: '▲', diamond: '◆' };
+
+// Draft for owner: all copy below is placeholder text.
+const INTRO =
+  'Light from each galaxy has a bright line made by hydrogen. Space stretching moves the line towards red. Put the nearest galaxy first and the furthest last, then press Check.';
+const CAPTION =
+  'Each strip runs from violet (about 380 nanometres, nm) on the left to red (about 700 nanometres) on the right. The strip only shows where a line sits: the order of the cards is what you are sorting.';
+/** The win line states an established fact (content-science rule), so it carries that tag. */
+const WIN_FACT = 'A line that has moved further towards red usually means a galaxy further away.';
+const COPY = {
+  mapKeys: 'Arrow keys move the chosen card. Enter checks.',
+  right: `Yes! ${WIN_FACT} (${tagLabel('established').toLowerCase()} science)`,
+  miss: 'Not quite, and that is fine. Try again when you are ready.',
+} as const;
+
+/** Index of the slot under a pointer x (px inside the row), clamped to the row. */
+export function slotAtX(x: number, count: number): number {
+  const slot = Math.floor((x - rowLeft(count)) / (CARD_W + CARD_GAP));
+  return Math.max(0, Math.min(count - 1, slot));
+}
+
+const rowLeft = (count: number): number => (WIDTH - (count * CARD_W + (count - 1) * CARD_GAP)) / 2;
+
+/** Returns a new array with the item at `from` moved to `to` (others shift). Out of range: same order. */
+export function moveCard<T>(order: readonly T[], from: number, to: number): T[] {
+  if (from < 0 || from >= order.length || to < 0 || to >= order.length) return [...order];
+  const next = [...order];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item!);
+  return next;
+}
+
+/**
+ * Prototype of the Redshift Ruler (not wired). Galaxy cards are DOM buttons: drag one, or pick it
+ * and press Left or Right, to put the nearest galaxy first. Each card shows a shape, the observed
+ * line in nanometres and a position strip, so colour is never the only cue. A wrong order is a
+ * kind miss with a hint; nobody loses for good.
+ */
+export class RedshiftGame extends MiniGameScene {
+  private order: RedshiftGalaxy[] = [];
+  private initial: RedshiftGalaxy[] = [];
+  private selected = 0;
+  private awaitingRetry = false;
+  private dragFrom = -1;
+  /** Set after a real drag so the click that follows it does not re-select the start card. */
+  private suppressClick = false;
+  private gfx: Phaser.GameObjects.Graphics | null = null;
+  private status: HTMLElement | null = null;
+  private row: HTMLElement | null = null;
+  private cards: HTMLButtonElement[] = [];
+  private controls: HTMLButtonElement[] = [];
+
+  constructor() {
+    super(REDSHIFT_SCENE_KEY);
+  }
+
+  protected build(): void {
+    this.selected = 0;
+    this.awaitingRetry = false;
+    this.dragFrom = -1;
+    this.suppressClick = false;
+    this.newRound();
+    this.gfx = this.add.graphics();
+    this.buildDom();
+    this.bindInput();
+    this.onTeardown(() => {
+      if (this.gfx?.scene) this.gfx.destroy();
+      this.gfx = null;
+      this.status = this.row = null;
+      this.cards = [];
+      this.controls = [];
+    });
+    this.say(INTRO);
+    this.refresh();
+  }
+
+  /** A 3-card round when gentle, 4 otherwise; never starts already solved. */
+  private newRound(): void {
+    const round = makeRound(this.miniInit.seed, this.miniInit.difficulty === 'gentle' ? 3 : 4);
+    this.initial = judgeOrder(round).ok ? [...round].reverse() : round;
+    this.order = [...this.initial];
+  }
+
+  protected resetAttempt(): void {
+    this.awaitingRetry = false;
+    this.dragFrom = -1;
+    this.suppressClick = false;
+    // "Try it easier" means fewer cards: rebuild the round and the card buttons.
+    const want = this.miniInit.difficulty === 'gentle' ? 3 : 4;
+    if (this.order.length !== want) {
+      this.newRound();
+      this.buildCards();
+    }
+    this.order = [...this.initial];
+    this.selected = 0;
+    this.setEnabled(true);
+    this.say(INTRO);
+    this.refresh();
+    this.cards[0]?.focus();
+  }
+
+  // --- play ---------------------------------------------------------------------------------
+
+  private canPlay(): boolean {
+    return !this.isFinished && !this.awaitingRetry;
+  }
+
+  private select(i: number): void {
+    if (this.suppressClick) {
+      this.suppressClick = false;
+      return;
+    }
+    if (!this.canPlay()) return;
+    this.selected = i;
+    this.refresh();
+  }
+
+  private moveSelected(by: number): void {
+    if (!this.canPlay()) return;
+    const to = this.selected + by;
+    if (to < 0 || to >= this.order.length) return;
+    this.order = moveCard(this.order, this.selected, to);
+    this.selected = to;
+    this.refresh();
+    this.cards[to]?.focus();
+  }
+
+  private check(): void {
+    if (!this.canPlay()) return;
+    if (judgeOrder(this.order).ok) {
+      this.say(COPY.right);
+      this.setEnabled(false);
+      this.win();
+      return;
+    }
+    this.awaitingRetry = true;
+    this.setEnabled(false);
+    this.say(`${COPY.miss} ${hintFor(this.order)}`);
+    this.missed();
+  }
+
+  // --- drawing and DOM ----------------------------------------------------------------------
+
+  private refresh(): void {
+    this.order.forEach((g, i) => {
+      const b = this.cards[i];
+      if (!b) return;
+      b.setAttribute('data-card', String(g.id));
+      b.setAttribute('aria-pressed', String(i === this.selected));
+      b.setAttribute('aria-label', this.cardLabel(g, i));
+      const text = b.firstElementChild;
+      if (text) text.textContent = this.cardText(g, i === this.selected);
+      b.style.border = i === this.selected ? '4px solid #fff' : '2px solid #888';
+    });
+    this.draw();
+  }
+
+  private cardText(g: RedshiftGalaxy, chosen: boolean): string {
+    return `${chosen ? 'Chosen\n' : ''}${GLYPH[g.marker]} ${g.marker}\nLine at ${g.observedNm.toFixed(1)} nm`;
+  }
+
+  private cardLabel(g: RedshiftGalaxy, i: number): string {
+    return `Position ${i + 1} of ${this.order.length}: ${g.marker} galaxy, line at ${g.observedNm.toFixed(1)} nanometres`;
+  }
+
+  /** Per card: a dark strip for the visible spectrum with one bright tick at the observed line. */
+  private draw(): void {
+    const g = this.gfx;
+    if (!g) return;
+    g.clear();
+    const n = this.order.length;
+    const left = rowLeft(n);
+    this.order.forEach((gal, i) => {
+      const x = left + i * (CARD_W + CARD_GAP) + 10;
+      const w = CARD_W - 20;
+      g.fillStyle(0x202020, 1);
+      g.fillRect(x, STRIP_Y, w, STRIP_H);
+      const f = (gal.observedNm - MIN_VISIBLE_NM) / (MAX_VISIBLE_NM - MIN_VISIBLE_NM);
+      g.lineStyle(4, 0xffffff, 1);
+      g.lineBetween(x + f * w, STRIP_Y, x + f * w, STRIP_Y + STRIP_H);
+    });
+  }
+
+  private setEnabled(on: boolean): void {
+    for (const b of [...this.cards, ...this.controls]) b.disabled = !on;
+  }
+
+  private say(text: string): void {
+    if (this.status) this.status.textContent = text;
+  }
+
+  private makeButton(label: string, css: string, fn: () => void): HTMLButtonElement {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = `font:inherit;margin:4px;padding:10px 16px;min-width:${HIT_CSS};min-height:${HIT_CSS};pointer-events:auto;${css}`;
+    b.addEventListener('click', fn);
+    return b;
+  }
+
+  private buildDom(): void {
+    const root = document.createElement('div');
+    root.setAttribute('data-redshift-ui', '');
+    root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:${uiFont(1.1)} sans-serif;pointer-events:none;`;
+
+    const row = document.createElement('div');
+    row.setAttribute('data-redshift-row', '');
+    row.style.cssText = `position:absolute;left:0;right:0;top:${(CARD_Y / HEIGHT) * 100}%;height:${(100 / HEIGHT) * 100}%;`;
+    this.row = row;
+    this.buildCards();
+    root.append(row);
+
+    const caption = document.createElement('p');
+    caption.style.cssText = `position:absolute;left:0;right:0;top:${((STRIP_Y + STRIP_H + 12) / HEIGHT) * 100}%;margin:0;text-align:center;`;
+    caption.textContent = CAPTION;
+    root.append(caption);
+
+    const controls = document.createElement('div');
+    controls.style.cssText = `position:absolute;left:0;right:0;bottom:12px;text-align:center;`;
+    this.status = document.createElement('p');
+    this.status.setAttribute('data-redshift-status', '');
+    this.status.setAttribute('aria-live', 'polite');
+    this.status.style.cssText = `margin:0 auto 8px;max-width:720px;`;
+    const hintKeys = document.createElement('p');
+    hintKeys.style.cssText = 'margin:0 auto 8px;';
+    hintKeys.textContent = COPY.mapKeys;
+    const left = this.makeButton('Move left', '', () => this.moveSelected(-1));
+    const right = this.makeButton('Move right', '', () => this.moveSelected(1));
+    const check = this.makeButton('Check', '', () => this.check());
+    this.controls = [left, right, check];
+    controls.append(this.status, hintKeys, left, right, check);
+    root.append(controls);
+    this.mountOverlay(root);
+  }
+
+  /** (Re)creates one card button per galaxy in the row. */
+  private buildCards(): void {
+    const row = this.row;
+    if (!row) return;
+    for (const old of this.cards) old.remove();
+    this.cards = [];
+    const n = this.order.length;
+    for (let i = 0; i < n; i++) {
+      const b = this.makeButton(
+        '',
+        `position:absolute;left:${((rowLeft(n) + i * (CARD_W + CARD_GAP)) / WIDTH) * 100}%;width:${(CARD_W / WIDTH) * 100}%;height:100%;background:#303030;color:#fff;touch-action:none;margin:0;`,
+        () => this.select(i),
+      );
+      const text = document.createElement('span');
+      text.style.cssText = 'white-space:pre-line;pointer-events:none;';
+      b.append(text);
+      b.addEventListener('pointerdown', (ev) => {
+        // A fresh press clears any click flag a drag left behind.
+        this.suppressClick = false;
+        this.dragFrom = this.canPlay() ? i : -1;
+        // Keep the release on this card even if the pointer leaves it.
+        if (ev) b.setPointerCapture?.((ev as PointerEvent).pointerId);
+      });
+      b.addEventListener('pointerup', (ev) => this.drop(ev as PointerEvent));
+      b.addEventListener('pointercancel', () => {
+        this.dragFrom = -1;
+      });
+      this.cards.push(b);
+      row.append(b);
+    }
+  }
+
+  /** Pointer drop: move the dragged card to the slot under the pointer. */
+  private drop(ev: PointerEvent): void {
+    const from = this.dragFrom;
+    this.dragFrom = -1;
+    if (from < 0 || !this.canPlay() || !this.row) return;
+    const r = this.row.getBoundingClientRect();
+    // Released above or below the row: a cancelled drag, nothing moves.
+    if (ev.clientY < r.top || ev.clientY > r.top + r.height) return;
+    const x = ((ev.clientX - r.left) / (r.width || 1)) * WIDTH;
+    const to = slotAtX(x, this.order.length);
+    if (to === from) return; // a tap: the click that follows selects the card
+    this.suppressClick = true;
+    this.order = moveCard(this.order, from, to);
+    this.selected = to;
+    this.refresh();
+  }
+
+  private bindInput(): void {
+    const kb = this.input.keyboard;
+    const onEnter = (ev?: KeyboardEvent): void => {
+      // Enter on a focused button is that button's own click.
+      if (ev?.target && [...this.cards, ...this.controls].includes(ev.target as HTMLButtonElement))
+        return;
+      this.check();
+    };
+    const handlers: [string, (ev?: KeyboardEvent) => void][] = [
+      ['keydown-LEFT', () => this.moveSelected(-1)],
+      ['keydown-RIGHT', () => this.moveSelected(1)],
+      ['keydown-ENTER', onEnter],
+    ];
+    for (const [ev, fn] of handlers) kb?.on(ev, fn);
+    this.onTeardown(() => {
+      for (const [ev, fn] of handlers) kb?.off(ev, fn);
+    });
+  }
+}

@@ -1,0 +1,242 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
+import type { FakeEmitter, FakeNode } from '../testing/sceneHarness';
+
+vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
+
+const { createSceneHarness } = await import('../testing/sceneHarness');
+const { RedshiftGame, moveCard, slotAtX } = await import('./RedshiftGame');
+const { judgeOrder } = await import('../../../core/redshift');
+
+const spec: MiniGameSpec = {
+  id: 'ch10.redshift',
+  // Placeholder family: ch10 has no approved game yet, so no family is final.
+  family: 'layer-sort',
+  mission: 'Order the galaxies',
+  howToPlay: 'Move the cards',
+  hint: 'Redder means further',
+};
+const mk = (over: Partial<MiniGameInit> = {}): MiniGameInit =>
+  ({
+    chapterId: 'ch10',
+    spec,
+    difficulty: 'normal',
+    reducedMotion: false,
+    seed: 3,
+    ...over,
+  }) as MiniGameInit;
+
+let h: ReturnType<typeof createSceneHarness<InstanceType<typeof RedshiftGame>>> | undefined;
+afterEach(() => {
+  h?.restore();
+  h = undefined;
+});
+
+interface Priv {
+  order: { id: number; distanceMpc: number }[];
+  selected: number;
+  input: { keyboard: FakeEmitter };
+}
+const priv = (): Priv => h?.scene as unknown as Priv;
+function start(init: MiniGameInit = mk()): NonNullable<typeof h> {
+  h = createSceneHarness(RedshiftGame, { init });
+  h.create();
+  return h;
+}
+const emit = (ev: string): void => void priv().input.keyboard.emit(ev);
+const all = (): FakeNode[] =>
+  (globalThis as unknown as { document: { body: FakeNode } }).document.body.all();
+const cards = (): FakeNode[] => all().filter((n) => n.attrs['data-card'] !== undefined);
+const dists = (): number[] => priv().order.map((g) => g.distanceMpc);
+
+/** Solves with the keys: pick any card that sits after a further one and move it left. */
+function solveByKeys(): void {
+  for (let pass = 0; pass < 6; pass++) {
+    for (let i = 1; i < priv().order.length; i++) {
+      if (dists()[i]! < dists()[i - 1]!) {
+        h!.click(cards()[i]);
+        emit('keydown-LEFT');
+      }
+    }
+  }
+}
+
+/** Fires a pointer event on a card. The fake row is 800 wide and 600 tall, at 0,0. */
+function pointer(card: FakeNode | undefined, type: string, clientX = 0, clientY = 100): void {
+  for (const fn of card?.listeners[type] ?? []) fn({ pointerId: 1, clientX, clientY });
+}
+/** clientX at the middle of a slot (4 cards: row starts at 70 of 1280, slots are 280 wide). */
+const slotX = (slot: number): number => ((70 + 280 * slot + 140) / 1280) * 800;
+const drag = (from: number, to: number, clientY = 100): void => {
+  pointer(cards()[from], 'pointerdown', slotX(from));
+  pointer(cards()[from], 'pointerup', slotX(to), clientY);
+};
+const ids = (): number[] => priv().order.map((g) => g.id);
+const disabled = (n: FakeNode | undefined): boolean =>
+  (n as unknown as { disabled?: boolean }).disabled === true;
+const chosenCount = (): number => all().filter((n) => n.textContent.startsWith('Chosen')).length;
+
+describe('RedshiftGame', () => {
+  it('starts unsolved, with one card per galaxy', () => {
+    start();
+    expect(priv().order).toHaveLength(4);
+    expect(judgeOrder(priv().order as never).ok).toBe(false);
+  });
+
+  it('arrow keys move the chosen card', () => {
+    start();
+    const first = priv().order[0]!.id;
+    emit('keydown-RIGHT');
+    expect(priv().order[1]!.id).toBe(first);
+    expect(priv().selected).toBe(1);
+    emit('keydown-LEFT');
+    expect(priv().order[0]!.id).toBe(first);
+    emit('keydown-LEFT'); // already first: no change
+    expect(priv().order[0]!.id).toBe(first);
+  });
+
+  it('a wrong order calls missed() and offers Skip after 2 misses', () => {
+    start();
+    emit('keydown-ENTER');
+    expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(1);
+    expect(h!.results).toHaveLength(0);
+    expect(h!.panelButton('Try again')?.hidden).toBe(false);
+    h!.click(h!.panelButton('Try again'));
+    emit('keydown-ENTER');
+    expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(2);
+    expect(h!.panelButton('Skip for now')?.hidden).toBe(false);
+    const status = all().find((n) => n.attrs['data-redshift-status'] !== undefined)!;
+    expect(status.textContent).toMatch(/not quite/i);
+  });
+
+  it('the right order completes once', () => {
+    start();
+    solveByKeys();
+    expect(dists()).toEqual([...dists()].sort((a, b) => a - b));
+    emit('keydown-ENTER');
+    expect(h!.results).toHaveLength(1);
+    expect(h!.results[0]).toMatchObject({ outcome: 'won', failedAttempts: 0 });
+    emit('keydown-ENTER');
+    expect(h!.results).toHaveLength(1);
+  });
+
+  it('cards carry a shape and a nanometre value as text, not only colour', () => {
+    start();
+    const texts = all().flatMap((n) => [n.textContent, n.attrs['aria-label'] ?? '']);
+    expect(texts.some((t) => /nm/.test(t) && /circle|square|triangle|diamond/.test(t))).toBe(true);
+  });
+
+  it('moveCard and slotAtX are pure helpers', () => {
+    expect(moveCard([1, 2, 3], 0, 2)).toEqual([2, 3, 1]);
+    expect(moveCard([1, 2, 3], 0, 5)).toEqual([1, 2, 3]);
+    expect(slotAtX(-50, 4)).toBe(0);
+    expect(slotAtX(5000, 4)).toBe(3);
+  });
+
+  it('leaves no DOM, listeners, timers or tweens after shutdown', () => {
+    start();
+    emit('keydown-RIGHT');
+    emit('keydown-ENTER');
+    h!.shutdown();
+    expect(h!.liveDomNodes()).toBe(0);
+    expect(h!.sceneListeners()).toBe(0);
+    expect(priv().input.keyboard.listenerCount()).toBe(0);
+    expect(h!.windowListeners()).toBe(0);
+    expect(h!.timers.every((t) => t.removed)).toBe(true);
+    expect(h!.tweens.every((t) => t.removed)).toBe(true);
+  });
+
+  it('dragging a card to a slot reorders, and the click after it does not re-select the start card', () => {
+    start();
+    const before = ids();
+    drag(0, 3);
+    expect(ids()).toEqual([before[1], before[2], before[3], before[0]]);
+    expect(priv().selected).toBe(3);
+    h!.click(cards()[0]); // the click a touch drag still fires on the start card
+    expect(priv().selected).toBe(3);
+    h!.click(cards()[1]); // the next real click works
+    expect(priv().selected).toBe(1);
+  });
+
+  it('a tap (press and release on one card) selects it', () => {
+    start();
+    const before = ids();
+    drag(2, 2);
+    h!.click(cards()[2]);
+    expect(ids()).toEqual(before);
+    expect(priv().selected).toBe(2);
+  });
+
+  it('pointercancel and a release outside the row clear the drag', () => {
+    start();
+    const before = ids();
+    pointer(cards()[0], 'pointerdown', slotX(0));
+    pointer(cards()[0], 'pointercancel');
+    pointer(cards()[0], 'pointerup', slotX(3));
+    expect(ids()).toEqual(before);
+    drag(0, 3, -50); // released above the row
+    expect(ids()).toEqual(before);
+    // and the flag did not leak: a click right after still selects
+    h!.click(cards()[1]);
+    expect(priv().selected).toBe(1);
+  });
+
+  it('the chosen card has a text cue as well as the border', () => {
+    start();
+    expect(chosenCount()).toBe(1);
+    h!.click(cards()[2]);
+    expect(chosenCount()).toBe(1);
+    expect(cards()[2]!.firstElementChild?.textContent.startsWith('Chosen')).toBe(true);
+  });
+
+  it('cards are disabled while the attempt panel shows; Retry restores the order and re-enables', () => {
+    start();
+    const before = ids();
+    emit('keydown-RIGHT');
+    expect(ids()).not.toEqual(before);
+    emit('keydown-ENTER');
+    expect(cards().every(disabled)).toBe(true);
+    emit('keydown-RIGHT'); // ignored while the panel is up
+    h!.click(h!.panelButton('Try again'));
+    expect(ids()).toEqual(before);
+    expect(priv().selected).toBe(0);
+    expect(cards().some(disabled)).toBe(false);
+    expect(['Move left', 'Move right', 'Check'].some((l) => disabled(h!.panelButton(l)))).toBe(
+      false,
+    );
+  });
+
+  it('Skip reports skipped after 2 misses', () => {
+    start();
+    emit('keydown-ENTER');
+    h!.click(h!.panelButton('Try again'));
+    emit('keydown-ENTER');
+    h!.click(h!.panelButton('Skip for now'));
+    expect(h!.results).toHaveLength(1);
+    expect(h!.results[0]).toMatchObject({ outcome: 'skipped', failedAttempts: 2 });
+  });
+
+  it('"Try it easier" rebuilds a 3-card round', () => {
+    start();
+    expect(cards()).toHaveLength(4);
+    emit('keydown-ENTER');
+    h!.click(h!.panelButton('Try it easier'));
+    expect(priv().order).toHaveLength(3);
+    expect(cards()).toHaveLength(3);
+    expect(cards().some(disabled)).toBe(false);
+    solveByKeys();
+    emit('keydown-ENTER');
+    expect(h!.results[0]).toMatchObject({ outcome: 'won' });
+    h!.shutdown();
+    expect(h!.liveDomNodes()).toBe(0);
+  });
+
+  it('the win line carries the established tag', () => {
+    start();
+    solveByKeys();
+    emit('keydown-ENTER');
+    const status = all().find((n) => n.attrs['data-redshift-status'] !== undefined)!;
+    expect(status.textContent).toMatch(/usually means a galaxy further away/);
+    expect(status.textContent).toMatch(/established science/);
+  });
+});

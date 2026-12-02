@@ -518,3 +518,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The mini-games doc now describes the built bonus flow (Title, Explore, BonusGamesPanel, playBonus, back to Explore). (T-0738)
 - The String game now shows "<friend>: <line>" when a bead with a friend memory is reached. (T-0739)
 - Chapter 12 string notes now have pure, rising pentatonic sound recipes with harmonics and a reduced-motion variant. (T-0740)
+- The prototype Redshift Ruler now rebuilds a 3-card round on "Try it easier", ignores the stray click after a drag, marks the chosen card in text and explains the line and the strip in clearer words. (T-0712)
