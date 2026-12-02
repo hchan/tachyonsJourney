@@ -534,3 +534,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The title screen and pause menu load the Settings and Chapter select panels only when opened, so the game starts a little faster. (T-0762)
 - The cross-game mini-game contract now also checks RedshiftGame and fails if a built game is neither mapped nor listed. (T-0773)
 - The panel accessibility test now covers the Pause menu and the Confirm dialog, and records two known gaps in the contract. (T-0774)
+- The game design doc now describes the Explore menu and bonus games panel that exist, with links to the code. (T-0775)
