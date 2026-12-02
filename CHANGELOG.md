@@ -500,3 +500,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Finishing a bonus mini-game now returns to the Title through the normal exit path, so the flow event fires once and the chapter is announced again on the next play. (T-0732)
 - The bonus games panel now says "Unlocks when you finish Chapter N", reads Play buttons as "Play <game>", and shows no empty list when there are no games. (T-0733)
 - The GPU art runner now works on a PC without pueue by starting the job detached under the same lane lock. (T-0735)
+- The ending screen now lists the other four endings in a collapsed panel, marking which you have found. (T-0682)

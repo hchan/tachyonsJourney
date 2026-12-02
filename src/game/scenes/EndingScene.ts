@@ -5,6 +5,8 @@ import type { EndingId } from '../../story/types';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { uiRootFor } from '../ui/uiRoot';
 import type { EndingsFoundList } from '../ui/EndingsFoundList';
+import type { EpilogueCards } from '../ui/EpilogueCards';
+import { epilogueCards } from '../../story/epilogueCards';
 import { DIRECTOR_REGISTRY_KEY } from './TitleScene';
 import { SceneKey } from './keys';
 
@@ -37,6 +39,8 @@ export interface EndingDom {
   readonly button: HTMLButtonElement;
   /** Where the lazily loaded found list goes. */
   readonly listSlot: HTMLElement;
+  /** Where the lazily loaded other-endings cards go, below the found list. */
+  readonly cardsSlot: HTMLElement;
   /** Polite status line (shown when there is no other ending to try). */
   readonly status: HTMLElement;
 }
@@ -94,6 +98,9 @@ export function buildEndingDom(
   const listSlot = doc.createElement('div');
   root.appendChild(listSlot);
 
+  const cardsSlot = doc.createElement('div');
+  root.appendChild(cardsSlot);
+
   const status = doc.createElement('p');
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
@@ -118,7 +125,7 @@ export function buildEndingDom(
   const button = mk(ENDING_TEXT.back, onBack);
   root.appendChild(actions);
 
-  return { root, tryButton, button, listSlot, status };
+  return { root, tryButton, button, listSlot, cardsSlot, status };
 }
 
 /** Shows the ending, the endings found so far, and the way on: try another or back to the title. */
@@ -127,6 +134,7 @@ export class EndingScene extends Phaser.Scene {
   private onBack?: () => void;
   private onTry?: () => void;
   private list?: EndingsFoundList;
+  private cards?: EpilogueCards;
   private runId = 0;
 
   constructor() {
@@ -165,6 +173,14 @@ export class EndingScene extends Phaser.Scene {
       .catch(() => {
         // The list is a bonus: without it the buttons still work.
       });
+    import('../ui/EpilogueCards')
+      .then((m) => {
+        if (run !== this.runId) return;
+        this.cards = new m.EpilogueCards(dom.cardsSlot, epilogueCards(ending.id, found));
+      })
+      .catch(() => {
+        // The cards are a bonus: without them the screen still works.
+      });
     dom.tryButton.focus();
   }
 
@@ -174,6 +190,8 @@ export class EndingScene extends Phaser.Scene {
     if (this.dom && this.onBack) this.dom.button.removeEventListener('click', this.onBack);
     this.list?.destroy();
     this.list = undefined;
+    this.cards?.destroy();
+    this.cards = undefined;
     this.dom?.root.remove();
     this.dom = undefined;
     this.onBack = undefined;
