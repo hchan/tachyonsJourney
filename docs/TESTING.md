@@ -34,6 +34,8 @@ A test placed anywhere else is silently skipped. Scratch output goes in `~/.scra
 
 `corepack pnpm docs:planned` (`tools/ci/docs-planned.ts`, part of `gate`) fails if a doc line says `(planned)` next to a ticket id whose ticket is done.
 
+`tools/ci/size-check.ts` (the `size` script in `gate`) holds provisional gzip budgets per chunk kind: entry, `story` (`src/story/**`, split out in `vite.config.ts` so story data does not inflate the entry, T-0552), phaser, three, three-extras and lazy.
+
 A line containing the word `planned` is exempt from checks 2 to 4. A short list of known broken paths in the test file is the only other exemption; it shrinks as the docs are fixed and never grows.
 
 ## QA key presses

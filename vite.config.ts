@@ -16,6 +16,8 @@ export default defineConfig({
             // second (T-0440 order), Rolldown pulled all of three, core included, into three-extras.
             { name: 'three', test: /node_modules[\\/]three[\\/](?!examples[\\/]jsm[\\/])/ },
             { name: 'three-extras', test: /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]/ },
+            // T-0552: story data in its own startup chunk, so it no longer inflates the entry chunk.
+            { name: 'story', test: /[\\/]src[\\/]story[\\/]/ },
           ],
         },
       },
