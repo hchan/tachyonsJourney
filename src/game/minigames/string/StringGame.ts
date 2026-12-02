@@ -11,6 +11,7 @@ import {
   type StringState,
 } from '../../../core/stringPath';
 import { MiniGameScene } from '../MiniGameScene';
+import { winSparkle } from '../winSparkle';
 import { beadCountText, beadLabel, beadText, memoryBeads, type MemoryBead } from './beads';
 
 export const STRING_SCENE_KEY = 'minigame-string';
@@ -146,6 +147,7 @@ export class StringGame extends MiniGameScene {
 
     if (isStringEnd(this.state)) {
       this.ended = true;
+      winSparkle(this, this.tachyonX(), this.tachyonY(), this.reduced);
       this.win();
     }
   }

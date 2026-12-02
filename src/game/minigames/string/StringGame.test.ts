@@ -6,6 +6,8 @@ vi.mock('../../../story/stringMemories', () => ({
   STRING_MEMORIES: { 'ch01-she-said-yes': { friend: 'Pip', line: 'We hummed together.' } },
 }));
 
+vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
+const { winSparkle } = await import('../winSparkle');
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { StringGame, stringY, TUG_PROMPT, TUG_LINES, TUG_SKIP_LABEL } = await import('./StringGame');
 const { stringNoteId } = await import('../../../core/audio/stringNotes');
@@ -25,6 +27,7 @@ let h: ReturnType<typeof createSceneHarness<InstanceType<typeof StringGame>>> | 
 afterEach(() => {
   h?.restore();
   h = undefined;
+  vi.mocked(winSparkle).mockClear();
 });
 
 function skipOpening(hh: NonNullable<typeof h>): void {
@@ -379,5 +382,15 @@ describe('StringGame opening tugs', () => {
     emit(h, 'keydown-SPACE');
     expect(h.cues).toHaveLength(2);
     expect(h.tweens).toHaveLength(0);
+  });
+
+  it.each([false, true])('sparkles once on win (reduced motion %s)', (reduced) => {
+    h = createSceneHarness(StringGame, { init: { ...init, reducedMotion: reduced } as MiniGameInit });
+    h.create();
+    skipOpening(h);
+    run(h, STRING_MAX_DURATION_MS + 2000);
+    expect(h.results).toHaveLength(1);
+    expect(winSparkle).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(winSparkle).mock.calls[0]?.[3]).toBe(reduced);
   });
 });
