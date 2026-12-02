@@ -146,7 +146,7 @@ describe('RatioMixerGame', () => {
     expect(STANDALONE_INIT.spec.howToPlay).toBe(spec?.howToPlay);
     expect(STANDALONE_INIT.spec.mission).toBe(spec?.mission);
     expect(spec?.howToPlay).toBe(
-      'Add 2 dark matter for every 5 dark energy: tap the buttons, or press M or N for matter and E or R for energy. Then tap Mix it, or press Enter.',
+      'Add 2 dark matter for every 5 dark energy, then tap Mix it. Keys: M or N for matter, E or R for energy, Enter to mix.',
     );
     expect(spec?.mission).toBe('Mix pull and push until the meter balances.');
   });
