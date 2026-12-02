@@ -9,7 +9,7 @@ vi.mock('../../../story/stringMemories', () => ({
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { StringGame, stringY, TUG_PROMPT, TUG_LINES, TUG_SKIP_LABEL } = await import('./StringGame');
 const { stringNoteId } = await import('../../../core/audio/stringNotes');
-const { memoryBeads, beadCountText, beadText } = await import('./beads');
+const { memoryBeads, beadCountText, beadText, beadLabel } = await import('./beads');
 const { STRING_MAX_DURATION_MS } = await import('../../../core/stringPath');
 
 const spec: MiniGameSpec = {
@@ -69,14 +69,60 @@ describe('StringGame', () => {
     h.create();
     skipOpening(h);
     const msg = (): string => (h?.scene as unknown as { msg: { textContent: string } }).msg.textContent;
-    const titles = memoryBeads().map(beadText);
+    const titles = memoryBeads().map((b, i) => {
+      const label = beadLabel(i);
+      return label ? `${label}. ${b.friend ? b.title : beadText(b)}` : beadText(b);
+    });
     const seen: string[] = [];
     for (let t = 0; t < STRING_MAX_DURATION_MS && h.results.length === 0; t += 50) {
       h.update(50);
       if (titles.includes(msg()) && seen[seen.length - 1] !== msg()) seen.push(msg());
     }
     expect(seen).toEqual(titles);
-    expect(seen[0]).toBe('Pip: We hummed together.');
+    expect(seen[0]).toBe('Pip, chapter 1. We hummed together.');
+  });
+
+  it('announces each bead label once per attempt, and again after resetAttempt', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    skipOpening(h);
+    const sc = h.scene as unknown as { msg: { textContent: string }; resetAttempt(): void };
+    const labels = memoryBeads().map((_, i) => beadLabel(i)).filter((l): l is string => l !== null);
+    expect(labels.length).toBeGreaterThan(0);
+    const run = (): string[] => {
+      const heard: string[] = [];
+      let last = '';
+      for (let t = 0; t < STRING_MAX_DURATION_MS && h!.results.length === 0; t += 50) {
+        h!.update(50);
+        const m = sc.msg.textContent;
+        if (m !== last) heard.push(m);
+        last = m;
+      }
+      return heard.filter((m) => labels.some((l) => m.startsWith(l)));
+    };
+    const first = run();
+    expect(first).toHaveLength(labels.length);
+    // A fresh scene replays the same announcements; resetAttempt clears the reached count.
+    h.restore();
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    skipOpening(h);
+    const sc2 = h.scene as unknown as { msg: { textContent: string }; resetAttempt(): void; reachedCount: number };
+    for (let t = 0; t < 4000; t += 50) h.update(50);
+    expect(sc2.reachedCount).toBeGreaterThan(0);
+    sc2.resetAttempt();
+    expect(sc2.reachedCount).toBe(0);
+    skipOpening(h);
+    expect(sc2.reachedCount).toBe(0);
+    for (let t = 0; t < 4000 && sc2.reachedCount === 0; t += 50) h.update(50);
+    expect(labels.some((l) => sc2.msg.textContent.startsWith(l))).toBe(true);
+  });
+
+  it('keeps exactly one aria-live region', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    const root = (h.scene as unknown as { msg: { parentElement: { querySelectorAll(s: string): ArrayLike<unknown> } } }).msg.parentElement;
+    expect(root.querySelectorAll('[aria-live]')).toHaveLength(1);
   });
 
   it('leaves no DOM, listeners or timers after shutdown, and restarts cleanly', () => {
