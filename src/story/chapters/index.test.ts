@@ -14,10 +14,8 @@ describe('chapter registry', () => {
     expect(CHAPTERS.map((c) => c.id)).toEqual([...CHAPTER_IDS]);
   });
 
-  it('keeps chapter 10 as a placeholder with the placeholder mini-game', () => {
-    const ch10 = chapterById('ch10-the-runaway-galaxies');
-    expect(ch10?.status).toBe('placeholder');
-    expect(ch10?.miniGame.family).toBe('placeholder');
+  it('keeps chapter 10 registered as the tenth chapter', () => {
+    expect(chapterById('ch10-the-runaway-galaxies')?.id).toBe('ch10-the-runaway-galaxies');
     expect(displayNumber('ch10-the-runaway-galaxies')).toBe(10);
   });
 

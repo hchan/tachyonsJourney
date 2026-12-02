@@ -12,9 +12,11 @@ describe('memoryBeads', () => {
     expect(beads.map((b) => b.title)).toEqual(expected.map((c) => c.title));
   });
 
-  it('excludes ch10 while it is a placeholder, and ch12 itself', () => {
-    const ids = memoryBeads().map((b) => b.chapterId);
-    expect(CHAPTERS.find((c) => c.id.startsWith('ch10'))?.status).toBe('placeholder');
+  it('excludes a placeholder chapter, and ch12 itself', () => {
+    const chapters = CHAPTERS.map((c) =>
+      c.id.startsWith('ch10') ? { ...c, status: 'placeholder' as const } : c,
+    );
+    const ids = memoryBeads(chapters).map((b) => b.chapterId);
     expect(ids.some((id) => id.startsWith('ch10'))).toBe(false);
     expect(ids).not.toContain(STRING_CHAPTER_ID);
     expect(ids[0]).toBe(CHAPTERS[0]?.id);
@@ -36,7 +38,11 @@ describe('memoryBeads', () => {
 
 describe('beadText', () => {
   it('prefixes the friend, and falls back to the title without one', () => {
-    expect(beadText({ chapterId: 'ch01-she-said-yes', title: 'A line', friend: 'Pip' })).toBe('Pip: A line');
-    expect(beadText({ chapterId: 'ch01-she-said-yes', title: 'Chapter title' })).toBe('Chapter title');
+    expect(beadText({ chapterId: 'ch01-she-said-yes', title: 'A line', friend: 'Pip' })).toBe(
+      'Pip: A line',
+    );
+    expect(beadText({ chapterId: 'ch01-she-said-yes', title: 'Chapter title' })).toBe(
+      'Chapter title',
+    );
   });
 });

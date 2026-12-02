@@ -33,10 +33,10 @@ describe('chapterSelect', () => {
     expect(choices.find((c) => c.id === playable[1]!.id)?.state).toBe('locked');
   });
 
-  it('chapter 10 placeholder is coming-soon, even when listed as completed', () => {
-    const save: SaveState = { ...finished(), completedChapters: CHAPTERS.map((c) => c.id) };
-    const ch10 = chapterChoices(CHAPTERS, save).find((c) => c.id === 'ch10-the-runaway-galaxies');
-    expect(ch10?.state).toBe('coming-soon');
+  it('a placeholder chapter is coming-soon, even when listed as completed', () => {
+    const ph: Chapter = { ...playable[0]!, status: 'placeholder' };
+    const save: SaveState = { ...finished(), completedChapters: [ph.id] };
+    expect(chapterChoices([ph], save)[0]?.state).toBe('coming-soon');
   });
 
   it('a chapter with no steps is coming-soon', () => {

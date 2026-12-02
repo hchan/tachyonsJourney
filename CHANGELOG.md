@@ -571,3 +571,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA play bot now gets past the chapter 1 spin mini-game instead of stalling there. (T-0809)
 - The ch10 redshift game now has its own mini-game family, redshift-sort, instead of borrowing layer-sort. (T-0813)
 - The Redshift Ruler mini-game is now a registered scene mapped to the ch10.redshift bonus id (still hidden until chapter 10 is written). (T-0814)
+- Chapter tests now use fixture placeholder chapters, so ch10 can become a draft without breaking them. (T-0815)

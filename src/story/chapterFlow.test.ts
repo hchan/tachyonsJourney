@@ -55,9 +55,10 @@ describe('chapter flow guards', () => {
     }
   });
 
-  it('ch10 stays a placeholder with no facts', () => {
-    const ch10 = CHAPTERS.find((c) => c.id === 'ch10-the-runaway-galaxies');
-    expect(ch10?.status).toBe('placeholder');
-    expect(ch10?.facts).toHaveLength(0);
+  it('a placeholder chapter has no facts', () => {
+    const fixture: Chapter = { ...CHAPTERS[0]!, status: 'placeholder', facts: [] };
+    for (const c of [fixture, ...CHAPTERS.filter((x) => x.status === 'placeholder')]) {
+      expect(c.facts, c.id).toHaveLength(0);
+    }
   });
 });
