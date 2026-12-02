@@ -554,3 +554,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A save that cannot be read is now copied to a backup key before a new save replaces it, so a corrupt byte or downgrade no longer erases progress for good. (T-0790)
 - Director tests now pin skipped mini-games, exit mid-replay, stale replay callbacks, pause before replay and an out-of-range saved step. (T-0791)
 - Every chapter's mini-game hints are now tested to be non-blank, different from the how-to-play text, carry a try-again cue and stay within 30 words. (T-0794)
+- A new test walks every story, facts and fate-choice step of every chapter with only Tab, Enter and Space, so a step that needs a mouse now fails the build. (T-0795)
