@@ -76,9 +76,9 @@ describe('judgeOrder', () => {
   });
   it('hint names the wrong pair without giving the answer away', () => {
     const swapped = [round[1]!, round[0]!, round[2]!, round[3]!];
-    expect(hintFor(swapped)).toMatch(/redder|further/i);
+    expect(hintFor(swapped)).toMatch(/redder line is usually further away/);
     expect(hintFor(round)).toBe(
-      'That looks right. The more a line has moved towards red, the further away the galaxy is.',
+      'That looks right. The more a line has moved towards red, the further away the galaxy usually is.',
     );
   });
 });

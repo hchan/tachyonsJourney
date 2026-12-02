@@ -83,8 +83,8 @@ export function judgeOrder(order: readonly RedshiftGalaxy[]): OrderJudgement {
 export function hintFor(order: readonly RedshiftGalaxy[]): string {
   const j = judgeOrder(order);
   if (j.ok)
-    return 'That looks right. The more a line has moved towards red, the further away the galaxy is.';
+    return 'That looks right. The more a line has moved towards red, the further away the galaxy usually is.';
   const a = order[j.firstWrong]!;
   const b = order[j.firstWrong + 1]!;
-  return `Look at the ${a.marker} and the ${b.marker}: the galaxy with the redder line is further away.`;
+  return `Look at the ${a.marker} and the ${b.marker}: the galaxy with the redder line is usually further away.`;
 }
