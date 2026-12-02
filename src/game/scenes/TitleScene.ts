@@ -11,7 +11,7 @@ import { getThreeHost, type ThreeHost } from '../../three/ThreeHost';
 import { PlanetStage } from '../../three/stages/PlanetStage';
 import { openChapterSelect } from '../ui/ChapterSelectPanel';
 import { openCreditsPanel } from '../ui/CreditsPanel';
-import { openFactBookPanel } from '../ui/FactBookPanel';
+import type { openFactBookPanel } from '../ui/FactBookPanel';
 import { creditsRows } from '../ui/creditsSource';
 import { openConfirm } from '../ui/ConfirmDialog';
 import { displayFontStack } from '../ui/fonts';
@@ -211,6 +211,7 @@ export const TITLE_TEXTS = {
   no: 'No',
   eraseFailed: 'Could not erase. Your browser blocked it.',
   exploreFailed: 'Could not open Explore. Please try again.',
+  factBookFailed: 'Could not open the Fact book. Please try again.',
 } as const;
 
 /** What the Title needs from the Director. Structural, so the scene never imports it. */
@@ -268,13 +269,52 @@ export function openExploreLazy(
   };
 }
 
+export interface FactBookLazyOptions {
+  groups: Parameters<typeof openFactBookPanel>[2]['groups'];
+  onClose(): void;
+  /** Called instead of `onClose` when the panel's code could not be loaded. */
+  onError?(): void;
+}
+
+/**
+ * Opens the Fact book. Its code is fetched with `import()` on the click, so it stays out of
+ * the entry chunk. Closing (or leaving the scene) before it arrives opens nothing.
+ */
+export function openFactBookLazy(
+  doc: Document,
+  host: HTMLElement,
+  opts: FactBookLazyOptions,
+): { close(): void } {
+  let handle: { close(): void } | null = null;
+  let cancelled = false;
+  import('../ui/FactBookPanel')
+    .then((m) => {
+      if (!cancelled)
+        handle = m.openFactBookPanel(doc, host, { groups: opts.groups, onClose: opts.onClose });
+    })
+    .catch(() => {
+      if (cancelled) return;
+      cancelled = true;
+      opts.onClose();
+      opts.onError?.();
+    });
+  return {
+    close() {
+      cancelled = true;
+      const h = handle;
+      handle = null;
+      h?.close();
+    },
+  };
+}
+
 /** Injected panel openers (the real ones by default). */
 export interface TitlePanels {
   confirm: typeof openConfirm;
   settings: typeof openSettingsPanel;
   chapters: typeof openChapterSelect;
   credits: typeof openCreditsPanel;
-  factBook: typeof openFactBookPanel;
+  factBook: typeof openFactBookLazy;
   explore: typeof openExploreLazy;
 }
 
@@ -305,7 +345,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
     settings: openSettingsPanel,
     chapters: openChapterSelect,
     credits: openCreditsPanel,
-    factBook: openFactBookPanel,
+    factBook: openFactBookLazy,
     explore: openExploreLazy,
   };
   let open: { close(): void } | null = null;
@@ -398,6 +438,9 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
           groups: factBook(CHAPTERS, d2.state),
           onClose: () => {
             open = null;
+          },
+          onError: () => {
+            dom.status.textContent = TITLE_TEXTS.factBookFailed;
           },
         });
       },

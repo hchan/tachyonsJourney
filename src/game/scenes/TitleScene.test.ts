@@ -13,6 +13,8 @@ vi.mock('../ui/ExplorePanel', () => {
   exploreMod.loaded += 1;
   return { openExplorePanel: exploreMod.open };
 });
+const factMod = vi.hoisted(() => ({ open: vi.fn() }));
+vi.mock('../ui/FactBookPanel', () => ({ openFactBookPanel: factMod.open }));
 vi.mock('../../three/ThreeHost', () => ({ getThreeHost: hostMock.getThreeHost }));
 vi.mock('../../three/stages/PlanetStage', () => ({
   PlanetStage: class {
@@ -35,6 +37,7 @@ const {
   createTitleController,
   PREVIEW_LABEL_TEXT,
   openExploreLazy,
+  openFactBookLazy,
 } = await import('./TitleScene');
 
 class FakeEl {
@@ -409,6 +412,24 @@ describe('title save controls', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(exploreMod.open).toHaveBeenCalledOnce();
     live.close();
+    live.close();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('opens the Fact book through a lazy import, and a close before it arrives opens nothing', async () => {
+    factMod.open.mockClear();
+    const onClose = vi.fn();
+    const host = new FakeEl('div') as never;
+    const early = openFactBookLazy(fakeDoc, host, { groups: [], onClose });
+    expect(factMod.open).not.toHaveBeenCalled();
+    early.close();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(factMod.open).not.toHaveBeenCalled();
+    const close = vi.fn();
+    factMod.open.mockReturnValueOnce({ root: {}, close });
+    const live = openFactBookLazy(fakeDoc, host, { groups: [], onClose });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(factMod.open).toHaveBeenCalledOnce();
     live.close();
     expect(close).toHaveBeenCalledOnce();
   });
