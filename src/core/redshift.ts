@@ -17,8 +17,8 @@ export const ORDER_TOLERANCE_MPC = 5;
 const MIN_DISTANCE_MPC = 40;
 const MAX_DISTANCE_MPC = 280;
 
-export type Marker = 'circle' | 'square' | 'triangle' | 'diamond';
-export const MARKERS: readonly Marker[] = ['circle', 'square', 'triangle', 'diamond'];
+export type Marker = 'circle' | 'square' | 'triangle' | 'diamond' | 'star';
+export const MARKERS: readonly Marker[] = ['circle', 'square', 'triangle', 'diamond', 'star'];
 
 export interface RedshiftGalaxy {
   readonly id: number;
@@ -33,9 +33,9 @@ export function shiftNm(restNm: number, z: number): number {
   return restNm * (1 + z);
 }
 
-/** A round of 3 or 4 galaxies in shuffled order. Same seed, same round. */
+/** A round of 3, 4 or 5 galaxies in shuffled order. Same seed, same round. */
 export function makeRound(seed: number, count: number): RedshiftGalaxy[] {
-  const n = count >= 4 ? 4 : 3;
+  const n = count >= 5 ? 5 : count >= 4 ? 4 : 3;
   const rng = mulberry32(seed);
   const rests = LINE_REFERENCES.hydrogen.map((l) => l.refNm);
   // One line per round, so a redder observed line always means further away.

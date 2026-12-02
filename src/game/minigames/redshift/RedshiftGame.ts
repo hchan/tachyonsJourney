@@ -10,19 +10,27 @@ import {
 } from '../../../core/redshift';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { tagLabel } from '../../ui/FactCardView';
+import { winSparkle } from '../winSparkle';
 import { SceneKey } from '../../scenes/keys';
 import { MiniGameScene } from '../MiniGameScene';
 
 const WIDTH = 1280;
 const HEIGHT = 720;
-const CARD_W = 260;
+/** Card width: five cards are a little narrower so the row fits the stage. */
+const cardW = (count: number): number => (count >= 5 ? 232 : 260);
 const CARD_GAP = 20;
 const CARD_Y = 250;
 const STRIP_H = 24;
 const STRIP_Y = CARD_Y + 120;
 
 /** Shapes as text, so the marker is readable and never only a colour. */
-const GLYPH: Record<Marker, string> = { circle: '●', square: '■', triangle: '▲', diamond: '◆' };
+const GLYPH: Record<Marker, string> = {
+  circle: '●',
+  square: '■',
+  triangle: '▲',
+  diamond: '◆',
+  star: '★',
+};
 
 // Draft for owner: the intro comes from spec.howToPlay (Ingrid's guide line in the chapter data)
 // and the win fact from spec.tip; WIN_FACT is only the fallback when the spec has no tip.
@@ -32,16 +40,19 @@ const CAPTION =
 const WIN_FACT = 'A line that has moved further towards red usually means a galaxy further away.';
 const COPY = {
   mapKeys: 'Choose a card, then use the arrow keys to move it. Press Enter to check.',
+  // Draft for owner: shown when round 1 is solved.
+  roundTwo: 'Well done! Round 2 has one more galaxy. Put them in order again.',
   miss: "Not yet, and that's fine! Try again when you're ready.",
 } as const;
 
 /** Index of the slot under a pointer x (px inside the row), clamped to the row. */
 export function slotAtX(x: number, count: number): number {
-  const slot = Math.floor((x - rowLeft(count)) / (CARD_W + CARD_GAP));
+  const slot = Math.floor((x - rowLeft(count)) / (cardW(count) + CARD_GAP));
   return Math.max(0, Math.min(count - 1, slot));
 }
 
-const rowLeft = (count: number): number => (WIDTH - (count * CARD_W + (count - 1) * CARD_GAP)) / 2;
+const rowLeft = (count: number): number =>
+  (WIDTH - (count * cardW(count) + (count - 1) * CARD_GAP)) / 2;
 
 /** Returns a new array with the item at `from` moved to `to` (others shift). Out of range: same order. */
 export function moveCard<T>(order: readonly T[], from: number, to: number): T[] {
@@ -63,6 +74,9 @@ export class RedshiftGame extends MiniGameScene {
   private initial: RedshiftGalaxy[] = [];
   private selected = 0;
   private awaitingRetry = false;
+  /** 1 or 2. Only a solved round 2 wins. */
+  private round = 1;
+  private roundLine: HTMLElement | null = null;
   private dragFrom = -1;
   /** Set after a real drag so the click that follows it does not re-select the start card. */
   private suppressClick = false;
@@ -79,6 +93,7 @@ export class RedshiftGame extends MiniGameScene {
   protected build(): void {
     this.selected = 0;
     this.awaitingRetry = false;
+    this.round = 1;
     this.dragFrom = -1;
     this.suppressClick = false;
     this.newRound();
@@ -88,7 +103,7 @@ export class RedshiftGame extends MiniGameScene {
     this.onTeardown(() => {
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
-      this.status = this.row = null;
+      this.status = this.row = this.roundLine = null;
       this.cards = [];
       this.controls = [];
     });
@@ -97,9 +112,14 @@ export class RedshiftGame extends MiniGameScene {
     this.cards[0]?.focus();
   }
 
-  /** A 3-card round when gentle, 4 otherwise; never starts already solved. */
+  /** Cards in the current round: 3 or 4 in round 1, one more in round 2. */
+  private wantCount(): number {
+    return (this.miniInit.difficulty === 'gentle' ? 3 : 4) + (this.round - 1);
+  }
+
+  /** Round 1 uses the seed, round 2 seed+1; never starts already solved. */
   private newRound(): void {
-    const round = makeRound(this.miniInit.seed, this.miniInit.difficulty === 'gentle' ? 3 : 4);
+    const round = makeRound(this.miniInit.seed + (this.round - 1), this.wantCount());
     this.initial = judgeOrder(round).ok ? [...round].reverse() : round;
     this.order = [...this.initial];
   }
@@ -108,9 +128,8 @@ export class RedshiftGame extends MiniGameScene {
     this.awaitingRetry = false;
     this.dragFrom = -1;
     this.suppressClick = false;
-    // "Try it easier" means fewer cards: rebuild the round and the card buttons.
-    const want = this.miniInit.difficulty === 'gentle' ? 3 : 4;
-    if (this.order.length !== want) {
+    // "Try it easier" means fewer cards: rebuild the current round and the card buttons.
+    if (this.order.length !== this.wantCount()) {
       this.newRound();
       this.buildCards();
     }
@@ -151,8 +170,26 @@ export class RedshiftGame extends MiniGameScene {
   private check(): void {
     if (!this.canPlay()) return;
     if (judgeOrder(this.order).ok) {
+      if (this.round === 1) {
+        this.round = 2;
+        this.newRound();
+        this.buildCards();
+        this.order = [...this.initial];
+        this.selected = 0;
+        this.say(COPY.roundTwo);
+        this.refresh();
+        this.cards[0]?.focus();
+        return;
+      }
       this.say(this.winLine());
       this.setEnabled(false);
+      const size = this.scale as { width?: number; height?: number } | undefined;
+      winSparkle(
+        this,
+        (size?.width ?? WIDTH) / 2,
+        (size?.height ?? HEIGHT) / 2,
+        this.miniInit.reducedMotion,
+      );
       this.win();
       return;
     }
@@ -173,6 +210,7 @@ export class RedshiftGame extends MiniGameScene {
   // --- drawing and DOM ----------------------------------------------------------------------
 
   private refresh(): void {
+    if (this.roundLine) this.roundLine.textContent = `Round ${this.round} of 2`;
     this.order.forEach((g, i) => {
       const b = this.cards[i];
       if (!b) return;
@@ -202,8 +240,8 @@ export class RedshiftGame extends MiniGameScene {
     const n = this.order.length;
     const left = rowLeft(n);
     this.order.forEach((gal, i) => {
-      const x = left + i * (CARD_W + CARD_GAP) + 10;
-      const w = CARD_W - 20;
+      const x = left + i * (cardW(n) + CARD_GAP) + 10;
+      const w = cardW(n) - 20;
       g.fillStyle(0x202020, 1);
       g.fillRect(x, STRIP_Y, w, STRIP_H);
       const f = (gal.observedNm - MIN_VISIBLE_NM) / (MAX_VISIBLE_NM - MIN_VISIBLE_NM);
@@ -241,6 +279,13 @@ export class RedshiftGame extends MiniGameScene {
     this.buildCards();
     root.append(row);
 
+    const roundLine = document.createElement('p');
+    roundLine.setAttribute('data-redshift-round', '');
+    roundLine.style.cssText =
+      'position:absolute;left:0;right:0;top:12px;margin:0;text-align:center;';
+    this.roundLine = roundLine;
+    root.append(roundLine);
+
     const caption = document.createElement('p');
     caption.style.cssText = `position:absolute;left:0;right:0;top:${((STRIP_Y + STRIP_H + 12) / HEIGHT) * 100}%;margin:0;text-align:center;`;
     caption.textContent = CAPTION;
@@ -274,7 +319,7 @@ export class RedshiftGame extends MiniGameScene {
     for (let i = 0; i < n; i++) {
       const b = this.makeButton(
         '',
-        `position:absolute;left:${((rowLeft(n) + i * (CARD_W + CARD_GAP)) / WIDTH) * 100}%;width:${(CARD_W / WIDTH) * 100}%;height:100%;background:#303030;color:#fff;touch-action:none;margin:0;`,
+        `position:absolute;left:${((rowLeft(n) + i * (cardW(n) + CARD_GAP)) / WIDTH) * 100}%;width:${(cardW(n) / WIDTH) * 100}%;height:100%;background:#303030;color:#fff;touch-action:none;margin:0;`,
         () => this.select(i),
       );
       const text = document.createElement('span');

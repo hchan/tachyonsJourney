@@ -21,10 +21,11 @@ describe('makeRound', () => {
   it('is deterministic per seed', () => {
     expect(makeRound(7, 4)).toEqual(makeRound(7, 4));
   });
-  it('makes 3 or 4 galaxies (clamped)', () => {
+  it('makes 3, 4 or 5 galaxies (clamped)', () => {
     expect(makeRound(1, 3)).toHaveLength(3);
     expect(makeRound(1, 4)).toHaveLength(4);
-    expect(makeRound(1, 9)).toHaveLength(4);
+    expect(makeRound(1, 5)).toHaveLength(5);
+    expect(makeRound(1, 9)).toHaveLength(5);
     expect(makeRound(1, 1)).toHaveLength(3);
   });
   it('has a bigger shift for a bigger distance and keeps lines visible', () => {
@@ -45,7 +46,7 @@ describe('makeRound', () => {
   it('keeps the largest observed line at or below the visible limit', () => {
     let largest = 0;
     for (let seed = 0; seed < 500; seed++) {
-      for (const n of [3, 4]) {
+      for (const n of [3, 4, 5]) {
         for (const x of makeRound(seed, n)) largest = Math.max(largest, x.observedNm);
       }
     }
@@ -55,6 +56,7 @@ describe('makeRound', () => {
   it('gives every galaxy a distinct position marker', () => {
     const g = makeRound(3, 4);
     expect(new Set(g.map((x) => x.marker)).size).toBe(4);
+    expect(new Set(makeRound(3, 5).map((x) => x.marker)).size).toBe(5);
   });
 });
 

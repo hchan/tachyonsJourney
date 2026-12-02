@@ -3,9 +3,11 @@ import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 import type { FakeEmitter, FakeNode } from '../testing/sceneHarness';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
+vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { RedshiftGame, moveCard, slotAtX } = await import('./RedshiftGame');
+const { winSparkle } = await import('../winSparkle');
 const { judgeOrder } = await import('../../../core/redshift');
 
 const spec: MiniGameSpec = {
@@ -25,8 +27,21 @@ const mk = (over: Partial<MiniGameInit> = {}): MiniGameInit =>
     ...over,
   }) as MiniGameInit;
 
+/** Solves round 1 and moves on to round 2 (no win yet). */
+function finishRound1(): void {
+  solveByKeys();
+  emit('keydown-ENTER');
+}
+/** Solves both rounds. */
+function solveAll(): void {
+  finishRound1();
+  solveByKeys();
+  emit('keydown-ENTER');
+}
+
 let h: ReturnType<typeof createSceneHarness<InstanceType<typeof RedshiftGame>>> | undefined;
 afterEach(() => {
+  vi.mocked(winSparkle).mockClear();
   h?.restore();
   h = undefined;
 });
@@ -108,11 +123,13 @@ describe('RedshiftGame', () => {
     expect(status.textContent).toMatch(/^Not yet, and that's fine! Try again when you're ready\./);
   });
 
-  it('the right order completes once', () => {
+  it('the right order completes once, after round 2', () => {
     start();
+    finishRound1();
     solveByKeys();
     expect(dists()).toEqual([...dists()].sort((a, b) => a - b));
     emit('keydown-ENTER');
+    expect(winSparkle).toHaveBeenCalledTimes(1);
     expect(h!.results).toHaveLength(1);
     expect(h!.results[0]).toMatchObject({ outcome: 'won', failedAttempts: 0 });
     emit('keydown-ENTER');
@@ -136,6 +153,46 @@ describe('RedshiftGame', () => {
   it('shows the plain caption', () => {
     start();
     expect(all().some((n) => /a billionth of a metre/.test(n.textContent))).toBe(true);
+  });
+
+  it('round 1 solved does not win; round 2 shows one more card, then win once', () => {
+    start();
+    const roundLine = (): string =>
+      all().find((n) => n.attrs['data-redshift-round'] !== undefined)!.textContent;
+    expect(roundLine()).toBe('Round 1 of 2');
+    finishRound1();
+    expect(h!.results).toHaveLength(0);
+    expect(winSparkle).not.toHaveBeenCalled();
+    expect(cards()).toHaveLength(5);
+    expect(roundLine()).toBe('Round 2 of 2');
+    expect(judgeOrder(priv().order as never).ok).toBe(false);
+    solveByKeys();
+    emit('keydown-ENTER');
+    expect(h!.results).toHaveLength(1);
+    expect(h!.results[0]).toMatchObject({ outcome: 'won' });
+  });
+
+  it('gentle rounds have 3 then 4 cards', () => {
+    start(mk({ difficulty: 'gentle' }));
+    expect(cards()).toHaveLength(3);
+    finishRound1();
+    expect(cards()).toHaveLength(4);
+  });
+
+  it('retry and skip work in round 2; Try it easier rebuilds round 2 with 4 cards', () => {
+    start();
+    finishRound1();
+    emit('keydown-ENTER');
+    h!.click(h!.panelButton('Try again'));
+    expect(cards()).toHaveLength(5);
+    expect(cards().some(disabled)).toBe(false);
+    emit('keydown-ENTER');
+    h!.click(h!.panelButton('Try it easier'));
+    expect(cards()).toHaveLength(4);
+    expect(h!.results).toHaveLength(0);
+    emit('keydown-ENTER');
+    h!.click(h!.panelButton('Skip for now'));
+    expect(h!.results[0]).toMatchObject({ outcome: 'skipped' });
   });
 
   it('moveCard and slotAtX are pure helpers', () => {
@@ -236,8 +293,7 @@ describe('RedshiftGame', () => {
     expect(priv().order).toHaveLength(3);
     expect(cards()).toHaveLength(3);
     expect(cards().some(disabled)).toBe(false);
-    solveByKeys();
-    emit('keydown-ENTER');
+    solveAll();
     expect(h!.results[0]).toMatchObject({ outcome: 'won' });
     h!.shutdown();
     expect(h!.liveDomNodes()).toBe(0);
@@ -245,8 +301,7 @@ describe('RedshiftGame', () => {
 
   it('the win line carries the established tag', () => {
     start();
-    solveByKeys();
-    emit('keydown-ENTER');
+    solveAll();
     const status = all().find((n) => n.attrs['data-redshift-status'] !== undefined)!;
     expect(status.textContent).toMatch(/usually means a galaxy further away/);
     expect(status.textContent).toMatch(/established science/);
@@ -264,8 +319,7 @@ describe('RedshiftGame', () => {
     );
     const status = all().find((n) => n.attrs['data-redshift-status'] !== undefined)!;
     expect(status.textContent).toBe('Custom intro words');
-    solveByKeys();
-    emit('keydown-ENTER');
+    solveAll();
     expect(status.textContent).toMatch(/Custom tip body/);
     expect(status.textContent).toMatch(/best idea science/i);
     expect(status.textContent).not.toMatch(/established/);
