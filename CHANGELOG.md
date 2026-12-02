@@ -575,3 +575,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - qa play no longer reports a false memory leak when a chapter's backdrop differs from the previous one's. (T-0811)
 - In the chapter 12 string game, a soft note now plays each time Tachyon reaches a memory bead. (T-0751)
 - The testing docs now describe the QA play suite's screen kinds, the 120 s stuck rule and how each mini-game is failed on purpose until Skip shows. (T-0761)
+- Chapter 10, The Runaway Galaxies, now has a draft story with Ingrid the Infrared, redshift facts, a Redshift Ruler game and a bonus sky. (T-0816)

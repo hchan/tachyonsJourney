@@ -172,14 +172,14 @@ describe('openChapterSelect', () => {
     expect(doc.activeElement).toBe(back);
   });
 
-  it('built from the real CHAPTERS with a finished save, chapter 10 says Coming soon', () => {
+  it('built from the real CHAPTERS with a finished save, every drafted chapter is open and none says Coming soon', () => {
     const playable = CHAPTERS.filter((c) => c.status !== 'placeholder' && c.steps.length > 0);
     const save = { ...newSave(), completedChapters: playable.map((c) => c.id), ending: CANONICAL_ENDING };
     const { rows } = setup(chapterChoices(CHAPTERS, save));
     expect(rows).toHaveLength(CHAPTERS.length);
     expect(rows[9]?.textContent).toContain('Chapter 10:');
-    expect(rows[9]?.textContent).toContain('Coming soon');
-    expect(rows[9]?.disabled).toBe(true);
+    expect(rows[9]?.textContent).not.toContain('Coming soon');
+    expect(rows[9]?.disabled).toBe(false);
     expect(rows[0]?.disabled).toBe(false);
   });
 });
