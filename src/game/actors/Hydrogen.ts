@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { ORBIT_PERIOD_MS, orbitPoint, type Point } from '../../core/orbit';
 
+const CHANGE_EVENT = 'changedata-reducedMotion';
+
 /** Side of the square tap target; big enough for a child's finger. */
 const TAP_SIZE = 180;
 
@@ -17,6 +19,7 @@ export class Hydrogen {
   private readonly progress = { p: 0 };
   private tween: Phaser.Tweens.Tween | null = null;
   private launched = false;
+  private onArrive: (() => void) | null = null;
   private hidden = false;
 
   constructor(
@@ -25,7 +28,7 @@ export class Hydrogen {
     private readonly centre: Point,
     private readonly tilt: number,
     private readonly travelMs: number,
-    private readonly reducedMotion: boolean,
+    private reducedMotion: boolean,
     onTap: () => void,
   ) {
     this.proton = scene.add.image(start.x, start.y, 'redBall').setDisplaySize(36, 36);
@@ -35,7 +38,16 @@ export class Hydrogen {
       .setInteractive({ useHandCursor: true });
     this.tapZone.on('pointerdown', onTap);
     this.syncOrbit(0);
+    // Finish a running travel when reduced motion switches on (registry path, as MiniGameScene).
+    const bus = (scene.registry as { events?: Phaser.Events.EventEmitter } | undefined)?.events;
+    bus?.on(CHANGE_EVENT, this.onRegistryChange);
+    this.offRegistry = () => bus?.off(CHANGE_EVENT, this.onRegistryChange);
   }
+
+  private offRegistry: () => void = () => undefined;
+  private readonly onRegistryChange = (_parent: unknown, value: unknown): void => {
+    if (value === true) this.setReducedMotion(true);
+  };
 
   get position(): Point {
     return { x: this.proton.x, y: this.proton.y };
@@ -46,20 +58,46 @@ export class Hydrogen {
     if (this.launched) return;
     this.launched = true;
     this.tapZone.disableInteractive();
+    if (this.reducedMotion) {
+      // No travel: jump to the centre.
+      this.progress.p = 1;
+      this.moveTo(1);
+      onArrive();
+      return;
+    }
+    this.onArrive = onArrive;
     this.tween = this.scene.tweens.add({
       targets: this.progress,
       p: 1,
       duration: this.travelMs,
       ease: 'Linear',
       onUpdate: () => this.moveTo(this.progress.p),
-      onComplete: onArrive,
+      onComplete: () => {
+        this.tween = null;
+        this.onArrive = null;
+        onArrive();
+      },
     });
+  }
+
+  /** Reduced motion switched on or off. Switching on finishes a running travel at once. */
+  setReducedMotion(on: boolean): void {
+    this.reducedMotion = on;
+    if (!on || !this.tween) return;
+    const arrive = this.onArrive;
+    this.tween.remove();
+    this.tween = null;
+    this.onArrive = null;
+    this.progress.p = 1;
+    this.moveTo(1);
+    arrive?.();
   }
 
   /** Back to the start, ready to be tapped again. */
   reset(): void {
     this.tween?.remove();
     this.tween = null;
+    this.onArrive = null;
     this.progress.p = 0;
     this.launched = false;
     this.setHidden(false);
@@ -86,8 +124,10 @@ export class Hydrogen {
   }
 
   destroy(): void {
+    this.offRegistry();
     this.tween?.remove();
     this.tween = null;
+    this.onArrive = null;
     this.tapZone.off('pointerdown');
     this.tapZone.destroy();
     this.proton.destroy();

@@ -172,8 +172,7 @@ export class FusionGame extends MiniGameScene {
       this.sparks.push(spark);
       this.tweens.add({
         targets: spark,
-        x: CENTRE.x + (reduced ? 0 : Math.cos(a) * 160),
-        y: CENTRE.y + (reduced ? 0 : Math.sin(a) * 160),
+        ...(reduced ? {} : { x: CENTRE.x + Math.cos(a) * 160, y: CENTRE.y + Math.sin(a) * 160 }),
         alpha: 0,
         duration: reduced ? 900 : 700,
         onComplete: () => {
