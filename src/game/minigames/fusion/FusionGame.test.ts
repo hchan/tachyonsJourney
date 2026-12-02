@@ -178,3 +178,71 @@ describe('FusionGame reduced-motion listener across restart', () => {
     expect(bus.listenerCount()).toBe(1);
   });
 });
+
+describe('FusionGame on-screen launch buttons', () => {
+  const status = (): string =>
+    (h.scene as unknown as { state: { status: string } }).state.status;
+
+  it('has Launch Harry and Launch Helen buttons that launch both atoms', () => {
+    start();
+    const harry = h.panelButton('Launch Harry');
+    const helen = h.panelButton('Launch Helen');
+    expect(harry).toBeDefined();
+    expect(helen).toBeDefined();
+    expect(status()).toBe('aiming');
+    setNow(0);
+    h.click(harry);
+    setNow(500);
+    h.click(helen);
+    expect(status()).not.toBe('aiming');
+  });
+
+  it('starts focus on Launch Harry and sizes the buttons with HIT_CSS', async () => {
+    const { HIT_CSS, uiFont } = await import('../../../core/uiScale');
+    start();
+    const harry = h.panelButton('Launch Harry');
+    const doc = (globalThis as unknown as { document: { activeElement?: unknown } }).document;
+    expect(doc.activeElement).toBe(harry);
+    for (const b of [harry, h.panelButton('Launch Helen')]) {
+      expect(b?.style.minHeight).toBe(HIT_CSS);
+      expect(b?.style.minWidth).toBe(HIT_CSS);
+      expect(b?.style.cssText).toContain('pointer-events:auto');
+      expect(b?.style.cssText).toContain(`font:${uiFont(1.1)} sans-serif`);
+    }
+  });
+
+  it('keeps one aria-live region and removes the buttons on shutdown', () => {
+    start();
+    const live = h.scene as unknown as { msg: { attrs: Record<string, string> } };
+    expect(live.msg.attrs['aria-live']).toBe('polite');
+    const root = h.panelButton('Launch Harry')?.parent;
+    expect(root?.all().filter((n) => n.attrs['aria-live'] !== undefined)).toHaveLength(1);
+    h.shutdown();
+    expect(h.panelButton('Launch Harry')).toBeUndefined();
+    expect(h.panelButton('Launch Helen')).toBeUndefined();
+  });
+});
+
+describe('FusionGame launch buttons across restart and retry', () => {
+  it('has exactly one of each button and one aria-live region after shutdown and create twice', () => {
+    start();
+    for (let i = 0; i < 2; i++) {
+      h.shutdown();
+      h.create();
+    }
+    const all = (): { tag: string; textContent: string; attrs: Record<string, string> }[] =>
+      (globalThis as unknown as { document: { body: { all(): never[] } } }).document.body.all();
+    expect(all().filter((n) => n.textContent === 'Launch Harry')).toHaveLength(1);
+    expect(all().filter((n) => n.textContent === 'Launch Helen')).toHaveLength(1);
+    expect(all().filter((n) => n.attrs['aria-live'] !== undefined)).toHaveLength(1);
+  });
+
+  it('returns focus to Launch Harry when the attempt is reset', () => {
+    start();
+    attempt(0);
+    const doc = (globalThis as unknown as { document: { activeElement?: unknown } }).document;
+    doc.activeElement = h.panelButton('Try again'); // focus moved to the attempt panel
+    h.click(h.panelButton('Try again'));
+    expect(doc.activeElement).toBe(h.panelButton('Launch Harry'));
+  });
+});
