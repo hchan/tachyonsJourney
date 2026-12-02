@@ -649,3 +649,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Glossary links in story text now also catch simple plurals such as fossils and photons. (T-0942)
 - Colour pick and platformer wins now show a gentle sparkle (a single soft fade with reduced motion). (T-0934)
 - In fusion round 2 the joined pair now looks like heavy hydrogen (a two-dot core) meeting one new hydrogen. (T-0943)
+- The end-of-chapter recap card now says which date on the cosmic calendar the chapter happened. (T-0928)

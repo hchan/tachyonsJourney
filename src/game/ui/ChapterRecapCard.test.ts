@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ChapterRecapCard } from './ChapterRecapCard';
 import type { ChapterRecap } from '../../core/chapterRecap';
 
@@ -25,6 +25,11 @@ class FakeEl {
       this.kids.push(k);
     }
   }
+  before(n: FakeEl): void {
+    const i = this.parent!.kids.indexOf(this);
+    n.parent = this.parent;
+    this.parent!.kids.splice(i, 0, n);
+  }
   remove(): void {
     if (this.parent) this.parent.kids = this.parent.kids.filter((k) => k !== this);
     this.parent = null;
@@ -41,6 +46,7 @@ class FakeDoc {
 
 const recap: ChapterRecap = {
   heading: 'What did we learn?',
+  chapterId: 'ch01-she-said-yes',
   chapterTitle: 'Ch',
   items: [
     { factId: 'a', title: 'Alpha', tag: 'established' },
@@ -49,9 +55,9 @@ const recap: ChapterRecap = {
   ],
 };
 
-function mount(): { parent: FakeEl; card: ChapterRecapCard; el: FakeEl } {
+function mount(r: ChapterRecap = recap): { parent: FakeEl; card: ChapterRecapCard; el: FakeEl } {
   const parent = new FakeDoc().createElement('div');
-  const card = new ChapterRecapCard(parent as unknown as HTMLElement, recap);
+  const card = new ChapterRecapCard(parent as unknown as HTMLElement, r);
   return { parent, card, el: card.element as unknown as FakeEl };
 }
 
@@ -74,6 +80,22 @@ describe('ChapterRecapCard', () => {
       'Gamma (What if)',
     ]);
     expect(el.all().some((n) => n.tag === 'ul')).toBe(true);
+  });
+
+  it('adds the calendar line as DOM text before the list once the import resolves', async () => {
+    const { el } = mount();
+    expect(el.all().some((n) => n.tag === 'p')).toBe(false);
+    await vi.waitFor(() => expect(el.all().some((n) => n.tag === 'p')).toBe(true));
+    const p = el.all().find((n) => n.tag === 'p')!;
+    expect(p.textContent).toMatch(/^On the cosmic calendar, this was \d+ \w+\.$/);
+    expect(el.kids.indexOf(p)).toBeLessThan(el.kids.findIndex((n) => n.tag === 'ul'));
+  });
+
+  it('adds nothing and does not throw when destroyed before the import resolves', async () => {
+    const { card, el } = mount();
+    card.destroy();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(el.all().some((n) => n.tag === 'p')).toBe(false);
   });
 
   it('has no buttons', () => {
