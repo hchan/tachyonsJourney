@@ -75,9 +75,18 @@ describe('corrected science', () => {
     expect(text('ch06-circle-of-life')).not.toContain('shrinks');
   });
 
-  it('ch09 tags dark matter as established', () => {
+  it('ch09 tags the dark matter and dark energy percentages best-idea with a model sentence (T-0965)', () => {
     const f = chapterById('ch09-smartest-man')?.facts.find((x) => x.id === 'ch09.fact.dark');
-    expect(f?.tag).toBe('established');
+    expect(f?.tag).toBe('best-idea');
+    expect(f?.body).toContain('Planck satellite');
+    expect(f?.body).toContain('the universe is');
+    expect(f?.body).toContain('may change');
+    expect(f?.body.trim().split(/\s+/).length).toBeLessThanOrEqual(35);
+    for (const sentence of f?.body.split(/(?<=\.)\s+/) ?? [])
+      expect(sentence.trim().split(/\s+/).length).toBeLessThanOrEqual(25);
+    expect(
+      chapterById('ch09-smartest-man')?.facts.find((x) => x.id === 'ch09.fact.ratio-real')?.tag,
+    ).toBe('established');
   });
 
   it('ch08 says five extinctions and Homo sapiens, never Homo erectus', () => {

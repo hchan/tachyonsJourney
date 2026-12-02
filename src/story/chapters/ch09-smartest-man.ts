@@ -96,8 +96,8 @@ export const ch09: Chapter = {
     {
       id: 'ch09.fact.dark',
       title: 'Dark matter and dark energy',
-      body: 'The Planck satellite (ESA, 2018) suggests the universe is about 5% ordinary matter, 27% dark matter and 68% dark energy. These numbers are rounded. Nobody knows what the dark parts are.',
-      tag: 'established',
+      body: "ESA's Planck satellite (2018) suggests the universe is about 5% ordinary matter (atoms), 27% dark matter and 68% dark energy. Nobody knows what the dark parts are. Better models may change these numbers.",
+      tag: 'best-idea',
     },
     {
       id: 'ch09.fact.ratio-real',
