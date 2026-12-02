@@ -543,3 +543,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ci:land now reports "(planned)" doc lines whose ticket the batch just finished, and withholds last-green until they are fixed. (T-0772)
 - The Ending and Title scene memory tests now wait for the lazy 3D stage to mount instead of guessing, so they no longer fail under load. (T-0784)
 - The panel accessibility contract now covers every dialog (ConfirmDialog and PauseMenu included) and the accessibility doc lists no known gaps. (T-0783)
+- The Big Bang now calms its flash and particles if reduced motion is switched on while it plays. (T-0785)

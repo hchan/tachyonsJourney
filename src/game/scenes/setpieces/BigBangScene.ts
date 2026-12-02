@@ -41,6 +41,9 @@ export class BigBangScene extends Phaser.Scene {
   private elapsedMs = 0;
   private finished = false;
   private reduced = false;
+  /** Set when reduced motion turns on mid-scene: no flash overlay for the rest of the scene. */
+  private flashOff = false;
+  private readonly onSkip = (): void => this.finish();
   private beats = timeline(BIGBANG_BEATS);
   private flashStarts: number[] = [];
   private flashOverlay?: Phaser.GameObjects.Rectangle;
@@ -77,6 +80,7 @@ export class BigBangScene extends Phaser.Scene {
     this.beats = timeline(BIGBANG_BEATS);
     this.flashStarts = [];
     this.reduced = this.readReducedMotion();
+    this.flashOff = false;
 
     const { width, height } = this.scale;
     this.refs = {
@@ -99,6 +103,22 @@ export class BigBangScene extends Phaser.Scene {
 
     this.createDom();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
+    // off before on: never two listeners, even if a restart skipped shutdown.
+    const reg = this.registry.events;
+    reg.off(`changedata-${REDUCED_MOTION_REGISTRY_KEY}`, this.onReducedMotionChanged, this);
+    reg.on(`changedata-${REDUCED_MOTION_REGISTRY_KEY}`, this.onReducedMotionChanged, this);
+  }
+
+  /** A mid-scene change to on clears the flash, stops particles and shortens the fade. Off does nothing. */
+  private onReducedMotionChanged(_parent: unknown, value: unknown): void {
+    if (value !== true || this.reduced) return;
+    this.reduced = true;
+    this.flashOff = true;
+    this.flashStarts = [];
+    this.flashOverlay?.setAlpha(0);
+    this.burst?.stop();
+    this.burst?.destroy();
+    this.burst = undefined;
   }
 
   update(_time: number, delta: number): void {
@@ -106,7 +126,9 @@ export class BigBangScene extends Phaser.Scene {
     this.elapsedMs += delta;
     for (const beat of this.beats.advance(this.elapsedMs)) this.onBeat(beat.id);
 
-    if (this.flashOverlay) {
+    if (this.flashOverlay && this.flashOff) {
+      this.flashOverlay.setAlpha(0);
+    } else if (this.flashOverlay) {
       const last = Math.max(-Infinity, ...this.flashStarts);
       this.flashOverlay.setAlpha(flashAlpha(this.elapsedMs - last, this.reduced));
     }
@@ -136,7 +158,8 @@ export class BigBangScene extends Phaser.Scene {
   }
 
   private bang(): void {
-    if (canFlash(this.flashStarts, this.elapsedMs)) this.flashStarts.push(this.elapsedMs);
+    if (!this.flashOff && canFlash(this.flashStarts, this.elapsedMs))
+      this.flashStarts.push(this.elapsedMs);
     // Particles are skipped in reduced motion: the soft overlay fade carries the moment.
     if (!this.reduced) {
       this.burst = this.add.particles(
@@ -219,13 +242,18 @@ export class BigBangScene extends Phaser.Scene {
       fontSize: uiFont(1.25),
       pointerEvents: 'auto',
     });
-    skip.addEventListener('click', this.finish.bind(this));
+    skip.addEventListener('click', this.onSkip);
     parent.append(caption, skip);
     this.caption = caption;
     this.skipButton = skip;
   }
 
   private teardown(): void {
+    this.registry?.events?.off(
+      `changedata-${REDUCED_MOTION_REGISTRY_KEY}`,
+      this.onReducedMotionChanged,
+      this,
+    );
     const refs = this.refs;
     this.refs = undefined;
     this.finished = true;
@@ -233,6 +261,7 @@ export class BigBangScene extends Phaser.Scene {
     this.burst?.destroy();
     this.burst = undefined;
     this.caption?.remove();
+    this.skipButton?.removeEventListener('click', this.onSkip);
     this.skipButton?.remove();
     this.caption = undefined;
     this.skipButton = undefined;

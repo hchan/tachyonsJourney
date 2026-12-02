@@ -46,6 +46,7 @@ function fakeEl(): Record<string, unknown> {
     removed: 0,
     setAttribute: vi.fn(),
     addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
   };
   el['remove'] = () => {
     (el['removed'] as number) += 1;
@@ -86,7 +87,7 @@ describe('BigBangScene teardown (T-0275)', () => {
       game: { events: gameEvents },
       tweens,
       time,
-      registry: { get: () => true },
+      registry: { get: () => true, events: { on: vi.fn(), off: vi.fn() } },
       events: { once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)), emit },
     });
     const onDone = vi.fn();
@@ -108,11 +109,29 @@ describe('BigBangScene teardown (T-0275)', () => {
   });
 });
 
+/** A tiny EventEmitter stand-in for the registry so listener counts can be asserted. */
+function makeRegistry() {
+  type Fn = (...a: unknown[]) => void;
+  const l: Record<string, Array<{ f: Fn; c: unknown }>> = {};
+  const events = {
+    on: (e: string, f: Fn, c?: unknown) => void (l[e] ??= []).push({ f, c }),
+    off: (e: string, f: Fn, c?: unknown) => {
+      l[e] = (l[e] ?? []).filter((x) => !(x.f === f && x.c === c));
+    },
+    emit: (e: string, ...a: unknown[]) => (l[e] ?? []).slice().forEach((x) => x.f.call(x.c, ...a)),
+  };
+  const count = () => Object.values(l).reduce((n, a) => n + a.length, 0);
+  return { registry: { get: () => false, events }, events, count };
+}
+
 describe('BigBangScene sound cues (T-0154)', () => {
   function build(present = true) {
     uiRoot.el = { append: vi.fn() };
     vi.stubGlobal('document', { createElement: () => fakeEl() });
     const chain: Record<string, unknown> = {};
+    const flash = { alpha: -1 };
+    const skip = fakeEl();
+    vi.stubGlobal('document', { createElement: (t: string) => (t === 'button' ? skip : fakeEl()) });
     for (const k of [
       'setDepth',
       'setVisible',
@@ -130,7 +149,8 @@ describe('BigBangScene sound cues (T-0154)', () => {
       fadeOut: vi.fn(),
     };
     const emit = vi.fn();
-    const particles = vi.fn(() => ({ explode: vi.fn(), destroy: vi.fn() }));
+    const regEvents = makeRegistry();
+    const particles = vi.fn(() => ({ explode: vi.fn(), stop: vi.fn(), destroy: vi.fn() }));
     const image = vi.fn(() => chain);
     const scene = new BigBangScene() as unknown as {
       init(d: unknown): void;
@@ -142,7 +162,19 @@ describe('BigBangScene sound cues (T-0154)', () => {
     Object.assign(scene, {
       scale: { width: 1280, height: 720 },
       cameras: { main: cam },
-      add: { rectangle: () => chain, image, particles },
+      add: {
+        rectangle: () => ({
+          setDepth() {
+            return this;
+          },
+          setAlpha(a: number) {
+            flash.alpha = a;
+            return this;
+          },
+        }),
+        image,
+        particles,
+      },
       textures: { exists: () => present },
       make: {
         graphics: () => ({
@@ -155,7 +187,7 @@ describe('BigBangScene sound cues (T-0154)', () => {
       game: { events: { emit } },
       tweens: { killAll: vi.fn() },
       time: { removeAllEvents: vi.fn() },
-      registry: { get: () => false },
+      registry: regEvents.registry,
       events: {
         once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
         emit: vi.fn(),
@@ -163,7 +195,16 @@ describe('BigBangScene sound cues (T-0154)', () => {
     });
     scene.init({});
     scene.create();
-    return { scene, emit, particles, image, shutdown: () => shutdown() };
+    return {
+      scene,
+      emit,
+      particles,
+      image,
+      reg: regEvents,
+      flash,
+      skip,
+      shutdown: () => shutdown(),
+    };
   }
 
   it('emits the bang, swell and whoosh cues as the beats arrive', () => {
@@ -222,6 +263,39 @@ describe('BigBangScene sound cues (T-0154)', () => {
     expect(image).not.toHaveBeenCalled();
     expect(emit.mock.calls.at(-1)).toEqual(['sound-cue-stop']);
     expect(() => s.finish()).not.toThrow();
+    vi.unstubAllGlobals();
+  });
+
+  it('reduced motion turning on mid-scene clears the flash and keeps it clear', () => {
+    const { scene, reg, flash, particles } = build();
+    scene.update(0, 0);
+    scene.update(0, 100);
+    expect(flash.alpha).toBeGreaterThan(0);
+    reg.events.emit('changedata-reducedMotion', undefined, true);
+    expect(flash.alpha).toBe(0);
+    scene.update(0, 100);
+    expect(flash.alpha).toBe(0);
+    scene.update(0, 20000);
+    expect(flash.alpha).toBe(0);
+    expect(particles).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('a second create without shutdown leaves one listener; shutdown removes it', () => {
+    const { scene, reg, shutdown } = build();
+    expect(reg.count()).toBe(1);
+    scene.create();
+    expect(reg.count()).toBe(1);
+    shutdown();
+    expect(reg.count()).toBe(0);
+    vi.unstubAllGlobals();
+  });
+
+  it('removes the skip button click listener on teardown', () => {
+    const { skip, shutdown } = build();
+    const add = skip['addEventListener'] as ReturnType<typeof vi.fn>;
+    shutdown();
+    expect(skip['removeEventListener']).toHaveBeenCalledWith('click', add.mock.calls[0]?.[1]);
     vi.unstubAllGlobals();
   });
 });
