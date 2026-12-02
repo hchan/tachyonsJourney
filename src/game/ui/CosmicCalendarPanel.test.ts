@@ -5,6 +5,7 @@ import { COSMIC_EVENTS } from '../../story/cosmicCalendar';
 import {
   COSMIC_PANEL_TEXT,
   formatAge,
+  YEARS_PER_SECOND,
   openCosmicCalendarPanel,
   type CosmicPanelEntry,
 } from './CosmicCalendarPanel';
@@ -35,6 +36,9 @@ class FakeEl {
   }
   setAttribute(k: string, v: string): void {
     this.attrs[k] = v;
+  }
+  removeAttribute(k: string): void {
+    delete this.attrs[k];
   }
   appendChild(c: FakeEl): FakeEl {
     c.parent = this;
@@ -125,8 +129,9 @@ describe('openCosmicCalendarPanel', () => {
     expect(root.attrs['aria-labelledby']).toBe(h2?.attrs.id);
     expect(host.kids).toContain(root);
     expect(root.all().filter((e) => e.tag === 'h3')).toHaveLength(12);
-    // toggle + every event + close
-    expect(buttons()).toHaveLength(entries.length + 2);
+    // zoom + back (hidden) + every event + close
+    expect(buttons()).toHaveLength(entries.length + 3);
+    expect(buttons().filter((b) => 'hidden' in b.attrs)).toHaveLength(1);
   });
 
   it('opens a detail card with date, real age and the tag in words', () => {
@@ -151,21 +156,51 @@ describe('openCosmicCalendarPanel', () => {
 
   it('zooms into 31 December hour by hour and back', () => {
     const { root, buttons, find } = setup();
-    const toggle = find(COSMIC_PANEL_TEXT.zoomOn);
-    toggle.dispatch('click');
-    expect(toggle.textContent).toBe(COSMIC_PANEL_TEXT.zoomOff);
-    expect(toggle.attrs['aria-pressed']).toBe('true');
+    const zoom = find(COSMIC_PANEL_TEXT.zoomOn);
+    zoom.dispatch('click');
+    expect(zoom.textContent).toBe(COSMIC_PANEL_TEXT.zoomMinute);
+    const back = find(COSMIC_PANEL_TEXT.backToYear);
+    expect('hidden' in back.attrs).toBe(false);
     const hours = root.all().filter((e) => e.tag === 'h3');
     expect(hours).toHaveLength(24);
     expect(hours[0]?.textContent).toBe('00:00');
     // Only the 31 December events remain: Our species, First farms, Written history, Today.
-    expect(buttons()).toHaveLength(4 + 2);
+    expect(buttons().filter((b) => b.attrs.hidden === undefined)).toHaveLength(4 + 3);
     find('Our species').dispatch('click');
     const card = root.all().find((e) => e.attrs.role === 'region') as FakeEl;
     expect(card.textContent).toContain('31 December, 23:');
-    toggle.dispatch('click');
+    back.dispatch('click');
     expect(root.all().filter((e) => e.tag === 'h3')).toHaveLength(12);
     expect(root.all().some((e) => e.attrs.role === 'region')).toBe(false);
+  });
+
+  it('zooms into the last minute, second by second, and keeps focus inside', () => {
+    const { root, doc, buttons, find } = setup();
+    const zoom = find(COSMIC_PANEL_TEXT.zoomOn);
+    zoom.dispatch('click');
+    zoom.dispatch('click');
+    const rows = root.all().filter((e) => e.tag === 'h3');
+    expect(rows).toHaveLength(6);
+    expect(rows[0]?.textContent).toBe('23:59:00 to 23:59:09');
+    expect(root.textContent).toContain(COSMIC_PANEL_TEXT.minuteIntro(YEARS_PER_SECOND));
+    expect(YEARS_PER_SECOND).toBe(440);
+    expect(root.textContent).toContain('about 440 years');
+    const titles = buttons().map((b) => b.textContent);
+    expect(titles.some((t) => t.startsWith('Written history') && t.includes('23:59:49'))).toBe(
+      true,
+    );
+    expect(titles.some((t) => t.startsWith('Today') && t.includes('23:59:59'))).toBe(true);
+    expect(titles.some((t) => t.startsWith('Our species'))).toBe(false);
+    // The zoom button is hidden at the deepest level; focus moved to Back, inside the dialog.
+    expect('hidden' in zoom.attrs).toBe(true);
+    const back = find(COSMIC_PANEL_TEXT.backToDay);
+    expect(doc.activeElement).toBe(back);
+    doc.dispatch('keydown', { key: 'Tab', shiftKey: true });
+    expect(root.all()).toContain(doc.activeElement as FakeEl);
+    back.dispatch('click');
+    expect(root.all().filter((e) => e.tag === 'h3')).toHaveLength(24);
+    expect(root.all()).toContain(doc.activeElement as FakeEl);
+    expect(doc.activeElement).toBe(zoom);
   });
 
   it('gives each panel its own title id', () => {
@@ -202,7 +237,7 @@ describe('openCosmicCalendarPanel', () => {
 
   it('cycles Tab through the controls in page order and stops propagation', () => {
     const { doc, buttons } = setup();
-    const ring = buttons();
+    const ring = buttons().filter((b) => !('hidden' in b.attrs));
     ring[0]?.focus();
     const stop = vi.fn();
     doc.dispatch('keydown', { key: 'Tab', stopPropagation: stop });

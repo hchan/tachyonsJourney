@@ -1,3 +1,4 @@
+import { UNIVERSE_AGE_YEARS } from '../../core/cosmicCalendar';
 import { HIT_CSS } from '../../core/uiScale';
 import type { FactTag } from '../../story/types';
 import { tagHint, tagLabel } from './FactCardView';
@@ -6,7 +7,8 @@ import { tagHint, tagLabel } from './FactCardView';
  * Cosmic calendar panel (T-0460). DOM only. It takes plain entries it defines itself, so the
  * caller maps the story data (src/story/cosmicCalendar.ts plus toCalendar) onto them.
  * Months list with event buttons; picking one opens a detail card (date, real age, tag in
- * words). A toggle zooms into 31 December, hour by hour. The panel has no animation or
+ * words). Two step buttons zoom into 31 December (hour by hour) and then into its last minute
+ * (second by second, in rows of 10); a Back step goes up one level. The panel has no animation or
  * transition at all, so reduced motion (system or in-game) is always honoured.
  */
 
@@ -31,8 +33,13 @@ export const COSMIC_PANEL_TEXT = {
   intro:
     'Imagine the whole 13.8 billion years of the universe squeezed into one year. Pick an event to read about it.',
   zoomOn: 'Zoom into 31 December',
-  zoomOff: 'Back to the whole year',
+  zoomMinute: 'Zoom into the last minute',
+  backToYear: 'Back to the whole year',
+  backToDay: 'Back to the last day',
   zoomIntro: 'The last day of the year, hour by hour.',
+  minuteIntro: (yearsPerSecond: number): string =>
+    `The last minute of the year, second by second. Every second here is about ${yearsPerSecond.toLocaleString('en-US')} years.`,
+  emptyRow: 'Nothing on our list in these seconds.',
   emptyMonth: 'Nothing on our list this month.',
   emptyHour: 'Nothing on our list this hour.',
   dateLabel: 'On the calendar',
@@ -54,6 +61,9 @@ export const MONTH_NAMES = [
   'November',
   'December',
 ] as const;
+
+/** Real years that fit in one calendar second, rounded to the nearest 10. */
+export const YEARS_PER_SECOND = Math.round(UNIVERSE_AGE_YEARS / (365 * 86_400) / 10) * 10;
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 
@@ -98,7 +108,7 @@ export function openCosmicCalendarPanel(
   const titleId = `cosmic-calendar-title-${panelCount}`;
   const previous = doc.activeElement as Focusable | null;
   let closed = false;
-  let zoomed = false;
+  let level: 0 | 1 | 2 = 0;
   const cleanups: Array<() => void> = [];
   // Listeners of the list, dropped and re-made each time the list is drawn.
   let listCleanups: Array<() => void> = [];
@@ -139,12 +149,17 @@ export function openCosmicCalendarPanel(
   intro.textContent = COSMIC_PANEL_TEXT.intro;
   root.appendChild(intro);
 
-  const toggle = doc.createElement('button');
-  toggle.type = 'button';
-  toggle.setAttribute('aria-pressed', 'false');
-  toggle.textContent = COSMIC_PANEL_TEXT.zoomOn;
-  sized(toggle);
-  root.appendChild(toggle);
+  const zoomBtn = doc.createElement('button');
+  zoomBtn.type = 'button';
+  zoomBtn.textContent = COSMIC_PANEL_TEXT.zoomOn;
+  sized(zoomBtn);
+  root.appendChild(zoomBtn);
+
+  const backBtn = doc.createElement('button');
+  backBtn.type = 'button';
+  backBtn.textContent = COSMIC_PANEL_TEXT.backToYear;
+  sized(backBtn);
+  root.appendChild(backBtn);
 
   const listBox = doc.createElement('div');
   root.appendChild(listBox);
@@ -179,7 +194,7 @@ export function openCosmicCalendarPanel(
     h.textContent = entry.title;
     c.appendChild(h);
     const date = doc.createElement('p');
-    date.textContent = `${COSMIC_PANEL_TEXT.dateLabel}: ${formatDate(entry, zoomed || (entry.month === 12 && entry.day === 31))}`;
+    date.textContent = `${COSMIC_PANEL_TEXT.dateLabel}: ${formatDate(entry, level > 0 || (entry.month === 12 && entry.day === 31))}`;
     c.appendChild(date);
     const age = doc.createElement('p');
     age.textContent = `${COSMIC_PANEL_TEXT.ageLabel}: ${formatAge(entry.yearsAgo)}`;
@@ -203,7 +218,7 @@ export function openCosmicCalendarPanel(
     const b = doc.createElement('button');
     b.type = 'button';
     b.setAttribute('aria-expanded', 'false');
-    b.textContent = `${entry.title} (${formatDate(entry, zoomed)})`;
+    b.textContent = `${entry.title} (${formatDate(entry, level > 0)})`;
     sized(b);
     listenTo(listCleanups, b, 'click', () => showDetail(entry, b));
     li.appendChild(b);
@@ -219,7 +234,28 @@ export function openCosmicCalendarPanel(
     // The list node is kept (so its place in the page order stays); only its children are redrawn.
     for (const k of [...listBox.children]) k.remove();
 
-    if (zoomed) {
+    if (level === 2) {
+      const p = doc.createElement('p');
+      p.textContent = COSMIC_PANEL_TEXT.minuteIntro(YEARS_PER_SECOND);
+      listBox.appendChild(p);
+      const last = opts.entries.filter(
+        (e) => e.month === 12 && e.day === 31 && e.hh === 23 && e.mm === 59,
+      );
+      for (let from = 0; from < 60; from += 10) {
+        const h = doc.createElement('h3');
+        h.textContent = `23:59:${pad(from)} to 23:59:${pad(from + 9)}`;
+        listBox.appendChild(h);
+        const ul = doc.createElement('ul');
+        const here = last.filter((e) => e.ss >= from && e.ss < from + 10);
+        if (here.length === 0) {
+          const li = doc.createElement('li');
+          li.textContent = COSMIC_PANEL_TEXT.emptyRow;
+          ul.appendChild(li);
+        }
+        for (const e of here) eventButton(e, ul);
+        listBox.appendChild(ul);
+      }
+    } else if (level === 1) {
       const p = doc.createElement('p');
       p.textContent = COSMIC_PANEL_TEXT.zoomIntro;
       listBox.appendChild(p);
@@ -257,7 +293,9 @@ export function openCosmicCalendarPanel(
   };
 
   const focusables = (): HTMLElement[] => {
-    const ring: HTMLElement[] = [toggle];
+    const ring: HTMLElement[] = [];
+    if (level < 2) ring.push(zoomBtn);
+    if (level > 0) ring.push(backBtn);
     for (const b of eventButtons) {
       ring.push(b);
       // The open card follows its own button.
@@ -279,12 +317,24 @@ export function openCosmicCalendarPanel(
     if (previous?.isConnected) previous.focus?.();
   };
 
-  listenTo(cleanups, toggle, 'click', () => {
-    zoomed = !zoomed;
-    toggle.setAttribute('aria-pressed', String(zoomed));
-    toggle.textContent = zoomed ? COSMIC_PANEL_TEXT.zoomOff : COSMIC_PANEL_TEXT.zoomOn;
+  const setShown = (b: HTMLElement, shown: boolean): void => {
+    if (shown) b.removeAttribute('hidden');
+    else b.setAttribute('hidden', '');
+  };
+  const setLevel = (next: 0 | 1 | 2, focusOn: HTMLElement): void => {
+    level = next;
+    zoomBtn.textContent = level === 0 ? COSMIC_PANEL_TEXT.zoomOn : COSMIC_PANEL_TEXT.zoomMinute;
+    backBtn.textContent = level === 2 ? COSMIC_PANEL_TEXT.backToDay : COSMIC_PANEL_TEXT.backToYear;
+    // A hidden button must not keep focus or stay reachable.
+    setShown(zoomBtn, level < 2);
+    setShown(backBtn, level > 0);
     drawList();
-  });
+    focusOn.focus();
+  };
+  listenTo(cleanups, zoomBtn, 'click', () =>
+    setLevel(level === 0 ? 1 : 2, level === 0 ? zoomBtn : backBtn),
+  );
+  listenTo(cleanups, backBtn, 'click', () => setLevel(level === 2 ? 1 : 0, zoomBtn));
   listenTo(cleanups, closeBtn, 'click', close);
   listenTo(cleanups, doc, 'keydown', (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
@@ -303,7 +353,8 @@ export function openCosmicCalendarPanel(
   });
 
   host.appendChild(root);
+  setShown(backBtn, false);
   drawList();
-  ((eventButtons[0] ?? toggle) as Focusable).focus();
+  ((eventButtons[0] ?? zoomBtn) as Focusable).focus();
   return { root, close };
 }
