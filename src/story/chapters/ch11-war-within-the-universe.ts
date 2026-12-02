@@ -144,6 +144,12 @@ export const ch11: Chapter = {
     mission: 'Help Tachyon reach a very distant star and see what is beyond.',
     howToPlay: 'Steer past the asteroids until you reach the distant star.',
     hint: 'Take your time. Small moves work best, and you can try again as often as you like.',
+    tip: {
+      id: 'ch11.tip.empty-belt',
+      title: 'Lots of space between rocks',
+      body: 'In our game the rocks are packed close together. Real asteroid belts are mostly empty space, and the rocks are usually very far apart.',
+      tag: 'established',
+    },
   },
   art: { backdrop: 'galaxies', props: [], cast: ['tachyon'] },
 };

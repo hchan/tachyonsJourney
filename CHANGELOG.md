@@ -389,3 +389,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Turning reduced motion off mid-game now restores the hydrogen's travel animation, and a fast restart of the ending screen can no longer show a stale endings list. (T-0519)
 - New docs/ENDINGS.md explains the two fate questions, the five endings, save v2 endings found and the try-another-ending rewind, with matching rows in docs/ACCESSIBILITY.md. (T-0447)
 - Chapter 6 and chapter 8 mini-games now show a tagged tip about why leaves look green and how small burrowing mammals may have survived the asteroid. (T-0512)
+- Chapters 9, 11 and 12 now show a short game tip (dark matter and energy, real asteroid belts are mostly empty, cosmic strings). (T-0513)
