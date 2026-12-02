@@ -2,7 +2,7 @@
 id: T-0861
 title: Play bot plays mg-redshift so the run reaches the ending
 kind: bug
-status: draft
+status: done
 chapter: ch10-the-runaway-galaxies
 parent: none
 priority: high

@@ -605,3 +605,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The chapter stage no longer poses a cast orb after it is disposed, and a test covers a model loading over an orb. (T-0880)
 - The Feedback panel now works better with screen readers and keyboards: Escape returns to the Pause menu's Feedback button and a saved rating shows as pressed. (T-0881)
 - Art, design and cast docs now say ch10 is a draft awaiting owner approval, that Ingrid is drawn as a procedural CastOrb, and that art-job and the GPU stage scripts exist. (T-0882)
+- The QA play bot now plays the Redshift Ruler (Check, then retry or skip), so a full local run reaches the ending and checks memory at Title afterwards. (T-0861)

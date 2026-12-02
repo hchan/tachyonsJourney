@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Cdp, CdpParams } from './cdp.ts';
-import { keyEvent, memoryLeak, press, titleReturnLeak } from './helpers.ts';
+import { keyEvent, memoryLeak, press, redshiftClick, titleReturnLeak } from './helpers.ts';
 
 function fakeCdp(): { cdp: Cdp; calls: { method: string; params: CdpParams }[] } {
   const calls: { method: string; params: CdpParams }[] = [];
@@ -142,4 +142,9 @@ test('memoryLeak treats a null reading as a problem, not zero', () => {
   assert.equal(memoryLeak(m, null), 'no reading');
   assert.equal(memoryLeak(null, m), 'no reading');
   assert.equal(memoryLeak(m, { geometries: 4, textures: 2 }), 'geometries 3 -> 4');
+});
+
+test('redshiftClick checks the row, and retries unscoped once a miss panel is up', () => {
+  assert.deepEqual(redshiftClick(undefined), { re: '^Check$', scope: '[data-redshift-ui]' });
+  assert.deepEqual(redshiftClick('Try again'), { re: '^Try again$', scope: null });
 });

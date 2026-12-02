@@ -27,6 +27,7 @@ import {
   mouseClick,
   pollTrue,
   press,
+  redshiftClick,
   screenOf,
   sleep,
   type Memory,
@@ -452,11 +453,16 @@ async function playMini(
       await sleep(2500);
       await keyEvent(cdp, 'up', 'ArrowDown');
       break;
+    case 'mg-redshift': {
+      const t = redshiftClick(retry);
+      await clickEl(cdp, t.re, t.scope);
+      await sleep(700);
+      break;
+    }
     case 'mg-spin':
     case 'mg-barcode':
     case 'mg-fossil':
-    case 'mg-kitchen':
-    case 'mg-redshift': {
+    case 'mg-kitchen': {
       // No bot for these yet: click Try again if shown, else the first enabled button in the
       // game root, so the Skip path ends the game.
       const target = fallbackClick(s.kind, retry);
