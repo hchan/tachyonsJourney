@@ -20,6 +20,12 @@ describe('applySettings', () => {
     expect(r.style.fontSize).toBe('150%');
     expect(r.attrs.get('data-text-size')).toBe('huge');
   });
+  it('max gives 200%', () => {
+    const r = fakeRoot();
+    applySettings(r as unknown as HTMLElement, { ...base, textSize: 'max' }, false);
+    expect(r.style.fontSize).toBe('200%');
+    expect(r.attrs.get('data-text-size')).toBe('max');
+  });
   it('sets high contrast', () => {
     const r = fakeRoot();
     applySettings(r as unknown as HTMLElement, { ...base, highContrast: true }, false);

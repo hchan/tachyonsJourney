@@ -118,6 +118,19 @@ describe('save', () => {
     expect(st.data.size).toBe(0);
   });
 
+  it('keeps the max text size through sanitiseSettings and migrate', () => {
+    expect(sanitiseSettings({ textSize: 'max' }).textSize).toBe('max');
+    const s = migrate({
+      version: 2,
+      chapterId: 'ch01-she-said-yes',
+      stepIndex: 0,
+      completedChapters: [],
+      ending: null,
+      settings: { textSize: 'max' },
+    });
+    expect(s?.settings.textSize).toBe('max');
+  });
+
   it('a v1 save without highContrast loads with it false and progress intact', () => {
     const stored = JSON.stringify({
       version: 1,

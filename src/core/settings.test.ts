@@ -31,6 +31,7 @@ describe('text scale', () => {
     expect(textScale('normal')).toBe(1);
     expect(textScale('large')).toBe(1.25);
     expect(textScale('huge')).toBe(1.5);
+    expect(textScale('max')).toBe(2);
     expect(TEXT_SCALE.huge).toBe(1.5);
   });
 });
