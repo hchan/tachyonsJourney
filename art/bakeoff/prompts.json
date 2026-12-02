@@ -1,0 +1,72 @@
+[
+  {
+    "id": "tachyon",
+    "prompt": "A cute friendly round yellow glowing particle with one big eye, yellow #F4F32D, soft rounded toy-like shapes, thick simple forms, one big off-white eye #F3F4E0 with a black pupil and a hand-drawn black smile, three-quarter front view at eye level, centred, full body, plain flat light-grey background, soft toon lighting, clean flat colour regions, children's educational game art, readable silhouette",
+    "negative": "photorealistic, realistic skin, gore, blood, scary, creepy, sharp teeth, claws, thin spikes, text, watermark, signature, logo, brand name, celebrity, real person, likeness of a real person, human face, extra eyes, multiple characters, cropped, busy background, film grain, lens flare, nsfw",
+    "seed": 1001,
+    "model": "sdxl-base-1.0"
+  },
+  {
+    "id": "tera",
+    "prompt": "A cute friendly round glowing orb, warm pink-violet #E58AC8, soft rounded toy-like shapes, thick simple forms, two big round eyes, shy blush and a playful wink, simple mouth, no nose, three-quarter front view at eye level, centred, full body, plain flat light-grey background, soft toon lighting, clean flat colour regions, children's educational game art, readable silhouette",
+    "negative": "photorealistic, realistic skin, gore, blood, scary, creepy, sharp teeth, claws, thin spikes, text, watermark, signature, logo, brand name, celebrity, real person, likeness of a real person, human face, extra eyes, multiple characters, cropped, busy background, film grain, lens flare, nsfw",
+    "seed": 1002,
+    "model": "sdxl-base-1.0"
+  },
+  {
+    "id": "harry",
+    "prompt": "A cute friendly round glowing hydrogen orb with a small dark bow tie #2B3A67, pale blue #A9D4F5, soft rounded toy-like shapes, thick simple forms, two big round happy eyes, wide smile, no nose, three-quarter front view at eye level, centred, full body, plain flat light-grey background, soft toon lighting, clean flat colour regions, children's educational game art, readable silhouette",
+    "negative": "photorealistic, realistic skin, gore, blood, scary, creepy, sharp teeth, claws, thin spikes, text, watermark, signature, logo, brand name, celebrity, real person, likeness of a real person, human face, extra eyes, multiple characters, cropped, busy background, film grain, lens flare, nsfw",
+    "seed": 1003,
+    "model": "sdxl-base-1.0"
+  },
+  {
+    "id": "molly",
+    "prompt": "A cute friendly small furry mammal with a round body, warm brown #A8763E, soft rounded toy-like shapes, thick simple forms, friendly rounded animal face, curious eyes, holding an acorn, three-quarter front view at eye level, centred, full body, plain flat light-grey background, soft toon lighting, clean flat colour regions, children's educational game art, readable silhouette",
+    "negative": "photorealistic, realistic skin, gore, blood, scary, creepy, sharp teeth, claws, thin spikes, text, watermark, signature, logo, brand name, celebrity, real person, likeness of a real person, human face, extra eyes, multiple characters, cropped, busy background, film grain, lens flare, nsfw",
+    "seed": 1004,
+    "model": "sdxl-base-1.0"
+  },
+  {
+    "id": "planet",
+    "prompt": "A cute friendly simple round planet with soft bands and one ring, blue and teal, soft rounded toy-like shapes, clean simple shapes, no face, no decoration, three-quarter front view at eye level, centred, full body, plain flat light-grey background, soft toon lighting, clean flat colour regions, children's educational game art, readable silhouette",
+    "negative": "photorealistic, realistic skin, gore, blood, scary, creepy, sharp teeth, claws, thin spikes, text, watermark, signature, logo, brand name, celebrity, real person, likeness of a real person, human face, extra eyes, multiple characters, cropped, busy background, film grain, lens flare, nsfw",
+    "seed": 1005,
+    "model": "sdxl-base-1.0"
+  },
+  {
+    "id": "nebula",
+    "prompt": "A cute friendly soft nebula cloud in rounded puffy shapes, violet and blue, deep blue-black #0B0E2A glow, soft rounded toy-like shapes, calm and gentle, no face, three-quarter front view at eye level, centred, full body, plain flat light-grey background, soft toon lighting, clean flat colour regions, children's educational game art, readable silhouette",
+    "negative": "photorealistic, realistic skin, gore, blood, scary, creepy, sharp teeth, claws, thin spikes, text, watermark, signature, logo, brand name, celebrity, real person, likeness of a real person, human face, extra eyes, multiple characters, cropped, busy background, film grain, lens flare, nsfw",
+    "seed": 1006,
+    "model": "sdxl-base-1.0"
+  },
+  {
+    "id": "star",
+    "prompt": "A cute friendly round friendly yellow star with a soft warm glow, soft rounded toy-like shapes, thick simple forms, two big round eyes and a small smile, three-quarter front view at eye level, centred, full body, plain flat light-grey background, soft toon lighting, clean flat colour regions, children's educational game art, readable silhouette",
+    "negative": "photorealistic, realistic skin, gore, blood, scary, creepy, sharp teeth, claws, thin spikes, text, watermark, signature, logo, brand name, celebrity, real person, likeness of a real person, human face, extra eyes, multiple characters, cropped, busy background, film grain, lens flare, nsfw",
+    "seed": 1007,
+    "model": "sdxl-base-1.0"
+  },
+  {
+    "id": "acorn",
+    "prompt": "A cute friendly single acorn prop, warm brown #A8763E, soft rounded toy-like shapes, thick simple forms, no face, slightly from above, three-quarter front view at eye level, centred, full body, plain flat light-grey background, soft toon lighting, clean flat colour regions, children's educational game art, readable silhouette",
+    "negative": "photorealistic, realistic skin, gore, blood, scary, creepy, sharp teeth, claws, thin spikes, text, watermark, signature, logo, brand name, celebrity, real person, likeness of a real person, human face, extra eyes, multiple characters, cropped, busy background, film grain, lens flare, nsfw",
+    "seed": 1008,
+    "model": "sdxl-base-1.0"
+  },
+  {
+    "id": "icon-hint",
+    "prompt": "A cute friendly lightbulb icon for a hint button, soft yellow #F4F32D, soft rounded toy-like shapes, thick simple outline, no face, front view, three-quarter front view at eye level, centred, full body, plain flat light-grey background, soft toon lighting, clean flat colour regions, children's educational game art, readable silhouette",
+    "negative": "photorealistic, realistic skin, gore, blood, scary, creepy, sharp teeth, claws, thin spikes, text, watermark, signature, logo, brand name, celebrity, real person, likeness of a real person, human face, extra eyes, multiple characters, cropped, busy background, film grain, lens flare, nsfw",
+    "seed": 1009,
+    "model": "sdxl-base-1.0"
+  },
+  {
+    "id": "wormhole",
+    "prompt": "A cute friendly swirling wormhole portal, violet #8A4DFF and pale blue #A9D4F5, soft rounded toy-like shapes, gentle spiral, awe not horror, no face, three-quarter front view at eye level, centred, full body, plain flat light-grey background, soft toon lighting, clean flat colour regions, children's educational game art, readable silhouette",
+    "negative": "photorealistic, realistic skin, gore, blood, scary, creepy, sharp teeth, claws, thin spikes, text, watermark, signature, logo, brand name, celebrity, real person, likeness of a real person, human face, extra eyes, multiple characters, cropped, busy background, film grain, lens flare, nsfw",
+    "seed": 1010,
+    "model": "sdxl-base-1.0"
+  }
+]
