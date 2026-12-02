@@ -4,15 +4,41 @@ import type { Ending } from '../../story/endings';
 import type { EndingId } from '../../story/types';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { uiRootFor } from '../ui/uiRoot';
+import type { EndingsFoundList } from '../ui/EndingsFoundList';
+import { DIRECTOR_REGISTRY_KEY } from './TitleScene';
 import { SceneKey } from './keys';
+
+export const ENDING_TEXT = {
+  tryAnother: 'Try another ending',
+  back: 'Back to title',
+  noOther: 'There is no other ending to try yet.',
+} as const;
 
 export interface EndingSceneData {
   readonly ending?: EndingId | null;
+  /** Leave for the title. Defaults to the Director's `exitToTitle()`. */
+  readonly onBack?: () => void;
+  /** Rewind to the fate choice. Defaults to the Director's `tryAnotherEnding()`; false means nothing to try. */
+  readonly onTryAnother?: () => boolean;
+  /** Endings found so far. Defaults to the Director's save. */
+  readonly found?: readonly EndingId[];
+}
+
+/** What this scene needs from the Director (structural, so it never imports it). */
+interface EndingDirector {
+  readonly state?: { readonly endingsFound?: readonly EndingId[] };
+  exitToTitle?(): void;
+  tryAnotherEnding?(): boolean;
 }
 
 export interface EndingDom {
   readonly root: HTMLElement;
+  readonly tryButton: HTMLButtonElement;
   readonly button: HTMLButtonElement;
+  /** Where the lazily loaded found list goes. */
+  readonly listSlot: HTMLElement;
+  /** Polite status line (shown when there is no other ending to try). */
+  readonly status: HTMLElement;
 }
 
 /**
@@ -24,6 +50,7 @@ export function buildEndingDom(
   ending: Ending,
   onBack: () => void,
   textSize = 'normal',
+  onTryAnother: () => void = () => undefined,
 ): EndingDom {
   const root = doc.createElement('section');
   root.setAttribute('role', 'region');
@@ -64,39 +91,93 @@ export function buildEndingDom(
   note.style.opacity = '0.85';
   root.appendChild(note);
 
-  const button = doc.createElement('button');
-  button.type = 'button';
-  button.style.minWidth = HIT_CSS;
-  button.style.minHeight = HIT_CSS;
-  button.textContent = 'Back to title';
-  button.addEventListener('click', onBack);
-  root.appendChild(button);
+  const listSlot = doc.createElement('div');
+  root.appendChild(listSlot);
 
-  return { root, button };
+  const status = doc.createElement('p');
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  root.appendChild(status);
+
+  const actions = doc.createElement('div');
+  actions.style.display = 'flex';
+  actions.style.flexWrap = 'wrap';
+  actions.style.justifyContent = 'center';
+  actions.style.gap = '1rem';
+  const mk = (label: string, onClick: () => void): HTMLButtonElement => {
+    const b = doc.createElement('button');
+    b.type = 'button';
+    b.style.minWidth = HIT_CSS;
+    b.style.minHeight = HIT_CSS;
+    b.textContent = label;
+    b.addEventListener('click', onClick);
+    actions.appendChild(b);
+    return b;
+  };
+  const tryButton = mk(ENDING_TEXT.tryAnother, onTryAnother);
+  const button = mk(ENDING_TEXT.back, onBack);
+  root.appendChild(actions);
+
+  return { root, tryButton, button, listSlot, status };
 }
 
-/** Shows the ending (Phase 1: always the canonical one) and returns to the title. */
+/** Shows the ending, the endings found so far, and the way on: try another or back to the title. */
 export class EndingScene extends Phaser.Scene {
   private dom?: EndingDom;
   private onBack?: () => void;
+  private onTry?: () => void;
+  private list?: EndingsFoundList;
+  private cancelled = false;
 
   constructor() {
     super(SceneKey.Ending);
   }
 
   create(data: EndingSceneData = {}): void {
+    this.cancelled = false;
     const ending = resolveEnding(data.ending);
-    this.onBack = () => this.scene.start(SceneKey.Title);
-    this.dom = buildEndingDom(document, ending, this.onBack);
-    uiRootFor(this.game).el.append(this.dom.root);
-    this.dom.button.focus();
+    const director = (): EndingDirector | undefined =>
+      this.registry?.get(DIRECTOR_REGISTRY_KEY) as EndingDirector | undefined;
+    this.onBack = () => {
+      if (data.onBack) data.onBack();
+      else {
+        const d = director();
+        if (d?.exitToTitle) d.exitToTitle();
+        else this.scene.start(SceneKey.Title);
+      }
+    };
+    this.onTry = () => {
+      const ok = data.onTryAnother
+        ? data.onTryAnother()
+        : (director()?.tryAnotherEnding?.() ?? false);
+      if (!ok && this.dom) this.dom.status.textContent = ENDING_TEXT.noOther;
+    };
+    const dom = buildEndingDom(document, ending, this.onBack, 'normal', this.onTry);
+    this.dom = dom;
+    uiRootFor(this.game).el.append(dom.root);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
+    const found = data.found ?? director()?.state?.endingsFound ?? [];
+    import('../ui/EndingsFoundList').then(
+      (m) => {
+        if (this.cancelled) return;
+        this.list = new m.EndingsFoundList(dom.listSlot, found);
+      },
+      () => {
+        // The list is a bonus: without it the buttons still work.
+      },
+    );
+    dom.tryButton.focus();
   }
 
   private teardown(): void {
+    this.cancelled = true;
+    if (this.dom && this.onTry) this.dom.tryButton.removeEventListener('click', this.onTry);
     if (this.dom && this.onBack) this.dom.button.removeEventListener('click', this.onBack);
+    this.list?.destroy();
+    this.list = undefined;
     this.dom?.root.remove();
     this.dom = undefined;
     this.onBack = undefined;
+    this.onTry = undefined;
   }
 }
