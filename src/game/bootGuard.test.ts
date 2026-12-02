@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { StorageLike } from '../core/save';
-import { createBootGuard } from './bootGuard';
+import { createBootGuard, markStartedAfterTitle } from './bootGuard';
 
 class FakeEl {
   kids: FakeEl[] = [];
@@ -94,5 +94,54 @@ describe('bootGuard', () => {
     const { guard, handlers } = setup();
     guard.destroy();
     expect(handlers.size).toBe(0);
+  });
+});
+
+describe('markStartedAfterTitle', () => {
+  function fakeGame() {
+    const gameFns = new Map<string, () => void>();
+    const titleFns = new Map<string, () => void>();
+    let registered = false;
+    let active = false;
+    const game = {
+      events: { once: (e: string, f: () => void) => void gameFns.set(e, f) },
+      scene: {
+        getScene: () =>
+          registered
+            ? { events: { once: (e: string, f: () => void) => void titleFns.set(e, f) } }
+            : null,
+        isActive: () => active,
+      },
+    };
+    return {
+      game,
+      ready: () => {
+        registered = true;
+        gameFns.get('ready')?.();
+      },
+      create: () => titleFns.get('create')?.(),
+      setActive: (v: boolean) => void (active = v),
+    };
+  }
+
+  it('marks started only after READY and the Title create', () => {
+    const f = fakeGame();
+    const guard = { markStarted: vi.fn() };
+    markStartedAfterTitle(f.game, guard, 'Title');
+    f.create();
+    expect(guard.markStarted).not.toHaveBeenCalled();
+    f.ready();
+    expect(guard.markStarted).not.toHaveBeenCalled();
+    f.create();
+    expect(guard.markStarted).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks at once when the Title is already active at READY', () => {
+    const f = fakeGame();
+    const guard = { markStarted: vi.fn() };
+    markStartedAfterTitle(f.game, guard, 'Title');
+    f.setActive(true);
+    f.ready();
+    expect(guard.markStarted).toHaveBeenCalledTimes(1);
   });
 });
