@@ -245,3 +245,40 @@ describe('PlatformerGame Try it easier', () => {
     expect((h.scene as unknown as { falls: number }).falls).toBe(0);
   });
 });
+
+describe('PlatformerGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => {
+  function recorder(): { gfx: unknown; calls: { m: string; a: unknown[] }[] } {
+    const calls: { m: string; a: unknown[] }[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    return { gfx: proxy, calls };
+  }
+
+  it('marks the teal goal ledge with a flag and says so in text', () => {
+    start();
+    const rec = recorder();
+    (h.scene as unknown as { gfx: unknown }).gfx = rec.gfx;
+    h.update(16);
+    expect(rec.calls.filter((c) => c.m === 'fillTriangle')).toHaveLength(1);
+    const doc = (globalThis as unknown as { document: { body: { all(): { attrs: Record<string, string>; textContent: string }[] } } }).document;
+    const note = doc.body.all().find((n) => n.attrs['data-platformer-goal'] !== undefined);
+    expect(note?.textContent).toBe('The goal is the last platform, marked with a flag.');
+    h.shutdown();
+  });
+
+  it('says a fall in the polite live region, not by colour', () => {
+    start();
+    const msg = (h.scene as unknown as { msg: { textContent: string; attrs: Record<string, string> } }).msg;
+    expect(msg.attrs['aria-live']).toBe('polite');
+    fall();
+    expect(msg.textContent).toBe('Oops! Back to the last ledge. Have another go.');
+    h.shutdown();
+  });
+});
