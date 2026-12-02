@@ -532,3 +532,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA play bot now recognises the spin, barcode, fossil, kitchen and redshift mini-games and takes the Skip path instead of stalling on unknown. (T-0760)
 - The redshift mini-game is now covered by the accessibility, reduced-motion and text-size contract tests, and it focuses its first card when it opens. (T-0763)
 - The title screen and pause menu load the Settings and Chapter select panels only when opened, so the game starts a little faster. (T-0762)
+- The cross-game mini-game contract now also checks RedshiftGame and fails if a built game is neither mapped nor listed. (T-0773)

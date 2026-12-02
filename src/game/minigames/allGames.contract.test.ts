@@ -112,6 +112,15 @@ function reinitAfterCreateLeftovers(Scene: SceneClass, id: string): string[] {
   return bad;
 }
 
+/** Built mini-games with no chapter mapping yet. `id` is the class name (the file's base name). */
+const UNMAPPED: readonly { id: string; load: () => Promise<SceneClass> }[] = [
+  {
+    id: 'RedshiftGame',
+    load: async () =>
+      (await import('./redshift/RedshiftGame')).RedshiftGame as unknown as SceneClass,
+  },
+];
+
 describe('every mini-game keeps the shared contract', () => {
   it('the checker catches a broken scene', () => {
     const bad = violations(BrokenStub as unknown as SceneClass, 'stub.game', false);
@@ -132,6 +141,30 @@ describe('every mini-game keeps the shared contract', () => {
 
   const entries = Object.entries(MINIGAME_SCENES);
   it('maps something to check', () => expect(entries.length).toBeGreaterThan(0));
+
+  it('every built *Game.ts is mapped or listed in UNMAPPED', async () => {
+    const mapped = new Set<string>();
+    for (const key of new Set(Object.values(MINIGAME_SCENES))) {
+      const load = LAZY_SCENE_LOADERS[key];
+      if (load !== undefined) mapped.add(((await load()) as unknown as SceneClass).name);
+    }
+    const unmapped = new Set(UNMAPPED.map((u) => u.id));
+    const files = Object.keys(import.meta.glob('./*/*Game.ts')).map(
+      (f) => f.split('/').pop()?.replace(/\.ts$/, '') ?? f,
+    );
+    expect(files.length).toBeGreaterThan(0);
+    expect(files.filter((f) => !mapped.has(f) && !unmapped.has(f))).toEqual([]);
+  });
+
+  for (const { id, load } of UNMAPPED) {
+    for (const reducedMotion of [false, true]) {
+      it(`${id} (unmapped, reducedMotion=${reducedMotion})`, async () => {
+        const Scene = await load();
+        expect(violations(Scene, id, reducedMotion)).toEqual([]);
+        if (!reducedMotion) expect(reinitAfterCreateLeftovers(Scene, id)).toEqual([]);
+      });
+    }
+  }
 
   for (const [id, key] of entries) {
     for (const reducedMotion of [false, true]) {
