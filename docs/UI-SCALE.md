@@ -23,6 +23,12 @@ Why: DOM overlays must sit on the picture (the canvas box), not on the window. L
 - `createShell` (`src/game/shell.ts`) calls `applySettings` at start, on every settings change and on an OS reduced-motion change.
 - Because `rem` is relative to the root font size, `HIT_CSS` and `uiFont(rem)` grow with Text size as well as with `--ui-scale`.
 
+## QA: textmax suite
+
+- `corepack pnpm qa textmax --local` seeds a save with `settings.textSize: 'max'` and opens Pause, Settings and the chapter 12 choice (EndingChoice) at 1280x720 and 1024x768 in headless Chrome.
+- `panelProblems(box, viewport, scroll)` in `tools/qa/suites/textmax.ts` (pure, unit-tested) passes a panel that sits inside the viewport, or is a scroll container (`overflow-y` auto or scroll, `scrollHeight > clientHeight`) whose buttons can be scrolled into view. Each problem is listed as `<panel> @ <width>x<height>: <what>`.
+- It reports overflow and never fixes CSS. RecapQuiz and TagQuiz are skipped: no scene mounts them yet, so no save step reaches them (planned).
+
 ## Usage
 
 ```ts

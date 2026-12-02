@@ -29,6 +29,7 @@ import { contextLoss } from './suites/context-loss.ts';
 import { matrix } from './suites/matrix.ts';
 import { perf } from './suites/perf.ts';
 import { playthrough } from './suites/playthrough.ts';
+import { textmax } from './suites/textmax.ts';
 import { visual } from './suites/visual.ts';
 
 interface Result {
@@ -89,6 +90,7 @@ const SUITES: Record<string, Suite> = {
   'context-loss': contextLoss,
   matrix,
   perf,
+  textmax,
 };
 
 function freePort(): Promise<number> {
@@ -121,6 +123,7 @@ async function main(): Promise<number> {
     console.error(
       `usage: qa <${Object.keys(SUITES).join('|')}>... ${MODE_USAGE} [--chrome <path>] [--out <dir>] [--update] [--debug]\n  --debug: write <out>/debug/ (targets, probe tries, PC browser log) for a failed remote run\n  --local: laptop browser only; --remote: GPU PC, never falls back (fails loudly); default: PC, else laptop\n  matrix: two-canvas alignment, buffer, overlays and 44 px buttons at 12 sizes (layout only)
   perf: frame time p50/p95, draw calls and memory at Title and each set piece (record only)
+  textmax: Settings, Pause and the ch12 choice at Text size 200 % must fit 1280x720 and 1024x768 or scroll to their buttons
   play: [--reduced] [--seed-save <chapterId>:<step>] [--cycles <n>] [--max-ms <n>]`,
     );
     return 2;
