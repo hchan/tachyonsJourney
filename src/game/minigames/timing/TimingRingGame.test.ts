@@ -3,8 +3,10 @@ import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 import type { FakeDocument } from '../testing/sceneHarness';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
+vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
+const { winSparkle } = await import('../winSparkle');
 const { TimingRingGame, WIN_LINE } = await import('./TimingRingGame');
 const { FAR_PHASE, ORBIT_MS } = await import('../../../core/timingRing');
 const { ch06 } = await import('../../../story/chapters/ch06-circle-of-life');
@@ -228,5 +230,21 @@ describe('TimingRingGame full teardown', () => {
     h.shutdown();
     expect(h.liveDomNodes()).toBe(0);
     expect(missionLines()).toBe(0);
+  });
+});
+
+describe('TimingRingGame win sparkle', () => {
+  it.each([false, true])('sparkles once on the winning tap (reducedMotion %s)', (reducedMotion) => {
+    h = createSceneHarness(TimingRingGame, { init: { ...init, reducedMotion } as MiniGameInit });
+    h.create();
+    vi.mocked(winSparkle).mockClear();
+    const sc = h.scene as unknown as { onTap(): void; startedAt: number };
+    sc.startedAt = 0;
+    for (let i = 0; i < 20 && h.results.length === 0; i++) {
+      h.scene.time.now = ORBIT_MS * FAR_PHASE + i * ORBIT_MS;
+      sc.onTap();
+    }
+    expect(winSparkle).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(winSparkle).mock.calls[0]?.[3]).toBe(reducedMotion);
   });
 });

@@ -669,3 +669,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Zone Band now fires once per Space or Enter press even when the key is held, and a win shows the gentle sparkle (a single soft fade with reduced motion). (T-0959)
 - Holding Enter in the Ratio mixer and Redshift mini-games now mixes or answers once instead of on every key repeat. (T-0962)
 - Spin pair and Star barcode now show a gentle white sparkle when you win (a single soft glow with reduced motion). (T-0961)
+- The timing ring game now shows a gentle sparkle when Tachyon swings free, a single soft fade with reduced motion. (T-0960)

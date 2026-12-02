@@ -12,6 +12,7 @@ import {
   type TimingState,
 } from '../../../core/timingRing';
 import { MiniGameScene, type MiniGameSceneData } from '../MiniGameScene';
+import { winSparkle } from '../winSparkle';
 
 export const TIMING_SCENE_KEY = 'minigame-timing';
 
@@ -107,6 +108,8 @@ export class TimingRingGame extends MiniGameScene {
     if (this.state.status === 'escaped') {
       this.flash();
       this.say(WIN_LINE);
+      const far = ovalPoint(FAR_PHASE);
+      winSparkle(this, far.x, far.y, this.miniInit.reducedMotion);
       this.win();
       return;
     }
