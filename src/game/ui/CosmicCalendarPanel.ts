@@ -28,7 +28,16 @@ export interface CosmicPanelEntry {
   readonly ss: number;
 }
 
+/** A card that is not a date on the calendar (T-0647). Shown last, at the year level only. */
+export interface CosmicPanelFuture {
+  readonly id: string;
+  readonly title: string;
+  readonly body: string;
+  readonly tag: FactTag;
+}
+
 export const COSMIC_PANEL_TEXT = {
+  futureMark: 'A best idea about the future',
   title: 'The cosmic calendar',
   intro:
     'Imagine the whole 13.8 billion years of the universe squeezed into one year. Pick an event to read about it.',
@@ -87,6 +96,8 @@ export function formatDate(e: CosmicPanelEntry, withTime: boolean): string {
 
 export interface CosmicCalendarPanelOptions {
   entries: readonly CosmicPanelEntry[];
+  /** Optional "what comes next" card, listed after the months at the year level only. */
+  future?: CosmicPanelFuture;
   onClose(): void;
 }
 
@@ -213,6 +224,31 @@ export function openCosmicCalendarPanel(
     (c as Focusable).focus();
   };
 
+  const showFuture = (f: CosmicPanelFuture, btn: HTMLElement): void => {
+    clearDetail();
+    const c = doc.createElement('div');
+    c.setAttribute('role', 'region');
+    c.setAttribute('aria-label', f.title);
+    c.setAttribute('tabindex', '-1');
+    const h = doc.createElement('h3');
+    h.textContent = f.title;
+    c.appendChild(h);
+    const mark = doc.createElement('p');
+    mark.textContent = COSMIC_PANEL_TEXT.futureMark;
+    c.appendChild(mark);
+    const body = doc.createElement('p');
+    body.textContent = f.body;
+    c.appendChild(body);
+    const tag = doc.createElement('p');
+    tag.textContent = `${tagLabel(f.tag)}. ${tagHint(f.tag)}`;
+    c.appendChild(tag);
+    detailBox.appendChild(c);
+    card = c;
+    selectedBtn = btn;
+    btn.setAttribute('aria-expanded', 'true');
+    (c as Focusable).focus();
+  };
+
   const eventButton = (entry: CosmicPanelEntry, parent: HTMLElement): void => {
     const li = doc.createElement('li');
     const b = doc.createElement('button');
@@ -289,6 +325,24 @@ export function openCosmicCalendarPanel(
         for (const e of here) eventButton(e, ul);
         listBox.appendChild(ul);
       });
+      const future = opts.future;
+      if (future) {
+        const h = doc.createElement('h3');
+        h.textContent = COSMIC_PANEL_TEXT.futureMark;
+        listBox.appendChild(h);
+        const ul = doc.createElement('ul');
+        const li = doc.createElement('li');
+        const b = doc.createElement('button');
+        b.type = 'button';
+        b.setAttribute('aria-expanded', 'false');
+        b.textContent = future.title;
+        sized(b);
+        listenTo(listCleanups, b, 'click', () => showFuture(future, b));
+        li.appendChild(b);
+        ul.appendChild(li);
+        listBox.appendChild(ul);
+        eventButtons.push(b);
+      }
     }
   };
 

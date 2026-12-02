@@ -147,3 +147,16 @@ export const COSMIC_EVENTS: readonly CosmicEvent[] = [
     tag: 'established',
   },
 ];
+
+/** A card that is not a date on the calendar: a best idea about the far future (T-0647). */
+export type CosmicFuture = Omit<CosmicEvent, 'yearsAgo'>;
+
+export const COSMIC_FUTURE: readonly CosmicFuture[] = [
+  {
+    id: 'next-year',
+    title: 'Next year?',
+    body: 'Space keeps growing, and dark energy (we do not know what it is) makes it grow faster and faster. If that keeps going, far-away galaxies will slowly drift out of sight.',
+    tag: 'best-idea',
+    chapterId: 'ch11-war-within-the-universe',
+  },
+];
