@@ -14,7 +14,7 @@ import {
 } from '../../../core/ratio';
 import { DESIGN_WIDTH } from '../../../core/design';
 import type { MiniGameInit } from '../../../story/types';
-import { MiniGameScene, type MiniGameSceneData } from '../MiniGameScene';
+import { MiniGameScene, MISSION_CLEAR, type MiniGameSceneData } from '../MiniGameScene';
 
 export const RATIO_SCENE_KEY = 'minigame-ratio';
 
@@ -280,7 +280,7 @@ export class RatioMixerGame extends MiniGameScene {
     // The message sits at the top so the shared miss panel (bottom) never covers it.
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
-    msg.style.cssText = 'position:absolute;left:0;right:0;top:12px;margin:0 auto;max-width:640px;';
+    msg.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_CLEAR};margin:0 auto;max-width:640px;`;
     const controls = document.createElement('div');
     controls.setAttribute('data-ratio-controls', '');
     controls.style.cssText = 'position:absolute;left:0;right:0;bottom:12px;';
