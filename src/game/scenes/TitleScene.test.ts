@@ -765,6 +765,27 @@ describe('TitleScene reopen and bonus', () => {
     }
   });
 
+  it('passes the completed chapter ids to Explore as friendsCompleted (empty when none)', () => {
+    const a = setup({ ...fresh, completedChapters: ['a', 'b'] });
+    a.click('Explore the universe');
+    expect(a.opened[0]?.['friendsCompleted']).toEqual(['a', 'b']);
+    const b = setup({ ...fresh, completedChapters: [] });
+    b.click('Explore the universe');
+    expect(b.opened[0]?.['friendsCompleted']).toEqual([]);
+  });
+
+  it('openExploreLazy hands friendsCompleted on to the hub', async () => {
+    exploreMod.open.mockReset();
+    exploreMod.open.mockReturnValueOnce({ root: {}, close: vi.fn() });
+    const friendsCompleted = ['a'];
+    openExploreLazy(fakeDoc, new FakeEl('div') as never, {
+      onClose: vi.fn(),
+      friendsCompleted: friendsCompleted as never,
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(exploreMod.open.mock.calls[0]?.[2]).toMatchObject({ friendsCompleted });
+  });
+
   it('openExploreLazy hands bonus to the hub', async () => {
     exploreMod.open.mockReset();
     exploreMod.open.mockReturnValueOnce({ root: {}, close: vi.fn() });
