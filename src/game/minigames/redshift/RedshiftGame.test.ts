@@ -105,7 +105,7 @@ describe('RedshiftGame', () => {
     expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(2);
     expect(h!.panelButton('Skip for now')?.hidden).toBe(false);
     const status = all().find((n) => n.attrs['data-redshift-status'] !== undefined)!;
-    expect(status.textContent).toMatch(/not quite/i);
+    expect(status.textContent).toMatch(/^Not yet, and that's fine! Try again when you're ready\./);
   });
 
   it('the right order completes once', () => {
@@ -123,6 +123,19 @@ describe('RedshiftGame', () => {
     start();
     const texts = all().flatMap((n) => [n.textContent, n.attrs['aria-label'] ?? '']);
     expect(texts.some((t) => /nm/.test(t) && /circle|square|triangle|diamond/.test(t))).toBe(true);
+  });
+
+  it('card readings show whole nanometres', () => {
+    start();
+    const texts = all().flatMap((n) => [n.textContent, n.attrs['aria-label'] ?? '']);
+    const readings = texts.flatMap((t) => [...t.matchAll(/(\d[\d.]*) (?:nm|nanometres)/g)]);
+    expect(readings.length).toBeGreaterThan(0);
+    for (const m of readings) expect(m[1]).toMatch(/^\d+$/);
+  });
+
+  it('shows the plain caption', () => {
+    start();
+    expect(all().some((n) => /a billionth of a metre/.test(n.textContent))).toBe(true);
   });
 
   it('moveCard and slotAtX are pure helpers', () => {

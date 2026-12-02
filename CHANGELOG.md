@@ -610,3 +610,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Docs now list the Biggest (200 %) text size alongside normal, large and huge. (T-0885)
 - The chapter 12 choice panel now scrolls its buttons into reach at the largest text size. (T-0863)
 - Fusion now has on-screen Launch Harry and Launch Helen buttons, so it can be played without tapping moving atoms or using the keyboard. (T-0884)
+- Chapter 10 (draft) wording is clearer: light-years explained, a friendlier miss message, whole-nanometre card readings and a plainer caption. (T-0900)
