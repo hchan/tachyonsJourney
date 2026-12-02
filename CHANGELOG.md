@@ -562,3 +562,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Pause, confirm and settings panels keep a 1rem gap from the screen edges at huge text. (T-0801)
 - The EndingScene live reduced-motion test no longer fails intermittently under load. (T-0802)
 - Restarting the ending screen without leaving it no longer leaves a duplicate screen, button handlers or listeners behind. (T-0803)
+- EndingChoiceScene now has a restart test, and its import-race test waits for the import instead of sleeping. (T-0804)
