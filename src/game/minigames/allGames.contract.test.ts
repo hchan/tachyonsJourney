@@ -11,7 +11,7 @@ const { LAZY_SCENE_LOADERS } = await import('../scenes/lazyScenes');
 
 /**
  * Cross-game contract (extends noGameOver.test.ts, which covers the flow and Director):
- * for every mapped scene, two misses show Skip, Skip reports `skipped`, and shutdown leaves
+ * for every mapped scene, two misses show Skip, Skip reports `skipped`, and start, shutdown, start again and a second `init` without shutdown leave
  * no key, pointer, window, scene-event or DOM leftovers.
  */
 
@@ -22,8 +22,20 @@ interface Driven {
 }
 
 function initFor(id: string, reducedMotion: boolean): MiniGameInit {
-  const spec: MiniGameSpec = { id, family: 'tap-sync', mission: 'm', howToPlay: 'h', hint: 'Shared hint' };
-  return { chapterId: 'ch02-lost-and-alone', spec, difficulty: 'normal', reducedMotion, seed: 1 } as MiniGameInit;
+  const spec: MiniGameSpec = {
+    id,
+    family: 'tap-sync',
+    mission: 'm',
+    howToPlay: 'h',
+    hint: 'Shared hint',
+  };
+  return {
+    chapterId: 'ch02-lost-and-alone',
+    spec,
+    difficulty: 'normal',
+    reducedMotion,
+    seed: 1,
+  } as MiniGameInit;
 }
 
 /** Returns every contract violation found (empty = the scene keeps the contract). */
@@ -40,8 +52,15 @@ function violations(Scene: SceneClass, id: string, reducedMotion: boolean): stri
     const skip = h.panelButton('Skip for now');
     if (skip === undefined || skip.hidden) bad.push('no skip after two misses');
     h.click(skip);
-    if (h.results.length !== 1 || h.results[0]?.outcome !== 'skipped') bad.push('skip did not report skipped');
+    if (h.results.length !== 1 || h.results[0]?.outcome !== 'skipped')
+      bad.push('skip did not report skipped');
     if (h.results[0]?.failedAttempts !== 2) bad.push('failedAttempts is not 2');
+    h.shutdown();
+    // Lifecycle: start again after shutdown, then init a second time with no shutdown between.
+    h.create();
+    h.shutdown();
+    h.reinit();
+    h.reinit();
     h.shutdown();
     if (h.windowListeners() !== 0) bad.push('window listeners left');
     if (driven.input.listenerCount() !== 0) bad.push('pointer listeners left');
@@ -66,6 +85,16 @@ class BrokenStub extends MiniGameScene {
   protected resetAttempt(): void {}
 }
 
+/** Deliberately broken in init: every init adds a window listener that shutdown never removes. */
+class InitLeakStub extends MiniGameScene {
+  override init(data: Parameters<InstanceType<typeof MiniGameScene>['init']>[0]): void {
+    super.init(data);
+    window.addEventListener('resize', () => {});
+  }
+  protected build(): void {}
+  protected resetAttempt(): void {}
+}
+
 describe('every mini-game keeps the shared contract', () => {
   it('the checker catches a broken scene', () => {
     const bad = violations(BrokenStub as unknown as SceneClass, 'stub.game', false);
@@ -78,6 +107,16 @@ describe('every mini-game keeps the shared contract', () => {
       ]),
     );
   });
+
+  it('the checker catches a scene that leaks from init on restart', () => {
+    const bad = violations(InitLeakStub as unknown as SceneClass, 'stub.init', false);
+    expect(bad).toContain('window listeners left');
+  });
+
+  // MiniGameScene.init resets its DOM-node list without removing the nodes (and drops the stage
+  // frame's window listener) when init runs again after create() with no shutdown. That is in
+  // MiniGameScene.ts, which T-0562 owns, so it is filed as T-new-minigamescene-reinit-after-create.
+  it.todo('every game: init after create with no shutdown leaves no DOM nodes or window listeners');
 
   const entries = Object.entries(MINIGAME_SCENES);
   it('maps something to check', () => expect(entries.length).toBeGreaterThan(0));

@@ -21,6 +21,16 @@ Covers how to run the tests, where they live and what the docs honesty test chec
 
 A test placed anywhere else is silently skipped. Scratch output goes in `~/.scratch/`.
 
+## Mini-game contract test
+
+`src/game/minigames/allGames.contract.test.ts` runs every mapped mini-game through the same
+lifecycle: start, two misses, Skip, shutdown, start again, shutdown, then `init` twice with no
+shutdown, and a final shutdown. After that it asserts no key, pointer, window, scene-event or DOM
+leftovers. `reinit()` on the scene harness (`testing/sceneHarness.ts`) runs `init` again without
+shutdown or `create`. Two deliberately leaky stub scenes prove the check fails. Known gap:
+`init` after `create` with no shutdown leaks DOM nodes and a window listener in `MiniGameScene`
+(an `it.todo`, followed up in a ticket).
+
 ## Docs honesty test
 
 `tools/ci/docs-links.test.ts` reads every `docs/**/*.md` outside code fences and checks:
