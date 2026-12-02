@@ -66,33 +66,73 @@ function flasher(): THREE.Object3D {
   return group;
 }
 
+/** Opacity of every material plus rotation of every descendant (not just direct children). */
+function motionSnapshot(root: THREE.Object3D): string {
+  const rotations: number[][] = [];
+  root.traverse((o) => {
+    if (o !== root) rotations.push([o.rotation.x, o.rotation.y, o.rotation.z]);
+  });
+  return JSON.stringify([materialsOf(root).map((m) => m.opacity), rotations]);
+}
+
+/** A made-up backdrop whose nested child spins even in reduced motion. */
+function nestedSpinner(): THREE.Object3D {
+  const group = new THREE.Group();
+  const holder = new THREE.Group();
+  const inner = new THREE.Group();
+  inner.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial()));
+  holder.add(inner);
+  group.add(holder);
+  group.userData.update = (t: number): void => {
+    inner.rotation.z = t;
+  };
+  return group;
+}
+
 describe('backdrop flash contract', () => {
   it('detects a 5 Hz flasher (the contract can fail)', () => {
     const g = flasher();
-    expect(worstReversalsPerSecond(g)).toBeGreaterThan(MAX_REVERSALS_PER_SECOND);
-    disposeAll(g);
+    try {
+      expect(worstReversalsPerSecond(g)).toBeGreaterThan(MAX_REVERSALS_PER_SECOND);
+    } finally {
+      disposeAll(g);
+    }
+  });
+
+  it('the snapshot sees a nested spinner (the reduced-motion check can fail)', () => {
+    const g = nestedSpinner();
+    try {
+      const update = g.userData.update as Update;
+      update(0, true);
+      const before = motionSnapshot(g);
+      update(1, true);
+      expect(motionSnapshot(g)).not.toBe(before);
+    } finally {
+      disposeAll(g);
+    }
   });
 
   it.each([...BACKDROP_IDS])('%s stays at or under 3 reversals per second', (id) => {
     const g = buildBackdrop(THREE, id);
-    expect(worstReversalsPerSecond(g)).toBeLessThanOrEqual(MAX_REVERSALS_PER_SECOND);
-    disposeAll(g);
+    try {
+      expect(worstReversalsPerSecond(g)).toBeLessThanOrEqual(MAX_REVERSALS_PER_SECOND);
+    } finally {
+      disposeAll(g);
+    }
   });
 
   it.each([...BACKDROP_IDS])('%s holds opacity and rotation still in reduced motion', (id) => {
     const g = buildBackdrop(THREE, id);
-    const update = g.userData.update as Update | undefined;
-    const snap = (): string =>
-      JSON.stringify([
-        materialsOf(g).map((m) => m.opacity),
-        g.children.map((c) => [c.rotation.x, c.rotation.y, c.rotation.z]),
-      ]);
-    update?.(0, true);
-    const before = snap();
-    for (let f = 1; f <= FPS * SECONDS; f++) {
-      update?.(f / FPS, true);
-      expect(snap()).toBe(before);
+    try {
+      const update = g.userData.update as Update | undefined;
+      update?.(0, true);
+      const before = motionSnapshot(g);
+      for (let f = 1; f <= FPS * SECONDS; f++) {
+        update?.(f / FPS, true);
+        expect(motionSnapshot(g)).toBe(before);
+      }
+    } finally {
+      disposeAll(g);
     }
-    disposeAll(g);
   });
 });
