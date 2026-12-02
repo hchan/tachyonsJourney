@@ -60,7 +60,7 @@ The README has a few moments that need a careful touch for this age. They are li
 
 ## Testing with children
 
-A kid playtest script is in [PLAYTEST.md](PLAYTEST.md). The feedback panel (three faces, "This was confusing", an export code) is built (`src/game/ui/FeedbackPanel.ts`) and is reached from the Pause menu once the shell wires it (planned). The feedback button must not send data over the network (no runtime network calls).
+A kid playtest script is in [PLAYTEST.md](PLAYTEST.md). The feedback panel (three faces, "This was confusing", an export code) is built (`src/game/ui/FeedbackPanel.ts`) and is reached from the Pause menu: `src/game/shell.ts` passes `feedback` to `mountPauseMenu`, which then adds a "Feedback" button (`src/game/ui/PauseMenu.ts`). The feedback button must not send data over the network (no runtime network calls).
 
 ## Open decisions
 
