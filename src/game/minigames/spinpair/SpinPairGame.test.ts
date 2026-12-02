@@ -87,6 +87,18 @@ function allButtons(): FakeNode[] {
 }
 
 describe('SpinPairGame', () => {
+  it('a held arrow (auto-repeat) counts as one answer', () => {
+    start();
+    const d = wantAt(0);
+    const kb = priv().input.keyboard;
+    kb.emit(`keydown-${d.toUpperCase()}`, { repeat: false });
+    kb.emit(`keydown-${d.toUpperCase()}`, { repeat: true });
+    kb.emit(`keydown-${d.toUpperCase()}`, { repeat: true });
+    expect((h!.scene as unknown as { state: { progress: number } }).state.progress).toBe(1);
+    expect(h!.cues.filter((c) => /fail|wrong/i.test(String(c)))).toHaveLength(0);
+    expect(priv().state.replayUsed).toBe(false);
+  });
+
   it('a wrong move gives one free replay, then the kind panel', () => {
     start();
     const wrong = (['up', 'down', 'left', 'right'] as Spin[]).find(

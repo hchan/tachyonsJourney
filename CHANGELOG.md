@@ -661,3 +661,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Ratio Mixer and Star Kitchen messages no longer overlap the mission line or the Hint button. (T-0945)
 - The final String game now ends with a gentle white sparkle (a single soft fade under reduced motion). (T-0954)
 - The accessibility doc now describes what is actually built (flash rule test, OS reduced motion, chapter card focus, key repeat, win sparkle). (T-0955)
+- Holding an arrow key in the Spin pair game now counts as one answer instead of a replay or a miss. (T-0952)
