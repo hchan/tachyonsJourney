@@ -130,7 +130,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   ),
   e(
     'Cosmic microwave background',
-    'The oldest light, now stretched to microwaves.',
+    'The oldest light we can see, now stretched to microwaves.',
     [10],
     'established',
   ),

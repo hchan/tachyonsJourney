@@ -618,3 +618,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Pressing Continue with a save pointing at a chapter that no longer exists now resumes at the first unfinished chapter instead of restarting the story. (T-0903)
 - The 200 % text-size QA run now checks the chapter recap quiz and the fact quiz panels too. (T-0905)
 - Tests now check that the Zone band, String, Platformer and Dodge games give their key states as text or shape, not only colour, and list the two Dodge gaps. (T-0907)
+- The glossary entry for the cosmic microwave background now reads 'The oldest light we can see, now stretched to microwaves.' (draft for owner) (T-0908)
