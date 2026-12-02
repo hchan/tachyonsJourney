@@ -20,6 +20,7 @@ import {
   ev,
   flag,
   keyEvent,
+  ChapterMemory,
   memoryLeak,
   memoryOf,
   mouseClick,
@@ -202,20 +203,19 @@ export async function runPlaythrough(
   }
 
   const chaptersSeen: string[] = [];
-  /** memory at each chapter's first story beat ("before"); null host reads as 0/0. */
-  const before = new Map<string, Memory | null>();
+  /** Per-chapter memory: only readings from the same chapter are comparable (T-0811). */
+  const chapterMemory = new ChapterMemory();
   let lastChapter: string | null = null;
   let lastSig = '';
   let sigSince = Date.now();
   let mg = { key: '', clickedSkip: false, skipAt: 0 };
   let ended = false;
-  const checkLeft = async (left: string, where: string): Promise<void> => {
-    const after = await memoryOf(cdp);
-    const leak = memoryLeak(before.get(left) ?? null, after);
-    log(
-      `left ${left} (${where}): memory ${JSON.stringify(before.get(left))} -> ${JSON.stringify(after)}`,
-    );
-    if (leak) bug(`memory did not return after leaving ${left}: ${leak}`);
+  // The reading must come from the chapter's own last story beat, never from the next
+  // chapter's first one: by then the new stage is mounted and its backdrop is not a leak.
+  const checkLeft = (left: string, where: string): void => {
+    const leak = chapterMemory.leak();
+    log(`left ${left} (${where}): ${leak ?? 'memory steady within the chapter'}`);
+    if (leak) bug(`memory grew while in ${left}: ${leak}`);
   };
 
   while (Date.now() - t0 < opts.maxMs) {
@@ -238,7 +238,7 @@ export async function runPlaythrough(
     if (s.kind === 'ending') {
       await sleep(1500);
       await shot('ending');
-      if (lastChapter) await checkLeft(lastChapter, 'ending');
+      if (lastChapter) checkLeft(lastChapter, 'ending');
       log('ending reached');
       ended = true;
       break;
@@ -252,12 +252,14 @@ export async function runPlaythrough(
     }
     if (s.kind === 'story') {
       if (ch !== lastChapter) {
-        if (lastChapter) await checkLeft(lastChapter, `now in ${ch}`);
+        if (lastChapter) checkLeft(lastChapter, `now in ${ch}`);
         chaptersSeen.push(ch);
         lastChapter = ch;
         await sleep(1200);
-        before.set(ch, await memoryOf(cdp));
+        chapterMemory.enter(ch, await memoryOf(cdp));
         await shot(`${ch}-first-beat`);
+      } else {
+        chapterMemory.sample(await memoryOf(cdp));
       }
       const box = await ev<{ x: number; y: number; hittable: boolean } | null>(
         cdp,

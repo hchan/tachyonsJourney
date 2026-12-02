@@ -297,3 +297,37 @@ export function memoryLeak(before: Memory | null, after: Memory | null): string 
   if (a.textures > b.textures) parts.push(`textures ${b.textures} -> ${a.textures}`);
   return parts.length ? parts.join(', ') : null;
 }
+
+/**
+ * Chapter memory check. Each chapter's backdrop has its own geometry and texture count, so
+ * comparing chapter N's memory with a reading taken in chapter N+1 (the old check, T-0811)
+ * reports the new stage as a leak. Only readings from the same chapter are comparable: the
+ * first settled beat is the baseline, and the latest reading before leaving must not exceed it.
+ */
+export class ChapterMemory {
+  private chapter: string | null = null;
+  private before: Memory | null = null;
+  private latest: Memory | null = null;
+
+  /** The chapter whose stage is being measured, or null before the first one. */
+  get current(): string | null {
+    return this.chapter;
+  }
+
+  /** Start a chapter with its settled reading as the baseline. */
+  enter(chapter: string, settled: Memory | null): void {
+    this.chapter = chapter;
+    this.before = settled;
+    this.latest = settled;
+  }
+
+  /** A later reading taken while still in the same chapter (for example after a mini-game). */
+  sample(reading: Memory | null): void {
+    this.latest = reading;
+  }
+
+  /** Why the current chapter's memory grew while it was on screen, or null. */
+  leak(): string | null {
+    return memoryLeak(this.before, this.latest);
+  }
+}

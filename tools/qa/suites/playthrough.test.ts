@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ChapterMemory } from '../helpers.ts';
 import { fallbackClick } from './playthrough.ts';
 
 test('fallbackClick looks up Try again unscoped: the attempt panel is outside the game root', () => {
@@ -12,4 +13,22 @@ test('fallbackClick clicks the first button in the game root when there is no re
     re: '',
     scope: '[data-redshift-ui]',
   });
+});
+
+test("ChapterMemory does not call the next chapter's bigger backdrop a leak (T-0811)", () => {
+  const m = new ChapterMemory();
+  m.enter('ch01', { geometries: 4, textures: 3 });
+  m.sample({ geometries: 4, textures: 3 });
+  assert.equal(m.leak(), null);
+  // ch02 mounts with 5 geometries: a new baseline, not growth of ch01.
+  m.enter('ch02', { geometries: 5, textures: 3 });
+  assert.equal(m.leak(), null);
+  assert.equal(m.current, 'ch02');
+});
+
+test('ChapterMemory still reports growth inside one chapter', () => {
+  const m = new ChapterMemory();
+  m.enter('ch03', { geometries: 4, textures: 3 });
+  m.sample({ geometries: 6, textures: 5 });
+  assert.equal(m.leak(), 'geometries 4 -> 6, textures 3 -> 5');
 });
