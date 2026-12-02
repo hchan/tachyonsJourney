@@ -68,6 +68,14 @@ describe('EndingChoiceScene', () => {
     expect(lists[0]!.found).toEqual(data.found);
   });
 
+  it('makes its container the scroller so tall panels stay reachable', async () => {
+    await setup();
+    const host = uiRoot.el as { append: ReturnType<typeof vi.fn> };
+    const container = host.append.mock.calls[0]![0] as { style: Record<string, string> };
+    expect(container.style.overflowY).toBe('auto');
+    expect(container.style.position).toBe('absolute');
+  });
+
   it('routes a question outcome to the next panel, an ending to onEnding, continue to onDone', async () => {
     const { data } = await setup();
     const q1 = FATE_QUESTIONS.q1.options;

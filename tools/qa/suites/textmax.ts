@@ -1,4 +1,4 @@
-// textmax suite: with Text size 'max' (200 %), every panel must fit the viewport or scroll to its buttons.
+// textmax suite: with Text size 'max' (200 %), every panel must fit the viewport or let its buttons be scrolled into view.
 // Reports overflow only; it never fixes CSS. Run: corepack pnpm qa textmax --local
 import type { Cdp } from '../cdp.ts';
 import { PAGE_HELPERS, clickEl, ev, pollTrue, sleep } from '../helpers.ts';
@@ -15,14 +15,11 @@ export interface ViewportSize {
   height: number;
 }
 export interface ScrollInfo {
-  scrollHeight: number;
-  clientHeight: number;
-  overflowY: string;
-  /** Every action button, after scrollIntoView, lies inside the viewport. */
+  /** Every action button, after scrollIntoView (any ancestor may scroll), lies inside the viewport. */
   buttonsReachable: boolean;
 }
 
-/** Problems for one panel; empty when it fits, or scrolls so its buttons can be reached. */
+/** Problems for one panel; empty when it fits, or when its buttons can be scrolled into view by whichever ancestor scrolls. */
 export function panelProblems(box: Box, viewport: ViewportSize, scroll: ScrollInfo): string[] {
   const out: string[] = [];
   if (box.left < 0) out.push(`left edge ${Math.round(box.left)}px is off screen`);
@@ -32,10 +29,7 @@ export function panelProblems(box: Box, viewport: ViewportSize, scroll: ScrollIn
   if (box.bottom > viewport.height)
     out.push(`bottom edge ${Math.round(box.bottom)}px passes ${viewport.height}px`);
   if (out.length === 0) return [];
-  const scrolls =
-    scroll.scrollHeight > scroll.clientHeight && /^(auto|scroll)$/.test(scroll.overflowY);
-  if (scrolls && scroll.buttonsReachable) return [];
-  return out;
+  return scroll.buttonsReachable ? [] : out;
 }
 
 export const VIEWPORTS: ViewportSize[] = [
@@ -76,12 +70,17 @@ function measureExpr(selector: string): string {
   return `(() => {
     const el = document.querySelector(${JSON.stringify(selector)});
     if (!el || !__qa.vis(el)) return null;
-    const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
     const box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-    const scroll = { scrollHeight: el.scrollHeight, clientHeight: el.clientHeight, overflowY: cs.overflowY, buttonsReachable: true };
+    const scroll = { buttonsReachable: true };
     for (const b of el.querySelectorAll('button')) {
       if (!__qa.vis(b)) continue;
+      const before = [];
+      for (let a = b.parentElement; a; a = a.parentElement) before.push([a, a.scrollTop]);
       b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      // An overflow:hidden ancestor can be scrolled by script but not by the player.
+      for (const [a, top] of before)
+        if (a.scrollTop !== top && !/^(auto|scroll)$/.test(getComputedStyle(a).overflowY)) scroll.buttonsReachable = false;
       const q = b.getBoundingClientRect();
       if (q.left < 0 || q.top < 0 || q.right > innerWidth || q.bottom > innerHeight) scroll.buttonsReachable = false;
     }
