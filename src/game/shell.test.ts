@@ -121,6 +121,7 @@ function setup(
   };
   let settings: Settings = { ...DEFAULT_SETTINGS };
   const listeners = new Set<(s: Settings) => void>();
+  let mission: string | null = null;
   const director = {
     get state() {
       return { settings, completedChapters: [] as ChapterId[] };
@@ -136,7 +137,11 @@ function setup(
     pause: vi.fn(),
     resume: vi.fn(),
     exitToTitle: vi.fn(),
-  } satisfies ShellDirector;
+    currentMission: () => mission,
+    setMission: (m: string | null) => {
+      mission = m;
+    },
+  } satisfies ShellDirector & { setMission(m: string | null): void };
   let osFn: ((e: { matches: boolean }) => void) | null = null;
   let os = opts.os === true;
   const win = {
@@ -201,6 +206,7 @@ describe('createShell ui root', () => {
         pause() {},
         resume() {},
         exitToTitle() {},
+        currentMission: () => null,
       },
       uiRoot: root as unknown as HTMLElement,
     });
@@ -267,6 +273,17 @@ describe('createShell', () => {
     s.btn('Exit to title').dispatch('click');
     s.btn('Yes, go back').dispatch('click');
     expect(s.director.exitToTitle).toHaveBeenCalledTimes(1);
+  });
+
+  it('the Pause menu shows the mission in a mini-game and nothing on a story beat', () => {
+    const s = setup();
+    s.director.setMission('Sort the forces');
+    s.btn('Menu').dispatch('click');
+    expect(s.parent.all().map((e) => e.textContent).join('|')).toContain('Your mission: Sort the forces');
+    s.btn('Resume').dispatch('click');
+    s.director.setMission(null);
+    s.btn('Menu').dispatch('click');
+    expect(s.parent.all().map((e) => e.textContent).join('|')).not.toContain('Your mission');
   });
 
   it('the Pause menu offers Feedback', () => {
