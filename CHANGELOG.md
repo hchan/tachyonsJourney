@@ -690,3 +690,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 1 now has a test that its story lines, facts and mission lines all reach screen-reader text. (T-0983)
 - Core rng, orbit and timeline now have their own edge-case tests (range, per-seed repeat, period repeat, firedBetween boundaries, time running backwards). (T-0986)
 - In the Redshift game, a wrong check now outlines the two galaxy cards the hint is about. (T-0981)
+- A contract test now checks that holding a confirm, fire or answer key acts once in every mini-game. (T-0964)

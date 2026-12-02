@@ -26,6 +26,15 @@
  *   h.click(node)           runs the node's click listeners
  *   h.timers / h.tweens     recorded scene.time.addEvent / scene.tweens.add calls, with .removed
  *   h.sceneListeners()      listeners left on scene.events
+ *   h.press(key, repeats)   one browser-like key press ('Enter', ' ', 'ArrowLeft', 'm', '1'): a keydown,
+ *                           then `repeats` auto-repeat keydowns (event.repeat true), then a keyup. Each
+ *                           goes to the focused element and its parents, then to window keydown/keyup
+ *                           listeners and the scene's Phaser `keydown-NAME` events. A focused button
+ *                           clicks on every Enter keydown that was not preventDefault()ed and once on
+ *                           Space keyup, as a browser does.
+ *   h.blur()                nothing focused (a press then targets the body)
+ *   h.screenText()          every node's text under body, joined: what a reader would see
+ *   h.domSnapshot()         the same plus each node's tag, attributes (aria-pressed...) and hidden flag
  *
  * Fakes cover scene.add.graphics/circle/zone/image, time (with .now), tweens (with killTweensOf),
  * document.createElementNS, FakeNode.replaceChildren/firstElementChild/querySelectorAll, tweens, input, input.keyboard and events. They record
@@ -99,6 +108,9 @@ export class FakeNode {
   textContent = '';
   hidden = false;
   type = '';
+  get tagName(): string {
+    return this.tag.toUpperCase();
+  }
   constructor(
     readonly tag: string,
     private readonly doc: FakeDocument,
@@ -201,6 +213,14 @@ export interface SceneHarness<S> {
   shutdown(): void;
   click(node: FakeNode | undefined): void;
   panelButton(label: string): FakeNode | undefined;
+  /** One key press with `repeats` auto-repeat keydowns, see the file header. */
+  press(key: string, repeats?: number): void;
+  /** Clears focus, so a later press targets the body. */
+  blur(): void;
+  /** Text of every node under body, joined with newlines. */
+  screenText(): string;
+  /** Text, tag, attributes and hidden flag of every node under body, one line each. */
+  domSnapshot(): string;
   liveDomNodes(): number;
   /** Targets passed to scene.tweens.killTweensOf. */
   readonly killedTweenTargets: unknown[];
@@ -213,6 +233,8 @@ export interface HarnessData {
   readonly init: MiniGameInit;
   /** Values the fake `scene.registry` returns, e.g. `{ reducedMotion: true }`. */
   readonly registry?: Readonly<Record<string, unknown>>;
+  /** Defines a global `HTMLButtonElement` that fake buttons are instances of (default off). */
+  readonly browserButtons?: boolean;
 }
 
 function registryFor(values: Readonly<Record<string, unknown>>): {
@@ -230,14 +252,32 @@ export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData
   canvasParent.append(canvas);
 
   const winListeners = new Set<Listener>();
+  const winByType = new Map<string, Set<Listener>>();
   const win = {
-    addEventListener: (_t: string, fn: Listener) => winListeners.add(fn),
-    removeEventListener: (_t: string, fn: Listener) => winListeners.delete(fn),
+    addEventListener: (t: string, fn: Listener) => {
+      winListeners.add(fn);
+      winByType.set(t, (winByType.get(t) ?? new Set<Listener>()).add(fn));
+    },
+    removeEventListener: (t: string, fn: Listener) => {
+      winListeners.delete(fn);
+      winByType.get(t)?.delete(fn);
+    },
   };
   const g = globalThis as Record<string, unknown>;
-  const saved = { document: g.document, window: g.window };
+  const saved = {
+    document: g.document,
+    window: g.window,
+    HTMLButtonElement: g.HTMLButtonElement,
+  };
   g.document = doc;
   g.window = win;
+  // Opt-in (`browserButtons`): `el instanceof HTMLButtonElement` then works on fake buttons, as in
+  // a browser. Off by default so older tests keep seeing no HTMLButtonElement at all.
+  const fakeButtonClass = data.browserButtons === true && saved.HTMLButtonElement === undefined;
+  if (fakeButtonClass)
+    g.HTMLButtonElement = {
+      [Symbol.hasInstance]: (v: unknown) => v instanceof FakeNode && v.tag === 'button',
+    };
 
   const results: MiniGameResult[] = [];
   const finishEvents: MiniGameResult[] = [];
@@ -294,6 +334,42 @@ export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData
     update?(time: number, delta: number): void;
   };
 
+  const phaserName = (key: string): string => {
+    const named: Record<string, string> = {
+      Enter: 'ENTER',
+      ' ': 'SPACE',
+      ArrowUp: 'UP',
+      ArrowDown: 'DOWN',
+      ArrowLeft: 'LEFT',
+      ArrowRight: 'RIGHT',
+      Escape: 'ESC',
+    };
+    const digits = ['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
+    return named[key] ?? digits[Number(key)] ?? key.toUpperCase();
+  };
+  const dispatchKey = (type: 'keydown' | 'keyup', key: string, repeat: boolean): boolean => {
+    const target = doc.activeElement ?? doc.body;
+    const ev = {
+      type,
+      key,
+      repeat,
+      target,
+      defaultPrevented: false,
+      preventDefault() {
+        ev.defaultPrevented = true;
+      },
+      stopPropagation() {},
+    };
+    for (let n: FakeNode | undefined = target; n; n = n.parent)
+      for (const fn of n.listeners[type] ?? []) fn(ev);
+    for (const fn of [...(winByType.get(type) ?? [])]) fn(ev);
+    (scene as unknown as { input: { keyboard: FakeEmitter } }).input.keyboard.emit(
+      `${type}-${phaserName(key)}`,
+      ev,
+    );
+    return !ev.defaultPrevented;
+  };
+
   return {
     scene,
     results,
@@ -321,6 +397,40 @@ export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData
     click(node) {
       for (const fn of node?.listeners.click ?? []) fn();
     },
+    press(key, repeats = 0) {
+      // The browser clicks the button that was focused when the key went down.
+      const focused = doc.activeElement?.tag === 'button' ? doc.activeElement : undefined;
+      const click = (): void => {
+        for (const fn of focused?.listeners.click ?? []) fn();
+      };
+      for (let i = 0; i <= repeats; i++)
+        if (dispatchKey('keydown', key, i > 0) && key === 'Enter') click();
+      if (dispatchKey('keyup', key, false) && key === ' ') click();
+    },
+    blur() {
+      doc.activeElement = undefined;
+    },
+    screenText() {
+      return doc.body
+        .all()
+        .map((n) => n.textContent)
+        .filter((t) => t !== '')
+        .join('\n');
+    },
+    domSnapshot() {
+      return doc.body
+        .all()
+        .map((n) =>
+          [
+            n.tag,
+            n.hidden ? 'hidden' : '',
+            JSON.stringify(n.attrs),
+            n.className,
+            n.textContent,
+          ].join('|'),
+        )
+        .join('\n');
+    },
     panelButton(label) {
       return doc.body.all().find((n) => n.tag === 'button' && n.textContent === label);
     },
@@ -331,6 +441,7 @@ export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData
     restore() {
       g.document = saved.document;
       g.window = saved.window;
+      if (fakeButtonClass) delete g.HTMLButtonElement;
     },
   };
 }
