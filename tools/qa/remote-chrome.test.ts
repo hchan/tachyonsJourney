@@ -19,7 +19,10 @@ import type { SpawnFn } from '../gpu/transport-ssh.ts';
 import { GPU_LANE_LOCK, profileDir } from '../gpu/pc-lock.ts';
 import {
   defaultTimeoutMs,
+  GPU_RETRY_LINE,
+  GPU_RETRY_WAIT_S,
   GPU_SETTLE_S,
+  GPU_START_S,
   innerScript,
   launchRemoteChrome,
   remoteScript,
@@ -270,7 +273,8 @@ test('the outer script traps PIPE, TERM, HUP and INT before the lock', async () 
 
 test('the deadline covers tar, Chrome start and the probe loop', () => {
   assert.ok(defaultTimeoutMs(0) >= (60 + 60 + 110) * 1000);
-  assert.equal(defaultTimeoutMs(10), (20 + 60 + 60 + 110 + 30) * 1000);
+  const retryS = 2 * GPU_START_S + GPU_RETRY_WAIT_S + GPU_SETTLE_S + 60;
+  assert.equal(defaultTimeoutMs(10), (20 + 60 + 60 + 110 + retryS + 30) * 1000);
 });
 
 test('error messages carry no host or address', async () => {
@@ -344,13 +348,15 @@ test('stale state is cleared, tar is checked, and readiness probes the http port
 });
 
 test('default timeout covers two lock waits plus the PC steps', async () => {
-  assert.equal(defaultTimeoutMs(600), 1_460_000);
+  // 1_460_000 ms of PC steps plus one GPU retry (2 x GPU_START_S + GPU_RETRY_WAIT_S + GPU_SETTLE_S + CHROME_START_S).
+  const retryMs = (2 * GPU_START_S + GPU_RETRY_WAIT_S + GPU_SETTLE_S + 60) * 1000;
+  assert.equal(defaultTimeoutMs(600), 1_460_000 + retryMs);
   const f = fake({ lines: OK });
   await launchRemoteChrome({ ...base(f), lockWaitS: 600 });
-  assert.ok((f.calls[0]?.timeoutMs ?? 0) >= 1_460_000);
+  assert.ok((f.calls[0]?.timeoutMs ?? 0) >= 1_460_000 + retryMs);
   const g = fake({ lines: OK });
   await launchRemoteChrome({ ...base(g), lockWaitS: 10 });
-  assert.equal(g.calls[0]?.timeoutMs, 280_000);
+  assert.equal(g.calls[0]?.timeoutMs, 280_000 + retryMs);
 });
 
 test('a bad runId rejects CHROME_FAILED', async () => {
@@ -363,7 +369,10 @@ test('a bad runId rejects CHROME_FAILED', async () => {
 });
 
 /** Fake HOME with shim chrome, python3 and setsid on PATH; the inner script runs under local bash. */
-function rig(probeOk: boolean): {
+function rig(
+  probeOk: boolean,
+  gpu: 'always' | 'never' | 'second' = 'always',
+): {
   home: string;
   env: NodeJS.ProcessEnv;
   runId: string;
@@ -379,10 +388,15 @@ function rig(probeOk: boolean): {
     writeFileSync(join(bin, name), `#!/bin/bash\n${body}\n`);
     chmodSync(join(bin, name), 0o755);
   };
-  shim('setsid', 'exec "$@"');
+  // Like the real setsid, the child gets its own process group, so one group TERM reaches its helpers.
+  shim('setsid', `exec perl -e 'use POSIX; POSIX::setsid(); exec @ARGV' "$@"`);
   shim(
     'google-chrome',
-    `echo $$ > "$HOME/chrome.pid"\nprintf '41234\\n/devtools\\n' > "$HOME/tj-qa/${runId}/profile/DevToolsActivePort"\nexec sleep 300`,
+    `echo $$ > "$HOME/chrome.pid"\necho x >> "$HOME/starts"\nN=$(wc -l < "$HOME/starts" | tr -d " ")\nls "$HOME/tj-qa/${runId}/profile" > "$HOME/profile-at-start-$N"\nprintf '41234\\n/devtools\\n' > "$HOME/tj-qa/${runId}/profile/DevToolsActivePort"\ntouch "$HOME/tj-qa/${runId}/profile/stale-$N"\n` +
+      (gpu === 'never' ? 'if false; then\n' : gpu === 'second' ? 'if [ "$N" -ge 2 ]; then\n' : '') +
+      `echo '[1:1:1201/000000.000000:WARNING:sandbox_linux.cc(430)] InitializeSandbox() called with multiple threads in process gpu-process.'\n` +
+      (gpu === 'always' ? '' : 'fi\n') +
+      `exec sleep 300`,
   );
   shim(
     'python3',
@@ -586,13 +600,13 @@ test('isDropped stays false after cleanup()', async () => {
   assert.equal(h.isDropped(), false);
 });
 
-test('--debug: Chrome logs to stderr and the PC echoes the log tail before it removes the profile', () => {
+test('--debug: Chrome always logs to stderr and the PC echoes the log tail before it removes the profile', () => {
   const on = innerScript('run-1', 18080, 600, true);
   assert.match(on, /--enable-logging=stderr/);
   assert.match(on, /tail -n 200 "\$P\/chrome\.log" \| sed 's\/\^\/TJ_LOG \/'/);
   assert.ok(on.indexOf('tj_log; rm -rf') > 0);
   const off = innerScript('run-1', 18080, 600);
-  assert.ok(!off.includes('enable-logging'));
+  assert.ok(off.includes('enable-logging=stderr'), 'the GPU-start check needs the log');
   assert.ok(!off.includes('TJ_LOG'));
   assert.equal(off, innerScript('run-1', 18080, 600, false));
 });
@@ -636,6 +650,7 @@ test('under local bash the teardown reaps a helper outside the process group bef
     writeFileSync(
       join(r.home, 'bin', 'google-chrome'),
       `#!/bin/bash\nprintf '41234\\n/devtools\\n' > "$HOME/tj-qa/${r.runId}/profile/DevToolsActivePort"\n` +
+        `echo 'InitializeSandbox() called with multiple threads in process gpu-process.'\n` +
         `perl -e 'use POSIX; POSIX::setsid(); exec @ARGV' sleep 301 "$HOME/tj-qa/${r.runId}/profile/helper" 9>&- >/dev/null 2>&1 &\necho $! > "$HOME/helper.pid"\nexec sleep 300\n`,
     );
     const child = spawn('bash', ['-c', innerScript(r.runId, 18080)], {
@@ -667,4 +682,95 @@ test('the teardown reaps by run folder, then idles GPU_SETTLE_S before the lane 
   assert.ok(trap.indexOf('tj_reap') < trap.indexOf('rm -rf "$P"'));
   assert.ok(s.includes('for p in $(pgrep -f -- "$P/"'));
   assert.ok(s.includes(`sleep ${GPU_SETTLE_S}`));
+});
+
+/** Runs the script under local bash with short retry timing; resolves with its stdout and stderr. */
+function runRetry(
+  r: ReturnType<typeof rig>,
+  keepOpen: boolean,
+): Promise<{ out: string; err: string }> {
+  return new Promise((resolve) => {
+    const child = spawn(
+      'bash',
+      ['-c', innerScript(r.runId, 18080, undefined, false, { startS: 2, waitS: 1 })],
+      { env: r.env, stdio: ['pipe', 'pipe', 'pipe'] },
+    );
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (d: Buffer) => {
+      out += d.toString();
+      if (keepOpen && out.includes('TJ_READY')) child.stdin.end();
+    });
+    child.stderr.on('data', (d: Buffer) => (err += d.toString()));
+    child.once('exit', () => resolve({ out, err }));
+  });
+}
+const starts = (r: ReturnType<typeof rig>): number =>
+  existsSync(join(r.home, 'starts'))
+    ? readFileSync(join(r.home, 'starts'), 'utf8').split('\n').filter(Boolean).length
+    : 0;
+const count = (hay: string, needle: string): number => hay.split(needle).length - 1;
+
+test('retry: a GPU process that never starts gives one more Chrome start after a wait, with a fresh profile', async () => {
+  const r = rig(true, 'second');
+  try {
+    const { out } = await runRetry(r, true);
+    assert.equal(count(out, GPU_RETRY_LINE), 1, out);
+    assert.ok(out.includes('TJ_READY') && out.includes('TJ_EXIT 0'), out);
+    assert.equal(starts(r), 2);
+    assert.ok(!readFileSync(join(r.home, 'profile-at-start-2'), 'utf8').includes('stale-1'));
+  } finally {
+    r.done();
+  }
+});
+
+test('retry: at most one retry, then it fails before TJ_READY', async () => {
+  const r = rig(true, 'never');
+  try {
+    const { out, err } = await runRetry(r, false);
+    assert.equal(count(out, GPU_RETRY_LINE), 1, out);
+    assert.equal(starts(r), 2);
+    assert.ok(!out.includes('TJ_READY'));
+    assert.ok(err.includes('GPU process did not start'), err);
+    assert.ok(out.includes('TJ_EXIT 1'), out);
+    assert.ok(!existsSync(join(r.home, 'tj-qa', r.runId)));
+  } finally {
+    r.done();
+  }
+});
+
+test('retry: no retry when the GPU process starts, or when the failure is another kind', async () => {
+  const ok = rig(true, 'always');
+  try {
+    const { out } = await runRetry(ok, true);
+    assert.ok(!out.includes(GPU_RETRY_LINE), out);
+    assert.equal(starts(ok), 1);
+    assert.ok(out.includes('TJ_READY'));
+  } finally {
+    ok.done();
+  }
+  const probe = rig(false, 'always'); // the http probe fails, the GPU process is fine
+  try {
+    const { out } = await runRetry(probe, false);
+    assert.ok(!out.includes(GPU_RETRY_LINE), out);
+    assert.equal(starts(probe), 1);
+    assert.ok(out.includes('TJ_EXIT 1'));
+  } finally {
+    probe.done();
+  }
+});
+
+test('retry: the wait sits inside the lane lock hold and the timing is range-checked', () => {
+  const s = remoteScript('r', 18080);
+  const iLock = s.indexOf('flock -w');
+  const iRetry = s.indexOf(GPU_RETRY_LINE);
+  const iWait = s.indexOf(`sleep ${GPU_RETRY_WAIT_S}`);
+  assert.ok(iLock > 0 && iRetry > iLock && iWait > iRetry);
+  assert.ok(iWait < s.indexOf('echo TJ_READY'));
+  assert.ok(
+    s.indexOf('trap \'c=$?; [ -n "$HOLD"') < iRetry,
+    'the cleanup trap is set before the retry',
+  );
+  assert.throws(() => innerScript('r', 18080, undefined, false, { startS: 0, waitS: 1 }));
+  assert.throws(() => innerScript('r', 18080, undefined, false, { startS: 2, waitS: -1 }));
 });

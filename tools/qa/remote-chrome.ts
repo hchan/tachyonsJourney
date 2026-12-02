@@ -91,14 +91,33 @@ export const PROBE_LOOP_S = 110;
 export const TAR_STEP_S = 60;
 
 /** Two lock waits (GPU/memory guard, GPU lane), tar, Chrome start, the server probe loop, then 30 s margin. */
-export function defaultTimeoutMs(lockWaitS: number = DEFAULT_LOCK_WAIT_S): number {
-  return (2 * lockWaitS + TAR_STEP_S + CHROME_START_S + PROBE_LOOP_S + 30) * 1000;
+export function defaultTimeoutMs(
+  lockWaitS: number = DEFAULT_LOCK_WAIT_S,
+  gpu: GpuRetryTiming = DEFAULT_GPU_RETRY,
+): number {
+  // The retry adds a GPU-start wait, the reap and settle, the idle wait, a second Chrome start and a second GPU-start wait.
+  const retryS = 2 * gpu.startS + gpu.waitS + GPU_SETTLE_S + CHROME_START_S;
+  return (2 * lockWaitS + TAR_STEP_S + CHROME_START_S + PROBE_LOOP_S + retryS + 30) * 1000;
 }
 
 /** Polls (0.1 s each) the teardown waits for helpers that left Chrome's process group. */
 export const REAP_POLLS = 50;
 /** Seconds the teardown idles before the lane lock is released, so the next run's GPU process starts on a settled GPU (T-0748). */
 export const GPU_SETTLE_S = 5;
+/** Longest the script waits, after DevToolsActivePort, for Chrome's GPU process to appear (T-0770). */
+export const GPU_START_S = 45;
+/** Seconds the script idles, still holding the lane lock, before it starts Chrome a second time after the GPU process never started. */
+export const GPU_RETRY_WAIT_S = 60;
+/** Line the script prints when it retries; it also lands in session.log under --debug. */
+export const GPU_RETRY_LINE = 'chrome: retry after GPU start failure';
+
+export interface GpuRetryTiming {
+  /** Seconds to wait for the GPU process after Chrome's DevTools port is up. */
+  startS: number;
+  /** Seconds to idle between tearing the first Chrome down and starting the second. */
+  waitS: number;
+}
+export const DEFAULT_GPU_RETRY: GpuRetryTiming = { startS: GPU_START_S, waitS: GPU_RETRY_WAIT_S };
 
 /** Browser QA also waits for the PC's 1-minute load to be at most this fraction of its cores. */
 export const QA_CPU_FRACTION = 0.75;
@@ -109,8 +128,16 @@ export function innerScript(
   httpPort: number,
   maxHoldS: number = DEFAULT_MAX_HOLD_S,
   debug = false,
+  gpu: GpuRetryTiming = DEFAULT_GPU_RETRY,
 ): string {
   const P = profileDir(runId);
+  if (
+    !Number.isInteger(gpu.startS) ||
+    gpu.startS < 1 ||
+    !Number.isInteger(gpu.waitS) ||
+    gpu.waitS < 0
+  )
+    throw new RemoteChromeError('CHROME_FAILED', 'bad gpu retry timing');
   if (!Number.isInteger(httpPort) || httpPort < 1024 || httpPort > 65535)
     throw new RemoteChromeError('CHROME_FAILED', 'bad http port');
   if (!Number.isInteger(maxHoldS) || maxHoldS < 10 || maxHoldS > 86400)
@@ -118,7 +145,8 @@ export function innerScript(
   const args = chromeArgs({
     profile: '$P/profile',
     gl: 'gpu',
-    ...(debug ? { extra: ['--enable-logging=stderr'] } : {}),
+    // Always logged to chrome.log: the GPU-start check reads it (T-0770). --debug only echoes the tail.
+    extra: ['--enable-logging=stderr'],
   })
     .map((a) => (a.includes('$P') ? `"${a}"` : sh(a)))
     .join(' ');
@@ -158,14 +186,32 @@ mkdir -p "$P/site" "$P/profile"
 tar -xzf "$P/dist.tgz" -C "$P/site" || { echo "tar failed" >&2; exit 1; }
 (cd "$P/site" && exec setsid python3 -m http.server ${httpPort} --bind 127.0.0.1 9>&- >/dev/null 2>&1) &
 HP=$!
-${env} setsid google-chrome ${args} 9>&- >"$P/chrome.log" 2>&1 &
-CP=$!
-for _ in $(seq 1 120); do
-  [ -s "$P/profile/DevToolsActivePort" ] && break
-  sleep 0.5
-done
-CDP=$(head -n 1 "$P/profile/DevToolsActivePort" 2>/dev/null || true)
+tj_chrome() {
+  rm -rf "$P/profile"; mkdir -p "$P/profile"
+  ${env} setsid google-chrome ${args} 9>&- >"$P/chrome.log" 2>&1 &
+  CP=$!
+  for _ in $(seq 1 120); do
+    [ -s "$P/profile/DevToolsActivePort" ] && break
+    sleep 0.5
+  done
+  CDP=$(head -n 1 "$P/profile/DevToolsActivePort" 2>/dev/null || true)
+}
+tj_gpu_up() { grep -q 'process gpu-process' "$P/chrome.log" 2>/dev/null; }
+tj_gpu_wait() {
+  for _ in $(seq 1 ${gpu.startS * 2}); do tj_gpu_up && return 0; sleep 0.5; done
+  tj_gpu_up
+}
+tj_chrome
 if [ -z "$CDP" ]; then echo "chrome did not start" >&2; exit 1; fi
+if ! tj_gpu_wait; then
+  echo "${GPU_RETRY_LINE}"
+  tj_stop "$CP"
+  tj_reap
+  sleep ${gpu.waitS}
+  tj_chrome
+  if [ -z "$CDP" ]; then echo "chrome did not start" >&2; exit 1; fi
+  if ! tj_gpu_wait; then echo "GPU process did not start" >&2; exit 1; fi
+fi
 OKP=""
 for _ in $(seq 1 20); do
   kill -0 "$HP" 2>/dev/null || break
@@ -190,10 +236,11 @@ export function remoteScript(
   waitS?: number,
   maxHoldS?: number,
   debug = false,
+  gpu?: GpuRetryTiming,
 ): string {
   const P = profileDir(runId);
   const lock = lockedScript(
-    innerScript(runId, httpPort, maxHoldS, debug),
+    innerScript(runId, httpPort, maxHoldS, debug, gpu),
     waitS === undefined
       ? { runId, cpuFraction: QA_CPU_FRACTION }
       : { runId, waitS, cpuFraction: QA_CPU_FRACTION },

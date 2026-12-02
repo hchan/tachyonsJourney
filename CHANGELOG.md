@@ -566,3 +566,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Credits and Fact book lazy-import guard tests now await the import itself instead of sleeping, so they can no longer pass vacuously. (T-0805)
 - Restarting the ending screen now frees the previous backdrop at once instead of leaving it rendering. (T-0806)
 - The ending screen now always clears its DOM and listeners even when the 3D backdrop fails to dispose. (T-0807)
+- Remote QA now restarts the GPU PC browser once, inside the same lock hold, when its GPU process never starts. (T-0770)
