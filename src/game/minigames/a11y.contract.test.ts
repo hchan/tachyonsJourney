@@ -81,8 +81,11 @@ const GAMES: readonly { id: string; miniGameId: string; load: () => Promise<Scen
   },
 ];
 
-/** Games that fail a check: the case is a todo naming the problem (follow-ups filed in the report). */
-const KNOWN_FAILURES = new Map<string, Partial<Record<'live' | 'names' | 'focus', string>>>();
+/**
+ * Game ids allowed to show a check as a todo instead of running it. Keep this EMPTY: a problem
+ * must fail the suite, and a gap is added here only with a filed ticket named in a comment.
+ */
+const KNOWN_GAPS = new Map<string, Partial<Record<'live' | 'names' | 'focus', string>>>();
 
 function initFor(id: string): MiniGameInit {
   const spec: MiniGameSpec = {
@@ -146,8 +149,28 @@ async function inspect(game: (typeof GAMES)[number]): Promise<Built> {
 describe('every current mini-game is accessible after build()', () => {
   it('lists the thirteen games', () => expect(GAMES.map((g) => g.id)).toHaveLength(13));
 
+  it('KNOWN_GAPS is empty, so no problem hides as a todo', () => expect(KNOWN_GAPS.size).toBe(0));
+
+  it('the checker fails a made-up game with an unnamed button', async () => {
+    const { MiniGameScene } = await import('./MiniGameScene');
+    class UnnamedButton extends MiniGameScene {
+      protected build(): void {
+        (globalThis as unknown as { document: Document }).document.body.appendChild(
+          (globalThis as unknown as { document: Document }).document.createElement('button'),
+        );
+      }
+      protected resetAttempt(): void {}
+    }
+    const b = await inspect({
+      id: 'stub',
+      miniGameId: GAMES[0]?.miniGameId ?? '',
+      load: async () => UnnamedButton as unknown as SceneClass,
+    });
+    expect(b.unnamed).toBeGreaterThan(0);
+  });
+
   for (const game of GAMES) {
-    const known = KNOWN_FAILURES.get(game.id) ?? {};
+    const known = KNOWN_GAPS.get(game.id) ?? {};
     const check = (
       kind: 'live' | 'names' | 'focus',
       title: string,
