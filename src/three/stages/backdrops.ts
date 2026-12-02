@@ -70,6 +70,7 @@ export const BACKDROP_IDS = [
   'star-system',
   'cosmic-web',
   'lensing',
+  'redshift-field',
 ] as const;
 
 /** Largest texture edge a backdrop makes, in pixels. */
@@ -164,6 +165,27 @@ export function galaxyPixels(seed: number, size: number): Uint8Array {
     put(c + (rand() - 0.5) * c * 0.3, c + (rand() - 0.5) * c * 0.15, 0.8);
   }
   return data;
+}
+
+/** Number of galaxy layers in the 'redshift-field' backdrop, near to far. */
+export const REDSHIFT_LAYERS = 5;
+
+/**
+ * Look of one redshift-field galaxy at `depth` in [0, 1] (0 near, 1 far). Farther means
+ * smaller, dimmer and redder, so colour is never the only cue. The red is a muted warm
+ * tone, never a saturated red. Each value changes steadily (linearly) with depth.
+ */
+export function redshiftLook(depth: number): {
+  size: number;
+  alpha: number;
+  tint: [number, number, number];
+} {
+  const t = Math.min(1, Math.max(0, depth));
+  return {
+    size: 46 - 30 * t,
+    alpha: 0.9 - 0.55 * t,
+    tint: [0.78 + 0.22 * t, 0.86 - 0.2 * t, 1 - 0.5 * t],
+  };
 }
 
 function dataTexture(
@@ -402,6 +424,22 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
       arc.position.set(0, 0, -45);
       group.add(arc);
       fade(mat, 8 + i * 2);
+    }
+  } else if (id === 'redshift-field') {
+    // Galaxies from near (blue-white, big, bright) to far (warm, small, faint). Static.
+    const rand = rng(seed);
+    for (let i = 0; i < REDSHIFT_LAYERS; i++) {
+      const look = redshiftLook(i / (REDSHIFT_LAYERS - 1));
+      const m = addBillboard(
+        three,
+        group,
+        dataTexture(three, galaxyPixels(seed + i, 128), 128, 128),
+        (i - (REDSHIFT_LAYERS - 1) / 2) * 15 + (rand() - 0.5) * 6,
+        (rand() - 0.5) * 30,
+        look.size,
+        look.alpha,
+      );
+      m.color.setRGB(look.tint[0], look.tint[1], look.tint[2]);
     }
   }
 
