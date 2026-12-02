@@ -291,4 +291,11 @@ describe('StarBarcodeGame', () => {
     start();
     expect(priv().round.elements).toHaveLength(2);
   });
+
+  it('a held Enter on a focused element button toggles it once', () => {
+    start();
+    const first = ELEMENT_IDS[0]!;
+    h!.press('Enter', 5);
+    expect(priv().picked).toEqual([first]);
+  });
 });

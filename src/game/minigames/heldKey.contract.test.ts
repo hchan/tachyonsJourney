@@ -106,12 +106,7 @@ const ALLOWED_HELD: Readonly<Record<string, Readonly<Record<string, Allowed>>>> 
  * an offender, so the entry cannot go stale. When the ticket lands this test turns red; delete the
  * entry then. Keep this tiny.
  */
-const KNOWN_GAPS: Readonly<Record<string, string>> = {
-  ColourPickGame:
-    'T-new-colourpick-held-enter: a held Enter on a focused particle button picks on every repeat',
-  StarBarcodeGame:
-    'T-new-barcode-held-enter-button: a held Enter on a focused element button toggles on every repeat',
-};
+const KNOWN_GAPS: Readonly<Record<string, string>> = {};
 
 function initFor(id: string): MiniGameInit {
   const spec: MiniGameSpec = {

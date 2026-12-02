@@ -298,6 +298,11 @@ export class StarBarcodeGame extends MiniGameScene {
     b.type = 'button';
     b.textContent = label;
     b.style.cssText = `font:inherit;margin:4px;padding:10px 16px;min-width:${HIT_CSS};min-height:${HIT_CSS};pointer-events:auto;`;
+    // A held Enter or Space repeats the click on a focused button; swallow the repeats.
+    // Registered before click: some test fakes keep only the last listener.
+    b.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+    });
     b.addEventListener('click', fn);
     return b;
   }
