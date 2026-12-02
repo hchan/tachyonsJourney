@@ -226,19 +226,19 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   ),
   e(
     'Dinosaur',
-    'A group of animals that ruled the land long ago. Birds are their living cousins.',
+    'A group of animals that lived for more than 150 million years. Birds are living dinosaurs.',
     [8],
     'established',
   ),
   e(
     'Asteroid',
-    'A rocky lump left over from the early solar system. One hit Earth about 66 million years ago.',
+    'A rocky or metal lump left over from when the planets formed. A big one hit Earth about 66 million years ago.',
     [8],
     'established',
   ),
   e(
     'Species',
-    'One kind of living thing. Its members can have young together.',
+    'One kind of living thing. Its members can have young together, and those young can have young too.',
     [8],
     'established',
   ),
