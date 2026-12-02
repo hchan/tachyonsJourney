@@ -112,9 +112,42 @@ describe('EndingChoiceScene', () => {
     scene.events = { once: vi.fn(), off: vi.fn() };
     scene.create({ onDone: vi.fn(), onEnding: vi.fn(), found: [], reducedMotion: false });
     (scene.events.once.mock.calls[0]![1] as () => void).call(scene);
-    await new Promise((r) => setTimeout(r, 20));
+    await import('../ui/EndingChoicePanel');
+    await new Promise((r) => setTimeout(r, 0));
     expect(panels).toHaveLength(0);
     expect(lists).toHaveLength(0);
+  });
+
+  it('restarting create tears the first root down: 1 live root after two creates, 0 after shutdown', async () => {
+    const root = fakeEl();
+    uiRoot.el = root;
+    const made: Record<string, unknown>[] = [];
+    (globalThis as { document?: unknown }).document = {
+      createElement: () => {
+        const el = fakeEl();
+        made.push(el);
+        return el;
+      },
+      activeElement: null,
+    };
+    panels.length = 0;
+    lists.length = 0;
+    const scene = new EndingChoiceScene() as unknown as {
+      create(d: unknown): void;
+      game: unknown;
+      events: { once: ReturnType<typeof vi.fn>; off: ReturnType<typeof vi.fn> };
+    };
+    scene.game = {};
+    scene.events = { once: vi.fn(), off: vi.fn() };
+    const data = { onDone: vi.fn(), onEnding: vi.fn(), found: [], reducedMotion: false };
+    scene.create(data);
+    scene.create(data);
+    await vi.waitFor(() => expect(panels).toHaveLength(1));
+    const live = () => made.filter((el) => !el.removed).length;
+    expect(made).toHaveLength(2);
+    expect(live()).toBe(1);
+    (scene.events.once.mock.calls[1]![1] as () => void).call(scene);
+    expect(live()).toBe(0);
   });
 
   it('restores the previously focused element on shutdown if still connected', async () => {
