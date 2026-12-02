@@ -347,3 +347,13 @@ export class ChapterMemory {
     return memoryLeak(this.before, this.latest);
   }
 }
+
+/**
+ * What the mg-redshift bot clicks (T-0861): Try again when the attempt panel offers it, else
+ * Check on the shuffled row (a miss on purpose), so the panel soon offers Skip for now.
+ * Retry is looked up unscoped: the attempt panel is mounted beside the game root.
+ */
+export function redshiftClick(retry: string | undefined): { re: string; scope: string | null } {
+  if (retry) return { re: `^${retry}$`, scope: null };
+  return { re: '^Check$', scope: '[data-redshift-ui]' };
+}
