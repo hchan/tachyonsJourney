@@ -7,7 +7,7 @@ Scope: the game's accessibility commitments (DOM text, reduced motion, flash lim
 | # | Commitment | Status |
 |---|---|---|
 | 1 | Readable text is DOM text, not canvas text (screen readers, browser zoom) | current |
-| 2 | Respect `prefers-reduced-motion` and the in-game setting | current; live change only in some scenes (see Known gaps) |
+| 2 | Respect `prefers-reduced-motion` and the in-game setting | current; live change is per scene (see [REDUCED-MOTION.md](REDUCED-MOTION.md)) |
 | 3 | Flashes stay at or under 3 per second; no large saturated red flashes; fade, never cut | current for the Big Bang |
 | 4 | Every scene can be played with keyboard, mouse or touch | current for every mini-game (see Input); title, dialogs and the Fact book are keyboard-operable |
 | 5 | Text size can be raised (`normal`, `large`, `huge`) | current: the Settings panel sets it and the root `font-size` follows; the dialogue box follows through the root rem; `DialogueBox` has no text scale option of its own |
@@ -33,7 +33,7 @@ Every readable string is a DOM node over the Phaser canvas.
 
 ## DOM panel contract
 
-Every `open*Panel(doc, host, opts)` dialog must meet this contract. `src/game/ui/panels.a11y.contract.test.ts` checks it for WordBook, Discoveries, FactBook, CosmicCalendar, Credits, Settings, ChapterSelect, TagQuiz, Explore, RecapQuiz and BonusGames, and records PauseMenu and ConfirmDialog as known gaps (see below). EndingChoicePanel is not checked: it is an inline region, not a dialog. The test proves the check fails on a made-up panel with an unnamed button. A panel that fails goes in the test's `KNOWN_GAPS` table with its reason checked. Today it holds two: PauseMenu (Escape also opens the menu, so the contract's second Escape reopens it and focus does not return to the opener) and ConfirmDialog (its root is `role="alertdialog"`, not `dialog`).
+Every `open*Panel(doc, host, opts)` dialog must meet this contract. `src/game/ui/panels.a11y.contract.test.ts` checks it for WordBook, Discoveries, FactBook, CosmicCalendar, Credits, Settings, ChapterSelect, TagQuiz, Explore, RecapQuiz, BonusGames and ConfirmDialog (root `dialog` or `alertdialog`), and checks PauseMenu with one Escape (`escapeToggles`: Escape also opens that menu, so the check is close once, DOM removed, focus back on the opener). EndingChoicePanel is not checked: it is an inline region, not a dialog. The test proves the check fails on a made-up panel with an unnamed button. A panel that fails goes in the test's `KNOWN_GAPS` table with its reason checked. Today it is empty.
 
 1. The root has `role="dialog"` and a label (`aria-label`, or `aria-labelledby` pointing at a heading inside the panel).
 2. Every `button` has an accessible name (text, `aria-label` or `aria-labelledby`).
@@ -56,7 +56,8 @@ The shell resolves reduced motion once (saved setting, else the OS `prefers-redu
 
 ### Known gaps
 
-- Reduced-motion changes are live in `StoryScene` only. Other scenes read the value when they start.
+No known gaps. Which scenes react to a live reduced-motion change is listed per scene in [REDUCED-MOTION.md](REDUCED-MOTION.md).
+
 - The Settings panel (`src/game/ui/SettingsPanel.ts`) has a "Less motion" checkbox that saves `Settings.reducedMotion`; the registry value (saved setting OR the OS preference) is what reaches mini-games. The panel notes when the OS already asks for less motion.
 - The text size setting scales the root `font-size` (`src/game/ui/applySettings.ts`), so rem-based DOM text follows. The `DialogueBox` font size is rem-based (`uiFont`), so the story dialogue scales through the root `font-size` once, and an open beat follows a live change (the shell re-applies settings on every change). There is no separate dialogue scale in the registry: a second scale would make the dialogue grow twice.
 
@@ -131,9 +132,9 @@ The Settings panel sets `Settings.textSize`; `applySettings` writes `font-size` 
 
 Found by a read-only audit of `master` on 2026-12-01 (T-0044). No `a11y-ux-reviewer` agent exists in the repo, so this audit is by reading code and tests, not a reviewer verdict.
 
-1. **Contrast test covers too few surfaces.** `src/game/ui/contrast.test.ts` checks `index.html` rules, `DialogueBox`, `SettingsPanel`, `FatalMessage`, `EndingScene` and `ResultScene`. It does not check `FactBookPanel`, `PauseMenu`, `ChapterSelectPanel`, `CreditsPanel`, `ConfirmDialog`, `SoundCaption` or the mini-game overlays (white text over the canvas, no explicit background). Proposed ticket: extend the test to the dialogs and give mini-game text a backing panel.
-2. **Live reduced-motion change is partial.** `StoryScene` and `WormholeScene` react to a change mid-scene; Title, Big Bang and mini-games read it at start (the global CSS rule in `index.html` still stops CSS animation at once).
-3. **Fact book is only reachable from the Title.** `grep` finds `openFactBookPanel` only in `TitleScene`; there is no entry in the in-game Pause menu.
+1. **Contrast test covers too few surfaces (fixed).** `src/game/ui/contrast.test.ts` now covers the Fact book, PauseMenu, ChapterSelectPanel, CreditsPanel, ConfirmDialog, SoundCaption and the mini-game overlays.
+2. **Live reduced-motion change is partial.** It is per scene; see [REDUCED-MOTION.md](REDUCED-MOTION.md) for which scenes react live.
+3. **Fact book is only reachable from the Title (fixed).** The Pause menu has a "Fact book" button (`PauseMenu.ts`).
 4. **No colour-only-cue test or review of the Zone band, Dodge, String and Platformer art.**
 5. **No recorded `a11y-ux-reviewer` verdict.** The `a11y-ux-reviewer` agent does not exist yet `(planned)`, so the "reviewer verdict clean" acceptance of the accessibility pass cannot be met.
 
