@@ -1,5 +1,6 @@
 import { uiFont } from '../../../core/uiScale';
 import { MiniGameScene } from '../MiniGameScene';
+import { winSparkle } from '../winSparkle';
 import {
   hintFor,
   isGarry,
@@ -138,6 +139,11 @@ export class ColourPickGame extends MiniGameScene {
     if (isGarry(this.round, id)) {
       if (this.roundIndex + 1 >= ROUND_COUNT) {
         this.setMessage('You found Garry!');
+        // The scale size is absent in a bare test scene, so fall back to the 1280x720 game centre.
+        const size = this.scale as { width?: number; height?: number } | undefined;
+        const cx = (size?.width ?? 1280) / 2;
+        const cy = (size?.height ?? 720) / 2;
+        winSparkle(this, cx, cy, this.miniInit.reducedMotion);
         this.win();
         return;
       }

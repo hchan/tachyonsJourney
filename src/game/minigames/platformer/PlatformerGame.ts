@@ -9,6 +9,7 @@ import {
 } from '../../../core/platformer';
 import { levelFor, stageIndexAt, type Level } from '../../../core/platformerLevels';
 import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
+import { winSparkle } from '../winSparkle';
 
 export const PLATFORMER_SCENE_KEY = 'minigame-platformer';
 
@@ -135,6 +136,7 @@ export class PlatformerGame extends MiniGameScene {
           ? 'You made it out! Well climbed!'
           : 'Home at last. Well done!',
       );
+      winSparkle(this, this.player.x, this.player.y, this.miniInit.reducedMotion);
       this.win();
     } else if (res.respawned) {
       this.falls += 1;
