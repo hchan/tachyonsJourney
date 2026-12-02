@@ -408,3 +408,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The fact book now also shows each reached chapter's game tip with its tag label. (T-0528)
 - Two game tips are now more accurate: the Sun's core heat (atoms' centres fuse) and why eyes find green easy to see (in daylight). (T-0549)
 - Chapter 5 (Goldilocks zone) now shows the star-system backdrop instead of galaxies. (T-0525)
+- A new test checks that every written chapter from chapter 2 on has a valid, short, kind game tip. (T-0516)
