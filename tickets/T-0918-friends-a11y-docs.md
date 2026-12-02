@@ -2,7 +2,7 @@
 id: T-0918
 title: Document the Friends panel in the accessibility docs
 kind: docs
-status: draft
+status: ready
 chapter: none
 parent: T-0917
 priority: low
