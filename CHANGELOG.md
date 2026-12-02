@@ -492,3 +492,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Explore hub can show a Bonus games panel listing each extra game with a Play button, or "Finish chapter N to unlock" while it is locked. (T-0674)
 - The ending screen can show a collapsed panel of the other ways the universe might end, with a tag and a found state on each card. (T-0681)
 - Chapter 9 now has a lensing backdrop: a soft glowing cluster with thin arcs of bent light that fade slowly and hold still under reduced motion. (T-0724)
+- qa --remote --debug now records why the browser page never answers (per-try reasons and a protocol sweep), and docs/qa/REMOTE-PROBE.md explains the GPU-process cause. (T-0652)

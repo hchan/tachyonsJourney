@@ -234,6 +234,7 @@ async function main(): Promise<number> {
       cdpReadRenderer(port, (p) =>
         connectToPage(p, undefined, {
           deadlineMs: remotePorts.has(p) ? REMOTE_DEADLINE_MS : LOCAL_DEADLINE_MS,
+          ...(debugOn ? { debug: { dir: join(out, 'debug') } } : {}),
         }),
       ),
     log: (l: string) => console.log(l),

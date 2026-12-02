@@ -137,6 +137,54 @@ async function askOnce(cdp: Pick<Cdp, 'send'>, probeTimeoutMs: number): Promise<
   }
 }
 
+/** Debug only: which protocol calls does a page that ignores `Runtime.evaluate` still answer? */
+export const DIAG_STEPS: ReadonlyArray<readonly [string, CdpParams]> = [
+  ['Browser.getVersion', {}],
+  ['Target.getTargets', {}],
+  ['Page.getFrameTree', {}],
+  ['Runtime.evaluate', { expression: '1', returnByValue: true }],
+  ['Runtime.enable', {}],
+  ['Runtime.evaluate', { expression: '1', returnByValue: true }],
+  ['Page.enable', {}],
+  ['Page.navigate', { url: 'about:blank' }],
+  ['Runtime.evaluate', { expression: '1', returnByValue: true }],
+];
+
+export interface DiagResult {
+  method: string;
+  ok: boolean;
+  ms: number;
+  error?: string;
+}
+
+/** Run DIAG_STEPS in order on one connection, each with its own timeout. */
+export async function diagnosePage(cdp: Pick<Cdp, 'send'>, stepMs = 3_000): Promise<DiagResult[]> {
+  const out: DiagResult[] = [];
+  for (const [method, params] of DIAG_STEPS) {
+    const t = Date.now();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        cdp.send(method, params),
+        new Promise<never>((_, rej) => {
+          timer = setTimeout(() => rej(new Error('no answer')), stepMs);
+        }),
+      ]);
+      out.push({ method, ok: true, ms: Date.now() - t });
+    } catch (e) {
+      out.push({
+        method,
+        ok: false,
+        ms: Date.now() - t,
+        error: e instanceof Error ? e.message : String(e),
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return out;
+}
+
 /**
  * Open the page and probe it with `Runtime.evaluate("1")` until `deadlineMs`, `tryMs` per try,
  * reconnecting between tries. Resolves with the live connection and `pageReadyMs`; throws
@@ -150,8 +198,11 @@ export async function probeUntil(
   const pauseMs = opts.pauseMs ?? 500;
   const t0 = Date.now();
   const tries: string[] = [];
+  const errors: string[] = [];
+  let diag: DiagResult[] | undefined;
   const record = (ok: boolean, pageReadyMs: number | null): void => {
-    if (opts.debug) writeDebug(opts.debug.dir, 'probe.json', { tries, ok, pageReadyMs });
+    if (opts.debug)
+      writeDebug(opts.debug.dir, 'probe.json', { tries, errors, diag, ok, pageReadyMs });
   };
   for (;;) {
     const left = opts.deadlineMs - (Date.now() - t0);
@@ -159,10 +210,12 @@ export async function probeUntil(
     tries.push(new Date().toISOString());
     const budget = Math.min(tryMs, left);
     let cdp: Cdp | undefined;
+    let opening: Promise<Cdp> | undefined;
     try {
       let timer: ReturnType<typeof setTimeout> | undefined;
+      opening = open();
       cdp = await Promise.race([
-        open(),
+        opening,
         new Promise<never>((_, rej) => {
           timer = setTimeout(() => rej(new Error('connect timed out')), budget);
         }),
@@ -172,8 +225,16 @@ export async function probeUntil(
         record(true, pageReadyMs);
         return Object.assign(cdp, { pageReadyMs });
       }
-    } catch {
-      /* no page yet, or the socket failed: try again */
+      errors.push('probe: no answer');
+      if (opts.debug && diag === undefined) diag = await diagnosePage(cdp);
+    } catch (e) {
+      /* no page yet, or the socket failed: try again; the reason goes to probe.json */
+      errors.push(`open: ${e instanceof Error ? e.message : String(e)}`);
+      // A connect that finishes after its budget must not leave a socket open.
+      void opening?.then(
+        (late) => late.close(),
+        () => undefined,
+      );
     }
     cdp?.close();
     const wait = Math.min(pauseMs, opts.deadlineMs - (Date.now() - t0));

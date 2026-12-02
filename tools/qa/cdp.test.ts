@@ -20,6 +20,7 @@ import {
   type Cdp,
   pickPageTarget,
   probeUntil,
+  diagnosePage,
   type WsLike,
 } from './cdp.ts';
 import { REPO_ROOT, launchChrome, resolveChromePath } from './chrome.ts';
@@ -202,6 +203,8 @@ test('probeUntil with debug writes probe.json with a timestamp per try', async (
     assert.equal(j.ok, false);
     assert.ok(j.tries.length > 1);
     assert.ok(!Number.isNaN(Date.parse(j.tries[0])));
+    assert.equal(j.errors.length, j.tries.length);
+    assert.match(j.errors[0], /^probe: no answer|^open: /);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -227,4 +230,48 @@ test('pickPageTarget prefers about:blank or the app origin, else the first page'
   assert.equal(pickPageTarget([t('page', 'devtools://x'), other, blank]), blank);
   assert.equal(pickPageTarget([other, app], 'http://127.0.0.1:4173'), app);
   assert.equal(pickPageTarget([other, t('page', 'https://b.test/')]), other);
+});
+
+test('probeUntil with debug records why an open failed and the diag of an unresponsive page', async () => {
+  const root = mkdtempSync(join(homedir(), '.scratch', 'tj-cdp-'));
+  const dir = join(root, 'debug');
+  try {
+    await assert.rejects(
+      probeUntil(
+        async () => {
+          throw new Error('no page target');
+        },
+        { deadlineMs: 60, tryMs: 20, pauseMs: 5, debug: { dir } },
+      ),
+      PageUnresponsiveError,
+    );
+    const j = JSON.parse(readFileSync(join(dir, 'probe.json'), 'utf8'));
+    assert.equal(j.errors[0], 'open: no page target');
+    await assert.rejects(
+      probeUntil(
+        async () =>
+          fakeCdp((m) => (m === 'Runtime.evaluate' ? new Promise(() => {}) : Promise.resolve({}))),
+        { deadlineMs: 150, tryMs: 20, pauseMs: 5, debug: { dir } },
+      ),
+      PageUnresponsiveError,
+    );
+    const k = JSON.parse(readFileSync(join(dir, 'probe.json'), 'utf8'));
+    assert.equal(k.errors[0], 'probe: no answer');
+    const bv = k.diag.find((d: { method: string }) => d.method === 'Browser.getVersion');
+    assert.equal(bv.ok, true);
+    assert.ok(
+      k.diag.some((d: { method: string; ok: boolean }) => d.method === 'Runtime.evaluate' && !d.ok),
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('diagnosePage reports each call separately, with its own timeout', async () => {
+  const r = await diagnosePage(
+    fakeCdp((m) => (m === 'Page.navigate' ? new Promise(() => {}) : Promise.resolve({}))),
+    10,
+  );
+  assert.equal(r.find((d) => d.method === 'Page.navigate')?.ok, false);
+  assert.equal(r.find((d) => d.method === 'Page.enable')?.ok, true);
 });
