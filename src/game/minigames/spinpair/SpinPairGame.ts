@@ -13,7 +13,6 @@ import {
   type SpinPairState,
 } from '../../../core/spinPair';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
-import { tagHint, tagLabel } from '../../ui/FactCardView';
 import { MiniGameScene } from '../MiniGameScene';
 
 export const SPIN_SCENE_KEY = 'minigame-spin';
@@ -21,7 +20,7 @@ export const SPIN_SCENE_KEY = 'minigame-spin';
 const CX = 640;
 const CY = 320;
 const REACH_PX = 110;
-/** Pause after a finished round that has no tip to show. */
+/** Pause after a finished round. */
 const ROUND_PAUSE_MS = 900;
 
 export const SPIN_GLYPH: Record<Spin, string> = { up: '↑', down: '↓', left: '←', right: '→' };
@@ -52,7 +51,6 @@ export function ruleLine(round: number): string {
  */
 export class SpinPairGame extends MiniGameScene {
   private state!: SpinPairState;
-  private tipShown = false;
   private awaitingRetry = false;
   private lit: Spin | null = null;
   private pulse = { k: 0 };
@@ -62,7 +60,6 @@ export class SpinPairGame extends MiniGameScene {
   private glyph: HTMLElement | null = null;
   private ruleEl: HTMLElement | null = null;
   private status: HTMLElement | null = null;
-  private tipBox: HTMLElement | null = null;
   private buttons: HTMLButtonElement[] = [];
 
   constructor() {
@@ -74,7 +71,6 @@ export class SpinPairGame extends MiniGameScene {
   }
 
   protected build(): void {
-    this.tipShown = false;
     this.lit = null;
     this.pulse = { k: 0 };
     this.awaitingRetry = false;
@@ -88,7 +84,7 @@ export class SpinPairGame extends MiniGameScene {
       this.clearPending();
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
-      this.moveLine = this.glyph = this.ruleEl = this.status = this.tipBox = null;
+      this.moveLine = this.glyph = this.ruleEl = this.status = null;
       this.buttons = [];
     });
     this.startPlayback();
@@ -216,12 +212,6 @@ export class SpinPairGame extends MiniGameScene {
 
   private roundDone(): void {
     this.setButtonsEnabled(false);
-    const tip = this.miniInit.spec.tip;
-    if (this.state.round === 1 && tip && !this.tipShown) {
-      this.tipShown = true;
-      this.showTip(tip.title, tip.body, tagLabel(tip.tag), tagHint(tip.tag));
-      return;
-    }
     this.say('Round complete!');
     this.later(ROUND_PAUSE_MS, () => this.nextRound());
   }
@@ -229,30 +219,6 @@ export class SpinPairGame extends MiniGameScene {
   private nextRound(): void {
     this.state = advanceRound(this.state);
     this.startPlayback();
-  }
-
-  private showTip(title: string, body: string, label: string, hint: string): void {
-    const box = this.tipBox;
-    if (!box) return;
-    box.replaceChildren();
-    const h = document.createElement('h3');
-    h.style.cssText = 'margin:0 0 4px;font:inherit;font-weight:bold;';
-    h.textContent = title;
-    const p = document.createElement('p');
-    p.style.cssText = 'margin:0 0 4px;';
-    p.textContent = body;
-    const tag = document.createElement('p');
-    tag.setAttribute('data-spin-tag', '');
-    tag.style.cssText = `margin:0 0 8px;font-size:${uiFont(1)};`;
-    tag.textContent = `${label}: ${hint}`;
-    const ok = this.makeButton('Got it', () => {
-      box.hidden = true;
-      box.replaceChildren();
-      this.nextRound();
-    });
-    box.append(h, p, tag, ok);
-    box.hidden = false;
-    ok.focus();
   }
 
   // --- drawing and DOM ----------------------------------------------------------------------
@@ -312,15 +278,6 @@ export class SpinPairGame extends MiniGameScene {
     live.setAttribute('aria-live', 'polite');
     live.append(this.moveLine, this.glyph, this.status);
 
-    const tip = document.createElement('div');
-    tip.setAttribute('data-spin-tip', '');
-    tip.setAttribute('role', 'region');
-    tip.setAttribute('aria-label', 'Did you know?');
-    tip.hidden = true;
-    tip.style.cssText =
-      'margin:0 auto 8px;max-width:640px;padding:12px;background:#1b1b3a;border:2px solid #fff;pointer-events:auto;';
-    this.tipBox = tip;
-
     const pad = document.createElement('div');
     this.buttons = KEYS.map(([, dir]) => {
       const b = this.makeButton(SPIN_GLYPH[dir], () => this.answer(dir));
@@ -328,7 +285,7 @@ export class SpinPairGame extends MiniGameScene {
       return b;
     });
     pad.append(...this.buttons);
-    root.append(this.ruleEl, live, tip, pad);
+    root.append(this.ruleEl, live, pad);
     this.mountOverlay(root);
   }
 
