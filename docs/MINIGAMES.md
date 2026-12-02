@@ -77,6 +77,10 @@ Follow the string with the tachyon. Pointer: drag. Keyboard: `Up` and `Down`. Dr
 
 Shows the mission, "This game is coming soon." and a Continue button that reports `skipped`. The real ch10 game (Redshift Ruler) is `(planned)`.
 
+## Bonus games
+
+Bonus games are meant to live in the Explore menu, each unlocked once its chapter is finished. `(planned)`: the menu and the unlock are not built; today every mini-game plays only inside its chapter.
+
 ## Tests
 
 - `allGames.contract.test.ts` runs every mapped scene, with and without reduced motion, through the contract: two misses show Skip, Skip reports `skipped` with `failedAttempts` 2, and shutdown leaves no key, pointer, window, scene-event or DOM leftovers. It also checks that the checker itself catches a deliberately broken scene.

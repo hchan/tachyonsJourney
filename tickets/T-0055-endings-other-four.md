@@ -2,7 +2,7 @@
 id: T-0055
 title: Other four endings as epilogue cards, then the tug-of-war choice
 kind: feature
-status: draft
+status: dropped
 chapter: all
 parent: none
 size: L
@@ -15,3 +15,6 @@ Big Freeze, Big Crunch, Big Rip, No End after the canonical ending is solid; lat
 
 ## Acceptance
 - [ ] Resolver table covers all five.
+
+## Dropped 2026-12-01
+Split into smaller tickets by the main session, 2026-12-01: T-0680 (epilogue cards data), T-0681 (panel), T-0682 (ending-scene wiring), T-0683 (endings docs), T-0684 (tug-of-war spike). The owner approved the split.

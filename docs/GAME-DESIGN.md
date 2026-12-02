@@ -60,6 +60,10 @@ Which mini-games are built changes often: see `src/game/minigames/` and the kit 
 
 **D2 (decided):** the child turns on `gentle` with the shared "Try it easier" button. It is built in `src/game/minigames/attemptPanel.ts` and shown from the first miss. Pressing it calls `MiniGameScene.tryEasier` in `src/game/minigames/MiniGameScene.ts`, which sets `difficulty` to `'gentle'` for the rest of the run and retries. No parent setting and no automatic switch after a skip exist.
 
+## Bonus games
+
+Bonus games live in the Explore menu, each unlocked after its chapter is finished. `(planned)`: no Explore menu exists yet.
+
 ## Open decisions
 
 | Id | Question | Default until decided |
