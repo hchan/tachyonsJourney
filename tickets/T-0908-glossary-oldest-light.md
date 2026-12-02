@@ -1,8 +1,8 @@
 ---
-id: T-0904
+id: T-0908
 title: glossary "Cosmic microwave background" meaning says "The oldest light we can see" (draft for owner)
 kind: content
-status: done
+status: ready
 chapter: ch10
 parent: T-0900
 priority: medium

@@ -2,7 +2,7 @@
 id: T-0904
 title: remote-chrome test fakes the clock again, so checks stay green after 22:30
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high
