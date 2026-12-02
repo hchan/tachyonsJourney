@@ -22,7 +22,7 @@ export interface Fossil {
   readonly source: string;
 }
 
-const ICS = 'International Commission on Stratigraphy chart (stratigraphy.org), v2023';
+const ICS = 'International Commission on Stratigraphy chart (stratigraphy.org), v2023/09';
 
 export const FOSSILS: readonly Fossil[] = [
   {
@@ -40,7 +40,7 @@ export const FOSSILS: readonly Fossil[] = [
     mya: 280,
     ageText: 'about 280 million years ago',
     period: 'Early Permian',
-    periodMya: [298.9, 272.95],
+    periodMya: [298.9, 273.01],
     source: ICS,
   },
   {
@@ -49,7 +49,7 @@ export const FOSSILS: readonly Fossil[] = [
     mya: 150,
     ageText: 'about 150 million years ago',
     period: 'Late Jurassic',
-    periodMya: [161.5, 143.1],
+    periodMya: [161.5, 145.0],
     source: ICS,
   },
   {

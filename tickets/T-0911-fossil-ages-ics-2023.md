@@ -4,7 +4,7 @@ title: Recheck two fossil period dates against the current ICS chart
 kind: task
 chapter: ch08
 parent: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
