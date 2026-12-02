@@ -93,6 +93,22 @@ export const ch08: Chapter = {
       tag: 'what-if',
     },
   ],
+  extraMiniGames: [
+    {
+      id: 'ch08.fossils',
+      family: 'layer-sort',
+      mission: 'Put the fossils in the right rock layers.',
+      howToPlay:
+        'Pick a fossil card, then pick its rock layer, with the oldest at the bottom. Tap or click, or use the arrow keys to move and Enter to pick.',
+      hint: 'No worries, try again! Older fossils go lower down, and younger ones go nearer the top.',
+      tip: {
+        id: 'ch08.tip.rock-layers',
+        title: 'Reading the rock layers',
+        body: 'Rock settles in layers over time, so deeper layers are usually older. That helps scientists put fossils in order.',
+        tag: 'established',
+      },
+    },
+  ],
   miniGame: {
     id: 'ch08.game',
     family: 'platformer',

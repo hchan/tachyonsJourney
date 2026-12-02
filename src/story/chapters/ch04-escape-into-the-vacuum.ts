@@ -107,6 +107,22 @@ export const ch04: Chapter = {
       tag: 'established',
     },
   ],
+  extraMiniGames: [
+    {
+      id: 'ch04.barcode',
+      family: 'line-match',
+      mission: 'Read the starlight barcode.',
+      howToPlay:
+        'Each star shows dark lines in its light. Pick the elements that make those lines, with a click, a tap or keys 1 to 4. Then press Check or Enter.',
+      hint: 'No worries, try again! Each atom has its own pattern of lines, a bit like a barcode.',
+      tip: {
+        id: 'ch04.tip.starlight-barcode',
+        title: 'A barcode in starlight',
+        body: 'Each kind of atom soaks up its own colours of light. The dark lines in starlight show which atoms are in a star.',
+        tag: 'established',
+      },
+    },
+  ],
   miniGame: {
     id: 'ch04.game',
     family: 'colour-pick',
