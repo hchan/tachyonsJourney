@@ -10,8 +10,8 @@ export const GPU_LANE_LOCK = '$HOME/.tj-gpu-lane.lock';
 /** Longest a QA session holds the lane; an art job waiting behind it must allow this much. */
 export const LANE_MAX_HOLD_S = 1800;
 export const LOCKED_MARKER = 'TJ_LOCKED';
-/** Least free memory (kB) the PC needs before we start: (2048 + 1536) MiB. */
-export const MEM_FLOOR_KB = 3670016;
+/** Least free memory (kB) the PC needs before we start, for every lane: 4096 MiB. */
+export const MEM_FLOOR_KB = 4194304;
 /** CPU load ceiling: only a fallback when the PC has no nvidia-smi; otherwise load is information. */
 export const LOAD_CEILING = 20;
 /** Highest GPU utilisation (percent) at which we still start. */
@@ -27,6 +27,8 @@ export interface LockOptions {
   runId: string;
   /** Test hook: use this hour (0-23) instead of the PC's clock for the quiet-hours check. */
   hour?: number;
+  /** Test hook: minute (0-59) paired with `hour`. */
+  minute?: number;
   /** Test hook: directory holding loadavg and meminfo (default /proc). */
   procDir?: string;
   /** Test hook: path of a stand-in nvidia-smi, used instead of the candidates ('' = none found). */
@@ -87,11 +89,23 @@ export function lockedScript(inner: string, opts: LockOptions): string {
   const cpuOk =
     f === undefined ? '' : `\n  awk -v l="$L" -v c="$C" 'BEGIN { exit !(l <= c * ${f}) }' || OK=0`;
   const cpuTail = f === undefined ? '' : ` cpu $C ${f}`;
-  const hourExpr = opts.hour === undefined ? '$(date +%H)' : String(Math.trunc(opts.hour));
+  // Browser QA (CPU guard on the shared GPU lane) stops earlier than art jobs and the remote gate.
+  const isQa = f !== undefined && lockPath === GPU_LANE_LOCK;
+  const quietLabel = isQa ? '22:30' : '23:00';
+  // QA also stops at 22:30: hours alone cannot say that, so it adds a minutes clause.
+  const qaClause = isQa ? ` || { [ "$H" -eq 22 ] && [ "$M" -ge 30 ]; }` : '';
+  const minute = opts.minute === undefined ? 0 : Math.trunc(opts.minute);
+  if (opts.minute !== undefined && !(minute >= 0 && minute <= 59))
+    throw new GpuError('BAD_CONFIG', 'bad minute');
+  const clockExpr =
+    opts.hour === undefined
+      ? '$(date +%H:%M)'
+      : `${Math.trunc(opts.hour)}:${String(minute).padStart(2, '0')}`;
   return `set -u
-H=${hourExpr}
-H=$((10#$H))
-if [ "$H" -ge 23 ] || [ "$H" -lt 7 ]; then echo "quiet hours (23:00-07:00)" >&2; exit ${EXIT_QUIET_HOURS}; fi
+HM=${clockExpr}
+H=$((10#\${HM%:*}))
+M=$((10#\${HM#*:}))
+if [ "$H" -ge 23 ] || [ "$H" -lt 7 ]${qaClause}; then echo "quiet hours (${quietLabel}-07:00)" >&2; exit ${EXIT_QUIET_HOURS}; fi
 S=""
 for C in ${smi}; do if command -v "$C" >/dev/null 2>&1; then S=$C; break; fi; done
 T=$((SECONDS + ${waitS}))${cpuInit}
@@ -192,6 +206,10 @@ export function classifyLockExit(code: number, lines: readonly string[] = []): L
       detail: 'GPU lane held by another job',
     };
   if (code === EXIT_QUIET_HOURS)
-    return { kind: 'QUIET_HOURS', message: 'The GPU PC is reserved from 23:00 to 07:00.' };
+    return {
+      kind: 'QUIET_HOURS',
+      message:
+        'The GPU PC is reserved overnight: no QA from 22:30, no art jobs from 23:00, until 07:00.',
+    };
   return null;
 }

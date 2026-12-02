@@ -194,7 +194,10 @@ test('PC_BUSY carries which guard stopped the run; QUIET_HOURS keeps its message
   const quiet = await run(['TJ_EXIT 76']);
   assert.equal(quiet.code, 'QUIET_HOURS');
   assert.equal(quiet.detail, undefined);
-  assert.equal(quiet.message, 'The GPU PC is reserved from 23:00 to 07:00.');
+  assert.equal(
+    quiet.message,
+    'The GPU PC is reserved overnight: no QA from 22:30, no art jobs from 23:00, until 07:00.',
+  );
 });
 
 test('an exit before TJ_READY rejects CHROME_FAILED; no output rejects UNREACHABLE; timeout TIMEOUT', async () => {
