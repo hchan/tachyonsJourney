@@ -497,3 +497,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Three bonus-game science texts are more precise about atom centres, a star's outer layers and each kind of atom. (T-0730)
 - docs/MINIGAMES.md now describes the Star Kitchen, Starlight Barcode and Fossil Layers bonus games and how to preview them. (T-0661)
 - A new story test locks in the Yes, Tera and Terry bookends between the first and last chapters. (T-0703)
+- Finishing a bonus mini-game now returns to the Title through the normal exit path, so the flow event fires once and the chapter is announced again on the next play. (T-0732)

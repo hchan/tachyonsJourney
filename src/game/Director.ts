@@ -27,6 +27,12 @@ export interface SceneRunner {
   resume?(key: SceneKey): void;
 }
 
+/** Data handed to the Title scene. `reopen: 'explore'` opens the Explore panel on arrival. */
+export type TitleSceneData = { reopen?: 'explore' };
+
+/** `stepIndex` of a bonus mini-game run: it is not a step of the chapter, so it never claims step 0. */
+export const BONUS_STEP_INDEX = -1;
+
 /** Data handed to a story, set-piece or facts scene. It calls `onDone` once when finished. */
 export interface StepSceneData {
   readonly chapter: Chapter;
@@ -196,7 +202,7 @@ export class Director {
   }
 
   /** Leaves the current step for the Title. Progress stays at the start of that step. */
-  exitToTitle(data?: object): void {
+  exitToTitle(data?: TitleSceneData): void {
     this.token += 1;
     this.replay = null;
     this.isPaused = false;
@@ -274,14 +280,13 @@ export class Director {
     const chapter = this.chapters.find((c) => c.extraMiniGames?.some((g) => g.id === miniGameId));
     if (chapter === undefined || chapter.status === 'placeholder') return false;
     if (!this.save.completedChapters.includes(chapter.id)) return false;
-    if (chapter.steps.some((s) => s.kind === 'minigame' && s.miniGameId === miniGameId)) return false;
+    if (chapter.steps.some((s) => s.kind === 'minigame' && s.miniGameId === miniGameId))
+      return false;
     this.replay = null;
     this.announced = null;
-    this.play(chapter, { kind: 'minigame', miniGameId }, 0, () => {
-      if (this.running !== null) this.runner.stop(this.running);
-      this.running = null;
-      this.runner.start(SceneKey.Title, { reopen: 'explore' });
-    });
+    this.play(chapter, { kind: 'minigame', miniGameId }, BONUS_STEP_INDEX, () =>
+      this.exitToTitle({ reopen: 'explore' }),
+    );
     return true;
   }
 
@@ -424,7 +429,10 @@ export class Director {
     const out = next(this.chapters, this.save, result);
     this.save = out.save;
     if (out.progress.kind === 'ending') {
-      this.save = { ...this.save, endingsFound: addFound(this.save.endingsFound, out.progress.ending) };
+      this.save = {
+        ...this.save,
+        endingsFound: addFound(this.save.endingsFound, out.progress.ending),
+      };
     }
     writeSave(this.storage, this.save);
     this.show(out.progress);
