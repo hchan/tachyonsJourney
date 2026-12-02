@@ -147,8 +147,9 @@ async function start(
   id: string,
   spec: JobSpec,
   ms: number,
+  runMs: number,
   out: (line: string) => void = () => {},
-): Promise<boolean> {
+): Promise<string | undefined> {
   const dir = remoteDir(id);
   // The exit code lands in <dir>/exit; flock keeps two copies of one job from overlapping.
   const script = `cd ${dir} && ${commandLine(spec)}; echo $? > exit`;
@@ -157,14 +158,35 @@ async function start(
     d.transport.exec(['sh', '-c', 'command -v pueue'], { timeoutMs: ms }),
   );
   if (probe.code !== 0) {
-    out('lane: direct (no pueue)');
-    // Detached so it outlives the ssh session; the same two flock locks still serialise jobs.
+    out('lane: attached (no pueue)');
+    // Attached: a detached start dies when the ssh session ends, so this one exec stays open for
+    // the whole job (the laptop must stay awake and connected). The same two flock locks apply.
     const inner = `exec flock -o "${GPU_LANE_LOCK}" sh -c "$0"`;
     const text =
-      `nohup setsid flock -o ${dir}/lock sh -c '${inner}' '${script.replace(/'/g, `'\\''`)}' ` +
-      `> ${dir}/run.log 2>&1 < /dev/null &`;
-    const rd = await within(ms, d.transport.exec(['sh', '-c', text], { timeoutMs: ms }));
-    return rd.code === 0;
+      `flock -o ${dir}/lock sh -c '${inner}' '${script.replace(/'/g, `'\\''`)}' ` +
+      `2>&1 | tee ${dir}/run.log`;
+    const attachedMs = runMs + LANE_MAX_HOLD_S * 1000;
+    let reason = '';
+    try {
+      const rd = await within(
+        attachedMs,
+        d.transport.exec(['sh', '-c', text], { timeoutMs: attachedMs }),
+      );
+      // The pipe hides the job's code; the exit file is the truth. 255 is an ssh-level failure.
+      if (rd.code !== 0) reason = `the attached run ended with code ${rd.code}`;
+    } catch (e) {
+      if (!(e instanceof TransportError || e instanceof PhaseTimeout)) throw e;
+      reason =
+        e instanceof PhaseTimeout || (e as TransportError).code === 'TIMEOUT'
+          ? 'the attached run timed out'
+          : 'the attached run lost its connection';
+    }
+    if (reason === '') return undefined;
+    const ex = await d.transport
+      .exec(['cat', `${dir}/exit`], { timeoutMs: 30_000 })
+      .catch(() => ({ code: 1, stdout: '', stderr: '' }));
+    if (ex.code === 0 && /^\s*\d+\s*$/.test(ex.stdout)) return undefined;
+    return reason;
   }
   out('lane: pueue');
   const r = await within(
@@ -191,7 +213,7 @@ async function start(
       { timeoutMs: ms },
     ),
   );
-  return r.code === 0;
+  return r.code === 0 ? undefined : 'the GPU lane refused the job';
 }
 
 async function waitForExit(d: RunnerDeps, id: string, t: Timeouts): Promise<number | undefined> {
@@ -261,8 +283,8 @@ export async function runJob(d: RunnerDeps, spec: JobSpec): Promise<JobResult> {
     }
     if (!st.started) {
       out(`start ${id}`);
-      if (!(await start(d, id, spec, t.pushMs, out)))
-        return result(EXIT_FAILED, 'the GPU lane refused the job');
+      const refused = await start(d, id, spec, t.pushMs, t.runMs, out);
+      if (refused !== undefined) return result(EXIT_FAILED, refused);
       st.started = true;
       saveState(d, id, st);
     }

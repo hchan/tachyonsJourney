@@ -11,7 +11,7 @@ Everything marked **VERIFY** must be checked online, on the day, by whoever does
 - Image-to-3D is for organic or awkward shapes: Molly, the dinosaurs, the acorn, the acorn tree, plants on Donum, a stylised scientist for ch09.
 - Every 3D asset also gets baked sprite renders, so the game works if ADR 0002 falls to plan B (no real-time three).
 - Concept model: SDXL 1.0 base (primary) or FLUX.1 [schnell] (secondary). Image-to-3D: TripoSR (primary), Stable Fast 3D (secondary, after its licence is checked). Cleanup and sprite renders: headless Blender. Not used: Hunyuan3D (territory clause), FLUX.1 [dev] (non-commercial), BRIA RMBG (non-commercial), TRELLIS (needs about 16 GB).
-- Jobs reach the PC only through the direct transport in `tools/gpu/` (ssh to an alias, then the PC's `pueue` `gpu` group, or a detached `nohup setsid flock` command when the PC has no pueue). No host, IP, user name, key or token ever enters this repo, a ticket, a job spec or a log line.
+- Jobs reach the PC only through the direct transport in `tools/gpu/` (ssh to an alias, then the PC's `pueue` `gpu` group, or an attached foreground `flock` command when the PC has no pueue; that lane needs the laptop awake and connected for the whole job). No host, IP, user name, key or token ever enters this repo, a ticket, a job spec or a log line.
 - Every AI-assisted file gets a provenance manifest in `art/provenance/` and a row in `public/assets/LICENSES.md`, and the game states that AI tools helped.
 
 ## 2. Art direction (summary; full style bible in T-0112)
@@ -125,13 +125,13 @@ Every manifest pins each model by Hugging Face repo id and commit hash, so a lat
 ```
 Mac (agent or owner)                              PC (WSL2 Ubuntu, RTX 4060)
   art-job.ts builds a job spec (no secrets)  -->  (art-job.ts is planned; today the spec is written by hand)
-  node tools/gpu/cli.ts run <spec.json>           pueue "gpu" group (or detached flock), one job at a time
+  node tools/gpu/cli.ts run <spec.json>           pueue "gpu" group (or attached flock), one job at a time
                                                   runs tools/gpu/<stage>.py in ~/tj-art/venv (planned)
   fetch results to ~/.scratch/tj-art/<job-id>/ <-- outputs + stage record (models, revisions, seeds)
   owner approves -> public/assets + art/provenance + LICENSES row
 ```
 
-- The PC may be shared with another project. This repo's jobs run in the PC's own `pueue` `gpu` group (or, when pueue is not installed, a detached `nohup setsid` command) under `flock`, so two of its jobs never fight over 8 GB; the preflight also refuses to start when less than 7000 MiB of VRAM is free or, in `direct` mode, another job holds the lock. Whether a sibling project's job server must be used instead is the open recon question of T-0110 (it may be superseded by the transport). Nobody here sshes to the PC by hand except the owner.
+- The PC may be shared with another project. This repo's jobs run in the PC's own `pueue` `gpu` group (or, when pueue is not installed, an attached `flock` command) under `flock`, so two of its jobs never fight over 8 GB; the preflight also refuses to start when less than 7000 MiB of VRAM is free or, in `direct` mode, another job holds the lock. Whether a sibling project's job server must be used instead is the open recon question of T-0110 (it may be superseded by the transport). Nobody here sshes to the PC by hand except the owner.
 - Connection details: the repo holds only an ssh alias, a WSL distro name and a mode, in the gitignored `local.json` file in `tools/gpu` (untracked, mode 600; owner's decision) or in the env variables `TJ_GPU_HOST`, `TJ_GPU_DISTRO`, `TJ_GPU_MODE`. The real host, user and key stay in the owner's `~/.ssh/config`. Code never prints a value and exits 97 ("not set up") when a key is missing. Precedence, exit codes and redaction are in [GPU-TRANSPORT.md](GPU-TRANSPORT.md). The earlier plan (a `TJ_JOBS_SUBMIT` variable and an env file outside the repo) is dropped.
 - The Hugging Face token lives only on the PC, in the Hugging Face cache login inside WSL (`huggingface-cli login`). It is never in a job spec, an env file in the repo, a ticket or an output.
 - Job specs carry: stage, script, arguments, model repo ids and revisions, seeds, prompt text, input file hashes. Nothing about the machine.

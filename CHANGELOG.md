@@ -512,3 +512,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The endings docs now describe the epilogue cards and the built chapter 12 ending menu. (T-0683)
 - Remote QA on the GPU PC now refuses to start from 22:30 and every lane needs 4 GB of free memory. (T-0694)
 - The GPU lane proof now records attempt 2: remote smoke passes on the RTX 4060, remote play fails with CHROME_FAILED. (T-0692)
+- The GPU runner now keeps the job attached over ssh when the PC has no pueue, so the job no longer dies when the session closes. (T-0747)
