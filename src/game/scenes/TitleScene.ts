@@ -11,9 +11,7 @@ import { getThreeHost, type ThreeHost } from '../../three/ThreeHost';
 import { PlanetStage } from '../../three/stages/PlanetStage';
 import type { TitleSceneData } from '../Director';
 import { openChapterSelect } from '../ui/ChapterSelectPanel';
-import { openCreditsPanel } from '../ui/CreditsPanel';
 import type { openFactBookPanel } from '../ui/FactBookPanel';
-import { creditsRows } from '../ui/creditsSource';
 import { openConfirm } from '../ui/ConfirmDialog';
 import { displayFontStack } from '../ui/fonts';
 import { watchOsReducedMotion } from '../ui/applySettings';
@@ -213,6 +211,7 @@ export const TITLE_TEXTS = {
   eraseFailed: 'Could not erase. Your browser blocked it.',
   exploreFailed: 'Could not open Explore. Please try again.',
   factBookFailed: 'Could not open the Fact book. Please try again.',
+  creditsFailed: 'Could not open the Credits. Please try again.',
 } as const;
 
 /** What the Title needs from the Director. Structural, so the scene never imports it. */
@@ -316,12 +315,54 @@ export function openFactBookLazy(
   };
 }
 
+export interface CreditsLazyOptions {
+  onClose(): void;
+  /** Called instead of `onClose` when the panel's code could not be loaded. */
+  onError?(): void;
+}
+
+/**
+ * Opens the Credits panel. Its code and the licence table are fetched with `import()` on the
+ * click, so they stay out of the entry chunk. Closing (or leaving the scene) before they
+ * arrive opens nothing.
+ */
+export function openCreditsLazy(
+  doc: Document,
+  host: HTMLElement,
+  opts: CreditsLazyOptions,
+): { close(): void } {
+  let handle: { close(): void } | null = null;
+  let cancelled = false;
+  Promise.all([import('../ui/CreditsPanel'), import('../ui/creditsSource')])
+    .then(([panel, source]) => {
+      if (!cancelled)
+        handle = panel.openCreditsPanel(doc, host, {
+          rows: source.creditsRows(),
+          onClose: opts.onClose,
+        });
+    })
+    .catch(() => {
+      if (cancelled) return;
+      cancelled = true;
+      opts.onClose();
+      opts.onError?.();
+    });
+  return {
+    close() {
+      cancelled = true;
+      const h = handle;
+      handle = null;
+      h?.close();
+    },
+  };
+}
+
 /** Injected panel openers (the real ones by default). */
 export interface TitlePanels {
   confirm: typeof openConfirm;
   settings: typeof openSettingsPanel;
   chapters: typeof openChapterSelect;
-  credits: typeof openCreditsPanel;
+  credits: typeof openCreditsLazy;
   factBook: typeof openFactBookLazy;
   explore: typeof openExploreLazy;
 }
@@ -354,11 +395,13 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
     confirm: openConfirm,
     settings: openSettingsPanel,
     chapters: openChapterSelect,
-    credits: openCreditsPanel,
+    credits: openCreditsLazy,
     factBook: openFactBookLazy,
     explore: openExploreLazy,
   };
   let open: { close(): void } | null = null;
+  /** The Credits handle while it is pending or open: a second click is ignored. */
+  let creditsOpen: { close(): void } | null = null;
   const closeOpen = (): void => {
     const o = open;
     open = null;
@@ -458,11 +501,14 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
         });
       },
       onCredits: () => {
+        if (open && open === creditsOpen) return;
         closeOpen();
-        open = panels.credits(doc, host, {
-          rows: creditsRows(),
+        open = creditsOpen = panels.credits(doc, host, {
           onClose: () => {
             open = null;
+          },
+          onError: () => {
+            dom.status.textContent = TITLE_TEXTS.creditsFailed;
           },
         });
       },
