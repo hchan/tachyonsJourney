@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
+import type { FakeDocument } from '../testing/sceneHarness';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 
@@ -132,5 +133,56 @@ describe('TimingRingGame reduced-motion listener across restart', () => {
     expect(bus.listenerCount()).toBe(0);
     h.create();
     expect(bus.listenerCount()).toBe(1);
+  });
+});
+
+function missionLines(): number {
+  const doc = (globalThis as unknown as { document: InstanceType<typeof FakeDocument> }).document;
+  return doc.body.all().filter((n) => n.attrs['data-mission'] !== undefined).length;
+}
+
+describe('TimingRingGame full teardown', () => {
+  it('leaves no DOM (mission line included), listeners, timers or tweens after shutdown', async () => {
+    const { FakeEmitter } = await import('../testing/sceneHarness');
+    h = createSceneHarness(TimingRingGame, { init });
+    const bus = new FakeEmitter();
+    (h.scene as unknown as { registry: Record<string, unknown> }).registry.events = bus;
+    h.create();
+    forceMiss(h);
+    expect(missionLines()).toBe(1);
+    expect(h.liveDomNodes()).toBeGreaterThan(0);
+    h.shutdown();
+    expect(missionLines()).toBe(0);
+    expect(h.liveDomNodes()).toBe(0);
+    expect(h.windowListeners()).toBe(0);
+    expect(h.sceneListeners()).toBe(0);
+    expect(bus.listenerCount()).toBe(0);
+    expect(h.timers.every((t) => t.removed)).toBe(true);
+    expect(h.tweens.every((t) => t.removed)).toBe(true);
+  });
+
+  it('does not pile up DOM or listeners across restarts', async () => {
+    const { FakeEmitter } = await import('../testing/sceneHarness');
+    h = createSceneHarness(TimingRingGame, { init });
+    const bus = new FakeEmitter();
+    (h.scene as unknown as { registry: Record<string, unknown> }).registry.events = bus;
+    h.create();
+    const nodes = h.liveDomNodes();
+    h.shutdown();
+    h.create();
+    const sceneListeners = h.sceneListeners();
+    expect(sceneListeners).toBeLessThanOrEqual(3);
+    for (let i = 0; i < 3; i++) {
+      h.shutdown();
+      h.create();
+    }
+    expect(missionLines()).toBe(1);
+    expect(h.liveDomNodes()).toBe(nodes);
+    expect(h.sceneListeners()).toBe(sceneListeners);
+    expect(h.windowListeners()).toBeLessThanOrEqual(1);
+    expect(bus.listenerCount()).toBe(1);
+    h.shutdown();
+    expect(h.liveDomNodes()).toBe(0);
+    expect(missionLines()).toBe(0);
   });
 });
