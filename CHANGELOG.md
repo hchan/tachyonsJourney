@@ -510,3 +510,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Each of the five endings now has its own slow backdrop motion (galaxies drifting apart or together, stars dimming, a nebula brightening, the cosmic web), still in reduced motion. (T-0713)
 - The Redshift Ruler rules now use a Hubble rate of about 70 km/s per Mpc, keep every line in view, and say the line has moved towards red. (T-0711)
 - The endings docs now describe the epilogue cards and the built chapter 12 ending menu. (T-0683)
+- Remote QA on the GPU PC now refuses to start from 22:30 and every lane needs 4 GB of free memory. (T-0694)

@@ -27,7 +27,7 @@ describe('lockedScript text', () => {
   it('has the quiet-hours check, guards and exit codes', () => {
     assert.ok(s.includes('-ge 23') && s.includes('-lt 7'));
     assert.ok(s.includes('exit 76') && s.includes('exit 75'));
-    assert.ok(s.includes('3670016') && s.includes('<= 20') && s.includes('sleep 5'));
+    assert.ok(s.includes('4194304') && s.includes('<= 20') && s.includes('sleep 5'));
     assert.ok(s.includes('/proc/loadavg') && s.includes('MemAvailable'));
   });
   it('queries nvidia-smi with the fixed constants', () => {
@@ -55,7 +55,10 @@ describe('profileDir and classify', () => {
       classifyLockExit(75)?.message,
       'The GPU PC is busy with another run; try again later.',
     );
-    assert.equal(classifyLockExit(76)?.message, 'The GPU PC is reserved from 23:00 to 07:00.');
+    assert.equal(
+      classifyLockExit(76)?.message,
+      'The GPU PC is reserved overnight: no QA from 22:30, no art jobs from 23:00, until 07:00.',
+    );
     assert.equal(classifyLockExit(0), null);
   });
   it('says which guard held us', () => {
@@ -76,7 +79,7 @@ describe('profileDir and classify', () => {
     );
     const mem = classifyLockExit(75, ['TJ_BUSY 0.5 1000 - -']);
     assert.equal(mem?.guard, 'memory');
-    assert.equal(mem?.detail, 'memory 1000 kB < 3670016 kB');
+    assert.equal(mem?.detail, 'memory 1000 kB < 4194304 kB');
     const lane = classifyLockExit(77);
     assert.equal(lane?.kind, 'PC_BUSY');
     assert.equal(lane?.guard, 'lane');
@@ -111,6 +114,7 @@ describe('lockedScript under local bash (fake HOME, fake proc, flock shim)', () 
 
   const run = (opts: {
     hour: number;
+    minute?: number;
     load?: string;
     mem?: number;
     waitS?: number;
@@ -131,6 +135,7 @@ describe('lockedScript under local bash (fake HOME, fake proc, flock shim)', () 
       runId: 'r1',
       waitS: opts.waitS,
       hour: opts.hour,
+      ...(opts.minute === undefined ? {} : { minute: opts.minute }),
       procDir: proc,
       smiBin: opts.smi === undefined ? '' : smiPath,
       ...(opts.cpuFraction === undefined ? {} : { cpuFraction: opts.cpuFraction }),
@@ -151,6 +156,20 @@ describe('lockedScript under local bash (fake HOME, fake proc, flock shim)', () 
   it('exits 76 in quiet hours', () => {
     assert.equal(run({ hour: 23 }).status, 76);
     assert.equal(run({ hour: 3 }).status, 76);
+  });
+  it('QA (cpuFraction) is refused from 22:30, art jobs from 23:00', () => {
+    const qa = (hour: number, minute: number) =>
+      run({ hour, minute, cpuFraction: 1, cores: 8, waitS: 0 }).status;
+    assert.equal(qa(22, 29), 0);
+    assert.equal(qa(22, 30), 76);
+    assert.equal(qa(6, 59), 76);
+    assert.equal(qa(7, 0), 0);
+    assert.equal(run({ hour: 22, minute: 45 }).status, 0);
+    assert.equal(run({ hour: 23, minute: 0 }).status, 76);
+  });
+  it('memory floor is 4096 MiB: 4000 MiB free refused, 4096 MiB allowed', () => {
+    assert.equal(run({ hour: 12, mem: 4000 * 1024, waitS: 0 }).status, 75);
+    assert.equal(run({ hour: 12, mem: 4096 * 1024, waitS: 0 }).status, 0);
   });
   it('without nvidia-smi falls back to the load and memory checks', () => {
     const l = run({ hour: 12, load: '21.0', waitS: 0 });
@@ -226,18 +245,18 @@ describe('lockedScript under local bash (fake HOME, fake proc, flock shim)', () 
 describe('lockedScript lockPath and memFloorKb options', () => {
   it('defaults stay the GPU lane lock and MEM_FLOOR_KB', () => {
     const a = lockedScript('x', { runId: 'r1' });
-    const b = lockedScript('x', { runId: 'r1', lockPath: GPU_LANE_LOCK, memFloorKb: 3670016 });
+    const b = lockedScript('x', { runId: 'r1', lockPath: GPU_LANE_LOCK, memFloorKb: 4194304 });
     assert.equal(a, b);
   });
   it('uses a custom lock path and memory floor', () => {
     const s = lockedScript('x', {
       runId: 'r1',
       lockPath: '$HOME/.tj-cpu-gate.lock',
-      memFloorKb: 4194304,
+      memFloorKb: 5000000,
     });
     assert.ok(s.includes('exec 9>"$HOME/.tj-cpu-gate.lock"'));
-    assert.ok(!s.includes('tj-gpu-lane') && !s.includes('3670016'));
-    assert.ok(s.includes('-ge 4194304 ]'));
+    assert.ok(!s.includes('tj-gpu-lane') && !s.includes('4194304'));
+    assert.ok(s.includes('-ge 5000000 ]'));
   });
   it('rejects a lock path outside $HOME dotfile locks and a bad floor', () => {
     for (const bad of [
