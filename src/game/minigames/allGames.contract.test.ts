@@ -113,13 +113,7 @@ function reinitAfterCreateLeftovers(Scene: SceneClass, id: string): string[] {
 }
 
 /** Built mini-games with no chapter mapping yet. `id` is the class name (the file's base name). */
-const UNMAPPED: readonly { id: string; load: () => Promise<SceneClass> }[] = [
-  {
-    id: 'RedshiftGame',
-    load: async () =>
-      (await import('./redshift/RedshiftGame')).RedshiftGame as unknown as SceneClass,
-  },
-];
+const UNMAPPED: readonly { id: string; load: () => Promise<SceneClass> }[] = [];
 
 describe('every mini-game keeps the shared contract', () => {
   it('the checker catches a broken scene', () => {

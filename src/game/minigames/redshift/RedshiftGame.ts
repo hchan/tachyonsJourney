@@ -10,10 +10,8 @@ import {
 } from '../../../core/redshift';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { tagLabel } from '../../ui/FactCardView';
+import { SceneKey } from '../../scenes/keys';
 import { MiniGameScene } from '../MiniGameScene';
-
-/** Not in keys.ts or minigameMap.ts on purpose: wiring waits for T-0087 (owner approves ch10). */
-export const REDSHIFT_SCENE_KEY = 'minigame-redshift';
 
 const WIDTH = 1280;
 const HEIGHT = 720;
@@ -57,7 +55,7 @@ export function moveCard<T>(order: readonly T[], from: number, to: number): T[] 
 }
 
 /**
- * Prototype of the Redshift Ruler (not wired). Galaxy cards are DOM buttons: drag one, or pick it
+ * The Redshift Ruler. Galaxy cards are DOM buttons: drag one, or pick it
  * and press Left or Right, to put the nearest galaxy first. Each card shows a shape, the observed
  * line in nanometres and a position strip, so colour is never the only cue. A wrong order is a
  * kind miss with a hint; nobody loses for good.
@@ -77,7 +75,7 @@ export class RedshiftGame extends MiniGameScene {
   private controls: HTMLButtonElement[] = [];
 
   constructor() {
-    super(REDSHIFT_SCENE_KEY);
+    super(SceneKey.Redshift);
   }
 
   protected build(): void {

@@ -19,6 +19,7 @@ export const LAZY_SCENE_LOADERS: Readonly<Partial<Record<SceneKey, () => Promise
   [SceneKey.Kitchen]: async () => (await import('../minigames/kitchen/StarKitchenGame')).StarKitchenGame,
   [SceneKey.Barcode]: async () => (await import('../minigames/barcode/StarBarcodeGame')).StarBarcodeGame,
   [SceneKey.Fossils]: async () => (await import('../minigames/fossils/FossilLayersGame')).FossilLayersGame,
+  [SceneKey.Redshift]: async () => (await import('../minigames/redshift/RedshiftGame')).RedshiftGame,
 };
 
 /**

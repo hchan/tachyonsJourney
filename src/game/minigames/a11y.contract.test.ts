@@ -13,12 +13,6 @@ const { createSceneHarness } = await import('./testing/sceneHarness');
 
 type SceneClass = new () => object;
 
-/**
- * Not a string literal on the case: contractIds.test.ts scans quoted miniGameId literals against
- * MINIGAME_SCENES, and redshift is not wired in yet. Make it a literal once it is (follow-up).
- */
-const REDSHIFT_ID = 'ch10.redshift';
-
 const GAMES: readonly { id: string; miniGameId: string; load: () => Promise<SceneClass> }[] = [
   {
     id: 'barcode',
@@ -62,7 +56,7 @@ const GAMES: readonly { id: string; miniGameId: string; load: () => Promise<Scen
   },
   {
     id: 'redshift',
-    miniGameId: REDSHIFT_ID,
+    miniGameId: 'ch10.redshift',
     load: async () => (await import('./redshift/RedshiftGame')).RedshiftGame,
   },
   {

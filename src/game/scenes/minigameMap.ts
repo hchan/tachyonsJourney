@@ -15,6 +15,7 @@ export const MINIGAME_SCENES: Readonly<Record<string, SceneKey>> = {
   'ch07.game': SceneKey.Zone,
   'ch08.game': SceneKey.Platformer,
   'ch09.game': SceneKey.Ratio,
+  'ch10.redshift': SceneKey.Redshift,
   'ch11.game': SceneKey.Dodge,
   'ch12.game': SceneKey.StringPath,
 };
