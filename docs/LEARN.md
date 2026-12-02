@@ -4,13 +4,16 @@ Scope: the places where the player can read and look things up outside the story
 
 ## How the player gets there
 
-The Title screen has an "Explore the universe" button, after "Fact book". It opens the hub (`openExplorePanel`, `src/game/ui/ExplorePanel.ts`), a labelled `aria-modal` dialog with three buttons and Close. Nothing there can be lost or failed, so there is no game over and nothing is locked: the calendar and discoveries are open from the start, and so is the Word book (the owner may revise this).
+The Title screen has an "Explore the universe" button, after "Fact book". It opens the hub (`openExplorePanel`, `src/game/ui/ExplorePanel.ts`), a labelled `aria-modal` dialog with three buttons, a fourth once two chapters have fact cards, and Close. Nothing there can be lost or failed, so there is no game over and nothing is locked: the calendar and discoveries are open from the start, and so is the Word book (the owner may revise this).
 
 | Button              | Panel                    | Data                                                                              | Tasks          |
 | ------------------- | ------------------------ | --------------------------------------------------------------------------------- | -------------- |
 | The cosmic calendar | `CosmicCalendarPanel.ts` | `src/story/cosmicCalendar.ts` with `toCalendar` from `src/core/cosmicCalendar.ts` | T-0459, T-0460 |
 | How do we know?     | `DiscoveriesPanel.ts`    | `src/story/discoveries.ts`, linked fact names from the chapter facts              | T-0461, T-0462 |
 | Word book           | `WordBookPanel.ts`       | `src/story/glossary.ts`                                                           | T-0463         |
+| Chapter recap quiz  | `RecapQuizPanel.ts`      | fact cards of finished chapters, `canRecapQuiz` in `src/core/recapQuiz.ts`        | T-0624         |
+
+The recap quiz button appears only when at least two chapters (`MIN_RECAP_CHAPTERS`) have fact cards; otherwise the hub shows three buttons.
 
 The Fact book stays its own Title button (`FactBookPanel.ts`); it is not part of the hub.
 
