@@ -486,3 +486,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - After an ending, the game can now pick the other four ending cards (title, tag, note, found) without spoiling their story lines. (T-0680)
 - The cosmic calendar can now zoom into the last minute of the year, second by second, showing written history about 11 seconds before midnight. (T-0646)
 - Added docs/qa/gpu-lane-proof.md, the record of the first remote GPU lane proof run (smoke failed, probe unanswered), with its docs index row. (T-0690)
+- Fact cards now show a "Words on this card" list with the meaning of each Word book term they use. (T-0666)

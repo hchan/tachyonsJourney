@@ -75,3 +75,26 @@ describe('FactCardView hint', () => {
     expect(one.parent.kids).toHaveLength(0);
   });
 });
+
+describe('FactCardView words', () => {
+  it('lists a Word book term the card mentions, with its meaning', async () => {
+    const { el, view } = mount({
+      id: 'f2',
+      title: 'Far',
+      body: 'A light-year is far.',
+      tag: 'established',
+    });
+    await view.wordsReady;
+    const items = el.all().filter((n) => n.tag === 'li');
+    expect(items.map((n) => n.textContent)).toContain(
+      'Light-year: A distance, not a time: how far light travels in one year. That is about 9.5 trillion km.',
+    );
+    expect(el.all().some((n) => n.textContent === 'Words on this card')).toBe(true);
+  });
+
+  it('shows no list when the card has no terms', async () => {
+    const { el, view } = mount();
+    await view.wordsReady;
+    expect(el.all().some((n) => n.className === 'fact-card__words')).toBe(false);
+  });
+});

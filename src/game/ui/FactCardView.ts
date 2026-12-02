@@ -1,4 +1,6 @@
 import type { FactCard, FactTag } from '../../story/types';
+import { termSpans } from '../../core/termSpans';
+import type { GlossaryEntry } from '../../story/glossary';
 import { uiFont } from '../../core/uiScale';
 import { bodyFontStack, displayFontStack } from './fonts';
 
@@ -30,7 +32,7 @@ let nextId = 0;
 export class FactCardView {
   readonly element: HTMLElement;
 
-  constructor(parent: HTMLElement, card: FactCard) {
+  constructor(parent: HTMLElement, card: FactCard, glossary?: readonly GlossaryEntry[]) {
     const doc = parent.ownerDocument;
     const el = doc.createElement('article');
     el.className = `fact-card fact-card--${card.tag}`;
@@ -61,11 +63,47 @@ export class FactCardView {
     body.textContent = card.body;
 
     el.append(label, hint, title, body);
+
     parent.append(el);
     this.element = el;
+    // The Word book data is lazy-loaded so it stays out of the entry chunk.
+    this.wordsReady = (
+      glossary ? Promise.resolve(glossary) : import('../../story/glossary').then((m) => m.GLOSSARY)
+    ).then((g) => {
+      if (!this.destroyed) this.addWords(doc, card, g);
+    });
+  }
+
+  /** Resolves once the "Words on this card" list has been added (or skipped). */
+  readonly wordsReady: Promise<void>;
+  private destroyed = false;
+
+  private addWords(doc: Document, card: FactCard, glossary: readonly GlossaryEntry[]): void {
+    const found = termSpans(
+      `${card.title} ${card.body}`,
+      glossary.map((g) => g.term),
+    );
+    if (found.length === 0) return;
+    const words = doc.createElement('section');
+    words.className = 'fact-card__words';
+    const heading = doc.createElement('h3');
+    heading.className = 'fact-card__words-title';
+    heading.textContent = 'Words on this card';
+    const list = doc.createElement('ul');
+    list.className = 'fact-card__words-list';
+    for (const f of found) {
+      const g = glossary.find((x) => x.term === f.term);
+      if (!g) continue;
+      const li = doc.createElement('li');
+      li.textContent = `${g.term}: ${g.meaning}`;
+      list.append(li);
+    }
+    words.append(heading, list);
+    this.element.append(words);
   }
 
   destroy(): void {
+    this.destroyed = true;
     this.element.remove();
   }
 }
