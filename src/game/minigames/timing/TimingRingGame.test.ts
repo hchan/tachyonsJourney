@@ -14,7 +14,13 @@ const spec: MiniGameSpec = {
   howToPlay: 'How to play text',
   hint: 'Shared hint text',
 };
-const init = { chapterId: 'ch09-smartest-man', spec, difficulty: 'normal', reducedMotion: false, seed: 1 } as MiniGameInit;
+const init = {
+  chapterId: 'ch09-smartest-man',
+  spec,
+  difficulty: 'normal',
+  reducedMotion: false,
+  seed: 1,
+} as MiniGameInit;
 
 type H = ReturnType<typeof createSceneHarness<InstanceType<typeof TimingRingGame>>>;
 /** Tapping at time 0 is far from the furthest point: a miss. */
@@ -45,7 +51,12 @@ describe('TimingRingGame attempt panel', () => {
     expect(h.cues).toEqual(['fail', 'fail']);
     h.click(h.panelButton('Skip for now'));
     expect(h.results).toEqual([
-      { chapterId: 'ch09-smartest-man', miniGameId: 'ch09.game', outcome: 'skipped', failedAttempts: 2 },
+      {
+        chapterId: 'ch09-smartest-man',
+        miniGameId: 'ch09.game',
+        outcome: 'skipped',
+        failedAttempts: 2,
+      },
     ]);
 
     h.shutdown();
@@ -74,7 +85,7 @@ describe('ch06 horizon wording', () => {
     expect(WIN_LINE).toBe('Tachyon swung free, well away from the horizon! Phew ...');
     const g = ch06.miniGame;
     expect(g.howToPlay).toBe(
-      'Tachyon circles on an oval path. When he is as far out as he goes, tap to swing free.',
+      'Tachyon circles on an oval path. When he is as far out as he goes, tap or press Space to swing free.',
     );
     expect(g.mission).toContain('the edge of no return');
     const fact = ch06.facts.find((f) => f.id === 'ch06.fact.black-hole');
@@ -90,7 +101,13 @@ describe('TimingRingGame live reduced motion', () => {
     const bus = new FakeEmitter();
     (h.scene as unknown as { registry: Record<string, unknown> }).registry.events = bus;
     h.create();
-    const ring = { alpha: 1, setAlpha(a: number) { this.alpha = a; return this; } };
+    const ring = {
+      alpha: 1,
+      setAlpha(a: number) {
+        this.alpha = a;
+        return this;
+      },
+    };
     (h.scene as unknown as { ring: unknown }).ring = ring;
     h.scene.time.now = 0;
     (h.scene as unknown as { flash(): void }).flash();
