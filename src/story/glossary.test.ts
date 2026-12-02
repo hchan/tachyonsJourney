@@ -136,7 +136,7 @@ describe('glossary chapter 10 words', () => {
     expect(find('Redshift')?.chapters).toEqual([9, 10, 11]);
     expect(find('Infrared')?.meaning).toBe('Light just past red that our eyes cannot see.');
     expect(find('Cosmic microwave background')?.meaning).toBe(
-      'The oldest light, now stretched to microwaves.',
+      'The oldest light we can see, now stretched to microwaves.',
     );
     for (const t of ['Infrared', 'Cosmic microwave background']) {
       expect(find(t)?.chapters, t).toEqual([10]);
