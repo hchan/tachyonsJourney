@@ -653,3 +653,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Holding Enter or Space in a dialogue box no longer skips through many lines; one press advances one line. (T-0948)
 - Winning the dodge game now shows the same gentle sparkle as the other mini-games, and it is calmer with reduced motion. (T-0935)
 - Fusion and Zone Band sentences and button labels now live in src/story/miniGameLines.ts, wording unchanged. (T-0949)
+- The Redshift Ruler now has two rounds, and the second has one more galaxy to put in order. (T-0936)
