@@ -445,3 +445,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - StarKitchen no longer reacts to key presses on a leftover grid after leaving the mini-game, and ZoneBand, Dodge and StarKitchen teardown is now tested. (T-0615)
 - The startup story chunk shrank from 19.09 kB to 14.05 kB gzip by loading the glossary, discoveries and cosmic calendar data only with their panels. (T-0612)
 - Added docs/ci/REMOTE-GATE.md, a design (all planned) for running the gate on the GPU PC. (T-0611)
+- The accessibility contract test now also checks the Settings, Chapter select, Fact quiz and Explore panels. (T-0605)
