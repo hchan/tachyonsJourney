@@ -43,13 +43,16 @@ vi.mock('../ui/EpilogueCards', () => ({
   },
 }));
 
-const host = vi.hoisted(() => ({ mounted: [] as unknown[], on: false }));
+const host = vi.hoisted(() => ({ mounted: [] as unknown[], on: false, throwOnUnmount: false }));
 vi.mock('../../three/ThreeHost', async () => ({
   getThreeHost: async () => {
     if (!host.on) throw new Error('no webgl');
     return {
       three: await import('three'),
       mountForScene: (_e: unknown, stage: unknown) => host.mounted.push(stage),
+      unmount: () => {
+        if (host.throwOnUnmount) throw new Error('dispose failed');
+      },
     };
   },
 }));
@@ -274,6 +277,41 @@ describe('EndingScene', () => {
     shutdown();
     await flush();
     expect(epi.made).toHaveLength(0);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('EndingScene teardown when unmount throws', () => {
+  it('still removes the DOM root and drops the host', async () => {
+    host.on = true;
+    host.mounted.length = 0;
+    host.throwOnUnmount = true;
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const body = new FakeEl('ui-root');
+    uiRoot.el = body;
+    vi.stubGlobal('document', { createElement: fakeDoc.createElement, body: new FakeEl('body') });
+    const scene = new EndingScene() as unknown as {
+      create(d?: unknown): void;
+      game: unknown;
+      registry: { get: () => unknown; events: typeof bus };
+      scene: { start: ReturnType<typeof vi.fn> };
+      events: { once: (e: string, f: () => void, c: unknown) => void; off: () => void };
+    };
+    let shutdown: (() => void) | undefined;
+    scene.game = {};
+    scene.registry = { get: () => undefined, events: bus };
+    scene.scene = { start: vi.fn() };
+    scene.events = { once: (_e, f, c) => (shutdown = f.bind(c)), off: () => undefined };
+    scene.create({});
+    const root = body.children[0] as FakeEl;
+    await vi.waitFor(() => expect(host.mounted).toHaveLength(1), { timeout: 2000 });
+    expect(() => shutdown?.()).not.toThrow();
+    expect(root.removed).toBe(true);
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+    host.throwOnUnmount = false;
+    host.on = false;
     vi.unstubAllGlobals();
   });
 });
