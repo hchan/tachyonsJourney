@@ -426,3 +426,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The backdrop flash contract test now always disposes its backdrops and sees rotation changes on nested objects under reduced motion. (T-0554)
 - The how-to-play text in chapters 1, 3, 4, 5, 11 and 12 now names the keys and the touch controls for each mini-game. (T-0561)
 - Tests now guard the story beats that follow the mini-games in chapters 9, 11 and 12. (T-0566)
+- Added a test that scene keys are unique and each is registered by the eager registry or the lazy scene loaders. (T-0567)
