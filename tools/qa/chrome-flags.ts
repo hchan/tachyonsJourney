@@ -8,7 +8,14 @@ export const GPU_ENV = {
 
 const GL_FLAGS = {
   swiftshader: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  gpu: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'],
+  // gl-egl + headless ozone: the GLX backend (`--use-angle=gl`) opens an X display, which the PC session lacks (T-0734).
+  gpu: [
+    '--use-gl=angle',
+    '--use-angle=gl-egl',
+    '--ozone-platform=headless',
+    '--ignore-gpu-blocklist',
+    '--enable-gpu-rasterization',
+  ],
 } as const;
 
 export function chromeArgs(opts: {

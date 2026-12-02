@@ -163,6 +163,7 @@ for _ in $(seq 1 20); do
 done
 sleep 1
 if [ -z "$OKP" ] || ! kill -0 "$HP" 2>/dev/null || ! kill -0 "$CP" 2>/dev/null; then echo "server or chrome not up" >&2; exit 1; fi
+if grep -q 'Exiting GPU process' "$P/chrome.log" 2>/dev/null; then echo "GPU process failed" >&2; exit 1; fi
 echo "TJ_CDP $CDP"
 echo TJ_READY
 exec 3<&0

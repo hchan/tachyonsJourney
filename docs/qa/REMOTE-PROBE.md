@@ -1,6 +1,6 @@
 # Remote QA: "The browser page did not answer a probe."
 
-Status: diagnosed on 2026-12-01 (T-0652); the flag fix is not yet shipped (see "Fix").
+Status: fixed on 2026-12-01 (T-0734): the GPU lane uses `--use-angle=gl-egl --ozone-platform=headless`; one remote smoke then gave `browserHost: pc`.
 
 ## Symptom
 
@@ -35,13 +35,13 @@ T-0420 only made the hang visible, it did not cause it.
 
 ## Fix
 
-Not shipped in T-0652: all three allowed remote runs were spent on diagnosis. Candidates, to try
-one at a time with `qa smoke --remote --debug` (follow-up ticket `T-new-gpu-lane-no-x-display`):
+T-0652 spent its remote runs on diagnosis. T-0734 tried the candidates in order; the first one
+(1) passed in one remote run, so 2 was not needed. 3 shipped as an early check.
 
 1. `--use-angle=gl-egl` (EGL on Mesa d3d12, no X display needed), possibly with `--ozone-platform=headless`.
 2. Point the PC Chrome at the session's X display in the inner script (`DISPLAY`).
-3. Fail early: have the inner script check the Chrome log for `Exiting GPU process` and report a
-   clear `GPU process failed` reason (and fall back in auto mode) instead of a 60 s probe timeout.
+3. Fail early: the inner script checks the Chrome log (filled under `--debug`) for `Exiting GPU process`
+   and exits with `GPU process failed` before TJ_READY, instead of a 60 s probe timeout.
 
 ## What T-0652 changed in the tooling
 
