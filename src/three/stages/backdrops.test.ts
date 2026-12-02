@@ -68,6 +68,22 @@ describe('backdrops', () => {
     freeAll(g);
   });
 
+  it('cosmic-web has threads and knots, drifts with time, and holds still when reduced', () => {
+    const g = buildBackdrop(THREE, 'cosmic-web');
+    expect(BACKDROP_IDS).toContain('cosmic-web');
+    expect(g.children.length).toBeGreaterThan(1);
+    const web = g.children[1] as THREE.Group;
+    expect(web.children.length).toBe(2);
+    const update = g.userData.update as (t: number, reduced?: boolean) => void;
+    update(0);
+    const z0 = web.rotation.z;
+    update(10);
+    expect(web.rotation.z).not.toBe(z0);
+    update(20, true);
+    expect(web.rotation.z).toBe(0);
+    freeAll(g);
+  });
+
   it('caps glow textures at 512 px', () => {
     expect(glowPixels(4096, [255, 255, 255]).length).toBe(512 * 512 * 4);
   });

@@ -68,6 +68,7 @@ export const BACKDROP_IDS = [
   'galaxies',
   'star-core',
   'star-system',
+  'cosmic-web',
 ] as const;
 
 /** Largest texture edge a backdrop makes, in pixels. */
@@ -229,6 +230,7 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
   };
 
   const rings: { mesh: THREE.Mesh; speed: number }[] = [];
+  let web: { group: THREE.Group; speed: number } | undefined;
 
   if (id === 'bigbang-glow') {
     const m = addBillboard(
@@ -325,10 +327,54 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
       group.add(mesh);
       rings.push({ mesh, speed });
     }
+  } else if (id === 'cosmic-web') {
+    // Faint threads joining knots: each knot links to its two nearest neighbours.
+    const rand = rng(seed);
+    const knots: [number, number][] = Array.from({ length: 36 }, () => [
+      (rand() - 0.5) * 80,
+      (rand() - 0.5) * 50,
+    ]);
+    const segs: number[] = [];
+    knots.forEach(([x, y], i) => {
+      const near = knots
+        .map(([nx, ny], j) => ({ j, d: i === j ? Infinity : Math.hypot(nx - x, ny - y) }))
+        .sort((a, b) => a.d - b.d)
+        .slice(0, 2);
+      for (const { j } of near) segs.push(x, y, 0, knots[j]![0], knots[j]![1], 0);
+    });
+    const webGroup = new three.Group();
+    webGroup.position.z = -46;
+    const lineGeo = new three.BufferGeometry();
+    lineGeo.setAttribute('position', new three.BufferAttribute(new Float32Array(segs), 3));
+    const lineMat = new three.LineBasicMaterial({
+      color: 0x8fa8ff,
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+    });
+    webGroup.add(new three.LineSegments(lineGeo, lineMat));
+    const knotGeo = new three.BufferGeometry();
+    knotGeo.setAttribute(
+      'position',
+      new three.BufferAttribute(new Float32Array(knots.flatMap(([x, y]) => [x, y, 0])), 3),
+    );
+    const knotMat = new three.PointsMaterial({
+      map: dataTexture(three, glowPixels(64, [200, 205, 255]), 64, 64),
+      size: 4,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.7,
+    });
+    webGroup.add(new three.Points(knotGeo, knotMat));
+    group.add(webGroup);
+    fading.push({ material: lineMat, base: lineMat.opacity, period: 9 });
+    fading.push({ material: knotMat, base: knotMat.opacity, period: 11 });
+    web = { group: webGroup, speed: 0.012 };
   }
 
   if (fading.length > 0 || rings.length > 0) {
     group.userData.update = (elapsedSeconds: number, reducedMotion = false): void => {
+      if (web) web.group.rotation.z = reducedMotion ? 0 : elapsedSeconds * web.speed;
       for (const r of rings) r.mesh.rotation.z = reducedMotion ? 0 : elapsedSeconds * r.speed;
       for (const f of fading)
         f.material.opacity = f.base * (reducedMotion ? 1 : fadeLevel(elapsedSeconds, f.period));

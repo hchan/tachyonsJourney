@@ -416,3 +416,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The title screen now fetches the Fact book only when it is opened, keeping it out of the first download. (T-0540)
 - A table-driven test now checks that the Word book, Discoveries, Fact book, Cosmic calendar and Credits panels are labelled dialogs with named buttons, trap Tab, and close on Escape returning focus. (T-0542)
 - Every 3D backdrop is now tested to stay at or under 3 brightness reversals per second and to hold still in reduced motion. (T-0543)
+- Added a faint cosmic-web backdrop (drifting threads and glowing knots) for dark matter scenes. (T-0544)

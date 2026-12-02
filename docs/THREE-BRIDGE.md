@@ -31,6 +31,10 @@ The two renderers never share a WebGL context: Phaser 4 and three cache GL state
 
 `ArtSlot` takes a stage, an art id and a `placeholder` builder. The constructor builds the placeholder into `slot.root` and hands its resources to the stage. `load()` looks the id up in `ART_CATALOG`, resolves the model URL with `modelUrl()` and calls `loadGltf`. On success the placeholder is hidden and the model fades in over 400 ms (`ART_FADE_MS`), driven by the time passed to `update(timeMs)`; with reduced motion it appears at once. A missing catalog entry, a failed load or the 8 s timeout (`ART_LOAD_TIMEOUT_MS`) keeps the placeholder and logs one `console.warn`. `load()` never rejects. The slot registers itself with the stage, so disposing the stage clears the timer and ignores late results. The catalog is empty: the game ships with no AI models yet. No scene uses `ArtSlot` today, and `ChapterStage` is (planned).
 
+## Backdrops
+
+`buildBackdrop` in `src/three/stages/backdrops.ts` makes a procedural sky per id (`BACKDROP_IDS`). `cosmic-web` (dark matter) is faint threads (`LineSegments`) joining about 36 knots (`Points` with a 64 px glow texture), in blue and violet, no saturated red. Its group drifts slowly from elapsed time and fades with `fadeLevel`; with reduced motion it holds still at full brightness. The stage's resource collection frees its geometries, materials and textures like any other backdrop.
+
 ## Using it from a scene
 
 `TitleScene` is the only user today. It checks `webgl2Available()`, awaits `getThreeHost(this.game)`, returns if the scene shut down meanwhile, then calls `host.mountForScene(this.events, new PlanetStage(host.three, { reducedMotion }))`. If WebGL2 is missing or three fails to load, it draws a 2D star field instead; the next `getThreeHost` call retries.
