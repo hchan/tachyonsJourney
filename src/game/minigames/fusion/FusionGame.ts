@@ -2,6 +2,7 @@ import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { mulberry32, randomTilt } from '../../../core/rng';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import {
+  JOINS_NEEDED,
   TRAVEL_MS,
   hintFor,
   launch,
@@ -51,6 +52,8 @@ export class FusionGame extends MiniGameScene {
   private sparks: Phaser.GameObjects.Image[] = [];
   private msg: HTMLElement | null = null;
   private harryBtn: HTMLButtonElement | null = null;
+  /** True from the second tap until the outcome shows; taps are ignored meanwhile. */
+  private revealing = false;
 
   constructor() {
     super(FUSION_SCENE_KEY);
@@ -65,6 +68,7 @@ export class FusionGame extends MiniGameScene {
     this.sparks = [];
     this.msg = null;
     this.harryBtn = null;
+    this.revealing = false;
   }
 
   preload(): void {
@@ -121,29 +125,46 @@ export class FusionGame extends MiniGameScene {
   }
 
   private tap(id: HydrogenId): void {
-    if (this.isFinished || !this.actors || this.state.status !== 'aiming') return;
-    const next = launch(this.state, id, this.time.now);
-    if (next === this.state) return;
+    if (this.isFinished || this.revealing || !this.actors || this.state.status !== 'aiming') return;
+    const before = this.state;
+    const now = this.time.now;
+    const next = launch(before, id, now);
+    if (next === before) return;
     this.state = next;
     this.actors[id].launch(() => {});
-    if (next.status !== 'aiming') {
+    // The second tap judges the round (a join starts the next round with launches cleared).
+    if (next.status !== 'aiming' || next.joins > before.joins) {
+      this.revealing = true;
       // Both are on their way; reveal the outcome when the slower one lands.
-      const { harry, helen } = next.launches;
-      const last = Math.max((harry ?? 0) + TRAVEL_MS.harry, (helen ?? 0) + TRAVEL_MS.helen);
+      const other: HydrogenId = id === 'harry' ? 'helen' : 'harry';
+      const firstLaunch = before.launches[other] ?? 0;
+      const last = Math.max(firstLaunch + TRAVEL_MS[other], now + TRAVEL_MS[id]);
       this.time.delayedCall(Math.max(0, last - this.time.now) + 30, () => this.reveal());
     }
   }
 
   private reveal(): void {
     if (!this.actors || this.isFinished) return;
+    this.revealing = false;
     if (this.state.status === 'won') {
       this.burst();
       this.actors.harry.setHidden(true);
       this.actors.helen.setHidden(true);
       this.say(
-        'Fusion! Harry and Helen joined into heavy hydrogen and let out a burst of energy. A few more joins after this one make helium.',
+        "Fusion again! Harry and Helen's heavy hydrogen grabbed one more hydrogen and made light helium, with another burst of energy.",
       );
       this.win();
+      return;
+    }
+    if (this.state.status === 'aiming' && this.state.joins < JOINS_NEEDED) {
+      // First join done: sparks, then back to the start for a round with less time to spare.
+      this.burst();
+      this.actors.harry.reset();
+      this.actors.helen.reset();
+      this.say(
+        'Fusion! Harry and Helen joined into heavy hydrogen and let out a burst of energy. A few more joins after this one make helium.',
+      );
+      this.harryBtn?.focus();
       return;
     }
     // Miss: gentle, no penalty. The shared panel shows the hint, Retry and (from 2 misses) Skip.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   TRAVEL_MS,
+  MIN_WINDOW_MS,
   WINDOW_MS,
   arrivalTime,
   fuses,
@@ -8,6 +9,7 @@ import {
   launch,
   newFusion,
   retry,
+  windowMs,
   type FusionState,
 } from './fusion';
 
@@ -37,10 +39,35 @@ describe('fusion rules', () => {
     expect(WINDOW_MS.gentle).toBeGreaterThan(WINDOW_MS.normal);
   });
 
-  it('two hydrogens meeting within tolerance fuse (won)', () => {
-    const s = play(newFusion(), 100);
-    expect(s.status).toBe('won');
-    expect(s.failedAttempts).toBe(0);
+  it('the first join keeps aiming with joins 1 and a narrower window; the second wins', () => {
+    const first = play(newFusion(), 100);
+    expect(first.status).toBe('aiming');
+    expect(first.joins).toBe(1);
+    expect(first.launches).toEqual({});
+    expect(windowMs(first)).toBeLessThan(windowMs(newFusion()));
+    expect(windowMs(first)).toBe(WINDOW_MS.normal * 0.75);
+    const second = play(first, 100);
+    expect(second.status).toBe('won');
+    expect(second.joins).toBe(2);
+    expect(second.failedAttempts).toBe(0);
+  });
+
+  it('a gap that fuses in round 1 can miss in round 2, which keeps joins 1', () => {
+    const gap = WINDOW_MS.normal - 10;
+    const first = play(newFusion(), gap);
+    expect(first.joins).toBe(1);
+    const miss = play(first, gap);
+    expect(miss.status).toBe('missed');
+    expect(miss.joins).toBe(1);
+    expect(miss.failedAttempts).toBe(1);
+    const again = retry(miss);
+    expect(again.joins).toBe(1);
+    expect(again.status).toBe('aiming');
+  });
+
+  it('the window never drops below the floor', () => {
+    expect(windowMs({ difficulty: 'normal', joins: 10 })).toBe(MIN_WINDOW_MS);
+    expect(windowMs({ difficulty: 'gentle', joins: 1 })).toBe(300);
   });
 
   it('a gap just outside the window misses and counts one fail', () => {
@@ -52,7 +79,7 @@ describe('fusion rules', () => {
   it('gentle difficulty forgives a gap normal does not', () => {
     const gap = WINDOW_MS.normal + 50;
     expect(play(newFusion('normal'), gap).status).toBe('missed');
-    expect(play(newFusion('gentle'), gap).status).toBe('won');
+    expect(play(newFusion('gentle'), gap).joins).toBe(1);
   });
 
   it('tapping both at once misses because Harry is slower', () => {

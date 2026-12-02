@@ -22,6 +22,13 @@ export const WINDOW_MS: Readonly<Record<MiniGameInit['difficulty'], number>> = {
   normal: 250,
 };
 
+/** Joins needed to win. */
+export const JOINS_NEEDED = 2;
+/** Each join shrinks the window to this share of the last one. */
+export const WINDOW_SHRINK = 0.75;
+/** The window never gets narrower than this, whatever the round. */
+export const MIN_WINDOW_MS = 150;
+
 export type FusionStatus = 'aiming' | 'won' | 'missed';
 
 export interface FusionState {
@@ -30,12 +37,27 @@ export interface FusionState {
   readonly launches: Readonly<Partial<Record<HydrogenId, number>>>;
   readonly status: FusionStatus;
   readonly failedAttempts: number;
+  /** Joins made so far, 0..JOINS_NEEDED. The round after a join has a narrower window. */
+  readonly joins: number;
   /** Signed arrival gap (Harry minus Helen, ms) of the latest judged attempt. */
   readonly lastGapMs: number | null;
 }
 
 export function newFusion(difficulty: MiniGameInit['difficulty'] = 'normal'): FusionState {
-  return { difficulty, launches: {}, status: 'aiming', failedAttempts: 0, lastGapMs: null };
+  return {
+    difficulty,
+    launches: {},
+    status: 'aiming',
+    failedAttempts: 0,
+    joins: 0,
+    lastGapMs: null,
+  };
+}
+
+/** The fuse window for the current round: shrinks 25% per join, never below the floor. */
+export function windowMs(state: Pick<FusionState, 'difficulty' | 'joins'>): number {
+  const shrunk = WINDOW_MS[state.difficulty] * WINDOW_SHRINK ** state.joins;
+  return Math.max(MIN_WINDOW_MS, shrunk);
 }
 
 export function arrivalTime(id: HydrogenId, launchMs: number): number {
@@ -54,8 +76,11 @@ export function launch(state: FusionState, id: HydrogenId, nowMs: number): Fusio
   const { harry, helen } = launches;
   if (harry === undefined || helen === undefined) return { ...state, launches };
   const gapMs = arrivalTime('harry', harry) - arrivalTime('helen', helen);
-  if (fuses(gapMs, WINDOW_MS[state.difficulty])) {
-    return { ...state, launches, status: 'won', lastGapMs: gapMs };
+  if (fuses(gapMs, windowMs(state))) {
+    const joins = state.joins + 1;
+    // A join before the last one starts the next round: fresh launches, narrower window.
+    if (joins < JOINS_NEEDED) return { ...state, launches: {}, joins, lastGapMs: gapMs };
+    return { ...state, launches, status: 'won', joins, lastGapMs: gapMs };
   }
   return {
     ...state,

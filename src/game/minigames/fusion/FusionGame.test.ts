@@ -106,12 +106,65 @@ describe('FusionGame on MiniGameScene', () => {
   it('a win reports once, with a success cue', () => {
     start();
     attempt(500);
-    (h.timers[0]?.config as [number, () => void])[1](); // a stray second reveal
+    attempt(500);
+    (h.timers[0]?.config as [number, () => void])[1](); // a stray extra reveal
     h.click(h.panelButton('Try again'));
     expect(h.results).toHaveLength(1);
     expect(h.results[0]?.outcome).toBe('won');
     expect(h.finishEvents).toHaveLength(1);
     expect(h.cues).toEqual(['success']);
+  });
+
+  it('the first join shows the between-rounds line and plays on; the second wins', () => {
+    start();
+    attempt(500);
+    expect(message()).toContain('A few more joins after this one make helium.');
+    expect(h.results).toHaveLength(0);
+    expect(h.cues).toEqual([]);
+    attempt(500);
+    expect(h.results).toHaveLength(1);
+    expect(h.results[0]?.outcome).toBe('won');
+  });
+
+  it('a miss in round 2 keeps one join and offers retry', () => {
+    start();
+    attempt(500);
+    attempt(0);
+    const st = (h.scene as unknown as { state: { joins: number; status: string } }).state;
+    expect(st.status).toBe('missed');
+    expect(st.joins).toBe(1);
+    expect(h.panelButton('Try again')).toBeDefined();
+  });
+
+  it('a skip after two misses, with a reveal still pending, reports once and does not throw', () => {
+    start();
+    attempt(0);
+    h.click(h.panelButton('Try again'));
+    attempt(0);
+    h.click(h.panelButton('Try again'));
+    const before = h.timers.length;
+    setNow(0);
+    actorsMade[0]?.tap();
+    setNow(500);
+    actorsMade[1]?.tap();
+    const reveal = h.timers[before]?.config as [number, () => void];
+    h.click(h.panelButton('Skip for now'));
+    expect(() => reveal[1]()).not.toThrow();
+    expect(h.results).toHaveLength(1);
+    expect(h.results[0]?.outcome).toBe('skipped');
+  });
+
+  it('shutdown between the second tap and the reveal reports nothing and does not throw', () => {
+    start();
+    const before = h.timers.length;
+    setNow(0);
+    actorsMade[0]?.tap();
+    setNow(500);
+    actorsMade[1]?.tap();
+    const reveal = h.timers[before]?.config as [number, () => void];
+    h.shutdown();
+    expect(() => reveal[1]()).not.toThrow();
+    expect(h.results).toHaveLength(0);
   });
 
   it('shutdown leaves no DOM, listeners, timers or tweens, and is safe to repeat', () => {
@@ -194,7 +247,7 @@ describe('FusionGame on-screen launch buttons', () => {
     h.click(harry);
     setNow(500);
     h.click(helen);
-    expect(status()).not.toBe('aiming');
+    expect((h.scene as unknown as { state: { joins: number } }).state.joins).toBe(1);
   });
 
   it('starts focus on Launch Harry and sizes the buttons with HIT_CSS', async () => {
