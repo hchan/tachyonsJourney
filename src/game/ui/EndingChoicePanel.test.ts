@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FATE_QUESTIONS } from '../../story/endingChoices';
 import { ENDING_CHOICE_TEXT, EndingChoicePanel } from './EndingChoicePanel';
+import { textScale } from '../../core/settings';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
 type Fn = (e: unknown) => void;
@@ -93,6 +94,14 @@ describe('EndingChoicePanel', () => {
   });
 
   it('scrolls instead of overflowing at huge text', () => {
+    const { root } = setup();
+    expect(root.style.maxHeight).toBe('100%');
+    expect(root.style.overflowY).toBe('auto');
+    expect(root.style.boxSizing).toBe('border-box');
+  });
+
+  it('still scrolls and fits at max (200 %) text', () => {
+    expect(textScale('max')).toBe(2);
     const { root } = setup();
     expect(root.style.maxHeight).toBe('100%');
     expect(root.style.overflowY).toBe('auto');
