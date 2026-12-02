@@ -140,19 +140,26 @@ export function hasProgress(save: SaveState): boolean {
   );
 }
 
-/** Loads the save. Missing, corrupt, unknown or throwing storage all give a fresh save. */
+/** Loads the save. Missing, corrupt, unknown or throwing storage all give a fresh save (keeping settings if the JSON had them). */
 export function loadSave(storage: StorageLike): SaveState {
   try {
     const text = storage.getItem(SAVE_KEY);
     if (text === null) return newSave();
+    let parsed: unknown = null;
     let migrated: SaveState | null = null;
     try {
-      migrated = migrate(JSON.parse(text));
+      parsed = JSON.parse(text);
+      migrated = migrate(parsed);
     } catch {
       migrated = null;
     }
     if (migrated !== null) return migrated;
     keepUnreadable(storage, text);
+    // Readable JSON with a settings object: keep the settings (never progress), so a
+    // reduced-motion player is not handed full motion by a save we cannot migrate.
+    if (isRecord(parsed) && isRecord(parsed.settings)) {
+      return newSave(sanitiseSettings(parsed.settings));
+    }
     return newSave();
   } catch {
     return newSave();

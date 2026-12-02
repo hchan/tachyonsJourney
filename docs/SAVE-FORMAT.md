@@ -25,7 +25,9 @@ Saves use stable ids, never display numbers. `settings` holds `reducedMotion`, `
 
 ## Loading and migration
 
-`loadSave` reads the key, parses the JSON and calls `migrate`. A missing key, bad JSON, an unusable shape, an unknown or future version, or storage that throws all give `newSave()`. Loading never throws.
+`loadSave` reads the key, parses the JSON and calls `migrate`. A missing key, bad JSON, an unusable shape, an unknown or future version, or storage that throws all give `newSave()` (see the settings exception below). Loading never throws.
+
+One exception keeps the player's comfort settings: when the text is valid JSON that `migrate` cannot use (an unknown or future version, or an unknown `chapterId`; for example `{ "version": 99, "settings": { "reducedMotion": true } }`) and it holds a `settings` object, `loadSave` returns `newSave(sanitiseSettings(settings))`. Only settings carry over, never progress (`completedChapters`, chapter, endings), so a reduced-motion player does not get full motion. Unparseable text still gives plain defaults.
 
 When the key holds text that cannot be used (bad JSON, an unusable shape, an unknown or future version), `loadSave` first copies that raw text to the backup key `tachyons-journey.save.unreadable` (`UNREADABLE_KEY`), so the next `writeSave` cannot destroy it. A missing key writes no backup. A newer unreadable save replaces an older backup. If writing the backup throws, the fresh save still loads. Nothing reads the backup back: it is for recovery by hand.
 
