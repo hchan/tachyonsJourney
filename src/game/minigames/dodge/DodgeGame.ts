@@ -27,6 +27,7 @@ import {
 } from '../../../core/dodge';
 import { mulberry32 } from '../../../core/rng';
 import { MiniGameScene } from '../MiniGameScene';
+import { winSparkle } from '../winSparkle';
 
 export const DODGE_SCENE_KEY = 'minigame-dodge';
 
@@ -152,6 +153,7 @@ export class DodgeGame extends MiniGameScene {
           ? 'You made it to the furthest star!'
           : 'You kept up with her. Well flown!',
       );
+      winSparkle(this, this.player.x, this.player.y, this.reduced);
       this.win();
     } else if (this.state.status === 'tired') {
       this.ended = true;
