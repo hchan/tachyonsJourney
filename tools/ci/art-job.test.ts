@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { buildJob, runArtCli } from './art-job.ts';
+import { buildJob, loadStageScripts, runArtCli } from './art-job.ts';
+import { commandLine, runJob } from '../gpu/runner.ts';
+import { validateSpec } from '../gpu/job.ts';
 import { MockTransport } from '../gpu/transport-mock.ts';
 import { jobId, sha256Hex } from '../gpu/job.ts';
 
@@ -64,6 +66,80 @@ describe('buildJob', () => {
     buildJob({ stage: 'mesh', inputs: [], models: [{ id: 'triposr', revision: REV }] });
     assert.throws(() => buildJob({ stage: 'mesh', inputs: [], models: [sdxl] }), /not used/);
     buildJob({ stage: 'cleanup', inputs: [], models: [] });
+  });
+});
+
+describe('stage scripts and the venv python', () => {
+  const spec = buildJob({
+    stage: 'concept',
+    prompt: 'an acorn',
+    seeds: [1, 2, 3],
+    inputs: [],
+    models: [sdxl],
+  });
+  it('uploads tools/gpu/stages/*.py with sha256s in job.json', () => {
+    const up = spec.inputs.filter((i) => i.path.startsWith('stages/'));
+    assert.ok(up.some((i) => i.path === 'stages/concept.py'));
+    assert.ok(up.some((i) => i.path === 'stages/_manifest.py'));
+    assert.ok(!up.some((i) => i.path.includes('test_')));
+    assert.deepEqual(
+      up.map((i) => i.path),
+      loadStageScripts().map((i) => i.path),
+    );
+    const job = JSON.parse(spec.inputs.find((i) => i.path === 'job.json')?.content ?? '{}');
+    for (const u of up)
+      assert.equal(
+        job.stages.find((s: { path: string }) => s.path === u.path).sha256,
+        sha256Hex(Buffer.from(u.content)),
+      );
+  });
+  it('runs with the venv python -I and HF_HOME, and still refuses $, .. and absolute paths', () => {
+    assert.equal(spec.python, 'art-venv');
+    const line = commandLine(spec);
+    assert.ok(
+      line.startsWith('HF_HOME="$HOME/tj-art/hf" "$HOME/tj-art/venv/bin/python" -I '),
+      line,
+    );
+    assert.ok(line.includes("'stages/concept.py'"));
+    for (const c of ['$HOME/x.py', '../x.py', '/usr/bin/python.py'])
+      assert.throws(() => validateSpec({ ...spec, command: [c] }), /job/);
+    assert.throws(() => validateSpec({ ...spec, env: ['PATH' as 'HF_HOME'] }), /env/);
+    assert.throws(() => validateSpec({ ...spec, python: '/bin/python3' as 'art-venv' }), /python/);
+  });
+  it('fetches the manifest and extra seed images', () => {
+    assert.deepEqual(spec.outputs, [
+      'out/concept.png',
+      'out/concept.manifest.json',
+      'out/concept-1.png',
+      'out/concept-2.png',
+    ]);
+  });
+  it('end to end on the mock: stage out/ files are what pull() fetches', async () => {
+    class Pc extends MockTransport {
+      override async exec(argv: readonly string[]) {
+        const f = this.files.get(argv[1] ?? '');
+        if (argv[0] === 'cat')
+          return f
+            ? { code: 0, stdout: Buffer.from(f).toString(), stderr: '' }
+            : { code: 1, stdout: '', stderr: '' };
+        if (argv[0] === 'sha256sum' && f)
+          return { code: 0, stdout: `${sha256Hex(f)}  ${argv[1]}\n`, stderr: '' };
+        return { code: 0, stdout: '', stderr: '' };
+      }
+    }
+    const mock = new Pc();
+    const dirR = `tj-art/${jobId(spec)}`;
+    for (const o of spec.outputs) mock.files.set(`${dirR}/${o}`, Buffer.from(`data ${o}`));
+    mock.files.set(`${dirR}/exit`, Buffer.from('0\n'));
+    const r = await runJob(
+      { transport: mock, cfg: { mode: 'direct' }, stateRoot: dir, sleep: async () => {} },
+      spec,
+    );
+    assert.equal(r.exitCode, 0, r.message);
+    for (const o of spec.outputs)
+      assert.equal(readFileSync(join(dir, r.id, o), 'utf8'), `data ${o}`);
+    assert.ok(mock.files.has(`${dirR}/stages/concept.py`));
+    assert.ok(mock.files.has(`${dirR}/job.json`));
   });
 });
 

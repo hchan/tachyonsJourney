@@ -3,9 +3,9 @@
 // run is reproducible (seeds and model revisions are written into job.json). Pure apart from the
 // CLI at the bottom. No host, user, key or token is read here; the CLI loads the GPU config only
 // for a real submit, and `--dry-run` never touches config or transport.
-import { readFileSync } from 'node:fs';
-import { basename, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { readFileSync, readdirSync } from 'node:fs';
+import { basename, dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadGpuConfig, type Env, type GpuConfig } from '../gpu/config.ts';
 import { GpuError } from '../gpu/errors.ts';
 import { canonicalSpec, jobId, sha256Hex, validateSpec, type JobSpec } from '../gpu/job.ts';
@@ -38,6 +38,20 @@ const STAGE_OUTPUT: Readonly<Record<ArtStage, string>> = {
   cleanup: 'out/clean.glb',
   sprites: 'out/sprites.png',
 };
+const STAGES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../gpu/stages');
+/** Every `tools/gpu/stages/*.py` except the Python tests, by glob so new stages ship automatically. */
+export function loadStageScripts(dir: string = STAGES_DIR): ArtJobInput[] {
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.py') && !f.startsWith('test_'))
+    .sort()
+    .map((f) => ({ path: `stages/${f}`, content: readFileSync(resolve(dir, f), 'utf8') }));
+}
+/** Files to pull back: the stage output, its manifest, and one image per extra seed. */
+function stageOutputs(stage: ArtStage, seedCount: number): string[] {
+  const outs = [STAGE_OUTPUT[stage], `out/${stage}.manifest.json`];
+  if (stage === 'concept') for (let i = 1; i < seedCount; i++) outs.push(`out/concept-${i}.png`);
+  return outs;
+}
 const REVISION = /^[0-9a-f]{7,64}$/;
 const MAX_SEED = 0xffffffff;
 
@@ -57,6 +71,8 @@ export interface ArtJobRequest {
   readonly prompt?: string;
   readonly seeds?: readonly number[];
   readonly models: readonly ModelPin[];
+  /** Stage scripts to upload as `stages/<name>.py`; default: the `tools/gpu/stages/*.py` glob. */
+  readonly stageScripts?: readonly ArtJobInput[];
 }
 
 function bad(msg: string): never {
@@ -90,21 +106,30 @@ export function buildJob(req: ArtJobRequest): JobSpec {
     seen.add(i.path);
     return { path: `in/${i.path}`, content: i.content, sha256: sha256Hex(Buffer.from(i.content)) };
   });
+  const scripts = (req.stageScripts ?? loadStageScripts()).map((i) => ({
+    path: i.path,
+    content: i.content,
+    sha256: sha256Hex(Buffer.from(i.content)),
+  }));
   const jobJson = JSON.stringify({
     stage,
     prompt: req.prompt ?? null,
     seeds,
     models: req.models.map((m) => ({ id: m.id, revision: m.revision })),
     inputs: inputs.map((i) => ({ path: i.path, sha256: i.sha256 })),
+    stages: scripts.map((i) => ({ path: i.path, sha256: i.sha256 })),
   });
   const spec: JobSpec = {
     stage,
-    command: ['python3', `stages/${stage}.py`, '--job', 'job.json'],
+    command: [`stages/${stage}.py`, '--job', 'job.json'],
+    python: 'art-venv',
+    env: ['HF_HOME'],
     inputs: [
       { path: 'job.json', content: jobJson },
+      ...scripts.map((i) => ({ path: i.path, content: i.content })),
       ...inputs.map((i) => ({ path: i.path, content: i.content })),
     ],
-    outputs: [STAGE_OUTPUT[stage]],
+    outputs: stageOutputs(stage, seeds.length),
   };
   validateSpec(spec);
   return spec;

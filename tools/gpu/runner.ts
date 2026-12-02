@@ -16,7 +16,15 @@ import {
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { GpuConfig } from './config.ts';
-import { jobId, parseSpec, safeJoin, sha256Hex, validateSpec, type JobSpec } from './job.ts';
+import {
+  jobId,
+  parseSpec,
+  safeJoin,
+  sha256Hex,
+  validateSpec,
+  type EnvName,
+  type JobSpec,
+} from './job.ts';
 import { GPU_LANE_LOCK, LANE_MAX_HOLD_S } from './pc-lock.ts';
 import { preflight, PREFLIGHT_EXIT } from './preflight.ts';
 import { TransportError, type Transport } from './transport.ts';
@@ -112,13 +120,24 @@ async function within<T>(ms: number, work: Promise<T>): Promise<T> {
 
 const quote = (a: string): string => `'${a}'`;
 
+/** Fixed interpreter and env values; the spec only picks a name, and the inner shell expands $HOME. */
+const ART_PYTHON = '"$HOME/tj-art/venv/bin/python" -I';
+const ENV_VALUES: Readonly<Record<EnvName, string>> = { HF_HOME: '"$HOME/tj-art/hf"' };
+
+/** The shell text for the job command (cwd is the job folder). */
+export function commandLine(spec: JobSpec): string {
+  const args = spec.command.map(quote).join(' ');
+  const env = (spec.env ?? []).map((n) => `${n}=${ENV_VALUES[n]} `).join('');
+  return `${env}${spec.python === 'art-venv' ? `${ART_PYTHON} ` : ''}${args}`;
+}
+
 async function push(d: RunnerDeps, id: string, spec: JobSpec, ms: number): Promise<void> {
   const dir = remoteDir(id);
   await within(
     ms,
     (async () => {
       for (const i of spec.inputs)
-        await d.transport.put(`${dir}/in/${i.path}`, Buffer.from(i.content, 'utf8'));
+        await d.transport.put(`${dir}/${i.path}`, Buffer.from(i.content, 'utf8'));
     })(),
   );
 }
@@ -126,7 +145,7 @@ async function push(d: RunnerDeps, id: string, spec: JobSpec, ms: number): Promi
 async function start(d: RunnerDeps, id: string, spec: JobSpec, ms: number): Promise<boolean> {
   const dir = remoteDir(id);
   // The exit code lands in <dir>/exit; flock keeps two copies of one job from overlapping.
-  const script = `cd ${dir}/in && ${spec.command.map(quote).join(' ')}; echo $? > ../exit`;
+  const script = `cd ${dir} && ${commandLine(spec)}; echo $? > exit`;
   const r = await within(
     ms,
     d.transport.exec(
@@ -174,8 +193,8 @@ async function remoteHash(d: RunnerDeps, path: string): Promise<string | undefin
 }
 
 async function pull(d: RunnerDeps, id: string, spec: JobSpec, ms: number): Promise<boolean> {
-  const dest = join(root(d), id, 'out');
-  const rdir = `${remoteDir(id)}/out`;
+  const dest = join(root(d), id);
+  const rdir = remoteDir(id);
   return within(
     ms,
     (async () => {
