@@ -597,3 +597,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Tickets T-0046, T-0054 and T-0119 no longer depend on dropped tickets; epic T-0046 is dropped. (T-0835)
 - The Pause menu can open a local-only feedback panel with three faces, a "This was confusing" button and a short export code (shown once the shell wires it). (T-0829)
 - New `qa textmax` suite checks Settings, Pause and the chapter 12 choice fit 1280x720 and 1024x768 at the 200 % text size, and it found the choice panel overflows. (T-0834)
+- The README and story docs now describe draft chapter 10, The Runaway Galaxies, with Ingrid the Infrared and the Redshift Ruler. (T-0820)

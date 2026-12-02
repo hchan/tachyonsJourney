@@ -1,10 +1,10 @@
 # Chapters
 
-Scope: the 12 chapter slots of Tachyon's Journey: stable id, display number, era, mission, game, science topic, cast, mini-game family. Source: README.md (story spec), `src/story/chapters/` (data on this branch). Status: chapters 1 to 9, 11 and 12 are built and wired (story beats, fact cards, mini-game and art in data; status `draft` in data means the text awaits owner review); chapter 10 is a typed placeholder.
+Scope: the 12 chapter slots of Tachyon's Journey: stable id, display number, era, mission, game, science topic, cast, mini-game family. Source: README.md (story spec), `src/story/chapters/` (data on this branch). Status: all 12 chapters are built and wired (story beats, fact cards, mini-game and art in data); chapter 10 is a draft awaiting owner review (status `draft` in data).
 
 Ids use the format `chNN-slug`, where NN is the display number in README. Ids are stable and never reused. Display numbers come from registry order (`src/story/chapters/index.ts`), so they can change if chapters are reordered; the id does not.
 
-Mini-game families: dodge, tap-sync, platformer, zone-hold, colour-pick, timing-ring, ratio-mixer, follow-string. A mechanic used by several chapters repeats the family.
+Mini-game families: dodge, tap-sync, platformer, zone-hold, colour-pick, timing-ring, ratio-mixer, follow-string, redshift-sort. A mechanic used by several chapters repeats the family.
 
 | Id | Title | Era / time | Mission | Game | Science topic | Cast | Family | Status | Art (backdrop; cast ids) |
 |---|---|---|---|---|---|---|---|---|---|
@@ -17,7 +17,7 @@ Mini-game families: dodge, tap-sync, platformer, zone-hold, colour-pick, timing-
 | `ch07-a-planet-called-earth` | A planet called Earth | Early Solar System | Push Earth into the Goldilocks Zone | Drag back and let go to nudge Earth with Tachyon's momentum (zone mode `push`) | Momentum, habitable zone | Tachyon | zone-hold | built and wired | `planet`; `tachyon` |
 | `ch08-dinosaurs-to-mammals` | From dinosaurs to mammals | Earth, dinosaurs to early mammals | Help Molly carry an acorn from the Acorn tree to her home | Jumping game | Extinctions, evolution, mammals | Tachyon, Molly | platformer | built and wired | `planet`; `tachyon` (Molly has no cast id yet) |
 | `ch09-smartest-man` | One of Earth's greatest scientists | Late 1800s to 1930s, Earth | Mix pull and push until the meter balances | Mix 2 dark matter for every 5 dark energy, then press Mix it (2 : 5) | Relativity, E=mc2, expanding universe, dark matter and dark energy | Tachyon, Einstein | ratio-mixer | built and wired | `planet`; `tachyon` (Einstein has no cast id yet) |
-| `ch10-the-runaway-galaxies` | The Runaway Galaxies (working title) | Not decided | Not decided | Placeholder game: press Continue | Hubble, redshift, expanding universe | Ingrid the Infrared `(planned)` | placeholder | placeholder: awaiting owner approval (T-0040) | none |
+| `ch10-the-runaway-galaxies` | The Runaway Galaxies | 1920s on Earth, and light from far galaxies | Help Ingrid line up the galaxies, from nearest to furthest | Redshift Ruler (scene `minigame-redshift`): drag galaxy cards, or tap one and use Left and Right, nearest first, then Check; bonus replay `ch10.redshift` | Redshift, expanding universe, Hubble-Lemaître law, infrared light, cosmic microwave background | Tachyon, Ingrid the Infrared (first appears in ch10) | redshift-sort | built and wired; draft, awaiting owner review (T-0040) | `redshift-field`; `tachyon`, `ingrid` |
 | `ch11-war-within-the-universe` | The War Within The Universe | Earth year 1998 onward | Reach a very distant star and see what is beyond | Steer past asteroids to the distant star | Dark matter, dark energy, how the universe might end | Tachyon | dodge | built and wired | `galaxies`; `tachyon` |
 | `ch12-you-found-me` | You Found Me | An unimaginably long time later | Follow the string back to where it all began | Follow the glowing string past every friend met, then the wormhole set piece | Phase transition, cosmic strings, wormholes | Tachyon, Girl Tachyon (Tera), wormhole | follow-string | built and wired | `bigbang-glow`; `tachyon`, `tera` |
 
@@ -34,8 +34,9 @@ Mini-game families: dodge, tap-sync, platformer, zone-hold, colour-pick, timing-
 | timing-ring | ch06 | Tap at the right point on an orbit |
 | ratio-mixer | ch09 | Mix dark matter and dark energy to 2 : 5 |
 | follow-string | ch12 | Follow a string through the journey history |
+| redshift-sort | ch10 | Sort galaxies from nearest to furthest by how far their light has slid towards red |
 
-Each family is one shared `MiniGameScene` implementation in `src/game/minigames`, configured per chapter in data. The chapter 10 placeholder uses a `PlaceholderMiniGame`.
+Each family is one shared `MiniGameScene` implementation in `src/game/minigames`, configured per chapter in data.
 
 ## How-to-play text
 
@@ -53,13 +54,13 @@ The `howToPlay` string each chapter shows before its mini-game (data in `src/sto
 | ch07 | Heavy, fast things push hard. Scientists call this momentum, the oomph of something moving. Drag back and let go to nudge Earth. Or pick a strength with the arrow keys, then press Space or Shoot. |
 | ch08 | Carry the acorn home. Arrow keys move, Space jumps. On a touch screen, tap the buttons. |
 | ch09 | Add 2 dark matter for every 5 dark energy, then tap Mix it. Keys: M or N for matter, E or R for energy, Enter to mix. |
-| ch10 | Press Continue to carry on. |
+| ch10 | Drag a galaxy card, or tap it and use the Left and Right arrow keys. Put the nearest galaxy first, then press Check. |
 | ch11 | Steer past the asteroids until you reach the distant star. Use the arrow keys, or drag with your finger. |
 | ch12 | Follow the glowing string past every friend Tachyon met. Hold the up or down arrow key, or touch and drag. |
 
 ## Notes
 
-- README skips chapter 10 (it goes from Chapter 9 to Chapter 11). The `ch10` row above is a placeholder: Ingrid the Infrared is announced in the README intro but never appears. The registry keeps chapter 10 as a typed placeholder until the owner approves the story (T-0040).
+- Chapter 10 is a draft written by delegation (T-0040); owner approval is still pending. README has a "Chapter 10 - The Runaway Galaxies (draft for owner)" section summarising it. Ingrid the Infrared, announced in the README intro, first appears here. The bonus replay is `ch10.redshift`.
 - `ch12-you-found-me` is the canonical ending: the Phase Transition ending.
 - Five endings exist as written data in `src/story/endings.ts`: Big Freeze, Big Crunch, Big Rip, Phase Transition (canonical), No End to the Universe. See [ENDINGS.md](ENDINGS.md). TODO.txt still lists only three (Big Crunch, Big Rip, Big Freeze).
 - Chapter 11 as written ends with the question of how the universe might end; the in-game choice that picks an ending exists (`EndingChoiceScene`, T-0445).

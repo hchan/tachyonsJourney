@@ -158,6 +158,19 @@ Later, telescopes showed that the universe is expanding!!
 Einstein would call his extra push his greatest blunder.  
 But today something like his push may be real after all: we call it Dark Energy.
 
+# Chapter 10 - The Runaway Galaxies (draft for owner)
+Draft written by delegation, awaiting owner approval.
+Tachyon wonders what the universe is doing if it is not standing still.
+Ingrid the Infrared answers: she set off as yellow light from a far galaxy, but space stretched
+while she travelled, so she arrived as infrared. Far-away light gets redder, so far galaxies
+must be running away.
+On Earth in the 1920s, astronomers did the same with big telescopes. The further a galaxy,
+the further its hydrogen line slides towards red (the Hubble-Lemaître law).
+Mission: help Ingrid line up the galaxies, from nearest to furthest (the Redshift Ruler).
+Afterwards Ingrid explains the oldest light, from about 380,000 years after the Big Bang,
+now stretched all the way to microwaves.
+Ingrid is made up for the story: real light cannot talk.
+
 # Chapter 11 - The War Within The Universe - Dark Matter vs Dark Energy
 Einstein's theory of an exanding universe had huge ramifications, and it
 also affected Tachyon's mood and moreover his optimism.  
