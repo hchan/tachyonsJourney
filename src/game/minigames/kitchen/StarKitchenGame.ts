@@ -208,9 +208,14 @@ export class StarKitchenGame extends MiniGameScene {
     this.cells[this.focusAt]?.focus();
   }
 
-  private onKey(e: { key: string; preventDefault(): void }): void {
+  private onKey(e: { key: string; repeat?: boolean; preventDefault(): void }): void {
     // After shutdown the grid is gone (teardown nulls it): a stale handler must do nothing.
     if (!this.grid) return;
+    // A held Enter or Space picks once: swallow the auto-repeats so no extra click follows.
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      return;
+    }
     const step: Record<string, [number, number]> = {
       ArrowUp: [-1, 0],
       ArrowDown: [1, 0],

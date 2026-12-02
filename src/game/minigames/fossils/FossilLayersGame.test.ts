@@ -85,6 +85,24 @@ const status = (): string =>
   (h!.scene as unknown as { status: { textContent: string } }).status.textContent;
 
 describe('FossilLayersGame', () => {
+  it.each(['Enter', ' '])('swallows a repeated %j keydown on cards and layers', (key) => {
+    start();
+    const buttons = [
+      ...layers(),
+      ...nodes().filter((n) => n.attrs['aria-label']?.startsWith('Fossil: ')),
+    ];
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const b of buttons) {
+      let prevented = 0;
+      for (const fn of b.listeners['keydown'] ?? [])
+        (fn as (e: unknown) => void)({ key, repeat: true, preventDefault: () => prevented++ });
+      expect(prevented).toBe(1);
+      for (const fn of b.listeners['keydown'] ?? [])
+        (fn as (e: unknown) => void)({ key, repeat: false, preventDefault: () => prevented++ });
+      expect(prevented).toBe(1);
+    }
+  });
+
   it.each([false, true])('win sparkles once (reduced motion %s)', (reducedMotion) => {
     vi.mocked(winSparkle).mockClear();
     start(mk({ reducedMotion }));
