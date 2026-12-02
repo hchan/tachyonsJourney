@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { chapterSelectUnlocked, type ChapterChoice } from '../../core/chapterSelect';
-import { factBook } from '../../core/factBook';
+import { factBook, type FactBookChapter } from '../../core/factBook';
 import { hasProgress, loadSave, type StorageLike } from '../../core/save';
 import { CHAPTERS } from '../../story/chapters';
 import type { ChapterId, SaveState, Settings } from '../../story/types';
@@ -231,6 +231,8 @@ export interface ExploreOpenOptions {
   returnFocus?: HTMLElement;
   /** Called instead of `onClose` when the hub's code could not be loaded. */
   onError?(): void;
+  /** Finished chapters (from `factBook`); the hub offers the recap quiz when there are enough. */
+  recapGroups?: readonly FactBookChapter[];
 }
 
 /**
@@ -250,6 +252,7 @@ export function openExploreLazy(
         handle = m.openExplorePanel(doc, host, {
           onClose: opts.onClose,
           ...(opts.returnFocus ? { returnFocus: opts.returnFocus } : {}),
+          ...(opts.recapGroups ? { recapGroups: opts.recapGroups } : {}),
         });
     },
     () => {
@@ -447,7 +450,9 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
       onExplore: () => {
         closeOpen();
         const opener = dom.buttons.find((b) => b.textContent === 'Explore the universe');
+        const d2 = deps.director();
         open = panels.explore(doc, host, {
+          ...(d2 ? { recapGroups: factBook(CHAPTERS, d2.state) } : {}),
           ...(opener ? { returnFocus: opener } : {}),
           onClose: () => {
             open = null;

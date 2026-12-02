@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { FactBookChapter } from '../../core/factBook';
 import { EXPLORE_TEXT, type ExploreLoaders, openExplorePanel } from './ExplorePanel';
 
 type Fn = (e: unknown) => void;
@@ -77,7 +78,16 @@ class FakeDoc extends FakeEl {
 
 type Opener = (doc: unknown, host: unknown, onClose: () => void) => { close(): void };
 
-function setup() {
+function groupsOf(n: number): FactBookChapter[] {
+  return Array.from({ length: n }, (_, i) => ({
+    id: `ch${i}`,
+    title: `Chapter ${i}`,
+    number: i + 1,
+    cards: [{ id: `f${i}`, title: `Fact ${i}` }],
+  })) as unknown as FactBookChapter[];
+}
+
+function setup(recapGroups?: readonly FactBookChapter[]) {
   const doc = new FakeDoc();
   const host = doc.createElement('div');
   const opener = doc.createElement('button');
@@ -92,11 +102,13 @@ function setup() {
     calendar: vi.fn(() => Promise.resolve(open as never)),
     discoveries: vi.fn(() => Promise.resolve(open as never)),
     words: vi.fn(() => Promise.resolve(open as never)),
+    recap: vi.fn(() => Promise.resolve(open as never)),
   };
   const onClose = vi.fn();
   const h = openExplorePanel(doc as unknown as Document, host as unknown as HTMLElement, {
     onClose,
     loaders,
+    ...(recapGroups ? { recapGroups } : {}),
   });
   const root = h.root as unknown as FakeEl;
   const buttons = () => root.all().filter((e) => e.tag === 'button');
@@ -244,5 +256,32 @@ describe('openExplorePanel', () => {
     close.focus();
     doc.dispatch('keydown', { key: 'Tab' });
     expect((doc.activeElement as FakeEl).attrs.tabindex).toBe('-1');
+  });
+});
+
+describe('recap quiz button', () => {
+  it('is hidden without groups or with fewer than 2 finished chapters', () => {
+    expect(
+      setup()
+        .buttons()
+        .some((b) => b.textContent.startsWith(EXPLORE_TEXT.recap)),
+    ).toBe(false);
+    const one = setup(groupsOf(1));
+    expect(one.buttons().some((b) => b.textContent.startsWith(EXPLORE_TEXT.recap))).toBe(false);
+  });
+
+  it('opens the quiz with those groups, hides the hub and brings it back on close', async () => {
+    const groups = groupsOf(2);
+    const a = setup(groups);
+    a.byText(EXPLORE_TEXT.recap).dispatch('click');
+    await a.flush();
+    expect(a.loaders.recap).toHaveBeenCalledWith(groups);
+    expect(a.subs).toHaveLength(1);
+    expect(a.host.kids).not.toContain(a.root);
+    a.subs[0]?.onClose();
+    expect(a.host.kids).toContain(a.root);
+    a.h.close();
+    expect(a.doc.count()).toBe(0);
+    expect(a.root.all().reduce((n, e) => n + e.count(), 0)).toBe(0);
   });
 });

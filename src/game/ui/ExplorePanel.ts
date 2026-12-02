@@ -1,9 +1,11 @@
+import { canRecapQuiz } from '../../core/recapQuiz';
+import type { FactBookChapter } from '../../core/factBook';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { CHAPTERS } from '../../story/chapters';
 
 /**
  * "Explore the universe" hub (T-0464). DOM text only and no motion at all, so reduced motion
- * holds. Three buttons open the cosmic calendar, "How do we know?" and the Word book. Each
+ * holds. Three buttons open the cosmic calendar, "How do we know?" and the Word book; a fourth opens the chapter recap quiz once two chapters are finished. Each
  * panel and its data is fetched with `import()` only when its button is clicked, so none of it
  * is in the entry chunk. While a panel is open the hub steps out of the page (and off the
  * keyboard) so there is only ever one modal dialog; closing the panel brings the hub back.
@@ -18,6 +20,8 @@ export const EXPLORE_TEXT = {
   discoveriesHint: 'The clues scientists found, from oldest to newest.',
   words: 'Word book',
   wordsHint: 'Science words in simple language.',
+  recap: 'Chapter recap quiz',
+  recapHint: 'Which chapter was that fact from?',
   loading: 'Loading...',
   loadFailed: 'Could not open that. Please try again.',
   close: 'Close',
@@ -34,6 +38,7 @@ export interface ExploreLoaders {
   calendar(): Promise<ExploreOpener>;
   discoveries(): Promise<ExploreOpener>;
   words(): Promise<ExploreOpener>;
+  recap(groups: readonly FactBookChapter[]): Promise<ExploreOpener>;
 }
 
 /** The real loaders: each one imports its panel and data on demand. */
@@ -75,12 +80,19 @@ export const DEFAULT_LOADERS: ExploreLoaders = {
     const panel = await import('./WordBookPanel');
     return (doc, host, onClose) => panel.openWordBookPanel(doc, host, { onClose });
   },
+  async recap(groups) {
+    const panel = await import('./RecapQuizPanel');
+    return (doc, host, onClose) =>
+      panel.openRecapQuizPanel(doc, host, { groups, seed: Date.now() >>> 0, onClose });
+  },
 };
 
 export interface ExplorePanelOptions {
   onClose(): void;
   /** Injected in tests; the real dynamic imports by default. */
   loaders?: ExploreLoaders;
+  /** Finished chapters (from `factBook`). The recap quiz button shows only when there are enough. */
+  recapGroups?: readonly FactBookChapter[];
   /** Focused on close. Safari and Firefox do not focus a clicked button, so pass the opener. */
   returnFocus?: HTMLElement;
 }
@@ -188,6 +200,9 @@ export function openExplorePanel(
     [EXPLORE_TEXT.discoveries, EXPLORE_TEXT.discoveriesHint, () => loaders.discoveries()],
     [EXPLORE_TEXT.words, EXPLORE_TEXT.wordsHint, () => loaders.words()],
   ];
+  const recapGroups = opts.recapGroups;
+  if (recapGroups && canRecapQuiz(recapGroups))
+    items.push([EXPLORE_TEXT.recap, EXPLORE_TEXT.recapHint, () => loaders.recap(recapGroups)]);
   const list = doc.createElement('ul');
   for (const [label, hint, load] of items) {
     const li = doc.createElement('li');
