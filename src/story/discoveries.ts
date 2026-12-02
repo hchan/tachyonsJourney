@@ -20,6 +20,17 @@ export interface Discovery {
 
 export const DISCOVERIES: readonly Discovery[] = [
   {
+    id: 'romer-light-takes-time',
+    year: 1676,
+    who: 'Ole Rømer',
+    clue: "He timed the eclipses of Jupiter's moon Io. They ran late when Earth was farther from Jupiter.",
+    learned:
+      'Light takes time to travel across space. His speed guess was rough, but it showed light is not instant.',
+    tag: 'established',
+    factIds: ['ch04.fact.light-speed'],
+    chapterIds: ['ch04-escape-into-the-vacuum'],
+  },
+  {
     id: 'ingenhousz-photosynthesis',
     year: 1779,
     who: 'Jan Ingenhousz',
@@ -62,6 +73,17 @@ export const DISCOVERIES: readonly Discovery[] = [
     tag: 'established',
     factIds: ['ch09.fact.static', 'ch09.fact.blunder'],
     chapterIds: ['ch09-smartest-man'],
+  },
+  {
+    id: 'eddington-star-fusion',
+    year: 1920,
+    who: 'Arthur Eddington',
+    clue: 'He saw that four hydrogen atoms weigh a little more than one helium atom.',
+    learned:
+      'He proposed that stars shine by fusing hydrogen into helium, letting out the missing mass as energy. Later work, such as Bethe in 1939, filled in the steps.',
+    tag: 'established',
+    factIds: ['ch03.fact.star-core'],
+    chapterIds: ['ch03-birth-of-gamma-ray'],
   },
   {
     id: 'payne-hydrogen',
