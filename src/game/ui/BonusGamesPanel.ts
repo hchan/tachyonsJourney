@@ -22,9 +22,9 @@ export const BONUS_PANEL_TEXT = {
   close: 'Close',
 } as const;
 
-/** "Finish chapter 3 to unlock". */
+/** "Unlocks when you finish Chapter 3". */
 export function lockedText(chapterNumber: number): string {
-  return `Finish chapter ${chapterNumber} to unlock`;
+  return `Unlocks when you finish Chapter ${chapterNumber}`;
 }
 
 export interface BonusGamesPanelOptions {
@@ -111,28 +111,32 @@ export function openBonusGamesPanel(
     const none = doc.createElement('p');
     none.textContent = BONUS_PANEL_TEXT.empty;
     content.appendChild(none);
+  } else {
+    appendList();
   }
-  const list = doc.createElement('ul');
-  for (const e of opts.entries) {
-    const li = doc.createElement('li');
-    const name = doc.createElement('strong');
-    name.textContent = e.mission;
-    li.appendChild(name);
-    const note = doc.createElement('span');
-    note.textContent = ` (Chapter ${e.chapterNumber}: ${e.chapterTitle}) `;
-    li.appendChild(note);
-    if (e.unlocked) {
-      const b = makeButton(BONUS_PANEL_TEXT.play, () => play(e.id));
-      b.setAttribute('aria-label', `${BONUS_PANEL_TEXT.play}: ${e.mission}`);
-      li.appendChild(b);
-    } else {
-      const lock = doc.createElement('span');
-      lock.textContent = lockedText(e.chapterNumber);
-      li.appendChild(lock);
+  function appendList(): void {
+    const list = doc.createElement('ul');
+    for (const e of opts.entries) {
+      const li = doc.createElement('li');
+      const name = doc.createElement('strong');
+      name.textContent = e.mission;
+      li.appendChild(name);
+      const note = doc.createElement('span');
+      note.textContent = ` (Chapter ${e.chapterNumber}: ${e.chapterTitle}) `;
+      li.appendChild(note);
+      if (e.unlocked) {
+        const b = makeButton(BONUS_PANEL_TEXT.play, () => play(e.id));
+        b.setAttribute('aria-label', `${BONUS_PANEL_TEXT.play} ${e.mission}`);
+        li.appendChild(b);
+      } else {
+        const lock = doc.createElement('span');
+        lock.textContent = lockedText(e.chapterNumber);
+        li.appendChild(lock);
+      }
+      list.appendChild(li);
     }
-    list.appendChild(li);
+    content.appendChild(list);
   }
-  content.appendChild(list);
 
   root.appendChild(makeButton(BONUS_PANEL_TEXT.close, close));
 

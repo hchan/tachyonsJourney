@@ -498,3 +498,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - docs/MINIGAMES.md now describes the Star Kitchen, Starlight Barcode and Fossil Layers bonus games and how to preview them. (T-0661)
 - A new story test locks in the Yes, Tera and Terry bookends between the first and last chapters. (T-0703)
 - Finishing a bonus mini-game now returns to the Title through the normal exit path, so the flow event fires once and the chapter is announced again on the next play. (T-0732)
+- The bonus games panel now says "Unlocks when you finish Chapter N", reads Play buttons as "Play <game>", and shows no empty list when there are no games. (T-0733)

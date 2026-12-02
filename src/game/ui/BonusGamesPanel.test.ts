@@ -119,8 +119,22 @@ describe('openBonusGamesPanel', () => {
     const names = buttons().map((b) => b.textContent);
     expect(names).toEqual([BONUS_PANEL_TEXT.play, BONUS_PANEL_TEXT.close]);
     expect(buttons()[0]?.style.minHeight).toBeTruthy();
-    expect(root.textContent).toContain('Finish chapter 3 to unlock');
-    expect(lockedText(3)).toBe('Finish chapter 3 to unlock');
+    expect(root.textContent).toContain('Unlocks when you finish Chapter 3');
+    expect(lockedText(3)).toBe('Unlocks when you finish Chapter 3');
+    expect(buttons()[0]?.attrs['aria-label']).toBe('Play Game One');
+  });
+
+  it('shows no empty list when there are no entries', () => {
+    const doc = new FakeDoc();
+    const host = doc.createElement('div');
+    const h = openBonusGamesPanel(doc as unknown as Document, host as unknown as HTMLElement, {
+      entries: [],
+      onPlay: vi.fn(),
+      onClose: vi.fn(),
+    });
+    const root = h.root as unknown as FakeEl;
+    expect(root.textContent).toContain(BONUS_PANEL_TEXT.empty);
+    expect(root.all().some((e) => e.tag === 'ul')).toBe(false);
   });
 
   it('Play calls onPlay once with the id and removes every node and listener', () => {
