@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({
   default: {
@@ -7,6 +7,37 @@ vi.mock('phaser', () => ({
     Scenes: { Events: { SHUTDOWN: 'shutdown' } },
   },
 }));
+
+class FakeEl {
+  attrs: Record<string, string> = {};
+  children: FakeEl[] = [];
+  style: Record<string, string> = {};
+  textContent = '';
+  removed = false;
+  constructor(public tag: string) {}
+  setAttribute(k: string, v: string): void {
+    this.attrs[k] = v;
+  }
+  getAttribute(k: string): string | undefined {
+    return this.attrs[k];
+  }
+  append(c: FakeEl): void {
+    this.children.push(c);
+  }
+  remove(): void {
+    this.removed = true;
+    const i = uiRoot.children.indexOf(this);
+    if (i >= 0) uiRoot.children.splice(i, 1);
+  }
+}
+const uiRoot = new FakeEl('div');
+vi.mock('../ui/uiRoot', () => ({ uiRootFor: () => ({ el: uiRoot }) }));
+beforeEach(() => {
+  vi.stubGlobal('document', {
+    createElement: (t: string) => new FakeEl(t),
+    fonts: { add: vi.fn() },
+  });
+});
 
 const { queueManifest, trackMissingAssets, MISSING_ASSETS_KEY } = await import('./PreloadScene');
 const { IMAGE_KEYS, SPRITESHEET_KEYS } = await import('../assets');
@@ -58,6 +89,7 @@ describe('trackMissingAssets', () => {
       audio: vi.fn(),
     };
     scene.add = { graphics: () => ({ lineStyle: () => ({ strokeRect: vi.fn() }) }) };
+    scene.game = {};
     scene.events = { once: vi.fn() };
     scene.registry = { get: () => undefined, set: (k: string, v: unknown) => store.set(k, v) };
     scene.scene = { isActive: () => true, start: (k: string) => started.push(k) };
@@ -67,7 +99,7 @@ describe('trackMissingAssets', () => {
         load = () => Promise.reject(new Error('no font'));
       },
     );
-    vi.stubGlobal('document', { fonts: { add: vi.fn() } });
+
     (scene as unknown as { preload(): void }).preload();
     listeners.loaderror?.({ key: 'someKey' });
     (scene as unknown as { create(): void }).create();
@@ -94,6 +126,7 @@ describe('PreloadScene shutdown', () => {
       spritesheet: vi.fn(),
       audio: vi.fn(),
     };
+    scene.game = {};
     scene.add = { graphics: () => bar };
     scene.events = {
       once: (e: string, fn: () => void) => (handlers[e] ??= []).push(fn),
@@ -104,5 +137,73 @@ describe('PreloadScene shutdown', () => {
     expect(offEvents).toContain('progress');
     expect(offEvents).toContain('loaderror');
     expect(destroy).toHaveBeenCalledOnce();
+  });
+
+  it('mounts a DOM progressbar, updates it on PROGRESS, and removes it and its listener', async () => {
+    const { PreloadScene } = await import('./PreloadScene');
+    const handlers: Record<string, (() => void)[]> = {};
+    const loadHandlers: Record<string, (v: number) => void> = {};
+    const off = vi.fn();
+    const scene = new PreloadScene() as unknown as Record<string, unknown>;
+    scene.load = {
+      on: (e: string, fn: (v: number) => void) => (loadHandlers[e] = fn),
+      off,
+      setPath: vi.fn(),
+      image: vi.fn(),
+      spritesheet: vi.fn(),
+      audio: vi.fn(),
+    };
+    scene.game = {};
+    scene.add = {
+      graphics: () => ({
+        lineStyle: () => ({ strokeRect: vi.fn() }),
+        fillStyle: () => ({ fillRect: vi.fn() }),
+        destroy: vi.fn(),
+      }),
+    };
+    scene.events = { once: (e: string, fn: () => void) => (handlers[e] ??= []).push(fn) };
+    (scene as unknown as { preload(): void }).preload();
+    const el = uiRoot.children.findLast((c) => c.attrs.role === 'progressbar');
+    expect(el).toBeDefined();
+    expect(el?.attrs['aria-valuemin']).toBe('0');
+    expect(el?.attrs['aria-valuemax']).toBe('100');
+    expect(el?.attrs['aria-label']).toBe('Loading the universe...');
+    loadHandlers.progress?.(0.5);
+    expect(el?.attrs['aria-valuenow']).toBe('50');
+    for (const fn of handlers.shutdown ?? []) fn();
+    expect(el?.removed).toBe(true);
+    expect(uiRoot.children).not.toContain(el);
+    const offProgress = off.mock.calls.filter((c) => c[0] === 'progress');
+    expect(offProgress).toHaveLength(1);
+    expect(offProgress[0]?.[1]).toBe(loadHandlers.progress);
+  });
+
+  it('a second preload and shutdown never leaves two progressbars', async () => {
+    const { PreloadScene } = await import('./PreloadScene');
+    const handlers: (() => void)[] = [];
+    const scene = new PreloadScene() as unknown as Record<string, unknown>;
+    scene.load = {
+      on: vi.fn(),
+      off: vi.fn(),
+      setPath: vi.fn(),
+      image: vi.fn(),
+      spritesheet: vi.fn(),
+      audio: vi.fn(),
+    };
+    scene.game = {};
+    scene.add = {
+      graphics: () => ({ lineStyle: () => ({ strokeRect: vi.fn() }), destroy: vi.fn() }),
+    };
+    scene.events = {
+      once: (e: string, fn: () => void) => void (e === 'shutdown' && handlers.push(fn)),
+    };
+    const bars = (): number => uiRoot.children.filter((c) => c.attrs.role === 'progressbar').length;
+    const before = bars();
+    const run = scene as unknown as { preload(): void };
+    run.preload();
+    run.preload();
+    expect(bars()).toBe(before + 1);
+    for (const fn of handlers.splice(0)) fn();
+    expect(bars()).toBe(before);
   });
 });

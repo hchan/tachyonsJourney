@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { AUDIO, FONTS, IMAGES, SPRITESHEETS } from '../assets';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../core/design';
+import { uiFont } from '../../core/uiScale';
+import { uiRootFor } from '../ui/uiRoot';
 import { SceneKey } from './keys';
 
 const BAR_WIDTH = 480;
@@ -46,6 +48,7 @@ export function loadFonts(baseUrl: string = import.meta.env.BASE_URL): Promise<u
 
 export class PreloadScene extends Phaser.Scene {
   private bar?: Phaser.GameObjects.Graphics;
+  private progressEl?: HTMLElement;
   private missing: string[] = [];
 
   constructor() {
@@ -53,13 +56,34 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
+    // A re-run must never stack a second progressbar.
+    this.progressEl?.remove();
     const x = (DESIGN_WIDTH - BAR_WIDTH) / 2;
     const y = (DESIGN_HEIGHT - BAR_HEIGHT) / 2;
     const bar = this.add.graphics();
     this.bar = bar;
     bar.lineStyle(2, 0xffffff, 1).strokeRect(x, y, BAR_WIDTH, BAR_HEIGHT);
 
+    // DOM twin of the bar, so screen readers and zoom can reach the loading state. Static text.
+    const label = document.createElement('div');
+    label.setAttribute('role', 'progressbar');
+    label.setAttribute('aria-label', 'Loading the universe...');
+    label.setAttribute('aria-valuemin', '0');
+    label.setAttribute('aria-valuemax', '100');
+    label.setAttribute('aria-valuenow', '0');
+    label.textContent = 'Loading the universe...';
+    label.style.fontSize = uiFont(1);
+    label.style.color = '#fff';
+    label.style.position = 'absolute';
+    label.style.left = '0';
+    label.style.right = '0';
+    label.style.top = '58%';
+    label.style.textAlign = 'center';
+    this.progressEl = label;
+    uiRootFor(this.game).el.append(label);
+
     const onProgress = (value: number): void => {
+      label.setAttribute('aria-valuenow', String(Math.round(value * 100)));
       bar.fillStyle(0xffffff, 1).fillRect(x + 2, y + 2, (BAR_WIDTH - 4) * value, BAR_HEIGHT - 4);
     };
     this.load.on(Phaser.Loader.Events.PROGRESS, onProgress);
@@ -67,6 +91,8 @@ export class PreloadScene extends Phaser.Scene {
       this.load.off(Phaser.Loader.Events.PROGRESS, onProgress);
       this.bar?.destroy();
       this.bar = undefined;
+      label.remove();
+      this.progressEl = undefined;
     });
 
     // A missing file (an uncleared asset left out of a public build) never stops the game.
