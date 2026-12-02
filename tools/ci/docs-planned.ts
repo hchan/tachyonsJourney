@@ -75,6 +75,43 @@ export function findDroppedPlanned(docsDir: string, statuses: Map<string, string
   return findPlannedWithStatus(docsDir, statuses, 'dropped');
 }
 
+/** Ids named in the subjects of every commit in a repo (empty when not a git checkout). */
+export function idsInGitLog(root: string): Set<string> {
+  try {
+    const log = execFileSync('git', ['log', '--all', '--format=%s'], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    return new Set(log.match(/\bT-\d{4}\b/g) ?? []);
+  } catch {
+    return new Set();
+  }
+}
+
+/** Lines with "(planned)" and a T-NNNN id that no ticket file and no known id has (a warning). */
+export function findUnknownPlanned(
+  docsDir: string,
+  statuses: Map<string, string>,
+  knownElsewhere: Set<string> = new Set(),
+): StalePlanned[] {
+  const all = new Set([...statuses.keys(), ...knownElsewhere]);
+  const found: StalePlanned[] = [];
+  if (!existsSync(docsDir)) return found;
+  for (const file of mdFiles(docsDir)) {
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .forEach((text, i) => {
+        if (!text.includes('(planned)')) return;
+        for (const m of text.matchAll(/\bT-\d{4}\b/g)) {
+          if (!all.has(m[0])) found.push({ file, line: i + 1, id: m[0] });
+        }
+      });
+  }
+  return found;
+}
+
 /** Stale lines of a repo root (files relative to it); a missing docs/ or tickets/ is nothing stale. */
 export function staleInRoot(root: string, assumeDone?: string): StalePlanned[] {
   return findStalePlanned(
@@ -123,5 +160,11 @@ if (import.meta.main) {
   const dropped = findDroppedPlanned(join(root, 'docs'), ticketStatuses(join(root, 'tickets')));
   for (const s of dropped)
     console.error(`docs-planned: warn: ${s.file}:${s.line}: (planned) but ${s.id} is dropped`);
+  const statuses = ticketStatuses(join(root, 'tickets'));
+  const unknown = findUnknownPlanned(join(root, 'docs'), statuses, idsInGitLog(root));
+  for (const s of unknown)
+    console.error(
+      `docs-planned: warn: ${relative(root, s.file)}:${s.line}: (planned) cites ${s.id}, which has no ticket`,
+    );
   process.exit(stale.length > 0 ? 1 : 0);
 }
