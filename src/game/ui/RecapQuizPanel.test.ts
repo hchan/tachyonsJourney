@@ -120,6 +120,13 @@ describe('openRecapQuizPanel', () => {
     expect(doc.activeElement).toBe(btn(label(qs[0]?.choices[0] as never)));
   });
 
+  it('scrolls instead of overflowing at huge text', () => {
+    const { root } = setup();
+    expect(root.style.maxHeight).toBe('100%');
+    expect(root.style.overflowY).toBe('auto');
+    expect(root.style.boxSizing).toBe('border-box');
+  });
+
   it('explains a right answer and a wrong one kindly, then finishes', () => {
     const { btn, status, doc } = setup();
     const q0 = qs[0];

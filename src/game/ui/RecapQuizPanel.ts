@@ -73,6 +73,9 @@ export function openRecapQuizPanel(
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-labelledby', 'recap-quiz-title');
   root.style.padding = '1rem';
+  root.style.maxHeight = '100%';
+  root.style.overflowY = 'auto';
+  root.style.boxSizing = 'border-box';
   root.style.fontSize = uiFont(1);
 
   const title = doc.createElement('h2');

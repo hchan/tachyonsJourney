@@ -113,6 +113,13 @@ describe('openTagQuizPanel', () => {
     expect(doc.activeElement).toBe(btn('Established'));
   });
 
+  it('scrolls instead of overflowing at huge text', () => {
+    const { root } = setup();
+    expect(root.style.maxHeight).toBe('100%');
+    expect(root.style.overflowY).toBe('auto');
+    expect(root.style.boxSizing).toBe('border-box');
+  });
+
   it('walks the keyboard path: answer, kind note, next, finish', () => {
     const { btn, status, doc, root } = setup();
     btn('What if').dispatch('click');

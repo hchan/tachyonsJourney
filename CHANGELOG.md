@@ -547,3 +547,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The title screen stops its pulsing heading at once when Less motion is turned on from Settings. (T-0786)
 - The ending backdrop stops drifting as soon as reduced motion is switched on, without leaving the screen. (T-0787)
 - ci:land no longer reverts a merge over a stale "(planned)" doc line, reports only the batch's own tickets, and handles scan errors cleanly. (T-0789)
+- The ending choice, recap quiz and tag quiz panels now scroll inside the stage at huge text size instead of pushing buttons off screen. (T-0792)
