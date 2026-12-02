@@ -64,7 +64,10 @@ export class TimingRingGame extends MiniGameScene {
       .zone(DESIGN_WIDTH / 2, DESIGN_HEIGHT / 2, DESIGN_WIDTH, DESIGN_HEIGHT)
       .setInteractive();
     zone.on('pointerdown', this.onTap, this);
-    const onSpace = (): void => this.onTap();
+    const onSpace = (e?: { repeat?: boolean }): void => {
+      if (e?.repeat) return;
+      this.onTap();
+    };
     this.input.keyboard?.on('keydown-SPACE', onSpace);
     this.onTeardown(() => {
       zone.off('pointerdown', this.onTap, this);
@@ -118,7 +121,7 @@ export class TimingRingGame extends MiniGameScene {
 
   protected resetAttempt(): void {
     this.waitingOnPanel = false;
-    this.state = newTiming(this.miniInit.difficulty);
+    // Progress and the widened window stay; only the orbit restarts.
     this.startedAt = this.time.now;
     this.ring?.setRadius(this.ringRadius());
     this.say(this.miniInit.spec.howToPlay);
@@ -152,8 +155,7 @@ export class TimingRingGame extends MiniGameScene {
   private buildDom(): void {
     const root = this.trackDom(document.createElement('div'));
     root.setAttribute('data-timing-ui', '');
-    root.style.cssText =
-      `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    root.style.cssText = `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto 8px;max-width:640px;';

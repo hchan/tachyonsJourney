@@ -663,3 +663,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The accessibility doc now describes what is actually built (flash rule test, OS reduced motion, chapter card focus, key repeat, win sparkle). (T-0955)
 - Holding an arrow key in the Spin pair game now counts as one answer instead of a replay or a miss. (T-0952)
 - The Redshift round line now sits clear of the mission line and scales with the UI size setting. (T-0957)
+- In the timing game, Retry after a miss now keeps your on-time taps and the wider window, and holding Space counts as one tap. (T-0951)
