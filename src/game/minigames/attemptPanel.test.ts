@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MiniGameSpec } from '../../story/types';
+import { HIT_CSS } from '../../core/uiScale';
 import { buildAttemptPanel, panelState } from './attemptPanel';
 
 const spec: MiniGameSpec = {
@@ -81,6 +82,18 @@ describe('buildAttemptPanel', () => {
       return el;
     },
   } as unknown as Document;
+
+  it('sizes retry, skip and easier to the HIT_CSS minimum', () => {
+    const panel = buildAttemptPanel(doc, spec, {
+      onRetry: vi.fn(),
+      onSkip: vi.fn(),
+      onEasier: vi.fn(),
+    });
+    for (const b of [panel.retry, panel.skip, panel.easier]) {
+      expect(b.style.minHeight).toBe(HIT_CSS);
+      expect(b.style.minWidth).toBe(HIT_CSS);
+    }
+  });
 
   it('builds kind DOM text, wires buttons and reveals parts by attempts', () => {
     const onRetry = vi.fn();
