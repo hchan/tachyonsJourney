@@ -10,8 +10,16 @@ describe('termSpans', () => {
     expect(termSpans('', ['star'])).toEqual([]);
     expect(termSpans('a star', [''])).toEqual([]);
   });
-  it('does not match inside longer words or plurals', () => {
-    expect(termSpans('starship stars restart', ['star'])).toEqual([]);
+  it('does not match inside longer words', () => {
+    expect(termSpans('starship restart starry', ['star'])).toEqual([]);
+    expect(termSpans('fossilised', ['Fossil'])).toEqual([]);
+  });
+  it('links simple plurals to the singular term', () => {
+    expect(termSpans('old fossils', ['Fossil'])).toEqual([{ start: 4, end: 11, term: 'Fossil' }]);
+    expect(termSpans('many photons', ['Photon'])).toEqual([{ start: 5, end: 12, term: 'Photon' }]);
+    expect(termSpans('she stares', ['star'])).toEqual([]);
+    expect(termSpans('two gases', ['gas'])).toEqual([{ start: 4, end: 9, term: 'gas' }]);
+    expect(termSpans('the boxes', ['box'])).toEqual([{ start: 4, end: 9, term: 'box' }]);
   });
   it('matches multi-word terms', () => {
     expect(termSpans('A black hole formed.', ['black hole'])).toEqual([
