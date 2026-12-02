@@ -213,6 +213,7 @@ export const TITLE_TEXTS = {
   exploreFailed: 'Could not open Explore. Please try again.',
   factBookFailed: 'Could not open the Fact book. Please try again.',
   creditsFailed: 'Could not open the Credits. Please try again.',
+  bonusFailed: 'Could not start that game. Pick another one for now.',
   settingsFailed: 'Could not open Settings. Please try again.',
   chaptersFailed: 'Could not open the chapter list. Please try again.',
 } as const;
@@ -513,7 +514,10 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
               completed: d2.state.completedChapters,
               onPlay: (id: string) => {
                 closeOpen();
-                d2.playBonus(id);
+                if (!d2.playBonus(id)) {
+                  dom.status.textContent = TITLE_TEXTS.bonusFailed;
+                  opener?.focus();
+                }
               },
             },
           }
