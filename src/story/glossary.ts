@@ -152,6 +152,31 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     [11],
     'established',
   ),
+  e('Hydrogen', 'The lightest and most common atom. Stars burn it by fusion.', [3], 'established'),
+  e(
+    'Orbit',
+    'The curved path an object takes around a bigger one, like Earth around the Sun.',
+    [5, 7],
+    'established',
+  ),
+  e(
+    'Liquid water',
+    'Water that flows, not ice or steam. Every living thing we know of needs it.',
+    [5],
+    'established',
+  ),
+  e(
+    'Galaxy',
+    'A huge family of stars, gas and dust. Our home is the Milky Way.',
+    [7],
+    'established',
+  ),
+  e(
+    'Evolution',
+    'Slow change in living things over many generations as they fit their world.',
+    [8],
+    'established',
+  ),
 ];
 
 /** A copy sorted A to Z by term. */
