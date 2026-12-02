@@ -95,6 +95,23 @@ class InitLeakStub extends MiniGameScene {
   protected resetAttempt(): void {}
 }
 
+/** create, init again with no shutdown, then shutdown: returns what is left over. */
+function reinitAfterCreateLeftovers(Scene: SceneClass, id: string): string[] {
+  const bad: string[] = [];
+  const h = createSceneHarness(Scene, { init: initFor(id, false) });
+  try {
+    h.create();
+    h.reinit();
+    h.shutdown();
+    if (h.windowListeners() !== 0) bad.push('window listeners left');
+    if (h.sceneListeners() !== 0) bad.push('scene event listeners left');
+    if (h.liveDomNodes() !== 0) bad.push('DOM nodes left');
+  } finally {
+    h.restore();
+  }
+  return bad;
+}
+
 describe('every mini-game keeps the shared contract', () => {
   it('the checker catches a broken scene', () => {
     const bad = violations(BrokenStub as unknown as SceneClass, 'stub.game', false);
@@ -113,11 +130,6 @@ describe('every mini-game keeps the shared contract', () => {
     expect(bad).toContain('window listeners left');
   });
 
-  // MiniGameScene.init resets its DOM-node list without removing the nodes (and drops the stage
-  // frame's window listener) when init runs again after create() with no shutdown. That is in
-  // MiniGameScene.ts, which T-0562 owns, so it is filed as T-new-minigamescene-reinit-after-create.
-  it.todo('every game: init after create with no shutdown leaves no DOM nodes or window listeners');
-
   const entries = Object.entries(MINIGAME_SCENES);
   it('maps something to check', () => expect(entries.length).toBeGreaterThan(0));
 
@@ -128,6 +140,7 @@ describe('every mini-game keeps the shared contract', () => {
         if (load === undefined) throw new Error(`no loader for ${key}`);
         const Scene = (await load()) as unknown as SceneClass;
         expect(violations(Scene, id, reducedMotion)).toEqual([]);
+        if (!reducedMotion) expect(reinitAfterCreateLeftovers(Scene, id)).toEqual([]);
       });
     }
   }
