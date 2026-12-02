@@ -9,7 +9,7 @@ describe('ch09, ch11 and ch12 art and missions', () => {
   });
 
   it('ch11 art', () => {
-    expect(ch11.art).toEqual({ backdrop: 'galaxies', props: [], cast: ['tachyon'] });
+    expect(ch11.art).toEqual({ backdrop: 'cosmic-web', props: [], cast: ['tachyon'] });
   });
 
   it('ch12 art', () => {

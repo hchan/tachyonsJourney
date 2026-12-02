@@ -151,5 +151,5 @@ export const ch11: Chapter = {
       tag: 'established',
     },
   },
-  art: { backdrop: 'galaxies', props: [], cast: ['tachyon'] },
+  art: { backdrop: 'cosmic-web', props: [], cast: ['tachyon'] },
 };

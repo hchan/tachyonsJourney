@@ -9,7 +9,7 @@ priority: normal
 size: S
 model: sonnet
 depends: [T-0544]
-files: [src/story/chapters/ch11-war-within-the-universe.ts, src/story/chapters/ch09-ch12-art.test.ts]
+files: [src/story/chapters/ch11-war-within-the-universe.ts, src/story/chapters/ch09-ch12-art.test.ts, src/story/chapterArt.test.ts]
 ---
 ## Goal
 Change `ch11.art.backdrop` from `galaxies` to `cosmic-web`.

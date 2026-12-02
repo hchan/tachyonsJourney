@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from './chapters';
 
-const BACKDROPS = ['bigbang-glow', 'nebula', 'planet', 'galaxies', 'star-core', 'star-system'];
+const BACKDROPS = ['bigbang-glow', 'nebula', 'planet', 'galaxies', 'cosmic-web', 'star-core', 'star-system'];
 const CAST = ['tachyon', 'tera', 'harry', 'helen', 'garry', 'garry-green'];
 
 describe('chapter art ids', () => {
