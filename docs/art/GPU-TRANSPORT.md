@@ -202,7 +202,14 @@ Create the gitignored `local.json` file in `tools/gpu` as in section 2, with mod
 ## 10. Not built yet
 
 - `package.json` script aliases for the three verbs `(planned)`.
-- GPU stage scripts that a job runs: concept and cutout exist in `tools/gpu/stages/`; mesh, cleanup and sprites are `(planned)` (T-0118).
+- Real runs of the stage scripts. `concept`, `cutout`, `mesh`, `cleanup` and `sprites` exist in `tools/gpu/stages/`, with unit tests for their job plumbing. The two Blender scripts (`blender_cleanup.py`, `blender_sprites.py`) have never been run against a real Blender, and no stage has yet run on the PC.
 - A job-spec builder for art stages with model revisions and seeds (T-0116) `(planned)`. Today the caller writes the spec JSON by hand.
 - Provenance manifests and the budget check exist on the Mac side (`tools/ci/art-provenance.ts`, `tools/ci/glb-budget.ts`; T-0114, T-0165); the transport does not yet attach manifests to a job.
 - Any use of a job server run by another project. The transport talks to the PC directly and uses `pueue` on the PC for its lane.
+
+## 11. Job folder and spec fields (from `runner.ts` and `job.ts`)
+
+- The job folder `tj-art/<id>/` on the PC is the working directory (`cd` into it before the command runs). It holds the pushed inputs, `job.json`, `stages/` and `out/`. The runner also writes `exit` and `lock` there.
+- `python: 'art-venv'` makes the runner run `command[0]` (a relative `.py`) with its own fixed `$HOME/tj-art/venv/bin/python -I`. The spec never supplies an interpreter path.
+- `env: ['HF_HOME']` is a list of allow-listed names; the runner supplies the fixed value (`$HOME/tj-art/hf`). It is not a free map.
+- Pull fetches each path in `outputs`, all relative to the job folder and all under `out/...`. That includes the manifests (`out/<stage>.manifest.json`) and the extra-seed images (`out/concept-1.png`, and so on). Each file is hash-checked before it is kept.
