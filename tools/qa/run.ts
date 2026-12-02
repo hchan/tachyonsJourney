@@ -118,7 +118,7 @@ async function main(): Promise<number> {
   }
   if (suites.length === 0 || unknown.length > 0) {
     console.error(
-      `usage: qa <${Object.keys(SUITES).join('|')}>... ${MODE_USAGE} [--chrome <path>] [--out <dir>] [--update]\n  --local: laptop browser only; --remote: GPU PC only, no fallback; default: PC, else laptop\n  matrix: two-canvas alignment, buffer, overlays and 44 px buttons at 12 sizes (layout only)
+      `usage: qa <${Object.keys(SUITES).join('|')}>... ${MODE_USAGE} [--chrome <path>] [--out <dir>] [--update]\n  --local: laptop browser only; --remote: GPU PC, no fallback except an unresponsive page; default: PC, else laptop\n  matrix: two-canvas alignment, buffer, overlays and 44 px buttons at 12 sizes (layout only)
   perf: frame time p50/p95, draw calls and memory at Title and each set piece (record only)
   play: [--reduced] [--seed-save <chapterId>:<step>] [--cycles <n>] [--max-ms <n>]`,
     );
