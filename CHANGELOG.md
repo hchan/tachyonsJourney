@@ -664,3 +664,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Holding an arrow key in the Spin pair game now counts as one answer instead of a replay or a miss. (T-0952)
 - The Redshift round line now sits clear of the mission line and scales with the UI size setting. (T-0957)
 - In the timing game, Retry after a miss now keeps your on-time taps and the wider window, and holding Space counts as one tap. (T-0951)
+- Holding H or L in the Fusion game now launches once per press, and the win line lives in the story data. (T-0958)
