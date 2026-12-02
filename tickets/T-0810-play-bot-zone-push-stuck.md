@@ -2,13 +2,13 @@
 id: T-0810
 title: Play bot gets stuck on the ch07 zone-push mini-game
 kind: bug
-status: draft
+status: ready
 chapter: ch07
 parent: none
-priority: medium
+priority: normal
 size: S
 model: sonnet
-depends: [T-0809]
+depends: [T-0809, T-0811]
 files: [tools/qa/suites/playthrough.ts, tools/qa/suites/playthrough.test.ts]
 ---
 ## Goal
