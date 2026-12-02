@@ -687,3 +687,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A save the game cannot read now keeps the player's settings, so reduced motion stays on. (T-0979)
 - The Starlight Barcode game now has a second, busier round with three elements on normal difficulty; gentle stays one round. (T-0980)
 - The pause menu can now show a "Your mission: ..." line when the game supplies the current mission (wiring follows in a later ticket). (T-0982)
+- Chapter 1 now has a test that its story lines, facts and mission lines all reach screen-reader text. (T-0983)
