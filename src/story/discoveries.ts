@@ -78,12 +78,12 @@ export const DISCOVERIES: readonly Discovery[] = [
     id: 'eddington-star-fusion',
     year: 1920,
     who: 'Arthur Eddington',
-    clue: 'He saw that four hydrogen atoms weigh a little more than one helium atom.',
+    clue: "He used Francis Aston's new measurements: four hydrogen atoms weigh a little more than one helium atom.",
     learned:
-      'He proposed that stars shine by fusing hydrogen into helium, letting out the missing mass as energy. Later work, such as Bethe in 1939, filled in the steps.',
+      'He proposed that stars shine by fusing hydrogen into helium, letting out the missing mass as energy. Later scientists, such as Hans Bethe in 1939, worked out the steps.',
     tag: 'established',
-    factIds: ['ch03.fact.star-core'],
-    chapterIds: ['ch03-birth-of-gamma-ray'],
+    factIds: ['ch02.fact.fusion'],
+    chapterIds: ['ch02-lost-and-alone'],
   },
   {
     id: 'payne-hydrogen',

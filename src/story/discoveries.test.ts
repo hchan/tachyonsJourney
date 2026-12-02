@@ -50,13 +50,20 @@ describe('DISCOVERIES', () => {
     }
   });
 
-  it('links Romer to light speed and Eddington to star power', () => {
+  it('links Romer to light speed and Eddington to star fusion', () => {
     const r = DISCOVERIES.find((d) => d.id === 'romer-light-takes-time');
     expect(r?.year).toBe(1676);
     expect(r?.factIds).toEqual(['ch04.fact.light-speed']);
     const e = DISCOVERIES.find((d) => d.id === 'eddington-star-fusion');
     expect(e?.year).toBe(1920);
-    expect(e?.factIds).toEqual(['ch03.fact.star-core']);
+    expect(e?.factIds).toEqual(['ch02.fact.fusion']);
+    expect(e?.chapterIds).toEqual(['ch02-lost-and-alone']);
+    expect(e?.clue).toBe(
+      "He used Francis Aston's new measurements: four hydrogen atoms weigh a little more than one helium atom.",
+    );
+    expect(e?.learned).toBe(
+      'He proposed that stars shine by fusing hydrogen into helium, letting out the missing mass as energy. Later scientists, such as Hans Bethe in 1939, worked out the steps.',
+    );
   });
 
   it('avoids discouraging words in learned text', () => {
