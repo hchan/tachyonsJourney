@@ -201,6 +201,7 @@ export class PlatformerGame extends MiniGameScene {
     const mk = (
       label: string,
       name: string,
+      keys: string,
       press: () => void,
       release?: () => void,
     ): HTMLButtonElement => {
@@ -208,6 +209,7 @@ export class PlatformerGame extends MiniGameScene {
       b.type = 'button';
       b.textContent = label;
       b.setAttribute('aria-label', name);
+      b.setAttribute('aria-keyshortcuts', keys);
       b.style.cssText = `min-width:44px;min-height:44px;width:72px;height:72px;font:${uiFont(1.75)} sans-serif;border-radius:12px;touch-action:none;pointer-events:auto;`;
       b.addEventListener('pointerdown', press);
       if (release) {
@@ -220,6 +222,7 @@ export class PlatformerGame extends MiniGameScene {
     const left = mk(
       '◀',
       'Move left',
+      'ArrowLeft A',
       () => (this.held.left = true),
       () => (this.held.left = false),
     );
@@ -230,13 +233,14 @@ export class PlatformerGame extends MiniGameScene {
       mk(
         '▶',
         'Move right',
+        'ArrowRight D',
         () => (this.held.right = true),
         () => (this.held.right = false),
       ),
     );
     pad.append(
       dirs,
-      mk('▲', 'Jump', () => (this.jumpQueued = true)),
+      mk('▲', 'Jump', 'Space ArrowUp W', () => (this.jumpQueued = true)),
     );
     const goalNote = document.createElement('p');
     goalNote.setAttribute('data-platformer-goal', '');

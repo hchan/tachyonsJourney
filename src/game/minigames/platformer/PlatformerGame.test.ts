@@ -164,6 +164,27 @@ describe('PlatformerGame', () => {
     expect(right.listeners.pointerdown).toHaveLength(1);
   });
 
+  it('names each button key in aria-keyshortcuts, and keeps them after a restart', () => {
+    const want: Record<string, string> = {
+      'Move left': 'ArrowLeft A',
+      'Move right': 'ArrowRight D',
+      Jump: 'Space ArrowUp W',
+    };
+    for (let run = 0; run < 2; run++) {
+      start();
+      h.update(16);
+      const all = (
+        document.body as unknown as { all(): { attrs: Record<string, string> }[] }
+      ).all();
+      for (const [name, keys] of Object.entries(want)) {
+        const b = all.find((n) => n.attrs['aria-label'] === name);
+        expect(b?.attrs['aria-keyshortcuts']).toBe(keys);
+      }
+      h.shutdown();
+      h.restore();
+    }
+  });
+
   it('marks the goal with a flag shape and names it in the DOM', () => {
     const calls: string[] = [];
     const rec: unknown = new Proxy(() => rec, {
