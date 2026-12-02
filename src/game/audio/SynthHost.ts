@@ -5,6 +5,7 @@
  */
 import type { BigBangCueRecipe } from '../../core/audio/bigbangCue';
 import { MASTER_CAP, MIN_REDUCED_ATTACK_S, clampMaster } from '../../core/audio/mix';
+import type { StringNoteRecipe } from '../../core/audio/stringNotes';
 import type { CueRecipe, PadRecipe, ScheduledLayer } from '../../core/audio/recipes';
 
 /** The slice of the Web Audio API the host uses (so tests can fake it). */
@@ -57,7 +58,7 @@ export interface SynthHostOptions {
 }
 
 /** Anything the synth can play as a one-shot cue. */
-export type PlayableCue = CueRecipe | BigBangCueRecipe;
+export type PlayableCue = CueRecipe | BigBangCueRecipe | StringNoteRecipe;
 
 export type CueListener = (recipe: PlayableCue, info: { played: boolean; reduced: boolean }) => void;
 
