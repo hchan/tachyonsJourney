@@ -14,4 +14,11 @@ describe('chapter era lines', () => {
       expect(c.era!.length, c.id).toBeLessThanOrEqual(60);
     }
   });
+
+  it('ch05 era neither goes back to the early stars nor mentions our Sun', () => {
+    const ch5 = CHAPTERS.find((c) => c.id.startsWith('ch05'));
+    expect(ch5?.era).toBeTruthy();
+    expect(ch5?.era).not.toContain('Early stars');
+    expect(ch5?.era).not.toContain('our Sun');
+  });
 });
