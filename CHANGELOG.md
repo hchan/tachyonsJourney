@@ -443,3 +443,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added docs for the save format (versions, migration, sanitising) and for the Fact book and its tag quiz. (T-0606)
 - TimingRing and ColourPick mini-games now have tests proving no DOM (mission line included), listeners, timers or tweens survive shutdown or pile up across restarts. (T-0607)
 - StarKitchen no longer reacts to key presses on a leftover grid after leaving the mini-game, and ZoneBand, Dodge and StarKitchen teardown is now tested. (T-0615)
+- The startup story chunk shrank from 19.09 kB to 14.05 kB gzip by loading the glossary, discoveries and cosmic calendar data only with their panels. (T-0612)

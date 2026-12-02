@@ -28,3 +28,7 @@ Default mode uses the GPU PC when it can, else the laptop. `--local` forces the 
 ## Budget
 
 (planned) A frame-time and memory budget, once there are numbers from the PC.
+
+## Startup chunks (T-0552, T-0612)
+
+The `story` chunk holds the story data the startup path needs. `src/story/glossary.ts`, `discoveries.ts` and `cosmicCalendar.ts` are excluded from it in `vite.config.ts`, because only lazy panels import them; they build into those panels' lazy chunks. Story chunk gzip went from 19.09 kB to 14.05 kB. Budgets are unchanged (`tools/ci/size-check.ts`).
