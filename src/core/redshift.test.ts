@@ -3,6 +3,7 @@ import { LINE_REFERENCES } from './spectralLines';
 import {
   MAX_VISIBLE_NM,
   MIN_VISIBLE_NM,
+  Z_PER_MPC,
   hintFor,
   judgeOrder,
   makeRound,
@@ -41,6 +42,16 @@ describe('makeRound', () => {
       }
     }
   });
+  it('keeps the largest observed line at or below the visible limit', () => {
+    let largest = 0;
+    for (let seed = 0; seed < 500; seed++) {
+      for (const n of [3, 4]) {
+        for (const x of makeRound(seed, n)) largest = Math.max(largest, x.observedNm);
+      }
+    }
+    expect(largest).toBeLessThanOrEqual(MAX_VISIBLE_NM);
+    expect(Z_PER_MPC).toBe(0.00023);
+  });
   it('gives every galaxy a distinct position marker', () => {
     const g = makeRound(3, 4);
     expect(new Set(g.map((x) => x.marker)).size).toBe(4);
@@ -66,6 +77,8 @@ describe('judgeOrder', () => {
   it('hint names the wrong pair without giving the answer away', () => {
     const swapped = [round[1]!, round[0]!, round[2]!, round[3]!];
     expect(hintFor(swapped)).toMatch(/redder|further/i);
-    expect(hintFor(round)).toMatch(/right/i);
+    expect(hintFor(round)).toBe(
+      'That looks right. The more a line has moved towards red, the further away the galaxy is.',
+    );
   });
 });

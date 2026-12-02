@@ -9,13 +9,13 @@ import { LINE_REFERENCES } from './spectralLines';
 
 export const MIN_VISIBLE_NM = 380;
 export const MAX_VISIBLE_NM = 700;
-/** Redshift per megaparsec (about 60 km/s per Mpc divided by c). */
-export const Z_PER_MPC = 0.0002;
+/** Redshift per megaparsec (about 70 km/s per Mpc divided by c). */
+export const Z_PER_MPC = 0.00023;
 /** Two distances closer than this count as a tie when judging. */
 export const ORDER_TOLERANCE_MPC = 5;
 
 const MIN_DISTANCE_MPC = 40;
-const MAX_DISTANCE_MPC = 300;
+const MAX_DISTANCE_MPC = 280;
 
 export type Marker = 'circle' | 'square' | 'triangle' | 'diamond';
 export const MARKERS: readonly Marker[] = ['circle', 'square', 'triangle', 'diamond'];
@@ -82,7 +82,8 @@ export function judgeOrder(order: readonly RedshiftGalaxy[]): OrderJudgement {
 /** A gentle hint that does not give the answer away. */
 export function hintFor(order: readonly RedshiftGalaxy[]): string {
   const j = judgeOrder(order);
-  if (j.ok) return 'That looks right. The redder the line, the further the galaxy.';
+  if (j.ok)
+    return 'That looks right. The more a line has moved towards red, the further away the galaxy is.';
   const a = order[j.firstWrong]!;
   const b = order[j.firstWrong + 1]!;
   return `Look at the ${a.marker} and the ${b.marker}: the galaxy with the redder line is further away.`;
