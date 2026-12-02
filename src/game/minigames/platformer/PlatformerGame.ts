@@ -7,7 +7,7 @@ import {
   PLAYER_WIDTH,
   type PlayerState,
 } from '../../../core/platformer';
-import { levelFor, type Level } from '../../../core/platformerLevels';
+import { levelFor, stageIndexAt, type Level } from '../../../core/platformerLevels';
 import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 
 export const PLATFORMER_SCENE_KEY = 'minigame-platformer';
@@ -36,6 +36,9 @@ export class PlatformerGame extends MiniGameScene {
   private msg: HTMLElement | null = null;
   private firstButton: HTMLButtonElement | null = null;
   private falls = 0;
+  private bestLedge = 0;
+  private stageIdx = -1;
+  private stageEl: HTMLElement | null = null;
   private paused = false;
   private jumpQueued = false;
   private readonly held = { left: false, right: false };
@@ -52,6 +55,8 @@ export class PlatformerGame extends MiniGameScene {
     });
     this.player = createPlayer(this.level.start.x, this.level.start.y);
     this.falls = 0;
+    this.bestLedge = 0;
+    this.stageIdx = -1;
     this.paused = false;
     this.jumpQueued = false;
     this.held.left = this.held.right = false;
@@ -60,6 +65,7 @@ export class PlatformerGame extends MiniGameScene {
     this.firstButton?.focus();
     this.bindKeys();
     this.say(this.miniInit.spec.howToPlay);
+    this.updateStage(false);
     this.draw();
   }
 
@@ -77,6 +83,9 @@ export class PlatformerGame extends MiniGameScene {
       });
       this.player = createPlayer(this.level.start.x, this.level.start.y);
       this.falls = 0;
+      this.bestLedge = 0;
+      this.stageIdx = -1;
+      this.updateStage(false);
     }
     const p = this.player;
     p.x = p.respawn.x;
@@ -111,6 +120,10 @@ export class PlatformerGame extends MiniGameScene {
       deltaMs / 1000,
     );
     this.draw();
+    if (this.player.grounded && this.player.platform > this.bestLedge) {
+      this.bestLedge = this.player.platform;
+      this.updateStage(true);
+    }
 
     if (this.player.grounded && this.player.platform === this.level.goal) {
       this.say(
@@ -162,6 +175,7 @@ export class PlatformerGame extends MiniGameScene {
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
       this.msg = null;
+      this.stageEl = null;
       this.firstButton = null;
     });
   }
@@ -221,9 +235,23 @@ export class PlatformerGame extends MiniGameScene {
     goalNote.setAttribute('data-platformer-goal', '');
     goalNote.textContent = 'The goal is the last platform, marked with a flag.';
     goalNote.style.cssText = 'margin:4px auto 0;max-width:640px;text-align:center;';
-    root.append(msg, goalNote, pad);
+    const stage = document.createElement('p');
+    stage.setAttribute('data-platformer-stage', '');
+    stage.style.cssText = 'margin:4px auto 0;max-width:640px;text-align:center;';
+    root.append(msg, goalNote, stage, pad);
     this.mountOverlay(root);
     this.msg = msg;
+    this.stageEl = stage;
+  }
+
+  /** Shows Garry's current energy step as text; one live line per change (draft wording for the owner). */
+  private updateStage(announce: boolean): void {
+    const idx = stageIndexAt(this.level, this.bestLedge);
+    if (idx === this.stageIdx) return;
+    this.stageIdx = idx;
+    const st = this.level.stages?.[idx];
+    if (this.stageEl) this.stageEl.textContent = st ? `Garry is now: ${st.label}` : '';
+    if (st && announce) this.say(`Garry has lost some energy. He is now ${st.phrase}.`);
   }
 
   private say(text: string): void {
