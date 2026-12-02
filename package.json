@@ -15,7 +15,7 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "depcruise": "depcruise src --config .dependency-cruiser.cjs",
-    "test": "vitest run && node --test \"tools/ci/*.test.ts\" \"tools/qa/*.test.ts\"",
+    "test": "vitest run && node --test \"tools/ci/*.test.ts\" \"tools/qa/*.test.ts\" \"tools/qa/suites/*.test.ts\"",
     "scan": "node tools/ci/no-network.ts && node tools/ci/pc-secrets.ts && node tools/ci/art-provenance.ts",
     "docs:planned": "node tools/ci/docs-planned.ts",
     "check:post-merge": "corepack pnpm typecheck && corepack pnpm lint && corepack pnpm test",
