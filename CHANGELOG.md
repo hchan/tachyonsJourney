@@ -538,3 +538,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Developer-facing: the GPU-memory test fake now lives in src/three/testing/memoryRenderer.ts instead of three copies. (T-0778)
 - The docs now list the built memory tests and say the Redshift Ruler prototype exists but is not wired yet. (T-0779)
 - Added a test that PreloadScene removes its loader listeners and destroys its progress bar on shutdown. (T-0780)
+- Added a test that proves each story chapter's 3D backdrop frees its GPU memory when the scene shuts down. (T-0776)
