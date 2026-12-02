@@ -33,7 +33,7 @@ Every readable string is a DOM node over the Phaser canvas.
 
 ## DOM panel contract
 
-Every `open*Panel(doc, host, opts)` dialog must meet this contract. `src/game/ui/panels.a11y.contract.test.ts` checks it for WordBook, Discoveries, FactBook, CosmicCalendar, Credits, Settings, ChapterSelect, TagQuiz and Explore, and proves the check fails on a made-up panel with an unnamed button. A panel that fails goes in the test's `KNOWN_GAPS` table (currently empty) with its reason checked.
+Every `open*Panel(doc, host, opts)` dialog must meet this contract. `src/game/ui/panels.a11y.contract.test.ts` checks it for WordBook, Discoveries, FactBook, CosmicCalendar, Credits, Settings, ChapterSelect, TagQuiz, Explore, RecapQuiz and BonusGames, and proves the check fails on a made-up panel with an unnamed button. A panel that fails goes in the test's `KNOWN_GAPS` table (currently empty) with its reason checked.
 
 1. The root has `role="dialog"` and a label (`aria-label`, or `aria-labelledby` pointing at a heading inside the panel).
 2. Every `button` has an accessible name (text, `aria-label` or `aria-labelledby`).
@@ -97,6 +97,8 @@ With reduced motion a flash peaks at about a third of that alpha and rises and f
 | Enter or Space | `DialogueBox` (first finishes the line, then moves on); DOM buttons |
 | Tab focus | DOM buttons; `DialogueBox` takes focus when shown; every focused control has the yellow ring |
 | Escape and Tab in dialogs | Settings, Pause menu, Confirm, Chapter select, Credits and Fact book are `aria-modal` dialogs; Escape closes them and Tab stays inside (`src/game/ui/*Panel.ts`, `ConfirmDialog.ts`, `PauseMenu.ts`) |
+| Bonus games panel | `openBonusGamesPanel` (`src/game/ui/BonusGamesPanel.ts`) is an `aria-modal` dialog labelled by its heading. Focus starts on the intro content block (`tabindex="-1"`). Tab and Shift+Tab cycle through that block, each Play button and Close, and wrap. An unlocked game has a Play button named "Play <mission>"; a locked game is plain text ("Unlocks when you finish Chapter N") with no button. Escape or Close closes it once, calls `onClose` and returns focus to the opener. Play removes the panel without `onClose`, then calls `onPlay` once. Buttons are at least 44 px (`HIT_CSS`). No motion |
+| Recap quiz panel | `openRecapQuizPanel` (`src/game/ui/RecapQuizPanel.ts`) is an `aria-modal` dialog labelled by its title. The question and the choice buttons sit in labelled `group`s. The explanation after an answer is in a polite `role="status"` region, so it is read without moving focus; focus goes to the first choice, then to Next (or Finish) after an answer, and to Close at the end. Tab and Shift+Tab cycle through the visible choices, Next when shown, and Close. Answered choices get `aria-disabled="true"`. Escape or Close closes it once and returns focus to the opener. No timer, so nobody can lose |
 
 Mini-game keyboard controls (audit of master, 2026-12-01). Each mini-game also has a pointer or button path.
 
