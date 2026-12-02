@@ -35,26 +35,27 @@ This index lists every doc in the repo with its status and source of truth; it i
 
 ## Engineering
 
-| Doc                                    | Purpose                                                              | Status  | Source of truth                    |
-| -------------------------------------- | -------------------------------------------------------------------- | ------- | ---------------------------------- |
-| [ARCHITECTURE.md](ARCHITECTURE.md)     | Layers, Director, registry, boundaries                               | current | `src/`                             |
-| [THREE-BRIDGE.md](THREE-BRIDGE.md)     | ThreeHost, ThreeStage and the two canvases                           | current | `src/three`                        |
-| [PLAYER-SHELL.md](PLAYER-SHELL.md)     | Settings, Menu button, pause, save controls                          | current | `src/game/shell.ts`                |
-| [REDUCED-MOTION.md](REDUCED-MOTION.md) | How each scene reacts to the setting changing live                   | current | `src/game`                         |
-| [MINIGAMES.md](MINIGAMES.md)           | The MiniGameScene contract and each mini-game                        | current | `src/game/minigames`               |
-| [SAVE-FORMAT.md](SAVE-FORMAT.md)       | Save schema and migration                                            | current | `src/core/save.ts`                 |
-| [ASSETS.md](ASSETS.md)                 | Asset pipeline and naming                                            | planned | `public/assets/`                   |
-| [ASSET-LICENSES.md](ASSET-LICENSES.md) | Licence status of every asset                                        | current | `public/assets/LICENSES.md`        |
-| [PERFORMANCE.md](PERFORMANCE.md)       | What the QA perf suite measures; budgets are planned                 | current | `tools/qa/suites/perf.ts`          |
-| [AUDIO.md](AUDIO.md)                   | Synthesised sound: recipes, SynthHost, mix                           | current | `src/core/audio`, `src/game/audio` |
-| [BUNDLE-SIZE.md](BUNDLE-SIZE.md)       | Chunk size budget and the size check                                 | current | `tools/ci/size-check.ts`           |
-| [ci/REMOTE-GATE.md](ci/REMOTE-GATE.md) | Design: run the gate on the GPU PC | planned | `tools/gpu/` |
-| [TESTING.md](TESTING.md)               | Test commands, layout and the docs honesty test                      | current | `package.json`                     |
-| [REPO-MAP.md](REPO-MAP.md)             | Where each top-level directory lives                                 | current | The tree                           |
-| [PLAYTEST.md](PLAYTEST.md)             | QA suites, browser safety rules, device pass and kid playtest script | current | `tools/qa/run.ts`                  |
-| [qa/resolutions.md](qa/resolutions.md) | Resolution QA matrix (T-0210)                                        | current | `tools/qa`                         |
-| [qa/gl-programs.md](qa/gl-programs.md) | GL program count after title, story, title (T-0246)                  | current | `tools/qa/probes`                  |
-| [DEPLOYMENT.md](DEPLOYMENT.md)         | How the web build is published                                       | planned | CI config                          |
+| Doc                                          | Purpose                                                              | Status  | Source of truth                    |
+| -------------------------------------------- | -------------------------------------------------------------------- | ------- | ---------------------------------- |
+| [ARCHITECTURE.md](ARCHITECTURE.md)           | Layers, Director, registry, boundaries                               | current | `src/`                             |
+| [THREE-BRIDGE.md](THREE-BRIDGE.md)           | ThreeHost, ThreeStage and the two canvases                           | current | `src/three`                        |
+| [PLAYER-SHELL.md](PLAYER-SHELL.md)           | Settings, Menu button, pause, save controls                          | current | `src/game/shell.ts`                |
+| [REDUCED-MOTION.md](REDUCED-MOTION.md)       | How each scene reacts to the setting changing live                   | current | `src/game`                         |
+| [MINIGAMES.md](MINIGAMES.md)                 | The MiniGameScene contract and each mini-game                        | current | `src/game/minigames`               |
+| [SAVE-FORMAT.md](SAVE-FORMAT.md)             | Save schema and migration                                            | current | `src/core/save.ts`                 |
+| [ASSETS.md](ASSETS.md)                       | Asset pipeline and naming                                            | planned | `public/assets/`                   |
+| [ASSET-LICENSES.md](ASSET-LICENSES.md)       | Licence status of every asset                                        | current | `public/assets/LICENSES.md`        |
+| [PERFORMANCE.md](PERFORMANCE.md)             | What the QA perf suite measures; budgets are planned                 | current | `tools/qa/suites/perf.ts`          |
+| [AUDIO.md](AUDIO.md)                         | Synthesised sound: recipes, SynthHost, mix                           | current | `src/core/audio`, `src/game/audio` |
+| [BUNDLE-SIZE.md](BUNDLE-SIZE.md)             | Chunk size budget and the size check                                 | current | `tools/ci/size-check.ts`           |
+| [ci/REMOTE-GATE.md](ci/REMOTE-GATE.md)       | Design: run the gate on the GPU PC                                   | planned | `tools/gpu/`                       |
+| [TESTING.md](TESTING.md)                     | Test commands, layout and the docs honesty test                      | current | `package.json`                     |
+| [REPO-MAP.md](REPO-MAP.md)                   | Where each top-level directory lives                                 | current | The tree                           |
+| [PLAYTEST.md](PLAYTEST.md)                   | QA suites, browser safety rules, device pass and kid playtest script | current | `tools/qa/run.ts`                  |
+| [qa/resolutions.md](qa/resolutions.md)       | Resolution QA matrix (T-0210)                                        | current | `tools/qa`                         |
+| [qa/gl-programs.md](qa/gl-programs.md)       | GL program count after title, story, title (T-0246)                  | current | `tools/qa/probes`                  |
+| [qa/gpu-lane-proof.md](qa/gpu-lane-proof.md) | GPU lane proof run 1: remote smoke failed, probe unanswered (T-0610) | current | `tools/qa`                         |
+| [DEPLOYMENT.md](DEPLOYMENT.md)               | How the web build is published                                       | planned | CI config                          |
 
 ## Process
 
