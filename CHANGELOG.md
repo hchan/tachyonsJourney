@@ -560,3 +560,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The StoryScene memory test now reuses the shared MemoryRenderer and TestView fakes instead of local copies. (T-0798)
 - Recap and tag quiz dialogs keep their 1rem screen-edge gap at huge text. (T-0800)
 - Pause, confirm and settings panels keep a 1rem gap from the screen edges at huge text. (T-0801)
+- The EndingScene live reduced-motion test no longer fails intermittently under load. (T-0802)

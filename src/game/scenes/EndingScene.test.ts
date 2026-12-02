@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({
   default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown' } } },
@@ -132,13 +132,16 @@ describe('EndingScene', () => {
       game: unknown;
       registry: { get: () => unknown; events: typeof bus };
       scene: { start: ReturnType<typeof vi.fn> };
-      events: { once: (e: string, f: () => void, c: unknown) => void };
+      events: {
+        once: (e: string, f: () => void, c: unknown) => void;
+        off: (e: string, f?: () => void, c?: unknown) => void;
+      };
     };
     let shutdown: (() => void) | undefined;
     scene.game = {};
     scene.registry = { get: () => registry, events: bus };
     scene.scene = { start: vi.fn() };
-    scene.events = { once: (_e, f, c) => (shutdown = f.bind(c)) };
+    scene.events = { once: (_e, f, c) => (shutdown = f.bind(c)), off: () => undefined };
     scene.create(data);
     const root = body.children[0] as FakeEl;
     return { body, root, scene, shutdown: () => shutdown?.() };
@@ -276,7 +279,12 @@ describe('EndingScene', () => {
 });
 
 describe('EndingScene live reduced motion', () => {
-  const flush = () => new Promise((r) => setTimeout(r, 20));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    host.on = false;
+    host.mounted.length = 0;
+    bus.handlers.clear();
+  });
   it('holds the drift after a live change and drops the listener on shutdown', async () => {
     host.on = true;
     host.mounted.length = 0;
@@ -289,14 +297,17 @@ describe('EndingScene live reduced motion', () => {
       create(d?: unknown): void;
       game: unknown;
       registry: unknown;
-      events: { once: (e: string, f: () => void, c: unknown) => void };
+      events: {
+        once: (e: string, f: () => void, c: unknown) => void;
+        off: (e: string, f?: () => void, c?: unknown) => void;
+      };
     };
     let shutdown: (() => void) | undefined;
     scene.game = {};
     scene.registry = { get: () => undefined, events: bus };
-    scene.events = { once: (_e, f, c) => (shutdown = f.bind(c)) };
+    scene.events = { once: (_e, f, c) => (shutdown = f.bind(c)), off: () => undefined };
     scene.create({ ending: 'big-crunch' });
-    await flush();
+    await vi.waitFor(() => expect(host.mounted).toHaveLength(1), { timeout: 2000 });
     const stage = host.mounted[0] as InstanceType<typeof EndingBackdropStage>;
     expect(stage).toBeDefined();
     stage.update(0);
@@ -312,8 +323,6 @@ describe('EndingScene live reduced motion', () => {
     shutdown?.();
     expect(bus.handlers.get('changedata-reducedMotion')).toHaveLength(0);
     stage.dispose();
-    host.on = false;
-    vi.unstubAllGlobals();
   });
 });
 
