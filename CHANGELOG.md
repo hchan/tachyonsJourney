@@ -478,3 +478,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The dev ?minigame= link now also takes a full id such as ch02.kitchen or ch01.spin, so bonus mini-games can be tried on their own. (T-0660)
 - Mini-game reduced-motion and accessibility contract tests now use real ids, and a new test fails if any mapped scene lacks a case in either list. (T-0662)
 - The Explore hub docs now list the fourth button, the chapter recap quiz, and when it appears. (T-0667)
+- Added a pure helper that finds Word book terms inside a line of text (whole word, longest match, first occurrence only). (T-0664)
