@@ -4,6 +4,7 @@
  */
 import { bigBangCueById, isBigBangCueId } from '../../core/audio/bigbangCue';
 import { BIGBANG_CUE_GROUP, SOUND_CUE_EVENT, SOUND_CUE_STOP_EVENT } from '../../core/audio/cueEvents';
+import { isStringNoteId, stringNoteCue } from '../../core/audio/stringNotes';
 import { cueById, type CueId } from '../../core/audio/recipes';
 import type { SynthHost } from './SynthHost';
 
@@ -51,6 +52,13 @@ export function connectCueRouter({
     if (typeof id !== 'string') return;
     if (isBigBangCueId(id)) {
       synth.cue(bigBangCueById(id), { reduced: reduced(), group: BIGBANG_CUE_GROUP });
+      return;
+    }
+    if (isStringNoteId(id)) {
+      // StringNoteRecipe has the same layers/reducedLayers/caption shape; PlayableCue (SynthHost.ts)
+      // does not list it yet, so cast until that union is widened.
+      const recipe = stringNoteCue(Number(id.slice('string-note-'.length)));
+      synth.cue(recipe as unknown as Parameters<typeof synth.cue>[0], { reduced: reduced() });
       return;
     }
     if (!KNOWN_OUTCOMES.includes(id as CueId)) return;

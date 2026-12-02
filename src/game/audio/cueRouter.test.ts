@@ -37,6 +37,14 @@ function setup(reduced = false) {
 }
 
 describe('connectCueRouter', () => {
+  it('plays string-note cues and ignores unknown string-note ids', () => {
+    const t = setup(true);
+    t.events.emit(SOUND_CUE_EVENT, 'string-note-2');
+    expect(t.calls).toEqual([{ id: 'string-note-2', reduced: true }]);
+    t.events.emit(SOUND_CUE_EVENT, 'string-note-x');
+    expect(t.calls).toHaveLength(1);
+  });
+
   it('plays outcome cues with reduced motion from the registry', () => {
     const t = setup(true);
     t.events.emit(SOUND_CUE_EVENT, 'success');
