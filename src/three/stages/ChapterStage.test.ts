@@ -93,6 +93,53 @@ describe('ChapterStage cast orbs', () => {
   });
 });
 
+describe('ChapterStage cast orbs after dispose and under a model', () => {
+  const cast: ChapterArt = { backdrop: 'sky-a', props: [], cast: ['ingrid'] };
+
+  it('update after dispose poses no orb', () => {
+    const stage = new ChapterStage(THREE, cast);
+    let orb: THREE.Object3D | undefined;
+    stage.scene.traverse((o) => {
+      if (o.name === 'cast-ingrid') orb = o;
+    });
+    stage.update(0);
+    stage.update(700);
+    stage.dispose();
+    const y = orb!.position.y;
+    stage.update(1300);
+    expect(orb!.position.y).toBe(y);
+  });
+
+  it('a model loading over an orb, then dispose, frees the orb once', async () => {
+    let orbMat: THREE.Material | undefined;
+    const stageRef: { s?: ChapterStage } = {};
+    const source: GltfSource = {
+      async loadAsync(): Promise<GltfLike> {
+        stageRef.s!.scene.traverse((o) => {
+          if (o.name === 'cast-ingrid') orbMat = (o as THREE.Mesh).material as THREE.Material;
+        });
+        const scene = new THREE.Group();
+        scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()));
+        return { scene };
+      },
+    };
+    const stage = new ChapterStage(THREE, cast, {
+      catalog: { ingrid: { modelId: 'm' } },
+      resolveUrl: (id) => id,
+      source,
+    });
+    stageRef.s = stage;
+    expect(sharedCastGeometryRefs()).toBe(1);
+    await stage.loadArt();
+    expect(stage.slots[1]!.showingPlaceholder).toBe(false);
+    let disposed = 0;
+    orbMat!.addEventListener('dispose', () => disposed++);
+    stage.dispose();
+    expect(sharedCastGeometryRefs()).toBe(0);
+    expect(disposed).toBe(1);
+  });
+});
+
 describe('ChapterStage', () => {
   it('builds a slot per backdrop, prop and cast member', () => {
     const stage = new ChapterStage(THREE, art);
