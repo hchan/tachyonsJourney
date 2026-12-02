@@ -450,3 +450,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - `qa --debug` now saves the remote browser's targets, probe timing and a redacted log tail, so an unresponsive page can be diagnosed. (T-0608)
 - The GPU art-stack install results (versions, VRAM, licences, degraded parts) and the owner's style-bible and art-job-hours approvals are now in the docs. (T-0616)
 - Chapter recaps can now be shown as an accessible card listing what we learned, with each fact's tier in words. (T-0601)
+- Added a chapter recap quiz panel (not yet opened from any screen) that asks which finished chapter a fact came from and explains every answer kindly. (T-0604)
