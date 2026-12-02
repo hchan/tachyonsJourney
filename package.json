@@ -20,6 +20,7 @@
     "docs:planned": "node tools/ci/docs-planned.ts",
     "check:post-merge": "corepack pnpm typecheck && corepack pnpm lint && corepack pnpm test",
     "gate": "corepack pnpm typecheck && corepack pnpm lint && corepack pnpm docs:planned && corepack pnpm depcruise && corepack pnpm scan && corepack pnpm test && corepack pnpm build && corepack pnpm size",
+    "gate:remote": "node tools/ci/gate-remote.ts",
     "ci:check": "node tools/ci/check.ts",
     "ci:merge": "node tools/ci/merge.ts",
     "ci:land": "node tools/ci/land.ts",
