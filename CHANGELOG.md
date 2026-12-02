@@ -632,3 +632,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Explore hub opened from the title screen now offers the Friends you have met button. (T-0919)
 - The audience doc now says the Feedback panel is reachable from the Pause menu. (T-0922)
 - The docs-planned check now warns when a (planned) doc line cites a ticket id that has no ticket file and is not in git history. (T-0923)
+- Added tests that keep the body font stack's serif fallback, the font URL base handling and loadFonts's failure handling from regressing. (T-0925)
