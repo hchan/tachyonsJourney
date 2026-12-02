@@ -1,6 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 
 export interface StalePlanned {
   file: string;
@@ -11,6 +11,7 @@ export interface StalePlanned {
 /** Map ticket id to status from the front matter of every ticket file in a directory. */
 export function ticketStatuses(ticketsDir: string): Map<string, string> {
   const out = new Map<string, string>();
+  if (!existsSync(ticketsDir)) return out;
   for (const name of readdirSync(ticketsDir)) {
     if (!name.endsWith('.md')) continue;
     const head = readFileSync(join(ticketsDir, name), 'utf8').split('\n').slice(0, 30);
@@ -46,6 +47,7 @@ export function findStalePlanned(
   const effective = new Map(statuses);
   if (assumeDone !== undefined) effective.set(assumeDone, 'done');
   const found: StalePlanned[] = [];
+  if (!existsSync(docsDir)) return found;
   for (const file of mdFiles(docsDir)) {
     readFileSync(file, 'utf8')
       .split('\n')
@@ -59,8 +61,24 @@ export function findStalePlanned(
   return found;
 }
 
+/** Stale lines of a repo root (files relative to it); a missing docs/ or tickets/ is nothing stale. */
+export function staleInRoot(root: string, assumeDone?: string): StalePlanned[] {
+  return findStalePlanned(
+    join(root, 'docs'),
+    ticketStatuses(join(root, 'tickets')),
+    assumeDone,
+  ).map((s) => ({
+    ...s,
+    file: relative(root, s.file),
+  }));
+}
+
 if (import.meta.main) {
-  const root = join(import.meta.dirname, '..', '..');
+  const at = process.argv.indexOf('--root');
+  const root =
+    at >= 0 && process.argv[at + 1] !== undefined
+      ? (process.argv[at + 1] as string)
+      : join(import.meta.dirname, '..', '..');
   let branch = '';
   try {
     branch = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {

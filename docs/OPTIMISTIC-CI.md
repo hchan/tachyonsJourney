@@ -54,6 +54,10 @@ A diff touching any of these gets the full gate before merge:
 | 9 | A red that was already there is not blamed on the next merge |
 | 10 | The ticket stays open until `master` is green again |
 
+## Stale "(planned)" lines after a batch
+
+`check:post-merge` does not run `docs:planned` (only `gate` does). So after a green check, `ci:land` runs the same scan once against the landed tree (`tools/ci/docs-planned.ts`, which also takes `--root <dir>`). Each stale line prints as `docs-planned: <file>:<line> (planned) but T-NNNN is done`. The batch then exits 1 and `last-green` is not written. Nothing is reverted and the scan is not part of the bisected check: the stale line can come from a different ticket than the one marked done, so a bisect would blame the wrong merge. Fix the doc line and re-run the check. A repo with no `docs/` or `tickets/` folder counts as nothing stale.
+
 ## Numbers to watch
 
 | Number | Meaning | Action |

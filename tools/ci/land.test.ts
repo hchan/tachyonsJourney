@@ -205,4 +205,23 @@ describe('land', () => {
     assert.equal(land(d, 't1', 't2').code, 0);
     assert.equal(existsSync(join(d, '.git', 'ci', 'merge.lock')), false);
   });
+
+  it('a stale (planned) doc line makes the batch exit 1 without reverting or writing last-green', () => {
+    const d = fresh({});
+    commit(d, 'docs', { 'docs/x.md': 'Thing (planned) T-0002\n' });
+    const r = land(d, 't2');
+    assert.equal(r.code, 1);
+    assert.match(r.out, /docs-planned: docs\/x\.md:1 \(planned\) but T-0002 is done/);
+    assert.match(r.out, /check=0/);
+    assert.doesNotMatch(r.out, /reverted/);
+    assert.equal(existsSync(join(d, 'f2.txt')), true);
+    assert.equal(existsSync(join(d, '.git', 'ci', 'last-green')), false);
+  });
+
+  it('a repo with no docs folder still lands green', () => {
+    const d = fresh({});
+    const r = land(d, 't1');
+    assert.equal(r.code, 0);
+    assert.doesNotMatch(r.out, /docs-planned/);
+  });
 });
