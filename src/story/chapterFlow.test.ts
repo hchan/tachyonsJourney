@@ -5,19 +5,11 @@ import type { Chapter, MiniGameSpec } from './types';
 /** Chapters with real story: ch10 stays a placeholder until its story is approved. */
 const written = CHAPTERS.filter((c) => c.status !== 'placeholder');
 
-/**
- * These chapters may end on their game: the Director moves on to the next chapter
- * afterwards, so no story or facts step has to follow it. The list can shrink once the
- * closing story beats (T-0486, T-0487) land. The test passes before and after them.
- */
-const MAY_END_ON_GAME = new Set([
-  'ch01-she-said-yes',
-  'ch03-birth-of-gamma-ray',
-  'ch04-escape-into-the-vacuum',
-]);
+/** Chapters that may end on their game (none now: every chapter has a closing beat). */
+const MAY_END_ON_GAME = new Set<string>();
 
-/** Hints that lack retry wording today. Follow-up: T-new-ch01-game-hint removes this entry. */
-const KNOWN_FAILURES = new Set(['ch01.game']);
+/** Hints that lack retry wording today (none now). */
+const KNOWN_FAILURES = new Set<string>();
 
 const offersRetry = (hint: string): boolean => /try again/i.test(hint);
 

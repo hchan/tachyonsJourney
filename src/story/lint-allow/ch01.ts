@@ -2,6 +2,5 @@
 export const KNOWN: readonly string[] = [
   'caps:ch01.spin.2',
   'cozy:ch01.wake.4',
-  'hint:ch01.game',
   'star:ch01.spin.2',
 ];
