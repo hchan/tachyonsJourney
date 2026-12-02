@@ -115,7 +115,7 @@ export const ch09: Chapter = {
     tip: {
       id: 'ch09.tip.balance',
       title: 'Pull and push',
-      body: 'Dark matter pulls things together, like extra glue for galaxies. Dark energy pushes space apart. Scientists use careful measurements to work out how much of each there is.',
+      body: 'Dark matter adds extra gravity that pulls galaxies together. Dark energy pushes space apart. Scientists use careful measurements to work out how much of each there is.',
       tag: 'established',
     },
   },

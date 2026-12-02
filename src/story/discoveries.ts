@@ -112,9 +112,10 @@ export const DISCOVERIES: readonly Discovery[] = [
     year: 1956,
     who: 'Clair Patterson',
     clue: 'He measured lead in a meteorite that fell to Earth, a left-over lump from when the planets formed.',
-    learned: 'Earth and the other planets are about 4.5 billion years old. This number is rounded.',
+    learned:
+      'Earth is about 4.5 billion years old. The Sun and planets formed together, close to the same time. These numbers are rounded.',
     tag: 'established',
-    factIds: ['ch07.fact.earth'],
+    factIds: ['ch07.fact.sun'],
     chapterIds: ['ch07-a-planet-called-earth'],
   },
   {
@@ -134,7 +135,7 @@ export const DISCOVERIES: readonly Discovery[] = [
     who: 'Luis and Walter Alvarez and their team',
     clue: 'They found a thin layer of clay, 66 million years old, rich in iridium. Iridium is rare in Earth rock but common in space rocks.',
     learned:
-      'A huge space rock probably hit Earth about 66 million years ago. That fits the time the dinosaurs, except birds, died out.',
+      'A huge space rock hit Earth about 66 million years ago. It helped end the dinosaurs, except for the birds.',
     tag: 'established',
     factIds: ['ch08.fact.extinctions'],
     chapterIds: ['ch08-dinosaurs-to-mammals'],
