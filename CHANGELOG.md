@@ -651,3 +651,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In fusion round 2 the joined pair now looks like heavy hydrogen (a two-dot core) meeting one new hydrogen. (T-0943)
 - The end-of-chapter recap card now says which date on the cosmic calendar the chapter happened. (T-0928)
 - Holding Enter or Space in a dialogue box no longer skips through many lines; one press advances one line. (T-0948)
+- Winning the dodge game now shows the same gentle sparkle as the other mini-games, and it is calmer with reduced motion. (T-0935)

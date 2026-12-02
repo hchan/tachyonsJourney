@@ -3,9 +3,11 @@ import { PLAYER_RADIUS, RANGE_RADIUS, leaderPos } from '../../../core/dodge';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
+vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { DodgeGame } = await import('./DodgeGame');
+const { winSparkle } = await import('../winSparkle');
 
 const spec: MiniGameSpec = {
   id: 'ch01.game',
@@ -255,5 +257,22 @@ describe('DodgeGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => {
     const normal = frame(() => undefined);
     expect(halo(slowed).length).toBe(1);
     expect(halo(normal).length).toBe(0);
+  });
+});
+
+describe('DodgeGame win sparkle', () => {
+  it.each([false, true])('sparkles at the player on a win, reducedMotion %s', (reducedMotion) => {
+    vi.mocked(winSparkle).mockClear();
+    h = createSceneHarness(DodgeGame, { init: { ...init, reducedMotion } as MiniGameInit });
+    h.create();
+    type W = { state: object; player: { x: number; y: number }; cfg: { winMs: number } };
+    const s = h.scene as unknown as W;
+    s.state = { ...s.state, progressMs: s.cfg.winMs };
+    h.update(16);
+    expect(winSparkle).toHaveBeenCalledTimes(1);
+    expect(winSparkle).toHaveBeenCalledWith(h.scene, s.player.x, s.player.y, reducedMotion);
+    h.update(16);
+    expect(winSparkle).toHaveBeenCalledTimes(1);
+    h.shutdown();
   });
 });
