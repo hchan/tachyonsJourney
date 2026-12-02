@@ -398,3 +398,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The star barcode and fossil layers games now put keyboard focus on a control when they open, and all twelve mini-games are covered by the accessibility contract test. (T-0485)
 - The spin game no longer shows its tip twice; the tip now appears once, beside the hint after a miss. (T-0517)
 - The glossary now says stars join hydrogen atoms by fusion to make light and heat, and that evolution favours living things that suit their surroundings. (T-0529)
+- Docs no longer mark finished work (credits screen, read-aloud field, CI hygiene files, ending choice, wormhole) as planned. (T-0518)

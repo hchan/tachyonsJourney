@@ -1,6 +1,6 @@
 # Optimistic CI
 
-Scope: the merge-first, gate-later flow for a sole developer. Source: owner preference, 2026-11-30, and [CLAUDE.md](../CLAUDE.md). Status: the guard hooks, settings and the T-0007 scripts (`tools/ci`, `.githooks/pre-push`) exist. The CI workflow (`.github/workflows/ci.yml`, T-0009) exists; the manual Pages deploy workflow (`.github/workflows/pages.yml`, T-0010) exists; T-0011 stays `(planned)`.
+Scope: the merge-first, gate-later flow for a sole developer. Source: owner preference, 2026-11-30, and [CLAUDE.md](../CLAUDE.md). Status: the guard hooks, settings and the T-0007 scripts (`tools/ci`, `.githooks/pre-push`) exist. The CI workflow (`.github/workflows/ci.yml`, T-0009) exists; the manual Pages deploy workflow (`.github/workflows/pages.yml`, T-0010) exists; the GitHub hygiene files (`.github/dependabot.yml`, `.github/pull_request_template.md`, `.github/workflows/docs-links.yml`, T-0011) exist.
 
 ## Idea
 
@@ -37,7 +37,7 @@ A diff touching any of these gets the full gate before merge:
 | `check:post-merge`, `gate` | exists |
 | `tools/ci` (check, merge, push-gate, risk), `.githooks/pre-push` | exists. Exit codes: 0 ok, 1 red, 2 precondition or conflict, 3 conflict markers, 4 deletes tests, 5 lock busy, 7 new red (auto-reverted), 9 frozen or already red |
 | GitHub Actions gate (`ci.yml`) | exists, T-0009 |
-| Pages deploy (`pages.yml`, manual) | exists, T-0010. Owner step: switch Settings > Pages > Source from the old `gh-pages` branch to GitHub Actions (the old branch stays as an archive). Later work: T-0011 `(planned)` |
+| Pages deploy (`pages.yml`, manual) | exists, T-0010. Owner step: switch Settings > Pages > Source from the old `gh-pages` branch to GitHub Actions (the old branch stays as an archive). GitHub hygiene files also exist (T-0011) |
 
 ## Ten solo rules for a red master
 

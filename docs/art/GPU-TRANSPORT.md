@@ -1,6 +1,8 @@
 # GPU transport (direct, over ssh)
 
-Scope: the code in `tools/gpu/` that sends one job to the owner's GPU PC and brings the results back. Source: `tools/gpu/*.ts` as of T-0160 to T-0163. This page describes what exists; anything else is marked `(planned)`. The art pipeline that uses it is in [GPU-ART.md](GPU-ART.md).
+Scope: the code in `tools/gpu/` that sends one job to the owner's GPU PC and brings the results back. Source: `tools/gpu/*.ts` as of T-0160 to T-0163. This page describes what exists.
+Anything else is marked `(planned)`.
+The art pipeline that uses it is in [GPU-ART.md](GPU-ART.md).
 
 No real host, IP, user name, key path or token appears in this repo, in this page, in a job spec or in any output. Examples use placeholders such as `<gpu-host-alias>`.
 
@@ -200,5 +202,5 @@ Create the gitignored `local.json` file in `tools/gpu` as in section 2, with mod
 - `package.json` script aliases for the three verbs `(planned)`.
 - GPU stage scripts that a job runs, such as concept and cutout (`tools/gpu/<stage>.py`, T-0117 and T-0118) `(planned)`.
 - A job-spec builder for art stages with model revisions and seeds (T-0116) `(planned)`. Today the caller writes the spec JSON by hand.
-- Provenance manifests and the budget checks (T-0113, T-0114) `(planned)`.
+- Provenance manifests and the budget check exist on the Mac side (`tools/ci/art-provenance.ts`, `tools/ci/glb-budget.ts`; T-0114, T-0165); the transport does not yet attach manifests to a job.
 - Any use of a job server run by another project. The transport talks to the PC directly and uses `pueue` on the PC for its lane.

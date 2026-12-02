@@ -1,6 +1,7 @@
 # Mini-game plan
 
-Scope: which scene plays each chapter's mini-game, which ticket builds it, how it is wired, and the build order. Source: chapter data in `src/story/chapters/`, [CHAPTERS.md](CHAPTERS.md), tickets T-0046..T-0054 and T-0082..T-0089. Status: every chapter except ch10 is wired to its own scene in `src/game/scenes/minigameMap.ts` (`MINIGAME_SCENES`), and `src/game/scenes/lazyScenes.ts` loads each scene class on first use; chapters without a wired scene (ch10) run `PlaceholderMiniGame`, so the whole 1-12 path is already playable (the walkthrough test checks this). Items marked `(planned)` do not exist yet.
+Scope: which scene plays each chapter's mini-game, which ticket builds it, how it is wired, and the build order. Source: chapter data in `src/story/chapters/`, [CHAPTERS.md](CHAPTERS.md), tickets T-0046..T-0054 and T-0082..T-0089. Status: every chapter except ch10 is wired to its own scene in `src/game/scenes/minigameMap.ts` (`MINIGAME_SCENES`), and `src/game/scenes/lazyScenes.ts` loads each scene class on first use; chapters without a wired scene (ch10) run `PlaceholderMiniGame`, so the whole 1-12 path is already playable (the walkthrough test checks this).
+Items marked `(planned)` do not exist yet.
 
 ## Chapter table
 
@@ -14,10 +15,10 @@ Scope: which scene plays each chapter's mini-game, which ticket builds it, how i
 | `ch06-circle-of-life` | `ch06.game` | timing-ring | `minigame-timing` | T-0048 | built, wired |
 | `ch07-a-planet-called-earth` | `ch07.game` | zone-hold | `minigame-zone` | push mode in the zone scene (T-0084 dropped, built with T-0049) | built, wired |
 | `ch08-dinosaurs-to-mammals` | `ch08.game` | platformer | `minigame-platformer` | T-0085 (sideways config on T-0050) | built, wired |
-| `ch09-smartest-man` | `ch09.game` | ratio-mixer | `minigame-ratio` | T-0052 (T-0089, the target decision, is still a draft) | built, wired |
+| `ch09-smartest-man` | `ch09.game` | ratio-mixer | `minigame-ratio` | T-0052 (T-0089 settled the target) | built, wired |
 | `ch10-the-runaway-galaxies` | `ch10.game` | placeholder | `minigame-placeholder` | T-0087 (Redshift Ruler, blocked on T-0040) `(planned)` | placeholder |
 | `ch11-war-within-the-universe` | `ch11.game` | dodge | `minigame-dodge` | receding-star config in the dodge scene (T-0083 dropped, built with T-0047) | built, wired |
-| `ch12-you-found-me` | `ch12.game` | follow-string | `minigame-string` | T-0086 (2D v0); T-0053 (3D + wormhole) is a draft `(planned)` | built (2D), wired |
+| `ch12-you-found-me` | `ch12.game` | follow-string | `minigame-string` | T-0086 (2D v0); T-0053 (wormhole set-piece) | built, wired |
 | bonus (no chapter) | none | none | - | T-0054 (draft) `(planned)` | not built, not wired |
 
 ## Wiring
@@ -49,7 +50,7 @@ Every game reports a miss through `MiniGameScene.missed()`. It shows the shared 
 
 Built and wired: ch01 to ch09, ch11 and ch12 (T-0047 to T-0052, T-0082, T-0085, T-0086; T-0083 and T-0084 were dropped and their configs built inside the dodge and zone scenes).
 
-- ch09: the mixer is built (T-0052). The scene and the chapter data both use 2 : 5. T-0089 (settle the target) is still a draft ticket, so the owner has not formally signed the target off.
-- ch12: the 2D follow-the-string game is built (T-0086). The 3D string and wormhole (T-0053, size L, draft) is `(planned)`.
+- ch09: the mixer is built (T-0052). The scene and the chapter data both use 2 : 5. T-0089 settled the target.
+- ch12: the 2D follow-the-string game is built (T-0086). The wormhole set-piece (T-0053) is built.
 - ch10: placeholder until the chapter is written (T-0040, draft) and T-0087 is built `(planned)`.
 - Bonus Use the Force (T-0054, draft) is `(planned)`.

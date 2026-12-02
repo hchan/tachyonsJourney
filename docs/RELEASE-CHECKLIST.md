@@ -87,7 +87,8 @@ On 2026-12-01 the owner delegated these questions ("you decide"). D4, D7, D9 and
 
 `public/assets/LICENSES.md`: T-0092, then T-0095, then T-0059. `package.json` and the
 lockfile: T-0093, then T-0094. `src/main.ts`: T-0096, then T-0098.
-`tests/e2e/playwright.config.ts` (planned): T-0093, then T-0096. T-0056 must drop
+`tests/e2e/playwright.config.ts` `(planned)`: T-0093, then T-0096.
+The browser matrix ticket (T-0056, done) dropped
 `tools/ci/size-check.ts` from its `files:` (T-0094 owns it).
 
 ## Related
