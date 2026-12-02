@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 import type { FakeNode } from '../testing/sceneHarness';
 
+vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 
 const { createSceneHarness, FakeEmitter } = await import('../testing/sceneHarness');
+const { winSparkle } = await import('../winSparkle');
 const { FossilLayersGame } = await import('./FossilLayersGame');
 const { FOSSILS, GENTLE_FOSSIL_COUNT, FULL_FOSSIL_COUNT, dealFossils } =
   await import('../../../core/fossilLayers');
@@ -83,6 +85,15 @@ const status = (): string =>
   (h!.scene as unknown as { status: { textContent: string } }).status.textContent;
 
 describe('FossilLayersGame', () => {
+  it.each([false, true])('win sparkles once (reduced motion %s)', (reducedMotion) => {
+    vi.mocked(winSparkle).mockClear();
+    start(mk({ reducedMotion }));
+    solve();
+    runTimers();
+    expect(winSparkle).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(winSparkle).mock.calls[0]![3]).toBe(reducedMotion);
+  });
+
   it('shows a card with a name for every fossil and one layer button per fossil', () => {
     start();
     for (const f of dealFossils(4, 'full')) expect(card(f.name)).toBeDefined();

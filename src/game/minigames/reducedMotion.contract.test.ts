@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit, MiniGameSpec } from '../../story/types';
 
 vi.mock('phaser', async () => (await import('./testing/sceneHarness')).phaserMock());
+// winSparkle has its own reduced-motion tests, and the harness has no textures.
+vi.mock('./winSparkle', () => ({ winSparkle: vi.fn() }));
 
 const { createSceneHarness, FakeEmitter } = await import('./testing/sceneHarness');
 const { MiniGameScene } = await import('./MiniGameScene');

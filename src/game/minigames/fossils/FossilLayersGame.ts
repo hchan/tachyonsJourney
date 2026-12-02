@@ -10,6 +10,7 @@ import {
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { tagLabel } from '../../ui/FactCardView';
 import { MiniGameScene } from '../MiniGameScene';
+import { winSparkle } from '../winSparkle';
 
 export const FOSSIL_SCENE_KEY = 'minigame-fossils';
 
@@ -263,6 +264,7 @@ export class FossilLayersGame extends MiniGameScene {
       this.factEl.hidden = false;
     }
     this.draw();
+    winSparkle(this, CX, TOP + (this.stack.length * LAYER_H) / 2, !!this.miniInit.reducedMotion);
     this.win();
   }
 
