@@ -191,17 +191,19 @@ describe('buildAttemptPanel', () => {
       onSkip: vi.fn(),
       onEasier: vi.fn(),
     });
-    const line = els.find((e) => e.textContent === 'Want a gentler go? Try it easier.');
+    const line = els.find((e) => e.textContent === "Want a gentler go? Press 'Try it easier'.");
     expect(line).toBeDefined();
     expect(line?.textContent).not.toMatch(/fail|lose|wrong|bad|game over/i);
     panel.update(1, false);
     expect(line?.hidden).toBe(true);
-    expect(focused).toEqual([]);
+    expect(panel.focusTarget()).toBe(panel.retry);
     panel.update(2, false);
     expect(line?.hidden).toBe(false);
-    expect(focused).toEqual(['Try it easier']);
+    expect(panel.focusTarget()).toBe(panel.easier);
+    panel.update(0, false);
     panel.update(3, false);
-    expect(focused).toEqual(['Try it easier']);
+    expect(panel.focusTarget()).toBe(panel.retry);
+    expect(focused).toEqual([]);
     panel.setGentle(true);
     panel.update(3, false);
     expect(line?.hidden).toBe(true);

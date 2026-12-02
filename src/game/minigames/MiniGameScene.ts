@@ -186,7 +186,8 @@ export abstract class MiniGameScene extends Phaser.Scene {
       this.mountOverlay(this.panel.root);
     }
     this.panel.update(this.flow.failedAttempts, this.flow.finished);
-    this.panel.retry.focus();
+    const target = this.panel.focusTarget();
+    if (typeof target.focus === 'function') target.focus();
   }
 
   protected retry(): void {

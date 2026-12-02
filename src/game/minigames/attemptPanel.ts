@@ -38,6 +38,8 @@ export interface AttemptPanel {
   setGentle(gentle: boolean): void;
   /** Shows or hides the parts for the current attempt count. */
   update(failedAttempts: number, finished: boolean): void;
+  /** The button to focus after a miss: Try it easier the first time the nudge shows, else Retry. */
+  focusTarget(): HTMLButtonElement;
 }
 
 /** Builds the kind panel as DOM text (screen readers, zoom). Neutral colours, gentle words. */
@@ -70,6 +72,7 @@ export function buildAttemptPanel(
   easier.style.cssText = 'font:inherit;padding:8px 20px;pointer-events:auto;';
   easier.addEventListener('click', handlers.onEasier);
   let gentle = false;
+  let nudgeFocused = false;
   // The spec's tip (if any) sits beside the hint, as plain DOM text with its tag label. It is a
   // child of root, so it goes when the panel goes; it adds no live region of its own.
   let tipEl: HTMLElement | null = null;
@@ -91,7 +94,7 @@ export function buildAttemptPanel(
   // From the second miss, one gentle line points at the easier button (hidden once gentle).
   const nudge = doc.createElement('p');
   nudge.setAttribute('data-attempt-nudge', '');
-  nudge.textContent = 'Want a gentler go? Try it easier.';
+  nudge.textContent = "Want a gentler go? Press 'Try it easier'.";
   nudge.hidden = true;
   for (const el of [kind, hint, ...(tipEl ? [tipEl] : []), nudge, retry, easier, skip])
     root.appendChild(el);
@@ -117,10 +120,15 @@ export function buildAttemptPanel(
       skip.hidden = !s.showSkip;
       easier.hidden = gentle || !s.showEasier;
       const showNudge = !gentle && !finished && failedAttempts >= 2;
-      const wasHidden = nudge.hidden;
       nudge.hidden = !showNudge;
-      // Focus moves once, when the line first appears, not on every update.
-      if (showNudge && wasHidden && typeof easier.focus === 'function') easier.focus();
+    },
+    focusTarget() {
+      // Easier gets focus once per run, when the nudge first shows; never reset by retry.
+      if (!nudge.hidden && !nudgeFocused) {
+        nudgeFocused = true;
+        return easier;
+      }
+      return retry;
     },
   };
 }
