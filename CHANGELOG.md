@@ -591,3 +591,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The developer docs now describe chapter 10 as a draft with the Redshift Ruler game, its bonus, and its science sources. (T-0821)
 - The feedback export code now names each chapter by its position in the chapter list, so no two chapters can share a tag. (T-0833)
 - Ingrid the Infrared now has a name label and a warm amber orb look with a slow glow, and appears in chapter 10. (T-0817)
+- Art docs now say the job-spec builder and the PC stage scripts exist but have not run on the PC. (T-0836)
