@@ -77,3 +77,32 @@ describe('trackMissingAssets', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('PreloadScene shutdown', () => {
+  it('removes the progress and error listeners and destroys the bar', async () => {
+    const { PreloadScene } = await import('./PreloadScene');
+    const handlers: Record<string, (() => void)[]> = {};
+    const off = vi.fn();
+    const destroy = vi.fn();
+    const bar = { lineStyle: () => ({ strokeRect: vi.fn() }), destroy };
+    const scene = new PreloadScene() as unknown as Record<string, unknown>;
+    scene.load = {
+      on: vi.fn(),
+      off,
+      setPath: vi.fn(),
+      image: vi.fn(),
+      spritesheet: vi.fn(),
+      audio: vi.fn(),
+    };
+    scene.add = { graphics: () => bar };
+    scene.events = {
+      once: (e: string, fn: () => void) => (handlers[e] ??= []).push(fn),
+    };
+    (scene as unknown as { preload(): void }).preload();
+    for (const fn of handlers.shutdown ?? []) fn();
+    const offEvents = off.mock.calls.map((c) => c[0]);
+    expect(offEvents).toContain('progress');
+    expect(offEvents).toContain('loaderror');
+    expect(destroy).toHaveBeenCalledOnce();
+  });
+});
