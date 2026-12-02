@@ -101,6 +101,33 @@ describe('Director', () => {
     expect((data as StepSceneData).chapter.id).toBe(CHAPTERS[0]!.id);
   });
 
+  it('currentMission is the mini-game mission, and null on story beats, endings and the title', () => {
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, memoryStorage());
+    director.begin();
+    expect(director.currentMission()).toBeNull();
+    for (let i = 0; i < 50 && runner.last().key !== SceneKey.MiniGame; i++) finish(runner);
+    const d = runner.last().data as DirectorMiniGameData;
+    expect(runner.last().key).toBe(SceneKey.MiniGame);
+    expect(d.init.spec.mission.length).toBeGreaterThan(0);
+    expect(director.currentMission()).toBe(d.init.spec.mission);
+    finish(runner);
+    expect(director.currentMission()).toBeNull();
+    for (let i = 0; i < 80 && runner.last().key !== SceneKey.MiniGame; i++) finish(runner);
+    expect(director.currentMission()).not.toBeNull();
+    director.exitToTitle();
+    expect(director.currentMission()).toBeNull();
+  });
+
+  it('currentMission is null once the ending shows', () => {
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, memoryStorage());
+    director.begin();
+    for (let i = 0; i < 2000 && runner.last().key !== SceneKey.Ending; i++) finish(runner);
+    expect(runner.last().key).toBe(SceneKey.Ending);
+    expect(director.currentMission()).toBeNull();
+  });
+
   it('begin with no chapters goes to the ending', () => {
     const runner = fakeRunner();
     new Director([], runner, memoryStorage()).begin();

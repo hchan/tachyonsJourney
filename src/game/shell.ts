@@ -40,6 +40,8 @@ export interface ShellDirector {
   pause(): void;
   resume(): void;
   exitToTitle(): void;
+  /** Mission text of the running mini-game, or null elsewhere. */
+  currentMission(): string | null;
 }
 
 export interface ShellOptions {
@@ -113,6 +115,7 @@ export function createShell({ doc, win, game, director, uiRoot }: ShellOptions):
         stepIndex: director.state.stepIndex ?? 0,
       }),
     },
+    getMission: () => director.currentMission(),
     onPause: () => director.pause(),
     onResume: () => {
       closePanel();

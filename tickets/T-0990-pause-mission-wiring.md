@@ -9,7 +9,7 @@ priority: high
 size: S
 model: sonnet
 depends: [T-0982]
-files: [src/game/shell.ts, src/game/shell.test.ts, src/game/Director.ts]
+files: [src/game/shell.ts, src/game/shell.test.ts, src/game/Director.ts, src/game/Director.test.ts]
 ---
 ## Goal
 Re-files T-0987 (left as draft on master) as ready; main-session decision 2026-12-02. `PauseMenu` takes `getMission?: () => string | null` (T-0982). Add to the Director (shared file; this is the only ticket on it) a read-only `currentMission(): string | null` returning the active mini-game's `MiniGameSpec.mission`, or null outside a mini-game, and pass `getMission: () => director.currentMission()` in `shell.ts`.

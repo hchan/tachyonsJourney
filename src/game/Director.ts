@@ -110,6 +110,8 @@ export class Director {
   private running: SceneKey | null = null;
   private token = 0;
   private isPaused = false;
+  /** Mission text of the mini-game now running; null on any other step. */
+  private activeMission: string | null = null;
   /** Set while replaying a finished chapter; progress fields of the save are then left alone. */
   private replay: Chapter | null = null;
   private readonly settingsListeners = new Set<(s: Settings) => void>();
@@ -135,6 +137,11 @@ export class Director {
   /** True while the running scene is paused. */
   get paused(): boolean {
     return this.isPaused;
+  }
+
+  /** The running mini-game's mission text, or null outside a mini-game. Read-only. */
+  currentMission(): string | null {
+    return this.activeMission;
   }
 
   /** Resumes from the save, or starts fresh when there is none. */
@@ -222,6 +229,7 @@ export class Director {
     this.isPaused = false;
     if (this.running !== null) this.runner.stop(this.running);
     this.running = null;
+    this.activeMission = null;
     this.announced = null;
     this.runner.start(SceneKey.Title, data);
     this.emitFlow({ kind: 'title' });
@@ -347,6 +355,7 @@ export class Director {
     if (progress.kind === 'ending') {
       this.token += 1;
       this.isPaused = false;
+      this.activeMission = null;
       if (this.running !== null) this.runner.stop(this.running);
       this.running = SceneKey.Ending;
       const data: EndingSceneData = { ending: progress.ending };
@@ -381,6 +390,7 @@ export class Director {
     this.token += 1;
     const token = this.token;
     this.isPaused = false;
+    this.activeMission = null;
     if (this.running !== null) this.runner.stop(this.running);
     if (this.announced !== chapter.id) {
       this.announced = chapter.id;
@@ -403,6 +413,7 @@ export class Director {
           if (token === this.token) done(result);
         },
       };
+      this.activeMission = data.init.spec.mission;
       this.running = key;
       this.runner.start(key, data);
       return;
