@@ -14,7 +14,10 @@ before(() => {
   mkdirSync(join(tmp, 'docs', 'sub'), { recursive: true });
   writeFileSync(join(tmp, 'tickets', 'T-0001-a.md'), '---\nid: T-0001\nstatus: done\n---\n');
   writeFileSync(join(tmp, 'tickets', 'T-0002-b.md'), '---\nid: T-0002\nstatus: draft\n---\n');
-  writeFileSync(join(tmp, 'docs', 'ok.md'), 'x\nThing T-0002 (planned)\nT-0001 is done, no marker\n');
+  writeFileSync(
+    join(tmp, 'docs', 'ok.md'),
+    'x\nThing T-0002 (planned)\nT-0001 is done, no marker\n',
+  );
   writeFileSync(join(tmp, 'docs', 'sub', 'bad.md'), 'x\ny\nThing T-0001 (planned)\n');
 });
 after(() => rmSync(tmp, { recursive: true, force: true }));
@@ -31,5 +34,15 @@ describe('docs-planned', () => {
   it('passes a draft ticket', () => {
     const r = findStalePlanned(join(tmp, 'docs'), new Map([['T-0001', 'draft']]));
     assert.equal(r.length, 0);
+  });
+
+  it('flags a (planned) line when its ticket is assumed done', () => {
+    const docs = join(tmp, 'docs');
+    writeFileSync(join(docs, 'assume.md'), 'Thing (planned) (T-0118)\n');
+    const statuses = new Map([['T-0118', 'ready']]);
+    assert.equal(findStalePlanned(docs, statuses).filter((s) => s.id === 'T-0118').length, 0);
+    const r = findStalePlanned(docs, statuses, 'T-0118').filter((s) => s.id === 'T-0118');
+    assert.equal(r.length, 1);
+    assert.equal(statuses.get('T-0118'), 'ready');
   });
 });
