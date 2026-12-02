@@ -7,14 +7,18 @@ vi.mock('phaser', async () => (await import('./testing/sceneHarness')).phaserMoc
 const { createSceneHarness } = await import('./testing/sceneHarness');
 
 /**
- * Accessibility contract for the nine current mini-games (fixed list, not MINIGAME_SCENES;
- * the bonus games join after T-0455). After build(): exactly one aria-live="polite" region,
+ * Accessibility contract for the twelve mini-games (fixed list, not MINIGAME_SCENES). After build(): exactly one aria-live="polite" region,
  * every button has an accessible name, and a control holds focus.
  */
 
 type SceneClass = new () => object;
 
 const GAMES: readonly { id: string; miniGameId: string; load: () => Promise<SceneClass> }[] = [
+  {
+    id: 'barcode',
+    miniGameId: 'bonus.barcode',
+    load: async () => (await import('./barcode/StarBarcodeGame')).StarBarcodeGame,
+  },
   {
     id: 'colourpick',
     miniGameId: 'ch04.game',
@@ -26,9 +30,19 @@ const GAMES: readonly { id: string; miniGameId: string; load: () => Promise<Scen
     load: async () => (await import('./dodge/DodgeGame')).DodgeGame,
   },
   {
+    id: 'fossils',
+    miniGameId: 'bonus.fossils',
+    load: async () => (await import('./fossils/FossilLayersGame')).FossilLayersGame,
+  },
+  {
     id: 'fusion',
     miniGameId: 'ch02.game',
     load: async () => (await import('./fusion/FusionGame')).FusionGame,
+  },
+  {
+    id: 'kitchen',
+    miniGameId: 'bonus.kitchen',
+    load: async () => (await import('./kitchen/StarKitchenGame')).StarKitchenGame,
   },
   {
     id: 'platformer',
@@ -125,7 +139,7 @@ async function inspect(game: (typeof GAMES)[number]): Promise<Built> {
 }
 
 describe('every current mini-game is accessible after build()', () => {
-  it('lists the nine games', () => expect(GAMES.map((g) => g.id)).toHaveLength(9));
+  it('lists the twelve games', () => expect(GAMES.map((g) => g.id)).toHaveLength(12));
 
   for (const game of GAMES) {
     const known = KNOWN_FAILURES.get(game.id) ?? {};
