@@ -78,6 +78,17 @@ describe('StarBarcodeGame', () => {
     expect(priv().picked).toEqual([]);
   });
 
+  it('a held number key or Enter (repeat events) acts once', () => {
+    start();
+    emit('keydown-ONE');
+    priv().input.keyboard.emit('keydown-ONE', { repeat: true });
+    expect(priv().picked).toEqual(['hydrogen']);
+    const check = vi.spyOn(h!.scene as unknown as { check(): void }, 'check');
+    priv().input.keyboard.emit('keydown-ENTER', { repeat: false });
+    priv().input.keyboard.emit('keydown-ENTER', { repeat: true });
+    expect(check).toHaveBeenCalledTimes(1);
+  });
+
   it('buttons toggle with aria-pressed and a Check button wins', () => {
     start();
     expect(ELEMENT_IDS.every((e) => elementButton(e)?.attrs['aria-pressed'] === 'false')).toBe(

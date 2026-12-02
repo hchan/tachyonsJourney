@@ -657,3 +657,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Pressing Tab or Shift+Tab on a chapter opening card now keeps focus on its Continue button instead of leaving the dialog. (T-0947)
 - Fossil Layers now uses the ICS v2023/09 dates for the Early Permian end (273.01) and the Late Jurassic end (145.0), and names that chart edition. (T-0911)
 - The chapter 9 ratio mixer now has a second round: balance 4 dark matter to 10 dark energy, learning that a ratio stays the same when scaled. (T-0937)
+- Holding a number key or Enter in the Star barcode game no longer toggles or re-checks repeatedly. (T-0953)
