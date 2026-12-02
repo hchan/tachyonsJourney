@@ -17,18 +17,21 @@ Scope: the shared `MiniGameScene` contract and each mini-game as built in `src/g
 
 `MINIGAME_SCENES` in `src/game/scenes/minigameMap.ts` maps ids to scene keys; `src/game/scenes/lazyScenes.ts` loads each class on first use. Ch10 is not mapped and uses the placeholder.
 
-| Scene       | File                                              | Chapters   |
-| ----------- | ------------------------------------------------- | ---------- |
-| Fusion      | `src/game/minigames/fusion/FusionGame.ts`         | ch02       |
-| Dodge       | `src/game/minigames/dodge/DodgeGame.ts`           | ch01, ch11 |
-| Platformer  | `src/game/minigames/platformer/PlatformerGame.ts` | ch03, ch08 |
-| ColourPick  | `src/game/minigames/colourpick/ColourPickGame.ts` | ch04       |
-| Zone        | `src/game/minigames/zone/ZoneBandGame.ts`         | ch05, ch07 |
-| Timing      | `src/game/minigames/timing/TimingRingGame.ts`     | ch06       |
-| Ratio       | `src/game/minigames/ratio/RatioMixerGame.ts`      | ch09       |
-| String      | `src/game/minigames/string/StringGame.ts`         | ch12       |
-| SpinPair    | `src/game/minigames/spinpair/SpinPairGame.ts`     | ch01 (`ch01.spin`) |
-| Placeholder | `src/game/minigames/PlaceholderMiniGame.ts`       | ch10       |
+| Scene       | File                                              | Chapters                     |
+| ----------- | ------------------------------------------------- | ---------------------------- |
+| Fusion      | `src/game/minigames/fusion/FusionGame.ts`         | ch02                         |
+| Dodge       | `src/game/minigames/dodge/DodgeGame.ts`           | ch01, ch11                   |
+| Platformer  | `src/game/minigames/platformer/PlatformerGame.ts` | ch03, ch08                   |
+| ColourPick  | `src/game/minigames/colourpick/ColourPickGame.ts` | ch04                         |
+| Zone        | `src/game/minigames/zone/ZoneBandGame.ts`         | ch05, ch07                   |
+| Timing      | `src/game/minigames/timing/TimingRingGame.ts`     | ch06                         |
+| Ratio       | `src/game/minigames/ratio/RatioMixerGame.ts`      | ch09                         |
+| String      | `src/game/minigames/string/StringGame.ts`         | ch12                         |
+| SpinPair    | `src/game/minigames/spinpair/SpinPairGame.ts`     | ch01 (`ch01.spin`)           |
+| Kitchen     | `src/game/minigames/kitchen/StarKitchenGame.ts`   | ch02 (`ch02.kitchen`, bonus) |
+| Barcode     | `src/game/minigames/barcode/StarBarcodeGame.ts`   | ch04 (`ch04.barcode`, bonus) |
+| Fossils     | `src/game/minigames/fossils/FossilLayersGame.ts`  | ch08 (`ch08.fossils`, bonus) |
+| Placeholder | `src/game/minigames/PlaceholderMiniGame.ts`       | ch10                         |
 
 Each folder has a `*.test.ts` beside its scene. Pure rules live in `src/core`. Mission and how-to-play text come from the chapter data (`miniGame` in `src/story/chapters/`), not from the scene.
 
@@ -79,7 +82,21 @@ Shows the mission, "This game is coming soon." and a Continue button that report
 
 ## Bonus games
 
-Bonus games are meant to live in the Explore menu, each unlocked once its chapter is finished. `(planned)`: the menu and the unlock are not built; today every mini-game plays only inside its chapter.
+A bonus game is an extra game listed in its chapter's `extraMiniGames` (ch02, ch04 and ch08 each have one). Bonus games are meant to live in the Explore menu, each unlocked once its chapter is finished. `bonusGames()` in `src/core/bonusGames.ts` lists them in registry order with an `unlocked` flag (true once the chapter is completed); it skips placeholder chapters and any extra a chapter step already plays. All three are built, mapped in `MINIGAME_SCENES` and covered by the contract tests, but no chapter step reaches them yet. `(planned)`: the Explore bonus panel, `Director.playBonus` and the in-chapter placement (waiting on T-0456); today the only way to see one is the dev preview below.
+
+To preview one in a dev build (`corepack pnpm dev`), open the page with `?minigame=ch02.kitchen` (or `ch04.barcode`, `ch08.fossils`). A full id jumps straight to that game; `?minigame=ch02` still opens the chapter's own game. The jump is dev only (`devJump.ts`, under `import.meta.env.DEV`).
+
+### StarKitchen (ch02, `ch02.kitchen`)
+
+Cook heavier atoms: a 5x5 grid of DOM tiles, each with a letter and a shape so colour is never the only cue. Pick a tile, then a tile beside it, to fuse them. Pointer or touch: click or tap. Keyboard: arrow keys move the focus, `Enter` picks, `Escape` puts a tile back. A pair that does not fit gives a kind hint through `missed()`; enough helium-4 calls `win()`. Reduced motion: the soft fade on merged tiles is skipped (read each time).
+
+### StarBarcode (ch04, `ch04.barcode`)
+
+Read the starlight barcode. Phaser draws the star's dark lines in black and white; ruler numbers, row labels and buttons are DOM text. Each element has its own row with its name and key, so position and a label tell elements apart, and lines under 1.5 nm apart (sodium's doublet) are drawn as a pair with a gap. Pick the elements that make the lines with a click, a tap or keys `1` to `4`; `Enter` or the Check button checks. A wrong answer says where the unexplained lines sit and calls `missed()`; the right set calls `win()`. Reduced motion: the line fade is drawn at once, and it reacts live.
+
+### FossilLayers (ch08, `ch08.fossils`)
+
+Put the fossils in the right rock layers, oldest at the bottom. Fossil cards and layer buttons are DOM (`aria-label` "Fossil: name" and "Layer N of M"); each card shows its name, so the picture is a bonus. Pick a card, then its layer. Pointer or touch: click or tap. Keyboard: arrow keys move the focus, `Enter` chooses. Filling every layer judges the stack: a wrong stack gives a kind hint through `missed()`; a right one digs the layers open one by one, shows each age, then calls `win()`. Reduced motion: the dig is shown at once.
 
 ## Tests
 

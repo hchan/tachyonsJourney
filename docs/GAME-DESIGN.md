@@ -45,7 +45,7 @@ The contract is [adr/0004-minigame-contract.md](adr/0004-minigame-contract.md). 
 | Both `won` and `skipped` move the story on | `next()` in `src/core/progression.ts` |
 | Randomness comes from the seed, so a run repeats in tests | `src/core/rng.ts` |
 
-Which mini-games are built changes often: see `src/game/minigames/` and the kit tickets under T-0046. A per-game doc is `docs/MINIGAMES.md` (planned).
+Which mini-games are built changes often: see `src/game/minigames/` and the kit tickets under T-0046. A per-game doc is [MINIGAMES.md](MINIGAMES.md).
 
 ## Progression
 

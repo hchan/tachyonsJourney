@@ -67,7 +67,7 @@ Every `show()` bumps a token, so a late or repeated callback from an old scene i
 | A mini-game never calls the Director and never writes saves                              | Base class; review                                       |
 | Shutdown removes tracked DOM nodes, cleanups, timers and tweens                          | `MiniGameScene.onShutdown`                               |
 
-`MiniGameInit` (chapter id, spec, difficulty, reduced motion, seed) comes from `miniGameInit()` in `src/core/contracts.ts`. A per-game doc is [MINIGAMES.md](MINIGAMES.md) (planned).
+`MiniGameInit` (chapter id, spec, difficulty, reduced motion, seed) comes from `miniGameInit()` in `src/core/contracts.ts`. A per-game doc is [MINIGAMES.md](MINIGAMES.md).
 
 ## Saves
 

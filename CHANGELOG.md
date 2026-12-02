@@ -495,3 +495,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - qa --remote --debug now records why the browser page never answers (per-try reasons and a protocol sweep), and docs/qa/REMOTE-PROBE.md explains the GPU-process cause. (T-0652)
 - The docs index now links the remote QA probe failure guide (docs/qa/REMOTE-PROBE.md). (T-0731)
 - Three bonus-game science texts are more precise about atom centres, a star's outer layers and each kind of atom. (T-0730)
+- docs/MINIGAMES.md now describes the Star Kitchen, Starlight Barcode and Fossil Layers bonus games and how to preview them. (T-0661)
