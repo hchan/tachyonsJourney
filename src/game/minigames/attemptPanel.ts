@@ -88,7 +88,12 @@ export function buildAttemptPanel(
     label.textContent = tagLabel(spec.tip.tag);
     for (const el of [title, body, label]) tipEl.appendChild(el);
   }
-  for (const el of [kind, hint, ...(tipEl ? [tipEl] : []), retry, easier, skip])
+  // From the second miss, one gentle line points at the easier button (hidden once gentle).
+  const nudge = doc.createElement('p');
+  nudge.setAttribute('data-attempt-nudge', '');
+  nudge.textContent = 'Want a gentler go? Try it easier.';
+  nudge.hidden = true;
+  for (const el of [kind, hint, ...(tipEl ? [tipEl] : []), nudge, retry, easier, skip])
     root.appendChild(el);
 
   return {
@@ -98,7 +103,10 @@ export function buildAttemptPanel(
     easier,
     setGentle(value) {
       gentle = value;
-      if (gentle) easier.hidden = true;
+      if (gentle) {
+        easier.hidden = true;
+        nudge.hidden = true;
+      }
     },
     update(failedAttempts, finished) {
       const s = panelState(failedAttempts, finished);
@@ -108,6 +116,11 @@ export function buildAttemptPanel(
       retry.hidden = !s.showRetry;
       skip.hidden = !s.showSkip;
       easier.hidden = gentle || !s.showEasier;
+      const showNudge = !gentle && !finished && failedAttempts >= 2;
+      const wasHidden = nudge.hidden;
+      nudge.hidden = !showNudge;
+      // Focus moves once, when the line first appears, not on every update.
+      if (showNudge && wasHidden && typeof easier.focus === 'function') easier.focus();
     },
   };
 }

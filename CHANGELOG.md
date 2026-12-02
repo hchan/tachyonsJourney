@@ -403,3 +403,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Harry-and-Helen, Garry-platformer and colour-pick games now show tips about the Sun's fusion, its hot core and why our eyes love green. (T-0521)
 - The cosmic calendar now links the first stars event to chapter 2. (T-0523)
 - The 3D stage has a star-system backdrop: a glowing star with three slowly turning orbit bands, held still under reduced motion. (T-0524)
+- From the second miss, the attempt panel shows a gentle line pointing at the "Try it easier" button and moves focus to it. (T-0526)
