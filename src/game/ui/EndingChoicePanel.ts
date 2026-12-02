@@ -70,6 +70,7 @@ export class EndingChoicePanel {
       b.style.fontSize = uiFont(1.2);
       b.style.display = 'block';
       this.listen(b, 'click', () => this.pick(option));
+      this.listenNoRepeat(b);
       this.buttons.push(b);
       group.appendChild(b);
     }
@@ -93,6 +94,7 @@ export class EndingChoicePanel {
     this.next.style.fontSize = uiFont(1.2);
     this.next.style.display = 'none';
     this.listen(this.next, 'click', () => this.finish());
+    this.listenNoRepeat(this.next);
     root.appendChild(this.next);
 
     parent.appendChild(root);
@@ -110,6 +112,13 @@ export class EndingChoicePanel {
   ): void {
     target.addEventListener(type, fn as never);
     this.cleanups.push(() => target.removeEventListener(type, fn as never));
+  }
+
+  /** A held Enter or Space must not re-press a button (pick, then skip past Continue). */
+  private listenNoRepeat(target: HTMLButtonElement): void {
+    this.listen(target, 'keydown', (e: KeyboardEvent) => {
+      if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+    });
   }
 
   private pick(option: FateOption): void {

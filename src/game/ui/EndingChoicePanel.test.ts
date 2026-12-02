@@ -45,6 +45,16 @@ class FakeEl {
   removeEventListener(t: string, f: Fn): void {
     this.listeners.get(t)?.delete(f);
   }
+  key(key: string, repeat: boolean): boolean {
+    const e = {
+      key,
+      repeat,
+      defaultPrevented: false,
+      preventDefault: () => (e.defaultPrevented = true),
+    };
+    for (const f of [...(this.listeners.get('keydown') ?? [])]) f(e);
+    return e.defaultPrevented;
+  }
   click(): void {
     for (const f of [...(this.listeners.get('click') ?? [])]) f({});
   }
@@ -195,5 +205,21 @@ describe('EndingChoicePanel', () => {
     buttons[0]?.click();
     expect(onChoose).not.toHaveBeenCalled();
     expect(() => panel.destroy()).not.toThrow();
+  });
+
+  it('default-prevents a repeated Enter or Space on options and Continue, not a single press', () => {
+    const { buttons, panel } = setup();
+    const opt = buttons[0] as FakeEl;
+    const next = buttons.find((b) => b.textContent === ENDING_CHOICE_TEXT.next) as FakeEl;
+    opt.click();
+    for (const b of [opt, next]) {
+      expect(b.key('Enter', true)).toBe(true);
+      expect(b.key(' ', true)).toBe(true);
+      expect(b.key('Enter', false)).toBe(false);
+      expect(b.key('a', true)).toBe(false);
+    }
+    panel.destroy();
+    expect(opt.key('Enter', true)).toBe(false);
+    expect(next.key('Enter', true)).toBe(false);
   });
 });
