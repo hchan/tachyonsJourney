@@ -469,3 +469,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Explore hub now has a "Chapter recap quiz" button once two chapters are finished. (T-0624)
 - Restarting a mini-game scene in place no longer leaves old overlay elements or a resize listener behind. (T-0579)
 - The GPU art pipeline gains mesh, Blender cleanup and 8-angle sprite stage scripts, and the GPU docs describe the job folder layout. (T-0625)
+- Props in a chapter scene now show their own simple shape and colour (acorn, earth, cosmic string and more) instead of all being the same blue rock. (T-0632)

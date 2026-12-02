@@ -9,6 +9,7 @@ import type * as THREE from 'three';
 import type { ChapterArt } from '../../story/types';
 import { ThreeStage, type ThreeModule } from '../ThreeStage';
 import { ArtSlot, type ArtSlotOptions } from '../assets/ArtSlot';
+import { buildPropLook } from '../assets/propLooks';
 import { buildBackdrop, hashId } from './backdrops';
 import { REDUCED_MOTION_FACTOR } from './PlanetStage';
 
@@ -70,7 +71,7 @@ export class ChapterStage extends ThreeStage {
     props.forEach((prop, i) => {
       const jitter = (hashId(prop.slot) % 100) / 100;
       const x = (i - (props.length - 1) / 2) * 2.4;
-      add(prop.id, x, 0.6 + jitter, true, (t) => this.stand(t, 0.7, 0x88aaff));
+      add(prop.id, x, 0.6 + jitter, true, (t) => buildPropLook(t, prop.id, 0.7));
     });
     const cast = art?.cast ?? [];
     cast.forEach((id, i) => {
