@@ -200,7 +200,7 @@ export const ch12: Chapter = {
     family: 'follow-string',
     mission: 'Follow the string back to where it all began.',
     howToPlay:
-      'Follow the glowing string past every friend Tachyon met. Hold the up or down arrow, or touch and drag.',
+      'Follow the glowing string past every friend Tachyon met. Hold the up or down arrow key, or touch and drag.',
     hint: 'Stay close to the glow. You can slow down, and you can try again as often as you like.',
     tip: {
       id: 'ch12.tip.cosmic-string',
