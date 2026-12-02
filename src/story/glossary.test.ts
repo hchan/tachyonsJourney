@@ -112,3 +112,15 @@ describe('glossary chapters 5 to 8', () => {
     for (const g of GLOSSARY) expect(g.meaning, g.term).not.toMatch(banned);
   });
 });
+
+describe('glossary chapter 4 light words', () => {
+  it('lists Vacuum, Speed of light and Light-year for chapter 4, tagged established', () => {
+    for (const t of ['Vacuum', 'Speed of light', 'Light-year']) {
+      const g = GLOSSARY.find((x) => x.term === t);
+      expect(g, t).toBeDefined();
+      expect(g?.chapters).toEqual([4]);
+      expect(g?.tag).toBe('established');
+    }
+    expect(GLOSSARY.find((x) => x.term === 'Speed of light')?.meaning).toContain('300,000 km');
+  });
+});

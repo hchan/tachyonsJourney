@@ -248,6 +248,14 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     [8],
     'established',
   ),
+  e(
+    'Vacuum',
+    'A space with almost nothing in it. Outer space is almost, but not completely, empty.',
+    [4],
+    'established',
+  ),
+  e('Speed of light', 'How fast light travels: about 300,000 km every second.', [4], 'established'),
+  e('Light-year', 'A distance, not a time: how far light travels in one year.', [4], 'established'),
 ];
 
 /** A copy sorted A to Z by term. */
