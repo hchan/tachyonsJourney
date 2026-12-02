@@ -3,6 +3,7 @@
 export const FUSION_LINES = {
   firstJoin:
     'Fusion! Harry and Helen joined into heavy hydrogen and let out a burst of energy. A few more joins after this one make helium.',
+  won: "Fusion again! Harry and Helen's heavy hydrogen grabbed one more hydrogen and made light helium, with another burst of energy.",
   launchHarry: 'Launch Harry',
   launchHelen: 'Launch Helen',
   launchHeavyHydrogen: 'Launch heavy hydrogen',

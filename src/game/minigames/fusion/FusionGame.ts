@@ -95,8 +95,13 @@ export class FusionGame extends MiniGameScene {
 
     // Keyboard fallback: H for Harry, L for Helen.
     const keyboard = this.input.keyboard;
-    const onH = (): void => this.tap('harry');
-    const onL = (): void => this.tap('helen');
+    // Launch keys act once per press: a held key's repeats are ignored.
+    const onH = (e?: { repeat?: boolean }): void => {
+      if (!e?.repeat) this.tap('harry');
+    };
+    const onL = (e?: { repeat?: boolean }): void => {
+      if (!e?.repeat) this.tap('helen');
+    };
     keyboard?.on('keydown-H', onH);
     keyboard?.on('keydown-L', onL);
     this.onTeardown(() => {
@@ -154,9 +159,7 @@ export class FusionGame extends MiniGameScene {
       this.burst();
       this.actors.harry.setHidden(true);
       this.actors.helen.setHidden(true);
-      this.say(
-        "Fusion again! Harry and Helen's heavy hydrogen grabbed one more hydrogen and made light helium, with another burst of energy.",
-      );
+      this.say(FUSION_LINES.won);
       this.win();
       return;
     }

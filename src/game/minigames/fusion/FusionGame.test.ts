@@ -209,7 +209,8 @@ describe('FusionGame Try it easier', () => {
   it('widens the fuse window after the child chooses it', () => {
     start();
     attempt(0);
-    const st = (): { difficulty: string } => (h.scene as unknown as { state: { difficulty: string } }).state;
+    const st = (): { difficulty: string } =>
+      (h.scene as unknown as { state: { difficulty: string } }).state;
     expect(st().difficulty).toBe('normal');
     h.click(h.panelButton('Try it easier'));
     expect(st().difficulty).toBe('gentle');
@@ -254,8 +255,7 @@ describe('FusionGame reduced-motion listener across restart', () => {
 });
 
 describe('FusionGame on-screen launch buttons', () => {
-  const status = (): string =>
-    (h.scene as unknown as { state: { status: string } }).state.status;
+  const status = (): string => (h.scene as unknown as { state: { status: string } }).state.status;
 
   it('has Launch Harry and Launch Helen buttons that launch both atoms', () => {
     start();
@@ -318,5 +318,34 @@ describe('FusionGame launch buttons across restart and retry', () => {
     doc.activeElement = h.panelButton('Try again'); // focus moved to the attempt panel
     h.click(h.panelButton('Try again'));
     expect(doc.activeElement).toBe(h.panelButton('Launch Harry'));
+  });
+});
+
+describe('FusionGame held keys and win line', () => {
+  it('a held H or L (repeat) does not launch; a fresh press does', () => {
+    start();
+    const launches = (): Record<string, number | undefined> =>
+      (h.scene as unknown as { state: { launches: Record<string, number | undefined> } }).state
+        .launches;
+    const kb = (
+      h.scene as unknown as { input: { keyboard: { emit: (n: string, e: unknown) => void } } }
+    ).input.keyboard;
+    kb.emit('keydown-H', { repeat: true });
+    kb.emit('keydown-L', { repeat: true });
+    expect(launches().harry).toBeUndefined();
+    expect(launches().helen).toBeUndefined();
+    kb.emit('keydown-H', { repeat: false });
+    expect(launches().harry).toBeDefined();
+  });
+
+  it('the win text lives in FUSION_LINES, not the scene file', async () => {
+    const { FUSION_LINES } = await import('../../../story/miniGameLines');
+    const { readFileSync } = await import('node:fs');
+    start();
+    attempt(500);
+    attempt(500);
+    expect(message()).toBe(FUSION_LINES.won);
+    const src = readFileSync(new URL('./FusionGame.ts', import.meta.url), 'utf8');
+    expect(src).not.toContain('Fusion again!');
   });
 });
