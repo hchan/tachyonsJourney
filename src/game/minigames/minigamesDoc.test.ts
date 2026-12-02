@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const doc = readFileSync(new URL('../../../docs/MINIGAMES.md', import.meta.url), 'utf8');
@@ -17,5 +19,33 @@ describe('docs/MINIGAMES.md bonus section', () => {
   it('does not mark playBonus as planned', () => {
     const bad = doc.split('\n').filter((l) => l.includes('playBonus') && l.includes('(planned)'));
     expect(bad).toEqual([]);
+  });
+});
+
+describe('docs/ACCESSIBILITY.md win sparkle sentence', () => {
+  const a11y = readFileSync(new URL('../../../docs/ACCESSIBILITY.md', import.meta.url), 'utf8');
+  const line = a11y.split('\n').find((l) => l.includes('src/game/minigames/winSparkle.ts')) ?? '';
+  const here = fileURLToPath(new URL('.', import.meta.url));
+
+  const scenes = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) return e.name === 'testing' ? [] : scenes(p);
+      if (!e.name.endsWith('.ts') || e.name.endsWith('.test.ts') || e.name === 'winSparkle.ts')
+        return [];
+      return /from '(\.\.\/)*(\.\/)?winSparkle'/.test(readFileSync(p, 'utf8'))
+        ? [e.name.replace(/\.ts$/, '')]
+        : [];
+    });
+
+  it('names every scene that imports winSparkle', () => {
+    const found = scenes(here);
+    expect(found.length).toBeGreaterThan(10);
+    expect(line).not.toBe('');
+    expect(found.filter((n) => !line.includes(n))).toEqual([]);
+  });
+
+  it('says Fusion keeps its own burst', () => {
+    expect(line).toContain('Fusion keeps its own burst');
   });
 });

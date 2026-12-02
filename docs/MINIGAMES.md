@@ -59,7 +59,7 @@ Pick Garry, the green-light particle, from near wavelengths. Garry is also the o
 - Hold (ch05): keep a planet in the liquid-water band. Pointer: hold the "Toward star" or "Away from star" buttons. Keyboard (T-0399): `ArrowLeft` steers toward the star, `ArrowRight` away; a focused button also steers while `Enter` or `Space` is held.
 - Push (ch07): slingshot the planet into the band. Pointer: drag back and release, or the Weaker, Stronger and Shoot buttons. Keyboard (T-0399): `ArrowLeft`/`ArrowDown` weaker, `ArrowRight`/`ArrowUp` stronger (strength 1 to 15), `Enter` or `Space` shoots. A focused button keeps its own `Enter` and `Space`.
 
-Reaching the band calls `win()`; a failed attempt calls `missed()` once. Reduced motion is not read by this scene.
+Reaching the band calls `win()`; a failed attempt calls `missed()` once. Reduced motion: `ZoneBandGame` reacts live through `onReducedMotionChange`.
 
 ## Timing (ch06)
 
@@ -110,6 +110,7 @@ Put the fossils in the right rock layers, oldest at the bottom. Fossil cards and
 ## Tests
 
 - `allGames.contract.test.ts` runs every mapped scene, with and without reduced motion, through the contract: two misses show Skip, Skip reports `skipped` with `failedAttempts` 2, and shutdown leaves no key, pointer, window, scene-event or DOM leftovers. It also checks that the checker itself catches a deliberately broken scene.
+- `heldKey.contract.test.ts` enforces the held-key rule: confirm, fire and answer keys act once per press (a repeat from a held key is ignored); movement keys, including the platformer jump, may be held. Each allowed held key is listed per game in `ALLOWED_HELD` with a reason. `KNOWN_GAPS` lists any open held-key bug; it is empty today.
 - `MiniGameScene.test.ts`, `attemptPanel.test.ts` and `PlaceholderMiniGame.test.ts` cover the base, the panel and the placeholder.
 - `textScale.test.ts` guards fixed font sizes (above).
 - `testing/sceneHarness.ts` is the fake Phaser scene harness these tests use.
