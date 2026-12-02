@@ -5,7 +5,7 @@ export const ch04: Chapter = {
   id: 'ch04-escape-into-the-vacuum',
   title: 'The Escape into the Vacuum of the Universe',
   status: 'draft',
-  era: 'A younger star, billions of years after the first ones',
+  era: 'Light leaving a younger star, minutes from a planet',
   scienceTopics: ['Photon energy', 'Visible spectrum'],
   steps: [
     { kind: 'story', beatId: 'ch04.escape' },
