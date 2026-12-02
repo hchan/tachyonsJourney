@@ -13,7 +13,7 @@ Scope: characters, places and objects of Tachyon's Journey. Source: README.md qu
 | Garry the Gamma Ray / Green Light | Newborn from fusion, "just another kid" with a lot of energy; becomes green light; gives his energy to Donum's plants | ch03, ch04, ch05, ch06 | "Thanks, I didn't think it was going to be that tough!"; "Try to keep keep up if you can ;)"; "I'd love to see organic life". Adventurous, persistent, teasing; ends in a "transformation in a circle of life" | None. `(planned)` |
 | Molly the mammal | Small mammal; carries an acorn home, helped by Tachyon along the evolution to humans | ch08 | No spoken lines in README | No cast id yet. `(planned)` |
 | Einstein (Albert) | Scientist who theorised the universe was not static; his "greatest blunder" was correct | ch09 (mentioned in ch11) | No spoken lines; narrated | No cast id yet. `(planned)` |
-| Ingrid the Infrared | Announced in the README intro; first appears in the draft chapter 10 as the redshift companion (infrared light stretched from far away) | ch10 | Speaks in the draft ch10, awaiting owner review | Cast id `ingrid`; her 3D look is data in `src/three/cast/castLooks.ts`, drawing it is `(planned)` (T-0860) |
+| Ingrid the Infrared | Announced in the README intro; first appears in the draft chapter 10 as the redshift companion (infrared light stretched from far away) | ch10 | Speaks in the draft ch10, awaiting owner review | Cast id `ingrid`; her 3D look is data in `src/three/cast/castLooks.ts`, `ChapterStage` draws every cast member as a `CastOrb` with that look (a procedural look); final AI art is `(planned)` |
 
 ## Places and objects
 

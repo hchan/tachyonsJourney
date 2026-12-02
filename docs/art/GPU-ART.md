@@ -37,7 +37,7 @@ Route: P = procedural (code, no file), F = face sheet (AI concept, hand-cleaned 
 | Harry the Hydrogen                | ch02                              | P + F + M (bow tie) | Pale blue orb; bow tie may be a small mesh                                          |
 | Helen the Hydrogen                | ch02                              | P + F + M (veil)    | Pale blue orb; veil as a mesh or sprite                                             |
 | Garry the Gamma Ray / Green Light | ch03 to ch06                      | P + F               | Violet orb with a wave trail; green variant from ch04                               |
-| Ingrid the Infrared               | ch10 (story not approved, T-0040) | P + F               | Do not make until the owner approves ch10                                           |
+| Ingrid the Infrared               | ch10 (draft, owner approval pending) | P + F               | Make only after the owner approves ch10                                          |
 | Molly the mammal                  | ch08                              | M                   | Small early mammal, carries an acorn; walk and jump renders                         |
 | Acorn                             | ch08                              | M                   | First smoke-test asset (T-0119): simple, closed, low poly                           |
 | Acorn tree                        | ch08                              | M or S              | Large; may be a sprite only                                                         |
@@ -124,9 +124,9 @@ Every manifest pins each model by Hugging Face repo id and commit hash, so a lat
 
 ```
 Mac (agent or owner)                              PC (WSL2 Ubuntu, RTX 4060)
-  art-job.ts builds a job spec (no secrets)  -->  (art-job.ts is planned; today the spec is written by hand)
+  art-job.ts builds a job spec (no secrets)  -->  (`tools/ci/art-job.ts` exists, T-0491; not yet run on the PC)
   node tools/gpu/cli.ts run <spec.json>           pueue "gpu" group (or attached flock), one job at a time
-                                                  runs tools/gpu/<stage>.py in ~/tj-art/venv (planned)
+                                                  runs tools/gpu/stages/<stage>.py in ~/tj-art/venv (real PC run planned)
   fetch results to ~/.scratch/tj-art/<job-id>/ <-- outputs + stage record (models, revisions, seeds)
   owner approves -> public/assets + art/provenance + LICENSES row
 ```
@@ -204,8 +204,8 @@ To switch off: remove the `local.json` file in `tools/gpu` and the ssh alias, an
 | T-0114 | Provenance manifest check                                                                        | done (`tools/ci/art-provenance.ts`)    |
 | T-0115 | PC secrets scan                                                                                  | done (`tools/ci/pc-secrets.ts`)        |
 | T-0116 | Mac job-spec builder and submit wrapper (replaced by T-0491, `tools/ci/art-job.ts`)              | dropped                                |
-| T-0117 | GPU scripts: concept and cutout                                                                  | draft                                  |
-| T-0118 | GPU scripts: image to 3D, Blender cleanup and sprite bake                                        | draft                                  |
+| T-0117 | GPU scripts: concept and cutout                                                                  | done                                   |
+| T-0118 | GPU scripts: image to 3D, Blender cleanup and sprite bake                                        | done                                   |
 | T-0119 | Smoke job: the acorn as GLB and sprite, with provenance                                          | blocked (owner at the PC)              |
 
 Mac side, built after the plan above: T-0165 GLB budget validator, T-0166 licence row writer, T-0167 one licence parser, T-0168 model manifest, T-0169 `art-import.ts`, T-0172 `ArtSlot` and art catalog. See [ASSET-PIPELINE.md](ASSET-PIPELINE.md).
