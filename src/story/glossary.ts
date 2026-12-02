@@ -119,7 +119,19 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   e(
     'Redshift',
     'Light from far galaxies gets stretched to longer wavelengths.',
-    [9, 11],
+    [9, 10, 11],
+    'established',
+  ),
+  e(
+    'Infrared',
+    'Light just past red that our eyes cannot see.',
+    [10],
+    'established',
+  ),
+  e(
+    'Cosmic microwave background',
+    'The oldest light, now stretched to microwaves.',
+    [10],
     'established',
   ),
   e(

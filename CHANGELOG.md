@@ -587,3 +587,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA play bot now gets through the ch07 zone-push mini-game by clicking the Shoot button instead of pressing Space. (T-0810)
 - The Redshift Ruler shows its intro and win fact from the chapter data instead of hard-coded text. (T-0818)
 - The ending, recap and tag quiz panels are now tested to still scroll and fit at the 200 % text size. (T-0824)
+- The word book now explains Infrared and the Cosmic microwave background, and lists Redshift for chapter 10 (draft for owner). (T-0819)
