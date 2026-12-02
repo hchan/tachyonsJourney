@@ -574,3 +574,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter tests now use fixture placeholder chapters, so ch10 can become a draft without breaking them. (T-0815)
 - qa play no longer reports a false memory leak when a chapter's backdrop differs from the previous one's. (T-0811)
 - In the chapter 12 string game, a soft note now plays each time Tachyon reaches a memory bead. (T-0751)
+- The testing docs now describe the QA play suite's screen kinds, the 120 s stuck rule and how each mini-game is failed on purpose until Skip shows. (T-0761)

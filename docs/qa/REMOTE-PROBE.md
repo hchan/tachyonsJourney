@@ -97,7 +97,8 @@ Not confirmed on the real GPU: the three remote runs allowed for T-0748 were use
 failure, so the smoke-then-play pair has not been re-run with the change. Re-run it
 (`qa smoke --remote`, then `qa play --remote` at once) and, if it still fails, read `session.log`
 for the GPU process line first. (The second play run also ended `FAIL` in chapter 1 ("stuck" in the
-spin mission); that is a play-bot matter, not a probe one.)
+spin mission); that was the play bot not recognising the newer mini-games, not the probe, and T-0760 and T-0809 fixed it. See
+[TESTING.md](../TESTING.md) "QA play suite". A remote re-run after those fixes is unconfirmed.)
 
 ## One retry when the GPU process never starts (T-0770)
 
