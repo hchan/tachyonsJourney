@@ -148,6 +148,35 @@ describe('ZoneBandGame keyboard control', () => {
   });
 });
 
+describe('ZoneBandGame aria-keyshortcuts', () => {
+  const keys = (label: string): string | undefined =>
+    h.panelButton(label)?.attrs['aria-keyshortcuts'];
+  const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+
+  it('names the bound keys on the steer buttons, and again after a restart', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    for (let round = 0; round < 2; round += 1) {
+      expect(keys('Toward star')).toBe('ArrowLeft Enter Space');
+      expect(keys('Away from star')).toBe('ArrowRight Enter Space');
+      h.shutdown();
+      h.create();
+    }
+  });
+
+  it('names the bound keys on the strength and shoot buttons, and after a restart', () => {
+    h = createSceneHarness(ZoneBandGame, { init: push });
+    h.create();
+    for (let round = 0; round < 2; round += 1) {
+      expect(keys('Weaker')).toBe('ArrowLeft ArrowDown');
+      expect(keys('Stronger')).toBe('ArrowRight ArrowUp');
+      expect(keys('Shoot')).toBe('Enter Space');
+      h.shutdown();
+      h.create();
+    }
+  });
+});
+
 describe('ZoneBandGame Try it easier', () => {
   it('retries with the gentle zone config', () => {
     h = createSceneHarness(ZoneBandGame, { init });

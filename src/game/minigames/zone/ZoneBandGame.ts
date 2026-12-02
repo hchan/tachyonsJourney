@@ -101,9 +101,10 @@ export class ZoneBandGame extends MiniGameScene {
     const bar = document.createElement('div');
     bar.style.cssText =
       'position:absolute;bottom:24px;left:0;right:0;display:flex;gap:12px;justify-content:center;pointer-events:auto;';
-    const mk = (label: string, onClick: () => void): HTMLButtonElement => {
+    const mk = (label: string, keys: string, onClick: () => void): HTMLButtonElement => {
       const b = document.createElement('button');
       b.type = 'button';
+      b.setAttribute('aria-keyshortcuts', keys);
       b.textContent = label;
       b.style.cssText = 'font:inherit;padding:10px 20px;';
       b.addEventListener('click', onClick);
@@ -127,8 +128,8 @@ export class ZoneBandGame extends MiniGameScene {
         return b;
       };
       bar.append(
-        hold(-1)(mk(ZONE_LINES.towardStar, () => undefined)),
-        hold(1)(mk(ZONE_LINES.awayFromStar, () => undefined)),
+        hold(-1)(mk(ZONE_LINES.towardStar, 'ArrowLeft Enter Space', () => undefined)),
+        hold(1)(mk(ZONE_LINES.awayFromStar, 'ArrowRight Enter Space', () => undefined)),
       );
     } else {
       this.strengthEl = document.createElement('span');
@@ -136,10 +137,10 @@ export class ZoneBandGame extends MiniGameScene {
       this.strengthEl.style.cssText = 'align-self:center;';
       this.showStrength();
       bar.append(
-        mk(ZONE_LINES.weaker, () => this.setStrength(this.strength - 1)),
+        mk(ZONE_LINES.weaker, 'ArrowLeft ArrowDown', () => this.setStrength(this.strength - 1)),
         this.strengthEl,
-        mk(ZONE_LINES.stronger, () => this.setStrength(this.strength + 1)),
-        mk(ZONE_LINES.shoot, () => this.fire(this.strength / 10)),
+        mk(ZONE_LINES.stronger, 'ArrowRight ArrowUp', () => this.setStrength(this.strength + 1)),
+        mk(ZONE_LINES.shoot, 'Enter Space', () => this.fire(this.strength / 10)),
       );
     }
     this.dom.append(bar);
