@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 import type { FakeNode } from '../testing/sceneHarness';
 
+const sparkle = vi.hoisted(() => vi.fn());
+vi.mock('../winSparkle', () => ({ winSparkle: sparkle }));
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 
 const { createSceneHarness, FakeEmitter } = await import('../testing/sceneHarness');
@@ -29,6 +31,7 @@ const mk = (over: Partial<MiniGameInit> = {}): MiniGameInit =>
 
 let h: ReturnType<typeof createSceneHarness<InstanceType<typeof StarKitchenGame>>> | undefined;
 afterEach(() => {
+  sparkle.mockClear();
   h?.restore();
   h = undefined;
 });
@@ -280,5 +283,31 @@ describe('StarKitchenGame grid key handler teardown', () => {
       (fn as (e: unknown) => void)({ key: 'ArrowRight', preventDefault() {} });
     expect(focus()).toBe(1);
     expect(tiles()).toHaveLength(0);
+  });
+});
+
+describe('StarKitchenGame win sparkle', () => {
+  it.each([false, true])('sparkles once at the centre on a win (reduced motion %s)', (rm) => {
+    start({ reducedMotion: rm });
+    playToWin();
+    if (!rm) {
+      expect(sparkle).not.toHaveBeenCalled();
+      const last = h!.tweens[h!.tweens.length - 1]!;
+      (last.config as { onComplete: () => void }).onComplete();
+    }
+    expect(sparkle).toHaveBeenCalledTimes(1);
+    expect(sparkle.mock.calls[0]?.slice(1)).toEqual([640, 360, rm]);
+  });
+
+  it('does not sparkle on a miss', () => {
+    start();
+    priv().state = {
+      ...priv().state,
+      tiles: priv().state.tiles.map((_, i) => (i === 0 ? 'He3' : 'H')),
+    };
+    pick(0);
+    pick(1);
+    expect(h!.panelButton('Try again')?.hidden).toBe(false);
+    expect(sparkle).not.toHaveBeenCalled();
   });
 });

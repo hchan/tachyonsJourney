@@ -12,6 +12,7 @@ import {
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { tagLabel } from '../../ui/FactCardView';
 import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
+import { winSparkle } from '../winSparkle';
 
 export const KITCHEN_SCENE_KEY = 'minigame-kitchen';
 
@@ -168,6 +169,14 @@ export class StarKitchenGame extends MiniGameScene {
     const line = `You made enough helium-4! ${FUSION_FACT.text} (${tagLabel(FUSION_FACT.tag).toLowerCase()} science)`;
     this.say(line);
     if (this.factEl) this.factEl.textContent = line;
+    // The scale size is absent in a bare test scene, so fall back to the 1280x720 game centre.
+    const size = this.scale as { width?: number; height?: number } | undefined;
+    winSparkle(
+      this,
+      (size?.width ?? 1280) / 2,
+      (size?.height ?? 720) / 2,
+      !!this.miniInit.reducedMotion,
+    );
     this.win();
   }
 
