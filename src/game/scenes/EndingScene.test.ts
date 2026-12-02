@@ -1,9 +1,26 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('phaser', () => ({ default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown' } } } }));
+vi.mock('phaser', () => ({
+  default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown' } } },
+}));
 
 const uiRoot = vi.hoisted(() => ({ el: undefined as unknown }));
 vi.mock('../ui/uiRoot', () => ({ uiRootFor: () => ({ el: uiRoot.el }) }));
+
+const list = vi.hoisted(() => ({
+  made: [] as { found: readonly string[]; destroy: ReturnType<typeof vi.fn> }[],
+}));
+vi.mock('../ui/EndingsFoundList', () => ({
+  EndingsFoundList: class {
+    destroy = vi.fn();
+    constructor(
+      _p: unknown,
+      readonly found: readonly string[],
+    ) {
+      list.made.push(this);
+    }
+  },
+}));
 
 const { buildEndingDom, EndingScene } = await import('./EndingScene');
 const { resolveEnding } = await import('../../story/endings');
@@ -55,31 +72,85 @@ describe('buildEndingDom', () => {
 });
 
 describe('EndingScene', () => {
-  it('shows the canonical ending, goes back to title, and tears down on shutdown', () => {
+  function setup(data: Record<string, unknown>, registry?: unknown) {
     const body = new FakeEl('ui-root');
     uiRoot.el = body;
     vi.stubGlobal('document', { createElement: fakeDoc.createElement, body: new FakeEl('body') });
     const scene = new EndingScene() as unknown as {
       create(d?: unknown): void;
+      game: unknown;
+      registry: { get: () => unknown };
       scene: { start: ReturnType<typeof vi.fn> };
       events: { once: (e: string, f: () => void, c: unknown) => void };
     };
     let shutdown: (() => void) | undefined;
-    (scene as unknown as { game: unknown }).game = {};
+    scene.game = {};
+    scene.registry = { get: () => registry };
     scene.scene = { start: vi.fn() };
     scene.events = { once: (_e, f, c) => (shutdown = f.bind(c)) };
-    scene.create({ ending: 'bogus' });
+    scene.create(data);
     const root = body.children[0] as FakeEl;
+    return { body, root, scene, shutdown: () => shutdown?.() };
+  }
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+
+  it('orders try-another before back, wires both, shows found list, tears down', async () => {
+    list.made.length = 0;
+    const onBack = vi.fn();
+    const onTryAnother = vi.fn(() => true);
+    const { body, root, shutdown } = setup({
+      ending: 'bogus',
+      onBack,
+      onTryAnother,
+      found: ['big-rip'],
+    });
     expect(body.children).toHaveLength(1);
     expect(root.dataset['ending']).toBe('phase-transition');
     expect(root.style['position']).not.toBe('fixed');
     expect(root.style['pointerEvents']).toBe('auto');
-    const button = root.children[root.children.length - 1] as FakeEl;
-    button.listeners.get('click')?.();
-    expect(scene.scene.start).toHaveBeenCalledWith('title');
-    shutdown?.();
+    const actions = root.children[root.children.length - 1] as FakeEl;
+    const [tryBtn, back] = actions.children as [FakeEl, FakeEl];
+    expect(tryBtn.textContent).toBe('Try another ending');
+    expect(back.textContent).toBe('Back to title');
+    tryBtn.listeners.get('click')?.();
+    back.listeners.get('click')?.();
+    expect(onTryAnother).toHaveBeenCalledOnce();
+    expect(onBack).toHaveBeenCalledOnce();
+    await flush();
+    expect(list.made).toHaveLength(1);
+    expect(list.made[0]?.found).toEqual(['big-rip']);
+    shutdown();
     expect(root.removed).toBe(true);
-    expect(button.listeners.size).toBe(0);
+    expect(tryBtn.listeners.size).toBe(0);
+    expect(back.listeners.size).toBe(0);
+    expect(list.made[0]?.destroy).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
+
+  it('uses the Director by default and says so when there is no other ending', () => {
+    const director = {
+      state: { endingsFound: [] },
+      exitToTitle: vi.fn(),
+      tryAnotherEnding: vi.fn(() => false),
+    };
+    const { root } = setup({}, director);
+    const actions = root.children[root.children.length - 1] as FakeEl;
+    const [tryBtn, back] = actions.children as [FakeEl, FakeEl];
+    tryBtn.listeners.get('click')?.();
+    expect(director.tryAnotherEnding).toHaveBeenCalledOnce();
+    const status = root.children.find((c) => c.attrs['role'] === 'status');
+    expect(status?.textContent).toBe('There is no other ending to try yet.');
+    back.listeners.get('click')?.();
+    expect(director.exitToTitle).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
+
+  it('does not build the list if shut down before it loads', async () => {
+    list.made.length = 0;
+    const { shutdown } = setup({});
+    shutdown();
+    await flush();
+    expect(list.made).toHaveLength(0);
     vi.unstubAllGlobals();
   });
 });
