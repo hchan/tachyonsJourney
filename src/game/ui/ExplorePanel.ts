@@ -1,5 +1,6 @@
 import { canRecapQuiz } from '../../core/recapQuiz';
 import type { FactBookChapter } from '../../core/factBook';
+import type { ChapterId } from '../../story/types';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { CHAPTERS } from '../../story/chapters';
 
@@ -22,6 +23,8 @@ export const EXPLORE_TEXT = {
   wordsHint: 'Science words in simple language.',
   recap: 'Chapter recap quiz',
   recapHint: 'Which chapter was that fact from?',
+  bonus: 'Bonus games',
+  bonusHint: 'Extra games you unlock as you finish chapters.',
   loading: 'Loading...',
   loadFailed: 'Could not open that. Please try again.',
   close: 'Close',
@@ -39,6 +42,7 @@ export interface ExploreLoaders {
   discoveries(): Promise<ExploreOpener>;
   words(): Promise<ExploreOpener>;
   recap(groups: readonly FactBookChapter[]): Promise<ExploreOpener>;
+  bonus(completed: readonly ChapterId[], onPlay: (id: string) => void): Promise<ExploreOpener>;
 }
 
 /** The real loaders: each one imports its panel and data on demand. */
@@ -85,6 +89,21 @@ export const DEFAULT_LOADERS: ExploreLoaders = {
     return (doc, host, onClose) =>
       panel.openRecapQuizPanel(doc, host, { groups, seed: Date.now() >>> 0, onClose });
   },
+  async bonus(completed, onPlay) {
+    const [panel, core] = await Promise.all([
+      import('./BonusGamesPanel'),
+      import('../../core/bonusGames'),
+    ]);
+    const entries = core.bonusGames(CHAPTERS, completed).map((g) => ({
+      id: g.miniGameId,
+      mission: g.mission,
+      chapterNumber: g.chapterNumber,
+      chapterTitle: g.chapterTitle,
+      unlocked: g.unlocked,
+    }));
+    return (doc, host, onClose) =>
+      panel.openBonusGamesPanel(doc, host, { entries, onPlay, onClose });
+  },
 };
 
 export interface ExplorePanelOptions {
@@ -93,6 +112,8 @@ export interface ExplorePanelOptions {
   loaders?: ExploreLoaders;
   /** Finished chapters (from `factBook`). The recap quiz button shows only when there are enough. */
   recapGroups?: readonly FactBookChapter[];
+  /** When set, the hub shows "Bonus games". Play closes the hub, then calls `onPlay(id)`. */
+  bonus?: { completed: readonly ChapterId[]; onPlay(id: string): void };
   /** Focused on close. Safari and Firefox do not focus a clicked button, so pass the opener. */
   returnFocus?: HTMLElement;
 }
@@ -203,6 +224,17 @@ export function openExplorePanel(
   const recapGroups = opts.recapGroups;
   if (recapGroups && canRecapQuiz(recapGroups))
     items.push([EXPLORE_TEXT.recap, EXPLORE_TEXT.recapHint, () => loaders.recap(recapGroups)]);
+  const bonus = opts.bonus;
+  if (bonus)
+    items.push([
+      EXPLORE_TEXT.bonus,
+      EXPLORE_TEXT.bonusHint,
+      () =>
+        loaders.bonus(bonus.completed, (id) => {
+          close();
+          bonus.onPlay(id);
+        }),
+    ]);
   const list = doc.createElement('ul');
   for (const [label, hint, load] of items) {
     const li = doc.createElement('li');
