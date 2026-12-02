@@ -14,7 +14,7 @@ function docTerms(): string[] {
 describe('glossary data', () => {
   it('has about 50 entries with unique terms', () => {
     expect(GLOSSARY.length).toBeGreaterThanOrEqual(33);
-    expect(GLOSSARY.length).toBeLessThanOrEqual(55);
+    expect(GLOSSARY.length).toBeLessThanOrEqual(60);
     expect(new Set(GLOSSARY.map((g) => g.term.toLowerCase())).size).toBe(GLOSSARY.length);
   });
 
@@ -56,8 +56,8 @@ describe('glossary data', () => {
 });
 
 describe('glossary chapter coverage', () => {
-  it('gives every written chapter (1 to 12, not 10) at least two words of its own', () => {
-    for (const c of [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12]) {
+  it('gives every written chapter (1 to 12) at least two words of its own', () => {
+    for (const c of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
       const n = GLOSSARY.filter((g) => g.chapters !== 'all' && g.chapters.includes(c)).length;
       expect(n, `chapter ${c}`).toBeGreaterThanOrEqual(2);
     }
@@ -65,11 +65,10 @@ describe('glossary chapter coverage', () => {
 });
 
 describe('glossary review fixes', () => {
-  it('tags what is known to exist as established and keeps unwritten chapter 10 out', () => {
+  it('tags what is known to exist as established', () => {
     const tag = (t: string) => GLOSSARY.find((g) => g.term === t)?.tag;
     for (const t of ['Planck time', 'Dark matter', 'Dark energy'])
       expect(tag(t)).toBe('established');
-    for (const g of GLOSSARY) if (g.chapters !== 'all') expect(g.chapters).not.toContain(10);
     expect(GLOSSARY.some((g) => g.term === 'E=mc²')).toBe(true);
   });
 });
@@ -128,5 +127,20 @@ describe('glossary chapter 4 light words', () => {
     expect(GLOSSARY.find((x) => x.term === 'Light-year')?.meaning).toBe(
       'A distance, not a time: how far light travels in one year. That is about 9.5 trillion km.',
     );
+  });
+});
+
+describe('glossary chapter 10 words', () => {
+  it('adds Infrared and Cosmic microwave background, and puts Redshift in chapter 10', () => {
+    const find = (t: string) => GLOSSARY.find((g) => g.term === t);
+    expect(find('Redshift')?.chapters).toEqual([9, 10, 11]);
+    expect(find('Infrared')?.meaning).toBe('Light just past red that our eyes cannot see.');
+    expect(find('Cosmic microwave background')?.meaning).toBe(
+      'The oldest light, now stretched to microwaves.',
+    );
+    for (const t of ['Infrared', 'Cosmic microwave background']) {
+      expect(find(t)?.chapters, t).toEqual([10]);
+      expect(find(t)?.tag, t).toBe('established');
+    }
   });
 });

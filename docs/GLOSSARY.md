@@ -59,7 +59,9 @@ Scope: project terms and the science words used in the story, in plain language 
 | Big Crunch | A guess that the universe falls back together. | 11 |
 | Big Freeze | A guess that the universe expands forever and gets cold. | 11 |
 | Big Rip | A guess that expansion tears everything apart. | 11 |
-| Redshift | Light from far galaxies stretched to longer wavelengths. | 10 |
+| Redshift | Light from far galaxies stretched to longer wavelengths. | 09, 10, 11 |
+| Infrared | Light just past red that our eyes cannot see. | 10 |
+| Cosmic microwave background | The oldest light, now stretched to microwaves. | 10 |
 | Absolute zero | 0 K, the coldest possible. Can be approached, never reached. | 12 |
 | Phase transition | A sudden change of state, like water to ice. | 12 |
 | Cosmic string | A hypothetical thin line of energy from the early universe. | 12 |
