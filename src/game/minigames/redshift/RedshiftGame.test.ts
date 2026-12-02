@@ -300,6 +300,19 @@ describe('RedshiftGame', () => {
     );
   });
 
+  it('a held Enter answers once; held arrows still move', () => {
+    start();
+    const kb = priv().input.keyboard;
+    kb.emit('keydown-RIGHT', { repeat: true });
+    kb.emit('keydown-RIGHT', { repeat: true });
+    expect(priv().selected).toBe(2);
+    const check = vi.spyOn(h!.scene as unknown as { check(): void }, 'check');
+    kb.emit('keydown-ENTER', { repeat: false });
+    kb.emit('keydown-ENTER', { repeat: true });
+    kb.emit('keydown-ENTER', { repeat: true });
+    expect(check).toHaveBeenCalledTimes(1);
+  });
+
   it('Skip reports skipped after 2 misses', () => {
     start();
     emit('keydown-ENTER');

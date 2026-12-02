@@ -100,6 +100,8 @@ export class RatioMixerGame extends MiniGameScene {
       {
         key: 'keydown-ENTER',
         run: (event) => {
+          // A held Enter mixes once per press.
+          if (event?.repeat) return;
           // Enter on a focused button already clicks it; do not also mix.
           if (isButton(event?.target) || isButton(document.activeElement)) return;
           this.check();

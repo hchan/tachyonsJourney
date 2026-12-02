@@ -359,6 +359,8 @@ export class RedshiftGame extends MiniGameScene {
   private bindInput(): void {
     const kb = this.input.keyboard;
     const onEnter = (ev?: KeyboardEvent): void => {
+      // A held Enter answers once per press.
+      if (ev?.repeat) return;
       // Enter on a focused button is that button's own click.
       if (ev?.target && [...this.cards, ...this.controls].includes(ev.target as HTMLButtonElement))
         return;

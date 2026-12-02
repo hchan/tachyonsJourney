@@ -667,3 +667,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Holding H or L in the Fusion game now launches once per press, and the win line lives in the story data. (T-0958)
 - Month names now live in one shared list used by the chapter opening card and the cosmic calendar panel. (T-0946)
 - Zone Band now fires once per Space or Enter press even when the key is held, and a win shows the gentle sparkle (a single soft fade with reduced motion). (T-0959)
+- Holding Enter in the Ratio mixer and Redshift mini-games now mixes or answers once instead of on every key repeat. (T-0962)
