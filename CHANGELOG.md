@@ -697,3 +697,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In Fusion, the first miss in each attempt now just shows the hint and lets you aim again; the second miss offers Retry and Skip. (T-0993)
 - The Ratio mixer buttons now tell assistive tech their keys (M, N, E, R, Enter). (T-0994)
 - The Zone game's steer, strength and shoot buttons now tell screen readers which keys control them. (T-0995)
+- A new test checks every manifest asset file exists under public/ and that asset keys and paths are unique. (T-0997)
