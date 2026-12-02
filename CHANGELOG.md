@@ -410,3 +410,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 5 (Goldilocks zone) now shows the star-system backdrop instead of galaxies. (T-0525)
 - A new test checks that every written chapter from chapter 2 on has a valid, short, kind game tip. (T-0516)
 - The fact book now marks a chapter's game tip with a small "Game tip" label so it no longer looks like a fact card. (T-0551)
+- The word book now has Helium, Atom, Core and Energy, so chapters 1 to 4 each have at least three words. (T-0522)

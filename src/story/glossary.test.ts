@@ -14,7 +14,7 @@ function docTerms(): string[] {
 describe('glossary data', () => {
   it('has about 35 entries with unique terms', () => {
     expect(GLOSSARY.length).toBeGreaterThanOrEqual(33);
-    expect(GLOSSARY.length).toBeLessThanOrEqual(40);
+    expect(GLOSSARY.length).toBeLessThanOrEqual(45);
     expect(new Set(GLOSSARY.map((g) => g.term.toLowerCase())).size).toBe(GLOSSARY.length);
   });
 
@@ -71,5 +71,16 @@ describe('glossary review fixes', () => {
       expect(tag(t)).toBe('established');
     for (const g of GLOSSARY) if (g.chapters !== 'all') expect(g.chapters).not.toContain(10);
     expect(GLOSSARY.some((g) => g.term === 'E=mc²')).toBe(true);
+  });
+});
+
+describe('glossary chapters 1 to 4', () => {
+  it('gives each of chapters 1 to 4 at least three words, with no term twice', () => {
+    for (const c of [1, 2, 3, 4]) {
+      const n = GLOSSARY.filter((g) => g.chapters !== 'all' && g.chapters.includes(c)).length;
+      expect(n, `chapter ${c}`).toBeGreaterThanOrEqual(3);
+    }
+    const terms = GLOSSARY.map((g) => g.term.toLowerCase());
+    expect(new Set(terms).size).toBe(terms.length);
   });
 });
