@@ -623,3 +623,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The science notes now cite a source and tag for every spectral line wavelength and fossil period date used in the game (SN-048 to SN-068). (T-0906)
 - In the Dodge game, being in range of the leader now shows as a thicker ring and a hit shows as a white halo around Tachyon, not only by colour and fade. (T-0910)
 - In the chapter 9 mixer, Einstein now looks puzzled, then closer, then content as the mix nears 5:14, with a face shape and a spoken line. (T-0913)
+- In chapter 3, a text label shows Garry changing from gamma ray to X-ray, ultraviolet and green light as he climbs (draft wording). (T-0915)

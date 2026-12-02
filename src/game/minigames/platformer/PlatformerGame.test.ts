@@ -267,7 +267,11 @@ describe('PlatformerGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => 
     (h.scene as unknown as { gfx: unknown }).gfx = rec.gfx;
     h.update(16);
     expect(rec.calls.filter((c) => c.m === 'fillTriangle')).toHaveLength(1);
-    const doc = (globalThis as unknown as { document: { body: { all(): { attrs: Record<string, string>; textContent: string }[] } } }).document;
+    const doc = (
+      globalThis as unknown as {
+        document: { body: { all(): { attrs: Record<string, string>; textContent: string }[] } };
+      }
+    ).document;
     const note = doc.body.all().find((n) => n.attrs['data-platformer-goal'] !== undefined);
     expect(note?.textContent).toBe('The goal is the last platform, marked with a flag.');
     h.shutdown();
@@ -275,10 +279,60 @@ describe('PlatformerGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => 
 
   it('says a fall in the polite live region, not by colour', () => {
     start();
-    const msg = (h.scene as unknown as { msg: { textContent: string; attrs: Record<string, string> } }).msg;
+    const msg = (
+      h.scene as unknown as { msg: { textContent: string; attrs: Record<string, string> } }
+    ).msg;
     expect(msg.attrs['aria-live']).toBe('polite');
     fall();
     expect(msg.textContent).toBe('Oops! Back to the last ledge. Have another go.');
+    h.shutdown();
+  });
+});
+
+describe('PlatformerGame energy stages (ch03)', () => {
+  const stageText = (): string | undefined =>
+    (
+      document.body as unknown as {
+        all(): { attrs: Record<string, string>; textContent: string }[];
+      }
+    )
+      .all()
+      .find((n) => 'data-platformer-stage' in n.attrs)?.textContent;
+  const land = (idx: number): void => {
+    const lvl = (
+      h.scene as unknown as { level: { platforms: { x: number; y: number; width: number }[] } }
+    ).level;
+    const p = lvl.platforms[idx]!;
+    player().x = p.x + p.width / 2;
+    player().y = p.y + 0.1;
+    player().vy = -10;
+    player().grounded = false;
+    h.update(16);
+  };
+
+  it('starts as a gamma ray, advances with the climb, one live line per change', () => {
+    start('ch03.game');
+    const msg = (h.scene as unknown as { msg: { textContent: string } }).msg;
+    expect(stageText()).toBe('Garry is now: Gamma ray');
+    land(1);
+    expect(stageText()).toBe('Garry is now: Gamma ray');
+    land(2);
+    expect(stageText()).toBe('Garry is now: X-ray');
+    expect(msg.textContent).toBe('Garry has lost some energy. He is now an X-ray.');
+    msg.textContent = 'quiet';
+    land(2);
+    expect(msg.textContent).toBe('quiet');
+    land(4);
+    expect(stageText()).toBe('Garry is now: Ultraviolet');
+    expect(msg.textContent).toBe('Garry has lost some energy. He is now ultraviolet light.');
+    land(6);
+    expect(stageText()).toBe('Garry is now: Green light'); // the win line replaces the live line
+    h.shutdown();
+  });
+
+  it('shows no stage on ch08', () => {
+    start('ch08.game');
+    expect(stageText()).toBe('');
     h.shutdown();
   });
 });

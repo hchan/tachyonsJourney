@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { maxGapWithCoyote, maxJumpHeight } from './platformer';
-import { isLeapReachable, jumpReach, leap, levelFor, REACH_MARGIN } from './platformerLevels';
+import {
+  isLeapReachable,
+  jumpReach,
+  leap,
+  levelFor,
+  REACH_MARGIN,
+  stageIndexAt,
+} from './platformerLevels';
 
 const IDS = ['ch03.game', 'ch08.game'];
 const VARIANTS = [
@@ -28,7 +35,9 @@ describe('platformer levels', () => {
           for (let i = 1; i < level.platforms.length; i++) {
             const a = level.platforms[i - 1]!;
             const b = level.platforms[i]!;
-            expect(isLeapReachable(a, b), `leap ${i - 1}->${i} ${JSON.stringify(leap(a, b))}`).toBe(true);
+            expect(isLeapReachable(a, b), `leap ${i - 1}->${i} ${JSON.stringify(leap(a, b))}`).toBe(
+              true,
+            );
           }
         });
         it('has a checkpoint on every ledge and a goal', () => {
@@ -77,5 +86,28 @@ describe('platformer levels', () => {
 
   it('the margin is a real safety factor', () => {
     expect(REACH_MARGIN).toBeLessThan(1);
+  });
+
+  it('ch03 has the energy stages in order, other levels have none', () => {
+    for (const opts of VARIANTS) {
+      const l = levelFor('ch03.game', opts);
+      expect(l.stages?.map((s) => s.label)).toEqual([
+        'Gamma ray',
+        'X-ray',
+        'Ultraviolet',
+        'Green light',
+      ]);
+      const from = l.stages!.map((s) => s.fromPlatform);
+      expect([...from].sort((a, b) => a - b)).toEqual(from);
+      expect(from[0]).toBe(0);
+      expect(from[from.length - 1]).toBeLessThanOrEqual(l.goal);
+      expect(levelFor('ch08.game', opts).stages).toBeUndefined();
+      expect(stageIndexAt(levelFor('ch08.game', opts), 3)).toBe(-1);
+    }
+  });
+
+  it('stageIndexAt advances with the ledge reached', () => {
+    const l = levelFor('ch03.game');
+    expect([0, 1, 2, 3, 4, 5, 6].map((i) => stageIndexAt(l, i))).toEqual([0, 0, 1, 1, 2, 2, 3]);
   });
 });

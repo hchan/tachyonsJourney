@@ -26,6 +26,14 @@ import {
 
 export type LevelDirection = 'up' | 'sideways';
 
+/** One step of the energy story: shown once the climber has reached ledge `fromPlatform`. */
+export interface EnergyStage {
+  readonly label: string;
+  /** Wording for the sentence "He is now ...". */
+  readonly phrase: string;
+  readonly fromPlatform: number;
+}
+
 export interface Level {
   readonly miniGameId: string;
   readonly direction: LevelDirection;
@@ -35,6 +43,31 @@ export interface Level {
   readonly goal: number;
   /** Platform indices that are respawn ledges. */
   readonly checkpoints: readonly number[];
+  /** Ordered energy steps (ch03 only; absent elsewhere). */
+  readonly stages?: readonly EnergyStage[];
+}
+
+/**
+ * ch03: Garry the gamma ray arrives as green light. Story simplification.
+ * Real physics (established): energy is absorbed and re-emitted many times over
+ * roughly 100,000 years; sunlight peaks near green. Labels are a draft for the owner.
+ */
+export const CH03_STAGES: readonly EnergyStage[] = [
+  { label: 'Gamma ray', phrase: 'a gamma ray', fromPlatform: 0 },
+  { label: 'X-ray', phrase: 'an X-ray', fromPlatform: 2 },
+  { label: 'Ultraviolet', phrase: 'ultraviolet light', fromPlatform: 4 },
+  { label: 'Green light', phrase: 'green light', fromPlatform: 6 },
+];
+
+/** Index of the stage for a climber whose best ledge so far is `ledge`. -1 when the level has none. */
+export function stageIndexAt(level: Level, ledge: number): number {
+  const st = level.stages;
+  if (!st) return -1;
+  let idx = 0;
+  st.forEach((s, i) => {
+    if (ledge >= s.fromPlatform) idx = i;
+  });
+  return idx;
 }
 
 export interface LevelOptions {
@@ -145,6 +178,7 @@ function build(miniGameId: string, spec: Spec, reducedMotion: boolean): Level {
     start: { x: first.x + first.width / 2, y: first.y },
     goal: platforms.length - 1,
     checkpoints: platforms.map((_, i) => i),
+    ...(miniGameId === 'ch03.game' ? { stages: CH03_STAGES } : {}),
   };
 }
 
@@ -155,7 +189,11 @@ export function levelFor(miniGameId: string, options: LevelOptions = {}): Level 
     return build(miniGameId, { direction: 'up', platforms: gentle ? CH03_GENTLE : CH03 }, still);
   }
   if (miniGameId === 'ch08.game') {
-    return build(miniGameId, { direction: 'sideways', platforms: gentle ? CH08_GENTLE : CH08 }, still);
+    return build(
+      miniGameId,
+      { direction: 'sideways', platforms: gentle ? CH08_GENTLE : CH08 },
+      still,
+    );
   }
   throw new Error(`No platformer level for mini-game id "${miniGameId}"`);
 }
