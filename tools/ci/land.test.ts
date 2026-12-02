@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -8,14 +17,17 @@ import { after, describe, it } from 'node:test';
 const script = join(import.meta.dirname, 'land.ts');
 const scratch = join(homedir(), '.scratch');
 const inherited = Object.fromEntries(
-  Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_') && k !== 'CI_LOCK_HELD' && k !== 'CI_MAIN_BRANCH'),
+  Object.entries(process.env).filter(
+    ([k]) => !k.startsWith('GIT_') && k !== 'CI_LOCK_HELD' && k !== 'CI_MAIN_BRANCH',
+  ),
 );
 const ENV = {
   ...inherited,
   CI_CHECK_CMD: 'test ! -e bad.txt',
   CI_GATE_CMD: 'test ! -e bad.txt',
   // Private per file: merge-ticket.test.ts runs in parallel and once deleted a shared folder under our bisect.
-  CI_LOG_DIR: (mkdirSync(scratch, { recursive: true }), mkdtempSync(join(scratch, 'ci-test-logs-land-'))),
+  CI_LOG_DIR:
+    (mkdirSync(scratch, { recursive: true }), mkdtempSync(join(scratch, 'ci-test-logs-land-'))),
 };
 
 function git(cwd: string, ...args: string[]): string {
@@ -68,8 +80,16 @@ describe('land', () => {
   };
   const land = (d: string, ...slugs: string[]): { code: number; out: string; err: string } =>
     landEnv(d, {}, ...slugs);
-  const landEnv = (d: string, env: Record<string, string>, ...slugs: string[]): { code: number; out: string; err: string } => {
-    const r = spawnSync(process.execPath, [script, ...slugs], { cwd: d, env: { ...ENV, ...env }, encoding: 'utf8' });
+  const landEnv = (
+    d: string,
+    env: Record<string, string>,
+    ...slugs: string[]
+  ): { code: number; out: string; err: string } => {
+    const r = spawnSync(process.execPath, [script, ...slugs], {
+      cwd: d,
+      env: { ...ENV, ...env },
+      encoding: 'utf8',
+    });
     return { code: r.status ?? -1, out: r.stdout, err: r.stderr };
   };
   after(() => {
@@ -84,7 +104,10 @@ describe('land', () => {
     assert.equal(r.code, 0, `${r.out}${r.err}`);
     assert.match(r.out, /check=0/);
     assert.equal(git(d, 'rev-list', '--merges', '--count', `${base}..HEAD`), '3');
-    assert.equal(git(d, 'rev-list', '--merges', '--grep', 'Revert', '--count', `${base}..HEAD`), '0');
+    assert.equal(
+      git(d, 'rev-list', '--merges', '--grep', 'Revert', '--count', `${base}..HEAD`),
+      '0',
+    );
     for (const n of [1, 2, 3]) assert.match(r.out, new RegExp(`T-000${n} merged`));
   });
 
@@ -158,7 +181,13 @@ describe('land', () => {
 
   it('a check that is killed by a signal is a bisect error, not red: nothing frozen or reverted', () => {
     const d = fresh({});
-    const r = landEnv(d, { CI_CHECK_CMD: 'kill -9 $$', CI_GATE_CMD: 'kill -9 $$' }, 't1', 't2', 't3');
+    const r = landEnv(
+      d,
+      { CI_CHECK_CMD: 'kill -9 $$', CI_GATE_CMD: 'kill -9 $$' },
+      't1',
+      't2',
+      't3',
+    );
     assert.match(r.out, /bisect failed/);
     assert.doesNotMatch(r.out, /already red|T-000\d reverted/);
     assert.equal(existsSync(join(d, '.git', 'ci', 'frozen')), false);
@@ -180,13 +209,21 @@ describe('land', () => {
     assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
     assert.match(r.stdout, /T-0002 reverted/);
     assert.doesNotMatch(r.stdout, /cannot bisect/);
-    assert.equal(git(d, 'worktree', 'list').split('\n').filter((l) => l.includes('land-bisect-')).length, 0);
+    assert.equal(
+      git(d, 'worktree', 'list')
+        .split('\n')
+        .filter((l) => l.includes('land-bisect-')).length,
+      0,
+    );
   });
 
   it('writes last-green on green and frozen when master was already red', () => {
     const d = fresh({});
     assert.equal(land(d, 't1').code, 0);
-    assert.equal(readFileSync(join(d, '.git', 'ci', 'last-green'), 'utf8').trim(), git(d, 'rev-parse', 'HEAD'));
+    assert.equal(
+      readFileSync(join(d, '.git', 'ci', 'last-green'), 'utf8').trim(),
+      git(d, 'rev-parse', 'HEAD'),
+    );
     assert.equal(existsSync(join(d, '.git', 'ci', 'frozen')), false);
     const e = fresh({});
     const base = git(e, 'rev-parse', 'HEAD');
@@ -223,5 +260,59 @@ describe('land', () => {
     const r = land(d, 't1');
     assert.equal(r.code, 0);
     assert.doesNotMatch(r.out, /docs-planned/);
+  });
+
+  const scan = `node ${join(import.meta.dirname, 'docs-planned.ts')} --root .`;
+  const fullGate = `test ! -e bad.txt && ${scan}`;
+
+  it('on a full-risk batch a stale line is reported, not bisected or reverted', () => {
+    const d = fresh({ 2: { 'package.json': '{}\n' } });
+    commit(d, 'docs', { 'docs/x.md': 'Thing (planned) T-0002\n' });
+    const r = landEnv(d, { CI_GATE_CMD: fullGate }, 't2');
+    assert.equal(r.code, 1, `${r.out}${r.err}`);
+    assert.match(r.out, /docs-planned: docs\/x\.md:1 \(planned\) but T-0002 is done/);
+    assert.match(r.out, /check=0/);
+    assert.doesNotMatch(r.out, /reverted/);
+    assert.equal(existsSync(join(d, 'f2.txt')), true);
+    assert.equal(existsSync(join(d, '.git', 'ci', 'last-green')), false);
+  });
+
+  it('a stale line for a ticket outside the batch is a warning only', () => {
+    const d = fresh({});
+    commit(d, 'docs', { 'docs/x.md': 'Thing (planned) T-0003\n' });
+    git(d, 'rm', '-q', '--cached', 'tickets/T-0003-three.md');
+    write(d, 'tickets/T-0003-three.md', ticket(3).replace('ready', 'done'));
+    git(d, 'add', 'tickets/T-0003-three.md');
+    git(d, 'commit', '-q', '-m', 'T-0003 done');
+    const r = land(d, 't1');
+    assert.equal(r.code, 0, `${r.out}${r.err}`);
+    assert.match(r.out, /docs-planned: warn: docs\/x\.md:1 .*T-0003/);
+    assert.equal(
+      readFileSync(join(d, '.git', 'ci', 'last-green'), 'utf8').trim(),
+      git(d, 'rev-parse', 'HEAD'),
+    );
+  });
+
+  it('a reverted ticket is not reported as stale', () => {
+    const d = fresh({ 2: { 'bad.txt': 'boom\n' } });
+    commit(d, 'docs', { 'docs/x.md': 'Thing (planned) T-0002\n' });
+    const r = land(d, 't1', 't2');
+    assert.match(r.out, /T-0002 reverted/);
+    assert.doesNotMatch(r.out, /docs-planned/);
+    assert.equal(r.code, 0, `${r.out}${r.err}`);
+  });
+
+  it('a scan error prints the message and exits 1 without a stack trace', () => {
+    const d = fresh({});
+    symlinkSync('missing-target.md', join(d, 'dangling.md'));
+    mkdirSync(join(d, 'docs'));
+    renameSync(join(d, 'dangling.md'), join(d, 'docs', 'dangling.md'));
+    git(d, 'add', 'docs/dangling.md');
+    git(d, 'commit', '-q', '-m', 'dangling');
+    const r = land(d, 't1');
+    assert.equal(r.code, 1);
+    assert.match(r.out, /docs-planned: scan error: /);
+    assert.doesNotMatch(r.out + r.err, /\n\s+at /);
+    assert.match(r.out, /check=0/);
   });
 });

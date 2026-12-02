@@ -74,11 +74,17 @@ export function staleInRoot(root: string, assumeDone?: string): StalePlanned[] {
 }
 
 if (import.meta.main) {
+  if (process.env['CI_SKIP_DOCS_PLANNED'] === '1') {
+    console.log('docs-planned: skipped (CI_SKIP_DOCS_PLANNED=1, ci:land scans after the check)');
+    process.exit(0);
+  }
   const at = process.argv.indexOf('--root');
-  const root =
-    at >= 0 && process.argv[at + 1] !== undefined
-      ? (process.argv[at + 1] as string)
-      : join(import.meta.dirname, '..', '..');
+  const value = process.argv[at + 1];
+  if (at >= 0 && (value === undefined || value.startsWith('-'))) {
+    console.error('usage: docs-planned.ts [--root <dir>]');
+    process.exit(2);
+  }
+  const root = at >= 0 ? (value as string) : join(import.meta.dirname, '..', '..');
   let branch = '';
   try {
     branch = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
