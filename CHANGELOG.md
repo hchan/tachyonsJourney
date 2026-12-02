@@ -519,3 +519,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The String game now shows "<friend>: <line>" when a bead with a friend memory is reached. (T-0739)
 - Chapter 12 string notes now have pure, rising pentatonic sound recipes with harmonics and a reduced-motion variant. (T-0740)
 - The prototype Redshift Ruler now rebuilds a 3-card round on "Try it easier", ignores the stray click after a drag, marks the chosen card in text and explains the line and the strip in clearer words. (T-0712)
+- The title screen now loads the Credits panel only when it is opened, making the game start a little faster. (T-0742)

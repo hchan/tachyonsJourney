@@ -334,10 +334,10 @@ describe('title save controls', () => {
     expect(a.dir.replayChapter).toHaveBeenCalledWith('a');
   });
 
-  it('opens the credits panel with parsed rows, and dispose closes it', () => {
+  it('opens the credits panel, and dispose closes it', () => {
     const a = setup(fresh);
     a.click('Credits');
-    expect((a.opened[0] as unknown as { rows: unknown[] }).rows.length).toBeGreaterThan(0);
+    expect(a.opened).toHaveLength(1);
     a.opened[0]?.['onClose']?.();
     a.click('Credits');
     a.ctl.dispose();
