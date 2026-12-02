@@ -1,4 +1,4 @@
-import { UNIVERSE_AGE_YEARS } from '../../core/cosmicCalendar';
+import { MONTH_NAMES, UNIVERSE_AGE_YEARS } from '../../core/cosmicCalendar';
 import { HIT_CSS } from '../../core/uiScale';
 import type { FactTag } from '../../story/types';
 import { tagHint, tagLabel } from './FactCardView';
@@ -55,21 +55,6 @@ export const COSMIC_PANEL_TEXT = {
   ageLabel: 'Real age',
   close: 'Close',
 } as const;
-
-export const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-] as const;
 
 /** Real years that fit in one calendar second, rounded to the nearest 10. */
 export const YEARS_PER_SECOND = Math.round(UNIVERSE_AGE_YEARS / (365 * 86_400) / 10) * 10;
