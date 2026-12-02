@@ -424,3 +424,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The story data now builds into its own startup chunk, so the entry bundle shrinks from 43.22 kB to 29.77 kB gzip. (T-0552)
 - The cosmic calendar's Milky Way event now links to chapter 7. (T-0553)
 - The backdrop flash contract test now always disposes its backdrops and sees rotation changes on nested objects under reduced motion. (T-0554)
+- The how-to-play text in chapters 1, 3, 4, 5, 11 and 12 now names the keys and the touch controls for each mini-game. (T-0561)

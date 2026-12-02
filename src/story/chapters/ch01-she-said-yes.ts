@@ -162,7 +162,8 @@ export const ch01: Chapter = {
     id: 'ch01.game',
     family: 'dodge',
     mission: 'Keep the Girl Tachyon in range.',
-    howToPlay: 'Dodge the hot, glowing clumps as you try to keep up with her.',
+    howToPlay:
+      'Dodge the hot, glowing clumps to keep up with her. Steer with the arrow keys, or drag with your finger.',
     hint: 'Slide away from the hot clumps early, and stay close to her. You can always try again!',
   },
   art: { backdrop: 'bigbang-glow', props: [], cast: ['tachyon', 'tera'] },
