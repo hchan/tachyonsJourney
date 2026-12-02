@@ -508,3 +508,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - New static 'redshift-field' backdrop shows galaxies that get smaller, fainter and warmer with distance. (T-0725)
 - Added a pure harmonic-series helper (capped at 2 kHz) so the string can later answer in harmonics. (T-0704)
 - Each of the five endings now has its own slow backdrop motion (galaxies drifting apart or together, stars dimming, a nebula brightening, the cosmic web), still in reduced motion. (T-0713)
+- The Redshift Ruler rules now use a Hubble rate of about 70 km/s per Mpc, keep every line in view, and say the line has moved towards red. (T-0711)
