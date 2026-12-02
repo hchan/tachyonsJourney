@@ -1,0 +1,150 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ChapterOpeningCard, OPENING_TEXT } from './ChapterOpeningCard';
+import type { ChapterOpening } from '../../core/chapterOpening';
+
+// Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
+class FakeEl {
+  attrs: Record<string, string> = {};
+  style: Record<string, string> = {};
+  kids: FakeEl[] = [];
+  parent: FakeEl | null = null;
+  listeners: Record<string, ((e: unknown) => void)[]> = {};
+  className = '';
+  id = '';
+  type = '';
+  tabIndex = 0;
+  textContent = '';
+  focused = false;
+  constructor(
+    public tag: string,
+    public ownerDocument: FakeDoc,
+  ) {}
+  setAttribute(k: string, v: string): void {
+    this.attrs[k] = v;
+  }
+  addEventListener(t: string, f: (e: unknown) => void): void {
+    (this.listeners[t] ??= []).push(f);
+  }
+  removeEventListener(t: string, f: (e: unknown) => void): void {
+    this.listeners[t] = (this.listeners[t] ?? []).filter((x) => x !== f);
+  }
+  fire(t: string, e: unknown = {}): void {
+    (this.listeners[t] ?? []).forEach((f) => f(e));
+  }
+  focus(): void {
+    this.focused = true;
+  }
+  append(...n: FakeEl[]): void {
+    for (const k of n) {
+      k.remove();
+      k.parent = this;
+      this.kids.push(k);
+    }
+  }
+  remove(): void {
+    if (this.parent) this.parent.kids = this.parent.kids.filter((k) => k !== this);
+    this.parent = null;
+  }
+  all(): FakeEl[] {
+    return [this, ...this.kids.flatMap((k) => k.all())];
+  }
+}
+class FakeDoc {
+  frames: (() => void)[] = [];
+  defaultView = {
+    requestAnimationFrame: (f: () => void) => this.frames.push(f),
+    cancelAnimationFrame: vi.fn(),
+  };
+  createElement(tag: string): FakeEl {
+    return new FakeEl(tag, this);
+  }
+}
+
+const opening: ChapterOpening = {
+  number: 5,
+  title: 'Goldilocks Zone',
+  era: 'About 4.6 billion years ago',
+  calendar: '2 September',
+};
+
+function mount(o: ChapterOpening = opening, reducedMotion = true) {
+  const doc = new FakeDoc();
+  vi.stubGlobal('document', doc);
+  const parent = doc.createElement('div');
+  const onContinue = vi.fn();
+  const card = new ChapterOpeningCard(parent as unknown as HTMLElement, o, {
+    reducedMotion,
+    onContinue,
+  });
+  const el = card.element as unknown as FakeEl;
+  return { doc, parent, card, el, onContinue };
+}
+
+describe('ChapterOpeningCard', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows the chapter line, the era and the calendar line', () => {
+    const { el } = mount();
+    const text = el.all().map((n) => n.textContent);
+    expect(text).toContain('Chapter 5: Goldilocks Zone');
+    expect(text).toContain('About 4.6 billion years ago');
+    expect(text).toContain('On the cosmic calendar: 2 September');
+    expect(OPENING_TEXT.continue).toBe('Continue');
+  });
+
+  it('leaves the calendar line out when there is no date', () => {
+    const { el } = mount({ ...opening, calendar: null });
+    expect(el.all().some((n) => n.className === 'chapter-opening__calendar')).toBe(false);
+  });
+
+  it('adds the calendar line later, and removes it again', () => {
+    const { card, el } = mount({ ...opening, calendar: null });
+    const line = () => el.all().find((n) => n.className === 'chapter-opening__calendar');
+    expect(line()).toBeUndefined();
+    card.setCalendar('1 January');
+    expect(line()?.textContent).toBe('On the cosmic calendar: 1 January');
+    expect(el.kids.at(-1)!.tag).toBe('button');
+    card.setCalendar('2 September');
+    expect(el.all().filter((n) => n.className === 'chapter-opening__calendar')).toHaveLength(1);
+    card.setCalendar(null);
+    expect(line()).toBeUndefined();
+  });
+
+  it('continues once on click, Enter or Space, and ignores other keys', () => {
+    const a = mount();
+    a.el.fire('keydown', { key: 'a', preventDefault: vi.fn() });
+    expect(a.onContinue).not.toHaveBeenCalled();
+    a.el.fire('keydown', { key: 'Enter', preventDefault: vi.fn() });
+    a.el.fire('keydown', { key: ' ', preventDefault: vi.fn() });
+    expect(a.onContinue).toHaveBeenCalledOnce();
+    const b = mount();
+    b.el
+      .all()
+      .find((n) => n.tag === 'button')!
+      .fire('click');
+    expect(b.onContinue).toHaveBeenCalledOnce();
+    const c = mount();
+    c.el.fire('keydown', { key: ' ', preventDefault: vi.fn() });
+    expect(c.onContinue).toHaveBeenCalledOnce();
+  });
+
+  it('fades in only without reduced motion', () => {
+    const calm = mount(opening, true);
+    expect(calm.el.style['transition']).toBeUndefined();
+    expect(calm.doc.frames).toHaveLength(0);
+    const fade = mount(opening, false);
+    expect(fade.el.style['opacity']).toBe('0');
+    fade.doc.frames[0]!();
+    expect(fade.el.style['opacity']).toBe('1');
+  });
+
+  it('removes itself, drops its listener and can be destroyed twice', () => {
+    const { parent, card, el, onContinue } = mount(opening, false);
+    card.destroy();
+    expect(parent.kids).toHaveLength(0);
+    expect(el.listeners['keydown']).toHaveLength(0);
+    expect(() => card.destroy()).not.toThrow();
+    el.fire('keydown', { key: 'Enter', preventDefault: vi.fn() });
+    expect(onContinue).not.toHaveBeenCalled();
+  });
+});

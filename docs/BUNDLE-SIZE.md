@@ -35,7 +35,7 @@ its numbers may differ slightly.
 | Kind | Budget |
 |---|---|
 | `phaser*` | 356.83 kB measured x 1.1 = 392.51 kB |
-| entry (`index-*`) | 29.77 kB measured 2026-12-01 x 1.05 = 31.26 kB (T-0552; history: 42.12 kB after T-0440, 44.72 kB later, before story data moved to its own chunk) |
+| entry (`index-*`) | 32.50 kB (T-0926, 2026-12-01; was 29.77 kB x 1.05 = 31.26 kB from T-0552; history: 42.12 kB after T-0440, 44.72 kB later, before story data moved to its own chunk) |
 | story (`story-*`) | 18.09 kB measured 2026-12-01 x 1.05 = 19.00 kB (T-0552; `src/story/**` data loaded at startup) |
 | `three*` | 200.00 kB |
 | `three-extras*` | 21.21 kB measured x 1.1 = 23.33 kB (T-0472) |
@@ -72,3 +72,5 @@ History, measured 2026-12-01 (Vite reporter, gzip; the entry budget was then 42.
 `SettingsPanel.ts` and `ChapterSelectPanel.ts` load with `import()` on the click: `openSettingsLazy` and `openChapterSelectLazy` in `TitleScene.ts` (same pattern as the Fact book and Credits), and the pause menu's Settings button in `shell.ts`. A late import after close, shutdown or Resume opens nothing, a second click is ignored, and an import error leaves the screen usable (the Title shows a status line; the pause menu becomes active again).
 
 Measured 2026-12-01 (`size-check`, gzip): entry `index-*.js` 30.62 kB before, 29.22 kB after (raw 96.75 kB to 91.82 kB; the budget is unchanged at 31.26 kB). New lazy chunks: `SettingsPanel-*` 1.91 kB, `ChapterSelectPanel-*` 0.93 kB. `story-*` is unchanged at 14.74 kB.
+
+2026-12-01 (T-0926): the entry budget is now 32.5 kB gzip (was 31.26 kB). The chapter opening card must mount synchronously so keyboard focus lands on Continue, so it lives in the entry chunk; measured entry about 31.76 kB. Only the cosmic calendar date loads lazily.

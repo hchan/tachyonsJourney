@@ -33,6 +33,34 @@ vi.mock('../ui/DialogueBox', () => ({
   },
 }));
 
+const cards: {
+  opening: unknown;
+  opts: { onContinue: () => void };
+  destroy: ReturnType<typeof vi.fn>;
+  setCalendar: ReturnType<typeof vi.fn>;
+}[] = [];
+vi.mock('../ui/ChapterOpeningCard', () => ({
+  ChapterOpeningCard: class {
+    destroy = vi.fn();
+    setCalendar = vi.fn();
+    constructor(
+      public parent: unknown,
+      public opening: unknown,
+      public opts: { onContinue: () => void },
+    ) {
+      cards.push(this);
+    }
+  },
+}));
+
+const opening = vi.hoisted(() => ({ fail: false }));
+vi.mock('../../core/chapterOpening', () => ({
+  chapterOpening: () => {
+    if (opening.fail) throw new Error('chunk failed');
+    return { calendar: '1 January' };
+  },
+}));
+
 const mountStoryStage = vi.fn<(req: unknown) => Promise<unknown>>(async () => undefined);
 vi.mock('./storyStage', () => ({ mountStoryStage: (req: unknown) => mountStoryStage(req) }));
 
@@ -196,6 +224,77 @@ describe('StoryScene', () => {
     expect(s.bg).not.toHaveBeenCalled();
     s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
     expect(isCurrent()).toBe(false);
+  });
+});
+
+const flushCard = async (): Promise<void> => {
+  for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
+};
+
+describe('StoryScene opening card', () => {
+  const steps: StepRef[] = [
+    { kind: 'facts', factIds: [] },
+    { kind: 'story', beatId: 'b' },
+    { kind: 'story', beatId: 'b' },
+  ];
+  const ch = { ...chapter, id: 'x', title: 'T', era: 'E', steps } as unknown as Chapter;
+
+  it('shows before the first story step only, then plays the lines', () => {
+    const s = makeScene();
+    const c0 = cards.length;
+    const b0 = boxes.length;
+    s.scene.create({ chapter: ch, step: steps[1], stepIndex: 1, onDone: vi.fn() });
+    expect(cards).toHaveLength(c0 + 1);
+    expect(boxes).toHaveLength(b0);
+    cards.at(-1)!.opts.onContinue();
+    expect(cards.at(-1)!.destroy).toHaveBeenCalledOnce();
+    expect(boxes).toHaveLength(b0 + 1);
+    expect(boxes.at(-1)!.shown).toBe(lines);
+    s.shutdown();
+
+    s.scene.create({ chapter: ch, step: steps[2], stepIndex: 2, onDone: vi.fn() });
+    expect(cards).toHaveLength(c0 + 1);
+    expect(boxes).toHaveLength(b0 + 2);
+    s.shutdown();
+  });
+
+  it('removes the card on shutdown and never starts the lines after it', () => {
+    const s = makeScene();
+    const b0 = boxes.length;
+    s.scene.create({ chapter: ch, step: steps[1], stepIndex: 1, onDone: vi.fn() });
+    const card = cards.at(-1)!;
+    s.shutdown();
+    expect(card.destroy).toHaveBeenCalledOnce();
+    card.opts.onContinue();
+    expect(boxes).toHaveLength(b0);
+  });
+
+  it('keeps the card, without a date, when the lazy calendar load fails', async () => {
+    const s = makeScene();
+    opening.fail = true;
+    try {
+      s.scene.create({ chapter: ch, step: steps[1], stepIndex: 1, onDone: vi.fn() });
+      await flushCard();
+      expect(cards.at(-1)!.setCalendar).not.toHaveBeenCalled();
+      expect(cards.at(-1)!.destroy).not.toHaveBeenCalled();
+    } finally {
+      opening.fail = false;
+    }
+    s.shutdown();
+  });
+
+  it('shows the card at once and fills in the calendar later, but not after shutdown', async () => {
+    const s = makeScene();
+    const c0 = cards.length;
+    s.scene.create({ chapter: ch, step: steps[1], stepIndex: 1, onDone: vi.fn() });
+    expect(cards).toHaveLength(c0 + 1);
+    await flushCard();
+    expect(cards.at(-1)!.setCalendar).toHaveBeenCalledOnce();
+    s.shutdown();
+    s.scene.create({ chapter: ch, step: steps[1], stepIndex: 1, onDone: vi.fn() });
+    s.shutdown();
+    await flushCard();
+    expect(cards.at(-1)!.setCalendar).not.toHaveBeenCalled();
   });
 });
 

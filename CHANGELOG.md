@@ -638,3 +638,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 4 now has its own era line, "Light leaving a younger star, minutes from a planet", so the opening card no longer repeats chapter 3's. (T-0931)
 - Chapter 4's colour pick now has three rounds, and the decoy colours get closer to Garry's green each round. (T-0927)
 - In the String game, a screen reader now hears the friend's name and chapter number when Tachyon reaches each bead. (T-0932)
+- Each chapter now opens with a card showing its number, title, era and cosmic calendar date, with a Continue button (also Enter and Space). (T-0926)
