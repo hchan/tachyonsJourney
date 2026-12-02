@@ -238,7 +238,8 @@ describe('openFactBookPanel', () => {
     const quizBtn = s.root.all().find((e) => e.textContent === FACT_BOOK_TEXT.quiz) as FakeEl;
     quizBtn.dispatch('click');
     s.h.close();
-    await new Promise((r) => setTimeout(r, 50));
+    await import('./TagQuizPanel');
+    await new Promise((r) => setTimeout(r, 0));
     expect(s.doc.count()).toBe(0);
     expect(s.host.kids).toHaveLength(0);
   });

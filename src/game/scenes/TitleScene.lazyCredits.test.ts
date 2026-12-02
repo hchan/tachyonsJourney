@@ -80,7 +80,8 @@ describe('TitleScene lazy Credits', () => {
     const { ctl, click } = make();
     click();
     ctl.dispose();
-    await new Promise((r) => setTimeout(r, 200));
+    await Promise.all([import('../ui/CreditsPanel'), import('../ui/creditsSource')]);
+    await tick();
     expect(credits.open).not.toHaveBeenCalled();
   });
 
