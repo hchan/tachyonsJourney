@@ -201,6 +201,12 @@ export const ch12: Chapter = {
     mission: 'Follow the string back to where it all began.',
     howToPlay: 'Follow the glowing string past every friend Tachyon met along the way.',
     hint: 'Stay close to the glow. You can slow down, and you can try again as often as you like.',
+    tip: {
+      id: 'ch12.tip.cosmic-string',
+      title: 'Cosmic strings',
+      body: 'Some scientists wonder if thin cosmic strings might exist. No one has ever seen one. If they do exist, gravitational waves might help us find them.',
+      tag: 'what-if',
+    },
   },
   art: { backdrop: 'bigbang-glow', props: [], cast: ['tachyon', 'tera'] },
 };

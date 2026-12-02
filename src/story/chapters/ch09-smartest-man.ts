@@ -112,6 +112,12 @@ export const ch09: Chapter = {
     mission: 'Mix pull and push until the meter balances.',
     howToPlay: 'Add 2 dark matter for every 5 dark energy. Then press Mix it.',
     hint: 'Add a little at a time and watch the balance. You can try again as often as you like.',
+    tip: {
+      id: 'ch09.tip.balance',
+      title: 'Pull and push',
+      body: 'Dark matter pulls things together, like extra glue for galaxies. Dark energy pushes space apart. Scientists use careful measurements to work out how much of each there is.',
+      tag: 'established',
+    },
   },
   art: { backdrop: 'planet', props: [], cast: ['tachyon'] },
 };
