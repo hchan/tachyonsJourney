@@ -435,3 +435,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Winning a mini-game now shows a short, kind "You did it!" line that fades in and out (no movement with reduced motion). (T-0571)
 - The word book now explains Vacuum, Speed of light and Light-year for chapter 4. (T-0572)
 - "How do we know?" now tells how Paul Villard found gamma rays in 1900 and Rutherford named them in 1903. (T-0573)
+- The cosmic calendar now shows "Space starts speeding up" (about 5 billion years ago), linked to chapter 11. (T-0574)
