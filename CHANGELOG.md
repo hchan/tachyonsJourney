@@ -521,3 +521,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The prototype Redshift Ruler now rebuilds a 3-card round on "Try it easier", ignores the stray click after a drag, marks the chosen card in text and explains the line and the strip in clearer words. (T-0712)
 - The title screen now loads the Credits panel only when it is opened, making the game start a little faster. (T-0742)
 - Chapter 12 string-note sound cues are now routed to the synth, so a string-note-N cue event plays a soft pentatonic note. (T-0741)
+- The bundle-size doc now lists the real entry (31.26 kB), story (19.00 kB) and other budgets, and a test keeps it in step with size-check.ts. (T-0743)
