@@ -9,11 +9,13 @@
 // Env: CI_CHECK_CMD and CI_GATE_CMD override the commands (tests); CI_LOG_DIR overrides ~/.scratch/ci.
 // Holds .git/ci/merge.lock for the whole batch (merge.ts children get CI_LOCK_HELD=<lock path> and skip it), and
 // writes .git/ci/last-green on green and .git/ci/frozen when the base was already red, like merge.ts.
+// After a green check it reports stale "(planned)" docs lines (docs-planned.ts); that exits 1 and skips last-green, nothing is reverted.
 // Never pushes, never deletes branches. Exit 5: another merge holds the lock.
 import { spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
+import { staleInRoot } from './docs-planned.ts';
 import { globsOverlap, parseTicket } from './ticketfiles.ts';
 
 const CHECK = process.env['CI_CHECK_CMD'] ?? 'corepack pnpm check:post-merge';
@@ -274,12 +276,19 @@ function batch(root: string, slugs: string[], ciDir: string, lock: string): numb
       }
     }
   }
+  // check:post-merge does not run docs:planned: report stale "(planned)" lines against the landed tree.
+  // Never reverted or bisected: the line can belong to a different ticket than the one marked done.
+  let stale = 0;
   if (code === 0) {
-    writeFileSync(lastGreen, `${git(root, 'rev-parse', 'HEAD').out}\n`);
+    for (const s of staleInRoot(root)) {
+      console.log(`docs-planned: ${s.file}:${s.line} (planned) but ${s.id} is done`);
+      stale++;
+    }
     rmSync(frozen, { force: true });
+    if (stale === 0) writeFileSync(lastGreen, `${git(root, 'rev-parse', 'HEAD').out}\n`);
   }
   console.log(`check=${code}`);
-  return code === 0 && !failed ? 0 : 1;
+  return code === 0 && !failed && stale === 0 ? 0 : 1;
 }
 
 process.exit(main());

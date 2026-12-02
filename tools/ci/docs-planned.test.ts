@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { findStalePlanned, ticketStatuses } from './docs-planned.ts';
+import { staleInRoot, findStalePlanned, ticketStatuses } from './docs-planned.ts';
 
 const base = join(homedir(), '.scratch');
 let tmp = '';
@@ -44,5 +44,25 @@ describe('docs-planned', () => {
     const r = findStalePlanned(docs, statuses, 'T-0118').filter((s) => s.id === 'T-0118');
     assert.equal(r.length, 1);
     assert.equal(statuses.get('T-0118'), 'ready');
+  });
+
+  it('a missing docs/ or tickets/ folder is nothing stale', () => {
+    const empty = mkdtempSync(join(base, 'docs-planned-empty-'));
+    try {
+      assert.deepEqual(staleInRoot(empty), []);
+      mkdirSync(join(empty, 'docs'));
+      writeFileSync(join(empty, 'docs', 'a.md'), 'T-0001 (planned)\n');
+      assert.deepEqual(staleInRoot(empty), []);
+      assert.equal(ticketStatuses(join(empty, 'nope')).size, 0);
+      assert.deepEqual(findStalePlanned(join(empty, 'nope'), new Map([['T-0001', 'done']])), []);
+    } finally {
+      rmSync(empty, { recursive: true, force: true });
+    }
+  });
+
+  it('staleInRoot reports files relative to the root', () => {
+    const r = staleInRoot(tmp);
+    assert.equal(r.length, 1);
+    assert.equal(r[0]?.file, join('docs', 'sub', 'bad.md'));
   });
 });
