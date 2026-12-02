@@ -88,6 +88,13 @@ export const COSMIC_EVENTS: readonly CosmicEvent[] = [
     tag: 'established',
   },
   {
+    id: 'complex-life',
+    yearsAgo: 575e6,
+    title: 'Large living things',
+    body: 'About 575 million years ago, the first large living things made of many cells appeared in the fossil record. On our calendar, that is about 16 December.',
+    tag: 'established',
+  },
+  {
     id: 'animals',
     yearsAgo: 540e6,
     title: 'An explosion of animals',
@@ -117,6 +124,13 @@ export const COSMIC_EVENTS: readonly CosmicEvent[] = [
     body: 'Homo sapiens, our species, appeared about 300,000 years ago. On our calendar, that is not until about 23:48 on 31 December!',
     tag: 'established',
     chapterId: 'ch09-smartest-man',
+  },
+  {
+    id: 'first-farms',
+    yearsAgo: 12_000,
+    title: 'The first farms',
+    body: 'About 12,000 years ago, people began to farm and build towns. That was the start of civilisation. On our calendar, it is about 23:59:33 on 31 December.',
+    tag: 'established',
   },
   {
     id: 'written-history',

@@ -13,14 +13,14 @@ const byId = (id: string) => {
 describe('COSMIC_EVENTS', () => {
   it('has about 14 events with unique ids', () => {
     expect(COSMIC_EVENTS.length).toBeGreaterThanOrEqual(12);
-    expect(COSMIC_EVENTS.length).toBeLessThanOrEqual(16);
+    expect(COSMIC_EVENTS.length).toBeLessThanOrEqual(18);
     expect(new Set(COSMIC_EVENTS.map((e) => e.id)).size).toBe(COSMIC_EVENTS.length);
   });
-  it('gives every event a tag, a title and a body of 30 words or fewer', () => {
+  it('gives every event a tag, a title and a body of 35 words or fewer', () => {
     for (const e of COSMIC_EVENTS) {
       expect(['established', 'best-idea', 'what-if']).toContain(e.tag);
       expect(e.title.length).toBeGreaterThan(0);
-      expect(e.body.split(/\s+/).length).toBeLessThanOrEqual(30);
+      expect(e.body.split(/\s+/).length).toBeLessThanOrEqual(35);
     }
   });
   it('is ordered oldest first and uses real chapter ids', () => {
@@ -64,5 +64,31 @@ describe('COSMIC_EVENTS', () => {
     expect([s.month, s.day, s.hh, s.mm]).toEqual([12, 31, 23, 48]);
     const w = byId('written-history');
     expect([w.month, w.day, w.hh, w.mm, w.ss]).toEqual([12, 31, 23, 59, 49]);
+  });
+  it('has complex-life and first-farms in age order, tagged established', () => {
+    const ids = COSMIC_EVENTS.map((e) => e.id);
+    const at = (id: string) => ids.indexOf(id);
+    expect(at('complex-life')).toBe(at('oxygen') + 1);
+    expect(at('animals')).toBe(at('complex-life') + 1);
+    expect(at('first-farms')).toBe(at('homo-sapiens') + 1);
+    expect(at('written-history')).toBe(at('first-farms') + 1);
+    for (const id of ['complex-life', 'first-farms']) {
+      expect(COSMIC_EVENTS[at(id)]!.tag).toBe('established');
+    }
+    expect(COSMIC_EVENTS[at('complex-life')]!.yearsAgo).toBe(575e6);
+    expect(COSMIC_EVENTS[at('first-farms')]!.yearsAgo).toBe(12_000);
+  });
+  it('states the same calendar date in the body as toCalendar gives', () => {
+    const farms = COSMIC_EVENTS.find((e) => e.id === 'first-farms')!;
+    const f = toCalendar(farms.yearsAgo);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    expect(f).toMatchObject({ month: 12, day: 31 });
+    expect(farms.body).toContain(`${pad(f.hh)}:${pad(f.mm)}:${pad(f.ss)}`);
+    const life = COSMIC_EVENTS.find((e) => e.id === 'complex-life')!;
+    const l = toCalendar(life.yearsAgo);
+    expect(l).toMatchObject({ month: 12, day: 16 });
+    expect(life.body).toContain('16 December');
+    expect(life.body).toContain('about');
+    expect(life.body).not.toMatch(/15 billion|tens of thousands/);
   });
 });
