@@ -550,3 +550,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The ending choice, recap quiz and tag quiz panels now scroll inside the stage at huge text size instead of pushing buttons off screen. (T-0792)
 - The pause menu and the confirm dialog now scroll instead of overflowing when text is very large or the screen is short. (T-0793)
 - ci:land checks no longer go red because the docs-planned usage test inherited CI_SKIP_DOCS_PLANNED. (T-0797)
+- The reduced-motion doc now lists every scene that reacts to a live change, and a test keeps it complete. (T-0788)
