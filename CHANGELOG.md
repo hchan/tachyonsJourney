@@ -472,3 +472,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Props in a chapter scene now show their own simple shape and colour (acorn, earth, cosmic string and more) instead of all being the same blue rock. (T-0632)
 - Python bytecode caches are no longer tracked in git and are ignored. (T-0651)
 - The docs:planned check on a builder branch now treats that branch's own ticket as done, so landing no longer turns master red over (planned) markers. (T-0641)
+- Ticket board cleaned up: finished GPU tickets marked done, superseded ones dropped, priorities normalised, and the duplicate T-0622 id renumbered to T-0642. (T-0640)

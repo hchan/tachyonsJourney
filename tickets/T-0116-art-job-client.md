@@ -2,7 +2,7 @@
 id: T-0116
 title: Mac-side art job spec builder and submit wrapper
 kind: ci
-status: draft
+status: dropped
 chapter: none
 parent: T-0043
 size: S
@@ -24,3 +24,5 @@ Build and submit GPU art jobs without any machine detail in the repo. See `docs/
 ## Notes / DO NOT
 - Blocked in practice on T-0110 for the spec format; fix `depends` and the format here first.
 - Never ssh, scp or rsync directly. No new dependencies, no `package.json` change.
+
+Dropped: superseded by T-0491 (tools/ci/art-job.ts).

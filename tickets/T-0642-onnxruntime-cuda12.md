@@ -1,5 +1,5 @@
 ---
-id: T-0622
+id: T-0642
 title: Make rembg use the GPU: onnxruntime-gpu build for CUDA 12 in the PC venv
 kind: task
 status: draft

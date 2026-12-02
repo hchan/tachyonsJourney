@@ -2,7 +2,7 @@
 id: T-0118
 title: GPU scripts, part 2 - image to 3D, Blender cleanup and sprite bake
 kind: task
-status: draft
+status: done
 chapter: none
 parent: T-0043
 size: M
@@ -25,3 +25,5 @@ Stages 3, 4 and 6 of `docs/art/GPU-ART.md` section 3, using `tools/gpu/manifest.
 ## Notes / DO NOT
 - Do not vendor TripoSR or SF3D code into the repo; the PC clones them (T-0111).
 - No real run here; T-0119 does that.
+
+Landed via T-0625.

@@ -2,7 +2,7 @@
 id: T-0110
 title: Read-only recon of the 4060 PC through the shared job server
 kind: spike
-status: blocked
+status: done
 chapter: none
 parent: T-0043
 size: S

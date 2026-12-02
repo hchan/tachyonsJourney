@@ -5,7 +5,7 @@ kind: bug
 status: draft
 chapter: ch02
 parent: none
-priority: medium
+priority: normal
 size: S
 model: sonnet
 depends: []

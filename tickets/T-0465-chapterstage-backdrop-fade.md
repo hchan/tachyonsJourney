@@ -7,7 +7,7 @@ chapter: none
 size: S
 model: sonnet
 priority: normal
-depends: [T-0426, T-0427]
+depends: [T-0426, T-0472]
 files: [src/three/stages/ChapterStage.ts, src/three/stages/ChapterStage.test.ts]
 ---
 
