@@ -98,6 +98,12 @@ export const ch03: Chapter = {
     howToPlay:
       'Help Garry jump from platform to platform, going upwards. Each moving platform has a small window. Jump through the window to reach the next platform.',
     hint: 'Try again, and wait until the window is right above Garry before you jump.',
+    tip: {
+      id: 'ch03.tip.core-heat',
+      title: 'A very hot core',
+      body: 'The centre of the Sun is about 15 million degrees Celsius. It is so hot and squeezed that atoms fuse there. The surface is much cooler, about 5,500 degrees.',
+      tag: 'established',
+    },
   },
   art: { backdrop: 'star-core', props: [], cast: ['tachyon', 'garry'] },
 };
