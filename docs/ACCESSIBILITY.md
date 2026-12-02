@@ -121,7 +121,7 @@ Found by a read-only audit of `master` on 2026-12-01 (T-0044). No `a11y-ux-revie
 2. **Live reduced-motion change is partial.** `StoryScene` and `WormholeScene` react to a change mid-scene; Title, Big Bang and mini-games read it at start (the global CSS rule in `index.html` still stops CSS animation at once).
 3. **Fact book is only reachable from the Title.** `grep` finds `openFactBookPanel` only in `TitleScene`; there is no entry in the in-game Pause menu.
 4. **No colour-only-cue test or review of the Zone band, Dodge, String and Platformer art.**
-5. **No recorded `a11y-ux-reviewer` verdict.** The agent is (planned); T-0044 acceptance ("reviewer verdict clean") cannot be met until it exists.
+5. **No recorded `a11y-ux-reviewer` verdict.** The `a11y-ux-reviewer` agent does not exist yet `(planned)`, so the "reviewer verdict clean" acceptance of the accessibility pass cannot be met.
 
 ## Open decisions
 
@@ -139,4 +139,5 @@ Found by a read-only audit of `master` on 2026-12-01 (T-0044). No `a11y-ux-revie
 
 - [AUDIENCE.md](AUDIENCE.md): who the game is for.
 - `.claude/rules/three-render.md`: 3D rules, including motion.
-- T-0044: the full accessibility and photosensitivity pass (parts A-F landed as T-0340 to T-0346; the `a11y-ux-reviewer` agent it names is (planned); see Gaps found).
+- The full accessibility and photosensitivity pass (T-0044) is done: parts A-F landed as T-0340 to T-0346.
+- The `a11y-ux-reviewer` agent that pass names does not exist yet `(planned)`; see Gaps found.

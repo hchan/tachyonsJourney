@@ -7,7 +7,7 @@ Scope: who Tachyon's Journey is for, what they can read and do, and how the game
 | Item | Current answer | Status |
 |---|---|---|
 | Age | 9 to 13 | current (CLAUDE.md) |
-| Reads alone? | Yes, short DOM lines; a read-aloud field is T-0062 (planned) | current / planned |
+| Reads alone? | Yes, short DOM lines; the optional `spoken` field on a story line carries read-aloud text (T-0062) | current / planned |
 | Played where | Web browser first, desktop and tablet | current (CLAUDE.md) |
 | Played with whom | Alone, or with a parent or teacher nearby | **Open A1** |
 | Session length | One chapter per sitting | **Open A2** (target minutes not set) |

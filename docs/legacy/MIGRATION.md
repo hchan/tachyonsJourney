@@ -19,10 +19,10 @@ Related: [LEGACY-SPEC.md](LEGACY-SPEC.md), [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
 | `CameraInputController` (mouse orbit) | Dropped | Debug aid in the prototype. |
 | `SpriteBatch`, `Sprite`, `TextureRegion.split`, `Animation` | Phaser sprites and spritesheet animations (planned) | Sheets: 400x400 x 4 frames (watching), 600x800 x 4 frames (screaming), 100x100 balls. Fix the frame-index bug by playing the animation by key. |
 | `Gdx.graphics.getWidth()/getHeight()` | A fixed 1024 x 768 design space with Phaser scale mode FIT (planned) | Express sizes as fractions of width so layout survives resizes. |
-| Per-frame increments (`+= 0.01`, `*= 1.01`, `scl(1.005)`, `x += ms/5`) | Tweens and time-based maths (planned) | Title 0.6 per second; scream x1.82 per second; glide 200 px/s. Maths lives in pure `src/core` (planned, T-0012). |
-| `TimeUtils.millis()` and `startTime` per screen | Scene clock plus a beat timeline helper (planned, T-0012) | A beat list `{ at, action }` fires newly elapsed beats; testable without Phaser. |
-| `HydrogenSprite` ellipse code | `orbit` function in `src/core` (planned, T-0012) | rx 80, ry 40, period 1 s, seeded random tilt, draw order from the sign of sin(theta). |
-| `Sound.play(vol, pitch, pan)`, `Music.play()` | Phaser sound manager with unlock on first tap (planned, T-0042) | Music starts after a gesture and can be muted. |
+| Per-frame increments (`+= 0.01`, `*= 1.01`, `scl(1.005)`, `x += ms/5`) | Tweens and time-based maths | Title 0.6 per second; scream x1.82 per second; glide 200 px/s. Maths lives in pure `src/core` (`timingRing.ts`, `orbit.ts`; T-0012). |
+| `TimeUtils.millis()` and `startTime` per screen | Scene clock plus a beat timeline helper (T-0012) | A beat list `{ at, action }` fires newly elapsed beats; testable without Phaser. |
+| `HydrogenSprite` ellipse code | `orbit` function in `src/core` (T-0012) | rx 80, ry 40, period 1 s, seeded random tilt, draw order from the sign of sin(theta). |
+| `Sound.play(vol, pitch, pan)`, `Music.play()` | Phaser sound manager with unlock on first tap (T-0042 was dropped; audio is built elsewhere) | Music starts after a gesture and can be muted. |
 | Static singletons: `TachyonsJourneyGame.game`, `assetManager`, `disposeScreen`, `GameUtil.doOnceSet`, `FontHelper.cache` | Scene-owned state, Director-owned flow (planned) | No `startEventOnce` global flags; a replayed scene behaves like the first play. |
 | `GameUtil.log` (per-frame logging, GWT native console) | None, or one debug logger behind a flag (planned) | No logging in hot paths. |
 | `DesktopLauncher`, `HtmlLauncher`, Gradle 2.2, GWT | Vite web build, `corepack pnpm` (planned, scaffold T-0005) | Web first. Android and iOS launchers are not carried over. |

@@ -26,4 +26,4 @@ root.append(button); // button.style.pointerEvents = 'auto'
 
 ## Not done yet
 
-- (planned) Moving existing overlays (dialogue, menu, settings, title, captions) into the root: T-0241..T-0244.
+- Story overlays, shell overlays and captions already sit in the root (`StoryScene.ts`, `main.ts`, `SoundCaption.ts`; T-0242, T-0243). Moving the settings controls into it was dropped (T-0244).

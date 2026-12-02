@@ -1,6 +1,8 @@
 # Asset pipeline: from a finished GLB to a model in the game
 
-Scope: the Mac side of the AI art pipeline. It covers what checks, imports and loads a 3D model once the GPU PC has produced it. Source: `tools/ci/glb-budget.ts`, `glb-read.ts`, `art-provenance.ts`, `asset-licences.ts`, `asset-manifest.ts`, `art-import.ts`, `src/three/assets/*` (T-0165 to T-0169, T-0172). Status: exists, except where marked `(planned)`. The PC side (concept, cutout, image to 3D, Blender cleanup, optimise, sprite bake) is described in [GPU-ART.md](GPU-ART.md) and is `(planned)`; the transport that carries jobs is in [GPU-TRANSPORT.md](GPU-TRANSPORT.md).
+Scope: the Mac side of the AI art pipeline. It covers what checks, imports and loads a 3D model once the GPU PC has produced it. Source: `tools/ci/glb-budget.ts`, `glb-read.ts`, `art-provenance.ts`, `asset-licences.ts`, `asset-manifest.ts`, `art-import.ts`, `src/three/assets/*` (T-0165 to T-0169, T-0172). Status: exists.
+The PC side (concept, cutout, image to 3D, Blender cleanup, optimise, sprite bake) is described in [GPU-ART.md](GPU-ART.md) and does not exist yet `(planned)`.
+The transport that carries jobs is in [GPU-TRANSPORT.md](GPU-TRANSPORT.md).
 
 No host, IP, user name, key or token appears here. The PC is always reached through the ssh alias `<gpu-host-alias>` held in the gitignored `local.json` file in `tools/gpu`.
 

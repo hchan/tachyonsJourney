@@ -42,6 +42,6 @@ Each family is one shared `MiniGameScene` implementation in `src/game/minigames`
 - README skips chapter 10 (it goes from Chapter 9 to Chapter 11). The `ch10` row above is a placeholder: Ingrid the Infrared is announced in the README intro but never appears. The registry keeps chapter 10 as a typed placeholder until the owner approves the story (T-0040).
 - `ch12-you-found-me` is the canonical ending: the Phase Transition ending.
 - Five endings exist as written data in `src/story/endings.ts`: Big Freeze, Big Crunch, Big Rip, Phase Transition (canonical), No End to the Universe. See [ENDINGS.md](ENDINGS.md). TODO.txt still lists only three (Big Crunch, Big Rip, Big Freeze).
-- Chapter 11 as written ends with the question of how the universe might end; the in-game choice that picks an ending is `(planned)` (T-0445).
+- Chapter 11 as written ends with the question of how the universe might end; the in-game choice that picks an ending exists (`EndingChoiceScene`, T-0445).
 - Art ids come from `BACKDROP_IDS` in `src/three/stages/backdrops.ts` and `CAST_IDS` in `src/three/cast/castLooks.ts`. Molly and Einstein have no cast id yet, so ch08 and ch09 show Tachyon alone.
 - Earlier science errors in the story text (T-0041) have been fixed and are no longer listed here. Science claims carry a tag (established, best-idea or what-if) in the chapter data.
