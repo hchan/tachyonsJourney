@@ -2,6 +2,7 @@ import { uiFont } from '../../../core/uiScale';
 import Phaser from 'phaser';
 import { ZONE_LINES, zoneStrengthLine } from '../../../story/miniGameLines';
 import { MiniGameScene } from '../MiniGameScene';
+import { winSparkle } from '../winSparkle';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import {
   inBand,
@@ -179,7 +180,7 @@ export class ZoneBandGame extends MiniGameScene {
     if (this.mode === 'push') {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') this.setStrength(this.strength - 1);
       else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') this.setStrength(this.strength + 1);
-      else if (activate) this.fire(this.strength / 10);
+      else if (activate && !e.repeat) this.fire(this.strength / 10);
     } else if (e.key === 'ArrowLeft') this.steer = -1;
     else if (e.key === 'ArrowRight') this.steer = 1;
   }
@@ -258,6 +259,7 @@ export class ZoneBandGame extends MiniGameScene {
     if (this.zone.status === 'won') {
       this.clearZone();
       this.say(ZONE_LINES.won);
+      winSparkle(this, X0 + (X1 - X0) * this.zone.position, Y, this.miniInit.reducedMotion);
       this.win();
     } else if (this.zone.status === 'failed') {
       this.failed = true;
