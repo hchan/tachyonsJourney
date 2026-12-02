@@ -9,7 +9,7 @@ priority: low
 size: S
 model: sonnet
 depends: []
-files: [docs/AUDIO.md]
+files: [docs/AUDIO.md, src/core/audio/audioDoc.test.ts]
 ---
 ## Goal
 AUDIO.md (around line 33) says "No scene emits them yet (planned)". StringGame now plays a note at each bead (T-0751). Describe what exists.

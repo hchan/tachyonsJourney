@@ -30,7 +30,7 @@ Pure helpers for string notes: no DOM, no `AudioContext`.
 
 `stringNoteCue(i)` builds the soft string-note recipe for the chapter 12 mini-game: a rising pentatonic base (220 Hz, two octaves, `STRING_NOTE_COUNT` notes) with four quiet harmonics from `harmonicLayers`. `reducedLayers` keeps one harmonic and holds attack at the reduced-motion floor. The caption is "Soft string note".
 
-`cueRouter` plays `string-note-<i>` cues through `stringNoteCue`. No scene emits them yet (planned).
+`cueRouter` plays `string-note-<i>` cues through `stringNoteCue`. `StringGame` (`src/game/minigames/string/StringGame.ts`) emits one `SOUND_CUE_EVENT` with `stringNoteId(i)` for each bead Tachyon reaches, so the notes rise in order along the string. A retry resets the reached count, so the notes start again from the first note.
 
 ## Settings panel controls (`src/game/ui/SettingsPanel.ts`)
 
