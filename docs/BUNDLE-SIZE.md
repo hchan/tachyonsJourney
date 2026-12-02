@@ -5,7 +5,7 @@ table of raw and gzip sizes, and exits 1 when a chunk is over budget (2 when the
 It runs as `corepack pnpm size`, the last step of `gate` (after `build`). `vite.config.ts` splits
 Phaser and three into `phaser-*.js` and `three-*.js` vendor chunks (T-0274).
 
-## Measured 2026-11-30 (before any splitting)
+## History: measured 2026-11-30 (before any splitting)
 
 | Chunk | Raw kB | Gzip kB |
 |---|---|---|
@@ -21,7 +21,7 @@ Phaser and three into `phaser-*.js` and `three-*.js` vendor chunks (T-0274).
 Sizes are from the Vite reporter (1 kB = 1000 bytes). `size-check` gzips the files itself, so
 its numbers may differ slightly.
 
-## Measured 2026-11-30 (after the vendor split, T-0274)
+## History: measured 2026-11-30 (after the vendor split, T-0274)
 
 | Chunk | Raw kB | Gzip kB |
 |---|---|---|
@@ -34,11 +34,12 @@ its numbers may differ slightly.
 
 | Kind | Budget |
 |---|---|
-| `phaser*` | measured x 1.1, about 392 kB |
-| entry (`index-*`) | 40.11 kB measured 2026-12-01 x 1.05, about 42.12 kB (T-0440; was 40.08 kB, exceeded after the T-0409 retry panel) |
-| `three*` | 200 kB |
-| `three-extras*` | 21.21 kB measured x 1.1, about 23.33 kB (T-0472) |
-| any other chunk | 150 kB |
+| `phaser*` | 356.83 kB measured x 1.1 = 392.51 kB |
+| entry (`index-*`) | 29.77 kB measured 2026-12-01 x 1.05 = 31.26 kB (T-0552; history: 42.12 kB after T-0440, 44.72 kB later, before story data moved to its own chunk) |
+| story (`story-*`) | 18.09 kB measured 2026-12-01 x 1.05 = 19.00 kB (T-0552; `src/story/**` data loaded at startup) |
+| `three*` | 200.00 kB |
+| `three-extras*` | 21.21 kB measured x 1.1 = 23.33 kB (T-0472) |
+| any other chunk | 150.00 kB |
 
 The constants live in `BUDGETS` in `tools/ci/size-check.ts`. `build.chunkSizeWarningLimit` is
 1500 kB so Vite does not warn about the Phaser chunk; the budgets above are the real limit.
@@ -52,7 +53,7 @@ broader test listed second (the T-0440 order), Rolldown pulled all of three, cor
 `three-extras` once `GltfAssets` became reachable (T-0427, reverted). `classify` gives
 `three-extras-*` its own budget, so a regression fails `size`.
 
-Measured 2026-12-01 (T-0472, StoryScene mounts ChapterStage, Vite reporter):
+History, measured 2026-12-01 (T-0472, StoryScene mounts ChapterStage, Vite reporter):
 
 | Chunk | Raw kB | Gzip kB |
 |---|---|---|
@@ -64,4 +65,4 @@ Measured 2026-12-01 (T-0472, StoryScene mounts ChapterStage, Vite reporter):
 
 The Title screen's "Explore the universe" button loads the hub with `import()` on the first click (`openExploreLazy` in `TitleScene.ts`). The hub (`ExplorePanel.ts`) in turn imports the calendar, discoveries and Word book panels, and their data, only when each button is clicked. So none of it is in the entry chunk except the button and the small loader.
 
-Measured 2026-12-01 (Vite reporter, gzip): entry `index-*.js` 40.52 kB (`size-check` 40.25 kB against the 42.12 kB budget, up about 0.14 kB from the 40.11 kB noted above); `ExplorePanel-*` 1.74 kB, `CosmicCalendarPanel-*` 1.80 kB, `DiscoveriesPanel-*` 1.16 kB, `WordBookPanel-*` 2.81 kB. Each of these lazy chunks is far under the 150 kB budget.
+History, measured 2026-12-01 (Vite reporter, gzip; the entry budget was then 42.12 kB, now see the table above): entry `index-*.js` 40.52 kB (`size-check` 40.25 kB against that budget, up about 0.14 kB from the 40.11 kB noted above); `ExplorePanel-*` 1.74 kB, `CosmicCalendarPanel-*` 1.80 kB, `DiscoveriesPanel-*` 1.16 kB, `WordBookPanel-*` 2.81 kB. Each of these lazy chunks is far under the 150 kB budget.
