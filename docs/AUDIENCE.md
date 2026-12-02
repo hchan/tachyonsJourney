@@ -30,7 +30,7 @@ Rules for writers are in [story/VOICE.md](story/VOICE.md). The audience side:
 
 - Lines are short. A reader at 9 should not need a dictionary; new words are explained once, in the line or the next fact card.
 - Numbers carry units and honest rounding ("about 13.8 billion years"), as in the content-science rule.
-- Text size can be raised: `Settings.textSize` is `normal`, `large` or `huge` (`src/story/types.ts`). A settings screen that sets it is planned (T-0044).
+- Text size can be raised: `Settings.textSize` is `normal`, `large`, `huge` or `max` (label "Biggest (200 %)", `src/story/types.ts`). The Settings panel sets it.
 
 ## Safety (current)
 

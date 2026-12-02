@@ -8,7 +8,7 @@ Settings are saved with the game and changed through `Director.updateSettings`. 
 
 | Setting | Where it takes effect |
 |---|---|
-| Text size (normal, large, huge) | Root element `font-size` (100%, 125%, 150% by `textScale`) and `data-text-size`. DOM text uses rem units, so it follows. |
+| Text size (normal, large, huge, max "Biggest (200 %)") | Root element `font-size` (100%, 125%, 150%, 200% by `TEXT_SCALE` in `src/core/save.ts`) and `data-text-size`. DOM text uses rem units, so it follows. |
 | High contrast | Root attribute `data-high-contrast`, used by CSS. |
 | Less motion | Root attribute `data-reduced-motion` and the registry key `reducedMotion`. The value is the setting OR the OS `prefers-reduced-motion`. |
 | Music | Stored as registry key `musicOn`. No music plays yet; T-0042 will read it. |
