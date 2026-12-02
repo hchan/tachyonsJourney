@@ -21,6 +21,12 @@ export interface ArtSlotOptions {
   readonly id: string;
   /** Builds the procedural stand-in. Its resources are adopted by the stage. */
   readonly placeholder: (three: ThreeModule) => THREE.Object3D;
+  /**
+   * When set, the slot does not adopt the placeholder's geometry and materials; this
+   * disposer frees them instead (called once, on stage dispose). For placeholders that
+   * share ref-counted resources, such as a CastOrb.
+   */
+  readonly placeholderDispose?: () => void;
   readonly catalog?: Readonly<Record<string, ArtCatalogEntry>>;
   readonly resolveUrl?: (modelId: string) => string;
   readonly source?: GltfSource;
@@ -47,7 +53,13 @@ export class ArtSlot {
     this.root = new opts.three.Group();
     this.placeholderObject = opts.placeholder(opts.three);
     this.root.add(this.placeholderObject);
-    opts.stage.adopt(collectGltfResources({ scene: this.placeholderObject }));
+    const handOver = opts.placeholderDispose;
+    if (handOver) {
+      let freed = false;
+      opts.stage.adopt([{ dispose: () => { if (!freed) { freed = true; handOver(); } } }]);
+    } else {
+      opts.stage.adopt(collectGltfResources({ scene: this.placeholderObject }));
+    }
     // The slot is always disposed with its stage (timer cleared, late results ignored).
     opts.stage.adopt([{ dispose: () => this.dispose() }]);
   }

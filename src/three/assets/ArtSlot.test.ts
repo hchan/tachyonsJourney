@@ -51,6 +51,19 @@ afterEach(() => {
   memory.materials = 0;
 });
 
+describe('ArtSlot placeholderDispose', () => {
+  it('uses the handed-over disposer once and leaves the placeholder resources alone', () => {
+    const stage = new TestStage(THREE);
+    const mesh = placeholder() as THREE.Mesh;
+    const disposer = vi.fn();
+    new ArtSlot({ ...base, stage, id: 'x', placeholder: () => mesh, placeholderDispose: disposer });
+    stage.dispose();
+    expect(disposer).toHaveBeenCalledTimes(1);
+    expect(memory.geometries).toBe(1);
+    expect(memory.materials).toBe(1);
+  });
+});
+
 describe('ArtSlot', () => {
   it('ships with an empty catalog', () => {
     expect(Object.keys(ART_CATALOG)).toHaveLength(0);

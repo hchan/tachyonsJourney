@@ -10,6 +10,8 @@ import type { ChapterArt } from '../../story/types';
 import { ThreeStage, type ThreeModule } from '../ThreeStage';
 import { ArtSlot, type ArtSlotOptions } from '../assets/ArtSlot';
 import { buildPropLook } from '../assets/propLooks';
+import { CastOrb } from '../cast/CastOrb';
+import { CAST_IDS, type CastId } from '../cast/castLooks';
 import { buildBackdrop, hashId } from './backdrops';
 import { REDUCED_MOTION_FACTOR } from './PlanetStage';
 
@@ -30,6 +32,7 @@ export class ChapterStage extends ThreeStage {
   reducedMotion: boolean;
   private lastMs: number | null = null;
   private angle = 0;
+  private readonly orbs: CastOrb[] = [];
   private backdrop: THREE.Object3D | null = null;
 
   constructor(three: ThreeModule, art: ChapterArt | undefined, options: ChapterStageOptions = {}) {
@@ -54,8 +57,9 @@ export class ChapterStage extends ThreeStage {
       y: number,
       spins: boolean,
       build: ArtSlotOptions['placeholder'],
+      placeholderDispose?: () => void,
     ) => {
-      const slot = new ArtSlot({ ...slotBase, id, placeholder: build });
+      const slot = new ArtSlot({ ...slotBase, id, placeholder: build, placeholderDispose });
       slot.root.position.set(x, y, 0);
       this.scene.add(slot.root);
       if (spins) this.spinning.push(slot.root);
@@ -76,7 +80,25 @@ export class ChapterStage extends ThreeStage {
     const cast = art?.cast ?? [];
     cast.forEach((id, i) => {
       const x = (i - (cast.length - 1) / 2) * 2;
-      add(id, x, -1.8, false, (t) => this.stand(t, 0.5, 0xffcc88));
+      if ((CAST_IDS as readonly string[]).includes(id)) {
+        // The orb shares ref-counted geometry, so only orb.dispose() may free it (once).
+        let orb: CastOrb | null = null;
+        add(
+          id,
+          x,
+          -1.8,
+          false,
+          (t) => {
+            orb = new CastOrb(t, id as CastId);
+            orb.mesh.scale.setScalar(0.5);
+            this.orbs.push(orb);
+            return orb.mesh;
+          },
+          () => orb?.dispose(),
+        );
+      } else {
+        add(id, x, -1.8, false, (t) => this.stand(t, 0.5, 0xffcc88));
+      }
     });
     this.slots = slots;
 
@@ -113,6 +135,7 @@ export class ChapterStage extends ThreeStage {
     const fade = this.backdrop?.userData.update as
       ((elapsedSeconds: number, reducedMotion: boolean) => void) | undefined;
     fade?.(timeMs / 1000, this.reducedMotion);
+    for (const orb of this.orbs) orb.update(timeMs, this.reducedMotion);
     for (const slot of this.slots) slot.update(timeMs);
   }
 }
