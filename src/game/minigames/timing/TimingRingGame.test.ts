@@ -6,6 +6,7 @@ vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMo
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { TimingRingGame, WIN_LINE } = await import('./TimingRingGame');
+const { FAR_PHASE, ORBIT_MS } = await import('../../../core/timingRing');
 const { ch06 } = await import('../../../story/chapters/ch06-circle-of-life');
 
 const spec: MiniGameSpec = {
@@ -78,6 +79,49 @@ describe('TimingRingGame attempt panel', () => {
     h.click(h.panelButton('Try again'));
     forceMiss(h);
     expect(h.cues).toEqual(['fail', 'fail']);
+  });
+});
+
+describe('TimingRingGame Retry and held Space', () => {
+  const state = (): { onTime: number; windowMs: number } =>
+    (h.scene as unknown as { state: { onTime: number; windowMs: number } }).state;
+  const far = ORBIT_MS * FAR_PHASE;
+
+  it('keeps on-time taps and the widened window across Retry', () => {
+    h = createSceneHarness(TimingRingGame, { init });
+    h.create();
+    h.scene.time.now = far;
+    (h.scene as unknown as { startedAt: number }).startedAt = 0;
+    (h.scene as unknown as { onTap(): void }).onTap();
+    expect(state().onTime).toBe(1);
+    const afterWin = state().windowMs;
+    h.scene.time.now = 0;
+    forceMiss(h);
+    const widened = state().windowMs;
+    expect(widened).toBeGreaterThan(afterWin);
+    h.click(h.panelButton('Try again'));
+    expect(state().onTime).toBe(1);
+    expect(state().windowMs).toBe(widened);
+    const start = h.scene.time.now;
+    h.scene.time.now = start + far;
+    (h.scene as unknown as { onTap(): void }).onTap();
+    expect(state().onTime).toBe(2);
+  });
+
+  it('counts a held Space once', () => {
+    h = createSceneHarness(TimingRingGame, { init });
+    h.create();
+    const kb = (h.scene as unknown as { input: { keyboard: unknown } }).input.keyboard as {
+      emit?: (k: string, e: unknown) => void;
+    };
+    h.scene.time.now = 0;
+    const before = state().windowMs;
+    kb.emit?.('keydown-SPACE', { repeat: true });
+    kb.emit?.('keydown-SPACE', { repeat: true });
+    expect(h.cues).toEqual([]);
+    expect(state().windowMs).toBe(before);
+    kb.emit?.('keydown-SPACE', { repeat: false });
+    expect(h.cues).toEqual(['fail']);
   });
 });
 
