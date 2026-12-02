@@ -453,3 +453,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a chapter recap quiz panel (not yet opened from any screen) that asks which finished chapter a fact came from and explains every answer kindly. (T-0604)
 - The cosmic calendar now shows "Space starts speeding up" (about 5 billion years ago), linked to chapter 11. (T-0614)
 - The glossary now says light speed is for empty space and gives the light-year as about 9.5 trillion km. (T-0620)
+- Developer tooling can now run the repo gate on the remote PC under its own CPU lock, with a pinned user-local Node 22 install step. (T-0617)

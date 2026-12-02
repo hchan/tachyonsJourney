@@ -38,7 +38,13 @@ export interface LockOptions {
   cpuFraction?: number;
   /** Test hook: core count instead of `nproc`. */
   cores?: number;
+  /** Lock file to flock (default GPU_LANE_LOCK). Must match `$HOME/.<name>.lock`. */
+  lockPath?: string;
+  /** Least free memory (kB) before starting (default MEM_FLOOR_KB). */
+  memFloorKb?: number;
 }
+
+const LOCK_PATH_RE = /^\$HOME\/\.[a-z0-9.-]+\.lock$/;
 
 export type LockExit = {
   kind: 'PC_BUSY' | 'QUIET_HOURS';
@@ -70,6 +76,11 @@ export function lockedScript(inner: string, opts: LockOptions): string {
     throw new GpuError('BAD_CONFIG', 'bad cpuFraction');
   if (opts.cores !== undefined && !(Number.isInteger(opts.cores) && opts.cores > 0))
     throw new GpuError('BAD_CONFIG', 'bad cores');
+  const lockPath = opts.lockPath ?? GPU_LANE_LOCK;
+  if (!LOCK_PATH_RE.test(lockPath)) throw new GpuError('BAD_CONFIG', 'bad lockPath');
+  const memFloor = opts.memFloorKb ?? MEM_FLOOR_KB;
+  if (!Number.isInteger(memFloor) || memFloor <= 0)
+    throw new GpuError('BAD_CONFIG', 'bad memFloorKb');
   const coresExpr =
     opts.cores === undefined ? '$(nproc 2>/dev/null || echo 1)' : String(opts.cores);
   const cpuInit = f === undefined ? '' : `\nC=${coresExpr}`;
@@ -98,11 +109,11 @@ while :; do
   else
     [ "$U" -le ${GPU_UTIL_CEILING} ] && [ "$F" -ge ${VRAM_FREE_FLOOR_MIB} ] && OK=1
   fi${cpuOk}
-  if [ "$OK" = 1 ] && [ "\${M:-0}" -ge ${MEM_FLOOR_KB} ]; then break; fi
+  if [ "$OK" = 1 ] && [ "\${M:-0}" -ge ${memFloor} ]; then break; fi
   if [ "$SECONDS" -ge "$T" ]; then echo "TJ_BUSY $L \${M:-0} $U $F${cpuTail}"; echo "PC busy: GPU or memory guard timed out" >&2; exit ${EXIT_PC_BUSY}; fi
   sleep 5
 done
-exec 9>"${GPU_LANE_LOCK}"
+exec 9>"${lockPath}"
 flock -w ${waitS} 9 || { echo "PC busy: GPU lane lock timed out" >&2; exit ${EXIT_LANE_BUSY}; }
 echo ${LOCKED_MARKER}
 ${inner}

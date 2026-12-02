@@ -222,3 +222,34 @@ describe('lockedScript under local bash (fake HOME, fake proc, flock shim)', () 
     }
   });
 });
+
+describe('lockedScript lockPath and memFloorKb options', () => {
+  it('defaults stay the GPU lane lock and MEM_FLOOR_KB', () => {
+    const a = lockedScript('x', { runId: 'r1' });
+    const b = lockedScript('x', { runId: 'r1', lockPath: GPU_LANE_LOCK, memFloorKb: 3670016 });
+    assert.equal(a, b);
+  });
+  it('uses a custom lock path and memory floor', () => {
+    const s = lockedScript('x', {
+      runId: 'r1',
+      lockPath: '$HOME/.tj-cpu-gate.lock',
+      memFloorKb: 4194304,
+    });
+    assert.ok(s.includes('exec 9>"$HOME/.tj-cpu-gate.lock"'));
+    assert.ok(!s.includes('tj-gpu-lane') && !s.includes('3670016'));
+    assert.ok(s.includes('-ge 4194304 ]'));
+  });
+  it('rejects a lock path outside $HOME dotfile locks and a bad floor', () => {
+    for (const bad of [
+      '/tmp/x.lock',
+      '$HOME/x.lock',
+      '$HOME/.a/b.lock',
+      '$HOME/.A.lock',
+      '$HOME/.a.txt',
+      '$HOME/.a.lock"; rm',
+    ])
+      assert.throws(() => lockedScript('x', { runId: 'r1', lockPath: bad }), /lockPath/);
+    for (const bad of [0, -1, 1.5, Number.NaN])
+      assert.throws(() => lockedScript('x', { runId: 'r1', memFloorKb: bad }), /memFloorKb/);
+  });
+});
