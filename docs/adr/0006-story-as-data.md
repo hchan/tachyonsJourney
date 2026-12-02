@@ -35,5 +35,5 @@ or a reviewer's comment. Decided in planning on 2026-11-30.
 - The compiler and tests catch missing ids, bad step references and untagged facts.
 - Writers edit TypeScript objects; a small review step covers fact accuracy.
 - Duplicate content exists briefly (README.md and data) until seeding is done.
-- Chapter 10 stays a typed placeholder until its story is approved.
+- Chapter 10 is a draft (T-0812) until the owner approves its story.
 - Moving later to an external tool stays possible because ids are stable.
