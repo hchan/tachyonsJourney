@@ -240,6 +240,8 @@ export interface ExploreOpenOptions {
   recapGroups?: readonly FactBookChapter[];
   /** Bonus games for the hub (finished chapters and the play hook). */
   bonus?: { completed: readonly ChapterId[]; onPlay(id: string): void };
+  /** Finished chapter ids; when set, the hub offers the Friends button. */
+  friendsCompleted?: readonly ChapterId[];
 }
 
 /**
@@ -261,6 +263,7 @@ export function openExploreLazy(
           ...(opts.returnFocus ? { returnFocus: opts.returnFocus } : {}),
           ...(opts.recapGroups ? { recapGroups: opts.recapGroups } : {}),
           ...(opts.bonus ? { bonus: opts.bonus } : {}),
+          ...(opts.friendsCompleted ? { friendsCompleted: opts.friendsCompleted } : {}),
         });
     },
     () => {
@@ -510,6 +513,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
       ...(d2
         ? {
             recapGroups: factBook(CHAPTERS, d2.state),
+            friendsCompleted: d2.state.completedChapters,
             bonus: {
               completed: d2.state.completedChapters,
               onPlay: (id: string) => {

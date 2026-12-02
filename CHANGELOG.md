@@ -629,3 +629,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In chapter 10, Ingrid the Infrared now explains in the mini-game text how stretched light turns redder and, far enough, infrared (draft for owner). (T-0914)
 - The Explore hub can list the friends you have met, with where you first met each one. (T-0917)
 - The accessibility docs now describe the Friends panel (dialog, Escape, Tab wrap, focus return, 44 px Close) and the contract test checks it. (T-0918)
+- The Explore hub opened from the title screen now offers the Friends you have met button. (T-0919)
