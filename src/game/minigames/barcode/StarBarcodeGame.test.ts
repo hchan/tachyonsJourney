@@ -4,6 +4,8 @@ import type { FakeEmitter, FakeNode } from '../testing/sceneHarness';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 
+vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
+const { winSparkle } = await import('../winSparkle');
 const { createSceneHarness, FakeEmitter: FakeEmitterCtor } =
   await import('../testing/sceneHarness');
 const { StarBarcodeGame, layoutLines, DOUBLET_GAP_PX } = await import('./StarBarcodeGame');
@@ -29,6 +31,7 @@ const mk = (over: Partial<MiniGameInit> = {}): MiniGameInit =>
 
 let h: ReturnType<typeof createSceneHarness<InstanceType<typeof StarBarcodeGame>>> | undefined;
 afterEach(() => {
+  vi.mocked(winSparkle).mockClear();
   h?.restore();
   h = undefined;
 });
@@ -59,6 +62,16 @@ const elementButton = (e: ElementId): FakeNode | undefined =>
 const wrongElement = (): ElementId => ELEMENT_IDS.find((e) => !priv().round.elements.includes(e))!;
 
 describe('StarBarcodeGame', () => {
+  it.each([false, true])('sparkles once on win (reduced motion %s)', (reduced) => {
+    start(mk({ reducedMotion: reduced }));
+    for (const e of priv().round.elements) emit(keyFor(e));
+    emit('keydown-ENTER');
+    emit('keydown-ENTER');
+    expect(h!.results).toHaveLength(1);
+    expect(winSparkle).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(winSparkle).mock.calls[0]?.[3]).toBe(reduced);
+  });
+
   it('keys 1-4 toggle and Enter checks; the right picks win once', () => {
     start();
     for (const e of priv().round.elements) emit(keyFor(e));
