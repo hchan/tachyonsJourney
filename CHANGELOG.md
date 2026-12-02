@@ -392,3 +392,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapters 9, 11 and 12 now show a short game tip (dark matter and energy, real asteroid belts are mostly empty, cosmic strings). (T-0513)
 - The How do we know? list now has four more discoveries: Mayor and Queloz, Ingenhousz, Patterson and the Alvarez team. (T-0514)
 - Any mini-game's tip now appears with its tag label next to the hint after a miss. (T-0510)
+- The word book gains Hydrogen, Orbit, Liquid water, Galaxy and Evolution, so chapters 3, 5, 7 and 8 each have more words to look up. (T-0515)

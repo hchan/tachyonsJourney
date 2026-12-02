@@ -55,6 +55,15 @@ describe('glossary data', () => {
   });
 });
 
+describe('glossary chapter coverage', () => {
+  it('gives every written chapter (1 to 12, not 10) at least two words of its own', () => {
+    for (const c of [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12]) {
+      const n = GLOSSARY.filter((g) => g.chapters !== 'all' && g.chapters.includes(c)).length;
+      expect(n, `chapter ${c}`).toBeGreaterThanOrEqual(2);
+    }
+  });
+});
+
 describe('glossary review fixes', () => {
   it('tags what is known to exist as established and keeps unwritten chapter 10 out', () => {
     const tag = (t: string) => GLOSSARY.find((g) => g.term === t)?.tag;
