@@ -55,8 +55,12 @@ const lazy = lazySceneRunner({
   onError: (key, error) => console.error(`Could not load scene ${key}`, error),
   fallbackKey: SceneKey.MiniGame,
 });
+// Dev only: a full-id ?minigame= swaps in a one-step copy of its chapter.
+const jump = import.meta.env.DEV
+  ? parseMiniGameJump(window.location.search, CHAPTERS, MINIGAME_SCENES)
+  : null;
 const director = new Director(
-  CHAPTERS,
+  jump?.chapter ? CHAPTERS.map((c) => (c.id === jump.chapterId ? jump.chapter! : c)) : CHAPTERS,
   closeTitleOnStart(lazy, (key) => game.scene.isActive(key) || game.scene.isPaused(key)),
   guard.storage,
   { miniGameScenes: MINIGAME_SCENES },
@@ -90,11 +94,9 @@ game.events.once(Phaser.Core.Events.DESTROY, () => {
 // Dev only: ?minigame=chNN opens that chapter's mini-game once the Title exists.
 // Vite replaces import.meta.env.DEV with false in production, so this is dropped from the build.
 if (import.meta.env.DEV) {
-  const jump = parseMiniGameJump(window.location.search, CHAPTERS, MINIGAME_SCENES);
   if (jump) {
     game.scene.getScene(SceneKey.Title)?.events.once('create', () => {
-      const chapter = CHAPTERS.find((c) => c.id === jump.chapterId);
-      if (!chapter || !director.startMiniGame(chapter.id)) {
+      if (!director.startMiniGame(jump.chapterId)) {
         console.warn(`?minigame: no mini-game to start for ${jump.chapterId}`);
       }
     });
