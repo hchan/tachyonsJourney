@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { panelProblems } from './textmax.ts';
+import { PANELS, panelProblems } from './textmax.ts';
 
 const VP = { width: 1280, height: 720 };
 const noScroll = { buttonsReachable: false };
@@ -25,4 +25,21 @@ test('a panel poking out is fine when an ancestor scrolls its buttons into view'
 test('a panel poking out whose buttons stay out of reach is a problem', () => {
   const box = { left: 0, top: 208, right: 1280, bottom: 928 };
   assert.equal(panelProblems(box, VP, { buttonsReachable: false }).length, 1);
+});
+
+test('PANELS covers the Title-screen dialogs, each with a unique selector', () => {
+  const names = PANELS.map((p) => p.name);
+  for (const n of [
+    'Pause',
+    'Settings',
+    'EndingChoice',
+    'BonusGames',
+    'Explore',
+    'ChapterSelect',
+    'FactBook',
+  ])
+    assert.ok(names.includes(n), `${n} is in PANELS`);
+  const selectors = PANELS.map((p) => p.selector);
+  assert.equal(new Set(selectors).size, selectors.length);
+  assert.equal(new Set(names).size, names.length);
 });

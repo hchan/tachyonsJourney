@@ -613,3 +613,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 10 (draft) wording is clearer: light-years explained, a friendlier miss message, whole-nanometre card readings and a plainer caption. (T-0900)
 - Try again, Skip for now and Try it easier now have a 44 px minimum touch size on phones. (T-0901)
 - The remote-chrome quiet-hours test now pins the HM=$(date +%H:%M) clock line, so it passes at any time of day. (T-0904)
+- The 200 % text QA suite now checks the Bonus games, Explore, Chapter select and Fact book dialogs fit or scroll to their buttons. (T-0886)

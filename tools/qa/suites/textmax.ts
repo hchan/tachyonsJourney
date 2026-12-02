@@ -56,6 +56,8 @@ export function seedMax(chapterId: string, step: number): string {
   return `(() => { ${seedExpression(chapterId, step)};
     const s = JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)}));
     s.settings = { ...s.settings, textSize: 'max' };
+    // Chapter select unlocks once an ending has been found.
+    if (s.chapterId === 'ch12-you-found-me') { s.version = 2; s.endingsFound = ['big-freeze']; }
     if (s.chapterId === 'ch12-you-found-me') s.completedChapters = ${JSON.stringify(ALL_BEFORE_CH12)};
     localStorage.setItem(${JSON.stringify(SAVE_KEY)}, JSON.stringify(s)); })()`;
 }
@@ -91,6 +93,8 @@ function measureExpr(selector: string): string {
 interface Panel {
   name: string;
   selector: string;
+  /** Opened from the Title screen (no Continue click); the save is the finished game so every button shows. */
+  fromTitle?: boolean;
   /** Brings the panel up from a freshly loaded page; false when it cannot be reached. */
   reach(cdp: Cdp): Promise<boolean>;
 }
@@ -130,6 +134,39 @@ export const PANELS: Panel[] = [
         15_000,
       ),
   },
+  {
+    name: 'BonusGames',
+    selector: '[aria-labelledby^=bonus-title]',
+    fromTitle: true,
+    reach: async (cdp) =>
+      (await clickEl(cdp, '^Explore the universe$')) &&
+      (await sleep(1500), await clickEl(cdp, '^Bonus games$')) &&
+      pollTrue(cdp, `!!document.querySelector('[aria-labelledby^=bonus-title]')`, 8000),
+  },
+  {
+    name: 'Explore',
+    selector: '[aria-labelledby^=explore-title]',
+    fromTitle: true,
+    reach: async (cdp) =>
+      (await clickEl(cdp, '^Explore the universe$')) &&
+      pollTrue(cdp, `!!document.querySelector('[aria-labelledby^=explore-title]')`, 8000),
+  },
+  {
+    name: 'ChapterSelect',
+    selector: '[aria-labelledby=chapter-select-title]',
+    fromTitle: true,
+    reach: async (cdp) =>
+      (await clickEl(cdp, '^Chapters$')) &&
+      pollTrue(cdp, `!!document.querySelector('[aria-labelledby=chapter-select-title]')`, 8000),
+  },
+  {
+    name: 'FactBook',
+    selector: '[aria-labelledby=fact-book-title]',
+    fromTitle: true,
+    reach: async (cdp) =>
+      (await clickEl(cdp, '^Fact book$')) &&
+      pollTrue(cdp, `!!document.querySelector('[aria-labelledby=fact-book-title]')`, 8000),
+  },
 ];
 
 // RecapQuiz and TagQuiz are not mounted by any scene yet, so no save step reaches them (not seedable).
@@ -148,10 +185,13 @@ export async function textmax(cdp: Cdp, url: string): Promise<string[]> {
       mobile: false,
     });
     for (const panel of PANELS) {
-      const chapter = panel.name === 'EndingChoice' ? 'ch12-you-found-me' : 'ch02-lost-and-alone';
+      const finished = panel.name === 'EndingChoice' || panel.fromTitle;
+      const chapter = finished ? 'ch12-you-found-me' : 'ch02-lost-and-alone';
       await load(cdp, url, seedMax(chapter, 0));
-      if (panel.name !== 'EndingChoice') await clickEl(cdp, '^Continue$');
-      if (panel.name !== 'EndingChoice') await sleep(1500);
+      if (!finished) {
+        await clickEl(cdp, '^Continue$');
+        await sleep(1500);
+      }
       if (!(await panel.reach(cdp))) {
         const sc = await ev<{ kind: string; text: string }>(cdp, '__qa.screen()');
         problems.push(
