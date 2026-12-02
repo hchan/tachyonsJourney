@@ -1,6 +1,6 @@
 # Endings
 
-Scope: the five ways the game can end, which one is canonical, how the game picks one, and how each is labelled for science. Source of truth: `src/story/endings.ts`, `ENDING_IDS` and `CANONICAL_ENDING` in `src/story/types.ts`, `src/game/scenes/EndingScene.ts`. Status: all five endings are `written` in data; the data and the chapter 12 fate-choice panel exist, but the in-game wiring of the choice into the flow is planned (T-0445). Open owner decisions are marked **Open**.
+Scope: the five ways the game can end, which one is canonical, how the game picks one, and how each is labelled for science. Source of truth: `src/story/endings.ts`, `ENDING_IDS` and `CANONICAL_ENDING` in `src/story/types.ts`, `src/game/scenes/EndingScene.ts`. Status: all five endings are `written` in data; the data, the chapter 12 fate-choice panel and its wiring into the game flow exist (T-0445); the later phases below are planned. Open owner decisions are marked **Open**.
 
 ## The five endings
 
@@ -27,14 +27,14 @@ Each ending has a title, credits-style `lines`, and a short honest `note` on the
 3. `resolveEnding()` maps the save's id to data; null, undefined or unknown ids fall back to the canonical one.
 4. `EndingScene` shows the title, lines and note as DOM text (no animation) with a "Back to title" button.
 
-Nothing in the game sets a non-canonical ending yet.
+The chapter 12 fate choice can set a non-canonical ending (T-0445).
 
 ## What exists for the choice
 
 - `src/story/endingChoices.ts`: the chapter 12 "fate" questions (`q1`, `q2`), each option with a `what-if` teach card, and `resolveFateChoice()`. Phase Transition is first in every list and is the fallback.
 - `src/core/endingPath.ts`: `pick`, the found-endings list (`addFound`, `foundSummary`) and save rewind.
 - `src/game/ui/EndingChoicePanel.ts`: the DOM panel for one question. No score, no timer, no wrong answer.
-- Wiring the panel and the found list into the game flow is `(planned)` (T-0445).
+- `src/game/Director.ts` (`chooseEnding`) and `EndingChoiceScene` wire the panel and the found list into chapter 12 (T-0445).
 
 ## How an ending will be chosen (planned, T-0055)
 

@@ -412,3 +412,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The fact book now marks a chapter's game tip with a small "Game tip" label so it no longer looks like a fact card. (T-0551)
 - The word book now has Helium, Atom, Core and Energy, so chapters 1 to 4 each have at least three words. (T-0522)
 - After the second miss, keyboard focus now lands on "Try it easier" once, and the nudge reads "Want a gentler go? Press 'Try it easier'." (T-0550)
+- The gate now fails when a doc marks something (planned) for a ticket that is already done. (T-0532)
