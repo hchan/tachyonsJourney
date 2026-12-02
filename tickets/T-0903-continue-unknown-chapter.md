@@ -12,7 +12,7 @@ depends: []
 files: [src/game/Director.ts, src/game/Director.test.ts]
 ---
 ## Goal
-`Director.ts` (~345-348) sends any saved `chapterId` that is not in the registry straight to the ending. That can happen after a chapter id is renamed or a draft is removed, and a child pressing Continue would skip the rest of the story. Decision (main session, delegated by owner 2026-12-01): resume at step 0 of the first registry chapter not in `completedChapters`. If every chapter is complete, go to the ending as now.
+A saved `chapterId` that is a valid id but missing from the registry (a draft removed, a chapter renamed) used to restart the story at chapter 1 on Continue. Decision (main session, delegated by owner 2026-12-01): resume at step 0 of the first registry chapter not in `completedChapters`. If every chapter is complete, show the ending without saving it, so the fate choice stays open.
 ## Acceptance
 - [ ] A new test fails first: a save with `chapterId: 'ch99-gone'` and `completedChapters` holding the first two registry ids, plus Continue, starts the third registry chapter at step 0, not `SceneKey.Ending`.
 - [ ] A save with `ending` set still shows that ending. A save with all chapters complete still reaches the ending. `corepack pnpm gate` exits 0.
