@@ -32,7 +32,6 @@ describe('DISCOVERIES', () => {
         chapters.add(allFacts.get(id) as string);
       }
       expect([...d.chapterIds].sort()).toEqual([...chapters].sort());
-      expect(d.chapterIds).not.toContain('ch10-the-runaway-galaxies');
     }
   });
 

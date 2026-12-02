@@ -4,8 +4,8 @@ import { CHAPTERS } from './chapters';
 const TAGS = ['established', 'best-idea', 'what-if'];
 const BANNED = /\b(fail|failed|failing|lose|lost|wrong|bad|game over)\b/i;
 
-/** Chapters deliberately left out, by id: ch01 predates tips; ch10 is a placeholder. */
-const SKIPPED_BY_NAME = ['ch01', 'ch10'];
+/** Chapters deliberately left out, by id: ch01 predates tips; placeholders are skipped by status. */
+const SKIPPED_BY_NAME = ['ch01'];
 
 function isSkipped(id: string, status: string): boolean {
   return status === 'placeholder' || SKIPPED_BY_NAME.some((s) => id.startsWith(s));
@@ -16,8 +16,9 @@ describe('every written chapter game has a tip (ch02 on)', () => {
 
   it('skips only the named chapters', () => {
     const skipped = CHAPTERS.filter((c) => isSkipped(c.id, c.status)).map((c) => c.id);
-    expect(skipped.length).toBe(SKIPPED_BY_NAME.length);
-    expect(covered.length).toBe(CHAPTERS.length - SKIPPED_BY_NAME.length);
+    const placeholders = CHAPTERS.filter((c) => c.status === 'placeholder').length;
+    expect(skipped.length).toBe(SKIPPED_BY_NAME.length + placeholders);
+    expect(covered.length).toBe(CHAPTERS.length - skipped.length);
   });
 
   for (const ch of CHAPTERS.filter((c) => !isSkipped(c.id, c.status))) {

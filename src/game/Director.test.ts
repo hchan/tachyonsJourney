@@ -478,9 +478,14 @@ describe('Director.startMiniGame (T-0276)', () => {
 
   it('returns false and starts nothing for unknown, placeholder or mini-game-less chapters', () => {
     const runner = fakeRunner();
-    const director = new Director(CHAPTERS, runner, memoryStorage());
+    const ph = {
+      ...PLAYABLE[0]!,
+      id: 'ch99-placeholder' as ChapterId,
+      status: 'placeholder' as const,
+    };
+    const director = new Director([...CHAPTERS, ph], runner, memoryStorage());
     expect(director.startMiniGame('nope' as ChapterId)).toBe(false);
-    expect(director.startMiniGame('ch10-the-runaway-galaxies')).toBe(false);
+    expect(director.startMiniGame(ph.id)).toBe(false);
     const none = CHAPTERS.find(
       (c) => c.status !== 'placeholder' && !c.steps.some((x) => x.kind === 'minigame'),
     );

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from './chapters';
 import type { MiniGameSpec } from './types';
 
-const EXEMPT_IDS: readonly string[] = ['ch10.game'];
 const MAX_HINT_WORDS = 30;
 const SHAMING = /\b(fail(s|ed|ing|ure)?|lose|loses|losing|wrong|bad|game over)\b/i;
 
@@ -49,7 +48,7 @@ describe('copyProblems fixtures', () => {
 describe('mini-game copy in every chapter', () => {
   for (const chapter of CHAPTERS) {
     for (const game of [chapter.miniGame, ...(chapter.extraMiniGames ?? [])]) {
-      if (EXEMPT_IDS.includes(game.id)) continue;
+      if (game.family === 'placeholder') continue;
       const known = KNOWN_FAILURES[game.id];
       if (known) {
         it(`${game.id} still breaks its known rules`, () => {
