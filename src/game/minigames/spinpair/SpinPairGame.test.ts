@@ -4,6 +4,8 @@ import type { FakeEmitter, FakeNode } from '../testing/sceneHarness';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 
+vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
+const { winSparkle } = await import('../winSparkle');
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { SpinPairGame, ruleLine } = await import('./SpinPairGame');
 const { linkedSpin, roundRule, ROUND_LENGTHS, highlightsPerSecond } =
@@ -30,6 +32,7 @@ const mk = (over: Partial<MiniGameInit> = {}, s: MiniGameSpec = spec): MiniGameI
 
 let h: ReturnType<typeof createSceneHarness<InstanceType<typeof SpinPairGame>>> | undefined;
 afterEach(() => {
+  vi.mocked(winSparkle).mockClear();
   h?.restore();
   h = undefined;
 });
@@ -180,6 +183,20 @@ describe('SpinPairGame', () => {
     }
     expect(h!.results).toHaveLength(1);
     expect(h!.results[0]).toMatchObject({ outcome: 'won', failedAttempts: 0 });
+  });
+
+  it.each([false, true])('sparkles once on win (reduced motion %s)', (reduced) => {
+    start(mk({ reducedMotion: reduced }));
+    for (let r = 1; r <= 3; r++) {
+      answerRound();
+      if (r < 3) {
+        play(h!);
+        play(h!);
+      }
+    }
+    expect(h!.results).toHaveLength(1);
+    expect(winSparkle).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(winSparkle).mock.calls[0]?.[3]).toBe(reduced);
   });
 
   it('Try it easier uses the gentle round lengths and slower playback', () => {

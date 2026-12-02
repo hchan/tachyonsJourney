@@ -14,6 +14,7 @@ import {
 } from '../../../core/spinPair';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { MiniGameScene } from '../MiniGameScene';
+import { winSparkle } from '../winSparkle';
 
 export const SPIN_SCENE_KEY = 'minigame-spin';
 
@@ -205,6 +206,7 @@ export class SpinPairGame extends MiniGameScene {
       case 'won':
         this.setButtonsEnabled(false);
         this.say('You matched every spin!');
+        winSparkle(this, CX, CY, this.miniInit.reducedMotion);
         this.win();
         break;
     }

@@ -12,6 +12,7 @@ import {
 } from '../../../core/spectralLines';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { MiniGameScene } from '../MiniGameScene';
+import { winSparkle } from '../winSparkle';
 
 export const BARCODE_SCENE_KEY = 'minigame-barcode';
 
@@ -186,6 +187,7 @@ export class StarBarcodeGame extends MiniGameScene {
         'Yes! Those elements make the barcode. Starlight told you what the star is made of.',
       );
       this.setEnabled(false);
+      winSparkle(this, WIDTH / 2, STAR_Y + STAR_H / 2, this.miniInit.reducedMotion);
       this.win();
       return;
     }
