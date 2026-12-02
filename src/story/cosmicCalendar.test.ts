@@ -30,6 +30,12 @@ describe('COSMIC_EVENTS', () => {
       if (e.chapterId) expect(CHAPTER_IDS).toContain(e.chapterId);
     }
   });
+  it('links the first stars to chapter 2', () => {
+    expect(COSMIC_EVENTS.some((e) => e.chapterId === 'ch02-lost-and-alone')).toBe(true);
+    expect(COSMIC_EVENTS.find((e) => e.id === 'first-stars')?.chapterId).toBe(
+      'ch02-lost-and-alone',
+    );
+  });
   it('lands the anchors on the right dates', () => {
     expect(byId('sun-forms')).toMatchObject({ month: 9, day: 2 });
     expect(byId('dinosaurs')).toMatchObject({ month: 12, day: 25 });
