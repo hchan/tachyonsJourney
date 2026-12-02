@@ -441,3 +441,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a pure "What did we learn?" recap that picks up to 3 tagged facts for a finished chapter. (T-0600)
 - Added a pure recap quiz that asks which finished chapter a fact came from, with kind feedback. (T-0603)
 - Added docs for the save format (versions, migration, sanitising) and for the Fact book and its tag quiz. (T-0606)
+- TimingRing and ColourPick mini-games now have tests proving no DOM (mission line included), listeners, timers or tweens survive shutdown or pile up across restarts. (T-0607)
