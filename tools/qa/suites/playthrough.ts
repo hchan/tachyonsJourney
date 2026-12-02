@@ -435,6 +435,19 @@ async function playMini(
       await sleep(2500);
       await keyEvent(cdp, 'up', 'ArrowDown');
       break;
+    case 'mg-spin':
+    case 'mg-barcode':
+    case 'mg-fossil':
+    case 'mg-kitchen':
+    case 'mg-redshift': {
+      // No bot for these yet: click Try again if shown, else the first enabled button in the
+      // game root, so the Skip path ends the game.
+      const root = `[data-${s.kind.slice(3)}-ui]`;
+      if (retry) await clickEl(cdp, `^${retry}$`, root);
+      else await clickEl(cdp, '', root);
+      await sleep(700);
+      break;
+    }
     default:
       if (retry) {
         await clickEl(cdp, `^${retry}$`);
