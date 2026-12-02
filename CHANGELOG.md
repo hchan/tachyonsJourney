@@ -430,3 +430,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The visual QA suite now also checks a chapter 2 story beat, the chapter 6 mini-game intro and the try-again panel. (T-0565)
 - The QA runner now falls back to the laptop browser when the GPU PC browser page stops answering. (T-0570)
 - The chapter 2 and chapter 9 how-to-play texts now read more clearly and list the keys. (T-0560)
+- The Garry, Goldilocks and string mini-game instructions now read more clearly and name the controls. (T-0578)

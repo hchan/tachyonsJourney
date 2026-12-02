@@ -12,9 +12,9 @@ const TOUCH = /drag|tap|touch|button/i;
 describe('howToPlay names the keys and the touch control', () => {
   const cases = [
     ['ch01', ch01, /arrow keys/i, /drag/i],
-    ['ch03', ch03, /arrow keys and space/i, /on-screen buttons/i],
+    ['ch03', ch03, /arrow keys and jump with space/i, /on-screen buttons/i],
     ['ch04', ch04, /click/i, /tap/i],
-    ['ch05', ch05, /arrow keys/i, /on-screen buttons/i],
+    ['ch05', ch05, /arrow key/i, /on-screen buttons/i],
     ['ch11', ch11, /arrow keys/i, /drag/i],
     ['ch12', ch12, /arrow/i, /touch and drag/i],
   ] as const;
