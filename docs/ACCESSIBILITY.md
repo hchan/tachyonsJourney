@@ -33,7 +33,7 @@ Every readable string is a DOM node over the Phaser canvas.
 
 ## DOM panel contract
 
-Every `open*Panel(doc, host, opts)` dialog must meet this contract. `src/game/ui/panels.a11y.contract.test.ts` checks it for WordBook, Discoveries, FactBook, CosmicCalendar, Credits, Settings, ChapterSelect, TagQuiz, Explore, RecapQuiz and BonusGames, and proves the check fails on a made-up panel with an unnamed button. A panel that fails goes in the test's `KNOWN_GAPS` table (currently empty) with its reason checked.
+Every `open*Panel(doc, host, opts)` dialog must meet this contract. `src/game/ui/panels.a11y.contract.test.ts` checks it for WordBook, Discoveries, FactBook, CosmicCalendar, Credits, Settings, ChapterSelect, TagQuiz, Explore, RecapQuiz and BonusGames, and records PauseMenu and ConfirmDialog as known gaps (see below). EndingChoicePanel is not checked: it is an inline region, not a dialog. The test proves the check fails on a made-up panel with an unnamed button. A panel that fails goes in the test's `KNOWN_GAPS` table with its reason checked. Today it holds two: PauseMenu (Escape also opens the menu, so the contract's second Escape reopens it and focus does not return to the opener) and ConfirmDialog (its root is `role="alertdialog"`, not `dialog`).
 
 1. The root has `role="dialog"` and a label (`aria-label`, or `aria-labelledby` pointing at a heading inside the panel).
 2. Every `button` has an accessible name (text, `aria-label` or `aria-labelledby`).

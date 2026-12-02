@@ -16,6 +16,8 @@ import { openExplorePanel } from './ExplorePanel';
 import { openBonusGamesPanel } from './BonusGamesPanel';
 import { openSettingsPanel } from './SettingsPanel';
 import { openTagQuizPanel } from './TagQuizPanel';
+import { openConfirm } from './ConfirmDialog';
+import { mountPauseMenu } from './PauseMenu';
 import { openRecapQuizPanel } from './RecapQuizPanel';
 import { ChapterRecapCard } from './ChapterRecapCard';
 import type { ChapterRecap } from '../../core/chapterRecap';
@@ -75,6 +77,12 @@ class FakeEl {
   replaceChildren(...c: FakeEl[]): void {
     this.kids = [];
     for (const k of c) this.appendChild(k);
+  }
+  removeAttribute(k: string): void {
+    delete this.attrs[k];
+  }
+  contains(n: FakeEl): boolean {
+    return this.all().includes(n);
   }
   remove(): void {
     if (!this.parent) return;
@@ -169,6 +177,37 @@ const chapterChoices = [
   { id: 'c', title: 'Gamma', number: 3, state: 'coming-soon' },
 ] as unknown as readonly ChapterChoice[];
 
+/** PauseMenu opens from its Menu button; the dialog root is the one it appends to the host. */
+const openPauseMenu: Open = (doc, host, onClose) => {
+  const h = host as unknown as FakeEl;
+  const menu = mountPauseMenu(doc, host, {
+    onPause() {},
+    onResume: onClose,
+    onOpenSettings() {},
+    onOpenFactBook() {},
+    onExitToTitle() {},
+  });
+  h.kids.find((k) => k.tag === 'button')?.dispatch('click');
+  const root = h.kids.find((k) => k.attrs.role === 'dialog');
+  return { root, close: () => menu.close({ resume: true }) };
+};
+
+const openConfirmDialog: Open = (doc, host, onClose) =>
+  openConfirm(doc, host, {
+    title: 'Go back?',
+    body: 'Your place is saved.',
+    yesLabel: 'Yes',
+    noLabel: 'No',
+    onYes() {},
+    onNo: onClose,
+  });
+
+/*
+ * EndingChoicePanel is left out on purpose: it is an inline labelled `region` of the ending scene
+ * (a group of option buttons, no dialog role, no Escape key), not a modal dialog, like
+ * ChapterRecapCard below. Its a11y is covered in EndingChoicePanel.test.ts.
+ */
+
 const REAL: Array<[string, Open]> = [
   [
     'Settings',
@@ -255,7 +294,12 @@ const REAL: Array<[string, Open]> = [
 const UNDOCUMENTED = new Set<string>();
 
 /** Panels that fail the contract today: name, opener, and the violation that must still be reported. */
-const KNOWN_GAPS: Array<[string, Open, string]> = [];
+const KNOWN_GAPS: Array<[string, Open, string]> = [
+  // Escape also OPENS the menu, so the contract's second Escape reopens it and steals focus back.
+  ['PauseMenu', openPauseMenu, 'focus not returned to the opener'],
+  // The root is role="alertdialog" (a modal dialog that asks a question), not "dialog".
+  ['ConfirmDialog', openConfirmDialog, 'root has no dialog role'],
+];
 
 function accessibleName(el: FakeEl, root: FakeEl): string {
   const label = el.attrs['aria-label']?.trim();
@@ -342,8 +386,8 @@ describe('DOM panel accessibility contract', () => {
     }
   });
 
-  it('has no known gaps right now', () => {
-    expect(KNOWN_GAPS).toHaveLength(0);
+  it('records exactly the two known gaps (PauseMenu, ConfirmDialog)', () => {
+    expect(KNOWN_GAPS.map(([n]) => n)).toEqual(['PauseMenu', 'ConfirmDialog']);
   });
 
   it('RecapQuiz really has facts to quiz on (the fixture is not empty)', () => {
