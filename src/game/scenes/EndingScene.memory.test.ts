@@ -76,6 +76,12 @@ const flush = async (): Promise<void> => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
 };
 
+/** Polls until `cond` holds (the stage loads by dynamic import, slow under load); fails on timeout. */
+const waitFor = async (cond: () => boolean, what: string): Promise<void> => {
+  for (let i = 0; i < 200 && !cond(); i++) await new Promise((r) => setTimeout(r, 10));
+  if (!cond()) throw new Error(`timed out after 2000 ms waiting for ${what}`);
+};
+
 async function setup(opts: { holdHost?: boolean } = {}) {
   vi.stubGlobal('document', {
     createElement: (t: string) => (t === 'canvas' ? { getContext: () => ({}) } : new FakeEl()),
@@ -127,12 +133,13 @@ afterEach(() => vi.unstubAllGlobals());
 describe('EndingScene GPU memory', () => {
   it('returns to baseline over create, shutdown, create, shutdown for every ending', async () => {
     const { game, gameEvents, renderer } = await setup();
+    const host = await getThreeHost(game as unknown as GameLike);
     const memory = renderer.info.memory;
     const baseline = { ...memory };
     const { scene, events } = makeScene(game);
     for (const ending of ['big-rip', 'big-crunch', 'big-freeze', 'no-end', 'phase-transition']) {
       scene.create({ ending, found: [], onBack: () => undefined });
-      await flush();
+      await waitFor(() => host.activeStage !== null, `the ${ending} stage`);
       gameEvents.emit(GameEvent.PostStep, 0, 100);
       expect(memory.geometries).toBeGreaterThan(baseline.geometries);
       expect(memory.textures).toBeGreaterThan(baseline.textures);
@@ -161,7 +168,7 @@ describe('EndingScene GPU memory', () => {
     const host = await getThreeHost(game as unknown as GameLike);
     const { scene, events } = makeScene(game, true);
     scene.create({ ending: 'big-freeze', found: [], onBack: () => undefined });
-    await flush();
+    await waitFor(() => host.activeStage !== null, 'the big-freeze stage');
     const stage = host.activeStage as unknown as { reducedMotion: boolean; isDisposed: boolean };
     expect(stage.reducedMotion).toBe(true);
     events.emit('shutdown');
@@ -189,7 +196,7 @@ describe('EndingScene GPU memory', () => {
     });
     const { scene } = makeScene(game);
     scene.create({ ending: 'big-rip', found: [], onBack: () => undefined });
-    await flush();
+    await waitFor(() => made !== undefined, 'the big-rip stage to reach mountForScene');
     expect(made?.isDisposed).toBe(true);
     expect(total).toBeGreaterThan(0);
     expect(freed).toBe(total);

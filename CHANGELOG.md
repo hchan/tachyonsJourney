@@ -541,3 +541,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a test that proves each story chapter's 3D backdrop frees its GPU memory when the scene shuts down. (T-0776)
 - Scene registry order (Boot, then Preload) is now pinned by a test and the stale mini-game count comment is gone. (T-0781)
 - ci:land now reports "(planned)" doc lines whose ticket the batch just finished, and withholds last-green until they are fixed. (T-0772)
+- The Ending and Title scene memory tests now wait for the lazy 3D stage to mount instead of guessing, so they no longer fail under load. (T-0784)
