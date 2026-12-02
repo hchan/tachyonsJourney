@@ -197,3 +197,102 @@ describe('EndingScene restart unmounts the first backdrop stage', () => {
     expect(disposed).toContain(mounted[1]);
   });
 });
+
+describe('EndingScene restart on a real ThreeHost', () => {
+  const realHost = async () => {
+    const THREE = await import('three');
+    const { EventEmitter } = await import('node:events');
+    const { MemoryRenderer, TestView } = await import('../../three/testing/memoryRenderer');
+    const real =
+      await vi.importActual<typeof import('../../three/ThreeHost')>('../../three/ThreeHost');
+    const game = {
+      events: new EventEmitter(),
+      scale: new EventEmitter(),
+      canvas: {
+        parentElement: new FakeEl(),
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }),
+      },
+    };
+    const renderer = new MemoryRenderer();
+    const host = await real.getThreeHost(game as never, {
+      view: new TestView(),
+      loadThree: async () => THREE,
+      createRenderer: () => renderer,
+    });
+    return { host, game, renderer, PostStep: real.GameEvent.PostStep };
+  };
+  const stubDom = () =>
+    vi.stubGlobal('document', {
+      createElement: (t: string) => (t === 'canvas' ? { getContext: () => ({}) } : new FakeEl()),
+      body: new FakeEl(),
+    });
+  const makeScene = (game: unknown, events: CountingEvents) => {
+    h.root = new FakeEl();
+    const scene = new EndingScene() as unknown as {
+      create(d?: unknown): void;
+      [k: string]: unknown;
+    };
+    scene['game'] = game;
+    scene['events'] = events;
+    scene['registry'] = { get: () => false, events: new CountingEvents() };
+    return scene;
+  };
+  const data = { ending: 'big-rip', found: [], onBack: () => undefined };
+
+  it('returns geometries and textures to baseline after create, create, shutdown', async () => {
+    stubDom();
+    const { host, game, renderer, PostStep } = await realHost();
+    h.getHost = () => Promise.resolve(host);
+    const memory = renderer.info.memory;
+    const baseline = { ...memory };
+    const events = new CountingEvents();
+    const scene = makeScene(game, events);
+    const frame = () => (game.events as import('node:events').EventEmitter).emit(PostStep, 0, 100);
+
+    scene.create(data);
+    await vi.waitFor(() => expect(host.activeStage).not.toBeNull());
+    const first = host.activeStage;
+    frame();
+    expect(memory.geometries).toBeGreaterThan(baseline.geometries);
+
+    scene.create(data); // restart without shutdown
+    expect(first?.isDisposed).toBe(true);
+    await vi.waitFor(() => expect(host.activeStage).not.toBeNull());
+    expect(host.activeStage).not.toBe(first);
+    frame();
+    expect(memory.geometries).toBeGreaterThan(baseline.geometries);
+    expect(memory.textures).toBeGreaterThan(baseline.textures);
+
+    events.emit('shutdown');
+    expect(host.activeStage).toBeNull();
+    expect(memory).toEqual(baseline);
+  });
+
+  it('never mounts a stale run whose host promise resolves after the second create', async () => {
+    stubDom();
+    const { host, game } = await realHost();
+    const mount = vi.spyOn(host, 'mountForScene');
+    let releaseFirst: () => void = () => undefined;
+    let calls = 0;
+    h.getHost = () =>
+      ++calls === 1
+        ? new Promise((res) => {
+            releaseFirst = () => res(host);
+          })
+        : Promise.resolve(host);
+    const events = new CountingEvents();
+    const scene = makeScene(game, events);
+
+    scene.create(data);
+    scene.create(data);
+    await vi.waitFor(() => expect(mount).toHaveBeenCalledTimes(1));
+    const live = mount.mock.calls[0]![1];
+    releaseFirst();
+    // Let the stale run's continuation settle (its backdrop kit is already loaded).
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    expect(mount).toHaveBeenCalledTimes(1);
+    expect(host.activeStage).toBe(live);
+    events.emit('shutdown');
+    expect(host.activeStage).toBeNull();
+  });
+});
