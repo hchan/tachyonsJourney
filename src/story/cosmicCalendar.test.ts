@@ -46,16 +46,6 @@ describe('COSMIC_EVENTS', () => {
     // ch07 text never mentions the Moon (T-0546), so moon-forms stays unlinked.
     expect(JSON.stringify(chapterById('ch07-a-planet-called-earth'))).not.toMatch(/moon/i);
   });
-  it('has a ch11 event for space speeding up, in time order', () => {
-    const i = COSMIC_EVENTS.findIndex((e) => e.id === 'space-speeds-up');
-    expect(i).toBeGreaterThan(-1);
-    const e = COSMIC_EVENTS[i]!;
-    expect(e.chapterId).toBe('ch11-war-within-the-universe');
-    expect(e.tag).toBe('best-idea');
-    expect(e.yearsAgo).toBe(5e9);
-    expect(COSMIC_EVENTS[i - 1]!.yearsAgo).toBeGreaterThan(e.yearsAgo);
-    expect(COSMIC_EVENTS[i + 1]!.yearsAgo).toBeLessThan(e.yearsAgo);
-  });
   it('lands the anchors on the right dates', () => {
     expect(byId('sun-forms')).toMatchObject({ month: 9, day: 2 });
     expect(byId('dinosaurs')).toMatchObject({ month: 12, day: 25 });

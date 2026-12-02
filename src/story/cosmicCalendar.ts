@@ -42,14 +42,6 @@ export const COSMIC_EVENTS: readonly CosmicEvent[] = [
     chapterId: 'ch07-a-planet-called-earth',
   },
   {
-    id: 'space-speeds-up',
-    yearsAgo: 5e9,
-    title: 'Space starts speeding up',
-    body: 'About 5 billion years ago, the universe began to grow faster and faster. Scientists call the cause dark energy, but they do not yet know what it is.',
-    tag: 'best-idea',
-    chapterId: 'ch11-war-within-the-universe',
-  },
-  {
     id: 'sun-forms',
     yearsAgo: 4.57e9,
     title: 'The Sun forms',
