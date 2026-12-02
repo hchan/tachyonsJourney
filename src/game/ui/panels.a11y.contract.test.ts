@@ -209,6 +209,7 @@ const openConfirmDialog: Open = (doc, host, onClose) =>
  */
 
 const REAL: Array<[string, Open]> = [
+  ['ConfirmDialog', openConfirmDialog],
   [
     'Settings',
     (doc, host, onClose) =>
@@ -294,12 +295,35 @@ const REAL: Array<[string, Open]> = [
 const UNDOCUMENTED = new Set<string>();
 
 /** Panels that fail the contract today: name, opener, and the violation that must still be reported. */
-const KNOWN_GAPS: Array<[string, Open, string]> = [
-  // Escape also OPENS the menu, so the contract's second Escape reopens it and steals focus back.
-  ['PauseMenu', openPauseMenu, 'focus not returned to the opener'],
-  // The root is role="alertdialog" (a modal dialog that asks a question), not "dialog".
-  ['ConfirmDialog', openConfirmDialog, 'root has no dialog role'],
-];
+const KNOWN_GAPS: Array<[string, Open, string]> = [];
+
+/** A made-up region (no dialog role): the contract must reject it. */
+const regionPanel: Open = (doc, host, onClose) => {
+  const h = brokenPanel(doc, host, onClose);
+  (h.root as FakeEl).setAttribute('role', 'region');
+  return h;
+};
+
+/** A made-up toggle panel that closes on Escape but forgets to return focus. */
+const noFocusReturnPanel: Open = (doc, host, onClose) => {
+  const d = doc as unknown as FakeDoc;
+  const root = d.createElement('div');
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-label', 'Forgetful');
+  const button = d.createElement('button');
+  button.textContent = 'Resume';
+  root.appendChild(button);
+  (host as unknown as FakeEl).appendChild(root);
+  button.focus();
+  const close = (): void => {
+    root.remove();
+    onClose();
+  };
+  d.addEventListener('keydown', (e) => {
+    if ((e as { key: string }).key === 'Escape') close();
+  });
+  return { root, close };
+};
 
 function accessibleName(el: FakeEl, root: FakeEl): string {
   const label = el.attrs['aria-label']?.trim();
@@ -313,7 +337,7 @@ function accessibleName(el: FakeEl, root: FakeEl): string {
 }
 
 /** Returns a list of contract violations (empty means the panel passes). */
-function checkContract(open: Open): string[] {
+function checkContract(open: Open, opts: { escapeToggles?: boolean } = {}): string[] {
   const problems: string[] = [];
   const doc = new FakeDoc();
   const host = doc.createElement('div');
@@ -324,7 +348,7 @@ function checkContract(open: Open): string[] {
   const h = open(doc as unknown as Document, host as unknown as HTMLElement, onClose);
   const root = h.root as FakeEl;
 
-  if (root.attrs.role !== 'dialog') problems.push('root has no dialog role');
+  if (root.attrs.role !== 'dialog' && root.attrs.role !== 'alertdialog') problems.push('root has no dialog role');
   if (!accessibleName(root, root)) problems.push('dialog has no label');
 
   // display:none buttons are out of the accessibility tree, so they need no name.
@@ -357,8 +381,9 @@ function checkContract(open: Open): string[] {
     problems.push('Shift+Tab left the panel');
   }
 
+  // Escape that also opens the panel (PauseMenu) gets ONE press: a second would reopen it.
   doc.dispatch('keydown', { key: 'Escape' });
-  doc.dispatch('keydown', { key: 'Escape' });
+  if (!opts.escapeToggles) doc.dispatch('keydown', { key: 'Escape' });
   if (onClose.mock.calls.length !== 1) problems.push('Escape did not close exactly once');
   if (host.kids.includes(root)) problems.push('DOM not removed after Escape');
   if (doc.activeElement !== opener) problems.push('focus not returned to the opener');
@@ -371,8 +396,22 @@ describe('DOM panel accessibility contract', () => {
     expect(problems).toContain('a button has no accessible name');
   });
 
+  it('rejects a root with role region', () => {
+    expect(checkContract(regionPanel)).toContain('root has no dialog role');
+  });
+
   it.each(REAL)('%s panel meets the contract', (_name, open) => {
     expect(checkContract(open)).toEqual([]);
+  });
+
+  it('PauseMenu (Escape toggles) meets the contract with one Escape', () => {
+    expect(checkContract(openPauseMenu, { escapeToggles: true })).toEqual([]);
+  });
+
+  it('the toggle check fails when focus is not returned', () => {
+    expect(checkContract(noFocusReturnPanel, { escapeToggles: true })).toContain(
+      'focus not returned to the opener',
+    );
   });
 
   it.each(KNOWN_GAPS)('%s panel still has its known gap', (_name, open, reason) => {
@@ -381,13 +420,13 @@ describe('DOM panel accessibility contract', () => {
 
   it('lists every panel in docs/ACCESSIBILITY.md', () => {
     const doc = readFileSync(join(import.meta.dirname, '../../../docs/ACCESSIBILITY.md'), 'utf8');
-    for (const [name] of [...REAL, ...KNOWN_GAPS]) {
+    for (const [name] of [...REAL, ...KNOWN_GAPS, ['PauseMenu']]) {
       if (!UNDOCUMENTED.has(name)) expect(doc).toContain(name);
     }
   });
 
-  it('records exactly the two known gaps (PauseMenu, ConfirmDialog)', () => {
-    expect(KNOWN_GAPS.map(([n]) => n)).toEqual(['PauseMenu', 'ConfirmDialog']);
+  it('records no known gaps', () => {
+    expect(KNOWN_GAPS.map(([n]) => n)).toEqual([]);
   });
 
   it('RecapQuiz really has facts to quiz on (the fixture is not empty)', () => {
