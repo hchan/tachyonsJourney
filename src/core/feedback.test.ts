@@ -52,7 +52,7 @@ describe('feedback store', () => {
     expect(() => recordRating(bad, 'a', 1)).not.toThrow();
     expect(() => recordConfusing(bad, 'a', 1)).not.toThrow();
     expect(loadFeedback(bad)).toEqual([]);
-    expect(() => exportCode(bad)).not.toThrow();
+    expect(() => exportCode(bad, ['a'])).not.toThrow();
     const junk = memStore();
     junk.setItem(FEEDBACK_KEY, '{not json');
     expect(loadFeedback(junk)).toEqual([]);
@@ -60,14 +60,27 @@ describe('feedback store', () => {
 
   it('exports a short letters-and-digits code for 12 chapters', () => {
     const s = memStore();
-    for (let i = 1; i <= 12; i++) {
-      const id = `ch${i}-some-long-chapter-slug`;
+    const ids = Array.from({ length: 12 }, (_, i) => `ch${i + 1}-some-long-chapter-slug`);
+    for (const id of ids) {
       recordRating(s, id, 2);
       for (let j = 0; j < 12; j++) recordConfusing(s, id, j);
     }
-    const code = exportCode(s);
+    const code = exportCode(s, ids);
     expect(code.length).toBeLessThan(40);
     expect(code).toMatch(/^[A-Z0-9]+$/);
-    expect(exportCode(memStore())).toBe('F');
+    expect(exportCode(memStore(), ids)).toBe('F');
+  });
+
+  it('gives 12 distinct chapters 12 distinct tags and skips unknown ids', () => {
+    const s = memStore();
+    const ids = Array.from({ length: 12 }, (_, i) => `chapter-${i}`);
+    for (const id of ids) recordRating(s, id, 1);
+    recordRating(s, 'not-a-chapter', 3);
+    const code = exportCode(s, ids);
+    expect(code).toHaveLength(25);
+    const tags = new Set<string>();
+    for (let i = 1; i < code.length; i += 2) tags.add(code[i] ?? '');
+    expect(tags.size).toBe(12);
+    expect(tags.has('B')).toBe(true);
   });
 });
