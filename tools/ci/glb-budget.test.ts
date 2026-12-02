@@ -106,4 +106,9 @@ describe('glb-budget CLI', () => {
   it('passes the real repo, which has no models', () => {
     assert.equal(spawnSync(process.execPath, [cli]).status, 0);
   });
+  it('prints "no models" and exits 0 when the folder is missing', () => {
+    const r = spawnSync(process.execPath, [cli, join(base, 'glb-budget-missing-folder')], { encoding: 'utf8' });
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /no models/);
+  });
 });

@@ -1,7 +1,7 @@
 // GLB budget validator (T-0165). Checks every .glb under public/assets/models against per-tier
 // triangle, texture and size budgets. Exits 1 on a violation, 2 when a file is not a GLB.
 // OWNER DECISION: these budgets differ from GPU-ART s4 and T-0113 (5k hero / 2k prop); the owner
-// confirms. Not yet part of `gate` (wiring is a separate ticket).
+// confirms. Part of `gate` (T-0838).
 // Usage: node tools/ci/glb-budget.ts [dirOrFile]
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -135,5 +135,6 @@ if (import.meta.filename === process.argv[1]) {
   problems.push(...validateTotals(sized));
   for (const p of problems) console.error(`glb-budget: ${p}`);
   if (problems.length > 0) process.exit(1);
-  console.log(`glb-budget: ${files.length} model(s) within budget`);
+  if (files.length === 0) console.log('glb-budget: no models');
+  else console.log(`glb-budget: ${files.length} model(s) within budget`);
 }
