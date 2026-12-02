@@ -1,12 +1,9 @@
 /** Pure settings helpers. No phaser, three or DOM. */
 import type { SaveState, Settings, TextSize } from '../story/types';
-import { sanitiseSettings } from './save';
+import { TEXT_SCALE, sanitiseSettings } from './save';
 
-export const TEXT_SCALE: Readonly<Record<TextSize, number>> = {
-  normal: 1,
-  large: 1.25,
-  huge: 1.5,
-};
+// The table lives in save.ts (sanitiseSettings reads its keys); re-exported to avoid an import cycle.
+export { TEXT_SCALE } from './save';
 
 /** Returns a new save with the patch merged into settings and sanitised. Progress is untouched. */
 export function updateSettings(save: SaveState, patch: Partial<Settings>): SaveState {

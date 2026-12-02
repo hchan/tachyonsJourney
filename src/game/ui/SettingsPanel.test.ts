@@ -131,7 +131,7 @@ describe('openSettingsPanel', () => {
   it('gives every input an accessible label', () => {
     const { root } = setup();
     const inputs = root.all().filter((e) => e.tag === 'input');
-    expect(inputs).toHaveLength(9);
+    expect(inputs).toHaveLength(10);
     for (const i of inputs) {
       expect(i.parent?.tag).toBe('label');
       expect(i.parent?.textContent.length).toBeGreaterThan(0);
@@ -156,7 +156,11 @@ describe('openSettingsPanel', () => {
     huge.checked = true;
     huge.dispatch('change');
     expect(onChange).toHaveBeenLastCalledWith({ textSize: 'huge' });
-    expect(onChange).toHaveBeenCalledTimes(4);
+    const max = byLabel('Biggest (200 %)');
+    max.checked = true;
+    max.dispatch('change');
+    expect(onChange).toHaveBeenLastCalledWith({ textSize: 'max' });
+    expect(onChange).toHaveBeenCalledTimes(5);
   });
 
   it('shows the OS note and a checked, disabled box when the device asks for less motion', () => {
@@ -297,7 +301,7 @@ describe('openSettingsPanel', () => {
   it('every control and button has a hit area of at least 44 px', () => {
     const { root } = setup();
     const controls = root.all().filter((e) => e.tag === 'input' || e.tag === 'button');
-    expect(controls.length).toBe(10);
+    expect(controls.length).toBe(11);
     for (const c of controls) {
       expect(c.style.minHeight ?? c.style.height).toBe(HIT_CSS);
       if (c.type !== 'range') expect(c.style.minWidth ?? c.style.width).toBe(HIT_CSS);

@@ -157,7 +157,7 @@ export interface MiniGameResult {
   readonly failedAttempts: number;
 }
 
-export type TextSize = 'normal' | 'large' | 'huge';
+export type TextSize = 'normal' | 'large' | 'huge' | 'max';
 
 export interface Settings {
   readonly reducedMotion: boolean;

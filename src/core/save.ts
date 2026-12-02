@@ -11,6 +11,7 @@ import {
   type EndingId,
   type SaveState,
   type Settings,
+  type TextSize,
 } from '../story/types';
 import { DEFAULT_SETTINGS, newSave } from './contracts';
 import { sanitiseFound } from './endingPath';
@@ -21,6 +22,14 @@ export interface StorageLike {
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
 }
+
+/** Text scale per size. sanitiseSettings accepts exactly these keys; settings.ts re-exports it. */
+export const TEXT_SCALE: Readonly<Record<TextSize, number>> = {
+  normal: 1,
+  large: 1.25,
+  huge: 1.5,
+  max: 2,
+};
 
 export const SAVE_KEY = 'tachyons-journey.save';
 /** Holds the raw text of the last save that could not be read, so a later write cannot lose it. */
@@ -45,7 +54,10 @@ export function sanitiseSettings(raw: unknown): Settings {
   return {
     reducedMotion:
       typeof raw.reducedMotion === 'boolean' ? raw.reducedMotion : DEFAULT_SETTINGS.reducedMotion,
-    textSize: size === 'normal' || size === 'large' || size === 'huge' ? size : DEFAULT_SETTINGS.textSize,
+    textSize:
+      typeof size === 'string' && Object.hasOwn(TEXT_SCALE, size)
+        ? (size as TextSize)
+        : DEFAULT_SETTINGS.textSize,
     soundOn: legacySilent ? false : flag(raw.soundOn, DEFAULT_SETTINGS.soundOn),
     musicOn: legacySilent ? true : flag(raw.musicOn, DEFAULT_SETTINGS.musicOn),
     effectsOn: flag(raw.effectsOn, DEFAULT_SETTINGS.effectsOn),

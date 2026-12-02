@@ -22,9 +22,10 @@ export const TEXT_SIZE_LABELS: Readonly<Record<TextSize, string>> = {
   normal: 'Normal',
   large: 'Large',
   huge: 'Huge',
+  max: 'Biggest (200 %)',
 };
 
-const TEXT_SIZES: readonly TextSize[] = ['normal', 'large', 'huge'];
+const TEXT_SIZES: readonly TextSize[] = ['normal', 'large', 'huge', 'max'];
 const HIT = HIT_CSS; // at least 44px, scales with text size and --ui-scale.
 const VOLUME_STEP = 5;
 
