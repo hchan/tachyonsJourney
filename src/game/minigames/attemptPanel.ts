@@ -1,4 +1,4 @@
-import { uiFont } from '../../core/uiScale';
+import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { skipOffered } from '../../core/contracts';
 import type { MiniGameSpec } from '../../story/types';
 import { tagLabel } from '../ui/FactCardView';
@@ -60,16 +60,22 @@ export function buildAttemptPanel(
   retry.type = 'button';
   retry.textContent = 'Try again';
   retry.style.cssText = 'font:inherit;padding:8px 20px;pointer-events:auto;';
+  retry.style.minHeight = HIT_CSS;
+  retry.style.minWidth = HIT_CSS;
   retry.addEventListener('click', handlers.onRetry);
   const skip = doc.createElement('button');
   skip.type = 'button';
   skip.textContent = 'Skip for now';
   skip.style.cssText = 'font:inherit;padding:8px 20px;pointer-events:auto;';
+  skip.style.minHeight = HIT_CSS;
+  skip.style.minWidth = HIT_CSS;
   skip.addEventListener('click', handlers.onSkip);
   const easier = doc.createElement('button');
   easier.type = 'button';
   easier.textContent = 'Try it easier';
   easier.style.cssText = 'font:inherit;padding:8px 20px;pointer-events:auto;';
+  easier.style.minHeight = HIT_CSS;
+  easier.style.minWidth = HIT_CSS;
   easier.addEventListener('click', handlers.onEasier);
   let gentle = false;
   let nudgeFocused = false;
