@@ -93,18 +93,13 @@ describe('EndingChoicePanel', () => {
     expect(options.every((b) => b.type === 'button' && b.style.minHeight)).toBe(true);
   });
 
-  it('scrolls instead of overflowing at huge text', () => {
-    const { root } = setup();
-    expect(root.style.maxHeight).toBe('100%');
-    expect(root.style.overflowY).toBe('auto');
-    expect(root.style.boxSizing).toBe('border-box');
-  });
-
-  it('still scrolls and fits at max (200 %) text', () => {
+  it('sets no fixed height or overflow: the scene container is the only scroller', () => {
     expect(textScale('max')).toBe(2);
     const { root } = setup();
-    expect(root.style.maxHeight).toBe('100%');
-    expect(root.style.overflowY).toBe('auto');
+    expect(root.style.maxHeight).toBeUndefined();
+    expect(root.style.height).toBeUndefined();
+    expect(root.style.overflowY).toBeUndefined();
+    expect(root.style.overflow).toBeUndefined();
     expect(root.style.boxSizing).toBe('border-box');
   });
 

@@ -608,3 +608,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA play bot now plays the Redshift Ruler (Check, then retry or skip), so a full local run reaches the ending and checks memory at Title afterwards. (T-0861)
 - ADR 0006 now describes chapter 10 as a draft (T-0812) awaiting owner approval. (T-0883)
 - Docs now list the Biggest (200 %) text size alongside normal, large and huge. (T-0885)
+- The chapter 12 choice panel now scrolls its buttons into reach at the largest text size. (T-0863)
