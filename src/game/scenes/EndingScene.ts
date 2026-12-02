@@ -185,8 +185,7 @@ export class EndingScene extends Phaser.Scene {
   private cards?: EpilogueCards;
   private runId = 0;
   private stage?: EndingBackdropStage;
-  /** unmount is optional: the frozen EndingScene.test.ts fake host has none. */
-  private host?: { unmount?(stage: ThreeStage): void };
+  private host?: { unmount(stage: ThreeStage): void };
 
   constructor() {
     super(SceneKey.Ending);
@@ -283,9 +282,15 @@ export class EndingScene extends Phaser.Scene {
       this,
     );
     // A restart skips SHUTDOWN, so unmount here (idempotent) rather than wait for the host's hook.
-    if (this.stage) this.host?.unmount?.(this.stage);
+    // Clear the fields first: unmount can throw (ThreeStage.dispose AggregateError) and the DOM cleanup below must still run.
+    const { stage, host } = this;
     this.stage = undefined;
     this.host = undefined;
+    try {
+      if (stage) host?.unmount(stage);
+    } catch (err) {
+      console.error('EndingScene: backdrop unmount failed', err);
+    }
     if (this.dom && this.onTry) this.dom.tryButton.removeEventListener('click', this.onTry);
     if (this.dom && this.onBack) this.dom.button.removeEventListener('click', this.onBack);
     this.list?.destroy();
