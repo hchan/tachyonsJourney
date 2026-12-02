@@ -636,3 +636,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The platform mini-games now show "Ledge 3 of 7" text so players can see how far up or along they have got. (T-0929)
 - The title's Continue button now reads "Continue: Chapter 5, The Goldilocks Zone" (naming the saved chapter) instead of just "Continue". (T-0930)
 - Chapter 4 now has its own era line, "Light leaving a younger star, minutes from a planet", so the opening card no longer repeats chapter 3's. (T-0931)
+- Chapter 4's colour pick now has three rounds, and the decoy colours get closer to Garry's green each round. (T-0927)

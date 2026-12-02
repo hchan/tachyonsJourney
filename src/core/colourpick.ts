@@ -28,8 +28,22 @@ type Difficulty = 'gentle' | 'normal';
 export const MIN_GAP_NM: Record<Difficulty, number> = { gentle: 45, normal: 25 };
 const COUNT: Record<Difficulty, number> = { gentle: 4, normal: 6 };
 const DECOY_SHAPES: readonly ParticleShape[] = ['circle', 'square', 'triangle', 'diamond'];
-const MIN_NM = 470;
-const MAX_NM = 600;
+const MIN_NM = 440;
+const MAX_NM = 620;
+
+/** The colour pick has this many rounds; the decoy gap narrows each round. */
+export const ROUND_COUNT = 3;
+const ROUND_GAPS: Record<Difficulty, readonly number[]> = {
+  gentle: [60, 50, 45],
+  normal: [45, 35, 25],
+};
+
+/** Smallest distance (nm) a decoy keeps from Garry in a round (0-based); never below MIN_GAP_NM. */
+export function roundGap(round: number, difficulty: Difficulty = 'normal'): number {
+  const gaps = ROUND_GAPS[difficulty];
+  const i = Math.min(Math.max(Math.trunc(round), 0), gaps.length - 1);
+  return Math.max(gaps[i] ?? MIN_GAP_NM[difficulty], MIN_GAP_NM[difficulty]);
+}
 
 /** Approximate visible wavelength (380-780 nm) to an sRGB hex colour. */
 export function wavelengthToHex(nm: number): number {
@@ -58,10 +72,14 @@ export function wavelengthToHex(nm: number): number {
   return (c(r) << 16) | (c(g) << 8) | c(b);
 }
 
-/** Builds a round. Same seed and difficulty give the same round. */
-export function newRound(seed: number, difficulty: Difficulty = 'normal'): ColourPickRound {
+/** Builds a round (0-based `roundIndex` sets the gap). Same inputs give the same round. */
+export function newRound(
+  seed: number,
+  difficulty: Difficulty = 'normal',
+  roundIndex = 0,
+): ColourPickRound {
   const rng = mulberry32(seed);
-  const gap = MIN_GAP_NM[difficulty];
+  const gap = roundGap(roundIndex, difficulty);
   const decoys: number[] = [];
   const total = COUNT[difficulty];
   while (decoys.length < total - 1) {

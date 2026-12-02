@@ -5,6 +5,8 @@ import {
   hintFor,
   isGarry,
   newRound,
+  ROUND_COUNT,
+  roundGap,
   wavelengthToHex,
 } from './colourpick';
 
@@ -16,6 +18,24 @@ function simulateRG(hex: number): number {
   const m = Math.round((r + g) / 2);
   return (m << 16) | (m << 8) | b;
 }
+
+describe('colourpick rounds', () => {
+  it('the gap narrows each round and never drops below MIN_GAP_NM', () => {
+    expect([0, 1, 2].map((r) => roundGap(r, 'normal'))).toEqual([45, 35, 25]);
+    expect([0, 1, 2].map((r) => roundGap(r, 'gentle'))).toEqual([60, 50, 45]);
+    expect(roundGap(2, 'normal')).toBeLessThan(roundGap(0, 'normal'));
+    for (const d of ['gentle', 'normal'] as const) {
+      for (let r = 0; r < ROUND_COUNT; r += 1) {
+        for (let seed = 1; seed <= 50; seed += 1) {
+          const decoys = newRound(seed, d, r).candidates.filter((c) => !c.isGarry);
+          const nearest = Math.min(...decoys.map((c) => Math.abs(c.wavelengthNm - GARRY_NM)));
+          expect(nearest).toBeGreaterThanOrEqual(roundGap(r, d) - 1);
+          expect(nearest).toBeGreaterThanOrEqual(MIN_GAP_NM[d] - 1);
+        }
+      }
+    }
+  });
+});
 
 describe('colourpick rules', () => {
   it('is deterministic per seed', () => {

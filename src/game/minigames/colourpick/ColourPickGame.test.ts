@@ -45,24 +45,72 @@ function wrongPick(): void {
   h.click(particles()[idx]);
 }
 
+function rightPick(): void {
+  const s = h.scene as unknown as { round: { candidates: { id: number; shape: string }[] } };
+  const idx = s.round.candidates.findIndex((c) => c.shape === 'star');
+  h.click(particles()[idx]);
+}
+
+function liveText(): string {
+  const regions = root()
+    .all()
+    .filter((n) => n.attrs['aria-live'] !== undefined);
+  expect(regions).toHaveLength(1);
+  return regions[0]?.textContent ?? '';
+}
+
 describe('ColourPickGame', () => {
-  it('shows the shared panel on a miss and Skip on the second, with no own retry/skip', () => {
+  it('opens the shared panel after 3 wrong picks in round 2; Retry stays in round 2', () => {
     h = createSceneHarness(ColourPickGame, { init });
     h.create();
-    expect(h.panelButton('Retry')).toBeUndefined();
-    expect(h.panelButton('Skip this game')).toBeUndefined();
+    rightPick();
+    expect(liveText()).toContain('Round 2 of 3');
+    wrongPick();
+    wrongPick();
     expect(h.panelButton('Try again')).toBeUndefined();
-
     wrongPick();
     expect(h.panelButton('Try again')?.hidden).toBe(false);
-    expect(h.panelButton('Skip for now')?.hidden).toBe(true);
     h.click(h.panelButton('Try again'));
+    expect(liveText()).toContain('Round 2 of 3');
     wrongPick();
     wrongPick();
+    wrongPick();
+    expect(h.panelButton('Try again')?.hidden).toBe(false);
     expect(h.panelButton('Skip for now')?.hidden).toBe(false);
     h.click(h.panelButton('Skip for now'));
     expect(h.results.at(-1)?.outcome).toBe('skipped');
+    h.shutdown();
+    expect(h.liveDomNodes()).toBe(0);
+  });
 
+  it('a scene restart starts again at round 1', () => {
+    h = createSceneHarness(ColourPickGame, { init });
+    h.create();
+    rightPick();
+    h.shutdown();
+    h.create();
+    expect(liveText()).toContain('Round 1 of 3');
+  });
+
+  it('takes three correct picks to win, announcing the round, and keeps the round on a wrong pick', () => {
+    h = createSceneHarness(ColourPickGame, { init });
+    h.create();
+    expect(liveText()).toContain('Round 1 of 3');
+    wrongPick();
+    wrongPick();
+    expect(liveText()).toContain('star');
+    expect(liveText()).not.toContain('Round 2');
+    expect(h.panelButton('Try again')).toBeUndefined();
+    expect(h.results).toHaveLength(0);
+    rightPick();
+    expect(liveText()).toContain('Round 2 of 3');
+    wrongPick();
+    expect(h.results).toHaveLength(0);
+    rightPick();
+    expect(liveText()).toContain('Round 3 of 3');
+    expect(h.results).toHaveLength(0);
+    rightPick();
+    expect(h.results.filter((r) => r.outcome === 'won')).toHaveLength(1);
     h.shutdown();
     expect(h.liveDomNodes()).toBe(0);
     expect(h.windowListeners()).toBe(0);
