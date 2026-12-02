@@ -6,6 +6,7 @@ const NAMES: Readonly<Record<string, string>> = {
   helen: 'Helen',
   'harry-and-helen': 'Harry and Helen',
   garry: 'Garry',
+  ingrid: 'Ingrid',
   tera: 'Tera',
 };
 

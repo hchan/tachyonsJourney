@@ -4,7 +4,7 @@
  * starting palette; the owner approves them.
  */
 
-export const CAST_IDS = ['tachyon', 'tera', 'harry', 'helen', 'garry', 'garry-green'] as const;
+export const CAST_IDS = ['tachyon', 'tera', 'harry', 'helen', 'garry', 'garry-green', 'ingrid'] as const;
 export type CastId = (typeof CAST_IDS)[number];
 
 export interface CastLook {
@@ -26,6 +26,8 @@ export const CAST_LOOKS: Readonly<Record<CastId, CastLook>> = {
   helen: { id: 'helen', body: 0xa9d4f5, eyes: 2, blush: false, phaseMs: 1900 },
   garry: { id: 'garry', body: 0x8a4dff, eyes: 2, blush: false, phaseMs: 2500 },
   'garry-green': { id: 'garry-green', body: 0x3ddc5a, eyes: 2, blush: false, phaseMs: 3100 },
+  // Infrared: warm ember amber (hue about 31, outside the saturated-red band), slow glow phase.
+  ingrid: { id: 'ingrid', body: 0xe08a2e, eyes: 2, blush: false, phaseMs: 3700 },
 };
 
 /** Motion scale when reduced motion is on. */

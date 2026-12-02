@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from './chapters';
 
 const BACKDROPS = ['bigbang-glow', 'nebula', 'planet', 'galaxies', 'cosmic-web', 'star-core', 'star-system', 'lensing', 'redshift-field'];
-const CAST = ['tachyon', 'tera', 'harry', 'helen', 'garry', 'garry-green'];
+const CAST = ['tachyon', 'tera', 'harry', 'helen', 'garry', 'garry-green', 'ingrid'];
 
 describe('chapter art ids', () => {
   it('has at least ch02 to ch05 and ch07 with art', () => {

@@ -197,5 +197,5 @@ export const ch10: Chapter = {
       },
     },
   ],
-  art: { backdrop: 'redshift-field', props: [], cast: ['tachyon'] },
+  art: { backdrop: 'redshift-field', props: [], cast: ['tachyon', 'ingrid'] },
 };
