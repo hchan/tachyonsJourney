@@ -12,7 +12,7 @@ import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { tagLabel } from '../../ui/FactCardView';
 import { winSparkle } from '../winSparkle';
 import { SceneKey } from '../../scenes/keys';
-import { MiniGameScene } from '../MiniGameScene';
+import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 
 const WIDTH = 1280;
 const HEIGHT = 720;
@@ -174,7 +174,6 @@ export class RedshiftGame extends MiniGameScene {
         this.round = 2;
         this.newRound();
         this.buildCards();
-        this.order = [...this.initial];
         this.selected = 0;
         this.say(COPY.roundTwo);
         this.refresh();
@@ -281,8 +280,7 @@ export class RedshiftGame extends MiniGameScene {
 
     const roundLine = document.createElement('p');
     roundLine.setAttribute('data-redshift-round', '');
-    roundLine.style.cssText =
-      'position:absolute;left:0;right:0;top:12px;margin:0;text-align:center;';
+    roundLine.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_CLEAR};margin:0;text-align:center;`;
     this.roundLine = roundLine;
     root.append(roundLine);
 
