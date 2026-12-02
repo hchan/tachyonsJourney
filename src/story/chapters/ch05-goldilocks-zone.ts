@@ -103,5 +103,5 @@ export const ch05: Chapter = {
       tag: 'established',
     },
   },
-  art: { backdrop: 'galaxies', props: [], cast: ['tachyon', 'garry-green'] },
+  art: { backdrop: 'star-system', props: [], cast: ['tachyon', 'garry-green'] },
 };
