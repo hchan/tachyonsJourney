@@ -644,3 +644,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Fusion now takes two joins, and the second needs more careful timing. (T-0938)
 - Every mini-game now has a Hint button that shows the hint and tip at any time, without counting as a miss. (T-0920)
 - The ratio mixer now has the same single Hint button as every other mini-game. (T-0921)
+- The mini-game accessibility and reduced-motion checks now fail on any new problem; a todo is allowed only for ids in an explicit, empty KNOWN_GAPS list. (T-0924)

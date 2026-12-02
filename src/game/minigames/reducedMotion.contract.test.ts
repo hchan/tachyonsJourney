@@ -111,8 +111,11 @@ const GAMES: readonly GameCase[] = [
 
 type Check = 'reduced' | 'switch';
 
-/** Games that fail a check: the case is a todo naming the problem (follow-ups filed in the report). */
-const KNOWN_FAILURES = new Map<string, Partial<Record<Check, string>>>([]);
+/**
+ * Game ids allowed to show a check as a todo instead of running it. Keep this EMPTY: a problem
+ * must fail the suite, and a gap is added here only with a filed ticket named in a comment.
+ */
+const KNOWN_GAPS = new Map<string, Partial<Record<Check, string>>>([]);
 
 function initFor(id: string, reducedMotion: boolean): MiniGameInit {
   const spec: MiniGameSpec = {
@@ -211,6 +214,8 @@ class BrokenStub extends MiniGameScene {
 describe('every mini-game honours reduced motion', () => {
   it('lists the thirteen games', () => expect(GAMES.map((g) => g.id)).toHaveLength(13));
 
+  it('KNOWN_GAPS is empty, so no problem hides as a todo', () => expect(KNOWN_GAPS.size).toBe(0));
+
   it('the checker catches a stub that tweens x under reduced motion', () => {
     const p = runCase(BrokenStub as unknown as SceneClass, 'stub.game');
     expect(p.motionTweens).toEqual([['x']]);
@@ -218,7 +223,7 @@ describe('every mini-game honours reduced motion', () => {
   });
 
   for (const game of GAMES) {
-    const known = KNOWN_FAILURES.get(game.id) ?? {};
+    const known = KNOWN_GAPS.get(game.id) ?? {};
     const check = (kind: Check, title: string, fn: (p: Probe) => void): void => {
       const problem = known[kind];
       if (problem !== undefined) it.todo(`${game.id}: ${problem}`);
