@@ -185,6 +185,8 @@ export class EndingScene extends Phaser.Scene {
   private cards?: EpilogueCards;
   private runId = 0;
   private stage?: EndingBackdropStage;
+  /** unmount is optional: the frozen EndingScene.test.ts fake host has none. */
+  private host?: { unmount?(stage: ThreeStage): void };
 
   constructor() {
     super(SceneKey.Ending);
@@ -256,6 +258,7 @@ export class EndingScene extends Phaser.Scene {
       );
       host.mountForScene(this.events, stage);
       this.stage = stage;
+      this.host = host;
     } catch {
       // Nothing to show; free the stage if it was made but never mounted.
       stage?.dispose();
@@ -279,14 +282,16 @@ export class EndingScene extends Phaser.Scene {
       this.onReducedMotionChanged,
       this,
     );
+    // A restart skips SHUTDOWN, so unmount here (idempotent) rather than wait for the host's hook.
+    if (this.stage) this.host?.unmount?.(this.stage);
     this.stage = undefined;
+    this.host = undefined;
     if (this.dom && this.onTry) this.dom.tryButton.removeEventListener('click', this.onTry);
     if (this.dom && this.onBack) this.dom.button.removeEventListener('click', this.onBack);
     this.list?.destroy();
     this.list = undefined;
     this.cards?.destroy();
     this.cards = undefined;
-    // The host unmounts and disposes the stage on this same SHUTDOWN (mountForScene).
     this.dom?.root.remove();
     this.dom = undefined;
     this.onBack = undefined;
