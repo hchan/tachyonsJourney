@@ -36,6 +36,22 @@ function wrongMix(): void {
   h.scene.input.keyboard?.emit('keydown-ENTER');
 }
 
+describe('RatioMixerGame held keys', () => {
+  it('a held Enter mixes once; held step keys keep stepping', () => {
+    start();
+    const kb = h.scene.input.keyboard;
+    kb?.emit('keydown-M', { repeat: true });
+    kb?.emit('keydown-M', { repeat: true });
+    kb?.emit('keydown-E', { repeat: true });
+    expect(h.scene['mix']).toEqual({ matter: 2, energy: 1 });
+    const check = vi.spyOn(h.scene as unknown as { check(): void }, 'check');
+    kb?.emit('keydown-ENTER', { repeat: false });
+    kb?.emit('keydown-ENTER', { repeat: true });
+    kb?.emit('keydown-ENTER', { repeat: true });
+    expect(check).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('RatioMixerGame Enter on a focused button', () => {
   afterEach(() => vi.unstubAllGlobals());
   type Btn = { tag: string; focus(): void };
