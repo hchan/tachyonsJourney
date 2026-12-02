@@ -425,3 +425,53 @@ test('an unresponsive PC page with --update does not rerun', async () => {
     /did not answer/,
   );
 });
+
+test('a remote probe that times out leaves a failure report: ok false, stage renderer, an error code', async () => {
+  const { probeUntil } = await import('./cdp.ts');
+  const { buildFailureReport } = await import('./remote.ts');
+  let stage = '';
+  const { deps } = fake('remote', {
+    onStage: (s) => {
+      stage = s;
+    },
+    readRenderer: async () => {
+      await probeUntil(async () => ({ send: () => new Promise(() => {}), on() {}, close() {} }), {
+        deadlineMs: 80,
+        tryMs: 20,
+        pauseMs: 5,
+      });
+      return 'x';
+    },
+  });
+  let caught: unknown;
+  try {
+    await acquireBrowser(deps);
+  } catch (e) {
+    caught = e;
+  }
+  assert.ok(caught, 'acquire must fail');
+  assert.equal(stage, 'renderer');
+  const r = buildFailureReport('remote', stage, caught, [{ suite: 'smoke', ok: true }]);
+  assert.equal(r['ok'], false);
+  assert.equal(r['stage'], 'renderer');
+  assert.equal(r['errorCode'], 'CHROME_FAILED');
+  assert.equal(r['mode'], 'remote');
+  assert.match(String(r['error']), /Last try: timeout/);
+  assert.deepEqual(r['results'], [{ suite: 'smoke', ok: true }]);
+  assert.doesNotMatch(JSON.stringify(r), /gpu-host-alias/);
+});
+
+test('failure report: a build failure is stage build with BUILD_FAILED; hosts are redacted', async () => {
+  const { buildFailureReport } = await import('./remote.ts');
+  const r = buildFailureReport('auto', 'build', new Error('build failed'), []);
+  assert.equal(r['stage'], 'build');
+  assert.equal(r['errorCode'], 'BUILD_FAILED');
+  const s = buildFailureReport(
+    'auto',
+    'suite:play',
+    new Error(`ssh ${['u', 'h'].join('@')}.${[10, 1, 2, 3].join('.')} failed`),
+    [],
+  );
+  assert.equal(s['stage'], 'suite:play');
+  assert.doesNotMatch(JSON.stringify(s), /10\.1\.2\.3|u@h/);
+});

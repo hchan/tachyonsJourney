@@ -16,6 +16,7 @@ import { launchRemoteChrome } from './remote-chrome.ts';
 import {
   acquireBrowser,
   browserLine,
+  buildFailureReport,
   buildReport,
   cdpReadRenderer,
   MODE_USAGE,
@@ -211,6 +212,8 @@ async function main(): Promise<number> {
     });
     return { chrome, pageUrl };
   };
+  let stage = 'build';
+  const partial: Result[] = [];
   const remotePorts = new Set<number>();
   const deps = {
     mode: parsed.mode,
@@ -238,6 +241,9 @@ async function main(): Promise<number> {
         }),
       ),
     log: (l: string) => console.log(l),
+    onStage: (s: string) => {
+      stage = s;
+    },
   };
 
   const results: Result[] = [];
@@ -249,7 +255,9 @@ async function main(): Promise<number> {
     const runAll = async (b: Browser): Promise<Result[]> => {
       pageReadyMs = undefined;
       const rs: Result[] = [];
+      partial.length = 0;
       for (const name of suites) {
+        stage = `suite:${name}`;
         const cdp = await connectToPage(b.chrome.port, undefined, {
           deadlineMs: remotePorts.has(b.chrome.port) ? REMOTE_DEADLINE_MS : LOCAL_DEADLINE_MS,
           origin: new URL(b.pageUrl).origin,
@@ -259,6 +267,7 @@ async function main(): Promise<number> {
         try {
           const problems = await SUITES[name]!(cdp, b.pageUrl, out);
           rs.push({ suite: name, ok: problems.length === 0, problems });
+          partial.push(rs.at(-1)!);
         } finally {
           cdp.close();
         }
@@ -284,6 +293,15 @@ async function main(): Promise<number> {
     );
   } catch (e) {
     console.error(safeMessage(e));
+    try {
+      writeFileSync(
+        join(out, 'report.json'),
+        JSON.stringify(buildFailureReport(parsed.mode, stage, e, partial), null, 2),
+      );
+      console.log(`report: ${join(out, 'report.json')}`);
+    } catch {
+      /* the original error is already printed */
+    }
     return 2;
   } finally {
     await Promise.allSettled(handles.map((h) => h.close()));

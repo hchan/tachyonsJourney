@@ -17,6 +17,7 @@ import {
   createCdp,
   PageUnresponsiveError,
   parseDevToolsActivePort,
+  classifyProbeError,
   type Cdp,
   pickPageTarget,
   probeUntil,
@@ -274,4 +275,40 @@ test('diagnosePage reports each call separately, with its own timeout', async ()
   );
   assert.equal(r.find((d) => d.method === 'Page.navigate')?.ok, false);
   assert.equal(r.find((d) => d.method === 'Page.enable')?.ok, true);
+});
+
+test('PageUnresponsiveError keeps the last try kind: timeout, wrong-target, refused', async () => {
+  const run = (open: () => Promise<Cdp>) =>
+    probeUntil(open, { deadlineMs: 60, tryMs: 20, pauseMs: 5 }).catch((e: unknown) => e);
+  const t = (await run(async () => fakeCdp(() => new Promise(() => {})))) as PageUnresponsiveError;
+  assert.equal(t.lastKind, 'timeout');
+  const w = (await run(async () => {
+    throw new Error('no page target');
+  })) as PageUnresponsiveError;
+  assert.equal(w.lastKind, 'wrong-target');
+  const r = (await run(async () => {
+    throw new Error('fetch failed');
+  })) as PageUnresponsiveError;
+  assert.equal(r.lastKind, 'refused');
+  assert.match(r.message, /Last try: refused/);
+  assert.equal(classifyProbeError('something odd'), 'unknown');
+});
+
+test('a socket that connects after the probe deadline is closed', async () => {
+  let closed = 0;
+  const releases: Array<(c: Cdp) => void> = [];
+  await assert.rejects(
+    probeUntil(() => new Promise<Cdp>((res) => releases.push(res)), {
+      deadlineMs: 60,
+      tryMs: 20,
+      pauseMs: 5,
+    }),
+    PageUnresponsiveError,
+  );
+  assert.ok(releases.length > 0);
+  assert.equal(closed, 0);
+  for (const r of releases)
+    r({ ...fakeCdp(() => Promise.resolve({})), close: () => void closed++ });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(closed, releases.length);
 });
