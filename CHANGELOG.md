@@ -391,3 +391,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 6 and chapter 8 mini-games now show a tagged tip about why leaves look green and how small burrowing mammals may have survived the asteroid. (T-0512)
 - Chapters 9, 11 and 12 now show a short game tip (dark matter and energy, real asteroid belts are mostly empty, cosmic strings). (T-0513)
 - The How do we know? list now has four more discoveries: Mayor and Queloz, Ingenhousz, Patterson and the Alvarez team. (T-0514)
+- Any mini-game's tip now appears with its tag label next to the hint after a miss. (T-0510)

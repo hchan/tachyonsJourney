@@ -1,6 +1,7 @@
 import { uiFont } from '../../core/uiScale';
 import { skipOffered } from '../../core/contracts';
 import type { MiniGameSpec } from '../../story/types';
+import { tagLabel } from '../ui/FactCardView';
 
 export interface PanelState {
   readonly showHint: boolean;
@@ -69,7 +70,26 @@ export function buildAttemptPanel(
   easier.style.cssText = 'font:inherit;padding:8px 20px;pointer-events:auto;';
   easier.addEventListener('click', handlers.onEasier);
   let gentle = false;
-  for (const el of [kind, hint, retry, easier, skip]) root.appendChild(el);
+  // The spec's tip (if any) sits beside the hint, as plain DOM text with its tag label. It is a
+  // child of root, so it goes when the panel goes; it adds no live region of its own.
+  let tipEl: HTMLElement | null = null;
+  if (spec.tip) {
+    tipEl = doc.createElement('div');
+    tipEl.setAttribute('data-attempt-tip', '');
+    tipEl.style.cssText = 'max-width:40em;';
+    const title = doc.createElement('p');
+    title.style.cssText = 'font-weight:bold;margin:0;';
+    title.textContent = spec.tip.title;
+    const body = doc.createElement('p');
+    body.style.cssText = 'margin:0;';
+    body.textContent = spec.tip.body;
+    const label = doc.createElement('p');
+    label.style.cssText = 'margin:0;font-size:0.85em;opacity:0.85;';
+    label.textContent = tagLabel(spec.tip.tag);
+    for (const el of [title, body, label]) tipEl.appendChild(el);
+  }
+  for (const el of [kind, hint, ...(tipEl ? [tipEl] : []), retry, easier, skip])
+    root.appendChild(el);
 
   return {
     root,
@@ -84,6 +104,7 @@ export function buildAttemptPanel(
       const s = panelState(failedAttempts, finished);
       root.hidden = !(s.showHint || s.showRetry || s.showSkip);
       hint.hidden = !s.showHint;
+      if (tipEl) tipEl.hidden = !s.showHint;
       retry.hidden = !s.showRetry;
       skip.hidden = !s.showSkip;
       easier.hidden = gentle || !s.showEasier;
