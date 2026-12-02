@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { skipOffered } from '../../core/contracts';
 import { SOUND_CUE_EVENT, type OutcomeCueId } from '../../core/audio/cueEvents';
+import { uiFont } from '../../core/uiScale';
 import { createStageFrame, type StageFrame } from '../ui/stageFrame';
 import { buildAttemptPanel, type AttemptPanel } from './attemptPanel';
 import type { MiniGameInit, MiniGameResult } from '../../story/types';
@@ -134,7 +135,20 @@ export abstract class MiniGameScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.mountMission();
     this.build();
+  }
+
+  /**
+   * The persistent mission line: static DOM text at the top of the stage, under the HUD.
+   * Not a live region (the single live region is the game's own status line). Removed on shutdown.
+   */
+  private mountMission(): void {
+    const line = document.createElement('p');
+    line.setAttribute('data-mission', '');
+    line.textContent = `Mission: ${this.miniInit.spec.mission}`;
+    line.style.cssText = `position:absolute;left:0;right:0;top:3rem;margin:0;padding:0 24px;color:#fff;font:${uiFont(1.1)} sans-serif;text-align:center;pointer-events:none;`;
+    this.mountOverlay(line);
   }
 
   /** Called when the reduced-motion setting changes mid-scene. No-op by default. */

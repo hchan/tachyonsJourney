@@ -1,6 +1,5 @@
 import { uiFont } from '../../core/uiScale';
 import { MiniGameScene } from './MiniGameScene';
-import type { MiniGameSpec } from '../../story/types';
 
 export const PLACEHOLDER_SCENE_KEY = 'minigame-placeholder';
 
@@ -12,14 +11,11 @@ export interface PlaceholderDom {
 /** Builds the stand-in UI as DOM text (screen readers, zoom). Pure given a document. */
 export function buildPlaceholderDom(
   doc: Document,
-  spec: MiniGameSpec,
   onContinue: () => void,
 ): PlaceholderDom {
   const root = doc.createElement('div');
   root.setAttribute('data-placeholder-minigame', '');
   root.style.cssText = `position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font:${uiFont(1.25)} sans-serif;text-align:center;padding:24px;`;
-  const mission = doc.createElement('p');
-  mission.textContent = `Mission: ${spec.mission}`;
   const soon = doc.createElement('p');
   soon.textContent = 'This game is coming soon.';
   const continueButton = doc.createElement('button');
@@ -27,7 +23,6 @@ export function buildPlaceholderDom(
   continueButton.textContent = 'Continue';
   continueButton.style.cssText = 'font:inherit;padding:10px 24px;pointer-events:auto;';
   continueButton.addEventListener('click', onContinue);
-  root.appendChild(mission);
   root.appendChild(soon);
   root.appendChild(continueButton);
   return { root, continueButton };
@@ -40,7 +35,7 @@ export class PlaceholderMiniGame extends MiniGameScene {
   }
 
   protected build(): void {
-    const { root, continueButton } = buildPlaceholderDom(document, this.miniInit.spec, () =>
+    const { root, continueButton } = buildPlaceholderDom(document, () =>
       this.unavailable(),
     );
     this.mountOverlay(root);

@@ -77,11 +77,9 @@ export class ColourPickGame extends MiniGameScene {
     const scroller = doc.createElement('div');
     scroller.setAttribute('data-colourpick-scroll', '');
     scroller.style.cssText =
-      'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px;box-sizing:border-box;overflow:auto;pointer-events:auto;';
-    const mission = doc.createElement('p');
-    mission.textContent = `Mission: ${this.miniInit.spec.mission}`;
+      'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:16px;padding:5rem 24px 24px;box-sizing:border-box;overflow:auto;pointer-events:auto;';
     const how = doc.createElement('p');
-    how.textContent = `${this.miniInit.spec.howToPlay} Garry is also the only star-shaped particle.`;
+    how.textContent = `${this.miniInit.spec.howToPlay}`;
     const grid = doc.createElement('div');
     grid.setAttribute('role', 'group');
     grid.setAttribute('aria-label', 'Particles');
@@ -89,7 +87,7 @@ export class ColourPickGame extends MiniGameScene {
     const msg = doc.createElement('p');
     msg.setAttribute('role', 'status');
     msg.setAttribute('aria-live', 'polite');
-    scroller.append(mission, how, grid, msg);
+    scroller.append(how, grid, msg);
     root.append(scroller);
     this.mountOverlay(root);
     this.root = root;

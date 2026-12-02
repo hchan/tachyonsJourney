@@ -59,7 +59,7 @@ export class PlatformerGame extends MiniGameScene {
     this.buildDom();
     this.firstButton?.focus();
     this.bindKeys();
-    this.say(`${this.miniInit.spec.mission} ${this.miniInit.spec.howToPlay}`);
+    this.say(this.miniInit.spec.howToPlay);
     this.draw();
   }
 

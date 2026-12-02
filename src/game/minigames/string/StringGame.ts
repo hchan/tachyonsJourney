@@ -72,7 +72,7 @@ export class StringGame extends MiniGameScene {
     this.ended = false;
     this.pointerY = null;
     this.showCount();
-    this.say(`${this.miniInit.spec.mission} ${this.miniInit.spec.howToPlay}`);
+    this.say(this.miniInit.spec.howToPlay);
   }
 
   update(_time: number, deltaMs: number): void {
