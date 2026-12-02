@@ -31,6 +31,7 @@ export const COSMIC_EVENTS: readonly CosmicEvent[] = [
     title: 'The first stars',
     body: 'Clouds of gas pulled together and the first stars lit up. They made the first heavier atoms (tiny building blocks of everything), which later became planets and people.',
     tag: 'best-idea',
+    chapterId: 'ch02-lost-and-alone',
   },
   {
     id: 'milky-way',
