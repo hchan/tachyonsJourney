@@ -2,7 +2,7 @@
 id: T-0111
 title: Owner at the PC installs the art stack in WSL
 kind: task
-status: blocked
+status: done
 chapter: none
 parent: T-0043
 size: S

@@ -2,7 +2,7 @@
 id: T-0492
 title: Ending screen - "Try another ending" button and endings-found list
 kind: feature
-status: draft
+status: dropped
 chapter: ch12
 parent: T-0441
 size: S
@@ -20,3 +20,5 @@ T-0445 added `Director.tryAnotherEnding()` and `endingsFound`, but nothing calls
 
 - [ ] a test fails first: the button calls `tryAnotherEnding()` once and the list shows found endings
 - [ ] `corepack pnpm gate` exits 0
+
+Dropped: superseded by T-0446.

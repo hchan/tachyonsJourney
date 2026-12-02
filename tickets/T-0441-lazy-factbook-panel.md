@@ -2,7 +2,7 @@
 id: T-0441
 title: Load the Fact book panel lazily (TitleScene still imports it statically)
 kind: cleanup
-status: draft
+status: dropped
 chapter: none
 size: S
 model: sonnet
@@ -17,3 +17,5 @@ Vite reports INEFFECTIVE_DYNAMIC_IMPORT: `src/game/shell.ts` imports `ui/FactBoo
 ## Acceptance
 
 - The warning is gone, entry chunk shrinks, gate exits 0.
+
+Dropped: superseded by T-0540.

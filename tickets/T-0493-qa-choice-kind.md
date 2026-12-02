@@ -7,7 +7,7 @@ chapter: ch12
 parent: T-0441
 size: S
 model: sonnet
-priority: medium
+priority: normal
 depends: [T-0445]
 files: [tools/qa/helpers.ts, tools/qa/suites/playthrough.ts]
 ---

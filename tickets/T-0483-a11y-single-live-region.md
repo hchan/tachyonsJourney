@@ -3,7 +3,7 @@ id: T-0483
 title: One aria-live region in spinpair and zone
 kind: task
 status: done
-priority: medium
+priority: normal
 chapter: all
 parent: T-0478
 size: S

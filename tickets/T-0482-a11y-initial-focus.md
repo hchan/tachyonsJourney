@@ -3,7 +3,7 @@ id: T-0482
 title: Give a control focus after build() in eight mini-games
 kind: task
 status: done
-priority: medium
+priority: normal
 chapter: all
 parent: T-0478
 size: M
