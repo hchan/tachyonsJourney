@@ -13,8 +13,10 @@ const KB = 1000;
 // reporter), largest mini-game chunk 2.73 kB. Phaser and entry are measured + 10%.
 // 2026-12-01 (T-0440): entry grew to 40.11 kB gzip (size-check measure; T-0409 retry panel code)
 // and went over; entry budget is now that measurement + 5% (42.12 kB). Phaser and three unchanged.
+// 2026-12-01 (T-0531): entry measured 42.59 kB gzip (landed story data and teaching panels,
+// T-0510 to T-0515, T-0446, T-0455); entry budget is now that measurement + 5% (44.72 kB).
 export const BUDGETS = {
-  entry: Math.round(40.11 * KB * 1.05),
+  entry: Math.round(42.59 * KB * 1.05),
   phaser: Math.round(356.83 * KB * 1.1),
   three: 200 * KB,
   // GLTFLoader + meshopt decoder (T-0472): measured 21.21 kB gzip + 10%. PROVISIONAL (D9).
