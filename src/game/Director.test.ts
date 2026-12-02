@@ -714,3 +714,81 @@ describe('Director.playBonus (T-0673)', () => {
     }
   });
 });
+
+describe('Director main-flow edge cases (T-0791)', () => {
+  const CH11 = 'ch11-war-within-the-universe' as const;
+
+  it('a main-flow mini-game finishing skipped moves on and completes the chapter', () => {
+    const base = PLAYABLE[0]!;
+    const a = { ...base, steps: [{ kind: 'minigame' as const, miniGameId: base.miniGame.id }] };
+    const b = PLAYABLE[1]!;
+    const runner = fakeRunner();
+    const director = new Director([a, b], runner, memoryStorage());
+    director.begin();
+    expect(runner.last().key).toBe(SceneKey.MiniGame);
+    const d = runner.last().data as DirectorMiniGameData;
+    d.onFinish({
+      chapterId: a.id,
+      miniGameId: base.miniGame.id,
+      outcome: 'skipped',
+      failedAttempts: 2,
+    });
+    expect(director.state.completedChapters).toContain(a.id);
+    expect(director.state.chapterId).toBe(b.id);
+    expect((runner.last().data as StepSceneData | DirectorMiniGameData).chapter.id).toBe(b.id);
+    expect((runner.last().data as StepSceneData).stepIndex).toBe(0);
+  });
+
+  it('exitToTitle part-way through a replay, then begin, opens the ending and not the replay', () => {
+    const storage = memoryStorage();
+    writeSave(storage, finishedSave());
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, storage);
+    const ch = PLAYABLE[2]!;
+    expect(director.replayChapter(ch.id)).toBe(true);
+    finish(runner);
+    director.exitToTitle();
+    director.begin();
+    expect(runner.last().key).toBe(SceneKey.Ending);
+    expect((runner.last().data as EndingSceneData).ending).toBe(CANONICAL_ENDING);
+  });
+
+  it('replayChapter into ch11 ignores a stale onDone from the scene before it', () => {
+    const storage = memoryStorage();
+    writeSave(storage, finishedSave());
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, storage);
+    expect(director.replayChapter(PLAYABLE[2]!.id)).toBe(true);
+    const stale = runner.last().data as StepSceneData;
+    expect(director.replayChapter(CH11)).toBe(true);
+    const calls = runner.calls.length;
+    stale.onDone();
+    expect(runner.calls).toHaveLength(calls);
+    const d = runner.last().data as StepSceneData | DirectorMiniGameData;
+    expect(d.chapter.id).toBe(CH11);
+    expect(d.stepIndex).toBe(0);
+  });
+
+  it('pause then replayChapter leaves paused false', () => {
+    const storage = memoryStorage();
+    writeSave(storage, finishedSave());
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, storage);
+    director.begin();
+    director.pause();
+    expect(director.paused).toBe(true);
+    expect(director.replayChapter(PLAYABLE[0]!.id)).toBe(true);
+    expect(director.paused).toBe(false);
+  });
+
+  it('a stored stepIndex past the end of its chapter opens the next chapter at step 0', () => {
+    const storage = memoryStorage();
+    const first = PLAYABLE[0]!;
+    writeSave(storage, { ...newSave(), chapterId: first.id, stepIndex: first.steps.length + 5 });
+    const runner = fakeRunner();
+    new Director(CHAPTERS, runner, storage).begin();
+    const d = runner.last().data as StepSceneData | DirectorMiniGameData;
+    expect(d.chapter.id).toBe(PLAYABLE[1]!.id);
+    expect(d.stepIndex).toBe(0);
+  });
+});
