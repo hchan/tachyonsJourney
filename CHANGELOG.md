@@ -643,3 +643,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The word book now explains gravity, fossils and general relativity in plain words. (T-0939)
 - Fusion now takes two joins, and the second needs more careful timing. (T-0938)
 - Every mini-game now has a Hint button that shows the hint and tip at any time, without counting as a miss. (T-0920)
+- The ratio mixer now has the same single Hint button as every other mini-game. (T-0921)

@@ -145,8 +145,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
 
   create(): void {
     this.mountMission();
-    // RatioMixerGame has its own hint flow until T-0921 lands; remove this check with that ticket.
-    if (this.miniInit.spec.family !== 'ratio-mixer') this.mountHintButton();
+    this.mountHintButton();
     this.build();
   }
 
