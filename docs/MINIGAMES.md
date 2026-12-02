@@ -78,7 +78,7 @@ Follow the string with the tachyon. Pointer: drag. Keyboard: `Up` and `Down`. Dr
 
 ## Placeholder (ch10)
 
-Shows the mission, "This game is coming soon." and a Continue button that reports `skipped`. The real ch10 game (Redshift Ruler) is `(planned)`.
+Shows the mission, "This game is coming soon." and a Continue button that reports `skipped`. A Redshift Ruler prototype exists in `src/game/minigames/redshift/RedshiftGame.ts` with its own test, but it is not wired: it is in neither `keys.ts` nor `minigameMap.ts`, and ch10 does not use it. Only the wiring is `(planned)`.
 
 ## Bonus games
 
