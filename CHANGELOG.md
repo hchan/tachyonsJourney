@@ -476,3 +476,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added ten fixed-seed SDXL bake-off prompts that follow the style bible, with a test that checks the set. (T-0199)
 - The cosmic calendar's large-life and first-farms entries now say smaller life came earlier and that farming led to the first villages and towns. (T-0645)
 - The dev ?minigame= link now also takes a full id such as ch02.kitchen or ch01.spin, so bonus mini-games can be tried on their own. (T-0660)
+- Mini-game reduced-motion and accessibility contract tests now use real ids, and a new test fails if any mapped scene lacks a case in either list. (T-0662)

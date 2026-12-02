@@ -33,7 +33,7 @@ interface GameCase {
 const GAMES: readonly GameCase[] = [
   {
     id: 'barcode',
-    miniGameId: 'ch10.barcode',
+    miniGameId: 'ch04.barcode',
     load: async () => (await import('./barcode/StarBarcodeGame')).StarBarcodeGame,
     trigger: (s) => s.toggle?.('hydrogen'),
   },
