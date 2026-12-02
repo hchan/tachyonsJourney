@@ -163,7 +163,7 @@ Raw ssh stderr is never printed. Only the message of a thrown error is kept, and
 
 ## 9. The remote QA browser
 
-`node tools/qa/run.ts <suite>...` can run its Chrome on the PC instead of the laptop (modes and report fields: [TESTING.md](../TESTING.md)). Code: `tools/qa/remote.ts` (choice and fallback), `tools/qa/remote-chrome.ts` (launch), `tools/qa/chrome-flags.ts` (flags), `tools/gpu/tunnel.ts` (ssh session and port forward) and `tools/gpu/pc-lock.ts` (sharing). The first real run on the PC has not been done yet; the code is tested with fakes only.
+`node tools/qa/run.ts <suite>...` can run its Chrome on the PC instead of the laptop (modes and report fields: [TESTING.md](../TESTING.md)). Code: `tools/qa/remote.ts` (choice and fallback), `tools/qa/remote-chrome.ts` (launch), `tools/qa/chrome-flags.ts` (flags), `tools/gpu/tunnel.ts` (ssh session and port forward) and `tools/gpu/pc-lock.ts` (sharing). The remote smoke suite passed on the PC's GPU on 2026-12-01 (13:01 and 13:20); the unit tests use fakes only.
 
 ### Path
 

@@ -459,3 +459,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - "How do we know?" now tells how Paul Villard found gamma rays in 1900 and Rutherford named them in 1903. (T-0613)
 - The GPU art pipeline gains mesh (TripoSR, no background removal), Blender cleanup to the size budget and 8-angle sprite atlas stage scripts. (T-0118)
 - GPU art jobs now upload the stage scripts, run them in the art venv with the local model cache, and fetch manifests and extra-seed images back. (T-0619)
+- qa waits up to 60 s for the GPU PC browser page, and --remote now fails loudly instead of falling back to the laptop. (T-0609)

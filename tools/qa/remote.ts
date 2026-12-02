@@ -135,6 +135,8 @@ export async function acquireBrowser(deps: AcquireDeps): Promise<Browser> {
     renderer = await deps.readRenderer(handle.port);
   } catch (e) {
     await handle.close();
+    if (e instanceof PageUnresponsiveError && deps.mode === 'remote')
+      throw new RemoteChromeError('CHROME_FAILED', safeMessage(e));
     if (e instanceof PageUnresponsiveError) {
       deps.log?.(UNRESPONSIVE_LINE);
       return local(deps, UNRESPONSIVE_REASON);
@@ -168,23 +170,23 @@ export async function acquireBrowser(deps: AcquireDeps): Promise<Browser> {
 /**
  * Runs the suites. Only when the PC handle reports its sessions exited (not on any CDP-looking
  * error, which could be a real game hang), closes it and reruns the whole list once on the
- * laptop with reason DROPPED, or PAGE_UNRESPONSIVE when the page never answered a probe
- * (the laptop run happens even with --remote). `rerun: false` (--update) never reruns: baselines must not come
- * from the laptop renderer. `onBrowser` is told about each browser so the caller can close it.
+ * laptop with reason DROPPED, or PAGE_UNRESPONSIVE when the page never answered a probe.
+ * `rerun: false` (--update) never reruns: baselines must not come from the laptop renderer.
+ * `mode: 'remote'` never reruns either: `--remote` fails loudly rather than pass on the laptop. `onBrowser` is told about each browser so the caller can close it.
  */
 export async function runWithDropFallback<T>(
   first: Browser,
   deps: Pick<AcquireDeps, 'launchLocal' | 'readRenderer' | 'log'>,
   runAll: (b: Browser) => Promise<T>,
   onBrowser: (b: Browser) => void = () => {},
-  opts: { rerun?: boolean } = {},
+  opts: { rerun?: boolean; mode?: BrowserMode } = {},
 ): Promise<{ value: T; browser: Browser }> {
   onBrowser(first);
   let reason: string;
   try {
     return { value: await runAll(first), browser: first };
   } catch (e) {
-    if (opts.rerun === false || first.browserHost !== 'pc') throw e;
+    if (opts.rerun === false || opts.mode === 'remote' || first.browserHost !== 'pc') throw e;
     if (e instanceof PageUnresponsiveError) reason = UNRESPONSIVE_REASON;
     else if (first.isDropped?.() === true) reason = 'DROPPED';
     else throw e;
@@ -219,9 +221,15 @@ export function browserLine(b: Browser): string {
       }`;
 }
 
-export function buildReport<R>(url: string, results: R[], b: Browser): Record<string, unknown> {
+export function buildReport<R>(
+  url: string,
+  results: R[],
+  b: Browser,
+  pageReadyMs?: number,
+): Record<string, unknown> {
   return {
     url,
+    ...(pageReadyMs !== undefined ? { pageReadyMs } : {}),
     browserHost: b.browserHost,
     ...(b.browserHost === 'local' && b.fallbackReason === UNRESPONSIVE_REASON
       ? { browser: 'local (fallback)' }

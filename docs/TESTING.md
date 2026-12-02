@@ -60,11 +60,11 @@ A line containing the word `planned` is exempt from checks 2 to 4. A short list 
 
 `node tools/qa/run.ts <suite>... [--local | --remote]` (`tools/qa/run.ts`, `tools/qa/remote.ts`) picks where the browser runs. The suites are the same either way. `--local` and `--remote` together are a usage error (exit 2).
 
-| Mode           | Browser                           | When it applies                                                                                            |
-| -------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| auto (no flag) | The GPU PC, else the laptop       | The default. The PC is tried first; any failure falls back to the laptop (reasons below).                  |
-| `--local`      | Laptop Chrome with `vite preview` | No PC use at all. Use it when the PC is not set up or you want the software renderer.                      |
-| `--remote`     | The GPU PC only                   | No fallback: a PC failure, a missing config, a software renderer or a non-NVIDIA GPU is an error (exit 2). |
+| Mode           | Browser                           | When it applies                                                                                                                                             |
+| -------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| auto (no flag) | The GPU PC, else the laptop       | The default. The PC is tried first; any failure, including an unresponsive page, falls back to the laptop (reasons below).                                  |
+| `--local`      | Laptop Chrome with `vite preview` | No PC use at all. Use it when the PC is not set up or you want the software renderer.                                                                       |
+| `--remote`     | The GPU PC only                   | Never falls back: a PC failure, an unresponsive page, a dropped connection, a missing config, a software renderer or a non-NVIDIA GPU is an error (exit 2). |
 
 The build always goes to `<out>/dist` (`--out`, default under `~/.scratch/qa/`), because the PC serves a production build. The `play` and `context-loss` suites get a `VITE_E2E=1` build. On the laptop, `vite preview` serves the same folder. The PC path is set up through the gitignored `local.json` in `tools/gpu`; see [art/GPU-TRANSPORT.md](art/GPU-TRANSPORT.md) section 9. With no config at all, auto mode runs on the laptop and prints no reason.
 
@@ -73,7 +73,7 @@ The build always goes to `<out>/dist` (`--out`, default under `~/.scratch/qa/`),
 `qa --debug` keeps evidence of what the remote browser was doing, in `<out>/debug/` (nothing changes without the flag):
 
 - `targets.json`: the `/json/list` target types and URLs, written at each connect.
-- `probe.json`: a timestamp for each `Runtime.evaluate("1")` probe try. After a probe failure the runner keeps asking for up to 60 s and records `recoveredAfterMs` (the time to the first answer, or `"none"`), which tells a slow page from a hung one.
+- `probe.json`: a timestamp for each `Runtime.evaluate("1")` probe try. `ok` is false when the page never answered by the deadline.
 - `session.log`: the last 200 lines of the PC browser's log. Chrome runs with `--enable-logging=stderr`, and the PC script echoes the lines as `TJ_LOG` before it removes the run folder (no new files stay on the PC). The Mac side strips the prefix, passes them through `redact()` and saves them when the session closes.
 
 ### The `browser:` line
@@ -85,7 +85,7 @@ The build always goes to `<out>/dist` (`--out`, default under `~/.scratch/qa/`),
 - `browser: local (fallback: <reason>)` when auto mode tried the PC and fell back.
 - `browser: local (fallback: <reason>, <detail>)` when the PC also said why, for example `browser: local (fallback: PC_BUSY, PC busy: gpu 85% > 30%)`.
 
-Fallback reasons (a short code, never a host): `PC_BUSY` (the GPU-lane lock, the GPU guard (utilisation at most 30 %, free VRAM at least 2048 MiB; CPU load only as a fallback when the PC has no `nvidia-smi`; browser QA also refuses a 1-minute load above 0.75 of the PC's cores, reported as `cpu load N of M cores`, and art jobs do not) or the memory guard timed out), `QUIET_HOURS` (the PC is reserved 23:00 to 07:00), `UNREACHABLE`, `TIMEOUT`, `CHROME_FAILED` (Chrome or the upload did not start, or the page did not answer a `Runtime.evaluate` probe twice, 5 s each), `SOFTWARE_RENDERER` (the PC browser reports SwiftShader, llvmpipe, Basic Render or WARP), `wrong GPU: <renderer>` (the PC browser's WebGL renderer does not name NVIDIA, for example the integrated AMD GPU; the launcher sets `MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA` so the RTX card is chosen), a config error code such as `BAD_CONFIG`, and `DROPPED`. `DROPPED` means the PC connection died during the suites: `qa` closes the PC browser, prints a second `browser:` line and reruns the whole suite list once on the laptop.
+Fallback reasons (a short code, never a host): `PC_BUSY` (the GPU-lane lock, the GPU guard (utilisation at most 30 %, free VRAM at least 2048 MiB; CPU load only as a fallback when the PC has no `nvidia-smi`; browser QA also refuses a 1-minute load above 0.75 of the PC's cores, reported as `cpu load N of M cores`, and art jobs do not) or the memory guard timed out), `QUIET_HOURS` (the PC is reserved 23:00 to 07:00), `UNREACHABLE`, `TIMEOUT`, `CHROME_FAILED` (Chrome or the upload did not start, or the page did not answer a `Runtime.evaluate` probe before the deadline: 60 s on the PC, 10 s on the laptop, tried every 5 s with a new connection each time), `SOFTWARE_RENDERER` (the PC browser reports SwiftShader, llvmpipe, Basic Render or WARP), `wrong GPU: <renderer>` (the PC browser's WebGL renderer does not name NVIDIA, for example the integrated AMD GPU; the launcher sets `MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA` so the RTX card is chosen), a config error code such as `BAD_CONFIG`, and `DROPPED`. `DROPPED` means the PC connection died during the suites: in auto mode `qa` closes the PC browser, prints a second `browser:` line and reruns the whole suite list once on the laptop. `PAGE_UNRESPONSIVE` (an auto-mode fallback, shown as `browser: local (fallback)` in the report) is the same rerun after the page never answered. With `--remote` neither happens: the run fails with exit 2.
 
 ### report.json fields
 
@@ -96,6 +96,7 @@ Fallback reasons (a short code, never a host): `PC_BUSY` (the GPU-lane lock, the
 | `browserHost`    | `pc` or `local`                                                                                                                                                                                                                 |
 | `fallbackReason` | Present only on a laptop run that followed a PC attempt; one of the codes above                                                                                                                                                 |
 | `fallbackDetail` | Present only with `fallbackReason` when the PC gave a detail line, such as `PC busy: gpu 85% > 30%`, `PC busy: vram free 900 MiB < 2048 MiB`, `PC busy: memory <kB> kB < 3670016 kB` or `PC busy: GPU lane held by another job` |
+| `pageReadyMs`    | Milliseconds from the first connect until the page answered its first probe (the PC cold start is slow)                                                                                                                         |
 | `webglRenderer`  | The `UNMASKED_RENDERER_WEBGL` string read over CDP; absent if it could not be read                                                                                                                                              |
 
-The first real run on the PC has not been done yet. Everything above is covered by tests with fakes only (`tools/qa/remote.test.ts`, `tools/qa/remote-chrome.test.ts`).
+The remote smoke suite passed on the PC's GPU on 2026-12-01 (13:01 and 13:20). The unit tests use fakes only (`tools/qa/remote.test.ts`, `tools/qa/remote-chrome.test.ts`).

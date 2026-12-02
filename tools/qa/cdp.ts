@@ -19,40 +19,87 @@ export interface Cdp {
   close(): void;
 }
 
-/** Connect to the first page target of the browser listening on 127.0.0.1:<port>. */
-export async function connectToPage(
+export interface PageTarget {
+  type: string;
+  url?: string;
+  webSocketDebuggerUrl: string;
+}
+
+/**
+ * Pick the page to drive: type `page`, never `devtools://` or `chrome-extension://`, preferring
+ * `about:blank` or the app's origin (`origin`), else the first remaining page. Null when none fits.
+ */
+export function pickPageTarget<T extends { type: string; url?: string }>(
+  targets: readonly T[],
+  origin?: string,
+): T | null {
+  const pages = targets.filter(
+    (t) =>
+      t.type === 'page' &&
+      !(t.url ?? '').startsWith('devtools://') &&
+      !(t.url ?? '').startsWith('chrome-extension://'),
+  );
+  const preferred = pages.find((t) => {
+    const u = t.url ?? '';
+    return u === 'about:blank' || (origin !== undefined && u.startsWith(origin));
+  });
+  return preferred ?? pages[0] ?? null;
+}
+
+/** Connect once to the best page target of the browser listening on 127.0.0.1:<port>. */
+async function openPage(
   port: number,
-  timeoutMs = DEFAULT_SEND_TIMEOUT_MS,
-  debug?: ProbeDebug,
+  timeoutMs: number,
+  origin: string | undefined,
+  debug: ProbeDebug | undefined,
 ): Promise<Cdp> {
-  const targets = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as {
-    type: string;
-    webSocketDebuggerUrl: string;
-  }[];
+  const targets = (await (
+    await fetch(`http://127.0.0.1:${port}/json/list`)
+  ).json()) as PageTarget[];
   if (debug)
     writeDebug(
       debug.dir,
       'targets.json',
-      targets.map((t) => ({ type: t.type, url: (t as { url?: string }).url ?? '' })),
+      targets.map((t) => ({ type: t.type, url: t.url ?? '' })),
     );
-  const page = targets.find((t) => t.type === 'page');
+  const page = pickPageTarget(targets, origin);
   if (!page) throw new Error('no page target');
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise<void>((res, rej) => {
     ws.onopen = () => res();
     ws.onerror = () => rej(new Error('websocket error'));
   });
-  const cdp = createCdp(ws as unknown as WsLike, timeoutMs);
-  try {
-    await probePage(cdp, PROBE_TIMEOUT_MS, debug);
-  } catch (e) {
-    cdp.close();
-    throw e;
-  }
-  return cdp;
+  return createCdp(ws as unknown as WsLike, timeoutMs);
 }
 
-/** The page target connected but never answered `Runtime.evaluate`; the runner falls back to the laptop. */
+/** A connected page, with how long it took to answer its first probe. */
+export type ReadyCdp = Cdp & { pageReadyMs: number };
+
+export interface ConnectOpts {
+  /** Total time to wait for the page to answer. Default: local 10 s. */
+  deadlineMs?: number;
+  /** Prefer a page whose URL starts with this origin. */
+  origin?: string;
+  debug?: ProbeDebug;
+}
+
+/** Wait for the page to answer, by deadline. Remote starts slower than local (cold GPU process). */
+export const REMOTE_DEADLINE_MS = 60_000;
+export const LOCAL_DEADLINE_MS = 10_000;
+
+/** Connect to the page of the browser on 127.0.0.1:<port> and wait until it answers a probe. */
+export async function connectToPage(
+  port: number,
+  timeoutMs = DEFAULT_SEND_TIMEOUT_MS,
+  opts: ConnectOpts = {},
+): Promise<ReadyCdp> {
+  return probeUntil(() => openPage(port, timeoutMs, opts.origin, opts.debug), {
+    deadlineMs: opts.deadlineMs ?? LOCAL_DEADLINE_MS,
+    ...(opts.debug ? { debug: opts.debug } : {}),
+  });
+}
+
+/** The page target connected but never answered `Runtime.evaluate`. `--remote` fails; auto falls back. */
 export class PageUnresponsiveError extends Error {
   readonly code = 'CHROME_FAILED';
   constructor() {
@@ -63,13 +110,9 @@ export class PageUnresponsiveError extends Error {
 
 export const PROBE_TIMEOUT_MS = 5_000;
 
-/** `qa --debug`: where to write evidence, and how long to keep polling after a failed probe. */
+/** `qa --debug`: where to write evidence. */
 export interface ProbeDebug {
   dir: string;
-  /** How long to keep asking after a probe failure. Default 60 s. */
-  recoverWindowMs?: number;
-  /** Pause between recovery asks. Default 1 s. */
-  pollMs?: number;
 }
 
 function writeDebug(dir: string, name: string, data: unknown): void {
@@ -95,41 +138,48 @@ async function askOnce(cdp: Pick<Cdp, 'send'>, probeTimeoutMs: number): Promise<
 }
 
 /**
- * Probe a connected page with `Runtime.evaluate("1")`; one retry, then PageUnresponsiveError.
- * With `debug`, writes probe.json (a timestamp per try) and, after a failure, keeps asking for up to
- * the recover window and records the time to the first answer (or null), to tell slow from hung.
+ * Open the page and probe it with `Runtime.evaluate("1")` until `deadlineMs`, `tryMs` per try,
+ * reconnecting between tries. Resolves with the live connection and `pageReadyMs`; throws
+ * PageUnresponsiveError at the deadline. With `debug`, writes probe.json (a timestamp per try).
  */
-export async function probePage(
-  cdp: Pick<Cdp, 'send'>,
-  probeTimeoutMs = PROBE_TIMEOUT_MS,
-  debug?: ProbeDebug,
-): Promise<void> {
+export async function probeUntil(
+  open: () => Promise<Cdp>,
+  opts: { deadlineMs: number; tryMs?: number; pauseMs?: number; debug?: ProbeDebug },
+): Promise<ReadyCdp> {
+  const tryMs = opts.tryMs ?? PROBE_TIMEOUT_MS;
+  const pauseMs = opts.pauseMs ?? 500;
+  const t0 = Date.now();
   const tries: string[] = [];
-  for (let attempt = 0; attempt < 2; attempt++) {
+  const record = (ok: boolean, pageReadyMs: number | null): void => {
+    if (opts.debug) writeDebug(opts.debug.dir, 'probe.json', { tries, ok, pageReadyMs });
+  };
+  for (;;) {
+    const left = opts.deadlineMs - (Date.now() - t0);
+    if (left <= 0) break;
     tries.push(new Date().toISOString());
-    if (await askOnce(cdp, probeTimeoutMs)) {
-      if (debug) writeDebug(debug.dir, 'probe.json', { tries, ok: true, recoveredAfterMs: null });
-      return;
-    }
-  }
-  if (debug) {
-    const windowMs = debug.recoverWindowMs ?? 60_000;
-    const pollMs = debug.pollMs ?? 1_000;
-    const t0 = Date.now();
-    let recoveredAfterMs: number | null = null;
-    while (Date.now() - t0 < windowMs) {
-      if (await askOnce(cdp, probeTimeoutMs)) {
-        recoveredAfterMs = Date.now() - t0;
-        break;
+    const budget = Math.min(tryMs, left);
+    let cdp: Cdp | undefined;
+    try {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      cdp = await Promise.race([
+        open(),
+        new Promise<never>((_, rej) => {
+          timer = setTimeout(() => rej(new Error('connect timed out')), budget);
+        }),
+      ]).finally(() => clearTimeout(timer));
+      if (await askOnce(cdp, budget)) {
+        const pageReadyMs = Date.now() - t0;
+        record(true, pageReadyMs);
+        return Object.assign(cdp, { pageReadyMs });
       }
-      await new Promise((r) => setTimeout(r, pollMs));
+    } catch {
+      /* no page yet, or the socket failed: try again */
     }
-    writeDebug(debug.dir, 'probe.json', {
-      tries,
-      ok: false,
-      recoveredAfterMs: recoveredAfterMs ?? 'none',
-    });
+    cdp?.close();
+    const wait = Math.min(pauseMs, opts.deadlineMs - (Date.now() - t0));
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   }
+  record(false, null);
   throw new PageUnresponsiveError();
 }
 

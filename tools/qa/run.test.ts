@@ -33,5 +33,16 @@ test('report.json gets browserHost, fallbackReason and webglRenderer', async () 
     fallbackReason: 'DROPPED',
     webglRenderer: 'R',
   });
-  assert.deepEqual(Object.keys(r), ['url', 'browserHost', 'fallbackReason', 'webglRenderer', 'results']);
+  assert.deepEqual(Object.keys(r), [
+    'url',
+    'browserHost',
+    'fallbackReason',
+    'webglRenderer',
+    'results',
+  ]);
+});
+
+test('usage says --remote never falls back', () => {
+  const r = spawnSync(process.execPath, ['tools/qa/run.ts', 'nope'], { encoding: 'utf8' });
+  assert.match(r.stderr, /--remote: GPU PC, never falls back/);
 });

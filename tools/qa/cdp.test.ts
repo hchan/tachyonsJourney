@@ -17,8 +17,9 @@ import {
   createCdp,
   PageUnresponsiveError,
   parseDevToolsActivePort,
-  type ProbeDebug,
-  probePage,
+  type Cdp,
+  pickPageTarget,
+  probeUntil,
   type WsLike,
 } from './cdp.ts';
 import { REPO_ROOT, launchChrome, resolveChromePath } from './chrome.ts';
@@ -123,91 +124,107 @@ test('REPO_ROOT is the repo root regardless of cwd', () => {
   assert.ok(existsSync(join(REPO_ROOT, 'tools', 'qa', 'run.ts')));
 });
 
-test('probePage sends Runtime.evaluate("1") and passes on the first answer', async () => {
+const fakeCdp = (send: Cdp['send']): Cdp => ({ send, on() {}, close() {} });
+
+test('probeUntil sends Runtime.evaluate("1") and passes on the first answer', async () => {
   const calls: string[] = [];
-  await probePage({
-    send: async (m, p) => {
-      calls.push(`${m}:${String(p?.expression)}`);
-      return {};
-    },
-  });
+  const c = await probeUntil(
+    async () =>
+      fakeCdp(async (m, p) => {
+        calls.push(`${m}:${String(p?.expression)}`);
+        return {};
+      }),
+    { deadlineMs: 500, tryMs: 20 },
+  );
   assert.deepEqual(calls, ['Runtime.evaluate:1']);
+  assert.equal(typeof c.pageReadyMs, 'number');
 });
 
-test('probePage retries once after a timeout, then passes', async () => {
-  let n = 0;
-  await probePage({ send: () => (++n === 1 ? new Promise(() => {}) : Promise.resolve({})) }, 20);
-  assert.equal(n, 2);
+test('probeUntil reconnects between tries and passes with a page that answers late', async () => {
+  const t0 = Date.now();
+  let opens = 0;
+  let closed = 0;
+  const c = await probeUntil(
+    async () => {
+      opens++;
+      return {
+        ...fakeCdp(() => (Date.now() - t0 > 100 ? Promise.resolve({}) : new Promise(() => {}))),
+        close: () => void closed++,
+      };
+    },
+    { deadlineMs: 1000, tryMs: 20, pauseMs: 5 },
+  );
+  assert.ok(opens > 1);
+  assert.equal(closed, opens - 1);
+  assert.ok(c.pageReadyMs >= 100);
 });
 
-test('probePage raises PageUnresponsiveError (CHROME_FAILED) after two failures', async () => {
+test('probeUntil waits for a page target that appears late', async () => {
   let n = 0;
+  await probeUntil(
+    async () => {
+      if (++n < 4) throw new Error('no page target');
+      return fakeCdp(() => Promise.resolve({}));
+    },
+    { deadlineMs: 1000, tryMs: 20, pauseMs: 5 },
+  );
+  assert.equal(n, 4);
+});
+
+test('probeUntil fails with PageUnresponsiveError (CHROME_FAILED) at the deadline', async () => {
+  const t0 = Date.now();
   await assert.rejects(
-    probePage({ send: () => (++n, new Promise(() => {})) }, 20),
+    probeUntil(async () => fakeCdp(() => new Promise(() => {})), {
+      deadlineMs: 150,
+      tryMs: 20,
+      pauseMs: 5,
+    }),
     (e: unknown) => e instanceof PageUnresponsiveError && e.code === 'CHROME_FAILED',
   );
-  assert.equal(n, 2);
-  let m = 0;
-  await assert.rejects(
-    probePage({ send: () => (++m, Promise.reject(new Error('closed'))) }, 20),
-    PageUnresponsiveError,
-  );
-  assert.equal(m, 2);
+  const took = Date.now() - t0;
+  assert.ok(took >= 140 && took < 600, `took ${took}`);
 });
 
-function dbgDir(): ProbeDebug & { root: string } {
+test('probeUntil with debug writes probe.json with a timestamp per try', async () => {
   const root = mkdtempSync(join(homedir(), '.scratch', 'tj-cdp-'));
-  return { root, dir: join(root, 'debug'), recoverWindowMs: 300, pollMs: 10 };
-}
-
-test('probePage with debug writes probe.json with a timestamp per try', async () => {
-  const d = dbgDir();
+  const dir = join(root, 'debug');
   try {
-    await probePage({ send: () => Promise.resolve({}) }, 20, d);
-    const j = JSON.parse(readFileSync(join(d.dir, 'probe.json'), 'utf8'));
-    assert.equal(j.tries.length, 1);
+    await assert.rejects(
+      probeUntil(async () => fakeCdp(() => Promise.reject(new Error('closed'))), {
+        deadlineMs: 80,
+        tryMs: 20,
+        pauseMs: 5,
+        debug: { dir },
+      }),
+      PageUnresponsiveError,
+    );
+    const j = JSON.parse(readFileSync(join(dir, 'probe.json'), 'utf8'));
+    assert.equal(j.ok, false);
+    assert.ok(j.tries.length > 1);
     assert.ok(!Number.isNaN(Date.parse(j.tries[0])));
   } finally {
-    rmSync(d.root, { recursive: true, force: true });
+    rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('probePage with debug records the time to the first late answer', async () => {
-  const d = dbgDir();
-  const t0 = Date.now();
-  try {
-    await assert.rejects(
-      probePage(
-        { send: () => (Date.now() - t0 > 120 ? Promise.resolve({}) : new Promise(() => {})) },
-        20,
-        d,
-      ),
-      PageUnresponsiveError,
-    );
-    const j = JSON.parse(readFileSync(join(d.dir, 'probe.json'), 'utf8'));
-    assert.equal(j.tries.length, 2);
-    assert.equal(typeof j.recoveredAfterMs, 'number');
-  } finally {
-    rmSync(d.root, { recursive: true, force: true });
-  }
+test('probeUntil without debug writes nothing', async () => {
+  await probeUntil(async () => fakeCdp(() => Promise.resolve({})), { deadlineMs: 100 });
 });
 
-test('probePage with debug records "none" for a hung page', async () => {
-  const d = dbgDir();
-  try {
-    await assert.rejects(
-      probePage({ send: () => new Promise(() => {}) }, 20, d),
-      PageUnresponsiveError,
-    );
-    assert.equal(
-      JSON.parse(readFileSync(join(d.dir, 'probe.json'), 'utf8')).recoveredAfterMs,
-      'none',
-    );
-  } finally {
-    rmSync(d.root, { recursive: true, force: true });
-  }
+test('pickPageTarget: pages only, never devtools or extension pages', () => {
+  const t = (type: string, url: string) => ({ type, url });
+  assert.equal(pickPageTarget([t('service_worker', 'about:blank')]), null);
+  assert.equal(pickPageTarget([t('page', 'devtools://devtools/x')]), null);
+  assert.equal(pickPageTarget([t('page', 'chrome-extension://abc/p.html')]), null);
+  assert.equal(pickPageTarget([]), null);
 });
 
-test('probePage without debug writes nothing', async () => {
-  await probePage({ send: () => Promise.resolve({}) }, 20);
+test('pickPageTarget prefers about:blank or the app origin, else the first page', () => {
+  const t = (type: string, url: string) => ({ type, url });
+  const other = t('page', 'https://example.test/');
+  const blank = t('page', 'about:blank');
+  const app = t('page', 'http://127.0.0.1:4173/play');
+  assert.equal(pickPageTarget([t('page', 'devtools://x'), other, blank]), blank);
+  assert.equal(pickPageTarget([other, app], 'http://127.0.0.1:4173'), app);
+  assert.equal(pickPageTarget([other, t('page', 'https://b.test/')]), other);
 });
