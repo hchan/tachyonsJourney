@@ -46,3 +46,5 @@ Scripts: `e2e` (`playwright test -c tests/e2e/playwright.config.ts`) and `e2e:in
 
 ## Dropped 2026-11-30
 Replaced by the QA runner plan T-0221..T-0227 (raw CDP, no Playwright).
+
+Owner decision D10 (2026-12-01): no `@playwright/test`. Blocker 6 (browser smoke on the Pages base path) uses the repo's own `tools/qa` headless-Chrome runner.

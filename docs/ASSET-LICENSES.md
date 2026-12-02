@@ -4,7 +4,7 @@ Scope: every asset under `legacy/android/assets/` and `legacy/gimp/`. Source: fi
 
 Update 2026-12-01: T-0092 (merge 869da1f) removed the music track, the Stoney Billy font files, the three sound effects and `particle.png` from `public/assets/`. They are no longer shipped; the files remain in `legacy/` and git history (see D7 in [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md)). The particle is drawn at runtime (`src/game/ui/particleTexture.ts`). Their rows below stay as audit facts.
 
-Status values: `cleared` (licence proven and shippable), `unknown` (no provenance or licence), `blocked` (must not ship), `owner-made-unconfirmed` (presumed owner's own work, nothing in the repo says so).
+Status values: `cleared` (licence proven and shippable), `unknown` (no provenance or licence), `blocked` (must not ship), `owner-made-unconfirmed` (presumed owner's own work, nothing in the repo says so), `owner-made` (owner states own work, in writing; shippable only until replaced).
 
 ## Inventory
 
@@ -19,10 +19,10 @@ Status values: `cleared` (licence proven and shippable), `unknown` (no provenanc
 | `sound/mediumExplosion.ogg` | sound effect | Ogg Vorbis (libVorbis 1.2.0), no tags | unknown | none recorded | unknown | NOT SHIPPED (dropped by T-0092). No provenance |
 | `sound/tachyonScreaming.ogg` | sound effect | Ogg Vorbis mono (libVorbis 1.2.0), no tags | unknown | none recorded | unknown | NOT SHIPPED (dropped by T-0092). No provenance. Name suggests a character voice; may be a recording of the owner |
 | `badlogic.jpg` | image | libGDX project template placeholder (256x256) | libGDX project | n/a (template) | blocked | Drop; do not ship. Not used by the game |
-| `img/icon.png` | image | 1024x1024 app icon | presumed owner | none recorded | owner-made-unconfirmed | |
-| `img/redBall.png`, `img/blueBall.png` | image | 100x100 sprites; sources `gimp/redBall.xcf`, `gimp/blueBall.xcf` | presumed owner | none recorded | owner-made-unconfirmed | |
-| `img/spritemap/tachyonScreaming.png`, `tachyonWatching.png` | spritesheet | Sources `gimp/sprites/tachyon*.xcf` (also Smiling, ScreamingSingle) | presumed owner | none recorded | owner-made-unconfirmed | The Tachyon character art |
-| `gimp/*.xcf`, `gimp/sprites/*.xcf` | GIMP sources | `tachyonsJourney`, `blueBall`, `redBall`, four `tachyon*` sprites | presumed owner | none recorded | owner-made-unconfirmed | Check layers for pasted third-party images |
+| `img/icon.png` | image | 1024x1024 app icon | owner | owner states own work, made in a simple paint program, 2026-12-01; to be replaced by new art | owner-made | |
+| `img/redBall.png`, `img/blueBall.png` | image | 100x100 sprites; sources `gimp/redBall.xcf`, `gimp/blueBall.xcf` | owner | owner states own work, made in a simple paint program, 2026-12-01; to be replaced by new art | owner-made | |
+| `img/spritemap/tachyonScreaming.png`, `tachyonWatching.png` | spritesheet | Sources `gimp/sprites/tachyon*.xcf` (also Smiling, ScreamingSingle) | owner | owner states own work, made in a simple paint program, 2026-12-01; to be replaced by new art | owner-made | The Tachyon character art |
+| `gimp/*.xcf`, `gimp/sprites/*.xcf` | GIMP sources | `tachyonsJourney`, `blueBall`, `redBall`, four `tachyon*` sprites | owner | owner states own work, made in a simple paint program, 2026-12-01; to be replaced by new art | owner-made | Check layers for pasted third-party images |
 | `gimp/gimpTips.txt` | notes | Plain text editing tips | presumed owner | none | owner-made-unconfirmed | Not shipped |
 | `effects/explosion.p`, `stars.p`, `hydrogenCollision.p` | particle configs | libGDX ParticleEditor output | presumed owner | none recorded | owner-made-unconfirmed | Config data only; the Phaser port will not reuse the format |
 | `effects/particle.png` | image | 32x32 particle texture | unknown (may be a libGDX sample) | none recorded | unknown | NOT SHIPPED (dropped by T-0092). Check whether it came from the libGDX ParticleEditor defaults |

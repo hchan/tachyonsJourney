@@ -8,7 +8,7 @@ import { gzipSync } from 'node:zlib';
 
 const KB = 1000;
 
-// PROVISIONAL budgets (gzip, bytes): the owner has not set them yet (D9). Measured 2026-11-30
+// Budgets (gzip, bytes), accepted by the owner 2026-12-01 (D9). Measured 2026-11-30
 // after the vendor split (T-0274): phaser 356.83 kB, three 187.43 kB, entry 36.44 kB (Vite
 // reporter), largest mini-game chunk 2.73 kB. Phaser and entry are measured + 10%.
 // 2026-12-01 (T-0440): entry grew to 40.11 kB gzip (size-check measure; T-0409 retry panel code)
@@ -19,11 +19,11 @@ const KB = 1000;
 // entry measured 29.77 kB gzip and story 18.09 kB gzip, each budget is that + 5%.
 export const BUDGETS = {
   entry: Math.round(29.77 * KB * 1.05),
-  // Story data, loaded at startup (T-0552). PROVISIONAL (D9).
+  // Story data, loaded at startup (T-0552).
   story: Math.round(18.09 * KB * 1.05),
   phaser: Math.round(356.83 * KB * 1.1),
   three: 200 * KB,
-  // GLTFLoader + meshopt decoder (T-0472): measured 21.21 kB gzip + 10%. PROVISIONAL (D9).
+  // GLTFLoader + meshopt decoder (T-0472): measured 21.21 kB gzip + 10%.
   'three-extras': Math.round(21.21 * KB * 1.1),
   lazy: 150 * KB, // any other (mini-game) chunk
 } as const;
@@ -80,8 +80,8 @@ if (import.meta.filename === process.argv[1]) {
   console.log(formatTable(rows));
   const over = rows.filter((r) => !r.ok);
   if (over.length > 0) {
-    console.error(`size-check: ${over.length} chunk(s) over budget (provisional budgets)`);
+    console.error(`size-check: ${over.length} chunk(s) over budget`);
     process.exit(1);
   }
-  console.log('size-check: all chunks within (provisional) budgets');
+  console.log('size-check: all chunks within budgets');
 }

@@ -30,7 +30,7 @@ its numbers may differ slightly.
 | `index-*.js` (entry) | 112.03 | 36.44 |
 | largest mini-game chunk (`PlatformerGame-*`) | 6.42 | 2.73 |
 
-## Budgets (gzip, PROVISIONAL until the owner sets them, D9)
+## Budgets (gzip, accepted by the owner 2026-12-01, D9)
 
 | Kind | Budget |
 |---|---|

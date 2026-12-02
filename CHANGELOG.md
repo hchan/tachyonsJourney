@@ -480,3 +480,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Explore hub docs now list the fourth button, the chapter recap quiz, and when it appears. (T-0667)
 - Added a pure helper that finds Word book terms inside a line of text (whole word, longest match, first occurrence only). (T-0664)
 - The bonus games' spectral line wavelengths and fossil ages now each carry a cited source, and tests check them. (T-0663)
+- Docs record the owner's decisions on asset authorship, history rewrite, bundle budgets, e2e tooling, bonus games and cast faces. (T-0670)

@@ -11,7 +11,7 @@ depends: [T-0174]
 files: [src/game/actors/CastPortrait.ts, src/game/actors/CastPortrait.test.ts, src/game/actors/castCatalog.ts, src/game/scenes/StoryScene.ts]
 ---
 ## Goal
-Characters stay drawn 2D faces on procedural orbs (recommended: readable at 128 px, one ~150 KB atlas, frame swaps look fine at the 30 fps cap). Molly, dinosaurs and props are GLBs. With no atlas the code-drawn face shows. OWNER DECISION: confirm 2D faces over 3D characters.
+Characters stay drawn 2D faces on procedural orbs (recommended: readable at 128 px, one ~150 KB atlas, frame swaps look fine at the 30 fps cap). Molly, dinosaurs and props are GLBs. With no atlas the code-drawn face shows. Decided 2026-12-01: the owner confirmed 2D drawn faces on procedural orbs; Molly, dinosaurs and props stay 3D.
 
 ## Acceptance
 - [ ] No atlas -> drawn face; face textures removed on shutdown; expression change is a frame swap.

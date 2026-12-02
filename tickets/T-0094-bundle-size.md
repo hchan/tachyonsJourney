@@ -33,6 +33,9 @@ real budgets:
   phaser, three and app chunks, and `three` is not in the entry's static imports.
 - [ ] `docs/BUNDLE-SIZE.md` has before and after numbers.
 
+## Owner decision (2026-12-01)
+D9 decided: the budgets above are accepted; "provisional" is dropped from the size-check messages and BUNDLE-SIZE.md.
+
 ## Notes / DO NOT
 - `package.json` only gains scripts here; no dependency change.
 - Lazy-loading mini-game scenes is a follow-up ticket, not this one.

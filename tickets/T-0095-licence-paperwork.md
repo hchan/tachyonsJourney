@@ -30,4 +30,6 @@ Blocked on owner decisions D4 and D5 in `docs/RELEASE-CHECKLIST.md`. Paperwork o
 - Runs after T-0092 (same `LICENSES.md`); T-0059 runs after this.
 
 ## Owner decision (2026-12-01)
-D5 is answered: check the upstream Google Fonts release. Only D4 (authorship of the sprites and balls) is still open, so this ticket stays blocked.
+D5 is answered: check the upstream Google Fonts release. 
+
+D4 is answered too (2026-12-01): the legacy sprites, balls and icon are the owner's own work, made in a simple paint program, to be replaced by new art. Their rows in `docs/ASSET-LICENSES.md` are `owner-made`. Status is left for the main session.
