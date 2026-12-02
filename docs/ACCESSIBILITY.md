@@ -31,6 +31,18 @@ Every readable string is a DOM node over the Phaser canvas.
 | Ending choice | `EndingChoiceScene`, `src/game/ui/EndingChoicePanel.ts` | A labelled `region` with a `group` of option buttons (`aria-pressed`, at least 44 px). The teach card sits in a polite `role="status"` region and takes focus when picked, so a screen reader reads it. Continue appears after a pick. No timer. [ENDINGS.md](ENDINGS.md) |
 | Endings found list | `src/game/ui/EndingsFoundList.ts` | A labelled `region`; the summary ("2 of 5 endings found") is a polite `role="status"`. Unfound endings read "Not found yet" |
 
+## DOM panel contract
+
+Every `open*Panel(doc, host, opts)` dialog must meet this contract. `src/game/ui/panels.a11y.contract.test.ts` checks it for WordBook, Discoveries, FactBook, CosmicCalendar and Credits, and proves the check fails on a made-up panel with an unnamed button. Panels not yet in the table (Settings, ChapterSelect, TagQuiz, Explore) are not covered.
+
+1. The root has `role="dialog"` and a label (`aria-label`, or `aria-labelledby` pointing at a heading inside the panel).
+2. Every `button` has an accessible name (text, `aria-label` or `aria-labelledby`).
+3. Focus starts on an element inside the panel.
+4. Tab (and Shift+Tab) keeps focus inside the panel and wraps back to the start.
+5. Escape closes the panel once (`onClose` called once, a second Escape does nothing), removes its DOM from the host and gives focus back to the opener.
+
+A panel that fails gets its own ticket; do not weaken the test.
+
 ## Reduced motion
 
 The shell resolves reduced motion once (saved setting, else the OS `prefers-reduced-motion: reduce` query) and puts it in the Phaser registry key `reducedMotion` (`shell.ts`). Scenes read that key, falling back to the OS query.

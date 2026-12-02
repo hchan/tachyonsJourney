@@ -1,0 +1,245 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { factBook } from '../../core/factBook';
+import { toCalendar } from '../../core/cosmicCalendar';
+import { parseLicences } from '../../core/licences';
+import { CHAPTERS } from '../../story/chapters';
+import { COSMIC_EVENTS } from '../../story/cosmicCalendar';
+import { openCosmicCalendarPanel, type CosmicPanelEntry } from './CosmicCalendarPanel';
+import { openCreditsPanel } from './CreditsPanel';
+import { openDiscoveriesPanel } from './DiscoveriesPanel';
+import { openFactBookPanel } from './FactBookPanel';
+import { openWordBookPanel } from './WordBookPanel';
+
+/**
+ * Accessibility contract for every `open*Panel(doc, host, opts)` dialog (docs/ACCESSIBILITY.md,
+ * "DOM panel contract"). Uses the same kind of fake DOM as the per-panel tests.
+ */
+
+type Fn = (e: unknown) => void;
+
+class FakeEl {
+  attrs: Record<string, string> = {};
+  style: Record<string, string> = {};
+  kids: FakeEl[] = [];
+  parent: FakeEl | null = null;
+  listeners = new Map<string, Set<Fn>>();
+  type = '';
+  value = '';
+  htmlFor = '';
+  isConnected = true;
+  own = '';
+  constructor(
+    public tag: string,
+    public doc: FakeDoc,
+  ) {}
+  get children(): FakeEl[] {
+    return this.kids;
+  }
+  get textContent(): string {
+    return this.own + this.kids.map((k) => k.textContent).join('');
+  }
+  set textContent(v: string) {
+    this.own = v;
+    this.kids = [];
+  }
+  setAttribute(k: string, v: string): void {
+    this.attrs[k] = v;
+  }
+  appendChild(c: FakeEl): FakeEl {
+    c.parent = this;
+    this.kids.push(c);
+    return c;
+  }
+  replaceChildren(...c: FakeEl[]): void {
+    this.kids = [];
+    for (const k of c) this.appendChild(k);
+  }
+  remove(): void {
+    if (!this.parent) return;
+    this.parent.kids = this.parent.kids.filter((k) => k !== this);
+    this.parent = null;
+    this.isConnected = false;
+  }
+  addEventListener(t: string, f: Fn): void {
+    if (!this.listeners.has(t)) this.listeners.set(t, new Set());
+    this.listeners.get(t)?.add(f);
+  }
+  removeEventListener(t: string, f: Fn): void {
+    this.listeners.get(t)?.delete(f);
+  }
+  dispatch(t: string, e: object = {}): void {
+    for (const f of [...(this.listeners.get(t) ?? [])])
+      f({ preventDefault() {}, stopPropagation() {}, ...e });
+  }
+  focus(): void {
+    this.doc.activeElement = this;
+  }
+  all(): FakeEl[] {
+    return [this, ...this.kids.flatMap((k) => k.all())];
+  }
+}
+
+class FakeDoc extends FakeEl {
+  activeElement: FakeEl | null = null;
+  constructor() {
+    super('#document', null as unknown as FakeDoc);
+    this.doc = this;
+  }
+  createElement(tag: string): FakeEl {
+    return new FakeEl(tag, this);
+  }
+}
+
+interface Handle {
+  root: unknown;
+  close(): void;
+}
+type Open = (doc: Document, host: HTMLElement, onClose: () => void) => Handle;
+
+const calendarEntries: CosmicPanelEntry[] = COSMIC_EVENTS.map((e) => ({
+  id: e.id,
+  title: e.title,
+  body: e.body,
+  tag: e.tag,
+  yearsAgo: e.yearsAgo,
+  ...toCalendar(e.yearsAgo),
+}));
+
+const licenceRows = parseLicences(
+  readFileSync(join(import.meta.dirname, '../../../public/assets/LICENSES.md'), 'utf8'),
+);
+
+/** A made-up panel: a dialog with an unnamed button. It must fail the contract. */
+const brokenPanel: Open = (doc, host, onClose) => {
+  const d = doc as unknown as FakeDoc;
+  const previous = d.activeElement;
+  const root = d.createElement('div');
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-label', 'Broken');
+  const button = d.createElement('button');
+  root.appendChild(button);
+  (host as unknown as FakeEl).appendChild(root);
+  button.focus();
+  const close = (): void => {
+    root.remove();
+    onClose();
+    previous?.focus();
+  };
+  d.addEventListener('keydown', (e) => {
+    if ((e as { key: string }).key === 'Escape') close();
+  });
+  return { root, close };
+};
+
+const REAL: Array<[string, Open]> = [
+  ['WordBook', (doc, host, onClose) => openWordBookPanel(doc, host, { onClose })],
+  [
+    'Discoveries',
+    (doc, host, onClose) =>
+      openDiscoveriesPanel(doc, host, {
+        entries: [
+          {
+            id: 'a',
+            year: 1800,
+            who: 'William Herschel',
+            clue: 'A warm thermometer.',
+            learned: 'Hidden light exists.',
+            tag: 'best-idea',
+            linkedFacts: [],
+          },
+        ],
+        onClose,
+      }),
+  ],
+  [
+    'FactBook',
+    (doc, host, onClose) =>
+      openFactBookPanel(doc, host, {
+        groups: factBook(CHAPTERS, { completedChapters: [CHAPTERS[0]?.id as never] }),
+        onClose,
+        quizSeed: 1,
+      }),
+  ],
+  [
+    'CosmicCalendar',
+    (doc, host, onClose) =>
+      openCosmicCalendarPanel(doc, host, { entries: calendarEntries, onClose }),
+  ],
+  ['Credits', (doc, host, onClose) => openCreditsPanel(doc, host, { rows: licenceRows, onClose })],
+];
+
+function accessibleName(el: FakeEl, root: FakeEl): string {
+  const label = el.attrs['aria-label']?.trim();
+  if (label) return label;
+  const ref = el.attrs['aria-labelledby'];
+  if (ref) {
+    const target = root.all().find((n) => n.attrs.id === ref);
+    if (target) return target.textContent.trim();
+  }
+  return el.textContent.trim();
+}
+
+/** Returns a list of contract violations (empty means the panel passes). */
+function checkContract(open: Open): string[] {
+  const problems: string[] = [];
+  const doc = new FakeDoc();
+  const host = doc.createElement('div');
+  const opener = doc.createElement('button');
+  opener.textContent = 'Open';
+  opener.focus();
+  const onClose = vi.fn();
+  const h = open(doc as unknown as Document, host as unknown as HTMLElement, onClose);
+  const root = h.root as FakeEl;
+
+  if (root.attrs.role !== 'dialog') problems.push('root has no dialog role');
+  if (!accessibleName(root, root)) problems.push('dialog has no label');
+
+  for (const b of root.all().filter((n) => n.tag === 'button')) {
+    if (!accessibleName(b, root)) problems.push('a button has no accessible name');
+  }
+
+  const start = doc.activeElement;
+  if (!start || !root.all().includes(start)) problems.push('focus does not start inside the panel');
+
+  // Tab wraps: pressing Tab stays inside the panel and returns to the start within a full cycle.
+  let wrapped = false;
+  for (let i = 0; i < 200 && start; i += 1) {
+    doc.dispatch('keydown', { key: 'Tab' });
+    const now = doc.activeElement;
+    if (!now || !root.all().includes(now)) {
+      problems.push('Tab left the panel');
+      break;
+    }
+    if (now === start) {
+      wrapped = true;
+      break;
+    }
+  }
+  if (start && !wrapped && !problems.includes('Tab left the panel')) {
+    problems.push('Tab does not wrap around');
+  }
+  doc.dispatch('keydown', { key: 'Tab', shiftKey: true });
+  if (!doc.activeElement || !root.all().includes(doc.activeElement)) {
+    problems.push('Shift+Tab left the panel');
+  }
+
+  doc.dispatch('keydown', { key: 'Escape' });
+  doc.dispatch('keydown', { key: 'Escape' });
+  if (onClose.mock.calls.length !== 1) problems.push('Escape did not close exactly once');
+  if (host.kids.includes(root)) problems.push('DOM not removed after Escape');
+  if (doc.activeElement !== opener) problems.push('focus not returned to the opener');
+  return problems;
+}
+
+describe('DOM panel accessibility contract', () => {
+  it('fails a made-up panel with an unnamed button', () => {
+    const problems = checkContract(brokenPanel);
+    expect(problems).toContain('a button has no accessible name');
+  });
+
+  it.each(REAL)('%s panel meets the contract', (_name, open) => {
+    expect(checkContract(open)).toEqual([]);
+  });
+});
