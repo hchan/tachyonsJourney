@@ -507,3 +507,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The cosmic calendar can show a "Next year?" card about dark energy and the far future, marked as a best idea. (T-0647)
 - New static 'redshift-field' backdrop shows galaxies that get smaller, fainter and warmer with distance. (T-0725)
 - Added a pure harmonic-series helper (capped at 2 kHz) so the string can later answer in harmonics. (T-0704)
+- Each of the five endings now has its own slow backdrop motion (galaxies drifting apart or together, stars dimming, a nebula brightening, the cosmic web), still in reduced motion. (T-0713)
