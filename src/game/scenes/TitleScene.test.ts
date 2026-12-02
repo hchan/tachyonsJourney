@@ -369,6 +369,22 @@ describe('title save controls', () => {
     expect(a.closes[0]).not.toHaveBeenCalled();
   });
 
+  it('passes the Fact book groups to the Explore hub as recapGroups when a Director exists', () => {
+    const a = setup(fresh);
+    a.click('Explore the universe');
+    expect(a.opened[0]).toHaveProperty('recapGroups');
+    expect(Array.isArray(a.opened[0]?.['recapGroups'])).toBe(true);
+  });
+
+  it('lazy open hands recapGroups to the hub', async () => {
+    exploreMod.open.mockClear();
+    exploreMod.open.mockReturnValueOnce({ root: {}, close: vi.fn() });
+    const recapGroups = [] as never[];
+    openExploreLazy(fakeDoc, new FakeEl('div') as never, { onClose: vi.fn(), recapGroups });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(exploreMod.open.mock.calls[0]?.[2]).toMatchObject({ recapGroups });
+  });
+
   it('hands the Explore button to the hub so focus can return to it', () => {
     const a = setup(fresh);
     a.click('Explore the universe');
