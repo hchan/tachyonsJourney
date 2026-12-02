@@ -282,6 +282,16 @@ export async function runPlaythrough(
       await sleep(400);
       continue;
     }
+    if (s.kind === 'choice') {
+      // Phase Transition path: first option of question 1, then "It changes into something new".
+      const scope = 'section';
+      if (!(await clickEl(cdp, '^Continue$', scope))) {
+        const re = /Far in the future/.test(s.text) ? '^It changes' : '^Stays the same';
+        if (!(await clickEl(cdp, re, scope))) await clickEl(cdp, '.', scope);
+      }
+      await sleep(400);
+      continue;
+    }
     if (s.kind === 'dialog') {
       await shot(`unexpected-dialog-${ch}`);
       bug(`unexpected dialog open in ${ch}: ${s.text.slice(0, 120)}`);

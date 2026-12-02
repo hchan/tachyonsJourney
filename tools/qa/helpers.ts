@@ -216,6 +216,7 @@ window.__qa = {
     let kind = 'unknown';
     if (has('section[aria-label="The ending"]')) kind = 'ending';
     else if (has('section[aria-label="Title"]')) kind = 'title';
+    else if ([...document.querySelectorAll('section h2')].some((h) => this.vis(h) && (h.textContent || '').trim() === 'Choose what happens next')) kind = 'choice';
     else if (has('[role=dialog]') || has('[aria-labelledby=pause-title]')) kind = 'dialog';
     else if (has('button[aria-label="Skip the Big Bang"]')) kind = 'bigbang';
     else if (has('section[aria-label="Fact card"]')) kind = 'facts';
