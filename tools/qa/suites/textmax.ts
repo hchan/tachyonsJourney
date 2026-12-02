@@ -1,0 +1,175 @@
+// textmax suite: with Text size 'max' (200 %), every panel must fit the viewport or scroll to its buttons.
+// Reports overflow only; it never fixes CSS. Run: corepack pnpm qa textmax --local
+import type { Cdp } from '../cdp.ts';
+import { PAGE_HELPERS, clickEl, ev, pollTrue, sleep } from '../helpers.ts';
+import { seedExpression } from './visual.ts';
+
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+export interface ViewportSize {
+  width: number;
+  height: number;
+}
+export interface ScrollInfo {
+  scrollHeight: number;
+  clientHeight: number;
+  overflowY: string;
+  /** Every action button, after scrollIntoView, lies inside the viewport. */
+  buttonsReachable: boolean;
+}
+
+/** Problems for one panel; empty when it fits, or scrolls so its buttons can be reached. */
+export function panelProblems(box: Box, viewport: ViewportSize, scroll: ScrollInfo): string[] {
+  const out: string[] = [];
+  if (box.left < 0) out.push(`left edge ${Math.round(box.left)}px is off screen`);
+  if (box.top < 0) out.push(`top edge ${Math.round(box.top)}px is off screen`);
+  if (box.right > viewport.width)
+    out.push(`right edge ${Math.round(box.right)}px passes ${viewport.width}px`);
+  if (box.bottom > viewport.height)
+    out.push(`bottom edge ${Math.round(box.bottom)}px passes ${viewport.height}px`);
+  if (out.length === 0) return [];
+  const scrolls =
+    scroll.scrollHeight > scroll.clientHeight && /^(auto|scroll)$/.test(scroll.overflowY);
+  if (scrolls && scroll.buttonsReachable) return [];
+  return out;
+}
+
+export const VIEWPORTS: ViewportSize[] = [
+  { width: 1280, height: 720 },
+  { width: 1024, height: 768 },
+];
+
+const SAVE_KEY = 'tachyons-journey.save';
+const ALL_BEFORE_CH12 = [
+  'ch01-she-said-yes',
+  'ch02-lost-and-alone',
+  'ch03-birth-of-gamma-ray',
+  'ch04-escape-into-the-vacuum',
+  'ch05-goldilocks-zone',
+  'ch06-circle-of-life',
+  'ch07-a-planet-called-earth',
+  'ch08-dinosaurs-to-mammals',
+  'ch10-the-runaway-galaxies',
+  'ch11-war-within-the-universe',
+];
+
+/** Seeds a save at the step with settings.textSize 'max'. */
+export function seedMax(chapterId: string, step: number): string {
+  return `(() => { ${seedExpression(chapterId, step)};
+    const s = JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)}));
+    s.settings = { ...s.settings, textSize: 'max' };
+    if (s.chapterId === 'ch12-you-found-me') s.completedChapters = ${JSON.stringify(ALL_BEFORE_CH12)};
+    localStorage.setItem(${JSON.stringify(SAVE_KEY)}, JSON.stringify(s)); })()`;
+}
+
+interface Measured {
+  box: Box;
+  scroll: ScrollInfo;
+}
+
+/** Measures the panel matching the selector; null when absent. Scrolls its buttons into view. */
+function measureExpr(selector: string): string {
+  return `(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (!el || !__qa.vis(el)) return null;
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    const box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    const scroll = { scrollHeight: el.scrollHeight, clientHeight: el.clientHeight, overflowY: cs.overflowY, buttonsReachable: true };
+    for (const b of el.querySelectorAll('button')) {
+      if (!__qa.vis(b)) continue;
+      b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      const q = b.getBoundingClientRect();
+      if (q.left < 0 || q.top < 0 || q.right > innerWidth || q.bottom > innerHeight) scroll.buttonsReachable = false;
+    }
+    return { box, scroll };
+  })()`;
+}
+
+interface Panel {
+  name: string;
+  selector: string;
+  /** Brings the panel up from a freshly loaded page; false when it cannot be reached. */
+  reach(cdp: Cdp): Promise<boolean>;
+}
+
+async function load(cdp: Cdp, url: string, seed: string): Promise<void> {
+  await cdp.send('Page.navigate', { url });
+  await sleep(800);
+  await ev(cdp, seed);
+  await cdp.send('Page.reload');
+  await sleep(3000);
+}
+
+export const PANELS: Panel[] = [
+  {
+    name: 'Pause',
+    selector: '[aria-labelledby=pause-title]',
+    reach: async (cdp) =>
+      (await clickEl(cdp, '^Menu$')) &&
+      pollTrue(cdp, `!!document.querySelector('[aria-labelledby=pause-title]')`, 5000),
+  },
+  {
+    name: 'Settings',
+    selector: '[aria-labelledby=settings-title]',
+    reach: async (cdp) =>
+      (await clickEl(cdp, '^Menu$')) &&
+      (await sleep(300), await clickEl(cdp, '^Settings$')) &&
+      pollTrue(cdp, `!!document.querySelector('[aria-labelledby=settings-title]')`, 8000),
+  },
+  {
+    name: 'EndingChoice',
+    selector: '[role=region][aria-labelledby$="-prompt"]',
+    reach: async (cdp) =>
+      (await clickEl(cdp, '^Continue$')) &&
+      pollTrue(
+        cdp,
+        `!!document.querySelector('[role=region][aria-labelledby$="-prompt"]')`,
+        15_000,
+      ),
+  },
+];
+
+// RecapQuiz and TagQuiz are not mounted by any scene yet, so no save step reaches them (not seedable).
+export const UNSEEDABLE = ['RecapQuiz', 'TagQuiz'];
+
+export async function textmax(cdp: Cdp, url: string): Promise<string[]> {
+  const problems: string[] = [];
+  await cdp.send('Page.enable');
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: PAGE_HELPERS });
+  for (const vp of VIEWPORTS) {
+    const tag = `${vp.width}x${vp.height}`;
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: vp.width,
+      height: vp.height,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    for (const panel of PANELS) {
+      const chapter = panel.name === 'EndingChoice' ? 'ch12-you-found-me' : 'ch02-lost-and-alone';
+      await load(cdp, url, seedMax(chapter, 0));
+      if (panel.name !== 'EndingChoice') await clickEl(cdp, '^Continue$');
+      if (panel.name !== 'EndingChoice') await sleep(1500);
+      if (!(await panel.reach(cdp))) {
+        const sc = await ev<{ kind: string; text: string }>(cdp, '__qa.screen()');
+        problems.push(
+          `${panel.name} @ ${tag}: could not open the panel (screen ${sc.kind}: ${sc.text.slice(0, 80)})`,
+        );
+        continue;
+      }
+      await sleep(400);
+      const m = await ev<Measured | null>(cdp, measureExpr(panel.selector));
+      if (!m) {
+        problems.push(`${panel.name} @ ${tag}: panel not found`);
+        continue;
+      }
+      for (const p of panelProblems(m.box, vp, m.scroll))
+        problems.push(`${panel.name} @ ${tag}: ${p}`);
+    }
+    console.log(`  ${tag}: not seedable, skipped: ${UNSEEDABLE.join(', ')}`);
+  }
+  return problems;
+}
