@@ -5,7 +5,13 @@ import { bonusGames } from '../core/bonusGames';
 import { SAVE_KEY, hasProgress, loadSave, writeSave, type StorageLike } from '../core/save';
 import { CHAPTERS } from '../story/chapters/index';
 import { chapterSelectUnlocked } from '../core/chapterSelect';
-import { ENDING_IDS, CANONICAL_ENDING, type ChapterId, type SaveState, type Settings } from '../story/types';
+import {
+  ENDING_IDS,
+  CANONICAL_ENDING,
+  type ChapterId,
+  type SaveState,
+  type Settings,
+} from '../story/types';
 import {
   Director,
   sceneForStep,
@@ -542,7 +548,8 @@ describe('fate choice (T-0445)', () => {
       expect((runner.last().data as EndingSceneData).ending).toBe(ending);
       expect(director.state.ending).toBe(ending);
       expect(loadSave(storage)).toEqual(director.state);
-      if (ending !== ENDING_IDS[ENDING_IDS.length - 1]) expect(director.tryAnotherEnding()).toBe(true);
+      if (ending !== ENDING_IDS[ENDING_IDS.length - 1])
+        expect(director.tryAnotherEnding()).toBe(true);
     }
     expect(director.state.endingsFound).toEqual([...ENDING_IDS]);
   });
@@ -564,7 +571,14 @@ describe('fate choice (T-0445)', () => {
     const storage = memoryStorage();
     storage.setItem(
       SAVE_KEY,
-      JSON.stringify({ version: 1, chapterId: CH12, stepIndex: 3, completedChapters: [], ending: 'big-crunch', settings: {} }),
+      JSON.stringify({
+        version: 1,
+        chapterId: CH12,
+        stepIndex: 3,
+        completedChapters: [],
+        ending: 'big-crunch',
+        settings: {},
+      }),
     );
     const runner = fakeRunner();
     new Director(CHAPTERS, runner, storage).begin();
@@ -605,7 +619,14 @@ describe('fate choice (T-0445)', () => {
     const storage = memoryStorage();
     storage.setItem(
       SAVE_KEY,
-      JSON.stringify({ version: 1, chapterId: CH12, stepIndex: 4, completedChapters: [], ending: null, settings: {} }),
+      JSON.stringify({
+        version: 1,
+        chapterId: CH12,
+        stepIndex: 4,
+        completedChapters: [],
+        ending: null,
+        settings: {},
+      }),
     );
     const runner = fakeRunner();
     new Director(CHAPTERS, runner, storage).begin();
@@ -657,6 +678,30 @@ describe('Director.playBonus (T-0673)', () => {
       expect(runner.last().data).toEqual({ reopen: 'explore' });
       expect(storage.writes).toBe(writes);
     }
+  });
+
+  it('ends through exitToTitle: emits title once, ignores a second onFinish, re-announces the chapter', () => {
+    const { runner, director } = setup([owner.id]);
+    const events: unknown[] = [];
+    director.onFlowChange((e) => events.push(e));
+    director.playBonus(KITCHEN);
+    const d = runner.last().data as DirectorMiniGameData;
+    expect(d.stepIndex).toBe(-1);
+    const result = {
+      chapterId: owner.id,
+      miniGameId: KITCHEN,
+      outcome: 'won',
+      failedAttempts: 0,
+    } as const;
+    d.onFinish(result);
+    expect(events).toContainEqual({ kind: 'title' });
+    const calls = runner.calls.length;
+    d.onFinish(result);
+    expect(runner.calls).toHaveLength(calls);
+    expect(events.filter((e) => (e as { kind: string }).kind === 'title')).toHaveLength(1);
+    events.length = 0;
+    director.playBonus(KITCHEN);
+    expect(events).toContainEqual({ kind: 'chapter', chapterId: owner.id });
   });
 
   it('the inline unlock check agrees with bonusGames() for every bonus game', () => {
