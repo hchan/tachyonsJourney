@@ -17,6 +17,7 @@ export const PAUSE_TEXT = {
   confirmBody: 'Your place is saved. You can carry on later.',
   yes: 'Yes, go back',
   no: 'No, stay',
+  missionPrefix: 'Your mission: ', // draft string for the owner
 } as const;
 
 export interface PauseMenuOptions {
@@ -32,6 +33,8 @@ export interface PauseMenuOptions {
     /** Read when the panel opens: the chapter and step the player is on. */
     current(): { chapterId: string; stepIndex: number };
   };
+  /** Read each time the dialog opens. A string shows as "Your mission: ..." DOM text; null shows nothing. */
+  getMission?: () => string | null;
   /** Where the Menu button mounts (the `.ui-root`). Defaults to `host`. */
   buttonHost?: HTMLElement;
 }
@@ -112,6 +115,13 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
     h.setAttribute('id', 'pause-title');
     h.textContent = PAUSE_TEXT.title;
     root.appendChild(h);
+    const mission = opts.getMission?.() ?? null;
+    if (mission) {
+      const p = doc.createElement('p');
+      p.setAttribute('id', 'pause-mission');
+      p.textContent = PAUSE_TEXT.missionPrefix + mission;
+      root.appendChild(p);
+    }
     const make = (label: string, fn: () => void): HTMLButtonElement => {
       const b = doc.createElement('button');
       b.type = 'button';
