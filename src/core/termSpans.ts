@@ -19,10 +19,13 @@ export function termSpans(text: string, terms: readonly string[]): TermSpan[] {
     const key = term.toLowerCase();
     if (term === '' || seen.has(key)) continue;
     seen.add(key);
-    const re = new RegExp(
-      `(?<![\\p{L}\\p{N}])${escapeRegExp(term)}(?:s|(?<=(?:s|x|z|ch|sh))es)?(?![\\p{L}\\p{N}])`,
-      'giu',
-    );
+    const stem = escapeRegExp(term.slice(0, -1));
+    const plural = /[^aeiou\W\d_]y$/i.test(term)
+      ? `${stem}(?:y|ies|ys)`
+      : /a$/i.test(term)
+        ? `${stem}(?:a|ae|as)`
+        : `${escapeRegExp(term)}(?:s|(?<=(?:s|x|z|ch|sh))es)?`;
+    const re = new RegExp(`(?<![\\p{L}\\p{N}])${plural}(?![\\p{L}\\p{N}])`, 'giu');
     for (const m of text.matchAll(re)) {
       candidates.push({ start: m.index, end: m.index + m[0].length, term });
     }
