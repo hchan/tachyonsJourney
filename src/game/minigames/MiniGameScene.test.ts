@@ -386,7 +386,6 @@ describe('live reduced-motion hook', () => {
 describe('persistent mission line', () => {
   afterEach(() => vi.unstubAllGlobals());
   it('mounts one [data-mission] node, keeps it after a miss, removes it on shutdown', () => {
-    const attrs = new Map<string, Record<string, string>>();
     const mk = (tag: string) => {
       const el: Record<string, unknown> = {
         tag,
@@ -400,7 +399,6 @@ describe('persistent mission line', () => {
           el.removed = true;
         },
       };
-      attrs.set(tag, {});
       el.setAttribute = (k: string, v: string) => {
         el.attrs = { ...((el.attrs as object) ?? {}), [k]: v };
       };
@@ -440,5 +438,59 @@ describe('persistent mission line', () => {
     expect(line.removed).toBeUndefined();
     shutdown?.();
     expect(line.removed).toBe(true);
+  });
+
+  it('keeps exactly one mission node across two init+create cycles and a miss+retry', () => {
+    const created: Record<string, unknown>[] = [];
+    const mk = (tag: string) => {
+      const el: Record<string, unknown> = {
+        tag,
+        style: {},
+        textContent: '',
+        focus: () => {},
+        appendChild() {},
+        addEventListener() {},
+        remove: () => {
+          el.removed = true;
+        },
+      };
+      el.setAttribute = (k: string, v: string) => {
+        el.attrs = { ...((el.attrs as object) ?? {}), [k]: v };
+      };
+      created.push(el);
+      return el;
+    };
+    vi.stubGlobal('document', { createElement: mk });
+    vi.stubGlobal('window', {});
+    let shutdown: (() => void) | undefined;
+    class Probe extends (MiniGameScene as unknown as new () => Record<string, unknown>) {
+      build(): void {}
+      resetAttempt(): void {}
+    }
+    const scene = Object.assign(new Probe(), {
+      game: { events: { emit: () => {} }, canvas: {}, scale: {} },
+      events: {
+        once: (e: string, f: () => void) => {
+          if (e === 'shutdown') shutdown = f;
+        },
+        off: () => {},
+        emit: () => {},
+      },
+      registry: { get: () => undefined, events: { on() {}, off() {} } },
+      time: { removeAllEvents: () => {} },
+      tweens: { killAll: () => {} },
+    }) as unknown as { init(d: unknown): void; create(): void; missed(): void; retry(): void };
+    const live = (): number =>
+      created.filter((e) => e.attrs && 'data-mission' in (e.attrs as object) && !e.removed).length;
+    for (let run = 0; run < 2; run++) {
+      scene.init({ init });
+      scene.create();
+      expect(live()).toBe(1);
+      scene.missed();
+      scene.retry();
+      expect(live()).toBe(1);
+      shutdown?.();
+      expect(live()).toBe(0);
+    }
   });
 });

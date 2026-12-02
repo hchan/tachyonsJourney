@@ -2,8 +2,8 @@
  * A short win line ("You did it!") on the UI root. It listens for SOUND_CUE_EVENT with the
  * 'success' payload, shows one kind line for about 1.8 s, then fades it out. One element, so
  * only one line is ever visible. With reduced motion on it just appears and disappears: no
- * transform, no transition. Fade only: no flashing and no red. Sits upper-middle (about 32%
- * down) so it stays clear of the mission line and the sound caption at the top.
+ * transform, no transition. Fade only: no flashing and no red. Sits upper-middle (`top:32%` of the
+ * UI root, not of the stage frame) so it stays clear of the mission line and the sound caption at the top.
  */
 import { SOUND_CUE_EVENT } from '../../core/audio/cueEvents';
 import { uiFont } from '../../core/uiScale';

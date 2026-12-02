@@ -37,8 +37,7 @@ export function buildParticleButton(
   const btn = doc.createElement('button');
   btn.type = 'button';
   btn.setAttribute('aria-label', label);
-  btn.style.cssText =
-    `background:#101028;border:2px solid #fff;border-radius:12px;padding:8px;min-width:72px;min-height:72px;cursor:pointer;color:#fff;font:${uiFont(0.875)} sans-serif;pointer-events:auto;`;
+  btn.style.cssText = `background:#101028;border:2px solid #fff;border-radius:12px;padding:8px;min-width:72px;min-height:72px;cursor:pointer;color:#fff;font:${uiFont(0.875)} sans-serif;pointer-events:auto;`;
   const svg = doc.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 40 40');
   svg.setAttribute('width', '56');
@@ -71,15 +70,14 @@ export class ColourPickGame extends MiniGameScene {
     const doc = document;
     const root = doc.createElement('div');
     root.setAttribute('data-colourpick', '');
-    root.style.cssText =
-      `position:absolute;inset:0;color:#fff;font:${uiFont(1.25)} sans-serif;text-align:center;box-sizing:border-box;pointer-events:none;`;
+    root.style.cssText = `position:absolute;inset:0;color:#fff;font:${uiFont(1.25)} sans-serif;text-align:center;box-sizing:border-box;pointer-events:none;`;
     // The root never takes pointer events (it covers the canvas); this child scrolls and does.
     const scroller = doc.createElement('div');
     scroller.setAttribute('data-colourpick-scroll', '');
     scroller.style.cssText =
-      'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:16px;padding:5rem 24px 24px;box-sizing:border-box;overflow:auto;pointer-events:auto;';
+      'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:16px;padding:calc(5rem * var(--ui-scale,1)) 24px 24px;box-sizing:border-box;overflow:auto;pointer-events:auto;';
     const how = doc.createElement('p');
-    how.textContent = `${this.miniInit.spec.howToPlay}`;
+    how.textContent = this.miniInit.spec.howToPlay;
     const grid = doc.createElement('div');
     grid.setAttribute('role', 'group');
     grid.setAttribute('aria-label', 'Particles');

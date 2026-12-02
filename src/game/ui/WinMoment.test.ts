@@ -121,6 +121,16 @@ describe('createWinMoment', () => {
     expect(s.el.style.transform).toBe('');
   });
 
+  it('returns listener counts to baseline after destroy, and destroy twice is safe', () => {
+    const s = setup();
+    const count = (): number => [...s.listeners.values()].reduce((n, set) => n + set.size, 0);
+    expect(count()).toBe(1);
+    s.w.destroy();
+    expect(count()).toBe(0);
+    expect(() => s.w.destroy()).not.toThrow();
+    expect(count()).toBe(0);
+  });
+
   it('destroy removes the node, the listener and the timer', () => {
     const s = setup();
     s.emit('success');
