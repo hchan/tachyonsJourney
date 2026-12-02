@@ -23,6 +23,8 @@ export interface StorageLike {
 }
 
 export const SAVE_KEY = 'tachyons-journey.save';
+/** Holds the raw text of the last save that could not be read, so a later write cannot lose it. */
+export const UNREADABLE_KEY = 'tachyons-journey.save.unreadable';
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -131,9 +133,26 @@ export function loadSave(storage: StorageLike): SaveState {
   try {
     const text = storage.getItem(SAVE_KEY);
     if (text === null) return newSave();
-    return migrate(JSON.parse(text)) ?? newSave();
+    let migrated: SaveState | null = null;
+    try {
+      migrated = migrate(JSON.parse(text));
+    } catch {
+      migrated = null;
+    }
+    if (migrated !== null) return migrated;
+    keepUnreadable(storage, text);
+    return newSave();
   } catch {
     return newSave();
+  }
+}
+
+/** Copies unreadable save text to the backup key. Never throws. */
+function keepUnreadable(storage: StorageLike, text: string): void {
+  try {
+    storage.setItem(UNREADABLE_KEY, text);
+  } catch {
+    // Storage is full or blocked: the fresh save still loads.
   }
 }
 

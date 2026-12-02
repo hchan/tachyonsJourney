@@ -27,6 +27,8 @@ Saves use stable ids, never display numbers. `settings` holds `reducedMotion`, `
 
 `loadSave` reads the key, parses the JSON and calls `migrate`. A missing key, bad JSON, an unusable shape, an unknown or future version, or storage that throws all give `newSave()`. Loading never throws.
 
+When the key holds text that cannot be used (bad JSON, an unusable shape, an unknown or future version), `loadSave` first copies that raw text to the backup key `tachyons-journey.save.unreadable` (`UNREADABLE_KEY`), so the next `writeSave` cannot destroy it. A missing key writes no backup. A newer unreadable save replaces an older backup. If writing the backup throws, the fresh save still loads. Nothing reads the backup back: it is for recovery by hand.
+
 `migrate` looks at `version`:
 
 - `0` (early prototype): `{ version: 0, chapter, step, done, settings? }`. Fields are renamed to the v2 names, `ending` becomes `null`.

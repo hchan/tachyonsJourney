@@ -3,6 +3,7 @@ import { SAVE_VERSION } from '../story/types';
 import { DEFAULT_SETTINGS, newSave } from './contracts';
 import {
   SAVE_KEY,
+  UNREADABLE_KEY,
   clearSave,
   hasProgress,
   loadSave,
@@ -216,5 +217,40 @@ describe('v1 save in chapter 12 (T-0445)', () => {
   it('keeps its step in other chapters and when an ending is set', () => {
     expect(loadSave(fakeStorage(v1(null, 'ch11-war-within-the-universe'))).stepIndex).toBe(4);
     expect(loadSave(fakeStorage(v1('big-rip'))).stepIndex).toBe(4);
+  });
+});
+
+describe('unreadable save backup (T-0790)', () => {
+  it('keeps bad JSON in the backup key after loading then writing', () => {
+    const st = fakeStorage('{not json');
+    writeSave(st, loadSave(st));
+    expect(st.data.get('tachyons-journey.save.unreadable')).toBe('{not json');
+    expect(st.data.get(SAVE_KEY)).not.toBe('{not json');
+  });
+
+  it('keeps a future-version save the same way', () => {
+    const text = JSON.stringify({ version: 99 });
+    const st = fakeStorage(text);
+    writeSave(st, loadSave(st));
+    expect(st.data.get(UNREADABLE_KEY)).toBe(text);
+  });
+
+  it('writes no backup for a missing or readable save', () => {
+    const st = fakeStorage();
+    writeSave(st, loadSave(st));
+    expect(st.data.has(UNREADABLE_KEY)).toBe(false);
+    expect(loadSave(st)).toEqual(newSave());
+    expect(st.data.has(UNREADABLE_KEY)).toBe(false);
+  });
+
+  it('still returns a fresh save when the backup write throws', () => {
+    const st = fakeStorage('{not json');
+    const failing: StorageLike = {
+      ...st,
+      setItem() {
+        throw new Error('full');
+      },
+    };
+    expect(loadSave(failing)).toEqual(newSave());
   });
 });
