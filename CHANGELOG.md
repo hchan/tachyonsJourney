@@ -504,3 +504,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The GPU-PC QA browser now starts without an X display, so remote smoke runs on the PC again. (T-0734)
 - A failed QA run now leaves a report.json naming the stage it stopped at, an error code and the last probe error kind. (T-0691)
 - After playing a bonus game, the Title reopens the Explore hub so you can pick another. (T-0675)
+- The cosmic calendar can show a "Next year?" card about dark energy and the far future, marked as a best idea. (T-0647)

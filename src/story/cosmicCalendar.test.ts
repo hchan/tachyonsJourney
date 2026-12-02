@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toCalendar } from '../core/cosmicCalendar';
 import { CHAPTER_IDS } from './types';
-import { COSMIC_EVENTS } from './cosmicCalendar';
+import { COSMIC_EVENTS, COSMIC_FUTURE } from './cosmicCalendar';
 import { chapterById } from './chapters';
 
 const byId = (id: string) => {
@@ -90,5 +90,18 @@ describe('COSMIC_EVENTS', () => {
     expect(life.body).toContain('16 December');
     expect(life.body).toContain('about');
     expect(life.body).not.toMatch(/15 billion|tens of thousands/);
+  });
+});
+
+describe('COSMIC_FUTURE', () => {
+  it('has one best-idea card, 35 words or fewer, with no doubling time, outside COSMIC_EVENTS', () => {
+    expect(COSMIC_FUTURE).toHaveLength(1);
+    const f = COSMIC_FUTURE[0]!;
+    expect(f.tag).toBe('best-idea');
+    expect(f.body.split(/\s+/).length).toBeLessThanOrEqual(35);
+    expect(f.body).not.toMatch(/\d/);
+    expect(f.chapterId).toBe('ch11-war-within-the-universe');
+    expect(COSMIC_EVENTS.some((e) => e.id === f.id)).toBe(false);
+    expect(f).not.toHaveProperty('yearsAgo');
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { HIT_CSS } from '../../core/uiScale';
 import { toCalendar } from '../../core/cosmicCalendar';
-import { COSMIC_EVENTS } from '../../story/cosmicCalendar';
+import { COSMIC_EVENTS, COSMIC_FUTURE } from '../../story/cosmicCalendar';
 import {
   COSMIC_PANEL_TEXT,
   formatAge,
@@ -95,7 +95,7 @@ const entries: CosmicPanelEntry[] = COSMIC_EVENTS.map((e) => ({
   ...toCalendar(e.yearsAgo),
 }));
 
-function setup() {
+function setup(withFuture = false) {
   const doc = new FakeDoc();
   const host = doc.createElement('div');
   const opener = doc.createElement('button');
@@ -103,6 +103,7 @@ function setup() {
   const onClose = vi.fn();
   const h = openCosmicCalendarPanel(doc as unknown as Document, host as unknown as HTMLElement, {
     entries,
+    future: withFuture ? COSMIC_FUTURE[0] : undefined,
     onClose,
   });
   const root = h.root as unknown as FakeEl;
@@ -278,5 +279,33 @@ describe('openCosmicCalendarPanel', () => {
     for (const e of root.all()) {
       expect(Object.keys(e.style).some((k) => /transition|animation/i.test(k))).toBe(false);
     }
+  });
+});
+
+describe('future card', () => {
+  it('shows after Today at the year level only, marked as a best idea about the future', () => {
+    const { root, buttons, find } = setup(true);
+    const texts = () => buttons().map((b) => b.textContent);
+    const all = texts();
+    const today = all.findIndex((t) => t.startsWith('Today'));
+    const next = all.findIndex((t) => t.startsWith('Next year?'));
+    expect(today).toBeGreaterThan(-1);
+    expect(next).toBeGreaterThan(today);
+    expect(all.length - 1).toBeGreaterThan(next); // only Close follows
+    expect(root.textContent).toContain(COSMIC_PANEL_TEXT.futureMark);
+    find('Next year?').dispatch('click');
+    expect(root.textContent).toContain(COSMIC_FUTURE[0]!.body);
+    expect(root.textContent).toContain('best idea');
+    // zoom in: gone
+    find(COSMIC_PANEL_TEXT.zoomOn).dispatch('click');
+    expect(texts().some((t) => t.startsWith('Next year?'))).toBe(false);
+    expect(root.textContent).not.toContain(COSMIC_PANEL_TEXT.futureMark);
+    find(COSMIC_PANEL_TEXT.zoomMinute).dispatch('click');
+    expect(texts().some((t) => t.startsWith('Next year?'))).toBe(false);
+  });
+
+  it('is absent when no future card is given', () => {
+    const { buttons } = setup(false);
+    expect(buttons().some((b) => b.textContent.startsWith('Next year?'))).toBe(false);
   });
 });
