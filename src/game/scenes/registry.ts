@@ -9,7 +9,7 @@ import { TitleScene } from './TitleScene';
 import { StoryScene } from './StoryScene';
 import { ResultScene } from './ResultScene';
 
-/** Always-loaded scenes. The six mini-games load on demand (`lazyScenes.ts`). */
+/** Always-loaded scenes. Mini-games and some set pieces load on demand (`lazyScenes.ts`). */
 export const PHASE1_SCENES: readonly Phaser.Types.Scenes.SceneType[] = [
   BootScene,
   PreloadScene,
