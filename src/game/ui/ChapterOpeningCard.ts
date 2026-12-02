@@ -19,6 +19,12 @@ export class ChapterOpeningCard {
   private done = false;
   private raf?: number;
   private readonly onKey = (ev: KeyboardEvent): void => {
+    if (ev.key === 'Tab') {
+      // One focusable control: keep focus on it (Tab and Shift+Tab).
+      ev.preventDefault();
+      this.button.focus();
+      return;
+    }
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
     ev.preventDefault();
     this.finish();

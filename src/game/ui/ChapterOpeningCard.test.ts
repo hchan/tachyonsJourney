@@ -128,6 +128,19 @@ describe('ChapterOpeningCard', () => {
     expect(c.onContinue).toHaveBeenCalledOnce();
   });
 
+  it('keeps Tab and Shift+Tab focus on the Continue button', () => {
+    const { el, onContinue } = mount();
+    const button = el.all().find((n) => n.tag === 'button')!;
+    for (const shiftKey of [false, true]) {
+      button.focused = false;
+      const preventDefault = vi.fn();
+      el.fire('keydown', { key: 'Tab', shiftKey, preventDefault });
+      expect(preventDefault).toHaveBeenCalledOnce();
+      expect(button.focused).toBe(true);
+    }
+    expect(onContinue).not.toHaveBeenCalled();
+  });
+
   it('fades in only without reduced motion', () => {
     const calm = mount(opening, true);
     expect(calm.el.style['transition']).toBeUndefined();
