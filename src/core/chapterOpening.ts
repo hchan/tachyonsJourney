@@ -5,22 +5,8 @@
 import { COSMIC_EVENTS, type CosmicEvent } from '../story/cosmicCalendar';
 import { CHAPTERS } from '../story/chapters';
 import type { Chapter } from '../story/types';
-import { toCalendar } from './cosmicCalendar';
+import { MONTH_NAMES, toCalendar } from './cosmicCalendar';
 
-const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-] as const;
 
 export interface ChapterOpening {
   /** Display number: list order in the chapter registry, from 1. */
