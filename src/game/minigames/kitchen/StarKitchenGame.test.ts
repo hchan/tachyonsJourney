@@ -71,6 +71,18 @@ function playToWin(): void {
   }
 }
 
+describe('StarKitchenGame message position', () => {
+  it('starts the messages below the mission line and Hint button', async () => {
+    start();
+    const { MISSION_CLEAR } = await import('../MiniGameScene');
+    const root = body()
+      .all()
+      .find((n) => n.attrs['data-kitchen-ui'] !== undefined)!;
+    expect(root.style.cssText).toContain(`top:${MISSION_CLEAR}`);
+    expect(root.style.cssText).not.toContain('top:12px');
+  });
+});
+
 describe('StarKitchenGame', () => {
   it('draws 25 labelled tile buttons with a letter and a shape, one in the tab order', () => {
     start();

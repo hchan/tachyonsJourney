@@ -11,7 +11,7 @@ import {
 } from '../../../core/fusionChain';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { tagLabel } from '../../ui/FactCardView';
-import { MiniGameScene } from '../MiniGameScene';
+import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 
 export const KITCHEN_SCENE_KEY = 'minigame-kitchen';
 
@@ -233,7 +233,7 @@ export class StarKitchenGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-kitchen-ui', '');
-    root.style.cssText = `position:absolute;left:0;right:0;top:12px;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    root.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_CLEAR};text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     const para = (attr: string): HTMLElement => {
       const p = document.createElement('p');
       p.setAttribute(attr, '');

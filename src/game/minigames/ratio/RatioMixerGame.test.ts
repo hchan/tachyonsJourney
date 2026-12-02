@@ -206,6 +206,19 @@ describe('RatioMixerGame', () => {
   });
 });
 
+describe('RatioMixerGame message position', () => {
+  it('starts the message below the mission line and Hint button', async () => {
+    start();
+    const { MISSION_CLEAR } = await import('../MiniGameScene');
+    type N = { attrs: Record<string, string>; style: Record<string, string>; children: N[] };
+    const find = (n: N): N | undefined =>
+      n.attrs['aria-live'] === 'polite' ? n : n.children.map(find).find(Boolean);
+    const msg = find(h.scene['root'] as unknown as N);
+    expect(msg?.style.cssText).toContain(`top:${MISSION_CLEAR}`);
+    expect(msg?.style.cssText).not.toContain('top:12px');
+  });
+});
+
 describe('RatioMixerGame live reduced motion', () => {
   it('snaps the lean tween when reduced motion turns on, and OFF restarts nothing', async () => {
     const { FakeEmitter } = await import('../testing/sceneHarness');
