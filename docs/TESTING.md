@@ -56,6 +56,14 @@ A line containing the word `planned` is exempt from checks 2 to 4. A short list 
 
 `node tools/qa/run.ts context-loss` (with a `VITE_E2E=1` build, which the runner makes in its out dir) loses and restores the WebGL context in a real headless Chrome through `WEBGL_lose_context`. The Node tests count `renderer.info.memory` with a fake renderer; only a real browser shows that three's own restore listener runs before ours. The suite reads memory at Title, calls `loseContext()` (the back canvas must hide), `restoreContext()` (it must show again and issue draw calls, with one WebGL context), then enters a chapter, exits to Title and checks memory is back at the first reading. Keys are DOM `KeyboardEvent`s, as above. Suite: `tools/qa/suites/context-loss.ts`.
 
+## QA play suite
+
+`node tools/qa/run.ts play` (`tools/qa/suites/playthrough.ts`) plays the whole game through the DOM and CDP. It reads the screen with `__qa.screen()` in `tools/qa/helpers.ts`, which returns one `kind`: `ending`, `title`, `choice`, `dialog`, `bigbang`, `facts`, `story`, `unknown`, and the mini-game kinds `mg-placeholder`, `mg-dodge`, `mg-fusion`, `mg-colourpick`, `mg-timing`, `mg-platformer`, `mg-string`, `mg-spin`, `mg-barcode`, `mg-fossil`, `mg-kitchen`, `mg-redshift`, `mg-ratio`, `mg-zone-hold` and `mg-zone-push`. The five newest (spin, barcode, fossil, kitchen, redshift) are found by the presence of their `data-*-ui` root, not by visibility, because the stage frame can measure 0x0 at first (T-0760, T-0809).
+
+Each mini-game is failed on purpose until Skip shows, then the bot takes Skip, so nobody has to win. The games with a bot (placeholder, colour pick, ratio, fusion, timing, both zone games, platformer, string) play a deliberately losing move, press Try again when it is offered, and click Skip (`Skip`, `Skip this game` or `Skip for now`) the moment it appears. The spin, barcode, fossil, kitchen and redshift games have no bot: the suite clicks Try again if shown (looked up unscoped, because the attempt panel sits beside the game root), otherwise the first enabled button in the game root, until Skip appears. If Skip is pressed and the game has not finished 5 s later, that is reported as a bug.
+
+A screen is stuck when its kind, line, chapter and step have not changed for 120 s (`stuckMs`); the suite takes a `stuck-<chapter>-<kind>` screenshot and reports a bug. `tools/qa/suites/playthrough.test.ts` and `tools/qa/helpers.test.ts` cover the fallback click and the classifier. The ch01 "stuck" in the spin game on an earlier remote run was the play bot's, not the probe's, and T-0760 and T-0809 fixed it. A remote re-run of `qa play --remote` after those fixes has not been confirmed.
+
 ## QA browser: the GPU PC or the laptop
 
 `node tools/qa/run.ts <suite>... [--local | --remote]` (`tools/qa/run.ts`, `tools/qa/remote.ts`) picks where the browser runs. The suites are the same either way. `--local` and `--remote` together are a usage error (exit 2).
