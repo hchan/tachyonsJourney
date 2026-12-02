@@ -65,3 +65,10 @@ Scope: project terms and the science words used in the story, in plain language 
 | Cosmic string | A hypothetical thin line of energy from the early universe. | 12 |
 | Wormhole | A hypothetical tunnel through space. Never seen. | 12 |
 | Observable universe | The part we can see, about 46 billion light-years in radius. | 11 |
+| Habitable zone | The ring around a star where a planet could have liquid water. Also called the Goldilocks zone. | 05 |
+| Planet | A big round world that circles a star. | 05, 06, 07 |
+| Solar system | A star and everything that circles it. | 06, 07 |
+| Dinosaur | A group of animals that lived for more than 150 million years. Birds are living dinosaurs. | 08 |
+| Asteroid | A rocky or metal lump left over from when the planets formed. A big one hit Earth about 66 million years ago. | 08 |
+| Species | One kind of living thing. Its members can have young together, and those young can have young too. | 08 |
+| Homo sapiens | Our species: modern humans. | 08 |

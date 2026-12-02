@@ -12,9 +12,9 @@ function docTerms(): string[] {
 }
 
 describe('glossary data', () => {
-  it('has about 35 entries with unique terms', () => {
+  it('has about 50 entries with unique terms', () => {
     expect(GLOSSARY.length).toBeGreaterThanOrEqual(33);
-    expect(GLOSSARY.length).toBeLessThanOrEqual(45);
+    expect(GLOSSARY.length).toBeLessThanOrEqual(55);
     expect(new Set(GLOSSARY.map((g) => g.term.toLowerCase())).size).toBe(GLOSSARY.length);
   });
 
@@ -82,5 +82,33 @@ describe('glossary chapters 1 to 4', () => {
     }
     const terms = GLOSSARY.map((g) => g.term.toLowerCase());
     expect(new Set(terms).size).toBe(terms.length);
+  });
+});
+
+describe('glossary chapters 5 to 8', () => {
+  it('gives each of chapters 5 to 8 at least four words, all tagged, with the exact Helium meaning', () => {
+    for (const c of [5, 6, 7, 8]) {
+      const n = GLOSSARY.filter((g) => g.chapters !== 'all' && g.chapters.includes(c)).length;
+      expect(n, `chapter ${c}`).toBeGreaterThanOrEqual(4);
+    }
+    for (const t of [
+      'Habitable zone',
+      'Planet',
+      'Solar system',
+      'Dinosaur',
+      'Asteroid',
+      'Species',
+      'Homo sapiens',
+    ]) {
+      expect(GLOSSARY.find((g) => g.term === t)?.tag, t).toBe('established');
+    }
+    expect(GLOSSARY.find((g) => g.term === 'Helium')?.meaning).toBe(
+      'The second lightest atom. Most of it was made just after the Big Bang. Stars make more by fusing hydrogen.',
+    );
+  });
+
+  it('uses none of the banned words in any meaning', () => {
+    const banned = /\b(fail|lose|lost|wrong|bad|game over)\b/i;
+    for (const g of GLOSSARY) expect(g.meaning, g.term).not.toMatch(banned);
   });
 });

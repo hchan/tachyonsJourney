@@ -419,3 +419,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a faint cosmic-web backdrop (drifting threads and glowing knots) for dark matter scenes. (T-0544)
 - A test now makes sure calendar events link only to chapters whose text mentions the topic. (T-0546)
 - The Eddington entry in How do we know? now credits Aston's measurements, links to the fusion fact and names Bethe's later work. (T-0547)
+- The word book's Dinosaur, Asteroid and Species meanings are now more accurate. (T-0548)

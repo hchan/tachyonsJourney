@@ -160,7 +160,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   ),
   e(
     'Helium',
-    'The second lightest atom. Fusion in stars makes it from hydrogen.',
+    'The second lightest atom. Most of it was made just after the Big Bang. Stars make more by fusing hydrogen.',
     [2],
     'established',
   ),
@@ -203,6 +203,48 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   e(
     'Evolution',
     'Slow change in living things over many generations. Those that suit their surroundings best tend to have more young.',
+    [8],
+    'established',
+  ),
+  e(
+    'Habitable zone',
+    'The ring around a star where a planet could have liquid water. Also called the Goldilocks zone.',
+    [5],
+    'established',
+  ),
+  e(
+    'Planet',
+    'A big round world that circles a star. Earth is one. It does not shine by itself.',
+    [5, 6, 7],
+    'established',
+  ),
+  e(
+    'Solar system',
+    'A star and everything that circles it. Ours has the Sun, eight planets and many smaller worlds.',
+    [6, 7],
+    'established',
+  ),
+  e(
+    'Dinosaur',
+    'A group of animals that lived for more than 150 million years. Birds are living dinosaurs.',
+    [8],
+    'established',
+  ),
+  e(
+    'Asteroid',
+    'A rocky or metal lump left over from when the planets formed. A big one hit Earth about 66 million years ago.',
+    [8],
+    'established',
+  ),
+  e(
+    'Species',
+    'One kind of living thing. Its members can have young together, and those young can have young too.',
+    [8],
+    'established',
+  ),
+  e(
+    'Homo sapiens',
+    'Our species: modern humans. We first appeared roughly 300,000 years ago.',
     [8],
     'established',
   ),
