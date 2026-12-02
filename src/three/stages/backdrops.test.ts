@@ -7,6 +7,8 @@ import {
   buildBackdrop,
   fadeLevel,
   glowPixels,
+  REDSHIFT_LAYERS,
+  redshiftLook,
 } from './backdrops';
 
 /** Free everything under the object; returns counts of what it freed. */
@@ -98,6 +100,39 @@ describe('backdrops', () => {
     update(3, true);
     expect(mat.opacity).toBeCloseTo(0.6);
     freeAll(g);
+  });
+
+  it('redshift-field: tint, size and alpha change steadily with depth', () => {
+    let prev = redshiftLook(0);
+    let dSize = 0;
+    for (let i = 1; i <= 10; i++) {
+      const cur = redshiftLook(i / 10);
+      expect(cur.size).toBeLessThan(prev.size);
+      expect(cur.alpha).toBeLessThan(prev.alpha);
+      expect(cur.tint[0]).toBeGreaterThan(prev.tint[0]);
+      expect(cur.tint[2]).toBeLessThan(prev.tint[2]);
+      const step = prev.size - cur.size;
+      if (dSize) expect(step).toBeCloseTo(dSize);
+      dSize = step;
+      prev = cur;
+    }
+    // Muted: never a saturated red.
+    expect(redshiftLook(1).tint[1]).toBeGreaterThan(0.5);
+  });
+
+  it('redshift-field builds layers far to near, static, and frees cleanly', () => {
+    const g = buildBackdrop(THREE, 'redshift-field');
+    const mats = g.children
+      .filter((c) => (c as THREE.Mesh).geometry instanceof THREE.PlaneGeometry)
+      .map((c) => (c as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>).material);
+    expect(mats.length).toBe(REDSHIFT_LAYERS);
+    for (let i = 1; i < mats.length; i++) {
+      expect(mats[i]!.opacity).toBeLessThan(mats[i - 1]!.opacity);
+      expect(mats[i]!.color.r).toBeGreaterThan(mats[i - 1]!.color.r);
+    }
+    expect(g.userData.update).toBeUndefined();
+    const freed = freeAll(g);
+    expect(Math.max(...freed.edges)).toBeLessThanOrEqual(MAX_BACKDROP_TEXTURE);
   });
 
   it('caps glow textures at 512 px', () => {
