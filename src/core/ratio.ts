@@ -14,6 +14,15 @@ export type Difficulty = MiniGameInit['difficulty'];
 /** The ideal matter : energy mix. */
 export const TARGET = { matter: 2, energy: 5 } as const;
 
+/**
+ * The rounds, in order. Round 2 is the same ratio at twice the amounts: a ratio stays the
+ * same when you scale it.
+ */
+export const ROUNDS: readonly Mix[] = [
+  { matter: 2, energy: 5 },
+  { matter: 4, energy: 10 },
+];
+
 /** Most tokens of one kind. */
 export const MAX_TOKENS = 30;
 
@@ -34,7 +43,7 @@ export interface Mix {
   readonly energy: number;
 }
 
-export type Verdict = 'empty' | 'balanced' | 'too-much-matter' | 'too-little-matter';
+export type Verdict = 'empty' | 'balanced' | 'too-much-matter' | 'too-little-matter' | 'too-small';
 
 export function clampTokens(n: number): number {
   return Math.max(0, Math.min(MAX_TOKENS, Math.trunc(n)));
@@ -45,19 +54,30 @@ export function adjust(mix: Mix, kind: keyof Mix, delta: number): Mix {
   return { ...mix, [kind]: clampTokens(mix[kind] + delta) };
 }
 
-/** Judges a mix. Needs at least one of each kind to count as a mix. */
-export function judge(mix: Mix, difficulty: Difficulty = 'normal'): Verdict {
+/**
+ * Judges a mix against a round's target. Needs at least one of each kind to count as a mix.
+ * A round bigger than the first (target above TARGET) also needs at least the target's
+ * amounts of each kind, so the same ratio at the smaller size is 'too-small'.
+ */
+export function judge(mix: Mix, difficulty: Difficulty = 'normal', target: Mix = TARGET): Verdict {
   const { matter, energy } = mix;
   if (matter <= 0 || energy <= 0) return 'empty';
   const b = BAND[difficulty];
   // matter/energy >= loNum/loDen  <=>  matter*loDen >= loNum*energy (all positive)
   if (matter * b.loDen < b.loNum * energy) return 'too-little-matter';
   if (matter * b.hiDen > b.hiNum * energy) return 'too-much-matter';
+  if (target.matter > TARGET.matter && (matter < target.matter || energy < target.energy)) {
+    return 'too-small';
+  }
   return 'balanced';
 }
 
-export function isBalanced(mix: Mix, difficulty: Difficulty = 'normal'): boolean {
-  return judge(mix, difficulty) === 'balanced';
+export function isBalanced(
+  mix: Mix,
+  difficulty: Difficulty = 'normal',
+  target: Mix = TARGET,
+): boolean {
+  return judge(mix, difficulty, target) === 'balanced';
 }
 
 /**
@@ -75,7 +95,7 @@ export function lean(mix: Mix): number {
 }
 
 /** Kind hint for a verdict. Empty string when balanced. */
-export function hintFor(verdict: Verdict): string {
+export function hintFor(verdict: Verdict, target: Mix = TARGET): string {
   switch (verdict) {
     case 'empty':
       return 'Add some of both kinds first: dark matter pulls, dark energy pushes.';
@@ -83,6 +103,8 @@ export function hintFor(verdict: Verdict): string {
       return 'Too much dark matter, so the pull wins. Take a little away, or add some dark energy.';
     case 'too-little-matter':
       return 'Too little dark matter, so the push wins. Add a little dark matter, or take some dark energy away.';
+    case 'too-small':
+      return `The balance is right, but this round needs bigger amounts. Try at least ${target.matter} dark matter and ${target.energy} dark energy.`;
     default:
       return '';
   }
@@ -98,9 +120,13 @@ export const CLOSER_LEAN = 0.6;
  * target (5 : 14 is the band edge, so it counts); closer when within CLOSER_LEAN of the
  * target ratio; otherwise puzzled. An empty or one-sided mix is puzzled.
  */
-export function einsteinMood(mix: Mix, difficulty: Difficulty = 'normal'): EinsteinMood {
+export function einsteinMood(
+  mix: Mix,
+  difficulty: Difficulty = 'normal',
+  target: Mix = TARGET,
+): EinsteinMood {
   if (mix.matter <= 0 || mix.energy <= 0) return 'puzzled';
-  if (isBalanced(mix, difficulty)) return 'content';
+  if (isBalanced(mix, difficulty, target)) return 'content';
   return Math.abs(lean(mix)) <= CLOSER_LEAN ? 'closer' : 'puzzled';
 }
 
