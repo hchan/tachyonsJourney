@@ -56,6 +56,8 @@ export class FusionGame extends MiniGameScene {
   private helenBtn: HTMLButtonElement | null = null;
   /** True from the second tap until the outcome shows; taps are ignored meanwhile. */
   private revealing = false;
+  /** The first miss in each attempt is free: hint and re-aim, no panel. Reset on retry. */
+  private freeMissUsed = false;
 
   constructor() {
     super(FUSION_SCENE_KEY);
@@ -82,6 +84,7 @@ export class FusionGame extends MiniGameScene {
   }
 
   protected build(): void {
+    this.freeMissUsed = false;
     const rng = mulberry32(this.miniInit.seed);
     const reduced = this.miniInit.reducedMotion;
     const make = (id: HydrogenId, start: { x: number; y: number }): Hydrogen =>
@@ -173,12 +176,25 @@ export class FusionGame extends MiniGameScene {
       this.harryBtn?.focus();
       return;
     }
-    // Miss: gentle, no penalty. The shared panel shows the hint, Retry and (from 2 misses) Skip.
-    this.say(hintFor(this.state));
+    // Miss: gentle, no penalty. The first one shows the hint and lets the child re-aim; the
+    // second brings the shared panel with Retry and (from 2 misses) Skip.
+    const hint = hintFor(this.state);
+    if (!this.freeMissUsed) {
+      this.freeMissUsed = true;
+      this.state = retry(this.state);
+      this.actors.harry.reset();
+      this.actors.helen.reset();
+      this.showRoundLook();
+      this.say(hint);
+      this.harryBtn?.focus();
+      return;
+    }
+    this.say(hint);
     this.missed();
   }
 
   protected resetAttempt(): void {
+    this.freeMissUsed = false;
     // "Try it easier" switches difficulty between attempts: take the wider window.
     if (this.state.difficulty !== this.miniInit.difficulty)
       this.state = { ...this.state, difficulty: this.miniInit.difficulty };
