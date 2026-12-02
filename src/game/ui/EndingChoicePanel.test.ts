@@ -92,6 +92,13 @@ describe('EndingChoicePanel', () => {
     expect(options.every((b) => b.type === 'button' && b.style.minHeight)).toBe(true);
   });
 
+  it('scrolls instead of overflowing at huge text', () => {
+    const { root } = setup();
+    expect(root.style.maxHeight).toBe('100%');
+    expect(root.style.overflowY).toBe('auto');
+    expect(root.style.boxSizing).toBe('border-box');
+  });
+
   it('focuses the first option', () => {
     const { doc, buttons } = setup();
     expect(doc.activeElement).toBe(buttons[0]);
