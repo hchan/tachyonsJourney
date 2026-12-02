@@ -2,10 +2,10 @@
 id: T-0919
 title: Wire the friends panel into the title scene's Explore hub
 kind: feature
-status: draft
+status: ready
 chapter: none
 parent: T-0917
-priority: low
+priority: normal
 size: S
 model: sonnet
 depends: [T-0917]
