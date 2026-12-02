@@ -415,3 +415,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The gate now fails when a doc marks something (planned) for a ticket that is already done. (T-0532)
 - The title screen now fetches the Fact book only when it is opened, keeping it out of the first download. (T-0540)
 - A table-driven test now checks that the Word book, Discoveries, Fact book, Cosmic calendar and Credits panels are labelled dialogs with named buttons, trap Tab, and close on Escape returning focus. (T-0542)
+- Every 3D backdrop is now tested to stay at or under 3 brightness reversals per second and to hold still in reduced motion. (T-0543)
