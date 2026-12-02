@@ -152,7 +152,12 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     [11],
     'established',
   ),
-  e('Hydrogen', 'The lightest and most common atom. Stars burn it by fusion.', [3], 'established'),
+  e(
+    'Hydrogen',
+    'The lightest and most common atom. Stars join hydrogen atoms together by fusion to make light and heat.',
+    [3],
+    'established',
+  ),
   e(
     'Orbit',
     'The curved path an object takes around a bigger one, like Earth around the Sun.',
@@ -173,7 +178,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   ),
   e(
     'Evolution',
-    'Slow change in living things over many generations as they fit their world.',
+    'Slow change in living things over many generations. Those that suit their surroundings best tend to have more young.',
     [8],
     'established',
   ),
