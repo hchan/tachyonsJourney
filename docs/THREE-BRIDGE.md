@@ -63,11 +63,11 @@ Any other id gets a generic star field.
 | `no-end`           | `nebula`      | Brightens from 50 percent          |
 | `phase-transition` | `cosmic-web`  | Slow fade                          |
 
-`EndingScene` will use it once T-0714 lands (planned); no scene reads it today.
+`EndingScene` uses it: it mounts an `EndingBackdropStage` (T-0714) that shows the pose for the chosen ending.
 
 ## Using it from a scene
 
-`TitleScene` is the only user today. It checks `webgl2Available()`, awaits `getThreeHost(this.game)`, returns if the scene shut down meanwhile, then calls `host.mountForScene(this.events, new PlanetStage(host.three, { reducedMotion }))`. If WebGL2 is missing or three fails to load, it draws a 2D star field instead; the next `getThreeHost` call retries.
+`TitleScene` is a user, and `EndingScene` follows the same pattern. It checks `webgl2Available()`, awaits `getThreeHost(this.game)`, returns if the scene shut down meanwhile, then calls `host.mountForScene(this.events, new PlanetStage(host.three, { reducedMotion }))`. If WebGL2 is missing or three fails to load, it draws a 2D star field instead; the next `getThreeHost` call retries.
 
 A stage is created with `host.three` (the lazily loaded module), never with a static `import * as THREE from 'three'` value import.
 

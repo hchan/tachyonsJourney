@@ -166,4 +166,40 @@ describe('openBonusGamesPanel', () => {
     doc.dispatch('keydown', { key: 'Tab' });
     expect((doc.activeElement as FakeEl).attrs.tabindex).toBe('-1');
   });
+
+  it('Close button calls onClose once, returns focus and removes the keydown listener', () => {
+    const { doc, buttons, onClose, onPlay, opener, host, root } = setup();
+    const close = buttons().at(-1) as FakeEl;
+    close.dispatch('click');
+    close.dispatch('click');
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(onPlay).not.toHaveBeenCalled();
+    expect(host.kids).not.toContain(root);
+    expect(doc.activeElement).toBe(opener);
+    expect(doc.listeners.get('keydown')?.size ?? 0).toBe(0);
+    expect(doc.count()).toBe(0);
+  });
+
+  it('close() after Play does not call onClose', () => {
+    const { buttons, onPlay, onClose, h } = setup();
+    buttons()[0]?.dispatch('click');
+    h.close();
+    expect(onPlay).toHaveBeenCalledOnce();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('Shift+Tab on the content element wraps to the last button', () => {
+    const { doc, buttons, root } = setup();
+    const content = root.all().find((e) => e.attrs.tabindex === '-1') as FakeEl;
+    content.focus();
+    doc.dispatch('keydown', { key: 'Tab', shiftKey: true });
+    expect(doc.activeElement).toBe(buttons().at(-1));
+  });
+
+  it('Tab from outside the panel moves focus to the first button', () => {
+    const { doc, buttons, opener } = setup();
+    opener.focus();
+    doc.dispatch('keydown', { key: 'Tab' });
+    expect(doc.activeElement).toBe(buttons()[0]);
+  });
 });
