@@ -569,3 +569,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Remote QA now restarts the GPU PC browser once, inside the same lock hold, when its GPU process never starts. (T-0770)
 - EndingScene restart is now tested against a real ThreeHost for memory baseline and stale-run mounts. (T-0808)
 - The QA play bot now gets past the chapter 1 spin mini-game instead of stalling there. (T-0809)
+- The ch10 redshift game now has its own mini-game family, redshift-sort, instead of borrowing layer-sort. (T-0813)

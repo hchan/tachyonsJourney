@@ -40,6 +40,7 @@ export type MiniGameFamily =
   | 'merge-chain'
   | 'line-match'
   | 'layer-sort'
+  | 'redshift-sort'
   | 'placeholder';
 
 /** The five endings. `phase-transition` is canonical (ch12). */
