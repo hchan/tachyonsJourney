@@ -14,6 +14,7 @@ import {
 } from '../../../core/ratio';
 import { DESIGN_WIDTH } from '../../../core/design';
 import type { MiniGameInit } from '../../../story/types';
+import { winSparkle } from '../winSparkle';
 import { MiniGameScene, MISSION_CLEAR, type MiniGameSceneData } from '../MiniGameScene';
 
 export const RATIO_SCENE_KEY = 'minigame-ratio';
@@ -162,6 +163,7 @@ export class RatioMixerGame extends MiniGameScene {
       this.say(
         'Twice as much of each still balances in this game. In real space, the push of dark energy is winning.',
       );
+      winSparkle(this, CENTRE.x, CENTRE.y, this.miniInit.reducedMotion);
       this.win();
       this.setDisabled(true);
       return;
