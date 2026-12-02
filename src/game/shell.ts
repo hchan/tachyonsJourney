@@ -7,6 +7,7 @@ import { REGISTRY_SYNTH } from './audio/connectSynth';
 import { findUiRoot } from './ui/uiRoot';
 import { factBook } from '../core/factBook';
 import { CHAPTERS } from '../story/chapters/index';
+import { safeStorage } from '../core/safeStorage';
 import type { FactBookPanelHandle } from './ui/FactBookPanel';
 import type { SettingsPanelHandle } from './ui/SettingsPanel';
 
@@ -32,7 +33,8 @@ export interface ShellGame {
 
 /** The slice of the Director the shell uses. */
 export interface ShellDirector {
-  readonly state: { readonly settings: Settings } & Pick<SaveState, 'completedChapters'>;
+  readonly state: { readonly settings: Settings } & Partial<Pick<SaveState, 'chapterId' | 'stepIndex'>> &
+    Pick<SaveState, 'completedChapters'>;
   updateSettings(patch: Partial<Settings>, options?: { persist?: boolean }): void;
   onSettingsChange(fn: (s: Settings) => void): () => void;
   pause(): void;
@@ -103,6 +105,14 @@ export function createShell({ doc, win, game, director, uiRoot }: ShellOptions):
 
   const menu: ReturnType<typeof mountPauseMenu> = mountPauseMenu(doc, host, {
     buttonHost,
+    feedback: {
+      store: safeStorage(() => win.localStorage),
+      chapterIds: CHAPTERS.map((c) => c.id),
+      current: () => ({
+        chapterId: director.state.chapterId ?? CHAPTERS[0]?.id ?? '',
+        stepIndex: director.state.stepIndex ?? 0,
+      }),
+    },
     onPause: () => director.pause(),
     onResume: () => {
       closePanel();

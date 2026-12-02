@@ -2,7 +2,7 @@
 id: T-0862
 title: Wire the Pause menu feedback option in the shell
 kind: feature
-status: draft
+status: done
 chapter: none
 parent: T-0045
 priority: normal
