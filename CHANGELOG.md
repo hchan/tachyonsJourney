@@ -461,3 +461,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - GPU art jobs now upload the stage scripts, run them in the art venv with the local model cache, and fetch manifests and extra-seed images back. (T-0619)
 - qa waits up to 60 s for the GPU PC browser page, and --remote now fails loudly instead of falling back to the laptop. (T-0609)
 - `corepack pnpm gate:remote` runs the gate on the PC when this machine is busy and falls back to the local gate when the PC is unreachable, busy or in quiet hours. (T-0618)
+- The last fact card of each chapter now shows a What did we learn? recap, and every fact card says Fact N of M. (T-0602)

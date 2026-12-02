@@ -22,7 +22,18 @@ vi.mock('../ui/FactCardView', () => ({
   },
 }));
 
-const { FactSequence, resolveFacts, ResultScene } = await import('./ResultScene');
+const recaps: { destroy: ReturnType<typeof vi.fn> }[] = [];
+vi.mock('../ui/ChapterRecapCard', () => ({
+  ChapterRecapCard: class {
+    destroy = vi.fn();
+    constructor() {
+      recaps.push(this);
+    }
+  },
+}));
+
+const { FactSequence, resolveFacts, ResultScene, isLastFactsStep, factPositionText } =
+  await import('./ResultScene');
 
 const a: FactCard = { id: 'a', title: 'A', body: 'x', tag: 'established' };
 const b: FactCard = { id: 'b', title: 'B', body: 'y', tag: 'what-if' };
@@ -104,14 +115,24 @@ function makeScene() {
 }
 
 describe('ResultScene', () => {
-  const chapter = { facts: [a, b] };
+  const chapter = {
+    title: 'T',
+    status: 'ready',
+    facts: [a, b],
+    steps: [{ kind: 'facts', factIds: ['a', 'b'] }],
+  };
 
   it('shows cards via Enter, calls onDone once, tears down, survives restarts', () => {
     for (let run = 0; run < 3; run++) {
       shown.length = 0;
       const { scene, parent, handlers, els, shutdown } = makeScene();
       const onDone = vi.fn();
-      scene.create({ chapter, step: { kind: 'facts', factIds: ['a', 'nope', 'b'] }, stepIndex: 0, onDone });
+      scene.create({
+        chapter,
+        step: { kind: 'facts', factIds: ['a', 'nope', 'b'] },
+        stepIndex: 0,
+        onDone,
+      });
       expect(shown.map((s) => s.card.id)).toEqual(['a']);
       // Mounted in the UI root, clickable, not fixed.
       expect(parent['append']).toHaveBeenCalledWith(els[0]);
@@ -138,7 +159,9 @@ describe('ResultScene', () => {
     scene.create({ chapter, step: { kind: 'facts', factIds: ['a', 'b'] }, stepIndex: 0, onDone });
     const button = els[1] as Record<string, unknown>;
     const doc = (globalThis as Record<string, unknown>)['document'] as Record<string, unknown>;
-    const click = (button['addEventListener'] as ReturnType<typeof vi.fn>).mock.calls.find((c) => c[0] === 'click')?.[1] as () => void;
+    const click = (button['addEventListener'] as ReturnType<typeof vi.fn>).mock.calls.find(
+      (c) => c[0] === 'click',
+    )?.[1] as () => void;
     // Browser: Enter on a focused button fires keydown (Phaser) and click (button).
     doc['activeElement'] = button;
     handlers.get('keydown-ENTER')?.();
@@ -151,18 +174,70 @@ describe('ResultScene', () => {
     expect(onDone).toHaveBeenCalledOnce();
   });
 
-  it('points the button aria-describedby at the current card and follows Next', () => {
+  it('points the button aria-describedby at the position line and follows Next', () => {
     shown.length = 0;
     const { scene, handlers, els, shutdown } = makeScene();
-    scene.create({ chapter, step: { kind: 'facts', factIds: ['a', 'b'] }, stepIndex: 0, onDone: vi.fn() });
+    scene.create({
+      chapter,
+      step: { kind: 'facts', factIds: ['a', 'b'] },
+      stepIndex: 0,
+      onDone: vi.fn(),
+    });
     const button = els[1] as Record<string, unknown>;
     const calls = (button['setAttribute'] as ReturnType<typeof vi.fn>).mock.calls;
     const last = (): unknown => calls.filter((c) => c[0] === 'aria-describedby').at(-1)?.[1];
-    expect(last()).toBe(shown[0]?.element.id);
+    const posId = (): unknown => (els[2] as Record<string, unknown>)['id'];
+    expect(els[2]?.['textContent']).toBe('Fact 1 of 2');
+    expect(last()).toBe(posId());
     handlers.get('keydown-ENTER')?.();
-    expect(last()).toBe(shown[1]?.element.id);
-    expect(shown[1]?.element.id).not.toBe(shown[0]?.element.id);
+    const pos2 = els.filter(
+      (e) => typeof e['textContent'] === 'string' && String(e['textContent']).startsWith('Fact '),
+    );
+    expect(pos2.at(-1)?.['textContent']).toBe('Fact 2 of 2');
+    expect(last()).toBe(pos2.at(-1)?.['id']);
+    expect(els[2]?.['removed']).toBe(1);
     shutdown();
+  });
+
+  it('shows the recap only on the last card of the last facts step, and removes it', () => {
+    recaps.length = 0;
+    const two = {
+      ...chapter,
+      steps: [
+        { kind: 'facts', factIds: ['a'] },
+        { kind: 'facts', factIds: ['b'] },
+      ],
+    };
+    const first = makeScene();
+    first.scene.create({ chapter: two, step: two.steps[0], stepIndex: 0, onDone: vi.fn() });
+    expect(recaps).toHaveLength(0);
+    first.shutdown();
+    const last = makeScene();
+    last.scene.create({ chapter: two, step: two.steps[1], stepIndex: 1, onDone: vi.fn() });
+    expect(recaps).toHaveLength(1);
+    last.shutdown();
+    expect(recaps[0]?.destroy).toHaveBeenCalled();
+    // Two cards in one final step: recap only after Next.
+    recaps.length = 0;
+    const m = makeScene();
+    m.scene.create({ chapter, step: chapter.steps[0], stepIndex: 0, onDone: vi.fn() });
+    expect(recaps).toHaveLength(0);
+    m.handlers.get('keydown-ENTER')?.();
+    expect(recaps).toHaveLength(1);
+    m.shutdown();
+    expect(recaps[0]?.destroy).toHaveBeenCalled();
+    expect(
+      m.els
+        .filter((e) => String(e['textContent']).startsWith('Fact '))
+        .every((e) => e['removed'] === 1),
+    ).toBe(true);
+  });
+
+  it('helpers', () => {
+    expect(factPositionText(2, 3)).toBe('Fact 2 of 3');
+    const steps = [{ kind: 'facts' }, { kind: 'minigame' }, { kind: 'facts' }] as never;
+    expect(isLastFactsStep({ steps }, 0)).toBe(false);
+    expect(isLastFactsStep({ steps }, 2)).toBe(true);
   });
 
   it('calls onDone immediately for an empty list', () => {

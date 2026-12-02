@@ -30,3 +30,7 @@ TitleScene does not import the hub. `openExploreLazy` calls `import('../ui/Explo
 ## Science
 
 The calendar and discoveries rows are SN-041 and SN-042 in [SCIENCE-NOTES.md](SCIENCE-NOTES.md). Every calendar and discovery entry carries a tier shown in words.
+
+## Chapter recap
+
+On the last card of a chapter's final `facts` step, `ResultScene` also shows a `ChapterRecapCard` ("What did we learn?", built by `chapterRecap` in `src/core/chapterRecap.ts`): up to three facts, each with its tier in words. It adds no extra click or screen; Continue still ends the step. Every card also shows a "Fact N of M" line, and the button's `aria-describedby` points at it. Both are removed on scene shutdown.
