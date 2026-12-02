@@ -52,6 +52,22 @@ describe('backdrops', () => {
     expect(buildBackdrop(THREE, 'sky-a').children.length).toBe(1);
   });
 
+  it('star-system has a star and more than one orbit band', () => {
+    const g = buildBackdrop(THREE, 'star-system');
+    expect(BACKDROP_IDS).toContain('star-system');
+    expect(g.children.length).toBeGreaterThan(2);
+    const ring = g.children.find((c) => (c as THREE.Mesh).geometry instanceof THREE.RingGeometry);
+    expect(ring).toBeDefined();
+    const update = g.userData.update as (t: number, reduced?: boolean) => void;
+    update(0);
+    const z0 = ring!.rotation.z;
+    update(10);
+    expect(ring!.rotation.z).not.toBe(z0);
+    update(20, true);
+    expect(ring!.rotation.z).toBe(0);
+    freeAll(g);
+  });
+
   it('caps glow textures at 512 px', () => {
     expect(glowPixels(4096, [255, 255, 255]).length).toBe(512 * 512 * 4);
   });
