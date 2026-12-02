@@ -1,75 +1,9 @@
 import { EventEmitter } from 'node:events';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import {
-  GameEvent,
-  SCENE_SHUTDOWN,
-  getThreeHost,
-  type CanvasLike,
-  type GameLike,
-  type HostView,
-  type Rect,
-  type RendererLike,
-} from './ThreeHost';
+import { GameEvent, SCENE_SHUTDOWN, getThreeHost, type GameLike } from './ThreeHost';
+import { MemoryRenderer, TestView } from './testing/memoryRenderer';
 import { PlanetStage } from './stages/PlanetStage';
-
-// Node has no WebGL, so this renderer stands in for three's own `info.memory` bookkeeping.
-// It mimics the real WebGLRenderer: the first render that sees a geometry or texture uploads
-// it (`info.memory` counts up), and the renderer's listener on that resource's `dispose` event
-// frees it (counts down). It does NOT model: render targets, programs or shader compiles,
-// context loss, uploads of resources not reachable from a Mesh, or any real GPU memory.
-
-class MemoryRenderer implements RendererLike {
-  readonly domElement: CanvasLike = {
-    style: {
-      position: '',
-      left: '',
-      top: '',
-      width: '',
-      height: '',
-      pointerEvents: '',
-      visibility: '',
-    },
-  };
-  readonly info = { memory: { geometries: 0, textures: 0 } };
-  private readonly uploaded = new Set<object>();
-  setPixelRatio(): void {}
-  setSize(): void {}
-  dispose(): void {}
-  render(scene: THREE.Object3D): void {
-    const memory = this.info.memory;
-    const upload = (r: THREE.BufferGeometry | THREE.Texture, kind: 'geometries' | 'textures') => {
-      if (this.uploaded.has(r)) return;
-      this.uploaded.add(r);
-      memory[kind]++;
-      r.addEventListener('dispose', () => {
-        this.uploaded.delete(r);
-        memory[kind]--;
-      });
-    };
-    scene.traverse((obj) => {
-      if (!(obj instanceof THREE.Mesh)) return;
-      upload(obj.geometry, 'geometries');
-      const materials: THREE.Material[] = Array.isArray(obj.material)
-        ? obj.material
-        : [obj.material];
-      for (const m of materials) {
-        for (const v of Object.values(m)) if (v instanceof THREE.Texture) upload(v, 'textures');
-      }
-    });
-  }
-}
-
-class TestView implements HostView {
-  attach(): void {}
-  detach(): void {}
-  measure(): Rect {
-    return { left: 0, top: 0, width: 1280, height: 720 };
-  }
-  devicePixelRatio(): number {
-    return 1;
-  }
-}
 
 async function setup() {
   const game: GameLike & { events: EventEmitter } = {
