@@ -14,14 +14,62 @@ export interface Fossil {
   /** Rounded age in millions of years ago. */
   readonly mya: number;
   readonly ageText: string;
+  /** Geological period the fossil lived in. */
+  readonly period: string;
+  /** Period span in millions of years ago, older end first. */
+  readonly periodMya: readonly [number, number];
+  /** Where the period dates come from. */
+  readonly source: string;
 }
 
+const ICS = 'International Commission on Stratigraphy chart (stratigraphy.org), v2023';
+
 export const FOSSILS: readonly Fossil[] = [
-  { id: 'trilobite', name: 'Trilobite', mya: 500, ageText: 'about 500 million years ago' },
-  { id: 'dimetrodon', name: 'Dimetrodon', mya: 280, ageText: 'about 280 million years ago' },
-  { id: 'stegosaurus', name: 'Stegosaurus', mya: 150, ageText: 'about 150 million years ago' },
-  { id: 'trex', name: 'T. rex', mya: 67, ageText: 'about 67 million years ago' },
-  { id: 'mammoth', name: 'Woolly mammoth', mya: 0.5, ageText: 'less than 1 million years ago' },
+  {
+    id: 'trilobite',
+    name: 'Trilobite',
+    mya: 500,
+    ageText: 'about 500 million years ago',
+    period: 'Cambrian',
+    periodMya: [538.8, 485.4],
+    source: ICS,
+  },
+  {
+    id: 'dimetrodon',
+    name: 'Dimetrodon',
+    mya: 280,
+    ageText: 'about 280 million years ago',
+    period: 'Early Permian',
+    periodMya: [298.9, 272.95],
+    source: ICS,
+  },
+  {
+    id: 'stegosaurus',
+    name: 'Stegosaurus',
+    mya: 150,
+    ageText: 'about 150 million years ago',
+    period: 'Late Jurassic',
+    periodMya: [161.5, 143.1],
+    source: ICS,
+  },
+  {
+    id: 'trex',
+    name: 'T. rex',
+    mya: 67,
+    ageText: 'about 67 million years ago',
+    period: 'Late Cretaceous (Maastrichtian)',
+    periodMya: [72.1, 66.0],
+    source: ICS,
+  },
+  {
+    id: 'mammoth',
+    name: 'Woolly mammoth',
+    mya: 0.5,
+    ageText: 'less than 1 million years ago',
+    period: 'Pleistocene',
+    periodMya: [2.58, 0.0117],
+    source: ICS,
+  },
 ];
 
 export const GENTLE_FOSSIL_COUNT = 3;
