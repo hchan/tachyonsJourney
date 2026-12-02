@@ -2,7 +2,7 @@
 id: T-0734
 title: GPU lane - Chrome GPU process dies with no X display, so the page never answers
 kind: fix
-status: draft
+status: ready
 chapter: none
 size: S
 model: sonnet
