@@ -390,3 +390,34 @@ describe('ZoneBandGame steam cue motion', () => {
     expect(sc.steamPuff(0).lift).toBeCloseTo(12);
   });
 });
+
+describe('ZoneBandGame second hold (ch05)', () => {
+  type Z = { zone: { round: number; status: string } };
+  const zoneOf = (): Z['zone'] => (h.scene as unknown as Z).zone;
+  /** Steer against the drift so the planet stays in the band. */
+  function holdRound(round: number): void {
+    const sc = h.scene as unknown as { steer: number; zone: { position: number; round: number } };
+    for (let i = 0; i < 400 && sc.zone.round === round && h.results.length === 0; i += 1) {
+      sc.steer = sc.zone.position > 0.5 ? -0.2 : 0;
+      h.update(50);
+    }
+  }
+  it('plays on after the first hold and wins after the second', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    holdRound(1);
+    expect(zoneOf().round).toBe(2);
+    expect(zoneOf().status).toBe('playing');
+    expect(h.results).toEqual([]);
+    holdRound(2);
+    expect(h.results[0]?.outcome).toBe('won');
+  });
+  it('keeps round 2 on Try again', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    holdRound(1);
+    forceMiss(h);
+    h.click(h.panelButton('Try again'));
+    expect(zoneOf().round).toBe(2);
+  });
+});

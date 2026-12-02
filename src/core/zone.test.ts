@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  driftFor,
+  holdMsFor,
   inBand,
   newZone,
   shoot,
@@ -15,12 +17,38 @@ describe('zone hold', () => {
   it('starts in the band', () => {
     expect(inBand(cfg, newZone(cfg).position)).toBe(true);
   });
-  it('wins after holdMs in the band, steering against drift', () => {
-    let s = newZone(cfg);
-    for (let i = 0; i < 100 && s.status === 'playing'; i++) {
+  const holdUntil = (s: ReturnType<typeof newZone>, round: number) => {
+    for (let i = 0; i < 400 && s.status === 'playing' && s.round === round; i++) {
       s = stepHold(s, 100, s.position > 0.5 ? -0.2 : 0.0);
     }
-    expect(s.status).toBe('won');
+    return s;
+  };
+  it('first hold leads to a second round, win comes after the second hold', () => {
+    const mid = holdUntil(newZone(cfg), 1);
+    expect(mid.status).toBe('playing');
+    expect(mid.round).toBe(2);
+    expect(mid.inBandMs).toBe(0);
+    expect(inBand(cfg, mid.position)).toBe(true);
+    const end = holdUntil(mid, 2);
+    expect(end.status).toBe('won');
+    expect(end.round).toBe(2);
+  });
+  it('second hold is shorter and drifts faster, gentle stays gentler than normal', () => {
+    expect(holdMsFor(cfg, 2)).toBeLessThan(holdMsFor(cfg, 1));
+    expect(driftFor(cfg, 2)).toBeGreaterThan(driftFor(cfg, 1));
+    const g = zoneConfig('hold', 'gentle');
+    expect(driftFor(g, 2)).toBeGreaterThan(driftFor(g, 1));
+    expect(driftFor(g, 2)).toBeLessThanOrEqual(driftFor(cfg, 2));
+  });
+  it('a miss in round 2 fails and a fresh attempt can keep round 2', () => {
+    let s = newZone(cfg, 2);
+    for (let i = 0; i < 200 && s.status === 'playing'; i++) s = stepHold(s, 100, 0);
+    expect(s.status).toBe('failed');
+    expect(newZone(cfg, 2).round).toBe(2);
+  });
+  it('push mode has one round', () => {
+    expect(zoneConfig('push').rounds).toBe(1);
+    expect(newZone(zoneConfig('push'), 2).round).toBe(1);
   });
   it('drift alone eventually fails, never a dead end', () => {
     let s = newZone(cfg);
