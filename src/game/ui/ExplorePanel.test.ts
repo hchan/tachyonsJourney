@@ -1,6 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
+import { COSMIC_FUTURE } from '../../story/cosmicCalendar';
 import type { FactBookChapter } from '../../core/factBook';
-import { EXPLORE_TEXT, type ExploreLoaders, openExplorePanel } from './ExplorePanel';
+import {
+  DEFAULT_LOADERS,
+  EXPLORE_TEXT,
+  type ExploreLoaders,
+  openExplorePanel,
+} from './ExplorePanel';
+
+const calendarOpen = vi.hoisted(() => vi.fn(() => ({ close() {} })));
+vi.mock('./CosmicCalendarPanel', () => ({ openCosmicCalendarPanel: calendarOpen }));
 
 type Fn = (e: unknown) => void;
 
@@ -329,5 +338,16 @@ describe('bonus games button', () => {
     expect(a.onClose).toHaveBeenCalledOnce();
     expect(a.host.kids).not.toContain(a.root);
     expect(a.doc.count()).toBe(0);
+  });
+});
+
+describe('default calendar loader', () => {
+  it('passes the Next year? future card to the calendar panel', async () => {
+    const opener = await DEFAULT_LOADERS.calendar();
+    opener({} as Document, {} as HTMLElement, () => {});
+    const opts = (
+      calendarOpen.mock.calls[0] as unknown as [unknown, unknown, { future?: { id: string } }]
+    )[2];
+    expect(opts.future?.id).toBe(COSMIC_FUTURE[0]?.id);
   });
 });

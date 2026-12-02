@@ -61,7 +61,9 @@ export const DEFAULT_LOADERS: ExploreLoaders = {
       yearsAgo: e.yearsAgo,
       ...maths.toCalendar(e.yearsAgo),
     }));
-    return (doc, host, onClose) => panel.openCosmicCalendarPanel(doc, host, { entries, onClose });
+    const future = story.COSMIC_FUTURE[0];
+    return (doc, host, onClose) =>
+      panel.openCosmicCalendarPanel(doc, host, { entries, future, onClose });
   },
   async discoveries() {
     const [panel, story] = await Promise.all([
