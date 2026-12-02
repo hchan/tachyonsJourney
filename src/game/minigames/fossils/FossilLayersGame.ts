@@ -93,6 +93,7 @@ export class FossilLayersGame extends MiniGameScene {
     this.refresh();
     this.say('Pick a fossil to start.');
     this.draw();
+    this.focusFirstCard();
   }
 
   protected resetAttempt(): void {

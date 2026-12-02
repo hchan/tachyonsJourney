@@ -395,3 +395,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The word book gains Hydrogen, Orbit, Liquid water, Galaxy and Evolution, so chapters 3, 5, 7 and 8 each have more words to look up. (T-0515)
 - The Goldilocks-zone and Earth-orbit games now show a tip about planets around other stars and about why Earth has seasons. (T-0511)
 - Three science texts now match the review: the Alvarez asteroid entry, the Patterson Earth-age entry (now linked to the Sun fact) and the dark matter tip in chapter 9. (T-0520)
+- The star barcode and fossil layers games now put keyboard focus on a control when they open, and all twelve mini-games are covered by the accessibility contract test. (T-0485)

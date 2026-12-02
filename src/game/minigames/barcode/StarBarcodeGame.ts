@@ -107,6 +107,7 @@ export class StarBarcodeGame extends MiniGameScene {
     this.gfx = this.add.graphics();
     this.buildDom();
     this.bindInput();
+    this.buttons.get(ELEMENT_IDS[0]!)?.focus();
     this.onTeardown(() => {
       this.tweens.killTweensOf(this.fade);
       if (this.gfx?.scene) this.gfx.destroy();
@@ -335,8 +336,9 @@ export class StarBarcodeGame extends MiniGameScene {
    */
   private onEnter(ev?: KeyboardEvent): void {
     const own: unknown[] = [...this.buttons.values(), this.checkButton];
-    const active = (document as { activeElement?: unknown }).activeElement;
-    if (own.includes(ev?.target) || own.includes(active)) return;
+    // The real keydown carries its target; the focused button is not consulted, because the first
+    // element button holds focus from build() and a bare Enter must still check.
+    if (own.includes(ev?.target)) return;
     this.check();
   }
 
