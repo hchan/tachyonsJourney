@@ -39,6 +39,8 @@ export const RING_FAR_W = 2;
 /** Halo on the slowed player. */
 export const HALO_W = 3;
 export const HALO_GAP = 6;
+/** High contrast: white outlines at least this wide, and nothing translucent. */
+export const HC_OUTLINE_W = 3;
 
 interface Star {
   x: number;
@@ -64,6 +66,8 @@ export class DodgeGame extends MiniGameScene {
   private target: Vec | null = null;
   private dragging = false;
   private ended = false;
+  /** html[data-high-contrast="true"], read at create. */
+  private highContrast = false;
   private gfx: Phaser.GameObjects.Graphics | null = null;
   private msg: HTMLElement | null = null;
   private readonly keys = { left: false, right: false, up: false, down: false };
@@ -77,6 +81,9 @@ export class DodgeGame extends MiniGameScene {
   }
 
   protected build(): void {
+    this.highContrast =
+      typeof document !== 'undefined' &&
+      document.documentElement?.getAttribute('data-high-contrast') === 'true';
     this.gfx = this.add.graphics();
     this.buildDom();
     this.bindInput();
@@ -176,16 +183,31 @@ export class DodgeGame extends MiniGameScene {
     const star = this.cfg.variant === 'star';
     // Leader: Girl Tachyon (ch01) or the receding star (ch11). Soft ring, no flashing.
     // In range is also a shape cue: a thick solid ring, against a thin one when out of range.
-    g.lineStyle(near ? RING_NEAR_W : RING_FAR_W, near ? 0x66ffcc : 0xffcc66, 0.6);
+    const hc = this.highContrast;
+    const ringW = near ? RING_NEAR_W : RING_FAR_W;
+    g.lineStyle(hc ? Math.max(ringW, HC_OUTLINE_W) : ringW, near ? 0x66ffcc : 0xffcc66, hc ? 1 : 0.6);
     if (!star) g.strokeCircle(leader.x, leader.y, RANGE_RADIUS);
     g.fillStyle(star ? 0xffee88 : 0xff88cc, 1);
-    g.fillCircle(leader.x, leader.y, star ? 30 : 16);
+    const leaderR = star ? 30 : 16;
+    g.fillCircle(leader.x, leader.y, leaderR);
+    if (hc) {
+      g.lineStyle(HC_OUTLINE_W, 0xffffff, 1);
+      g.strokeCircle(leader.x, leader.y, leaderR);
+    }
     for (const h of this.hazards) {
       g.fillStyle(0x8a8a99, 1);
       g.fillCircle(h.x, h.y, h.r);
+      if (hc) {
+        g.lineStyle(HC_OUTLINE_W, 0xffffff, 1);
+        g.strokeCircle(h.x, h.y, h.r);
+      }
     }
-    g.fillStyle(0x66aaff, this.state.slowLeftMs > 0 ? 0.5 : 1);
+    g.fillStyle(0x66aaff, this.state.slowLeftMs > 0 && !hc ? 0.5 : 1);
     g.fillCircle(this.player.x, this.player.y, PLAYER_RADIUS);
+    if (hc) {
+      g.lineStyle(HC_OUTLINE_W, 0xffffff, 1);
+      g.strokeCircle(this.player.x, this.player.y, PLAYER_RADIUS);
+    }
     if (this.state.slowLeftMs > 0) {
       // Slowed after a hit: a static white halo, so the fade is not the only cue.
       g.lineStyle(HALO_W, 0xffffff, 1);
