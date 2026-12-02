@@ -101,7 +101,7 @@ export const ch03: Chapter = {
     tip: {
       id: 'ch03.tip.core-heat',
       title: 'A very hot core',
-      body: 'The centre of the Sun is about 15 million degrees Celsius. It is so hot and squeezed that atoms fuse there. The surface is much cooler, about 5,500 degrees.',
+      body: 'The centre of the Sun is about 15 million degrees Celsius. It is so hot and squeezed that the centres of atoms fuse there. The surface is much cooler, about 5,500 degrees Celsius.',
       tag: 'established',
     },
   },
