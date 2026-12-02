@@ -71,7 +71,7 @@ Every `show()` bumps a token, so a late or repeated callback from an old scene i
 
 ## Saves
 
-`src/core/save.ts` is pure and takes a `StorageLike` (`window.localStorage` in `main.ts`, a Map fake in tests). Key: `tachyons-journey.save`. Loading never throws: bad or unknown data becomes a fresh save, and unknown chapter ids are dropped. A full storage never blocks play. The schema doc is [SAVE-FORMAT.md](SAVE-FORMAT.md) (planned).
+`src/core/save.ts` is pure and takes a `StorageLike` (`window.localStorage` in `main.ts`, a Map fake in tests). Key: `tachyons-journey.save`. Loading never throws: bad or unknown data becomes a fresh save, and unknown chapter ids are dropped. A full storage never blocks play. The schema doc is [SAVE-FORMAT.md](SAVE-FORMAT.md). The Fact book is in [FACT-BOOK.md](FACT-BOOK.md).
 
 ## Timing rule
 
