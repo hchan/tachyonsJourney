@@ -506,3 +506,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - After playing a bonus game, the Title reopens the Explore hub so you can pick another. (T-0675)
 - The cosmic calendar can show a "Next year?" card about dark energy and the far future, marked as a best idea. (T-0647)
 - New static 'redshift-field' backdrop shows galaxies that get smaller, fainter and warmer with distance. (T-0725)
+- Added a pure harmonic-series helper (capped at 2 kHz) so the string can later answer in harmonics. (T-0704)
