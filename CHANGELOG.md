@@ -695,3 +695,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new developer doc, CHAPTER-FLOW.md, walks one chapter from opening card to the next chapter. (T-0985)
 - Holding Enter or Space on a focused element button (star barcode) or particle button (colour pick) now acts once instead of on every key repeat. (T-0991)
 - In Fusion, the first miss in each attempt now just shows the hint and lets you aim again; the second miss offers Retry and Skip. (T-0993)
+- The Ratio mixer buttons now tell assistive tech their keys (M, N, E, R, Enter). (T-0994)

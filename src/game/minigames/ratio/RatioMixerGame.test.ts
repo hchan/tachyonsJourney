@@ -97,6 +97,28 @@ describe('RatioMixerGame Enter on a focused button', () => {
   });
 });
 
+describe('RatioMixerGame aria-keyshortcuts', () => {
+  const expected: Record<string, string> = {
+    '+ Dark matter': 'M',
+    '- Dark matter': 'N',
+    '+ Dark energy': 'E',
+    '- Dark energy': 'R',
+    'Mix it': 'Enter',
+  };
+  const check = () => {
+    for (const [label, keys] of Object.entries(expected)) {
+      expect(h.panelButton(label)?.attrs['aria-keyshortcuts']).toBe(keys);
+    }
+  };
+  it('names the bound keys on each control, and again after a restart', () => {
+    start();
+    check();
+    h.shutdown();
+    h.create();
+    check();
+  });
+});
+
 describe('RatioMixerGame', () => {
   it('has exactly one button named Hint, the shared one', () => {
     start();

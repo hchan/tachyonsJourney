@@ -299,9 +299,10 @@ export class RatioMixerGame extends MiniGameScene {
     ruleNote.style.cssText = `margin:0 auto 6px;font-size:${uiFont(0.875)};`;
     ruleNote.textContent = 'This balance is a game rule, not a measurement.';
 
-    const mk = (label: string, fn: () => void): HTMLButtonElement => {
+    const mk = (label: string, keys: string, fn: () => void): HTMLButtonElement => {
       const b = document.createElement('button');
       b.type = 'button';
+      b.setAttribute('aria-keyshortcuts', keys);
       b.textContent = label;
       // At least 44px: touch friendly.
       b.style.cssText =
@@ -310,13 +311,13 @@ export class RatioMixerGame extends MiniGameScene {
       return b;
     };
     const buttons = [
-      mk('+ Dark matter', () => this.change('matter', 1)),
-      mk('- Dark matter', () => this.change('matter', -1)),
-      mk('+ Dark energy', () => this.change('energy', 1)),
-      mk('- Dark energy', () => this.change('energy', -1)),
+      mk('+ Dark matter', 'M', () => this.change('matter', 1)),
+      mk('- Dark matter', 'N', () => this.change('matter', -1)),
+      mk('+ Dark energy', 'E', () => this.change('energy', 1)),
+      mk('- Dark energy', 'R', () => this.change('energy', -1)),
     ];
     this.firstControl = buttons[0] ?? null;
-    this.mixBtn = mk('Mix it', () => this.check());
+    this.mixBtn = mk('Mix it', 'Enter', () => this.check());
     controls.append(counts, keysNote, ruleNote, ...buttons, this.mixBtn);
     root.append(msg, controls);
     this.controls = controls;
