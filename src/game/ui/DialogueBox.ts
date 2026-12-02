@@ -207,6 +207,7 @@ export class DialogueBox {
   private readonly onKey = (e: KeyboardEvent): void => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
+      if (e.repeat) return;
       this.onAdvance();
     }
   };
