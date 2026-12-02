@@ -253,6 +253,42 @@ describe('try it easier', () => {
     shutdown?.();
     expect(scene.panel.root.removed).toBe(true);
   });
+  it('focuses Try it easier once on the nudge miss, then Retry on later misses', () => {
+    const focused: string[] = [];
+    const mk = (tag: string) => {
+      const el: Record<string, unknown> = {
+        tag,
+        hidden: false,
+        style: {},
+        textContent: '',
+        setAttribute() {},
+        appendChild() {},
+        addEventListener() {},
+        remove() {},
+      };
+      el.focus = () => focused.push(el.textContent as string);
+      return el;
+    };
+    vi.stubGlobal('document', { createElement: mk });
+    vi.stubGlobal('window', {});
+    class Probe extends (MiniGameScene as unknown as new () => Record<string, unknown>) {
+      resetAttempt(): void {}
+    }
+    const scene = Object.assign(new Probe(), {
+      game: { events: { emit: () => {} }, canvas: {}, scale: {} },
+      events: { once: () => {}, off: () => {}, emit: () => {} },
+      registry: { get: () => undefined, events: { on() {}, off() {} } },
+      time: { removeAllEvents: () => {} },
+      tweens: { killAll: () => {} },
+    }) as unknown as { init(d: unknown): void; missed(): void; retry(): void };
+    scene.init({ init });
+    scene.missed();
+    scene.missed();
+    expect(focused).toEqual(['Try again', 'Try it easier']);
+    scene.retry();
+    scene.missed();
+    expect(focused).toEqual(['Try again', 'Try it easier', 'Try again']);
+  });
 });
 
 describe('live reduced-motion hook', () => {
