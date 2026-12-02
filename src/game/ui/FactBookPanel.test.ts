@@ -131,12 +131,26 @@ describe('openFactBookPanel', () => {
   it('lists the game tip of a reached chapter only', () => {
     const tipped = CHAPTERS.filter((c) => c.miniGame.tip);
     const [a, b] = [tipped[0], tipped[1]];
-    expect(a && b).toBeTruthy();
-    const { root } = setup([a?.id as never]);
-    const at = a?.miniGame.tip;
+    if (!a || !b) throw new Error('need two chapters with a tip');
+    const { root } = setup([a.id as never]);
+    const at = a.miniGame.tip;
     expect(root.textContent).toContain(at?.title);
     expect(root.textContent).toContain(at?.body);
-    expect(root.textContent).not.toContain(b?.miniGame.tip?.title);
+    expect(root.textContent).not.toContain(b.miniGame.tip?.title);
+  });
+
+  it('labels the game tip "Game tip" and no fact card', () => {
+    const a = CHAPTERS.find((c) => c.miniGame.tip);
+    if (!a) throw new Error('need a chapter with a tip');
+    const { root } = setup([a.id as never]);
+    const items = root.all().filter((e) => e.tag === 'li');
+    const tipTitle = a.miniGame.tip?.title ?? '';
+    const tipItems = items.filter((li) => li.textContent.includes(tipTitle));
+    expect(tipItems).toHaveLength(1);
+    expect(tipItems[0]?.textContent).toContain('Game tip');
+    for (const li of items.filter((i) => !tipItems.includes(i))) {
+      expect(li.textContent).not.toContain('Game tip');
+    }
   });
 
   it('does not refocus an opener that is no longer connected', () => {

@@ -16,6 +16,7 @@ export const FACT_BOOK_TEXT = {
   listLabel: 'Your facts',
   close: 'Close',
   quiz: 'Try the fact quiz',
+  tipLabel: 'Game tip',
 } as const;
 
 export interface FactBookPanelOptions {
@@ -95,6 +96,11 @@ export function openFactBookPanel(
       const tip = CHAPTERS.find((c) => c.id === g.id)?.miniGame.tip;
       for (const card of tip ? [...g.cards, tip] : g.cards) {
         const li = doc.createElement('li');
+        if (card === tip) {
+          const label = doc.createElement('small');
+          label.textContent = FACT_BOOK_TEXT.tipLabel;
+          li.appendChild(label);
+        }
         const name = doc.createElement('strong');
         name.textContent = card.title;
         const tag = doc.createElement('p');
