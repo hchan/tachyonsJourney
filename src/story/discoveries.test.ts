@@ -84,4 +84,16 @@ describe('DISCOVERIES', () => {
     expect(lh?.who).toContain('Hubble');
     expect(lh?.clue).toContain('1927');
   });
+
+  it('keeps the science-reviewed Alvarez and Patterson entries', () => {
+    const alvarez = DISCOVERIES.find((d) => d.id === 'alvarez-iridium');
+    expect(alvarez?.learned).toBe(
+      'A huge space rock hit Earth about 66 million years ago. It helped end the dinosaurs, except for the birds.',
+    );
+    const patterson = DISCOVERIES.find((d) => d.id === 'patterson-earth-age');
+    expect(patterson?.factIds).toEqual(['ch07.fact.sun']);
+    expect(patterson?.learned).toBe(
+      'Earth is about 4.5 billion years old. The Sun and planets formed together, close to the same time. These numbers are rounded.',
+    );
+  });
 });
