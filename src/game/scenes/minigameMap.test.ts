@@ -4,7 +4,7 @@ import { SCENE_KEYS, SceneKey } from './keys';
 import { MINIGAME_SCENES } from './minigameMap';
 
 /** Bonus games: mapped and playable, but not yet placed in a chapter (an open content choice). */
-export const BONUS_MINIGAME_IDS = ['ch02.kitchen', 'ch04.barcode', 'ch08.fossils'];
+export const BONUS_MINIGAME_IDS = ['ch02.kitchen', 'ch04.barcode', 'ch08.fossils', 'ch10.redshift'];
 
 describe('MINIGAME_SCENES', () => {
   const ids = new Set(

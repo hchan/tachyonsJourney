@@ -570,3 +570,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - EndingScene restart is now tested against a real ThreeHost for memory baseline and stale-run mounts. (T-0808)
 - The QA play bot now gets past the chapter 1 spin mini-game instead of stalling there. (T-0809)
 - The ch10 redshift game now has its own mini-game family, redshift-sort, instead of borrowing layer-sort. (T-0813)
+- The Redshift Ruler mini-game is now a registered scene mapped to the ch10.redshift bonus id (still hidden until chapter 10 is written). (T-0814)

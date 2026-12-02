@@ -19,6 +19,7 @@ export const SceneKey = {
   Kitchen: 'minigame-kitchen',
   Barcode: 'minigame-barcode',
   Fossils: 'minigame-fossils',
+  Redshift: 'minigame-redshift',
   Result: 'result',
   EndingChoice: 'ending-choice',
   Ending: 'ending',
