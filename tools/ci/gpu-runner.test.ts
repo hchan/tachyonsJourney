@@ -23,6 +23,8 @@ class FakePc implements Transport {
   readonly files = new Map<string, Uint8Array>();
   readonly calls: string[] = [];
   readonly pueueArgv: string[][] = [];
+  readonly directArgv: string[][] = [];
+  hasPueue = true;
   up = true;
   jobExit: number | undefined = 0; // undefined: the job never finishes
   corruptGets = 0;
@@ -51,6 +53,20 @@ class FakePc implements Transport {
         if (this.jobExit !== undefined)
           this.files.set(`${dir}/exit`, Buffer.from(`${this.jobExit}\n`));
         return ok();
+      }
+      case 'sh': {
+        const text = argv[2] ?? '';
+        if (text === 'command -v pueue')
+          return this.hasPueue ? ok('/usr/bin/pueue\n') : { code: 1, stdout: '', stderr: '' };
+        if (text.startsWith('nohup setsid ')) {
+          if (this.failStart) throw transportError('UNREACHABLE');
+          this.directArgv.push([...argv]);
+          const m = /tj-art\/([^/ ]+)\//.exec(text);
+          if (this.jobExit !== undefined && m)
+            this.files.set(`tj-art/${m[1]}/exit`, Buffer.from(`${this.jobExit}\n`));
+          return ok();
+        }
+        return { code: 127, stdout: '', stderr: '' };
       }
       case 'cat': {
         const f = this.files.get(argv[1] as string);
@@ -151,6 +167,25 @@ describe('runner', () => {
     assert.ok(argv.includes(`flock -o tj-art/${r.id}/lock sh -c`), argv);
     assert.ok(argv.includes(`exec flock -o "${GPU_LANE_LOCK}" sh -c "$0"`), argv);
     assert.equal(GPU_LANE_LOCK, '$HOME/.tj-gpu-lane.lock');
+  });
+
+  it('starts detached with nohup setsid flock when the PC has no pueue', async () => {
+    pc.hasPueue = false;
+    const r = await runJob(deps(), spec);
+    assert.equal(r.exitCode, 0);
+    assert.equal(pc.pueueArgv.length, 0);
+    const text = (pc.directArgv[0] ?? []).join(' ');
+    assert.ok(text.startsWith('sh -c nohup setsid flock -o '), text);
+    assert.ok(text.includes(`flock -o tj-art/${r.id}/lock sh -c`), text);
+    assert.ok(text.includes(`exec flock -o "${GPU_LANE_LOCK}" sh -c "$0"`), text);
+    assert.ok(text.includes(`> tj-art/${r.id}/run.log 2>&1 < /dev/null &`), text);
+  });
+
+  it('keeps the pueue add argv when pueue is present', async () => {
+    const r = await runJob(deps(), spec);
+    assert.equal(pc.directArgv.length, 0);
+    const a = pc.pueueArgv[0] ?? [];
+    assert.deepEqual(a.slice(0, 6), ['pueue', 'add', '--group', 'gpu', '--label', r.id]);
   });
 
   it('resumes after a crash without uploading again', async () => {

@@ -142,10 +142,31 @@ async function push(d: RunnerDeps, id: string, spec: JobSpec, ms: number): Promi
   );
 }
 
-async function start(d: RunnerDeps, id: string, spec: JobSpec, ms: number): Promise<boolean> {
+async function start(
+  d: RunnerDeps,
+  id: string,
+  spec: JobSpec,
+  ms: number,
+  out: (line: string) => void = () => {},
+): Promise<boolean> {
   const dir = remoteDir(id);
   // The exit code lands in <dir>/exit; flock keeps two copies of one job from overlapping.
   const script = `cd ${dir} && ${commandLine(spec)}; echo $? > exit`;
+  const probe = await within(
+    ms,
+    d.transport.exec(['sh', '-c', 'command -v pueue'], { timeoutMs: ms }),
+  );
+  if (probe.code !== 0) {
+    out('lane: direct (no pueue)');
+    // Detached so it outlives the ssh session; the same two flock locks still serialise jobs.
+    const inner = `exec flock -o "${GPU_LANE_LOCK}" sh -c "$0"`;
+    const text =
+      `nohup setsid flock -o ${dir}/lock sh -c '${inner}' '${script.replace(/'/g, `'\\''`)}' ` +
+      `> ${dir}/run.log 2>&1 < /dev/null &`;
+    const rd = await within(ms, d.transport.exec(['sh', '-c', text], { timeoutMs: ms }));
+    return rd.code === 0;
+  }
+  out('lane: pueue');
   const r = await within(
     ms,
     d.transport.exec(
@@ -240,7 +261,7 @@ export async function runJob(d: RunnerDeps, spec: JobSpec): Promise<JobResult> {
     }
     if (!st.started) {
       out(`start ${id}`);
-      if (!(await start(d, id, spec, t.pushMs)))
+      if (!(await start(d, id, spec, t.pushMs, out)))
         return result(EXIT_FAILED, 'the GPU lane refused the job');
       st.started = true;
       saveState(d, id, st);
