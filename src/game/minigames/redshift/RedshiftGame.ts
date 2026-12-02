@@ -24,16 +24,14 @@ const STRIP_Y = CARD_Y + 120;
 /** Shapes as text, so the marker is readable and never only a colour. */
 const GLYPH: Record<Marker, string> = { circle: '●', square: '■', triangle: '▲', diamond: '◆' };
 
-// Draft for owner: all copy below is placeholder text.
-const INTRO =
-  'Light from each galaxy has a bright line made by hydrogen. Space stretching moves the line towards red. Put the nearest galaxy first and the furthest last, then press Check.';
+// Draft for owner: all copy below is placeholder text. The intro comes from spec.howToPlay and
+// the win fact from spec.tip; WIN_FACT is only the fallback when the spec has no tip.
 const CAPTION =
   'Each strip runs from violet (about 380 nanometres, nm) on the left to red (about 700 nanometres) on the right. The strip only shows where a line sits: the order of the cards is what you are sorting.';
 /** The win line states an established fact (content-science rule), so it carries that tag. */
 const WIN_FACT = 'A line that has moved further towards red usually means a galaxy further away.';
 const COPY = {
   mapKeys: 'Arrow keys move the chosen card. Enter checks.',
-  right: `Yes! ${WIN_FACT} (${tagLabel('established').toLowerCase()} science)`,
   miss: 'Not quite, and that is fine. Try again when you are ready.',
 } as const;
 
@@ -94,7 +92,7 @@ export class RedshiftGame extends MiniGameScene {
       this.cards = [];
       this.controls = [];
     });
-    this.say(INTRO);
+    this.say(this.miniInit.spec.howToPlay);
     this.refresh();
     this.cards[0]?.focus();
   }
@@ -119,7 +117,7 @@ export class RedshiftGame extends MiniGameScene {
     this.order = [...this.initial];
     this.selected = 0;
     this.setEnabled(true);
-    this.say(INTRO);
+    this.say(this.miniInit.spec.howToPlay);
     this.refresh();
     this.cards[0]?.focus();
   }
@@ -153,7 +151,7 @@ export class RedshiftGame extends MiniGameScene {
   private check(): void {
     if (!this.canPlay()) return;
     if (judgeOrder(this.order).ok) {
-      this.say(COPY.right);
+      this.say(this.winLine());
       this.setEnabled(false);
       this.win();
       return;
@@ -162,6 +160,14 @@ export class RedshiftGame extends MiniGameScene {
     this.setEnabled(false);
     this.say(`${COPY.miss} ${hintFor(this.order)}`);
     this.missed();
+  }
+
+  /** The win line: the spec's tip body and its tag label, or the built-in fact when there is no tip. */
+  private winLine(): string {
+    const tip = this.miniInit.spec.tip;
+    const fact = tip ? tip.body : WIN_FACT;
+    const tag = tip ? tip.tag : 'established';
+    return `Yes! ${fact} (${tagLabel(tag).toLowerCase()} science)`;
   }
 
   // --- drawing and DOM ----------------------------------------------------------------------
