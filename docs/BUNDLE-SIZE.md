@@ -66,3 +66,9 @@ History, measured 2026-12-01 (T-0472, StoryScene mounts ChapterStage, Vite repor
 The Title screen's "Explore the universe" button loads the hub with `import()` on the first click (`openExploreLazy` in `TitleScene.ts`). The hub (`ExplorePanel.ts`) in turn imports the calendar, discoveries and Word book panels, and their data, only when each button is clicked. So none of it is in the entry chunk except the button and the small loader.
 
 History, measured 2026-12-01 (Vite reporter, gzip; the entry budget was then 42.12 kB, now see the table above): entry `index-*.js` 40.52 kB (`size-check` 40.25 kB against that budget, up about 0.14 kB from the 40.11 kB noted above); `ExplorePanel-*` 1.74 kB, `CosmicCalendarPanel-*` 1.80 kB, `DiscoveriesPanel-*` 1.16 kB, `WordBookPanel-*` 2.81 kB. Each of these lazy chunks is far under the 150 kB budget.
+
+## Settings and chapter select panels (T-0762)
+
+`SettingsPanel.ts` and `ChapterSelectPanel.ts` load with `import()` on the click: `openSettingsLazy` and `openChapterSelectLazy` in `TitleScene.ts` (same pattern as the Fact book and Credits), and the pause menu's Settings button in `shell.ts`. A late import after close, shutdown or Resume opens nothing, a second click is ignored, and an import error leaves the screen usable (the Title shows a status line; the pause menu becomes active again).
+
+Measured 2026-12-01 (`size-check`, gzip): entry `index-*.js` 30.62 kB before, 29.22 kB after (raw 96.75 kB to 91.82 kB; the budget is unchanged at 31.26 kB). New lazy chunks: `SettingsPanel-*` 1.91 kB, `ChapterSelectPanel-*` 0.93 kB. `story-*` is unchanged at 14.74 kB.

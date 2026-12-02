@@ -8,7 +8,7 @@ import { findUiRoot } from './ui/uiRoot';
 import { factBook } from '../core/factBook';
 import { CHAPTERS } from '../story/chapters/index';
 import type { FactBookPanelHandle } from './ui/FactBookPanel';
-import { openSettingsPanel, type SettingsPanelHandle } from './ui/SettingsPanel';
+import type { SettingsPanelHandle } from './ui/SettingsPanel';
 
 /** Registry keys the scenes already read. */
 export const REGISTRY_REDUCED_MOTION = 'reducedMotion';
@@ -61,8 +61,10 @@ export function createShell({ doc, win, game, director, uiRoot }: ShellOptions):
   const buttonHost = uiRoot ?? findUiRoot(game);
   let panel: SettingsPanelHandle | null = null;
   let factPanel: FactBookPanelHandle | null = null;
+  let settingsSeq = 0; // same guard for the lazy Settings load
   let factSeq = 0; // bumps on close so a late lazy load never opens a stale panel
   let destroyed = false;
+  let settingsPending = false;
 
   const apply = (): void => {
     const settings = director.state.settings;
@@ -91,6 +93,8 @@ export function createShell({ doc, win, game, director, uiRoot }: ShellOptions):
     silent = true;
     panel?.close();
     panel = null;
+    settingsSeq++;
+    settingsPending = false;
     factSeq++;
     factPanel?.close();
     factPanel = null;
@@ -105,20 +109,37 @@ export function createShell({ doc, win, game, director, uiRoot }: ShellOptions):
       director.resume();
     },
     onOpenSettings: () => {
-      if (panel) return;
+      if (panel || settingsPending) return;
+      const seq = ++settingsSeq;
+      const opener = doc.activeElement as (HTMLElement & { focus(): void }) | null;
+      settingsPending = true;
       menu.setInert(true);
-      panel = openSettingsPanel(doc, host, {
-        settings: director.state.settings,
-        osPrefersReduced: readOsReducedMotion(win),
-        onChange: (patch, o) =>
-          o === undefined ? director.updateSettings(patch) : director.updateSettings(patch, o),
-        onClose: () => {
-          panel = null;
-          // Done or Escape in Settings: leave no pause buttons behind.
-          menu.setInert(false);
-          if (!silent && !destroyed && menu.isOpen()) menu.close({ resume: true });
+      // Lazy: the panel's code is fetched on the click, so it stays out of the entry chunk.
+      import('./ui/SettingsPanel').then(
+        ({ openSettingsPanel }) => {
+          if (destroyed || seq !== settingsSeq) return;
+          settingsPending = false;
+          panel = openSettingsPanel(doc, host, {
+            settings: director.state.settings,
+            osPrefersReduced: readOsReducedMotion(win),
+            onChange: (patch, o) =>
+              o === undefined ? director.updateSettings(patch) : director.updateSettings(patch, o),
+            onClose: () => {
+              panel = null;
+              // Done or Escape in Settings: leave no pause buttons behind.
+              menu.setInert(false);
+              if (!silent && !destroyed && menu.isOpen()) menu.close({ resume: true });
+            },
+          });
         },
-      });
+        () => {
+          // The code could not be loaded: leave the menu usable.
+          if (destroyed || seq !== settingsSeq) return;
+          settingsPending = false;
+          menu.setInert(false);
+          if (opener && typeof opener.focus === 'function') opener.focus();
+        },
+      );
     },
     onOpenFactBook: () => {
       if (factPanel) return;

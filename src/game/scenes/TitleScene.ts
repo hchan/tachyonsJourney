@@ -10,12 +10,12 @@ import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { getThreeHost, type ThreeHost } from '../../three/ThreeHost';
 import { PlanetStage } from '../../three/stages/PlanetStage';
 import type { TitleSceneData } from '../Director';
-import { openChapterSelect } from '../ui/ChapterSelectPanel';
+import type { ChapterSelectOptions } from '../ui/ChapterSelectPanel';
 import type { openFactBookPanel } from '../ui/FactBookPanel';
 import { openConfirm } from '../ui/ConfirmDialog';
 import { displayFontStack } from '../ui/fonts';
 import { watchOsReducedMotion } from '../ui/applySettings';
-import { openSettingsPanel } from '../ui/SettingsPanel';
+import type { SettingsPanelOptions } from '../ui/SettingsPanel';
 import { findUiRoot } from '../ui/uiRoot';
 import { SceneKey } from './keys';
 
@@ -212,6 +212,8 @@ export const TITLE_TEXTS = {
   exploreFailed: 'Could not open Explore. Please try again.',
   factBookFailed: 'Could not open the Fact book. Please try again.',
   creditsFailed: 'Could not open the Credits. Please try again.',
+  settingsFailed: 'Could not open Settings. Please try again.',
+  chaptersFailed: 'Could not open the chapter list. Please try again.',
 } as const;
 
 /** What the Title needs from the Director. Structural, so the scene never imports it. */
@@ -357,11 +359,96 @@ export function openCreditsLazy(
   };
 }
 
+export interface SettingsLazyOptions extends SettingsPanelOptions {
+  /** Called after `onClose` when the panel's code could not be loaded. */
+  onError?(): void;
+}
+
+export interface ChapterSelectLazyOptions extends ChapterSelectOptions {
+  /** Called after `onClose` when the panel's code could not be loaded. */
+  onError?(): void;
+}
+
+/** Shared lazy opener: late import after close is ignored; an import error closes and reports. */
+function openPanelLazy<O extends { onClose(): void; onError?(): void }>(
+  doc: Document,
+  load: () => Promise<(opts: O) => { close(): void }>,
+  opts: O,
+): { close(): void } {
+  const opener = doc.activeElement as (HTMLElement & { focus(): void }) | null | undefined;
+  let handle: { close(): void } | null = null;
+  let cancelled = false;
+  const refocus = (): void => {
+    if (opener && typeof opener.focus === 'function') opener.focus();
+  };
+  load()
+    .then((open) => {
+      if (cancelled) return;
+      handle = open({
+        ...opts,
+        onClose: () => {
+          opts.onClose();
+          refocus();
+        },
+      });
+    })
+    .catch(() => {
+      if (cancelled) return;
+      cancelled = true;
+      opts.onClose();
+      opts.onError?.();
+    });
+  return {
+    close() {
+      cancelled = true;
+      const h = handle;
+      handle = null;
+      h?.close();
+    },
+  };
+}
+
+/**
+ * Opens Settings. Its code is fetched with `import()` on the click, so it stays out of the
+ * entry chunk. Closing (or leaving the scene) before it arrives opens nothing. Focus returns
+ * to the element that was focused at the click.
+ */
+export function openSettingsLazy(
+  doc: Document,
+  host: HTMLElement,
+  opts: SettingsLazyOptions,
+): { close(): void } {
+  return openPanelLazy<SettingsLazyOptions>(
+    doc,
+    async () => {
+      const m = await import('../ui/SettingsPanel');
+      return (o) => m.openSettingsPanel(doc, host, o);
+    },
+    opts,
+  );
+}
+
+/** Opens the chapter picker, lazily like `openSettingsLazy`. */
+export function openChapterSelectLazy(
+  doc: Document,
+  host: HTMLElement,
+  opts: ChapterSelectLazyOptions,
+): { close(): void } {
+  return openPanelLazy<ChapterSelectLazyOptions>(
+    doc,
+    async () => {
+      const m = await import('../ui/ChapterSelectPanel');
+      return (o) => m.openChapterSelect(doc, host, o);
+    },
+    opts,
+  );
+}
+
 /** Injected panel openers (the real ones by default). */
 export interface TitlePanels {
   confirm: typeof openConfirm;
-  settings: typeof openSettingsPanel;
-  chapters: typeof openChapterSelect;
+  settings: typeof openSettingsLazy;
+  chapters: typeof openChapterSelectLazy;
   credits: typeof openCreditsLazy;
   factBook: typeof openFactBookLazy;
   explore: typeof openExploreLazy;
@@ -393,8 +480,8 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
   const { doc, host } = deps;
   const panels: TitlePanels = deps.panels ?? {
     confirm: openConfirm,
-    settings: openSettingsPanel,
-    chapters: openChapterSelect,
+    settings: openSettingsLazy,
+    chapters: openChapterSelectLazy,
     credits: openCreditsLazy,
     factBook: openFactBookLazy,
     explore: openExploreLazy,
@@ -402,6 +489,8 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
   let open: { close(): void } | null = null;
   /** The Credits handle while it is pending or open: a second click is ignored. */
   let creditsOpen: { close(): void } | null = null;
+  let settingsOpen: { close(): void } | null = null;
+  let chaptersOpen: { close(): void } | null = null;
   const closeOpen = (): void => {
     const o = open;
     open = null;
@@ -487,8 +576,9 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
       onSettings: () => {
         const d2 = deps.director();
         if (!d2) return;
+        if (open && open === settingsOpen) return;
         closeOpen();
-        open = panels.settings(doc, host, {
+        open = settingsOpen = panels.settings(doc, host, {
           settings: d2.state.settings,
           osPrefersReduced: deps.osPrefersReduced(),
           onChange: (patch) => {
@@ -497,6 +587,9 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
           },
           onClose: () => {
             open = null;
+          },
+          onError: () => {
+            dom.status.textContent = TITLE_TEXTS.settingsFailed;
           },
         });
       },
@@ -530,14 +623,18 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
       onChapters: () => {
         const d2 = deps.director();
         if (!d2) return;
+        if (open && open === chaptersOpen) return;
         closeOpen();
-        open = panels.chapters(doc, host, {
+        open = chaptersOpen = panels.chapters(doc, host, {
           choices: d2.chapterChoices(),
           onPick: (id) => {
             deps.director()?.replayChapter(id);
           },
           onClose: () => {
             open = null;
+          },
+          onError: () => {
+            dom.status.textContent = TITLE_TEXTS.chaptersFailed;
           },
         });
       },
