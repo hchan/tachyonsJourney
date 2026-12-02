@@ -1,5 +1,6 @@
 import { uiFont } from '../../../core/uiScale';
 import Phaser from 'phaser';
+import { ZONE_LINES, zoneStrengthLine } from '../../../story/miniGameLines';
 import { MiniGameScene } from '../MiniGameScene';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import {
@@ -29,7 +30,7 @@ const ZONE_ANNOUNCE_GAP_MS = 1500;
 const STEAM_CYCLE_MS = 1600;
 /** Draft for the owner. */
 const ROUND_NOTE_MS = 2500;
-export const ROUND_TWO_TEXT = 'Well held! One more hold: the planet drifts faster this time.';
+export const ROUND_TWO_TEXT = ZONE_LINES.roundTwo;
 
 /** Chooses the mode from the spec id: ch07 pushes, everything else holds. */
 export function zoneModeFor(specId: string): ZoneMode {
@@ -125,8 +126,8 @@ export class ZoneBandGame extends MiniGameScene {
         return b;
       };
       bar.append(
-        hold(-1)(mk('Toward star', () => undefined)),
-        hold(1)(mk('Away from star', () => undefined)),
+        hold(-1)(mk(ZONE_LINES.towardStar, () => undefined)),
+        hold(1)(mk(ZONE_LINES.awayFromStar, () => undefined)),
       );
     } else {
       this.strengthEl = document.createElement('span');
@@ -134,10 +135,10 @@ export class ZoneBandGame extends MiniGameScene {
       this.strengthEl.style.cssText = 'align-self:center;';
       this.showStrength();
       bar.append(
-        mk('Weaker', () => this.setStrength(this.strength - 1)),
+        mk(ZONE_LINES.weaker, () => this.setStrength(this.strength - 1)),
         this.strengthEl,
-        mk('Stronger', () => this.setStrength(this.strength + 1)),
-        mk('Shoot', () => this.fire(this.strength / 10)),
+        mk(ZONE_LINES.stronger, () => this.setStrength(this.strength + 1)),
+        mk(ZONE_LINES.shoot, () => this.fire(this.strength / 10)),
       );
     }
     this.dom.append(bar);
@@ -190,7 +191,7 @@ export class ZoneBandGame extends MiniGameScene {
 
   private showStrength(): void {
     if (this.strengthEl)
-      this.strengthEl.textContent = `Strength ${this.strength} of ${MAX_STRENGTH}`;
+      this.strengthEl.textContent = zoneStrengthLine(this.strength, MAX_STRENGTH);
   }
 
   protected resetAttempt(): void {
@@ -224,7 +225,7 @@ export class ZoneBandGame extends MiniGameScene {
       const due =
         this.announcedAt === null || this.clock - this.announcedAt >= ZONE_ANNOUNCE_GAP_MS;
       if (due) {
-        this.zoneEl.textContent = 'In the zone';
+        this.zoneEl.textContent = ZONE_LINES.inTheZone;
         this.announcedAt = this.clock;
       }
     }
@@ -256,7 +257,7 @@ export class ZoneBandGame extends MiniGameScene {
     this.showZone();
     if (this.zone.status === 'won') {
       this.clearZone();
-      this.say('You found the Goldilocks Zone!');
+      this.say(ZONE_LINES.won);
       this.win();
     } else if (this.zone.status === 'failed') {
       this.failed = true;
