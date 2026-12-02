@@ -61,7 +61,14 @@ export function dotPixels(): Uint8Array {
 }
 
 /** Ids with a dedicated look. Any other id keeps the plain tinted starfield. */
-export const BACKDROP_IDS = ['bigbang-glow', 'nebula', 'planet', 'galaxies', 'star-core'] as const;
+export const BACKDROP_IDS = [
+  'bigbang-glow',
+  'nebula',
+  'planet',
+  'galaxies',
+  'star-core',
+  'star-system',
+] as const;
 
 /** Largest texture edge a backdrop makes, in pixels. */
 export const MAX_BACKDROP_TEXTURE = 512;
@@ -221,6 +228,8 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
     fading.push({ material: m, base: m.opacity, period });
   };
 
+  const rings: { mesh: THREE.Mesh; speed: number }[] = [];
+
   if (id === 'bigbang-glow') {
     const m = addBillboard(
       three,
@@ -283,10 +292,44 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
       0.95,
     );
     fade(m, 6);
+  } else if (id === 'star-system') {
+    const m = addBillboard(
+      three,
+      group,
+      dataTexture(three, glowPixels(128, [255, 232, 170]), 128, 128),
+      0,
+      0,
+      22,
+      1,
+    );
+    fade(m, 7);
+    // Three orbit bands (inner radius, outer radius, colour, radians per second).
+    const bands: [number, number, number, number][] = [
+      [14, 14.6, 0x9ec5ff, 0.05],
+      [20, 20.8, 0xc8b8ff, -0.035],
+      [27, 27.6, 0xffe2a8, 0.025],
+    ];
+    for (const [inner, outer, color, speed] of bands) {
+      const mesh = new three.Mesh(
+        new three.RingGeometry(inner, outer, 96),
+        new three.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity: 0.55,
+          side: three.DoubleSide,
+          depthWrite: false,
+        }),
+      );
+      mesh.position.set(0, 0, -44);
+      mesh.rotation.x = -1.1;
+      group.add(mesh);
+      rings.push({ mesh, speed });
+    }
   }
 
-  if (fading.length > 0) {
+  if (fading.length > 0 || rings.length > 0) {
     group.userData.update = (elapsedSeconds: number, reducedMotion = false): void => {
+      for (const r of rings) r.mesh.rotation.z = reducedMotion ? 0 : elapsedSeconds * r.speed;
       for (const f of fading)
         f.material.opacity = f.base * (reducedMotion ? 1 : fadeLevel(elapsedSeconds, f.period));
     };
