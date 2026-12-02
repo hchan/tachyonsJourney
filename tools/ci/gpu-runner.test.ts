@@ -15,7 +15,7 @@ const spec: JobSpec = {
   stage: 'upscale',
   command: ['python3', 'run.py', '--steps', '4'],
   inputs: [{ path: 'run.py', content: 'print(1)' }],
-  outputs: ['result/a.png'],
+  outputs: ['out/result/a.png'],
 };
 
 /** A fake PC: a file store plus the handful of commands the runner and preflight use. */
@@ -142,7 +142,7 @@ describe('runner', () => {
       exited: 0,
       pulled: true,
     });
-    assert.ok(pc.files.has(`tj-art/${r.id}/in/run.py`));
+    assert.ok(pc.files.has(`tj-art/${r.id}/run.py`));
   });
 
   it('wraps the job in the per-job lock, then the shared GPU-lane lock', async () => {

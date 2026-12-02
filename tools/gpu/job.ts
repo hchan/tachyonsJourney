@@ -15,9 +15,20 @@ export interface JobSpec {
   /** argv, no shell. argv[0] must not be on the deny-list. */
   readonly command: readonly string[];
   readonly inputs: readonly JobInput[];
-  /** Relative paths of files to pull back. */
+  /** Relative paths (under the job folder) of files to pull back, e.g. `out/concept.png`. */
   readonly outputs: readonly string[];
+  /**
+   * `art-venv`: the runner runs `command[0]` (a relative `.py` script) with its own fixed
+   * `$HOME/tj-art/venv/bin/python -I`. No interpreter path ever comes from the spec.
+   */
+  readonly python?: PythonKind;
+  /** Allow-listed environment names; the runner supplies the fixed values. Not a free map. */
+  readonly env?: readonly EnvName[];
 }
+export type PythonKind = 'art-venv';
+export type EnvName = 'HF_HOME';
+export const PYTHON_KINDS: readonly PythonKind[] = ['art-venv'];
+export const ENV_NAMES: readonly EnvName[] = ['HF_HOME'];
 
 const STAGE = /^[a-z][a-z0-9]{0,23}$/;
 export const DENIED_PROGRAMS: ReadonlySet<string> = new Set([
@@ -94,6 +105,15 @@ export function validateSpec(spec: JobSpec): void {
   });
   const prog = (spec.command[0] as string).split('/').pop() as string;
   if (DENIED_PROGRAMS.has(prog)) bad('job "command" program is on the deny-list');
+  if (spec.python !== undefined) {
+    if (!PYTHON_KINDS.includes(spec.python)) bad('job "python" is not a known interpreter');
+    const script = spec.command[0] as string;
+    if (!isSafeRelPath(script) || !script.endsWith('.py')) bad('job script must be a relative .py');
+  }
+  if (spec.env !== undefined) {
+    if (!Array.isArray(spec.env) || spec.env.some((e) => !ENV_NAMES.includes(e)))
+      bad('job "env" has a name that is not allowed');
+  }
   if (!Array.isArray(spec.inputs)) bad('job "inputs" must be a list');
   for (const i of spec.inputs) {
     if (!isSafeRelPath(i.path) || typeof i.content !== 'string') bad('job input path is unsafe');
@@ -109,6 +129,8 @@ export function canonicalSpec(spec: JobSpec): string {
     command: spec.command,
     inputs: spec.inputs.map((i) => ({ path: i.path, content: i.content })),
     outputs: spec.outputs,
+    ...(spec.python === undefined ? {} : { python: spec.python }),
+    ...(spec.env === undefined ? {} : { env: spec.env }),
   });
 }
 
@@ -137,6 +159,8 @@ export function parseSpec(text: string): JobSpec {
     command: r['command'],
     inputs: r['inputs'] ?? [],
     outputs: r['outputs'],
+    ...(r['python'] === undefined ? {} : { python: r['python'] }),
+    ...(r['env'] === undefined ? {} : { env: r['env'] }),
   } as JobSpec;
   validateSpec(spec);
   return spec;

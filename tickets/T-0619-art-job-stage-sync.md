@@ -9,7 +9,7 @@ priority: high
 size: S
 model: sonnet
 depends: [T-0117]
-files: [tools/ci/art-job.ts, tools/ci/art-job.test.ts]
+files: [tools/ci/art-job.ts, tools/ci/art-job.test.ts, tools/gpu/job.ts, tools/gpu/runner.ts, tools/ci/gpu-runner.test.ts]
 ---
 
 ## Goal
