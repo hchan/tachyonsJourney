@@ -20,7 +20,10 @@ class FakeEl {
       this.kids.push(k);
     }
   }
-  addEventListener(): void {}
+  listeners: Record<string, ((e: unknown) => void)[]> = {};
+  addEventListener(t: string, f: (e: unknown) => void): void {
+    (this.listeners[t] ??= []).push(f);
+  }
   removeEventListener(): void {}
   focus(): void {}
   remove(): void {
@@ -132,5 +135,29 @@ describe('DialogueBox', () => {
     box2.show([{ id: 'b', speaker: 'narrator', text: 'Plain.' }]);
     const live2 = parent2.kids.find((k) => k.className === 'dialogue-box__live') as FakeEl;
     expect(live2.textContent).toBe('Plain.');
+  });
+
+  it('a held key (repeat keydowns) advances exactly one line', () => {
+    const doc = { createElement: () => new FakeEl(doc) };
+    const parent = new FakeEl(doc);
+    const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
+    box.show([
+      { id: 'a', speaker: 'narrator', text: 'One.' },
+      { id: 'b', speaker: 'narrator', text: 'Two.' },
+      { id: 'c', speaker: 'narrator', text: 'Three.' },
+      { id: 'd', speaker: 'narrator', text: 'Four.' },
+    ]);
+    const el = box.element as unknown as FakeEl;
+    const press = (repeat: boolean) => {
+      let prevented = false;
+      for (const f of el.listeners.keydown ?? []) f({ key: 'Enter', repeat, preventDefault: () => (prevented = true) });
+      return prevented;
+    };
+    expect(press(false)).toBe(true);
+    expect(press(true)).toBe(true);
+    expect(press(true)).toBe(true);
+    expect(press(true)).toBe(true);
+    const visual = el.kids[1] as FakeEl;
+    expect(visual.textContent).toBe('Two.');
   });
 });
