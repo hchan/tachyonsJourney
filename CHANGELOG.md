@@ -396,3 +396,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Goldilocks-zone and Earth-orbit games now show a tip about planets around other stars and about why Earth has seasons. (T-0511)
 - Three science texts now match the review: the Alvarez asteroid entry, the Patterson Earth-age entry (now linked to the Sun fact) and the dark matter tip in chapter 9. (T-0520)
 - The star barcode and fossil layers games now put keyboard focus on a control when they open, and all twelve mini-games are covered by the accessibility contract test. (T-0485)
+- The spin game no longer shows its tip twice; the tip now appears once, beside the hint after a miss. (T-0517)

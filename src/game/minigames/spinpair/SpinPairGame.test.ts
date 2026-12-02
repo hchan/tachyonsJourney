@@ -138,35 +138,33 @@ describe('SpinPairGame', () => {
     }
   });
 
-  it('shows the tip once, between rounds 1 and 2, with its tag and a Got it button', () => {
+  it('shows the spec tip once per attempt, through the shared panel only', () => {
+    const tipCount = (): number =>
+      (globalThis as unknown as { document: { body: FakeNode } }).document.body
+        .all()
+        .filter((n) => n.textContent === 'Entangled pairs').length;
     start();
     answerRound();
-    expect(button('Got it')).toBeDefined();
-    const tagNode = (globalThis as unknown as { document: { body: FakeNode } }).document.body
-      .all()
-      .find((n) => n.attrs['data-spin-tag'] !== undefined);
-    expect(tagNode?.textContent.startsWith('Best idea')).toBe(true);
-    expect(priv().state.round).toBe(1);
-    h!.click(button('Got it'));
-    expect(priv().state.round).toBe(2);
+    // a finished round shows no tip of its own and needs no Got it button
     expect(button('Got it')).toBeUndefined();
+    expect(tipCount()).toBe(0);
     play(h!);
-    answerRound();
-    // after round 2 no second tip: a pause timer advances to round 3
-    expect(button('Got it')).toBeUndefined();
     expect(priv().state.round).toBe(2);
+    const wrong = (['up', 'down', 'left', 'right'] as Spin[]).find((d) => d !== wantAt(0))!;
+    key(wrong);
     play(h!);
-    expect(priv().state.round).toBe(3);
+    key(wrong);
+    expect(button('Try again')?.hidden).toBe(false);
+    // the shared panel carries the tip, exactly once
+    expect(tipCount()).toBe(1);
   });
 
   it('three rounds call win() once, with no fails', () => {
     start();
-    answerRound();
-    h!.click(button('Got it'));
-    for (let r = 2; r <= 3; r++) {
-      play(h!);
+    for (let r = 1; r <= 3; r++) {
       answerRound();
-      if (r === 2) play(h!);
+      if (r < 3) play(h!);
+      if (r < 3) play(h!);
     }
     expect(h!.results).toHaveLength(1);
     expect(h!.results[0]).toMatchObject({ outcome: 'won', failedAttempts: 0 });
@@ -198,7 +196,7 @@ describe('SpinPairGame', () => {
     expect(h!.timers.every((t) => t.removed)).toBe(true);
   });
 
-  it('a restarted scene shows the tip again and does not accumulate listeners or DOM', () => {
+  it('a restarted scene does not accumulate listeners or DOM', () => {
     fired = 0;
     h = createSceneHarness(SpinPairGame, { init: mk() });
     const scene = h.scene as unknown as { init(d: unknown): void; create(): void };
@@ -206,7 +204,7 @@ describe('SpinPairGame', () => {
     h.create();
     play(h);
     answerRound();
-    expect(button('Got it')).toBeDefined();
+    expect(button('Got it')).toBeUndefined();
     h.shutdown();
     const counts: number[][] = [];
     for (let run = 0; run < 2; run++) {
@@ -214,7 +212,7 @@ describe('SpinPairGame', () => {
       scene.create();
       play(h);
       answerRound();
-      expect(button('Got it')).toBeDefined();
+      expect(button('Got it')).toBeUndefined();
       counts.push([priv().input.keyboard.listenerCount(), h.sceneListeners(), h.liveDomNodes()]);
       h.shutdown();
     }
