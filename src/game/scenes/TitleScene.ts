@@ -23,6 +23,7 @@ import { SceneKey } from './keys';
 export const DIRECTOR_REGISTRY_KEY = 'director';
 /** Optional registry boolean; falls back to the OS `prefers-reduced-motion` setting. */
 export const REDUCED_MOTION_REGISTRY_KEY = 'reducedMotion';
+const REDUCED_MOTION_CHANGE_EVENT = `changedata-${REDUCED_MOTION_REGISTRY_KEY}`;
 
 export const TITLE_TEXT = "Tachyon's Journey";
 export const PULSE_PERIOD_MS = 3000;
@@ -705,6 +706,10 @@ export class TitleScene extends Phaser.Scene {
 
     this.startPulse(reduced);
 
+    // Off before on: a restart that skipped teardown must not stack a second listener.
+    this.registryEvents()?.off(REDUCED_MOTION_CHANGE_EVENT, this.onRegistryReducedMotion, this);
+    this.registryEvents()?.on(REDUCED_MOTION_CHANGE_EVENT, this.onRegistryReducedMotion, this);
+
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.teardown, this);
     void this.mountBackdrop();
@@ -768,6 +773,18 @@ export class TitleScene extends Phaser.Scene {
     this.startPulse(next);
   }
 
+  /** Registry change: when Less motion turns on, stop the pulse and snap to full size. */
+  private onRegistryReducedMotion(_parent: unknown, value: unknown): void {
+    if (!this.alive || value !== true || this.reduced) return;
+    this.reduced = true;
+    this.stage?.setReducedMotion(true);
+    this.startPulse(true);
+  }
+
+  private registryEvents(): Phaser.Events.EventEmitter | undefined {
+    return (this.registry as { events?: Phaser.Events.EventEmitter }).events;
+  }
+
   private readOs(): boolean {
     return (
       typeof window.matchMedia === 'function' &&
@@ -819,6 +836,7 @@ export class TitleScene extends Phaser.Scene {
     this.reopenTimer = undefined;
     this.stopOsWatch?.();
     this.stopOsWatch = undefined;
+    this.registryEvents()?.off(REDUCED_MOTION_CHANGE_EVENT, this.onRegistryReducedMotion, this);
     // SHUTDOWN also unmounts through the host's own hook; DESTROY has none, so unmount here
     // (safe to repeat: it hides the canvas and disposes the stage once).
     if (this.stage) this.host?.unmount(this.stage);

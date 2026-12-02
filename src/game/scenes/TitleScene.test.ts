@@ -40,6 +40,7 @@ vi.mock('../../three/stages/PlanetStage', () => ({
 const {
   titleScale,
   PULSE_MIN,
+  PULSE_MAX,
   buildTitleDom,
   webgl2Available,
   starField,
@@ -189,7 +190,7 @@ describe('TitleScene', () => {
     };
     let shutdown: (() => void) | undefined;
     scene.game = { canvas: { parentElement: parent } };
-    scene.registry = { get: () => reg.director };
+    scene.registry = { get: () => reg.director, events: new CtxEmitter() } as never;
     scene.tweens = { addCounter: () => ({ remove }) };
     scene.scale = { width: 100, height: 100 };
     scene.cameras = { main: { setBackgroundColor: () => {} } };
@@ -583,7 +584,10 @@ describe('live reduced motion', () => {
     let shutdown: (() => void) | undefined;
     Object.assign(scene, {
       game: { canvas: { parentElement: parent } },
-      registry: { get: (k: string) => (k === 'director' ? dir : undefined) },
+      registry: {
+        get: (k: string) => (k === 'director' ? dir : undefined),
+        events: new CtxEmitter(),
+      },
       tweens: { addCounter },
       scale: { width: 1, height: 1 },
       cameras: { main: { setBackgroundColor: () => {} } },
@@ -663,7 +667,7 @@ describe('TitleScene reopen and bonus', () => {
     let shutdown: (() => void) | undefined;
     Object.assign(scene, {
       game: { canvas: { parentElement: parent } },
-      registry: { get: () => reg['director'] },
+      registry: { get: () => reg['director'], events: new CtxEmitter() },
       tweens: { addCounter: () => ({ remove() {} }) },
       time: {
         delayedCall: (_ms: number, fn: () => void) => {
@@ -768,7 +772,7 @@ describe('TitleScene backdrop races', () => {
     };
     let shutdown: (() => void) | undefined;
     scene['game'] = { canvas: { parentElement: parent } };
-    scene['registry'] = { get: () => undefined };
+    scene['registry'] = { get: () => undefined, events: new CtxEmitter() };
     scene['tweens'] = { addCounter: () => ({ remove: () => {} }) };
     scene['scale'] = { width: 100, height: 100 };
     scene['cameras'] = { main: { setBackgroundColor: () => {} } };
@@ -853,7 +857,9 @@ describe('lazy Settings and chapter panels', () => {
   it('TitleScene.ts has no value import of either panel module', () => {
     const src = readFileSync(new URL('./TitleScene.ts', import.meta.url), 'utf8');
     for (const m of ['SettingsPanel', 'ChapterSelectPanel'])
-      expect(src).not.toMatch(new RegExp(`^import\\s+(?!type\\b)[^;]*from\\s+'\\.\\./ui/${m}'`, 'm'));
+      expect(src).not.toMatch(
+        new RegExp(`^import\\s+(?!type\\b)[^;]*from\\s+'\\.\\./ui/${m}'`, 'm'),
+      );
   });
 
   for (const l of lazy) {
@@ -887,10 +893,14 @@ describe('lazy Settings and chapter panels', () => {
       const fresh = await import('./TitleScene');
       const open = l.name === 'Settings' ? fresh.openSettingsLazy : fresh.openChapterSelectLazy;
       const order: string[] = [];
-      open(fakeDoc, new FakeEl('div') as never, {
-        onClose: () => order.push('close'),
-        onError: () => order.push('error'),
-      } as never);
+      open(
+        fakeDoc,
+        new FakeEl('div') as never,
+        {
+          onClose: () => order.push('close'),
+          onError: () => order.push('error'),
+        } as never,
+      );
       await vi.waitFor(() => expect(order).toEqual(['close', 'error']));
       vi.doUnmock(l.name === 'Settings' ? '../ui/SettingsPanel' : '../ui/ChapterSelectPanel');
     });
@@ -913,5 +923,92 @@ describe('lazy Settings and chapter panels', () => {
     b.listeners.get('click')?.();
     b.listeners.get('click')?.();
     expect(settings).toHaveBeenCalledOnce();
+  });
+});
+
+/** Minimal emitter that honours the context argument, like Phaser's. */
+class CtxEmitter {
+  private fns: { event: string; fn: (...a: unknown[]) => void; ctx: unknown }[] = [];
+  on(event: string, fn: (...a: unknown[]) => void, ctx?: unknown): this {
+    this.fns.push({ event, fn, ctx });
+    return this;
+  }
+  off(event: string, fn: (...a: unknown[]) => void, ctx?: unknown): this {
+    this.fns = this.fns.filter((l) => !(l.event === event && l.fn === fn && l.ctx === ctx));
+    return this;
+  }
+  emit(event: string, ...args: unknown[]): void {
+    for (const l of [...this.fns]) if (l.event === event) l.fn.apply(l.ctx, args);
+  }
+  listenerCount(event: string): number {
+    return this.fns.filter((l) => l.event === event).length;
+  }
+}
+
+describe('registry reducedMotion change', () => {
+  function boot() {
+    const parent = new FakeEl('div');
+    vi.stubGlobal('document', {
+      createElement: (t: string) => (t === 'canvas' ? { getContext: () => null } : new FakeEl(t)),
+      body: new FakeEl('body'),
+    });
+    vi.stubGlobal('window', {
+      matchMedia: () => ({
+        matches: false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+      localStorage: { getItem: () => null },
+    });
+    const events = { once: () => {}, off: () => {} };
+    const registryEvents = new CtxEmitter();
+    const pulse = { remove: vi.fn() };
+    const addCounter = vi.fn(() => pulse);
+    const scene = new TitleScene() as unknown as Record<string, unknown> & {
+      create(): void;
+      teardown(): void;
+    };
+    Object.assign(scene, {
+      game: { canvas: { parentElement: parent } },
+      registry: { get: () => undefined, events: registryEvents },
+      tweens: { addCounter },
+      scale: { width: 1, height: 1 },
+      cameras: { main: { setBackgroundColor: () => {} } },
+      add: { graphics: () => ({ fillStyle() {}, fillCircle() {}, destroy() {} }) },
+      events,
+    });
+    scene.create();
+    const root = parent.children[0] as FakeEl;
+    return { scene, registryEvents, pulse, addCounter, heading: root.children[0] as FakeEl };
+  }
+
+  it('stops the pulse and snaps to full size when Less motion turns on', () => {
+    const { registryEvents, pulse, addCounter, heading } = boot();
+    expect(addCounter).toHaveBeenCalledTimes(1);
+    expect(heading.style['transform']).toBe(`scale(${PULSE_MIN})`);
+    registryEvents.emit('changedata-reducedMotion', {}, true, false);
+    expect(pulse.remove).toHaveBeenCalledOnce();
+    expect(heading.style['transform']).toBe(`scale(${PULSE_MAX})`);
+    expect(addCounter).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it('ignores a change to off while the scene runs', () => {
+    const { registryEvents, pulse, addCounter, heading } = boot();
+    registryEvents.emit('changedata-reducedMotion', {}, false, true);
+    expect(pulse.remove).not.toHaveBeenCalled();
+    expect(addCounter).toHaveBeenCalledTimes(1);
+    expect(heading.style['transform']).toBe(`scale(${PULSE_MIN})`);
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps one listener across a restart and none after shutdown', () => {
+    const { scene, registryEvents } = boot();
+    expect(registryEvents.listenerCount('changedata-reducedMotion')).toBe(1);
+    scene.create(); // restart without an intervening teardown
+    expect(registryEvents.listenerCount('changedata-reducedMotion')).toBe(1);
+    scene.teardown();
+    expect(registryEvents.listenerCount('changedata-reducedMotion')).toBe(0);
+    vi.unstubAllGlobals();
   });
 });
