@@ -440,3 +440,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The chapters doc now quotes every chapter's how-to-play text. (T-0577)
 - Added a pure "What did we learn?" recap that picks up to 3 tagged facts for a finished chapter. (T-0600)
 - Added a pure recap quiz that asks which finished chapter a fact came from, with kind feedback. (T-0603)
+- Added docs for the save format (versions, migration, sanitising) and for the Fact book and its tag quiz. (T-0606)

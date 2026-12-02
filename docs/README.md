@@ -31,6 +31,7 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [UI-SCALE.md](UI-SCALE.md)                       | UI scale and the overlay root                                  | current                              | `src/core/uiScale.ts`         |
 | [PRIVACY.md](PRIVACY.md)                         | What the game stores and what it never sends                   | current                              | `public/privacy.html`         |
 | [LEARN.md](LEARN.md)                             | The Explore hub: calendar, discoveries and Word book           | current                              | `src/game/ui/ExplorePanel.ts` |
+| [FACT-BOOK.md](FACT-BOOK.md)                     | The Fact book and the tag quiz                                 | current                              | `src/core/factBook.ts`        |
 
 ## Engineering
 
@@ -41,7 +42,7 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [PLAYER-SHELL.md](PLAYER-SHELL.md)     | Settings, Menu button, pause, save controls                          | current | `src/game/shell.ts`                |
 | [REDUCED-MOTION.md](REDUCED-MOTION.md) | How each scene reacts to the setting changing live                   | current | `src/game`                         |
 | [MINIGAMES.md](MINIGAMES.md)           | The MiniGameScene contract and each mini-game                        | current | `src/game/minigames`               |
-| [SAVE-FORMAT.md](SAVE-FORMAT.md)       | Save schema and migration                                            | planned | `src/core`                         |
+| [SAVE-FORMAT.md](SAVE-FORMAT.md)       | Save schema and migration                                            | current | `src/core/save.ts`                 |
 | [ASSETS.md](ASSETS.md)                 | Asset pipeline and naming                                            | planned | `public/assets/`                   |
 | [ASSET-LICENSES.md](ASSET-LICENSES.md) | Licence status of every asset                                        | current | `public/assets/LICENSES.md`        |
 | [PERFORMANCE.md](PERFORMANCE.md)       | What the QA perf suite measures; budgets are planned                 | current | `tools/qa/suites/perf.ts`          |
