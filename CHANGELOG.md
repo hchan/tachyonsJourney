@@ -494,3 +494,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 9 now has a lensing backdrop: a soft glowing cluster with thin arcs of bent light that fade slowly and hold still under reduced motion. (T-0724)
 - qa --remote --debug now records why the browser page never answers (per-try reasons and a protocol sweep), and docs/qa/REMOTE-PROBE.md explains the GPU-process cause. (T-0652)
 - The docs index now links the remote QA probe failure guide (docs/qa/REMOTE-PROBE.md). (T-0731)
+- Three bonus-game science texts are more precise about atom centres, a star's outer layers and each kind of atom. (T-0730)

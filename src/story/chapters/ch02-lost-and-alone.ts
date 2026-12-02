@@ -100,7 +100,7 @@ export const ch02: Chapter = {
       tip: {
         id: 'ch02.tip.star-kitchen',
         title: 'Stars are atom kitchens',
-        body: 'Inside stars, small atoms are squeezed together to make bigger ones. Hydrogen becomes helium first, and heavier atoms come later.',
+        body: 'Inside stars, the centres of small atoms are squeezed together to make bigger ones. Hydrogen becomes helium first, and heavier atoms come later.',
         tag: 'established',
       },
     },
