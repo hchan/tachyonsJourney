@@ -451,3 +451,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The GPU art-stack install results (versions, VRAM, licences, degraded parts) and the owner's style-bible and art-job-hours approvals are now in the docs. (T-0616)
 - Chapter recaps can now be shown as an accessible card listing what we learned, with each fact's tier in words. (T-0601)
 - Added a chapter recap quiz panel (not yet opened from any screen) that asks which finished chapter a fact came from and explains every answer kindly. (T-0604)
+- The cosmic calendar now shows "Space starts speeding up" (about 5 billion years ago), linked to chapter 11. (T-0614)
