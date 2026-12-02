@@ -25,6 +25,16 @@ describe('fossil table', () => {
       expect(f.mya, f.id).toBeGreaterThanOrEqual(to);
     }
   });
+  it('period spans match ICS chart v2023/09 and the source names it', () => {
+    expect(FOSSILS.map((f) => f.periodMya)).toEqual([
+      [538.8, 485.4],
+      [298.9, 273.01],
+      [161.5, 145.0],
+      [72.1, 66.0],
+      [2.58, 0.0117],
+    ]);
+    for (const f of FOSSILS) expect(f.source, f.id).toContain('v2023/09');
+  });
   it('ages shrink from the trilobite up to the mammoth', () => {
     const ages = FOSSILS.map((f) => f.mya);
     expect([...ages].sort((a, b) => b - a)).toEqual(ages);
