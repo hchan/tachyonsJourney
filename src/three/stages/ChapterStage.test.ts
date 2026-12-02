@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { ChapterArt } from '../../story/types';
 import type { GltfLike, GltfSource } from '../assets/GltfAssets';
+import { sharedCastGeometryRefs } from '../cast/CastOrb';
 import { ChapterStage } from './ChapterStage';
 import { REDUCED_MOTION_FACTOR } from './PlanetStage';
 import { BACKDROP_IDS, starPositions } from './backdrops';
@@ -36,6 +37,61 @@ function countMemory(stage: ChapterStage): { live: number } {
   });
   return state;
 }
+
+describe('ChapterStage cast orbs', () => {
+  const castOf = (ids: string[]) => ({ backdrop: 'sky-a', props: [], cast: ids }) as ChapterArt;
+  const find = (stage: ChapterStage, name: string) => {
+    let hit: THREE.Mesh | undefined;
+    stage.scene.traverse((o) => {
+      if (o.name === name) hit = o as THREE.Mesh;
+    });
+    return hit;
+  };
+
+  it('draws a known cast id as a CastOrb with a ShaderMaterial', () => {
+    const stage = new ChapterStage(THREE, castOf(['ingrid']));
+    expect((find(stage, 'cast-ingrid')?.material as THREE.Material).type).toBe('ShaderMaterial');
+    stage.dispose();
+  });
+
+  it('keeps the stand-in for an unknown cast id', () => {
+    const stage = new ChapterStage(THREE, castOf(['nobody']));
+    expect(find(stage, 'cast-nobody')).toBeUndefined();
+    expect(sharedCastGeometryRefs()).toBe(0);
+    stage.dispose();
+  });
+
+  it('frees the shared geometry and the orb material exactly once', () => {
+    const stage = new ChapterStage(THREE, castOf(['ingrid', 'tera']));
+    expect(sharedCastGeometryRefs()).toBe(2);
+    const mat = find(stage, 'cast-ingrid')!.material as THREE.Material;
+    let disposed = 0;
+    mat.addEventListener('dispose', () => disposed++);
+    stage.dispose();
+    expect(sharedCastGeometryRefs()).toBe(0);
+    expect(disposed).toBe(1);
+  });
+
+  it('moves the orb by time, and less under reduced motion', () => {
+    const stage = new ChapterStage(THREE, castOf(['ingrid']));
+    const orb = find(stage, 'cast-ingrid')!;
+    const swing = (reduced: boolean) => {
+      stage.setReducedMotion(reduced);
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let t = 0; t < 2600; t += 100) {
+        stage.update(t);
+        lo = Math.min(lo, orb.position.y);
+        hi = Math.max(hi, orb.position.y);
+      }
+      return hi - lo;
+    };
+    const normal = swing(false);
+    expect(normal).toBeGreaterThan(0);
+    expect(swing(true)).toBeLessThan(normal);
+    stage.dispose();
+  });
+});
 
 describe('ChapterStage', () => {
   it('builds a slot per backdrop, prop and cast member', () => {
