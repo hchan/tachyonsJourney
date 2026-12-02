@@ -13,7 +13,13 @@ const spec: MiniGameSpec = {
   howToPlay: 'How to play text',
   hint: 'Shared hint text',
 };
-const init = { chapterId: 'ch01-she-said-yes', spec, difficulty: 'normal', reducedMotion: false, seed: 1 } as MiniGameInit;
+const init = {
+  chapterId: 'ch01-she-said-yes',
+  spec,
+  difficulty: 'normal',
+  reducedMotion: false,
+  seed: 1,
+} as MiniGameInit;
 
 type H = ReturnType<typeof createSceneHarness<InstanceType<typeof DodgeGame>>>;
 function prepare(h: H): void {
@@ -48,7 +54,12 @@ describe('DodgeGame attempt panel', () => {
     expect(h.cues).toEqual(['fail', 'fail']);
     h.click(h.panelButton('Skip for now'));
     expect(h.results).toEqual([
-      { chapterId: 'ch01-she-said-yes', miniGameId: 'ch01.game', outcome: 'skipped', failedAttempts: 2 },
+      {
+        chapterId: 'ch01-she-said-yes',
+        miniGameId: 'ch01.game',
+        outcome: 'skipped',
+        failedAttempts: 2,
+      },
     ]);
 
     h.shutdown();
@@ -95,5 +106,56 @@ describe('DodgeGame live reduced motion', () => {
     expect(count()).toBe(15);
     h.shutdown();
     expect([...handlers.values()].every((s) => s.size === 0)).toBe(true);
+  });
+});
+
+describe('DodgeGame restart', () => {
+  it('works after a shutdown and create, with no extra timers, listeners or overlays', () => {
+    h = createSceneHarness(DodgeGame, { init });
+    type Priv = {
+      keys: { right: boolean };
+      player: { x: number };
+      input: {
+        listenerCount(): number;
+        keyboard: { listenerCount(): number; emit(e: string): void };
+      };
+      init(d: unknown): void;
+      create(): void;
+    };
+    const s = h.scene as unknown as Priv;
+    const overlays = (): number => {
+      const body = (
+        globalThis as unknown as { document: { body: import('../testing/sceneHarness').FakeNode } }
+      ).document.body;
+      return body.querySelectorAll('[data-mission]').length;
+    };
+    h.create();
+    const pointer = s.input.listenerCount();
+    const kb = s.input.keyboard.listenerCount();
+    expect(overlays()).toBe(1);
+    h.update(50);
+    h.shutdown();
+    expect(s.input.listenerCount()).toBe(0);
+    expect(s.input.keyboard.listenerCount()).toBe(0);
+    expect(overlays()).toBe(0);
+    expect(h.liveDomNodes()).toBe(0);
+
+    s.init({ init, onFinish: () => undefined });
+    s.create();
+    expect(s.input.listenerCount()).toBe(pointer);
+    expect(s.input.keyboard.listenerCount()).toBe(kb);
+    expect(overlays()).toBe(1);
+    const x = s.player.x;
+    s.input.keyboard.emit('keydown-RIGHT');
+    expect(s.keys.right).toBe(true);
+    for (let i = 0; i < 5; i += 1) h.update(50);
+    expect(s.player.x).toBeGreaterThan(x);
+    s.input.keyboard.emit('keyup-RIGHT');
+    expect(s.keys.right).toBe(false);
+    expect(h.timers.filter((t) => !t.removed)).toHaveLength(0);
+    h.shutdown();
+    expect(s.input.listenerCount()).toBe(0);
+    expect(h.liveDomNodes()).toBe(0);
+    expect(h.timers.every((t) => t.removed)).toBe(true);
   });
 });

@@ -209,6 +209,8 @@ export class StarKitchenGame extends MiniGameScene {
   }
 
   private onKey(e: { key: string; preventDefault(): void }): void {
+    // After shutdown the grid is gone (teardown nulls it): a stale handler must do nothing.
+    if (!this.grid) return;
     const step: Record<string, [number, number]> = {
       ArrowUp: [-1, 0],
       ArrowDown: [1, 0],
