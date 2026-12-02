@@ -163,4 +163,47 @@ describe('buildAttemptPanel', () => {
     panel.update(1, true);
     expect(tipBox?.hidden).toBe(true);
   });
+
+  it('nudges toward the easier button from the second miss, and not once gentle', () => {
+    const els: Fake[] = [];
+    const focused: string[] = [];
+    const d = {
+      createElement: (tag: string) => {
+        const el: Fake & { focus?: () => void } = {
+          tag,
+          textContent: '',
+          hidden: false,
+          style: {},
+          kids: [],
+          setAttribute() {},
+          appendChild(c) {
+            el.kids.push(c);
+          },
+          addEventListener() {},
+        };
+        el.focus = () => focused.push(el.textContent);
+        els.push(el);
+        return el;
+      },
+    } as unknown as Document;
+    const panel = buildAttemptPanel(d, spec, {
+      onRetry: vi.fn(),
+      onSkip: vi.fn(),
+      onEasier: vi.fn(),
+    });
+    const line = els.find((e) => e.textContent === 'Want a gentler go? Try it easier.');
+    expect(line).toBeDefined();
+    expect(line?.textContent).not.toMatch(/fail|lose|wrong|bad|game over/i);
+    panel.update(1, false);
+    expect(line?.hidden).toBe(true);
+    expect(focused).toEqual([]);
+    panel.update(2, false);
+    expect(line?.hidden).toBe(false);
+    expect(focused).toEqual(['Try it easier']);
+    panel.update(3, false);
+    expect(focused).toEqual(['Try it easier']);
+    panel.setGentle(true);
+    panel.update(3, false);
+    expect(line?.hidden).toBe(true);
+  });
 });
