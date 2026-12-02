@@ -384,3 +384,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a developer doc, docs/LEARN.md, describing the Explore hub. (T-0494)
 - Chapter 1's game hint now tells players they can always try again. (T-0495)
 - Under reduced motion the fusion game no longer moves hydrogens or sparks, and switching it on mid-game finishes any running travel at once. (T-0496)
+- A new read-only CI script reports docs lines that mark a done ticket as (planned). (T-0498)

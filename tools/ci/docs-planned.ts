@@ -1,0 +1,54 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+export interface StalePlanned {
+  file: string;
+  line: number;
+  id: string;
+}
+
+/** Map ticket id to status from the front matter of every ticket file in a directory. */
+export function ticketStatuses(ticketsDir: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const name of readdirSync(ticketsDir)) {
+    if (!name.endsWith('.md')) continue;
+    const head = readFileSync(join(ticketsDir, name), 'utf8').split('\n').slice(0, 30);
+    const id = head.find((l) => l.startsWith('id:'))?.slice(3).trim();
+    const status = head.find((l) => l.startsWith('status:'))?.slice(7).trim();
+    if (id !== undefined && status !== undefined) out.set(id, status);
+  }
+  return out;
+}
+
+function mdFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) out.push(...mdFiles(p));
+    else if (e.name.endsWith('.md')) out.push(p);
+  }
+  return out.sort();
+}
+
+/** Lines with "(planned)" and a T-NNNN id whose ticket is done. */
+export function findStalePlanned(docsDir: string, statuses: Map<string, string>): StalePlanned[] {
+  const found: StalePlanned[] = [];
+  for (const file of mdFiles(docsDir)) {
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .forEach((text, i) => {
+        if (!text.includes('(planned)')) return;
+        for (const m of text.matchAll(/\bT-\d{4}\b/g)) {
+          if (statuses.get(m[0]) === 'done') found.push({ file, line: i + 1, id: m[0] });
+        }
+      });
+  }
+  return found;
+}
+
+if (import.meta.main) {
+  const root = join(import.meta.dirname, '..', '..');
+  const stale = findStalePlanned(join(root, 'docs'), ticketStatuses(join(root, 'tickets')));
+  for (const s of stale) console.error(`${s.file}:${s.line}: (planned) but ${s.id} is done`);
+  process.exit(stale.length > 0 ? 1 : 0);
+}
