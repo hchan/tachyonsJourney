@@ -7,6 +7,8 @@ export const SPARKLE_COUNT = 12;
 export const SPARKLE_MS = 900;
 const SPREAD = 120;
 const DEPTH = 10;
+/** Registry change event for the shared 'reducedMotion' key (MiniGameScene's constant would pull Phaser into node tests; Hydrogen does the same). */
+const CHANGE_EVENT = 'changedata-reducedMotion';
 
 export interface WinSparkle {
   /** Remove the sparks and their tweens now. Safe to call twice. */
@@ -14,7 +16,10 @@ export interface WinSparkle {
 }
 
 /** The slice of a scene this helper uses; a test fakes it with a cast. */
-export type SparkleScene = Pick<Phaser.Scene, 'add' | 'tweens' | 'events' | 'textures' | 'make'>;
+export type SparkleScene = Pick<
+  Phaser.Scene,
+  'add' | 'tweens' | 'events' | 'textures' | 'make' | 'registry'
+>;
 
 /**
  * A gentle win sparkle: soft sparks drift outward from (x, y) and fade out within 1 s. No
@@ -32,17 +37,24 @@ export function winSparkle(
   const sparks: Phaser.GameObjects.Image[] = [];
   let live = count;
   let done = false;
+  const regEvents = scene.registry?.events;
 
   const destroy = (): void => {
     if (done) return;
     done = true;
     scene.events.off('shutdown', destroy);
+    regEvents?.off(CHANGE_EVENT, onReducedChange);
     for (const s of sparks) {
       scene.tweens.killTweensOf(s);
       s.destroy();
     }
     sparks.length = 0;
   };
+  // A live reduced-motion change to true settles the sparks at once. Fakes may lack a registry.
+  const onReducedChange = (_parent: unknown, value: unknown): void => {
+    if (value === true) destroy();
+  };
+  regEvents?.on(CHANGE_EVENT, onReducedChange);
   scene.events.once('shutdown', destroy);
 
   for (let i = 0; i < count; i++) {
