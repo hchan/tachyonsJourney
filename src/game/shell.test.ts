@@ -269,6 +269,12 @@ describe('createShell', () => {
     expect(s.director.exitToTitle).toHaveBeenCalledTimes(1);
   });
 
+  it('the Pause menu offers Feedback', () => {
+    const s = setup();
+    s.btn('Menu').dispatch('click');
+    expect(s.btn('Feedback').tag).toBe('button');
+  });
+
   it('Settings opens the panel, and a choice reaches the Director', async () => {
     const s = setup();
     s.btn('Menu').dispatch('click');
