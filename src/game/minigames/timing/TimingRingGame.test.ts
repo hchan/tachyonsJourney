@@ -27,9 +27,15 @@ const init = {
 } as MiniGameInit;
 
 type H = ReturnType<typeof createSceneHarness<InstanceType<typeof TimingRingGame>>>;
-/** Tapping at time 0 is far from the furthest point: a miss. */
-function forceMiss(h: H): void {
+/** Tapping at time 0 is far from the furthest point: a mistimed tap. */
+function tapWrong(h: H): void {
   (h.scene as unknown as { onTap(): void }).onTap();
+}
+/** The first mistimed tap of an attempt is a free warm-up; this spends it, then misses for real. */
+function forceMiss(h: H): void {
+  const free = !(h.scene as unknown as { freeTryUsed: boolean }).freeTryUsed;
+  tapWrong(h);
+  if (free) tapWrong(h);
 }
 
 let h: ReturnType<typeof createSceneHarness<InstanceType<typeof TimingRingGame>>>;
@@ -84,6 +90,30 @@ describe('TimingRingGame attempt panel', () => {
   });
 });
 
+describe('TimingRingGame free warm-up tap', () => {
+  it('first wrong tap only hints, the second misses, and Retry restores the free try', () => {
+    h = createSceneHarness(TimingRingGame, { init });
+    h.create();
+    const win = (): number =>
+      (h.scene as unknown as { state: { windowMs: number } }).state.windowMs;
+    const before = win();
+    tapWrong(h);
+    expect(h.cues).toEqual([]);
+    expect(h.panelButton('Try again')?.hidden ?? true).toBe(true);
+    expect(h.results).toEqual([]);
+    expect(win()).toBeLessThanOrEqual(before);
+    tapWrong(h);
+    expect(h.cues).toEqual(['fail']);
+    expect(h.panelButton('Try again')?.hidden).toBe(false);
+    h.click(h.panelButton('Try again'));
+    tapWrong(h);
+    expect(h.cues).toEqual(['fail']);
+    expect(h.panelButton('Try again')?.hidden ?? true).toBe(true);
+    tapWrong(h);
+    expect(h.cues).toEqual(['fail', 'fail']);
+  });
+});
+
 describe('TimingRingGame Retry and held Space', () => {
   const state = (): { onTime: number; windowMs: number } =>
     (h.scene as unknown as { state: { onTime: number; windowMs: number } }).state;
@@ -122,6 +152,7 @@ describe('TimingRingGame Retry and held Space', () => {
     kb.emit?.('keydown-SPACE', { repeat: true });
     expect(h.cues).toEqual([]);
     expect(state().windowMs).toBe(before);
+    kb.emit?.('keydown-SPACE', { repeat: false });
     kb.emit?.('keydown-SPACE', { repeat: false });
     expect(h.cues).toEqual(['fail']);
   });
