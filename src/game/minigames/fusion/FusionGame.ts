@@ -52,6 +52,7 @@ export class FusionGame extends MiniGameScene {
   private sparks: Phaser.GameObjects.Image[] = [];
   private msg: HTMLElement | null = null;
   private harryBtn: HTMLButtonElement | null = null;
+  private helenBtn: HTMLButtonElement | null = null;
   /** True from the second tap until the outcome shows; taps are ignored meanwhile. */
   private revealing = false;
 
@@ -68,6 +69,7 @@ export class FusionGame extends MiniGameScene {
     this.sparks = [];
     this.msg = null;
     this.harryBtn = null;
+    this.helenBtn = null;
     this.revealing = false;
   }
 
@@ -105,6 +107,7 @@ export class FusionGame extends MiniGameScene {
       this.actors = null;
       this.msg = null;
       this.harryBtn = null;
+      this.helenBtn = null;
     });
   }
 
@@ -161,6 +164,7 @@ export class FusionGame extends MiniGameScene {
       this.burst();
       this.actors.harry.reset();
       this.actors.helen.reset();
+      this.showRoundLook();
       this.say(
         'Fusion! Harry and Helen joined into heavy hydrogen and let out a burst of energy. A few more joins after this one make helium.',
       );
@@ -180,9 +184,21 @@ export class FusionGame extends MiniGameScene {
     this.state = retry(this.state);
     this.actors.harry.reset();
     this.actors.helen.reset();
+    this.showRoundLook();
     this.say(this.miniInit.spec.howToPlay);
     // The attempt panel took focus on the miss; hand it back to the first launch button.
     this.harryBtn?.focus();
+  }
+
+  /**
+   * Round 2: Harry is the joined pair (heavy hydrogen, a two-dot core) and Helen is the new
+   * hydrogen. The launch buttons are renamed so the DOM says the same. Round 1 is unchanged.
+   */
+  private showRoundLook(): void {
+    const second = this.state.joins >= 1;
+    this.actors?.harry.setHeavy(second);
+    if (this.harryBtn) this.harryBtn.textContent = second ? 'Launch heavy hydrogen' : 'Launch Harry';
+    if (this.helenBtn) this.helenBtn.textContent = second ? 'Launch new hydrogen' : 'Launch Helen';
   }
 
   /** Radial sparks. With reduced motion: a single soft fade, no travel. */
@@ -220,7 +236,9 @@ export class FusionGame extends MiniGameScene {
     root.append(msg);
     const harryBtn = this.launchButton('Launch Harry', 'harry');
     this.harryBtn = harryBtn;
-    root.append(harryBtn, this.launchButton('Launch Helen', 'helen'));
+    const helenBtn = this.launchButton('Launch Helen', 'helen');
+    this.helenBtn = helenBtn;
+    root.append(harryBtn, helenBtn);
     this.mountOverlay(root);
     this.msg = msg;
     // A focusable group: the game's keys already work, so focus here changes nothing in play.

@@ -4,10 +4,12 @@ import { orbitPoint } from '../../core/orbit';
 vi.mock('phaser', async () => (await import('../minigames/testing/sceneHarness')).phaserMock());
 
 const { FakeEmitter } = await import('../minigames/testing/sceneHarness');
-const { Hydrogen } = await import('./Hydrogen');
+const { Hydrogen, NEUTRON_TINT } = await import('./Hydrogen');
 
 class FakeImage {
   depth = 0;
+  tint: number | null = null;
+  tintMode = 0;
   visible = true;
   destroyed = false;
   constructor(
@@ -20,6 +22,14 @@ class FakeImage {
   setPosition(x: number, y: number): this {
     this.x = x;
     this.y = y;
+    return this;
+  }
+  setTint(t: number): this {
+    this.tint = t;
+    return this;
+  }
+  setTintMode(m: number): this {
+    this.tintMode = m;
     return this;
   }
   setDepth(d: number): this {
@@ -211,6 +221,40 @@ describe('Hydrogen', () => {
     h.launch(arrive);
     expect(tweens).toHaveLength(1);
     expect(arrive).not.toHaveBeenCalled();
+  });
+
+  it('heavy adds a second core dot that follows the first; round-1 look has it hidden', () => {
+    const { h, images, tweens, run } = setup();
+    const extra = images[2] as FakeImage;
+    expect(extra.visible).toBe(false);
+    h.setHeavy(true);
+    expect(extra.visible).toBe(true);
+    h.launch(() => {});
+    run(tweens[0] as FakeTween, 0.5);
+    expect(extra.x).toBeGreaterThan(h.position.x);
+    expect(extra.y).toBe(h.position.y);
+    h.setHidden(true);
+    expect(extra.visible).toBe(false);
+    h.setHidden(false);
+    expect(extra.visible).toBe(true);
+    h.setHeavy(false);
+    expect(extra.visible).toBe(false);
+  });
+
+  it('the second core dot is tinted grey like a neutron, not left proton red', () => {
+    const { images } = setup();
+    expect((images[2] as FakeImage).tint).toBe(NEUTRON_TINT);
+    // FILL paints solid grey; the default multiply mode would leave the red ball red.
+    expect((images[2] as FakeImage).tintMode).toBe(1);
+    expect((images[0] as FakeImage).tintMode).toBe(0);
+    expect((images[0] as FakeImage).tint).toBeNull();
+    expect(NEUTRON_TINT).not.toBe(0xff0000);
+  });
+
+  it('destroy destroys the second core dot', () => {
+    const { h, images } = setup();
+    h.destroy();
+    expect((images[2] as FakeImage).destroyed).toBe(true);
   });
 
   it('setHidden hides both balls and freezes the orbit', () => {

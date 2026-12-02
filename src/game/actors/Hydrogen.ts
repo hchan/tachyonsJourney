@@ -6,6 +6,18 @@ const CHANGE_EVENT = 'changedata-reducedMotion';
 /** Side of the square tap target; big enough for a child's finger. */
 const TAP_SIZE = 180;
 
+/** Heavy hydrogen: a second core dot sits this far to the right of the first, overlapping it. */
+const HEAVY_OFFSET = 22;
+
+/**
+ * The second core dot is a neutron, so it is grey, not proton red (two red dots would read as
+ * helium). A multiply tint on the red ball stays red, so it is painted solid grey in FILL mode.
+ */
+export const NEUTRON_TINT = 0xcccccc;
+
+/** Value of `Phaser.TintModes.FILL` (kept literal so scene test doubles need no TintModes). */
+export const TINT_MODE_FILL = 1;
+
 /**
  * A red proton with a blue electron orbiting on the legacy tilted ellipse.
  * It waits at `start`, and `launch()` sends it in a straight line to `centre`
@@ -21,6 +33,9 @@ export class Hydrogen {
   private launched = false;
   private onArrive: (() => void) | null = null;
   private hidden = false;
+  private heavy = false;
+  /** The second core dot of heavy hydrogen; only visible while `heavy` is on. */
+  private readonly extraCore: Phaser.GameObjects.Image;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -33,6 +48,12 @@ export class Hydrogen {
   ) {
     this.proton = scene.add.image(start.x, start.y, 'redBall').setDisplaySize(36, 36);
     this.electron = scene.add.image(start.x, start.y, 'blueBall').setDisplaySize(14, 14);
+    this.extraCore = scene.add
+      .image(start.x + HEAVY_OFFSET, start.y, 'redBall')
+      .setDisplaySize(30, 30)
+      .setTint(NEUTRON_TINT)
+      .setTintMode(TINT_MODE_FILL)
+      .setVisible(false);
     this.tapZone = scene.add
       .zone(start.x, start.y, TAP_SIZE, TAP_SIZE)
       .setInteractive({ useHandCursor: true });
@@ -108,10 +129,22 @@ export class Hydrogen {
     this.tapZone.setInteractive({ useHandCursor: true });
   }
 
+  /** Heavy look: a two-dot core, as heavy hydrogen. Static, so reduced motion needs nothing. */
+  setHeavy(heavy: boolean): void {
+    this.heavy = heavy;
+    this.extraCore.setVisible(heavy && !this.hidden);
+    this.placeExtra();
+  }
+
+  get isHeavy(): boolean {
+    return this.heavy;
+  }
+
   setHidden(hidden: boolean): void {
     this.hidden = hidden;
     this.proton.setVisible(!hidden);
     this.electron.setVisible(!hidden);
+    this.extraCore.setVisible(this.heavy && !hidden);
   }
 
   /** Called every frame with scene time in ms. */
@@ -135,6 +168,12 @@ export class Hydrogen {
     this.tapZone.destroy();
     this.proton.destroy();
     this.electron.destroy();
+    this.extraCore.destroy();
+  }
+
+  private placeExtra(): void {
+    this.extraCore.setPosition(this.proton.x + HEAVY_OFFSET, this.proton.y);
+    this.extraCore.setDepth(this.proton.depth + 0.5);
   }
 
   private moveTo(p: number): void {
@@ -142,5 +181,6 @@ export class Hydrogen {
     const y = this.start.y + (this.centre.y - this.start.y) * p;
     this.proton.setPosition(x, y);
     this.tapZone.setPosition(x, y);
+    this.placeExtra();
   }
 }
