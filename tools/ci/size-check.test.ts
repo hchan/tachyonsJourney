@@ -43,6 +43,14 @@ describe('size-check', () => {
     assert.match(r.stdout, /OVER three-extras three-extras-a\.js/);
   });
 
+  it('gives the startup story chunk its own budget (T-0552)', () => {
+    assert.equal(classify('story-abc.js'), 'story');
+    assert.ok(BUDGETS.story < BUDGETS.lazy);
+    const r = run(fakeDist({ 'story-a.js': randomBytes(BUDGETS.story + 5000) }));
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /OVER story\s+story-a\.js/);
+  });
+
   it('passes a dist under budget and prints a table', () => {
     const r = run(fakeDist({ 'index-a.js': Buffer.from('x'.repeat(1000)), 'DodgeGame-a.js': Buffer.from('y') }));
     assert.equal(r.status, 0);

@@ -421,3 +421,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Eddington entry in How do we know? now credits Aston's measurements, links to the fusion fact and names Bethe's later work. (T-0547)
 - The word book's Dinosaur, Asteroid and Species meanings are now more accurate. (T-0548)
 - Chapter 11 now shows the cosmic-web backdrop instead of the galaxies one. (T-0545)
+- The story data now builds into its own startup chunk, so the entry bundle shrinks from 43.22 kB to 29.77 kB gzip. (T-0552)

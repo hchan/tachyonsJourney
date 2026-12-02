@@ -15,8 +15,12 @@ const KB = 1000;
 // and went over; entry budget is now that measurement + 5% (42.12 kB). Phaser and three unchanged.
 // 2026-12-01 (T-0531): entry measured 42.59 kB gzip (landed story data and teaching panels,
 // T-0510 to T-0515, T-0446, T-0455); entry budget is now that measurement + 5% (44.72 kB).
+// 2026-12-01 (T-0552): story data (src/story/**) now builds into its own startup chunk 'story';
+// entry measured 29.77 kB gzip and story 18.09 kB gzip, each budget is that + 5%.
 export const BUDGETS = {
-  entry: Math.round(42.59 * KB * 1.05),
+  entry: Math.round(29.77 * KB * 1.05),
+  // Story data, loaded at startup (T-0552). PROVISIONAL (D9).
+  story: Math.round(18.09 * KB * 1.05),
   phaser: Math.round(356.83 * KB * 1.1),
   three: 200 * KB,
   // GLTFLoader + meshopt decoder (T-0472): measured 21.21 kB gzip + 10%. PROVISIONAL (D9).
@@ -38,6 +42,7 @@ export function classify(file: string): ChunkKind {
   if (file.startsWith('three-extras')) return 'three-extras'; // GLTFLoader etc., fetched with the first GLB
   if (file.startsWith('three')) return 'three';
   if (file.startsWith('phaser')) return 'phaser';
+  if (file.startsWith('story-')) return 'story'; // src/story/** data, loaded at startup
   if (file.startsWith('index-')) return 'entry';
   return 'lazy';
 }
