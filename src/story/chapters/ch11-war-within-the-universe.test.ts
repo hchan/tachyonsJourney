@@ -46,6 +46,16 @@ describe('ch11 science', () => {
   });
 });
 
+describe('ch11 beyond', () => {
+  it('says space has no edge and no middle, and keeps stretching, in 25 words or fewer', () => {
+    const line = ch11.beats.flatMap((b) => b.lines).find((l) => l.id === 'ch11.beyond.1');
+    expect(line?.text).toMatch(/\bno edge\b/i);
+    expect(line?.text).toMatch(/\bno middle\b/i);
+    expect(line?.text).toContain('between galaxies');
+    expect(line?.text.split(/\s+/).length).toBeLessThanOrEqual(25);
+  });
+});
+
 describe('ch12 ending', () => {
   it('is the Phase Transition ending with what-if facts', () => {
     expect(ch12.facts.filter((f) => f.tag === 'what-if').length).toBeGreaterThanOrEqual(2);

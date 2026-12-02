@@ -75,7 +75,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.beyond.1',
           speaker: 'narrator',
-          text: 'Tachyon reached the far star. Beyond it there was more space, and more beyond that. No edge anywhere.',
+          text: 'Tachyon reached the far star. Beyond it was more space, and more after that. No edge, no middle. The space between galaxies kept stretching.',
         },
         {
           id: 'ch11.beyond.2',
