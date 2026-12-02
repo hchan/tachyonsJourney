@@ -91,11 +91,22 @@ describe('ChapterRecapCard', () => {
     expect(el.kids.indexOf(p)).toBeLessThan(el.kids.findIndex((n) => n.tag === 'ul'));
   });
 
-  it('adds nothing and does not throw when destroyed before the import resolves', async () => {
-    const { card, el } = mount();
-    card.destroy();
-    await new Promise((r) => setTimeout(r, 50));
+  it('adds no date line when the chapter has no calendar date', async () => {
+    const { el } = mount({ ...recap, chapterId: 'no-such-chapter' });
+    // A control card with a real chapter proves the lazy import resolved.
+    const control = mount();
+    await vi.waitFor(() => expect(control.el.all().some((n) => n.tag === 'p')).toBe(true));
+    await new Promise((r) => setTimeout(r, 0));
     expect(el.all().some((n) => n.tag === 'p')).toBe(false);
+  });
+
+  it('adds nothing and does not throw when destroyed before the import resolves', async () => {
+    const destroyed = mount();
+    const control = mount();
+    destroyed.card.destroy();
+    await vi.waitFor(() => expect(control.el.all().some((n) => n.tag === 'p')).toBe(true));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(destroyed.el.all().some((n) => n.tag === 'p')).toBe(false);
   });
 
   it('has no buttons', () => {
