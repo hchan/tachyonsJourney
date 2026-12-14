@@ -78,6 +78,18 @@ A diff touching any of these gets the full gate before merge:
 
 None of these is built; do not add machinery before its trigger fires.
 
+## Script reference (tools/ci, selected)
+
+| Script | Command | Purpose | Test |
+|---|---|---|---|
+| `gate-remote.ts` | `corepack pnpm gate:remote [--pc\|--local\|--auto] [--setup-node] [--dry-run]` | Runs the gate on the PC or locally. `--auto` (default) picks the PC when the 1-minute load is above 20 and falls back to local when the PC is unreachable, busy or in quiet hours. Exits with the gate's code; 2 is usage; output is redacted | `gate-remote.test.ts` |
+| `no-network.ts` | `corepack pnpm scan` (first step), or `node tools/ci/no-network.ts [rootDir]` | Fails on network API names and external URLs in `src/` and `index.html`, and on external URLs in `dist/`. Exit 0 clean, 1 findings | `no-network.test.ts` |
+| `glb-fixtures.ts` | none (imported by tests) | Builds small GLB files in memory for tests; nothing is written to disk | none of its own; used by `glb-budget.test.ts`, `asset-manifest.test.ts`, `art-import.test.ts` |
+| `glb-read.ts` | none (imported by `glb-budget.ts`, `asset-manifest.ts`) | Minimal Node GLB reader: parses the container and counts triangles | none of its own; covered by `glb-budget.test.ts`, `asset-manifest.test.ts` |
+| `ticketfiles.ts` | none (imported by the ticket scripts) | Parses ticket front matter (`files`, `depends`, `priority`, body) and sets a field such as `status` | `ticketfiles.test.ts` |
+| `release-todo.ts` | `node tools/ci/release-todo.ts [distDir]` | Deploy check: the build folder must not contain the text `TODO(owner)`. Exit 0 clean, 1 found, 2 folder missing | `release-todo.test.ts` |
+| `asset-manifest.ts` | `node tools/ci/asset-manifest.ts [--check] [publicDir]` | Writes `src/three/assets/modelManifest.ts` from the `.glb` files under `assets/models`; `--check` reports drift. Exit 0 ok, 1 drift or bad chapter id, 2 not a GLB | `asset-manifest.test.ts` |
+
 ## Related
 
 [BRANCHING.md](BRANCHING.md), [DISPATCH.md](DISPATCH.md), [DEFINITION-OF-DONE.md](DEFINITION-OF-DONE.md).
