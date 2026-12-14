@@ -30,6 +30,7 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [NO-GAME-OVER.md](NO-GAME-OVER.md)               | The no-game-over rules and the tests that guard them           | current                              | `src/game/noGameOver.test.ts` |
 | [UI-SCALE.md](UI-SCALE.md)                       | UI scale and the overlay root                                  | current                              | `src/core/uiScale.ts`         |
 | [PRIVACY.md](PRIVACY.md)                         | What the game stores and what it never sends                   | current                              | `public/privacy.html`         |
+| [KEYBOARD.md](KEYBOARD.md)                       | Every key on every screen and the held-key rule                | current                              | `src/game/minigames/heldKey.contract.test.ts` |
 | [LEARN.md](LEARN.md)                             | The Explore hub: calendar, discoveries and Word book           | current                              | `src/game/ui/ExplorePanel.ts` |
 | [FACT-BOOK.md](FACT-BOOK.md)                     | The Fact book and the tag quiz                                 | current                              | `src/core/factBook.ts`        |
 | [CHAPTER-FLOW.md](CHAPTER-FLOW.md)               | One chapter end to end: card, beats, facts, mini-game, saves   | current                              | `src/game/Director.ts`        |

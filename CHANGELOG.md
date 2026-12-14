@@ -702,3 +702,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Platformer's on-screen buttons now tell screen readers which keys do the same job (arrows or A/D to move, Space, Up or W to jump). (T-0996)
 - The accessibility and mini-game docs now list every scene that uses the win sparkle and state the held-key rule, and a test keeps the list complete. (T-0974)
 - The pause menu now shows "Your mission: ..." while a mini-game is running. (T-0990)
+- A new keyboard guide lists every key on every screen and the held-key rule. (T-0999)

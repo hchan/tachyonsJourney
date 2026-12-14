@@ -1,0 +1,54 @@
+# Keyboard
+
+Every key the game reads, screen by screen, as built. Source of truth: the scenes in `src/game/scenes`, the panels in `src/game/ui` and the mini-games in `src/game/minigames`. The held-key rule is tested by `src/game/minigames/heldKey.contract.test.ts`. Keys cannot be remapped.
+
+## The held-key rule
+
+- Confirm, fire and answer keys act once per press. A held key sends auto-repeat keydowns (`event.repeat` is true); the game ignores them. This covers Enter, Space, the launch keys, the number picks and the arrow keys that answer a question.
+- Movement, steering and step keys may keep acting while held (walking, steering, jumping, a strength step). Each is listed below as "holds".
+- On a focused button, an auto-repeating Enter or Space is cancelled (`preventDefault`) so the button does not click twice.
+
+## Everywhere
+
+| Key         | Where                                                                                                                                                                | What it does                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Tab         | Every panel and dialog                                                                                                                                               | Moves focus; focus stays inside the open panel   |
+| Shift+Tab   | Every panel and dialog                                                                                                                                               | Moves focus backwards, wrapping inside the panel |
+| Enter/Space | A focused button                                                                                                                                                     | Clicks it (the browser's own behaviour)          |
+| Escape      | Chapter Select, Cosmic Calendar, Credits, Fact Book, Word Book, Discoveries, Friends, Explore, Tag Quiz, Recap Quiz, Bonus Games, Feedback, Settings, Confirm dialog | Closes the panel or dialog                       |
+| Escape or P | Pause menu button is shown, nothing typed in a text field                                                                                                            | Opens the pause menu                             |
+| Escape      | Pause menu open, focus inside it                                                                                                                                     | Closes the pause menu                            |
+
+## Story screens
+
+| Screen               | Keys                                                            | What they do                                                        |
+| -------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Chapter opening card | Enter, Space                                                    | Finish the card; Tab keeps focus on its one button                  |
+| Dialogue box         | Enter, Space                                                    | Advance the line; ignores auto-repeat                               |
+| Ending choice        | Enter, Space                                                    | Pick the focused answer; auto-repeat is cancelled                   |
+| Result screen        | Enter, Space                                                    | Continue (unless the Continue button has focus, then its own click) |
+| Settings             | ArrowRight, ArrowUp / ArrowLeft, ArrowDown on the volume slider | Volume up or down by 5                                              |
+
+## Mini-games
+
+Mini-game ids map to scenes in `src/game/scenes/minigameMap.ts`. Chapters without an entry use the placeholder scene (no keys beyond the buttons).
+
+| Scene (ids)                             | Keys                                                          | What they do                                                                                |
+| --------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Spin pair (`ch01.spin`)                 | ArrowUp, ArrowDown, ArrowLeft, ArrowRight                     | Answer with that spin; once per press                                                       |
+| Dodge (`ch01.game`, `ch11.game`)        | Arrow keys                                                    | Steer; holds                                                                                |
+| Fusion (`ch02.game`)                    | H, L                                                          | Tap Harry, tap Helen; once per press                                                        |
+| Star kitchen (`ch02.kitchen`)           | Arrow keys; Enter or Space; Escape                            | Move between tiles; pick on a focused tile (once per press); Escape puts a picked tile back |
+| Platformer (`ch03.game`, `ch08.game`)   | Left or A; Right or D; Space, Up or W                         | Walk left; walk right (hold); jump (a held jump key may jump again)                         |
+| Colour pick (`ch04.game`)               | Enter, Space on a focused button                              | Choose that colour; auto-repeat cancelled                                                   |
+| Star barcode (`ch04.barcode`)           | 1, 2, 3, 4; Enter                                             | Toggle an element; check the answer; both once per press                                    |
+| Zone band, hold mode (`ch05.game`)      | Left, Right arrows; Enter or Space on a focused steer button  | Steer while held                                                                            |
+| Zone band, push mode (`ch07.game`)      | Left or Down; Right or Up; Enter or Space                     | Strength down; strength up (holds); fire (once per press)                                   |
+| Timing ring (`ch06.game`)               | Space                                                         | Tap the ring; once per press                                                                |
+| Ratio mixer (`ch09.game`)               | M, N; E, R; Enter                                             | Matter up, down; energy up, down; mix (once per press)                                      |
+| Redshift (`ch10.game`, `ch10.redshift`) | ArrowLeft, ArrowRight; Enter                                  | Move the selected card; check (once per press)                                              |
+| Fossil layers (`ch08.fossils`)          | ArrowUp or ArrowLeft; ArrowDown or ArrowRight; Enter or Space | Move focus back or forward; pick on the focused button (once per press)                     |
+| String path (`ch12.game`)               | ArrowUp, ArrowDown; Space or Enter; S                         | Bend the string (holds); tug (once per press); skip the opening                             |
+
+In the string path, Space, Enter and S are ignored when focus is on a button or text field, so they do not double a click.
+In the ratio mixer, redshift and star barcode games, Enter is ignored when a game button has focus, so the button's own click is the only action.
