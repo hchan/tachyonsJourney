@@ -727,3 +727,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Drop T-0668, superseded by T-1022 (T-1023)
 - Added a test that the star barcode game keeps its keyboard shortcut labels in round 2. (T-1024)
 - Added a ColourPick test that a scene restart clears the free wrong picks. (T-1025)
+- The timing-ring test now spots the free warm-up tap from the cue it emits, not a private field. (T-1027)
