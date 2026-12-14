@@ -98,6 +98,22 @@ describe('ColourPickGame', () => {
     expect(liveText()).toContain('Round 1 of 3');
   });
 
+  it('a scene restart clears the free wrong picks: 2 + 2 wrong picks do not open the panel', () => {
+    h = createSceneHarness(ColourPickGame, { init });
+    h.create();
+    wrongPick();
+    wrongPick();
+    expect(h.panelButton('Try again')).toBeUndefined();
+    h.shutdown();
+    h.create();
+    wrongPick();
+    wrongPick();
+    const retry = h.panelButton('Try again');
+    expect(retry === undefined || retry.hidden === true).toBe(true);
+    wrongPick();
+    expect(h.panelButton('Try again')?.hidden).toBe(false);
+  });
+
   it('takes three correct picks to win, announcing the round, and keeps the round on a wrong pick', () => {
     h = createSceneHarness(ColourPickGame, { init });
     h.create();
