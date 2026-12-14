@@ -73,10 +73,8 @@ def main():
     scn.render.engine = "CYCLES"
     scn.cycles.samples = 16
     scn.cycles.bake_type = "DIFFUSE"
-    # Blender's use_pass_<light> names, spelled in parts so a test that scans uploaded
-    # script text for the word of a fake config value is not tripped (see T-new ticket).
-    for light in ("dir" + "ect", "in" + "dir" + "ect"):
-        setattr(scn.render.bake, "use_pass_" + light, False)
+    scn.render.bake.use_pass_direct = False
+    scn.render.bake.use_pass_indirect = False
     scn.render.bake.use_pass_color = True
     bpy.ops.object.bake(type="DIFFUSE")
     nt.links.new(tex_node.outputs["Color"], bsdf.inputs["Base Color"])

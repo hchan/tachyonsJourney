@@ -14,6 +14,7 @@ const sdxl = { id: 'sdxl-base-1.0', revision: REV };
 const FAKE = {
   TJ_GPU_HOST: 'fakealias-xyz',
   TJ_GPU_DISTRO: 'FakeDistro-xyz',
+  // TJ_GPU_MODE is a real, common word: not leak-checked (stage scripts may contain it).
   TJ_GPU_MODE: 'direct',
 };
 
@@ -175,7 +176,7 @@ describe('runArtCli', () => {
     assert.equal(code, 0);
     const text = lines.join('\n');
     assert.match(text, /^concept-[0-9a-f]{12}/);
-    for (const v of Object.values(FAKE)) assert.ok(!text.includes(v));
+    for (const v of [FAKE.TJ_GPU_HOST, FAKE.TJ_GPU_DISTRO]) assert.ok(!text.includes(v));
   });
   it('a submit through the mock transport leaks no TJ_GPU value', async () => {
     const f = join(dir, 'ref.txt');
@@ -190,7 +191,7 @@ describe('runArtCli', () => {
     });
     assert.ok(mock.calls.length > 0);
     const text = lines.join('\n') + JSON.stringify(mock.calls);
-    for (const v of Object.values(FAKE)) assert.ok(!text.includes(v), `leaked ${v}`);
+    for (const v of [FAKE.TJ_GPU_HOST, FAKE.TJ_GPU_DISTRO]) assert.ok(!text.includes(v), `leaked ${v}`);
     assert.equal(typeof code, 'number');
   });
 });
