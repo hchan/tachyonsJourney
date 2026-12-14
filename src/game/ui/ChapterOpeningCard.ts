@@ -10,6 +10,8 @@ export const OPENING_TEXT = {
 } as const;
 
 const FADE_MS = 600;
+/** Any dialog other than this card (pause, settings, fact book, confirm) marks itself aria-modal. */
+const OTHER_MODAL = '[aria-modal="true"]:not(.chapter-opening)';
 
 /** DOM card shown before a chapter's first story step. Fades in (not with reduced motion); Continue, Enter or Space. */
 export class ChapterOpeningCard {
@@ -19,6 +21,13 @@ export class ChapterOpeningCard {
   private done = false;
   private raf?: number;
   private readonly onKey = (ev: KeyboardEvent): void => {
+    // Act only while focus is on the page body or inside the card, not in another dialog.
+    const active = document.activeElement;
+    if (active && active !== document.body && !this.element.contains(active)) return;
+    // Focus on body (a click on the canvas or a dialog's padding) gives no licence to act over another modal.
+    if (!active || active === document.body) {
+      if (document.querySelector(OTHER_MODAL)) return;
+    }
     if (ev.key === 'Tab') {
       // One focusable control: keep focus on it (Tab and Shift+Tab).
       ev.preventDefault();
@@ -66,7 +75,7 @@ export class ChapterOpeningCard {
     button.style.fontSize = uiFont(1.0625);
     button.addEventListener('click', () => this.finish());
     el.append(button);
-    el.addEventListener('keydown', this.onKey);
+    document.addEventListener('keydown', this.onKey);
 
     if (!opts.reducedMotion) {
       el.style.opacity = '0';
@@ -113,7 +122,7 @@ export class ChapterOpeningCard {
     this.done = true;
     if (this.raf !== undefined) document.defaultView?.cancelAnimationFrame(this.raf);
     this.raf = undefined;
-    this.element.removeEventListener('keydown', this.onKey);
+    document.removeEventListener('keydown', this.onKey);
     this.calendarEl = undefined;
     this.button.remove();
     this.element.remove();

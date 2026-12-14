@@ -735,3 +735,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA runbook now lists every tools/qa module and suite with what it does and which test covers it. (T-1036)
 - The QA play bot now has its own doc with a row per mini-game screen, and TESTING.md no longer says redshift has no bot. (T-1034)
 - Pressing Escape in the pause menu still closes it after you click its heading or padding, and Tab stays inside it. (T-1029)
+- The chapter opening card now keeps Enter, Space and the Tab trap after a click on the canvas, and ignores keys while another dialog has focus. (T-1030)

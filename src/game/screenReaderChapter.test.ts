@@ -33,12 +33,25 @@ class KNode extends FakeNode {
     super(tag, doc);
     this.ownerDocument = doc;
   }
+  contains(n: FakeNode | undefined): boolean {
+    return n !== undefined && this.all().includes(n);
+  }
   removeEventListener(type: string, fn: unknown): void {
     this.listeners[type] = (this.listeners[type] ?? []).filter((f) => f !== fn);
   }
 }
 
 class KDoc extends FakeDocument {
+  listeners: Record<string, ((e: unknown) => void)[]> = {};
+  querySelector(): null {
+    return null;
+  }
+  addEventListener(type: string, fn: (e: unknown) => void): void {
+    (this.listeners[type] ??= []).push(fn);
+  }
+  removeEventListener(type: string, fn: (e: unknown) => void): void {
+    this.listeners[type] = (this.listeners[type] ?? []).filter((f) => f !== fn);
+  }
   override createElement(tag: string): KNode {
     return new KNode(tag, this);
   }
@@ -82,6 +95,7 @@ function pressEnter(): void {
   for (let n: FakeNode | undefined = target; n; n = n.parent) {
     for (const fn of [...(n.listeners['keydown'] ?? [])]) fn(e);
   }
+  for (const fn of [...(doc.listeners['keydown'] ?? [])]) fn(e);
   keyboardEmitter.emit('keydown-ENTER');
   if (!e.defaultPrevented && target.tag === 'button' && !target.disabled) {
     for (const fn of [...(target.listeners['click'] ?? [])]) fn();
