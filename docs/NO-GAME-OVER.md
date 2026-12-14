@@ -28,7 +28,11 @@ A mini-game calls `missed()` on `MiniGameScene` when the child misses. It record
 | 2 or more | The same, plus "Skip for now" |
 | Finished (won or skipped) | Nothing |
 
-"Try again" resets the attempt and hides the panel (`retry()` calls `update(0, false)`); the fail count in `MiniGameFlow` is kept, so the next miss shows the panel again, with Skip once there have been two. "Skip for now" reports `skipped`. Misses go through `missed()` in the Fusion, Ratio, Platformer, Timing, Dodge, Zone and ColourPick games. The string game (`StringGame`) and the placeholder (`PlaceholderMiniGame`) never miss: the placeholder reports skipped on Continue (chapter 10 has the Redshift Ruler; the placeholder is only a fallback).
+"Try again" resets the attempt and hides the panel (`retry()` calls `update(0, false)`); the fail count in `MiniGameFlow` is kept, so the next miss shows the panel again, with Skip once there have been two. "Skip for now" reports `skipped`. Misses go through `missed()` in the Fusion, Ratio, Platformer, Timing, Dodge, Zone, ColourPick, Redshift, Kitchen, Barcode, Fossils and Spin games (Spin only on its second miss). The string game (`StringGame`) and the placeholder (`PlaceholderMiniGame`) never miss: the placeholder reports skipped on Continue (chapter 10 has the Redshift Ruler; the placeholder is only a fallback).
+
+### Free first miss
+
+Some games forgive the first miss in each attempt: it shows a hint and does not call `missed()` (no fail cue, no panel, nothing reported); the second miss does. The free miss comes back after Try again and after a restart of the scene. `src/game/minigames/freeFirstMiss.contract.test.ts` drives it, and every mini-game scene class must be listed there as either free or exempt with a reason. The per-game lines are in [MINIGAMES.md](MINIGAMES.md#free-first-miss).
 
 Notes:
 - The text scan ignores the phrase "no game over" so comments that state the rule are allowed.

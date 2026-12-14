@@ -107,6 +107,24 @@ Read the starlight barcode. Phaser draws the star's dark lines in black and whit
 
 Put the fossils in the right rock layers, oldest at the bottom. Fossil cards and layer buttons are DOM (`aria-label` "Fossil: name" and "Layer N of M"); each card shows its name, so the picture is a bonus. Pick a card, then its layer. Pointer or touch: click or tap. Keyboard: arrow keys move the focus, `Enter` chooses. Filling every layer judges the stack: a wrong stack gives a kind hint through `missed()`; a right one digs the layers open one by one, shows each age, then calls `win()`. Reduced motion: the dig is shown at once.
 
+## Free first miss
+
+In a game with a free first miss, the first miss in an attempt only shows a hint: it does not call `missed()` (no fail cue, no panel, nothing reported). The second miss does. The free miss is back after Try again and after a shutdown-then-create restart. `freeFirstMiss.contract.test.ts` enforces it; every scene class in `MINIGAME_SCENES` is listed there as free (driven by a test) or exempt (with a reason). One line per scene key:
+
+- `minigame-fusion` (Fusion): free. A launch that does not fuse is hint only.
+- `minigame-platformer` (Platformer): free. The first fall of each pair is free; every second fall calls `missed()`.
+- `minigame-timing` (Timing): free. A first mistimed tap is hint only.
+- `minigame-kitchen` (StarKitchen): free. A first pair that does not fit is hint only.
+- `minigame-ratio` (Ratio): free. A first wrong mix is hint only; the mix stays.
+- `minigame-redshift` (Redshift Ruler): free. A first wrong order is hint only; the order stays.
+- `minigame-fossils` (FossilLayers): free. A first wrong stack is hint only; the stack stays.
+- `minigame-dodge` (Dodge): none. `missed()` fires when the status turns tired.
+- `minigame-string` (String): none. It never calls `missed()`.
+- `minigame-zone` (Zone): none. A failed status goes straight to `missed()`.
+- `minigame-barcode` (StarBarcode): none. A wrong barcode goes straight to `missed()`.
+- `minigame-colourpick` (ColourPick): none by this rule. It gives two free wrong picks per round (a counter, not a flag); the third opens the panel.
+- `minigame-spin` (SpinPair): none by this rule. Its free replay is a core-state result (`answerSpin` "replay"), not a scene flag.
+
 ## Tests
 
 - `allGames.contract.test.ts` runs every mapped scene, with and without reduced motion, through the contract: two misses show Skip, Skip reports `skipped` with `failedAttempts` 2, and shutdown leaves no key, pointer, window, scene-event or DOM leftovers. It also checks that the checker itself catches a deliberately broken scene.
