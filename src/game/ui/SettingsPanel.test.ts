@@ -168,12 +168,15 @@ describe('openSettingsPanel', () => {
     const box = calm.byLabel('Less motion');
     expect(box.checked).toBe(true);
     expect(box.disabled).toBe(true);
-    const note = calm.root.all().find((e) => e.own === 'Your device already asks for less motion.');
+    const note = calm.root.all().find((e) => e.own === 'Your device asks for less motion, so this is on and locked.');
     expect(note?.hidden).toBe(false);
+    expect(note?.attrs.id).toBe('settings-less-motion-note');
+    expect(box.attrs['aria-describedby']).toBe(note?.attrs.id);
     const plain = setup();
     expect(plain.byLabel('Less motion').disabled).toBe(false);
-    const hidden = plain.root.all().find((e) => e.own === 'Your device already asks for less motion.');
+    const hidden = plain.root.all().find((e) => e.own === 'Your device asks for less motion, so this is on and locked.');
     expect(hidden?.hidden).toBe(true);
+    expect(plain.byLabel('Less motion').attrs['aria-describedby']).toBeUndefined();
   });
 
   it('Sound, Sound effects and Volume emit their own patches', () => {

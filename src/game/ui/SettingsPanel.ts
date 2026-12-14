@@ -6,7 +6,7 @@ import type { Settings, TextSize } from '../../story/types';
 export const SETTINGS_TEXT = {
   title: 'Settings',
   lessMotion: 'Less motion',
-  osReduced: 'Your device already asks for less motion.',
+  osReduced: 'Your device asks for less motion, so this is on and locked.',
   textSize: 'Text size',
   sound: 'Sound',
   music: 'Music',
@@ -122,7 +122,9 @@ export function openSettingsPanel(
   const less = checkbox(SETTINGS_TEXT.lessMotion, (v) => opts.onChange({ reducedMotion: v }));
   const note = doc.createElement('p');
   note.textContent = SETTINGS_TEXT.osReduced;
+  note.setAttribute('id', 'settings-less-motion-note');
   note.hidden = !opts.osPrefersReduced;
+  if (opts.osPrefersReduced) less.box.setAttribute('aria-describedby', 'settings-less-motion-note');
   root.appendChild(note);
 
   const group = doc.createElement('fieldset');
