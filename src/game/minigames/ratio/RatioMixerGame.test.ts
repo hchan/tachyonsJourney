@@ -42,9 +42,9 @@ function tapWrong(): void {
 }
 /** Spends the free first miss if needed, then misses for real (the mix is kept: 1 : 1). */
 function wrongMix(): void {
-  const free = !(h.scene as unknown as { freeTryUsed: boolean }).freeTryUsed;
   tapWrong();
-  if (free) h.scene.input.keyboard?.emit('keydown-ENTER');
+  // A free miss shows no panel; mix again so the miss counts and the panel opens.
+  if (h.panelButton('Try again')?.hidden !== false) h.scene.input.keyboard?.emit('keydown-ENTER');
 }
 
 describe('RatioMixerGame held keys', () => {
