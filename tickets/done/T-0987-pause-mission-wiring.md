@@ -4,7 +4,7 @@ title: Wire the pause menu's current mission
 kind: feature
 chapter: none
 parent: T-0982
-status: draft
+status: dropped
 priority: normal
 size: S
 model: sonnet
@@ -16,3 +16,6 @@ files: [src/game/shell.ts, src/game/shell.test.ts, src/game/Director.ts]
 ## Acceptance
 - [ ] Test (fails first): in a mini-game the pause dialog shows "Your mission: ..."; on a story beat it shows nothing.
 - [ ] `corepack pnpm gate` exits 0.
+
+## Notes
+Already done by T-0990.
