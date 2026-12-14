@@ -4,7 +4,7 @@ title: Star barcode: a held Enter on a focused element button toggles once
 kind: bug
 chapter: none
 parent: none
-status: draft
+status: dropped
 priority: normal
 size: S
 model: sonnet
@@ -16,3 +16,6 @@ T-0953 guarded the number keys and a bare Enter, but the element buttons (makeBu
 ## Acceptance
 - [ ] Test (fail first): Enter plus 5 repeats on a focused element button leaves it toggled once.
 - [ ] `corepack pnpm gate` exits 0.
+
+## Notes
+Already done by T-0991.

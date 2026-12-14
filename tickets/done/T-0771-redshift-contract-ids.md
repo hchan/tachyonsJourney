@@ -2,7 +2,7 @@
 id: T-0771
 title: Wire redshift into MINIGAME_SCENES and make its contract cases plain literals
 kind: task
-status: draft
+status: dropped
 chapter: none
 parent: none
 priority: normal
@@ -20,3 +20,6 @@ T-0763 added redshift cases to the a11y and reduced-motion suites with `miniGame
 
 - [ ] Both suites use the literal id; `contractIds.test.ts` passes.
 - [ ] `corepack pnpm gate` exits 0.
+
+## Notes
+Already done by T-0814.
