@@ -111,6 +111,17 @@ describe('land', () => {
     for (const n of [1, 2, 3]) assert.match(r.out, new RegExp(`T-000${n} merged`));
   });
 
+  it('landing moves each finished ticket into tickets/done/', () => {
+    const d = fresh({});
+    const r = land(d, 't1', 't2');
+    assert.equal(r.code, 0, `${r.out}${r.err}`);
+    for (const f of ['T-0001-one.md', 'T-0002-two.md']) {
+      assert.equal(existsSync(join(d, 'tickets', f)), false, f);
+      assert.match(readFileSync(join(d, 'tickets/done', f), 'utf8'), /^status: done$/m);
+    }
+    assert.equal(existsSync(join(d, 'tickets/T-0003-three.md')), true);
+  });
+
   it('a batch of 3 where #2 breaks the check reverts only #2 and ends green', () => {
     const d = fresh({ 2: { 'bad.txt': 'boom\n' } });
     const r = land(d, 't1', 't2', 't3');

@@ -9,7 +9,7 @@ Merge first, gate afterwards, for velocity. A red local `master` is cheap becaus
 ## Flow
 
 1. The builder commits in its worktree and runs the cheap check: `corepack pnpm check:post-merge`. If the diff touches a risky path it runs the full gate, `corepack pnpm gate`, instead.
-2. Main-session lands with `corepack pnpm ci:land <slug>...`, which runs the merge script (`corepack pnpm ci:merge <branch> --ticket T-NNNN`): lock, `--no-ff` merge, conflict-marker scan, refuse a diff that deletes tests, post-merge check.
+2. Main-session lands with `corepack pnpm ci:land <slug>...`, which runs the merge script (`corepack pnpm ci:merge <branch> --ticket T-NNNN`): lock, `--no-ff` merge, conflict-marker scan, refuse a diff that deletes tests, post-merge check. In the merge commit the ticket is set to `done` and moved to `tickets/done/`.
 3. Result:
    - New red: the merge is reverted with `git revert -m 1` (no reset, no history rewrite); the ticket returns to its builder.
    - Red that was already there: the merge stays and merging FREEZES, except `fix-red` merges.

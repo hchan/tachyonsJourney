@@ -53,6 +53,20 @@ describe('docs-planned', () => {
     assert.equal(statuses.get('T-0118'), 'ready');
   });
 
+  it('ticketStatuses reads tickets/done/ as well', () => {
+    const root = mkdtempSync(join(base, 'docs-planned-done-'));
+    try {
+      mkdirSync(join(root, 'tickets', 'done'), { recursive: true });
+      writeFileSync(join(root, 'tickets', 'T-0002-b.md'), '---\nid: T-0002\nstatus: ready\n---\n');
+      writeFileSync(join(root, 'tickets', 'done', 'T-0001-a.md'), '---\nid: T-0001\nstatus: done\n---\n');
+      const m = ticketStatuses(join(root, 'tickets'));
+      assert.equal(m.get('T-0001'), 'done');
+      assert.equal(m.get('T-0002'), 'ready');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('a missing docs/ or tickets/ folder is nothing stale', () => {
     const empty = mkdtempSync(join(base, 'docs-planned-empty-'));
     try {

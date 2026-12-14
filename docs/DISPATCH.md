@@ -40,7 +40,7 @@ Risky means: `src/core/save`, story types, the Director, settings, or more than 
     Rules: no push/tag/merge; no git stash; one local commit "T-NNNN: <summary>" with a Changelog: line, made last after the gate; scratch in ~/.scratch/; no dependency changes
     Report: exactly 6 lines (see "Builder report")
 
-The builder never edits ticket status or CHANGELOG and never merges master into its branch; landing does that. Anything needed outside the ticket's files: is a stop-and-report, not a wider scope. Follow-ups go in `tickets/T-new-<slug>.md` and are renumbered at landing.
+The builder never edits ticket status or CHANGELOG and never merges master into its branch; landing does that. Anything needed outside the ticket's files: is a stop-and-report, not a wider scope. Open tickets live in `tickets/` and finished ones in `tickets/done/`. Follow-ups go in `tickets/T-new-<slug>.md` and are renumbered at landing.
 
 ## Builder report
 
