@@ -709,3 +709,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Fusion Launch Harry and Launch Helen buttons now tell screen readers their keys, H and L. (T-1004)
 - The String game's Skip button now announces its S key shortcut to screen readers. (T-1005)
 - In gentle mode the Tachyon timing window now never shrinks below 300 ms; normal stays at 120 ms. (T-0998)
+- Added a contract test that every mini-game button bound to a key names it in aria-keyshortcuts, kept after restart. (T-1006)
