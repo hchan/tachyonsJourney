@@ -151,7 +151,7 @@ including special relativity and E=mc2.
 He also thought the universe stayed the same size, so he added a mysterious push to his maths to keep it still.  
 *Mission*:  Add a Mysterious Force of Gravity and Mysterious Force of Expansion
 to the universe in Einstein's mind until he is content with this model  
-*Game*: Create a 5 : 14 ratio of Mysterious Force of Gravity to Mysterious Force of Expansion
+*Game*: Create a 2 : 5 ratio of Mysterious Force of Gravity to Mysterious Force of Expansion
 This would later be known as Dark Mater (about 27% of the Universe's mass and energy) 
 and Dark Energy (about 68%), with ordinary matter only about 5%  
 Later, telescopes showed that the universe is expanding!!
