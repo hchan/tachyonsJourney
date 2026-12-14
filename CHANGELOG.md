@@ -728,3 +728,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a test that the star barcode game keeps its keyboard shortcut labels in round 2. (T-1024)
 - Added a ColourPick test that a scene restart clears the free wrong picks. (T-1025)
 - The timing-ring test now spots the free warm-up tap from the cue it emits, not a private field. (T-1027)
+- The gentle timing-ring test now compares against the GENTLE_MIN_WINDOW_MS constant instead of a hard-coded 300. (T-1028)
