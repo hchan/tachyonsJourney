@@ -262,6 +262,17 @@ describe('StarBarcodeGame', () => {
     expect(winSparkle).toHaveBeenCalledTimes(1);
   });
 
+  it('round 2 keeps aria-keyshortcuts 1-4 on the elements and Enter on Check', () => {
+    start();
+    solve();
+    expect(roundLine()).toBe('Round 2 of 2: a busier star');
+    ELEMENT_IDS.forEach((e, i) =>
+      expect(elementButton(e)?.attrs['aria-keyshortcuts']).toBe(String(i + 1)),
+    );
+    const check = all().find((n) => n.tag === 'button' && n.textContent === 'Check');
+    expect(check?.attrs['aria-keyshortcuts']).toBe('Enter');
+  });
+
   it('a held Enter does not skip through round 1', () => {
     start();
     for (const e of priv().round.elements) emit(keyFor(e));
