@@ -79,6 +79,10 @@ async function setup(opts: { holdHost?: boolean } = {}) {
   vi.stubGlobal('document', {
     createElement: (t: string) => (t === 'canvas' ? { getContext: () => ({}) } : new FakeEl()),
     body: new FakeEl(),
+    activeElement: null,
+    querySelector: () => null,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
   });
   const gameEvents = new EventEmitter();
   const game = {

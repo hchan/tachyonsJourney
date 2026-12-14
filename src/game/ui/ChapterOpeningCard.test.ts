@@ -45,11 +45,30 @@ class FakeEl {
     if (this.parent) this.parent.kids = this.parent.kids.filter((k) => k !== this);
     this.parent = null;
   }
+  contains(n: FakeEl | null): boolean {
+    return n !== null && this.all().includes(n);
+  }
   all(): FakeEl[] {
     return [this, ...this.kids.flatMap((k) => k.all())];
   }
 }
 class FakeDoc {
+  listeners: Record<string, ((e: unknown) => void)[]> = {};
+  body = new FakeEl('body', this);
+  activeElement: FakeEl | null = this.body;
+  otherModal: FakeEl | null = null;
+  querySelector(sel: string): FakeEl | null {
+    return sel.includes('aria-modal') ? this.otherModal : null;
+  }
+  addEventListener(t: string, f: (e: unknown) => void): void {
+    (this.listeners[t] ??= []).push(f);
+  }
+  removeEventListener(t: string, f: (e: unknown) => void): void {
+    this.listeners[t] = (this.listeners[t] ?? []).filter((x) => x !== f);
+  }
+  fire(t: string, e: unknown = {}): void {
+    (this.listeners[t] ?? []).forEach((f) => f(e));
+  }
   frames: (() => void)[] = [];
   defaultView = {
     requestAnimationFrame: (f: () => void) => this.frames.push(f),
@@ -112,10 +131,10 @@ describe('ChapterOpeningCard', () => {
 
   it('continues once on click, Enter or Space, and ignores other keys', () => {
     const a = mount();
-    a.el.fire('keydown', { key: 'a', preventDefault: vi.fn() });
+    a.doc.fire('keydown', { key: 'a', preventDefault: vi.fn() });
     expect(a.onContinue).not.toHaveBeenCalled();
-    a.el.fire('keydown', { key: 'Enter', preventDefault: vi.fn() });
-    a.el.fire('keydown', { key: ' ', preventDefault: vi.fn() });
+    a.doc.fire('keydown', { key: 'Enter', preventDefault: vi.fn() });
+    a.doc.fire('keydown', { key: ' ', preventDefault: vi.fn() });
     expect(a.onContinue).toHaveBeenCalledOnce();
     const b = mount();
     b.el
@@ -124,21 +143,52 @@ describe('ChapterOpeningCard', () => {
       .fire('click');
     expect(b.onContinue).toHaveBeenCalledOnce();
     const c = mount();
-    c.el.fire('keydown', { key: ' ', preventDefault: vi.fn() });
+    c.doc.fire('keydown', { key: ' ', preventDefault: vi.fn() });
     expect(c.onContinue).toHaveBeenCalledOnce();
   });
 
   it('keeps Tab and Shift+Tab focus on the Continue button', () => {
-    const { el, onContinue } = mount();
+    const { doc, el, onContinue } = mount();
     const button = el.all().find((n) => n.tag === 'button')!;
     for (const shiftKey of [false, true]) {
       button.focused = false;
       const preventDefault = vi.fn();
-      el.fire('keydown', { key: 'Tab', shiftKey, preventDefault });
+      doc.fire('keydown', { key: 'Tab', shiftKey, preventDefault });
       expect(preventDefault).toHaveBeenCalledOnce();
       expect(button.focused).toBe(true);
     }
     expect(onContinue).not.toHaveBeenCalled();
+  });
+
+  it('continues on Enter with focus on body, and ignores keys while focus is in another dialog', () => {
+    const a = mount();
+    a.doc.activeElement = a.doc.body;
+    a.doc.fire('keydown', { key: 'Enter', preventDefault: vi.fn() });
+    expect(a.onContinue).toHaveBeenCalledOnce();
+    const b = mount();
+    const other = b.doc.createElement('section');
+    b.doc.activeElement = other;
+    const preventDefault = vi.fn();
+    b.doc.fire('keydown', { key: 'Enter', preventDefault });
+    b.doc.fire('keydown', { key: 'Tab', preventDefault });
+    expect(b.onContinue).not.toHaveBeenCalled();
+    expect(preventDefault).not.toHaveBeenCalled();
+    b.doc.activeElement = b.el.kids[0]!;
+    b.doc.fire('keydown', { key: ' ', preventDefault: vi.fn() });
+    expect(b.onContinue).toHaveBeenCalledOnce();
+  });
+
+  it('ignores Enter, Space and Tab with focus on body while another modal is open', () => {
+    const a = mount();
+    a.doc.otherModal = a.doc.createElement('section');
+    a.doc.activeElement = a.doc.body;
+    const preventDefault = vi.fn();
+    for (const key of ['Enter', ' ', 'Tab']) a.doc.fire('keydown', { key, preventDefault });
+    expect(a.onContinue).not.toHaveBeenCalled();
+    expect(preventDefault).not.toHaveBeenCalled();
+    a.doc.otherModal = null;
+    a.doc.fire('keydown', { key: 'Enter', preventDefault });
+    expect(a.onContinue).toHaveBeenCalledOnce();
   });
 
   it('fades in only without reduced motion', () => {
@@ -152,12 +202,12 @@ describe('ChapterOpeningCard', () => {
   });
 
   it('removes itself, drops its listener and can be destroyed twice', () => {
-    const { parent, card, el, onContinue } = mount(opening, false);
+    const { doc, parent, card, onContinue } = mount(opening, false);
     card.destroy();
     expect(parent.kids).toHaveLength(0);
-    expect(el.listeners['keydown']).toHaveLength(0);
+    expect(doc.listeners['keydown']).toHaveLength(0);
     expect(() => card.destroy()).not.toThrow();
-    el.fire('keydown', { key: 'Enter', preventDefault: vi.fn() });
+    doc.fire('keydown', { key: 'Enter', preventDefault: vi.fn() });
     expect(onContinue).not.toHaveBeenCalled();
   });
 });
