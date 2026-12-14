@@ -4,7 +4,7 @@ title: Contract test: move FossilLayersGame to the free-first-miss list
 kind: test
 chapter: none
 parent: none
-status: draft
+status: dropped
 priority: low
 size: S
 model: sonnet
@@ -16,3 +16,6 @@ T-1003 gave Fossils a free first miss. Move FossilLayersGame from NO_FREE_FIRST_
 ## Acceptance
 - [ ] The contract test drives Fossils through free miss, counted miss, Retry and restart.
 - [ ] `corepack pnpm gate` exits 0.
+
+## Notes
+Landed as T-1012.
