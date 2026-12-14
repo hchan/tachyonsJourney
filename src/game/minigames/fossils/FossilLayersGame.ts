@@ -54,6 +54,8 @@ export class FossilLayersGame extends MiniGameScene {
   private stack: (FossilId | null)[] = [];
   private selected: FossilId | null = null;
   private awaitingRetry = false;
+  /** True once this attempt's free first miss has been spent (reset on retry and restart). */
+  private freeTryUsed = false;
   private digging = false;
   private dig = { k: 0 };
   private pending: Phaser.Time.TimerEvent[] = [];
@@ -74,6 +76,7 @@ export class FossilLayersGame extends MiniGameScene {
   protected build(): void {
     this.selected = null;
     this.awaitingRetry = false;
+    this.freeTryUsed = false;
     this.digging = false;
     this.dig = { k: 0 };
     this.pending = [];
@@ -100,6 +103,7 @@ export class FossilLayersGame extends MiniGameScene {
   protected resetAttempt(): void {
     this.clearPending();
     this.awaitingRetry = false;
+    this.freeTryUsed = false;
     this.digging = false;
     this.selected = null;
     this.dig.k = 0;
@@ -209,11 +213,17 @@ export class FossilLayersGame extends MiniGameScene {
       this.startDig();
       return;
     }
-    this.awaitingRetry = true;
     const n = misplaced.length;
-    this.say(
-      `Not quite. Lower rock layers are usually older, so ${n === 1 ? 'one fossil needs' : `${n} fossils need`} a new layer. Pick Try again, or ask for an easier one.`,
-    );
+    const hint = `Not quite. Lower rock layers are usually older, so ${n === 1 ? 'one fossil needs' : `${n} fossils need`} a new layer.`;
+    if (!this.freeTryUsed) {
+      // Free first miss: hint only; the stack stays (lift a fossil to change it), nothing is reported.
+      this.freeTryUsed = true;
+      this.say(hint);
+      this.focusFirstCard();
+      return;
+    }
+    this.awaitingRetry = true;
+    this.say(`${hint} Pick Try again, or ask for an easier one.`);
     this.missed();
   }
 
