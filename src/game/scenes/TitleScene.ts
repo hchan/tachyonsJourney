@@ -214,6 +214,12 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
   return dom;
 }
 
+/** Why the Title was started, so it can say so (set by the lazy scene fallback). */
+export type TitleNotice = 'ending-unavailable';
+
+/** Delay before the notice text is set, so a screen reader announces it after focus settles. */
+export const NOTICE_DELAY_MS = 150;
+
 export const TITLE_TEXTS = {
   newTitle: 'Start a new journey?',
   newBody: 'Your saved place will be replaced.',
@@ -227,6 +233,7 @@ export const TITLE_TEXTS = {
   creditsFailed: 'Could not open the Credits. Please try again.',
   bonusFailed: 'Could not start that game. Pick another one for now.',
   settingsFailed: 'Could not open Settings. Please try again.',
+  endingUnavailable: 'Your ending could not load just now. Press Continue to try again.',
   chaptersFailed: 'Could not open the chapter list. Please try again.',
 } as const;
 
@@ -700,15 +707,18 @@ export class TitleScene extends Phaser.Scene {
   /** Bumped in init and teardown so a backdrop mount that awaited across a restart bails. */
   private generation = 0;
   private reopen = false;
+  private notice: TitleNotice | undefined;
+  private noticeTimer?: Phaser.Time.TimerEvent;
   private reopenTimer?: Phaser.Time.TimerEvent;
 
   constructor() {
     super(SceneKey.Title);
   }
 
-  init(data?: TitleSceneData): void {
+  init(data?: TitleSceneData & { notice?: TitleNotice }): void {
     this.generation++;
     this.reopen = data?.reopen === 'explore';
+    this.notice = data?.notice;
   }
 
   create(): void {
@@ -733,6 +743,13 @@ export class TitleScene extends Phaser.Scene {
       this.refreshReducedMotion();
     });
     this.heading = this.controller.dom.heading;
+    if (this.notice === 'ending-unavailable') {
+      const status = this.controller.dom.status;
+      this.noticeTimer = this.time.delayedCall(NOTICE_DELAY_MS, () => {
+        status.textContent = TITLE_TEXTS.endingUnavailable;
+      });
+    }
+    this.notice = undefined;
 
     this.startPulse(reduced);
 
@@ -864,6 +881,8 @@ export class TitleScene extends Phaser.Scene {
     this.generation++;
     this.reopenTimer?.remove();
     this.reopenTimer = undefined;
+    this.noticeTimer?.remove();
+    this.noticeTimer = undefined;
     this.stopOsWatch?.();
     this.stopOsWatch = undefined;
     this.registryEvents()?.off(REDUCED_MOTION_CHANGE_EVENT, this.onRegistryReducedMotion, this);
@@ -876,6 +895,7 @@ export class TitleScene extends Phaser.Scene {
     this.pulse = undefined;
     this.stars?.destroy();
     this.stars = undefined;
+    if (this.controller) this.controller.dom.status.textContent = '';
     this.controller?.dispose();
     this.controller = undefined;
     this.heading = undefined;
