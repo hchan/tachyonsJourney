@@ -734,3 +734,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The optimistic CI doc now has a reference table for gate-remote, no-network, glb-fixtures, glb-read, ticketfiles, release-todo and asset-manifest. (T-1035)
 - The QA runbook now lists every tools/qa module and suite with what it does and which test covers it. (T-1036)
 - The QA play bot now has its own doc with a row per mini-game screen, and TESTING.md no longer says redshift has no bot. (T-1034)
+- Pressing Escape in the pause menu still closes it after you click its heading or padding, and Tab stays inside it. (T-1029)

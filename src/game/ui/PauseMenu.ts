@@ -94,8 +94,11 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
   let dialogCleanups: Array<() => void> = [];
 
   const inDialog = (): boolean => {
+    if (!dialog) return false;
     const a = doc.activeElement as Node | null;
-    return !!dialog && !!a && (a === dialog || dialog.contains(a));
+    // A click on the heading or padding drops focus to the body: still ours unless Settings etc. made us inert.
+    if (!a || a === (doc.body as Node | null)) return !inert && !confirm && !feedbackPanel;
+    return a === dialog || dialog.contains(a);
   };
 
   const openMenu = (): void => {
@@ -107,6 +110,7 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-labelledby', 'pause-title');
+    root.tabIndex = -1; // a click inside the dialog focuses it, not the body
     root.style.padding =
       'max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left))';
     // Huge text can outgrow a short frame: scroll inside the panel.
