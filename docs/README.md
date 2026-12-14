@@ -14,26 +14,26 @@ This index lists every doc in the repo with its status and source of truth; it i
 
 ## Product and story
 
-| Doc                                              | Purpose                                                        | Status                               | Source of truth               |
-| ------------------------------------------------ | -------------------------------------------------------------- | ------------------------------------ | ----------------------------- |
-| [GAME-DESIGN.md](GAME-DESIGN.md)                 | Mission, mini-game and progression design                      | draft, owner decisions open (T-0038) | `src/story`                   |
-| [story/VOICE.md](story/VOICE.md)                 | Narrator voice and tone rules                                  | draft, owner decisions open (T-0038) | Owner                         |
-| [story/CHAPTERS.md](story/CHAPTERS.md)           | Chapter list with stable ids                                   | current                              | `src/story/chapters/index.ts` |
-| [story/ENDINGS.md](story/ENDINGS.md)             | How the game and each chapter end                              | draft, owner decisions open (T-0038) | `src/story`                   |
-| [ENDINGS.md](ENDINGS.md)                         | Choose your ending: questions, endings, save v2, rewind        | current                              | `src/story/endingChoices.ts`  |
-| [story/CAST.md](story/CAST.md)                   | Characters and their roles                                     | current                              | `../README.md`                |
-| [SCIENCE-NOTES.md](SCIENCE-NOTES.md)             | Science claims with tier and row id                            | current                              | `src/story`                   |
-| [AUDIENCE.md](AUDIENCE.md)                       | Ages 9-13 reading level and safety                             | draft, owner decisions open (T-0038) | Owner                         |
-| [ACCESSIBILITY.md](ACCESSIBILITY.md)             | Reduced motion, DOM text, flash limits                         | draft, owner decisions open (T-0038) | `src/game`                    |
-| [GLOSSARY.md](GLOSSARY.md)                       | Project and science terms                                      | current                              | This repo                     |
-| [story/MINIGAME-PLAN.md](story/MINIGAME-PLAN.md) | Which scene plays each chapter's mini-game and the build order | current                              | `src/story/chapters/`         |
-| [NO-GAME-OVER.md](NO-GAME-OVER.md)               | The no-game-over rules and the tests that guard them           | current                              | `src/game/noGameOver.test.ts` |
-| [UI-SCALE.md](UI-SCALE.md)                       | UI scale and the overlay root                                  | current                              | `src/core/uiScale.ts`         |
-| [PRIVACY.md](PRIVACY.md)                         | What the game stores and what it never sends                   | current                              | `public/privacy.html`         |
+| Doc                                              | Purpose                                                        | Status                               | Source of truth                               |
+| ------------------------------------------------ | -------------------------------------------------------------- | ------------------------------------ | --------------------------------------------- |
+| [GAME-DESIGN.md](GAME-DESIGN.md)                 | Mission, mini-game and progression design                      | draft, owner decisions open (T-0038) | `src/story`                                   |
+| [story/VOICE.md](story/VOICE.md)                 | Narrator voice and tone rules                                  | draft, owner decisions open (T-0038) | Owner                                         |
+| [story/CHAPTERS.md](story/CHAPTERS.md)           | Chapter list with stable ids                                   | current                              | `src/story/chapters/index.ts`                 |
+| [story/ENDINGS.md](story/ENDINGS.md)             | How the game and each chapter end                              | draft, owner decisions open (T-0038) | `src/story`                                   |
+| [ENDINGS.md](ENDINGS.md)                         | Choose your ending: questions, endings, save v2, rewind        | current                              | `src/story/endingChoices.ts`                  |
+| [story/CAST.md](story/CAST.md)                   | Characters and their roles                                     | current                              | `../README.md`                                |
+| [SCIENCE-NOTES.md](SCIENCE-NOTES.md)             | Science claims with tier and row id                            | current                              | `src/story`                                   |
+| [AUDIENCE.md](AUDIENCE.md)                       | Ages 9-13 reading level and safety                             | draft, owner decisions open (T-0038) | Owner                                         |
+| [ACCESSIBILITY.md](ACCESSIBILITY.md)             | Reduced motion, DOM text, flash limits                         | draft, owner decisions open (T-0038) | `src/game`                                    |
+| [GLOSSARY.md](GLOSSARY.md)                       | Project and science terms                                      | current                              | This repo                                     |
+| [story/MINIGAME-PLAN.md](story/MINIGAME-PLAN.md) | Which scene plays each chapter's mini-game and the build order | current                              | `src/story/chapters/`                         |
+| [NO-GAME-OVER.md](NO-GAME-OVER.md)               | The no-game-over rules and the tests that guard them           | current                              | `src/game/noGameOver.test.ts`                 |
+| [UI-SCALE.md](UI-SCALE.md)                       | UI scale and the overlay root                                  | current                              | `src/core/uiScale.ts`                         |
+| [PRIVACY.md](PRIVACY.md)                         | What the game stores and what it never sends                   | current                              | `public/privacy.html`                         |
 | [KEYBOARD.md](KEYBOARD.md)                       | Every key on every screen and the held-key rule                | current                              | `src/game/minigames/heldKey.contract.test.ts` |
-| [LEARN.md](LEARN.md)                             | The Explore hub: calendar, discoveries and Word book           | current                              | `src/game/ui/ExplorePanel.ts` |
-| [FACT-BOOK.md](FACT-BOOK.md)                     | The Fact book and the tag quiz                                 | current                              | `src/core/factBook.ts`        |
-| [CHAPTER-FLOW.md](CHAPTER-FLOW.md)               | One chapter end to end: card, beats, facts, mini-game, saves   | current                              | `src/game/Director.ts`        |
+| [LEARN.md](LEARN.md)                             | The Explore hub: calendar, discoveries and Word book           | current                              | `src/game/ui/ExplorePanel.ts`                 |
+| [FACT-BOOK.md](FACT-BOOK.md)                     | The Fact book and the tag quiz                                 | current                              | `src/core/factBook.ts`                        |
+| [CHAPTER-FLOW.md](CHAPTER-FLOW.md)               | One chapter end to end: card, beats, facts, mini-game, saves   | current                              | `src/game/Director.ts`                        |
 
 ## Engineering
 
@@ -55,6 +55,7 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [REPO-MAP.md](REPO-MAP.md)                   | Where each top-level directory lives                                 | current | The tree                           |
 | [PLAYTEST.md](PLAYTEST.md)                   | QA suites, browser safety rules, device pass and kid playtest script | current | `tools/qa/run.ts`                  |
 | [qa/resolutions.md](qa/resolutions.md)       | Resolution QA matrix (T-0210)                                        | current | `tools/qa`                         |
+| [qa/PLAY-BOT.md](qa/PLAY-BOT.md)             | QA play bot: one row per mini-game screen, the 120 s stuck rule      | current | `tools/qa/suites/playthrough.ts`   |
 | [qa/gl-programs.md](qa/gl-programs.md)       | GL program count after title, story, title (T-0246)                  | current | `tools/qa/probes`                  |
 | [qa/gpu-lane-proof.md](qa/gpu-lane-proof.md) | GPU lane proof run 1: remote smoke failed, probe unanswered (T-0610) | current | `tools/qa`                         |
 | [qa/REMOTE-PROBE.md](qa/REMOTE-PROBE.md)     | Remote QA probe failure: symptom, evidence, cause, using --debug     | current | `tools/qa`                         |

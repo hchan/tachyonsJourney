@@ -59,11 +59,7 @@ A line containing the word `planned` is exempt from checks 2 to 4. A short list 
 
 ## QA play suite
 
-`node tools/qa/run.ts play` (`tools/qa/suites/playthrough.ts`) plays the whole game through the DOM and CDP. It reads the screen with `__qa.screen()` in `tools/qa/helpers.ts`, which returns one `kind`: `ending`, `title`, `choice`, `dialog`, `bigbang`, `facts`, `story`, `unknown`, and the mini-game kinds `mg-placeholder`, `mg-dodge`, `mg-fusion`, `mg-colourpick`, `mg-timing`, `mg-platformer`, `mg-string`, `mg-spin`, `mg-barcode`, `mg-fossil`, `mg-kitchen`, `mg-redshift`, `mg-ratio`, `mg-zone-hold` and `mg-zone-push`. The five newest (spin, barcode, fossil, kitchen, redshift) are found by the presence of their `data-*-ui` root, not by visibility, because the stage frame can measure 0x0 at first (T-0760, T-0809).
-
-Each mini-game is failed on purpose until Skip shows, then the bot takes Skip, so nobody has to win. The games with a bot (placeholder, colour pick, ratio, fusion, timing, both zone games, platformer, string) play a deliberately losing move, press Try again when it is offered, and click Skip (`Skip`, `Skip this game` or `Skip for now`) the moment it appears. The spin, barcode, fossil, kitchen and redshift games have no bot: the suite clicks Try again if shown (looked up unscoped, because the attempt panel sits beside the game root), otherwise the first enabled button in the game root, until Skip appears. If Skip is pressed and the game has not finished 5 s later, that is reported as a bug.
-
-A screen is stuck when its kind, line, chapter and step have not changed for 120 s (`stuckMs`); the suite takes a `stuck-<chapter>-<kind>` screenshot and reports a bug. `tools/qa/suites/playthrough.test.ts` and `tools/qa/helpers.test.ts` cover the fallback click and the classifier. The ch01 "stuck" in the spin game on an earlier remote run was the play bot's, not the probe's, and T-0760 and T-0809 fixed it. A remote re-run of `qa play --remote` after those fixes has not been confirmed.
+`node tools/qa/run.ts play` (`tools/qa/suites/playthrough.ts`) plays the whole game through the DOM and CDP: Title cycles, every chapter, each mini-game failed on purpose until Skip shows, and a stuck screen reported after 120 s. Which games have a bot (all but spin, barcode, fossil, kitchen and dodge), the click for each screen kind and the stuck rule are in [qa/PLAY-BOT.md](qa/PLAY-BOT.md).
 
 ## QA browser: the GPU PC or the laptop
 
