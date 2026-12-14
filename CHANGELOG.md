@@ -729,3 +729,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a ColourPick test that a scene restart clears the free wrong picks. (T-1025)
 - The timing-ring test now spots the free warm-up tap from the cue it emits, not a private field. (T-1027)
 - The gentle timing-ring test now compares against the GENTLE_MIN_WINDOW_MS constant instead of a hard-coded 300. (T-1028)
+- The ratio mixer test now decides free versus real misses from what a player sees (the miss panel), not a private field. (T-1026)
