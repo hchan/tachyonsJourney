@@ -85,20 +85,36 @@ function resolveChangelogConflict(): boolean {
 
 /** Edit the staged merge: ticket done, CHANGELOG line, T-new renumbering. Returns an error or undefined. */
 function landTicket(id: string, pre: string, branch: string): string | undefined {
-  const names = readdirSync('tickets');
-  const file = names.find((n) => n.startsWith(`${id}-`) && n.endsWith('.md'));
-  if (file === undefined) return `no tickets/${id}-*.md in the merge`;
-  const path = join('tickets', file);
-  const ticket = readFileSync(path, 'utf8');
-  writeFileSync(path, setStatus(ticket, 'done'));
-  git('add', path);
+  const find = (dir: string): string | undefined =>
+    existsSync(dir)
+      ? readdirSync(dir).find((n) => n.startsWith(`${id}-`) && n.endsWith('.md'))
+      : undefined;
+  const open = find('tickets');
+  const doneName = find(join('tickets', 'done'));
+  const file = doneName ?? open;
+  if (file === undefined) return `no tickets/${id}-*.md or tickets/done/${id}-*.md in the merge`;
+  const dest = join('tickets', 'done', file);
+  const src = join('tickets', file);
+  mkdirSync(join('tickets', 'done'), { recursive: true });
+  if (doneName === undefined) {
+    // A finished ticket lives in tickets/done/: move it in the same merge commit.
+    writeFileSync(src, setStatus(readFileSync(src, 'utf8'), 'done'));
+    git('add', src);
+    if (git('mv', src, dest).status !== 0) return `git mv ${src} ${dest} failed`;
+  } else {
+    // The done/ copy wins; a stale open copy (an older branch) is dropped.
+    if (open !== undefined) git('rm', '-q', '-f', join('tickets', open));
+    writeFileSync(dest, setStatus(readFileSync(dest, 'utf8'), 'done'));
+    git('add', dest);
+  }
+  const path = dest;
 
   const bodies = git('log', '--format=%B', `${pre}..${branch}`).out.split('\n');
   // A "none ..." value is not a changelog sentence: skip it, fall back to an older line, then the title.
   const given = bodies
     .map((l) => /^Changelog:\s*(.+)$/.exec(l)?.[1])
     .find((x) => x !== undefined && !/^none/i.test(x.trim()));
-  const what = (given ?? parseTicket(ticket).fields['title'] ?? id).trim();
+  const what = (given ?? parseTicket(readFileSync(path, 'utf8')).fields['title'] ?? id).trim();
   const line = what.includes(id) ? `- ${what}` : `- ${what} (${id})`;
   let log = existsSync('CHANGELOG.md') ? readFileSync('CHANGELOG.md', 'utf8') : '# Changelog\n';
   if (!log.includes(line)) log = `${log.endsWith('\n') ? log : `${log}\n`}${line}\n`;
@@ -111,7 +127,8 @@ function landTicket(id: string, pre: string, branch: string): string | undefined
     const ever = git('log', '--all', '--diff-filter=A', '--name-only', '--format=', '--', 'tickets/')
       .out.split('\n')
       .map((p) => p.slice(p.lastIndexOf('/') + 1));
-    const nid = nextId([...readdirSync('tickets'), ...ever]);
+    const doneNames = existsSync('tickets/done') ? readdirSync('tickets/done') : [];
+    const nid = nextId([...readdirSync('tickets'), ...doneNames, ...ever]);
     const r = renameNew(p.slice('tickets/'.length), readFileSync(p, 'utf8'), nid);
     git('rm', '-q', '-f', p);
     writeFileSync(join('tickets', r.fileName), r.text);

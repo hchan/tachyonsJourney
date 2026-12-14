@@ -49,12 +49,15 @@ export function ticketStatus(file: string): string {
   return /^status:\s*["']?([\w-]+)["']?\s*$/m.exec(fm?.[1] ?? '')?.[1] ?? '';
 }
 
-/** True when `file` is directly inside the repo's tickets/ and committed on master. */
+/** True when `file` is directly inside the repo's tickets/ or tickets/done/ and committed on master. */
 export function isTrackedTicket(main: string, file: string): boolean {
   if (!existsSync(file)) return false;
   const real = realpathSync(file);
-  if (dirname(real) !== join(realpathSync(main), 'tickets')) return false;
-  return git(main, 'cat-file', '-e', `master:tickets/${basename(real)}`).status === 0;
+  const top = join(realpathSync(main), 'tickets');
+  const dir = dirname(real);
+  if (dir !== top && dir !== join(top, 'done')) return false;
+  const rel = dir === top ? 'tickets' : 'tickets/done';
+  return git(main, 'cat-file', '-e', `master:${rel}/${basename(real)}`).status === 0;
 }
 
 /** Refusals that apply to the whole run: not the main checkout, or master not clean. */

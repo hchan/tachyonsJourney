@@ -83,7 +83,8 @@ describe('merge --ticket', () => {
     assert.equal(git(d, 'log', '-1', '--format=%s'), 'Merge feature (T-0007)');
     assert.equal(git(d, 'rev-list', '--count', 'master'), String(Number(before) + 2)); // branch commit + merge
     assert.equal(git(d, 'rev-list', '--parents', '-1', 'HEAD').split(' ').length, 3);
-    assert.match(readFileSync(join(d, 'tickets/T-0007-feat.md'), 'utf8'), /^status: done$/m);
+    assert.match(readFileSync(join(d, 'tickets/done/T-0007-feat.md'), 'utf8'), /^status: done$/m);
+    assert.equal(existsSync(join(d, 'tickets/T-0007-feat.md')), false);
     assert.match(readFileSync(join(d, 'CHANGELOG.md'), 'utf8'), /^- Game: feature seven \(T-0007\)$/m);
     assert.equal(git(d, 'status', '--porcelain'), '');
   });
@@ -122,6 +123,43 @@ describe('merge --ticket', () => {
     assert.ok(names.includes('T-0008-follow.md'), names.join());
     assert.ok(!names.some((n) => n.startsWith('T-new')));
     assert.match(readFileSync(join(d, 'tickets/T-0008-follow.md'), 'utf8'), /^id: T-0008$/m);
+  });
+
+  // Regression guard, not fail-first: `git log --all` already lists tickets/done/ ids, so this passes either way.
+  it('renumbering ignores the folder: ids that only exist in tickets/done/ count', () => {
+    const d = fresh();
+    commit(d, 'old done', { 'tickets/done/T-0050-finished.md': ticket('T-0050', 'Finished').replace('ready', 'done') });
+    branch(d, 't7', () =>
+      commit(d, 'feat', { 'b.txt': 'b\n', 'tickets/T-new-follow.md': ticket('T-new', 'Follow up') }),
+    );
+    assert.equal(merge(d, 't7', '--ticket', 'T-0007').code, 0);
+    assert.ok(existsSync(join(d, 'tickets/T-0051-follow.md')));
+  });
+
+  it('finds the ticket when it already sits in tickets/done/', () => {
+    const d = fresh();
+    mkdirSync(join(d, 'tickets/done'), { recursive: true });
+    git(d, 'mv', 'tickets/T-0007-feat.md', 'tickets/done/T-0007-feat.md');
+    git(d, 'commit', '-q', '-m', 'move to done');
+    branch(d, 't7', () => commit(d, 'feat', { 'b.txt': 'b\n' }));
+    const r = merge(d, 't7', '--ticket', 'T-0007');
+    assert.equal(r.code, 0, r.err);
+    assert.match(readFileSync(join(d, 'tickets/done/T-0007-feat.md'), 'utf8'), /^status: done$/m);
+  });
+
+  it('keeps the done/ copy and drops a stale open copy of the same ticket', () => {
+    const d = fresh();
+    mkdirSync(join(d, 'tickets/done'), { recursive: true });
+    git(d, 'mv', 'tickets/T-0007-feat.md', 'tickets/done/T-0007-feat.md');
+    git(d, 'commit', '-q', '-m', 'move to done');
+    // The branch was cut before the move and still carries the open copy.
+    git(d, 'checkout', '-q', '-b', 't7', 'HEAD~1');
+    commit(d, 'feat', { 'b.txt': 'b\n' });
+    git(d, 'checkout', '-q', 'master');
+    const r = merge(d, 't7', '--ticket', 'T-0007');
+    assert.equal(r.code, 0, r.err);
+    assert.equal(existsSync(join(d, 'tickets/T-0007-feat.md')), false);
+    assert.match(readFileSync(join(d, 'tickets/done/T-0007-feat.md'), 'utf8'), /^status: done$/m);
   });
 
   it('does not stop on a CHANGELOG conflict', () => {

@@ -166,6 +166,16 @@ describe('dispatch', () => {
     assert.equal(existsSync(join(repo, '.claude/worktrees/t0201')), false);
   });
 
+  it('refuses a tracked ticket that sits in tickets/done/', () => {
+    mkdirSync(join(repo, 'tickets/done'), { recursive: true });
+    const f = join(repo, 'tickets/done/T-0206-x.md');
+    writeFileSync(f, '---\nid: T-0206\ntitle: "t"\nstatus: done\n---\n## Goal\n');
+    git(repo, 'add', 'tickets');
+    git(repo, 'commit', '-m', 'T-0206: add done ticket');
+    assert.throws(() => dispatch(repo, [f]), /status is 'done'/);
+    assert.equal(existsSync(join(repo, '.claude/worktrees/t0206')), false);
+  });
+
   it('an outside draft still gets its ticket commit', () => {
     dispatch(repo, [draft('T-0202')]);
     assert.equal(

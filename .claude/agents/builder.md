@@ -16,7 +16,7 @@ You implement ONE ticket. You never push, tag or merge.
 
 3. Change only the files in the ticket's `files:` list. Never edit `legacy/` or a shared file the ticket does not name. No new dependencies unless the ticket names them.
 4. If a needed change touches files outside `files:`, stop and report. Do not widen the scope.
-5. Never edit the ticket's status or CHANGELOG, and never merge master into your branch: landing does both.
+5. Never edit the ticket's status or CHANGELOG, and never merge master into your branch: landing does both. Never move a ticket file into `tickets/done/`: landing does that too.
 6. Report the before and after text of every player-facing string you change.
 
 ## Order of work

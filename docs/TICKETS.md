@@ -4,7 +4,7 @@ Scope: how work is tracked in `tickets/`. Source: [tickets/README.md](../tickets
 
 ## Where tickets live
 
-All work is a file in the flat `tickets/` folder, named `T-NNNN-<kebab-slug>.md`. There are no subfolders: status lives in the front matter. Ids are four digits and never reused.
+All work is a file named `T-NNNN-<kebab-slug>.md`. Open tickets (`draft`, `ready`, `in-progress`, `blocked`, `review`) and `T-new-*` follow-ups sit in `tickets/`; tickets with status `done` or `dropped` sit in `tickets/done/`. There is no folder for in-progress work (that is the builder's worktree), and `status:` in the front matter stays the source of truth. Ids are four digits and never reused: allocation scans both folders and `git log --all`. Landing moves a ticket it sets `done`; a ticket set to `dropped` is moved into `tickets/done/` by hand (no tool does it). Link to a finished ticket as `tickets/done/T-NNNN-<slug>.md`.
 
 Covers: code, cleanup, gates, tests, CI, process, docs, art and ideas. One ticket per builder.
 
@@ -52,7 +52,7 @@ A builder never invents an id. Follow-up work is filed as `tickets/T-new-<slug>.
 
 `node tools/ci/merge.ts <branch> --ticket T-NNNN` does the bookkeeping inside the one merge commit `Merge <what> (T-NNNN)`:
 
-- sets the ticket's `status: done`;
+- sets the ticket's `status: done` and `git mv`s it into `tickets/done/` (a ticket already in `tickets/done/` is found there too);
 - appends the CHANGELOG line (the branch's `Changelog:` commit-body line, else the ticket title);
 - renumbers every `tickets/T-new-*.md` the branch added.
 
@@ -63,7 +63,7 @@ It refuses a ticket whose merge was reverted and not yet undone. Run `corepack p
 | Tool | Use |
 |---|---|
 | `corepack pnpm tickets:ready` (`node tools/ci/tickets.ts ready [--max 20]`) | Lists ready tickets whose `depends` are done and whose `files` do not overlap in-progress or review tickets or unmerged worktree diffs; packed file-disjoint, one writer per shared file. Read-only |
-| `corepack pnpm tickets:lint` (`node tools/ci/tickets.ts lint`) | One line per problem ticket. Read-only; exits 0 |
+| `corepack pnpm tickets:lint` (`node tools/ci/tickets.ts lint`) | One line per problem ticket, including a `done` or `dropped` ticket left in `tickets/` and an open ticket in `tickets/done/`. Reads both folders. Read-only; exits 0 |
 | `tools/ci/ticketfiles.ts` | Library used by the others: front-matter parsing, `setStatus`, `nextId`, `renameNew`, file-list overlap |
 | `corepack pnpm ci:prune` (`node tools/ci/prune.ts [--apply]`) | Lists worktrees whose branch is merged and clean; `--apply` removes them (never forced) |
 

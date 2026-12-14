@@ -86,7 +86,7 @@ function resolve(root: string, slug: string): Item | string {
   let id = /^t-?(\d{4})\b/i.exec(branch)?.[1];
   if (id === undefined) {
     const names = git(root, 'diff', '--name-only', `${MAIN}...${branch}`).out.split('\n');
-    id = names.map((n) => /^tickets\/T-(\d{4})-/.exec(n)?.[1]).find((x) => x !== undefined);
+    id = names.map((n) => /^tickets\/(?:done\/)?T-(\d{4})-/.exec(n)?.[1]).find((x) => x !== undefined);
   }
   if (id === undefined) return `${slug}: cannot tell the ticket id from branch ${branch}`;
   return { slug, branch, id: `T-${id}` };
@@ -94,8 +94,13 @@ function resolve(root: string, slug: string): Item | string {
 
 /** Changed files of the branch that no entry of the ticket's `files:` covers. */
 function outsideFiles(root: string, item: Item): string[] {
-  const tree = git(root, 'ls-tree', '--name-only', item.branch, 'tickets/').out.split('\n');
-  const file = tree.find((p) => p.startsWith(`tickets/${item.id}-`) && p.endsWith('.md'));
+  const tree = [
+    ...git(root, 'ls-tree', '--name-only', item.branch, 'tickets/').out.split('\n'),
+    ...git(root, 'ls-tree', '--name-only', item.branch, 'tickets/done/').out.split('\n'),
+  ];
+  const file = tree.find(
+    (p) => (p.startsWith(`tickets/${item.id}-`) || p.startsWith(`tickets/done/${item.id}-`)) && p.endsWith('.md'),
+  );
   if (file === undefined) return [];
   const shown = git(root, 'show', `${item.branch}:${file}`);
   if (shown.status !== 0) return [];

@@ -718,3 +718,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the fossil layers game, the first wrong stack of each try is free and only shows the hint. (T-1003)
 - The free-first-miss contract test now drives the Fossils game through free miss, counted miss, Retry and restart. (T-1012)
 - The QA play suite now finds the Title Continue button by prefix and clicks Continue on the chapter opening card instead of pressing Escape. (T-1013)
+- Finished tickets now live in tickets/done/, so tickets/ lists only the open ones; landing moves them and the ticket tools read both folders. (T-1014)

@@ -9,7 +9,7 @@ Covers every top-level directory and where code lives inside `src/`. Source of t
 | `src/`       | The game: `main.ts` plus the layers below                                                                                  |
 | `public/`    | Static files served as is: `public/assets/` (listed in `public/assets/LICENSES.md`) and `public/privacy.html`              |
 | `docs/`      | Documentation; start at [README.md](README.md)                                                                             |
-| `tickets/`   | One file per unit of work; schema in [../tickets/README.md](../tickets/README.md)                                          |
+| `tickets/`   | Open tickets and `T-new-*` follow-ups; `tickets/done/` holds `done` and `dropped` ones; schema in [../tickets/README.md](../tickets/README.md) |
 | `tests/`     | QA baselines (`tests/qa/baselines/`), kept outside `src/`                                                                  |
 | `tools/`     | Scripts that are not the game: `tools/ci/` (merge, gates, checks), `tools/qa/` (browser QA), `tools/gpu/` (art box client) |
 | `art/`       | Art provenance records (`art/provenance/`)                                                                                 |

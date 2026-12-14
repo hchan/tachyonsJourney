@@ -21,4 +21,4 @@ This folder holds one ADR per decision that is costly to reverse; it is current.
 | 0005 | Pure core and story (lint-enforced) | Accepted |
 | 0006 | Story as typed TS data seeded from README | Accepted |
 | 0007 | Legacy moved to `legacy/` and tagged | Accepted |
-| 0008 | Flat `tickets/` plus optimistic CI | Accepted |
+| 0008 | Ticket files with status in front matter plus optimistic CI | Accepted |

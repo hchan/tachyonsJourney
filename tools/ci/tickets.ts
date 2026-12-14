@@ -6,7 +6,7 @@
 // into a file-disjoint set with at most one writer per shared file.
 // `lint` prints one line per problem ticket. Both exit 0 (they report, they do not gate).
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   PRIORITIES,
@@ -46,6 +46,8 @@ export interface Entry {
   hasFilesKey?: boolean;
   /** Set when the front matter could not be parsed. */
   error?: string;
+  /** True when the file lives in tickets/done/ rather than tickets/. */
+  inDone?: boolean;
 }
 
 export function loadEntry(file: string, text: string): Entry {
@@ -74,11 +76,15 @@ export function loadEntry(file: string, text: string): Entry {
   }
 }
 
+/** Entries of `dir` (open tickets and T-new follow-ups) followed by those of `dir/done` when it exists. */
 export function loadEntries(dir: string): Entry[] {
-  return readdirSync(dir)
-    .filter((f) => /^T-.+\.md$/.test(f))
-    .sort()
-    .map((f) => loadEntry(f, readFileSync(join(dir, f), 'utf8')));
+  const read = (d: string, inDone: boolean): Entry[] =>
+    readdirSync(d)
+      .filter((f) => /^T-.+\.md$/.test(f))
+      .sort()
+      .map((f) => ({ ...loadEntry(f, readFileSync(join(d, f), 'utf8')), inDone }));
+  const done = join(dir, 'done');
+  return [...read(dir, false), ...(existsSync(done) ? read(done, true) : [])];
 }
 
 /** Sort rank: high 0, normal 1, low 2; an unknown value sorts as normal. */
@@ -147,6 +153,11 @@ export function lintEntries(entries: Entry[]): Map<string, string[]> {
 
   for (const e of entries) {
     if (e.error !== undefined) add(e, `unreadable front matter: ${e.error}`);
+    if (e.error === undefined && e.inDone !== undefined && e.id !== 'T-new' && !e.file.startsWith('T-new-')) {
+      const finished = e.status === 'done' || e.status === 'dropped';
+      if (finished && !e.inDone) add(e, `${e.status} ticket belongs in tickets/done/`);
+      if (!finished && e.inDone) add(e, `${e.status} ticket is in tickets/done/`);
+    }
     if (e.file.startsWith('T-new-') || e.id === 'T-new')
       add(e, 'leftover T-new file: needs a real id');
   }

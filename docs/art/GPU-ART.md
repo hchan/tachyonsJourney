@@ -224,7 +224,7 @@ Not ticketed yet: wiring the face sheets onto procedural bodies, and using `ArtS
 
 ## 13. Install results (2026-12-01)
 
-The owner approved a remote install on 2026-12-01. Most of the stack had been set up earlier that day; it was checked and Blender was upgraded. No art was generated. Per-step detail with versions: `tickets/T-0111-gpu-install.md`; the recon facts: `tickets/T-0110-gpu-recon.md`. The art folder is `~/tj-art` on the PC (alias `<gpu-host-alias>`), not in this repo.
+The owner approved a remote install on 2026-12-01. Most of the stack had been set up earlier that day; it was checked and Blender was upgraded. No art was generated. Per-step detail with versions: `tickets/done/T-0111-gpu-install.md`; the recon facts: `tickets/done/T-0110-gpu-recon.md`. The art folder is `~/tj-art` on the PC (alias `<gpu-host-alias>`), not in this repo.
 
 > **rembg's default model is `bria-rmbg` (paid licence for commercial use). Always name `u2net`. Run TripoSR with `--no-remove-bg`.**
 

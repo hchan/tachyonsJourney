@@ -219,6 +219,19 @@ describe('tickets cli', () => {
       );
       writeFileSync(join(root, 'tickets', 'README.md'), 'not a ticket');
       assert.equal(loadEntries(join(root, 'tickets')).length, 2);
+      // loadEntries also reads tickets/done/; lint flags a finished ticket outside it and an open one inside it.
+      mkdirSync(join(root, 'tickets', 'done'));
+      writeFileSync(
+        join(root, 'tickets', 'done', 'T-0003-c.md'),
+        '---\nid: T-0003\ntitle: C\nstatus: ready\ndepends: []\nfiles: [c.ts]\n---\n',
+      );
+      const all = loadEntries(join(root, 'tickets'));
+      assert.equal(all.length, 3);
+      const problems = lintEntries(all);
+      assert.deepEqual(problems.get('T-0001-a.md'), ['done ticket belongs in tickets/done/']);
+      assert.deepEqual(problems.get('T-0003-c.md'), ['ready ticket is in tickets/done/']);
+      assert.equal(problems.has('T-0002-b.md'), false);
+      rmSync(join(root, 'tickets', 'done'), { recursive: true });
       assert.equal(main(['lint'], root), 0);
       assert.equal(main(['ready', '--max', '1'], root), 0);
       assert.equal(main(['ready', '--max', 'x'], root), 2);

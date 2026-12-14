@@ -8,13 +8,18 @@ export interface StalePlanned {
   id: string;
 }
 
-/** Map ticket id to status from the front matter of every ticket file in a directory. */
+/** Map ticket id to status from the front matter of every ticket file in a directory and its done/ subfolder. */
 export function ticketStatuses(ticketsDir: string): Map<string, string> {
   const out = new Map<string, string>();
   if (!existsSync(ticketsDir)) return out;
-  for (const name of readdirSync(ticketsDir)) {
-    if (!name.endsWith('.md')) continue;
-    const head = readFileSync(join(ticketsDir, name), 'utf8').split('\n').slice(0, 30);
+  const dirs = [ticketsDir, join(ticketsDir, 'done')].filter((d) => existsSync(d));
+  const files = dirs.flatMap((d) =>
+    readdirSync(d)
+      .filter((n) => n.endsWith('.md'))
+      .map((n) => join(d, n)),
+  );
+  for (const file of files) {
+    const head = readFileSync(file, 'utf8').split('\n').slice(0, 30);
     const id = head
       .find((l) => l.startsWith('id:'))
       ?.slice(3)
