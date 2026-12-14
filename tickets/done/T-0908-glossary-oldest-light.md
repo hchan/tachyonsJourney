@@ -5,7 +5,7 @@ kind: content
 status: done
 chapter: ch10
 parent: T-0900
-priority: medium
+priority: normal
 size: S
 model: sonnet
 depends: [T-0900]
