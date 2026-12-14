@@ -156,7 +156,7 @@ describe('FossilLayersGame', () => {
     start();
     wrong();
     expect(status()).toMatch(
-      /^Not quite\. Lower rock layers are usually older, so .* a new layer\.$/,
+      /^Not quite\. Lower rock layers are usually older, so .* a new layer\. Pick a layer to lift its fossil back to the cards\.$/,
     );
     expect(status().toLowerCase()).not.toContain('try again');
     expect(h!.panelButton('Try again')?.hidden ?? true).toBe(true);
@@ -202,6 +202,59 @@ describe('FossilLayersGame', () => {
     expect(doc().activeElement?.attrs['data-fossil-layer']).toBeDefined();
     kb.emit('keydown-UP');
     expect(doc().activeElement?.attrs['data-fossil-layer']).toBeDefined();
+  });
+
+  it('after the free miss every fossil is placed and arrows still move through the layers', () => {
+    start();
+    wrong();
+    const kb = priv().input.keyboard;
+    kb.emit('keydown-DOWN');
+    const first = doc().activeElement;
+    expect(first?.attrs['data-fossil-layer']).toBeDefined();
+    kb.emit('keydown-DOWN');
+    expect(doc().activeElement).not.toBe(first);
+    expect(doc().activeElement?.attrs['data-fossil-layer']).toBeDefined();
+  });
+
+  const LIFT = 'Pick a layer to lift its fossil back to the cards.';
+  const sentences = (t: string): number => (t.match(/[.!?](\s|$)/g) ?? []).length;
+
+  it('the free miss status carries the lift hint (announced) in three sentences or fewer', () => {
+    start();
+    expect(status()).not.toContain(LIFT);
+    wrong();
+    expect(status()).toContain(LIFT);
+    expect(sentences(status())).toBeLessThanOrEqual(3);
+    expect(nodes().some((n) => n.attrs['data-fossil-lift-hint'] !== undefined)).toBe(false);
+  });
+
+  it('the lift hint is gone after the second miss, a retry and Try it easier', () => {
+    start();
+    wrong();
+    missAgain();
+    expect(status()).not.toContain(LIFT);
+    h!.click(h!.panelButton('Try again'));
+    expect(status()).not.toContain(LIFT);
+    wrong();
+    missAgain();
+    h!.click(h!.panelButton('Try it easier'));
+    expect(status()).not.toContain(LIFT);
+  });
+
+  it('the lift hint is not shown during the dig of a correct stack', () => {
+    start();
+    solve();
+    expect(status()).not.toContain(LIFT);
+  });
+
+  it('dropping a fossil on a full layer says which one went back', () => {
+    start();
+    const order = byAge(mk());
+    place(order[0]!, 0);
+    place(order[1]!, 0);
+    expect(status()).toContain(`${order[0]!} is back with the cards.`);
+    expect(status()).toContain(`${order[1]!} is in layer 1.`);
+    expect(sentences(status())).toBeLessThanOrEqual(3);
   });
 
   it('keyboard-only play can finish the stack', () => {
