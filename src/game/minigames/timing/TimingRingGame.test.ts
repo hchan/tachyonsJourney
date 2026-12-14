@@ -33,9 +33,9 @@ function tapWrong(h: H): void {
 }
 /** The first mistimed tap of an attempt is a free warm-up; this spends it, then misses for real. */
 function forceMiss(h: H): void {
-  const free = !(h.scene as unknown as { freeTryUsed: boolean }).freeTryUsed;
+  const before = h.cues.length;
   tapWrong(h);
-  if (free) tapWrong(h);
+  if (h.cues.length === before) tapWrong(h);
 }
 
 let h: ReturnType<typeof createSceneHarness<InstanceType<typeof TimingRingGame>>>;
