@@ -73,6 +73,12 @@ function solve(init: MiniGameInit = mk()): void {
 function wrong(init: MiniGameInit = mk()): void {
   [...byAge(init)].reverse().forEach((name, i) => place(name, i));
 }
+/** Lifts the bottom fossil and puts it back: the full stack is judged again (still wrong). */
+function missAgain(): void {
+  const bottom = [...byAge(mk())].reverse()[0]!;
+  h!.click(layer(0));
+  place(bottom, 0);
+}
 const runTimers = (): void => {
   for (let i = 0; i < h!.timers.length; i++) {
     const t = h!.timers[i]!;
@@ -139,10 +145,46 @@ describe('FossilLayersGame', () => {
   it('a wrong full stack calls missed() once and the hint says try again', () => {
     start();
     wrong();
+    missAgain();
     expect(h!.results).toHaveLength(0);
     expect(h!.panelButton('Try again')?.hidden).toBe(false);
     expect(status().toLowerCase()).toContain('try again');
     expect((h!.scene as unknown as { failedAttempts: number }).failedAttempts).toBe(1);
+  });
+
+  it('the first wrong stack is free: hint only, stack kept, no panel, no missed()', () => {
+    start();
+    wrong();
+    expect(status()).toMatch(
+      /^Not quite\. Lower rock layers are usually older, so .* a new layer\.$/,
+    );
+    expect(status().toLowerCase()).not.toContain('try again');
+    expect(h!.panelButton('Try again')?.hidden ?? true).toBe(true);
+    expect(h!.cues).not.toContain('fail');
+    expect((h!.scene as unknown as { failedAttempts: number }).failedAttempts).toBe(0);
+    expect(layers().every((l) => l.textContent.includes('Layer'))).toBe(true);
+    expect(layer(0).textContent).toContain([...byAge(mk())].reverse()[0]!);
+    missAgain();
+    expect((h!.scene as unknown as { failedAttempts: number }).failedAttempts).toBe(1);
+    expect(h!.panelButton('Try again')?.hidden).toBe(false);
+  });
+
+  it('the free try returns after Try again and after a restart', () => {
+    start();
+    const failed = (): number => (h!.scene as unknown as { failedAttempts: number }).failedAttempts;
+    wrong();
+    missAgain();
+    h!.click(h!.panelButton('Try again'));
+    wrong();
+    expect(failed()).toBe(1);
+    expect(h!.panelButton('Try again')?.hidden ?? true).toBe(true);
+    h!.shutdown();
+    h!.create();
+    wrong();
+    expect(failed()).toBe(0);
+    expect(h!.panelButton('Try again')?.hidden ?? true).toBe(true);
+    missAgain();
+    expect(failed()).toBe(1);
   });
 
   it('keyboard: arrows move focus through cards then layers, Enter is left to the button', () => {
@@ -175,6 +217,7 @@ describe('FossilLayersGame', () => {
   it('retry clears the stack and puts focus back on a game control', () => {
     start();
     wrong();
+    missAgain();
     h!.click(h!.panelButton('Try again'));
     expect(layers().every((l) => !l.textContent.includes('Fossil'))).toBe(true);
     for (const f of dealFossils(4, 'full'))
@@ -188,6 +231,7 @@ describe('FossilLayersGame', () => {
   it('Try it easier redeals three fossils', () => {
     start();
     wrong();
+    missAgain();
     h!.click(h!.panelButton('Try it easier'));
     expect(layers()).toHaveLength(count(mk({ difficulty: 'gentle' })));
   });
