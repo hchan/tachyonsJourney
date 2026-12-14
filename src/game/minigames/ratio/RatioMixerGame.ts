@@ -68,6 +68,8 @@ export class RatioMixerGame extends MiniGameScene {
   private mood: EinsteinMood | null = null;
   /** True while the shared miss panel is open: keys are ignored then. */
   private panelOpen = false;
+  /** True once this attempt's free first miss has been spent (reset on retry and restart). */
+  private freeTryUsed = false;
   private mixBtn: HTMLButtonElement | null = null;
   private firstControl: HTMLButtonElement | null = null;
   /** Counts, keys note and buttons: hidden while the shared miss panel covers the bottom. */
@@ -83,6 +85,7 @@ export class RatioMixerGame extends MiniGameScene {
     this.round = 0;
     this.shown = { lean: 0 };
     this.panelOpen = false;
+    this.freeTryUsed = false;
     this.mood = null;
   }
 
@@ -121,6 +124,7 @@ export class RatioMixerGame extends MiniGameScene {
   protected resetAttempt(): void {
     this.mix = { matter: 0, energy: 0 };
     this.panelOpen = false;
+    this.freeTryUsed = false;
     this.mood = null;
     if (this.controls) this.controls.hidden = false;
     this.say(this.round > 0 ? this.roundPrompt() : this.miniInit.spec.howToPlay);
@@ -173,6 +177,11 @@ export class RatioMixerGame extends MiniGameScene {
       return;
     }
     this.say(hintFor(verdict, this.target()));
+    if (!this.freeTryUsed) {
+      // Free first miss: hint only; the mix and round stay, nothing is reported.
+      this.freeTryUsed = true;
+      return;
+    }
     if (this.controls) this.controls.hidden = true;
     this.panelOpen = true;
     this.missed();

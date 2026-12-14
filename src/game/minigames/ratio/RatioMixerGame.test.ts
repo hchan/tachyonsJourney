@@ -34,11 +34,17 @@ function start(): void {
   h.create();
 }
 
-/** Matter and energy 1 : 1 is too much matter: a wrong, non-empty mix (kept across checks). */
-function wrongMix(): void {
+/** A wrong, non-empty mix, mixed once (a free first miss when this attempt's free try is unspent). */
+function tapWrong(): void {
   h.scene.input.keyboard?.emit('keydown-M');
   h.scene.input.keyboard?.emit('keydown-E');
   h.scene.input.keyboard?.emit('keydown-ENTER');
+}
+/** Spends the free first miss if needed, then misses for real (the mix is kept: 1 : 1). */
+function wrongMix(): void {
+  const free = !(h.scene as unknown as { freeTryUsed: boolean }).freeTryUsed;
+  tapWrong();
+  if (free) h.scene.input.keyboard?.emit('keydown-ENTER');
 }
 
 describe('RatioMixerGame held keys', () => {
@@ -116,6 +122,31 @@ describe('RatioMixerGame aria-keyshortcuts', () => {
     h.shutdown();
     h.create();
     check();
+  });
+});
+
+describe('RatioMixerGame free first miss', () => {
+  const failed = () => (h.scene['flow'] as unknown as { failedAttempts: number }).failedAttempts;
+  const msg = () => (h.scene['msg'] as unknown as { textContent: string }).textContent;
+  it('first miss only hints, the second misses, and Retry restores the free try', () => {
+    start();
+    tapWrong();
+    expect(msg()).toBe(
+      'Too much dark matter, so the pull wins. Take a little away, or add some dark energy.',
+    );
+    expect(h.scene['mix']).toEqual({ matter: 1, energy: 1 });
+    expect(h.panelButton('Try again')?.hidden ?? true).toBe(true);
+    expect(failed()).toBe(0);
+    expect(h.cues).not.toContain('fail');
+    h.scene.input.keyboard?.emit('keydown-ENTER');
+    expect(failed()).toBe(1);
+    expect(h.panelButton('Try again')?.hidden).toBe(false);
+    h.click(h.panelButton('Try again'));
+    tapWrong();
+    expect(failed()).toBe(1);
+    expect(h.panelButton('Try again')?.hidden ?? true).toBe(true);
+    h.scene.input.keyboard?.emit('keydown-ENTER');
+    expect(failed()).toBe(2);
   });
 });
 
@@ -206,7 +237,7 @@ describe('RatioMixerGame', () => {
     const say = vi.spyOn(h.scene as unknown as { say(t: string): void }, 'say');
     press('keydown-M', 2);
     press('keydown-E', 5);
-    press('keydown-ENTER', 1);
+    press('keydown-ENTER', 2); // the first miss is free; the second opens the panel
     expect(h.results).toHaveLength(0);
     expect(h.panelButton('Try again')?.hidden).toBe(false);
     h.click(h.panelButton('Try again'));
