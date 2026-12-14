@@ -8,6 +8,8 @@ export const ORBIT_MS = 3000;
 export const FAR_PHASE = 0.5;
 export const TAPS_TO_ESCAPE = 3;
 export const MIN_WINDOW_MS = 120;
+/** Gentle mode never narrows below this half-width (owner decision X5). */
+export const GENTLE_MIN_WINDOW_MS = 300;
 const SHRINK = 0.8;
 const WIDEN = 1.25;
 
@@ -48,14 +50,21 @@ export function isOnTime(state: TimingState, tMs: number): boolean {
 }
 
 /** Applies a tap at time tMs. Ignored once escaped. */
-export function tap(state: TimingState, tMs: number, difficulty: Difficulty = 'normal'): TimingState {
+export function tap(
+  state: TimingState,
+  tMs: number,
+  difficulty: Difficulty = 'normal',
+): TimingState {
   if (state.status === 'escaped') return state;
   if (isOnTime(state, tMs)) {
     const onTime = state.onTime + 1;
     return {
       ...state,
       onTime,
-      windowMs: Math.max(MIN_WINDOW_MS, Math.round(state.windowMs * SHRINK)),
+      windowMs: Math.max(
+        difficulty === 'gentle' ? GENTLE_MIN_WINDOW_MS : MIN_WINDOW_MS,
+        Math.round(state.windowMs * SHRINK),
+      ),
       status: onTime >= TAPS_TO_ESCAPE ? 'escaped' : 'aiming',
     };
   }
