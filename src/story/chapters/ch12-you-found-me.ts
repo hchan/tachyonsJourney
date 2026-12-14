@@ -71,6 +71,21 @@ export const ch12: Chapter = {
           speaker: 'narrator',
           text: 'As Tachyon sped along the string, he remembered every friend he had met on his journey.',
         },
+        {
+          id: 'ch12.string.6',
+          speaker: 'narrator',
+          text: 'He thought of Harry and Helen, who fused into one and helped a star shine.',
+        },
+        {
+          id: 'ch12.string.7',
+          speaker: 'narrator',
+          text: 'He thought of Garry, who turned from a gamma ray into green light.',
+        },
+        {
+          id: 'ch12.string.8',
+          speaker: 'narrator',
+          text: 'He thought of Ingrid, stretched past red so no eye could see her, but you could still feel her warmth.',
+        },
       ],
     },
     {
