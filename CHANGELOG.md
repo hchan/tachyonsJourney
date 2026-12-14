@@ -723,3 +723,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The art-job leak check now covers only the host and distro values, so the Blender cleanup stage uses its plain use_pass_direct and use_pass_indirect names. (T-1018)
 - Tickets T-1014, T-1009, T-1011 moved to tickets/done/ and T-0908 priority fixed so tickets:lint is clean for them. (T-1020)
 - Drop draft tickets already done on master (T-1021)
+- Science notes now cite the same sources as the code for every spectral line and fossil age row. (T-1022)
