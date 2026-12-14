@@ -35,6 +35,8 @@ export class StarKitchenGame extends MiniGameScene {
   private selected: number | null = null;
   private focusAt = 0;
   private awaitingRetry = false;
+  /** The first miss in each attempt is free: hint, progress kept, no missed(). Reset on retry. */
+  private freeMissUsed = false;
   private fade = { a: 1 };
   private fading: HTMLButtonElement[] = [];
   private grid: HTMLElement | null = null;
@@ -55,6 +57,7 @@ export class StarKitchenGame extends MiniGameScene {
     this.selected = null;
     this.focusAt = 0;
     this.awaitingRetry = false;
+    this.freeMissUsed = false;
     this.fade = { a: 1 };
     this.fading = [];
     this.state = newBoard(this.miniInit.seed, this.difficulty);
@@ -73,6 +76,7 @@ export class StarKitchenGame extends MiniGameScene {
 
   protected resetAttempt(): void {
     this.awaitingRetry = false;
+    this.freeMissUsed = false;
     this.selected = null;
     // "Try it easier" lowers the goal; the board stays as it is.
     const goal = goalFor(this.difficulty);
@@ -126,6 +130,10 @@ export class StarKitchenGame extends MiniGameScene {
     const r = fuse(this.state, a, b);
     this.say(r.message);
     if (!r.ok) {
+      if (!this.freeMissUsed) {
+        this.freeMissUsed = true;
+        return;
+      }
       this.awaitingRetry = true;
       this.missed();
       return;

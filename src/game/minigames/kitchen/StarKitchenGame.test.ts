@@ -162,12 +162,36 @@ describe('StarKitchenGame', () => {
     };
     pick(0);
     pick(1);
+    pick(0);
+    pick(1);
     expect(h!.panelButton('Try again')?.hidden).toBe(false);
     expect(priv().status.textContent).toMatch(/helium-3/i);
     expect(h!.cues).toContain('fail');
     expect(h!.results).toHaveLength(0);
     h!.click(h!.panelButton('Try again'));
     expect(priv().selected).toBeNull();
+  });
+
+  it('the first miss shows the hint and keeps going; the second calls missed(); retry restores it', () => {
+    start();
+    priv().state = {
+      ...priv().state,
+      tiles: priv().state.tiles.map((_, i) => (i === 0 ? 'He3' : 'H')),
+    };
+    pick(0);
+    pick(1);
+    expect(priv().status.textContent).toMatch(/helium-3/i);
+    expect(h!.panelButton('Try again')).toBeUndefined();
+    expect(h!.cues).not.toContain('fail');
+    expect(priv().state.tiles[0]).toBe('He3');
+    pick(0);
+    pick(1);
+    expect(h!.panelButton('Try again')?.hidden).toBe(false);
+    expect(h!.cues).toContain('fail');
+    h!.click(h!.panelButton('Try again'));
+    pick(0);
+    pick(1);
+    expect(h!.panelButton('Try again')?.hidden).not.toBe(false);
   });
 
   it('two tiles that do not touch only move the selection', () => {
@@ -225,6 +249,8 @@ describe('StarKitchenGame', () => {
     expect(priv().state.goal).toBe(2);
     priv().state = { ...priv().state, helium4: 1 };
     priv().state.tiles = priv().state.tiles.map((_, i) => (i === 0 ? 'He3' : 'H'));
+    pick(0);
+    pick(1);
     pick(0);
     pick(1);
     expect(h!.panelButton('Try it easier')).toBeDefined();
@@ -305,6 +331,8 @@ describe('StarKitchenGame win sparkle', () => {
       ...priv().state,
       tiles: priv().state.tiles.map((_, i) => (i === 0 ? 'He3' : 'H')),
     };
+    pick(0);
+    pick(1);
     pick(0);
     pick(1);
     expect(h!.panelButton('Try again')?.hidden).toBe(false);
