@@ -110,6 +110,7 @@ describe('LAZY_SCENE_LOADERS', () => {
 describe('ending scenes on a failed chunk', () => {
   function endingSetup() {
     const log: string[] = [];
+    const started: unknown[] = [];
     const errors: unknown[] = [];
     const lazy = lazySceneRunner({
       loaders: {
@@ -118,13 +119,16 @@ describe('ending scenes on a failed chunk', () => {
       },
       add: (key) => void log.push(`add ${key}`),
       runner: {
-        start: (key) => void log.push(`start ${key}`),
+        start: (key, data) => {
+          log.push(`start ${key}`);
+          started.push(data);
+        },
         stop: (key) => void log.push(`stop ${key}`),
       },
       onError: (_k, e) => void errors.push(e),
       fallbackKey: SceneKey.MiniGame,
     });
-    return { log, errors, lazy };
+    return { log, errors, lazy, started };
   }
   const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -135,6 +139,13 @@ describe('ending scenes on a failed chunk', () => {
     expect(t.log).toEqual(['start title']);
     t.lazy.stop(SceneKey.Ending);
     expect(t.log.at(-1)).toBe('stop title');
+  });
+
+  it('a failed Ending starts the Title with the ending-unavailable notice', async () => {
+    const t = endingSetup();
+    t.lazy.start(SceneKey.Ending, { ending: 'x' });
+    await tick();
+    expect(t.started).toEqual([{ notice: 'ending-unavailable' }]);
   });
 
   it('a failed EndingChoice calls onDone so the story carries on', async () => {

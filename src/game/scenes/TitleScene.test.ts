@@ -721,6 +721,29 @@ describe('TitleScene reopen and bonus', () => {
     vi.unstubAllGlobals();
   });
 
+  it('sets the ending notice after a delay, only when started with it, and cancels on shutdown', () => {
+    type Dom = { status: { textContent: string } };
+    const a = boot({ director: director() });
+    const dom = (): Dom => (a.scene as unknown as { controller: { dom: Dom } }).controller.dom;
+    const line = 'Your ending could not load just now. Press Continue to try again.';
+    (a.scene as unknown as { init(d?: object): void }).init({ notice: 'ending-unavailable' });
+    a.scene.create();
+    const d = dom();
+    expect(a.timers).toHaveLength(1);
+    expect(d.status.textContent).not.toBe(line); // region is in the DOM, still empty
+    a.timers[0]?.fn();
+    expect(d.status.textContent).toBe(line);
+    a.shutdown();
+    expect(a.timers[0]?.remove).toHaveBeenCalledOnce();
+    expect(d.status.textContent).toBe('');
+    a.scene.init();
+    a.scene.create();
+    expect(a.timers).toHaveLength(1); // no notice timer on a plain start
+    expect(dom().status.textContent).toBe('');
+    a.shutdown();
+    vi.unstubAllGlobals();
+  });
+
   it('shutdown cancels a pending reopen and closes nothing left open', async () => {
     exploreMod.open.mockReset();
     const a = boot({ director: director() });

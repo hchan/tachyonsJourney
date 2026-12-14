@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { SceneRunner } from '../Director';
 import { SceneKey } from './keys';
+import type { TitleNotice } from './TitleScene';
 
 type SceneType = Phaser.Types.Scenes.SceneType;
 
@@ -46,6 +47,11 @@ export const SKIP_ON_FAILURE: ReadonlySet<SceneKey> = new Set<SceneKey>([
  */
 export const FALLBACK_ON_FAILURE: Readonly<Partial<Record<SceneKey, SceneKey>>> = {
   [SceneKey.Ending]: SceneKey.Title,
+};
+
+/** Start data for a fallback scene, so it can say why the player landed there. */
+export const FALLBACK_DATA: Readonly<Partial<Record<SceneKey, { notice: TitleNotice }>>> = {
+  [SceneKey.Ending]: { notice: 'ending-unavailable' },
 };
 
 /** Scenes prefetched quietly once the game is running. */
@@ -141,7 +147,7 @@ export function lazySceneRunner(options: LazySceneOptions): LazySceneRunner {
         } else {
           const alt = FALLBACK_ON_FAILURE[key];
           substituted.set(key, alt ?? fallbackKey);
-          runner.start(alt ?? fallbackKey, alt === undefined ? latest : undefined);
+          runner.start(alt ?? fallbackKey, alt === undefined ? latest : FALLBACK_DATA[key]);
         }
       });
     },
