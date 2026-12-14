@@ -704,3 +704,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The pause menu now shows "Your mission: ..." while a mini-game is running. (T-0990)
 - A new keyboard guide lists every key on every screen and the held-key rule. (T-0999)
 - In Star Kitchen, the first miss in each attempt now just shows the hint and lets you pick again; the second miss offers Retry and Skip. (T-1000)
+- In the Ratio mixer, the first wrong mix of each try is free and only shows the hint. (T-1001)
