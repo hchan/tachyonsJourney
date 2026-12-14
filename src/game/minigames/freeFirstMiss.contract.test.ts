@@ -93,6 +93,12 @@ const FREE_FIRST_MISS: Readonly<Record<string, Driver>> = {
     (h.scene as unknown as { input: { keyboard: { emit(e: string): void } } }).input.keyboard.emit(
       'keydown-ENTER',
     ),
+  // A full stack, youngest first (a wrong order), judged: each judge() is one miss.
+  FossilLayersGame: (h) => {
+    const s = priv<{ deck: { mya: number; id: string }[]; stack: string[]; judge(): void }>(h);
+    s.stack = [...s.deck].sort((a, b) => a.mya - b.mya).map((f) => f.id);
+    s.judge();
+  },
 };
 
 /** Games with no free first miss (a scene flag), with the reason. */
@@ -105,8 +111,6 @@ const NO_FREE_FIRST_MISS: Readonly<Record<string, string>> = {
   ColourPickGame:
     'two free wrong picks per round (a counter, not a flag); the third opens the panel',
   SpinPairGame: 'its free replay is a core-state result (answerSpin "replay"), not a scene flag',
-  FossilLayersGame:
-    'a wrong stack goes straight to missed(); a free miss awaits owner text (T-1003)',
 };
 
 const FAILS = (h: H): number => h.cues.filter((c) => c === 'fail').length;
