@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { MINIGAME_SCENES } from '../scenes/minigameMap';
 
 const doc = readFileSync(new URL('../../../docs/MINIGAMES.md', import.meta.url), 'utf8');
 
@@ -47,5 +48,24 @@ describe('docs/ACCESSIBILITY.md win sparkle sentence', () => {
 
   it('says Fusion keeps its own burst', () => {
     expect(line).toContain('Fusion keeps its own burst');
+  });
+});
+
+describe('docs/MINIGAMES.md free first miss section', () => {
+  const start = doc.indexOf('## Free first miss');
+  const end = doc.indexOf('\n## ', start + 1);
+  const section = doc.slice(start, end);
+  const lines = section.split('\n').filter((l) => l.startsWith('- '));
+
+  it('has the section', () => {
+    expect(start).toBeGreaterThan(-1);
+    expect(section).toContain('freeFirstMiss.contract.test.ts');
+  });
+
+  it('has a line for every scene in MINIGAME_SCENES', () => {
+    const keys = [...new Set(Object.values(MINIGAME_SCENES))];
+    expect(keys.length).toBeGreaterThan(10);
+    const missing = keys.filter((k) => !lines.some((l) => l.startsWith(`- \`${k}\``)));
+    expect(missing).toEqual([]);
   });
 });
