@@ -712,3 +712,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a contract test that every mini-game button bound to a key names it in aria-keyshortcuts, kept after restart. (T-1006)
 - Added a contract test that checks the free first miss in Platformer, Fusion, Timing, Kitchen, Ratio and Redshift, including after Retry and after a restart. (T-1007)
 - The README now states the chapter 9 gravity to expansion ratio as 2 : 5. (T-1008)
+- The Spin and Barcode mini-game buttons now tell screen readers which keys (arrows, 1-4, Enter) they stand for. (T-1010)

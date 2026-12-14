@@ -102,6 +102,21 @@ describe('SpinPairGame', () => {
     expect(priv().state.replayUsed).toBe(false);
   });
 
+  it('each Spin button names its arrow key in aria-keyshortcuts', () => {
+    start();
+    const got = Object.fromEntries(
+      allButtons()
+        .filter((b) => b.attrs['aria-label']?.startsWith('Spin '))
+        .map((b) => [b.attrs['aria-label'], b.attrs['aria-keyshortcuts']]),
+    );
+    expect(got).toEqual({
+      'Spin up': 'ArrowUp',
+      'Spin down': 'ArrowDown',
+      'Spin left': 'ArrowLeft',
+      'Spin right': 'ArrowRight',
+    });
+  });
+
   it('a wrong move gives one free replay, then the kind panel', () => {
     start();
     const wrong = (['up', 'down', 'left', 'right'] as Spin[]).find(

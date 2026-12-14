@@ -83,6 +83,15 @@ describe('StarBarcodeGame', () => {
     expect(h!.results).toHaveLength(1);
   });
 
+  it('element buttons name keys 1-4 and Check names Enter in aria-keyshortcuts', () => {
+    start();
+    ELEMENT_IDS.forEach((e, i) =>
+      expect(elementButton(e)?.attrs['aria-keyshortcuts']).toBe(String(i + 1)),
+    );
+    const check = all().find((n) => n.tag === 'button' && n.textContent === 'Check');
+    expect(check?.attrs['aria-keyshortcuts']).toBe('Enter');
+  });
+
   it('pressing a key twice un-picks the element', () => {
     start();
     emit('keydown-ONE');

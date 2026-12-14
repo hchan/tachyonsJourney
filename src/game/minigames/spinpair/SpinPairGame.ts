@@ -38,6 +38,13 @@ const KEYS: readonly [string, Spin][] = [
   ['RIGHT', 'right'],
 ];
 
+const ARROW_NAME: Record<Spin, string> = {
+  up: 'ArrowUp',
+  down: 'ArrowDown',
+  left: 'ArrowLeft',
+  right: 'ArrowRight',
+};
+
 /** Mirror wording: the answer is "found" in the linked direction, never "you answer her". */
 export function ruleLine(round: number): string {
   return roundRule(round) === 'copy'
@@ -284,6 +291,7 @@ export class SpinPairGame extends MiniGameScene {
     this.buttons = KEYS.map(([, dir]) => {
       const b = this.makeButton(SPIN_GLYPH[dir], () => this.answer(dir));
       b.setAttribute('aria-label', `Spin ${dir}`);
+      b.setAttribute('aria-keyshortcuts', ARROW_NAME[dir]);
       return b;
     });
     pad.append(...this.buttons);
