@@ -367,11 +367,13 @@ export class StarBarcodeGame extends MiniGameScene {
     ELEMENT_IDS.forEach((e, i) => {
       const b = this.makeButton(`${i + 1} ${NAMES[e]}`, () => this.toggle(e));
       b.setAttribute('data-element', e);
+      b.setAttribute('aria-keyshortcuts', String(i + 1));
       b.setAttribute('aria-pressed', 'false');
       this.buttons.set(e, b);
       pad.append(b);
     });
     this.checkButton = this.makeButton('Check', () => this.check());
+    this.checkButton.setAttribute('aria-keyshortcuts', 'Enter');
     pad.append(this.checkButton);
     controls.append(this.status, pad);
     root.append(controls);

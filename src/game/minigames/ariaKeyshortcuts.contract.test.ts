@@ -53,17 +53,26 @@ const CHECKED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'ch10.game': { 'Move left': 'ArrowLeft', 'Move right': 'ArrowRight', Check: 'Enter' },
   'ch10.redshift': { 'Move left': 'ArrowLeft', 'Move right': 'ArrowRight', Check: 'Enter' },
   'ch12.game': { 'Skip the tugs': 'S' },
+  'ch01.spin': {
+    'Spin up': 'ArrowUp',
+    'Spin down': 'ArrowDown',
+    'Spin left': 'ArrowLeft',
+    'Spin right': 'ArrowRight',
+  },
+  'ch04.barcode': {
+    '1 Hydrogen': '1',
+    '2 Helium': '2',
+    '3 Sodium': '3',
+    '4 Calcium': '4',
+    Check: 'Enter',
+  },
 };
 
 /** Games not checked, each with the reason. */
 const EXEMPT: Readonly<Record<string, string>> = {
-  'ch01.spin':
-    'known gap: each Spin button stands for one arrow key but names none (see the T-new follow-up)',
   'ch01.game': 'arrow steering only; the scene has no on-screen button',
   'ch11.game': 'arrow steering only; the scene has no on-screen button',
   'ch02.kitchen': 'arrow keys move focus within the ingredient grid; buttons are cells, not keys',
-  'ch04.barcode':
-    'known gap: keys 1-4 toggle the element buttons and Enter is Check, none named (see the T-new follow-up)',
   'ch08.fossils': 'arrow keys move focus within the layer list; buttons are cells, not keys',
   'ch04.game': 'colour choice buttons handle their own focus keys; no separate key binding',
   'ch06.game': 'Space taps the ring; the scene has no on-screen tap button',
