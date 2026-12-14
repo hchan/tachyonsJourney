@@ -707,3 +707,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the Ratio mixer, the first wrong mix of each try is free and only shows the hint. (T-1001)
 - In Redshift, the first wrong order in each attempt shows the hint and keeps your cards; the second offers Retry and Skip. The move and Check buttons now name their keys. (T-1002)
 - The Fusion Launch Harry and Launch Helen buttons now tell screen readers their keys, H and L. (T-1004)
+- The String game's Skip button now announces its S key shortcut to screen readers. (T-1005)
