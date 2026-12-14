@@ -119,7 +119,7 @@ export async function contextLoss(cdp: Cdp, url: string): Promise<string[]> {
   console.log(`  memory after restore ${JSON.stringify(afterRestore)}`);
 
   // Enter a chapter and leave it: memory must come back to the pre-loss value.
-  if (!(await clickEl(cdp, '^Continue$'))) throw new Error('no Continue button at Title');
+  if (!(await clickEl(cdp, '^Continue'))) throw new Error('no Continue button at Title');
   if (!(await pollTrue(cdp, activeScene('story'), 20_000))) throw new Error('story never started');
   await sleep(600);
   await press(cdp, 'Escape');

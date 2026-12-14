@@ -168,7 +168,7 @@ export async function runPlaythrough(
     await ev(cdp, seedExpr('ch02-lost-and-alone', 0));
     await load();
     for (let c = 1; c <= opts.cycles; c++) {
-      if (!(await clickEl(cdp, '^Continue$'))) throw new Error(`cycle ${c}: no Continue button`);
+      if (!(await clickEl(cdp, '^Continue'))) throw new Error(`cycle ${c}: no Continue button`);
       if (!(await pollTrue(cdp, activeScene('story'), 20_000)))
         throw new Error(`cycle ${c}: story never started`);
       await sleep(400);
@@ -297,6 +297,11 @@ export async function runPlaythrough(
       continue;
     }
     if (s.kind === 'dialog') {
+      // The chapter opening card (T-0926) is a dialog with a Continue button: click it.
+      if (await clickEl(cdp, '^Continue$', 'section')) {
+        await sleep(500);
+        continue;
+      }
       await shot(`unexpected-dialog-${ch}`);
       bug(`unexpected dialog open in ${ch}: ${s.text.slice(0, 120)}`);
       await press(cdp, 'Escape');

@@ -717,3 +717,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - If the ending cannot load, the Title now tells the player to press Continue to try again. (T-0978)
 - In the fossil layers game, the first wrong stack of each try is free and only shows the hint. (T-1003)
 - The free-first-miss contract test now drives the Fossils game through free miss, counted miss, Retry and restart. (T-1012)
+- The QA play suite now finds the Title Continue button by prefix and clicks Continue on the chapter opening card instead of pressing Escape. (T-1013)
