@@ -61,7 +61,7 @@ describe('timingRing', () => {
       g = { ...tap(g, FAR, 'gentle'), status: 'aiming' };
       n = { ...tap(n, FAR, 'normal'), status: 'aiming' };
     }
-    expect(g.windowMs).toBe(300);
+    expect(g.windowMs).toBe(GENTLE_MIN_WINDOW_MS);
     expect(n.windowMs).toBe(MIN_WINDOW_MS);
   });
 });
