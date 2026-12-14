@@ -375,6 +375,16 @@ describe('StringGame opening tugs', () => {
     expect(progress(h)).toBe(0);
   });
 
+  it('names the Skip key in aria-keyshortcuts, and keeps it after a restart', () => {
+    for (let run = 0; run < 2; run++) {
+      h = createSceneHarness(StringGame, { init });
+      h.create();
+      expect(h.panelButton(TUG_SKIP_LABEL)?.attrs['aria-keyshortcuts']).toBe('S');
+      h.shutdown();
+      h.restore();
+    }
+  });
+
   it('makes no tweens under reduced motion', () => {
     h = createSceneHarness(StringGame, { init: { ...init, reducedMotion: true } as MiniGameInit });
     h.create();

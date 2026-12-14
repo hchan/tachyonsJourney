@@ -291,6 +291,7 @@ export class StringGame extends MiniGameScene {
     const skip = document.createElement('button');
     skip.type = 'button';
     skip.textContent = TUG_SKIP_LABEL;
+    skip.setAttribute('aria-keyshortcuts', 'S');
     skip.style.cssText = 'pointer-events:auto;margin:6px auto 0;';
     skip.addEventListener('click', () => {
       if (this.opening) this.endOpening(true);
