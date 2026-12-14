@@ -178,6 +178,36 @@ describe('mountPauseMenu', () => {
     expect(dialogs()).toHaveLength(1);
   });
 
+  it('Escape closes the menu when focus fell to the body after a click on the dialog; the dialog is focusable', () => {
+    const { btn, doc, opts, h, dialogs } = setup();
+    btn('Menu').dispatch('click');
+    expect((dialogs()[0] as unknown as { tabIndex: number }).tabIndex).toBe(-1);
+    doc.activeElement = null; // a click on the heading or padding sends focus to the body
+    doc.dispatch('keydown', { key: 'Escape' });
+    expect(h.isOpen()).toBe(false);
+    expect(opts.onResume).toHaveBeenCalledTimes(1);
+  });
+
+  it('Escape with body focus does not close an inert menu (Settings open on top)', () => {
+    const { btn, doc, opts, h } = setup();
+    btn('Menu').dispatch('click');
+    h.setInert(true);
+    doc.activeElement = null;
+    doc.dispatch('keydown', { key: 'Escape' });
+    expect(h.isOpen()).toBe(true);
+    expect(opts.onResume).not.toHaveBeenCalled();
+  });
+
+  it('Escape with body focus only cancels the Exit confirm; the menu stays open and does not resume', () => {
+    const { btn, doc, opts, h } = setup();
+    btn('Menu').dispatch('click');
+    btn('Exit to title').dispatch('click');
+    doc.activeElement = null;
+    doc.dispatch('keydown', { key: 'Escape' });
+    expect(h.isOpen()).toBe(true);
+    expect(opts.onResume).not.toHaveBeenCalled();
+  });
+
   it('Resume button resumes', () => {
     const { btn, opts, h } = setup();
     btn('Menu').dispatch('click');
