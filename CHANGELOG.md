@@ -725,3 +725,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Drop draft tickets already done on master (T-1021)
 - Science notes now cite the same sources as the code for every spectral line and fossil age row. (T-1022)
 - Drop T-0668, superseded by T-1022 (T-1023)
+- Added a test that the star barcode game keeps its keyboard shortcut labels in round 2. (T-1024)
