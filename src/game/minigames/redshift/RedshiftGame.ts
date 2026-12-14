@@ -76,6 +76,8 @@ export class RedshiftGame extends MiniGameScene {
   private initial: RedshiftGalaxy[] = [];
   private selected = 0;
   private awaitingRetry = false;
+  /** The first miss in each attempt is free: hint, keep the order, no panel. Reset on retry. */
+  private freeMissUsed = false;
   /** Card slots named by the last miss hint; cleared on the next move or retry. */
   private marked: number[] = [];
   /** 1 or 2. Only a solved round 2 wins. */
@@ -97,6 +99,7 @@ export class RedshiftGame extends MiniGameScene {
   protected build(): void {
     this.selected = 0;
     this.awaitingRetry = false;
+    this.freeMissUsed = false;
     this.marked = [];
     this.round = 1;
     this.dragFrom = -1;
@@ -132,6 +135,7 @@ export class RedshiftGame extends MiniGameScene {
 
   protected resetAttempt(): void {
     this.awaitingRetry = false;
+    this.freeMissUsed = false;
     this.marked = [];
     this.dragFrom = -1;
     this.suppressClick = false;
@@ -200,11 +204,17 @@ export class RedshiftGame extends MiniGameScene {
       this.win();
       return;
     }
-    this.awaitingRetry = true;
-    this.setEnabled(false);
     this.say(`${COPY.miss} ${hintFor(this.order)}`);
     const wrong = judgeOrder(this.order).firstWrong;
     this.marked = wrong >= 0 ? [wrong, wrong + 1] : [];
+    if (!this.freeMissUsed) {
+      // The first miss in each attempt is free: hint and marks, progress kept, no panel.
+      this.freeMissUsed = true;
+      this.refresh();
+      return;
+    }
+    this.awaitingRetry = true;
+    this.setEnabled(false);
     this.refresh();
     this.missed();
   }
@@ -318,6 +328,9 @@ export class RedshiftGame extends MiniGameScene {
     const left = this.makeButton('Move left', '', () => this.moveSelected(-1));
     const right = this.makeButton('Move right', '', () => this.moveSelected(1));
     const check = this.makeButton('Check', '', () => this.check());
+    left.setAttribute('aria-keyshortcuts', 'ArrowLeft');
+    right.setAttribute('aria-keyshortcuts', 'ArrowRight');
+    check.setAttribute('aria-keyshortcuts', 'Enter');
     this.controls = [left, right, check];
     controls.append(this.status, hintKeys, left, right, check);
     root.append(controls);
