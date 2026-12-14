@@ -40,6 +40,8 @@ const KEYS: readonly [string, number][] = [
 
 export const LAYER_NOTE = 'Rock layers are stacked like a sandwich.';
 
+export const LIFT_HINT = 'Pick a layer to lift its fossil back to the cards.';
+
 export const INTRO_LINE =
   'Fossils are the stone-hard remains of living things from long ago. Pick a fossil card, then pick its rock layer.';
 
@@ -195,6 +197,7 @@ export class FossilLayersGame extends MiniGameScene {
       return;
     }
     const id = this.selected;
+    const lead = here ? `${this.nameOf(here)} is back with the cards. ` : '';
     this.stack[slot] = id;
     this.selected = null;
     this.refresh();
@@ -202,7 +205,7 @@ export class FossilLayersGame extends MiniGameScene {
       this.judge();
       return;
     }
-    this.say(`${this.nameOf(id)} is in layer ${slot + 1}. Pick the next fossil.`);
+    this.say(`${lead}${this.nameOf(id)} is in layer ${slot + 1}. Pick the next fossil.`);
     this.focusFirstCard();
   }
 
@@ -218,7 +221,7 @@ export class FossilLayersGame extends MiniGameScene {
     if (!this.freeTryUsed) {
       // Free first miss: hint only; the stack stays (lift a fossil to change it), nothing is reported.
       this.freeTryUsed = true;
-      this.say(hint);
+      this.say(`${hint} ${LIFT_HINT}`);
       this.focusFirstCard();
       return;
     }
@@ -437,9 +440,11 @@ export class FossilLayersGame extends MiniGameScene {
 
   private moveFocus(step: number): void {
     if (this.isFinished || this.awaitingRetry || this.digging) return;
-    const group: HTMLButtonElement[] = this.selected
-      ? this.layerBtns
-      : this.deck.filter((f) => !this.placed(f.id)).map((f) => this.cards.get(f.id)!);
+    const allPlaced = this.deck.every((f) => this.placed(f.id));
+    const group: HTMLButtonElement[] =
+      this.selected || allPlaced
+        ? this.layerBtns
+        : this.deck.filter((f) => !this.placed(f.id)).map((f) => this.cards.get(f.id)!);
     if (group.length === 0) return;
     const cur = group.indexOf(document.activeElement as HTMLButtonElement);
     const next =
