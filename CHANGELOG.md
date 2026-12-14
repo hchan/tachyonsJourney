@@ -732,3 +732,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The ratio mixer test now decides free versus real misses from what a player sees (the miss panel), not a private field. (T-1026)
 - The docs now explain the free first miss per mini-game, and a test fails if a mini-game scene has no line. (T-1033)
 - The optimistic CI doc now has a reference table for gate-remote, no-network, glb-fixtures, glb-read, ticketfiles, release-todo and asset-manifest. (T-1035)
+- The QA runbook now lists every tools/qa module and suite with what it does and which test covers it. (T-1036)
