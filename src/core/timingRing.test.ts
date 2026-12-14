@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FAR_PHASE,
+  GENTLE_MIN_WINDOW_MS,
   MIN_WINDOW_MS,
   ORBIT_MS,
   TAPS_TO_ESCAPE,
@@ -51,5 +52,16 @@ describe('timingRing', () => {
     expect(startWindow('gentle')).toBeGreaterThan(startWindow('normal'));
     expect(tap(newTiming('gentle'), FAR + 500).onTime).toBe(1);
     expect(tap(newTiming('normal'), FAR + 500).onTime).toBe(0);
+  });
+  it('gentle window never shrinks below 300 ms; normal still reaches 120 ms', () => {
+    expect(GENTLE_MIN_WINDOW_MS).toBe(300);
+    let g = newTiming('gentle');
+    let n = newTiming('normal');
+    for (let i = 0; i < 10; i++) {
+      g = { ...tap(g, FAR, 'gentle'), status: 'aiming' };
+      n = { ...tap(n, FAR, 'normal'), status: 'aiming' };
+    }
+    expect(g.windowMs).toBe(300);
+    expect(n.windowMs).toBe(MIN_WINDOW_MS);
   });
 });
