@@ -454,8 +454,14 @@ async function playMini(
         await clickEl(cdp, `^${retry}$`);
         await sleep(300);
       }
+      // StringGame.ts: two Space/Enter tugs open the glide, then up/down steer. Space is a
+      // no-op once the glide starts; a stuck game falls back to the Skip button via retry.
+      await press(cdp, ' ');
+      await sleep(300);
+      await press(cdp, ' ');
+      await sleep(300);
       await keyEvent(cdp, 'down', 'ArrowDown');
-      await sleep(2500);
+      await sleep(1200);
       await keyEvent(cdp, 'up', 'ArrowDown');
       break;
     case 'mg-redshift': {
