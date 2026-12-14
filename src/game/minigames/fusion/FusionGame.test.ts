@@ -321,6 +321,16 @@ describe('FusionGame on-screen launch buttons', () => {
 });
 
 describe('FusionGame launch buttons across restart and retry', () => {
+  it('names each button key in aria-keyshortcuts, and keeps them after a restart', () => {
+    start();
+    for (let i = 0; i < 2; i++) {
+      expect(h.panelButton('Launch Harry')?.attrs['aria-keyshortcuts']).toBe('H');
+      expect(h.panelButton('Launch Helen')?.attrs['aria-keyshortcuts']).toBe('L');
+      h.shutdown();
+      h.create();
+    }
+  });
+
   it('has exactly one of each button and one aria-live region after shutdown and create twice', () => {
     start();
     for (let i = 0; i < 2; i++) {

@@ -258,9 +258,9 @@ export class FusionGame extends MiniGameScene {
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto 8px;max-width:640px;';
     root.append(msg);
-    const harryBtn = this.launchButton(FUSION_LINES.launchHarry, 'harry');
+    const harryBtn = this.launchButton(FUSION_LINES.launchHarry, 'harry', 'H');
     this.harryBtn = harryBtn;
-    const helenBtn = this.launchButton(FUSION_LINES.launchHelen, 'helen');
+    const helenBtn = this.launchButton(FUSION_LINES.launchHelen, 'helen', 'L');
     this.helenBtn = helenBtn;
     root.append(harryBtn, helenBtn);
     this.mountOverlay(root);
@@ -273,10 +273,11 @@ export class FusionGame extends MiniGameScene {
   }
 
   /** A real button so switch, screen-reader and small-phone players can launch an atom. */
-  private launchButton(label: string, id: HydrogenId): HTMLButtonElement {
+  private launchButton(label: string, id: HydrogenId, key: string): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = label;
+    button.setAttribute('aria-keyshortcuts', key);
     button.style.cssText = `pointer-events:auto;margin:0 6px;padding:0 16px;font:${uiFont(1.1)} sans-serif;`;
     button.style.minHeight = HIT_CSS;
     button.style.minWidth = HIT_CSS;
