@@ -110,18 +110,53 @@ describe('RedshiftGame', () => {
     expect(priv().order[0]!.id).toBe(first);
   });
 
-  it('a wrong order calls missed() and offers Skip after 2 misses', () => {
+  it('the first miss is free: hint, no panel, no missed(); the second calls it', () => {
     start();
+    const before = ids();
     emit('keydown-ENTER');
-    expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(1);
+    expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(0);
     expect(h!.results).toHaveLength(0);
-    expect(h!.panelButton('Try again')?.hidden).toBe(false);
-    h!.click(h!.panelButton('Try again'));
-    emit('keydown-ENTER');
-    expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(2);
-    expect(h!.panelButton('Skip for now')?.hidden).toBe(false);
+    expect(h!.panelButton('Try again')?.hidden ?? true).toBe(true);
+    expect(ids()).toEqual(before);
+    expect(cards().some(disabled)).toBe(false);
     const status = all().find((n) => n.attrs['data-redshift-status'] !== undefined)!;
     expect(status.textContent).toMatch(/^Not yet, and that's fine! Try again when you're ready\./);
+    emit('keydown-ENTER');
+    expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(1);
+    expect(h!.panelButton('Try again')?.hidden).toBe(false);
+  });
+
+  it('after Retry the free try is back', () => {
+    start();
+    emit('keydown-ENTER');
+    emit('keydown-ENTER');
+    h!.click(h!.panelButton('Try again'));
+    emit('keydown-ENTER');
+    expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(1);
+    expect(cards().some(disabled)).toBe(false);
+    emit('keydown-ENTER');
+    expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(2);
+  });
+
+  it('names each control key in aria-keyshortcuts, and keeps them after a restart', () => {
+    const want: Record<string, string> = {
+      'Move left': 'ArrowLeft',
+      'Move right': 'ArrowRight',
+      Check: 'Enter',
+    };
+    for (let run = 0; run < 2; run++) {
+      start();
+      for (const [label, keys] of Object.entries(want))
+        expect(all().find((n) => n.textContent === label)?.attrs['aria-keyshortcuts']).toBe(keys);
+      emit('keydown-ENTER');
+      emit('keydown-ENTER');
+      h!.click(h!.panelButton('Try again'));
+      for (const [label, keys] of Object.entries(want))
+        expect(all().find((n) => n.textContent === label)?.attrs['aria-keyshortcuts']).toBe(keys);
+      h!.shutdown();
+      h!.restore();
+      h = undefined;
+    }
   });
 
   it('a miss marks the two cards the hint names, and the next move or retry clears them', () => {
@@ -134,14 +169,14 @@ describe('RedshiftGame', () => {
       cards().flatMap((c, i) => (c.attrs['aria-label']?.endsWith(', look at this one') ? [i] : []));
     expect(marked()).toEqual([first, first + 1]);
     expect(labelled()).toEqual([first, first + 1]);
-    h!.click(h!.panelButton('Try again'));
+    emit('keydown-RIGHT'); // a free miss leaves the cards live; a move clears the marks
     expect(marked()).toEqual([]);
-    expect(labelled()).toEqual([]);
+    emit('keydown-ENTER');
     emit('keydown-ENTER');
     expect(marked()).toHaveLength(2);
     h!.click(h!.panelButton('Try again'));
-    emit('keydown-RIGHT');
     expect(marked()).toEqual([]);
+    expect(labelled()).toEqual([]);
   });
 
   it('the right order completes once, after round 2', () => {
@@ -228,13 +263,16 @@ describe('RedshiftGame', () => {
     start();
     finishRound1();
     emit('keydown-ENTER');
+    emit('keydown-ENTER');
     h!.click(h!.panelButton('Try again'));
     expect(cards()).toHaveLength(5);
     expect(cards().some(disabled)).toBe(false);
     emit('keydown-ENTER');
+    emit('keydown-ENTER');
     h!.click(h!.panelButton('Try it easier'));
     expect(cards()).toHaveLength(4);
     expect(h!.results).toHaveLength(0);
+    emit('keydown-ENTER');
     emit('keydown-ENTER');
     h!.click(h!.panelButton('Skip for now'));
     expect(h!.results[0]).toMatchObject({ outcome: 'skipped' });
@@ -309,6 +347,7 @@ describe('RedshiftGame', () => {
     emit('keydown-RIGHT');
     expect(ids()).not.toEqual(before);
     emit('keydown-ENTER');
+    emit('keydown-ENTER');
     expect(cards().every(disabled)).toBe(true);
     emit('keydown-RIGHT'); // ignored while the panel is up
     h!.click(h!.panelButton('Try again'));
@@ -335,9 +374,9 @@ describe('RedshiftGame', () => {
 
   it('Skip reports skipped after 2 misses', () => {
     start();
-    emit('keydown-ENTER');
+    for (let i = 0; i < 2; i++) emit('keydown-ENTER');
     h!.click(h!.panelButton('Try again'));
-    emit('keydown-ENTER');
+    for (let i = 0; i < 2; i++) emit('keydown-ENTER');
     h!.click(h!.panelButton('Skip for now'));
     expect(h!.results).toHaveLength(1);
     expect(h!.results[0]).toMatchObject({ outcome: 'skipped', failedAttempts: 2 });
@@ -346,6 +385,7 @@ describe('RedshiftGame', () => {
   it('"Try it easier" rebuilds a 3-card round', () => {
     start();
     expect(cards()).toHaveLength(4);
+    emit('keydown-ENTER');
     emit('keydown-ENTER');
     h!.click(h!.panelButton('Try it easier'));
     expect(priv().order).toHaveLength(3);
