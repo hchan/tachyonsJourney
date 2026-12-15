@@ -58,3 +58,60 @@ export async function mountStoryStage(req: StoryStageRequest): Promise<ChapterSt
     return undefined;
   }
 }
+
+/** How long the context may stay lost before the star field takes over. */
+export const CONTEXT_LOSS_FALLBACK_MS = 2000;
+
+/** Star fallback fade: always a fade, never a cut; shorter and without twinkle when reduced. */
+export function starFallbackFade(reducedMotion: boolean): {
+  readonly durationMs: number;
+  readonly twinkle: boolean;
+} {
+  return reducedMotion ? { durationMs: 300, twinkle: false } : { durationMs: 800, twinkle: true };
+}
+
+export interface ContextLossWatch {
+  readonly timeoutMs?: number;
+  /** Called once, after the context has stayed lost for the timeout. Never undone (no flip-flop). */
+  readonly onFallback: () => void;
+  readonly setTimer: (fn: () => void, ms: number) => unknown;
+  readonly clearTimer: (handle: unknown) => void;
+}
+
+/**
+ * Starts a timer when the host loses its context and cancels it on restore; fires
+ * `onFallback` once if the loss lasts the timeout. Returns an unsubscribe that also
+ * cancels a pending timer.
+ */
+export function watchContextLoss(host: ThreeHost, w: ContextLossWatch): () => void {
+  let handle: unknown;
+  let pending = false;
+  let fired = false;
+  const cancel = (): void => {
+    if (pending) w.clearTimer(handle);
+    pending = false;
+  };
+  const off = host.onContextChange((lost) => {
+    if (fired) return;
+    if (!lost) return cancel();
+    if (pending) return;
+    pending = true;
+    handle = w.setTimer(() => {
+      pending = false;
+      fired = true;
+      w.onFallback();
+    }, w.timeoutMs ?? CONTEXT_LOSS_FALLBACK_MS);
+  });
+  if (host.isContextLost && !pending && !fired) {
+    pending = true;
+    handle = w.setTimer(() => {
+      pending = false;
+      fired = true;
+      w.onFallback();
+    }, w.timeoutMs ?? CONTEXT_LOSS_FALLBACK_MS);
+  }
+  return () => {
+    off();
+    cancel();
+  };
+}

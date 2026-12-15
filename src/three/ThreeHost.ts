@@ -171,6 +171,7 @@ export class ThreeHost {
   private contextLost = false;
   private lastSizeKey = '';
   private size = { width: 0, height: 0 };
+  private readonly contextListeners = new Set<(lost: boolean) => void>();
   private readonly sceneHooks = new Map<ThreeStage, { events: OnceEmitterLike; fn: () => void }>();
 
   constructor(
@@ -228,6 +229,27 @@ export class ThreeHost {
   /** True between `webglcontextlost` and `webglcontextrestored`; nothing renders then. */
   get isContextLost(): boolean {
     return this.contextLost;
+  }
+
+  /**
+   * Calls `fn(true)` when the WebGL context is lost and `fn(false)` when it is restored.
+   * Returns an unsubscribe function. All listeners are dropped on `destroy()`.
+   */
+  onContextChange(fn: (lost: boolean) => void): () => void {
+    this.contextListeners.add(fn);
+    return () => {
+      this.contextListeners.delete(fn);
+    };
+  }
+
+  private notifyContext(lost: boolean): void {
+    for (const fn of [...this.contextListeners]) {
+      try {
+        fn(lost);
+      } catch {
+        // one bad listener must not block the host's own state or the others
+      }
+    }
   }
 
   get isDestroyed(): boolean {
@@ -336,6 +358,7 @@ export class ThreeHost {
     attempt(() => this.renderer.forceContextLoss?.());
     attempt(() => this.renderer.dispose());
     this.destroyed = true;
+    this.contextListeners.clear();
     hosts.delete(this.game);
     ready.delete(this.game);
     if (errors.length > 0) throw new AggregateError(errors, 'ThreeHost: destroy() had errors');
@@ -362,6 +385,7 @@ export class ThreeHost {
     event.preventDefault();
     this.contextLost = true;
     this.renderer.domElement.style.visibility = 'hidden';
+    this.notifyContext(true);
   };
 
   /**
@@ -374,6 +398,7 @@ export class ThreeHost {
     this.contextLost = false;
     this.renderDue = true;
     if (this.stage) this.renderer.domElement.style.visibility = 'visible';
+    this.notifyContext(false);
   };
 
   private readonly onHidden = (): void => {
