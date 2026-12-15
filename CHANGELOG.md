@@ -902,3 +902,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Director memory tests now catch a skipped scene shutdown, an undisposed mini-game stage and leaked scene listeners. (T-1209)
 - The memory test helper docs now describe the materials getter, sprite and shader-uniform textures, and the rose-then-fell recipe step. (T-1210)
 - docs/TESTING.md now describes the story structure lint (unique ids, no unused beats or facts, extra specs checked against the bonus-game list). (T-1211)
+- The story voice guide now says dialogue boxes show speaker display names (T-0067), not raw ids. (T-1212)

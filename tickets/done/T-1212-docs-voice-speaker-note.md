@@ -3,7 +3,7 @@ id: T-1212
 title: VOICE.md: fix stale speaker-name note
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

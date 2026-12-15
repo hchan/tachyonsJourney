@@ -44,7 +44,7 @@ Speaker ids in use: `narrator`, `tachyon`, `girl-tachyon`, `tera`, `harry`, `hel
 
 ## Display of speaker names
 
-`DialogueBox` shows the raw speaker id today (for example `girl-tachyon`), and the screen-reader text is `<id>: <text>`. Display names are a follow-up (`tickets/T-new-speaker-display-names.md`).
+`DialogueBox` shows a display name from `speakerName()` in `src/game/ui/speakers.ts` (for example `girl-tachyon` shows as "Girl Tachyon"; the narrator has no label), and the screen-reader text is `<name>: <text>` (T-0067).
 
 ## Words to use and avoid
 
