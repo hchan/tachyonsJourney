@@ -171,6 +171,27 @@ describe('land', () => {
     );
   });
 
+  for (const bad of ['', '0', 'abc', '-1', '1.5']) {
+    it(`CI_MAX_REVERTS=${JSON.stringify(bad)} is a usage error (exit 2), nothing merged`, () => {
+      const d = fresh({ 2: { 'bad.txt': 'boom\n' } });
+      const base = git(d, 'rev-parse', 'HEAD');
+      const r = landEnv(d, { CI_MAX_REVERTS: bad }, 't1', 't2');
+      assert.equal(r.code, 2, `${r.out}${r.err}`);
+      assert.match(r.err, /CI_MAX_REVERTS/);
+      assert.equal(git(d, 'rev-parse', 'HEAD'), base);
+    });
+  }
+
+  it('warns when a later round reverts a merge after an earlier revert', () => {
+    const d = fresh({ 1: { 'bad.txt': 'boom\n' }, 3: { 'bad3.txt': 'boom\n' } });
+    const cmd = 'test ! -e bad.txt && test ! -e bad3.txt';
+    const r = landEnv(d, { CI_CHECK_CMD: cmd, CI_GATE_CMD: cmd }, 't1', 't2', 't3');
+    assert.match(r.out, /T-0001 reverted/);
+    assert.match(r.out, /T-0003 reverted/);
+    assert.match(r.out, /T-0003 warn: .*after an earlier revert.*T-0001/);
+    assert.doesNotMatch(r.out, /T-0001 warn: reverted/);
+  });
+
   it('bisects when a check leaves an untracked file that a later commit tracks', () => {
     // m2's check leaves leftover.txt untracked; m3 tracks it, so a plain checkout of m3 would refuse.
     const d = fresh({ 3: { 'bad.txt': 'boom\n', 'leftover.txt': 'x\n' } });
@@ -210,6 +231,11 @@ describe('land', () => {
     assert.notEqual(r.code, 0);
     assert.equal(git(d, 'log', '--grep', 'Revert', '--format=%s'), '');
     assert.equal(existsSync(join(d, 'f3.txt')), true);
+    // Red and nothing reverted: master is red, so merging is frozen at HEAD.
+    assert.equal(
+      readFileSync(join(d, '.git', 'ci', 'frozen'), 'utf8').trim(),
+      git(d, 'rev-parse', 'HEAD'),
+    );
   });
 
   it('a CHANGELOG revert conflict drops only the reverted line, whatever the conflict style', () => {
@@ -225,7 +251,7 @@ describe('land', () => {
     assert.doesNotMatch(log, /^(<<<<<<<|=======|>>>>>>>|\|\|\|\|\|\|\|)/m);
   });
 
-  it('a check that is killed by a signal is a bisect error, not red: nothing frozen or reverted', () => {
+  it('a check that is killed by a signal is a bisect error, not red: nothing reverted, master frozen', () => {
     const d = fresh({});
     const r = landEnv(
       d,
@@ -236,7 +262,10 @@ describe('land', () => {
     );
     assert.match(r.out, /bisect failed/);
     assert.doesNotMatch(r.out, /already red|T-000\d reverted/);
-    assert.equal(existsSync(join(d, '.git', 'ci', 'frozen')), false);
+    assert.equal(
+      readFileSync(join(d, '.git', 'ci', 'frozen'), 'utf8').trim(),
+      git(d, 'rev-parse', 'HEAD'),
+    );
     assert.equal(git(d, 'log', '--grep', 'Revert', '--format=%s'), '');
     assert.notEqual(r.code, 0);
   });
