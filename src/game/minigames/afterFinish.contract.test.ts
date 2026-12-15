@@ -1,0 +1,117 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { MiniGameInit, MiniGameSpec } from '../../story/types';
+import type { FakeNode } from './testing/sceneHarness';
+
+vi.mock('phaser', async () => (await import('./testing/sceneHarness')).phaserMock());
+// winSparkle has its own tests, and the harness has no textures.
+vi.mock('./winSparkle', () => ({ winSparkle: vi.fn() }));
+
+const { createSceneHarness } = await import('./testing/sceneHarness');
+const { MiniGameScene } = await import('./MiniGameScene');
+const { MINIGAME_SCENES } = await import('../scenes/minigameMap');
+const { LAZY_SCENE_LOADERS } = await import('../scenes/lazyScenes');
+
+/**
+ * Cross-game contract: once a mini-game is finished (skipped after two misses), a late missed(),
+ * retry() or tryEasier() does nothing: no panel or Hint shows, no extra sound cue fires, there is
+ * still exactly one result, and the difficulty is unchanged.
+ */
+
+type SceneClass = new () => object;
+interface Driven {
+  missed(): void;
+  retry(): void;
+  tryEasier(): void;
+  miniInit: { difficulty: string };
+}
+
+function initFor(id: string, reducedMotion: boolean): MiniGameInit {
+  const spec: MiniGameSpec = {
+    id,
+    family: 'tap-sync',
+    mission: 'm',
+    howToPlay: 'h',
+    hint: 'Shared hint',
+  };
+  return {
+    chapterId: 'ch02-lost-and-alone',
+    spec,
+    difficulty: 'normal',
+    reducedMotion,
+    seed: 1,
+  } as MiniGameInit;
+}
+
+function hintButton(): FakeNode | undefined {
+  return (globalThis as unknown as { document: { body: { all(): FakeNode[] } } }).document.body
+    .all()
+    .find((n) => n.tag === 'button' && n.attrs['data-hint-button'] !== undefined);
+}
+
+/** Returns every contract violation found (empty = the scene keeps the contract). */
+function violations(Scene: SceneClass, id: string, reducedMotion: boolean): string[] {
+  const bad: string[] = [];
+  const h = createSceneHarness(Scene, { init: initFor(id, reducedMotion) });
+  try {
+    h.create();
+    const driven = h.scene as unknown as Driven;
+    driven.missed();
+    h.click(h.panelButton('Try again'));
+    driven.missed();
+    const skip = h.panelButton('Skip for now');
+    if (skip === undefined || skip.hidden) return ['Skip not offered after two misses'];
+    h.click(skip);
+    if (h.results.length !== 1) return [`${h.results.length} results after Skip, not 1`];
+    const cuesBefore = [...h.cues];
+    driven.missed();
+    driven.retry();
+    driven.tryEasier();
+    driven.missed();
+    for (const label of ['Skip for now', 'Try again', 'Try it easier']) {
+      const b = h.panelButton(label);
+      if (b !== undefined && !b.hidden) bad.push(`${label} is visible after the game finished`);
+    }
+    const hint = hintButton();
+    if (hint !== undefined && !hint.hidden) bad.push('Hint is visible after the game finished');
+    if (h.cues.length !== cuesBefore.length)
+      bad.push(`extra cues after finish: ${h.cues.slice(cuesBefore.length).join(',')}`);
+    if (h.results.length !== 1) bad.push(`${h.results.length} results, not 1`);
+    if (driven.miniInit.difficulty !== 'normal')
+      bad.push(`difficulty changed to ${driven.miniInit.difficulty} after finish`);
+    h.shutdown();
+  } finally {
+    h.restore();
+  }
+  return bad;
+}
+
+/** Deliberately broken: tryEasier ignores isFinished, so a late call switches to gentle. */
+class LateEasierStub extends MiniGameScene {
+  protected build(): void {}
+  protected resetAttempt(): void {}
+  protected override tryEasier(): void {
+    this.miniInit = { ...this.miniInit, difficulty: 'gentle' };
+    this.resetAttempt();
+  }
+}
+
+describe('no mini-game does anything after it is finished', () => {
+  it('the checker catches a tryEasier that ignores isFinished', () => {
+    const bad = violations(LateEasierStub as unknown as SceneClass, 'stub.easier', false);
+    expect(bad).toContain('difficulty changed to gentle after finish');
+  });
+
+  const entries = Object.entries(MINIGAME_SCENES);
+  it('maps something to check', () => expect(entries.length).toBeGreaterThan(0));
+
+  for (const [id, key] of entries) {
+    for (const reducedMotion of [false, true]) {
+      it(`${id} (${key}, reducedMotion=${reducedMotion})`, async () => {
+        const load = LAZY_SCENE_LOADERS[key];
+        if (load === undefined) throw new Error(`no loader for ${key}`);
+        const Scene = (await load()) as unknown as SceneClass;
+        expect(violations(Scene, id, reducedMotion)).toEqual([]);
+      });
+    }
+  }
+});
