@@ -8,6 +8,8 @@ vi.mock('phaser', () => ({
 const uiRoot = vi.hoisted(() => ({ el: undefined as unknown }));
 vi.mock('../ui/uiRoot', () => ({ uiRootFor: () => ({ el: uiRoot.el }) }));
 
+/** Every datum the mocked cards receive, as JSON, so wording checks cover card inputs too. */
+const cardInputs: string[] = [];
 const shown: { card: FactCard; destroy: ReturnType<typeof vi.fn>; element: { id: string } }[] = [];
 vi.mock('../ui/FactCardView', () => ({
   FactCardView: class {
@@ -16,6 +18,7 @@ vi.mock('../ui/FactCardView', () => ({
     element: { id: string };
     constructor(_p: unknown, card: FactCard) {
       this.card = card;
+      cardInputs.push(JSON.stringify(card));
       this.element = { id: `card-${card.id}-${shown.length}` };
       shown.push(this);
     }
@@ -29,6 +32,7 @@ vi.mock('../ui/ChapterRecapCard', () => ({
     recap?: { heading?: string };
     constructor(_p: unknown, recap?: { heading?: string }) {
       this.recap = recap;
+      cardInputs.push(JSON.stringify(recap ?? null));
       recaps.push(this);
     }
   },
@@ -379,6 +383,7 @@ describe('ResultScene', () => {
     function run(outcome: string, Scene: new () => unknown = ResultScene) {
       shown.length = 0;
       recaps.length = 0;
+      cardInputs.length = 0;
       const made = makeScene(Scene);
       const scene = made.scene;
       const texts: string[] = [];
@@ -402,6 +407,7 @@ describe('ResultScene', () => {
       const out = {
         cards: shown.map((s) => s.card.id),
         heading: recaps[0]?.recap?.heading,
+        inputs: [...cardInputs],
         text: (texts as unknown as Record<string, unknown>[]).map((e) =>
           String(e['textContent'] ?? ''),
         ),
@@ -417,9 +423,13 @@ describe('ResultScene', () => {
       expect(skipped.heading).toBe(won.heading);
       expect(skipped.text.join(' ')).not.toMatch(/skip/i);
       expect(skipped.text).toEqual(won.text);
+      expect(skipped.inputs.join(' ')).not.toMatch(/skip/i);
+      expect(skipped.inputs).toEqual(won.inputs);
     }
 
-    it('ResultScene ignores the outcome: same cards, recap and wording as a win', () => {
+    // Passes by construction today: StepSceneData carries no outcome, and the card views are
+    // mocked. It guards the future, if an outcome is ever passed to the result screen.
+    it('future guard: if ResultScene ever receives an outcome, skipped matches won', () => {
       expectKindFlow(run('skipped'), run('won'));
     });
 
@@ -436,6 +446,15 @@ describe('ResultScene', () => {
       expect(() => expectKindFlow(run('skipped', SkipStub), run('won'))).toThrow(
         /You skipped th[\s\S]*not to match \/skip\/i/,
       );
+    });
+
+    it('self-check: skip wording in a card input fails the guard', () => {
+      const won = run('won');
+      const bad = {
+        ...won,
+        inputs: [...won.inputs, JSON.stringify({ heading: 'You skipped it' })],
+      };
+      expect(() => expectKindFlow(bad, won)).toThrow(/skip/i);
     });
   });
 });
