@@ -1058,3 +1058,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The render scale calculation no longer returns NaN when given a bad cap or pixel budget. (T-1364)
 - Settings tests now cover bad patch values, unknown keys and input immutability. (T-1365)
 - Feedback loading now ignores corrupt confusing notes with a negative or fractional step, and the export code edge cases are tested. (T-1366)
+- Added tests proving spinPair answers, round advances and input starts in the wrong phase leave the state untouched. (T-1367)

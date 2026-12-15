@@ -3,7 +3,7 @@ id: T-1367
 title: spinPair: actions in the wrong phase change nothing
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

@@ -113,3 +113,54 @@ describe('retryRound', () => {
     expect(r.sequence).toEqual(s.sequence);
   });
 });
+
+describe('actions in the wrong phase', () => {
+  it('answerSpin while playing returns ok and the same state', () => {
+    const s = createSpinPair(3, 'normal');
+    expect(s.phase).toBe('playing');
+    expect(expectedAnswer(s)).toBeNull();
+    for (const d of DIRS) {
+      const r = answerSpin(s, d);
+      expect(r.result).toBe('ok');
+      expect(r.state).toBe(s);
+    }
+  });
+
+  it('answerSpin after a win returns ok and the same state', () => {
+    let s = beginInput(createSpinPair(7, 'normal'));
+    for (let round = 1; round <= 3; round++) {
+      s = answerAll(s);
+      if (round < 3) s = beginInput(advanceRound(s));
+    }
+    expect(s.phase).toBe('won');
+    expect(expectedAnswer(s)).toBeNull();
+    for (const d of DIRS) {
+      const r = answerSpin(s, d);
+      expect(r.result).toBe('ok');
+      expect(r.state).toBe(s);
+    }
+  });
+
+  it('answerSpin in roundWon returns ok and the same state', () => {
+    const s = answerAll(beginInput(createSpinPair(7, 'normal')));
+    expect(s.phase).toBe('roundWon');
+    expect(expectedAnswer(s)).toBeNull();
+    const r = answerSpin(s, 'up');
+    expect(r.result).toBe('ok');
+    expect(r.state).toBe(s);
+  });
+
+  it('advanceRound outside roundWon returns the same state', () => {
+    const playing = createSpinPair(3, 'normal');
+    const input = beginInput(playing);
+    expect(advanceRound(playing)).toBe(playing);
+    expect(advanceRound(input)).toBe(input);
+  });
+
+  it('beginInput outside playing returns the same state', () => {
+    const input = beginInput(createSpinPair(3, 'normal'));
+    expect(beginInput(input)).toBe(input);
+    const roundWon = answerAll(input);
+    expect(beginInput(roundWon)).toBe(roundWon);
+  });
+});
