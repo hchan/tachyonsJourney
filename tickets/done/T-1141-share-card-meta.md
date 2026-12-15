@@ -3,7 +3,7 @@ id: T-1141
 title: Share-card meta tags in index.html
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
