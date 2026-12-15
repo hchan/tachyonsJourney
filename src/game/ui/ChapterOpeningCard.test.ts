@@ -147,6 +147,37 @@ describe('ChapterOpeningCard', () => {
     expect(c.onContinue).toHaveBeenCalledOnce();
   });
 
+  it('ignores key repeat (still preventing default), then continues on a fresh Enter', () => {
+    const { doc, onContinue } = mount();
+    const preventDefault = vi.fn();
+    doc.fire('keydown', { key: 'Enter', repeat: true, preventDefault });
+    doc.fire('keydown', { key: ' ', repeat: true, preventDefault });
+    expect(onContinue).not.toHaveBeenCalled();
+    expect(preventDefault).toHaveBeenCalledTimes(2);
+    doc.fire('keydown', { key: 'Enter', repeat: false, preventDefault });
+    expect(onContinue).toHaveBeenCalledOnce();
+  });
+
+  it('restores focus to the prior element on destroy if still connected', () => {
+    const doc = new FakeDoc();
+    vi.stubGlobal('document', doc);
+    const prev = { isConnected: true, focus: vi.fn() };
+    doc.activeElement = prev as unknown as FakeEl;
+    const mk = () =>
+      new ChapterOpeningCard(doc.createElement('div') as unknown as HTMLElement, opening, {
+        reducedMotion: true,
+        onContinue: vi.fn(),
+      });
+    const a = mk();
+    a.destroy();
+    a.destroy();
+    expect(prev.focus).toHaveBeenCalledOnce();
+    prev.isConnected = false;
+    prev.focus.mockClear();
+    mk().destroy();
+    expect(prev.focus).not.toHaveBeenCalled();
+  });
+
   it('keeps Tab and Shift+Tab focus on the Continue button', () => {
     const { doc, el, onContinue } = mount();
     const button = el.all().find((n) => n.tag === 'button')!;

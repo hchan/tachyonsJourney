@@ -3,7 +3,7 @@ id: T-1123
 title: ChapterOpeningCard: ignore key repeat, restore focus on destroy
 kind: task
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

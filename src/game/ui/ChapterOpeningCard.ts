@@ -19,6 +19,7 @@ export class ChapterOpeningCard {
   private readonly button: HTMLButtonElement;
   private calendarEl?: HTMLElement;
   private done = false;
+  private prevFocus: HTMLElement | null;
   private raf?: number;
   private readonly onKey = (ev: KeyboardEvent): void => {
     // Act only while focus is on the page body or inside the card, not in another dialog.
@@ -36,6 +37,8 @@ export class ChapterOpeningCard {
     }
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
     ev.preventDefault();
+    // A key held down from the previous screen must not skip the card.
+    if (ev.repeat) return;
     this.finish();
   };
 
@@ -46,6 +49,7 @@ export class ChapterOpeningCard {
   ) {
     // The page document: the UI root always lives in it.
     const doc = document;
+    this.prevFocus = doc.activeElement as HTMLElement | null;
     const el = doc.createElement('section');
     el.className = 'chapter-opening';
     el.setAttribute('role', 'dialog');
@@ -126,5 +130,8 @@ export class ChapterOpeningCard {
     this.calendarEl = undefined;
     this.button.remove();
     this.element.remove();
+    const prev = this.prevFocus;
+    this.prevFocus = null;
+    if (prev?.isConnected) prev.focus();
   }
 }
