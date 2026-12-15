@@ -3,7 +3,7 @@ id: T-1110
 title: Test: shared mini-game contract checks the hint shows and Try again works
 kind: task
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

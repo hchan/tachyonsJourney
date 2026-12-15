@@ -805,3 +805,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The accessibility doc now describes the fact-position live line, Skip focus handling on both set-pieces, the epilogue cards and the reduced-motion registry key as they are in code. (T-1107)
 - The keyboard guide now explains how Skip works on the Big Bang and Wormhole screens. (T-1108)
 - The reduced-motion doc now says reducedMotionRead.ts is the only place the registry key is defined. (T-1109)
+- The shared mini-game contract test now checks that every game shows its hint after a miss and that Try again closes the panel without reporting a result. (T-1110)
