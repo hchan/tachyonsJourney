@@ -962,3 +962,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The remote gate doc now points to T-1105, which lays out the options for running git-dependent tests on the GPU PC.
 - A save with a removed chapter and every chapter finished resumes at the final fate choice. (T-1172)
 - Mini-games do nothing after finishing (contract test) (T-1273)
+- NO-GAME-OVER.md misses list matches source (doc test) (T-1274)

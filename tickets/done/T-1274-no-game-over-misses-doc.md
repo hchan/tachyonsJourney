@@ -3,7 +3,7 @@ id: T-1274
 title: NO-GAME-OVER.md misses list matches source (doc test)
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
