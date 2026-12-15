@@ -208,4 +208,31 @@ describe('connectSynth settings follow', () => {
     t.change({ ...DEFAULT_SETTINGS, volume: 0.6 });
     expect(ids).toEqual(['click', 'click']);
   });
+
+  it('starts hidden when the document is hidden at creation: no unlock, no resume', async () => {
+    const ctx = new FakeAudioContext();
+    const handlers = new Map<string, () => void>();
+    const conn = connectSynth({
+      win: {
+        addEventListener: (t, fn) => void handlers.set(t, fn),
+        removeEventListener: (t) => void handlers.delete(t),
+      },
+      game: { registry: { set: () => undefined } },
+      doc: {
+        visibilityState: 'hidden',
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      },
+      director: {
+        state: { settings: DEFAULT_SETTINGS },
+        onSettingsChange: () => () => undefined,
+      },
+      createContext: () => ctx,
+    });
+    handlers.get('pointerdown')!();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(ctx.state).not.toBe('running');
+    expect(handlers.size).toBe(UNLOCK_EVENTS.length);
+    conn.destroy();
+  });
 });
