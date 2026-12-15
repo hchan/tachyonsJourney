@@ -3,7 +3,7 @@ id: T-1227
 title: Chapters jumped over by a bad step index are not marked finished
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

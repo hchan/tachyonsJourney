@@ -51,6 +51,12 @@ export function current(registry: readonly Chapter[], save: SaveState): Progress
   return { kind: 'ending', ending: CANONICAL_ENDING };
 }
 
+function withFinished(done: readonly ChapterId[], chapters: readonly Chapter[]): ChapterId[] {
+  const out = [...done];
+  for (const c of chapters) if (!out.includes(c.id)) out.push(c.id);
+  return out;
+}
+
 /**
  * Advances one step. `result` is the mini-game result for the step just finished (if any);
  * won and skipped both advance. Finishing the last step of the last chapter yields the ending.
@@ -67,6 +73,11 @@ export function next(
   const index = registry.findIndex((c) => c.id === here.chapterId);
   const chapter = registry[index];
   if (chapter === undefined) return { save, progress: here }; // unreachable: current() found it
+  // A bad step index can make current() land in a later chapter: the ones jumped over count as finished.
+  const savedIndex = registry.findIndex((c) => c.id === save.chapterId);
+  const jumped = savedIndex >= 0 && savedIndex < index ? registry.slice(savedIndex, index) : [];
+  const base = withFinished(save.completedChapters, jumped);
+  save = { ...save, completedChapters: base };
   const nextStep = here.stepIndex + 1;
 
   if (nextStep < chapter.steps.length) {
@@ -74,10 +85,11 @@ export function next(
     return { save: moved, progress: current(registry, moved) };
   }
 
-  const completed = save.completedChapters.includes(chapter.id)
-    ? save.completedChapters
-    : [...save.completedChapters, chapter.id];
-  const following = registry.slice(index + 1).find((c) => c.steps.length > 0);
+  const followingIndex = registry.findIndex((c, i) => i > index && c.steps.length > 0);
+  const following = followingIndex >= 0 ? registry[followingIndex] : undefined;
+  // Empty chapters skipped on the way count as finished too.
+  const skipped = registry.slice(index + 1, followingIndex >= 0 ? followingIndex : undefined);
+  const completed = withFinished(save.completedChapters, [chapter, ...skipped]);
   if (following === undefined) {
     const ending = save.ending ?? CANONICAL_ENDING;
     return {

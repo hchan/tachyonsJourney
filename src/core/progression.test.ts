@@ -127,4 +127,17 @@ describe('progression', () => {
     const save = { ...newSave(), ending: 'big-rip' as const };
     expect(next(CHAPTERS, save).progress).toEqual({ kind: 'ending', ending: 'big-rip' });
   });
+
+  it('marks a chapter finished when a bad step index jumps over it', () => {
+    const save = { ...newSave(), stepIndex: 999 };
+    const n = next(CHAPTERS, save);
+    expect(n.save.completedChapters).toContain(ch(0).id);
+  });
+
+  it('marks an empty chapter finished when it is skipped', () => {
+    const empty = { ...ch(1), steps: [] };
+    const reg = [ch(0), empty, ch(2)];
+    const save = { ...newSave(), stepIndex: ch(0).steps.length - 1 };
+    expect(next(reg, save).save.completedChapters).toEqual([ch(0).id, empty.id]);
+  });
 });
