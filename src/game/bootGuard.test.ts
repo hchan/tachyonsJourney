@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { StorageLike } from '../core/save';
-import { createBootGuard, markStartedAfterTitle, onTitleCreated } from './bootGuard';
+import { browserCanRender, createBootGuard, markStartedAfterTitle, onTitleCreated } from './bootGuard';
 import { saveWarningGetter, showSaveWarning } from './ui/SaveWarning';
 
 class FakeEl {
@@ -30,7 +30,9 @@ function setup(over: { canRender?: boolean; getStorage?: () => StorageLike } = {
     host: host as unknown as HTMLElement,
     win: {
       addEventListener: (t, f) => void handlers.set(t, f),
-      removeEventListener: (t) => void handlers.delete(t),
+      removeEventListener: (t, f) => {
+        if (handlers.get(t) === f) handlers.delete(t);
+      },
     },
     reload: vi.fn(),
     getStorage: over.getStorage ?? (() => ({ getItem: () => null, setItem() {}, removeItem() {} })),
@@ -113,6 +115,48 @@ describe('bootGuard', () => {
     const { guard, handlers } = setup();
     guard.destroy();
     expect(handlers.size).toBe(0);
+  });
+
+  it('destroy twice is safe', () => {
+    const { guard, handlers } = setup();
+    guard.destroy();
+    expect(() => guard.destroy()).not.toThrow();
+    expect(handlers.size).toBe(0);
+  });
+
+  it('shows no second alert when an error follows a failed boot', () => {
+    const { guard, handlers, alerts } = setup();
+    guard.boot(() => {
+      throw new Error('boom');
+    });
+    handlers.get('error')?.(new Error('later'));
+    expect(alerts()).toBe(1);
+  });
+});
+
+describe('browserCanRender', () => {
+  const docWith = (ok: string[]) =>
+    ({
+      createElement: () => ({ getContext: (k: string) => (ok.includes(k) ? {} : null) }),
+    }) as unknown as Document;
+
+  it('is true for webgl2, webgl or 2d', () => {
+    expect(browserCanRender(docWith(['webgl2']))).toBe(true);
+    expect(browserCanRender(docWith(['webgl']))).toBe(true);
+    expect(browserCanRender(docWith(['2d']))).toBe(true);
+  });
+
+  it('is false with no context', () => {
+    expect(browserCanRender(docWith([]))).toBe(false);
+  });
+
+  it('is false when createElement throws', () => {
+    const d = {
+      createElement: () => {
+        throw new Error('no');
+      },
+    } as unknown as Document;
+    expect(browserCanRender(d)).toBe(false);
   });
 });
 
