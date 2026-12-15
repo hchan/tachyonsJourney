@@ -3,7 +3,7 @@ id: T-1292
 title: Speaker ids checked in all 12 chapters
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

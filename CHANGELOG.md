@@ -983,3 +983,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a test that any UI code setting motion also reads reduced motion, and that the no-motion panels set none. (T-1287)
 - Story text is never blank (T-1290)
 - Story id rules (T-1291)
+- Speaker ids checked in all 12 chapters (T-1292)
