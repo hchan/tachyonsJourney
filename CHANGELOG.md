@@ -1054,3 +1054,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The StoryScene resize tests now fail if the resize listener is removed with the wrong context or leaks across repeated create() calls. (T-1361)
 - The kind-copy test now plants its shaming line through the collector, skips only id keys, and checks every story source collects text. (T-1362)
 - Docs now state the save-failure notice once (UI-HELPERS), with a tidier SAVE-FORMAT list and a single D11 row. (T-1360)
+- Testing and audience docs now state exactly what each story copy test checks. (T-1363)

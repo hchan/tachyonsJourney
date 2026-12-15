@@ -3,7 +3,7 @@ id: T-1363
 title: Fix TESTING and AUDIENCE overclaims about hints.test.ts
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

@@ -52,25 +52,25 @@ so a check that stops catching anything goes red.
 4. Every spec in `extraMiniGames` is either named by a `minigame` step or listed in the bonus games (`bonusGames` in `src/core/bonusGames.ts`).
 5. A spec tip carries one of the three fact tags: `established`, `best-idea` or `what-if`.
 
-The test proves each rule on fixture chapters, then runs the lint on the real `CHAPTERS`. A `KNOWN_PROBLEMS` map (empty today) holds problems in real data that are waiting on the owner; an entry needs a reason and the test fails once the problem is fixed, so the map shrinks. Setpiece and choice ids are not checked here; `src/game/storyStepRefs.test.ts` (T-1203) checks that each `setpieceId` is a key of `SETPIECE_SCENES` (or the default `bigbang`) and that each `choiceId` is a known question set.
+The test proves each rule on fixture chapters, then runs the lint on the real `CHAPTERS`. A `KNOWN_PROBLEMS` map (a `Map<string, string>`, empty today) holds problems in real data that are waiting on the owner; an entry needs a reason and the test fails once the problem is fixed, so the map shrinks. `bonusIds` is an optional second argument; it defaults to the bonus games from `bonusGames`. Setpiece and choice ids are not checked here; `src/game/storyStepRefs.test.ts` (T-1203) checks that each `setpieceId` is a key of `SETPIECE_SCENES` (or the default `bigbang`) and that each `choiceId` is in its `KNOWN_CHOICE_IDS` list (`ending-fate` today).
 
 ## Story data checks
 
-Each story rule and the test that enforces it. Most tests keep a `KNOWN` list (empty today) for real-data problems awaiting the owner; an entry must still fail, so the list only shrinks.
+Each story rule and the test that enforces it. The shapes differ: `emptyText`, `hints` and `kindCopy` keep a `KNOWN` string array, `idHygiene` a `KNOWN` set, `miniGameCopy` a `KNOWN_FAILURES` record of game id to rule names, `structure` the `KNOWN_PROBLEMS` map. All are empty today and only shrink: an entry must still fail. `storyStepRefs` has no such list; its `KNOWN_CHOICE_IDS` is the list of valid choice ids.
 
 | Rule | Test |
 |---|---|
-| Fact tags: a spec tip carries `established`, `best-idea` or `what-if` | `src/story/structure.test.ts` |
-| Ids: beat ids unique per chapter, fact ids unique across chapters | `src/story/structure.test.ts` |
+| Fact tags: see [Story structure lint](#story-structure-lint) | `src/story/structure.test.ts` |
+| Ids: see [Story structure lint](#story-structure-lint) | `src/story/structure.test.ts` |
 | Ids: beat ids unique across all chapters, no tip id equals a fact id, every id matches `^[a-z0-9][a-z0-9.-]*$` | `src/story/chapters/idHygiene.test.ts` |
-| Resolution: every beat, fact and mini-game is named by a flow step | `src/story/structure.test.ts` |
-| Resolution: each `setpieceId` and `choiceId` points at a real setpiece or question set | `src/game/storyStepRefs.test.ts` |
-| Hints: present for every chapter, extra game and placeholder ch10; kind, distinct from `howToPlay`, at most 30 words, with a "try again" cue | `src/story/chapters/hints.test.ts` |
+| Resolution: see [Story structure lint](#story-structure-lint) | `src/story/structure.test.ts` |
+| Resolution: each `setpieceId` is a key of `SETPIECE_SCENES` (or `bigbang`) and each `choiceId` is in `KNOWN_CHOICE_IDS` | `src/game/storyStepRefs.test.ts` |
+| Hints: present for every chapter, extra game and placeholder ch10; not blank, distinct from `howToPlay`, at most 30 words, with a "try again" cue (no shame-word check here) | `src/story/chapters/hints.test.ts` |
 | Mini-game copy: mission, `howToPlay` and hint not empty; hint not equal to `howToPlay`, at most 30 words, no shaming word | `src/story/miniGameCopy.test.ts` |
 | Blank text: no blank title, era, topic, line, fact or tip, and no beat without lines | `src/story/chapters/emptyText.test.ts` |
-| Shame words: none in win lines, fusion and zone lines, endings, string memories, cosmic calendar events and future, or fate questions (identifier keys skipped) | `src/story/kindCopy.test.ts`, using `SHAMING_WORDS` from `src/core/kindWords.ts` |
+| Shame words: none in win lines, fusion and zone lines, endings, string memories (empty today), cosmic calendar events and future, or fate questions (identifier keys skipped) | `src/story/kindCopy.test.ts`, using `SHAMING_WORDS` from `src/core/kindWords.ts` |
 
-`kindCopy.test.ts` covers the data that `miniGameCopy.test.ts` does not reach, and each test proves its rule on a planted bad sample.
+`kindCopy.test.ts` covers the data that `miniGameCopy.test.ts` does not reach, and most tests prove their rule on a planted bad sample (`emptyText`, `idHygiene`, `miniGameCopy`, `structure`, `storyStepRefs` and `kindCopy` do; `hints.test.ts` has no planted case).
 
 ## Docs honesty test
 
