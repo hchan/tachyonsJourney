@@ -3,7 +3,7 @@ id: T-1155
 title: Stage: viewport-fit=cover, touch-action none, overscroll none
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
