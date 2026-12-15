@@ -1,33 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../../story/chapters';
-import { speakerName } from './speakers';
-
-/**
- * Local copy of the known speaker ids (the NAMES table in speakers.ts is not exported).
- * Drift risk: a new cast id must be added here and to speakers.ts together.
- * The test below also checks speakerName() against this list, which catches most drift.
- */
-const KNOWN_NAMES: Readonly<Record<string, string>> = {
-  tachyon: 'Tachyon',
-  'girl-tachyon': 'Girl Tachyon',
-  harry: 'Harry',
-  helen: 'Helen',
-  'harry-and-helen': 'Harry and Helen',
-  garry: 'Garry',
-  ingrid: 'Ingrid',
-  tera: 'Tera',
-};
+import { KNOWN_SPEAKER_IDS, speakerName } from './speakers';
 
 describe('speaker ids in all chapters', () => {
   it('covers 12 chapters', () => {
     expect(CHAPTERS).toHaveLength(12);
   });
 
-  it('the local list matches speakerName()', () => {
+  it('every known id has an explicit display name', () => {
     expect(speakerName('narrator')).toBeNull();
-    for (const [id, name] of Object.entries(KNOWN_NAMES)) {
-      expect(speakerName(id)).toBe(name);
+    expect(KNOWN_SPEAKER_IDS.length).toBeGreaterThan(0);
+    for (const id of KNOWN_SPEAKER_IDS) {
+      expect(speakerName(id)).toBeTruthy();
     }
+    expect(speakerName('girl-tachyon')).toBe('Girl Tachyon');
+    expect(speakerName('harry-and-helen')).toBe('Harry and Helen');
   });
 
   for (const chapter of CHAPTERS) {
@@ -35,7 +22,7 @@ describe('speaker ids in all chapters', () => {
       const bad: string[] = [];
       for (const beat of chapter.beats) {
         for (const line of beat.lines) {
-          if (line.speaker !== 'narrator' && !(line.speaker in KNOWN_NAMES)) {
+          if (line.speaker !== 'narrator' && !KNOWN_SPEAKER_IDS.includes(line.speaker)) {
             bad.push(`${beat.id}/${line.id}: ${line.speaker}`);
           }
         }

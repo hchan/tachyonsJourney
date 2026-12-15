@@ -3,7 +3,7 @@ id: T-1294
 title: Export known speaker ids from speakers.ts
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

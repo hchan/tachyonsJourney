@@ -985,3 +985,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Story id rules (T-1291)
 - Speaker ids checked in all 12 chapters (T-1292)
 - Word limits for mission, how-to-play and spoken (T-1293)
+- speakers.ts now exports KNOWN_SPEAKER_IDS and the coverage test uses it instead of a local copy. (T-1294)
