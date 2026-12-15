@@ -97,7 +97,7 @@ function overlapsX(px: number, p: { x: number }, width: number): boolean {
   return px + half >= p.x && px - half <= p.x + width;
 }
 
-/** Advance one frame. Mutates and returns the state. dt is capped at MAX_DT. */
+/** Advance one frame. Mutates and returns the state. dt is capped at MAX_DT; a NaN or infinite frame time counts as 0. */
 export function stepPlayer(
   s: PlayerState,
   platforms: readonly Platform[],
@@ -105,7 +105,7 @@ export function stepPlayer(
   rawDt: number,
 ): StepResult {
   const res: StepResult = { jumped: false, landed: false, respawned: false };
-  const dt = Math.min(Math.max(rawDt, 0), MAX_DT);
+  const dt = Number.isFinite(rawDt) ? Math.min(Math.max(rawDt, 0), MAX_DT) : 0;
   const t0 = s.time;
   const t1 = t0 + dt;
 

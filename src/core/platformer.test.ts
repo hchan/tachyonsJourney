@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COYOTE_TIME, JUMP_BUFFER, MAX_DT, createPlayer, maxGapWithCoyote, maxJumpDistance,
+  COYOTE_TIME, JUMP_BUFFER, JUMP_SPEED, MAX_DT, createPlayer, maxGapWithCoyote, maxJumpDistance,
   maxJumpHeight, platformAt, stepPlayer, type Platform,
 } from './platformer';
 
@@ -100,6 +100,60 @@ describe('platformer', () => {
     const x0 = s.x;
     for (let i = 0; i < 30; i++) stepPlayer(s, [p], none, 1 / 60);
     expect(s.x - x0).toBeCloseTo(platformAt(p, s.time).x - platformAt(p, s.time - 0.5).x, 3);
+  });
+
+  it('a non-finite frame time is treated as 0', () => {
+    for (const bad of [NaN, Infinity, -Infinity]) {
+      const s = createPlayer(10, 20);
+      stepPlayer(s, [ground], { move: 1, jumpPressed: false }, bad);
+      expect(Number.isFinite(s.x)).toBe(true);
+      expect(Number.isFinite(s.y)).toBe(true);
+      expect(Number.isFinite(s.vy)).toBe(true);
+      expect(Number.isFinite(s.time)).toBe(true);
+      expect(s.x).toBe(10);
+      expect(s.y).toBe(20);
+    }
+  });
+
+  it('a jump fails once coyote time has run out', () => {
+    const ledge: Platform = { x: 0, y: 0, width: 100 };
+    const s = createPlayer(200, 0);
+    s.grounded = true; s.platform = 0; s.coyote = COYOTE_TIME;
+    for (let i = 0; i < Math.ceil(COYOTE_TIME / 0.02) + 1; i++) stepPlayer(s, [ledge], none, 0.02);
+    expect(s.coyote).toBe(0);
+    const r = stepPlayer(s, [ledge], { move: 0, jumpPressed: true }, 1 / 60);
+    expect(r.jumped).toBe(false);
+  });
+
+  it('an early jump press is forgotten after the buffer window', () => {
+    const s = createPlayer(0, 500);
+    stepPlayer(s, [ground], { move: 0, jumpPressed: true }, 0.02);
+    expect(s.buffer).toBeGreaterThan(0);
+    for (let i = 0; i < Math.ceil(JUMP_BUFFER / 0.02) + 1; i++) stepPlayer(s, [ground], none, 0.02);
+    expect(s.buffer).toBe(0);
+    s.y = 0.1; s.vy = 0;
+    const r = stepPlayer(s, [ground], none, 1 / 60);
+    expect(r.landed).toBe(true);
+    expect(r.jumped).toBe(false);
+  });
+
+  it('jumping up through a platform does not land on it', () => {
+    const p: Platform = { x: -50, y: 100, width: 100 };
+    const s = createPlayer(0, 60);
+    s.vy = JUMP_SPEED;
+    for (let i = 0; i < 4; i++) {
+      const r = stepPlayer(s, [p], none, 1 / 60);
+      expect(r.landed).toBe(false);
+      expect(s.grounded).toBe(false);
+      expect(s.vy).toBeGreaterThan(0);
+    }
+    expect(s.y).toBeGreaterThan(100);
+  });
+
+  it('an empty platform list does not throw', () => {
+    const s = createPlayer(0, 0);
+    expect(() => stepPlayer(s, [], { move: 1, jumpPressed: true }, 1 / 60)).not.toThrow();
+    expect(Number.isFinite(s.y)).toBe(true);
   });
 
   it('exports clearable reach for level checks', () => {
