@@ -765,3 +765,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Ticket front matter lists written without indentation (files:/depends:) are now read, so ready-pack no longer dispatches before a dependency is done. (T-1064)
 - The Big Bang set piece no longer freezes for good if one frame reports a bad time step. (T-1066)
 - The ratio mixer now treats an infinite matter and energy mix as empty instead of balanced. (T-1067)
+- Word book and Fact book panels now share one tested Tab focus-cycle helper (no behaviour change). (T-1065)

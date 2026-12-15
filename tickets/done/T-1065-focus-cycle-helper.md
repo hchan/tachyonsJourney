@@ -4,7 +4,7 @@ title: Shared Tab focus-cycle helper (pilot on two panels)
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
