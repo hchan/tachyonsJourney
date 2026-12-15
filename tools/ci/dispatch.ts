@@ -1,4 +1,4 @@
-// Set up a builder worktree for each ticket file: worktree + branch, node_modules symlink, the ticket copied in,
+// Set up a builder worktree for each ticket file: worktree + branch, node_modules copy, the ticket copied in,
 // pc-secrets scan, one commit `T-NNNN: ticket`.
 // Usage: node tools/ci/dispatch.ts [--reuse-id] <ticket-file>...   (run from the main checkout, on a clean master)
 // The ticket file can live anywhere (e.g. a draft in ~/.scratch/tickets/). Id comes from its front matter,
@@ -15,10 +15,11 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
+  readlinkSync,
   realpathSync,
   statSync,
-  symlinkSync,
 } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 
@@ -34,6 +35,39 @@ function cleanEnv(): NodeJS.ProcessEnv {
 function git(cwd: string, ...args: string[]): { status: number; out: string; err: string } {
   const r = spawnSync('git', args, { cwd, encoding: 'utf8', env: cleanEnv() });
   return { status: r.status ?? 1, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() };
+}
+
+/**
+ * Give the worktree its own node_modules: a copy-on-write clone (cp -c on APFS, plain cp -R elsewhere), never a
+ * symlink to main. A pnpm run inside a worktree (even `pnpm exec`) re-links node_modules; through a symlink that
+ * rewrote main's links to point into the worktree (T-1321) and ci:prune of it would break main.
+ */
+function copyNodeModules(main: string, wt: string): void {
+  const src = join(main, 'node_modules');
+  if (!existsSync(src)) return;
+  const args = process.platform === 'darwin' ? ['-cR'] : ['-R'];
+  let r = spawnSync('cp', [...args, src, join(wt, 'node_modules')], { encoding: 'utf8' });
+  if (r.status !== 0 && args[0] === '-cR') {
+    r = spawnSync('cp', ['-R', src, join(wt, 'node_modules')], { encoding: 'utf8' });
+  }
+  if (r.status !== 0) throw new DispatchError(`node_modules copy failed: ${r.stderr}`);
+}
+
+/** Links directly in `nm` (and one level in @scopes) whose target points into .claude/worktrees: main must have none. */
+export function worktreeLinks(nm: string): string[] {
+  const bad: string[] = [];
+  const scan = (dir: string, prefix: string): void => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.isSymbolicLink()) {
+        if (readlinkSync(join(dir, e.name)).includes('.claude/worktrees/'))
+          bad.push(prefix + e.name);
+      } else if (e.isDirectory() && e.name.startsWith('@') && prefix === '') {
+        scan(join(dir, e.name), `${e.name}/`);
+      }
+    }
+  };
+  scan(nm, '');
+  return bad;
 }
 
 export class DispatchError extends Error {}
@@ -127,7 +161,7 @@ export function dispatchOne(main: string, file: string, reuseId = false): string
   try {
     const add = git(main, 'worktree', 'add', '-q', wt, '-b', branch, 'master');
     if (add.status !== 0) throw new DispatchError(`${id}: git worktree add failed: ${add.err}`);
-    symlinkSync(join(main, 'node_modules'), join(wt, 'node_modules'));
+    copyNodeModules(main, wt);
     if (!tracked) {
       mkdirSync(join(wt, 'tickets'), { recursive: true });
       copyFileSync(file, join(wt, 'tickets', basename(file)));

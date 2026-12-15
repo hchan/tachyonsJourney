@@ -3,7 +3,7 @@ id: T-1321
 title: Builder gate must not rewrite the main checkout node_modules links
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

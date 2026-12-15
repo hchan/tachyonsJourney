@@ -1012,3 +1012,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - TESTING.md QA claims fixed and guarded (T-1319)
 - Direct tests for QA check helpers (T-1320)
 - Smoke suite in its own file with a tested classifier (T-1318)
+- Builder gate must not rewrite the main checkout node_modules links (T-1321)
