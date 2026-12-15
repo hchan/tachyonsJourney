@@ -3,7 +3,7 @@ id: T-1145
 title: Make the Big Bang flash-rate test able to fail
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
