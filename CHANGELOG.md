@@ -998,3 +998,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - castMaterial uniforms for every look (T-1304)
 - A 3D stage handed to the host after teardown is now disposed instead of leaking. (T-1305)
 - The "can't be saved" notice now also appears when reading or clearing saved progress fails, not only when writing. (T-1306)
+- A font load finishing after the game is destroyed no longer touches the torn-down scene plugin on the loading screen. (T-1309)

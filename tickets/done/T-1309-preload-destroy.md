@@ -3,7 +3,7 @@ id: T-1309
 title: PreloadScene bumps runId on DESTROY so a late font load is ignored
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
