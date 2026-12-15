@@ -987,3 +987,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Word limits for mission, how-to-play and spoken (T-1293)
 - speakers.ts now exports KNOWN_SPEAKER_IDS and the coverage test uses it instead of a local copy. (T-1294)
 - Fix stale glb-budget is not in gate lines (T-1295)
+- TESTING.md gate row lists all gate steps (T-1296)

@@ -3,7 +3,7 @@ id: T-1296
 title: TESTING.md gate row lists all gate steps
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
