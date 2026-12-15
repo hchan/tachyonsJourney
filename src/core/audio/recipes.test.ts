@@ -64,3 +64,9 @@ describe('cue recipes', () => {
     }
   });
 });
+
+describe('cueById errors', () => {
+  it('throws on an unknown id and names it', () => {
+    expect(() => cueById('nope-xyz' as CueId)).toThrow(/nope-xyz/);
+  });
+});
