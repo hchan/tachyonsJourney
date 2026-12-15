@@ -15,6 +15,7 @@ import {
   mkdirSync,
   readFileSync,
   realpathSync,
+  statSync,
   symlinkSync,
 } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -150,8 +151,17 @@ export function dispatchOne(main: string, file: string, reuseId = false): string
   return `${id} ready in ${rel}`;
 }
 
+/** Every path must be a readable file before any worktree is made. */
+export function checkFiles(files: string[]): void {
+  for (const f of files) {
+    if (!existsSync(f) || !statSync(f).isFile())
+      throw new DispatchError(`${f}: ticket file not found`);
+  }
+}
+
 export function dispatch(main: string, files: string[], reuseId = false): string[] {
   checkMain(main);
+  checkFiles(files.map((f) => resolve(f)));
   return files.map((f) => dispatchOne(main, resolve(f), reuseId));
 }
 
@@ -165,6 +175,7 @@ function main(): number {
   }
   try {
     checkMain(process.cwd());
+    checkFiles(files.map((f) => resolve(f)));
     for (const f of files) console.log(dispatchOne(process.cwd(), resolve(f), reuse));
     return 0;
   } catch (e) {

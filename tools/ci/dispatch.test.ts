@@ -75,6 +75,15 @@ after(() => {
 });
 
 describe('dispatch', () => {
+  it('a missing file is a clean error before any worktree is made', () => {
+    const good = draft('T-0190');
+    assert.throws(
+      () => dispatch(repo, [good, join(drafts, 'missing.md')]),
+      /missing\.md: ticket file not found/,
+    );
+    assert.ok(!existsSync(join(repo, '.claude/worktrees/t0190')));
+    assert.ok(!branches().includes('t-0190'));
+  });
   it('makes the worktree, the symlink and one commit', () => {
     const out = dispatch(repo, [draft('T-0100')]);
     assert.deepEqual(out, ['T-0100 ready in .claude/worktrees/t0100']);
