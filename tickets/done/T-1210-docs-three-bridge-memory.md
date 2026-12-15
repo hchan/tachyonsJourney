@@ -3,7 +3,7 @@ id: T-1210
 title: THREE-BRIDGE.md: update the memory test helper section
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
