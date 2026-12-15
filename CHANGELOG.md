@@ -939,3 +939,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter titles copy test (T-1249)
 - Chapter files and registry agree (T-1250)
 - Core and story purity guard (T-1251)
+- Story data is plain and serialisable (T-1252)

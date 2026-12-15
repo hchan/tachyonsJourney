@@ -3,7 +3,7 @@ id: T-1252
 title: Story data is plain and serialisable
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
