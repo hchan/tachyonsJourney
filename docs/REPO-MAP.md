@@ -4,19 +4,19 @@ Covers every top-level directory and where code lives inside `src/`. Source of t
 
 ## Top-level directories
 
-| Directory    | What it holds                                                                                                              |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `src/`       | The game: `main.ts` plus the layers below                                                                                  |
-| `public/`    | Static files served as is: `public/assets/` (listed in `public/assets/LICENSES.md`) and `public/privacy.html`              |
-| `docs/`      | Documentation; start at [README.md](README.md)                                                                             |
+| Directory    | What it holds                                                                                                                                  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/`       | The game: `main.ts` plus the layers below                                                                                                      |
+| `public/`    | Static files served as is: `public/assets/` (listed in `public/assets/LICENSES.md`) and `public/privacy.html`                                  |
+| `docs/`      | Documentation; start at [README.md](README.md)                                                                                                 |
 | `tickets/`   | Open tickets and `T-new-*` follow-ups; `tickets/done/` holds `done` and `dropped` ones; schema in [../tickets/README.md](../tickets/README.md) |
-| `tests/`     | QA baselines (`tests/qa/baselines/`), kept outside `src/`                                                                  |
-| `tools/`     | Scripts that are not the game: `tools/ci/` (merge, gates, checks), `tools/qa/` (browser QA), `tools/gpu/` (art box client) |
-| `art/`       | Art provenance records (`art/provenance/`)                                                                                 |
-| `legacy/`    | The libGDX/Java prototype. Reference only, never edited                                                                    |
-| `.claude/`   | Agents, rules and hooks for Claude Code                                                                                    |
-| `.github/`   | Workflows and the pull request template                                                                                    |
-| `.githooks/` | The pre-push hook, installed with `corepack pnpm hooks:install`                                                            |
+| `tests/`     | QA baselines (`tests/qa/baselines/`), kept outside `src/`                                                                                      |
+| `tools/`     | Scripts that are not the game: `tools/ci/` (merge, gates, checks), `tools/qa/` (browser QA), `tools/gpu/` (art box client)                     |
+| `art/`       | Art provenance records (`art/provenance/`)                                                                                                     |
+| `legacy/`    | The libGDX/Java prototype. Reference only, never edited                                                                                        |
+| `.claude/`   | Agents, rules and hooks for Claude Code                                                                                                        |
+| `.github/`   | Workflows and the pull request template                                                                                                        |
+| `.githooks/` | The pre-push hook, installed with `corepack pnpm hooks:install`                                                                                |
 
 `node_modules/`, `dist/` and `.scratch/` are generated or local and not tracked.
 
@@ -46,6 +46,14 @@ Paths are relative to `src/`.
 | `core/audio/harmonics.ts`         | Pure harmonic series for string notes, capped at 2000 Hz                                 |
 | `core/audio/stringNotes.ts`       | Soft rising string-note cues (base plus quiet harmonics) for chapter 12                  |
 | `three/stages/endingBackdrops.ts` | Pure maths for one calm backdrop motion per ending, driven by elapsed seconds            |
+| `game/scenes/adapters.ts`         | Wraps the Director's scene runner so any scene start first closes a running Title        |
+| `game/scenes/storyBeat.ts`        | Pure helpers: the lines for a story step, and a seeded star field                        |
+| `game/scenes/storyStage.ts`       | Requests and mounts the chapter's 3D stage for the story scene                           |
+| `game/debugProbe.ts`              | Read-only QA probe, loaded only when `VITE_E2E` is `1`                                   |
+| `core/kindWords.ts`               | One shared pattern of shaming words that copy checks import                              |
+| `story/winLines.ts`               | Short kind win lines, cycled by win count                                                |
+| `story/miniGameLines.ts`          | Player-facing text for the Fusion and Zone Band mini-games                               |
+| `game/ui/SaveWarning.ts`          | Calm, dismissible DOM notice shown when a save cannot be written                         |
 
 ## Root files
 
