@@ -3,7 +3,7 @@ id: T-1221
 title: Photosensitivity and canvas-text scans: close review gaps
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
