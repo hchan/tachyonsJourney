@@ -183,6 +183,50 @@ function reinitAfterCreateLeftovers(Scene: SceneClass, id: string): string[] {
   return bad;
 }
 
+/** Returns every violation of the Try it easier contract (empty = kept). */
+function easierViolations(Scene: SceneClass, id: string, reducedMotion: boolean): string[] {
+  const bad: string[] = [];
+  const h = createSceneHarness(Scene, { init: initFor(id, reducedMotion) });
+  try {
+    h.create();
+    const driven = h.scene as unknown as Driven & { miniInit: { difficulty: string } };
+    driven.missed();
+    const easier = h.panelButton('Try it easier');
+    if (easier === undefined || easier.hidden) {
+      bad.push('no Try it easier after one miss');
+      return bad;
+    }
+    h.click(easier);
+    if (driven.miniInit.difficulty !== 'gentle') bad.push('Try it easier did not switch to gentle');
+    if (h.results.length !== 0) bad.push('Try it easier reported a result');
+    if (h.panelButton('Try it easier')?.hidden !== true) bad.push('Try it easier still shown');
+    if (h.panelButton('Try again')?.hidden === false)
+      bad.push('panel still open after Try it easier');
+    driven.missed();
+    const skip = h.panelButton('Skip for now');
+    if (skip === undefined || skip.hidden) bad.push('no skip at the second miss after easier');
+    if (h.panelButton('Try it easier')?.hidden !== true)
+      bad.push('Try it easier shown again in gentle mode');
+    h.click(skip);
+    if (h.results[0]?.outcome !== 'skipped' || h.results[0]?.failedAttempts !== 2)
+      bad.push('miss count did not carry over Try it easier');
+    h.shutdown();
+  } finally {
+    h.restore();
+  }
+  return bad;
+}
+
+/** Deliberately broken: Try it easier forgets the misses so far. */
+class EasierResetStub extends MiniGameScene {
+  protected build(): void {}
+  protected resetAttempt(): void {}
+  protected override tryEasier(): void {
+    super.tryEasier();
+    (this as unknown as { flow: { fails: number } }).flow.fails = 0;
+  }
+}
+
 /** Built mini-games with no chapter mapping yet. `id` is the class name (the file's base name). */
 const UNMAPPED: readonly { id: string; load: () => Promise<SceneClass> }[] = [];
 
@@ -219,6 +263,11 @@ describe('every mini-game keeps the shared contract', () => {
     expect(bad).not.toContain('tweens left');
   });
 
+  it('the checker catches an easier handler that resets the miss count', () => {
+    const bad = easierViolations(EasierResetStub as unknown as SceneClass, 'stub.easier', false);
+    expect(bad).toContain('no skip at the second miss after easier');
+  });
+
   const entries = Object.entries(MINIGAME_SCENES);
   it('maps something to check', () => expect(entries.length).toBeGreaterThan(0));
 
@@ -241,6 +290,7 @@ describe('every mini-game keeps the shared contract', () => {
       it(`${id} (unmapped, reducedMotion=${reducedMotion})`, async () => {
         const Scene = await load();
         expect(violations(Scene, id, reducedMotion)).toEqual([]);
+        expect(easierViolations(Scene, id, reducedMotion)).toEqual([]);
         if (!reducedMotion) expect(reinitAfterCreateLeftovers(Scene, id)).toEqual([]);
       });
     }
@@ -253,6 +303,7 @@ describe('every mini-game keeps the shared contract', () => {
         if (load === undefined) throw new Error(`no loader for ${key}`);
         const Scene = (await load()) as unknown as SceneClass;
         expect(violations(Scene, id, reducedMotion)).toEqual([]);
+        expect(easierViolations(Scene, id, reducedMotion)).toEqual([]);
         if (!reducedMotion) expect(reinitAfterCreateLeftovers(Scene, id)).toEqual([]);
       });
     }
