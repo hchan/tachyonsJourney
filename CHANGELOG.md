@@ -1017,3 +1017,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA runner now stops waiting when vite exits early and the Chrome launcher keeps its SIGKILL fallback after a failed kill. (T-1323)
 - ci:land now fails, without reverting, when the main node_modules has links pointing into a builder worktree. (T-1324)
 - ci:dispatch now cleans a failed node_modules clone, warns on the slow fallback and checks more links for worktree targets. (T-1325)
+- The QA smoke suite now compares exact origins (port 41730 no longer passes as 4173) and times out a hung --base fetch after 5 seconds. (T-1326)

@@ -6,8 +6,12 @@ import { sleep } from '../helpers.ts';
 
 /** Problem string for a request URL that leaves the page origin, or null. data:, blob: and about:blank are allowed. */
 export function requestProblem(url: string, origin: string): string | null {
-  if (url.startsWith(origin) || url.startsWith('data:') || url.startsWith('blob:')) return null;
-  if (url === 'about:blank') return null;
+  if (url.startsWith('data:') || url.startsWith('blob:') || url === 'about:blank') return null;
+  try {
+    if (new URL(url).origin === origin) return null;
+  } catch {
+    // unparsable URL: fall through to the problem
+  }
   return `off-origin request: ${url}`;
 }
 
@@ -28,7 +32,7 @@ export function consoleProblem(
 /** Under a non-root base, privacy.html must be served too. A network error becomes a problem, never a throw. */
 export async function baseFetchProblem(
   url: string,
-  fetchFn: (u: URL) => Promise<{ status: number }> = (u) => fetch(u),
+  fetchFn: (u: URL) => Promise<{ status: number }> = (u) => fetch(u, { signal: AbortSignal.timeout(5000) }),
 ): Promise<string | null> {
   const target = new URL('privacy.html', url);
   try {

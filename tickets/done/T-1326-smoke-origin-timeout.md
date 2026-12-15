@@ -3,7 +3,7 @@ id: T-1326
 title: smoke suite origin check and fetch timeout
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

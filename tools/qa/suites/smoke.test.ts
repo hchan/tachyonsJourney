@@ -18,6 +18,16 @@ test('an off-origin request is flagged', () => {
   );
 });
 
+test('a port that merely starts with the origin port is off-origin', () => {
+  assert.match(requestProblem('http://127.0.0.1:41730/a.js', O)!, /off-origin request/);
+  assert.match(requestProblem('http://127.0.0.1:4173.evil.com/a.js', O)!, /off-origin request/);
+  assert.match(requestProblem('not a url', O)!, /off-origin request/);
+});
+
+test('HTTP 400 is the boundary', () => {
+  assert.equal(responseProblem(`${O}/a`, 400), 'HTTP 400: http://127.0.0.1:4173/a');
+});
+
 test('HTTP 404 is flagged, 200 and 399 are not', () => {
   assert.equal(responseProblem(`${O}/a`, 404), 'HTTP 404: http://127.0.0.1:4173/a');
   assert.equal(responseProblem(`${O}/a`, 200), null);
