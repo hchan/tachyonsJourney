@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HIT_CSS } from '../../core/uiScale';
 import { SAVE_WARNING_TEXT, saveWarningGetter, showSaveWarning, warnOnSaveFailure } from './SaveWarning';
 
 type Fn = () => void;
@@ -87,11 +88,11 @@ describe('save warning', () => {
     expect(host.kids).toHaveLength(0);
   });
 
-  it('uses a fixed 44px dismiss target and a z-index', () => {
+  it('uses the shared HIT_CSS dismiss target and a z-index', () => {
     const host = new El('div');
     const root = showSaveWarning(doc, host as unknown as HTMLElement).root as unknown as El;
     expect(root.style.zIndex).toBe('1000');
-    expect(root.all().find((e) => e.tag === 'button')?.style.minHeight).toBe('44px');
+    expect(root.all().find((e) => e.tag === 'button')?.style.minHeight).toBe(HIT_CSS);
   });
 
   it('shows the notice and rethrows when reading the storage throws', () => {
