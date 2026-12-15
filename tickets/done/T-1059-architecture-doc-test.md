@@ -4,7 +4,7 @@ title: Guard ARCHITECTURE.md scene table and constants
 kind: test
 chapter: none
 parent: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

@@ -757,3 +757,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The cosmic calendar now places +Infinity at the Big Bang and -Infinity at today; only NaN falls back to today. (T-1057)
 - The learn, privacy and player-shell doc tests now catch more drift (EventSource, spaced network calls, Director method definitions) with fewer false failures. (T-1058)
 - The privacy page and docs now truthfully list everything the game saves on the device (progress, a spare copy of an unreadable save, and optional feedback answers). (T-1056)
+- The architecture doc now lists all 23 scene keys, and a test keeps it in step with the code. (T-1059)
