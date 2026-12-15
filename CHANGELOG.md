@@ -837,3 +837,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA runner can now smoke-test the game at the GitHub Pages base path with --base. (T-1139)
 - The Pages workflow now smoke-tests the build at its real base path before uploading. (T-1140)
 - The Pages workflow now smoke-tests the exact dist it uploads, and the QA runner no longer exits green without running when launched through a symlink. (T-1142)
+- A new test guards the Big Bang set piece against flashing more than 3 times per second. (T-1143)

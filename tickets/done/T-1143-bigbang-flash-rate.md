@@ -3,7 +3,7 @@ id: T-1143
 title: Pin the real Big Bang flash rate (max 3 per second)
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
