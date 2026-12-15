@@ -763,3 +763,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A single bad time value no longer stops the Big Bang timeline from firing its later beats. (T-1062)
 - The ratio mixer no longer calls a NaN mix balanced; it counts as empty and Einstein stays puzzled. (T-1063)
 - Ticket front matter lists written without indentation (files:/depends:) are now read, so ready-pack no longer dispatches before a dependency is done. (T-1064)
+- The Big Bang set piece no longer freezes for good if one frame reports a bad time step. (T-1066)

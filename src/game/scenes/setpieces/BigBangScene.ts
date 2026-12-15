@@ -28,6 +28,11 @@ const CAPTION_TEXT = 'THE BIG BANG';
 export const END_FADE_MS = 750;
 export const END_FADE_REDUCED_MS = 300;
 
+/** Running total after one frame. A delta that is not finite is skipped so one bad frame cannot make the total NaN for good. */
+export function advanceElapsed(total: number, delta: number): number {
+  return Number.isFinite(delta) ? total + delta : total;
+}
+
 export function endFadeMs(reduced: boolean): number {
   return reduced ? END_FADE_REDUCED_MS : END_FADE_MS;
 }
@@ -123,7 +128,7 @@ export class BigBangScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     if (this.finished) return;
-    this.elapsedMs += delta;
+    this.elapsedMs = advanceElapsed(this.elapsedMs, delta);
     for (const beat of this.beats.advance(this.elapsedMs)) this.onBeat(beat.id);
 
     if (this.flashOverlay && this.flashOff) {

@@ -4,7 +4,7 @@ title: BigBangScene running total turns NaN after one bad delta
 kind: bug
 chapter: 1
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
