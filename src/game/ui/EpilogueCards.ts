@@ -18,20 +18,30 @@ export class EpilogueCards {
     const root = doc.createElement('details');
     root.style.fontSize = uiFont(1);
     root.style.pointerEvents = 'auto';
+    root.setAttribute('role', 'group');
+    root.setAttribute('aria-label', EPILOGUE_CARDS_TEXT.heading);
     const summary = doc.createElement('summary');
     summary.textContent = EPILOGUE_CARDS_TEXT.heading;
     const list = doc.createElement('ul');
+    list.setAttribute('role', 'list');
     for (const card of cards) {
       const li = doc.createElement('li');
       li.dataset.found = String(card.found);
+      const stateText = card.found ? EPILOGUE_CARDS_TEXT.found : EPILOGUE_CARDS_TEXT.notFound;
+      li.setAttribute(
+        'aria-label',
+        `${card.title}, ${tagLabel(card.tag).toLowerCase()}, ${stateText.toLowerCase()}`,
+      );
       const title = doc.createElement('h3');
       title.textContent = card.title;
       const tag = doc.createElement('span');
       tag.textContent = tagLabel(card.tag);
+      tag.setAttribute('aria-hidden', 'true');
       const note = doc.createElement('p');
       note.textContent = card.note;
       const state = doc.createElement('span');
-      state.textContent = card.found ? EPILOGUE_CARDS_TEXT.found : EPILOGUE_CARDS_TEXT.notFound;
+      state.textContent = stateText;
+      state.setAttribute('aria-hidden', 'true');
       li.append(title, tag, note, state);
       list.appendChild(li);
     }

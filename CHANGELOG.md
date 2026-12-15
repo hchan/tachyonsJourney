@@ -793,3 +793,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added tests pinning the dodge hint messages, the bump limit, won beating tired in the same step, and the touch and ring edges. (T-1090)
 - The Big Bang and wormhole Skip buttons now take keyboard focus at once, ignore a held key repeating from the previous screen, and release focus when the scene ends. (T-1094)
 - Screen readers now announce the position (Fact n of m) when the next fact card appears. (T-1095)
+- The other-endings panel on the epilogue is now a named group with a labelled list, so screen readers say e.g. 'Big Rip, best idea, found'. (T-1096)

@@ -22,6 +22,8 @@ import { openConfirm } from './ConfirmDialog';
 import { mountPauseMenu } from './PauseMenu';
 import { openRecapQuizPanel } from './RecapQuizPanel';
 import { ChapterRecapCard } from './ChapterRecapCard';
+import { EpilogueCards } from './EpilogueCards';
+import { epilogueCards } from '../../story/epilogueCards';
 import type { ChapterRecap } from '../../core/chapterRecap';
 import type { ChapterChoice } from '../../core/chapterSelect';
 import type { Settings } from '../../story/types';
@@ -369,7 +371,8 @@ function checkContract(open: Open, opts: { escapeToggles?: boolean } = {}): stri
   const h = open(doc as unknown as Document, host as unknown as HTMLElement, onClose);
   const root = h.root as FakeEl;
 
-  if (root.attrs.role !== 'dialog' && root.attrs.role !== 'alertdialog') problems.push('root has no dialog role');
+  if (root.attrs.role !== 'dialog' && root.attrs.role !== 'alertdialog')
+    problems.push('root has no dialog role');
   if (!accessibleName(root, root)) problems.push('dialog has no label');
 
   // display:none buttons are out of the accessibility tree, so they need no name.
@@ -496,6 +499,28 @@ describe('DOM panel accessibility contract', () => {
       card.destroy();
       expect(parent.kids).not.toContain(el);
       expect(doc.activeElement).toBe(opener);
+    });
+  });
+
+  /** EpilogueCards is an inline collapsed details: a named group holding a list of labelled items. */
+  describe('EpilogueCards (inline details, not a dialog)', () => {
+    it('is a named group of labelled list items and cleans up', () => {
+      const doc = new FakeDoc();
+      const parent = doc.createElement('div');
+      const opener = doc.createElement('button');
+      opener.focus();
+      const cards = epilogueCards('big-freeze', ['big-rip']);
+      const panel = new EpilogueCards(parent as unknown as HTMLElement, cards);
+      const el = panel.element as unknown as FakeEl;
+      expect(el.attrs.role).not.toBe('dialog');
+      expect(el.attrs['aria-label']?.trim()).toBeTruthy();
+      const items = el.all().filter((n) => n.tag === 'li');
+      expect(items).toHaveLength(cards.length);
+      for (const li of items) expect(li.attrs['aria-label']?.trim()).toBeTruthy();
+      expect(items.some((li) => li.attrs['aria-label']?.endsWith(', found'))).toBe(true);
+      expect(doc.activeElement).toBe(opener);
+      panel.destroy();
+      expect(parent.kids).not.toContain(el);
     });
   });
 });

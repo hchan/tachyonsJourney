@@ -4,7 +4,7 @@ title: Epilogue other-endings list: name the panel and use a real list
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
