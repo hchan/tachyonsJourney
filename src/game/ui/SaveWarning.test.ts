@@ -125,4 +125,19 @@ describe('save warning', () => {
     g.dispose();
     expect(host.kids).toHaveLength(0);
   });
+
+  it('shows one notice and rethrows when getItem or removeItem throws', () => {
+    const host = new El('div');
+    const boom = (): never => {
+      throw new Error('denied');
+    };
+    const store = warnOnSaveFailure(
+      { getItem: boom, setItem: () => undefined, removeItem: boom },
+      () => showSaveWarning(doc, host as unknown as HTMLElement),
+    );
+    expect(() => store.getItem('a')).toThrow('denied');
+    expect(() => store.removeItem('a')).toThrow('denied');
+    expect(host.kids).toHaveLength(1);
+    expect(host.kids[0]!.attrs.role).toBe('status');
+  });
 });

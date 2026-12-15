@@ -3,7 +3,7 @@ id: T-1306
 title: Save notice shows when storage reads or removes fail
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

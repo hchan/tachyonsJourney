@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { StorageLike } from '../core/save';
 import { createBootGuard, markStartedAfterTitle } from './bootGuard';
+import { saveWarningGetter, showSaveWarning } from './ui/SaveWarning';
 
 class FakeEl {
   kids: FakeEl[] = [];
@@ -41,6 +42,24 @@ function setup(over: { canRender?: boolean; getStorage?: () => StorageLike } = {
 }
 
 describe('bootGuard', () => {
+  it('a failing getItem gives null from guard.storage and one status notice', () => {
+    const noticeHost = new FakeEl();
+    const g = saveWarningGetter(
+      () => ({
+        getItem: () => {
+          throw new Error('denied');
+        },
+        setItem() {},
+        removeItem() {},
+      }),
+      () => showSaveWarning(doc, noticeHost as unknown as HTMLElement),
+    );
+    const { guard } = setup({ getStorage: () => g.get() });
+    expect(guard.storage.getItem('a')).toBeNull();
+    expect(guard.storage.getItem('a')).toBeNull();
+    expect(noticeHost.kids.filter((k) => k.attrs.role === 'status')).toHaveLength(1);
+  });
+
   it('boots with in-memory storage when localStorage throws', () => {
     const { guard } = setup({
       getStorage: () => {

@@ -997,3 +997,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Audio cue error paths (T-1303)
 - castMaterial uniforms for every look (T-1304)
 - A 3D stage handed to the host after teardown is now disposed instead of leaking. (T-1305)
+- The "can't be saved" notice now also appears when reading or clearing saved progress fails, not only when writing. (T-1306)
