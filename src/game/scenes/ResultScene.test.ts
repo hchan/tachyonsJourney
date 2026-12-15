@@ -188,6 +188,52 @@ describe('ResultScene', () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
+  it('a repeat keydown on the focused button is prevented; fresh is not; no listeners left after restarts', () => {
+    for (let run = 0; run < 2; run++) {
+      shown.length = 0;
+      const { scene, els, shutdown } = makeScene();
+      scene.create({
+        chapter,
+        step: { kind: 'facts', factIds: ['a', 'b'] },
+        stepIndex: 0,
+        onDone: vi.fn(),
+      });
+      const button = els[1] as Record<string, unknown>;
+      const add = (button['addEventListener'] as ReturnType<typeof vi.fn>).mock.calls;
+      const rm = (button['removeEventListener'] as ReturnType<typeof vi.fn>).mock.calls;
+      const kd = add.find((c) => c[0] === 'keydown')?.[1] as (e: unknown) => void;
+      expect(kd).toBeTypeOf('function');
+      for (const key of ['Enter', ' ']) {
+        const rep = { key, repeat: true, preventDefault: vi.fn() };
+        kd(rep);
+        expect(rep.preventDefault).toHaveBeenCalledOnce();
+      }
+      const fresh = { key: 'Enter', repeat: false, preventDefault: vi.fn() };
+      kd(fresh);
+      expect(fresh.preventDefault).not.toHaveBeenCalled();
+      shutdown();
+      expect(add.length).toBe(rm.length);
+      expect(rm.some((c) => c[0] === 'keydown' && c[1] === kd)).toBe(true);
+    }
+  });
+
+  it('restores the previously focused element on teardown when focus is on body', () => {
+    shown.length = 0;
+    const { scene, parent, shutdown } = makeScene();
+    const doc = (globalThis as Record<string, unknown>)['document'] as Record<string, unknown>;
+    const prev = { isConnected: true, focus: vi.fn() };
+    doc['activeElement'] = prev;
+    scene.create({
+      chapter,
+      step: { kind: 'facts', factIds: ['a', 'b'] },
+      stepIndex: 0,
+      onDone: vi.fn(),
+    });
+    doc['activeElement'] = parent;
+    shutdown();
+    expect(prev.focus).toHaveBeenCalledOnce();
+  });
+
   it('points the button aria-describedby at the position line and follows Next', () => {
     shown.length = 0;
     const { scene, handlers, els, shutdown } = makeScene();
