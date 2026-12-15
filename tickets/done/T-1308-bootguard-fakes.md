@@ -3,7 +3,7 @@ id: T-1308
 title: Tighten bootGuard test fakes and cover browserCanRender
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

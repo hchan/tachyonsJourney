@@ -1001,3 +1001,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A font load finishing after the game is destroyed no longer touches the torn-down scene plugin on the loading screen. (T-1309)
 - The dev-only ?minigame= link now opens the chosen chapter's mini-game instead of doing nothing. (T-1307)
 - The loading scene no longer piles up a leftover listener each time it restarts. (T-1310)
+- bootGuard tests now check the removed handler and cover browserCanRender. (T-1308)
