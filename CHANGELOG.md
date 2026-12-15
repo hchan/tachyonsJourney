@@ -800,3 +800,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added tests that DialogueBox.destroy() clears its typing and auto-advance timers and removes its listeners. (T-1100)
 - Every DOM panel is now tested to remove its document listeners when it closes. (T-1101)
 - Added a test that a fact card destroyed before its Word book loads adds no word list. (T-1102)
+- The QA runner comment now lists all four suites (play, context-loss, matrix, perf) that get a VITE_E2E build, and the perf-doc test is prettier-formatted. (T-1103)

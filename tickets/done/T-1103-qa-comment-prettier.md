@@ -3,7 +3,7 @@ id: T-1103
 title: QA: fix stale e2e comment in run.ts and prettier perf-doc test
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

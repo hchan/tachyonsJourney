@@ -161,7 +161,7 @@ async function main(): Promise<number> {
     });
 
   // The PC serves a production build, so always build into <out>/dist.
-  // The play and context-loss suites need window.__tjProbe, so they get a VITE_E2E=1 build.
+  // The play, context-loss, matrix and perf suites need window.__tjProbe, so they get a VITE_E2E=1 build.
   const e2e =
     suites.includes('play') ||
     suites.includes('context-loss') ||
