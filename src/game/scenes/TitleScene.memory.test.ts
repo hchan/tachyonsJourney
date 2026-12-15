@@ -136,6 +136,7 @@ describe('TitleScene GPU memory', () => {
       gameEvents.emit(GameEvent.PostStep, i * 100, 100);
       expect(memory.geometries).toBeGreaterThan(baseline.geometries);
       expect(memory.textures).toBeGreaterThan(baseline.textures);
+      expect(renderer.materials).toBeGreaterThan(0);
       events.emit('shutdown');
       expect(memory).toEqual(baseline);
       expect(renderer.materials).toBe(0);
@@ -153,6 +154,7 @@ describe('TitleScene GPU memory', () => {
     await waitFor(() => host.activeStage !== null, 'the title stage');
     gameEvents.emit(GameEvent.PostStep, 0, 100);
     expect(memory.geometries).toBeGreaterThan(baseline.geometries);
+    expect(renderer.materials).toBeGreaterThan(0);
     events.emit('destroy');
     expect(memory).toEqual(baseline);
     expect(renderer.materials).toBe(0);

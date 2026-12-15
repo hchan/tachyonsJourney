@@ -32,10 +32,12 @@ describe('PlanetStage GPU memory', () => {
     game.events.emit(GameEvent.PostStep, 0, 16);
     expect(memory.geometries).toBeGreaterThan(baseline.geometries);
     expect(memory.textures).toBeGreaterThan(baseline.textures);
+    expect(renderer.materials).toBeGreaterThan(0);
 
     sceneEvents.emit(SCENE_SHUTDOWN);
     expect(stage.isDisposed).toBe(true);
     expect(memory).toEqual(baseline);
+    expect(renderer.materials).toBe(0);
     host.destroy();
   });
 
@@ -48,6 +50,7 @@ describe('PlanetStage GPU memory', () => {
       game.events.emit(GameEvent.PostStep, i * 100, 100);
       sceneEvents.emit(SCENE_SHUTDOWN);
       expect(renderer.info.memory).toEqual(baseline);
+      expect(renderer.materials).toBe(0);
     }
     host.destroy();
   });

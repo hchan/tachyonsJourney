@@ -159,6 +159,7 @@ describe('StoryScene GPU memory', () => {
       expect(host.activeStage, chapter.id).not.toBeNull();
       gameEvents.emit(GameEvent.PostStep, 0, 100);
       expect(memory.geometries, chapter.id).toBeGreaterThan(baseline.geometries);
+      expect(renderer.materials, chapter.id).toBeGreaterThan(0);
       events.emit('shutdown');
       events.emit('shutdown');
       expect(host.activeStage, chapter.id).toBeNull();

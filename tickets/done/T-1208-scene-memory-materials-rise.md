@@ -3,7 +3,7 @@ id: T-1208
 title: Scene memory tests: assert materials rose before shutdown, cover restart and stages
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
