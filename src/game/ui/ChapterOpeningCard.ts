@@ -1,5 +1,5 @@
 import type { ChapterOpening } from '../../core/chapterOpening';
-import { uiFont } from '../../core/uiScale';
+import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { bodyFontStack, displayFontStack } from './fonts';
 
 /** Draft strings for the owner. */
@@ -77,6 +77,8 @@ export class ChapterOpeningCard {
     button.className = 'chapter-opening__continue';
     button.textContent = OPENING_TEXT.continue;
     button.style.fontSize = uiFont(1.0625);
+    button.style.minHeight = HIT_CSS;
+    button.style.minWidth = HIT_CSS;
     button.addEventListener('click', () => this.finish());
     el.append(button);
     document.addEventListener('keydown', this.onKey);

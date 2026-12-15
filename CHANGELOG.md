@@ -849,3 +849,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A tab opened in the background no longer plays sound until it is first shown. (T-1153)
 - The synth's background-tab unlock path is now pinned by a test (locked while hidden, unlocks on the next gesture once visible). (T-1154)
 - Phones with notches now get safe-area insets, and dragging or pinching the game no longer scrolls, refreshes or zooms the page. (T-1155)
+- Every on-screen button in the game now has at least a 44px touch target, and a test keeps it that way. (T-1156)

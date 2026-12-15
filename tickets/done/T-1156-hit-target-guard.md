@@ -3,7 +3,7 @@ id: T-1156
 title: Every DOM button has a 44px hit target (repo-wide guard)
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

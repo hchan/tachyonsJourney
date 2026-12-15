@@ -21,7 +21,7 @@ export function buildPlaceholderDom(
   const continueButton = doc.createElement('button');
   continueButton.type = 'button';
   continueButton.textContent = 'Continue';
-  continueButton.style.cssText = 'font:inherit;padding:10px 24px;pointer-events:auto;';
+  continueButton.style.cssText = 'font:inherit;padding:10px 24px;min-height:44px;min-width:44px;pointer-events:auto;';
   continueButton.addEventListener('click', onContinue);
   root.appendChild(soon);
   root.appendChild(continueButton);
