@@ -3,7 +3,7 @@ id: T-1209
 title: Director memory test: prove red on shutdown-skip, fix fake scene manager on(), cover mini-game
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

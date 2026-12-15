@@ -899,3 +899,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The story structure lint now accepts extra mini-games that are bonus games and flags any that are neither named by a step nor in the bonus list. (T-1206)
 - The test memory renderer no longer drifts negative on repeated dispose and now counts Sprite materials and textures. (T-1207)
 - Scene and stage GPU-memory tests now check that materials were created before teardown and are released afterwards. (T-1208)
+- Director memory tests now catch a skipped scene shutdown, an undisposed mini-game stage and leaked scene listeners. (T-1209)

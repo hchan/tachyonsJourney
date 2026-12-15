@@ -24,6 +24,8 @@ const { SceneKey } = await import('./scenes/keys');
 const { CHAPTERS } = await import('../story/chapters');
 const { GameEvent, getThreeHost } = await import('../three/ThreeHost');
 const { ChapterStage } = await import('../three/stages/ChapterStage');
+const { ThreeStage } = await import('../three/ThreeStage');
+const { STORY_REDUCED_MOTION_KEY } = await import('./scenes/StoryScene');
 const { MemoryRenderer, TestView } = await import('../three/testing/memoryRenderer');
 const { SceneEvents, fakeSceneManager } = await import('./testing/fakeSceneManager');
 import type { GameLike } from '../three/ThreeHost';
@@ -59,13 +61,6 @@ function memoryStorage(): StorageLike {
   };
 }
 
-/** The ChapterStage module loads by dynamic import, slow on a cold cache: poll, do not guess. */
-async function waitForStage(host: { activeStage: unknown }): Promise<void> {
-  for (let i = 0; i < 200 && host.activeStage === null; i++) {
-    await new Promise((r) => setTimeout(r, 25));
-  }
-}
-
 async function setup() {
   vi.stubGlobal('document', {
     createElement: (t: string) => (t === 'canvas' ? { getContext: () => ({}) } : new FakeEl()),
@@ -93,51 +88,98 @@ async function setup() {
   return { game, gameEvents, renderer, host };
 }
 
+/** A mini-game's 3D content: one mesh, owned, so a stage left undisposed shows in GPU memory. */
+class MiniGameStage extends ThreeStage {
+  readonly camera: THREE.PerspectiveCamera;
+  constructor() {
+    super(THREE);
+    this.camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 50);
+    this.camera.position.set(0, 0, 5);
+    const geometry = this.own(new THREE.BoxGeometry(1, 1, 1));
+    const material = this.own(new THREE.MeshBasicMaterial());
+    this.scene.add(new THREE.Mesh(geometry, material));
+  }
+}
+
+interface PlayOptions {
+  /** False simulates a scene runner whose stop never emits `shutdown`. */
+  readonly emitShutdown?: boolean;
+}
+
 /**
  * Plays chapter 1 under the real Director: every scene change is the Director's own start and
- * stop. Returns memory right after the chapter hands over to the next one, and after the
- * Director then leaves for the Title.
+ * stop. Story scenes are the real StoryScene; mini-game scenes mount a stage for the scene's
+ * life through ThreeHost, as a real mini-game does. Returns memory right after the chapter
+ * hands over to the next one, and after the Director then leaves for the Title.
  */
-async function playFirstChapter() {
+async function playFirstChapter(options: PlayOptions = {}) {
   const { game, gameEvents, renderer, host } = await setup();
   const memory = renderer.info.memory;
   const baseline = { ...memory };
   const ch01 = CHAPTERS[0]!;
+  const allEvents: InstanceType<typeof SceneEvents>[] = [];
+  /** Every StoryScene's pending stage mount, in start order. */
+  const pendingMounts: Promise<unknown>[] = [];
+  const reducedKey = `changedata-${STORY_REDUCED_MOTION_KEY}`;
 
-  const runner = fakeSceneManager({
-    [SceneKey.Story]: (data) => {
-      uiRoot.el = new FakeEl();
-      const events = new SceneEvents();
-      const scene = new StoryScene() as unknown as {
-        create(d: unknown): void;
-        [k: string]: unknown;
-      };
-      scene['game'] = game;
-      scene['events'] = events;
-      scene['registry'] = {
-        get: (k: string) => (k === 'reducedMotion' ? true : undefined),
-        events: new SceneEvents(),
-      };
-      scene['tweens'] = { killAll: () => undefined };
-      scene.create(data);
-      return events;
+  const runner = fakeSceneManager(
+    {
+      [SceneKey.Story]: (data) => {
+        uiRoot.el = new FakeEl();
+        const events = new SceneEvents();
+        const registryEvents = new SceneEvents();
+        allEvents.push(events, registryEvents);
+        const scene = new StoryScene() as unknown as {
+          create(d: unknown): void;
+          mountBackdrop(...a: unknown[]): Promise<unknown>;
+          [k: string]: unknown;
+        };
+        scene['game'] = game;
+        scene['events'] = events;
+        scene['registry'] = {
+          get: (k: string) => (k === 'reducedMotion' ? true : undefined),
+          events: registryEvents,
+        };
+        scene['tweens'] = { killAll: () => undefined };
+        const mount = scene.mountBackdrop.bind(scene);
+        scene.mountBackdrop = (...a) => {
+          const p = mount(...a);
+          pendingMounts.push(p);
+          return p;
+        };
+        scene.create(data);
+        return events;
+      },
+      [SceneKey.MiniGame]: () => {
+        const events = new SceneEvents();
+        allEvents.push(events);
+        host.mountForScene(events, new MiniGameStage());
+        return events;
+      },
     },
-  });
+    { emitShutdown: options.emitShutdown },
+  );
   const director = new Director(CHAPTERS, runner, memoryStorage());
   director.begin();
 
   let storyScenes = 0;
+  let miniGames = 0;
   for (let i = 0; i < ch01.steps.length; i++) {
     const { key, data } = runner.last();
     expect((data as StepSceneData).chapter.id).toBe(ch01.id);
     if (key === SceneKey.Story) {
       storyScenes += 1;
-      await waitForStage(host);
+      await pendingMounts[pendingMounts.length - 1];
       expect(host.activeStage, `story scene ${storyScenes}`).not.toBeNull();
       gameEvents.emit(GameEvent.PostStep, 0, 100);
       expect(memory.geometries).toBeGreaterThan(baseline.geometries);
     }
     if (key === SceneKey.MiniGame) {
+      miniGames += 1;
+      expect(host.activeStage, `mini-game ${miniGames}`).not.toBeNull();
+      const before = memory.geometries;
+      gameEvents.emit(GameEvent.PostStep, 0, 100);
+      expect(memory.geometries, `mini-game ${miniGames} drew`).toBeGreaterThan(before);
       const d = data as DirectorMiniGameData;
       d.onFinish({
         chapterId: d.init.chapterId,
@@ -150,12 +192,35 @@ async function playFirstChapter() {
     }
   }
   expect(storyScenes).toBeGreaterThan(1);
+  expect(miniGames).toBeGreaterThan(0);
   // The next chapter has just started; its stage loads asynchronously, so nothing is mounted yet.
   expect((runner.last().data as StepSceneData).chapter.id).not.toBe(ch01.id);
   const afterChapter = { memory: { ...memory }, materials: renderer.materials };
+  const startedStories = runner.starts.filter((st) => st.key === SceneKey.Story).length;
   director.exitToTitle();
-  await new Promise((r) => setTimeout(r, 50));
-  return { baseline, afterChapter, memory, renderer, host };
+  // Await the pending mounts themselves, so this cannot pass before the next stage has loaded.
+  expect(pendingMounts).toHaveLength(startedStories);
+  await Promise.all(pendingMounts);
+  const listeners = allEvents.reduce(
+    (n, e) => n + e.listenerCount('shutdown') + e.listenerCount(reducedKey),
+    0,
+  );
+  return { baseline, afterChapter, memory, renderer, host, listeners };
+}
+
+type Played = Awaited<ReturnType<typeof playFirstChapter>>;
+
+/** Everything still held after the Director is done with chapter 1; empty means no leak. */
+function leaks(r: Played): string[] {
+  const out: string[] = [];
+  if (JSON.stringify(r.afterChapter.memory) !== JSON.stringify(r.baseline))
+    out.push('after chapter');
+  if (r.afterChapter.materials !== 0) out.push('materials after chapter');
+  if (r.host.activeStage !== null) out.push('active stage');
+  if (JSON.stringify(r.memory) !== JSON.stringify(r.baseline)) out.push('after title');
+  if (r.renderer.materials !== 0) out.push('materials after title');
+  if (r.listeners !== 0) out.push(`${r.listeners} listeners`);
+  return out;
 }
 
 afterEach(() => {
@@ -163,14 +228,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Director chapter exit GPU memory', () => {
-  it('returns to baseline when the Director moves on from chapter 1 and then to the Title', async () => {
+describe('Director chapter exit GPU memory (story and mini-game scenes)', () => {
+  it('returns to baseline, with no listeners left, when the Director leaves chapter 1 and then the Title', async () => {
     const r = await playFirstChapter();
+    expect(leaks(r)).toEqual([]);
     expect(r.afterChapter.memory).toEqual(r.baseline);
     expect(r.afterChapter.materials).toBe(0);
     expect(r.host.activeStage).toBeNull();
     expect(r.memory).toEqual(r.baseline);
     expect(r.renderer.materials).toBe(0);
+    expect(r.listeners).toBe(0);
   });
 
   it('notices a stage that skips dispose on its second mount', async () => {
@@ -185,5 +252,29 @@ describe('Director chapter exit GPU memory', () => {
     const r = await playFirstChapter();
     expect(calls).toBeGreaterThan(1);
     expect(r.afterChapter.memory.geometries).toBeGreaterThan(r.baseline.geometries);
+  });
+
+  it('notices a mini-game stage that is never disposed', async () => {
+    vi.spyOn(MiniGameStage.prototype, 'dispose').mockImplementation(() => undefined);
+    const r = await playFirstChapter();
+    expect(r.afterChapter.memory.geometries).toBeGreaterThan(r.baseline.geometries);
+    expect(leaks(r)).not.toEqual([]);
+  });
+
+  it('notices a scene runner whose stop never emits shutdown', async () => {
+    const r = await playFirstChapter({ emitShutdown: false });
+    expect(r.afterChapter.memory.geometries).toBeGreaterThan(r.baseline.geometries);
+    expect(r.listeners).toBeGreaterThan(0);
+    expect(leaks(r)).not.toEqual([]);
+  });
+
+  it('notices a StoryScene whose teardown does nothing', async () => {
+    vi.spyOn(
+      StoryScene.prototype as unknown as { teardown(): void },
+      'teardown',
+    ).mockImplementation(() => undefined);
+    const r = await playFirstChapter();
+    expect(r.listeners).toBeGreaterThan(0);
+    expect(leaks(r)).not.toEqual([]);
   });
 });
