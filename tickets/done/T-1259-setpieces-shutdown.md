@@ -3,7 +3,7 @@ id: T-1259
 title: Setpiece shutdown and restart-twice test
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
