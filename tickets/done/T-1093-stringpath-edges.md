@@ -4,7 +4,7 @@ title: Pin stringPath bead, end and steering edges
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

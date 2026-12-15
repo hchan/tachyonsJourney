@@ -62,4 +62,22 @@ describe('stringPath', () => {
     }
     expect(g.progress).toBeGreaterThan(n.progress);
   });
+  it('pins bead count edges', () => {
+    expect(beadPositions(1)).toEqual([0.5]);
+    expect(beadPositions(2.9)).toEqual([0, 1]);
+    expect(beadPositions(-3)).toEqual([]);
+  });
+  it('isStringEnd is true at exactly 1 and false just below', () => {
+    expect(isStringEnd({ progress: 1, offset: 0 })).toBe(true);
+    expect(isStringEnd({ progress: 1 - 1e-9, offset: 0 })).toBe(false);
+  });
+  it('clamps steer so 5 moves as far as 1', () => {
+    expect(stepString(STRING_START, 5, 100)).toEqual(stepString(STRING_START, 1, 100));
+    expect(stepString(STRING_START, -5, 100)).toEqual(stepString(STRING_START, -1, 100));
+  });
+  it('a negative dtMs changes nothing', () => {
+    const st: StringState = { progress: 0.4, offset: 0.5 };
+    expect(stepString(st, 1, -100)).toEqual(st);
+    expect(stepString({ progress: 0.4, offset: 0 }, 0, -100)).toEqual({ progress: 0.4, offset: 0 });
+  });
 });

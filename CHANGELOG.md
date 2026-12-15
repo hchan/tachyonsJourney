@@ -789,3 +789,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The reduced-motion registry key now has one shared definition for the title and Big Bang scenes. (T-1089)
 - Added tests pinning the timing-ring hint wording, ignored taps after escape, the inclusive window edge and negative-time wrapping. (T-1091)
 - Fossil Layers stack judging now has tests pinning exact misplaced slots, empty and single stacks, unknown ids, and full-mode deals. (T-1092)
+- Tests now pin stringPath bead counts, the end threshold, steer clamping and negative time steps. (T-1093)
