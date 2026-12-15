@@ -4,7 +4,7 @@ title: Pin dodge hintFor, bump limit and win-before-tired
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
