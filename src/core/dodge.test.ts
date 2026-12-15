@@ -6,6 +6,7 @@ import {
   circlesOverlap,
   configFor,
   hazardGone,
+  hintFor,
   inRange,
   moveHazard,
   moveToward,
@@ -116,5 +117,58 @@ describe('dodge geometry', () => {
       const r = moveToward(pos, { x: 200, y: 200 }, speed, 100);
       expect(r).toEqual(pos);
     }
+  });
+});
+
+describe('dodge hints and edges', () => {
+  const star = configFor('star', 'normal');
+  const rangeMsg = 'She drifted a little too far. Stay inside the glowing ring and try again.';
+  const bumpMsg = 'That was a lot of bumps. Slide away from the asteroids early and try again.';
+
+  it('hintFor gives the range message once out of range for the grace time', () => {
+    const s = { ...newDodge(), outOfRangeMs: cfg.rangeGraceMs, status: 'tired' as const };
+    expect(hintFor(s, cfg)).toBe(rangeMsg);
+  });
+
+  it('hintFor gives the bump message when bumps tired the attempt', () => {
+    const s = { ...newDodge(), hits: cfg.maxHits, status: 'tired' as const };
+    expect(hintFor(s, cfg)).toBe(bumpMsg);
+  });
+
+  it('hintFor never gives the range message for the star variant', () => {
+    const s = { ...newDodge(), outOfRangeMs: 1e9, hits: star.maxHits, status: 'tired' as const };
+    expect(hintFor(s, star)).toBe(bumpMsg);
+  });
+
+  it('reaching maxHits bumps ends the attempt tired', () => {
+    let s = newDodge();
+    for (let i = 0; i < cfg.maxHits; i++) {
+      expect(s.status).toBe('playing');
+      s = stepDodge(s, cfg.slowMs, { hit: true, inRange: true }, cfg);
+    }
+    expect(s.hits).toBe(cfg.maxHits);
+    expect(s.status).toBe('tired');
+  });
+
+  it('won beats tired when both happen in the same step', () => {
+    const near = {
+      ...newDodge(),
+      progressMs: cfg.winMs - 1,
+      hits: cfg.maxHits - 1,
+      outOfRangeMs: cfg.rangeGraceMs - 1,
+    };
+    const s = stepDodge(near, 100, { hit: true, inRange: false }, cfg);
+    expect(s.hits).toBe(cfg.maxHits);
+    expect(s.outOfRangeMs).toBeGreaterThanOrEqual(cfg.rangeGraceMs);
+    expect(s.status).toBe('won');
+  });
+
+  it('circles that only touch do not overlap', () => {
+    expect(circlesOverlap({ x: 0, y: 0 }, 10, { x: 20, y: 0 }, 10)).toBe(false);
+  });
+
+  it('a player exactly on the ring is in range', () => {
+    expect(inRange({ x: 0, y: 0 }, { x: 3, y: 4 }, 5)).toBe(true);
+    expect(inRange({ x: 0, y: 0 }, { x: 3, y: 4.01 }, 5)).toBe(false);
   });
 });
