@@ -272,6 +272,9 @@ export abstract class MiniGameScene extends Phaser.Scene {
     this.hintAsked = false;
     this.panel?.update(0, false);
     this.syncHintButton();
+    // The panel (and the Try again button holding focus) is now hidden: land on the Hint button,
+    // before resetAttempt so a game may still move focus to its own first control.
+    if (this.hintButton && !this.hintButton.hidden) this.hintButton.focus();
     this.resetAttempt();
   }
 

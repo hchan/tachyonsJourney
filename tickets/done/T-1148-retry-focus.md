@@ -3,7 +3,7 @@ id: T-1148
 title: Focus lands on a live control after Try again
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
