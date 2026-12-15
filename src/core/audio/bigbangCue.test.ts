@@ -3,6 +3,7 @@ import { BIGBANG_BEATS, FLASH_FADE_MS, MAX_FLASHES_PER_SECOND } from '../bigbang
 import { MIN_REDUCED_ATTACK_S } from './mix';
 import {
   BIGBANG_CUES,
+  type BigBangCueId,
   bigBangCueById,
   bigBangLayers,
   bigBangPeak,
@@ -47,5 +48,22 @@ describe('Big Bang cue recipes', () => {
     expect(isBigBangCueId('bang')).toBe(true);
     expect(isBigBangCueId('success')).toBe(false);
     expect(isBigBangCueId(3)).toBe(false);
+  });
+});
+
+describe('Big Bang cue error paths', () => {
+  it('bigBangCueById throws on an unknown id and names it', () => {
+    expect(() => bigBangCueById('nope-xyz' as BigBangCueId)).toThrow(/nope-xyz/);
+  });
+
+  it('maxTransientsPerSecond of nothing is 0', () => {
+    expect(maxTransientsPerSecond([])).toBe(0);
+  });
+
+  it('cueIdForBeat is null for every silent beat', () => {
+    const voiced = new Set(['bang', 'music', 'scream']);
+    const silent = BIGBANG_BEATS.filter((b) => !voiced.has(b.id));
+    expect(silent.length).toBeGreaterThan(0);
+    for (const b of silent) expect(cueIdForBeat(b.id)).toBeNull();
   });
 });

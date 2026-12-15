@@ -3,7 +3,7 @@ id: T-1303
 title: Audio cue error paths
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

@@ -994,3 +994,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - wavelengthToHex returns black below 380 nm (T-1300)
 - ThreeStage resize and dispose edge cases (T-1301)
 - ThreeHost use after destroy and domView without a layer (T-1302)
+- Audio cue error paths (T-1303)
