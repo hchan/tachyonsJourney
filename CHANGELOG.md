@@ -760,3 +760,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The architecture doc now lists all 23 scene keys, and a test keeps it in step with the code. (T-1059)
 - A new doc test keeps docs/TESTING.md in step with the test scripts, Vitest include and play-suite stuck timeout. (T-1060)
 - A doc test now fails if PERFORMANCE.md disagrees with the perf suite on the sample window, set pieces or output files. (T-1061)
+- A single bad time value no longer stops the Big Bang timeline from firing its later beats. (T-1062)

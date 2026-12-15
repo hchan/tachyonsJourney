@@ -4,7 +4,7 @@ title: Timeline stops for good after one NaN advance
 kind: bug
 chapter: none
 parent: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

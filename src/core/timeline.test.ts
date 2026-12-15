@@ -51,4 +51,29 @@ describe('timeline', () => {
     const t = timeline(beats);
     expect(ids(t.advance(1e9))).toEqual(['a', 'b', 'b2', 'c']);
   });
+  it('ignores a NaN advance and keeps firing later beats', () => {
+    const t = timeline([
+      { atMs: 0, id: 'x' },
+      { atMs: 100, id: 'y' },
+    ]);
+    expect(t.advance(Number.NaN)).toEqual([]);
+    expect(ids(t.advance(200))).toEqual(['x', 'y']);
+  });
+  it('does not move backwards on -Infinity', () => {
+    const t = timeline(beats);
+    t.advance(2000);
+    expect(t.advance(-Infinity)).toEqual([]);
+    expect(ids(t.advance(5000))).toEqual(['c']);
+  });
+  it('a NaN between advances does not lose or repeat beats', () => {
+    const t = timeline(beats);
+    expect(ids(t.advance(2000))).toEqual(['a', 'b', 'b2']);
+    expect(t.advance(Number.NaN)).toEqual([]);
+    expect(ids(t.advance(5000))).toEqual(['c']);
+  });
+  it('advance(Infinity) fires everything once, then nothing', () => {
+    const t = timeline(beats);
+    expect(ids(t.advance(Infinity))).toEqual(['a', 'b', 'b2', 'c']);
+    expect(t.advance(1e12)).toEqual([]);
+  });
 });
