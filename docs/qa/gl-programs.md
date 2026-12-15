@@ -36,4 +36,4 @@ No leak.
 
 ## Side finding
 
-With a new game, finishing the Big Bang set piece throws `TypeError: Cannot read properties of undefined (reading 'off')` from `BigBangScene.teardown` (the `Skip` button or the natural end, headless Chrome), after which no scene is active and the story never starts. Filed as `tickets/T-new-bigbang-teardown-throws.md`.
+With a new game, finishing the Big Bang set piece throws `TypeError: Cannot read properties of undefined (reading 'off')` from `BigBangScene.teardown` (the `Skip` button or the natural end, headless Chrome), after which no scene is active and the story never starts. Fixed by `tickets/done/T-0275-bigbang-teardown-throws.md`.
