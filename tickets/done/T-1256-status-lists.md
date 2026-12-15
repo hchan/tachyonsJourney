@@ -3,7 +3,7 @@ id: T-1256
 title: tickets.ts and README status lists agree
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

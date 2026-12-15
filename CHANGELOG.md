@@ -943,3 +943,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - STRING_MEMORIES shape test (T-1253)
 - size-check: classify files by extension and path (T-1254)
 - ResultScene test: typed element capture (T-1255)
+- tickets.ts and README status lists agree (T-1256)
