@@ -44,6 +44,25 @@ describe('tickets lint block lists', () => {
   });
 });
 
+describe('tickets lint unparseable depends', () => {
+  it('reports a depends: block whose lines parse to nothing', () => {
+    const e = loadEntry(
+      'T-0001-x.md',
+      '---\nid: T-0001\ntitle: t\nstatus: ready\ndepends:\nT-0002\nfiles: [a.ts]\n---\n',
+    );
+    const msgs = lintEntries([e]).get('T-0001-x.md') ?? [];
+    assert.ok(msgs.some((m) => m.includes('T-0001') && m.includes('depends:')));
+  });
+  it('accepts empty, none and real depends', () => {
+    for (const d of ['[]', 'none', '[T-0002]', '']) {
+      const e = loadEntry('T-0001-x.md', `---\nid: T-0001\ntitle: t\nstatus: ready\ndepends: ${d}\nfiles: [a.ts]\n---\n`);
+      assert.equal(e.dependsUnparsed, false, d);
+    }
+    const blk = loadEntry('T-0001-x.md', '---\nid: T-0001\ntitle: t\nstatus: ready\ndepends:\n  - T-0002\nfiles: [a.ts]\n---\n');
+    assert.equal(blk.dependsUnparsed, false);
+  });
+});
+
 describe('tickets lint dropped depends', () => {
   it('flags a live ticket that depends on a dropped one', () => {
     const e = [
