@@ -8,9 +8,10 @@ import { SceneKey } from './keys';
 import type { ChapterStage } from '../../three/stages/ChapterStage';
 import { linesForStep, starField } from './storyBeat';
 import { mountStoryStage } from './storyStage';
+import { REDUCED_MOTION_REGISTRY_KEY } from '../reducedMotionRead';
 
 /** Optional registry booleans / numbers; reduced motion falls back to the OS setting. */
-export const STORY_REDUCED_MOTION_KEY = 'reducedMotion';
+export const STORY_REDUCED_MOTION_KEY = REDUCED_MOTION_REGISTRY_KEY;
 const STAR_COUNT = 80;
 
 /** Plays one story step through the DOM DialogueBox over a starfield, then calls data.onDone() once. */

@@ -10,9 +10,10 @@ import { CHAPTERS } from '../story/chapters/index';
 import { safeStorage } from '../core/safeStorage';
 import type { FactBookPanelHandle } from './ui/FactBookPanel';
 import type { SettingsPanelHandle } from './ui/SettingsPanel';
+import { REDUCED_MOTION_REGISTRY_KEY } from './reducedMotionRead';
 
 /** Registry keys the scenes already read. */
-export const REGISTRY_REDUCED_MOTION = 'reducedMotion';
+export const REGISTRY_REDUCED_MOTION = REDUCED_MOTION_REGISTRY_KEY;
 export const REGISTRY_MUSIC_ON = 'musicOn';
 
 interface EventSource {

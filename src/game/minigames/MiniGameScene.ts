@@ -5,9 +5,10 @@ import { uiFont } from '../../core/uiScale';
 import { createStageFrame, type StageFrame } from '../ui/stageFrame';
 import { button as panelButton, buildAttemptPanel, type AttemptPanel } from './attemptPanel';
 import type { MiniGameInit, MiniGameResult } from '../../story/types';
+import { REDUCED_MOTION_REGISTRY_KEY } from '../reducedMotionRead';
 
 /** Registry key the shell writes the resolved value to (a test asserts it equals shell.ts's). */
-export const REGISTRY_REDUCED_MOTION_KEY = 'reducedMotion';
+export const REGISTRY_REDUCED_MOTION_KEY = REDUCED_MOTION_REGISTRY_KEY;
 
 /** Scene event carrying the one MiniGameResult (same name FusionGame uses). */
 export const MINIGAME_FINISH_EVENT = 'minigame-finish';

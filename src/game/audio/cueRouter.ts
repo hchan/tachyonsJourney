@@ -7,9 +7,10 @@ import { BIGBANG_CUE_GROUP, SOUND_CUE_EVENT, SOUND_CUE_STOP_EVENT } from '../../
 import { isStringNoteId, stringNoteCue } from '../../core/audio/stringNotes';
 import { cueById, type CueId } from '../../core/audio/recipes';
 import type { SynthHost } from './SynthHost';
+import { REDUCED_MOTION_REGISTRY_KEY } from '../reducedMotionRead';
 
 /** Registry key for the resolved reduced-motion flag (set by the shell). */
-export const CUE_REDUCED_MOTION_KEY = 'reducedMotion';
+export const CUE_REDUCED_MOTION_KEY = REDUCED_MOTION_REGISTRY_KEY;
 
 /** Minimum gap between two UI click sounds. */
 export const CLICK_MIN_GAP_MS = 60;

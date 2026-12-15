@@ -13,6 +13,7 @@ import {
   type SoundCaptionOptions,
 } from '../ui/SoundCaption';
 import { SynthHost, type AudioContextLike } from './SynthHost';
+import { REDUCED_MOTION_REGISTRY_KEY } from '../reducedMotionRead';
 
 /** Registry key that holds the SynthHost. */
 export const REGISTRY_SYNTH = 'synth';
@@ -83,7 +84,7 @@ export function connectSynth({
   const playPreview = (): void => {
     cancelTrailing();
     lastPreview = now();
-    const reduced = game.registry.get?.('reducedMotion') === true;
+    const reduced = game.registry.get?.(REDUCED_MOTION_REGISTRY_KEY) === true;
     synth.cue(cueById('click'), { reduced });
   };
   const applySettings = (s: Settings): void => {
