@@ -3,7 +3,7 @@ id: T-1335
 title: TESTING doc: QA test layout and smoke details
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

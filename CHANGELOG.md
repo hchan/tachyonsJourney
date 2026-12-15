@@ -1026,3 +1026,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The optimistic-CI doc now describes the ci:land check that refuses to merge when main node_modules links into a worktree. (T-1332)
 - BRANCHING.md now says ci:dispatch clones node_modules (copy-on-write, with a slow-copy fallback) instead of linking it. (T-1333)
 - PLAYTEST.md now explains interrupting a QA run (exit 130/143, no report.json) and the helper and smoke details, with a guard test against run.ts. (T-1334)
+- TESTING.md now lists smoke.test.ts and describes the smoke suite's privacy.html timeout and exact-origin match. (T-1335)
