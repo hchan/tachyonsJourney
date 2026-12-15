@@ -97,4 +97,21 @@ describe('FactCardView words', () => {
     await view.wordsReady;
     expect(el.all().some((n) => n.className === 'fact-card__words')).toBe(false);
   });
+
+  it('adds nothing and does not throw when destroyed before the glossary loads', async () => {
+    const termCard: FactCard = {
+      id: 'f3',
+      title: 'Far',
+      body: 'A light-year is far.',
+      tag: 'established',
+    };
+    const late = mount(termCard);
+    const control = mount(termCard);
+    late.view.destroy();
+    await expect(late.view.wordsReady).resolves.toBeUndefined();
+    await control.view.wordsReady;
+    expect(control.el.all().some((n) => n.textContent === 'Words on this card')).toBe(true);
+    expect(late.el.all().some((n) => n.textContent === 'Words on this card')).toBe(false);
+    expect(late.el.all().some((n) => n.tag === 'li')).toBe(false);
+  });
 });

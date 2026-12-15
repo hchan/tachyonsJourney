@@ -3,7 +3,7 @@ id: T-1102
 title: Test: FactCardView destroyed before glossary loads adds no word list
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

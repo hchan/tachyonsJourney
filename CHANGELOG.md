@@ -799,3 +799,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Hydrogen's reduced-motion listener now uses the shared registry key constant, and stale comments about it are corrected. (T-1098)
 - Added tests that DialogueBox.destroy() clears its typing and auto-advance timers and removes its listeners. (T-1100)
 - Every DOM panel is now tested to remove its document listeners when it closes. (T-1101)
+- Added a test that a fact card destroyed before its Word book loads adds no word list. (T-1102)
