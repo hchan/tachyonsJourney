@@ -44,10 +44,27 @@ export interface Entry {
   priority?: string;
   /** True when the front matter has a `files:` key. */
   hasFilesKey?: boolean;
+  /** True when a `depends:` key has content (list lines or a bare value) that parsed to no ids. */
+  dependsUnparsed?: boolean;
   /** Set when the front matter could not be parsed. */
   error?: string;
   /** True when the file lives in tickets/done/ rather than tickets/. */
   inDone?: boolean;
+}
+
+/** True when the `depends:` key carries text (a non-empty value or following lines) other than an explicit empty list. */
+function dependsHasContent(text: string): boolean {
+  const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? '';
+  const lines = fm.split(/\r?\n/);
+  const i = lines.findIndex((l) => /^depends:/.test(l));
+  if (i < 0) return false;
+  const inline = (lines[i] ?? '').replace(/^depends:/, '').trim();
+  if (inline !== '') return !/^(\[\s*\]|none)$/.test(inline);
+  for (const l of lines.slice(i + 1)) {
+    if (/^[A-Za-z_-]+:/.test(l)) break;
+    if (l.trim() !== '' && l.trim() !== '-' && !/^\s*-\s+none\s*$/.test(l)) return true;
+  }
+  return false;
 }
 
 export function loadEntry(file: string, text: string): Entry {
@@ -62,6 +79,7 @@ export function loadEntry(file: string, text: string): Entry {
       depends: t.depends,
       priority: t.priority,
       hasFilesKey: 'files' in t.fields,
+      dependsUnparsed: t.depends.length === 0 && dependsHasContent(text),
     };
   } catch (e) {
     return {
@@ -175,6 +193,7 @@ export function lintEntries(entries: Entry[]): Map<string, string[]> {
       add(e, `${e.id} has unknown priority: ${e.priority}`);
     const braces = e.files.filter(hasBrace);
     if (braces.length > 0) add(e, `brace globs are not supported in files: ${braces.join(', ')}`);
+    if (e.dependsUnparsed === true) add(e, `${e.id} has a depends: key that parses to nothing`);
     const unknown = e.depends.filter((d) => !first.has(d));
     if (unknown.length > 0) add(e, `unknown depends: ${unknown.join(', ')}`);
     if (e.status !== 'done' && e.status !== 'dropped') {

@@ -4,7 +4,7 @@ title: tickets:lint warns when depends parses to nothing
 kind: ci
 chapter: none
 parent: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

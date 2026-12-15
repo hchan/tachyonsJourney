@@ -766,3 +766,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Big Bang set piece no longer freezes for good if one frame reports a bad time step. (T-1066)
 - The ratio mixer now treats an infinite matter and energy mix as empty instead of balanced. (T-1067)
 - Word book and Fact book panels now share one tested Tab focus-cycle helper (no behaviour change). (T-1065)
+- tickets:lint now flags a ticket whose depends: list lines parse to no ids, so it is not dispatched early. (T-1068)
