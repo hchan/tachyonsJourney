@@ -3,7 +3,7 @@ id: T-1150
 title: Space after Try again must not toggle the Hint button
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

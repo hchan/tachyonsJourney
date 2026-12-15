@@ -59,6 +59,7 @@ export class StringGame extends MiniGameScene {
   private readonly tugKeys: string[] = ['SPACE', 'ENTER'];
   private gfx: Phaser.GameObjects.Graphics | null = null;
   private msg: HTMLElement | null = null;
+  private gameArea: HTMLElement | null = null;
   private count: HTMLElement | null = null;
   private skipBtn: HTMLButtonElement | null = null;
   private readonly keys = { up: false, down: false };
@@ -83,6 +84,8 @@ export class StringGame extends MiniGameScene {
   }
 
   protected resetAttempt(): void {
+    // Space tugs: keep focus off the Hint button, which a browser would click on Space release.
+    this.gameArea?.focus();
     this.difficulty = this.miniInit.difficulty === 'gentle' ? 'gentle' : 'normal';
     this.state = STRING_START;
     this.elapsed = 0;
@@ -270,6 +273,7 @@ export class StringGame extends MiniGameScene {
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
       this.msg = null;
+      this.gameArea = null;
       this.count = null;
       this.skipBtn = null;
       this.tweens.killTweensOf(this.tugFx);
@@ -305,6 +309,7 @@ export class StringGame extends MiniGameScene {
     root.setAttribute('role', 'group');
     root.setAttribute('aria-label', 'String game. Press Space or Enter twice to tug the string, then hold the up or down arrow, or drag, to steer. S skips the tugs.');
     root.focus();
+    this.gameArea = root;
     this.count = count;
   }
 

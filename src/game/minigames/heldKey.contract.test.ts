@@ -243,6 +243,9 @@ function offenders(Scene: SceneClass, id: string, allowed: Readonly<Record<strin
   return bad;
 }
 
+/** Scene classes whose own code acts on Space (a tap, jump, tug or steer). */
+const SPACE_GAMES = ['TimingRingGame', 'PlatformerGame', 'StringGame', 'ZoneBandGame'];
+
 /** Deliberately broken: a confirm key answers on every auto-repeat. */
 class BrokenStub extends MiniGameScene {
   private n = 0;
@@ -301,6 +304,33 @@ describe('a held confirm key counts once in every mini-game', () => {
         expect(reasonOf(reason).length).toBeGreaterThan(10);
       }
   });
+
+  // A browser clicks a focused button on Space release, so in a game where Space acts (tap, jump, tug,
+  // steer) Space after Try again must not land on Hint. Games that do not bind Space leave it to buttons.
+  for (const [id, key] of Object.entries(MINIGAME_SCENES)) {
+    it(`${id} (${key}) keeps the hint closed when Space is pressed after Try again`, async () => {
+      const load = LAZY_SCENE_LOADERS[key];
+      if (load === undefined) throw new Error(`no loader for ${key}`);
+      const Scene = (await load()) as unknown as SceneClass;
+      if (!SPACE_GAMES.includes(Scene.name)) return;
+      const h = createSceneHarness(Scene, { init: initFor(id), browserButtons: true });
+      try {
+        h.create();
+        (h.scene as unknown as { missed(): void }).missed();
+        h.click(h.panelButton('Try again'));
+        h.press(' ');
+        for (let i = 0; i < 5; i++) h.update(16);
+        const shown = h
+          .domSnapshot()
+          .split('\n')
+          .some((l) => l.endsWith('|A hint') && l.split('|')[1] !== 'hidden');
+        expect(shown).toBe(false);
+      } finally {
+        h.shutdown();
+        h.restore();
+      }
+    });
+  }
 
   for (const [id, key] of Object.entries(MINIGAME_SCENES)) {
     it(`${id} (${key}) ignores held confirm, fire and answer keys`, async () => {
