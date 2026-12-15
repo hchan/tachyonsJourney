@@ -21,13 +21,14 @@ Every key the game reads, screen by screen, as built. Source of truth: the scene
 
 ## Story screens
 
-| Screen               | Keys                                                            | What they do                                                        |
-| -------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Chapter opening card | Enter, Space                                                    | Finish the card; Tab keeps focus on its one button                  |
-| Dialogue box         | Enter, Space                                                    | Advance the line; ignores auto-repeat                               |
-| Ending choice        | Enter, Space                                                    | Pick the focused answer; auto-repeat is cancelled                   |
-| Result screen        | Enter, Space                                                    | Continue (unless the Continue button has focus, then its own click) |
-| Settings             | ArrowRight, ArrowUp / ArrowLeft, ArrowDown on the volume slider | Volume up or down by 5                                              |
+| Screen               | Keys                                                            | What they do                                                                                                                                                                        |
+| -------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chapter opening card | Enter, Space                                                    | Finish the card; Tab keeps focus on its one button                                                                                                                                  |
+| Dialogue box         | Enter, Space                                                    | Advance the line; ignores auto-repeat                                                                                                                                               |
+| Big Bang, Wormhole   | Enter, Space                                                    | Focus lands on Skip; a press counts only after a fresh keydown on Skip, auto-repeat is cancelled, and a key held from the previous screen does nothing. Mouse and touch always work |
+| Ending choice        | Enter, Space                                                    | Pick the focused answer; auto-repeat is cancelled                                                                                                                                   |
+| Result screen        | Enter, Space                                                    | Continue (unless the Continue button has focus, then its own click)                                                                                                                 |
+| Settings             | ArrowRight, ArrowUp / ArrowLeft, ArrowDown on the volume slider | Volume up or down by 5                                                                                                                                                              |
 
 ## Mini-games
 
