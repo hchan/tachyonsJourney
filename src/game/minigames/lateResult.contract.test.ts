@@ -16,6 +16,7 @@ const { LAZY_SCENE_LOADERS } = await import('../scenes/lazyScenes');
  * key, or a listener left on the shared game event bus (which outlives the scene).
  * Miss once, shut down, run 10 s of frames, fire any live timer, emit a cue on the shared bus,
  * press Enter and Space: `results` stays empty.
+ * The shared-bus check guards future subscribers: no scene subscribes to the bus today.
  */
 
 type SceneClass = new () => object;
@@ -45,7 +46,7 @@ function lateResults(Scene: SceneClass, id: string): string[] {
     (h.scene as unknown as { missed(): void }).missed();
     h.shutdown();
     h.update(10000);
-    h.fireDueTimers();
+    h.fireAllTimers();
     // Other scenes keep using the shared bus after this one is gone.
     (
       h.scene as unknown as { game: { events: { emit(n: string, id: string): void } } }
@@ -74,6 +75,33 @@ class TimerStub extends MiniGameScene {
   }
   protected resetAttempt(): void {}
 }
+
+describe('fireAllTimers positive control', () => {
+  it('reports a timer that survives shutdown', () => {
+    class SurvivorStub extends MiniGameScene {
+      protected build(): void {
+        // A raw timer the scene does not track, so the base shutdown cannot clear it.
+        this.time.addEvent({ delay: 1000, callback: () => this.win() });
+        this.onTeardown(() => {});
+      }
+      protected resetAttempt(): void {}
+    }
+    const h = createSceneHarness(SurvivorStub as unknown as SceneClass, {
+      init: initFor('stub.survivor'),
+      browserButtons: true,
+    });
+    try {
+      h.create();
+      h.shutdown();
+      // Undo the base removeAllEvents so the timer really survives.
+      h.timers.forEach((t) => (t.removed = false));
+      h.fireAllTimers();
+      expect(h.results.length + h.finishEvents.length).toBeGreaterThan(0);
+    } finally {
+      h.restore();
+    }
+  });
+});
 
 describe('nothing is reported after a mid-game shutdown', () => {
   it('the checker catches a stub whose game.events listener is never removed', () => {

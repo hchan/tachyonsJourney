@@ -925,3 +925,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added tests that check.ts runs the full gate for a package.json diff and exits 2 for a missing base. (T-1233)
 - Added tests for the risk.ts command line (--stdin full/cheap, usage exit 2). (T-1234)
 - Added tests proving push-gate exits 2 on a dirty tree and removes its scratch clone after a red gate run. (T-1235)
+- The mini-game test harness now counts listeners per event and runs every timer (fireAllTimers) with its args and scope, with a positive control in the late-result test. (T-1236)

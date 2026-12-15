@@ -3,7 +3,7 @@ id: T-1236
 title: Harden sceneHarness fireDueTimers, listenerCount and the lateResult test
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
