@@ -22,11 +22,5 @@ jobs:
           node-version-file: .nvmrc
       - run: corepack enable
       - run: corepack pnpm install --frozen-lockfile
-      # The docs link test does not exist yet; stay green until it does.
       - name: Run docs link test
-        run: |
-          if [ -f tools/ci/docs-links.test.ts ]; then
-            node --test tools/ci/docs-links.test.ts
-          else
-            echo "No docs link test yet; skipping."
-          fi
+        run: node --test tools/ci/docs-links.test.ts
