@@ -81,7 +81,7 @@ Checked on the PC before the run starts. Any failure means "busy" and the caller
 
 Every streamed line and every error goes through `redact()` from `tools/gpu/redact.ts` before it is printed or stored, so the host, user, key and paths with the home directory never reach the terminal log, the repo or a ticket.
 
-## Tests that need git (planned)
+## Tests that need git (planned, T-1105)
 
 The tar carries files, not history, and leaves out `.git`. These tests call git and need a real or at least shallow repository:
 
