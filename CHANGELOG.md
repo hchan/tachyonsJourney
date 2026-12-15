@@ -907,3 +907,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The docs link check now fails when docs, README or CLAUDE.md cite a concrete tickets/T-new-<slug> placeholder that landing would renumber. (T-1214)
 - The testing guide now says where setpiece and choice ids in the story are checked. (T-1215)
 - A static test now fails if any non-test file in src/game or src/three draws canvas text (add.text, add.bitmapText, make.text, GameObjects.Text). (T-1216)
+- The photosensitivity test now also scans src/three and catches saturated red written as Color(r,g,b) floats, the word red and rgb()/rgba(). (T-1217)

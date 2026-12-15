@@ -9,12 +9,14 @@ import { describe, expect, it } from 'vitest';
  */
 
 const GAME_DIR = __dirname;
+const SRC_DIR = join(__dirname, '..');
+const THREE_DIR = join(SRC_DIR, 'three');
 
 /** Minimum duration of one alpha tween leg. 2 legs per cycle at 500 ms = 1 cycle/s. */
 export const MIN_REPEAT_ALPHA_MS = 500;
 
 /**
- * Allowlist: `file:line-text-fragment` -> reason. The reason must name canFlash
+ * Allowlist: `<path under src>:<rule>` (e.g. `game/x.ts:saturated-red`) -> reason. The reason must name canFlash
  * or reduced motion. Keep empty unless a real exception exists.
  */
 export const ALLOWLIST: Readonly<Record<string, string>> = {};
@@ -58,6 +60,20 @@ export function scanSource(src: string): Finding[] {
   // 3. Large saturated red literals (0xRRGGBB or #RRGGBB: R >= c0, G and B <= 3f).
   for (const m of src.matchAll(/(?:0x|#)([c-f][0-9a-f])([0-3][0-9a-f])([0-3][0-9a-f])\b/gi)) {
     out.push({ rule: 'saturated-red', line: lineOf(src, m.index), text: m[0] });
+  }
+  // 4. Other saturated red forms: Color(r, g, b) floats, the word red, rgb()/rgba().
+  for (const m of src.matchAll(/\bColor\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*[,)]/g)) {
+    if (Number(m[1]) >= 0.75 && Number(m[2]) <= 0.25 && Number(m[3]) <= 0.25) {
+      out.push({ rule: 'saturated-red', line: lineOf(src, m.index), text: m[0] });
+    }
+  }
+  for (const m of src.matchAll(/(?:['"`]|:\s*|=\s*)red\b(?!\w)/gi)) {
+    out.push({ rule: 'saturated-red', line: lineOf(src, m.index), text: m[0] });
+  }
+  for (const m of src.matchAll(/\brgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/gi)) {
+    if (Number(m[1]) >= 200 && Number(m[2]) <= 63 && Number(m[3]) <= 63) {
+      out.push({ rule: 'saturated-red', line: lineOf(src, m.index), text: m[0] });
+    }
   }
   return out;
 }
@@ -106,10 +122,29 @@ describe('photosensitivity guard', () => {
     expect(scanSource('add.rectangle(0, 0, 9, 9, 0xff0000);').map((f) => f.rule)).toEqual(['saturated-red']);
   });
 
-  it('the real src/game has no unlisted violations', () => {
+  it('flags a three.js Color of saturated red', () => {
+    expect(scanSource('new THREE.Color(1, 0, 0);').map((f) => f.rule)).toEqual(['saturated-red']);
+    expect(scanSource('new Color(0.9, 0.1, 0.05)').map((f) => f.rule)).toEqual(['saturated-red']);
+    expect(scanSource('new Color(0.2, 0.5, 1)')).toEqual([]);
+  });
+
+  it('flags the word red used as a colour', () => {
+    expect(scanSource("el.style.color = 'red';").map((f) => f.rule)).toEqual(['saturated-red']);
+    expect(scanSource('a { background: red; }').map((f) => f.rule)).toEqual(['saturated-red']);
+    expect(scanSource("const reduced = 'reduced';")).toEqual([]);
+  });
+
+  it('flags a saturated rgb() red', () => {
+    expect(scanSource('fill = "rgb(255, 0, 0)";').map((f) => f.rule)).toEqual(['saturated-red']);
+    expect(scanSource('fill = "rgba(220,30,60,0.5)";').map((f) => f.rule)).toEqual(['saturated-red']);
+    expect(scanSource('fill = "rgb(255, 128, 0)";')).toEqual([]);
+  });
+
+  it('the real src/game and src/three have no unlisted violations', () => {
     const bad: string[] = [];
-    for (const file of sourceFiles(GAME_DIR)) {
-      const rel = relative(GAME_DIR, file);
+    const files = [...sourceFiles(GAME_DIR), ...sourceFiles(THREE_DIR)];
+    for (const file of files) {
+      const rel = relative(SRC_DIR, file);
       for (const f of scanSource(readFileSync(file, 'utf8'))) {
         if (ALLOWLIST[`${rel}:${f.rule}`]) continue;
         bad.push(`${rel}:${f.line} ${f.rule} ${f.text}`);

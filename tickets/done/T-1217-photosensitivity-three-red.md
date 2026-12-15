@@ -3,7 +3,7 @@ id: T-1217
 title: Photosensitivity scan: cover src/three and more red forms
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
