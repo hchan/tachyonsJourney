@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Cdp, CdpParams } from './cdp.ts';
-import { groupStop, installSignalCleanup, keyEvent, waitUntilReady, memoryLeak, press, redshiftClick, titleReturnLeak } from './helpers.ts';
+import { groupStop, waitForVite, installSignalCleanup, keyEvent, waitUntilReady, memoryLeak, press, redshiftClick, titleReturnLeak } from './helpers.ts';
 
 function fakeCdp(): { cdp: Cdp; calls: { method: string; params: CdpParams }[] } {
   const calls: { method: string; params: CdpParams }[] = [];
@@ -240,7 +240,7 @@ test('waitUntilReady survives a throwing fetch and gives up false without a last
   assert.equal(sleeps, 2);
 });
 
-test('groupStop signals the group once, and never a finished child', () => {
+test('groupStop signals the group once, even after the wrapper exited', () => {
   const sent: number[] = [];
   const kill = (pid: number) => sent.push(pid);
   const stop = groupStop({ pid: 42, exitCode: null, signalCode: null }, kill);
@@ -248,7 +248,74 @@ test('groupStop signals the group once, and never a finished child', () => {
   stop();
   stop();
   assert.deepEqual(sent, [-42]);
-  groupStop({ pid: 43, exitCode: null, signalCode: 'SIGTERM' }, kill)();
-  groupStop({ pid: 44, exitCode: 0, signalCode: null }, kill)();
-  assert.deepEqual(sent, [-42]);
+  groupStop({ pid: 43, exitCode: 0, signalCode: null }, kill)();
+  groupStop({ pid: 44, exitCode: null, signalCode: 'SIGTERM' }, kill)();
+  assert.deepEqual(sent, [-42, -43, -44]);
+});
+
+test('groupStop treats ESRCH as already gone and rethrows other errors', () => {
+  const esrch = () => {
+    throw Object.assign(new Error('no such process'), { code: 'ESRCH' });
+  };
+  groupStop({ pid: 45, exitCode: 0, signalCode: null }, esrch)();
+  const eperm = () => {
+    throw Object.assign(new Error('nope'), { code: 'EPERM' });
+  };
+  assert.throws(() => groupStop({ pid: 46, exitCode: null, signalCode: null }, eperm)());
+});
+
+function fakeChild(exitCode: number | null = null) {
+  let onError: (e: Error) => void = () => {};
+  return {
+    child: {
+      exitCode,
+      signalCode: null as string | null,
+      once: (_ev: 'error', fn: (e: Error) => void) => {
+        onError = fn;
+      },
+    },
+    fail: (e: Error) => onError(e),
+  };
+}
+
+test('waitForVite rejects quickly when the child exits early', async () => {
+  const { child } = fakeChild(1);
+  let slept = 0;
+  await assert.rejects(
+    waitForVite(child, 'http://x/', {
+      fetchFn: () => Promise.resolve({ ok: false }),
+      sleepFn: () => {
+        slept++;
+        return Promise.resolve();
+      },
+    }),
+    /exited early/,
+  );
+  assert.equal(slept, 0);
+});
+
+test('waitForVite gives the could-not-start message on a spawn error', async () => {
+  const { child, fail } = fakeChild();
+  await assert.rejects(
+    waitForVite(child, 'http://x/', {
+      fetchFn: () => Promise.resolve({ ok: false }),
+      sleepFn: () => {
+        fail(new Error('spawn corepack ENOENT'));
+        return Promise.resolve();
+      },
+    }),
+    /vite preview could not start: spawn corepack ENOENT/,
+  );
+});
+
+test('waitForVite resolves when up, and says did not start when tries run out', async () => {
+  await waitForVite(fakeChild().child, 'http://x/', { fetchFn: () => Promise.resolve({ ok: true }) });
+  await assert.rejects(
+    waitForVite(fakeChild().child, 'http://x/', {
+      fetchFn: () => Promise.resolve({ ok: false }),
+      sleepFn: () => Promise.resolve(),
+      tries: 3,
+    }),
+    /did not start/,
+  );
 });
