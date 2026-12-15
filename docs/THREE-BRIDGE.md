@@ -123,15 +123,15 @@ Only `ThreeHost` creates or disposes the renderer. Leaving a scene returns `rend
 
 ### Memory test helper
 
-`src/three/testing/memoryRenderer.ts` exports `MemoryRenderer` and `TestView`. `MemoryRenderer` implements `RendererLike` and fakes three's `info.memory`: the first `render()` of a scene counts each geometry and texture reachable from a mesh, points or line object up (`geometries`, `textures`), and the resource's `dispose` event counts it down. It does not model render targets, programs, context loss or real GPU memory. `TestView` is a fixed 1280x720 view at pixel ratio 1. `ThreeHost.test.ts` keeps its own recording renderer because it needs canvas listeners, context loss and recorded sizes.
+`src/three/testing/memoryRenderer.ts` exports `MemoryRenderer` and `TestView`. `MemoryRenderer` implements `RendererLike` and fakes three's `info.memory`: the first `render()` of a scene counts each geometry and texture reachable from a mesh, points, line or sprite object up (`geometries`, `textures`), and the resource's `dispose` event counts it down. Textures are found in direct material properties and inside a `ShaderMaterial`'s `uniforms` (single values or arrays). It also has a `materials` getter: the number of materials a render has seen and not yet disposed. It is kept apart from `info.memory` (which mirrors three's two counters, and tests compare it whole) so a leaked material still shows; materials never reached by a render are not counted. It does not model render targets, programs, context loss, resources not reachable from a mesh, points, line or sprite, or real GPU memory. `TestView` is a fixed 1280x720 view at pixel ratio 1. `ThreeHost.test.ts` keeps its own recording renderer because it needs canvas listeners, context loss and recorded sizes.
 
 A memory test follows `src/three/PlanetStage.memory.test.ts`:
 
 1. Build a host with `getThreeHost(game, { view: new TestView(), loadThree: async () => THREE, createRenderer: () => renderer })`, where `renderer` is a `MemoryRenderer`.
 2. Copy the baseline: `const baseline = { ...renderer.info.memory }`.
-3. Mount a stage with `host.mountForScene(sceneEvents, stage)` and emit `GameEvent.PostStep` so the renderer uploads its resources; assert the counts rose above the baseline.
-4. Emit `SCENE_SHUTDOWN` on the scene emitter, then assert `renderer.info.memory` equals the baseline.
+3. Mount a stage with `host.mountForScene(sceneEvents, stage)` and emit `GameEvent.PostStep` so the renderer uploads its resources; assert the counts rose above the baseline and `renderer.materials` is greater than 0.
+4. Emit `SCENE_SHUTDOWN` on the scene emitter, then assert `renderer.info.memory` equals the baseline and `renderer.materials` is 0.
 
-Other users: the `TitleScene`, `EndingScene` and `StoryScene` memory tests under `src/game/scenes/`. `src/three/cast/castMaterial.test.ts` and `src/three/assets/propLooks.test.ts` cover `createCastMaterial` and the prop look table.
+Other users: the `TitleScene`, `EndingScene` and `StoryScene` memory tests under `src/game/scenes/`, `src/three/stages/allStages.contract.test.ts` and `src/game/Director.memory.test.ts`, which runs chapters through the real `Director` on the `fakeSceneManager` in `src/game/testing/fakeSceneManager.ts`. `src/three/cast/castMaterial.test.ts` and `src/three/assets/propLooks.test.ts` cover `createCastMaterial` and the prop look table.
 
 Real-browser checks: spike T-0020 and the browser matrix PERFORMANCE.md (planned).
