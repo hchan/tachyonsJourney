@@ -3,7 +3,8 @@ import { SOUND_CUE_EVENT } from '../../core/audio/cueEvents';
 import { WIN_LINES } from '../../story/winLines';
 import { createWinMoment, WIN_FADE_MS, WIN_HOLD_MS, WIN_KICK_MS } from './WinMoment';
 
-function setup(reduced = false) {
+function setup(initial = false) {
+  let reduced = initial;
   const el = {
     textContent: '' as string | null,
     className: '',
@@ -51,7 +52,10 @@ function setup(reduced = false) {
     }
     now = end;
   };
-  return { el, appended, listeners, timers, w, emit, advance };
+  const setReduced = (v: boolean): void => {
+    reduced = v;
+  };
+  return { el, appended, listeners, timers, w, emit, advance, setReduced };
 }
 
 describe('createWinMoment', () => {
@@ -119,6 +123,29 @@ describe('createWinMoment', () => {
     s.advance(WIN_HOLD_MS);
     expect(s.el.textContent).toBe('');
     expect(s.el.style.transform).toBe('');
+  });
+
+  it('follows a reduced-motion change between wins', () => {
+    const s = setup(false);
+    s.emit('success');
+    s.advance(WIN_KICK_MS);
+    expect(s.el.style.transition).toContain('opacity');
+    expect(s.el.style.transform).toBe('translateY(0)');
+    s.advance(WIN_HOLD_MS + WIN_FADE_MS);
+    expect(s.el.textContent).toBe('');
+    s.setReduced(true);
+    s.emit('success');
+    expect(s.el.textContent).not.toBe('');
+    expect(s.el.style.opacity).toBe('1');
+    expect(s.el.style.transition).toBe('');
+    expect(s.el.style.transform).toBe('');
+    s.advance(WIN_HOLD_MS);
+    expect(s.el.textContent).toBe('');
+    expect(s.el.style.transform).toBe('');
+    expect(s.timers.size).toBe(0);
+    s.emit('success');
+    s.w.destroy();
+    expect(s.timers.size).toBe(0);
   });
 
   it('returns listener counts to baseline after destroy, and destroy twice is safe', () => {
