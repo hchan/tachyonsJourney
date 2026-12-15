@@ -4,7 +4,7 @@ title: Test NO-GAME-OVER.md against the code
 kind: test
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
