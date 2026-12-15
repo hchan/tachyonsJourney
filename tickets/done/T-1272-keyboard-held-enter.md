@@ -3,7 +3,7 @@ id: T-1272
 title: KEYBOARD.md ratio-mixer row mentions held Enter on a focused button
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

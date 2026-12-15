@@ -958,3 +958,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - NO-GAME-OVER per-id harness check (T-1269)
 - glb-read.ts direct unit test (T-1270)
 - docs/KEYBOARD.md now says which movement and step keys hold in the kitchen, ratio mixer, redshift and fossil games, and a test enforces it. (T-1271)
+- KEYBOARD.md now says a held Enter on a focused + or - button keeps stepping in the ratio mixer. (T-1272)
