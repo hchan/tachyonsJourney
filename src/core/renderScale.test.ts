@@ -29,4 +29,19 @@ describe('computeRenderScale', () => {
   it('survives bad input', () => {
     expect(computeRenderScale({ displayWidth: NaN, dpr: 1 })).toBe(1);
   });
+
+  it.each([
+    ['cap NaN', { cap: NaN }],
+    ['cap undefined', { cap: undefined }],
+    ['cap Infinity', { cap: Infinity }],
+    ['budget NaN', { pixelBudget: NaN }],
+    ['budget 0', { pixelBudget: 0 }],
+    ['budget negative', { pixelBudget: -5 }],
+  ])('stays finite, >= 1 and a multiple of 0.25 with %s', (_name, extra) => {
+    const k = computeRenderScale({ displayWidth: 3840, dpr: 2, ...extra });
+    expect(Number.isFinite(k)).toBe(true);
+    expect(k).toBeGreaterThanOrEqual(1);
+    expect(k * 4).toBe(Math.round(k * 4));
+    expect(k).toBe(2);
+  });
 });

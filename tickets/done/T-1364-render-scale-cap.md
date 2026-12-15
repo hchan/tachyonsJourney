@@ -3,7 +3,7 @@ id: T-1364
 title: computeRenderScale: non-finite cap or pixelBudget
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

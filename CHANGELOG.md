@@ -1055,3 +1055,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The kind-copy test now plants its shaming line through the collector, skips only id keys, and checks every story source collects text. (T-1362)
 - Docs now state the save-failure notice once (UI-HELPERS), with a tidier SAVE-FORMAT list and a single D11 row. (T-1360)
 - Testing and audience docs now state exactly what each story copy test checks. (T-1363)
+- The render scale calculation no longer returns NaN when given a bad cap or pixel budget. (T-1364)
