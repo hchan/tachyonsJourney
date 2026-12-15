@@ -23,9 +23,10 @@ Every readable string is a DOM node over the Phaser canvas.
 |---|---|---|
 | Title and buttons | `TitleScene` (`h1`, `button`) | Focus moves to Continue, else New game |
 | Dialogue | `src/game/ui/DialogueBox.ts` | The box is a focusable `role="button"` named "Dialogue". The whole line sits in an `aria-live="polite"` region that is a sibling of the box, not inside it, so a screen reader still reads it. The typewriter copy is `aria-hidden`. The hint "Press Enter or Space, or tap, to continue." is hidden text linked by `aria-describedby` |
-| Fact cards | `src/game/ui/FactCardView.ts`, `ResultScene` | Visible tier label ("Established", "Best idea", "What if") plus a visible one-line meaning (for example "The best explanation we have so far."). It is plain text, not a tooltip. The Next or Continue button is described by the card (`aria-describedby`) |
+| Fact cards | `src/game/ui/FactCardView.ts`, `ResultScene` | Visible tier label ("Established", "Best idea", "What if") plus a visible one-line meaning (for example "The best explanation we have so far."). It is plain text, not a tooltip. Under the card sits a persistent `p#fact-position-N` (`aria-live="polite"`, `aria-atomic="true"`) whose text changes per card ("Fact 2 of 3"); the Next or Continue button is `aria-describedby` that line, so the position is announced (T-1095) |
 | Sound captions | `src/game/ui/SoundCaption.ts` | A `role="status"` line at the top centre, above the dialogue box. It shows what a cue sounds like, at most one per second, and clears after 3 s |
-| Big Bang caption and Skip | `BigBangScene` | Caption is `role="status"`; Skip is a button at least 44 px tall and wide (`HIT_CSS`, grows with `--ui-scale`) |
+| Set-piece caption and Skip | `BigBangScene`, `WormholeScene` | Caption is `role="status"`; Skip is a button at least 44 px tall and wide (`HIT_CSS`, grows with `--ui-scale`), named "Skip the Big Bang" or "Skip the wormhole". Skip takes focus when shown and releases it (`blur`) before it is removed, so focus never drops onto a removed node (T-1094) |
+| Epilogue cards | `src/game/ui/EpilogueCards.ts` | A `details` with `role="group"` named by its heading ("Other ways the universe might end"), holding a list. Each item is named "title, tag, found state"; the tag and state spans are `aria-hidden` so they are not read twice (T-1096) |
 | Mini-game messages | `FusionGame`, `PlaceholderMiniGame` | Fusion hints sit in an `aria-live` region; the placeholder shows mission and how-to-play as plain `p` text |
 | Ending | `EndingScene` (`section role="region"`, `h1`, `p`) | Static, no animation |
 | Ending choice | `EndingChoiceScene`, `src/game/ui/EndingChoicePanel.ts` | A labelled `region` with a `group` of option buttons (`aria-pressed`, at least 44 px). The teach card sits in a polite `role="status"` region and takes focus when picked, so a screen reader reads it. Continue appears after a pick. No timer. [ENDINGS.md](ENDINGS.md) |
@@ -45,7 +46,7 @@ A panel that fails gets its own ticket; do not weaken the test.
 
 ## Reduced motion
 
-The shell resolves reduced motion once (saved setting, else the OS `prefers-reduced-motion: reduce` query) and puts it in the Phaser registry key `reducedMotion` (`shell.ts`). Scenes read that key, falling back to the OS query.
+The shell resolves reduced motion once (saved setting, else the OS `prefers-reduced-motion: reduce` query) and puts it in the Phaser registry key `REDUCED_MOTION_REGISTRY_KEY` (value `'reducedMotion'`, `src/game/reducedMotionRead.ts`; `shell.ts` sets it). Scenes read that key, falling back to the OS query.
 
 | Scene | With reduced motion |
 |---|---|
