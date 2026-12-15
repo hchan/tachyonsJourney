@@ -3,7 +3,7 @@ id: T-1261
 title: Doc tests for AUDIO, UI-SCALE and PERFORMANCE
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

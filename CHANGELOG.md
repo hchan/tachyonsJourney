@@ -948,3 +948,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Panel teardown contract test (T-1258)
 - Setpiece shutdown and restart-twice test (T-1259)
 - Title and Story scene restart-twice test (T-1260)
+- Doc tests for AUDIO, UI-SCALE and PERFORMANCE (T-1261)
