@@ -779,3 +779,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Saved feedback with a rating outside 1 to 3 is now ignored when loaded. (T-1078)
 - docs/PLAYTEST.md now lists the perf and textmax QA suites, and a new test keeps it in step with tools/qa/run.ts. (T-1079)
 - The remote gate doc now describes the code that exists, and a test keeps it in step with the constants and flags. (T-1080)
+- A new test keeps docs/qa/PLAY-BOT.md in step with the play bot's screen kinds, stuck time, run limit and cycle count. (T-1081)
