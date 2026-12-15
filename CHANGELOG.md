@@ -918,3 +918,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added invariant tests proving story progression never moves a player backwards. (T-1225)
 - A save naming a chapter that no longer exists now resumes at the first unfinished chapter instead of restarting at chapter 1. (T-1226)
 - The setpiece reduced-motion test now records Graphics redraws, so WormholeScene is checked for real and its allowlist entry is gone. (T-1228)
+- Progression and skip-offer tests now pin the exact resume chapter, gaps in finished chapters, an empty registry and edge attempt counts. (T-1229)

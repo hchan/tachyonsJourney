@@ -3,7 +3,7 @@ id: T-1229
 title: Tighten progression and skipOffered tests (review findings)
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
