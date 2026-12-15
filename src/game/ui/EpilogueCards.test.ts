@@ -122,10 +122,24 @@ describe('EpilogueCards', () => {
     const items = list.kids;
     expect(items).toHaveLength(cards.length);
     cards.forEach((c, i) => {
-      const state = c.found ? 'found' : 'not found yet';
+      const state = (c.found ? EPILOGUE_CARDS_TEXT.found : EPILOGUE_CARDS_TEXT.notFound).toLowerCase();
       expect(items[i]?.attrs['aria-label']).toBe(
         `${c.title}, ${tagLabel(c.tag).toLowerCase()}, ${state}`,
       );
+    });
+  });
+
+  it('keeps each note reachable through aria-describedby', () => {
+    const { root, cards } = setup(['big-rip']);
+    const all = root.all();
+    const items = all.filter((e) => e.tag === 'li');
+    cards.forEach((c, i) => {
+      const id = items[i]?.attrs['aria-describedby'];
+      expect(id).toBeTruthy();
+      const target = all.filter((e) => e.id === id);
+      expect(target).toHaveLength(1);
+      expect(target[0]?.textContent).toBe(c.note);
+      expect(target[0]?.attrs['aria-hidden']).toBeUndefined();
     });
   });
 

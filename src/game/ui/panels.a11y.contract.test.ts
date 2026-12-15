@@ -22,7 +22,7 @@ import { openConfirm } from './ConfirmDialog';
 import { mountPauseMenu } from './PauseMenu';
 import { openRecapQuizPanel } from './RecapQuizPanel';
 import { ChapterRecapCard } from './ChapterRecapCard';
-import { EpilogueCards } from './EpilogueCards';
+import { EPILOGUE_CARDS_TEXT, EpilogueCards } from './EpilogueCards';
 import { epilogueCards } from '../../story/epilogueCards';
 import type { ChapterRecap } from '../../core/chapterRecap';
 import type { ChapterChoice } from '../../core/chapterSelect';
@@ -540,7 +540,16 @@ describe('DOM panel accessibility contract', () => {
       const items = el.all().filter((n) => n.tag === 'li');
       expect(items).toHaveLength(cards.length);
       for (const li of items) expect(li.attrs['aria-label']?.trim()).toBeTruthy();
-      expect(items.some((li) => li.attrs['aria-label']?.endsWith(', found'))).toBe(true);
+      expect(
+        items.some((li) =>
+          li.attrs['aria-label']?.endsWith(`, ${EPILOGUE_CARDS_TEXT.found.toLowerCase()}`),
+        ),
+      ).toBe(true);
+      for (const li of items) {
+        const id = li.attrs['aria-describedby'];
+        expect(id).toBeTruthy();
+        expect(el.all().filter((n) => (n as unknown as { id: string }).id === id)).toHaveLength(1);
+      }
       expect(doc.activeElement).toBe(opener);
       panel.destroy();
       expect(parent.kids).not.toContain(el);
