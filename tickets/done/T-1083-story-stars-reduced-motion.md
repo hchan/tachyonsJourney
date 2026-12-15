@@ -4,7 +4,7 @@ title: StoryScene: stop star twinkle when reduced motion turns on mid-beat
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

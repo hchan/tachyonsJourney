@@ -101,7 +101,8 @@ function makeScene() {
   scene['cameras'] = { main: { setBackgroundColor: vi.fn() } };
   scene['scale'] = { width: 800, height: 600 };
   scene['add'] = { circle: () => circle };
-  scene['tweens'] = { add: tweenAdd, killAll };
+  const killTweensOf = vi.fn();
+  scene['tweens'] = { add: tweenAdd, killAll, killTweensOf };
   const listeners: { f: (...a: unknown[]) => void; c: unknown }[] = [];
   const regEvents = {
     on: (_e: string, f: (...a: unknown[]) => void, c: unknown) => listeners.push({ f, c }),
@@ -128,12 +129,37 @@ function makeScene() {
     emit,
     circle,
     killAll,
+    killTweensOf,
     tweenAdd,
     shutdown: () => shutdown?.(),
   };
 }
 
 describe('StoryScene', () => {
+  it('stops the star twinkle when reduced motion turns on mid-beat', async () => {
+    const s = makeScene();
+    const circle = s.circle as unknown as { setAlpha: ReturnType<typeof vi.fn> };
+    circle.setAlpha = vi.fn();
+    (s.scene['registry'] as { get: () => boolean }).get = () => false;
+    mountStoryStage.mockResolvedValueOnce(undefined);
+    s.scene.create({
+      chapter,
+      step: { kind: 'story', beatId: 'b' } as StepRef,
+      stepIndex: 0,
+      onDone: vi.fn(),
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(s.tweenAdd).toHaveBeenCalled();
+    expect(s.killTweensOf).not.toHaveBeenCalled();
+    s.emit(true);
+    expect(s.killTweensOf).toHaveBeenCalledOnce();
+    expect(circle.setAlpha).toHaveBeenCalledWith(0.8);
+    s.emit(false);
+    expect(s.killTweensOf).toHaveBeenCalledOnce();
+    s.shutdown();
+  });
+
   it('shows the beat, calls onDone once, tears down, and survives restarts', () => {
     const s = makeScene();
     const onDone = vi.fn();

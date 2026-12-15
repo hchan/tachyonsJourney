@@ -112,7 +112,7 @@ export class StoryScene extends Phaser.Scene {
       return;
     }
     this.cameras.main.setBackgroundColor(0x05060f);
-    this.drawStars(reduced);
+    this.drawStars(this.readReducedMotion());
   }
 
   private drawStars(reduced: boolean): void {
@@ -151,6 +151,11 @@ export class StoryScene extends Phaser.Scene {
   private onReducedMotionChanged(_parent: unknown, value: unknown): void {
     if (typeof value !== 'boolean') return;
     this.box?.setReducedMotion(value);
+    if (value && this.stars.length > 0) {
+      // Reduced motion turned on mid-beat: stop the twinkle at a steady alpha. Off restarts nothing.
+      this.tweens.killTweensOf(this.stars);
+      for (const s of this.stars) s.setAlpha(0.8);
+    }
     if (this.stage) this.stage.reducedMotion = value;
   }
 
