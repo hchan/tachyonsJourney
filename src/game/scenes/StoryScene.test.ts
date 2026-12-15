@@ -696,4 +696,23 @@ describe('StoryScene star fallback on context loss', () => {
     s.shutdown();
     expect(s.scaleListeners).toHaveLength(0);
   });
+
+  it('with a real Scale emitter: one resize listener, none after shutdown, one per restart', async () => {
+    const { EventEmitter } = await import('node:events');
+    const host = new FakeHost();
+    hostState.host = host;
+    const s = makeScene();
+    const scale = Object.assign(new EventEmitter(), { width: 800, height: 600 });
+    s.scene['scale'] = scale;
+    for (let i = 0; i < 3; i++) {
+      mountStoryStage.mockResolvedValueOnce({ reducedMotion: false });
+      s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
+      await tick();
+      host.lose();
+      s.advance(2000);
+      expect(scale.listenerCount('resize')).toBe(1);
+      s.shutdown();
+      expect(scale.listenerCount('resize')).toBe(0);
+    }
+  });
 });
