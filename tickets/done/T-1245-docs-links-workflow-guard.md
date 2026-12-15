@@ -3,7 +3,7 @@ id: T-1245
 title: docs-links.yml runs the docs link test unconditionally
 kind: ci
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

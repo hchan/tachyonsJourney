@@ -932,3 +932,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The reduced-motion doc now says StoryScene also stops the star twinkle and holds stars at 0.8 alpha, with a doc test guarding it. (T-1241)
 - The dialogue box now declares the standard minimum touch-target height, with no visible change. (T-1242)
 - Added tools/ci/dist-refs.ts, a check that every src/href in dist HTML uses the deploy base and points at an existing file. (T-1243)
+- The docs link CI step now always runs the docs link test instead of skipping when it is missing. (T-1245)
