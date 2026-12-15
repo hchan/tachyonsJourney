@@ -3,7 +3,7 @@ id: T-1270
 title: glb-read.ts direct unit test
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

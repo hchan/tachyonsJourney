@@ -956,3 +956,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - KEYBOARD doc keys match the mini-game sources (T-1267)
 - ACCESSIBILITY doc test (T-1268)
 - NO-GAME-OVER per-id harness check (T-1269)
+- glb-read.ts direct unit test (T-1270)
