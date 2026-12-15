@@ -3,7 +3,7 @@ id: T-1107
 title: Docs: ACCESSIBILITY.md matches Skip, fact position line, epilogue cards
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
