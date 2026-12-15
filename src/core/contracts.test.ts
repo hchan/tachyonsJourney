@@ -43,6 +43,13 @@ describe('contracts', () => {
     expect(skipOffered(Number.POSITIVE_INFINITY)).toBe(true);
     expect(skipOffered(-1)).toBe(true);
     expect(skipOffered(1.5)).toBe(true);
+    expect(skipOffered(Number.NEGATIVE_INFINITY)).toBe(true);
+  });
+
+  it('skipOffered rounds fractions up and treats zero like zero', () => {
+    expect(skipOffered(0.5)).toBe(false);
+    expect(skipOffered(1)).toBe(false);
+    expect(skipOffered(-0)).toBe(false);
   });
 
   it('miniGameInit passes chapter, spec, seed and reduced motion', () => {

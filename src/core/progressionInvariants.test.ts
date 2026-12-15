@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../story/chapters';
-import type { ChapterId, MiniGameResult, SaveState } from '../story/types';
+import type { Chapter, ChapterId, MiniGameResult, SaveState } from '../story/types';
 import { newSave } from './contracts';
-import { next } from './progression';
+import { current, next } from './progression';
 
 /** Tiny deterministic PRNG (mulberry32); no Math.random. */
 function prng(seed: number): () => number {
@@ -92,27 +92,58 @@ describe('progression never moves backwards', () => {
     }
   });
 
-  it('the same seed gives the same run', () => {
-    const run = (seed: number): string => {
-      const r = prng(seed);
-      let save = randomSave(r, true);
-      for (let n = 0; n < 20; n++) save = next(CHAPTERS, save, outcome(r, save)).save;
-      return JSON.stringify(save);
-    };
-    expect(run(7)).toBe(run(7));
+  it('a fixed run over a fixed registry gives a fixed trail (snapshot)', () => {
+    const steps = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ kind: 'story' as const, beatId: `b${i}` }));
+    const reg: Chapter[] = [2, 3, 1].map((n, i) => ({
+      ...(CHAPTERS[i] as Chapter),
+      steps: steps(n),
+    }));
+    let save: SaveState = newSave();
+    const r = prng(7);
+    const trail: string[] = [];
+    for (let n = 0; n < 8; n++) {
+      save = next(reg, save, outcome(r, save)).save;
+      const idx = reg.findIndex((c) => c.id === save.chapterId);
+      trail.push(`${idx}:${save.stepIndex}${save.ending === null ? '' : ':end'}`);
+    }
+    expect(trail).toEqual(['0:1', '1:0', '1:1', '1:2', '2:0', '2:0:end', '2:0:end', '2:0:end']);
   });
 
-  it(
-    'an unknown chapter id does not send a player with finished chapters back to the start',
-    () => {
-      for (let seed = 200; seed < 230; seed++) {
-        const r = prng(seed);
-        const save = randomSave(r, false);
-        if (save.completedChapters.length === 0) continue;
-        const res = next(CHAPTERS, save, outcome(r, save));
-        const firstId = chapterIdAt(0);
-        expect(res.save.chapterId === firstId && res.save.stepIndex <= 1).toBe(false);
+  it('an unknown chapter id resumes at the first unfinished chapter, step 0 (gaps included)', () => {
+    for (let seed = 200; seed < 260; seed++) {
+      const r = prng(seed);
+      const base = randomSave(r, false);
+      // Punch random gaps into the finished list.
+      const completed = CHAPTERS.filter(() => r() < 0.5).map((c) => c.id);
+      const save: SaveState = { ...base, completedChapters: completed };
+      const open = CHAPTERS.find((c) => !completed.includes(c.id));
+      const expected = open ?? CHAPTERS[CHAPTERS.length - 1];
+      const here = current(CHAPTERS, save);
+      expect(here).toMatchObject({ kind: 'step', chapterId: expected?.id, stepIndex: 0 });
+      const res = next(CHAPTERS, save, outcome(r, save));
+      const after = res.save;
+      if (expected !== undefined && expected.steps.length > 1) {
+        expect(after.chapterId).toBe(expected.id);
+        expect(after.stepIndex).toBe(1);
       }
-    },
-  );
+      for (const id of completed) expect(after.completedChapters).toContain(id);
+    }
+  });
+
+  it('an unknown chapter id with a finished prefix resumes exactly at the next chapter', () => {
+    for (let k = 1; k < CHAPTERS.length; k++) {
+      const save: SaveState = {
+        ...newSave(),
+        chapterId: 'no-such-chapter' as ChapterId,
+        stepIndex: 3,
+        completedChapters: CHAPTERS.slice(0, k).map((c) => c.id),
+      };
+      expect(current(CHAPTERS, save)).toMatchObject({
+        kind: 'step',
+        chapterId: chapterIdAt(k),
+        stepIndex: 0,
+      });
+    }
+  });
 });

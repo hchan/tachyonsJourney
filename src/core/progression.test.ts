@@ -69,6 +69,28 @@ describe('progression', () => {
     expect(current(CHAPTERS, save)).toMatchObject({ chapterId: ch(3).id, stepIndex: 0 });
   });
 
+  it('an unknown chapter id with every chapter finished falls back to the last chapter, step 0', () => {
+    const save = {
+      ...newSave(),
+      chapterId: 'gone' as never,
+      stepIndex: 5,
+      completedChapters: CHAPTERS.map((c) => c.id),
+    };
+    expect(current(CHAPTERS, save)).toMatchObject({
+      kind: 'step',
+      chapterId: ch(CHAPTERS.length - 1).id,
+      stepIndex: 0,
+    });
+  });
+
+  it('an empty registry ends, for current and next, even with an unknown id', () => {
+    const save = { ...newSave(), chapterId: 'gone' as never };
+    expect(current([], save)).toEqual({ kind: 'ending', ending: CANONICAL_ENDING });
+    const res = next([], save);
+    expect(res.progress).toEqual({ kind: 'ending', ending: CANONICAL_ENDING });
+    expect(res.save.ending).toBe(CANONICAL_ENDING);
+  });
+
   it('clamps a stale step index past the end to the next chapter', () => {
     const save = { ...newSave(), stepIndex: 999 };
     expect(current(CHAPTERS, save)).toMatchObject({ chapterId: ch(1).id, stepIndex: 0 });
