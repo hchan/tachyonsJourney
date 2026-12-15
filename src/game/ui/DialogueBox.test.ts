@@ -3,6 +3,7 @@ import { DialogueBox } from './DialogueBox';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
 class FakeEl {
+  static active: FakeEl | null = null;
   style: Record<string, string> = {};
   attrs: Record<string, string> = {};
   kids: FakeEl[] = [];
@@ -29,7 +30,11 @@ class FakeEl {
     const i = l ? l.indexOf(f) : -1;
     if (l && i >= 0) l.splice(i, 1);
   }
-  focus(): void {}
+  focused = false;
+  focus(): void {
+    FakeEl.active = this;
+    this.focused = true;
+  }
   remove(): void {
     this.parent?.kids.splice(this.parent.kids.indexOf(this), 1);
     this.parent = null;
@@ -37,6 +42,21 @@ class FakeEl {
 }
 
 describe('DialogueBox', () => {
+  it('show with lines moves keyboard focus to the dialogue element; an empty run does not', () => {
+    const doc = { createElement: () => new FakeEl(doc) };
+    const parent = new FakeEl(doc);
+    const onDone = vi.fn();
+    const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone });
+    const el = box.element as unknown as FakeEl;
+    FakeEl.active = null;
+    box.show([]);
+    expect(FakeEl.active).toBeNull();
+    expect(onDone).toHaveBeenCalledOnce();
+    box.show([{ speaker: 'Tachyon', text: 'Hi' }] as never);
+    expect(FakeEl.active).toBe(el);
+    box.destroy();
+  });
+
   it('is a bottom overlay above the canvas and is removed on destroy', () => {
     const doc = { createElement: () => new FakeEl(doc) };
     const parent = new FakeEl(doc);

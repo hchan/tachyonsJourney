@@ -284,6 +284,17 @@ describe('StoryScene opening card', () => {
     s.shutdown();
   });
 
+  it('a story step after the first shows the box at once, with no card, so it can take focus', () => {
+    const s = makeScene();
+    const c0 = cards.length;
+    const b0 = boxes.length;
+    s.scene.create({ chapter: ch, step: steps[2], stepIndex: 2, onDone: vi.fn() });
+    expect(cards).toHaveLength(c0);
+    expect(boxes).toHaveLength(b0 + 1);
+    expect(boxes.at(-1)!.shown).toBe(lines);
+    s.shutdown();
+  });
+
   it('removes the card on shutdown and never starts the lines after it', () => {
     const s = makeScene();
     const b0 = boxes.length;
