@@ -70,6 +70,9 @@ export function sanitiseSettings(raw: unknown): Settings {
   };
 }
 
+/** v2 saves keep progress when the saved chapter id is unknown; v0 and v1 saves do not. */
+const KEEP_UNKNOWN_CHAPTER = true;
+
 /** Builds a current-version save from loosely shaped fields, or null if unusable. */
 function build(
   chapterId: unknown,
@@ -132,7 +135,7 @@ export function migrate(raw: unknown): SaveState | null {
       raw.ending,
       raw.settings,
       raw.endingsFound,
-      true,
+      KEEP_UNKNOWN_CHAPTER,
     );
   }
   return null; // unknown or future version

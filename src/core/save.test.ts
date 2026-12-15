@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENDING_IDS, SAVE_VERSION } from '../story/types';
+import { CHAPTER_IDS, ENDING_IDS, SAVE_VERSION } from '../story/types';
 import { DEFAULT_SETTINGS, newSave } from './contracts';
 import {
   SAVE_KEY,
@@ -331,5 +331,55 @@ describe('unreadable save keeps settings (T-0979)', () => {
     expect(s.chapterId).toBe('ch03-birth-of-gamma-ray');
     expect(s.stepIndex).toBe(0);
     expect(s.settings.reducedMotion).toBe(true);
+  });
+
+  it('keeps the ending when a v2 save has an unknown chapter id (T-1170)', () => {
+    const text = JSON.stringify({
+      version: SAVE_VERSION,
+      chapterId: 'ch99-gone',
+      stepIndex: 3,
+      completedChapters: ['ch01-she-said-yes'],
+      ending: 'big-freeze',
+      settings: {},
+    });
+    const s = loadSave(fakeStorage(text));
+    expect(s.ending).toBe('big-freeze');
+    expect(s.endingsFound).toContain('big-freeze');
+    expect(s.stepIndex).toBe(0);
+  });
+
+  it('gives a fresh save and a backup for a v1 save with an unknown chapter id (T-1170)', () => {
+    const text = JSON.stringify({
+      version: 1,
+      chapterId: 'ch99-gone',
+      stepIndex: 2,
+      completedChapters: [],
+      ending: null,
+      settings: { reducedMotion: true },
+    });
+    const st = fakeStorage(text);
+    const s = loadSave(st);
+    expect(s).toEqual(newSave(s.settings));
+    expect(s.settings.reducedMotion).toBe(true);
+    expect(st.data.get(UNREADABLE_KEY)).toBe(text);
+  });
+
+  it('pins the all-finished, unknown-chapter, no-ending load (T-1170)', () => {
+    // MISMATCH, pinned not fixed: this loads at the last chapter, step 0, ending null.
+    // Director.begin's T-0903 repair (show the ending) never runs for it. See the follow-up
+    // ticket T-new-save-unknown-chapter-all-finished.
+    const text = JSON.stringify({
+      version: SAVE_VERSION,
+      chapterId: 'ch99-gone',
+      stepIndex: 4,
+      completedChapters: [...CHAPTER_IDS],
+      ending: null,
+      settings: {},
+    });
+    const s = loadSave(fakeStorage(text));
+    expect(s.chapterId).toBe(CHAPTER_IDS[CHAPTER_IDS.length - 1]);
+    expect(s.stepIndex).toBe(0);
+    expect(s.ending).toBeNull();
+    expect(s.completedChapters).toEqual([...CHAPTER_IDS]);
   });
 });
