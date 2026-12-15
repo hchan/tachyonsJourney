@@ -767,3 +767,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The ratio mixer now treats an infinite matter and energy mix as empty instead of balanced. (T-1067)
 - Word book and Fact book panels now share one tested Tab focus-cycle helper (no behaviour change). (T-1065)
 - tickets:lint now flags a ticket whose depends: list lines parse to no ids, so it is not dispatched early. (T-1068)
+- Added a NaN and Infinity audit test for src/core number functions; 16 known holes are marked it.fails and filed as a follow-up. (T-1069)

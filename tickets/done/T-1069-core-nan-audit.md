@@ -4,7 +4,7 @@ title: Audit src/core pure functions for NaN and Infinity holes
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
