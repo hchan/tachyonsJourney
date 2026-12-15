@@ -3,7 +3,7 @@ id: T-1247
 title: dist-refs resolves relative links and the review's majors
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: high
 size: M
 model: sonnet
