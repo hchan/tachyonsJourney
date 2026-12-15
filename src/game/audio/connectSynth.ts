@@ -38,7 +38,7 @@ export interface ConnectSynthOptions {
     events?: CueRouterOptions['game']['events'];
   };
   /** With `doc` and `game.events`, cue events and UI clicks are routed to the synth. */
-  doc?: CueRouterOptions['doc'];
+  doc?: CueRouterOptions['doc'] & { readonly visibilityState?: string };
   director: {
     readonly state: { readonly settings: Settings };
     onSettingsChange(fn: (s: Settings) => void): () => void;
@@ -74,6 +74,8 @@ export function connectSynth({
     },
   });
   game.registry.set(REGISTRY_SYNTH, synth);
+  // A tab opened in the background starts hidden; shell.ts only reports later changes.
+  if (doc?.visibilityState === 'hidden') synth.setHidden(true);
   let lastVolume = director.state.settings.volume;
   let lastPreview = -Infinity;
   let trailing: ReturnType<typeof setTimeout> | null = null;
@@ -125,6 +127,8 @@ export function connectSynth({
     for (const type of UNLOCK_EVENTS) win.removeEventListener(type, onGesture, true);
   };
   const onGesture = (): void => {
+    // No unlock (so no resume) while the tab is hidden; the next gesture retries.
+    if (doc?.visibilityState === 'hidden') return;
     synth.unlock().then(
       () => {
         if (ctx?.state === 'running') removeListeners();

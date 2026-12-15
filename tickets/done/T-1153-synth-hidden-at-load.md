@@ -3,7 +3,7 @@ id: T-1153
 title: Synth starts hidden when the page loads in a background tab
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
