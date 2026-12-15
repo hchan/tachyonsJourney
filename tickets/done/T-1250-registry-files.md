@@ -3,7 +3,7 @@ id: T-1250
 title: Chapter files and registry agree
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
