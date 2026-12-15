@@ -3,7 +3,7 @@ id: T-1338
 title: OPTIMISTIC-CI step order and table width, dispatch header comment
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
