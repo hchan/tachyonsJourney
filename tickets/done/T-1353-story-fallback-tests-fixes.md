@@ -3,7 +3,7 @@ id: T-1353
 title: StoryScene star fallback scene tests and review fixes
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: high
 size: M
 model: sonnet

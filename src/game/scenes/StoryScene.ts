@@ -8,12 +8,13 @@ import { SceneKey } from './keys';
 import type { ChapterStage } from '../../three/stages/ChapterStage';
 import { linesForStep, starField } from './storyBeat';
 import { mountStoryStage, starFallbackFade, watchContextLoss } from './storyStage';
-import { peekThreeHost } from '../../three/ThreeHost';
+import { peekThreeHost, type GameLike } from '../../three/ThreeHost';
 import { REDUCED_MOTION_REGISTRY_KEY } from '../reducedMotionRead';
 
 /** Optional registry booleans / numbers; reduced motion falls back to the OS setting. */
 export const STORY_REDUCED_MOTION_KEY = REDUCED_MOTION_REGISTRY_KEY;
 const STAR_COUNT = 80;
+const RESIZE_EVENT = 'resize';
 
 /** Plays one story step through the DOM DialogueBox over a starfield, then calls data.onDone() once. */
 export class StoryScene extends Phaser.Scene {
@@ -26,6 +27,8 @@ export class StoryScene extends Phaser.Scene {
   private alive = false;
   private unwatchContext?: () => void;
   private veil?: Phaser.GameObjects.Rectangle;
+  private starPos: { x: number; y: number }[] = [];
+  private watchingResize = false;
 
   constructor() {
     super(SceneKey.Story);
@@ -34,7 +37,10 @@ export class StoryScene extends Phaser.Scene {
   create(data: StepSceneData): void {
     // Scene instances are reused on restart: reset all state.
     this.done = false;
+    this.stopResize();
     this.stars = [];
+    this.starPos = [];
+    this.veil?.destroy();
     this.veil = undefined;
     this.unwatchContext?.();
     this.unwatchContext = undefined;
@@ -109,7 +115,7 @@ export class StoryScene extends Phaser.Scene {
     let stage: Awaited<ReturnType<typeof mountStoryStage>>;
     try {
       stage = await mountStoryStage({
-        game: this.game as never,
+        game: this.game as unknown as GameLike,
         events: this.events as never,
         art: data.chapter.art,
         reducedMotion: reduced,
@@ -131,7 +137,7 @@ export class StoryScene extends Phaser.Scene {
 
   /** If the 3D context stays lost for 2 s, fade the star field in. It stays until the next beat. */
   private watchContext(): void {
-    const host = peekThreeHost(this.game as never);
+    const host = peekThreeHost(this.game as unknown as GameLike);
     if (!host) return;
     this.unwatchContext?.();
     this.unwatchContext = watchContextLoss(host, {
@@ -148,6 +154,7 @@ export class StoryScene extends Phaser.Scene {
     const reduced = this.readReducedMotion();
     const fade = starFallbackFade(reduced);
     const { width, height } = this.scale;
+    this.veil?.destroy();
     this.veil = this.add.rectangle(width / 2, height / 2, width, height, 0x05060f, 1).setAlpha(0);
     this.veil.setDepth(-1);
     this.tweens.add({ targets: this.veil, alpha: 1, duration: fade.durationMs });
@@ -156,9 +163,13 @@ export class StoryScene extends Phaser.Scene {
 
   private drawStars(reduced: boolean, fadeInMs = 0): void {
     const { width, height } = this.scale;
+    // The context-loss fade (fadeInMs > 0) takes its twinkle rule from starFallbackFade.
+    const twinkle = fadeInMs > 0 ? starFallbackFade(reduced).twinkle : !reduced;
+    this.startResize();
     for (const s of starField(STAR_COUNT)) {
       const star = this.add.circle(s.x * width, s.y * height, s.r, 0xffffff, 0.8);
       this.stars.push(star);
+      this.starPos.push({ x: s.x, y: s.y });
       if (fadeInMs > 0) {
         star.setAlpha(0);
         this.tweens.add({
@@ -166,7 +177,7 @@ export class StoryScene extends Phaser.Scene {
           alpha: 0.8,
           duration: fadeInMs,
           onComplete: () => {
-            if (!reduced && star.active) {
+            if (twinkle && star.active) {
               this.tweens.add({
                 targets: star,
                 alpha: 0.25,
@@ -177,7 +188,7 @@ export class StoryScene extends Phaser.Scene {
             }
           },
         });
-      } else if (!reduced) {
+      } else if (twinkle) {
         this.tweens.add({
           targets: star,
           alpha: 0.25,
@@ -188,6 +199,29 @@ export class StoryScene extends Phaser.Scene {
         });
       }
     }
+  }
+
+  private startResize(): void {
+    // The shared teardown-contract fake has a bare size object for scale: skip it there.
+    if (this.watchingResize || typeof this.scale.on !== 'function') return;
+    this.watchingResize = true;
+    this.scale.on(RESIZE_EVENT, this.onResize, this);
+  }
+
+  private stopResize(): void {
+    if (!this.watchingResize) return;
+    this.watchingResize = false;
+    this.scale.off(RESIZE_EVENT, this.onResize, this);
+  }
+
+  /** The veil and stars follow the game size (stars sit at fractions of it). */
+  private onResize(): void {
+    const { width, height } = this.scale;
+    this.veil?.setPosition(width / 2, height / 2).setSize(width, height);
+    this.stars.forEach((star, i) => {
+      const p = this.starPos[i];
+      if (p) star.setPosition(p.x * width, p.y * height);
+    });
   }
 
   private finish(data: StepSceneData): void {
@@ -220,6 +254,7 @@ export class StoryScene extends Phaser.Scene {
     this.alive = false;
     this.generation++;
     this.stage = undefined;
+    this.stopResize();
     this.unwatchContext?.();
     this.unwatchContext = undefined;
     this.registry.events.off(
@@ -234,6 +269,7 @@ export class StoryScene extends Phaser.Scene {
     this.tweens.killAll();
     for (const s of this.stars) s.destroy();
     this.stars = [];
+    this.starPos = [];
     this.veil?.destroy();
     this.veil = undefined;
   }

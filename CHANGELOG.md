@@ -1044,3 +1044,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added tests pinning ThreeHost memory and canvas visibility across WebGL context loss and restore. (T-1350)
 - Every 3D stage is now tested for safe double dispose, safe update after dispose, and slower motion under reduced motion. (T-1351)
 - If the 3D backdrop loses its graphics context for more than 2 seconds, the story scene now fades in the star field instead of leaving the background empty. (T-1352)
+- The story star-field fallback now follows window resizes, replaces its veil cleanly, and has scene-level tests for fades, reduced motion and teardown. (T-1353)

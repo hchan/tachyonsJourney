@@ -91,25 +91,21 @@ export function watchContextLoss(host: ThreeHost, w: ContextLossWatch): () => vo
     if (pending) w.clearTimer(handle);
     pending = false;
   };
+  const arm = (): void => {
+    pending = true;
+    handle = w.setTimer(() => {
+      pending = false;
+      fired = true;
+      w.onFallback();
+    }, w.timeoutMs ?? CONTEXT_LOSS_FALLBACK_MS);
+  };
   const off = host.onContextChange((lost) => {
     if (fired) return;
     if (!lost) return cancel();
     if (pending) return;
-    pending = true;
-    handle = w.setTimer(() => {
-      pending = false;
-      fired = true;
-      w.onFallback();
-    }, w.timeoutMs ?? CONTEXT_LOSS_FALLBACK_MS);
+    arm();
   });
-  if (host.isContextLost && !pending && !fired) {
-    pending = true;
-    handle = w.setTimer(() => {
-      pending = false;
-      fired = true;
-      w.onFallback();
-    }, w.timeoutMs ?? CONTEXT_LOSS_FALLBACK_MS);
-  }
+  if (host.isContextLost && !pending && !fired) arm();
   return () => {
     off();
     cancel();
