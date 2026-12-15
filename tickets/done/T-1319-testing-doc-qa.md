@@ -3,7 +3,7 @@ id: T-1319
 title: TESTING.md QA claims fixed and guarded
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
