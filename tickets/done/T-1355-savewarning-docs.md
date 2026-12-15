@@ -3,7 +3,7 @@ id: T-1355
 title: SAVE-FORMAT and UI-HELPERS describe the save-failure notice
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

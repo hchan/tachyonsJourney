@@ -1046,3 +1046,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - If the 3D backdrop loses its graphics context for more than 2 seconds, the story scene now fades in the star field instead of leaving the background empty. (T-1352)
 - The story star-field fallback now follows window resizes, replaces its veil cleanly, and has scene-level tests for fades, reduced motion and teardown. (T-1353)
 - A new test checks win lines, fusion and zone lines, endings, the cosmic calendar and ending choices for shaming words. (T-1354)
+- The save and UI-helper docs now explain the dismissible notice shown when progress cannot be saved. (T-1355)

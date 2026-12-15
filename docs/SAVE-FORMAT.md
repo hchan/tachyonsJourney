@@ -54,6 +54,8 @@ Every migrated field is checked, so a hand-edited or damaged save cannot break p
 - `hasProgress(save)` is true when the save is not a fresh start (it drives the Continue button).
 - `safeStorage(get)` (`src/core/safeStorage.ts`) never throws either. If getting the real storage, or any call on it, throws (private mode, blocked cookies, quota), it switches to an in-memory Map for the rest of the session.
 
+- Save-failure notice (`src/game/ui/SaveWarning.ts`, wired in `src/main.ts`): `saveWarningGetter` wraps the storage that `safeStorage` gets, and `warnOnSaveFailure` wraps the storage itself. The first `getItem`, `setItem` or `removeItem` that throws, or a throw while getting the storage, shows one `role="status"` DOM notice: "Heads up! Your progress can't be saved on this device. You can keep playing." The error is then rethrown, so the `safeStorage` memory fallback still runs. Successful calls show nothing. The notice shows once per page load, even after dismissal; the "Got it" button (at least 44 CSS px) removes it, and it never blocks play. Tests: `src/game/ui/SaveWarning.test.ts`.
+
 So a full or blocked storage never blocks play: progress simply is not kept after the tab closes. Related: [PRIVACY.md](PRIVACY.md) and [NO-GAME-OVER.md](NO-GAME-OVER.md).
 
 ## Changing the shape
