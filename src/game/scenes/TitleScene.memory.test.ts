@@ -138,6 +138,7 @@ describe('TitleScene GPU memory', () => {
       expect(memory.textures).toBeGreaterThan(baseline.textures);
       events.emit('shutdown');
       expect(memory).toEqual(baseline);
+      expect(renderer.materials).toBe(0);
     }
   });
 
@@ -154,6 +155,7 @@ describe('TitleScene GPU memory', () => {
     expect(memory.geometries).toBeGreaterThan(baseline.geometries);
     events.emit('destroy');
     expect(memory).toEqual(baseline);
+    expect(renderer.materials).toBe(0);
     expect(events.listenerCount('shutdown')).toBe(0);
     expect(events.listenerCount('destroy')).toBe(0);
   });
