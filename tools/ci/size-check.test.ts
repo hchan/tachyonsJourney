@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { randomBytes } from 'node:crypto';
-import { BUDGETS, classify, measure } from './size-check.ts';
+import { BUDGETS, NON_JS_BUDGET, classify, measure } from './size-check.ts';
 
 const base = join(homedir(), '.scratch');
 mkdirSync(base, { recursive: true });
@@ -68,6 +68,24 @@ describe('size-check', () => {
     const r = run(dist);
     assert.equal(r.status, 1);
     assert.match(r.stdout, /OVER/);
+  });
+
+  it('fails a dist whose non-JS assets are over the raw budget (T-1246)', () => {
+    const dist = fakeDist({ 'index-a.js': Buffer.from('x') });
+    mkdirSync(join(dist, 'assets', 'img'));
+    writeFileSync(join(dist, 'assets', 'img', 'big.png'), randomBytes(NON_JS_BUDGET + 1000));
+    writeFileSync(join(dist, 'assets', 'huge.glb'), randomBytes(NON_JS_BUDGET * 2)); // glb-budget's job
+    const r = run(dist);
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /OVER non-js/);
+  });
+
+  it('passes a small non-JS asset and prints its row (T-1246)', () => {
+    const dist = fakeDist({ 'index-a.js': Buffer.from('x') });
+    writeFileSync(join(dist, 'assets', 'a.png'), randomBytes(1000));
+    const r = run(dist);
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /ok\s+non-js/);
   });
 
   it('exits 2 when there is no dist', () => {

@@ -2,7 +2,7 @@
 // gzip sizes, exits 1 when a budget is exceeded, 2 when dist has no chunks.
 // Part of `gate` through the `size` script (T-0274).
 // Usage: node tools/ci/size-check.ts [distDir]
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
@@ -29,6 +29,39 @@ export const BUDGETS = {
   'three-extras': Math.round(21.21 * KB * 1.1),
   lazy: 150 * KB, // any other (mini-game) chunk
 } as const;
+
+// Non-JS assets under dist/assets (T-1246), raw bytes, .glb excluded (glb-budget covers those).
+// Measured 2026-12-15 on the real build: 395,807 bytes (fonts, sprite maps, ball images,
+// LICENSES.md); budget is that + 10% (process decision, owner delegated tooling).
+// The 4060-generated art will need this budget raised.
+export const NON_JS_BUDGET = Math.round(395807 * 1.1);
+
+export interface NonJsSize {
+  files: number;
+  raw: number;
+  budget: number;
+  ok: boolean;
+}
+
+function walk(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : e.isFile() ? [join(dir, e.name)] : [],
+  );
+}
+
+export function measureNonJs(dist: string): NonJsSize {
+  const dir = join(dist, 'assets');
+  const files = existsSync(dir)
+    ? walk(dir).filter((f) => !f.endsWith('.js') && !f.endsWith('.glb'))
+    : [];
+  const raw = files.reduce((n, f) => n + statSync(f).size, 0);
+  return { files: files.length, raw, budget: NON_JS_BUDGET, ok: raw <= NON_JS_BUDGET };
+}
+
+export function formatNonJs(n: NonJsSize): string {
+  const kb = (x: number): string => (x / KB).toFixed(2).padStart(9);
+  return `${n.ok ? 'ok  ' : 'OVER'} ${'non-js'.padEnd(12)} ${`${n.files} files (no .js/.glb)`.padEnd(36)} raw ${kb(n.raw)} kB  budget ${kb(n.budget)} kB`;
+}
 
 export type ChunkKind = keyof typeof BUDGETS;
 export interface ChunkSize {
@@ -80,9 +113,11 @@ if (import.meta.filename === process.argv[1]) {
     process.exit(2);
   }
   console.log(formatTable(rows));
+  const nonJs = measureNonJs(dist);
+  console.log(formatNonJs(nonJs));
   const over = rows.filter((r) => !r.ok);
-  if (over.length > 0) {
-    console.error(`size-check: ${over.length} chunk(s) over budget`);
+  if (over.length > 0 || !nonJs.ok) {
+    console.error(`size-check: ${over.length + (nonJs.ok ? 0 : 1)} budget(s) exceeded`);
     process.exit(1);
   }
   console.log('size-check: all chunks within budgets');
