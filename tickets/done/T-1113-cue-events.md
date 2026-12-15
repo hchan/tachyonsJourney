@@ -3,7 +3,7 @@ id: T-1113
 title: Test: pin the sound-cue event constants
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

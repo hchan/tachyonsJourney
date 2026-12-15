@@ -808,3 +808,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The shared mini-game contract test now checks that every game shows its hint after a miss and that Try again closes the panel without reporting a result. (T-1110)
 - The reduced-motion test now runs every mini-game id in the scene map, including ch07, ch08, ch10 and ch11, so a new game cannot skip it. (T-1111)
 - The held-key contract test now checks every key listed in the keyboard doc's mini-games table, starting with Escape. (T-1112)
+- Added a test that pins the sound-cue event names, the Big Bang cue group and the outcome cue recipes. (T-1113)
