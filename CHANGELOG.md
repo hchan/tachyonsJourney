@@ -861,3 +861,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A save that names a chapter the game no longer knows now keeps the player's finished chapters and endings instead of starting over. (T-1165)
 - An unknown mini-game id in a story step is now skipped instead of leaving the game with no scene running. (T-1166)
 - Erasing the save now also removes the backup copy of an unreadable save. (T-1167)
+- Added a test pinning that Try another ending after a replay ending keeps progress and found endings and reopens the choice. (T-1168)

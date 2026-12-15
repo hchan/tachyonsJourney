@@ -749,6 +749,32 @@ describe('fate choice (T-0445)', () => {
     expect(director.state.endingsFound).toEqual(['phase-transition', 'no-end']);
   });
 
+  it('tryAnotherEnding after a replay ending rewinds the real save and keeps progress (T-1168)', () => {
+    const storage = memoryStorage();
+    const completed = PLAYABLE.map((c) => c.id);
+    writeSave(storage, {
+      ...newSave(),
+      chapterId: CH12,
+      completedChapters: completed,
+      ending: CANONICAL_ENDING,
+      endingsFound: [CANONICAL_ENDING],
+    });
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, storage);
+    expect(director.replayChapter(CH12)).toBe(true);
+    const data = runner.last().data as EndingChoiceSceneData;
+    data.onEnding('no-end');
+    data.onDone();
+    expect(runner.last().key).toBe(SceneKey.Ending);
+    expect(director.tryAnotherEnding()).toBe(true);
+    expect(director.state.completedChapters).toEqual(completed);
+    expect(director.state.endingsFound).toEqual(['phase-transition', 'no-end']);
+    expect(director.state.ending).toBeNull();
+    const again = fakeRunner();
+    new Director(CHAPTERS, again, storage).begin();
+    expect(again.last().key).toBe(SceneKey.EndingChoice);
+  });
+
   it('a v1 save in the middle of chapter 12 opens the choice on Continue', () => {
     const storage = memoryStorage();
     storage.setItem(
