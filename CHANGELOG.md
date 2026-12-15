@@ -864,3 +864,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a test pinning that Try another ending after a replay ending keeps progress and found endings and reopens the choice. (T-1168)
 - Docs now describe the current unknown-chapter save recovery, list the Menu and Hint buttons as absolute children, and wrap a long testing paragraph. (T-1169)
 - Save tests now cover unknown chapter ids in v1 and v2 saves, and the build() call uses a named constant. (T-1170)
+- The Director now skips an unknown mini-game id by checking it up front, so real bugs while building a mini-game are no longer hidden. (T-1171)

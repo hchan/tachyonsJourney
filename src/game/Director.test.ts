@@ -559,6 +559,20 @@ describe('Director.startMiniGame (T-0276)', () => {
     expect(key).toBe(sceneForStep(story));
     expect((data as StepSceneData).stepIndex).toBe(1);
   });
+
+  it('does not swallow an error other than an unknown mini-game id (T-1171)', () => {
+    const base = PLAYABLE[0]!;
+    const chapter = {
+      ...base,
+      steps: [{ kind: 'minigame' as const, miniGameId: base.miniGame.id }],
+    };
+    const director = new Director([chapter], fakeRunner(), memoryStorage(), {
+      seed: () => {
+        throw new Error('seed boom');
+      },
+    });
+    expect(() => director.begin()).toThrow('seed boom');
+  });
 });
 
 describe('fate choice (T-0445)', () => {

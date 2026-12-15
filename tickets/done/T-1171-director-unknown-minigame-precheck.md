@@ -3,7 +3,7 @@ id: T-1171
 title: Check the mini-game id up front instead of a bare catch
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
