@@ -3,7 +3,7 @@ id: T-1285
 title: Teardown contract covers more DOM panels
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

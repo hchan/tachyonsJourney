@@ -976,3 +976,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapters jumped over by a bad step index are not marked finished (T-1227)
 - Rotate-hint button accessible name includes its visible text (T-1240)
 - Friendlier save-notice wording (T-1284)
+- The panel teardown test now also checks Explore, WordBook, Credits, CosmicCalendar, Discoveries, FactBook, BonusGames and Friends for leaks. (T-1285)
