@@ -9,7 +9,8 @@
 // Output: one line per ticket, then `check=N`. Exit: 0 green, 1 red or a ticket was not merged, 2 usage.
 // Env: CI_CHECK_CMD and CI_GATE_CMD override the commands (tests); CI_LOG_DIR overrides ~/.scratch/ci.
 // Holds .git/ci/merge.lock for the whole batch (merge.ts children get CI_LOCK_HELD=<lock path> and skip it), and
-// writes .git/ci/last-green on green and .git/ci/frozen when the base was already red, like merge.ts.
+// writes .git/ci/last-green on green. It writes .git/ci/frozen whenever the batch ends red, whatever the cause: the base was
+// already red, a flaky red that does not reproduce, a bisect error, a killed check, or still red after the reverts. Clear it with --fix-red.
 // Checks run with CI_SKIP_DOCS_PLANNED=1 so docs:planned never fails them. After a green check it reports stale "(planned)" docs
 // lines of the tickets still landed (docs-planned.ts); that exits 1 and skips last-green, nothing is reverted. Other stale lines are warnings.
 // Never pushes, never deletes branches. Exit 5: another merge holds the lock.

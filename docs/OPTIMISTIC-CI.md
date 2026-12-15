@@ -13,6 +13,7 @@ Merge first, gate afterwards, for velocity. A red local `master` is cheap becaus
 3. Result:
    - New red: for `ci:merge`, the merge is reverted with `git revert -m 1` (no reset, no history rewrite). For `ci:land`, the batch's merges are bisected in a detached scratch worktree and the first bad merge is reverted, then the check runs again; a still-red recheck bisects again, up to `CI_MAX_REVERTS` reverts (default 3). Still red after that, `land.ts` writes `frozen` and merging is FROZEN. The reverted ticket returns to its builder.
    - Red that was already there: the merge stays and merging FREEZES, except `fix-red` merges.
+   - `ci:land` freeze rule: `land.ts` writes `frozen` whenever a batch ends red, whatever the cause (base already red, a flaky red that does not reproduce, a bisect error, a check killed by a signal, or still red after the reverts), not only when the base was already red. Clear it by landing a `fix-red` merge (`ci:merge <branch> --fix-red`); a green check removes it.
    - Green: continue.
 4. Local `master` stays unpushed.
 5. Only when the owner asks, the push-gate (`corepack pnpm ci:push-gate`) runs the full gate on a clean copy of `master`, refuses a red, then runs `git push`.

@@ -3,7 +3,7 @@ id: T-1199
 title: land.ts: header and freeze rule match what the code does
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
