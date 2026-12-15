@@ -819,3 +819,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Docs: three.js test and look helpers in THREE-BRIDGE.md (T-1121)
 - Docs tidy: UI-HELPERS moved to the Engineering index table, tables reformatted, Look helpers folded into THREE-BRIDGE tests section. (T-1122)
 - ChapterOpeningCard: ignore key repeat, restore focus on destroy (T-1123)
+- ResultScene: Enter and Space ignore key repeat (T-1124)

@@ -83,7 +83,7 @@ function fakeEl(): Record<string, unknown> {
 }
 
 function makeScene() {
-  const handlers = new Map<string, () => void>();
+  const handlers = new Map<string, (e?: unknown) => void>();
   const scene = new ResultScene() as unknown as Record<string, unknown> & {
     create(d: unknown): void;
   };
@@ -102,7 +102,7 @@ function makeScene() {
   (scene as Record<string, unknown>)['parentForTest'] = parent;
   scene['input'] = {
     keyboard: {
-      on: (k: string, f: () => void) => handlers.set(k, f),
+      on: (k: string, f: (e?: unknown) => void) => handlers.set(k, f),
       off: (k: string) => handlers.delete(k),
     },
   };
@@ -172,6 +172,20 @@ describe('ResultScene', () => {
     doc['activeElement'] = {};
     handlers.get('keydown-ENTER')?.();
     expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it('ignores key repeat on Enter and Space; a fresh press advances one card', () => {
+    shown.length = 0;
+    const { scene, handlers } = makeScene();
+    const onDone = vi.fn();
+    scene.create({ chapter, step: { kind: 'facts', factIds: ['a', 'b'] }, stepIndex: 0, onDone });
+    handlers.get('keydown-ENTER')?.({ repeat: true });
+    handlers.get('keydown-ENTER')?.({ originalEvent: { repeat: true } });
+    handlers.get('keydown-SPACE')?.({ repeat: true });
+    expect(shown.map((s) => s.card.id)).toEqual(['a']);
+    handlers.get('keydown-ENTER')?.({ repeat: false });
+    expect(shown.map((s) => s.card.id)).toEqual(['a', 'b']);
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it('points the button aria-describedby at the position line and follows Next', () => {

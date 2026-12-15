@@ -3,7 +3,7 @@ id: T-1124
 title: ResultScene: Enter and Space ignore key repeat
 kind: task
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
