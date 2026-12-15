@@ -131,7 +131,7 @@ export function moveToward(pos: Vec, target: Vec, speedPxPerS: number, dtMs: num
   const dy = target.y - pos.y;
   const dist = Math.hypot(dx, dy);
   const rawStep = (speedPxPerS * dtMs) / 1000;
-  const maxStep = Number.isNaN(rawStep) ? 0 : rawStep;
+  const maxStep = Number.isFinite(rawStep) ? rawStep : 0;
   const k = dist <= maxStep || dist === 0 ? 1 : maxStep / dist;
   return {
     x: clamp(pos.x + dx * k, PLAYER_RADIUS, DODGE_PLAY_W - PLAYER_RADIUS),

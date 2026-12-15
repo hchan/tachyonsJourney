@@ -14,10 +14,6 @@ import { mulberry32 } from './rng';
 const BAD = [NaN, Infinity, -Infinity];
 const finite = (n: number): boolean => Number.isFinite(n);
 
-const ALL = BAD;
-const NAN_ONLY = BAD;
-const INF_ONLY = BAD;
-
 function audit(name: string, values: readonly number[], body: (v: number) => void): void {
   it.each(values)(name, body);
 }
@@ -64,27 +60,27 @@ describe('NaN and Infinity audit of src/core pure functions', () => {
     expect(c).toBeLessThanOrEqual(0xffffff);
   });
 
-  audit('speedFraction(%s) stays in (0, 1]', NAN_ONLY, (v) => {
+  audit('speedFraction(%s) stays in (0, 1]', BAD, (v) => {
     const r = speedFraction(v);
     expect(finite(r)).toBe(true);
     expect(r).toBeGreaterThan(0);
     expect(r).toBeLessThanOrEqual(1);
   });
 
-  audit('beadPositions(%s) is a finite array', INF_ONLY, (v) => {
+  audit('beadPositions(%s) is a finite array', BAD, (v) => {
     const r = beadPositions(v);
     expect(r.length).toBeLessThan(1000);
     expect(r.every(finite)).toBe(true);
   });
 
-  audit('phaseAt(%s) is in [0, 1)', ALL, (v) => {
+  audit('phaseAt(%s) is in [0, 1)', BAD, (v) => {
     const p = phaseAt(v);
     expect(finite(p)).toBe(true);
     expect(p).toBeGreaterThanOrEqual(0);
     expect(p).toBeLessThan(1);
   });
 
-  audit('offsetFromFar(%s) is finite', ALL, (v) => {
+  audit('offsetFromFar(%s) is finite', BAD, (v) => {
     expect(finite(offsetFromFar(v))).toBe(true);
   });
 
@@ -92,18 +88,18 @@ describe('NaN and Infinity audit of src/core pure functions', () => {
     expect(isOnTime(newTiming(), v)).toBe(false);
   });
 
-  audit('orbitOffset(%s, tilt) is finite', ALL, (v) => {
+  audit('orbitOffset(%s, tilt) is finite', BAD, (v) => {
     const a = orbitOffset(v, 0.3);
     expect(finite(a.x) && finite(a.y)).toBe(true);
     const b = orbitOffset(100, v);
     expect(finite(b.x) && finite(b.y)).toBe(true);
   });
 
-  audit('dodge clamp(%s, lo, hi) is finite', NAN_ONLY, (v) => {
+  audit('dodge clamp(%s, lo, hi) is finite', BAD, (v) => {
     expect(finite(clamp(v, 0, 10))).toBe(true);
   });
 
-  audit('moveToward with dt or speed %s stays finite', NAN_ONLY, (v) => {
+  audit('moveToward with dt or speed %s stays finite', BAD, (v) => {
     const p = moveToward({ x: 10, y: 10 }, { x: 50, y: 50 }, 100, v);
     expect(finite(p.x) && finite(p.y)).toBe(true);
     const q = moveToward({ x: 10, y: 10 }, { x: 50, y: 50 }, v, 16);
@@ -114,7 +110,7 @@ describe('NaN and Infinity audit of src/core pure functions', () => {
     expect(circlesOverlap({ x: v, y: 0 }, 5, { x: 0, y: 0 }, 5)).toBe(false);
   });
 
-  audit('shiftNm(%s, z) is finite', ALL, (v) => {
+  audit('shiftNm(%s, z) is finite', BAD, (v) => {
     expect(finite(shiftNm(656, v))).toBe(true);
   });
 

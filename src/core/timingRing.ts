@@ -47,6 +47,7 @@ export function offsetFromFar(tMs: number): number {
 }
 
 export function isOnTime(state: TimingState, tMs: number): boolean {
+  if (!Number.isFinite(tMs)) return false;
   return Math.abs(offsetFromFar(tMs)) <= state.windowMs;
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FAR_PHASE,
+  isOnTime,
   GENTLE_MIN_WINDOW_MS,
   MIN_WINDOW_MS,
   ORBIT_MS,
@@ -20,6 +21,9 @@ describe('timingRing', () => {
     expect(offsetFromFar(FAR)).toBe(0);
     expect(offsetFromFar(FAR + ORBIT_MS)).toBeCloseTo(0);
     expect(offsetFromFar(FAR - 100)).toBeCloseTo(-100);
+  });
+  it('a non-finite time is never on time', () => {
+    for (const t of [NaN, Infinity, -Infinity]) expect(isOnTime(newTiming(), t)).toBe(false);
   });
   it('on-time taps shrink the window and three escape', () => {
     let s = newTiming();

@@ -124,7 +124,7 @@ export function openFriendsPanel(
       const active = doc.activeElement as Focusable | null;
       // Focus outside the list enters at the first button, either direction.
       const next =
-        order.indexOf(active as Focusable) === -1 ? 1 : nextFocusIndex(order, active, e.shiftKey);
+        active === null || !order.includes(active) ? 1 : nextFocusIndex(order, active, e.shiftKey);
       order[next]?.focus();
     }
   }

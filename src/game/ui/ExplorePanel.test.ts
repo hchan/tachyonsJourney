@@ -275,13 +275,22 @@ describe('openExplorePanel', () => {
     expect((doc.activeElement as FakeEl).attrs.tabindex).toBe('-1');
   });
 
-  it('Shift+Tab from the first element wraps to the close button', () => {
+  it('Shift+Tab from content wraps to the close button', () => {
     const { doc, byText } = setup();
     const close = byText(EXPLORE_TEXT.close);
     close.focus();
     doc.dispatch('keydown', { key: 'Tab' });
     doc.dispatch('keydown', { key: 'Tab', shiftKey: true });
     expect(doc.activeElement).toBe(close);
+  });
+
+  it('Tab and Shift+Tab from outside the panel both enter at the first button', () => {
+    const { doc, opener, buttons } = setup();
+    for (const shiftKey of [false, true]) {
+      opener.focus();
+      doc.dispatch('keydown', { key: 'Tab', shiftKey });
+      expect(doc.activeElement).toBe(buttons()[0]);
+    }
   });
 });
 

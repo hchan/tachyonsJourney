@@ -4,7 +4,7 @@ title: Test the focus-outside guard in Explore and Friends panels; tidy T-1070 n
 kind: task
 chapter: none
 parent: T-1065
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
