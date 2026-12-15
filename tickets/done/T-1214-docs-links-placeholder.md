@@ -3,7 +3,7 @@ id: T-1214
 title: docs-links: flag tickets/T-new-* placeholders in docs
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

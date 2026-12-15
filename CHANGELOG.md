@@ -904,3 +904,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - docs/TESTING.md now describes the story structure lint (unique ids, no unused beats or facts, extra specs checked against the bonus-game list). (T-1211)
 - The story voice guide now says dialogue boxes show speaker display names (T-0067), not raw ids. (T-1212)
 - The GL programs QA note now links the finished Big Bang teardown ticket and marks the bug fixed. (T-1213)
+- The docs link check now fails when docs, README or CLAUDE.md cite a concrete tickets/T-new-<slug> placeholder that landing would renumber. (T-1214)
