@@ -967,3 +967,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Tests for spawnGapMs and keyTarget (T-1276)
 - Tests for relativeLuminance bounds and unavailable() fail count (T-1277)
 - push:main script: one green-checked fast-forward push, run by the owner (T-1278)
+- If the browser cannot save progress, the game now shows a small dismissible note saying so while play carries on. (T-1144)

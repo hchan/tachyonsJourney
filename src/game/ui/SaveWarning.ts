@@ -1,0 +1,119 @@
+/** Calm, dismissible DOM notice for a save that could not be written. Never blocks play, no motion, no network. */
+import type { StorageLike } from '../../core/save';
+
+/** Draft wording, the owner's to change. */
+export const SAVE_WARNING_TEXT = "Progress can't be saved on this device. You can keep playing.";
+
+/** Fixed pixels, so the target does not depend on the root font size. */
+const HIT = '44px';
+
+export interface SaveWarningHandle {
+  root: HTMLElement;
+  /** Removes the notice. Safe to call twice. */
+  dispose(): void;
+}
+
+export function showSaveWarning(doc: Document, host: HTMLElement): SaveWarningHandle {
+  const root = doc.createElement('div');
+  root.setAttribute('role', 'status');
+  root.style.position = 'fixed';
+  root.style.left = '1rem';
+  root.style.bottom = '1rem';
+  root.style.maxWidth = '24rem';
+  root.style.padding = '0.75rem 1rem';
+  root.style.color = '#e8eefc';
+  root.style.background = '#1b2540';
+  root.style.fontFamily = 'sans-serif';
+  root.style.pointerEvents = 'auto';
+  root.style.zIndex = '1000'; // above the three.js and Phaser canvases
+
+  const text = doc.createElement('span');
+  text.textContent = SAVE_WARNING_TEXT;
+  root.appendChild(text);
+
+  const button = doc.createElement('button');
+  button.type = 'button';
+  button.textContent = 'Dismiss';
+  button.style.minHeight = HIT;
+  button.style.minWidth = HIT;
+  button.style.marginLeft = '0.75rem';
+  const dispose = (): void => {
+    root.remove();
+  };
+  button.addEventListener('click', dispose);
+  root.appendChild(button);
+
+  host.appendChild(root);
+  return { root, dispose };
+}
+
+export type SaveWarningStorage = StorageLike & { dispose(): void };
+
+/**
+ * Wraps a storage. The first setItem that throws mounts the notice once (even after dismissal),
+ * then the error is rethrown so the caller's own fallback still runs. Reads and successful writes
+ * show nothing. dispose() removes the notice.
+ */
+export function warnOnSaveFailure(
+  storage: StorageLike,
+  mount: () => { dispose(): void } | null,
+): SaveWarningStorage {
+  let handle: { dispose(): void } | null = null;
+  let shown = false;
+  return {
+    getItem: (key) => storage.getItem(key),
+    setItem(key, value) {
+      try {
+        storage.setItem(key, value);
+      } catch (e) {
+        if (!shown) {
+          shown = true;
+          try {
+            handle = mount();
+          } catch {
+            handle = null;
+          }
+        }
+        throw e;
+      }
+    },
+    removeItem: (key) => storage.removeItem(key),
+    dispose() {
+      handle?.dispose();
+      handle = null;
+    },
+  };
+}
+
+/**
+ * A storage getter for the boot guard. A throw while reading it (blocked storage) shows the notice
+ * and is rethrown so the guard still falls back to memory; otherwise the storage is wrapped by
+ * warnOnSaveFailure. dispose() removes the notice.
+ */
+export function saveWarningGetter(
+  get: () => StorageLike,
+  mount: () => { dispose(): void } | null,
+): { get(): StorageLike; dispose(): void } {
+  let handle: { dispose(): void } | null = null;
+  let wrapped: SaveWarningStorage | null = null;
+  return {
+    get() {
+      try {
+        wrapped = warnOnSaveFailure(get(), mount);
+        return wrapped;
+      } catch (e) {
+        try {
+          handle = mount();
+        } catch {
+          handle = null;
+        }
+        throw e;
+      }
+    },
+    dispose() {
+      handle?.dispose();
+      handle = null;
+      wrapped?.dispose();
+    },
+  };
+}
