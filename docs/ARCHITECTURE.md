@@ -1,6 +1,6 @@
 # Architecture
 
-Layers, import rules, the Director flow, the mini-game contract, saves and the timing rule. Source of truth: `src/`. Status: current (2026-11-30, T-0037). The 3D side is in [THREE-BRIDGE.md](THREE-BRIDGE.md).
+Layers, import rules, the Director flow, the mini-game contract, saves and the timing rule. Source of truth: `src/`. Status: current (2026-12-14, T-1059). The 3D side is in [THREE-BRIDGE.md](THREE-BRIDGE.md).
 
 ## Layers
 
@@ -29,17 +29,31 @@ Never loosen a rule to get green; move the code ([ADR 0005](adr/0005-pure-core.m
 
 `src/main.ts` builds a 1280x720 transparent `Phaser.Game` (`Scale.FIT`, centred) with `PHASE1_SCENES` from `src/game/scenes/registry.ts`. Scene keys live in `src/game/scenes/keys.ts` (`SceneKey`); no code uses a raw key string.
 
-| Scene                 | Key                    | Started by                              |
-| --------------------- | ---------------------- | --------------------------------------- |
-| `BootScene`           | `boot`                 | Phaser (first in the list)              |
-| `PreloadScene`        | `preload`              | Boot                                    |
-| `TitleScene`          | `title`                | Preload, or Ending's back button        |
-| `StoryScene`          | `story`                | Director (`story` steps)                |
-| `BigBangScene`        | `setpiece-bigbang`     | Director (`setpiece` steps)             |
-| `PlaceholderMiniGame` | `minigame-placeholder` | Director (mini-games with no own scene) |
-| `FusionGame`          | `minigame-fusion`      | Director (`ch02.game`)                  |
-| `ResultScene`         | `result`               | Director (`facts` steps)                |
-| `EndingScene`         | `ending`               | Director (end of the registry)          |
+| Scene                 | Key                    | Started by                                                                            |
+| --------------------- | ---------------------- | ------------------------------------------------------------------------------------- |
+| `BootScene`           | `boot`                 | Phaser (first in the list)                                                            |
+| `PreloadScene`        | `preload`              | Boot                                                                                  |
+| `TitleScene`          | `title`                | Preload, Ending's back button, or Director (`exitToTitle`, after a bonus game)        |
+| `StoryScene`          | `story`                | Director (`story` steps)                                                              |
+| `BigBangScene`        | `setpiece-bigbang`     | Director (`setpiece` steps)                                                           |
+| `WormholeScene`       | `setpiece-wormhole`    | Director (`setpiece` steps)                                                           |
+| `PlaceholderMiniGame` | `minigame-placeholder` | Director (mini-games with no own scene)                                               |
+| `FusionGame`          | `minigame-fusion`      | Director (`ch02.game`)                                                                |
+| `DodgeGame`           | `minigame-dodge`       | Director (`ch01.game`, `ch11.game`)                                                   |
+| `ColourPickGame`      | `minigame-colourpick`  | Director (`ch04.game`)                                                                |
+| `ZoneBandGame`        | `minigame-zone`        | Director (`ch05.game`, `ch07.game`)                                                   |
+| `TimingRingGame`      | `minigame-timing`      | Director (`ch06.game`)                                                                |
+| `RatioMixerGame`      | `minigame-ratio`       | Director (`ch09.game`)                                                                |
+| `PlatformerGame`      | `minigame-platformer`  | Director (`ch03.game`, `ch08.game`)                                                   |
+| `StringGame`          | `minigame-string`      | Director (`ch12.game`)                                                                |
+| `SpinPairGame`        | `minigame-spin`        | Director (`ch01.spin`)                                                                |
+| `StarKitchenGame`     | `minigame-kitchen`     | Bonus via `Director.playBonus` from Explore (`ch02.kitchen`)                          |
+| `StarBarcodeGame`     | `minigame-barcode`     | Bonus via `Director.playBonus` from Explore (`ch04.barcode`)                          |
+| `FossilLayersGame`    | `minigame-fossils`     | Bonus via `Director.playBonus` from Explore (`ch08.fossils`)                          |
+| `RedshiftGame`        | `minigame-redshift`    | Director (`ch10.game`); bonus via `Director.playBonus` from Explore (`ch10.redshift`) |
+| `ResultScene`         | `result`               | Director (`facts` steps)                                                              |
+| `EndingChoiceScene`   | `ending-choice`        | Director (`choice` steps: ch12 `ending-fate`; Ending's "try another")                 |
+| `EndingScene`         | `ending`               | Director (end of the registry)                                                        |
 
 `main.ts` puts the Director in the game registry under `director`. Title's New game calls `director.newGame()`; Continue calls `director.begin()`. Dev shortcut: `?scene=fusion` makes Preload start `minigame-fusion`.
 
