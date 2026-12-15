@@ -6,9 +6,9 @@ Related: [LEGACY-SPEC.md](LEGACY-SPEC.md), [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
 
 | libGDX prototype | New design | Notes |
 |---|---|---|
-| `TachyonsJourneyGame extends Game`, `doNewScreen(next, old)` | `Director` plus the chapter registry (planned, T-0021) | Director is the only code that starts or stops chapter scenes. The chain Title, BigBang, ... becomes registry data, not `new XScreen()` calls. |
+| `TachyonsJourneyGame extends Game`, `doNewScreen(next, old)` | `Director` plus the chapter registry (`src/story/chapters/index.ts`) | Director is the only code that starts or stops chapter scenes. The chain Title, BigBang, ... becomes registry data, not `new XScreen()` calls. |
 | `Screen` (`show`, `render`, `hide`, `dispose`) and `BaseScreen` | Phaser scene (`create`, `update`, `shutdown`) (planned) | Every scene removes listeners, timers, tweens and DOM nodes on `shutdown`. The old double dispose (`hide` plus `disposeScreen`) goes away. |
-| Static `AssetManager`, `AssetManagerHelper.loadAssets()` | Phaser loader in a Preload scene plus a typed asset manifest (planned, T-0019) | One manifest listing every file; no 404s; no `finishLoading()` every frame. Textures that the Java code loaded with `new Texture` move into the manifest. |
+| Static `AssetManager`, `AssetManagerHelper.loadAssets()` | Phaser loader in a Preload scene plus a typed asset manifest (`src/game/assets.ts`) | One manifest listing every file; no 404s; no `finishLoading()` every frame. Textures that the Java code loaded with `new Texture` move into the manifest. |
 | `FontHelper`, FreeType, `FontParam` cache | Web fonts plus DOM text (planned) | No runtime font generation, no doubling-size loop. Caption scales become CSS sizes. Stoney Billy licence is UNKNOWN: clear it or substitute before a public build. |
 | html `FontHelper` and `AssetManagerFontLoading` (GWT copies) | Gone | One code path for all platforms; no per-platform duplicates. |
 | `.p` particle files (`explosion`, `hydrogenCollision`, `stars`) | Phaser 4 particle emitter configs (planned) | Redo by eye from the plain-words table in LEGACY-SPEC; do not port field by field. Read the `phaser4-particles` skill first. |
@@ -25,7 +25,7 @@ Related: [LEGACY-SPEC.md](LEGACY-SPEC.md), [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
 | `Sound.play(vol, pitch, pan)`, `Music.play()` | Web Audio synth in `src/game/audio/connectSynth.ts`, which resumes its AudioContext on the first pointer, key or touch gesture and retries on the next gesture if the browser refuses | Sound starts after a gesture and can be muted. |
 | Static singletons: `TachyonsJourneyGame.game`, `assetManager`, `disposeScreen`, `GameUtil.doOnceSet`, `FontHelper.cache` | Scene-owned state, Director-owned flow (planned) | No `startEventOnce` global flags; a replayed scene behaves like the first play. |
 | `GameUtil.log` (per-frame logging, GWT native console) | None, or one debug logger behind a flag (planned) | No logging in hot paths. |
-| `DesktopLauncher`, `HtmlLauncher`, Gradle 2.2, GWT | Vite web build, `corepack pnpm` (planned, scaffold T-0005) | Web first. Android and iOS launchers are not carried over. |
+| `DesktopLauncher`, `HtmlLauncher`, Gradle 2.2, GWT | Vite web build, `corepack pnpm` (scaffolded by T-0005) | Web first. Android and iOS launchers are not carried over. |
 | `legacy/gimp/*.xcf` art sources, `blender/*.blend` | Stay in `legacy/` as reference | New art is AI-generated 3D later; sprite PNGs reused only with a `LICENSES.md` row. |
 | `README.md` chapter list (no chapter 10) | Typed chapter registry, chapter 10 a typed placeholder (planned) | Story text lives in data, not scene code. |
 
