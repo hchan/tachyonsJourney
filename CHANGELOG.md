@@ -901,3 +901,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Scene and stage GPU-memory tests now check that materials were created before teardown and are released afterwards. (T-1208)
 - Director memory tests now catch a skipped scene shutdown, an undisposed mini-game stage and leaked scene listeners. (T-1209)
 - The memory test helper docs now describe the materials getter, sprite and shader-uniform textures, and the rose-then-fell recipe step. (T-1210)
+- docs/TESTING.md now describes the story structure lint (unique ids, no unused beats or facts, extra specs checked against the bonus-game list). (T-1211)

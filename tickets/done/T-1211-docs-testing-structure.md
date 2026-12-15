@@ -3,7 +3,7 @@ id: T-1211
 title: TESTING.md: add story structure lint section
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
