@@ -7,7 +7,7 @@ status: ready
 priority: low
 size: S
 model: sonnet
-depends: []
+depends: [T-1100]
 files: [src/game/ui/DialogueBox.test.ts, src/game/scenes/StoryScene.test.ts]
 ---
 ## Goal
