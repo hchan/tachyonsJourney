@@ -1,11 +1,23 @@
 import type { SceneRunner } from '../Director';
 import type { SceneKey } from '../scenes/keys';
 
-/** Phaser's emitter takes a context argument, which Node's EventEmitter ignores. */
+/**
+ * Phaser's emitter takes a context argument, which Node's EventEmitter ignores. As in
+ * Phaser, `on` listeners stay until `off`; only `once` listeners are removed after firing.
+ */
 export class SceneEvents {
-  private readonly subs: Array<{ e: string; fn: (...a: unknown[]) => void; ctx: unknown }> = [];
+  private readonly subs: Array<{
+    e: string;
+    fn: (...a: unknown[]) => void;
+    ctx: unknown;
+    once: boolean;
+  }> = [];
+  on(e: string, fn: (...a: unknown[]) => void, ctx?: unknown): this {
+    this.subs.push({ e, fn, ctx, once: false });
+    return this;
+  }
   once(e: string, fn: (...a: unknown[]) => void, ctx?: unknown): this {
-    this.subs.push({ e, fn, ctx });
+    this.subs.push({ e, fn, ctx, once: true });
     return this;
   }
   off(e: string, fn: (...a: unknown[]) => void, ctx?: unknown): this {
@@ -13,10 +25,9 @@ export class SceneEvents {
     if (i >= 0) this.subs.splice(i, 1);
     return this;
   }
-  on = this.once;
   emit(e: string, ...args: unknown[]): void {
     for (const s of this.subs.filter((x) => x.e === e)) {
-      this.off(e, s.fn, s.ctx);
+      if (s.once) this.off(e, s.fn, s.ctx);
       s.fn.apply(s.ctx, args);
     }
   }
@@ -44,9 +55,11 @@ export interface FakeSceneManager extends SceneRunner {
  * A scene runner for the real Director. `start` builds the scene through its factory (keys
  * without one run as a no-op scene); `stop` emits `shutdown` on that scene's events, as
  * Phaser does when the Director stops a scene. Nothing here shuts a scene down by hand.
+ * `emitShutdown: false` simulates a runner that forgets to (a mutation for leak tests).
  */
 export function fakeSceneManager(
   factories: Partial<Record<SceneKey, SceneFactory>> = {},
+  options: { readonly emitShutdown?: boolean } = {},
 ): FakeSceneManager {
   const starts: StartedScene[] = [];
   const live = new Map<SceneKey, SceneEvents | undefined>();
@@ -65,7 +78,7 @@ export function fakeSceneManager(
     stop(key) {
       const events = live.get(key);
       live.delete(key);
-      events?.emit('shutdown');
+      if (options.emitShutdown !== false) events?.emit('shutdown');
     },
   };
 }
