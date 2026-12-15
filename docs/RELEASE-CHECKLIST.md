@@ -74,7 +74,7 @@ On 2026-12-01 the owner delegated these questions ("you decide"). All of D1 to D
 1. On a clean copy of local `master`: `corepack pnpm install --frozen-lockfile`, then
    `corepack pnpm gate` exits 0.
 2. `VITE_BASE=/tachyonsJourney/ corepack pnpm build`, then
-   `node tools/ci/release-assets.ts` (planned, T-0091) exits 0.
+   `node tools/ci/release-assets.ts` exits 0.
 3. `corepack pnpm e2e` (planned, T-0093 and T-0096) exits 0.
 4. Manual: real iPhone (fps, rotation), desktop Safari and Firefox, keyboard-only play,
    reduced motion on; Big Bang watched for flashes.

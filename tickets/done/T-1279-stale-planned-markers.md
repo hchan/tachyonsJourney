@@ -3,7 +3,7 @@ id: T-1279
 title: Clear stale (planned, T-NNNN) markers whose tickets are done
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
