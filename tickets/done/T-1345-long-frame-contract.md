@@ -3,7 +3,7 @@ id: T-1345
 title: Long-frame (hidden tab) contract for mini-games
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

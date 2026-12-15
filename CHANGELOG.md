@@ -1035,3 +1035,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - QA runner exit cleanup is now a tested helper, and the stop-vite and landing-link tests cover the failure paths. (T-1341)
 - A new contract test checks that per-frame mini-game motion (Dodge stars, Fusion electrons, Platformer windows, String sway, Zone steam) stands still or calms under reduced motion, including after a live switch. (T-1342)
 - Every mini-game is now tested to still take input and offer Skip on a second miss after Try again. (T-1344)
+- Every mini-game is now tested so that returning to a hidden tab never counts as a miss. (T-1345)
