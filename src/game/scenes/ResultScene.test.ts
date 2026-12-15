@@ -22,16 +22,19 @@ vi.mock('../ui/FactCardView', () => ({
   },
 }));
 
-const recaps: { destroy: ReturnType<typeof vi.fn> }[] = [];
+const recaps: { destroy: ReturnType<typeof vi.fn>; recap?: { heading?: string } }[] = [];
 vi.mock('../ui/ChapterRecapCard', () => ({
   ChapterRecapCard: class {
     destroy = vi.fn();
-    constructor() {
+    recap?: { heading?: string };
+    constructor(_p: unknown, recap?: { heading?: string }) {
+      this.recap = recap;
       recaps.push(this);
     }
   },
 }));
 
+const { RECAP_HEADING } = await import('../../core/chapterRecap');
 const { FactSequence, resolveFacts, ResultScene, isLastFactsStep, factPositionText } =
   await import('./ResultScene');
 
@@ -82,9 +85,9 @@ function fakeEl(): Record<string, unknown> {
   return el;
 }
 
-function makeScene() {
+function makeScene(Scene: new () => unknown = ResultScene) {
   const handlers = new Map<string, (e?: unknown) => void>();
-  const scene = new ResultScene() as unknown as Record<string, unknown> & {
+  const scene = new Scene() as unknown as Record<string, unknown> & {
     create(d: unknown): void;
   };
   const parent = fakeEl();
@@ -240,7 +243,12 @@ describe('ResultScene', () => {
     const doc = (globalThis as Record<string, unknown>)['document'] as Record<string, unknown>;
     const prev = { isConnected: true, focus: vi.fn() };
     doc['activeElement'] = prev;
-    scene.create({ chapter, step: { kind: 'facts', factIds: ['a', 'b'] }, stepIndex: 0, onDone: vi.fn() });
+    scene.create({
+      chapter,
+      step: { kind: 'facts', factIds: ['a', 'b'] },
+      stepIndex: 0,
+      onDone: vi.fn(),
+    });
     doc['activeElement'] = null;
     shutdown();
     expect(prev.focus).toHaveBeenCalledOnce();
@@ -252,7 +260,12 @@ describe('ResultScene', () => {
     const doc = (globalThis as Record<string, unknown>)['document'] as Record<string, unknown>;
     const prev = { isConnected: true, focus: vi.fn() };
     doc['activeElement'] = prev;
-    scene.create({ chapter, step: { kind: 'facts', factIds: ['a', 'b'] }, stepIndex: 0, onDone: vi.fn() });
+    scene.create({
+      chapter,
+      step: { kind: 'facts', factIds: ['a', 'b'] },
+      stepIndex: 0,
+      onDone: vi.fn(),
+    });
     doc['activeElement'] = { outside: true };
     shutdown();
     expect(prev.focus).not.toHaveBeenCalled();
@@ -358,5 +371,69 @@ describe('ResultScene', () => {
     const onDone = vi.fn();
     scene.create({ chapter, step: { kind: 'facts', factIds: ['gone'] }, stepIndex: 0, onDone });
     expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  describe('outcome skipped', () => {
+    const lastChapter = { ...chapter, steps: [{ kind: 'facts', factIds: ['a', 'b'] }] };
+    /** Runs a result screen to its last card; returns the DOM text and the recap heading shown. */
+    function run(outcome: string, Scene: new () => unknown = ResultScene) {
+      shown.length = 0;
+      recaps.length = 0;
+      const made = makeScene(Scene);
+      const scene = made.scene;
+      const texts: string[] = [];
+      const doc = (globalThis as Record<string, unknown>)['document'] as {
+        createElement: () => Record<string, unknown>;
+      };
+      const create = doc.createElement;
+      doc.createElement = () => {
+        const e = create();
+        texts.push(e as never);
+        return e;
+      };
+      scene.create({
+        chapter: lastChapter,
+        step: lastChapter.steps[0],
+        stepIndex: 0,
+        onDone: vi.fn(),
+        outcome,
+      });
+      made.handlers.get('keydown-ENTER')?.();
+      const out = {
+        cards: shown.map((s) => s.card.id),
+        heading: recaps[0]?.recap?.heading,
+        text: (texts as unknown as Record<string, unknown>[]).map((e) =>
+          String(e['textContent'] ?? ''),
+        ),
+      };
+      made.shutdown();
+      return out;
+    }
+    /** The guard: same cards, recap heading, and no skip-only wording. */
+    function expectKindFlow(skipped: ReturnType<typeof run>, won: ReturnType<typeof run>): void {
+      expect(skipped.cards).toEqual(won.cards);
+      expect(skipped.cards).toEqual(['a', 'b']);
+      expect(skipped.heading).toBe(RECAP_HEADING);
+      expect(skipped.heading).toBe(won.heading);
+      expect(skipped.text).toEqual(won.text);
+      expect(skipped.text.join(' ')).not.toMatch(/skip/i);
+    }
+
+    it('ResultScene ignores the outcome: same cards, recap and wording as a win', () => {
+      expectKindFlow(run('skipped'), run('won'));
+    });
+
+    it('self-check: a stub screen adding a You skipped line fails the guard', () => {
+      class SkipStub extends ResultScene {
+        override create(d: never): void {
+          super.create(d);
+          const doc = (globalThis as Record<string, unknown>)['document'] as {
+            createElement: () => Record<string, unknown>;
+          };
+          doc.createElement()['textContent'] = 'You skipped this game.';
+        }
+      }
+      expect(() => expectKindFlow(run('skipped', SkipStub), run('won'))).toThrow();
+    });
   });
 });
