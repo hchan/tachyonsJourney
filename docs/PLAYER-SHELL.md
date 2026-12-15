@@ -4,7 +4,7 @@ The player shell is the code that sits outside every scene: settings, the Menu b
 
 ## Settings
 
-Settings are saved with the game and changed through `Director.updateSettings`. On boot, and after every change, the shell re-applies them (`src/game/ui/applySettings.ts`).
+Settings are saved with the game and changed through `Director.updateSettings`. The Director writes the save to storage first (unless `persist: false`), then calls each settings listener; a listener that throws is caught, so the others still run. On boot, and after every change, the shell re-applies them (`src/game/ui/applySettings.ts`).
 
 | Setting | Where it takes effect |
 |---|---|
