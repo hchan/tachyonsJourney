@@ -10,6 +10,7 @@ import {
   findUnknownPlanned,
   findStalePlanned,
   ticketStatuses,
+  hasPlannedMarker,
 } from './docs-planned.ts';
 
 const base = join(homedir(), '.scratch');
@@ -30,6 +31,32 @@ before(() => {
 after(() => rmSync(tmp, { recursive: true, force: true }));
 
 describe('docs-planned', () => {
+  it('matches the comma and open forms of the planned marker', () => {
+    assert.ok(hasPlannedMarker('x (planned)'));
+    assert.ok(hasPlannedMarker('x (planned, T-0001)'));
+    assert.ok(hasPlannedMarker('x (planned T-0001)'));
+    assert.ok(!hasPlannedMarker('x (plannedness)'));
+  });
+
+  it('exits 1 and prints the stale line for (planned, T-NNNN) of a done ticket', () => {
+    const root = mkdtempSync(join(base, 'docs-planned-comma-'));
+    try {
+      mkdirSync(join(root, 'tickets'));
+      mkdirSync(join(root, 'docs'));
+      writeFileSync(join(root, 'tickets', 'T-0001-a.md'), '---\nid: T-0001\nstatus: done\n---\n');
+      writeFileSync(join(root, 'docs', 'c.md'), 'x\nThing (planned, T-0001)\n');
+      const r = spawnSync(
+        process.execPath,
+        [join(import.meta.dirname, 'docs-planned.ts'), '--root', root],
+        { encoding: 'utf8' },
+      );
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, /c\.md:2: \(planned\) but T-0001 is done/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('flags a done ticket marked (planned), with file and line', () => {
     const r = findStalePlanned(join(tmp, 'docs'), ticketStatuses(join(tmp, 'tickets')));
     assert.equal(r.length, 1);
