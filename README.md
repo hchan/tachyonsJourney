@@ -251,3 +251,7 @@ Tera: "How about I call you Terry from now on?"
 As the hold hands and disappear, a love shape appears over the wormhole
 
 
+
+# For developers
+
+Tachyon's Journey is being rewritten in Phaser 4, TypeScript, Vite and Vitest, with three.js drawing behind the game. To run it: `corepack pnpm install --frozen-lockfile`, then `corepack pnpm dev`. Before sharing a change, run `corepack pnpm gate`. How the code is organised, the rules for kids' safety and accessibility, and the ticket process are in CLAUDE.md and the docs/ folder (start at docs/README.md). The old libGDX prototype lives in legacy/ for reference only.

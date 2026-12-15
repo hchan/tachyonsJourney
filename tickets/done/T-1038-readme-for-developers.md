@@ -4,7 +4,7 @@ title: Add a short "For developers" section to the root README
 kind: docs
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
