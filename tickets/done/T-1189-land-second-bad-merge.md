@@ -3,7 +3,7 @@ id: T-1189
 title: land.ts: handle a second bad merge in a batch
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
