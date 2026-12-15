@@ -4,7 +4,8 @@
 // or else the ticket file the branch touches) are resolved, files outside the ticket's `files:` are warned about,
 // and the branch is merged with `merge.ts --ticket T-NNNN --no-check`. Then one check runs (the gate when risk.ts
 // says full). On red the batch's merge commits are bisected in a detached scratch worktree under ~/.scratch/ci/
-// and only the first bad merge is reverted; then the check runs again.
+// and the first bad merge is reverted; then the check runs again. A still-red recheck bisects the rest again (the
+// earlier reverts re-applied in each scratch state), up to 3 reverts (CI_MAX_REVERTS); still red after that writes frozen.
 // Output: one line per ticket, then `check=N`. Exit: 0 green, 1 red or a ticket was not merged, 2 usage.
 // Env: CI_CHECK_CMD and CI_GATE_CMD override the commands (tests); CI_LOG_DIR overrides ~/.scratch/ci.
 // Holds .git/ci/merge.lock for the whole batch (merge.ts children get CI_LOCK_HELD=<lock path> and skip it), and
@@ -33,6 +34,8 @@ const CHECK = process.env['CI_CHECK_CMD'] ?? 'corepack pnpm check:post-merge';
 const GATE = process.env['CI_GATE_CMD'] ?? 'corepack pnpm gate';
 const MAIN = process.env['CI_MAIN_BRANCH'] ?? 'master';
 const LOG_DIR = process.env['CI_LOG_DIR'] ?? join(homedir(), '.scratch', 'ci');
+/** Most merges one batch reverts before it gives up and freezes (CI_MAX_REVERTS overrides, for tests). */
+const MAX_REVERTS = Number(process.env['CI_MAX_REVERTS'] ?? '3');
 const HERE = dirname(import.meta.filename);
 
 /** `-c gc.auto=0 -c maintenance.auto=false`: no background gc/maintenance racing the index or the checkout. */
@@ -124,7 +127,14 @@ function outsideFiles(root: string, item: Item): string[] {
 /** Bisect `merges` (oldest first, last known red) in a scratch worktree; returns the index of the first red. */
 class BisectError extends Error {}
 type Bisected = number | 'base-red' | 'not-reproducible' | 'error';
-function bisect(root: string, base: string, merges: string[], cmd: string): Bisected {
+function bisect(
+  root: string,
+  base: string,
+  merges: string[],
+  cmd: string,
+  ids: string[] = [],
+  reverted: number[] = [],
+): Bisected {
   mkdirSync(LOG_DIR, { recursive: true });
   // A fresh empty folder per run: a fixed name (the pid) collided with leftovers and with parallel runs.
   const dir = mkdtempSync(join(LOG_DIR, 'land-bisect-'));
@@ -154,6 +164,12 @@ function bisect(root: string, base: string, merges: string[], cmd: string): Bise
     if (out.status !== 0)
       throw new BisectError(`checkout ${sha} failed (exit ${out.status}): ${out.err}`);
     git(dir, 'clean', '-fdq', '-e', 'node_modules');
+    // Earlier rounds already reverted some merges on master: apply those reverts to this state too.
+    if (sha !== base)
+      for (const r of reverted) {
+        if (merges.indexOf(sha) >= r && !revertMerge(dir, merges[r] ?? 'HEAD', ids[r] ?? ''))
+          throw new BisectError(`${tag}: could not apply the earlier revert of ${ids[r]}`);
+      }
     const status = run(cmd, dir, tag);
     if (status === null) throw new BisectError(`${tag}: the check could not run to an exit`);
     return status !== 0;
@@ -207,7 +223,7 @@ function resolveChangelog(text: string, id: string): string {
 function revertMerge(root: string, sha: string, id: string): boolean {
   const subject = git(root, 'log', '-1', '--format=%s', sha).out;
   if (
-    git(root, '-c', 'merge.conflictStyle=merge', 'revert', '-m', '1', '--no-commit', sha).status !==
+    git(root, '-c', 'merge.conflictStyle=merge', 'revert', '-m', '1', '-X', 'no-renames', '--no-commit', sha).status !==
     0
   ) {
     const files = git(root, 'diff', '--name-only', '--diff-filter=U')
@@ -307,8 +323,9 @@ function batch(root: string, slugs: string[], ciDir: string, lock: string): numb
   const cmd = checkCommand(root, base);
   let code = run(cmd, root, 'check') ?? 1;
   const reverted = new Set<string>();
-  if (code !== 0) {
-    const bad = bisect(root, base, merges, cmd);
+  const revertedAt: number[] = [];
+  while (code !== 0 && revertedAt.length < MAX_REVERTS) {
+    const bad = bisect(root, base, merges, cmd, ids, revertedAt);
     if (bad === 'base-red') {
       writeFileSync(frozen, `${base}\n`);
       console.log(`${MAIN} was already red before the batch: nothing reverted, merging is FROZEN`);
@@ -316,15 +333,24 @@ function batch(root: string, slugs: string[], ciDir: string, lock: string): numb
       console.log('red not reproducible on the last merge (flaky check?): nothing reverted');
     } else if (bad === 'error') {
       console.log('bisect failed: nothing reverted');
+    } else if (revertedAt.includes(bad)) {
+      console.log(`bisect pointed at ${ids[bad]} again, already reverted: stopping`);
+    } else if (!revertMerge(root, merges[bad] ?? 'HEAD', ids[bad] ?? '')) {
+      console.log(`${ids[bad]} is the first bad merge but the revert conflicted: not reverted`);
     } else {
-      if (!revertMerge(root, merges[bad] ?? 'HEAD', ids[bad] ?? '')) {
-        console.log(`${ids[bad]} is the first bad merge but the revert conflicted: not reverted`);
-      } else {
-        console.log(`${ids[bad]} reverted (first bad merge)`);
-        reverted.add(ids[bad] ?? '');
-        code = run(cmd, root, 'recheck') ?? 1;
-      }
+      console.log(`${ids[bad]} reverted (${revertedAt.length === 0 ? 'first' : 'next'} bad merge)`);
+      reverted.add(ids[bad] ?? '');
+      revertedAt.push(bad);
+      code = run(cmd, root, revertedAt.length === 1 ? 'recheck' : `recheck-${revertedAt.length}`) ?? 1;
+      continue;
     }
+    break;
+  }
+  if (code !== 0 && revertedAt.length > 0) {
+    writeFileSync(frozen, `${git(root, 'rev-parse', 'HEAD').out}\n`);
+    console.log(
+      `still red after ${revertedAt.length} revert(s) (${[...reverted].join(', ')}): ${MAIN} is red, merging is FROZEN`,
+    );
   }
   // check:post-merge does not run docs:planned: report stale "(planned)" lines against the landed tree.
   // Never reverted or bisected: the line can belong to a different ticket than the one marked done.

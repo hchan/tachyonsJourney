@@ -136,6 +136,41 @@ describe('land', () => {
     assert.equal(git(d, 'status', '--porcelain', '--untracked-files=no'), '');
   });
 
+  it('a batch of 3 where #1 and #3 are red reverts both and ends green', () => {
+    const d = fresh({ 1: { 'bad.txt': 'boom\n' }, 3: { 'bad3.txt': 'boom\n' } });
+    const cmd = 'test ! -e bad.txt && test ! -e bad3.txt';
+    const r = landEnv(d, { CI_CHECK_CMD: cmd, CI_GATE_CMD: cmd }, 't1', 't2', 't3');
+    assert.equal(r.code, 0, `${r.out}${r.err}`);
+    assert.match(r.out, /T-0001 reverted/);
+    assert.match(r.out, /T-0003 reverted/);
+    assert.doesNotMatch(r.out, /T-0002 reverted/);
+    assert.match(r.out, /check=0\n$/);
+    assert.equal(existsSync(join(d, 'f1.txt')), false);
+    assert.equal(existsSync(join(d, 'f2.txt')), true);
+    assert.equal(existsSync(join(d, 'f3.txt')), false);
+    assert.equal(existsSync(join(d, '.git', 'ci', 'frozen')), false);
+    assert.equal(git(d, 'status', '--porcelain', '--untracked-files=no'), '');
+  });
+
+  it('still red after the revert limit writes frozen and names it', () => {
+    const d = fresh({ 1: { 'bad.txt': 'boom\n' }, 3: { 'bad3.txt': 'boom\n' } });
+    const cmd = 'test ! -e bad.txt && test ! -e bad3.txt';
+    const r = landEnv(
+      d,
+      { CI_CHECK_CMD: cmd, CI_GATE_CMD: cmd, CI_MAX_REVERTS: '1' },
+      't1',
+      't2',
+      't3',
+    );
+    assert.notEqual(r.code, 0);
+    assert.match(r.out, /T-0001 reverted/);
+    assert.match(r.out, /still red after 1 revert.*FROZEN/);
+    assert.equal(
+      readFileSync(join(d, '.git', 'ci', 'frozen'), 'utf8').trim(),
+      git(d, 'rev-parse', 'HEAD'),
+    );
+  });
+
   it('bisects when a check leaves an untracked file that a later commit tracks', () => {
     // m2's check leaves leftover.txt untracked; m3 tracks it, so a plain checkout of m3 would refuse.
     const d = fresh({ 3: { 'bad.txt': 'boom\n', 'leftover.txt': 'x\n' } });
