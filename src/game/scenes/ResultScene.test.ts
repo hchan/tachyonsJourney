@@ -415,8 +415,8 @@ describe('ResultScene', () => {
       expect(skipped.cards).toEqual(['a', 'b']);
       expect(skipped.heading).toBe(RECAP_HEADING);
       expect(skipped.heading).toBe(won.heading);
-      expect(skipped.text).toEqual(won.text);
       expect(skipped.text.join(' ')).not.toMatch(/skip/i);
+      expect(skipped.text).toEqual(won.text);
     }
 
     it('ResultScene ignores the outcome: same cards, recap and wording as a win', () => {
@@ -433,7 +433,9 @@ describe('ResultScene', () => {
           doc.createElement()['textContent'] = 'You skipped this game.';
         }
       }
-      expect(() => expectKindFlow(run('skipped', SkipStub), run('won'))).toThrow();
+      expect(() => expectKindFlow(run('skipped', SkipStub), run('won'))).toThrow(
+        /You skipped th[\s\S]*not to match \/skip\/i/,
+      );
     });
   });
 });
