@@ -3,7 +3,7 @@ id: T-1100
 title: Test: DialogueBox destroy clears typing and auto-advance timers
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
