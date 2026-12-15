@@ -893,3 +893,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ci:dispatch now refuses duplicate, directory and unreadable ticket paths before creating any worktree. (T-1200)
 - Scene memory tests now catch leaked cast-orb materials as well as geometries and textures. (T-1201)
 - The test-only MemoryRenderer now counts textures held in ShaderMaterial uniforms (including arrays), so leaks there fail disposal tests. (T-1202)
+- A new test fails if any chapter step names a setpiece or choice id the game does not know, instead of silently playing the Big Bang or skipping. (T-1203)

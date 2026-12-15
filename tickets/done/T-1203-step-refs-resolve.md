@@ -3,7 +3,7 @@ id: T-1203
 title: Every setpiece and choice id names a real target
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
