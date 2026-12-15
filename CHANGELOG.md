@@ -877,3 +877,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new test scans player-visible strings in the mini-games and result scene for shaming words. (T-1180)
 - The skipped-result stub self-check now asserts the exact skip-wording failure, so it cannot pass on an unrelated error. (T-1183)
 - The result-screen skipped-vs-won test now records card inputs, checks them for skip wording, and is named as a future guard. (T-1186)
+- The all-games contract test now fails early on a missing Try again or Skip button and uses the shared FAILS_BEFORE_SKIP. (T-1187)

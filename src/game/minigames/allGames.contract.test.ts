@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { FAILS_BEFORE_SKIP } from '../../core/contracts';
 import type { MiniGameInit, MiniGameSpec } from '../../story/types';
 import type { FakeEmitter } from './testing/sceneHarness';
 
@@ -71,17 +72,25 @@ function violations(Scene: SceneClass, id: string, reducedMotion: boolean): stri
     if (h.panelButton('Try again')?.hidden !== false) bad.push('no retry after one miss');
     if (!hintShown(h.domSnapshot())) bad.push('no hint after one miss');
     // Try again closes the panel and reports nothing; the miss still counts toward Skip.
-    h.click(h.panelButton('Try again'));
-    if (h.panelButton('Try again')?.hidden === false) bad.push('Try again did not close the panel');
+    const retry = h.panelButton('Try again');
+    if (retry === undefined) {
+      bad.push('no Try again button');
+      return bad;
+    }
+    h.click(retry);
+    if (h.panelButton('Try again')?.hidden !== true) bad.push('Try again did not close the panel');
     if (h.results.length !== 0) bad.push('Try again reported a result');
     if (!focusIsLive()) bad.push('focus is not on a visible control after Try again');
     driven.missed();
     const skip = h.panelButton('Skip for now');
-    if (skip === undefined || skip.hidden) bad.push('no skip after two misses');
+    if (skip === undefined || skip.hidden) {
+      bad.push('no skip after two misses');
+      return bad;
+    }
     h.click(skip);
     if (h.results.length !== 1 || h.results[0]?.outcome !== 'skipped')
       bad.push('skip did not report skipped');
-    if (h.results[0]?.failedAttempts !== 2) bad.push('failedAttempts is not 2');
+    if (h.results[0]?.failedAttempts !== FAILS_BEFORE_SKIP) bad.push('failedAttempts is not 2');
     h.shutdown();
     // Lifecycle: start again after shutdown, then init a second time with no shutdown between.
     h.create();

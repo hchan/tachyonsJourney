@@ -3,7 +3,7 @@ id: T-1187
 title: Allgames retry check: fail early and share the skip threshold
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
