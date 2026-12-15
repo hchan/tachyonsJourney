@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DialogueBox } from './DialogueBox';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
@@ -24,7 +24,11 @@ class FakeEl {
   addEventListener(t: string, f: (e: unknown) => void): void {
     (this.listeners[t] ??= []).push(f);
   }
-  removeEventListener(): void {}
+  removeEventListener(t: string, f: (e: unknown) => void): void {
+    const l = this.listeners[t];
+    const i = l ? l.indexOf(f) : -1;
+    if (l && i >= 0) l.splice(i, 1);
+  }
   focus(): void {}
   remove(): void {
     this.parent?.kids.splice(this.parent.kids.indexOf(this), 1);
@@ -159,5 +163,42 @@ describe('DialogueBox', () => {
     expect(press(true)).toBe(true);
     const visual = el.kids[1] as FakeEl;
     expect(visual.textContent).toBe('Two.');
+  });
+
+  describe('destroy and timers', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+    const lines = [
+      { id: 'a', speaker: 'narrator', text: 'A fairly long line to type out slowly.' },
+      { id: 'b', speaker: 'narrator', text: 'Second.' },
+    ] as never;
+    const count = (el: FakeEl) => (el.listeners.click?.length ?? 0) + (el.listeners.keydown?.length ?? 0);
+
+    it('destroy mid-typing clears the typing timer and removes the listeners', () => {
+      vi.useFakeTimers();
+      const { box, el } = setup({ reducedMotion: false });
+      box.show(lines);
+      expect(vi.getTimerCount()).toBe(1);
+      expect(count(el)).toBe(2);
+      box.destroy();
+      expect(vi.getTimerCount()).toBe(0);
+      expect(count(el)).toBe(0);
+    });
+
+    it('destroy with an auto-advance pending clears it and never advances', () => {
+      vi.useFakeTimers();
+      const doc = { createElement: () => new FakeEl(doc) };
+      const parent = new FakeEl(doc);
+      const onDone = vi.fn();
+      const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, autoAdvanceMs: 1000, onDone });
+      box.show(lines);
+      expect(vi.getTimerCount()).toBe(1);
+      box.destroy();
+      expect(vi.getTimerCount()).toBe(0);
+      expect(count(box.element as unknown as FakeEl)).toBe(0);
+      vi.advanceTimersByTime(5000);
+      expect(onDone).not.toHaveBeenCalled();
+    });
   });
 });
