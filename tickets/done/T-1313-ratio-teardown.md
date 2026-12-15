@@ -3,7 +3,7 @@ id: T-1313
 title: RatioMixerGame complete shutdown test and restart-twice
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

@@ -313,6 +313,48 @@ describe('RatioMixerGame live reduced motion', () => {
   });
 });
 
+describe('RatioMixerGame complete shutdown and restart', () => {
+  const live = (list: { removed?: boolean }[]) => list.filter((t) => !t.removed).length;
+  const counts = () => ({
+    timers: live(h.timers),
+    tweens: live(h.tweens),
+    sceneListeners: h.sceneListeners(),
+    keys: (h.scene.input.keyboard as unknown as { listenerCount(): number }).listenerCount(),
+  });
+
+  it('shutdown mid-lean-tween leaves no timers, tweens or scene listeners', () => {
+    h = createSceneHarness(RatioMixerGame, { init: { ...init, reducedMotion: false } });
+    h.create();
+    h.scene.input.keyboard?.emit('keydown-M'); // starts the lean tween
+    expect(live(h.tweens)).toBeGreaterThan(0);
+    h.shutdown();
+    expect(live(h.timers)).toBe(0);
+    expect(live(h.tweens)).toBe(0);
+    expect(h.sceneListeners()).toBe(0);
+    expect(h.liveDomNodes()).toBe(0);
+    expect(h.windowListeners()).toBe(0);
+  });
+
+  it('start twice more with the same live counts each time', () => {
+    h = createSceneHarness(RatioMixerGame, { init: { ...init, reducedMotion: false } });
+    h.create();
+    // The harness's own minigame-finish listener goes on the first shutdown, so count from the
+    // first restart on.
+    h.shutdown();
+    h.create();
+    h.scene.input.keyboard?.emit('keydown-M');
+    const first = counts();
+    const dom = h.liveDomNodes();
+    for (let i = 0; i < 2; i++) {
+      h.shutdown();
+      h.create();
+      h.scene.input.keyboard?.emit('keydown-M');
+      expect(counts()).toEqual(first);
+      expect(h.liveDomNodes()).toBe(dom);
+    }
+  });
+});
+
 describe('RatioMixerGame reduced-motion listener across restart', () => {
   it('leaves exactly one registry listener after shutdown, init and create again', async () => {
     const { FakeEmitter } = await import('../testing/sceneHarness');
