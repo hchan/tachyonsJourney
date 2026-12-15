@@ -6,7 +6,7 @@ import { MINIGAME_SCENES } from '../scenes/minigameMap';
 
 /**
  * Every distinct scene in MINIGAME_SCENES must have a case in each fixed contract list
- * (reducedMotion, frameMotion and a11y), and every case id must be a real MINIGAME_SCENES id, so a new
+ * (reducedMotion, frameMotion, a11y and keyboardWin), and every case id must be a real MINIGAME_SCENES id, so a new
  * game cannot skip the contracts. The lists live in test files, so they are read as text.
  */
 
@@ -40,6 +40,7 @@ describe('mini-game contract lists cover MINIGAME_SCENES', () => {
     'reducedMotion.contract.test.ts',
     'frameMotion.contract.test.ts',
     'a11y.contract.test.ts',
+    'keyboardWin.contract.test.ts',
   ]) {
     describe(file, () => {
       const ids = caseIds(file);

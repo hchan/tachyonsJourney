@@ -96,7 +96,7 @@ With reduced motion a flash peaks at about a third of that alpha and rises and f
 
 ## Input
 
-Every button made in `src/game` must be sized to at least 44 px: `src/game/ui/hitTarget.contract.test.ts` counts buttons against sizing sites per file (comments ignored) and fails on a file with more buttons than sites. No mouse-only or touch-only listeners: `src/game/minigames/pointerOnly.contract.test.ts` fails on them (T-1157). After a miss, focus moves to Hint after Try again and a keyboard Skip sends one skipped result; see [KEYBOARD.md](KEYBOARD.md#after-a-miss).
+Every button made in `src/game` must be sized to at least 44 px: `src/game/ui/hitTarget.contract.test.ts` counts buttons against sizing sites per file (comments ignored) and fails on a file with more buttons than sites. No mouse-only or touch-only listeners: `src/game/minigames/pointerOnly.contract.test.ts` fails on them (T-1157). After a miss, focus moves to Hint after Try again and a keyboard Skip sends one skipped result; see [KEYBOARD.md](KEYBOARD.md#after-a-miss). Every mini-game can be won with the keyboard alone, not only skipped: `src/game/minigames/keyboardWin.contract.test.ts` runs a key script per scene and fails a pointer-only game (T-1343); see [KEYBOARD.md](KEYBOARD.md#winning-by-keyboard-alone).
 
 | Input | Where it works |
 |---|---|
