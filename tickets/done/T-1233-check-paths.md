@@ -3,7 +3,7 @@ id: T-1233
 title: tools/ci/check.ts risky-diff and error paths
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
