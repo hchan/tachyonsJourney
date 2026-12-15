@@ -100,4 +100,34 @@ describe('feedback store', () => {
     expect(tags.size).toBe(12);
     expect(tags.has('B')).toBe(true);
   });
+
+  it('drops loaded confusing notes with a negative or non-integer step', () => {
+    const s = memStore();
+    s.setItem(
+      FEEDBACK_KEY,
+      JSON.stringify([
+        { kind: 'confusing', chapterId: 'a', value: -1 },
+        { kind: 'confusing', chapterId: 'a', value: 1.5 },
+        { kind: 'confusing', chapterId: 'a', value: 0 },
+        { kind: 'confusing', chapterId: 'a', value: 4 },
+      ]),
+    );
+    expect(loadFeedback(s).map((e) => e.value)).toEqual([0, 4]);
+  });
+
+  it('pins exportCode edges', () => {
+    const ids = Array.from({ length: 40 }, (_, i) => `c${i}`);
+    expect(exportCode(memStore(), ids)).toBe('F');
+    const s = memStore();
+    recordRating(s, 'c1', 1);
+    recordRating(s, 'c1', 3);
+    expect(exportCode(s, ids)).toBe('F1' + (27).toString(36).toUpperCase());
+    const t = memStore();
+    for (let i = 0; i < 12; i++) recordConfusing(t, 'c2', i);
+    expect(exportCode(t, ids)).toBe('F28');
+    const u = memStore();
+    recordRating(u, 'c35', 2);
+    recordRating(u, 'c36', 2);
+    expect(exportCode(u, ids)).toBe('FZ' + (18).toString(36).toUpperCase());
+  });
 });
