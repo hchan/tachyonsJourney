@@ -1002,3 +1002,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The dev-only ?minigame= link now opens the chosen chapter's mini-game instead of doing nothing. (T-1307)
 - The loading scene no longer piles up a leftover listener each time it restarts. (T-1310)
 - bootGuard tests now check the removed handler and cover browserCanRender. (T-1308)
+- Tightened the save-notice and boot-guard tests (removeItem-only failure, once-only Title hook, Title already active). (T-1311)

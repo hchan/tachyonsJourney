@@ -3,7 +3,7 @@ id: T-1311
 title: Tighten the T-1306 save-notice tests
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
