@@ -4,7 +4,7 @@ title: Test docs/PLAYER-SHELL.md against shell code
 kind: test
 chapter: none
 parent: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
