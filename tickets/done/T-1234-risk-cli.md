@@ -3,7 +3,7 @@ id: T-1234
 title: tools/ci/risk.ts command-line entry point
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
