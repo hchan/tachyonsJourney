@@ -257,3 +257,50 @@ describe('PreloadScene teardown after a double create', () => {
     expect(bars.every((b) => b.destroyed)).toBe(true);
   });
 });
+
+describe('PreloadScene run token', () => {
+  async function setup() {
+    const { PreloadScene } = await import('./PreloadScene');
+    const shutdowns: (() => void)[] = [];
+    const started: string[] = [];
+    const resolvers: (() => void)[] = [];
+    vi.stubGlobal(
+      'FontFace',
+      class {
+        load = () => new Promise<void>((r) => resolvers.push(r));
+      },
+    );
+    const scene = new PreloadScene() as unknown as Record<string, unknown>;
+    scene.events = {
+      once: (e: string, fn: () => void) => void (e === 'shutdown' && shutdowns.push(fn)),
+    };
+    scene.registry = { get: () => undefined, set: vi.fn() };
+    scene.scene = { isActive: () => true, start: (k: string) => started.push(k) };
+    const create = (): void => (scene as unknown as { create(): void }).create();
+    const shutdown = (): void => void shutdowns.splice(0).forEach((fn) => fn());
+    const flush = async (): Promise<void> => {
+      resolvers.splice(0).forEach((r) => r());
+      await new Promise((r) => setTimeout(r, 0));
+    };
+    return { create, shutdown, flush, started, resolvers };
+  }
+
+  it('create, shutdown, create, resolve both promises: starts the next scene once', async () => {
+    const t = await setup();
+    t.create();
+    t.shutdown();
+    t.create();
+    await t.flush();
+    expect(t.started).toHaveLength(1);
+    vi.unstubAllGlobals();
+  });
+
+  it('a shutdown with no restart starts nothing', async () => {
+    const t = await setup();
+    t.create();
+    t.shutdown();
+    await t.flush();
+    expect(t.started).toHaveLength(0);
+    vi.unstubAllGlobals();
+  });
+});

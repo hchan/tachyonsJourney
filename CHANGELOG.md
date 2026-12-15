@@ -823,3 +823,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Test: BootScene and PreloadScene teardown and restart (T-1125)
 - ResultScene: held Enter on the focused Next button, focus restore, comment order (T-1126)
 - ChapterOpeningCard: restore focus only when focus is still ours (T-1127)
+- PreloadScene: run token so a stale font promise cannot start the next scene (T-1128)

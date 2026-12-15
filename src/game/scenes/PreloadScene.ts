@@ -50,6 +50,8 @@ export class PreloadScene extends Phaser.Scene {
   private bar?: Phaser.GameObjects.Graphics;
   private progressEl?: HTMLElement;
   private missing: string[] = [];
+  /** Bumped in create and on shutdown, so a stale font promise cannot start the next scene. */
+  private runId = 0;
 
   constructor() {
     super(SceneKey.Preload);
@@ -107,10 +109,14 @@ export class PreloadScene extends Phaser.Scene {
   create(): void {
     this.registry.set(MISSING_ASSETS_KEY, [...this.missing]);
     // A failed font must not trap the player on the loading screen: carry on with fallbacks.
+    const runId = ++this.runId;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.runId++;
+    });
     void loadFonts()
       .catch(() => undefined)
       .then(() => {
-        if (this.scene.isActive())
+        if (runId === this.runId && this.scene.isActive())
           this.scene.start(
             (this.registry.get('startScene') as string | undefined) ?? SceneKey.Title,
           );

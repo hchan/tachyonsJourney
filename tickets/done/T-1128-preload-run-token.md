@@ -3,7 +3,7 @@ id: T-1128
 title: PreloadScene: run token so a stale font promise cannot start the next scene
 kind: task
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
