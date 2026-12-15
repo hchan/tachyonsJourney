@@ -69,3 +69,31 @@ test('--base without --local is a usage error before any build', () => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /--base needs --local/);
 });
+
+test('isMainEntry follows a symlinked launch', async () => {
+  const { isMainEntry } = await import('./run.ts');
+  const { mkdtempSync, symlinkSync } = await import('node:fs');
+  const { homedir } = await import('node:os');
+  const { join, resolve } = await import('node:path');
+  const { pathToFileURL } = await import('node:url');
+  const real = resolve('tools/qa/run.ts');
+  const dir = mkdtempSync(join(homedir(), '.scratch-link-'));
+  const link = join(dir, 'run-link.ts');
+  symlinkSync(real, link);
+  try {
+    assert.equal(isMainEntry(real, pathToFileURL(real).href), true);
+    assert.equal(isMainEntry(link, pathToFileURL(real).href), true);
+    assert.equal(isMainEntry(undefined, pathToFileURL(real).href), false);
+    assert.equal(isMainEntry(join(dir, 'missing.ts'), pathToFileURL(real).href), false);
+  } finally {
+    (await import('node:fs')).rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--dist without index.html is a usage error before any build', () => {
+  const r = spawnSync(process.execPath, ['tools/qa/run.ts', 'smoke', '--local', '--dist', 'no-such-dir'], {
+    encoding: 'utf8',
+  });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /--dist no-such-dir has no index\.html/);
+});

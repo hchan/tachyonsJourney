@@ -1,13 +1,13 @@
-// QA runner: node tools/qa/run.ts <suite...> [--local | --remote] [--base <path>] [--chrome <path>] [--out <dir>] [--update]
-// Builds into <out>/dist, then runs the browser on the GPU PC when it can (auto), or only on the laptop
+// QA runner: node tools/qa/run.ts <suite...> [--local | --remote] [--base <path>] [--dist <dir>] [--chrome <path>] [--out <dir>] [--update]
+// Builds into <out>/dist (or, with --dist, serves that existing build without building), then runs the browser on the GPU PC when it can (auto), or only on the laptop
 // (--local), or only on the PC (--remote). On the laptop it starts `vite preview` and its own headless Chrome.
 // Writes report.json to the out dir. Exit 0 all green, 1 a suite failed, 2 usage or setup error.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { SshTransport } from '../gpu/transport-ssh.ts';
 import { loadGpuConfig, type GpuConfig } from '../gpu/config.ts';
 import { safeMessage } from '../gpu/redact.ts';
@@ -57,6 +57,16 @@ export function buildEnv(
   };
 }
 
+/** True when this file is the launched script, even through a symlink. */
+export function isMainEntry(argv1: string | undefined, metaUrl: string): boolean {
+  if (!argv1) return false;
+  try {
+    return realpathSync(argv1) === realpathSync(fileURLToPath(metaUrl));
+  } catch {
+    return false;
+  }
+}
+
 /** The page URL the browser opens: the preview origin plus the base (default "/"). */
 export function pageUrlFor(port: number, base = '/'): string {
   return `http://127.0.0.1:${port}${base}`;
@@ -99,7 +109,8 @@ const smoke: Suite = async (cdp, url, out) => {
   if (new URL(url).pathname !== '/') {
     // A non-root base (--base): the static pages must be served under it too.
     const r = await fetch(new URL('privacy.html', url));
-    if (r.status !== 200) problems.push(`HTTP ${r.status}: ${new URL('privacy.html', url).href}`);
+    if (r.status !== 200)
+      problems.push(`--base: HTTP ${r.status}: ${new URL('privacy.html', url).href}`);
   }
   const title = (await cdp.send('Runtime.evaluate', {
     expression: 'document.title',
@@ -146,6 +157,7 @@ async function main(): Promise<number> {
     '--cycles',
     '--max-ms',
     '--base',
+    '--dist',
   ]);
   const suites = argv.filter((a, i) => !a.startsWith('--') && !valueFlags.has(argv[i - 1] ?? ''));
   const unknown = suites.filter((s) => !(s in SUITES));
@@ -163,9 +175,18 @@ async function main(): Promise<number> {
     console.error('--base needs --local (the GPU PC serves the build at /)');
     return 2;
   }
+  const distArg = flag('--dist');
+  if (argv.includes('--dist') && (distArg === undefined || distArg.startsWith('--'))) {
+    console.error('--dist needs a directory');
+    return 2;
+  }
+  if (distArg !== undefined && !existsSync(join(resolve(distArg), 'index.html'))) {
+    console.error(`--dist ${distArg} has no index.html (build first)`);
+    return 2;
+  }
   if (suites.length === 0 || unknown.length > 0) {
     console.error(
-      `usage: qa <${Object.keys(SUITES).join('|')}>... ${MODE_USAGE} [--base <path>] [--chrome <path>] [--out <dir>] [--update] [--debug]\n  --base <path>: build and serve under that base (needs --local), e.g. /tachyonsJourney/; smoke also fetches <base>privacy.html\n  --debug: write <out>/debug/ (targets, probe tries, PC browser log) for a failed remote run\n  --local: laptop browser only; --remote: GPU PC, never falls back (fails loudly); default: PC, else laptop\n  matrix: two-canvas alignment, buffer, overlays and 44 px buttons at 12 sizes (layout only)
+      `usage: qa <${Object.keys(SUITES).join('|')}>... ${MODE_USAGE} [--base <path>] [--chrome <path>] [--out <dir>] [--update] [--debug]\n  --base <path>: build and serve under that base (needs --local), e.g. /tachyonsJourney/; smoke also fetches <base>privacy.html\n  --dist <dir>: serve that existing build (built with the same VITE_BASE and VITE_E2E as the suites need) instead of building into <out>/dist\n  --debug: write <out>/debug/ (targets, probe tries, PC browser log) for a failed remote run\n  --local: laptop browser only; --remote: GPU PC, never falls back (fails loudly); default: PC, else laptop\n  matrix: two-canvas alignment, buffer, overlays and 44 px buttons at 12 sizes (layout only)
   perf: frame time p50/p95, draw calls and memory at Title and each set piece (record only)
   textmax: Settings, Pause and the ch12 choice at Text size 200 % must fit 1280x720 and 1024x768 or scroll to their buttons
   play: [--reduced] [--seed-save <chapterId>:<step>] [--cycles <n>] [--max-ms <n>]`,
@@ -211,8 +232,9 @@ async function main(): Promise<number> {
     suites.includes('context-loss') ||
     suites.includes('matrix') ||
     suites.includes('perf');
-  const distDir = join(out, 'dist');
+  const distDir = distArg !== undefined ? resolve(distArg) : join(out, 'dist');
   const build = (): void => {
+    if (distArg !== undefined) return; // serve the existing build as it is
     const b = spawnSync(
       'corepack',
       ['pnpm', 'exec', 'vite', 'build', '--outDir', distDir, '--emptyOutDir'],
@@ -363,6 +385,6 @@ async function main(): Promise<number> {
   return results.every((r) => r.ok) ? 0 : 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainEntry(process.argv[1], import.meta.url)) {
   process.exit(await main());
 }

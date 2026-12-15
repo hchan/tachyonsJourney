@@ -27,6 +27,7 @@ describe('pages workflow', () => {
     assert.ok(step, 'qa smoke step missing');
     assert.match(step, /--local/);
     assert.match(step, /--base "\/\$\{\{ github\.event\.repository\.name \}\}\/"/);
+    assert.match(step, /--dist dist(\s|$)/, 'smoke must serve the dist that gets uploaded');
     const at = build.indexOf('pnpm qa smoke');
     assert.ok(build.indexOf('corepack pnpm build') < at, 'smoke must come after the build');
     assert.ok(build.indexOf('tools/ci/release-assets.ts') < at, 'smoke must come after release-assets');
