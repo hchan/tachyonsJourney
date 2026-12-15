@@ -4,7 +4,7 @@ title: Guard PERFORMANCE.md sample window and places
 kind: test
 chapter: none
 parent: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
