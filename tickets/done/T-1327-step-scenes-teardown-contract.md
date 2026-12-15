@@ -3,7 +3,7 @@ id: T-1327
 title: teardown contract test for the step scenes
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
