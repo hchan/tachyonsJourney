@@ -3,7 +3,7 @@ id: T-1346
 title: Title Settings saves once on release, not on every slider move
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

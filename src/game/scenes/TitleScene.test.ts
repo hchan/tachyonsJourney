@@ -356,6 +356,20 @@ describe('title save controls', () => {
     expect(a.dir.replayChapter).toHaveBeenCalledWith('a');
   });
 
+  it('a slider drag previews without persisting; the release saves once', () => {
+    const a = setup(done);
+    a.click('Settings');
+    const onChange = a.opened[0]?.['onChange'] as unknown as (p: unknown, o?: unknown) => void;
+    onChange({ volume: 0.3 }, { persist: false });
+    onChange({ volume: 0.4 }, { persist: false });
+    onChange({ volume: 0.4 });
+    expect(a.dir.updateSettings.mock.calls).toEqual([
+      [{ volume: 0.3 }, { persist: false }],
+      [{ volume: 0.4 }, { persist: false }],
+      [{ volume: 0.4 }],
+    ]);
+  });
+
   it('opens the credits panel, and dispose closes it', () => {
     const a = setup(fresh);
     a.click('Credits');

@@ -256,7 +256,7 @@ export interface TitleDirector {
   begin(): void;
   newGame(): void;
   eraseSave(): boolean;
-  updateSettings(patch: Partial<Settings>): void;
+  updateSettings(patch: Partial<Settings>, options?: { persist?: boolean }): void;
   chapterChoices(): readonly ChapterChoice[];
   replayChapter(id: ChapterId): boolean;
   playBonus(miniGameId: string): boolean;
@@ -624,8 +624,10 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
         open = settingsOpen = panels.settings(doc, host, {
           settings: d2.state.settings,
           osPrefersReduced: deps.osPrefersReduced(),
-          onChange: (patch) => {
-            deps.director()?.updateSettings(patch);
+          onChange: (patch, o) => {
+            const d = deps.director();
+            if (o === undefined) d?.updateSettings(patch);
+            else d?.updateSettings(patch, o);
             deps.onSettingsChange?.();
           },
           onClose: () => {
