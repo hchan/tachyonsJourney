@@ -3,7 +3,7 @@ id: T-1354
 title: Shame-word check over all remaining story copy
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
