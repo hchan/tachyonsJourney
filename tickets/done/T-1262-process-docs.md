@@ -3,7 +3,7 @@ id: T-1262
 title: Doc tests for BRANCHING, MINIGAMES and THREE-BRIDGE
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
