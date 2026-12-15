@@ -754,3 +754,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new test keeps docs/LEARN.md in step with the Explore hub labels, failure message, recap minimum, panel files and science notes. (T-1053)
 - A new test keeps the privacy doc honest: save key, privacy link and no network or stray storage use in src. (T-1054)
 - Added a test that keeps docs/PLAYER-SHELL.md in step with the shell, pause menu and settings code. (T-1055)
+- The cosmic calendar now places +Infinity at the Big Bang and -Infinity at today; only NaN falls back to today. (T-1057)

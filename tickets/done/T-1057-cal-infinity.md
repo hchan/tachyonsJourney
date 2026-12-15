@@ -4,7 +4,7 @@ title: toCalendar: only NaN maps to 0, Infinity clamps
 kind: bug
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

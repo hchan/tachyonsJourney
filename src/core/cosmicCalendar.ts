@@ -38,13 +38,14 @@ export interface CalendarDate {
 
 /**
  * Where an event `yearsAgo` falls in the cosmic year. The Big Bang is 1 January 00:00:00
- * and today is 31 December 23:59:59. Input is clamped to 0..UNIVERSE_AGE_YEARS (NaN and infinities count as 0) and the
- * time is rounded to the nearest second.
+ * and today is 31 December 23:59:59. Input is clamped to 0..UNIVERSE_AGE_YEARS (NaN counts
+ * as 0; +Infinity clamps to the Big Bang, -Infinity to today) and the time is rounded to the
+ * nearest second.
  */
 export function toCalendar(yearsAgo: number): CalendarDate {
-  const clamped = Number.isFinite(yearsAgo)
-    ? Math.min(Math.max(yearsAgo, 0), UNIVERSE_AGE_YEARS)
-    : 0;
+  const clamped = Number.isNaN(yearsAgo)
+    ? 0
+    : Math.min(Math.max(yearsAgo, 0), UNIVERSE_AGE_YEARS);
   const elapsed = (1 - clamped / UNIVERSE_AGE_YEARS) * SECONDS_PER_YEAR;
   const total = Math.min(Math.round(elapsed), SECONDS_PER_YEAR - 1);
   let dayIndex = Math.floor(total / SECONDS_PER_DAY);
