@@ -115,6 +115,28 @@ describe('merge', () => {
     assert.equal(existsSync(join(d, '.git', 'ci', 'frozen')), false);
   });
 
+  it('reverts a NEW red with a known-green base even when the check dirtied a tracked file (exit 7)', () => {
+    const d = fresh();
+    branchWith(d, 'edit', () => commit(d, 'a.txt', 'a2\n', 'change a'));
+    mkdirSync(join(d, '.git', 'ci'), { recursive: true });
+    writeFileSync(join(d, '.git', 'ci', 'last-green'), `${git(d, 'rev-parse', 'HEAD')}\n`);
+    const check = 'if grep -q a2 a.txt; then echo dirty >> a.txt; exit 1; fi';
+    assert.equal(nodeEnv(d, { CI_CHECK_CMD: check, CI_GATE_CMD: check }, 'merge.ts', 'edit'), 7);
+    assert.equal(readFileSync(join(d, 'a.txt'), 'utf8'), 'a\n');
+    assert.match(git(d, 'log', '-1', '--format=%s'), /^Revert/);
+  });
+
+  it('removes files the check created before the baseline, keeps pre-existing untracked ones (exit 7)', () => {
+    const d = fresh();
+    branchWith(d, 'good', () => commit(d, 'b.txt', 'b\n', 'add b'));
+    writeFileSync(join(d, 'draft.md'), 'uncommitted ticket\n');
+    // Red at the merge and leaves bad.txt behind, which would make the baseline red too if it stayed.
+    const check = 'if [ -e b.txt ]; then touch bad.txt; exit 1; fi; test ! -e bad.txt';
+    assert.equal(nodeEnv(d, { CI_CHECK_CMD: check, CI_GATE_CMD: check }, 'merge.ts', 'good'), 7);
+    assert.equal(existsSync(join(d, 'bad.txt')), false);
+    assert.equal(readFileSync(join(d, 'draft.md'), 'utf8'), 'uncommitted ticket\n');
+  });
+
   it('treats a check killed by a signal as an error, not a red (exit 10, merge kept)', () => {
     const d = fresh();
     branchWith(d, 'sig', () => commit(d, 'b.txt', 'b\n', 'add b'));
@@ -138,6 +160,7 @@ describe('merge', () => {
     const check = 'if [ -e b.txt ]; then git commit -q --allow-empty -m extra; exit 1; fi';
     assert.equal(nodeEnv(d, { CI_CHECK_CMD: check, CI_GATE_CMD: check }, 'merge.ts', 'good'), 10);
     assert.equal(existsSync(join(d, '.git', 'ci', 'frozen')), true);
+    assert.equal(readFileSync(join(d, '.git', 'ci', 'frozen'), 'utf8').trim(), git(d, 'rev-parse', 'HEAD'));
     assert.equal(existsSync(join(d, 'b.txt')), true);
   });
 
