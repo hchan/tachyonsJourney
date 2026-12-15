@@ -56,6 +56,27 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
+/** Names of every class that extends ThreeStage, directly or through another subclass or an alias. */
+function stageClassNames(texts: string[]): string[] {
+  const bases = new Set<string>(['ThreeStage']);
+  const found = new Set<string>();
+  for (const text of texts) {
+    for (const m of text.matchAll(/\bThreeStage\s+as\s+(\w+)/g)) bases.add(m[1]!);
+  }
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const text of texts) {
+      for (const m of text.matchAll(/class\s+(\w+)\s+extends\s+(\w+)\b/g)) {
+        if (!bases.has(m[2]!) || found.has(m[1]!)) continue;
+        found.add(m[1]!);
+        bases.add(m[1]!);
+        grew = true;
+      }
+    }
+  }
+  return [...found].sort();
+}
+
 describe('every ThreeStage subclass disposes everything it made', () => {
   for (const [name, make] of Object.entries(FACTORIES)) {
     it(`${name} returns to baseline and disposes its materials`, () => {
@@ -64,12 +85,19 @@ describe('every ThreeStage subclass disposes everything it made', () => {
   }
 
   it('the factory list matches the source scan for "extends ThreeStage"', () => {
-    const found: string[] = [];
-    for (const file of sourceFiles(join(process.cwd(), 'src'))) {
-      const text = readFileSync(file, 'utf8');
-      for (const m of text.matchAll(/class\s+(\w+)\s+extends\s+ThreeStage\b/g)) found.push(m[1]!);
-    }
-    expect(found.sort()).toEqual(Object.keys(FACTORIES).sort());
+    const texts = sourceFiles(join(process.cwd(), 'src')).map((f) => readFileSync(f, 'utf8'));
+    expect(stageClassNames(texts)).toEqual(Object.keys(FACTORIES).sort());
+  });
+
+  it('the scan finds indirect and aliased subclasses in a text fixture', () => {
+    const fixture = [
+      'class A extends ThreeStage {}',
+      'class B extends A {}',
+      'class C extends B {}',
+      "import { ThreeStage as TS } from './ThreeStage';\nclass D extends TS {}",
+      'class Unrelated extends Other {}',
+    ];
+    expect(stageClassNames(fixture)).toEqual(['A', 'B', 'C', 'D']);
   });
 
   it('fails a stub stage that leaks a MeshBasicMaterial', () => {
