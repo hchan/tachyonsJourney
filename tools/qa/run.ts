@@ -30,6 +30,7 @@ import { contextLoss } from './suites/context-loss.ts';
 import { matrix } from './suites/matrix.ts';
 import { perf } from './suites/perf.ts';
 import { playthrough } from './suites/playthrough.ts';
+import { smoke } from './suites/smoke.ts';
 import { textmax } from './suites/textmax.ts';
 import { visual } from './suites/visual.ts';
 
@@ -73,54 +74,6 @@ export function pageUrlFor(port: number, base = '/'): string {
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
-
-/** smoke: load Title; no pageerror, console.error, off-origin request or 404. */
-const smoke: Suite = async (cdp, url, out) => {
-  const origin = new URL(url).origin;
-  const problems: string[] = [];
-  cdp.on('Runtime.exceptionThrown', (p) => {
-    const d = p['exceptionDetails'] as { text?: string; exception?: { description?: string } };
-    problems.push(`pageerror: ${d.exception?.description ?? d.text ?? '?'}`);
-  });
-  cdp.on('Runtime.consoleAPICalled', (p) => {
-    if (p['type'] !== 'error') return;
-    const args = (p['args'] as { value?: unknown; description?: string }[]) ?? [];
-    problems.push(`console.error: ${args.map((a) => a.value ?? a.description).join(' ')}`);
-  });
-  cdp.on('Network.requestWillBeSent', (p) => {
-    const u = (p['request'] as { url: string }).url;
-    if (
-      !u.startsWith(origin) &&
-      !u.startsWith('data:') &&
-      !u.startsWith('blob:') &&
-      u !== 'about:blank'
-    )
-      problems.push(`off-origin request: ${u}`);
-  });
-  cdp.on('Network.responseReceived', (p) => {
-    const r = p['response'] as { url: string; status: number };
-    if (r.status >= 400) problems.push(`HTTP ${r.status}: ${r.url}`);
-  });
-  await cdp.send('Runtime.enable');
-  await cdp.send('Network.enable');
-  await cdp.send('Page.enable');
-  await cdp.send('Page.navigate', { url });
-  await sleep(4000);
-  if (new URL(url).pathname !== '/') {
-    // A non-root base (--base): the static pages must be served under it too.
-    const r = await fetch(new URL('privacy.html', url));
-    if (r.status !== 200)
-      problems.push(`--base: HTTP ${r.status}: ${new URL('privacy.html', url).href}`);
-  }
-  const title = (await cdp.send('Runtime.evaluate', {
-    expression: 'document.title',
-    returnByValue: true,
-  })) as { result: { value: string } };
-  const shot = (await cdp.send('Page.captureScreenshot', { format: 'png' })) as { data: string };
-  writeFileSync(join(out, 'smoke-title.png'), Buffer.from(shot.data, 'base64'));
-  if (!title.result.value) problems.push('page has no title');
-  return problems;
-};
 
 const SUITES: Record<string, Suite> = {
   smoke,
