@@ -270,15 +270,20 @@ async function main(): Promise<number> {
         env: buildEnv(process.env, { e2e: false, base }),
       },
     );
+    let viteError: Error | null = null;
+    vite.on('error', (e) => {
+      viteError = e;
+    });
     const pageUrl = pageUrlFor(vitePort, base);
     let up = false;
-    for (let i = 0; i < 100 && !up; i++) {
+    for (let i = 0; i < 100 && !up && !viteError; i++) {
       try {
         up = (await fetch(pageUrl)).ok;
       } catch {
         await sleep(200);
       }
     }
+    if (viteError) throw new Error(`vite preview could not start: ${(viteError as Error).message}`);
     if (!up) throw new Error('vite preview did not start');
     const chrome = await launchChrome({
       chromePath: resolveChromePath(flag('--chrome')),

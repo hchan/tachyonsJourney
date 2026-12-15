@@ -1007,3 +1007,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - RatioMixerGame complete shutdown test and restart-twice (T-1313)
 - allGames contract: equal live counts over three starts (T-1314)
 - Every mini-game is now tested for leaving no listeners, timers, tweens or DOM when closed in the middle of play. (T-1315)
+- QA Chrome launcher handles a failed start and a crash (T-1316)

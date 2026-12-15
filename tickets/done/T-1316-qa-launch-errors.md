@@ -3,7 +3,7 @@ id: T-1316
 title: QA Chrome launcher handles a failed start and a crash
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
