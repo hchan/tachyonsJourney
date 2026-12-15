@@ -4,7 +4,7 @@ title: Move remaining reducedMotion key copies onto the shared constant
 kind: task
 chapter: none
 parent: T-1089
-status: ready
+status: done
 priority: low
 size: M
 model: sonnet

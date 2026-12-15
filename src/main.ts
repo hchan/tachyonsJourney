@@ -14,6 +14,7 @@ import { LAZY_SCENE_LOADERS, lazySceneRunner, prefetchAfterTitle } from './game/
 import { PHASE1_SCENES } from './game/scenes/registry';
 import { parseMiniGameJump } from './game/devJump';
 import { CHAPTERS } from './story/chapters/index';
+import { REDUCED_MOTION_REGISTRY_KEY } from './game/reducedMotionRead';
 
 const guard = createBootGuard({
   doc: document,
@@ -84,7 +85,7 @@ const winMoment = createWinMoment({
   doc: document,
   parent: uiRootFor(game).el,
   events: game.events,
-  reducedMotion: () => game.registry.get('reducedMotion') === true,
+  reducedMotion: () => game.registry.get(REDUCED_MOTION_REGISTRY_KEY) === true,
 });
 game.events.once(Phaser.Core.Events.DESTROY, () => {
   guard.destroy();

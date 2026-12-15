@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { ensureParticleTexture } from '../ui/particleTexture';
+import { REDUCED_MOTION_REGISTRY_KEY } from '../reducedMotionRead';
 
 /** Sparks in the normal burst; the ticket caps it at 14. */
 export const SPARKLE_COUNT = 12;
@@ -8,7 +9,7 @@ export const SPARKLE_MS = 900;
 const SPREAD = 120;
 const DEPTH = 10;
 /** Registry change event for the shared 'reducedMotion' key (MiniGameScene's constant would pull Phaser into node tests; Hydrogen does the same). */
-const CHANGE_EVENT = 'changedata-reducedMotion';
+const CHANGE_EVENT = `changedata-${REDUCED_MOTION_REGISTRY_KEY}`;
 
 export interface WinSparkle {
   /** Remove the sparks and their tweens now. Safe to call twice. */
