@@ -810,3 +810,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The held-key contract test now checks every key listed in the keyboard doc's mini-games table, starting with Escape. (T-1112)
 - Added a test that pins the sound-cue event names, the Big Bang cue group and the outcome cue recipes. (T-1113)
 - Test: save migrate edge cases (T-1114)
+- Test: fact book edge cases (T-1115)

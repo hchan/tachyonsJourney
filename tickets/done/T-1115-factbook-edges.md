@@ -3,7 +3,7 @@ id: T-1115
 title: Test: fact book edge cases
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
