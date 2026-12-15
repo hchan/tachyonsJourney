@@ -912,3 +912,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The no-network scan now also flags WebRTC, WebTransport, service worker registration, importScripts and window.open. (T-1219)
 - The setpiece reduced-motion test now catches motion started in update(), onUpdate, onComplete, delayed calls and camera property writes. (T-1220)
 - The photosensitivity and no-canvas-text guards now catch more cases (split calls, short and 8-digit hex reds, hsl reds, fast timer flicker) with fewer false alarms. (T-1221)
+- The no-network CI scan now ignores comment text and also catches wss:// and //host URLs, open() on the global object, and dist .mjs files. (T-1222)

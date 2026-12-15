@@ -3,7 +3,7 @@ id: T-1222
 title: no-network: skip comments, add wss and protocol-relative URLs
 kind: ci
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
