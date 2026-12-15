@@ -3,7 +3,7 @@ id: T-1129
 title: ConfirmDialog: ignore held Enter/Space and guard focus restore
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

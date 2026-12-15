@@ -12,6 +12,7 @@ class FakeEl {
   listeners = new Map<string, Set<Fn>>();
   type = '';
   hidden = false;
+  isConnected = true;
   own = '';
   constructor(
     public tag: string,
@@ -149,5 +150,35 @@ describe('openConfirm', () => {
     expect(doc.count()).toBe(0);
     expect(yes.count()).toBe(0);
     expect(no.count()).toBe(0);
+  });
+
+  it('prevents default on repeat Enter and Space keydown', () => {
+    const { doc, onNo } = setup();
+    for (const key of ['Enter', ' ']) {
+      const preventDefault = vi.fn();
+      doc.dispatch('keydown', { key, repeat: true, preventDefault });
+      expect(preventDefault).toHaveBeenCalledTimes(1);
+    }
+    const first = vi.fn();
+    doc.dispatch('keydown', { key: 'Enter', repeat: false, preventDefault: first });
+    expect(first).not.toHaveBeenCalled();
+    expect(onNo).not.toHaveBeenCalled();
+  });
+
+  it('gives a detached opener no focus call', () => {
+    const { opener, h } = setup();
+    const focus = vi.spyOn(opener, 'focus');
+    opener.isConnected = false;
+    h.close();
+    expect(focus).not.toHaveBeenCalled();
+  });
+
+  it('does not steal focus the user moved elsewhere', () => {
+    const { doc, opener, h } = setup();
+    const other = doc.createElement('input');
+    other.focus();
+    h.close();
+    expect(doc.activeElement).toBe(other);
+    expect(doc.activeElement).not.toBe(opener);
   });
 });

@@ -824,3 +824,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ResultScene: held Enter on the focused Next button, focus restore, comment order (T-1126)
 - ChapterOpeningCard: restore focus only when focus is still ours (T-1127)
 - PreloadScene: run token so a stale font promise cannot start the next scene (T-1128)
+- ConfirmDialog: ignore held Enter/Space and guard focus restore (T-1129)
