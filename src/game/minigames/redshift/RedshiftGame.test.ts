@@ -126,6 +126,22 @@ describe('RedshiftGame', () => {
     expect(h!.panelButton('Try again')?.hidden).toBe(false);
   });
 
+  it('Enter on a button that is not a card or control (Hint, Close) does not check', () => {
+    h = createSceneHarness(RedshiftGame, { init: mk(), browserButtons: true });
+    h.create();
+    const other = all().find((n) => n.tag === 'button' && !cards().includes(n));
+    expect(other).toBeDefined();
+    priv().input.keyboard.emit('keydown-ENTER', { target: other });
+    expect(h.cues.filter((c) => c === 'fail')).toHaveLength(0);
+    expect(all().find((n) => n.attrs['data-redshift-status'] !== undefined)?.textContent).not.toMatch(
+      /^Not yet/,
+    );
+    emit('keydown-ENTER'); // a plain Enter still checks
+    expect(all().find((n) => n.attrs['data-redshift-status'] !== undefined)?.textContent).toMatch(
+      /^Not yet/,
+    );
+  });
+
   it('after Retry the free try is back', () => {
     start();
     emit('keydown-ENTER');
