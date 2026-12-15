@@ -3,7 +3,7 @@ id: T-1291
 title: Story id rules
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
