@@ -3,7 +3,7 @@ id: T-1289
 title: WinMoment follows a reduced-motion change between wins
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
