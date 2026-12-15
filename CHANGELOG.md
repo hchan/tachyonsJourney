@@ -917,3 +917,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added edge-case tests for save progress detection and bonus-game listing. (T-1224)
 - Added invariant tests proving story progression never moves a player backwards. (T-1225)
 - A save naming a chapter that no longer exists now resumes at the first unfinished chapter instead of restarting at chapter 1. (T-1226)
+- The setpiece reduced-motion test now records Graphics redraws, so WormholeScene is checked for real and its allowlist entry is gone. (T-1228)

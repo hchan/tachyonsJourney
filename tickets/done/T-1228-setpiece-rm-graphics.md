@@ -3,7 +3,7 @@ id: T-1228
 title: Setpiece reduced-motion test: record Graphics draws so WormholeScene is covered
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
