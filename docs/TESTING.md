@@ -30,7 +30,9 @@ shutdown, and a final shutdown. After that it asserts no key, pointer, window, s
 leftovers. `reinit()` on the scene harness (`testing/sceneHarness.ts`) runs `init` again without
 shutdown or `create`. Two deliberately leaky stub scenes prove the check fails.
 
-More guard tests sit beside it. Each runs over every scene in `MINIGAME_SCENES` unless it says otherwise, and the first three also run their checker on deliberately broken stub scenes so a check that stops catching anything goes red.
+More guard tests sit beside it. Each runs over every scene in `MINIGAME_SCENES` unless it
+says otherwise, and the first three also run their checker on deliberately broken stub scenes
+so a check that stops catching anything goes red.
 
 - `src/game/minigames/hintButton.contract.test.ts` (T-1146, T-1151) drives the Hint button by keyboard only, with and without reduced motion. The button is present, visible and named before any miss. Enter shows the hint and reports nothing. Enter again, or Enter on Close, hides the hint and puts focus back on Hint. `failedAttempts` stays 0. Stubs: a scene with no Hint button, and a Close that does not refocus Hint.
 - `src/game/minigames/skipKeyboard.contract.test.ts` (T-1147, T-1151) misses twice, then presses Enter on the focused Skip with 5 auto-repeats. Exactly one `skipped` result (with `failedAttempts` 2) and one Skip click must result; a single Enter must do the same. Stubs: a scene that never offers Skip, a Skip that does not swallow repeats, and a Skip that reports a result on every click.
