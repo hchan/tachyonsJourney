@@ -1,8 +1,9 @@
 /** Calm, dismissible DOM notice for a save that could not be written. Never blocks play, no motion, no network. */
 import type { StorageLike } from '../../core/save';
 
-/** Draft wording, the owner's to change. */
-export const SAVE_WARNING_TEXT = "Progress can't be saved on this device. You can keep playing.";
+/** Owner-delegated wording (2026-12-15, T-1284). */
+export const SAVE_WARNING_BUTTON = 'Got it';
+export const SAVE_WARNING_TEXT = "Heads up! Your progress can't be saved on this device. You can keep playing.";
 
 /** Fixed pixels, so the target does not depend on the root font size. */
 const HIT = '44px';
@@ -33,7 +34,7 @@ export function showSaveWarning(doc: Document, host: HTMLElement): SaveWarningHa
 
   const button = doc.createElement('button');
   button.type = 'button';
-  button.textContent = 'Dismiss';
+  button.textContent = SAVE_WARNING_BUTTON;
   button.style.minHeight = HIT;
   button.style.minWidth = HIT;
   button.style.marginLeft = '0.75rem';

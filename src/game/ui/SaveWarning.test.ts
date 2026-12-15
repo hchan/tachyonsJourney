@@ -56,6 +56,15 @@ describe('save warning', () => {
     expect(root.all().some((e) => e.textContent === SAVE_WARNING_TEXT)).toBe(true);
   });
 
+  it('uses the friendly wording and a "Got it" button whose name is its visible text', () => {
+    const host = new El('div');
+    const root = showSaveWarning(doc, host as unknown as HTMLElement).root as unknown as El;
+    expect(SAVE_WARNING_TEXT).toBe("Heads up! Your progress can't be saved on this device. You can keep playing.");
+    const button = root.all().find((e) => e.tag === 'button')!;
+    expect(button.textContent).toBe('Got it');
+    expect(button.attrs['aria-label']).toBeUndefined();
+  });
+
   it('shows nothing after a successful write', () => {
     const { host, store } = setup(false);
     store.setItem('a', 'b');
