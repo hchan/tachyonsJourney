@@ -87,4 +87,18 @@ describe('colourpick rules', () => {
     const hex = wavelengthToHex(530);
     expect((hex >> 8) & 255).toBeGreaterThan(200);
   });
+
+  it('wavelengthToHex is black outside 380-780 nm and coloured on the edges', () => {
+    expect(wavelengthToHex(300)).toBe(0);
+    expect(wavelengthToHex(379.9)).toBe(0);
+    expect(wavelengthToHex(380)).not.toBe(0);
+    expect(wavelengthToHex(780)).toBe(0xff0000);
+    expect(wavelengthToHex(780.1)).toBe(0);
+    expect(wavelengthToHex(900)).toBe(0);
+    expect(wavelengthToHex(440)).toBe(0x0000ff);
+    expect(wavelengthToHex(490)).toBe(0x00ffff);
+    expect(wavelengthToHex(510)).toBe(0x00ff00);
+    expect(wavelengthToHex(580)).toBe(0xffff00);
+    expect(wavelengthToHex(645)).toBe(0xff0000);
+  });
 });
