@@ -3,7 +3,7 @@ id: T-1300
 title: wavelengthToHex returns black below 380 nm
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

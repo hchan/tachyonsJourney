@@ -47,10 +47,11 @@ export function roundGap(round: number, difficulty: Difficulty = 'normal'): numb
 
 /** Approximate visible wavelength (380-780 nm) to an sRGB hex colour. */
 export function wavelengthToHex(nm: number): number {
+  if (!(nm >= 380 && nm <= 780)) return 0;
   let r = 0;
   let g = 0;
   let b = 0;
-  if (nm >= 380 && nm < 440) {
+  if (nm < 440) {
     r = -(nm - 440) / 60;
     b = 1;
   } else if (nm < 490) {
