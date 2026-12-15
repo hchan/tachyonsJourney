@@ -1,12 +1,13 @@
 /** Calm, dismissible DOM notice for a save that could not be written. Never blocks play, no motion, no network. */
 import type { StorageLike } from '../../core/save';
+import { HIT_CSS } from '../../core/uiScale';
 
 /** Owner-delegated wording (2026-12-15, T-1284). */
 export const SAVE_WARNING_BUTTON = 'Got it';
 export const SAVE_WARNING_TEXT = "Heads up! Your progress can't be saved on this device. You can keep playing.";
 
-/** Fixed pixels, so the target does not depend on the root font size. */
-const HIT = '44px';
+/** At least 44 CSS px, grows with --ui-scale. */
+const HIT = HIT_CSS;
 
 export interface SaveWarningHandle {
   root: HTMLElement;

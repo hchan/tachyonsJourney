@@ -1,4 +1,5 @@
 /** Calm DOM message for a boot failure or crash. No red, no motion, no network. */
+import { HIT_CSS } from '../../core/uiScale';
 
 export interface FatalOptions {
   /** Reloads the page. Injected so tests do not navigate. */
@@ -12,7 +13,7 @@ export interface FatalHandle {
 }
 
 type Focusable = HTMLElement & { focus(): void };
-const HIT = '2.75rem';
+const HIT = HIT_CSS;
 /** If the reload has not replaced the page by then, Try again works again. */
 const REARM_MS = 3000;
 const shown = new WeakMap<object, FatalHandle>();

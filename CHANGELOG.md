@@ -1037,3 +1037,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Every mini-game is now tested to still take input and offer Skip on a second miss after Try again. (T-1344)
 - Every mini-game is now tested so that returning to a hidden tab never counts as a miss. (T-1345)
 - Dragging a slider in the Title screen Settings now saves once on release instead of on every move. (T-1346)
+- The save warning and the fatal error message buttons now use the shared touch-target size, which grows with the UI scale. (T-1347)

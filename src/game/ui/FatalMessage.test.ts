@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { HIT_CSS } from '../../core/uiScale';
 import { showFatalMessage } from './FatalMessage';
 
 type Fn = (e: unknown) => void;
@@ -71,6 +72,12 @@ describe('showFatalMessage', () => {
     expect(doc.activeElement).toBe(btn);
     expect(root.all().some((e) => /another browser/.test(e.textContent))).toBe(true);
     expect(host.kids).toContain(root);
+  });
+
+  it('uses the shared HIT_CSS target size', () => {
+    const { call } = setup();
+    const root = call().root as unknown as FakeEl;
+    expect(root.all().find((e) => e.tag === 'button')?.style.minHeight).toBe(HIT_CSS);
   });
 
   it('reloads when the button is pressed', () => {

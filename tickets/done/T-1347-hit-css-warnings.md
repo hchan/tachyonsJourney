@@ -3,7 +3,7 @@ id: T-1347
 title: SaveWarning and FatalMessage use the shared HIT_CSS target size
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
