@@ -4,7 +4,7 @@ title: Update docs/OPTIMISTIC-CI.md risky-file list after T-1041
 kind: docs
 chapter: none
 parent: T-1041
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
