@@ -783,3 +783,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The story backdrop stars stop twinkling at once when reduced motion is switched on during a beat. (T-1083)
 - Added a developer test that checks the process docs' script tables, flags and merge.ts exit codes against the tools. (T-1082)
 - The title, wormhole, Big Bang and ending scenes now share one reduced-motion read, with unchanged behaviour. (T-1084)
+- The docs index now says the remote gate runner exists and only the git-dependent tests are still planned. (T-1086)

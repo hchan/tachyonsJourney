@@ -4,7 +4,7 @@ title: docs/README.md: update the remote-gate row (runner exists)
 kind: docs
 chapter: none
 parent: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
