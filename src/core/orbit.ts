@@ -10,6 +10,8 @@ export const ORBIT_PERIOD_MS = 1000;
 
 /** Offset from the ellipse centre (screen y down), after the legacy formula. */
 export function orbitOffset(tMs: number, tilt: number, width = REF_WIDTH): Point {
+  if (!Number.isFinite(tMs)) tMs = 0;
+  if (!Number.isFinite(tilt)) tilt = 0;
   const k = width / REF_WIDTH;
   const xR = RX * k;
   const yR = RY * k;

@@ -50,7 +50,7 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 
 /** Speed as a fraction of base for a given offset. Never below MIN_SPEED_FRACTION. */
 export function speedFraction(offset: number, difficulty: StringDifficulty = 'normal'): number {
-  return 1 - STRING_TUNING[difficulty].maxSlowdown * clamp(Math.abs(offset), 0, 1);
+  return 1 - STRING_TUNING[difficulty].maxSlowdown * (Number.isNaN(offset) ? 0 : clamp(Math.abs(offset), 0, 1));
 }
 
 /**
@@ -88,7 +88,7 @@ export function isStringEnd(state: StringState): boolean {
 /** Bead progress values, evenly spaced from 0 to 1 inclusive. */
 export function beadPositions(count: number): number[] {
   const n = Math.floor(count);
-  if (n <= 0) return [];
+  if (!Number.isFinite(n) || n <= 0) return [];
   if (n === 1) return [0.5];
   return Array.from({ length: n }, (_, i) => i / (n - 1));
 }
