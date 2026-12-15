@@ -48,6 +48,10 @@ function lines(file: string): { n: number; text: string }[] {
   return out;
 }
 
+/** Concrete `tickets/T-new-<slug>` paths in text; `<slug>` and `*` forms are not matched. */
+const findStalePlaceholders = (text: string): string[] =>
+  [...text.matchAll(/tickets\/T-new-[a-z0-9][a-z0-9-]*/g)].map((m) => m[0]);
+
 const linkRe = /\[[^\]]*\]\(([^)\s]+)\)/g;
 const tickRe = /`([^`\n]+)`/g;
 
@@ -150,6 +154,31 @@ describe('docs honesty', () => {
             /\b[\w.-]+@[\w-]+(\.[a-z][\w-]*)+\b/.exec(text) ??
             /\b[a-z_][\w-]*@[a-z][\w-]*\b/.exec(text.replaceAll('user@address', ''));
           if (hit) bad.push({ file: rel(file), line: i + 1, text: hit[0] });
+        });
+    }
+    assert.deepEqual(bad, []);
+  });
+
+  it('flags a concrete tickets/T-new-<slug> placeholder in a fixture', () => {
+    const fixture = [
+      'See `tickets/T-new-foo-bar.md` for the follow-up.',
+      'Generic: `tickets/T-new-<slug>.md` and `tickets/T-new-*`.',
+    ].join('\n');
+    assert.deepEqual(findStalePlaceholders(fixture), ['tickets/T-new-foo-bar']);
+    assert.deepEqual(findStalePlaceholders('no mention'), []);
+  });
+
+  it('docs, README and CLAUDE.md cite no concrete tickets/T-new-<slug> placeholder', () => {
+    // Landing renumbers T-new-* files but never rewrites docs; the generic forms
+    // (`T-new-<slug>`, `T-new-*`) describe the convention and are allowed.
+    const bad: Hit[] = [];
+    for (const file of [...docs, join(repo, 'README.md'), join(repo, 'CLAUDE.md')]) {
+      readFileSync(file, 'utf8')
+        .split('\n')
+        .forEach((text, i) => {
+          for (const hit of findStalePlaceholders(text)) {
+            bad.push({ file: rel(file), line: i + 1, text: hit });
+          }
         });
     }
     assert.deepEqual(bad, []);
