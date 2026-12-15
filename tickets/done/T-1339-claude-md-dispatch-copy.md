@@ -3,7 +3,7 @@ id: T-1339
 title: CLAUDE.md says ci:dispatch makes a node_modules copy
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

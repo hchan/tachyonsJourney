@@ -1030,3 +1030,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - QA runner stop paths (exit handler, finally, failed build) no longer throw over the real result, and a second vite error event cannot crash it. (T-1336)
 - Landing tests now prove last-green and frozen stay untouched on a link stop, skip the chmod test as root, and the ending scene test is prettier-formatted. (T-1337)
 - OPTIMISTIC-CI.md now says the node_modules link check runs once ci:land holds the lock, and its script table rows are narrower. (T-1338)
+- CLAUDE.md now says ci:dispatch gives each builder worktree a node_modules copy (clone), not a link. (T-1339)
