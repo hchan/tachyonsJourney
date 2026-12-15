@@ -355,6 +355,9 @@ describe('PreloadScene restarted twice', () => {
     for (let i = 0; i < 2; i++) {
       run.preload();
       run.create();
+      expect(load.count('progress')).toBe(1);
+      expect(load.count('loaderror')).toBe(1);
+      expect(events.count('shutdown')).toBeGreaterThan(0);
       events.emit('shutdown');
       expect(load.count('progress')).toBe(0);
       expect(load.count('loaderror')).toBe(0);
