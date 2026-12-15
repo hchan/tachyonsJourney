@@ -58,6 +58,7 @@ export class PreloadScene extends Phaser.Scene {
   preload(): void {
     // A re-run must never stack a second progressbar.
     this.progressEl?.remove();
+    this.bar?.destroy();
     const x = (DESIGN_WIDTH - BAR_WIDTH) / 2;
     const y = (DESIGN_HEIGHT - BAR_HEIGHT) / 2;
     const bar = this.add.graphics();
@@ -89,8 +90,8 @@ export class PreloadScene extends Phaser.Scene {
     this.load.on(Phaser.Loader.Events.PROGRESS, onProgress);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.load.off(Phaser.Loader.Events.PROGRESS, onProgress);
-      this.bar?.destroy();
-      this.bar = undefined;
+      bar.destroy();
+      if (this.bar === bar) this.bar = undefined;
       label.remove();
       this.progressEl = undefined;
     });

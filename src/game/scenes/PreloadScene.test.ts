@@ -207,3 +207,53 @@ describe('PreloadScene shutdown', () => {
     expect(bars()).toBe(before);
   });
 });
+
+describe('PreloadScene teardown after a double create', () => {
+  it('leaves no listeners, progressbars or live bars after one shutdown', async () => {
+    const { PreloadScene } = await import('./PreloadScene');
+    const emitter = () => {
+      const l = new Map<string, Set<(...a: never[]) => void>>();
+      return {
+        on: (e: string, f: (...a: never[]) => void) => void (l.get(e) ?? l.set(e, new Set()).get(e))?.add(f),
+        once(e: string, f: (...a: never[]) => void) {
+          const g = (): void => {
+            l.get(e)?.delete(g);
+            (f as () => void)();
+          };
+          this.on(e, g);
+        },
+        off: (e: string, f: (...a: never[]) => void) => void l.get(e)?.delete(f),
+        emit: (e: string) => [...(l.get(e) ?? [])].forEach((f) => (f as () => void)()),
+        count: (e: string) => l.get(e)?.size ?? 0,
+      };
+    };
+    const load = { ...emitter(), setPath: vi.fn(), image: vi.fn(), spritesheet: vi.fn(), audio: vi.fn() };
+    const events = emitter();
+    const bars: { destroyed: boolean }[] = [];
+    const scene = new PreloadScene() as unknown as Record<string, unknown>;
+    scene.load = load;
+    scene.events = events;
+    scene.game = {};
+    scene.add = {
+      graphics: () => {
+        const b = {
+          destroyed: false,
+          lineStyle: () => ({ strokeRect: vi.fn() }),
+          destroy: () => void (b.destroyed = true),
+        };
+        bars.push(b);
+        return b;
+      },
+    };
+    const before = uiRoot.children.length;
+    const run = scene as unknown as { preload(): void };
+    run.preload();
+    run.preload();
+    events.emit('shutdown');
+    expect(load.count('progress')).toBe(0);
+    expect(load.count('loaderror')).toBe(0);
+    expect(events.count('shutdown')).toBe(0);
+    expect(uiRoot.children.length).toBe(before);
+    expect(bars.every((b) => b.destroyed)).toBe(true);
+  });
+});
