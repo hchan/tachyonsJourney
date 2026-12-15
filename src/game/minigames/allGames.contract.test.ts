@@ -11,7 +11,7 @@ const { LAZY_SCENE_LOADERS } = await import('../scenes/lazyScenes');
 
 /**
  * Cross-game contract (extends noGameOver.test.ts, which covers the flow and Director):
- * for every mapped scene, two misses show Skip, Skip reports `skipped`, and start, shutdown, start again and a second `init` without shutdown leave
+ * for every mapped scene, one miss shows the hint and Try again (which closes the panel and reports nothing), two misses show Skip, Skip reports `skipped`, and start, shutdown, start again and a second `init` without shutdown leave
  * no key, pointer, window, scene-event or DOM leftovers.
  */
 
@@ -38,6 +38,13 @@ function initFor(id: string, reducedMotion: boolean): MiniGameInit {
   } as MiniGameInit;
 }
 
+/** True when a visible node of the snapshot carries the shared hint text. */
+function hintShown(snapshot: string): boolean {
+  return snapshot
+    .split('\n')
+    .some((l) => l.endsWith('|Shared hint') && l.split('|')[1] !== 'hidden');
+}
+
 /** Returns every contract violation found (empty = the scene keeps the contract). */
 function violations(Scene: SceneClass, id: string, reducedMotion: boolean): string[] {
   const bad: string[] = [];
@@ -48,6 +55,11 @@ function violations(Scene: SceneClass, id: string, reducedMotion: boolean): stri
     driven.missed();
     if (h.panelButton('Skip for now')?.hidden !== true) bad.push('skip shown after one miss');
     if (h.panelButton('Try again')?.hidden !== false) bad.push('no retry after one miss');
+    if (!hintShown(h.domSnapshot())) bad.push('no hint after one miss');
+    // Try again closes the panel and reports nothing; the miss still counts toward Skip.
+    h.click(h.panelButton('Try again'));
+    if (h.panelButton('Try again')?.hidden === false) bad.push('Try again did not close the panel');
+    if (h.results.length !== 0) bad.push('Try again reported a result');
     driven.missed();
     const skip = h.panelButton('Skip for now');
     if (skip === undefined || skip.hidden) bad.push('no skip after two misses');
@@ -83,6 +95,21 @@ class BrokenStub extends MiniGameScene {
     document.body.append(document.createElement('div'));
   }
   protected resetAttempt(): void {}
+}
+
+/** Deliberately broken: a miss counts, but the hint node is hidden. */
+class NoHintStub extends MiniGameScene {
+  protected build(): void {}
+  protected resetAttempt(): void {}
+  protected override missed(): void {
+    super.missed();
+    const body = (
+      globalThis as unknown as {
+        document: { body: { all(): { hidden: boolean; textContent: string }[] } };
+      }
+    ).document.body;
+    for (const n of body.all()) if (n.textContent === 'Shared hint') n.hidden = true;
+  }
 }
 
 /** Deliberately broken in init: every init adds a window listener that shutdown never removes. */
@@ -131,6 +158,11 @@ describe('every mini-game keeps the shared contract', () => {
   it('the checker catches a scene that leaks from init on restart', () => {
     const bad = violations(InitLeakStub as unknown as SceneClass, 'stub.init', false);
     expect(bad).toContain('window listeners left');
+  });
+
+  it('the checker catches a scene whose hint is hidden after a miss', () => {
+    const bad = violations(NoHintStub as unknown as SceneClass, 'stub.hint', false);
+    expect(bad).toContain('no hint after one miss');
   });
 
   const entries = Object.entries(MINIGAME_SCENES);
