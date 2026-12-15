@@ -260,10 +260,12 @@ describe('EndingScene restart on a real ThreeHost', () => {
     frame();
     expect(memory.geometries).toBeGreaterThan(baseline.geometries);
     expect(memory.textures).toBeGreaterThan(baseline.textures);
+    expect(renderer.materials).toBeGreaterThan(0);
 
     events.emit('shutdown');
     expect(host.activeStage).toBeNull();
     expect(memory).toEqual(baseline);
+    expect(renderer.materials).toBe(0);
   });
 
   it('never mounts a stale run whose host promise resolves after the second create', async () => {

@@ -143,6 +143,7 @@ describe('EndingScene GPU memory', () => {
       gameEvents.emit(GameEvent.PostStep, 0, 100);
       expect(memory.geometries).toBeGreaterThan(baseline.geometries);
       expect(memory.textures).toBeGreaterThan(baseline.textures);
+      expect(renderer.materials, ending).toBeGreaterThan(0);
       events.emit('shutdown');
       expect(memory).toEqual(baseline);
       expect(renderer.materials, ending).toBe(0);
