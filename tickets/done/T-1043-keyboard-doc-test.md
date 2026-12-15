@@ -4,7 +4,7 @@ title: Check KEYBOARD.md covers every mini-game id
 kind: test
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
