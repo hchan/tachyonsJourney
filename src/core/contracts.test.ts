@@ -38,6 +38,13 @@ describe('contracts', () => {
     expect(skipOffered(2)).toBe(true);
   });
 
+  it('a broken attempt count fails safe and offers the skip', () => {
+    expect(skipOffered(Number.NaN)).toBe(true);
+    expect(skipOffered(Number.POSITIVE_INFINITY)).toBe(true);
+    expect(skipOffered(-1)).toBe(true);
+    expect(skipOffered(1.5)).toBe(true);
+  });
+
   it('miniGameInit passes chapter, spec, seed and reduced motion', () => {
     const chapter = CHAPTERS[1]!;
     const init = miniGameInit(chapter, { ...DEFAULT_SETTINGS, reducedMotion: true }, 42);

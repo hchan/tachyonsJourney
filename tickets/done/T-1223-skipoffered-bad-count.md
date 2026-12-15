@@ -3,7 +3,7 @@ id: T-1223
 title: skipOffered: a broken attempt count still offers the skip
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

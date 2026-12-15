@@ -38,9 +38,14 @@ export function newSave(settings: Settings = DEFAULT_SETTINGS): SaveState {
   };
 }
 
-/** True once a child has failed enough times to be offered a skip. */
+/**
+ * True once a child has failed enough times to be offered a skip.
+ * A broken count (NaN, infinite or negative) fails safe and offers the skip;
+ * a fractional count rounds up to the next whole attempt.
+ */
 export function skipOffered(failedAttempts: number): boolean {
-  return failedAttempts >= FAILS_BEFORE_SKIP;
+  if (!Number.isFinite(failedAttempts) || failedAttempts < 0) return true;
+  return Math.ceil(failedAttempts) >= FAILS_BEFORE_SKIP;
 }
 
 /** Every mini-game spec of a chapter: the main one first, then the extras. */
