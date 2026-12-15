@@ -3,7 +3,7 @@ id: T-1251
 title: Core and story purity guard
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
