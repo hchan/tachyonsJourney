@@ -3,7 +3,7 @@ id: T-1231
 title: Contract: a win after misses reports them and closes the panel
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

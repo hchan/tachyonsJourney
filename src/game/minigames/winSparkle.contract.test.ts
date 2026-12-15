@@ -252,3 +252,36 @@ describe('every mapped mini-game win shows the gentle sparkle', () => {
     }
   }
 });
+
+/**
+ * A win after a miss. `missed()` is called straight on the scene, so the free first miss inside a
+ * game (see freeFirstMiss.contract.test.ts) is not in the way: this is exactly one counted miss.
+ * The win must report failedAttempts 1 and close the panel (Try again, Skip, Hint all hidden).
+ */
+describe('a win after one miss reports it and closes the panel', () => {
+  for (const [key, id] of CASES) {
+    if (EXCEPTIONS.has(key)) continue;
+    it(`${id} (${key}) wins with failedAttempts 1 and no panel buttons`, async () => {
+      const load = LAZY_SCENE_LOADERS[key as keyof typeof LAZY_SCENE_LOADERS];
+      if (load === undefined) throw new Error(`no loader for ${key}`);
+      const Scene = (await load()) as unknown as SceneClass;
+      const h = createSceneHarness(Scene, {
+        init: initFor(id, false),
+        registry: { reducedMotion: false },
+      }) as H;
+      try {
+        h.create();
+        sc(h).missed();
+        expect(h.results).toEqual([]);
+        expect(h.panelButton('Try again')?.hidden, 'panel is up after the miss').toBe(false);
+        DRIVERS[key]!(h);
+        expect(h.results.map((r) => r.outcome)).toEqual(['won']);
+        expect(h.results[0]?.failedAttempts).toBe(1);
+        for (const label of ['Try again', 'Skip for now', 'Hint'])
+          expect(h.panelButton(label)?.hidden, `${label} hidden after the win`).toBe(true);
+      } finally {
+        h.restore();
+      }
+    });
+  }
+});
