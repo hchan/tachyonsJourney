@@ -114,6 +114,21 @@ describe('EpilogueCards', () => {
     expect(all).toContain(EPILOGUE_CARDS_TEXT.notFound);
   });
 
+  it('names the panel and labels each ending in a real list', () => {
+    const { root, cards } = setup(['big-rip']);
+    expect(root.attrs['aria-label']).toBe(EPILOGUE_CARDS_TEXT.heading);
+    const list = root.kids.find((k) => k.tag === 'ul') as FakeEl;
+    expect(list.attrs.role).toBe('list');
+    const items = list.kids;
+    expect(items).toHaveLength(cards.length);
+    cards.forEach((c, i) => {
+      const state = c.found ? 'found' : 'not found yet';
+      expect(items[i]?.attrs['aria-label']).toBe(
+        `${c.title}, ${tagLabel(c.tag).toLowerCase()}, ${state}`,
+      );
+    });
+  });
+
   it('leaves nothing after destroy', () => {
     const { host, panel, root } = setup();
     panel.destroy();
