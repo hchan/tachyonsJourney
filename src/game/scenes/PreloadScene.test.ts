@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({
   default: {
@@ -37,6 +37,10 @@ beforeEach(() => {
     createElement: (t: string) => new FakeEl(t),
     fonts: { add: vi.fn() },
   });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 const { queueManifest, trackMissingAssets, MISSING_ASSETS_KEY } = await import('./PreloadScene');
@@ -106,7 +110,6 @@ describe('trackMissingAssets', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(store.get(MISSING_ASSETS_KEY)).toEqual(['someKey']);
     expect(started).toHaveLength(1);
-    vi.unstubAllGlobals();
   });
 });
 
@@ -270,6 +273,7 @@ describe('PreloadScene run token', () => {
         load = () => new Promise<void>((r) => resolvers.push(r));
       },
     );
+    vi.stubGlobal('document', { createElement: (t: string) => new FakeEl(t), fonts: { add: vi.fn() } });
     const scene = new PreloadScene() as unknown as Record<string, unknown>;
     scene.events = {
       once: (e: string, fn: () => void) => void (e === 'shutdown' && shutdowns.push(fn)),
@@ -292,7 +296,6 @@ describe('PreloadScene run token', () => {
     t.create();
     await t.flush();
     expect(t.started).toHaveLength(1);
-    vi.unstubAllGlobals();
   });
 
   it('a shutdown with no restart starts nothing', async () => {
@@ -301,6 +304,5 @@ describe('PreloadScene run token', () => {
     t.shutdown();
     await t.flush();
     expect(t.started).toHaveLength(0);
-    vi.unstubAllGlobals();
   });
 });

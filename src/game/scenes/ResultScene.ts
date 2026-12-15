@@ -202,7 +202,8 @@ export class ResultScene extends Phaser.Scene {
     const prev = this.prevFocus;
     const active = typeof document === 'undefined' ? null : document.activeElement;
     const focusLost =
-      !!active && (active === document.body || (this.root?.contains?.(active) ?? false));
+      typeof document !== 'undefined' &&
+      (!active || active === document.body || (this.root?.contains?.(active) ?? false));
     this.view?.destroy();
     this.recap?.destroy();
     this.position?.remove();
