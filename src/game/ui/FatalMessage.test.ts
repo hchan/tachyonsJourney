@@ -88,7 +88,7 @@ describe('showFatalMessage', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it('ignores a repeat Enter or Space keydown', () => {
+  it('prevents default on a repeat Enter or Space keydown', () => {
     const { reload, call } = setup();
     const btn = (call().root as unknown as FakeEl).all().find((e) => e.tag === 'button');
     const pd = vi.fn();
@@ -96,6 +96,48 @@ describe('showFatalMessage', () => {
     btn?.fire('keydown', { key: ' ', repeat: true, preventDefault: pd });
     expect(reload).toHaveBeenCalledTimes(0);
     expect(pd).toHaveBeenCalledTimes(2);
+  });
+
+  it('lets Try again work again after a short wait if the reload did nothing', () => {
+    vi.useFakeTimers();
+    try {
+      const { reload, call } = setup();
+      const btn = (call().root as unknown as FakeEl).all().find((e) => e.tag === 'button');
+      btn?.click();
+      btn?.click();
+      expect(reload).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(5000);
+      btn?.click();
+      expect(reload).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lets Try again work again at once if reload throws', () => {
+    const { doc, host } = setup();
+    const reload = vi.fn(() => {
+      throw new Error('blocked');
+    });
+    const root = showFatalMessage(doc as unknown as Document, host as unknown as HTMLElement, { reload }).root as unknown as FakeEl;
+    const btn = root.all().find((e) => e.tag === 'button');
+    expect(() => btn?.click()).not.toThrow();
+    btn?.click();
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
+
+  it('dispose clears the pending timer', () => {
+    vi.useFakeTimers();
+    try {
+      const { call } = setup();
+      const h = call();
+      (h.root as unknown as FakeEl).all().find((e) => e.tag === 'button')?.click();
+      expect(vi.getTimerCount()).toBe(1);
+      h.dispose();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('is idempotent', () => {

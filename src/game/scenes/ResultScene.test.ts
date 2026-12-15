@@ -234,6 +234,30 @@ describe('ResultScene', () => {
     expect(prev.focus).toHaveBeenCalledOnce();
   });
 
+  it('restores focus when activeElement is null', () => {
+    shown.length = 0;
+    const { scene, shutdown } = makeScene();
+    const doc = (globalThis as Record<string, unknown>)['document'] as Record<string, unknown>;
+    const prev = { isConnected: true, focus: vi.fn() };
+    doc['activeElement'] = prev;
+    scene.create({ chapter, step: { kind: 'facts', factIds: ['a', 'b'] }, stepIndex: 0, onDone: vi.fn() });
+    doc['activeElement'] = null;
+    shutdown();
+    expect(prev.focus).toHaveBeenCalledOnce();
+  });
+
+  it('leaves focus alone when it is on an outside element', () => {
+    shown.length = 0;
+    const { scene, shutdown } = makeScene();
+    const doc = (globalThis as Record<string, unknown>)['document'] as Record<string, unknown>;
+    const prev = { isConnected: true, focus: vi.fn() };
+    doc['activeElement'] = prev;
+    scene.create({ chapter, step: { kind: 'facts', factIds: ['a', 'b'] }, stepIndex: 0, onDone: vi.fn() });
+    doc['activeElement'] = { outside: true };
+    shutdown();
+    expect(prev.focus).not.toHaveBeenCalled();
+  });
+
   it('points the button aria-describedby at the position line and follows Next', () => {
     shown.length = 0;
     const { scene, handlers, els, shutdown } = makeScene();

@@ -7,10 +7,14 @@ export interface FatalOptions {
 
 export interface FatalHandle {
   root: HTMLElement;
+  /** Clears the pending re-arm timer. */
+  dispose(): void;
 }
 
 type Focusable = HTMLElement & { focus(): void };
 const HIT = '2.75rem';
+/** If the reload has not replaced the page by then, Try again works again. */
+const REARM_MS = 3000;
 const shown = new WeakMap<object, FatalHandle>();
 
 /** Shows the message once per host. A second call returns the same handle and changes nothing,
@@ -41,6 +45,11 @@ export function showFatalMessage(doc: Document, host: HTMLElement, opts: FatalOp
   button.style.minHeight = HIT;
   button.style.minWidth = HIT;
   let fired = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const dispose = (): void => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+  };
   button.addEventListener('keydown', (e: KeyboardEvent) => {
     // A held Enter or Space repeats; swallow it so it cannot trigger a click.
     if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
@@ -48,7 +57,17 @@ export function showFatalMessage(doc: Document, host: HTMLElement, opts: FatalOp
   button.addEventListener('click', () => {
     if (fired) return;
     fired = true;
-    opts.reload();
+    try {
+      opts.reload();
+    } catch {
+      fired = false;
+      return;
+    }
+    dispose();
+    timer = setTimeout(() => {
+      fired = false;
+      timer = undefined;
+    }, REARM_MS);
   });
   root.appendChild(button);
 
@@ -58,7 +77,7 @@ export function showFatalMessage(doc: Document, host: HTMLElement, opts: FatalOp
 
   host.appendChild(root);
   (button as Focusable).focus();
-  const handle = { root };
+  const handle = { root, dispose };
   shown.set(host, handle);
   return handle;
 }

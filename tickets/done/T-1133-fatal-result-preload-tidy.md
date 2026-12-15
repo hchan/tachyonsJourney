@@ -3,7 +3,7 @@ id: T-1133
 title: FatalMessage dead button, ResultScene null focus, PreloadScene test stubs
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
