@@ -24,8 +24,10 @@ Exit 0 means every suite is green, 1 means a suite failed, 2 means a usage or se
 | play         | `corepack pnpm qa play --local`         | Playthrough: 20 Title enter/exit cycles (one WebGL context, flat memory), then the story flow                                       |
 | context-loss | `corepack pnpm qa context-loss --local` | WebGL context loss and restore; memory returns to baseline                                                                          |
 | matrix       | `corepack pnpm qa matrix --local`       | Two-canvas alignment, buffer size, overlays and 44 px buttons at 12 sizes (layout only, see [qa/resolutions.md](qa/resolutions.md)) |
+| perf         | `corepack pnpm qa perf --local`         | Frame time p50/p95, draw calls and memory at Title and each set piece; record only (see [PERFORMANCE.md](PERFORMANCE.md))          |
+| textmax      | `corepack pnpm qa textmax --local`      | At Text size 200 % each panel fits the viewport or scrolls to its buttons (see [UI-SCALE.md](UI-SCALE.md))                          |
 
-Several suites can run in one go: `corepack pnpm qa smoke visual --local`. The `play`, `context-loss` and `matrix` suites get a `VITE_E2E=1` build, which exposes the `window.__tjProbe` test hook.
+Several suites can run in one go: `corepack pnpm qa smoke visual --local`. The `play`, `context-loss`, `matrix` and `perf` suites get a `VITE_E2E=1` build, which exposes the `window.__tjProbe` test hook.
 
 ### Play suite flags
 
