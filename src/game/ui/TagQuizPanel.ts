@@ -2,6 +2,7 @@ import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { TAG_CHOICES, explainAnswer, type TagQuestion } from '../../core/tagQuiz';
 import type { FactTag } from '../../story/types';
 import { tagLabel } from './FactCardView';
+import { nextFocusIndex } from './focusCycle';
 
 /** Optional tag quiz. DOM only. No score, no timer, no fail state: each answer gets a kind note. */
 
@@ -174,10 +175,7 @@ export function openTagQuizPanel(
           ? [closeBtn]
           : [...choiceButtons.map((c) => c.b), ...(answered ? [next] : []), closeBtn]
       ) as Focusable[];
-      const at = order.indexOf(doc.activeElement as Focusable);
-      const step = e.shiftKey ? -1 : 1;
-      const nxt =
-        at === -1 ? (e.shiftKey ? order.length - 1 : 0) : (at + step + order.length) % order.length;
+      const nxt = nextFocusIndex(order, doc.activeElement as Focusable | null, e.shiftKey);
       order[nxt]?.focus();
     }
   });

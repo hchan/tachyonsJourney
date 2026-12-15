@@ -3,6 +3,7 @@ import type { FactBookChapter } from '../../core/factBook';
 import type { ChapterId } from '../../story/types';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { CHAPTERS } from '../../story/chapters';
+import { nextFocusIndex } from './focusCycle';
 
 /**
  * "Explore the universe" hub (T-0464). DOM text only and no motion at all, so reduced motion
@@ -281,13 +282,10 @@ export function openExplorePanel(
       e.stopPropagation();
       e.preventDefault();
       const order = [content, ...buttons] as Focusable[];
-      const at = order.indexOf(doc.activeElement as Focusable);
+      const active = doc.activeElement as Focusable | null;
+      // Focus outside the list enters at the first button, either direction.
       const next =
-        at === -1
-          ? 1
-          : e.shiftKey
-            ? (at + order.length - 1) % order.length
-            : (at + 1) % order.length;
+        order.indexOf(active as Focusable) === -1 ? 1 : nextFocusIndex(order, active, e.shiftKey);
       order[next]?.focus();
     }
   };

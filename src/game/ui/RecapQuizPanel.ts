@@ -6,6 +6,7 @@ import {
   type RecapQuestion,
 } from '../../core/recapQuiz';
 import type { FactBookChapter } from '../../core/factBook';
+import { nextFocusIndex } from './focusCycle';
 
 /** Optional recap quiz: which chapter was this fact from? DOM only. No score, no timer, no fail state: each answer gets a kind note. No motion. */
 
@@ -191,10 +192,7 @@ export function openRecapQuizPanel(
               closeBtn,
             ]
       ) as Focusable[];
-      const at = order.indexOf(doc.activeElement as Focusable);
-      const step = e.shiftKey ? -1 : 1;
-      const nxt =
-        at === -1 ? (e.shiftKey ? order.length - 1 : 0) : (at + step + order.length) % order.length;
+      const nxt = nextFocusIndex(order, doc.activeElement as Focusable | null, e.shiftKey);
       order[nxt]?.focus();
     }
   });

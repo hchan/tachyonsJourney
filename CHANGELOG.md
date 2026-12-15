@@ -769,3 +769,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - tickets:lint now flags a ticket whose depends: list lines parse to no ids, so it is not dispatched early. (T-1068)
 - Added a NaN and Infinity audit test for src/core number functions; 16 known holes are marked it.fails and filed as a follow-up. (T-1069)
 - Non-finite inputs (NaN, Infinity) no longer produce NaN positions, phases or wavelengths in the string glide, timing ring, orbit, dodge and redshift rules. (T-1070)
+- Four more dialogs now share one Tab-wrap helper, so keyboard focus stays trapped the same way in each. (T-1072)

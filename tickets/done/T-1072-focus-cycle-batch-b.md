@@ -4,7 +4,7 @@ title: Migrate Tab trap to focusCycle: ExplorePanel, FriendsPanel, RecapQuizPane
 kind: task
 chapter: none
 parent: T-1065
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

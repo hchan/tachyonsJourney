@@ -1,6 +1,7 @@
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import type { FriendMet } from '../../core/friends';
 import { speakerName } from './speakers';
+import { nextFocusIndex } from './focusCycle';
 
 /**
  * Friends you have met (T-0917). DOM only and no motion. One row per cast member from the
@@ -120,13 +121,10 @@ export function openFriendsPanel(
       e.stopPropagation();
       e.preventDefault();
       const order = [content, closeButton] as Focusable[];
-      const at = order.indexOf(doc.activeElement as Focusable);
+      const active = doc.activeElement as Focusable | null;
+      // Focus outside the list enters at the first button, either direction.
       const next =
-        at === -1
-          ? 1
-          : e.shiftKey
-            ? (at + order.length - 1) % order.length
-            : (at + 1) % order.length;
+        order.indexOf(active as Focusable) === -1 ? 1 : nextFocusIndex(order, active, e.shiftKey);
       order[next]?.focus();
     }
   }

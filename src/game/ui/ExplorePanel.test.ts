@@ -274,6 +274,15 @@ describe('openExplorePanel', () => {
     doc.dispatch('keydown', { key: 'Tab' });
     expect((doc.activeElement as FakeEl).attrs.tabindex).toBe('-1');
   });
+
+  it('Shift+Tab from the first element wraps to the close button', () => {
+    const { doc, byText } = setup();
+    const close = byText(EXPLORE_TEXT.close);
+    close.focus();
+    doc.dispatch('keydown', { key: 'Tab' });
+    doc.dispatch('keydown', { key: 'Tab', shiftKey: true });
+    expect(doc.activeElement).toBe(close);
+  });
 });
 
 describe('recap quiz button', () => {
