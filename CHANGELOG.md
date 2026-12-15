@@ -1041,3 +1041,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Every mini-game is now tested to be winnable with the keyboard alone, so a pointer-only game can no longer slip in. (T-1343)
 - Title screen tests now cover Continue with a real saved game and with storage that throws. (T-1348)
 - Planet and chapter 3D scenes keep spinning even if a bad time value arrives for one frame. (T-1349)
+- Added tests pinning ThreeHost memory and canvas visibility across WebGL context loss and restore. (T-1350)

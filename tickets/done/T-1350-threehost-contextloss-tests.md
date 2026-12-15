@@ -3,7 +3,7 @@ id: T-1350
 title: ThreeHost context-loss memory and canvas state tests
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
