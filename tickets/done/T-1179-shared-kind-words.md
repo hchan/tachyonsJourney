@@ -3,7 +3,7 @@ id: T-1179
 title: One shared shame-word pattern for all copy checks
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from './chapters';
+import { SHAMING_WORDS } from '../core/kindWords';
 import type { MiniGameSpec } from './types';
 
 const MAX_HINT_WORDS = 30;
-const SHAMING = /\b(fail(s|ed|ing|ure)?|lose|loses|losing|wrong|bad|game over)\b/i;
 
 /** Mini-games whose real copy breaks a rule. Each entry must still fail (see below). */
 const KNOWN_FAILURES: Readonly<Record<string, readonly string[]>> = {};
@@ -18,7 +18,7 @@ function copyProblems(spec: MiniGameSpec): string[] {
   if (hint === '') out.push('hint is empty');
   if (hint !== '' && hint === how) out.push('hint equals howToPlay');
   if (hint.split(/\s+/).filter(Boolean).length > MAX_HINT_WORDS) out.push('hint is too long');
-  if (SHAMING.test(hint)) out.push('hint has a shaming word');
+  if (SHAMING_WORDS.test(hint)) out.push('hint has a shaming word');
   return out;
 }
 
@@ -34,6 +34,9 @@ const spec = (hint: string, howToPlay = 'Tap the stars.'): MiniGameSpec =>
 describe('copyProblems fixtures', () => {
   it('flags a hint saying "You failed"', () => {
     expect(copyProblems(spec('You failed'))).toContain('hint has a shaming word');
+  });
+  it('flags a hint saying "You lost it"', () => {
+    expect(copyProblems(spec('You lost it'))).toContain('hint has a shaming word');
   });
   it('flags empty, repeated and long hints', () => {
     expect(copyProblems(spec(''))).toContain('hint is empty');
