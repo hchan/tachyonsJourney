@@ -72,6 +72,12 @@ export function factPositionText(n: number, m: number): string {
 }
 
 /** Shows a facts step's cards one at a time, then calls `data.onDone()` once. DOM text, static. */
+/** The bits of a Phaser keydown event the repeat guard reads. */
+interface KeyRepeatEvent {
+  repeat?: boolean;
+  originalEvent?: { repeat?: boolean };
+}
+
 export class ResultScene extends Phaser.Scene {
   private root?: HTMLElement;
   private button?: HTMLButtonElement;
@@ -80,7 +86,7 @@ export class ResultScene extends Phaser.Scene {
   private recap?: ChapterRecapCard;
   private seq?: FactSequence;
   private onNext?: () => void;
-  private keyHandler?: () => void;
+  private keyHandler?: (e?: KeyRepeatEvent) => void;
 
   constructor() {
     super(SceneKey.Result);
@@ -161,7 +167,8 @@ export class ResultScene extends Phaser.Scene {
     };
     button.addEventListener('click', this.onNext);
     // A focused button already turns Enter/Space into a click: let that be the only path.
-    this.keyHandler = () => {
+    this.keyHandler = (e) => {
+      if (e?.repeat === true || e?.originalEvent?.repeat === true) return;
       if (doc.activeElement === button) return;
       this.onNext?.();
     };
