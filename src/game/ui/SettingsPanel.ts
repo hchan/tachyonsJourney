@@ -252,7 +252,7 @@ export function openSettingsPanel(
     cleanups.length = 0;
     root.remove();
     opts.onClose();
-    previous?.focus?.();
+    if (previous?.isConnected) previous.focus?.();
   };
 
   listen(done, 'click', close);

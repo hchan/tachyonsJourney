@@ -79,7 +79,7 @@ export function openCreditsPanel(
     cleanups.length = 0;
     root.remove();
     opts.onClose();
-    previous?.focus?.();
+    if (previous?.isConnected) previous.focus?.();
   };
 
   listen(button, 'click', close);

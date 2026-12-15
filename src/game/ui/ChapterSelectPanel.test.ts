@@ -15,6 +15,7 @@ class FakeEl {
   parent: FakeEl | null = null;
   listeners = new Map<string, Set<Fn>>();
   type = '';
+  isConnected = true;
   disabled = false;
   own = '';
   constructor(
@@ -99,6 +100,14 @@ function setup(list: readonly ChapterChoice[] = choices) {
 }
 
 describe('openChapterSelect', () => {
+  it('does not refocus an opener that is no longer connected', () => {
+    const { opener, h } = setup();
+    opener.isConnected = false;
+    const spy = vi.spyOn(opener, 'focus');
+    expect(() => h.close()).not.toThrow();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it('is a labelled modal dialog with an ordered list of buttons in order', () => {
     const { root, rows, host } = setup();
     expect(root.attrs.role).toBe('dialog');

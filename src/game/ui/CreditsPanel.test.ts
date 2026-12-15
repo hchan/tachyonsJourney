@@ -14,6 +14,7 @@ class FakeEl {
   parent: FakeEl | null = null;
   listeners = new Map<string, Set<Fn>>();
   type = '';
+  isConnected = true;
   own = '';
   constructor(
     public tag: string,
@@ -100,6 +101,14 @@ function setup() {
 }
 
 describe('openCreditsPanel', () => {
+  it('does not refocus an opener that is no longer connected', () => {
+    const { opener, h } = setup();
+    opener.isConnected = false;
+    const spy = vi.spyOn(opener, 'focus');
+    expect(() => h.close()).not.toThrow();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it('is a labelled dialog listing every row as DOM text, UNKNOWN shown', () => {
     const { root, host } = setup();
     expect(rows.length).toBeGreaterThan(0);
