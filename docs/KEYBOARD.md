@@ -54,6 +54,12 @@ Mini-game ids map to scenes in `src/game/scenes/minigameMap.ts`. Chapters withou
 In the string path, Space, Enter and S are ignored when focus is on a button or text field, so they do not double a click.
 In the ratio mixer, redshift and star barcode games, Enter is ignored when a game button has focus, so the button's own click is the only action.
 
+## Winning by keyboard alone
+
+`src/game/minigames/keyboardWin.contract.test.ts` (T-1343) proves every scene in `MINIGAME_SCENES` can be won with key events only. Each scene has a key script: a small bot that reads the scene's own state and the pure core rules, then presses keys, holds arrows for steering games (Dodge, Platformer, Zone hold, with `hold` and `release`), and steps the clock for timed games (Timing, String, Zone, Dodge). The game must report `won`; no pointer event and no click on a node is used (a key on a focused button is the browser's own click, which the harness copies). The Skip button is a safety net, not a win. A made-up pointer-only scene must fail the check, and `contractIds.test.ts` fails if a scene has no row.
+
+A game that cannot be won by keyboard goes on the test's row as an exemption with a reason, the ticket id and a `T-new-*` fix ticket. Today no scene is exempt.
+
 ## After a miss
 
 - **Try again:** the attempt panel hides and focus moves to the Hint button (`retry()` in `MiniGameScene.ts`, T-1148; `allGames.contract.test.ts` checks focus is on a visible control in every mini-game). The timing, platformer, string and zone games then move focus to their own control (`resetAttempt`), so a Space press right after Try again acts on the game and does not toggle Hint (T-1150; `heldKey.contract.test.ts`).

@@ -3,7 +3,7 @@ id: T-1343
 title: Keyboard-only win contract for mini-games
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: M
 model: sonnet
