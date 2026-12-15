@@ -52,7 +52,7 @@ so a check that stops catching anything goes red.
 4. Every spec in `extraMiniGames` is either named by a `minigame` step or listed in the bonus games (`bonusGames` in `src/core/bonusGames.ts`).
 5. A spec tip carries one of the three fact tags: `established`, `best-idea` or `what-if`.
 
-The test proves each rule on fixture chapters, then runs the lint on the real `CHAPTERS`. A `KNOWN_PROBLEMS` map (empty today) holds problems in real data that are waiting on the owner; an entry needs a reason and the test fails once the problem is fixed, so the map shrinks. It checks nothing about setpiece or choice ids.
+The test proves each rule on fixture chapters, then runs the lint on the real `CHAPTERS`. A `KNOWN_PROBLEMS` map (empty today) holds problems in real data that are waiting on the owner; an entry needs a reason and the test fails once the problem is fixed, so the map shrinks. Setpiece and choice ids are not checked here; `src/game/storyStepRefs.test.ts` (T-1203) checks that each `setpieceId` is a key of `SETPIECE_SCENES` (or the default `bigbang`) and that each `choiceId` is a known question set.
 
 ## Docs honesty test
 

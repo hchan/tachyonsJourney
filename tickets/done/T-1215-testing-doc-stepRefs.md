@@ -3,7 +3,7 @@ id: T-1215
 title: TESTING.md: point to storyStepRefs.test.ts for setpiece and choice ids
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

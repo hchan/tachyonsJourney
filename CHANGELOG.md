@@ -905,3 +905,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The story voice guide now says dialogue boxes show speaker display names (T-0067), not raw ids. (T-1212)
 - The GL programs QA note now links the finished Big Bang teardown ticket and marks the bug fixed. (T-1213)
 - The docs link check now fails when docs, README or CLAUDE.md cite a concrete tickets/T-new-<slug> placeholder that landing would renumber. (T-1214)
+- The testing guide now says where setpiece and choice ids in the story are checked. (T-1215)
