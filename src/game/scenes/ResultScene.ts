@@ -126,29 +126,31 @@ export class ResultScene extends Phaser.Scene {
     uiRootFor(this.game).el.append(root);
     this.root = root;
     this.button = button;
+    // Persistent slot and live line: screen readers announce text changes in a region that already exists.
+    const slot = doc.createElement('div');
+    const pos = doc.createElement('p');
+    pos.id = `fact-position-${++nextPositionId}`;
+    pos.className = 'fact-position';
+    pos.setAttribute('aria-live', 'polite');
+    pos.setAttribute('aria-atomic', 'true');
+    root.append(slot, pos);
+    this.position = pos;
+    button.setAttribute('aria-describedby', pos.id);
 
     const lastFactsStep = isLastFactsStep(data.chapter, data.stepIndex);
     const render = (): void => {
       this.view?.destroy();
       this.view = undefined;
-      this.position?.remove();
-      this.position = undefined;
       this.recap?.destroy();
       this.recap = undefined;
       const card = seq.current;
       if (!card) return;
-      this.view = new FactCardView(root, card);
-      const pos = doc.createElement('p');
-      pos.id = `fact-position-${++nextPositionId}`;
-      pos.className = 'fact-position';
+      this.view = new FactCardView(slot, card);
       pos.textContent = factPositionText(facts.indexOf(card) + 1, facts.length);
-      root.append(pos);
-      this.position = pos;
       if (seq.isLast && lastFactsStep) {
         const recap = chapterRecap(data.chapter);
         if (recap) this.recap = new ChapterRecapCard(root, recap);
       }
-      button.setAttribute('aria-describedby', pos.id);
       button.textContent = seq.buttonLabel;
       root.append(button);
       button.focus();
