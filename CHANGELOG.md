@@ -989,3 +989,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Fix stale glb-budget is not in gate lines (T-1295)
 - TESTING.md gate row lists all gate steps (T-1296)
 - RELEASE-CHECKLIST gate list and dropped e2e step (T-1297)
+- Add dist-refs.ts to the OPTIMISTIC-CI script table (T-1298)

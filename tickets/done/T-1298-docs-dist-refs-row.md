@@ -3,7 +3,7 @@ id: T-1298
 title: Add dist-refs.ts to the OPTIMISTIC-CI script table
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
