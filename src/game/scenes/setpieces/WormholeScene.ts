@@ -58,6 +58,10 @@ export class WormholeScene extends Phaser.Scene {
   private caption?: HTMLElement;
   private skipButton?: HTMLButtonElement;
   private readonly onSkip = (): void => this.finish();
+  /** A held key from the previous screen auto-repeats keydown; it must not press Skip (T-0968). */
+  private readonly onSkipKey = (e: KeyboardEvent): void => {
+    if (e.repeat) e.preventDefault();
+  };
   private onDone: (() => void) | null = null;
   private refs?: {
     cam: Phaser.Cameras.Scene2D.Camera;
@@ -204,7 +208,10 @@ export class WormholeScene extends Phaser.Scene {
       pointerEvents: 'auto',
     });
     skip.addEventListener('click', this.onSkip);
+    skip.addEventListener('keydown', this.onSkipKey);
     parent.append(caption, skip);
+    // Keyboard users land on Skip at once instead of tabbing while the animation runs.
+    skip.focus();
     this.caption = caption;
     this.skipButton = skip;
   }
@@ -220,6 +227,9 @@ export class WormholeScene extends Phaser.Scene {
     this.finished = true;
     this.caption?.remove();
     this.skipButton?.removeEventListener('click', this.onSkip);
+    this.skipButton?.removeEventListener('keydown', this.onSkipKey);
+    // Release focus before the node goes, so it does not drop to a removed element.
+    if (this.skipButton && document.activeElement === this.skipButton) this.skipButton.blur();
     this.skipButton?.remove();
     this.caption = undefined;
     this.skipButton = undefined;

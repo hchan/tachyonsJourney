@@ -38,6 +38,9 @@ describe('wormhole maths', () => {
   });
 });
 
+/** Stand-in for document.activeElement. */
+const docState: { active: unknown } = { active: null };
+
 function fakeEl(): Record<string, unknown> {
   const el: Record<string, unknown> = {
     style: {},
@@ -45,6 +48,12 @@ function fakeEl(): Record<string, unknown> {
     setAttribute: vi.fn(),
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
+    focus: () => {
+      docState.active = el;
+    },
+    blur: () => {
+      if (docState.active === el) docState.active = null;
+    },
   };
   el['remove'] = () => {
     (el['removed'] as number) += 1;
@@ -56,6 +65,9 @@ function build(reduced: boolean) {
   uiRoot.el = { append: vi.fn() };
   const els: Record<string, unknown>[] = [];
   vi.stubGlobal('document', {
+    get activeElement() {
+      return docState.active;
+    },
     createElement: () => {
       const e = fakeEl();
       els.push(e);
@@ -147,6 +159,26 @@ describe('WormholeScene', () => {
     expect(t.time.removeAllEvents).toHaveBeenCalled();
     expect(t.cam.off).toHaveBeenCalled();
     expect(() => t.shutdown()).not.toThrow();
+  });
+
+  it('focuses Skip on create and releases focus on shutdown, across restarts', () => {
+    const t = build(false);
+    for (let round = 0; round < 2; round++) {
+      docState.active = null;
+      t.scene.init({});
+      t.scene.create();
+      expect(docState.active).toBe(t.els.at(-1));
+      const skip = t.els.at(-1) as { addEventListener: { mock: { calls: unknown[][] } } };
+      const key = skip.addEventListener.mock.calls.find((c) => c[0] === 'keydown')?.[1] as (
+        e: unknown,
+      ) => void;
+      const prevent = vi.fn();
+      key({ repeat: true, preventDefault: prevent });
+      key({ repeat: false, preventDefault: prevent });
+      expect(prevent).toHaveBeenCalledOnce();
+      t.shutdown();
+      expect(docState.active).toBeNull();
+    }
   });
 
   it('full motion fades the camera at the end and then reports done', () => {

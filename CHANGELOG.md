@@ -791,3 +791,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Fossil Layers stack judging now has tests pinning exact misplaced slots, empty and single stacks, unknown ids, and full-mode deals. (T-1092)
 - Tests now pin stringPath bead counts, the end threshold, steer clamping and negative time steps. (T-1093)
 - Added tests pinning the dodge hint messages, the bump limit, won beating tired in the same step, and the touch and ring edges. (T-1090)
+- The Big Bang and wormhole Skip buttons now take keyboard focus at once, ignore a held key repeating from the previous screen, and release focus when the scene ends. (T-1094)

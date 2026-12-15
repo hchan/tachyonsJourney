@@ -4,7 +4,7 @@ title: Big Bang and wormhole: focus Skip, release focus on teardown
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

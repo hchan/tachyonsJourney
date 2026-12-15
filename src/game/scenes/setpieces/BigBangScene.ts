@@ -50,6 +50,10 @@ export class BigBangScene extends Phaser.Scene {
   /** Set when reduced motion turns on mid-scene: no flash overlay for the rest of the scene. */
   private flashOff = false;
   private readonly onSkip = (): void => this.finish();
+  /** A held key from the previous screen auto-repeats keydown; it must not press Skip (T-0968). */
+  private readonly onSkipKey = (e: KeyboardEvent): void => {
+    if (e.repeat) e.preventDefault();
+  };
   private beats = timeline(BIGBANG_BEATS);
   private flashStarts: number[] = [];
   private flashOverlay?: Phaser.GameObjects.Rectangle;
@@ -244,7 +248,10 @@ export class BigBangScene extends Phaser.Scene {
       pointerEvents: 'auto',
     });
     skip.addEventListener('click', this.onSkip);
+    skip.addEventListener('keydown', this.onSkipKey);
     parent.append(caption, skip);
+    // Keyboard users land on Skip at once instead of tabbing while the animation runs.
+    skip.focus();
     this.caption = caption;
     this.skipButton = skip;
   }
@@ -263,6 +270,9 @@ export class BigBangScene extends Phaser.Scene {
     this.burst = undefined;
     this.caption?.remove();
     this.skipButton?.removeEventListener('click', this.onSkip);
+    this.skipButton?.removeEventListener('keydown', this.onSkipKey);
+    // Release focus before the node goes, so it does not drop to a removed element.
+    if (this.skipButton && document.activeElement === this.skipButton) this.skipButton.blur();
     this.skipButton?.remove();
     this.caption = undefined;
     this.skipButton = undefined;
