@@ -7,7 +7,8 @@ unless its ticket says `done`. Epic: [T-0090](../tickets/T-0090-public-web-build
 
 ## What exists today
 
-- `corepack pnpm gate` (typecheck, lint, depcruise, Vitest, build) and `ci.yml` on GitHub.
+- `corepack pnpm gate` (nine steps: `typecheck`, `lint`, `docs:planned`, `depcruise`, `scan`,
+  `test`, `build`, `size`, then `node tools/ci/glb-budget.ts`) and `ci.yml` on GitHub.
 - `pages.yml`: manual-dispatch deploy with `VITE_BASE=/<repo>/` (T-0010). The build job runs
   only on `refs/heads/master` and runs `corepack pnpm gate` before the `VITE_BASE` build
   (T-0146), then runs `node tools/ci/release-assets.ts` (T-0091). Owner step: restrict the `github-pages`
@@ -75,7 +76,7 @@ On 2026-12-01 the owner delegated these questions ("you decide"). All of D1 to D
    `corepack pnpm gate` exits 0.
 2. `VITE_BASE=/tachyonsJourney/ corepack pnpm build`, then
    `node tools/ci/release-assets.ts` exits 0.
-3. `corepack pnpm e2e` (planned, T-0093 and T-0096) exits 0.
+3. `corepack pnpm qa smoke --local` exits 0 (see [PLAYTEST.md](PLAYTEST.md)).
 4. Manual: real iPhone (fps, rotation), desktop Safari and Firefox, keyboard-only play,
    reduced motion on; Big Bang watched for flashes.
 5. Play chapter 1 to the end once; no dead end, every failed mini-game offers retry, hint

@@ -3,7 +3,7 @@ id: T-1297
 title: RELEASE-CHECKLIST gate list and dropped e2e step
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
