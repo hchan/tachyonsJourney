@@ -414,6 +414,21 @@ function checkContract(open: Open, opts: { escapeToggles?: boolean } = {}): stri
   return problems;
 }
 
+/** Total listeners still attached to the document, across all event types. */
+function listenerCount(doc: FakeDoc): number {
+  return [...doc.listeners.values()].reduce((n, set) => n + set.size, 0);
+}
+
+/** Returns a list of leak violations: document listeners left behind after close (empty means none). */
+function checkListenerLeak(open: Open): string[] {
+  const doc = new FakeDoc();
+  const host = doc.createElement('div');
+  const before = listenerCount(doc);
+  const h = open(doc as unknown as Document, host as unknown as HTMLElement, () => {});
+  h.close();
+  return listenerCount(doc) === before ? [] : ['document listeners left after close'];
+}
+
 describe('DOM panel accessibility contract', () => {
   it('fails a made-up panel with an unnamed button', () => {
     const problems = checkContract(brokenPanel);
@@ -429,20 +444,11 @@ describe('DOM panel accessibility contract', () => {
   });
 
   it.each(REAL)('%s panel releases its document listeners after close', (_name, open) => {
-    const doc = new FakeDoc();
-    const host = doc.createElement('div');
-    const count = (): number => [...doc.listeners.values()].reduce((n, set) => n + set.size, 0);
-    const before = count();
-    const h = open(doc as unknown as Document, host as unknown as HTMLElement, () => {});
-    h.close();
-    expect(count()).toBe(before);
+    expect(checkListenerLeak(open)).toEqual([]);
   });
 
   it('a made-up panel that never removes its Escape listener is caught', () => {
-    const doc = new FakeDoc();
-    const host = doc.createElement('div');
-    brokenPanel(doc as unknown as Document, host as unknown as HTMLElement, () => {}).close();
-    expect(doc.listeners.get('keydown')?.size).toBe(1);
+    expect(checkListenerLeak(brokenPanel)).toContain('document listeners left after close');
   });
 
   it('PauseMenu (Escape toggles) meets the contract with one Escape', () => {

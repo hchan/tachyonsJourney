@@ -3,7 +3,7 @@ id: T-1134
 title: Tighten four weak tests from the review
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

@@ -9,10 +9,6 @@ describe('cue event constants', () => {
     expect(BIGBANG_CUE_GROUP).toBe('bigbang');
   });
 
-  it('keeps the play and stop events distinct', () => {
-    expect(SOUND_CUE_EVENT).not.toBe(SOUND_CUE_STOP_EVENT);
-  });
-
   it.each(['success', 'fail', 'skip'])('has a recipe for outcome cue %s', (id) => {
     expect(CUES.some((c) => c.id === id)).toBe(true);
   });

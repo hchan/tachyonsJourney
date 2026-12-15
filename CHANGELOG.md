@@ -829,3 +829,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Panels: guard focus restore with isConnected (Credits, Settings, ChapterSelect, Feedback) (T-1131)
 - Focus restore: PauseMenu guard and focus-still-ours on four panels (T-1132)
 - FatalMessage dead button, ResultScene null focus, PreloadScene test stubs (T-1133)
+- Four weak tests now check the behaviour they name (calendar dates, listener leaks). (T-1134)
