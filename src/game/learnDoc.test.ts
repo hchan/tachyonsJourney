@@ -45,7 +45,7 @@ describe('docs/LEARN.md', () => {
     expect(checkLearnDoc(doc, source, notes)).toEqual([]);
   });
   it('detects drift', () => {
-    expect(checkLearnDoc(doc.replace('Word book  ', 'Words      '), source, notes)).not.toEqual([]);
+    expect(checkLearnDoc(doc.replace('| Word book', '| Words'), source, notes)).not.toEqual([]);
     expect(
       checkLearnDoc(doc.replaceAll('two chapters', 'three chapters'), source, notes),
     ).not.toEqual([]);

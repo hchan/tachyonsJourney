@@ -9,7 +9,15 @@ const INDEX_HTML = new URL('../../index.html', import.meta.url);
 
 const STORAGE = /localStorage|sessionStorage|indexedDB/;
 // Built from parts so tools/ci/no-network.ts does not flag this file.
-const NETWORK = new RegExp(['\\bfetch\\(', 'XMLHttp' + 'Request', 'send' + 'Beacon', 'Web' + 'Socket'].join('|'));
+const NETWORK = new RegExp(
+  [
+    '\\bfetch\\s*\\(',
+    'XMLHttp' + 'Request',
+    'send' + 'Beacon',
+    'Web' + 'Socket',
+    'new\\s+Event' + 'Source\\b',
+  ].join('|'),
+);
 
 /** Files that only hand `window.localStorage` to the save and feedback code. */
 const HANDLE_ONLY = ['main.ts', 'game/shell.ts', 'game/scenes/TitleScene.ts'];
@@ -18,7 +26,8 @@ function walk(dir: URL, base = ''): string[] {
   const out: string[] = [];
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     if (e.isDirectory()) out.push(...walk(new URL(`${e.name}/`, dir), `${base}${e.name}/`));
-    else if (/\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)) out.push(base + e.name);
+    else if (/\.(tsx?|jsx?|mjs)$/.test(e.name) && !/\.test\.(tsx?|jsx?|mjs)$/.test(e.name))
+      out.push(base + e.name);
   }
   return out;
 }
@@ -37,10 +46,11 @@ function hits(files: string[], re: RegExp): string[] {
   return found;
 }
 
-export function checkPrivacyDoc(doc: string, indexHtml: string): string[] {
+function checkPrivacyDoc(doc: string, indexHtml: string): string[] {
   const problems: string[] = [];
   if (!doc.includes(`\`${SAVE_KEY}\``)) problems.push(`doc lacks save key ${SAVE_KEY}`);
-  if (!/<a [^>]*href="privacy\.html"/.test(indexHtml)) problems.push('index.html lacks relative privacy.html link');
+  if (!/<a [^>]*href="privacy\.html"/.test(indexHtml))
+    problems.push('index.html lacks relative privacy.html link');
   return problems;
 }
 
@@ -55,7 +65,14 @@ describe('docs/PRIVACY.md against the code', () => {
   });
   it('detects drift', () => {
     expect(checkPrivacyDoc(doc.replace(SAVE_KEY, 'other.key'), index)).not.toEqual([]);
-    expect(checkPrivacyDoc(doc, index.replace('href="privacy.html"', 'href="/privacy.html"'))).not.toEqual([]);
+    expect(
+      checkPrivacyDoc(doc, index.replace('href="privacy.html"', 'href="/privacy.html"')),
+    ).not.toEqual([]);
+  });
+  it('network pattern catches each call form', () => {
+    for (const s of ['fet' + 'ch (x)', 'fet' + 'ch(x)','new Event' + 'Source(u)', 'new Web' + 'Socket(u)']) {
+      expect(NETWORK.test(s)).toBe(true);
+    }
   });
   it('makes no network calls in src', () => {
     expect(hits(files, NETWORK)).toEqual([]);

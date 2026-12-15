@@ -5,7 +5,7 @@ import { PAUSE_TEXT } from './ui/PauseMenu';
 const read = (rel: string): string => readFileSync(new URL(rel, import.meta.url), 'utf8');
 
 /** Returns problems linking docs/PLAYER-SHELL.md to the shell code (all read as text). */
-export function checkPlayerShellDoc(
+function checkPlayerShellDoc(
   doc: string,
   shell: string,
   apply: string,
@@ -24,8 +24,8 @@ export function checkPlayerShellDoc(
   need(apply, 'data-reduced-motion', 'applySettings attribute');
   need(doc, '`data-reduced-motion`', 'doc attribute');
   need(doc, 'Escape or P', 'doc keys');
-  need(pause, "e.key === 'Escape'", 'Escape key in code');
-  need(pause, "e.key === 'p'", 'P key in code');
+  if (!/(key\s*===?\s*|case\s+)['"`]Escape['"`]/.test(pause)) problems.push('Escape key in code');
+  if (!/(key\s*===?\s*|case\s+)['"`][pP]['"`]/.test(pause)) problems.push('P key in code');
   for (const label of ['Resume', 'Settings', 'Exit to title']) {
     need(doc, label, 'doc label');
     need(pause, `'${label}'`, 'pause menu label');
@@ -35,7 +35,9 @@ export function checkPlayerShellDoc(
   need(main, 'createShell(', 'main wiring');
   for (const m of ['pause()', 'resume()', 'exitToTitle()']) {
     need(doc, `Director.${m}`, 'doc Director call');
-    need(director, `${m.slice(0, -2)}(`, 'Director method');
+    if (!new RegExp(`^\\s+${m.slice(0, -2)}\\([^)]*\\): void`, 'm').test(director)) {
+      problems.push(`Director method: no definition of ${m}`);
+    }
   }
   return problems;
 }
@@ -63,9 +65,34 @@ describe('docs/PLAYER-SHELL.md', () => {
   });
 
   it('fails on a mutated copy', () => {
+    expect(
+      checkPlayerShellDoc(
+        args[0].replace('Escape or P', 'Esc'),
+        ...(args.slice(1) as [string, string, string, string, string]),
+      ),
+    ).not.toEqual([]);
+    expect(
+      checkPlayerShellDoc(
+        ...(args.slice(0, 5) as [string, string, string, string, string]),
+        args[5].replace('pause(): void', 'x(): void'),
+      ),
+    ).not.toEqual([]);
     const [doc, shell, apply, pause, main, director] = args;
-    expect(checkPlayerShellDoc(doc, shell, apply, pause, main.replace('createShell(', 'x('), director)).not.toEqual([]);
-    expect(checkPlayerShellDoc(doc, shell, apply, pause.replace("'Exit to title'", "'Quit'"), main, director)).not.toEqual([]);
-    expect(checkPlayerShellDoc(doc, shell.replaceAll('musicOn', 'm'), apply, pause, main, director)).not.toEqual([]);
+    expect(
+      checkPlayerShellDoc(doc, shell, apply, pause, main.replace('createShell(', 'x('), director),
+    ).not.toEqual([]);
+    expect(
+      checkPlayerShellDoc(
+        doc,
+        shell,
+        apply,
+        pause.replace("'Exit to title'", "'Quit'"),
+        main,
+        director,
+      ),
+    ).not.toEqual([]);
+    expect(
+      checkPlayerShellDoc(doc, shell.replaceAll('musicOn', 'm'), apply, pause, main, director),
+    ).not.toEqual([]);
   });
 });
