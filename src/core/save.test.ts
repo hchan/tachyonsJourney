@@ -118,6 +118,15 @@ describe('save', () => {
     expect(st.data.size).toBe(0);
   });
 
+  it('clearSave also removes the unreadable-save backup', () => {
+    const st = fakeStorage();
+    writeSave(st, newSave());
+    st.setItem(UNREADABLE_KEY, 'old broken save');
+    expect(clearSave(st)).toBe(true);
+    expect(st.getItem(UNREADABLE_KEY)).toBeNull();
+    expect(st.data.size).toBe(0);
+  });
+
   it('keeps the max text size through sanitiseSettings and migrate', () => {
     expect(sanitiseSettings({ textSize: 'max' }).textSize).toBe('max');
     const s = migrate({

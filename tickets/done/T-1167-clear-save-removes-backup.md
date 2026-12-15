@@ -3,7 +3,7 @@ id: T-1167
 title: Erase save also removes the unreadable-save backup
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

@@ -193,10 +193,11 @@ export function writeSave(storage: StorageLike, save: SaveState): boolean {
   }
 }
 
-/** Deletes the save. Returns false (never throws) if storage is blocked. */
+/** Deletes the save and the unreadable-save backup. Returns false (never throws) if storage is blocked. */
 export function clearSave(storage: StorageLike): boolean {
   try {
     storage.removeItem(SAVE_KEY);
+    storage.removeItem(UNREADABLE_KEY);
     return true;
   } catch {
     return false;

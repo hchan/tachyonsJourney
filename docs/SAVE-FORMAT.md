@@ -50,7 +50,7 @@ Every migrated field is checked, so a hand-edited or damaged save cannot break p
 ## Writing and a full storage
 
 - `writeSave` stores `JSON.stringify(save)` and returns `true`, or `false` if storage is full or blocked. It never throws.
-- `clearSave` removes the key with the same `true` or `false` result. `Director.eraseSave()` clears the key, then writes a fresh save that keeps the player's settings.
+- `clearSave` removes the key and the unreadable-save backup key (so Erase leaves no copy of the old save behind), with the same `true` or `false` result. `Director.eraseSave()` clears the key, then writes a fresh save that keeps the player's settings.
 - `hasProgress(save)` is true when the save is not a fresh start (it drives the Continue button).
 - `safeStorage(get)` (`src/core/safeStorage.ts`) never throws either. If getting the real storage, or any call on it, throws (private mode, blocked cookies, quota), it switches to an in-memory Map for the rest of the session.
 
