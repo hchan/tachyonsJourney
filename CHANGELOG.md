@@ -921,3 +921,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Progression and skip-offer tests now pin the exact resume chapter, gaps in finished chapters, an empty registry and edge attempt counts. (T-1229)
 - Every mini-game is now checked to report exactly one result even if Skip, Try again or a miss follows the finish. (T-1230)
 - Every mini-game now has a test that a win after a miss reports one failed attempt and hides Try again, Skip and Hint. (T-1231)
+- A new contract test checks that no mini-game reports a result after it has shut down. (T-1232)

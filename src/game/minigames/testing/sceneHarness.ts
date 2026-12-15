@@ -211,6 +211,8 @@ export interface SceneHarness<S> {
   reinit(): void;
   update(deltaMs: number): void;
   shutdown(): void;
+  /** Opt-in: runs every live recorded timer callback once (update() never does). */
+  fireDueTimers(): void;
   click(node: FakeNode | undefined): void;
   panelButton(label: string): FakeNode | undefined;
   /** One key press with `repeats` auto-repeat keydowns, see the file header. */
@@ -285,6 +287,7 @@ export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData
   const timers: RecordedTimer[] = [];
   const tweens: RecordedTimer[] = [];
   const events = new FakeEmitter();
+  const gameListeners = new Map<string, Listener[]>();
   events.on('minigame-finish', (r) => finishEvents.push(r as MiniGameResult));
   const record = (list: RecordedTimer[], config: unknown): RecordedTimer => {
     const entry: RecordedTimer = {
@@ -307,7 +310,22 @@ export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData
     game: {
       canvas,
       scale: new FakeEmitter(),
-      events: { emit: (_name: string, id: string) => cues.push(id) },
+      events: {
+        emit: (name: string, id: string) => {
+          cues.push(id);
+          for (const fn of [...(gameListeners.get(name) ?? [])]) fn(id);
+        },
+        on: (name: string, fn: Listener) => {
+          gameListeners.set(name, [...(gameListeners.get(name) ?? []), fn]);
+        },
+        off: (name: string, fn: Listener) => {
+          gameListeners.set(
+            name,
+            (gameListeners.get(name) ?? []).filter((f) => f !== fn),
+          );
+        },
+        listenerCount: () => [...gameListeners.values()].reduce((n, l) => n + l.length, 0),
+      },
     },
     events,
     registry: registryFor(data.registry ?? {}),
@@ -400,6 +418,17 @@ export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData
     },
     shutdown() {
       events.emit('shutdown');
+    },
+    fireDueTimers() {
+      // Opt-in: update() never runs timers. Runs each live recorded timer's callback once.
+      for (const t of [...timers]) {
+        if (t.removed) continue;
+        const c = t.config;
+        const fn = Array.isArray(c) ? c[1] : (c as { callback?: unknown } | null)?.callback;
+        if (!Array.isArray(c) && (c as { loop?: boolean } | null)?.loop !== true) t.removed = true;
+        if (Array.isArray(c)) t.removed = true;
+        if (typeof fn === 'function') fn();
+      }
     },
     click(node) {
       for (const fn of node?.listeners.click ?? []) fn();
