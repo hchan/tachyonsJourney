@@ -3,7 +3,7 @@ id: T-1161
 title: Docs: list the new guard tests in TESTING
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
