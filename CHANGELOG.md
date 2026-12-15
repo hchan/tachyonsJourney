@@ -803,3 +803,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA runner comment now lists all four suites (play, context-loss, matrix, perf) that get a VITE_E2E build, and the perf-doc test is prettier-formatted. (T-1103)
 - Tests now guard that the dialogue box takes keyboard focus when a story step starts without an opening card. (T-1104)
 - The accessibility doc now describes the fact-position live line, Skip focus handling on both set-pieces, the epilogue cards and the reduced-motion registry key as they are in code. (T-1107)
+- The keyboard guide now explains how Skip works on the Big Bang and Wormhole screens. (T-1108)

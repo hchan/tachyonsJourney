@@ -3,7 +3,7 @@ id: T-1108
 title: Docs: KEYBOARD.md gets the set-piece Skip row
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
