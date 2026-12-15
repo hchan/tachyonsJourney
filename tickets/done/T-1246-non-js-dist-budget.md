@@ -3,7 +3,7 @@ id: T-1246
 title: Weight budget for non-JS dist assets in size-check
 kind: ci
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

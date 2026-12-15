@@ -933,3 +933,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The dialogue box now declares the standard minimum touch-target height, with no visible change. (T-1242)
 - Added tools/ci/dist-refs.ts, a check that every src/href in dist HTML uses the deploy base and points at an existing file. (T-1243)
 - The docs link CI step now always runs the docs link test instead of skipping when it is missing. (T-1245)
+- size-check now fails the build when non-JS files under dist/assets (excluding .glb) exceed 435 kB raw. (T-1246)
