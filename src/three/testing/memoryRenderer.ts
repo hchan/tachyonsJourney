@@ -27,8 +27,8 @@ export class MemoryRenderer implements RendererLike {
   /**
    * Materials seen by a render and not yet disposed. Kept apart from `info.memory` (which
    * mirrors three's two counters, and tests compare it whole) so a leaked material still shows.
-   * Not counted: materials never reached by a render, and textures held only in a
-   * ShaderMaterial's `uniforms` (only direct material properties are uploaded here).
+   * Not counted: materials never reached by a render. Textures held in direct material
+   * properties and in a ShaderMaterial's `uniforms` (single values or arrays) are uploaded.
    */
   get materials(): number {
     return this.liveMaterials.size;
@@ -61,6 +61,15 @@ export class MemoryRenderer implements RendererLike {
           m.addEventListener('dispose', () => this.liveMaterials.delete(m));
         }
         for (const v of Object.values(m)) if (v instanceof THREE.Texture) upload(v, 'textures');
+        const uniforms = (m as THREE.ShaderMaterial).uniforms as
+          | Record<string, { value?: unknown }>
+          | undefined;
+        if (uniforms) {
+          for (const u of Object.values(uniforms)) {
+            const values = Array.isArray(u?.value) ? (u.value as unknown[]) : [u?.value];
+            for (const v of values) if (v instanceof THREE.Texture) upload(v, 'textures');
+          }
+        }
       }
     });
   }

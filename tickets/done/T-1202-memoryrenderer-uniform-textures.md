@@ -3,7 +3,7 @@ id: T-1202
 title: Fake renderer counts textures in ShaderMaterial uniforms
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
