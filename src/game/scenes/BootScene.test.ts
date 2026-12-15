@@ -39,4 +39,15 @@ describe('BootScene', () => {
     const { start } = boot();
     expect(start).not.toHaveBeenCalled();
   });
+
+  it('two creates then no shutdown leave no listeners or DOM: it registers none', () => {
+    const a = boot();
+    const b = boot();
+    a.scene.create();
+    b.scene.create();
+    expect(a.other).not.toHaveBeenCalled();
+    expect(b.other).not.toHaveBeenCalled();
+    expect(a.scene.events).toBeUndefined();
+    expect(a.scene.load).toBeUndefined();
+  });
 });

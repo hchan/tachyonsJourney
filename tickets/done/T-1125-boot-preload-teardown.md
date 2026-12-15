@@ -3,7 +3,7 @@ id: T-1125
 title: Test: BootScene and PreloadScene teardown and restart
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
