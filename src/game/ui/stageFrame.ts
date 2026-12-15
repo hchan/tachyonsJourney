@@ -68,7 +68,12 @@ export function createStageFrame(
   const el = doc.createElement('div');
   el.className = STAGE_FRAME_CLASS;
   el.setAttribute('data-stage-frame', '');
-  el.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;';
+  // Padding once, here: in-flow overlay children stay clear of a notch. Absolute children (the
+  // dialogue box, pause menu, caption) are placed against the padding box, so their own
+  // env(safe-area-inset-*) is not doubled.
+  el.style.cssText =
+    'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;box-sizing:border-box;' +
+    'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);';
   let destroyed = false;
 
   const sync = (): void => {
