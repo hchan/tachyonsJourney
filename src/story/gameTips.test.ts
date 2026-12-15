@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { SHAMING_WORDS } from '../core/kindWords';
 import { CHAPTERS } from './chapters';
 
 const TAGS = ['established', 'best-idea', 'what-if'];
-const BANNED = /\b(fail|failed|failing|lose|lost|wrong|bad|game over)\b/i;
 
 /** Chapters deliberately left out, by id: ch01 predates tips; placeholders are skipped by status. */
 const SKIPPED_BY_NAME = ['ch01'];
@@ -29,7 +29,7 @@ describe('every written chapter game has a tip (ch02 on)', () => {
       const words = tip!.body.trim().split(/\s+/).filter(Boolean);
       expect(words.length).toBeGreaterThan(0);
       expect(words.length).toBeLessThanOrEqual(40);
-      expect(`${tip!.title} ${tip!.body}`).not.toMatch(BANNED);
+      expect(`${tip!.title} ${tip!.body}`).not.toMatch(SHAMING_WORDS);
     });
   }
 });
