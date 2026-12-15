@@ -3,7 +3,7 @@ id: T-1180
 title: Shame-word check over strings written in scene code
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

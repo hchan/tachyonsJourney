@@ -874,3 +874,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Hint and tip copy checks now share one shame-word list (fail, lose, lost, wrong, bad, game over and their forms). (T-1179)
 - The shared mini-game contract test now checks that Try it easier keeps the miss count so Skip still appears. (T-1181)
 - A test now guards that a skipped mini-game shows the same fact cards and What did we learn recap as a win, with no skip-only wording. (T-1182)
+- A new test scans player-visible strings in the mini-games and result scene for shaming words. (T-1180)
