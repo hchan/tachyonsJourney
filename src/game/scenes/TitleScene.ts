@@ -26,7 +26,7 @@ import {
 
 /** Registry key where the main session stores the Director (wiring is not done here). */
 export const DIRECTOR_REGISTRY_KEY = 'director';
-/** Optional registry boolean; falls back to the OS `prefers-reduced-motion` setting. */
+/** Re-export of the shared registry key for the reduced-motion boolean (defined in reducedMotionRead.ts). */
 export { REDUCED_MOTION_REGISTRY_KEY };
 const REDUCED_MOTION_CHANGE_EVENT = `changedata-${REDUCED_MOTION_REGISTRY_KEY}`;
 
