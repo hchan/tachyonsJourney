@@ -887,3 +887,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - land.ts now has tests for usage and off-master errors, missing and detached worktrees, ticket id from the ticket file, a frozen master and check=skipped. (T-1190)
 - OPTIMISTIC-CI.md now documents the land/merge exit codes (including 6 and 10), the one-check-per-batch flow and CI_MAX_REVERTS, and a test fails if a merge.ts exit code is missing from it. (T-1191)
 - tickets:lint now reports a ticket whose status is not one of the README statuses (for example a redy typo). (T-1192)
+- ci:dispatch now checks every ticket path first and exits with one clear line before creating any worktree. (T-1193)

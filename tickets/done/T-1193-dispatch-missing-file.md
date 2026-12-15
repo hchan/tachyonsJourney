@@ -3,7 +3,7 @@ id: T-1193
 title: dispatch.ts: a missing ticket file is a clean error
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
