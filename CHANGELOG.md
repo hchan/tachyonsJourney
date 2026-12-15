@@ -836,3 +836,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Shared links to the game now carry a title, description and theme colour. (T-1141)
 - The QA runner can now smoke-test the game at the GitHub Pages base path with --base. (T-1139)
 - The Pages workflow now smoke-tests the build at its real base path before uploading. (T-1140)
+- The Pages workflow now smoke-tests the exact dist it uploads, and the QA runner no longer exits green without running when launched through a symlink. (T-1142)

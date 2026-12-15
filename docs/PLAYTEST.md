@@ -13,7 +13,7 @@ Covers the automated browser QA suites, the safety rules for the browser they us
 
 ## Running a suite
 
-`corepack pnpm qa <suite>... [--local | --remote] [--base <path>] [--chrome <path>] [--out <dir>] [--update] [--debug]`
+`corepack pnpm qa <suite>... [--local | --remote] [--base <path>] [--dist <dir>] [--chrome <path>] [--out <dir>] [--update] [--debug]`
 
 Exit 0 means every suite is green, 1 means a suite failed, 2 means a usage or setup error. The runner builds into `<out>/dist` first, then runs the suites in order.
 
@@ -31,7 +31,9 @@ Several suites can run in one go: `corepack pnpm qa smoke visual --local`. The `
 
 ### Base path
 
-`--base <path>` builds with `VITE_BASE=<path>` and serves and opens the page under it, for example `corepack pnpm qa smoke --local --base /tachyonsJourney/` (the GitHub Pages path). It needs `--local`, because the GPU PC serves its build at `/`. The smoke suite then also fetches `<base>privacy.html` and expects 200.
+`--base <path>` builds with `VITE_BASE=<path>` and serves and opens the page under it, for example `corepack pnpm qa smoke --local --base /tachyonsJourney/` (the GitHub Pages path). It needs `--local`, because the GPU PC serves its build at `/`. The smoke suite then also fetches `<base>privacy.html` and expects 200; a failure is prefixed `--base:`.
+
+`--dist <dir>` serves an existing build (it must contain `index.html`) instead of building into `<out>/dist`, so a workflow can smoke the exact `dist` it uploads: `corepack pnpm qa smoke --local --base /tachyonsJourney/ --dist dist`. Build it with the same `VITE_BASE` (and `VITE_E2E=1` for the play, context-loss, matrix and perf suites). Without `--dist` the runner builds as before.
 
 ### Play suite flags
 

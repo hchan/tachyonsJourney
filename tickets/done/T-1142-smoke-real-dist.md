@@ -3,7 +3,7 @@ id: T-1142
 title: Smoke the real dist in pages.yml and harden the run.ts entry guard
 kind: task
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
