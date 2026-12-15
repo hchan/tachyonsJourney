@@ -3,7 +3,7 @@ id: T-1213
 title: gl-programs.md: replace placeholder ticket id
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
