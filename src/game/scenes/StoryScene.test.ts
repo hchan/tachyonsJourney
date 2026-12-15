@@ -105,6 +105,26 @@ describe('starField', () => {
   });
 });
 
+/** Like Phaser's eventemitter3: off() removes only a listener whose function AND context match. */
+class ContextEmitter {
+  private readonly ls: { e: string; f: (...a: unknown[]) => void; c: unknown }[] = [];
+  on(e: string, f: (...a: unknown[]) => void, c?: unknown): this {
+    this.ls.push({ e, f, c });
+    return this;
+  }
+  off(e: string, f: (...a: unknown[]) => void, c?: unknown): this {
+    const i = this.ls.findIndex((l) => l.e === e && l.f === f && l.c === c);
+    if (i >= 0) this.ls.splice(i, 1);
+    return this;
+  }
+  emit(e: string, ...a: unknown[]): void {
+    for (const l of this.ls.slice()) if (l.e === e) l.f.apply(l.c, a);
+  }
+  listenerCount(e: string): number {
+    return this.ls.filter((l) => l.e === e).length;
+  }
+}
+
 function makeScene() {
   const scene = new StoryScene() as unknown as Record<string, unknown> & {
     create(d: unknown): void;
@@ -697,12 +717,11 @@ describe('StoryScene star fallback on context loss', () => {
     expect(s.scaleListeners).toHaveLength(0);
   });
 
-  it('with a real Scale emitter: one resize listener, none after shutdown, one per restart', async () => {
-    const { EventEmitter } = await import('node:events');
+  it('with a real Phaser Scale emitter: one resize listener, none after shutdown, one per restart', async () => {
     const host = new FakeHost();
     hostState.host = host;
     const s = makeScene();
-    const scale = Object.assign(new EventEmitter(), { width: 800, height: 600 });
+    const scale = Object.assign(new ContextEmitter(), { width: 800, height: 600 });
     s.scene['scale'] = scale;
     for (let i = 0; i < 3; i++) {
       mountStoryStage.mockResolvedValueOnce({ reducedMotion: false });
@@ -711,8 +730,31 @@ describe('StoryScene star fallback on context loss', () => {
       host.lose();
       s.advance(2000);
       expect(scale.listenerCount('resize')).toBe(1);
+      // One emit reaches the handler with the scene as this: the veil is resized.
+      const veil = s.veils[s.veils.length - 1]!;
+      veil.setSize.mockClear();
+      scale.emit('resize', { width: 800, height: 600 });
+      expect(veil.setSize).toHaveBeenCalledWith(800, 600);
       s.shutdown();
       expect(scale.listenerCount('resize')).toBe(0);
     }
+  });
+
+  it('create() twice with no shutdown between keeps one resize listener', async () => {
+    const host = new FakeHost();
+    hostState.host = host;
+    const s = makeScene();
+    const scale = Object.assign(new ContextEmitter(), { width: 800, height: 600 });
+    s.scene['scale'] = scale;
+    for (let i = 0; i < 2; i++) {
+      mountStoryStage.mockResolvedValueOnce({ reducedMotion: false });
+      s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
+      await tick();
+      host.lose();
+      s.advance(2000);
+    }
+    expect(scale.listenerCount('resize')).toBe(1);
+    s.shutdown();
+    expect(scale.listenerCount('resize')).toBe(0);
   });
 });

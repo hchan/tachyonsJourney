@@ -3,7 +3,7 @@ id: T-1361
 title: StoryScene resize test uses a context-matching emitter
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

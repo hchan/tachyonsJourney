@@ -1051,3 +1051,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The release checklist now notes that all 12 chapters, including draft chapter 10, have a real mini-game. (T-1358)
 - Added a test proving the story scene's resize listener is removed on shutdown and registered once per restart. (T-1359)
 - TESTING.md now tables each story data rule with the test that enforces it, and AUDIENCE.md cites the hint and copy tests. (T-1357)
+- The StoryScene resize tests now fail if the resize listener is removed with the wrong context or leaks across repeated create() calls. (T-1361)
