@@ -386,14 +386,14 @@ describe('ResultScene', () => {
       cardInputs.length = 0;
       const made = makeScene(Scene);
       const scene = made.scene;
-      const texts: string[] = [];
+      const created: Record<string, unknown>[] = [];
       const doc = (globalThis as Record<string, unknown>)['document'] as {
         createElement: () => Record<string, unknown>;
       };
       const create = doc.createElement;
       doc.createElement = () => {
         const e = create();
-        texts.push(e as never);
+        created.push(e);
         return e;
       };
       scene.create({
@@ -408,9 +408,7 @@ describe('ResultScene', () => {
         cards: shown.map((s) => s.card.id),
         heading: recaps[0]?.recap?.heading,
         inputs: [...cardInputs],
-        text: (texts as unknown as Record<string, unknown>[]).map((e) =>
-          String(e['textContent'] ?? ''),
-        ),
+        text: created.map((e) => String(e['textContent'] ?? '')),
       };
       made.shutdown();
       return out;
