@@ -3,7 +3,7 @@ id: T-1225
 title: Test: progression never moves backwards
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
