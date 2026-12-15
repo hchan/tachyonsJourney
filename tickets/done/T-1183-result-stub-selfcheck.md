@@ -3,7 +3,7 @@ id: T-1183
 title: Tighten the skipped-result stub self-check
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
