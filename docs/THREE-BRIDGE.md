@@ -132,10 +132,6 @@ A memory test follows `src/three/PlanetStage.memory.test.ts`:
 3. Mount a stage with `host.mountForScene(sceneEvents, stage)` and emit `GameEvent.PostStep` so the renderer uploads its resources; assert the counts rose above the baseline.
 4. Emit `SCENE_SHUTDOWN` on the scene emitter, then assert `renderer.info.memory` equals the baseline.
 
-Other users: the `TitleScene`, `EndingScene` and `StoryScene` memory tests under `src/game/scenes/`.
-
-### Look helpers
-
-`src/three/cast/castMaterial.test.ts` and `src/three/assets/propLooks.test.ts` cover `createCastMaterial` and the prop look table.
+Other users: the `TitleScene`, `EndingScene` and `StoryScene` memory tests under `src/game/scenes/`. `src/three/cast/castMaterial.test.ts` and `src/three/assets/propLooks.test.ts` cover `createCastMaterial` and the prop look table.
 
 Real-browser checks: spike T-0020 and the browser matrix PERFORMANCE.md (planned).
