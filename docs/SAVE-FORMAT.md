@@ -27,7 +27,7 @@ Saves use stable ids, never display numbers. `settings` holds `reducedMotion`, `
 
 `loadSave` reads the key, parses the JSON and calls `migrate`. A missing key, bad JSON, an unusable shape, an unknown or future version, or storage that throws all give `newSave()` (see the settings exception below). Loading never throws.
 
-One exception keeps the player's comfort settings: when the text is valid JSON that `migrate` cannot use (an unknown or future version, or an unknown `chapterId`; for example `{ "version": 99, "settings": { "reducedMotion": true } }`) and it holds a `settings` object, `loadSave` returns `newSave(sanitiseSettings(settings))`. Only settings carry over, never progress (`completedChapters`, chapter, endings), so a reduced-motion player does not get full motion. Unparseable text still gives plain defaults.
+One exception keeps the player's comfort settings: when the text is valid JSON that `migrate` cannot use (an unknown or future version; for example `{ "version": 99, "settings": { "reducedMotion": true } }`) and it holds a `settings` object, `loadSave` returns `newSave(sanitiseSettings(settings))`. Only settings carry over, never progress (`completedChapters`, chapter, endings), so a reduced-motion player does not get full motion. Unparseable text still gives plain defaults.
 
 When the key holds text that cannot be used (bad JSON, an unusable shape, an unknown or future version), `loadSave` first copies that raw text to the backup key `tachyons-journey.save.unreadable` (`UNREADABLE_KEY`), so the next `writeSave` cannot destroy it. A missing key writes no backup. A newer unreadable save replaces an older backup. If writing the backup throws, the fresh save still loads. Nothing reads the backup back: it is for recovery by hand.
 
@@ -42,7 +42,7 @@ When the key holds text that cannot be used (bad JSON, an unusable shape, an unk
 
 Every migrated field is checked, so a hand-edited or damaged save cannot break play:
 
-- An unknown `chapterId` makes the whole save unusable (fresh start). Unknown ids inside `completedChapters` are dropped and repeats removed.
+- An unknown `chapterId` in a current-version save keeps the progress: `completedChapters`, `ending` and `endingsFound` are sanitised as usual, `chapterId` becomes the first unfinished chapter (the last chapter if all are finished) and `stepIndex` becomes 0. In v0 and v1 saves it still makes the save unusable (fresh start). Unknown ids inside `completedChapters` are dropped and repeats removed.
 - `stepIndex` that is not a whole number of 0 or more becomes 0.
 - An unknown `ending` becomes `null`. `endingsFound` goes through `sanitiseFound` (`src/core/endingPath.ts`): unknown ids are dropped and the order is fixed to `ENDING_IDS`. The current `ending` is always counted as found.
 - `sanitiseSettings` takes each setting separately: a wrong type falls back to its default, `volume` is clamped to 0 to 1, and a missing or odd `settings` object gives `DEFAULT_SETTINGS`. An old save with no `soundOn` and `musicOn: false` meant "all sound off", so it becomes `soundOn: false, musicOn: true`.

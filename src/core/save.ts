@@ -78,8 +78,9 @@ function build(
   ending: unknown,
   settings: unknown,
   found?: unknown,
+  keepUnknownChapter = false,
 ): SaveState | null {
-  if (!isChapterId(chapterId)) return null;
+  if (!keepUnknownChapter && !isChapterId(chapterId)) return null;
   const step =
     typeof stepIndex === 'number' && Number.isInteger(stepIndex) && stepIndex >= 0 ? stepIndex : 0;
   const done = Array.isArray(completed) ? [...new Set(completed.filter(isChapterId))] : [];
@@ -89,10 +90,16 @@ function build(
     ...(Array.isArray(found) ? (found as unknown[]) : []),
     ...(endingId === null ? [] : [endingId]),
   ]);
+  // A v2 save naming a chapter we no longer know keeps its progress and resumes at the
+  // first unfinished chapter (the last one if all are done), at step 0.
+  const known = isChapterId(chapterId);
+  const resumeId = known
+    ? chapterId
+    : (CHAPTER_IDS.find((id) => !done.includes(id)) ?? CHAPTER_IDS[CHAPTER_IDS.length - 1]!);
   return {
     version: SAVE_VERSION,
-    chapterId,
-    stepIndex: step,
+    chapterId: resumeId,
+    stepIndex: known ? step : 0,
     completedChapters: done,
     ending: endingId,
     endingsFound,
@@ -125,6 +132,7 @@ export function migrate(raw: unknown): SaveState | null {
       raw.ending,
       raw.settings,
       raw.endingsFound,
+      true,
     );
   }
   return null; // unknown or future version
