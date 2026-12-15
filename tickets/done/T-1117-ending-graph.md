@@ -3,7 +3,7 @@ id: T-1117
 title: Test: ending choices graph integrity
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
