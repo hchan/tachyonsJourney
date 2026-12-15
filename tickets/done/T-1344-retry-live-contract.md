@@ -3,7 +3,7 @@ id: T-1344
 title: Input still works after Try again contract
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
