@@ -3,7 +3,7 @@ id: T-1366
 title: feedback: loadFeedback drops bad confusing notes; pin exportCode edges
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

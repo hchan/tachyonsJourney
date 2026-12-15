@@ -33,7 +33,9 @@ export function loadFeedback(store: StorageLike): FeedbackEntry[] {
         typeof chapterId === 'string' &&
         typeof value === 'number' &&
         Number.isFinite(value) &&
-        (kind !== 'rating' || value === 1 || value === 2 || value === 3)
+        (kind === 'rating'
+          ? value === 1 || value === 2 || value === 3
+          : Number.isInteger(value) && value >= 0)
       ) {
         out.push({ kind, chapterId, value });
       }
