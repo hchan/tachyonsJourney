@@ -862,3 +862,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - An unknown mini-game id in a story step is now skipped instead of leaving the game with no scene running. (T-1166)
 - Erasing the save now also removes the backup copy of an unreadable save. (T-1167)
 - Added a test pinning that Try another ending after a replay ending keeps progress and found endings and reopens the choice. (T-1168)
+- Docs now describe the current unknown-chapter save recovery, list the Menu and Hint buttons as absolute children, and wrap a long testing paragraph. (T-1169)

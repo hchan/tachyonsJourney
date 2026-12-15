@@ -3,7 +3,7 @@ id: T-1169
 title: Docs: fix stale save sentence and pause-menu wording
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
