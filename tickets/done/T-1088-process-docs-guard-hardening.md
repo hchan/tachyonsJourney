@@ -4,7 +4,7 @@ title: Harden the process-docs guard test (T-1082 review)
 kind: test
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
