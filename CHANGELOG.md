@@ -772,3 +772,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Four more dialogs now share one Tab-wrap helper, so keyboard focus stays trapped the same way in each. (T-1072)
 - Tab and Shift+Tab focus wrapping in three dialogs now shares one tested helper, with no change in behaviour. (T-1071)
 - Tab and Shift+Tab from outside the Explore and Friends panels are now tested, and non-finite timings and speeds are handled explicitly. (T-1073)
+- The platformer no longer corrupts player position when a frame time is NaN or infinite. (T-1074)

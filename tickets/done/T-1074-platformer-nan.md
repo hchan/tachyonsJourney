@@ -4,7 +4,7 @@ title: Platformer: non-finite frame time must not corrupt player state
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
