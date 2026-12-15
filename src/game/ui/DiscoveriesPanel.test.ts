@@ -167,6 +167,23 @@ describe('openDiscoveriesPanel', () => {
     expect(doc.activeElement).not.toBe(buttons()[0]);
   });
 
+  it('Shift+Tab from Close wraps back to the content', () => {
+    const { doc, buttons } = setup();
+    doc.dispatch('keydown', { key: 'Tab' });
+    expect(doc.activeElement).toBe(buttons()[0]);
+    doc.dispatch('keydown', { key: 'Tab', shiftKey: true });
+    const active = doc.activeElement as FakeEl;
+    expect(active.attrs.tabindex).toBe('-1');
+    expect(active).not.toBe(buttons()[0]);
+  });
+
+  it('Tab from outside the panel moves focus to Close', () => {
+    const { doc, buttons, opener } = setup();
+    opener.focus();
+    doc.dispatch('keydown', { key: 'Tab' });
+    expect(doc.activeElement).toBe(buttons()[0]);
+  });
+
   it('closes on Escape or Close, tears down, restores focus, and a second close is safe', () => {
     const { doc, host, opener, onClose, root, h } = setup();
     expect(doc.count()).toBeGreaterThan(0);

@@ -2,6 +2,7 @@ import { MONTH_NAMES, UNIVERSE_AGE_YEARS } from '../../core/cosmicCalendar';
 import { HIT_CSS } from '../../core/uiScale';
 import type { FactTag } from '../../story/types';
 import { tagHint, tagLabel } from './FactCardView';
+import { nextFocusIndex } from './focusCycle';
 
 /**
  * Cosmic calendar panel (T-0460). DOM only. It takes plain entries it defines itself, so the
@@ -385,8 +386,7 @@ export function openCosmicCalendarPanel(
       e.stopPropagation();
       e.preventDefault();
       const ring = focusables();
-      const at = ring.indexOf(doc.activeElement as HTMLElement);
-      const next = e.shiftKey ? (at <= 0 ? ring.length - 1 : at - 1) : (at + 1) % ring.length;
+      const next = nextFocusIndex(ring, doc.activeElement as HTMLElement | null, e.shiftKey);
       (ring[next] as Focusable).focus();
     }
   });
