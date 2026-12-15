@@ -179,6 +179,28 @@ describe('mountPauseMenu', () => {
     expect(dialogs()).toHaveLength(1);
   });
 
+  it('close leaves focus alone when it moved to an outside element', () => {
+    const { btn, doc, h } = setup();
+    btn('Menu').focus();
+    btn('Menu').dispatch('click');
+    const other = doc.createElement('button');
+    other.focus();
+    const spy = vi.spyOn(btn('Menu'), 'focus');
+    h.close({ resume: false });
+    expect(spy).not.toHaveBeenCalled();
+    expect(doc.activeElement).toBe(other);
+  });
+
+  it('close does not refocus an opener that is no longer connected', () => {
+    const { btn, h } = setup();
+    btn('Menu').focus();
+    btn('Menu').dispatch('click');
+    (btn('Menu') as unknown as { isConnected: boolean }).isConnected = false;
+    const spy = vi.spyOn(btn('Menu'), 'focus');
+    h.close({ resume: false });
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it('Escape closes the menu when focus fell to the body after a click on the dialog; the dialog is focusable', () => {
     const { btn, doc, opts, h, dialogs } = setup();
     btn('Menu').dispatch('click');

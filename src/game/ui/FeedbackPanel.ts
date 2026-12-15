@@ -128,12 +128,14 @@ export function openFeedbackPanel(
   const close = (): void => {
     if (closed) return;
     closed = true;
+    const active = doc.activeElement;
+    const ours = !active || active === doc.body || root.contains(active);
     for (const c of cleanups) c();
     cleanups.length = 0;
     root.remove();
     // onClose first: the caller clears inert on the opener, which cannot take focus while inert.
     opts.onClose();
-    if (previous?.isConnected) previous.focus?.();
+    if (previous?.isConnected && ours) previous.focus?.(); // only if focus is still ours
   };
 
   listen(doc, 'keydown', (e: KeyboardEvent) => {

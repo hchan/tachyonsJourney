@@ -3,7 +3,7 @@ id: T-1132
 title: Focus restore: PauseMenu guard and focus-still-ours on four panels
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

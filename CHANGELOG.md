@@ -827,3 +827,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ConfirmDialog: ignore held Enter/Space and guard focus restore (T-1129)
 - FatalMessage: ignore held Enter and fire reload at most once (T-1130)
 - Panels: guard focus restore with isConnected (Credits, Settings, ChapterSelect, Feedback) (T-1131)
+- Focus restore: PauseMenu guard and focus-still-ours on four panels (T-1132)
