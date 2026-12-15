@@ -49,6 +49,16 @@ function hintShown(snapshot: string): boolean {
     .some((l) => l.endsWith('|Shared hint') && l.split('|')[1] !== 'hidden');
 }
 
+/** True when document.activeElement is a node with no hidden ancestor (a browser drops focus from hidden ones). */
+function focusIsLive(): boolean {
+  type N = { hidden: boolean; parent?: N };
+  const active = (globalThis as unknown as { document: { activeElement?: N } }).document
+    .activeElement;
+  if (active === undefined) return false;
+  for (let n: N | undefined = active; n !== undefined; n = n.parent) if (n.hidden) return false;
+  return true;
+}
+
 /** Returns every contract violation found (empty = the scene keeps the contract). */
 function violations(Scene: SceneClass, id: string, reducedMotion: boolean): string[] {
   const bad: string[] = [];
@@ -64,6 +74,7 @@ function violations(Scene: SceneClass, id: string, reducedMotion: boolean): stri
     h.click(h.panelButton('Try again'));
     if (h.panelButton('Try again')?.hidden === false) bad.push('Try again did not close the panel');
     if (h.results.length !== 0) bad.push('Try again reported a result');
+    if (!focusIsLive()) bad.push('focus is not on a visible control after Try again');
     driven.missed();
     const skip = h.panelButton('Skip for now');
     if (skip === undefined || skip.hidden) bad.push('no skip after two misses');
