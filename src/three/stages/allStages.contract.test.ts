@@ -16,18 +16,23 @@ import { PlanetStage } from './PlanetStage';
 const kit = await loadEndingBackdropKit();
 
 /** One factory per ThreeStage subclass in src. The scan test below keeps this list honest. */
-const FACTORIES: Record<string, () => ThreeStage> = {
-  PlanetStage: () => new PlanetStage(THREE),
-  ChapterStage: () =>
-    new ChapterStage(THREE, {
-      backdrop: 'sky-a',
-      props: [
-        { id: 'rock', slot: 'left' },
-        { id: 'ring', slot: 'right' },
-      ],
-      cast: ['tachyon'],
-    }),
-  EndingBackdropStage: () => new EndingBackdropStage(THREE, kit, 'ending-a'),
+const FACTORIES: Record<string, (reducedMotion?: boolean) => ThreeStage> = {
+  PlanetStage: (reducedMotion = false) => new PlanetStage(THREE, { reducedMotion }),
+  ChapterStage: (reducedMotion = false) =>
+    new ChapterStage(
+      THREE,
+      {
+        backdrop: 'sky-a',
+        props: [
+          { id: 'rock', slot: 'left' },
+          { id: 'ring', slot: 'right' },
+        ],
+        cast: ['tachyon'],
+      },
+      { reducedMotion },
+    ),
+  EndingBackdropStage: (reducedMotion = false) =>
+    new EndingBackdropStage(THREE, kit, 'ending-a', reducedMotion),
 };
 
 /** Builds, renders once, disposes. Returns every way the stage broke the disposal contract. */
@@ -46,6 +51,34 @@ function disposalProblems(make: () => ThreeStage): string[] {
   if (after.textures !== baseline.textures) problems.push(`textures ${after.textures}`);
   if (renderer.materials !== 0) problems.push(`${renderer.materials} material(s) not disposed`);
   return problems;
+}
+
+/** Flattens every node's pose and material opacity into numbers, so any visible change shows up. */
+function signature(stage: ThreeStage): number[] {
+  const out: number[] = [];
+  stage.scene.traverse((n) => {
+    out.push(n.position.x, n.position.y, n.position.z, n.rotation.x, n.rotation.y, n.rotation.z);
+    out.push(n.scale.x, n.scale.y, n.scale.z);
+    const m = (n as THREE.Mesh).material as THREE.Material | undefined;
+    if (m) out.push(m.opacity);
+  });
+  return out;
+}
+
+/** Total change of the signature, sampled every 0.5 s over 10 s of loop time. */
+function motionOver10s(make: (reducedMotion: boolean) => ThreeStage, reduced: boolean): number {
+  const stage = make(reduced);
+  let total = 0;
+  stage.update(0, 0);
+  let prev = signature(stage);
+  for (let t = 500; t <= 10_000; t += 500) {
+    stage.update(t, 500);
+    const next = signature(stage);
+    next.forEach((v, i) => (total += Math.abs(v - (prev[i] ?? v))));
+    prev = next;
+  }
+  stage.dispose();
+  return total;
 }
 
 function sourceFiles(dir: string): string[] {
@@ -98,6 +131,42 @@ describe('every ThreeStage subclass disposes everything it made', () => {
       'class Unrelated extends Other {}',
     ];
     expect(stageClassNames(fixture)).toEqual(['A', 'B', 'C', 'D']);
+  });
+
+  for (const [name, make] of Object.entries(FACTORIES)) {
+    it(`${name} survives double dispose and update after dispose`, () => {
+      const stage = make();
+      stage.update(0, 0);
+      stage.dispose();
+      expect(() => stage.dispose()).not.toThrow();
+      expect(() => stage.update(5000, 16)).not.toThrow();
+      expect(stage.isDisposed).toBe(true);
+    });
+
+    it(`${name} moves less under reduced motion over 10 s`, () => {
+      const normal = motionOver10s(make, false);
+      const reduced = motionOver10s(make, true);
+      expect(normal).toBeGreaterThan(0);
+      expect(reduced).toBeLessThan(normal);
+    });
+  }
+
+  it('fails a stub stage that ignores reduced motion', () => {
+    class IgnoringStage extends ThreeStage {
+      readonly camera: THREE.Camera;
+      private readonly box: THREE.Mesh;
+      constructor(three: ThreeModule) {
+        super(three);
+        this.camera = new three.PerspectiveCamera();
+        this.box = new three.Mesh(this.own(new three.BoxGeometry()), this.own(new three.MeshBasicMaterial()));
+        this.scene.add(this.box);
+      }
+      override update(timeMs: number): void {
+        this.box.rotation.y = timeMs / 1000;
+      }
+    }
+    const make = (): ThreeStage => new IgnoringStage(THREE);
+    expect(motionOver10s(make, true)).not.toBeLessThan(motionOver10s(make, false));
   });
 
   it('fails a stub stage that leaks a MeshBasicMaterial', () => {
