@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
  */
 
 const SRC = join(process.cwd(), 'src');
-const LEGACY_EVENTS = /\b(mousedown|mousemove|mouseup|touchstart|touchmove|touchend|touchcancel)\b/;
+const LEGACY_EVENTS = /(?:\bon)?(mouse|touch)(down|move|up|start|end|cancel)\b/;
 
 /** file (relative to src, posix) -> reason. */
 const ALLOWED: Readonly<Record<string, string>> = {
@@ -36,6 +36,8 @@ describe('pointer-only input guard', () => {
   it('flags a mouse-only listener (self check)', () => {
     expect(legacyHits("el.addEventListener('mousedown', f);")).toHaveLength(1);
     expect(legacyHits("el.addEventListener('pointerdown', f);")).toHaveLength(0);
+    expect(legacyHits('el.onmousedown = f;')).toHaveLength(1);
+    expect(legacyHits('el.ontouchstart = f;')).toHaveLength(1);
   });
 
   it('has no mouse-only or touch-only listeners outside the allowlist', () => {

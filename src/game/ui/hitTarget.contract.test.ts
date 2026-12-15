@@ -14,16 +14,44 @@ function listSources(dir: string): string[] {
   return out;
 }
 
-const BUTTON = /createElement\(\s*['"]button['"]/;
-const SIZED = /HIT_CSS|\bHIT\b|min-height\s*:\s*(?:4[4-9]|[5-9]\d|\d{3,})px|minHeight\s*=\s*['"`]44px|minHeight\s*=\s*\w*HIT/;
+/** Drop block and line comments so a word in a comment cannot satisfy or trigger a check. */
+export function stripComments(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+}
+
+/** A DOM button made in code, or a button written into an HTML string. */
+const BUTTON = /createElement\(\s*['"]button['"]|<button\b/g;
+/** One sizing site: a min-height that is HIT-based or at least 44px, or a call to a local `sized(el)` helper (which sets it). A bare HIT_CSS import does not count. */
+const SIZED =
+  /min-height\s*:\s*(?:\$\{\s*HIT\w*\s*\}|(?:4[4-9]|[5-9]\d|\d{3,})px)|minHeight\s*(?:=|:)\s*(?:['"`]44px|\w*HIT)|\bsized\(\w+\)/g;
+
+export function countButtons(text: string): number {
+  return (stripComments(text).match(BUTTON) ?? []).length;
+}
+export function countSized(text: string): number {
+  return (stripComments(text).match(SIZED) ?? []).length;
+}
 
 /** Files whose buttons are verified sized another way. Each needs a reason. */
 const ALLOWLIST: Record<string, string> = {};
 
+describe('hit-target counting (self check)', () => {
+  it('ignores comments and counts per button', () => {
+    expect(countSized('// HIT_CSS min-height:44px\n')).toBe(0);
+    expect(countButtons("doc.createElement('button'); x.innerHTML = '<button>a</button>';")).toBe(
+      2,
+    );
+    expect(countButtons("// doc.createElement('button')")).toBe(0);
+    const two =
+      "a=createElement('button'); b=createElement('button'); a.style.minHeight = HIT_CSS;";
+    expect(countSized(two)).toBeLessThan(countButtons(two));
+  });
+});
+
 describe('every DOM button has a 44px hit target', () => {
   const files = listSources(GAME_DIR)
     .map((f) => ({ path: relative(process.cwd(), f), text: readFileSync(f, 'utf8') }))
-    .filter((f) => BUTTON.test(f.text));
+    .filter((f) => countButtons(f.text) > 0);
 
   it('finds the button-making files', () => {
     expect(files.length).toBeGreaterThan(10);
@@ -32,11 +60,17 @@ describe('every DOM button has a 44px hit target', () => {
   for (const f of files) {
     if (f.path in ALLOWLIST) continue;
     it(`${f.path} sizes its buttons`, () => {
-      expect(SIZED.test(f.text), `${f.path} creates a button with no HIT_CSS or 44px min-height`).toBe(true);
+      const buttons = countButtons(f.text);
+      const sized = countSized(f.text);
+      expect(
+        sized,
+        `${f.path} makes ${buttons} button(s) but has only ${sized} 44px sizing site(s)`,
+      ).toBeGreaterThanOrEqual(buttons);
     });
   }
 
   it('allowlist entries all carry a reason', () => {
-    for (const [path, reason] of Object.entries(ALLOWLIST)) expect(reason.length, path).toBeGreaterThan(10);
+    for (const [path, reason] of Object.entries(ALLOWLIST))
+      expect(reason.length, path).toBeGreaterThan(10);
   });
 });
