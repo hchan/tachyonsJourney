@@ -19,6 +19,11 @@ const apiRules: [string, RegExp][] = [
   ['WebSocket', /\bnew\s+WebSocket\b/],
   ['EventSource', /\bnew\s+EventSource\b/],
   ['sendBeacon', /\bsendBeacon\b/],
+  ['RTCPeerConnection', /\bRTCPeerConnection\b/],
+  ['WebTransport', /\bnew\s+WebTransport\b/],
+  ['serviceWorker.register', /\bserviceWorker\s*\.\s*register\b/],
+  ['importScripts', /\bimportScripts\s*\(/],
+  ['window.open', /\bwindow\s*\.\s*open\s*\(/],
 ];
 const urlRule = /https?:\/\/[^\s'"`)<>\\]+/g;
 // Allowed: XML namespace identifiers (SVG, XHTML; never fetched) and the text Phaser prints in
