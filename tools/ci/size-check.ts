@@ -3,7 +3,7 @@
 // Part of `gate` through the `size` script (T-0274).
 // Usage: node tools/ci/size-check.ts [distDir]
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const KB = 1000;
@@ -49,10 +49,17 @@ function walk(dir: string): string[] {
   );
 }
 
+// Case-insensitive extension test (T-1254): hasExt('a.MJS', '.js', '.mjs') is true.
+function hasExt(file: string, ...exts: string[]): boolean {
+  const lower = file.toLowerCase();
+  return exts.some((x) => lower.endsWith(x));
+}
+const isJs = (f: string): boolean => hasExt(f, '.js', '.mjs');
+
 export function measureNonJs(dist: string): NonJsSize {
   const dir = join(dist, 'assets');
   const files = existsSync(dir)
-    ? walk(dir).filter((f) => !f.endsWith('.js') && !f.endsWith('.glb'))
+    ? walk(dir).filter((f) => !isJs(f) && !hasExt(f, '.glb', '.map'))
     : [];
   const raw = files.reduce((n, f) => n + statSync(f).size, 0);
   return { files: files.length, raw, budget: NON_JS_BUDGET, ok: raw <= NON_JS_BUDGET };
@@ -60,7 +67,7 @@ export function measureNonJs(dist: string): NonJsSize {
 
 export function formatNonJs(n: NonJsSize): string {
   const kb = (x: number): string => (x / KB).toFixed(2).padStart(9);
-  return `${n.ok ? 'ok  ' : 'OVER'} ${'non-js'.padEnd(12)} ${`${n.files} files (no .js/.glb)`.padEnd(36)} raw ${kb(n.raw)} kB  budget ${kb(n.budget)} kB`;
+  return `${n.ok ? 'ok  ' : 'OVER'} ${'non-js'.padEnd(12)} ${`${n.files} files (no js/glb/map)`.padEnd(36)} raw ${kb(n.raw)} kB  budget ${kb(n.budget)} kB`;
 }
 
 export type ChunkKind = keyof typeof BUDGETS;
@@ -85,13 +92,14 @@ export function classify(file: string): ChunkKind {
 export function measure(dist: string): ChunkSize[] {
   const dir = join(dist, 'assets');
   if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((e) => e.isFile() && e.name.endsWith('.js'))
-    .map((e) => {
-      const buf = readFileSync(join(dir, e.name));
-      const kind = classify(e.name);
+  return walk(dir)
+    .map((f) => relative(dir, f).split(sep).join('/'))
+    .filter(isJs)
+    .map((name) => {
+      const buf = readFileSync(join(dir, name));
+      const kind = classify(name);
       const gzip = gzipSync(buf).length;
-      return { file: e.name, kind, raw: buf.length, gzip, budget: BUDGETS[kind], ok: gzip <= BUDGETS[kind] };
+      return { file: name, kind, raw: buf.length, gzip, budget: BUDGETS[kind], ok: gzip <= BUDGETS[kind] };
     })
     .sort((a, b) => b.gzip - a.gzip);
 }
