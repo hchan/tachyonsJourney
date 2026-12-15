@@ -3,7 +3,7 @@ id: T-1205
 title: A Director-driven chapter exit keeps renderer memory at baseline
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: M
 model: sonnet
