@@ -3,7 +3,7 @@ id: T-1190
 title: land.ts: test the failure paths before any merge
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
