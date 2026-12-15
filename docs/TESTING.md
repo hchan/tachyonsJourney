@@ -54,6 +54,24 @@ so a check that stops catching anything goes red.
 
 The test proves each rule on fixture chapters, then runs the lint on the real `CHAPTERS`. A `KNOWN_PROBLEMS` map (empty today) holds problems in real data that are waiting on the owner; an entry needs a reason and the test fails once the problem is fixed, so the map shrinks. Setpiece and choice ids are not checked here; `src/game/storyStepRefs.test.ts` (T-1203) checks that each `setpieceId` is a key of `SETPIECE_SCENES` (or the default `bigbang`) and that each `choiceId` is a known question set.
 
+## Story data checks
+
+Each story rule and the test that enforces it. Most tests keep a `KNOWN` list (empty today) for real-data problems awaiting the owner; an entry must still fail, so the list only shrinks.
+
+| Rule | Test |
+|---|---|
+| Fact tags: a spec tip carries `established`, `best-idea` or `what-if` | `src/story/structure.test.ts` |
+| Ids: beat ids unique per chapter, fact ids unique across chapters | `src/story/structure.test.ts` |
+| Ids: beat ids unique across all chapters, no tip id equals a fact id, every id matches `^[a-z0-9][a-z0-9.-]*$` | `src/story/chapters/idHygiene.test.ts` |
+| Resolution: every beat, fact and mini-game is named by a flow step | `src/story/structure.test.ts` |
+| Resolution: each `setpieceId` and `choiceId` points at a real setpiece or question set | `src/game/storyStepRefs.test.ts` |
+| Hints: present for every chapter, extra game and placeholder ch10; kind, distinct from `howToPlay`, at most 30 words, with a "try again" cue | `src/story/chapters/hints.test.ts` |
+| Mini-game copy: mission, `howToPlay` and hint not empty; hint not equal to `howToPlay`, at most 30 words, no shaming word | `src/story/miniGameCopy.test.ts` |
+| Blank text: no blank title, era, topic, line, fact or tip, and no beat without lines | `src/story/chapters/emptyText.test.ts` |
+| Shame words: none in win lines, fusion and zone lines, endings, string memories, cosmic calendar events and future, or fate questions (identifier keys skipped) | `src/story/kindCopy.test.ts`, using `SHAMING_WORDS` from `src/core/kindWords.ts` |
+
+`kindCopy.test.ts` covers the data that `miniGameCopy.test.ts` does not reach, and each test proves its rule on a planted bad sample.
+
 ## Docs honesty test
 
 `tools/ci/docs-links.test.ts` reads every `docs/**/*.md` outside code fences and checks:

@@ -39,7 +39,7 @@ These come from CLAUDE.md and are not open.
 | Rule | Where it shows |
 |---|---|
 | Nobody loses for good; no game over | `MiniGameResult` has no `lost` ([GAME-DESIGN.md](GAME-DESIGN.md)) |
-| A miss gets a kind hint, never shame | `MiniGameSpec.hint`; checked by the `dialogue-tone-editor` agent |
+| A miss gets a kind hint, never shame | `MiniGameSpec.hint`; checked by the `dialogue-tone-editor` agent and by tests: `src/story/chapters/hints.test.ts` (non-blank, distinct, short, with a "try again" cue), `src/story/miniGameCopy.test.ts` (no shaming word in a hint) and `src/story/kindCopy.test.ts` (no shaming word in win lines, endings and other story text) |
 | No analytics, trackers, accounts or runtime network calls | No such code in `src/`; save is local only (`localStorage`) |
 | No personal data asked for | No name, age or account field exists |
 | Nothing gory or frightening | content-science rule; endings use soft words (`src/story/endings.ts`) |
