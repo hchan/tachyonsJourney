@@ -94,7 +94,8 @@ function build(
     ...(endingId === null ? [] : [endingId]),
   ]);
   // A v2 save naming a chapter we no longer know keeps its progress and resumes at the
-  // first unfinished chapter (the last one if all are done), at step 0.
+  // first unfinished chapter (the last one if all are done), at step 0. The last chapter
+  // opens with the fate choice, which leads to the ending; no ending is invented here.
   const known = isChapterId(chapterId);
   const resumeId = known
     ? chapterId

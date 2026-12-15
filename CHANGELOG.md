@@ -960,3 +960,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - docs/KEYBOARD.md now says which movement and step keys hold in the kitchen, ratio mixer, redshift and fossil games, and a test enforces it. (T-1271)
 - KEYBOARD.md now says a held Enter on a focused + or - button keeps stepping in the ratio mixer. (T-1272)
 - The remote gate doc now points to T-1105, which lays out the options for running git-dependent tests on the GPU PC.
+- A save with a removed chapter and every chapter finished resumes at the final fate choice. (T-1172)

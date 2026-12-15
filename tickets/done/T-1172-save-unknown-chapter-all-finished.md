@@ -3,7 +3,7 @@ id: T-1172
 title: Unknown chapter id with all chapters finished never shows the ending
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
