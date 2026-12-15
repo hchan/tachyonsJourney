@@ -54,9 +54,19 @@ describe('progression', () => {
     expect(n.save.completedChapters).toEqual([first.id]);
   });
 
-  it('falls back to the start for an unknown chapter id', () => {
+  it('an unknown chapter id with nothing finished starts at chapter 1', () => {
     const save = { ...newSave(), chapterId: 'gone' as never, stepIndex: 5 };
     expect(current(CHAPTERS, save)).toMatchObject({ chapterId: ch(0).id, stepIndex: 0 });
+  });
+
+  it('an unknown chapter id resumes at the first unfinished chapter', () => {
+    const save = {
+      ...newSave(),
+      chapterId: 'gone' as never,
+      stepIndex: 5,
+      completedChapters: [ch(0).id, ch(1).id, ch(2).id],
+    };
+    expect(current(CHAPTERS, save)).toMatchObject({ chapterId: ch(3).id, stepIndex: 0 });
   });
 
   it('clamps a stale step index past the end to the next chapter', () => {
