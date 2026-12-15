@@ -3,7 +3,7 @@ id: T-1154
 title: Pin the full hidden-then-visible synth unlock path
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

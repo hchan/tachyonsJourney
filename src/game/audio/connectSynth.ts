@@ -74,8 +74,6 @@ export function connectSynth({
     },
   });
   game.registry.set(REGISTRY_SYNTH, synth);
-  // A tab opened in the background starts hidden; shell.ts only reports later changes.
-  if (doc?.visibilityState === 'hidden') synth.setHidden(true);
   let lastVolume = director.state.settings.volume;
   let lastPreview = -Infinity;
   let trailing: ReturnType<typeof setTimeout> | null = null;
@@ -127,7 +125,8 @@ export function connectSynth({
     for (const type of UNLOCK_EVENTS) win.removeEventListener(type, onGesture, true);
   };
   const onGesture = (): void => {
-    // No unlock (so no resume) while the tab is hidden; the next gesture retries.
+    // A tab opened in the background has no context yet, so the host cannot hold a hidden
+    // flag for it: this guard alone keeps it locked. The next gesture once visible retries.
     if (doc?.visibilityState === 'hidden') return;
     synth.unlock().then(
       () => {

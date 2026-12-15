@@ -847,3 +847,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Pressing Space after Try again in the timing, platformer, string and zone games no longer opens or closes the hint by accident. (T-1150)
 - A faulty settings listener can no longer stop the sound or other listeners from receiving a mute or volume change. (T-1152)
 - A tab opened in the background no longer plays sound until it is first shown. (T-1153)
+- The synth's background-tab unlock path is now pinned by a test (locked while hidden, unlocks on the next gesture once visible). (T-1154)
