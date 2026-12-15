@@ -8,7 +8,7 @@ import { STRING_MEMORIES } from './stringMemories';
 import { WIN_LINES } from './winLines';
 
 /** Keys that hold identifiers, not text a child reads. */
-const ID_KEYS = new Set(['id', 'chapterId', 'outcome', 'next', 'ending', 'chapter']);
+const ID_KEYS = new Set(['id', 'chapterId', 'outcome', 'ending']);
 
 /** Every readable string inside a data value, as "path: text". */
 function collect(value: unknown, path: string, out: string[] = []): string[] {
@@ -25,20 +25,22 @@ function collect(value: unknown, path: string, out: string[] = []): string[] {
 }
 
 /** Entries whose text contains a shaming word. */
-export function shamingHits(entries: readonly string[]): string[] {
+function shamingHits(entries: readonly string[]): string[] {
   return entries.filter((e) => SHAMING_WORDS.test(e.slice(e.indexOf(': ') + 2)));
 }
 
-const ENTRIES: string[] = [
-  ...collect(WIN_LINES, 'WIN_LINES'),
-  ...collect(FUSION_LINES, 'FUSION_LINES'),
-  ...collect(ZONE_LINES, 'ZONE_LINES'),
-  ...collect(ENDINGS, 'ENDINGS'),
-  ...collect(STRING_MEMORIES, 'STRING_MEMORIES'),
-  ...collect(COSMIC_EVENTS, 'COSMIC_EVENTS'),
-  ...collect(COSMIC_FUTURE, 'COSMIC_FUTURE'),
-  ...collect(FATE_QUESTIONS, 'FATE_QUESTIONS'),
-];
+const SOURCES: Record<string, string[]> = {
+  WIN_LINES: collect(WIN_LINES, 'WIN_LINES'),
+  FUSION_LINES: collect(FUSION_LINES, 'FUSION_LINES'),
+  ZONE_LINES: collect(ZONE_LINES, 'ZONE_LINES'),
+  ENDINGS: collect(ENDINGS, 'ENDINGS'),
+  STRING_MEMORIES: collect(STRING_MEMORIES, 'STRING_MEMORIES'),
+  COSMIC_EVENTS: collect(COSMIC_EVENTS, 'COSMIC_EVENTS'),
+  COSMIC_FUTURE: collect(COSMIC_FUTURE, 'COSMIC_FUTURE'),
+  FATE_QUESTIONS: collect(FATE_QUESTIONS, 'FATE_QUESTIONS'),
+};
+
+const ENTRIES: string[] = Object.values(SOURCES).flat();
 
 /**
  * Existing hits, left as written for owner review (never reworded by a test ticket).
@@ -61,8 +63,16 @@ describe('kind copy scan over remaining story text', () => {
     expect(KNOWN.filter((k) => !hits.includes(k))).toEqual([]);
   });
 
-  it('flags a planted "You failed" line', () => {
-    const planted = [...ENTRIES, 'PLANTED: You failed the game.'];
-    expect(shamingHits(planted)).toContain('PLANTED: You failed the game.');
+  it('collects at least one entry from every source (STRING_MEMORIES is empty since T-0701)', () => {
+    for (const [name, entries] of Object.entries(SOURCES)) {
+      if (name === 'STRING_MEMORIES') continue;
+      expect(entries.length, name).toBeGreaterThan(0);
+    }
+  });
+
+  it('flags a line planted through the collector', () => {
+    const planted = collect({ card: { body: 'You failed.' } }, 'P');
+    expect(planted).toEqual(['P.card.body: You failed.']);
+    expect(shamingHits(planted)).toEqual(planted);
   });
 });
