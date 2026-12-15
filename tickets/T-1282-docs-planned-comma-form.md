@@ -3,7 +3,7 @@ id: T-1282
 title: docs-planned catches the (planned, T-NNNN) form
 kind: code
 chapter: none
-status: done
+status: ready
 priority: normal
 size: S
 model: sonnet

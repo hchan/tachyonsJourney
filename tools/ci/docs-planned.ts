@@ -33,11 +33,6 @@ export function ticketStatuses(ticketsDir: string): Map<string, string> {
   return out;
 }
 
-/** True for (planned), (planned, T-NNNN) and (planned followed by text up to the closing bracket. */
-export function hasPlannedMarker(text: string): boolean {
-  return /\(planned(?![A-Za-z0-9_-])/.test(text);
-}
-
 function mdFiles(dir: string): string[] {
   const out: string[] = [];
   for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -60,7 +55,7 @@ function findPlannedWithStatus(
     readFileSync(file, 'utf8')
       .split('\n')
       .forEach((text, i) => {
-        if (!hasPlannedMarker(text)) return;
+        if (!text.includes('(planned)')) return;
         for (const m of text.matchAll(/\bT-\d{4}\b/g)) {
           if (effective.get(m[0]) === status) found.push({ file, line: i + 1, id: m[0] });
         }
@@ -113,7 +108,7 @@ export function findUnknownPlanned(
     readFileSync(file, 'utf8')
       .split('\n')
       .forEach((text, i) => {
-        if (!hasPlannedMarker(text)) return;
+        if (!text.includes('(planned)')) return;
         for (const m of text.matchAll(/\bT-\d{4}\b/g)) {
           if (!all.has(m[0])) found.push({ file, line: i + 1, id: m[0] });
         }
