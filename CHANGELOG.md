@@ -993,3 +993,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a CI test that fails when the TESTING.md gate row or the release checklist gate line misses a step of the gate script. (T-1299)
 - wavelengthToHex returns black below 380 nm (T-1300)
 - ThreeStage resize and dispose edge cases (T-1301)
+- ThreeHost use after destroy and domView without a layer (T-1302)

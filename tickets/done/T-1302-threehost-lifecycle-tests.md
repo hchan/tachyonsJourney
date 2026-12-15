@@ -3,7 +3,7 @@ id: T-1302
 title: ThreeHost use after destroy and domView without a layer
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
