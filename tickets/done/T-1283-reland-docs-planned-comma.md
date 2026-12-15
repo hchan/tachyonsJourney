@@ -3,7 +3,7 @@ id: T-1283
 title: Re-land T-1282 (docs-planned catches the comma form) with the env cleared in its spawn test
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

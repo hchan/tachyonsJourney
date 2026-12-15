@@ -971,3 +971,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Clear stale (planned, T-NNNN) markers whose tickets are done (T-1279)
 - Edge-case tests for ThreeHost with fakes (T-1280)
 - Doc test for exit codes the docs promise (T-1281)
+- The docs-planned check now catches the (planned, T-NNNN) comma form, and its spawn test no longer depends on CI_SKIP_DOCS_PLANNED. (T-1283)
