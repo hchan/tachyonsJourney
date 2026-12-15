@@ -3,7 +3,7 @@ id: T-1204
 title: Story structure lint: ids unique, no unused content
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
