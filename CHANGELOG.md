@@ -845,3 +845,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - After pressing Try again in a mini-game, keyboard focus now moves to the Hint button instead of being lost. (T-1148)
 - The Hint and Skip keyboard contract tests now each prove their checks can fail, with one specific message per broken stub. (T-1151)
 - Pressing Space after Try again in the timing, platformer, string and zone games no longer opens or closes the hint by accident. (T-1150)
+- A faulty settings listener can no longer stop the sound or other listeners from receiving a mute or volume change. (T-1152)

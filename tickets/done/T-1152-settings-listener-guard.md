@@ -3,7 +3,7 @@ id: T-1152
 title: One throwing settings listener must not block the others
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

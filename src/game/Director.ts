@@ -181,7 +181,13 @@ export class Director {
     this.save = updateSettings(this.save, patch);
     if (options?.persist !== false) writeSave(this.storage, this.save);
     const settings = this.save.settings;
-    for (const fn of [...this.settingsListeners]) fn(settings);
+    for (const fn of [...this.settingsListeners]) {
+      try {
+        fn(settings);
+      } catch {
+        // A faulty listener must never block the others (a dropped mute or volume change).
+      }
+    }
   }
 
   /** Calls `fn` after every settings change. Returns an unsubscribe. */
