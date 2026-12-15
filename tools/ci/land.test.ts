@@ -318,6 +318,93 @@ describe('land', () => {
     assert.equal(existsSync(join(d, '.git', 'ci', 'merge.lock')), false);
   });
 
+  it('no slugs, or a flag as a slug, is a usage error (exit 2)', () => {
+    const d = fresh({});
+    const base = git(d, 'rev-parse', 'HEAD');
+    for (const args of [[], ['--force'], ['t1', '-x']]) {
+      const r = land(d, ...args);
+      assert.equal(r.code, 2, `${args.join(' ')}: ${r.out}${r.err}`);
+      assert.match(r.err, /usage: land\.ts/);
+    }
+    assert.equal(git(d, 'rev-parse', 'HEAD'), base);
+  });
+
+  it('refuses to run off master (exit 2), nothing merged', () => {
+    const d = fresh({});
+    git(d, 'checkout', '-q', '-b', 'side');
+    const base = git(d, 'rev-parse', 'HEAD');
+    const r = land(d, 't1');
+    assert.equal(r.code, 2, `${r.out}${r.err}`);
+    assert.match(r.err, /run from the main checkout, on master/);
+    assert.equal(git(d, 'rev-parse', 'HEAD'), base);
+    assert.equal(existsSync(join(d, '.git', 'ci', 'merge.lock')), false);
+  });
+
+  it('a missing worktree is skipped, the rest still land, exit 1', () => {
+    const d = fresh({});
+    const r = land(d, 'nope', 't1');
+    assert.equal(r.code, 1, `${r.out}${r.err}`);
+    assert.match(r.out, /nope skipped: no worktree \.claude\/worktrees\/nope/);
+    assert.match(r.out, /T-0001 merged/);
+    assert.equal(existsSync(join(d, 'f1.txt')), true);
+  });
+
+  it('a detached worktree is skipped, exit 1', () => {
+    const d = fresh({});
+    git(join(d, '.claude', 'worktrees', 't2'), 'checkout', '-q', '--detach');
+    const r = land(d, 't2', 't1');
+    assert.equal(r.code, 1, `${r.out}${r.err}`);
+    assert.match(r.out, /t2 skipped: t2: worktree has no branch \(detached\)/);
+    assert.match(r.out, /T-0001 merged/);
+    assert.equal(existsSync(join(d, 'f2.txt')), false);
+  });
+
+  it('takes the ticket id from the ticket file when the branch name has none', () => {
+    const d = fresh({});
+    const wt = join(d, '.claude', 'worktrees', 'feat');
+    git(d, 'worktree', 'add', '-q', wt, '-b', 'feature-x', 'master');
+    commit(wt, 'work', { 'tickets/T-0001-one.md': `${ticket(1)}more\n`, 'f1.txt': '1\n' });
+    const r = land(d, 'feat');
+    assert.equal(r.code, 0, `${r.out}${r.err}`);
+    assert.match(r.out, /T-0001 merged/);
+    assert.equal(existsSync(join(d, 'f1.txt')), true);
+  });
+
+  it('a branch with no id in its name and no ticket file is skipped, exit 1', () => {
+    const d = fresh({});
+    const wt = join(d, '.claude', 'worktrees', 'feat');
+    git(d, 'worktree', 'add', '-q', wt, '-b', 'feature-x', 'master');
+    commit(wt, 'work', { 'g.txt': 'g\n' });
+    const r = land(d, 'feat');
+    assert.equal(r.code, 1, `${r.out}${r.err}`);
+    assert.match(r.out, /feat skipped: feat: cannot tell the ticket id from branch feature-x/);
+    assert.equal(existsSync(join(d, 'g.txt')), false);
+  });
+
+  it('a frozen master refuses every merge (merge.ts exit 9) and ends check=skipped', () => {
+    const d = fresh({});
+    const base = git(d, 'rev-parse', 'HEAD');
+    mkdirSync(join(d, '.git', 'ci'), { recursive: true });
+    writeFileSync(join(d, '.git', 'ci', 'frozen'), `${base}\n`);
+    const r = land(d, 't1', 't2');
+    assert.equal(r.code, 1, `${r.out}${r.err}`);
+    assert.match(r.out, /T-0001 skipped: merge\.ts exit 9/);
+    assert.match(r.out, /T-0002 skipped: merge\.ts exit 9/);
+    assert.match(r.out, /check=skipped \(nothing merged\)/);
+    assert.equal(git(d, 'rev-parse', 'HEAD'), base);
+    assert.equal(existsSync(join(d, '.git', 'ci', 'frozen')), true);
+  });
+
+  it('check=skipped when nothing merged, and no check or last-green runs', () => {
+    const d = fresh({});
+    const r = landEnv(d, { CI_CHECK_CMD: 'touch ran.txt', CI_GATE_CMD: 'touch ran.txt' }, 'nope');
+    assert.equal(r.code, 1);
+    assert.match(r.out, /check=skipped \(nothing merged\)/);
+    assert.equal(existsSync(join(d, 'ran.txt')), false);
+    assert.equal(existsSync(join(d, '.git', 'ci', 'last-green')), false);
+    assert.equal(existsSync(join(d, '.git', 'ci', 'merge.lock')), false);
+  });
+
   it('a stale (planned) doc line makes the batch exit 1 without reverting or writing last-green', () => {
     const d = fresh({});
     commit(d, 'docs', { 'docs/x.md': 'Thing (planned) T-0002\n' });
