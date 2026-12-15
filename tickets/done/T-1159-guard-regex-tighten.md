@@ -3,7 +3,7 @@ id: T-1159
 title: Tighten the hit-target and pointer-only guard regexes
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
