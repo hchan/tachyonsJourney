@@ -1,6 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { factBook } from '../../core/factBook';
+import { toCalendar } from '../../core/cosmicCalendar';
+import { parseLicences } from '../../core/licences';
 import { CHAPTERS } from '../../story/chapters';
+import { COSMIC_EVENTS } from '../../story/cosmicCalendar';
+import { openCosmicCalendarPanel, type CosmicPanelEntry } from './CosmicCalendarPanel';
+import { openCreditsPanel } from './CreditsPanel';
+import { openDiscoveriesPanel } from './DiscoveriesPanel';
+import { openFactBookPanel } from './FactBookPanel';
+import { openWordBookPanel } from './WordBookPanel';
+import { openExplorePanel } from './ExplorePanel';
+import { openBonusGamesPanel } from './BonusGamesPanel';
+import { openFriendsPanel } from './FriendsPanel';
 import { openChapterSelect } from './ChapterSelectPanel';
 import { openSettingsPanel } from './SettingsPanel';
 import { openTagQuizPanel } from './TagQuizPanel';
@@ -134,6 +147,19 @@ const chapterChoices = [
   { id: 'b', title: 'Beta', number: 2, state: 'locked' },
 ] as unknown as readonly ChapterChoice[];
 
+const calendarEntries: CosmicPanelEntry[] = COSMIC_EVENTS.map((e) => ({
+  id: e.id,
+  title: e.title,
+  body: e.body,
+  tag: e.tag,
+  yearsAgo: e.yearsAgo,
+  ...toCalendar(e.yearsAgo),
+}));
+
+const licenceRows = parseLicences(
+  readFileSync(join(import.meta.dirname, '../../../public/assets/LICENSES.md'), 'utf8'),
+);
+
 const PANELS: Array<[string, Open]> = [
   [
     'ConfirmDialog',
@@ -190,6 +216,61 @@ const PANELS: Array<[string, Open]> = [
         onClose,
       }),
   ],
+  ['Explore', (doc, host, onClose) => openExplorePanel(doc, host, { onClose })],
+  [
+    'BonusGames',
+    (doc, host, onClose) =>
+      openBonusGamesPanel(doc, host, {
+        entries: [
+          { id: 'a', mission: 'Game A', chapterNumber: 1, chapterTitle: 'Alpha', unlocked: true },
+          { id: 'b', mission: 'Game B', chapterNumber: 2, chapterTitle: 'Beta', unlocked: false },
+        ],
+        onPlay() {},
+        onClose,
+      }),
+  ],
+  [
+    'Friends',
+    (doc, host, onClose) =>
+      openFriendsPanel(doc, host, {
+        entries: [{ id: 'tachyon', chapterNumber: 1, chapterTitle: 'Alpha' }, { id: 'tera' }],
+        onClose,
+      }),
+  ],
+  ['WordBook', (doc, host, onClose) => openWordBookPanel(doc, host, { onClose })],
+  [
+    'Discoveries',
+    (doc, host, onClose) =>
+      openDiscoveriesPanel(doc, host, {
+        entries: [
+          {
+            id: 'a',
+            year: 1800,
+            who: 'William Herschel',
+            clue: 'A warm thermometer.',
+            learned: 'Hidden light exists.',
+            tag: 'best-idea',
+            linkedFacts: [],
+          },
+        ],
+        onClose,
+      }),
+  ],
+  [
+    'FactBook',
+    (doc, host, onClose) =>
+      openFactBookPanel(doc, host, {
+        groups: factBook(CHAPTERS, { completedChapters: [CHAPTERS[0]?.id as never] }),
+        onClose,
+        quizSeed: 1,
+      }),
+  ],
+  [
+    'CosmicCalendar',
+    (doc, host, onClose) =>
+      openCosmicCalendarPanel(doc, host, { entries: calendarEntries, onClose }),
+  ],
+  ['Credits', (doc, host, onClose) => openCreditsPanel(doc, host, { rows: licenceRows, onClose })],
 ];
 
 /** A made-up panel that leaves a node and an Escape listener behind after close. */
