@@ -122,10 +122,24 @@ export function groupStop(
   };
 }
 
+/** Wraps a stopper so it never throws (for exit handlers, finally blocks and failure paths); logs instead. */
+export function quietStop(
+  stop: () => void,
+  log: (msg: string) => void = (m) => console.error(m),
+): () => void {
+  return () => {
+    try {
+      stop();
+    } catch (e) {
+      log(`stop failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+}
+
 export interface ViteChild {
   exitCode: number | null;
   signalCode: string | null;
-  once(event: 'error', fn: (e: Error) => void): unknown;
+  on(event: 'error', fn: (e: Error) => void): unknown;
 }
 
 /**
@@ -138,7 +152,7 @@ export async function waitForVite(
   deps: ReadyDeps & { tries?: number } = {},
 ): Promise<void> {
   let spawnError: Error | null = null;
-  child.once('error', (e) => {
+  child.on('error', (e) => {
     spawnError = e;
   });
   const gone = (): boolean => child.exitCode !== null || child.signalCode !== null;
@@ -197,7 +211,7 @@ export async function buildAndServeE2E(
     ],
     { stdio: 'ignore', detached: true, cwd: REPO_ROOT },
   );
-  const stop = groupStop(vite);
+  const stop = quietStop(groupStop(vite));
   process.once('exit', stop);
   onSpawn?.(stop);
   const url = `http://127.0.0.1:${port}/`;

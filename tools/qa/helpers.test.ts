@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Cdp, CdpParams } from './cdp.ts';
-import { groupStop, waitForVite, installSignalCleanup, keyEvent, waitUntilReady, memoryLeak, press, redshiftClick, titleReturnLeak } from './helpers.ts';
+import { quietStop, groupStop, waitForVite, installSignalCleanup, keyEvent, waitUntilReady, memoryLeak, press, redshiftClick, titleReturnLeak } from './helpers.ts';
 
 function fakeCdp(): { cdp: Cdp; calls: { method: string; params: CdpParams }[] } {
   const calls: { method: string; params: CdpParams }[] = [];
@@ -270,7 +270,7 @@ function fakeChild(exitCode: number | null = null) {
     child: {
       exitCode,
       signalCode: null as string | null,
-      once: (_ev: 'error', fn: (e: Error) => void) => {
+      on: (_ev: 'error', fn: (e: Error) => void) => {
         onError = fn;
       },
     },
@@ -318,4 +318,38 @@ test('waitForVite resolves when up, and says did not start when tries run out', 
     }),
     /did not start/,
   );
+});
+
+test('quietStop swallows and logs a throwing stopper, and runs a good one', () => {
+  const logged: string[] = [];
+  let ran = 0;
+  quietStop(() => {
+    throw new Error('EPERM boom');
+  }, (m) => logged.push(m))();
+  assert.equal(logged.length, 1);
+  assert.match(logged[0]!, /EPERM boom/);
+  quietStop(() => {
+    ran++;
+  }, (m) => logged.push(m))();
+  assert.equal(ran, 1);
+  assert.equal(logged.length, 1);
+});
+
+test('waitForVite survives a second error event', async () => {
+  let cb: (e: Error) => void = () => {};
+  const child = {
+    exitCode: null,
+    signalCode: null,
+    on: (_e: 'error', fn: (e: Error) => void) => {
+      cb = fn;
+    },
+  };
+  const p = waitForVite(child, 'http://x/', {
+    fetchFn: () => Promise.resolve({ ok: false }),
+    sleepFn: () => Promise.resolve(),
+    tries: 3,
+  });
+  cb(new Error('a'));
+  cb(new Error('b'));
+  await assert.rejects(p, /could not start: b/);
 });
