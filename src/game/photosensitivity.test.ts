@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -41,7 +41,16 @@ function callBody(src: string, open: number): string {
   return src.slice(open);
 }
 
-export function scanSource(src: string): Finding[] {
+/** Blank out comments, keeping newlines so line numbers stay right. A "//" after ":" or a quote is left alone (URLs). */
+function stripComments(src: string): string {
+  const blank = (s: string): string => s.replace(/[^\n]/g, ' ');
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, blank)
+    .replace(/(^|[^:'"`\\])(\/\/.*)$/gm, (_m, pre: string, c: string) => pre + blank(c));
+}
+
+export function scanSource(source: string): Finding[] {
+  const src = stripComments(source);
   const out: Finding[] = [];
   // 1. Camera flash/shake. `this.flash()` (a scene's own method) is not a camera effect.
   for (const m of src.matchAll(/(?<!\bthis)\.(flash|shake)\(/g)) {
@@ -57,17 +66,38 @@ export function scanSource(src: string): Finding[] {
       out.push({ rule: 'short-repeat-alpha', line: lineOf(src, m.index), text: body.slice(0, 80) });
     }
   }
-  // 3. Large saturated red literals (0xRRGGBB or #RRGGBB: R >= c0, G and B <= 3f).
-  for (const m of src.matchAll(/(?:0x|#)([c-f][0-9a-f])([0-3][0-9a-f])([0-3][0-9a-f])\b/gi)) {
+  // 2b. Fast looping or repeating timer events that toggle visibility or alpha (period under 333 ms).
+  for (const m of src.matchAll(/\.addEvent\(/g)) {
+    const body = callBody(src, m.index + m[0].length - 1);
+    if (!/\b(loop|repeat)\s*:/.test(body)) continue;
+    if (/\brepeat\s*:\s*0\b/.test(body) && !/\bloop\s*:\s*true/.test(body)) continue;
+    if (!/\b(setVisible|visible|setAlpha|alpha)\b/.test(body)) continue;
+    const d = /\bdelay\s*:\s*(\d+(?:\.\d+)?)/.exec(body);
+    if (!d || Number(d[1]) < 333) {
+      out.push({ rule: 'fast-event-toggle', line: lineOf(src, m.index), text: body.slice(0, 80) });
+    }
+  }
+  // 3. Large saturated red literals (0xRRGGBB, #RRGGBB, #RRGGBBAA, #RGB: R >= c0, G and B <= 3f).
+  for (const m of src.matchAll(/(?:0x([c-f][0-9a-f])([0-3][0-9a-f])([0-3][0-9a-f])|#([c-f][0-9a-f])([0-3][0-9a-f])([0-3][0-9a-f])(?:[0-9a-f]{2})?)\b/gi)) {
     out.push({ rule: 'saturated-red', line: lineOf(src, m.index), text: m[0] });
   }
-  // 4. Other saturated red forms: Color(r, g, b) floats, the word red, rgb()/rgba().
-  for (const m of src.matchAll(/\bColor\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*[,)]/g)) {
+  for (const m of src.matchAll(/#([c-f])([0-3])([0-3])\b/gi)) {
+    out.push({ rule: 'saturated-red', line: lineOf(src, m.index), text: m[0] });
+  }
+  // 3b. hsl()/hsla() reds: hue within 15 degrees of 0, saturation >= 75%, lightness 35-65%.
+  for (const m of src.matchAll(/\bhsla?\(\s*(\d+(?:\.\d+)?)(?:deg)?\s*,\s*(\d+(?:\.\d+)?)%\s*,\s*(\d+(?:\.\d+)?)%/gi)) {
+    const h = Number(m[1]) % 360;
+    if ((h <= 15 || h >= 345) && Number(m[2]) >= 75 && Number(m[3]) >= 35 && Number(m[3]) <= 65) {
+      out.push({ rule: 'saturated-red', line: lineOf(src, m.index), text: m[0] });
+    }
+  }
+  // 4. Other saturated red forms: Color(r, g, b) and setRGB(r, g, b) floats, the word red, rgb()/rgba().
+  for (const m of src.matchAll(/\b(?:Color|setRGB)\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*[,)]/g)) {
     if (Number(m[1]) >= 0.75 && Number(m[2]) <= 0.25 && Number(m[3]) <= 0.25) {
       out.push({ rule: 'saturated-red', line: lineOf(src, m.index), text: m[0] });
     }
   }
-  for (const m of src.matchAll(/(?:['"`]|:\s*|=\s*)red\b(?!\w)/gi)) {
+  for (const m of src.matchAll(/(?:['"`]|:\s*|=\s*)red\b(?!\w)(?![- ]?(?:shift|giant))/gi)) {
     out.push({ rule: 'saturated-red', line: lineOf(src, m.index), text: m[0] });
   }
   for (const m of src.matchAll(/\brgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/gi)) {
@@ -138,6 +168,52 @@ describe('photosensitivity guard', () => {
     expect(scanSource('fill = "rgb(255, 0, 0)";').map((f) => f.rule)).toEqual(['saturated-red']);
     expect(scanSource('fill = "rgba(220,30,60,0.5)";').map((f) => f.rule)).toEqual(['saturated-red']);
     expect(scanSource('fill = "rgb(255, 128, 0)";')).toEqual([]);
+  });
+
+  it('does not flag red-shift, red giant or comments', () => {
+    expect(scanSource("const t = 'red-shift';")).toEqual([]);
+    expect(scanSource("const t = 'red giant';")).toEqual([]);
+    expect(scanSource('// background: red; 0xff0000\nconst a = 1;')).toEqual([]);
+    expect(scanSource('/* fill = "red" #f00 */\nconst a = 1;')).toEqual([]);
+    expect(scanSource("const a = 1; // el.style.color = 'red'")).toEqual([]);
+  });
+
+  it('keeps line numbers after stripping comments', () => {
+    expect(scanSource('/* a\nb */\nx = 0xff0000;').map((f) => f.line)).toEqual([3]);
+  });
+
+  it('flags short hex, 8-digit hex, setRGB and hsl reds', () => {
+    expect(scanSource("c = '#f00';").map((f) => f.rule)).toEqual(['saturated-red']);
+    expect(scanSource("c = '#ff0000cc';").map((f) => f.rule)).toEqual(['saturated-red']);
+    expect(scanSource('col.setRGB(1, 0, 0);').map((f) => f.rule)).toEqual(['saturated-red']);
+    expect(scanSource('col.setRGB(0.2, 0.5, 1);')).toEqual([]);
+    expect(scanSource("c = 'hsl(0, 100%, 50%)';").map((f) => f.rule)).toEqual(['saturated-red']);
+    expect(scanSource("c = 'hsla(355, 90%, 50%, 0.5)';").map((f) => f.rule)).toEqual(['saturated-red']);
+    expect(scanSource("c = 'hsl(210, 100%, 50%)';")).toEqual([]);
+    expect(scanSource("c = '#0f0';")).toEqual([]);
+  });
+
+  it('flags a fast looping or repeating event that toggles visibility or alpha', () => {
+    const loop = 'this.time.addEvent({ delay: 100, loop: true, callback: () => s.setVisible(!s.visible) });';
+    const rep = 'this.time.addEvent({ delay: 200, repeat: 9, callback: () => { s.alpha = 1 - s.alpha; } });';
+    expect(scanSource(loop).map((f) => f.rule)).toEqual(['fast-event-toggle']);
+    expect(scanSource(rep).map((f) => f.rule)).toEqual(['fast-event-toggle']);
+  });
+
+  it('allows slow toggles and fast events that do not toggle', () => {
+    const slow = 'this.time.addEvent({ delay: 1000, loop: true, callback: () => s.setVisible(!s.visible) });';
+    const other = 'this.time.addEvent({ delay: 100, loop: true, callback: () => this.tick() });';
+    const once = 'this.time.addEvent({ delay: 100, callback: () => s.setVisible(false) });';
+    expect(scanSource(slow)).toEqual([]);
+    expect(scanSource(other)).toEqual([]);
+    expect(scanSource(once)).toEqual([]);
+  });
+
+  it('every allowlist key names an existing file under src/', () => {
+    for (const key of Object.keys(ALLOWLIST)) {
+      const file = key.slice(0, key.lastIndexOf(':'));
+      expect(existsSync(join(SRC_DIR, file)), key).toBe(true);
+    }
   });
 
   it('the real src/game and src/three have no unlisted violations', () => {

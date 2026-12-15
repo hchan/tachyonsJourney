@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -15,15 +15,21 @@ const PATTERNS: readonly RegExp[] = [
   /\bGameObjects\s*\.\s*(Bitmap)?Text\b/,
 ];
 
-/** Allowlist: repo-relative path -> reason it may use canvas text. Every entry needs a reason. */
+const SRC_DIR = join(__dirname, '..');
+
+/** Allowlist: path relative to src/ (e.g. `game/x.ts`) -> reason it may use canvas text. Every entry needs a reason. */
 const ALLOWLIST: Readonly<Record<string, string>> = {};
 
+/** Scans the whole source (not line by line) so a call split across lines is still found. */
 export function findCanvasText(source: string): string[] {
   const hits: string[] = [];
-  source.split('\n').forEach((line, i) => {
-    if (PATTERNS.some((p) => p.test(line))) hits.push(`${i + 1}: ${line.trim()}`);
-  });
-  return hits;
+  for (const p of PATTERNS) {
+    for (const m of source.matchAll(new RegExp(p.source, 'g'))) {
+      const line = source.slice(0, m.index).split('\n').length;
+      hits.push(`${line}: ${m[0].replace(/\s+/g, ' ').trim()}`);
+    }
+  }
+  return hits.sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
 }
 
 function walk(dir: string, out: string[]): string[] {
@@ -44,6 +50,18 @@ describe('no canvas text (T-1216)', () => {
     expect(findCanvasText('this.add.circle(0, 0, 3)')).toHaveLength(0);
   });
 
+  it('flags a call split across lines, with the right line number', () => {
+    expect(findCanvasText('const a = 1;\nthis.add\n  .text(0, 0, "hi");')).toHaveLength(1);
+    expect(findCanvasText('x\nscene.add\n.bitmapText(0,0,"f","x")')[0]).toMatch(/^2:/);
+    expect(findCanvasText('Phaser.GameObjects\n  .Text')).toHaveLength(1);
+  });
+
+  it('every allowlist key names an existing file under src/', () => {
+    for (const file of Object.keys(ALLOWLIST)) {
+      expect(existsSync(join(SRC_DIR, file)), file).toBe(true);
+    }
+  });
+
   it('every allowlist entry has a reason', () => {
     for (const [file, reason] of Object.entries(ALLOWLIST)) {
       expect(reason.trim().length, file).toBeGreaterThan(0);
@@ -51,12 +69,16 @@ describe('no canvas text (T-1216)', () => {
   });
 
   it('src/game and src/three draw no canvas text', () => {
-    const root = join(__dirname, '..', '..');
-    const files = [...walk(join(root, 'src/game'), []), ...walk(join(root, 'src/three'), [])];
+    const files = [
+      ...walk(join(SRC_DIR, 'game'), []),
+      ...walk(join(SRC_DIR, 'three'), []),
+      join(SRC_DIR, 'main.ts'),
+    ];
     expect(files.length).toBeGreaterThan(10);
+    expect(files).toContain(join(SRC_DIR, 'main.ts'));
     const offenders: string[] = [];
     for (const f of files) {
-      const rel = relative(root, f);
+      const rel = relative(SRC_DIR, f);
       if (rel in ALLOWLIST) continue;
       for (const h of findCanvasText(readFileSync(f, 'utf8'))) offenders.push(`${rel}:${h}`);
     }
