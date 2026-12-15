@@ -1023,3 +1023,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - QA runner now kills the vite process group even after the corepack wrapper exits, and the vite readiness check is a tested helper. (T-1330)
 - The ending choice panels now respect the OS reduced-motion preference and live setting changes. (T-1328)
 - ci:land stops before merging when main node_modules links point into .claude/worktrees, instead of bisecting a red check first. (T-1331)
+- The optimistic-CI doc now describes the ci:land check that refuses to merge when main node_modules links into a worktree. (T-1332)

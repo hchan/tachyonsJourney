@@ -3,7 +3,7 @@ id: T-1332
 title: OPTIMISTIC-CI doc: ci:land node_modules link check
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

@@ -195,6 +195,22 @@ describe('process docs tool claims', () => {
     assert.ok(hasFlag("a('--max')", '--max'));
   });
 
+  it('OPTIMISTIC-CI.md documents the ci:land node_modules link check', () => {
+    const doc = read('docs/OPTIMISTIC-CI.md');
+    const flow = doc.slice(doc.indexOf('## Flow'), doc.indexOf('## Risky paths'));
+    const step = /^2\. (.*)$/m.exec(flow)?.[1] ?? '';
+    assert.match(step, /node_modules/);
+    assert.match(step, /\.claude\/worktrees/);
+    assert.match(step, /nothing (is )?merged/i);
+    assert.match(step, /last-green/);
+    assert.match(step, /corepack pnpm install --frozen-lockfile/);
+    const land = scriptRows(doc).find((r) => r.script === 'land.ts')?.row ?? '';
+    assert.match(land, /node_modules/);
+    const disp = scriptRows(doc).find((r) => r.script === 'dispatch.ts')?.row ?? '';
+    assert.match(disp, /own `node_modules` copy/);
+    assert.match(doc, /`land\.ts`: 0 green[^\n]*1 red[^\n]*`node_modules` link/);
+  });
+
   it('self-test: mutated docs are caught', () => {
     const docs = realDocs();
     // Each mutation must really change the doc; a reworded doc names the missing phrase.
