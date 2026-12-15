@@ -3,7 +3,7 @@ id: T-1120
 title: Docs: UI helper reference
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
