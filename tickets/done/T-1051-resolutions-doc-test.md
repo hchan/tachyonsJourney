@@ -4,7 +4,7 @@ title: Test qa/resolutions.md against the size list
 kind: test
 chapter: none
 parent: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

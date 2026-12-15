@@ -749,3 +749,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new test checks that docs/NO-GAME-OVER.md matches FAILS_BEFORE_SKIP and the exports it names. (T-1047)
 - A test now keeps docs/FACT-BOOK.md in step with the quiz constants, feedback strings and Fact book panel text. (T-1048)
 - A new test checks that the step table in docs/CHAPTER-FLOW.md matches the chapter step kinds and that every scene it names exists. (T-1049)
+- A test now keeps docs/qa/resolutions.md (size count and rows) in step with the QA size list. (T-1051)
