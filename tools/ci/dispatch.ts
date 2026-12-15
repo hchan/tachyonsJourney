@@ -10,6 +10,8 @@
 // Exit 0 all ready, 1 refused or failed.
 import { spawnSync } from 'node:child_process';
 import {
+  accessSync,
+  constants,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -151,11 +153,19 @@ export function dispatchOne(main: string, file: string, reuseId = false): string
   return `${id} ready in ${rel}`;
 }
 
-/** Every path must be a readable file before any worktree is made. */
+/** Every path must be listed once and be a readable regular file before any worktree is made. */
 export function checkFiles(files: string[]): void {
+  const seen = new Set<string>();
   for (const f of files) {
-    if (!existsSync(f) || !statSync(f).isFile())
-      throw new DispatchError(`${f}: ticket file not found`);
+    if (seen.has(f)) throw new DispatchError(`${f}: listed twice`);
+    seen.add(f);
+    if (!existsSync(f)) throw new DispatchError(`${f}: ticket file not found`);
+    if (!statSync(f).isFile()) throw new DispatchError(`${f}: not a file`);
+    try {
+      accessSync(f, constants.R_OK);
+    } catch {
+      throw new DispatchError(`${f}: ticket file not readable`);
+    }
   }
 }
 
