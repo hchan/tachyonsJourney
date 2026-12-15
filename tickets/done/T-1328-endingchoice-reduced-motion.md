@@ -3,7 +3,7 @@ id: T-1328
 title: EndingChoiceScene follows the resolved reduced-motion setting
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

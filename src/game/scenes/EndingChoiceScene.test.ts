@@ -33,6 +33,10 @@ vi.mock('../ui/EndingsFoundList', () => ({
 const { EndingChoiceScene } = await import('./EndingChoiceScene');
 const { FATE_QUESTIONS } = await import('../../story/endingChoices');
 
+function noReg() {
+  return { get: () => undefined, events: { on: vi.fn(), off: vi.fn() } };
+}
+
 function fakeEl(): Record<string, unknown> {
   const el: Record<string, unknown> = { style: {}, removed: false };
   el.remove = () => (el.removed = true);
@@ -53,6 +57,7 @@ async function setup(active: unknown = null) {
   };
   scene.game = {};
   scene.events = { once: vi.fn(), off: vi.fn() };
+  (scene as unknown as { registry: unknown }).registry = noReg();
   const data = { onDone: vi.fn(), onEnding: vi.fn(), found: ['big-rip'], reducedMotion: true };
   scene.create(data);
   await vi.waitFor(() => expect(panels.length).toBe(1));
@@ -118,6 +123,7 @@ describe('EndingChoiceScene', () => {
     };
     scene.game = {};
     scene.events = { once: vi.fn(), off: vi.fn() };
+  (scene as unknown as { registry: unknown }).registry = noReg();
     scene.create({ onDone: vi.fn(), onEnding: vi.fn(), found: [], reducedMotion: false });
     (scene.events.once.mock.calls[0]![1] as () => void).call(scene);
     await import('../ui/EndingChoicePanel');
@@ -147,6 +153,7 @@ describe('EndingChoiceScene', () => {
     };
     scene.game = {};
     scene.events = { once: vi.fn(), off: vi.fn() };
+  (scene as unknown as { registry: unknown }).registry = noReg();
     const data = { onDone: vi.fn(), onEnding: vi.fn(), found: [], reducedMotion: false };
     scene.create(data);
     scene.create(data);
@@ -169,6 +176,81 @@ describe('EndingChoiceScene', () => {
     expect(gone.focus).not.toHaveBeenCalled();
   });
 
+  describe('resolved reduced motion', () => {
+    function reg(initial?: boolean) {
+      const handlers: { fn: (p: unknown, v: unknown) => void; ctx: unknown }[] = [];
+      const store = new Map<string, unknown>();
+      if (initial !== undefined) store.set('reducedMotion', initial);
+      return {
+        handlers,
+        store,
+        get: (k: string) => store.get(k),
+        events: {
+          on: (_e: string, fn: (p: unknown, v: unknown) => void, ctx: unknown) => handlers.push({ fn, ctx }),
+          off: (_e: string, fn: (p: unknown, v: unknown) => void, ctx: unknown) => {
+            const i = handlers.findIndex((h) => h.fn === fn && h.ctx === ctx);
+            if (i >= 0) handlers.splice(i, 1);
+          },
+        },
+      };
+    }
+    function make(registry: ReturnType<typeof reg>, dataRM: boolean) {
+      const root = fakeEl();
+      uiRoot.el = root;
+      (globalThis as { document?: unknown }).document = { createElement: () => fakeEl(), activeElement: null };
+      panels.length = 0;
+      lists.length = 0;
+      const scene = new EndingChoiceScene() as unknown as {
+        create(d: unknown): void;
+        game: unknown;
+        registry: unknown;
+        events: { once: ReturnType<typeof vi.fn>; off: ReturnType<typeof vi.fn> };
+      };
+      scene.game = {};
+      scene.registry = registry;
+      scene.events = { once: vi.fn(), off: vi.fn() };
+      const data = { onDone: vi.fn(), onEnding: vi.fn(), found: [], reducedMotion: dataRM };
+      return { scene, data };
+    }
+
+    it('uses the OS preference when the setting is false and the registry is empty', async () => {
+      (globalThis as { window?: unknown }).window = {
+        matchMedia: () => ({ matches: true }),
+      };
+      try {
+        const { scene, data } = make(reg(), false);
+        scene.create(data);
+        await vi.waitFor(() => expect(panels).toHaveLength(1));
+        expect(panels[0]!.opts.reducedMotion).toBe(true);
+      } finally {
+        delete (globalThis as { window?: unknown }).window;
+      }
+    });
+
+    it('a registry change before the second question reaches the new panel', async () => {
+      const registry = reg(false);
+      const { scene, data } = make(registry, false);
+      scene.create(data);
+      await vi.waitFor(() => expect(panels).toHaveLength(1));
+      expect(panels[0]!.opts.reducedMotion).toBe(false);
+      registry.store.set('reducedMotion', true);
+      registry.handlers[0]!.fn.call(registry.handlers[0]!.ctx, undefined, true);
+      panels[0]!.opts.onChoose(FATE_QUESTIONS.q1.options.find((o) => o.outcome.kind === 'question'));
+      expect(panels[1]!.opts.reducedMotion).toBe(true);
+    });
+
+    it('restart twice leaves 1 registry listener, shutdown 0', async () => {
+      const registry = reg(false);
+      const { scene, data } = make(registry, false);
+      scene.create(data);
+      scene.create(data);
+      await vi.waitFor(() => expect(panels).toHaveLength(1));
+      expect(registry.handlers).toHaveLength(1);
+      (scene.events.once.mock.calls[1]![1] as () => void).call(scene);
+      expect(registry.handlers).toHaveLength(0);
+    });
+  });
+
   it('carries on with the story when the pieces fail to load', async () => {
     vi.resetModules();
     vi.doMock('../ui/EndingChoicePanel', () => {
@@ -183,6 +265,7 @@ describe('EndingChoiceScene', () => {
     };
     scene.game = {};
     scene.events = { once: vi.fn(), off: vi.fn() };
+  (scene as unknown as { registry: unknown }).registry = noReg();
     const data = { onDone: vi.fn(), onEnding: vi.fn(), found: [], reducedMotion: false };
     scene.create(data);
     await vi.waitFor(() => expect(data.onDone).toHaveBeenCalledOnce());

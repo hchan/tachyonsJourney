@@ -1021,3 +1021,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A failed 3D story backdrop now falls back to the star field instead of leaving an unhandled error. (T-1329)
 - Added a shared teardown contract test that checks the result, ending-choice, story and title scenes leave no listeners, timers, tweens, key handlers or DOM behind after restarts. (T-1327)
 - QA runner now kills the vite process group even after the corepack wrapper exits, and the vite readiness check is a tested helper. (T-1330)
+- The ending choice panels now respect the OS reduced-motion preference and live setting changes. (T-1328)
