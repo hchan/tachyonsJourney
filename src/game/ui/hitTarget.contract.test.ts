@@ -35,8 +35,6 @@ export function countSized(text: string): number {
 
 /** Files whose buttons are verified sized another way. Each needs a reason. */
 const ALLOWLIST: Record<string, string> = {
-  'src/game/ui/DialogueBox.ts':
-    'role=button is a full-width bottom text box, several lines tall, so far above 44px; it has no explicit minHeight and the ticket forbids scene edits',
 };
 
 describe('hit-target counting (self check)', () => {

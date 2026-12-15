@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DialogueBox } from './DialogueBox';
+import { HIT_CSS } from '../../core/uiScale';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
 class FakeEl {
@@ -54,6 +55,14 @@ describe('DialogueBox', () => {
     expect(onDone).toHaveBeenCalledOnce();
     box.show([{ speaker: 'Tachyon', text: 'Hi' }] as never);
     expect(FakeEl.active).toBe(el);
+    box.destroy();
+  });
+
+  it('sets an explicit minHeight of the hit size on the role=button element', () => {
+    const doc = { createElement: () => new FakeEl(doc) };
+    const parent = new FakeEl(doc);
+    const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: vi.fn() });
+    expect((box.element as unknown as FakeEl).style.minHeight).toBe(HIT_CSS);
     box.destroy();
   });
 
