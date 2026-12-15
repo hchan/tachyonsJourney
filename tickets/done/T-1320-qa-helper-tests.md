@@ -3,7 +3,7 @@ id: T-1320
 title: Direct tests for QA check helpers
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

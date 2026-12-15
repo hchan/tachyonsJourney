@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { SIZES, checkMeasure, type Measure } from './resolutions.ts';
+import {
+  BUFFER_BUDGET,
+  BUFFER_TOLERANCE_PX,
+  SIZES,
+  bufferRange,
+  checkBuffer,
+  checkMeasure,
+  checkViewport,
+  type Measure,
+} from './resolutions.ts';
 
 const box = { left: 0, top: 0, width: 1280, height: 720 };
 const base = (): Measure => ({
@@ -35,5 +44,80 @@ describe('matrix checks', () => {
     const out = all(m).join('\n');
     assert.match(out, /overlay "dlg" leaves the viewport/);
     assert.match(out, /button "Done" leaves the viewport/);
+  });
+});
+
+describe('bufferRange', () => {
+  it('is about css x dpr, capped at the budget, never below the design width', () => {
+    assert.deepEqual(bufferRange(1200, 1), { min: 1199, max: 1501 });
+    assert.deepEqual(bufferRange(500, 1), { min: 499, max: 1280 });
+    assert.deepEqual(bufferRange(3840, 1), {
+      min: BUFFER_BUDGET.width - 1,
+      max: BUFFER_BUDGET.width,
+    });
+  });
+});
+
+describe('checkBuffer', () => {
+  const at = (w: number, h: number, cssW = 1280): Measure => {
+    const m = base();
+    m.phaser = { css: { ...box, width: cssW }, buffer: { width: w, height: h } };
+    return m;
+  };
+  it('accepts the exact buffer', () => {
+    assert.deepEqual(checkBuffer(at(1280, 720), 1), []);
+  });
+  it('accepts the 2560x1440 budget and rejects anything over it', () => {
+    assert.deepEqual(checkBuffer(at(2560, 1440, 2560), 1), []);
+    const over = checkBuffer(at(2562, 1441, 2560), 1);
+    assert.ok(over.some((x) => x.includes('exceeds the 2560x1440 budget')));
+  });
+  it('flags a non 16:9 buffer', () => {
+    assert.ok(checkBuffer(at(1280, 800), 1).some((x) => x.includes('not 16:9')));
+  });
+  it('flags a width outside the range', () => {
+    assert.ok(checkBuffer(at(640, 360), 1).some((x) => x.includes('outside')));
+  });
+});
+
+describe('buffer tolerance in checkMeasure', () => {
+  it('allows 2 px difference at each edge and fails 3', () => {
+    assert.equal(BUFFER_TOLERANCE_PX, 2);
+    const m = base();
+    m.threeBuffer = { width: 1282, height: 720 };
+    assert.deepEqual(all(m), []);
+    m.threeBuffer = { width: 1278, height: 720 };
+    assert.deepEqual(all(m), []);
+    m.threeBuffer = { width: 1280, height: 722 };
+    assert.deepEqual(all(m), []);
+    m.threeBuffer = { width: 1280, height: 718 };
+    assert.deepEqual(all(m), []);
+    m.threeBuffer = { width: 1283, height: 720 };
+    assert.equal(all(m).length, 1);
+    m.threeBuffer = { width: 1280, height: 717 };
+    assert.equal(all(m).length, 1);
+  });
+});
+
+describe('checkViewport', () => {
+  it('is empty without a viewport or when everything fits', () => {
+    const m = base();
+    delete m.viewport;
+    assert.deepEqual(checkViewport(m), []);
+    assert.deepEqual(checkViewport(base()), []);
+  });
+  it('flags an overlay and a button that overflow the viewport', () => {
+    const m = base();
+    m.overlays = [{ label: 'wide', box: { left: 0, top: 0, width: 1300, height: 100 } }];
+    m.buttons = [{ label: 'low', box: { left: 0, top: 700, width: 50, height: 50 } }];
+    const out = checkViewport(m);
+    assert.equal(out.length, 2);
+    assert.ok(out[0]?.includes('overlay "wide" leaves the viewport 1280x720'));
+    assert.ok(out[1]?.includes('button "low" leaves the viewport 1280x720'));
+  });
+  it('allows 1 px of slack', () => {
+    const m = base();
+    m.overlays = [{ label: 'edge', box: { left: -1, top: 0, width: 1281, height: 720 } }];
+    assert.deepEqual(checkViewport(m), []);
   });
 });
