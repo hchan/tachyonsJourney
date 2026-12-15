@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { randomBytes } from 'node:crypto';
-import { BUDGETS, NON_JS_BUDGET, classify, measure } from './size-check.ts';
+import { BUDGETS, NON_JS_BUDGET, classify, measure, measureNonJs } from './size-check.ts';
 
 const base = join(homedir(), '.scratch');
 mkdirSync(base, { recursive: true });
@@ -14,7 +14,10 @@ function fakeDist(files: Record<string, Buffer>): string {
   const dist = mkdtempSync(join(base, 'size-check-'));
   made.push(dist);
   mkdirSync(join(dist, 'assets'));
-  for (const [n, b] of Object.entries(files)) writeFileSync(join(dist, 'assets', n), b);
+  for (const [n, b] of Object.entries(files)) {
+    mkdirSync(dirname(join(dist, 'assets', n)), { recursive: true });
+    writeFileSync(join(dist, 'assets', n), b);
+  }
   return dist;
 }
 after(() => {
@@ -86,6 +89,28 @@ describe('size-check', () => {
     const r = run(dist);
     assert.equal(r.status, 0);
     assert.match(r.stdout, /ok\s+non-js/);
+  });
+
+  it('measures .MJS and subfolder JS as chunks (T-1254)', () => {
+    const over = randomBytes(BUDGETS.lazy + 5000);
+    for (const name of ['a.MJS', 'sub/x.js']) {
+      const dist = fakeDist({ 'index-a.js': Buffer.from('x'), [name]: over });
+      assert.equal(measure(dist).find((r) => r.file === name)?.ok, false, name);
+      assert.equal(run(dist).status, 1, name);
+    }
+  });
+
+  it('ignores .map in both budgets and does not count .mjs as non-js (T-1254)', () => {
+    const plain = fakeDist({ 'index-a.js': Buffer.from('x'), 'b.mjs': Buffer.from('y') });
+    const withMap = fakeDist({
+      'index-a.js': Buffer.from('x'),
+      'b.mjs': Buffer.from('y'),
+      'index-a.js.map': randomBytes(BUDGETS.lazy * 3),
+    });
+    assert.deepEqual(measure(withMap).map((r) => r.gzip), measure(plain).map((r) => r.gzip));
+    assert.equal(measureNonJs(withMap).raw, 0);
+    assert.equal(measureNonJs(withMap).files, 0);
+    assert.equal(run(withMap).status, 0);
   });
 
   it('exits 2 when there is no dist', () => {

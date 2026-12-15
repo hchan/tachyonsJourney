@@ -3,7 +3,7 @@ id: T-1254
 title: size-check: classify files by extension and path
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
