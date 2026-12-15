@@ -853,3 +853,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new test fails the build if any mouse-only or touch-only input listener is added, so the game keeps working with mouse, touch and pen. (T-1157)
 - Touch users can pinch-zoom the in-game text panels again; only the game canvas blocks touch gestures. (T-1158)
 - The hit-target guard now counts buttons against sizing sites per file and ignores comments, and the pointer-only guard also catches onmousedown/ontouchstart property handlers. (T-1159)
+- Overlay content on notched phones is padded away from the notch by the shared stage frame. (T-1160)

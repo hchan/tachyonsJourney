@@ -3,7 +3,7 @@ id: T-1160
 title: Safe-area padding on the shared UI root for notched phones
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

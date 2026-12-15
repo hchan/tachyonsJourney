@@ -43,6 +43,17 @@ describe('createStageFrame', () => {
     expect(f.el.style).toMatchObject({ left: '90px', top: '15px', width: '390px', height: '219px' });
   });
 
+  it('pads the frame once by the device safe-area insets', () => {
+    const s = setup();
+    const f = createStageFrame(s.doc, s.canvas, s.scale, s.win);
+    const css = f.el.style.cssText;
+    expect(css).toContain('box-sizing:border-box');
+    for (const side of ['top', 'right', 'bottom', 'left']) {
+      expect(css.split(`env(safe-area-inset-${side})`)).toHaveLength(2);
+    }
+    expect(css).toContain('padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)');
+  });
+
   it('follows the canvas when it is re-measured', () => {
     const rect = { left: 10, top: 5, width: 800, height: 300 };
     const s = setup(rect);
