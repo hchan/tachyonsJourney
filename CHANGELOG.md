@@ -814,3 +814,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Test: chapter opening across the whole registry (T-1116)
 - Test: ending choices graph integrity (T-1117)
 - Docs: chapter pads, pad router and cue events in AUDIO.md (T-1118)
+- Docs: pure mini-game helpers in MINIGAMES.md (T-1119)

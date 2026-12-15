@@ -40,6 +40,8 @@ Each folder has a `*.test.ts` beside its scene. Pure rules live in `src/core`. M
 
 Launch Harry and Helen, two hydrogen atoms, so they meet. Pointer: click or tap each atom (the on-screen DOM controls). Keyboard: `H` launches Harry, `L` launches Helen. When both are launched the outcome is revealed after the slower one lands: a match calls `win()`, otherwise `missed()`. Reduced motion: the win burst is one soft fade with no travel, and the atoms are created with the reduced flag. Retry resets the aim.
 
+Pure rules: `src/core/fusionChain.ts`. `newBoard(seed, difficulty)` builds the 5x5 board (`GRID`), `fuse(state, a, b)` tries one fusion (H + H = D, D + H = helium-3, two helium-3 = helium-4) and returns `{ ok, state, message }`, `areNeighbours(a, b)` checks that two tiles touch, `hasMove(tiles)` says whether any pair can merge, and `goalFor(difficulty)` gives the helium-4 target (1 gentle, 2 normal).
+
 ## Dodge (ch01, ch11)
 
 ch01: keep close to the leader while dodging. ch11 (`star` variant, chosen by `variantFor(spec.id)`): dodge the receding star's pull. Pointer or touch: drag to steer. Keyboard: arrow keys. Hits only slow progress; when the player gets tired (state `tired`) it calls `missed()`, reaching the end calls `win()`. Reduced motion: a quarter of the stars, slower motion and drift.
@@ -47,6 +49,8 @@ ch01: keep close to the leader while dodging. ch11 (`star` variant, chosen by `v
 ## Platformer (ch03, ch08)
 
 Run and jump along ledges. Keyboard: `Left`/`A`, `Right`/`D`, jump with `Space`, `Up` or `W`. Touch: on-screen DOM buttons (at least 44 px) in the stage frame. Every second fall calls `missed()`; the first fall says "Oops! Back to the last ledge." and puts the player back. Reaching the end calls `win()`. `reducedMotion` is passed to the platformer config.
+
+Pure level data: `src/core/platformerLevels.ts`. `levelFor(miniGameId, options)` returns the `Level` for `ch03.game` or `ch08.game` (`gentle` eases gaps, `reducedMotion` freezes platforms). `jumpReach(rise)` is the longest crossable gap for a given rise, `isLeapReachable(from, to)` checks a leap against it with `REACH_MARGIN` slack, and `stageIndexAt(level, ledge)` picks the ch03 energy-story stage for the best ledge reached.
 
 ## ColourPick (ch04)
 
@@ -73,9 +77,13 @@ Mix dark matter and dark energy at 2 : 5, then press "Mix it". Pointer or touch:
 
 Watch her spin, then give the linked spin. Playback uses `time.delayedCall` (no per-frame counting); each move shows an arrow glyph, a position on the ring and a DOM line such as "Move 3 of 7: UP". Answer with the arrow keys or four DOM buttons (`aria-label` "Spin up" and so on, at least 44 px). Round 1 is a copy, rounds 2 and 3 are mirrored ("yours is found DOWN when hers is UP"). After round 1 the chapter's `spec.tip` shows as DOM text with its tag and a "Got it" button, once. One wrong move gives a free replay; a second miss calls `missed()`. "Try it easier" (`resetAttempt()` reads `difficulty`) uses the gentle round lengths and slower playback. Reduced motion: no pulse tween, only the highlight; it also reacts live through `onReducedMotionChange`. At most 1.43 highlights per second. Three rounds call `win()`.
 
+Pure rules: `src/core/spinPair.ts`. `createSpinPair(seed, difficulty)` starts round 1, `beginInput` opens the answer phase, `expectedAnswer` gives the next spin wanted, `answerSpin(state, dir)` returns `{ state, result }` (`ok`, `replay`, `missed`, `roundWon` or `won`), and `advanceRound` and `retryRound` move on or repeat. `linkedSpin(dir, rule)` is the partner spin (copy or mirror), `roundRule(round)` picks the rule, and `playbackTiming` and `highlightsPerSecond` give the playback pace.
+
 ## String (ch12)
 
 Opening: the player tugs the string twice (`Space` or `Enter`, or a tap); each tug plays a string-note cue and posts one live line (draft for owner, `TUG_LINES`), then the glide starts. `S` or the "Skip the tugs" button skips the opening with no cues; retry starts it again. Under reduced motion the string does not shake, it only gets a static highlight. Then follow the string with the tachyon. Pointer: drag. Keyboard: `Up` and `Down`. Drifting off only slows progress, so this game never calls `missed()` and always ends in `win()`; skip is never needed. Reduced motion: the string is flat (`stringY` returns the middle line). The 3D string and wormhole is `(planned)`.
+
+Pure glide: `src/core/stringPath.ts`. `stepString(state, steer, dtMs, difficulty)` advances progress and offset from elapsed milliseconds, `speedFraction(offset, difficulty)` is the speed as a fraction of base (never below `MIN_SPEED_FRACTION`), `maxDurationMs(difficulty)` bounds the whole glide, `isStringEnd(state)` tests for the end, and `beadPositions(count)` spaces the beads from 0 to 1.
 
 ## Redshift Ruler (ch10, `ch10.game`; bonus `ch10.redshift`)
 
@@ -124,6 +132,10 @@ In a game with a free first miss, the first miss in an attempt only shows a hint
 - `minigame-barcode` (StarBarcode): none. A wrong barcode goes straight to `missed()`.
 - `minigame-colourpick` (ColourPick): none by this rule. It gives two free wrong picks per round (a counter, not a flag); the third opens the panel.
 - `minigame-spin` (SpinPair): none by this rule. Its free replay is a core-state result (`answerSpin` "replay"), not a scene flag.
+
+## Fact-card word highlights
+
+`termSpans(text, terms)` in `src/core/termSpans.ts` finds Word book terms in a line of text for the fact cards (`FactCardView` uses it). It matches whole words, ignores case, links a simple plural (s, es) to the singular, lets the longest match win, marks each term once, and returns non-overlapping `{ start, end, term }` spans sorted by start.
 
 ## Tests
 

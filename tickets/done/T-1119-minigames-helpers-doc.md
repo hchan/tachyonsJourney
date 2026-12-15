@@ -3,7 +3,7 @@ id: T-1119
 title: Docs: pure mini-game helpers in MINIGAMES.md
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
