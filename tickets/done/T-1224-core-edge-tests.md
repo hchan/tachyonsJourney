@@ -3,7 +3,7 @@ id: T-1224
 title: Edge-case tests for hasProgress and bonusGames
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

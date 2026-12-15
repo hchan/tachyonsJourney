@@ -383,3 +383,21 @@ describe('unreadable save keeps settings (T-0979)', () => {
     expect(s.completedChapters).toEqual([...CHAPTER_IDS]);
   });
 });
+
+describe('hasProgress branches (T-1224)', () => {
+  it('is false for a fresh save', () => {
+    expect(hasProgress(newSave())).toBe(false);
+  });
+
+  it('is true with only an ending set', () => {
+    expect(hasProgress({ ...newSave(), ending: ENDING_IDS[0] })).toBe(true);
+  });
+
+  it('is true with only endingsFound set', () => {
+    expect(hasProgress({ ...newSave(), endingsFound: [ENDING_IDS[0]] })).toBe(true);
+  });
+
+  it('is true with only completedChapters set', () => {
+    expect(hasProgress({ ...newSave(), completedChapters: [CHAPTER_IDS[0]] })).toBe(true);
+  });
+});

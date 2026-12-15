@@ -61,3 +61,28 @@ describe('bonusGames', () => {
     expect(list.some((g) => g.miniGameId === 'd')).toBe(false);
   });
 });
+
+describe('bonusGames edge cases (T-1224)', () => {
+  it('returns nothing for an empty registry', () => {
+    expect(bonusGames([], [])).toEqual([]);
+    expect(bonusGames([], ['ch01-she-said-yes'])).toEqual([]);
+  });
+
+  it('lists every game locked when nothing is completed', () => {
+    const list = bonusGames(registry, []);
+    expect(list.length).toBeGreaterThan(0);
+    expect(list.every((g) => !g.unlocked)).toBe(true);
+  });
+
+  it('keeps the same extra id from two chapters as two entries', () => {
+    const reg = [
+      chapter('ch01-she-said-yes', 'One', [spec('dup')], []),
+      chapter('ch02-lost-and-alone', 'Two', [spec('dup')], []),
+    ];
+    const list = bonusGames(reg, ['ch02-lost-and-alone' as ChapterId]);
+    expect(list.map((g) => [g.miniGameId, g.chapterNumber, g.unlocked])).toEqual([
+      ['dup', 1, false],
+      ['dup', 2, true],
+    ]);
+  });
+});

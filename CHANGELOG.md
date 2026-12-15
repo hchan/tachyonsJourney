@@ -914,3 +914,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The photosensitivity and no-canvas-text guards now catch more cases (split calls, short and 8-digit hex reds, hsl reds, fast timer flicker) with fewer false alarms. (T-1221)
 - The no-network CI scan now ignores comment text and also catches wss:// and //host URLs, open() on the global object, and dist .mjs files. (T-1222)
 - A corrupt or fractional failed-attempt count now still offers a child the skip instead of locking them out. (T-1223)
+- Added edge-case tests for save progress detection and bonus-game listing. (T-1224)
