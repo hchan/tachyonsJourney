@@ -3,7 +3,7 @@ id: T-1239
 title: index.html: summary focus ring and scalable privacy-link font
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

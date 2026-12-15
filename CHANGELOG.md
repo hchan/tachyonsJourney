@@ -928,3 +928,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The mini-game test harness now counts listeners per event and runs every timer (fireAllTimers) with its args and scope, with a positive control in the late-result test. (T-1236)
 - Developer tests now build throwaway git repos under ~/.scratch with signing and hooks off, and the finish-once contract fails loudly if the Hint button marker is renamed. (T-1237)
 - The Epilogue "Other ways the universe might end" toggle is now at least 44px tall, so it is easier to tap. (T-1238)
+- Keyboard focus now shows a ring on summary elements, and the Privacy link text follows the text-size setting. (T-1239)

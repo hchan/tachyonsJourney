@@ -53,7 +53,7 @@ describe('index.html global CSS', () => {
   });
 
   it('has a global visible :focus-visible ring on interactive elements', () => {
-    for (const sel of ['button:focus-visible', '[tabindex]:focus-visible', '[role="button"]:focus-visible', 'a:focus-visible', 'input:focus-visible', '.dialogue-box:focus-visible']) {
+    for (const sel of ['button:focus-visible', '[tabindex]:focus-visible', '[role="button"]:focus-visible', 'a:focus-visible', 'input:focus-visible', 'summary:focus-visible', '.dialogue-box:focus-visible']) {
       const r = rule(sel);
       expect(r, sel).toContain('outline: 3px solid #ffe14d');
       expect(r, sel).toContain('outline-offset: 2px');
@@ -73,6 +73,12 @@ describe('index.html global CSS', () => {
     expect(meta).toContain('viewport-fit=cover');
     expect(meta).not.toContain('user-scalable');
     expect(meta).not.toContain('maximum-scale');
+  });
+
+  it('privacy link font scales with the text-size setting (no px)', () => {
+    const r = rule('#privacy-link');
+    expect(r).toMatch(/font: [^;]*rem/);
+    expect(r).not.toMatch(/font:[^;]*\d+px/);
   });
 
   it('#game keeps pinch-zoom for DOM panels; only the canvas blocks touch gestures', () => {
