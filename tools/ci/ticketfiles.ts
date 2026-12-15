@@ -34,7 +34,7 @@ export function parseTicket(text: string): Ticket {
       current = fields[kv[1]] === '' ? kv[1] : undefined;
       continue;
     }
-    const item = /^\s+-\s+(.*)$/.exec(line);
+    const item = /^\s*-\s+(.*)$/.exec(line);
     if (current !== undefined && item?.[1] !== undefined) {
       const v = item[1].trim().replace(/^["']|["']$/g, '');
       if (v !== '' && v !== 'none') (blocks[current] ??= []).push(v);

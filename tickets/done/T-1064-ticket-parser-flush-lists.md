@@ -4,7 +4,7 @@ title: parseTicket drops YAML lists with no indentation
 kind: ci
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

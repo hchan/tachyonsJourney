@@ -34,6 +34,15 @@ describe('ticketfiles', () => {
     assert.deepEqual(parseTicket('---\nfiles: [x.ts]\n---\n').files, ['x.ts']);
     assert.deepEqual(parseTicket('---\nfiles:\ntitle: t\n---\n').files, []);
   });
+  it('parses block lists with no indentation and ignores a lone dash', () => {
+    const t = parseTicket(
+      '---\nid: T-1\nfiles:\n- src/a.ts\n- src/b.ts\n-\ndepends:\n- T-0002\nstatus: ready\n---\nbody',
+    );
+    assert.deepEqual(t.files, ['src/a.ts', 'src/b.ts']);
+    assert.deepEqual(t.depends, ['T-0002']);
+    assert.equal(t.fields['status'], 'ready');
+  });
+
   it('parses priority: present, absent (normal) and invalid (kept raw)', () => {
     assert.equal(parseTicket('---\nid: x\npriority: high\n---\n').priority, 'high');
     assert.equal(parseTicket('---\nid: x\n---\n').priority, 'normal');
