@@ -3,7 +3,7 @@ id: T-1104
 title: Test: story step after a set-piece takes keyboard focus
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
