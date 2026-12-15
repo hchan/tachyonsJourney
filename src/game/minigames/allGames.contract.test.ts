@@ -94,6 +94,8 @@ function violations(Scene: SceneClass, id: string, reducedMotion: boolean): stri
     if (driven.input.keyboard.listenerCount() !== 0) bad.push('key listeners left');
     if (h.sceneListeners() !== 0) bad.push('scene event listeners left');
     if (h.liveDomNodes() !== 0) bad.push('DOM nodes left');
+    if (h.timers.some((t) => !t.removed && !t.fired)) bad.push('timers left');
+    if (h.tweens.some((t) => !t.removed && !t.fired)) bad.push('tweens left');
   } finally {
     h.restore();
   }
@@ -109,6 +111,19 @@ class BrokenStub extends MiniGameScene {
     window.addEventListener('keydown', noop);
     document.body.append(document.createElement('div'));
   }
+  protected resetAttempt(): void {}
+}
+
+/** Deliberately broken: a timer and a tween started after the base class cleanup (its own shutdown hook runs last). */
+class TimerLeakStub extends MiniGameScene {
+  override init(data: Parameters<InstanceType<typeof MiniGameScene>['init']>[0]): void {
+    super.init(data);
+    this.events.on('shutdown', () => {
+      this.time.addEvent({ delay: 100, loop: true, callback: () => {} });
+      this.tweens.add({ targets: {}, alpha: 0, repeat: -1 });
+    });
+  }
+  protected build(): void {}
   protected resetAttempt(): void {}
 }
 
@@ -178,6 +193,11 @@ describe('every mini-game keeps the shared contract', () => {
   it('the checker catches a scene whose hint is hidden after a miss', () => {
     const bad = violations(NoHintStub as unknown as SceneClass, 'stub.hint', false);
     expect(bad).toContain('no hint after one miss');
+  });
+
+  it('the checker catches a scene that leaks a timer and a tween', () => {
+    const bad = violations(TimerLeakStub as unknown as SceneClass, 'stub.timer', false);
+    expect(bad).toEqual(expect.arrayContaining(['timers left', 'tweens left']));
   });
 
   const entries = Object.entries(MINIGAME_SCENES);

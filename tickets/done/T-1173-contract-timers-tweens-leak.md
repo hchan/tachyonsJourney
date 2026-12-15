@@ -3,7 +3,7 @@ id: T-1173
 title: Mini-game contract: check timers and tweens after a restart
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
