@@ -3,7 +3,7 @@ id: T-1174
 title: One disposal contract over all ThreeStage subclasses
 kind: test
 chapter: none
-status: ready
+status: done
 priority: medium
 size: S
 model: sonnet

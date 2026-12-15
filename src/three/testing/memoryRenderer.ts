@@ -23,6 +23,14 @@ export class MemoryRenderer implements RendererLike {
   };
   readonly info = { memory: { geometries: 0, textures: 0 } };
   private readonly uploaded = new Set<object>();
+  private readonly liveMaterials = new Set<THREE.Material>();
+  /**
+   * Materials seen by a render and not yet disposed. Kept apart from `info.memory` (which
+   * mirrors three's two counters, and tests compare it whole) so a leaked material still shows.
+   */
+  get materials(): number {
+    return this.liveMaterials.size;
+  }
   setPixelRatio(): void {}
   setSize(): void {}
   dispose(): void {}
@@ -46,6 +54,10 @@ export class MemoryRenderer implements RendererLike {
         ? drawn.material
         : [drawn.material];
       for (const m of materials) {
+        if (!this.liveMaterials.has(m)) {
+          this.liveMaterials.add(m);
+          m.addEventListener('dispose', () => this.liveMaterials.delete(m));
+        }
         for (const v of Object.values(m)) if (v instanceof THREE.Texture) upload(v, 'textures');
       }
     });

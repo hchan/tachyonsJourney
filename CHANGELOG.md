@@ -866,3 +866,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Save tests now cover unknown chapter ids in v1 and v2 saves, and the build() call uses a named constant. (T-1170)
 - The Director now skips an unknown mini-game id by checking it up front, so real bugs while building a mini-game are no longer hidden. (T-1171)
 - The mini-game contract test now fails any game that leaves a timer or tween running after shutdown and restart. (T-1173)
+- A new test checks that every 3D stage frees its geometries, textures and materials, so a leaked material now fails the tests. (T-1174)
