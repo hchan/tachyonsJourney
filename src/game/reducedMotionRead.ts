@@ -1,5 +1,5 @@
 /** Registry key holding the combined setting-plus-OS reduced-motion value (set by shell.ts). */
-const KEY = 'reducedMotion';
+export const REDUCED_MOTION_REGISTRY_KEY = 'reducedMotion';
 
 interface RegistryLike {
   get(key: string): unknown;
@@ -16,7 +16,7 @@ export function osPrefersReducedMotion(): boolean {
 
 /** Registry value when it is a boolean, otherwise the OS setting (one fallback). */
 export function readReducedMotion(registry: RegistryLike): boolean {
-  const fromRegistry = registry.get(KEY);
+  const fromRegistry = registry.get(REDUCED_MOTION_REGISTRY_KEY);
   if (typeof fromRegistry === 'boolean') return fromRegistry;
   return osPrefersReducedMotion();
 }

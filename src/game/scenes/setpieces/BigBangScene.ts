@@ -16,12 +16,12 @@ import { displayFontStack } from '../../ui/fonts';
 import { ensureParticleTexture } from '../../ui/particleTexture';
 import { uiRootFor } from '../../ui/uiRoot';
 import { SceneKey } from '../keys';
-import { readReducedMotion } from '../../reducedMotionRead';
+import { REDUCED_MOTION_REGISTRY_KEY, readReducedMotion } from '../../reducedMotionRead';
 
 /** Emitted on the scene's own events when the set piece ends (finished or skipped). Wiring is the Director's job. */
 export const BIGBANG_DONE = 'bigbang-done';
 /** Optional registry boolean; falls back to the OS `prefers-reduced-motion` setting. */
-export const REDUCED_MOTION_REGISTRY_KEY = 'reducedMotion';
+export { REDUCED_MOTION_REGISTRY_KEY };
 
 const CAPTION_TEXT = 'THE BIG BANG';
 
