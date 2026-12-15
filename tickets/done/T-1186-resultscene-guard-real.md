@@ -3,7 +3,7 @@ id: T-1186
 title: Make the ResultScene skipped-vs-won guard real
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
