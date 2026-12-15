@@ -3,7 +3,7 @@ id: T-1340
 title: OPTIMISTIC-CI land.ts row points the wrong way
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
