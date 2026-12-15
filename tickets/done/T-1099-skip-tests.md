@@ -4,7 +4,7 @@ title: Tighten set-piece Skip listener tests and Space keyup guard
 kind: task
 chapter: none
 parent: T-1094
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

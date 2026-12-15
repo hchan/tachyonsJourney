@@ -139,7 +139,7 @@ function makeRegistry() {
 }
 
 describe('BigBangScene sound cues (T-0154)', () => {
-  function build(present = true) {
+  function build(present = true, reduced = false) {
     uiRoot.el = { append: vi.fn() };
     vi.stubGlobal('document', {
       get activeElement() {
@@ -211,7 +211,7 @@ describe('BigBangScene sound cues (T-0154)', () => {
       game: { events: { emit } },
       tweens: { killAll: vi.fn() },
       time: { removeAllEvents: vi.fn() },
-      registry: regEvents.registry,
+      registry: reduced ? { ...regEvents.registry, get: () => true } : regEvents.registry,
       events: {
         once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
         emit: vi.fn(),
@@ -339,6 +339,64 @@ describe('BigBangScene sound cues (T-0154)', () => {
       shutdown();
       expect(docState.active).toBeNull();
     }
+    vi.unstubAllGlobals();
+  });
+
+  it('restart twice: every Skip listener added is removed, the same function', () => {
+    const { scene, skip, shutdown } = build();
+    shutdown(); // build() already created once
+    scene.create();
+    shutdown();
+    const add = (skip['addEventListener'] as ReturnType<typeof vi.fn>).mock.calls;
+    const rem = (skip['removeEventListener'] as ReturnType<typeof vi.fn>).mock.calls;
+    for (const type of ['click', 'keydown', 'keyup']) {
+      const a = add.filter((c) => c[0] === type);
+      const r = rem.filter((c) => c[0] === type);
+      expect(a.length).toBeGreaterThan(0);
+      expect(r.length).toBe(a.length);
+      expect(r.map((c) => c[1])).toEqual(a.map((c) => c[1]));
+    }
+    vi.unstubAllGlobals();
+  });
+
+  it('ignores a keyboard click and a keyup until a fresh non-repeat keydown', () => {
+    const { skip, shutdown, scene } = build();
+    const add = (skip['addEventListener'] as ReturnType<typeof vi.fn>).mock.calls;
+    const fn = (t: string) => add.find((c) => c[0] === t)?.[1] as (e: unknown) => void;
+    const done = vi.spyOn(scene as unknown as { finish(): void }, 'finish');
+    const prevent = vi.fn();
+    fn('keyup')({ preventDefault: prevent });
+    expect(prevent).toHaveBeenCalledOnce();
+    fn('click')({ detail: 0 });
+    expect(done).not.toHaveBeenCalled();
+    fn('keydown')({ repeat: true, preventDefault: vi.fn() });
+    fn('click')({ detail: 0 });
+    expect(done).not.toHaveBeenCalled();
+    fn('keydown')({ repeat: false, preventDefault: vi.fn() });
+    fn('keyup')({ preventDefault: prevent });
+    expect(prevent).toHaveBeenCalledOnce();
+    fn('click')({ detail: 0 });
+    expect(done).toHaveBeenCalledOnce();
+    shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('a mouse click always skips', () => {
+    const { skip, scene, shutdown } = build();
+    const add = (skip['addEventListener'] as ReturnType<typeof vi.fn>).mock.calls;
+    const done = vi.spyOn(scene as unknown as { finish(): void }, 'finish');
+    (add.find((c) => c[0] === 'click')?.[1] as (e: unknown) => void)({ detail: 1 });
+    expect(done).toHaveBeenCalledOnce();
+    shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('reduced motion still focuses Skip and releases it on teardown', () => {
+    docState.active = null;
+    const { skip, shutdown } = build(true, true);
+    expect(docState.active).toBe(skip);
+    shutdown();
+    expect(docState.active).toBeNull();
     vi.unstubAllGlobals();
   });
 });

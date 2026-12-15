@@ -49,10 +49,21 @@ export class BigBangScene extends Phaser.Scene {
   private reduced = false;
   /** Set when reduced motion turns on mid-scene: no flash overlay for the rest of the scene. */
   private flashOff = false;
-  private readonly onSkip = (): void => this.finish();
+  /** Set by a fresh non-repeat keydown on Skip; a key held from the previous screen never arms it (T-1099). */
+  private skipArmed = false;
+  /** A keyboard-made click (detail 0) counts only after a fresh keydown; a mouse or touch click always does. */
+  private readonly onSkip = (e?: MouseEvent): void => {
+    if (e && e.detail === 0 && !this.skipArmed) return;
+    this.finish();
+  };
+  /** Space activates on keyup: swallow the keyup of a key that was already down when Skip appeared. */
+  private readonly onSkipKeyUp = (e: KeyboardEvent): void => {
+    if (!this.skipArmed) e.preventDefault();
+  };
   /** A held key from the previous screen auto-repeats keydown; it must not press Skip (T-0968). */
   private readonly onSkipKey = (e: KeyboardEvent): void => {
     if (e.repeat) e.preventDefault();
+    else this.skipArmed = true;
   };
   private beats = timeline(BIGBANG_BEATS);
   private flashStarts: number[] = [];
@@ -249,6 +260,8 @@ export class BigBangScene extends Phaser.Scene {
     });
     skip.addEventListener('click', this.onSkip);
     skip.addEventListener('keydown', this.onSkipKey);
+    skip.addEventListener('keyup', this.onSkipKeyUp);
+    this.skipArmed = false;
     parent.append(caption, skip);
     // Keyboard users land on Skip at once instead of tabbing while the animation runs.
     skip.focus();
@@ -271,6 +284,7 @@ export class BigBangScene extends Phaser.Scene {
     this.caption?.remove();
     this.skipButton?.removeEventListener('click', this.onSkip);
     this.skipButton?.removeEventListener('keydown', this.onSkipKey);
+    this.skipButton?.removeEventListener('keyup', this.onSkipKeyUp);
     // Release focus before the node goes, so it does not drop to a removed element.
     if (this.skipButton && document.activeElement === this.skipButton) this.skipButton.blur();
     this.skipButton?.remove();
