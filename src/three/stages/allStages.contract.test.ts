@@ -1,0 +1,88 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('phaser', () => ({
+  default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } } },
+}));
+
+const { EndingBackdropStage, loadEndingBackdropKit } = await import('../../game/scenes/EndingScene');
+import { ThreeStage, type ThreeModule } from '../ThreeStage';
+import { MemoryRenderer } from '../testing/memoryRenderer';
+import { ChapterStage } from './ChapterStage';
+import { PlanetStage } from './PlanetStage';
+
+const kit = await loadEndingBackdropKit();
+
+/** One factory per ThreeStage subclass in src. The scan test below keeps this list honest. */
+const FACTORIES: Record<string, () => ThreeStage> = {
+  PlanetStage: () => new PlanetStage(THREE),
+  ChapterStage: () =>
+    new ChapterStage(THREE, {
+      backdrop: 'sky-a',
+      props: [
+        { id: 'rock', slot: 'left' },
+        { id: 'ring', slot: 'right' },
+      ],
+      cast: ['tachyon'],
+    }),
+  EndingBackdropStage: () => new EndingBackdropStage(THREE, kit, 'ending-a'),
+};
+
+/** Builds, renders once, disposes. Returns every way the stage broke the disposal contract. */
+function disposalProblems(make: () => ThreeStage): string[] {
+  const renderer = new MemoryRenderer();
+  const baseline = { ...renderer.info.memory };
+  const stage = make();
+  renderer.render(stage.scene);
+  const problems: string[] = [];
+  if (renderer.materials === 0 && renderer.info.memory.geometries === 0) {
+    problems.push('rendered nothing');
+  }
+  stage.dispose();
+  const after = renderer.info.memory;
+  if (after.geometries !== baseline.geometries) problems.push(`geometries ${after.geometries}`);
+  if (after.textures !== baseline.textures) problems.push(`textures ${after.textures}`);
+  if (renderer.materials !== 0) problems.push(`${renderer.materials} material(s) not disposed`);
+  return problems;
+}
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return sourceFiles(path);
+    return /\.ts$/.test(name) && !/\.test\.ts$/.test(name) ? [path] : [];
+  });
+}
+
+describe('every ThreeStage subclass disposes everything it made', () => {
+  for (const [name, make] of Object.entries(FACTORIES)) {
+    it(`${name} returns to baseline and disposes its materials`, () => {
+      expect(disposalProblems(make)).toEqual([]);
+    });
+  }
+
+  it('the factory list matches the source scan for "extends ThreeStage"', () => {
+    const found: string[] = [];
+    for (const file of sourceFiles(join(process.cwd(), 'src'))) {
+      const text = readFileSync(file, 'utf8');
+      for (const m of text.matchAll(/class\s+(\w+)\s+extends\s+ThreeStage\b/g)) found.push(m[1]!);
+    }
+    expect(found.sort()).toEqual(Object.keys(FACTORIES).sort());
+  });
+
+  it('fails a stub stage that leaks a MeshBasicMaterial', () => {
+    class LeakyStage extends ThreeStage {
+      readonly camera: THREE.Camera;
+      constructor(three: ThreeModule) {
+        super(three);
+        this.camera = new three.PerspectiveCamera();
+        const geometry = this.own(new three.BoxGeometry());
+        this.scene.add(new three.Mesh(geometry, new three.MeshBasicMaterial()));
+      }
+    }
+    const problems = disposalProblems(() => new LeakyStage(THREE));
+    expect(problems).toEqual(['1 material(s) not disposed']);
+  });
+});
