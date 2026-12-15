@@ -96,10 +96,38 @@ describe('safeStorage', () => {
     s.setItem('a', '1');
     expect(s.getItem('a')).toBe('1');
     f.breakIt();
-    expect(s.getItem('a')).toBeNull();
+    expect(s.getItem('a')).toBe('1');
     s.setItem('a', '2');
     expect(s.getItem('a')).toBe('2');
     expect(f.map.get('a')).toBe('1');
     expect(f.calls.setItem).toBe(1);
+  });
+
+  it('earlier saves stay readable after a setItem failure (full quota)', () => {
+    const f = flaky('setItem');
+    const s = safeStorage(() => f.real);
+    s.setItem('save', 'v1');
+    f.breakIt();
+    s.setItem('other', 'x');
+    expect(s.getItem('save')).toBe('v1');
+    expect(s.getItem('other')).toBe('x');
+  });
+
+  it('a removed key stays removed after a later failure', () => {
+    const f = flaky('getItem');
+    const s = safeStorage(() => f.real);
+    s.setItem('a', '1');
+    s.removeItem('a');
+    f.breakIt();
+    expect(s.getItem('a')).toBeNull();
+  });
+
+  it('a value overwritten before the failure reads as the latest', () => {
+    const f = flaky('getItem');
+    const s = safeStorage(() => f.real);
+    s.setItem('a', '1');
+    s.setItem('a', '2');
+    f.breakIt();
+    expect(s.getItem('a')).toBe('2');
   });
 });

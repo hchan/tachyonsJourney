@@ -4,7 +4,7 @@ title: safeStorage: progress saved in real storage is invisible after a mid-sess
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
