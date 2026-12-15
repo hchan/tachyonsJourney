@@ -4,7 +4,7 @@ title: Fix the text-size scale in UI-SCALE.md and ACCESSIBILITY.md and test it
 kind: docs
 chapter: none
 parent: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
