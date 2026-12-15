@@ -24,6 +24,7 @@ import {
   memoryLeak,
   memoryOf,
   titleReturnLeak,
+  installSignalCleanup,
   mouseClick,
   pollTrue,
   press,
@@ -531,10 +532,13 @@ async function main(): Promise<number> {
     console.error('could not build or serve the VITE_E2E build');
     return 2;
   }
+  const closers: (() => unknown)[] = [() => served.stop()];
+  installSignalCleanup(closers);
   const chrome = await launchChrome({
     chromePath: resolveChromePath(flag('--chrome')),
     outDir: out,
   });
+  closers.push(() => chrome.close());
   let problems: string[];
   try {
     const cdp = await connectToPage(chrome.port);

@@ -30,6 +30,57 @@ export interface Served {
 }
 
 /** Builds with VITE_E2E=1 (so window.__tjProbe exists) into <out>/dist and serves it. Null if the build fails. */
+export interface ReadyDeps {
+  fetchFn?: (url: string) => Promise<{ ok: boolean }>;
+  sleepFn?: (ms: number) => Promise<void>;
+}
+
+/** Poll url until it answers ok; sleeps between tries after a throw or a non-ok response. */
+export async function waitUntilReady(
+  url: string,
+  { fetchFn = fetch, sleepFn = sleep }: ReadyDeps = {},
+  tries = 100,
+): Promise<boolean> {
+  for (let i = 0; i < tries; i++) {
+    try {
+      if ((await fetchFn(url)).ok) return true;
+    } catch {
+      /* not up yet */
+    }
+    await sleepFn(200);
+  }
+  return false;
+}
+
+export interface SignalProc {
+  once(event: 'SIGINT' | 'SIGTERM', fn: () => void): unknown;
+  exit(code: number): unknown;
+}
+
+/** On SIGINT or SIGTERM run every closer once, then exit 130 (SIGINT) or 143 (SIGTERM). */
+export function installSignalCleanup(
+  closers: (() => unknown)[],
+  proc: SignalProc = process as unknown as SignalProc,
+): void {
+  let done = false;
+  for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143]] as const) {
+    proc.once(sig, () => {
+      if (done) return;
+      done = true;
+      void (async () => {
+        for (const c of closers) {
+          try {
+            await c();
+          } catch {
+            /* best effort */
+          }
+        }
+        proc.exit(code);
+      })();
+    });
+  }
+}
+
 export async function buildAndServeE2E(out: string): Promise<Served | null> {
   const dist = join(out, 'dist');
   const b = spawnSync(
@@ -68,13 +119,7 @@ export async function buildAndServeE2E(out: string): Promise<Served | null> {
   };
   process.once('exit', stop);
   const url = `http://127.0.0.1:${port}/`;
-  for (let i = 0; i < 100; i++) {
-    try {
-      if ((await fetch(url)).ok) return { url, stop };
-    } catch {
-      await sleep(200);
-    }
-  }
+  if (await waitUntilReady(url)) return { url, stop };
   stop();
   return null;
 }

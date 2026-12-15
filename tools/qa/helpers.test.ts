@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Cdp, CdpParams } from './cdp.ts';
-import { keyEvent, memoryLeak, press, redshiftClick, titleReturnLeak } from './helpers.ts';
+import { installSignalCleanup, keyEvent, waitUntilReady, memoryLeak, press, redshiftClick, titleReturnLeak } from './helpers.ts';
 
 function fakeCdp(): { cdp: Cdp; calls: { method: string; params: CdpParams }[] } {
   const calls: { method: string; params: CdpParams }[] = [];
@@ -147,4 +147,41 @@ test('memoryLeak treats a null reading as a problem, not zero', () => {
 test('redshiftClick checks the row, and retries unscoped once a miss panel is up', () => {
   assert.deepEqual(redshiftClick(undefined), { re: '^Check$', scope: '[data-redshift-ui]' });
   assert.deepEqual(redshiftClick('Try again'), { re: '^Try again$', scope: null });
+});
+
+test('installSignalCleanup runs every closer once and exits 130 on SIGINT', async () => {
+  const handlers = new Map<string, () => void>();
+  const exits: number[] = [];
+  const proc = {
+    once: (e: string, fn: () => void) => handlers.set(e, fn),
+    exit: (c: number) => exits.push(c),
+  };
+  let a = 0;
+  let b = 0;
+  installSignalCleanup([() => a++, () => Promise.reject(new Error('x')), () => b++], proc as never);
+  handlers.get('SIGINT')?.();
+  handlers.get('SIGTERM')?.();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(a, 1);
+  assert.equal(b, 1);
+  assert.deepEqual(exits, [130]);
+});
+
+test('waitUntilReady sleeps between tries after a non-ok response', async () => {
+  let fetches = 0;
+  const sleeps: number[] = [];
+  const ok = await waitUntilReady(
+    'http://x/',
+    {
+      fetchFn: () => Promise.resolve({ ok: ++fetches >= 3 }),
+      sleepFn: (ms) => {
+        sleeps.push(ms);
+        return Promise.resolve();
+      },
+    },
+    10,
+  );
+  assert.equal(ok, true);
+  assert.equal(fetches, 3);
+  assert.equal(sleeps.length, 2);
 });
