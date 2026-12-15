@@ -27,6 +27,7 @@
     "ci:prune": "node tools/ci/prune.ts",
     "ci:dispatch": "node tools/ci/dispatch.ts",
     "ci:push-gate": "node tools/ci/push-gate.ts",
+    "push:main": "node tools/ci/push-master.ts",
     "ci:risk": "node tools/ci/risk.ts",
     "tickets:ready": "node tools/ci/tickets.ts ready",
     "tickets:lint": "node tools/ci/tickets.ts lint",

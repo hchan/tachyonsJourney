@@ -3,7 +3,7 @@ id: T-1278
 title: push:main script: one green-checked fast-forward push, run by the owner
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: M
 model: sonnet
