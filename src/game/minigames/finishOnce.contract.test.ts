@@ -54,6 +54,8 @@ function violations(Scene: SceneClass, id: string, reducedMotion: boolean): stri
     driven.missed();
     const skip = h.panelButton('Skip for now');
     if (skip === undefined || skip.hidden) return ['Skip not offered after two misses'];
+    if (hintButton() === undefined)
+      return ['Hint button (data-hint-button) not found before finishing'];
     h.click(skip);
     if (h.results.length !== 1) bad.push(`${h.results.length} results after the first Skip, not 1`);
     h.click(skip);

@@ -3,7 +3,7 @@ id: T-1237
 title: Harden check.test.ts repos and finishOnce hint-button assertion
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
