@@ -3,7 +3,7 @@ id: T-1192
 title: tickets lint: flag an unknown status
 kind: ci
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

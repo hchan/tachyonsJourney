@@ -260,3 +260,12 @@ describe('tickets cli', () => {
     }
   });
 });
+
+describe('tickets lint status', () => {
+  it('flags an unknown status such as redy', () => {
+    const e = [mk('T-0001', 'redy', ['a.ts']), mk('T-0002', 'ready', ['b.ts'])];
+    const p = lintEntries(e);
+    assert.match(p.get('T-0001-x.md')?.join(';') ?? '', /T-0001 has unknown status: redy/);
+    assert.equal(p.has('T-0002-x.md'), false);
+  });
+});
