@@ -3,7 +3,7 @@ id: T-1242
 title: DialogueBox explicit 44px minHeight; drop its hit-target allowlist entry
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

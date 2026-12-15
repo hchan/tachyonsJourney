@@ -1,6 +1,6 @@
 import { speakerName } from './speakers';
 import type { StoryLine } from '../../story/types';
-import { uiFont } from '../../core/uiScale';
+import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { bodyFontStack, displayFontStack } from './fonts';
 
 export interface DialogueOptions {
@@ -79,6 +79,7 @@ export class DialogueBox {
       bottom: '40px', // leaves the privacy link (bottom-right, z-index 2) reachable
       zIndex: '3',
       boxSizing: 'border-box',
+      minHeight: HIT_CSS,
       maxHeight: '45%',
       overflowY: 'auto',
       margin: '0 auto',
