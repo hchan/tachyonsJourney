@@ -33,6 +33,7 @@ export function newTiming(difficulty: Difficulty = 'normal'): TimingState {
 
 /** Orbit phase in [0, 1) at time tMs. */
 export function phaseAt(tMs: number): number {
+  if (!Number.isFinite(tMs)) return 0;
   const p = (tMs / ORBIT_MS) % 1;
   return p < 0 ? p + 1 : p;
 }

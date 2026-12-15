@@ -30,7 +30,7 @@ export interface RedshiftGalaxy {
 }
 
 export function shiftNm(restNm: number, z: number): number {
-  return restNm * (1 + z);
+  return restNm * (1 + (Number.isFinite(z) ? z : 0));
 }
 
 /** A round of 3, 4 or 5 galaxies in shuffled order. Same seed, same round. */

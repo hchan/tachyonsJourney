@@ -14,21 +14,12 @@ import { mulberry32 } from './rng';
 const BAD = [NaN, Infinity, -Infinity];
 const finite = (n: number): boolean => Number.isFinite(n);
 
-/**
- * Known holes, each to be filed as a bug (see the T-1069 report). `it.fails` keeps the gate
- * green now and turns red when the function is fixed, so the marker must then be removed.
- */
-const split = (bad: readonly number[]): { ok: number[]; hole: number[] } => ({
-  ok: BAD.filter((v) => !bad.some((b) => Object.is(b, v))),
-  hole: [...bad],
-});
-const ALL = split(BAD);
-const NAN_ONLY = split([NaN]);
-const INF_ONLY = split([Infinity]);
+const ALL = BAD;
+const NAN_ONLY = BAD;
+const INF_ONLY = BAD;
 
-function audit(name: string, holes: { ok: number[]; hole: number[] }, body: (v: number) => void): void {
-  if (holes.ok.length > 0) it.each(holes.ok)(name, body);
-  it.fails.each(holes.hole)(`${name} [known hole]`, body);
+function audit(name: string, values: readonly number[], body: (v: number) => void): void {
+  it.each(values)(name, body);
 }
 
 describe('NaN and Infinity audit of src/core pure functions', () => {

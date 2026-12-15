@@ -4,7 +4,7 @@ title: Fix NaN and Infinity holes in src/core pure functions found by T-1069
 kind: bug
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

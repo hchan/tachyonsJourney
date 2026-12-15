@@ -121,6 +121,7 @@ export interface Vec {
 }
 
 export function clamp(v: number, lo: number, hi: number): number {
+  if (Number.isNaN(v)) return lo;
   return Math.min(hi, Math.max(lo, v));
 }
 
@@ -129,7 +130,8 @@ export function moveToward(pos: Vec, target: Vec, speedPxPerS: number, dtMs: num
   const dx = target.x - pos.x;
   const dy = target.y - pos.y;
   const dist = Math.hypot(dx, dy);
-  const maxStep = (speedPxPerS * dtMs) / 1000;
+  const rawStep = (speedPxPerS * dtMs) / 1000;
+  const maxStep = Number.isNaN(rawStep) ? 0 : rawStep;
   const k = dist <= maxStep || dist === 0 ? 1 : maxStep / dist;
   return {
     x: clamp(pos.x + dx * k, PLAYER_RADIUS, DODGE_PLAY_W - PLAYER_RADIUS),
