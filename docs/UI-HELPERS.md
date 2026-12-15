@@ -1,16 +1,17 @@
 # UI helpers
 
-Covers the small helpers in `src/game/ui/` that panels and scenes share: `focusCycle.ts`, `FatalMessage.ts`, `speakers.ts`, `stageFrame.ts` and `creditsSource.ts`. Source of truth: those files. Status: current. See also [ACCESSIBILITY.md](ACCESSIBILITY.md).
+Covers the small helpers in `src/game/ui/` that panels and scenes share: `focusCycle.ts`, `FatalMessage.ts`, `speakers.ts`, `stageFrame.ts`, `creditsSource.ts` and `SaveWarning.ts`. Source of truth: those files. Status: current. See also [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## At a glance
 
-| File               | Purpose                                      | Exports                                                                                                                   |
-| ------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `focusCycle.ts`    | Tab trap: which element gets focus next      | `nextFocusIndex`                                                                                                          |
-| `FatalMessage.ts`  | Calm DOM message for a boot failure or crash | `showFatalMessage`, `FatalOptions`, `FatalHandle`                                                                         |
-| `speakers.ts`      | Speaker id to display name                   | `speakerName`                                                                                                             |
-| `stageFrame.ts`    | DOM frame that tracks the Phaser canvas box  | `createStageFrame`, `STAGE_FRAME_CLASS`, `StageFrame`, `FrameElement`, `FrameCanvas`, `FrameDoc`, `Emitter`, `WindowLike` |
-| `creditsSource.ts` | Licence rows for the credits panel           | `creditsRows`                                                                                                             |
+| File               | Purpose                                          | Exports                                                                                                                                            |
+| ------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `focusCycle.ts`    | Tab trap: which element gets focus next          | `nextFocusIndex`                                                                                                                                   |
+| `FatalMessage.ts`  | Calm DOM message for a boot failure or crash     | `showFatalMessage`, `FatalOptions`, `FatalHandle`                                                                                                  |
+| `speakers.ts`      | Speaker id to display name                       | `speakerName`                                                                                                                                      |
+| `stageFrame.ts`    | DOM frame that tracks the Phaser canvas box      | `createStageFrame`, `STAGE_FRAME_CLASS`, `StageFrame`, `FrameElement`, `FrameCanvas`, `FrameDoc`, `Emitter`, `WindowLike`                          |
+| `creditsSource.ts` | Licence rows for the credits panel               | `creditsRows`                                                                                                                                      |
+| `SaveWarning.ts`   | Dismissible notice when a save cannot be written | `showSaveWarning`, `warnOnSaveFailure`, `saveWarningGetter`, `SaveWarningHandle`, `SaveWarningStorage`, `SAVE_WARNING_TEXT`, `SAVE_WARNING_BUTTON` |
 
 ## focusCycle.ts
 
@@ -47,6 +48,15 @@ Users: `DialogueBox`, `FriendsPanel` and `minigames/string/beads.ts`. Teardown: 
 `creditsRows(md?)` parses `public/assets/LICENSES.md` into `LicenceRow[]` with `parseLicences` from `src/core/licences`. The file is imported with `?raw` at build time, so the game makes no network request at runtime. The optional `md` argument lets tests pass their own text.
 
 Users: `TitleScene`, which loads it with `CreditsPanel` by dynamic `import()` when credits open, so the licence text stays out of the first chunk. Teardown: none, pure.
+
+## SaveWarning.ts
+
+`showSaveWarning(doc, host)` appends a fixed, bottom-left `role="status"` notice to `host`: "Heads up! Your progress can't be saved on this device. You can keep playing." and a "Got it" button (at least `HIT_CSS`, 44 CSS px, grows with `--ui-scale`). It has no motion and no network, and never blocks play. It returns `{ root, dispose }`; `dispose` is safe to call twice, and the button calls it.
+
+- When it shows: `warnOnSaveFailure(storage, mount)` wraps a storage; the first `getItem`, `setItem` or `removeItem` that throws mounts the notice once (not again after dismissal) and rethrows, so the caller's fallback still runs. `saveWarningGetter(get, mount)` does the same for a throw while getting the storage (blocked storage). Successful calls show nothing.
+- Users: `src/main.ts` passes `saveWarningGetter` as the boot guard's `getStorage`, so `safeStorage` still falls back to memory. See [SAVE-FORMAT.md](SAVE-FORMAT.md).
+- Teardown: `saveWarning.dispose()` in `src/main.ts` removes the notice; its only listener is on its own button.
+- Tests: `src/game/ui/SaveWarning.test.ts`.
 
 ## Tests
 
