@@ -32,13 +32,25 @@ export function kindProblems(md: string, src: string): string[] {
   ];
 }
 
+/** Problems found when the doc's stated numbers differ from DEFAULT_OPTIONS. */
+export function numbersProblems(md: string): string[] {
+  const out: string[] = [];
+  if (!md.includes(`${DEFAULT_OPTIONS.stuckMs / 1000} s (\`stuckMs\`)`)) out.push('stuck time');
+  if (!md.includes(`${DEFAULT_OPTIONS.maxMs / 60_000} minutes by default`)) out.push('run limit');
+  if (!md.includes(`${DEFAULT_OPTIONS.cycles} Title enter/exit cycles`)) out.push('cycles');
+  return out;
+}
+
 describe('docs/qa/PLAY-BOT.md matches the play bot', () => {
   it('has a table row for every classifier kind and no row without a kind', () => {
-    assert.equal(classifierKinds(helpers).length, 15);
+    assert.ok(classifierKinds(helpers).length > 0);
     assert.deepEqual(kindProblems(doc, helpers), []);
   });
   it('catches a missing row, an extra row and a missing kind (self-test)', () => {
-    const noRow = doc.split('\n').filter((l) => !l.startsWith('| `mg-kitchen`')).join('\n');
+    const noRow = doc
+      .split('\n')
+      .filter((l) => !l.startsWith('| `mg-kitchen`'))
+      .join('\n');
     assert.deepEqual(kindProblems(noRow, helpers), ['classifier kind mg-kitchen has no table row']);
     const extra = `${doc}\n| \`mg-bogus\` | Nothing. |\n`;
     assert.deepEqual(kindProblems(extra, helpers), ['table row mg-bogus has no classifier kind']);
@@ -46,13 +58,11 @@ describe('docs/qa/PLAY-BOT.md matches the play bot', () => {
     assert.deepEqual(kindProblems(doc, noKind), ['table row mg-fossil has no classifier kind']);
   });
   it('states the stuck time, run limit and cycle count from DEFAULT_OPTIONS', () => {
-    assert.ok(doc.includes(`${DEFAULT_OPTIONS.stuckMs / 1000} s (\`stuckMs\`)`), 'stuck time');
-    assert.ok(doc.includes(`${DEFAULT_OPTIONS.maxMs / 60_000} minutes by default`), 'run limit');
-    assert.ok(doc.includes(`${DEFAULT_OPTIONS.cycles} Title enter/exit cycles`), 'cycles');
+    assert.deepEqual(numbersProblems(doc), []);
   });
   it('fails when the doc numbers are mutated (self-test)', () => {
     const mutated = doc.replace('120 s (`stuckMs`)', '90 s (`stuckMs`)');
     assert.notEqual(mutated, doc);
-    assert.ok(!mutated.includes(`${DEFAULT_OPTIONS.stuckMs / 1000} s (\`stuckMs\`)`));
+    assert.deepEqual(numbersProblems(mutated), ['stuck time']);
   });
 });

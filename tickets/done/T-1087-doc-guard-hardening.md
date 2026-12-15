@@ -4,7 +4,7 @@ title: Harden the PLAYTEST and PLAY-BOT doc guards (review minors)
 kind: test
 chapter: none
 parent: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

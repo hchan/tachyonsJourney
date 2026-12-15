@@ -20,6 +20,21 @@ export function valueFlags(src: string): string[] {
   return [...body.matchAll(/'(--[\w-]+)'/g)].map((m) => m[1] ?? '');
 }
 
+/** Every `--flag` named in the usage text of run.ts (header comment, usage strings). */
+export function usageFlags(src: string): string[] {
+  const lines = src
+    .split('\n')
+    .filter((l, i) => i === 0 || /usage: qa </.test(l) || /^\s*play: \[/.test(l));
+  const flags = lines.flatMap((l) => [...l.matchAll(/--[a-z][\w-]*/g)].map((m) => m[0]));
+  return [...new Set([...flags, '--local', '--remote'])].sort();
+}
+
+/** Suites that get a VITE_E2E=1 build, from the `suites.includes('x')` terms in run.ts. */
+export function e2eSuites(src: string): string[] {
+  const body = /const e2e =([^;]*);/.exec(src)?.[1] ?? '';
+  return [...body.matchAll(/includes\('([\w-]+)'\)/g)].map((m) => m[1] ?? '').sort();
+}
+
 /** Every non-test .ts file under tools/qa, relative to it. */
 export function qaModules(dir: string): string[] {
   const out: string[] = [];
@@ -40,14 +55,21 @@ export function problems(
 ): string[] {
   const out: string[] = [];
   for (const k of suiteKeys(src)) {
-    if (!docText.includes(`| ${k} `)) out.push(`no suite table row for ${k}`);
+    if (!new RegExp(`^\\| ${k}\\s`, 'm').test(docText)) out.push(`no suite table row for ${k}`);
     if (!docText.includes(`qa ${k} `)) out.push(`no command for suite ${k}`);
   }
-  for (const f of valueFlags(src)) {
+  for (const f of new Set([...valueFlags(src), ...usageFlags(src)])) {
     if (!docText.includes(`\`${f}`)) out.push(`flag ${f} is not documented`);
   }
+  const e2eLine = docText.split('\n').find((l) => l.includes('VITE_E2E=1')) ?? '';
+  const e2e = e2eSuites(src);
+  const named = suiteKeys(src).filter((k) => e2eLine.includes(`\`${k}\``));
+  if (named.sort().join() !== e2e.join()) {
+    out.push(`VITE_E2E suites in the doc (${named.join()}) differ from run.ts (${e2e.join()})`);
+  }
   for (const m of modules) {
-    if (!docText.includes(`| \`${m}\` `)) out.push(`no module row for ${m}`);
+    if (!new RegExp(`^\\| \`${m.replace('.', '\\.')}\` `, 'm').test(docText))
+      out.push(`no module row for ${m}`);
   }
   const cycles = /`--cycles <n>`[^|]*\|[^|]*default (\d+)/.exec(docText)?.[1];
   if (Number(cycles) !== defaults.cycles) out.push(`--cycles default is ${cycles}`);
@@ -62,6 +84,10 @@ describe('docs/PLAYTEST.md matches tools/qa/run.ts', () => {
   it('reads the suites, flags and modules it checks', () => {
     assert.ok(suiteKeys(runSrc).length >= 7);
     assert.ok(valueFlags(runSrc).length >= 5);
+    for (const f of ['--debug', '--update', '--reduced', '--local', '--remote']) {
+      assert.ok(usageFlags(runSrc).includes(f), `usage flag ${f}`);
+    }
+    assert.ok(e2eSuites(runSrc).length >= 4);
     assert.ok(modules.includes('run.ts') && modules.includes('suites/perf.ts'));
   });
   it('has no problems', () => {
@@ -76,6 +102,8 @@ describe('docs/PLAYTEST.md matches tools/qa/run.ts', () => {
     assert.ok(p(d('| textmax      |', '| xtextmax     |')).some((x) => x.includes('textmax')));
     assert.ok(p(d('`--max-ms <n>`', '`--maxms <n>`')).some((x) => x.includes('--max-ms')));
     assert.ok(p(d('`suites/perf.ts`', '`suites/perf2.ts`')).some((x) => x.includes('perf.ts')));
+    assert.ok(p(d('`--debug` (any', '`--dbg` (any')).some((x) => x.includes('--debug')));
+    assert.ok(p(d('`perf` suites get', 'suites get')).some((x) => x.includes('VITE_E2E')));
     assert.ok(p(d('(default 20)', '(default 21)')).some((x) => x.includes('--cycles')));
   });
 });
