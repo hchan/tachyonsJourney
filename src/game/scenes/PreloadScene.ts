@@ -110,13 +110,15 @@ export class PreloadScene extends Phaser.Scene {
     this.registry.set(MISSING_ASSETS_KEY, [...this.missing]);
     // A failed font must not trap the player on the loading screen: carry on with fallbacks.
     const runId = ++this.runId;
+    // Systems.destroy emits DESTROY but not SHUTDOWN: a late font load must still be ignored.
+    const onDestroy = (): void => {
+      this.runId++;
+    };
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.runId++;
+      this.events.off(Phaser.Scenes.Events.DESTROY, onDestroy);
     });
-    // Systems.destroy emits DESTROY but not SHUTDOWN: a late font load must still be ignored.
-    this.events.once(Phaser.Scenes.Events.DESTROY, () => {
-      this.runId++;
-    });
+    this.events.once(Phaser.Scenes.Events.DESTROY, onDestroy);
     void loadFonts()
       .catch(() => undefined)
       .then(() => {

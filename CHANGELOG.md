@@ -1000,3 +1000,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The "can't be saved" notice now also appears when reading or clearing saved progress fails, not only when writing. (T-1306)
 - A font load finishing after the game is destroyed no longer touches the torn-down scene plugin on the loading screen. (T-1309)
 - The dev-only ?minigame= link now opens the chosen chapter's mini-game instead of doing nothing. (T-1307)
+- The loading scene no longer piles up a leftover listener each time it restarts. (T-1310)

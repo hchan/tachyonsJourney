@@ -3,7 +3,7 @@ id: T-1310
 title: PreloadScene removes its DESTROY listener on shutdown
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
