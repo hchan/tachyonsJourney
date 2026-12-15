@@ -3,7 +3,7 @@ id: T-1342
 title: Reduced-motion contract for per-frame mini-game motion
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

@@ -1033,3 +1033,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - CLAUDE.md now says ci:dispatch gives each builder worktree a node_modules copy (clone), not a link. (T-1339)
 - The land.ts row in docs/OPTIMISTIC-CI.md now says exit codes are listed above, matching the section order. (T-1340)
 - QA runner exit cleanup is now a tested helper, and the stop-vite and landing-link tests cover the failure paths. (T-1341)
+- A new contract test checks that per-frame mini-game motion (Dodge stars, Fusion electrons, Platformer windows, String sway, Zone steam) stands still or calms under reduced motion, including after a live switch. (T-1342)
