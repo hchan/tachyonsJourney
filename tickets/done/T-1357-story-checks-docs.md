@@ -3,7 +3,7 @@ id: T-1357
 title: TESTING and AUDIENCE: table of story data checks
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
