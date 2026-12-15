@@ -91,6 +91,24 @@ describe('ThreeHost use after destroy', () => {
     expect(() => host.mountForScene(events, new SpyStage(THREE))).toThrow(/used after destroy/);
     expect(events.listenerCount('shutdown')).toBe(0);
   });
+
+  it('mount disposes the stage it was given before throwing once destroyed', async () => {
+    const { host } = await makeHost();
+    host.destroy();
+    const stage = new SpyStage(THREE);
+    const dispose = vi.spyOn(stage, 'dispose');
+    expect(() => host.mount(stage)).toThrow(/used after destroy/);
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('mountForScene disposes the stage exactly once before throwing once destroyed', async () => {
+    const { host } = await makeHost();
+    host.destroy();
+    const stage = new SpyStage(THREE);
+    const dispose = vi.spyOn(stage, 'dispose');
+    expect(() => host.mountForScene(new EventEmitter(), stage)).toThrow(/used after destroy/);
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('domView without a layer', () => {

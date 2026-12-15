@@ -241,7 +241,14 @@ export class ThreeHost {
 
   /** Shows `stage`, disposing any stage shown before it. */
   mount(stage: ThreeStage): void {
-    this.assertAlive();
+    if (this.destroyed) {
+      // A scene finishing its load after teardown must not leak the stage it built.
+      try {
+        stage.dispose();
+      } finally {
+        this.assertAlive();
+      }
+    }
     if (this.stage === stage) return;
     if (this.stage) this.unmount(this.stage);
     this.stage = stage;

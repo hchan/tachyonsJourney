@@ -996,3 +996,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ThreeHost use after destroy and domView without a layer (T-1302)
 - Audio cue error paths (T-1303)
 - castMaterial uniforms for every look (T-1304)
+- A 3D stage handed to the host after teardown is now disposed instead of leaking. (T-1305)

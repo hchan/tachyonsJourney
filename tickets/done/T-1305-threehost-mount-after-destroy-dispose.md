@@ -3,7 +3,7 @@ id: T-1305
 title: ThreeHost.mount disposes the stage before throwing after destroy
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
