@@ -8,10 +8,17 @@ vi.mock('phaser', () => ({
   },
 }));
 const uiRoot = vi.hoisted(() => ({ el: undefined as unknown }));
+// The scene reads BIGBANG_BEATS in place at init, so tests mutate this array to change the beats.
+vi.mock('../../../core/bigbangBeats', async (orig) => {
+  const real = await orig<typeof import('../../../core/bigbangBeats')>();
+  return { ...real, BIGBANG_BEATS: [...real.BIGBANG_BEATS] };
+});
 vi.mock('../../ui/uiRoot', () => ({ uiRootFor: () => ({ el: uiRoot.el }) }));
 
 const { BigBangScene, REDUCED_MOTION_REGISTRY_KEY } = await import('./BigBangScene');
-const { FLASH_PEAK_ALPHA } = await import('../../../core/bigbangBeats');
+const { FLASH_PEAK_ALPHA, BIGBANG_BEATS } = await import('../../../core/bigbangBeats');
+const REAL_BEATS = [...BIGBANG_BEATS];
+type MutableBeats = Array<{ atMs: number; id: string }>;
 
 const MAX_PER_SECOND = 3;
 const STEP_MS = 16;
@@ -53,7 +60,11 @@ function build(reduced: boolean) {
     init(d: unknown): void;
     create(): void;
     update(t: number, d: number): void;
+    flashStarts: number[];
+    elapsedMs: number;
+    bang(): void;
   };
+  const eventsOnce = vi.fn();
   Object.assign(scene, {
     scale: { width: 1280, height: 720 },
     cameras: {
@@ -97,28 +108,30 @@ function build(reduced: boolean) {
     tweens: { killAll: vi.fn() },
     time: { removeAllEvents: vi.fn() },
     registry: { get: () => reduced, events: regEvents },
-    events: { once: vi.fn(), emit: vi.fn() },
+    events: { once: eventsOnce, emit: vi.fn() },
   });
   scene.init({});
   scene.create();
-  return { scene, alphas, cues, clock, regEvents };
+  /** Call the SHUTDOWN handler the scene registered, as Phaser would. */
+  const shutdown = () => {
+    const call = eventsOnce.mock.calls.find((c) => c[0] === 'shutdown');
+    expect(call).toBeDefined();
+    (call![1] as Fn).call(call![2]);
+  };
+  return { scene, alphas, cues, clock, regEvents, shutdown };
 }
 
-/** Drive the clock in fixed steps; returns, per step, the overlay alpha and time. */
-function run(h: ReturnType<typeof build>, onStep?: (now: number) => void) {
-  const flashStarts: number[] = [];
-  let prev = 0;
-  h.scene.update(0, 0);
-  for (let t = 0; t <= RUN_MS; t += STEP_MS) {
+/** Drive the clock in fixed steps from `from`; returns every flash start the scene recorded. */
+function run(h: ReturnType<typeof build>, onStep?: (now: number) => void, from = 0) {
+  const seen = new Set<number>(h.scene.flashStarts);
+  if (from === 0) h.scene.update(0, 0);
+  for (let t = from; t <= RUN_MS; t += STEP_MS) {
     h.clock.now = t;
     onStep?.(t);
     h.scene.update(t, t === 0 ? 0 : STEP_MS);
-    const a = h.alphas[h.alphas.length - 1] ?? 0;
-    // A flash starts when the overlay jumps up to its peak, not when it eases.
-    if (a - prev > FLASH_PEAK_ALPHA / 2) flashStarts.push(t);
-    prev = a;
+    for (const f of h.scene.flashStarts) seen.add(f);
   }
-  return flashStarts;
+  return [...seen].sort((x, y) => x - y);
 }
 
 function maxInAnyWindow(times: number[], windowMs: number): number {
@@ -128,7 +141,10 @@ function maxInAnyWindow(times: number[], windowMs: number): number {
   return best;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  (BIGBANG_BEATS as unknown as MutableBeats).splice(0, Infinity, ...REAL_BEATS);
+});
 
 describe('BigBangScene flash rate (T-1143)', () => {
   it('starts at most 3 flashes in any 1000 ms window, full motion', () => {
@@ -136,6 +152,35 @@ describe('BigBangScene flash rate (T-1143)', () => {
     const starts = run(h);
     expect(starts.length).toBeGreaterThan(0);
     expect(maxInAnyWindow(starts, 1000)).toBeLessThanOrEqual(MAX_PER_SECOND);
+    h.shutdown();
+  });
+
+  it('caps four direct bang() calls within one second at 3 or fewer', () => {
+    const h = build(false);
+    for (const t of [0, 100, 200, 300, 400, 500, 600, 700, 800, 900]) {
+      h.scene.elapsedMs = t;
+      h.scene.bang();
+    }
+    expect(h.scene.flashStarts.length).toBeGreaterThan(1);
+    expect(h.scene.flashStarts.length).toBeLessThanOrEqual(MAX_PER_SECOND);
+    h.shutdown();
+  });
+
+  it('throttles a beat list with bangs under 334 ms apart', () => {
+    const beats = BIGBANG_BEATS as unknown as MutableBeats;
+    beats.splice(
+      0,
+      Infinity,
+      ...[0, 100, 200, 300, 400, 500, 600, 700, 800, 900].map((atMs) => ({ atMs, id: 'bang' })),
+      ...REAL_BEATS.filter((b) => b.id !== 'bang'),
+    );
+    const h = build(false);
+    const starts = run(h);
+    const bangs = h.cues.filter((c) => c.cue === 'bang').map((c) => c.at);
+    expect(bangs.length).toBeGreaterThan(MAX_PER_SECOND);
+    expect(starts.length).toBeGreaterThan(1);
+    expect(maxInAnyWindow(starts, 1000)).toBeLessThanOrEqual(MAX_PER_SECOND);
+    h.shutdown();
   });
 
   it('asks for at most 3 bang cues in any 1000 ms window (the beat list itself)', () => {
@@ -144,22 +189,26 @@ describe('BigBangScene flash rate (T-1143)', () => {
     const bangs = h.cues.filter((c) => c.cue === 'bang').map((c) => c.at);
     expect(bangs.length).toBeGreaterThan(0);
     expect(maxInAnyWindow(bangs, 1000)).toBeLessThanOrEqual(MAX_PER_SECOND);
+    h.shutdown();
   });
 
   it('keeps the overlay at 0 for the whole run when reduced motion turns on mid-scene', () => {
     const h = build(false);
     h.scene.update(0, 0); // the bang flash has fired
-    expect(h.alphas.some((a) => a > 0)).toBe(true);
+    for (let t = STEP_MS; t <= 304; t += STEP_MS) h.scene.update(t, STEP_MS);
+    expect(Math.max(...h.alphas)).toBeGreaterThan(0);
     h.regEvents.emit(`changedata-${REDUCED_MOTION_REGISTRY_KEY}`, undefined, true);
     const from = h.alphas.length;
-    run(h);
+    run(h, undefined, 320);
+    expect(h.alphas.length).toBeGreaterThan(from);
     expect(h.alphas.slice(from).every((a) => a === 0)).toBe(true);
+    h.shutdown();
   });
 
   it('with reduced motion on from the start, only a gentle fade and no pop', () => {
     const h = build(true);
-    const starts = run(h);
-    expect(starts).toEqual([]);
+    run(h); // reduced motion still records a start, but it is a soft fade, not a pop
     expect(Math.max(...h.alphas)).toBeLessThan(FLASH_PEAK_ALPHA / 2);
+    h.shutdown();
   });
 });
