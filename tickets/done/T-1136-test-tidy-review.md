@@ -3,7 +3,7 @@ id: T-1136
 title: Tidy contract and edge tests from review
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

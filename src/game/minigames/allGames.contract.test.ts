@@ -38,7 +38,11 @@ function initFor(id: string, reducedMotion: boolean): MiniGameInit {
   } as MiniGameInit;
 }
 
-/** True when a visible node of the snapshot carries the shared hint text. */
+/**
+ * True when a visible node of the snapshot carries the shared hint text. Relies on the snapshot line
+ * format `tag|hidden-flag|attrs|className|text` (sceneHarness domSnapshot): field 1 is
+ * 'hidden' or empty and the text is the last field.
+ */
 function hintShown(snapshot: string): boolean {
   return snapshot
     .split('\n')
