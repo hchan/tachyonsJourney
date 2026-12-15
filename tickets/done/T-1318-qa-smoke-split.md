@@ -3,7 +3,7 @@ id: T-1318
 title: Smoke suite in its own file with a tested classifier
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
