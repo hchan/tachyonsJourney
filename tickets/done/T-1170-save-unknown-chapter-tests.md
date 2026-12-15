@@ -3,7 +3,7 @@ id: T-1170
 title: Fill the save tests for an unknown chapter id
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
