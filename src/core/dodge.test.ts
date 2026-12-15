@@ -109,4 +109,12 @@ describe('dodge geometry', () => {
     const slow = spawnHazard(mulberry32(5), true);
     expect(slow.speed).toBeLessThan(fast.speed);
   });
+
+  it('moveToward does not move for a non-finite step', () => {
+    const pos = { x: 100, y: 100 };
+    for (const speed of [NaN, Infinity, -Infinity]) {
+      const r = moveToward(pos, { x: 200, y: 200 }, speed, 100);
+      expect(r).toEqual(pos);
+    }
+  });
 });

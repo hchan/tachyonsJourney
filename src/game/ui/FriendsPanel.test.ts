@@ -149,4 +149,14 @@ describe('openFriendsPanel', () => {
     a.doc.dispatch('keydown', { key: 'Tab' });
     expect(a.doc.activeElement).toBe(a.root.all().find((e) => e.attrs.tabindex === '-1'));
   });
+
+  it('Tab and Shift+Tab from outside the panel both enter at the first button', () => {
+    const a = setup(entries);
+    const first = a.root.all().find((e) => e.tag === 'button');
+    for (const shiftKey of [false, true]) {
+      a.opener.focus();
+      a.doc.dispatch('keydown', { key: 'Tab', shiftKey });
+      expect(a.doc.activeElement).toBe(first);
+    }
+  });
 });
