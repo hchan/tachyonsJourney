@@ -3,7 +3,7 @@ id: T-1315
 title: Contract: teardown in the middle of play for every mini-game
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
