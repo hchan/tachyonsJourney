@@ -3,7 +3,7 @@ id: T-1301
 title: ThreeStage resize and dispose edge cases
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

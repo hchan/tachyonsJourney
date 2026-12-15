@@ -992,3 +992,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Add dist-refs.ts to the OPTIMISTIC-CI script table (T-1298)
 - Added a CI test that fails when the TESTING.md gate row or the release checklist gate line misses a step of the gate script. (T-1299)
 - wavelengthToHex returns black below 380 nm (T-1300)
+- ThreeStage resize and dispose edge cases (T-1301)
