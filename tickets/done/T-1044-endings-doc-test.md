@@ -4,7 +4,7 @@ title: Check ENDINGS.md against the ending data
 kind: test
 chapter: none
 parent: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

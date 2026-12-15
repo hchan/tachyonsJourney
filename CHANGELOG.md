@@ -743,3 +743,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A test now fails if the save-format doc drifts from the save fields, settings, version or storage keys. (T-1042)
 - A test now fails if docs/KEYBOARD.md misses a mini-game id or lists an Escape panel that does not exist. (T-1043)
 - The text-size docs now list all four scales (100, 125, 150, 200 percent) and where TEXT_SCALE lives, with a test that keeps them in step. (T-1039)
+- A test now checks that docs/ENDINGS.md names all five endings and matches the fate answers and where they lead. (T-1044)
