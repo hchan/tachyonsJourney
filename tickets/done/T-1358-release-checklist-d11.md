@@ -3,7 +3,7 @@ id: T-1358
 title: Check RELEASE-CHECKLIST D11 and KEYBOARD placeholder lines against code
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
