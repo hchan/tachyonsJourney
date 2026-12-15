@@ -31,6 +31,9 @@ export const SHARED_FILES: string[] = [
   'eslint.config.*',
 ];
 
+/** Valid `status:` values (tickets/README.md). */
+const STATUSES: string[] = ['draft', 'ready', 'in-progress', 'review', 'done', 'blocked', 'dropped'];
+
 export interface Entry {
   /** File name inside tickets/. */
   file: string;
@@ -185,6 +188,8 @@ export function lintEntries(entries: Entry[]): Map<string, string[]> {
   }
   for (const e of real) {
     if (e.error !== undefined) continue;
+    if (!STATUSES.includes(e.status))
+      add(e, `${e.id} has unknown status: ${e.status === '' ? '(missing)' : e.status}`);
     if (e.status === 'ready' && e.files.length === 0) add(e, 'ready without files:');
     if (e.status === 'in-progress' && e.hasFilesKey === true && e.files.length === 0) {
       add(e, `${e.id} has a files: key that parses to nothing`);
