@@ -169,12 +169,27 @@ describe('ChapterOpeningCard', () => {
         onContinue: vi.fn(),
       });
     const a = mk();
+    doc.activeElement = doc.body; // focus is on the page body (or the card) when it closes
     a.destroy();
     a.destroy();
     expect(prev.focus).toHaveBeenCalledOnce();
     prev.isConnected = false;
     prev.focus.mockClear();
     mk().destroy();
+    expect(prev.focus).not.toHaveBeenCalled();
+  });
+
+  it('leaves focus alone on destroy when it has moved to an element outside the card', () => {
+    const doc = new FakeDoc();
+    vi.stubGlobal('document', doc);
+    const prev = { isConnected: true, focus: vi.fn() };
+    doc.activeElement = prev as unknown as FakeEl;
+    const card = new ChapterOpeningCard(doc.createElement('div') as unknown as HTMLElement, opening, {
+      reducedMotion: true,
+      onContinue: vi.fn(),
+    });
+    doc.activeElement = doc.createElement('input'); // a successor took focus
+    card.destroy();
     expect(prev.focus).not.toHaveBeenCalled();
   });
 

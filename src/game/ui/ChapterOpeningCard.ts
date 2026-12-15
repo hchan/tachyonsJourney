@@ -124,6 +124,8 @@ export class ChapterOpeningCard {
   /** Removes the card and its listeners; safe to call twice. */
   destroy(): void {
     this.done = true;
+    const active = document.activeElement;
+    const ownsFocus = !active || active === document.body || this.element.contains(active);
     if (this.raf !== undefined) document.defaultView?.cancelAnimationFrame(this.raf);
     this.raf = undefined;
     document.removeEventListener('keydown', this.onKey);
@@ -132,6 +134,7 @@ export class ChapterOpeningCard {
     this.element.remove();
     const prev = this.prevFocus;
     this.prevFocus = null;
-    if (prev?.isConnected) prev.focus();
+    // Capture before removal: restore only if focus is still ours (inside the card) or lost to body.
+    if (prev?.isConnected && ownsFocus) prev.focus();
   }
 }
