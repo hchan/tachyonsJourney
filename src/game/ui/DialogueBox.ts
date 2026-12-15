@@ -76,7 +76,7 @@ export class DialogueBox {
       pointerEvents: 'auto',
       left: '0',
       right: '0',
-      bottom: '40px', // leaves the privacy link (bottom-right, z-index 2) reachable
+      bottom: '56px', // clears the fixed privacy link (bottom 8px + min-height 44px = 52px, z-index 2)
       zIndex: '3',
       boxSizing: 'border-box',
       minHeight: HIT_CSS,

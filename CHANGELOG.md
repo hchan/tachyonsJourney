@@ -951,3 +951,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Doc tests for AUDIO, UI-SCALE and PERFORMANCE (T-1261)
 - Doc tests for BRANCHING, MINIGAMES and THREE-BRIDGE (T-1262)
 - Privacy link font follows the in-game text size (T-1263)
+- DialogueBox clears the privacy link (T-1264)

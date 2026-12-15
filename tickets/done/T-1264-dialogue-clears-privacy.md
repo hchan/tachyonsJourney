@@ -3,7 +3,7 @@ id: T-1264
 title: DialogueBox clears the privacy link
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
