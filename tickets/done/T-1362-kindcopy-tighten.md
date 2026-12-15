@@ -3,7 +3,7 @@ id: T-1362
 title: kindCopy test: plant through the collector, tighten skips and floors
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
