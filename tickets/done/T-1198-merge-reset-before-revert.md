@@ -3,7 +3,7 @@ id: T-1198
 title: merge.ts: reset tracked files before reverting a new red
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

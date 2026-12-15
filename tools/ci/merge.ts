@@ -66,11 +66,19 @@ function sh(cmd: string): boolean | 'signal' {
   return r.status === 0;
 }
 
+/** Untracked, non-ignored files (as paths). */
+function untracked(): Set<string> {
+  return new Set(git('ls-files', '-o', '--exclude-standard').out.split('\n').filter((f) => f !== ''));
+}
+
 /** Revert the merge at HEAD. On failure (the merge stays) write `frozen` so merging stops. */
-function revertMerge(frozen: string, pre: string): boolean {
+function revertMerge(frozen: string): boolean {
+  // The check may have left tracked files changed, which makes `git revert` refuse. The tree was clean
+  // before the merge, so a hard reset only drops what the check changed. Untracked files are untouched.
+  git('reset', '-q', '--hard', 'HEAD');
   if (git('revert', '-m', '1', '--no-edit', 'HEAD').status === 0) return true;
   git('revert', '--abort');
-  writeFileSync(frozen, `${pre}\n`);
+  writeFileSync(frozen, `${git('rev-parse', 'HEAD').out}\n`);
   console.error('revert FAILED: the merge stays on master and merging is FROZEN');
   return false;
 }
@@ -277,7 +285,7 @@ function main(): number {
 
     if (git('grep', '-nE', '^(<<<<<<<|>>>>>>>) ').status === 0) {
       console.error('conflict markers found; reverting the merge');
-      return revertMerge(frozen, pre) ? 3 : 10;
+      return revertMerge(frozen) ? 3 : 10;
     }
 
     if (noCheck) {
@@ -292,6 +300,7 @@ function main(): number {
     });
     const cmd = risk.stdout.trim() === 'full' ? GATE : CHECK;
 
+    const untrackedBefore = untracked();
     const first = sh(cmd);
     if (first === 'signal') {
       console.error('check was killed, not red: merge kept, nothing reverted');
@@ -303,7 +312,10 @@ function main(): number {
       return 0;
     }
 
-    // Red. Was master already red before this merge?
+    // Red. Remove only the untracked files the check created (never pre-existing ones): they could
+    // make the baseline check fail for the wrong reason.
+    for (const f of untracked()) if (!untrackedBefore.has(f)) rmSync(join(process.cwd(), f), { force: true });
+    // Was master already red before this merge?
     const knownGreen = existsSync(lastGreen) && readFileSync(lastGreen, 'utf8').trim() === pre;
     let alreadyRed = existsSync(frozen);
     if (!alreadyRed && !knownGreen) {
@@ -335,7 +347,7 @@ function main(): number {
       return 9;
     }
     console.error('NEW red: reverting the merge');
-    return revertMerge(frozen, pre) ? 7 : 10;
+    return revertMerge(frozen) ? 7 : 10;
   } finally {
     if (!heldByParent) rmSync(lock, { recursive: true, force: true });
   }
