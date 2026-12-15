@@ -46,7 +46,7 @@ function headerCodes(src: string): Map<number, string> {
   const codes = new Map<number, string>();
   for (const line of src.split('\n')) {
     if (!line.startsWith('//')) break; // only the leading header comment block
-    const m = /^\/\/\s+(\d) (.*)$/.exec(line);
+    const m = /^\/\/\s+(\d+) (.*)$/.exec(line);
     if (m) codes.set(Number(m[1]), m[2] as string);
   }
   return codes;
@@ -58,7 +58,7 @@ function docCodes(doc: string): Map<number, string> {
   for (const line of doc.split('\n')) {
     if (!/merge/.test(line)) continue; // only lines about merge.ts
     if (line.includes('Exit codes:')) {
-      for (const m of line.slice(line.indexOf('Exit codes:')).matchAll(/(\d) ([^,|]+)/g)) {
+      for (const m of line.slice(line.indexOf('Exit codes:')).matchAll(/(\d+) ([^,|]+)/g)) {
         codes.set(Number(m[1]), (m[2] as string).trim());
       }
     }
@@ -76,6 +76,7 @@ const KEYWORD: Record<number, RegExp> = {
   6: /revert/i,
   7: /red/i,
   9: /(frozen|red)/i,
+  10: /(error|signal)/i,
 };
 
 const hasFlag = (src: string, f: string): boolean =>
@@ -136,6 +137,14 @@ function check(
       if (srcOf(m[1] as string) === null) problems.push(`${name}: tools/ci/${m[1]} missing`);
     }
     const header = headerCodes(srcOf('merge.ts') ?? '');
+    if (name === 'docs/OPTIMISTIC-CI.md') {
+      // The exit-code list in OPTIMISTIC-CI.md must name every merge.ts code of 2 or more.
+      const named = docCodes(text);
+      for (const code of header.keys()) {
+        if (code >= 2 && !named.has(code))
+          problems.push(`${name}: exit ${code} of merge.ts is not documented`);
+      }
+    }
     for (const [code, docDesc] of docCodes(text)) {
       if (code < 2) continue; // 0 and 1 are the generic ok/red codes of the check scripts
       const desc = header.get(code);
@@ -202,6 +211,8 @@ describe('process docs tool claims', () => {
     assert.ok(bad(mutate(o, '`gate-remote.test.ts`', '`gate-nope.test.ts`')));
     assert.ok(bad(mutate(o, '--dry-run', '--no-such-flag')));
     assert.ok(bad(mutate(o, '7 new red', '5 new red')));
+    assert.ok(bad(mutate(o, ', 6 ticket merge reverted', '')));
+    assert.ok(bad(mutate(o, ', 10 error not a red', '')));
     assert.ok(bad(mutate(b, 'exit 7', 'exit 8')));
     assert.ok(bad(mutate(b, 'exit 7', 'exit 4')));
     assert.ok(bad(mutate(t, '[--max 20]', '[--maximum]')));

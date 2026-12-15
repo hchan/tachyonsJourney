@@ -3,7 +3,7 @@ id: T-1191
 title: OPTIMISTIC-CI.md: match the scripts and test the exit codes
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

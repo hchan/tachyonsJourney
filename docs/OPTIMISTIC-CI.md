@@ -9,9 +9,9 @@ Merge first, gate afterwards, for velocity. A red local `master` is cheap becaus
 ## Flow
 
 1. The builder commits in its worktree and runs the cheap check: `corepack pnpm check:post-merge`. If the diff touches a risky path it runs the full gate, `corepack pnpm gate`, instead.
-2. Main-session lands with `corepack pnpm ci:land <slug>...`, which runs the merge script (`corepack pnpm ci:merge <branch> --ticket T-NNNN`): lock, `--no-ff` merge, conflict-marker scan, refuse a diff that deletes tests, post-merge check. In the merge commit the ticket is set to `done` and moved to `tickets/done/`.
+2. Main-session lands with `corepack pnpm ci:land <slug>...`. It takes the lock once for the batch and runs the merge script for each slug (`merge.ts <branch> --ticket T-NNNN --no-check`): `--no-ff` merge, conflict-marker scan, refuse a diff that deletes tests. In each merge commit the ticket is set to `done` and moved to `tickets/done/`. Then `land.ts` runs one check for the whole batch (the full gate when `risk.ts` says so). A single `corepack pnpm ci:merge <branch> --ticket T-NNNN` (without `--no-check`) merges one branch and checks it straight away.
 3. Result:
-   - New red: the merge is reverted with `git revert -m 1` (no reset, no history rewrite); the ticket returns to its builder.
+   - New red: for `ci:merge`, the merge is reverted with `git revert -m 1` (no reset, no history rewrite). For `ci:land`, the batch's merges are bisected in a detached scratch worktree and the first bad merge is reverted, then the check runs again; a still-red recheck bisects again, up to `CI_MAX_REVERTS` reverts (default 3). Still red after that, `land.ts` writes `frozen` and merging is FROZEN. The reverted ticket returns to its builder.
    - Red that was already there: the merge stays and merging FREEZES, except `fix-red` merges.
    - Green: continue.
 4. Local `master` stays unpushed.
@@ -29,30 +29,30 @@ A diff touching any of these gets the full gate before merge:
 
 ## What exists today
 
-| Piece | State |
-|---|---|
-| guard-git hook (removed; the owner does not want prompts) | gone |
-| `.claude/hooks/reject-bare-sleep-loops.mjs` | exists |
-| `.claude/settings.json` (ask on push and tag, deny force-push) | exists |
-| `check:post-merge`, `gate` | exists |
-| `tools/ci` (check, merge, push-gate, risk), `.githooks/pre-push` | exists. Exit codes: 0 ok, 1 red, 2 precondition or conflict, 3 conflict markers, 4 deletes tests, 5 lock busy, 7 new red (auto-reverted), 9 frozen or already red |
-| GitHub Actions gate (`ci.yml`) | exists, T-0009 |
-| Pages deploy (`pages.yml`, manual) | exists, T-0010. Owner step: switch Settings > Pages > Source from the old `gh-pages` branch to GitHub Actions (the old branch stays as an archive). GitHub hygiene files also exist (T-0011) |
+| Piece                                                                                   | State                                                                                                                                                                                                                                 |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| guard-git hook (removed; the owner does not want prompts)                               | gone                                                                                                                                                                                                                                  |
+| `.claude/hooks/reject-bare-sleep-loops.mjs`                                             | exists                                                                                                                                                                                                                                |
+| `.claude/settings.json` (ask on push and tag, deny force-push)                          | exists                                                                                                                                                                                                                                |
+| `check:post-merge`, `gate`                                                              | exists                                                                                                                                                                                                                                |
+| `tools/ci` (check, merge, land, dispatch, prune, push-gate, risk), `.githooks/pre-push` | exists. Exit codes: 0 ok, 1 red, 2 precondition or conflict, 3 conflict markers, 4 deletes tests, 5 lock busy, 6 ticket merge reverted (refused), 7 new red (auto-reverted), 9 frozen or already red, 10 error not a red (merge kept) |
+| GitHub Actions gate (`ci.yml`)                                                          | exists, T-0009                                                                                                                                                                                                                        |
+| Pages deploy (`pages.yml`, manual)                                                      | exists, T-0010. Owner step: switch Settings > Pages > Source from the old `gh-pages` branch to GitHub Actions (the old branch stays as an archive). GitHub hygiene files also exist (T-0011)                                          |
 
 ## Ten solo rules for a red master
 
-| # | Rule |
-|---|---|
-| 1 | One fixer builder per red |
-| 2 | Revert after 60 minutes or 2 tries |
-| 3 | A flaky test: rerun once, then skip it with a `// FLAKY T-NNNN` marker and a ticket |
-| 4 | At most 3 builders while red |
-| 5 | Merges are serial (the merge script's lock) |
-| 6 | Never push while frozen or red |
-| 7 | While frozen, only `fix-red` merges |
-| 8 | A new red is reverted at once, not debugged on master |
-| 9 | A red that was already there is not blamed on the next merge |
-| 10 | The ticket stays open until `master` is green again |
+| #   | Rule                                                                                |
+| --- | ----------------------------------------------------------------------------------- |
+| 1   | One fixer builder per red                                                           |
+| 2   | Revert after 60 minutes or 2 tries                                                  |
+| 3   | A flaky test: rerun once, then skip it with a `// FLAKY T-NNNN` marker and a ticket |
+| 4   | At most 3 builders while red                                                        |
+| 5   | Merges are serial (the merge script's lock)                                         |
+| 6   | Never push while frozen or red                                                      |
+| 7   | While frozen, only `fix-red` merges                                                 |
+| 8   | A new red is reverted at once, not debugged on master                               |
+| 9   | A red that was already there is not blamed on the next merge                        |
+| 10  | The ticket stays open until `master` is green again                                 |
 
 ## Stale "(planned)" lines after a batch
 
@@ -60,35 +60,49 @@ A diff touching any of these gets the full gate before merge:
 
 ## Numbers to watch
 
-| Number | Meaning | Action |
-|---|---|---|
-| Undo rate | new-red merges / merges per week | Over 20% means builders skip the check: tighten the brief |
-| Red-master minutes per week | time `master` was red | Rising: fewer parallel builders |
-| Median full-gate time | full gate wall time | Over 45 s: allow the cheap check for non-risky merges |
+| Number                      | Meaning                          | Action                                                    |
+| --------------------------- | -------------------------------- | --------------------------------------------------------- |
+| Undo rate                   | new-red merges / merges per week | Over 20% means builders skip the check: tighten the brief |
+| Red-master minutes per week | time `master` was red            | Rising: fewer parallel builders                           |
+| Median full-gate time       | full gate wall time              | Over 45 s: allow the cheap check for non-risky merges     |
 
 ## Features to adopt only when a trigger fires
 
-| Feature | Trigger |
-|---|---|
-| Merge queue | More than 4 builders finishing together |
-| Cheap check for non-risky merges | Gate median over 45 s |
-| Nightly e2e | Smoke suite over 3 minutes |
-| Red-main bisect helper | More than 2 reds a week with an unclear culprit |
-| File claims | Same-file conflicts more than once a week |
+| Feature                          | Trigger                                   |
+| -------------------------------- | ----------------------------------------- |
+| Merge queue                      | More than 4 builders finishing together   |
+| Cheap check for non-risky merges | Gate median over 45 s                     |
+| Nightly e2e                      | Smoke suite over 3 minutes                |
+| File claims                      | Same-file conflicts more than once a week |
 
-None of these is built; do not add machinery before its trigger fires.
+None of these is built; do not add machinery before its trigger fires. (The red-main bisect is built: `land.ts` bisects a red batch, see Flow step 3.)
+
+## Exit codes in detail
+
+`merge.ts` (the header of `tools/ci/merge.ts` is the source):
+
+- 6: the ticket's merge was already reverted and the revert not yet undone. Refused, nothing changed; it prints the `git revert <revert-sha>` to run first.
+- 10: an error, not a red. A check was killed by a signal or could not run, a checkout failed, or the revert itself failed. The merge is kept on master and nothing is reverted; a failed revert also writes `frozen`. The next `ci:merge` baseline check runs on the kept merge and freezes if master is red.
+
+`land.ts`: 0 green and every ticket merged; 1 red, a ticket was not merged, or a stale `(planned)` line; 2 usage, not on `master`, or an invalid `CI_MAX_REVERTS`; 5 another merge holds the lock. A slug whose `merge.ts` exits non-zero prints `T-NNNN skipped: merge.ts exit N` and the batch goes on.
+
+`CI_MAX_REVERTS`: the most merges one `ci:land` batch reverts (default 3). It must be a positive integer, else `land.ts` exits 2 before touching anything. When the check is still red after that many reverts, `land.ts` writes `.git/ci/frozen` and prints `merging is FROZEN`.
 
 ## Script reference (tools/ci, selected)
 
-| Script | Command | Purpose | Test |
-|---|---|---|---|
-| `gate-remote.ts` | `corepack pnpm gate:remote [--pc\|--local\|--auto] [--setup-node] [--dry-run]` | Runs the gate on the PC or locally. `--auto` (default) picks the PC when the 1-minute load is above 20 and falls back to local when the PC is unreachable, busy or in quiet hours. Exits with the gate's code; 2 is usage; output is redacted | `gate-remote.test.ts` |
-| `no-network.ts` | `corepack pnpm scan` (first step), or `node tools/ci/no-network.ts [rootDir]` | Fails on network API names and external URLs in `src/` and `index.html`, and on external URLs in `dist/`. Exit 0 clean, 1 findings | `no-network.test.ts` |
-| `glb-fixtures.ts` | none (imported by tests) | Builds small GLB files in memory for tests; nothing is written to disk | none of its own; used by `glb-budget.test.ts`, `asset-manifest.test.ts`, `art-import.test.ts` |
-| `glb-read.ts` | none (imported by `glb-budget.ts`, `asset-manifest.ts`) | Minimal Node GLB reader: parses the container and counts triangles | none of its own; covered by `glb-budget.test.ts`, `asset-manifest.test.ts` |
-| `ticketfiles.ts` | none (imported by the ticket scripts) | Parses ticket front matter (`files`, `depends`, `priority`, body) and sets a field such as `status` | `ticketfiles.test.ts` |
-| `release-todo.ts` | `node tools/ci/release-todo.ts [distDir]` | Deploy check: the build folder must not contain the text `TODO(owner)`. Exit 0 clean, 1 found, 2 folder missing | `release-todo.test.ts` |
-| `asset-manifest.ts` | `node tools/ci/asset-manifest.ts [--check] [publicDir]` | Writes `src/three/assets/modelManifest.ts` from the `.glb` files under `assets/models`; `--check` reports drift. Exit 0 ok, 1 drift or bad chapter id, 2 not a GLB | `asset-manifest.test.ts` |
+| Script              | Command                                                                        | Purpose                                                                                                                                                                                                                                       | Test                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `land.ts`           | `corepack pnpm ci:land <slug>...`                                              | Lands builder worktrees on local `master` with `merge.ts --no-check`, checks once, bisects and reverts the first bad merge on red (up to `CI_MAX_REVERTS`). Exit 0 green, 1 red or not merged, 2 usage, 5 lock busy                           | `land.test.ts`                                                                                |
+| `merge.ts`          | `corepack pnpm ci:merge <branch> [--ticket T-NNNN] [--no-check] [--fix-red]`   | Merges one branch into `master` and checks it; exit codes are listed above                                                                                                                                                                    | `merge-ticket.test.ts`                                                                        |
+| `dispatch.ts`       | `corepack pnpm ci:dispatch [--reuse-id] <ticket-file>...`                      | Sets up a builder worktree and branch per ticket and commits the ticket. Exit 0 all ready, 1 refused or failed                                                                                                                                | `dispatch.test.ts`                                                                            |
+| `prune.ts`          | `corepack pnpm ci:prune [--apply]`                                             | Lists clean, merged worktrees; `--apply` removes them and their branches, never forced                                                                                                                                                        | `prune.test.ts`                                                                               |
+| `gate-remote.ts`    | `corepack pnpm gate:remote [--pc\|--local\|--auto] [--setup-node] [--dry-run]` | Runs the gate on the PC or locally. `--auto` (default) picks the PC when the 1-minute load is above 20 and falls back to local when the PC is unreachable, busy or in quiet hours. Exits with the gate's code; 2 is usage; output is redacted | `gate-remote.test.ts`                                                                         |
+| `no-network.ts`     | `corepack pnpm scan` (first step), or `node tools/ci/no-network.ts [rootDir]`  | Fails on network API names and external URLs in `src/` and `index.html`, and on external URLs in `dist/`. Exit 0 clean, 1 findings                                                                                                            | `no-network.test.ts`                                                                          |
+| `glb-fixtures.ts`   | none (imported by tests)                                                       | Builds small GLB files in memory for tests; nothing is written to disk                                                                                                                                                                        | none of its own; used by `glb-budget.test.ts`, `asset-manifest.test.ts`, `art-import.test.ts` |
+| `glb-read.ts`       | none (imported by `glb-budget.ts`, `asset-manifest.ts`)                        | Minimal Node GLB reader: parses the container and counts triangles                                                                                                                                                                            | none of its own; covered by `glb-budget.test.ts`, `asset-manifest.test.ts`                    |
+| `ticketfiles.ts`    | none (imported by the ticket scripts)                                          | Parses ticket front matter (`files`, `depends`, `priority`, body) and sets a field such as `status`                                                                                                                                           | `ticketfiles.test.ts`                                                                         |
+| `release-todo.ts`   | `node tools/ci/release-todo.ts [distDir]`                                      | Deploy check: the build folder must not contain the text `TODO(owner)`. Exit 0 clean, 1 found, 2 folder missing                                                                                                                               | `release-todo.test.ts`                                                                        |
+| `asset-manifest.ts` | `node tools/ci/asset-manifest.ts [--check] [publicDir]`                        | Writes `src/three/assets/modelManifest.ts` from the `.glb` files under `assets/models`; `--check` reports drift. Exit 0 ok, 1 drift or bad chapter id, 2 not a GLB                                                                            | `asset-manifest.test.ts`                                                                      |
 
 ## Related
 
