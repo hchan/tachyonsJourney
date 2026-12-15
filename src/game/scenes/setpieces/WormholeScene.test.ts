@@ -181,6 +181,60 @@ describe('WormholeScene', () => {
     }
   });
 
+  it('restart twice: every Skip listener added is removed, the same function', () => {
+    const t = build(false);
+    for (let round = 0; round < 2; round++) {
+      t.scene.init({});
+      t.scene.create();
+      t.shutdown();
+    }
+    const skips = t.els.filter((_, i) => i % 2 === 1) as {
+      addEventListener: { mock: { calls: unknown[][] } };
+      removeEventListener: { mock: { calls: unknown[][] } };
+    }[];
+    expect(skips).toHaveLength(2);
+    for (const sk of skips)
+      for (const type of ['click', 'keydown', 'keyup']) {
+        const a = sk.addEventListener.mock.calls.filter((c) => c[0] === type);
+        const r = sk.removeEventListener.mock.calls.filter((c) => c[0] === type);
+        expect(a).toHaveLength(1);
+        expect(r.map((c) => c[1])).toEqual(a.map((c) => c[1]));
+      }
+  });
+
+  it('ignores a keyboard click and a keyup until a fresh non-repeat keydown; mouse click skips', () => {
+    const t = build(false);
+    t.scene.init({});
+    t.scene.create();
+    const sk = t.els[1] as { addEventListener: { mock: { calls: unknown[][] } } };
+    const fn = (n: string) =>
+      sk.addEventListener.mock.calls.find((c) => c[0] === n)?.[1] as (e: unknown) => void;
+    const done = vi.spyOn(t.scene as unknown as { finish(): void }, 'finish');
+    const prevent = vi.fn();
+    fn('keyup')({ preventDefault: prevent });
+    expect(prevent).toHaveBeenCalledOnce();
+    fn('click')({ detail: 0 });
+    expect(done).not.toHaveBeenCalled();
+    fn('keydown')({ repeat: true, preventDefault: vi.fn() });
+    fn('click')({ detail: 0 });
+    expect(done).not.toHaveBeenCalled();
+    fn('click')({ detail: 1 });
+    expect(done).toHaveBeenCalledTimes(1);
+    fn('keydown')({ repeat: false, preventDefault: vi.fn() });
+    fn('click')({ detail: 0 });
+    expect(done).toHaveBeenCalledTimes(2);
+  });
+
+  it('reduced motion still focuses Skip and releases it on shutdown', () => {
+    docState.active = null;
+    const t = build(true);
+    t.scene.init({});
+    t.scene.create();
+    expect(docState.active).toBe(t.els.at(-1));
+    t.shutdown();
+    expect(docState.active).toBeNull();
+  });
+
   it('full motion fades the camera at the end and then reports done', () => {
     const t = build(false);
     const onDone = vi.fn();
