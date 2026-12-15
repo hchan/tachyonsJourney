@@ -3,7 +3,7 @@ id: T-1277
 title: Tests for relativeLuminance bounds and unavailable() fail count
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

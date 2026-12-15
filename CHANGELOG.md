@@ -965,3 +965,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - NO-GAME-OVER.md misses list matches source (doc test) (T-1274)
 - Edge tests for elementCount and retryRound (T-1275)
 - Tests for spawnGapMs and keyTarget (T-1276)
+- Tests for relativeLuminance bounds and unavailable() fail count (T-1277)

@@ -25,6 +25,15 @@ describe('MiniGameFlow.unavailable', () => {
     expect(flow.unavailable()).toBe(false);
     expect(out).toEqual([{ chapterId: 'c', miniGameId: 'demo', outcome: 'skipped', failedAttempts: 0 }]);
   });
+  it('after one fail() reports failedAttempts 1; later win() or skip() return false', () => {
+    const out: MiniGameResult[] = [];
+    const flow = new MiniGameFlow({ chapterId: 'c', spec } as unknown as MiniGameInit, (r) => out.push(r));
+    flow.fail();
+    expect(flow.unavailable()).toBe(true);
+    expect(flow.win()).toBe(false);
+    expect(flow.skip()).toBe(false);
+    expect(out).toEqual([{ chapterId: 'c', miniGameId: 'demo', outcome: 'skipped', failedAttempts: 1 }]);
+  });
 });
 
 interface Fake {
