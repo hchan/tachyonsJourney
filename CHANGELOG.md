@@ -977,3 +977,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Rotate-hint button accessible name includes its visible text (T-1240)
 - Friendlier save-notice wording (T-1284)
 - The panel teardown test now also checks Explore, WordBook, Credits, CosmicCalendar, Discoveries, FactBook, BonusGames and Friends for leaks. (T-1285)
+- A test now fails if the reduced-motion CSS block in index.html loses its selector, a property or !important. (T-1286)

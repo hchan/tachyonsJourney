@@ -3,7 +3,7 @@ id: T-1286
 title: Test the reduced-motion CSS block in index.html
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

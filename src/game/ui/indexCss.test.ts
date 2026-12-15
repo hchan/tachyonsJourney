@@ -100,4 +100,14 @@ describe('index.html global CSS', () => {
     expect(r).toContain('overscroll-behavior: none');
     expect(rule('#game canvas')).toContain('touch-action: none');
   });
+
+  it('reduced-motion block disables animation, transition and smooth scroll with !important', () => {
+    const base = 'html[data-reduced-motion="true"] *';
+    for (const sel of [base, `${base}::before`, `${base}::after`]) {
+      const r = rule(sel);
+      expect(r, sel).toContain('animation: none !important');
+      expect(r, sel).toContain('transition: none !important');
+      expect(r, sel).toContain('scroll-behavior: auto !important');
+    }
+  });
 });
