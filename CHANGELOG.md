@@ -975,3 +975,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - safeStorage: progress saved in real storage is invisible after a mid-session failure (T-1085)
 - Chapters jumped over by a bad step index are not marked finished (T-1227)
 - Rotate-hint button accessible name includes its visible text (T-1240)
+- Friendlier save-notice wording (T-1284)

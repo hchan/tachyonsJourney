@@ -3,7 +3,7 @@ id: T-1284
 title: Friendlier save-notice wording
 kind: content
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
