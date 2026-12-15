@@ -37,13 +37,47 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+/** Single pass: drops // and block comments but keeps string and template literals verbatim. */
 function stripComments(src: string): string {
-  return src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+  let out = '';
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i]!;
+    const n = src[i + 1];
+    if (c === "'" || c === '"' || c === '`') {
+      let j = i + 1;
+      while (j < src.length && src[j] !== c && (c === '`' || src[j] !== '\n')) {
+        j += src[j] === '\\' ? 2 : 1;
+      }
+      out += src.slice(i, j + 1);
+      i = j + 1;
+    } else if (c === '/' && n === '/') {
+      while (i < src.length && src[i] !== '\n') i++;
+    } else if (c === '/' && n === '*') {
+      const end = src.indexOf('*/', i + 2);
+      i = end < 0 ? src.length : end + 2;
+      out += ' ';
+    } else {
+      out += c;
+      i++;
+    }
+  }
+  return out;
 }
 
 const LITERAL = /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g;
 const DIRECT =
   /(?:textContent|innerText)\s*=\s*$|button\(\s*\w+\s*,\s*$|aria-label['"]\s*,\s*$|ariaLabel\s*[:=]\s*$|\bsay\(\s*$|\b(?:label|hint)\s*:\s*$/;
+
+/** A literal right after ? or : in a statement that assigns textContent, innerText or label. */
+function isTernaryBranch(src: string, at: number): boolean {
+  const head = src.slice(0, at);
+  if (!/[?:]\s*$/.test(head)) return false;
+  const stmt = head.slice(
+    Math.max(head.lastIndexOf(';'), head.lastIndexOf('{'), head.lastIndexOf('}')) + 1,
+  );
+  return /\b(?:textContent|innerText|label)\s*[:=][^;]*\?/.test(stmt);
+}
 
 /** Player-visible string literals in one source text. */
 export function playerStrings(source: string): string[] {
@@ -52,7 +86,9 @@ export function playerStrings(source: string): string[] {
   for (const m of src.matchAll(LITERAL)) {
     const text = m[1] ?? m[2] ?? m[3] ?? '';
     const before = src.slice(Math.max(0, (m.index ?? 0) - 60), m.index ?? 0);
-    if (DIRECT.test(before) || /\s/.test(text.trim())) found.push(text);
+    if (DIRECT.test(before) || isTernaryBranch(src, m.index ?? 0) || /\s/.test(text.trim())) {
+      found.push(text);
+    }
   }
   return found;
 }
@@ -99,11 +135,19 @@ describe('kind words in scene code', () => {
     expect(shameHits(`this.say('Wrong!')`)).toEqual(['Wrong!']);
     expect(shameHits(`const o = { label: 'Lost' };`)).toEqual(['Lost']);
     expect(shameHits(`const o = { hint: 'Failed' };`)).toEqual(['Failed']);
+    expect(shameHits(`this.say('Wrong // really');`)).toEqual(['Wrong // really']);
+    expect(shameHits(`const a = '/*'; el.textContent = 'Wrong'; const b = '*/';`)).toEqual([
+      'Wrong',
+    ]);
+    expect(shameHits("el.textContent = ok ? 'Great' : 'Failed';")).toEqual(['Failed']);
+    expect(shameHits("const o = { label: ok ? 'Lost' : 'Nice' };")).toEqual(['Lost']);
   });
 
   it('self-check: kind copy, internal names and comments pass', () => {
     expect(shameHits(`el.textContent = 'Nearly! Have another go.';`)).toEqual([]);
     expect(shameHits(`const state = 'missed'; // wrong in a comment`)).toEqual([]);
     expect(shameHits(`/* a bad idea */ const k = 'failed';`)).toEqual([]);
+    expect(shameHits(`const u = 'a//b'; // wrong\nconst k = 'failed';`)).toEqual([]);
+    expect(shameHits(`const k = ok ? 'failed' : 'wrong';`)).toEqual([]);
   });
 });
