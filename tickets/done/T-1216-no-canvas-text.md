@@ -3,7 +3,7 @@ id: T-1216
 title: Ban canvas text across src/game and src/three
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
