@@ -75,9 +75,9 @@ describe('index.html global CSS', () => {
     expect(meta).not.toContain('maximum-scale');
   });
 
-  it('#game and its canvas block page scroll gestures', () => {
+  it('#game keeps pinch-zoom for DOM panels; only the canvas blocks touch gestures', () => {
     const r = rule('#game');
-    expect(r).toContain('touch-action: none');
+    expect(r).not.toContain('touch-action');
     expect(r).toContain('overscroll-behavior: none');
     expect(rule('#game canvas')).toContain('touch-action: none');
   });

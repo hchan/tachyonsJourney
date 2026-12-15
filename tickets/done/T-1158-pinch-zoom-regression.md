@@ -3,7 +3,7 @@ id: T-1158
 title: Stage must not block pinch-zoom: touch-action none on canvas only
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
