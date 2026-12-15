@@ -73,7 +73,7 @@ No known gaps. Which scenes react to a live reduced-motion change is listed per 
 
 ## Flashes (photosensitivity)
 
-The limits live as constants in `src/core/bigbangBeats.ts` and are unit tested.
+The limits live as constants in `src/core/bigbangBeats.ts` and are unit tested. The flash rate of the Big Bang scene itself is tested in `src/game/scenes/setpieces/BigBangScene.flashRate.test.ts`.
 
 | Constant | Value | Meaning |
 |---|---|---|
@@ -95,6 +95,8 @@ With reduced motion a flash peaks at about a third of that alpha and rises and f
 - Dodge (`DodgeGame.ts`): the progress bar grows and win or tired is live-region text. The range ring (ch01 variant) is thick (6 px) when in range and thin (2 px) when out, not only green or amber, and a slowed player gets a static white halo ring, not only the fade. No pulsing, so reduced motion needs no change. Tested in `DodgeGame.test.ts`.
 
 ## Input
+
+Every button made in `src/game` must be sized to at least 44 px: `src/game/ui/hitTarget.contract.test.ts` counts buttons against sizing sites per file (comments ignored) and fails on a file with more buttons than sites. No mouse-only or touch-only listeners: `src/game/minigames/pointerOnly.contract.test.ts` fails on them (T-1157). After a miss, focus moves to Hint after Try again and a keyboard Skip sends one skipped result; see [KEYBOARD.md](KEYBOARD.md#after-a-miss).
 
 | Input | Where it works |
 |---|---|

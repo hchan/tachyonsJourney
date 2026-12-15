@@ -3,7 +3,7 @@ id: T-1162
 title: Docs: keyboard and input after a miss
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

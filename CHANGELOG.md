@@ -855,3 +855,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The hit-target guard now counts buttons against sizing sites per file and ignores comments, and the pointer-only guard also catches onmousedown/ontouchstart property handlers. (T-1159)
 - Overlay content on notched phones is padded away from the notch by the shared stage frame. (T-1160)
 - TESTING.md now describes the hint, skip, held-key, pointer-only, hit-target, Big Bang flash-rate and index.html CSS guard tests. (T-1161)
+- The keyboard, accessibility and chapter-flow docs now explain where focus goes after Try again, that a keyboard Skip sends one result, and the no mouse-only or touch-only input rule. (T-1162)
