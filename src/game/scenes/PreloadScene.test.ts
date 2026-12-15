@@ -4,7 +4,7 @@ vi.mock('phaser', () => ({
   default: {
     Scene: class {},
     Loader: { Events: { FILE_LOAD_ERROR: 'loaderror', PROGRESS: 'progress' } },
-    Scenes: { Events: { SHUTDOWN: 'shutdown' } },
+    Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } },
   },
 }));
 
@@ -304,6 +304,34 @@ describe('PreloadScene run token', () => {
     t.shutdown();
     await t.flush();
     expect(t.started).toHaveLength(0);
+  });
+});
+
+describe('PreloadScene destroy without shutdown', () => {
+  it('a font load finishing after destroy starts nothing and never touches the scene plugin', async () => {
+    const { PreloadScene } = await import('./PreloadScene');
+    const handlers: Record<string, (() => void)[]> = {};
+    const resolvers: (() => void)[] = [];
+    vi.stubGlobal(
+      'FontFace',
+      class {
+        load = () => new Promise<void>((r) => resolvers.push(r));
+      },
+    );
+    const start = vi.fn();
+    const isActive = vi.fn(() => {
+      throw new Error('plugin torn down');
+    });
+    const scene = new PreloadScene() as unknown as Record<string, unknown>;
+    scene.events = { once: (e: string, fn: () => void) => void (handlers[e] ??= []).push(fn) };
+    scene.registry = { get: () => undefined, set: vi.fn() };
+    scene.scene = { isActive, start };
+    (scene as unknown as { create(): void }).create();
+    for (const fn of handlers.destroy ?? []) fn();
+    resolvers.splice(0).forEach((r) => r());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(isActive).not.toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
   });
 });
 
