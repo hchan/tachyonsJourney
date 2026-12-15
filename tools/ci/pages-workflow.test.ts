@@ -22,6 +22,16 @@ describe('pages workflow', () => {
     assert.ok(assets !== -1 && todo !== -1, 'step missing');
     assert.ok(assets < todo, 'release-todo must come after release-assets');
   });
+  it('runs the QA smoke at the base path after the build and release-assets', () => {
+    const step = build.split('\n').find((l) => l.includes('pnpm qa smoke'));
+    assert.ok(step, 'qa smoke step missing');
+    assert.match(step, /--local/);
+    assert.match(step, /--base "\/\$\{\{ github\.event\.repository\.name \}\}\/"/);
+    const at = build.indexOf('pnpm qa smoke');
+    assert.ok(build.indexOf('corepack pnpm build') < at, 'smoke must come after the build');
+    assert.ok(build.indexOf('tools/ci/release-assets.ts') < at, 'smoke must come after release-assets');
+    assert.ok(at < build.indexOf('upload-pages-artifact'), 'smoke must come before the upload');
+  });
   it('deploy keeps pages and id-token write', () => {
     const deploy = text.slice(text.indexOf('  deploy:'));
     assert.match(deploy, /pages: write/);
