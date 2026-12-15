@@ -740,3 +740,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the fossil game the arrow keys now move through the rock layers after every fossil is placed, a hint says how to lift a fossil out, and dropping a fossil on a full layer says which one went back. (T-1031)
 - The root README now ends with a short For developers section pointing to the run and gate commands, CLAUDE.md and docs/. (T-1038)
 - The CI risk check now runs the full gate for changes to Director.ts, LICENSES.md, CLAUDE.md and tickets/README.md. (T-1041)
+- A test now fails if the save-format doc drifts from the save fields, settings, version or storage keys. (T-1042)

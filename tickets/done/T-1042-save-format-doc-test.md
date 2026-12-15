@@ -4,7 +4,7 @@ title: Check SAVE-FORMAT.md against save.ts
 kind: test
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
