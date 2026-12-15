@@ -32,7 +32,7 @@ export const SHARED_FILES: string[] = [
 ];
 
 /** Valid `status:` values (tickets/README.md). */
-const STATUSES: string[] = ['draft', 'ready', 'in-progress', 'review', 'done', 'blocked', 'dropped'];
+export const STATUSES: string[] = ['draft', 'ready', 'in-progress', 'review', 'done', 'blocked', 'dropped'];
 
 export interface Entry {
   /** File name inside tickets/. */

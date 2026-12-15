@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -11,6 +11,7 @@ import {
   loadEntry,
   main,
   readyPack,
+  STATUSES,
 } from './tickets.ts';
 
 function mk(
@@ -267,5 +268,17 @@ describe('tickets lint status', () => {
     const p = lintEntries(e);
     assert.match(p.get('T-0001-x.md')?.join(';') ?? '', /T-0001 has unknown status: redy/);
     assert.equal(p.has('T-0002-x.md'), false);
+  });
+});
+
+describe('README status list', () => {
+  it('agrees with STATUSES both ways', () => {
+    const readme = readFileSync(join(import.meta.dirname, '..', '..', 'tickets', 'README.md'), 'utf8');
+    const m = /^\s*status:\s*(\S.*)$/m.exec(readme);
+    assert.ok(m, 'no status: line found in tickets/README.md');
+    const doc = new Set(m[1]!.split('|').map((s) => s.trim()).filter(Boolean));
+    const code = new Set(STATUSES);
+    assert.deepEqual([...code].filter((s) => !doc.has(s)), [], 'in STATUSES but not README');
+    assert.deepEqual([...doc].filter((s) => !code.has(s)), [], 'in README but not STATUSES');
   });
 });
