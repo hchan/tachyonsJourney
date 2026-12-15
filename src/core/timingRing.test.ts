@@ -3,6 +3,7 @@ import {
   FAR_PHASE,
   isOnTime,
   GENTLE_MIN_WINDOW_MS,
+  hintFor,
   MIN_WINDOW_MS,
   ORBIT_MS,
   TAPS_TO_ESCAPE,
@@ -67,5 +68,29 @@ describe('timingRing', () => {
     }
     expect(g.windowMs).toBe(GENTLE_MIN_WINDOW_MS);
     expect(n.windowMs).toBe(MIN_WINDOW_MS);
+  });
+  it('hintFor says early before the far point and late after it', () => {
+    const s = newTiming();
+    expect(hintFor(s, FAR - 200)).toMatch(/early/i);
+    expect(hintFor(s, FAR + 200)).toMatch(/late/i);
+    expect(hintFor(s, FAR - 200)).not.toBe(hintFor(s, FAR + 200));
+  });
+  it('a tap after escaped returns the very same state, even when on time', () => {
+    const escaped = { ...newTiming(), onTime: TAPS_TO_ESCAPE, status: 'escaped' as const };
+    expect(tap(escaped, FAR)).toBe(escaped);
+    expect(tap(escaped, 0)).toBe(escaped);
+  });
+  it('a tap exactly windowMs from the far point is on time, one ms past is not', () => {
+    const s = { ...newTiming(), windowMs: 750 };
+    expect(isOnTime(s, FAR + 750)).toBe(true);
+    expect(isOnTime(s, FAR - 750)).toBe(true);
+    expect(isOnTime(s, FAR + 751)).toBe(false);
+    expect(tap(s, FAR + 750).onTime).toBe(1);
+  });
+  it('a negative time wraps to the right phase', () => {
+    expect(phaseAt(-ORBIT_MS / 4)).toBeCloseTo(0.75);
+    expect(offsetFromFar(FAR - ORBIT_MS)).toBeCloseTo(0);
+    expect(offsetFromFar(-ORBIT_MS + FAR - 100)).toBeCloseTo(-100);
+    expect(isOnTime(newTiming(), FAR - 5 * ORBIT_MS)).toBe(true);
   });
 });

@@ -787,3 +787,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The PLAYTEST and PLAY-BOT doc tests now check every run.ts flag and the VITE_E2E suite list, and PLAYTEST.md documents --debug. (T-1087)
 - The process-docs guard test now fails with a clear message when a doc is reworded and checks flags and ticket statuses more strictly. (T-1088)
 - The reduced-motion registry key now has one shared definition for the title and Big Bang scenes. (T-1089)
+- Added tests pinning the timing-ring hint wording, ignored taps after escape, the inclusive window edge and negative-time wrapping. (T-1091)

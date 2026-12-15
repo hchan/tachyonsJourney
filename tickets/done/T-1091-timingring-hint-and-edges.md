@@ -4,7 +4,7 @@ title: Pin timingRing hintFor, taps after escape and the window edge
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
