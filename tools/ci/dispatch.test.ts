@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
+  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -83,6 +84,32 @@ describe('dispatch', () => {
     );
     assert.ok(!existsSync(join(repo, '.claude/worktrees/t0190')));
     assert.ok(!branches().includes('t-0190'));
+  });
+  it('rejects a path passed twice before any worktree is made', () => {
+    const good = draft('T-0191');
+    assert.throws(() => dispatch(repo, [good, good]), /listed twice/);
+    assert.ok(!existsSync(join(repo, '.claude/worktrees/t0191')));
+    assert.ok(!branches().includes('t-0191'));
+  });
+  it('says not a file for a directory', () => {
+    const good = draft('T-0192');
+    const dir = join(drafts, 'adir');
+    mkdirSync(dir);
+    assert.throws(() => dispatch(repo, [good, dir]), /adir: not a file/);
+    assert.ok(!existsSync(join(repo, '.claude/worktrees/t0192')));
+  });
+  it('rejects an unreadable file before any worktree is made', (t) => {
+    if (process.getuid?.() === 0) return t.skip('root can read anything');
+    const good = draft('T-0193');
+    const bad = join(drafts, 'locked.md');
+    writeFileSync(bad, 'x');
+    chmodSync(bad, 0o000);
+    try {
+      assert.throws(() => dispatch(repo, [good, bad]), /locked\.md: ticket file not readable/);
+      assert.ok(!existsSync(join(repo, '.claude/worktrees/t0193')));
+    } finally {
+      chmodSync(bad, 0o600);
+    }
   });
   it('makes the worktree, the symlink and one commit', () => {
     const out = dispatch(repo, [draft('T-0100')]);

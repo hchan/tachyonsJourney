@@ -3,7 +3,7 @@ id: T-1200
 title: dispatch.ts: reject duplicate and unreadable ticket paths
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
