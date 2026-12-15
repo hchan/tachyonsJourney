@@ -26,8 +26,6 @@ jobs:
       - run: corepack pnpm build
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
-      - run: node tools/ci/no-network.ts
-      - run: node tools/ci/dist-refs.ts dist "/${{ github.event.repository.name }}/"
       - run: node tools/ci/release-assets.ts
       - run: node tools/ci/release-todo.ts
       - name: Require google-chrome

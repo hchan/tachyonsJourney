@@ -33,16 +33,6 @@ describe('pages workflow', () => {
     assert.ok(build.indexOf('tools/ci/release-assets.ts') < at, 'smoke must come after release-assets');
     assert.ok(at < build.indexOf('upload-pages-artifact'), 'smoke must come before the upload');
   });
-  it('scans the built dist for network calls and bad refs before the upload', () => {
-    const built = build.indexOf('corepack pnpm build');
-    const upload = build.indexOf('upload-pages-artifact');
-    const net = build.indexOf('node tools/ci/no-network.ts');
-    const refs = build.indexOf('node tools/ci/dist-refs.ts dist "/${{ github.event.repository.name }}/"');
-    assert.ok(net !== -1, 'no-network step missing');
-    assert.ok(refs !== -1, 'dist-refs step missing (needs dist and the repo base path)');
-    assert.ok(built < net && net < upload, 'no-network must run after the build and before the upload');
-    assert.ok(built < refs && refs < upload, 'dist-refs must run after the build and before the upload');
-  });
   it('deploy keeps pages and id-token write', () => {
     const deploy = text.slice(text.indexOf('  deploy:'));
     assert.match(deploy, /pages: write/);

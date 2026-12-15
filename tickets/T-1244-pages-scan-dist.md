@@ -3,7 +3,7 @@ id: T-1244
 title: Pages workflow scans the deployed dist
 kind: ci
 chapter: none
-status: done
+status: ready
 priority: high
 size: S
 model: sonnet
