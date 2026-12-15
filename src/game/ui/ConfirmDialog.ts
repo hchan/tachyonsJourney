@@ -70,8 +70,11 @@ export function openConfirm(doc: Document, host: HTMLElement, opts: ConfirmOptio
     closed = true;
     for (const c of cleanups) c();
     cleanups.length = 0;
+    const active = doc.activeElement;
+    const ours = !active || active === doc.body || root.contains(active);
     root.remove();
-    previous?.focus?.();
+    // Restore focus only to a live opener, and only if focus is still ours.
+    if (previous?.isConnected && ours) previous.focus?.();
   };
   const answer = (cb: () => void): void => {
     if (closed) return;
@@ -85,6 +88,11 @@ export function openConfirm(doc: Document, host: HTMLElement, opts: ConfirmOptio
     if (e.key === 'Escape') {
       e.preventDefault();
       answer(opts.onNo);
+      return;
+    }
+    // A held Enter or Space auto-repeats onto the focused button: swallow it.
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
       return;
     }
     if (e.key !== 'Tab') return;
