@@ -777,3 +777,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added tests pinning how safeStorage falls back to memory after real storage throws. (T-1076)
 - Added edge-case tests for the fact tag quiz and chapter recap quiz (zero limit, exact minimums, no repeats, empty chapters, two-chapter choices). (T-1077)
 - Saved feedback with a rating outside 1 to 3 is now ignored when loaded. (T-1078)
+- docs/PLAYTEST.md now lists the perf and textmax QA suites, and a new test keeps it in step with tools/qa/run.ts. (T-1079)

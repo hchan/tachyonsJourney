@@ -4,7 +4,7 @@ title: PLAYTEST.md: list all 7 QA suites; add doc-guard test
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
