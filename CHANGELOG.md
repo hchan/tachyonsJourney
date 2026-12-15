@@ -774,3 +774,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Tab and Shift+Tab from outside the Explore and Friends panels are now tested, and non-finite timings and speeds are handled explicitly. (T-1073)
 - The platformer no longer corrupts player position when a frame time is NaN or infinite. (T-1074)
 - Added tests for the Word book panel's Tab focus trap and empty-filter state. (T-1075)
+- Added tests pinning how safeStorage falls back to memory after real storage throws. (T-1076)

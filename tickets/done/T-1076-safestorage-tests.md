@@ -4,7 +4,7 @@ title: safeStorage: test behaviour after storage fails
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
