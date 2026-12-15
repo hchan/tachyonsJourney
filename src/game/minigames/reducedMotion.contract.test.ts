@@ -28,7 +28,7 @@ type SceneClass = new () => object;
 type Any = Record<string, (...a: unknown[]) => unknown>;
 
 interface SceneCase {
-  /** A representative MINIGAME_SCENES id for this scene (the cases below cover every id). */
+  /** A representative MINIGAME_SCENES id for this scene (read as text by contractIds.test.ts; runs use GameCase.id). */
   miniGameId: string;
   load: () => Promise<SceneClass>;
   /** Makes the game start its tween(s). Absent: the game never calls tweens.add. */
@@ -110,7 +110,7 @@ const SCENE_CASES: Readonly<Record<string, SceneCase>> = {
 function buildGames(scenes: Readonly<Record<string, string>>): GameCase[] {
   return Object.keys(scenes).flatMap((id) => {
     const row = SCENE_CASES[scenes[id] as string];
-    return row === undefined ? [] : [{ ...row, id, miniGameId: id }];
+    return row === undefined ? [] : [{ ...row, id }];
   });
 }
 
@@ -225,8 +225,7 @@ describe('every mini-game honours reduced motion', () => {
   });
 
   it('a case list missing a scene row would be reported', () => {
-    const { ...scenes } = MINIGAME_SCENES;
-    const partial = buildGames({ ...scenes, 'ch99.game': 'minigame-nope' });
+    const partial = buildGames({ ...MINIGAME_SCENES, 'ch99.game': 'minigame-nope' });
     expect(partial.map((g) => g.id)).not.toContain('ch99.game');
     expect(partial.map((g) => g.id)).toContain('ch07.game');
   });
@@ -246,7 +245,7 @@ describe('every mini-game honours reduced motion', () => {
       if (problem !== undefined) it.todo(`${game.id}: ${problem}`);
       else
         it(`${game.id}: ${title}`, async () => {
-          fn(runCase(await game.load(), game.miniGameId, game.trigger));
+          fn(runCase(await game.load(), game.id, game.trigger));
         });
     };
     check('reduced', 'runs no position, scale or progress tween when reduced', (p) =>

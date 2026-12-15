@@ -47,9 +47,5 @@ describe('factBook edge cases', () => {
     expect(book.map((g) => g.number)).toEqual(
       CHAPTERS.flatMap((c, i) => (c.facts.length > 0 ? [i + 1] : [])),
     );
-    // Pinned: when every chapter ships facts, numbers run 1..N with no gaps.
-    if (withFacts.length === CHAPTERS.length) {
-      expect(book.map((g) => g.number)).toEqual(CHAPTERS.map((_, i) => i + 1));
-    }
   });
 });
