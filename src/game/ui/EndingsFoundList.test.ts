@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENDINGS } from '../../story/endings';
 import { ENDING_IDS } from '../../story/types';
-import { ENDINGS_FOUND_TEXT, EndingsFoundList, endingsFoundSummary } from './EndingsFoundList';
+import { ENDINGS_FOUND_TEXT, EndingsFoundList } from './EndingsFoundList';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
 type Fn = (e: unknown) => void;
@@ -84,7 +84,12 @@ describe('EndingsFoundList', () => {
     expect(texts).toContain(ENDINGS['big-freeze'].title);
     expect(texts).not.toContain(ENDINGS['big-rip'].title);
     expect(root.attrs.role).toBe('region');
-    expect(root.all().some((e) => e.textContent === endingsFoundSummary(1, 5))).toBe(true);
+    expect(root.all().some((e) => e.textContent === '1 of 5 endings found')).toBe(true);
+  });
+
+  it('counts a duplicate once and ignores an unknown id', () => {
+    const { root } = setup(['big-rip', 'big-rip', 'x' as never]);
+    expect(root.all().some((e) => e.textContent === '1 of 5 endings found')).toBe(true);
   });
 
   it('shows nothing found for an empty list and everything for a full one', () => {
