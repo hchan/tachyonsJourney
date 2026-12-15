@@ -3,7 +3,7 @@ id: T-1164
 title: Docs: synth visibility and settings listener isolation
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

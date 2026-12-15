@@ -857,3 +857,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - TESTING.md now describes the hint, skip, held-key, pointer-only, hit-target, Big Bang flash-rate and index.html CSS guard tests. (T-1161)
 - The keyboard, accessibility and chapter-flow docs now explain where focus goes after Try again, that a keyboard Skip sends one result, and the no mouse-only or touch-only input rule. (T-1162)
 - UI-SCALE doc now describes viewport-fit=cover, canvas-only touch-action, overscroll none and the safe-area padded stage frame. (T-1163)
+- Audio and player-shell docs now describe the hidden-page unlock guard and settings listener isolation. (T-1164)
