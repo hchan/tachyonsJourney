@@ -16,10 +16,7 @@ describe('docs/PERFORMANCE.md matches tools/qa/suites/perf.ts', () => {
     assert.equal(Number(measures[1]), SAMPLE_MS / 1000);
   });
   it('names exactly the set pieces that perf.ts samples after Title', () => {
-    assert.deepEqual(
-      [...new Set(named)].sort(),
-      SETPIECES.map((s) => s.name).sort(),
-    );
+    assert.deepEqual([...new Set(named)].sort(), SETPIECES.map((s) => s.name).sort());
   });
   it('names the output files and the build flag', () => {
     for (const s of ['perf.json', 'report.json', 'VITE_E2E=1']) {
