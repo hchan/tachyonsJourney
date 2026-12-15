@@ -527,13 +527,14 @@ async function main(): Promise<number> {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const out = resolve(flag('--out') ?? join(homedir(), '.scratch', 'qa', `play-${stamp}`));
   mkdirSync(out, { recursive: true });
-  const served = await buildAndServeE2E(out);
+  const closers: (() => unknown)[] = [];
+  const signals = installSignalCleanup(closers);
+  const served = await buildAndServeE2E(out, (stop) => closers.push(stop));
+  if (signals.interrupted() !== null) return signals.interrupted() as number;
   if (!served) {
     console.error('could not build or serve the VITE_E2E build');
     return 2;
   }
-  const closers: (() => unknown)[] = [() => served.stop()];
-  installSignalCleanup(closers);
   const chrome = await launchChrome({
     chromePath: resolveChromePath(flag('--chrome')),
     outDir: out,
@@ -553,6 +554,8 @@ async function main(): Promise<number> {
     await chrome.close();
     served.stop();
   }
+  const interrupted = signals.interrupted();
+  if (interrupted !== null) return interrupted;
   writeFileSync(
     join(out, 'report.json'),
     JSON.stringify({ ok: problems.length === 0, problems }, null, 2),
