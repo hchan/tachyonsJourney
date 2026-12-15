@@ -3,7 +3,7 @@ id: T-1341
 title: Strengthen T-1336 and T-1337 tests
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: M
 model: sonnet

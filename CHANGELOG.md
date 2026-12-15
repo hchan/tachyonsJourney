@@ -1032,3 +1032,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - OPTIMISTIC-CI.md now says the node_modules link check runs once ci:land holds the lock, and its script table rows are narrower. (T-1338)
 - CLAUDE.md now says ci:dispatch gives each builder worktree a node_modules copy (clone), not a link. (T-1339)
 - The land.ts row in docs/OPTIMISTIC-CI.md now says exit codes are listed above, matching the section order. (T-1340)
+- QA runner exit cleanup is now a tested helper, and the stop-vite and landing-link tests cover the failure paths. (T-1341)

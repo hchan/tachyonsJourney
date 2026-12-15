@@ -131,6 +131,11 @@ describe('land', () => {
     assert.equal(existsSync(join(d, 'f1.txt')), false);
     assert.equal(readFileSync(join(d, '.git', 'ci', 'last-green'), 'utf8'), 'green-sha\n');
     assert.equal(readFileSync(join(d, '.git', 'ci', 'frozen'), 'utf8'), 'frozen-sha\n');
+    // A green check must not write last-green either: the link stop comes before the check.
+    const g = landEnv(d, { CI_CHECK_CMD: 'true' }, 't1');
+    assert.equal(g.code, 1, `${g.out}${g.err}`);
+    assert.equal(git(d, 'rev-parse', 'HEAD'), base);
+    assert.equal(readFileSync(join(d, '.git', 'ci', 'last-green'), 'utf8'), 'green-sha\n');
   });
 
   it(

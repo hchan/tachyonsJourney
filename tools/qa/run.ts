@@ -13,7 +13,7 @@ import { loadGpuConfig, type GpuConfig } from '../gpu/config.ts';
 import { safeMessage } from '../gpu/redact.ts';
 import { connectToPage, LOCAL_DEADLINE_MS, REMOTE_DEADLINE_MS, type Cdp } from './cdp.ts';
 import { REPO_ROOT, launchChrome, resolveChromePath } from './chrome.ts';
-import { quietStop, waitForVite } from './helpers.ts';
+import { exitCleanup, groupStop, quietStop, waitForVite } from './helpers.ts';
 import { launchRemoteChrome } from './remote-chrome.ts';
 import {
   acquireBrowser,
@@ -155,24 +155,10 @@ async function main(): Promise<number> {
   // Handlers first, so a signal at any later point still cleans up whatever exists by then.
   let vite: ChildProcess | null = null;
   const handles: Browser['chrome'][] = [];
-  let viteStopped = false;
-  const stopVite = (): void => {
-    // corepack and pnpm wrap vite: signal our own process group so the server dies too.
-    if (viteStopped) return;
-    viteStopped = true;
-    // The wrapper may have exited while vite lives on in its group, so gate on the pid only.
-    if (vite?.pid) {
-      try {
-        process.kill(-vite.pid, 'SIGTERM');
-      } catch (e) {
-        if ((e as NodeJS.ErrnoException).code !== 'ESRCH') throw e;
-      }
-    }
-  };
-  process.once('exit', () => {
-    quietStop(stopVite)();
-    for (const h of handles) quietStop(() => h.cleanup())();
-  });
+  // Built once: the group stopper is set when vite spawns; quietStop makes every call site safe.
+  let groupStopVite: () => void = () => {};
+  const stopVite = quietStop(() => groupStopVite());
+  process.once('exit', () => exitCleanup(stopVite, handles));
   for (const sig of ['SIGINT', 'SIGTERM'] as const)
     process.once(sig, () => {
       // Await the close so the PC side ends cleanly, then exit; the exit handler is the backstop.
@@ -226,6 +212,7 @@ async function main(): Promise<number> {
         env: buildEnv(process.env, { e2e: false, base }),
       },
     );
+    groupStopVite = groupStop(vite);
     const pageUrl = pageUrlFor(vitePort, base);
     await waitForVite(vite, pageUrl);
     const chrome = await launchChrome({
@@ -327,7 +314,7 @@ async function main(): Promise<number> {
     return 2;
   } finally {
     await Promise.allSettled(handles.map((h) => h.close()));
-    quietStop(stopVite)();
+    stopVite();
   }
   console.log(`report: ${join(out, 'report.json')}`);
   return results.every((r) => r.ok) ? 0 : 1;
