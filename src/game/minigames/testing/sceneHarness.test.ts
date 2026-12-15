@@ -14,7 +14,13 @@ const spec: MiniGameSpec = {
   howToPlay: 'Tap it',
   hint: 'Gently',
 };
-const init = { chapterId: 'ch02-lost-and-alone', spec, difficulty: 'normal', reducedMotion: false, seed: 1 } as MiniGameInit;
+const init = {
+  chapterId: 'ch02-lost-and-alone',
+  spec,
+  difficulty: 'normal',
+  reducedMotion: false,
+  seed: 1,
+} as MiniGameInit;
 
 class Tiny extends MiniGameScene {
   elapsed = 0;
@@ -65,7 +71,12 @@ describe('scene harness', () => {
     h.click(h.panelButton('Skip for now'));
 
     expect(h.results).toEqual([
-      { chapterId: 'ch02-lost-and-alone', miniGameId: 'tiny', outcome: 'skipped', failedAttempts: 2 },
+      {
+        chapterId: 'ch02-lost-and-alone',
+        miniGameId: 'tiny',
+        outcome: 'skipped',
+        failedAttempts: 2,
+      },
     ]);
     expect(h.finishEvents).toEqual(h.results);
     expect(h.cues).toEqual(['fail', 'fail', 'skip']);
@@ -102,7 +113,8 @@ describe('scene harness', () => {
       time: { now: number };
       tweens: { killTweensOf(t: unknown): void };
     };
-    for (const k of ['circle', 'zone', 'image']) expect(s.add[k]?.().setAlpha(1).setDepth(2)).toBeDefined();
+    for (const k of ['circle', 'zone', 'image'])
+      expect(s.add[k]?.().setAlpha(1).setDepth(2)).toBeDefined();
     expect(s.time.now).toBe(0);
     h.update(40);
     expect(s.time.now).toBe(40);
@@ -175,5 +187,51 @@ describe('scene harness', () => {
     expect(h.liveDomNodes()).toBe(0);
     doc.body.append(doc.createElement('div'));
     expect(h.liveDomNodes()).toBe(1);
+  });
+
+  it('listenerCount(name) counts one event, no name counts all', () => {
+    const e = new FakeEmitter();
+    e.on('a', () => {});
+    e.on('a', () => {});
+    e.on('b', () => {});
+    expect(e.listenerCount('a')).toBe(2);
+    expect(e.listenerCount('b')).toBe(1);
+    expect(e.listenerCount('none')).toBe(0);
+    expect(e.listenerCount()).toBe(3);
+  });
+
+  it('fireAllTimers runs plain, loop and array delayedCall timers with args and scope', () => {
+    h = createSceneHarness(Tiny, { init });
+    h.create();
+    const t = h.scene.time as unknown as {
+      addEvent(c: unknown): unknown;
+      delayedCall(...c: unknown[]): unknown;
+    };
+    const calls: string[] = [];
+    const scope = { name: 'S' };
+    t.addEvent({ delay: 5000, callback: () => calls.push('plain') });
+    t.addEvent({ delay: 5000, loop: true, callback: () => calls.push('loop') });
+    t.delayedCall(
+      5000,
+      function (this: { name: string }, a: string, b: string) {
+        calls.push(`${this.name}${a}${b}`);
+      },
+      ['x', 'y'],
+      scope,
+    );
+    t.addEvent({
+      delay: 1,
+      callback(this: { name: string }, a: string) {
+        calls.push(`cfg${this.name}${a}`);
+      },
+      args: ['z'],
+      callbackScope: scope,
+    });
+    h.fireAllTimers();
+    expect(calls).toEqual(['plain', 'loop', 'Sxy', 'cfgSz']);
+    h.fireAllTimers();
+    expect(calls.filter((c) => c === 'loop')).toHaveLength(2);
+    expect(calls.filter((c) => c === 'plain')).toHaveLength(1);
+    expect(calls).toHaveLength(5);
   });
 });

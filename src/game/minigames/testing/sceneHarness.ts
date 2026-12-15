@@ -85,7 +85,9 @@ export class FakeEmitter {
     }
     return list.length > 0;
   }
-  listenerCount(): number {
+  /** Listeners on one event when `name` is given, on every event otherwise. */
+  listenerCount(name?: string): number {
+    if (name !== undefined) return this.map.get(name)?.length ?? 0;
     let n = 0;
     for (const l of this.map.values()) n += l.length;
     return n;
@@ -211,8 +213,8 @@ export interface SceneHarness<S> {
   reinit(): void;
   update(deltaMs: number): void;
   shutdown(): void;
-  /** Opt-in: runs every live recorded timer callback once (update() never does). */
-  fireDueTimers(): void;
+  /** Opt-in: runs every live recorded timer callback once, ignoring its delay (update() never does). */
+  fireAllTimers(): void;
   click(node: FakeNode | undefined): void;
   panelButton(label: string): FakeNode | undefined;
   /** One key press with `repeats` auto-repeat keydowns, see the file header. */
@@ -419,15 +421,26 @@ export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData
     shutdown() {
       events.emit('shutdown');
     },
-    fireDueTimers() {
-      // Opt-in: update() never runs timers. Runs each live recorded timer's callback once.
+    fireAllTimers() {
+      // Opt-in: update() never runs timers, and the delay is ignored. Runs each live recorded
+      // timer's callback once, with its args and scope; one-shot timers are then removed.
       for (const t of [...timers]) {
         if (t.removed) continue;
         const c = t.config;
-        const fn = Array.isArray(c) ? c[1] : (c as { callback?: unknown } | null)?.callback;
-        if (!Array.isArray(c) && (c as { loop?: boolean } | null)?.loop !== true) t.removed = true;
-        if (Array.isArray(c)) t.removed = true;
-        if (typeof fn === 'function') fn();
+        const cfg = (Array.isArray(c) ? undefined : c) as
+          | {
+              callback?: unknown;
+              loop?: boolean;
+              args?: unknown[];
+              callbackScope?: unknown;
+            }
+          | null
+          | undefined;
+        const fn = Array.isArray(c) ? c[1] : cfg?.callback;
+        const args = (Array.isArray(c) ? c[2] : cfg?.args) as unknown[] | undefined;
+        const scope = Array.isArray(c) ? c[3] : cfg?.callbackScope;
+        if (Array.isArray(c) || cfg?.loop !== true) t.removed = true;
+        if (typeof fn === 'function') fn.apply(scope, args ?? []);
       }
     },
     click(node) {
