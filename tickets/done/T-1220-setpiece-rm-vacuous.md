@@ -3,7 +3,7 @@ id: T-1220
 title: Setpiece reduced-motion contract: close vacuous gaps
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

@@ -910,3 +910,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The photosensitivity test now also scans src/three and catches saturated red written as Color(r,g,b) floats, the word red and rgb()/rgba(). (T-1217)
 - Every setpiece scene is now checked automatically for reduced-motion behaviour. (T-1218)
 - The no-network scan now also flags WebRTC, WebTransport, service worker registration, importScripts and window.open. (T-1219)
+- The setpiece reduced-motion test now catches motion started in update(), onUpdate, onComplete, delayed calls and camera property writes. (T-1220)
