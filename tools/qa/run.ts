@@ -13,7 +13,7 @@ import { loadGpuConfig, type GpuConfig } from '../gpu/config.ts';
 import { safeMessage } from '../gpu/redact.ts';
 import { connectToPage, LOCAL_DEADLINE_MS, REMOTE_DEADLINE_MS, type Cdp } from './cdp.ts';
 import { REPO_ROOT, launchChrome, resolveChromePath } from './chrome.ts';
-import { waitUntilReady } from './helpers.ts';
+import { waitForVite } from './helpers.ts';
 import { launchRemoteChrome } from './remote-chrome.ts';
 import {
   acquireBrowser,
@@ -73,8 +73,6 @@ export function isMainEntry(argv1: string | undefined, metaUrl: string): boolean
 export function pageUrlFor(port: number, base = '/'): string {
   return `http://127.0.0.1:${port}${base}`;
 }
-
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 const SUITES: Record<string, Suite> = {
   smoke,
@@ -162,11 +160,12 @@ async function main(): Promise<number> {
     // corepack and pnpm wrap vite: signal our own process group so the server dies too.
     if (viteStopped) return;
     viteStopped = true;
-    if (vite && vite.exitCode === null && vite.signalCode === null && vite.pid) {
+    // The wrapper may have exited while vite lives on in its group, so gate on the pid only.
+    if (vite?.pid) {
       try {
         process.kill(-vite.pid, 'SIGTERM');
-      } catch {
-        /* already gone */
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'ESRCH') throw e;
       }
     }
   };
@@ -227,31 +226,8 @@ async function main(): Promise<number> {
         env: buildEnv(process.env, { e2e: false, base }),
       },
     );
-    let viteError = null as Error | null;
-    vite.on('error', (e) => {
-      viteError = e;
-    });
-    const spawned = vite;
     const pageUrl = pageUrlFor(vitePort, base);
-    const viteGone = (): boolean => spawned.exitCode !== null || spawned.signalCode !== null;
-    let up: boolean;
-    try {
-      up = await waitUntilReady(
-        pageUrl,
-        {
-          sleepFn: async (ms) => {
-            if (viteError || viteGone()) throw new Error('vite preview exited early');
-            await sleep(ms);
-          },
-        },
-        100,
-      );
-    } catch (e) {
-      if (viteError) throw new Error(`vite preview could not start: ${viteError.message}`, { cause: e });
-      throw e;
-    }
-    if (viteError) throw new Error(`vite preview could not start: ${viteError.message}`);
-    if (!up) throw new Error('vite preview did not start');
+    await waitForVite(vite, pageUrl);
     const chrome = await launchChrome({
       chromePath: resolveChromePath(flag('--chrome')),
       outDir: out,

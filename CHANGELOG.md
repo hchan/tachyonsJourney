@@ -1020,3 +1020,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA smoke suite now compares exact origins (port 41730 no longer passes as 4173) and times out a hung --base fetch after 5 seconds. (T-1326)
 - A failed 3D story backdrop now falls back to the star field instead of leaving an unhandled error. (T-1329)
 - Added a shared teardown contract test that checks the result, ending-choice, story and title scenes leave no listeners, timers, tweens, key handlers or DOM behind after restarts. (T-1327)
+- QA runner now kills the vite process group even after the corepack wrapper exits, and the vite readiness check is a tested helper. (T-1330)

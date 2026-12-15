@@ -3,7 +3,7 @@ id: T-1330
 title: waitForVite helper and stopVite group kill after wrapper exit
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: M
 model: sonnet

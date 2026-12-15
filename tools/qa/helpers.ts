@@ -99,8 +99,8 @@ export interface Child {
 }
 
 /**
- * An idempotent stopper: signals the child's process group at most once, and not at all once
- * the child has exited or been signalled. corepack and pnpm wrap vite, so the whole group is hit.
+ * An idempotent stopper: signals the child's process group at most once, and even after
+ * the wrapper has exited (vite may outlive it); ESRCH is fine. corepack and pnpm wrap vite, so the whole group is hit.
  */
 export function groupStop(
   child: Child,
@@ -110,14 +110,60 @@ export function groupStop(
   return () => {
     if (stopped) return;
     stopped = true;
-    if (child.exitCode === null && child.signalCode === null && child.pid) {
+    // The child is the detached corepack wrapper: it can exit while vite lives on in its group,
+    // so gate on the pid only. ESRCH means the group is already gone.
+    if (child.pid) {
       try {
         kill(-child.pid, 'SIGTERM');
-      } catch {
-        /* already gone */
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'ESRCH') throw e;
       }
     }
   };
+}
+
+export interface ViteChild {
+  exitCode: number | null;
+  signalCode: string | null;
+  once(event: 'error', fn: (e: Error) => void): unknown;
+}
+
+/**
+ * Wait until url answers ok. Rejects at once when the child errors ("could not start") or exits
+ * early, and with "did not start" when the tries run out.
+ */
+export async function waitForVite(
+  child: ViteChild,
+  url: string,
+  deps: ReadyDeps & { tries?: number } = {},
+): Promise<void> {
+  let spawnError: Error | null = null;
+  child.once('error', (e) => {
+    spawnError = e;
+  });
+  const gone = (): boolean => child.exitCode !== null || child.signalCode !== null;
+  const { sleepFn = sleep, tries = 100 } = deps;
+  const couldNot = (e: Error, cause?: unknown): Error =>
+    new Error(`vite preview could not start: ${e.message}`, { cause });
+  let up: boolean;
+  try {
+    up = await waitUntilReady(
+      url,
+      {
+        ...(deps.fetchFn ? { fetchFn: deps.fetchFn } : {}),
+        sleepFn: async (ms) => {
+          if (spawnError || gone()) throw new Error('vite preview exited early');
+          await sleepFn(ms);
+        },
+      },
+      tries,
+    );
+  } catch (e) {
+    if (spawnError) throw couldNot(spawnError, e);
+    throw e;
+  }
+  if (spawnError) throw couldNot(spawnError);
+  if (!up) throw new Error('vite preview did not start');
 }
 
 /** Builds with VITE_E2E=1 (so window.__tjProbe exists) into <out>/dist and serves it. Null if the build fails. */
