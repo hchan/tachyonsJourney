@@ -451,3 +451,39 @@ describe('RedshiftGame guide text', () => {
     expect(src).not.toMatch(/placeholder/i);
   });
 });
+
+describe('RedshiftGame restart and mid-drag shutdown', () => {
+  it('shutting down after a pointerdown with no pointerup, then starting twice, leaks nothing', () => {
+    start();
+    const counts = (): number[] => [
+      priv().input.keyboard.listenerCount(),
+      h!.sceneListeners(),
+      h!.windowListeners(),
+      all().length,
+      cards().length,
+      all().filter((n) => n.attrs['data-redshift-row'] !== undefined).length,
+    ];
+    const first = counts();
+    expect(first[5]).toBe(1);
+    pointer(cards()[1], 'pointerdown', slotX(1)); // press, never release
+    expect((priv() as unknown as { dragFrom: number }).dragFrom).toBe(1);
+    h!.shutdown();
+    expect(all().filter((n) => n.attrs['data-redshift-row'] !== undefined)).toHaveLength(0);
+    expect(priv().input.keyboard.listenerCount()).toBe(0);
+    expect(h!.sceneListeners()).toBe(0);
+    expect(h!.windowListeners()).toBe(0);
+    let prev: number[] | undefined;
+    for (let run = 0; run < 2; run++) {
+      h!.create();
+      expect((priv() as unknown as { dragFrom: number }).dragFrom).toBe(-1);
+      const now = counts();
+      // Scene listener count is lower than on the very first start (harness-owned ones are not re-added).
+      expect(now.filter((_, i) => i !== 1)).toEqual(first.filter((_, i) => i !== 1));
+      if (prev) expect(now).toEqual(prev);
+      prev = now;
+      pointer(cards()[2], 'pointerdown', slotX(2));
+      h!.shutdown();
+      expect(h!.liveDomNodes()).toBe(0);
+    }
+  });
+});
