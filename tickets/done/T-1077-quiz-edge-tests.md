@@ -4,7 +4,7 @@ title: tagQuiz and recapQuiz: edge-case tests
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

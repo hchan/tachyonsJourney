@@ -775,3 +775,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The platformer no longer corrupts player position when a frame time is NaN or infinite. (T-1074)
 - Added tests for the Word book panel's Tab focus trap and empty-filter state. (T-1075)
 - Added tests pinning how safeStorage falls back to memory after real storage throws. (T-1076)
+- Added edge-case tests for the fact tag quiz and chapter recap quiz (zero limit, exact minimums, no repeats, empty chapters, two-chapter choices). (T-1077)
