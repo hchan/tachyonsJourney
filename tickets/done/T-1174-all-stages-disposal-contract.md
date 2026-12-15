@@ -4,7 +4,7 @@ title: One disposal contract over all ThreeStage subclasses
 kind: test
 chapter: none
 status: done
-priority: medium
+priority: normal
 size: S
 model: sonnet
 depends: []

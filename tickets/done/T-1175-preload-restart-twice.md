@@ -4,7 +4,7 @@ title: PreloadScene: restart twice without double loader listeners
 kind: test
 chapter: none
 status: done
-priority: medium
+priority: normal
 size: S
 model: sonnet
 depends: []
