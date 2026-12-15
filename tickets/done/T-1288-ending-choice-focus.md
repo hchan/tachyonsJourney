@@ -3,7 +3,7 @@ id: T-1288
 title: EndingChoicePanel focus after each pick
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

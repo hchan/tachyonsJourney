@@ -978,3 +978,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Friendlier save-notice wording (T-1284)
 - The panel teardown test now also checks Explore, WordBook, Credits, CosmicCalendar, Discoveries, FactBook, BonusGames and Friends for leaks. (T-1285)
 - A test now fails if the reduced-motion CSS block in index.html loses its selector, a property or !important. (T-1286)
+- Added a test that the ending-choice teach card regains focus after every pick and Continue stays in the DOM. (T-1288)
