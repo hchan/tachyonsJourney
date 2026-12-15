@@ -145,6 +145,7 @@ describe('EndingScene GPU memory', () => {
       expect(memory.textures).toBeGreaterThan(baseline.textures);
       events.emit('shutdown');
       expect(memory).toEqual(baseline);
+      expect(renderer.materials, ending).toBe(0);
     }
   });
 
@@ -175,6 +176,7 @@ describe('EndingScene GPU memory', () => {
     expect(stage.isDisposed).toBe(true);
     expect(host.activeStage).toBeNull();
     expect(renderer.info.memory).toEqual({ geometries: 0, textures: 0 });
+    expect(renderer.materials).toBe(0);
   });
 
   it('disposes the stage when mounting it throws', async () => {

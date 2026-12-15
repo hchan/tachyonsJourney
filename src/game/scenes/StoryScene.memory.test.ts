@@ -163,6 +163,7 @@ describe('StoryScene GPU memory', () => {
       events.emit('shutdown');
       expect(host.activeStage, chapter.id).toBeNull();
       expect(memory, chapter.id).toEqual(baseline);
+      expect(renderer.materials, chapter.id).toBe(0);
     }
   });
 

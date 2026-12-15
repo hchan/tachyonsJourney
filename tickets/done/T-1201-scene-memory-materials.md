@@ -3,7 +3,7 @@ id: T-1201
 title: Scene memory tests also count leaked materials
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

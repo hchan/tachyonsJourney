@@ -891,3 +891,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The merge script now reverts a new red even when the check left tracked or new files behind, and records HEAD when a revert fails. (T-1198)
 - land.ts's header and OPTIMISTIC-CI.md now say ci:land freezes merging after any red batch (not only an already-red base), cleared by a fix-red merge. (T-1199)
 - ci:dispatch now refuses duplicate, directory and unreadable ticket paths before creating any worktree. (T-1200)
+- Scene memory tests now catch leaked cast-orb materials as well as geometries and textures. (T-1201)
