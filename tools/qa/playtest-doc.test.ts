@@ -78,6 +78,23 @@ export function problems(
   return out;
 }
 
+/** Problems with the Interrupting a run paragraph: exit codes must match run.ts. */
+export function interruptProblems(docText: string, src: string): string[] {
+  const out: string[] = [];
+  const m = /sig === 'SIGINT' \? (\d+) : (\d+)/.exec(src);
+  const section = /### Interrupting a run\n([\s\S]*?)(?=\n#|$)/.exec(docText)?.[1] ?? '';
+  if (!section) return ['no Interrupting a run section'];
+  if (!m) return ['run.ts signal exit codes not found'];
+  if (!section.includes(`SIGINT exits ${m[1]}`)) out.push(`SIGINT code ${m[1]} not documented`);
+  if (!section.includes(`SIGTERM exits ${m[2]}`)) out.push(`SIGTERM code ${m[2]} not documented`);
+  if (!section.includes('report.json')) out.push('report.json on interrupt not documented');
+  for (const n of ['installSignalCleanup', 'groupStop', 'waitForVite']) {
+    if (!new RegExp(`^\\| \`helpers\\.ts\` .*${n}`, 'm').test(docText))
+      out.push(`helpers row lacks ${n}`);
+  }
+  return out;
+}
+
 const modules = qaModules(qaDir);
 
 describe('docs/PLAYTEST.md matches tools/qa/run.ts', () => {
@@ -105,5 +122,11 @@ describe('docs/PLAYTEST.md matches tools/qa/run.ts', () => {
     assert.ok(p(d('`--debug` (any', '`--dbg` (any')).some((x) => x.includes('--debug')));
     assert.ok(p(d('`perf` suites get', 'suites get')).some((x) => x.includes('VITE_E2E')));
     assert.ok(p(d('(default 20)', '(default 21)')).some((x) => x.includes('--cycles')));
+  });
+  it('documents interrupting a run with the exit codes of run.ts', () => {
+    assert.deepEqual(interruptProblems(doc, runSrc), []);
+    assert.ok(
+      interruptProblems(doc.replace('SIGINT exits 130', 'SIGINT exits 131'), runSrc).length > 0,
+    );
   });
 });

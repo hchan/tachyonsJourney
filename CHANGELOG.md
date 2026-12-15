@@ -1025,3 +1025,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ci:land stops before merging when main node_modules links point into .claude/worktrees, instead of bisecting a red check first. (T-1331)
 - The optimistic-CI doc now describes the ci:land check that refuses to merge when main node_modules links into a worktree. (T-1332)
 - BRANCHING.md now says ci:dispatch clones node_modules (copy-on-write, with a slow-copy fallback) instead of linking it. (T-1333)
+- PLAYTEST.md now explains interrupting a QA run (exit 130/143, no report.json) and the helper and smoke details, with a guard test against run.ts. (T-1334)
