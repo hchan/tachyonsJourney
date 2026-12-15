@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { spawn } from 'node:child_process';
@@ -21,7 +21,9 @@ class FakeChild extends EventEmitter {
 }
 
 function setup(writePort = true) {
-  const outDir = mkdtempSync(join(tmpdir(), 'chrome-test-'));
+  const base = join(homedir(), '.scratch');
+  mkdirSync(base, { recursive: true });
+  const outDir = mkdtempSync(join(base, 'chrome-test-'));
   const child = new FakeChild();
   const calls: { cmd: string; args: string[] }[] = [];
   const spawnFn = ((cmd: string, args: string[]) => {
@@ -151,6 +153,45 @@ test('a child killed by a signal rejects well before the timeout', async () => {
       /SIGSEGV/,
     );
     assert.ok(Date.now() - t0 < 3000);
+  } finally {
+    rmSync(outDir, { recursive: true, force: true });
+  }
+});
+
+test('a kill() error event with a pid does not cancel the SIGKILL fallback', async () => {
+  const { outDir, child, spawnFn } = setup();
+  const killed: string[] = [];
+  child.kill = (sig: string): boolean => {
+    killed.push(sig);
+    if (sig === 'SIGTERM') {
+      child.emit('error', new Error('kill failed'));
+      return false;
+    }
+    child.exitCode = null;
+    Object.assign(child, { signalCode: 'SIGKILL' });
+    child.emit('exit', null, 'SIGKILL');
+    return true;
+  };
+  const realSetTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = ((fn: () => void, ms?: number) =>
+    realSetTimeout(fn, ms === 5000 ? 20 : ms)) as typeof setTimeout;
+  try {
+    const h = await launchChrome({ chromePath: 'x', outDir, spawnFn });
+    await h.close();
+    assert.deepEqual(killed, ['SIGTERM', 'SIGKILL']);
+  } finally {
+    globalThis.setTimeout = realSetTimeout;
+    rmSync(outDir, { recursive: true, force: true });
+  }
+});
+
+test('cleanup does not signal a child already ended by a signal', async () => {
+  const { outDir, child, spawnFn } = setup();
+  try {
+    const h = await launchChrome({ chromePath: 'x', outDir, spawnFn });
+    Object.assign(child, { signalCode: 'SIGSEGV' });
+    h.cleanup();
+    assert.deepEqual(child.signals, []);
   } finally {
     rmSync(outDir, { recursive: true, force: true });
   }

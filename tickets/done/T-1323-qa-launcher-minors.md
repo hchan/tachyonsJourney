@@ -3,7 +3,7 @@ id: T-1323
 title: Chrome launcher and run.ts readiness minors from the T-1316 review
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

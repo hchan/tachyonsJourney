@@ -1014,3 +1014,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Smoke suite in its own file with a tested classifier (T-1318)
 - Builder gate must not rewrite the main checkout node_modules links (T-1321)
 - The QA playthrough runner now exits 130/143 on Ctrl-C/SIGTERM and always stops its vite preview server. (T-1322)
+- The QA runner now stops waiting when vite exits early and the Chrome launcher keeps its SIGKILL fallback after a failed kill. (T-1323)
