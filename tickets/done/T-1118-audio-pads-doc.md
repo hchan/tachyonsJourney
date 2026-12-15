@@ -3,7 +3,7 @@ id: T-1118
 title: Docs: chapter pads, pad router and cue events in AUDIO.md
 kind: task
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
