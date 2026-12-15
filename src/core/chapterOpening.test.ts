@@ -25,4 +25,9 @@ describe('chapterOpening', () => {
     expect(chapterOpening(lone, [lone], events).calendar).toBeNull();
     expect(chapterOpening(lone, [lone], events).number).toBe(1);
   });
+
+  it('gives number 0 for a chapter id not in the list', () => {
+    const stray = { ...CHAPTERS[0]!, id: 'not-listed' } as unknown as Chapter;
+    expect(chapterOpening(stray, CHAPTERS).number).toBe(0);
+  });
 });

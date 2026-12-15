@@ -29,6 +29,23 @@ describe('feedback store', () => {
     ]);
   });
 
+  it('drops out-of-range ratings on load and keeps good entries', () => {
+    const s = memStore();
+    s.setItem(
+      FEEDBACK_KEY,
+      JSON.stringify([
+        { kind: 'rating', chapterId: 'a', value: 7 },
+        { kind: 'rating', chapterId: 'a', value: 0 },
+        { kind: 'rating', chapterId: 'a', value: 2 },
+        { kind: 'confusing', chapterId: 'a', value: 7 },
+      ]),
+    );
+    expect(loadFeedback(s)).toEqual([
+      { kind: 'rating', chapterId: 'a', value: 2 },
+      { kind: 'confusing', chapterId: 'a', value: 7 },
+    ]);
+  });
+
   it('caps the size, dropping the oldest', () => {
     const s = memStore();
     for (let i = 0; i < MAX_FEEDBACK_ENTRIES + 20; i++) recordConfusing(s, 'c', i);
