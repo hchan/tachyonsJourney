@@ -817,3 +817,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Docs: pure mini-game helpers in MINIGAMES.md (T-1119)
 - Docs: UI helper reference (T-1120)
 - Docs: three.js test and look helpers in THREE-BRIDGE.md (T-1121)
+- Docs tidy: UI-HELPERS moved to the Engineering index table, tables reformatted, Look helpers folded into THREE-BRIDGE tests section. (T-1122)

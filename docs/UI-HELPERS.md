@@ -4,13 +4,13 @@ Covers the small helpers in `src/game/ui/` that panels and scenes share: `focusC
 
 ## At a glance
 
-| File             | Purpose                                              | Exports                                                                                                    |
-| ---------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `focusCycle.ts`  | Tab trap: which element gets focus next              | `nextFocusIndex`                                                                                           |
-| `FatalMessage.ts`| Calm DOM message for a boot failure or crash         | `showFatalMessage`, `FatalOptions`, `FatalHandle`                                                          |
-| `speakers.ts`    | Speaker id to display name                           | `speakerName`                                                                                              |
-| `stageFrame.ts`  | DOM frame that tracks the Phaser canvas box          | `createStageFrame`, `STAGE_FRAME_CLASS`, `StageFrame`, `FrameElement`, `FrameCanvas`, `FrameDoc`, `Emitter`, `WindowLike` |
-| `creditsSource.ts`| Licence rows for the credits panel                  | `creditsRows`                                                                                              |
+| File               | Purpose                                      | Exports                                                                                                                   |
+| ------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `focusCycle.ts`    | Tab trap: which element gets focus next      | `nextFocusIndex`                                                                                                          |
+| `FatalMessage.ts`  | Calm DOM message for a boot failure or crash | `showFatalMessage`, `FatalOptions`, `FatalHandle`                                                                         |
+| `speakers.ts`      | Speaker id to display name                   | `speakerName`                                                                                                             |
+| `stageFrame.ts`    | DOM frame that tracks the Phaser canvas box  | `createStageFrame`, `STAGE_FRAME_CLASS`, `StageFrame`, `FrameElement`, `FrameCanvas`, `FrameDoc`, `Emitter`, `WindowLike` |
+| `creditsSource.ts` | Licence rows for the credits panel           | `creditsRows`                                                                                                             |
 
 ## focusCycle.ts
 

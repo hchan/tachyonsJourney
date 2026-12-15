@@ -3,7 +3,7 @@ id: T-1122
 title: Docs: tidy the T-1118 to T-1121 nits
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
