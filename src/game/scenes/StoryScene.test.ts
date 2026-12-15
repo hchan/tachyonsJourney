@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Chapter, StepRef } from '../../story/types';
 
 vi.mock('phaser', () => ({
@@ -62,7 +62,23 @@ vi.mock('../../core/chapterOpening', () => ({
 }));
 
 const mountStoryStage = vi.fn<(req: unknown) => Promise<unknown>>(async () => undefined);
-vi.mock('./storyStage', () => ({ mountStoryStage: (req: unknown) => mountStoryStage(req) }));
+const fade = vi.hoisted(() => ({
+  override: undefined as undefined | { durationMs: number; twinkle: boolean },
+}));
+vi.mock('./storyStage', async (orig) => {
+  const actual = await orig<typeof import('./storyStage')>();
+  return {
+    ...actual,
+    mountStoryStage: (req: unknown) => mountStoryStage(req),
+    starFallbackFade: (r: boolean) => fade.override ?? actual.starFallbackFade(r),
+  };
+});
+
+const hostState = vi.hoisted(() => ({ host: undefined as unknown }));
+vi.mock('../../three/ThreeHost', async (orig) => ({
+  ...(await orig<typeof import('../../three/ThreeHost')>()),
+  peekThreeHost: () => hostState.host ?? null,
+}));
 
 const { StoryScene } = await import('./StoryScene');
 const { linesForStep, starField } = await import('./storyBeat');
@@ -93,14 +109,60 @@ function makeScene() {
   const scene = new StoryScene() as unknown as Record<string, unknown> & {
     create(d: unknown): void;
   };
-  const circle = { destroy: vi.fn() };
+  const circle = {
+    destroy: vi.fn(),
+    setAlpha: vi.fn(),
+    setPosition: vi.fn(),
+    active: true,
+  };
   const killAll = vi.fn();
   const tweenAdd = vi.fn();
   let shutdown: (() => void) | undefined;
   scene['game'] = { canvas: { parentElement: {} } };
   scene['cameras'] = { main: { setBackgroundColor: vi.fn() } };
-  scene['scale'] = { width: 800, height: 600 };
-  scene['add'] = { circle: () => circle };
+  const scaleListeners: { f: (...a: unknown[]) => void; c: unknown }[] = [];
+  const scale = {
+    width: 800,
+    height: 600,
+    on: (_e: string, f: (...a: unknown[]) => void, c: unknown) => scaleListeners.push({ f, c }),
+    off: (_e: string, f: (...a: unknown[]) => void, c: unknown) => {
+      const i = scaleListeners.findIndex((l) => l.f === f && l.c === c);
+      if (i >= 0) scaleListeners.splice(i, 1);
+    },
+  };
+  scene['scale'] = scale;
+  const veils: Array<{
+    destroy: ReturnType<typeof vi.fn>;
+    setSize: ReturnType<typeof vi.fn>;
+    setPosition: ReturnType<typeof vi.fn>;
+  }> = [];
+  const makeVeil = () => {
+    const v = {
+      destroy: vi.fn(),
+      setSize: vi.fn(() => v),
+      setPosition: vi.fn(() => v),
+      setAlpha: () => v,
+      setDepth: () => v,
+    };
+    veils.push(v);
+    return v;
+  };
+  scene['add'] = { circle: () => circle, rectangle: makeVeil };
+  const timers: { ms: number; fn: () => void; removed: boolean; remove(): void }[] = [];
+  scene['time'] = {
+    delayedCall: (ms: number, fn: () => void) => {
+      const t = {
+        ms,
+        fn,
+        removed: false,
+        remove() {
+          t.removed = true;
+        },
+      };
+      timers.push(t);
+      return t;
+    },
+  };
   const killTweensOf = vi.fn();
   scene['tweens'] = { add: tweenAdd, killAll, killTweensOf };
   const listeners: { f: (...a: unknown[]) => void; c: unknown }[] = [];
@@ -132,7 +194,35 @@ function makeScene() {
     killTweensOf,
     tweenAdd,
     shutdown: () => shutdown?.(),
+    veils,
+    scale,
+    scaleListeners,
+    resize: (w: number, h: number) => {
+      scale.width = w;
+      scale.height = h;
+      scaleListeners.slice().forEach((l) => l.f.call(l.c, { width: w, height: h }));
+    },
+    pendingTimers: () => timers.filter((t) => !t.removed),
+    advance: (ms: number) => {
+      for (const t of timers.filter((x) => !x.removed && x.ms <= ms)) {
+        t.removed = true;
+        t.fn();
+      }
+    },
   };
+}
+
+class FakeHost {
+  isContextLost = false;
+  readonly contextListeners = new Set<(lost: boolean) => void>();
+  onContextChange(fn: (lost: boolean) => void): () => void {
+    this.contextListeners.add(fn);
+    return () => void this.contextListeners.delete(fn);
+  }
+  lose(): void {
+    this.isContextLost = true;
+    for (const fn of [...this.contextListeners]) fn(true);
+  }
 }
 
 describe('StoryScene', () => {
@@ -497,5 +587,113 @@ describe('mountStoryStage', () => {
       expect(stages[0]!.isDisposed).toBe(true);
       vi.unstubAllGlobals();
     });
+  });
+});
+
+describe('StoryScene star fallback on context loss', () => {
+  const step: StepRef = { kind: 'story', beatId: 'b' };
+  type Cfg = { duration: number; repeat?: number; onComplete?: () => void };
+  const tick = async (): Promise<void> => {
+    await Promise.resolve();
+    await Promise.resolve();
+  };
+
+  async function start(reduced: boolean) {
+    const host = new FakeHost();
+    hostState.host = host;
+    const s = makeScene();
+    (s.scene['registry'] as { get: () => boolean }).get = () => reduced;
+    mountStoryStage.mockResolvedValueOnce({ reducedMotion: reduced });
+    s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
+    await tick();
+    return { s, host };
+  }
+  const cfgs = (s: ReturnType<typeof makeScene>): Cfg[] =>
+    s.tweenAdd.mock.calls.map((c) => c[0] as Cfg);
+
+  afterEach(() => {
+    hostState.host = undefined;
+    fade.override = undefined;
+  });
+
+  it('fades in over 800 ms, then twinkles', async () => {
+    const { s, host } = await start(false);
+    host.lose();
+    s.advance(2000);
+    const fades = cfgs(s);
+    expect(fades.length).toBeGreaterThan(1);
+    expect(fades.every((c) => c.duration === 800)).toBe(true);
+    for (const c of fades) c.onComplete?.();
+    expect(cfgs(s).some((c) => c.repeat === -1)).toBe(true);
+    s.shutdown();
+  });
+
+  it('fades in over 300 ms with reduced motion and never twinkles', async () => {
+    const { s, host } = await start(true);
+    host.lose();
+    s.advance(2000);
+    const n = cfgs(s).length;
+    expect(cfgs(s).every((c) => c.duration === 300)).toBe(true);
+    for (const c of cfgs(s)) c.onComplete?.();
+    expect(cfgs(s)).toHaveLength(n);
+    s.shutdown();
+  });
+
+  it('takes the twinkle decision from starFallbackFade', async () => {
+    fade.override = { durationMs: 123, twinkle: false };
+    const { s, host } = await start(false);
+    host.lose();
+    s.advance(2000);
+    expect(cfgs(s).every((c) => c.duration === 123)).toBe(true);
+    for (const c of cfgs(s)) c.onComplete?.();
+    expect(cfgs(s).some((c) => c.repeat === -1)).toBe(false);
+    s.shutdown();
+  });
+
+  it('shutdown leaves no host listener and no pending timer', async () => {
+    const { s, host } = await start(false);
+    host.lose();
+    expect(host.contextListeners.size).toBe(1);
+    expect(s.pendingTimers()).toHaveLength(1);
+    s.shutdown();
+    expect(host.contextListeners.size).toBe(0);
+    expect(s.pendingTimers()).toHaveLength(0);
+  });
+
+  it('restarting twice leaves no host listener', async () => {
+    const host = new FakeHost();
+    hostState.host = host;
+    const s = makeScene();
+    for (let i = 0; i < 3; i++) {
+      mountStoryStage.mockResolvedValueOnce({ reducedMotion: false });
+      s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
+      await tick();
+      expect(host.contextListeners.size).toBe(1);
+      s.shutdown();
+      expect(host.contextListeners.size).toBe(0);
+    }
+  });
+
+  it('destroys the old veil before making a new one', async () => {
+    const { s, host } = await start(false);
+    host.lose();
+    s.advance(2000);
+    (s.scene as unknown as { fadeInStarFallback(): void }).fadeInStarFallback();
+    expect(s.veils).toHaveLength(2);
+    expect(s.veils[0]!.destroy).toHaveBeenCalledOnce();
+    s.shutdown();
+  });
+
+  it('veil and stars follow a resize, and the listener goes on shutdown', async () => {
+    const { s, host } = await start(false);
+    host.lose();
+    s.advance(2000);
+    expect(s.scaleListeners).toHaveLength(1);
+    s.resize(1000, 500);
+    expect(s.veils[0]!.setSize).toHaveBeenCalledWith(1000, 500);
+    expect(s.veils[0]!.setPosition).toHaveBeenCalledWith(500, 250);
+    expect(s.circle.setPosition).toHaveBeenCalled();
+    s.shutdown();
+    expect(s.scaleListeners).toHaveLength(0);
   });
 });

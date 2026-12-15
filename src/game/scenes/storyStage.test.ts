@@ -38,7 +38,9 @@ vi.mock('../../three/stages/ChapterStage', () => ({
   },
 }));
 
-const { mountStoryStage } = await import('./storyStage');
+const { mountStoryStage, watchContextLoss, starFallbackFade, CONTEXT_LOSS_FALLBACK_MS } =
+  await import('./storyStage');
+import type { ThreeHost } from '../../three/ThreeHost';
 
 const art: ChapterArt = {
   backdrop: 'nebula',
@@ -171,5 +173,102 @@ describe('mountStoryStage', () => {
       expect(events.listenerCount()).toBe(0);
     }
     expect(built()).toHaveLength(2);
+  });
+});
+
+/** A context source with the part of ThreeHost that watchContextLoss reads. */
+function contextHost() {
+  const listeners = new Set<(lost: boolean) => void>();
+  const host = {
+    isContextLost: false,
+    onContextChange: (fn: (lost: boolean) => void) => {
+      listeners.add(fn);
+      return () => void listeners.delete(fn);
+    },
+  };
+  const set = (lost: boolean): void => {
+    host.isContextLost = lost;
+    for (const fn of [...listeners]) fn(lost);
+  };
+  return { host: host as unknown as ThreeHost, lose: () => set(true), restore: () => set(false) };
+}
+
+function fakeTimers() {
+  const timers = new Map<number, { fn: () => void; ms: number }>();
+  let next = 1;
+  return {
+    timers,
+    setTimer: (fn: () => void, ms: number) => {
+      timers.set(next, { fn, ms });
+      return next++;
+    },
+    clearTimer: (h: unknown) => timers.delete(h as number),
+    runAll: () => {
+      for (const [id, t] of [...timers]) {
+        timers.delete(id);
+        t.fn();
+      }
+    },
+  };
+}
+
+describe('watchContextLoss', () => {
+  it('fires the fallback after the timeout and stays (no flip-flop)', () => {
+    const { host, lose, restore } = contextHost();
+    const t = fakeTimers();
+    let fallbacks = 0;
+    watchContextLoss(host, { onFallback: () => fallbacks++, ...t });
+    lose();
+    expect([...t.timers.values()][0]?.ms).toBe(CONTEXT_LOSS_FALLBACK_MS);
+    t.runAll();
+    restore();
+    lose();
+    expect(t.timers.size).toBe(0);
+    expect(fallbacks).toBe(1);
+  });
+
+  it('a restore before the timeout cancels the fallback', () => {
+    const { host, lose, restore } = contextHost();
+    const t = fakeTimers();
+    let fallbacks = 0;
+    watchContextLoss(host, { onFallback: () => fallbacks++, ...t });
+    lose();
+    restore();
+    expect(t.timers.size).toBe(0);
+    expect(fallbacks).toBe(0);
+  });
+
+  it('starts the timer at once when the context is already lost', () => {
+    const c = contextHost();
+    c.lose();
+    const t = fakeTimers();
+    watchContextLoss(c.host, { onFallback: () => undefined, ...t });
+    expect(t.timers.size).toBe(1);
+  });
+
+  it('unsubscribe (scene shutdown) removes the listener and the pending timer', () => {
+    const { host, lose, restore } = contextHost();
+    const t = fakeTimers();
+    let fallbacks = 0;
+    const off = watchContextLoss(host, { onFallback: () => fallbacks++, ...t });
+    lose();
+    off();
+    expect(t.timers.size).toBe(0);
+    restore();
+    lose();
+    expect(t.timers.size).toBe(0);
+    expect(fallbacks).toBe(0);
+  });
+});
+
+describe('starFallbackFade', () => {
+  it('always fades (never a zero-length cut); reduced motion is shorter with no twinkle', () => {
+    const normal = starFallbackFade(false);
+    const reduced = starFallbackFade(true);
+    expect(normal.durationMs).toBeGreaterThan(0);
+    expect(reduced.durationMs).toBeGreaterThan(0);
+    expect(reduced.durationMs).toBeLessThan(normal.durationMs);
+    expect(normal.twinkle).toBe(true);
+    expect(reduced.twinkle).toBe(false);
   });
 });
