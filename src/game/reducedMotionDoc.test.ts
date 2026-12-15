@@ -44,6 +44,12 @@ describe('docs/REDUCED-MOTION.md', () => {
     expect(doc).toContain(cls);
   });
 
+  it('says in the StoryScene row that the star twinkle stops', () => {
+    const row = doc.split('\n').find((l) => /^\| StoryScene /.test(l));
+    expect(row).toBeDefined();
+    expect(row).toMatch(/twinkle/i);
+  });
+
   it('has a table row for the scenes added by T-0785 to T-0787', () => {
     for (const cls of [
       'BigBangScene',
