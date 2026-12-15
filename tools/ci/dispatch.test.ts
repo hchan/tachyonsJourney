@@ -16,7 +16,13 @@ import {
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { dispatch, worktreeLinks } from './dispatch.ts';
+import {
+  type CopyDeps,
+  copyNodeModules,
+  dispatch,
+  dispatchOne,
+  worktreeLinks,
+} from './dispatch.ts';
 
 // Temp repo under ~/.scratch (never /tmp); the real repo's worktrees and branches are never touched.
 const scratch = join(homedir(), '.scratch');
@@ -234,6 +240,73 @@ describe('dispatch', () => {
   });
 });
 
+describe('copyNodeModules fallback', () => {
+  it('removes the partial clone, warns, and retries with plain cp -R (no nesting)', () => {
+    const main = mkdtempSync(join(scratch, 'cpfb-'));
+    try {
+      mkdirSync(join(main, 'node_modules'));
+      writeFileSync(join(main, 'node_modules', 'f'), 'x');
+      const wt = join(main, 'wt');
+      mkdirSync(wt);
+      const calls: string[][] = [];
+      const warns: string[] = [];
+      const deps: CopyDeps = {
+        platform: 'darwin',
+        warn: (m) => warns.push(m),
+        cp: (args) => {
+          calls.push(args);
+          const dest = args[args.length - 1] as string;
+          if (calls.length === 1) {
+            mkdirSync(dest);
+            writeFileSync(join(dest, 'partial'), 'p');
+            return { status: 1, stderr: 'clone boom' };
+          }
+          assert.equal(existsSync(dest), false, 'partial dir must be gone before the retry');
+          mkdirSync(dest);
+          return { status: 0, stderr: '' };
+        },
+      };
+      copyNodeModules(main, wt, deps);
+      assert.equal(calls[0]?.[0], '-cR');
+      assert.equal(calls[1]?.[0], '-R');
+      assert.equal(warns.length, 1);
+      assert.match(warns[0] ?? '', /clone boom/);
+      assert.equal(existsSync(join(wt, 'node_modules', 'node_modules')), false);
+    } finally {
+      rmSync(main, { recursive: true, force: true });
+    }
+  });
+
+  it('uses --reflink=auto on Linux', () => {
+    const main = mkdtempSync(join(scratch, 'cplx-'));
+    try {
+      mkdirSync(join(main, 'node_modules'));
+      const calls: string[][] = [];
+      copyNodeModules(main, join(main, 'wt'), {
+        platform: 'linux',
+        warn: () => {},
+        cp: (a) => (calls.push(a), { status: 0, stderr: '' }),
+      });
+      assert.deepEqual(calls[0]?.slice(0, 2), ['-R', '--reflink=auto']);
+    } finally {
+      rmSync(main, { recursive: true, force: true });
+    }
+  });
+
+  it('a clone failure carries the first stderr and removes the worktree and branch', () => {
+    const before = branches();
+    const deps: CopyDeps = {
+      platform: 'darwin',
+      warn: () => {},
+      cp: (args) => ({ status: 1, stderr: args[0] === '-cR' ? 'first-err' : 'second-err' }),
+    };
+    assert.throws(() => dispatchOne(repo, draft('T-0190'), false, deps), /first-err/);
+    assert.equal(existsSync(join(repo, '.claude/worktrees/t0190')), false);
+    assert.deepEqual(branches(), before);
+    assert.ok(!git(repo, 'worktree', 'list').includes('t0190'));
+  });
+});
+
 describe('worktreeLinks', () => {
   it('lists node_modules links, top level and scoped, that point into a worktree', () => {
     const nm = mkdtempSync(join(homedir(), '.scratch', 'nmlinks-'));
@@ -243,12 +316,35 @@ describe('worktreeLinks', () => {
       symlinkSync('.pnpm/ok', join(nm, 'good'));
       symlinkSync(join(wt, '.pnpm', 'phaser'), join(nm, 'phaser'));
       symlinkSync(join(wt, '.pnpm', 'x'), join(nm, '@scope', 'pkg'));
-      assert.deepEqual(worktreeLinks(nm).sort(), ['@scope/pkg', 'phaser']);
+      assert.deepEqual(worktreeLinks(nm, nm).sort(), ['@scope/pkg', 'phaser']);
       rmSync(join(nm, 'phaser'));
       rmSync(join(nm, '@scope', 'pkg'));
-      assert.deepEqual(worktreeLinks(nm), []);
+      assert.deepEqual(worktreeLinks(nm, nm), []);
     } finally {
       rmSync(nm, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('worktreeLinks real paths', () => {
+  it('scans .pnpm/node_modules and compares resolved paths, not substrings', () => {
+    const main = realpathSync(mkdtempSync(join(scratch, 'nmreal-')));
+    try {
+      const nm = join(main, 'node_modules');
+      const inner = join(nm, '.pnpm', 'node_modules');
+      mkdirSync(join(inner, '@s'), { recursive: true });
+      mkdirSync(join(main, '.claude', 'worktrees', 't1', 'node_modules'), { recursive: true });
+      const bad = join(main, '.claude', 'worktrees', 't1', 'node_modules');
+      symlinkSync(bad, join(inner, 'a'));
+      symlinkSync(bad, join(inner, '@s', 'b'));
+      // looks like a worktree by substring only: not under <main>/.claude/worktrees
+      symlinkSync('../../elsewhere/.claude/worktrees/x', join(inner, 'c'));
+      assert.deepEqual(worktreeLinks(nm, main).sort(), [
+        '.pnpm/node_modules/@s/b',
+        '.pnpm/node_modules/a',
+      ]);
+    } finally {
+      rmSync(main, { recursive: true, force: true });
     }
   });
 });

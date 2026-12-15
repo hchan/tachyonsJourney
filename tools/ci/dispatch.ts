@@ -19,9 +19,10 @@ import {
   readFileSync,
   readlinkSync,
   realpathSync,
+  rmSync,
   statSync,
 } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 
 const PC_SECRETS = join(import.meta.dirname, 'pc-secrets.ts');
 
@@ -37,36 +38,93 @@ function git(cwd: string, ...args: string[]): { status: number; out: string; err
   return { status: r.status ?? 1, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() };
 }
 
+export interface CopyDeps {
+  /** Runs `cp <args>`; injectable so tests cover clone failure. */
+  cp: (args: string[]) => { status: number | null; stderr: string };
+  platform: NodeJS.Platform;
+  warn: (msg: string) => void;
+}
+const defaultDeps: CopyDeps = {
+  cp: (args) => {
+    const r = spawnSync('cp', args, { encoding: 'utf8' });
+    return { status: r.status, stderr: r.stderr ?? '' };
+  },
+  platform: process.platform,
+  warn: (msg) => console.warn(msg),
+};
+
 /**
- * Give the worktree its own node_modules: a copy-on-write clone (cp -c on APFS, plain cp -R elsewhere), never a
- * symlink to main. A pnpm run inside a worktree (even `pnpm exec`) re-links node_modules; through a symlink that
+ * Give the worktree its own node_modules: a copy-on-write clone (cp -c on APFS, cp --reflink=auto on Linux), never
+ * a symlink to main. A pnpm run inside a worktree (even `pnpm exec`) re-links node_modules; through a symlink that
  * rewrote main's links to point into the worktree (T-1321) and ci:prune of it would break main.
+ * If the clone fails partway, the partial copy is removed (else the retry nests node_modules/node_modules), a
+ * warning is printed and the slow plain cp -R runs; a final error carries the first stderr.
  */
-function copyNodeModules(main: string, wt: string): void {
+export function copyNodeModules(main: string, wt: string, deps: CopyDeps = defaultDeps): void {
   const src = join(main, 'node_modules');
   if (!existsSync(src)) return;
-  const args = process.platform === 'darwin' ? ['-cR'] : ['-R'];
-  let r = spawnSync('cp', [...args, src, join(wt, 'node_modules')], { encoding: 'utf8' });
-  if (r.status !== 0 && args[0] === '-cR') {
-    r = spawnSync('cp', ['-R', src, join(wt, 'node_modules')], { encoding: 'utf8' });
+  const dest = join(wt, 'node_modules');
+  const fast =
+    deps.platform === 'darwin'
+      ? ['-cR']
+      : deps.platform === 'linux'
+        ? ['-R', '--reflink=auto']
+        : [];
+  if (fast.length > 0) {
+    const first = deps.cp([...fast, src, dest]);
+    if (first.status === 0) return;
+    rmSync(dest, { recursive: true, force: true });
+    deps.warn(
+      `ci:dispatch: fast node_modules clone failed (${first.stderr.trim()}); falling back to a slow full copy`,
+    );
+    const slow = deps.cp(['-R', src, dest]);
+    if (slow.status !== 0) {
+      rmSync(dest, { recursive: true, force: true });
+      throw new DispatchError(
+        `node_modules copy failed: first error: ${first.stderr.trim()}; retry error: ${slow.stderr.trim()}`,
+      );
+    }
+    return;
   }
-  if (r.status !== 0) throw new DispatchError(`node_modules copy failed: ${r.stderr}`);
+  const r = deps.cp(['-R', src, dest]);
+  if (r.status !== 0) throw new DispatchError(`node_modules copy failed: ${r.stderr.trim()}`);
 }
 
-/** Links directly in `nm` (and one level in @scopes) whose target points into .claude/worktrees: main must have none. */
-export function worktreeLinks(nm: string): string[] {
+/**
+ * Links in `nm`, in @scope folders, in `.pnpm/node_modules` and its @scope folders, whose resolved real path is under
+ * <main>/.claude/worktrees: main must have none. `main` defaults to the parent of `nm`.
+ */
+export function worktreeLinks(nm: string, main: string = dirname(nm)): string[] {
   const bad: string[] = [];
-  const scan = (dir: string, prefix: string): void => {
+  const real = (p: string): string => {
+    try {
+      return realpathSync(p);
+    } catch {
+      return resolve(p);
+    }
+  };
+  const wtRoot = join(real(main), '.claude', 'worktrees') + sep;
+  const scan = (dir: string, prefix: string, scoped: boolean): void => {
+    if (!existsSync(dir)) return;
     for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, e.name);
       if (e.isSymbolicLink()) {
-        if (readlinkSync(join(dir, e.name)).includes('.claude/worktrees/'))
-          bad.push(prefix + e.name);
-      } else if (e.isDirectory() && e.name.startsWith('@') && prefix === '') {
-        scan(join(dir, e.name), `${e.name}/`);
+        const target = resolve(dir, readlinkSync(full));
+        // realpath of the target, or of its nearest existing parent when the target is gone
+        let probe = target;
+        let tail = '';
+        while (!existsSync(probe) && dirname(probe) !== probe) {
+          tail = join(basename(probe), tail);
+          probe = dirname(probe);
+        }
+        if ((join(real(probe), tail) + sep).startsWith(wtRoot)) bad.push(prefix + e.name);
+      } else if (e.isDirectory() && e.name.startsWith('@') && !scoped) {
+        scan(full, `${prefix}${e.name}/`, true);
       }
     }
   };
-  scan(nm, '');
+  scan(nm, '', false);
+  scan(join(nm, '.pnpm', 'node_modules'), '.pnpm/node_modules/', false);
   return bad;
 }
 
@@ -112,7 +170,12 @@ export function checkMain(cwd: string): void {
   if (git(cwd, 'status', '--porcelain').out !== '') throw new DispatchError('master is not clean');
 }
 
-export function dispatchOne(main: string, file: string, reuseId = false): string {
+export function dispatchOne(
+  main: string,
+  file: string,
+  reuseId = false,
+  deps: CopyDeps = defaultDeps,
+): string {
   const id = ticketId(file);
   const tracked = isTrackedTicket(main, file);
   if (tracked) {
@@ -161,7 +224,7 @@ export function dispatchOne(main: string, file: string, reuseId = false): string
   try {
     const add = git(main, 'worktree', 'add', '-q', wt, '-b', branch, 'master');
     if (add.status !== 0) throw new DispatchError(`${id}: git worktree add failed: ${add.err}`);
-    copyNodeModules(main, wt);
+    copyNodeModules(main, wt, deps);
     if (!tracked) {
       mkdirSync(join(wt, 'tickets'), { recursive: true });
       copyFileSync(file, join(wt, 'tickets', basename(file)));
@@ -179,9 +242,14 @@ export function dispatchOne(main: string, file: string, reuseId = false): string
       if (c.status !== 0) throw new DispatchError(`${id}: git commit failed: ${c.err}`);
     }
   } catch (e) {
-    git(main, 'worktree', 'remove', '--force', wt);
-    git(main, 'worktree', 'prune');
-    git(main, 'branch', '-D', branch);
+    const cleanup = [
+      git(main, 'worktree', 'remove', '--force', wt),
+      git(main, 'worktree', 'prune'),
+      git(main, 'branch', '-D', branch),
+    ];
+    for (const c of cleanup) {
+      if (c.status !== 0) console.error(`ci:dispatch: ${id}: cleanup failed: ${c.err}`);
+    }
     throw e;
   }
   return `${id} ready in ${rel}`;
