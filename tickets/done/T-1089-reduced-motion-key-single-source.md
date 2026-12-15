@@ -4,7 +4,7 @@ title: Single source for the reducedMotion registry key, drop dead stubs
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

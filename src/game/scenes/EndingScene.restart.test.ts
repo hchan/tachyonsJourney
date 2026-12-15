@@ -124,7 +124,6 @@ describe('EndingScene restart without shutdown', () => {
 describe('EndingScene restart unmounts the first backdrop stage', () => {
   it('disposes the first stage on restart, before the second mount resolves', async () => {
     vi.stubGlobal('document', { createElement: () => new FakeEl() });
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
     const THREE = await import('three');
     const mounted: Array<{ dispose(): void }> = [];
     const disposed = new Set<unknown>();
@@ -164,7 +163,6 @@ describe('EndingScene restart unmounts the first backdrop stage', () => {
 
   it('disposes the second stage on shutdown', async () => {
     vi.stubGlobal('document', { createElement: () => new FakeEl() });
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
     const THREE = await import('three');
     const mounted: Array<{ dispose(): void }> = [];
     const disposed: unknown[] = [];

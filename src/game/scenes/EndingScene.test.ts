@@ -286,7 +286,6 @@ describe('EndingScene teardown when unmount throws', () => {
     host.on = true;
     host.mounted.length = 0;
     host.throwOnUnmount = true;
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
     const err = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const body = new FakeEl('ui-root');
     uiRoot.el = body;
@@ -330,7 +329,6 @@ describe('EndingScene live reduced motion', () => {
     const body = new FakeEl('ui-root');
     uiRoot.el = body;
     vi.stubGlobal('document', { createElement: fakeDoc.createElement, body: new FakeEl('body') });
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
     const scene = new EndingScene() as unknown as {
       create(d?: unknown): void;
       game: unknown;

@@ -786,3 +786,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The docs index now says the remote gate runner exists and only the git-dependent tests are still planned. (T-1086)
 - The PLAYTEST and PLAY-BOT doc tests now check every run.ts flag and the VITE_E2E suite list, and PLAYTEST.md documents --debug. (T-1087)
 - The process-docs guard test now fails with a clear message when a doc is reworded and checks flags and ticket statuses more strictly. (T-1088)
+- The reduced-motion registry key now has one shared definition for the title and Big Bang scenes. (T-1089)

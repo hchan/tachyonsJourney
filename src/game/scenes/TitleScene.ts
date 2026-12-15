@@ -18,12 +18,16 @@ import { watchOsReducedMotion } from '../ui/applySettings';
 import type { SettingsPanelOptions } from '../ui/SettingsPanel';
 import { findUiRoot } from '../ui/uiRoot';
 import { SceneKey } from './keys';
-import { osPrefersReducedMotion, readReducedMotion } from '../reducedMotionRead';
+import {
+  REDUCED_MOTION_REGISTRY_KEY,
+  osPrefersReducedMotion,
+  readReducedMotion,
+} from '../reducedMotionRead';
 
 /** Registry key where the main session stores the Director (wiring is not done here). */
 export const DIRECTOR_REGISTRY_KEY = 'director';
 /** Optional registry boolean; falls back to the OS `prefers-reduced-motion` setting. */
-export const REDUCED_MOTION_REGISTRY_KEY = 'reducedMotion';
+export { REDUCED_MOTION_REGISTRY_KEY };
 const REDUCED_MOTION_CHANGE_EVENT = `changedata-${REDUCED_MOTION_REGISTRY_KEY}`;
 
 export const TITLE_TEXT = "Tachyon's Journey";
