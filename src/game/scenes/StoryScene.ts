@@ -7,7 +7,8 @@ import { displayNumber } from '../../story/chapters';
 import { SceneKey } from './keys';
 import type { ChapterStage } from '../../three/stages/ChapterStage';
 import { linesForStep, starField } from './storyBeat';
-import { mountStoryStage } from './storyStage';
+import { mountStoryStage, starFallbackFade, watchContextLoss } from './storyStage';
+import { peekThreeHost } from '../../three/ThreeHost';
 import { REDUCED_MOTION_REGISTRY_KEY } from '../reducedMotionRead';
 
 /** Optional registry booleans / numbers; reduced motion falls back to the OS setting. */
@@ -23,6 +24,8 @@ export class StoryScene extends Phaser.Scene {
   private stage?: ChapterStage;
   private generation = 0;
   private alive = false;
+  private unwatchContext?: () => void;
+  private veil?: Phaser.GameObjects.Rectangle;
 
   constructor() {
     super(SceneKey.Story);
@@ -32,6 +35,9 @@ export class StoryScene extends Phaser.Scene {
     // Scene instances are reused on restart: reset all state.
     this.done = false;
     this.stars = [];
+    this.veil = undefined;
+    this.unwatchContext?.();
+    this.unwatchContext = undefined;
     this.stage = undefined;
     this.alive = true;
     const gen = ++this.generation;
@@ -116,18 +122,62 @@ export class StoryScene extends Phaser.Scene {
     if (!isCurrent()) return;
     if (stage) {
       this.stage = stage;
+      this.watchContext();
       return;
     }
     this.cameras.main.setBackgroundColor(0x05060f);
     this.drawStars(this.readReducedMotion());
   }
 
-  private drawStars(reduced: boolean): void {
+  /** If the 3D context stays lost for 2 s, fade the star field in. It stays until the next beat. */
+  private watchContext(): void {
+    const host = peekThreeHost(this.game as never);
+    if (!host) return;
+    this.unwatchContext?.();
+    this.unwatchContext = watchContextLoss(host, {
+      onFallback: () => {
+        if (!this.alive || this.stars.length > 0) return;
+        this.fadeInStarFallback();
+      },
+      setTimer: (fn, ms) => this.time.delayedCall(ms, fn),
+      clearTimer: (h) => (h as Phaser.Time.TimerEvent).remove(false),
+    });
+  }
+
+  private fadeInStarFallback(): void {
+    const reduced = this.readReducedMotion();
+    const fade = starFallbackFade(reduced);
+    const { width, height } = this.scale;
+    this.veil = this.add.rectangle(width / 2, height / 2, width, height, 0x05060f, 1).setAlpha(0);
+    this.veil.setDepth(-1);
+    this.tweens.add({ targets: this.veil, alpha: 1, duration: fade.durationMs });
+    this.drawStars(reduced, fade.durationMs);
+  }
+
+  private drawStars(reduced: boolean, fadeInMs = 0): void {
     const { width, height } = this.scale;
     for (const s of starField(STAR_COUNT)) {
       const star = this.add.circle(s.x * width, s.y * height, s.r, 0xffffff, 0.8);
       this.stars.push(star);
-      if (!reduced) {
+      if (fadeInMs > 0) {
+        star.setAlpha(0);
+        this.tweens.add({
+          targets: star,
+          alpha: 0.8,
+          duration: fadeInMs,
+          onComplete: () => {
+            if (!reduced && star.active) {
+              this.tweens.add({
+                targets: star,
+                alpha: 0.25,
+                duration: 1500 + s.phase * 1500,
+                yoyo: true,
+                repeat: -1,
+              });
+            }
+          },
+        });
+      } else if (!reduced) {
         this.tweens.add({
           targets: star,
           alpha: 0.25,
@@ -170,6 +220,8 @@ export class StoryScene extends Phaser.Scene {
     this.alive = false;
     this.generation++;
     this.stage = undefined;
+    this.unwatchContext?.();
+    this.unwatchContext = undefined;
     this.registry.events.off(
       `changedata-${STORY_REDUCED_MOTION_KEY}`,
       this.onReducedMotionChanged,
@@ -182,5 +234,7 @@ export class StoryScene extends Phaser.Scene {
     this.tweens.killAll();
     for (const s of this.stars) s.destroy();
     this.stars = [];
+    this.veil?.destroy();
+    this.veil = undefined;
   }
 }

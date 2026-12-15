@@ -3,7 +3,7 @@ id: T-1352
 title: Star field fallback when WebGL context is lost and not restored
 kind: feature
 chapter: none
-status: ready
+status: done
 priority: normal
 size: M
 model: sonnet
