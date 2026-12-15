@@ -3,7 +3,7 @@ id: T-1114
 title: Test: save migrate edge cases
 kind: task
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
