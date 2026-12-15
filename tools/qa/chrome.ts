@@ -49,13 +49,16 @@ export async function launchChrome(opts: {
   let stderr = '';
   child.stderr.on('data', (d: Buffer) => (stderr += d.toString()));
   let done = false;
-  let spawnError: Error | null = null;
+  let spawnError = null as Error | null;
   child.on('error', (e: Error) => {
     spawnError = e;
   });
   const exited = new Promise<void>((res) => {
     child.once('exit', () => res());
-    child.once('error', () => res());
+    // A spawn failure leaves no pid; a failed kill() error must not cancel the SIGKILL fallback.
+    child.once('error', () => {
+      if (child.pid === undefined) res();
+    });
   });
   const removeProfile = (): void => {
     try {
@@ -69,7 +72,7 @@ export async function launchChrome(opts: {
     done = true;
     process.removeListener('exit', cleanup);
     try {
-      if (child.exitCode === null) child.kill('SIGTERM');
+      if (child.exitCode === null && !child.signalCode) child.kill('SIGTERM');
     } catch {
       /* already gone */
     }
@@ -110,7 +113,7 @@ export async function launchChrome(opts: {
   cleanup();
   if (spawnError)
     throw new Error(
-      `Could not start Chrome at "${opts.chromePath}": ${(spawnError as Error).message} (use --chrome or CHROME_PATH)`,
+      `Could not start Chrome at "${opts.chromePath}": ${spawnError.message} (use --chrome or CHROME_PATH)`,
     );
   if (died)
     throw new Error(
