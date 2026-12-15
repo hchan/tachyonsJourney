@@ -160,6 +160,35 @@ describe('StoryScene', () => {
     s.shutdown();
   });
 
+  it('a rejecting backdrop still plays the lines, draws the star fallback, and leaks no rejection', async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (e: unknown): void => void unhandled.push(e);
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      const s = makeScene();
+      const onDone = vi.fn();
+      mountStoryStage.mockRejectedValueOnce(new Error('webgl lost'));
+      const box0 = boxes.length;
+      s.scene.create({
+        chapter,
+        step: { kind: 'story', beatId: 'b' } as StepRef,
+        stepIndex: 0,
+        onDone,
+      });
+      const box = boxes[box0]!;
+      expect(box.shown).toBe(lines);
+      await new Promise((r) => setTimeout(r, 10));
+      expect(unhandled).toEqual([]);
+      expect(s.bg).toHaveBeenCalledWith(0x05060f);
+      box.opts.onDone();
+      box.opts.onDone();
+      expect(onDone).toHaveBeenCalledOnce();
+      s.shutdown();
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
+
   it('shows the beat, calls onDone once, tears down, and survives restarts', () => {
     const s = makeScene();
     const onDone = vi.fn();

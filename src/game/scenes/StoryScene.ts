@@ -100,13 +100,19 @@ export class StoryScene extends Phaser.Scene {
   /** 3D stage behind the beat; the opaque colour and Phaser stars are only the fallback. */
   private async mountBackdrop(data: StepSceneData, gen: number, reduced: boolean): Promise<void> {
     const isCurrent = (): boolean => this.alive && gen === this.generation;
-    const stage = await mountStoryStage({
-      game: this.game as never,
-      events: this.events as never,
-      art: data.chapter.art,
-      reducedMotion: reduced,
-      isCurrent,
-    });
+    let stage: Awaited<ReturnType<typeof mountStoryStage>>;
+    try {
+      stage = await mountStoryStage({
+        game: this.game as never,
+        events: this.events as never,
+        art: data.chapter.art,
+        reducedMotion: reduced,
+        isCurrent,
+      });
+    } catch {
+      // A failed 3D backdrop must never block the story: fall back to stars.
+      stage = undefined;
+    }
     if (!isCurrent()) return;
     if (stage) {
       this.stage = stage;
