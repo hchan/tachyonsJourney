@@ -3,7 +3,7 @@ id: T-1241
 title: REDUCED-MOTION.md StoryScene row mentions the star twinkle
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
