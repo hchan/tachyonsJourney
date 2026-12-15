@@ -118,3 +118,40 @@ test('close after the child already exited does not signal it', async () => {
     rmSync(outDir, { recursive: true, force: true });
   }
 });
+
+test('a spawn error (ENOENT) rejects with a clear message', async () => {
+  const { outDir, child } = setup(false);
+  const spawnFn = (() => {
+    setImmediate(() => child.emit('error', new Error('spawn /nope ENOENT')));
+    return child;
+  }) as unknown as typeof spawn;
+  try {
+    await assert.rejects(
+      launchChrome({ chromePath: '/nope', outDir, spawnFn, timeoutMs: 5000 }),
+      /Could not start Chrome at "\/nope".*ENOENT/,
+    );
+  } finally {
+    rmSync(outDir, { recursive: true, force: true });
+  }
+});
+
+test('a child killed by a signal rejects well before the timeout', async () => {
+  const { outDir, child } = setup(false);
+  const spawnFn = (() => {
+    setImmediate(() => {
+      Object.assign(child, { signalCode: 'SIGSEGV' });
+      child.emit('exit', null, 'SIGSEGV');
+    });
+    return child;
+  }) as unknown as typeof spawn;
+  const t0 = Date.now();
+  try {
+    await assert.rejects(
+      launchChrome({ chromePath: 'x', outDir, spawnFn, timeoutMs: 20_000 }),
+      /SIGSEGV/,
+    );
+    assert.ok(Date.now() - t0 < 3000);
+  } finally {
+    rmSync(outDir, { recursive: true, force: true });
+  }
+});

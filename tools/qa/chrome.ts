@@ -49,8 +49,13 @@ export async function launchChrome(opts: {
   let stderr = '';
   child.stderr.on('data', (d: Buffer) => (stderr += d.toString()));
   let done = false;
+  let spawnError: Error | null = null;
+  child.on('error', (e: Error) => {
+    spawnError = e;
+  });
   const exited = new Promise<void>((res) => {
     child.once('exit', () => res());
+    child.once('error', () => res());
   });
   const removeProfile = (): void => {
     try {
@@ -76,7 +81,7 @@ export async function launchChrome(opts: {
     removeProfile();
   };
   const close = async (): Promise<void> => {
-    if (child.exitCode === null) {
+    if (child.exitCode === null && !child.signalCode) {
       try {
         child.kill('SIGTERM');
       } catch {
@@ -93,13 +98,23 @@ export async function launchChrome(opts: {
   const portFile = join(profile, 'DevToolsActivePort');
   const deadline = Date.now() + (opts.timeoutMs ?? 30_000);
   while (Date.now() < deadline) {
-    if (child.exitCode !== null) break;
+    if (spawnError || child.exitCode !== null || child.signalCode) break;
     if (existsSync(portFile)) {
       const port = parseDevToolsActivePort(readFileSync(portFile, 'utf8'));
       if (port !== null) return { pid: child.pid ?? 0, port, profile, cleanup, close };
     }
     await new Promise((r) => setTimeout(r, 100));
   }
+  const died = child.exitCode !== null || child.signalCode;
+  const how = child.signalCode ?? `exit code ${child.exitCode}`;
   cleanup();
+  if (spawnError)
+    throw new Error(
+      `Could not start Chrome at "${opts.chromePath}": ${(spawnError as Error).message} (use --chrome or CHROME_PATH)`,
+    );
+  if (died)
+    throw new Error(
+      `Chrome exited before it wrote DevToolsActivePort (${how}): ${stderr.slice(-300)}`,
+    );
   throw new Error('Chrome did not write DevToolsActivePort');
 }
