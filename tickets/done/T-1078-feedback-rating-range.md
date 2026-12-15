@@ -4,7 +4,7 @@ title: feedback load: drop out-of-range ratings; pin chapterOpening unknown id
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
