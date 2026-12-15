@@ -1028,3 +1028,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - PLAYTEST.md now explains interrupting a QA run (exit 130/143, no report.json) and the helper and smoke details, with a guard test against run.ts. (T-1334)
 - TESTING.md now lists smoke.test.ts and describes the smoke suite's privacy.html timeout and exact-origin match. (T-1335)
 - QA runner stop paths (exit handler, finally, failed build) no longer throw over the real result, and a second vite error event cannot crash it. (T-1336)
+- Landing tests now prove last-green and frozen stay untouched on a link stop, skip the chmod test as root, and the ending scene test is prettier-formatted. (T-1337)

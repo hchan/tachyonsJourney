@@ -3,7 +3,7 @@ id: T-1337
 title: land test strength and root skip, ending test indent
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

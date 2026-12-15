@@ -11,12 +11,20 @@ interface PanelOpts {
   onChoose(o: unknown): void;
   reducedMotion?: boolean;
 }
-const panels: { q: { id: string; options: { outcome: unknown }[] }; opts: PanelOpts; destroy: ReturnType<typeof vi.fn> }[] = [];
+const panels: {
+  q: { id: string; options: { outcome: unknown }[] };
+  opts: PanelOpts;
+  destroy: ReturnType<typeof vi.fn>;
+}[] = [];
 const lists: { found: unknown; destroy: ReturnType<typeof vi.fn> }[] = [];
 vi.mock('../ui/EndingChoicePanel', () => ({
   EndingChoicePanel: class {
     destroy = vi.fn();
-    constructor(_p: unknown, public q: never, public opts: PanelOpts) {
+    constructor(
+      _p: unknown,
+      public q: never,
+      public opts: PanelOpts,
+    ) {
       panels.push(this as never);
     }
   },
@@ -24,7 +32,10 @@ vi.mock('../ui/EndingChoicePanel', () => ({
 vi.mock('../ui/EndingsFoundList', () => ({
   EndingsFoundList: class {
     destroy = vi.fn();
-    constructor(_p: unknown, public found: unknown) {
+    constructor(
+      _p: unknown,
+      public found: unknown,
+    ) {
       lists.push(this);
     }
   },
@@ -47,7 +58,10 @@ function fakeEl(): Record<string, unknown> {
 async function setup(active: unknown = null) {
   const root = fakeEl();
   uiRoot.el = root;
-  (globalThis as { document?: unknown }).document = { createElement: () => fakeEl(), activeElement: active };
+  (globalThis as { document?: unknown }).document = {
+    createElement: () => fakeEl(),
+    activeElement: active,
+  };
   panels.length = 0;
   lists.length = 0;
   const scene = new EndingChoiceScene() as unknown as {
@@ -123,7 +137,7 @@ describe('EndingChoiceScene', () => {
     };
     scene.game = {};
     scene.events = { once: vi.fn(), off: vi.fn() };
-  (scene as unknown as { registry: unknown }).registry = noReg();
+    (scene as unknown as { registry: unknown }).registry = noReg();
     scene.create({ onDone: vi.fn(), onEnding: vi.fn(), found: [], reducedMotion: false });
     (scene.events.once.mock.calls[0]![1] as () => void).call(scene);
     await import('../ui/EndingChoicePanel');
@@ -153,7 +167,7 @@ describe('EndingChoiceScene', () => {
     };
     scene.game = {};
     scene.events = { once: vi.fn(), off: vi.fn() };
-  (scene as unknown as { registry: unknown }).registry = noReg();
+    (scene as unknown as { registry: unknown }).registry = noReg();
     const data = { onDone: vi.fn(), onEnding: vi.fn(), found: [], reducedMotion: false };
     scene.create(data);
     scene.create(data);
@@ -186,7 +200,8 @@ describe('EndingChoiceScene', () => {
         store,
         get: (k: string) => store.get(k),
         events: {
-          on: (_e: string, fn: (p: unknown, v: unknown) => void, ctx: unknown) => handlers.push({ fn, ctx }),
+          on: (_e: string, fn: (p: unknown, v: unknown) => void, ctx: unknown) =>
+            handlers.push({ fn, ctx }),
           off: (_e: string, fn: (p: unknown, v: unknown) => void, ctx: unknown) => {
             const i = handlers.findIndex((h) => h.fn === fn && h.ctx === ctx);
             if (i >= 0) handlers.splice(i, 1);
@@ -197,7 +212,10 @@ describe('EndingChoiceScene', () => {
     function make(registry: ReturnType<typeof reg>, dataRM: boolean) {
       const root = fakeEl();
       uiRoot.el = root;
-      (globalThis as { document?: unknown }).document = { createElement: () => fakeEl(), activeElement: null };
+      (globalThis as { document?: unknown }).document = {
+        createElement: () => fakeEl(),
+        activeElement: null,
+      };
       panels.length = 0;
       lists.length = 0;
       const scene = new EndingChoiceScene() as unknown as {
@@ -235,7 +253,9 @@ describe('EndingChoiceScene', () => {
       expect(panels[0]!.opts.reducedMotion).toBe(false);
       registry.store.set('reducedMotion', true);
       registry.handlers[0]!.fn.call(registry.handlers[0]!.ctx, undefined, true);
-      panels[0]!.opts.onChoose(FATE_QUESTIONS.q1.options.find((o) => o.outcome.kind === 'question'));
+      panels[0]!.opts.onChoose(
+        FATE_QUESTIONS.q1.options.find((o) => o.outcome.kind === 'question'),
+      );
       expect(panels[1]!.opts.reducedMotion).toBe(true);
     });
 
@@ -265,7 +285,7 @@ describe('EndingChoiceScene', () => {
     };
     scene.game = {};
     scene.events = { once: vi.fn(), off: vi.fn() };
-  (scene as unknown as { registry: unknown }).registry = noReg();
+    (scene as unknown as { registry: unknown }).registry = noReg();
     const data = { onDone: vi.fn(), onEnding: vi.fn(), found: [], reducedMotion: false };
     scene.create(data);
     await vi.waitFor(() => expect(data.onDone).toHaveBeenCalledOnce());

@@ -118,6 +118,9 @@ describe('land', () => {
     mkdirSync(join(d, 'node_modules'));
     symlinkSync(join(d, '.claude', 'worktrees', 't1', 'x'), join(d, 'node_modules', 'phaser'));
     const base = git(d, 'rev-parse', 'HEAD');
+    mkdirSync(join(d, '.git', 'ci'), { recursive: true });
+    writeFileSync(join(d, '.git', 'ci', 'last-green'), 'green-sha\n');
+    writeFileSync(join(d, '.git', 'ci', 'frozen'), 'frozen-sha\n');
     // A check that would be red: the link stop must come first, so nothing bisects.
     const r = landEnv(d, { CI_CHECK_CMD: 'false' }, 't1');
     assert.equal(r.code, 1, `${r.out}${r.err}`);
@@ -126,25 +129,30 @@ describe('land', () => {
     assert.doesNotMatch(r.out, /T-0001 merged|check=|bisect/);
     assert.equal(git(d, 'rev-parse', 'HEAD'), base);
     assert.equal(existsSync(join(d, 'f1.txt')), false);
-    assert.equal(existsSync(join(d, '.git', 'ci', 'last-green')), false);
+    assert.equal(readFileSync(join(d, '.git', 'ci', 'last-green'), 'utf8'), 'green-sha\n');
+    assert.equal(readFileSync(join(d, '.git', 'ci', 'frozen'), 'utf8'), 'frozen-sha\n');
   });
 
-  it('an unreadable node_modules reports its own scan error and merges nothing', () => {
-    const d = fresh({});
-    writeFileSync(join(d, '.git', 'info', 'exclude'), 'node_modules\n');
-    mkdirSync(join(d, 'node_modules'));
-    chmodSync(join(d, 'node_modules'), 0o000);
-    const base = git(d, 'rev-parse', 'HEAD');
-    try {
-      const r = land(d, 't1');
-      assert.equal(r.code, 1, `${r.out}${r.err}`);
-      assert.match(r.out, /node_modules: scan error: /);
-      assert.doesNotMatch(r.out, /\(scan error\)|point into|T-0001 merged/);
-      assert.equal(git(d, 'rev-parse', 'HEAD'), base);
-    } finally {
-      chmodSync(join(d, 'node_modules'), 0o755);
-    }
-  });
+  it(
+    'an unreadable node_modules reports its own scan error and merges nothing',
+    { skip: process.getuid?.() === 0 },
+    () => {
+      const d = fresh({});
+      writeFileSync(join(d, '.git', 'info', 'exclude'), 'node_modules\n');
+      mkdirSync(join(d, 'node_modules'));
+      chmodSync(join(d, 'node_modules'), 0o000);
+      const base = git(d, 'rev-parse', 'HEAD');
+      try {
+        const r = land(d, 't1');
+        assert.equal(r.code, 1, `${r.out}${r.err}`);
+        assert.match(r.out, /node_modules: scan error: /);
+        assert.doesNotMatch(r.out, /\(scan error\)|point into|T-0001 merged/);
+        assert.equal(git(d, 'rev-parse', 'HEAD'), base);
+      } finally {
+        chmodSync(join(d, 'node_modules'), 0o755);
+      }
+    },
+  );
 
   it('landing moves each finished ticket into tickets/done/', () => {
     const d = fresh({});
