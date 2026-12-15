@@ -3,7 +3,7 @@ id: T-1207
 title: memoryRenderer: fix double-dispose count, sprites, add tests
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
