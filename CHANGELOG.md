@@ -867,3 +867,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Director now skips an unknown mini-game id by checking it up front, so real bugs while building a mini-game are no longer hidden. (T-1171)
 - The mini-game contract test now fails any game that leaves a timer or tween running after shutdown and restart. (T-1173)
 - A new test checks that every 3D stage frees its geometries, textures and materials, so a leaked material now fails the tests. (T-1174)
+- Added a test that restarting the loading scene twice leaves no loader or scene listeners behind. (T-1175)

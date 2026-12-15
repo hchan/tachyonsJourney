@@ -306,3 +306,60 @@ describe('PreloadScene run token', () => {
     expect(t.started).toHaveLength(0);
   });
 });
+
+describe('PreloadScene restarted twice', () => {
+  it('preload, create and shutdown twice leave no loader or scene listeners', async () => {
+    const { PreloadScene } = await import('./PreloadScene');
+    const emitter = () => {
+      const l = new Map<string, Set<(...a: never[]) => void>>();
+      return {
+        on: (e: string, f: (...a: never[]) => void) =>
+          void (l.get(e) ?? l.set(e, new Set()).get(e))?.add(f),
+        once(e: string, f: (...a: never[]) => void) {
+          const g = (): void => {
+            l.get(e)?.delete(g);
+            (f as () => void)();
+          };
+          this.on(e, g);
+        },
+        off: (e: string, f: (...a: never[]) => void) => void l.get(e)?.delete(f),
+        emit: (e: string) => [...(l.get(e) ?? [])].forEach((f) => (f as () => void)()),
+        count: (e: string) => l.get(e)?.size ?? 0,
+      };
+    };
+    vi.stubGlobal(
+      'FontFace',
+      class {
+        load = () => new Promise<void>(() => undefined);
+      },
+    );
+    const load = {
+      ...emitter(),
+      setPath: vi.fn(),
+      image: vi.fn(),
+      spritesheet: vi.fn(),
+      audio: vi.fn(),
+    };
+    const events = emitter();
+    const scene = new PreloadScene() as unknown as Record<string, unknown>;
+    scene.load = load;
+    scene.events = events;
+    scene.game = {};
+    scene.add = {
+      graphics: () => ({ lineStyle: () => ({ strokeRect: vi.fn() }), destroy: vi.fn() }),
+    };
+    scene.registry = { get: () => undefined, set: vi.fn() };
+    scene.scene = { isActive: () => true, start: vi.fn() };
+    const run = scene as unknown as { preload(): void; create(): void };
+    const before = uiRoot.children.length;
+    for (let i = 0; i < 2; i++) {
+      run.preload();
+      run.create();
+      events.emit('shutdown');
+      expect(load.count('progress')).toBe(0);
+      expect(load.count('loaderror')).toBe(0);
+      expect(events.count('shutdown')).toBe(0);
+    }
+    expect(uiRoot.children.length).toBe(before);
+  });
+});

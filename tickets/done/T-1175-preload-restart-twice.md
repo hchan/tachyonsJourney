@@ -3,7 +3,7 @@ id: T-1175
 title: PreloadScene: restart twice without double loader listeners
 kind: test
 chapter: none
-status: ready
+status: done
 priority: medium
 size: S
 model: sonnet
