@@ -3,7 +3,7 @@ id: T-1146
 title: Hint button works by keyboard in every mini-game
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

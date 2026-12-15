@@ -839,3 +839,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Pages workflow now smoke-tests the exact dist it uploads, and the QA runner no longer exits green without running when launched through a symlink. (T-1142)
 - A new test guards the Big Bang set piece against flashing more than 3 times per second. (T-1143)
 - The Big Bang flash-rate test now fails if the 3-flashes-per-second throttle is removed. (T-1145)
+- Every mini-game's Hint button is now tested by keyboard (open, toggle, Close refocus, no miss counted); RedshiftGame fails it and is tracked as a follow-up. (T-1146)
