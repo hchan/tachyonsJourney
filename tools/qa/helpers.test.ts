@@ -1,7 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Cdp, CdpParams } from './cdp.ts';
-import { quietStop, groupStop, waitForVite, installSignalCleanup, keyEvent, waitUntilReady, memoryLeak, press, redshiftClick, titleReturnLeak } from './helpers.ts';
+import { EventEmitter } from 'node:events';
+import {
+  buildAndServeE2E,
+  exitCleanup,
+  quietStop,
+  groupStop,
+  waitForVite,
+  installSignalCleanup,
+  keyEvent,
+  waitUntilReady,
+  memoryLeak,
+  press,
+  redshiftClick,
+  titleReturnLeak,
+} from './helpers.ts';
 
 function fakeCdp(): { cdp: Cdp; calls: { method: string; params: CdpParams }[] } {
   const calls: { method: string; params: CdpParams }[] = [];
@@ -213,7 +227,15 @@ test('installSignalCleanup waits for an async closer before exiting', async () =
   const f = fakeProc();
   let finished = false;
   installSignalCleanup(
-    [() => new Promise<void>((r) => setTimeout(() => { finished = true; r(); }, 30))],
+    [
+      () =>
+        new Promise<void>((r) =>
+          setTimeout(() => {
+            finished = true;
+            r();
+          }, 30),
+        ),
+    ],
     f.proc as never,
   );
   f.handlers.get('SIGINT')?.();
@@ -230,8 +252,14 @@ test('waitUntilReady survives a throwing fetch and gives up false without a last
   const ok = await waitUntilReady(
     'http://x/',
     {
-      fetchFn: () => { fetches++; return Promise.reject(new Error('refused')); },
-      sleepFn: () => { sleeps++; return Promise.resolve(); },
+      fetchFn: () => {
+        fetches++;
+        return Promise.reject(new Error('refused'));
+      },
+      sleepFn: () => {
+        sleeps++;
+        return Promise.resolve();
+      },
     },
     3,
   );
@@ -309,7 +337,9 @@ test('waitForVite gives the could-not-start message on a spawn error', async () 
 });
 
 test('waitForVite resolves when up, and says did not start when tries run out', async () => {
-  await waitForVite(fakeChild().child, 'http://x/', { fetchFn: () => Promise.resolve({ ok: true }) });
+  await waitForVite(fakeChild().child, 'http://x/', {
+    fetchFn: () => Promise.resolve({ ok: true }),
+  });
   await assert.rejects(
     waitForVite(fakeChild().child, 'http://x/', {
       fetchFn: () => Promise.resolve({ ok: false }),
@@ -323,33 +353,89 @@ test('waitForVite resolves when up, and says did not start when tries run out', 
 test('quietStop swallows and logs a throwing stopper, and runs a good one', () => {
   const logged: string[] = [];
   let ran = 0;
-  quietStop(() => {
-    throw new Error('EPERM boom');
-  }, (m) => logged.push(m))();
+  quietStop(
+    () => {
+      throw new Error('EPERM boom');
+    },
+    (m) => logged.push(m),
+  )();
   assert.equal(logged.length, 1);
   assert.match(logged[0]!, /EPERM boom/);
-  quietStop(() => {
-    ran++;
-  }, (m) => logged.push(m))();
+  quietStop(
+    () => {
+      ran++;
+    },
+    (m) => logged.push(m),
+  )();
   assert.equal(ran, 1);
   assert.equal(logged.length, 1);
 });
 
-test('waitForVite survives a second error event', async () => {
-  let cb: (e: Error) => void = () => {};
-  const child = {
-    exitCode: null,
-    signalCode: null,
-    on: (_e: 'error', fn: (e: Error) => void) => {
-      cb = fn;
-    },
-  };
+test('waitForVite survives a second error event on a real EventEmitter', async () => {
+  const child = Object.assign(new EventEmitter(), {
+    exitCode: null as number | null,
+    signalCode: null as string | null,
+  });
   const p = waitForVite(child, 'http://x/', {
     fetchFn: () => Promise.resolve({ ok: false }),
     sleepFn: () => Promise.resolve(),
     tries: 3,
   });
-  cb(new Error('a'));
-  cb(new Error('b'));
+  assert.doesNotThrow(() => child.emit('error', new Error('a')));
+  assert.doesNotThrow(() => child.emit('error', new Error('b')));
   await assert.rejects(p, /could not start: b/);
+});
+
+test('exitCleanup runs every cleanup even when the vite stopper and a handle throw', () => {
+  const ran: string[] = [];
+  const logged: string[] = [];
+  exitCleanup(
+    () => {
+      throw new Error('vite boom');
+    },
+    [
+      {
+        cleanup: () => {
+          throw new Error('chrome boom');
+        },
+      },
+      { cleanup: () => ran.push('second') },
+    ],
+    (m) => logged.push(m),
+  );
+  assert.deepEqual(ran, ['second']);
+  assert.equal(logged.length, 2);
+});
+
+test('buildAndServeE2E stops vite and returns null when it never comes up, even if kill throws', async () => {
+  const kills: number[] = [];
+  const hooks: (() => void)[] = [];
+  const r = await buildAndServeE2E('/nowhere', undefined, {
+    build: () => 0,
+    spawnVite: () => ({ pid: 4242, exitCode: null, signalCode: null }),
+    ready: () => Promise.resolve(false),
+    kill: (pid) => {
+      kills.push(pid);
+      throw Object.assign(new Error('EPERM'), { code: 'EPERM' });
+    },
+    onExit: (fn) => hooks.push(fn),
+  });
+  assert.equal(r, null);
+  assert.deepEqual(kills, [-4242]);
+  assert.equal(hooks.length, 1);
+  assert.doesNotThrow(() => hooks[0]!());
+  assert.deepEqual(kills, [-4242]);
+});
+
+test('buildAndServeE2E returns null without spawning when the build fails', async () => {
+  let spawned = false;
+  const r = await buildAndServeE2E('/nowhere', undefined, {
+    build: () => 1,
+    spawnVite: () => {
+      spawned = true;
+      return { exitCode: null, signalCode: null };
+    },
+  });
+  assert.equal(r, null);
+  assert.equal(spawned, false);
 });

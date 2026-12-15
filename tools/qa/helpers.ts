@@ -72,7 +72,10 @@ export function installSignalCleanup(
 ): SignalCleanup {
   let done = false;
   let code0: number | null = null;
-  for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143]] as const) {
+  for (const [sig, code] of [
+    ['SIGINT', 130],
+    ['SIGTERM', 143],
+  ] as const) {
     proc.once(sig, () => {
       if (done) return;
       done = true;
@@ -136,6 +139,16 @@ export function quietStop(
   };
 }
 
+/** The run.ts exit handler: stop vite, then clean up every browser handle; one throwing never skips the rest. */
+export function exitCleanup(
+  stopVite: () => void,
+  handles: { cleanup(): unknown }[],
+  log: (msg: string) => void = (m) => console.error(m),
+): void {
+  quietStop(stopVite, log)();
+  for (const h of handles) quietStop(() => void h.cleanup(), log)();
+}
+
 export interface ViteChild {
   exitCode: number | null;
   signalCode: string | null;
@@ -185,37 +198,52 @@ export async function buildAndServeE2E(
   out: string,
   /** Called as soon as vite is spawned, so a signal during waitUntilReady still stops it. */
   onSpawn?: (stop: () => void) => void,
+  /** Test seams: replace the build, the vite spawn, the readiness poll and the exit hook. */
+  deps: {
+    build?: () => number | null;
+    spawnVite?: (dist: string, port: number) => Child;
+    ready?: (url: string) => Promise<boolean>;
+    kill?: (pid: number, sig: 'SIGTERM') => unknown;
+    onExit?: (fn: () => void) => void;
+  } = {},
 ): Promise<Served | null> {
   const dist = join(out, 'dist');
-  const b = spawnSync(
-    'corepack',
-    ['pnpm', 'exec', 'vite', 'build', '--outDir', dist, '--emptyOutDir'],
-    { stdio: 'inherit', cwd: REPO_ROOT, env: { ...process.env, VITE_E2E: '1' } },
-  );
-  if (b.status !== 0) return null;
+  const build =
+    deps.build ??
+    ((): number | null =>
+      spawnSync('corepack', ['pnpm', 'exec', 'vite', 'build', '--outDir', dist, '--emptyOutDir'], {
+        stdio: 'inherit',
+        cwd: REPO_ROOT,
+        env: { ...process.env, VITE_E2E: '1' },
+      }).status);
+  if (build() !== 0) return null;
   const port = await freePort();
-  const vite = spawn(
-    'corepack',
-    [
-      'pnpm',
-      'exec',
-      'vite',
-      'preview',
-      '--outDir',
-      dist,
-      '--port',
-      String(port),
-      '--strictPort',
-      '--host',
-      '127.0.0.1',
-    ],
-    { stdio: 'ignore', detached: true, cwd: REPO_ROOT },
-  );
-  const stop = quietStop(groupStop(vite));
-  process.once('exit', stop);
+  const spawnVite =
+    deps.spawnVite ??
+    ((d: string, p: number): Child =>
+      spawn(
+        'corepack',
+        [
+          'pnpm',
+          'exec',
+          'vite',
+          'preview',
+          '--outDir',
+          d,
+          '--port',
+          String(p),
+          '--strictPort',
+          '--host',
+          '127.0.0.1',
+        ],
+        { stdio: 'ignore', detached: true, cwd: REPO_ROOT },
+      ));
+  const vite = spawnVite(dist, port);
+  const stop = quietStop(groupStop(vite, deps.kill));
+  (deps.onExit ?? ((fn) => process.once('exit', fn)))(stop);
   onSpawn?.(stop);
   const url = `http://127.0.0.1:${port}/`;
-  if (await waitUntilReady(url)) return { url, stop };
+  if (await (deps.ready ?? waitUntilReady)(url)) return { url, stop };
   stop();
   return null;
 }
