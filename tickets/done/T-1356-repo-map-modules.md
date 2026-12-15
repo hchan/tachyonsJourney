@@ -3,7 +3,7 @@ id: T-1356
 title: REPO-MAP lists the modules no doc names
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
