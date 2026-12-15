@@ -3,7 +3,7 @@ id: T-1314
 title: allGames contract: equal live counts over three starts
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

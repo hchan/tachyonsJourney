@@ -60,6 +60,27 @@ function focusIsLive(): boolean {
   return true;
 }
 
+interface Live {
+  window: number;
+  pointer: number;
+  key: number;
+  scene: number;
+  dom: number;
+}
+
+/** Live listener and DOM counts of a running scene. */
+function liveCounts(h: ReturnType<typeof createSceneHarness>): Live {
+  const driven = h.scene as unknown as Driven & { events: FakeEmitter };
+  return {
+    window: h.windowListeners(),
+    pointer: driven.input.listenerCount(),
+    key: driven.input.keyboard.listenerCount(),
+    // The harness's own finish listener is removed by the first shutdown, so it is not counted.
+    scene: h.sceneListeners() - driven.events.listenerCount('minigame-finish'),
+    dom: h.liveDomNodes(),
+  };
+}
+
 /** Returns every contract violation found (empty = the scene keeps the contract). */
 function violations(Scene: SceneClass, id: string, reducedMotion: boolean): string[] {
   const bad: string[] = [];
@@ -67,6 +88,7 @@ function violations(Scene: SceneClass, id: string, reducedMotion: boolean): stri
   try {
     h.create();
     const driven = h.scene as unknown as Driven;
+    const firstCounts = liveCounts(h);
     driven.missed();
     if (h.panelButton('Skip for now')?.hidden !== true) bad.push('skip shown after one miss');
     if (h.panelButton('Try again')?.hidden !== false) bad.push('no retry after one miss');
@@ -93,8 +115,13 @@ function violations(Scene: SceneClass, id: string, reducedMotion: boolean): stri
     if (h.results[0]?.failedAttempts !== FAILS_BEFORE_SKIP) bad.push('failedAttempts is not 2');
     h.shutdown();
     // Lifecycle: start again after shutdown, then init a second time with no shutdown between.
-    h.create();
-    h.shutdown();
+    // Two more starts must show the same live counts as the first (nothing accumulates while running).
+    for (let start = 2; start <= 3; start++) {
+      h.create();
+      if (JSON.stringify(liveCounts(h)) !== JSON.stringify(firstCounts))
+        bad.push('live counts differ on start ' + start);
+      h.shutdown();
+    }
     h.reinit();
     h.reinit();
     h.shutdown();
@@ -119,6 +146,19 @@ class BrokenStub extends MiniGameScene {
     this.input.on('pointerdown', noop);
     window.addEventListener('keydown', noop);
     document.body.append(document.createElement('div'));
+  }
+  protected resetAttempt(): void {}
+}
+
+/** Deliberately broken: adds the same key listener in init and again in create; the extra one is never removed. */
+class DoubleKeyStub extends MiniGameScene {
+  private static readonly shared = (): void => {};
+  override init(data: Parameters<InstanceType<typeof MiniGameScene>['init']>[0]): void {
+    super.init(data);
+    this.input.keyboard?.on('keydown-SPACE', DoubleKeyStub.shared);
+  }
+  protected build(): void {
+    this.input.keyboard?.on('keydown-SPACE', DoubleKeyStub.shared);
   }
   protected resetAttempt(): void {}
 }
@@ -260,6 +300,11 @@ describe('every mini-game keeps the shared contract', () => {
   it('the checker catches a scene whose hint is hidden after a miss', () => {
     const bad = violations(NoHintStub as unknown as SceneClass, 'stub.hint', false);
     expect(bad).toContain('no hint after one miss');
+  });
+
+  it('the checker catches a key listener added in both init and create', () => {
+    const bad = violations(DoubleKeyStub as unknown as SceneClass, 'stub.double', false);
+    expect(bad).toContain('live counts differ on start 2');
   });
 
   it('the checker catches a scene that leaks a timer and a tween', () => {

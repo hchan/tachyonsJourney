@@ -1005,3 +1005,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Tightened the save-notice and boot-guard tests (removeItem-only failure, once-only Title hook, Title already active). (T-1311)
 - RedshiftGame restart-twice and mid-drag shutdown tests (T-1312)
 - RatioMixerGame complete shutdown test and restart-twice (T-1313)
+- allGames contract: equal live counts over three starts (T-1314)
