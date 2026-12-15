@@ -4,7 +4,7 @@ title: Test docs/PRIVACY.md against code and index.html
 kind: test
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
