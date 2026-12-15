@@ -107,7 +107,7 @@ export class ZoneBandGame extends MiniGameScene {
       b.type = 'button';
       b.setAttribute('aria-keyshortcuts', keys);
       b.textContent = label;
-      b.style.cssText = 'font:inherit;padding:10px 20px;';
+      b.style.cssText = 'font:inherit;padding:10px 20px;min-height:44px;min-width:44px;';
       b.addEventListener('click', onClick);
       return b;
     };
