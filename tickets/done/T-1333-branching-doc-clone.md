@@ -3,7 +3,7 @@ id: T-1333
 title: BRANCHING doc: dispatch clones node_modules
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
