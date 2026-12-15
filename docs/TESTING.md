@@ -42,6 +42,18 @@ so a check that stops catching anything goes red.
 - `src/game/scenes/setpieces/BigBangScene.flashRate.test.ts` (T-1145) steps the Big Bang scene in 16 ms steps for 30 s and checks that at most 3 flashes start in any 1000 ms window. It covers direct `bang()` calls, a beat list with bangs under 334 ms apart, the cue list itself, reduced motion turning on mid-scene (overlay stays 0) and reduced motion from the start (a gentle fade, no pop).
 - `src/game/ui/indexCss.test.ts` (T-1155, T-1158) reads the CSS in `index.html` and checks the rules that cannot be tested in a scene: 44px privacy link and dialog buttons, sticky dialog actions, dialogs scaled by `--ui-scale`, the `.ui-root` base rule ignoring pointer events, a visible `:focus-visible` ring, no outline removed without a replacement, high contrast for `.sound-caption`, a viewport meta that covers notches but keeps user zoom, and `#game` keeping pinch-zoom while only its canvas blocks touch gestures.
 
+## Story structure lint
+
+`src/story/structure.test.ts` (T-1203, T-1204, T-1206) exports `structureProblems(chapters, bonusIds)`, which returns every structural problem in a chapter list as a stable string. It checks:
+
+1. Beat ids are unique within a chapter, and fact ids are unique across all chapters.
+2. No unused content: every beat is named by a `story` step, every fact by a `facts` step.
+3. Every main `miniGame` is named by a `minigame` step, except in a chapter with status `placeholder`.
+4. Every spec in `extraMiniGames` is either named by a `minigame` step or listed in the bonus games (`bonusGames` in `src/core/bonusGames.ts`).
+5. A spec tip carries one of the three fact tags: `established`, `best-idea` or `what-if`.
+
+The test proves each rule on fixture chapters, then runs the lint on the real `CHAPTERS`. A `KNOWN_PROBLEMS` map (empty today) holds problems in real data that are waiting on the owner; an entry needs a reason and the test fails once the problem is fixed, so the map shrinks. It checks nothing about setpiece or choice ids.
+
 ## Docs honesty test
 
 `tools/ci/docs-links.test.ts` reads every `docs/**/*.md` outside code fences and checks:
