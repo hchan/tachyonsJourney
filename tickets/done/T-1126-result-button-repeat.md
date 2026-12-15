@@ -3,7 +3,7 @@ id: T-1126
 title: ResultScene: held Enter on the focused Next button, focus restore, comment order
 kind: task
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

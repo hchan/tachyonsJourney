@@ -71,13 +71,13 @@ export function factPositionText(n: number, m: number): string {
   return `Fact ${n} of ${m}`;
 }
 
-/** Shows a facts step's cards one at a time, then calls `data.onDone()` once. DOM text, static. */
 /** The bits of a Phaser keydown event the repeat guard reads. */
 interface KeyRepeatEvent {
   repeat?: boolean;
   originalEvent?: { repeat?: boolean };
 }
 
+/** Shows a facts step's cards one at a time, then calls `data.onDone()` once. DOM text, static. */
 export class ResultScene extends Phaser.Scene {
   private root?: HTMLElement;
   private button?: HTMLButtonElement;
@@ -87,6 +87,8 @@ export class ResultScene extends Phaser.Scene {
   private seq?: FactSequence;
   private onNext?: () => void;
   private keyHandler?: (e?: KeyRepeatEvent) => void;
+  private buttonKeyHandler?: (e: KeyboardEvent) => void;
+  private prevFocus?: HTMLElement;
 
   constructor() {
     super(SceneKey.Result);
@@ -104,6 +106,7 @@ export class ResultScene extends Phaser.Scene {
     }
 
     const doc = document;
+    this.prevFocus = (doc.activeElement as HTMLElement | null) ?? undefined;
     const root = doc.createElement('section');
     root.setAttribute('role', 'region');
     root.setAttribute('aria-label', 'Fact card');
@@ -166,6 +169,13 @@ export class ResultScene extends Phaser.Scene {
       render();
     };
     button.addEventListener('click', this.onNext);
+    // A held Enter/Space on the focused button repeats keydown, and the browser turns it into clicks.
+    this.buttonKeyHandler = (ev) => {
+      if (ev.repeat && (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar')) {
+        ev.preventDefault();
+      }
+    };
+    button.addEventListener('keydown', this.buttonKeyHandler);
     // A focused button already turns Enter/Space into a click: let that be the only path.
     this.keyHandler = (e) => {
       if (e?.repeat === true || e?.originalEvent?.repeat === true) return;
@@ -181,15 +191,25 @@ export class ResultScene extends Phaser.Scene {
   private teardown(): void {
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
     if (this.button && this.onNext) this.button.removeEventListener('click', this.onNext);
+    if (this.button && this.buttonKeyHandler) {
+      this.button.removeEventListener('keydown', this.buttonKeyHandler);
+    }
     if (this.keyHandler) {
       const kb = this.input?.keyboard;
       kb?.off('keydown-ENTER', this.keyHandler);
       kb?.off('keydown-SPACE', this.keyHandler);
     }
+    const prev = this.prevFocus;
+    const active = typeof document === 'undefined' ? null : document.activeElement;
+    const focusLost =
+      !!active && (active === document.body || (this.root?.contains?.(active) ?? false));
     this.view?.destroy();
     this.recap?.destroy();
     this.position?.remove();
     this.root?.remove();
+    if (prev && prev.isConnected && focusLost) prev.focus();
+    this.prevFocus = undefined;
+    this.buttonKeyHandler = undefined;
     this.view = undefined;
     this.recap = undefined;
     this.position = undefined;

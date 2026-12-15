@@ -821,3 +821,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ChapterOpeningCard: ignore key repeat, restore focus on destroy (T-1123)
 - ResultScene: Enter and Space ignore key repeat (T-1124)
 - Test: BootScene and PreloadScene teardown and restart (T-1125)
+- ResultScene: held Enter on the focused Next button, focus restore, comment order (T-1126)
