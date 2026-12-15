@@ -3,7 +3,7 @@ id: T-1349
 title: Stage update ignores non-finite time instead of freezing spin
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
