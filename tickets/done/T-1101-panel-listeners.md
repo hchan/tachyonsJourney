@@ -3,7 +3,7 @@ id: T-1101
 title: Test: panels release document listeners after close
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

@@ -798,3 +798,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Skip on the Big Bang and Wormhole screens ignores a Space or Enter held over from the previous screen, while a mouse or touch click still skips at once. (T-1099)
 - Hydrogen's reduced-motion listener now uses the shared registry key constant, and stale comments about it are corrected. (T-1098)
 - Added tests that DialogueBox.destroy() clears its typing and auto-advance timers and removes its listeners. (T-1100)
+- Every DOM panel is now tested to remove its document listeners when it closes. (T-1101)

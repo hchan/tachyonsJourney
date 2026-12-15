@@ -428,6 +428,23 @@ describe('DOM panel accessibility contract', () => {
     expect(checkContract(open)).toEqual([]);
   });
 
+  it.each(REAL)('%s panel releases its document listeners after close', (_name, open) => {
+    const doc = new FakeDoc();
+    const host = doc.createElement('div');
+    const count = (): number => [...doc.listeners.values()].reduce((n, set) => n + set.size, 0);
+    const before = count();
+    const h = open(doc as unknown as Document, host as unknown as HTMLElement, () => {});
+    h.close();
+    expect(count()).toBe(before);
+  });
+
+  it('a made-up panel that never removes its Escape listener is caught', () => {
+    const doc = new FakeDoc();
+    const host = doc.createElement('div');
+    brokenPanel(doc as unknown as Document, host as unknown as HTMLElement, () => {}).close();
+    expect(doc.listeners.get('keydown')?.size).toBe(1);
+  });
+
   it('PauseMenu (Escape toggles) meets the contract with one Escape', () => {
     expect(checkContract(openPauseMenu, { escapeToggles: true })).toEqual([]);
   });
