@@ -788,3 +788,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The process-docs guard test now fails with a clear message when a doc is reworded and checks flags and ticket statuses more strictly. (T-1088)
 - The reduced-motion registry key now has one shared definition for the title and Big Bang scenes. (T-1089)
 - Added tests pinning the timing-ring hint wording, ignored taps after escape, the inclusive window edge and negative-time wrapping. (T-1091)
+- Fossil Layers stack judging now has tests pinning exact misplaced slots, empty and single stacks, unknown ids, and full-mode deals. (T-1092)
