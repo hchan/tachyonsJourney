@@ -3,7 +3,7 @@ id: T-1248
 title: Re-land Pages dist scans (after dist-refs fix)
 kind: ci
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
