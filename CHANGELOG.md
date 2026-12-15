@@ -957,3 +957,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ACCESSIBILITY doc test (T-1268)
 - NO-GAME-OVER per-id harness check (T-1269)
 - glb-read.ts direct unit test (T-1270)
+- docs/KEYBOARD.md now says which movement and step keys hold in the kitchen, ratio mixer, redshift and fossil games, and a test enforces it. (T-1271)

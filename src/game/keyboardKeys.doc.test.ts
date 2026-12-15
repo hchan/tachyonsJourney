@@ -142,8 +142,7 @@ export function rowProblems(
     bad.push('says holds, but no listed key is allowed to hold');
   if (says.once && !says.holds && looseHeld.length === keys.length)
     bad.push(`says once per press only, but ${looseHeld.join(', ')} may hold`);
-  if (!says.holds && looseHeld.length > 0 && !says.once)
-    bad.push(UNDOCUMENTED + looseHeld.join(', '));
+  if (!says.holds && looseHeld.length > 0) bad.push(UNDOCUMENTED + looseHeld.join(', '));
   return bad;
 }
 
@@ -170,7 +169,11 @@ describe('docs/KEYBOARD.md Mini-games table matches the scene sources', () => {
     const holdy = { ids: ['x'], keys: ['H'], what: 'Steer; holds' };
     expect(rowProblems(holdy, "'keydown-H'", { loose: [], focusedOnly: [] })).toHaveLength(1);
     const once = { ids: ['x'], keys: ['H'], what: 'Tap; once per press' };
-    expect(rowProblems(once, "'keydown-H'", { loose: ['H'], focusedOnly: [] })).toHaveLength(1);
+    expect(rowProblems(once, "'keydown-H'", { loose: ['H'], focusedOnly: [] })).toHaveLength(2);
+    const mixed = { ids: ['x'], keys: ['H', 'J'], what: 'Fire (once per press)' };
+    expect(
+      rowProblems(mixed, "'keydown-H' 'keydown-J'", { loose: ['H'], focusedOnly: [] }),
+    ).toHaveLength(1);
     expect(allowedHeld(heldSrc).DodgeGame?.loose).toContain('ArrowLeft');
     expect(allowedHeld(heldSrc).PlatformerGame?.loose).toContain('Space');
   });

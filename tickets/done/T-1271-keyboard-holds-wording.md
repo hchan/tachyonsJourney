@@ -3,7 +3,7 @@ id: T-1271
 title: KEYBOARD.md lists held keys as holds
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
