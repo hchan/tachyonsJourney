@@ -3,7 +3,7 @@ id: T-1230
 title: Contract: no second result after a mini-game is finished
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
