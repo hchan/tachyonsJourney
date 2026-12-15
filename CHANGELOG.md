@@ -835,3 +835,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a test that keeps docs/UI-HELPERS.md in step with the UI helper code. (T-1137)
 - Shared links to the game now carry a title, description and theme colour. (T-1141)
 - The QA runner can now smoke-test the game at the GitHub Pages base path with --base. (T-1139)
+- The Pages workflow now smoke-tests the build at its real base path before uploading. (T-1140)

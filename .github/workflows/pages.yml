@@ -28,6 +28,9 @@ jobs:
           VITE_BASE: /${{ github.event.repository.name }}/
       - run: node tools/ci/release-assets.ts
       - run: node tools/ci/release-todo.ts
+      - name: Require google-chrome
+        run: command -v google-chrome || { echo "google-chrome not found on this runner" >&2; exit 1; }
+      - run: corepack pnpm qa smoke --local --chrome "$(command -v google-chrome)" --base "/${{ github.event.repository.name }}/" --out qa-artifacts
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

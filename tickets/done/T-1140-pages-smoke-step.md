@@ -3,7 +3,7 @@ id: T-1140
 title: Run the QA smoke at the base path in pages.yml
 kind: task
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
