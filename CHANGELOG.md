@@ -940,3 +940,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter files and registry agree (T-1250)
 - Core and story purity guard (T-1251)
 - Story data is plain and serialisable (T-1252)
+- STRING_MEMORIES shape test (T-1253)
