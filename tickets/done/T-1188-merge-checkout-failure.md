@@ -3,7 +3,7 @@ id: T-1188
 title: merge.ts: check the checkout after a red check
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
