@@ -945,3 +945,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ResultScene test: typed element capture (T-1255)
 - tickets.ts and README status lists agree (T-1256)
 - kindWords scanner: comment stripper respects strings (T-1257)
+- Panel teardown contract test (T-1258)
