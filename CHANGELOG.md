@@ -834,3 +834,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Tidied four contract and edge tests (clearer hint snapshot comment, no dead overwrite or copy, shared ARROWS constant, no duplicate fact-book assertion). (T-1136)
 - Added a test that keeps docs/UI-HELPERS.md in step with the UI helper code. (T-1137)
 - Shared links to the game now carry a title, description and theme colour. (T-1141)
+- The QA runner can now smoke-test the game at the GitHub Pages base path with --base. (T-1139)

@@ -3,7 +3,7 @@ id: T-1139
 title: QA smoke at the Pages base path
 kind: task
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
