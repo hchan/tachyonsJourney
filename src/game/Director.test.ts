@@ -476,6 +476,21 @@ describe('Director onFlowChange', () => {
   });
 });
 
+describe('Director onSettingsChange guard (T-1152)', () => {
+  it('a throwing listener does not block later ones or the save', () => {
+    const storage = memoryStorage();
+    const director = new Director(CHAPTERS, fakeRunner(), storage);
+    const seen: boolean[] = [];
+    director.onSettingsChange(() => {
+      throw new Error('bad listener');
+    });
+    director.onSettingsChange((s) => seen.push(s.soundOn));
+    expect(() => director.updateSettings({ soundOn: false })).not.toThrow();
+    expect(seen).toEqual([false]);
+    expect(loadSave(storage).settings.soundOn).toBe(false);
+  });
+});
+
 describe('Director.startMiniGame (T-0276)', () => {
   const withGame = PLAYABLE.find((c) => c.steps.some((x) => x.kind === 'minigame'))!;
 
