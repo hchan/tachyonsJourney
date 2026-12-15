@@ -952,3 +952,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Doc tests for BRANCHING, MINIGAMES and THREE-BRIDGE (T-1262)
 - Privacy link font follows the in-game text size (T-1263)
 - DialogueBox clears the privacy link (T-1264)
+- hitTarget contract: per-control matching (T-1265)
