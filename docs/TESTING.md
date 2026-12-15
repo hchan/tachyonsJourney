@@ -13,12 +13,12 @@ Covers how to run the tests, where they live and what the docs honesty test chec
 
 ## Layout
 
-| Where                       | Runner                        | Notes                                                  |
-| --------------------------- | ----------------------------- | ------------------------------------------------------ |
-| `src/**/*.test.ts`          | Vitest, `environment: 'node'` | The only place Vitest collects from (`vite.config.ts`) |
-| `tools/ci/*.test.ts`        | `node --test`                 | Tests for the CI scripts and the docs honesty test     |
-| `tools/qa/*.test.ts`        | `node --test`                 | Tests for the QA tooling                               |
-| `tools/qa/suites/*.test.ts` | `node --test`                 | Tests for the QA suites (`playthrough.test.ts`)        |
+| Where                       | Runner                        | Notes                                                              |
+| --------------------------- | ----------------------------- | ------------------------------------------------------------------ |
+| `src/**/*.test.ts`          | Vitest, `environment: 'node'` | The only place Vitest collects from (`vite.config.ts`)             |
+| `tools/ci/*.test.ts`        | `node --test`                 | Tests for the CI scripts and the docs honesty test                 |
+| `tools/qa/*.test.ts`        | `node --test`                 | Tests for the QA tooling                                           |
+| `tools/qa/suites/*.test.ts` | `node --test`                 | Tests for the QA suites (`playthrough.test.ts`, `textmax.test.ts`) |
 
 A test placed anywhere else is silently skipped. Scratch output goes in `~/.scratch/`.
 
@@ -93,7 +93,7 @@ A line containing the word `planned` is exempt from checks 2 to 4. A short list 
 | `--local`      | Laptop Chrome with `vite preview` | No PC use at all. Use it when the PC is not set up or you want the software renderer.                                                                       |
 | `--remote`     | The GPU PC only                   | Never falls back: a PC failure, an unresponsive page, a dropped connection, a missing config, a software renderer or a non-NVIDIA GPU is an error (exit 2). |
 
-The build always goes to `<out>/dist` (`--out`, default under `~/.scratch/qa/`), because the PC serves a production build. The `play` and `context-loss` suites get a `VITE_E2E=1` build. On the laptop, `vite preview` serves the same folder. The PC path is set up through the gitignored `local.json` in `tools/gpu`; see [art/GPU-TRANSPORT.md](art/GPU-TRANSPORT.md) section 9. With no config at all, auto mode runs on the laptop and prints no reason.
+The build always goes to `<out>/dist` (`--out`, default under `~/.scratch/qa/`), because the PC serves a production build. The `play`, `context-loss`, `matrix` and `perf` suites get a `VITE_E2E=1` build (they need `window.__tjProbe`); `smoke`, `visual` and `textmax` do not. `--dist <dir>` serves an existing build instead of building (it must have the same `VITE_BASE` and `VITE_E2E` the suites need). `--base <path>` builds and serves under that Vite base, such as `/tachyonsJourney/` (needs `--local`; the PC serves at `/`). `smoke` loads the Title scene and fails on any page error, `console.error`, off-origin request or HTTP 4xx/5xx; under `--base` it also fetches `<base>privacy.html`. On the laptop, `vite preview` serves the same folder. The PC path is set up through the gitignored `local.json` in `tools/gpu`; see [art/GPU-TRANSPORT.md](art/GPU-TRANSPORT.md) section 9. With no config at all, auto mode runs on the laptop and prints no reason.
 
 ### `--debug`
 
