@@ -3,7 +3,7 @@ id: T-1325
 title: dispatch clone cleanup, fallback warning, wider worktreeLinks
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: M
 model: sonnet
