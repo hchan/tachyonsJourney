@@ -756,3 +756,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a test that keeps docs/PLAYER-SHELL.md in step with the shell, pause menu and settings code. (T-1055)
 - The cosmic calendar now places +Infinity at the Big Bang and -Infinity at today; only NaN falls back to today. (T-1057)
 - The learn, privacy and player-shell doc tests now catch more drift (EventSource, spaced network calls, Director method definitions) with fewer false failures. (T-1058)
+- The privacy page and docs now truthfully list everything the game saves on the device (progress, a spare copy of an unreadable save, and optional feedback answers). (T-1056)
