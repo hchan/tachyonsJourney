@@ -25,14 +25,16 @@ describe('toCalendar', () => {
     expect(toCalendar(-5)).toEqual(toCalendar(0));
     expect(toCalendar(1e12)).toEqual(toCalendar(UNIVERSE_AGE_YEARS));
   });
-  it('treats NaN and Infinity like 0 with finite fields', () => {
+  it('maps NaN to 0 and clamps the infinities, with finite fields', () => {
     for (const bad of [NaN, Infinity, -Infinity]) {
       const c = toCalendar(bad);
       expect(c.month).toBeGreaterThanOrEqual(1);
       expect(c.month).toBeLessThanOrEqual(12);
       for (const v of [c.day, c.hh, c.mm, c.ss]) expect(Number.isFinite(v)).toBe(true);
-      expect(c).toEqual(toCalendar(0));
     }
+    expect(toCalendar(NaN)).toEqual(toCalendar(0));
+    expect(toCalendar(Infinity)).toEqual(toCalendar(UNIVERSE_AGE_YEARS));
+    expect(toCalendar(-Infinity)).toEqual(toCalendar(0));
   });
   it('only moves forward as yearsAgo shrinks', () => {
     let prev = -1;
