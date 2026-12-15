@@ -223,9 +223,13 @@ describe('PreloadScene teardown after a double create', () => {
             l.get(e)?.delete(g);
             (f as () => void)();
           };
+          (g as unknown as { orig: unknown }).orig = f;
           this.on(e, g);
         },
-        off: (e: string, f: (...a: never[]) => void) => void l.get(e)?.delete(f),
+        off: (e: string, f: (...a: never[]) => void) =>
+          void [...(l.get(e) ?? [])].forEach((g) => {
+            if (g === f || (g as unknown as { orig?: unknown }).orig === f) l.get(e)?.delete(g);
+          }),
         emit: (e: string) => [...(l.get(e) ?? [])].forEach((f) => (f as () => void)()),
         count: (e: string) => l.get(e)?.size ?? 0,
       };
@@ -277,6 +281,7 @@ describe('PreloadScene run token', () => {
     const scene = new PreloadScene() as unknown as Record<string, unknown>;
     scene.events = {
       once: (e: string, fn: () => void) => void (e === 'shutdown' && shutdowns.push(fn)),
+      off: vi.fn(),
     };
     scene.registry = { get: () => undefined, set: vi.fn() };
     scene.scene = { isActive: () => true, start: (k: string) => started.push(k) };
@@ -348,9 +353,13 @@ describe('PreloadScene restarted twice', () => {
             l.get(e)?.delete(g);
             (f as () => void)();
           };
+          (g as unknown as { orig: unknown }).orig = f;
           this.on(e, g);
         },
-        off: (e: string, f: (...a: never[]) => void) => void l.get(e)?.delete(f),
+        off: (e: string, f: (...a: never[]) => void) =>
+          void [...(l.get(e) ?? [])].forEach((g) => {
+            if (g === f || (g as unknown as { orig?: unknown }).orig === f) l.get(e)?.delete(g);
+          }),
         emit: (e: string) => [...(l.get(e) ?? [])].forEach((f) => (f as () => void)()),
         count: (e: string) => l.get(e)?.size ?? 0,
       };
@@ -390,6 +399,7 @@ describe('PreloadScene restarted twice', () => {
       expect(load.count('progress')).toBe(0);
       expect(load.count('loaderror')).toBe(0);
       expect(events.count('shutdown')).toBe(0);
+      expect(events.count('destroy')).toBe(0);
     }
     expect(uiRoot.children.length).toBe(before);
   });
