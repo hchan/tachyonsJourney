@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SAVE_VERSION } from '../story/types';
+import { ENDING_IDS, SAVE_VERSION } from '../story/types';
 import { DEFAULT_SETTINGS, newSave } from './contracts';
 import {
   SAVE_KEY,
@@ -307,17 +307,20 @@ describe('unreadable save keeps settings (T-0979)', () => {
     expect(loadSave(st)).toEqual(newSave());
   });
 
-  it('keeps settings but no progress from a current-version save with an unknown chapter', () => {
+  it('keeps finished chapters and endings when the saved chapter id is unknown', () => {
     const text = JSON.stringify({
       version: SAVE_VERSION,
-      chapterId: 'nope',
-      completedChapters: ['ch01-big-bang'],
+      chapterId: 'ch99-gone',
+      stepIndex: 5,
+      completedChapters: ['ch01-she-said-yes', 'ch02-lost-and-alone'],
+      endingsFound: [ENDING_IDS[0]],
       settings: { reducedMotion: true },
     });
-    const st = fakeStorage(text);
-    const s = loadSave(st);
+    const s = loadSave(fakeStorage(text));
+    expect(s.completedChapters).toEqual(['ch01-she-said-yes', 'ch02-lost-and-alone']);
+    expect(s.endingsFound).toEqual([ENDING_IDS[0]]);
+    expect(s.chapterId).toBe('ch03-birth-of-gamma-ray');
+    expect(s.stepIndex).toBe(0);
     expect(s.settings.reducedMotion).toBe(true);
-    expect(s).toEqual(newSave(s.settings));
-    expect(st.data.get(UNREADABLE_KEY)).toBe(text);
   });
 });

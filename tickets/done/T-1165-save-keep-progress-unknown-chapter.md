@@ -3,7 +3,7 @@ id: T-1165
 title: Keep progress when a saved chapter id is no longer known
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
