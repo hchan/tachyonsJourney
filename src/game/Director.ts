@@ -1,4 +1,4 @@
-import { miniGameInit, newSave } from '../core/contracts';
+import { miniGameInit, miniGameSpecs, newSave } from '../core/contracts';
 import { current, next, type Progress } from '../core/progression';
 import { chapterChoices, type ChapterChoice } from '../core/chapterSelect';
 import { addFound, rewindTo } from '../core/endingPath';
@@ -405,15 +405,7 @@ export class Director {
 
     if (step.kind === 'minigame') {
       const key = this.options.miniGameScenes?.[step.miniGameId] ?? SceneKey.MiniGame;
-      let init: MiniGameInit;
-      try {
-        init = miniGameInit(
-          chapter,
-          this.save.settings,
-          this.options.seed?.() ?? stepIndex,
-          step.miniGameId,
-        );
-      } catch {
+      if (!miniGameSpecs(chapter).some((s) => s.id === step.miniGameId)) {
         // Unknown id: never strand the player with no scene; carry on as skipped.
         this.running = null;
         done({
@@ -424,6 +416,12 @@ export class Director {
         });
         return;
       }
+      const init: MiniGameInit = miniGameInit(
+        chapter,
+        this.save.settings,
+        this.options.seed?.() ?? stepIndex,
+        step.miniGameId,
+      );
       const data: DirectorMiniGameData = {
         chapter,
         step,
