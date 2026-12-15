@@ -4,7 +4,7 @@ import { closeTitleOnStart } from './game/scenes/adapters';
 import { renderScalePluginEntry } from './game/renderScale';
 import { connectSynth } from './game/audio/connectSynth';
 import type { AudioContextLike } from './game/audio/SynthHost';
-import { browserCanRender, createBootGuard, markStartedAfterTitle } from './game/bootGuard';
+import { browserCanRender, createBootGuard, markStartedAfterTitle, onTitleCreated } from './game/bootGuard';
 import { createShell } from './game/shell';
 import { saveWarningGetter, showSaveWarning } from './game/ui/SaveWarning';
 import { uiRootFor } from './game/ui/uiRoot';
@@ -105,7 +105,7 @@ game.events.once(Phaser.Core.Events.DESTROY, () => {
 // Vite replaces import.meta.env.DEV with false in production, so this is dropped from the build.
 if (import.meta.env.DEV) {
   if (jump) {
-    game.scene.getScene(SceneKey.Title)?.events.once('create', () => {
+    onTitleCreated(game, SceneKey.Title, () => {
       if (!director.startMiniGame(jump.chapterId)) {
         console.warn(`?minigame: no mini-game to start for ${jump.chapterId}`);
       }

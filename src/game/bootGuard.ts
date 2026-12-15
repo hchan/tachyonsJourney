@@ -93,17 +93,22 @@ export interface StartedGame {
 }
 
 /**
- * Calls `guard.markStarted()` once the Title has been created. The scene manager only knows the
- * Title after the game's READY event (before that `getScene` returns null), so wait for READY,
- * then hook the Title's `create` (or mark at once if it is already running).
+ * Runs `fn` once, after the game's READY event and the Title's `create` (at once if the Title is
+ * already running at READY). The scene manager only knows the Title after READY (before that
+ * `getScene` returns null), so a caller must never look it up earlier.
  */
+export function onTitleCreated(game: StartedGame, titleKey: string, fn: () => void): void {
+  game.events.once('ready', () => {
+    if (game.scene.isActive(titleKey)) fn();
+    else game.scene.getScene(titleKey)?.events.once('create', fn);
+  });
+}
+
+/** Calls `guard.markStarted()` once the Title has been created. */
 export function markStartedAfterTitle(
   game: StartedGame,
   guard: Pick<BootGuard, 'markStarted'>,
   titleKey: string,
 ): void {
-  game.events.once('ready', () => {
-    if (game.scene.isActive(titleKey)) guard.markStarted();
-    else game.scene.getScene(titleKey)?.events.once('create', () => guard.markStarted());
-  });
+  onTitleCreated(game, titleKey, () => guard.markStarted());
 }

@@ -3,7 +3,7 @@ id: T-1307
 title: Fix the dev ?minigame= jump that never fires
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
