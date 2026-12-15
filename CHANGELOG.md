@@ -882,3 +882,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ci:land now reverts a second bad merge in the same batch, and freezes master with a clear message if it is still red after 3 reverts. (T-1189)
 - The kind-words scan now also checks say(), label: and hint: strings across all of src/game. (T-1194)
 - land.ts now rejects a bad CI_MAX_REVERTS with exit 2, freezes master whenever the batch ends red, and warns when a later revert may be a dependent good merge. (T-1196)
+- merge.ts no longer deletes untracked files after a red check and freezes with exit 10 when its revert fails. (T-1197)

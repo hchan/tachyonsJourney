@@ -3,7 +3,7 @@ id: T-1197
 title: merge.ts: never delete untracked files, check the revert
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
