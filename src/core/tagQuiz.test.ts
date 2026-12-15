@@ -69,4 +69,34 @@ describe('tagQuiz', () => {
     expect(wrong).toContain('Established means tested many times.');
     expect(wrong).not.toMatch(/wrong|incorrect|fail/i);
   });
+
+  it('returns no questions for a limit of 0 or less', () => {
+    expect(buildTagQuiz(groups(6), 1, 0)).toEqual([]);
+    expect(buildTagQuiz(groups(6), 1, -3)).toEqual([]);
+  });
+
+  it('works with exactly 3 unlocked facts, spread over chapters, each asked once', () => {
+    const [one] = groups(3);
+    const split: FactBookChapter[] = [
+      { ...(one as FactBookChapter), id: 'a' as never, cards: one!.cards.slice(0, 1) },
+      { ...(one as FactBookChapter), id: 'b' as never, cards: one!.cards.slice(1) },
+    ];
+    expect(canQuiz(split)).toBe(true);
+    const q = buildTagQuiz(split, 9);
+    expect(q.map((x) => x.factId).sort()).toEqual(['f0', 'f1', 'f2']);
+  });
+
+  it('never asks a fact twice, for many seeds', () => {
+    for (let seed = 0; seed < 30; seed++) {
+      const ids = buildTagQuiz(groups(9), seed).map((x) => x.factId);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+
+  it('counts chapters with no facts as zero', () => {
+    const empty: FactBookChapter = { id: 'e' as never, title: 'E', number: 2, cards: [] };
+    expect(unlockedFactCount([empty, empty])).toBe(0);
+    expect(canQuiz([empty, ...groups(2), empty])).toBe(false);
+    expect(canQuiz([empty, ...groups(3)])).toBe(true);
+  });
 });
