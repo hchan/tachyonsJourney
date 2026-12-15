@@ -4,7 +4,7 @@ title: toCalendar(NaN) must not return month 13
 kind: bug
 chapter: none
 parent: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
