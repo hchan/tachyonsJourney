@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit, MiniGameSpec } from '../../story/types';
 
@@ -27,6 +29,7 @@ type SceneClass = new () => object;
 const KEYS = [
   'Enter',
   ' ',
+  'Escape',
   'ArrowUp',
   'ArrowDown',
   'ArrowLeft',
@@ -47,6 +50,34 @@ const KEYS = [
   '4',
 ];
 
+const DOC = join(__dirname, '..', '..', '..', 'docs', 'KEYBOARD.md');
+
+/** KeyboardEvent.key values named in the Keys column of the Mini-games table of docs/KEYBOARD.md. */
+export function docKeys(doc: string): string[] {
+  const start = doc.indexOf('## Mini-games');
+  const next = doc.indexOf('\n## ', start + 1);
+  const section = start < 0 ? '' : doc.slice(start, next < 0 ? undefined : next);
+  const out = new Set<string>();
+  for (const line of section.split('\n')) {
+    if (!line.startsWith('|')) continue;
+    const cell = line.split('|')[2]?.trim() ?? '';
+    if (cell === 'Keys' || /^-+$/.test(cell)) continue;
+    for (const raw of cell.split(/[;,]|\bor\b/)) {
+      const t = raw
+        .replace(/\bon a focused .*$/, '')
+        .replace(/\barrows?\b/i, '')
+        .trim();
+      if (t === '') continue;
+      if (/^keys$/i.test(t)) ARROW_KEYS.forEach((k) => out.add(k));
+      else if (t === 'Space') out.add(' ');
+      else if (/^(Up|Down|Left|Right)$/.test(t)) out.add('Arrow' + t);
+      else out.add(t.length === 1 ? t.toLowerCase() : t);
+    }
+  }
+  return [...out];
+}
+
+const ARROW_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
 /** A held key allowed to keep acting. `focusedOnly`: only while a step button has focus. */
@@ -249,6 +280,20 @@ describe('a held confirm key counts once in every mini-game', () => {
       }
     });
   }
+
+  it('KEYS covers every key in the Mini-games table of docs/KEYBOARD.md', () => {
+    const doc = readFileSync(DOC, 'utf8');
+    expect(docKeys(doc).filter((k) => !KEYS.includes(k))).toEqual([]);
+  });
+
+  it('the doc reader finds keys and catches a missing one', () => {
+    expect(docKeys(readFileSync(DOC, 'utf8'))).toEqual(
+      expect.arrayContaining(['Escape', ' ', 'ArrowLeft', 'h', '4']),
+    );
+    expect(
+      docKeys('## Mini-games\n\n| a | Keys | b |\n| - | - | - |\n| x | Left or F | y |'),
+    ).toEqual(['ArrowLeft', 'f']);
+  });
 
   it('every allow-list entry names a real key and carries a reason', () => {
     for (const keys of Object.values(ALLOWED_HELD))
