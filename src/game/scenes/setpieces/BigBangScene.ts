@@ -16,6 +16,7 @@ import { displayFontStack } from '../../ui/fonts';
 import { ensureParticleTexture } from '../../ui/particleTexture';
 import { uiRootFor } from '../../ui/uiRoot';
 import { SceneKey } from '../keys';
+import { readReducedMotion } from '../../reducedMotionRead';
 
 /** Emitted on the scene's own events when the set piece ends (finished or skipped). Wiring is the Director's job. */
 export const BIGBANG_DONE = 'bigbang-done';
@@ -207,12 +208,7 @@ export class BigBangScene extends Phaser.Scene {
   }
 
   private readReducedMotion(): boolean {
-    const fromRegistry = this.registry.get(REDUCED_MOTION_REGISTRY_KEY) as boolean | undefined;
-    if (typeof fromRegistry === 'boolean') return fromRegistry;
-    return (
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
+    return readReducedMotion(this.registry);
   }
 
   private createDom(): void {

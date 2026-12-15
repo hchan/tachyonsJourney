@@ -12,6 +12,7 @@ import { getThreeHost } from '../../three/ThreeHost';
 import { ThreeStage, type ThreeModule } from '../../three/ThreeStage';
 import { DIRECTOR_REGISTRY_KEY, REDUCED_MOTION_REGISTRY_KEY } from './TitleScene';
 import { SceneKey } from './keys';
+import { readReducedMotion } from '../reducedMotionRead';
 
 export const ENDING_TEXT = {
   tryAnother: 'Try another ending',
@@ -252,8 +253,7 @@ export class EndingScene extends Phaser.Scene {
         host.three,
         kit,
         endingId,
-        (this.registry.get(REDUCED_MOTION_REGISTRY_KEY) as boolean | undefined) ??
-          matchMedia('(prefers-reduced-motion: reduce)').matches,
+        readReducedMotion(this.registry),
       );
       host.mountForScene(this.events, stage);
       this.stage = stage;

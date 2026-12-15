@@ -5,6 +5,7 @@ import { displayFontStack } from '../../ui/fonts';
 import { uiRootFor } from '../../ui/uiRoot';
 import { SceneKey } from '../keys';
 import { REDUCED_MOTION_REGISTRY_KEY, endFadeMs } from './BigBangScene';
+import { readReducedMotion } from '../../reducedMotionRead';
 
 export const WORMHOLE_CAPTION = 'A wormhole opens, and a heart takes shape.';
 /** The heart starts forming here and is complete `HEART_FORM_MS` later. */
@@ -169,12 +170,7 @@ export class WormholeScene extends Phaser.Scene {
   }
 
   private readReducedMotion(): boolean {
-    const fromRegistry = this.registry.get(REDUCED_MOTION_REGISTRY_KEY) as boolean | undefined;
-    if (typeof fromRegistry === 'boolean') return fromRegistry;
-    return (
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
+    return readReducedMotion(this.registry);
   }
 
   private createDom(): void {
