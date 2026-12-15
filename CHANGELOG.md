@@ -739,3 +739,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - When the device asks for less motion, the locked Less motion box now says why and is linked to that note for screen readers. (T-1032)
 - In the fossil game the arrow keys now move through the rock layers after every fossil is placed, a hint says how to lift a fossil out, and dropping a fossil on a full layer says which one went back. (T-1031)
 - The root README now ends with a short For developers section pointing to the run and gate commands, CLAUDE.md and docs/. (T-1038)
+- The CI risk check now runs the full gate for changes to Director.ts, LICENSES.md, CLAUDE.md and tickets/README.md. (T-1041)

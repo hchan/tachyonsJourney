@@ -4,7 +4,7 @@ title: Make risk.ts treat every shared single-writer file as risky
 kind: ci
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
