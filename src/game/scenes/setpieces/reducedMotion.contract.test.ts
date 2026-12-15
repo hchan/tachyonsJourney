@@ -71,7 +71,6 @@ const ALLOWED_KEYS = new Set([
   'duration',
   'delay',
   'ease',
-  'onUpdate',
   'onComplete',
 ]);
 const CAMERA_MOTION = [
@@ -83,7 +82,13 @@ const CAMERA_MOTION = [
   'flash',
   'setZoom',
   'setScroll',
+  'startFollow',
 ];
+/** Camera properties whose write is motion. */
+const CAMERA_PROPS = ['zoom', 'scrollX', 'scrollY', 'rotation'];
+/** Object methods that place, scale or turn it; calling one with changing values is motion. */
+const OBJECT_MOTION = ['setPosition', 'setScale', 'setAngle', 'setDisplaySize', 'setRotation'];
+const OBJECT_PROPS = ['x', 'y', 'scale', 'scaleX', 'scaleY', 'angle', 'rotation'];
 
 function motionKeys(config: unknown): string[] {
   return Object.keys((config ?? {}) as object).filter((k) => !ALLOWED_KEYS.has(k));
@@ -94,7 +99,7 @@ interface Probe {
   motionTweens: string[][];
   /** Camera motion calls and particle emitters made while reduced is on. */
   otherMotion: string[];
-  /** Things running in the motion-on run before the switch (tweens, emitters). */
+  /** Things running in the motion-on run before the switch (tweens, emitters, objects moved in update). */
   started: number;
   /** Tweens and emitters still running after the switch. */
   stillRunning: string[];
@@ -104,14 +109,53 @@ interface Emitter {
   live: boolean;
 }
 
-function fakeSystems(emitters: Emitter[], cameraCalls: string[]): Record<string, unknown> {
+/** Distinct argument sets seen per `<object id>.<method or prop>`; more than one means it moved. */
+type ObjectLog = Map<string, Set<string>>;
+
+function fakeSystems(
+  emitters: Emitter[],
+  cameraCalls: string[],
+  objectLog: ObjectLog,
+): Record<string, unknown> {
+  let nextId = 0;
+  const note = (id: number, what: string, value: unknown): void => {
+    const key = `${id}.${what}`;
+    const seen = objectLog.get(key) ?? new Set<string>();
+    seen.add(JSON.stringify(value) ?? 'undefined');
+    objectLog.set(key, seen);
+  };
   const chain = (): unknown => {
+    const id = nextId++;
+    const props = new Map<string, unknown>();
     const p: unknown = new Proxy(() => p, {
-      get: (_t, k) => (k === 'then' ? undefined : () => p),
+      get: (_t, k) => {
+        if (k === 'then') return undefined;
+        if (typeof k === 'string' && props.has(k)) return props.get(k);
+        if (typeof k === 'string' && OBJECT_MOTION.includes(k)) {
+          return (...a: unknown[]) => {
+            note(id, k, a);
+            return p;
+          };
+        }
+        if (typeof k === 'string' && OBJECT_PROPS.includes(k)) return 0;
+        return () => p;
+      },
+      set: (_t, k, v) => {
+        if (typeof k === 'string') {
+          props.set(k, v);
+          if (OBJECT_PROPS.includes(k)) note(id, k, v);
+        }
+        return true;
+      },
     });
     return p;
   };
   const cam = new Proxy(new FakeEmitter() as unknown as Record<string, unknown>, {
+    set(_t, k: string, v) {
+      if (CAMERA_PROPS.includes(k)) cameraCalls.push(`set:${k}`);
+      void v;
+      return true;
+    },
     get(t, k: string) {
       if (k in t) {
         const v = t[k];
@@ -154,18 +198,50 @@ function fakeSystems(emitters: Emitter[], cameraCalls: string[]): Record<string,
 function build(Scene: SceneClass, reduced: boolean, values: Record<string, unknown>) {
   const emitters: Emitter[] = [];
   const cameraCalls: string[] = [];
+  const objectLog: ObjectLog = new Map();
   const h = createSceneHarness(Scene, {
     init: {} as never,
     registry: { ...values, reducedMotion: reduced },
   });
   const events = new FakeEmitter();
-  Object.assign(h.scene as object, fakeSystems(emitters, cameraCalls), {
+  Object.assign(h.scene as object, fakeSystems(emitters, cameraCalls, objectLog), {
     registry: {
       get: (k: string) => (k === 'reducedMotion' ? reduced : undefined),
       events,
     },
   });
-  return { h, events, emitters, cameraCalls };
+  return { h, events, emitters, cameraCalls, objectLog };
+}
+
+type Built = ReturnType<typeof build>;
+
+/** Runs every recorded tween onComplete and delayedCall/addEvent callback once (a few rounds deep). */
+function fireCallbacks(b: Built, step: (n: number) => void): void {
+  const done = new Set<unknown>();
+  for (let round = 0; round < 4; round++) {
+    const fns: (() => void)[] = [];
+    for (const t of b.h.tweens) {
+      if (done.has(t)) continue;
+      done.add(t);
+      const c = t.config as { onComplete?: (...a: unknown[]) => void; callbackScope?: unknown };
+      if (typeof c?.onComplete === 'function') fns.push(() => c.onComplete?.call(c.callbackScope));
+    }
+    for (const t of b.h.timers) {
+      if (done.has(t)) continue;
+      done.add(t);
+      const c = t.config;
+      if (Array.isArray(c)) {
+        const [, cb, args, scope] = c as [number, (...a: unknown[]) => void, unknown[]?, unknown?];
+        if (typeof cb === 'function') fns.push(() => cb.apply(scope, args ?? []));
+      } else {
+        const o = c as { callback?: (...a: unknown[]) => void; callbackScope?: unknown } | null;
+        if (typeof o?.callback === 'function') fns.push(() => o.callback?.call(o.callbackScope));
+      }
+    }
+    if (fns.length === 0) return;
+    for (const fn of fns) fn();
+    step(5);
+  }
 }
 
 function runCase(Scene: SceneClass): Probe {
@@ -179,8 +255,10 @@ function runCase(Scene: SceneClass): Probe {
     uiRoot.el = fakeRoot();
     a.h.create();
     step(a.h, 700);
+    fireCallbacks(a, (n) => step(a.h, n));
     probe.motionTweens = a.h.tweens.map((t) => motionKeys(t.config)).filter((k) => k.length > 0);
-    probe.otherMotion = [...a.cameraCalls, ...a.emitters.map(() => 'particles')];
+    const moved = [...a.objectLog].filter(([, v]) => v.size > 1).map(([k]) => `object:${k}`);
+    probe.otherMotion = [...a.cameraCalls, ...moved, ...a.emitters.map(() => 'particles')];
   } finally {
     a.h.restore();
   }
@@ -190,7 +268,8 @@ function runCase(Scene: SceneClass): Probe {
     uiRoot.el = fakeRoot();
     b.h.create();
     step(b.h, 5);
-    probe.started = b.h.tweens.length + b.emitters.length;
+    const movers = [...b.objectLog].filter(([, v]) => v.size > 1).length;
+    probe.started = b.h.tweens.length + b.emitters.length + movers;
     b.events.emit('changedata-reducedMotion', {}, true);
     const killed = new Set(b.h.killedTweenTargets);
     const targetsOf = (c: unknown): unknown[] => {
@@ -228,7 +307,87 @@ class BrokenStub {
   init(): void {}
 }
 
+type Sys = {
+  add: { image(): Record<string, unknown> & { setPosition(x: number, y: number): unknown } };
+  tweens: { add(c: unknown): void };
+  cameras: { main: Record<string, unknown> & { startFollow(): void } };
+};
+
+/** Deliberately broken: no tween, but moves an object from update() every frame. */
+class UpdateMoverStub {
+  private o?: { setPosition(x: number, y: number): unknown };
+  private n = 0;
+  init(): void {}
+  create(this: UpdateMoverStub & Sys): void {
+    this.o = this.add.image();
+  }
+  update(): void {
+    this.o?.setPosition(this.n++, 0);
+  }
+}
+
+/** Deliberately broken: writes x straight onto an object every frame. */
+class XWriterStub {
+  private o?: { x: number };
+  init(): void {}
+  create(this: XWriterStub & Sys): void {
+    this.o = this.add.image() as unknown as { x: number };
+  }
+  update(): void {
+    if (this.o) this.o.x += 3;
+  }
+}
+
+/** Deliberately broken: an alpha-only tween whose onUpdate moves things. */
+class OnUpdateStub {
+  init(): void {}
+  create(this: Sys): void {
+    this.tweens.add({ targets: { a: 0 }, alpha: 1, duration: 200, onUpdate: () => undefined });
+  }
+}
+
+/** Deliberately broken: a plain fade whose onComplete starts a movement tween. */
+class OnCompleteStub {
+  init(): void {}
+  create(this: Sys): void {
+    this.tweens.add({
+      targets: { a: 0 },
+      alpha: 1,
+      duration: 200,
+      onComplete: () => this.tweens.add({ targets: { x: 0 }, x: 50, duration: 200 }),
+    });
+  }
+}
+
+/** Deliberately broken: a delayed call starts the movement tween. */
+class DelayedCallStub {
+  init(): void {}
+  create(this: Sys & { time: { delayedCall(ms: number, fn: () => void): void } }): void {
+    this.time.delayedCall(100, () =>
+      this.tweens.add({ targets: { x: 0 }, x: 50, duration: 200 }),
+    );
+  }
+}
+
+/** Deliberately broken: sets camera zoom and follows a target. */
+class CameraStub {
+  init(): void {}
+  create(this: Sys): void {
+    this.cameras.main.zoom = 2;
+    this.cameras.main.startFollow();
+  }
+}
+
 const SETPIECES = discoverSetpieces(HERE);
+
+/**
+ * Setpieces whose motion-on run shows nothing this fake can see, so `started > 0` cannot hold.
+ * Each needs a reason; a new entry is a gap in the checker, not a pass.
+ */
+const NOTHING_TRACKED_WHEN_ON: Record<string, string> = {
+  WormholeScene:
+    'moves only by redrawing one Graphics (moveTo/lineTo) from update() off elapsed time: no tween, emitter or object move calls to record',
+};
 
 describe('every setpiece scene honours reduced motion', () => {
   it('finds the setpiece scenes in this folder', () => {
@@ -256,6 +415,21 @@ describe('every setpiece scene honours reduced motion', () => {
     expect(p.stillRunning).toEqual(['tween']);
   });
 
+  const flagged = (p: Probe): boolean => p.motionTweens.length > 0 || p.otherMotion.length > 0;
+  const stubs: [string, SceneClass][] = [
+    ['moves an object in update()', UpdateMoverStub],
+    ['writes x in update()', XWriterStub],
+    ['uses onUpdate on a tween', OnUpdateStub],
+    ['starts a tween in onComplete', OnCompleteStub],
+    ['starts a tween in a delayedCall', DelayedCallStub],
+    ['sets camera zoom and follows', CameraStub],
+  ];
+  for (const [what, Stub] of stubs) {
+    it(`the checker flags a stub that ${what}`, () => {
+      expect(flagged(runCase(Stub))).toBe(true);
+    });
+  }
+
   for (const name of SETPIECES) {
     it(`${name}: no movement tween, camera motion or particles when reduced`, async () => {
       const p = runCase(await loadSetpiece(name));
@@ -263,7 +437,10 @@ describe('every setpiece scene honours reduced motion', () => {
       expect(p.otherMotion).toEqual([]);
     });
     it(`${name}: stops tweens and particles when reduced motion switches on`, async () => {
-      expect(runCase(await loadSetpiece(name)).stillRunning).toEqual([]);
+      const p = runCase(await loadSetpiece(name));
+      // Not vacuous: something was running before the switch, unless allowlisted with a reason.
+      if (!(name in NOTHING_TRACKED_WHEN_ON)) expect(p.started).toBeGreaterThan(0);
+      expect(p.stillRunning).toEqual([]);
     });
   }
 });
