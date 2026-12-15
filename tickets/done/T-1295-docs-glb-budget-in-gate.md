@@ -3,7 +3,7 @@ id: T-1295
 title: Fix stale glb-budget is not in gate lines
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

@@ -43,7 +43,7 @@ Decimation, texture resizing and compression all happen on the PC. The Mac never
 
 - The tier comes from the file name (`hero`, `crowd`, else prop).
 - One scene, no external buffer or image `uri`, no NaN or Infinity in vertex data, bounding box between 0.001 and 10 units.
-- `validateTotals` checks 1.5 MiB per chapter and 6 MiB for the whole game. It runs when the CLI is given a directory (`node tools/ci/glb-budget.ts [dirOrFile]`, default `public/assets/models`); `art-import.ts` checks only the single file, not the totals, so run the CLI over the folder after an import. Exit 0 good, 1 violation, 2 not a GLB. It is not part of `gate` yet. (planned)
+- `validateTotals` checks 1.5 MiB per chapter and 6 MiB for the whole game. It runs when the CLI is given a directory (`node tools/ci/glb-budget.ts [dirOrFile]`, default is the models folder under `public/assets`); `art-import.ts` checks only the single file, not the totals, so run the CLI over the folder after an import. Exit 0 good, 1 violation, 2 not a GLB. `gate` ends with this CLI over the default folder, so the folder-wide totals check runs in every gate.
 
 ## 3. Provenance and licence rows
 
@@ -78,5 +78,4 @@ node tools/ci/art-import.ts <file.glb> <provenance.json> [--root <repoRoot>]
 
 - Real runs of the PC stage scripts (`concept.py`, `cutout.py`, `mesh.py`, `cleanup.py`, `sprites.py` and the two Blender scripts in `tools/gpu/stages/`): they exist with unit tests but have not run on the PC `(planned)`. The optimise step (gltfpack or gltf-transform) is not built `(planned)`.
 - Importing sprite atlases, and a sprite budget check.
-- Calling `glb-budget.ts` over the models folder from `gate`.
 - The smoke asset, the acorn (T-0119), which needs the owner at the PC.
