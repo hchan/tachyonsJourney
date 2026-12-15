@@ -9,16 +9,17 @@ Merge first, gate afterwards, for velocity. A red local `master` is cheap becaus
 ## Flow
 
 1. The builder commits in its worktree and runs the cheap check: `corepack pnpm check:post-merge`. If the diff touches a risky path it runs the full gate, `corepack pnpm gate`, instead.
-2. Main-session lands with `corepack pnpm ci:land <slug>...`. It takes the lock once for the batch and runs the merge script for each slug (`merge.ts <branch> --ticket T-NNNN --no-check`): `--no-ff` merge, conflict-marker scan, refuse a diff that deletes tests. In each merge commit the ticket is set to `done` and moved to `tickets/done/`. Then `land.ts` runs one check for the whole batch (the full gate when `risk.ts` says so). A single `corepack pnpm ci:merge <branch> --ticket T-NNNN` (without `--no-check`) merges one branch and checks it straight away.
-3. Result:
+2. Before any merge, `ci:land` scans the main checkout's `node_modules`. A link that points into `.claude/worktrees/<slug>` (an old worktree that symlinks to main) or a scan error stops the landing: exit 1, nothing merged, no check run, `last-green` untouched. It prints the repair hint: run `corepack pnpm install --frozen-lockfile` in the main checkout, and give old worktrees their own `node_modules` copy.
+3. Main-session lands with `corepack pnpm ci:land <slug>...`. It takes the lock once for the batch and runs the merge script for each slug (`merge.ts <branch> --ticket T-NNNN --no-check`): `--no-ff` merge, conflict-marker scan, refuse a diff that deletes tests. In each merge commit the ticket is set to `done` and moved to `tickets/done/`. Then `land.ts` runs one check for the whole batch (the full gate when `risk.ts` says so). A single `corepack pnpm ci:merge <branch> --ticket T-NNNN` (without `--no-check`) merges one branch and checks it straight away.
+4. Result:
    - New red: for `ci:merge`, the merge is reverted with `git revert -m 1` (no reset, no history rewrite). For `ci:land`, the batch's merges are bisected in a detached scratch worktree and the first bad merge is reverted, then the check runs again; a still-red recheck bisects again, up to `CI_MAX_REVERTS` reverts (default 3). Still red after that, `land.ts` writes `frozen` and merging is FROZEN. The reverted ticket returns to its builder.
    - Red that was already there: the merge stays and merging FREEZES, except `fix-red` merges.
    - `ci:land` freeze rule: `land.ts` writes `frozen` whenever a batch ends red, whatever the cause (base already red, a flaky red that does not reproduce, a bisect error, a check killed by a signal, or still red after the reverts), not only when the base was already red. Clear it by landing a `fix-red` merge (`ci:merge <branch> --fix-red`); a green check removes it.
    - Green: continue.
-4. Local `master` stays unpushed.
-5. Only when the owner asks, the push-gate (`corepack pnpm ci:push-gate`) runs the full gate on a clean copy of `master`, refuses a red, then runs `git push`.
-6. A git `pre-push` hook (`.githooks`; enable with `corepack pnpm hooks:install`) refuses any commit without a green full-gate record.
-7. GitHub Actions runs the same gate (`ci.yml`); the Pages deploy (`pages.yml`, manual dispatch only) runs only from origin.
+5. Local `master` stays unpushed.
+6. Only when the owner asks, the push-gate (`corepack pnpm ci:push-gate`) runs the full gate on a clean copy of `master`, refuses a red, then runs `git push`.
+7. A git `pre-push` hook (`.githooks`; enable with `corepack pnpm hooks:install`) refuses any commit without a green full-gate record.
+8. GitHub Actions runs the same gate (`ci.yml`); the Pages deploy (`pages.yml`, manual dispatch only) runs only from origin.
 
 Rule: while the full gate's median stays under 45 s, run the full gate after every merge. Switch to the cheap check for non-risky merges only past 45 s.
 
@@ -76,7 +77,7 @@ A diff touching any of these gets the full gate before merge:
 | Nightly e2e                      | Smoke suite over 3 minutes                |
 | File claims                      | Same-file conflicts more than once a week |
 
-None of these is built; do not add machinery before its trigger fires. (The red-main bisect is built: `land.ts` bisects a red batch, see Flow step 3.)
+None of these is built; do not add machinery before its trigger fires. (The red-main bisect is built: `land.ts` bisects a red batch, see Flow step 4.)
 
 ## Exit codes in detail
 
@@ -85,7 +86,7 @@ None of these is built; do not add machinery before its trigger fires. (The red-
 - 6: the ticket's merge was already reverted and the revert not yet undone. Refused, nothing changed; it prints the `git revert <revert-sha>` to run first.
 - 10: an error, not a red. A check was killed by a signal or could not run, a checkout failed, or the revert itself failed. The merge is kept on master and nothing is reverted; a failed revert also writes `frozen`. The next `ci:merge` baseline check runs on the kept merge and freezes if master is red.
 
-`land.ts`: 0 green and every ticket merged; 1 red, a ticket was not merged, or a stale `(planned)` line; 2 usage, not on `master`, or an invalid `CI_MAX_REVERTS`; 5 another merge holds the lock. A slug whose `merge.ts` exits non-zero prints `T-NNNN skipped: merge.ts exit N` and the batch goes on.
+`land.ts`: 0 green and every ticket merged; 1 red, a ticket was not merged, a `node_modules` link into `.claude/worktrees/<slug>` (or a scan error) before any merge, or a stale `(planned)` line; 2 usage, not on `master`, or an invalid `CI_MAX_REVERTS`; 5 another merge holds the lock. A slug whose `merge.ts` exits non-zero prints `T-NNNN skipped: merge.ts exit N` and the batch goes on.
 
 `CI_MAX_REVERTS`: the most merges one `ci:land` batch reverts (default 3). It must be a positive integer, else `land.ts` exits 2 before touching anything. When the check is still red after that many reverts, `land.ts` writes `.git/ci/frozen` and prints `merging is FROZEN`.
 
@@ -93,9 +94,9 @@ None of these is built; do not add machinery before its trigger fires. (The red-
 
 | Script              | Command                                                                        | Purpose                                                                                                                                                                                                                                       | Test                                                                                          |
 | ------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `land.ts`           | `corepack pnpm ci:land <slug>...`                                              | Lands builder worktrees on local `master` with `merge.ts --no-check`, checks once, bisects and reverts the first bad merge on red (up to `CI_MAX_REVERTS`). Exit 0 green, 1 red or not merged, 2 usage, 5 lock busy                           | `land.test.ts`                                                                                |
+| `land.ts`           | `corepack pnpm ci:land <slug>...`                                              | Lands builder worktrees on local `master` with `merge.ts --no-check`, checks once, bisects and reverts the first bad merge on red (up to `CI_MAX_REVERTS`). First refuses (exit 1, nothing merged) if main `node_modules` links into `.claude/worktrees/<slug>`. Exit 0 green, 1 red, not merged or bad link, 2 usage, 5 lock busy                           | `land.test.ts`                                                                                |
 | `merge.ts`          | `corepack pnpm ci:merge <branch> [--ticket T-NNNN] [--no-check] [--fix-red]`   | Merges one branch into `master` and checks it; exit codes are listed above                                                                                                                                                                    | `merge-ticket.test.ts`                                                                        |
-| `dispatch.ts`       | `corepack pnpm ci:dispatch [--reuse-id] <ticket-file>...`                      | Sets up a builder worktree and branch per ticket and commits the ticket. Exit 0 all ready, 1 refused or failed                                                                                                                                | `dispatch.test.ts`                                                                            |
+| `dispatch.ts`       | `corepack pnpm ci:dispatch [--reuse-id] <ticket-file>...`                      | Sets up a builder worktree and branch per ticket and commits the ticket. Each worktree gets its own `node_modules` copy (a copy-on-write clone, never a symlink to main). Exit 0 all ready, 1 refused or failed                                                                                                                                | `dispatch.test.ts`                                                                            |
 | `prune.ts`          | `corepack pnpm ci:prune [--apply]`                                             | Lists clean, merged worktrees; `--apply` removes them and their branches, never forced                                                                                                                                                        | `prune.test.ts`                                                                               |
 | `gate-remote.ts`    | `corepack pnpm gate:remote [--pc\|--local\|--auto] [--setup-node] [--dry-run]` | Runs the gate on the PC or locally. `--auto` (default) picks the PC when the 1-minute load is above 20 and falls back to local when the PC is unreachable, busy or in quiet hours. Exits with the gate's code; 2 is usage; output is redacted | `gate-remote.test.ts`                                                                         |
 | `no-network.ts`     | `corepack pnpm scan` (first step), or `node tools/ci/no-network.ts [rootDir]`  | Fails on network API names and external URLs in `src/` and `index.html`, and on external URLs in `dist/`. Exit 0 clean, 1 findings                                                                                                            | `no-network.test.ts`                                                                          |
