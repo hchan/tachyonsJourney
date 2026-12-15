@@ -3,7 +3,7 @@ id: T-1351
 title: Stage lifecycle and reduced-motion contract checks
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
