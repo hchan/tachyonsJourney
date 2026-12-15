@@ -1,5 +1,5 @@
 ---
-id: T-1195
+id: T-1197
 title: merge.ts: never delete untracked files, check the revert
 kind: fix
 chapter: none
