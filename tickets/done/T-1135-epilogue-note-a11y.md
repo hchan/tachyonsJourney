@@ -3,7 +3,7 @@ id: T-1135
 title: Epilogue list items keep the card note readable
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

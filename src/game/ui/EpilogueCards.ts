@@ -10,6 +10,8 @@ export const EPILOGUE_CARDS_TEXT = {
   notFound: 'Not found yet',
 } as const;
 
+let panelSeq = 0;
+
 export class EpilogueCards {
   readonly element: HTMLElement;
 
@@ -22,9 +24,10 @@ export class EpilogueCards {
     root.setAttribute('aria-label', EPILOGUE_CARDS_TEXT.heading);
     const summary = doc.createElement('summary');
     summary.textContent = EPILOGUE_CARDS_TEXT.heading;
+    const panelId = `epilogue-cards-${panelSeq++}`;
     const list = doc.createElement('ul');
     list.setAttribute('role', 'list');
-    for (const card of cards) {
+    for (const [i, card] of cards.entries()) {
       const li = doc.createElement('li');
       li.dataset.found = String(card.found);
       const stateText = card.found ? EPILOGUE_CARDS_TEXT.found : EPILOGUE_CARDS_TEXT.notFound;
@@ -39,6 +42,8 @@ export class EpilogueCards {
       tag.setAttribute('aria-hidden', 'true');
       const note = doc.createElement('p');
       note.textContent = card.note;
+      note.id = `${panelId}-note-${i}`;
+      li.setAttribute('aria-describedby', note.id);
       const state = doc.createElement('span');
       state.textContent = stateText;
       state.setAttribute('aria-hidden', 'true');
