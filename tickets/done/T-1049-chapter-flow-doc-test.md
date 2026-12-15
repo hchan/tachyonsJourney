@@ -4,7 +4,7 @@ title: Test CHAPTER-FLOW.md step table against the step kinds
 kind: test
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

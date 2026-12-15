@@ -748,3 +748,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The endings-found list now shares one counting function with the ending path code; the visible text is unchanged. (T-1046)
 - A new test checks that docs/NO-GAME-OVER.md matches FAILS_BEFORE_SKIP and the exports it names. (T-1047)
 - A test now keeps docs/FACT-BOOK.md in step with the quiz constants, feedback strings and Fact book panel text. (T-1048)
+- A new test checks that the step table in docs/CHAPTER-FLOW.md matches the chapter step kinds and that every scene it names exists. (T-1049)
