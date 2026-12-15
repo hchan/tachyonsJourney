@@ -59,6 +59,9 @@ class FakeEl {
   focus(): void {
     this.doc.activeElement = this;
   }
+  contains(n: FakeEl): boolean {
+    return this.all().includes(n);
+  }
   all(): FakeEl[] {
     return [this, ...this.kids.flatMap((k) => k.all())];
   }
@@ -113,6 +116,16 @@ describe('openSettingsPanel', () => {
     const spy = vi.spyOn(opener, 'focus');
     expect(() => h.close()).not.toThrow();
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('leaves focus alone on close when it moved to an outside element', () => {
+    const { doc, opener, h } = setup();
+    const other = doc.createElement('button');
+    other.focus();
+    const spy = vi.spyOn(opener, 'focus');
+    h.close();
+    expect(spy).not.toHaveBeenCalled();
+    expect(doc.activeElement).toBe(other);
   });
 
   it('keeps the percentage out of the slider label name', () => {

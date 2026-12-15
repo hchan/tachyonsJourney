@@ -170,10 +170,13 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
     feedbackPanel = null;
     for (const c of dialogCleanups) c();
     dialogCleanups = [];
+    const active = doc.activeElement as Node | null;
+    const ours = !active || active === (doc.body as Node | null) || (dialog?.contains(active) ?? false);
     dialog?.remove();
     dialog = null;
     buttons = [];
-    returnFocus?.focus?.();
+    // Restore only to a live opener, and only if focus is still ours.
+    if (returnFocus?.isConnected && ours) returnFocus.focus?.();
     returnFocus = null;
     if (resume) opts.onResume();
   };

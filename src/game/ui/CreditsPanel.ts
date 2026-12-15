@@ -75,11 +75,13 @@ export function openCreditsPanel(
   const close = (): void => {
     if (closed) return;
     closed = true;
+    const active = doc.activeElement;
+    const ours = !active || active === doc.body || root.contains(active);
     for (const c of cleanups) c();
     cleanups.length = 0;
     root.remove();
     opts.onClose();
-    if (previous?.isConnected) previous.focus?.();
+    if (previous?.isConnected && ours) previous.focus?.(); // only if focus is still ours
   };
 
   listen(button, 'click', close);
