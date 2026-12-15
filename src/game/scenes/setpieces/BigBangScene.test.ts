@@ -40,6 +40,9 @@ describe('BigBangScene end fade', () => {
   });
 });
 
+/** Stand-in for document.activeElement. */
+const docState: { active: unknown } = { active: null };
+
 function fakeEl(): Record<string, unknown> {
   const el: Record<string, unknown> = {
     style: {},
@@ -47,6 +50,12 @@ function fakeEl(): Record<string, unknown> {
     setAttribute: vi.fn(),
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
+    focus: () => {
+      docState.active = el;
+    },
+    blur: () => {
+      if (docState.active === el) docState.active = null;
+    },
   };
   el['remove'] = () => {
     (el['removed'] as number) += 1;
@@ -58,7 +67,12 @@ describe('BigBangScene teardown (T-0275)', () => {
   it('does not throw when the scene systems are already gone, and still reports done', () => {
     const root = { append: vi.fn() };
     uiRoot.el = root;
-    vi.stubGlobal('document', { createElement: () => fakeEl() });
+    vi.stubGlobal('document', {
+      get activeElement() {
+        return docState.active;
+      },
+      createElement: () => fakeEl(),
+    });
     const chain: Record<string, unknown> = {};
     chain['setDepth'] = () => chain;
     chain['setVisible'] = () => chain;
@@ -127,11 +141,21 @@ function makeRegistry() {
 describe('BigBangScene sound cues (T-0154)', () => {
   function build(present = true) {
     uiRoot.el = { append: vi.fn() };
-    vi.stubGlobal('document', { createElement: () => fakeEl() });
+    vi.stubGlobal('document', {
+      get activeElement() {
+        return docState.active;
+      },
+      createElement: () => fakeEl(),
+    });
     const chain: Record<string, unknown> = {};
     const flash = { alpha: -1 };
     const skip = fakeEl();
-    vi.stubGlobal('document', { createElement: (t: string) => (t === 'button' ? skip : fakeEl()) });
+    vi.stubGlobal('document', {
+      get activeElement() {
+        return docState.active;
+      },
+      createElement: (t: string) => (t === 'button' ? skip : fakeEl()),
+    });
     for (const k of [
       'setDepth',
       'setVisible',
@@ -296,6 +320,25 @@ describe('BigBangScene sound cues (T-0154)', () => {
     const add = skip['addEventListener'] as ReturnType<typeof vi.fn>;
     shutdown();
     expect(skip['removeEventListener']).toHaveBeenCalledWith('click', add.mock.calls[0]?.[1]);
+    vi.unstubAllGlobals();
+  });
+
+  it('focuses Skip on create, ignores held-key repeats, and releases focus on teardown, twice', () => {
+    const { scene, skip, shutdown } = build();
+    for (let round = 0; round < 2; round++) {
+      docState.active = null;
+      scene.create();
+      expect(docState.active).toBe(skip);
+      const key = (skip['addEventListener'] as ReturnType<typeof vi.fn>).mock.calls.find(
+        (c) => c[0] === 'keydown',
+      )?.[1] as (e: unknown) => void;
+      const prevent = vi.fn();
+      key({ repeat: true, preventDefault: prevent });
+      key({ repeat: false, preventDefault: prevent });
+      expect(prevent).toHaveBeenCalledOnce();
+      shutdown();
+      expect(docState.active).toBeNull();
+    }
     vi.unstubAllGlobals();
   });
 });
