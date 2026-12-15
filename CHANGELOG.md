@@ -995,3 +995,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ThreeStage resize and dispose edge cases (T-1301)
 - ThreeHost use after destroy and domView without a layer (T-1302)
 - Audio cue error paths (T-1303)
+- castMaterial uniforms for every look (T-1304)

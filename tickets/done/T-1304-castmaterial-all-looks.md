@@ -3,7 +3,7 @@ id: T-1304
 title: castMaterial uniforms for every look
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

@@ -22,4 +22,20 @@ describe('castMaterial', () => {
     a.dispose();
     b.dispose();
   });
+
+  it('sets uniforms from every look and fires dispose', () => {
+    for (const look of Object.values(CAST_LOOKS)) {
+      const m = createCastMaterial(THREE, look);
+      expect((m.uniforms['uBody']!.value as THREE.Color).getHex()).toBe(look.body);
+      expect(m.uniforms['uEyes']!.value).toBe(look.eyes);
+      expect(m.uniforms['uBlush']!.value).toBe(look.blush ? 1 : 0);
+      expect(m.uniforms['uOpen']!.value).toBe(1);
+      let fired = 0;
+      m.addEventListener('dispose', () => {
+        fired += 1;
+      });
+      m.dispose();
+      expect(fired).toBe(1);
+    }
+  });
 });
