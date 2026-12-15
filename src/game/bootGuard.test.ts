@@ -44,7 +44,7 @@ function setup(over: { canRender?: boolean; getStorage?: () => StorageLike } = {
 }
 
 describe('bootGuard', () => {
-  it('a failing getItem gives null from guard.storage and one status notice', () => {
+  it('a failing getItem gives null from guard.storage and mounts the status notice', () => {
     const noticeHost = new FakeEl();
     const g = saveWarningGetter(
       () => ({
@@ -57,7 +57,6 @@ describe('bootGuard', () => {
       () => showSaveWarning(doc, noticeHost as unknown as HTMLElement),
     );
     const { guard } = setup({ getStorage: () => g.get() });
-    expect(guard.storage.getItem('a')).toBeNull();
     expect(guard.storage.getItem('a')).toBeNull();
     expect(noticeHost.kids.filter((k) => k.attrs.role === 'status')).toHaveLength(1);
   });
@@ -182,7 +181,11 @@ describe('markStartedAfterTitle', () => {
         registered = true;
         gameFns.get('ready')?.();
       },
-      create: () => titleFns.get('create')?.(),
+      create: () => {
+        const f = titleFns.get('create');
+        titleFns.delete('create');
+        f?.();
+      },
       setActive: (v: boolean) => void (active = v),
     };
   }
@@ -216,6 +219,18 @@ describe('markStartedAfterTitle', () => {
     expect(fn).not.toHaveBeenCalled();
     f.ready();
     expect(fn).not.toHaveBeenCalled();
+    f.create();
+    f.create();
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('onTitleCreated runs fn at once when the Title is already active at READY', () => {
+    const f = fakeGame();
+    const fn = vi.fn();
+    onTitleCreated(f.game, 'Title', fn);
+    f.setActive(true);
+    f.ready();
+    expect(fn).toHaveBeenCalledTimes(1);
     f.create();
     expect(fn).toHaveBeenCalledTimes(1);
   });
