@@ -3,7 +3,7 @@ id: T-1196
 title: land.ts: validate CI_MAX_REVERTS and always freeze a red master
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

@@ -35,7 +35,8 @@ const GATE = process.env['CI_GATE_CMD'] ?? 'corepack pnpm gate';
 const MAIN = process.env['CI_MAIN_BRANCH'] ?? 'master';
 const LOG_DIR = process.env['CI_LOG_DIR'] ?? join(homedir(), '.scratch', 'ci');
 /** Most merges one batch reverts before it gives up and freezes (CI_MAX_REVERTS overrides, for tests). */
-const MAX_REVERTS = Number(process.env['CI_MAX_REVERTS'] ?? '3');
+const MAX_REVERTS_RAW = process.env['CI_MAX_REVERTS'] ?? '3';
+const MAX_REVERTS = /^[1-9][0-9]*$/.test(MAX_REVERTS_RAW) ? Number(MAX_REVERTS_RAW) : 0;
 const HERE = dirname(import.meta.filename);
 
 /** `-c gc.auto=0 -c maintenance.auto=false`: no background gc/maintenance racing the index or the checkout. */
@@ -250,6 +251,10 @@ function main(): number {
     console.error('usage: land.ts <slug> [<slug> ...]');
     return 2;
   }
+  if (MAX_REVERTS === 0) {
+    console.error(`CI_MAX_REVERTS must be a positive integer, got "${MAX_REVERTS_RAW}"`);
+    return 2;
+  }
   const root = git(process.cwd(), 'rev-parse', '--show-toplevel').out;
   if (root === '' || git(root, 'symbolic-ref', '--short', 'HEAD').out !== MAIN) {
     console.error(`run from the main checkout, on ${MAIN}`);
@@ -324,9 +329,11 @@ function batch(root: string, slugs: string[], ciDir: string, lock: string): numb
   let code = run(cmd, root, 'check') ?? 1;
   const reverted = new Set<string>();
   const revertedAt: number[] = [];
+  let baseRed = false;
   while (code !== 0 && revertedAt.length < MAX_REVERTS) {
     const bad = bisect(root, base, merges, cmd, ids, revertedAt);
     if (bad === 'base-red') {
+      baseRed = true;
       writeFileSync(frozen, `${base}\n`);
       console.log(`${MAIN} was already red before the batch: nothing reverted, merging is FROZEN`);
     } else if (bad === 'not-reproducible') {
@@ -339,6 +346,10 @@ function batch(root: string, slugs: string[], ciDir: string, lock: string): numb
       console.log(`${ids[bad]} is the first bad merge but the revert conflicted: not reverted`);
     } else {
       console.log(`${ids[bad]} reverted (${revertedAt.length === 0 ? 'first' : 'next'} bad merge)`);
+      if (revertedAt.length > 0)
+        console.log(
+          `${ids[bad]} warn: reverted after an earlier revert (${revertedAt.map((i) => ids[i]).join(', ')}): it may be a good merge that depended on it`,
+        );
       reverted.add(ids[bad] ?? '');
       revertedAt.push(bad);
       code = run(cmd, root, revertedAt.length === 1 ? 'recheck' : `recheck-${revertedAt.length}`) ?? 1;
@@ -346,10 +357,10 @@ function batch(root: string, slugs: string[], ciDir: string, lock: string): numb
     }
     break;
   }
-  if (code !== 0 && revertedAt.length > 0) {
+  if (code !== 0 && !baseRed) {
     writeFileSync(frozen, `${git(root, 'rev-parse', 'HEAD').out}\n`);
     console.log(
-      `still red after ${revertedAt.length} revert(s) (${[...reverted].join(', ')}): ${MAIN} is red, merging is FROZEN`,
+      `still red after ${revertedAt.length} revert(s)${revertedAt.length > 0 ? ` (${[...reverted].join(', ')})` : ''}: ${MAIN} is red, merging is FROZEN`,
     );
   }
   // check:post-merge does not run docs:planned: report stale "(planned)" lines against the landed tree.
