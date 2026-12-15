@@ -806,3 +806,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The keyboard guide now explains how Skip works on the Big Bang and Wormhole screens. (T-1108)
 - The reduced-motion doc now says reducedMotionRead.ts is the only place the registry key is defined. (T-1109)
 - The shared mini-game contract test now checks that every game shows its hint after a miss and that Try again closes the panel without reporting a result. (T-1110)
+- The reduced-motion test now runs every mini-game id in the scene map, including ch07, ch08, ch10 and ch11, so a new game cannot skip it. (T-1111)

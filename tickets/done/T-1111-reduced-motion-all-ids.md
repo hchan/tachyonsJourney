@@ -3,7 +3,7 @@ id: T-1111
 title: Test: reduced-motion contract covers every MINIGAME_SCENES id
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
