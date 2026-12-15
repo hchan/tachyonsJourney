@@ -796,3 +796,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The other-endings panel on the epilogue is now a named group with a labelled list, so screen readers say e.g. 'Big Rip, best idea, found'. (T-1096)
 - Internal cleanup: every reduced-motion registry read now uses one shared key constant, with no change in behaviour. (T-1097)
 - Skip on the Big Bang and Wormhole screens ignores a Space or Enter held over from the previous screen, while a mouse or touch click still skips at once. (T-1099)
+- Hydrogen's reduced-motion listener now uses the shared registry key constant, and stale comments about it are corrected. (T-1098)

@@ -8,7 +8,7 @@ export const SPARKLE_COUNT = 12;
 export const SPARKLE_MS = 900;
 const SPREAD = 120;
 const DEPTH = 10;
-/** Registry change event for the shared 'reducedMotion' key (MiniGameScene's constant would pull Phaser into node tests; Hydrogen does the same). */
+/** Registry change event for the shared reduced-motion registry key (MiniGameScene's constant would pull Phaser into node tests). */
 const CHANGE_EVENT = `changedata-${REDUCED_MOTION_REGISTRY_KEY}`;
 
 export interface WinSparkle {

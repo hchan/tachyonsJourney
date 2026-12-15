@@ -4,7 +4,7 @@ title: Hydrogen reducedMotion key and stale docstrings
 kind: task
 chapter: none
 parent: T-1097
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

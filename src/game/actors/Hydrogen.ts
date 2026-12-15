@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { ORBIT_PERIOD_MS, orbitPoint, type Point } from '../../core/orbit';
+import { REDUCED_MOTION_REGISTRY_KEY } from '../reducedMotionRead';
 
-const CHANGE_EVENT = 'changedata-reducedMotion';
+const CHANGE_EVENT = `changedata-${REDUCED_MOTION_REGISTRY_KEY}`;
 
 /** Side of the square tap target; big enough for a child's finger. */
 const TAP_SIZE = 180;
