@@ -13,7 +13,7 @@ import { loadGpuConfig, type GpuConfig } from '../gpu/config.ts';
 import { safeMessage } from '../gpu/redact.ts';
 import { connectToPage, LOCAL_DEADLINE_MS, REMOTE_DEADLINE_MS, type Cdp } from './cdp.ts';
 import { REPO_ROOT, launchChrome, resolveChromePath } from './chrome.ts';
-import { waitForVite } from './helpers.ts';
+import { quietStop, waitForVite } from './helpers.ts';
 import { launchRemoteChrome } from './remote-chrome.ts';
 import {
   acquireBrowser,
@@ -170,8 +170,8 @@ async function main(): Promise<number> {
     }
   };
   process.once('exit', () => {
-    stopVite();
-    for (const h of handles) h.cleanup();
+    quietStop(stopVite)();
+    for (const h of handles) quietStop(() => h.cleanup())();
   });
   for (const sig of ['SIGINT', 'SIGTERM'] as const)
     process.once(sig, () => {
@@ -327,7 +327,7 @@ async function main(): Promise<number> {
     return 2;
   } finally {
     await Promise.allSettled(handles.map((h) => h.close()));
-    stopVite();
+    quietStop(stopVite)();
   }
   console.log(`report: ${join(out, 'report.json')}`);
   return results.every((r) => r.ok) ? 0 : 1;

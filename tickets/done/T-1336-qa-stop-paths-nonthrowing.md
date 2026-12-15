@@ -3,7 +3,7 @@ id: T-1336
 title: QA stop paths must not throw over the real result
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: M
 model: sonnet
