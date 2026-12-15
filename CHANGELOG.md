@@ -950,3 +950,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Title and Story scene restart-twice test (T-1260)
 - Doc tests for AUDIO, UI-SCALE and PERFORMANCE (T-1261)
 - Doc tests for BRANCHING, MINIGAMES and THREE-BRIDGE (T-1262)
+- Privacy link font follows the in-game text size (T-1263)

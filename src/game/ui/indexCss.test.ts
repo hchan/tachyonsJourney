@@ -22,6 +22,10 @@ describe('index.html global CSS', () => {
     expect(r).toContain('min-height: 44px');
   });
 
+  it('privacy link font follows the in-game text size', () => {
+    expect(rule('#privacy-link')).toContain('calc(0.875rem * var(--ui-scale, 1))');
+  });
+
   it('dialog actions are sticky at the bottom', () => {
     const r = rule('.dialog-actions');
     expect(r).toContain('position: sticky');

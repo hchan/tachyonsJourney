@@ -3,7 +3,7 @@ id: T-1263
 title: Privacy link font follows the in-game text size
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
