@@ -50,6 +50,19 @@ export function clampTokens(n: number): number {
   return Math.max(0, Math.min(MAX_TOKENS, Math.trunc(n)));
 }
 
+/** True when the mix has no usable ratio: a kind is missing, NaN, or both are infinite. */
+function hasNoRatio(mix: Mix): boolean {
+  if (
+    !Number.isFinite(mix.matter) &&
+    !Number.isFinite(mix.energy) &&
+    mix.matter > 0 &&
+    mix.energy > 0
+  ) {
+    return true;
+  }
+  return !(mix.matter > 0) || !(mix.energy > 0);
+}
+
 /** Returns a new mix with one kind changed by `delta`, kept within 0..MAX_TOKENS. */
 export function adjust(mix: Mix, kind: keyof Mix, delta: number): Mix {
   return { ...mix, [kind]: clampTokens(mix[kind] + delta) };
@@ -62,7 +75,7 @@ export function adjust(mix: Mix, kind: keyof Mix, delta: number): Mix {
  */
 export function judge(mix: Mix, difficulty: Difficulty = 'normal', target: Mix = TARGET): Verdict {
   const { matter, energy } = mix;
-  if (!(matter > 0) || !(energy > 0)) return 'empty';
+  if (hasNoRatio(mix)) return 'empty';
   const b = BAND[difficulty];
   // matter/energy >= loNum/loDen  <=>  matter*loDen >= loNum*energy (all positive)
   if (matter * b.loDen < b.loNum * energy) return 'too-little-matter';
@@ -88,6 +101,7 @@ export function isBalanced(
  */
 export function lean(mix: Mix): number {
   if (!(mix.matter > 0) && !(mix.energy > 0)) return 0;
+  if (mix.matter === Infinity && mix.energy === Infinity) return 0;
   if (!(mix.energy > 0)) return 1;
   if (!(mix.matter > 0)) return -1;
   const ratio = mix.matter / mix.energy;
@@ -126,7 +140,7 @@ export function einsteinMood(
   difficulty: Difficulty = 'normal',
   target: Mix = TARGET,
 ): EinsteinMood {
-  if (!(mix.matter > 0) || !(mix.energy > 0)) return 'puzzled';
+  if (hasNoRatio(mix)) return 'puzzled';
   if (isBalanced(mix, difficulty, target)) return 'content';
   return Math.abs(lean(mix)) <= CLOSER_LEAN ? 'closer' : 'puzzled';
 }

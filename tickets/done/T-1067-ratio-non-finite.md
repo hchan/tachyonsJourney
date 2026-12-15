@@ -4,7 +4,7 @@ title: Ratio helpers: treat any non-finite input as empty
 kind: bug
 chapter: none
 parent: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

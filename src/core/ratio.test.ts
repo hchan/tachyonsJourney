@@ -121,3 +121,17 @@ describe('NaN input', () => {
     expect(einsteinMood({ matter: NaN, energy: NaN })).toBe('puzzled');
   });
 });
+
+describe('non-finite input', () => {
+  it('treats Infinity on both sides as empty', () => {
+    const both = { matter: Infinity, energy: Infinity };
+    expect(judge(both)).toBe('empty');
+    expect(lean(both)).toBe(0);
+    expect(einsteinMood(both)).toBe('puzzled');
+  });
+  it('keeps a single Infinity sensible and NaN matter one-sided', () => {
+    expect(judge({ matter: Infinity, energy: 5 })).toBe('too-much-matter');
+    expect(lean({ matter: Infinity, energy: 5 })).toBe(1);
+    expect(lean({ matter: NaN, energy: 5 })).toBe(-1);
+  });
+});
