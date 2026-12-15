@@ -6,14 +6,17 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
+  readlinkSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
-import { dispatch } from './dispatch.ts';
+import { dispatch, worktreeLinks } from './dispatch.ts';
 
 // Temp repo under ~/.scratch (never /tmp); the real repo's worktrees and branches are never touched.
 const scratch = join(homedir(), '.scratch');
@@ -66,6 +69,8 @@ before(() => {
   mkdirSync(drafts);
   git(repo, 'init', '-b', 'master');
   mkdirSync(join(repo, 'node_modules'));
+  writeFileSync(join(repo, 'node_modules', 'marker'), 'x');
+  symlinkSync('marker', join(repo, 'node_modules', 'rel'));
   writeFileSync(join(repo, '.gitignore'), 'node_modules\n.claude/worktrees\n');
   writeFileSync(join(repo, 'a.txt'), 'a');
   git(repo, 'add', '.');
@@ -111,11 +116,19 @@ describe('dispatch', () => {
       chmodSync(bad, 0o600);
     }
   });
-  it('makes the worktree, the symlink and one commit', () => {
+  it('makes the worktree, a node_modules copy (not a symlink into main) and one commit', () => {
     const out = dispatch(repo, [draft('T-0100')]);
     assert.deepEqual(out, ['T-0100 ready in .claude/worktrees/t0100']);
     const wt = join(repo, '.claude/worktrees/t0100');
-    assert.ok(lstatSync(join(wt, 'node_modules')).isSymbolicLink());
+    const nm = join(wt, 'node_modules');
+    assert.ok(
+      !lstatSync(nm).isSymbolicLink(),
+      'a pnpm run in the worktree must not write through to main',
+    );
+    assert.ok(lstatSync(nm).isDirectory());
+    assert.equal(readlinkSync(join(nm, 'rel')), 'marker');
+    writeFileSync(join(nm, 'marker'), 'changed');
+    assert.equal(readFileSync(join(repo, 'node_modules', 'marker'), 'utf8'), 'x');
     assert.ok(existsSync(join(wt, 'tickets/T-0100-x.md')));
     assert.equal(git(wt, 'rev-parse', '--abbrev-ref', 'HEAD'), 't-0100');
     assert.equal(git(wt, 'log', '--format=%s', 'master..HEAD'), 'T-0100: ticket');
@@ -218,5 +231,24 @@ describe('dispatch', () => {
       git(join(repo, '.claude/worktrees/t0202'), 'log', '--format=%s', 'master..HEAD'),
       'T-0202: ticket',
     );
+  });
+});
+
+describe('worktreeLinks', () => {
+  it('lists node_modules links, top level and scoped, that point into a worktree', () => {
+    const nm = mkdtempSync(join(homedir(), '.scratch', 'nmlinks-'));
+    try {
+      const wt = join(nm, '.claude', 'worktrees', 't9999', 'node_modules');
+      mkdirSync(join(nm, '@scope'));
+      symlinkSync('.pnpm/ok', join(nm, 'good'));
+      symlinkSync(join(wt, '.pnpm', 'phaser'), join(nm, 'phaser'));
+      symlinkSync(join(wt, '.pnpm', 'x'), join(nm, '@scope', 'pkg'));
+      assert.deepEqual(worktreeLinks(nm).sort(), ['@scope/pkg', 'phaser']);
+      rmSync(join(nm, 'phaser'));
+      rmSync(join(nm, '@scope', 'pkg'));
+      assert.deepEqual(worktreeLinks(nm), []);
+    } finally {
+      rmSync(nm, { recursive: true, force: true });
+    }
   });
 });
