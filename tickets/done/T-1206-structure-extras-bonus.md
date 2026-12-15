@@ -3,7 +3,7 @@ id: T-1206
 title: Story structure lint: extra mini-games are reached through bonus games
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

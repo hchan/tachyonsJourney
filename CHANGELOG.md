@@ -896,3 +896,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new test fails if any chapter step names a setpiece or choice id the game does not know, instead of silently playing the Big Bang or skipping. (T-1203)
 - A new story structure test checks beat and fact ids are unique, spec tip tags are valid, and no beat, fact or extra mini-game goes unused. (T-1204)
 - A test now checks that leaving a chapter through the Director frees all 3D memory, and catches a stage that skips dispose. (T-1205)
+- The story structure lint now accepts extra mini-games that are bonus games and flags any that are neither named by a step nor in the bonus list. (T-1206)

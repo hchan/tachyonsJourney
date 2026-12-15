@@ -1,22 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { bonusGames } from '../core/bonusGames';
 import { CHAPTERS } from './chapters';
 import type { Chapter, FactTag, MiniGameSpec } from './types';
 
 const TAGS: readonly FactTag[] = ['established', 'best-idea', 'what-if'];
 
 /** Known problems in real data, with reasons. Story content is the owner's: do not fix here. */
-const KNOWN_PROBLEMS = new Map<string, string>([
-  [
-    'ch02-lost-and-alone: unused extra spec ch02.kitchen',
-    'bonus game, no step names it (see bonus-games.test.ts)',
-  ],
-  ['ch04-escape-into-the-vacuum: unused extra spec ch04.barcode', 'bonus game, no step names it'],
-  ['ch08-dinosaurs-to-mammals: unused extra spec ch08.fossils', 'bonus game, no step names it'],
-  [
-    'ch10-the-runaway-galaxies: unused extra spec ch10.redshift',
-    'bonus game, no step names it (ch10 draft)',
-  ],
-]);
+const KNOWN_PROBLEMS = new Map<string, string>();
 
 function specs(c: Chapter): readonly MiniGameSpec[] {
   return [c.miniGame, ...(c.extraMiniGames ?? [])];
@@ -27,7 +17,10 @@ function dupes(ids: readonly string[]): string[] {
 }
 
 /** Every structural problem in a chapter list, as stable strings. */
-export function structureProblems(chapters: readonly Chapter[]): string[] {
+export function structureProblems(
+  chapters: readonly Chapter[],
+  bonusIds: ReadonlySet<string> = new Set(bonusGames(chapters, []).map((g) => g.miniGameId)),
+): string[] {
   const out: string[] = [];
   const allFacts: string[] = [];
   for (const c of chapters) {
@@ -53,7 +46,9 @@ export function structureProblems(chapters: readonly Chapter[]): string[] {
       if (!usedFacts.has(f.id)) out.push(`${c.id}: unused fact ${f.id}`);
     }
     for (const g of c.extraMiniGames ?? []) {
-      if (!usedGames.has(g.id)) out.push(`${c.id}: unused extra spec ${g.id}`);
+      if (!usedGames.has(g.id) && !bonusIds.has(g.id)) {
+        out.push(`${c.id}: extra spec ${g.id} is neither named by a step nor a bonus game`);
+      }
     }
     if (c.status !== 'placeholder' && !usedGames.has(c.miniGame.id)) {
       out.push(`${c.id}: main miniGame ${c.miniGame.id} not named by a step`);
@@ -88,6 +83,16 @@ describe('story structure lint', () => {
       miniGame: { ...base.miniGame, tip: { ...fact, tag: 'nope' as FactTag } },
     };
     expect(structureProblems([c]).some((p) => p.includes('bad tag'))).toBe(true);
+  });
+
+  it('flags an extra spec absent from the bonus-game list (fixture)', () => {
+    const extra = { ...base.miniGame, id: 'fixture.extra' };
+    const c: Chapter = { ...base, status: 'placeholder', extraMiniGames: [extra] };
+    expect(structureProblems([c])).toContain(
+      `${c.id}: extra spec fixture.extra is neither named by a step nor a bonus game`,
+    );
+    const live: Chapter = { ...base, extraMiniGames: [extra] };
+    expect(structureProblems([live]).some((p) => p.includes('fixture.extra'))).toBe(false);
   });
 
   it('real data has no new problems', () => {
