@@ -123,6 +123,24 @@ describe('merge', () => {
     assert.equal(existsSync(join(d, 'b.txt')), true);
   });
 
+  it('keeps an untracked file through a NEW red (exit 7)', () => {
+    const d = fresh();
+    branchWith(d, 'bad', () => commit(d, 'bad.txt', 'oops\n', 'break it'));
+    writeFileSync(join(d, 'draft.md'), 'uncommitted ticket\n');
+    assert.equal(node(d, 'merge.ts', 'bad'), 7);
+    assert.equal(readFileSync(join(d, 'draft.md'), 'utf8'), 'uncommitted ticket\n');
+  });
+
+  it('freezes and exits 10 when the revert itself fails', () => {
+    const d = fresh();
+    branchWith(d, 'good', () => commit(d, 'b.txt', 'b\n', 'add b'));
+    // Red at the merge, and the check leaves an extra commit on top so `revert -m 1 HEAD` is refused.
+    const check = 'if [ -e b.txt ]; then git commit -q --allow-empty -m extra; exit 1; fi';
+    assert.equal(nodeEnv(d, { CI_CHECK_CMD: check, CI_GATE_CMD: check }, 'merge.ts', 'good'), 10);
+    assert.equal(existsSync(join(d, '.git', 'ci', 'frozen')), true);
+    assert.equal(existsSync(join(d, 'b.txt')), true);
+  });
+
   it('freezes on an already-red master (exit 9); only --fix-red passes', () => {
     const d = fresh();
     commit(d, 'bad.txt', 'oops\n', 'red master');

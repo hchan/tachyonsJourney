@@ -14,7 +14,9 @@
 //   5 another merge holds the lock (land.ts holds it for a batch and sets CI_LOCK_HELD to its path)
 //   6 the ticket's merge was reverted and the revert not yet undone (refused, nothing changed)
 //   7 NEW red: the merge was auto-reverted
-//  10 error, not a red: a check killed by a signal, or a checkout failed (the merge is kept, nothing reverted)
+//  10 error, not a red: a check killed by a signal or unable to run, a checkout failed, or the revert itself
+//     failed. The merge is kept on master (nothing reverted); a failed revert also writes `frozen`. In every
+//     case the next ci:merge baseline check runs on the kept merge and freezes if master is red.
 //   9 master was already red (frozen): the merge stays and merging freezes;
 //     or a merge was refused because master is frozen (only --fix-red passes)
 // Env: CI_CHECK_CMD and CI_GATE_CMD override the commands (used by tests); CI_LOG_DIR overrides ~/.scratch/ci.
@@ -52,12 +54,25 @@ function sh(cmd: string): boolean | 'signal' {
   const fd = openSync(log, 'w');
   const r = spawnSync(cmd, { shell: true, stdio: ['ignore', fd, fd] });
   closeSync(fd);
+  if (r.error !== undefined) {
+    console.error(`check could not run (${r.error.message}): log ${log}`);
+    return 'signal';
+  }
   if (r.status === null) {
     console.error(`check KILLED (${r.signal ?? 'unknown signal'}): log ${log}`);
     return 'signal';
   }
   console.error(`check ${r.status === 0 ? 'passed' : 'FAILED'}: log ${log}`);
   return r.status === 0;
+}
+
+/** Revert the merge at HEAD. On failure (the merge stays) write `frozen` so merging stops. */
+function revertMerge(frozen: string, pre: string): boolean {
+  if (git('revert', '-m', '1', '--no-edit', 'HEAD').status === 0) return true;
+  git('revert', '--abort');
+  writeFileSync(frozen, `${pre}\n`);
+  console.error('revert FAILED: the merge stays on master and merging is FROZEN');
+  return false;
 }
 
 /** Sha of a revert of a merge of `id` that no later commit has reverted again, or undefined. */
@@ -262,8 +277,7 @@ function main(): number {
 
     if (git('grep', '-nE', '^(<<<<<<<|>>>>>>>) ').status === 0) {
       console.error('conflict markers found; reverting the merge');
-      git('revert', '-m', '1', '--no-edit', 'HEAD');
-      return 3;
+      return revertMerge(frozen, pre) ? 3 : 10;
     }
 
     if (noCheck) {
@@ -293,10 +307,10 @@ function main(): number {
     const knownGreen = existsSync(lastGreen) && readFileSync(lastGreen, 'utf8').trim() === pre;
     let alreadyRed = existsSync(frozen);
     if (!alreadyRed && !knownGreen) {
-      // The red check may have left changed or untracked files: force the checkout and clean up (as land.ts does).
+      // The red check may have left changed files: force the checkout. Never `git clean` here: it would
+      // delete the owner's untracked, non-ignored files (an uncommitted ticket) in the main checkout.
       const forceTo = (ref: string[]): boolean => {
         const out = git('checkout', '-q', '-f', ...ref);
-        git('clean', '-fdq', '-e', 'node_modules');
         return out.status === 0;
       };
       if (!forceTo(['--detach', pre])) {
@@ -321,8 +335,7 @@ function main(): number {
       return 9;
     }
     console.error('NEW red: reverting the merge');
-    git('revert', '-m', '1', '--no-edit', 'HEAD');
-    return 7;
+    return revertMerge(frozen, pre) ? 7 : 10;
   } finally {
     if (!heldByParent) rmSync(lock, { recursive: true, force: true });
   }
