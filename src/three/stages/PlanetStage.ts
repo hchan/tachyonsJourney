@@ -140,6 +140,7 @@ export class PlanetStage extends ThreeStage {
   }
 
   override update(timeMs: number): void {
+    if (this.isDisposed || !Number.isFinite(timeMs)) return;
     // Accumulate the angle from elapsed time so the speed can change without a jump.
     const dt = this.lastMs === null ? 0 : Math.max(0, timeMs - this.lastMs);
     this.lastMs = timeMs;

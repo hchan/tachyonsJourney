@@ -132,7 +132,7 @@ export class ChapterStage extends ThreeStage {
   }
 
   override update(timeMs: number): void {
-    if (this.isDisposed) return;
+    if (this.isDisposed || !Number.isFinite(timeMs)) return;
     const dt = this.lastMs === null ? 0 : Math.max(0, timeMs - this.lastMs);
     this.lastMs = timeMs;
     const factor = this.reducedMotion ? REDUCED_MOTION_FACTOR : 1;

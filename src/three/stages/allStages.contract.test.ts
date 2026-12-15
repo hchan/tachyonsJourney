@@ -114,3 +114,46 @@ describe('every ThreeStage subclass disposes everything it made', () => {
     expect(problems).toEqual(['1 material(s) not disposed']);
   });
 });
+
+describe('stage update ignores non-finite time', () => {
+  const spinners: Record<string, () => { stage: ThreeStage; angles: () => number[] }> = {
+    PlanetStage: () => {
+      const stage = new PlanetStage(THREE);
+      return { stage, angles: () => [stage.planet.rotation.y] };
+    },
+    ChapterStage: () => {
+      const stage = new ChapterStage(THREE, {
+        backdrop: 'sky-a',
+        props: [{ id: 'rock', slot: 'left' }],
+        cast: [],
+      });
+      return {
+        stage,
+        angles: () => stage.slots.map((s) => s.root.rotation.y),
+      };
+    },
+  };
+  for (const [name, make] of Object.entries(spinners)) {
+    it(`${name} keeps spinning after NaN and Infinity`, () => {
+      const { stage, angles } = make();
+      stage.update(0, 0);
+      stage.update(Number.NaN, 0);
+      stage.update(Number.POSITIVE_INFINITY, 0);
+      stage.update(1000, 0);
+      const first = angles();
+      stage.update(2000, 0);
+      const second = angles();
+      expect([...first, ...second].every(Number.isFinite)).toBe(true);
+      expect(second).not.toEqual(first);
+      stage.dispose();
+    });
+  }
+
+  it('PlanetStage.update after dispose does nothing', () => {
+    const stage = new PlanetStage(THREE);
+    stage.update(0);
+    stage.dispose();
+    stage.update(5000);
+    expect(stage.planet.rotation.y).toBe(0);
+  });
+});
