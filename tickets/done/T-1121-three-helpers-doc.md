@@ -3,7 +3,7 @@ id: T-1121
 title: Docs: three.js test and look helpers in THREE-BRIDGE.md
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

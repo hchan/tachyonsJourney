@@ -816,3 +816,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Docs: chapter pads, pad router and cue events in AUDIO.md (T-1118)
 - Docs: pure mini-game helpers in MINIGAMES.md (T-1119)
 - Docs: UI helper reference (T-1120)
+- Docs: three.js test and look helpers in THREE-BRIDGE.md (T-1121)
