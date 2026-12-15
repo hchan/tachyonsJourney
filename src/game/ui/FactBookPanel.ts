@@ -4,6 +4,7 @@ import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { CHAPTERS } from '../../story/chapters';
 import { tagLabel } from './FactCardView';
 import type { TagQuizPanelHandle } from './TagQuizPanel';
+import { nextFocusIndex } from './focusCycle';
 
 /** Fact book dialog. DOM only: takes the grouped cards, shows each with its tier in words. */
 
@@ -178,10 +179,7 @@ export function openFactBookPanel(
       e.stopPropagation();
       e.preventDefault();
       const order = (showQuiz ? [scroller, quizButton, button] : [scroller, button]) as Focusable[];
-      const at = order.indexOf(doc.activeElement as Focusable);
-      const step = e.shiftKey ? -1 : 1;
-      const next =
-        at === -1 ? (e.shiftKey ? order.length - 1 : 0) : (at + step + order.length) % order.length;
+      const next = nextFocusIndex(order, doc.activeElement as Focusable | null, e.shiftKey);
       order[next]?.focus();
     }
   });

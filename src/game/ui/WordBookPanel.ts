@@ -1,6 +1,7 @@
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { GLOSSARY, type GlossaryEntry, filterGlossary, sortedGlossary } from '../../story/glossary';
 import { tagLabel } from './FactCardView';
+import { nextFocusIndex } from './focusCycle';
 
 /** Word book dialog. DOM text only, no motion: a filter box and an A to Z list of science words. */
 
@@ -152,10 +153,7 @@ export function openWordBookPanel(
       e.stopPropagation();
       e.preventDefault();
       const order = [input, scroller, button] as Focusable[];
-      const at = order.indexOf(doc.activeElement as Focusable);
-      const step = e.shiftKey ? -1 : 1;
-      const next =
-        at === -1 ? (e.shiftKey ? order.length - 1 : 0) : (at + step + order.length) % order.length;
+      const next = nextFocusIndex(order, doc.activeElement as Focusable | null, e.shiftKey);
       order[next]?.focus();
     }
   });
