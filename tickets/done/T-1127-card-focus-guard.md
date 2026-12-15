@@ -3,7 +3,7 @@ id: T-1127
 title: ChapterOpeningCard: restore focus only when focus is still ours
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
