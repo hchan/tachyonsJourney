@@ -364,10 +364,11 @@ describe('unreadable save keeps settings (T-0979)', () => {
     expect(st.data.get(UNREADABLE_KEY)).toBe(text);
   });
 
-  it('pins the all-finished, unknown-chapter, no-ending load (T-1170)', () => {
-    // MISMATCH, pinned not fixed: this loads at the last chapter, step 0, ending null.
-    // Director.begin's T-0903 repair (show the ending) never runs for it. See the follow-up
-    // ticket T-new-save-unknown-chapter-all-finished.
+  it('resumes an all-finished, unknown-chapter, no-ending save at the fate choice of the last chapter (T-1172)', () => {
+    // Intended resume (T-1172): the last chapter at step 0. Chapter 12 opens with the
+    // 'ending-fate' choice, so the player lands on the way to the ending, not on a replay.
+    // A save cannot name the Ending scene without recording an ending as found, so the
+    // save stays unchanged; Director.begin's T-0903 repair covers a registry that lacks the id.
     const text = JSON.stringify({
       version: SAVE_VERSION,
       chapterId: 'ch99-gone',
