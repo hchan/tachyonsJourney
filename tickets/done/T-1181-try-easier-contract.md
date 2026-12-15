@@ -3,7 +3,7 @@ id: T-1181
 title: Contract test: Try it easier still leads to Skip
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
