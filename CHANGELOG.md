@@ -1039,3 +1039,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Dragging a slider in the Title screen Settings now saves once on release instead of on every move. (T-1346)
 - The save warning and the fatal error message buttons now use the shared touch-target size, which grows with the UI scale. (T-1347)
 - Every mini-game is now tested to be winnable with the keyboard alone, so a pointer-only game can no longer slip in. (T-1343)
+- Title screen tests now cover Continue with a real saved game and with storage that throws. (T-1348)

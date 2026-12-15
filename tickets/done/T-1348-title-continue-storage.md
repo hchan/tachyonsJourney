@@ -3,7 +3,7 @@ id: T-1348
 title: Title Continue with a real saved game and a throwing store
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
