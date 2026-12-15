@@ -209,30 +209,37 @@ describe('connectSynth settings follow', () => {
     expect(ids).toEqual(['click', 'click']);
   });
 
-  it('starts hidden when the document is hidden at creation: no unlock, no resume', async () => {
+  it('hidden at load: a gesture does not unlock; once visible the next gesture does and listeners go', async () => {
     const ctx = new FakeAudioContext();
     const handlers = new Map<string, () => void>();
+    const doc = {
+      visibilityState: 'hidden',
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    };
     const conn = connectSynth({
       win: {
         addEventListener: (t, fn) => void handlers.set(t, fn),
         removeEventListener: (t) => void handlers.delete(t),
       },
       game: { registry: { set: () => undefined } },
-      doc: {
-        visibilityState: 'hidden',
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      },
+      doc,
       director: {
         state: { settings: DEFAULT_SETTINGS },
         onSettingsChange: () => () => undefined,
       },
       createContext: () => ctx,
     });
+    const flush = () => new Promise((r) => setTimeout(r, 0));
     handlers.get('pointerdown')!();
-    await new Promise((r) => setTimeout(r, 0));
+    await flush();
     expect(ctx.state).not.toBe('running');
     expect(handlers.size).toBe(UNLOCK_EVENTS.length);
+    doc.visibilityState = 'visible';
+    handlers.get('pointerdown')!();
+    await flush();
+    expect(ctx.state).toBe('running');
+    expect(handlers.size).toBe(0);
     conn.destroy();
   });
 });
