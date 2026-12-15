@@ -924,3 +924,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new contract test checks that no mini-game reports a result after it has shut down. (T-1232)
 - Added tests that check.ts runs the full gate for a package.json diff and exits 2 for a missing base. (T-1233)
 - Added tests for the risk.ts command line (--stdin full/cheap, usage exit 2). (T-1234)
+- Added tests proving push-gate exits 2 on a dirty tree and removes its scratch clone after a red gate run. (T-1235)

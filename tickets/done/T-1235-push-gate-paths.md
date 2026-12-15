@@ -3,7 +3,7 @@ id: T-1235
 title: tools/ci/push-gate.ts dirty-tree and red-run cleanup tests
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
