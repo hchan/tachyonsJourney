@@ -3,7 +3,7 @@ id: T-1280
 title: Edge-case tests for ThreeHost with fakes
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
