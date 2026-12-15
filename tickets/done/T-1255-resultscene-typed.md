@@ -3,7 +3,7 @@ id: T-1255
 title: ResultScene test: typed element capture
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
