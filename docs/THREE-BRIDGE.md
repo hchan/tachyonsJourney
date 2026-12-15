@@ -14,16 +14,19 @@ The two renderers never share a WebGL context: Phaser 4 and three cache GL state
 
 ## Pieces
 
-| Piece                | File                              | Job                                                                                                                   |
-| -------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `getThreeHost(game)` | `src/three/ThreeHost.ts`          | Returns the game's one host; the first call loads `three` with a dynamic `import('three')`, so three is its own chunk |
-| `ThreeHost`          | `src/three/ThreeHost.ts`          | Owns the one `WebGLRenderer` and back canvas; mounts one stage at a time; renders it                                  |
-| `domView(game)`      | `src/three/ThreeHost.ts`          | Attaches the back canvas to `#three-layer` and measures the Phaser canvas                                             |
-| `ThreeStage`         | `src/three/ThreeStage.ts`         | One scene's 3D: `scene`, `camera`, `update()`, `resize()`, `own()`, `dispose()`                                       |
-| `PlanetStage`        | `src/three/stages/PlanetStage.ts` | A seeded procedural planet; no asset files                                                                            |
-| `ArtSlot`            | `src/three/assets/ArtSlot.ts`     | One place in a stage where art goes: a procedural placeholder at once, then the catalogued model fades in over it     |
-| `ART_CATALOG`        | `src/three/assets/artCatalog.ts`  | Maps an art id to a model id in `MODELS` (`modelManifest.ts`); empty today, so every slot keeps its placeholder       |
-| `loadGltf`           | `src/three/assets/GltfAssets.ts`  | Loads a `.glb` into a stage; `defaultSource()` sets the meshopt decoder so compressed models load                     |
+| Piece                | File                                  | Job                                                                                                                                                                                            |
+| -------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getThreeHost(game)` | `src/three/ThreeHost.ts`              | Returns the game's one host; the first call loads `three` with a dynamic `import('three')`, so three is its own chunk                                                                          |
+| `ThreeHost`          | `src/three/ThreeHost.ts`              | Owns the one `WebGLRenderer` and back canvas; mounts one stage at a time; renders it                                                                                                           |
+| `domView(game)`      | `src/three/ThreeHost.ts`              | Attaches the back canvas to `#three-layer` and measures the Phaser canvas                                                                                                                      |
+| `ThreeStage`         | `src/three/ThreeStage.ts`             | One scene's 3D: `scene`, `camera`, `update()`, `resize()`, `own()`, `dispose()`                                                                                                                |
+| `PlanetStage`        | `src/three/stages/PlanetStage.ts`     | A seeded procedural planet; no asset files                                                                                                                                                     |
+| `ArtSlot`            | `src/three/assets/ArtSlot.ts`         | One place in a stage where art goes: a procedural placeholder at once, then the catalogued model fades in over it                                                                              |
+| `ART_CATALOG`        | `src/three/assets/artCatalog.ts`      | Maps an art id to a model id in `MODELS` (`modelManifest.ts`); empty today, so every slot keeps its placeholder                                                                                |
+| `loadGltf`           | `src/three/assets/GltfAssets.ts`      | Loads a `.glb` into a stage; `defaultSource()` sets the meshopt decoder so compressed models load                                                                                              |
+| `createCastMaterial` | `src/three/cast/castMaterial.ts`      | One `ShaderMaterial` per cast member: body glow, cool rim light and the face drawn by maths in the fragment shader (no texture); the caller disposes it                                        |
+| `buildPropLook`      | `src/three/assets/propLooks.ts`       | The procedural placeholder for a prop id; `PROP_LOOKS` maps an id to a shape and colour, `propLookFor` falls back to `DEFAULT_PROP_LOOK`; fresh geometry each call, which the `ArtSlot` adopts |
+| `MemoryRenderer`     | `src/three/testing/memoryRenderer.ts` | Shared fake renderer for Node memory tests, with `TestView` (see Tests)                                                                                                                        |
 
 `ThreeHost` imports no Phaser: it uses small structural types (`GameLike`, `EmitterLike`, `RendererLike`, `HostView`) that `Phaser.Game` satisfies and Node emitters fake in `ThreeHost.test.ts`.
 
@@ -117,5 +120,22 @@ Only `ThreeHost` creates or disposes the renderer. Leaving a scene returns `rend
 ## Tests
 
 `src/three/ThreeHost.test.ts` runs in Node with fake emitters and a fake renderer: one host per game, lazy load, render only on `poststep`, pause while hidden, 10 resizes, 50 mount cycles, shutdown hooks, destroy and memory baseline. `src/three/assets/ArtSlot.test.ts`, `GltfAssets.test.ts` and `modelManifest.test.ts` cover the art slot, the loader and the manifest. Memory baseline tests for leaving scenes: `src/game/scenes/TitleScene.memory.test.ts`, `src/game/scenes/EndingScene.memory.test.ts` and `src/three/PlanetStage.memory.test.ts`; `src/three/stages/ChapterStage.test.ts` covers `ChapterStage` backdrops freeing their memory on dispose.
+
+### Memory test helper
+
+`src/three/testing/memoryRenderer.ts` exports `MemoryRenderer` and `TestView`. `MemoryRenderer` implements `RendererLike` and fakes three's `info.memory`: the first `render()` of a scene counts each geometry and texture reachable from a mesh, points or line object up (`geometries`, `textures`), and the resource's `dispose` event counts it down. It does not model render targets, programs, context loss or real GPU memory. `TestView` is a fixed 1280x720 view at pixel ratio 1. `ThreeHost.test.ts` keeps its own recording renderer because it needs canvas listeners, context loss and recorded sizes.
+
+A memory test follows `src/three/PlanetStage.memory.test.ts`:
+
+1. Build a host with `getThreeHost(game, { view: new TestView(), loadThree: async () => THREE, createRenderer: () => renderer })`, where `renderer` is a `MemoryRenderer`.
+2. Copy the baseline: `const baseline = { ...renderer.info.memory }`.
+3. Mount a stage with `host.mountForScene(sceneEvents, stage)` and emit `GameEvent.PostStep` so the renderer uploads its resources; assert the counts rose above the baseline.
+4. Emit `SCENE_SHUTDOWN` on the scene emitter, then assert `renderer.info.memory` equals the baseline.
+
+Other users: the `TitleScene`, `EndingScene` and `StoryScene` memory tests under `src/game/scenes/`.
+
+### Look helpers
+
+`src/three/cast/castMaterial.test.ts` and `src/three/assets/propLooks.test.ts` cover `createCastMaterial` and the prop look table.
 
 Real-browser checks: spike T-0020 and the browser matrix PERFORMANCE.md (planned).
