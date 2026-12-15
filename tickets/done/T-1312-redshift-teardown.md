@@ -3,7 +3,7 @@ id: T-1312
 title: RedshiftGame restart-twice and mid-drag shutdown tests
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
