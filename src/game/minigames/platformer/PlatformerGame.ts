@@ -74,6 +74,8 @@ export class PlatformerGame extends MiniGameScene {
 
   /** Retry: carry on from the last ledge (nothing is lost). */
   protected resetAttempt(): void {
+    // Space jumps: keep focus off the Hint button, which a browser would click on Space release.
+    this.firstButton?.focus();
     this.paused = false;
     this.jumpQueued = false;
     this.held.left = this.held.right = false;

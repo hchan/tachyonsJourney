@@ -37,6 +37,8 @@ export class TimingRingGame extends MiniGameScene {
   private msg: HTMLElement | null = null;
   /** True from a miss until Retry: taps then do nothing, so the panel cannot rack up misses. */
   private waitingOnPanel = false;
+  /** The focusable game group; Try again returns focus here. */
+  private gameArea: HTMLElement | null = null;
   /** True once this attempt's free first mistimed tap has been spent (reset on retry). */
   private freeTryUsed = false;
   /** True once the win fade has been started, so a live switch can snap it. */
@@ -131,6 +133,8 @@ export class TimingRingGame extends MiniGameScene {
   }
 
   protected resetAttempt(): void {
+    // Space taps here: keep focus off the Hint button, which a browser would click on Space release.
+    this.gameArea?.focus();
     this.waitingOnPanel = false;
     this.freeTryUsed = false;
     // Progress and the widened window stay; only the orbit restarts.
@@ -179,7 +183,9 @@ export class TimingRingGame extends MiniGameScene {
     root.setAttribute('role', 'group');
     root.setAttribute('aria-label', 'Timing game. Press the space bar or tap at the right moment.');
     root.focus();
+    this.gameArea = root;
     this.onTeardown(() => {
+      this.gameArea = null;
       this.msg = null;
       this.tachyon = this.ring = null;
     });

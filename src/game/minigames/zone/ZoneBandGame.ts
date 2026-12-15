@@ -50,6 +50,7 @@ export class ZoneBandGame extends MiniGameScene {
   private steer = 0;
   private dragStart: number | null = null;
   private dom!: HTMLElement;
+  private firstControl: HTMLElement | null = null;
   private msg!: HTMLElement;
   /** Non-colour cue: DOM text while the planet is inside the band. */
   private zoneEl!: HTMLElement;
@@ -145,7 +146,8 @@ export class ZoneBandGame extends MiniGameScene {
     }
     this.dom.append(bar);
     this.mountOverlay(this.dom);
-    (bar.firstElementChild as HTMLElement | null)?.focus();
+    this.firstControl = bar.firstElementChild as HTMLElement | null;
+    this.firstControl?.focus();
 
     const kb = this.input.keyboard;
     if (kb) {
@@ -197,6 +199,8 @@ export class ZoneBandGame extends MiniGameScene {
   }
 
   protected resetAttempt(): void {
+    // Space acts on the focused button: keep focus on the first control, not the Hint button.
+    this.firstControl?.focus();
     // Retry keeps the current hold (round).
     this.zone = newZone(zoneConfig(this.mode, this.miniInit.difficulty), this.zone.round);
     this.failed = false;
