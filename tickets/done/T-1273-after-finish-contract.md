@@ -3,7 +3,7 @@ id: T-1273
 title: Mini-games do nothing after finishing (contract test)
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
