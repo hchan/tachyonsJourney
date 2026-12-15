@@ -781,3 +781,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The remote gate doc now describes the code that exists, and a test keeps it in step with the constants and flags. (T-1080)
 - A new test keeps docs/qa/PLAY-BOT.md in step with the play bot's screen kinds, stuck time, run limit and cycle count. (T-1081)
 - The story backdrop stars stop twinkling at once when reduced motion is switched on during a beat. (T-1083)
+- Added a developer test that checks the process docs' script tables, flags and merge.ts exit codes against the tools. (T-1082)
