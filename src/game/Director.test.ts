@@ -547,6 +547,18 @@ describe('Director.startMiniGame (T-0276)', () => {
     new Director([chapter], runner, memoryStorage()).begin();
     expect((runner.last().data as DirectorMiniGameData).init.spec).toBe(extra);
   });
+
+  it('skips a step naming an unknown mini-game id instead of stranding the player (T-1166)', () => {
+    const base = PLAYABLE[0]!;
+    const story = base.steps.find((s) => s.kind !== 'minigame')!;
+    const chapter = { ...base, steps: [{ kind: 'minigame' as const, miniGameId: 'nope' }, story] };
+    const runner = fakeRunner();
+    const director = new Director([chapter], runner, memoryStorage());
+    expect(() => director.begin()).not.toThrow();
+    const { key, data } = runner.last();
+    expect(key).toBe(sceneForStep(story));
+    expect((data as StepSceneData).stepIndex).toBe(1);
+  });
 });
 
 describe('fate choice (T-0445)', () => {

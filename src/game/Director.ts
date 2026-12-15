@@ -405,16 +405,30 @@ export class Director {
 
     if (step.kind === 'minigame') {
       const key = this.options.miniGameScenes?.[step.miniGameId] ?? SceneKey.MiniGame;
-      const data: DirectorMiniGameData = {
-        chapter,
-        step,
-        stepIndex,
-        init: miniGameInit(
+      let init: MiniGameInit;
+      try {
+        init = miniGameInit(
           chapter,
           this.save.settings,
           this.options.seed?.() ?? stepIndex,
           step.miniGameId,
-        ),
+        );
+      } catch {
+        // Unknown id: never strand the player with no scene; carry on as skipped.
+        this.running = null;
+        done({
+          chapterId: chapter.id,
+          miniGameId: step.miniGameId,
+          outcome: 'skipped',
+          failedAttempts: 0,
+        });
+        return;
+      }
+      const data: DirectorMiniGameData = {
+        chapter,
+        step,
+        stepIndex,
+        init,
         onFinish: (result) => {
           if (token === this.token) done(result);
         },

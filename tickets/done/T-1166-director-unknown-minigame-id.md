@@ -3,7 +3,7 @@ id: T-1166
 title: Never trap the player on an unknown mini-game id
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

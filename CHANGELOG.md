@@ -859,3 +859,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - UI-SCALE doc now describes viewport-fit=cover, canvas-only touch-action, overscroll none and the safe-area padded stage frame. (T-1163)
 - Audio and player-shell docs now describe the hidden-page unlock guard and settings listener isolation. (T-1164)
 - A save that names a chapter the game no longer knows now keeps the player's finished chapters and endings instead of starting over. (T-1165)
+- An unknown mini-game id in a story step is now skipped instead of leaving the game with no scene running. (T-1166)
