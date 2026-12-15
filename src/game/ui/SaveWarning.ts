@@ -51,8 +51,8 @@ export function showSaveWarning(doc: Document, host: HTMLElement): SaveWarningHa
 export type SaveWarningStorage = StorageLike & { dispose(): void };
 
 /**
- * Wraps a storage. The first setItem that throws mounts the notice once (even after dismissal),
- * then the error is rethrown so the caller's own fallback still runs. Reads and successful writes
+ * Wraps a storage. The first getItem, setItem or removeItem that throws mounts the notice once (even after dismissal),
+ * then the error is rethrown so the caller's own fallback still runs. Successful calls
  * show nothing. dispose() removes the notice.
  */
 export function warnOnSaveFailure(
@@ -61,24 +61,39 @@ export function warnOnSaveFailure(
 ): SaveWarningStorage {
   let handle: { dispose(): void } | null = null;
   let shown = false;
+  const fail = (e: unknown): never => {
+    if (!shown) {
+      shown = true;
+      try {
+        handle = mount();
+      } catch {
+        handle = null;
+      }
+    }
+    throw e;
+  };
   return {
-    getItem: (key) => storage.getItem(key),
+    getItem(key) {
+      try {
+        return storage.getItem(key);
+      } catch (e) {
+        return fail(e);
+      }
+    },
     setItem(key, value) {
       try {
         storage.setItem(key, value);
       } catch (e) {
-        if (!shown) {
-          shown = true;
-          try {
-            handle = mount();
-          } catch {
-            handle = null;
-          }
-        }
-        throw e;
+        fail(e);
       }
     },
-    removeItem: (key) => storage.removeItem(key),
+    removeItem(key) {
+      try {
+        storage.removeItem(key);
+      } catch (e) {
+        fail(e);
+      }
+    },
     dispose() {
       handle?.dispose();
       handle = null;
