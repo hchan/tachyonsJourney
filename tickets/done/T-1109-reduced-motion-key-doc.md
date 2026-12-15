@@ -3,7 +3,7 @@ id: T-1109
 title: Docs: REDUCED-MOTION.md names the shared registry key
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

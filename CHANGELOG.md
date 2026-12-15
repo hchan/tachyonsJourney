@@ -804,3 +804,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Tests now guard that the dialogue box takes keyboard focus when a story step starts without an opening card. (T-1104)
 - The accessibility doc now describes the fact-position live line, Skip focus handling on both set-pieces, the epilogue cards and the reduced-motion registry key as they are in code. (T-1107)
 - The keyboard guide now explains how Skip works on the Big Bang and Wormhole screens. (T-1108)
+- The reduced-motion doc now says reducedMotionRead.ts is the only place the registry key is defined. (T-1109)
