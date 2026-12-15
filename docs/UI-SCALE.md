@@ -18,8 +18,8 @@ Why: DOM overlays must sit on the picture (the canvas box), not on the window. L
 ## Text size
 
 - The player picks `textSize` in Settings: `normal`, `large`, `huge` or `max` (label "Biggest (200 %)"; `TextSize` in `src/story/types.ts`).
-- `TEXT_SCALE` in `src/core/settings.ts` maps them to 1, 1.25 and 1.5. `textScale(size)` returns the factor.
-- `applySettings` (`src/game/ui/applySettings.ts`) sets the `<html>` element's `font-size` to that percentage (100%, 125% or 150%) and writes `data-text-size` on it.
+- `TEXT_SCALE` is defined in `src/core/save.ts` (re-exported from `src/core/settings.ts`) and maps them to 1, 1.25, 1.5 and 2. `textScale(size)` returns the factor.
+- `applySettings` (`src/game/ui/applySettings.ts`) sets the `<html>` element's `font-size` to that percentage (100%, 125%, 150% or 200%) and writes `data-text-size` on it.
 - `createShell` (`src/game/shell.ts`) calls `applySettings` at start, on every settings change and on an OS reduced-motion change.
 - Because `rem` is relative to the root font size, `HIT_CSS` and `uiFont(rem)` grow with Text size as well as with `--ui-scale`.
 

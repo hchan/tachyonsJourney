@@ -131,7 +131,7 @@ The Big Bang plays sound once the browser unlocks audio on the first tap. When t
 
 ## Text size
 
-The Settings panel sets `Settings.textSize`; `applySettings` writes `font-size` on the root (100%, 125%, 150% from `textScale` in `src/core/settings.ts`) and `data-text-size`. Rem-based DOM text follows, including the dialogue. Nothing writes a `textScale` registry key, on purpose: `src/game/shell.test.ts` asserts the key is absent, because a second scale would make the dialogue grow twice. The old T-0377 note asking for that key is therefore not a gap.
+The Settings panel sets `Settings.textSize`; `applySettings` writes `font-size` on the root (100%, 125%, 150% or 200% from `TEXT_SCALE`, defined in `src/core/save.ts` and re-exported from `src/core/settings.ts`) and `data-text-size`. Rem-based DOM text follows, including the dialogue. Nothing writes a `textScale` registry key, on purpose: `src/game/shell.test.ts` asserts the key is absent, because a second scale would make the dialogue grow twice. The old T-0377 note asking for that key is therefore not a gap.
 
 ## Gaps found
 
