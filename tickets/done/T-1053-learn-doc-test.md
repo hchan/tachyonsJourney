@@ -4,7 +4,7 @@ title: Test docs/LEARN.md against ExplorePanel
 kind: test
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

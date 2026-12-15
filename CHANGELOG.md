@@ -751,3 +751,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new test checks that the step table in docs/CHAPTER-FLOW.md matches the chapter step kinds and that every scene it names exists. (T-1049)
 - A test now keeps docs/qa/resolutions.md (size count and rows) in step with the QA size list. (T-1051)
 - The cosmic calendar no longer returns a month 13 with NaN fields for NaN input. (T-1052)
+- A new test keeps docs/LEARN.md in step with the Explore hub labels, failure message, recap minimum, panel files and science notes. (T-1053)
