@@ -3,7 +3,7 @@ id: T-1267
 title: KEYBOARD doc keys match the mini-game sources
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

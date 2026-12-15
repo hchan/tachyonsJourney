@@ -953,3 +953,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Privacy link font follows the in-game text size (T-1263)
 - DialogueBox clears the privacy link (T-1264)
 - hitTarget contract: per-control matching (T-1265)
+- KEYBOARD doc keys match the mini-game sources (T-1267)
