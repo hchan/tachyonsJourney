@@ -45,7 +45,10 @@ function hintShown(snapshot: string): boolean {
 /** Returns every contract violation found (empty = the scene keeps the contract). */
 function violations(Scene: SceneClass, id: string, reducedMotion: boolean): string[] {
   const bad: string[] = [];
-  const h = createSceneHarness(Scene, { init: initFor(id, reducedMotion) });
+  const h = createSceneHarness(Scene, {
+    init: initFor(id, reducedMotion),
+    browserButtons: true,
+  });
   try {
     h.create();
     const hintBtn = h.panelButton('Hint');
@@ -127,9 +130,8 @@ class NoRefocusStub extends MiniGameScene {
 /**
  * Games that genuinely fail the contract today, tracked by a follow-up ticket. They run as
  * `it.fails`, so the test goes red the moment the game is fixed and the entry must be removed.
- * redshift: its window-level Enter handler calls check() when Enter is pressed on the Hint button.
  */
-const KNOWN_FAILING = new Set(['minigame-redshift']);
+const KNOWN_FAILING = new Set<string>();
 
 describe('every mini-game keeps the Hint button contract', () => {
   it('the checker catches a scene with no Hint button', () => {

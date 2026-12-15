@@ -393,7 +393,10 @@ export class RedshiftGame extends MiniGameScene {
       // A held Enter answers once per press.
       if (ev?.repeat) return;
       // Enter on a focused button is that button's own click.
+      // That covers the shared Hint and Close buttons too, which are not in cards or controls.
       if (ev?.target && [...this.cards, ...this.controls].includes(ev.target as HTMLButtonElement))
+        return;
+      if (typeof HTMLButtonElement !== 'undefined' && ev?.target instanceof HTMLButtonElement)
         return;
       this.check();
     };

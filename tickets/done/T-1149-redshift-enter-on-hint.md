@@ -3,7 +3,7 @@ id: T-1149
 title: Redshift: Enter on the Hint button must not check the answer
 kind: bug
 chapter: ch10
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

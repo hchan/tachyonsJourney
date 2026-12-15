@@ -841,3 +841,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Big Bang flash-rate test now fails if the 3-flashes-per-second throttle is removed. (T-1145)
 - Every mini-game's Hint button is now tested by keyboard (open, toggle, Close refocus, no miss counted); RedshiftGame fails it and is tracked as a follow-up. (T-1146)
 - Every mini-game is now tested to report exactly one skipped result when Skip is chosen with the keyboard, even with Enter held down. (T-1147)
+- Pressing Enter on the Hint or Close button in the Redshift game no longer counts as a wrong answer. (T-1149)
