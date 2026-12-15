@@ -28,9 +28,7 @@ A test placed anywhere else is silently skipped. Scratch output goes in `~/.scra
 lifecycle: start, two misses, Skip, shutdown, start again, shutdown, then `init` twice with no
 shutdown, and a final shutdown. After that it asserts no key, pointer, window, scene-event or DOM
 leftovers. `reinit()` on the scene harness (`testing/sceneHarness.ts`) runs `init` again without
-shutdown or `create`. Two deliberately leaky stub scenes prove the check fails. Known gap:
-`init` after `create` with no shutdown leaks DOM nodes and a window listener in `MiniGameScene`
-(an `it.todo`, followed up in a ticket).
+shutdown or `create`. Two deliberately leaky stub scenes prove the check fails.
 
 ## Docs honesty test
 
