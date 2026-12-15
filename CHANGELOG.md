@@ -1049,3 +1049,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The save and UI-helper docs now explain the dismissible notice shown when progress cannot be saved. (T-1355)
 - The repo map now lists eight more modules with a one-line description each. (T-1356)
 - The release checklist now notes that all 12 chapters, including draft chapter 10, have a real mini-game. (T-1358)
+- Added a test proving the story scene's resize listener is removed on shutdown and registered once per restart. (T-1359)

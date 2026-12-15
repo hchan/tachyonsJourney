@@ -3,7 +3,7 @@ id: T-1359
 title: StoryScene resize listener removed with a real Scale emitter
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
