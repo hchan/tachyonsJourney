@@ -1,3 +1,4 @@
+import { foundSummary } from '../../core/endingPath';
 import { uiFont } from '../../core/uiScale';
 import { ENDINGS } from '../../story/endings';
 import { ENDING_IDS } from '../../story/types';
@@ -9,11 +10,6 @@ export const ENDINGS_FOUND_TEXT = {
   title: 'Endings found',
   notFound: 'Not found yet',
 } as const;
-
-/** "2 of 5 endings found". */
-export function endingsFoundSummary(found: number, total: number): string {
-  return `${found} of ${total} endings found`;
-}
 
 let nextId = 0;
 
@@ -55,8 +51,7 @@ export class EndingsFoundList {
       li.textContent = has ? ENDINGS[id].title : ENDINGS_FOUND_TEXT.notFound;
       li.dataset.found = String(has);
     }
-    const n = [...this.items.keys()].filter((id) => set.has(id)).length;
-    this.summary.textContent = endingsFoundSummary(n, this.items.size);
+    this.summary.textContent = `${foundSummary(found)} endings found`;
   }
 
   destroy(): void {

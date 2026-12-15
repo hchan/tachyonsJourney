@@ -745,3 +745,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The text-size docs now list all four scales (100, 125, 150, 200 percent) and where TEXT_SCALE lives, with a test that keeps them in step. (T-1039)
 - A test now checks that docs/ENDINGS.md names all five endings and matches the fate answers and where they lead. (T-1044)
 - The OPTIMISTIC-CI doc now lists Director.ts, LICENSES.md, CLAUDE.md and tickets/README.md as risky paths. (T-1045)
+- The endings-found list now shares one counting function with the ending path code; the visible text is unchanged. (T-1046)
