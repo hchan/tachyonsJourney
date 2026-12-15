@@ -3,7 +3,7 @@ id: T-1331
 title: ci:land checks node_modules links before merging
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -111,18 +112,38 @@ describe('land', () => {
     for (const n of [1, 2, 3]) assert.match(r.out, new RegExp(`T-000${n} merged`));
   });
 
-  it('a main node_modules link into .claude/worktrees fails the landing but reverts nothing', () => {
+  it('a main node_modules link into .claude/worktrees stops the landing before any merge', () => {
     const d = fresh({});
     writeFileSync(join(d, '.git', 'info', 'exclude'), 'node_modules\n');
     mkdirSync(join(d, 'node_modules'));
     symlinkSync(join(d, '.claude', 'worktrees', 't1', 'x'), join(d, 'node_modules', 'phaser'));
     const base = git(d, 'rev-parse', 'HEAD');
-    const r = land(d, 't1');
+    // A check that would be red: the link stop must come first, so nothing bisects.
+    const r = landEnv(d, { CI_CHECK_CMD: 'false' }, 't1');
     assert.equal(r.code, 1, `${r.out}${r.err}`);
     assert.match(r.out, /node_modules: 1 link\(s\) point into \.claude\/worktrees: phaser/);
-    assert.match(r.out, /check=0/);
-    assert.equal(git(d, 'rev-list', '--merges', '--count', `${base}..HEAD`), '1');
-    assert.equal(git(d, 'rev-list', '--grep', 'Revert', '--count', `${base}..HEAD`), '0');
+    assert.match(r.out, /Repair: run `corepack pnpm install --frozen-lockfile`/);
+    assert.doesNotMatch(r.out, /T-0001 merged|check=|bisect/);
+    assert.equal(git(d, 'rev-parse', 'HEAD'), base);
+    assert.equal(existsSync(join(d, 'f1.txt')), false);
+    assert.equal(existsSync(join(d, '.git', 'ci', 'last-green')), false);
+  });
+
+  it('an unreadable node_modules reports its own scan error and merges nothing', () => {
+    const d = fresh({});
+    writeFileSync(join(d, '.git', 'info', 'exclude'), 'node_modules\n');
+    mkdirSync(join(d, 'node_modules'));
+    chmodSync(join(d, 'node_modules'), 0o000);
+    const base = git(d, 'rev-parse', 'HEAD');
+    try {
+      const r = land(d, 't1');
+      assert.equal(r.code, 1, `${r.out}${r.err}`);
+      assert.match(r.out, /node_modules: scan error: /);
+      assert.doesNotMatch(r.out, /\(scan error\)|point into|T-0001 merged/);
+      assert.equal(git(d, 'rev-parse', 'HEAD'), base);
+    } finally {
+      chmodSync(join(d, 'node_modules'), 0o755);
+    }
   });
 
   it('landing moves each finished ticket into tickets/done/', () => {
