@@ -13,6 +13,7 @@ class FakeEl {
   parent: FakeEl | null = null;
   listeners = new Map<string, Set<Fn>>();
   type = '';
+  isConnected = true;
   name = '';
   value = '';
   min = '';
@@ -106,6 +107,14 @@ function setup(over: { settings?: Settings; os?: boolean } = {}) {
 }
 
 describe('openSettingsPanel', () => {
+  it('does not refocus an opener that is no longer connected', () => {
+    const { opener, h } = setup();
+    opener.isConnected = false;
+    const spy = vi.spyOn(opener, 'focus');
+    expect(() => h.close()).not.toThrow();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it('keeps the percentage out of the slider label name', () => {
     const { byLabel } = setup();
     const label = byLabel('Volume').parent as FakeEl;

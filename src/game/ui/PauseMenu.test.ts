@@ -12,6 +12,7 @@ class FakeEl {
   listeners = new Map<string, Set<Fn>>();
   type = '';
   hidden = false;
+  isConnected = true;
   own = '';
   constructor(
     public tag: string,

@@ -3,7 +3,7 @@ id: T-1131
 title: Panels: guard focus restore with isConnected (Credits, Settings, ChapterSelect, Feedback)
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

@@ -64,7 +64,7 @@ export function openChapterSelect(
     cleanups.length = 0;
     root.remove();
     opts.onClose();
-    previous?.focus?.();
+    if (previous?.isConnected) previous.focus?.();
   };
 
   const list = doc.createElement('ol');

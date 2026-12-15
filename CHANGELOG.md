@@ -826,3 +826,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - PreloadScene: run token so a stale font promise cannot start the next scene (T-1128)
 - ConfirmDialog: ignore held Enter/Space and guard focus restore (T-1129)
 - FatalMessage: ignore held Enter and fire reload at most once (T-1130)
+- Panels: guard focus restore with isConnected (Credits, Settings, ChapterSelect, Feedback) (T-1131)

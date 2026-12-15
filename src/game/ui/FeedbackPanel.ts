@@ -133,7 +133,7 @@ export function openFeedbackPanel(
     root.remove();
     // onClose first: the caller clears inert on the opener, which cannot take focus while inert.
     opts.onClose();
-    previous?.focus?.();
+    if (previous?.isConnected) previous.focus?.();
   };
 
   listen(doc, 'keydown', (e: KeyboardEvent) => {
