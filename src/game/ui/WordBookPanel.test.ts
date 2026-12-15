@@ -154,4 +154,35 @@ describe('openWordBookPanel', () => {
     expect(s.host.kids).toHaveLength(0);
     expect(s.input.count()).toBe(0);
   });
+  it('traps Tab and Shift+Tab through filter, list and Close', () => {
+    const { doc, root, input, button } = setup();
+    const scroller = root.all().find((e) => e.attrs.role === 'region') as FakeEl;
+    const tab = (shiftKey: boolean) => doc.dispatch('keydown', { key: 'Tab', shiftKey });
+    expect(doc.activeElement).toBe(input);
+    tab(false);
+    expect(doc.activeElement).toBe(scroller);
+    tab(false);
+    expect(doc.activeElement).toBe(button);
+    tab(false);
+    expect(doc.activeElement).toBe(input);
+    tab(true);
+    expect(doc.activeElement).toBe(button);
+    tab(true);
+    expect(doc.activeElement).toBe(scroller);
+    tab(true);
+    expect(doc.activeElement).toBe(input);
+  });
+
+  it('with no match shows an empty list and the no-matches text, and Tab still cycles', () => {
+    const { doc, root, input, live, items, button } = setup();
+    input.value = 'zzzzqq';
+    input.dispatch('input');
+    const list = root.all().find((e) => e.tag === 'ul') as FakeEl;
+    expect(list.kids).toHaveLength(0);
+    expect(items()).toHaveLength(0);
+    expect(live.textContent).toBe(WORD_BOOK_TEXT.none);
+    doc.dispatch('keydown', { key: 'Tab', shiftKey: false });
+    doc.dispatch('keydown', { key: 'Tab', shiftKey: false });
+    expect(doc.activeElement).toBe(button);
+  });
 });
