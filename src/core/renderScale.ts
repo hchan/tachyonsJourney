@@ -25,8 +25,11 @@ export interface RenderScaleInput {
  * fits the pixel budget.
  */
 export function computeRenderScale(input: RenderScaleInput): number {
-  const cap = Math.max(1, input.cap ?? RENDER_SCALE_CAP);
-  const budget = input.pixelBudget ?? RENDER_PIXEL_BUDGET;
+  const rawCap = input.cap;
+  const cap = Math.max(1, rawCap !== undefined && Number.isFinite(rawCap) ? rawCap : RENDER_SCALE_CAP);
+  const rawBudget = input.pixelBudget;
+  const budget =
+    rawBudget !== undefined && Number.isFinite(rawBudget) && rawBudget > 0 ? rawBudget : RENDER_PIXEL_BUDGET;
   const raw = (input.displayWidth / DESIGN_WIDTH) * input.dpr;
   const wanted = Number.isFinite(raw) ? raw : 1;
   const clamped = Math.min(cap, Math.max(1, wanted));
