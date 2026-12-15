@@ -7,6 +7,7 @@ import type { EndingsFoundList } from '../ui/EndingsFoundList';
 import { bodyFontStack } from '../ui/fonts';
 import { uiFont } from '../../core/uiScale';
 import { SceneKey } from './keys';
+import { REDUCED_MOTION_REGISTRY_KEY, readReducedMotion } from '../reducedMotionRead';
 
 /**
  * The chapter 12 fate choice: one or two questions, each with a teach card, then either an ending
@@ -28,6 +29,8 @@ export class EndingChoiceScene extends Phaser.Scene {
   private generation = 0;
   private previousFocus: Element | null = null;
   private mods?: Mods;
+  private reduced = false;
+  private readonly changeEvent = `changedata-${REDUCED_MOTION_REGISTRY_KEY}`;
 
   constructor() {
     super(SceneKey.EndingChoice);
@@ -39,6 +42,9 @@ export class EndingChoiceScene extends Phaser.Scene {
     this.mods = undefined;
     const gen = ++this.generation;
     this.previousFocus = document.activeElement;
+    this.reduced = this.resolveReduced(data);
+    this.registry.events.off(this.changeEvent, this.onReducedMotionChanged, this);
+    this.registry.events.on(this.changeEvent, this.onReducedMotionChanged, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
 
     const root = document.createElement('div');
@@ -87,9 +93,21 @@ export class EndingChoiceScene extends Phaser.Scene {
     if (!root || !mods) return;
     this.panel?.destroy();
     this.panel = new mods.Panel(root, mods.questions[id], {
-      reducedMotion: data.reducedMotion,
+      reducedMotion: this.reduced,
       onChoose: (option) => this.choose(data, option),
     });
+  }
+
+  /** Registry value when set, else the OS preference or the saved setting. */
+  private resolveReduced(data: EndingChoiceSceneData): boolean {
+    if (typeof this.registry.get(REDUCED_MOTION_REGISTRY_KEY) === 'boolean') {
+      return readReducedMotion(this.registry);
+    }
+    return readReducedMotion(this.registry) || data.reducedMotion;
+  }
+
+  private onReducedMotionChanged(_parent: unknown, value: unknown): void {
+    if (typeof value === 'boolean') this.reduced = value;
   }
 
   private choose(data: EndingChoiceSceneData, option: FateOption): void {
@@ -107,6 +125,7 @@ export class EndingChoiceScene extends Phaser.Scene {
   private teardown(): void {
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
     this.generation++;
+    this.registry.events.off(this.changeEvent, this.onReducedMotionChanged, this);
     this.mods = undefined;
     this.panel?.destroy();
     this.panel = undefined;
