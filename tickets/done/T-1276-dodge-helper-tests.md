@@ -3,7 +3,7 @@ id: T-1276
 title: Tests for spawnGapMs and keyTarget
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

@@ -8,10 +8,12 @@ import {
   hazardGone,
   hintFor,
   inRange,
+  keyTarget,
   moveHazard,
   moveToward,
   newDodge,
   progressFraction,
+  spawnGapMs,
   spawnHazard,
   stepDodge,
   variantFor,
@@ -170,5 +172,40 @@ describe('dodge hints and edges', () => {
   it('a player exactly on the ring is in range', () => {
     expect(inRange({ x: 0, y: 0 }, { x: 3, y: 4 }, 5)).toBe(true);
     expect(inRange({ x: 0, y: 0 }, { x: 3, y: 4.01 }, 5)).toBe(false);
+  });
+});
+
+describe('spawnGapMs and keyTarget', () => {
+  it('spawn gap is 950 at rng 0 and under 1550 just below 1', () => {
+    expect(spawnGapMs(() => 0, false)).toBe(950);
+    const hi = spawnGapMs(() => 0.999999, false);
+    expect(hi).toBeLessThan(1550);
+    expect(hi).toBeGreaterThan(1500);
+  });
+
+  it('slow motion gap is always 1500 to 2100 and longer than normal', () => {
+    for (const r of [0, 0.25, 0.5, 0.999999]) {
+      const slow = spawnGapMs(() => r, true);
+      expect(slow).toBeGreaterThanOrEqual(1500);
+      expect(slow).toBeLessThan(2100);
+      expect(slow).toBeGreaterThan(spawnGapMs(() => r, false));
+    }
+  });
+
+  it('keyTarget points in the pressed direction', () => {
+    const p = { x: 100, y: 200 };
+    const right = keyTarget(p, 1, 0);
+    expect(right.x).toBeGreaterThan(p.x);
+    expect(right.y).toBe(p.y);
+    const up = keyTarget(p, 0, -1);
+    expect(up.y).toBeLessThan(p.y);
+    expect(up.x).toBe(p.x);
+    const diag = keyTarget(p, -1, 1);
+    expect(diag.x).toBeLessThan(p.x);
+    expect(diag.y).toBeGreaterThan(p.y);
+  });
+
+  it('keyTarget returns pos unchanged for (0, 0)', () => {
+    expect(keyTarget({ x: 100, y: 200 }, 0, 0)).toEqual({ x: 100, y: 200 });
   });
 });
