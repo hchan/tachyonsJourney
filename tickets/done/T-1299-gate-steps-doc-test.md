@@ -3,7 +3,7 @@ id: T-1299
 title: Test that docs name every gate step
 kind: ci
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
