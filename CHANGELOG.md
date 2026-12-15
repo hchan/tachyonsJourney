@@ -883,3 +883,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The kind-words scan now also checks say(), label: and hint: strings across all of src/game. (T-1194)
 - land.ts now rejects a bad CI_MAX_REVERTS with exit 2, freezes master whenever the batch ends red, and warns when a later revert may be a dependent good merge. (T-1196)
 - merge.ts no longer deletes untracked files after a red check and freezes with exit 10 when its revert fails. (T-1197)
+- The story copy tests now share one list of shaming words, so tips, glossary and discoveries are all checked the same way. (T-1185)

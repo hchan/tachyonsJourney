@@ -3,7 +3,7 @@ id: T-1185
 title: Use the shared shame-word pattern in the story tests
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
