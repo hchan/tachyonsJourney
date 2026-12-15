@@ -37,6 +37,9 @@ vi.mock('../../three/stages/PlanetStage', () => ({
   },
 }));
 
+import { newSave } from '../../core/contracts';
+import { SAVE_KEY } from '../../core/save';
+
 const {
   titleScale,
   PULSE_MIN,
@@ -275,6 +278,47 @@ describe('title save controls', () => {
     expect(setup(at5).labels()[0]).toBe('Continue: Chapter 5, The Goldilocks Zone');
     expect(setup({ ...mid, chapterId: 'no-such-chapter' }).labels()[0]).toBe('Continue');
     expect(setup(mid).labels()[0]).toBe('Continue');
+  });
+
+  it('with no Director yet, a real saved game in storage shows Continue', () => {
+    const save = { ...newSave(), chapterId: 'ch05-goldilocks-zone', stepIndex: 2 };
+    const data = new Map<string, string>([[SAVE_KEY, JSON.stringify(save)]]);
+    const ctl = createTitleController({
+      doc: fakeDoc,
+      host: new FakeEl('div') as unknown as HTMLElement,
+      director: () => undefined,
+      storage: {
+        getItem: (k) => data.get(k) ?? null,
+        setItem: (k, v) => void data.set(k, v),
+        removeItem: (k) => void data.delete(k),
+      },
+      osPrefersReduced: () => false,
+    });
+    expect(ctl.dom.buttons[0]?.textContent).toBe('Continue: Chapter 5, The Goldilocks Zone');
+    ctl.dispose();
+  });
+
+  it('with a store whose getItem throws, Continue is hidden and nothing throws', () => {
+    let ctl: ReturnType<typeof createTitleController> | undefined;
+    expect(() => {
+      ctl = createTitleController({
+        doc: fakeDoc,
+        host: new FakeEl('div') as unknown as HTMLElement,
+        director: () => undefined,
+        storage: {
+          getItem: () => {
+            throw new Error('blocked');
+          },
+          setItem: () => {},
+          removeItem: () => {},
+        },
+        osPrefersReduced: () => false,
+      });
+    }).not.toThrow();
+    const labels = ctl?.dom.buttons.map((b) => b.textContent);
+    expect(labels).not.toContain('Continue');
+    expect(labels?.[0]).toBe('New game');
+    ctl?.dispose();
   });
 
   it('orders buttons per save state', () => {
