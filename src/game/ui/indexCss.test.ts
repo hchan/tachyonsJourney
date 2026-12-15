@@ -56,6 +56,15 @@ describe('index.html global CSS', () => {
     expect(m?.[1]).not.toMatch(/\btop:/);
   });
 
+  it('rotate hint button accessible name is its visible text', () => {
+    const m = /<div id="rotate-hint"[^>]*>[\s\S]*?<button([^>]*)>([^<]*)<\/button>/.exec(html);
+    expect(m).not.toBeNull();
+    const label = /aria-label="([^"]*)"/.exec(m?.[1] ?? '')?.[1];
+    const visible = (m?.[2] ?? '').trim();
+    expect(visible).not.toBe('');
+    expect((label ?? visible).toLowerCase()).toContain(visible.toLowerCase());
+  });
+
   it('has a global visible :focus-visible ring on interactive elements', () => {
     for (const sel of ['button:focus-visible', '[tabindex]:focus-visible', '[role="button"]:focus-visible', 'a:focus-visible', 'input:focus-visible', 'summary:focus-visible', '.dialogue-box:focus-visible']) {
       const r = rule(sel);

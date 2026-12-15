@@ -3,7 +3,7 @@ id: T-1240
 title: Rotate-hint button accessible name includes its visible text
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
