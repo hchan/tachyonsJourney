@@ -1,5 +1,5 @@
 ---
-id: T-1184
+id: T-1194
 title: Kind-words scan: cover say, label and hint sinks
 kind: test
 chapter: none
