@@ -34,22 +34,22 @@ Every key the game reads, screen by screen, as built. Source of truth: the scene
 
 Mini-game ids map to scenes in `src/game/scenes/minigameMap.ts`. Chapters without an entry use the placeholder scene (no keys beyond the buttons).
 
-| Scene (ids)                             | Keys                                                          | What they do                                                                                |
-| --------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Spin pair (`ch01.spin`)                 | ArrowUp, ArrowDown, ArrowLeft, ArrowRight                     | Answer with that spin; once per press                                                       |
-| Dodge (`ch01.game`, `ch11.game`)        | Arrow keys                                                    | Steer; holds                                                                                |
-| Fusion (`ch02.game`)                    | H, L                                                          | Tap Harry, tap Helen; once per press                                                        |
-| Star kitchen (`ch02.kitchen`)           | Arrow keys; Enter or Space; Escape                            | Move between tiles; pick on a focused tile (once per press); Escape puts a picked tile back |
-| Platformer (`ch03.game`, `ch08.game`)   | Left or A; Right or D; Space, Up or W                         | Walk left; walk right (hold); jump (a held jump key may jump again)                         |
-| Colour pick (`ch04.game`)               | Enter, Space on a focused button                              | Choose that colour; auto-repeat cancelled                                                   |
-| Star barcode (`ch04.barcode`)           | 1, 2, 3, 4; Enter                                             | Toggle an element; check the answer; both once per press                                    |
-| Zone band, hold mode (`ch05.game`)      | Left, Right arrows; Enter or Space on a focused steer button  | Steer while held                                                                            |
-| Zone band, push mode (`ch07.game`)      | Left or Down; Right or Up; Enter or Space                     | Strength down; strength up (holds); fire (once per press)                                   |
-| Timing ring (`ch06.game`)               | Space                                                         | Tap the ring; once per press                                                                |
-| Ratio mixer (`ch09.game`)               | M, N; E, R; Enter                                             | Matter up, down; energy up, down; mix (once per press)                                      |
-| Redshift (`ch10.game`, `ch10.redshift`) | ArrowLeft, ArrowRight; Enter                                  | Move the selected card; check (once per press)                                              |
-| Fossil layers (`ch08.fossils`)          | ArrowUp or ArrowLeft; ArrowDown or ArrowRight; Enter or Space | Move focus back or forward; pick on the focused button (once per press)                     |
-| String path (`ch12.game`)               | ArrowUp, ArrowDown; Space or Enter; S                         | Bend the string (holds); tug (once per press); skip the opening                             |
+| Scene (ids)                             | Keys                                                          | What they do                                                                                        |
+| --------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Spin pair (`ch01.spin`)                 | ArrowUp, ArrowDown, ArrowLeft, ArrowRight                     | Answer with that spin; once per press                                                               |
+| Dodge (`ch01.game`, `ch11.game`)        | Arrow keys                                                    | Steer; holds                                                                                        |
+| Fusion (`ch02.game`)                    | H, L                                                          | Tap Harry, tap Helen; once per press                                                                |
+| Star kitchen (`ch02.kitchen`)           | Arrow keys; Enter or Space; Escape                            | Move between tiles (holds); pick on a focused tile (once per press); Escape puts a picked tile back |
+| Platformer (`ch03.game`, `ch08.game`)   | Left or A; Right or D; Space, Up or W                         | Walk left; walk right (hold); jump (a held jump key may jump again)                                 |
+| Colour pick (`ch04.game`)               | Enter, Space on a focused button                              | Choose that colour; auto-repeat cancelled                                                           |
+| Star barcode (`ch04.barcode`)           | 1, 2, 3, 4; Enter                                             | Toggle an element; check the answer; both once per press                                            |
+| Zone band, hold mode (`ch05.game`)      | Left, Right arrows; Enter or Space on a focused steer button  | Steer while held                                                                                    |
+| Zone band, push mode (`ch07.game`)      | Left or Down; Right or Up; Enter or Space                     | Strength down; strength up (holds); fire (once per press)                                           |
+| Timing ring (`ch06.game`)               | Space                                                         | Tap the ring; once per press                                                                        |
+| Ratio mixer (`ch09.game`)               | M, N; E, R; Enter                                             | Matter up, down; energy up, down (each step holds); mix (once per press)                            |
+| Redshift (`ch10.game`, `ch10.redshift`) | ArrowLeft, ArrowRight; Enter                                  | Move the selected card (holds); check (once per press)                                              |
+| Fossil layers (`ch08.fossils`)          | ArrowUp or ArrowLeft; ArrowDown or ArrowRight; Enter or Space | Move focus back or forward (holds); pick on the focused button (once per press)                     |
+| String path (`ch12.game`)               | ArrowUp, ArrowDown; Space or Enter; S                         | Bend the string (holds); tug (once per press); skip the opening                                     |
 
 In the string path, Space, Enter and S are ignored when focus is on a button or text field, so they do not double a click.
 In the ratio mixer, redshift and star barcode games, Enter is ignored when a game button has focus, so the button's own click is the only action.
