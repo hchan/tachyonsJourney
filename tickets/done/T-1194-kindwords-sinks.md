@@ -3,7 +3,7 @@ id: T-1194
 title: Kind-words scan: cover say, label and hint sinks
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

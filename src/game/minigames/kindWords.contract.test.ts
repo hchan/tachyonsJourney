@@ -6,7 +6,7 @@ import { SHAMING_WORDS } from '../../core/kindWords';
 /**
  * Shame-word check over strings written in scene code. Story data is checked elsewhere; this
  * scans the source of src/game/minigames/** and ResultScene.ts for player-visible strings:
- * any literal that is a textContent/innerText value, a button label or an aria-label, plus any
+ * any literal that is a textContent/innerText value, a button label, an aria-label, a say( argument or a label:/hint: value, plus any
  * other multi-word literal (prose). Single-word internal names such as 'missed' are skipped.
  * Comments and test files are not scanned. The wording is the owner's: a real hit goes in
  * ALLOWED with a reason (and is filed for the owner), never silently edited here.
@@ -19,6 +19,12 @@ const GAME = join(ROOT, 'src', 'game');
 const ALLOWED: Record<string, string> = {
   'minigames/platformer/PlatformerGame.ts|Garry has lost some energy. He is now ${st.phrase}.':
     "describes Garry's energy, not the child; owner to confirm the wording (filed in followups)",
+  'scenes/EndingScene.ts|EndingScene: backdrop unmount failed':
+    'developer console warning, not shown to the child; owner to confirm (filed in followups)',
+  'scenes/storyStage.ts|storyStage: 3D backdrop failed, using the star field':
+    'developer console warning, not shown to the child; owner to confirm (filed in followups)',
+  'ui/FatalMessage.ts|Something went wrong and the game could not carry on. Nothing is broken for good. Press the button to try again.':
+    'child-visible crash message; says the game failed, not the child, and offers retry; owner to confirm wording (filed in followups)',
 };
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -37,7 +43,7 @@ function stripComments(src: string): string {
 
 const LITERAL = /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g;
 const DIRECT =
-  /(?:textContent|innerText)\s*=\s*$|button\(\s*\w+\s*,\s*$|aria-label['"]\s*,\s*$|ariaLabel\s*[:=]\s*$/;
+  /(?:textContent|innerText)\s*=\s*$|button\(\s*\w+\s*,\s*$|aria-label['"]\s*,\s*$|ariaLabel\s*[:=]\s*$|\bsay\(\s*$|\b(?:label|hint)\s*:\s*$/;
 
 /** Player-visible string literals in one source text. */
 export function playerStrings(source: string): string[] {
@@ -55,7 +61,7 @@ export function shameHits(source: string): string[] {
   return playerStrings(source).filter((s) => SHAMING_WORDS.test(s));
 }
 
-const FILES = [...walk(join(GAME, 'minigames')), join(GAME, 'scenes', 'ResultScene.ts')];
+const FILES = walk(GAME);
 
 describe('kind words in scene code', () => {
   it('finds source files to scan', () => {
@@ -90,6 +96,9 @@ describe('kind words in scene code', () => {
     expect(shameHits(`button(doc, 'Failed', f)`)).toEqual(['Failed']);
     expect(shameHits(`this.say('Oops! You lost it')`)).toEqual(['Oops! You lost it']);
     expect(shameHits("b.setAttribute('aria-label', 'bad')")).toEqual(['bad']);
+    expect(shameHits(`this.say('Wrong!')`)).toEqual(['Wrong!']);
+    expect(shameHits(`const o = { label: 'Lost' };`)).toEqual(['Lost']);
+    expect(shameHits(`const o = { hint: 'Failed' };`)).toEqual(['Failed']);
   });
 
   it('self-check: kind copy, internal names and comments pass', () => {

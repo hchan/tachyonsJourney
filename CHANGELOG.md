@@ -880,3 +880,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The all-games contract test now fails early on a missing Try again or Skip button and uses the shared FAILS_BEFORE_SKIP. (T-1187)
 - merge.ts no longer freezes master on a leftover changed file after a red check; it reverts the bad merge (exit 7) and treats a killed check as an error. (T-1188)
 - ci:land now reverts a second bad merge in the same batch, and freezes master with a clear message if it is still red after 3 reverts. (T-1189)
+- The kind-words scan now also checks say(), label: and hint: strings across all of src/game. (T-1194)
