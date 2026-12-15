@@ -3,7 +3,7 @@ id: T-1275
 title: Edge tests for elementCount and retryRound
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

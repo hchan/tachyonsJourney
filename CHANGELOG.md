@@ -963,3 +963,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A save with a removed chapter and every chapter finished resumes at the final fate choice. (T-1172)
 - Mini-games do nothing after finishing (contract test) (T-1273)
 - NO-GAME-OVER.md misses list matches source (doc test) (T-1274)
+- Edge tests for elementCount and retryRound (T-1275)

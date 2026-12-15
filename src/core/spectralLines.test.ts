@@ -3,6 +3,7 @@ import {
   ELEMENT_IDS,
   ELEMENT_LINES_NM,
   ELEMENT_COUNT,
+  elementCount,
   LINE_REFERENCES,
   hintFor,
   judgePick,
@@ -126,5 +127,17 @@ describe('hintFor', () => {
   });
   it('shows everything when nothing is picked', () => {
     expect(hintFor(round, []).unmatchedNm).toEqual(mysteryLines(round));
+  });
+});
+
+describe('elementCount', () => {
+  it('gentle stays 1 every round', () => {
+    for (let r = 0; r <= 4; r++) expect(elementCount('gentle', r)).toBe(1);
+  });
+  it('normal is 2 in rounds 0 and 1 and 3 from round 2', () => {
+    expect(elementCount('normal', 0)).toBe(2);
+    expect(elementCount('normal', 1)).toBe(2);
+    expect(elementCount('normal', 2)).toBe(3);
+    expect(elementCount('normal', 3)).toBe(3);
   });
 });
