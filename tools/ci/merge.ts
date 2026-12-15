@@ -14,6 +14,7 @@
 //   5 another merge holds the lock (land.ts holds it for a batch and sets CI_LOCK_HELD to its path)
 //   6 the ticket's merge was reverted and the revert not yet undone (refused, nothing changed)
 //   7 NEW red: the merge was auto-reverted
+//  10 error, not a red: a check killed by a signal, or a checkout failed (the merge is kept, nothing reverted)
 //   9 master was already red (frozen): the merge stays and merging freezes;
 //     or a merge was refused because master is frozen (only --fix-red passes)
 // Env: CI_CHECK_CMD and CI_GATE_CMD override the commands (used by tests); CI_LOG_DIR overrides ~/.scratch/ci.
@@ -45,14 +46,18 @@ function git(...args: string[]): { status: number; out: string } {
 const LOG_DIR = process.env['CI_LOG_DIR'] ?? join(homedir(), '.scratch', 'ci');
 
 /** Run a check command; its output goes to a log under ~/.scratch/ci/, whose path is printed. */
-function sh(cmd: string): boolean {
+function sh(cmd: string): boolean | 'signal' {
   mkdirSync(LOG_DIR, { recursive: true });
   const log = join(LOG_DIR, `merge-${new Date().toISOString().replace(/[:.]/g, '-')}-${process.pid}.log`);
   const fd = openSync(log, 'w');
-  const status = spawnSync(cmd, { shell: true, stdio: ['ignore', fd, fd] }).status;
+  const r = spawnSync(cmd, { shell: true, stdio: ['ignore', fd, fd] });
   closeSync(fd);
-  console.error(`check ${status === 0 ? 'passed' : 'FAILED'}: log ${log}`);
-  return status === 0;
+  if (r.status === null) {
+    console.error(`check KILLED (${r.signal ?? 'unknown signal'}): log ${log}`);
+    return 'signal';
+  }
+  console.error(`check ${r.status === 0 ? 'passed' : 'FAILED'}: log ${log}`);
+  return r.status === 0;
 }
 
 /** Sha of a revert of a merge of `id` that no later commit has reverted again, or undefined. */
@@ -273,7 +278,12 @@ function main(): number {
     });
     const cmd = risk.stdout.trim() === 'full' ? GATE : CHECK;
 
-    if (sh(cmd)) {
+    const first = sh(cmd);
+    if (first === 'signal') {
+      console.error('check was killed, not red: merge kept, nothing reverted');
+      return 10;
+    }
+    if (first) {
       writeFileSync(lastGreen, `${git('rev-parse', 'HEAD').out}\n`);
       rmSync(frozen, { force: true });
       return 0;
@@ -283,9 +293,27 @@ function main(): number {
     const knownGreen = existsSync(lastGreen) && readFileSync(lastGreen, 'utf8').trim() === pre;
     let alreadyRed = existsSync(frozen);
     if (!alreadyRed && !knownGreen) {
-      git('checkout', '-q', '--detach', pre);
-      alreadyRed = !sh(CHECK);
-      git('checkout', '-q', MAIN);
+      // The red check may have left changed or untracked files: force the checkout and clean up (as land.ts does).
+      const forceTo = (ref: string[]): boolean => {
+        const out = git('checkout', '-q', '-f', ...ref);
+        git('clean', '-fdq', '-e', 'node_modules');
+        return out.status === 0;
+      };
+      if (!forceTo(['--detach', pre])) {
+        console.error(`checkout ${pre} failed; merge kept, nothing reverted`);
+        forceTo([MAIN]);
+        return 10;
+      }
+      const base = sh(CHECK);
+      if (!forceTo([MAIN])) {
+        console.error(`checkout ${MAIN} failed; stopping (HEAD is detached at ${pre})`);
+        return 10;
+      }
+      if (base === 'signal') {
+        console.error('baseline check was killed, not red: merge kept, nothing reverted');
+        return 10;
+      }
+      alreadyRed = !base;
     }
     if (alreadyRed) {
       writeFileSync(frozen, `${pre}\n`);

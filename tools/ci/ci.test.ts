@@ -23,9 +23,13 @@ function git(cwd: string, ...args: string[]): string {
 }
 
 function node(cwd: string, name: string, ...args: string[]): number {
+  return nodeEnv(cwd, {}, name, ...args);
+}
+
+function nodeEnv(cwd: string, env: Record<string, string>, name: string, ...args: string[]): number {
   const r = spawnSync(process.execPath, [script(name), ...args], {
     cwd,
-    env: ENV,
+    env: { ...ENV, ...env },
     encoding: 'utf8',
   });
   return r.status ?? -1;
@@ -98,6 +102,25 @@ describe('merge', () => {
     assert.equal(node(d, 'merge.ts', 'bad'), 7);
     assert.equal(existsSync(join(d, 'bad.txt')), false);
     assert.match(git(d, 'log', '-1', '--format=%s'), /^Revert/);
+  });
+
+  it('reverts a NEW red even when the check leaves a tracked file changed (exit 7)', () => {
+    const d = fresh();
+    branchWith(d, 'edit', () => commit(d, 'a.txt', 'a2\n', 'change a'));
+    // Red only at the merge, and it dirties a file the merge changed, so a plain checkout of pre would fail.
+    const check = 'if grep -q a2 a.txt; then echo dirty >> a.txt; exit 1; fi';
+    assert.equal(nodeEnv(d, { CI_CHECK_CMD: check, CI_GATE_CMD: check }, 'merge.ts', 'edit'), 7);
+    assert.equal(readFileSync(join(d, 'a.txt'), 'utf8'), 'a\n');
+    assert.match(git(d, 'log', '-1', '--format=%s'), /^Revert/);
+    assert.equal(existsSync(join(d, '.git', 'ci', 'frozen')), false);
+  });
+
+  it('treats a check killed by a signal as an error, not a red (exit 10, merge kept)', () => {
+    const d = fresh();
+    branchWith(d, 'sig', () => commit(d, 'b.txt', 'b\n', 'add b'));
+    const check = 'kill -9 $$';
+    assert.equal(nodeEnv(d, { CI_CHECK_CMD: check, CI_GATE_CMD: check }, 'merge.ts', 'sig'), 10);
+    assert.equal(existsSync(join(d, 'b.txt')), true);
   });
 
   it('freezes on an already-red master (exit 9); only --fix-red passes', () => {
