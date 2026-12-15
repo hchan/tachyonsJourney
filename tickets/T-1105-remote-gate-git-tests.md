@@ -3,7 +3,7 @@ id: T-1105
 title: Plan: tests that need git on the GPU PC remote gate
 kind: docs
 chapter: none
-status: draft
+status: ready
 priority: low
 size: S
 model: sonnet

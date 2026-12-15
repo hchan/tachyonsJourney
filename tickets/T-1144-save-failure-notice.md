@@ -3,7 +3,7 @@ id: T-1144
 title: DRAFT: tell the player when progress cannot be saved
 kind: task
 chapter: none
-status: draft
+status: ready
 priority: normal
 size: S
 model: sonnet
