@@ -936,3 +936,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - size-check now fails the build when non-JS files under dist/assets (excluding .glb) exceed 435 kB raw. (T-1246)
 - The dist reference check now resolves relative links like privacy.html and ./ correctly and passes on the real Pages build. (T-1247)
 - The Pages workflow now runs the no-network and dist reference checks on the built dist before uploading it. (T-1248)
+- Chapter titles copy test (T-1249)
