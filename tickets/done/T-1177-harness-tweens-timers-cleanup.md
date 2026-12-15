@@ -3,7 +3,7 @@ id: T-1177
 title: Tidy the timer and tween leak checks in the mini-game harness
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

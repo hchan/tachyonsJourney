@@ -869,3 +869,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new test checks that every 3D stage frees its geometries, textures and materials, so a leaked material now fails the tests. (T-1174)
 - Added a test that restarting the loading scene twice leaves no loader or scene listeners behind. (T-1175)
 - The stage disposal contract test now finds ThreeStage subclasses that extend other stages or use an aliased import. (T-1176)
+- The mini-game contract test no longer reports tweens cleaned up with killTweensOf, and its leak-stub checks assert exact messages. (T-1177)

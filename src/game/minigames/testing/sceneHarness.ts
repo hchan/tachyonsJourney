@@ -187,8 +187,6 @@ export class FakeDocument {
 export interface RecordedTimer {
   readonly config: unknown;
   removed: boolean;
-  /** True once a one-shot call has run (the harness never advances the Phaser clock, so tests set it). */
-  fired: boolean;
   remove(): void;
   stop(): void;
 }
@@ -292,7 +290,6 @@ export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData
     const entry: RecordedTimer = {
       config,
       removed: false,
-      fired: false,
       remove() {
         entry.removed = true;
       },
@@ -325,7 +322,14 @@ export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData
     tweens: {
       add: (c: unknown) => record(tweens, c),
       killAll: () => tweens.forEach((t) => (t.removed = true)),
-      killTweensOf: (target: unknown) => killedTweenTargets.push(target),
+      killTweensOf: (target: unknown) => {
+        killedTweenTargets.push(target);
+        for (const t of tweens) {
+          const targets = (t.config as { targets?: unknown } | null)?.targets;
+          const list = Array.isArray(targets) ? targets : [targets];
+          if (list.includes(target)) t.removed = true;
+        }
+      },
     },
   });
 
