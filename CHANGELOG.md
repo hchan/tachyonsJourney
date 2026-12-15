@@ -909,3 +909,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A static test now fails if any non-test file in src/game or src/three draws canvas text (add.text, add.bitmapText, make.text, GameObjects.Text). (T-1216)
 - The photosensitivity test now also scans src/three and catches saturated red written as Color(r,g,b) floats, the word red and rgb()/rgba(). (T-1217)
 - Every setpiece scene is now checked automatically for reduced-motion behaviour. (T-1218)
+- The no-network scan now also flags WebRTC, WebTransport, service worker registration, importScripts and window.open. (T-1219)

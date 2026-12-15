@@ -3,7 +3,7 @@ id: T-1219
 title: no-network: add more API names
 kind: ci
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

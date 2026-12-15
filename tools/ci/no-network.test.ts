@@ -49,6 +49,11 @@ describe('no-network', () => {
     ['WebSocket', `new ${'WebSocket'}('x')`],
     ['EventSource', `new ${'EventSource'}('x')`],
     ['sendBeacon', 'navigator.sendBeacon(u)'],
+    ['RTCPeerConnection', `new ${'RTCPeerConnection'}()`],
+    ['WebTransport', `new ${'WebTransport'}('x')`],
+    ['serviceWorker.register', `navigator.serviceWorker.${'register'}('s.js')`],
+    ['importScripts', `${'importScripts'}('x.js')`],
+    ['window.open', `window.${'open'}('x')`],
   ] as const) {
     it(`flags ${name}`, () => {
       const r = run({ 'src/b.ts': `${text};\n` });
