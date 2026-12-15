@@ -843,3 +843,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Every mini-game is now tested to report exactly one skipped result when Skip is chosen with the keyboard, even with Enter held down. (T-1147)
 - Pressing Enter on the Hint or Close button in the Redshift game no longer counts as a wrong answer. (T-1149)
 - After pressing Try again in a mini-game, keyboard focus now moves to the Hint button instead of being lost. (T-1148)
+- The Hint and Skip keyboard contract tests now each prove their checks can fail, with one specific message per broken stub. (T-1151)

@@ -116,13 +116,28 @@ class NoButtonStub extends MiniGameScene {
   protected resetAttempt(): void {}
 }
 
-/** Deliberately broken: Close does not hand focus back to Hint (its focus() does nothing). */
+/**
+ * Deliberately broken: only Close's refocus is wrong. Hint behaves normally; once the panel is
+ * built (on the first Hint click) Close's click is wrapped to leave focus on Close.
+ */
 class NoRefocusStub extends MiniGameScene {
   protected build(): void {
-    for (const n of (
-      globalThis as unknown as { document: { body: { all(): FakeNode[] } } }
-    ).document.body.all())
-      if (n.tag === 'button' && n.textContent === 'Hint') n.focus = (): void => {};
+    const all = (): FakeNode[] =>
+      (globalThis as unknown as { document: { body: { all(): FakeNode[] } } }).document.body.all();
+    const hint = all().find((n) => n.tag === 'button' && n.textContent === 'Hint');
+    if (hint === undefined) return;
+    const wrapped = new WeakSet<FakeNode>();
+    const clicks = hint.listeners.click ?? [];
+    hint.listeners.click = clicks.map((fn) => (): void => {
+      fn();
+      const close = all().find((n) => n.tag === 'button' && n.textContent === 'Close');
+      if (close === undefined || wrapped.has(close)) return;
+      wrapped.add(close);
+      close.listeners.click = (close.listeners.click ?? []).map((cf) => (): void => {
+        cf();
+        close.focus();
+      });
+    });
   }
   protected resetAttempt(): void {}
 }
@@ -141,9 +156,10 @@ describe('every mini-game keeps the Hint button contract', () => {
   });
 
   it('the checker catches a Close that does not refocus Hint', () => {
-    // The stub's Hint cannot take focus, so the test focuses it by hand and Close cannot return it.
     const bad = violations(NoRefocusStub as unknown as SceneClass, 'stub.norefocus', false);
-    expect(bad.length).toBeGreaterThan(0);
+    expect(bad).toContain('Close did not refocus Hint');
+    // Only Close is broken: every earlier check passed.
+    expect(bad).toEqual(['Close did not refocus Hint']);
   });
 
   const entries = Object.entries(MINIGAME_SCENES);
