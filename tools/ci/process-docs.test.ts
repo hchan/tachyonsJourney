@@ -1,4 +1,6 @@
 // Guards the tool claims in the process docs against the scripts they describe.
+// Scope: flags are checked where the docs show them in code (the Script reference rows and
+// `node tools/ci/X.ts ...` spans), not where they are mentioned in free prose.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -11,7 +13,7 @@ const DOCS = ['docs/OPTIMISTIC-CI.md', 'docs/TICKETS.md', 'docs/BRANCHING.md'];
 const FLAG = /--[a-z][a-z-]*/g;
 
 /** Rows of the "Script reference" table: script file, the whole row text and its test files. */
-export function scriptRows(doc: string): { script: string; row: string; tests: string[] }[] {
+function scriptRows(doc: string): { script: string; row: string; tests: string[] }[] {
   const out: { script: string; row: string; tests: string[] }[] = [];
   let inSection = false;
   for (const line of doc.split('\n')) {
@@ -31,7 +33,7 @@ export function scriptRows(doc: string): { script: string; row: string; tests: s
 }
 
 /** Every `node tools/ci/X.ts ...` inline span: the script and the flags it is shown with. */
-export function nodeSpans(doc: string): { script: string; flags: string[] }[] {
+function nodeSpans(doc: string): { script: string; flags: string[] }[] {
   const out: { script: string; flags: string[] }[] = [];
   for (const m of doc.matchAll(/`node tools\/ci\/([\w-]+\.ts)([^`]*)`/g)) {
     out.push({ script: m[1] as string, flags: m[2]?.match(FLAG) ?? [] });
@@ -40,9 +42,10 @@ export function nodeSpans(doc: string): { script: string; flags: string[] }[] {
 }
 
 /** Exit codes in the merge.ts header comment: code -> description. */
-export function headerCodes(src: string): Map<number, string> {
+function headerCodes(src: string): Map<number, string> {
   const codes = new Map<number, string>();
   for (const line of src.split('\n')) {
+    if (!line.startsWith('//')) break; // only the leading header comment block
     const m = /^\/\/\s+(\d) (.*)$/.exec(line);
     if (m) codes.set(Number(m[1]), m[2] as string);
   }
@@ -50,9 +53,10 @@ export function headerCodes(src: string): Map<number, string> {
 }
 
 /** Codes the docs name for merge.ts: the "Exit codes:" list and "exit N" next to a revert. */
-export function docCodes(doc: string): Map<number, string> {
+function docCodes(doc: string): Map<number, string> {
   const codes = new Map<number, string>();
   for (const line of doc.split('\n')) {
+    if (!/merge/.test(line)) continue; // only lines about merge.ts
     if (line.includes('Exit codes:')) {
       for (const m of line.slice(line.indexOf('Exit codes:')).matchAll(/(\d) ([^,|]+)/g)) {
         codes.set(Number(m[1]), (m[2] as string).trim());
@@ -74,11 +78,40 @@ const KEYWORD: Record<number, RegExp> = {
   9: /(frozen|red)/i,
 };
 
-function check(docs: Record<string, string>, srcOf: (s: string) => string | null): string[] {
+const hasFlag = (src: string, f: string): boolean =>
+  new RegExp(`${f.replace(/[.*+?^${'$'}{}()|[\]\\]/g, '\\$&')}(?![\\w-])`).test(src);
+
+/** Statuses listed in TICKETS.md, tickets/README.md and used by tickets.ts must agree. */
+function statusProblems(tickets: string, readme: string, used: string): string[] {
+  const list = (t: string, re: RegExp): string[] =>
+    (re.exec(t)?.[1] ?? '')
+      .split(/[,|]\s*/)
+      .map((s) => s.replace(/`/g, '').trim())
+      .filter(Boolean);
+  const a = list(tickets, /\| `status` \| ([^|]+) \|/).sort();
+  const b = list(readme, /^\s+status: (.+)$/m).sort();
   const problems: string[] = [];
+  if (a.join() !== b.join()) problems.push(`TICKETS.md statuses [${a}] differ from README [${b}]`);
+  // tickets.ts is the source: it is the code that reads and writes the status field.
+  for (const s of ['ready', 'in-progress', 'review', 'done', 'dropped']) {
+    if (!a.includes(s) || !used.includes(`'${s}'`)) problems.push(`status ${s} not in sync`);
+  }
+  return problems;
+}
+
+function check(
+  docs: Record<string, string>,
+  srcOf: (s: string) => string | null,
+  readme: string,
+): string[] {
+  const problems: string[] = [];
+  const ticketsDoc = docs['docs/TICKETS.md'];
+  if (ticketsDoc !== undefined) {
+    problems.push(...statusProblems(ticketsDoc, readme, srcOf('tickets.ts') ?? ''));
+  }
   for (const [name, text] of Object.entries(docs)) {
     for (const r of scriptRows(text)) {
-      if (!existsSync(join(root, 'tools/ci', r.script)) && srcOf(r.script) === null) {
+      if (srcOf(r.script) === null) {
         problems.push(`${name}: script ${r.script} missing`);
         continue;
       }
@@ -87,7 +120,7 @@ function check(docs: Record<string, string>, srcOf: (s: string) => string | null
       }
       const src = srcOf(r.script) ?? '';
       for (const f of new Set(r.row.match(FLAG) ?? [])) {
-        if (!src.includes(f)) problems.push(`${name}: ${r.script} lacks ${f}`);
+        if (!hasFlag(src, f)) problems.push(`${name}: ${r.script} lacks ${f}`);
       }
     }
     for (const s of nodeSpans(text)) {
@@ -97,7 +130,7 @@ function check(docs: Record<string, string>, srcOf: (s: string) => string | null
         continue;
       }
       for (const f of s.flags)
-        if (!src.includes(f)) problems.push(`${name}: ${s.script} lacks ${f}`);
+        if (!hasFlag(src, f)) problems.push(`${name}: ${s.script} lacks ${f}`);
     }
     for (const m of text.matchAll(/`tools\/ci\/([\w-]+\.ts)`/g)) {
       if (srcOf(m[1] as string) === null) problems.push(`${name}: tools/ci/${m[1]} missing`);
@@ -120,6 +153,7 @@ const realSrc = (s: string): string | null => {
   return existsSync(p) ? readFileSync(p, 'utf8') : null;
 };
 const realDocs = (): Record<string, string> => Object.fromEntries(DOCS.map((d) => [d, read(d)]));
+const realReadme = (): string => read('tickets/README.md');
 
 describe('process docs tool claims', () => {
   it('reads real rows and codes (the guard is not vacuous)', () => {
@@ -130,8 +164,8 @@ describe('process docs tool claims', () => {
     assert.ok(docCodes(read('docs/OPTIMISTIC-CI.md')).has(7));
   });
 
-  it('every script, test file, flag and exit code the docs name matches the tools', () => {
-    assert.deepEqual(check(realDocs(), realSrc), []);
+  it('every script, test file, flag, exit code and ticket status the docs name matches the tools', () => {
+    assert.deepEqual(check(realDocs(), realSrc, realReadme()), []);
   });
 
   it('merge.ts exit 6 and 7 in its header match their documented meaning', () => {
@@ -140,37 +174,37 @@ describe('process docs tool claims', () => {
     assert.match(h.get(7) ?? '', /red/);
   });
 
-  it('ticket statuses in TICKETS.md match tickets/README.md and those tickets.ts uses', () => {
-    const list = (t: string, re: RegExp): string[] =>
-      (re.exec(t)?.[1] ?? '')
-        .split(/[,|]\s*/)
-        .map((s) => s.replace(/`/g, '').trim())
-        .filter(Boolean);
-    const a = list(read('docs/TICKETS.md'), /\| `status` \| ([^|]+) \|/).sort();
-    const b = list(read('tickets/README.md'), /status: ([^\n]+)/)
-      .flatMap((s) => s.split(/ \| /))
-      .sort();
-    assert.deepEqual(a, b);
-    const used = readFileSync(join(root, 'tools/ci/tickets.ts'), 'utf8');
-    for (const s of ['ready', 'in-progress', 'review', 'done', 'dropped']) {
-      assert.ok(a.includes(s) && used.includes(`'${s}'`), s);
-    }
+  it('headerCodes ignores comments after the header block', () => {
+    const h = headerCodes('// head\n//   2 usage\nconst x = 1;\n//   8 later comment\n');
+    assert.deepEqual([...h.keys()], [2]);
+  });
+
+  it('flags match as whole tokens, not substrings', () => {
+    assert.ok(hasFlag('x --max-ms y', '--max-ms'));
+    assert.ok(!hasFlag('x --maximum y', '--max'));
+    assert.ok(!hasFlag('x --max-ms y', '--max'));
+    assert.ok(hasFlag("a('--max')", '--max'));
   });
 
   it('self-test: mutated docs are caught', () => {
     const docs = realDocs();
+    // Each mutation must really change the doc; a reworded doc names the missing phrase.
+    const mutate = (name: string, from: string, to: string): Record<string, string> => {
+      const text = docs[name]!;
+      assert.ok(text.includes(from), `${name} no longer contains "${from}": update this mutation`);
+      return { ...docs, [name]: text.replace(from, to) };
+    };
     const o = 'docs/OPTIMISTIC-CI.md';
-    const bad = (d: Record<string, string>) => check(d, realSrc).length > 0;
-    assert.ok(bad({ ...docs, [o]: docs[o]!.replace('`no-network.ts`', '`no-such-script.ts`') }));
-    assert.ok(
-      bad({ ...docs, [o]: docs[o]!.replace('`gate-remote.test.ts`', '`gate-nope.test.ts`') }),
-    );
-    assert.ok(bad({ ...docs, [o]: docs[o]!.replace('--dry-run', '--no-such-flag') }));
-    assert.ok(bad({ ...docs, [o]: docs[o]!.replace('7 new red', '5 new red') }));
     const b = 'docs/BRANCHING.md';
-    assert.ok(bad({ ...docs, [b]: docs[b]!.replace('exit 7', 'exit 8') }));
-    assert.ok(bad({ ...docs, [b]: docs[b]!.replace('exit 7', 'exit 4') }));
     const t = 'docs/TICKETS.md';
-    assert.ok(bad({ ...docs, [t]: docs[t]!.replace('[--max 20]', '[--maximum]') }));
+    const bad = (d: Record<string, string>) => check(d, realSrc, realReadme()).length > 0;
+    assert.ok(bad(mutate(o, '`no-network.ts`', '`no-such-script.ts`')));
+    assert.ok(bad(mutate(o, '`gate-remote.test.ts`', '`gate-nope.test.ts`')));
+    assert.ok(bad(mutate(o, '--dry-run', '--no-such-flag')));
+    assert.ok(bad(mutate(o, '7 new red', '5 new red')));
+    assert.ok(bad(mutate(b, 'exit 7', 'exit 8')));
+    assert.ok(bad(mutate(b, 'exit 7', 'exit 4')));
+    assert.ok(bad(mutate(t, '[--max 20]', '[--maximum]')));
+    assert.ok(bad(mutate(t, 'in-progress, review, done', 'in-progress, done')));
   });
 });
