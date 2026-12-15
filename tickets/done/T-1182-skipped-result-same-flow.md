@@ -3,7 +3,7 @@ id: T-1182
 title: Result screen: skipped gets the same kind flow as won
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
