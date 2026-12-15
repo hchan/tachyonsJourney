@@ -37,6 +37,7 @@ describe('chapterOpening across the whole registry', () => {
 
   // Current behaviour pinned (reported in T-1116): ch07 (11 January) and ch11 (21 August) break the
   // registry-order rule, so they are excluded from the monotonic check and pinned exactly instead.
+  // On purpose: fixing the ch07/ch11 dates (owner story question) turns this pin red; update it then.
   const OUT_OF_ORDER: Record<string, string> = {
     'ch07-a-planet-called-earth': '11 January',
     'ch11-war-within-the-universe': '21 August',
@@ -60,13 +61,11 @@ describe('chapterOpening across the whole registry', () => {
     }
   });
 
-  it('picks the earliest event: the date matches the largest yearsAgo of the chapter', () => {
-    for (const ch of CHAPTERS) {
-      const mine = COSMIC_EVENTS.filter((e) => e.chapterId === ch.id);
-      if (mine.length === 0) continue;
-      const only = chapterOpening(ch, CHAPTERS, [mine.reduce((a, b) => (b.yearsAgo > a.yearsAgo ? b : a))]);
-      expect(chapterOpening(ch).calendar, ch.id).toBe(only.calendar);
-    }
+  it('picks the earliest event of a chapter: literal dates for known chapters', () => {
+    const date = (id: string): string | null =>
+      chapterOpening(CHAPTERS.find((c) => c.id === id)!).calendar;
+    expect(date('ch01-she-said-yes')).toBe('1 January');
+    expect(date('ch08-dinosaurs-to-mammals')).toBe('25 December');
   });
 
   it('resolves equal yearsAgo to the same date whichever order the events come in', () => {

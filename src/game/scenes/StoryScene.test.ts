@@ -284,7 +284,7 @@ describe('StoryScene opening card', () => {
     s.shutdown();
   });
 
-  it('a story step after the first shows the box at once, with no card, so it can take focus', () => {
+  it('a story step after the first shows the box at once, with no card', () => {
     const s = makeScene();
     const c0 = cards.length;
     const b0 = boxes.length;
