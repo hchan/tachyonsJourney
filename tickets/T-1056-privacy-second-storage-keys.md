@@ -4,7 +4,7 @@ title: PRIVACY.md says one storage key, code writes three
 kind: docs
 chapter: none
 parent: none
-status: draft
+status: ready
 priority: normal
 size: S
 model: sonnet
