@@ -811,3 +811,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a test that pins the sound-cue event names, the Big Bang cue group and the outcome cue recipes. (T-1113)
 - Test: save migrate edge cases (T-1114)
 - Test: fact book edge cases (T-1115)
+- Test: chapter opening across the whole registry (T-1116)

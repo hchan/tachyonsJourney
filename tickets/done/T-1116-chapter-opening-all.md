@@ -3,7 +3,7 @@ id: T-1116
 title: Test: chapter opening across the whole registry
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
