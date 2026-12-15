@@ -3,7 +3,7 @@ id: T-1324
 title: ci:land fails when main node_modules links point into a worktree
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

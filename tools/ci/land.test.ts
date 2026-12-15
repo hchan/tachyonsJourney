@@ -111,6 +111,20 @@ describe('land', () => {
     for (const n of [1, 2, 3]) assert.match(r.out, new RegExp(`T-000${n} merged`));
   });
 
+  it('a main node_modules link into .claude/worktrees fails the landing but reverts nothing', () => {
+    const d = fresh({});
+    writeFileSync(join(d, '.git', 'info', 'exclude'), 'node_modules\n');
+    mkdirSync(join(d, 'node_modules'));
+    symlinkSync(join(d, '.claude', 'worktrees', 't1', 'x'), join(d, 'node_modules', 'phaser'));
+    const base = git(d, 'rev-parse', 'HEAD');
+    const r = land(d, 't1');
+    assert.equal(r.code, 1, `${r.out}${r.err}`);
+    assert.match(r.out, /node_modules: 1 link\(s\) point into \.claude\/worktrees: phaser/);
+    assert.match(r.out, /check=0/);
+    assert.equal(git(d, 'rev-list', '--merges', '--count', `${base}..HEAD`), '1');
+    assert.equal(git(d, 'rev-list', '--grep', 'Revert', '--count', `${base}..HEAD`), '0');
+  });
+
   it('landing moves each finished ticket into tickets/done/', () => {
     const d = fresh({});
     const r = land(d, 't1', 't2');

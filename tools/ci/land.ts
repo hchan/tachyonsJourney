@@ -13,6 +13,8 @@
 // already red, a flaky red that does not reproduce, a bisect error, a killed check, or still red after the reverts. Clear it with --fix-red.
 // Checks run with CI_SKIP_DOCS_PLANNED=1 so docs:planned never fails them. After a green check it reports stale "(planned)" docs
 // lines of the tickets still landed (docs-planned.ts); that exits 1 and skips last-green, nothing is reverted. Other stale lines are warnings.
+// After the check it also fails (exit 1, nothing reverted, last-green not written) when a link in the main node_modules
+// points into .claude/worktrees (an old worktree that symlinks to main), printing the count and the repair hint.
 // Never pushes, never deletes branches. Exit 5: another merge holds the lock.
 import { spawnSync } from 'node:child_process';
 import {
@@ -28,6 +30,7 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
+import { worktreeLinks } from './dispatch.ts';
 import { staleInRoot } from './docs-planned.ts';
 import { globsOverlap, parseTicket } from './ticketfiles.ts';
 
@@ -389,8 +392,24 @@ function batch(root: string, slugs: string[], ciDir: string, lock: string): numb
     if (stale === 0 && !scanError)
       writeFileSync(lastGreen, `${git(root, 'rev-parse', 'HEAD').out}\n`);
   }
+  let badLinks: string[] = [];
+  const nm = join(root, 'node_modules');
+  if (code === 0 && existsSync(nm)) {
+    try {
+      badLinks = worktreeLinks(nm);
+    } catch (e) {
+      console.log(`node_modules: scan error: ${e instanceof Error ? e.message : String(e)}`);
+      badLinks = ['(scan error)'];
+    }
+    if (badLinks.length > 0) {
+      console.log(
+        `node_modules: ${badLinks.length} link(s) point into .claude/worktrees: ${badLinks.join(', ')}. Repair: run \`corepack pnpm install --frozen-lockfile\` in the main checkout, and give old worktrees their own node_modules copy.`,
+      );
+      rmSync(lastGreen, { force: true });
+    }
+  }
   console.log(`check=${code}`);
-  return code === 0 && !failed && stale === 0 && !scanError ? 0 : 1;
+  return code === 0 && !failed && stale === 0 && !scanError && badLinks.length === 0 ? 0 : 1;
 }
 
 process.exit(main());
