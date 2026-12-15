@@ -46,6 +46,7 @@ export interface Mix {
 export type Verdict = 'empty' | 'balanced' | 'too-much-matter' | 'too-little-matter' | 'too-small';
 
 export function clampTokens(n: number): number {
+  if (Number.isNaN(n)) return 0;
   return Math.max(0, Math.min(MAX_TOKENS, Math.trunc(n)));
 }
 
@@ -61,7 +62,7 @@ export function adjust(mix: Mix, kind: keyof Mix, delta: number): Mix {
  */
 export function judge(mix: Mix, difficulty: Difficulty = 'normal', target: Mix = TARGET): Verdict {
   const { matter, energy } = mix;
-  if (matter <= 0 || energy <= 0) return 'empty';
+  if (!(matter > 0) || !(energy > 0)) return 'empty';
   const b = BAND[difficulty];
   // matter/energy >= loNum/loDen  <=>  matter*loDen >= loNum*energy (all positive)
   if (matter * b.loDen < b.loNum * energy) return 'too-little-matter';
@@ -86,9 +87,9 @@ export function isBalanced(
  * stretches out). An empty mix leans nowhere.
  */
 export function lean(mix: Mix): number {
-  if (mix.matter <= 0 && mix.energy <= 0) return 0;
-  if (mix.energy <= 0) return 1;
-  if (mix.matter <= 0) return -1;
+  if (!(mix.matter > 0) && !(mix.energy > 0)) return 0;
+  if (!(mix.energy > 0)) return 1;
+  if (!(mix.matter > 0)) return -1;
   const ratio = mix.matter / mix.energy;
   const target = TARGET.matter / TARGET.energy;
   return Math.max(-1, Math.min(1, Math.log2(ratio / target)));
@@ -125,7 +126,7 @@ export function einsteinMood(
   difficulty: Difficulty = 'normal',
   target: Mix = TARGET,
 ): EinsteinMood {
-  if (mix.matter <= 0 || mix.energy <= 0) return 'puzzled';
+  if (!(mix.matter > 0) || !(mix.energy > 0)) return 'puzzled';
   if (isBalanced(mix, difficulty, target)) return 'content';
   return Math.abs(lean(mix)) <= CLOSER_LEAN ? 'closer' : 'puzzled';
 }

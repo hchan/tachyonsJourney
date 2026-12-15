@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MAX_TOKENS,
   adjust,
+  clampTokens,
   einsteinMood,
   EINSTEIN_LINES,
   hintFor,
@@ -108,5 +109,15 @@ describe('einsteinMood', () => {
     for (const line of Object.values(EINSTEIN_LINES)) {
       expect(line.split(/\s+/).length).toBeLessThanOrEqual(25);
     }
+  });
+});
+
+describe('NaN input', () => {
+  it('is never balanced, never content, and clamps to zero', () => {
+    expect(judge({ matter: NaN, energy: NaN })).toBe('empty');
+    expect(judge({ matter: 2, energy: NaN })).toBe('empty');
+    expect(clampTokens(NaN)).toBe(0);
+    expect(lean({ matter: NaN, energy: NaN })).toBe(0);
+    expect(einsteinMood({ matter: NaN, energy: NaN })).toBe('puzzled');
   });
 });

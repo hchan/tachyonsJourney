@@ -761,3 +761,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new doc test keeps docs/TESTING.md in step with the test scripts, Vitest include and play-suite stuck timeout. (T-1060)
 - A doc test now fails if PERFORMANCE.md disagrees with the perf suite on the sample window, set pieces or output files. (T-1061)
 - A single bad time value no longer stops the Big Bang timeline from firing its later beats. (T-1062)
+- The ratio mixer no longer calls a NaN mix balanced; it counts as empty and Einstein stays puzzled. (T-1063)

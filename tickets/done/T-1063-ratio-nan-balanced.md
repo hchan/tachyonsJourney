@@ -4,7 +4,7 @@ title: Ratio mixer calls a NaN mix balanced
 kind: bug
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
