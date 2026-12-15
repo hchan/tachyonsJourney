@@ -3,7 +3,7 @@ id: T-1157
 title: Pointer-only input guard (no mouse-only or touch-only listeners)
 kind: task
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

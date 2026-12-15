@@ -850,3 +850,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The synth's background-tab unlock path is now pinned by a test (locked while hidden, unlocks on the next gesture once visible). (T-1154)
 - Phones with notches now get safe-area insets, and dragging or pinching the game no longer scrolls, refreshes or zooms the page. (T-1155)
 - Every on-screen button in the game now has at least a 44px touch target, and a test keeps it that way. (T-1156)
+- A new test fails the build if any mouse-only or touch-only input listener is added, so the game keeps working with mouse, touch and pen. (T-1157)
