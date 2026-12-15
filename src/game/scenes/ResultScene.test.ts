@@ -186,16 +186,45 @@ describe('ResultScene', () => {
     const button = els[1] as Record<string, unknown>;
     const calls = (button['setAttribute'] as ReturnType<typeof vi.fn>).mock.calls;
     const last = (): unknown => calls.filter((c) => c[0] === 'aria-describedby').at(-1)?.[1];
-    const posId = (): unknown => (els[2] as Record<string, unknown>)['id'];
-    expect(els[2]?.['textContent']).toBe('Fact 1 of 2');
+    const posEl = els[3] as Record<string, unknown>;
+    const posId = (): unknown => posEl['id'];
+    expect(posEl['textContent']).toBe('Fact 1 of 2');
     expect(last()).toBe(posId());
     handlers.get('keydown-ENTER')?.();
-    const pos2 = els.filter(
-      (e) => typeof e['textContent'] === 'string' && String(e['textContent']).startsWith('Fact '),
-    );
-    expect(pos2.at(-1)?.['textContent']).toBe('Fact 2 of 2');
-    expect(last()).toBe(pos2.at(-1)?.['id']);
-    expect(els[2]?.['removed']).toBe(1);
+    expect(posEl['textContent']).toBe('Fact 2 of 2');
+    expect(last()).toBe(posId());
+    expect(posEl['removed']).toBe(0);
+    shutdown();
+  });
+
+  it('marks the position line aria-live polite and its text changes after Next', () => {
+    shown.length = 0;
+    const { scene, els, shutdown } = makeScene();
+    scene.create({
+      chapter,
+      step: { kind: 'facts', factIds: ['a', 'b'] },
+      stepIndex: 0,
+      onDone: vi.fn(),
+    });
+    const live = (e: Record<string, unknown>): unknown =>
+      (e['setAttribute'] as ReturnType<typeof vi.fn>).mock.calls.find(
+        (c) => c[0] === 'aria-live',
+      )?.[1];
+    const positions = (): Record<string, unknown>[] =>
+      els.filter((e) => String(e['textContent']).startsWith('Fact '));
+    const before = positions().at(-1) as Record<string, unknown>;
+    expect(before['textContent']).toBe('Fact 1 of 2');
+    expect(live(before)).toBe('polite');
+    const click = (els[1]?.['addEventListener'] as ReturnType<typeof vi.fn>).mock.calls.find(
+      (c) => c[0] === 'click',
+    )?.[1] as () => void;
+    click();
+    const after = positions().at(-1) as Record<string, unknown>;
+    // The live node persists: its text changes in place, it is never replaced.
+    expect(after).toBe(before);
+    expect(after['removed']).toBe(0);
+    expect(after['textContent']).toBe('Fact 2 of 2');
+    expect(live(after)).toBe('polite');
     shutdown();
   });
 

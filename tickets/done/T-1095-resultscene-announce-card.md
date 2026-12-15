@@ -4,7 +4,7 @@ title: Fact screen: announce each new card to screen readers
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
