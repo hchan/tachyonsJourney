@@ -27,6 +27,8 @@ export class MemoryRenderer implements RendererLike {
   /**
    * Materials seen by a render and not yet disposed. Kept apart from `info.memory` (which
    * mirrors three's two counters, and tests compare it whole) so a leaked material still shows.
+   * Not counted: materials never reached by a render, and textures held only in a
+   * ShaderMaterial's `uniforms` (only direct material properties are uploaded here).
    */
   get materials(): number {
     return this.liveMaterials.size;

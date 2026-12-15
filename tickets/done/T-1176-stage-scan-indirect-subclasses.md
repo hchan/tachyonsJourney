@@ -3,7 +3,7 @@ id: T-1176
 title: Stage contract scan must find indirect ThreeStage subclasses
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

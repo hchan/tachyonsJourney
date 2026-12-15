@@ -868,3 +868,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The mini-game contract test now fails any game that leaves a timer or tween running after shutdown and restart. (T-1173)
 - A new test checks that every 3D stage frees its geometries, textures and materials, so a leaked material now fails the tests. (T-1174)
 - Added a test that restarting the loading scene twice leaves no loader or scene listeners behind. (T-1175)
+- The stage disposal contract test now finds ThreeStage subclasses that extend other stages or use an aliased import. (T-1176)
