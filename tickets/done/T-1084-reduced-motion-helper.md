@@ -4,7 +4,7 @@ title: One shared reduced-motion read for the four set-piece scenes
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: low
 size: M
 model: sonnet

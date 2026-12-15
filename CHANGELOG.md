@@ -782,3 +782,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new test keeps docs/qa/PLAY-BOT.md in step with the play bot's screen kinds, stuck time, run limit and cycle count. (T-1081)
 - The story backdrop stars stop twinkling at once when reduced motion is switched on during a beat. (T-1083)
 - Added a developer test that checks the process docs' script tables, flags and merge.ts exit codes against the tools. (T-1082)
+- The title, wormhole, Big Bang and ending scenes now share one reduced-motion read, with unchanged behaviour. (T-1084)

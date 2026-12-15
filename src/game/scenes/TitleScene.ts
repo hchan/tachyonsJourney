@@ -18,6 +18,7 @@ import { watchOsReducedMotion } from '../ui/applySettings';
 import type { SettingsPanelOptions } from '../ui/SettingsPanel';
 import { findUiRoot } from '../ui/uiRoot';
 import { SceneKey } from './keys';
+import { osPrefersReducedMotion, readReducedMotion } from '../reducedMotionRead';
 
 /** Registry key where the main session stores the Director (wiring is not done here). */
 export const DIRECTOR_REGISTRY_KEY = 'director';
@@ -733,9 +734,7 @@ export class TitleScene extends Phaser.Scene {
       uiRoot: findUiRoot(this.game),
       director: () => this.director(),
       storage: this.readStorage(),
-      osPrefersReduced: () =>
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      osPrefersReduced: () => osPrefersReducedMotion(),
       onSettingsChange: () => this.refreshReducedMotion(),
     });
     this.stopOsWatch = watchOsReducedMotion(window, (os) => {
@@ -833,10 +832,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private readOs(): boolean {
-    return (
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
+    return osPrefersReducedMotion();
   }
 
   private drawStars(): void {
@@ -865,12 +861,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private readReducedMotion(): boolean {
-    const fromRegistry = this.registry.get(REDUCED_MOTION_REGISTRY_KEY) as boolean | undefined;
-    if (typeof fromRegistry === 'boolean') return fromRegistry;
-    return (
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
+    return readReducedMotion(this.registry);
   }
 
   private teardown(): void {
