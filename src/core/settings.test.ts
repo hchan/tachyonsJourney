@@ -74,4 +74,46 @@ describe('sound settings', () => {
     expect(updateSettings(save, { volume: 5 }).settings.volume).toBe(0.8);
     expect(updateSettings(save, { soundOn: false }).settings.soundOn).toBe(false);
   });
+  describe('bad patch values from non-default settings', () => {
+    const start: Settings = {
+      ...DEFAULT_SETTINGS,
+      reducedMotion: !DEFAULT_SETTINGS.reducedMotion,
+      soundOn: !DEFAULT_SETTINGS.soundOn,
+      musicOn: !DEFAULT_SETTINGS.musicOn,
+      effectsOn: !DEFAULT_SETTINGS.effectsOn,
+      highContrast: !DEFAULT_SETTINGS.highContrast,
+      volume: 0.35,
+    };
+    const boolKeys = ['reducedMotion', 'soundOn', 'musicOn', 'effectsOn', 'highContrast'] as const;
+
+    for (const key of boolKeys) {
+      for (const bad of [Number.NaN, -0.1, 'true', 1]) {
+        it(`${key} keeps its previous value for ${String(bad)}`, () => {
+          const save = { ...newSave(), settings: { ...start } };
+          const out = updateSettings(save, { [key]: bad } as unknown as Partial<Settings>);
+          expect(out.settings[key]).toBe(start[key]);
+          expect(out.settings).toEqual(start);
+        });
+      }
+    }
+
+    for (const bad of [Number.NaN, -0.1, 'true', 2]) {
+      it(`volume keeps its previous value for ${String(bad)}`, () => {
+        const save = { ...newSave(), settings: { ...start } };
+        const out = updateSettings(save, { volume: bad } as unknown as Partial<Settings>);
+        expect(out.settings.volume).toBe(0.35);
+        expect(out.settings).toEqual(start);
+      });
+    }
+
+    it('an unknown key never appears and the input save is not mutated', () => {
+      const save = { ...newSave(), settings: { ...start } };
+      const before = JSON.stringify(save);
+      const out = updateSettings(save, { bogus: 1, volume: 0.5 } as unknown as Partial<Settings>);
+      expect(Object.keys(out.settings).sort()).toEqual(Object.keys(start).sort());
+      expect('bogus' in out.settings).toBe(false);
+      expect(out.settings.volume).toBe(0.5);
+      expect(JSON.stringify(save)).toBe(before);
+    });
+  });
 });

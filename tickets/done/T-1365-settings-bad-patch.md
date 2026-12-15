@@ -3,7 +3,7 @@ id: T-1365
 title: updateSettings: bad patch values keep a non-default previous value
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
