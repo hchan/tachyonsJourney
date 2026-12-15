@@ -8,7 +8,7 @@ status: ready
 priority: low
 size: S
 model: sonnet
-depends: []
+depends: [T-1099]
 files: [src/game/actors/Hydrogen.ts, src/game/scenes/TitleScene.ts, src/game/scenes/setpieces/BigBangScene.ts, src/game/minigames/winSparkle.ts]
 ---
 ## Goal
