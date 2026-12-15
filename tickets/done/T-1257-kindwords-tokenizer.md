@@ -3,7 +3,7 @@ id: T-1257
 title: kindWords scanner: comment stripper respects strings
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
