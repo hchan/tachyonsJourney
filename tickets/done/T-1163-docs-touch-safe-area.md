@@ -3,7 +3,7 @@ id: T-1163
 title: Docs: touch and safe-area stage
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

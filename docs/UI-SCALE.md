@@ -15,6 +15,13 @@ Why: DOM overlays must sit on the picture (the canvas box), not on the window. L
   - On the game's `destroy` event the node, the listeners and the `<html>` variables are removed.
   - It can be called before or after scenes start. `src/main.ts` calls it for the sound captions and the win moment; the story, ending, result and wormhole scenes call it too.
 
+## Touch and safe-area stage
+
+- `index.html` sets `viewport-fit=cover` and keeps user zoom (no `user-scalable`, no `maximum-scale`; `src/game/ui/indexCss.test.ts`).
+- `touch-action: none` is on `#game canvas` only, so pinch-zoom still works on DOM panels. `#game` has `overscroll-behavior: none` (T-1155, T-1158).
+- `createStageFrame` (`src/game/ui/stageFrame.ts`) pads the frame once by `env(safe-area-inset-top|right|bottom|left)` (T-1160; `stageFrame.test.ts`). In-flow overlay children stay clear of a notch; absolute children (dialogue box, pause menu, caption) are placed against the padding box, so their own insets are not doubled.
+- Fixed dialog panels are centred against the viewport and are not padded by the insets. Not checked on a device.
+
 ## Text size
 
 - The player picks `textSize` in Settings: `normal`, `large`, `huge` or `max` (label "Biggest (200 %)"; `TextSize` in `src/story/types.ts`).
