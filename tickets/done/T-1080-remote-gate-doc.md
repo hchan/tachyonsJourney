@@ -4,7 +4,7 @@ title: REMOTE-GATE.md: describe the code that now exists; add doc-guard test
 kind: task
 chapter: none
 parent: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
