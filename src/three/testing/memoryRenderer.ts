@@ -42,28 +42,35 @@ export class MemoryRenderer implements RendererLike {
       if (this.uploaded.has(r)) return;
       this.uploaded.add(r);
       memory[kind]++;
-      r.addEventListener('dispose', () => {
+      // three's EventDispatcher has no `once` option, so the listener removes itself.
+      const onDispose = () => {
+        r.removeEventListener('dispose', onDispose);
         this.uploaded.delete(r);
         memory[kind]--;
-      });
+      };
+      r.addEventListener('dispose', onDispose);
     };
     scene.traverse((obj) => {
-      // Meshes, Points and Lines all upload their geometry and material textures.
+      // Meshes, Points, Lines and Sprites upload their material textures; a geometry is
+      // uploaded when the object has one.
       const drawn = obj as THREE.Mesh;
-      if (!drawn.geometry || !drawn.material) return;
-      upload(drawn.geometry, 'geometries');
+      if (!drawn.material) return;
+      if (drawn.geometry) upload(drawn.geometry, 'geometries');
       const materials: THREE.Material[] = Array.isArray(drawn.material)
         ? drawn.material
         : [drawn.material];
       for (const m of materials) {
         if (!this.liveMaterials.has(m)) {
           this.liveMaterials.add(m);
-          m.addEventListener('dispose', () => this.liveMaterials.delete(m));
+          const onDispose = () => {
+            m.removeEventListener('dispose', onDispose);
+            this.liveMaterials.delete(m);
+          };
+          m.addEventListener('dispose', onDispose);
         }
         for (const v of Object.values(m)) if (v instanceof THREE.Texture) upload(v, 'textures');
         const uniforms = (m as THREE.ShaderMaterial).uniforms as
-          | Record<string, { value?: unknown }>
-          | undefined;
+          Record<string, { value?: unknown }> | undefined;
         if (uniforms) {
           for (const u of Object.values(uniforms)) {
             const values = Array.isArray(u?.value) ? (u.value as unknown[]) : [u?.value];
