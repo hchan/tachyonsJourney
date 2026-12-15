@@ -4,7 +4,7 @@ Sound is made in code with Web Audio; there are no audio files and no network ca
 
 ## SynthHost (`src/game/audio/SynthHost.ts`)
 
-Plays cues and one looping pad. It creates the `AudioContext` only inside `unlock()`. Master gain is capped at `MASTER_CAP` (0.25). `setEnabled(false)` fades master to 0.
+Plays cues and one looping ambient pad at a time (see Chapter pads below). It creates the `AudioContext` only inside `unlock()`. Master gain is capped at `MASTER_CAP` (0.25). `setEnabled(false)` fades master to 0.
 
 ## connectSynth (`src/game/audio/connectSynth.ts`)
 
@@ -16,7 +16,58 @@ Called once from `src/main.ts`, beside the shell.
 - When `volume` changes, it plays one `click` cue so the player hears the new level, at most once per 120 ms. The synth drops that cue while Sound or Sound effects is off.
 - `destroy()` removes the listeners and the settings subscription, then destroys the synth. `main.ts` calls it on game DESTROY.
 
+When the Director is present it also calls `connectPadRouter` (see Pad router below) and keeps its `destroy()` for teardown.
+
 Scenes never touch the synth; mini-games never call the Director.
+
+## Chapter pads (`src/core/audio/pads.ts`)
+
+`CHAPTER_PADS` is a `Record<ChapterId, PadRecipe>`: one ambient pad per chapter, pure data. Each pad has the id `pad-chNN`, a few sine frequencies, a gain (0.2 unless noted), and `fadeIn` and `fadeOut` of 2 s. A `PadRecipe` is defined in `src/core/audio/recipes.ts`.
+
+| Chapter id                     | Pad id     | Frequencies (Hz)    | Gain |
+| ------------------------------ | ---------- | ------------------- | ---- |
+| `ch01-she-said-yes`            | `pad-ch01` | 110, 165, 220       | 0.2  |
+| `ch02-lost-and-alone`          | `pad-ch02` | 98, 147, 196        | 0.15 |
+| `ch03-birth-of-gamma-ray`      | `pad-ch03` | 130.8, 196, 261.6   | 0.2  |
+| `ch04-escape-into-the-vacuum`  | `pad-ch04` | 73.4, 110, 146.8    | 0.15 |
+| `ch05-goldilocks-zone`         | `pad-ch05` | 146.8, 220, 293.7   | 0.2  |
+| `ch06-circle-of-life`          | `pad-ch06` | 164.8, 246.9, 329.6 | 0.2  |
+| `ch07-a-planet-called-earth`   | `pad-ch07` | 130.8, 164.8, 196   | 0.2  |
+| `ch08-dinosaurs-to-mammals`    | `pad-ch08` | 87.3, 130.8, 174.6  | 0.2  |
+| `ch09-smartest-man`            | `pad-ch09` | 123.5, 185, 246.9   | 0.2  |
+| `ch10-the-runaway-galaxies`    | `pad-ch10` | 110, 165            | 0.1  |
+| `ch11-war-within-the-universe` | `pad-ch11` | 82.4, 123.5, 164.8  | 0.2  |
+| `ch12-you-found-me`            | `pad-ch12` | 196, 293.7, 392     | 0.2  |
+
+The chapter 10 pad is a placeholder until its story is approved (T-0812). `PADS` in `recipes.ts` still holds the older single `space` pad.
+
+## Pad router (`src/game/audio/padRouter.ts`)
+
+`connectPadRouter({ director, synth })` subscribes to the Director's `onFlowChange` and returns a `PadRouter` whose `destroy()` unsubscribes (calling it twice is safe). `PadFlowEvent` is a structural copy of the Director's `FlowEvent`, so audio never imports the Director.
+
+| Flow event                       | Pad                                                           |
+| -------------------------------- | ------------------------------------------------------------- |
+| `{ kind: 'chapter', chapterId }` | `synth.setPad(CHAPTER_PADS[chapterId])`, or `null` if unknown |
+| `{ kind: 'title' }`              | `synth.setPad(null)`: fade out                                |
+| `{ kind: 'ending' }`             | `synth.setPad(null)`: fade out                                |
+
+The Director emits `chapter` when it enters a chapter it has not yet announced, `title` in `exitToTitle`, and `ending` when progress reaches an ending. `SynthHost.setPad` crossfades to the new pad and does nothing when the pad id is unchanged. The wanted pad is remembered: it starts once the context is unlocked and running, and only while Music is on (`setMusicEnabled`).
+
+## Cue events (`src/core/audio/cueEvents.ts`)
+
+A scene never touches the synth. It emits on `game.events` and `connectCueRouter` (`src/game/audio/cueRouter.ts`) plays the sound.
+
+- `SOUND_CUE_EVENT` (`'sound-cue'`): payload is a cue id string. Outcome cues are `OutcomeCueId`, one of `success`, `fail` and `skip`; `MiniGameScene` emits them for the shared mini-game flow. Big Bang beat ids and `string-note-<i>` ids travel on the same event.
+- `SOUND_CUE_STOP_EVENT` (`'sound-cue-stop'`): no payload. Fades out every voice in the Big Bang group, so a skip or finish does not leave the swell hanging.
+- `BIGBANG_CUE_GROUP` (`'bigbang'`): the voice group the router gives to each Big Bang cue, so one stop reaches them all.
+
+To add a sound from a scene:
+
+```ts
+this.game.events.emit(SOUND_CUE_EVENT, 'success');
+```
+
+`BigBangScene` emits a cue per beat and `SOUND_CUE_STOP_EVENT` when it finishes or shuts down. Cues are dropped while Sound or Sound effects is off, and wait for the first user gesture (unlock).
 
 ## Harmonics (`src/core/audio/harmonics.ts`)
 
