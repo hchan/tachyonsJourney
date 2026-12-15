@@ -68,6 +68,30 @@ describe('ordering', () => {
   });
 });
 
+describe('judgeStack edges', () => {
+  const byAge = [...FOSSILS].sort((a, b) => b.mya - a.mya).map((f) => f.id);
+  it('swapping two neighbours flags exactly those two slots', () => {
+    for (let i = 0; i < byAge.length - 1; i++) {
+      const s = [...byAge];
+      [s[i], s[i + 1]] = [s[i + 1]!, s[i]!];
+      expect(judgeStack(s)).toEqual({ solved: false, misplaced: [i, i + 1] });
+    }
+  });
+  it('a fully reversed stack of five flags every slot but the middle', () => {
+    expect(judgeStack([...byAge].reverse())).toEqual({ solved: false, misplaced: [0, 1, 3, 4] });
+  });
+  it('empty and single-fossil stacks are ordered and solved', () => {
+    expect(isOrderedOldestAtBottom([])).toBe(true);
+    expect(isOrderedOldestAtBottom(['trex'])).toBe(true);
+    expect(judgeStack([])).toEqual({ solved: true, misplaced: [] });
+    expect(judgeStack(['trex'])).toEqual({ solved: true, misplaced: [] });
+  });
+  it('an unknown id throws', () => {
+    expect(() => judgeStack(['trex', 'nope' as never])).toThrow(/unknown fossil nope/);
+    expect(() => isOrderedOldestAtBottom(['trex', 'nope' as never])).toThrow(/unknown fossil/);
+  });
+});
+
 describe('dealFossils', () => {
   it('is deterministic per seed', () => {
     expect(dealFossils(7, 'full')).toEqual(dealFossils(7, 'full'));
@@ -93,6 +117,11 @@ describe('dealFossils', () => {
   it('gentle is never already solved', () => {
     for (let s = 0; s < 50; s++) {
       expect(isOrderedOldestAtBottom(dealFossils(s, 'gentle').map((f) => f.id))).toBe(false);
+    }
+  });
+  it('full is never already solved', () => {
+    for (let s = 0; s < 2000; s++) {
+      expect(isOrderedOldestAtBottom(dealFossils(s, 'full').map((f) => f.id))).toBe(false);
     }
   });
 });
