@@ -165,6 +165,22 @@ describe('EndingChoicePanel', () => {
     expect(buttons[2]?.attrs['aria-pressed']).toBe('true');
   });
 
+  it('focuses the new teach card after each pick and keeps Continue in the DOM', () => {
+    const { doc, root, buttons } = setup();
+    const next = buttons.find((b) => b.textContent === ENDING_CHOICE_TEXT.next) as FakeEl;
+    buttons[0]?.click();
+    const first = root.all().find((e) => e.tag === 'article');
+    expect(doc.activeElement).toBe(first);
+    buttons[0]?.focus();
+    expect(doc.activeElement).toBe(buttons[0]);
+    buttons[2]?.click();
+    const second = root.all().find((e) => e.tag === 'article');
+    expect(second?.tabIndex).toBe(-1);
+    expect(doc.activeElement).toBe(second);
+    expect(root.all()).toContain(next);
+    expect(next.style.display).toBe('');
+  });
+
   it('ignores option clicks after Continue and disables the controls', () => {
     const { root, buttons, onChoose, q } = setup();
     buttons[1]?.click();
