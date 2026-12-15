@@ -3,7 +3,7 @@ id: T-1178
 title: PreloadScene test: prove the listeners were registered first
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

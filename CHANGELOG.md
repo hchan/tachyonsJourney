@@ -870,3 +870,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a test that restarting the loading scene twice leaves no loader or scene listeners behind. (T-1175)
 - The stage disposal contract test now finds ThreeStage subclasses that extend other stages or use an aliased import. (T-1176)
 - The mini-game contract test no longer reports tweens cleaned up with killTweensOf, and its leak-stub checks assert exact messages. (T-1177)
+- The PreloadScene test now proves the loader and shutdown listeners are registered before shutdown, so removing the registration fails it. (T-1178)
