@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Cdp, CdpParams } from './cdp.ts';
-import { installSignalCleanup, keyEvent, waitUntilReady, memoryLeak, press, redshiftClick, titleReturnLeak } from './helpers.ts';
+import { groupStop, installSignalCleanup, keyEvent, waitUntilReady, memoryLeak, press, redshiftClick, titleReturnLeak } from './helpers.ts';
 
 function fakeCdp(): { cdp: Cdp; calls: { method: string; params: CdpParams }[] } {
   const calls: { method: string; params: CdpParams }[] = [];
@@ -184,4 +184,71 @@ test('waitUntilReady sleeps between tries after a non-ok response', async () => 
   assert.equal(ok, true);
   assert.equal(fetches, 3);
   assert.equal(sleeps.length, 2);
+});
+
+function fakeProc() {
+  const handlers = new Map<string, () => void>();
+  const exits: number[] = [];
+  return {
+    handlers,
+    exits,
+    proc: {
+      once: (e: string, fn: () => void) => handlers.set(e, fn),
+      exit: (c: number) => exits.push(c),
+    },
+  };
+}
+
+test('installSignalCleanup exits 143 on SIGTERM and records it for main()', async () => {
+  const f = fakeProc();
+  const h = installSignalCleanup([], f.proc as never);
+  assert.equal(h.interrupted(), null);
+  f.handlers.get('SIGTERM')?.();
+  assert.equal(h.interrupted(), 143);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(f.exits, [143]);
+});
+
+test('installSignalCleanup waits for an async closer before exiting', async () => {
+  const f = fakeProc();
+  let finished = false;
+  installSignalCleanup(
+    [() => new Promise<void>((r) => setTimeout(() => { finished = true; r(); }, 30))],
+    f.proc as never,
+  );
+  f.handlers.get('SIGINT')?.();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(f.exits, []);
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(finished, true);
+  assert.deepEqual(f.exits, [130]);
+});
+
+test('waitUntilReady survives a throwing fetch and gives up false without a last sleep', async () => {
+  let fetches = 0;
+  let sleeps = 0;
+  const ok = await waitUntilReady(
+    'http://x/',
+    {
+      fetchFn: () => { fetches++; return Promise.reject(new Error('refused')); },
+      sleepFn: () => { sleeps++; return Promise.resolve(); },
+    },
+    3,
+  );
+  assert.equal(ok, false);
+  assert.equal(fetches, 3);
+  assert.equal(sleeps, 2);
+});
+
+test('groupStop signals the group once, and never a finished child', () => {
+  const sent: number[] = [];
+  const kill = (pid: number) => sent.push(pid);
+  const stop = groupStop({ pid: 42, exitCode: null, signalCode: null }, kill);
+  stop();
+  stop();
+  stop();
+  assert.deepEqual(sent, [-42]);
+  groupStop({ pid: 43, exitCode: null, signalCode: 'SIGTERM' }, kill)();
+  groupStop({ pid: 44, exitCode: 0, signalCode: null }, kill)();
+  assert.deepEqual(sent, [-42]);
 });

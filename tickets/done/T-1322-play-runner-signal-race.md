@@ -3,7 +3,7 @@ id: T-1322
 title: Play runner Ctrl-C gives exit 130/143 and never leaks vite
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

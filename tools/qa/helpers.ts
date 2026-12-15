@@ -29,7 +29,6 @@ export interface Served {
   stop(): void;
 }
 
-/** Builds with VITE_E2E=1 (so window.__tjProbe exists) into <out>/dist and serves it. Null if the build fails. */
 export interface ReadyDeps {
   fetchFn?: (url: string) => Promise<{ ok: boolean }>;
   sleepFn?: (ms: number) => Promise<void>;
@@ -47,7 +46,7 @@ export async function waitUntilReady(
     } catch {
       /* not up yet */
     }
-    await sleepFn(200);
+    if (i < tries - 1) await sleepFn(200);
   }
   return false;
 }
@@ -57,16 +56,27 @@ export interface SignalProc {
   exit(code: number): unknown;
 }
 
-/** On SIGINT or SIGTERM run every closer once, then exit 130 (SIGINT) or 143 (SIGTERM). */
+export interface SignalCleanup {
+  /** 130 or 143 once a signal arrived, else null. Callers check it before writing a report. */
+  interrupted(): number | null;
+}
+
+/**
+ * On SIGINT or SIGTERM run every closer once, then exit 130 (SIGINT) or 143 (SIGTERM). The
+ * closers array is read when the signal arrives, so callers may push to it later. The returned
+ * handle records the code at once so a main() that is still running can stand down.
+ */
 export function installSignalCleanup(
   closers: (() => unknown)[],
   proc: SignalProc = process as unknown as SignalProc,
-): void {
+): SignalCleanup {
   let done = false;
+  let code0: number | null = null;
   for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143]] as const) {
     proc.once(sig, () => {
       if (done) return;
       done = true;
+      code0 = code;
       void (async () => {
         for (const c of closers) {
           try {
@@ -79,9 +89,43 @@ export function installSignalCleanup(
       })();
     });
   }
+  return { interrupted: () => code0 };
 }
 
-export async function buildAndServeE2E(out: string): Promise<Served | null> {
+export interface Child {
+  pid?: number;
+  exitCode: number | null;
+  signalCode: string | null;
+}
+
+/**
+ * An idempotent stopper: signals the child's process group at most once, and not at all once
+ * the child has exited or been signalled. corepack and pnpm wrap vite, so the whole group is hit.
+ */
+export function groupStop(
+  child: Child,
+  kill: (pid: number, sig: 'SIGTERM') => unknown = (p, s) => process.kill(p, s),
+): () => void {
+  let stopped = false;
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    if (child.exitCode === null && child.signalCode === null && child.pid) {
+      try {
+        kill(-child.pid, 'SIGTERM');
+      } catch {
+        /* already gone */
+      }
+    }
+  };
+}
+
+/** Builds with VITE_E2E=1 (so window.__tjProbe exists) into <out>/dist and serves it. Null if the build fails. */
+export async function buildAndServeE2E(
+  out: string,
+  /** Called as soon as vite is spawned, so a signal during waitUntilReady still stops it. */
+  onSpawn?: (stop: () => void) => void,
+): Promise<Served | null> {
   const dist = join(out, 'dist');
   const b = spawnSync(
     'corepack',
@@ -107,17 +151,9 @@ export async function buildAndServeE2E(out: string): Promise<Served | null> {
     ],
     { stdio: 'ignore', detached: true, cwd: REPO_ROOT },
   );
-  const stop = (): void => {
-    // corepack and pnpm wrap vite: signal our own process group so the server dies too.
-    if (vite.exitCode === null && vite.pid) {
-      try {
-        process.kill(-vite.pid, 'SIGTERM');
-      } catch {
-        /* already gone */
-      }
-    }
-  };
+  const stop = groupStop(vite);
   process.once('exit', stop);
+  onSpawn?.(stop);
   const url = `http://127.0.0.1:${port}/`;
   if (await waitUntilReady(url)) return { url, stop };
   stop();
