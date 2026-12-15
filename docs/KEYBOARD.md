@@ -53,3 +53,9 @@ Mini-game ids map to scenes in `src/game/scenes/minigameMap.ts`. Chapters withou
 
 In the string path, Space, Enter and S are ignored when focus is on a button or text field, so they do not double a click.
 In the ratio mixer, redshift and star barcode games, Enter is ignored when a game button has focus, so the button's own click is the only action.
+
+## After a miss
+
+- **Try again:** the attempt panel hides and focus moves to the Hint button (`retry()` in `MiniGameScene.ts`, T-1148; `allGames.contract.test.ts` checks focus is on a visible control in every mini-game). The timing, platformer, string and zone games then move focus to their own control (`resetAttempt`), so a Space press right after Try again acts on the game and does not toggle Hint (T-1150; `heldKey.contract.test.ts`).
+- **Skip for now:** with Skip focused, one Enter press, even with auto-repeat, sends exactly one `skipped` result with the real `failedAttempts` and clicks Skip once (T-1147; `skipKeyboard.contract.test.ts`, every mini-game).
+- **Mouse, touch and pen:** the game has no mouse-only or touch-only listeners. Input goes through pointer events, click, keys or Phaser `pointer*` events. `src/game/minigames/pointerOnly.contract.test.ts` scans non-test files in `src` and fails on `mousedown`, `touchstart` and the like (one allowlisted audio-unlock listener in `connectSynth.ts`; T-1157, T-1159).
