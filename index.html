@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta
       name="description"
       content="Tachyon's Journey: an educational game about the history of the universe, for ages 9 to 13."
@@ -39,6 +39,11 @@
         width: 100%;
         height: 100%;
         height: 100dvh;
+        touch-action: none;
+        overscroll-behavior: none;
+      }
+      #game canvas {
+        touch-action: none;
       }
       /* Short landscape screens (phones): the dialogue box must not cover most of the canvas. !important beats the inline cap. */
       @media (max-height: 500px) {

@@ -67,4 +67,18 @@ describe('index.html global CSS', () => {
   it('high-contrast block covers .sound-caption', () => {
     expect(rule('html[data-high-contrast="true"] .sound-caption')).toContain('background: #000000 !important');
   });
+
+  it('viewport meta covers notches but keeps user zoom', () => {
+    const meta = /<meta name="viewport" content="([^"]*)"/.exec(html)?.[1] ?? '';
+    expect(meta).toContain('viewport-fit=cover');
+    expect(meta).not.toContain('user-scalable');
+    expect(meta).not.toContain('maximum-scale');
+  });
+
+  it('#game and its canvas block page scroll gestures', () => {
+    const r = rule('#game');
+    expect(r).toContain('touch-action: none');
+    expect(r).toContain('overscroll-behavior: none');
+    expect(rule('#game canvas')).toContain('touch-action: none');
+  });
 });
