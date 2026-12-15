@@ -3,7 +3,7 @@ id: T-1317
 title: Ctrl-C on the standalone play runner cleans up vite and Chrome
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
