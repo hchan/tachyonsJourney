@@ -3,7 +3,7 @@ id: T-1281
 title: Doc test for exit codes the docs promise
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
