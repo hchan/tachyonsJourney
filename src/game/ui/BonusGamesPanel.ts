@@ -1,4 +1,5 @@
 import { HIT_CSS, uiFont } from '../../core/uiScale';
+import { nextFocusIndex } from './focusCycle';
 
 /**
  * Bonus games panel (T-0674). DOM only and no motion. One row per game: an unlocked game has a
@@ -149,13 +150,9 @@ export function openBonusGamesPanel(
       e.stopPropagation();
       e.preventDefault();
       const order = [content, ...buttons] as Focusable[];
-      const at = order.indexOf(doc.activeElement as Focusable);
-      const next =
-        at === -1
-          ? 1
-          : e.shiftKey
-            ? (at + order.length - 1) % order.length
-            : (at + 1) % order.length;
+      const active = doc.activeElement as Focusable | null;
+      // Focus outside the panel enters at the first button, not the content.
+      const next = active !== null && order.includes(active) ? nextFocusIndex(order, active, e.shiftKey) : 1;
       order[next]?.focus();
     }
   }

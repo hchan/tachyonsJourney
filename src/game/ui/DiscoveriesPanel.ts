@@ -1,6 +1,7 @@
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import type { Discovery } from '../../story/discoveries';
 import { tagHint, tagLabel } from './FactCardView';
+import { nextFocusIndex } from './focusCycle';
 
 /**
  * "How do we know?" dialog. DOM text only and no motion at all (so reduced motion holds):
@@ -152,13 +153,9 @@ export function openDiscoveriesPanel(
       e.stopPropagation();
       e.preventDefault();
       const order = [content, button] as Focusable[];
-      const at = order.indexOf(doc.activeElement as Focusable);
-      const next =
-        at === -1
-          ? 1
-          : e.shiftKey
-            ? (at + order.length - 1) % order.length
-            : (at + 1) % order.length;
+      const active = doc.activeElement as Focusable | null;
+      // Focus outside the panel enters at Close, not the content.
+      const next = active !== null && order.includes(active) ? nextFocusIndex(order, active, e.shiftKey) : 1;
       order[next]?.focus();
     }
   });
