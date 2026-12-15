@@ -832,3 +832,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Four weak tests now check the behaviour they name (calendar dates, listener leaks). (T-1134)
 - Screen readers can now reach each other-endings card's note, not just its title and state. (T-1135)
 - Tidied four contract and edge tests (clearer hint snapshot comment, no dead overwrite or copy, shared ARROWS constant, no duplicate fact-book assertion). (T-1136)
+- Added a test that keeps docs/UI-HELPERS.md in step with the UI helper code. (T-1137)

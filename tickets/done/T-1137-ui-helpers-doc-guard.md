@@ -3,7 +3,7 @@ id: T-1137
 title: Doc guard for UI-HELPERS.md
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
