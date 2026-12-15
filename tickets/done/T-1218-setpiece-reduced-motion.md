@@ -3,7 +3,7 @@ id: T-1218
 title: Setpiece scenes: reduced-motion contract
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
