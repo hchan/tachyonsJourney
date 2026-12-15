@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { MiniGameInit, MiniGameSpec } from '../../story/types';
+import type { MiniGameInit, MiniGameResult, MiniGameSpec } from '../../story/types';
+import type { FakeNode } from './testing/sceneHarness';
 
 vi.mock('phaser', async () => (await import('./testing/sceneHarness')).phaserMock());
 // winSparkle has its own tests, and the harness has no textures.
@@ -80,6 +81,40 @@ class NoSkipStub extends MiniGameScene {
   missed(): void {}
 }
 
+function skipButton(): FakeNode | undefined {
+  return (globalThis as unknown as { document: { body: { all(): FakeNode[] } } }).document.body
+    .all()
+    .find((n) => n.tag === 'button' && n.textContent === 'Skip for now');
+}
+
+/** Deliberately broken: Skip no longer swallows a held key's auto-repeats (the flow still dedups). */
+class RepeatingSkipStub extends MiniGameScene {
+  protected build(): void {}
+  protected resetAttempt(): void {}
+  missed(): void {
+    super.missed();
+    const skip = skipButton();
+    if (skip) skip.listeners.keydown = [];
+  }
+}
+
+/** Deliberately broken: as above, and every Skip click reports a fresh result. */
+class EveryClickSkipStub extends RepeatingSkipStub {
+  private onFinish: ((r: MiniGameResult) => void) | undefined;
+  init(data: { init: MiniGameInit; onFinish?: (r: MiniGameResult) => void }): void {
+    this.onFinish = data.onFinish;
+    super.init(data as never);
+  }
+  protected skip(): void {
+    this.onFinish?.({
+      chapterId: this.miniInit.chapterId,
+      miniGameId: this.miniInit.spec.id,
+      outcome: 'skipped',
+      failedAttempts: 2,
+    });
+  }
+}
+
 /** Games that genuinely fail the contract today; they run as `it.fails` (see hintButton test). */
 const KNOWN_FAILING = new Set<string>([]);
 
@@ -88,6 +123,22 @@ describe('every mini-game reports exactly one skipped result for a keyboard Skip
     expect(violations(NoSkipStub as unknown as SceneClass, 'stub.noskip', false, 5)).toContain(
       'Skip not offered after two misses',
     );
+  });
+
+  it('the checker catches a Skip that does not swallow held-key repeats', () => {
+    const bad = violations(RepeatingSkipStub as unknown as SceneClass, 'stub.repeat', false, 5);
+    expect(bad).toEqual(['Skip got 6 clicks from one Enter press (+5 repeats)']);
+  });
+
+  it('the checker catches a Skip that reports a result on every click', () => {
+    const bad = violations(
+      EveryClickSkipStub as unknown as SceneClass,
+      'stub.everyclick',
+      false,
+      5,
+    );
+    expect(bad).toContain('Skip got 6 clicks from one Enter press (+5 repeats)');
+    expect(bad).toContain('6 results reported, not 1');
   });
 
   const entries = Object.entries(MINIGAME_SCENES);
