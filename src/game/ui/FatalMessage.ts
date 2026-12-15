@@ -40,7 +40,16 @@ export function showFatalMessage(doc: Document, host: HTMLElement, opts: FatalOp
   button.textContent = 'Try again';
   button.style.minHeight = HIT;
   button.style.minWidth = HIT;
-  button.addEventListener('click', () => opts.reload());
+  let fired = false;
+  button.addEventListener('keydown', (e: KeyboardEvent) => {
+    // A held Enter or Space repeats; swallow it so it cannot trigger a click.
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+  });
+  button.addEventListener('click', () => {
+    if (fired) return;
+    fired = true;
+    opts.reload();
+  });
   root.appendChild(button);
 
   const hint = doc.createElement('p');

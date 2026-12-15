@@ -39,6 +39,9 @@ class FakeEl {
   click(): void {
     for (const f of this.listeners.get('click') ?? []) f({});
   }
+  fire(t: string, e: object): void {
+    for (const f of this.listeners.get(t) ?? []) f(e);
+  }
   all(): FakeEl[] {
     return [this, ...this.kids.flatMap((k) => k.all())];
   }
@@ -75,6 +78,24 @@ describe('showFatalMessage', () => {
     const root = call().root as unknown as FakeEl;
     root.all().find((e) => e.tag === 'button')?.click();
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('fires reload at most once over two clicks', () => {
+    const { reload, call } = setup();
+    const btn = (call().root as unknown as FakeEl).all().find((e) => e.tag === 'button');
+    btn?.click();
+    btn?.click();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a repeat Enter or Space keydown', () => {
+    const { reload, call } = setup();
+    const btn = (call().root as unknown as FakeEl).all().find((e) => e.tag === 'button');
+    const pd = vi.fn();
+    btn?.fire('keydown', { key: 'Enter', repeat: true, preventDefault: pd });
+    btn?.fire('keydown', { key: ' ', repeat: true, preventDefault: pd });
+    expect(reload).toHaveBeenCalledTimes(0);
+    expect(pd).toHaveBeenCalledTimes(2);
   });
 
   it('is idempotent', () => {

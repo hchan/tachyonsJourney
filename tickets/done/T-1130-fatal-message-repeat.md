@@ -3,7 +3,7 @@ id: T-1130
 title: FatalMessage: ignore held Enter and fire reload at most once
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
