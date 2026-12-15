@@ -3,7 +3,7 @@ id: T-1243
 title: Static dist reference check (tools/ci/dist-refs.ts)
 kind: ci
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
