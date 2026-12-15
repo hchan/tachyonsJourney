@@ -3,7 +3,7 @@ id: T-1112
 title: Test: held-key contract covers every key in the KEYBOARD.md table
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
