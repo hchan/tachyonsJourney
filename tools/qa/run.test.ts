@@ -46,3 +46,26 @@ test('usage says --remote never falls back', () => {
   const r = spawnSync(process.execPath, ['tools/qa/run.ts', 'nope'], { encoding: 'utf8' });
   assert.match(r.stderr, /--remote: GPU PC, never falls back/);
 });
+
+test('--base helpers: build env, page URL and validation', async () => {
+  const { buildEnv, pageUrlFor, validBase } = await import('./run.ts');
+  assert.equal(pageUrlFor(5173, '/tachyonsJourney/'), 'http://127.0.0.1:5173/tachyonsJourney/');
+  assert.equal(pageUrlFor(5173), 'http://127.0.0.1:5173/');
+  assert.equal(
+    buildEnv({}, { e2e: false, base: '/tachyonsJourney/' })['VITE_BASE'],
+    '/tachyonsJourney/',
+  );
+  assert.equal('VITE_BASE' in buildEnv({}, { e2e: true }), false);
+  assert.equal(buildEnv({}, { e2e: true })['VITE_E2E'], '1');
+  assert.equal(validBase('/tachyonsJourney/'), true);
+  assert.equal(validBase('tachyonsJourney'), false);
+  assert.equal(validBase('/x'), false);
+});
+
+test('--base without --local is a usage error before any build', () => {
+  const r = spawnSync(process.execPath, ['tools/qa/run.ts', 'smoke', '--base', '/x/'], {
+    encoding: 'utf8',
+  });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /--base needs --local/);
+});

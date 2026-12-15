@@ -13,7 +13,7 @@ Covers the automated browser QA suites, the safety rules for the browser they us
 
 ## Running a suite
 
-`corepack pnpm qa <suite>... [--local | --remote] [--chrome <path>] [--out <dir>] [--update] [--debug]`
+`corepack pnpm qa <suite>... [--local | --remote] [--base <path>] [--chrome <path>] [--out <dir>] [--update] [--debug]`
 
 Exit 0 means every suite is green, 1 means a suite failed, 2 means a usage or setup error. The runner builds into `<out>/dist` first, then runs the suites in order.
 
@@ -28,6 +28,10 @@ Exit 0 means every suite is green, 1 means a suite failed, 2 means a usage or se
 | textmax      | `corepack pnpm qa textmax --local`      | At Text size 200 % each panel fits the viewport or scrolls to its buttons (see [UI-SCALE.md](UI-SCALE.md))                          |
 
 Several suites can run in one go: `corepack pnpm qa smoke visual --local`. The `play`, `context-loss`, `matrix` and `perf` suites get a `VITE_E2E=1` build, which exposes the `window.__tjProbe` test hook.
+
+### Base path
+
+`--base <path>` builds with `VITE_BASE=<path>` and serves and opens the page under it, for example `corepack pnpm qa smoke --local --base /tachyonsJourney/` (the GitHub Pages path). It needs `--local`, because the GPU PC serves its build at `/`. The smoke suite then also fetches `<base>privacy.html` and expects 200.
 
 ### Play suite flags
 
