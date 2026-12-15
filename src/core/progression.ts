@@ -33,7 +33,9 @@ export function current(registry: readonly Chapter[], save: SaveState): Progress
   let index = registry.findIndex((c) => c.id === save.chapterId);
   let step = save.stepIndex;
   if (index < 0) {
-    index = 0;
+    // Same rule as save.ts: resume at the first unfinished chapter (the last if all are done).
+    const open = registry.findIndex((c) => !save.completedChapters.includes(c.id));
+    index = open >= 0 ? open : Math.max(0, registry.length - 1);
     step = 0;
   }
   // Skip over chapters with no steps (or a stale step index past the end).

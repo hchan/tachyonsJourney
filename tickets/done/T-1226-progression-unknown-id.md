@@ -3,7 +3,7 @@ id: T-1226
 title: current(): unknown chapter id resumes at first unfinished chapter
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

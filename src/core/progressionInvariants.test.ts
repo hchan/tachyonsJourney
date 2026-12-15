@@ -102,9 +102,7 @@ describe('progression never moves backwards', () => {
     expect(run(7)).toBe(run(7));
   });
 
-  // Known violation (T-1226 fixes it): current() resets an unknown chapter id to
-  // chapter 1, step 0 even when chapters are already finished.
-  it.fails(
+  it(
     'an unknown chapter id does not send a player with finished chapters back to the start',
     () => {
       for (let seed = 200; seed < 230; seed++) {
