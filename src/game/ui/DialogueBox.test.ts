@@ -80,6 +80,17 @@ describe('DialogueBox', () => {
     expect(parent.kids).toHaveLength(0);
   });
 
+  it('sits above the fixed privacy link (bottom 8px + min height 44px)', () => {
+    const doc = { createElement: () => new FakeEl(doc) };
+    const parent = new FakeEl(doc);
+    const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
+    const bottom = parseFloat((box.element as unknown as FakeEl).style.bottom ?? '');
+    const LINK_BOTTOM_PX = 8; // index.html #privacy-link bottom
+    const LINK_MIN_HEIGHT_PX = 44; // index.html #privacy-link min-height
+    expect(bottom).toBeGreaterThanOrEqual(LINK_BOTTOM_PX + LINK_MIN_HEIGHT_PX);
+    box.destroy();
+  });
+
   it('shows display names and hides the narrator label', () => {
     const mk = (speaker: string, text: string) => {
       const doc = { createElement: () => new FakeEl(doc) };
