@@ -3,7 +3,7 @@ id: T-1287
 title: Source-scan motion contract for src/game/ui
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
