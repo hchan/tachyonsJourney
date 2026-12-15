@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { SAVE_WARNING_TEXT, saveWarningGetter, showSaveWarning, warnOnSaveFailure } from './SaveWarning';
+
+type Fn = () => void;
+class El {
+  attrs: Record<string, string> = {};
+  style: Record<string, string> = {};
+  kids: El[] = [];
+  parent: El | null = null;
+  listeners: Fn[] = [];
+  type = '';
+  textContent = '';
+  constructor(public tag: string) {}
+  setAttribute(k: string, v: string): void {
+    this.attrs[k] = v;
+  }
+  appendChild(c: El): El {
+    this.kids.push(c);
+    c.parent = this;
+    return c;
+  }
+  addEventListener(_t: string, f: Fn): void {
+    this.listeners.push(f);
+  }
+  remove(): void {
+    this.parent?.kids.splice(this.parent.kids.indexOf(this), 1);
+    this.parent = null;
+  }
+  all(): El[] {
+    return [this, ...this.kids.flatMap((k) => k.all())];
+  }
+}
+const doc = { createElement: (t: string) => new El(t) } as unknown as Document;
+
+function setup(failing: boolean) {
+  const host = new El('div');
+  const real = {
+    getItem: () => null,
+    setItem: () => {
+      if (failing) throw new Error('full');
+    },
+    removeItem: () => undefined,
+  };
+  const store = warnOnSaveFailure(real, () => showSaveWarning(doc, host as unknown as HTMLElement));
+  return { host, store };
+}
+
+describe('save warning', () => {
+  it('shows a status notice once when setItem throws, and still rethrows', () => {
+    const { host, store } = setup(true);
+    expect(() => store.setItem('a', 'b')).toThrow();
+    expect(() => store.setItem('a', 'b')).toThrow();
+    expect(host.kids).toHaveLength(1);
+    const root = host.kids[0]!;
+    expect(root.attrs.role).toBe('status');
+    expect(root.all().some((e) => e.textContent === SAVE_WARNING_TEXT)).toBe(true);
+  });
+
+  it('shows nothing after a successful write', () => {
+    const { host, store } = setup(false);
+    store.setItem('a', 'b');
+    expect(host.kids).toHaveLength(0);
+  });
+
+  it('dispose removes the notice', () => {
+    const { host, store } = setup(true);
+    expect(() => store.setItem('a', 'b')).toThrow();
+    store.dispose();
+    expect(host.kids).toHaveLength(0);
+  });
+
+  it('the dismiss button removes it and it is not shown again', () => {
+    const { host, store } = setup(true);
+    expect(() => store.setItem('a', 'b')).toThrow();
+    host.kids[0]!.all().find((e) => e.tag === 'button')!.listeners[0]!();
+    expect(host.kids).toHaveLength(0);
+    expect(() => store.setItem('a', 'b')).toThrow();
+    expect(host.kids).toHaveLength(0);
+  });
+
+  it('uses a fixed 44px dismiss target and a z-index', () => {
+    const host = new El('div');
+    const root = showSaveWarning(doc, host as unknown as HTMLElement).root as unknown as El;
+    expect(root.style.zIndex).toBe('1000');
+    expect(root.all().find((e) => e.tag === 'button')?.style.minHeight).toBe('44px');
+  });
+
+  it('shows the notice and rethrows when reading the storage throws', () => {
+    const host = new El('div');
+    const g = saveWarningGetter(
+      () => {
+        throw new Error('blocked');
+      },
+      () => showSaveWarning(doc, host as unknown as HTMLElement),
+    );
+    expect(() => g.get()).toThrow('blocked');
+    expect(host.kids).toHaveLength(1);
+    g.dispose();
+    expect(host.kids).toHaveLength(0);
+  });
+
+  it('shows nothing when the storage reads fine, and dispose removes a later notice', () => {
+    const host = new El('div');
+    const real = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('full');
+      },
+      removeItem: () => undefined,
+    };
+    const g = saveWarningGetter(() => real, () => showSaveWarning(doc, host as unknown as HTMLElement));
+    const s = g.get();
+    expect(host.kids).toHaveLength(0);
+    expect(() => s.setItem('a', 'b')).toThrow();
+    expect(host.kids).toHaveLength(1);
+    g.dispose();
+    expect(host.kids).toHaveLength(0);
+  });
+});

@@ -6,6 +6,7 @@ import { connectSynth } from './game/audio/connectSynth';
 import type { AudioContextLike } from './game/audio/SynthHost';
 import { browserCanRender, createBootGuard, markStartedAfterTitle } from './game/bootGuard';
 import { createShell } from './game/shell';
+import { saveWarningGetter, showSaveWarning } from './game/ui/SaveWarning';
 import { uiRootFor } from './game/ui/uiRoot';
 import { createWinMoment } from './game/ui/WinMoment';
 import { MINIGAME_SCENES } from './game/scenes/minigameMap';
@@ -16,12 +17,17 @@ import { parseMiniGameJump } from './game/devJump';
 import { CHAPTERS } from './story/chapters/index';
 import { REDUCED_MOTION_REGISTRY_KEY } from './game/reducedMotionRead';
 
+// A blocked or full storage shows one dismissible notice; the guard's in-memory fallback still takes over.
+const saveWarning = saveWarningGetter(
+  () => window.localStorage,
+  () => showSaveWarning(document, document.body),
+);
 const guard = createBootGuard({
   doc: document,
   win: window,
   host: document.body,
   reload: () => window.location.reload(),
-  getStorage: () => window.localStorage,
+  getStorage: () => saveWarning.get(),
   canRender: () => browserCanRender(document),
 });
 
@@ -89,6 +95,7 @@ const winMoment = createWinMoment({
 });
 game.events.once(Phaser.Core.Events.DESTROY, () => {
   guard.destroy();
+  saveWarning.dispose();
   winMoment.destroy();
   shell.destroy();
   audio.destroy();
