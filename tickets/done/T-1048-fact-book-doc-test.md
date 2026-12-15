@@ -4,7 +4,7 @@ title: Test FACT-BOOK.md against the quiz and panel text
 kind: test
 chapter: none
 parent: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
