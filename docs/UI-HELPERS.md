@@ -51,9 +51,9 @@ Users: `TitleScene`, which loads it with `CreditsPanel` by dynamic `import()` wh
 
 ## SaveWarning.ts
 
-`showSaveWarning(doc, host)` appends a fixed, bottom-left `role="status"` notice to `host`: "Heads up! Your progress can't be saved on this device. You can keep playing." and a "Got it" button (at least `HIT_CSS`, 44 CSS px, grows with `--ui-scale`). It has no motion and no network, and never blocks play. It returns `{ root, dispose }`; `dispose` is safe to call twice, and the button calls it.
+`showSaveWarning(doc, host)` appends a fixed, bottom-left `role="status"` notice to `host`: "Heads up! Your progress can't be saved on this device. You can keep playing." and a "Got it" button (at least `HIT_CSS` (`src/core/uiScale.ts`), 44 CSS px, grows with `--ui-scale`). It has no motion and no network, and never blocks play. It returns `{ root, dispose }`; `dispose` is safe to call twice, and the button calls it.
 
-- When it shows: `warnOnSaveFailure(storage, mount)` wraps a storage; the first `getItem`, `setItem` or `removeItem` that throws mounts the notice once (not again after dismissal) and rethrows, so the caller's fallback still runs. `saveWarningGetter(get, mount)` does the same for a throw while getting the storage (blocked storage). Successful calls show nothing.
+- When it shows: `warnOnSaveFailure(storage, mount)` wraps a storage; the first `getItem`, `setItem` or `removeItem` that throws mounts the notice once (in practice once, because `safeStorage` stops using real storage after the first throw; not again after dismissal) and rethrows, so the caller's fallback still runs. `saveWarningGetter(get, mount)` does the same for a throw while getting the storage (blocked storage). Successful calls show nothing.
 - Users: `src/main.ts` passes `saveWarningGetter` as the boot guard's `getStorage`, so `safeStorage` still falls back to memory. See [SAVE-FORMAT.md](SAVE-FORMAT.md).
 - Teardown: `saveWarning.dispose()` in `src/main.ts` removes the notice; its only listener is on its own button.
 - Tests: `src/game/ui/SaveWarning.test.ts`.

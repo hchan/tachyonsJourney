@@ -3,7 +3,7 @@ id: T-1360
 title: Tidy SAVE-FORMAT list break, duplicate notice facts and D11 row
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
