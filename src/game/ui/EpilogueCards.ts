@@ -1,4 +1,4 @@
-import { uiFont } from '../../core/uiScale';
+import { HIT_CSS, uiFont } from '../../core/uiScale';
 import type { EpilogueCard } from '../../story/epilogueCards';
 import { tagLabel } from './FactCardView';
 
@@ -23,6 +23,7 @@ export class EpilogueCards {
     root.setAttribute('role', 'group');
     root.setAttribute('aria-label', EPILOGUE_CARDS_TEXT.heading);
     const summary = doc.createElement('summary');
+    summary.style.minHeight = HIT_CSS;
     summary.textContent = EPILOGUE_CARDS_TEXT.heading;
     const panelId = `epilogue-cards-${panelSeq++}`;
     const list = doc.createElement('ul');

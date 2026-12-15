@@ -3,7 +3,7 @@ id: T-1238
 title: Epilogue summary toggle meets the 44px hit target
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

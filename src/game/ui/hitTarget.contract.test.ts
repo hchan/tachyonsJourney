@@ -19,8 +19,9 @@ export function stripComments(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
 }
 
-/** A DOM button made in code, or a button written into an HTML string. */
-const BUTTON = /createElement\(\s*['"]button['"]|<button\b/g;
+/** A DOM control made in code or in an HTML string: button, summary, input, or role=button. */
+const BUTTON =
+  /createElement\(\s*['"](?:button|summary|input)['"]|<(?:button|summary|input)\b|setAttribute\(\s*['"]role['"]\s*,\s*['"]button['"]|<\w+[^>]*\brole=["']button["']/g;
 /** One sizing site: a min-height that is HIT-based or at least 44px, or a call to a local `sized(el)` helper (which sets it). A bare HIT_CSS import does not count. */
 const SIZED =
   /min-height\s*:\s*(?:\$\{\s*HIT\w*\s*\}|(?:4[4-9]|[5-9]\d|\d{3,})px)|minHeight\s*(?:=|:)\s*(?:['"`]44px|\w*HIT)|\bsized\(\w+\)/g;
@@ -33,7 +34,10 @@ export function countSized(text: string): number {
 }
 
 /** Files whose buttons are verified sized another way. Each needs a reason. */
-const ALLOWLIST: Record<string, string> = {};
+const ALLOWLIST: Record<string, string> = {
+  'src/game/ui/DialogueBox.ts':
+    'role=button is a full-width bottom text box, several lines tall, so far above 44px; it has no explicit minHeight and the ticket forbids scene edits',
+};
 
 describe('hit-target counting (self check)', () => {
   it('ignores comments and counts per button', () => {
@@ -42,6 +46,10 @@ describe('hit-target counting (self check)', () => {
       2,
     );
     expect(countButtons("// doc.createElement('button')")).toBe(0);
+    expect(countButtons("doc.createElement('summary'); doc.createElement('input');")).toBe(2);
+    expect(countButtons("el.setAttribute('role', 'button');")).toBe(1);
+    expect(countButtons('<div role="button">')).toBe(1);
+    expect(countButtons('\'button, [role="button"]\'')).toBe(0);
     const two =
       "a=createElement('button'); b=createElement('button'); a.style.minHeight = HIT_CSS;";
     expect(countSized(two)).toBeLessThan(countButtons(two));

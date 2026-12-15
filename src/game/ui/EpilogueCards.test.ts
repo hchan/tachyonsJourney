@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HIT_CSS } from '../../core/uiScale';
 import { epilogueCards } from '../../story/epilogueCards';
 import { EPILOGUE_CARDS_TEXT, EpilogueCards } from './EpilogueCards';
 import { tagLabel } from './FactCardView';
@@ -86,6 +87,12 @@ describe('EpilogueCards', () => {
     expect(summary.textContent).toBe('Other ways the universe might end');
     // Native summary opens on Enter; it must not be taken out of the tab order.
     expect(summary.attrs.tabindex).toBeUndefined();
+  });
+
+  it('sizes the summary to the 44px hit target', () => {
+    const { root } = setup();
+    const summary = root.kids[0] as FakeEl;
+    expect(summary.style.minHeight).toBe(HIT_CSS);
   });
 
   it('shows 4 cards, each with a tag label and a note', () => {
