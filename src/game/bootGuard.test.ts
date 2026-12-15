@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { StorageLike } from '../core/save';
-import { createBootGuard, markStartedAfterTitle } from './bootGuard';
+import { createBootGuard, markStartedAfterTitle, onTitleCreated } from './bootGuard';
 import { saveWarningGetter, showSaveWarning } from './ui/SaveWarning';
 
 class FakeEl {
@@ -162,5 +162,17 @@ describe('markStartedAfterTitle', () => {
     f.setActive(true);
     f.ready();
     expect(guard.markStarted).toHaveBeenCalledTimes(1);
+  });
+
+  it('onTitleCreated runs fn once, only after READY and the Title create', () => {
+    const f = fakeGame();
+    const fn = vi.fn();
+    onTitleCreated(f.game, 'Title', fn);
+    f.create();
+    expect(fn).not.toHaveBeenCalled();
+    f.ready();
+    expect(fn).not.toHaveBeenCalled();
+    f.create();
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 });
