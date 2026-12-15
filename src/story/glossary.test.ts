@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GLOSSARY, filterGlossary, sortedGlossary } from './glossary';
 import { CHAPTERS } from './chapters';
+import { SHAMING_WORDS } from '../core/kindWords';
 
 function docTerms(): string[] {
   const md = readFileSync('docs/GLOSSARY.md', 'utf8');
@@ -108,7 +109,7 @@ describe('glossary chapters 5 to 8', () => {
   });
 
   it('uses none of the banned words in any meaning', () => {
-    const banned = /\b(fail|lose|lost|wrong|bad|game over)\b/i;
+    const banned = SHAMING_WORDS;
     for (const g of GLOSSARY) expect(g.meaning, g.term).not.toMatch(banned);
   });
 });

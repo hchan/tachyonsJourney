@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from './chapters';
 import { DISCOVERIES } from './discoveries';
+import { SHAMING_WORDS } from '../core/kindWords';
 
 const allFacts = new Map(CHAPTERS.flatMap((c) => c.facts.map((f) => [f.id, c.id] as const)));
 const words = (s: string): number => s.trim().split(/\s+/).length;
@@ -77,7 +78,7 @@ describe('DISCOVERIES', () => {
 
   it('avoids discouraging words in learned text', () => {
     for (const d of DISCOVERIES) {
-      expect(d.learned.toLowerCase()).not.toMatch(/\b(fail|lose|lost|wrong|bad|game over)\b/);
+      expect(d.learned.toLowerCase()).not.toMatch(SHAMING_WORDS);
     }
   });
 

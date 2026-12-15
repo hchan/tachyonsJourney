@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ch09 } from './ch09-smartest-man';
 import { ch11 } from './ch11-war-within-the-universe';
 import { ch12 } from './ch12-you-found-me';
+import { SHAMING_WORDS } from '../../core/kindWords';
 
 const cases = [
   { chapter: ch09, tag: 'established' },
@@ -15,7 +16,7 @@ describe.each(cases)('$chapter.id game tip', ({ chapter, tag }) => {
     expect(tip).toBeDefined();
     expect(tip?.tag).toBe(tag);
     expect(tip?.id).toMatch(/^ch\d\d\.tip\./);
-    expect(tip?.body).not.toMatch(/\b(fail|lose|wrong|bad|game over)/i);
+    expect(tip?.body).not.toMatch(SHAMING_WORDS);
   });
 });
 

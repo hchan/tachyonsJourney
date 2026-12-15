@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ch05 } from './ch05-goldilocks-zone';
 import { ch07 } from './ch07-a-planet-called-earth';
+import { SHAMING_WORDS } from '../../core/kindWords';
 
 const TAGS = ['established', 'best-idea', 'what-if'];
-const BANNED = /\b(fail|failed|lose|lost|wrong|bad|game over)\b/i;
+const BANNED = SHAMING_WORDS;
 
 describe('ch05 and ch07 game tips', () => {
   for (const [ch, slug] of [
