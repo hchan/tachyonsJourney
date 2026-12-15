@@ -25,7 +25,7 @@ Rule: while the full gate's median stays under 45 s, run the full gate after eve
 
 A diff touching any of these gets the full gate before merge:
 
-`package.json`, the lockfile, `tsconfig*`, vite, vitest, eslint and depcruise config, `src/core/save`, `src/story/types`, `src/story/chapters/index.ts`, `src/core/contracts`, `index.html`, `src/main.ts`, `tools/ci`, `.githooks`, `.github`, `.claude`.
+`package.json`, the lockfile, `tsconfig*`, vite, vitest, eslint and depcruise config, `src/core/save`, `src/story/types`, `src/story/chapters/index.ts`, `src/core/contracts`, `src/game/Director.ts`, `public/assets/LICENSES.md`, `CLAUDE.md`, `tickets/README.md`, `index.html`, `src/main.ts`, `tools/ci`, `.githooks`, `.github`, `.claude`.
 
 ## What exists today
 
