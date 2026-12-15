@@ -8,6 +8,7 @@ import {
   highlightsPerSecond,
   linkedSpin,
   playbackTiming,
+  retryRound,
   ROUND_LENGTHS,
   roundRule,
   type Spin,
@@ -91,5 +92,24 @@ describe('spinPair', () => {
       }
     }
     expect(s.phase).toBe('won');
+  });
+});
+
+describe('retryRound', () => {
+  it('after the free replay is used it resets replay, progress and phase, keeping the round', () => {
+    let s = beginInput(advanceRound({ ...answerAll(beginInput(createSpinPair(5, 'normal'))) }));
+    expect(s.round).toBe(2);
+    const wrong = DIRS.find((d) => d !== expectedAnswer(s))!;
+    s = answerSpin(s, wrong).state; // free replay used
+    expect(s.replayUsed).toBe(true);
+    s = beginInput(s);
+    s = answerSpin(s, DIRS.find((d) => d !== expectedAnswer(s))!).state;
+    expect(s.progress).toBe(0);
+    const r = retryRound({ ...s, progress: 2 });
+    expect(r.replayUsed).toBe(false);
+    expect(r.progress).toBe(0);
+    expect(r.phase).toBe('playing');
+    expect(r.round).toBe(2);
+    expect(r.sequence).toEqual(s.sequence);
   });
 });
