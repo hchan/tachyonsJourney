@@ -7,9 +7,11 @@ vi.mock('./winSparkle', () => ({ winSparkle: vi.fn() }));
 
 const { createSceneHarness, FakeEmitter } = await import('./testing/sceneHarness');
 const { MiniGameScene } = await import('./MiniGameScene');
+const { MINIGAME_SCENES } = await import('../scenes/minigameMap');
+const { SceneKey } = await import('../scenes/keys');
 
 /**
- * Reduced-motion contract for all 13 mini-games (fixed list, like a11y.contract.test.ts).
+ * Reduced-motion contract for every MINIGAME_SCENES id (cases built from the map, with a per-scene-class trigger table).
  *
  *  1. Built with reduced motion on, then driven (the game's own tween trigger plus stepped time),
  *     no tween runs except a plain alpha fade.
@@ -25,39 +27,40 @@ type SceneClass = new () => object;
 
 type Any = Record<string, (...a: unknown[]) => unknown>;
 
-interface GameCase {
-  id: string;
+interface SceneCase {
+  /** A representative MINIGAME_SCENES id for this scene (the cases below cover every id). */
   miniGameId: string;
   load: () => Promise<SceneClass>;
   /** Makes the game start its tween(s). Absent: the game never calls tweens.add. */
   trigger?: (scene: Any) => void;
 }
 
-const GAMES: readonly GameCase[] = [
-  {
-    id: 'barcode',
+interface GameCase extends SceneCase {
+  /** The MINIGAME_SCENES id this case runs. */
+  id: string;
+}
+
+/** Per-class trigger table, keyed by the scene key MINIGAME_SCENES maps each id to. */
+const SCENE_CASES: Readonly<Record<string, SceneCase>> = {
+  [SceneKey.Barcode]: {
     miniGameId: 'ch04.barcode',
     load: async () => (await import('./barcode/StarBarcodeGame')).StarBarcodeGame,
     trigger: (s) => s.toggle?.('hydrogen'),
   },
-  {
-    id: 'colourpick',
+  [SceneKey.ColourPick]: {
     miniGameId: 'ch04.game',
     load: async () => (await import('./colourpick/ColourPickGame')).ColourPickGame,
   },
-  {
-    id: 'dodge',
+  [SceneKey.Dodge]: {
     miniGameId: 'ch01.game',
     load: async () => (await import('./dodge/DodgeGame')).DodgeGame,
   },
-  {
-    id: 'fossils',
+  [SceneKey.Fossils]: {
     miniGameId: 'ch08.fossils',
     load: async () => (await import('./fossils/FossilLayersGame')).FossilLayersGame,
     trigger: (s) => s.startDig?.(),
   },
-  {
-    id: 'fusion',
+  [SceneKey.Fusion]: {
     miniGameId: 'ch02.game',
     load: async () => (await import('./fusion/FusionGame')).FusionGame,
     trigger: (s) => {
@@ -65,51 +68,53 @@ const GAMES: readonly GameCase[] = [
       s.tap?.('harry');
     },
   },
-  {
-    id: 'kitchen',
+  [SceneKey.Kitchen]: {
     miniGameId: 'ch02.kitchen',
     load: async () => (await import('./kitchen/StarKitchenGame')).StarKitchenGame,
     trigger: (s) => s.animateMerge?.([0, 1]),
   },
-  {
-    id: 'platformer',
+  [SceneKey.Platformer]: {
     miniGameId: 'ch03.game',
     load: async () => (await import('./platformer/PlatformerGame')).PlatformerGame,
   },
-  {
-    id: 'ratio',
+  [SceneKey.Ratio]: {
     miniGameId: 'ch09.game',
     load: async () => (await import('./ratio/RatioMixerGame')).RatioMixerGame,
     trigger: (s) => s.refresh?.(false),
   },
-  {
-    id: 'redshift',
+  [SceneKey.Redshift]: {
     miniGameId: 'ch10.redshift',
     load: async () => (await import('./redshift/RedshiftGame')).RedshiftGame,
   },
-  {
-    id: 'spinpair',
+  [SceneKey.Spin]: {
     miniGameId: 'ch01.spin',
     load: async () => (await import('./spinpair/SpinPairGame')).SpinPairGame,
     trigger: (s) => s.showMove?.(0, 'up'),
   },
-  {
-    id: 'string',
+  [SceneKey.StringPath]: {
     miniGameId: 'ch12.game',
     load: async () => (await import('./string/StringGame')).StringGame,
   },
-  {
-    id: 'timing',
+  [SceneKey.Timing]: {
     miniGameId: 'ch06.game',
     load: async () => (await import('./timing/TimingRingGame')).TimingRingGame,
     trigger: (s) => s.flash?.(),
   },
-  {
-    id: 'zone',
+  [SceneKey.Zone]: {
     miniGameId: 'ch05.game',
     load: async () => (await import('./zone/ZoneBandGame')).ZoneBandGame,
   },
-];
+};
+
+/** One case per MINIGAME_SCENES id. An id whose scene has no table row gets no case (and is reported). */
+function buildGames(scenes: Readonly<Record<string, string>>): GameCase[] {
+  return Object.keys(scenes).flatMap((id) => {
+    const row = SCENE_CASES[scenes[id] as string];
+    return row === undefined ? [] : [{ ...row, id, miniGameId: id }];
+  });
+}
+
+const GAMES: readonly GameCase[] = buildGames(MINIGAME_SCENES);
 
 type Check = 'reduced' | 'switch';
 
@@ -214,7 +219,17 @@ class BrokenStub extends MiniGameScene {
 }
 
 describe('every mini-game honours reduced motion', () => {
-  it('lists the thirteen games', () => expect(GAMES.map((g) => g.id)).toHaveLength(13));
+  it('every MINIGAME_SCENES id has a case', () => {
+    const have = new Set(GAMES.map((g) => g.id));
+    expect(Object.keys(MINIGAME_SCENES).filter((id) => !have.has(id))).toEqual([]);
+  });
+
+  it('a case list missing a scene row would be reported', () => {
+    const { ...scenes } = MINIGAME_SCENES;
+    const partial = buildGames({ ...scenes, 'ch99.game': 'minigame-nope' });
+    expect(partial.map((g) => g.id)).not.toContain('ch99.game');
+    expect(partial.map((g) => g.id)).toContain('ch07.game');
+  });
 
   it('KNOWN_GAPS is empty, so no problem hides as a todo', () => expect(KNOWN_GAPS.size).toBe(0));
 
