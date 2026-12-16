@@ -10,8 +10,8 @@ import {
   NODE_VERSION,
   nodeCheckScript,
   nodeInstallScript,
+  nodeMeetsMin,
   parseGateExit,
-  parseNodeMajor,
   parseNodeVersion,
   runRemoteGate,
   type Packer,
@@ -32,6 +32,15 @@ describe('node minimum 22.18', () => {
   it('parseNodeVersion returns major and minor', () => {
     assert.deepEqual(parseNodeVersion('TJ_NODE v22.18.0\n'), { major: 22, minor: 18 });
     assert.equal(parseNodeVersion('TJ_NODE \n'), null);
+  });
+  it('parseNodeVersion and nodeMeetsMin edge cases', () => {
+    for (const bad of ['nope', '', 'TJ_NODE v24\n', 'TJ_NODE v24.0.0-pre\n'])
+      assert.equal(parseNodeVersion(bad), null, bad);
+    assert.equal(nodeMeetsMin(parseNodeVersion('TJ_NODE v24.0.0-pre\n')), false);
+    assert.equal(nodeMeetsMin(parseNodeVersion('nope')), false);
+    assert.equal(nodeMeetsMin(parseNodeVersion('TJ_NODE v24\n')), false);
+    assert.equal(nodeMeetsMin(parseNodeVersion('TJ_NODE v24.1.0\n')), true);
+    assert.equal(nodeMeetsMin(parseNodeVersion('TJ_NODE v20.19.0\n')), false);
   });
   it('22.4 is too old without setup (exit 78), 22.18 and 23.0 pass', async () => {
     const old = await runRemoteGate(new MockTransport([{ stdout: 'TJ_NODE v22.4.0\n' }]), {
@@ -91,11 +100,7 @@ describe('script builders', () => {
     assert.ok(s.indexOf('$HOME/tj-gate/node/bin') < s.indexOf('node -v'));
     assert.ok(s.includes('$P:$PATH'));
   });
-  it('parseNodeMajor and parseGateExit', () => {
-    assert.equal(parseNodeMajor('TJ_NODE v22.18.0\n'), 22);
-    assert.equal(parseNodeMajor('TJ_NODE v18.19.0'), 18);
-    assert.equal(parseNodeMajor('TJ_NODE \n'), null);
-    assert.equal(parseNodeMajor('nope'), null);
+  it('parseGateExit', () => {
     assert.equal(parseGateExit('x\nTJ_GATE_EXIT 3\n'), 3);
     assert.equal(parseGateExit('TJ_GATE_EXIT 0'), 0);
     assert.equal(parseGateExit('no marker'), null);
