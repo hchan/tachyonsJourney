@@ -3,7 +3,7 @@ id: T-1424
 title: Document the short-screen Title layout (T-1418)
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
