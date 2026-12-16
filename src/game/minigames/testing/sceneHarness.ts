@@ -24,6 +24,7 @@
  *   h.windowListeners()     window listeners still registered (stage frame resize)
  *   h.panelButton(label)    a button in the DOM by its text, or undefined
  *   h.click(node)           runs the node's click listeners
+ *   h.zones                every add.zone() result; they keep on/off listeners, so emit 'pointerdown' to tap
  *   h.timers / h.tweens     recorded scene.time.addEvent / scene.tweens.add calls, with .removed
  *   h.sceneListeners()      listeners left on scene.events
  *   h.press(key, repeats)   one browser-like key press ('Enter', ' ', 'ArrowLeft', 'm', '1'): a keydown,
@@ -191,6 +192,28 @@ export class FakeDocument {
   }
 }
 
+/**
+ * A fake `add.zone()` result: keeps its on/off listeners (so a test can emit 'pointerdown' at it)
+ * and answers any other method with a chainable no-op, like the other fakes.
+ */
+export type FakeZone = FakeEmitter & { setInteractive(): FakeZone };
+
+function fakeZone(): FakeZone {
+  const emitter = new FakeEmitter();
+  const noop = chainable();
+  const proxy: unknown = new Proxy(emitter, {
+    get: (t, key) => {
+      if (key === 'setInteractive') return () => proxy;
+      if (key in t) {
+        const v = (t as unknown as Record<string | symbol, unknown>)[key];
+        return typeof v === 'function' ? v.bind(t) : v;
+      }
+      return key === 'then' ? undefined : noop;
+    },
+  });
+  return proxy as FakeZone;
+}
+
 export interface RecordedTimer {
   readonly config: unknown;
   removed: boolean;
@@ -211,6 +234,8 @@ export interface SceneHarness<S> {
   readonly results: MiniGameResult[];
   readonly finishEvents: MiniGameResult[];
   readonly cues: string[];
+  /** Every zone the scene made with add.zone(), in order; emit 'pointerdown' on one to tap it. */
+  readonly zones: FakeZone[];
   readonly timers: RecordedTimer[];
   readonly tweens: RecordedTimer[];
   create(): void;
@@ -293,6 +318,7 @@ export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData
   const results: MiniGameResult[] = [];
   const finishEvents: MiniGameResult[] = [];
   const cues: string[] = [];
+  const zones: FakeZone[] = [];
   const timers: RecordedTimer[] = [];
   const tweens: RecordedTimer[] = [];
   const events = new FakeEmitter();
@@ -338,7 +364,16 @@ export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData
     },
     events,
     registry: registryFor(data.registry ?? {}),
-    add: { graphics: chainable, circle: chainable, zone: chainable, image: chainable },
+    add: {
+      graphics: chainable,
+      circle: chainable,
+      zone: () => {
+        const z = fakeZone();
+        zones.push(z);
+        return z;
+      },
+      image: chainable,
+    },
     input: Object.assign(new FakeEmitter(), { keyboard: new FakeEmitter() }),
     time: {
       now: 0,
@@ -424,6 +459,7 @@ export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData
     results,
     finishEvents,
     cues,
+    zones,
     timers,
     tweens,
     killedTweenTargets,
