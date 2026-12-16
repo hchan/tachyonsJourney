@@ -3,7 +3,7 @@ id: T-1421
 title: QA perf suite clicks the Continue label that T-1415 introduced
 kind: ci
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

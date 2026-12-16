@@ -86,3 +86,9 @@ test('perf fails on a page error', async () => {
   const problems = await perf(fakeCdp({ error: true }), 'http://x/', out, 1);
   assert.ok(problems.some((p) => p.startsWith('pageerror: boom')));
 });
+
+test('perf suite clicks Continue through CONTINUE_RE, not the bare label', () => {
+  const src = readFileSync(new URL('./suites/perf.ts', import.meta.url), 'utf8');
+  assert.ok(!src.includes("'^Continue$'"), 'unscoped ^Continue$ click remains');
+  assert.ok(src.includes('CONTINUE_RE'));
+});

@@ -1112,3 +1112,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The title buttons only wrap on genuinely short screens, scroll safely, and long labels wrap instead of overflowing sideways. (T-1418)
 - The QA matrix suite now handles the chapter opening card shown after New game. (T-1419)
 - The QA resolution matrix no longer reports the Pause panel as outside the canvas box on phone sizes; modal dialogs only have to stay inside the window. (T-1420)
+- The QA perf suite now finds the Title Continue button by its new "Continue: Chapter N, Title" label, so it samples frame time at every set piece again. (T-1421)

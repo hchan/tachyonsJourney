@@ -6,7 +6,16 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Cdp } from '../cdp.ts';
-import { PAGE_HELPERS, clickEl, ev, memoryOf, pollTrue, sleep, type Memory } from '../helpers.ts';
+import {
+  CONTINUE_RE,
+  PAGE_HELPERS,
+  clickEl,
+  ev,
+  memoryOf,
+  pollTrue,
+  sleep,
+  type Memory,
+} from '../helpers.ts';
 
 const SAVE_KEY = 'tachyons-journey.save';
 /** How long each place is sampled for, in ms. */
@@ -164,7 +173,7 @@ export async function perf(
     await sampleHere('title');
     for (const sp of SETPIECES) {
       await ev(cdp, seedExpr(sp.chapterId, sp.stepIndex));
-      if (!(await load()) || !(await clickEl(cdp, '^Continue$'))) {
+      if (!(await load()) || !(await clickEl(cdp, CONTINUE_RE))) {
         problems.push(`no frame-time sample at ${sp.name}: could not reach it from Title`);
         continue;
       }
