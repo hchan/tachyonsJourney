@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import { HOOK } from './probes/glCount.ts';
 
+// T-1385: no symlink-launch test for probes/glCount.ts. Its main() has no usage or bad-arg
+// exit: it builds an E2E bundle and starts Chrome at once, which a test must not do.
 interface Snap {
   index: number;
   owner: string;
