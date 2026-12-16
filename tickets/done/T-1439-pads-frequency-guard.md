@@ -3,7 +3,7 @@ id: T-1439
 title: Chapter pad frequencies are checked against the audio limits
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
