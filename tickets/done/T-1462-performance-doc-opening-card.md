@@ -3,7 +3,7 @@ id: T-1462
 title: PERFORMANCE.md describes the opening-card click in the perf suite
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

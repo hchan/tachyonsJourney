@@ -1152,3 +1152,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ColourPick tests now cover the gentle 4-button deal, Try it easier keeping the round, and Retry reseeding the same round. (T-1459)
 - The three bridge doc now explains that a 3D stage that throws while drawing is dropped silently and the back canvas is hidden. (T-1460)
 - The keyboard guide now says the pause keys (Escape and P) ignore auto-repeat and that a held Enter or Space cannot click a pause-menu button. (T-1461)
+- The performance doc now describes the perf suite's real order: seed the save, Continue or New game, dismiss the opening card if it appears, then sample. (T-1462)

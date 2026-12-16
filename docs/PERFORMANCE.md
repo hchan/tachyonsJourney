@@ -23,7 +23,7 @@ Default mode uses the GPU PC when it can, else the laptop. `--local` forces the 
 
 ## Seeded set pieces
 
-The suite reaches each set piece by writing a save to `localStorage` before loading the page, then pressing Continue on Title.
+For each set piece the suite works in this order: it seeds the save in `localStorage` (or clears it when the set piece has no progress to seed), loads the page, presses Continue on Title (New game when there is no seeded progress), dismisses the opening card by pressing its Continue if the card appears (it gates a chapter's first story step and is absent mid-chapter), waits for the set piece's scene to become active, then samples frame times.
 
 - Save key: `tachyons-journey.save`.
 - `SEED_SAVE_VERSION` is 2. A v1 ch12 save resets to step 0, so the seed must be v2.
