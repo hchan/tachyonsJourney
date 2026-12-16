@@ -1028,6 +1028,66 @@ describe('early preview label', () => {
   });
 });
 
+describe('title focus moves', () => {
+  /** Records the receiver of every focus() call on any fake element. */
+  function trackFocus() {
+    const calls: unknown[] = [];
+    const spy = vi.spyOn(FakeEl.prototype, 'focus').mockImplementation(function (this: FakeEl) {
+      calls.push(this);
+    });
+    return { calls, spy };
+  }
+
+  for (const l of [
+    { name: 'Settings', open: openSettingsLazy, mod: panelMod.settings },
+    { name: 'chapter select', open: openChapterSelectLazy, mod: panelMod.chapters },
+  ] as const) {
+    it(`lazy ${l.name}: the panel's onClose returns focus to the opener`, async () => {
+      l.mod.mockReset();
+      const opener = new FakeEl('button');
+      const doc = {
+        activeElement: opener,
+        createElement: fakeDoc.createElement,
+      } as unknown as Document;
+      const outer = vi.fn();
+      l.open(doc, new FakeEl('div') as never, { onClose: outer } as never);
+      await vi.waitFor(() => expect(l.mod).toHaveBeenCalledOnce());
+      const focus = vi.spyOn(opener, 'focus');
+      const passed = l.mod.mock.calls[0]?.[2] as { onClose(): void };
+      passed.onClose();
+      expect(outer).toHaveBeenCalledOnce();
+      expect(focus).toHaveBeenCalledOnce();
+    });
+  }
+
+  it('Erase save then Yes moves focus to New game', () => {
+    const a = setup(mid);
+    a.click('Erase save');
+    const { calls, spy } = trackFocus();
+    try {
+      (a.opened[0] as unknown as { onYes(): void }).onYes();
+      expect(calls).toEqual([a.ctl.dom.newButton]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('first focus is Continue with a save and New game without one', () => {
+    const { calls, spy } = trackFocus();
+    try {
+      const withSave = setup(mid);
+      expect(calls).toEqual([withSave.ctl.dom.continueButton]);
+      expect(withSave.ctl.dom.continueButton).toBeTruthy();
+      calls.length = 0;
+      const without = setup(fresh);
+      expect(without.ctl.dom.continueButton).toBeFalsy();
+      expect(calls).toEqual([without.ctl.dom.newButton]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
 describe('lazy Settings and chapter panels', () => {
   const lazy = [
     { name: 'Settings', open: openSettingsLazy, mod: panelMod.settings },
