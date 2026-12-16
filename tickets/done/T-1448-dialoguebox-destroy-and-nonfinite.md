@@ -3,7 +3,7 @@ id: T-1448
 title: DialogueBox ignores show() after destroy and survives a non-finite speed
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

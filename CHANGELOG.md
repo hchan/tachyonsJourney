@@ -1141,3 +1141,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - QA perf now seeds a v2 save with endingsFound so ch12 resumes at the wormhole set piece. (T-1447)
 - The reduced-motion watcher now works on older Safari and never throws when matchMedia lacks listener methods. (T-1449)
 - Added tests pinning that updateSettings keeps the previous volume for 1.5, -0.2 and NaN. (T-1450)
+- The dialogue box no longer starts a stray timer if shown after it was closed, and a bad typing speed can no longer stall a line. (T-1448)

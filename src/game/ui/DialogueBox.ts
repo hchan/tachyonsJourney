@@ -15,7 +15,8 @@ export interface DialogueOptions {
 
 /** How many characters are visible after `elapsedMs`. Reduced motion shows everything at once. */
 export function visibleChars(total: number, elapsedMs: number, cps: number, reducedMotion: boolean): number {
-  if (reducedMotion || cps <= 0) return total;
+  if (reducedMotion || !Number.isFinite(cps) || cps <= 0) return total;
+  if (!Number.isFinite(elapsedMs)) return 0;
   return Math.min(total, Math.max(0, Math.floor((elapsedMs / 1000) * cps)));
 }
 
@@ -135,6 +136,7 @@ export class DialogueBox {
 
   /** Show a run of lines from the first one. An empty run finishes at once. */
   show(lines: readonly StoryLine[]): void {
+    if (this.destroyed) return;
     this.lines = lines;
     this.index = 0;
     if (lines.length === 0) {
