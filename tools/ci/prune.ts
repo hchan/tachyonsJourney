@@ -43,7 +43,9 @@ export function plan(cwd: string, main = 'master', now = Date.now()): Plan {
   // Merged = the branch tip is a non-first parent of a merge on main's first-parent line.
   // A branch with no commits of its own (tip reachable from main) is never counted.
   const merged = new Set<string>();
-  for (const line of git(cwd, 'rev-list', '--first-parent', '--merges', '--parents', main).out.split('\n')) {
+  const rl = git(cwd, 'rev-list', '--first-parent', '--merges', '--parents', main);
+  if (rl.status !== 0) throw new Error(`git rev-list failed for branch "${main}"`);
+  for (const line of rl.out.split('\n')) {
     const [, , ...others] = line.split(' ');
     for (const sha of others) if (sha !== '') merged.add(sha);
   }
@@ -87,9 +89,23 @@ function main(): number {
   const argv = process.argv.slice(2);
   const doApply = argv.includes('--apply');
   const mi = argv.indexOf('--main');
-  const mainBranch = (mi >= 0 ? argv[mi + 1] : undefined) ?? 'master';
+  let mainBranch = 'master';
+  if (mi >= 0) {
+    const v = argv[mi + 1];
+    if (v === undefined || v === '' || v.startsWith('-')) {
+      console.error('--main needs a branch name');
+      return 2;
+    }
+    mainBranch = v;
+  }
   const cwd = process.cwd();
-  const p = plan(cwd, mainBranch);
+  let p: Plan;
+  try {
+    p = plan(cwd, mainBranch);
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    return 2;
+  }
   console.log(`${doApply ? 'Removing' : 'Would remove'} (merged, clean): ${p.remove.length}`);
   for (const w of p.remove) console.log(`  ${w.branch} ${w.path}`);
   console.log(`Kept, merged but dirty: ${p.keepDirty.length}`);
