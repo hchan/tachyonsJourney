@@ -74,6 +74,15 @@ describe('sound settings', () => {
     expect(updateSettings(save, { volume: 5 }).settings.volume).toBe(0.8);
     expect(updateSettings(save, { soundOn: false }).settings.soundOn).toBe(false);
   });
+
+  it.each([1.5, -0.2, Number.NaN])('updateSettings keeps the previous volume for %s (load clamps, update rejects)', (bad) => {
+    const save = { ...newSave(), settings: { ...DEFAULT_SETTINGS, volume: 0.4 } };
+    const out = updateSettings(save, { volume: bad });
+    expect(out.settings.volume).toBe(0.4);
+    expect(out.settings).toEqual(save.settings);
+    expect(updateSettings(newSave(), { volume: bad }).settings.volume).toBe(DEFAULT_SETTINGS.volume);
+  });
+
   describe('bad patch values from non-default settings', () => {
     const start: Settings = {
       ...DEFAULT_SETTINGS,
