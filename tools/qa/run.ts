@@ -111,11 +111,23 @@ async function main(): Promise<number> {
     '--base',
     '--dist',
   ]);
+  for (const a of argv) {
+    const name = a.split('=')[0]!;
+    if (a.startsWith('--') && a.includes('=')) {
+      console.error(`use ${name} <value>, not ${name}=<value>`);
+      return 2;
+    }
+  }
   for (const name of valueFlags) {
     const at = argv.indexOf(name);
-    const v = at >= 0 ? argv[at + 1] : undefined;
-    if (at >= 0 && (v === undefined || v.startsWith('--'))) {
+    if (at < 0) continue;
+    const v = argv[at + 1];
+    if (v === undefined || v === '' || v.startsWith('--')) {
       console.error(`${name} needs a value`);
+      return 2;
+    }
+    if (argv.indexOf(name, at + 1) >= 0) {
+      console.error(`${name} given more than once`);
       return 2;
     }
   }
