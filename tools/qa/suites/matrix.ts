@@ -4,8 +4,17 @@
 // buttons >= 44 px. Also a no-WebGL2 case. Layout only, never fps (SwiftShader is too slow).
 // Needs a VITE_E2E=1 build (window.__tjProbe); `qa matrix` builds one.
 import type { Cdp } from '../cdp.ts';
-import { PAGE_HELPERS, clickEl, ev, pollTrue, press, sleep } from '../helpers.ts';
+import { CONTINUE_RE, PAGE_HELPERS, clickEl, ev, pollTrue, press, sleep } from '../helpers.ts';
 import { SIZES, checkBuffer, checkMeasure, type Measure, type MatrixSize } from '../resolutions.ts';
+
+/** Overlay selector used by MEASURE; the opening card uses aria-labelledby, not aria-label. */
+export const OVERLAY_SELECTOR =
+  'section[aria-label], .chapter-opening, .dialogue-box, [role=dialog]';
+/** First screen after New game: the opening card (T-0926), the dialogue box or the Big Bang skip. */
+export const FIRST_SCREEN_SELECTOR =
+  '.chapter-opening, .dialogue-box, button[aria-label="Skip the Big Bang"]';
+/** Title/opening Continue buttons read "Continue: Chapter N, Title". */
+export const CONTINUE_FALLBACK = CONTINUE_RE;
 
 const MEASURE = `(() => {
   const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; };
@@ -13,7 +22,7 @@ const MEASURE = `(() => {
   const three = document.querySelector('#three-layer canvas');
   const threeShown = three && __qa.vis(three);
   const label = (el) => ((el.textContent || '').trim() || el.getAttribute('aria-label') || el.tagName).slice(0, 40);
-  const ov = [...document.querySelectorAll('section[aria-label], .dialogue-box, [role=dialog]')].filter((e) => __qa.vis(e));
+  const ov = [...document.querySelectorAll(${JSON.stringify(OVERLAY_SELECTOR)})].filter((e) => __qa.vis(e));
   return {
     phaser: b.phaser,
     three: threeShown ? box(three) : null,
@@ -57,7 +66,7 @@ export async function startFromTitle(io: TitleIo): Promise<boolean> {
     if (await io.appears(CONFIRM_YES, 1500)) await io.click(CONFIRM_YES);
     return true;
   }
-  return io.click('^Continue$');
+  return io.click(CONTINUE_FALLBACK);
 }
 
 export async function matrix(cdp: Cdp, url: string): Promise<string[]> {
@@ -114,11 +123,17 @@ export async function matrix(cdp: Cdp, url: string): Promise<string[]> {
       if (
         await pollTrue(
           cdp,
-          `!!document.querySelector('.dialogue-box, button[aria-label="Skip the Big Bang"]')`,
+          `!!document.querySelector(${JSON.stringify(FIRST_SCREEN_SELECTOR)})`,
           30_000,
         )
       ) {
         await measure(s, 'first screen');
+        // Dismiss the opening card so the pause check still runs over the dialogue box.
+        if (await pollTrue(cdp, `!!document.querySelector('.chapter-opening')`, 500)) {
+          await clickEl(cdp, CONTINUE_RE, '.chapter-opening');
+          if (!(await pollTrue(cdp, `!!document.querySelector('.dialogue-box')`, 15_000)))
+            bug(`${s.name}@${s.dpr}: no dialogue box after the opening card`);
+        }
         await press(cdp, 'Escape');
         if (await pollTrue(cdp, `!!__qa.find('^Exit to title$')`, 10_000))
           await measure(s, 'pause');

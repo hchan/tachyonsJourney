@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CONFIRM_YES, startFromTitle, type TitleIo } from './matrix.ts';
+import { CONTINUE_RE } from '../helpers.ts';
+import {
+  CONFIRM_YES,
+  CONTINUE_FALLBACK,
+  FIRST_SCREEN_SELECTOR,
+  OVERLAY_SELECTOR,
+  startFromTitle,
+  type TitleIo,
+} from './matrix.ts';
 
 function fake(buttons: string[]): { io: TitleIo; clicks: string[] } {
   const clicks: string[] = [];
@@ -28,9 +36,9 @@ test('no save: New game alone, no confirm to answer', async () => {
 });
 
 test('only Continue: it is clicked', async () => {
-  const { io, clicks } = fake(['Continue']);
+  const { io, clicks } = fake(['Continue: Chapter 1, The Big Bang']);
   assert.equal(await startFromTitle(io), true);
-  assert.deepEqual(clicks, ['Continue']);
+  assert.deepEqual(clicks, ['Continue: Chapter 1, The Big Bang']);
 });
 
 test('no button at all reports false', async () => {
@@ -39,4 +47,17 @@ test('no button at all reports false', async () => {
 
 test('the confirm label matches the Title text', () => {
   assert.match('Yes', new RegExp(CONFIRM_YES));
+});
+
+test('the first-screen wait and the overlay measure include the opening card', () => {
+  assert.equal(
+    FIRST_SCREEN_SELECTOR,
+    '.chapter-opening, .dialogue-box, button[aria-label="Skip the Big Bang"]',
+  );
+  assert.match(OVERLAY_SELECTOR, /\.chapter-opening/);
+});
+
+test('the Continue fallback is CONTINUE_RE and matches the long label', () => {
+  assert.equal(CONTINUE_FALLBACK, CONTINUE_RE);
+  assert.match('Continue: Chapter 2, Stars', new RegExp(CONTINUE_FALLBACK));
 });
