@@ -3,7 +3,7 @@ id: T-1411
 title: Cover chapter 11 in the Dodge game tests
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
