@@ -3,7 +3,7 @@ id: T-1388
 title: remote-gate: parseNodeVersion edge cases, drop parseNodeMajor
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

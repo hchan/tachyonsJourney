@@ -71,7 +71,10 @@ echo "TJ_NODE $(node -v 2>/dev/null)"
 `;
 }
 
-/** Major and minor from nodeCheckScript output, or null when Node is missing or unparsable. */
+/**
+ * Major and minor from nodeCheckScript output, or null when Node is missing or unparsable.
+ * Pre-release output (v24.0.0-pre) does not parse, so it counts as too old.
+ */
 export function parseNodeVersion(stdout: string): { major: number; minor: number } | null {
   const m = /^TJ_NODE v?(\d+)\.(\d+)\.\d+\s*$/m.exec(stdout);
   return m ? { major: Number(m[1]), minor: Number(m[2]) } : null;
@@ -81,12 +84,6 @@ export function parseNodeVersion(stdout: string): { major: number; minor: number
 export function nodeMeetsMin(v: { major: number; minor: number } | null): boolean {
   if (v === null) return false;
   return v.major > NODE_MIN_MAJOR || (v.major === NODE_MIN_MAJOR && v.minor >= NODE_MIN_MINOR);
-}
-
-/** Major version from nodeCheckScript output, or null when Node is missing or unparsable. */
-export function parseNodeMajor(stdout: string): number | null {
-  const m = /^TJ_NODE v?(\d+)\.\d+\.\d+\s*$/m.exec(stdout);
-  return m ? Number(m[1]) : null;
 }
 
 /**
