@@ -3,7 +3,7 @@ id: T-1370
 title: prune: bad --main exits 2 and --main --apply is refused
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

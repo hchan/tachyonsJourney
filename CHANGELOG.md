@@ -1061,3 +1061,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added tests proving spinPair answers, round advances and input starts in the wrong phase leave the state untouched. (T-1367)
 - Internal cleanup: render scale docs and a test now cover a non-finite cap, and feedback validates step indexes in one place. (T-1368)
 - The QA runner now exits 2 with a message when --out, --base, --chrome, --dist, --seed-save, --cycles or --max-ms has no value, instead of misreading the next flag. (T-1369)
+- ci:prune now exits 2 on an unknown, missing or flag-like --main value instead of reporting every worktree unmerged. (T-1370)

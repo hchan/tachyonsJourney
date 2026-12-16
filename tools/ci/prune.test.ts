@@ -99,4 +99,31 @@ describe('prune', () => {
     assert.ok(existsSync(join(root, 'locked')));
     assert.match(git(repo, 'branch', '--list', 'unmerged'), /unmerged/);
   });
+
+  it('a bad --main exits 2 and removes nothing', () => {
+    for (const args of [['--main', 'nope'], ['--main'], ['--main', '--apply'], ['--apply', '--main', 'nope']]) {
+      const r = spawnSync(process.execPath, [PRUNE, ...args], { cwd: repo, encoding: 'utf8', env: cleanEnv() });
+      assert.equal(r.status, 2, `${args.join(' ')}: ${r.stdout}${r.stderr}`);
+      assert.ok(existsSync(join(root, 'dirty')));
+    }
+  });
+
+  it('--apply exits 1 and prints "failed:" when a removal fails', () => {
+    const repo2 = join(root, 'repo2');
+    mkdirSync(repo2);
+    git(repo2, 'init', '-b', 'master');
+    commit(repo2, 'a.txt');
+    git(repo2, 'worktree', 'add', join(root, 'feat'), '-b', 'feat');
+    commit(join(root, 'feat'), 'f.txt');
+    git(repo2, 'merge', '--no-ff', '-m', 'merge feat', 'feat');
+    // Main checkout moves to a branch without the merge, so `git branch -d feat` refuses.
+    git(repo2, 'checkout', '-b', 'other', 'HEAD^');
+    const r = spawnSync(process.execPath, [PRUNE, '--apply', '--main', 'master'], {
+      cwd: repo2,
+      encoding: 'utf8',
+      env: cleanEnv(),
+    });
+    assert.equal(r.status, 1, `${r.stdout}${r.stderr}`);
+    assert.match(r.stderr, /failed: feat/);
+  });
 });
