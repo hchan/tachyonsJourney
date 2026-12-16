@@ -43,10 +43,15 @@ const CHAPTER_ORDER = [
   'ch12-you-found-me',
 ];
 
-/** Where to sample after Title: a save seeded at a set-piece step, and the scene it opens. */
+/** Where to sample after Title: a save seeded at a set-piece step (index into the chapter's steps), and the scene it opens. */
 export const SETPIECES = [
-  { name: 'setpiece-bigbang', chapterId: 'ch01-she-said-yes', stepIndex: 0 },
-  { name: 'setpiece-wormhole', chapterId: 'ch12-you-found-me', stepIndex: 4 },
+  { name: 'setpiece-bigbang', chapterId: 'ch01-she-said-yes', stepIndex: 3, setpieceId: 'bigbang' },
+  {
+    name: 'setpiece-wormhole',
+    chapterId: 'ch12-you-found-me',
+    stepIndex: 5,
+    setpieceId: 'wormhole',
+  },
 ] as const;
 
 export interface PerfSample {

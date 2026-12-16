@@ -1137,3 +1137,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Pressing Continue or New game twice quickly on the title screen now starts the game only once. (T-1443)
 - QA perf now starts the Big Bang sample with New game when the seeded save has no progress, instead of a Continue button that never shows. (T-1444)
 - QA perf now dismisses the chapter opening card so it can sample the Big Bang and wormhole set-pieces. (T-1445)
+- QA perf now seeds ch01 at step 3 and ch12 at step 5 so the set-piece scenes actually open, with a test that checks each seeded step against the chapter data. (T-1446)

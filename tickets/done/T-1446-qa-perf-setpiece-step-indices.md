@@ -3,7 +3,7 @@ id: T-1446
 title: QA perf seeds the real set-piece step indices
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
