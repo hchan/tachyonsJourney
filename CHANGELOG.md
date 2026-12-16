@@ -1147,3 +1147,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The testing guide now lists the context-loss QA suite test. (T-1453)
 - A broken 3D backdrop stage is now disposed and hidden once, so the game keeps running instead of erroring every frame. (T-1454)
 - Tests now prove a dropped 3D stage frees its geometry, is disposed once on scene shutdown, and that a new stage renders after a drop. (T-1456)
+- SpinPair tests now cover rebuilding round 2 at the gentle level (Try it easier) and replaying it unchanged (Try again). (T-1457)

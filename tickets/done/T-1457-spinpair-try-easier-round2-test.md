@@ -3,7 +3,7 @@ id: T-1457
 title: SpinPair tests cover Try it easier and Try again from round 2
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
