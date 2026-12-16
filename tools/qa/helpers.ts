@@ -436,6 +436,9 @@ export interface Screen {
 
 export const screenOf = (cdp: Cdp): Promise<Screen> => ev<Screen>(cdp, '__qa.screen()');
 
+/** The Title's Continue button: bare "Continue" or "Continue: Chapter N, Title" (T-0930), not "Continue reading". */
+export const CONTINUE_RE = '^Continue(: |$)';
+
 /** Click the first visible button matching a regex. Falls back to el.click() if a pointer cannot reach it. */
 export async function clickEl(cdp: Cdp, re: string, scope: string | null = null): Promise<boolean> {
   const arg = `${JSON.stringify(re)}, ${JSON.stringify(scope)}`;

@@ -3,7 +3,7 @@ id: T-1415
 title: QA suites click the old Continue label and miss the chapter-naming one
 kind: ci
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
