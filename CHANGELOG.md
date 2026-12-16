@@ -1080,3 +1080,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ci:prune names the unknown --main ref instead of blaming rev-list, and its read-only removal test skips when run as root. (T-1386)
 - qa run now reports 'unknown flag --x' for an unrecognised --x=y instead of implying --x exists. (T-1387)
 - The remote gate's Node version check now has tests for garbage, pre-release and v20/v24 output, and the unused parseNodeMajor helper is gone. (T-1388)
+- The test script now also runs tools/gpu/*.test.ts, so the GPU CLI test is collected. (T-1389)

@@ -3,7 +3,7 @@ id: T-1389
 title: Collect tools/gpu/*.test.ts in the test script
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
