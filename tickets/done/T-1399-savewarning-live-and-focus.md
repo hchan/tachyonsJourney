@@ -3,7 +3,7 @@ id: T-1399
 title: Save warning is announced and returns focus on dismiss
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
