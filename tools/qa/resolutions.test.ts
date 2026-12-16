@@ -99,6 +99,29 @@ describe('buffer tolerance in checkMeasure', () => {
   });
 });
 
+describe('three buffer under the pixel-ratio cap', () => {
+  const at = (phaserW: number, cssW: number, threeW: number): Measure => {
+    const m = base();
+    m.phaser = {
+      css: { ...box, width: cssW },
+      buffer: { width: phaserW, height: Math.round((phaserW * 9) / 16) },
+    };
+    m.three = m.phaser.css;
+    m.viewport = { width: 2000, height: 1000 };
+    m.threeBuffer = { width: threeW, height: Math.round((threeW * 9) / 16) };
+    return m;
+  };
+  it('passes a smaller three buffer when Phaser is past the cap', () => {
+    assert.deepEqual(all(at(1280, 390, 780)), []);
+  });
+  it('fails a smaller three buffer when the ratio is under the cap', () => {
+    assert.match(all(at(1280, 1280, 780)).join('\n'), /three buffer/);
+  });
+  it('fails a larger three buffer even past the cap', () => {
+    assert.match(all(at(1280, 390, 1500)).join('\n'), /three buffer/);
+  });
+});
+
 describe('checkViewport', () => {
   it('is empty without a viewport or when everything fits', () => {
     const m = base();

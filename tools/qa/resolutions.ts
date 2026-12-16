@@ -56,6 +56,8 @@ export interface Findings {
 export const ALIGN_TOLERANCE_PX = 1;
 export const MIN_BUTTON_PX = 44;
 export const BUFFER_TOLERANCE_PX = 2;
+/** Mirrors DEFAULT_MAX_PIXEL_RATIO in src/three/ThreeHost.ts. */
+export const THREE_MAX_PIXEL_RATIO = 2;
 export const BUFFER_BUDGET = { width: 2560, height: 1440 };
 const DESIGN_WIDTH = 1280;
 
@@ -86,10 +88,14 @@ export function checkMeasure(m: Measure): Findings {
   }
   if (m.threeBuffer) {
     const t = m.threeBuffer;
-    if (
-      Math.abs(t.width - p.buffer.width) > BUFFER_TOLERANCE_PX ||
-      Math.abs(t.height - p.buffer.height) > BUFFER_TOLERANCE_PX
-    )
+    const tol = BUFFER_TOLERANCE_PX;
+    // ThreeHost caps its pixel ratio at THREE_MAX_PIXEL_RATIO on purpose (phone fill-rate), so the
+    // 3D buffer may be smaller than Phaser's once Phaser's buffer is past that ratio. It is never larger.
+    const phaserRatio = p.css.width > 0 ? p.buffer.width / p.css.width : 0;
+    const capApplies = phaserRatio > THREE_MAX_PIXEL_RATIO + 0.01;
+    const tooBig = t.width - p.buffer.width > tol || t.height - p.buffer.height > tol;
+    const tooSmall = p.buffer.width - t.width > tol || p.buffer.height - t.height > tol;
+    if (tooBig || (tooSmall && !capApplies))
       hard.push(
         `three buffer ${t.width}x${t.height} differs from Phaser buffer ${p.buffer.width}x${p.buffer.height}`,
       );
