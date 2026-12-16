@@ -128,25 +128,35 @@ export function saveWarningGetter(
   mount: () => { dispose(): void } | null,
 ): { get(): StorageLike; dispose(): void } {
   let handle: { dispose(): void } | null = null;
-  let wrapped: SaveWarningStorage | null = null;
+  let mounted = false;
+  const wrappers: SaveWarningStorage[] = [];
+  // One notice per getter: every wrapper and the read-failure path share this guard.
+  const mountOnce = (): { dispose(): void } | null => {
+    if (mounted) return null;
+    mounted = true;
+    try {
+      handle = mount();
+    } catch {
+      handle = null;
+    }
+    return handle;
+  };
   return {
     get() {
       try {
-        wrapped = warnOnSaveFailure(get(), mount);
-        return wrapped;
+        const w = warnOnSaveFailure(get(), mountOnce);
+        wrappers.push(w);
+        return w;
       } catch (e) {
-        try {
-          handle = mount();
-        } catch {
-          handle = null;
-        }
+        mountOnce();
         throw e;
       }
     },
     dispose() {
       handle?.dispose();
       handle = null;
-      wrapped?.dispose();
+      for (const w of wrappers) w.dispose();
+      wrappers.length = 0;
     },
   };
 }

@@ -296,4 +296,38 @@ describe('save warning', () => {
     expect(host.kids).toHaveLength(1);
     expect(host.kids[0]!.attrs.role).toBe('status');
   });
+
+  it('mounts one notice when get throws twice', () => {
+    const host = new El('div');
+    const g = saveWarningGetter(
+      () => {
+        throw new Error('blocked');
+      },
+      () => showSaveWarning(doc, host as unknown as HTMLElement),
+    );
+    expect(() => g.get()).toThrow('blocked');
+    expect(() => g.get()).toThrow('blocked');
+    expect(host.kids).toHaveLength(1);
+    g.dispose();
+    expect(host.kids).toHaveLength(0);
+  });
+
+  it('dispose frees the notice when two wrappers both failed', () => {
+    const host = new El('div');
+    const real = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('full');
+      },
+      removeItem: () => undefined,
+    };
+    const g = saveWarningGetter(() => real, () => showSaveWarning(doc, host as unknown as HTMLElement));
+    const a = g.get();
+    const b = g.get();
+    expect(() => a.setItem('a', 'b')).toThrow();
+    expect(() => b.setItem('a', 'b')).toThrow();
+    expect(host.kids).toHaveLength(1);
+    g.dispose();
+    expect(host.kids).toHaveLength(0);
+  });
 });
