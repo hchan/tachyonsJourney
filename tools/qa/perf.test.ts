@@ -4,7 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { Cdp } from './cdp.ts';
-import { perf, percentile, summarise } from './suites/perf.ts';
+import {
+  NEW_GAME_RE,
+  SETPIECES,
+  perf,
+  percentile,
+  seedHasProgress,
+  summarise,
+} from './suites/perf.ts';
 
 test('percentile is nearest-rank and null when empty', () => {
   assert.equal(percentile([], 50), null);
@@ -91,4 +98,14 @@ test('perf suite clicks Continue through CONTINUE_RE, not the bare label', () =>
   const src = readFileSync(new URL('./suites/perf.ts', import.meta.url), 'utf8');
   assert.ok(!src.includes("'^Continue$'"), 'unscoped ^Continue$ click remains');
   assert.ok(src.includes('CONTINUE_RE'));
+});
+
+test('the Big Bang set piece is reached by New game, not a Continue button that never shows', () => {
+  const bb = SETPIECES[0];
+  assert.equal(seedHasProgress(bb.chapterId, bb.stepIndex), false);
+  const wh = SETPIECES[1];
+  assert.equal(seedHasProgress(wh.chapterId, wh.stepIndex), true);
+  assert.equal(NEW_GAME_RE, '^New game$');
+  const src = readFileSync(new URL('./suites/perf.ts', import.meta.url), 'utf8');
+  assert.ok(src.includes('progress ? CONTINUE_RE : NEW_GAME_RE'));
 });

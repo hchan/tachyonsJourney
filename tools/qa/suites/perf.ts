@@ -17,6 +17,9 @@ import {
   type Memory,
 } from '../helpers.ts';
 
+/** The Title button that starts a fresh story (no save, so no confirm). */
+export const NEW_GAME_RE = '^New game$';
+
 const SAVE_KEY = 'tachyons-journey.save';
 /** How long each place is sampled for, in ms. */
 export const SAMPLE_MS = 3000;
@@ -115,6 +118,11 @@ const RENDERER_EXPR = `(() => {
 const activeScene = (key: string): string =>
   `window.__tjProbe.scenes().some((s) => s.key === ${JSON.stringify(key)} && s.active)`;
 
+/** Mirrors `hasProgress` (src/core/save.ts): a seed with none gives a Title with no Continue button. */
+export function seedHasProgress(chapterId: string, stepIndex: number): boolean {
+  return stepIndex > 0 || CHAPTER_ORDER.indexOf(chapterId) > 0;
+}
+
 function seedExpr(chapterId: string, stepIndex: number): string {
   const done = CHAPTER_ORDER.slice(0, Math.max(0, CHAPTER_ORDER.indexOf(chapterId)));
   const save = {
@@ -172,8 +180,14 @@ export async function perf(
     await sleep(1500);
     await sampleHere('title');
     for (const sp of SETPIECES) {
-      await ev(cdp, seedExpr(sp.chapterId, sp.stepIndex));
-      if (!(await load()) || !(await clickEl(cdp, CONTINUE_RE))) {
+      const progress = seedHasProgress(sp.chapterId, sp.stepIndex);
+      await ev(
+        cdp,
+        progress
+          ? seedExpr(sp.chapterId, sp.stepIndex)
+          : `localStorage.removeItem(${JSON.stringify(SAVE_KEY)})`,
+      );
+      if (!(await load()) || !(await clickEl(cdp, progress ? CONTINUE_RE : NEW_GAME_RE))) {
         problems.push(`no frame-time sample at ${sp.name}: could not reach it from Title`);
         continue;
       }

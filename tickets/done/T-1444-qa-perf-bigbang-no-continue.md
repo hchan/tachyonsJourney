@@ -3,7 +3,7 @@ id: T-1444
 title: QA perf reaches the Big Bang set-piece without a Continue button
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
