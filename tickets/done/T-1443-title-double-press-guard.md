@@ -3,7 +3,7 @@ id: T-1443
 title: Title runs Continue and New game once on a double press
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

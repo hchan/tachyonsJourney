@@ -1134,3 +1134,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The panel-open contract now opens the attempt panel with a real wrong play in the fusion, zone-hold and ratio games, leaving five games on the forced-only list. (T-1440)
 - The panel-open contract test now plays a real miss for five more games, so only the three games with no button or key route to a miss are still forced open. (T-1441)
 - Holding Escape no longer makes the pause menu flicker open and closed, and holding Enter cannot click Resume. (T-1442)
+- Pressing Continue or New game twice quickly on the title screen now starts the game only once. (T-1443)

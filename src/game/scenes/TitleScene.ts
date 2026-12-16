@@ -581,6 +581,8 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
       },
     });
   };
+  /** Scene stops are queued to the next frame, so a second press must not start a second run. */
+  let leaving = false;
   const handlers = (): TitleHandlers => {
     const d = deps.director();
     const has = progress();
@@ -590,10 +592,19 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
       continueLabel: continueLabel(saved),
       showChapters: d ? chapterSelectUnlocked(d.state) : false,
       showErase: has,
-      onContinue: () => deps.director()?.begin(),
+      onContinue: () => {
+        const d = deps.director();
+        if (!d || leaving) return;
+        leaving = true;
+        d.begin();
+      },
       onNewGame: () => {
+        if (leaving) return;
         if (!progress()) {
-          deps.director()?.newGame();
+          const d = deps.director();
+          if (!d) return;
+          leaving = true;
+          d.newGame();
           return;
         }
         closeOpen();
@@ -604,7 +615,11 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
           noLabel: TITLE_TEXTS.no,
           onYes: () => {
             open = null;
-            deps.director()?.newGame();
+            if (leaving) return;
+            const d = deps.director();
+            if (!d) return;
+            leaving = true;
+            d.newGame();
           },
           onNo: () => {
             open = null;
