@@ -70,6 +70,8 @@ export class ColourPickGame extends MiniGameScene {
   private attempt = 0;
   private roundIndex = 0;
   private wrongInRound = 0;
+  /** True while the Retry panel is open: picks are ignored until Retry. */
+  private awaitingRetry = false;
   private root: HTMLElement | null = null;
   private grid: HTMLElement | null = null;
   private msg: HTMLElement | null = null;
@@ -104,12 +106,14 @@ export class ColourPickGame extends MiniGameScene {
     this.grid = grid;
     this.msg = msg;
     this.roundIndex = 0;
+    this.awaitingRetry = false;
     this.resetAttempt();
   }
 
   /** Retry keeps the current round (a fresh deal of it); build() starts at round 1. */
   protected resetAttempt(): void {
     this.attempt += 1;
+    this.awaitingRetry = false;
     this.startRound();
   }
 
@@ -140,7 +144,7 @@ export class ColourPickGame extends MiniGameScene {
   }
 
   private pick(id: number): void {
-    if (this.isFinished) return;
+    if (this.isFinished || this.awaitingRetry) return;
     if (isGarry(this.round, id)) {
       if (this.roundIndex + 1 >= ROUND_COUNT) {
         this.setMessage('You found Garry!');
@@ -160,7 +164,10 @@ export class ColourPickGame extends MiniGameScene {
     // (hint, Retry, Skip) so a child is never stuck.
     this.wrongInRound += 1;
     this.setMessage(hintFor(this.round, id));
-    if (this.wrongInRound >= WRONG_PICKS_BEFORE_PANEL) this.missed();
+    if (this.wrongInRound >= WRONG_PICKS_BEFORE_PANEL) {
+      this.awaitingRetry = true;
+      this.missed();
+    }
   }
 
   private setMessage(text: string): void {

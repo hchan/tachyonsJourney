@@ -89,6 +89,25 @@ describe('ColourPickGame', () => {
     expect(h.liveDomNodes()).toBe(0);
   });
 
+  it('ignores picks while the retry panel is open, and works again after Retry', () => {
+    h = createSceneHarness(ColourPickGame, { init });
+    h.create();
+    wrongPick();
+    wrongPick();
+    wrongPick();
+    const failed = (): number => (h.scene as unknown as { failedAttempts: number }).failedAttempts;
+    expect(failed()).toBe(1);
+    wrongPick();
+    expect(failed()).toBe(1);
+    expect(h.panelButton('Skip for now')?.hidden).not.toBe(false);
+    rightPick();
+    expect((h.scene as unknown as { roundIndex: number }).roundIndex).toBe(0);
+    expect(h.results).toHaveLength(0);
+    h.click(h.panelButton('Try again'));
+    rightPick();
+    expect(liveText()).toContain('Round 2 of 3');
+  });
+
   it('a scene restart starts again at round 1', () => {
     h = createSceneHarness(ColourPickGame, { init });
     h.create();
