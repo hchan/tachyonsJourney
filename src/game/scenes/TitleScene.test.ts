@@ -391,6 +391,26 @@ describe('title save controls', () => {
     expect(b.dir.newGame).toHaveBeenCalledOnce();
   });
 
+  it('a double press runs Continue once and New game once (T-1443)', () => {
+    const a = setup(mid);
+    a.click('Continue');
+    a.click('Continue');
+    expect(a.dir.begin).toHaveBeenCalledOnce();
+    const b = setup(fresh);
+    b.click('New game');
+    b.click('New game');
+    expect(b.dir.newGame).toHaveBeenCalledOnce();
+  });
+
+  it('New game still works after answering No (T-1443)', () => {
+    const a = setup(mid);
+    a.click('New game');
+    a.opened[0]?.['onNo']?.();
+    a.click('New game');
+    a.opened[1]?.['onYes']?.();
+    expect(a.dir.newGame).toHaveBeenCalledOnce();
+  });
+
   it('erases after Yes and rebuilds the list', () => {
     const a = setup(mid);
     a.click('Erase save');
