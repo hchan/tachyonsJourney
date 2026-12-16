@@ -3,7 +3,7 @@ id: T-1458
 title: Star barcode tests cover Try it easier from round 2 and both miss hints
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
