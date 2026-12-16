@@ -182,17 +182,29 @@ describe('ThreeStage disposal bookkeeping', () => {
   });
 });
 
+/** Updates a stage every 100 ms from one time to another (a stage clamps longer steps). */
+function runSteps(stage: { update(t: number): void }, from: number, to: number): void {
+  for (let t = from + 100; t < to; t += 100) stage.update(t);
+  stage.update(to);
+}
+
 describe('PlanetStage', () => {
   it('turns as a function of time, not of frame count', () => {
     const a = new PlanetStage(THREE);
     const b = new PlanetStage(THREE);
     a.update(1000);
-    a.update(31_000);
+    runSteps(a, 1000, 31_000);
     b.update(1000);
     for (let t = 1016; t <= 31_000; t += 16) b.update(t);
     b.update(31_000);
-    expect(a.planet.rotation.y).toBeCloseTo(b.planet.rotation.y, 10);
-    expect(a.planet.rotation.y).toBeCloseTo(planetAngle(30_000, 2, false), 10);
+    // 30 s at 2 turns/min is whole turns, so compare as angles on the circle.
+    const turn = Math.PI * 2;
+    const apart = (x: number, y: number): number => {
+      const gap = (((x - y) % turn) + turn) % turn;
+      return Math.min(gap, turn - gap);
+    };
+    expect(apart(a.planet.rotation.y, b.planet.rotation.y)).toBeLessThan(1e-9);
+    expect(apart(a.planet.rotation.y, planetAngle(30_000, 2, false))).toBeLessThan(1e-9);
     a.dispose();
     b.dispose();
   });
@@ -200,10 +212,10 @@ describe('PlanetStage', () => {
   it('switches reduced motion at runtime without a jump', () => {
     const stage = new PlanetStage(THREE);
     stage.update(0);
-    stage.update(10_000);
+    runSteps(stage, 0, 10_000);
     const before = stage.planet.rotation.y;
     stage.reducedMotion = true;
-    stage.update(20_000);
+    runSteps(stage, 10_000, 20_000);
     const gained = stage.planet.rotation.y - before;
     expect(gained).toBeCloseTo(planetAngle(10_000, 2, true), 10);
     stage.dispose();
@@ -497,12 +509,12 @@ describe('ThreeHost disposal fixes', () => {
   it('PlanetStage reduced motion can change at runtime without a jump', () => {
     const stage = new PlanetStage(THREE);
     stage.update(0);
-    stage.update(10_000);
+    runSteps(stage, 0, 10_000);
     const before = stage.planet.rotation.y;
     stage.setReducedMotion(true);
     stage.update(10_000);
     expect(stage.planet.rotation.y).toBeCloseTo(before, 10);
-    stage.update(15_000);
+    runSteps(stage, 10_000, 15_000);
     expect(stage.planet.rotation.y - before).toBeCloseTo(
       planetAngle(5000, 2, false) * REDUCED_MOTION_FACTOR,
       10,

@@ -87,6 +87,9 @@ export function planetPixels(seed: number, width: number, height: number): Uint8
   return data;
 }
 
+/** Longest time one update may advance the spin (a pause or hidden tab must not jump). */
+const MAX_STEP_MS = 100;
+
 export class PlanetStage extends ThreeStage {
   readonly camera: THREE.PerspectiveCamera;
   readonly planet: THREE.Mesh;
@@ -142,7 +145,7 @@ export class PlanetStage extends ThreeStage {
   override update(timeMs: number): void {
     if (this.isDisposed || !Number.isFinite(timeMs)) return;
     // Accumulate the angle from elapsed time so the speed can change without a jump.
-    const dt = this.lastMs === null ? 0 : Math.max(0, timeMs - this.lastMs);
+    const dt = this.lastMs === null ? 0 : Math.min(Math.max(0, timeMs - this.lastMs), MAX_STEP_MS);
     this.lastMs = timeMs;
     this.angle =
       (this.angle + planetAngle(dt, this.turnsPerMinute, this.reducedMotion)) % (Math.PI * 2);
