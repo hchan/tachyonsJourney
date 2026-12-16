@@ -9,6 +9,7 @@ vi.mock('../ui/uiRoot', () => ({ uiRootFor: () => ({ el: uiRoot.el }) }));
 
 const list = vi.hoisted(() => ({
   made: [] as { found: readonly string[]; destroy: ReturnType<typeof vi.fn> }[],
+  fail: false,
 }));
 vi.mock('../ui/EndingsFoundList', () => ({
   EndingsFoundList: class {
@@ -17,6 +18,7 @@ vi.mock('../ui/EndingsFoundList', () => ({
       readonly parent: unknown,
       readonly found: readonly string[],
     ) {
+      if (list.fail) throw new Error('boom');
       list.made.push(this);
     }
   },
@@ -269,6 +271,43 @@ describe('EndingScene', () => {
     expect(root.removed).toBe(true);
     epi.fail = false;
     vi.unstubAllGlobals();
+  });
+
+  it('still works when the found list fails to load', async () => {
+    list.made.length = 0;
+    list.fail = true;
+    const onBack = vi.fn();
+    const onTryAnother = vi.fn(() => false);
+    const { body, root, shutdown } = setup({ onBack, onTryAnother });
+    await flush();
+    expect(list.made).toHaveLength(0);
+    const actions = root.children[root.children.length - 1] as FakeEl;
+    const [tryBtn, back] = actions.children as [FakeEl, FakeEl];
+    tryBtn.listeners.get('click')?.();
+    back.listeners.get('click')?.();
+    expect(onTryAnother).toHaveBeenCalledOnce();
+    expect(onBack).toHaveBeenCalledOnce();
+    expect(() => shutdown()).not.toThrow();
+    expect(body.children.every((c) => c.removed)).toBe(true);
+    list.fail = false;
+    vi.unstubAllGlobals();
+  });
+
+  it('ignores a second press after a successful exit, but not after a refusal', () => {
+    for (const ok of [true, false]) {
+      const onBack = vi.fn();
+      const onTryAnother = vi.fn(() => ok);
+      const { root } = setup({ onBack, onTryAnother });
+      const actions = root.children[root.children.length - 1] as FakeEl;
+      const [tryBtn, back] = actions.children as [FakeEl, FakeEl];
+      tryBtn.listeners.get('click')?.();
+      tryBtn.listeners.get('click')?.();
+      back.listeners.get('click')?.();
+      back.listeners.get('click')?.();
+      expect(onTryAnother).toHaveBeenCalledTimes(ok ? 1 : 2);
+      expect(onBack).toHaveBeenCalledOnce();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('mounts no cards when shut down during the import', async () => {

@@ -199,7 +199,11 @@ export class EndingScene extends Phaser.Scene {
     const ending = resolveEnding(data.ending);
     const director = (): EndingDirector | undefined =>
       this.registry?.get(DIRECTOR_REGISTRY_KEY) as EndingDirector | undefined;
+    let backDone = false;
+    let tryDone = false;
     this.onBack = () => {
+      if (backDone) return;
+      backDone = true;
       if (data.onBack) data.onBack();
       else {
         const d = director();
@@ -208,10 +212,12 @@ export class EndingScene extends Phaser.Scene {
       }
     };
     this.onTry = () => {
+      if (tryDone) return;
       const ok = data.onTryAnother
         ? data.onTryAnother()
         : (director()?.tryAnotherEnding?.() ?? false);
-      if (!ok && this.dom) this.dom.status.textContent = ENDING_TEXT.noOther;
+      if (ok) tryDone = true;
+      else if (this.dom) this.dom.status.textContent = ENDING_TEXT.noOther;
     };
     const dom = buildEndingDom(document, ending, this.onBack, 'normal', this.onTry);
     this.dom = dom;
