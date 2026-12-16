@@ -114,7 +114,7 @@ export function checkAll(root: string): string[] {
   return problems;
 }
 
-if (process.argv[1] === import.meta.filename) {
+if (import.meta.main) {
   if (process.argv.length > 3) {
     console.error('usage: node tools/ci/art-provenance.ts [repoRoot]');
     process.exit(2);

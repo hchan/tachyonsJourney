@@ -152,7 +152,7 @@ export async function importArt(
   return { asset: rel, glb: dest, provenance: provDest };
 }
 
-if (import.meta.filename === process.argv[1]) {
+if (import.meta.main) {
   const args = process.argv.slice(2);
   let root = join(import.meta.dirname, '..', '..');
   const i = args.indexOf('--root');

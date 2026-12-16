@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -60,6 +61,13 @@ function setup(glb: Uint8Array, m: Obj) {
 }
 
 describe('art-import', () => {
+  it('still runs when launched through a symlink (T-1375)', () => {
+    const link = join(mkdtempSync(join(tmp, 'link-')), 'art-import.ts');
+    symlinkSync(join(import.meta.dirname, 'art-import.ts'), link);
+    const r = spawnSync(process.execPath, [link], { encoding: 'utf8' });
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /usage/);
+  });
   it('imports a good GLB: copy, provenance, licence row, manifest', async () => {
     const glb = makeGlb();
     const { root, g, p } = setup(glb, manifest(glb));

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -60,6 +60,13 @@ function run(m: Obj | null) {
 }
 
 describe('art-provenance', () => {
+  it('still runs when launched through a symlink (T-1375)', () => {
+    const link = join(mkdtempSync(join(tmp, 'l-')), 'art-provenance.ts');
+    symlinkSync(script, link);
+    const r = spawnSync(process.execPath, [link, 'a', 'b'], { encoding: 'utf8' });
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /usage/);
+  });
   it('passes a valid manifest', () => {
     const r = run(manifest());
     assert.equal(r.code, 0, r.err);
