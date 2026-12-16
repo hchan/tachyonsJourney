@@ -3,7 +3,7 @@ id: T-1433
 title: Panel-open contract presses each game's real keys
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
