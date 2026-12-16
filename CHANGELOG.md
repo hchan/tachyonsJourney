@@ -1103,3 +1103,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Docs now describe backdrop easing in its own section and the SaveWarning focus target accurately. (T-1409)
 - A new contract test checks every mapped mini-game shows its own chapter's hint after one miss and offers Skip after two. (T-1410)
 - Chapter 11's dodge mini-game now has tests for its miss panel, gentle retry, missing range ring and win. (T-1411)
+- Added a test that on-time pointer taps in the ch06 Timing game report a win exactly once. (T-1412)

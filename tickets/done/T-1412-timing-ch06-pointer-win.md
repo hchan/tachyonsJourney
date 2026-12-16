@@ -3,7 +3,7 @@ id: T-1412
 title: Check a pointer win in the Timing game (ch06)
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
