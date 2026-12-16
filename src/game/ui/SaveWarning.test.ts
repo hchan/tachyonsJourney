@@ -10,7 +10,28 @@ class El {
   parent: El | null = null;
   listeners: Fn[] = [];
   type = '';
-  textContent = '';
+  private _text = '';
+  static textSetAttached: boolean[] = [];
+  static warningAttached: boolean[] = [];
+  static active: El | null = null;
+  focused = 0;
+  get textContent(): string {
+    return this._text;
+  }
+  set textContent(v: string) {
+    let top: El = this.parent ?? this;
+    while (top.parent) top = top.parent;
+    El.textSetAttached.push(top.tag === 'host');
+    if (v === SAVE_WARNING_TEXT) El.warningAttached.push(top.tag === 'host');
+    this._text = v;
+  }
+  contains(o: El | null): boolean {
+    return o !== null && this.all().includes(o);
+  }
+  focus(): void {
+    this.focused++;
+    El.active = this;
+  }
   constructor(public tag: string) {}
   setAttribute(k: string, v: string): void {
     this.attrs[k] = v;
@@ -31,7 +52,12 @@ class El {
     return [this, ...this.kids.flatMap((k) => k.all())];
   }
 }
-const doc = { createElement: (t: string) => new El(t) } as unknown as Document;
+const doc = {
+  createElement: (t: string) => new El(t),
+  get activeElement() {
+    return El.active;
+  },
+} as unknown as Document;
 
 function setup(failing: boolean) {
   const host = new El('div');
@@ -45,6 +71,40 @@ function setup(failing: boolean) {
   const store = warnOnSaveFailure(real, () => showSaveWarning(doc, host as unknown as HTMLElement));
   return { host, store };
 }
+
+describe('save warning a11y', () => {
+  it('sets the text only after the status element is in the page', () => {
+    El.warningAttached = [];
+    const host = new El('host');
+    showSaveWarning(doc, host as unknown as HTMLElement);
+    expect(El.warningAttached).toEqual([true]);
+  });
+
+  it('returns focus to the earlier element when dismissed with the button focused', () => {
+    const host = new El('host');
+    const earlier = new El('input');
+    earlier.focus();
+    earlier.focused = 0;
+    const h = showSaveWarning(doc, host as unknown as HTMLElement);
+    const button = (h.root as unknown as El).all().find((e) => e.tag === 'button')!;
+    button.focus();
+    button.listeners[0]!();
+    expect(earlier.focused).toBe(1);
+    expect(El.active).toBe(earlier);
+  });
+
+  it('does not steal focus when the button was not focused', () => {
+    const host = new El('host');
+    const earlier = new El('input');
+    const other = new El('a');
+    earlier.focus();
+    earlier.focused = 0;
+    const h = showSaveWarning(doc, host as unknown as HTMLElement);
+    other.focus();
+    h.dispose();
+    expect(earlier.focused).toBe(0);
+  });
+});
 
 describe('save warning', () => {
   it('shows a status notice once when setItem throws, and still rethrows', () => {

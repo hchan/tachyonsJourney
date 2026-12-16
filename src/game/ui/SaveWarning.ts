@@ -16,6 +16,7 @@ export interface SaveWarningHandle {
 }
 
 export function showSaveWarning(doc: Document, host: HTMLElement): SaveWarningHandle {
+  const previous = doc.activeElement as HTMLElement | null;
   const root = doc.createElement('div');
   root.setAttribute('role', 'status');
   root.style.position = 'fixed';
@@ -30,7 +31,6 @@ export function showSaveWarning(doc: Document, host: HTMLElement): SaveWarningHa
   root.style.zIndex = '1000'; // above the three.js and Phaser canvases
 
   const text = doc.createElement('span');
-  text.textContent = SAVE_WARNING_TEXT;
   root.appendChild(text);
 
   const button = doc.createElement('button');
@@ -40,12 +40,17 @@ export function showSaveWarning(doc: Document, host: HTMLElement): SaveWarningHa
   button.style.minWidth = HIT;
   button.style.marginLeft = '0.75rem';
   const dispose = (): void => {
+    // The focused button is about to leave the page: hand focus back so it does not drop to the body.
+    const hadFocus = root.contains(doc.activeElement);
     root.remove();
+    if (hadFocus && previous && previous.isConnected !== false) previous.focus?.();
   };
   button.addEventListener('click', dispose);
   root.appendChild(button);
 
   host.appendChild(root);
+  // Text goes in after the live region is in the page, so assistive tech announces it.
+  text.textContent = SAVE_WARNING_TEXT;
   return { root, dispose };
 }
 
