@@ -3,7 +3,7 @@ id: T-1454
 title: A throwing 3D stage must not break the frame loop
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
