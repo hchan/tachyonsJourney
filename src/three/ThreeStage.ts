@@ -53,7 +53,13 @@ export abstract class ThreeStage {
   /** Called by ThreeHost when the back canvas changes size (CSS pixels). */
   resize(width: number, height: number): void {
     const camera = this.camera;
-    if (camera instanceof this.three.PerspectiveCamera && width > 0 && height > 0) {
+    if (
+      camera instanceof this.three.PerspectiveCamera &&
+      Number.isFinite(width) &&
+      Number.isFinite(height) &&
+      width > 0 &&
+      height > 0
+    ) {
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
     }

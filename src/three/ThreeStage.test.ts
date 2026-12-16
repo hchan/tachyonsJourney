@@ -57,6 +57,9 @@ describe('ThreeStage.resize edge cases', () => {
     [100, 0],
     [-10, 100],
     [100, -10],
+    [Infinity, Infinity],
+    [100, Infinity],
+    [NaN, 100],
   ])('ignores %s x %s', (w, h) => {
     const camera = new THREE.PerspectiveCamera(50, 2, 0.1, 10);
     new EdgeStage(THREE, camera).resize(w, h);
@@ -110,5 +113,25 @@ describe('ThreeStage.adopt edge cases', () => {
     stage.adopt(new Set());
     expect(stage.ownedCount).toBe(0);
     expect(stage.isDisposed).toBe(false);
+  });
+
+  it('frees a resource adopted twice once', () => {
+    const stage = new EdgeStage(THREE, new THREE.PerspectiveCamera());
+    let freed = 0;
+    const r = { dispose: () => void freed++ };
+    stage.adopt([r]);
+    stage.adopt([r]);
+    expect(stage.ownedCount).toBe(1);
+    stage.dispose();
+    expect(freed).toBe(1);
+  });
+
+  it('frees at once after dispose and keeps ownedCount 0', () => {
+    const stage = new EdgeStage(THREE, new THREE.PerspectiveCamera());
+    stage.dispose();
+    let freed = 0;
+    stage.adopt([{ dispose: () => void freed++ }]);
+    expect(freed).toBe(1);
+    expect(stage.ownedCount).toBe(0);
   });
 });

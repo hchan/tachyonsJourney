@@ -3,7 +3,7 @@ id: T-1438
 title: ThreeStage rejects non-finite resize; adopt edge cases are tested
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
