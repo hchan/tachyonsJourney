@@ -3,7 +3,7 @@ id: T-1397
 title: Dialogue Enter/Space works after a canvas click
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

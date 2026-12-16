@@ -21,6 +21,9 @@ export function visibleChars(total: number, elapsedMs: number, cps: number, redu
 
 let hintCounter = 0;
 
+/** Any dialog other than the story (pause, settings, fact book, confirm) marks itself aria-modal. */
+const OTHER_MODAL = '[aria-modal="true"]';
+
 /** Visually hidden but still read by screen readers. */
 const HIDDEN_STYLE = {
   position: 'absolute',
@@ -111,7 +114,8 @@ export class DialogueBox {
 
     el.append(this.speakerEl, this.visualEl);
     el.addEventListener('click', this.onAdvance);
-    el.addEventListener('keydown', this.onKey);
+    // On the document, so Enter/Space work after a click on the canvas (focus on the body).
+    this.doc.addEventListener('keydown', this.onKey);
     // The live region is a sibling, not a child: screen readers flatten a button's children.
     parent.append(el, this.liveEl, this.hintEl);
     this.element = el;
@@ -206,6 +210,11 @@ export class DialogueBox {
   };
 
   private readonly onKey = (e: KeyboardEvent): void => {
+    // Act only while focus is on the page body or the box, and never over another dialog.
+    const active = this.doc.activeElement;
+    const onBody = !active || active === this.doc.body;
+    if (!onBody && active !== this.element && !this.element.contains(active)) return;
+    if (onBody && this.doc.querySelector(OTHER_MODAL)) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       if (e.repeat) return;
@@ -224,7 +233,7 @@ export class DialogueBox {
     this.destroyed = true;
     this.clearTimers();
     this.element.removeEventListener('click', this.onAdvance);
-    this.element.removeEventListener('keydown', this.onKey);
+    this.doc.removeEventListener('keydown', this.onKey);
     this.element.remove();
     this.liveEl.remove();
     this.hintEl.remove();

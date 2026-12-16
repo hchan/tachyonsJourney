@@ -1089,3 +1089,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Planets and chapter scenes no longer jump or cut when the game resumes after a pause or hidden tab. (T-1394)
 - The ch07 push mini-game no longer strips other scenes' pointer listeners when it shuts down. (T-1396)
 - The save warning is now announced by screen readers and keyboard focus returns to where it was when you dismiss it. (T-1399)
+- Pressing Enter or Space now advances story dialogue even after clicking the game canvas. (T-1397)
