@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DialogueBox } from './DialogueBox';
+import { DialogueBox, visibleChars } from './DialogueBox';
 import { HIT_CSS } from '../../core/uiScale';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
@@ -161,6 +161,30 @@ describe('DialogueBox', () => {
     expect(narLabel.textContent).toBe('');
     expect(narLabel.style.display).toBe('none');
     expect(narLive.textContent).toBe('Once upon a time.');
+  });
+
+  it('show after destroy starts no timer, no onDone and no live text', () => {
+    vi.useFakeTimers();
+    const doc = makeDoc();
+    const parent = new FakeEl(doc);
+    const onDone = vi.fn();
+    const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: false, onDone });
+    const live = parent.kids.find((k) => k.className === 'dialogue-box__live') as FakeEl;
+    box.destroy();
+    box.show([{ speaker: 'narrator', text: 'Late line.' }] as never);
+    box.show([]);
+    vi.advanceTimersByTime(1000);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(live.textContent).toBe('');
+    vi.useRealTimers();
+  });
+
+  it('visibleChars survives a non-finite speed or elapsed time', () => {
+    expect(visibleChars(10, 0, Infinity, false)).toBe(10);
+    expect(visibleChars(10, 500, NaN, false)).toBe(10);
+    expect(Number.isFinite(visibleChars(10, NaN, 40, false))).toBe(true);
+    expect(visibleChars(10, NaN, 40, false)).toBe(0);
   });
 
   const setup = (opts: { reducedMotion: boolean }) => {
