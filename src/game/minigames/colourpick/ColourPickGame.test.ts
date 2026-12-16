@@ -89,6 +89,57 @@ describe('ColourPickGame', () => {
     expect(h.liveDomNodes()).toBe(0);
   });
 
+  it('ignores picks while the retry panel is open, and works again after Retry', () => {
+    h = createSceneHarness(ColourPickGame, { init });
+    h.create();
+    wrongPick();
+    wrongPick();
+    wrongPick();
+    const failed = (): number => (h.scene as unknown as { failedAttempts: number }).failedAttempts;
+    expect(failed()).toBe(1);
+    wrongPick();
+    expect(failed()).toBe(1);
+    const skip = h.panelButton('Skip for now');
+    expect(skip).toBeTruthy();
+    expect(skip?.hidden).toBe(true);
+    rightPick();
+    expect((h.scene as unknown as { roundIndex: number }).roundIndex).toBe(0);
+    expect(h.results).toHaveLength(0);
+    h.click(h.panelButton('Try again'));
+    rightPick();
+    expect(liveText()).toContain('Round 2 of 3');
+  });
+
+  it('a scene restart while the panel is open lets picks register again', () => {
+    h = createSceneHarness(ColourPickGame, { init });
+    h.create();
+    wrongPick();
+    wrongPick();
+    wrongPick();
+    expect(h.panelButton('Try again')?.hidden).toBe(false);
+    h.shutdown();
+    h.create();
+    rightPick();
+    expect(liveText()).toContain('Round 2 of 3');
+  });
+
+  it('after Skip, a further pick reports no second result', () => {
+    h = createSceneHarness(ColourPickGame, { init });
+    h.create();
+    wrongPick();
+    wrongPick();
+    wrongPick();
+    h.click(h.panelButton('Try again'));
+    wrongPick();
+    wrongPick();
+    wrongPick();
+    h.click(h.panelButton('Skip for now'));
+    expect(h.results).toHaveLength(1);
+    rightPick();
+    wrongPick();
+    expect(h.results).toHaveLength(1);
+  });
+
   it('a scene restart starts again at round 1', () => {
     h = createSceneHarness(ColourPickGame, { init });
     h.create();

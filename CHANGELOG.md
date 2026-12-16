@@ -1122,3 +1122,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Turning reduced motion on while the chapter opening card is showing now stops the first story line from typing out. (T-1430)
 - The release TODO(owner) check now reports a usage error for a file path and ignores dangling symlinks instead of crashing. (T-1431)
 - Starting a story beat while the pause menu or a confirm dialog is open no longer steals keyboard focus from it. (T-1432)
+- Colour Pick's retry-panel tests now also cover scene restart and picks after Skip. (T-1427)

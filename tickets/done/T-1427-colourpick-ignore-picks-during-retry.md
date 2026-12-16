@@ -3,7 +3,7 @@ id: T-1427
 title: Colour Pick ignores particle picks while the retry panel is open
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
