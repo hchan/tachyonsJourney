@@ -179,6 +179,38 @@ describe('mountPauseMenu', () => {
     expect(dialogs()).toHaveLength(1);
   });
 
+  it('repeated Escape keydowns are ignored: no flicker open/closed', () => {
+    const { btn, doc, opts, h } = setup();
+    doc.dispatch('keydown', { key: 'Escape' });
+    doc.dispatch('keydown', { key: 'Escape', repeat: true });
+    doc.dispatch('keydown', { key: 'Escape', repeat: true });
+    expect(h.isOpen()).toBe(true);
+    expect(opts.onPause).toHaveBeenCalledTimes(1);
+    expect(opts.onResume).toHaveBeenCalledTimes(0);
+    // A new real press after keyup still closes it.
+    doc.dispatch('keydown', { key: 'Escape' });
+    expect(h.isOpen()).toBe(false);
+    expect(opts.onResume).toHaveBeenCalledTimes(1);
+    // A repeat while closed does not open it.
+    doc.dispatch('keydown', { key: 'Escape', repeat: true });
+    expect(h.isOpen()).toBe(false);
+    expect(btn('Menu')).toBeDefined();
+  });
+
+  it('a repeated Enter or Space keydown on a focused dialog button is default-prevented', () => {
+    const { btn, doc } = setup();
+    btn('Menu').dispatch('click');
+    expect(doc.activeElement).toBe(btn('Resume'));
+    for (const key of ['Enter', ' ']) {
+      const prevent = vi.fn();
+      btn('Resume').dispatch('keydown', { key, repeat: true, preventDefault: prevent });
+      expect(prevent).toHaveBeenCalledTimes(1);
+    }
+    const fresh = vi.fn();
+    btn('Resume').dispatch('keydown', { key: 'Enter', repeat: false, preventDefault: fresh });
+    expect(fresh).not.toHaveBeenCalled();
+  });
+
   it('close leaves focus alone when it moved to an outside element', () => {
     const { btn, doc, h } = setup();
     btn('Menu').focus();
