@@ -24,6 +24,9 @@ export interface ChapterStageOptions {
   readonly source?: ArtSlotOptions['source'];
 }
 
+/** Longest time one update may advance a stage clock (a pause or hidden tab must not jump). */
+const MAX_STEP_MS = 100;
+
 export class ChapterStage extends ThreeStage {
   readonly camera: THREE.PerspectiveCamera;
   readonly slots: readonly ArtSlot[];
@@ -31,6 +34,8 @@ export class ChapterStage extends ThreeStage {
   private readonly turnsPerMinute: number;
   reducedMotion: boolean;
   private lastMs: number | null = null;
+  /** Own clock: advances at most MAX_STEP_MS per update, so a pause cannot make a jump. */
+  private clockMs = 0;
   private angle = 0;
   private readonly orbs: CastOrb[] = [];
   private backdrop: THREE.Object3D | null = null;
@@ -135,14 +140,15 @@ export class ChapterStage extends ThreeStage {
     if (this.isDisposed || !Number.isFinite(timeMs)) return;
     const dt = this.lastMs === null ? 0 : Math.max(0, timeMs - this.lastMs);
     this.lastMs = timeMs;
+    this.clockMs += Math.min(dt, MAX_STEP_MS);
     const factor = this.reducedMotion ? REDUCED_MOTION_FACTOR : 1;
     this.angle =
-      (this.angle + (dt / 60_000) * this.turnsPerMinute * factor * Math.PI * 2) % (Math.PI * 2);
+      (this.angle + (Math.min(dt, MAX_STEP_MS) / 60_000) * this.turnsPerMinute * factor * Math.PI * 2) % (Math.PI * 2);
     for (const obj of this.spinning) obj.rotation.y = this.angle;
     const fade = this.backdrop?.userData.update as
       ((elapsedSeconds: number, reducedMotion: boolean) => void) | undefined;
-    fade?.(timeMs / 1000, this.reducedMotion);
-    for (const orb of this.orbs) orb.update(timeMs, this.reducedMotion);
-    for (const slot of this.slots) slot.update(timeMs);
+    fade?.(this.clockMs / 1000, this.reducedMotion);
+    for (const orb of this.orbs) orb.update(this.clockMs, this.reducedMotion);
+    for (const slot of this.slots) slot.update(this.clockMs);
   }
 }

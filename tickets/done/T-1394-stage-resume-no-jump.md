@@ -3,7 +3,7 @@ id: T-1394
 title: Stages resume without a jump after a pause
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

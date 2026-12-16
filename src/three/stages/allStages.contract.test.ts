@@ -218,6 +218,30 @@ describe('stage update ignores non-finite time', () => {
     });
   }
 
+  for (const [name, make] of Object.entries(spinners)) {
+    it(`${name} resumes after a long pause with at most one 100 ms step`, () => {
+      const { stage, angles } = make();
+      stage.update(1000, 0);
+      stage.update(2000, 0);
+      const before = angles();
+      stage.update(22_000, 0); // not 62 s: whole turns wrap to no change
+      const after = angles();
+      stage.update(23_000, 0);
+      const oneStep = (() => {
+        const ref = make();
+        ref.stage.update(0, 0);
+        ref.stage.update(100, 0);
+        const r = ref.angles();
+        ref.stage.dispose();
+        return r;
+      })();
+      after.forEach((v, i) => {
+        expect(Math.abs(v - before[i]!)).toBeLessThanOrEqual(Math.abs(oneStep[i]!) + 1e-9);
+      });
+      stage.dispose();
+    });
+  }
+
   it('PlanetStage.update after dispose does nothing', () => {
     const stage = new PlanetStage(THREE);
     stage.update(0);
