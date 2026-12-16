@@ -3,7 +3,7 @@ id: T-1380
 title: Symlink-safe entry check in remaining tools
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: M
 model: sonnet

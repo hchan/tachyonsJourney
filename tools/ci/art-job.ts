@@ -5,7 +5,7 @@
 // for a real submit, and `--dry-run` never touches config or transport.
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { loadGpuConfig, type Env, type GpuConfig } from '../gpu/config.ts';
 import { GpuError } from '../gpu/errors.ts';
 import { canonicalSpec, jobId, sha256Hex, validateSpec, type JobSpec } from '../gpu/job.ts';
@@ -218,7 +218,7 @@ export async function runArtCli(argv: readonly string[], deps: ArtCliDeps): Prom
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   runArtCli(process.argv.slice(2), { env: process.env, out: (l) => console.log(l) }).then(
     (code) => process.exit(code),
     () => process.exit(99),
