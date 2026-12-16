@@ -3,7 +3,7 @@ id: T-1425
 title: EndingScene ignores a second press after a successful exit; list-load failure is tested
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
