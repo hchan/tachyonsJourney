@@ -190,16 +190,19 @@ export async function runRemoteGate(t: Transport, opts: RemoteGateOpts): Promise
     output,
   });
   try {
+    let found = 'unreadable';
     const nodeOk = async (): Promise<boolean> => {
       const r = await t.exec(['bash', '-c', nodeCheckScript()], { timeoutMs: 30_000 });
-      return nodeMeetsMin(parseNodeVersion(r.stdout));
+      const v = parseNodeVersion(r.stdout);
+      found = v ? `${v.major}.${v.minor}` : 'unreadable';
+      return nodeMeetsMin(v);
     };
     if (!(await nodeOk())) {
       if (!opts.setupNode)
         return done(
           'node-old',
           EXIT_NODE_OLD,
-          `The PC needs Node ${NODE_MIN_MAJOR}.${NODE_MIN_MINOR} or newer; run the explicit Node setup.`,
+          `The PC needs Node ${NODE_MIN_MAJOR}.${NODE_MIN_MINOR} or newer (found ${found}); run the explicit Node setup.`,
         );
       const s = await t.exec(['bash', '-c', nodeInstallScript(opts.nodeVersion ?? NODE_VERSION)], {
         timeoutMs: 600_000,
