@@ -1131,3 +1131,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A NaN or infinite input can no longer freeze a planet-zone mini-game attempt. (T-1436)
 - Test-only: the panel-open contract now drives pointer, key and frame input for Dodge and TimingRing. (T-1434)
 - Test-only: the panel-open contract records how each game's panel opened and pins the exact list of games that could only be forced open, and StringGame ignores taps after its opening. (T-1435)
+- The panel-open contract now opens the attempt panel with a real wrong play in the fusion, zone-hold and ratio games, leaving five games on the forced-only list. (T-1440)

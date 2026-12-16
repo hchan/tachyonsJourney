@@ -37,17 +37,50 @@ const FORCED_ONLY: Readonly<Record<string, string>> = {
   'ch01.game': 'Dodge has no buttons and its real miss needs pointer play (see panelOpenPointer)',
   'ch11.game': 'Dodge has no buttons and its real miss needs pointer play (see panelOpenPointer)',
   'ch01.spin': SCRIPTED,
-  'ch02.game': SCRIPTED,
   'ch03.game': SCRIPTED,
-  'ch05.game': SCRIPTED,
   'ch07.game': SCRIPTED,
   'ch08.fossils': SCRIPTED,
   'ch08.game': SCRIPTED,
-  'ch09.game': SCRIPTED,
 };
 
-/** How each probed game's panel was opened: 'button', 'key' or 'forced'. */
-const OPENED_BY: Record<string, 'button' | 'key' | 'forced'> = {};
+/** How each probed game's panel was opened: 'button', 'key', 'scripted' or 'forced'. */
+const OPENED_BY: Record<string, 'button' | 'key' | 'scripted' | 'forced'> = {};
+
+/** Game id -> its own wrong input, played on a fresh scene until its real miss opens the panel. */
+const SCRIPTED_MISS: Readonly<Record<string, (h: Harness) => void>> = {
+  // Some of both kinds that is not the target, checked twice (the first miss is a free hint).
+  'ch09.game': (h) => {
+    h.blur();
+    h.press('m');
+    h.press('e');
+    h.press('Enter');
+    h.press('Enter');
+  },
+  // Both hydrogens launched at once is the wrong timing; the second miss opens the panel.
+  'ch02.game': (h) => {
+    h.blur();
+    for (let i = 0; i < 2; i++) {
+      h.press('h');
+      h.press('l');
+      h.fireAllTimers();
+      h.update(2000);
+    }
+  },
+  // Steer away from the star: the planet leaves the band and the round fails.
+  'ch05.game': (h) => {
+    for (const fn of gameButtons()[1]?.listeners.pointerdown ?? []) fn();
+    for (let i = 0; i < 400; i++) h.update(100);
+  },
+  // Fire at the weakest strength until the shots run out.
+  'ch07.game': (h) => {
+    h.blur();
+    for (let i = 0; i < 10; i++) h.press('ArrowLeft');
+    for (let i = 0; i < 12; i++) {
+      h.press('Enter');
+      for (let j = 0; j < 100; j++) h.update(100);
+    }
+  },
+};
 
 function initFor(id: string): MiniGameInit {
   const spec: MiniGameSpec = {
@@ -87,18 +120,22 @@ function gameButtons(): Node[] {
   return body.all().filter((n) => n.tag === 'button' && !isChrome(n));
 }
 
-type Opening = 'forced' | 'natural';
+type Opening = 'forced' | 'natural' | 'scripted';
 
 /**
  * Opens the panel on a fresh scene. 'forced' calls missed() directly. 'natural' presses the game's
  * own enabled buttons in turn until its own miss opens the panel, so any guard flag the game sets
  * on its own miss path is set too. Returns false when no natural miss could be reached.
  */
-function openPanel(h: Harness, how: Opening): boolean {
+function openPanel(h: Harness, how: Opening, id: string): boolean {
   const driven = h.scene as unknown as Driven;
   if (how === 'forced') {
     driven.missed();
     return true;
+  }
+  if (how === 'scripted') {
+    SCRIPTED_MISS[id]?.(h);
+    return h.panelButton('Try again')?.hidden === false;
   }
   for (let i = 0; i < 80 && h.results.length === 0; i++) {
     if (h.panelButton('Try again')?.hidden === false) return true;
@@ -122,7 +159,7 @@ function panelOpenViolations(
   try {
     h.create();
     const driven = h.scene as unknown as Driven;
-    const opened = openPanel(h, how);
+    const opened = openPanel(h, how, id);
     if (!opened) return { bad, clicked, opened };
     const misses = driven.failedAttempts;
     for (const b of gameButtons().filter(enabled)) {
@@ -170,7 +207,7 @@ function keyViolations(
       h.update(16);
     }
     const viaKeys = panelUp();
-    if (!viaKeys) driven.missed();
+    if (!panelUp()) driven.missed();
     const opened = panelUp();
     const misses = driven.failedAttempts;
     for (const k of keys) {
@@ -261,13 +298,21 @@ describe('picks are ignored while the attempt panel is open', () => {
       // The game's own miss path sets its own guard flag, so prefer it; a game with no button route
       // to a miss (keyboard or pointer driven) falls back to a forced missed().
       const natural = panelOpenViolations(Scene, id, 'natural');
-      const r = natural.opened ? natural : panelOpenViolations(Scene, id, 'forced');
+      const scripted = natural.opened ? natural : panelOpenViolations(Scene, id, 'scripted');
+      const r =
+        scripted.opened || natural.opened ? scripted : panelOpenViolations(Scene, id, 'forced');
       expect(r.bad).toEqual([]);
       // Keyboard games: press the game's own listened keys, not just its buttons.
       const k = keyViolations(Scene, id);
       expect(k.bad).toEqual([]);
       if (k.keys > 0) expect(k.opened).toBe(true);
-      OPENED_BY[id] = natural.opened ? 'button' : k.viaKeys ? 'key' : 'forced';
+      OPENED_BY[id] = natural.opened
+        ? 'button'
+        : scripted.opened
+          ? 'scripted'
+          : k.viaKeys
+            ? 'key'
+            : 'forced';
     });
   }
 
@@ -275,7 +320,9 @@ describe('picks are ignored while the attempt panel is open', () => {
     const exempt = new Set(Object.keys(EXEMPT));
     const probed = entries.map(([id]) => id).filter((id) => !exempt.has(id));
     expect(Object.keys(OPENED_BY).sort()).toEqual([...probed].sort());
-    const forced = Object.keys(OPENED_BY).filter((id) => OPENED_BY[id] === 'forced').sort();
+    const forced = Object.keys(OPENED_BY)
+      .filter((id) => OPENED_BY[id] === 'forced')
+      .sort();
     expect(forced).toEqual(Object.keys(FORCED_ONLY).sort());
     for (const reason of Object.values(FORCED_ONLY)) expect(reason.length).toBeGreaterThan(10);
   });

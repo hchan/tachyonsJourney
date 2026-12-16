@@ -3,7 +3,7 @@ id: T-1440
 title: Real-miss probes for the games the panel-open contract can only force open
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: M
 model: sonnet
