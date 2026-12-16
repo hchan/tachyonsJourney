@@ -79,6 +79,9 @@ export const MAX_BACKDROP_TEXTURE = 512;
 /** Brightness cycles per second, at most (the flash limit is 3 per second; we stay far below). */
 export const MAX_FADE_HZ = 0.25;
 
+/** Seconds for fade and rotation to ease to or from rest when reduced motion toggles. */
+const FADE_EASE_SECONDS = 0.5;
+
 /**
  * Slow fade by time: brightness in [min, 1] following a sine of the elapsed seconds.
  * `periodSeconds` is clamped so the rate never exceeds MAX_FADE_HZ cycles per second.
@@ -444,11 +447,36 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
   }
 
   if (fading.length > 0 || rings.length > 0) {
+    // Own state, so a runtime reduced-motion toggle eases instead of cutting: the angle is
+    // accumulated with a speed multiplier that eases to rest (and back), and the fade blends.
+    // Reduced motion already on at the first update means still from the first frame.
+    let last: number | undefined;
+    let blend = 0; // 0 = normal fade, 1 = held at full brightness
+    let motion = 1; // rotation speed multiplier, 1 = full speed, 0 = at rest
+    let webAngle = 0;
+    const ringAngles = rings.map(() => 0);
     group.userData.update = (elapsedSeconds: number, reducedMotion = false): void => {
-      if (web) web.group.rotation.z = reducedMotion ? 0 : elapsedSeconds * web.speed;
-      for (const r of rings) r.mesh.rotation.z = reducedMotion ? 0 : elapsedSeconds * r.speed;
-      for (const f of fading)
-        f.material.opacity = f.base * (reducedMotion ? 1 : fadeLevel(elapsedSeconds, f.period));
+      const dt = last === undefined ? 0 : Math.max(0, elapsedSeconds - last);
+      if (last === undefined) {
+        blend = reducedMotion ? 1 : 0;
+        motion = reducedMotion ? 0 : 1;
+      }
+      last = elapsedSeconds;
+      const ease = 1 - Math.exp(-dt / FADE_EASE_SECONDS);
+      blend += ((reducedMotion ? 1 : 0) - blend) * ease;
+      motion += ((reducedMotion ? 0 : 1) - motion) * ease;
+      if (web) {
+        webAngle += dt * web.speed * motion;
+        web.group.rotation.z = webAngle;
+      }
+      rings.forEach((r, i) => {
+        ringAngles[i] = (ringAngles[i] ?? 0) + dt * r.speed * motion;
+        r.mesh.rotation.z = ringAngles[i] ?? 0;
+      });
+      for (const f of fading) {
+        const level = fadeLevel(elapsedSeconds, f.period);
+        f.material.opacity = f.base * (level + (1 - level) * blend);
+      }
     };
   }
   return group;

@@ -65,9 +65,43 @@ describe('backdrops', () => {
     const z0 = ring!.rotation.z;
     update(10);
     expect(ring!.rotation.z).not.toBe(z0);
+    const z1 = ring!.rotation.z;
     update(20, true);
-    expect(ring!.rotation.z).toBe(0);
+    update(30, true);
+    // Eased to rest, not cut: it keeps turning a little, then settles.
+    expect(ring!.rotation.z).not.toBe(z1);
+    for (let t = 30; t < 40; t += 0.5) update(t, true);
+    const z3 = ring!.rotation.z;
+    for (let t = 40; t < 50; t += 0.5) update(t, true);
+    expect(Math.abs(ring!.rotation.z - z3)).toBeLessThan(1e-6);
     freeAll(g);
+  });
+
+  it('toggling reduced motion mid-run does not snap rings, web or fade', () => {
+    for (const id of ['star-system', 'cosmic-web', 'lensing']) {
+      const g = buildBackdrop(THREE, id);
+      const update = g.userData.update as (t: number, reduced?: boolean) => void;
+      const rot: THREE.Object3D[] = [];
+      const ops: THREE.MeshBasicMaterial[] = [];
+      g.traverse((o) => {
+        if ((o as THREE.Mesh).geometry instanceof THREE.RingGeometry || o.children.length === 2)
+          rot.push(o);
+        const m = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
+        if (m && m.transparent) ops.push(m);
+      });
+      const step = 1 / 60;
+      let t = 100;
+      for (let i = 0; i < 30; i++) update((t += step));
+      const before = rot.map((o) => o.rotation.z);
+      const opBefore = ops.map((m) => m.opacity);
+      update(t + step, true);
+      rot.forEach((o, i) => {
+        // At most one frame of full-speed motion (speeds are well under 1 rad/s).
+        expect(Math.abs(o.rotation.z - before[i]!)).toBeLessThan(step);
+      });
+      ops.forEach((m, i) => expect(Math.abs(m.opacity - opBefore[i]!)).toBeLessThan(0.05));
+      freeAll(g);
+    }
   });
 
   it('cosmic-web has threads and knots, drifts with time, and holds still when reduced', () => {
@@ -81,8 +115,10 @@ describe('backdrops', () => {
     const z0 = web.rotation.z;
     update(10);
     expect(web.rotation.z).not.toBe(z0);
+    const z1 = web.rotation.z;
     update(20, true);
-    expect(web.rotation.z).toBe(0);
+    update(30, true);
+    expect(web.rotation.z).not.toBe(z1);
     freeAll(g);
   });
 
@@ -97,7 +133,7 @@ describe('backdrops', () => {
     const a = mat.opacity;
     update(3);
     expect(mat.opacity).not.toBe(a);
-    update(3, true);
+    for (let t = 3; t < 13; t += 0.5) update(t, true);
     expect(mat.opacity).toBeCloseTo(0.6);
     freeAll(g);
   });
