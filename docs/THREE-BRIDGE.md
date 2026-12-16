@@ -1,6 +1,6 @@
 # Three bridge
 
-How three.js draws behind Phaser: the two canvases, the loop, input, pixel ratio, disposal and context loss. Source of truth: `src/three` and `index.html`. Status: current (2026-11-30, T-0037), context-loss handling added by T-0066. Decision: [ADR 0002](adr/0002-two-canvases.md) (Proposed until spike T-0020 is accepted).
+How three.js draws behind Phaser: the two canvases, the loop, input, pixel ratio, disposal and context loss. Source of truth: `src/three` and `index.html`. Status: current (2026-12-16, T-0037), context-loss handling added by T-0066, throwing-stage drop by T-1454. Decision: [ADR 0002](adr/0002-two-canvases.md) (Proposed until spike T-0020 is accepted).
 
 ## Two canvases
 
@@ -78,6 +78,7 @@ A stage is created with `host.three` (the lazily loaded module), never with a st
 
 - Phaser owns the one loop. The host renders on Phaser's `poststep` game event with `(time, delta)` in ms; three never calls `requestAnimationFrame`.
 - `stage.update(timeMs, deltaMs)` must move things as a function of time. `PlanetStage` turns by `planetAngle(elapsedMs, ...)`.
+- If `stage.update` or the render call throws, the host catches it once, unmounts and disposes that stage and hides the back canvas. Nothing is shown to the player, and Phaser and the DOM keep running. If the unmount also throws, the host clears its stage and hides the canvas anyway. A stage mounted afterwards renders normally.
 - The host pauses on Phaser's `hidden` event (Page Visibility) and resumes and re-syncs on `visible`.
 - Reduced motion slows stage motion: `PlanetStage` turns at `REDUCED_MOTION_FACTOR` (0.25) and `setReducedMotion()` changes it without a jump.
 
@@ -119,7 +120,7 @@ Only `ThreeHost` creates or disposes the renderer. Leaving a scene returns `rend
 
 ## Tests
 
-`src/three/ThreeHost.test.ts` runs in Node with fake emitters and a fake renderer: one host per game, lazy load, render only on `poststep`, pause while hidden, 10 resizes, 50 mount cycles, shutdown hooks, destroy and memory baseline. `src/three/assets/ArtSlot.test.ts`, `GltfAssets.test.ts` and `modelManifest.test.ts` cover the art slot, the loader and the manifest. Memory baseline tests for leaving scenes: `src/game/scenes/TitleScene.memory.test.ts`, `src/game/scenes/EndingScene.memory.test.ts` and `src/three/PlanetStage.memory.test.ts`; `src/three/stages/ChapterStage.test.ts` covers `ChapterStage` backdrops freeing their memory on dispose.
+`src/three/ThreeHost.test.ts` runs in Node with fake emitters and a fake renderer: one host per game, lazy load, render only on `poststep`, pause while hidden, 10 resizes, 50 mount cycles, shutdown hooks, destroy and memory baseline. `src/three/ThreeHost.stepError.test.ts` covers a throwing stage being dropped once (memory back to baseline, no second dispose on shutdown, a new stage rendering afterwards, and the dispose-throws case). `src/three/assets/ArtSlot.test.ts`, `GltfAssets.test.ts` and `modelManifest.test.ts` cover the art slot, the loader and the manifest. Memory baseline tests for leaving scenes: `src/game/scenes/TitleScene.memory.test.ts`, `src/game/scenes/EndingScene.memory.test.ts` and `src/three/PlanetStage.memory.test.ts`; `src/three/stages/ChapterStage.test.ts` covers `ChapterStage` backdrops freeing their memory on dispose.
 
 ### Memory test helper
 
