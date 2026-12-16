@@ -3,7 +3,7 @@ id: T-1414
 title: ZoneBandGame tests never use the ch05 id (the ch05 cases run with ch04.game)
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

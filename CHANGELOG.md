@@ -1104,3 +1104,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new contract test checks every mapped mini-game shows its own chapter's hint after one miss and offers Skip after two. (T-1410)
 - Chapter 11's dodge mini-game now has tests for its miss panel, gentle retry, missing range ring and win. (T-1411)
 - Added a test that on-time pointer taps in the ch06 Timing game report a win exactly once. (T-1412)
+- The Zone mini-game tests now run the ch05 cases with the real ch05 chapter and game id from the registry. (T-1414)
