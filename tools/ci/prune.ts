@@ -44,7 +44,7 @@ export function plan(cwd: string, main = 'master', now = Date.now()): Plan {
   // A branch with no commits of its own (tip reachable from main) is never counted.
   const merged = new Set<string>();
   const rl = git(cwd, 'rev-list', '--first-parent', '--merges', '--parents', main);
-  if (rl.status !== 0) throw new Error(`git rev-list failed: ${rl.err}`);
+  if (rl.status !== 0) throw new Error(`git rev-list failed for "${main}": ${rl.err}`);
   for (const line of rl.out.split('\n')) {
     const [, , ...others] = line.split(' ');
     for (const sha of others) if (sha !== '') merged.add(sha);
@@ -99,6 +99,12 @@ function main(): number {
     mainBranch = v;
   }
   const cwd = process.cwd();
+  // Name a bad --main ref before the HEAD check can blame the wrong thing.
+  const ref = git(cwd, 'rev-parse', '--verify', '--quiet', `${mainBranch}^{commit}`);
+  if (ref.status !== 0) {
+    console.error(`git rev-list failed for "${mainBranch}": unknown revision "${mainBranch}"`);
+    return 2;
+  }
   if (doApply) {
     // `git branch -d` checks merged-ness against HEAD, so HEAD must be the main branch.
     const head = git(cwd, 'symbolic-ref', '--short', '-q', 'HEAD');

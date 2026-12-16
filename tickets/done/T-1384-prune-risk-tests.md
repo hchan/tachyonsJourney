@@ -3,7 +3,7 @@ id: T-1384
 title: prune and risk: CLI exit-1 test and clearer errors
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

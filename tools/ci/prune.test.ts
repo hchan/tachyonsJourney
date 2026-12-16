@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -114,6 +114,14 @@ describe('prune', () => {
       assert.ok(existsSync(join(root, 'ok')));
       assert.match(git(repo3, 'branch', '--list', 'ok'), /ok/);
     }
+    const badApply = spawnSync(process.execPath, [PRUNE, '--apply', '--main', 'nope'], {
+      cwd: repo3,
+      encoding: 'utf8',
+      env: cleanEnv(),
+    });
+    assert.match(badApply.stderr, /nope/);
+    assert.match(badApply.stderr, /unknown revision|ambiguous|fatal/i);
+    assert.doesNotMatch(badApply.stderr, /needs HEAD/);
     const bad = spawnSync(process.execPath, [PRUNE, '--main', 'nope'], { cwd: repo3, encoding: 'utf8', env: cleanEnv() });
     assert.match(bad.stderr, /nope/);
     assert.match(bad.stderr, /unknown revision|ambiguous|fatal/i);
@@ -140,6 +148,27 @@ describe('prune', () => {
     // Dry run is still allowed off the main branch.
     const d = spawnSync(process.execPath, [PRUNE, '--main', 'master'], { cwd: repo2, encoding: 'utf8', env: cleanEnv() });
     assert.equal(d.status, 0, d.stderr);
+  });
+
+  it('--apply exits 1 and prints a failed: line when one removal fails', () => {
+    const repo4 = join(root, 'repo4');
+    const parent = join(root, 'ro');
+    mkdirSync(repo4);
+    mkdirSync(parent);
+    git(repo4, 'init', '-b', 'master');
+    commit(repo4, 'a.txt');
+    git(repo4, 'worktree', 'add', join(parent, 'wt'), '-b', 'stuck');
+    commit(join(parent, 'wt'), 's.txt');
+    git(repo4, 'merge', '--no-ff', '-m', 'merge stuck', 'stuck');
+    // A read-only parent directory makes `git worktree remove` fail.
+    chmodSync(parent, 0o555);
+    try {
+      const r = spawnSync(process.execPath, [PRUNE, '--apply'], { cwd: repo4, encoding: 'utf8', env: cleanEnv() });
+      assert.equal(r.status, 1, `${r.stdout}${r.stderr}`);
+      assert.match(r.stderr, /failed: .*wt/);
+    } finally {
+      chmodSync(parent, 0o755);
+    }
   });
 
   it('apply() reports a failed removal', () => {
