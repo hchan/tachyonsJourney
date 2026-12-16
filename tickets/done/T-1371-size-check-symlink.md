@@ -3,7 +3,7 @@ id: T-1371
 title: size-check: launched through a symlink still runs
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
