@@ -47,6 +47,25 @@ describe('matrix checks', () => {
   });
 });
 
+describe('modal overlays', () => {
+  const phone = (modal: boolean | undefined, height: number): Measure => ({
+    phaser: { css: { left: 0, top: 312, width: 390, height: 219 }, buffer: { width: 1170, height: 658 } },
+    three: null,
+    viewport: { width: 390, height: 844 },
+    overlays: [{ label: 'Paused', box: { left: 20, top: 100, width: 350, height }, modal }],
+    buttons: [],
+  });
+  it('skips the canvas-box test for a modal inside the viewport', () => {
+    assert.doesNotMatch(all(phone(true, 600)).join('\n'), /outside the canvas box/);
+  });
+  it('still reports a non-modal overlay outside the canvas box', () => {
+    assert.match(all(phone(undefined, 600)).join('\n'), /outside the canvas box/);
+  });
+  it('still reports a modal taller than the viewport', () => {
+    assert.match(all(phone(true, 900)).join('\n'), /leaves the viewport/);
+  });
+});
+
 describe('bufferRange', () => {
   it('is about css x dpr, capped at the budget, never below the design width', () => {
     assert.deepEqual(bufferRange(1200, 1), { min: 1199, max: 1501 });

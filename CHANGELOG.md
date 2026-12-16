@@ -1111,3 +1111,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA resolution matrix no longer reports a BUG when the 3D buffer is smaller than Phaser's because ThreeHost caps its pixel ratio at 2. (T-1417)
 - The title buttons only wrap on genuinely short screens, scroll safely, and long labels wrap instead of overflowing sideways. (T-1418)
 - The QA matrix suite now handles the chapter opening card shown after New game. (T-1419)
+- The QA resolution matrix no longer reports the Pause panel as outside the canvas box on phone sizes; modal dialogs only have to stay inside the window. (T-1420)
