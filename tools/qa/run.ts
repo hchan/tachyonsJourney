@@ -111,6 +111,14 @@ async function main(): Promise<number> {
     '--base',
     '--dist',
   ]);
+  for (const name of valueFlags) {
+    const at = argv.indexOf(name);
+    const v = at >= 0 ? argv[at + 1] : undefined;
+    if (at >= 0 && (v === undefined || v.startsWith('--'))) {
+      console.error(`${name} needs a value`);
+      return 2;
+    }
+  }
   const suites = argv.filter((a, i) => !a.startsWith('--') && !valueFlags.has(argv[i - 1] ?? ''));
   const unknown = suites.filter((s) => !(s in SUITES));
   const parsed = parseMode(argv);
@@ -128,10 +136,6 @@ async function main(): Promise<number> {
     return 2;
   }
   const distArg = flag('--dist');
-  if (argv.includes('--dist') && (distArg === undefined || distArg.startsWith('--'))) {
-    console.error('--dist needs a directory');
-    return 2;
-  }
   if (distArg !== undefined && !existsSync(join(resolve(distArg), 'index.html'))) {
     console.error(`--dist ${distArg} has no index.html (build first)`);
     return 2;
