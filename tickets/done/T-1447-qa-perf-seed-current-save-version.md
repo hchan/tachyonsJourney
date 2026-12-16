@@ -3,7 +3,7 @@ id: T-1447
 title: QA perf seeds a current-version save so ch12 resumes at the wormhole
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

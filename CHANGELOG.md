@@ -1138,3 +1138,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - QA perf now starts the Big Bang sample with New game when the seeded save has no progress, instead of a Continue button that never shows. (T-1444)
 - QA perf now dismisses the chapter opening card so it can sample the Big Bang and wormhole set-pieces. (T-1445)
 - QA perf now seeds ch01 at step 3 and ch12 at step 5 so the set-piece scenes actually open, with a test that checks each seeded step against the chapter data. (T-1446)
+- QA perf now seeds a v2 save with endingsFound so ch12 resumes at the wormhole set piece. (T-1447)

@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import type { Cdp } from './cdp.ts';
 import {
   NEW_GAME_RE,
+  SEED_SAVE_VERSION,
   SETPIECES,
   perf,
   percentile,
@@ -132,4 +133,14 @@ test('every SETPIECES entry seeds the chapter step that is that set-piece', () =
     ].map((m) => [m[1], m[2]]);
     assert.deepEqual(kinds[sp.stepIndex], ['setpiece', sp.setpieceId], sp.name);
   }
+});
+
+test('the seeded save version equals SAVE_VERSION and seeds endingsFound', () => {
+  const types = readFileSync(new URL('../../src/story/types.ts', import.meta.url), 'utf8');
+  const m = /export const SAVE_VERSION = (\d+)/.exec(types);
+  assert.ok(m, 'SAVE_VERSION not found in src/story/types.ts');
+  assert.equal(SEED_SAVE_VERSION, Number(m[1]));
+  const src = readFileSync(new URL('./suites/perf.ts', import.meta.url), 'utf8');
+  assert.ok(src.includes('version: SEED_SAVE_VERSION'));
+  assert.ok(src.includes('endingsFound: []'));
 });
