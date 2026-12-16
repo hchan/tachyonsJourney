@@ -3,7 +3,7 @@ id: T-1378
 title: qa run: reject empty and repeated flag values
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

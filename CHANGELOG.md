@@ -1069,3 +1069,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - art-import and art-provenance now run when launched through a symlink. (T-1375)
 - The risk script's bad-ref test no longer inherits git environment variables or signing config from the caller. (T-1376)
 - The project now requires Node 22.18 or newer, which import.meta.main needs. (T-1377)
+- The QA runner now exits 2 with a clear message for an empty value, a repeated value flag, or a --flag=value form. (T-1378)
