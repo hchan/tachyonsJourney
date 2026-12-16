@@ -12,7 +12,7 @@ class FakeEl {
   className = '';
   tabIndex = 0;
   textContent = '';
-  constructor(public ownerDocument: { createElement: (t: string) => FakeEl }) {}
+  constructor(public ownerDocument: unknown) {}
   setAttribute(k: string, v: string): void {
     this.attrs[k] = v;
   }
@@ -36,15 +36,47 @@ class FakeEl {
     FakeEl.active = this;
     this.focused = true;
   }
+  contains(n: FakeEl | null): boolean {
+    return !!n && (n === this || this.kids.some((k) => k.contains(n)));
+  }
   remove(): void {
     this.parent?.kids.splice(this.parent.kids.indexOf(this), 1);
     this.parent = null;
   }
 }
 
+class FakeDoc {
+  body = new FakeEl(this as never);
+  modal = false;
+  listeners: Record<string, ((e: unknown) => void)[]> = {};
+  createElement(): FakeEl {
+    return new FakeEl(this as never);
+  }
+  get activeElement(): FakeEl | null {
+    return FakeEl.active;
+  }
+  querySelector(): object | null {
+    return this.modal ? {} : null;
+  }
+  addEventListener(t: string, f: (e: unknown) => void): void {
+    (this.listeners[t] ??= []).push(f);
+  }
+  removeEventListener(t: string, f: (e: unknown) => void): void {
+    const l = this.listeners[t];
+    const i = l ? l.indexOf(f) : -1;
+    if (l && i >= 0) l.splice(i, 1);
+  }
+  key(key: string, repeat = false): boolean {
+    let prevented = false;
+    for (const f of [...(this.listeners.keydown ?? [])]) f({ key, repeat, preventDefault: () => (prevented = true) });
+    return prevented;
+  }
+}
+const makeDoc = (): FakeDoc => new FakeDoc();
+
 describe('DialogueBox', () => {
   it('show with lines moves keyboard focus to the dialogue element; an empty run does not', () => {
-    const doc = { createElement: () => new FakeEl(doc) };
+    const doc = makeDoc();
     const parent = new FakeEl(doc);
     const onDone = vi.fn();
     const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone });
@@ -59,7 +91,7 @@ describe('DialogueBox', () => {
   });
 
   it('sets an explicit minHeight of the hit size on the role=button element', () => {
-    const doc = { createElement: () => new FakeEl(doc) };
+    const doc = makeDoc();
     const parent = new FakeEl(doc);
     const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: vi.fn() });
     expect((box.element as unknown as FakeEl).style.minHeight).toBe(HIT_CSS);
@@ -67,7 +99,7 @@ describe('DialogueBox', () => {
   });
 
   it('is a bottom overlay above the canvas and is removed on destroy', () => {
-    const doc = { createElement: () => new FakeEl(doc) };
+    const doc = makeDoc();
     const parent = new FakeEl(doc);
     const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
     const st = (box.element as unknown as FakeEl).style;
@@ -81,7 +113,7 @@ describe('DialogueBox', () => {
   });
 
   it('sits above the fixed privacy link (bottom 8px + min height 44px)', () => {
-    const doc = { createElement: () => new FakeEl(doc) };
+    const doc = makeDoc();
     const parent = new FakeEl(doc);
     const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
     const bottom = parseFloat((box.element as unknown as FakeEl).style.bottom ?? '');
@@ -93,7 +125,7 @@ describe('DialogueBox', () => {
 
   it('shows display names and hides the narrator label', () => {
     const mk = (speaker: string, text: string) => {
-      const doc = { createElement: () => new FakeEl(doc) };
+      const doc = makeDoc();
       const parent = new FakeEl(doc);
       const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
       box.show([{ speaker, text }] as never);
@@ -111,10 +143,10 @@ describe('DialogueBox', () => {
   });
 
   const setup = (opts: { reducedMotion: boolean }) => {
-    const doc = { createElement: () => new FakeEl(doc) };
+    const doc = makeDoc();
     const parent = new FakeEl(doc);
     const box = new DialogueBox(parent as unknown as HTMLElement, { ...opts, onDone: () => {} });
-    return { parent, box, el: box.element as unknown as FakeEl };
+    return { doc, parent, box, el: box.element as unknown as FakeEl };
   };
   const within = (root: FakeEl, n: FakeEl): boolean => root.kids.some((k) => k === n || within(k, n));
 
@@ -162,7 +194,7 @@ describe('DialogueBox', () => {
   });
 
   it('reads `spoken` in the live region and leaves the visible text alone', () => {
-    const doc = { createElement: () => new FakeEl(doc) };
+    const doc = makeDoc();
     const parent = new FakeEl(doc);
     const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
     box.show([
@@ -182,7 +214,8 @@ describe('DialogueBox', () => {
   });
 
   it('a held key (repeat keydowns) advances exactly one line', () => {
-    const doc = { createElement: () => new FakeEl(doc) };
+    const doc = makeDoc();
+    FakeEl.active = null;
     const parent = new FakeEl(doc);
     const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
     box.show([
@@ -192,11 +225,7 @@ describe('DialogueBox', () => {
       { id: 'd', speaker: 'narrator', text: 'Four.' },
     ]);
     const el = box.element as unknown as FakeEl;
-    const press = (repeat: boolean) => {
-      let prevented = false;
-      for (const f of el.listeners.keydown ?? []) f({ key: 'Enter', repeat, preventDefault: () => (prevented = true) });
-      return prevented;
-    };
+    const press = (repeat: boolean) => doc.key('Enter', repeat);
     expect(press(false)).toBe(true);
     expect(press(true)).toBe(true);
     expect(press(true)).toBe(true);
@@ -213,7 +242,8 @@ describe('DialogueBox', () => {
       { id: 'a', speaker: 'narrator', text: 'A fairly long line to type out slowly.' },
       { id: 'b', speaker: 'narrator', text: 'Second.' },
     ] as never;
-    const count = (el: FakeEl) => (el.listeners.click?.length ?? 0) + (el.listeners.keydown?.length ?? 0);
+    const count = (el: FakeEl) =>
+      (el.listeners.click?.length ?? 0) + ((el.ownerDocument as FakeDoc).listeners.keydown?.length ?? 0);
 
     it('destroy mid-typing clears the typing timer and removes the listeners', () => {
       vi.useFakeTimers();
@@ -228,7 +258,7 @@ describe('DialogueBox', () => {
 
     it('destroy with an auto-advance pending clears it and never advances', () => {
       vi.useFakeTimers();
-      const doc = { createElement: () => new FakeEl(doc) };
+      const doc = makeDoc();
       const parent = new FakeEl(doc);
       const onDone = vi.fn();
       const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, autoAdvanceMs: 1000, onDone });
@@ -239,6 +269,58 @@ describe('DialogueBox', () => {
       expect(count(box.element as unknown as FakeEl)).toBe(0);
       vi.advanceTimersByTime(5000);
       expect(onDone).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('keys on the document', () => {
+    const two = [
+      { id: 'a', speaker: 'narrator', text: 'One.' },
+      { id: 'b', speaker: 'narrator', text: 'Two.' },
+      { id: 'c', speaker: 'narrator', text: 'Three.' },
+    ] as never;
+    const text = (el: FakeEl) => (el.kids[1] as FakeEl).textContent;
+
+    it('Enter with focus on the body (after a canvas click) advances one line', () => {
+      const { doc, box, el } = setup({ reducedMotion: true });
+      box.show(two);
+      FakeEl.active = doc.body;
+      expect(doc.key('Enter')).toBe(true);
+      expect(text(el)).toBe('Two.');
+      box.destroy();
+    });
+
+    it('with the box focused one key moves one line only', () => {
+      const { doc, box, el } = setup({ reducedMotion: true });
+      box.show(two);
+      expect(FakeEl.active).toBe(el);
+      doc.key(' ');
+      expect(text(el)).toBe('Two.');
+      box.destroy();
+    });
+
+    it('does nothing while another dialog is open', () => {
+      const { doc, box, el } = setup({ reducedMotion: true });
+      box.show(two);
+      FakeEl.active = doc.body;
+      doc.modal = true;
+      expect(doc.key('Enter')).toBe(false);
+      expect(text(el)).toBe('One.');
+      box.destroy();
+    });
+
+    it('does nothing while focus is in some other element', () => {
+      const { doc, box, el } = setup({ reducedMotion: true });
+      box.show(two);
+      FakeEl.active = new FakeEl(doc);
+      doc.key('Enter');
+      expect(text(el)).toBe('One.');
+      box.destroy();
+    });
+
+    it('destroy removes the document listener', () => {
+      const { doc, box } = setup({ reducedMotion: true });
+      box.destroy();
+      expect(doc.listeners.keydown ?? []).toHaveLength(0);
     });
   });
 });
