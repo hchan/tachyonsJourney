@@ -144,3 +144,30 @@ describe('zone water wording (draft for owner)', () => {
     expect(zoneEdgeCue({ ...s, position: 0.5 })).toBeNull();
   });
 });
+
+describe('zone non-finite input', () => {
+  it('hold: NaN steer counts as no steer, position stays finite', () => {
+    const s = stepHold(newZone(zoneConfig('hold')), 16, NaN);
+    expect(Number.isFinite(s.position)).toBe(true);
+    const still = stepHold(newZone(zoneConfig('hold')), 16, 0);
+    expect(s.position).toBe(still.position);
+  });
+
+  it('hold: non-finite dtMs is ignored', () => {
+    const start = newZone(zoneConfig('hold'));
+    expect(stepHold(start, NaN, 0)).toBe(start);
+    expect(stepHold(start, Infinity, 0)).toBe(start);
+  });
+
+  it('push: NaN drag gives a finite velocity that settles', () => {
+    let s = shoot(newZone(zoneConfig('push')), NaN);
+    for (let i = 0; i < 10; i++) s = stepPush(s, 16);
+    expect(Number.isFinite(s.velocity)).toBe(true);
+    expect(Number.isFinite(s.position)).toBe(true);
+  });
+
+  it('push: non-finite dtMs is ignored', () => {
+    const s = shoot(newZone(zoneConfig('push')), -0.5);
+    expect(stepPush(s, NaN)).toBe(s);
+  });
+});

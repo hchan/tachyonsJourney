@@ -125,9 +125,10 @@ export function driftFor(config: ZoneConfig, round: number): number {
  * Each hold needs `holdMs` (later holds `laterHoldMs`) total inside the band; the last wins; fail after `graceMs` in a row outside.
  */
 export function stepHold(state: ZoneState, dtMs: number, steer: number): ZoneState {
-  if (state.status !== 'playing' || state.config.mode !== 'hold' || dtMs <= 0) return state;
+  if (state.status !== 'playing' || state.config.mode !== 'hold' || !(dtMs > 0) || !Number.isFinite(dtMs))
+    return state;
   const c = state.config;
-  const s = Math.min(1, Math.max(-1, steer));
+  const s = Math.min(1, Math.max(-1, Number.isFinite(steer) ? steer : 0));
   const dt = dtMs / 1000;
   const position = clamp01(state.position + (driftFor(c, state.round) + s * c.steerPerSec) * dt);
   const inside = inBand(c, position);
@@ -151,7 +152,7 @@ export function shoot(state: ZoneState, drag: number): ZoneState {
   const c = state.config;
   if (state.status !== 'playing' || c.mode !== 'push' || state.shotsLeft <= 0) return state;
   if (Math.abs(state.velocity) > c.stopSpeed) return state;
-  const velocity = -drag * c.impulsePerDrag;
+  const velocity = Number.isFinite(drag) ? -drag * c.impulsePerDrag : 0;
   return { ...state, velocity, shotsLeft: state.shotsLeft - 1 };
 }
 
@@ -162,7 +163,8 @@ export function shoot(state: ZoneState, drag: number): ZoneState {
  */
 export function stepPush(state: ZoneState, dtMs: number): ZoneState {
   const c = state.config;
-  if (state.status !== 'playing' || c.mode !== 'push' || dtMs <= 0) return state;
+  if (state.status !== 'playing' || c.mode !== 'push' || !(dtMs > 0) || !Number.isFinite(dtMs))
+    return state;
   if (Math.abs(state.velocity) <= c.stopSpeed) return settle(state);
   const dt = dtMs / 1000;
   let position = state.position + state.velocity * dt;
