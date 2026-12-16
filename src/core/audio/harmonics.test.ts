@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HARMONIC_CEILING_HZ, harmonicFreqs, harmonicLayers } from './harmonics';
+import { HARMONIC_CEILING_HZ, MAX_HARMONICS, harmonicFreqs, harmonicLayers } from './harmonics';
 
 describe('harmonicFreqs', () => {
   it('multiplies the base', () => {
@@ -13,6 +13,17 @@ describe('harmonicFreqs', () => {
   it('returns [] for count 0 or bad base', () => {
     expect(harmonicFreqs(220, 0)).toEqual([]);
     expect(harmonicFreqs(0, 4)).toEqual([]);
+  });
+  it('caps the count at MAX_HARMONICS', () => {
+    expect(MAX_HARMONICS).toBe(32);
+    expect(harmonicFreqs(1e-3, Infinity).length).toBeLessThanOrEqual(MAX_HARMONICS);
+    expect(harmonicFreqs(1, 1000)).toHaveLength(MAX_HARMONICS);
+  });
+  it('returns [] for NaN, negative and non-finite base', () => {
+    for (const b of [NaN, -1, -Infinity, Infinity]) expect(harmonicFreqs(b, 4)).toEqual([]);
+  });
+  it('returns [] for NaN and negative count', () => {
+    for (const c of [NaN, -1, -Infinity]) expect(harmonicFreqs(220, c)).toEqual([]);
   });
 });
 
