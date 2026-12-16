@@ -3,7 +3,7 @@ id: T-1429
 title: Contract test: no mini-game accepts picks while its attempt panel is open
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

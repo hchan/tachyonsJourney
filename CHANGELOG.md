@@ -1123,3 +1123,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The release TODO(owner) check now reports a usage error for a file path and ignores dangling symlinks instead of crashing. (T-1431)
 - Starting a story beat while the pause menu or a confirm dialog is open no longer steals keyboard focus from it. (T-1432)
 - Colour Pick's retry-panel tests now also cover scene restart and picks after Skip. (T-1427)
+- A new contract test checks that every mini-game ignores its own buttons while the Try again panel is open. (T-1429)
