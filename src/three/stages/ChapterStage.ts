@@ -7,7 +7,7 @@
  */
 import type * as THREE from 'three';
 import type { ChapterArt } from '../../story/types';
-import { ThreeStage, type ThreeModule } from '../ThreeStage';
+import { MAX_STEP_MS, ThreeStage, type ThreeModule } from '../ThreeStage';
 import { ArtSlot, type ArtSlotOptions } from '../assets/ArtSlot';
 import { buildPropLook } from '../assets/propLooks';
 import { CastOrb } from '../cast/CastOrb';
@@ -23,9 +23,6 @@ export interface ChapterStageOptions {
   readonly resolveUrl?: ArtSlotOptions['resolveUrl'];
   readonly source?: ArtSlotOptions['source'];
 }
-
-/** Longest time one update may advance a stage clock (a pause or hidden tab must not jump). */
-const MAX_STEP_MS = 100;
 
 export class ChapterStage extends ThreeStage {
   readonly camera: THREE.PerspectiveCamera;
@@ -140,10 +137,11 @@ export class ChapterStage extends ThreeStage {
     if (this.isDisposed || !Number.isFinite(timeMs)) return;
     const dt = this.lastMs === null ? 0 : Math.max(0, timeMs - this.lastMs);
     this.lastMs = timeMs;
-    this.clockMs += Math.min(dt, MAX_STEP_MS);
+    const step = Math.min(dt, MAX_STEP_MS);
+    this.clockMs += step;
     const factor = this.reducedMotion ? REDUCED_MOTION_FACTOR : 1;
-    this.angle =
-      (this.angle + (Math.min(dt, MAX_STEP_MS) / 60_000) * this.turnsPerMinute * factor * Math.PI * 2) % (Math.PI * 2);
+    const turns = (step / 60_000) * this.turnsPerMinute * factor;
+    this.angle = (this.angle + turns * Math.PI * 2) % (Math.PI * 2);
     for (const obj of this.spinning) obj.rotation.y = this.angle;
     const fade = this.backdrop?.userData.update as
       ((elapsedSeconds: number, reducedMotion: boolean) => void) | undefined;

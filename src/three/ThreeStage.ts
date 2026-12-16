@@ -13,6 +13,9 @@ import type * as THREE from 'three';
 /** The three.js module namespace, as loaded by ThreeHost. */
 export type ThreeModule = typeof THREE;
 
+/** Longest time one update may advance a stage clock (a pause or hidden tab must not jump). */
+export const MAX_STEP_MS = 100;
+
 /** Anything that frees GPU memory with `dispose()`. */
 export interface Disposable {
   dispose(): void;

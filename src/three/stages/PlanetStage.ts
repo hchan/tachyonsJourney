@@ -3,7 +3,7 @@
  * No asset files: the surface is a small seeded DataTexture made in code.
  */
 import type * as THREE from 'three';
-import { ThreeStage, type ThreeModule } from '../ThreeStage';
+import { MAX_STEP_MS, ThreeStage, type ThreeModule } from '../ThreeStage';
 
 export interface PlanetOptions {
   readonly radius?: number;
@@ -86,9 +86,6 @@ export function planetPixels(seed: number, width: number, height: number): Uint8
   }
   return data;
 }
-
-/** Longest time one update may advance the spin (a pause or hidden tab must not jump). */
-const MAX_STEP_MS = 100;
 
 export class PlanetStage extends ThreeStage {
   readonly camera: THREE.PerspectiveCamera;
