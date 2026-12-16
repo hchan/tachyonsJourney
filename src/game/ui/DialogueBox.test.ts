@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DialogueBox } from './DialogueBox';
 import { HIT_CSS } from '../../core/uiScale';
 
@@ -55,8 +55,8 @@ class FakeDoc {
   get activeElement(): FakeEl | null {
     return FakeEl.active;
   }
-  querySelector(): object | null {
-    return this.modal ? {} : null;
+  querySelector(selector: string): object | null {
+    return this.modal && selector === '[aria-modal="true"]' ? {} : null;
   }
   addEventListener(t: string, f: (e: unknown) => void): void {
     (this.listeners[t] ??= []).push(f);
@@ -68,13 +68,22 @@ class FakeDoc {
   }
   key(key: string, repeat = false): boolean {
     let prevented = false;
-    for (const f of [...(this.listeners.keydown ?? [])]) f({ key, repeat, preventDefault: () => (prevented = true) });
+    const ev = { key, repeat, preventDefault: () => (prevented = true) };
+    // Bubble like a real keydown: the focused element and its ancestors first, then the document.
+    for (let n: FakeEl | null = FakeEl.active; n; n = n.parent) {
+      for (const f of [...(n.listeners.keydown ?? [])]) f(ev);
+    }
+    for (const f of [...(this.listeners.keydown ?? [])]) f(ev);
     return prevented;
   }
 }
 const makeDoc = (): FakeDoc => new FakeDoc();
 
 describe('DialogueBox', () => {
+  beforeEach(() => {
+    FakeEl.active = null;
+  });
+
   it('show with lines moves keyboard focus to the dialogue element; an empty run does not', () => {
     const doc = makeDoc();
     const parent = new FakeEl(doc);
@@ -345,6 +354,24 @@ describe('DialogueBox', () => {
       FakeEl.active = new FakeEl(doc);
       doc.key('Enter');
       expect(text(el)).toBe('One.');
+      box.destroy();
+    });
+
+    it('Enter after the last line is not captured', () => {
+      const { doc, box } = setup({ reducedMotion: true });
+      box.show([{ id: 'a', speaker: 'narrator', text: 'Only.' }] as never);
+      expect(doc.key('Enter')).toBe(true);
+      expect(doc.key('Enter')).toBe(false);
+      expect(doc.key(' ')).toBe(false);
+      box.destroy();
+    });
+
+    it('a key bubbling through the element and the document advances once, not twice', () => {
+      const { doc, box, el } = setup({ reducedMotion: true });
+      box.show(two);
+      expect(FakeEl.active).toBe(el);
+      doc.key('Enter');
+      expect(text(el)).toBe('Two.');
       box.destroy();
     });
 

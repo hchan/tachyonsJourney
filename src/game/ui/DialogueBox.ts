@@ -21,7 +21,10 @@ export function visibleChars(total: number, elapsedMs: number, cps: number, redu
 
 let hintCounter = 0;
 
-/** Any dialog other than the story (pause, settings, fact book, confirm) marks itself aria-modal. */
+/**
+ * Any dialog other than the story (pause, settings, fact book, confirm) marks itself aria-modal.
+ * The chapter-opening card is also aria-modal but is destroyed before play() runs, so it needs no exclusion here.
+ */
 const OTHER_MODAL = '[aria-modal="true"]';
 
 /** Visually hidden but still read by screen readers. */
@@ -226,6 +229,8 @@ export class DialogueBox {
   };
 
   private readonly onKey = (e: KeyboardEvent): void => {
+    // After the last line there is nothing to advance, so leave the key alone.
+    if (!this.line) return;
     // Act only while focus is on the page body or the box, and never over another dialog.
     const active = this.doc.activeElement;
     const onBody = !active || active === this.doc.body;
