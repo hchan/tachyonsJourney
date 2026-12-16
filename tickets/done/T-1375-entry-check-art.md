@@ -3,7 +3,7 @@ id: T-1375
 title: Symlink-safe entry check in art-import and art-provenance
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

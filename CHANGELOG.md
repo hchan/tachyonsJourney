@@ -1066,3 +1066,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a test that risk.ts exits 2 and prints the git error for an unknown ref. (T-1372)
 - The OPTIMISTIC-CI script table now shows ci:prune [--apply] [--main <branch>] and its exit codes 0, 1 and 2. (T-1373)
 - The GLB budget check and asset manifest tool now run (instead of silently doing nothing) when launched through a symlink. (T-1374)
+- art-import and art-provenance now run when launched through a symlink. (T-1375)
