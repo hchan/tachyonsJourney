@@ -3,7 +3,7 @@ id: T-1453
 title: Unit tests for the context-loss QA suite
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

@@ -1144,3 +1144,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The dialogue box no longer starts a stray timer if shown after it was closed, and a bad typing speed can no longer stall a line. (T-1448)
 - docs/TESTING.md now names every mini-game contract test and QA suite test, and a doc test keeps it that way. (T-1451)
 - The performance doc now explains how the perf suite seeds saves to reach each set piece, and a test keeps it in step with the suite. (T-1452)
+- The testing guide now lists the context-loss QA suite test. (T-1453)
