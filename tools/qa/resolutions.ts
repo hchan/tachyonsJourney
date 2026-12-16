@@ -41,7 +41,7 @@ export interface Measure {
   /** The window size in CSS px. When given, nothing visible may leave it. */
   viewport?: { width: number; height: number };
   /** Visible overlay elements (sections, dialogue box, dialogs) with their boxes. */
-  overlays: { label: string; box: Box }[];
+  overlays: { label: string; box: Box; modal?: boolean }[];
   /** Visible buttons with their boxes. */
   buttons: { label: string; box: Box }[];
 }
@@ -107,6 +107,7 @@ function checkOverlays(m: Measure): string[] {
   const soft: string[] = [];
   const c = m.phaser.css;
   for (const o of m.overlays) {
+    if (o.modal) continue; // fixed, viewport-centred dialogs: checkViewport covers them
     const b = o.box;
     const inside =
       b.left >= c.left - 1 &&

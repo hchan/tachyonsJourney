@@ -28,7 +28,7 @@ const MEASURE = `(() => {
     three: threeShown ? box(three) : null,
     threeBuffer: threeShown ? { width: three.width, height: three.height } : null,
     viewport: { width: window.innerWidth, height: window.innerHeight },
-    overlays: ov.map((e) => ({ label: e.getAttribute('aria-label') || e.className || e.tagName, box: box(e) })),
+    overlays: ov.map((e) => ({ label: e.getAttribute('aria-label') || e.className || e.tagName, box: box(e), modal: e.matches('[role=dialog],[role=alertdialog]') })),
     buttons: [...document.querySelectorAll('button,input,a[href]')].filter((e) => __qa.vis(e)).map((e) => ({ label: label(e), box: box(e) })),
   };
 })()`;
