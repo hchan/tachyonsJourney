@@ -3,7 +3,7 @@ id: T-1441
 title: Real-miss probes for the five games still on FORCED_ONLY
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: M
 model: sonnet

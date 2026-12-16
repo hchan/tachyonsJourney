@@ -31,16 +31,10 @@ const EXEMPT: Readonly<Record<string, string>> = {};
  * Game id -> why its panel could only be forced open by calling missed(): no button press or key
  * press reached a real miss. Must stay exact, so a new forced-only game is a conscious choice.
  */
-const SCRIPTED = 'real miss needs a scripted play the generic button and key prober does not run';
 const FORCED_ONLY: Readonly<Record<string, string>> = {
   'ch12.game': 'StringGame never calls missed(), so it has no real miss panel to open',
   'ch01.game': 'Dodge has no buttons and its real miss needs pointer play (see panelOpenPointer)',
   'ch11.game': 'Dodge has no buttons and its real miss needs pointer play (see panelOpenPointer)',
-  'ch01.spin': SCRIPTED,
-  'ch03.game': SCRIPTED,
-  'ch07.game': SCRIPTED,
-  'ch08.fossils': SCRIPTED,
-  'ch08.game': SCRIPTED,
 };
 
 /** How each probed game's panel was opened: 'button', 'key', 'scripted' or 'forced'. */
@@ -71,16 +65,49 @@ const SCRIPTED_MISS: Readonly<Record<string, (h: Harness) => void>> = {
     for (const fn of gameButtons()[1]?.listeners.pointerdown ?? []) fn();
     for (let i = 0; i < 400; i++) h.update(100);
   },
-  // Fire at the weakest strength until the shots run out.
+  // Fire at the weakest strength (it never reaches the band) until the shots run out.
   'ch07.game': (h) => {
     h.blur();
     for (let i = 0; i < 10; i++) h.press('ArrowLeft');
     for (let i = 0; i < 12; i++) {
       h.press('Enter');
       for (let j = 0; j < 100; j++) h.update(100);
+      // Enter would press the panel's focused Try again button, so stop once the panel is up.
+      if (h.panelButton('Try again')?.hidden === false) return;
     }
   },
+  // Answer with each arrow in turn after the demo; only one is the linked spin, so a miss comes fast.
+  'ch01.spin': (h) => {
+    for (let i = 0; i < 40; i++) {
+      h.fireAllTimers();
+      h.blur();
+      h.press(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'][i % 4] as string);
+    }
+  },
+  // Walk off the first ledge: every second fall is a miss.
+  'ch03.game': walkOff,
+  'ch08.game': walkOff,
+  // Fill the layers in deck order (wrong: four fossils misplaced). The first miss is free and keeps
+  // the stack, so lift the first fossil and put it back to be judged again.
+  'ch08.fossils': (h) => {
+    const layers = gameButtons().filter((b) => b.attrs['data-fossil-layer'] !== undefined);
+    const cards = gameButtons().filter((b) => b.attrs['aria-label']?.startsWith('Fossil:'));
+    const layer = (i: number) => layers.find((l) => l.attrs['data-fossil-layer'] === String(i));
+    cards.forEach((card, i) => {
+      h.click(card);
+      h.click(layer(i));
+    });
+    h.click(layer(0));
+    h.click(cards[0]);
+    h.click(layer(0));
+  },
 };
+
+/** Holds the left button down and lets time pass, so the player drops off and respawns. */
+function walkOff(h: Harness): void {
+  for (const fn of gameButtons()[0]?.listeners.pointerdown ?? []) fn();
+  for (let i = 0; i < 600; i++) h.update(100);
+}
 
 function initFor(id: string): MiniGameInit {
   const spec: MiniGameSpec = {
