@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { describe, it } from 'node:test';
+import { after, describe, it } from 'node:test';
 import { isRisky } from './risk.ts';
 
 describe('isRisky shared single-writer files', () => {
@@ -47,5 +50,28 @@ describe('risk.ts command line', () => {
     const r = run([]);
     assert.equal(r.status, 2);
     assert.match(r.stderr, /usage/);
+  });
+  describe('in a temp git repo', () => {
+    const base = join(homedir(), '.scratch');
+    mkdirSync(base, { recursive: true });
+    const repo = mkdtempSync(join(base, 'risk-bad-ref-'));
+    after(() => rmSync(repo, { recursive: true, force: true }));
+    it('an unknown ref exits 2 and prints the git error', () => {
+      const git = (...a: string[]) =>
+        spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], {
+          cwd: repo,
+          encoding: 'utf8',
+        });
+      assert.equal(git('init', '-q').status, 0);
+      assert.equal(git('commit', '-q', '--allow-empty', '-m', 'init').status, 0);
+      const r = spawnSync(process.execPath, [script, 'nosuch', 'HEAD'], {
+        cwd: repo,
+        encoding: 'utf8',
+      });
+      assert.equal(r.status, 2);
+      assert.match(r.stderr, /nosuch/);
+      assert.match(r.stderr, /fatal|unknown revision|bad revision/);
+      assert.equal(r.stdout, '');
+    });
   });
 });
