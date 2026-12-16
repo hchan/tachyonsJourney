@@ -75,6 +75,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   g.document = saved.document;
   g.window = saved.window;
 });
@@ -147,6 +148,7 @@ function expectedLive(line: { speaker: string; text: string; spoken?: string }):
 /** Walks one story step with Enter only; returns what the live region said, in order. */
 async function heardInStory(chapter: Chapter, step: StepRef, stepIndex: number): Promise<string[]> {
   let done = 0;
+  vi.useFakeTimers();
   const { StoryScene } = await import('./scenes/StoryScene');
   const scene = new (StoryScene as unknown as new () => Scene)();
   wire(scene);
@@ -162,6 +164,7 @@ async function heardInStory(chapter: Chapter, step: StepRef, stepIndex: number):
   const heard: string[] = [];
   for (let i = 0; i < 100 && done === 0; i++) {
     expect(liveRegions().length, 'at most one live region on screen').toBeLessThanOrEqual(1);
+    vi.advanceTimersByTime(0); // the live region is filled one tick after the line starts
     const text = liveRegions()[0]?.textContent ?? '';
     if (text !== '' && heard[heard.length - 1] !== text) heard.push(text);
     pressEnter();

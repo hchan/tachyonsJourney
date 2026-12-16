@@ -3,7 +3,7 @@ id: T-1398
 title: Screen readers hear the first dialogue line and can re-read it
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

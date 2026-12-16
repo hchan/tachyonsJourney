@@ -128,7 +128,10 @@ describe('DialogueBox', () => {
       const doc = makeDoc();
       const parent = new FakeEl(doc);
       const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
+      vi.useFakeTimers();
       box.show([{ speaker, text }] as never);
+      vi.advanceTimersByTime(0);
+      vi.useRealTimers();
       const live = parent.kids.find((k) => k.className === 'dialogue-box__live') as FakeEl;
       const label = (box.element as unknown as FakeEl).kids[0] as FakeEl;
       return [label, live] as [FakeEl, FakeEl];
@@ -152,19 +155,43 @@ describe('DialogueBox', () => {
 
   it('keeps the live region outside the role=button element and gives it the full line', () => {
     const { parent, box, el } = setup({ reducedMotion: false });
+    vi.useFakeTimers();
     box.show([{ speaker: 'narrator', text: 'A long line of text.' }] as never);
     const live = parent.kids.find((k) => k.className === 'dialogue-box__live') as FakeEl;
     expect(live).toBeDefined();
     expect(within(el, live)).toBe(false);
     expect(live.parent).toBe(parent);
+    // Filled one tick after it is added, so screen readers announce the first line.
+    expect(live.textContent).toBe('');
+    vi.advanceTimersByTime(0);
     expect(live.textContent).toBe('A long line of text.');
     box.destroy();
+    vi.useRealTimers();
+  });
+
+  it('aria-describedby ids resolve to text holding the current line, then the hint', () => {
+    vi.useFakeTimers();
+    const { parent, box, el } = setup({ reducedMotion: true });
+    box.show([
+      { id: 'a', speaker: 'girl-tachyon', text: 'First line.' },
+      { id: 'b', speaker: 'narrator', text: 'Second line.' },
+    ] as never);
+    const described = (): string =>
+      (el.attrs['aria-describedby'] ?? '')
+        .split(' ')
+        .map((id) => (parent.kids.find((k) => k.attrs.id === id) as FakeEl | undefined)?.textContent ?? 'MISSING')
+        .join(' | ');
+    expect(described()).toBe('Girl Tachyon: First line. | Press Enter or Space, or tap, to continue.');
+    (box as unknown as { onAdvance: () => void }).onAdvance();
+    expect(described()).toBe('Second line. | Press Enter or Space, or tap, to continue.');
+    box.destroy();
+    vi.useRealTimers();
   });
 
   it('uses a short label and describes the instruction through a hidden element', () => {
     const { parent, box, el } = setup({ reducedMotion: true });
     expect(el.attrs['aria-label']).toBe('Dialogue');
-    const id = el.attrs['aria-describedby'];
+    const id = (el.attrs['aria-describedby'] ?? '').split(' ').pop();
     expect(id).toBeTruthy();
     const hint = parent.kids.find((k) => k.attrs.id === id) as FakeEl;
     expect(hint.textContent).toBe('Press Enter or Space, or tap, to continue.');
@@ -194,6 +221,7 @@ describe('DialogueBox', () => {
   });
 
   it('reads `spoken` in the live region and leaves the visible text alone', () => {
+    vi.useFakeTimers();
     const doc = makeDoc();
     const parent = new FakeEl(doc);
     const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
@@ -201,6 +229,7 @@ describe('DialogueBox', () => {
       { id: 'a', speaker: 'narrator', text: 'E = mc²', spoken: 'E equals m c squared' },
       { id: 'b', speaker: 'narrator', text: 'Plain.' },
     ]);
+    vi.advanceTimersByTime(0);
     const live = parent.kids.find((k) => k.className === 'dialogue-box__live') as FakeEl;
     const visual = (box.element as unknown as FakeEl).kids[1] as FakeEl;
     expect(live.textContent).toBe('E equals m c squared');
@@ -209,6 +238,8 @@ describe('DialogueBox', () => {
     const parent2 = new FakeEl(doc);
     const box2 = new DialogueBox(parent2 as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
     box2.show([{ id: 'b', speaker: 'narrator', text: 'Plain.' }]);
+    vi.advanceTimersByTime(0);
+    vi.useRealTimers();
     const live2 = parent2.kids.find((k) => k.className === 'dialogue-box__live') as FakeEl;
     expect(live2.textContent).toBe('Plain.');
   });
@@ -249,7 +280,7 @@ describe('DialogueBox', () => {
       vi.useFakeTimers();
       const { box, el } = setup({ reducedMotion: false });
       box.show(lines);
-      expect(vi.getTimerCount()).toBe(1);
+      expect(vi.getTimerCount()).toBe(2); // typing + live-region fill
       expect(count(el)).toBe(2);
       box.destroy();
       expect(vi.getTimerCount()).toBe(0);
@@ -263,7 +294,7 @@ describe('DialogueBox', () => {
       const onDone = vi.fn();
       const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, autoAdvanceMs: 1000, onDone });
       box.show(lines);
-      expect(vi.getTimerCount()).toBe(1);
+      expect(vi.getTimerCount()).toBe(2); // auto-advance + live-region fill
       box.destroy();
       expect(vi.getTimerCount()).toBe(0);
       expect(count(box.element as unknown as FakeEl)).toBe(0);
