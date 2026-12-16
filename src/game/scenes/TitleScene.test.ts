@@ -171,7 +171,19 @@ describe('buildTitleDom short viewport', () => {
     });
     const list = (a.root as unknown as FakeEl).children.find((c) => c.tag === 'div');
     expect(list?.style['flexWrap']).toBe('wrap');
-    expect(list?.style['maxHeight']).toContain('100dvh');
+    const cap = list?.style['maxHeight'] ?? '';
+    expect(cap).toContain('var(--ui-scale');
+    // The viewport term is 1000px at 700px tall and grows 1000px per px, so tall screens never cap.
+    const m = /100dvh \* (\d+) - (\d+)px/.exec(cap);
+    const term = (h: number): number => h * Number(m?.[1]) - Number(m?.[2]);
+    expect(term(700)).toBeGreaterThanOrEqual(1000);
+    expect(term(720)).toBeGreaterThan(1000);
+    expect(term(390)).toBeLessThan(0);
+    expect((a.root as unknown as FakeEl).style['justifyContent']).toBe('safe center');
+    for (const b of list?.children ?? []) {
+      expect(b.style['maxWidth']).toBe('100%');
+      expect(b.style['whiteSpace']).toBe('normal');
+    }
     expect((a.root as unknown as FakeEl).style['overflowY']).toBe('auto');
   });
 });

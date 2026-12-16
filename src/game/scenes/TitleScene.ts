@@ -133,7 +133,8 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    justifyContent: 'center',
+    // `safe` keeps the heading reachable when the content overflows and scrolls.
+    justifyContent: 'safe center',
     gap: '1.5rem',
     textAlign: 'center',
     boxSizing: 'border-box',
@@ -167,9 +168,11 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
     alignItems: 'center',
     alignContent: 'center',
     justifyContent: 'center',
-    // One column while it fits (desktop); on a short viewport it wraps into more columns.
+    // Wraps into columns only below 700px tall: at 700px and up the cap is 1000px or more, far
+    // above the 8-button stack at any text size, so desktop keeps one column. Below 700px the
+    // (negative) first term loses to the 11rem floor, so about 3 buttons per column.
     flexWrap: 'wrap',
-    maxHeight: 'max(9rem, calc(100dvh - 14rem))',
+    maxHeight: 'max(calc(11rem * var(--ui-scale,1)), calc(100dvh * 1000 - 699000px))',
     maxWidth: '100%',
     gap: '0.8rem',
   });
@@ -200,6 +203,8 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
         b.style.fontSize = uiFont(1.5);
         b.style.minHeight = HIT_CSS;
         b.style.minWidth = HIT_CSS;
+        b.style.maxWidth = '100%';
+        b.style.whiteSpace = 'normal';
         b.style.padding = '0.6rem 1.6rem';
         b.addEventListener('click', fn);
         cleanups.push(() => b.removeEventListener('click', fn));
