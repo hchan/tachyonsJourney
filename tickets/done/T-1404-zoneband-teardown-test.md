@@ -3,7 +3,7 @@ id: T-1404
 title: ZoneBand test: its own handlers are removed on shutdown
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
