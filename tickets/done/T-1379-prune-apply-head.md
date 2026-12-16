@@ -3,7 +3,7 @@ id: T-1379
 title: prune --apply: refuse unless HEAD is the main branch
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: M
 model: sonnet

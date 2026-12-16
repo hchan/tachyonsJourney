@@ -17,9 +17,9 @@ export interface Plan {
   keepUnmerged: Array<Worktree & { ageDays: number }>;
 }
 
-function git(cwd: string, ...args: string[]): { status: number; out: string } {
+function git(cwd: string, ...args: string[]): { status: number; out: string; err: string } {
   const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
-  return { status: r.status ?? 1, out: (r.stdout ?? '').trim() };
+  return { status: r.status ?? 1, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() };
 }
 
 export function listWorktrees(cwd: string): Worktree[] {
@@ -44,7 +44,7 @@ export function plan(cwd: string, main = 'master', now = Date.now()): Plan {
   // A branch with no commits of its own (tip reachable from main) is never counted.
   const merged = new Set<string>();
   const rl = git(cwd, 'rev-list', '--first-parent', '--merges', '--parents', main);
-  if (rl.status !== 0) throw new Error(`git rev-list failed for branch "${main}"`);
+  if (rl.status !== 0) throw new Error(`git rev-list failed: ${rl.err}`);
   for (const line of rl.out.split('\n')) {
     const [, , ...others] = line.split(' ');
     for (const sha of others) if (sha !== '') merged.add(sha);
@@ -99,6 +99,14 @@ function main(): number {
     mainBranch = v;
   }
   const cwd = process.cwd();
+  if (doApply) {
+    // `git branch -d` checks merged-ness against HEAD, so HEAD must be the main branch.
+    const head = git(cwd, 'symbolic-ref', '--short', '-q', 'HEAD');
+    if (head.status !== 0 || head.out !== mainBranch) {
+      console.error(`--apply needs HEAD to be "${mainBranch}" (HEAD is ${head.out === '' ? 'detached' : `"${head.out}"`}); nothing removed`);
+      return 2;
+    }
+  }
   let p: Plan;
   try {
     p = plan(cwd, mainBranch);

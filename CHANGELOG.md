@@ -1070,3 +1070,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The risk script's bad-ref test no longer inherits git environment variables or signing config from the caller. (T-1376)
 - The project now requires Node 22.18 or newer, which import.meta.main needs. (T-1377)
 - The QA runner now exits 2 with a clear message for an empty value, a repeated value flag, or a --flag=value form. (T-1378)
+- ci:prune --apply now exits 2 before removing anything unless HEAD is the main branch, and rev-list errors show git's own message. (T-1379)

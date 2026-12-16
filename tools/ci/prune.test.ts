@@ -101,14 +101,25 @@ describe('prune', () => {
   });
 
   it('a bad --main exits 2 and removes nothing', () => {
+    const repo3 = join(root, 'repo3');
+    mkdirSync(repo3);
+    git(repo3, 'init', '-b', 'master');
+    commit(repo3, 'a.txt');
+    git(repo3, 'worktree', 'add', join(root, 'ok'), '-b', 'ok');
+    commit(join(root, 'ok'), 'o.txt');
+    git(repo3, 'merge', '--no-ff', '-m', 'merge ok', 'ok');
     for (const args of [['--main', 'nope'], ['--main'], ['--main', '--apply'], ['--apply', '--main', 'nope']]) {
-      const r = spawnSync(process.execPath, [PRUNE, ...args], { cwd: repo, encoding: 'utf8', env: cleanEnv() });
+      const r = spawnSync(process.execPath, [PRUNE, ...args], { cwd: repo3, encoding: 'utf8', env: cleanEnv() });
       assert.equal(r.status, 2, `${args.join(' ')}: ${r.stdout}${r.stderr}`);
-      assert.ok(existsSync(join(root, 'dirty')));
+      assert.ok(existsSync(join(root, 'ok')));
+      assert.match(git(repo3, 'branch', '--list', 'ok'), /ok/);
     }
+    const bad = spawnSync(process.execPath, [PRUNE, '--main', 'nope'], { cwd: repo3, encoding: 'utf8', env: cleanEnv() });
+    assert.match(bad.stderr, /nope/);
+    assert.match(bad.stderr, /unknown revision|ambiguous|fatal/i);
   });
 
-  it('--apply exits 1 and prints "failed:" when a removal fails', () => {
+  it('--apply exits 2 and removes nothing unless HEAD is the main branch', () => {
     const repo2 = join(root, 'repo2');
     mkdirSync(repo2);
     git(repo2, 'init', '-b', 'master');
@@ -116,14 +127,28 @@ describe('prune', () => {
     git(repo2, 'worktree', 'add', join(root, 'feat'), '-b', 'feat');
     commit(join(root, 'feat'), 'f.txt');
     git(repo2, 'merge', '--no-ff', '-m', 'merge feat', 'feat');
-    // Main checkout moves to a branch without the merge, so `git branch -d feat` refuses.
     git(repo2, 'checkout', '-b', 'other', 'HEAD^');
     const r = spawnSync(process.execPath, [PRUNE, '--apply', '--main', 'master'], {
       cwd: repo2,
       encoding: 'utf8',
       env: cleanEnv(),
     });
-    assert.equal(r.status, 1, `${r.stdout}${r.stderr}`);
-    assert.match(r.stderr, /failed: feat/);
+    assert.equal(r.status, 2, `${r.stdout}${r.stderr}`);
+    assert.match(r.stderr, /HEAD/);
+    assert.ok(existsSync(join(root, 'feat')));
+    assert.match(git(repo2, 'branch', '--list', 'feat'), /feat/);
+    // Dry run is still allowed off the main branch.
+    const d = spawnSync(process.execPath, [PRUNE, '--main', 'master'], { cwd: repo2, encoding: 'utf8', env: cleanEnv() });
+    assert.equal(d.status, 0, d.stderr);
+  });
+
+  it('apply() reports a failed removal', () => {
+    const failures = apply(repo, {
+      remove: [{ path: join(root, 'does-not-exist'), branch: 'nope' }],
+      keepDirty: [],
+      keepLocked: [],
+      keepUnmerged: [],
+    });
+    assert.deepEqual(failures, [join(root, 'does-not-exist')]);
   });
 });
