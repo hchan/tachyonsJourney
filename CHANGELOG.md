@@ -1149,3 +1149,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Tests now prove a dropped 3D stage frees its geometry, is disposed once on scene shutdown, and that a new stage renders after a drop. (T-1456)
 - SpinPair tests now cover rebuilding round 2 at the gentle level (Try it easier) and replaying it unchanged (Try again). (T-1457)
 - Star barcode tests now cover Try it easier from round 2 and both miss hints. (T-1458)
+- ColourPick tests now cover the gentle 4-button deal, Try it easier keeping the round, and Retry reseeding the same round. (T-1459)

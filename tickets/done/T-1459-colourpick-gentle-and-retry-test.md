@@ -3,7 +3,7 @@ id: T-1459
 title: ColourPick tests cover the gentle level and retry reseed
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
