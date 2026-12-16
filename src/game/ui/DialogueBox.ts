@@ -34,7 +34,7 @@ const HIDDEN_STYLE = {
 };
 
 /**
- * DOM dialogue box. The full line sits in an aria-live region at once (screen readers do not
+ * DOM dialogue box. The full line goes into an aria-live region one tick after the line starts (screen readers do not
  * hear the typewriter); the animated copy is aria-hidden. Tap, Enter or Space first completes
  * the line, then advances.
  */
@@ -43,6 +43,7 @@ export class DialogueBox {
   private readonly speakerEl: HTMLElement;
   private readonly liveEl: HTMLElement;
   private readonly hintEl: HTMLElement;
+  private readonly copyEl: HTMLElement;
   private readonly visualEl: HTMLElement;
   private readonly doc: Document;
   private readonly cps: number;
@@ -52,6 +53,7 @@ export class DialogueBox {
   private startedAt = 0;
   private timer: ReturnType<typeof setInterval> | undefined;
   private autoTimer: ReturnType<typeof setTimeout> | undefined;
+  private liveTimer: ReturnType<typeof setTimeout> | undefined;
   private destroyed = false;
   private reducedMotion: boolean;
 
@@ -69,7 +71,9 @@ export class DialogueBox {
     // Short name; the instruction lives in a hidden element so the line text is not hidden by the label.
     el.setAttribute('aria-label', 'Dialogue');
     const hintId = `dialogue-box-hint-${(hintCounter += 1)}`;
-    el.setAttribute('aria-describedby', hintId);
+    const copyId = `${hintId}-line`;
+    // The hidden copy of the current line comes first, so focusing the box reads the line, then the hint.
+    el.setAttribute('aria-describedby', `${copyId} ${hintId}`);
     el.style.fontFamily = bodyFontStack();
     // Size follows --ui-scale, which tracks the canvas box (docs/UI-SCALE.md).
     el.style.fontSize = uiFont(1.25);
@@ -102,6 +106,11 @@ export class DialogueBox {
     this.liveEl.setAttribute('aria-live', 'polite');
     Object.assign(this.liveEl.style, HIDDEN_STYLE);
 
+    this.copyEl = this.doc.createElement('div');
+    this.copyEl.className = 'dialogue-box__copy';
+    this.copyEl.setAttribute('id', copyId);
+    Object.assign(this.copyEl.style, HIDDEN_STYLE);
+
     this.hintEl = this.doc.createElement('div');
     this.hintEl.className = 'dialogue-box__hint';
     this.hintEl.setAttribute('id', hintId);
@@ -117,7 +126,7 @@ export class DialogueBox {
     // On the document, so Enter/Space work after a click on the canvas (focus on the body).
     this.doc.addEventListener('keydown', this.onKey);
     // The live region is a sibling, not a child: screen readers flatten a button's children.
-    parent.append(el, this.liveEl, this.hintEl);
+    parent.append(el, this.liveEl, this.copyEl, this.hintEl);
     this.element = el;
   }
 
@@ -152,7 +161,14 @@ export class DialogueBox {
     this.speakerEl.textContent = name ?? '';
     this.speakerEl.style.display = name === null ? 'none' : '';
     const heard = line.spoken ?? line.text;
-    this.liveEl.textContent = name === null ? heard : `${name}: ${heard}`;
+    const full = name === null ? heard : `${name}: ${heard}`;
+    this.copyEl.textContent = full;
+    // Empty first, filled one tick later: a region that already holds text when it appears is often not announced.
+    this.liveEl.textContent = '';
+    this.liveTimer = setTimeout(() => {
+      this.liveTimer = undefined;
+      if (!this.destroyed) this.liveEl.textContent = full;
+    }, 0);
     this.startedAt = performance.now();
     this.shown = 0;
     if (this.reducedMotion) {
@@ -225,6 +241,8 @@ export class DialogueBox {
   private clearTimers(): void {
     if (this.timer !== undefined) clearInterval(this.timer);
     if (this.autoTimer !== undefined) clearTimeout(this.autoTimer);
+    if (this.liveTimer !== undefined) clearTimeout(this.liveTimer);
+    this.liveTimer = undefined;
     this.timer = undefined;
     this.autoTimer = undefined;
   }
@@ -235,7 +253,10 @@ export class DialogueBox {
     this.element.removeEventListener('click', this.onAdvance);
     this.doc.removeEventListener('keydown', this.onKey);
     this.element.remove();
+    if (this.liveTimer !== undefined) clearTimeout(this.liveTimer);
+    this.liveTimer = undefined;
     this.liveEl.remove();
+    this.copyEl.remove();
     this.hintEl.remove();
   }
 }
