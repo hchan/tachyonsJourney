@@ -117,7 +117,7 @@ export async function checkManifest(publicDir: string, outFile: string): Promise
   return existsSync(outFile) && statSync(outFile).isFile() && readFileSync(outFile, 'utf8') === want;
 }
 
-if (import.meta.filename === process.argv[1]) {
+if (import.meta.main) {
   const root = join(import.meta.dirname, '..', '..');
   const args = process.argv.slice(2);
   const check = args.includes('--check');

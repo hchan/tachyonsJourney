@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -89,6 +89,14 @@ describe('validateTotals', () => {
 });
 
 describe('glb-budget CLI', () => {
+  it('still runs when launched through a symlink (T-1374)', () => {
+    const d = mkdtempSync(join(base, 'glb-budget-'));
+    made.push(d);
+    writeFileSync(join(d, 'bad.glb'), 'not a glb at all, just text');
+    const link = join(d, 'link-glb-budget.ts');
+    symlinkSync(cli, link);
+    assert.equal(spawnSync(process.execPath, [link, d]).status, 2);
+  });
   it('exits 2 on a non-GLB file', () => {
     const d = mkdtempSync(join(base, 'glb-budget-'));
     made.push(d);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -30,6 +30,14 @@ function setup(files: Record<string, Uint8Array>): { pub: string; out: string } 
 const run = (args: string[], out: string) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', env: { ...process.env, MODEL_MANIFEST_OUT: out } });
 
 describe('asset manifest', () => {
+  it('still runs when launched through a symlink (T-1374)', () => {
+    const { pub, out } = setup({ [`${CH1}/a.glb`]: makeGlb() });
+    const link = join(pub, '..', 'link-asset-manifest.ts');
+    symlinkSync(cli, link);
+    const r = spawnSync(process.execPath, [link, pub], { encoding: 'utf8', env: { ...process.env, MODEL_MANIFEST_OUT: out } });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /wrote modelManifest/);
+  });
   it('describes each model and is deterministic', async () => {
     const { pub } = setup({ [`${CH1}/a-hero.glb`]: makeGlb(), [`${CH1}+${CH2}/b.glb`]: makeGlb({ triangles: 6 }) });
     const a = await collectEntries(pub);

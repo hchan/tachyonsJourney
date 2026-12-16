@@ -111,7 +111,7 @@ function findGlbs(path: string): string[] {
     .sort();
 }
 
-if (import.meta.filename === process.argv[1]) {
+if (import.meta.main) {
   const root = join(import.meta.dirname, '..', '..');
   const target = process.argv[2] ?? join(root, 'public', 'assets', 'models');
   const base = statSync(target, { throwIfNoEntry: false })?.isDirectory() ? target : join(target, '..');
