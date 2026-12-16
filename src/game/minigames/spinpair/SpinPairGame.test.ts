@@ -225,6 +225,31 @@ describe('SpinPairGame', () => {
     expect(highlightsPerSecond('gentle')).toBeLessThanOrEqual(3);
   });
 
+  it('Try it easier from round 2 rebuilds round 2 at the gentle level, and Try again keeps it', () => {
+    start();
+    const wrongFor = (): Spin =>
+      (['up', 'down', 'left', 'right'] as Spin[]).find((d) => d !== wantAt(0))!;
+    answerRound();
+    play(h!);
+    play(h!);
+    expect(priv().state.round).toBe(2);
+    key(wrongFor());
+    play(h!);
+    key(wrongFor());
+    h!.click(button('Try it easier'));
+    expect(priv().state.round).toBe(2);
+    expect(priv().state.rule).toBe(roundRule(2));
+    expect(priv().state.sequence).toHaveLength(ROUND_LENGTHS.gentle[1]!);
+    play(h!);
+    const seq = [...priv().state.sequence];
+    key(wrongFor());
+    play(h!);
+    key(wrongFor());
+    h!.click(button('Try again'));
+    expect(priv().state.round).toBe(2);
+    expect(priv().state.sequence).toEqual(seq);
+  });
+
   it('mirror wording says "found", never "you answer her"', () => {
     expect(roundRule(2)).toBe('mirror');
     expect(ruleLine(2)).toContain('yours is found DOWN');
