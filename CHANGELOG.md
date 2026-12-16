@@ -1081,3 +1081,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - qa run now reports 'unknown flag --x' for an unrecognised --x=y instead of implying --x exists. (T-1387)
 - The remote gate's Node version check now has tests for garbage, pre-release and v20/v24 output, and the unused parseNodeMajor helper is gone. (T-1388)
 - The test script now also runs tools/gpu/*.test.ts, so the GPU CLI test is collected. (T-1389)
+- The QA runner's 'takes no value' error is now tested for --local, --remote, --debug and --reduced as well as --update. (T-1391)

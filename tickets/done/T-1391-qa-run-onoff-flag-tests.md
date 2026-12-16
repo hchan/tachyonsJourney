@@ -3,7 +3,7 @@ id: T-1391
 title: qa run: test every on-off flag with =x
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
