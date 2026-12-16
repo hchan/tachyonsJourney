@@ -276,21 +276,24 @@ describe('EndingScene', () => {
   it('still works when the found list fails to load', async () => {
     list.made.length = 0;
     list.fail = true;
-    const onBack = vi.fn();
-    const onTryAnother = vi.fn(() => false);
-    const { body, root, shutdown } = setup({ onBack, onTryAnother });
-    await flush();
-    expect(list.made).toHaveLength(0);
-    const actions = root.children[root.children.length - 1] as FakeEl;
-    const [tryBtn, back] = actions.children as [FakeEl, FakeEl];
-    tryBtn.listeners.get('click')?.();
-    back.listeners.get('click')?.();
-    expect(onTryAnother).toHaveBeenCalledOnce();
-    expect(onBack).toHaveBeenCalledOnce();
-    expect(() => shutdown()).not.toThrow();
-    expect(body.children.every((c) => c.removed)).toBe(true);
-    list.fail = false;
-    vi.unstubAllGlobals();
+    try {
+      const onBack = vi.fn();
+      const onTryAnother = vi.fn(() => false);
+      const { body, root, shutdown } = setup({ onBack, onTryAnother });
+      await flush();
+      expect(list.made).toHaveLength(0);
+      const actions = root.children[root.children.length - 1] as FakeEl;
+      const [tryBtn, back] = actions.children as [FakeEl, FakeEl];
+      tryBtn.listeners.get('click')?.();
+      back.listeners.get('click')?.();
+      expect(onTryAnother).toHaveBeenCalledOnce();
+      expect(onBack).toHaveBeenCalledOnce();
+      expect(() => shutdown()).not.toThrow();
+      expect(body.children.every((c) => c.removed)).toBe(true);
+    } finally {
+      list.fail = false;
+      vi.unstubAllGlobals();
+    }
   });
 
   it('ignores a second press after a successful exit, but not after a refusal', () => {
@@ -306,8 +309,27 @@ describe('EndingScene', () => {
       back.listeners.get('click')?.();
       expect(onTryAnother).toHaveBeenCalledTimes(ok ? 1 : 2);
       expect(onBack).toHaveBeenCalledOnce();
+      const status = root.children.find((c) => c.attrs['role'] === 'status');
+      expect(status?.textContent).toBe(ok ? '' : 'There is no other ending to try yet.');
       vi.unstubAllGlobals();
     }
+  });
+
+  it('keeps Back working when onBack throws once', () => {
+    const onBack = vi
+      .fn()
+      .mockImplementationOnce(() => {
+        throw new Error('nope');
+      })
+      .mockImplementation(() => undefined);
+    const { root } = setup({ onBack });
+    const actions = root.children[root.children.length - 1] as FakeEl;
+    const back = actions.children[1] as FakeEl;
+    expect(() => back.listeners.get('click')?.()).toThrow('nope');
+    back.listeners.get('click')?.();
+    back.listeners.get('click')?.();
+    expect(onBack).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
   });
 
   it('mounts no cards when shut down during the import', async () => {

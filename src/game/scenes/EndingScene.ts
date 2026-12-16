@@ -203,13 +203,14 @@ export class EndingScene extends Phaser.Scene {
     let tryDone = false;
     this.onBack = () => {
       if (backDone) return;
-      backDone = true;
       if (data.onBack) data.onBack();
       else {
         const d = director();
         if (d?.exitToTitle) d.exitToTitle();
         else this.scene.start(SceneKey.Title);
       }
+      // Only after the call returns: if it throws, Back still works on the next press.
+      backDone = true;
     };
     this.onTry = () => {
       if (tryDone) return;
@@ -255,12 +256,7 @@ export class EndingScene extends Phaser.Scene {
     try {
       const [host, kit] = await Promise.all([getThreeHost(this.game), loadEndingBackdropKit()]);
       if (run !== this.runId) return;
-      stage = new EndingBackdropStage(
-        host.three,
-        kit,
-        endingId,
-        readReducedMotion(this.registry),
-      );
+      stage = new EndingBackdropStage(host.three, kit, endingId, readReducedMotion(this.registry));
       host.mountForScene(this.events, stage);
       this.stage = stage;
       this.host = host;
