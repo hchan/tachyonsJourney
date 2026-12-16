@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTER_IDS } from '../../story/types';
+import { HARMONIC_CEILING_HZ } from './harmonics';
 import { MASTER_CAP } from './mix';
 import { CHAPTER_PADS } from './pads';
 
@@ -22,5 +23,18 @@ describe('CHAPTER_PADS', () => {
   it('has unique pad ids', () => {
     const ids = CHAPTER_IDS.map((id) => CHAPTER_PADS[id].id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('keeps every pad frequency finite, ascending, above 20 Hz and under the ceiling', () => {
+    for (const id of CHAPTER_IDS) {
+      const { freqs } = CHAPTER_PADS[id];
+      expect(freqs.length).toBeGreaterThan(0);
+      freqs.forEach((f, i) => {
+        expect(Number.isFinite(f)).toBe(true);
+        expect(f).toBeGreaterThan(20);
+        expect(f).toBeLessThanOrEqual(HARMONIC_CEILING_HZ);
+        if (i > 0) expect(f).toBeGreaterThan(freqs[i - 1]!);
+      });
+    }
   });
 });
