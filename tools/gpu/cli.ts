@@ -2,7 +2,6 @@
 // 97 not set up, 98 unsafe config, 99 bad config, 124 timeout. Output is redacted.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { loadGpuConfig, type Env, type GpuConfig } from './config.ts';
 import { GpuError } from './errors.ts';
 import { parseSpec } from './job.ts';
@@ -77,7 +76,7 @@ async function jobVerb(
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   runCli(process.argv.slice(2), { env: process.env, out: (l) => console.log(l) }).then(
     (code) => process.exit(code),
     () => process.exit(99),

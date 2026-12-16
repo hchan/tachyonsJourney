@@ -5,7 +5,6 @@
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { loadavg } from 'node:os';
-import { pathToFileURL } from 'node:url';
 import { loadGpuConfig, type Env, type GpuConfig } from '../gpu/config.ts';
 import { GpuError } from '../gpu/errors.ts';
 import { redact, safeMessage } from '../gpu/redact.ts';
@@ -131,7 +130,7 @@ export async function runGateRemote(
   return r.code;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   runGateRemote(process.argv.slice(2), { env: process.env, out: (l) => console.log(l) }).then(
     (code) => process.exit(code),
     () => process.exit(99),
