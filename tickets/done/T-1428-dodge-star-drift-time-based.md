@@ -3,7 +3,7 @@ id: T-1428
 title: Dodge background star drift uses time, not per-frame steps
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

@@ -151,7 +151,7 @@ export class DodgeGame extends MiniGameScene {
     const hit = this.hazards.some((h) => circlesOverlap(this.player, PLAYER_RADIUS, h, h.r));
     const near = this.cfg.variant === 'star' ? true : inRange(this.player, leader);
     this.state = stepDodge(this.state, dt, { hit, inRange: near }, this.cfg);
-    this.draw(leader, near);
+    this.draw(leader, near, dt);
 
     if (this.state.status === 'won') {
       this.ended = true;
@@ -169,15 +169,16 @@ export class DodgeGame extends MiniGameScene {
     }
   }
 
-  private draw(leader: Vec, near: boolean): void {
+  private draw(leader: Vec, near: boolean, dt: number): void {
     const g = this.gfx;
     if (!g) return;
     g.clear();
-    const drift = this.reduced ? 0.15 : 0.5;
+    // Pixels per millisecond: 0.5 and 0.15 per frame at 60 Hz, times 60 per second.
+    const drift = this.reduced ? 0.009 : 0.03;
     g.fillStyle(0xffffff, 0.7);
     for (const s of this.stars) {
-      s.x -= s.s * drift;
-      if (s.x < 0) s.x = DODGE_PLAY_W;
+      s.x -= s.s * drift * dt;
+      if (s.x < 0) s.x += DODGE_PLAY_W;
       g.fillRect(s.x, s.y, s.s, s.s);
     }
     const star = this.cfg.variant === 'star';
