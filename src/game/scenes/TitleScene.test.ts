@@ -162,6 +162,20 @@ describe('buildTitleDom', () => {
   });
 });
 
+describe('buildTitleDom short viewport', () => {
+  it('wraps the button list and lets the section scroll (T-1418)', () => {
+    const a = buildTitleDom(fakeDoc, {
+      showContinue: true,
+      onNewGame: vi.fn(),
+      onContinue: vi.fn(),
+    });
+    const list = (a.root as unknown as FakeEl).children.find((c) => c.tag === 'div');
+    expect(list?.style['flexWrap']).toBe('wrap');
+    expect(list?.style['maxHeight']).toContain('100dvh');
+    expect((a.root as unknown as FakeEl).style['overflowY']).toBe('auto');
+  });
+});
+
 describe('TitleScene', () => {
   it('starts a new game via the Director, survives a missing one, and tears down', () => {
     const parent = new FakeEl('div');

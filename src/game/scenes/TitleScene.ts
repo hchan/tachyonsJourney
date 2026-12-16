@@ -136,6 +136,9 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
     justifyContent: 'center',
     gap: '1.5rem',
     textAlign: 'center',
+    boxSizing: 'border-box',
+    // Short viewports (a phone on its side) scroll rather than lose buttons.
+    overflowY: 'auto',
   });
 
   const heading = doc.createElement('h1');
@@ -162,6 +165,12 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
+    alignContent: 'center',
+    justifyContent: 'center',
+    // One column while it fits (desktop); on a short viewport it wraps into more columns.
+    flexWrap: 'wrap',
+    maxHeight: 'max(9rem, calc(100dvh - 14rem))',
+    maxWidth: '100%',
     gap: '0.8rem',
   });
   root.appendChild(list);
