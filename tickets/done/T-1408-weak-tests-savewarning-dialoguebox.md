@@ -3,7 +3,7 @@ id: T-1408
 title: Two tests that cannot fail today (SaveWarning detached focus, DialogueBox double advance)
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

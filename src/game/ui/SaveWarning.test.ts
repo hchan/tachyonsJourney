@@ -131,7 +131,7 @@ describe('save warning a11y', () => {
     expect(earlier.focused).toBe(0);
   });
 
-  it('does not refocus an element that has left the page', () => {
+  it('regression guard: does not refocus an element that has left the page', () => {
     const host = new El('host');
     const earlier = new El('input');
     earlier.focus();
@@ -140,6 +140,19 @@ describe('save warning a11y', () => {
     const button = (h.root as unknown as El).all().find((e) => e.tag === 'button')!;
     button.focus();
     earlier.connected = false;
+    button.listeners[0]!();
+    expect(earlier.focused).toBe(0);
+  });
+
+  it('does not refocus an element whose isConnected is undefined', () => {
+    const host = new El('host');
+    const earlier = new El('input');
+    earlier.focus();
+    earlier.focused = 0;
+    Object.defineProperty(earlier, 'isConnected', { get: () => undefined });
+    const h = showSaveWarning(doc, host as unknown as HTMLElement);
+    const button = (h.root as unknown as El).all().find((e) => e.tag === 'button')!;
+    button.focus();
     button.listeners[0]!();
     expect(earlier.focused).toBe(0);
   });

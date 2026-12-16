@@ -1099,3 +1099,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The entry bundle size budget is raised to 34.29 kB gzip so the build gate passes again. (T-1405)
 - Backdrops no longer freeze their rotation for good after one bad (NaN) time value. (T-1406)
 - Developer docs now describe the save notice's focus handling and the backdrop easing to rest when reduced motion is toggled. (T-1407)
+- Two UI tests now say what they really guard, and a new test fails if SaveWarning refocuses an element with no isConnected. (T-1408)
