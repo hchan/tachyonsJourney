@@ -1136,3 +1136,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Holding Escape no longer makes the pause menu flicker open and closed, and holding Enter cannot click Resume. (T-1442)
 - Pressing Continue or New game twice quickly on the title screen now starts the game only once. (T-1443)
 - QA perf now starts the Big Bang sample with New game when the seeded save has no progress, instead of a Continue button that never shows. (T-1444)
+- QA perf now dismisses the chapter opening card so it can sample the Big Bang and wormhole set-pieces. (T-1445)

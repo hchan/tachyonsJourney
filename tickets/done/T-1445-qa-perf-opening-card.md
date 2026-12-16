@@ -3,7 +3,7 @@ id: T-1445
 title: QA perf clicks past the chapter opening card before waiting for the set-piece
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

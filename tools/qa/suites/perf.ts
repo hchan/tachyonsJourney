@@ -19,6 +19,9 @@ import {
 
 /** The Title button that starts a fresh story (no save, so no confirm). */
 export const NEW_GAME_RE = '^New game$';
+/** The chapter opening card (T-0926) Continue button; scoped to its dialog like playthrough.ts. */
+export const OPENING_CONTINUE_RE = '^Continue$';
+export const OPENING_SCOPE = 'section';
 
 const SAVE_KEY = 'tachyons-journey.save';
 /** How long each place is sampled for, in ms. */
@@ -191,6 +194,9 @@ export async function perf(
         problems.push(`no frame-time sample at ${sp.name}: could not reach it from Title`);
         continue;
       }
+      // The opening card gates a chapter's first story step; it is absent mid-chapter, so a miss is fine.
+      await sleep(1000);
+      if (await clickEl(cdp, OPENING_CONTINUE_RE, OPENING_SCOPE)) await sleep(500);
       if (!(await pollTrue(cdp, activeScene(sp.name), 20_000))) {
         problems.push(`no frame-time sample at ${sp.name}: the scene never became active`);
         continue;
