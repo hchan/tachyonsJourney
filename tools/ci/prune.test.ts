@@ -122,6 +122,8 @@ describe('prune', () => {
     assert.match(badApply.stderr, /nope/);
     assert.match(badApply.stderr, /unknown revision|ambiguous|fatal/i);
     assert.doesNotMatch(badApply.stderr, /needs HEAD/);
+    assert.match(badApply.stderr, /--main ref "nope" not found/);
+    assert.doesNotMatch(badApply.stderr, /rev-list/);
     const bad = spawnSync(process.execPath, [PRUNE, '--main', 'nope'], { cwd: repo3, encoding: 'utf8', env: cleanEnv() });
     assert.match(bad.stderr, /nope/);
     assert.match(bad.stderr, /unknown revision|ambiguous|fatal/i);
