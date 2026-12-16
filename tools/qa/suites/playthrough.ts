@@ -23,6 +23,7 @@ import {
   ChapterMemory,
   memoryLeak,
   memoryOf,
+  CONTINUE_RE,
   titleReturnLeak,
   installSignalCleanup,
   mouseClick,
@@ -198,7 +199,7 @@ export async function runPlaythrough(
     const [chapterId = '', step = '0'] = opts.seedSave.split(':');
     await ev(cdp, seedExpr(chapterId, Number(step)));
     await load();
-    await clickEl(cdp, '^Continue$');
+    await clickEl(cdp, CONTINUE_RE);
   } else {
     await clickEl(cdp, '^New game$');
     await sleep(500);
@@ -249,7 +250,7 @@ export async function runPlaythrough(
     if (s.kind === 'title') {
       await shot(`unexpected-title-${ch}`);
       bug(`returned to Title unexpectedly in ${ch}`);
-      if (!(await clickEl(cdp, '^Continue$'))) break;
+      if (!(await clickEl(cdp, CONTINUE_RE))) break;
       await sleep(800);
       continue;
     }

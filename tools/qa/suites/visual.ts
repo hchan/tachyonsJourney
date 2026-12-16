@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import type { Cdp } from '../cdp.ts';
 import { REPO_ROOT } from '../chrome.ts';
 import { decodePng, diffImages, encodePng, type Rect } from '../png.ts';
-import { PAGE_HELPERS, clickEl, ev, pollTrue, press, sleep } from '../helpers.ts';
+import { CONTINUE_RE, PAGE_HELPERS, clickEl, ev, pollTrue, press, sleep } from '../helpers.ts';
 
 const WIDTH = 1280;
 const HEIGHT = 720;
@@ -93,7 +93,7 @@ async function reachSeeded(
   settleMs = 1500,
 ): Promise<void> {
   await reloadWith(cdp, seedExpression(chapterId, step));
-  await clickEl(cdp, '^Continue$');
+  await clickEl(cdp, CONTINUE_RE);
   await pollTrue(cdp, `__qa.screen().kind === ${JSON.stringify(kind)}`, 15_000);
   await sleep(settleMs);
 }

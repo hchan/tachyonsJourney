@@ -1,7 +1,7 @@
 // textmax suite: with Text size 'max' (200 %), every panel must fit the viewport or let its buttons be scrolled into view.
 // Reports overflow only; it never fixes CSS. Run: corepack pnpm qa textmax --local
 import type { Cdp } from '../cdp.ts';
-import { PAGE_HELPERS, clickEl, ev, pollTrue, sleep } from '../helpers.ts';
+import { CONTINUE_RE, PAGE_HELPERS, clickEl, ev, pollTrue, sleep } from '../helpers.ts';
 import { seedExpression } from './visual.ts';
 
 export interface Box {
@@ -127,7 +127,7 @@ export const PANELS: Panel[] = [
     name: 'EndingChoice',
     selector: '[role=region][aria-labelledby$="-prompt"]',
     reach: async (cdp) =>
-      (await clickEl(cdp, '^Continue$')) &&
+      (await clickEl(cdp, CONTINUE_RE)) &&
       pollTrue(
         cdp,
         `!!document.querySelector('[role=region][aria-labelledby$="-prompt"]')`,
@@ -204,7 +204,7 @@ export async function textmax(cdp: Cdp, url: string): Promise<string[]> {
       const chapter = finished ? 'ch12-you-found-me' : 'ch02-lost-and-alone';
       await load(cdp, url, seedMax(chapter, 0));
       if (!finished) {
-        await clickEl(cdp, '^Continue$');
+        await clickEl(cdp, CONTINUE_RE);
         await sleep(1500);
       }
       if (!(await panel.reach(cdp))) {

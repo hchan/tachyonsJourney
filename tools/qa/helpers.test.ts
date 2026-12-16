@@ -4,6 +4,7 @@ import type { Cdp, CdpParams } from './cdp.ts';
 import { EventEmitter } from 'node:events';
 import {
   buildAndServeE2E,
+  CONTINUE_RE,
   exitCleanup,
   quietStop,
   groupStop,
@@ -438,4 +439,12 @@ test('buildAndServeE2E returns null without spawning when the build fails', asyn
   });
   assert.equal(r, null);
   assert.equal(spawned, false);
+});
+
+test('CONTINUE_RE matches the Title Continue labels and not other text', () => {
+  const re = new RegExp(CONTINUE_RE);
+  assert.ok(re.test('Continue'));
+  assert.ok(re.test('Continue: Chapter 5, The Goldilocks Zone'));
+  assert.ok(!re.test('Continue reading'));
+  assert.ok(!re.test('Do not Continue'));
 });
