@@ -3,7 +3,7 @@ id: T-1456
 title: ThreeHost step-error tests cover real disposal, shutdown after drop and remount
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

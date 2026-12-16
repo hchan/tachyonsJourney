@@ -1146,3 +1146,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The performance doc now explains how the perf suite seeds saves to reach each set piece, and a test keeps it in step with the suite. (T-1452)
 - The testing guide now lists the context-loss QA suite test. (T-1453)
 - A broken 3D backdrop stage is now disposed and hidden once, so the game keeps running instead of erroring every frame. (T-1454)
+- Tests now prove a dropped 3D stage frees its geometry, is disposed once on scene shutdown, and that a new stage renders after a drop. (T-1456)
