@@ -1065,3 +1065,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The bundle size check now runs (and fails an empty dist) when launched through a symlink instead of silently passing. (T-1371)
 - Added a test that risk.ts exits 2 and prints the git error for an unknown ref. (T-1372)
 - The OPTIMISTIC-CI script table now shows ci:prune [--apply] [--main <branch>] and its exit codes 0, 1 and 2. (T-1373)
+- The GLB budget check and asset manifest tool now run (instead of silently doing nothing) when launched through a symlink. (T-1374)

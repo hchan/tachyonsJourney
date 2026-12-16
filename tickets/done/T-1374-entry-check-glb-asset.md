@@ -3,7 +3,7 @@ id: T-1374
 title: Symlink-safe entry check in glb-budget and asset-manifest
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
