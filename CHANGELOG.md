@@ -1119,3 +1119,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The ending screen's Back button keeps working if leaving fails the first time. (T-1425)
 - The save-failure notice now appears at most once per storage getter and is always removed when the getter is disposed. (T-1426)
 - Dodge background stars now drift at the same speed on 60 Hz and 120 Hz screens. (T-1428)
+- Turning reduced motion on while the chapter opening card is showing now stops the first story line from typing out. (T-1430)

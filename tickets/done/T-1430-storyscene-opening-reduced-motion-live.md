@@ -3,7 +3,7 @@ id: T-1430
 title: A reduced-motion change during the chapter opening card reaches the DialogueBox
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
