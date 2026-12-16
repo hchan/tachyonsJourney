@@ -1128,3 +1128,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ThreeStage ignores a non-finite resize instead of setting the camera aspect to NaN or 0. (T-1438)
 - Chapter pad frequencies are now test-guarded to be finite, ascending, above 20 Hz and within the harmonic ceiling. (T-1439)
 - The panel-open test now presses each mini-game's real keyboard keys, so a key that counts a miss behind the attempt panel is caught. (T-1433)
+- A NaN or infinite input can no longer freeze a planet-zone mini-game attempt. (T-1436)

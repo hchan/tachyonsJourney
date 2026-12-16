@@ -3,7 +3,7 @@ id: T-1436
 title: Zone core ignores non-finite steer, dt and drag so the game cannot hang
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
