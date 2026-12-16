@@ -113,7 +113,7 @@ export function formatTable(rows: ChunkSize[]): string {
   return lines.join('\n');
 }
 
-if (import.meta.filename === process.argv[1]) {
+if (import.meta.main) {
   const dist = process.argv[2] ?? join(import.meta.dirname, '..', '..', 'dist');
   const rows = measure(dist);
   if (rows.length === 0) {

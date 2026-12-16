@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -29,6 +29,16 @@ const run = (dist: string) =>
   });
 
 describe('size-check', () => {
+  it('still runs when launched through a symlink (T-1371)', () => {
+    const dist = fakeDist({});
+    const link = join(mkdtempSync(join(base, 'size-link-')), 'size-check.ts');
+    made.push(dirname(link));
+    symlinkSync(join(import.meta.dirname, 'size-check.ts'), link);
+    const r = spawnSync(process.execPath, [link, dist], { encoding: 'utf8' });
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /no JS chunks/);
+  });
+
   it('classifies chunks', () => {
     assert.equal(classify('index-abc.js'), 'entry');
     assert.equal(classify('three.module-abc.js'), 'three');
