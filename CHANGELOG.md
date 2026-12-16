@@ -1095,3 +1095,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Stage clocks share one 100 ms step limit, with a test that a long pause moves art fades and orbs by one step. (T-1400)
 - The ZoneBand teardown test now proves the game's own pointer handlers are gone after shutdown, not only that an outside listener survives. (T-1404)
 - The save-failure notice now sets its text about 100 ms after appearing so screen readers announce it, and Dismiss returns focus to whatever had it just before. (T-1402)
+- Enter and Space are no longer swallowed by the dialogue box after its last line. (T-1403)

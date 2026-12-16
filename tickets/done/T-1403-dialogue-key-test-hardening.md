@@ -3,7 +3,7 @@ id: T-1403
 title: DialogueBox key tests catch a double advance; no key capture after the last line
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
