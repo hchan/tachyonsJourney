@@ -3,7 +3,7 @@ id: T-1413
 title: Guard that every chapter sharing a mini-game is tested in that game's own test file
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
