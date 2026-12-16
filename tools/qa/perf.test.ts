@@ -100,9 +100,10 @@ test('perf suite clicks Continue through CONTINUE_RE, not the bare label', () =>
   assert.ok(src.includes('CONTINUE_RE'));
 });
 
-test('the Big Bang set piece is reached by New game, not a Continue button that never shows', () => {
+test('both set pieces are seeded mid-chapter and reached by Continue; New game is only for a fresh save', () => {
   const bb = SETPIECES[0];
-  assert.equal(seedHasProgress(bb.chapterId, bb.stepIndex), false);
+  assert.equal(seedHasProgress(bb.chapterId, bb.stepIndex), true);
+  assert.equal(seedHasProgress('ch01-she-said-yes', 0), false);
   const wh = SETPIECES[1];
   assert.equal(seedHasProgress(wh.chapterId, wh.stepIndex), true);
   assert.equal(NEW_GAME_RE, '^New game$');
@@ -116,4 +117,19 @@ test('the set-piece path clicks the opening-card Continue before polling the sce
   const poll = src.indexOf('pollTrue(cdp, activeScene(sp.name)');
   assert.ok(click > 0, 'opening-card Continue click missing');
   assert.ok(click < poll, 'the click must come before polling activeScene');
+});
+
+test('every SETPIECES entry seeds the chapter step that is that set-piece', () => {
+  for (const sp of SETPIECES) {
+    const src = readFileSync(
+      join(import.meta.dirname, '../../src/story/chapters', `${sp.chapterId}.ts`),
+      'utf8',
+    );
+    const body = src.slice(src.indexOf('steps:'));
+    // Top-level step objects sit at 4-space indent; kind is on the same or next line.
+    const kinds = [
+      ...body.matchAll(/^ {4}\{\s*(?:\n\s*)?kind: '(\w+)'(?:, (?:\w+): '([^']*)')?/gm),
+    ].map((m) => [m[1], m[2]]);
+    assert.deepEqual(kinds[sp.stepIndex], ['setpiece', sp.setpieceId], sp.name);
+  }
 });
