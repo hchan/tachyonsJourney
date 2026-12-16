@@ -3,7 +3,7 @@ id: T-1422
 title: docs/qa/resolutions.md describes the matrix as it is after T-1416, T-1417, T-1419
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

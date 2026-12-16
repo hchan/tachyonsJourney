@@ -35,4 +35,16 @@ describe('docs/qa/resolutions.md matches tools/qa/resolutions.ts', () => {
   it('has no duplicate sizes', () => {
     assert.equal(listed.size, SIZES.length);
   });
+  it('says the three buffer is at most the Phaser buffer and names the cap', () => {
+    assert.match(doc, /pixel buffer is at most the Phaser buffer/);
+    assert.ok(!doc.includes('equals the Phaser buffer within 2 px'));
+    assert.ok(doc.includes('THREE_MAX_PIXEL_RATIO'));
+  });
+  it('mentions the start-over confirm and the opening card', () => {
+    assert.ok(doc.includes('T-1416') && doc.includes('T-1419'));
+    assert.match(doc, /opening card counts as the first story screen/);
+  });
+  it('says the cap is by design', () => {
+    assert.match(doc, /also by design/);
+  });
 });
