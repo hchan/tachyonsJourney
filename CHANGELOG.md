@@ -1085,3 +1085,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The remote gate's too-old Node message now says which version was found, or 'unreadable'. (T-1393)
 - The prune test now pins the bad --main error wording, so the old rev-list message fails it. (T-1390)
 - qa run now exits 2 with 'unknown flag --name' for a mistyped bare flag instead of ignoring it. (T-1392)
+- The Director GPU-memory test now plays every chapter with steps (draft chapter 10 included) and checks memory and listeners return to baseline after each handover and the Title. (T-1395)

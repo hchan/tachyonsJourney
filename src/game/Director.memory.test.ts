@@ -107,16 +107,16 @@ interface PlayOptions {
 }
 
 /**
- * Plays chapter 1 under the real Director: every scene change is the Director's own start and
+ * Plays one chapter (by registry index, default chapter 1) under the real Director: every scene change is the Director's own start and
  * stop. Story scenes are the real StoryScene; mini-game scenes mount a stage for the scene's
  * life through ThreeHost, as a real mini-game does. Returns memory right after the chapter
  * hands over to the next one, and after the Director then leaves for the Title.
  */
-async function playFirstChapter(options: PlayOptions = {}) {
+async function playChapter(index: number, options: PlayOptions = {}) {
   const { game, gameEvents, renderer, host } = await setup();
   const memory = renderer.info.memory;
   const baseline = { ...memory };
-  const ch01 = CHAPTERS[0]!;
+  const chapter = CHAPTERS[index]!;
   const allEvents: InstanceType<typeof SceneEvents>[] = [];
   /** Every StoryScene's pending stage mount, in start order. */
   const pendingMounts: Promise<unknown>[] = [];
@@ -159,14 +159,14 @@ async function playFirstChapter(options: PlayOptions = {}) {
     },
     { emitShutdown: options.emitShutdown },
   );
-  const director = new Director(CHAPTERS, runner, memoryStorage());
+  const director = new Director(CHAPTERS.slice(index), runner, memoryStorage());
   director.begin();
 
   let storyScenes = 0;
   let miniGames = 0;
-  for (let i = 0; i < ch01.steps.length; i++) {
+  for (let i = 0; i < chapter.steps.length; i++) {
     const { key, data } = runner.last();
-    expect((data as StepSceneData).chapter.id).toBe(ch01.id);
+    expect((data as StepSceneData).chapter.id, `${chapter.id} step ${i}`).toBe(chapter.id);
     if (key === SceneKey.Story) {
       storyScenes += 1;
       await pendingMounts[pendingMounts.length - 1];
@@ -191,10 +191,19 @@ async function playFirstChapter(options: PlayOptions = {}) {
       (data as StepSceneData).onDone();
     }
   }
-  expect(storyScenes).toBeGreaterThan(1);
-  expect(miniGames).toBeGreaterThan(0);
-  // The next chapter has just started; its stage loads asynchronously, so nothing is mounted yet.
-  expect((runner.last().data as StepSceneData).chapter.id).not.toBe(ch01.id);
+  expect(storyScenes, `${chapter.id} story scenes`).toBeGreaterThan(0);
+  expect(miniGames, `${chapter.id} mini-games`).toBe(
+    chapter.steps.filter((st) => st.kind === 'minigame').length,
+  );
+  // The next chapter (or the ending, after the last) has just started; its stage loads
+  // asynchronously, so nothing is mounted yet.
+  const handedTo = runner.last();
+  if (index < CHAPTERS.length - 1) {
+    expect(handedTo.key).not.toBe(SceneKey.Ending);
+    expect((handedTo.data as StepSceneData).chapter.id).not.toBe(chapter.id);
+  } else {
+    expect(handedTo.key).toBe(SceneKey.Ending);
+  }
   const afterChapter = { memory: { ...memory }, materials: renderer.materials };
   const startedStories = runner.starts.filter((st) => st.key === SceneKey.Story).length;
   director.exitToTitle();
@@ -208,7 +217,9 @@ async function playFirstChapter(options: PlayOptions = {}) {
   return { baseline, afterChapter, memory, renderer, host, listeners };
 }
 
-type Played = Awaited<ReturnType<typeof playFirstChapter>>;
+const playFirstChapter = (options: PlayOptions = {}) => playChapter(0, options);
+
+type Played = Awaited<ReturnType<typeof playChapter>>;
 
 /** Everything still held after the Director is done with chapter 1; empty means no leak. */
 function leaks(r: Played): string[] {
@@ -238,6 +249,29 @@ describe('Director chapter exit GPU memory (story and mini-game scenes)', () => 
     expect(r.memory).toEqual(r.baseline);
     expect(r.renderer.materials).toBe(0);
     expect(r.listeners).toBe(0);
+  });
+
+  // Every chapter with steps, draft chapter 10 included.
+  const playable = CHAPTERS.map((c, i) => [c.id, i] as const).filter(
+    ([, i]) => CHAPTERS[i]!.steps.length > 0,
+  );
+
+  it.each(playable)(
+    'returns to baseline, with no listeners left, after %s and then the Title',
+    async (_id, index) => {
+      const r = await playChapter(index);
+      expect(leaks(r)).toEqual([]);
+      expect(r.memory).toEqual(r.baseline);
+      expect(r.renderer.materials).toBe(0);
+    },
+  );
+
+  it('notices a mini-game stage that is never disposed in a middle chapter', async () => {
+    vi.spyOn(MiniGameStage.prototype, 'dispose').mockImplementation(() => undefined);
+    const middle = Math.floor(CHAPTERS.length / 2);
+    const r = await playChapter(middle);
+    expect(r.afterChapter.memory.geometries).toBeGreaterThan(r.baseline.geometries);
+    expect(leaks(r)).not.toEqual([]);
   });
 
   it('notices a stage that skips dispose on its second mount', async () => {

@@ -3,7 +3,7 @@ id: T-1395
 title: Director memory test covers every playable chapter
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
