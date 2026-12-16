@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PLAYER_RADIUS, RANGE_RADIUS, leaderPos } from '../../../core/dodge';
+import { PLAYER_RADIUS, RANGE_RADIUS, configFor, leaderPos } from '../../../core/dodge';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
@@ -323,5 +323,134 @@ describe('DodgeGame high contrast', () => {
 
   it('leaves the look unchanged without the attribute', () => {
     expect(hazardOutline(frame(false))).toBeUndefined();
+  });
+});
+
+describe('DodgeGame chapter 11 (the receding star)', () => {
+  const spec11: MiniGameSpec = {
+    id: 'ch11.game',
+    family: 'dodge',
+    mission: 'Mission 11',
+    howToPlay: 'How to play 11',
+    hint: 'Hint for chapter eleven',
+  };
+  const init11 = {
+    chapterId: 'ch11-war-within-the-universe',
+    spec: spec11,
+    difficulty: 'normal',
+    reducedMotion: false,
+    seed: 1,
+  } as MiniGameInit;
+  type S = {
+    cfg: { variant: string; winMs: number; maxHits: number; slowFactor: number };
+    state: { progressMs: number; hits: number };
+    player: { x: number; y: number };
+    hazards: { x: number; y: number; r: number; speed: number }[];
+    msg: { textContent: string };
+    gfx: unknown;
+  };
+  /** Park a hazard on the player with one hit to go, so the next step ends the attempt tired. */
+  function bumpOut(s: S): void {
+    s.state = { ...s.state, hits: s.cfg.maxHits - 1 };
+    s.hazards = [{ x: s.player.x, y: s.player.y, r: 30, speed: 0 }];
+  }
+  const hasText = (text: string): boolean =>
+    (
+      globalThis as unknown as {
+        document: { body: { all(): { textContent: string }[] } };
+      }
+    ).document.body
+      .all()
+      .some((n) => n.textContent === text);
+
+  it('uses the star variant, not the range ring', () => {
+    h = createSceneHarness(DodgeGame, { init: init11 });
+    h.create();
+    expect((h.scene as unknown as S).cfg.variant).toBe('star');
+    h.shutdown();
+  });
+
+  it('shows the hint panel on a miss, with the bumps advice in the live region', () => {
+    h = createSceneHarness(DodgeGame, { init: init11 });
+    h.create();
+    const s = h.scene as unknown as S;
+    expect(h.panelButton('Try again')?.hidden ?? true).toBe(true);
+    bumpOut(s);
+    h.update(16);
+    expect(h.panelButton('Try again')?.hidden).toBe(false);
+    expect(hasText('Hint for chapter eleven')).toBe(true);
+    expect(s.msg.textContent).toContain('lot of bumps');
+    expect(h.cues).toEqual(['fail']);
+    h.shutdown();
+  });
+
+  it('never ends tired for being out of range (the star has no range)', () => {
+    h = createSceneHarness(DodgeGame, { init: init11 });
+    h.create();
+    const s = h.scene as unknown as S;
+    s.player = { x: 1250, y: 700 };
+    for (let i = 0; i < 200; i += 1) h.update(50); // 10 s, far past the ch01 7 s grace
+    expect(h.panelButton('Try again')?.hidden ?? true).toBe(true);
+    h.shutdown();
+  });
+
+  it('Try it easier retries with the gentle star settings', () => {
+    h = createSceneHarness(DodgeGame, { init: init11 });
+    h.create();
+    const s = h.scene as unknown as S;
+    const normal = { ...s.cfg };
+    bumpOut(s);
+    h.update(16);
+    h.click(h.panelButton('Try it easier'));
+    expect(s.cfg).toEqual(configFor('star', 'gentle'));
+    expect(s.cfg.winMs).toBeLessThan(normal.winMs);
+    expect(s.cfg.maxHits).toBeGreaterThan(normal.maxHits);
+    expect(s.cfg.slowFactor).toBeGreaterThan(normal.slowFactor);
+    expect(s.state.hits).toBe(0);
+    expect(h.panelButton('Try again')?.hidden).toBe(true);
+    h.shutdown();
+  });
+
+  it('draws no range ring, while ch01 does', () => {
+    const rings = (i: MiniGameInit): number => {
+      const calls: { m: string; a: unknown[] }[] = [];
+      const proxy: unknown = new Proxy(() => proxy, {
+        get: (_t, m) =>
+          m === 'then'
+            ? undefined
+            : (...a: unknown[]) => {
+                calls.push({ m: String(m), a });
+                return proxy;
+              },
+      });
+      h = createSceneHarness(DodgeGame, { init: i });
+      h.create();
+      (h.scene as unknown as S).gfx = proxy;
+      h.update(16);
+      h.shutdown();
+      return calls.filter((c) => c.m === 'strokeCircle' && c.a[2] === RANGE_RADIUS).length;
+    };
+    expect(rings(init)).toBe(1);
+    expect(rings(init11)).toBe(0);
+  });
+
+  it('reports a won result for ch11 with a sparkle and the star message', () => {
+    vi.mocked(winSparkle).mockClear();
+    h = createSceneHarness(DodgeGame, { init: init11 });
+    h.create();
+    const s = h.scene as unknown as S;
+    s.state = { ...s.state, progressMs: s.cfg.winMs };
+    h.update(16);
+    expect(h.results).toEqual([
+      {
+        chapterId: 'ch11-war-within-the-universe',
+        miniGameId: 'ch11.game',
+        outcome: 'won',
+        failedAttempts: 0,
+      },
+    ]);
+    expect(s.msg.textContent).toBe('You made it to the furthest star!');
+    expect(winSparkle).toHaveBeenCalledTimes(1);
+    h.shutdown();
   });
 });
