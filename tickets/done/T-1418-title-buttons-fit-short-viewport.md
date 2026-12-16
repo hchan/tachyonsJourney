@@ -3,7 +3,7 @@ id: T-1418
 title: Title buttons fall off a 390 px tall viewport when a save exists
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
