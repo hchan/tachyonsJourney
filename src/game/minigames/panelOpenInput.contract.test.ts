@@ -119,6 +119,62 @@ function panelOpenViolations(
   }
 }
 
+/**
+ * Keyboard variant: opens the panel by pressing the game's own listened keys (after firing timers
+ * so SpinPair's demo is over), then presses every listened key again. Games with no listened keys
+ * return keys 0. A game whose keys cannot reach a miss falls back to a forced missed().
+ */
+function keyViolations(
+  Scene: SceneClass,
+  id: string,
+): { bad: string[]; keys: number; opened: boolean; viaKeys: boolean } {
+  const bad: string[] = [];
+  const h = createSceneHarness(Scene, { init: initFor(id) });
+  try {
+    h.create();
+    h.fireAllTimers();
+    const driven = h.scene as unknown as Driven;
+    const keys = h.listenedKeys();
+    const panelUp = (): boolean => h.panelButton('Try again')?.hidden === false;
+    if (keys.length === 0) return { bad, keys: 0, opened: false, viaKeys: false };
+    // Single keys first, then every ordered pair (a toggle key then a check key opens Barcode).
+    const tries = [...keys.map((k) => [k]), ...keys.flatMap((a) => keys.map((b) => [a, b]))];
+    for (const t of tries) {
+      if (panelUp() || h.results.length > 0) break;
+      for (const k of t) {
+        h.blur(); // a bare key, as pressed with nothing focused
+        h.press(k);
+      }
+      h.update(16);
+    }
+    const viaKeys = panelUp();
+    if (!viaKeys) driven.missed();
+    const opened = panelUp();
+    const misses = driven.failedAttempts;
+    for (const k of keys) {
+      h.blur();
+      h.press(k);
+      h.update(16);
+      if (driven.failedAttempts !== misses) bad.push(`key "${k}" counted a second miss`);
+      if (h.results.length > 0) bad.push(`key "${k}" ended the game`);
+      if (h.panelButton('Skip for now')?.hidden === false) bad.push(`key "${k}" showed Skip`);
+      if (bad.length > 0) break;
+    }
+    h.shutdown();
+    return { bad, keys: keys.length, opened, viaKeys };
+  } finally {
+    h.restore();
+  }
+}
+
+/** Deliberately broken: a key fails without checking the panel. */
+class UnguardedKeyStub extends MiniGameScene {
+  protected build(): void {
+    this.input.keyboard?.on('keydown-SPACE', () => this.missed());
+  }
+  protected resetAttempt(): void {}
+}
+
 /** Deliberately broken: its button fails without checking the panel. */
 class UnguardedStub extends MiniGameScene {
   protected build(): void {
@@ -160,6 +216,13 @@ describe('picks are ignored while the attempt panel is open', () => {
     expect(r.clicked).toBe(1);
   });
 
+  it('the key checker catches a game whose key misses behind the panel', () => {
+    const r = keyViolations(UnguardedKeyStub as unknown as SceneClass, 'stub.key');
+    expect(r.keys).toBe(1);
+    expect(r.opened).toBe(true);
+    expect(r.bad).toEqual(['key " " counted a second miss', 'key " " showed Skip']);
+  });
+
   const entries = Object.entries(MINIGAME_SCENES);
   it('maps something to check', () => expect(entries.length).toBeGreaterThan(0));
 
@@ -178,6 +241,24 @@ describe('picks are ignored while the attempt panel is open', () => {
       const natural = panelOpenViolations(Scene, id, 'natural');
       const r = natural.opened ? natural : panelOpenViolations(Scene, id, 'forced');
       expect(r.bad).toEqual([]);
+      // Keyboard games: press the game's own listened keys, not just its buttons.
+      const k = keyViolations(Scene, id);
+      expect(k.bad).toEqual([]);
+      if (k.keys > 0) expect(k.opened).toBe(true);
     });
   }
+
+  it('the keyboard games the ticket names are really probed by key', async () => {
+    const probed: Record<string, number> = {};
+    for (const id of ['ch01.spin', 'ch06.game', 'ch04.barcode', 'ch10.game', 'ch10.redshift']) {
+      const load = LAZY_SCENE_LOADERS[MINIGAME_SCENES[id] as keyof typeof LAZY_SCENE_LOADERS];
+      if (load === undefined) throw new Error(`no loader for ${id}`);
+      probed[id] = keyViolations((await load()) as unknown as SceneClass, id).keys;
+    }
+    console.info('listened keys per game', JSON.stringify(probed));
+    expect(probed['ch01.spin']).toBeGreaterThan(0);
+    expect(probed['ch06.game']).toBeGreaterThan(0);
+    expect(probed['ch10.game']).toBeGreaterThan(0);
+    expect(probed['ch10.redshift']).toBeGreaterThan(0);
+  });
 });

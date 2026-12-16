@@ -32,6 +32,7 @@
  *                           listeners and the scene's Phaser `keydown-NAME` events. A focused button
  *                           clicks on every Enter keydown that was not preventDefault()ed and once on
  *                           Space keyup, as a browser does.
+ *   h.listenedKeys()        keys of the scene's `keydown-*` registrations on input.keyboard, as press() takes them
  *   h.blur()                nothing focused (a press then targets the body)
  *   h.screenText()          every node's text under body, joined: what a reader would see
  *   h.domSnapshot()         the same plus each node's tag, attributes (aria-pressed...) and hidden flag
@@ -84,6 +85,10 @@ export class FakeEmitter {
       l.fn.apply(l.ctx, args);
     }
     return list.length > 0;
+  }
+  /** Names of events that have at least one listener. */
+  eventNames(): string[] {
+    return [...this.map.entries()].filter(([, l]) => l.length > 0).map(([n]) => n);
   }
   /** Listeners on one event when `name` is given, on every event otherwise. */
   listenerCount(name?: string): number {
@@ -219,6 +224,8 @@ export interface SceneHarness<S> {
   panelButton(label: string): FakeNode | undefined;
   /** One key press with `repeats` auto-repeat keydowns, see the file header. */
   press(key: string, repeats?: number): void;
+  /** Keys (as `press()` takes them) of every `keydown-*` the scene has registered on input.keyboard. */
+  listenedKeys(): string[];
   /** Clears focus, so a later press targets the body. */
   blur(): void;
   /** Text of every node under body, joined with newlines. */
@@ -397,6 +404,21 @@ export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData
     return !ev.defaultPrevented;
   };
 
+  const keyFromPhaser = (name: string): string => {
+    const named: Record<string, string> = {
+      ENTER: 'Enter',
+      SPACE: ' ',
+      UP: 'ArrowUp',
+      DOWN: 'ArrowDown',
+      LEFT: 'ArrowLeft',
+      RIGHT: 'ArrowRight',
+      ESC: 'Escape',
+    };
+    const digits = ['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
+    const d = digits.indexOf(name);
+    return named[name] ?? (d >= 0 ? String(d) : name.toLowerCase());
+  };
+
   return {
     scene,
     results,
@@ -455,6 +477,13 @@ export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData
       for (let i = 0; i <= repeats; i++)
         if (dispatchKey('keydown', key, i > 0) && key === 'Enter') click();
       if (dispatchKey('keyup', key, false) && key === ' ') click();
+    },
+    listenedKeys() {
+      const kb = (scene as unknown as { input: { keyboard: FakeEmitter } }).input.keyboard;
+      return kb
+        .eventNames()
+        .filter((n) => n.startsWith('keydown-'))
+        .map((n) => keyFromPhaser(n.slice('keydown-'.length)));
     },
     blur() {
       doc.activeElement = undefined;
