@@ -131,8 +131,16 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
       b.type = 'button';
       b.textContent = label;
       sized(b);
+      // A held Enter or Space repeats; swallow it so it cannot click the focused button.
+      const onKey = (e: KeyboardEvent): void => {
+        if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+      };
       b.addEventListener('click', fn);
-      dialogCleanups.push(() => b.removeEventListener('click', fn));
+      b.addEventListener('keydown', onKey);
+      dialogCleanups.push(() => {
+        b.removeEventListener('click', fn);
+        b.removeEventListener('keydown', onKey);
+      });
       root.appendChild(b);
       return b;
     };
@@ -228,6 +236,8 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
   listen(menuButton, 'click', openMenu);
   listen(doc, 'keydown', (e: KeyboardEvent) => {
     if (destroyed) return;
+    // A held key repeats: only a fresh press opens or closes the menu.
+    if (e.repeat && (e.key === 'Escape' || e.key === 'p' || e.key === 'P')) return;
     if (!open) {
       if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && !e.defaultPrevented && !typing() && !menuButton.hidden) {
         e.preventDefault();

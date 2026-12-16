@@ -3,7 +3,7 @@ id: T-1442
 title: PauseMenu ignores repeated Escape and Enter so a held key cannot flicker it
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
