@@ -50,6 +50,7 @@ describe('node minimum 22.18', () => {
     assert.equal(old.status, 'node-old');
     assert.equal(old.code, EXIT_NODE_OLD);
     assert.ok(old.message.includes('22.18'));
+    assert.ok(old.message.includes('found 22.4'), old.message);
     for (const v of ['22.18.0', '22.23.5', '23.0.0']) {
       const r = await runRemoteGate(
         new MockTransport([
@@ -125,6 +126,14 @@ describe('runRemoteGate', () => {
     assert.equal(r.status, 'node-old');
     assert.equal(r.code, EXIT_NODE_OLD);
     assert.equal(t.calls.length, 1);
+  });
+  it('says unreadable when the Node version cannot be parsed', async () => {
+    const r = await runRemoteGate(new MockTransport([{ stdout: 'TJ_NODE \n' }]), {
+      key: 'k',
+      pack,
+    });
+    assert.equal(r.status, 'node-old');
+    assert.ok(r.message.includes('found unreadable'), r.message);
   });
   it('setupNode installs, rechecks, then runs the gate', async () => {
     const t = new MockTransport([
