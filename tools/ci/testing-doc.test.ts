@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -39,5 +39,26 @@ describe('TESTING.md QA claims', () => {
   it('mentions textmax.test.ts, --base, --dist and smoke', () => {
     for (const t of ['textmax.test.ts', '--base', '--dist', '`smoke`'])
       assert.ok(md.includes(t), `TESTING.md mentions ${t}`);
+  });
+});
+
+/** Repo-relative paths of files in `dir` whose names end with `suffix`. */
+export function filesEndingWith(dir: string, suffix: string): string[] {
+  return readdirSync(join(root, dir))
+    .filter((f) => f.endsWith(suffix))
+    .map((f) => `${dir}/${f}`);
+}
+
+describe('TESTING.md names every guard and QA suite test', () => {
+  const md = read('docs/TESTING.md');
+  it('names every mini-game *.contract.test.ts', () => {
+    const files = filesEndingWith('src/game/minigames', '.contract.test.ts');
+    assert.ok(files.length >= 20, 'found the contract tests');
+    for (const f of files) assert.ok(md.includes(f), `TESTING.md names ${f}`);
+  });
+  it('names every tools/qa/suites/*.test.ts', () => {
+    const files = filesEndingWith('tools/qa/suites', '.test.ts');
+    assert.ok(files.length >= 4, 'found the suite tests');
+    for (const f of files) assert.ok(md.includes(f.split('/').pop() as string), `TESTING.md names ${f}`);
   });
 });

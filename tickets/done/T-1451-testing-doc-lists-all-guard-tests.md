@@ -3,7 +3,7 @@ id: T-1451
 title: TESTING.md lists every mini-game guard test and every QA suite test
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

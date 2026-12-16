@@ -18,7 +18,7 @@ Covers how to run the tests, where they live and what the docs honesty test chec
 | `src/**/*.test.ts`          | Vitest, `environment: 'node'` | The only place Vitest collects from (`vite.config.ts`)             |
 | `tools/ci/*.test.ts`        | `node --test`                 | Tests for the CI scripts and the docs honesty test                 |
 | `tools/qa/*.test.ts`        | `node --test`                 | Tests for the QA tooling                                           |
-| `tools/qa/suites/*.test.ts` | `node --test`                 | Tests for the QA suites (`context-loss.test.ts`, `playthrough.test.ts`, `smoke.test.ts`, `textmax.test.ts`) |
+| `tools/qa/suites/*.test.ts` | `node --test`                 | Tests for the QA suites (`context-loss.test.ts`, `matrix.test.ts`, `playthrough.test.ts`, `smoke.test.ts`, `textmax.test.ts`) |
 | `tools/gpu/*.test.ts`       | `node --test`                 | Tests for the GPU tooling CLI (`cli.test.ts`, local only)          |
 
 A test placed anywhere else is silently skipped. Scratch output goes in `~/.scratch/`.
@@ -42,6 +42,27 @@ so a check that stops catching anything goes red.
 - `src/game/ui/hitTarget.contract.test.ts` (T-1156, T-1159) counts DOM buttons made in `src/game` (`createElement('button')` or `<button`) after stripping comments, and requires at least as many 44px sizing sites (a `min-height` of `HIT`-based or 44px and up, or a call to `sized(el)`). Its allowlist is empty today; an entry would need a reason. Its self check counts sample strings.
 - `src/game/scenes/setpieces/BigBangScene.flashRate.test.ts` (T-1145) steps the Big Bang scene in 16 ms steps for 30 s and checks that at most 3 flashes start in any 1000 ms window. It covers direct `bang()` calls, a beat list with bangs under 334 ms apart, the cue list itself, reduced motion turning on mid-scene (overlay stays 0) and reduced motion from the start (a gentle fade, no pop).
 - `src/game/ui/indexCss.test.ts` (T-1155, T-1158) reads the CSS in `index.html` and checks the rules that cannot be tested in a scene: 44px privacy link and dialog buttons, sticky dialog actions, dialogs scaled by `--ui-scale`, the `.ui-root` base rule ignoring pointer events, a visible `:focus-visible` ring, no outline removed without a replacement, high contrast for `.sound-caption`, a viewport meta that covers notches but keeps user zoom, and `#game` keeping pinch-zoom while only its canvas blocks touch gestures.
+
+The remaining contract tests in `src/game/minigames/`, one line each:
+
+- `src/game/minigames/a11y.contract.test.ts`: Fixed list of the thirteen games: after `build()` there is exactly one `aria-live="polite"` region, every button has an accessible name, and a control holds focus.
+- `src/game/minigames/afterFinish.contract.test.ts`: Once a game is finished, a late `missed()`, `retry()` or `tryEasier()` does nothing: no panel, Hint or sound cue, one result, difficulty unchanged.
+- `src/game/minigames/ariaKeyshortcuts.contract.test.ts`: A game that binds a key that also has an on-screen button names that key on the button, also after shutdown then create.
+- `src/game/minigames/finishOnce.contract.test.ts`: After Skip, a second Skip, Try again and another miss still give exactly one result and one finish event.
+- `src/game/minigames/frameMotion.contract.test.ts`: Per-frame motion (`update()`) honours reduced motion; each scene has a probe row or a reasoned exemption.
+- `src/game/minigames/freeFirstMiss.contract.test.ts`: In a game with a free first miss, the first miss only shows a hint (no fail cue, panel or result); the second miss counts. The free miss returns after Retry and after a shutdown-then-create restart.
+- `src/game/minigames/keyboardWin.contract.test.ts`: Every mini-game can be won with the keyboard alone: a key script per scene, or an exemption with a ticket id.
+- `src/game/minigames/kindWords.contract.test.ts`: Scans scene source strings under `src/game/minigames` and `ResultScene.ts` for shame words; a hit goes in `ALLOWED` with a reason.
+- `src/game/minigames/lateResult.contract.test.ts`: After a mid-game shutdown nothing is reported from a timer, a key or a listener left on the shared game event bus.
+- `src/game/minigames/longFrame.contract.test.ts`: A tab returning after 10 s (one long frame plus a clock jump) counts no miss, opens no panel and reports no result; exemptions carry a ticket id.
+- `src/game/minigames/midPlayTeardown.contract.test.ts`: Shuts every scene down in the middle of play and checks no listener, DOM node, timer or tween is left.
+- `src/game/minigames/panelOpenInput.contract.test.ts`: After a miss the attempt panel stays open against keys and other input, for every scene in `MINIGAME_SCENES`.
+- `src/game/minigames/panelOpenPointer.contract.test.ts`: Same panel-open rule for pointer and frame input, including Dodge (ch01.game, ch11.game), which has no buttons.
+- `src/game/minigames/realSpec.contract.test.ts`: Runs each game id with the spec its chapter really declares; a miss shows that chapter's own hint.
+- `src/game/minigames/reducedMotion.contract.test.ts`: Reduced-motion contract for every `MINIGAME_SCENES` id, with a per-scene-class trigger table (tweens).
+- `src/game/minigames/retryLive.contract.test.ts`: After a miss and Try again, input is live again, for every scene in `MINIGAME_SCENES`.
+- `src/game/minigames/variantCoverage.contract.test.ts`: A scene that serves more than one chapter has each of those chapters mentioned in its own test files.
+- `src/game/minigames/winSparkle.contract.test.ts`: Every mapped game win shows the gentle sparkle exactly once, and a win after one miss reports it and closes the panel.
 
 ## Story structure lint
 
