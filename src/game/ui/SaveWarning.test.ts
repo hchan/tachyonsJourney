@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HIT_CSS } from '../../core/uiScale';
 import { SAVE_WARNING_TEXT, saveWarningGetter, showSaveWarning, warnOnSaveFailure } from './SaveWarning';
 
@@ -15,6 +15,10 @@ class El {
   static warningAttached: boolean[] = [];
   static active: El | null = null;
   focused = 0;
+  connected = true;
+  get isConnected(): boolean {
+    return this.connected;
+  }
   get textContent(): string {
     return this._text;
   }
@@ -47,6 +51,7 @@ class El {
   remove(): void {
     this.parent?.kids.splice(this.parent.kids.indexOf(this), 1);
     this.parent = null;
+    this.connected = false;
   }
   all(): El[] {
     return [this, ...this.kids.flatMap((k) => k.all())];
@@ -58,6 +63,13 @@ const doc = {
     return El.active;
   },
 } as unknown as Document;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function setup(failing: boolean) {
   const host = new El('div');
@@ -77,7 +89,59 @@ describe('save warning a11y', () => {
     El.warningAttached = [];
     const host = new El('host');
     showSaveWarning(doc, host as unknown as HTMLElement);
+    vi.advanceTimersByTime(100);
     expect(El.warningAttached).toEqual([true]);
+  });
+
+  it('leaves the text empty straight after show and fills it after about 100 ms', () => {
+    const host = new El('host');
+    const root = showSaveWarning(doc, host as unknown as HTMLElement).root as unknown as El;
+    const span = root.kids[0]!;
+    expect(span.textContent).toBe('');
+    vi.advanceTimersByTime(99);
+    expect(span.textContent).toBe('');
+    vi.advanceTimersByTime(1);
+    expect(span.textContent).toBe(SAVE_WARNING_TEXT);
+  });
+
+  it('dispose before the delay clears the timer so no text is set', () => {
+    const host = new El('host');
+    const h = showSaveWarning(doc, host as unknown as HTMLElement);
+    const span = (h.root as unknown as El).kids[0]!;
+    h.dispose();
+    vi.advanceTimersByTime(500);
+    expect(span.textContent).toBe('');
+  });
+
+  it('returns focus to the element focused just before the button (focusin relatedTarget)', () => {
+    const host = new El('host');
+    const earlier = new El('input');
+    const justBefore = new El('a');
+    earlier.focus();
+    const h = showSaveWarning(doc, host as unknown as HTMLElement);
+    const root = h.root as unknown as El;
+    const button = root.all().find((e) => e.tag === 'button')!;
+    justBefore.focus();
+    justBefore.focused = 0;
+    earlier.focused = 0;
+    button.focus();
+    (root.listeners[0] as unknown as (e: object) => void)({ target: button, relatedTarget: justBefore });
+    button.listeners[0]!();
+    expect(justBefore.focused).toBe(1);
+    expect(earlier.focused).toBe(0);
+  });
+
+  it('does not refocus an element that has left the page', () => {
+    const host = new El('host');
+    const earlier = new El('input');
+    earlier.focus();
+    earlier.focused = 0;
+    const h = showSaveWarning(doc, host as unknown as HTMLElement);
+    const button = (h.root as unknown as El).all().find((e) => e.tag === 'button')!;
+    button.focus();
+    earlier.connected = false;
+    button.listeners[0]!();
+    expect(earlier.focused).toBe(0);
   });
 
   it('returns focus to the earlier element when dismissed with the button focused', () => {
@@ -112,6 +176,7 @@ describe('save warning', () => {
     expect(() => store.setItem('a', 'b')).toThrow();
     expect(() => store.setItem('a', 'b')).toThrow();
     expect(host.kids).toHaveLength(1);
+    vi.advanceTimersByTime(100);
     const root = host.kids[0]!;
     expect(root.attrs.role).toBe('status');
     expect(root.all().some((e) => e.textContent === SAVE_WARNING_TEXT)).toBe(true);
