@@ -163,13 +163,17 @@ export class ZoneBandGame extends MiniGameScene {
       });
     }
     if (this.mode === 'push') {
-      this.input.on('pointerdown', (p: Phaser.Input.Pointer) => (this.dragStart = p.worldX));
-      this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      const onDown = (p: Phaser.Input.Pointer): void => {
+        this.dragStart = p.worldX;
+      };
+      const onUp = (p: Phaser.Input.Pointer): void => {
         if (this.dragStart === null) return;
         this.fire((p.worldX - this.dragStart) / (X1 - X0));
         this.dragStart = null;
-      });
-      this.onTeardown(() => this.input.off('pointerdown').off('pointerup'));
+      };
+      this.input.on('pointerdown', onDown);
+      this.input.on('pointerup', onUp);
+      this.onTeardown(() => this.input.off('pointerdown', onDown).off('pointerup', onUp));
     }
     this.showZone();
     this.say(zoneHint(this.zone));
