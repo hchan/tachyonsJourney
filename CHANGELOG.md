@@ -1151,3 +1151,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Star barcode tests now cover Try it easier from round 2 and both miss hints. (T-1458)
 - ColourPick tests now cover the gentle 4-button deal, Try it easier keeping the round, and Retry reseeding the same round. (T-1459)
 - The three bridge doc now explains that a 3D stage that throws while drawing is dropped silently and the back canvas is hidden. (T-1460)
+- The keyboard guide now says the pause keys (Escape and P) ignore auto-repeat and that a held Enter or Space cannot click a pause-menu button. (T-1461)

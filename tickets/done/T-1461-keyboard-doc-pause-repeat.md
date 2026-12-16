@@ -3,7 +3,7 @@ id: T-1461
 title: KEYBOARD.md says the pause keys ignore auto-repeat
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
