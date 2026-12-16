@@ -366,7 +366,7 @@ describe('DialogueBox', () => {
       box.destroy();
     });
 
-    it('a key bubbling through the element and the document advances once, not twice', () => {
+    it('a key pressed with the box focused advances one line (document listener only)', () => {
       const { doc, box, el } = setup({ reducedMotion: true });
       box.show(two);
       expect(FakeEl.active).toBe(el);
