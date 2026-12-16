@@ -38,6 +38,28 @@ interface Row {
   hard: string[];
 }
 
+/** The Title's start-over confirm button (TITLE_TEXTS.yes in src/game/scenes/TitleScene.ts). */
+export const CONFIRM_YES = '^Yes$';
+
+export interface TitleIo {
+  click(re: string): Promise<boolean>;
+  /** Wait up to `ms` for a visible control matching `re`. */
+  appears(re: string, ms: number): Promise<boolean>;
+}
+
+/**
+ * Start the story from Title. The suites share one Chrome profile, so a save may exist and New game
+ * then asks "start over?": answer Yes. With no save there is no confirm and nothing more to click.
+ * Falls back to Continue when there is no New game button. Returns false if neither was clickable.
+ */
+export async function startFromTitle(io: TitleIo): Promise<boolean> {
+  if (await io.click('^New game$')) {
+    if (await io.appears(CONFIRM_YES, 1500)) await io.click(CONFIRM_YES);
+    return true;
+  }
+  return io.click('^Continue$');
+}
+
 export async function matrix(cdp: Cdp, url: string): Promise<string[]> {
   const problems: string[] = [];
   const rows: Row[] = [];
@@ -84,7 +106,11 @@ export async function matrix(cdp: Cdp, url: string): Promise<string[]> {
     await sleep(1500);
     await measure(s, 'title');
     // Live resize: shrink to the first size and back, the canvases must follow.
-    if (await clickEl(cdp, '^(New game|Continue)$')) {
+    const io: TitleIo = {
+      click: (re) => clickEl(cdp, re),
+      appears: (re, ms) => pollTrue(cdp, `!!__qa.find(${JSON.stringify(re)})`, ms),
+    };
+    if (await startFromTitle(io)) {
       if (
         await pollTrue(
           cdp,

@@ -1107,3 +1107,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Zone mini-game tests now run the ch05 cases with the real ch05 chapter and game id from the registry. (T-1414)
 - A contract test now fails if a mini-game shared by two chapters (Dodge, Platformer, Zone) has no test naming one of them. (T-1413)
 - The local QA suites now find the Title's "Continue: Chapter N, Title" button. (T-1415)
+- The QA matrix suite now clicks Yes on the New game start-over confirm, so every size reaches a story screen even when a save exists. (T-1416)

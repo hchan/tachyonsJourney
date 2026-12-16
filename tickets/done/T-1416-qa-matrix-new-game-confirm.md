@@ -3,7 +3,7 @@ id: T-1416
 title: QA matrix: New game stops at the start-over confirm because a save already exists
 kind: ci
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
