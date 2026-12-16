@@ -376,8 +376,19 @@ export class ThreeHost {
     // After a forced-due frame start counting from zero, else keep the remainder.
     this.sinceRender = this.renderDue ? 0 : this.sinceRender % RENDER_INTERVAL_MS;
     this.renderDue = false;
-    stage.update(typeof time === 'number' ? time : 0, dt);
-    this.renderer.render(stage.scene, stage.camera);
+    try {
+      stage.update(typeof time === 'number' ? time : 0, dt);
+      this.renderer.render(stage.scene, stage.camera);
+    } catch {
+      // The 3D backdrop is a bonus: drop the broken stage once, keep Phaser and the DOM running.
+      // Silent for players; unmount hides the canvas and disposes the stage.
+      try {
+        this.unmount(stage);
+      } catch {
+        this.stage = null;
+        this.renderer.domElement.style.visibility = 'hidden';
+      }
+    }
   };
 
   /** preventDefault tells the browser we want `webglcontextrestored` to fire. */
