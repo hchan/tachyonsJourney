@@ -3,7 +3,7 @@ id: T-1385
 title: Symlink-launch tests for playthrough, gpu cli and glCount
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

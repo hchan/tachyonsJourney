@@ -1076,3 +1076,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - art-job and gate-remote now have tests proving they still run when launched through a symlink. (T-1381)
 - The QA runner now tells you when an on-off flag such as --update is given a value, and its tests no longer risk starting a build. (T-1383)
 - ci:prune now names a bad --main ref and the branch in its errors. (T-1384)
+- Added a symlink-launch usage test for the GPU CLI and recorded why the playthrough and glCount tools have none. (T-1385)

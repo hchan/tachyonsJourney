@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ChapterMemory } from '../helpers.ts';
+// T-1385: no symlink-launch test for playthrough.ts. Its main() has no usage or bad-arg
+// exit: it builds the E2E bundle and starts Chrome straight away, which tests must not do.
 import { fallbackClick, zonePushShoot } from './playthrough.ts';
 
 test('fallbackClick looks up Try again unscoped: the attempt panel is outside the game root', () => {
