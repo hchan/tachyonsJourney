@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
   BUFFER_BUDGET,
   BUFFER_TOLERANCE_PX,
   SIZES,
+  THREE_MAX_PIXEL_RATIO,
   bufferRange,
   checkBuffer,
   checkMeasure,
@@ -161,5 +163,14 @@ describe('checkViewport', () => {
     const m = base();
     m.overlays = [{ label: 'edge', box: { left: -1, top: 0, width: 1281, height: 720 } }];
     assert.deepEqual(checkViewport(m), []);
+  });
+});
+
+describe('THREE_MAX_PIXEL_RATIO', () => {
+  it('matches DEFAULT_MAX_PIXEL_RATIO in ThreeHost.ts', () => {
+    const src = readFileSync(new URL('../../src/three/ThreeHost.ts', import.meta.url), 'utf8');
+    const match = /export const DEFAULT_MAX_PIXEL_RATIO\s*=\s*([\d.]+)\s*;/.exec(src);
+    assert.ok(match, 'DEFAULT_MAX_PIXEL_RATIO not found in ThreeHost.ts');
+    assert.equal(THREE_MAX_PIXEL_RATIO, Number(match[1]));
   });
 });
