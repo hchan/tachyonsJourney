@@ -3,7 +3,7 @@ id: T-1406
 title: Backdrop update ignores a non-finite elapsed time, and the long-pause test disposes in finally
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

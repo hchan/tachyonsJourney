@@ -456,6 +456,7 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
     let webAngle = 0;
     const ringAngles = rings.map(() => 0);
     group.userData.update = (elapsedSeconds: number, reducedMotion = false): void => {
+      if (!Number.isFinite(elapsedSeconds)) return; // one NaN would poison the angles for good
       const dt = last === undefined ? 0 : Math.max(0, elapsedSeconds - last);
       if (last === undefined) {
         blend = reducedMotion ? 1 : 0;

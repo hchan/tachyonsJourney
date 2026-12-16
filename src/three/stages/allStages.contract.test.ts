@@ -7,7 +7,8 @@ vi.mock('phaser', () => ({
   default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } } },
 }));
 
-const { EndingBackdropStage, loadEndingBackdropKit } = await import('../../game/scenes/EndingScene');
+const { EndingBackdropStage, loadEndingBackdropKit } =
+  await import('../../game/scenes/EndingScene');
 import { ThreeStage, type ThreeModule } from '../ThreeStage';
 import { MemoryRenderer } from '../testing/memoryRenderer';
 import { ChapterStage } from './ChapterStage';
@@ -96,7 +97,7 @@ function stageClassNames(texts: string[]): string[] {
   for (const text of texts) {
     for (const m of text.matchAll(/\bThreeStage\s+as\s+(\w+)/g)) bases.add(m[1]!);
   }
-  for (let grew = true; grew; ) {
+  for (let grew = true; grew;) {
     grew = false;
     for (const text of texts) {
       for (const m of text.matchAll(/class\s+(\w+)\s+extends\s+(\w+)\b/g)) {
@@ -158,7 +159,10 @@ describe('every ThreeStage subclass disposes everything it made', () => {
       constructor(three: ThreeModule) {
         super(three);
         this.camera = new three.PerspectiveCamera();
-        this.box = new three.Mesh(this.own(new three.BoxGeometry()), this.own(new three.MeshBasicMaterial()));
+        this.box = new three.Mesh(
+          this.own(new three.BoxGeometry()),
+          this.own(new three.MeshBasicMaterial()),
+        );
         this.scene.add(this.box);
       }
       override update(timeMs: number): void {
@@ -221,24 +225,27 @@ describe('stage update ignores non-finite time', () => {
   for (const [name, make] of Object.entries(spinners)) {
     it(`${name} resumes after a long pause with at most one 100 ms step`, () => {
       const { stage, angles } = make();
-      stage.update(1000, 0);
-      stage.update(2000, 0);
-      const before = angles();
-      stage.update(22_000, 0); // not 62 s: whole turns wrap to no change
-      const after = angles();
-      stage.update(23_000, 0);
-      const oneStep = (() => {
-        const ref = make();
-        ref.stage.update(0, 0);
-        ref.stage.update(100, 0);
-        const r = ref.angles();
-        ref.stage.dispose();
-        return r;
-      })();
-      after.forEach((v, i) => {
-        expect(Math.abs(v - before[i]!)).toBeLessThanOrEqual(Math.abs(oneStep[i]!) + 1e-9);
-      });
-      stage.dispose();
+      try {
+        stage.update(1000, 0);
+        stage.update(2000, 0);
+        const before = angles();
+        stage.update(22_000, 0); // not 62 s: whole turns wrap to no change
+        const after = angles();
+        stage.update(23_000, 0);
+        const oneStep = (() => {
+          const ref = make();
+          ref.stage.update(0, 0);
+          ref.stage.update(100, 0);
+          const r = ref.angles();
+          ref.stage.dispose();
+          return r;
+        })();
+        after.forEach((v, i) => {
+          expect(Math.abs(v - before[i]!)).toBeLessThanOrEqual(Math.abs(oneStep[i]!) + 1e-9);
+        });
+      } finally {
+        stage.dispose();
+      }
     });
   }
 
@@ -247,7 +254,9 @@ describe('stage update ignores non-finite time', () => {
     const source = {
       async loadAsync() {
         const scene = new THREE.Group();
-        scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()));
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+        mesh.name = 'art-mesh';
+        scene.add(mesh);
         return { scene };
       },
     };
@@ -261,9 +270,12 @@ describe('stage update ignores non-finite time', () => {
       stage.scene.traverse((o) => {
         if (o.name === 'cast-ingrid') orb = o as THREE.Mesh;
       });
-      const rock = stage.slots[1]!.root.children[1]!.children[0] as THREE.Mesh;
+      let rock: THREE.Mesh | undefined;
+      stage.slots[1]!.root.traverse((o) => {
+        if (o.name === 'art-mesh') rock = o as THREE.Mesh;
+      });
       const out = {
-        opacity: (rock.material as THREE.Material).opacity,
+        opacity: (rock!.material as THREE.Material).opacity,
         uOpen: (orb!.material as THREE.ShaderMaterial).uniforms['uOpen']!.value as number,
         y: orb!.position.y,
       };
