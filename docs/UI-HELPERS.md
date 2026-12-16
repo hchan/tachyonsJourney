@@ -55,7 +55,9 @@ Users: `TitleScene`, which loads it with `CreditsPanel` by dynamic `import()` wh
 
 - When it shows: `warnOnSaveFailure(storage, mount)` wraps a storage; the first `getItem`, `setItem` or `removeItem` that throws mounts the notice once (in practice once, because `safeStorage` stops using real storage after the first throw; not again after dismissal) and rethrows, so the caller's fallback still runs. `saveWarningGetter(get, mount)` does the same for a throw while getting the storage (blocked storage). Successful calls show nothing.
 - Users: `src/main.ts` passes `saveWarningGetter` as the boot guard's `getStorage`, so `safeStorage` still falls back to memory. See [SAVE-FORMAT.md](SAVE-FORMAT.md).
-- Teardown: `saveWarning.dispose()` in `src/main.ts` removes the notice; its only listener is on its own button.
+- Announcing: the root is added empty and the text is set about 100 ms later (`ANNOUNCE_DELAY_MS`), so screen readers register the live region first.
+- Focus: the root has a `focusin` listener that records the element focus came from when the button gets it. On dismiss, if the button (or anything in the notice) has focus, focus returns to that element, provided it is still in the page.
+- Teardown: `saveWarning.dispose()` in `src/main.ts` removes the notice and clears the pending text timer. Its listeners are on its own root (`focusin`) and button (`click`), so they go with the nodes.
 - Tests: `src/game/ui/SaveWarning.test.ts`.
 
 ## Tests

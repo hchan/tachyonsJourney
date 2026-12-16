@@ -3,7 +3,7 @@ id: T-1407
 title: Docs catch up with SaveWarning (T-1402) and the backdrop ease (T-1401)
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
