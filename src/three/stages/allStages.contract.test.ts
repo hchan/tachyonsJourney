@@ -242,6 +242,41 @@ describe('stage update ignores non-finite time', () => {
     });
   }
 
+  it('ChapterStage fade, orb blink and bob advance one 100 ms step after a long pause', async () => {
+    const art = { backdrop: 'sky-a', props: [{ id: 'rock', slot: 'left' }], cast: ['ingrid'] };
+    const source = {
+      async loadAsync() {
+        const scene = new THREE.Group();
+        scene.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()));
+        return { scene };
+      },
+    };
+    const catalog = { 'sky-a': { modelId: 'm' }, rock: { modelId: 'm' }, ingrid: { modelId: 'm' } };
+    const sample = async (gapMs: number) => {
+      const stage = new ChapterStage(THREE, art, { catalog, resolveUrl: (id) => id, source });
+      await stage.loadArt();
+      stage.update(0);
+      stage.update(gapMs);
+      let orb: THREE.Mesh | undefined;
+      stage.scene.traverse((o) => {
+        if (o.name === 'cast-ingrid') orb = o as THREE.Mesh;
+      });
+      const rock = stage.slots[1]!.root.children[1]!.children[0] as THREE.Mesh;
+      const out = {
+        opacity: (rock.material as THREE.Material).opacity,
+        uOpen: (orb!.material as THREE.ShaderMaterial).uniforms['uOpen']!.value as number,
+        y: orb!.position.y,
+      };
+      stage.dispose();
+      return out;
+    };
+    const oneStep = await sample(100);
+    expect(oneStep.opacity).toBeGreaterThan(0);
+    expect(oneStep.opacity).toBeLessThan(1);
+    // 50_037 ms is not a whole number of bob or blink periods.
+    expect(await sample(50_037)).toEqual(oneStep);
+  });
+
   it('PlanetStage.update after dispose does nothing', () => {
     const stage = new PlanetStage(THREE);
     stage.update(0);

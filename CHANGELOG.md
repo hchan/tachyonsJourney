@@ -1092,3 +1092,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Pressing Enter or Space now advances story dialogue even after clicking the game canvas. (T-1397)
 - Screen readers now announce the first dialogue line and re-read the current line when the dialogue box is focused. (T-1398)
 - Toggling reduced motion mid-chapter now eases the backdrop to rest instead of cutting. (T-1401)
+- Stage clocks share one 100 ms step limit, with a test that a long pause moves art fades and orbs by one step. (T-1400)

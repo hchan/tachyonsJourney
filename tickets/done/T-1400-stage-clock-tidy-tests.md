@@ -3,7 +3,7 @@ id: T-1400
 title: Stage clock: one MAX_STEP_MS, one step, tests for orbs, slots, fade
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
