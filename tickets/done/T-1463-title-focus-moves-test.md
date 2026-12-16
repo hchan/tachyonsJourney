@@ -3,7 +3,7 @@ id: T-1463
 title: Title tests cover lazy-panel focus return, erase-Yes focus and first focus
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
