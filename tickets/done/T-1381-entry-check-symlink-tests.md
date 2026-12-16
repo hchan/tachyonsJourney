@@ -3,7 +3,7 @@ id: T-1381
 title: Symlink-launch tests for art-job, gate-remote, gpu cli, glCount and playthrough
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

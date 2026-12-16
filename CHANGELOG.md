@@ -1073,3 +1073,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - ci:prune --apply now exits 2 before removing anything unless HEAD is the main branch, and rev-list errors show git's own message. (T-1379)
 - art-job, gate-remote, the GPU CLI, glCount and playthrough now run when launched through a symlink. (T-1380)
 - The remote gate now requires Node 22.18 or newer on the PC instead of any Node 22. (T-1382)
+- art-job and gate-remote now have tests proving they still run when launched through a symlink. (T-1381)
