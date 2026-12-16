@@ -3,7 +3,7 @@ id: T-1452
 title: PERFORMANCE.md documents how the perf suite seeds saves
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

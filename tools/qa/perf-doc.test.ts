@@ -23,4 +23,14 @@ describe('docs/PERFORMANCE.md matches tools/qa/suites/perf.ts', () => {
       assert.ok(doc.includes(s), `the doc must mention ${s}`);
     }
   });
+  it('documents the seeding of every set piece', () => {
+    for (const sp of SETPIECES) {
+      const re = new RegExp(`\`${sp.name}\`: chapter \`${sp.chapterId}\`, step index ${sp.stepIndex}\\b`);
+      assert.match(doc, re, `the doc must give chapter and step index for ${sp.name}`);
+    }
+    for (const s of ['tachyons-journey.save', 'SEED_SAVE_VERSION', 'CHAPTER_ORDER', 'seedHasProgress']) {
+      assert.ok(doc.includes(s), `the doc must mention ${s}`);
+    }
+    assert.match(doc, /SEED_SAVE_VERSION. is 2/);
+  });
 });
