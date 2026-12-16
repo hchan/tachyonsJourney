@@ -3,7 +3,7 @@ id: T-1372
 title: risk: bad git ref exits 2 with git error
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

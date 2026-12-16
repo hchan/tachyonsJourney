@@ -1063,3 +1063,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA runner now exits 2 with a message when --out, --base, --chrome, --dist, --seed-save, --cycles or --max-ms has no value, instead of misreading the next flag. (T-1369)
 - ci:prune now exits 2 on an unknown, missing or flag-like --main value instead of reporting every worktree unmerged. (T-1370)
 - The bundle size check now runs (and fails an empty dist) when launched through a symlink instead of silently passing. (T-1371)
+- Added a test that risk.ts exits 2 and prints the git error for an unknown ref. (T-1372)
