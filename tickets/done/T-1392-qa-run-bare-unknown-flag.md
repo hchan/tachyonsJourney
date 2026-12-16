@@ -3,7 +3,7 @@ id: T-1392
 title: qa run: reject a bare unknown flag
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

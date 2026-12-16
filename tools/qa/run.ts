@@ -84,6 +84,18 @@ const SUITES: Record<string, Suite> = {
   textmax,
 };
 
+/** Flags that take a value (`--out <dir>`) and flags that stand alone; anything else is rejected. */
+const valueFlags = new Set([
+  '--chrome',
+  '--out',
+  '--seed-save',
+  '--cycles',
+  '--max-ms',
+  '--base',
+  '--dist',
+]);
+const onOffFlags = new Set(['--local', '--remote', '--update', '--debug', '--reduced']);
+
 function freePort(): Promise<number> {
   return new Promise((res, rej) => {
     const s = createServer();
@@ -102,19 +114,9 @@ function flag(name: string): string | undefined {
 
 async function main(): Promise<number> {
   const argv = process.argv.slice(2);
-  const valueFlags = new Set([
-    '--chrome',
-    '--out',
-    '--seed-save',
-    '--cycles',
-    '--max-ms',
-    '--base',
-    '--dist',
-  ]);
-  const onOffFlags = new Set(['--local', '--remote', '--update', '--debug', '--reduced']);
   for (const a of argv) {
     const name = a.split('=')[0]!;
-    if (a.startsWith('--') && a.includes('=')) {
+    if (a.startsWith('--') && !valueFlags.has(a) && !onOffFlags.has(a)) {
       console.error(
         valueFlags.has(name)
           ? `use ${name} <value>, not ${name}=<value>`

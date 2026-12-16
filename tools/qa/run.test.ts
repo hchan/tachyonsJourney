@@ -137,6 +137,8 @@ for (const [args, re] of [
   [['--debug=x'], /--debug takes no value/],
   [['--reduced=x'], /--reduced takes no value/],
   [['--bogus=1'], /unknown flag --bogus/],
+  [['--bogus'], /unknown flag --bogus/],
+  [['--lcoal'], /unknown flag --lcoal/],
 ] as const) {
   test(`bad value flag use exits 2: ${JSON.stringify(args)}`, () => {
     const r = spawnSync(
