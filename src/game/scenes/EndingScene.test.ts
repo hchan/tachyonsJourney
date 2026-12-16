@@ -198,6 +198,7 @@ describe('EndingScene', () => {
     tryBtn.listeners.get('click')?.();
     expect(director.tryAnotherEnding).toHaveBeenCalledOnce();
     const status = root.children.find((c) => c.attrs['role'] === 'status');
+    expect(status?.attrs['aria-live']).toBe('polite');
     expect(status?.textContent).toBe('There is no other ending to try yet.');
     back.listeners.get('click')?.();
     expect(director.exitToTitle).toHaveBeenCalledOnce();

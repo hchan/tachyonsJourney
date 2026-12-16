@@ -19,7 +19,7 @@ function setup() {
   const appended: unknown[] = [];
   const listeners = new Set<(r: { caption: string }) => void>();
   let t = 0;
-  let pending: (() => void) | null = null;
+  const timers: { fn: () => void; cleared: boolean }[] = [];
   const cap = createSoundCaption({
     doc: { createElement: () => el },
     parent: { append: (...n) => appended.push(...n) },
@@ -31,11 +31,12 @@ function setup() {
     },
     now: () => t,
     setTimer: (fn) => {
-      pending = fn;
-      return 1;
+      timers.push({ fn, cleared: false });
+      return timers.length - 1;
     },
-    clearTimer: () => {
-      pending = null;
+    clearTimer: (h) => {
+      const t = timers[h as number];
+      if (t) t.cleared = true;
     },
   });
   const cue = (caption: string) => listeners.forEach((f) => f({ caption }));
@@ -46,7 +47,9 @@ function setup() {
     cap,
     cue,
     advance: (ms: number) => (t += ms),
-    fire: () => pending?.(),
+    fire: () => timers.filter((t) => !t.cleared).at(-1)?.fn(),
+    fireLive: () => timers.filter((t) => !t.cleared).forEach((t) => t.fn()),
+    live: () => timers.filter((t) => !t.cleared).length,
   };
 }
 
@@ -55,6 +58,17 @@ describe('createSoundCaption', () => {
     const s = setup();
     expect(s.appended).toEqual([s.el]);
     expect(s.el.attrs.role).toBe('status');
+    expect(s.el.attrs['aria-live']).toBe('polite');
+  });
+
+  it('a newer caption clears the older hold timer so it cannot blank the new text', () => {
+    const s = setup();
+    s.cue('one');
+    s.advance(1000);
+    s.cue('two');
+    expect(s.live()).toBe(1);
+    s.fireLive();
+    expect(s.el.textContent).toBe('');
   });
 
   it('sits top-centre above the dialogue box and scales with the UI', () => {
