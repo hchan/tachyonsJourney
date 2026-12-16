@@ -3,7 +3,7 @@ id: T-1383
 title: qa run tests: avoid real builds, fix --x=y message, scratch dir
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

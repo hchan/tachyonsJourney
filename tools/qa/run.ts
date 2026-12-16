@@ -114,7 +114,11 @@ async function main(): Promise<number> {
   for (const a of argv) {
     const name = a.split('=')[0]!;
     if (a.startsWith('--') && a.includes('=')) {
-      console.error(`use ${name} <value>, not ${name}=<value>`);
+      console.error(
+        valueFlags.has(name)
+          ? `use ${name} <value>, not ${name}=<value>`
+          : `${name} takes no value; use ${name} on its own`,
+      );
       return 2;
     }
   }

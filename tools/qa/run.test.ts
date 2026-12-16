@@ -77,12 +77,14 @@ test('--base without --local is a usage error before any build', () => {
 
 test('isMainEntry follows a symlinked launch', async () => {
   const { isMainEntry } = await import('./run.ts');
-  const { mkdtempSync, symlinkSync } = await import('node:fs');
+  const { mkdirSync, mkdtempSync, symlinkSync } = await import('node:fs');
   const { homedir } = await import('node:os');
   const { join, resolve } = await import('node:path');
   const { pathToFileURL } = await import('node:url');
   const real = resolve('tools/qa/run.ts');
-  const dir = mkdtempSync(join(homedir(), '.scratch-link-'));
+  const scratch = join(homedir(), '.scratch');
+  mkdirSync(scratch, { recursive: true });
+  const dir = mkdtempSync(join(scratch, 'link-'));
   const link = join(dir, 'run-link.ts');
   symlinkSync(real, link);
   try {
@@ -117,7 +119,7 @@ for (const args of [
       timeout: 20000,
     });
     assert.equal(r.signal, null);
-  assert.equal(r.status, 2);
+    assert.equal(r.status, 2);
     assert.match(r.stderr, /needs a value/);
   });
 }
@@ -129,12 +131,14 @@ for (const [args, re] of [
   [['--local', '--base', '/x/', '--base', '/y/'], /--base given more than once/],
   [['--local', '--base=/x/'], /use --base <value>, not --base=<value>/],
   [['--out=/a'], /use --out <value>, not --out=<value>/],
+  [['--update=true'], /--update takes no value/],
 ] as const) {
   test(`bad value flag use exits 2: ${JSON.stringify(args)}`, () => {
-    const r = spawnSync(process.execPath, ['tools/qa/run.ts', 'smoke', ...args], {
-      encoding: 'utf8',
-      timeout: 20000,
-    });
+    const r = spawnSync(
+      process.execPath,
+      ['tools/qa/run.ts', 'smoke', '--local', '--dist', 'no-such-dir', ...args],
+      { encoding: 'utf8', timeout: 20000 },
+    );
     assert.equal(r.signal, null);
     assert.equal(r.status, 2);
     assert.match(r.stderr, re);

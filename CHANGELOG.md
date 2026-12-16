@@ -1074,3 +1074,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - art-job, gate-remote, the GPU CLI, glCount and playthrough now run when launched through a symlink. (T-1380)
 - The remote gate now requires Node 22.18 or newer on the PC instead of any Node 22. (T-1382)
 - art-job and gate-remote now have tests proving they still run when launched through a symlink. (T-1381)
+- The QA runner now tells you when an on-off flag such as --update is given a value, and its tests no longer risk starting a build. (T-1383)
