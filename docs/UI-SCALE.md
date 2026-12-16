@@ -30,6 +30,14 @@ Why: DOM overlays must sit on the picture (the canvas box), not on the window. L
 - `createShell` (`src/game/shell.ts`) calls `applySettings` at start, on every settings change and on an OS reduced-motion change.
 - Because `rem` is relative to the root font size, `HIT_CSS` and `uiFont(rem)` grow with Text size as well as with `--ui-scale`.
 
+## Title layout on short screens
+
+Built by `buildTitleDom` in `src/game/scenes/TitleScene.ts` (T-1418):
+
+- The Title root is a flex column with `justify-content: safe center` and `overflow-y: auto`. When the content is taller than the viewport it scrolls, and the heading stays reachable (plain `center` would push it off the top).
+- The button list is a wrapping flex column with `max-height: max(calc(11rem * var(--ui-scale,1)), calc(100dvh * 1000 - 699000px))`. Below 700 px tall the second term is negative, so the 11rem floor wins and the buttons wrap into columns of about three. At 700 px tall and up the cap is 1000 px or more, far above the 8-button stack at any text size, so desktop keeps one column.
+- The jsdom test only checks the styles set. The real check is `corepack pnpm qa matrix` at 844x390@3.
+
 ## QA: textmax suite
 
 - `corepack pnpm qa textmax --local` seeds a save with `settings.textSize: 'max'` and opens Pause, Settings, the chapter 12 choice (EndingChoice), Bonus games, Explore, Chapter select, the Fact book, the RecapQuiz (from Explore) and the TagQuiz (from the Fact book) at 1280x720 and 1024x768 in headless Chrome.
