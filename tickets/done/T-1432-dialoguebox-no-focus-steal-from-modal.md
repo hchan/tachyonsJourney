@@ -3,7 +3,7 @@ id: T-1432
 title: DialogueBox.show() leaves focus alone while a modal is open
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

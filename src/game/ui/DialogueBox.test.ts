@@ -99,6 +99,15 @@ describe('DialogueBox', () => {
     box.destroy();
   });
 
+  it('show leaves focus alone while a modal is open', () => {
+    const { doc, box } = setup({ reducedMotion: true });
+    doc.modal = true;
+    FakeEl.active = null;
+    box.show([{ speaker: 'Tachyon', text: 'Hi' }] as never);
+    expect(FakeEl.active).toBeNull();
+    box.destroy();
+  });
+
   it('sets an explicit minHeight of the hit size on the role=button element', () => {
     const doc = makeDoc();
     const parent = new FakeEl(doc);
