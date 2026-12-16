@@ -3,7 +3,7 @@ id: T-1382
 title: Remote gate: require Node 22.18, not just major 22
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

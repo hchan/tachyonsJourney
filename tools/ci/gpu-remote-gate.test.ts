@@ -12,6 +12,7 @@ import {
   nodeInstallScript,
   parseGateExit,
   parseNodeMajor,
+  parseNodeVersion,
   runRemoteGate,
   type Packer,
 } from '../gpu/remote-gate.ts';
@@ -24,8 +25,45 @@ const pack: Packer = () =>
   Promise.resolve({ data: Buffer.from('tar-bytes'), paths: ['package.json', 'src/a.ts'] });
 const scripts = (t: MockTransport): string[] =>
   t.calls.flatMap((c) => (c.op === 'exec' ? [c.argv[2] ?? ''] : []));
-const node22: MockReply = { stdout: 'TJ_NODE v22.4.0\n' };
+const node22: MockReply = { stdout: 'TJ_NODE v22.18.0\n' };
 const node18: MockReply = { stdout: 'TJ_NODE v18.19.0\n' };
+
+describe('node minimum 22.18', () => {
+  it('parseNodeVersion returns major and minor', () => {
+    assert.deepEqual(parseNodeVersion('TJ_NODE v22.18.0\n'), { major: 22, minor: 18 });
+    assert.equal(parseNodeVersion('TJ_NODE \n'), null);
+  });
+  it('22.4 is too old without setup (exit 78), 22.18 and 23.0 pass', async () => {
+    const old = await runRemoteGate(new MockTransport([{ stdout: 'TJ_NODE v22.4.0\n' }]), {
+      key: 'k',
+      pack,
+    });
+    assert.equal(old.status, 'node-old');
+    assert.equal(old.code, EXIT_NODE_OLD);
+    assert.ok(old.message.includes('22.18'));
+    for (const v of ['22.18.0', '22.23.5', '23.0.0']) {
+      const r = await runRemoteGate(
+        new MockTransport([
+          { stdout: `TJ_NODE v${v}\n` },
+          { stdout: 'TJ_LOCKED\nTJ_GATE_EXIT 0\n' },
+        ]),
+        { key: 'k', pack },
+      );
+      assert.equal(r.status, 'passed', v);
+    }
+  });
+  it('22.4 with setupNode runs the install', async () => {
+    const t = new MockTransport([
+      { stdout: 'TJ_NODE v22.4.0\n' },
+      { stdout: 'TJ_NODE_INSTALLED\n' },
+      { stdout: 'TJ_NODE v22.23.5\n' },
+      { stdout: 'TJ_LOCKED\nTJ_GATE_EXIT 0\n' },
+    ]);
+    const r = await runRemoteGate(t, { key: 'k', pack, setupNode: true });
+    assert.equal(r.status, 'passed');
+    assert.ok(scripts(t)[1]?.includes('TJ_NODE_INSTALLED'));
+  });
+});
 
 describe('script builders', () => {
   it('gate lock, memory floor and quiet-hours/lock wiring', async () => {
@@ -54,7 +92,7 @@ describe('script builders', () => {
     assert.ok(s.includes('$P:$PATH'));
   });
   it('parseNodeMajor and parseGateExit', () => {
-    assert.equal(parseNodeMajor('TJ_NODE v22.4.0\n'), 22);
+    assert.equal(parseNodeMajor('TJ_NODE v22.18.0\n'), 22);
     assert.equal(parseNodeMajor('TJ_NODE v18.19.0'), 18);
     assert.equal(parseNodeMajor('TJ_NODE \n'), null);
     assert.equal(parseNodeMajor('nope'), null);

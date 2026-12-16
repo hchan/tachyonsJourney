@@ -1,4 +1,4 @@
-// Remote gate core: run `pnpm gate` on the PC under its own CPU lock, with a user-local Node 22.
+// Remote gate core: run `pnpm gate` on the PC under its own CPU lock, with a user-local Node 22.18 or newer.
 // Pure apart from an injected Transport and an injected packer; nothing here connects anywhere.
 // No GPU guards (the gate does not use the GPU), no sudo, no shell-rc edits.
 import { GpuError } from './errors.ts';
@@ -21,7 +21,9 @@ export const GATE_CPU_FRACTION = 0.75;
 /** Newest v22.x on nodejs.org/dist when this was written. */
 export const NODE_VERSION = '22.23.5';
 export const NODE_MIN_MAJOR = 22;
-/** Exit code when the PC's Node is older than 22 and setup was not asked for. */
+/** Minimum minor on NODE_MIN_MAJOR; matches engines.node >=22.18. */
+export const NODE_MIN_MINOR = 18;
+/** Exit code when the PC's Node is older than 22.18 and setup was not asked for. */
 export const EXIT_NODE_OLD = 78;
 /** Exit code when the explicit Node setup failed. */
 export const EXIT_SETUP_FAILED = 79;
@@ -67,6 +69,18 @@ export function nodeCheckScript(): string {
 if [ -x "$P/node" ]; then PATH="$P:$PATH"; export PATH; fi
 echo "TJ_NODE $(node -v 2>/dev/null)"
 `;
+}
+
+/** Major and minor from nodeCheckScript output, or null when Node is missing or unparsable. */
+export function parseNodeVersion(stdout: string): { major: number; minor: number } | null {
+  const m = /^TJ_NODE v?(\d+)\.(\d+)\.\d+\s*$/m.exec(stdout);
+  return m ? { major: Number(m[1]), minor: Number(m[2]) } : null;
+}
+
+/** True when the version is at least NODE_MIN_MAJOR.NODE_MIN_MINOR. */
+export function nodeMeetsMin(v: { major: number; minor: number } | null): boolean {
+  if (v === null) return false;
+  return v.major > NODE_MIN_MAJOR || (v.major === NODE_MIN_MAJOR && v.minor >= NODE_MIN_MINOR);
 }
 
 /** Major version from nodeCheckScript output, or null when Node is missing or unparsable. */
@@ -179,25 +193,23 @@ export async function runRemoteGate(t: Transport, opts: RemoteGateOpts): Promise
     output,
   });
   try {
-    const major = async (): Promise<number | null> => {
+    const nodeOk = async (): Promise<boolean> => {
       const r = await t.exec(['bash', '-c', nodeCheckScript()], { timeoutMs: 30_000 });
-      return parseNodeMajor(r.stdout);
+      return nodeMeetsMin(parseNodeVersion(r.stdout));
     };
-    let nodeMajor = await major();
-    if (nodeMajor === null || nodeMajor < NODE_MIN_MAJOR) {
+    if (!(await nodeOk())) {
       if (!opts.setupNode)
         return done(
           'node-old',
           EXIT_NODE_OLD,
-          `The PC needs Node ${NODE_MIN_MAJOR} or newer; run the explicit Node setup.`,
+          `The PC needs Node ${NODE_MIN_MAJOR}.${NODE_MIN_MINOR} or newer; run the explicit Node setup.`,
         );
       const s = await t.exec(['bash', '-c', nodeInstallScript(opts.nodeVersion ?? NODE_VERSION)], {
         timeoutMs: 600_000,
       });
       emit(s.stdout);
       emit(s.stderr);
-      nodeMajor = s.code === 0 ? await major() : null;
-      if (nodeMajor === null || nodeMajor < NODE_MIN_MAJOR)
+      if (s.code !== 0 || !(await nodeOk()))
         return done('setup-failed', EXIT_SETUP_FAILED, 'Node setup on the PC failed.');
     }
 

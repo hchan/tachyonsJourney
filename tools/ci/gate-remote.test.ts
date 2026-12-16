@@ -8,7 +8,7 @@ const FAKE_ALIAS = 'fake-box-alias';
 const FAKE_DISTRO = 'FakeDistro';
 const env = { TJ_GPU_HOST: FAKE_ALIAS, TJ_GPU_DISTRO: FAKE_DISTRO, TJ_GPU_MODE: 'direct' };
 const pack: Packer = () => Promise.resolve({ data: Buffer.from('t'), paths: ['package.json'] });
-const node22: MockReply = { stdout: 'TJ_NODE v22.4.0\n' };
+const node22: MockReply = { stdout: 'TJ_NODE v22.18.0\n' };
 
 interface Rig {
   deps: GateRemoteDeps;

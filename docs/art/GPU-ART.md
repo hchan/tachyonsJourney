@@ -172,7 +172,7 @@ Do these in order; tick them in T-0111 and record versions there (not host names
 8. TripoSR: clone the official repository into `~/tj-art/TripoSR` at the commit pinned in T-0118, install its requirements in the same venv (its `torchmcubes` build needs the CUDA toolkit headers; **VERIFY** the current install notes).
 9. Hugging Face: create a read-only token on the website, run `huggingface-cli login` inside WSL, paste it there and nowhere else. Personally read and accept the licence of each gated model before first use (SF3D if used). Record the licence version and date in T-0111, never the token.
 10. Blender: install the current LTS for Linux from blender.org into `~/tj-art/blender` (tarball). Check `~/tj-art/blender/blender -b --version`. **VERIFY** that Cycles sees the GPU in WSL (`--cycles-device CUDA` or `OPTIX`); if not, renders fall back to CPU Cycles or to Windows Blender.
-11. Node in WSL (for `npx @gltf-transform/cli` and `gltfpack`): Node 22 or newer.
+11. Node in WSL (for `npx @gltf-transform/cli` and `gltfpack`): Node 22.18 or newer.
 12. Run `node tools/gpu/cli.ts preflight` until it passes, then run the smoke job in T-0119. If a sibling project's job server must be used instead (optional path, open in T-0110), tell the main session its lane name and spec format.
 
 To switch off: remove the `local.json` file in `tools/gpu` and the ssh alias, and stop the `pueue` daemon on the PC if it is there; `rm -rf ~/tj-art`; revoke the Hugging Face token on the website.
@@ -251,7 +251,7 @@ The art folder is 18 GB: venv 7.7 GB, Hugging Face cache 8.1 GB, Blender 1.2 GB,
 ### Owner steps still open
 
 1. Optional, GPU marching cubes: install `cuda-toolkit-12-6` from NVIDIA's WSL-Ubuntu repo (not Ubuntu's `nvidia-cuda-toolkit`), rebuild torchmcubes in the venv and delete the shim.
-2. Node 22 or newer in WSL (NodeSource repo, or a user-local tarball under the art folder).
+2. Node 22.18 or newer in WSL (NodeSource repo, or a user-local tarball under the art folder).
 3. Optional: `.wslconfig` `memory=` on the Windows side, only if FLUX offload is used later.
 4. Decide whether to keep the earlier session's smoke outputs (an acorn image, its cutout and a mesh).
 5. T-0111 steps 3, 11 and 12 stay open. No Hugging Face token or licence acceptance is needed.
