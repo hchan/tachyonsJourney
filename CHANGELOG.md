@@ -1154,3 +1154,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The keyboard guide now says the pause keys (Escape and P) ignore auto-repeat and that a held Enter or Space cannot click a pause-menu button. (T-1461)
 - The performance doc now describes the perf suite's real order: seed the save, Continue or New game, dismiss the opening card if it appears, then sample. (T-1462)
 - Title screen tests now guard three keyboard focus moves (panel close, erase then Yes, first focus). (T-1463)
+- SoundCaption and EndingScene tests now check aria-live=polite and that a newer caption clears the older hold timer. (T-1464)
