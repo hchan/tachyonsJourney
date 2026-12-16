@@ -3,7 +3,7 @@ id: T-1449
 title: watchOsReducedMotion falls back to addListener and never throws
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

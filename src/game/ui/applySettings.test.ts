@@ -72,4 +72,25 @@ describe('OS reduced motion', () => {
   it('watcher without matchMedia returns a no-op remover', () => {
     expect(() => watchOsReducedMotion({} as Window, () => {})()).not.toThrow();
   });
+  it('watcher falls back to addListener/removeListener', () => {
+    const listeners = new Set<(e: { matches: boolean }) => void>();
+    const mql = {
+      addListener: (l: (e: { matches: boolean }) => void) => listeners.add(l),
+      removeListener: (l: (e: { matches: boolean }) => void) => listeners.delete(l),
+    };
+    const w = { matchMedia: () => mql } as unknown as Window;
+    const seen: boolean[] = [];
+    let off: () => void = () => {};
+    expect(() => {
+      off = watchOsReducedMotion(w, (v) => seen.push(v));
+    }).not.toThrow();
+    listeners.forEach((l) => l({ matches: true }));
+    expect(seen).toEqual([true]);
+    off();
+    expect(listeners.size).toBe(0);
+  });
+  it('watcher with a bare matchMedia result returns a no-op remover', () => {
+    const w = { matchMedia: () => ({}) } as unknown as Window;
+    expect(() => watchOsReducedMotion(w, () => {})()).not.toThrow();
+  });
 });

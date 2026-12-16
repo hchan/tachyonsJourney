@@ -37,6 +37,29 @@ export function watchOsReducedMotion(win: Window, fn: (reduced: boolean) => void
     return () => {};
   }
   const listener = (e: MediaQueryListEvent): void => fn(e.matches);
-  mql.addEventListener('change', listener);
-  return () => mql.removeEventListener('change', listener);
+  try {
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', listener);
+      return () => {
+        try {
+          mql.removeEventListener('change', listener);
+        } catch {
+          /* ignore */
+        }
+      };
+    }
+    if (typeof mql.addListener === 'function') {
+      mql.addListener(listener);
+      return () => {
+        try {
+          mql.removeListener(listener);
+        } catch {
+          /* ignore */
+        }
+      };
+    }
+  } catch {
+    /* fall through */
+  }
+  return () => {};
 }
