@@ -312,6 +312,45 @@ describe('StarBarcodeGame', () => {
     expect(priv().round.elements).toHaveLength(2);
   });
 
+  const statusText = (): string =>
+    all().find((n) => n.attrs['data-barcode-status'] !== undefined)?.textContent ?? '';
+
+  it('Try it easier from round 2 goes back to round 1 with a one-element star that wins at once', () => {
+    start();
+    solve();
+    expect(roundLine()).toBe('Round 2 of 2: a busier star');
+    emit(keyFor(wrongElement()));
+    emit('keydown-ENTER');
+    h!.click(h!.panelButton('Try it easier'));
+    expect(priv().round.elements).toHaveLength(1);
+    expect(priv().round.elements).toEqual(makeRound(5, 'gentle').elements);
+    expect(roundLine()).toBe('');
+    expect(priv().picked).toEqual([]);
+    solve();
+    expect(h!.results).toHaveLength(1);
+    expect(h!.results[0]).toMatchObject({ outcome: 'won' });
+  });
+
+  it('a miss with an extra pick says one pick adds a line the star does not have', () => {
+    start();
+    const have = priv().round.elements;
+    for (const e of [...have, wrongElement()]) emit(keyFor(e));
+    emit('keydown-ENTER');
+    expect(statusText()).toContain('adds a line the star does not have');
+    expect(statusText()).not.toContain('Look near');
+  });
+
+  it('a miss with a missing pick says where to look in nm', () => {
+    start();
+    const [first, second] = priv().round.elements as [ElementId, ElementId];
+    emit(keyFor(first));
+    emit('keydown-ENTER');
+    expect(statusText()).not.toContain('adds a line');
+    const m = /Look near (\d+) nm/.exec(statusText());
+    expect(m).not.toBeNull();
+    expect(ELEMENT_LINES_NM[second].map((nm) => Math.round(nm))).toContain(Number(m![1]));
+  });
+
   it('a held Enter on a focused element button toggles it once', () => {
     start();
     const first = ELEMENT_IDS[0]!;
