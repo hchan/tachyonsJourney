@@ -3,7 +3,7 @@ id: T-1401
 title: Backdrop does not snap when reduced motion toggles at runtime
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

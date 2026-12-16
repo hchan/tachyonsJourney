@@ -1091,3 +1091,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The save warning is now announced by screen readers and keyboard focus returns to where it was when you dismiss it. (T-1399)
 - Pressing Enter or Space now advances story dialogue even after clicking the game canvas. (T-1397)
 - Screen readers now announce the first dialogue line and re-read the current line when the dialogue box is focused. (T-1398)
+- Toggling reduced motion mid-chapter now eases the backdrop to rest instead of cutting. (T-1401)
