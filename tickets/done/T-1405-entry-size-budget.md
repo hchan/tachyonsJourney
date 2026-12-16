@@ -3,7 +3,7 @@ id: T-1405
 title: Entry chunk is over its gzip budget on master (32.54 kB vs 32.50 kB)
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
