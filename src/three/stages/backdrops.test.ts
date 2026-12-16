@@ -77,6 +77,28 @@ describe('backdrops', () => {
     freeAll(g);
   });
 
+  it('ignores a non-finite elapsed time instead of poisoning its state', () => {
+    for (const id of ['star-system', 'cosmic-web']) {
+      const g = buildBackdrop(THREE, id as (typeof BACKDROP_IDS)[number]);
+      const update = g.userData.update as (t: number, reduced?: boolean) => void;
+      update(0);
+      update(1);
+      update(Number.NaN);
+      update(2);
+      update(3);
+      g.traverse((o) => {
+        expect(Number.isFinite(o.rotation.z)).toBe(true);
+      });
+      const mats: THREE.Material[] = [];
+      g.traverse((o) => {
+        const m = (o as THREE.Mesh).material;
+        if (m) mats.push(...(Array.isArray(m) ? m : [m]));
+      });
+      for (const m of mats) expect(Number.isFinite(m.opacity)).toBe(true);
+      freeAll(g);
+    }
+  });
+
   it('toggling reduced motion mid-run does not snap rings, web or fade', () => {
     for (const id of ['star-system', 'cosmic-web', 'lensing']) {
       const g = buildBackdrop(THREE, id);
