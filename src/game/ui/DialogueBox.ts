@@ -142,7 +142,8 @@ export class DialogueBox {
       return;
     }
     this.beginLine();
-    this.element.focus();
+    // Leave focus in an open modal (pause menu, confirm dialog).
+    if (!this.doc.querySelector(OTHER_MODAL)) this.element.focus();
   }
 
   /** Turn reduced motion on or off. Turning it on finishes a typing line at once. */
