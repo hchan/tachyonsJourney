@@ -3,7 +3,7 @@ id: T-1409
 title: Fix placement and wording of the backdrop easing lines (T-1407 review)
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

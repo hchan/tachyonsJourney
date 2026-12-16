@@ -36,7 +36,7 @@ The two renderers never share a WebGL context: Phaser 4 and three cache GL state
 
 ## Backdrops
 
-`buildBackdrop` in `src/three/stages/backdrops.ts` makes a procedural sky per id (`BACKDROP_IDS`). `cosmic-web` (dark matter) is faint threads (`LineSegments`) joining about 36 knots (`Points` with a 64 px glow texture), in blue and violet, no saturated red. Its group drifts slowly from elapsed time and fades with `fadeLevel`; with reduced motion it holds still at full brightness: from the first frame if the setting is already on when the backdrop is first updated, and if it is turned on mid-run, rotation and fade ease to rest over about 0.5 s (`FADE_EASE_SECONDS` in `backdrops.ts`) instead of cutting. Turning it off eases back the same way. The stage's resource collection frees its geometries, materials and textures like any other backdrop.
+`buildBackdrop` in `src/three/stages/backdrops.ts` makes a procedural sky per id (`BACKDROP_IDS`). `cosmic-web` (dark matter) is faint threads (`LineSegments`) joining about 36 knots (`Points` with a 64 px glow texture), in blue and violet, no saturated red. Its group drifts slowly from elapsed time and fades with `fadeLevel`; with reduced motion it holds still at full brightness, from the first frame if the setting is already on when the backdrop is first updated. If the setting is turned on mid-run, rotation and fade ease to rest instead of cutting, and turning it off eases back; see [REDUCED-MOTION.md](REDUCED-MOTION.md#backdrop-easing). The stage's resource collection frees its geometries, materials and textures like any other backdrop.
 
 ### Backdrop ids
 

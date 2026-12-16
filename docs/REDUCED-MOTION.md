@@ -37,8 +37,11 @@ The registry key is defined in one place, `REDUCED_MOTION_REGISTRY_KEY` (value `
 
 ## Not covered
 
-- Backdrops do not cut when the setting toggles mid-run: `buildBackdrop` groups ease rotation and fade to rest (or back) over about 0.5 s (`FADE_EASE_SECONDS` in `src/three/stages/backdrops.ts`). If the setting is already on at the first update, they are still from the first frame.
 - Scenes with no `onReducedMotionChange` hook do not change mid-scene; they read the setting when they start.
+
+## Backdrop easing
+
+Backdrops do not cut when the setting toggles mid-run. Backdrop groups with a fade or rotation (only those get an update hook) ease rotation speed and fade to rest, or back, with an exponential ease whose time constant is 0.5 s (`FADE_EASE_SECONDS`, a module constant in `src/three/stages/backdrops.ts`, not exported); they settle within about a second. If the setting is already on at the first update, they are still from the first frame.
 
 ## Backdrop contract test
 
