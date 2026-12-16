@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { buildJob, loadStageScripts, runArtCli } from './art-job.ts';
@@ -191,7 +192,28 @@ describe('runArtCli', () => {
     });
     assert.ok(mock.calls.length > 0);
     const text = lines.join('\n') + JSON.stringify(mock.calls);
-    for (const v of [FAKE.TJ_GPU_HOST, FAKE.TJ_GPU_DISTRO]) assert.ok(!text.includes(v), `leaked ${v}`);
+    for (const v of [FAKE.TJ_GPU_HOST, FAKE.TJ_GPU_DISTRO])
+      assert.ok(!text.includes(v), `leaked ${v}`);
     assert.equal(typeof code, 'number');
+  });
+});
+
+describe('art-job launched through a symlink (T-1380)', () => {
+  it('still runs and prints usage', () => {
+    const base = join(homedir(), '.scratch');
+    mkdirSync(base, { recursive: true });
+    const dir = mkdtempSync(join(base, 'art-job-link-'));
+    try {
+      const link = join(dir, 'art-job.ts');
+      symlinkSync(join(import.meta.dirname, 'art-job.ts'), link);
+      const r = spawnSync(process.execPath, [link], {
+        encoding: 'utf8',
+        env: { PATH: process.env['PATH'] ?? '' },
+      });
+      assert.equal(r.status, 2);
+      assert.match(r.stdout, /usage/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

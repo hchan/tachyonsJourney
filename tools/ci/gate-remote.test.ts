@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { parseArgs, runGateRemote, type GateRemoteDeps } from './gate-remote.ts';
 import { MockTransport, type MockReply } from '../gpu/transport-mock.ts';
@@ -108,5 +112,25 @@ describe('gate-remote', () => {
   it('usage error returns 2', async () => {
     const r = rig([], 1);
     assert.equal(await runGateRemote(['--nope'], r.deps), 2);
+  });
+});
+
+describe('gate-remote launched through a symlink (T-1380)', () => {
+  it('still runs and prints usage', () => {
+    const base = join(homedir(), '.scratch');
+    mkdirSync(base, { recursive: true });
+    const dir = mkdtempSync(join(base, 'gate-remote-link-'));
+    try {
+      const link = join(dir, 'gate-remote.ts');
+      symlinkSync(join(import.meta.dirname, 'gate-remote.ts'), link);
+      const r = spawnSync(process.execPath, [link, '--nope'], {
+        encoding: 'utf8',
+        env: { PATH: process.env['PATH'] ?? '' },
+      });
+      assert.equal(r.status, 2);
+      assert.match(r.stdout, /usage/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
