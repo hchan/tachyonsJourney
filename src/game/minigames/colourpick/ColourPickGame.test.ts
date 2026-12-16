@@ -206,6 +206,48 @@ describe('ColourPickGame', () => {
   });
 });
 
+type RoundView = { round: { candidates: { id: number }[] }; roundIndex: number };
+
+describe('ColourPickGame gentle level and retry reseed', () => {
+  it('a gentle init deals 4 particle buttons', () => {
+    h = createSceneHarness(ColourPickGame, { init: { ...init, difficulty: 'gentle' } });
+    h.create();
+    expect(particles()).toHaveLength(4);
+  });
+
+  it('Try it easier from round 2 keeps round 2 and shows 4 particles', () => {
+    h = createSceneHarness(ColourPickGame, { init });
+    h.create();
+    expect(particles()).toHaveLength(6);
+    rightPick();
+    expect(liveText()).toContain('Round 2 of 3');
+    wrongPick();
+    wrongPick();
+    wrongPick();
+    const easier = h.panelButton('Try it easier');
+    expect(easier).toBeTruthy();
+    h.click(easier);
+    expect(liveText()).toContain('Round 2 of 3');
+    expect((h.scene as unknown as RoundView).roundIndex).toBe(1);
+    expect(particles()).toHaveLength(4);
+  });
+
+  it('Retry deals a different round at the same round index', () => {
+    h = createSceneHarness(ColourPickGame, { init });
+    h.create();
+    rightPick();
+    const view = h.scene as unknown as RoundView;
+    const before = view.round;
+    wrongPick();
+    wrongPick();
+    wrongPick();
+    h.click(h.panelButton('Try again'));
+    expect(view.roundIndex).toBe(1);
+    expect(liveText()).toContain('Round 2 of 3');
+    expect(view.round).not.toEqual(before);
+  });
+});
+
 describe('ColourPickGame win sparkle position', () => {
   it('sparkles at the centre of the scale size', () => {
     h = createSceneHarness(ColourPickGame, { init });
