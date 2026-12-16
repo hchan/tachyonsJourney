@@ -3,7 +3,7 @@ id: T-1369
 title: qa run: value flags with a missing value exit 2
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

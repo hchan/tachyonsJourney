@@ -97,3 +97,18 @@ test('--dist without index.html is a usage error before any build', () => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /--dist no-such-dir has no index\.html/);
 });
+
+for (const args of [
+  ['--out', '--local'],
+  ['--local', '--base'],
+  ['--chrome', '--local'],
+  ['--dist'],
+]) {
+  test(`value flag without a value exits 2: ${args.join(' ')}`, () => {
+    const r = spawnSync(process.execPath, ['tools/qa/run.ts', 'smoke', ...args], {
+      encoding: 'utf8',
+    });
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /needs a value/);
+  });
+}
