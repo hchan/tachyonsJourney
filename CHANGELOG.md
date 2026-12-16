@@ -1094,3 +1094,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Toggling reduced motion mid-chapter now eases the backdrop to rest instead of cutting. (T-1401)
 - Stage clocks share one 100 ms step limit, with a test that a long pause moves art fades and orbs by one step. (T-1400)
 - The ZoneBand teardown test now proves the game's own pointer handlers are gone after shutdown, not only that an outside listener survives. (T-1404)
+- The save-failure notice now sets its text about 100 ms after appearing so screen readers announce it, and Dismiss returns focus to whatever had it just before. (T-1402)

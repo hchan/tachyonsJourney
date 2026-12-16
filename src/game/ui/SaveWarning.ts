@@ -9,6 +9,9 @@ export const SAVE_WARNING_TEXT = "Heads up! Your progress can't be saved on this
 /** At least 44 CSS px, grows with --ui-scale. */
 const HIT = HIT_CSS;
 
+/** Delay before the text is set, so screen readers register the empty live region first. */
+const ANNOUNCE_DELAY_MS = 100;
+
 export interface SaveWarningHandle {
   root: HTMLElement;
   /** Removes the notice. Safe to call twice. */
@@ -16,7 +19,7 @@ export interface SaveWarningHandle {
 }
 
 export function showSaveWarning(doc: Document, host: HTMLElement): SaveWarningHandle {
-  const previous = doc.activeElement as HTMLElement | null;
+  let restoreTo = doc.activeElement as HTMLElement | null;
   const root = doc.createElement('div');
   root.setAttribute('role', 'status');
   root.style.position = 'fixed';
@@ -42,15 +45,23 @@ export function showSaveWarning(doc: Document, host: HTMLElement): SaveWarningHa
   const dispose = (): void => {
     // The focused button is about to leave the page: hand focus back so it does not drop to the body.
     const hadFocus = root.contains(doc.activeElement);
+    clearTimeout(timer);
     root.remove();
-    if (hadFocus && previous && previous.isConnected !== false) previous.focus?.();
+    if (hadFocus && restoreTo && restoreTo.isConnected) restoreTo.focus?.();
   };
   button.addEventListener('click', dispose);
+  // Remember what had focus just before the button got it; that is where focus goes back.
+  root.addEventListener('focusin', (e) => {
+    const from = (e as FocusEvent).relatedTarget as HTMLElement | null;
+    if (e.target === button && from && !root.contains(from)) restoreTo = from;
+  });
   root.appendChild(button);
 
   host.appendChild(root);
-  // Text goes in after the live region is in the page, so assistive tech announces it.
-  text.textContent = SAVE_WARNING_TEXT;
+  // Text goes in a moment after the live region is in the page, so assistive tech announces it.
+  const timer = setTimeout(() => {
+    text.textContent = SAVE_WARNING_TEXT;
+  }, ANNOUNCE_DELAY_MS);
   return { root, dispose };
 }
 

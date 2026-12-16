@@ -3,7 +3,7 @@ id: T-1402
 title: Save warning text is set after a short delay, focus restore uses the previous focus
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
