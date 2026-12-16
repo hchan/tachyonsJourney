@@ -1067,3 +1067,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The OPTIMISTIC-CI script table now shows ci:prune [--apply] [--main <branch>] and its exit codes 0, 1 and 2. (T-1373)
 - The GLB budget check and asset manifest tool now run (instead of silently doing nothing) when launched through a symlink. (T-1374)
 - art-import and art-provenance now run when launched through a symlink. (T-1375)
+- The risk script's bad-ref test no longer inherits git environment variables or signing config from the caller. (T-1376)

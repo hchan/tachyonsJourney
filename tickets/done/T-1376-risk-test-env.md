@@ -3,7 +3,7 @@ id: T-1376
 title: Harden risk.test.ts temp-repo test
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
