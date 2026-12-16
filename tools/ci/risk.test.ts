@@ -31,6 +31,14 @@ describe('isRisky shared single-writer files', () => {
   });
 });
 
+function cleanEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
+  delete env.GIT_INDEX_FILE;
+  return env;
+}
+
 describe('risk.ts command line', () => {
   const script = fileURLToPath(new URL('./risk.ts', import.meta.url));
   const run = (args: string[], input?: string) =>
@@ -58,15 +66,17 @@ describe('risk.ts command line', () => {
     after(() => rmSync(repo, { recursive: true, force: true }));
     it('an unknown ref exits 2 and prints the git error', () => {
       const git = (...a: string[]) =>
-        spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], {
+        spawnSync('git', ['-c', 'commit.gpgsign=false', '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], {
           cwd: repo,
           encoding: 'utf8',
+          env: cleanEnv(),
         });
       assert.equal(git('init', '-q').status, 0);
       assert.equal(git('commit', '-q', '--allow-empty', '-m', 'init').status, 0);
       const r = spawnSync(process.execPath, [script, 'nosuch', 'HEAD'], {
         cwd: repo,
         encoding: 'utf8',
+        env: cleanEnv(),
       });
       assert.equal(r.status, 2);
       assert.match(r.stderr, /nosuch/);
