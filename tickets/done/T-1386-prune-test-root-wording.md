@@ -3,7 +3,7 @@ id: T-1386
 title: prune tests: skip as root, fix error wording
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

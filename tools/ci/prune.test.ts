@@ -150,7 +150,9 @@ describe('prune', () => {
     assert.equal(d.status, 0, d.stderr);
   });
 
-  it('--apply exits 1 and prints a failed: line when one removal fails', () => {
+  it('--apply exits 1 and prints a failed: line when one removal fails', {
+    skip: process.getuid?.() === 0 ? 'root ignores directory mode bits, so the removal cannot be made to fail' : false,
+  }, () => {
     const repo4 = join(root, 'repo4');
     const parent = join(root, 'ro');
     mkdirSync(repo4);

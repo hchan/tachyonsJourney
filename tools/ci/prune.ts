@@ -102,7 +102,7 @@ function main(): number {
   // Name a bad --main ref before the HEAD check can blame the wrong thing.
   const ref = git(cwd, 'rev-parse', '--verify', '--quiet', `${mainBranch}^{commit}`);
   if (ref.status !== 0) {
-    console.error(`git rev-list failed for "${mainBranch}": unknown revision "${mainBranch}"`);
+    console.error(`prune: --main ref "${mainBranch}" not found: unknown revision "${mainBranch}"`);
     return 2;
   }
   if (doApply) {
