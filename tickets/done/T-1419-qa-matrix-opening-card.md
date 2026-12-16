@@ -3,7 +3,7 @@ id: T-1419
 title: QA matrix waits for the chapter opening card after New game
 kind: ci
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
