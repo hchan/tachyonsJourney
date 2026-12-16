@@ -3,7 +3,7 @@ id: T-1426
 title: SaveWarning mounts at most one notice per getter and dispose frees all
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

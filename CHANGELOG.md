@@ -1117,3 +1117,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - docs/THREE-BRIDGE.md no longer contradicts itself about canvas buffers, and a test keeps the QA pixel-ratio cap equal to ThreeHost's. (T-1423)
 - docs/UI-SCALE.md now explains how the Title buttons wrap into columns and the screen scrolls on short phones. (T-1424)
 - The ending screen's Back button keeps working if leaving fails the first time. (T-1425)
+- The save-failure notice now appears at most once per storage getter and is always removed when the getter is disposed. (T-1426)
