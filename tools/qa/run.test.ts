@@ -132,6 +132,7 @@ for (const [args, re] of [
   [['--local', '--base=/x/'], /use --base <value>, not --base=<value>/],
   [['--out=/a'], /use --out <value>, not --out=<value>/],
   [['--update=true'], /--update takes no value/],
+  [['--bogus=1'], /unknown flag --bogus/],
 ] as const) {
   test(`bad value flag use exits 2: ${JSON.stringify(args)}`, () => {
     const r = spawnSync(

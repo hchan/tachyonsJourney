@@ -3,7 +3,7 @@ id: T-1387
 title: qa run: unknown --x=y says unknown flag
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

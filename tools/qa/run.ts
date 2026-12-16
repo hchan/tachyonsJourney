@@ -111,13 +111,16 @@ async function main(): Promise<number> {
     '--base',
     '--dist',
   ]);
+  const onOffFlags = new Set(['--local', '--remote', '--update', '--debug', '--reduced']);
   for (const a of argv) {
     const name = a.split('=')[0]!;
     if (a.startsWith('--') && a.includes('=')) {
       console.error(
         valueFlags.has(name)
           ? `use ${name} <value>, not ${name}=<value>`
-          : `${name} takes no value; use ${name} on its own`,
+          : onOffFlags.has(name)
+            ? `${name} takes no value; use ${name} on its own`
+            : `unknown flag ${name}`,
       );
       return 2;
     }
