@@ -3,7 +3,7 @@ id: T-1373
 title: OPTIMISTIC-CI: ci:prune row lists --main and exit codes
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
