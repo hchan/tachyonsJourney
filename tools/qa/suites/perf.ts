@@ -131,14 +131,18 @@ export function seedHasProgress(chapterId: string, stepIndex: number): boolean {
   return stepIndex > 0 || CHAPTER_ORDER.indexOf(chapterId) > 0;
 }
 
+/** Must equal SAVE_VERSION (src/story/types.ts); perf.test.ts checks. A v1 save would reset ch12 to step 0. */
+export const SEED_SAVE_VERSION = 2;
+
 function seedExpr(chapterId: string, stepIndex: number): string {
   const done = CHAPTER_ORDER.slice(0, Math.max(0, CHAPTER_ORDER.indexOf(chapterId)));
   const save = {
-    version: 1,
+    version: SEED_SAVE_VERSION,
     chapterId,
     stepIndex,
     completedChapters: done,
     ending: null,
+    endingsFound: [],
     settings: {},
   };
   return `localStorage.setItem(${JSON.stringify(SAVE_KEY)}, ${JSON.stringify(JSON.stringify(save))})`;
