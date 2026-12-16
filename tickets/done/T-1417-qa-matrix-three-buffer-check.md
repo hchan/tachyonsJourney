@@ -3,7 +3,7 @@ id: T-1417
 title: QA matrix compares the three buffer to Phaser's, but ThreeHost caps its pixel ratio at 2 on purpose
 kind: ci
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
