@@ -3,7 +3,7 @@ id: T-1460
 title: THREE-BRIDGE.md says how a throwing 3D stage is dropped
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
