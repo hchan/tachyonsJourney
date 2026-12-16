@@ -3,7 +3,7 @@ id: T-1423
 title: THREE-BRIDGE.md stops contradicting itself; QA cap constant is tested against ThreeHost
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

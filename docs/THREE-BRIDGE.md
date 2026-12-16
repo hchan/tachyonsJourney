@@ -90,9 +90,9 @@ Phaser owns all input. The back canvas and `#three-layer` both have `pointer-eve
 `ThreeHost.sync()` runs on construction, on Phaser scale `resize` and `orientationchange`, and on `visible`.
 
 1. `domView.measure()` reads the Phaser canvas rect relative to `#three-layer`.
-2. Pixel ratio is `min(1280k / cssWidth, maxPixelRatio)`, where `k = computeRenderScale({ displayWidth, dpr })` (`src/core/renderScale.ts`) is the same scale Phaser uses, so both canvases have the same buffer, 1280k x 720k (at most about 2560x1440). It may be below 1 on big displays (3840x2160@1 gives 2/3, a 2560-wide buffer). `DEFAULT_MAX_PIXEL_RATIO` is 2.
+2. Pixel ratio is `min(1280k / cssWidth, maxPixelRatio)`, where `k = computeRenderScale({ displayWidth, dpr })` (`src/core/renderScale.ts`) is the same scale Phaser uses, so the Phaser canvas has a 1280k x 720k buffer (at most about 2560x1440) and the three canvas matches it unless the cap below applies. It may be below 1 on big displays (3840x2160@1 gives 2/3, a 2560-wide buffer). `DEFAULT_MAX_PIXEL_RATIO` is 2.
 
-   Phone cost: the Phaser-matching buffer can ask for more pixels than the old `min(dpr, 2)` rule (for example 1920x1080@1.25 now gets 2560 wide, was 2400). The cap of 2 still bounds the three canvas on small phones, where its buffer can end up smaller than Phaser's.
+   Phone cost: the Phaser-matching buffer can ask for more pixels than the old `min(dpr, 2)` rule (for example 1920x1080@1.25 now gets 2560 wide, was 2400). The cap of 2 still bounds the three canvas on small phones, where its buffer can end up smaller than Phaser's. The QA matrix accepts that smaller buffer (T-1417).
 
 3. The renderer gets `setPixelRatio()` and `setSize(w, h, false)`; the host writes the CSS `left`, `top`, `width`, `height` itself.
 4. The mounted stage gets `resize(w, h)`; the base class updates a `PerspectiveCamera` aspect.

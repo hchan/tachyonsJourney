@@ -1114,3 +1114,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA resolution matrix no longer reports the Pause panel as outside the canvas box on phone sizes; modal dialogs only have to stay inside the window. (T-1420)
 - The QA perf suite now finds the Title Continue button by its new "Continue: Chapter N, Title" label, so it samples frame time at every set piece again. (T-1421)
 - The QA resolutions doc now says the three buffer is at most the Phaser buffer, that the matrix answers the start-over confirm, and that the cap is by design. (T-1422)
+- docs/THREE-BRIDGE.md no longer contradicts itself about canvas buffers, and a test keeps the QA pixel-ratio cap equal to ThreeHost's. (T-1423)
