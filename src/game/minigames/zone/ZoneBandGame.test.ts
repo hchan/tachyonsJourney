@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CHAPTERS } from '../../../story/chapters';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
@@ -19,6 +20,17 @@ const spec: MiniGameSpec = {
 const init = {
   chapterId: 'ch04-escape-into-the-vacuum',
   spec,
+  difficulty: 'normal',
+  reducedMotion: false,
+  seed: 1,
+} as MiniGameInit;
+
+const ch05 = CHAPTERS.find((c) => c.miniGame.id === 'ch05.game');
+if (!ch05) throw new Error('ch05.game is not in CHAPTERS');
+/** The real ch05 run: its chapter id and its own spec, taken from the registry. */
+const init05 = {
+  chapterId: ch05.id,
+  spec: ch05.miniGame,
   difficulty: 'normal',
   reducedMotion: false,
   seed: 1,
@@ -398,7 +410,7 @@ describe('ZoneBandGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => {
 
 describe('ZoneBandGame water cue (ch05)', () => {
   it('shows steam and the boiling line when hot, ice and the freezing line when cold', () => {
-    h = createSceneHarness(ZoneBandGame, { init });
+    h = createSceneHarness(ZoneBandGame, { init: init05 });
     h.create();
     const sc = h.scene as unknown as {
       edgeCue: string | null;
@@ -460,7 +472,7 @@ describe('ZoneBandGame second hold (ch05)', () => {
     }
   }
   it('plays on after the first hold and wins after the second', () => {
-    h = createSceneHarness(ZoneBandGame, { init });
+    h = createSceneHarness(ZoneBandGame, { init: init05 });
     h.create();
     holdRound(1);
     expect(zoneOf().round).toBe(2);
@@ -470,7 +482,7 @@ describe('ZoneBandGame second hold (ch05)', () => {
     expect(h.results[0]?.outcome).toBe('won');
   });
   it('keeps round 2 on Try again', () => {
-    h = createSceneHarness(ZoneBandGame, { init });
+    h = createSceneHarness(ZoneBandGame, { init: init05 });
     h.create();
     holdRound(1);
     forceMiss(h);
