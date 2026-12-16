@@ -3,7 +3,7 @@ id: T-1437
 title: harmonicFreqs caps how many harmonics it returns
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

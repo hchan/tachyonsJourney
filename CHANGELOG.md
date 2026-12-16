@@ -1124,3 +1124,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Starting a story beat while the pause menu or a confirm dialog is open no longer steals keyboard focus from it. (T-1432)
 - Colour Pick's retry-panel tests now also cover scene restart and picks after Skip. (T-1427)
 - A new contract test checks that every mini-game ignores its own buttons while the Try again panel is open. (T-1429)
+- Harmonic series for string notes now return at most 32 notes and ignore non-finite or negative inputs, so a tiny base can no longer hang the audio code. (T-1437)
