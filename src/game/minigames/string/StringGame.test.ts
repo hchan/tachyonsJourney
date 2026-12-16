@@ -323,6 +323,27 @@ describe('StringGame opening tugs', () => {
     expect(h.tweens.length).toBeGreaterThan(0);
   });
 
+  it('ignores taps once the opening is over', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    emit(h, 'keydown-SPACE');
+    emit(h, 'keydown-ENTER');
+    h.update(500);
+    const cues = h.cues.length;
+    const p = progress(h);
+    const msg0 = msg(h);
+    for (let i = 0; i < 3; i++) {
+      emit(h, 'keydown-SPACE');
+      emit(h, 'keydown-ENTER');
+      (h.scene.input as unknown as { emit(e: string, ...a: unknown[]): void }).emit('pointerdown', { worldY: 100 });
+    }
+    expect(h.cues).toHaveLength(cues);
+    expect(msg(h)).toBe(msg0);
+    expect(h.results).toHaveLength(0);
+    h.update(16);
+    expect(progress(h)).toBeGreaterThanOrEqual(p);
+  });
+
   it('keeps every line to 25 words or fewer', () => {
     for (const l of [TUG_PROMPT, ...TUG_LINES]) expect(l.split(/\s+/).length).toBeLessThanOrEqual(25);
   });

@@ -27,6 +27,28 @@ type Harness = ReturnType<typeof createSceneHarness>;
 /** Game id -> why it cannot be probed by clicking overlay buttons. Must stay exact. */
 const EXEMPT: Readonly<Record<string, string>> = {};
 
+/**
+ * Game id -> why its panel could only be forced open by calling missed(): no button press or key
+ * press reached a real miss. Must stay exact, so a new forced-only game is a conscious choice.
+ */
+const SCRIPTED = 'real miss needs a scripted play the generic button and key prober does not run';
+const FORCED_ONLY: Readonly<Record<string, string>> = {
+  'ch12.game': 'StringGame never calls missed(), so it has no real miss panel to open',
+  'ch01.game': 'Dodge has no buttons and its real miss needs pointer play (see panelOpenPointer)',
+  'ch11.game': 'Dodge has no buttons and its real miss needs pointer play (see panelOpenPointer)',
+  'ch01.spin': SCRIPTED,
+  'ch02.game': SCRIPTED,
+  'ch03.game': SCRIPTED,
+  'ch05.game': SCRIPTED,
+  'ch07.game': SCRIPTED,
+  'ch08.fossils': SCRIPTED,
+  'ch08.game': SCRIPTED,
+  'ch09.game': SCRIPTED,
+};
+
+/** How each probed game's panel was opened: 'button', 'key' or 'forced'. */
+const OPENED_BY: Record<string, 'button' | 'key' | 'forced'> = {};
+
 function initFor(id: string): MiniGameInit {
   const spec: MiniGameSpec = {
     id,
@@ -245,8 +267,18 @@ describe('picks are ignored while the attempt panel is open', () => {
       const k = keyViolations(Scene, id);
       expect(k.bad).toEqual([]);
       if (k.keys > 0) expect(k.opened).toBe(true);
+      OPENED_BY[id] = natural.opened ? 'button' : k.viaKeys ? 'key' : 'forced';
     });
   }
+
+  it('the games that could only be forced open are exactly the recorded list', () => {
+    const exempt = new Set(Object.keys(EXEMPT));
+    const probed = entries.map(([id]) => id).filter((id) => !exempt.has(id));
+    expect(Object.keys(OPENED_BY).sort()).toEqual([...probed].sort());
+    const forced = Object.keys(OPENED_BY).filter((id) => OPENED_BY[id] === 'forced').sort();
+    expect(forced).toEqual(Object.keys(FORCED_ONLY).sort());
+    for (const reason of Object.values(FORCED_ONLY)) expect(reason.length).toBeGreaterThan(10);
+  });
 
   it('the keyboard games the ticket names are really probed by key', async () => {
     const probed: Record<string, number> = {};
