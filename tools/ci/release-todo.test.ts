@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -35,5 +35,20 @@ describe('release-todo', () => {
   });
   it('exits 2 when the folder is missing', () => {
     assert.equal(spawnSync(process.execPath, [script, join(tmp, 'nope')]).status, 2);
+  });
+  it('exits 2 when the path is a file', () => {
+    const f = join(tmp, 'plain.txt');
+    writeFileSync(f, 'x');
+    const r = spawnSync(process.execPath, [script, f], { encoding: 'utf8' });
+    assert.equal(r.status, 2);
+    assert.doesNotMatch(r.stderr, /ENOTDIR/);
+  });
+  it('skips a dangling symlink quietly', () => {
+    const dist = mkdtempSync(join(tmp, 'l-'));
+    writeFileSync(join(dist, 'ok.html'), 'ok');
+    symlinkSync(join(dist, 'gone'), join(dist, 'dangling'));
+    const r = spawnSync(process.execPath, [script, dist], { encoding: 'utf8' });
+    assert.equal(r.status, 0);
+    assert.doesNotMatch(r.stderr, /ENOENT/);
   });
 });

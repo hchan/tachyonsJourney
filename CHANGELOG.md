@@ -1120,3 +1120,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The save-failure notice now appears at most once per storage getter and is always removed when the getter is disposed. (T-1426)
 - Dodge background stars now drift at the same speed on 60 Hz and 120 Hz screens. (T-1428)
 - Turning reduced motion on while the chapter opening card is showing now stops the first story line from typing out. (T-1430)
+- The release TODO(owner) check now reports a usage error for a file path and ignores dangling symlinks instead of crashing. (T-1431)

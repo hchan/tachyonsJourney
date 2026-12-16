@@ -3,7 +3,7 @@ id: T-1431
 title: release-todo.ts exits 2 for a non-directory path and skips broken symlinks
 kind: ci
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
