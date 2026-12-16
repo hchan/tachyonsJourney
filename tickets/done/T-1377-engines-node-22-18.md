@@ -3,7 +3,7 @@ id: T-1377
 title: Raise engines.node to >=22.18 for import.meta.main
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
