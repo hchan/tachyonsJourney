@@ -3,7 +3,7 @@ id: T-1390
 title: prune test: assert the T-1386 bad-ref wording
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
