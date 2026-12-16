@@ -8,7 +8,7 @@ vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { winSparkle } = await import('../winSparkle');
 const { TimingRingGame, WIN_LINE } = await import('./TimingRingGame');
-const { FAR_PHASE, ORBIT_MS } = await import('../../../core/timingRing');
+const { FAR_PHASE, ORBIT_MS, TAPS_TO_ESCAPE } = await import('../../../core/timingRing');
 const { ch06 } = await import('../../../story/chapters/ch06-circle-of-life');
 
 const spec: MiniGameSpec = {
@@ -277,5 +277,45 @@ describe('TimingRingGame win sparkle', () => {
     }
     expect(winSparkle).toHaveBeenCalledTimes(1);
     expect(vi.mocked(winSparkle).mock.calls[0]?.[3]).toBe(reducedMotion);
+  });
+});
+
+describe('TimingRingGame pointer win', () => {
+  /** Swaps the fake zone for one that records the pointerdown handler, so a tap goes the real route. */
+  function capturePointer(): () => void {
+    let fire: (() => void) | undefined;
+    const zone: Record<string, unknown> = {};
+    zone.setInteractive = () => zone;
+    zone.on = (name: string, fn: (...a: unknown[]) => void, ctx: unknown) => {
+      if (name === 'pointerdown') fire = () => fn.call(ctx);
+      return zone;
+    };
+    zone.off = () => zone;
+    (h.scene as unknown as { add: { zone: () => unknown } }).add.zone = () => zone;
+    return () => {
+      if (!fire) throw new Error('no pointerdown handler registered');
+      fire();
+    };
+  }
+
+  it('reports won exactly once after on-time pointer taps, and ignores later taps', () => {
+    h = createSceneHarness(TimingRingGame, { init });
+    const pointerdown = capturePointer();
+    h.create();
+    (h.scene as unknown as { startedAt: number }).startedAt = 0;
+    for (let i = 0; i < TAPS_TO_ESCAPE; i++) {
+      expect(h.results).toEqual([]);
+      h.scene.time.now = ORBIT_MS * FAR_PHASE + i * ORBIT_MS;
+      pointerdown();
+    }
+    expect(h.results).toEqual([
+      { chapterId: 'ch09-smartest-man', miniGameId: 'ch09.game', outcome: 'won', failedAttempts: 0 },
+    ]);
+    expect(h.cues).not.toContain('fail');
+    h.scene.time.now += ORBIT_MS;
+    pointerdown();
+    pointerdown();
+    expect(h.results).toHaveLength(1);
+    expect(h.finishEvents).toHaveLength(1);
   });
 });
