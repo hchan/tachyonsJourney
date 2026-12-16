@@ -299,6 +299,22 @@ describe('ZoneBandGame teardown and steering reset', () => {
     expect(h.liveDomNodes()).toBe(0);
   });
 
+  it('keeps an outside pointerdown listener after shutdown in push mode', () => {
+    const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+    h = createSceneHarness(ZoneBandGame, { init: push });
+    h.create();
+    const input = (
+      h.scene as unknown as {
+        input: { on(e: string, f: () => void): void; emit(e: string): boolean };
+      }
+    ).input;
+    const outside = vi.fn();
+    input.on('pointerdown', outside);
+    h.shutdown();
+    input.emit('pointerdown');
+    expect(outside).toHaveBeenCalledTimes(1);
+  });
+
   it('puts steering back to 0 on blur or pointerleave of a steer button', () => {
     h = createSceneHarness(ZoneBandGame, { init });
     h.create();

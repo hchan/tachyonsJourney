@@ -3,7 +3,7 @@ id: T-1396
 title: ZoneBand removes only its own pointer handlers
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
