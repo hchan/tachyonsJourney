@@ -12,9 +12,9 @@ export interface RenderScaleInput {
   displayWidth: number;
   /** Device pixel ratio. */
   dpr: number;
-  /** Largest allowed scale. Default 3. */
+  /** Largest allowed scale. Default 3; a non-finite value (NaN, Infinity) falls back to the default, so it is never "no cap". */
   cap?: number;
-  /** Largest allowed buffer area in pixels. Default 2560x1440. */
+  /** Largest allowed buffer area in pixels. Default 2560x1440; a non-finite or non-positive value falls back to the default. */
   pixelBudget?: number;
 }
 

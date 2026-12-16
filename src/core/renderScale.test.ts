@@ -16,6 +16,7 @@ describe('computeRenderScale', () => {
   it('never goes below 1 or above the cap', () => {
     expect(computeRenderScale({ displayWidth: 100, dpr: 1 })).toBe(1);
     expect(computeRenderScale({ displayWidth: 12800, dpr: 1, cap: 1.5, pixelBudget: 1e12 })).toBe(1.5);
+    expect(computeRenderScale({ displayWidth: 12800, dpr: 1, cap: Infinity, pixelBudget: 1e12 })).toBe(3);
   });
 
   it('rounds up to the next 0.25', () => {

@@ -3,7 +3,7 @@ id: T-1368
 title: renderScale comments and Infinity test; share the step-index check in feedback
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

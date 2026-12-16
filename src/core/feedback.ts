@@ -18,6 +18,10 @@ export const FEEDBACK_KEY = 'tachyon.feedback.v1';
 export const MAX_FEEDBACK_ENTRIES = 200;
 const MAX_CODE_CHAPTERS = 12;
 
+function isStepIndex(v: number): boolean {
+  return Number.isInteger(v) && v >= 0;
+}
+
 export function loadFeedback(store: StorageLike): FeedbackEntry[] {
   try {
     const raw = store.getItem(FEEDBACK_KEY);
@@ -35,7 +39,7 @@ export function loadFeedback(store: StorageLike): FeedbackEntry[] {
         Number.isFinite(value) &&
         (kind === 'rating'
           ? value === 1 || value === 2 || value === 3
-          : Number.isInteger(value) && value >= 0)
+          : isStepIndex(value))
       ) {
         out.push({ kind, chapterId, value });
       }
@@ -61,7 +65,7 @@ export function recordRating(store: StorageLike, chapterId: string, rating: Rati
 }
 
 export function recordConfusing(store: StorageLike, chapterId: string, stepIndex: number): void {
-  if (!Number.isInteger(stepIndex) || stepIndex < 0) return;
+  if (!isStepIndex(stepIndex)) return;
   append(store, { kind: 'confusing', chapterId, value: stepIndex });
 }
 
