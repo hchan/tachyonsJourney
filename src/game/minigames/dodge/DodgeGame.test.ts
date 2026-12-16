@@ -454,3 +454,21 @@ describe('DodgeGame chapter 11 (the receding star)', () => {
     h.shutdown();
   });
 });
+
+describe('DodgeGame star drift is time based', () => {
+  it('moves stars the same over the same time at 60 Hz and 30 Hz', () => {
+    const run = (frames: number, ms: number): { x: number }[] => {
+      h = createSceneHarness(DodgeGame, { init });
+      h.create();
+      const stars = (h.scene as unknown as { stars: { x: number }[] }).stars;
+      for (let i = 0; i < frames; i += 1) h.update(ms);
+      const out = stars.map((s) => ({ x: s.x }));
+      h.restore();
+      return out;
+    };
+    const a = run(60, 16);
+    const b = run(30, 32);
+    expect(a.length).toBe(b.length);
+    a.forEach((s, i) => expect(Math.abs(s.x - b[i]!.x)).toBeLessThan(1));
+  });
+});
