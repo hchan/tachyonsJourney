@@ -3,7 +3,7 @@ id: T-1450
 title: Pin updateSettings behaviour for out-of-range volume
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

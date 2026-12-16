@@ -1140,3 +1140,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - QA perf now seeds ch01 at step 3 and ch12 at step 5 so the set-piece scenes actually open, with a test that checks each seeded step against the chapter data. (T-1446)
 - QA perf now seeds a v2 save with endingsFound so ch12 resumes at the wormhole set piece. (T-1447)
 - The reduced-motion watcher now works on older Safari and never throws when matchMedia lacks listener methods. (T-1449)
+- Added tests pinning that updateSettings keeps the previous volume for 1.5, -0.2 and NaN. (T-1450)
