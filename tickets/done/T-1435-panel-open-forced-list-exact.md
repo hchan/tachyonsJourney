@@ -3,7 +3,7 @@ id: T-1435
 title: Panel-open contract keeps an exact list of games that can only be forced open
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
