@@ -1101,3 +1101,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Developer docs now describe the save notice's focus handling and the backdrop easing to rest when reduced motion is toggled. (T-1407)
 - Two UI tests now say what they really guard, and a new test fails if SaveWarning refocuses an element with no isConnected. (T-1408)
 - Docs now describe backdrop easing in its own section and the SaveWarning focus target accurately. (T-1409)
+- A new contract test checks every mapped mini-game shows its own chapter's hint after one miss and offers Skip after two. (T-1410)

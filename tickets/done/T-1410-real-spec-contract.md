@@ -3,7 +3,7 @@ id: T-1410
 title: Run each chapter's real spec through its mini-game
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
