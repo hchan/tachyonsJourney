@@ -6,7 +6,7 @@ Covers how to run the tests, where they live and what the docs honesty test chec
 
 | Command                                | Runs                                                                                                     |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `corepack pnpm test`                   | Vitest, then `node --test` on `tools/ci/*.test.ts`, `tools/qa/*.test.ts` and `tools/qa/suites/*.test.ts` |
+| `corepack pnpm test`                   | Vitest, then `node --test` on `tools/ci/*.test.ts`, `tools/qa/*.test.ts`, `tools/qa/suites/*.test.ts` and `tools/gpu/*.test.ts` |
 | `corepack pnpm exec vitest run <file>` | One Vitest file                                                                                          |
 | `corepack pnpm check:post-merge`       | typecheck, lint, test (after each local merge)                                                           |
 | `corepack pnpm gate`                   | typecheck, lint, docs:planned, depcruise, scan, test, build, size, glb-budget (before any push)          |
@@ -19,6 +19,7 @@ Covers how to run the tests, where they live and what the docs honesty test chec
 | `tools/ci/*.test.ts`        | `node --test`                 | Tests for the CI scripts and the docs honesty test                 |
 | `tools/qa/*.test.ts`        | `node --test`                 | Tests for the QA tooling                                           |
 | `tools/qa/suites/*.test.ts` | `node --test`                 | Tests for the QA suites (`playthrough.test.ts`, `smoke.test.ts`, `textmax.test.ts`) |
+| `tools/gpu/*.test.ts`       | `node --test`                 | Tests for the GPU tooling CLI (`cli.test.ts`, local only)          |
 
 A test placed anywhere else is silently skipped. Scratch output goes in `~/.scratch/`.
 
