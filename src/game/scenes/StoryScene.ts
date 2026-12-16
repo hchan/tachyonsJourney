@@ -61,7 +61,7 @@ export class StoryScene extends Phaser.Scene {
     const play = (): void => {
       if (!this.alive || gen !== this.generation) return;
       this.box = new DialogueBox(parent, {
-        reducedMotion: reduced,
+        reducedMotion: this.readReducedMotion(),
         onDone: () => this.finish(data),
       });
       this.box.show(lines);

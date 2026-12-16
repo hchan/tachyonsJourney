@@ -423,6 +423,17 @@ describe('StoryScene opening card', () => {
     s.shutdown();
   });
 
+  it('a reduced-motion change during the card reaches the new box', () => {
+    const s = makeScene();
+    let value = false;
+    (s.scene['registry'] as { get: () => boolean }).get = () => value;
+    s.scene.create({ chapter: ch, step: steps[1], stepIndex: 1, onDone: vi.fn() });
+    value = true;
+    cards.at(-1)!.opts.onContinue();
+    expect(boxes.at(-1)!.opts.reducedMotion).toBe(true);
+    s.shutdown();
+  });
+
   it('a story step after the first shows the box at once, with no card', () => {
     const s = makeScene();
     const c0 = cards.length;
