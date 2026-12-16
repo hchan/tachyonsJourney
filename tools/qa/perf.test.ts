@@ -96,7 +96,7 @@ test('perf fails on a page error', async () => {
 
 test('perf suite clicks Continue through CONTINUE_RE, not the bare label', () => {
   const src = readFileSync(new URL('./suites/perf.ts', import.meta.url), 'utf8');
-  assert.ok(!src.includes("'^Continue$'"), 'unscoped ^Continue$ click remains');
+  assert.ok(!src.includes("clickEl(cdp, '^Continue$'"), 'unscoped ^Continue$ click remains');
   assert.ok(src.includes('CONTINUE_RE'));
 });
 
@@ -108,4 +108,12 @@ test('the Big Bang set piece is reached by New game, not a Continue button that 
   assert.equal(NEW_GAME_RE, '^New game$');
   const src = readFileSync(new URL('./suites/perf.ts', import.meta.url), 'utf8');
   assert.ok(src.includes('progress ? CONTINUE_RE : NEW_GAME_RE'));
+});
+
+test('the set-piece path clicks the opening-card Continue before polling the scene', () => {
+  const src = readFileSync(new URL('./suites/perf.ts', import.meta.url), 'utf8');
+  const click = src.indexOf('clickEl(cdp, OPENING_CONTINUE_RE, OPENING_SCOPE)');
+  const poll = src.indexOf('pollTrue(cdp, activeScene(sp.name)');
+  assert.ok(click > 0, 'opening-card Continue click missing');
+  assert.ok(click < poll, 'the click must come before polling activeScene');
 });
