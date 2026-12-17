@@ -175,6 +175,48 @@ describe('openRecapQuizPanel', () => {
     expect(doc.activeElement).toBe(btn(RECAP_QUIZ_TEXT.close));
   });
 
+  const choiceBtns = (root: FakeEl) =>
+    root.all().find((e) => e.attrs['aria-label'] === RECAP_QUIZ_TEXT.choicesLabel)
+      ?.kids as FakeEl[];
+  const groupByLabel = (root: FakeEl, l: string) =>
+    root.all().find((e) => e.attrs['aria-label'] === l) as FakeEl;
+
+  it('sets aria-disabled on every choice after an answer and clears it on the next fact', () => {
+    const { root, btn } = setup();
+    const q0 = qs[0];
+    if (!q0) throw new Error('no questions');
+    expect(choiceBtns(root).map((b) => b.attrs['aria-disabled'])).toEqual([
+      'false',
+      'false',
+      'false',
+    ]);
+    btn(label(q0.answer)).dispatch('click');
+    expect(choiceBtns(root).map((b) => b.attrs['aria-disabled'])).toEqual(['true', 'true', 'true']);
+    btn(RECAP_QUIZ_TEXT.next).dispatch('click');
+    expect(choiceBtns(root).map((b) => b.attrs['aria-disabled'])).toEqual([
+      'false',
+      'false',
+      'false',
+    ]);
+  });
+
+  it('hides the card and choices once the quiz is finished', () => {
+    const { root, btn } = setup();
+    for (let i = 0; i < qs.length; i++) {
+      const q = qs[i] as (typeof qs)[number];
+      btn(label(q.answer)).dispatch('click');
+      btn(i + 1 >= qs.length ? RECAP_QUIZ_TEXT.finish : RECAP_QUIZ_TEXT.next).dispatch('click');
+    }
+    expect(groupByLabel(root, RECAP_QUIZ_TEXT.question).style.display).toBe('none');
+    expect(groupByLabel(root, RECAP_QUIZ_TEXT.choicesLabel).style.display).toBe('none');
+  });
+
+  it('hides the card and choices in the empty-quiz note', () => {
+    const { root } = setup(GROUPS.slice(0, 1));
+    expect(groupByLabel(root, RECAP_QUIZ_TEXT.question).style.display).toBe('none');
+    expect(groupByLabel(root, RECAP_QUIZ_TEXT.choicesLabel).style.display).toBe('none');
+  });
+
   it('traps Tab inside the panel', () => {
     const { doc, btn } = setup();
     doc.dispatch('keydown', { key: 'Tab', shiftKey: true });
