@@ -234,6 +234,21 @@ describe('buildAttemptPanel', () => {
     expect(line?.hidden).toBe(true);
   });
 
+  it('shows Close only in the hint-only view, hidden after a miss or once finished', () => {
+    const panel = buildAttemptPanel(doc, spec, {
+      onRetry: vi.fn(),
+      onSkip: vi.fn(),
+      onEasier: vi.fn(),
+    });
+    panel.update(0, false, true);
+    expect(panel.root.hidden).toBe(false);
+    expect(panel.close.hidden).toBe(false);
+    panel.update(1, false);
+    expect(panel.close.hidden).toBe(true);
+    panel.update(0, true, true);
+    expect(panel.close.hidden).toBe(true);
+  });
+
   it('button() prevents held Enter and Space repeats but not a first press, and click works', () => {
     const onClick = vi.fn();
     const b = button(doc, 'Hint', onClick) as unknown as Fake;
