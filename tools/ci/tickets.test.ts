@@ -282,3 +282,30 @@ describe('README status list', () => {
     assert.deepEqual([...doc].filter((s) => !code.has(s)), [], 'in README but not STATUSES');
   });
 });
+
+describe('tickets no front matter', () => {
+  it('loads with an error, lints as unreadable and is never ready', () => {
+    const e = loadEntry('T-0001-x.md', 'no fm');
+    assert.equal(e.id, 'T-0001-x');
+    assert.ok(e.error !== undefined);
+    const msgs = lintEntries([e]).get('T-0001-x.md') ?? [];
+    assert.ok(msgs.some((m) => /unreadable front matter: ticket has no front matter/.test(m)));
+    assert.deepEqual(readyPack([e]), []);
+  });
+});
+
+describe('tickets cli bad arguments', () => {
+  it('returns 2 for --max 0, --max with no value and no command', () => {
+    const base = join(homedir(), '.scratch');
+    mkdirSync(base, { recursive: true });
+    const root = mkdtempSync(join(base, 'tickets-badargs-'));
+    try {
+      mkdirSync(join(root, 'tickets'));
+      assert.equal(main(['ready', '--max', '0'], root), 2);
+      assert.equal(main(['ready', '--max'], root), 2);
+      assert.equal(main([], root), 2);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

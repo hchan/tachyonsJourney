@@ -1171,3 +1171,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - TESTING.md now lists all seven docs-links checks, says the known-broken list is empty, and calls ch10 a draft. (T-1478)
 - The accessibility doc now lists all four text sizes, including Biggest (200 %). (T-1479)
 - The optimistic CI doc now lists every ci:merge flag, including --subject and --allow-test-deletion. (T-1480)
+- Added tests for tickets.ts handling of tickets without front matter and invalid --max or missing command arguments. (T-1481)

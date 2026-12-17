@@ -3,7 +3,7 @@ id: T-1481
 title: tickets.ts: test no-front-matter tickets and bad --max
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
