@@ -1166,3 +1166,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Developer: merge.ts tests now cover the bad --ticket, not-on-master and dirty-tree refusals. (T-1473)
 - Tests now cover merge.ts trusting last-green, a baseline check killed by a signal, and gate routing for risky paths. (T-1474)
 - ci:dispatch now has tests for the not-on-master refusal, a ticket with no id, the usage exit and a DispatchError exiting 1 without a stack trace. (T-1475)
+- risk.ts tests now cover the successful two-ref full and cheap outcomes and the single non-stdin argument usage error. (T-1476)

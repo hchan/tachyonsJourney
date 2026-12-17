@@ -3,7 +3,7 @@ id: T-1476
 title: risk.ts tests cover the two-ref diff and a single non-stdin argument
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
