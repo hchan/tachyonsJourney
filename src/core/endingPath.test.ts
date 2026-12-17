@@ -17,6 +17,11 @@ describe('pick', () => {
     expect(pick('q1', 'nope')).toEqual({ kind: 'continue' });
     expect(pick('zz' as never, 'fate.q1.same')).toEqual({ kind: 'continue' });
   });
+  it('a built-in property name as the question carries on', () => {
+    for (const name of ['toString', 'constructor', '__proto__']) {
+      expect(pick(name as never, 'fate.q1.same')).toEqual({ kind: 'continue' });
+    }
+  });
 });
 
 describe('found list', () => {

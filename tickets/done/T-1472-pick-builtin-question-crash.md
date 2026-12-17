@@ -3,7 +3,7 @@ id: T-1472
 title: pick() must not throw for a built-in property name as the question id
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
