@@ -148,6 +148,17 @@ describe('openCosmicCalendarPanel', () => {
     expect(b.attrs['aria-expanded']).toBe('true');
   });
 
+  it('resets the old event aria-expanded and keeps one card when another opens', () => {
+    const { root, find } = setup();
+    const sun = find('The Sun forms');
+    const moon = find('The Moon forms');
+    sun.dispatch('click');
+    moon.dispatch('click');
+    expect(sun.attrs['aria-expanded']).toBe('false');
+    expect(moon.attrs['aria-expanded']).toBe('true');
+    expect(root.all().filter((e) => e.attrs.role === 'region')).toHaveLength(1);
+  });
+
   it('shows the matching tag word for a best-idea event', () => {
     const { root, find } = setup();
     find('The Moon forms').dispatch('click');

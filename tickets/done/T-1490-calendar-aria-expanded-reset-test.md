@@ -3,7 +3,7 @@ id: T-1490
 title: CosmicCalendarPanel: test the old event's aria-expanded resets
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
