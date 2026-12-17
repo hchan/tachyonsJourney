@@ -16,6 +16,18 @@ describe('ch03 and ch04 outro beats', () => {
     });
   }
 
+  it('ch04 plays the starlight barcode after the facts and before the cheer', () => {
+    const at = (pred: (s: (typeof ch04.steps)[number]) => boolean) => ch04.steps.findIndex(pred);
+    const facts = at((s) => s.kind === 'facts');
+    const barcode = at((s) => s.kind === 'minigame' && s.miniGameId === 'ch04.barcode');
+    const cheer = at((s) => s.kind === 'story' && s.beatId === 'ch04.cheer');
+    const game = at((s) => s.kind === 'minigame' && s.miniGameId === 'ch04.game');
+    const found = at((s) => s.kind === 'story' && s.beatId === 'ch04.found');
+    expect(barcode).toBeGreaterThan(facts);
+    expect(barcode).toBeLessThan(cheer);
+    expect(game).toBe(found - 1);
+  });
+
   it('ch04 outro marks faster-than-light as a what-if', () => {
     const last = ch04.steps[ch04.steps.length - 1]!;
     const beat = ch04.beats.find((b) => last.kind === 'story' && b.id === last.beatId)!;
