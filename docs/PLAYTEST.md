@@ -114,7 +114,7 @@ Automated suites cannot judge feel, real touch or real rotation. Do this on a re
 1. Load the game on an iPhone in Safari. Note the model and iOS version.
 2. Title: loads in a few seconds, no error, no sound until the first tap.
 3. Play chapter 1 to its mini-game. Watch for dropped frames during the Big Bang and the three.js background; note "smooth", "some stutter" or "unplayable". Use Safari's Web Inspector from a Mac if a fps number is needed (planned: an on-screen fps readout).
-4. Rotate to portrait and back to landscape, mid-story and mid-mini-game. The rotate hint must show in portrait; the game must resume in landscape with both canvases aligned and no state lost.
+4. Rotate to portrait and back to landscape, mid-story and mid-mini-game. The game stays playable in portrait (it is not forced to landscape); the neutral hint "Sideways shows a bigger picture." shows in portrait and does not ask to rotate. The game must resume in landscape with both canvases aligned and no state lost.
 5. Tap every button: each must be easy to hit with a thumb (44 px minimum).
 6. Turn on Reduce Motion in iOS settings and reload: the Big Bang must fade, not flash.
 7. Lock and unlock the phone, and switch app and back: the game must keep running or resume, not go blank.

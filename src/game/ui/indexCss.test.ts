@@ -56,6 +56,13 @@ describe('index.html global CSS', () => {
     expect(m?.[1]).not.toMatch(/\btop:/);
   });
 
+  it('rotate hint is a neutral suggestion, not a request to rotate', () => {
+    const m = /<div id="rotate-hint"[^>]*>\s*<span>([^<]*)<\/span>/.exec(html);
+    expect(m?.[1]).toBe('Sideways shows a bigger picture.');
+    expect(m?.[1]).not.toMatch(/turn|rotate|works best/i);
+    expect(html).toContain('id="privacy-link"');
+  });
+
   it('rotate hint button accessible name is its visible text', () => {
     const m = /<div id="rotate-hint"[^>]*>[\s\S]*?<button([^>]*)>([^<]*)<\/button>/.exec(html);
     expect(m).not.toBeNull();
