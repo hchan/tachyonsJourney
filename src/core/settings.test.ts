@@ -126,3 +126,11 @@ describe('sound settings', () => {
     });
   });
 });
+
+describe('updateSettings built-in names (T-1470)', () => {
+  it.each(['toString', 'constructor', '__proto__'])('keeps the previous size for %s', (name) => {
+    const save = updateSettings(newSave(), { textSize: 'large' });
+    const next = updateSettings(save, { textSize: name } as unknown as Partial<Settings>);
+    expect(next.settings.textSize).toBe('large');
+  });
+});
