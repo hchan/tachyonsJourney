@@ -110,6 +110,12 @@ describe('bootGuard', () => {
     expect(log).toHaveBeenCalled();
   });
 
+  it('an early error event shows the alert once', () => {
+    const { handlers, alerts } = setup();
+    handlers.get('error')?.(new Error('early'));
+    expect(alerts()).toBe(1);
+  });
+
   it('stops listening on destroy', () => {
     const { guard, handlers } = setup();
     guard.destroy();

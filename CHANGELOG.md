@@ -1185,3 +1185,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added tests covering the recap quiz's aria-disabled answers and its finished and empty screens. (T-1492)
 - Added a test that the feedback panel's confusing button becomes aria-disabled after one press. (T-1493)
 - Added tests for the endings summary live region, hidden epilogue spans and the win line rise. (T-1494)
+- Added tests for the early boot-error alert, camera centring, the saved replay ending and the zero-width canvas scale fallback. (T-1495)

@@ -3,7 +3,7 @@ id: T-1495
 title: tests: boot error alert, camera centring, replay ending saved, zero-width scale fallback
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

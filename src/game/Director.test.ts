@@ -761,6 +761,9 @@ describe('fate choice (T-0445)', () => {
     (runner.last().data as EndingChoiceSceneData).onEnding('no-end');
     expect(director.state.ending).toBe(CANONICAL_ENDING);
     expect(director.state.endingsFound).toEqual(['phase-transition', 'no-end']);
+    const saved = loadSave(storage);
+    expect(saved.endingsFound).toEqual(['phase-transition', 'no-end']);
+    expect(saved.completedChapters).toEqual(done.completedChapters);
   });
 
   it('tryAnotherEnding after a replay ending rewinds the real save and keeps progress (T-1168)', () => {

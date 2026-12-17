@@ -59,11 +59,11 @@ interface Em {
 }
 const Emitter = (Phaser as unknown as { __Emitter: new () => Em }).__Emitter;
 
-function makeGame(canvasWidth: number) {
+function makeGame(canvasWidth: number, displayWidth = canvasWidth) {
   const gameSize = { width: 1280, height: 720 };
   const scale = Object.assign(new Emitter(), {
     gameSize,
-    displaySize: { width: canvasWidth },
+    displaySize: { width: displayWidth },
     setGameSize: vi.fn((w: number, h: number) => {
       gameSize.width = w;
       gameSize.height = h;
@@ -132,6 +132,22 @@ describe('RenderScalePlugin restarts', () => {
       scene.stop();
       expect(events.count('start')).toBe(1);
     }
+  });
+
+  it('centres the main camera on the design middle after start', () => {
+    const game = makeGame(1280);
+    const { scene } = makeScene(game);
+    new RenderScalePlugin(scene as never, {} as never, 'renderScale').boot();
+    scene.start();
+    expect(scene.cameras.main.centerOn).toHaveBeenLastCalledWith(640, 360);
+  });
+
+  it('falls back to the scale displaySize when the canvas rect has zero width', () => {
+    const game = makeGame(0, 1280);
+    const { scene } = makeScene(game);
+    new RenderScalePlugin(scene as never, {} as never, 'renderScale').boot();
+    scene.start();
+    expect(scene.cameras.main.zoom).toBe(2);
   });
 
   it('uses one game-level resize listener for many scenes and zooms active ones', () => {
