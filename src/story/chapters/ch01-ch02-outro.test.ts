@@ -19,4 +19,12 @@ describe('ch01 and ch02 outro beats', () => {
   it('ch01 keeps both mini-games', () => {
     expect(ch01.steps.filter((s) => s.kind === 'minigame')).toHaveLength(2);
   });
+
+  it('ch02 plays Star Kitchen right after its first game and before the fusion facts', () => {
+    const at = (i: number) => ch02.steps[i];
+    const game = ch02.steps.findIndex((s) => s.kind === 'minigame' && s.miniGameId === 'ch02.game');
+    expect(game).toBeGreaterThanOrEqual(0);
+    expect(at(game + 1)).toEqual({ kind: 'minigame', miniGameId: 'ch02.kitchen' });
+    expect(at(game + 2)?.kind).toBe('facts');
+  });
 });

@@ -11,6 +11,7 @@ export const ch02: Chapter = {
     { kind: 'story', beatId: 'ch02.alone' },
     { kind: 'story', beatId: 'ch02.wedding' },
     { kind: 'minigame', miniGameId: 'ch02.game' },
+    { kind: 'minigame', miniGameId: 'ch02.kitchen' },
     { kind: 'facts', factIds: ['ch02.fact.fusion', 'ch02.fact.first-stars'] },
     { kind: 'story', beatId: 'ch02.shine' },
   ],
