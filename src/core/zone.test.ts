@@ -46,6 +46,22 @@ describe('zone hold', () => {
     expect(s.status).toBe('failed');
     expect(newZone(cfg, 2).round).toBe(2);
   });
+  it('time in the band resets the grace timer, so two short misses do not add up', () => {
+    const steps = cfg.graceMs / 100 - 1;
+    const out = (s: ReturnType<typeof newZone>) => {
+      s = { ...s, position: 0.7 };
+      for (let i = 0; i < steps; i++) s = stepHold(s, 100, 0);
+      return s;
+    };
+    let s = out(newZone(cfg));
+    expect(s.outMs).toBe(cfg.graceMs - 100);
+    expect(s.status).toBe('playing');
+    s = stepHold({ ...s, position: 0.5 }, 100, 0);
+    expect(s.outMs).toBe(0);
+    s = out(s);
+    expect(s.outMs).toBe(cfg.graceMs - 100);
+    expect(s.status).toBe('playing');
+  });
   it('push mode has one round', () => {
     expect(zoneConfig('push').rounds).toBe(1);
     expect(newZone(zoneConfig('push'), 2).round).toBe(1);
@@ -108,6 +124,12 @@ describe('zone push (momentum)', () => {
     for (let i = 0; i < cfg.shots; i++) s = run(shoot(s, -0.01));
     expect(s.status).toBe('failed');
     expect(newZone(cfg).shotsLeft).toBe(cfg.shots);
+  });
+  it('a miss with shots left does not fail', () => {
+    const s = run(shoot(newZone(cfg), -0.01));
+    expect(s.velocity).toBe(0);
+    expect(s.status).toBe('playing');
+    expect(s.shotsLeft).toBe(cfg.shots - 1);
   });
   it('cannot shoot while moving or when finished', () => {
     const moving = shoot(newZone(cfg), -0.5);
