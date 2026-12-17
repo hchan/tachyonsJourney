@@ -53,7 +53,7 @@ Which mini-games are built changes often: see `src/game/minigames/` and the kit 
 - Progress is keyed on stable chapter ids, never display numbers (`SaveState` in `src/story/types.ts`).
 - A chapter with no steps is skipped, never a dead end. Chapter 10 is a `draft` chapter: its story is data, awaiting owner review, and its mini-game is the Redshift Ruler (`redshift-sort`, bonus `ch10.redshift`) from [MINIGAMES.md](MINIGAMES.md). Ingrid the Infrared speaks in it; her 3D look is data in `src/three/cast/castLooks.ts`; `ChapterStage` draws every cast member as a `CastOrb` with that look (a procedural look); final AI art is `(planned)`.
 - A stale save (unknown chapter id, step past the end) falls back safely (`current()` in `src/core/progression.ts`).
-- The ending is always the canonical Phase Transition for now ([story/ENDINGS.md](story/ENDINGS.md)).
+- The game has five endings ([story/ENDINGS.md](story/ENDINGS.md)); the chapter 12 fate choice picks one. With no choice made the ending is Phase Transition (`CANONICAL_ENDING`, the default).
 
 ## Difficulty
 
@@ -73,7 +73,7 @@ Bonus games live in the Explore menu, each unlocked after its chapter is finishe
 | D2 | Who turns on `gentle` difficulty | **Decided:** the child, with "Try it easier"; `normal` otherwise |
 | D3 | Should a skipped mini-game be replayable later from a chapter menu? | No chapter menu exists |
 | D4 | Is there any reward (stars, badges) for a win without skipping? | None; a reward must never shame a skip |
-| D5 | How the ending choice is made (menu first, tug-of-war later per T-0055) | **Decided 2026-12-01:** canonical ending only; a menu or tug-of-war later (planned) |
+| D5 | How the ending is chosen | **Decided:** multiple endings. A chapter 12 fate-choice menu (T-0445); Phase Transition is the default. |
 
 ## Related
 
