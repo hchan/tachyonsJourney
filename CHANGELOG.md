@@ -1183,3 +1183,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a test that the cosmic calendar panel resets the previous event's aria-expanded and keeps a single detail card. (T-1490)
 - Added tests for the tag quiz's disabled answer buttons and its finished screen. (T-1491)
 - Added tests covering the recap quiz's aria-disabled answers and its finished and empty screens. (T-1492)
+- Added a test that the feedback panel's confusing button becomes aria-disabled after one press. (T-1493)

@@ -3,7 +3,7 @@ id: T-1493
 title: FeedbackPanel: test the confusing button gets aria-disabled after one press
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

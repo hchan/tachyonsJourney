@@ -161,6 +161,13 @@ describe('openFeedbackPanel', () => {
     expect(loadFeedback(store)).toHaveLength(1);
   });
 
+  it('the confusing button gets aria-disabled only after one press', () => {
+    const { btn } = setup();
+    expect(btn(FEEDBACK_TEXT.confusing).attrs['aria-disabled']).toBeUndefined();
+    btn(FEEDBACK_TEXT.confusing).dispatch('click');
+    expect(btn(FEEDBACK_TEXT.confusing).attrs['aria-disabled']).toBe('true');
+  });
+
   it('"This was confusing" records the step', () => {
     const { store, btn } = setup();
     btn(FEEDBACK_TEXT.confusing).dispatch('click');
