@@ -3,7 +3,7 @@ id: T-1478
 title: TESTING.md lists the seventh docs-links check and fixes two stale lines
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
