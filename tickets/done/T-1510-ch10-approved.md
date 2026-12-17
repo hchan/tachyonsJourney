@@ -3,7 +3,7 @@ id: T-1510
 title: mark chapter 10 approved (owner approved the draft as is)
 kind: content
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

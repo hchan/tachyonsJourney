@@ -1,6 +1,6 @@
 # Chapters
 
-Scope: the 12 chapter slots of Tachyon's Journey: stable id, display number, era, mission, game, science topic, cast, mini-game family. Source: README.md (story spec), `src/story/chapters/` (data on this branch). Status: all 12 chapters are built and wired (story beats, fact cards, mini-game and art in data); chapter 10 is a draft awaiting owner review (status `draft` in data).
+Scope: the 12 chapter slots of Tachyon's Journey: stable id, display number, era, mission, game, science topic, cast, mini-game family. Source: README.md (story spec), `src/story/chapters/` (data on this branch). Status: all 12 chapters are built and wired (story beats, fact cards, mini-game and art in data); chapter 10 was approved by the owner on 2026-12-17 (status `approved` in data).
 
 Ids use the format `chNN-slug`, where NN is the display number in README. Ids are stable and never reused. Display numbers come from registry order (`src/story/chapters/index.ts`), so they can change if chapters are reordered; the id does not.
 
@@ -17,7 +17,7 @@ Mini-game families: dodge, tap-sync, platformer, zone-hold, colour-pick, timing-
 | `ch07-a-planet-called-earth` | A planet called Earth | Early Solar System | Push Earth into the Goldilocks Zone | Drag back and let go to nudge Earth with Tachyon's momentum (zone mode `push`) | Momentum, habitable zone | Tachyon | zone-hold | built and wired | `planet`; `tachyon` |
 | `ch08-dinosaurs-to-mammals` | From dinosaurs to mammals | Earth, dinosaurs to early mammals | Help Molly carry an acorn from the Acorn tree to her home | Jumping game | Extinctions, evolution, mammals | Tachyon, Molly | platformer | built and wired | `planet`; `tachyon` (Molly has no cast id yet) |
 | `ch09-smartest-man` | One of Earth's greatest scientists | Late 1800s to 1930s, Earth | Mix pull and push until the meter balances | Mix 2 dark matter for every 5 dark energy, then press Mix it (2 : 5) | Relativity, E=mc2, expanding universe, dark matter and dark energy | Tachyon, Einstein | ratio-mixer | built and wired | `planet`; `tachyon` (Einstein has no cast id yet) |
-| `ch10-the-runaway-galaxies` | The Runaway Galaxies | 1920s on Earth, and light from far galaxies | Help Ingrid line up the galaxies, from nearest to furthest | Redshift Ruler (scene `minigame-redshift`): drag galaxy cards, or tap one and use Left and Right, nearest first, then Check; bonus replay `ch10.redshift` | Redshift, expanding universe, Hubble-Lemaître law, infrared light, cosmic microwave background | Tachyon, Ingrid the Infrared (first appears in ch10) | redshift-sort | built and wired; draft, awaiting owner review (T-0040) | `redshift-field`; `tachyon`, `ingrid` |
+| `ch10-the-runaway-galaxies` | The Runaway Galaxies | 1920s on Earth, and light from far galaxies | Help Ingrid line up the galaxies, from nearest to furthest | Redshift Ruler (scene `minigame-redshift`): drag galaxy cards, or tap one and use Left and Right, nearest first, then Check; bonus replay `ch10.redshift` | Redshift, expanding universe, Hubble-Lemaître law, infrared light, cosmic microwave background | Tachyon, Ingrid the Infrared (first appears in ch10) | redshift-sort | built and wired; approved by the owner 2026-12-17 (T-0040) | `redshift-field`; `tachyon`, `ingrid` |
 | `ch11-war-within-the-universe` | The War Within The Universe | Earth year 1998 onward | Reach a very distant star and see what is beyond | Steer past asteroids to the distant star | Dark matter, dark energy, how the universe might end | Tachyon | dodge | built and wired | `galaxies`; `tachyon` |
 | `ch12-you-found-me` | You Found Me | An unimaginably long time later | Follow the string back to where it all began | Follow the glowing string past every friend met, then the wormhole set piece | Phase transition, cosmic strings, wormholes | Tachyon, Girl Tachyon (Tera), wormhole | follow-string | built and wired | `bigbang-glow`; `tachyon`, `tera` |
 
@@ -60,7 +60,7 @@ The `howToPlay` string each chapter shows before its mini-game (data in `src/sto
 
 ## Notes
 
-- Chapter 10 is a draft written by delegation (T-0040); owner approval is still pending. README has a "Chapter 10 - The Runaway Galaxies (draft for owner)" section summarising it. Ingrid the Infrared, announced in the README intro, first appears here. The bonus replay is `ch10.redshift`.
+- Chapter 10 was written by delegation (T-0040) and approved by the owner as is on 2026-12-17. README has a "Chapter 10 - The Runaway Galaxies (draft for owner)" section summarising it. Ingrid the Infrared, announced in the README intro, first appears here. The bonus replay is `ch10.redshift`.
 - `ch12-you-found-me` ends in the fate choice; Phase Transition is the default ending.
 - Five endings exist as written data in `src/story/endings.ts`: Big Freeze, Big Crunch, Big Rip, Phase Transition (default), No End to the Universe. See [ENDINGS.md](ENDINGS.md). TODO.txt still lists only three (Big Crunch, Big Rip, Big Freeze).
 - Chapter 11 as written ends with the question of how the universe might end; the in-game choice that picks an ending exists (`EndingChoiceScene`, T-0445).

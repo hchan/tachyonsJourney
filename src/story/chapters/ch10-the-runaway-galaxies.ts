@@ -1,10 +1,10 @@
 import type { Chapter } from '../types';
 
-/** ch10: redshift and the expanding universe, with Ingrid the Infrared. Draft, awaiting owner review (T-0812). */
+/** ch10: redshift and the expanding universe, with Ingrid the Infrared. Approved by the owner 2026-12-17. */
 export const ch10: Chapter = {
   id: 'ch10-the-runaway-galaxies',
   title: 'The Runaway Galaxies',
-  status: 'draft',
+  status: 'approved',
   era: '1920s on Earth, and light from far galaxies',
   scienceTopics: [
     'Redshift',

@@ -4,8 +4,8 @@ import { CHAPTERS } from './index';
 import { ch10 } from './ch10-the-runaway-galaxies';
 
 describe('ch10 story data', () => {
-  it('is a draft redshift-sort chapter with tagged facts', () => {
-    expect(ch10.status).toBe('draft');
+  it('is an approved redshift-sort chapter with tagged facts', () => {
+    expect(ch10.status).toBe('approved');
     expect(ch10.miniGame.family).toBe('redshift-sort');
     expect(ch10.facts.length).toBeGreaterThanOrEqual(6);
     for (const f of ch10.facts) expect(['established', 'best-idea', 'what-if']).toContain(f.tag);
