@@ -3,7 +3,7 @@ id: T-1496
 title: docs: GAME-DESIGN and CHAPTERS say multiple endings, not a single canonical one
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
