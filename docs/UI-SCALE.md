@@ -24,6 +24,12 @@ Why: DOM overlays must sit on the picture (the canvas box), not on the window. L
 - `createStageFrame` (`src/game/ui/stageFrame.ts`) pads the frame once by `env(safe-area-inset-top|right|bottom|left)` (T-1160; `stageFrame.test.ts`). In-flow overlay children stay clear of a notch; absolute children (dialogue box, Menu button, Hint button, caption) are placed against the padding box, so their own insets are not doubled.
 - Fixed dialog panels are centred against the viewport and are not padded by the insets. Not checked on a device.
 
+## Portrait dialogue sheet
+
+- With `html[data-portrait="true"]` the dialogue box is a bottom sheet: `position:fixed` to the window bottom (`left:0; right:0; bottom:0`), its top at `calc((100dvh + var(--stage-h)) / 2)` (the canvas is centred, so this is the band below it), no max width or height cap, bottom padding `max(0.75rem, env(safe-area-inset-bottom))`. The picture strip stays uncovered. (T-1505)
+- `DialogueBox` adds one shared `<style data-dialogue-sheet>` to `document.head` (rule `PORTRAIT_SHEET_CSS`, `!important` to beat the inline landscape styles). It is counted per document and removed when the last box is destroyed. Landscape is unchanged.
+- Other panels (opening and recap cards, mini-game panels) are not covered yet `(planned)`. Not checked on a device.
+
 ## Text size
 
 - The player picks `textSize` in Settings: `normal`, `large`, `huge` or `max` (label "Biggest (200 %)"; `TextSize` in `src/story/types.ts`).
