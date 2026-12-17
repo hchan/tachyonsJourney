@@ -1179,3 +1179,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added tests for the colour-pick too-yellow hint and round-gap clamping. (T-1486)
 - Added a test that the attempt panel's Close button shows only in the hint-only view. (T-1487)
 - Added tests that pin the string glide progress and steering offset clamps. (T-1488)
+- Tests now pin the fossil placement messages (Yes! when right, Not quite when wrong). (T-1489)

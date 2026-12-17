@@ -3,7 +3,7 @@ id: T-1489
 title: fossilLayers: test the correct and wrong placement messages
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
