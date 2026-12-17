@@ -3,7 +3,7 @@ id: T-1513
 title: docs: chapter 10 is approved, drop "draft awaiting owner review"
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
