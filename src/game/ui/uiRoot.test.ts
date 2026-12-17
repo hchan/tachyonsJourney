@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { findUiRoot, uiRootFor, UI_ROOT_CLASS, type UiEnv, type UiGameLike } from './uiRoot';
 
-function setup(width = 2560) {
+function setup(width = 2560, viewport = { innerWidth: 1280, innerHeight: 720 }) {
   const handlers = new Map<string, Set<() => void>>();
   const reg = (p: string) => ({
     on: (e: string, f: () => void) => {
@@ -16,6 +16,7 @@ function setup(width = 2560) {
   const parent = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 4000, height: 3000 }), append() {} };
   const nodes: { removed: boolean; style: Record<string, string> }[] = [];
   const htmlVars = new Map<string, string>();
+  const htmlAttrs = new Map<string, string>();
   const s = reg('s:');
   const e = reg('e:');
   const w = reg('w:');
@@ -41,11 +42,11 @@ function setup(width = 2560) {
         return n;
       },
       body: parent,
-      documentElement: { style: { setProperty: (k: string, v: string) => void htmlVars.set(k, v), removeProperty: (k: string) => void htmlVars.delete(k) } },
+      documentElement: { setAttribute: (k: string, v: string) => void htmlAttrs.set(k, v), removeAttribute: (k: string) => void htmlAttrs.delete(k), style: { setProperty: (k: string, v: string) => void htmlVars.set(k, v), removeProperty: (k: string) => void htmlVars.delete(k) } },
     },
-    win: { addEventListener: w.on, removeEventListener: w.off },
+    win: Object.assign(viewport, { addEventListener: w.on, removeEventListener: w.off }),
   } as unknown as UiEnv;
-  return { game, env, count, fire, rect, nodes, htmlVars };
+  return { game, env, count, fire, rect, nodes, htmlVars, htmlAttrs, viewport };
 }
 
 describe('uiRootFor', () => {
@@ -92,6 +93,31 @@ describe('uiRootFor', () => {
     expect(s.nodes[0]!.removed).toBe(true);
     expect(s.htmlVars.size).toBe(0);
     expect(uiRootFor(s.game, s.env)).not.toBe(a);
+  });
+});
+
+describe('portrait flag', () => {
+  it('sets data-portrait on a portrait phone, updates on resize and orientationchange, clears on destroy', () => {
+    const s = setup(390, { innerWidth: 390, innerHeight: 844 });
+    uiRootFor(s.game, s.env);
+    expect(s.htmlAttrs.get('data-portrait')).toBe('true');
+    s.viewport.innerWidth = 844;
+    s.viewport.innerHeight = 390;
+    s.fire('w:orientationchange');
+    expect(s.htmlAttrs.has('data-portrait')).toBe(false);
+    s.viewport.innerWidth = 390;
+    s.viewport.innerHeight = 844;
+    s.fire('w:resize');
+    expect(s.htmlAttrs.get('data-portrait')).toBe('true');
+    s.fire('e:destroy');
+    expect(s.htmlAttrs.has('data-portrait')).toBe(false);
+    expect(s.count()).toBe(0);
+  });
+
+  it('is absent on a desktop viewport', () => {
+    const s = setup();
+    uiRootFor(s.game, s.env);
+    expect(s.htmlAttrs.has('data-portrait')).toBe(false);
   });
 });
 

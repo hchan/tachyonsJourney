@@ -7,12 +7,14 @@ Why: DOM overlays must sit on the picture (the canvas box), not on the window. L
 - `src/core/uiScale.ts` (pure, no DOM or Phaser):
   - `computeUiScale(cssWidth)`: `cssWidth / 1280` clamped to 0.75..3 (390 -> 0.75, 1280 -> 1, 2560 -> 2, 5120 -> 3). Bad input gives 1.
   - `HIT_CSS`: `max(44px, calc(2.75rem * var(--ui-scale,1)))`. Use for `min-width` and `min-height` of anything tappable.
+  - `isPortraitPhone(width, height)`: true when `height > width` and `width < 600` (600 wide, a square and landscape are false; non-finite input is false).
   - `uiFont(rem)`: `calc(<rem>rem * var(--ui-scale,1))`. Use for `font-size`.
 - `src/game/ui/uiRoot.ts`:
   - `uiRootFor(game)`: lazily creates the one `.ui-root` of a game (built on `createStageFrame`, so it follows the canvas box on Phaser `resize`, `orientationchange` and window `resize`). Later calls return the same element. Returns `{ el, sync }`.
   - The root is `pointer-events:none`; a child that needs clicks sets `pointer-events:auto`.
   - CSS variables `--ui-scale`, `--stage-w` and `--stage-h` are set on the root and on `<html>`.
-  - On the game's `destroy` event the node, the listeners and the `<html>` variables are removed.
+  - `<html>` gets `data-portrait="true"` while `isPortraitPhone(innerWidth, innerHeight)` holds, re-checked on window `resize` and `orientationchange`; otherwise the attribute is absent. Style with `html[data-portrait="true"]`.
+  - On the game's `destroy` event the node, the listeners, the `<html>` variables and `data-portrait` are removed.
   - It can be called before or after scenes start. `src/main.ts` calls it for the sound captions and the win moment; the story, ending, result and wormhole scenes call it too.
 
 ## Touch and safe-area stage

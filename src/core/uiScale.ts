@@ -24,3 +24,12 @@ export function computeUiScale(cssWidth: number): number {
 export function uiFont(rem: number): string {
   return `calc(${rem}rem * var(--ui-scale,1))`;
 }
+
+/** Widest viewport (CSS px) still counted as a phone. */
+export const PORTRAIT_PHONE_MAX_WIDTH = 600;
+
+/** True for a portrait phone: taller than wide and narrower than 600 CSS px. */
+export function isPortraitPhone(width: number, height: number): boolean {
+  if (!Number.isFinite(width) || !Number.isFinite(height)) return false;
+  return height > width && width < PORTRAIT_PHONE_MAX_WIDTH;
+}
