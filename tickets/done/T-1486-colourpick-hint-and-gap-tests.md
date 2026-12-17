@@ -3,7 +3,7 @@ id: T-1486
 title: colourpick: test the too-yellow hint and roundGap clamping
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
