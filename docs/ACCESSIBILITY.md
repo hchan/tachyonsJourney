@@ -64,7 +64,7 @@ No known gaps. Which scenes react to a live reduced-motion change is listed per 
 
 ## Settings panel
 
-`openSettingsPanel` (`src/game/ui/SettingsPanel.ts`) is a labelled dialog opened from the Title (Settings) and from the in-game Menu. Controls: Less motion, Text size (Normal, Large, Huge), Sound, Music, Sound effects, Volume (0-100, step 5) and High contrast. Every control and the Done button is at least 44 px (`HIT_CSS`, grows with `--ui-scale` and text size). The Done row is sticky at the bottom, so it stays reachable when the panel scrolls. Changes apply at once and are saved. Details: [PLAYER-SHELL.md](PLAYER-SHELL.md).
+`openSettingsPanel` (`src/game/ui/SettingsPanel.ts`) is a labelled dialog opened from the Title (Settings) and from the in-game Menu. Controls: Less motion, Text size (Normal, Large, Huge, Biggest (200 %)), Sound, Music, Sound effects, Volume (0-100, step 5) and High contrast. Every control and the Done button is at least 44 px (`HIT_CSS`, grows with `--ui-scale` and text size). The Done row is sticky at the bottom, so it stays reachable when the panel scrolls. Changes apply at once and are saved. Details: [PLAYER-SHELL.md](PLAYER-SHELL.md).
 
 ## Focus and high contrast
 
