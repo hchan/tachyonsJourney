@@ -156,6 +156,32 @@ describe('openTagQuizPanel', () => {
     expect(status().textContent).toBe(first);
   });
 
+  it('marks the tag buttons aria-disabled after an answer and clears it on the next fact', () => {
+    const { btn, root } = setup();
+    const tags = ['Established', 'Best idea', 'What if'].map((l) => btn(l));
+    expect(tags.map((b) => b.attrs['aria-disabled'])).toEqual(['false', 'false', 'false']);
+    btn('Established').dispatch('click');
+    expect(tags.map((b) => b.attrs['aria-disabled'])).toEqual(['true', 'true', 'true']);
+    btn(TAG_QUIZ_TEXT.next).dispatch('click');
+    expect(root.textContent).toContain('Fact B');
+    expect(tags.map((b) => b.attrs['aria-disabled'])).toEqual(['false', 'false', 'false']);
+  });
+
+  it('hides the card and the choices when the quiz ends', () => {
+    const { btn, root } = setup();
+    const group = (label: string) =>
+      root.all().find((e) => e.attrs.role === 'group' && e.attrs['aria-label'] === label) as FakeEl;
+    const card = group(TAG_QUIZ_TEXT.question);
+    const choices = group(TAG_QUIZ_TEXT.choicesLabel);
+    expect(choices.style.display).toBeUndefined();
+    btn('Established').dispatch('click');
+    btn(TAG_QUIZ_TEXT.next).dispatch('click');
+    btn('Established').dispatch('click');
+    btn(TAG_QUIZ_TEXT.finish).dispatch('click');
+    expect(choices.style.display).toBe('none');
+    expect(card.style.display).toBe('none');
+  });
+
   it('traps Tab inside the panel', () => {
     const { doc, btn } = setup();
     doc.dispatch('keydown', { key: 'Tab', shiftKey: true });
