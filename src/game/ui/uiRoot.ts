@@ -1,4 +1,4 @@
-import { computeUiScale } from '../../core/uiScale';
+import { computeUiScale, isPortraitPhone } from '../../core/uiScale';
 import {
   createStageFrame,
   type Emitter,
@@ -16,6 +16,11 @@ interface StyleTarget {
   style: { setProperty(name: string, value: string): void; removeProperty(name: string): unknown };
 }
 
+interface AttrTarget {
+  setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
+}
+
 /** The slice of a Phaser Game that uiRootFor needs. */
 export interface UiGameLike {
   readonly canvas: FrameCanvas;
@@ -24,8 +29,8 @@ export interface UiGameLike {
 }
 
 export interface UiEnv {
-  readonly doc: FrameDoc & { readonly documentElement: StyleTarget };
-  readonly win: WindowLike;
+  readonly doc: FrameDoc & { readonly documentElement: StyleTarget & AttrTarget };
+  readonly win: WindowLike & { readonly innerWidth?: number; readonly innerHeight?: number };
 }
 
 export interface UiRoot {
@@ -39,6 +44,9 @@ const roots = new WeakMap<object, { root: UiRoot; destroy(): void }>();
 function browserEnv(): UiEnv {
   return { doc: document as unknown as UiEnv['doc'], win: window };
 }
+
+/** Attribute set on `<html>` for a portrait phone. */
+export const PORTRAIT_ATTR = 'data-portrait';
 
 const VARS = ['--ui-scale', '--stage-w', '--stage-h'] as const;
 
@@ -68,8 +76,21 @@ export function uiRootFor(game: UiGameLike, env: UiEnv = browserEnv()): UiRoot {
   const frame: StageFrame = createStageFrame(env.doc, game.canvas, game.scale, env.win, refresh);
   frame.el.className = UI_ROOT_CLASS;
 
+  // data-portrait='true' on <html> while the viewport is a portrait phone; absent otherwise.
+  const syncPortrait = (): void => {
+    if (isPortraitPhone(env.win.innerWidth ?? Number.NaN, env.win.innerHeight ?? Number.NaN)) {
+      html.setAttribute(PORTRAIT_ATTR, 'true');
+    } else html.removeAttribute(PORTRAIT_ATTR);
+  };
+  syncPortrait();
+  env.win.addEventListener('resize', syncPortrait);
+  env.win.addEventListener('orientationchange', syncPortrait);
+
   const destroy = (): void => {
     game.events.off('destroy', destroy);
+    env.win.removeEventListener('resize', syncPortrait);
+    env.win.removeEventListener('orientationchange', syncPortrait);
+    html.removeAttribute(PORTRAIT_ATTR);
     frame.destroy();
     for (const name of VARS) html.style.removeProperty(name);
     roots.delete(game);

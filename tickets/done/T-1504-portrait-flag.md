@@ -3,7 +3,7 @@ id: T-1504
 title: code: a portrait-phone flag on the document
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

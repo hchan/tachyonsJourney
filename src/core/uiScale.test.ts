@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeUiScale, HIT_CSS, uiFont } from './uiScale';
+import { computeUiScale, HIT_CSS, isPortraitPhone, uiFont } from './uiScale';
 
 describe('computeUiScale', () => {
   it('clamps to 0.75..3', () => {
@@ -24,5 +24,20 @@ describe('css helpers', () => {
   });
   it('uiFont scales rem by the variable', () => {
     expect(uiFont(1.25)).toBe('calc(1.25rem * var(--ui-scale,1))');
+  });
+});
+
+describe('isPortraitPhone', () => {
+  it('is true for a narrow, tall viewport', () => {
+    expect(isPortraitPhone(390, 844)).toBe(true);
+    expect(isPortraitPhone(599, 600)).toBe(true);
+  });
+  it('is false at 600 wide, for squares and for landscape', () => {
+    expect(isPortraitPhone(600, 1000)).toBe(false);
+    expect(isPortraitPhone(500, 500)).toBe(false);
+    expect(isPortraitPhone(844, 390)).toBe(false);
+  });
+  it('is false for bad input', () => {
+    expect(isPortraitPhone(Number.NaN, 800)).toBe(false);
   });
 });
