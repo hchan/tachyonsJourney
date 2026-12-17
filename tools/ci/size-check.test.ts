@@ -123,6 +123,22 @@ describe('size-check', () => {
     assert.equal(run(withMap).status, 0);
   });
 
+  it('counts every exceeded budget on stderr (JS chunk plus non-JS)', () => {
+    const dist = fakeDist({ 'index-a.js': randomBytes(BUDGETS.entry + 5000) });
+    writeFileSync(join(dist, 'assets', 'big.png'), randomBytes(NON_JS_BUDGET + 1000));
+    const r = run(dist);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /2 budget\(s\) exceeded/);
+  });
+
+  it('counts a lone non-JS overage as 1 budget on stderr', () => {
+    const dist = fakeDist({ 'index-a.js': Buffer.from('x') });
+    writeFileSync(join(dist, 'assets', 'big.png'), randomBytes(NON_JS_BUDGET + 1000));
+    const r = run(dist);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /1 budget\(s\) exceeded/);
+  });
+
   it('exits 2 when there is no dist', () => {
     const dist = mkdtempSync(join(base, 'size-check-'));
     made.push(dist);
