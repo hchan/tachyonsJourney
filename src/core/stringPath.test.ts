@@ -81,3 +81,15 @@ describe('stringPath', () => {
     expect(stepString({ progress: 0.4, offset: 0 }, 0, -100)).toEqual({ progress: 0.4, offset: 0 });
   });
 });
+
+describe('stringPath clamps', () => {
+  it('clamps progress to exactly 1 on a huge step', () => {
+    expect(stepString({ progress: 0.99, offset: 0 }, 0, 10000).progress).toBe(1);
+  });
+  it('clamps offset to exactly 1 when steering up for 2000 ms', () => {
+    expect(stepString({ progress: 0, offset: 0 }, 1, 2000).offset).toBe(1);
+  });
+  it('clamps offset to exactly -1 when steering down for 2000 ms', () => {
+    expect(stepString({ progress: 0, offset: 0 }, -1, 2000).offset).toBe(-1);
+  });
+});

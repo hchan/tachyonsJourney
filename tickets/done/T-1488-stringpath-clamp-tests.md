@@ -3,7 +3,7 @@ id: T-1488
 title: stringPath: test the progress and offset clamps
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
