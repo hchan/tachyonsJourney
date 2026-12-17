@@ -1,4 +1,4 @@
-import { CANONICAL_ENDING, ENDING_IDS } from './types';
+import { DEFAULT_ENDING, ENDING_IDS } from './types';
 import type { EndingId, FactTag } from './types';
 
 /**
@@ -113,7 +113,7 @@ const isEndingId = (v: unknown): v is EndingId =>
 /** The ending an outcome leads to. Missing, unknown or unfinished choices give Phase Transition. */
 export function resolveFateChoice(outcome: FateOutcome | null | undefined): EndingId {
   if (outcome?.kind === 'ending' && isEndingId(outcome.ending)) return outcome.ending;
-  return CANONICAL_ENDING;
+  return DEFAULT_ENDING;
 }
 
 /** The option that leads to `ending` (the Phase Transition option for `phase-transition`). */

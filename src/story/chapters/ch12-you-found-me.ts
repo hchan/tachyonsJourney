@@ -1,6 +1,6 @@
 import type { Chapter } from '../types';
 
-/** ch12: the fate choice; Phase Transition (`CANONICAL_ENDING`) is the default ending. Draft, awaiting owner review. */
+/** ch12: the fate choice; Phase Transition (`DEFAULT_ENDING`) is the default ending. Draft, awaiting owner review. */
 export const ch12: Chapter = {
   id: 'ch12-you-found-me',
   title: 'You Found Me',

@@ -3,7 +3,7 @@ id: T-1512
 title: rename CANONICAL_ENDING to DEFAULT_ENDING
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: M
 model: sonnet

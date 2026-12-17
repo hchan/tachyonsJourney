@@ -1200,3 +1200,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 4 now plays the starlight barcode game right after the escape, so the facts and Garry's cheer follow the escape directly. (T-1507)
 - The endings and resolution QA docs now say the default ending (not canonical), note phase 4 was dropped, and mark the rotate-hint failures as fixed. (T-1509)
 - Star Barcode, Star Kitchen and the fusion hint now use more accurate wording (dark lines come from elements, helium first, stars like our Sun). (T-1508)
+- Internal rename of the default-ending constant to DEFAULT_ENDING (no behaviour or save change). (T-1512)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { epilogueCards } from './epilogueCards';
 import { ENDINGS } from './endings';
-import { CANONICAL_ENDING, ENDING_IDS } from './types';
+import { DEFAULT_ENDING, ENDING_IDS } from './types';
 
 describe('epilogueCards', () => {
   for (const id of ENDING_IDS) {
@@ -27,7 +27,7 @@ describe('epilogueCards', () => {
   it('falls back to the canonical ending for junk', () => {
     for (const junk of [undefined, null, 'nope', 42, {}]) {
       const cards = epilogueCards(junk, []);
-      expect(cards.map((c) => c.id)).toEqual(ENDING_IDS.filter((e) => e !== CANONICAL_ENDING));
+      expect(cards.map((c) => c.id)).toEqual(ENDING_IDS.filter((e) => e !== DEFAULT_ENDING));
     }
   });
 });

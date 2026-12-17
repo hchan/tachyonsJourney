@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../story/chapters';
 import {
-  CANONICAL_ENDING,
+  DEFAULT_ENDING,
   type Chapter,
   type MiniGameResult,
   type SaveState,
@@ -85,10 +85,10 @@ describe('progression', () => {
 
   it('an empty registry ends, for current and next, even with an unknown id', () => {
     const save = { ...newSave(), chapterId: 'gone' as never };
-    expect(current([], save)).toEqual({ kind: 'ending', ending: CANONICAL_ENDING });
+    expect(current([], save)).toEqual({ kind: 'ending', ending: DEFAULT_ENDING });
     const res = next([], save);
-    expect(res.progress).toEqual({ kind: 'ending', ending: CANONICAL_ENDING });
-    expect(res.save.ending).toBe(CANONICAL_ENDING);
+    expect(res.progress).toEqual({ kind: 'ending', ending: DEFAULT_ENDING });
+    expect(res.save.ending).toBe(DEFAULT_ENDING);
   });
 
   it('clamps a stale step index past the end to the next chapter', () => {
@@ -109,9 +109,9 @@ describe('progression', () => {
         progress = n.progress;
       }
       expect(seen).toBe(total);
-      expect(progress).toEqual({ kind: 'ending', ending: CANONICAL_ENDING });
+      expect(progress).toEqual({ kind: 'ending', ending: DEFAULT_ENDING });
       expect(save.completedChapters).toEqual(CHAPTERS.map((c) => c.id));
-      expect(next(CHAPTERS, save).progress).toEqual({ kind: 'ending', ending: CANONICAL_ENDING });
+      expect(next(CHAPTERS, save).progress).toEqual({ kind: 'ending', ending: DEFAULT_ENDING });
     }
   });
 

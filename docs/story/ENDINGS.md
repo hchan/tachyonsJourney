@@ -1,6 +1,6 @@
 # Endings
 
-Scope: the five ways the game can end, which one is the default, how the game picks one, and how each is labelled for science. Source of truth: `src/story/endings.ts`, `ENDING_IDS` and `CANONICAL_ENDING` in `src/story/types.ts`, `src/game/scenes/EndingScene.ts`. Status: all five endings are `written` in data; the data, the chapter 12 fate-choice menu and its wiring into the game flow (T-0445) and the epilogue cards exist; the link to chapter 11 is planned; phase 4 was dropped (T-0055). Open owner decisions are marked **Open**.
+Scope: the five ways the game can end, which one is the default, how the game picks one, and how each is labelled for science. Source of truth: `src/story/endings.ts`, `ENDING_IDS` and `DEFAULT_ENDING` in `src/story/types.ts`, `src/game/scenes/EndingScene.ts`. Status: all five endings are `written` in data; the data, the chapter 12 fate-choice menu and its wiring into the game flow (T-0445) and the epilogue cards exist; the link to chapter 11 is planned; phase 4 was dropped (T-0055). Open owner decisions are marked **Open**.
 
 ## The five endings
 
@@ -18,12 +18,12 @@ Each ending has a title, credits-style `lines`, and a short honest `note` on the
 
 ## Default ending
 
-`phase-transition` is the default (`CANONICAL_ENDING`): the ending when no fate choice was made, and the fallback for unknown ids. It is the end of chapter 12 ("You Found Me") in the README and closes the love story begun in chapter 1. Its note reads: "This is a what-if. Nobody knows how the universe will end. We chose this happy ending for Tachyon."
+`phase-transition` is the default (`DEFAULT_ENDING`): the ending when no fate choice was made, and the fallback for unknown ids. It is the end of chapter 12 ("You Found Me") in the README and closes the love story begun in chapter 1. Its note reads: "This is a what-if. Nobody knows how the universe will end. We chose this happy ending for Tachyon."
 
 ## How an ending is chosen today
 
 1. Finishing the last step of the last chapter sets `SaveState.ending` (`next()` in `src/core/progression.ts`).
-2. If no ending was set earlier, it is `CANONICAL_ENDING`.
+2. If no ending was set earlier, it is `DEFAULT_ENDING`.
 3. `resolveEnding()` maps the save's id to data; null, undefined or unknown ids fall back to the default.
 4. `EndingScene` shows the title, lines and note as DOM text (no animation), the endings found list, a collapsed panel of the other four endings (epilogue cards, `src/story/epilogueCards.ts`, `src/game/ui/EpilogueCards.ts`), and two buttons: "Try another ending" and "Back to title".
 

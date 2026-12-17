@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CANONICAL_ENDING, ENDING_IDS } from '../../story/types';
+import { DEFAULT_ENDING, ENDING_IDS } from '../../story/types';
 import { BACKDROP_IDS, MAX_FADE_HZ } from './backdrops';
 import { endingBackdrop } from './endingBackdrops';
 
@@ -71,7 +71,7 @@ describe('endingBackdrop', () => {
 
   it('an unknown id gets the canonical backdrop', () => {
     const unknown = endingBackdrop('nope');
-    const canon = endingBackdrop(CANONICAL_ENDING);
+    const canon = endingBackdrop(DEFAULT_ENDING);
     expect(unknown.id).toBe(canon.id);
     expect(unknown.pose(7)).toEqual(canon.pose(7));
   });

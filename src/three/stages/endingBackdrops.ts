@@ -1,4 +1,4 @@
-import { CANONICAL_ENDING, ENDING_IDS } from '../../story/types';
+import { DEFAULT_ENDING, ENDING_IDS } from '../../story/types';
 import type { EndingId } from '../../story/types';
 import { fadeLevel } from './backdrops';
 import type { BACKDROP_IDS } from './backdrops';
@@ -64,7 +64,7 @@ function isEndingId(id: string): id is EndingId {
 
 /** The backdrop and calm motion for an ending. An unknown id gets the canonical ending's. */
 export function endingBackdrop(id: string): EndingBackdrop {
-  const entry = MOTIONS[isEndingId(id) ? id : CANONICAL_ENDING];
+  const entry = MOTIONS[isEndingId(id) ? id : DEFAULT_ENDING];
   const still = entry.motion(0);
   return {
     id: entry.id,

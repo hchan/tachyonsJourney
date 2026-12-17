@@ -5,7 +5,7 @@ import { addFound, rewindTo } from '../core/endingPath';
 import { clearSave, loadSave, writeSave, type StorageLike } from '../core/save';
 import { updateSettings } from '../core/settings';
 import {
-  CANONICAL_ENDING,
+  DEFAULT_ENDING,
   type Chapter,
   type ChapterId,
   type EndingId,
@@ -155,7 +155,7 @@ export class Director {
       );
       if (open === undefined) {
         // Everything is done: show the ending without saving it, so the fate choice stays open.
-        this.show({ kind: 'ending', ending: CANONICAL_ENDING });
+        this.show({ kind: 'ending', ending: DEFAULT_ENDING });
         return;
       }
       this.save = { ...this.save, chapterId: open.id, stepIndex: 0 };
@@ -373,7 +373,7 @@ export class Director {
 
     const chapter = this.chapters.find((c) => c.id === progress.chapterId);
     if (chapter === undefined) {
-      this.show({ kind: 'ending', ending: this.save.ending ?? CANONICAL_ENDING });
+      this.show({ kind: 'ending', ending: this.save.ending ?? DEFAULT_ENDING });
       return;
     }
     this.play(

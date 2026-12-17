@@ -7,17 +7,17 @@ import {
   type FateOutcome,
   type FateQuestionId,
 } from './endingChoices';
-import { CANONICAL_ENDING, ENDING_IDS, type EndingId } from './types';
+import { DEFAULT_ENDING, ENDING_IDS, type EndingId } from './types';
 
 const questions = Object.values(FATE_QUESTIONS);
 const allOptions = questions.flatMap((q) => q.options);
 
 /** Pinned outcome per option id: swapping two outcomes turns this red. */
 const EXPECTED: Readonly<Record<string, EndingId>> = {
-  'fate.q1.same': CANONICAL_ENDING,
+  'fate.q1.same': DEFAULT_ENDING,
   'fate.q1.stronger': 'big-rip',
   'fate.q1.fades': 'big-crunch',
-  'fate.q2.change': CANONICAL_ENDING,
+  'fate.q2.change': DEFAULT_ENDING,
   'fate.q2.calm': 'big-freeze',
   'fate.q2.forever': 'no-end',
 };
@@ -34,10 +34,10 @@ describe('ending choices graph integrity', () => {
   it('pick round-trips each option outcome, unknown gives the default', () => {
     expect(allOptions.map((o) => o.id).sort()).toEqual(Object.keys(EXPECTED).sort());
     for (const o of allOptions) expect(resolveFateChoice(o.outcome)).toBe(EXPECTED[o.id]);
-    expect(resolveFateChoice(undefined)).toBe(CANONICAL_ENDING);
-    expect(resolveFateChoice(null)).toBe(CANONICAL_ENDING);
+    expect(resolveFateChoice(undefined)).toBe(DEFAULT_ENDING);
+    expect(resolveFateChoice(null)).toBe(DEFAULT_ENDING);
     const unknown = { kind: 'ending', ending: 'nope' } as unknown as FateOutcome;
-    expect(resolveFateChoice(unknown)).toBe(CANONICAL_ENDING);
+    expect(resolveFateChoice(unknown)).toBe(DEFAULT_ENDING);
   });
 
   it('every ending is reachable in at most 2 questions', () => {

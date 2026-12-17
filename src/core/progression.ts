@@ -4,7 +4,7 @@
  * empty chapter is skipped rather than trapping the player.
  */
 import {
-  CANONICAL_ENDING,
+  DEFAULT_ENDING,
   type Chapter,
   type ChapterId,
   type EndingId,
@@ -48,7 +48,7 @@ export function current(registry: readonly Chapter[], save: SaveState): Progress
       return { kind: 'step', chapterId: chapter.id, stepIndex: start, step: ref };
     }
   }
-  return { kind: 'ending', ending: CANONICAL_ENDING };
+  return { kind: 'ending', ending: DEFAULT_ENDING };
 }
 
 function withFinished(done: readonly ChapterId[], chapters: readonly Chapter[]): ChapterId[] {
@@ -91,7 +91,7 @@ export function next(
   const skipped = registry.slice(index + 1, followingIndex >= 0 ? followingIndex : undefined);
   const completed = withFinished(save.completedChapters, [chapter, ...skipped]);
   if (following === undefined) {
-    const ending = save.ending ?? CANONICAL_ENDING;
+    const ending = save.ending ?? DEFAULT_ENDING;
     return {
       save: { ...save, completedChapters: completed, stepIndex: 0, ending },
       progress: { kind: 'ending', ending },

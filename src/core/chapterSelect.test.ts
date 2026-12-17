@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../story/chapters/index';
-import { CANONICAL_ENDING, type Chapter, type SaveState } from '../story/types';
+import { DEFAULT_ENDING, type Chapter, type SaveState } from '../story/types';
 import { chapterChoices, chapterSelectUnlocked } from './chapterSelect';
 import { newSave } from './contracts';
 
 const playable = CHAPTERS.filter((c) => c.status !== 'placeholder' && c.steps.length > 0);
 
 function finished(): SaveState {
-  return { ...newSave(), completedChapters: playable.map((c) => c.id), ending: CANONICAL_ENDING };
+  return { ...newSave(), completedChapters: playable.map((c) => c.id), ending: DEFAULT_ENDING };
 }
 
 describe('chapterSelect', () => {

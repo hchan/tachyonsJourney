@@ -7,7 +7,7 @@ import {
   resolveFateChoice,
   type FateOutcome,
 } from './endingChoices';
-import { CANONICAL_ENDING, ENDING_IDS } from './types';
+import { DEFAULT_ENDING, ENDING_IDS } from './types';
 
 const allOptions = () => Object.values(FATE_QUESTIONS).flatMap((q) => q.options);
 
@@ -63,10 +63,10 @@ describe('fate choice data', () => {
   it('resolves outcomes, defaulting to phase-transition', () => {
     const o = (e: string): FateOutcome => ({ kind: 'ending', ending: e as never });
     expect(resolveFateChoice(o('big-rip'))).toBe('big-rip');
-    expect(resolveFateChoice({ kind: 'continue' })).toBe(CANONICAL_ENDING);
-    expect(resolveFateChoice(undefined)).toBe(CANONICAL_ENDING);
-    expect(resolveFateChoice(null)).toBe(CANONICAL_ENDING);
-    expect(resolveFateChoice(o('nope'))).toBe(CANONICAL_ENDING);
-    expect(resolveFateChoice({ kind: 'question', question: 'q2' })).toBe(CANONICAL_ENDING);
+    expect(resolveFateChoice({ kind: 'continue' })).toBe(DEFAULT_ENDING);
+    expect(resolveFateChoice(undefined)).toBe(DEFAULT_ENDING);
+    expect(resolveFateChoice(null)).toBe(DEFAULT_ENDING);
+    expect(resolveFateChoice(o('nope'))).toBe(DEFAULT_ENDING);
+    expect(resolveFateChoice({ kind: 'question', question: 'q2' })).toBe(DEFAULT_ENDING);
   });
 });

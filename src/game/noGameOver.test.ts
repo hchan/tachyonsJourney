@@ -5,7 +5,7 @@ import { FAILS_BEFORE_SKIP, skipOffered } from '../core/contracts';
 import { loadSave, type StorageLike } from '../core/save';
 import { CHAPTERS } from '../story/chapters/index';
 import {
-  CANONICAL_ENDING,
+  DEFAULT_ENDING,
   type MiniGameInit,
   type MiniGameResult,
   type MiniGameSpec,
@@ -132,7 +132,7 @@ describe('3. whole game, worst child', () => {
     const director = new Director(CHAPTERS, r.runner, memoryStorage());
     director.begin();
     expect(walkToEnding(r, totalSteps + 5)).toBe(totalSteps);
-    expect((r.last().data as EndingSceneData).ending).toBe(CANONICAL_ENDING);
+    expect((r.last().data as EndingSceneData).ending).toBe(DEFAULT_ENDING);
     const counts = new Map<string, number>();
     for (const s of r.started) counts.set(position(s), (counts.get(position(s)) ?? 0) + 1);
     for (const n of counts.values()) expect(n).toBeLessThanOrEqual(1);
