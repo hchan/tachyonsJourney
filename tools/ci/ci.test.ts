@@ -145,6 +145,34 @@ describe('merge', () => {
     assert.equal(existsSync(join(d, 'b.txt')), true);
   });
 
+  it('trusts last-green: a base recorded green is not re-checked, so an always-red check reverts (exit 7)', () => {
+    const d = fresh();
+    branchWith(d, 'edit', () => commit(d, 'b.txt', 'b\n', 'add b'));
+    mkdirSync(join(d, '.git', 'ci'), { recursive: true });
+    writeFileSync(join(d, '.git', 'ci', 'last-green'), `${git(d, 'rev-parse', 'HEAD')}\n`);
+    const check = 'exit 1';
+    assert.equal(nodeEnv(d, { CI_CHECK_CMD: check, CI_GATE_CMD: check }, 'merge.ts', 'edit'), 7);
+    assert.equal(existsSync(join(d, '.git', 'ci', 'frozen')), false);
+    assert.match(git(d, 'log', '-1', '--format=%s'), /^Revert/);
+  });
+
+  it('treats a baseline check killed by a signal as an error, not a red (exit 10, merge kept)', () => {
+    const d = fresh();
+    branchWith(d, 'sig', () => commit(d, 'b.txt', 'b\n', 'add b'));
+    // Red at the merge (b.txt exists); on the baseline (no b.txt) the check kills itself.
+    const check = '[ -e b.txt ] && exit 1; kill -9 $$';
+    assert.equal(nodeEnv(d, { CI_CHECK_CMD: check, CI_GATE_CMD: check }, 'merge.ts', 'sig'), 10);
+    assert.equal(existsSync(join(d, 'b.txt')), true);
+    assert.equal(existsSync(join(d, '.git', 'ci', 'frozen')), false);
+  });
+
+  it('runs the gate, not the check, for a risky path (exit 7)', () => {
+    const d = fresh();
+    branchWith(d, 'risky', () => commit(d, 'tools/ci/x.ts', 'x\n', 'touch ci'));
+    assert.equal(nodeEnv(d, { CI_CHECK_CMD: 'true', CI_GATE_CMD: 'exit 1' }, 'merge.ts', 'risky'), 7);
+    assert.equal(existsSync(join(d, 'tools', 'ci', 'x.ts')), false);
+  });
+
   it('keeps an untracked file through a NEW red (exit 7)', () => {
     const d = fresh();
     branchWith(d, 'bad', () => commit(d, 'bad.txt', 'oops\n', 'break it'));
