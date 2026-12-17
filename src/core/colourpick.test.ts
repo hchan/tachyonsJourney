@@ -83,6 +83,23 @@ describe('colourpick rules', () => {
     expect(hintFor(round, null)).toContain('green');
   });
 
+  it('hintFor says too yellow for a 600 nm pick', () => {
+    const round = newRound(3);
+    const yellow = { ...round, candidates: [{ id: 7, wavelengthNm: 600, shape: 'circle' as const, isGarry: false }] };
+    const hint = hintFor(yellow, 7);
+    expect(hint).toContain('yellow');
+    expect(hint).toContain('star');
+  });
+
+  it('roundGap clamps the round index to 0..2 for both difficulties', () => {
+    for (const d of ['gentle', 'normal'] as const) {
+      expect(roundGap(-1, d)).toBe(roundGap(0, d));
+      expect(roundGap(1.7, d)).toBe(roundGap(1, d));
+      expect(roundGap(9, d)).toBe(roundGap(2, d));
+    }
+    expect(roundGap(0, 'normal')).not.toBe(roundGap(2, 'normal'));
+  });
+
   it('wavelengthToHex gives green near 530 nm', () => {
     const hex = wavelengthToHex(530);
     expect((hex >> 8) & 255).toBeGreaterThan(200);
