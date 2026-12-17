@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -68,11 +68,15 @@ describe('risk.ts command line', () => {
     after(() => rmSync(repo, { recursive: true, force: true }));
     it('an unknown ref exits 2 and prints the git error', () => {
       const git = (...a: string[]) =>
-        spawnSync('git', ['-c', 'commit.gpgsign=false', '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], {
-          cwd: repo,
-          encoding: 'utf8',
-          env: cleanEnv(),
-        });
+        spawnSync(
+          'git',
+          ['-c', 'commit.gpgsign=false', '-c', 'user.name=t', '-c', 'user.email=t@t', ...a],
+          {
+            cwd: repo,
+            encoding: 'utf8',
+            env: cleanEnv(),
+          },
+        );
       assert.equal(git('init', '-q').status, 0);
       assert.equal(git('commit', '-q', '--allow-empty', '-m', 'init').status, 0);
       const r = spawnSync(process.execPath, [script, 'nosuch', 'HEAD'], {
@@ -84,6 +88,51 @@ describe('risk.ts command line', () => {
       assert.match(r.stderr, /nosuch/);
       assert.match(r.stderr, /fatal|unknown revision|bad revision/);
       assert.equal(r.stdout, '');
+    });
+  });
+  it('a single argument that is not --stdin exits 2 with usage', () => {
+    const r = run(['master']);
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /usage/);
+    assert.equal(r.stdout, '');
+  });
+  describe('two refs in a temp git repo', () => {
+    const base = join(homedir(), '.scratch');
+    mkdirSync(base, { recursive: true });
+    const repo = mkdtempSync(join(base, 'risk-two-ref-'));
+    after(() => rmSync(repo, { recursive: true, force: true }));
+    const git = (...a: string[]) =>
+      spawnSync(
+        'git',
+        ['-c', 'commit.gpgsign=false', '-c', 'user.name=t', '-c', 'user.email=t@t', ...a],
+        {
+          cwd: repo,
+          encoding: 'utf8',
+          env: cleanEnv(),
+        },
+      );
+    const risk = (a: string, b: string) =>
+      spawnSync(process.execPath, [script, a, b], { cwd: repo, encoding: 'utf8', env: cleanEnv() });
+    const commitFile = (branch: string, file: string) => {
+      assert.equal(git('checkout', '-q', '-b', branch, 'base').status, 0);
+      mkdirSync(join(repo, file, '..'), { recursive: true });
+      writeFileSync(join(repo, file), 'x\n');
+      assert.equal(git('add', '-A').status, 0);
+      assert.equal(git('commit', '-q', '-m', branch).status, 0);
+    };
+    it('prints full for a diff touching a risky path and cheap otherwise', () => {
+      assert.equal(git('init', '-q').status, 0);
+      assert.equal(git('commit', '-q', '--allow-empty', '-m', 'init').status, 0);
+      assert.equal(git('branch', 'base').status, 0);
+      commitFile('risky', 'package.json');
+      commitFile('plain', 'docs/X.md');
+      const full = risk('base', 'risky');
+      assert.equal(full.status, 0);
+      assert.equal(full.stdout.trim(), 'full');
+      assert.match(full.stderr, /risky: package\.json/);
+      const cheap = risk('base', 'plain');
+      assert.equal(cheap.status, 0);
+      assert.equal(cheap.stdout.trim(), 'cheap');
     });
   });
 });
