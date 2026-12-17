@@ -3,7 +3,7 @@ id: T-1500
 title: content: play Star Kitchen (ch02.kitchen) as a step in ch02
 kind: content
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
