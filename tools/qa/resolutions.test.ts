@@ -9,7 +9,9 @@ import {
   bufferRange,
   checkBuffer,
   checkMeasure,
+  boxesOverlap,
   checkViewport,
+  isPortrait,
   type Measure,
 } from './resolutions.ts';
 
@@ -65,6 +67,37 @@ describe('modal overlays', () => {
   });
   it('still reports a modal taller than the viewport', () => {
     assert.match(all(phone(true, 900)).join('\n'), /leaves the viewport/);
+  });
+});
+
+describe('portrait dialogue sheet', () => {
+  const sheet = (top: number, viewportH = 844): Measure => ({
+    phaser: { css: { left: 0, top: 312, width: 390, height: 219 }, buffer: { width: 1170, height: 658 } },
+    three: null,
+    viewport: { width: 390, height: viewportH },
+    overlays: [{ label: 'dialogue-box', box: { left: 10, top, width: 370, height: 300 }, sheet: true }],
+    buttons: [],
+  });
+  it('accepts a sheet below the picture, outside the canvas box', () => {
+    assert.deepEqual(all(sheet(540)), []);
+  });
+  it('rejects a sheet overlapping the picture', () => {
+    assert.match(all(sheet(400)).join('\n'), /overlaps the canvas picture/);
+  });
+  it('rejects a sheet leaving the window', () => {
+    assert.match(all(sheet(540, 700)).join('\n'), /leaves the viewport/);
+  });
+  it('keeps the canvas-box rule in landscape', () => {
+    const m = sheet(540);
+    m.viewport = { width: 1280, height: 720 };
+    assert.match(all(m).join('\n'), /outside the canvas box/);
+  });
+  it('has pure helpers', () => {
+    assert.ok(isPortrait({ width: 390, height: 844 }));
+    assert.ok(!isPortrait(undefined));
+    const a = { left: 0, top: 0, width: 10, height: 10 };
+    assert.ok(!boxesOverlap(a, { left: 10, top: 0, width: 5, height: 5 }));
+    assert.ok(boxesOverlap(a, { left: 5, top: 5, width: 5, height: 5 }));
   });
 });
 
