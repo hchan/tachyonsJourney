@@ -8,6 +8,7 @@ import { ENDING_IDS, type ChapterId, type EndingId, type SaveState } from '../st
 
 /** The next step after choosing `optionId` on `question`. */
 export function pick(question: FateQuestionId, optionId: string): FateOutcome {
+  if (!Object.hasOwn(FATE_QUESTIONS, question)) return { kind: 'continue' };
   const q = (FATE_QUESTIONS as Readonly<Record<string, (typeof FATE_QUESTIONS)[FateQuestionId]>>)[
     question
   ];
