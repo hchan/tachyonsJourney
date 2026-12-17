@@ -5,6 +5,7 @@ import {
   CONFIRM_YES,
   CONTINUE_FALLBACK,
   FIRST_SCREEN_SELECTOR,
+  loadTitle,
   OVERLAY_SELECTOR,
   startFromTitle,
   type TitleIo,
@@ -60,4 +61,36 @@ test('the first-screen wait and the overlay measure include the opening card', (
 test('the Continue fallback is CONTINUE_RE and matches the long label', () => {
   assert.equal(CONTINUE_FALLBACK, CONTINUE_RE);
   assert.match('Continue: Chapter 2, Stars', new RegExp(CONTINUE_FALLBACK));
+});
+
+function loader(results: boolean[]): { navs: () => number; io: Parameters<typeof loadTitle>[0] } {
+  let navs = 0;
+  let polls = 0;
+  return {
+    navs: () => navs,
+    io: {
+      navigate: async () => {
+        navs++;
+      },
+      titleAppears: async () => results[polls++] ?? false,
+    },
+  };
+}
+
+test('Title shows first time: one navigation, no reload', async () => {
+  const l = loader([true]);
+  assert.equal(await loadTitle(l.io), true);
+  assert.equal(l.navs(), 1);
+});
+
+test('first try fails, second succeeds: ok after one reload', async () => {
+  const l = loader([false, true]);
+  assert.equal(await loadTitle(l.io), true);
+  assert.equal(l.navs(), 2);
+});
+
+test('both tries fail: false, and only one reload', async () => {
+  const l = loader([false, false]);
+  assert.equal(await loadTitle(l.io), false);
+  assert.equal(l.navs(), 2);
 });

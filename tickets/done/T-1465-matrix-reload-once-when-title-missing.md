@@ -3,7 +3,7 @@ id: T-1465
 title: Matrix QA reloads once when the Title never appears
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

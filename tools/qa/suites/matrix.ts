@@ -69,6 +69,24 @@ export async function startFromTitle(io: TitleIo): Promise<boolean> {
   return io.click(CONTINUE_FALLBACK);
 }
 
+export interface LoadIo {
+  navigate(): Promise<void>;
+  /** Poll for the Title; true when it showed up. */
+  titleAppears(): Promise<boolean>;
+}
+
+/**
+ * Load the page and wait for the Title. A failed dynamic-import chunk fetch never recovers by
+ * polling, so when the first wait fails reload once and wait again. Page errors are logged by the
+ * suite as they happen, so a real break still shows if both tries fail.
+ */
+export async function loadTitle(io: LoadIo): Promise<boolean> {
+  await io.navigate();
+  if (await io.titleAppears()) return true;
+  await io.navigate();
+  return io.titleAppears();
+}
+
 export async function matrix(cdp: Cdp, url: string): Promise<string[]> {
   const problems: string[] = [];
   const rows: Row[] = [];
@@ -107,8 +125,13 @@ export async function matrix(cdp: Cdp, url: string): Promise<string[]> {
       deviceScaleFactor: s.dpr,
       mobile: false,
     });
-    await cdp.send('Page.navigate', { url });
-    if (!(await pollTrue(cdp, title, 60_000))) {
+    const loaded = await loadTitle({
+      navigate: async () => {
+        await cdp.send('Page.navigate', { url });
+      },
+      titleAppears: () => pollTrue(cdp, title, 60_000),
+    });
+    if (!loaded) {
       bug(`${s.name}@${s.dpr}: Title never appeared`);
       continue;
     }
