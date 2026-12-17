@@ -3,7 +3,7 @@ id: T-1482
 title: ticketfiles.ts: test setStatus keeps CRLF line endings
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

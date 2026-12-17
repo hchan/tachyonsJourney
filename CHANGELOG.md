@@ -1172,3 +1172,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The accessibility doc now lists all four text sizes, including Biggest (200 %). (T-1479)
 - The optimistic CI doc now lists every ci:merge flag, including --subject and --allow-test-deletion. (T-1480)
 - Added tests for tickets.ts handling of tickets without front matter and invalid --max or missing command arguments. (T-1481)
+- Added a test that ticket status and id rewrites keep CRLF line endings. (T-1482)

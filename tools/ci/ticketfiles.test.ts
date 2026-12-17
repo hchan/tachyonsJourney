@@ -54,6 +54,15 @@ describe('ticketfiles', () => {
     assert.equal(out, T.replace('status: ready', 'status: done'));
     assert.throws(() => setStatus('---\nid: x\n---\n', 'done'));
   });
+  it('keeps CRLF line endings when setting status and renaming a new ticket', () => {
+    const c = T.replace(/\n/g, '\r\n');
+    const out = setStatus(c, 'done');
+    assert.equal(out, c.replace('status: ready', 'status: done'));
+    assert.ok(out.includes('status: done\r\n'));
+    const r = renameNew('T-new-x.md', c.replace('T-0007', 'T-new'), 'T-0042');
+    assert.equal(r.text, c.replace('T-0007', 'T-0042'));
+    assert.ok(r.text.includes('id: T-0042\r\n'));
+  });
   it('finds the next id after the highest', () => {
     assert.equal(nextId(['T-0001-a.md', 'T-0278-b.md', 'T-new-c.md', 'README.md']), 'T-0279');
     assert.equal(nextId([]), 'T-0001');
