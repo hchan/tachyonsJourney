@@ -3,7 +3,7 @@ id: T-1503
 title: copy: the portrait hint no longer asks players to rotate
 kind: copy
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

@@ -1189,3 +1189,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The design docs now describe five endings picked by the chapter 12 fate choice, with Phase Transition as the default. (T-1496)
 - The endings docs now call Phase Transition the default ending and mark the dropped T-0055 phases. (T-1497)
 - Code comments now call the Phase Transition ending the default ending, since the fate choice stands. (T-1498)
+- The portrait hint now says "Sideways shows a bigger picture." instead of asking players to turn their device. (T-1503)
