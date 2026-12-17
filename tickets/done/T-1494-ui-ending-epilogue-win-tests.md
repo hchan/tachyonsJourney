@@ -3,7 +3,7 @@ id: T-1494
 title: ui tests: EndingsFoundList live summary, EpilogueCards hidden spans, WinMoment rise
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

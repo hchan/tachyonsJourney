@@ -111,6 +111,16 @@ describe('createWinMoment', () => {
     expect(s.el.textContent).toBe('');
   });
 
+  it('starts below and drops back to the rise offset as the fade-out starts', () => {
+    const s = setup();
+    s.emit('success');
+    expect(s.el.style.transform).toBe('translateY(0.75rem)');
+    s.advance(WIN_KICK_MS);
+    expect(s.el.style.transform).toBe('translateY(0)');
+    s.advance(WIN_HOLD_MS);
+    expect(s.el.style.transform).toBe('translateY(0.75rem)');
+  });
+
   it('with reduced motion has no transform or transition and hides after the hold', () => {
     const s = setup(true);
     s.emit('success');

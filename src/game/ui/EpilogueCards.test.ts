@@ -129,7 +129,9 @@ describe('EpilogueCards', () => {
     const items = list.kids;
     expect(items).toHaveLength(cards.length);
     cards.forEach((c, i) => {
-      const state = (c.found ? EPILOGUE_CARDS_TEXT.found : EPILOGUE_CARDS_TEXT.notFound).toLowerCase();
+      const state = (
+        c.found ? EPILOGUE_CARDS_TEXT.found : EPILOGUE_CARDS_TEXT.notFound
+      ).toLowerCase();
       expect(items[i]?.attrs['aria-label']).toBe(
         `${c.title}, ${tagLabel(c.tag).toLowerCase()}, ${state}`,
       );
@@ -148,6 +150,13 @@ describe('EpilogueCards', () => {
       expect(target[0]?.textContent).toBe(c.note);
       expect(target[0]?.attrs['aria-hidden']).toBeUndefined();
     });
+  });
+
+  it('hides every span in a card from screen readers', () => {
+    const { root, cards } = setup(['big-rip']);
+    const spans = root.all().filter((e) => e.tag === 'span');
+    expect(spans).toHaveLength(cards.length * 2);
+    for (const s of spans) expect(s.attrs['aria-hidden']).toBe('true');
   });
 
   it('leaves nothing after destroy', () => {
