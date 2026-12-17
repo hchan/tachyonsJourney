@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENDINGS, resolveEnding } from './endings';
-import { CANONICAL_ENDING, ENDING_IDS } from './types';
+import { DEFAULT_ENDING, ENDING_IDS } from './types';
 
 describe('resolveEnding', () => {
   it('covers all five ending ids with matching ids', () => {
@@ -9,13 +9,13 @@ describe('resolveEnding', () => {
   });
 
   it.each([
-    [undefined, CANONICAL_ENDING],
-    [null, CANONICAL_ENDING],
-    ['', CANONICAL_ENDING],
-    ['not-an-ending', CANONICAL_ENDING],
-    ['toString', CANONICAL_ENDING],
-    ['constructor', CANONICAL_ENDING],
-    ['__proto__', CANONICAL_ENDING],
+    [undefined, DEFAULT_ENDING],
+    [null, DEFAULT_ENDING],
+    ['', DEFAULT_ENDING],
+    ['not-an-ending', DEFAULT_ENDING],
+    ['toString', DEFAULT_ENDING],
+    ['constructor', DEFAULT_ENDING],
+    ['__proto__', DEFAULT_ENDING],
     ['phase-transition', 'phase-transition'],
     ['big-freeze', 'big-freeze'],
     ['big-crunch', 'big-crunch'],

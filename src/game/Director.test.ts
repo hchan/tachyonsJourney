@@ -7,7 +7,7 @@ import { CHAPTERS } from '../story/chapters/index';
 import { chapterSelectUnlocked } from '../core/chapterSelect';
 import {
   ENDING_IDS,
-  CANONICAL_ENDING,
+  DEFAULT_ENDING,
   type ChapterId,
   type SaveState,
   type Settings,
@@ -159,10 +159,10 @@ describe('Director', () => {
 
     expect(saves).toBe(totalSteps);
     expect(runner.last().key).toBe(SceneKey.Ending);
-    expect((runner.last().data as EndingSceneData).ending).toBe(CANONICAL_ENDING);
+    expect((runner.last().data as EndingSceneData).ending).toBe(DEFAULT_ENDING);
     expect(seenChapters).toEqual(CHAPTERS.filter((c) => c.steps.length > 0).map((c) => c.id));
     expect(director.state.completedChapters).toEqual(seenChapters);
-    expect(loadSave(storage).ending).toBe(CANONICAL_ENDING);
+    expect(loadSave(storage).ending).toBe(DEFAULT_ENDING);
   });
 
   it('stops the previous scene before starting the next', () => {
@@ -235,8 +235,8 @@ function finishedSave(settings: Settings = CUSTOM): SaveState {
     ...newSave(settings),
     chapterId: PLAYABLE[PLAYABLE.length - 1]!.id,
     completedChapters: PLAYABLE.map((c) => c.id),
-    ending: CANONICAL_ENDING,
-    endingsFound: [CANONICAL_ENDING],
+    ending: DEFAULT_ENDING,
+    endingsFound: [DEFAULT_ENDING],
   };
 }
 
@@ -604,15 +604,15 @@ describe('fate choice (T-0445)', () => {
     finish(runner);
     expect(runner.last().key).not.toBe(SceneKey.EndingChoice);
     for (let i = 0; i < 20 && runner.last().key !== SceneKey.Ending; i++) finish(runner);
-    expect((runner.last().data as EndingSceneData).ending).toBe(CANONICAL_ENDING);
-    expect(director.state.endingsFound).toEqual([CANONICAL_ENDING]);
+    expect((runner.last().data as EndingSceneData).ending).toBe(DEFAULT_ENDING);
+    expect(director.state.endingsFound).toEqual([DEFAULT_ENDING]);
   });
 
   it('reaches all five endings and nobody is stuck: each can be left via another try', () => {
     const { runner, director, storage } = startAt12();
     for (const ending of ENDING_IDS) {
       expect(runner.last().key).toBe(SceneKey.EndingChoice);
-      if (ending === CANONICAL_ENDING) {
+      if (ending === DEFAULT_ENDING) {
         for (let i = 0; i < 20 && runner.last().key !== SceneKey.Ending; i++) finish(runner);
       } else {
         (runner.last().data as EndingChoiceSceneData).onEnding(ending);
@@ -750,8 +750,8 @@ describe('fate choice (T-0445)', () => {
       ...newSave(),
       chapterId: CH12,
       completedChapters: PLAYABLE.map((c) => c.id),
-      ending: CANONICAL_ENDING,
-      endingsFound: [CANONICAL_ENDING],
+      ending: DEFAULT_ENDING,
+      endingsFound: [DEFAULT_ENDING],
     };
     writeSave(storage, done);
     const runner = fakeRunner();
@@ -759,7 +759,7 @@ describe('fate choice (T-0445)', () => {
     expect(director.replayChapter(CH12)).toBe(true);
     expect(runner.last().key).toBe(SceneKey.EndingChoice);
     (runner.last().data as EndingChoiceSceneData).onEnding('no-end');
-    expect(director.state.ending).toBe(CANONICAL_ENDING);
+    expect(director.state.ending).toBe(DEFAULT_ENDING);
     expect(director.state.endingsFound).toEqual(['phase-transition', 'no-end']);
     const saved = loadSave(storage);
     expect(saved.endingsFound).toEqual(['phase-transition', 'no-end']);
@@ -773,8 +773,8 @@ describe('fate choice (T-0445)', () => {
       ...newSave(),
       chapterId: CH12,
       completedChapters: completed,
-      ending: CANONICAL_ENDING,
-      endingsFound: [CANONICAL_ENDING],
+      ending: DEFAULT_ENDING,
+      endingsFound: [DEFAULT_ENDING],
     });
     const runner = fakeRunner();
     const director = new Director(CHAPTERS, runner, storage);
@@ -927,7 +927,7 @@ describe('Director main-flow edge cases (T-0791)', () => {
     director.exitToTitle();
     director.begin();
     expect(runner.last().key).toBe(SceneKey.Ending);
-    expect((runner.last().data as EndingSceneData).ending).toBe(CANONICAL_ENDING);
+    expect((runner.last().data as EndingSceneData).ending).toBe(DEFAULT_ENDING);
   });
 
   it('replayChapter into ch11 ignores a stale onDone from the scene before it', () => {

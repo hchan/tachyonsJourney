@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CANONICAL_ENDING, SAVE_VERSION } from '../story/types';
+import { DEFAULT_ENDING, SAVE_VERSION } from '../story/types';
 import { DEFAULT_SETTINGS } from './contracts';
 import { migrate } from './save';
 
@@ -61,7 +61,7 @@ describe('migrate: v0', () => {
   });
 
   it('ignores any ending field', () => {
-    const s = migrate({ version: 0, chapter: CH12, step: 3, done: [], ending: CANONICAL_ENDING });
+    const s = migrate({ version: 0, chapter: CH12, step: 3, done: [], ending: DEFAULT_ENDING });
     expect(s?.ending).toBeNull();
     expect(s?.endingsFound).toEqual([]);
     expect(s?.stepIndex).toBe(3);
@@ -75,11 +75,11 @@ describe('migrate: chapter 12 and endings', () => {
       chapterId: CH12,
       stepIndex: 5,
       completedChapters: [],
-      ending: CANONICAL_ENDING,
+      ending: DEFAULT_ENDING,
     });
     expect(s?.stepIndex).toBe(5);
-    expect(s?.ending).toBe(CANONICAL_ENDING);
-    expect(s?.endingsFound).toEqual([CANONICAL_ENDING]);
+    expect(s?.ending).toBe(DEFAULT_ENDING);
+    expect(s?.endingsFound).toEqual([DEFAULT_ENDING]);
   });
 
   it('v1 chapter 12 without an ending restarts at step 0', () => {
@@ -99,8 +99,8 @@ describe('migrate: chapter 12 and endings', () => {
       chapterId: CH12,
       stepIndex: 5,
       completedChapters: [],
-      ending: CANONICAL_ENDING,
-      endingsFound: [CANONICAL_ENDING],
+      ending: DEFAULT_ENDING,
+      endingsFound: [DEFAULT_ENDING],
     });
     expect(s?.stepIndex).toBe(5);
   });
@@ -135,8 +135,8 @@ describe('migrate: purity', () => {
         chapterId: CH12,
         stepIndex: 5,
         completedChapters: [CH12, CH12],
-        ending: CANONICAL_ENDING,
-        endingsFound: [CANONICAL_ENDING],
+        ending: DEFAULT_ENDING,
+        endingsFound: [DEFAULT_ENDING],
         settings: { volume: 5, musicOn: false },
       },
     ];

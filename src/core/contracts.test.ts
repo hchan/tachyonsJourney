@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../story/chapters/index';
-import { CANONICAL_ENDING, ENDING_IDS, SAVE_VERSION } from '../story/types';
+import { DEFAULT_ENDING, ENDING_IDS, SAVE_VERSION } from '../story/types';
 import {
   DEFAULT_SETTINGS,
   FAILS_BEFORE_SKIP,
@@ -67,8 +67,8 @@ describe('contracts', () => {
   it('has five endings, phase-transition canonical', () => {
     expect(ENDING_IDS).toHaveLength(5);
     expect(new Set(ENDING_IDS).size).toBe(5);
-    expect(ENDING_IDS).toContain(CANONICAL_ENDING);
-    expect(CANONICAL_ENDING).toBe('phase-transition');
+    expect(ENDING_IDS).toContain(DEFAULT_ENDING);
+    expect(DEFAULT_ENDING).toBe('phase-transition');
   });
 
   it('miniGameInit picks an extra mini-game by id and throws on an unknown id', () => {

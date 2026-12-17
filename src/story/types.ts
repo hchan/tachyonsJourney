@@ -43,7 +43,7 @@ export type MiniGameFamily =
   | 'redshift-sort'
   | 'placeholder';
 
-/** The five endings. `phase-transition` is canonical (ch12). */
+/** The five endings. `phase-transition` is the default (ch12). */
 export const ENDING_IDS = [
   'big-freeze',
   'big-crunch',
@@ -54,7 +54,7 @@ export const ENDING_IDS = [
 
 export type EndingId = (typeof ENDING_IDS)[number];
 
-export const CANONICAL_ENDING: EndingId = 'phase-transition';
+export const DEFAULT_ENDING: EndingId = 'phase-transition';
 
 /** Who speaks a line. Free-form cast name or the narrator; ids keep it stable. */
 export type SpeakerId = string;

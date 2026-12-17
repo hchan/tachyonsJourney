@@ -10,7 +10,7 @@ import {
 import { SceneKey } from './scenes/keys';
 import type { MiniGameResult } from '../story/types';
 import { CHAPTERS } from '../story/chapters/index';
-import { CANONICAL_ENDING } from '../story/types';
+import { DEFAULT_ENDING } from '../story/types';
 
 vi.mock('phaser', () => ({
   default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } } },
@@ -100,10 +100,10 @@ describe('headless walkthrough', () => {
     expect(playToEnding(r, totalSteps + 5)).toBe(totalSteps);
 
     const ending = r.last().data as EndingSceneData;
-    expect(ending.ending).toBe(CANONICAL_ENDING);
-    expect(director.state.ending).toBe(CANONICAL_ENDING);
+    expect(ending.ending).toBe(DEFAULT_ENDING);
+    expect(director.state.ending).toBe(DEFAULT_ENDING);
     expect(director.state.completedChapters).toEqual(playable.map((c) => c.id));
-    expect(loadSave(storage).ending).toBe(CANONICAL_ENDING);
+    expect(loadSave(storage).ending).toBe(DEFAULT_ENDING);
   });
 
   it('reaches the ending when every mini-game takes a miss, a retry and a skip', () => {
@@ -129,10 +129,10 @@ describe('headless walkthrough', () => {
       expect(result.failedAttempts).toBe(2);
     }
     const ending = r.last().data as EndingSceneData;
-    expect(ending.ending).toBe(CANONICAL_ENDING);
+    expect(ending.ending).toBe(DEFAULT_ENDING);
     expect(director.state.completedChapters).toEqual(playable.map((c) => c.id));
     expect(loadSave(storage).completedChapters).toEqual(playable.map((c) => c.id));
-    expect(loadSave(storage).ending).toBe(CANONICAL_ENDING);
+    expect(loadSave(storage).ending).toBe(DEFAULT_ENDING);
   });
 
   it('saves after chapter 1 and resumes at chapter 2', () => {

@@ -1,4 +1,4 @@
-import { CANONICAL_ENDING, ENDING_IDS } from './types';
+import { DEFAULT_ENDING, ENDING_IDS } from './types';
 import type { EndingId, FactTag } from './types';
 
 /**
@@ -92,8 +92,8 @@ function isEndingId(value: unknown): value is EndingId {
 
 /**
  * Resolve an ending id (for example from a save) to its data. Unknown, null
- * and undefined ids fall back to the default ending (`CANONICAL_ENDING`).
+ * and undefined ids fall back to the default ending (`DEFAULT_ENDING`).
  */
 export function resolveEnding(id?: unknown): Ending {
-  return ENDINGS[isEndingId(id) ? id : CANONICAL_ENDING];
+  return ENDINGS[isEndingId(id) ? id : DEFAULT_ENDING];
 }
