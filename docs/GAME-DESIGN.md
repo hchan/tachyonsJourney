@@ -63,7 +63,7 @@ Which mini-games are built changes often: see `src/game/minigames/` and the kit 
 
 ## Bonus games
 
-Bonus games live in the Explore menu, each unlocked after its chapter is finished. The Explore menu is `src/game/ui/ExplorePanel.ts`; its bonus-games list is `src/game/ui/BonusGamesPanel.ts`. Each row is playable once its chapter is in the completed list and otherwise shows which chapter unlocks it. Both panels are DOM only. Tests sit beside them (`ExplorePanel.test.ts`, `BonusGamesPanel.test.ts`).
+Bonus games live in the Explore menu, each unlocked after its chapter is finished. Only `ch10.redshift` is bonus-only now: `ch02.kitchen`, `ch04.barcode` and `ch08.fossils` are steps in their chapters, and the dev `startMiniGame` entry opens a chapter's first mini-game step. The Explore menu is `src/game/ui/ExplorePanel.ts`; its bonus-games list is `src/game/ui/BonusGamesPanel.ts`. Each row is playable once its chapter is in the completed list and otherwise shows which chapter unlocks it. Both panels are DOM only. Tests sit beside them (`ExplorePanel.test.ts`, `BonusGamesPanel.test.ts`).
 
 ## Open decisions
 

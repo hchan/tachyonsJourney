@@ -41,6 +41,8 @@ Items marked `(planned)` do not exist yet.
 | `string/` | `SceneKey.StringPath` | `StringGame` | `ch12.game` |
 | `redshift/` | `SceneKey.Redshift` | `RedshiftGame` | `ch10.game`, `ch10.redshift` |
 
+Three extra mini-games are steps in their chapters: `ch02.kitchen` (scene `kitchen`, `SceneKey.Kitchen`), `ch04.barcode` (`SceneKey.Barcode`) and `ch08.fossils` (`SceneKey.Fossils`, played before `ch08.game`). Only `ch10.redshift` is bonus-only. The dev `startMiniGame` entry opens a chapter's first mini-game step.
+
 The `redshift` scene serves both `ch10.game` and the bonus `ch10.redshift`.
 
 ## Kind-safety (built, T-0081)

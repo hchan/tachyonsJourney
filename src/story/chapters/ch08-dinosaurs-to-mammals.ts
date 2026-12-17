@@ -17,6 +17,7 @@ export const ch08: Chapter = {
         'ch08.fact.help',
       ],
     },
+    { kind: 'minigame', miniGameId: 'ch08.fossils' },
     { kind: 'minigame', miniGameId: 'ch08.game' },
     { kind: 'story', beatId: 'ch08.home' },
   ],

@@ -3,7 +3,7 @@ id: T-1502
 title: content: play Fossil Layers (ch08.fossils) in ch08, then update the docs
 kind: content
 chapter: none
-status: ready
+status: done
 priority: normal
 size: M
 model: sonnet
