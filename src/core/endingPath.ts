@@ -1,7 +1,7 @@
 /**
  * Ending path logic (T-0443): pick the next step of the chapter 12 fate choice,
  * keep the list of endings found, and rewind a save. Pure: no phaser, three or DOM.
- * Nobody loses: unknown input carries on with the canonical story.
+ * Nobody loses: unknown input carries on with the default ending.
  */
 import { FATE_QUESTIONS, type FateOutcome, type FateQuestionId } from '../story/endingChoices';
 import { ENDING_IDS, type ChapterId, type EndingId, type SaveState } from '../story/types';

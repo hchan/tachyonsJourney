@@ -13,7 +13,7 @@ export interface EpilogueCard {
 
 /**
  * The other four endings, in ENDING_IDS order. An unknown or missing
- * `current` counts as the canonical ending.
+ * `current` counts as the default (`CANONICAL_ENDING`) ending.
  */
 export function epilogueCards(current: unknown, found: readonly EndingId[]): EpilogueCard[] {
   const now: EndingId = resolveEnding(current).id;
