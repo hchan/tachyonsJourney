@@ -3,7 +3,7 @@ id: T-1479
 title: ACCESSIBILITY.md lists all four text sizes
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

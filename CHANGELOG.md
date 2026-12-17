@@ -1169,3 +1169,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - risk.ts tests now cover the successful two-ref full and cheap outcomes and the single non-stdin argument usage error. (T-1476)
 - PLAYTEST.md now lists the context-loss and matrix suite tests and the matrix suite's Title helper exports. (T-1477)
 - TESTING.md now lists all seven docs-links checks, says the known-broken list is empty, and calls ch10 a draft. (T-1478)
+- The accessibility doc now lists all four text sizes, including Biggest (200 %). (T-1479)
