@@ -2,7 +2,7 @@
 
 ## How to run
 
-`corepack pnpm qa matrix --local` builds a `VITE_E2E=1` bundle, starts `vite preview` and its own headless Chrome (own profile, muted, killed by PID), then visits all 13 sizes (12 from T-0210 plus 5120x2880@1) below with `Emulation.setDeviceMetricsOverride` and a fresh load each. Per size it measures the title, the first story screen after New game, and the pause menu; at 390x844 also the settings panel and a mini-game screen (chapter 6 timing ring, seeded save). If the start-over confirm dialog appears (T-1416), the matrix answers it. The chapter opening card counts as the first story screen (T-1419). It prints a table (size, screen, Phaser buffer, ok or FAIL) and exits 0 when every row passes, 1 otherwise. Rules (`tools/qa/resolutions.ts`): the back canvas box equals the Phaser canvas box within 1 CSS px while it is visible; the Phaser buffer width is about CSS width x DPR (at least the 1280 design width, at most 2560, 16:9, at most 2560x1440 pixels); visible sections and the dialogue box lie inside the canvas box, while modal dialogs (`[role=dialog]`, `[role=alertdialog]`) only need to stay inside the window; in portrait (height above width) the dialogue box is a modal sheet (T-1506): it must lie inside the window and must not overlap the canvas picture, instead of lying inside the canvas box; visible buttons, inputs and links are at least 44x44 CSS px; while the back canvas is visible its pixel buffer is at most the Phaser buffer (within 2 px of it, or smaller): ThreeHost caps its pixel ratio at `THREE_MAX_PIXEL_RATIO` (2, T-1417), so the three buffer is smaller once Phaser's pixel ratio is above that, and never larger; no visible overlay or button leaves the window (T-0247). One extra case makes `getContext('webgl2')` return null and expects the Title to appear with no page error. Layout only: no fps, since SwiftShader is too slow. Add `--local` always on the laptop; the report is `report.json` under `~/.scratch/qa/`.
+`corepack pnpm qa matrix --local` builds a `VITE_E2E=1` bundle, starts `vite preview` and its own headless Chrome (own profile, muted, killed by PID), then visits all 10 sizes (9 from T-0210 plus 5120x2880@1; the phone and tablet-portrait profiles 768x1024, 390x844 and 844x390 were dropped on the owner's decision of 2026-12-17, T-1514) below with `Emulation.setDeviceMetricsOverride` and a fresh load each. Per size it measures the title, the first story screen after New game, and the pause menu. If the start-over confirm dialog appears (T-1416), the matrix answers it. The chapter opening card counts as the first story screen (T-1419). It prints a table (size, screen, Phaser buffer, ok or FAIL) and exits 0 when every row passes, 1 otherwise. Rules (`tools/qa/resolutions.ts`): the back canvas box equals the Phaser canvas box within 1 CSS px while it is visible; the Phaser buffer width is about CSS width x DPR (at least the 1280 design width, at most 2560, 16:9, at most 2560x1440 pixels); visible sections and the dialogue box lie inside the canvas box, while modal dialogs (`[role=dialog]`, `[role=alertdialog]`) only need to stay inside the window; visible buttons, inputs and links are at least 44x44 CSS px; while the back canvas is visible its pixel buffer is at most the Phaser buffer (within 2 px of it, or smaller): ThreeHost caps its pixel ratio at `THREE_MAX_PIXEL_RATIO` (2, T-1417), so the three buffer is smaller once Phaser's pixel ratio is above that, and never larger; no visible overlay or button leaves the window (T-0247). One extra case makes `getContext('webgl2')` return null and expects the Title to appear with no page error. Layout only: no fps, since SwiftShader is too slow. Add `--local` always on the laptop; the report is `report.json` under `~/.scratch/qa/`.
 
 The tables below are the one-off T-0210 findings; the suite is the repeatable check. Its first run (2026-12-01) passed at every size, so the overlay, tap-size and rotate-hint failures listed under "Failures to fix" no longer reproduce on these three screens. The settings panel, mini-games and Big Bang were not re-measured by the suite.
 
@@ -17,7 +17,7 @@ Plan: the design space is a fixed 1280x720, Phaser in FIT mode, with a higher in
 - Per screen: Phaser canvas buffer vs CSS box x DPR; three canvas box vs Phaser canvas box; every visible overlay element against the canvas box and the viewport; every visible button, input and link size.
 - Memory: `renderer.info.memory` is not reachable (no handle on `window`). A proxy was used: counters on `WebGLRenderingContext` create/delete calls (buffers, textures, programs, framebuffers, renderbuffers, VAOs), taken on the title screen before entering a chapter and again after Exit to title. These count Phaser and three resources together.
 - fps is not recorded: SwiftShader is too slow for it to mean anything.
-- Screenshots (not committed) were taken at 2560x1440@1, 2560x1440@2, 390x844@3 and 844x390@3 and looked at.
+- Screenshots (not committed) were taken at 2560x1440@1 and 2560x1440@2 and looked at.
 
 ## Results
 
@@ -34,13 +34,10 @@ Buffer = Phaser canvas pixel size. "Ratio" = buffer width / (CSS width x DPR). R
 | 3440x1440 @1 | 2560x1440 at x=440 | 2560x1440 | 1.00 | 2560x1440 | yes |
 | 3840x2160 @1 | 3840x2160 | 2560x1440 | 0.67 | 3840x2160 | yes |
 | 1024x768 @1 | 1024x576 at y=96 | 1280x720 | 1.25 | 1024x576 | yes |
-| 768x1024 @2 | 768x432 at y=296 | 1600x900 | 1.04 | 1536x864 | yes |
-| 390x844 @3 | 390x219.4 at y=312 | 1280x720 | 1.09 | 780x438 | yes |
-| 844x390 @3 | 693.3x390 at x=75 | 2240x1260 | 1.08 | 1386x780 | yes |
 
 Box position and size differences between the two canvases were 0.00 px on every screen. The three canvas is `visibility:hidden` on every screen except the title.
 
-Live resize (no reload) from each size to 1280x720@1 and back: Phaser buffer and both boxes followed correctly in all 12 cases.
+Live resize (no reload) from each size to 1280x720@1 and back: Phaser buffer and both boxes followed correctly in all 12 cases (the T-0210 run included the phone and tablet-portrait sizes, since dropped).
 
 No page exceptions and no `console.error` in any run.
 
@@ -54,9 +51,6 @@ Everything else is mounted in `#game` or `body` and is positioned against the wi
 |---|---|
 | 3440x1440 @1 | title section (full window 3440x1440), Menu button (x 3383..3432, canvas right edge 3000), Skip the Big Bang button, Big Bang caption bar (full width, y 1208..1267), privacy link |
 | 1024x768 @1 | same set; dialogue box y 660..728 while the canvas ends at y 672 (box straddles the bottom letterbox edge); Menu at y 8..52 above the canvas top (96) |
-| 768x1024 @2 | same set; dialogue box y 916..984, canvas ends at y 728 (188 px below the canvas); Menu y 8..52, canvas top 296; settings panel y 283..741 |
-| 390x844 @3 | dialogue box y 717..804, canvas ends at y 531; Menu y 8..52, canvas top 312; pause panel y 309..535 |
-| 844x390 @3 | Menu x 787..836, canvas right edge 768; dialogue box spans the full window width 0..844 (canvas 75..768) |
 
 The Menu button and the privacy link are always fixed to the window corner, so they are outside the canvas box whenever there are letterbox bars.
 
@@ -66,8 +60,6 @@ The Menu button and the privacy link are always fixed to the window corner, so t
 - Fails at every size on the settings panel: the three checkboxes and three radios (text size normal, large, huge) are 24x24 px.
 - Fails at every size: the Privacy link is 63x21 px.
 - Size is the same CSS px at every window size (the DOM UI does not scale with the window). At 2560x1440 the Menu button therefore looks small next to the canvas art.
-- 844x390 settings panel: the second checkbox and the Done button are outside the viewport (the panel is taller than 390 px) and no scrolling was tried.
-- 390x844 portrait: the rotate hint (top, fixed) covers the Menu button (its right edge, x 333..382, y 8..52, is under the hint's OK button). Fixed since this snapshot (T-1503, T-1504): the hint is now at the bottom of the window.
 
 ### Memory (proxy, see Method)
 
@@ -75,12 +67,10 @@ Live GL object counts on the title screen: 13 buffers, 16 textures, 2 programs, 
 
 ## Failures to fix (numbers above)
 
-1. DOM overlays (Menu, dialogue box, title section, Big Bang skip and caption, pause and settings panels) are positioned against the window, not the canvas box: outside the canvas on 3440x1440, 1024x768, 768x1024, 390x844 and 844x390.
+1. DOM overlays (Menu, dialogue box, title section, Big Bang skip and caption, pause and settings panels) are positioned against the window, not the canvas box: outside the canvas on 3440x1440 and 1024x768.
 2. Settings checkboxes and radios are 24x24 px; Privacy link is 63x21 px (below 44).
-3. 844x390: settings panel Done button is outside the viewport.
-4. 390x844 portrait: the rotate hint covers the Menu button. Fixed since this snapshot (T-1503, T-1504): the hint now sits at the bottom of the window (`bottom` in `index.html`), so it no longer covers the Menu button.
-5. 3840x2160 @1 and 2560x1440 @2: the Phaser buffer is 0.67 and 0.50 of the physical width because of the 2560x1440 budget. This is by design (the doc notes it). The three canvas was not capped the same way when these numbers were taken (3840x2160 buffer at 3840x2160@1; 2564x1442 at 2560x1440@2); since T-1417 the three buffer has its own cap, `THREE_MAX_PIXEL_RATIO` (2), also by design, and is never larger than the Phaser buffer. The two canvases can therefore differ in resolution, for example at 1920x1080@1.25 (2560x1440 vs 2400x1350), 768x1024@2, 390x844@3 and 844x390@3.
-6. Title to story to title leaves one more GL program than before (+1).
+3. 3840x2160 @1 and 2560x1440 @2: the Phaser buffer is 0.67 and 0.50 of the physical width because of the 2560x1440 budget. This is by design (the doc notes it). The three canvas was not capped the same way when these numbers were taken (3840x2160 buffer at 3840x2160@1; 2564x1442 at 2560x1440@2); since T-1417 the three buffer has its own cap, `THREE_MAX_PIXEL_RATIO` (2), also by design, and is never larger than the Phaser buffer. The two canvases can therefore differ in resolution, for example at 1920x1080@1.25 (2560x1440 vs 2400x1350).
+4. Title to story to title leaves one more GL program than before (+1).
 
 ## Not done
 
