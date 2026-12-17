@@ -8,7 +8,7 @@ export interface MatrixSize {
   dpr: number;
 }
 
-/** Every size from the T-0210 matrix (docs/qa/resolutions.md). */
+/** The T-0210 matrix sizes plus 5120x2880 (docs/qa/resolutions.md). Phone and tablet-portrait profiles were dropped on the owner's decision (T-1514). */
 export const SIZES: readonly MatrixSize[] = [
   { name: '1280x720', width: 1280, height: 720, dpr: 1 },
   { name: '1366x768', width: 1366, height: 768, dpr: 1 },
@@ -20,9 +20,6 @@ export const SIZES: readonly MatrixSize[] = [
   { name: '3840x2160', width: 3840, height: 2160, dpr: 1 },
   { name: '5120x2880', width: 5120, height: 2880, dpr: 1 },
   { name: '1024x768', width: 1024, height: 768, dpr: 1 },
-  { name: '768x1024', width: 768, height: 1024, dpr: 2 },
-  { name: '390x844', width: 390, height: 844, dpr: 3 },
-  { name: '844x390', width: 844, height: 390, dpr: 3 },
 ];
 
 export interface Box {
@@ -40,11 +37,8 @@ export interface Measure {
   threeBuffer?: { width: number; height: number } | null;
   /** The window size in CSS px. When given, nothing visible may leave it. */
   viewport?: { width: number; height: number };
-  /**
-   * Visible overlay elements (sections, dialogue box, dialogs) with their boxes. `sheet` marks the
-   * dialogue box: in portrait it is a modal sheet below the picture (T-1506).
-   */
-  overlays: { label: string; box: Box; modal?: boolean; sheet?: boolean }[];
+  /** Visible overlay elements (sections, dialogue box, dialogs) with their boxes. */
+  overlays: { label: string; box: Box; modal?: boolean }[];
   /** Visible buttons with their boxes. */
   buttons: { label: string; box: Box }[];
 }
@@ -106,28 +100,12 @@ export function checkMeasure(m: Measure): Findings {
   return { hard, soft: soft.concat(checkOverlays(m), checkViewport(m)) };
 }
 
-export function isPortrait(v: { width: number; height: number } | undefined): boolean {
-  return !!v && v.height > v.width;
-}
-
-/** True when the two boxes share more than the 1 px edge tolerance in both directions. */
-export function boxesOverlap(a: Box, b: Box): boolean {
-  const w = Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left);
-  const h = Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top);
-  return w > 1 && h > 1;
-}
-
 function checkOverlays(m: Measure): string[] {
   const soft: string[] = [];
   const c = m.phaser.css;
   for (const o of m.overlays) {
     if (o.modal) continue; // fixed, viewport-centred dialogs: checkViewport covers them
     const b = o.box;
-    if (o.sheet && isPortrait(m.viewport)) {
-      // Portrait sheet: inside the window (checkViewport) and clear of the canvas picture.
-      if (boxesOverlap(b, c)) soft.push(`overlay "${o.label}" overlaps the canvas picture`);
-      continue;
-    }
     const inside =
       b.left >= c.left - 1 &&
       b.top >= c.top - 1 &&

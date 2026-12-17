@@ -5,7 +5,6 @@
 // Needs a VITE_E2E=1 build (window.__tjProbe); `qa matrix` builds one.
 import type { Cdp } from '../cdp.ts';
 import { CONTINUE_RE, PAGE_HELPERS, clickEl, ev, pollTrue, press, sleep } from '../helpers.ts';
-import { seedExpression } from './visual.ts';
 import { SIZES, checkBuffer, checkMeasure, type Measure, type MatrixSize } from '../resolutions.ts';
 
 /** Overlay selector used by MEASURE; the opening card uses aria-labelledby, not aria-label. */
@@ -29,7 +28,7 @@ const MEASURE = `(() => {
     three: threeShown ? box(three) : null,
     threeBuffer: threeShown ? { width: three.width, height: three.height } : null,
     viewport: { width: window.innerWidth, height: window.innerHeight },
-    overlays: ov.map((e) => ({ label: e.getAttribute('aria-label') || e.className || e.tagName, box: box(e), modal: e.matches('[role=dialog],[role=alertdialog]'), sheet: e.matches('.dialogue-box') })),
+    overlays: ov.map((e) => ({ label: e.getAttribute('aria-label') || e.className || e.tagName, box: box(e), modal: e.matches('[role=dialog],[role=alertdialog]') })),
     buttons: [...document.querySelectorAll('button,input,a[href]')].filter((e) => __qa.vis(e)).map((e) => ({ label: label(e), box: box(e) })),
   };
 })()`;
@@ -161,28 +160,6 @@ export async function matrix(cdp: Cdp, url: string): Promise<string[]> {
         await press(cdp, 'Escape');
         if (await pollTrue(cdp, `!!__qa.find('^Exit to title$')`, 10_000)) {
           await measure(s, 'pause');
-          // Portrait phone only (T-1506): the settings panel, then a mini-game screen.
-          if (s.width === 390 && s.height === 844) {
-            if (
-              (await clickEl(cdp, '^Settings$')) &&
-              (await pollTrue(
-                cdp,
-                `!!document.querySelector('[aria-labelledby=settings-title]')`,
-                8000,
-              ))
-            )
-              await measure(s, 'settings');
-            else bug(`${s.name}@${s.dpr}: settings panel did not open`);
-            await ev(cdp, seedExpression('ch06-circle-of-life', 4));
-            await cdp.send('Page.reload');
-            await sleep(3000);
-            if (
-              (await clickEl(cdp, CONTINUE_RE)) &&
-              (await pollTrue(cdp, `__qa.screen().kind === 'mg-timing'`, 15_000))
-            )
-              await measure(s, 'mini-game');
-            else bug(`${s.name}@${s.dpr}: mini-game screen did not appear`);
-          }
         }
       } else bug(`${s.name}@${s.dpr}: New game did not reach a story screen`);
     } else bug(`${s.name}@${s.dpr}: no New game or Continue button at Title`);
