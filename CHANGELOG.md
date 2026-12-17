@@ -1158,3 +1158,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA matrix suite reloads the page once if the Title does not appear, so a cold-start chunk fetch failure is no longer a false failure. (T-1465)
 - Settings panel tests now guard the focus ring, ArrowDown and the volume floor. (T-1466)
 - DialogueBox tests now cover full-motion Enter finishing a typing line and manual advance cancelling auto-advance. (T-1467)
+- Test coverage now checks that closing the chapter opening card cancels its pending fade animation frame. (T-1468)

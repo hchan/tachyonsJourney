@@ -3,7 +3,7 @@ id: T-1468
 title: ChapterOpeningCard test asserts destroy cancels a pending fade frame
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
