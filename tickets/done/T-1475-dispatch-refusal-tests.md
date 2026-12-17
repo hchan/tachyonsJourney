@@ -3,7 +3,7 @@ id: T-1475
 title: dispatch.ts tests cover not-on-master, no ticket id and command-line exits
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
