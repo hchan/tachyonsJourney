@@ -3,7 +3,7 @@ id: T-1498
 title: comments: describe CANONICAL_ENDING as the default ending
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

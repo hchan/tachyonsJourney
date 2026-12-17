@@ -91,8 +91,8 @@ function isEndingId(value: unknown): value is EndingId {
 }
 
 /**
- * Resolve an ending id (for example from a save) to its data. Phase 1 always
- * shows the canonical ending; null, undefined and unknown ids fall back to it.
+ * Resolve an ending id (for example from a save) to its data. Unknown, null
+ * and undefined ids fall back to the default ending (`CANONICAL_ENDING`).
  */
 export function resolveEnding(id?: unknown): Ending {
   return ENDINGS[isEndingId(id) ? id : CANONICAL_ENDING];
