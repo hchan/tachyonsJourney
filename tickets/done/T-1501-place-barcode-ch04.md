@@ -3,7 +3,7 @@ id: T-1501
 title: content: play Starlight Barcode (ch04.barcode) as a step in ch04
 kind: content
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
