@@ -3,7 +3,7 @@ id: T-1477
 title: PLAYTEST.md names the context-loss and matrix suite tests
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
