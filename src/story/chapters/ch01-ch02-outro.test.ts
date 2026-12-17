@@ -3,7 +3,7 @@ import { ch01 } from './ch01-she-said-yes';
 import { ch02 } from './ch02-lost-and-alone';
 
 describe('ch01 and ch02 outro beats', () => {
-  for (const ch of [ch01, ch02]) {
+  for (const ch of [ch01]) {
     it(`${ch.id} ends with a story beat after its mini-game`, () => {
       const last = ch.steps[ch.steps.length - 1]!;
       const gameAt = ch.steps.findIndex((s) => s.kind === 'minigame');
@@ -20,11 +20,14 @@ describe('ch01 and ch02 outro beats', () => {
     expect(ch01.steps.filter((s) => s.kind === 'minigame')).toHaveLength(2);
   });
 
-  it('ch02 plays Star Kitchen right after its first game and before the fusion facts', () => {
-    const at = (i: number) => ch02.steps[i];
-    const game = ch02.steps.findIndex((s) => s.kind === 'minigame' && s.miniGameId === 'ch02.game');
-    expect(game).toBeGreaterThanOrEqual(0);
-    expect(at(game + 1)).toEqual({ kind: 'minigame', miniGameId: 'ch02.kitchen' });
-    expect(at(game + 2)?.kind).toBe('facts');
+  it('ch02 plays the shine beat, then Star Kitchen, then the fusion facts last', () => {
+    expect(ch02.steps).toEqual([
+      { kind: 'story', beatId: 'ch02.alone' },
+      { kind: 'story', beatId: 'ch02.wedding' },
+      { kind: 'minigame', miniGameId: 'ch02.game' },
+      { kind: 'story', beatId: 'ch02.shine' },
+      { kind: 'minigame', miniGameId: 'ch02.kitchen' },
+      { kind: 'facts', factIds: ['ch02.fact.fusion', 'ch02.fact.first-stars'] },
+    ]);
   });
 });

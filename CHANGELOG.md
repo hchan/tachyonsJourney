@@ -1202,3 +1202,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Star Barcode, Star Kitchen and the fusion hint now use more accurate wording (dark lines come from elements, helium first, stars like our Sun). (T-1508)
 - Internal rename of the default-ending constant to DEFAULT_ENDING (no behaviour or save change). (T-1512)
 - Chapter 10 (The Runaway Galaxies) is now marked approved by the owner; no story text changed. (T-1510)
+- In chapter 2, the Star Kitchen game now comes after the shine scene, with the fusion facts last, and its tip is shorter. (T-1511)

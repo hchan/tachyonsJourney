@@ -3,7 +3,7 @@ id: T-1511
 title: ch02: move the Star Kitchen after the shine beat and trim its tip
 kind: content
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
