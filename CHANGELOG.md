@@ -1160,3 +1160,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - DialogueBox tests now cover full-motion Enter finishing a typing line and manual advance cancelling auto-advance. (T-1467)
 - Test coverage now checks that closing the chapter opening card cancels its pending fade animation frame. (T-1468)
 - The chapter registry tests now check that an unknown chapter id yields no chapter and display number 0. (T-1469)
+- Save and settings tests now check that names like toString, constructor and __proto__ are rejected as text sizes. (T-1470)

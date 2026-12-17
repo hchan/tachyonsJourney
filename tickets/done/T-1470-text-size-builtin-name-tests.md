@@ -3,7 +3,7 @@ id: T-1470
 title: Save and settings tests reject built-in property names as textSize
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

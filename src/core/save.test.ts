@@ -402,3 +402,12 @@ describe('hasProgress branches (T-1224)', () => {
     expect(hasProgress({ ...newSave(), completedChapters: [CHAPTER_IDS[0]] })).toBe(true);
   });
 });
+
+describe('sanitiseSettings built-in names (T-1470)', () => {
+  it.each(['toString', 'constructor', '__proto__', 'hasOwnProperty'])(
+    'rejects %s as textSize',
+    (name) => {
+      expect(sanitiseSettings({ textSize: name }).textSize).toBe(DEFAULT_SETTINGS.textSize);
+    },
+  );
+});
