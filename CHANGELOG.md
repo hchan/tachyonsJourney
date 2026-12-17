@@ -1163,3 +1163,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Save and settings tests now check that names like toString, constructor and __proto__ are rejected as text sizes. (T-1470)
 - Tests now check that resolveEnding falls back to the canonical ending for toString, constructor and __proto__. (T-1471)
 - The ending choice no longer crashes on odd question ids such as toString; it carries on with the canonical story. (T-1472)
+- Developer: merge.ts tests now cover the bad --ticket, not-on-master and dirty-tree refusals. (T-1473)

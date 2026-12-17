@@ -292,4 +292,39 @@ describe('merge --ticket', () => {
     assert.match(r.err, /merge failed/);
     assert.equal(git(d, 'rev-parse', 'HEAD'), head);
   });
+
+  describe('refusals before any merge', () => {
+    const refused = (d: string, why: RegExp, ...args: string[]): void => {
+      const head = git(d, 'rev-parse', 'HEAD');
+      const r = merge(d, ...args);
+      assert.equal(r.code, 2, r.err);
+      assert.match(r.err, why);
+      assert.equal(git(d, 'rev-parse', 'HEAD'), head);
+      assert.equal(existsSync(join(d, '.git', 'ci', 'merge.lock')), false);
+      assert.equal(existsSync(join(d, '.git', 'MERGE_HEAD')), false);
+      assert.equal(existsSync(join(d, 'b.txt')), false);
+    };
+
+    it('--ticket with no value or a bad id', () => {
+      const d = fresh();
+      branch(d, 't7', () => commit(d, 'feat', { 'b.txt': 'b\n' }));
+      refused(d, /--ticket needs an id/, 't7', '--ticket');
+      refused(d, /--ticket needs an id/, 't7', '--ticket', 'T-7');
+      refused(d, /--ticket needs an id/, 't7', '--ticket', 'nope');
+    });
+
+    it('HEAD is not master', () => {
+      const d = fresh();
+      branch(d, 't7', () => commit(d, 'feat', { 'b.txt': 'b\n' }));
+      git(d, 'checkout', '-q', '-b', 'other', 'master');
+      refused(d, /not on master/, 't7', '--ticket', 'T-0007', '--no-check');
+    });
+
+    it('the working tree is dirty', () => {
+      const d = fresh();
+      branch(d, 't7', () => commit(d, 'feat', { 'b.txt': 'b\n' }));
+      write(d, 'a.txt', 'changed\n');
+      refused(d, /working tree is not clean/, 't7', '--ticket', 'T-0007', '--no-check');
+    });
+  });
 });

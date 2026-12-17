@@ -3,7 +3,7 @@ id: T-1473
 title: merge.ts tests cover not-on-master, dirty tree and bad --ticket refusals
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
