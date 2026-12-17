@@ -3,7 +3,7 @@ id: T-1505
 title: code: the dialogue box becomes a bottom sheet in portrait
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

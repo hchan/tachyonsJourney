@@ -1195,3 +1195,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA resolution matrix now accepts the portrait dialogue sheet and also checks the settings panel and a mini-game at 390x844. (T-1506)
 - Chapter 2 now plays the Star Kitchen mini-game after the first game, before the fusion facts. (T-1500)
 - Chapter 4 now plays the Starlight Barcode mini-game after the light facts and before the cheer. (T-1501)
+- On a portrait phone the story dialogue box is now a bottom sheet below the picture instead of covering it. (T-1505)

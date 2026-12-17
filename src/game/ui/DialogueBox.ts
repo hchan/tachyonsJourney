@@ -28,6 +28,44 @@ let hintCounter = 0;
  */
 const OTHER_MODAL = '[aria-modal="true"]';
 
+/**
+ * Portrait phone (html[data-portrait='true'], uiRoot.ts): a bottom sheet fixed to the window, filling the band
+ * below the centred canvas so the picture strip stays clear. !important beats the inline landscape styles.
+ */
+export const PORTRAIT_SHEET_CSS =
+  "html[data-portrait='true'] .dialogue-box{position:fixed !important;left:0 !important;right:0 !important;" +
+  'bottom:0 !important;top:calc((100dvh + var(--stage-h,100dvh)) / 2) !important;max-width:none !important;' +
+  'max-height:none !important;margin:0 !important;' +
+  'padding-bottom:max(0.75rem, env(safe-area-inset-bottom)) !important;}';
+
+const SHEET_STYLE_ATTR = 'data-dialogue-sheet';
+const sheets = new WeakMap<object, { el: HTMLElement; users: number }>();
+
+/** One shared <style> per document, removed when the last box is destroyed. */
+function acquireSheet(doc: Document): void {
+  const have = sheets.get(doc);
+  if (have) {
+    have.users += 1;
+    return;
+  }
+  const head = doc.head as HTMLElement | null | undefined;
+  if (!head) return;
+  const el = doc.createElement('style');
+  el.setAttribute(SHEET_STYLE_ATTR, '');
+  el.textContent = PORTRAIT_SHEET_CSS;
+  head.append(el);
+  sheets.set(doc, { el, users: 1 });
+}
+
+function releaseSheet(doc: Document): void {
+  const have = sheets.get(doc);
+  if (!have) return;
+  have.users -= 1;
+  if (have.users > 0) return;
+  have.el.remove();
+  sheets.delete(doc);
+}
+
 /** Visually hidden but still read by screen readers. */
 const HIDDEN_STYLE = {
   position: 'absolute',
@@ -132,6 +170,7 @@ export class DialogueBox {
     // The live region is a sibling, not a child: screen readers flatten a button's children.
     parent.append(el, this.liveEl, this.copyEl, this.hintEl);
     this.element = el;
+    acquireSheet(this.doc);
   }
 
   /** Show a run of lines from the first one. An empty run finishes at once. */
@@ -256,7 +295,9 @@ export class DialogueBox {
   }
 
   destroy(): void {
+    if (this.destroyed) return;
     this.destroyed = true;
+    releaseSheet(this.doc);
     this.clearTimers();
     this.element.removeEventListener('click', this.onAdvance);
     this.doc.removeEventListener('keydown', this.onKey);

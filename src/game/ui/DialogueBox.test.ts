@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DialogueBox, visibleChars } from './DialogueBox';
+import { DialogueBox, PORTRAIT_SHEET_CSS, visibleChars } from './DialogueBox';
 import { HIT_CSS } from '../../core/uiScale';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
@@ -47,6 +47,7 @@ class FakeEl {
 
 class FakeDoc {
   body = new FakeEl(this as never);
+  head = new FakeEl(this as never);
   modal = false;
   listeners: Record<string, ((e: unknown) => void)[]> = {};
   createElement(): FakeEl {
@@ -470,5 +471,23 @@ describe('DialogueBox', () => {
       box.destroy();
       expect(doc.listeners.keydown ?? []).toHaveLength(0);
     });
+  });
+
+  it('adds one portrait bottom-sheet style rule and removes it with the last box', () => {
+    const doc = makeDoc();
+    const parent = new FakeEl(doc);
+    const a = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
+    const b = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
+    expect(doc.head.kids).toHaveLength(1);
+    expect(doc.head.kids[0]!.textContent).toBe(PORTRAIT_SHEET_CSS);
+    expect(PORTRAIT_SHEET_CSS).toContain("html[data-portrait='true'] .dialogue-box");
+    expect(PORTRAIT_SHEET_CSS).toContain('position:fixed');
+    expect(PORTRAIT_SHEET_CSS).toContain('bottom:0');
+    expect(PORTRAIT_SHEET_CSS).toContain('env(safe-area-inset-bottom)');
+    a.destroy();
+    expect(doc.head.kids).toHaveLength(1);
+    b.destroy();
+    b.destroy();
+    expect(doc.head.kids).toHaveLength(0);
   });
 });
