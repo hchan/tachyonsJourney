@@ -3,7 +3,7 @@ id: T-1480
 title: OPTIMISTIC-CI.md shows every merge.ts flag
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

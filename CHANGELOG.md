@@ -1170,3 +1170,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - PLAYTEST.md now lists the context-loss and matrix suite tests and the matrix suite's Title helper exports. (T-1477)
 - TESTING.md now lists all seven docs-links checks, says the known-broken list is empty, and calls ch10 a draft. (T-1478)
 - The accessibility doc now lists all four text sizes, including Biggest (200 %). (T-1479)
+- The optimistic CI doc now lists every ci:merge flag, including --subject and --allow-test-deletion. (T-1480)
