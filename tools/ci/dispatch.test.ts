@@ -21,6 +21,7 @@ import {
   copyNodeModules,
   dispatch,
   dispatchOne,
+  ticketId,
   worktreeLinks,
 } from './dispatch.ts';
 
@@ -237,6 +238,77 @@ describe('dispatch', () => {
       git(join(repo, '.claude/worktrees/t0202'), 'log', '--format=%s', 'master..HEAD'),
       'T-0202: ticket',
     );
+  });
+});
+
+function miniRepo(name: string): string {
+  const dir = join(root, name);
+  mkdirSync(dir);
+  git(dir, 'init', '-b', 'master');
+  writeFileSync(join(dir, 'a.txt'), 'a');
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-m', 'T-0001: first');
+  return dir;
+}
+function runDispatch(cwd: string, ...args: string[]) {
+  const env = { ...process.env };
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
+  delete env.GIT_INDEX_FILE;
+  return spawnSync(process.execPath, [join(import.meta.dirname, 'dispatch.ts'), ...args], {
+    cwd,
+    encoding: 'utf8',
+    env,
+    timeout: 60_000,
+  });
+}
+
+describe('dispatch refusals', () => {
+  it('refuses a main checkout that is not on master, and leaves nothing made', () => {
+    const r = miniRepo('offmaster');
+    git(r, 'checkout', '-q', '-b', 'other');
+    assert.throws(() => dispatch(r, [draft('T-0310')]), /not on master/);
+    assert.ok(!existsSync(join(r, '.claude/worktrees/t0310')));
+    assert.ok(!git(r, 'branch', '--format=%(refname:short)').split('\n').includes('t-0310'));
+    git(r, 'checkout', '-q', 'master');
+    assert.equal(git(r, 'status', '--porcelain'), '');
+    assert.equal(git(r, 'rev-parse', '--abbrev-ref', 'HEAD'), 'master');
+  });
+  it('refuses a ticket with no front-matter id', () => {
+    const noId = join(drafts, 'noid.md');
+    writeFileSync(noId, '---\ntitle: "t"\nstatus: ready\n---\n## Goal\n');
+    assert.throws(() => ticketId(noId), /no front matter id like T-0123/);
+    assert.throws(() => dispatch(repo, [noId]), /noid\.md: no front matter id/);
+    const bad = join(drafts, 'badid.md');
+    writeFileSync(bad, '---\nid: T-12\n---\n');
+    assert.throws(() => ticketId(bad), /no front matter id/);
+    assert.equal(git(repo, 'rev-parse', '--abbrev-ref', 'HEAD'), 'master');
+    assert.equal(git(repo, 'status', '--porcelain'), '');
+  });
+  it('as a process: no files prints usage and exits 1', () => {
+    const r = runDispatch(root);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /usage: ci:dispatch \[--reuse-id\] <ticket-file>\.\.\./);
+    const only = runDispatch(root, '--reuse-id');
+    assert.equal(only.status, 1);
+    assert.match(only.stderr, /usage:/);
+  });
+  it('as a process: a DispatchError exits 1 with one message line and no stack trace', () => {
+    const r = miniRepo('procoff');
+    git(r, 'checkout', '-q', '-b', 'other');
+    const res = runDispatch(r, draft('T-0311'));
+    assert.equal(res.status, 1);
+    assert.equal(res.stderr.trim(), 'ci:dispatch: main checkout is not on master');
+    assert.doesNotMatch(res.stderr, /\n\s+at |DispatchError/);
+    assert.equal(res.stdout, '');
+    const noId = join(drafts, 'procnoid.md');
+    writeFileSync(noId, '---\ntitle: "t"\n---\n');
+    git(r, 'checkout', '-q', 'master');
+    const res2 = runDispatch(r, noId);
+    assert.equal(res2.status, 1);
+    assert.match(res2.stderr, /^ci:dispatch: .*procnoid\.md: no front matter id/);
+    assert.doesNotMatch(res2.stderr, /\n\s+at /);
+    assert.equal(git(r, 'status', '--porcelain'), '');
   });
 });
 
