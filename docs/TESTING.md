@@ -87,7 +87,7 @@ Each story rule and the test that enforces it. The shapes differ: `emptyText`, `
 | Ids: beat ids unique across all chapters, no tip id equals a fact id, every id matches `^[a-z0-9][a-z0-9.-]*$` | `src/story/chapters/idHygiene.test.ts` |
 | Resolution: see [Story structure lint](#story-structure-lint) | `src/story/structure.test.ts` |
 | Resolution: each `setpieceId` is a key of `SETPIECE_SCENES` (or `bigbang`) and each `choiceId` is in `KNOWN_CHOICE_IDS` | `src/game/storyStepRefs.test.ts` |
-| Hints: present for every chapter, extra game and placeholder ch10; not blank, distinct from `howToPlay`, at most 30 words, with a "try again" cue (no shame-word check here) | `src/story/chapters/hints.test.ts` |
+| Hints: present for every chapter, extra game and draft ch10; not blank, distinct from `howToPlay`, at most 30 words, with a "try again" cue (no shame-word check here) | `src/story/chapters/hints.test.ts` |
 | Mini-game copy: mission, `howToPlay` and hint not empty; hint not equal to `howToPlay`, at most 30 words, no shaming word | `src/story/miniGameCopy.test.ts` |
 | Blank text: no blank title, era, topic, line, fact or tip, and no beat without lines | `src/story/chapters/emptyText.test.ts` |
 | Shame words: none in win lines, fusion and zone lines, endings, string memories (empty today), cosmic calendar events and future, or fate questions (identifier keys skipped) | `src/story/kindCopy.test.ts`, using `SHAMING_WORDS` from `src/core/kindWords.ts` |
@@ -104,12 +104,13 @@ Each story rule and the test that enforces it. The shapes differ: `emptyText`, `
 4. A `pnpm` script named in a doc exists in `package.json`.
 5. No IPv4 address and no user-at-host string appears.
 6. [REPO-MAP.md](REPO-MAP.md) names every top-level directory.
+7. Docs, `README.md` and `CLAUDE.md` cite no concrete `tickets/T-new-<slug>` placeholder (landing renumbers those files but never rewrites docs; the generic forms `T-new-<slug>` and `T-new-*` are allowed).
 
 `corepack pnpm docs:planned` (`tools/ci/docs-planned.ts`, part of `gate`) fails if a doc line says `(planned)` next to a ticket id whose ticket is done. It only warns (`docs-planned: warn: ... dropped`, exit code unchanged) when the ticket is dropped.
 
 `tools/ci/size-check.ts` (the `size` script in `gate`) holds provisional gzip budgets per chunk kind: entry, `story` (`src/story/**`, split out in `vite.config.ts` so story data does not inflate the entry, T-0552), phaser, three, three-extras and lazy.
 
-A line containing the word `planned` is exempt from checks 2 to 4. A short list of known broken paths in the test file is the only other exemption; it shrinks as the docs are fixed and never grows.
+A line containing the word `planned` is exempt from checks 2 to 4. The list of known broken paths in the test file (`knownBroken`) is the only other exemption; it is empty today and must stay empty.
 
 ## QA key presses
 
