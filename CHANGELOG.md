@@ -1157,3 +1157,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - SoundCaption and EndingScene tests now check aria-live=polite and that a newer caption clears the older hold timer. (T-1464)
 - The QA matrix suite reloads the page once if the Title does not appear, so a cold-start chunk fetch failure is no longer a false failure. (T-1465)
 - Settings panel tests now guard the focus ring, ArrowDown and the volume floor. (T-1466)
+- DialogueBox tests now cover full-motion Enter finishing a typing line and manual advance cancelling auto-advance. (T-1467)

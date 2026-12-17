@@ -3,7 +3,7 @@ id: T-1467
 title: DialogueBox tests cover full-motion Enter and auto-advance cancel
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
