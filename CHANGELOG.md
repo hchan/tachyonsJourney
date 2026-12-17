@@ -1175,3 +1175,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a test that ticket status and id rewrites keep CRLF line endings. (T-1482)
 - size-check's "N budget(s) exceeded" stderr count is now tested for the JS-plus-non-JS and non-JS-only cases. (T-1483)
 - Docs now describe the pause-menu mission line, working music and sound settings, and the choice and wormhole step scenes. (T-1484)
+- Added zone rule tests for a miss with shots left and for the hold grace timer resetting after time in the band. (T-1485)

@@ -3,7 +3,7 @@ id: T-1485
 title: zone: test a miss with shots left and the grace-timer reset
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
