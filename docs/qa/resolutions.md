@@ -67,7 +67,7 @@ The Menu button and the privacy link are always fixed to the window corner, so t
 - Fails at every size: the Privacy link is 63x21 px.
 - Size is the same CSS px at every window size (the DOM UI does not scale with the window). At 2560x1440 the Menu button therefore looks small next to the canvas art.
 - 844x390 settings panel: the second checkbox and the Done button are outside the viewport (the panel is taller than 390 px) and no scrolling was tried.
-- 390x844 portrait: the rotate hint (top, fixed) covers the Menu button (its right edge, x 333..382, y 8..52, is under the hint's OK button).
+- 390x844 portrait: the rotate hint (top, fixed) covers the Menu button (its right edge, x 333..382, y 8..52, is under the hint's OK button). Fixed since this snapshot (T-1503, T-1504): the hint is now at the bottom of the window.
 
 ### Memory (proxy, see Method)
 
@@ -78,7 +78,7 @@ Live GL object counts on the title screen: 13 buffers, 16 textures, 2 programs, 
 1. DOM overlays (Menu, dialogue box, title section, Big Bang skip and caption, pause and settings panels) are positioned against the window, not the canvas box: outside the canvas on 3440x1440, 1024x768, 768x1024, 390x844 and 844x390.
 2. Settings checkboxes and radios are 24x24 px; Privacy link is 63x21 px (below 44).
 3. 844x390: settings panel Done button is outside the viewport.
-4. 390x844 portrait: the rotate hint covers the Menu button.
+4. 390x844 portrait: the rotate hint covers the Menu button. Fixed since this snapshot (T-1503, T-1504): the hint now sits at the bottom of the window (`bottom` in `index.html`), so it no longer covers the Menu button.
 5. 3840x2160 @1 and 2560x1440 @2: the Phaser buffer is 0.67 and 0.50 of the physical width because of the 2560x1440 budget. This is by design (the doc notes it). The three canvas was not capped the same way when these numbers were taken (3840x2160 buffer at 3840x2160@1; 2564x1442 at 2560x1440@2); since T-1417 the three buffer has its own cap, `THREE_MAX_PIXEL_RATIO` (2), also by design, and is never larger than the Phaser buffer. The two canvases can therefore differ in resolution, for example at 1920x1080@1.25 (2560x1440 vs 2400x1350), 768x1024@2, 390x844@3 and 844x390@3.
 6. Title to story to title leaves one more GL program than before (+1).
 

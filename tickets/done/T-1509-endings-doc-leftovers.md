@@ -3,7 +3,7 @@ id: T-1509
 title: endings docs leftovers - canonical wording and phase 4 status
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

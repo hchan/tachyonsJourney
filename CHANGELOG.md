@@ -1198,3 +1198,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - On a portrait phone the story dialogue box is now a bottom sheet below the picture instead of covering it. (T-1505)
 - Chapter 8 now plays the Fossil Layers mini-game after the facts and before Molly's platformer, and the docs name which extra games are chapter steps. (T-1502)
 - Chapter 4 now plays the starlight barcode game right after the escape, so the facts and Garry's cheer follow the escape directly. (T-1507)
+- The endings and resolution QA docs now say the default ending (not canonical), note phase 4 was dropped, and mark the rotate-hint failures as fixed. (T-1509)
