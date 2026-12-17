@@ -1192,3 +1192,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The portrait hint now says "Sideways shows a bigger picture." instead of asking players to turn their device. (T-1503)
 - The page now carries a data-portrait flag on portrait phones so layouts can adapt. (T-1504)
 - Bonus-game tests now only pin ch10.redshift as bonus-only, so ch02, ch04 and ch08 games can become chapter steps. (T-1499)
+- The QA resolution matrix now accepts the portrait dialogue sheet and also checks the settings panel and a mini-game at 390x844. (T-1506)

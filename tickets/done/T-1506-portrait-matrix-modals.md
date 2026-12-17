@@ -3,7 +3,7 @@ id: T-1506
 title: qa: the matrix accepts and checks portrait modals
 kind: qa
 chapter: none
-status: ready
+status: done
 priority: normal
 size: M
 model: sonnet

@@ -40,8 +40,11 @@ export interface Measure {
   threeBuffer?: { width: number; height: number } | null;
   /** The window size in CSS px. When given, nothing visible may leave it. */
   viewport?: { width: number; height: number };
-  /** Visible overlay elements (sections, dialogue box, dialogs) with their boxes. */
-  overlays: { label: string; box: Box; modal?: boolean }[];
+  /**
+   * Visible overlay elements (sections, dialogue box, dialogs) with their boxes. `sheet` marks the
+   * dialogue box: in portrait it is a modal sheet below the picture (T-1506).
+   */
+  overlays: { label: string; box: Box; modal?: boolean; sheet?: boolean }[];
   /** Visible buttons with their boxes. */
   buttons: { label: string; box: Box }[];
 }
@@ -103,12 +106,28 @@ export function checkMeasure(m: Measure): Findings {
   return { hard, soft: soft.concat(checkOverlays(m), checkViewport(m)) };
 }
 
+export function isPortrait(v: { width: number; height: number } | undefined): boolean {
+  return !!v && v.height > v.width;
+}
+
+/** True when the two boxes share more than the 1 px edge tolerance in both directions. */
+export function boxesOverlap(a: Box, b: Box): boolean {
+  const w = Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left);
+  const h = Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top);
+  return w > 1 && h > 1;
+}
+
 function checkOverlays(m: Measure): string[] {
   const soft: string[] = [];
   const c = m.phaser.css;
   for (const o of m.overlays) {
     if (o.modal) continue; // fixed, viewport-centred dialogs: checkViewport covers them
     const b = o.box;
+    if (o.sheet && isPortrait(m.viewport)) {
+      // Portrait sheet: inside the window (checkViewport) and clear of the canvas picture.
+      if (boxesOverlap(b, c)) soft.push(`overlay "${o.label}" overlaps the canvas picture`);
+      continue;
+    }
     const inside =
       b.left >= c.left - 1 &&
       b.top >= c.top - 1 &&
