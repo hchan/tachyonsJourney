@@ -821,8 +821,8 @@ describe('fate choice (T-0445)', () => {
 });
 
 describe('Director.playBonus (T-0673)', () => {
-  const KITCHEN = 'ch02.kitchen';
-  const owner = CHAPTERS.find((c) => c.extraMiniGames?.some((g) => g.id === KITCHEN))!;
+  const BONUS_ID = 'ch10.redshift';
+  const owner = CHAPTERS.find((c) => c.extraMiniGames?.some((g) => g.id === BONUS_ID))!;
 
   function setup(completed: readonly ChapterId[]) {
     const storage = memoryStorage();
@@ -830,27 +830,27 @@ describe('Director.playBonus (T-0673)', () => {
     const writes = storage.writes;
     const runner = fakeRunner();
     const director = new Director(CHAPTERS, runner, storage, {
-      miniGameScenes: { [KITCHEN]: SceneKey.Kitchen },
+      miniGameScenes: { [BONUS_ID]: SceneKey.Redshift },
     });
     return { storage, writes, runner, director };
   }
 
   it('returns false and starts nothing for a locked, unknown or placeholder id', () => {
     const { runner, director } = setup([]);
-    expect(director.playBonus(KITCHEN)).toBe(false);
+    expect(director.playBonus(BONUS_ID)).toBe(false);
     expect(director.playBonus('nope')).toBe(false);
     expect(runner.calls).toHaveLength(0);
   });
 
-  it('starts the Kitchen for an unlocked id and returns to Explore on won or skipped', () => {
+  it('starts the bonus game for an unlocked id and returns to Explore on won or skipped', () => {
     for (const outcome of ['won', 'skipped'] as const) {
       const { storage, writes, runner, director } = setup([owner.id]);
-      expect(director.playBonus(KITCHEN)).toBe(true);
+      expect(director.playBonus(BONUS_ID)).toBe(true);
       const { key, data } = runner.last();
-      expect(key).toBe(SceneKey.Kitchen);
+      expect(key).toBe(SceneKey.Redshift);
       const d = data as DirectorMiniGameData;
-      expect(d.init.spec.id).toBe(KITCHEN);
-      d.onFinish({ chapterId: owner.id, miniGameId: KITCHEN, outcome, failedAttempts: 0 });
+      expect(d.init.spec.id).toBe(BONUS_ID);
+      d.onFinish({ chapterId: owner.id, miniGameId: BONUS_ID, outcome, failedAttempts: 0 });
       expect(runner.last().key).toBe(SceneKey.Title);
       expect(runner.last().data).toEqual({ reopen: 'explore' });
       expect(storage.writes).toBe(writes);
@@ -861,12 +861,12 @@ describe('Director.playBonus (T-0673)', () => {
     const { runner, director } = setup([owner.id]);
     const events: unknown[] = [];
     director.onFlowChange((e) => events.push(e));
-    director.playBonus(KITCHEN);
+    director.playBonus(BONUS_ID);
     const d = runner.last().data as DirectorMiniGameData;
     expect(d.stepIndex).toBe(-1);
     const result = {
       chapterId: owner.id,
-      miniGameId: KITCHEN,
+      miniGameId: BONUS_ID,
       outcome: 'won',
       failedAttempts: 0,
     } as const;
@@ -877,7 +877,7 @@ describe('Director.playBonus (T-0673)', () => {
     expect(runner.calls).toHaveLength(calls);
     expect(events.filter((e) => (e as { kind: string }).kind === 'title')).toHaveLength(1);
     events.length = 0;
-    director.playBonus(KITCHEN);
+    director.playBonus(BONUS_ID);
     expect(events).toContainEqual({ kind: 'chapter', chapterId: owner.id });
   });
 

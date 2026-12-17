@@ -32,10 +32,10 @@ describe('bonus mini-game specs', () => {
     });
   }
 
-  it('no step names a bonus id', () => {
+  it('no step names ch10.redshift, the one bonus-only game', () => {
     const named = CHAPTERS.flatMap((c) =>
       c.steps.flatMap((s) => (s.kind === 'minigame' ? [s.miniGameId] : [])),
     );
-    for (const b of BONUS) expect(named).not.toContain(b.id);
+    expect(named).not.toContain('ch10.redshift');
   });
 });

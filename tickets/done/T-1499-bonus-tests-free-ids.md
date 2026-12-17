@@ -3,7 +3,7 @@ id: T-1499
 title: tests: free the bonus-game tests from hard-coded placed ids
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
