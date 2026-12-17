@@ -1173,3 +1173,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The optimistic CI doc now lists every ci:merge flag, including --subject and --allow-test-deletion. (T-1480)
 - Added tests for tickets.ts handling of tickets without front matter and invalid --max or missing command arguments. (T-1481)
 - Added a test that ticket status and id rewrites keep CRLF line endings. (T-1482)
+- size-check's "N budget(s) exceeded" stderr count is now tested for the JS-plus-non-JS and non-JS-only cases. (T-1483)

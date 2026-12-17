@@ -3,7 +3,7 @@ id: T-1483
 title: size-check.ts: test the exceeded-budget count on stderr
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
