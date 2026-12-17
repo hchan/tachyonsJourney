@@ -1206,3 +1206,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The design, mini-game, cast and mini-game plan docs now say chapter 10 is approved by the owner (2026-12-17). (T-1513)
 - The README chapter 10 section no longer says it is a draft; it is marked approved by the owner. (T-1515)
 - The remote QA resolution matrix no longer tests phone or tablet-portrait sizes, per the owner's decision to drop them. (T-1514)
+- The chapters doc now names the README chapter 10 section by its current heading. (T-1516)

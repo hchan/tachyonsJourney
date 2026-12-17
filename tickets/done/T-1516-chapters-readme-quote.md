@@ -3,7 +3,7 @@ id: T-1516
 title: docs: CHAPTERS.md no longer quotes the old README ch10 heading
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
