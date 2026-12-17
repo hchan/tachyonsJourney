@@ -1177,3 +1177,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Docs now describe the pause-menu mission line, working music and sound settings, and the choice and wormhole step scenes. (T-1484)
 - Added zone rule tests for a miss with shots left and for the hold grace timer resetting after time in the band. (T-1485)
 - Added tests for the colour-pick too-yellow hint and round-gap clamping. (T-1486)
+- Added a test that the attempt panel's Close button shows only in the hint-only view. (T-1487)

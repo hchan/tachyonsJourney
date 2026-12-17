@@ -3,7 +3,7 @@ id: T-1487
 title: attemptPanel: test the Close button in the hint-only view
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
