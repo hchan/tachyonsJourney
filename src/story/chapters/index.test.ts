@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHAPTER_IDS, type Chapter, type FactTag } from '../types';
+import { CHAPTER_IDS, type Chapter, type ChapterId, type FactTag } from '../types';
 import { CHAPTERS, chapterById, displayNumber } from './index';
 
 const specIds = (c: Chapter): string[] =>
@@ -26,6 +26,12 @@ describe('chapter registry', () => {
 
   it('finds chapters by id', () => {
     expect(chapterById('ch02-lost-and-alone')?.id).toBe('ch02-lost-and-alone');
+  });
+
+  it('returns undefined and display number 0 for an unknown id', () => {
+    const unknown = 'ch99-not-a-chapter' as ChapterId;
+    expect(chapterById(unknown)).toBeUndefined();
+    expect(displayNumber(unknown)).toBe(0);
   });
 
   it.each(CHAPTERS)('$id: every step resolves and every fact is tagged', (chapter) => {
