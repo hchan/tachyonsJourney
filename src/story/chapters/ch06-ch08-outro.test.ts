@@ -20,6 +20,17 @@ describe('ch06 and ch08 outro beats and art', () => {
     });
   }
 
+  it('ch08 plays the fossil layers after the facts and before Molly, who leads to home', () => {
+    const at = (pred: (s: (typeof ch08.steps)[number]) => boolean) => ch08.steps.findIndex(pred);
+    const facts = at((s) => s.kind === 'facts');
+    const fossils = at((s) => s.kind === 'minigame' && s.miniGameId === 'ch08.fossils');
+    const game = at((s) => s.kind === 'minigame' && s.miniGameId === 'ch08.game');
+    const home = at((s) => s.kind === 'story' && s.beatId === 'ch08.home');
+    expect(fossils).toBeGreaterThan(facts);
+    expect(fossils).toBeLessThan(game);
+    expect(game).toBe(home - 1);
+  });
+
   it('ch06 escape beat says it is a what-if', () => {
     const last = lastStep(ch06);
     const beat = ch06.beats.find((b) => last.kind === 'story' && b.id === last.beatId)!;
