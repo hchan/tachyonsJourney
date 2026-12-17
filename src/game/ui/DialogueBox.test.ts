@@ -345,6 +345,63 @@ describe('DialogueBox', () => {
     });
   });
 
+  describe('full motion and auto-advance', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+    const three = [
+      { id: 'a', speaker: 'narrator', text: 'A fairly long line to type out slowly.' },
+      { id: 'b', speaker: 'narrator', text: 'Two.' },
+      { id: 'c', speaker: 'narrator', text: 'Three.' },
+    ] as never;
+    const text = (el: FakeEl) => (el.kids[1] as FakeEl).textContent;
+
+    it('Enter while a line is typing finishes it and stays on it; the next Enter advances', () => {
+      const { doc, box, el } = setup({ reducedMotion: false });
+      box.show(three);
+      vi.advanceTimersByTime(100);
+      expect(text(el)).not.toBe('A fairly long line to type out slowly.');
+      doc.key('Enter');
+      expect(text(el)).toBe('A fairly long line to type out slowly.');
+      doc.key('Enter');
+      vi.advanceTimersByTime(1000); // line two types out in full
+      expect(text(el)).toBe('Two.');
+      box.destroy();
+    });
+
+    it('auto-advance moves to the next line after the delay', () => {
+      const doc = makeDoc();
+      const parent = new FakeEl(doc);
+      const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, autoAdvanceMs: 1000, onDone: () => {} });
+      const el = box.element as unknown as FakeEl;
+      box.show(three);
+      vi.advanceTimersByTime(999);
+      expect(text(el)).toBe('A fairly long line to type out slowly.');
+      vi.advanceTimersByTime(1);
+      expect(text(el)).toBe('Two.');
+      box.destroy();
+    });
+
+    it('a manual advance cancels the pending auto-advance timer', () => {
+      const doc = makeDoc();
+      const parent = new FakeEl(doc);
+      const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, autoAdvanceMs: 1000, onDone: () => {} });
+      const el = box.element as unknown as FakeEl;
+      box.show(three);
+      vi.advanceTimersByTime(500);
+      doc.key('Enter');
+      expect(text(el)).toBe('Two.');
+      vi.advanceTimersByTime(500); // the old timer would fire here and skip to Three.
+      expect(text(el)).toBe('Two.');
+      vi.advanceTimersByTime(500);
+      expect(text(el)).toBe('Three.');
+      box.destroy();
+    });
+  });
+
   describe('keys on the document', () => {
     const two = [
       { id: 'a', speaker: 'narrator', text: 'One.' },
