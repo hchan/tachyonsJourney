@@ -9,11 +9,11 @@ export const ch04: Chapter = {
   scienceTopics: ['Photon energy', 'Visible spectrum'],
   steps: [
     { kind: 'story', beatId: 'ch04.escape' },
+    { kind: 'minigame', miniGameId: 'ch04.barcode' },
     {
       kind: 'facts',
       factIds: ['ch04.fact.photons', 'ch04.fact.spectrum', 'ch04.fact.light-speed'],
     },
-    { kind: 'minigame', miniGameId: 'ch04.barcode' },
     { kind: 'story', beatId: 'ch04.cheer' },
     { kind: 'minigame', miniGameId: 'ch04.game' },
     { kind: 'story', beatId: 'ch04.found' },

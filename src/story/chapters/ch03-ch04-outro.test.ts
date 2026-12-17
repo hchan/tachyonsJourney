@@ -16,15 +16,17 @@ describe('ch03 and ch04 outro beats', () => {
     });
   }
 
-  it('ch04 plays the starlight barcode after the facts and before the cheer', () => {
+  it('ch04 plays the starlight barcode after the escape and before the facts', () => {
     const at = (pred: (s: (typeof ch04.steps)[number]) => boolean) => ch04.steps.findIndex(pred);
+    const escape = at((s) => s.kind === 'story' && s.beatId === 'ch04.escape');
     const facts = at((s) => s.kind === 'facts');
     const barcode = at((s) => s.kind === 'minigame' && s.miniGameId === 'ch04.barcode');
     const cheer = at((s) => s.kind === 'story' && s.beatId === 'ch04.cheer');
     const game = at((s) => s.kind === 'minigame' && s.miniGameId === 'ch04.game');
     const found = at((s) => s.kind === 'story' && s.beatId === 'ch04.found');
-    expect(barcode).toBeGreaterThan(facts);
-    expect(barcode).toBeLessThan(cheer);
+    expect(barcode).toBe(escape + 1);
+    expect(barcode).toBeLessThan(facts);
+    expect(facts).toBeLessThan(cheer);
     expect(game).toBe(found - 1);
   });
 

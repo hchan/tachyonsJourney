@@ -3,7 +3,7 @@ id: T-1507
 title: ch04 barcode game runs after the escape beat, before the facts
 kind: code
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
