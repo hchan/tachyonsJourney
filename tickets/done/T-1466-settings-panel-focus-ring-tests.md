@@ -3,7 +3,7 @@ id: T-1466
 title: SettingsPanel tests cover the focus ring skipping disabled controls, ArrowDown and the volume floor
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

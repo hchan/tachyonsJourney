@@ -311,6 +311,51 @@ describe('openSettingsPanel', () => {
     expect(doc.activeElement).toBe(done);
   });
 
+  it('starts on the checked text-size radio when the locked Less motion box is disabled', () => {
+    const { doc, byLabel } = setup({ os: true, settings: { ...base, textSize: 'large' } });
+    expect(byLabel('Less motion').disabled).toBe(true);
+    expect(doc.activeElement).toBe(byLabel('Large'));
+  });
+
+  it('Shift+Tab from the first enabled control wraps to Done when Less motion is locked', () => {
+    const { doc, root, byLabel } = setup({ os: true });
+    const done = root.all().find((e) => e.tag === 'button') as FakeEl;
+    expect(doc.activeElement).toBe(byLabel('Normal'));
+    const prevent = vi.fn();
+    doc.dispatch('keydown', { key: 'Tab', shiftKey: true, preventDefault: prevent });
+    expect(prevent).toHaveBeenCalled();
+    expect(doc.activeElement).toBe(done);
+    doc.dispatch('keydown', { key: 'Tab' });
+    expect(doc.activeElement).toBe(byLabel('Normal'));
+  });
+
+  it('Tab skips disabled controls while Sound is off', () => {
+    const { doc, h, byLabel } = setup();
+    h.update({ ...base, soundOn: false });
+    byLabel('Music').focus();
+    const prevent = vi.fn();
+    doc.dispatch('keydown', { key: 'Tab', preventDefault: prevent });
+    expect(prevent).toHaveBeenCalled();
+    expect(doc.activeElement).toBe(byLabel('Less motion'));
+    const done = (h.root as unknown as FakeEl).all().find((e) => e.tag === 'button') as FakeEl;
+    done.focus();
+    doc.dispatch('keydown', { key: 'Tab' });
+    expect(doc.activeElement).toBe(byLabel('Less motion'));
+  });
+
+  it('ArrowDown steps the volume down by 5 and never goes below 0', () => {
+    const { byLabel, onChange } = setup({ settings: { ...base, volume: 0.1 } });
+    const vol = byLabel('Volume');
+    vol.dispatch('keydown', { key: 'ArrowDown' });
+    expect(onChange).toHaveBeenLastCalledWith({ volume: 0.05 });
+    vol.dispatch('keydown', { key: 'ArrowDown' });
+    expect(onChange).toHaveBeenLastCalledWith({ volume: 0 });
+    vol.dispatch('keydown', { key: 'ArrowDown' });
+    expect(onChange).toHaveBeenLastCalledWith({ volume: 0 });
+    expect(vol.value).toBe('0');
+    expect(onChange).toHaveBeenCalledTimes(3);
+  });
+
   it('update() reflects new values', () => {
     const { h, byLabel } = setup();
     h.update({ reducedMotion: true, textSize: 'large', soundOn: true, musicOn: false, effectsOn: true, volume: 0.8, highContrast: true });

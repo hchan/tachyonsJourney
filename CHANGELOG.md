@@ -1156,3 +1156,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Title screen tests now guard three keyboard focus moves (panel close, erase then Yes, first focus). (T-1463)
 - SoundCaption and EndingScene tests now check aria-live=polite and that a newer caption clears the older hold timer. (T-1464)
 - The QA matrix suite reloads the page once if the Title does not appear, so a cold-start chunk fetch failure is no longer a false failure. (T-1465)
+- Settings panel tests now guard the focus ring, ArrowDown and the volume floor. (T-1466)
