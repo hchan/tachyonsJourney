@@ -1204,3 +1204,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 10 (The Runaway Galaxies) is now marked approved by the owner; no story text changed. (T-1510)
 - In chapter 2, the Star Kitchen game now comes after the shine scene, with the fusion facts last, and its tip is shorter. (T-1511)
 - The design, mini-game, cast and mini-game plan docs now say chapter 10 is approved by the owner (2026-12-17). (T-1513)
+- The README chapter 10 section no longer says it is a draft; it is marked approved by the owner. (T-1515)

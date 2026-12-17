@@ -3,7 +3,7 @@ id: T-1515
 title: README: chapter 10 heading says approved
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

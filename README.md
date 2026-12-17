@@ -158,8 +158,8 @@ Later, telescopes showed that the universe is expanding!!
 Einstein would call his extra push his greatest blunder.  
 But today something like his push may be real after all: we call it Dark Energy.
 
-# Chapter 10 - The Runaway Galaxies (draft for owner)
-Draft written by delegation, awaiting owner approval.
+# Chapter 10 - The Runaway Galaxies
+Written by delegation, approved by the owner (2026-12-17).
 Tachyon wonders what the universe is doing if it is not standing still.
 Ingrid the Infrared answers: she set off as yellow light from a far galaxy, but space stretched
 while she travelled, so she arrived as infrared. Far-away light gets redder, so far galaxies
