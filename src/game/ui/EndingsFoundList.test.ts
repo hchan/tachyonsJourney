@@ -119,6 +119,13 @@ describe('EndingsFoundList', () => {
     expect(items.some((i) => i.textContent === ENDINGS['no-end'].title)).toBe(true);
   });
 
+  it('announces the found count politely through a status paragraph', () => {
+    const { root } = setup(['big-freeze']);
+    const summary = root.all().find((e) => e.tag === 'p') as FakeEl;
+    expect(summary.attrs.role).toBe('status');
+    expect(summary.attrs['aria-live']).toBe('polite');
+  });
+
   it('removes its nodes on destroy', () => {
     const { host, list } = setup([]);
     list.destroy();
