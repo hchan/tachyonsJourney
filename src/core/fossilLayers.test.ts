@@ -60,6 +60,12 @@ describe('ordering', () => {
     expect(judgePlacement('trilobite', 'trex', 'below').correct).toBe(true);
     expect(judgePlacement('trex', 'trilobite', 'above').correct).toBe(true);
   });
+  it('judgePlacement messages start Yes! when right and Not quite when wrong', () => {
+    expect(judgePlacement('trilobite', 'trex', 'below').message).toMatch(/^Yes!/);
+    expect(judgePlacement('trex', 'trilobite', 'above').message).toMatch(/^Yes!/);
+    expect(judgePlacement('trex', 'trilobite', 'below').message).toMatch(/^Not quite/);
+    expect(judgePlacement('trilobite', 'trex', 'above').message).toMatch(/^Not quite/);
+  });
   it('judgeStack reports which slots are right and allows retry', () => {
     const r = judgeStack([...byAge].reverse());
     expect(r.solved).toBe(false);
