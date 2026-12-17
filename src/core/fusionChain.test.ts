@@ -140,7 +140,7 @@ describe('fusionChain', () => {
 
   it('carries the established science line', () => {
     expect(FUSION_FACT.text).toBe(
-      "Deep in the Sun's core, hydrogen joins to make helium in small steps. Each step lets out energy.",
+      "Deep inside stars like our Sun, hydrogen joins to make helium in small steps. Each step lets out energy.",
     );
     expect(FUSION_FACT.tag).toBe('established');
   });

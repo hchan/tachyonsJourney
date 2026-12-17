@@ -10,7 +10,7 @@ export type Tile = 'H' | 'D' | 'He3';
 export type Difficulty = 'gentle' | 'normal';
 
 export const FUSION_FACT = {
-  text: "Deep in the Sun's core, hydrogen joins to make helium in small steps. Each step lets out energy.",
+  text: "Deep inside stars like our Sun, hydrogen joins to make helium in small steps. Each step lets out energy.",
   tag: 'established',
 } as const;
 
@@ -71,7 +71,7 @@ export function newBoard(seed: number, difficulty: Difficulty = 'normal'): Fusio
 
 function kindMessage(x: Tile, y: Tile): string {
   if (x === 'D' && y === 'D')
-    return 'In the Sun, heavy hydrogen nearly always meets a plain hydrogen first. Try that pair.';
+    return 'In a star, heavy hydrogen nearly always meets a plain hydrogen first. Try that pair.';
   if (x === 'He3' || y === 'He3') {
     return 'Helium-3 is waiting for another helium-3. Look for its twin.';
   }

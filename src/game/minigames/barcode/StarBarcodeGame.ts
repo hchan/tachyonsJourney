@@ -165,7 +165,7 @@ export class StarBarcodeGame extends MiniGameScene {
 
   private introLine(): string {
     const n = this.round.elements.length;
-    return `This star is made of ${n} ${n === 1 ? 'element' : 'elements'}. Its dark lines are its barcode. Pick the matches, then press Check.`;
+    return `This star's dark lines come from ${n} ${n === 1 ? 'element' : 'elements'}. Its dark lines are its barcode. Pick the matches, then press Check.`;
   }
 
   // --- play ---------------------------------------------------------------------------------
@@ -218,7 +218,7 @@ export class StarBarcodeGame extends MiniGameScene {
     }
     if (verdict.correct) {
       this.say(
-        'Yes! Those elements make the barcode. Starlight told you what the star is made of.',
+        'Yes! Those elements make the barcode. Starlight told you some of what the star is made of.',
       );
       this.setEnabled(false);
       winSparkle(this, WIDTH / 2, STAR_Y + STAR_H / 2, this.miniInit.reducedMotion);
@@ -236,7 +236,7 @@ export class StarBarcodeGame extends MiniGameScene {
     const { unmatchedNm } = hintFor(this.round, this.picked);
     const near =
       unmatchedNm.length > 0
-        ? ` Look near ${Math.round(unmatchedNm[0]!)} nm (nanometres, tiny steps of light colour).`
+        ? ` Look near ${Math.round(unmatchedNm[0]!)} nm (nanometres: the length of a light wave, which sets its colour).`
         : '';
     const extra = hasExtra ? ' One of your picks adds a line the star does not have.' : '';
     return `Not quite, and that is fine.${extra}${near} Try again when you are ready.`;
