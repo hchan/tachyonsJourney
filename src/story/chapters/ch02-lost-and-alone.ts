@@ -11,9 +11,9 @@ export const ch02: Chapter = {
     { kind: 'story', beatId: 'ch02.alone' },
     { kind: 'story', beatId: 'ch02.wedding' },
     { kind: 'minigame', miniGameId: 'ch02.game' },
+    { kind: 'story', beatId: 'ch02.shine' },
     { kind: 'minigame', miniGameId: 'ch02.kitchen' },
     { kind: 'facts', factIds: ['ch02.fact.fusion', 'ch02.fact.first-stars'] },
-    { kind: 'story', beatId: 'ch02.shine' },
   ],
   beats: [
     {
@@ -101,7 +101,7 @@ export const ch02: Chapter = {
       tip: {
         id: 'ch02.tip.star-kitchen',
         title: 'Stars are atom kitchens',
-        body: 'Inside stars, the centres of small atoms are squeezed together to make bigger ones. Hydrogen becomes helium first, and heavier atoms come later.',
+        body: 'Inside stars, the centres of small atoms are squeezed together to make bigger ones. Hydrogen becomes helium first. Heavier atoms come later.',
         tag: 'established',
       },
     },
