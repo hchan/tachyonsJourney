@@ -3,7 +3,7 @@ id: T-1508
 title: draft wording fixes for the Star Barcode and Star Kitchen text
 kind: content
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
