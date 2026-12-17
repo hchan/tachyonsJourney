@@ -16,9 +16,9 @@ The list comes from the README TODO ("give MULTIPLE choices for Tachyon, each wi
 
 Each ending has a title, credits-style `lines`, and a short honest `note` on the real science. All five texts are `written` (T-0411) and still await owner review.
 
-## Canonical ending
+## Default ending
 
-`phase-transition` is canonical (`CANONICAL_ENDING`). It is the end of chapter 12 ("You Found Me") in the README and closes the love story begun in chapter 1. Its note reads: "This is a what-if. Nobody knows how the universe will end. We chose this happy ending for Tachyon."
+`phase-transition` is the default (`CANONICAL_ENDING`): the ending when no fate choice was made, and the fallback for unknown ids. It is the end of chapter 12 ("You Found Me") in the README and closes the love story begun in chapter 1. Its note reads: "This is a what-if. Nobody knows how the universe will end. We chose this happy ending for Tachyon."
 
 ## How an ending is chosen today
 
@@ -27,7 +27,7 @@ Each ending has a title, credits-style `lines`, and a short honest `note` on the
 3. `resolveEnding()` maps the save's id to data; null, undefined or unknown ids fall back to the canonical one.
 4. `EndingScene` shows the title, lines and note as DOM text (no animation), the endings found list, a collapsed panel of the other four endings (epilogue cards, `src/story/epilogueCards.ts`, `src/game/ui/EpilogueCards.ts`), and two buttons: "Try another ending" and "Back to title".
 
-The chapter 12 fate choice can set a non-canonical ending (T-0445).
+The chapter 12 fate choice sets which of the five endings is shown (T-0445).
 
 ## What exists for the choice
 
@@ -36,14 +36,14 @@ The chapter 12 fate choice can set a non-canonical ending (T-0445).
 - `src/game/ui/EndingChoicePanel.ts`: the DOM panel for one question. No score, no timer, no wrong answer.
 - `src/game/Director.ts` (`chooseEnding`) and `EndingChoiceScene` wire the panel and the found list into chapter 12 (T-0445).
 
-## How an ending is chosen: phases (T-0055)
+## How an ending is chosen: phases (T-0055, dropped)
 
 | Phase | Mechanic                                                                  | Status                                                     |
 | ----- | ------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| 1     | Canonical ending only                                                     | built (the fallback)                                       |
+| 1     | Default ending                                                            | built (the fallback)                                       |
 | 2     | The other four endings shown as epilogue cards on the ending screen       | built                                                      |
 | 3     | A menu choice for Tachyon in chapter 12 (the fate questions)              | built; not tied to the chapter 11 tug of war yet (planned) |
-| 4     | The menu replaced by a physical tug-of-war game and "heart-moment" counts | (planned)                                                  |
+| 4     | The menu replaced by a physical tug-of-war game and "heart-moment" counts | dropped with T-0055                                        |
 
 ## Rules for every ending
 
@@ -60,8 +60,8 @@ The chapter 12 fate choice can set a non-canonical ending (T-0445).
 | E2  | `no-end` has no SCIENCE-NOTES row. Add one, and what tier?                                                                                                 | No row                              |
 | E3  | Phase 2 or 3 first: epilogue cards, or the player choice?                                                                                                  | Epilogue cards (T-0055 order)       |
 | E4  | Should the other four endings be reachable at all for ages 9-13, or only as "what scientists wonder" cards? (see AUDIENCE A5)                              | Reachable, kind text                |
-| E5  | Does Tachyon meet Tera in every ending, or only the canonical one?                                                                                         | Only canonical                      |
-| E6  | Is a "heart-moment" count (T-0055) a hidden score? If so it must never block the canonical ending                                                          | Not built                           |
+| E5  | Does Tachyon meet Tera in every ending, or only the default (Phase Transition) one?                                                                                         | Only canonical                      |
+| E6  | Is a "heart-moment" count (T-0055) a hidden score? If so it must never block any ending                                                          | Not built                           |
 
 ## Related
 

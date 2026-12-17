@@ -3,7 +3,7 @@ id: T-1497
 title: docs: ENDINGS pages say default ending, not canonical
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

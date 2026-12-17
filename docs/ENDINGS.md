@@ -26,7 +26,7 @@ The data is in `FATE_QUESTIONS`. Phase Transition is first in every option list,
 | `big-freeze`       | The Big Freeze         | q1 Stays the same, then q2 calm                                              |
 | `big-crunch`       | The Big Crunch         | q1 Fades away                                                                |
 | `big-rip`          | The Big Rip            | q1 Grows stronger                                                            |
-| `phase-transition` | The Phase Transition   | q1 Stays the same, then q2 change; the canonical ending (`CANONICAL_ENDING`) |
+| `phase-transition` | The Phase Transition   | q1 Stays the same, then q2 change; the default ending (`CANONICAL_ENDING`) |
 | `no-end`           | No End to the Universe | q1 Stays the same, then q2 forever                                           |
 
 Every ending is a short, kind epilogue, tagged `what-if`, with a note on the real science. `EndingScene` shows it as static DOM text (no animation), with the endings found list and two buttons: "Try another ending" and "Back to title".

@@ -1187,3 +1187,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added tests for the endings summary live region, hidden epilogue spans and the win line rise. (T-1494)
 - Added tests for the early boot-error alert, camera centring, the saved replay ending and the zero-width canvas scale fallback. (T-1495)
 - The design docs now describe five endings picked by the chapter 12 fate choice, with Phase Transition as the default. (T-1496)
+- The endings docs now call Phase Transition the default ending and mark the dropped T-0055 phases. (T-1497)
