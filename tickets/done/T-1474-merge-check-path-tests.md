@@ -3,7 +3,7 @@ id: T-1474
 title: merge.ts tests cover last-green skip, a killed baseline and gate routing
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
