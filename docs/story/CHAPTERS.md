@@ -60,7 +60,7 @@ The `howToPlay` string each chapter shows before its mini-game (data in `src/sto
 
 ## Notes
 
-- Chapter 10 was written by delegation (T-0040) and approved by the owner as is on 2026-12-17. README has a "Chapter 10 - The Runaway Galaxies (draft for owner)" section summarising it. Ingrid the Infrared, announced in the README intro, first appears here. The bonus replay is `ch10.redshift`.
+- Chapter 10 was written by delegation (T-0040) and approved by the owner as is on 2026-12-17. README has a "Chapter 10 - The Runaway Galaxies" section summarising it. Ingrid the Infrared, announced in the README intro, first appears here. The bonus replay is `ch10.redshift`.
 - `ch12-you-found-me` ends in the fate choice; Phase Transition is the default ending.
 - Five endings exist as written data in `src/story/endings.ts`: Big Freeze, Big Crunch, Big Rip, Phase Transition (default), No End to the Universe. See [ENDINGS.md](ENDINGS.md). TODO.txt still lists only three (Big Crunch, Big Rip, Big Freeze).
 - Chapter 11 as written ends with the question of how the universe might end; the in-game choice that picks an ending exists (`EndingChoiceScene`, T-0445).
