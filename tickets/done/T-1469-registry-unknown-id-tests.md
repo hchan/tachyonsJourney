@@ -3,7 +3,7 @@ id: T-1469
 title: Chapter registry tests cover chapterById and displayNumber for an unknown id
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
