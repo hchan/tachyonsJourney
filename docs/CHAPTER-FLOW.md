@@ -34,14 +34,10 @@ Each scene gets a start data object with an `onDone` (or `onFinish`) callback. T
 ## Continue, pause and leaving
 
 - Continue on the Title calls `Director.begin()`, which resumes at the saved step. Its label names the saved chapter, for example "Continue: Chapter 5, The Goldilocks Zone". New game starts over and keeps settings.
-- The Menu button, Escape or P pauses the running scene; Resume continues it. Exit to title leaves the step, and progress stays at the start of that step. See [PLAYER-SHELL.md](PLAYER-SHELL.md).
+- The Menu button, Escape or P pauses the running scene; Resume continues it. While a mini-game runs, the pause menu shows its mission as "Your mission: ..." (the shell passes `director.currentMission()`). Exit to title leaves the step, and progress stays at the start of that step. See [PLAYER-SHELL.md](PLAYER-SHELL.md).
 - Once an ending has been found, finished chapters can be replayed from the Chapters list. A replay walks the same steps but leaves the progress fields of the save alone, then returns to the Title.
 - Unlocked bonus mini-games and the dev mini-game jump also play a single step without touching the save.
 
 ## Where the recap quiz is
 
 The "Chapter recap quiz" ("which chapter was this fact from?") is not part of the chapter path. It opens from the Explore hub once two chapters are finished. See [FACT-BOOK.md](FACT-BOOK.md) and [LEARN.md](LEARN.md).
-
-## Not built yet
-
-- The pause menu has a "Your mission: ..." line (`PauseMenu`), but nothing passes it the chapter's mission yet (planned, T-0987).

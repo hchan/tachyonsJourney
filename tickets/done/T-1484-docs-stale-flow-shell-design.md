@@ -3,7 +3,7 @@ id: T-1484
 title: Docs - fix three stale statements in CHAPTER-FLOW, PLAYER-SHELL and GAME-DESIGN
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

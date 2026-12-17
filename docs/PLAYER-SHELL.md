@@ -11,7 +11,10 @@ Settings are saved with the game and changed through `Director.updateSettings`. 
 | Text size (normal, large, huge, max "Biggest (200 %)") | Root element `font-size` (100%, 125%, 150%, 200% by `TEXT_SCALE` in `src/core/save.ts`) and `data-text-size`. DOM text uses rem units, so it follows. |
 | High contrast | Root attribute `data-high-contrast`, used by CSS. |
 | Less motion | Root attribute `data-reduced-motion` and the registry key `reducedMotion`. The value is the setting OR the OS `prefers-reduced-motion`. |
-| Music | Stored as registry key `musicOn`. No music plays yet; T-0042 will read it. |
+| Music | Stored as registry key `musicOn`. `connectSynth` passes it to `synth.setMusicEnabled`. |
+| Sound | Master switch (`soundOn`). `connectSynth` mutes or unmutes the synth with it. |
+| Effects | `effectsOn`: `connectSynth` passes it to `synth.setEffectsEnabled`. |
+| Volume | 0 to 1: `connectSynth` passes it to `synth.setVolume`, then plays one click so the new level is heard. |
 
 An OS reduced-motion change re-applies everything while the game runs.
 
@@ -30,5 +33,4 @@ The Chapters list on the Title unlocks chapters after an ending. Replaying a cha
 ## Known limits
 
 - A reduced-motion change applies live on the Title: the planet (`PlanetStage.setReducedMotion`) and the title pulse follow the setting or the OS preference at once. A running chapter canvas scene still picks it up from its next start.
-- Music has no effect yet (planned, T-0042).
 - The in-browser check (Escape, Settings, Huge, Exit to title, Continue) is a human check.

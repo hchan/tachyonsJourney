@@ -25,9 +25,10 @@ Proposed by T-0038 from the README and CLAUDE.md. **Open D1:** the owner confirm
 | Step kind | Scene | What the player does |
 |---|---|---|
 | `story` | `StoryScene` | Reads DOM dialogue lines; tap, Enter or Space to go on |
-| `setpiece` | `BigBangScene` | Watches a short scripted moment; a Skip button is always there |
+| `setpiece` | `WormholeScene` for the `wormhole` id, else `BigBangScene` | Watches a short scripted moment; a Skip button is always there |
 | `minigame` | The chapter's mini-game scene, else `PlaceholderMiniGame` | Plays the mission |
 | `facts` | `ResultScene` | Reads tagged fact cards |
+| `choice` | `EndingChoiceScene` | Picks a fate (chapter 12 only) |
 
 Chapter order, ids and mini-game families are in [story/CHAPTERS.md](story/CHAPTERS.md). Story, facts and mini-game ids live in chapter data, never in scene code ([adr/0006-story-as-data.md](adr/0006-story-as-data.md)).
 
