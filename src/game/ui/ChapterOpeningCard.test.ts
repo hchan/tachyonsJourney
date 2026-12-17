@@ -256,4 +256,15 @@ describe('ChapterOpeningCard', () => {
     doc.fire('keydown', { key: 'Enter', preventDefault: vi.fn() });
     expect(onContinue).not.toHaveBeenCalled();
   });
+
+  it('cancels a pending fade frame on destroy, once', () => {
+    const { doc, card } = mount(opening, false);
+    // The fake rAF returns frames.push(f), so the first frame's handle is 1.
+    expect(doc.frames).toHaveLength(1);
+    card.destroy();
+    expect(doc.defaultView.cancelAnimationFrame).toHaveBeenCalledOnce();
+    expect(doc.defaultView.cancelAnimationFrame).toHaveBeenCalledWith(1);
+    card.destroy();
+    expect(doc.defaultView.cancelAnimationFrame).toHaveBeenCalledOnce();
+  });
 });
