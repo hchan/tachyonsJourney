@@ -66,7 +66,8 @@ interface Fake {
   kids: Fake[];
   click?: () => void;
   keydown?: (e: KeyboardEvent) => void;
-  setAttribute(): void;
+  attrs?: Record<string, string>;
+  setAttribute(k: string, v: string): void;
   appendChild(c: Fake): void;
   addEventListener(type: string, f: (e: never) => void): void;
 }
@@ -81,7 +82,10 @@ describe('buildAttemptPanel', () => {
         hidden: false,
         style: {},
         kids: [],
-        setAttribute() {},
+        attrs: {},
+        setAttribute(k, v) {
+          (el.attrs ??= {})[k] = v;
+        },
         appendChild(c) {
           el.kids.push(c);
         },
@@ -94,6 +98,17 @@ describe('buildAttemptPanel', () => {
       return el;
     },
   } as unknown as Document;
+
+  it('root is a polite live status region', () => {
+    const panel = buildAttemptPanel(doc, spec, {
+      onRetry: vi.fn(),
+      onSkip: vi.fn(),
+      onEasier: vi.fn(),
+    });
+    const attrs = (panel.root as unknown as Fake).attrs ?? {};
+    expect(attrs.role).toBe('status');
+    expect(attrs['aria-live']).toBe('polite');
+  });
 
   it('sizes retry, skip and easier to the HIT_CSS minimum', () => {
     const panel = buildAttemptPanel(doc, spec, {
