@@ -1252,3 +1252,89 @@ describe('registry reducedMotion change', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('TitleScene real lazy Credits focus', () => {
+  class FocusEl {
+    children: FocusEl[] = [];
+    style: Record<string, string> = {};
+    listeners = new Map<string, Set<(e: unknown) => void>>();
+    attrs: Record<string, string> = {};
+    textContent = '';
+    type = '';
+    isConnected = true;
+    parent: FocusEl | null = null;
+    constructor(
+      readonly tag: string,
+      readonly doc: { activeElement: FocusEl | null },
+    ) {}
+    setAttribute(k: string, v: string): void {
+      this.attrs[k] = v;
+    }
+    replaceChildren(...c: FocusEl[]): void {
+      this.children = c;
+    }
+    appendChild(c: FocusEl): void {
+      c.parent = this;
+      this.children.push(c);
+    }
+    addEventListener(n: string, f: (e: unknown) => void): void {
+      if (!this.listeners.has(n)) this.listeners.set(n, new Set());
+      this.listeners.get(n)?.add(f);
+    }
+    removeEventListener(n: string, f: (e: unknown) => void): void {
+      this.listeners.get(n)?.delete(f);
+    }
+    remove(): void {
+      if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this);
+      this.parent = null;
+    }
+    focus(): void {
+      this.doc.activeElement = this;
+    }
+    contains(n: FocusEl): boolean {
+      return n === this || this.children.some((c) => c.contains(n));
+    }
+    click(): void {
+      for (const f of [...(this.listeners.get('click') ?? [])]) f({});
+    }
+    find(tag: string): FocusEl | undefined {
+      if (this.tag === tag) return this;
+      for (const c of this.children) {
+        const r = c.find(tag);
+        if (r) return r;
+      }
+      return undefined;
+    }
+  }
+
+  it('after the lazy import, closing Credits puts focus back on the Credits button', async () => {
+    const doc = {
+      activeElement: null as FocusEl | null,
+      createElement(t: string) {
+        return new FocusEl(t, doc);
+      },
+      addEventListener() {},
+      removeEventListener() {},
+    };
+    const host = new FocusEl('div', doc);
+    const ctl = createTitleController({
+      doc: doc as unknown as Document,
+      host: host as unknown as HTMLElement,
+      director: () => undefined,
+      storage: undefined,
+      osPrefersReduced: () => false,
+    });
+    const creditsBtn = ctl.dom.buttons.find(
+      (b) => b.textContent === 'Credits',
+    ) as unknown as FocusEl;
+    creditsBtn.focus();
+    creditsBtn.click();
+    const dialog = () => host.children.find((c) => c.attrs['role'] === 'dialog');
+    await vi.waitFor(() => expect(dialog()).toBeDefined());
+    const close = dialog()?.find('button') as FocusEl;
+    expect(doc.activeElement).toBe(close);
+    close.click();
+    expect(doc.activeElement).toBe(creditsBtn);
+    ctl.dispose();
+  });
+});

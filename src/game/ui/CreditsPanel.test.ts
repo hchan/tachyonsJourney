@@ -176,6 +176,14 @@ describe('openCreditsPanel', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('returns focus to the opener after a Close-button click', () => {
+    const { doc, opener, root } = setup();
+    const button = root.all().find((e) => e.tag === 'button') as FakeEl;
+    expect(doc.activeElement).toBe(button);
+    button.dispatch('click');
+    expect(doc.activeElement).toBe(opener);
+  });
+
   it('sizes the Close button with HIT_CSS so it follows --ui-scale', () => {
     const { root } = setup();
     const button = root.all().find((e) => e.tag === 'button') as FakeEl;
