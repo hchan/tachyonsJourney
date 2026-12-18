@@ -55,6 +55,8 @@ export class ZoneBandGame extends MiniGameScene {
   /** Non-colour cue: DOM text while the planet is inside the band. */
   private zoneEl!: HTMLElement;
   private reduced = false;
+  /** html[data-high-contrast="true"], read at build. */
+  private highContrast = false;
   private clock = 0;
   private wasInside = false;
   /** Scene-clock time of the last "In the zone" announcement (null: none yet). */
@@ -85,6 +87,9 @@ export class ZoneBandGame extends MiniGameScene {
     this.clock = 0;
     this.wasInside = false;
     this.announcedAt = null;
+    this.highContrast =
+      typeof document !== 'undefined' &&
+      document.documentElement?.getAttribute('data-high-contrast') === 'true';
     this.gfx = this.add.graphics();
 
     this.dom = this.trackDom(document.createElement('div'));
@@ -295,14 +300,13 @@ export class ZoneBandGame extends MiniGameScene {
     const c = this.zone.config;
     g.clear();
     g.fillStyle(0xffb347, 1).fillCircle(X0 - 80, Y, 60);
-    g.fillStyle(0x2a9d8f, 0.5).fillRect(
-      X0 + (X1 - X0) * c.bandMin,
-      Y - 80,
-      (X1 - X0) * (c.bandMax - c.bandMin),
-      160,
-    );
+    const hc = this.highContrast;
+    const bandX = X0 + (X1 - X0) * c.bandMin;
+    const bandW = (X1 - X0) * (c.bandMax - c.bandMin);
+    g.fillStyle(0x2a9d8f, hc ? 1 : 0.5).fillRect(bandX, Y - 80, bandW, 160);
+    if (hc) g.lineStyle(3, 0xffffff, 1).strokeRect(bandX, Y - 80, bandW, 160);
     // Edge marks: the band reads by shape, not only by teal. They pulse unless motion is reduced.
-    const a = this.reduced ? 1 : 0.7 + 0.3 * Math.sin(this.clock / 400);
+    const a = this.reduced || hc ? 1 : 0.7 + 0.3 * Math.sin(this.clock / 400);
     const e0 = X0 + (X1 - X0) * c.bandMin;
     const e1 = X0 + (X1 - X0) * c.bandMax;
     g.lineStyle(4, 0xffffff, a);
@@ -330,6 +334,8 @@ export class ZoneBandGame extends MiniGameScene {
       }
     }
     g.fillStyle(0x66ccff, 1).fillCircle(px, Y, 24);
-    g.lineStyle(2, 0xffffff, 0.4).strokeRect(0, 0, W, H);
+    if (hc) g.lineStyle(3, 0xffffff, 1);
+    else g.lineStyle(2, 0xffffff, 0.4);
+    g.strokeRect(0, 0, W, H);
   }
 }

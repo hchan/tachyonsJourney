@@ -319,3 +319,46 @@ describe('TimingRingGame pointer win', () => {
     expect(h.finishEvents).toHaveLength(1);
   });
 });
+
+describe('TimingRingGame high contrast', () => {
+  type Call = { m: string; a: unknown[] };
+  function build(hc: boolean): Call[] {
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    h = createSceneHarness(TimingRingGame, { init });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    const add = (h.scene as unknown as { add: Record<string, unknown> }).add;
+    add.graphics = () => proxy;
+    add.circle = () => proxy;
+    h.create();
+    h.shutdown();
+    return calls;
+  }
+
+  it('draws the oval and centre opaque, white and at least 3 px when on', () => {
+    const calls = build(true);
+    const [w, colour, alpha] = calls.find((c) => c.m === 'lineStyle')?.a as number[];
+    expect(w).toBeGreaterThanOrEqual(3);
+    expect(colour).toBe(0xffffff);
+    expect(alpha).toBe(1);
+    const centre = calls.find((c) => c.m === 'setStrokeStyle')?.a as number[];
+    expect(centre[0]).toBeGreaterThanOrEqual(3);
+    expect(centre[1]).toBe(0xffffff);
+  });
+
+  it('keeps today values when off', () => {
+    const calls = build(false);
+    expect(calls.find((c) => c.m === 'lineStyle')?.a).toEqual([2, 0x8888aa, 0.6]);
+    expect(calls.find((c) => c.m === 'setStrokeStyle')?.a).toEqual([3, 0x6644aa, 1]);
+  });
+});

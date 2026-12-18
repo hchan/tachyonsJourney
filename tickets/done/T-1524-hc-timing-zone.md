@@ -3,7 +3,7 @@ id: T-1524
 title: High contrast for the timing ring and zone band games
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
