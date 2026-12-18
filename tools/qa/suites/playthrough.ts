@@ -404,12 +404,101 @@ export function kitchenTilePair(labels: readonly string[]): [number, number] | n
 }
 
 /**
- * Star Barcode bot: the next button to click, given each element button's aria-pressed in order
- * (hydrogen, helium, sodium, calcium). Nothing picked: pick hydrogen; else press Check. Round 1
- * may be hydrogen alone and win; round 2 is busier, so the pick misses and Skip is offered.
+ * Strong visible lines per element, in nm. A copy of ELEMENT_LINES_NM in src/core/spectralLines.ts:
+ * node cannot import that file (its `./rng` import has no extension), and a test compares the two.
  */
-export function barcodeMove(pressed: readonly boolean[]): string {
-  return pressed.some(Boolean) ? '^Check$' : '^1 Hydrogen$';
+export const BARCODE_LINES_NM: Readonly<Record<string, readonly number[]>> = {
+  hydrogen: [656.3, 486.1, 434.0, 410.2],
+  helium: [587.6, 501.6, 447.1, 402.6],
+  sodium: [615.4, 589.0, 589.6, 568.8],
+  calcium: [430.8, 422.7, 396.8, 393.4],
+};
+
+/** The element buttons in game order, with their labels ("1 Hydrogen"). */
+const BARCODE_ORDER = ['hydrogen', 'helium', 'sodium', 'calcium'] as const;
+
+/** The two status phrases StarBarcodeGame's miss line carries; a test pins them. */
+export const BARCODE_EXTRA_RE = /adds a line the star does not have/;
+export const BARCODE_NEAR_RE = /Look near (\d+) nm/;
+/** Misses allowed per round before Skip is taken (a hydrogen+calcium star needs 2). */
+export const BARCODE_MAX_MISSES = 8;
+const BARCODE_MISS_RE = /^Not quite/;
+
+export interface BarcodeMemory {
+  round: string;
+  known: string[];
+  out: string[];
+  /** Misses seen this round; past BARCODE_MAX_MISSES the bot gives up and takes Skip. */
+  misses?: number;
+}
+
+export interface BarcodeView {
+  /** Pressed element ids, in button order. */
+  pressed: readonly string[];
+  roundText: string;
+  status: string;
+}
+
+export type BarcodeAction =
+  { kind: 'press'; element: string } | { kind: 'check' } | { kind: 'retry' };
+
+/** The element whose line sits nearest to `nm`. */
+export function barcodeElementNear(nm: number): string {
+  let best = BARCODE_ORDER[0] as string;
+  let bestD = Infinity;
+  for (const e of BARCODE_ORDER) {
+    for (const l of BARCODE_LINES_NM[e]!) {
+      const d = Math.abs(l - nm);
+      if (d < bestD) {
+        bestD = d;
+        best = e;
+      }
+    }
+  }
+  return best;
+}
+
+/** The button label regex for an element. */
+export function barcodeLabel(element: string): string {
+  return `^${BARCODE_ORDER.indexOf(element as (typeof BARCODE_ORDER)[number]) + 1} `;
+}
+
+/**
+ * Star Barcode solver: the next action from the DOM (pressed buttons, round line, status line).
+ * A miss names the first missing element's nearest line ("Look near N nm": that element is in)
+ * and, with a lone pick, whether that pick is wrong ("adds a line": it is out). Memory resets
+ * when the round line changes. After a miss it asks to Retry; then it presses each known-in
+ * element and Checks, trying an untested element alone when nothing is known.
+ */
+export function barcodeNext(memory: BarcodeMemory, view: BarcodeView): BarcodeAction {
+  if (memory.round !== view.roundText) {
+    memory.round = view.roundText;
+    memory.known = [];
+    memory.out = [];
+    memory.misses = 0;
+  }
+  const add = (list: string[], e: string): void => {
+    if (!list.includes(e)) list.push(e);
+  };
+  if (BARCODE_MISS_RE.test(view.status)) {
+    const near = BARCODE_NEAR_RE.exec(view.status);
+    if (near) add(memory.known, barcodeElementNear(Number(near[1])));
+    if (view.pressed.length === 1) {
+      const lone = view.pressed[0]!;
+      if (BARCODE_EXTRA_RE.test(view.status)) add(memory.out, lone);
+      else add(memory.known, lone);
+    }
+    memory.misses = (memory.misses ?? 0) + 1;
+    return { kind: 'retry' };
+  }
+  const want = memory.known.filter((e) => !memory.out.includes(e));
+  const missing = want.find((e) => !view.pressed.includes(e));
+  if (missing) return { kind: 'press', element: missing };
+  if (want.length === 0 && view.pressed.length === 0) {
+    const probe = BARCODE_ORDER.find((e) => !memory.out.includes(e)) ?? BARCODE_ORDER[0];
+    return { kind: 'press', element: probe };
+  }
+  return { kind: 'check' };
 }
 
 /** Fossil names oldest first, as FossilLayersGame shows them (src/core/fossilLayers.ts). */
@@ -439,6 +528,9 @@ export function fossilMove(texts: readonly string[]): string | null {
   return next ? `^Fossil: ${escapeRe(next.name)}$` : null;
 }
 
+/** Barcode solver memory, shared across the run (it resets itself when the round changes). */
+const barcodeMem: BarcodeMemory = { round: '', known: [], out: [] };
+
 /** Fail the mini-game on purpose until Skip is offered, then take it (nobody loses for good). */
 async function playMini(
   cdp: Cdp,
@@ -449,7 +541,9 @@ async function playMini(
 ): Promise<MgState> {
   const b = s.buttons;
   const skip = b.find((x) => /^(Skip|Skip this game|Skip for now)$/.test(x));
-  if (skip && !mg.clickedSkip) {
+  // The barcode bot prefers Retry over Skip while it is still solving.
+  const solving = s.kind === 'mg-barcode' && (barcodeMem.misses ?? 0) < BARCODE_MAX_MISSES;
+  if (skip && !mg.clickedSkip && !solving) {
     await clickEl(cdp, `^${skip}$`);
     await sleep(800);
     return { ...mg, clickedSkip: true, skipAt: Date.now() };
@@ -592,18 +686,23 @@ async function playMini(
       break;
     }
     case 'mg-barcode': {
-      // Pick hydrogen, then Check. Round 2's star has several elements, so this misses there
-      // and the attempt panel offers Skip (taken at the top). Retry first if it is up.
-      if (retry) {
-        await clickEl(cdp, `^${retry}$`);
+      // Solve the star from the miss hints (barcodeNext); the Skip at the top stays the backstop.
+      const dom = await ev<{ pressed: string[]; round: string; status: string }>(
+        cdp,
+        `({ pressed: [...document.querySelectorAll('[data-element]')].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.getAttribute('data-element')), round: (document.querySelector('[data-barcode-round]') || {}).textContent || '', status: (document.querySelector('[data-barcode-status]') || {}).textContent || '' })`,
+      );
+      const act = barcodeNext(barcodeMem, {
+        pressed: dom?.pressed ?? [],
+        roundText: dom?.round ?? '',
+        status: dom?.status ?? '',
+      });
+      if (act.kind === 'retry') {
+        await clickEl(cdp, `^${retry ?? 'Try again'}$`);
         await sleep(400);
         break;
       }
-      const pressed = await ev<string[]>(
-        cdp,
-        `[...document.querySelectorAll('[data-element]')].map((b) => b.getAttribute('aria-pressed') || '')`,
-      );
-      await clickEl(cdp, barcodeMove((pressed ?? []).map((p) => p === 'true')), '[data-barcode-ui]');
+      const re = act.kind === 'check' ? '^Check$' : barcodeLabel(act.element);
+      await clickEl(cdp, re, '[data-barcode-ui]');
       await sleep(600);
       break;
     }

@@ -1,7 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ChapterMemory } from '../helpers.ts';
-import { barcodeMove, fallbackClick, fossilMove, kitchenTileLabel, kitchenTilePair, miniGameOverCap, zonePushShoot } from './playthrough.ts';
+import { readFileSync } from 'node:fs';
+import {
+  BARCODE_EXTRA_RE,
+  BARCODE_LINES_NM,
+  BARCODE_NEAR_RE,
+  barcodeElementNear,
+  barcodeNext,
+  type BarcodeMemory,
+  fallbackClick,
+  fossilMove,
+  kitchenTileLabel,
+  kitchenTilePair,
+  miniGameOverCap,
+  zonePushShoot,
+} from './playthrough.ts';
 
 // T-1385: no symlink-launch test for playthrough.ts. Its main() has no usage or bad-arg
 // exit: it builds the E2E bundle and starts Chrome straight away, which tests must not do.
@@ -80,9 +94,94 @@ test('kitchenTileLabel matches the tile aria-label "row R, column C, name"', () 
   assert.ok(!new RegExp(kitchenTileLabel(1)).test('row 2, column 3, hydrogen'));
 });
 
-test('barcodeMove picks hydrogen first, then presses Check', () => {
-  assert.equal(barcodeMove([false, false, false, false]), '^1 Hydrogen$');
-  assert.equal(barcodeMove([true, false, false, false]), '^Check$');
+/** A tiny model of StarBarcodeGame: the same miss line, judged against a fixed star. */
+function playBarcode(star: readonly string[]): { checks: number; won: boolean; pressed: string[] } {
+  const mem: BarcodeMemory = { round: '', known: [], out: [] };
+  const lines = (es: readonly string[]): number[] =>
+    es.flatMap((e) => [...BARCODE_LINES_NM[e]!]).sort((x, y) => x - y);
+  let pressed: string[] = [];
+  let status = 'Pick the elements.';
+  let checks = 0;
+  for (let i = 0; i < 40; i++) {
+    const act = barcodeNext(mem, { pressed, roundText: 'Round 1 of 2', status });
+    if (act.kind === 'press') {
+      pressed = pressed.includes(act.element)
+        ? pressed.filter((x) => x !== act.element)
+        : [...pressed, act.element];
+    } else if (act.kind === 'retry') {
+      pressed = [];
+      status = 'Pick the elements.';
+    } else {
+      checks++;
+      const missing = star.filter((e) => !pressed.includes(e));
+      const extra = pressed.filter((e) => !star.includes(e));
+      if (!missing.length && !extra.length) return { checks, won: true, pressed };
+      const near = missing.length ? ` Look near ${Math.round(lines(missing)[0]!)} nm (x).` : '';
+      const ex = extra.length ? ' One of your picks adds a line the star does not have.' : '';
+      status = `Not quite, and that is fine.${ex}${near} Try again when you are ready.`;
+    }
+  }
+  return { checks, won: false, pressed };
+}
+
+test('barcodeNext solves a hydrogen+calcium star within 3 misses', () => {
+  const r = playBarcode(['hydrogen', 'calcium']);
+  assert.equal(r.won, true);
+  assert.ok(r.checks <= 4, `took ${r.checks} checks`);
+  assert.deepEqual([...r.pressed].sort(), ['calcium', 'hydrogen']);
+});
+
+test('barcodeNext solves a star that does not hold hydrogen', () => {
+  assert.equal(playBarcode(['helium', 'sodium']).won, true);
+  assert.equal(playBarcode(['sodium']).won, true);
+});
+
+test('barcodeNext maps "near N" to the element with the nearest line', () => {
+  assert.equal(barcodeElementNear(588), 'helium');
+  assert.equal(barcodeElementNear(589), 'sodium');
+  const mem: BarcodeMemory = { round: 'r', known: [], out: [] };
+  barcodeNext(mem, {
+    pressed: ['hydrogen'],
+    roundText: 'r',
+    status: 'Not quite. Look near 588 nm (x).',
+  });
+  assert.ok(mem.known.includes('helium'));
+});
+
+test('barcodeNext marks a lone pick that "adds a line" as out, and resets on a new round', () => {
+  const mem: BarcodeMemory = { round: 'r1', known: [], out: [] };
+  const status =
+    'Not quite, and that is fine. One of your picks adds a line the star does not have. Look near 394 nm (x).';
+  assert.deepEqual(barcodeNext(mem, { pressed: ['hydrogen'], roundText: 'r1', status }), {
+    kind: 'retry',
+  });
+  assert.deepEqual(mem.out, ['hydrogen']);
+  assert.deepEqual(mem.known, ['calcium']);
+  barcodeNext(mem, { pressed: [], roundText: 'r2', status: '' });
+  assert.deepEqual(mem.out, []);
+  assert.deepEqual(mem.known, []);
+});
+
+test('the status strings barcodeNext parses are still the ones StarBarcodeGame says', () => {
+  const src = readFileSync(
+    new URL('../../../src/game/minigames/barcode/StarBarcodeGame.ts', import.meta.url),
+    'utf8',
+  );
+  assert.ok(src.includes('Look near ${Math.round(unmatchedNm[0]!)} nm'));
+  assert.ok(BARCODE_NEAR_RE.test('Look near 588 nm'));
+  assert.ok(src.includes(' One of your picks adds a line the star does not have.'));
+  assert.ok(BARCODE_EXTRA_RE.test('One of your picks adds a line the star does not have.'));
+  assert.ok(src.includes('`Not quite, and that is fine.'));
+});
+
+test('BARCODE_LINES_NM matches ELEMENT_LINES_NM in src/core/spectralLines.ts', () => {
+  // node cannot import that file (its ./rng import has no extension), so compare its text.
+  const src = readFileSync(new URL('../../../src/core/spectralLines.ts', import.meta.url), 'utf8');
+  const block = /ELEMENT_LINES_NM[^=]*=\s*\{([^}]*)\}/.exec(src)?.[1] ?? '';
+  const parsed: Record<string, number[]> = {};
+  for (const m of block.matchAll(/(\w+):\s*\[([^\]]*)\]/g))
+    parsed[m[1]!] = m[2]!.split(',').map(Number);
+  assert.deepEqual(BARCODE_LINES_NM, parsed);
 });
 
 test('fossilMove picks the first unplaced card, then puts a picked card in its age layer', () => {
@@ -93,7 +192,10 @@ test('fossilMove picks the first unplaced card, then puts a picked card in its a
     fossilMove(['Woolly mammoth (placed)', 'Trilobite (picked)', 'T. rex (placed)']),
     '^Layer 1 of ',
   );
-  assert.equal(fossilMove(['Woolly mammoth', 'Trilobite (placed)', 'T. rex']), '^Fossil: Woolly mammoth$');
+  assert.equal(
+    fossilMove(['Woolly mammoth', 'Trilobite (placed)', 'T. rex']),
+    '^Fossil: Woolly mammoth$',
+  );
   assert.equal(
     fossilMove(['Woolly mammoth (placed)', 'Trilobite (placed)', 'T. rex']),
     '^Fossil: T\\. rex$',

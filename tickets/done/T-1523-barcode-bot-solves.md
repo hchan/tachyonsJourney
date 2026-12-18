@@ -3,7 +3,7 @@ id: T-1523
 title: Barcode QA bot solves the star from miss hints
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

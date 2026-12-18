@@ -1214,3 +1214,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA play run now plays the star barcode and fossil layers mini-games instead of stalling on them. (T-1521)
 - The attempt (hint, retry, skip) panel now announces itself politely to older screen readers too. (T-1522)
 - The timing ring and zone band games now draw opaque, white, thick outlines when high contrast is on. (T-1524)
+- The QA playthrough's Star Barcode bot now deduces the star's elements from the miss hints and wins instead of skipping. (T-1523)
