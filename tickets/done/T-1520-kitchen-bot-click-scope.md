@@ -3,7 +3,7 @@ id: T-1520
 title: Play suite: the kitchen bot clicks tiles that its scope cannot find
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

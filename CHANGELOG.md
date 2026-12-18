@@ -1210,3 +1210,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Screen readers now announce the save warning, Explore and Feedback status messages and a late cosmic calendar date on the chapter card. (T-1517)
 - Tests now check that closing Credits (button, and the title screen's lazy loader) returns focus to the opener. (T-1518)
 - The QA playthrough plays the Star Kitchen and flags any mini-game open over 240 s instead of running to the limit. (T-1519)
+- The play-suite Star Kitchen bot now clicks tiles by label within the grid, so it can clear the kitchen. (T-1520)
