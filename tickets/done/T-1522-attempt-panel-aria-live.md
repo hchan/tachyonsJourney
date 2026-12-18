@@ -3,7 +3,7 @@ id: T-1522
 title: Attempt panel: explicit aria-live next to role=status, with a test
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
