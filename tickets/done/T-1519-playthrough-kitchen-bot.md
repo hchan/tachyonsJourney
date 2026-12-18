@@ -3,7 +3,7 @@ id: T-1519
 title: Play suite: a Star Kitchen bot so the run gets past the ch02 kitchen step
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

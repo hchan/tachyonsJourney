@@ -212,7 +212,7 @@ export async function runPlaythrough(
   let lastChapter: string | null = null;
   let lastSig = '';
   let sigSince = Date.now();
-  let mg = { key: '', clickedSkip: false, skipAt: 0 };
+  let mg: MgState = { key: '', clickedSkip: false, skipAt: 0, openedAt: 0 };
   let ended = false;
   // The reading must come from the chapter's own last story beat, never from the next
   // chapter's first one: by then the new stage is mounted and its backdrop is not a leak.
@@ -313,10 +313,17 @@ export async function runPlaythrough(
     if (s.kind.startsWith('mg-')) {
       const key = `${ch}:${s.save?.stepIndex}`;
       if (mg.key !== key) {
-        mg = { key, clickedSkip: false, skipAt: 0 };
+        mg = { key, clickedSkip: false, skipAt: 0, openedAt: Date.now() };
         await sleep(1500);
         await shot(`${ch}-${s.kind}`);
         log(`mini-game ${s.kind} in ${ch}`);
+      }
+      if (miniGameOverCap(mg.openedAt, Date.now(), MINI_GAME_CAP_MS)) {
+        await shot(`stuck-${ch}-${s.kind}`);
+        bug(
+          `${s.kind} in ${ch} open for over ${MINI_GAME_CAP_MS / 1000}s: ${s.text.slice(0, 120)}`,
+        );
+        break;
       }
       mg = await playMini(cdp, s, ch, mg, bug);
       continue;
@@ -342,7 +349,50 @@ export async function runPlaythrough(
   return problems;
 }
 
-type MgState = { key: string; clickedSkip: boolean; skipAt: number };
+type MgState = { key: string; clickedSkip: boolean; skipAt: number; openedAt: number };
+
+/** One mini-game step may stay open this long even while its text keeps changing (T-1519). */
+export const MINI_GAME_CAP_MS = 240_000;
+
+/** True once a mini-game step has been open longer than the cap. An unset start never trips. */
+export function miniGameOverCap(openedAt: number, now: number, capMs: number): boolean {
+  return openedAt > 0 && now - openedAt > capMs;
+}
+
+/**
+ * Star Kitchen bot: which two tiles to click. `labels` are the 25 tile texts in grid order
+ * ("● H", "■ D", "▲ He-3"). Prefers helium-3 twins (they finish a helium-4), then D beside H,
+ * then H beside H, the same pairs `fuse` in src/core/fusionChain.ts accepts. Null if none.
+ */
+export function kitchenTilePair(labels: readonly string[]): [number, number] | null {
+  const GRID = 5;
+  const kind = labels.map((l) =>
+    /He-3/.test(l) ? 'He3' : /D/.test(l) ? 'D' : /H/.test(l) ? 'H' : '?',
+  );
+  const pairs: [number, number][] = [];
+  for (let i = 0; i < kind.length; i++) {
+    if (i % GRID < GRID - 1 && i + 1 < kind.length) pairs.push([i, i + 1]);
+    if (i + GRID < kind.length) pairs.push([i, i + GRID]);
+  }
+  const rank = (a: string, b: string): number =>
+    a === 'He3' && b === 'He3'
+      ? 0
+      : (a === 'D' && b === 'H') || (a === 'H' && b === 'D')
+        ? 1
+        : a === 'H' && b === 'H'
+          ? 2
+          : 9;
+  let best: [number, number] | null = null;
+  let bestRank = 9;
+  for (const [a, b] of pairs) {
+    const r = rank(kind[a] as string, kind[b] as string);
+    if (r < bestRank) {
+      bestRank = r;
+      best = [a, b];
+    }
+  }
+  return best;
+}
 
 /** Fail the mini-game on purpose until Skip is offered, then take it (nobody loses for good). */
 async function playMini(
@@ -472,10 +522,33 @@ async function playMini(
       await sleep(700);
       break;
     }
+    case 'mg-kitchen': {
+      // Fuse toward helium-4. If the attempt panel is up, retry (Skip is taken at the top).
+      if (retry) {
+        await clickEl(cdp, `^${retry}$`);
+        await sleep(400);
+        break;
+      }
+      const labels = await ev<string[]>(
+        cdp,
+        `[...document.querySelectorAll('[data-kitchen-tile]')].map((b) => b.textContent || '')`,
+      );
+      const pair = kitchenTilePair(labels ?? []);
+      if (!pair) {
+        await clickEl(cdp, '', '[data-kitchen-ui]');
+        await sleep(700);
+        break;
+      }
+      for (const i of pair) {
+        await clickEl(cdp, '.', `[data-kitchen-tile="${i}"]`);
+        await sleep(150);
+      }
+      await sleep(500);
+      break;
+    }
     case 'mg-spin':
     case 'mg-barcode':
-    case 'mg-fossil':
-    case 'mg-kitchen': {
+    case 'mg-fossil': {
       // No bot for these yet: click Try again if shown, else the first enabled button in the
       // game root, so the Skip path ends the game.
       const target = fallbackClick(s.kind, retry);
