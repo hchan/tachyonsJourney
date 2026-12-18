@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ChapterMemory } from '../helpers.ts';
-import { fallbackClick, zonePushShoot } from './playthrough.ts';
+import { fallbackClick, kitchenTilePair, miniGameOverCap, zonePushShoot } from './playthrough.ts';
 
 // T-1385: no symlink-launch test for playthrough.ts. Its main() has no usage or bad-arg
 // exit: it builds the E2E bundle and starts Chrome straight away, which tests must not do.
@@ -38,4 +38,36 @@ test('ChapterMemory still reports growth inside one chapter', () => {
 
 test('the zone-push bot shoots by clicking the Shoot button, not by a focus-bound Space key', () => {
   assert.equal(zonePushShoot(), '^Shoot$');
+});
+
+test('kitchenTilePair prefers helium-3 twins that touch', () => {
+  const labels = Array.from({ length: 25 }, () => '● H');
+  labels[7] = '▲ He-3';
+  labels[12] = '▲ He-3';
+  assert.deepEqual(kitchenTilePair(labels), [7, 12]);
+});
+
+test('kitchenTilePair takes D beside H when no helium-3 pair touches', () => {
+  const labels: string[] = Array.from({ length: 25 }, () => '■ D');
+  labels[0] = '● H';
+  assert.deepEqual(kitchenTilePair(labels), [0, 1]);
+});
+
+test('kitchenTilePair never pairs the end of one row with the start of the next', () => {
+  // Two H at the end of row 1 and the start of row 2, walled in by helium-3 and D.
+  const labels: string[] = Array.from({ length: 25 }, () => '■ D');
+  labels[4] = '● H';
+  labels[5] = '● H';
+  labels[3] = '▲ He-3';
+  labels[9] = '▲ He-3';
+  labels[0] = '▲ He-3';
+  labels[6] = '▲ He-3';
+  labels[10] = '▲ He-3';
+  assert.equal(kitchenTilePair(labels), null);
+});
+
+test('miniGameOverCap trips only after the cap and never for an unset start', () => {
+  assert.equal(miniGameOverCap(0, 999_999, 240_000), false);
+  assert.equal(miniGameOverCap(1000, 241_000, 240_000), false);
+  assert.equal(miniGameOverCap(1000, 241_001, 240_000), true);
 });
