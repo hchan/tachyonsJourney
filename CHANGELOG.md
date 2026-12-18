@@ -1211,3 +1211,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Tests now check that closing Credits (button, and the title screen's lazy loader) returns focus to the opener. (T-1518)
 - The QA playthrough plays the Star Kitchen and flags any mini-game open over 240 s instead of running to the limit. (T-1519)
 - The play-suite Star Kitchen bot now clicks tiles by label within the grid, so it can clear the kitchen. (T-1520)
+- The QA play run now plays the star barcode and fossil layers mini-games instead of stalling on them. (T-1521)

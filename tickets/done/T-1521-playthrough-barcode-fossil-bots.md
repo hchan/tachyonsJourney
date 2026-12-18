@@ -3,7 +3,7 @@ id: T-1521
 title: Play suite: bots for the ch04 star barcode and ch08 fossil layers games
 kind: test
 chapter: none
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

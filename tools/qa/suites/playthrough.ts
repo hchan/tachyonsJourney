@@ -403,6 +403,42 @@ export function kitchenTilePair(labels: readonly string[]): [number, number] | n
   return best;
 }
 
+/**
+ * Star Barcode bot: the next button to click, given each element button's aria-pressed in order
+ * (hydrogen, helium, sodium, calcium). Nothing picked: pick hydrogen; else press Check. Round 1
+ * may be hydrogen alone and win; round 2 is busier, so the pick misses and Skip is offered.
+ */
+export function barcodeMove(pressed: readonly boolean[]): string {
+  return pressed.some(Boolean) ? '^Check$' : '^1 Hydrogen$';
+}
+
+/** Fossil names oldest first, as FossilLayersGame shows them (src/core/fossilLayers.ts). */
+const FOSSIL_OLDEST_FIRST = ['Trilobite', 'Dimetrodon', 'Stegosaurus', 'T. rex', 'Woolly mammoth'];
+
+const escapeRe = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Fossil layers bot: the next click, from the card name texts ("Trilobite", "T. rex (picked)",
+ * "Dimetrodon (placed)") in deck order. A picked card goes to its layer (oldest at the bottom,
+ * layer 1, ranked among the dealt fossils); else the first unplaced card is picked. Every
+ * placement is right, so the stack wins. Null when nothing is left to click (the dig runs).
+ */
+export function fossilMove(texts: readonly string[]): string | null {
+  const parse = (t: string): { name: string; note: string } => {
+    const m = /^(.*?)(?: \((placed|picked)\))?$/.exec(t.trim());
+    return { name: m?.[1] ?? t.trim(), note: m?.[2] ?? '' };
+  };
+  const cards = texts.map(parse);
+  const rank = (name: string): number =>
+    cards
+      .map((c) => FOSSIL_OLDEST_FIRST.indexOf(c.name))
+      .filter((r) => r < FOSSIL_OLDEST_FIRST.indexOf(name)).length;
+  const picked = cards.find((c) => c.note === 'picked');
+  if (picked) return `^Layer ${rank(picked.name) + 1} of `;
+  const next = cards.find((c) => c.note === '');
+  return next ? `^Fossil: ${escapeRe(next.name)}$` : null;
+}
+
 /** Fail the mini-game on purpose until Skip is offered, then take it (nobody loses for good). */
 async function playMini(
   cdp: Cdp,
@@ -555,9 +591,42 @@ async function playMini(
       await sleep(500);
       break;
     }
-    case 'mg-spin':
-    case 'mg-barcode':
+    case 'mg-barcode': {
+      // Pick hydrogen, then Check. Round 2's star has several elements, so this misses there
+      // and the attempt panel offers Skip (taken at the top). Retry first if it is up.
+      if (retry) {
+        await clickEl(cdp, `^${retry}$`);
+        await sleep(400);
+        break;
+      }
+      const pressed = await ev<string[]>(
+        cdp,
+        `[...document.querySelectorAll('[data-element]')].map((b) => b.getAttribute('aria-pressed') || '')`,
+      );
+      await clickEl(cdp, barcodeMove((pressed ?? []).map((p) => p === 'true')), '[data-barcode-ui]');
+      await sleep(600);
+      break;
+    }
     case 'mg-fossil': {
+      if (retry) {
+        await clickEl(cdp, `^${retry}$`);
+        await sleep(400);
+        break;
+      }
+      const names = await ev<string[]>(
+        cdp,
+        `[...document.querySelectorAll('[data-fossil-name]')].map((s) => s.textContent || '')`,
+      );
+      const move = fossilMove(names ?? []);
+      if (!move) {
+        await sleep(1000);
+        break;
+      }
+      await clickEl(cdp, move, '[data-fossil-ui]');
+      await sleep(400);
+      break;
+    }
+    case 'mg-spin': {
       // No bot for these yet: click Try again if shown, else the first enabled button in the
       // game root, so the Skip path ends the game.
       const target = fallbackClick(s.kind, retry);
