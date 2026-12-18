@@ -187,6 +187,12 @@ describe('openExplorePanel', () => {
     expect(subs).toHaveLength(1);
   });
 
+  it('marks its status element as a polite live region', () => {
+    const { root } = setup();
+    const status = root.all().find((e) => e.attrs.role === 'status');
+    expect(status?.attrs['aria-live']).toBe('polite');
+  });
+
   it('shows a kind message when a panel fails to load, and stays usable', async () => {
     const { loaders, byText, flush, root } = setup();
     (loaders.calendar as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('x'));

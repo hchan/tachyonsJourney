@@ -1207,3 +1207,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The README chapter 10 section no longer says it is a draft; it is marked approved by the owner. (T-1515)
 - The remote QA resolution matrix no longer tests phone or tablet-portrait sizes, per the owner's decision to drop them. (T-1514)
 - The chapters doc now names the README chapter 10 section by its current heading. (T-1516)
+- Screen readers now announce the save warning, Explore and Feedback status messages and a late cosmic calendar date on the chapter card. (T-1517)

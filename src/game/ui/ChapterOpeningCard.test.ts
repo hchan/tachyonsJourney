@@ -129,6 +129,16 @@ describe('ChapterOpeningCard', () => {
     expect(line()).toBeUndefined();
   });
 
+  it('puts a late calendar line inside a polite live region', () => {
+    const { card, el } = mount({ ...opening, calendar: null });
+    card.setCalendar('1 January');
+    const line = el.all().find((n) => n.className === 'chapter-opening__calendar')!;
+    let n: FakeEl | null = line;
+    while (n && n.attrs['aria-live'] !== 'polite') n = n.parent;
+    expect(n).not.toBeNull();
+    expect(el.contains(n)).toBe(true);
+  });
+
   it('continues once on click, Enter or Space, and ignores other keys', () => {
     const a = mount();
     a.doc.fire('keydown', { key: 'a', preventDefault: vi.fn() });

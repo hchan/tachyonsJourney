@@ -3,7 +3,7 @@ id: T-1517
 title: UI live regions set aria-live explicitly
 kind: bug
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

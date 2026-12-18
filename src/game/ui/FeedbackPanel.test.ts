@@ -131,6 +131,12 @@ describe('openFeedbackPanel', () => {
     expect(doc.activeElement).toBe(btn(FEEDBACK_TEXT.faces[0]));
   });
 
+  it('marks its status element as a polite live region', () => {
+    const { root } = setup();
+    const status = root.all().find((e) => e.attrs.role === 'status');
+    expect(status?.attrs['aria-live']).toBe('polite');
+  });
+
   it('a face records a rating and the code updates', () => {
     const { store, btn, root } = setup();
     btn('Fun').dispatch('click');
