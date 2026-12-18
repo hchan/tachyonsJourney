@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ChapterMemory } from '../helpers.ts';
-import { fallbackClick, kitchenTilePair, miniGameOverCap, zonePushShoot } from './playthrough.ts';
+import { fallbackClick, kitchenTileLabel, kitchenTilePair, miniGameOverCap, zonePushShoot } from './playthrough.ts';
 
 // T-1385: no symlink-launch test for playthrough.ts. Its main() has no usage or bad-arg
 // exit: it builds the E2E bundle and starts Chrome straight away, which tests must not do.
@@ -70,4 +70,12 @@ test('miniGameOverCap trips only after the cap and never for an unset start', ()
   assert.equal(miniGameOverCap(0, 999_999, 240_000), false);
   assert.equal(miniGameOverCap(1000, 241_000, 240_000), false);
   assert.equal(miniGameOverCap(1000, 241_001, 240_000), true);
+});
+
+test('kitchenTileLabel matches the tile aria-label "row R, column C, name"', () => {
+  assert.equal(kitchenTileLabel(0), '^row 1, column 1,');
+  assert.equal(kitchenTileLabel(24), '^row 5, column 5,');
+  assert.equal(kitchenTileLabel(7), '^row 2, column 3,');
+  assert.ok(new RegExp(kitchenTileLabel(7)).test('row 2, column 3, hydrogen'));
+  assert.ok(!new RegExp(kitchenTileLabel(1)).test('row 2, column 3, hydrogen'));
 });

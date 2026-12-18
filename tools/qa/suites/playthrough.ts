@@ -360,6 +360,15 @@ export function miniGameOverCap(openedAt: number, now: number, capMs: number): b
 }
 
 /**
+ * Regex for one Star Kitchen tile's aria-label, "row R, column C, <name>" (StarKitchenGame.ts).
+ * `__qa.find` searches for buttons inside the scope, so the bot scopes to the grid and matches
+ * the label. Row and column are 1-based over a 5-wide grid.
+ */
+export function kitchenTileLabel(index: number): string {
+  return `^row ${Math.floor(index / 5) + 1}, column ${(index % 5) + 1},`;
+}
+
+/**
  * Star Kitchen bot: which two tiles to click. `labels` are the 25 tile texts in grid order
  * ("● H", "■ D", "▲ He-3"). Prefers helium-3 twins (they finish a helium-4), then D beside H,
  * then H beside H, the same pairs `fuse` in src/core/fusionChain.ts accepts. Null if none.
@@ -540,7 +549,7 @@ async function playMini(
         break;
       }
       for (const i of pair) {
-        await clickEl(cdp, '.', `[data-kitchen-tile="${i}"]`);
+        await clickEl(cdp, kitchenTileLabel(i), '[data-kitchen-grid]');
         await sleep(150);
       }
       await sleep(500);
