@@ -179,6 +179,7 @@ export function openExplorePanel(
   content.appendChild(intro);
   const status = doc.createElement('p');
   status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
   content.appendChild(status);
   root.appendChild(content);
 

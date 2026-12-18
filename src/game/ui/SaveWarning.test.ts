@@ -85,6 +85,13 @@ function setup(failing: boolean) {
 }
 
 describe('save warning a11y', () => {
+  it('marks the status element as a polite live region', () => {
+    const host = new El('host');
+    const root = showSaveWarning(doc, host as unknown as HTMLElement).root as unknown as El;
+    expect(root.attrs.role).toBe('status');
+    expect(root.attrs['aria-live']).toBe('polite');
+  });
+
   it('sets the text only after the status element is in the page', () => {
     El.warningAttached = [];
     const host = new El('host');

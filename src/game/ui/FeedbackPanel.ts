@@ -88,6 +88,7 @@ export function openFeedbackPanel(
 
   const status = doc.createElement('p');
   status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
   const code = doc.createElement('output');
   const refresh = (): void => {
     code.textContent = exportCode(opts.store, opts.chapterIds);

@@ -22,6 +22,7 @@ export function showSaveWarning(doc: Document, host: HTMLElement): SaveWarningHa
   let restoreTo = doc.activeElement as HTMLElement | null;
   const root = doc.createElement('div');
   root.setAttribute('role', 'status');
+  root.setAttribute('aria-live', 'polite');
   root.style.position = 'fixed';
   root.style.left = '1rem';
   root.style.bottom = '1rem';

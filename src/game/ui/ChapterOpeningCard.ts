@@ -18,6 +18,7 @@ export class ChapterOpeningCard {
   readonly element: HTMLElement;
   private readonly button: HTMLButtonElement;
   private calendarEl?: HTMLElement;
+  private liveEl!: HTMLElement;
   private done = false;
   private prevFocus: HTMLElement | null;
   private raf?: number;
@@ -71,7 +72,13 @@ export class ChapterOpeningCard {
     era.textContent = opening.era;
     era.style.fontSize = uiFont(1.125);
 
-    el.append(heading, era);
+    // The live region exists before any date does, so a late date is announced.
+    const live = doc.createElement('div');
+    live.className = 'chapter-opening__live';
+    live.setAttribute('aria-live', 'polite');
+    this.liveEl = live;
+
+    el.append(heading, era, live);
     const button = doc.createElement('button');
     button.type = 'button';
     button.className = 'chapter-opening__continue';
@@ -109,9 +116,7 @@ export class ChapterOpeningCard {
       const cal = document.createElement('p');
       cal.className = 'chapter-opening__calendar';
       cal.style.fontSize = uiFont(1.0625);
-      // Appending moves the button to the end again, so the date sits above it.
-      this.element.append(cal);
-      this.element.append(this.button);
+      this.liveEl.append(cal);
       this.calendarEl = cal;
     }
     this.calendarEl.textContent = OPENING_TEXT.calendar(date);
