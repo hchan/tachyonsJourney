@@ -524,3 +524,51 @@ describe('ZoneBandGame held keys and win sparkle', () => {
     });
   }
 });
+
+describe('ZoneBandGame high contrast', () => {
+  type Call = { m: string; a: unknown[] };
+  function frame(hc: boolean): Call[] {
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    h = createSceneHarness(ZoneBandGame, { init });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    (h.scene as unknown as { add: Record<string, unknown> }).add.graphics = () => proxy;
+    h.create();
+    calls.length = 0;
+    h.update(1);
+    h.shutdown();
+    return calls;
+  }
+
+  it('draws the band opaque with a 3 px white outline, and the frame likewise, when on', () => {
+    const calls = frame(true);
+    const band = calls.find((c) => c.m === 'fillStyle' && c.a[0] === 0x2a9d8f)?.a as number[];
+    expect(band[1]).toBe(1);
+    const frameStyle = calls.filter((c) => c.m === 'lineStyle').at(-1)?.a as number[];
+    expect(frameStyle[0]).toBeGreaterThanOrEqual(3);
+    expect(frameStyle[1]).toBe(0xffffff);
+    expect(frameStyle[2]).toBe(1);
+    const bandOutline = calls.find((c) => c.m === 'lineStyle' && c.a[0] === 3)?.a as number[];
+    expect(bandOutline[2]).toBe(1);
+    expect(calls.filter((c) => c.m === 'strokeRect').length).toBe(2);
+  });
+
+  it('keeps today values when off', () => {
+    const calls = frame(false);
+    expect(calls.find((c) => c.m === 'fillStyle' && c.a[0] === 0x2a9d8f)?.a).toEqual([
+      0x2a9d8f, 0.5,
+    ]);
+    expect(calls.filter((c) => c.m === 'lineStyle').at(-1)?.a).toEqual([2, 0xffffff, 0.4]);
+    expect(calls.filter((c) => c.m === 'strokeRect').length).toBe(1);
+  });
+});

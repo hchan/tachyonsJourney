@@ -58,9 +58,17 @@ export class TimingRingGame extends MiniGameScene {
   }
 
   protected build(): void {
+    // html[data-high-contrast="true"], read once at start (as DodgeGame does).
+    const hc =
+      typeof document !== 'undefined' &&
+      document.documentElement?.getAttribute('data-high-contrast') === 'true';
     const g = this.add.graphics();
-    g.lineStyle(2, 0x8888aa, 0.6).strokeEllipse(CENTRE.x, CENTRE.y, RX * 2, RY * 2);
-    this.add.circle(CENTRE.x, CENTRE.y, 36, 0x000000).setStrokeStyle(3, 0x6644aa);
+    if (hc) g.lineStyle(3, 0xffffff, 1);
+    else g.lineStyle(2, 0x8888aa, 0.6);
+    g.strokeEllipse(CENTRE.x, CENTRE.y, RX * 2, RY * 2);
+    this.add
+      .circle(CENTRE.x, CENTRE.y, 36, 0x000000)
+      .setStrokeStyle(hc ? 4 : 3, hc ? 0xffffff : 0x6644aa, 1);
     const far = ovalPoint(FAR_PHASE);
     this.ring = this.add.circle(far.x, far.y, this.ringRadius()).setStrokeStyle(3, 0x66ddff);
     this.tachyon = this.add.circle(0, 0, 12, 0xffffff);
