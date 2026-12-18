@@ -3,7 +3,7 @@ id: T-1518
 title: Credits panel: tests that focus returns to the opener on every close path
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
