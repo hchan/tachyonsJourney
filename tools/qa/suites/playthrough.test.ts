@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ChapterMemory } from '../helpers.ts';
-import { fallbackClick, kitchenTileLabel, kitchenTilePair, miniGameOverCap, zonePushShoot } from './playthrough.ts';
+import { barcodeMove, fallbackClick, fossilMove, kitchenTileLabel, kitchenTilePair, miniGameOverCap, zonePushShoot } from './playthrough.ts';
 
 // T-1385: no symlink-launch test for playthrough.ts. Its main() has no usage or bad-arg
 // exit: it builds the E2E bundle and starts Chrome straight away, which tests must not do.
@@ -78,4 +78,25 @@ test('kitchenTileLabel matches the tile aria-label "row R, column C, name"', () 
   assert.equal(kitchenTileLabel(7), '^row 2, column 3,');
   assert.ok(new RegExp(kitchenTileLabel(7)).test('row 2, column 3, hydrogen'));
   assert.ok(!new RegExp(kitchenTileLabel(1)).test('row 2, column 3, hydrogen'));
+});
+
+test('barcodeMove picks hydrogen first, then presses Check', () => {
+  assert.equal(barcodeMove([false, false, false, false]), '^1 Hydrogen$');
+  assert.equal(barcodeMove([true, false, false, false]), '^Check$');
+});
+
+test('fossilMove picks the first unplaced card, then puts a picked card in its age layer', () => {
+  const deck = ['Woolly mammoth', 'Trilobite', 'T. rex'];
+  assert.equal(fossilMove(deck), '^Fossil: Woolly mammoth$');
+  assert.equal(fossilMove(['Woolly mammoth (picked)', 'Trilobite', 'T. rex']), '^Layer 3 of ');
+  assert.equal(
+    fossilMove(['Woolly mammoth (placed)', 'Trilobite (picked)', 'T. rex (placed)']),
+    '^Layer 1 of ',
+  );
+  assert.equal(fossilMove(['Woolly mammoth', 'Trilobite (placed)', 'T. rex']), '^Fossil: Woolly mammoth$');
+  assert.equal(
+    fossilMove(['Woolly mammoth (placed)', 'Trilobite (placed)', 'T. rex']),
+    '^Fossil: T\\. rex$',
+  );
+  assert.equal(fossilMove(['Trilobite (placed)', 'T. rex (placed)']), null);
 });
