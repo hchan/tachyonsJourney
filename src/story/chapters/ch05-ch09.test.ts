@@ -111,10 +111,17 @@ describe('corrected science', () => {
     expect(ch11?.facts.find((f) => f.id === 'ch11.fact.fate')?.tag).toBe('best-idea');
   });
 
+  it('ch09 howToPlay names what each ratio key does', () => {
+    const t = chapterById('ch09-smartest-man')?.miniGame?.howToPlay ?? '';
+    expect(t).toContain('M adds dark matter and N takes one away');
+    expect(t).toContain('E adds dark energy and R takes one away');
+    expect(t).toContain('Enter mixes');
+  });
+
   it('ch09 pins the 2 : 5 target in howToPlay and keeps the game rule out of the fact cards', () => {
     const ch = chapterById('ch09-smartest-man');
     expect(ch?.miniGame?.howToPlay).toBe(
-      'Add 2 dark matter for every 5 dark energy, then tap Mix it. Keys: M or N for matter, E or R for energy, Enter to mix.',
+      'Add 2 dark matter for every 5 dark energy, then tap Mix it. Keys: M adds dark matter and N takes one away, E adds dark energy and R takes one away, Enter mixes.',
     );
     expect(ch?.miniGame?.mission).toBe('Mix pull and push until the meter balances.');
     expect(ch?.facts.some((f) => f.id === 'ch09.fact.ratio-game')).toBe(false);
