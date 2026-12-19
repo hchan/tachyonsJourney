@@ -69,7 +69,7 @@ export const ch08: Chapter = {
         {
           id: 'ch08.home.3',
           speaker: 'molly',
-          text: "Thank you, Tachyon! I'm home, safe and snug.",
+          text: "Thank you, Tachyon! You're one tough nut.",
         },
         {
           id: 'ch08.home.2',
