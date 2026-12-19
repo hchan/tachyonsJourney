@@ -8,7 +8,7 @@ priority: normal
 size: M
 model: sonnet
 parent: none
-depends: [T-1534]
+depends: [T-1534, T-1541]
 files: [src/game/minigames/colourpick/ColourPickGame.ts, src/game/minigames/colourpick/ColourPickGame.test.ts, src/story/chapters/ch04-escape-into-the-vacuum.ts, src/story/chapters/chapters-1-4.test.ts, src/game/minigames/ariaKeyshortcuts.contract.test.ts, docs/KEYBOARD.md]
 ---
 ## Goal

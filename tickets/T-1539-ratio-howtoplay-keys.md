@@ -8,8 +8,8 @@ priority: normal
 size: S
 model: sonnet
 parent: none
-depends: []
-files: [src/story/chapters/ch09-smartest-man.ts, src/story/chapters/ch05-ch09.test.ts]
+depends: [T-1535]
+files: [src/story/chapters/ch09-smartest-man.ts, src/story/chapters/ch05-ch09.test.ts, src/game/minigames/ratio/RatioMixerGame.ts, src/game/minigames/ratio/RatioMixerGame.test.ts]
 ---
 ## Goal
 ch09 ratio howToPlay (~l.131) describes the keys wrongly: per RatioMixerGame's key handler, M/E add and N/R take away. First confirm the real bindings in src/game/minigames/ratio/RatioMixerGame.ts (read-only). Change only the key sentence to match, e.g. "M adds dark matter, N takes one away; E adds dark energy, R takes one away." Keep the rest of the approved text.
