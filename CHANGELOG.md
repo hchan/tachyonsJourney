@@ -1270,3 +1270,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The String game now shows its how-to-play line on screen from the start. (T-1574)
 - The chapter 9 force game intro now says a magnet's field is a pull or push, and pushes a wire only when current flows in it. (T-1578)
 - The Force game's wrong-answer hint now uses the same short left-hand finger trick as the mission hint. (T-1579)
+- Play QA now waits for the chapter opening card to finish fading in before taking its screenshot. (T-1580)

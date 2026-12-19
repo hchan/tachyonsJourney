@@ -3,7 +3,7 @@ id: T-1580
 title: Play QA takes the opening-card screenshot after the fade-in
 kind: qa
 chapter: none
-status: ready
+status: done
 priority: low
 size: XS
 model: sonnet

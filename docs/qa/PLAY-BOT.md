@@ -49,7 +49,7 @@ A screen is stuck when its kind, line, chapter and step have not changed for 120
 
 ## Opening card screenshot
 
-On the first `dialog` screen of each chapter, before clicking Continue, the suite takes one `<chapter>-opening-card` screenshot (`openingCardShot` in `playthrough.ts` decides once per chapter) and reports a bug if `.chapter-opening__quote` is missing.
+On the first `dialog` screen of each chapter, before clicking Continue, the suite takes one `<chapter>-opening-card` screenshot (`openingCardShot` in `playthrough.ts` decides once per chapter) and reports a bug if `.chapter-opening__quote` is missing. Before the shot it waits until `.chapter-opening` has computed opacity 1 (the card fades in over 600 ms), for at most `OPENING_FADE_WAIT_MS` (1500 ms), so the picture is not faint.
 
 ## Tests
 
