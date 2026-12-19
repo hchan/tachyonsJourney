@@ -59,7 +59,7 @@ export const INTRO_LINE =
   "A current is electricity flowing along a wire. A magnet makes an invisible pull around it, called a magnetic field. Put the two together and the wire gets a push! Use your left hand. Point your pointer finger from the magnet's N to its S. Point your middle finger the way the current flows. Your thumb shows the push.";
 
 export const WRONG_HINT =
-  'Not quite. Hold up your left hand: pointer finger for the field, N to S, middle finger for the current, thumb for the push.';
+  'Not quite. Make a corner with three fingers of your left hand: pointer for the field, N to S, middle for the current, thumb for the push.';
 
 export const RETRY_LEAD = 'No problem, try this one again. ';
 

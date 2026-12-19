@@ -294,7 +294,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   e('Electric current', 'Electricity flowing along a wire.', [9], 'established'),
   e(
     'Magnetic field',
-    'The invisible pull around a magnet. Outside the magnet, it points from N to S.',
+    'The invisible push and pull around a magnet. Outside the magnet, it points from N to S.',
     [9],
     'established',
   ),
