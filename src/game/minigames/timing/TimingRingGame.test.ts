@@ -8,7 +8,7 @@ vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { winSparkle } = await import('../winSparkle');
 const { TimingRingGame, WIN_LINE } = await import('./TimingRingGame');
-const { FAR_PHASE, ORBIT_MS, TAPS_TO_ESCAPE } = await import('../../../core/timingRing');
+const { FAR_PHASE, ORBIT_MS, TAPS_TO_ESCAPE, orbitPeriodMs, phaseAt } = await import('../../../core/timingRing');
 const { ch06 } = await import('../../../story/chapters/ch06-circle-of-life');
 
 const spec: MiniGameSpec = {
@@ -199,6 +199,9 @@ describe('TimingRingGame live reduced motion', () => {
         this.alpha = a;
         return this;
       },
+      setRadius() {
+        return this;
+      },
     };
     (h.scene as unknown as { ring: unknown }).ring = ring;
     h.scene.time.now = 0;
@@ -286,7 +289,7 @@ describe('TimingRingGame win sparkle', () => {
     const sc = h.scene as unknown as { onTap(): void; startedAt: number };
     sc.startedAt = 0;
     for (let i = 0; i < 20 && h.results.length === 0; i++) {
-      h.scene.time.now = ORBIT_MS * FAR_PHASE + i * ORBIT_MS;
+      h.scene.time.now = orbitPeriodMs(reducedMotion) * (FAR_PHASE + i);
       sc.onTap();
     }
     expect(winSparkle).toHaveBeenCalledTimes(1);
@@ -374,5 +377,102 @@ describe('TimingRingGame high contrast', () => {
     const calls = build(false);
     expect(calls.find((c) => c.m === 'lineStyle')?.a).toEqual([2, 0x8888aa, 0.6]);
     expect(calls.find((c) => c.m === 'setStrokeStyle')?.a).toEqual([3, 0x6644aa, 1]);
+  });
+});
+
+describe('TimingRingGame reduced motion', () => {
+  const angleAfter = (reducedMotion: boolean, ms: number): number => {
+    h = createSceneHarness(TimingRingGame, { init: { ...init, reducedMotion } as MiniGameInit });
+    h.create();
+    (h.scene as unknown as { startedAt: number }).startedAt = 0;
+    h.scene.time.now = ms;
+    const t = { x: 0, y: 0, setPosition(x: number, y: number) { t.x = x; t.y = y; } };
+    (h.scene as unknown as { tachyon: unknown }).tachyon = t;
+    h.update(16);
+    // Orbit angle swept since the start (the far point is half a lap in).
+    const a = Math.atan2((t.y - 360) / 150, (t.x - 640) / 300) + Math.PI;
+    h.restore();
+    return a;
+  };
+
+  it('orbits 1.5x slower: the angle after a fixed time is smaller', () => {
+    const normal = angleAfter(false, 600);
+    const calm = angleAfter(true, 600);
+    expect(calm).toBeLessThan(normal);
+    expect(calm).toBeCloseTo(normal / 1.5, 5);
+  });
+
+  it('widens the window to match: a tap 1.4x the base window off the far point hits', () => {
+    h = createSceneHarness(TimingRingGame, { init: { ...init, reducedMotion: true } as MiniGameInit });
+    h.create();
+    const s = h.scene as unknown as { startedAt: number; onTap(): void; state: { onTime: number; windowMs: number } };
+    s.startedAt = 0;
+    h.scene.time.now = orbitPeriodMs(true) * FAR_PHASE + s.state.windowMs * 1.4;
+    s.onTap();
+    expect(s.state.onTime).toBe(1);
+    h.restore();
+  });
+
+  describe('live toggle through the registry', () => {
+    type S = { startedAt: number; elapsed(): number; period(): number };
+    async function setup(reducedMotion: boolean) {
+      const { FakeEmitter } = await import('../testing/sceneHarness');
+      h = createSceneHarness(TimingRingGame, { init: { ...init, reducedMotion } as MiniGameInit });
+      const bus = new FakeEmitter();
+      (h.scene as unknown as { registry: Record<string, unknown> }).registry.events = bus;
+      h.create();
+      const s = h.scene as unknown as S;
+      s.startedAt = 0;
+      const phase = (): number => phaseAt(s.elapsed(), s.period());
+      const flip = (on: boolean): void => {
+        bus.emit('changedata-reducedMotion', undefined, on);
+      };
+      return { s, phase, flip };
+    }
+
+    it('keeps the phase through an on, off, on double toggle', async () => {
+      const { phase, flip } = await setup(false);
+      h.scene.time.now = 1000;
+      const p0 = phase();
+      flip(true);
+      expect(phase()).toBeCloseTo(p0, 10);
+      h.scene.time.now = 1700;
+      const p1 = phase();
+      flip(false);
+      expect(phase()).toBeCloseTo(p1, 10);
+      h.scene.time.now = 2300;
+      const p2 = phase();
+      flip(true);
+      expect(phase()).toBeCloseTo(p2, 10);
+      h.restore();
+    });
+
+    it('does not jump on a repeated same-value write', async () => {
+      const { s, phase, flip } = await setup(false);
+      h.scene.time.now = 1000;
+      flip(true);
+      const anchor = s.startedAt;
+      h.scene.time.now = 1900;
+      const p = phase();
+      flip(true);
+      expect(s.startedAt).toBe(anchor);
+      expect(phase()).toBeCloseTo(p, 10);
+      flip(false);
+      flip(false);
+      expect(phase()).toBeCloseTo(p, 10);
+      h.restore();
+    });
+
+    it('does not jump on a toggle when init reducedMotion is already true', async () => {
+      const { s, phase, flip } = await setup(true);
+      h.scene.time.now = 1300;
+      const p = phase();
+      const anchor = s.startedAt;
+      flip(false);
+      flip(true);
+      expect(s.startedAt).toBe(anchor);
+      expect(phase()).toBeCloseTo(p, 10);
+      h.restore();
+    });
   });
 });

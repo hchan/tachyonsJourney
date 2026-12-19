@@ -3,11 +3,13 @@ import Phaser from 'phaser';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import {
   FAR_PHASE,
-  ORBIT_MS,
   TAPS_TO_ESCAPE,
   hintFor,
   isOnTime,
   newTiming,
+  orbitPeriodMs,
+  windowForPeriod,
+  phaseAt,
   tap,
   type TimingState,
 } from '../../../core/timingRing';
@@ -32,6 +34,8 @@ function ovalPoint(phase: number): { x: number; y: number } {
 export class TimingRingGame extends MiniGameScene {
   private state: TimingState = newTiming();
   private startedAt = 0;
+  /** The orbit period last used to place Tachyon, so a period change can keep his phase. */
+  private lastPeriod = orbitPeriodMs(false);
   private tachyon: Phaser.GameObjects.Arc | null = null;
   private ring: Phaser.GameObjects.Arc | null = null;
   private msg: HTMLElement | null = null;
@@ -53,6 +57,7 @@ export class TimingRingGame extends MiniGameScene {
     super.init(data);
     this.state = newTiming(data.init.difficulty);
     this.startedAt = 0;
+    this.lastPeriod = orbitPeriodMs(this.miniInit.reducedMotion);
     this.waitingOnPanel = false;
     this.freeTryUsed = false;
     this.flashed = false;
@@ -104,21 +109,26 @@ export class TimingRingGame extends MiniGameScene {
   }
 
   private ringRadius(): number {
-    return Math.max(14, this.state.windowMs / 8);
+    return Math.max(14, windowForPeriod(this.state.windowMs, this.period()) / 8);
+  }
+
+  /** Orbit period now: 1.5 times longer under reduced motion (read live, so a switch applies at once). */
+  private period(): number {
+    return orbitPeriodMs(this.miniInit.reducedMotion);
   }
 
   private placeTachyon(): void {
     if (!this.tachyon) return;
-    const p = ovalPoint((this.elapsed() / ORBIT_MS) % 1);
+    const p = ovalPoint(phaseAt(this.elapsed(), this.period()));
     this.tachyon.setPosition(p.x, p.y);
   }
 
   private onTap(): void {
     if (this.isFinished || this.waitingOnPanel || this.state.status === 'escaped') return;
     const t = this.elapsed();
-    const hit = isOnTime(this.state, t);
-    const missHint = hintFor(this.state, t);
-    this.state = tap(this.state, t, this.miniInit.difficulty);
+    const hit = isOnTime(this.state, t, this.period());
+    const missHint = hintFor(this.state, t, this.period());
+    this.state = tap(this.state, t, this.miniInit.difficulty, this.period());
     this.showProgress();
     this.ring?.setRadius(this.ringRadius());
     if (this.state.status === 'escaped') {
@@ -155,6 +165,15 @@ export class TimingRingGame extends MiniGameScene {
   }
 
   protected override onReducedMotionChange(on: boolean): void {
+    // Keep Tachyon's phase across the period change: re-anchor the start time (still time-based).
+    // Re-anchor only when the period really changed (the hook can fire with an unchanged value).
+    const next = orbitPeriodMs(on);
+    if (next !== this.lastPeriod) {
+      const phase = phaseAt(this.time.now - this.startedAt, this.lastPeriod);
+      this.startedAt = this.time.now - phase * next;
+      this.lastPeriod = next;
+      this.ring?.setRadius(this.ringRadius());
+    }
     if (!on || !this.ring || !this.flashed) return;
     // Snap a running fade to its reduced-motion end state; OFF restarts nothing.
     this.tweens.killTweensOf(this.ring);
