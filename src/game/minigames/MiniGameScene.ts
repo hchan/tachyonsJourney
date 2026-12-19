@@ -209,12 +209,13 @@ export abstract class MiniGameScene extends Phaser.Scene {
       // A win or skip closes whatever panel is up, the hint-only one too.
       this.hintAsked = false;
       this.panel?.update(this.flow.failedAttempts, true);
-      // Rescue focus from anything the finish hid, whether or not a hint button exists.
-      this.blurIfHidden();
     }
-    if (!b) return;
-    b.hidden = this.flow.finished || (!this.hintAsked && this.panel?.root.hidden === false);
-    b.setAttribute('aria-expanded', `${this.hintAsked}`);
+    if (b) {
+      b.hidden = this.flow.finished || (!this.hintAsked && this.panel?.root.hidden === false);
+      b.setAttribute('aria-expanded', `${this.hintAsked}`);
+    }
+    // Last, so it sees everything the finish hid, the hint button included, and runs without one.
+    if (this.flow.finished) this.blurIfHidden();
   }
 
   /** After a finish hides the panel, a focused control inside it would strand keyboard users: move it to the mission line. */
