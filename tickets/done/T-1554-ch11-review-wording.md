@@ -3,7 +3,7 @@ id: T-1554
 title: ch11 intro and beyond lines follow the tone and science review
 kind: content
 chapter: ch11-war-within-the-universe
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
