@@ -3,7 +3,7 @@ id: T-1536
 title: SpinPair (ch01) and Fusion (ch02) games honour high contrast
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: M
 model: sonnet

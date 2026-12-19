@@ -23,6 +23,7 @@ vi.mock('../../actors/Hydrogen', () => ({
     ) {
       actorsMade.push(Object.assign(this, { tap: onTap }));
     }
+    position = { x: 100, y: 200 };
     launch(): void {}
     reset(): void {}
     heavy = false;
@@ -380,5 +381,47 @@ describe('FusionGame held keys and win line', () => {
     expect(message()).toBe(FUSION_LINES.won);
     const src = readFileSync(new URL('./FusionGame.ts', import.meta.url), 'utf8');
     expect(src).not.toContain('Fusion again!');
+  });
+});
+
+describe('FusionGame high contrast', () => {
+  type Call = { m: string; a: unknown[] };
+  function frame(hc: boolean): Call[] {
+    const calls: Call[] = [];
+    actorsMade.length = 0;
+    h = createSceneHarness(FusionGame, { init });
+    // The harness's fake document has no <html>; give it one carrying the flag.
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    h.create();
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    (h.scene as unknown as { outlines: unknown }).outlines = hc ? proxy : null;
+    h.update(1);
+    return calls;
+  }
+
+  it('outlines both atoms in opaque 4 px strokes, Harry square and Helen round', () => {
+    const calls = frame(true);
+    const styles = calls.filter((c) => c.m === 'lineStyle').map((c) => c.a);
+    expect(styles).toEqual([
+      [4, 0xffff00, 1],
+      [4, 0xffffff, 1],
+    ]);
+    expect(calls.some((c) => c.m === 'strokeRect')).toBe(true);
+    expect(calls.some((c) => c.m === 'strokeCircle')).toBe(true);
+  });
+
+  it('creates no outlines without the attribute', () => {
+    frame(false);
+    expect((h.scene as unknown as { outlines: unknown }).outlines).toBeNull();
   });
 });

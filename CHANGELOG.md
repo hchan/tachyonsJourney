@@ -1227,3 +1227,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The chapter 6 timing game now shows its good-tap count from the start and tells players it takes three taps. (T-1533)
 - The motor push buttons now show their key numbers 1 to 6, and in high contrast the wire is drawn thicker and yellow. (T-1534)
 - In high contrast the ratio game draws dark matter as filled white dots and dark energy as white rings, so they differ by shape. (T-1535)
+- The spin-pair and fusion mini-games now draw bright, thick outlines in high-contrast mode, and Harry and Helen differ by shape as well as colour. (T-1536)
