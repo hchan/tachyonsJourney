@@ -1265,3 +1265,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The chapter 9 force intro now says the magnet's field pushes the wire, so it is not read as the wire's own field. (T-1573)
 - A contract test now checks every mini-game shows its howToPlay line on screen. (T-1570)
 - The chapter 9 force game intro now explains what a magnet's field is, and the hint gives the left-hand finger trick. (T-1575)
+- The starlight barcode mini-game now explains that elements are kinds of atom before the player picks them. (T-1576)
