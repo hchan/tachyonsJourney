@@ -3,7 +3,7 @@ id: T-1565
 title: Magnetic field entry says push and pull, Force hint says fingers at right angles
 kind: content
 chapter: ch09-smartest-man
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

@@ -83,7 +83,7 @@ describe('ForceGame', () => {
     const wrong = wrongFor(answers()[0]!);
     h!.click(dirBtn(wrong));
     expect(status()).toContain(
-      'Not quite. Hold up your left hand: pointer finger for the field, N to S, middle finger for the current, thumb for the push.',
+      'Not quite. Make a corner with three fingers of your left hand: pointer for the field, N to S, middle for the current, thumb for the push.',
     );
     expect(status()).toMatch(/Which way is the wire pushed\?$/);
     expect(h!.cues).not.toContain('fail');
@@ -262,5 +262,14 @@ describe('ForceGame', () => {
       ).input.keyboard.listenerCount(),
     ).toBe(0);
     expect(h!.tweens.every((t) => t.removed)).toBe(true);
+  });
+});
+
+describe('Magnetic field glossary wording', () => {
+  it('says a magnet pushes and pulls', async () => {
+    const { GLOSSARY } = await import('../../../story/glossary');
+    expect(GLOSSARY.find((x) => x.term === 'Magnetic field')?.meaning).toBe(
+      'The invisible push and pull around a magnet. Outside the magnet, it points from N to S.',
+    );
   });
 });

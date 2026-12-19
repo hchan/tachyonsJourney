@@ -81,5 +81,5 @@ Scope: project terms and the science words used in the story, in plain language 
 | Fossil | The preserved remains or traces of a living thing from long ago, often found in rock. | 08 |
 | General relativity | Einstein's idea that mass and energy curve space and time, and this curving is gravity. | 09 |
 | Electric current | Electricity flowing along a wire. | 09 |
-| Magnetic field | The invisible pull around a magnet. Outside the magnet, it points from N to S. | 09 |
+| Magnetic field | The invisible push and pull around a magnet. Outside the magnet, it points from N to S. | 09 |
 | Force | A push or a pull. | 09 |
