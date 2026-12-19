@@ -38,6 +38,16 @@ export const ch04: Chapter = {
           speaker: 'narrator',
           text: 'Most important, his hope to travel and explore the universe had come true. He was a free particle, racing across space.',
         },
+        {
+          id: 'ch04.escape.4',
+          speaker: 'narrator',
+          text: "On his way out, cooler gas in the star's outer layers soaked up a few colours, leaving dark lines in his light.",
+        },
+        {
+          id: 'ch04.escape.5',
+          speaker: 'narrator',
+          text: 'Each kind of atom leaves its own pattern of lines, like a barcode.',
+        },
       ],
     },
     {
