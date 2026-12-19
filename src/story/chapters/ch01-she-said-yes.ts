@@ -60,7 +60,7 @@ export const ch01: Chapter = {
         {
           id: 'ch01.spin.2',
           speaker: 'girl-tachyon',
-          text: 'Yes ... (a bit reluctantly) ... *YES!* (happily, after some thought)',
+          text: 'Yes ... (a bit reluctantly) ... YES! (happily, after some thought)',
         },
       ],
     },

@@ -3,7 +3,7 @@ id: T-1592
 title: "Yes ... YES!" shows without literal asterisks
 kind: fix
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
