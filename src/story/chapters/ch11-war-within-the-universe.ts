@@ -84,6 +84,11 @@ export const ch11: Chapter = {
           text: 'So light leaving the farthest galaxies today may never reach us. The space in between grows faster and faster! How amazing is that?',
         },
         {
+          id: 'ch11.beyond.2b',
+          speaker: 'tachyon',
+          text: "Wait. Then my friends are drifting farther away every day. Even I can't catch up.",
+        },
+        {
           id: 'ch11.beyond.3',
           speaker: 'narrator',
           text: 'If the push keeps going, the universe may slowly grow cold and quiet over a very, very long time.',
