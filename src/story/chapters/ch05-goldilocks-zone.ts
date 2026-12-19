@@ -5,6 +5,7 @@ export const ch05: Chapter = {
   title: 'The Goldilocks Zone',
   status: 'draft',
   era: 'Looking for planets around the younger star',
+  quote: "Not too hot, not too cold: just right.",
   scienceTopics: ['Habitable zone', 'Liquid water'],
   steps: [
     { kind: 'story', beatId: 'ch05.intro' },

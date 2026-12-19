@@ -5,6 +5,7 @@ export const ch06: Chapter = {
   title: 'The circle of life',
   status: 'draft',
   era: 'About 3 billion years in the Donum system',
+  quote: "Every ending feeds a new beginning.",
   scienceTopics: ['Photosynthesis', 'Star life cycles', 'Black holes'],
   steps: [
     { kind: 'story', beatId: 'ch06.donum' },

@@ -83,6 +83,7 @@ const opening: ChapterOpening = {
   number: 5,
   title: 'Goldilocks Zone',
   era: 'About 4.6 billion years ago',
+  quote: 'Not too hot, not too cold: just right.',
   calendar: '2 September',
 };
 
@@ -109,6 +110,17 @@ describe('ChapterOpeningCard', () => {
     expect(text).toContain('About 4.6 billion years ago');
     expect(text).toContain('On the cosmic calendar: 2 September');
     expect(OPENING_TEXT.continue).toBe('Continue');
+  });
+
+  it('shows the quote as a blockquote, none without a quote, and teardown removes it', () => {
+    const { el, parent, card } = mount();
+    const bq = el.all().filter((n) => n.tag === 'blockquote');
+    expect(bq).toHaveLength(1);
+    expect(bq[0]!.textContent).toBe('Not too hot, not too cold: just right.');
+    card.destroy();
+    expect(parent.all().some((n) => n.tag === 'blockquote')).toBe(false);
+    const bare = mount({ ...opening, quote: null });
+    expect(bare.el.all().some((n) => n.tag === 'blockquote')).toBe(false);
   });
 
   it('leaves the calendar line out when there is no date', () => {

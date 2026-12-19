@@ -14,6 +14,12 @@ describe('chapterOpening', () => {
     expect(o.calendar).toMatch(/^\d{1,2} [A-Z][a-z]+$/);
   });
 
+  it('carries the chapter quote, or null', () => {
+    expect(chapterOpening(CHAPTERS[0]!).quote).toBe('Every journey starts with one spin.');
+    const bare = { ...CHAPTERS[0]!, quote: undefined } as Chapter;
+    expect(chapterOpening(bare, [bare]).quote).toBeNull();
+  });
+
   it('uses the earliest event when several match, and null when none does', () => {
     const ch = CHAPTERS[0]!;
     const events = [

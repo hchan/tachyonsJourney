@@ -6,6 +6,7 @@ export const ch04: Chapter = {
   title: 'The Escape into the Vacuum of the Universe',
   status: 'draft',
   era: 'Light leaving a younger star, minutes from a planet',
+  quote: "Look closely: every colour tells a story.",
   scienceTopics: ['Photon energy', 'Visible spectrum'],
   steps: [
     { kind: 'story', beatId: 'ch04.escape' },

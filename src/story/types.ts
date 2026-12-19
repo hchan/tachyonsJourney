@@ -127,6 +127,8 @@ export interface Chapter {
   readonly title: string;
   readonly status: ChapterStatus;
   readonly era: string;
+  /** Optional motto shown on the opening card (not a science fact, so no tier tag). */
+  readonly quote?: string;
   readonly scienceTopics: readonly string[];
   readonly steps: readonly StepRef[];
   readonly beats: readonly StoryBeat[];

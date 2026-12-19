@@ -78,7 +78,15 @@ export class ChapterOpeningCard {
     live.setAttribute('aria-live', 'polite');
     this.liveEl = live;
 
-    el.append(heading, era, live);
+    el.append(heading, era);
+    if (opening.quote) {
+      const quote = doc.createElement('blockquote');
+      quote.className = 'chapter-opening__quote';
+      quote.textContent = opening.quote;
+      quote.style.fontSize = uiFont(1.125);
+      el.append(quote);
+    }
+    el.append(live);
     const button = doc.createElement('button');
     button.type = 'button';
     button.className = 'chapter-opening__continue';
