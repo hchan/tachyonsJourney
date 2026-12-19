@@ -3,7 +3,7 @@ id: T-1578
 title: Force intro says the field pushes a wire only when current flows
 kind: content
 chapter: 9
-status: ready
+status: done
 priority: normal
 size: XS
 model: sonnet

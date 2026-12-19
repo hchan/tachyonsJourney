@@ -18,8 +18,8 @@ describe('ch09 force text', () => {
     expect(words(force.hint)).toBeLessThanOrEqual(30);
     expect(force.hint).not.toContain('Hold up');
   });
-  it('says the magnet\'s field pushes the wire, not "its magnetic field"', () => {
-    expect(force.intro).toContain("the magnet's field");
-    expect(force.intro).not.toContain('its magnetic field');
+  it('says a field is a pull or push, and the wire is pushed only when current flows', () => {
+    expect(force.intro).toContain('a pull or push');
+    expect(force.intro).toContain('When current flows in a wire');
   });
 });
