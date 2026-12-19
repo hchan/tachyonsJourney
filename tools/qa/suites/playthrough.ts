@@ -308,6 +308,11 @@ export async function runPlaythrough(
           cdp,
           `!!document.querySelector('.chapter-opening .chapter-opening__quote')`,
         );
+        await pollTrue(
+          cdp,
+          `parseFloat(getComputedStyle(document.querySelector('.chapter-opening')).opacity) >= 1`,
+          OPENING_FADE_WAIT_MS,
+        );
         await shot(cardShot);
         if (!hasQuote) bug(`the opening card in ${ch} has no quote`);
       }
@@ -359,6 +364,9 @@ export async function runPlaythrough(
   log(`chapters seen: ${chaptersSeen.join(', ')}`);
   return problems;
 }
+
+/** Max wait for the opening card's 600 ms opacity fade-in to finish before its screenshot (T-1580). */
+export const OPENING_FADE_WAIT_MS = 1500;
 
 /**
  * The screenshot name for a chapter's opening card, once per chapter (T-1571). Records the

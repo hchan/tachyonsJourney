@@ -14,6 +14,7 @@ import {
   kitchenTileLabel,
   kitchenTilePair,
   miniGameOverCap,
+  OPENING_FADE_WAIT_MS,
   openingCardShot,
   zonePushShoot,
 } from './playthrough.ts';
@@ -209,4 +210,9 @@ test('openingCardShot names a chapter once, then null, and never for ?', () => {
   assert.equal(openingCardShot('ch03-x', seen), 'ch03-x-opening-card');
   assert.equal(openingCardShot('ch03-x', seen), null);
   assert.equal(openingCardShot('?', seen), null);
+});
+
+test('opening card fade wait covers the 600 ms fade and stays short (T-1580)', () => {
+  assert.ok(OPENING_FADE_WAIT_MS >= 600);
+  assert.ok(OPENING_FADE_WAIT_MS <= 2000);
 });
