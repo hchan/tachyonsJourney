@@ -3,7 +3,7 @@ id: T-1546
 title: ch06 howToPlay says "In this game" and one good tap per lap
 kind: content
 chapter: ch06-circle-of-life
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

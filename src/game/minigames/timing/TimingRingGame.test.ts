@@ -175,9 +175,9 @@ describe('ch06 horizon wording', () => {
     expect(WIN_LINE).toBe('Tachyon swung free, well away from the horizon! Phew ...');
     const g = ch06.miniGame;
     expect(g.howToPlay).toBe(
-      'Tachyon circles on an oval path. When he is as far out as he goes, tap or press Space three times to swing free.',
+      'In this game, Tachyon circles on an oval path. Each time he is as far out as he goes, tap or press Space; three good taps set him free!',
     );
-    expect(g.howToPlay).toContain('three times');
+    expect(g.howToPlay).toContain('three good taps');
     expect(g.hint.split(/\s+/).length).toBeLessThanOrEqual(30);
     expect(g.mission).toContain('the edge of no return');
     const fact = ch06.facts.find((f) => f.id === 'ch06.fact.black-hole');

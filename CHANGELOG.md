@@ -1238,3 +1238,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Force game legend now says "A dot ● means the field or current points out of the screen, at you. A cross ✕ means it points into the screen." so screen readers hear what each symbol means. (T-1547)
 - Chapter 1's Big Bang line now reads "And then, mid-spin ... it happened." so "it" has an anchor after the facts card. (T-1548)
 - Chapter 9's mixer mission now says "Mix pull and push to match the real universe: 2 parts dark matter for every 5 parts dark energy." and the real-mix fact is tagged best-idea. (T-1545)
+- Chapter 6's how-to-play now begins "In this game" and says each good tap at the far point counts, three good taps to break free. (T-1546)
