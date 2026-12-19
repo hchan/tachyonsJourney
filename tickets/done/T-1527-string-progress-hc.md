@@ -3,7 +3,7 @@ id: T-1527
 title: String game progress bar readable in high contrast
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: XS
 model: sonnet

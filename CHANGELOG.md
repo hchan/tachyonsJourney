@@ -1217,3 +1217,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA playthrough's Star Barcode bot now deduces the star's elements from the miss hints and wins instead of skipping. (T-1523)
 - The string and ratio mixer games now honour the high-contrast setting with a bright opaque string, ring, track and fill. (T-1525)
 - With high contrast on, the fossil rock layers and unpicked star-barcode rows get bold white outlines. (T-1526)
+- In high contrast the string game's progress bar has a black track with a white outline, so the mint fill is easy to see. (T-1527)

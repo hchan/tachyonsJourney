@@ -467,8 +467,13 @@ describe('StringGame high contrast', () => {
     const i = calls.findIndex((c) => c.m === 'fillStyle' && c.a[0] === 0x8a8aa8);
     expect(calls[i - 1]?.m).toBe('strokeCircle');
     expect(calls[i - 2]?.a).toEqual([3, 0xffffff, 1]);
-    const track = calls.find((c) => c.m === 'fillStyle' && c.a[0] === 0xffffff && c.a[1] !== undefined)?.a;
-    expect(track).toEqual([0xffffff, 1]);
+    // Track: no white opaque fill; a 2 px white alpha-1 outline is stroked instead.
+    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0xffffff && c.a[1] === 1)).toBe(false);
+    const s = calls.findIndex((c) => c.m === 'strokeRect');
+    expect(s).toBeGreaterThan(0);
+    const ls = calls[s - 1]?.a as number[];
+    expect(ls[0]).toBeGreaterThanOrEqual(2);
+    expect(ls.slice(1)).toEqual([0xffffff, 1]);
   });
 
   it('keeps today values when off', () => {
@@ -477,6 +482,7 @@ describe('StringGame high contrast', () => {
     expect(lines).toContainEqual([10, 0x88ddff, 0.25]);
     expect(lines).toContainEqual([3, 0x88ddff, 0.9]);
     expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0xffffff && c.a[1] === 0.2)).toBe(true);
+    expect(calls.some((c) => c.m === 'strokeRect')).toBe(false);
     const i = calls.findIndex((c) => c.m === 'fillStyle' && c.a[0] === 0x8a8aa8);
     expect(calls[i - 1]?.m).not.toBe('strokeCircle');
   });

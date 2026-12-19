@@ -223,8 +223,13 @@ export class StringGame extends MiniGameScene {
     });
     g.fillStyle(0x66aaff, 1);
     g.fillCircle(this.tachyonX(), this.tachyonY(), 14);
-    g.fillStyle(0xffffff, hc ? 1 : 0.2);
+    // High contrast: a black empty track with a 2 px white outline, so the mint fill stands out.
+    g.fillStyle(hc ? 0x000000 : 0xffffff, hc ? 1 : 0.2);
     g.fillRect(X0, 16, X1 - X0, 8);
+    if (hc) {
+      g.lineStyle(2, 0xffffff, 1);
+      g.strokeRect(X0, 16, X1 - X0, 8);
+    }
     g.fillStyle(0x66ffcc, 1);
     g.fillRect(X0, 16, (X1 - X0) * this.state.progress, 8);
   }
