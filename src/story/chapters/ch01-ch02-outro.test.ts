@@ -16,6 +16,11 @@ describe('ch01 and ch02 outro beats', () => {
     });
   }
 
+  it('ch01 Big Bang line anchors "it" with "mid-spin"', () => {
+    const lines = ch01.beats.find((b) => b.id === 'ch01.bang')?.lines ?? [];
+    expect(lines.some((l) => l.text.startsWith('And then, mid-spin ... it happened.'))).toBe(true);
+  });
+
   it('ch01 keeps both mini-games', () => {
     expect(ch01.steps.filter((s) => s.kind === 'minigame')).toHaveLength(2);
   });

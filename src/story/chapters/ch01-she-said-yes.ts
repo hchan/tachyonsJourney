@@ -69,7 +69,7 @@ export const ch01: Chapter = {
         {
           id: 'ch01.bang.1',
           speaker: 'narrator',
-          text: 'And then ... it happened. Space itself began to grow. We call it the Big Bang. Everything rushed apart, even the Girl Tachyon.',
+          text: 'And then, mid-spin ... it happened. Space itself began to grow. We call it the Big Bang. Everything rushed apart, even the Girl Tachyon.',
         },
       ],
     },

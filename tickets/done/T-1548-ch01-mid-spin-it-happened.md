@@ -3,7 +3,7 @@ id: T-1548
 title: ch01 Big Bang line says "And then, mid-spin ... it happened."
 kind: content
 chapter: ch01-she-said-yes
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

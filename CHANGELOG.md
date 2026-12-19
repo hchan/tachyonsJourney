@@ -1236,3 +1236,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In chapter 4's colour-pick game, keyboard players can press a particle's number key (1 to 6) instead of tabbing to it. (T-1538)
 - The chapter guide now lists the current ch09 key controls and the ch04 number-key option. (T-1544)
 - The Force game legend now says "A dot ● means the field or current points out of the screen, at you. A cross ✕ means it points into the screen." so screen readers hear what each symbol means. (T-1547)
+- Chapter 1's Big Bang line now reads "And then, mid-spin ... it happened." so "it" has an anchor after the facts card. (T-1548)
