@@ -1,8 +1,8 @@
 ---
 id: T-1618
 title: Concept intro lines for ten mini-games (draft for owner)
-kind: content
-status: draft
+kind: epic
+status: ready
 chapter: all
 parent: none
 priority: normal
@@ -14,7 +14,7 @@ files: [src/story/chapters/ch01-she-said-yes.ts, src/story/chapters/ch02-lost-an
 ## Goal
 Every mini-game scene now shows `spec.intro` as a one-line concept intro before its how-to-play text (T-1603, T-1614 to T-1617). Only ch01.spin, ch08.fossils and ch09.force have one. This ticket proposes a short intro for the games whose how-to-play text does not already explain the idea behind the game. Games skipped because the how-to-play already does this: ch02.game (fusion), ch04.barcode (elements), ch07.game (momentum), ch10.game and ch10.redshift (redshift).
 
-**All wording below is a draft for the owner.** The owner should approve or edit it, then set the ticket to `ready`, splitting it into two tickets of at most 5 chapter files each before building (size L).
+Built through child tickets T-1619 (ch01 to ch05) and T-1620 (ch06 to ch12). Under the owner rule of 2026-12-19, the reviewed text is used as the recommended choice, and the owner may veto any line.
 
 | game | draft intro | tag |
 |---|---|---|
