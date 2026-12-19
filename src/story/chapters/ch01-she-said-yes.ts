@@ -155,7 +155,7 @@ export const ch01: Chapter = {
       mission: 'Spin with the Girl Tachyon.',
       howToPlay: 'Watch her spins, then make yours with the arrow keys or buttons.',
       intro:
-        'Your spins are linked! In some rounds yours spins the same way as hers. In others, it spins the opposite way. Watch her and decide.',
+        'Your spins are linked! In some rounds, yours turns out the same as hers. In others, it turns out opposite. Watch her first.',
       hint: 'No worries, try again! Watch her spin first, then copy her or pick the opposite, as this round asks.',
       tip: {
         id: 'ch01.tip.linked-spins',

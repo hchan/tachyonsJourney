@@ -377,6 +377,10 @@ describe('SpinPairGame high contrast', () => {
     start(mk({}, { ...spec, intro: 'Data intro here' }));
     const intro = all().find((n) => n.attrs['data-spin-intro'] !== undefined);
     expect(intro?.textContent).toBe('Data intro here');
+    const order = all();
+    const how = order.find((n) => n.attrs['data-spin-how'] !== undefined);
+    expect(how).toBeDefined();
+    expect(order.indexOf(intro!)).toBeLessThan(order.indexOf(how!));
     h?.restore();
     h = undefined;
     start();

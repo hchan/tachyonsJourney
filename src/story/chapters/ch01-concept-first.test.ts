@@ -15,10 +15,10 @@ describe('ch01 linked spins come before the spin game', () => {
     const text = [...beats, spin.intro ?? ''].join(' ').toLowerCase();
     expect(text).toContain('linked');
   });
-  it('intro names both rounds (same way and opposite) in 25 words or fewer', () => {
+  it('intro names both rounds (the same and opposite) in 25 words or fewer', () => {
     expect(spin.intro).toBeDefined();
     expect(words(spin.intro!)).toBeLessThanOrEqual(25);
-    expect(spin.intro).toContain('same way');
+    expect(spin.intro).toContain('the same as hers');
     expect(spin.intro).toContain('opposite');
   });
 });
