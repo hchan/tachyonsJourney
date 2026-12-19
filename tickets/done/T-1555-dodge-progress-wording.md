@@ -3,7 +3,7 @@ id: T-1555
 title: Dodge progress line reads "N% of the way there"
 kind: code
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

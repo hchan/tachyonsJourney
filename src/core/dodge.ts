@@ -123,7 +123,7 @@ export function progressStep(fraction: number): number {
 
 /** The DOM progress line for a screen reader, in 10% steps. */
 export function progressText(fraction: number): string {
-  return `Journey: ${progressStep(fraction)}% of the way`;
+  return `${progressStep(fraction)}% of the way there`;
 }
 
 export interface Vec {
