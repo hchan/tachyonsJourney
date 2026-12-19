@@ -1218,3 +1218,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The string and ratio mixer games now honour the high-contrast setting with a bright opaque string, ring, track and fill. (T-1525)
 - With high contrast on, the fossil rock layers and unpicked star-barcode rows get bold white outlines. (T-1526)
 - In high contrast the string game's progress bar has a black track with a white outline, so the mint fill is easy to see. (T-1527)
+- Added the pure force rule (F = I x B, Fleming's left-hand rule) and seeded question rounds for the motor push game. (T-1528)

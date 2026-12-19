@@ -3,7 +3,7 @@ id: T-1528
 title: Pure rule table for the motor push game (Fleming's left-hand rule)
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
