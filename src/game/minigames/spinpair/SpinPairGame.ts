@@ -13,6 +13,7 @@ import {
   type SpinPairState,
 } from '../../../core/spinPair';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
+import { introLine } from '../introLine';
 import { MiniGameScene } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 
@@ -310,12 +311,7 @@ export class SpinPairGame extends MiniGameScene {
       return b;
     });
     pad.append(...this.buttons);
-    const introText = this.miniInit.spec.intro;
-    if (introText) {
-      const intro = para('data-spin-intro', `font-size:${uiFont(1)};`);
-      intro.textContent = introText;
-      root.append(intro);
-    }
+    introLine(this.miniInit.spec, root, 'data-spin-intro');
     root.append(how, this.ruleEl, live, pad);
     this.mountOverlay(root);
   }

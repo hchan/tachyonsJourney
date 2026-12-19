@@ -9,6 +9,7 @@ import {
 } from '../../../core/fossilLayers';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { tagLabel } from '../../ui/FactCardView';
+import { introLine } from '../introLine';
 import { MiniGameScene } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 
@@ -364,8 +365,6 @@ export class FossilLayersGame extends MiniGameScene {
       p.style.cssText = `margin:0 auto 6px;max-width:720px;${extra}`;
       return p;
     };
-    const intro = para('data-fossil-intro', `font-size:${uiFont(1)};`);
-    intro.textContent = this.miniInit.spec.intro ?? '';
     const how = para('data-fossil-howto', `font-size:${uiFont(1)};`);
     how.textContent = this.miniInit.spec.howToPlay;
     this.status = para('data-fossil-status');
@@ -380,7 +379,8 @@ export class FossilLayersGame extends MiniGameScene {
     this.deckBox.setAttribute('aria-label', 'Fossil cards');
     const note = para('data-fossil-layer-note', `font-size:${uiFont(1)};`);
     note.textContent = LAYER_NOTE;
-    root.append(intro, how, this.status, this.factEl, this.layerBox, note, this.deckBox);
+    introLine(this.miniInit.spec, root, 'data-fossil-intro');
+    root.append(how, this.status, this.factEl, this.layerBox, note, this.deckBox);
     this.root = root;
     this.fillControls();
     this.mountOverlay(root);

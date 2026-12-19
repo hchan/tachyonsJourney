@@ -1300,3 +1300,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 6 now says Garry's dream gave Tachyon an idea before he stayed in Donum's solar system, a star and its planets. (T-1609)
 - Chapter 12's first line no longer says the universe grew cold, so it fits every ending the player picked. (T-1610)
 - Docs no longer mark built chapters, the Big Rip ending, spoken text and PERFORMANCE.md as planned. (T-1611)
+- The shared mini-game intro helper now shows the trimmed intro text, and the intro contract test types its game list properly. (T-1603)

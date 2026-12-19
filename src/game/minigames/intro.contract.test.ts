@@ -1,0 +1,84 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { MiniGameInit, MiniGameSpec } from '../../story/types';
+
+vi.mock('./winSparkle', () => ({ winSparkle: vi.fn() }));
+vi.mock('phaser', async () => (await import('./testing/sceneHarness')).phaserMock());
+
+const { createSceneHarness } = await import('./testing/sceneHarness');
+const { LAZY_SCENE_LOADERS } = await import('../scenes/lazyScenes');
+const { MINIGAME_SCENES } = await import('../scenes/minigameMap');
+
+/**
+ * Intro contract (T-1603): a game on this list shows `spec.intro` as DOM text before the
+ * how-to-play line, and adds no empty intro node when the spec has none. Later tickets add games.
+ */
+type SceneClass = new () => object;
+
+interface IntroGame {
+  readonly id: string;
+  readonly family: MiniGameSpec['family'];
+  readonly chapterId: MiniGameInit['chapterId'];
+}
+
+export const INTRO_GAMES: readonly IntroGame[] = [
+  { id: 'ch09.force', family: 'force-push', chapterId: 'ch09-smartest-man' },
+  { id: 'ch08.fossils', family: 'layer-sort', chapterId: 'ch08-dinosaurs-to-mammals' },
+  { id: 'ch01.spin', family: 'spin-pair', chapterId: 'ch01-she-said-yes' },
+];
+
+const INTRO = 'Intro concept line for the contract test.';
+const HOW = 'How to play line for the contract test.';
+
+/** Snapshot lines are `tag|hidden-flag|attrs|className|text`. */
+function lines(game: IntroGame, intro: string | undefined, Scene: SceneClass): string[] {
+  const spec = {
+    id: game.id,
+    family: game.family,
+    mission: 'm',
+    howToPlay: HOW,
+    hint: 'h',
+  } as MiniGameSpec;
+  const withIntro = intro === undefined ? spec : { ...spec, intro };
+  const init = {
+    chapterId: game.chapterId,
+    spec: withIntro,
+    difficulty: 'normal',
+    reducedMotion: false,
+    seed: 1,
+  };
+  const h = createSceneHarness(Scene, { init: init as MiniGameInit });
+  try {
+    h.create();
+    const out = h.domSnapshot().split('\n');
+    h.shutdown();
+    return out;
+  } finally {
+    h.restore();
+  }
+}
+
+async function load(id: string): Promise<SceneClass> {
+  const key = MINIGAME_SCENES[id];
+  const loader = key === undefined ? undefined : LAZY_SCENE_LOADERS[key];
+  if (loader === undefined) throw new Error(`no loader for ${id}`);
+  return (await loader()) as unknown as SceneClass;
+}
+
+describe('mini-games show their intro line', () => {
+  for (const game of INTRO_GAMES) {
+    it(`${game.id} shows the intro as visible DOM text before howToPlay`, async () => {
+      const out = lines(game, INTRO, await load(game.id));
+      const at = out.findIndex((l) => l.endsWith('|' + INTRO) && l.split('|')[1] !== 'hidden');
+      const how = out.findIndex((l) => l.endsWith('|' + HOW));
+      expect(at).toBeGreaterThanOrEqual(0);
+      expect(out[at]).toContain('data-mini-intro');
+      expect(at).toBeLessThan(how);
+    });
+
+    it(`${game.id} adds no empty intro node without an intro`, async () => {
+      const out = lines(game, undefined, await load(game.id));
+      expect(out.filter((l) => l.includes('data-mini-intro'))).toEqual([]);
+      expect(out.filter((l) => /intro/.test(l.split('|')[2] ?? ''))).toEqual([]);
+    });
+  }
+});
