@@ -14,6 +14,7 @@ import {
   kitchenTileLabel,
   kitchenTilePair,
   miniGameOverCap,
+  openingCardShot,
   zonePushShoot,
 } from './playthrough.ts';
 
@@ -201,4 +202,11 @@ test('fossilMove picks the first unplaced card, then puts a picked card in its a
     '^Fossil: T\\. rex$',
   );
   assert.equal(fossilMove(['Trilobite (placed)', 'T. rex (placed)']), null);
+});
+
+test('openingCardShot names a chapter once, then null, and never for ?', () => {
+  const seen = new Set<string>();
+  assert.equal(openingCardShot('ch03-x', seen), 'ch03-x-opening-card');
+  assert.equal(openingCardShot('ch03-x', seen), null);
+  assert.equal(openingCardShot('?', seen), null);
 });

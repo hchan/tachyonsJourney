@@ -47,6 +47,10 @@ The attempt panel (Try again, Skip for now) is mounted beside the game root, not
 
 A screen is stuck when its kind, line, chapter and step have not changed for 120 s (`stuckMs`). The suite takes a `stuck-<chapter>-<kind>` screenshot, reports a bug and stops the run.
 
+## Opening card screenshot
+
+On the first `dialog` screen of each chapter, before clicking Continue, the suite takes one `<chapter>-opening-card` screenshot (`openingCardShot` in `playthrough.ts` decides once per chapter) and reports a bug if `.chapter-opening__quote` is missing.
+
 ## Tests
 
 `tools/qa/suites/playthrough.test.ts` and `tools/qa/helpers.test.ts` cover the fallback click, the redshift click and the classifier. The ch01 "stuck" in the spin game on an earlier remote run was the play bot's, not the probe's; T-0760 and T-0809 fixed it. A remote re-run of `qa play --remote` after those fixes has not been confirmed.

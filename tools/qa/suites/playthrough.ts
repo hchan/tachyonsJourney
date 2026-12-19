@@ -214,6 +214,7 @@ export async function runPlaythrough(
   let lastSig = '';
   let sigSince = Date.now();
   let mg: MgState = { key: '', clickedSkip: false, skipAt: 0, openedAt: 0 };
+  const openingShots = new Set<string>();
   let ended = false;
   // The reading must come from the chapter's own last story beat, never from the next
   // chapter's first one: by then the new stage is mounted and its backdrop is not a leak.
@@ -301,6 +302,15 @@ export async function runPlaythrough(
     }
     if (s.kind === 'dialog') {
       // The chapter opening card (T-0926) is a dialog with a Continue button: click it.
+      const cardShot = openingCardShot(ch, openingShots);
+      if (cardShot) {
+        const hasQuote = await ev(
+          cdp,
+          `!!document.querySelector('.chapter-opening .chapter-opening__quote')`,
+        );
+        await shot(cardShot);
+        if (!hasQuote) bug(`the opening card in ${ch} has no quote`);
+      }
       if (await clickEl(cdp, '^Continue$', 'section')) {
         await sleep(500);
         continue;
@@ -348,6 +358,16 @@ export async function runPlaythrough(
   if (!(chaptersSeen.length > 0)) bug('no chapter story was ever seen');
   log(`chapters seen: ${chaptersSeen.join(', ')}`);
   return problems;
+}
+
+/**
+ * The screenshot name for a chapter's opening card, once per chapter (T-1571). Records the
+ * chapter in `seen`; returns null on a repeat or an unknown chapter (`?`).
+ */
+export function openingCardShot(ch: string, seen: Set<string>): string | null {
+  if (ch === '?' || seen.has(ch)) return null;
+  seen.add(ch);
+  return `${ch}-opening-card`;
 }
 
 type MgState = { key: string; clickedSkip: boolean; skipAt: number; openedAt: number };

@@ -3,7 +3,7 @@ id: T-1571
 title: QA play suite screenshots each chapter's opening card
 kind: ci
 chapter: all
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
