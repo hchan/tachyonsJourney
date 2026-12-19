@@ -46,7 +46,8 @@ export const ch01: Chapter = {
           text: "Everything was squeezed incredibly close together. Scientists' maths stops working here, so they call it a singularity.",
         },
         { id: 'ch01.wake.3', speaker: 'tachyon', text: 'Hi, fancy meeting you here.' },
-        { id: 'ch01.wake.4', speaker: 'girl-tachyon', text: "Yeah, it's cozy in here. (blush)" },
+        { id: 'ch01.wake.4', speaker: 'girl-tachyon', text: "Yeah, it's cozy in here." },
+        { id: 'ch01.wake.4b', speaker: 'narrator', text: 'She blushes a little.' },
       ],
     },
     {
@@ -57,11 +58,13 @@ export const ch01: Chapter = {
           speaker: 'tachyon',
           text: "Hey, it's a bit less crowded over there. Want to join me for a spin?",
         },
+        { id: 'ch01.spin.2', speaker: 'girl-tachyon', text: 'Yes ...' },
         {
-          id: 'ch01.spin.2',
-          speaker: 'girl-tachyon',
-          text: 'Yes ... (a bit reluctantly) ... YES! (happily, after some thought)',
+          id: 'ch01.spin.2b',
+          speaker: 'narrator',
+          text: 'She thinks it over for a moment. Then her face lights up.',
         },
+        { id: 'ch01.spin.2c', speaker: 'girl-tachyon', text: 'YES!' },
       ],
     },
     {

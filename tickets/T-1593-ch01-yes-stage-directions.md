@@ -16,6 +16,7 @@ files: [src/story/chapters/ch01-she-said-yes.ts, src/story/lint-allow/ch01.ts, s
 - `ch01.spin.2` (girl-tachyon): "Yes ..."
 - `ch01.spin.2b` (narrator): "She thinks it over for a moment. Then her face lights up."
 - `ch01.spin.2c` (girl-tachyon): "YES!"
+- Also (main session approved): `ch01.wake.4` "Yeah, it's cozy in here. (blush)" becomes girl-tachyon "Yeah, it's cozy in here." plus `ch01.wake.4b` (narrator) "She blushes a little."
 Move the `caps:ch01.spin.2` lint-allow entry to `caps:ch01.spin.2c` (keep the comment if any). In motifs.test.ts, point the ch01 YES check at `ch01.spin.2c`, and add a check that no ch01 line text contains "(" or ")". If another test or doc depends on spin.2's text or on ch01's line count, STOP and report.
 ## Acceptance
 - Fails first: the new no-parentheses check fails on the current ch01 text.

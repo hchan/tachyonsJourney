@@ -1,5 +1,5 @@
 /** Known story-lint violations for chapter 1. Remove a key when its text is fixed. */
 export const KNOWN: readonly string[] = [
-  'caps:ch01.spin.2',
+  'caps:ch01.spin.2c',
   'cozy:ch01.wake.4',
 ];
