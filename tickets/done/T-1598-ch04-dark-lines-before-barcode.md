@@ -3,7 +3,7 @@ id: T-1598
 title: ch04 explains dark lines before the barcode game
 kind: content
 chapter: ch04
-status: ready
+status: done
 priority: normal
 size: XS
 model: sonnet

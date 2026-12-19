@@ -34,6 +34,16 @@ export const ch04: Chapter = {
           text: 'Garry was changed. On his long way out, he shared most of his energy with the star. Now he was a packet of green light.',
         },
         {
+          id: 'ch04.escape.4',
+          speaker: 'narrator',
+          text: "The star's cooler outer gas had soaked up a few colours, leaving thin dark lines in its starlight.",
+        },
+        {
+          id: 'ch04.escape.5',
+          speaker: 'narrator',
+          text: 'Each kind of atom leaves its own pattern of lines, like a barcode.',
+        },
+        {
           id: 'ch04.escape.3',
           speaker: 'narrator',
           text: 'Most important, his hope to travel and explore the universe had come true. He was a free particle, racing across space.',
