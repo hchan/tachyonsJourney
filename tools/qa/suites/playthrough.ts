@@ -19,6 +19,7 @@ import {
   clickEl,
   ev,
   flag,
+  forceAnswerButton,
   keyEvent,
   ChapterMemory,
   memoryLeak,
@@ -659,6 +660,24 @@ async function playMini(
       const t = redshiftClick(retry);
       await clickEl(cdp, t.re, t.scope);
       await sleep(700);
+      break;
+    }
+    case 'mg-force': {
+      // Skip is taken at the top when offered. A wrong pick opens the shared panel, so retry
+      // (looked up unscoped); otherwise answer from the question text, or press any direction
+      // button when it cannot be read.
+      if (retry) {
+        await clickEl(cdp, `^${retry}$`);
+        await sleep(400);
+        break;
+      }
+      const question = await ev<string>(
+        cdp,
+        `(document.querySelector('[data-force-question]') || {}).textContent || ''`,
+      );
+      const re = forceAnswerButton(question ?? '') ?? '.';
+      await clickEl(cdp, re, '[data-force-ui] [role="group"]');
+      await sleep(500);
       break;
     }
     case 'mg-kitchen': {

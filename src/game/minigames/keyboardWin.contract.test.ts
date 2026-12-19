@@ -251,6 +251,20 @@ const ROWS: Readonly<Record<string, Row>> = {
       },
     ],
   },
+  [SceneKey.Force]: {
+    load: async () => (await import('./force/ForceGame')).ForceGame,
+    cases: [
+      {
+        miniGameId: 'ch09.force',
+        script: (c) => {
+          const dirs = ['up', 'down', 'left', 'right', 'into', 'out'];
+          const s = priv<{ questions: { answer: string }[] }>(c);
+          // The right push for each question, by its number key (1 to 6).
+          for (const q of s.questions) c.press(String(dirs.indexOf(q.answer) + 1));
+        },
+      },
+    ],
+  },
   [SceneKey.Fusion]: {
     load: async () => (await import('./fusion/FusionGame')).FusionGame,
     cases: [

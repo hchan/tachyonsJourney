@@ -7,6 +7,7 @@ const BONUS = [
   { id: 'ch02.kitchen', chapter: 'ch02-lost-and-alone', family: 'merge-chain' },
   { id: 'ch04.barcode', chapter: 'ch04-escape-into-the-vacuum', family: 'line-match' },
   { id: 'ch08.fossils', chapter: 'ch08-dinosaurs-to-mammals', family: 'layer-sort' },
+  { id: 'ch09.force', chapter: 'ch09-smartest-man', family: 'force-push' },
   { id: 'ch10.redshift', chapter: 'ch10-the-runaway-galaxies', family: 'redshift-sort' },
 ] as const;
 
@@ -37,5 +38,11 @@ describe('bonus mini-game specs', () => {
       c.steps.flatMap((s) => (s.kind === 'minigame' ? [s.miniGameId] : [])),
     );
     expect(named).not.toContain('ch10.redshift');
+  });
+
+  it('ch09 plays the motor push game right after the ratio game', () => {
+    const ch09 = CHAPTERS.find((c) => c.id === 'ch09-smartest-man');
+    const ids = ch09!.steps.flatMap((s) => (s.kind === 'minigame' ? [s.miniGameId] : []));
+    expect(ids).toEqual(['ch09.game', 'ch09.force']);
   });
 });

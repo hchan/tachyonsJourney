@@ -15,6 +15,7 @@ import {
   memoryLeak,
   press,
   redshiftClick,
+  forceAnswerButton,
   titleReturnLeak,
 } from './helpers.ts';
 
@@ -447,4 +448,18 @@ test('CONTINUE_RE matches the Title Continue labels and not other text', () => {
   assert.ok(re.test('Continue: Chapter 5, The Goldilocks Zone'));
   assert.ok(!re.test('Continue reading'));
   assert.ok(!re.test('Do not Continue'));
+});
+
+test('forceAnswerButton gives the push for the current and field in the question text', () => {
+  const q = (c: string, f: string): string =>
+    `The current flows ${c}. The magnetic field points ${f}. Which way is the wire pushed?`;
+  // F = I x B with right = +x, up = +y, out of the screen = +z.
+  assert.equal(forceAnswerButton(q('right', 'up')), '^Out of the screen$');
+  assert.equal(forceAnswerButton(q('up', 'right')), '^Into the screen$');
+  assert.equal(forceAnswerButton(q('out of the screen', 'right')), '^Up$');
+  assert.equal(forceAnswerButton(q('into the screen', 'up')), '^Right$');
+  assert.equal(forceAnswerButton(q('up', 'out of the screen')), '^Right$');
+  // Parallel, opposite or unreadable: no answer, so the bot presses any button.
+  assert.equal(forceAnswerButton(q('up', 'down')), null);
+  assert.equal(forceAnswerButton('Something else'), null);
 });

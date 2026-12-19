@@ -34,6 +34,7 @@ These rows apply only while Skip is not offered.
 | `mg-platformer`    | Retry if offered, then holds ArrowLeft and presses Space for 2.5 s to walk off the ledge.                       |
 | `mg-string`        | Retry if offered, then two Space tugs, then holds ArrowDown for 1.2 s.                                          |
 | `mg-redshift`      | Retry if offered (looked up unscoped), else clicks Check inside `[data-redshift-ui]` (`redshiftClick`, T-0861). |
+| `mg-force`         | Skip if offered (in the panel), else Try again (unscoped), else the push button `forceAnswerButton` reads from the question (any if not). |
 | `mg-spin`          | No bot: Try again if shown (unscoped), else the first enabled button in `[data-spin-ui]` (`fallbackClick`).     |
 | `mg-barcode`       | No bot: as spin, with `[data-barcode-ui]`.                                                                      |
 | `mg-fossil`        | No bot: as spin, with `[data-fossil-ui]`.                                                                       |

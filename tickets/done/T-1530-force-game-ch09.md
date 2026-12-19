@@ -3,7 +3,7 @@ id: T-1530
 title: Put the motor push game in ch09 after the ratio game, with QA bot support
 kind: code
 chapter: ch09-smartest-man
-status: ready
+status: done
 priority: normal
 size: M
 model: sonnet

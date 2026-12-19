@@ -55,6 +55,10 @@ const SCENE_CASES: Readonly<Record<string, SceneCase>> = {
     miniGameId: 'ch01.game',
     load: async () => (await import('./dodge/DodgeGame')).DodgeGame,
   },
+  [SceneKey.Force]: {
+    miniGameId: 'ch09.force',
+    load: async () => (await import('./force/ForceGame')).ForceGame,
+  },
   [SceneKey.Fossils]: {
     miniGameId: 'ch08.fossils',
     load: async () => (await import('./fossils/FossilLayersGame')).FossilLayersGame,

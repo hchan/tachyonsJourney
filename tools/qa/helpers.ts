@@ -403,7 +403,7 @@ window.__qa = {
     else if (q('[data-fossil-ui]')) kind = 'mg-fossil';
     else if (q('[data-kitchen-ui]')) kind = 'mg-kitchen';
     else if (q('[data-redshift-ui]')) kind = 'mg-redshift';
-    // [data-force-ui] (ForceGame) is classified by T-1530, with its bot case.
+    else if (q('[data-force-ui]')) kind = 'mg-force';
     else if (q('[data-ratio-ui]') || this.find('^Mix it$')) kind = 'mg-ratio';
     else if (this.find('^(Toward star|Away from star)$')) kind = 'mg-zone-hold';
     else if (this.find('^Shoot$')) kind = 'mg-zone-push';
@@ -529,4 +529,38 @@ export class ChapterMemory {
 export function redshiftClick(retry: string | undefined): { re: string; scope: string | null } {
   if (retry) return { re: `^${retry}$`, scope: null };
   return { re: '^Check$', scope: '[data-redshift-ui]' };
+}
+
+const FORCE_DIRS: Record<string, readonly [number, number, number]> = {
+  right: [1, 0, 0],
+  left: [-1, 0, 0],
+  up: [0, 1, 0],
+  down: [0, -1, 0],
+  'out of the screen': [0, 0, 1],
+  'into the screen': [0, 0, -1],
+};
+const FORCE_LABEL: Record<string, string> = {
+  right: 'Right',
+  left: 'Left',
+  up: 'Up',
+  down: 'Down',
+  'out of the screen': 'Out of the screen',
+  'into the screen': 'Into the screen',
+};
+
+/**
+ * The button regex the mg-force bot clicks (T-1530): the push for the current and field named
+ * in the question text (F = I x B, as in `src/core/force.ts`), or null when it cannot read it.
+ */
+export function forceAnswerButton(question: string): string | null {
+  const m = /current flows (.+?)\. The magnetic field points (.+?)\./.exec(question);
+  const a = m?.[1] ? FORCE_DIRS[m[1]] : undefined;
+  const b = m?.[2] ? FORCE_DIRS[m[2]] : undefined;
+  if (!a || !b) return null;
+  const f = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const name = Object.keys(FORCE_DIRS).find((k) => {
+    const v = FORCE_DIRS[k];
+    return v !== undefined && v[0] === f[0] && v[1] === f[1] && v[2] === f[2];
+  });
+  return name ? `^${FORCE_LABEL[name]}$` : null;
 }
