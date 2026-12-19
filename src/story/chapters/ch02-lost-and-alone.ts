@@ -71,7 +71,7 @@ export const ch02: Chapter = {
         {
           id: 'ch02.shine.5',
           speaker: 'narrator',
-          text: 'When hydrogen centres join together, they make a new kind of atom called helium.',
+          text: 'Step by step, the centres of hydrogen atoms join together and make a brand-new kind of atom, called helium.',
         },
         { id: 'ch02.shine.3', speaker: 'harry-and-helen', text: 'We did it! Thank you, Tachyon!' },
         {

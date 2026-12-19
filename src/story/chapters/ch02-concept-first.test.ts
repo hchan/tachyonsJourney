@@ -22,7 +22,7 @@ describe('ch02 explains helium before the kitchen game', () => {
   it('names helium in plain words before ch02.kitchen', () => {
     const at = ch02.steps.findIndex((s) => s.kind === 'minigame' && s.miniGameId === 'ch02.kitchen');
     expect(at).toBeGreaterThan(0);
-    expect(textBefore(at).some((t) => /new kind of atom called helium/i.test(t))).toBe(true);
+    expect(textBefore(at).some((t) => /new kind of atom,? called helium/i.test(t))).toBe(true);
   });
 
   it('keeps every ch02 story line at 25 words or fewer', () => {
