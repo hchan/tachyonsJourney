@@ -290,8 +290,10 @@ describe('RatioMixerGame message position', () => {
     const find = (n: N): N | undefined =>
       n.attrs['aria-live'] === 'polite' ? n : n.children.map(find).find(Boolean);
     const msg = find(h.scene['root'] as unknown as N);
-    expect(msg?.style.cssText).toContain(`top:${MISSION_CLEAR}`);
-    expect(msg?.style.cssText).not.toContain('top:12px');
+    // The message sits in a block positioned at the mission clearance, not in the top 12px.
+    const block = (msg as (N & { parentElement?: N }) | undefined)?.parentElement;
+    expect(block?.style.cssText).toContain(`top:${MISSION_CLEAR}`);
+    expect(block?.style.cssText).not.toContain('top:12px');
   });
 });
 

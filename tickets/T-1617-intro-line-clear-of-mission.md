@@ -9,7 +9,7 @@ priority: normal
 size: M
 model: sonnet
 depends: [T-1616]
-files: [src/game/minigames/ratio/RatioMixerGame.ts, src/game/minigames/redshift/RedshiftGame.ts, src/game/minigames/colourpick/ColourPickGame.ts, src/game/minigames/barcode/StarBarcodeGame.ts, src/game/minigames/zone/ZoneBandGame.ts, src/game/minigames/string/StringGame.ts, src/game/minigames/intro.contract.test.ts]
+files: [src/game/minigames/ratio/RatioMixerGame.ts, src/game/minigames/redshift/RedshiftGame.ts, src/game/minigames/colourpick/ColourPickGame.ts, src/game/minigames/barcode/StarBarcodeGame.ts, src/game/minigames/zone/ZoneBandGame.ts, src/game/minigames/string/StringGame.ts, src/game/minigames/intro.contract.test.ts, src/game/minigames/ratio/RatioMixerGame.test.ts]
 ---
 ## Goal
 `introLine(spec, parent)` (`src/game/minigames/introLine.ts`) appends a static `<p data-mini-intro>` to `parent`. In six games the parent is a full-screen root anchored at the top (`top:0` or `inset:0`): RatioMixerGame (~line 305), RedshiftGame (~320), ColourPickGame (~101), StarBarcodeGame (~333), ZoneBandGame (~98, `this.dom`) and StringGame (~312, check its root style). There the intro paints from the very top and a two-line intro overlaps the scene's mission line at `MISSION_TOP` (`MiniGameScene.ts:90`). Today only ch01.spin, ch08.fossils and ch09 have intro data, so nothing overlaps yet; this fixes it before more intros arrive.
