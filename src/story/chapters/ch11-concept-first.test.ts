@@ -22,7 +22,7 @@ function textBeforeGame(): string[] {
 describe('ch11 explains asteroids before the game', () => {
   it('glosses asteroids as space rock in plain words', () => {
     const texts = [...textBeforeGame(), ch11.miniGame?.intro ?? ''];
-    expect(texts.some((t) => /asteroids?,? (?:are )?[^.]*\brock/i.test(t))).toBe(true);
+    expect(texts.some((t) => /asteroids, rocky lumps/i.test(t))).toBe(true);
   });
 
   it('keeps every line at 25 words or fewer', () => {
