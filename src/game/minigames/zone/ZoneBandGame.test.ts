@@ -160,6 +160,21 @@ describe('ZoneBandGame keyboard control', () => {
   });
 });
 
+describe('ZoneBandGame push mode focus', () => {
+  const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+  const active = (): unknown => (document as unknown as { activeElement: unknown }).activeElement;
+
+  it('focuses Shoot at start and after a retry, so Space shoots', () => {
+    h = createSceneHarness(ZoneBandGame, { init: push });
+    h.create();
+    expect(active()).toBe(h.panelButton('Shoot'));
+    h.panelButton('Weaker')?.focus();
+    (h.scene as unknown as { resetAttempt(): void }).resetAttempt();
+    expect(active()).toBe(h.panelButton('Shoot'));
+    h.shutdown();
+  });
+});
+
 describe('ZoneBandGame aria-keyshortcuts', () => {
   const keys = (label: string): string | undefined =>
     h.panelButton(label)?.attrs['aria-keyshortcuts'];
