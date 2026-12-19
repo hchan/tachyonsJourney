@@ -3,7 +3,7 @@ id: T-1570
 title: Contract test - every mini-game shows its real howToPlay
 kind: task
 chapter: all
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

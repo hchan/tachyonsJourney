@@ -1263,3 +1263,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The QA play suite now screenshots each chapter's opening card and flags a missing quote. (T-1571)
 - The fossil layers game now shows a shorter intro and its how-to-play line. (T-1568)
 - The chapter 9 force intro now says the magnet's field pushes the wire, so it is not read as the wire's own field. (T-1573)
+- A contract test now checks every mini-game shows its howToPlay line on screen. (T-1570)
