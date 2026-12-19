@@ -86,7 +86,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.beyond.2b',
           speaker: 'tachyon',
-          text: "Wait. Then my friends are drifting farther away every day. Even I can't catch up.",
+          text: "Wait ... what if Girl Tachyon is out there, farther away every day? Even I couldn't catch up.",
         },
         {
           id: 'ch11.beyond.3',
