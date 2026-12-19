@@ -1257,3 +1257,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new contract test checks that every mini-game reads the Try it easier difficulty, and the testing docs now say fourteen games. (T-1561)
 - The accessibility doc's keyboard table now lists every mini-game, and a test fails if a mini-game scene has no row. (T-1562)
 - The ch02 and ch12 chapter quotes are kinder and easier to read for ages 9 and up. (T-1566)
+- Spin pair, Star kitchen and Star barcode now show their how-to-play line on screen. (T-1569)

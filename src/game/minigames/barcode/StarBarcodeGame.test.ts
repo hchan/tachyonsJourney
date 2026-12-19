@@ -62,6 +62,11 @@ const elementButton = (e: ElementId): FakeNode | undefined =>
 const wrongElement = (): ElementId => ELEMENT_IDS.find((e) => !priv().round.elements.includes(e))!;
 
 describe('StarBarcodeGame', () => {
+  it('shows the howToPlay line as visible text', () => {
+    start();
+    expect(h!.screenText()).toContain('Pick the elements');
+  });
+
   it.each([false, true])('sparkles once on win (reduced motion %s)', (reduced) => {
     start(mk({ reducedMotion: reduced, difficulty: 'gentle' }));
     for (const e of priv().round.elements) emit(keyFor(e));

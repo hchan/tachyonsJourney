@@ -3,7 +3,7 @@ id: T-1569
 title: Spin pair, Star kitchen and Star barcode show the howToPlay line
 kind: feature
 chapter: all
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
