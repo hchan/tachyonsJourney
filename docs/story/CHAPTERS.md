@@ -81,7 +81,7 @@ The `howToPlay` string each chapter shows before its mini-game (data in `src/sto
 | ch08 (fossils) | Pick a fossil card, then pick its rock layer, with the oldest at the bottom. Tap or click, or use the arrow keys to move and Enter to pick. |
 | ch09 | Add 2 dark matter for every 5 dark energy, then tap Mix it. Keys: M adds dark matter and N takes one away, E adds dark energy and R takes one away, Enter mixes. |
 | ch09 (force) | Look at the wire and the magnet, then pick the way the wire gets pushed. Tap or click a button, or use the keys 1 to 6 and Enter. |
-| ch10 | Ingrid says: less slide towards red, or infrared, means nearer. Drag a card, or press Move left or Move right. Nearest goes left; press Check. |
+| ch10 | Ingrid says: smaller slide towards red (or infrared) usually means nearer. Drag cards, or press Move left or Move right. Nearest goes left; press Check. |
 | ch10 (bonus replay) | Ingrid says: space stretches, so far light arrives redder. Drag a card, or press Move left or Move right. Nearest goes left; press Check. |
 | ch11 | Steer past the asteroids until you reach the distant star. Use the arrow keys, or drag with your finger. |
 | ch12 | Follow the glowing string past every friend Tachyon met. Hold the up or down arrow key, or touch and drag. |

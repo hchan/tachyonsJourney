@@ -4,8 +4,8 @@ import { ch10 } from './ch10-the-runaway-galaxies';
 describe('ch10 how-to-play names the sorting clue', () => {
   const text = ch10.miniGame?.howToPlay ?? '';
 
-  it('says less slide towards red means nearer', () => {
-    expect(text).toMatch(/less slide towards red/i);
+  it('says smaller slide towards red means nearer', () => {
+    expect(text).toMatch(/smaller slide towards red \(or infrared\) usually means nearer/i);
   });
 
   it('keeps how-to-play at 25 words or fewer', () => {
