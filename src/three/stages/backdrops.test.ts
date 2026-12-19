@@ -193,6 +193,28 @@ describe('backdrops', () => {
     expect(Math.max(...freed.edges)).toBeLessThanOrEqual(MAX_BACKDROP_TEXTURE);
   });
 
+  it('wormhole: ring tunnel plus one thin string line, calm, still when reduced', () => {
+    expect(BACKDROP_IDS).toContain('wormhole');
+    const g = buildBackdrop(THREE, 'wormhole');
+    const rings = g.children.filter(
+      (c) => (c as THREE.Mesh).geometry instanceof THREE.RingGeometry,
+    );
+    expect(rings.length).toBeGreaterThanOrEqual(4);
+    const lines = g.children.filter((c) => (c as THREE.Line).isLine === true);
+    expect(lines.length).toBe(1);
+    const update = g.userData.update as (t: number, reduced?: boolean) => void;
+    update(0);
+    const z0 = rings[0]!.rotation.z;
+    update(10);
+    expect(rings[0]!.rotation.z).not.toBe(z0);
+    for (let t = 10; t < 20; t += 0.5) update(t, true);
+    const z1 = rings[0]!.rotation.z;
+    for (let t = 20; t < 30; t += 0.5) update(t, true);
+    expect(Math.abs(rings[0]!.rotation.z - z1)).toBeLessThan(1e-6);
+    const freed = freeAll(g);
+    expect(Math.max(...freed.edges)).toBeLessThanOrEqual(MAX_BACKDROP_TEXTURE);
+  });
+
   it('caps glow textures at 512 px', () => {
     expect(glowPixels(4096, [255, 255, 255]).length).toBe(512 * 512 * 4);
   });

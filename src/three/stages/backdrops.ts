@@ -71,6 +71,7 @@ export const BACKDROP_IDS = [
   'cosmic-web',
   'lensing',
   'redshift-field',
+  'wormhole',
 ] as const;
 
 /** Largest texture edge a backdrop makes, in pixels. */
@@ -444,6 +445,53 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
       );
       m.color.setRGB(look.tint[0], look.tint[1], look.tint[2]);
     }
+  } else if (id === 'wormhole') {
+    // A slow tunnel: open arcs of cool light, each ring a different radius (so a different size), turning gently
+    // (still under reduced motion), with one thin glowing string line through the middle.
+    const m = addBillboard(
+      three,
+      group,
+      dataTexture(three, glowPixels(256, [170, 190, 255]), 256, 256),
+      0,
+      0,
+      60,
+      0.7,
+    );
+    fade(m, 10);
+    const rand = rng(seed);
+    const count = 6;
+    for (let i = 0; i < count; i++) {
+      const radius = 6 + i * 3.2;
+      const mat = new three.MeshBasicMaterial({
+        color: i % 2 === 0 ? 0x9ec5ff : 0xc8b8ff,
+        transparent: true,
+        opacity: 0.5 - i * 0.04,
+        side: three.DoubleSide,
+        depthWrite: false,
+      });
+      const ring = new three.Mesh(
+        new three.RingGeometry(radius, radius + 0.4, 64, 1, rand() * Math.PI, 4.6 + rand()),
+        mat,
+      );
+      ring.position.set(0, 0, -46 + i * 0.5);
+      group.add(ring);
+      rings.push({ mesh: ring, speed: (i % 2 === 0 ? 1 : -1) * (0.03 + i * 0.006) });
+      fade(mat, 9 + i);
+    }
+    const points = Array.from({ length: 41 }, (_, k) => {
+      const x = (k / 40 - 0.5) * 70;
+      return [x, Math.sin(x * 0.12) * 1.5, -45] as const;
+    });
+    const lineGeo = new three.BufferGeometry();
+    lineGeo.setAttribute('position', new three.BufferAttribute(new Float32Array(points.flat()), 3));
+    const lineMat = new three.LineBasicMaterial({
+      color: 0xfff0c8,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+    });
+    group.add(new three.Line(lineGeo, lineMat));
+    fading.push({ material: lineMat, base: lineMat.opacity, period: 7 });
   }
 
   if (fading.length > 0 || rings.length > 0) {

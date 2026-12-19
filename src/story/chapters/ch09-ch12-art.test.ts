@@ -22,7 +22,7 @@ describe('ch09, ch11 and ch12 art and missions', () => {
 
   it('ch12 art', () => {
     expect(ch12.art).toEqual({
-      backdrop: 'bigbang-glow',
+      backdrop: 'wormhole',
       props: [{ id: 'cosmic-string', slot: 'center' }],
       cast: ['tachyon', 'tera'],
     });

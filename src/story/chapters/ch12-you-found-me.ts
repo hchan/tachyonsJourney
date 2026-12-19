@@ -227,7 +227,7 @@ export const ch12: Chapter = {
     },
   },
   art: {
-    backdrop: 'bigbang-glow',
+    backdrop: 'wormhole',
     props: [{ id: 'cosmic-string', slot: 'center' }],
     cast: ['tachyon', 'tera'],
   },
