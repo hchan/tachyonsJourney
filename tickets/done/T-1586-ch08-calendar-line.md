@@ -3,7 +3,7 @@ id: T-1586
 title: Ch08 puts dinosaurs and people on the cosmic calendar
 kind: content
 chapter: 8
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

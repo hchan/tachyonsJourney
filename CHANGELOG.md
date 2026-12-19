@@ -1276,3 +1276,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Tachyon's chapter 11 worry is now about Girl Tachyon drifting farther away, not his nearby friends. (T-1583)
 - Girl Tachyon now says the Big Bang happened everywhere when the friends reunite in chapter 12. (T-1584)
 - Chapter 6's stardust line now says people are mostly made of star stuff, since hydrogen dates from the Big Bang. (T-1585)
+- Chapter 8's calendar line now says people arrive about 10 minutes before midnight on 31 December. (T-1586)
