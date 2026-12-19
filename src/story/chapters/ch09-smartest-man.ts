@@ -104,7 +104,7 @@ export const ch09: Chapter = {
         {
           id: 'ch09.after.1',
           speaker: 'narrator',
-          text: 'Pull and push, mixed just like the real universe. Together they shape how it grows.',
+          text: 'Pull and push, mixed close to the real universe today. Together they shape how it grows.',
         },
         {
           id: 'ch09.after.2',
