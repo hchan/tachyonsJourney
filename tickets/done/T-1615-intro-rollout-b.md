@@ -3,7 +3,7 @@ id: T-1615
 title: Mini-game intro line rollout for StarBarcodeGame (ch04.barcode), ColourPickGame (ch04.game), ZoneBandGame (ch05.game, ch07.game), TimingRingGame (ch06.game)
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

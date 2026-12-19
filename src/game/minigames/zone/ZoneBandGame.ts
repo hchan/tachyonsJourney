@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { ZONE_LINES, zoneStrengthLine } from '../../../story/miniGameLines';
 import { MiniGameScene } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
+import { introLine } from '../introLine';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import {
   inBand,
@@ -94,6 +95,7 @@ export class ZoneBandGame extends MiniGameScene {
 
     this.dom = this.trackDom(document.createElement('div'));
     this.dom.style.cssText = `position:absolute;inset:0;pointer-events:none;color:#fff;font:${uiFont(1.25)} sans-serif;text-align:center;padding:16px;`;
+    introLine(this.miniInit.spec, this.dom);
     const how = document.createElement('p');
     how.textContent = this.miniInit.spec.howToPlay;
     this.msg = document.createElement('p');
