@@ -1286,3 +1286,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 1 no longer shows "(a bit reluctantly)" or "(blush)" as words Girl Tachyon says; they are now short narrator lines. (T-1593)
 - Chapter 9 now explains dark matter, lensing and the cosmic web before the ratio game, then closes with a short outro after the games. (T-1594)
 - Chapter 1's narrator line now reads "She thinks for a moment. Then her face lights up." (T-1595)
+- Chapter 2 now explains that hydrogen centres join step by step into a new kind of atom, helium, before the Star Kitchen. (T-1596)

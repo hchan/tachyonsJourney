@@ -3,7 +3,7 @@ id: T-1596
 title: ch02 names helium before the kitchen game
 kind: content
 chapter: ch02
-status: ready
+status: done
 priority: normal
 size: XS
 model: sonnet

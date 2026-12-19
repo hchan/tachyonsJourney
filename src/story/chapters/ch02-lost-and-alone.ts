@@ -68,6 +68,11 @@ export const ch02: Chapter = {
           speaker: 'narrator',
           text: 'All around them, countless other pairs did the same, and the star began to shine.',
         },
+        {
+          id: 'ch02.shine.5',
+          speaker: 'narrator',
+          text: 'Step by step, the centres of hydrogen atoms join together and make a brand-new kind of atom, called helium.',
+        },
         { id: 'ch02.shine.3', speaker: 'harry-and-helen', text: 'We did it! Thank you, Tachyon!' },
         {
           id: 'ch02.shine.4',
