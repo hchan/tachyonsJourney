@@ -3,7 +3,7 @@ id: T-1547
 title: Force legend names the dot and the cross and what they point
 kind: content
 chapter: ch09-smartest-man
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

@@ -65,7 +65,7 @@ describe('ForceGame', () => {
     start();
     const legend = nodes().find((n) => n.attrs['data-force-legend'] !== undefined);
     expect(legend?.textContent).toBe(
-      '● means coming out of the screen at you. ✕ means going into the screen.',
+      'A dot ● means the field or current points out of the screen, at you. A cross ✕ means it points into the screen.',
     );
     h!.shutdown();
     expect(nodes().some((n) => n.attrs['data-force-legend'] !== undefined)).toBe(false);
