@@ -1255,3 +1255,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Magnetic field word now says a magnet pushes as well as pulls, and the Force game hint tells kids to make a corner with three fingers of the left hand. (T-1565)
 - Chapters 7 to 12 now have a one-line quote, and a test checks every chapter has one of 15 words or fewer. (T-1560)
 - A new contract test checks that every mini-game reads the Try it easier difficulty, and the testing docs now say fourteen games. (T-1561)
+- The accessibility doc's keyboard table now lists every mini-game, and a test fails if a mini-game scene has no row. (T-1562)

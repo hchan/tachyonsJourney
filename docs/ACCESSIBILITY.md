@@ -93,6 +93,7 @@ With reduced motion a flash peaks at about a third of that alpha and rises and f
 - String (`StringGame.ts`): a reached bead gets a white ring and a bigger disc, with the bead count and bead text in the live region. Tested in `StringGame.test.ts`.
 - Platformer (`PlatformerGame.ts`): the goal ledge has a flag and a text note, and a fall is live-region text. Tested in `PlatformerGame.test.ts`.
 - Dodge (`DodgeGame.ts`): the progress bar grows and win or tired is live-region text. The range ring (ch01 variant) is thick (6 px) when in range and thin (2 px) when out, not only green or amber, and a slowed player gets a static white halo ring, not only the fade. No pulsing, so reduced motion needs no change. Tested in `DodgeGame.test.ts`.
+- Star kitchen (`StarKitchenGame.ts`): the picked tile shows a "✓ " prefix and a 4 px dashed white outline, and its `aria-label` ends with ", picked", so a pick is not shown by colour alone. Tested in `StarKitchenGame.test.ts`.
 
 ## Input
 
@@ -109,18 +110,26 @@ Every button made in `src/game` must be sized to at least 44 px: `src/game/ui/hi
 | Friends panel | `openFriendsPanel` (`src/game/ui/FriendsPanel.ts`) is an `aria-modal` dialog labelled by its heading. Focus starts on the content block (`tabindex="-1"`). Tab and Shift+Tab cycle through that block and Close, and wrap. Escape or Close closes it once, calls `onClose` and returns focus to the opener. The Close button is at least 44 px (`HIT_CSS`) |
 | Recap quiz panel | `openRecapQuizPanel` (`src/game/ui/RecapQuizPanel.ts`) is an `aria-modal` dialog labelled by its title. The question and the choice buttons sit in labelled `group`s. The explanation after an answer is in a polite `role="status"` region, so it is read without moving focus; focus goes to the first choice, then to Next (or Finish) after an answer, and to Close at the end. Tab and Shift+Tab cycle through the visible choices, Next when shown, and Close. Answered choices get `aria-disabled="true"`. Escape or Close closes it once and returns focus to the opener. No timer, so nobody can lose |
 
-Mini-game keyboard controls (audit of master, 2026-12-01). Each mini-game also has a pointer or button path.
+Mini-game keyboard controls, one row per scene class in `MINIGAME_SCENES` (copied from [KEYBOARD.md](KEYBOARD.md#mini-games), which lists the ids and the held-key behaviour). Each mini-game also has a pointer or button path.
 
 | Mini-game | Keys | Source |
 |---|---|---|
-| Timing ring | Space | `timing/TimingRingGame.ts` |
-| Fusion | H, L | `fusion/FusionGame.ts` |
-| Ratio mixer | M, N, E, R, Enter (also DOM buttons, 44 px) | `ratio/RatioMixerGame.ts` |
-| Dodge, String | Arrow keys (and others, see source) while held; pointer follows otherwise | `dodge/DodgeGame.ts`, `string/StringGame.ts` |
-| Platformer | Left, right, jump keys; on-screen buttons at least 44 px (72 px by default) | `platformer/PlatformerGame.ts` |
-| Colour pick | Tab to each particle button, Enter or Space | `colourpick/ColourPickGame.ts` |
-| Ending choice, ending screen | Focus starts on the first answer (choice) or on "Try another ending" (ending screen); Tab moves between buttons, Enter or Space presses | `EndingChoicePanel.ts`, `scenes/EndingScene.ts` |
-| Zone band | Left and right arrows steer; up and down change strength; focused buttons keep Enter and Space (T-0399) | `zone/ZoneBandGame.ts` |
+| Spin pair | ArrowUp, ArrowDown, ArrowLeft, ArrowRight (answer with that spin; once per press) | `spinpair/SpinPairGame.ts` |
+| Dodge | Arrow keys (steer; holds) | `dodge/DodgeGame.ts` |
+| Fusion | H, L (once per press) | `fusion/FusionGame.ts` |
+| Star kitchen | Arrow keys move between tiles; Enter or Space picks; Escape puts a picked tile back | `kitchen/StarKitchenGame.ts` |
+| Platformer | Left or A; Right or D; Space, Up or W (on-screen buttons at least 44 px, 72 px by default) | `platformer/PlatformerGame.ts` |
+| Colour pick | 1, 2, 3, 4, 5, 6 pick that particle (once per press); Enter or Space on a focused button | `colourpick/ColourPickGame.ts` |
+| Star barcode | 1, 2, 3, 4 toggle an element; Enter checks the answer | `barcode/StarBarcodeGame.ts` |
+| Zone band | Hold mode: Left, Right arrows. Push mode: Left or Down, Right or Up for strength, Enter or Space to fire (focused buttons keep Enter and Space, T-0399) | `zone/ZoneBandGame.ts` |
+| Timing ring | Space (once per press) | `timing/TimingRingGame.ts` |
+| Ratio mixer | M, N; E, R; Enter (also DOM buttons, 44 px) | `ratio/RatioMixerGame.ts` |
+| Force | 1, 2, 3, 4, 5, 6 pick that push; ArrowUp or ArrowLeft, ArrowDown or ArrowRight move focus | `force/ForceGame.ts` |
+| Redshift | ArrowLeft, ArrowRight move the selected card; Enter checks | `redshift/RedshiftGame.ts` |
+| Fossil layers | ArrowUp or ArrowLeft, ArrowDown or ArrowRight move focus; Enter or Space picks | `fossils/FossilLayersGame.ts` |
+| String path | ArrowUp, ArrowDown bend the string; Space or Enter tugs; S skips the opening | `string/StringGame.ts` |
+
+The other screens (ending choice, ending screen) are in [KEYBOARD.md](KEYBOARD.md): in the ending choice, focus starts on the first answer; on the ending screen it starts on "Try another ending"; Tab moves between buttons, Enter or Space presses (`EndingChoicePanel.ts`, `scenes/EndingScene.ts`).
 
 **Open X1:** should every mini-game have a one-button mode (single tap or Space only)?
 

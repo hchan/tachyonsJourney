@@ -3,7 +3,7 @@ id: T-1562
 title: ACCESSIBILITY.md keyboard table covers every mini-game
 kind: docs
 chapter: all
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

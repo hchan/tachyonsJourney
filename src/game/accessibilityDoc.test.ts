@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HIT_CSS } from '../core/uiScale';
+import { MINIGAME_SCENES } from './scenes/minigameMap';
+import { SceneKey } from './scenes/keys';
 
 const ROOT = join(__dirname, '..', '..');
 const DOC = join(ROOT, 'docs', 'ACCESSIBILITY.md');
@@ -47,11 +49,52 @@ export function missingSrcPaths(doc: string): string[] {
   });
 }
 
+/** Scene key -> source file (under minigames/) of its scene class; a table row names it in Source. */
+const SCENE_SOURCE: Readonly<Record<string, string>> = {
+  [SceneKey.Spin]: 'spinpair/SpinPairGame.ts',
+  [SceneKey.Dodge]: 'dodge/DodgeGame.ts',
+  [SceneKey.Fusion]: 'fusion/FusionGame.ts',
+  [SceneKey.Kitchen]: 'kitchen/StarKitchenGame.ts',
+  [SceneKey.Platformer]: 'platformer/PlatformerGame.ts',
+  [SceneKey.ColourPick]: 'colourpick/ColourPickGame.ts',
+  [SceneKey.Barcode]: 'barcode/StarBarcodeGame.ts',
+  [SceneKey.Zone]: 'zone/ZoneBandGame.ts',
+  [SceneKey.Timing]: 'timing/TimingRingGame.ts',
+  [SceneKey.Ratio]: 'ratio/RatioMixerGame.ts',
+  [SceneKey.Redshift]: 'redshift/RedshiftGame.ts',
+  [SceneKey.Force]: 'force/ForceGame.ts',
+  [SceneKey.Fossils]: 'fossils/FossilLayersGame.ts',
+  [SceneKey.StringPath]: 'string/StringGame.ts',
+};
+
+/** Scenes in MINIGAME_SCENES whose source file is named in no row of the audit table. */
+export function scenesWithoutRow(doc: string): string[] {
+  const rowText = auditRows(doc).join('\n');
+  const keys = [...new Set(Object.values(MINIGAME_SCENES))];
+  return keys.filter((k) => {
+    const src = SCENE_SOURCE[k];
+    return src === undefined || !rowText.includes('`' + src + '`');
+  });
+}
+
 describe('docs/ACCESSIBILITY.md', () => {
   const doc = readFileSync(DOC, 'utf8');
 
   it('the audit table Source paths exist', () => {
     expect(missingSources(doc)).toEqual([]);
+  });
+
+  it('every scene class in MINIGAME_SCENES has a keyboard table row', () => {
+    expect(scenesWithoutRow(doc)).toEqual([]);
+  });
+
+  it('the keyboard table drops the stale audit date and lists the Kitchen picked cue', () => {
+    expect(doc).not.toContain('audit of master, 2026-12-01');
+    expect(doc).toContain('aria-label` ends with ", picked"');
+  });
+
+  it('a table without the Force row is caught', () => {
+    expect(scenesWithoutRow(doc.replace('force/ForceGame.ts', 'force/Gone.ts'))).toEqual([SceneKey.Force]);
   });
 
   it('every backticked src/ path exists', () => {
