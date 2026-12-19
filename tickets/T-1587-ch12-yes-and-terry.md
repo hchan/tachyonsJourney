@@ -9,7 +9,7 @@ size: S
 model: sonnet
 parent: none
 depends: []
-files: [src/story/chapters/ch12-you-found-me.ts, src/story/motifs.test.ts]
+files: [src/story/chapters/ch12-you-found-me.ts, src/story/motifs.test.ts, src/story/lint-allow/ch11-12.ts]
 ---
 ## Goal
 ch01 says "Yes ... *YES!*" but ch12 `reunion.14` says "Yes ... oh, yes!", so the bookend is weak. Set `reunion.14` to "Yes ... *YES!*" (same markup as ch01). Tera names him Terry but he never answers: add a Tachyon line `ch12.reunion.19b` right after her Terry line and before the closing/heart line: "Terry ... I like it." Keep any existing test that Tera's last line contains "Terry" passing (if it can't, STOP and report).
