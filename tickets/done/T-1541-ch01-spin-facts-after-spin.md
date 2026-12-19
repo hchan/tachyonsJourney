@@ -3,7 +3,7 @@ id: T-1541
 title: Ch01 shows the three spin facts after the spin game, not 8 cards after the Big Bang
 kind: code
 chapter: ch01-she-said-yes
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

@@ -11,6 +11,10 @@ export const ch01: Chapter = {
     { kind: 'story', beatId: 'ch01.wake' },
     { kind: 'story', beatId: 'ch01.spin' },
     { kind: 'minigame', miniGameId: 'ch01.spin' },
+    {
+      kind: 'facts',
+      factIds: ['ch01.fact.entangled', 'ch01.fact.no-signal', 'ch01.fact.inside'],
+    },
     { kind: 'setpiece', setpieceId: 'bigbang' },
     { kind: 'story', beatId: 'ch01.bang' },
     {
@@ -21,9 +25,6 @@ export const ch01: Chapter = {
         'ch01.fact.planck',
         'ch01.fact.planck-unknown',
         'ch01.fact.tachyon',
-        'ch01.fact.entangled',
-        'ch01.fact.no-signal',
-        'ch01.fact.inside',
       ],
     },
     { kind: 'minigame', miniGameId: 'ch01.game' },
@@ -66,7 +67,7 @@ export const ch01: Chapter = {
       id: 'ch01.bang',
       lines: [
         {
-          id: 'ch01.spin.4',
+          id: 'ch01.bang.1',
           speaker: 'narrator',
           text: 'And then ... it happened. Space itself began to grow. We call it the Big Bang. Everything rushed apart, even the Girl Tachyon.',
         },

@@ -20,6 +20,25 @@ describe('ch01 and ch02 outro beats', () => {
     expect(ch01.steps.filter((s) => s.kind === 'minigame')).toHaveLength(2);
   });
 
+  it('ch01 shows the 3 spin facts right after the spin game and the other 5 after the bang', () => {
+    const spinAt = ch01.steps.findIndex((s) => s.kind === 'minigame' && s.miniGameId === 'ch01.spin');
+    expect(ch01.steps[spinAt + 1]).toEqual({
+      kind: 'facts',
+      factIds: ['ch01.fact.entangled', 'ch01.fact.no-signal', 'ch01.fact.inside'],
+    });
+    const bangAt = ch01.steps.findIndex((s) => s.kind === 'story' && s.beatId === 'ch01.bang');
+    expect(ch01.steps[bangAt + 1]).toEqual({
+      kind: 'facts',
+      factIds: [
+        'ch01.fact.big-bang',
+        'ch01.fact.singularity',
+        'ch01.fact.planck',
+        'ch01.fact.planck-unknown',
+        'ch01.fact.tachyon',
+      ],
+    });
+  });
+
   it('ch02 plays the shine beat, then Star Kitchen, then the fusion facts last', () => {
     expect(ch02.steps).toEqual([
       { kind: 'story', beatId: 'ch02.alone' },

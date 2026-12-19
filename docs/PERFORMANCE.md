@@ -29,7 +29,7 @@ For each set piece the suite works in this order: it seeds the save in `localSto
 - `SEED_SAVE_VERSION` is 2. A v1 ch12 save resets to step 0, so the seed must be v2.
 - `CHAPTER_ORDER` lists the 12 chapters in order. Every chapter before the target counts as done, so Continue lands on the seeded step.
 - `SETPIECES` has two entries:
-  - `setpiece-bigbang`: chapter `ch01-she-said-yes`, step index 3.
+  - `setpiece-bigbang`: chapter `ch01-she-said-yes`, step index 4.
   - `setpiece-wormhole`: chapter `ch12-you-found-me`, step index 5.
 - `seedHasProgress` is true only when the step index is above 0 or the chapter is not the first. A seed with no progress gives a Title with no Continue, so the suite uses New game instead.
 

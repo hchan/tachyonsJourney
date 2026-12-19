@@ -39,7 +39,7 @@ describe.each([ch01, ch02, ch03, ch04])('$id story data', (chapter) => {
 });
 
 describe('ch01 spin-pair (T-0424)', () => {
-  it('plays wake, spin, spin game, Big Bang, facts, dodge', () => {
+  it('plays wake, spin, spin game, spin facts, Big Bang, facts, dodge', () => {
     const order = ch01.steps.map((s) =>
       s.kind === 'story'
         ? s.beatId
@@ -53,6 +53,7 @@ describe('ch01 spin-pair (T-0424)', () => {
       'ch01.wake',
       'ch01.spin',
       'ch01.spin',
+      'facts',
       'bigbang',
       'ch01.bang',
       'facts',
