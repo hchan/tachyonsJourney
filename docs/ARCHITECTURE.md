@@ -51,6 +51,7 @@ Never loosen a rule to get green; move the code ([ADR 0005](adr/0005-pure-core.m
 | `StarBarcodeGame`     | `minigame-barcode`     | Bonus via `Director.playBonus` from Explore (`ch04.barcode`)                          |
 | `FossilLayersGame`    | `minigame-fossils`     | Bonus via `Director.playBonus` from Explore (`ch08.fossils`)                          |
 | `RedshiftGame`        | `minigame-redshift`    | Director (`ch10.game`); bonus via `Director.playBonus` from Explore (`ch10.redshift`) |
+| `ForceGame`           | `minigame-force`       | Not wired into a chapter yet (`force-push` family)                                    |
 | `ResultScene`         | `result`               | Director (`facts` steps)                                                              |
 | `EndingChoiceScene`   | `ending-choice`        | Director (`choice` steps: ch12 `ending-fate`; Ending's "try another")                 |
 | `EndingScene`         | `ending`               | Director (end of the registry)                                                        |

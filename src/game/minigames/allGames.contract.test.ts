@@ -277,7 +277,12 @@ class EasierResetStub extends MiniGameScene {
 }
 
 /** Built mini-games with no chapter mapping yet. `id` is the class name (the file's base name). */
-const UNMAPPED: readonly { id: string; load: () => Promise<SceneClass> }[] = [];
+const UNMAPPED: readonly { id: string; load: () => Promise<SceneClass> }[] = [
+  {
+    id: 'ForceGame',
+    load: async () => (await import('./force/ForceGame')).ForceGame as unknown as SceneClass,
+  },
+];
 
 describe('every mini-game keeps the shared contract', () => {
   it('the checker catches a broken scene', () => {

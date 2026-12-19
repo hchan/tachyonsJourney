@@ -41,6 +41,7 @@ export type MiniGameFamily =
   | 'line-match'
   | 'layer-sort'
   | 'redshift-sort'
+  | 'force-push'
   | 'placeholder';
 
 /** The five endings. `phase-transition` is the default (ch12). */

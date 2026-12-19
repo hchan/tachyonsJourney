@@ -403,6 +403,7 @@ window.__qa = {
     else if (q('[data-fossil-ui]')) kind = 'mg-fossil';
     else if (q('[data-kitchen-ui]')) kind = 'mg-kitchen';
     else if (q('[data-redshift-ui]')) kind = 'mg-redshift';
+    // [data-force-ui] (ForceGame) is classified by T-1530, with its bot case.
     else if (q('[data-ratio-ui]') || this.find('^Mix it$')) kind = 'mg-ratio';
     else if (this.find('^(Toward star|Away from star)$')) kind = 'mg-zone-hold';
     else if (this.find('^Shoot$')) kind = 'mg-zone-push';

@@ -1,0 +1,360 @@
+import Phaser from 'phaser';
+import { DIRS, makeRound, type Dir, type ForceQuestion } from '../../../core/force';
+import { HIT_CSS, uiFont } from '../../../core/uiScale';
+import { MiniGameScene } from '../MiniGameScene';
+import { winSparkle } from '../winSparkle';
+
+export const FORCE_SCENE_KEY = 'minigame-force';
+
+export const ROUND_LENGTH = 5;
+
+const CX = 640;
+const CY = 250;
+const WIRE_LEN = 150;
+const WIRE_COLOUR = 0xffcc66;
+const FIELD_COLOUR = 0x66aaff;
+const WOBBLE_PX = 14;
+const WOBBLE_MS = 220;
+
+const LABEL: Record<Dir, string> = {
+  up: 'Up',
+  down: 'Down',
+  left: 'Left',
+  right: 'Right',
+  into: 'Into the screen',
+  out: 'Out of the screen',
+};
+
+const SPOKEN: Record<Dir, string> = {
+  up: 'up',
+  down: 'down',
+  left: 'left',
+  right: 'right',
+  into: 'into the screen',
+  out: 'out of the screen',
+};
+
+/** Screen directions (y grows downwards) for the in-plane ones. */
+const SCREEN: Partial<Record<Dir, readonly [number, number]>> = {
+  up: [0, -1],
+  down: [0, 1],
+  left: [-1, 0],
+  right: [1, 0],
+};
+
+const NUMBER_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'] as const;
+const ARROW_KEYS: readonly [string, number][] = [
+  ['UP', -1],
+  ['LEFT', -1],
+  ['DOWN', 1],
+  ['RIGHT', 1],
+];
+
+export const INTRO_LINE =
+  "Use your left hand. A wire with a current in a magnetic field gets pushed. Point your first finger along the field (it points from the magnet's N pole to its S pole) and your second finger along the current: your thumb shows the push.";
+
+export const WRONG_HINT =
+  'Not quite. Try again! Use your left hand, with your thumb and first two fingers at right angles: first finger along the field (from N to S), second finger along the current, and your thumb points the way the wire is pushed.';
+
+/**
+ * Ch09 motor push: each question shows a wire with a current and a magnetic field; the child
+ * picks the push direction from six buttons (or keys 1 to 6). Five right answers win. A wrong
+ * answer shows a kind hint and keeps the question; after two misses Skip is offered.
+ */
+export class ForceGame extends MiniGameScene {
+  private questions: ForceQuestion[] = [];
+  private index = 0;
+  private gfx: Phaser.GameObjects.Graphics | null = null;
+  private highContrast = false;
+  private wobble = { k: 0 };
+  private root: HTMLElement | null = null;
+  private status: HTMLElement | null = null;
+  private questionEl: HTMLElement | null = null;
+  private progressEl: HTMLElement | null = null;
+  private hintEl: HTMLElement | null = null;
+  private skipBtn: HTMLButtonElement | null = null;
+  private dirBtns: HTMLButtonElement[] = [];
+
+  constructor() {
+    super(FORCE_SCENE_KEY);
+  }
+
+  protected build(): void {
+    this.questions = makeRound(this.miniInit.seed, ROUND_LENGTH);
+    this.index = 0;
+    this.wobble = { k: 0 };
+    this.highContrast =
+      typeof document !== 'undefined' &&
+      document.documentElement?.getAttribute('data-high-contrast') === 'true';
+    this.gfx = this.add.graphics();
+    this.buildDom();
+    this.bindInput();
+    this.onTeardown(() => {
+      this.tweens.killTweensOf(this.wobble);
+      if (this.gfx?.scene) this.gfx.destroy();
+      this.gfx = null;
+      this.root = this.status = this.questionEl = this.progressEl = this.hintEl = null;
+      this.skipBtn = null;
+      this.dirBtns = [];
+    });
+    this.showQuestion('');
+    this.dirBtns[0]?.focus();
+  }
+
+  protected resetAttempt(): void {
+    this.tweens.killTweensOf(this.wobble);
+    this.wobble.k = 0;
+    this.index = 0;
+    if (this.hintEl) this.hintEl.hidden = true;
+    this.showQuestion('Fresh start. ');
+    this.dirBtns[0]?.focus();
+  }
+
+  protected override onReducedMotionChange(on: boolean): void {
+    if (on) {
+      this.tweens.killTweensOf(this.wobble);
+      this.wobble.k = 0;
+    }
+    this.draw();
+  }
+
+  // --- play ---------------------------------------------------------------------------------
+
+  private get question(): ForceQuestion {
+    return this.questions[Math.min(this.index, this.questions.length - 1)]!;
+  }
+
+  private choose(dir: Dir): void {
+    if (this.isFinished) return;
+    const q = this.question;
+    if (dir !== q.answer) {
+      this.fail();
+      if (this.hintEl) {
+        this.hintEl.textContent = WRONG_HINT;
+        this.hintEl.hidden = false;
+      }
+      this.syncSkip();
+      this.say(`${WRONG_HINT} ${this.describe(q)}`);
+      return;
+    }
+    this.index += 1;
+    this.pushWire();
+    if (this.index >= this.questions.length) {
+      this.syncProgress();
+      this.draw();
+      this.say(`Right, the push is ${SPOKEN[q.answer]}. You found every push!`);
+      winSparkle(this, CX, CY, !!this.miniInit.reducedMotion);
+      this.win();
+      return;
+    }
+    if (this.hintEl) this.hintEl.hidden = true;
+    this.showQuestion(`Right, the push is ${SPOKEN[q.answer]}. `);
+  }
+
+  /** A small wobble of the wire in its push direction; reduced motion changes state instantly. */
+  private pushWire(): void {
+    if (this.miniInit.reducedMotion) return;
+    this.tweens.killTweensOf(this.wobble);
+    this.wobble.k = 0;
+    this.tweens.add({
+      targets: this.wobble,
+      k: 1,
+      duration: WOBBLE_MS,
+      yoyo: true,
+      onUpdate: () => this.draw(),
+      onComplete: () => {
+        this.wobble.k = 0;
+        this.draw();
+      },
+    });
+  }
+
+  private describe(q: ForceQuestion): string {
+    return `The current flows ${SPOKEN[q.current]}. The magnetic field points ${SPOKEN[q.field]}. Which way is the wire pushed?`;
+  }
+
+  private showQuestion(lead: string): void {
+    const q = this.question;
+    if (this.questionEl) this.questionEl.textContent = this.describe(q);
+    this.syncProgress();
+    this.syncSkip();
+    this.say(`${lead}Question ${this.index + 1} of ${this.questions.length}. ${this.describe(q)}`);
+    this.draw();
+  }
+
+  private syncProgress(): void {
+    if (this.progressEl)
+      this.progressEl.textContent = `Right answers: ${this.index} of ${this.questions.length}`;
+  }
+
+  private syncSkip(): void {
+    if (this.skipBtn) this.skipBtn.hidden = !this.skipAvailable;
+  }
+
+  private say(text: string): void {
+    if (this.status) this.status.textContent = text;
+  }
+
+  // --- drawing ------------------------------------------------------------------------------
+
+  private strokeStyle(colour: number): void {
+    if (this.highContrast) this.gfx?.lineStyle(3, 0xffffff, 1);
+    else this.gfx?.lineStyle(2, colour, 1);
+  }
+
+  private arrow(x: number, y: number, dir: Dir, len: number): void {
+    const g = this.gfx;
+    const v = SCREEN[dir];
+    if (!g || !v) return;
+    const [dx, dy] = v;
+    const x1 = x - (dx * len) / 2;
+    const y1 = y - (dy * len) / 2;
+    const x2 = x + (dx * len) / 2;
+    const y2 = y + (dy * len) / 2;
+    const head = Math.max(6, len / 4);
+    g.lineBetween(x1, y1, x2, y2);
+    g.lineBetween(x2, y2, x2 - dx * head - dy * head, y2 - dy * head + dx * head);
+    g.lineBetween(x2, y2, x2 - dx * head + dy * head, y2 - dy * head - dx * head);
+  }
+
+  /** A mark for any direction: an arrow, a dot (out of the screen) or a cross (into it). */
+  private mark(x: number, y: number, dir: Dir, size: number): void {
+    const g = this.gfx;
+    if (!g) return;
+    if (dir === 'out') {
+      g.strokeCircle(x, y, size / 2);
+      g.fillStyle(this.highContrast ? 0xffffff : FIELD_COLOUR, 1);
+      g.fillCircle(x, y, size / 6);
+    } else if (dir === 'into') {
+      const r = size / 2;
+      g.strokeCircle(x, y, r);
+      g.lineBetween(x - r * 0.6, y - r * 0.6, x + r * 0.6, y + r * 0.6);
+      g.lineBetween(x - r * 0.6, y + r * 0.6, x + r * 0.6, y - r * 0.6);
+    } else this.arrow(x, y, dir, size);
+  }
+
+  private draw(): void {
+    const g = this.gfx;
+    if (!g) return;
+    g.clear();
+    const q = this.question;
+    // The field: a grid of marks.
+    this.strokeStyle(FIELD_COLOUR);
+    for (let row = -1; row <= 1; row++)
+      for (let col = -3; col <= 3; col++) this.mark(CX + col * 90, CY + row * 90, q.field, 30);
+    // The wire, nudged along the push while it wobbles (in-plane pushes only).
+    const push = SCREEN[q.answer];
+    const off = this.miniInit.reducedMotion ? 0 : this.wobble.k * WOBBLE_PX;
+    const wx = CX + (push ? push[0] * off : 0);
+    const wy = CY + (push ? push[1] * off : 0);
+    this.strokeStyle(WIRE_COLOUR);
+    if (this.highContrast) g.fillStyle(0x000000, 1);
+    else g.fillStyle(WIRE_COLOUR, 1);
+    if (q.current === 'into' || q.current === 'out') {
+      // A wire seen end on.
+      g.strokeCircle(wx, wy, 22);
+      this.mark(wx, wy, q.current, 30);
+    } else {
+      const v = SCREEN[q.current]!;
+      g.lineBetween(
+        wx - v[0] * WIRE_LEN,
+        wy - v[1] * WIRE_LEN,
+        wx + v[0] * WIRE_LEN,
+        wy + v[1] * WIRE_LEN,
+      );
+      this.arrow(wx, wy, q.current, 60);
+    }
+  }
+
+  // --- DOM and input ------------------------------------------------------------------------
+
+  private makeButton(label: string): HTMLButtonElement {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    // A held Enter or Space must choose once: swallow the auto-repeats so no extra click follows.
+    b.addEventListener('keydown', (e) => {
+      if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+    });
+    b.style.cssText = `font:inherit;margin:4px;padding:10px 16px;min-width:${HIT_CSS};min-height:${HIT_CSS};color:#fff;background:#1b1b3a;border:2px solid #fff;pointer-events:auto;`;
+    return b;
+  }
+
+  private buildDom(): void {
+    const root = document.createElement('div');
+    root.setAttribute('data-force-ui', '');
+    root.style.cssText = `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    const para = (attr: string, extra = ''): HTMLElement => {
+      const p = document.createElement('p');
+      p.setAttribute(attr, '');
+      p.style.cssText = `margin:0 auto 6px;max-width:720px;${extra}`;
+      return p;
+    };
+    const intro = para('data-force-intro', `font-size:${uiFont(1)};`);
+    intro.textContent = INTRO_LINE;
+    this.questionEl = para('data-force-question');
+    this.progressEl = para('data-force-progress', `font-size:${uiFont(1)};`);
+    this.status = para('data-force-status', 'position:absolute;left:-9999px;');
+    this.status.setAttribute('aria-live', 'polite');
+    this.hintEl = para('data-force-hint', `font-size:${uiFont(1)};`);
+    this.hintEl.hidden = true;
+    const box = document.createElement('div');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', 'Push direction');
+    this.dirBtns = DIRS.map((dir) => {
+      const b = this.makeButton(LABEL[dir]);
+      b.setAttribute('data-force-dir', dir);
+      b.addEventListener('click', () => this.choose(dir));
+      box.append(b);
+      return b;
+    });
+    this.skipBtn = this.makeButton('Skip');
+    this.skipBtn.setAttribute('data-force-skip', '');
+    this.skipBtn.hidden = true;
+    this.skipBtn.addEventListener('click', () => this.skip());
+    root.append(
+      intro,
+      this.questionEl,
+      this.progressEl,
+      this.status,
+      this.hintEl,
+      box,
+      this.skipBtn,
+    );
+    this.root = root;
+    this.mountOverlay(root);
+  }
+
+  private bindInput(): void {
+    const kb = this.input.keyboard;
+    const handlers: [string, (e?: KeyboardEvent) => void][] = [
+      ...NUMBER_KEYS.map((name, i): [string, (e?: KeyboardEvent) => void] => [
+        `keydown-${name}`,
+        () => {
+          const dir = DIRS[i];
+          if (dir) this.choose(dir);
+        },
+      ]),
+      ...ARROW_KEYS.map(([name, step]): [string, (e?: KeyboardEvent) => void] => [
+        `keydown-${name}`,
+        (e) => {
+          // Arrows move focus here, so the page must not scroll.
+          e?.preventDefault?.();
+          this.moveFocus(step);
+        },
+      ]),
+    ];
+    for (const [ev, fn] of handlers) kb?.on(ev, fn);
+    this.onTeardown(() => {
+      for (const [ev, fn] of handlers) kb?.off(ev, fn);
+    });
+  }
+
+  private moveFocus(step: number): void {
+    if (this.isFinished || this.dirBtns.length === 0) return;
+    const cur = this.dirBtns.indexOf(document.activeElement as HTMLButtonElement);
+    const n = this.dirBtns.length;
+    const next = cur < 0 ? (step > 0 ? 0 : n - 1) : (cur + step + n) % n;
+    this.dirBtns[next]?.focus();
+  }
+}

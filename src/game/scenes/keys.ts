@@ -20,6 +20,7 @@ export const SceneKey = {
   Barcode: 'minigame-barcode',
   Fossils: 'minigame-fossils',
   Redshift: 'minigame-redshift',
+  Force: 'minigame-force',
   Result: 'result',
   EndingChoice: 'ending-choice',
   Ending: 'ending',
