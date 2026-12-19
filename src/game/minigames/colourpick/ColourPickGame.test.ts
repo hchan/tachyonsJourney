@@ -140,6 +140,37 @@ describe('ColourPickGame', () => {
     expect(h.results).toHaveLength(1);
   });
 
+  it('number keys pick the particle in that position: the right key wins, repeats and the panel are ignored', () => {
+    h = createSceneHarness(ColourPickGame, { init });
+    h.create();
+    const round = (): { candidates: { shape: string }[] } =>
+      (h.scene as unknown as { round: { candidates: { shape: string }[] } }).round;
+    particles().forEach((b, i) => {
+      expect(b.attrs['aria-keyshortcuts']).toBe(String(i + 1));
+      expect(b.attrs['aria-label']).toMatch(/^Particle \d, \w+ shape$/);
+      const num = b.children.find((c) => c.attrs['aria-hidden'] === 'true' && c.tag === 'span');
+      expect(num?.textContent).toBe(String(i + 1));
+    });
+    for (let r = 0; r < 3; r++) {
+      const idx = round().candidates.findIndex((c) => c.shape === 'star');
+      h.press(String(idx + 1));
+    }
+    expect(h.results.filter((x) => x.outcome === 'won')).toHaveLength(1);
+    h.shutdown();
+    expect(h.listenedKeys()).toEqual([]);
+    h.create();
+    // Open the panel with three wrong keys; a right key (and a repeat) then does nothing.
+    const wrongKey = (): string =>
+      String(round().candidates.findIndex((c) => c.shape !== 'star') + 1);
+    h.press(wrongKey());
+    h.press(wrongKey(), 2);
+    expect((h.scene as unknown as { wrongInRound: number }).wrongInRound).toBe(2);
+    h.press(wrongKey());
+    expect(h.panelButton('Try again')?.hidden).toBe(false);
+    h.press(String(round().candidates.findIndex((c) => c.shape === 'star') + 1));
+    expect((h.scene as unknown as { roundIndex: number }).roundIndex).toBe(0);
+  });
+
   it('a scene restart starts again at round 1', () => {
     h = createSceneHarness(ColourPickGame, { init });
     h.create();

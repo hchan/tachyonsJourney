@@ -153,4 +153,8 @@ describe('story-lint fixes (T-0436)', () => {
     expect(lineWords(ch04, 'ch04.escape.1')).toBeLessThanOrEqual(25);
     expect(lineWords(ch04, 'ch04.escape.2')).toBeLessThanOrEqual(25);
   });
+
+  it('ch04 howToPlay tells a keyboard player about the number keys', () => {
+    expect(ch04.miniGame?.howToPlay).toContain('Click or tap him, or press his number key.');
+  });
 });

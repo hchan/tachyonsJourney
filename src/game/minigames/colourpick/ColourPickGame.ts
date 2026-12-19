@@ -25,6 +25,8 @@ const SHAPE_PATHS: Record<ParticleShape, string> = {
 /** Wrong picks in one round before the shared Retry/Skip panel appears. */
 const WRONG_PICKS_BEFORE_PANEL = 3;
 
+const NUMBER_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'] as const;
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function hexCss(hex: number): string {
@@ -38,6 +40,7 @@ export function buildParticleButton(
   wavelengthNm: number,
   label: string,
   onPick: () => void,
+  key?: number,
 ): HTMLButtonElement {
   const btn = doc.createElement('button');
   btn.type = 'button';
@@ -54,6 +57,15 @@ export function buildParticleButton(
   path.setAttribute('stroke', '#fff');
   path.setAttribute('stroke-width', '2');
   svg.appendChild(path);
+  if (key !== undefined) {
+    // aria-label keeps the accessible name; the visible number is aria-hidden.
+    btn.setAttribute('aria-keyshortcuts', String(key));
+    const num = doc.createElement('span');
+    num.setAttribute('aria-hidden', 'true');
+    num.style.cssText = 'display:block;font-weight:bold;';
+    num.textContent = String(key);
+    btn.append(num);
+  }
   btn.appendChild(svg);
   // A held Enter or Space repeats the click on a focused button; swallow the repeats.
   // Registered before click: some test fakes keep only the last listener.
@@ -107,7 +119,25 @@ export class ColourPickGame extends MiniGameScene {
     this.msg = msg;
     this.roundIndex = 0;
     this.awaitingRetry = false;
+    this.bindKeys();
     this.resetAttempt();
+  }
+
+  /** Number keys 1..N pick the particle in that on-screen position. Removed on shutdown. */
+  private bindKeys(): void {
+    const kb = this.input.keyboard;
+    const handlers: [string, (e?: KeyboardEvent) => void][] = NUMBER_KEYS.map((name, i) => [
+      `keydown-${name}`,
+      (e) => {
+        if (e?.repeat) return;
+        const c = this.round?.candidates[i];
+        if (c) this.pick(c.id);
+      },
+    ]);
+    for (const [ev, fn] of handlers) kb?.on(ev, fn);
+    this.onTeardown(() => {
+      for (const [ev, fn] of handlers) kb?.off(ev, fn);
+    });
   }
 
   /** Retry keeps the current round (a fresh deal of it); build() starts at round 1. */
@@ -136,6 +166,7 @@ export class ColourPickGame extends MiniGameScene {
           c.wavelengthNm,
           `Particle ${i + 1}, ${c.shape} shape`,
           () => this.pick(c.id),
+          i + 1,
         ),
       );
     });

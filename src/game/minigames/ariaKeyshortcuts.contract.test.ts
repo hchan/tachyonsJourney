@@ -20,7 +20,7 @@ const { LAZY_SCENE_LOADERS } = await import('../scenes/lazyScenes');
 
 type SceneClass = new () => object;
 
-/** Button text or aria-label -> the exact aria-keyshortcuts value. */
+/** Button text or aria-label (a trailing * makes it a prefix) -> the exact aria-keyshortcuts value. */
 const CHECKED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'ch02.game': { 'Launch Harry': 'H', 'Launch Helen': 'L' },
   'ch03.game': {
@@ -67,6 +67,12 @@ const CHECKED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'Into the screen': '5',
     'Out of the screen': '6',
   },
+  'ch04.game': {
+    'Particle 1,*': '1',
+    'Particle 2,*': '2',
+    'Particle 3,*': '3',
+    'Particle 4,*': '4',
+  },
   'ch04.barcode': {
     '1 Hydrogen': '1',
     '2 Helium': '2',
@@ -82,7 +88,6 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'ch11.game': 'arrow steering only; the scene has no on-screen button',
   'ch02.kitchen': 'arrow keys move focus within the ingredient grid; buttons are cells, not keys',
   'ch08.fossils': 'arrow keys move focus within the layer list; buttons are cells, not keys',
-  'ch04.game': 'colour choice buttons handle their own focus keys; no separate key binding',
   'ch06.game': 'Space taps the ring; the scene has no on-screen tap button',
 };
 
@@ -132,8 +137,14 @@ describe('buttons that bind a key name it in aria-keyshortcuts', () => {
         for (let round = 0; round < 3; round++) {
           const all = (document.body as unknown as { all(): Node[] }).all();
           for (const [label, keys] of Object.entries(want)) {
+            // The visible number span is aria-hidden; the button is what names the key.
             const hits = all.filter(
-              (n) => n.textContent === label || n.attrs['aria-label'] === label,
+              (n) =>
+                n.attrs['aria-hidden'] !== 'true' &&
+                (n.textContent === label ||
+                  n.attrs['aria-label'] === label ||
+                  // A trailing * is a prefix: the label ends with a shape that varies by seed.
+                  (label.endsWith('*') && n.attrs['aria-label']?.startsWith(label.slice(0, -1)))),
             );
             expect(hits.length, `${id}: button "${label}" (round ${round})`).toBeGreaterThan(0);
             for (const b of hits)

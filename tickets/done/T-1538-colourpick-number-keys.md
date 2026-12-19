@@ -3,7 +3,7 @@ id: T-1538
 title: Ch04 colour-pick game gets number keys like the barcode game
 kind: code
 chapter: ch04-escape-into-the-vacuum
-status: ready
+status: done
 priority: normal
 size: M
 model: sonnet
