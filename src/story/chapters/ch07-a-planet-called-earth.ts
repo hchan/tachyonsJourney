@@ -5,6 +5,7 @@ export const ch07: Chapter = {
   title: 'A planet called Earth',
   status: 'draft',
   era: 'Early Solar System',
+  quote: "A small push can change a whole world.",
   scienceTopics: ['Momentum', 'Habitable zone', 'Age of the Solar System'],
   steps: [
     { kind: 'story', beatId: 'ch07.intro' },

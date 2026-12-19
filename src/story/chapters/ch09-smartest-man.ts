@@ -5,6 +5,7 @@ export const ch09: Chapter = {
   title: "One of Earth's greatest scientists",
   status: 'draft',
   era: 'Late 1800s to 1930s, Earth',
+  quote: "Even a great mind can change its mind.",
   scienceTopics: [
     'Special relativity',
     'General relativity',

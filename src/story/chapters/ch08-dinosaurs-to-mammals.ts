@@ -5,6 +5,7 @@ export const ch08: Chapter = {
   title: 'From dinosaurs to mammals',
   status: 'draft',
   era: 'Earth, dinosaurs to early mammals',
+  quote: "Small and furry can still go far.",
   scienceTopics: ['Mass extinctions', 'Evolution', 'Mammals'],
   steps: [
     { kind: 'story', beatId: 'ch08.intro' },

@@ -6,6 +6,7 @@ export const ch10: Chapter = {
   title: 'The Runaway Galaxies',
   status: 'approved',
   era: '1920s on Earth, and light from far galaxies',
+  quote: "The further the light, the older the story.",
   scienceTopics: [
     'Redshift',
     'Expanding universe',
