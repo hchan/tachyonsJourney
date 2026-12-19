@@ -15,4 +15,12 @@ describe('ch12 intro.2 fits every ending', () => {
     expect(line.text).toMatch(/whichever way the universe went/i);
     expect(line.text.split(/\s+/).length).toBeLessThanOrEqual(25);
   });
+
+  it('intro.1 fits every ending and does not say cold', () => {
+    const first = ch12.beats
+      .find((b) => b.id === 'ch12.intro')!
+      .lines.find((l) => l.id === 'ch12.intro.1')!;
+    expect(first.text).toMatch(/everything had changed/i);
+    expect(first.text).not.toContain('cold');
+  });
 });

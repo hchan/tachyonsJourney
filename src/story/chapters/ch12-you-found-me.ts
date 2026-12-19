@@ -25,7 +25,7 @@ export const ch12: Chapter = {
         {
           id: 'ch12.intro.1',
           speaker: 'narrator',
-          text: 'A very, very long time passed. Stars faded, one by one, and the universe grew cold and dim.',
+          text: 'A very, very long time passed. The stars Tachyon knew were long gone, and everything had changed.',
         },
         {
           id: 'ch12.intro.2',
