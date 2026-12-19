@@ -50,7 +50,7 @@ The `howToPlay` string each chapter shows before its mini-game (data in `src/sto
 | ch03 | Help Garry jump up through the window in each moving platform. Move with the arrow keys and jump with Space, or use the on-screen buttons. |
 | ch04 | Pick Garry out by his colour: green. Click or tap him, or press his number key. Garry is also the only star-shaped particle. |
 | ch05 | Move left and right to stay in the just-right zone, not too hot and not too cold. Hold the left or right arrow key, or press the on-screen buttons. |
-| ch06 | Tachyon circles on an oval path. When he is as far out as he goes, tap or press Space to swing free. |
+| ch06 | In this game, Tachyon circles on an oval path. Each time he is as far out as he goes, tap or press Space; three good taps set him free! |
 | ch07 | Heavy, fast things push hard. Scientists call this momentum, the oomph of something moving. Drag back and let go to nudge Earth. Or pick a strength with the arrow keys, then press Space or Shoot. |
 | ch08 | Carry the acorn home. Arrow keys move, Space jumps. On a touch screen, tap the buttons. |
 | ch09 | Add 2 dark matter for every 5 dark energy, then tap Mix it. Keys: M adds dark matter and N takes one away, E adds dark energy and R takes one away, Enter mixes. |
