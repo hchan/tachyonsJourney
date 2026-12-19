@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DIRS, makeRound, type Dir, type ForceQuestion } from '../../../core/force';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
+import { introLine } from '../introLine';
 import { MiniGameScene } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 
@@ -310,8 +311,6 @@ export class ForceGame extends MiniGameScene {
       p.style.cssText = `margin:0 auto 6px;max-width:720px;${extra}`;
       return p;
     };
-    const intro = para('data-force-intro', `font-size:${uiFont(1)};`);
-    intro.textContent = this.miniInit.spec.intro ?? '';
     const how = para('data-force-howto', `font-size:${uiFont(1)};`);
     how.textContent = this.miniInit.spec.howToPlay;
     const legend = para('data-force-legend', `font-size:${uiFont(1)};`);
@@ -330,7 +329,8 @@ export class ForceGame extends MiniGameScene {
       box.append(b);
       return b;
     });
-    root.append(intro, how, legend, this.questionEl, this.progressEl, this.status, box);
+    introLine(this.miniInit.spec, root, 'data-force-intro');
+    root.append(how, legend, this.questionEl, this.progressEl, this.status, box);
     this.root = root;
     this.mountOverlay(root);
   }
