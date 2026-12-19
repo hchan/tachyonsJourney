@@ -49,7 +49,7 @@ The one-line `quote` each chapter carries in data (T-1559, T-1560).
 | Chapter | Quote |
 |---|---|
 | ch01 | Every journey starts with one spin. |
-| ch02 | Failure is forgivable, but a lack of heart is a loss of hope. |
+| ch02 | Mistakes can be forgiven. Keep your heart, and you keep hope. |
 | ch03 | Even light has to find its way out. |
 | ch04 | Look closely: every colour tells a story. |
 | ch05 | Not too hot, not too cold: just right. |
@@ -59,7 +59,7 @@ The one-line `quote` each chapter carries in data (T-1559, T-1560).
 | ch09 | Even a great mind can change its mind. |
 | ch10 | The further the light, the older the story. |
 | ch11 | Not knowing is where discovery begins. |
-| ch12 | Whoever you are, someone is looking for you. |
+| ch12 | No one stays lost for good. Someone is always searching. |
 
 ## How-to-play text
 

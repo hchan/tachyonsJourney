@@ -3,7 +3,7 @@ id: T-1566
 title: Kinder chapter quotes for ch02 and ch12
 kind: content
 chapter: all
-status: ready
+status: done
 priority: normal
 size: XS
 model: sonnet

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from './index';
 
-const MAX_QUOTE_WORDS = 15;
+const MAX_QUOTE_WORDS = 12;
 
 describe('chapter quotes', () => {
   it(`gives every chapter a non-empty quote of ${MAX_QUOTE_WORDS} words or fewer`, () => {
