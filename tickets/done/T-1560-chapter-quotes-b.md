@@ -3,7 +3,7 @@ id: T-1560
 title: Chapter quotes part 2 - ch07-ch12 and a quote for every chapter
 kind: content
 chapter: all
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

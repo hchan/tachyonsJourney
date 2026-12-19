@@ -6,6 +6,7 @@ export const ch11: Chapter = {
   title: 'The War Within The Universe',
   status: 'draft',
   era: 'Earth year 1998 onward',
+  quote: "Not knowing is where discovery begins.",
   scienceTopics: ['Dark matter', 'Dark energy', 'Expanding universe', 'Fate of the universe'],
   steps: [
     { kind: 'story', beatId: 'ch11.intro' },

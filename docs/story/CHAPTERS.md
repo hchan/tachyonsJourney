@@ -42,6 +42,25 @@ Mini-game families: dodge, tap-sync, platformer, zone-hold, colour-pick, timing-
 
 Each family is one shared `MiniGameScene` implementation in `src/game/minigames`, configured per chapter in data.
 
+## Chapter quotes
+
+The one-line `quote` each chapter carries in data (T-1559, T-1560).
+
+| Chapter | Quote |
+|---|---|
+| ch01 | Every journey starts with one spin. |
+| ch02 | Failure is forgivable, but a lack of heart is a loss of hope. |
+| ch03 | Even light has to find its way out. |
+| ch04 | Look closely: every colour tells a story. |
+| ch05 | Not too hot, not too cold: just right. |
+| ch06 | Every ending feeds a new beginning. |
+| ch07 | A small push can change a whole world. |
+| ch08 | Small and furry can still go far. |
+| ch09 | Even a great mind can change its mind. |
+| ch10 | The further the light, the older the story. |
+| ch11 | Not knowing is where discovery begins. |
+| ch12 | Whoever you are, someone is looking for you. |
+
 ## How-to-play text
 
 The `howToPlay` string each chapter shows before its mini-game (data in `src/story/chapters/`). Ch03, ch05 and ch12 quote the text from T-0578.
