@@ -51,6 +51,11 @@ export const ch08: Chapter = {
           speaker: 'tachyon',
           text: 'I had so much fun watching this! Maybe I can give a small mammal a helping hand. Paw? Whatever it has!',
         },
+        {
+          id: 'ch08.intro.6',
+          speaker: 'molly',
+          text: 'Hello, Tachyon! Please help me carry this acorn home.',
+        },
       ],
     },
     {
@@ -60,6 +65,11 @@ export const ch08: Chapter = {
           id: 'ch08.home.1',
           speaker: 'narrator',
           text: 'Molly hurried through her door with the acorn. She was home, safe and snug.',
+        },
+        {
+          id: 'ch08.home.3',
+          speaker: 'molly',
+          text: "Thank you, Tachyon! You're one tough nut.",
         },
         {
           id: 'ch08.home.2',

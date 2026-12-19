@@ -7,6 +7,7 @@ describe('speakerName', () => {
     expect(speakerName('harry-and-helen')).toBe('Harry and Helen');
     expect(speakerName('tera')).toBe('Tera');
     expect(speakerName('ingrid')).toBe('Ingrid');
+    expect(speakerName('molly')).toBe('Molly');
   });
   it('returns null for the narrator', () => {
     expect(speakerName('narrator')).toBeNull();

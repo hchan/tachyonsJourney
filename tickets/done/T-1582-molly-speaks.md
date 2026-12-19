@@ -3,7 +3,7 @@ id: T-1582
 title: Molly speaks in ch08
 kind: content
 chapter: 8
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

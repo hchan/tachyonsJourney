@@ -1272,3 +1272,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Force game's wrong-answer hint now uses the same short left-hand finger trick as the mission hint. (T-1579)
 - Play QA now waits for the chapter opening card to finish fading in before taking its screenshot. (T-1580)
 - String game bead memories now speak in each friend's own voice. (T-1581)
+- Molly's thank-you in chapter 8 no longer repeats the narrator's "safe and snug". (T-1582)
