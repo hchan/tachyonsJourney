@@ -20,7 +20,7 @@ export const ch09: Chapter = {
     { kind: 'minigame', miniGameId: 'ch09.game' },
     { kind: 'minigame', miniGameId: 'ch09.force' },
     { kind: 'story', beatId: 'ch09.after' },
-    { kind: 'facts', factIds: ['ch09.fact.dark', 'ch09.fact.ratio-real'] },
+    { kind: 'facts', factIds: ['ch09.fact.dark', 'ch09.fact.lensing', 'ch09.fact.web', 'ch09.fact.ratio-real'] },
   ],
   beats: [
     {
@@ -73,6 +73,21 @@ export const ch09: Chapter = {
           speaker: 'narrator',
           text: 'But today the story has a twist. Something like his push may be real after all. We call it dark energy.',
         },
+        {
+          id: 'ch09.after.3',
+          speaker: 'narrator',
+          text: 'There is another dark mystery too. Dark matter is invisible stuff whose extra gravity holds galaxies together.',
+        },
+        {
+          id: 'ch09.after.4',
+          speaker: 'narrator',
+          text: "We can't see it, but its gravity bends passing light, like a giant lens. Galaxies gather along its huge threads, the cosmic web.",
+        },
+        {
+          id: 'ch09.after.5',
+          speaker: 'tachyon',
+          text: "One dark thing pulls, one dark thing pushes. Let's find the right mix!",
+        },
       ],
     },
   ],
@@ -99,6 +114,18 @@ export const ch09: Chapter = {
       id: 'ch09.fact.dark',
       title: 'Dark matter and dark energy',
       body: "ESA's Planck satellite (2018) suggests the universe is about 5% ordinary matter (atoms), 27% dark matter and 68% dark energy. Nobody knows what the dark parts are. Better models may change these numbers.",
+      tag: 'best-idea',
+    },
+    {
+      id: 'ch09.fact.lensing',
+      title: 'Bending light',
+      body: "Einstein's general relativity says mass bends light. Telescopes see far-off galaxies bent into arcs around galaxy clusters. The bending shows far more mass than stars and gas, and most scientists think it is dark matter.",
+      tag: 'established',
+    },
+    {
+      id: 'ch09.fact.web',
+      title: 'The cosmic web',
+      body: 'On the biggest scales, galaxies line up along huge threads and sheets, with giant empty voids between them. Computer models suggest the gravity of dark matter built this web.',
       tag: 'best-idea',
     },
     {
