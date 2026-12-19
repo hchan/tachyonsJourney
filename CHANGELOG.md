@@ -1261,3 +1261,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Word book now explains Expanding universe and Nanometre. (T-1572)
 - The magnet-and-wire game now shows a shorter intro and its how-to-play line, with a friendlier hint. (T-1567)
 - The QA play suite now screenshots each chapter's opening card and flags a missing quote. (T-1571)
+- The fossil layers game now shows a shorter intro and its how-to-play line. (T-1568)
