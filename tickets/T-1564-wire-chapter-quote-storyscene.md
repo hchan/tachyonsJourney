@@ -3,7 +3,7 @@ id: T-1564
 title: Pass the chapter quote into the opening card in StoryScene
 kind: feature
 chapter: all
-status: draft
+status: ready
 priority: normal
 size: S
 model: sonnet
