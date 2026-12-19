@@ -3,7 +3,7 @@ id: T-1568
 title: Fossil layers intro moves into ch08 data and shows howToPlay
 kind: content
 chapter: 8
-status: draft
+status: ready
 priority: normal
 size: XS
 model: sonnet
