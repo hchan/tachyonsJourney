@@ -76,7 +76,7 @@ Mix dark matter and dark energy at 2 : 5, then press "Mix it". Pointer or touch:
 
 ## Force (ch09, `ch09.force`)
 
-The second ch09 game, played after the ratio mixer. Each question shows a wire with a current and a magnetic field; the player picks the push direction from six DOM buttons (Up, Down, Left, Right, Into the screen, Out of the screen) or keys 1 to 6. Pure rules are in `src/core/force.ts` (`forceOn`, `makeRound`). A wrong answer shows a kind hint through `missed()`; five right answers call `win()`. The QA bot reads the question text and clicks the right button (`forceAnswerButton`, `tools/qa/helpers.ts`).
+The second ch09 game, played after the ratio mixer. Each question shows a wire with a current and a magnetic field; the player picks the push direction from six DOM buttons (Up, Down, Left, Right, Into the screen, Out of the screen) or keys 1 to 6. Pure rules are in `src/core/force.ts` (`forceOn`, `makeRound`). The first wrong push in an attempt only shows the hint; the next opens the miss panel through `missed()`. Try again keeps the question the player was on ("No problem, try this one again."), and "Try it easier" shortens the round from five questions to three. Five right answers (three when gentle) call `win()`. The QA bot reads the question text and clicks the right button (`forceAnswerButton`, `tools/qa/helpers.ts`).
 
 ## SpinPair (ch01, `ch01.spin`)
 
@@ -131,7 +131,7 @@ In a game with a free first miss, the first miss in an attempt only shows a hint
 - `minigame-ratio` (Ratio): free. A first wrong mix is hint only; the mix stays.
 - `minigame-redshift` (Redshift Ruler): free. A first wrong order is hint only; the order stays.
 - `minigame-fossils` (FossilLayers): free. A first wrong stack is hint only; the stack stays.
-- `minigame-force` (Force): none. A wrong push goes straight to `missed()`.
+- `minigame-force` (Force): free. A first wrong push is hint only; the question stays. Try again keeps the question, and Try it easier cuts the round from 5 to 3.
 - `minigame-dodge` (Dodge): none. `missed()` fires when the status turns tired.
 - `minigame-string` (String): none. It never calls `missed()`.
 - `minigame-zone` (Zone): none. A failed status goes straight to `missed()`.
