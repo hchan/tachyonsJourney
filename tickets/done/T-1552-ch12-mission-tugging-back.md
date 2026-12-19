@@ -3,7 +3,7 @@ id: T-1552
 title: ch12 mission follows the string to whoever is tugging back
 kind: content
 chapter: ch12-you-found-me
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

@@ -29,6 +29,6 @@ describe('ch09, ch11 and ch12 art and missions', () => {
   });
 
   it('ch12 mission', () => {
-    expect(ch12.miniGame!.mission).toBe('Follow the string back to where it all began.');
+    expect(ch12.miniGame!.mission).toBe('Follow the string to whoever is answering.');
   });
 });

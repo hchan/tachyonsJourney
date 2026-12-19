@@ -1243,3 +1243,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The String game's Skip button now shows its S key, so it reads "S Skip the tugs". (T-1550)
 - The dodge mini-game now shows "Journey: N% of the way" as text in 10% steps, so screen readers can hear its progress. (T-1553)
 - Chapter 11 now opens on Ingrid's surprise and no longer says the push and the unreachable galaxies twice. (T-1551)
+- The chapter 12 mission now reads "Follow the string to whoever is answering.", keeping Tera a surprise. (T-1552)
