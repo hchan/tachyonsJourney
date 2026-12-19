@@ -3,7 +3,7 @@ id: T-1574
 title: String game shows its spec howToPlay line
 kind: task
 chapter: ch12
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

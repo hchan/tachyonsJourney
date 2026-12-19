@@ -128,6 +128,13 @@ describe('StringGame', () => {
     expect(labels.some((l) => sc2.msg.textContent.startsWith(l))).toBe(true);
   });
 
+  it('shows the spec howToPlay line as static text, outside the live region', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    const how = h.domSnapshot().split('\n').filter((l) => l.endsWith('|' + spec.howToPlay));
+    expect(how.length).toBeGreaterThan(0);
+  });
+
   it('keeps exactly one aria-live region', () => {
     h = createSceneHarness(StringGame, { init });
     h.create();

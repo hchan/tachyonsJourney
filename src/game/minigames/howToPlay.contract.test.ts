@@ -17,9 +17,7 @@ const { LAZY_SCENE_LOADERS } = await import('../scenes/lazyScenes');
 type SceneClass = new () => object;
 
 /** Game id to the reason it does not show howToPlay yet. Each entry has a follow-up ticket. */
-export const EXEMPT: Readonly<Record<string, string>> = {
-  'ch12.game': 'StringGame never renders spec.howToPlay (T-new-string-howtoplay)',
-};
+export const EXEMPT: Readonly<Record<string, string>> = {};
 
 /** The real spec for a game id and the chapter that owns it, or undefined. */
 function realSpec(

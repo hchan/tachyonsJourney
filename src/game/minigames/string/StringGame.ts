@@ -312,6 +312,11 @@ export class StringGame extends MiniGameScene {
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto;max-width:640px;';
+    // The spec's how-to-play line: static text, no aria-live, removed with the overlay.
+    const how = document.createElement('p');
+    how.setAttribute('data-string-howto', '');
+    how.textContent = this.miniInit.spec.howToPlay;
+    how.style.cssText = 'margin:0 auto 4px;max-width:640px;';
     const skip = document.createElement('button');
     skip.type = 'button';
     // aria-label keeps the accessible name the plain label; the visible "S Skip the tugs" is aria-hidden.
@@ -326,7 +331,7 @@ export class StringGame extends MiniGameScene {
       if (this.opening) this.endOpening(true);
     });
     this.skipBtn = skip;
-    root.append(count, msg, skip);
+    root.append(count, how, msg, skip);
     this.mountOverlay(root);
     this.msg = msg;
     // A focusable group: the game's keys already work, so focus here changes nothing in play.
