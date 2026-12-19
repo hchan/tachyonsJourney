@@ -291,6 +291,14 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     [9],
     'established',
   ),
+  e('Electric current', 'Electricity flowing along a wire.', [9], 'established'),
+  e(
+    'Magnetic field',
+    'The invisible pull around a magnet. Outside the magnet, it points from N to S.',
+    [9],
+    'established',
+  ),
+  e('Force', 'A push or a pull.', [9], 'established'),
 ];
 
 /** A copy sorted A to Z by term. */

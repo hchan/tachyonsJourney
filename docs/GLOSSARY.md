@@ -8,7 +8,7 @@ Scope: project terms and the science words used in the story, in plain language 
 |---|---|
 | Chapter | One of 12 story slots. Id is `chNN-slug`, stable. See [story/CHAPTERS.md](story/CHAPTERS.md). |
 | Mission | What the player must achieve in a chapter. |
-| Mini-game | The playable part of a chapter. One of eight families. |
+| Mini-game | The playable part of a chapter. One of fourteen families (plus a placeholder). |
 | Family | A shared mini-game mechanic, e.g. dodge or tap-sync. See `MiniGameFamily` in `src/story/types.ts`. |
 | Beat | One step of story text before or after a mini-game. |
 | Director | `src/game/Director.ts`. Runs the flow and starts or stops chapter scenes. |
@@ -80,3 +80,6 @@ Scope: project terms and the science words used in the story, in plain language 
 | Gravity | The pull between everything that has mass. It keeps us on the ground and holds galaxies together. | 09, 10, 11 |
 | Fossil | The preserved remains or traces of a living thing from long ago, often found in rock. | 08 |
 | General relativity | Einstein's idea that mass and energy curve space and time, and this curving is gravity. | 09 |
+| Electric current | Electricity flowing along a wire. | 09 |
+| Magnetic field | The invisible pull around a magnet. Outside the magnet, it points from N to S. | 09 |
+| Force | A push or a pull. | 09 |

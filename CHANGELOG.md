@@ -1247,3 +1247,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 11's intro and beyond lines now hold back the surprise until the end and say what was seen before what it means. (T-1554)
 - The dodge mini-game progress line now reads "40% of the way there" instead of "Journey: 40% of the way". (T-1555)
 - In the motor push game, a first wrong push only shows a hint, Try again keeps your place, and Try it easier makes the round three questions. (T-1556)
+- The Word book now explains electric current, magnetic field and force, the words used in the Chapter 9 Force game. (T-1558)

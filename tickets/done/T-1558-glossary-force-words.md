@@ -3,7 +3,7 @@ id: T-1558
 title: Word book gets the ch09 Force game words
 kind: content
 chapter: ch09-smartest-man
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
