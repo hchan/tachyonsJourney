@@ -214,16 +214,16 @@ describe('spawnGapMs and keyTarget', () => {
 
 describe('progressText', () => {
   it('rounds down to 10% steps', () => {
-    expect(progressText(0)).toBe('Journey: 0% of the way');
-    expect(progressText(0.09)).toBe('Journey: 0% of the way');
-    expect(progressText(0.1)).toBe('Journey: 10% of the way');
-    expect(progressText(0.99)).toBe('Journey: 90% of the way');
-    expect(progressText(1)).toBe('Journey: 100% of the way');
+    expect(progressText(0)).toBe('0% of the way there');
+    expect(progressText(0.09)).toBe('0% of the way there');
+    expect(progressText(0.1)).toBe('10% of the way there');
+    expect(progressText(0.99)).toBe('90% of the way there');
+    expect(progressText(1)).toBe('100% of the way there');
   });
   it('clamps out-of-range and non-finite values', () => {
     expect(progressStep(-3)).toBe(0);
     expect(progressStep(7)).toBe(100);
     expect(progressStep(Number.NaN)).toBe(0);
-    expect(progressText(2)).toBe('Journey: 100% of the way');
+    expect(progressText(2)).toBe('100% of the way there');
   });
 });

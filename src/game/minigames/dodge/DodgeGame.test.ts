@@ -482,7 +482,7 @@ describe('DodgeGame DOM progress line', () => {
     ).document.body;
     const line = (): import('../testing/sceneHarness').FakeNode | undefined =>
       body.querySelectorAll('[data-dodge-progress]')[0];
-    expect(line()?.textContent).toBe('Journey: 0% of the way');
+    expect(line()?.textContent).toBe('0% of the way there');
     const el = line();
     let writes = 0;
     let last = el?.textContent;
@@ -494,7 +494,7 @@ describe('DodgeGame DOM progress line', () => {
         writes += 1;
         last = now;
       }
-      if (now === 'Journey: 10% of the way') seen = true;
+      if (now === '10% of the way there') seen = true;
     }
     expect(seen).toBe(true);
     expect(writes).toBeGreaterThan(0);
