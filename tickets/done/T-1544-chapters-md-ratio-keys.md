@@ -3,7 +3,7 @@ id: T-1544
 title: docs/story/CHAPTERS.md ch09 howToPlay row matches the new key text
 kind: docs
 chapter: ch09-smartest-man
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

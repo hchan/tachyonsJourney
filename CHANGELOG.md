@@ -1234,3 +1234,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Force game now explains that a dot means coming out of the screen and a cross means going into it. (T-1543)
 - The ch03 climb now ends with "You reached the top ledge!", ch08 reads "Molly's home is marked with a flag." and "Stop N of M", and the ch08 mission says "acorn tree". (T-1542)
 - In chapter 4's colour-pick game, keyboard players can press a particle's number key (1 to 6) instead of tabbing to it. (T-1538)
+- The chapter guide now lists the current ch09 key controls and the ch04 number-key option. (T-1544)
