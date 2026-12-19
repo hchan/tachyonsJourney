@@ -53,7 +53,7 @@ export const ch06: Chapter = {
         {
           id: 'ch06.donum.5',
           speaker: 'narrator',
-          text: "Inspired by Garry's dream, Tachyon stayed in this solar system for about 3 billion years. He watched life on Donum grow and spread.",
+          text: "Inspired by Garry's dream, Tachyon stayed in this solar system, a star and its planets, for about 3 billion years. He watched Donum's life grow.",
         },
       ],
     },
