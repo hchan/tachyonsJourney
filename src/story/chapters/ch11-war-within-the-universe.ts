@@ -30,7 +30,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.intro.1',
           speaker: 'narrator',
-          text: "Einstein's big idea changed how Tachyon felt about the sky. A universe that grows is a universe with a story.",
+          text: "Ingrid was right. The answer was a surprise. A universe that grows is a universe with a story.",
         },
         {
           id: 'ch11.intro.2',
@@ -50,7 +50,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.intro.5',
           speaker: 'narrator',
-          text: "In 1998, astronomers found that space is stretching faster. Most scientists think a push called dark energy is behind it. There's lots left to learn!",
+          text: "In 1998, astronomers found the push is winning: space is stretching faster and faster. There's lots left to learn!",
         },
       ],
     },
@@ -80,7 +80,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.beyond.2',
           speaker: 'tachyon',
-          text: 'If the push keeps going, even light can never reach the farthest galaxies ... the space between keeps stretching. How amazing is that?',
+          text: 'So light from the farthest galaxies may never reach us at all. How amazing is that?',
         },
         {
           id: 'ch11.beyond.3',

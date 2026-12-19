@@ -3,7 +3,7 @@ id: T-1551
 title: ch11 picks up ch10's surprise and stops repeating the push
 kind: content
 chapter: ch11-war-within-the-universe
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
