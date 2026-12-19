@@ -14,7 +14,8 @@ const { LAZY_SCENE_LOADERS } = await import('../scenes/lazyScenes');
 /**
  * Cross-game contract: once a mini-game is finished (skipped after two misses), a late missed(),
  * retry() or tryEasier() does nothing: no panel or Hint shows, no extra sound cue fires, there is
- * still exactly one result, and the difficulty is unchanged.
+ * still exactly one result, and the difficulty is unchanged. Focus is also never left on a hidden
+ * element (or inside a hidden ancestor) after Skip.
  */
 
 type SceneClass = new () => object;
@@ -42,6 +43,8 @@ function initFor(id: string, reducedMotion: boolean): MiniGameInit {
   } as MiniGameInit;
 }
 
+const FOCUS = 'focus rests on a hidden element after Skip';
+
 function hintButton(): FakeNode | undefined {
   return (globalThis as unknown as { document: { body: { all(): FakeNode[] } } }).document.body
     .all()
@@ -62,6 +65,14 @@ function violations(Scene: SceneClass, id: string, reducedMotion: boolean): stri
     if (skip === undefined || skip.hidden) return ['Skip not offered after two misses'];
     h.click(skip);
     if (h.results.length !== 1) return [`${h.results.length} results after Skip, not 1`];
+    const active = (
+      globalThis as unknown as { document: { activeElement: FakeNode | undefined } }
+    ).document.activeElement;
+    for (let n: FakeNode | undefined = active; n; n = n.parent)
+      if (n.hidden) {
+        bad.push(`${FOCUS} (<${active?.tag}>)`);
+        break;
+      }
     const cuesBefore = [...h.cues];
     driven.missed();
     driven.retry();
@@ -110,7 +121,16 @@ describe('no mini-game does anything after it is finished', () => {
         const load = LAZY_SCENE_LOADERS[key];
         if (load === undefined) throw new Error(`no loader for ${key}`);
         const Scene = (await load()) as unknown as SceneClass;
-        expect(violations(Scene, id, reducedMotion)).toEqual([]);
+        const bad = violations(Scene, id, reducedMotion);
+        expect(bad.filter((v) => !v.startsWith(FOCUS))).toEqual([]);
+      });
+      // Known failure today: Skip hides the panel while its button still holds focus. Flip to
+      // plain `it` when T-new-focus-after-finish-fix lands (tickets/T-new-focus-after-finish-fix.md).
+      it.fails(`${id} keeps focus off hidden elements (reducedMotion=${reducedMotion})`, async () => {
+        const load = LAZY_SCENE_LOADERS[key];
+        if (load === undefined) throw new Error(`no loader for ${key}`);
+        const Scene = (await load()) as unknown as SceneClass;
+        expect(violations(Scene, id, reducedMotion).filter((v) => v.startsWith(FOCUS))).toEqual([]);
       });
     }
   }
