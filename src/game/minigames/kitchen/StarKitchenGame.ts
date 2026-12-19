@@ -13,6 +13,7 @@ import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { tagLabel } from '../../ui/FactCardView';
 import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
+import { introLine } from '../introLine';
 
 export const KITCHEN_SCENE_KEY = 'minigame-kitchen';
 
@@ -300,6 +301,7 @@ export class StarKitchenGame extends MiniGameScene {
       return b;
     });
     grid.append(...this.cells);
+    introLine(this.miniInit.spec, root);
     root.append(how, this.goalEl, this.status, grid, this.factEl);
     this.mountOverlay(root);
     this.cells[0]?.focus();

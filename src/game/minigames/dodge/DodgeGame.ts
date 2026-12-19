@@ -30,6 +30,7 @@ import {
 import { mulberry32 } from '../../../core/rng';
 import { MiniGameScene } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
+import { introLine } from '../introLine';
 
 export const DODGE_SCENE_KEY = 'minigame-dodge';
 
@@ -291,6 +292,7 @@ export class DodgeGame extends MiniGameScene {
     const progress = document.createElement('p');
     progress.setAttribute('data-dodge-progress', '');
     progress.style.cssText = 'margin:0 auto 4px;max-width:640px;font-weight:bold;';
+    introLine(this.miniInit.spec, root);
     root.append(progress);
     this.progressEl = progress;
     this.shownStep = -1;

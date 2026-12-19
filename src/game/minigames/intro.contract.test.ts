@@ -24,6 +24,12 @@ export const INTRO_GAMES: readonly IntroGame[] = [
   { id: 'ch09.force', family: 'force-push', chapterId: 'ch09-smartest-man' },
   { id: 'ch08.fossils', family: 'layer-sort', chapterId: 'ch08-dinosaurs-to-mammals' },
   { id: 'ch01.spin', family: 'spin-pair', chapterId: 'ch01-she-said-yes' },
+  { id: 'ch01.game', family: 'dodge', chapterId: 'ch01-she-said-yes' },
+  { id: 'ch11.game', family: 'dodge', chapterId: 'ch11-war-within-the-universe' },
+  { id: 'ch02.game', family: 'tap-sync', chapterId: 'ch02-lost-and-alone' },
+  { id: 'ch02.kitchen', family: 'merge-chain', chapterId: 'ch02-lost-and-alone' },
+  { id: 'ch03.game', family: 'platformer', chapterId: 'ch03-birth-of-gamma-ray' },
+  { id: 'ch08.game', family: 'platformer', chapterId: 'ch08-dinosaurs-to-mammals' },
 ];
 
 const INTRO = 'Intro concept line for the contract test.';
