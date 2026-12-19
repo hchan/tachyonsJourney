@@ -16,7 +16,7 @@ function docTerms(): string[] {
 describe('glossary data', () => {
   it('has about 50 entries with unique terms', () => {
     expect(GLOSSARY.length).toBeGreaterThanOrEqual(33);
-    expect(GLOSSARY.length).toBeLessThanOrEqual(60);
+    expect(GLOSSARY.length).toBeLessThanOrEqual(70);
     expect(new Set(GLOSSARY.map((g) => g.term.toLowerCase())).size).toBe(GLOSSARY.length);
   });
 
@@ -62,6 +62,16 @@ describe('glossary chapter coverage', () => {
     for (const c of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
       const n = GLOSSARY.filter((g) => g.chapters !== 'all' && g.chapters.includes(c)).length;
       expect(n, `chapter ${c}`).toBeGreaterThanOrEqual(2);
+    }
+  });
+});
+
+describe('glossary force words', () => {
+  it('lists current, magnetic field and force as established words for chapter 9', () => {
+    for (const t of ['Electric current', 'Magnetic field', 'Force']) {
+      const g = GLOSSARY.find((x) => x.term === t);
+      expect(g?.tag, t).toBe('established');
+      expect(g?.chapters, t).toEqual([9]);
     }
   });
 });
