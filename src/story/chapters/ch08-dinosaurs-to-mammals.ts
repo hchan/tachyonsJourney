@@ -44,7 +44,12 @@ export const ch08: Chapter = {
         {
           id: 'ch08.intro.3b',
           speaker: 'narrator',
-          text: 'If all time fit in one year, dinosaurs would vanish on 30 December, and people would arrive in the last few minutes of 31 December.',
+          text: "If the universe's whole life fit in one year, dinosaurs would vanish on 30 December.",
+        },
+        {
+          id: 'ch08.intro.3c',
+          speaker: 'narrator',
+          text: 'People would arrive only about 10 minutes before midnight on 31 December.',
         },
         {
           id: 'ch08.intro.4',
