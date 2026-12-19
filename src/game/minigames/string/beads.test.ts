@@ -4,7 +4,7 @@ import { STRING_CHAPTER_ID, beadLabel, beadText, memoryBeads } from './beads';
 
 describe('memoryBeads', () => {
   it('follows registry order and skips placeholders and ch12', () => {
-    const beads = memoryBeads();
+    const beads = memoryBeads(CHAPTERS, {});
     const expected = CHAPTERS.filter(
       (c) => c.status !== 'placeholder' && c.id !== STRING_CHAPTER_ID,
     );
