@@ -17,8 +17,8 @@ The owner placed it on 2026-12-18: a second mini-game in ch09, right after `ch09
 - Text, draft for owner (keep it as written; science-fact-checker and dialogue-tone-editor run after landing):
   - mission: "Find which way the magnet pushes the wire."
   - howToPlay: "Look at the wire and the magnet, then pick the way the wire gets pushed. Tap or click a button, or use the keys 1 to 6 and Enter."
-  - hint: "No worries, try again! Use your left hand: First finger for the Field, seCond finger for the Current, and your thuMb shows the Motion."
-  - tip `ch09.tip.compass` (established), title "Einstein's compass", body: "When Einstein was about five, he was given a compass. He was amazed that an invisible force turned the needle. Today the same kind of push between magnets and electric currents spins the motors in fans and toys."
+  - hint: "No worries, try again! Hold up your left hand with your thumb and first two fingers at right angles. First finger: the magnet's field, from N to S. Second finger: the current. Thumb: the push."
+  - tip `ch09.tip.compass` (established), title "Einstein's compass", body: "When Einstein was about five, his father showed him a compass. He was amazed that an invisible force kept the needle pointing the same way. Today the same kind of push between magnets and electric currents spins the motors in fans and toys."
 - Add `ch09.force` rows wherever the contract tests list every mini-game id (the files above). In bonus-games.test.ts it is a chapter step, not bonus-only (only ch10.redshift is bonus-only).
 - QA bot: the classifier returns `mg-force` for `[data-force-ui]`; `playthrough.ts` presses Skip when offered, else picks the button `forceOn` gives (or any button when it cannot read the question); add an `mg-force` row to docs/qa/PLAY-BOT.md (play-bot-doc.test.ts checks this).
 ## Acceptance
