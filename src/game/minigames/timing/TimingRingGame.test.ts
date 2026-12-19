@@ -407,22 +407,72 @@ describe('TimingRingGame reduced motion', () => {
     h.create();
     const s = h.scene as unknown as { startedAt: number; onTap(): void; state: { onTime: number; windowMs: number } };
     s.startedAt = 0;
-    h.scene.time.now = ORBIT_MS * 1.5 * FAR_PHASE + s.state.windowMs * 1.4;
+    h.scene.time.now = orbitPeriodMs(true) * FAR_PHASE + s.state.windowMs * 1.4;
     s.onTap();
     expect(s.state.onTime).toBe(1);
     h.restore();
   });
 
-  it('keeps the orbit phase when reduced motion is switched mid-run', () => {
-    h = createSceneHarness(TimingRingGame, { init });
-    h.create();
-    const s = h.scene as unknown as { startedAt: number; elapsed(): number; period(): number; onReducedMotionChange(on: boolean): void };
-    s.startedAt = 0;
-    h.scene.time.now = 1000;
-    const before = phaseAt(s.elapsed(), s.period());
-    (h.scene as unknown as { miniInit: { reducedMotion: boolean } }).miniInit = { ...init, reducedMotion: true };
-    s.onReducedMotionChange(true);
-    expect(phaseAt(s.elapsed(), s.period())).toBeCloseTo(before, 10);
-    h.restore();
+  describe('live toggle through the registry', () => {
+    type S = { startedAt: number; elapsed(): number; period(): number };
+    async function setup(reducedMotion: boolean) {
+      const { FakeEmitter } = await import('../testing/sceneHarness');
+      h = createSceneHarness(TimingRingGame, { init: { ...init, reducedMotion } as MiniGameInit });
+      const bus = new FakeEmitter();
+      (h.scene as unknown as { registry: Record<string, unknown> }).registry.events = bus;
+      h.create();
+      const s = h.scene as unknown as S;
+      s.startedAt = 0;
+      const phase = (): number => phaseAt(s.elapsed(), s.period());
+      const flip = (on: boolean): void => {
+        bus.emit('changedata-reducedMotion', undefined, on);
+      };
+      return { s, phase, flip };
+    }
+
+    it('keeps the phase through an on, off, on double toggle', async () => {
+      const { phase, flip } = await setup(false);
+      h.scene.time.now = 1000;
+      const p0 = phase();
+      flip(true);
+      expect(phase()).toBeCloseTo(p0, 10);
+      h.scene.time.now = 1700;
+      const p1 = phase();
+      flip(false);
+      expect(phase()).toBeCloseTo(p1, 10);
+      h.scene.time.now = 2300;
+      const p2 = phase();
+      flip(true);
+      expect(phase()).toBeCloseTo(p2, 10);
+      h.restore();
+    });
+
+    it('does not jump on a repeated same-value write', async () => {
+      const { s, phase, flip } = await setup(false);
+      h.scene.time.now = 1000;
+      flip(true);
+      const anchor = s.startedAt;
+      h.scene.time.now = 1900;
+      const p = phase();
+      flip(true);
+      expect(s.startedAt).toBe(anchor);
+      expect(phase()).toBeCloseTo(p, 10);
+      flip(false);
+      flip(false);
+      expect(phase()).toBeCloseTo(p, 10);
+      h.restore();
+    });
+
+    it('does not jump on a toggle when init reducedMotion is already true', async () => {
+      const { s, phase, flip } = await setup(true);
+      h.scene.time.now = 1300;
+      const p = phase();
+      const anchor = s.startedAt;
+      flip(false);
+      flip(true);
+      expect(s.startedAt).toBe(anchor);
+      expect(phase()).toBeCloseTo(p, 10);
+      h.restore();
+    });
   });
 });

@@ -34,6 +34,8 @@ function ovalPoint(phase: number): { x: number; y: number } {
 export class TimingRingGame extends MiniGameScene {
   private state: TimingState = newTiming();
   private startedAt = 0;
+  /** The orbit period last used to place Tachyon, so a period change can keep his phase. */
+  private lastPeriod = orbitPeriodMs(false);
   private tachyon: Phaser.GameObjects.Arc | null = null;
   private ring: Phaser.GameObjects.Arc | null = null;
   private msg: HTMLElement | null = null;
@@ -55,6 +57,7 @@ export class TimingRingGame extends MiniGameScene {
     super.init(data);
     this.state = newTiming(data.init.difficulty);
     this.startedAt = 0;
+    this.lastPeriod = orbitPeriodMs(this.miniInit.reducedMotion);
     this.waitingOnPanel = false;
     this.freeTryUsed = false;
     this.flashed = false;
@@ -163,9 +166,14 @@ export class TimingRingGame extends MiniGameScene {
 
   protected override onReducedMotionChange(on: boolean): void {
     // Keep Tachyon's phase across the period change: re-anchor the start time (still time-based).
-    const phase = phaseAt(this.time.now - this.startedAt, orbitPeriodMs(!on));
-    this.startedAt = this.time.now - phase * orbitPeriodMs(on);
-    this.ring?.setRadius(this.ringRadius());
+    // Re-anchor only when the period really changed (the hook can fire with an unchanged value).
+    const next = orbitPeriodMs(on);
+    if (next !== this.lastPeriod) {
+      const phase = phaseAt(this.time.now - this.startedAt, this.lastPeriod);
+      this.startedAt = this.time.now - phase * next;
+      this.lastPeriod = next;
+      this.ring?.setRadius(this.ringRadius());
+    }
     if (!on || !this.ring || !this.flashed) return;
     // Snap a running fade to its reduced-motion end state; OFF restarts nothing.
     this.tweens.killTweensOf(this.ring);
