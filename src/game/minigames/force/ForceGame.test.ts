@@ -61,6 +61,16 @@ describe('ForceGame', () => {
     ).toBe('polite');
   });
 
+  it('shows the dot and cross legend in the force UI and removes it on shutdown', () => {
+    start();
+    const legend = nodes().find((n) => n.attrs['data-force-legend'] !== undefined);
+    expect(legend?.textContent).toBe(
+      '● means coming out of the screen at you. ✕ means going into the screen.',
+    );
+    h!.shutdown();
+    expect(nodes().some((n) => n.attrs['data-force-legend'] !== undefined)).toBe(false);
+  });
+
   it('a correct pick advances to the next question', () => {
     start();
     h!.click(dirBtn(answers()[0]!));
