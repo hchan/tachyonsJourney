@@ -3,7 +3,7 @@ id: T-1607
 title: ch07 intro no longer says Earth is already in the right spot
 kind: content
 chapter: ch07
-status: ready
+status: done
 priority: normal
 size: XS
 model: sonnet
