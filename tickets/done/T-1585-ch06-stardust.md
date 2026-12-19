@@ -3,7 +3,7 @@ id: T-1585
 title: Ch06 says supernovas scatter the elements we are made of
 kind: content
 chapter: 6
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

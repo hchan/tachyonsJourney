@@ -1275,3 +1275,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Molly's thank-you in chapter 8 no longer repeats the narrator's "safe and snug". (T-1582)
 - Tachyon's chapter 11 worry is now about Girl Tachyon drifting farther away, not his nearby friends. (T-1583)
 - Girl Tachyon now says the Big Bang happened everywhere when the friends reunite in chapter 12. (T-1584)
+- Chapter 6's stardust line now says people are mostly made of star stuff, since hydrogen dates from the Big Bang. (T-1585)
