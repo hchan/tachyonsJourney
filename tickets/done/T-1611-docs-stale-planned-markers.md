@@ -3,7 +3,7 @@ id: T-1611
 title: Remove stale "(planned)" markers for things that exist
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: XS
 model: sonnet

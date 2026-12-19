@@ -1,6 +1,6 @@
 # Science notes
 
-Scope: every science claim in the story spec (`../README.md`) with its tier, a correction and a row id. Source of truth: `../README.md` today; `src/story` once chapters are built `(planned)`. Status: current for README text; the chapter 10 rows (SN-043 to SN-047) cite `ch10.fact.*` ids in `src/story`; other rows are not wired to story data yet `(planned)`.
+Scope: every science claim in the story spec (`../README.md`) with its tier, a correction and a row id. Source of truth: `../README.md` today; `src/story` (chapters are built). Status: current for README text; the chapter 10 rows (SN-043 to SN-047) cite `ch10.fact.*` ids in `src/story`; other rows are not wired to story data yet `(planned)`.
 
 ## How to read this
 
@@ -59,7 +59,7 @@ Review status: `science-fact-checker` verdict is **pending** (not yet run on the
 | SN-031 | 11 | The universe expands faster than Tachyon can travel | established | Very distant galaxies recede faster than light. This is the stretching of space, not motion through it. | Cosmology textbook | 2026-11-30 |
 | SN-032 | 11 | Big Crunch ending | what-if | Current data disfavour it. Present it as one possible ending, never a prediction. | Cosmology review | 2026-11-30 |
 | SN-033 | 11 | Big Freeze ending | best-idea | The leading guess today. Also called heat death. Takes far longer than any human timescale. | Cosmology review | 2026-11-30 |
-| SN-034 | 11 | Big Rip ending (README TODO) | what-if | Needs dark energy that grows stronger. Not supported by data. | Cosmology review | 2026-11-30 |
+| SN-034 | 11 | Big Rip ending | what-if | Needs dark energy that grows stronger. Not supported by data. | Cosmology review | 2026-11-30 |
 | SN-035 | 12 | The universe has a "phase transition" with "strings" like ice crystals | what-if | Cosmic strings are hypothetical and never seen. A vacuum phase transition is speculation. | Theoretical physics review | 2026-11-30 |
 | SN-036 | 12 | A wormhole leads to another universe | what-if | Wormholes are solutions on paper. None has been seen. Other universes are speculation. | Theoretical physics review | 2026-11-30 |
 | SN-037 | 12 | "Many centillion years later" | what-if | A centillion is 10^303 (short scale). Story timescale, longer than any physics forecast. | Story | 2026-11-30 |
