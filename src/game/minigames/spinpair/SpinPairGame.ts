@@ -64,6 +64,8 @@ export class SpinPairGame extends MiniGameScene {
   private pulse = { k: 0 };
   private pending: Phaser.Time.TimerEvent[] = [];
   private gfx: Phaser.GameObjects.Graphics | null = null;
+  /** html[data-high-contrast="true"], read at build. */
+  private highContrast = false;
   private moveLine: HTMLElement | null = null;
   private glyph: HTMLElement | null = null;
   private ruleEl: HTMLElement | null = null;
@@ -83,6 +85,9 @@ export class SpinPairGame extends MiniGameScene {
     this.pulse = { k: 0 };
     this.awaitingRetry = false;
     this.state = createSpinPair(this.miniInit.seed, this.difficulty);
+    this.highContrast =
+      typeof document !== 'undefined' &&
+      document.documentElement?.getAttribute('data-high-contrast') === 'true';
     this.gfx = this.add.graphics();
     this.buildDom();
     // Buttons are off while her spin plays, so the rule line holds focus until they wake.
@@ -237,7 +242,9 @@ export class SpinPairGame extends MiniGameScene {
     if (!g) return;
     g.clear();
     // Two spinners, hers and the partner (shown as a ring only). Position carries the meaning.
-    g.lineStyle(4, 0x8a8aa8, 1);
+    const hc = this.highContrast;
+    // High contrast: an opaque white ring on the dark background, not the dim grey one.
+    g.lineStyle(4, hc ? 0xffffff : 0x8a8aa8, 1);
     g.strokeCircle(CX, CY, REACH_PX);
     g.fillStyle(0x66aaff, 1);
     g.fillCircle(CX, CY, 16);
@@ -245,7 +252,12 @@ export class SpinPairGame extends MiniGameScene {
       const [dx, dy] = OFFSET[this.lit];
       const grow = this.miniInit.reducedMotion ? 1 : 0.6 + 0.4 * Math.sin(this.pulse.k * Math.PI);
       g.fillStyle(0xffee88, 1);
-      g.fillCircle(CX + dx * REACH_PX, CY + dy * REACH_PX, 22 * (1 + 0.3 * grow));
+      const r = 22 * (1 + 0.3 * grow);
+      g.fillCircle(CX + dx * REACH_PX, CY + dy * REACH_PX, r);
+      if (hc) {
+        g.lineStyle(4, 0xffffff, 1);
+        g.strokeCircle(CX + dx * REACH_PX, CY + dy * REACH_PX, r);
+      }
     }
   }
 

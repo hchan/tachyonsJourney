@@ -319,3 +319,50 @@ describe('SpinPairGame', () => {
     expect(doc.activeElement?.attrs['aria-label']).toBe('Spin up');
   });
 });
+
+describe('SpinPairGame high contrast', () => {
+  type Call = { m: string; a: unknown[] };
+  function frame(hc: boolean): Call[] {
+    const calls: Call[] = [];
+    fired = 0;
+    h = createSceneHarness(SpinPairGame, { init: mk() });
+    // The harness's fake document has no <html>; give it one carrying the flag.
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    h.create();
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    const s = h.scene as unknown as { gfx: unknown; lit: string | null; draw: () => void };
+    s.gfx = proxy;
+    s.lit = 'up';
+    s.draw();
+    return calls;
+  }
+
+  it('draws the ring and the lit dot in opaque white, at least 3 px wide', () => {
+    const styles = frame(true)
+      .filter((c) => c.m === 'lineStyle')
+      .map((c) => c.a as number[]);
+    expect(styles.length).toBeGreaterThanOrEqual(2);
+    for (const [w, colour, alpha] of styles) {
+      expect(w).toBeGreaterThanOrEqual(3);
+      expect(colour).toBe(0xffffff);
+      expect(alpha).toBe(1);
+    }
+  });
+
+  it('keeps the grey ring and no extra stroke without the attribute', () => {
+    const styles = frame(false)
+      .filter((c) => c.m === 'lineStyle')
+      .map((c) => c.a);
+    expect(styles).toEqual([[4, 0x8a8aa8, 1]]);
+  });
+});

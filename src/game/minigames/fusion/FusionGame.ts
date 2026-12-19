@@ -51,6 +51,8 @@ export class FusionGame extends MiniGameScene {
   private actors: Record<HydrogenId, Hydrogen> | null = null;
   /** Burst sparks still tweening, so reduced motion can snap them away. */
   private sparks: Phaser.GameObjects.Image[] = [];
+  /** High-contrast outlines (null in normal mode). */
+  private outlines: Phaser.GameObjects.Graphics | null = null;
   private msg: HTMLElement | null = null;
   private harryBtn: HTMLButtonElement | null = null;
   private helenBtn: HTMLButtonElement | null = null;
@@ -70,6 +72,7 @@ export class FusionGame extends MiniGameScene {
     this.state = newFusion(init.difficulty);
     this.actors = null;
     this.sparks = [];
+    this.outlines = null;
     this.msg = null;
     this.harryBtn = null;
     this.helenBtn = null;
@@ -93,6 +96,13 @@ export class FusionGame extends MiniGameScene {
       );
     this.actors = { harry: make('harry', HARRY_START), helen: make('helen', HELEN_START) };
 
+    // html[data-high-contrast="true"], read once here.
+    if (
+      typeof document !== 'undefined' &&
+      document.documentElement?.getAttribute('data-high-contrast') === 'true'
+    )
+      this.outlines = this.add.graphics().setDepth(5);
+
     this.buildDom();
     this.say(this.miniInit.spec.howToPlay);
 
@@ -109,6 +119,8 @@ export class FusionGame extends MiniGameScene {
     keyboard?.on('keydown-L', onL);
     this.onTeardown(() => {
       this.sparks = [];
+      if (this.outlines?.scene) this.outlines.destroy();
+      this.outlines = null;
       keyboard?.off('keydown-H', onH);
       keyboard?.off('keydown-L', onL);
       this.actors?.harry.destroy();
@@ -125,6 +137,24 @@ export class FusionGame extends MiniGameScene {
     const t = this.miniInit.reducedMotion ? 0 : time;
     this.actors?.harry.syncOrbit(t);
     this.actors?.helen.syncOrbit(t);
+    this.drawOutlines();
+  }
+
+  /**
+   * High contrast: Harry gets a bright-yellow square outline and Helen a white round one, so the
+   * two differ by shape and not only by colour. Strokes are 4 px, opaque, and follow the atoms.
+   */
+  private drawOutlines(): void {
+    const g = this.outlines;
+    if (!g) return;
+    g.clear();
+    if (!this.actors || this.state.status === 'won') return;
+    const hp = this.actors.harry.position;
+    const lp = this.actors.helen.position;
+    g.lineStyle(4, 0xffff00, 1);
+    g.strokeRect(hp.x - 34, hp.y - 34, 68, 68);
+    g.lineStyle(4, 0xffffff, 1);
+    g.strokeCircle(lp.x, lp.y, 34);
   }
 
   protected override onReducedMotionChange(on: boolean): void {
