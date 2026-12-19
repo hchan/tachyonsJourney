@@ -3,7 +3,7 @@ id: T-1609
 title: ch06 explains "solar system"
 kind: content
 chapter: ch06
-status: ready
+status: done
 priority: normal
 size: XS
 model: sonnet

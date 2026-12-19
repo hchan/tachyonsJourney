@@ -1297,3 +1297,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 10's how-to-play now says a smaller slide towards red (or infrared) usually means a nearer galaxy. (T-1606)
 - Chapter 7's intro now says water stays liquid in the right spot, instead of runny. (T-1607)
 - Chapter 8 now says evolution happens naturally and that Tachyon helping is made up for the story. (T-1608)
+- Chapter 6 now says Garry's dream gave Tachyon an idea before he stayed in Donum's solar system, a star and its planets. (T-1609)
