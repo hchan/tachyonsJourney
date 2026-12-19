@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ch03 } from './ch03-birth-of-gamma-ray';
 
 /** Plain-words definition of a concept the game names (T-1597). */
-const DEFINITION = /vacuum,? the empty space between the stars/i;
+const DEFINITION = /vacuum, the almost empty space between the stars/i;
 
 describe('ch03 explains vacuum before the game', () => {
   it('defines vacuum in a line, fact or intro shown no later than the game step', () => {
