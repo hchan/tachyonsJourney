@@ -8,6 +8,7 @@ const NAMES: Readonly<Record<string, string>> = {
   garry: 'Garry',
   ingrid: 'Ingrid',
   tera: 'Tera',
+  molly: 'Molly',
 };
 
 /** Every speaker id with a display name (the narrator is not listed). */
