@@ -378,3 +378,48 @@ describe('FossilLayersGame', () => {
     expect(counts[1]).toEqual(counts[0]);
   });
 });
+
+describe('FossilLayersGame high contrast', () => {
+  let layerCount = 0;
+  type Call = { m: string; a: unknown[] };
+  function frame(hc: boolean): Call[] {
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    h = createSceneHarness(FossilLayersGame, { init: mk() });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    (h.scene as unknown as { add: Record<string, unknown> }).add.graphics = () => proxy;
+    h.create();
+    h.update(1);
+    layerCount = (h.scene as unknown as { stack: unknown[] }).stack.length;
+    h.shutdown();
+    return calls;
+  }
+
+  it('outlines every layer in white at alpha 1 when on', () => {
+    const calls = frame(true);
+    const strokes = calls.filter((c) => c.m === 'strokeRect');
+    expect(layerCount).toBeGreaterThan(0);
+    expect(strokes.length).toBe(layerCount);
+    const styles = calls.filter((c) => c.m === 'lineStyle' && c.a[1] === 0xffffff);
+    expect(styles.length).toBe(strokes.length);
+    for (const s of styles) {
+      expect(s.a[0]).toBeGreaterThanOrEqual(3);
+      expect(s.a[2]).toBe(1);
+    }
+  });
+
+  it('draws no outlines when off', () => {
+    const calls = frame(false);
+    expect(calls.filter((c) => c.m === 'strokeRect').length).toBe(0);
+  });
+});
