@@ -1273,3 +1273,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Play QA now waits for the chapter opening card to finish fading in before taking its screenshot. (T-1580)
 - String game bead memories now speak in each friend's own voice. (T-1581)
 - Molly's thank-you in chapter 8 no longer repeats the narrator's "safe and snug". (T-1582)
+- Tachyon's chapter 11 worry is now about Girl Tachyon drifting farther away, not his nearby friends. (T-1583)

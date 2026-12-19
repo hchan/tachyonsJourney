@@ -71,6 +71,16 @@ describe('ch11 repeats', () => {
 });
 
 describe('ch11 beyond', () => {
+  it('has Tachyon worry after beyond.2 and before the beyond.5 recovery', () => {
+    const lines = ch11.beats.flatMap((b) => b.lines);
+    const ids = lines.map((l) => l.id);
+    const l = lines.find((x) => x.id === 'ch11.beyond.2b');
+    expect(l?.speaker).toBe('tachyon');
+    expect(l?.text).toContain('farther away');
+    expect(ids.indexOf('ch11.beyond.2b')).toBeGreaterThan(ids.indexOf('ch11.beyond.2'));
+    expect(ids.indexOf('ch11.beyond.2b')).toBeLessThan(ids.indexOf('ch11.beyond.5'));
+  });
+
   it('says space has no edge and no middle, and keeps stretching, in 25 words or fewer', () => {
     const line = ch11.beats.flatMap((b) => b.lines).find((l) => l.id === 'ch11.beyond.1');
     expect(line?.text).toMatch(/\bno edge\b/i);

@@ -3,7 +3,7 @@ id: T-1583
 title: Tachyon has a moment of worry in ch11
 kind: content
 chapter: 11
-status: ready
+status: done
 priority: normal
 size: XS
 model: sonnet
