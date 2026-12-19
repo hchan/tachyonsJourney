@@ -105,13 +105,13 @@ export const ch08: Chapter = {
     {
       id: 'ch08.fact.sapiens',
       title: 'Homo sapiens',
-      body: 'Humans are mammals. Our species is called Homo sapiens, and it first appeared roughly 300,000 years ago.',
+      body: 'Humans are mammals. Our species, our kind of living thing, is called Homo sapiens. It first appeared roughly 300,000 years ago.',
       tag: 'established',
     },
     {
       id: 'ch08.fact.help',
       title: 'Tachyon helping evolution',
-      body: 'Evolution happens by itself, over many generations. Tachyon lending a hand is only part of the story.',
+      body: 'Evolution is how living things slowly change over many generations. It happens by itself. Tachyon lending a hand is only part of the story.',
       tag: 'what-if',
     },
   ],
