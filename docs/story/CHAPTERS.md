@@ -48,12 +48,12 @@ The `howToPlay` string each chapter shows before its mini-game (data in `src/sto
 | ch01 (dodge round) | Dodge the hot, glowing clumps to keep up with her. Steer with the arrow keys, or drag with your finger. |
 | ch02 | Fusing squeezes two atom centres into one, so Harry and Helen must meet in the middle. Harry is slower: tap him (or press H) first, then Helen (or press L). |
 | ch03 | Help Garry jump up through the window in each moving platform. Move with the arrow keys and jump with Space, or use the on-screen buttons. |
-| ch04 | Pick Garry out by his colour: green. Click or tap him. Garry is also the only star-shaped particle. |
+| ch04 | Pick Garry out by his colour: green. Click or tap him, or press his number key. Garry is also the only star-shaped particle. |
 | ch05 | Move left and right to stay in the just-right zone, not too hot and not too cold. Hold the left or right arrow key, or press the on-screen buttons. |
 | ch06 | Tachyon circles on an oval path. When he is as far out as he goes, tap or press Space to swing free. |
 | ch07 | Heavy, fast things push hard. Scientists call this momentum, the oomph of something moving. Drag back and let go to nudge Earth. Or pick a strength with the arrow keys, then press Space or Shoot. |
 | ch08 | Carry the acorn home. Arrow keys move, Space jumps. On a touch screen, tap the buttons. |
-| ch09 | Add 2 dark matter for every 5 dark energy, then tap Mix it. Keys: M or N for matter, E or R for energy, Enter to mix. |
+| ch09 | Add 2 dark matter for every 5 dark energy, then tap Mix it. Keys: M adds dark matter and N takes one away, E adds dark energy and R takes one away, Enter mixes. |
 | ch10 | Drag a galaxy card, or tap it and use the Left and Right arrow keys. Put the nearest galaxy first, then press Check. |
 | ch11 | Steer past the asteroids until you reach the distant star. Use the arrow keys, or drag with your finger. |
 | ch12 | Follow the glowing string past every friend Tachyon met. Hold the up or down arrow key, or touch and drag. |
