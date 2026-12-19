@@ -83,3 +83,5 @@ Scope: project terms and the science words used in the story, in plain language 
 | Electric current | Electricity flowing along a wire. | 09 |
 | Magnetic field | The invisible push and pull around a magnet. Outside the magnet, it points from N to S. | 09 |
 | Force | A push or a pull. | 09 |
+| Expanding universe | Space is stretching, so faraway galaxies keep moving further apart. | 09, 10, 11 |
+| Nanometre | A billionth of a metre. Waves of light we can see are a few hundred nanometres long. | 04, 10 |

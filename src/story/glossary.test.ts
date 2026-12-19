@@ -76,6 +76,17 @@ describe('glossary force words', () => {
   });
 });
 
+describe('glossary expanding universe and nanometre', () => {
+  it('lists both as established words with their chapters', () => {
+    const want: Record<string, number[]> = { 'Expanding universe': [9, 10, 11], Nanometre: [4, 10] };
+    for (const [t, chapters] of Object.entries(want)) {
+      const g = GLOSSARY.find((x) => x.term === t);
+      expect(g?.tag, t).toBe('established');
+      expect(g?.chapters, t).toEqual(chapters);
+    }
+  });
+});
+
 describe('glossary review fixes', () => {
   it('tags what is known to exist as established', () => {
     const tag = (t: string) => GLOSSARY.find((g) => g.term === t)?.tag;

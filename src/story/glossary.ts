@@ -299,6 +299,18 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     'established',
   ),
   e('Force', 'A push or a pull.', [9], 'established'),
+  e(
+    'Expanding universe',
+    'Space is stretching, so faraway galaxies keep moving further apart.',
+    [9, 10, 11],
+    'established',
+  ),
+  e(
+    'Nanometre',
+    'A billionth of a metre. Waves of light we can see are a few hundred nanometres long.',
+    [4, 10],
+    'established',
+  ),
 ];
 
 /** A copy sorted A to Z by term. */
