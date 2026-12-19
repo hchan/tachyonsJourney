@@ -62,6 +62,8 @@ export class FossilLayersGame extends MiniGameScene {
   private dig = { k: 0 };
   private pending: Phaser.Time.TimerEvent[] = [];
   private gfx: Phaser.GameObjects.Graphics | null = null;
+  /** html[data-high-contrast="true"], read at build. */
+  private highContrast = false;
   private status: HTMLElement | null = null;
   private factEl: HTMLElement | null = null;
   private cards = new Map<FossilId, HTMLButtonElement>();
@@ -85,6 +87,9 @@ export class FossilLayersGame extends MiniGameScene {
     this.cards = new Map();
     this.layerBtns = [];
     this.deal();
+    this.highContrast =
+      typeof document !== 'undefined' &&
+      document.documentElement?.getAttribute('data-high-contrast') === 'true';
     this.gfx = this.add.graphics();
     this.buildDom();
     this.bindInput();
@@ -294,6 +299,10 @@ export class FossilLayersGame extends MiniGameScene {
       const opened = this.digging && k * n > n - 1 - slot;
       g.fillStyle(LAYER_FILL[slot % LAYER_FILL.length]!, 1);
       g.fillRect(CX - LAYER_W / 2, y, LAYER_W, LAYER_H - 4);
+      if (this.highContrast) {
+        g.lineStyle(3, 0xffffff, 1);
+        g.strokeRect(CX - LAYER_W / 2, y, LAYER_W, LAYER_H - 4);
+      }
       if (opened) {
         g.fillStyle(0xf2e6c8, 1);
         g.fillRect(CX - LAYER_W / 2 + 8, y + 8, LAYER_W - 16, LAYER_H - 20);

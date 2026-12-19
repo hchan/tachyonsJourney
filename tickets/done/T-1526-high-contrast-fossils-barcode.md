@@ -3,7 +3,7 @@ id: T-1526
 title: High contrast for the fossil layers and barcode rows
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

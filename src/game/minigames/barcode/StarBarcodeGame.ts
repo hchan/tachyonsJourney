@@ -89,6 +89,8 @@ export class StarBarcodeGame extends MiniGameScene {
   private lastToggled: ElementId | null = null;
   private fade = { k: 1 };
   private gfx: Phaser.GameObjects.Graphics | null = null;
+  /** html[data-high-contrast="true"], read at build. */
+  private highContrast = false;
   private status: HTMLElement | null = null;
   private buttons = new Map<ElementId, HTMLButtonElement>();
   private checkButton: HTMLButtonElement | null = null;
@@ -112,6 +114,9 @@ export class StarBarcodeGame extends MiniGameScene {
     this.status = null;
     this.roundLine = null;
     this.round = makeRound(this.miniInit.seed, this.difficulty, this.roundNo);
+    this.highContrast =
+      typeof document !== 'undefined' &&
+      document.documentElement?.getAttribute('data-high-contrast') === 'true';
     this.gfx = this.add.graphics();
     this.buildDom();
     this.bindInput();
@@ -271,7 +276,13 @@ export class StarBarcodeGame extends MiniGameScene {
       const on = this.picked.includes(e);
       g.fillStyle(on ? 0xffffff : 0x303030, 1);
       g.fillRect(X0, y, span, ROW_H);
-      if (!on) return;
+      if (!on) {
+        if (this.highContrast) {
+          g.lineStyle(2, 0xffffff, 1);
+          g.strokeRect(X0, y, span, ROW_H);
+        }
+        return;
+      }
       const a = this.lastToggled === e && !this.miniInit.reducedMotion ? this.fade.k : 1;
       g.lineStyle(3, 0x000000, a);
       this.strokeMarks(g, y, ROW_H - 6, [...ELEMENT_LINES_NM[e]]);
