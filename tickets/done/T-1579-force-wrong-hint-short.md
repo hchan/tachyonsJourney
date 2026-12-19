@@ -3,7 +3,7 @@ id: T-1579
 title: Force wrong-answer line uses the short finger-trick wording
 kind: content
 chapter: 9
-status: ready
+status: done
 priority: low
 size: XS
 model: sonnet

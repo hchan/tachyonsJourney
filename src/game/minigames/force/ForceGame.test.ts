@@ -92,9 +92,10 @@ describe('ForceGame', () => {
     const wrong = wrongFor(answers()[0]!);
     h!.click(dirBtn(wrong));
     expect(status()).toContain(
-      'Not quite. Make a corner with three fingers of your left hand: pointer for the field, N to S, middle for the current, thumb for the push.',
+      'Not quite. Make a corner with your left hand. Pointer: field, N to S. Middle: current. Thumb: which way the wire moves.',
     );
     expect(status()).toMatch(/Which way is the wire pushed\?$/);
+    expect(status()).not.toContain('three fingers');
     expect(h!.cues).not.toContain('fail');
     expect(h!.panelButton('Try again')?.hidden ?? true).toBe(true);
     expect(h!.results).toHaveLength(0);

@@ -1269,3 +1269,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The "Nearly! Have another go." panel no longer adds a second screen-reader live region; its words are announced through focus on its button. (T-1577)
 - The String game now shows its how-to-play line on screen from the start. (T-1574)
 - The chapter 9 force game intro now says a magnet's field is a pull or push, and pushes a wire only when current flows in it. (T-1578)
+- The Force game's wrong-answer hint now uses the same short left-hand finger trick as the mission hint. (T-1579)
