@@ -3,7 +3,7 @@ id: T-1595
 title: Tidy the ch01 YES beat after T-1593
 kind: content
 chapter: ch01
-status: ready
+status: done
 priority: low
 size: XS
 model: sonnet
