@@ -3,7 +3,7 @@ id: T-1531
 title: Motor push game wording for ages 9-13 (dialogue-tone-editor findings)
 kind: code
 chapter: ch09-smartest-man
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

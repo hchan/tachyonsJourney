@@ -1220,3 +1220,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In high contrast the string game's progress bar has a black track with a white outline, so the mint fill is easy to see. (T-1527)
 - Added the pure force rule (F = I x B, Fleming's left-hand rule) and seeded question rounds for the motor push game. (T-1528)
 - Added the motor push mini-game scene (find which way a current-carrying wire is pushed in a magnetic field), not yet in a chapter. (T-1529)
+- The motor push game now explains currents and magnetic fields in plainer words, says "Pushes found", and gives a shorter hint. (T-1531)
