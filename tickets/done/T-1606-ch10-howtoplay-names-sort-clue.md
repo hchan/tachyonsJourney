@@ -3,13 +3,13 @@ id: T-1606
 title: ch10 howToPlay names the sorting clue
 kind: content
 chapter: ch10
-status: ready
+status: done
 priority: high
 size: XS
 model: sonnet
 parent: none
 depends: []
-files: [src/story/chapters/ch10-the-runaway-galaxies.ts, src/story/chapters/ch10-concept-first.test.ts]
+files: [docs/story/CHAPTERS.md, src/story/chapters/ch10-the-runaway-galaxies.ts, src/story/chapters/ch10-concept-first.test.ts]
 ---
 ## Goal
 `ch10.game.howToPlay` says "stretching space turns far light infrared", which is too broad and doesn't say what to sort by. Draft for the owner (main session's recommended wording):
