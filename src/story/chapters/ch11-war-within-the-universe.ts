@@ -30,7 +30,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.intro.1',
           speaker: 'narrator',
-          text: "Ingrid was right. The answer was a surprise. A universe that grows is a universe with a story.",
+          text: "Is the stretching slowing down, or speeding up? Ingrid had promised a surprise. A universe that grows is a universe with a story.",
         },
         {
           id: 'ch11.intro.2',
@@ -50,7 +50,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.intro.5',
           speaker: 'narrator',
-          text: "In 1998, astronomers found the push is winning: space is stretching faster and faster. There's lots left to learn!",
+          text: "In 1998, astronomers found that space is stretching faster and faster. So the push seems to be winning! There's lots left to learn.",
         },
       ],
     },
@@ -80,7 +80,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.beyond.2',
           speaker: 'tachyon',
-          text: 'So light from the farthest galaxies may never reach us at all. How amazing is that?',
+          text: 'So light leaving the farthest galaxies today may never reach us. The space in between grows faster and faster! How amazing is that?',
         },
         {
           id: 'ch11.beyond.3',

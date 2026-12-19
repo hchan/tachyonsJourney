@@ -37,7 +37,7 @@ describe('ch11 science', () => {
     expect(ch11.era).toContain('1998');
     const text = ch11.beats.flatMap((b) => b.lines.map((l) => l.text)).join(' ');
     expect(text).toContain('In 1998, astronomers found');
-    expect(text).toContain('the push is winning: space is stretching faster and faster');
+    expect(text).toContain('space is stretching faster and faster');
     expect(text).toContain('How amazing is that?');
     const tach = ch11.facts.find((f) => f.id === 'ch11.fact.faster-than-light');
     expect(tach?.body).toContain('As far as we know, nothing can travel faster than light');
@@ -51,13 +51,13 @@ describe('ch11 repeats', () => {
 
   it('picks up ch10 surprise in intro.1', () => {
     expect(line('ch11.intro.1')?.text).toBe(
-      'Ingrid was right. The answer was a surprise. A universe that grows is a universe with a story.',
+      'Is the stretching slowing down, or speeding up? Ingrid had promised a surprise. A universe that grows is a universe with a story.',
     );
   });
 
   it('says the push is winning once in intro.5', () => {
     expect(line('ch11.intro.5')?.text).toBe(
-      "In 1998, astronomers found the push is winning: space is stretching faster and faster. There's lots left to learn!",
+      "In 1998, astronomers found that space is stretching faster and faster. So the push seems to be winning! There's lots left to learn.",
     );
   });
 
@@ -65,7 +65,7 @@ describe('ch11 repeats', () => {
     const l = line('ch11.beyond.2');
     expect(l?.speaker).toBe('tachyon');
     expect(l?.text).toBe(
-      'So light from the farthest galaxies may never reach us at all. How amazing is that?',
+      'So light leaving the farthest galaxies today may never reach us. The space in between grows faster and faster! How amazing is that?',
     );
   });
 });
