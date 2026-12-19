@@ -30,4 +30,9 @@ describe('ch12 friends memory lines', () => {
     expect([...named].sort()).toEqual([...cast].sort());
     for (const n of named) expect(earlierText).toContain(n);
   });
+
+  it('reunion.8 recalls that the Big Bang happened everywhere', () => {
+    const line = ch12.beats.flatMap((b) => b.lines).find((l) => l.id === 'ch12.reunion.8')!;
+    expect(line.text).toContain('happened everywhere');
+  });
 });

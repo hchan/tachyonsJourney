@@ -1274,3 +1274,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - String game bead memories now speak in each friend's own voice. (T-1581)
 - Molly's thank-you in chapter 8 no longer repeats the narrator's "safe and snug". (T-1582)
 - Tachyon's chapter 11 worry is now about Girl Tachyon drifting farther away, not his nearby friends. (T-1583)
+- Girl Tachyon now says the Big Bang happened everywhere when the friends reunite in chapter 12. (T-1584)

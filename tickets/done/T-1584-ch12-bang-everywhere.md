@@ -3,7 +3,7 @@ id: T-1584
 title: Ch12 reunion recalls that the Big Bang happened everywhere
 kind: content
 chapter: 12
-status: ready
+status: done
 priority: normal
 size: XS
 model: sonnet

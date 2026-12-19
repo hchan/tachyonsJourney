@@ -126,7 +126,7 @@ export const ch12: Chapter = {
         {
           id: 'ch12.reunion.8',
           speaker: 'girl-tachyon',
-          text: 'We are where all the strings meet!',
+          text: 'We are where all the strings meet. The Big Bang happened here too. It happened everywhere!',
         },
         {
           id: 'ch12.reunion.9',
