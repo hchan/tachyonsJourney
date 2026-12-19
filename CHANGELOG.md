@@ -1229,3 +1229,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In high contrast the ratio game draws dark matter as filled white dots and dark energy as white rings, so they differ by shape. (T-1535)
 - The spin-pair and fusion mini-games now draw bright, thick outlines in high-contrast mode, and Harry and Helen differ by shape as well as colour. (T-1536)
 - The platformer mini-games (chapters 3 and 8) now draw white platforms with outlines on black when high contrast is on. (T-1537)
+- The chapter 9 mixing game now says M and E add dark matter and dark energy and N and R take one away. (T-1539)

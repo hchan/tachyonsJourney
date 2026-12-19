@@ -3,7 +3,7 @@ id: T-1539
 title: Ch09 ratio game howToPlay names the keys correctly
 kind: code
 chapter: ch09-smartest-man
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

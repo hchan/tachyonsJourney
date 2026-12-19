@@ -27,7 +27,7 @@ export const STANDALONE_INIT: MiniGameInit = {
     family: 'ratio-mixer',
     mission: 'Mix pull and push until the meter balances.',
     howToPlay:
-      'Add 2 dark matter for every 5 dark energy, then tap Mix it. Keys: M or N for matter, E or R for energy, Enter to mix.',
+      'Add 2 dark matter for every 5 dark energy, then tap Mix it. Keys: M adds dark matter and N takes one away, E adds dark energy and R takes one away, Enter mixes.',
     hint: 'Add a little at a time and watch the balance. You can try again as often as you like.',
   },
   difficulty: 'normal',
