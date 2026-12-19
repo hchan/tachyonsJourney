@@ -3,7 +3,7 @@ id: T-1610
 title: ch12 intro.2 fits every fate the player picked
 kind: content
 chapter: ch12
-status: ready
+status: done
 priority: high
 size: XS
 model: sonnet

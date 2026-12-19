@@ -1298,3 +1298,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 7's intro now says water stays liquid in the right spot, instead of runny. (T-1607)
 - Chapter 8 now says evolution happens naturally and that Tachyon helping is made up for the story. (T-1608)
 - Chapter 6 now says Garry's dream gave Tachyon an idea before he stayed in Donum's solar system, a star and its planets. (T-1609)
+- Chapter 12's first line no longer says the universe grew cold, so it fits every ending the player picked. (T-1610)

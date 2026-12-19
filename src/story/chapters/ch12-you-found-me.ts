@@ -25,12 +25,12 @@ export const ch12: Chapter = {
         {
           id: 'ch12.intro.1',
           speaker: 'narrator',
-          text: 'A very, very long time passed. Stars faded, one by one, and the universe grew cold and dim.',
+          text: 'A very, very long time passed. The stars Tachyon knew were long gone, and everything had changed.',
         },
         {
           id: 'ch12.intro.2',
           speaker: 'narrator',
-          text: 'In this story, dark energy had won the tug-of-war. Tachyon floated alone in the quiet, and he missed his friends.',
+          text: 'Whichever way the universe went, Tachyon ended up far from everyone. He floated alone in the quiet, and he missed his friends.',
         },
         {
           id: 'ch12.intro.3',
