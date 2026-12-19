@@ -73,7 +73,9 @@ describe('ForceGame', () => {
     start();
     const wrong = wrongFor(answers()[0]!);
     h!.click(dirBtn(wrong));
-    expect(status()).toContain('Not quite');
+    expect(status()).toContain('So close!');
+    expect(status()).toMatch(/Thumb: the push\. Which way is the wire pushed\?$/);
+    expect(status()).not.toContain('The current flows');
     expect(skipBtn().hidden).toBe(true);
     h!.click(dirBtn(wrong));
     expect(skipBtn().hidden).toBe(false);
@@ -83,6 +85,25 @@ describe('ForceGame', () => {
     expect(status()).toContain('Question 2 of 5');
     h!.click(skipBtn());
     expect(h!.results[0]?.outcome).toBe('skipped');
+  });
+
+  it('uses the new wording and never "Right," or "Right answers"', () => {
+    start();
+    const prog = (): string =>
+      nodes().find((n) => n.attrs['data-force-progress'] !== undefined)!.textContent;
+    const seen: string[] = [prog(), status()];
+    expect(prog()).toBe('Pushes found: 0 of 5');
+    h!.click(dirBtn(answers()[0]!));
+    seen.push(prog(), status());
+    expect(prog()).toBe('Pushes found: 1 of 5');
+    expect(status()).toMatch(/^Yes! The wire is pushed .+\. Question 2 of 5\./);
+    for (const a of answers().slice(1)) h!.click(dirBtn(a));
+    seen.push(prog(), status());
+    expect(status()).toBe('Yes! You found every push. Motors work just like this!');
+    for (const s of seen) {
+      expect(s).not.toContain('Right,');
+      expect(s).not.toContain('Right answers');
+    }
   });
 
   it('five correct answers report one win', () => {

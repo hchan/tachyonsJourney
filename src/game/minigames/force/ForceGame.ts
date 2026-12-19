@@ -51,10 +51,12 @@ const ARROW_KEYS: readonly [string, number][] = [
 ];
 
 export const INTRO_LINE =
-  "Use your left hand. A wire with a current in a magnetic field gets pushed. Point your first finger along the field (it points from the magnet's N pole to its S pole) and your second finger along the current: your thumb shows the push.";
+  "A current is electricity flowing along a wire. A magnet makes an invisible pull around it, called a magnetic field. Put the two together and the wire gets a push! Use your left hand. Point your pointer finger from the magnet's N to its S. Point your middle finger the way the current flows. Your thumb shows the push.";
 
 export const WRONG_HINT =
-  'Not quite. Try again! Use your left hand, with your thumb and first two fingers at right angles: first finger along the field (from N to S), second finger along the current, and your thumb points the way the wire is pushed.';
+  'So close! Hold up your left hand. Pointer finger: field, N to S. Middle finger: current. Thumb: the push.';
+
+const ASK = 'Which way is the wire pushed?';
 
 /**
  * Ch09 motor push: each question shows a wire with a current and a magnetic field; the child
@@ -106,7 +108,7 @@ export class ForceGame extends MiniGameScene {
     this.wobble.k = 0;
     this.index = 0;
     if (this.hintEl) this.hintEl.hidden = true;
-    this.showQuestion('Fresh start. ');
+    this.showQuestion("Fresh start, let's go! ");
     this.dirBtns[0]?.focus();
   }
 
@@ -134,7 +136,7 @@ export class ForceGame extends MiniGameScene {
         this.hintEl.hidden = false;
       }
       this.syncSkip();
-      this.say(`${WRONG_HINT} ${this.describe(q)}`);
+      this.say(`${WRONG_HINT} ${ASK}`);
       return;
     }
     this.index += 1;
@@ -142,13 +144,13 @@ export class ForceGame extends MiniGameScene {
     if (this.index >= this.questions.length) {
       this.syncProgress();
       this.draw();
-      this.say(`Right, the push is ${SPOKEN[q.answer]}. You found every push!`);
+      this.say('Yes! You found every push. Motors work just like this!');
       winSparkle(this, CX, CY, !!this.miniInit.reducedMotion);
       this.win();
       return;
     }
     if (this.hintEl) this.hintEl.hidden = true;
-    this.showQuestion(`Right, the push is ${SPOKEN[q.answer]}. `);
+    this.showQuestion(`Yes! The wire is pushed ${SPOKEN[q.answer]}. `);
   }
 
   /** A small wobble of the wire in its push direction; reduced motion changes state instantly. */
@@ -170,7 +172,7 @@ export class ForceGame extends MiniGameScene {
   }
 
   private describe(q: ForceQuestion): string {
-    return `The current flows ${SPOKEN[q.current]}. The magnetic field points ${SPOKEN[q.field]}. Which way is the wire pushed?`;
+    return `The current flows ${SPOKEN[q.current]}. The magnetic field points ${SPOKEN[q.field]}. ${ASK}`;
   }
 
   private showQuestion(lead: string): void {
@@ -184,7 +186,7 @@ export class ForceGame extends MiniGameScene {
 
   private syncProgress(): void {
     if (this.progressEl)
-      this.progressEl.textContent = `Right answers: ${this.index} of ${this.questions.length}`;
+      this.progressEl.textContent = `Pushes found: ${this.index} of ${this.questions.length}`;
   }
 
   private syncSkip(): void {
