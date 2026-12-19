@@ -95,9 +95,9 @@ export class ZoneBandGame extends MiniGameScene {
 
     this.dom = this.trackDom(document.createElement('div'));
     this.dom.style.cssText = `position:absolute;inset:0;pointer-events:none;color:#fff;font:${uiFont(1.25)} sans-serif;text-align:center;padding:16px;`;
-    // Its own slot below the mission line; the how-to-play text above it is short.
-    const intro = introLine(this.miniInit.spec, this.dom);
-    if (intro) intro.style.cssText += `position:absolute;left:0;right:0;top:${MISSION_CLEAR};`;
+    // With an intro line, all the text starts below the mission line; the intro leads in normal flow.
+    if (this.miniInit.spec.intro?.trim()) this.dom.style.cssText += `padding-top:${MISSION_CLEAR};`;
+    introLine(this.miniInit.spec, this.dom);
     const how = document.createElement('p');
     how.textContent = this.miniInit.spec.howToPlay;
     this.msg = document.createElement('p');

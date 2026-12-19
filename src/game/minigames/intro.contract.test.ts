@@ -75,6 +75,7 @@ function lines(game: IntroGame, intro: string | undefined, Scene: SceneClass): s
 
 interface StyledNode {
   readonly parent?: StyledNode;
+  readonly children: StyledNode[];
   readonly attrs: Record<string, string>;
   readonly style: Record<string, string>;
   all(): StyledNode[];
@@ -103,11 +104,24 @@ function introClearOfMission(game: IntroGame, Scene: SceneClass): boolean {
       else if (/(^|;)\s*(top:\s*0(px)?|inset:\s*0(px)?)\s*(;|$)/.test(css)) verdict = false;
       else if (/(^|;)\s*bottom:/.test(css)) verdict = true;
     }
+    // An absolutely placed intro must not share its spot with anything else in its container: a
+    // sibling in normal flow, or at the same top, would paint under or over it.
+    const intro = body.all().find((n) => n.attrs['data-mini-intro'] !== undefined);
+    const introCss = intro?.style['cssText'] ?? '';
+    if (verdict === true && introCss.includes('position:absolute')) {
+      const top = /top:([^;]+)/.exec(introCss)?.[1];
+      const clash = (intro?.parent?.children ?? []).some((sib) => {
+        if (sib === intro) return false;
+        const css = sib.style['cssText'] ?? '';
+        return !css.includes('position:absolute') || (top !== undefined && css.includes(`top:${top}`));
+      });
+      if (clash) verdict = false;
+    }
     h.shutdown();
   } finally {
     h.restore();
   }
-  return verdict ?? true;
+  return verdict ?? false;
 }
 
 async function load(id: string): Promise<SceneClass> {
