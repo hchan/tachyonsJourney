@@ -84,6 +84,11 @@ const SCRIPTED_MISS: Readonly<Record<string, (h: Harness) => void>> = {
       h.press(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'][i % 4] as string);
     }
   },
+  // A wrong push is a miss that opens the panel: click each direction until it is up.
+  'ch09.force': () => {
+    for (const b of gameButtons().filter((n) => n.attrs['data-force-dir'] !== undefined))
+      for (const fn of b.listeners.click ?? []) fn();
+  },
   // Walk off the first ledge: every second fall is a miss.
   'ch03.game': walkOff,
   'ch08.game': walkOff,

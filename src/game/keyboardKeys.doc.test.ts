@@ -26,6 +26,7 @@ const SCENES: Readonly<Record<string, readonly [string, string]>> = {
   [SceneKey.Timing]: ['TimingRingGame', 'timing/TimingRingGame.ts'],
   [SceneKey.Ratio]: ['RatioMixerGame', 'ratio/RatioMixerGame.ts'],
   [SceneKey.Redshift]: ['RedshiftGame', 'redshift/RedshiftGame.ts'],
+  [SceneKey.Force]: ['ForceGame', 'force/ForceGame.ts'],
   [SceneKey.Fossils]: ['FossilLayersGame', 'fossils/FossilLayersGame.ts'],
   [SceneKey.StringPath]: ['StringGame', 'string/StringGame.ts'],
 };
@@ -74,7 +75,8 @@ function spellings(key: string): string[] {
   if (key === 'Space') return [' ', 'SPACE'];
   if (key === 'Enter') return ['Enter', 'ENTER'];
   if (key === 'Escape') return ['Escape', 'ESC'];
-  if (/^[1-4]$/.test(key)) return [key, ['ONE', 'TWO', 'THREE', 'FOUR'][Number(key) - 1] as string];
+  if (/^[1-6]$/.test(key))
+    return [key, ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'][Number(key) - 1] as string];
   return [key.toUpperCase(), key.toLowerCase()];
 }
 

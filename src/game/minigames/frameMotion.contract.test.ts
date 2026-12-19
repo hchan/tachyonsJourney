@@ -58,6 +58,11 @@ const ROWS: Readonly<Record<string, Row>> = {
     // Star field drift (x of the first star). Documented design: slower, not still.
     probe: (s) => ((s.stars as { x: number }[])[0] as { x: number }).x,
   },
+  [SceneKey.Force]: {
+    miniGameId: 'ch09.force',
+    load: async () => (await import('./force/ForceGame')).ForceGame,
+    exempt: 'no update() and no per-frame motion: the wire wobble is a tween',
+  },
   [SceneKey.Fossils]: {
     miniGameId: 'ch08.fossils',
     load: async () => (await import('./fossils/FossilLayersGame')).FossilLayersGame,

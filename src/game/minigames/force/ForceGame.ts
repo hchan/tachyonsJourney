@@ -73,9 +73,9 @@ export class ForceGame extends MiniGameScene {
   private status: HTMLElement | null = null;
   private questionEl: HTMLElement | null = null;
   private progressEl: HTMLElement | null = null;
-  private hintEl: HTMLElement | null = null;
-  private skipBtn: HTMLButtonElement | null = null;
   private dirBtns: HTMLButtonElement[] = [];
+  /** True while the shared miss panel is open: picks are ignored then. */
+  private panelOpen = false;
 
   constructor() {
     super(FORCE_SCENE_KEY);
@@ -84,6 +84,7 @@ export class ForceGame extends MiniGameScene {
   protected build(): void {
     this.questions = makeRound(this.miniInit.seed, ROUND_LENGTH);
     this.index = 0;
+    this.panelOpen = false;
     this.wobble = { k: 0 };
     this.highContrast =
       typeof document !== 'undefined' &&
@@ -95,8 +96,7 @@ export class ForceGame extends MiniGameScene {
       this.tweens.killTweensOf(this.wobble);
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
-      this.root = this.status = this.questionEl = this.progressEl = this.hintEl = null;
-      this.skipBtn = null;
+      this.root = this.status = this.questionEl = this.progressEl = null;
       this.dirBtns = [];
     });
     this.showQuestion('');
@@ -107,7 +107,7 @@ export class ForceGame extends MiniGameScene {
     this.tweens.killTweensOf(this.wobble);
     this.wobble.k = 0;
     this.index = 0;
-    if (this.hintEl) this.hintEl.hidden = true;
+    this.panelOpen = false;
     this.showQuestion("Fresh start, let's go! ");
     this.dirBtns[0]?.focus();
   }
@@ -127,16 +127,12 @@ export class ForceGame extends MiniGameScene {
   }
 
   private choose(dir: Dir): void {
-    if (this.isFinished) return;
+    if (this.isFinished || this.panelOpen) return;
     const q = this.question;
     if (dir !== q.answer) {
-      this.fail();
-      if (this.hintEl) {
-        this.hintEl.textContent = WRONG_HINT;
-        this.hintEl.hidden = false;
-      }
-      this.syncSkip();
+      this.panelOpen = true;
       this.say(`${WRONG_HINT} ${ASK}`);
+      this.missed();
       return;
     }
     this.index += 1;
@@ -149,7 +145,6 @@ export class ForceGame extends MiniGameScene {
       this.win();
       return;
     }
-    if (this.hintEl) this.hintEl.hidden = true;
     this.showQuestion(`Yes! The wire is pushed ${SPOKEN[q.answer]}. `);
   }
 
@@ -179,7 +174,6 @@ export class ForceGame extends MiniGameScene {
     const q = this.question;
     if (this.questionEl) this.questionEl.textContent = this.describe(q);
     this.syncProgress();
-    this.syncSkip();
     this.say(`${lead}Question ${this.index + 1} of ${this.questions.length}. ${this.describe(q)}`);
     this.draw();
   }
@@ -187,10 +181,6 @@ export class ForceGame extends MiniGameScene {
   private syncProgress(): void {
     if (this.progressEl)
       this.progressEl.textContent = `Pushes found: ${this.index} of ${this.questions.length}`;
-  }
-
-  private syncSkip(): void {
-    if (this.skipBtn) this.skipBtn.hidden = !this.skipAvailable;
   }
 
   private say(text: string): void {
@@ -298,8 +288,6 @@ export class ForceGame extends MiniGameScene {
     this.progressEl = para('data-force-progress', `font-size:${uiFont(1)};`);
     this.status = para('data-force-status', 'position:absolute;left:-9999px;');
     this.status.setAttribute('aria-live', 'polite');
-    this.hintEl = para('data-force-hint', `font-size:${uiFont(1)};`);
-    this.hintEl.hidden = true;
     const box = document.createElement('div');
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', 'Push direction');
@@ -310,18 +298,12 @@ export class ForceGame extends MiniGameScene {
       box.append(b);
       return b;
     });
-    this.skipBtn = this.makeButton('Skip');
-    this.skipBtn.setAttribute('data-force-skip', '');
-    this.skipBtn.hidden = true;
-    this.skipBtn.addEventListener('click', () => this.skip());
     root.append(
       intro,
       this.questionEl,
       this.progressEl,
       this.status,
-      this.hintEl,
       box,
-      this.skipBtn,
     );
     this.root = root;
     this.mountOverlay(root);
@@ -332,7 +314,8 @@ export class ForceGame extends MiniGameScene {
     const handlers: [string, (e?: KeyboardEvent) => void][] = [
       ...NUMBER_KEYS.map((name, i): [string, (e?: KeyboardEvent) => void] => [
         `keydown-${name}`,
-        () => {
+        (e) => {
+          if (e?.repeat) return;
           const dir = DIRS[i];
           if (dir) this.choose(dir);
         },

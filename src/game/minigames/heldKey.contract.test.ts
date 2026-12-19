@@ -48,6 +48,8 @@ const KEYS = [
   '2',
   '3',
   '4',
+  '5',
+  '6',
 ];
 
 const DOC = join(__dirname, '..', '..', '..', 'docs', 'KEYBOARD.md');
@@ -125,6 +127,7 @@ const ALLOWED_HELD: Readonly<Record<string, Readonly<Record<string, Allowed>>>> 
   },
   FossilLayersGame: Object.fromEntries(ARROWS.map((k) => [k, 'cursor move: focus steps along'])),
   StarKitchenGame: Object.fromEntries(ARROWS.map((k) => [k, 'cursor move: focus steps along'])),
+  ForceGame: Object.fromEntries(ARROWS.map((k) => [k, 'cursor move: focus steps along'])),
   RedshiftGame: {
     ArrowLeft: 'cursor move: the selection steps along',
     ArrowRight: 'cursor move: the selection steps along',

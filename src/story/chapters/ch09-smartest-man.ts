@@ -17,6 +17,7 @@ export const ch09: Chapter = {
     { kind: 'story', beatId: 'ch09.einstein' },
     { kind: 'facts', factIds: ['ch09.fact.relativity', 'ch09.fact.static', 'ch09.fact.blunder'] },
     { kind: 'minigame', miniGameId: 'ch09.game' },
+    { kind: 'minigame', miniGameId: 'ch09.force' },
     { kind: 'story', beatId: 'ch09.after' },
     { kind: 'facts', factIds: ['ch09.fact.dark', 'ch09.fact.ratio-real'] },
   ],
@@ -104,6 +105,22 @@ export const ch09: Chapter = {
       title: 'The real mix',
       body: 'In the real universe, dark matter and dark energy are close to 2 : 5 (Planck, 2018). But the push of dark energy is winning, so the universe is spreading out faster and faster.',
       tag: 'established',
+    },
+  ],
+  extraMiniGames: [
+    {
+      id: 'ch09.force',
+      family: 'force-push',
+      mission: 'Find which way the magnet pushes the wire.',
+      howToPlay:
+        'Look at the wire and the magnet, then pick the way the wire gets pushed. Tap or click a button, or use the keys 1 to 6 and Enter.',
+      hint: "No worries, try again! Hold up your left hand. Pointer finger: the magnet's field, from N to S. Middle finger: the current. Thumb: the push.",
+      tip: {
+        id: 'ch09.tip.compass',
+        title: "Einstein's compass",
+        body: 'When Einstein was about five, his father showed him a compass. He was amazed that an invisible force kept the needle pointing the same way. Today the same kind of push between magnets and electric currents spins the motors in fans and toys.',
+        tag: 'established',
+      },
     },
   ],
   miniGame: {

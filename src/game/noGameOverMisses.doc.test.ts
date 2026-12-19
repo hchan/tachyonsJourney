@@ -23,6 +23,7 @@ const DOC_TO_CLASS: Record<string, string> = {
   Barcode: 'StarBarcodeGame',
   Fossils: 'FossilLayersGame',
   Spin: 'SpinPairGame',
+  Force: 'ForceGame',
 };
 const CLASS_TO_DOC = Object.fromEntries(Object.entries(DOC_TO_CLASS).map(([d, c]) => [c, d]));
 const NEVER_MISS = { StringGame: 'StringGame', PlaceholderMiniGame: 'PlaceholderMiniGame' };

@@ -7,7 +7,7 @@ vi.mock('phaser', async () => (await import('./testing/sceneHarness')).phaserMoc
 const { createSceneHarness } = await import('./testing/sceneHarness');
 
 /**
- * Accessibility contract for the thirteen mini-games (fixed list, not MINIGAME_SCENES). After build(): exactly one aria-live="polite" region,
+ * Accessibility contract for the fourteen mini-games (fixed list, not MINIGAME_SCENES). After build(): exactly one aria-live="polite" region,
  * every button has an accessible name, and a control holds focus.
  */
 
@@ -28,6 +28,11 @@ const GAMES: readonly { id: string; miniGameId: string; load: () => Promise<Scen
     id: 'dodge',
     miniGameId: 'ch01.game',
     load: async () => (await import('./dodge/DodgeGame')).DodgeGame,
+  },
+  {
+    id: 'force',
+    miniGameId: 'ch09.force',
+    load: async () => (await import('./force/ForceGame')).ForceGame,
   },
   {
     id: 'fossils',
@@ -147,7 +152,7 @@ async function inspect(game: (typeof GAMES)[number]): Promise<Built> {
 }
 
 describe('every current mini-game is accessible after build()', () => {
-  it('lists the thirteen games', () => expect(GAMES.map((g) => g.id)).toHaveLength(13));
+  it('lists the fourteen games', () => expect(GAMES.map((g) => g.id)).toHaveLength(14));
 
   it('KNOWN_GAPS is empty, so no problem hides as a todo', () => expect(KNOWN_GAPS.size).toBe(0));
 

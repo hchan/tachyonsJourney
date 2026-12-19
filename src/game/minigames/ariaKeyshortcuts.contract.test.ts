@@ -73,6 +73,8 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'ch01.game': 'arrow steering only; the scene has no on-screen button',
   'ch11.game': 'arrow steering only; the scene has no on-screen button',
   'ch02.kitchen': 'arrow keys move focus within the ingredient grid; buttons are cells, not keys',
+  'ch09.force':
+    'number keys 1 to 6 pick a direction but the buttons carry no aria-keyshortcuts; arrows move focus',
   'ch08.fossils': 'arrow keys move focus within the layer list; buttons are cells, not keys',
   'ch04.game': 'colour choice buttons handle their own focus keys; no separate key binding',
   'ch06.game': 'Space taps the ring; the scene has no on-screen tap button',

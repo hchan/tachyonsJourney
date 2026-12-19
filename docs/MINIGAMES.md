@@ -30,6 +30,7 @@ Scope: the shared `MiniGameScene` contract and each mini-game as built in `src/g
 | SpinPair    | `src/game/minigames/spinpair/SpinPairGame.ts`     | ch01 (`ch01.spin`)                  |
 | Kitchen     | `src/game/minigames/kitchen/StarKitchenGame.ts`   | ch02 (`ch02.kitchen`, bonus)        |
 | Barcode     | `src/game/minigames/barcode/StarBarcodeGame.ts`   | ch04 (`ch04.barcode`, bonus)        |
+| Force       | `src/game/minigames/force/ForceGame.ts`           | ch09 (`ch09.force`)                 |
 | Fossils     | `src/game/minigames/fossils/FossilLayersGame.ts`  | ch08 (`ch08.fossils`, bonus)        |
 | Redshift    | `src/game/minigames/redshift/RedshiftGame.ts`     | ch10, ch10 (`ch10.redshift`, bonus) |
 | Placeholder | `src/game/minigames/PlaceholderMiniGame.ts`       | fallback, no chapter                |
@@ -72,6 +73,10 @@ Tap when the ring lines up. Pointer: tap the zone. Keyboard: `Space`. Each on-ti
 ## Ratio (ch09)
 
 Mix dark matter and dark energy at 2 : 5, then press "Mix it". Pointer or touch: DOM buttons (at least 44 px). Keyboard: `M` and `N` add and remove dark matter, `E` and `R` add and remove dark energy, `Enter` mixes. A correct mix calls `win()`, otherwise `missed()`. Reduced motion: the mini-universe lean is drawn at once instead of tweened.
+
+## Force (ch09, `ch09.force`)
+
+The second ch09 game, played after the ratio mixer. Each question shows a wire with a current and a magnetic field; the player picks the push direction from six DOM buttons (Up, Down, Left, Right, Into the screen, Out of the screen) or keys 1 to 6. Pure rules are in `src/core/force.ts` (`forceOn`, `makeRound`). A wrong answer shows a kind hint through `missed()`; five right answers call `win()`. The QA bot reads the question text and clicks the right button (`forceAnswerButton`, `tools/qa/helpers.ts`).
 
 ## SpinPair (ch01, `ch01.spin`)
 
@@ -126,6 +131,7 @@ In a game with a free first miss, the first miss in an attempt only shows a hint
 - `minigame-ratio` (Ratio): free. A first wrong mix is hint only; the mix stays.
 - `minigame-redshift` (Redshift Ruler): free. A first wrong order is hint only; the order stays.
 - `minigame-fossils` (FossilLayers): free. A first wrong stack is hint only; the stack stays.
+- `minigame-force` (Force): none. A wrong push goes straight to `missed()`.
 - `minigame-dodge` (Dodge): none. `missed()` fires when the status turns tired.
 - `minigame-string` (String): none. It never calls `missed()`.
 - `minigame-zone` (Zone): none. A failed status goes straight to `missed()`.

@@ -83,6 +83,13 @@ const DRIVERS: Readonly<Record<string, (h: H) => void>> = {
       s.onTap();
     }
   },
+  [SceneKey.Force](h) {
+    const s = sc(h);
+    const keys = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'];
+    const dirs = ['up', 'down', 'left', 'right', 'into', 'out'];
+    for (let i = 0; i < 5 && h.results.length === 0; i++)
+      keyboard(h).emit(`keydown-${keys[dirs.indexOf(s.questions[s.index].answer)]}`);
+  },
   [SceneKey.Ratio](h) {
     const s = sc(h);
     for (let i = 0; i < 3 && h.results.length === 0; i++) {

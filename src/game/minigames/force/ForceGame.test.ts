@@ -35,7 +35,6 @@ afterEach(() => {
 const nodes = (): FakeNode[] =>
   (globalThis as unknown as { document: { body: FakeNode } }).document.body.all();
 const dirBtn = (dir: string): FakeNode => nodes().find((n) => n.attrs['data-force-dir'] === dir)!;
-const skipBtn = (): FakeNode => nodes().find((n) => n.attrs['data-force-skip'] !== undefined)!;
 const status = (): string =>
   nodes().find((n) => n.attrs['data-force-status'] !== undefined)!.textContent;
 
@@ -69,22 +68,28 @@ describe('ForceGame', () => {
     expect(h!.results).toHaveLength(0);
   });
 
-  it('a wrong pick keeps the question and offers Skip after 2 misses', () => {
+  it('a wrong pick opens the shared miss panel and keeps the question', () => {
     start();
     const wrong = wrongFor(answers()[0]!);
     h!.click(dirBtn(wrong));
     expect(status()).toContain('So close!');
     expect(status()).toMatch(/Thumb: the push\. Which way is the wire pushed\?$/);
     expect(status()).not.toContain('The current flows');
-    expect(skipBtn().hidden).toBe(true);
-    h!.click(dirBtn(wrong));
-    expect(skipBtn().hidden).toBe(false);
+    expect(h!.panelButton('Try again')?.hidden).toBe(false);
     expect(h!.results).toHaveLength(0);
-    // Still on question 1: the right answer advances.
+  });
+
+  it('ignores picks while the panel is open, then starts again after Try again', () => {
+    start();
+    const wrong = wrongFor(answers()[0]!);
+    h!.click(dirBtn(wrong));
+    h!.click(dirBtn(wrong));
+    h!.click(dirBtn(answers()[0]!));
+    expect(h!.panelButton('Skip for now')?.hidden).toBe(true);
+    expect(status()).not.toContain('Question 2 of 5');
+    h!.click(h!.panelButton('Try again'));
     h!.click(dirBtn(answers()[0]!));
     expect(status()).toContain('Question 2 of 5');
-    h!.click(skipBtn());
-    expect(h!.results[0]?.outcome).toBe('skipped');
   });
 
   it('uses the new wording and never "Right," or "Right answers"', () => {
