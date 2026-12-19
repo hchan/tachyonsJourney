@@ -101,6 +101,23 @@ describe('StarKitchenGame message position', () => {
 });
 
 describe('StarKitchenGame', () => {
+  it.each([false, true])('a picked tile shows a check and ", picked" (high contrast %s)', (hc) => {
+    start();
+    if (hc) body().setAttribute('data-high-contrast', 'true');
+    const hasCheck = (n: FakeNode): boolean =>
+      n.children.some((c) => c.attrs['aria-hidden'] === 'true' && c.textContent.includes('✓'));
+    expect(hasCheck(tiles()[3]!)).toBe(false);
+    expect(tiles()[3]!.attrs['aria-label']).not.toMatch(/picked$/);
+    pick(3);
+    expect(hasCheck(tiles()[3]!)).toBe(true);
+    expect(tiles()[3]!.attrs['aria-label']).toMatch(/, picked$/);
+    expect(tiles()[3]!.style.outline).toContain('dashed');
+    pick(3);
+    expect(hasCheck(tiles()[3]!)).toBe(false);
+    expect(tiles()[3]!.attrs['aria-label']).not.toMatch(/picked/);
+    expect(tiles()[3]!.style.outline).toBe('none');
+  });
+
   it('draws 25 labelled tile buttons with a letter and a shape, one in the tab order', () => {
     start();
     const t = tiles();
