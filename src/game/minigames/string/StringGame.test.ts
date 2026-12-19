@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { FakeDocument, FakeNode } from '../testing/sceneHarness';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
@@ -29,6 +30,12 @@ afterEach(() => {
   h = undefined;
   vi.mocked(winSparkle).mockClear();
 });
+
+/** The Skip button: its text lives in an aria-hidden span, so find it by aria-label. */
+function skipButton(): FakeNode | undefined {
+  const doc = (globalThis as unknown as { document: FakeDocument }).document;
+  return doc.body.all().find((n) => n.tag === 'button' && n.attrs['aria-label'] === TUG_SKIP_LABEL);
+}
 
 function skipOpening(hh: NonNullable<typeof h>): void {
   (hh.scene.input.keyboard as unknown as { emit(e: string): void }).emit('keydown-S');
@@ -360,7 +367,7 @@ describe('StringGame opening tugs', () => {
     h.restore();
     h = createSceneHarness(StringGame, { init });
     h.create();
-    h.click(h.panelButton(TUG_SKIP_LABEL));
+    h.click(skipButton());
     expect(h.cues).toEqual([]);
     h.update(500);
     expect(progress(h)).toBeGreaterThan(0);
@@ -400,7 +407,12 @@ describe('StringGame opening tugs', () => {
     for (let run = 0; run < 2; run++) {
       h = createSceneHarness(StringGame, { init });
       h.create();
-      expect(h.panelButton(TUG_SKIP_LABEL)?.attrs['aria-keyshortcuts']).toBe('S');
+      const btn = skipButton();
+      expect(btn?.attrs['aria-keyshortcuts']).toBe('S');
+      expect(btn?.attrs['aria-label']).toBe(TUG_SKIP_LABEL);
+      const hidden = btn?.children.find((c) => c.attrs['aria-hidden'] === 'true');
+      expect(hidden?.textContent).toBe(`S ${TUG_SKIP_LABEL}`);
+      expect(btn?.textContent).toBe('');
       h.shutdown();
       h.restore();
     }

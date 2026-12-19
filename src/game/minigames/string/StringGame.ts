@@ -314,8 +314,13 @@ export class StringGame extends MiniGameScene {
     msg.style.cssText = 'margin:0 auto;max-width:640px;';
     const skip = document.createElement('button');
     skip.type = 'button';
-    skip.textContent = TUG_SKIP_LABEL;
+    // aria-label keeps the accessible name the plain label; the visible "S Skip the tugs" is aria-hidden.
+    skip.setAttribute('aria-label', TUG_SKIP_LABEL);
     skip.setAttribute('aria-keyshortcuts', 'S');
+    const visible = document.createElement('span');
+    visible.setAttribute('aria-hidden', 'true');
+    visible.textContent = `S ${TUG_SKIP_LABEL}`;
+    skip.append(visible);
     skip.style.cssText = 'pointer-events:auto;margin:6px auto 0;min-height:44px;min-width:44px;';
     skip.addEventListener('click', () => {
       if (this.opening) this.endOpening(true);

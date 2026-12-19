@@ -3,7 +3,7 @@ id: T-1550
 title: String game Skip button shows its S key
 kind: code
 chapter: ch12-you-found-me
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

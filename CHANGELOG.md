@@ -1240,3 +1240,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 9's mixer mission now says "Mix pull and push to match the real universe: 2 parts dark matter for every 5 parts dark energy." and the real-mix fact is tagged best-idea. (T-1545)
 - Chapter 6's how-to-play now begins "In this game" and says each good tap at the far point counts, three good taps to break free. (T-1546)
 - The redshift game now draws black bordered cards with a white strip outline in high contrast, and shows the keys (left, right, Enter) on its buttons. (T-1549)
+- The String game's Skip button now shows its S key, so it reads "S Skip the tugs". (T-1550)
