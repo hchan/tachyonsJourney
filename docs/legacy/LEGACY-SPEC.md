@@ -118,12 +118,12 @@ Hydrogen orbit (period 1 s): theta = (stateTime * 2 mod 2) * PI. Blue centre = r
 | Behaviour | Verdict | Note |
 |---|---|---|
 | Title pulse 0.1 to 1.0 to 0.1 in 3 s | improve | Tween it; keep the peak within the screen; centre vertically; tap to continue. |
-| Big Bang beats 0 / 1.5 / 5 / 10 s | keep | Data-driven beats; add fade, flash limits, skip (T-0024, planned). |
+| Big Bang beats 0 / 1.5 / 5 / 10 s | keep | Data-driven beats; add fade, flash limits, skip (T-0024). |
 | Caption wording, yellow Stoney Billy | keep | DOM text; font licence must be cleared first. |
 | Screaming tachyon x1.8 per second plus spin | keep | Frame-rate independent; animate all four frames; fix the aspect ratio. |
 | Explosion, collision, stars particles | improve | Redo by eye; keep the feel (dim haze, short orange pop, twinkling field). |
 | Tachyon glide 4.55 s | improve | One shared tween, not four pasted copies. |
-| Hydrogen ellipse (80 x 40, 1 s, random tilt) | keep | Pure maths (T-0012, planned); make draw order follow the ellipse. |
+| Hydrogen ellipse (80 x 40, 1 s, random tilt) | keep | Pure maths (T-0012); make draw order follow the ellipse. |
 | Two hydrogens meeting at about 1.9 s with burst and sound | keep | Core of the fusion idea (chapter 2). |
 | Terry sphere and black-hole cone growing | improve | Bounded, uniform, time-based; three.js primitives. |
 | Music first run only; global once-flags | drop | Scene-owned state; start audio after the first tap. |

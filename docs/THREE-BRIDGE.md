@@ -135,4 +135,4 @@ A memory test follows `src/three/PlanetStage.memory.test.ts`:
 
 Other users: the `TitleScene`, `EndingScene` and `StoryScene` memory tests under `src/game/scenes/`, `src/three/stages/allStages.contract.test.ts` and `src/game/Director.memory.test.ts`, which runs chapters through the real `Director` on the `fakeSceneManager` in `src/game/testing/fakeSceneManager.ts`. `src/three/cast/castMaterial.test.ts` and `src/three/assets/propLooks.test.ts` cover `createCastMaterial` and the prop look table.
 
-Real-browser checks: spike T-0020 and the browser matrix PERFORMANCE.md (planned).
+Real-browser checks: spike T-0020 and the browser matrix [PERFORMANCE.md](PERFORMANCE.md).
