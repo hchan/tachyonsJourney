@@ -1258,3 +1258,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The accessibility doc's keyboard table now lists every mini-game, and a test fails if a mini-game scene has no row. (T-1562)
 - The ch02 and ch12 chapter quotes are kinder and easier to read for ages 9 and up. (T-1566)
 - Spin pair, Star kitchen and Star barcode now show their how-to-play line on screen. (T-1569)
+- The Word book now explains Expanding universe and Nanometre. (T-1572)

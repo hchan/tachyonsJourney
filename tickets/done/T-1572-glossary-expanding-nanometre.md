@@ -3,7 +3,7 @@ id: T-1572
 title: Glossary adds Expanding universe and Nanometre
 kind: content
 chapter: all
-status: ready
+status: done
 priority: low
 size: XS
 model: sonnet
