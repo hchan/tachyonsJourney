@@ -3,7 +3,7 @@ id: T-1577
 title: Miss panel no longer adds a second live region
 kind: task
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

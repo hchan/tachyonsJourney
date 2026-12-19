@@ -77,6 +77,8 @@ export function button(doc: Document, text: string, onClick: () => void): HTMLBu
   return b;
 }
 
+const KIND_LINE = 'Nearly! Have another go.';
+
 /** Builds the kind panel as DOM text (screen readers, zoom). Neutral colours, gentle words. */
 export function buildAttemptPanel(
   doc: Document,
@@ -85,11 +87,13 @@ export function buildAttemptPanel(
 ): AttemptPanel {
   const root = doc.createElement('div');
   root.setAttribute('data-attempt-panel', '');
-  root.setAttribute('role', 'status');
-  root.setAttribute('aria-live', 'polite');
+  // A plain group, not a live region: the game keeps the one aria-live region. The words are
+  // announced because focus moves to a button inside the group when it opens (MiniGameScene.missed).
+  root.setAttribute('role', 'group');
+  root.setAttribute('aria-label', KIND_LINE);
   root.style.cssText = `position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;background:rgba(20,30,60,0.85);font:${uiFont(1.125)} sans-serif;text-align:center;padding:16px;box-sizing:border-box;max-height:100%;overflow:auto;pointer-events:auto;`;
   const kind = doc.createElement('p');
-  kind.textContent = 'Nearly! Have another go.';
+  kind.textContent = KIND_LINE;
   const hint = doc.createElement('p');
   hint.textContent = spec.hint;
   const retry = button(doc, 'Try again', handlers.onRetry);

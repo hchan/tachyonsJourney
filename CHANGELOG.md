@@ -1266,3 +1266,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A contract test now checks every mini-game shows its howToPlay line on screen. (T-1570)
 - The chapter 9 force game intro now explains what a magnet's field is, and the hint gives the left-hand finger trick. (T-1575)
 - The starlight barcode mini-game now explains that elements are kinds of atom before the player picks them. (T-1576)
+- The "Nearly! Have another go." panel no longer adds a second screen-reader live region; its words are announced through focus on its button. (T-1577)

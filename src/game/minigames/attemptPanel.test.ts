@@ -99,15 +99,20 @@ describe('buildAttemptPanel', () => {
     },
   } as unknown as Document;
 
-  it('root is a polite live status region', () => {
+  it('root is a plain labelled group, not a live region, and Try again is the first focus target', () => {
     const panel = buildAttemptPanel(doc, spec, {
       onRetry: vi.fn(),
       onSkip: vi.fn(),
       onEasier: vi.fn(),
     });
     const attrs = (panel.root as unknown as Fake).attrs ?? {};
-    expect(attrs.role).toBe('status');
-    expect(attrs['aria-live']).toBe('polite');
+    expect(attrs.role).toBe('group');
+    expect(attrs['aria-label']).toBe('Nearly! Have another go.');
+    expect(attrs['aria-live']).toBeUndefined();
+    expect(attrs.role).not.toBe('status');
+    panel.update(1, false);
+    expect(panel.retry.hidden).toBe(false);
+    expect(panel.focusTarget()).toBe(panel.retry);
   });
 
   it('sizes retry, skip and easier to the HIT_CSS minimum', () => {
