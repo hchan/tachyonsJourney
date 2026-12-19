@@ -14,6 +14,7 @@ import {
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
+import { introLine } from '../introLine';
 
 export const BARCODE_SCENE_KEY = 'minigame-barcode';
 
@@ -329,6 +330,7 @@ export class StarBarcodeGame extends MiniGameScene {
     const root = document.createElement('div');
     root.setAttribute('data-barcode-ui', '');
     root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    introLine(this.miniInit.spec, root);
 
     const roundLine = document.createElement('p');
     roundLine.setAttribute('data-barcode-round', '');

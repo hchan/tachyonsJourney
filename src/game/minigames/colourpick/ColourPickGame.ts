@@ -1,6 +1,7 @@
 import { uiFont } from '../../../core/uiScale';
 import { MiniGameScene } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
+import { introLine } from '../introLine';
 import {
   hintFor,
   isGarry,
@@ -97,6 +98,7 @@ export class ColourPickGame extends MiniGameScene {
     const root = doc.createElement('div');
     root.setAttribute('data-colourpick', '');
     root.style.cssText = `position:absolute;inset:0;color:#fff;font:${uiFont(1.25)} sans-serif;text-align:center;box-sizing:border-box;pointer-events:none;`;
+    introLine(this.miniInit.spec, root);
     // The root never takes pointer events (it covers the canvas); this child scrolls and does.
     const scroller = doc.createElement('div');
     scroller.setAttribute('data-colourpick-scroll', '');

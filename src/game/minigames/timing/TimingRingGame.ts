@@ -15,6 +15,7 @@ import {
 } from '../../../core/timingRing';
 import { MiniGameScene, type MiniGameSceneData } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
+import { introLine } from '../introLine';
 
 export const TIMING_SCENE_KEY = 'minigame-timing';
 
@@ -202,6 +203,7 @@ export class TimingRingGame extends MiniGameScene {
     const root = this.trackDom(document.createElement('div'));
     root.setAttribute('data-timing-ui', '');
     root.style.cssText = `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    introLine(this.miniInit.spec, root);
     const progress = document.createElement('p');
     progress.setAttribute('data-timing-progress', '');
     progress.style.cssText = 'margin:0 auto 4px;max-width:640px;font-weight:bold;';
