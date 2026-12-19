@@ -42,7 +42,7 @@ describe('tip content', () => {
 describe('ch09 dark matter tip', () => {
   it('says dark matter adds extra gravity', () => {
     expect(ch09.miniGame?.tip?.body).toBe(
-      'Dark matter adds extra gravity that pulls galaxies together. Dark energy pushes space apart. Scientists use careful measurements to work out how much of each there is.',
+      'Most scientists think dark matter adds extra gravity that pulls galaxies together. Dark energy pushes space apart. Scientists use careful measurements to work out how much of each there is.',
     );
   });
 });

@@ -17,11 +17,14 @@ export const ch09: Chapter = {
   steps: [
     { kind: 'story', beatId: 'ch09.einstein' },
     { kind: 'facts', factIds: ['ch09.fact.relativity', 'ch09.fact.static', 'ch09.fact.blunder'] },
+    { kind: 'story', beatId: 'ch09.twist' },
+    { kind: 'facts', factIds: ['ch09.fact.dark', 'ch09.fact.lensing', 'ch09.fact.web'] },
     { kind: 'minigame', miniGameId: 'ch09.game' },
     { kind: 'minigame', miniGameId: 'ch09.force' },
     { kind: 'story', beatId: 'ch09.after' },
-    { kind: 'facts', factIds: ['ch09.fact.dark', 'ch09.fact.lensing', 'ch09.fact.web', 'ch09.fact.ratio-real'] },
+    { kind: 'facts', factIds: ['ch09.fact.ratio-real'] },
   ],
+
   beats: [
     {
       id: 'ch09.einstein',
@@ -61,32 +64,52 @@ export const ch09: Chapter = {
       ],
     },
     {
+      id: 'ch09.twist',
+      lines: [
+        {
+          id: 'ch09.twist.1',
+          speaker: 'narrator',
+          text: 'Later, scientists found that the universe is expanding. Einstein is said to have called his extra push his greatest blunder, his biggest mistake.',
+        },
+        {
+          id: 'ch09.twist.2',
+          speaker: 'narrator',
+          text: 'But today the story has a twist. Something like his push may be real after all. We call it dark energy.',
+        },
+        {
+          id: 'ch09.twist.3',
+          speaker: 'narrator',
+          text: 'There is another dark mystery too. Most scientists think invisible dark matter adds extra gravity that holds galaxies together.',
+        },
+        {
+          id: 'ch09.twist.4',
+          speaker: 'narrator',
+          text: "We can't see it. But its pull seems to bend passing light, like a giant magnifying glass.",
+        },
+        {
+          id: 'ch09.twist.5',
+          speaker: 'narrator',
+          text: "Galaxies gather along huge threads called the cosmic web. Dark matter's gravity may have built them.",
+        },
+        {
+          id: 'ch09.twist.6',
+          speaker: 'tachyon',
+          text: "Wait ... one dark thing pulls, one dark thing pushes? Ooh. Let's find the real mix!",
+        },
+      ],
+    },
+    {
       id: 'ch09.after',
       lines: [
         {
           id: 'ch09.after.1',
           speaker: 'narrator',
-          text: 'Later, scientists found that the universe is expanding. Einstein is said to have called his extra push his greatest blunder, his biggest mistake.',
+          text: 'Pull and push, in just the right mix. Together they shape how our universe grows.',
         },
         {
           id: 'ch09.after.2',
-          speaker: 'narrator',
-          text: 'But today the story has a twist. Something like his push may be real after all. We call it dark energy.',
-        },
-        {
-          id: 'ch09.after.3',
-          speaker: 'narrator',
-          text: 'There is another dark mystery too. Dark matter is invisible stuff whose extra gravity holds galaxies together.',
-        },
-        {
-          id: 'ch09.after.4',
-          speaker: 'narrator',
-          text: "We can't see it, but its gravity bends passing light, like a giant lens. Galaxies gather along its huge threads, the cosmic web.",
-        },
-        {
-          id: 'ch09.after.5',
           speaker: 'tachyon',
-          text: "One dark thing pulls, one dark thing pushes. Let's find the right mix!",
+          text: "So Einstein's mystery push might be real. Even his blunder was a clue!",
         },
       ],
     },
@@ -119,7 +142,7 @@ export const ch09: Chapter = {
     {
       id: 'ch09.fact.lensing',
       title: 'Bending light',
-      body: "Einstein's general relativity says mass bends light. Telescopes see far-off galaxies bent into arcs around galaxy clusters. The bending shows far more mass than stars and gas, and most scientists think it is dark matter.",
+      body: "Einstein's general relativity says mass bends light. Around galaxy clusters (huge crowds of galaxies), far-off galaxies look stretched into arcs. That needs more mass than we see. Most scientists think it's dark matter.",
       tag: 'established',
     },
     {
@@ -164,7 +187,7 @@ export const ch09: Chapter = {
     tip: {
       id: 'ch09.tip.balance',
       title: 'Pull and push',
-      body: 'Dark matter adds extra gravity that pulls galaxies together. Dark energy pushes space apart. Scientists use careful measurements to work out how much of each there is.',
+      body: 'Most scientists think dark matter adds extra gravity that pulls galaxies together. Dark energy pushes space apart. Scientists use careful measurements to work out how much of each there is.',
       tag: 'established',
     },
   },
