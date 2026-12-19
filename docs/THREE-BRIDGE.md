@@ -42,7 +42,7 @@ The two renderers never share a WebGL context: Phaser 4 and three cache GL state
 
 | Id               | Look                                                             | Chapter  |
 | ---------------- | ---------------------------------------------------------------- | -------- |
-| `bigbang-glow`   | A warm glow billboard                                            | 1, 12    |
+| `bigbang-glow`   | A warm glow billboard                                            | 1        |
 | `nebula`         | A soft gas cloud                                                 | 2        |
 | `planet`         | A planet sky                                                     | 6, 7, 8  |
 | `galaxies`       | Scattered galaxies                                               | 4        |
@@ -51,6 +51,7 @@ The two renderers never share a WebGL context: Phaser 4 and three cache GL state
 | `cosmic-web`     | Faint threads and knots (above)                                  | 11       |
 | `lensing`        | A soft cluster with thin arcs of bent light (gravitational lens) | 9        |
 | `redshift-field` | Galaxies from near (blue-white, big) to far (warm, small, faint) | none yet |
+| `wormhole`       | A slow tunnel of arcs with one thin glowing string line          | 12       |
 
 Any other id gets a generic star field.
 
