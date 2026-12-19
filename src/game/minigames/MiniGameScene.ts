@@ -210,20 +210,23 @@ export abstract class MiniGameScene extends Phaser.Scene {
       this.hintAsked = false;
       this.panel?.update(this.flow.failedAttempts, true);
     }
-    if (!b) return;
-    b.hidden = this.flow.finished || (!this.hintAsked && this.panel?.root.hidden === false);
-    b.setAttribute('aria-expanded', `${this.hintAsked}`);
+    if (b) {
+      b.hidden = this.flow.finished || (!this.hintAsked && this.panel?.root.hidden === false);
+      b.setAttribute('aria-expanded', `${this.hintAsked}`);
+    }
+    // Last, so it sees everything the finish hid, the hint button included, and runs without one.
     if (this.flow.finished) this.blurIfHidden();
   }
 
   /** After a finish hides the panel, a focused control inside it would strand keyboard users: move it to the mission line. */
   private blurIfHidden(): void {
+    if (!this.missionLine) return;
     const active = document.activeElement as HTMLElement | null;
-    if (!active || active === document.body || !this.missionLine) return;
+    if (!active || active === document.body) return;
     for (let n: HTMLElement | null = active; n; n = n.parentElement) {
       if (n.hidden) {
         // The mission line is always visible; it swallows a held key's repeats like the buttons do.
-        this.missionLine?.focus();
+        this.missionLine.focus();
         return;
       }
     }

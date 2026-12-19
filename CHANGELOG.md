@@ -1291,3 +1291,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 4 now says the star's cooler outer gas leaves dark lines in starlight, and the beat still ends on Garry racing free. (T-1598)
 - The first spin game's intro now says your spin turns out the same as hers or opposite, and to watch her first. (T-1599)
 - Chapter 11 now says asteroids are rocky lumps circling a nearby star, so space between stars does not sound full of rock. (T-1600)
+- Finishing a mini-game with the Hint button focused now moves keyboard focus to the mission line instead of a hidden button. (T-1601)

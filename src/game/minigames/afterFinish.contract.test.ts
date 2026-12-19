@@ -106,7 +106,68 @@ class LateEasierStub extends MiniGameScene {
   }
 }
 
+class WinStub extends MiniGameScene {
+  protected build(): void {}
+  protected resetAttempt(): void {}
+  finishNow(): void {
+    this.win();
+  }
+}
+
 describe('no mini-game does anything after it is finished', () => {
+  it('a finish while the hint button has focus moves focus to the mission line', () => {
+    const h = createSceneHarness(WinStub as unknown as SceneClass, {
+      init: initFor('stub.win', false),
+    });
+    try {
+      h.create();
+      const scene = h.scene as unknown as { missionLine?: FakeNode; finishNow(): void };
+      const hint = hintButton();
+      expect(hint).toBeDefined();
+      hint?.focus();
+      scene.finishNow();
+      const doc = (globalThis as unknown as { document: { activeElement: FakeNode | undefined } })
+        .document;
+      expect(doc.activeElement).toBe(scene.missionLine);
+    } finally {
+      h.restore();
+    }
+  });
+
+  it('a finish with no hint button still moves focus out of a hidden control to the mission line', () => {
+    const h = createSceneHarness(WinStub as unknown as SceneClass, {
+      init: initFor('stub.win', false),
+    });
+    try {
+      h.create();
+      const scene = h.scene as unknown as {
+        hintButton?: FakeNode;
+        missionLine?: FakeNode;
+        finishNow(): void;
+      };
+      const doc = (
+        globalThis as unknown as {
+          document: {
+            activeElement: FakeNode | undefined;
+            body: FakeNode;
+            createElement(t: string): FakeNode;
+          };
+        }
+      ).document;
+      scene.hintButton = undefined;
+      const box = doc.createElement('div');
+      const inner = doc.createElement('button');
+      box.append(inner);
+      doc.body.append(box);
+      box.hidden = true;
+      inner.focus();
+      scene.finishNow();
+      expect(doc.activeElement).toBe(scene.missionLine);
+    } finally {
+      h.restore();
+    }
+  });
+
   it('the checker catches a tryEasier that ignores isFinished', () => {
     const bad = violations(LateEasierStub as unknown as SceneClass, 'stub.easier', false);
     expect(bad).toContain('difficulty changed to gentle after finish');

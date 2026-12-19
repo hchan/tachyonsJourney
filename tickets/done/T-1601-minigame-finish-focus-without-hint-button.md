@@ -3,7 +3,7 @@ id: T-1601
 title: Finish moves focus to the mission line even when no hint button exists
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: XS
 model: sonnet
