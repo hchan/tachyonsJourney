@@ -6,7 +6,7 @@ export const ch12: Chapter = {
   title: 'You Found Me',
   status: 'draft',
   era: 'An unimaginably long time later',
-  quote: "Whoever you are, someone is looking for you.",
+  quote: "No one stays lost for good. Someone is always searching.",
   scienceTopics: ['Phase transition', 'Cosmic strings', 'Wormholes', 'Fate of the universe'],
   steps: [
     { kind: 'choice', choiceId: 'ending-fate' },
