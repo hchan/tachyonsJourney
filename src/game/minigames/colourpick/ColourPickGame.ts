@@ -1,5 +1,5 @@
 import { uiFont } from '../../../core/uiScale';
-import { MiniGameScene } from '../MiniGameScene';
+import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
 import {
@@ -98,12 +98,13 @@ export class ColourPickGame extends MiniGameScene {
     const root = doc.createElement('div');
     root.setAttribute('data-colourpick', '');
     root.style.cssText = `position:absolute;inset:0;color:#fff;font:${uiFont(1.25)} sans-serif;text-align:center;box-sizing:border-box;pointer-events:none;`;
-    introLine(this.miniInit.spec, root);
     // The root never takes pointer events (it covers the canvas); this child scrolls and does.
     const scroller = doc.createElement('div');
     scroller.setAttribute('data-colourpick-scroll', '');
-    scroller.style.cssText =
-      'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:16px;padding:calc(5rem * var(--ui-scale,1)) 24px 24px;box-sizing:border-box;overflow:auto;pointer-events:auto;';
+    // With an intro line the content starts below the mission line, so the two never overlap.
+    const top = this.miniInit.spec.intro?.trim() ? MISSION_CLEAR : 'calc(5rem * var(--ui-scale,1))';
+    scroller.style.cssText = `position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:${top};padding-right:24px;padding-bottom:24px;padding-left:24px;box-sizing:border-box;overflow:auto;pointer-events:auto;`;
+    introLine(this.miniInit.spec, scroller);
     const how = doc.createElement('p');
     how.textContent = this.miniInit.spec.howToPlay;
     const grid = doc.createElement('div');

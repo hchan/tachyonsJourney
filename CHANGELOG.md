@@ -1307,3 +1307,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Six more mini-games (ch01, ch02 x2, ch03, ch08, ch11) can now show a short concept line before the how-to-play text. (T-1614)
 - Five more mini-games (ch04 x2, ch05, ch06, ch07) can now show a short concept line before the how-to-play text. (T-1615)
 - Ratio, redshift and string mini-games now show their short intro line before the how-to-play text when the chapter provides one. (T-1616)
+- The ratio mixer concept line sits above its message, clear of the mission line. (T-1617)

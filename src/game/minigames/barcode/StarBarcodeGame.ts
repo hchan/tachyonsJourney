@@ -129,7 +129,7 @@ export class StarBarcodeGame extends MiniGameScene {
       this.status = this.checkButton = this.roundLine = null;
       this.buttons = new Map();
     });
-    this.say(this.introLine());
+    this.say(this.roundIntroText());
     this.draw();
   }
 
@@ -145,7 +145,7 @@ export class StarBarcodeGame extends MiniGameScene {
       this.round = makeRound(this.miniInit.seed, this.difficulty, this.roundNo);
     }
     this.syncButtons();
-    this.say(this.introLine());
+    this.say(this.roundIntroText());
     this.draw();
     // The retry panel held focus; hand it back to the first element button.
     this.buttons.get(ELEMENT_IDS[0]!)?.focus();
@@ -169,7 +169,7 @@ export class StarBarcodeGame extends MiniGameScene {
     return this.roundNo === 1 ? 'Round 1 of 2' : 'Round 2 of 2: a busier star';
   }
 
-  private introLine(): string {
+  private roundIntroText(): string {
     const n = this.round.elements.length;
     return `This star's dark lines come from ${n} ${n === 1 ? 'element' : 'elements'}. Its dark lines are its barcode. Pick the matches, then press Check.`;
   }
@@ -330,7 +330,6 @@ export class StarBarcodeGame extends MiniGameScene {
     const root = document.createElement('div');
     root.setAttribute('data-barcode-ui', '');
     root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
-    introLine(this.miniInit.spec, root);
 
     const roundLine = document.createElement('p');
     roundLine.setAttribute('data-barcode-round', '');
@@ -372,6 +371,8 @@ export class StarBarcodeGame extends MiniGameScene {
 
     const controls = document.createElement('div');
     controls.style.cssText = 'position:absolute;left:0;right:0;bottom:12px;text-align:center;';
+    // The concept line sits in the bottom block, clear of the mission line at the top.
+    introLine(this.miniInit.spec, controls);
     const how = document.createElement('p');
     how.setAttribute('data-barcode-how', '');
     how.style.cssText = `margin:0 auto 6px;max-width:720px;font:${uiFont(1)} sans-serif;`;

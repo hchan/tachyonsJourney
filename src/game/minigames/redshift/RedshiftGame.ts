@@ -317,7 +317,6 @@ export class RedshiftGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-redshift-ui', '');
-    introLine(this.miniInit.spec, root);
     root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:${uiFont(1.1)} sans-serif;pointer-events:none;`;
 
     const row = document.createElement('div');
@@ -340,6 +339,8 @@ export class RedshiftGame extends MiniGameScene {
 
     const controls = document.createElement('div');
     controls.style.cssText = `position:absolute;left:0;right:0;bottom:12px;text-align:center;`;
+    // The concept line sits in the bottom block, clear of the mission line at the top.
+    introLine(this.miniInit.spec, controls);
     this.status = document.createElement('p');
     this.status.setAttribute('data-redshift-status', '');
     this.status.setAttribute('aria-live', 'polite');

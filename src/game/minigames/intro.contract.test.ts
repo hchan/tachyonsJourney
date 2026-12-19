@@ -7,6 +7,7 @@ vi.mock('phaser', async () => (await import('./testing/sceneHarness')).phaserMoc
 const { createSceneHarness } = await import('./testing/sceneHarness');
 const { LAZY_SCENE_LOADERS } = await import('../scenes/lazyScenes');
 const { MINIGAME_SCENES } = await import('../scenes/minigameMap');
+const { MISSION_CLEAR } = await import('./MiniGameScene');
 
 /**
  * Intro contract (T-1603): a game on this list shows `spec.intro` as DOM text before the
@@ -72,6 +73,57 @@ function lines(game: IntroGame, intro: string | undefined, Scene: SceneClass): s
   }
 }
 
+interface StyledNode {
+  readonly parent?: StyledNode;
+  readonly children: StyledNode[];
+  readonly attrs: Record<string, string>;
+  readonly style: Record<string, string>;
+  all(): StyledNode[];
+}
+
+/**
+ * Walks from the intro node up to the overlay root. It is clear of the mission line when the
+ * nearest styled block is bottom-anchored, sits at top:MISSION_CLEAR or lower, or pads its top by
+ * MISSION_CLEAR. A block anchored at top:0 or inset:0 first means the intro paints under the
+ * mission line.
+ */
+function introClearOfMission(game: IntroGame, Scene: SceneClass): boolean {
+  let verdict: boolean | undefined;
+  const spec = { id: game.id, family: game.family, mission: 'm', howToPlay: HOW, hint: 'h', intro: INTRO };
+  const init = { chapterId: game.chapterId, spec, difficulty: 'normal', reducedMotion: false, seed: 1 };
+  const h = createSceneHarness(Scene, { init: init as unknown as MiniGameInit });
+  try {
+    h.create();
+    const body = (document as unknown as { body: StyledNode }).body;
+    let node = body.all().find((n) => n.attrs['data-mini-intro'] !== undefined);
+    if (node === undefined) throw new Error(`no intro node for ${game.id}`);
+    for (; node !== undefined && verdict === undefined; node = node.parent) {
+      const css = node.style['cssText'] ?? '';
+      if (css.includes(`top:${MISSION_CLEAR}`) || css.includes(`padding-top:${MISSION_CLEAR}`))
+        verdict = true;
+      else if (/(^|;)\s*(top:\s*0(px)?|inset:\s*0(px)?)\s*(;|$)/.test(css)) verdict = false;
+      else if (/(^|;)\s*bottom:/.test(css)) verdict = true;
+    }
+    // An absolutely placed intro must not share its spot with anything else in its container: a
+    // sibling in normal flow, or at the same top, would paint under or over it.
+    const intro = body.all().find((n) => n.attrs['data-mini-intro'] !== undefined);
+    const introCss = intro?.style['cssText'] ?? '';
+    if (verdict === true && introCss.includes('position:absolute')) {
+      const top = /top:([^;]+)/.exec(introCss)?.[1];
+      const clash = (intro?.parent?.children ?? []).some((sib) => {
+        if (sib === intro) return false;
+        const css = sib.style['cssText'] ?? '';
+        return !css.includes('position:absolute') || (top !== undefined && css.includes(`top:${top}`));
+      });
+      if (clash) verdict = false;
+    }
+    h.shutdown();
+  } finally {
+    h.restore();
+  }
+  return verdict ?? false;
+}
+
 async function load(id: string): Promise<SceneClass> {
   const key = MINIGAME_SCENES[id];
   const loader = key === undefined ? undefined : LAZY_SCENE_LOADERS[key];
@@ -88,6 +140,10 @@ describe('mini-games show their intro line', () => {
       expect(at).toBeGreaterThanOrEqual(0);
       expect(out[at]).toContain('data-mini-intro');
       expect(at).toBeLessThan(how);
+    });
+
+    it(`${game.id} keeps the intro clear of the mission line`, async () => {
+      expect(introClearOfMission(game, await load(game.id))).toBe(true);
     });
 
     it(`${game.id} adds no empty intro node without an intro`, async () => {
