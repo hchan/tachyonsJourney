@@ -3,7 +3,7 @@ id: T-1590
 title: Focus never rests on a hidden button after win or skip
 kind: test
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
