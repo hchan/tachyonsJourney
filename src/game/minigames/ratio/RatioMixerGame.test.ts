@@ -260,7 +260,9 @@ describe('RatioMixerGame', () => {
     expect(spec?.howToPlay).toBe(
       'Add 2 dark matter for every 5 dark energy, then tap Mix it. Keys: M adds dark matter and N takes one away, E adds dark energy and R takes one away, Enter mixes.',
     );
-    expect(spec?.mission).toBe('Mix pull and push until the meter balances.');
+    expect(spec?.mission).toBe(
+      'Mix pull and push to match the real universe: 2 parts dark matter for every 5 parts dark energy.',
+    );
   });
 
   it('moves the game rule into the mixer help text, leaving only the real-mix fact card', () => {
@@ -272,7 +274,7 @@ describe('RatioMixerGame', () => {
     expect(rule?.textContent).toBe('This balance is a game rule, not a measurement.');
     const ids = ch09.facts.map((f) => f.id);
     expect(ids).not.toContain('ch09.fact.ratio-game');
-    expect(ch09.facts.find((f) => f.id === 'ch09.fact.ratio-real')?.tag).toBe('established');
+    expect(ch09.facts.find((f) => f.id === 'ch09.fact.ratio-real')?.tag).toBe('best-idea');
     expect(ch09.facts.find((f) => f.id === 'ch09.fact.ratio')).toBeUndefined();
     const stepIds = ch09.steps.flatMap((s) => (s.kind === 'facts' ? s.factIds : []));
     expect(stepIds).not.toContain('ch09.fact.ratio-game');
@@ -498,7 +500,9 @@ describe('RatioMixerGame high contrast', () => {
   it('keeps today values when off', () => {
     const calls = frame(false);
     expect(calls.find((c) => c.m === 'lineStyle' && c.a[0] === 4)?.a).toEqual([4, 0x6688aa, 0.6]);
-    const fill = calls.find((c) => c.m === 'fillStyle' && [0xdd9944, 0x66cc88, 0x5577dd].includes(c.a[0] as number));
+    const fill = calls.find(
+      (c) => c.m === 'fillStyle' && [0xdd9944, 0x66cc88, 0x5577dd].includes(c.a[0] as number),
+    );
     expect(fill?.a[1]).toBe(0.85);
   });
 });

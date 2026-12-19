@@ -25,7 +25,8 @@ export const STANDALONE_INIT: MiniGameInit = {
   spec: {
     id: 'ch09.game',
     family: 'ratio-mixer',
-    mission: 'Mix pull and push until the meter balances.',
+    mission:
+      'Mix pull and push to match the real universe: 2 parts dark matter for every 5 parts dark energy.',
     howToPlay:
       'Add 2 dark matter for every 5 dark energy, then tap Mix it. Keys: M adds dark matter and N takes one away, E adds dark energy and R takes one away, Enter mixes.',
     hint: 'Add a little at a time and watch the balance. You can try again as often as you like.',
