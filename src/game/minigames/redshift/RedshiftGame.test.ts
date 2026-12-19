@@ -89,6 +89,7 @@ const drag = (from: number, to: number, clientY = 100): void => {
 const ids = (): number[] => priv().order.map((g) => g.id);
 const disabled = (n: FakeNode | undefined): boolean =>
   (n as unknown as { disabled?: boolean }).disabled === true;
+const byLabel = (l: string): FakeNode | undefined => all().find((n) => n.attrs['aria-label'] === l);
 const chosenCount = (): number => all().filter((n) => n.textContent.startsWith('Chosen')).length;
 
 describe('RedshiftGame', () => {
@@ -163,12 +164,16 @@ describe('RedshiftGame', () => {
     for (let run = 0; run < 2; run++) {
       start();
       for (const [label, keys] of Object.entries(want))
-        expect(all().find((n) => n.textContent === label)?.attrs['aria-keyshortcuts']).toBe(keys);
+        expect(all().find((n) => n.attrs['aria-label'] === label)?.attrs['aria-keyshortcuts']).toBe(
+          keys,
+        );
       emit('keydown-ENTER');
       emit('keydown-ENTER');
       h!.click(h!.panelButton('Try again'));
       for (const [label, keys] of Object.entries(want))
-        expect(all().find((n) => n.textContent === label)?.attrs['aria-keyshortcuts']).toBe(keys);
+        expect(all().find((n) => n.attrs['aria-label'] === label)?.attrs['aria-keyshortcuts']).toBe(
+          keys,
+        );
       h!.shutdown();
       h!.restore();
       h = undefined;
@@ -370,7 +375,7 @@ describe('RedshiftGame', () => {
     expect(ids()).toEqual(before);
     expect(priv().selected).toBe(0);
     expect(cards().some(disabled)).toBe(false);
-    expect(['Move left', 'Move right', 'Check'].some((l) => disabled(h!.panelButton(l)))).toBe(
+    expect(['Move left', 'Move right', 'Check'].some((l) => disabled(byLabel(l)))).toBe(
       false,
     );
   });
@@ -485,5 +490,68 @@ describe('RedshiftGame restart and mid-drag shutdown', () => {
       h!.shutdown();
       expect(h!.liveDomNodes()).toBe(0);
     }
+  });
+});
+
+describe('RedshiftGame visible key hints', () => {
+  it('shows an aria-hidden key span in each control and keeps the aria-label', () => {
+    start();
+    const want: Record<string, string> = {
+      'Move left': '← Move left',
+      'Move right': '→ Move right',
+      Check: 'Enter Check',
+    };
+    for (const [label, visible] of Object.entries(want)) {
+      const b = byLabel(label)!;
+      expect(b.tag).toBe('button');
+      const span = b.children[0]!;
+      expect(span.attrs['aria-hidden']).toBe('true');
+      expect(span.textContent).toBe(visible);
+    }
+  });
+});
+
+describe('RedshiftGame high contrast', () => {
+  type Call = { m: string; a: unknown[] };
+  function run(hc: boolean): { calls: Call[]; card: FakeNode } {
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    h = createSceneHarness(RedshiftGame, { init: mk() });
+    // The harness's fake document has no <html>; give it one carrying the flag.
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    h.create();
+    (h.scene as unknown as { gfx: unknown }).gfx = proxy;
+    (h.scene as unknown as { draw(): void }).draw();
+    return { calls, card: cards()[0]! };
+  }
+
+  it('uses black cards with a 3 px white border and a white strip outline', () => {
+    const { calls, card } = run(true);
+    expect(card.style.cssText).toContain('background:#000;border:3px solid #fff;');
+    expect(card.style.cssText).not.toContain('#303030');
+    const i = calls.findIndex((c) => c.m === 'strokeRect');
+    expect(i).toBeGreaterThan(-1);
+    const ls = calls
+      .slice(0, i)
+      .filter((c) => c.m === 'lineStyle')
+      .at(-1)?.a;
+    expect(ls).toEqual([3, 0xffffff, 1]);
+  });
+
+  it('leaves the look unchanged without the attribute', () => {
+    const { calls, card } = run(false);
+    expect(card.style.cssText).toContain('background:#303030;');
+    expect(card.style.cssText).not.toContain('border:3px');
+    expect(calls.some((c) => c.m === 'strokeRect')).toBe(false);
   });
 });

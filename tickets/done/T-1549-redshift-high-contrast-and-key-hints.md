@@ -3,7 +3,7 @@ id: T-1549
 title: Redshift game supports high contrast and shows visible key hints
 kind: code
 chapter: ch10-the-runaway-galaxies
-status: ready
+status: done
 priority: high
 size: M
 model: sonnet
