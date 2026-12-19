@@ -86,7 +86,13 @@ export class StoryScene extends Phaser.Scene {
     const { chapter } = data;
     const card = new ChapterOpeningCard(
       parent,
-      { number: displayNumber(chapter.id), title: chapter.title, era: chapter.era, calendar: null },
+      {
+        number: displayNumber(chapter.id),
+        title: chapter.title,
+        era: chapter.era,
+        quote: chapter.quote ?? null,
+        calendar: null,
+      },
       {
         reducedMotion: reduced,
         onContinue: () => {

@@ -423,6 +423,17 @@ describe('StoryScene opening card', () => {
     s.shutdown();
   });
 
+  it('passes the chapter quote to the opening card, and null when there is none', () => {
+    const s = makeScene();
+    const withQuote = { ...ch, quote: 'We are star stuff.' } as Chapter;
+    s.scene.create({ chapter: withQuote, step: steps[1], stepIndex: 1, onDone: vi.fn() });
+    expect((cards.at(-1)!.opening as { quote: unknown }).quote).toBe('We are star stuff.');
+    s.shutdown();
+    s.scene.create({ chapter: ch, step: steps[1], stepIndex: 1, onDone: vi.fn() });
+    expect((cards.at(-1)!.opening as { quote: unknown }).quote).toBeNull();
+    s.shutdown();
+  });
+
   it('a reduced-motion change during the card reaches the new box', () => {
     const s = makeScene();
     let value = false;
