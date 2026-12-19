@@ -213,7 +213,7 @@ export const ch12: Chapter = {
   miniGame: {
     id: 'ch12.game',
     family: 'follow-string',
-    mission: 'Follow the string back to where it all began.',
+    mission: 'Follow the string to whoever is answering.',
     howToPlay:
       'Follow the glowing string past every friend Tachyon met. Hold the up or down arrow key, or touch and drag.',
     hint: 'Stay close to the glow. You can slow down, and you can try again as often as you like.',
