@@ -13,6 +13,8 @@ import {
   moveToward,
   newDodge,
   progressFraction,
+  progressStep,
+  progressText,
   spawnGapMs,
   spawnHazard,
   stepDodge,
@@ -207,5 +209,21 @@ describe('spawnGapMs and keyTarget', () => {
 
   it('keyTarget returns pos unchanged for (0, 0)', () => {
     expect(keyTarget({ x: 100, y: 200 }, 0, 0)).toEqual({ x: 100, y: 200 });
+  });
+});
+
+describe('progressText', () => {
+  it('rounds down to 10% steps', () => {
+    expect(progressText(0)).toBe('Journey: 0% of the way');
+    expect(progressText(0.09)).toBe('Journey: 0% of the way');
+    expect(progressText(0.1)).toBe('Journey: 10% of the way');
+    expect(progressText(0.99)).toBe('Journey: 90% of the way');
+    expect(progressText(1)).toBe('Journey: 100% of the way');
+  });
+  it('clamps out-of-range and non-finite values', () => {
+    expect(progressStep(-3)).toBe(0);
+    expect(progressStep(7)).toBe(100);
+    expect(progressStep(Number.NaN)).toBe(0);
+    expect(progressText(2)).toBe('Journey: 100% of the way');
   });
 });
