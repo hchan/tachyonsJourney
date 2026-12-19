@@ -289,7 +289,7 @@ export class SpinPairGame extends MiniGameScene {
       return p;
     };
     const how = para('data-spin-how');
-    how.style.cssText += `font:${uiFont(1)} sans-serif;`;
+    how.style.font = `${uiFont(1)} sans-serif`;
     how.textContent = this.miniInit.spec.howToPlay;
     this.ruleEl = para('data-spin-rule');
     this.ruleEl.setAttribute('tabindex', '-1');
