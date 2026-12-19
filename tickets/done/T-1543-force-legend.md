@@ -3,7 +3,7 @@ id: T-1543
 title: Force game shows a one-line legend for the dot and cross symbols
 kind: code
 chapter: ch09-smartest-man
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
