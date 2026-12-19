@@ -3,7 +3,7 @@ id: T-1534
 title: Force game shows its number keys and a thicker wire in high contrast
 kind: code
 chapter: ch09-smartest-man
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

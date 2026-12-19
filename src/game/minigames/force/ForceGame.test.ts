@@ -120,6 +120,18 @@ describe('ForceGame', () => {
     expect(h!.results).toHaveLength(1);
   });
 
+  it('each button names its key 1 to 6 in aria-keyshortcuts, with the key digit aria-hidden', () => {
+    start();
+    DIRS.forEach((d, i) => {
+      const b = dirBtn(d);
+      expect(b.attrs['aria-keyshortcuts']).toBe(String(i + 1));
+      expect(b.attrs['aria-label']).toBeTruthy();
+      const hidden = b.children.find((c) => c.attrs['aria-hidden'] === 'true')!;
+      expect(hidden.textContent.startsWith(`${i + 1} `)).toBe(true);
+      expect(b.attrs['aria-label']).toBe(hidden.textContent.slice(2));
+    });
+  });
+
   it('keys 1 to 6 choose a direction', () => {
     start();
     h!.press(String(DIRS.indexOf(answers()[0] as (typeof DIRS)[number]) + 1));
@@ -160,10 +172,16 @@ describe('ForceGame', () => {
       h.shutdown();
       return calls;
     }
-    it('draws every stroke white, 3 px, alpha 1 when on', () => {
+    it('draws field marks white 3 px and the wire yellow 6 px when on', () => {
       const styles = frame(true).filter((c) => c.m === 'lineStyle');
       expect(styles.length).toBeGreaterThan(0);
-      for (const s of styles) expect(s.a).toEqual([3, 0xffffff, 1]);
+      expect(styles.some((s) => s.a[0] === 3 && s.a[1] === 0xffffff && s.a[2] === 1)).toBe(true);
+      expect(styles.some((s) => s.a[0] === 6 && s.a[1] === 0xffff00 && s.a[2] === 1)).toBe(true);
+      for (const s of styles)
+        expect([
+          [3, 0xffffff, 1],
+          [6, 0xffff00, 1],
+        ]).toContainEqual(s.a);
     });
     it('uses no white strokes when off', () => {
       const styles = frame(false).filter((c) => c.m === 'lineStyle');
