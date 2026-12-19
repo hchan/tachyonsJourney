@@ -9,7 +9,7 @@ size: M
 model: sonnet
 parent: T-0054
 depends: [T-1528]
-files: [src/game/minigames/force/ForceGame.ts, src/game/minigames/force/ForceGame.test.ts, src/story/types.ts, src/game/scenes/keys.ts, src/game/scenes/lazyScenes.ts]
+files: [src/game/minigames/force/ForceGame.ts, src/game/minigames/force/ForceGame.test.ts, src/story/types.ts, src/game/scenes/keys.ts, src/game/scenes/lazyScenes.ts, src/game/minigames/allGames.contract.test.ts, docs/ARCHITECTURE.md, docs/REDUCED-MOTION.md, docs/ACCESSIBILITY.md]
 ---
 ## Goal
 A `MiniGameScene` for the force game, built on `src/core/force.ts` (T-1528). Not wired into a chapter yet (T-1530 does that).
