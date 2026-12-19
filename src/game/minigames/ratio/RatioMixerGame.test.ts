@@ -435,7 +435,7 @@ describe('RatioMixerGame win sparkle', () => {
 
 describe('RatioMixerGame high contrast', () => {
   type Call = { m: string; a: unknown[] };
-  function frame(hc: boolean): Call[] {
+  function frame(hc: boolean, tokens = false): Call[] {
     const calls: Call[] = [];
     const proxy: unknown = new Proxy(() => proxy, {
       get: (_t, m) =>
@@ -455,6 +455,11 @@ describe('RatioMixerGame high contrast', () => {
     try {
       (h.scene as unknown as { add: Record<string, unknown> }).add.graphics = () => proxy;
       h.create();
+      if (tokens) {
+        h.scene['mix'] = { matter: 1, energy: 1 };
+        calls.length = 0;
+        h.scene['draw']();
+      }
       h.shutdown();
     } finally {
       doc.documentElement = before;
@@ -470,6 +475,24 @@ describe('RatioMixerGame high contrast', () => {
       (c) => c.m === 'fillStyle' && [0xdd9944, 0x66cc88, 0x5577dd].includes(c.a[0] as number),
     );
     expect(fill?.a[1]).toBe(1);
+  });
+
+  it('draws matter as a filled white dot and energy as a white 3 px ring when on', () => {
+    const calls = frame(true, true);
+    const ms = calls.map((c) => c.m);
+    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0x3355ff)).toBe(false);
+    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0xff9922)).toBe(false);
+    const dotAt = calls.findIndex((c) => c.m === 'fillCircle' && c.a[2] === 6);
+    expect(calls[dotAt - 1]).toEqual({ m: 'fillStyle', a: [0xffffff, 1] });
+    const ringAt = ms.lastIndexOf('strokeCircle');
+    expect(calls[ringAt - 1]).toEqual({ m: 'lineStyle', a: [3, 0xffffff, 1] });
+  });
+
+  it('keeps coloured filled tokens when off', () => {
+    const calls = frame(false, true);
+    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0x3355ff)).toBe(true);
+    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0xff9922)).toBe(true);
+    expect(calls.some((c) => c.m === 'strokeCircle' && c.a[2] === 6)).toBe(false);
   });
 
   it('keeps today values when off', () => {

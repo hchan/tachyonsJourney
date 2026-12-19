@@ -274,7 +274,8 @@ export class RatioMixerGame extends MiniGameScene {
     // Tokens as dots: blue ring inside (pull), orange ring outside (push).
     for (let i = 0; i < this.mix.matter; i++) {
       const a = (i / MAX_TOKENS) * Math.PI * 2;
-      g.fillStyle(0x3355ff, 1);
+      // High contrast: shape, not colour (matter = filled white dot, energy = white ring).
+      g.fillStyle(hc ? 0xffffff : 0x3355ff, 1);
       g.fillCircle(
         CENTRE.x + Math.cos(a) * (BASE_RADIUS + 30),
         CENTRE.y + Math.sin(a) * (BASE_RADIUS + 30),
@@ -283,12 +284,15 @@ export class RatioMixerGame extends MiniGameScene {
     }
     for (let i = 0; i < this.mix.energy; i++) {
       const a = (i / MAX_TOKENS) * Math.PI * 2;
-      g.fillStyle(0xff9922, 1);
-      g.fillCircle(
-        CENTRE.x + Math.cos(a) * (BASE_RADIUS + 56),
-        CENTRE.y + Math.sin(a) * (BASE_RADIUS + 56),
-        6,
-      );
+      const x = CENTRE.x + Math.cos(a) * (BASE_RADIUS + 56);
+      const y = CENTRE.y + Math.sin(a) * (BASE_RADIUS + 56);
+      if (hc) {
+        g.lineStyle(3, 0xffffff, 1);
+        g.strokeCircle(x, y, 6);
+      } else {
+        g.fillStyle(0xff9922, 1);
+        g.fillCircle(x, y, 6);
+      }
     }
   }
 

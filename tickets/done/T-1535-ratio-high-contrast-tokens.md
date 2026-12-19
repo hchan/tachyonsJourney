@@ -3,7 +3,7 @@ id: T-1535
 title: Ratio game tokens use shape, not colour, in high contrast
 kind: code
 chapter: ch09-smartest-man
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
