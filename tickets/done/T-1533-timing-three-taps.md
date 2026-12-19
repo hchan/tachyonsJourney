@@ -3,7 +3,7 @@ id: T-1533
 title: Ch06 timing game says it needs three good taps and shows 0 of 3 from the start
 kind: code
 chapter: ch06-circle-of-life
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

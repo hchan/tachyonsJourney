@@ -1224,3 +1224,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 9 now has a second mini-game, a motor push game, after the ratio game, and the QA bot can play it. (T-1530)
 - MINIGAME-PLAN shows the force game as built in ch09 (docs:planned is red) (T-1540)
 - In the chapter 7 push game, Space and Enter now shoot at once (Shoot has the focus) instead of pressing Weaker. (T-1532)
+- The chapter 6 timing game now shows its good-tap count from the start and tells players it takes three taps. (T-1533)

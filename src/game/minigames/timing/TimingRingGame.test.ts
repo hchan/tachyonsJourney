@@ -158,13 +158,27 @@ describe('TimingRingGame Retry and held Space', () => {
   });
 });
 
+describe('TimingRingGame progress line', () => {
+  it('reads 0 of 3 right after build and counts up', () => {
+    h = createSceneHarness(TimingRingGame, { init });
+    h.create();
+    expect(h.screenText()).toContain(`Good taps: 0 of ${TAPS_TO_ESCAPE}`);
+    h.scene.time.now = ORBIT_MS * FAR_PHASE;
+    (h.scene as unknown as { startedAt: number }).startedAt = 0;
+    (h.scene as unknown as { onTap(): void }).onTap();
+    expect(h.screenText()).toContain(`Good taps: 1 of ${TAPS_TO_ESCAPE}`);
+  });
+});
+
 describe('ch06 horizon wording', () => {
   it('win line matches the far-point tap, and the how-to-play is unambiguous', () => {
     expect(WIN_LINE).toBe('Tachyon swung free, well away from the horizon! Phew ...');
     const g = ch06.miniGame;
     expect(g.howToPlay).toBe(
-      'Tachyon circles on an oval path. When he is as far out as he goes, tap or press Space to swing free.',
+      'Tachyon circles on an oval path. When he is as far out as he goes, tap or press Space three times to swing free.',
     );
+    expect(g.howToPlay).toContain('three times');
+    expect(g.hint.split(/\s+/).length).toBeLessThanOrEqual(30);
     expect(g.mission).toContain('the edge of no return');
     const fact = ch06.facts.find((f) => f.id === 'ch06.fact.black-hole');
     expect(fact?.body).toContain('event horizon');

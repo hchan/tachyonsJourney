@@ -136,8 +136,8 @@ export const ch06: Chapter = {
     mission:
       "Help Tachyon swing away before he reaches the black hole's horizon, the edge of no return.",
     howToPlay:
-      'Tachyon circles on an oval path. When he is as far out as he goes, tap or press Space to swing free.',
-    hint: 'Wait till Tachyon is as far out as he goes, then tap. You can try again as often as you like.',
+      'Tachyon circles on an oval path. When he is as far out as he goes, tap or press Space three times to swing free.',
+    hint: 'Wait till Tachyon is as far out as he goes, then tap. It takes three good taps. You can try again as often as you like.',
     tip: {
       id: 'ch06.tip.green-leaves',
       title: 'Why leaves look green',
