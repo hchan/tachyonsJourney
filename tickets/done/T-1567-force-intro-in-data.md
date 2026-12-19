@@ -3,7 +3,7 @@ id: T-1567
 title: Force game intro moves into ch09 data, shows howToPlay, kinder hint
 kind: content
 chapter: 9
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

@@ -47,6 +47,15 @@ const answers = (): string[] => makeRound(7, 5).map((q) => q.answer);
 const wrongFor = (answer: string): string => DIRS.find((d) => d !== answer)!;
 
 describe('ForceGame', () => {
+  it('shows the data intro and the howToPlay line as static text', () => {
+    start(mk({ spec: { ...spec, intro: 'Data intro here', howToPlay: 'Data how to play' } }));
+    const intro = nodes().find((n) => n.attrs['data-force-intro'] !== undefined)!;
+    const how = nodes().find((n) => n.attrs['data-force-howto'] !== undefined)!;
+    expect(intro.textContent).toBe('Data intro here');
+    expect(how.textContent).toBe('Data how to play');
+    expect(how.attrs['aria-live']).toBeUndefined();
+  });
+
   it('builds six buttons under data-force-ui, each at least 44 px tall', () => {
     start();
     expect(nodes().some((n) => n.attrs['data-force-ui'] !== undefined)).toBe(true);
