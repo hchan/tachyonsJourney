@@ -3,7 +3,7 @@ id: T-1575
 title: Force intro explains "field"; hint gives the finger trick once
 kind: content
 chapter: 9
-status: ready
+status: done
 priority: normal
 size: XS
 model: sonnet
