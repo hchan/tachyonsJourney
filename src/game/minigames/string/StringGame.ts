@@ -63,6 +63,8 @@ export class StringGame extends MiniGameScene {
   private count: HTMLElement | null = null;
   private skipBtn: HTMLButtonElement | null = null;
   private readonly keys = { up: false, down: false };
+  /** html[data-high-contrast="true"], read once when the game starts. */
+  private highContrast = false;
 
   constructor() {
     super(STRING_SCENE_KEY);
@@ -75,6 +77,9 @@ export class StringGame extends MiniGameScene {
   }
 
   protected build(): void {
+    this.highContrast =
+      typeof document !== 'undefined' &&
+      document.documentElement?.getAttribute('data-high-contrast') === 'true';
     this.beads = memoryBeads();
     this.positions = beadPositions(this.beads.length);
     this.gfx = this.add.graphics();
@@ -185,8 +190,14 @@ export class StringGame extends MiniGameScene {
     // A tug shakes it (a tween value); under reduced motion it only gets a static highlight.
     const shake = this.reduced ? 0 : this.tugFx.k * TUG_SHAKE_PX;
     const lit = this.reduced && this.tugs > 0 && this.opening;
+    const hc = this.highContrast;
     for (const [width, alpha] of [[10, 0.25], [3, 0.9]] as const) {
-      g.lineStyle(lit ? width + 4 : width, lit ? 0xffffff : 0x88ddff, alpha);
+      const bright = width === 3 && hc;
+      g.lineStyle(
+        lit ? width + 4 : width,
+        lit || bright ? 0xffffff : 0x88ddff,
+        bright ? 1 : alpha,
+      );
       g.beginPath();
       g.moveTo(X0, this.bend(X0, shake));
       for (let x = X0 + 20; x <= X1; x += 20) g.lineTo(x, this.bend(x, shake));
@@ -202,13 +213,17 @@ export class StringGame extends MiniGameScene {
         g.fillStyle(0xffee88, 1);
         g.fillCircle(x, y, 11);
       } else {
+        if (hc) {
+          g.lineStyle(3, 0xffffff, 1);
+          g.strokeCircle(x, y, 7);
+        }
         g.fillStyle(0x8a8aa8, 1);
         g.fillCircle(x, y, 7);
       }
     });
     g.fillStyle(0x66aaff, 1);
     g.fillCircle(this.tachyonX(), this.tachyonY(), 14);
-    g.fillStyle(0xffffff, 0.2);
+    g.fillStyle(0xffffff, hc ? 1 : 0.2);
     g.fillRect(X0, 16, X1 - X0, 8);
     g.fillStyle(0x66ffcc, 1);
     g.fillRect(X0, 16, (X1 - X0) * this.state.progress, 8);

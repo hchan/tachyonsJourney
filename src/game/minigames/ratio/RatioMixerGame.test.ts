@@ -432,3 +432,50 @@ describe('RatioMixerGame win sparkle', () => {
     expect(sparkle.mock.calls[0]?.[3]).toBe(false);
   });
 });
+
+describe('RatioMixerGame high contrast', () => {
+  type Call = { m: string; a: unknown[] };
+  function frame(hc: boolean): Call[] {
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    h = createSceneHarness(RatioMixerGame, { init });
+    const doc = document as unknown as { documentElement: unknown };
+    const before = doc.documentElement;
+    doc.documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    try {
+      (h.scene as unknown as { add: Record<string, unknown> }).add.graphics = () => proxy;
+      h.create();
+      h.shutdown();
+    } finally {
+      doc.documentElement = before;
+    }
+    return calls;
+  }
+
+  it('draws a white opaque 4 px base ring and an opaque fill when on', () => {
+    const calls = frame(true);
+    const ring = calls.filter((c) => c.m === 'lineStyle').find((c) => c.a[0] === 4)?.a as number[];
+    expect(ring).toEqual([4, 0xffffff, 1]);
+    const fill = calls.find(
+      (c) => c.m === 'fillStyle' && [0xdd9944, 0x66cc88, 0x5577dd].includes(c.a[0] as number),
+    );
+    expect(fill?.a[1]).toBe(1);
+  });
+
+  it('keeps today values when off', () => {
+    const calls = frame(false);
+    expect(calls.find((c) => c.m === 'lineStyle' && c.a[0] === 4)?.a).toEqual([4, 0x6688aa, 0.6]);
+    const fill = calls.find((c) => c.m === 'fillStyle' && [0xdd9944, 0x66cc88, 0x5577dd].includes(c.a[0] as number));
+    expect(fill?.a[1]).toBe(0.85);
+  });
+});

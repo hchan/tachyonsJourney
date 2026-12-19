@@ -59,6 +59,8 @@ export class RatioMixerGame extends MiniGameScene {
   /** Index into ROUNDS: round 1 is 2 : 5, round 2 is 4 : 10. */
   private round = 0;
   private gfx: Phaser.GameObjects.Graphics | null = null;
+  /** html[data-high-contrast="true"], read once when the game starts. */
+  private highContrast = false;
   /** Currently drawn lean (-1..1), tweened unless reduced motion. */
   private shown = { lean: 0 };
   private root: HTMLElement | null = null;
@@ -90,6 +92,9 @@ export class RatioMixerGame extends MiniGameScene {
   }
 
   protected build(): void {
+    this.highContrast =
+      typeof document !== 'undefined' &&
+      document.documentElement?.getAttribute('data-high-contrast') === 'true';
     this.gfx = this.add.graphics();
     this.buildDom();
     this.say(this.miniInit.spec.howToPlay);
@@ -260,9 +265,11 @@ export class RatioMixerGame extends MiniGameScene {
     const balanced = judge(this.mix, this.miniInit.difficulty, this.target()) === 'balanced';
     g.clear();
     this.drawFace(g);
-    g.lineStyle(4, 0x6688aa, 0.6);
+    const hc = this.highContrast;
+    if (hc) g.lineStyle(4, 0xffffff, 1);
+    else g.lineStyle(4, 0x6688aa, 0.6);
     g.strokeCircle(CENTRE.x, CENTRE.y, BASE_RADIUS);
-    g.fillStyle(balanced ? 0x66cc88 : l > 0 ? 0x5577dd : 0xdd9944, 0.85);
+    g.fillStyle(balanced ? 0x66cc88 : l > 0 ? 0x5577dd : 0xdd9944, hc ? 1 : 0.85);
     g.fillCircle(CENTRE.x, CENTRE.y, radius);
     // Tokens as dots: blue ring inside (pull), orange ring outside (push).
     for (let i = 0; i < this.mix.matter; i++) {

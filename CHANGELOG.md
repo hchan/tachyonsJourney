@@ -1215,3 +1215,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The attempt (hint, retry, skip) panel now announces itself politely to older screen readers too. (T-1522)
 - The timing ring and zone band games now draw opaque, white, thick outlines when high contrast is on. (T-1524)
 - The QA playthrough's Star Barcode bot now deduces the star's elements from the miss hints and wins instead of skipping. (T-1523)
+- The string and ratio mixer games now honour the high-contrast setting with a bright opaque string, ring, track and fill. (T-1525)

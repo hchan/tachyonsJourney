@@ -3,7 +3,7 @@ id: T-1525
 title: High contrast for the string and ratio mixer games
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
