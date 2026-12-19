@@ -1251,3 +1251,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapters 1 to 6 now have a motto quote, and the opening card can show it as readable text. (T-1559)
 - In Star Kitchen, the tile you picked now shows a check mark and a dashed outline, so it is easy to tell from the tile with keyboard focus. (T-1557)
 - The chapters doc now lists every mini-game family, extra game and how-to-play text, and a test keeps it in step with the data. (T-1563)
+- The chapter opening card in the game now shows the chapter's quote. (T-1564)
