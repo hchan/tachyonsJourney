@@ -56,7 +56,7 @@ const LEGEND_LINE =
   'A dot ● means the field or current points out of the screen, at you. A cross ✕ means it points into the screen.';
 
 export const WRONG_HINT =
-  'Not quite. Make a corner with three fingers of your left hand: pointer for the field, N to S, middle for the current, thumb for the push.';
+  'Not quite. Make a corner with your left hand. Pointer: field, N to S. Middle: current. Thumb: which way the wire moves.';
 
 export const RETRY_LEAD = 'No problem, try this one again. ';
 
