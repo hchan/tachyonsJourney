@@ -3,7 +3,7 @@ id: T-1563
 title: docs/story/CHAPTERS.md matches the chapter data
 kind: docs
 chapter: all
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet
