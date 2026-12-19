@@ -1301,3 +1301,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 12's first line no longer says the universe grew cold, so it fits every ending the player picked. (T-1610)
 - Docs no longer mark built chapters, the Big Rip ending, spoken text and PERFORMANCE.md as planned. (T-1611)
 - The shared mini-game intro helper now shows the trimmed intro text, and the intro contract test types its game list properly. (T-1603)
+- The startup story chunk budget is now 19.97 kB gzip (19.02 kB measured plus 5%) to fit the concept-first story text from T-1606 to T-1610. (T-1613)

@@ -21,10 +21,12 @@ const KB = 1000;
 // lives in the entry chunk; entry measured 31.76 kB gzip, budget set to 32.5 kB.
 // 2026-12-15 (T-1405): entry measured 32.66 kB gzip (dialogue accessibility code, T-1398 and earlier,
 // all in the entry chunk); entry budget is now that measurement + 5% (34.29 kB). Phaser, three unchanged.
+// 2026-12-19 (T-1613): story measured 19.02 kB gzip (concept-first story text, T-1606 to T-1610, all in
+// the startup story chunk); story budget is now that measurement + 5% (19.97 kB). Other budgets unchanged.
 export const BUDGETS = {
   entry: Math.round(32.66 * KB * 1.05),
   // Story data, loaded at startup (T-0552).
-  story: Math.round(18.09 * KB * 1.05),
+  story: Math.round(19.02 * KB * 1.05),
   phaser: Math.round(356.83 * KB * 1.1),
   three: 200 * KB,
   // GLTFLoader + meshopt decoder (T-0472): measured 21.21 kB gzip + 10%.
