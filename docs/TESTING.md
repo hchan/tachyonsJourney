@@ -45,11 +45,12 @@ so a check that stops catching anything goes red.
 
 The remaining contract tests in `src/game/minigames/`, one line each:
 
-- `src/game/minigames/a11y.contract.test.ts`: Fixed list of the thirteen games: after `build()` there is exactly one `aria-live="polite"` region, every button has an accessible name, and a control holds focus.
+- `src/game/minigames/a11y.contract.test.ts`: Fixed list of the fourteen games: after `build()` there is exactly one `aria-live="polite"` region, every button has an accessible name, and a control holds focus.
 - `src/game/minigames/afterFinish.contract.test.ts`: Once a game is finished, a late `missed()`, `retry()` or `tryEasier()` does nothing: no panel, Hint or sound cue, one result, difficulty unchanged.
 - `src/game/minigames/ariaKeyshortcuts.contract.test.ts`: A game that binds a key that also has an on-screen button names that key on the button, also after shutdown then create.
 - `src/game/minigames/finishOnce.contract.test.ts`: After Skip, a second Skip, Try again and another miss still give exactly one result and one finish event.
 - `src/game/minigames/frameMotion.contract.test.ts`: Per-frame motion (`update()`) honours reduced motion; each scene has a probe row or a reasoned exemption.
+- `src/game/minigames/gentleMode.contract.test.ts` (T-1561): Source-level check that every scene class in `MINIGAME_SCENES` reads `init.difficulty` (or `miniInit.difficulty`, comments ignored), so "Try it easier" changes something. Its `EXEMPT` list (empty today) needs a one-line reason per scene. A planted scene that ignores difficulty must fail.
 - `src/game/minigames/freeFirstMiss.contract.test.ts`: In a game with a free first miss, the first miss only shows a hint (no fail cue, panel or result); the second miss counts. The free miss returns after Retry and after a shutdown-then-create restart.
 - `src/game/minigames/keyboardWin.contract.test.ts`: Every mini-game can be won with the keyboard alone: a key script per scene, or an exemption with a ticket id.
 - `src/game/minigames/kindWords.contract.test.ts`: Scans scene source strings under `src/game/minigames` and `ResultScene.ts` for shame words; a hit goes in `ALLOWED` with a reason.
