@@ -116,7 +116,7 @@ export const ch09: Chapter = {
       howToPlay:
         'Look at the wire and the magnet, then pick the way the wire gets pushed. Tap or click a button, or use the keys 1 to 6 and Enter.',
       intro:
-        'A current is electricity flowing along a wire. Near a magnet, its magnetic field pushes the wire! Make a corner with three fingers of your left hand: pointer for the field, N to S, middle for the current, thumb for the push.',
+        'A current is electricity flowing along a wire. Near a magnet, the magnet\'s field pushes the wire! Make a corner with three fingers of your left hand: pointer for the field, N to S, middle for the current, thumb for the push.',
       hint: 'No worries, try again! Make a corner with three fingers of your left hand: pointer for the field, N to S, middle for the current, thumb for the push.',
       tip: {
         id: 'ch09.tip.compass',
