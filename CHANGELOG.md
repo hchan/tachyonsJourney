@@ -1304,3 +1304,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The startup story chunk budget is now 19.97 kB gzip (19.02 kB measured plus 5%) to fit the concept-first story text from T-1606 to T-1610. (T-1613)
 - A repeated reduced-motion setting no longer makes Tachyon jump in the Chapter 6 timing game. (T-1605)
 - The chapter table in the story docs now lists the wormhole backdrop for chapter 12. (T-1612)
+- Six more mini-games (ch01, ch02 x2, ch03, ch08, ch11) can now show a short concept line before the how-to-play text. (T-1614)

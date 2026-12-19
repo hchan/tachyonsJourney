@@ -3,7 +3,7 @@ id: T-1614
 title: Mini-game intro line rollout for DodgeGame (ch01.game, ch11.game), FusionGame (ch02.game), StarKitchenGame (ch02.kitchen), PlatformerGame (ch03.game, ch08.game)
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

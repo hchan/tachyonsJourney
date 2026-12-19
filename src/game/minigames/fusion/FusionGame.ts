@@ -17,6 +17,7 @@ import { IMAGES } from '../../assets';
 import { ensureParticleTexture, PARTICLE_KEY } from '../../ui/particleTexture';
 import { Hydrogen } from '../../actors/Hydrogen';
 import { MiniGameScene, type MiniGameSceneData } from '../MiniGameScene';
+import { introLine } from '../introLine';
 
 export const FUSION_SCENE_KEY = 'minigame-fusion';
 
@@ -287,6 +288,7 @@ export class FusionGame extends MiniGameScene {
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto 8px;max-width:640px;';
+    introLine(this.miniInit.spec, root);
     root.append(msg);
     const harryBtn = this.launchButton(FUSION_LINES.launchHarry, 'harry', 'H');
     this.harryBtn = harryBtn;

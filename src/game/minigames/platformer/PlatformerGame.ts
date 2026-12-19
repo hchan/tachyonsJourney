@@ -10,6 +10,7 @@ import {
 import { levelFor, stageIndexAt, type Level } from '../../../core/platformerLevels';
 import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
+import { introLine } from '../introLine';
 
 export const PLATFORMER_SCENE_KEY = 'minigame-platformer';
 
@@ -266,6 +267,7 @@ export class PlatformerGame extends MiniGameScene {
     const ledge = document.createElement('p');
     ledge.setAttribute('data-platformer-ledge', '');
     ledge.style.cssText = 'margin:4px auto 0;max-width:640px;text-align:center;';
+    introLine(this.miniInit.spec, root);
     root.append(msg, goalNote, ledge, stage, pad);
     this.mountOverlay(root);
     this.msg = msg;
