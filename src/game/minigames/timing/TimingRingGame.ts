@@ -35,6 +35,7 @@ export class TimingRingGame extends MiniGameScene {
   private tachyon: Phaser.GameObjects.Arc | null = null;
   private ring: Phaser.GameObjects.Arc | null = null;
   private msg: HTMLElement | null = null;
+  private progress: HTMLElement | null = null;
   /** True from a miss until Retry: taps then do nothing, so the panel cannot rack up misses. */
   private waitingOnPanel = false;
   /** The focusable game group; Try again returns focus here. */
@@ -90,6 +91,7 @@ export class TimingRingGame extends MiniGameScene {
 
     this.buildDom();
     this.say(this.miniInit.spec.howToPlay);
+    this.showProgress();
     this.placeTachyon();
   }
 
@@ -117,6 +119,7 @@ export class TimingRingGame extends MiniGameScene {
     const hit = isOnTime(this.state, t);
     const missHint = hintFor(this.state, t);
     this.state = tap(this.state, t, this.miniInit.difficulty);
+    this.showProgress();
     this.ring?.setRadius(this.ringRadius());
     if (this.state.status === 'escaped') {
       this.flash();
@@ -180,6 +183,11 @@ export class TimingRingGame extends MiniGameScene {
     const root = this.trackDom(document.createElement('div'));
     root.setAttribute('data-timing-ui', '');
     root.style.cssText = `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    const progress = document.createElement('p');
+    progress.setAttribute('data-timing-progress', '');
+    progress.style.cssText = 'margin:0 auto 4px;max-width:640px;font-weight:bold;';
+    root.append(progress);
+    this.progress = progress;
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto 8px;max-width:640px;';
@@ -195,8 +203,15 @@ export class TimingRingGame extends MiniGameScene {
     this.onTeardown(() => {
       this.gameArea = null;
       this.msg = null;
+      this.progress = null;
       this.tachyon = this.ring = null;
     });
+  }
+
+  private showProgress(): void {
+    if (this.progress) {
+      this.progress.textContent = `Good taps: ${this.state.onTime} of ${TAPS_TO_ESCAPE}`;
+    }
   }
 
   private say(text: string): void {
