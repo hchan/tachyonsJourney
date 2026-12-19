@@ -3,7 +3,7 @@ id: T-1608
 title: ch08 explains "evolution" and "species"
 kind: content
 chapter: ch08
-status: ready
+status: done
 priority: normal
 size: XS
 model: sonnet
