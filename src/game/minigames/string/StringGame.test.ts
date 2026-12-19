@@ -425,3 +425,59 @@ describe('StringGame opening tugs', () => {
     expect(vi.mocked(winSparkle).mock.calls[0]?.[3]).toBe(reduced);
   });
 });
+
+describe('StringGame high contrast', () => {
+  type Call = { m: string; a: unknown[] };
+  function frame(hc: boolean): Call[] {
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    h = createSceneHarness(StringGame, { init });
+    const doc = document as unknown as { documentElement: unknown };
+    const before = doc.documentElement;
+    doc.documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    try {
+      (h.scene as unknown as { add: Record<string, unknown> }).add.graphics = () => proxy;
+      h.create();
+      calls.length = 0;
+      h.update(50);
+      h.shutdown();
+    } finally {
+      doc.documentElement = before;
+    }
+    return calls;
+  }
+
+  it('draws a white opaque string, white bead outlines and an opaque track when on', () => {
+    const calls = frame(true);
+    const lines = calls.filter((c) => c.m === 'lineStyle').map((c) => c.a as number[]);
+    const thin = lines.find((a) => a[0] === 3 && a[1] === 0xffffff && a[2] === 1);
+    expect(thin).toBeDefined();
+    expect(lines.some((a) => a[1] === 0x88ddff && a[2] === 0.9)).toBe(false);
+    // Unreached beads: a 3 px white ring just before each grey fill.
+    const i = calls.findIndex((c) => c.m === 'fillStyle' && c.a[0] === 0x8a8aa8);
+    expect(calls[i - 1]?.m).toBe('strokeCircle');
+    expect(calls[i - 2]?.a).toEqual([3, 0xffffff, 1]);
+    const track = calls.find((c) => c.m === 'fillStyle' && c.a[0] === 0xffffff && c.a[1] !== undefined)?.a;
+    expect(track).toEqual([0xffffff, 1]);
+  });
+
+  it('keeps today values when off', () => {
+    const calls = frame(false);
+    const lines = calls.filter((c) => c.m === 'lineStyle').map((c) => c.a);
+    expect(lines).toContainEqual([10, 0x88ddff, 0.25]);
+    expect(lines).toContainEqual([3, 0x88ddff, 0.9]);
+    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0xffffff && c.a[1] === 0.2)).toBe(true);
+    const i = calls.findIndex((c) => c.m === 'fillStyle' && c.a[0] === 0x8a8aa8);
+    expect(calls[i - 1]?.m).not.toBe('strokeCircle');
+  });
+});
