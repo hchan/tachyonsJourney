@@ -113,6 +113,12 @@ const MISS: Readonly<Record<string, (h: H) => void>> = {
     kb(h).emit('keydown-ENTER');
   },
   RedshiftGame: (h) => kb(h).emit('keydown-ENTER'),
+  ForceGame: (h) => {
+    const answer = priv<{ question: { answer: string } }>(h).question.answer;
+    const wrong = (['up', 'down'] as const).find((d) => d !== answer);
+    const body = (globalThis as unknown as { document: { body: FakeNode } }).document.body;
+    h.click(body.all().find((n) => n.attrs['data-force-dir'] === wrong));
+  },
   FossilLayersGame: (h) => {
     const s = priv<{ deck: { mya: number; id: string }[]; stack: string[]; judge(): void }>(h);
     s.stack = [...s.deck].sort((a, b) => a.mya - b.mya).map((f) => f.id);

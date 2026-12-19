@@ -93,6 +93,15 @@ const FREE_FIRST_MISS: Readonly<Record<string, Driver>> = {
     (h.scene as unknown as { input: { keyboard: { emit(e: string): void } } }).input.keyboard.emit(
       'keydown-ENTER',
     ),
+  // A wrong push: the first wrong button is not the answer.
+  ForceGame: (h) => {
+    const s = priv<{ question: { answer: string } }>(h);
+    const wrong = (['up', 'down'] as const).find((d) => d !== s.question.answer);
+    const nodes = (
+      globalThis as unknown as { document: { body: FakeNode } }
+    ).document.body.all();
+    h.click(nodes.find((n) => n.attrs['data-force-dir'] === wrong));
+  },
   // A full stack, youngest first (a wrong order), judged: each judge() is one miss.
   FossilLayersGame: (h) => {
     const s = priv<{ deck: { mya: number; id: string }[]; stack: string[]; judge(): void }>(h);
@@ -107,7 +116,6 @@ const NO_FREE_FIRST_MISS: Readonly<Record<string, string>> = {
     'missed() fires when the status turns tired (too long out of range, or enough hits); no warm-up miss',
   StringGame: 'no miss state: it never calls missed() and always ends in win()',
   ZoneBandGame: 'the failed status goes straight to missed(); there is no warm-up miss',
-  ForceGame: 'a wrong push goes straight to missed() and opens the panel; there is no warm-up miss',
   StarBarcodeGame: 'a wrong barcode goes straight to missed(); there is no warm-up miss',
   ColourPickGame:
     'two free wrong picks per round (a counter, not a flag); the third opens the panel',

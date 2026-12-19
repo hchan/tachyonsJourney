@@ -78,18 +78,47 @@ describe('ForceGame', () => {
     expect(h!.results).toHaveLength(0);
   });
 
-  it('a wrong pick opens the shared miss panel and keeps the question', () => {
+  it('the first wrong push shows only the hint, with no panel and no fail cue', () => {
     start();
     const wrong = wrongFor(answers()[0]!);
     h!.click(dirBtn(wrong));
-    expect(status()).toContain('So close!');
-    expect(status()).toMatch(/Thumb: the push\. Which way is the wire pushed\?$/);
-    expect(status()).not.toContain('The current flows');
+    expect(status()).toContain(
+      'Not quite. Hold up your left hand: pointer finger for the field, N to S, middle finger for the current, thumb for the push.',
+    );
+    expect(status()).toMatch(/Which way is the wire pushed\?$/);
+    expect(h!.cues).not.toContain('fail');
+    expect(h!.panelButton('Try again')?.hidden ?? true).toBe(true);
+    expect(h!.results).toHaveLength(0);
+    // The question is still live: a right answer moves on.
+    h!.click(dirBtn(answers()[0]!));
+    expect(status()).toContain('Question 2 of 5');
+  });
+
+  it('the second wrong push opens the shared miss panel and keeps the question', () => {
+    start();
+    const wrong = wrongFor(answers()[0]!);
+    h!.click(dirBtn(wrong));
+    h!.click(dirBtn(wrong));
+    expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(1);
     expect(h!.panelButton('Try again')?.hidden).toBe(false);
     expect(h!.results).toHaveLength(0);
   });
 
-  it('ignores picks while the panel is open, then starts again after Try again', () => {
+  it('Try again keeps the question the child was on, and the free miss is back', () => {
+    start();
+    for (const a of answers().slice(0, 4)) h!.click(dirBtn(a));
+    const wrong = wrongFor(answers()[4]!);
+    h!.click(dirBtn(wrong));
+    h!.click(dirBtn(wrong));
+    h!.click(h!.panelButton('Try again'));
+    expect(status()).toMatch(/^No problem, try this one again\. Question 5 of 5\./);
+    h!.click(dirBtn(wrong));
+    expect(h!.panelButton('Try again')?.hidden ?? true).toBe(true);
+    h!.click(dirBtn(answers()[4]!));
+    expect(h!.results).toHaveLength(1);
+  });
+
+  it('ignores picks while the panel is open, then carries on after Try again', () => {
     start();
     const wrong = wrongFor(answers()[0]!);
     h!.click(dirBtn(wrong));
@@ -100,6 +129,26 @@ describe('ForceGame', () => {
     h!.click(h!.panelButton('Try again'));
     h!.click(dirBtn(answers()[0]!));
     expect(status()).toContain('Question 2 of 5');
+  });
+
+  it('gentle difficulty makes a round of three questions', () => {
+    start(mk({ difficulty: 'gentle' }));
+    expect(status()).toContain('Question 1 of 3');
+    for (const a of answers().slice(0, 3)) h!.click(dirBtn(a));
+    expect(h!.results).toHaveLength(1);
+  });
+
+  it('Try it easier cuts the round to three and keeps the place', () => {
+    start();
+    h!.click(dirBtn(answers()[0]!));
+    const wrong = wrongFor(answers()[1]!);
+    h!.click(dirBtn(wrong));
+    h!.click(dirBtn(wrong));
+    h!.click(h!.panelButton('Try it easier'));
+    expect(status()).toContain('Question 2 of 3');
+    h!.click(dirBtn(answers()[1]!));
+    h!.click(dirBtn(answers()[2]!));
+    expect(h!.results).toHaveLength(1);
   });
 
   it('uses the new wording and never "Right," or "Right answers"', () => {

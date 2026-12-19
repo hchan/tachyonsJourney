@@ -3,7 +3,7 @@ id: T-1556
 title: Force game keeps the player's place on Try again and honours Try it easier
 kind: bug
 chapter: ch09-smartest-man
-status: ready
+status: done
 priority: high
 size: M
 model: sonnet

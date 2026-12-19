@@ -7,6 +7,8 @@ import { winSparkle } from '../winSparkle';
 export const FORCE_SCENE_KEY = 'minigame-force';
 
 export const ROUND_LENGTH = 5;
+/** Questions in a round after "Try it easier". */
+export const GENTLE_ROUND_LENGTH = 3;
 
 const CX = 640;
 const CY = 250;
@@ -57,14 +59,17 @@ export const INTRO_LINE =
   "A current is electricity flowing along a wire. A magnet makes an invisible pull around it, called a magnetic field. Put the two together and the wire gets a push! Use your left hand. Point your pointer finger from the magnet's N to its S. Point your middle finger the way the current flows. Your thumb shows the push.";
 
 export const WRONG_HINT =
-  'So close! Hold up your left hand. Pointer finger: field, N to S. Middle finger: current. Thumb: the push.';
+  'Not quite. Hold up your left hand: pointer finger for the field, N to S, middle finger for the current, thumb for the push.';
+
+export const RETRY_LEAD = 'No problem, try this one again. ';
 
 const ASK = 'Which way is the wire pushed?';
 
 /**
  * Ch09 motor push: each question shows a wire with a current and a magnetic field; the child
- * picks the push direction from six buttons (or keys 1 to 6). Five right answers win. A wrong
- * answer shows a kind hint and keeps the question; after two misses Skip is offered.
+ * picks the push direction from six buttons (or keys 1 to 6). Five right answers win (three after
+ * "Try it easier"). The first wrong push in an attempt is free: it only shows the hint. The next
+ * one opens the shared miss panel; Try again keeps the question the child was on.
  */
 export class ForceGame extends MiniGameScene {
   private questions: ForceQuestion[] = [];
@@ -79,15 +84,18 @@ export class ForceGame extends MiniGameScene {
   private dirBtns: HTMLButtonElement[] = [];
   /** True while the shared miss panel is open: picks are ignored then. */
   private panelOpen = false;
+  /** The first wrong push in each attempt is free (hint only, no panel). */
+  private freeMissUsed = false;
 
   constructor() {
     super(FORCE_SCENE_KEY);
   }
 
   protected build(): void {
-    this.questions = makeRound(this.miniInit.seed, ROUND_LENGTH);
+    this.questions = makeRound(this.miniInit.seed, this.roundLength);
     this.index = 0;
     this.panelOpen = false;
+    this.freeMissUsed = false;
     this.wobble = { k: 0 };
     this.highContrast =
       typeof document !== 'undefined' &&
@@ -109,9 +117,13 @@ export class ForceGame extends MiniGameScene {
   protected resetAttempt(): void {
     this.tweens.killTweensOf(this.wobble);
     this.wobble.k = 0;
-    this.index = 0;
     this.panelOpen = false;
-    this.showQuestion("Fresh start, let's go! ");
+    this.freeMissUsed = false;
+    // "Try it easier" shortens the round: the first questions of the same seed stay the same.
+    const len = this.roundLength;
+    if (this.questions.length > len) this.questions = this.questions.slice(0, len);
+    this.index = Math.min(this.index, this.questions.length - 1);
+    this.showQuestion(RETRY_LEAD);
     this.dirBtns[0]?.focus();
   }
 
@@ -125,6 +137,10 @@ export class ForceGame extends MiniGameScene {
 
   // --- play ---------------------------------------------------------------------------------
 
+  private get roundLength(): number {
+    return this.miniInit.difficulty === 'gentle' ? GENTLE_ROUND_LENGTH : ROUND_LENGTH;
+  }
+
   private get question(): ForceQuestion {
     return this.questions[Math.min(this.index, this.questions.length - 1)]!;
   }
@@ -133,8 +149,13 @@ export class ForceGame extends MiniGameScene {
     if (this.isFinished || this.panelOpen) return;
     const q = this.question;
     if (dir !== q.answer) {
-      this.panelOpen = true;
       this.say(`${WRONG_HINT} ${ASK}`);
+      if (!this.freeMissUsed) {
+        // The first wrong push in each attempt is free: hint only, no panel.
+        this.freeMissUsed = true;
+        return;
+      }
+      this.panelOpen = true;
       this.missed();
       return;
     }
