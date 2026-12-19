@@ -160,6 +160,10 @@ export class StringGame extends MiniGameScene {
     }
   }
 
+  protected override releaseHeldInput(): void {
+    this.keys.up = this.keys.down = false;
+  }
+
   /** -1 down, 1 up, 0 none. Keys win while held, otherwise a pointer above or below Tachyon. */
   private steer(): number {
     const key = (this.keys.up ? 1 : 0) - (this.keys.down ? 1 : 0);

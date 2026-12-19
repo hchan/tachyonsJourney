@@ -9,7 +9,7 @@ size: M
 model: sonnet
 parent: none
 depends: []
-files: [src/game/minigames/MiniGameScene.ts, src/game/minigames/dodge/DodgeGame.ts, src/game/minigames/string/StringGame.ts, src/game/minigames/platformer/PlatformerGame.ts, src/game/minigames/zone/ZoneBandGame.ts, src/game/minigames/zone/ZoneBandGame.test.ts, src/game/minigames/heldRelease.contract.test.ts]
+files: [src/game/minigames/MiniGameScene.ts, src/game/minigames/dodge/DodgeGame.ts, src/game/minigames/string/StringGame.ts, src/game/minigames/platformer/PlatformerGame.ts, src/game/minigames/zone/ZoneBandGame.ts, src/game/minigames/zone/ZoneBandGame.test.ts, src/game/minigames/heldRelease.contract.test.ts, docs/TESTING.md]
 ---
 ## Goal
 Dodge, String, Platformer and Zone keep "key held" flags set on keydown and cleared on keyup. Phaser's KeyboardPlugin resets its own keys on BLUR/PAUSE/SLEEP but fires no keyup, so a child holding an arrow who switches tab or opens pause keeps moving after resume. Add a protected `releaseHeldInput()` on MiniGameScene (no-op by default), called on game BLUR, scene PAUSE and SLEEP and document visibilitychange (hidden); remove those listeners in teardown. The four games override it to clear their flags. Keys only, not pointer drags.

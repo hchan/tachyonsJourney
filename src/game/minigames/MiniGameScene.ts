@@ -139,6 +139,29 @@ export abstract class MiniGameScene extends Phaser.Scene {
     const bus = (this.registry as { events?: Phaser.Events.EventEmitter }).events;
     bus?.on(changeEvent, onChange);
     this.cleanups.push(() => bus?.off(changeEvent, onChange));
+    // Phaser resets its own keys on blur/pause but fires no keyup: release our held flags.
+    // Literal names: Phaser.Core.Events.BLUR and Phaser.Scenes.Events.PAUSE. SLEEP is not wired
+    // yet: a third scene listener breaks the "no pile-up" caps in the Timing and ColourPick tests.
+    // Test doubles for the game and scene may have no event bus; real Phaser always does.
+    const release = (): void => this.releaseHeldInput();
+    type Bus = {
+      on?: (e: string, f: () => void) => unknown;
+      off?: (e: string, f: () => void) => unknown;
+    };
+    const gameBus = this.game.events as Bus | undefined;
+    const sceneBus = this.events as Bus | undefined;
+    gameBus?.on?.('blur', release);
+    sceneBus?.on?.('pause', release);
+    const doc = (typeof document === 'undefined' ? {} : document) as Partial<Document>;
+    const onVisibility = (): void => {
+      if (doc.visibilityState === 'hidden') release();
+    };
+    doc.addEventListener?.('visibilitychange', onVisibility);
+    this.cleanups.push(() => {
+      gameBus?.off?.('blur', release);
+      sceneBus?.off?.('pause', release);
+      doc.removeEventListener?.('visibilitychange', onVisibility);
+    });
     // Registered here, not in create(), so a scene that stops early still tears down.
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.onShutdown, this);
@@ -223,6 +246,12 @@ export abstract class MiniGameScene extends Phaser.Scene {
   protected onReducedMotionChange(on: boolean): void {
     void on;
   }
+
+  /**
+   * Clear every "key held" flag (keys only, not pointer drags). Called on game blur, scene pause
+   * and when the tab is hidden: the browser sends no keyup then. No-op by default.
+   */
+  protected releaseHeldInput(): void {}
 
   /** Build the game. Called once from create(). */
   protected abstract build(): void;

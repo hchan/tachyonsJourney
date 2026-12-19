@@ -188,8 +188,17 @@ export class ZoneBandGame extends MiniGameScene {
     this.say(zoneHint(this.zone));
   }
 
+  protected override releaseHeldInput(): void {
+    this.steer = 0;
+  }
+
   /** Window keydown. A focused button keeps its own Enter and Space; arrows always count. */
   private onKeyDown(e: KeyboardEvent): void {
+    // Not while paused or asleep, and not for keys aimed at a dialog (the pause menu).
+    const sys = this.sys as Phaser.Scenes.Systems | undefined;
+    if (sys && !sys.isActive()) return;
+    const target = e.target as { closest?: (sel: string) => unknown } | null;
+    if (target?.closest?.('[role=dialog]')) return;
     const onButton = (e.target as HTMLElement | null)?.tagName === 'BUTTON';
     const activate = e.key === ' ' || e.key === 'Enter';
     if (onButton && activate) return;

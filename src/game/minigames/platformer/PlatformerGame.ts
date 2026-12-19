@@ -156,6 +156,10 @@ export class PlatformerGame extends MiniGameScene {
     }
   }
 
+  protected override releaseHeldInput(): void {
+    this.held.left = this.held.right = false;
+  }
+
   private bindKeys(): void {
     const kb = this.input.keyboard;
     const bind = (names: string[], down: () => void, up?: () => void): [string, () => void][] => {

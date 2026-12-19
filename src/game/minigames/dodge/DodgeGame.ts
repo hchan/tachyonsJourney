@@ -129,6 +129,10 @@ export class DodgeGame extends MiniGameScene {
     }
   }
 
+  protected override releaseHeldInput(): void {
+    this.keys.left = this.keys.right = this.keys.up = this.keys.down = false;
+  }
+
   protected override onReducedMotionChange(on: boolean): void {
     this.setStarCount(on ? Math.floor(STAR_COUNT / 4) : STAR_COUNT);
   }
