@@ -66,7 +66,7 @@ export const ch11: Chapter = {
         {
           id: 'ch11.quest.2',
           speaker: 'narrator',
-          text: 'Tachyon set off for a very distant star. Asteroids drifted across his path. No rush. Slow and steady works.',
+          text: 'Tachyon set off for a very distant star. He had to pass asteroids, rocky lumps circling a nearby star. No rush. Slow and steady works.',
         },
       ],
     },

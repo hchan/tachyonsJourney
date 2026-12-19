@@ -3,7 +3,7 @@ id: T-1600
 title: ch11 glosses asteroids before the game
 kind: content
 chapter: ch11
-status: ready
+status: done
 priority: normal
 size: XS
 model: sonnet
