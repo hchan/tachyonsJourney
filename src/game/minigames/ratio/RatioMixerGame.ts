@@ -300,9 +300,8 @@ export class RatioMixerGame extends MiniGameScene {
 
   /** Readable text is DOM text (screen readers, zoom), not canvas text. */
   private buildDom(): void {
-    const root = this.trackDom(document.createElement('div'));
+    const root = document.createElement('div');
     root.setAttribute('data-ratio-ui', '');
-    introLine(this.miniInit.spec, root);
     root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     // The message sits at the top so the shared miss panel (bottom) never covers it.
     const msg = document.createElement('p');
@@ -311,6 +310,8 @@ export class RatioMixerGame extends MiniGameScene {
     const controls = document.createElement('div');
     controls.setAttribute('data-ratio-controls', '');
     controls.style.cssText = 'position:absolute;left:0;right:0;bottom:12px;';
+    // The concept line sits in the bottom block, clear of the mission line at the top.
+    introLine(this.miniInit.spec, controls);
     const counts = document.createElement('p');
     counts.style.cssText = 'margin:0 auto 6px;max-width:640px;';
     const keysNote = document.createElement('p');
@@ -342,7 +343,8 @@ export class RatioMixerGame extends MiniGameScene {
     this.firstControl = buttons[0] ?? null;
     this.mixBtn = mk('Mix it', 'Enter', () => this.check());
     controls.append(counts, keysNote, ruleNote, ...buttons, this.mixBtn);
-    root.append(msg, controls);
+    // Controls first, so the concept line comes before the how-to-play message in reading order.
+    root.append(controls, msg);
     this.controls = controls;
     this.mountOverlay(root);
     this.root = root;

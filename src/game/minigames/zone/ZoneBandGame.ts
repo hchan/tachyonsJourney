@@ -1,7 +1,7 @@
 import { uiFont } from '../../../core/uiScale';
 import Phaser from 'phaser';
 import { ZONE_LINES, zoneStrengthLine } from '../../../story/miniGameLines';
-import { MiniGameScene } from '../MiniGameScene';
+import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
@@ -95,7 +95,9 @@ export class ZoneBandGame extends MiniGameScene {
 
     this.dom = this.trackDom(document.createElement('div'));
     this.dom.style.cssText = `position:absolute;inset:0;pointer-events:none;color:#fff;font:${uiFont(1.25)} sans-serif;text-align:center;padding:16px;`;
-    introLine(this.miniInit.spec, this.dom);
+    // Its own slot below the mission line; the how-to-play text above it is short.
+    const intro = introLine(this.miniInit.spec, this.dom);
+    if (intro) intro.style.cssText += `position:absolute;left:0;right:0;top:${MISSION_CLEAR};`;
     const how = document.createElement('p');
     how.textContent = this.miniInit.spec.howToPlay;
     this.msg = document.createElement('p');
