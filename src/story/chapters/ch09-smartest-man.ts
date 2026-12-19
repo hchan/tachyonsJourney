@@ -104,7 +104,7 @@ export const ch09: Chapter = {
         {
           id: 'ch09.after.1',
           speaker: 'narrator',
-          text: 'Pull and push, in just the right mix. Together they shape how our universe grows.',
+          text: 'Pull and push, mixed just like the real universe. Together they shape how it grows.',
         },
         {
           id: 'ch09.after.2',
@@ -188,7 +188,7 @@ export const ch09: Chapter = {
       id: 'ch09.tip.balance',
       title: 'Pull and push',
       body: 'Most scientists think dark matter adds extra gravity that pulls galaxies together. Dark energy pushes space apart. Scientists use careful measurements to work out how much of each there is.',
-      tag: 'established',
+      tag: 'best-idea',
     },
   },
   art: {

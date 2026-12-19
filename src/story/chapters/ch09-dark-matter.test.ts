@@ -43,4 +43,10 @@ describe('ch09 dark matter before the ratio game', () => {
     expect(before).toContain('ch09.fact.web');
     for (const f of [lensing!, web!]) expect(words(f.body)).toBeLessThanOrEqual(35);
   });
+  it('names the real mix in after.1 and tags the balance tip best-idea', () => {
+    const after = ch09.beats.find((b) => b.id === 'ch09.after')!;
+    expect(after.lines.find((l) => l.id === 'ch09.after.1')?.text).toContain('real universe');
+    expect(ch09.miniGame.tip?.id).toBe('ch09.tip.balance');
+    expect(ch09.miniGame.tip?.tag).toBe('best-idea');
+  });
 });
