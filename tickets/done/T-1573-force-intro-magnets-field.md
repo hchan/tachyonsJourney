@@ -3,7 +3,7 @@ id: T-1573
 title: Force intro says "the magnet's field", not "its magnetic field"
 kind: content
 chapter: 9
-status: ready
+status: done
 priority: low
 size: XS
 model: sonnet
