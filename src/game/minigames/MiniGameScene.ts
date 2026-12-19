@@ -107,6 +107,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
   /** True while the child has asked for the hint before any miss (a toggle; not a miss). */
   private hintAsked = false;
   private hintButton: HTMLButtonElement | undefined;
+  private missionLine: HTMLElement | undefined;
 
   init(data: MiniGameSceneData): void {
     // One source: the saved setting or the shell's resolved registry value (OS + saved).
@@ -198,6 +199,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
   private resetUi(): void {
     this.panel = undefined;
     this.hintButton = undefined;
+    this.missionLine = undefined;
     this.hintAsked = false;
   }
 
@@ -211,6 +213,20 @@ export abstract class MiniGameScene extends Phaser.Scene {
     if (!b) return;
     b.hidden = this.flow.finished || (!this.hintAsked && this.panel?.root.hidden === false);
     b.setAttribute('aria-expanded', `${this.hintAsked}`);
+    if (this.flow.finished) this.blurIfHidden();
+  }
+
+  /** After a finish hides the panel, a focused control inside it would strand keyboard users: move it to the mission line. */
+  private blurIfHidden(): void {
+    const active = document.activeElement as HTMLElement | null;
+    if (!active || active === document.body || !this.missionLine) return;
+    for (let n: HTMLElement | null = active; n; n = n.parentElement) {
+      if (n.hidden) {
+        // The mission line is always visible; it swallows a held key's repeats like the buttons do.
+        this.missionLine?.focus();
+        return;
+      }
+    }
   }
 
   private ensurePanel(): AttemptPanel {
@@ -239,6 +255,12 @@ export abstract class MiniGameScene extends Phaser.Scene {
     line.setAttribute('data-mission', '');
     line.textContent = `Mission: ${this.miniInit.spec.mission}`;
     line.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_TOP};margin:0;padding:0 24px;color:#fff;font:${uiFont(1.1)} sans-serif;text-align:center;pointer-events:none;`;
+    line.tabIndex = -1;
+    line.style.outline = 'none';
+    line.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+    });
+    this.missionLine = line;
     this.mountOverlay(line);
   }
 

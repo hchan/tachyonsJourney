@@ -95,6 +95,13 @@ class RepeatingSkipStub extends MiniGameScene {
     super.missed();
     const skip = skipButton();
     if (skip) skip.listeners.keydown = [];
+    // Focus moves to the mission line when Skip finishes: it swallows repeats too, so strip it.
+    const mission = (
+      globalThis as unknown as { document: { body: { all(): FakeNode[] } } }
+    ).document.body
+      .all()
+      .find((n) => n.attrs['data-mission'] !== undefined);
+    if (mission) mission.listeners.keydown = [];
   }
 }
 
