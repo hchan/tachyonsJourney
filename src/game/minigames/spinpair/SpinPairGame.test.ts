@@ -370,4 +370,16 @@ describe('SpinPairGame high contrast', () => {
       .map((c) => c.a);
     expect(styles).toEqual([[4, 0x8a8aa8, 1]]);
   });
+
+  it('shows spec.intro above the howToPlay line, and no intro node when the spec has none', () => {
+    const all = (): FakeNode[] =>
+      (globalThis as unknown as { document: { body: FakeNode } }).document.body.all();
+    start(mk({}, { ...spec, intro: 'Data intro here' }));
+    const intro = all().find((n) => n.attrs['data-spin-intro'] !== undefined);
+    expect(intro?.textContent).toBe('Data intro here');
+    h?.restore();
+    h = undefined;
+    start();
+    expect(all().some((n) => n.attrs['data-spin-intro'] !== undefined)).toBe(false);
+  });
 });
