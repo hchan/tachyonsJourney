@@ -11,6 +11,7 @@ import {
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { tagLabel } from '../../ui/FactCardView';
 import { winSparkle } from '../winSparkle';
+import { introLine } from '../introLine';
 import { SceneKey } from '../../scenes/keys';
 import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 
@@ -316,6 +317,7 @@ export class RedshiftGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-redshift-ui', '');
+    introLine(this.miniInit.spec, root);
     root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:${uiFont(1.1)} sans-serif;pointer-events:none;`;
 
     const row = document.createElement('div');

@@ -15,6 +15,7 @@ import {
 import { DESIGN_WIDTH } from '../../../core/design';
 import type { MiniGameInit } from '../../../story/types';
 import { winSparkle } from '../winSparkle';
+import { introLine } from '../introLine';
 import { MiniGameScene, MISSION_CLEAR, type MiniGameSceneData } from '../MiniGameScene';
 
 export const RATIO_SCENE_KEY = 'minigame-ratio';
@@ -301,6 +302,7 @@ export class RatioMixerGame extends MiniGameScene {
   private buildDom(): void {
     const root = this.trackDom(document.createElement('div'));
     root.setAttribute('data-ratio-ui', '');
+    introLine(this.miniInit.spec, root);
     root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     // The message sits at the top so the shared miss panel (bottom) never covers it.
     const msg = document.createElement('p');

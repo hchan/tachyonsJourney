@@ -12,6 +12,7 @@ import {
 } from '../../../core/stringPath';
 import { MiniGameScene } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
+import { introLine } from '../introLine';
 import { beadCountText, beadLabel, beadText, memoryBeads, type MemoryBead } from './beads';
 
 export const STRING_SCENE_KEY = 'minigame-string';
@@ -308,6 +309,7 @@ export class StringGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-string-ui', '');
+    introLine(this.miniInit.spec, root);
     root.style.cssText =
       `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.375)} sans-serif;pointer-events:none;`;
     const count = document.createElement('p');
