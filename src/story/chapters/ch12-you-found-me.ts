@@ -30,7 +30,7 @@ export const ch12: Chapter = {
         {
           id: 'ch12.intro.2',
           speaker: 'narrator',
-          text: 'In this story, dark energy had won the tug-of-war. Tachyon floated alone in the quiet, and he missed his friends.',
+          text: 'Whichever way the universe went, Tachyon ended up far from everyone. He floated alone in the quiet, and he missed his friends.',
         },
         {
           id: 'ch12.intro.3',
