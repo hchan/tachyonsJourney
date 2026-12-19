@@ -42,6 +42,11 @@ export const ch08: Chapter = {
           text: 'The most recent of the five big ones ended the age of the dinosaurs. Then small furry animals, the mammals, had room to grow.',
         },
         {
+          id: 'ch08.intro.3b',
+          speaker: 'narrator',
+          text: 'If all time fit in one year, dinosaurs would vanish on 30 December, and people would arrive in the last few minutes of 31 December.',
+        },
+        {
           id: 'ch08.intro.4',
           speaker: 'narrator',
           text: 'It took a very, very long time ... but it was worth the wait. Much later, our own kind appeared: Homo sapiens.',
