@@ -326,6 +326,22 @@ describe('ZoneBandGame teardown and steering reset', () => {
     expect(h.liveDomNodes()).toBe(0);
   });
 
+  it('ignores an arrow whose target is inside a role=dialog element', () => {
+    const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+    h = createSceneHarness(ZoneBandGame, { init: push });
+    const win = trackWindow();
+    h.create();
+    const strength = (): number => (h.scene as unknown as { strength: number }).strength;
+    const before = strength();
+    const inDialog = { closest: (sel: string) => (sel === '[role=dialog]' ? {} : null) };
+    win.live('keydown')[0]?.({ ...key('ArrowRight'), target: inDialog });
+    expect(strength()).toBe(before);
+    // The same key with a target outside any dialog still counts.
+    win.live('keydown')[0]?.({ ...key('ArrowRight'), target: { closest: () => null } });
+    expect(strength()).toBe(before + 1);
+    h.shutdown();
+  });
+
   it('removes its own pointer handlers on shutdown, but keeps an outside listener', () => {
     const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
     h = createSceneHarness(ZoneBandGame, { init: push });

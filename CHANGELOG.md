@@ -1279,3 +1279,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 8's calendar line now says people arrive about 10 minutes before midnight on 31 December. (T-1586)
 - Chapter 12 now echoes chapter 1's "Yes ... *YES!*" and Tachyon answers his new name with "Terry ... I like it." (T-1587)
 - Chapter 11 now has Tachyon wish he could send Girl Tachyon a message like plucking a guitar string, setting up the chapter 12 string payoff. (T-1588)
+- Holding an arrow key and switching tab or opening pause no longer leaves the ship, string, climber or planet moving after you come back. (T-1589)
