@@ -25,6 +25,24 @@ function problems(map: Readonly<Record<string, unknown>>): string[] {
   return out;
 }
 
+describe('STRING_MEMORIES content', () => {
+  const ids = CHAPTER_IDS.filter((id) => id !== 'ch12-you-found-me');
+
+  it('has an entry for every chapter ch01 to ch11', () => {
+    expect(Object.keys(STRING_MEMORIES).sort()).toEqual([...ids].sort());
+  });
+
+  it('keeps every line at 12 words or fewer and non-empty', () => {
+    for (const id of ids) {
+      const e = STRING_MEMORIES[id];
+      expect(e?.friend.trim().length ?? 0, `${id} friend`).toBeGreaterThan(0);
+      const words = (e?.line ?? '').trim().split(/\s+/).filter(Boolean);
+      expect(words.length, `${id} line`).toBeGreaterThan(0);
+      expect(words.length, `${id} line`).toBeLessThanOrEqual(12);
+    }
+  });
+});
+
 describe('STRING_MEMORIES shape', () => {
   it('has only valid chapter ids and well-formed entries', () => {
     expect(problems(STRING_MEMORIES)).toEqual([]);
