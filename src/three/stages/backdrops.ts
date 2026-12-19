@@ -446,7 +446,7 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
       m.color.setRGB(look.tint[0], look.tint[1], look.tint[2]);
     }
   } else if (id === 'wormhole') {
-    // A slow tunnel: open arcs of cool light, bigger near and smaller far, turning gently
+    // A slow tunnel: open arcs of cool light, each ring a different radius (so a different size), turning gently
     // (still under reduced motion), with one thin glowing string line through the middle.
     const m = addBillboard(
       three,
