@@ -6,6 +6,7 @@ export const ch01: Chapter = {
   title: 'She Said Yes',
   status: 'draft',
   era: 'The very start of the universe',
+  quote: "Every journey starts with one spin.",
   scienceTopics: ['Big Bang', 'Singularity', 'Tachyons (what-if)'],
   steps: [
     { kind: 'story', beatId: 'ch01.wake' },

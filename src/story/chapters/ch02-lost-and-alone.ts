@@ -6,6 +6,7 @@ export const ch02: Chapter = {
   title: 'Lost and All Alone',
   status: 'draft',
   era: '200 million years after the Big Bang',
+  quote: "Failure is forgivable, but a lack of heart is a loss of hope.",
   scienceTopics: ['Nuclear fusion', 'Birth of stars'],
   steps: [
     { kind: 'story', beatId: 'ch02.alone' },

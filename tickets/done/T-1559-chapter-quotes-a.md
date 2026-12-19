@@ -3,7 +3,7 @@ id: T-1559
 title: Chapter quotes part 1 - quote field, opening card, ch01-ch06
 kind: feature
 chapter: all
-status: ready
+status: done
 priority: normal
 size: M
 model: sonnet

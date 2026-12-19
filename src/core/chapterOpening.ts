@@ -13,6 +13,8 @@ export interface ChapterOpening {
   readonly number: number;
   readonly title: string;
   readonly era: string;
+  /** The chapter's motto; absent or null when it has none. */
+  readonly quote?: string | null;
   /** Date such as "2 September" of the earliest matching cosmic event, or null when none matches. */
   readonly calendar: string | null;
 }
@@ -33,5 +35,5 @@ export function chapterOpening(
     const d = toCalendar(earliest.yearsAgo);
     calendar = `${d.day} ${MONTH_NAMES[d.month - 1] ?? ''}`;
   }
-  return { number, title: chapter.title, era: chapter.era, calendar };
+  return { number, title: chapter.title, era: chapter.era, quote: chapter.quote ?? null, calendar };
 }
