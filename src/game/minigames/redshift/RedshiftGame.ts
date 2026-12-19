@@ -75,6 +75,8 @@ export class RedshiftGame extends MiniGameScene {
   private order: RedshiftGalaxy[] = [];
   private initial: RedshiftGalaxy[] = [];
   private selected = 0;
+  /** html[data-high-contrast="true"], read once at build. */
+  private highContrast = false;
   private awaitingRetry = false;
   /** The first miss in each attempt is free: hint, keep the order, no panel. Reset on retry. */
   private freeMissUsed = false;
@@ -97,6 +99,9 @@ export class RedshiftGame extends MiniGameScene {
   }
 
   protected build(): void {
+    this.highContrast =
+      typeof document !== 'undefined' &&
+      document.documentElement?.getAttribute('data-high-contrast') === 'true';
     this.selected = 0;
     this.awaitingRetry = false;
     this.freeMissUsed = false;
@@ -270,6 +275,10 @@ export class RedshiftGame extends MiniGameScene {
       const w = cardW(n) - 20;
       g.fillStyle(0x202020, 1);
       g.fillRect(x, STRIP_Y, w, STRIP_H);
+      if (this.highContrast) {
+        g.lineStyle(3, 0xffffff, 1);
+        g.strokeRect(x, STRIP_Y, w, STRIP_H);
+      }
       const f = (gal.observedNm - MIN_VISIBLE_NM) / (MAX_VISIBLE_NM - MIN_VISIBLE_NM);
       g.lineStyle(4, 0xffffff, 1);
       g.lineBetween(x + f * w, STRIP_Y, x + f * w, STRIP_Y + STRIP_H);
@@ -290,6 +299,17 @@ export class RedshiftGame extends MiniGameScene {
     b.textContent = label;
     b.style.cssText = `font:inherit;margin:4px;padding:10px 16px;min-width:${HIT_CSS};min-height:${HIT_CSS};pointer-events:auto;${css}`;
     b.addEventListener('click', fn);
+    return b;
+  }
+
+  /** A control button: aria-label is the plain name; the visible "key label" text is aria-hidden. */
+  private makeKeyButton(key: string, label: string, fn: () => void): HTMLButtonElement {
+    const b = this.makeButton('', '', fn);
+    b.setAttribute('aria-label', label);
+    const visible = document.createElement('span');
+    visible.setAttribute('aria-hidden', 'true');
+    visible.textContent = `${key} ${label}`;
+    b.append(visible);
     return b;
   }
 
@@ -325,9 +345,9 @@ export class RedshiftGame extends MiniGameScene {
     const hintKeys = document.createElement('p');
     hintKeys.style.cssText = 'margin:0 auto 8px;';
     hintKeys.textContent = COPY.mapKeys;
-    const left = this.makeButton('Move left', '', () => this.moveSelected(-1));
-    const right = this.makeButton('Move right', '', () => this.moveSelected(1));
-    const check = this.makeButton('Check', '', () => this.check());
+    const left = this.makeKeyButton('←', 'Move left', () => this.moveSelected(-1));
+    const right = this.makeKeyButton('→', 'Move right', () => this.moveSelected(1));
+    const check = this.makeKeyButton('Enter', 'Check', () => this.check());
     left.setAttribute('aria-keyshortcuts', 'ArrowLeft');
     right.setAttribute('aria-keyshortcuts', 'ArrowRight');
     check.setAttribute('aria-keyshortcuts', 'Enter');
@@ -347,7 +367,7 @@ export class RedshiftGame extends MiniGameScene {
     for (let i = 0; i < n; i++) {
       const b = this.makeButton(
         '',
-        `position:absolute;left:${((rowLeft(n) + i * (cardW(n) + CARD_GAP)) / WIDTH) * 100}%;width:${(cardW(n) / WIDTH) * 100}%;height:100%;background:#303030;color:#fff;touch-action:none;margin:0;`,
+        `position:absolute;left:${((rowLeft(n) + i * (cardW(n) + CARD_GAP)) / WIDTH) * 100}%;width:${(cardW(n) / WIDTH) * 100}%;height:100%;${this.highContrast ? 'background:#000;border:3px solid #fff;' : 'background:#303030;'}color:#fff;touch-action:none;margin:0;`,
         () => this.select(i),
       );
       const text = document.createElement('span');
