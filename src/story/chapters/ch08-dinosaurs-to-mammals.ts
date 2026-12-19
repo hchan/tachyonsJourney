@@ -111,7 +111,7 @@ export const ch08: Chapter = {
     {
       id: 'ch08.fact.help',
       title: 'Tachyon helping evolution',
-      body: 'Evolution is how living things slowly change over many generations. It happens by itself. Tachyon lending a hand is only part of the story.',
+      body: 'Evolution is how living things slowly change over many generations. It happens naturally, with no helper. Tachyon lending a hand is just made up for our story.',
       tag: 'what-if',
     },
   ],

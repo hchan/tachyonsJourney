@@ -30,6 +30,11 @@ describe('ch08 explains evolution and species before the game', () => {
     expect(texts.some((t) => /species, our kind of living thing/i.test(t))).toBe(true);
   });
 
+  it('says Tachyon helping is made up for the story', () => {
+    const texts = [...textBeforeGame(), ch08.miniGame?.intro ?? ''];
+    expect(texts.some((t) => /just made up for our story/i.test(t))).toBe(true);
+  });
+
   it('keeps every fact body at 35 words or fewer', () => {
     for (const fact of ch08.facts) {
       expect(fact.body.split(/\s+/).length, fact.id).toBeLessThanOrEqual(35);
