@@ -34,6 +34,8 @@ export class PlatformerGame extends MiniGameScene {
   private levelGentle = false;
   private player!: PlayerState;
   private gfx: Phaser.GameObjects.Graphics | null = null;
+  /** html[data-high-contrast="true"], read once in build(). */
+  private highContrast = false;
   private msg: HTMLElement | null = null;
   private firstButton: HTMLButtonElement | null = null;
   private falls = 0;
@@ -62,6 +64,9 @@ export class PlatformerGame extends MiniGameScene {
     this.paused = false;
     this.jumpQueued = false;
     this.held.left = this.held.right = false;
+    this.highContrast =
+      typeof document !== 'undefined' &&
+      document.documentElement?.getAttribute('data-high-contrast') === 'true';
     this.gfx = this.add.graphics();
     this.buildDom();
     this.firstButton?.focus();
@@ -293,12 +298,18 @@ export class PlatformerGame extends MiniGameScene {
     const sx = (x: number): number => x - viewX;
     const sy = (y: number): number => GROUND_SCREEN_Y - (y - viewY);
 
-    g.fillStyle(0x10163a, 1);
+    const hc = this.highContrast;
+    g.fillStyle(hc ? 0x000000 : 0x10163a, 1);
     g.fillRect(0, 0, VIEW_W, VIEW_H);
     level.platforms.forEach((p, i) => {
       const at = platformAt(p, player.time);
-      g.fillStyle(i === level.goal ? 0x66ffcc : 0x8a8aff, 1);
+      const isGoal = i === level.goal;
+      g.fillStyle(hc ? (isGoal ? 0x66ffcc : 0xffffff) : isGoal ? 0x66ffcc : 0x8a8aff, 1);
       g.fillRect(sx(at.x), sy(at.y), p.width, PLATFORM_THICKNESS);
+      if (hc) {
+        g.lineStyle(3, isGoal ? 0xffff00 : 0xffffff, 1);
+        g.strokeRect(sx(at.x), sy(at.y), p.width, PLATFORM_THICKNESS);
+      }
       if (i === level.goal) {
         // A flag, so the goal does not rely on colour alone.
         const poleX = sx(at.x + p.width / 2);
@@ -322,5 +333,14 @@ export class PlatformerGame extends MiniGameScene {
       PLAYER_WIDTH,
       PLAYER_HEIGHT,
     );
+    if (hc) {
+      g.lineStyle(3, 0xff00ff, 1);
+      g.strokeRect(
+        sx(player.x - PLAYER_WIDTH / 2),
+        sy(player.y) - PLAYER_HEIGHT,
+        PLAYER_WIDTH,
+        PLAYER_HEIGHT,
+      );
+    }
   }
 }

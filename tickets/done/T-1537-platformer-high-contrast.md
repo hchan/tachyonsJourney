@@ -3,7 +3,7 @@ id: T-1537
 title: Platformer (ch03, ch08) honours high contrast
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

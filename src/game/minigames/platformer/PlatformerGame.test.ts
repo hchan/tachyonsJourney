@@ -410,3 +410,58 @@ describe('PlatformerGame ledge progress', () => {
     h.shutdown();
   });
 });
+
+describe('PlatformerGame high contrast', () => {
+  type Call = { m: string; a: unknown[] };
+  function frame(hc: boolean): Call[] {
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    h = createSceneHarness(PlatformerGame, { init: initFor('ch08.game') });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    h.create();
+    (h.scene as unknown as { gfx: unknown }).gfx = proxy;
+    h.update(1);
+    h.shutdown();
+    return calls;
+  }
+  /** Fill colours in force for the platform rectangles (everything but the full-view background). */
+  function platformFills(calls: Call[]): number[] {
+    const out: number[] = [];
+    let fill = -1;
+    for (const c of calls) {
+      if (c.m === 'fillStyle') fill = c.a[0] as number;
+      if (c.m === 'fillRect' && c.a[3] === 14) out.push(fill);
+    }
+    return out;
+  }
+
+  it('draws platforms white on black with a 3 px outline', () => {
+    const calls = frame(true);
+    const fills = platformFills(calls);
+    expect(fills).toContain(0xffffff);
+    expect(fills).not.toContain(0x8a8aff);
+    const lines = calls.filter((c) => c.m === 'lineStyle').map((c) => c.a as number[]);
+    expect(lines.length).toBeGreaterThan(0);
+    for (const [w, , alpha] of lines) {
+      expect(w).toBeGreaterThanOrEqual(3);
+      expect(alpha).toBe(1);
+    }
+    expect(calls.some((c) => c.m === 'strokeRect')).toBe(true);
+  });
+
+  it('keeps the normal look without the attribute', () => {
+    const calls = frame(false);
+    expect(platformFills(calls)).toContain(0x8a8aff);
+    expect(calls.some((c) => c.m === 'strokeRect')).toBe(false);
+  });
+});
