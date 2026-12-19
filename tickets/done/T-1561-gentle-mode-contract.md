@@ -3,7 +3,7 @@ id: T-1561
 title: Contract test - every mini-game honours Try it easier
 kind: task
 chapter: all
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
