@@ -78,7 +78,7 @@ export const ch06: Chapter = {
         {
           id: 'ch06.star.3b',
           speaker: 'narrator',
-          text: 'When giant stars explode, they scatter elements like oxygen, calcium and iron into space. New planets, and people, are made from that stardust.',
+          text: 'When giant stars explode, they scatter elements like oxygen, calcium and iron. New planets, and even people, are mostly made of that stardust.',
         },
         {
           id: 'ch06.star.4',
