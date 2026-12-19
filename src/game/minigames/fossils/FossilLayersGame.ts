@@ -42,9 +42,6 @@ export const LAYER_NOTE = 'Rock layers are stacked like a sandwich.';
 
 export const LIFT_HINT = 'Pick a layer to lift its fossil back to the cards.';
 
-export const INTRO_LINE =
-  'Fossils are the stone-hard remains of living things from long ago. Pick a fossil card, then pick its rock layer.';
-
 /**
  * Ch08 fossil layers: pick a fossil, then a layer (cards and layer buttons, arrow keys move the
  * focus and Enter or a click chooses). Filling every layer judges the stack: a wrong stack gives a
@@ -368,7 +365,9 @@ export class FossilLayersGame extends MiniGameScene {
       return p;
     };
     const intro = para('data-fossil-intro', `font-size:${uiFont(1)};`);
-    intro.textContent = INTRO_LINE;
+    intro.textContent = this.miniInit.spec.intro ?? '';
+    const how = para('data-fossil-howto', `font-size:${uiFont(1)};`);
+    how.textContent = this.miniInit.spec.howToPlay;
     this.status = para('data-fossil-status');
     this.status.setAttribute('aria-live', 'polite');
     this.factEl = para('data-fossil-fact', `font-size:${uiFont(1)};`);
@@ -381,7 +380,7 @@ export class FossilLayersGame extends MiniGameScene {
     this.deckBox.setAttribute('aria-label', 'Fossil cards');
     const note = para('data-fossil-layer-note', `font-size:${uiFont(1)};`);
     note.textContent = LAYER_NOTE;
-    root.append(intro, this.status, this.factEl, this.layerBox, note, this.deckBox);
+    root.append(intro, how, this.status, this.factEl, this.layerBox, note, this.deckBox);
     this.root = root;
     this.fillControls();
     this.mountOverlay(root);

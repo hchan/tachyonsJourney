@@ -102,6 +102,7 @@ export const ch08: Chapter = {
       mission: 'Put the fossils in the right rock layers.',
       howToPlay:
         'Pick a fossil card, then pick its rock layer, with the oldest at the bottom. Tap or click, or use the arrow keys to move and Enter to pick.',
+      intro: 'Fossils are the stone-hard remains of living things from long ago.',
       hint: 'No worries, try again! Older fossils go lower down, and younger ones go nearer the top.',
       tip: {
         id: 'ch08.tip.rock-layers',

@@ -91,6 +91,15 @@ const status = (): string =>
   (h!.scene as unknown as { status: { textContent: string } }).status.textContent;
 
 describe('FossilLayersGame', () => {
+  it('shows the data intro and the howToPlay line as static text', () => {
+    start(mk({ spec: { ...spec, intro: 'Data intro here', howToPlay: 'Data how to play' } }));
+    const intro = nodes().find((n) => n.attrs['data-fossil-intro'] !== undefined)!;
+    const how = nodes().find((n) => n.attrs['data-fossil-howto'] !== undefined)!;
+    expect(intro.textContent).toBe('Data intro here');
+    expect(how.textContent).toBe('Data how to play');
+    expect(how.attrs['aria-live']).toBeUndefined();
+  });
+
   it.each(['Enter', ' '])('swallows a repeated %j keydown on cards and layers', (key) => {
     start();
     const buttons = [
