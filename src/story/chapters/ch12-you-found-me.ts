@@ -149,7 +149,7 @@ export const ch12: Chapter = {
           speaker: 'girl-tachyon',
           text: 'To another universe, of course. Want to come with me?',
         },
-        { id: 'ch12.reunion.14', speaker: 'tachyon', text: 'Yes ... oh, yes!' },
+        { id: 'ch12.reunion.14', speaker: 'tachyon', text: 'Yes ... *YES!*' },
         {
           id: 'ch12.reunion.15',
           speaker: 'girl-tachyon',
@@ -171,6 +171,7 @@ export const ch12: Chapter = {
           speaker: 'tera',
           text: 'How about I call you Terry from now on?',
         },
+        { id: 'ch12.reunion.19b', speaker: 'tachyon', text: 'Terry ... I like it.' },
         {
           id: 'ch12.reunion.20',
           speaker: 'narrator',
