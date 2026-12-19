@@ -1306,3 +1306,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The chapter table in the story docs now lists the wormhole backdrop for chapter 12. (T-1612)
 - Six more mini-games (ch01, ch02 x2, ch03, ch08, ch11) can now show a short concept line before the how-to-play text. (T-1614)
 - Five more mini-games (ch04 x2, ch05, ch06, ch07) can now show a short concept line before the how-to-play text. (T-1615)
+- Ratio, redshift and string mini-games now show their short intro line before the how-to-play text when the chapter provides one. (T-1616)

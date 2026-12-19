@@ -3,7 +3,7 @@ id: T-1616
 title: Mini-game intro line rollout for RatioMixerGame (ch09.game), RedshiftGame (ch10.game, ch10.redshift), StringGame (ch12.game)
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet
