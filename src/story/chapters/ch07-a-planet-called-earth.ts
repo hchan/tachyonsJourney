@@ -35,7 +35,7 @@ export const ch07: Chapter = {
         {
           id: 'ch07.intro.4',
           speaker: 'tachyon',
-          text: 'Earth is still finding its place around the Sun. In just the right spot, water stays runny, like on Donum! How can I help?',
+          text: 'Earth is still finding its place around the Sun. In just the right spot, water stays liquid, like on Donum! How can I help?',
         },
       ],
     },
