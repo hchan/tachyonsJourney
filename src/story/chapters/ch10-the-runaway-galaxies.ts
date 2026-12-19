@@ -182,7 +182,7 @@ export const ch10: Chapter = {
     family: 'redshift-sort',
     mission: 'Help Ingrid line up the galaxies, from nearest to furthest.',
     howToPlay:
-      'Ingrid says: stretching space turns far light infrared. Drag a card, or press Move left or Move right. Nearest goes left; press Check.',
+      'Ingrid says: less slide towards red, or infrared, means nearer. Drag a card, or press Move left or Move right. Nearest goes left; press Check.',
     hint: 'Ingrid says: a line that slid less towards red usually means a nearer galaxy. Try again as often as you like.',
     tip: {
       id: 'ch10.tip.ruler',
