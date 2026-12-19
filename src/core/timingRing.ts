@@ -5,6 +5,8 @@
  * a miss gently widens it again. Three on-time taps escape. There is no game over.
  */
 export const ORBIT_MS = 3000;
+/** Under reduced motion the orbit period is this many times longer, and the window widens to match. */
+export const CALM_FACTOR = 1.5;
 export const FAR_PHASE = 0.5;
 export const TAPS_TO_ESCAPE = 3;
 export const MIN_WINDOW_MS = 120;
@@ -31,24 +33,37 @@ export function newTiming(difficulty: Difficulty = 'normal'): TimingState {
   return { onTime: 0, misses: 0, windowMs: startWindow(difficulty), status: 'aiming' };
 }
 
+/** Orbit period in ms: ORBIT_MS, or CALM_FACTOR times longer under reduced motion. */
+export function orbitPeriodMs(reducedMotion: boolean): number {
+  return reducedMotion ? ORBIT_MS * CALM_FACTOR : ORBIT_MS;
+}
+
+/**
+ * Half-width of the on-time window in ms for a given period. The state's windowMs is for the
+ * normal period; a longer period scales it by the same ratio, so it is as easy in time.
+ */
+export function windowForPeriod(windowMs: number, periodMs: number = ORBIT_MS): number {
+  return (windowMs * periodMs) / ORBIT_MS;
+}
+
 /** Orbit phase in [0, 1) at time tMs. */
-export function phaseAt(tMs: number): number {
+export function phaseAt(tMs: number, periodMs: number = ORBIT_MS): number {
   if (!Number.isFinite(tMs)) return 0;
-  const p = (tMs / ORBIT_MS) % 1;
+  const p = (tMs / periodMs) % 1;
   return p < 0 ? p + 1 : p;
 }
 
 /** Signed ms from the nearest far-point crossing (negative = early). */
-export function offsetFromFar(tMs: number): number {
-  let d = (phaseAt(tMs) - FAR_PHASE) * ORBIT_MS;
-  if (d > ORBIT_MS / 2) d -= ORBIT_MS;
-  if (d < -ORBIT_MS / 2) d += ORBIT_MS;
+export function offsetFromFar(tMs: number, periodMs: number = ORBIT_MS): number {
+  let d = (phaseAt(tMs, periodMs) - FAR_PHASE) * periodMs;
+  if (d > periodMs / 2) d -= periodMs;
+  if (d < -periodMs / 2) d += periodMs;
   return d;
 }
 
-export function isOnTime(state: TimingState, tMs: number): boolean {
+export function isOnTime(state: TimingState, tMs: number, periodMs: number = ORBIT_MS): boolean {
   if (!Number.isFinite(tMs)) return false;
-  return Math.abs(offsetFromFar(tMs)) <= state.windowMs;
+  return Math.abs(offsetFromFar(tMs, periodMs)) <= windowForPeriod(state.windowMs, periodMs);
 }
 
 /** Applies a tap at time tMs. Ignored once escaped. */
@@ -56,9 +71,10 @@ export function tap(
   state: TimingState,
   tMs: number,
   difficulty: Difficulty = 'normal',
+  periodMs: number = ORBIT_MS,
 ): TimingState {
   if (state.status === 'escaped') return state;
-  if (isOnTime(state, tMs)) {
+  if (isOnTime(state, tMs, periodMs)) {
     const onTime = state.onTime + 1;
     return {
       ...state,
@@ -78,8 +94,12 @@ export function tap(
   };
 }
 
-export function hintFor(state: TimingState, tMs: number): string {
-  return offsetFromFar(tMs) < 0
+export function hintFor(
+  _state: TimingState,
+  tMs: number,
+  periodMs: number = ORBIT_MS,
+): string {
+  return offsetFromFar(tMs, periodMs) < 0
     ? 'A little early. Wait till Tachyon is as far out as he goes.'
     : 'A little late. Tap a touch sooner, just as Tachyon is as far out as he goes.';
 }

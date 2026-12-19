@@ -16,7 +16,7 @@ const { fuse, GRID, areNeighbours } = await import('../../core/fusionChain');
 const { ELEMENT_IDS } = await import('../../core/spectralLines');
 const { linkedSpin } = await import('../../core/spinPair');
 const { judgeOrder } = await import('../../core/redshift');
-const { ORBIT_MS, FAR_PHASE } = await import('../../core/timingRing');
+const { orbitPeriodMs, FAR_PHASE } = await import('../../core/timingRing');
 
 /**
  * Every mapped mini-game shows the gentle win sparkle exactly once when it is won, with reduced
@@ -79,7 +79,8 @@ const DRIVERS: Readonly<Record<string, (h: H) => void>> = {
     const s = sc(h);
     s.startedAt = 0;
     for (let i = 0; i < 20 && h.results.length === 0; i++) {
-      s.time.now = ORBIT_MS * FAR_PHASE + i * ORBIT_MS;
+      const period = orbitPeriodMs((s as { miniInit: { reducedMotion: boolean } }).miniInit.reducedMotion);
+      s.time.now = period * (FAR_PHASE + i);
       s.onTap();
     }
   },
