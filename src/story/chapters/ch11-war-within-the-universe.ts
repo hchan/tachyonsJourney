@@ -89,6 +89,11 @@ export const ch11: Chapter = {
           text: "Wait ... what if Girl Tachyon is out there, farther away every day? Even I couldn't catch up.",
         },
         {
+          id: 'ch11.beyond.2c',
+          speaker: 'tachyon',
+          text: 'If only I could send her a message, like plucking a note on a guitar string.',
+        },
+        {
           id: 'ch11.beyond.3',
           speaker: 'narrator',
           text: 'If the push keeps going, the universe may slowly grow cold and quiet over a very, very long time.',
