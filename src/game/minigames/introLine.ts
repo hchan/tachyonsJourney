@@ -18,7 +18,7 @@ export function introLine(
   p.setAttribute('data-mini-intro', '');
   if (ownAttr !== undefined) p.setAttribute(ownAttr, '');
   p.style.cssText = `margin:0 auto 6px;max-width:720px;font-size:${uiFont(1)};`;
-  p.textContent = spec.intro ?? '';
+  p.textContent = text;
   parent.append(p);
   return p;
 }

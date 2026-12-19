@@ -22,9 +22,9 @@ interface IntroGame {
 
 export const INTRO_GAMES: readonly IntroGame[] = [
   { id: 'ch09.force', family: 'force-push', chapterId: 'ch09-smartest-man' },
-  { id: 'ch08.fossils', family: 'fossil-layers', chapterId: 'ch08-dinosaurs-to-mammals' },
+  { id: 'ch08.fossils', family: 'layer-sort', chapterId: 'ch08-dinosaurs-to-mammals' },
   { id: 'ch01.spin', family: 'spin-pair', chapterId: 'ch01-she-said-yes' },
-] as unknown as readonly IntroGame[];
+];
 
 const INTRO = 'Intro concept line for the contract test.';
 const HOW = 'How to play line for the contract test.';
