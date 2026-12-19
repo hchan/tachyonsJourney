@@ -1,0 +1,163 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
+import type { FakeNode } from '../testing/sceneHarness';
+
+vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
+vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
+
+const { createSceneHarness } = await import('../testing/sceneHarness');
+const { ForceGame } = await import('./ForceGame');
+const { makeRound, DIRS } = await import('../../../core/force');
+
+const spec: MiniGameSpec = {
+  id: 'ch09.force',
+  family: 'force-push',
+  mission: 'Find the push',
+  howToPlay: 'Pick the push direction',
+  hint: 'Fleming left hand',
+};
+const mk = (over: Partial<MiniGameInit> = {}): MiniGameInit =>
+  ({
+    chapterId: 'ch09-smartest-man',
+    spec,
+    difficulty: 'normal',
+    reducedMotion: false,
+    seed: 7,
+    ...over,
+  }) as MiniGameInit;
+
+let h: ReturnType<typeof createSceneHarness<InstanceType<typeof ForceGame>>> | undefined;
+afterEach(() => {
+  h?.restore();
+  h = undefined;
+});
+
+const nodes = (): FakeNode[] =>
+  (globalThis as unknown as { document: { body: FakeNode } }).document.body.all();
+const dirBtn = (dir: string): FakeNode => nodes().find((n) => n.attrs['data-force-dir'] === dir)!;
+const skipBtn = (): FakeNode => nodes().find((n) => n.attrs['data-force-skip'] !== undefined)!;
+const status = (): string =>
+  nodes().find((n) => n.attrs['data-force-status'] !== undefined)!.textContent;
+
+function start(init: MiniGameInit = mk()): NonNullable<typeof h> {
+  h = createSceneHarness(ForceGame, { init });
+  h.create();
+  return h;
+}
+const answers = (): string[] => makeRound(7, 5).map((q) => q.answer);
+const wrongFor = (answer: string): string => DIRS.find((d) => d !== answer)!;
+
+describe('ForceGame', () => {
+  it('builds six buttons under data-force-ui, each at least 44 px tall', () => {
+    start();
+    expect(nodes().some((n) => n.attrs['data-force-ui'] !== undefined)).toBe(true);
+    for (const d of DIRS) {
+      const b = dirBtn(d);
+      expect(b.tag).toBe('button');
+      expect(b.style['cssText']).toContain('44px');
+    }
+    expect(status()).toContain('Question 1 of 5');
+    expect(
+      nodes().find((n) => n.attrs['data-force-status'] !== undefined)!.attrs['aria-live'],
+    ).toBe('polite');
+  });
+
+  it('a correct pick advances to the next question', () => {
+    start();
+    h!.click(dirBtn(answers()[0]!));
+    expect(status()).toContain('Question 2 of 5');
+    expect(h!.results).toHaveLength(0);
+  });
+
+  it('a wrong pick keeps the question and offers Skip after 2 misses', () => {
+    start();
+    const wrong = wrongFor(answers()[0]!);
+    h!.click(dirBtn(wrong));
+    expect(status()).toContain('Not quite');
+    expect(skipBtn().hidden).toBe(true);
+    h!.click(dirBtn(wrong));
+    expect(skipBtn().hidden).toBe(false);
+    expect(h!.results).toHaveLength(0);
+    // Still on question 1: the right answer advances.
+    h!.click(dirBtn(answers()[0]!));
+    expect(status()).toContain('Question 2 of 5');
+    h!.click(skipBtn());
+    expect(h!.results[0]?.outcome).toBe('skipped');
+  });
+
+  it('five correct answers report one win', () => {
+    start();
+    for (const a of answers()) h!.click(dirBtn(a));
+    expect(h!.results).toHaveLength(1);
+    expect(h!.results[0]?.outcome).toBe('won');
+    h!.click(dirBtn('up'));
+    expect(h!.results).toHaveLength(1);
+  });
+
+  it('keys 1 to 6 choose a direction', () => {
+    start();
+    h!.press(String(DIRS.indexOf(answers()[0] as (typeof DIRS)[number]) + 1));
+    expect(status()).toContain('Question 2 of 5');
+  });
+
+  it('reduced motion adds no tween', () => {
+    start(mk({ reducedMotion: true }));
+    h!.click(dirBtn(answers()[0]!));
+    expect(h!.tweens).toHaveLength(0);
+  });
+
+  it('a correct pick wobbles the wire when motion is allowed', () => {
+    start();
+    h!.click(dirBtn(answers()[0]!));
+    expect(h!.tweens).toHaveLength(1);
+  });
+
+  describe('high contrast', () => {
+    type Call = { m: string; a: unknown[] };
+    function frame(hc: boolean): Call[] {
+      const calls: Call[] = [];
+      const proxy: unknown = new Proxy(() => proxy, {
+        get: (_t, m) =>
+          m === 'then'
+            ? undefined
+            : (...a: unknown[]) => {
+                calls.push({ m: String(m), a });
+                return proxy;
+              },
+      });
+      h = createSceneHarness(ForceGame, { init: mk() });
+      (document as unknown as { documentElement: unknown }).documentElement = {
+        getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+      };
+      (h.scene as unknown as { add: Record<string, unknown> }).add.graphics = () => proxy;
+      h.create();
+      h.shutdown();
+      return calls;
+    }
+    it('draws every stroke white, 3 px, alpha 1 when on', () => {
+      const styles = frame(true).filter((c) => c.m === 'lineStyle');
+      expect(styles.length).toBeGreaterThan(0);
+      for (const s of styles) expect(s.a).toEqual([3, 0xffffff, 1]);
+    });
+    it('uses no white strokes when off', () => {
+      const styles = frame(false).filter((c) => c.m === 'lineStyle');
+      expect(styles.length).toBeGreaterThan(0);
+      expect(styles.some((s) => s.a[1] === 0xffffff)).toBe(false);
+    });
+  });
+
+  it('leaves no DOM nodes or listeners after shutdown', () => {
+    start();
+    h!.click(dirBtn(wrongFor(answers()[0]!)));
+    h!.shutdown();
+    expect(h!.liveDomNodes()).toBe(0);
+    expect(h!.windowListeners()).toBe(0);
+    expect(h!.sceneListeners()).toBe(0);
+    expect(
+      (
+        h!.scene as unknown as { input: { keyboard: { listenerCount(): number } } }
+      ).input.keyboard.listenerCount(),
+    ).toBe(0);
+    expect(h!.tweens.every((t) => t.removed)).toBe(true);
+  });
+});

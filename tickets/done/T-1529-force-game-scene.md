@@ -3,7 +3,7 @@ id: T-1529
 title: Motor push mini-game scene (force on a wire)
 kind: code
 chapter: ch09-smartest-man
-status: ready
+status: done
 priority: normal
 size: M
 model: sonnet

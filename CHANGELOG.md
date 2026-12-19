@@ -1219,3 +1219,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - With high contrast on, the fossil rock layers and unpicked star-barcode rows get bold white outlines. (T-1526)
 - In high contrast the string game's progress bar has a black track with a white outline, so the mint fill is easy to see. (T-1527)
 - Added the pure force rule (F = I x B, Fleming's left-hand rule) and seeded question rounds for the motor push game. (T-1528)
+- Added the motor push mini-game scene (find which way a current-carrying wire is pushed in a magnetic field), not yet in a chapter. (T-1529)

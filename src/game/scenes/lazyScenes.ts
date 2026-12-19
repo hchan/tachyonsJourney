@@ -28,6 +28,7 @@ export const LAZY_SCENE_LOADERS: Readonly<Partial<Record<SceneKey, () => Promise
     (await import('../minigames/fossils/FossilLayersGame')).FossilLayersGame,
   [SceneKey.Redshift]: async () =>
     (await import('../minigames/redshift/RedshiftGame')).RedshiftGame,
+  [SceneKey.Force]: async () => (await import('../minigames/force/ForceGame')).ForceGame,
   [SceneKey.EndingChoice]: async () => (await import('./EndingChoiceScene')).EndingChoiceScene,
   [SceneKey.Ending]: async () => (await import('./EndingScene')).EndingScene,
 };
