@@ -1293,3 +1293,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 11 now says asteroids are rocky lumps circling a nearby star, so space between stars does not sound full of rock. (T-1600)
 - Finishing a mini-game with the Hint button focused now moves keyboard focus to the mission line instead of a hidden button. (T-1601)
 - Chapter 9's outro now says the pull and push are mixed close to the real universe today, since dark energy's share keeps growing. (T-1602)
+- The reduced-motion contract test now checks that every mini-game exempted as "no update()" really has no update(), so a game that gains one must get a probe. (T-1604)

@@ -235,6 +235,14 @@ describe('per-frame mini-game motion honours reduced motion', () => {
     }
   });
 
+  for (const [key, row] of Object.entries(ROWS)) {
+    if (!(row.exempt ?? '').startsWith('no update()')) continue;
+    it(`${key}: the "no update()" exemption is true`, async () => {
+      const Cls = await row.load();
+      expect(Object.hasOwn(Cls.prototype, 'update'), `${key} now has its own update(): give it a probe`).toBe(false);
+    });
+  }
+
   it('the checker catches a stub whose wobble ignores reduced motion', () => {
     const r = run(BrokenStub as unknown as SceneClass, 'stub.game', (s) => (s as { wobble: number }).wobble);
     expect(r.reduced).toBeGreaterThan(0);

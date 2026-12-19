@@ -3,7 +3,7 @@ id: T-1604
 title: frameMotion contract proves "no update()" exemptions
 kind: test
 chapter: none
-status: ready
+status: done
 priority: normal
 size: XS
 model: sonnet
