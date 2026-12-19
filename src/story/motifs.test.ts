@@ -41,11 +41,13 @@ describe('Yes / Tera / Terry motifs', () => {
     expect(tera[tera.length - 1]!.text).toContain('Terry');
   });
 
-  it('the ch12 echo repeats the ch01 "*YES!*" marker exactly', () => {
+  it('the ch12 echo repeats the ch01 "YES!" marker, with no literal asterisks', () => {
     const ch01Yes = linesOf(first).find((l) => l.id === 'ch01.spin.2')!;
-    expect(ch01Yes.text).toContain('*YES!*');
+    expect(ch01Yes.text).toContain('YES!');
+    expect(ch01Yes.text).not.toContain('*');
     const echo = linesOf(last).find((l) => l.id === 'ch12.reunion.14')!;
-    expect(echo.text).toBe('Yes ... *YES!*');
+    expect(echo.text).toBe('Yes ... YES!');
+    expect(echo.text).not.toContain('*');
   });
 
   it('Tachyon answers Tera\'s Terry line with a Terry line', () => {
