@@ -1284,3 +1284,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - After a mini-game ends or is skipped, keyboard focus no longer rests on a hidden button; it moves to the visible mission line. (T-1591)
 - The "Yes ... YES!" lines in chapters 1 and 12 no longer show literal asterisks. (T-1592)
 - Chapter 1 no longer shows "(a bit reluctantly)" or "(blush)" as words Girl Tachyon says; they are now short narrator lines. (T-1593)
+- Chapter 9 now explains dark matter, lensing and the cosmic web before the ratio game, then closes with a short outro after the games. (T-1594)
