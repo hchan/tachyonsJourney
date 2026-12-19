@@ -189,8 +189,9 @@ export class ForceGame extends MiniGameScene {
 
   // --- drawing ------------------------------------------------------------------------------
 
-  private strokeStyle(colour: number): void {
-    if (this.highContrast) this.gfx?.lineStyle(3, 0xffffff, 1);
+  private strokeStyle(colour: number, wire = false): void {
+    if (this.highContrast && wire) this.gfx?.lineStyle(6, 0xffff00, 1);
+    else if (this.highContrast) this.gfx?.lineStyle(3, 0xffffff, 1);
     else this.gfx?.lineStyle(2, colour, 1);
   }
 
@@ -239,7 +240,7 @@ export class ForceGame extends MiniGameScene {
     const off = this.miniInit.reducedMotion ? 0 : this.wobble.k * WOBBLE_PX;
     const wx = CX + (push ? push[0] * off : 0);
     const wy = CY + (push ? push[1] * off : 0);
-    this.strokeStyle(WIRE_COLOUR);
+    this.strokeStyle(WIRE_COLOUR, true);
     if (this.highContrast) g.fillStyle(0x000000, 1);
     else g.fillStyle(WIRE_COLOUR, 1);
     if (q.current === 'into' || q.current === 'out') {
@@ -260,10 +261,16 @@ export class ForceGame extends MiniGameScene {
 
   // --- DOM and input ------------------------------------------------------------------------
 
-  private makeButton(label: string): HTMLButtonElement {
+  private makeButton(label: string, key: number): HTMLButtonElement {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = label;
+    // aria-label keeps the accessible name the plain label; the visible "1 Up" text is aria-hidden.
+    b.setAttribute('aria-label', label);
+    b.setAttribute('aria-keyshortcuts', String(key));
+    const visible = document.createElement('span');
+    visible.setAttribute('aria-hidden', 'true');
+    visible.textContent = `${key} ${label}`;
+    b.append(visible);
     // A held Enter or Space must choose once: swallow the auto-repeats so no extra click follows.
     b.addEventListener('keydown', (e) => {
       if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
@@ -291,20 +298,14 @@ export class ForceGame extends MiniGameScene {
     const box = document.createElement('div');
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', 'Push direction');
-    this.dirBtns = DIRS.map((dir) => {
-      const b = this.makeButton(LABEL[dir]);
+    this.dirBtns = DIRS.map((dir, i) => {
+      const b = this.makeButton(LABEL[dir], i + 1);
       b.setAttribute('data-force-dir', dir);
       b.addEventListener('click', () => this.choose(dir));
       box.append(b);
       return b;
     });
-    root.append(
-      intro,
-      this.questionEl,
-      this.progressEl,
-      this.status,
-      box,
-    );
+    root.append(intro, this.questionEl, this.progressEl, this.status, box);
     this.root = root;
     this.mountOverlay(root);
   }
