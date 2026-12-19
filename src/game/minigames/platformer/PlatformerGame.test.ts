@@ -301,7 +301,40 @@ describe('PlatformerGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => 
       }
     ).document;
     const note = doc.body.all().find((n) => n.attrs['data-platformer-goal'] !== undefined);
+    expect(note?.textContent).toBe("Molly's home is marked with a flag.");
+    h.shutdown();
+  });
+
+  it('keeps the up-level goal note on ch03', () => {
+    start('ch03.game');
+    const doc = (
+      globalThis as unknown as {
+        document: { body: { all(): { attrs: Record<string, string>; textContent: string }[] } };
+      }
+    ).document;
+    const note = doc.body.all().find((n) => n.attrs['data-platformer-goal'] !== undefined);
     expect(note?.textContent).toBe('The goal is the last platform, marked with a flag.');
+    h.shutdown();
+  });
+
+  it.each([
+    ['ch03.game', 'You reached the top ledge!'],
+    ['ch08.game', 'Home at last. Well done!'],
+  ])('says the right win line on %s', (id, line) => {
+    start(id);
+    const lvl = (
+      h.scene as unknown as {
+        level: { goal: number; platforms: { x: number; y: number; width: number }[] };
+      }
+    ).level;
+    const goal = lvl.platforms[lvl.goal]!;
+    player().x = goal.x + goal.width / 2;
+    player().y = goal.y + 0.1;
+    player().vy = -10;
+    player().grounded = false;
+    h.update(16);
+    const msg = (h.scene as unknown as { msg: { textContent: string } }).msg;
+    expect(msg.textContent).toBe(line);
     h.shutdown();
   });
 
@@ -386,17 +419,20 @@ describe('PlatformerGame ledge progress', () => {
     h.update(16);
   };
 
-  for (const id of ['ch03.game', 'ch08.game']) {
-    it(`reads Ledge N of total on ${id}, only on a higher landing`, () => {
+  for (const [id, word] of [
+    ['ch03.game', 'Ledge'],
+    ['ch08.game', 'Stop'],
+  ] as const) {
+    it(`reads ${word} N of total on ${id}, only on a higher landing`, () => {
       start(id);
       const n = (h.scene as unknown as { level: { platforms: unknown[] } }).level.platforms.length;
-      expect(ledgeText()).toBe(`Ledge 1 of ${n}`);
+      expect(ledgeText()).toBe(`${word} 1 of ${n}`);
       land(2);
-      expect(ledgeText()).toBe(`Ledge 3 of ${n}`);
+      expect(ledgeText()).toBe(`${word} 3 of ${n}`);
       land(1);
-      expect(ledgeText()).toBe(`Ledge 3 of ${n}`);
+      expect(ledgeText()).toBe(`${word} 3 of ${n}`);
       fall();
-      expect(ledgeText()).toBe(`Ledge 3 of ${n}`);
+      expect(ledgeText()).toBe(`${word} 3 of ${n}`);
       h.shutdown();
     });
   }

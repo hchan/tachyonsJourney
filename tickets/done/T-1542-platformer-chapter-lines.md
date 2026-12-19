@@ -3,7 +3,7 @@ id: T-1542
 title: Platformer lines fit each chapter (ch03 top ledge, ch08 Molly's flag and stops), and ch08 "acorn tree"
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

@@ -1232,3 +1232,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The chapter 9 mixing game now says M and E add dark matter and dark energy and N and R take one away. (T-1539)
 - Chapter 1 now shows the three spin facts right after the spin game instead of eight fact cards after the Big Bang. (T-1541)
 - The Force game now explains that a dot means coming out of the screen and a cross means going into it. (T-1543)
+- The ch03 climb now ends with "You reached the top ledge!", ch08 reads "Molly's home is marked with a flag." and "Stop N of M", and the ch08 mission says "acorn tree". (T-1542)
