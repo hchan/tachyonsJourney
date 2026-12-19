@@ -55,9 +55,6 @@ const ARROW_KEYS: readonly [string, number][] = [
 const LEGEND_LINE =
   'A dot ● means the field or current points out of the screen, at you. A cross ✕ means it points into the screen.';
 
-export const INTRO_LINE =
-  "A current is electricity flowing along a wire. A magnet makes an invisible pull around it, called a magnetic field. Put the two together and the wire gets a push! Use your left hand. Point your pointer finger from the magnet's N to its S. Point your middle finger the way the current flows. Your thumb shows the push.";
-
 export const WRONG_HINT =
   'Not quite. Make a corner with three fingers of your left hand: pointer for the field, N to S, middle for the current, thumb for the push.';
 
@@ -314,7 +311,9 @@ export class ForceGame extends MiniGameScene {
       return p;
     };
     const intro = para('data-force-intro', `font-size:${uiFont(1)};`);
-    intro.textContent = INTRO_LINE;
+    intro.textContent = this.miniInit.spec.intro ?? '';
+    const how = para('data-force-howto', `font-size:${uiFont(1)};`);
+    how.textContent = this.miniInit.spec.howToPlay;
     const legend = para('data-force-legend', `font-size:${uiFont(1)};`);
     legend.textContent = LEGEND_LINE;
     this.questionEl = para('data-force-question');
@@ -331,7 +330,7 @@ export class ForceGame extends MiniGameScene {
       box.append(b);
       return b;
     });
-    root.append(intro, legend, this.questionEl, this.progressEl, this.status, box);
+    root.append(intro, how, legend, this.questionEl, this.progressEl, this.status, box);
     this.root = root;
     this.mountOverlay(root);
   }

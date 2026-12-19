@@ -89,6 +89,8 @@ export interface MiniGameSpec {
   readonly family: MiniGameFamily;
   readonly mission: string;
   readonly howToPlay: string;
+  /** Optional short intro a mini-game shows above howToPlay. */
+  readonly intro?: string;
   /** Shown after a failed attempt; kind, never shaming. */
   readonly hint: string;
   /** A card the game may show mid-play. */

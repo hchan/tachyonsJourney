@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest';
+import { ch09 } from './ch09-smartest-man';
+
+const force = ch09.extraMiniGames!.find((g) => g.id === 'ch09.force')!;
+const words = (s: string): number => s.trim().split(/\s+/).length;
+
+describe('ch09 force text', () => {
+  it('has an intro of 45 words or fewer, with no "invisible"', () => {
+    expect(force.intro).toBeDefined();
+    expect(words(force.intro!)).toBeLessThanOrEqual(45);
+    expect(force.intro!.toLowerCase()).not.toContain('invisible');
+  });
+  it('has a hint of 30 words or fewer, with no "Hold up"', () => {
+    expect(words(force.hint)).toBeLessThanOrEqual(30);
+    expect(force.hint).not.toContain('Hold up');
+  });
+});
