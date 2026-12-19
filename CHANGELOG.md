@@ -1222,3 +1222,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added the motor push mini-game scene (find which way a current-carrying wire is pushed in a magnetic field), not yet in a chapter. (T-1529)
 - The motor push game now explains currents and magnetic fields in plainer words, says "Pushes found", and gives a shorter hint. (T-1531)
 - Chapter 9 now has a second mini-game, a motor push game, after the ratio game, and the QA bot can play it. (T-1530)
+- MINIGAME-PLAN shows the force game as built in ch09 (docs:planned is red) (T-1540)

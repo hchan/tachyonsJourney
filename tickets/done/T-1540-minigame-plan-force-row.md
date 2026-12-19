@@ -3,7 +3,7 @@ id: T-1540
 title: MINIGAME-PLAN shows the force game as built in ch09 (docs:planned is red)
 kind: docs
 chapter: ch09-smartest-man
-status: ready
+status: done
 priority: high
 size: S
 model: opus
