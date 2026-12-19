@@ -3,7 +3,7 @@ id: T-1545
 title: ch09 ratio mission names the real 2 : 5 mix, and ratio-real is tagged best-idea
 kind: content
 chapter: ch09-smartest-man
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet

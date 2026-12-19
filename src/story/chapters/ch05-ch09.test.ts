@@ -92,7 +92,7 @@ describe('corrected science', () => {
       expect(sentence.trim().split(/\s+/).length).toBeLessThanOrEqual(25);
     expect(
       chapterById('ch09-smartest-man')?.facts.find((x) => x.id === 'ch09.fact.ratio-real')?.tag,
-    ).toBe('established');
+    ).toBe('best-idea');
   });
 
   it('ch08 says five extinctions and Homo sapiens, never Homo erectus', () => {
@@ -129,10 +129,12 @@ describe('corrected science', () => {
     expect(ch?.miniGame?.howToPlay).toBe(
       'Add 2 dark matter for every 5 dark energy, then tap Mix it. Keys: M adds dark matter and N takes one away, E adds dark energy and R takes one away, Enter mixes.',
     );
-    expect(ch?.miniGame?.mission).toBe('Mix pull and push until the meter balances.');
+    expect(ch?.miniGame?.mission).toBe(
+      'Mix pull and push to match the real universe: 2 parts dark matter for every 5 parts dark energy.',
+    );
     expect(ch?.facts.some((f) => f.id === 'ch09.fact.ratio-game')).toBe(false);
     const real = ch?.facts.find((f) => f.id === 'ch09.fact.ratio-real');
-    expect(real?.tag).toBe('established');
+    expect(real?.tag).toBe('best-idea');
     expect(real?.body).toContain('2 : 5');
     expect(real?.body).toContain('dark matter and dark energy are close to 2 : 5');
   });

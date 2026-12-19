@@ -104,7 +104,7 @@ export const ch09: Chapter = {
       id: 'ch09.fact.ratio-real',
       title: 'The real mix',
       body: 'In the real universe, dark matter and dark energy are close to 2 : 5 (Planck, 2018). But the push of dark energy is winning, so the universe is spreading out faster and faster.',
-      tag: 'established',
+      tag: 'best-idea',
     },
   ],
   extraMiniGames: [
@@ -126,7 +126,8 @@ export const ch09: Chapter = {
   miniGame: {
     id: 'ch09.game',
     family: 'ratio-mixer',
-    mission: 'Mix pull and push until the meter balances.',
+    mission:
+      'Mix pull and push to match the real universe: 2 parts dark matter for every 5 parts dark energy.',
     howToPlay:
       'Add 2 dark matter for every 5 dark energy, then tap Mix it. Keys: M adds dark matter and N takes one away, E adds dark energy and R takes one away, Enter mixes.',
     hint: 'Add a little at a time and watch the balance. You can try again as often as you like.',
@@ -137,5 +138,9 @@ export const ch09: Chapter = {
       tag: 'established',
     },
   },
-  art: { backdrop: 'lensing', props: [{ id: 'blackboard', slot: 'foreground' }], cast: ['tachyon'] },
+  art: {
+    backdrop: 'lensing',
+    props: [{ id: 'blackboard', slot: 'foreground' }],
+    cast: ['tachyon'],
+  },
 };
