@@ -3,7 +3,7 @@ id: T-1597
 title: ch03 explains vacuum before the game
 kind: content
 chapter: ch03
-status: ready
+status: done
 priority: normal
 size: XS
 model: sonnet
