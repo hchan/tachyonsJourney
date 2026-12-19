@@ -58,6 +58,12 @@ describe('corrected science', () => {
     }
   });
 
+  it('ch08 mission says "acorn tree" in lower case', () => {
+    const mission = chapterById('ch08-dinosaurs-to-mammals')?.miniGame.mission ?? '';
+    expect(mission).not.toContain('Acorn');
+    expect(mission).toContain('from the acorn tree');
+  });
+
   it('ch05 splits water into an established and a best-idea fact', () => {
     const facts = chapterById('ch05-goldilocks-zone')?.facts ?? [];
     expect(facts.find((f) => f.id === 'ch05.fact.water')?.tag).toBe('established');

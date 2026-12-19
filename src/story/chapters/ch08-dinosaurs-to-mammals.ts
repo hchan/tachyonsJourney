@@ -113,7 +113,7 @@ export const ch08: Chapter = {
   miniGame: {
     id: 'ch08.game',
     family: 'platformer',
-    mission: 'Help Molly the mammal carry an acorn from the Acorn tree to her home.',
+    mission: 'Help Molly the mammal carry an acorn from the acorn tree to her home.',
     howToPlay:
       'Carry the acorn home. Arrow keys move, Space jumps. On a touch screen, tap the buttons.',
     hint: 'Jump a little earlier than you think. You can try again as often as you like.',
