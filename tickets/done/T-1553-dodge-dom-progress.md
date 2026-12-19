@@ -3,7 +3,7 @@ id: T-1553
 title: Dodge game shows its journey progress as DOM text
 kind: code
 chapter: none
-status: ready
+status: done
 priority: normal
 size: M
 model: sonnet

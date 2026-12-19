@@ -472,3 +472,35 @@ describe('DodgeGame star drift is time based', () => {
     a.forEach((s, i) => expect(Math.abs(s.x - b[i]!.x)).toBeLessThan(1));
   });
 });
+
+describe('DodgeGame DOM progress line', () => {
+  it('exists at start, updates only on a 10% step, and is removed on shutdown', () => {
+    h = createSceneHarness(DodgeGame, { init });
+    h.create();
+    const body = (
+      globalThis as unknown as { document: { body: import('../testing/sceneHarness').FakeNode } }
+    ).document.body;
+    const line = (): import('../testing/sceneHarness').FakeNode | undefined =>
+      body.querySelectorAll('[data-dodge-progress]')[0];
+    expect(line()?.textContent).toBe('Journey: 0% of the way');
+    const el = line();
+    let writes = 0;
+    let last = el?.textContent;
+    let seen = false;
+    for (let i = 0; i < 400; i += 1) {
+      h.update(50);
+      const now = el?.textContent;
+      if (now !== last) {
+        writes += 1;
+        last = now;
+      }
+      if (now === 'Journey: 10% of the way') seen = true;
+    }
+    expect(seen).toBe(true);
+    expect(writes).toBeGreaterThan(0);
+    expect(writes).toBeLessThanOrEqual(10);
+    h.shutdown();
+    expect(line()).toBeUndefined();
+    expect(h.liveDomNodes()).toBe(0);
+  });
+});

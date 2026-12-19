@@ -115,6 +115,17 @@ export function progressFraction(state: DodgeState, cfg: DodgeConfig): number {
   return Math.min(1, state.progressMs / cfg.winMs);
 }
 
+/** Progress rounded down to a 10% step (0 to 100). Out-of-range or non-finite input is clamped. */
+export function progressStep(fraction: number): number {
+  const f = Number.isFinite(fraction) ? Math.min(1, Math.max(0, fraction)) : 0;
+  return Math.floor(f * 10 + 1e-9) * 10;
+}
+
+/** The DOM progress line for a screen reader, in 10% steps. */
+export function progressText(fraction: number): string {
+  return `Journey: ${progressStep(fraction)}% of the way`;
+}
+
 export interface Vec {
   readonly x: number;
   readonly y: number;

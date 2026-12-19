@@ -1241,3 +1241,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 6's how-to-play now begins "In this game" and says each good tap at the far point counts, three good taps to break free. (T-1546)
 - The redshift game now draws black bordered cards with a white strip outline in high contrast, and shows the keys (left, right, Enter) on its buttons. (T-1549)
 - The String game's Skip button now shows its S key, so it reads "S Skip the tugs". (T-1550)
+- The dodge mini-game now shows "Journey: N% of the way" as text in 10% steps, so screen readers can hear its progress. (T-1553)

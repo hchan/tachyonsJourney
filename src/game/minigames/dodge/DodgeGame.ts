@@ -16,6 +16,8 @@ import {
   moveToward,
   newDodge,
   progressFraction,
+  progressStep,
+  progressText,
   spawnGapMs,
   spawnHazard,
   stepDodge,
@@ -70,6 +72,9 @@ export class DodgeGame extends MiniGameScene {
   private highContrast = false;
   private gfx: Phaser.GameObjects.Graphics | null = null;
   private msg: HTMLElement | null = null;
+  private progressEl: HTMLElement | null = null;
+  /** The 10% step last written to the DOM line, so it is rewritten only when it changes. */
+  private shownStep = -1;
   private readonly keys = { left: false, right: false, up: false, down: false };
 
   constructor() {
@@ -105,6 +110,7 @@ export class DodgeGame extends MiniGameScene {
     this.stars = [];
     this.setStarCount(this.starTarget());
     this.say(this.miniInit.spec.howToPlay);
+    this.showProgress();
   }
 
   private starTarget(): number {
@@ -152,6 +158,7 @@ export class DodgeGame extends MiniGameScene {
     const near = this.cfg.variant === 'star' ? true : inRange(this.player, leader);
     this.state = stepDodge(this.state, dt, { hit, inRange: near }, this.cfg);
     this.draw(leader, near, dt);
+    this.showProgress();
 
     if (this.state.status === 'won') {
       this.ended = true;
@@ -267,6 +274,7 @@ export class DodgeGame extends MiniGameScene {
       this.gfx?.destroy();
       this.gfx = null;
       this.msg = null;
+      this.progressEl = null;
     });
   }
 
@@ -276,6 +284,12 @@ export class DodgeGame extends MiniGameScene {
     root.setAttribute('data-dodge-ui', '');
     root.style.cssText =
       `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    const progress = document.createElement('p');
+    progress.setAttribute('data-dodge-progress', '');
+    progress.style.cssText = 'margin:0 auto 4px;max-width:640px;font-weight:bold;';
+    root.append(progress);
+    this.progressEl = progress;
+    this.shownStep = -1;
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto 8px;max-width:640px;';
@@ -287,6 +301,16 @@ export class DodgeGame extends MiniGameScene {
     root.setAttribute('role', 'group');
     root.setAttribute('aria-label', 'Dodge game. Steer with the arrow keys or by dragging.');
     root.focus();
+  }
+
+  /** Writes the DOM line only when the 10% step changes, never every frame. */
+  private showProgress(): void {
+    if (!this.progressEl) return;
+    const f = progressFraction(this.state, this.cfg);
+    const step = progressStep(f);
+    if (step === this.shownStep) return;
+    this.shownStep = step;
+    this.progressEl.textContent = progressText(f);
   }
 
   private say(text: string): void {
