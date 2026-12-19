@@ -25,3 +25,6 @@ The owner placed it on 2026-12-18: a second mini-game in ch09, right after `ch09
 ## Acceptance
 - Fails first: the ch09 step order test (or a new assertion in an existing ch09 or contract test) expects `ch09.force` after `ch09.game`; play-bot-doc.test.ts passes with the new row.
 - The gate is green. No `corepack pnpm qa` run. Fails-first proof only in a copy under ~/.scratch, never in place.
+
+## Owner
+- 2026-12-18: the owner approved the ch09.force player text as is (mission, hint, tip, and the ForceGame intro and lines from T-1531).

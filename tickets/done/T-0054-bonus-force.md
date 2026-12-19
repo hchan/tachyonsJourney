@@ -2,7 +2,7 @@
 id: T-0054
 title: Force mini-game epic (Fleming's left-hand rule)
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 size: M
