@@ -48,7 +48,7 @@ export const ch03: Chapter = {
         {
           id: 'ch03.garry.3',
           speaker: 'narrator',
-          text: 'Garry wanted to explore the universe. First he wanted to leave home, the centre of the star.',
+          text: "Garry wanted to explore. First he wanted to leave the star's centre, out into the vacuum, the empty space between the stars.",
         },
         {
           id: 'ch03.garry.4',
