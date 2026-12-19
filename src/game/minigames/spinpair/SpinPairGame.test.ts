@@ -90,6 +90,11 @@ function allButtons(): FakeNode[] {
 }
 
 describe('SpinPairGame', () => {
+  it('shows the howToPlay line as visible text', () => {
+    start();
+    expect(h!.screenText()).toContain('Give the linked spin');
+  });
+
   it('a held arrow (auto-repeat) counts as one answer', () => {
     start();
     const d = wantAt(0);

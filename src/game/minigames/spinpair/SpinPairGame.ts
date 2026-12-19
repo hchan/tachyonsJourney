@@ -288,6 +288,9 @@ export class SpinPairGame extends MiniGameScene {
       p.style.cssText = `margin:0 auto 6px;max-width:720px;${extra}`;
       return p;
     };
+    const how = para('data-spin-how');
+    how.style.cssText += `font:${uiFont(1)} sans-serif;`;
+    how.textContent = this.miniInit.spec.howToPlay;
     this.ruleEl = para('data-spin-rule');
     this.ruleEl.setAttribute('tabindex', '-1');
     this.moveLine = para('data-spin-move');
@@ -307,7 +310,7 @@ export class SpinPairGame extends MiniGameScene {
       return b;
     });
     pad.append(...this.buttons);
-    root.append(this.ruleEl, live, pad);
+    root.append(how, this.ruleEl, live, pad);
     this.mountOverlay(root);
   }
 

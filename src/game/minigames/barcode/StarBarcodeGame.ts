@@ -370,6 +370,10 @@ export class StarBarcodeGame extends MiniGameScene {
 
     const controls = document.createElement('div');
     controls.style.cssText = 'position:absolute;left:0;right:0;bottom:12px;text-align:center;';
+    const how = document.createElement('p');
+    how.setAttribute('data-barcode-how', '');
+    how.style.cssText = `margin:0 auto 6px;max-width:720px;font:${uiFont(1)} sans-serif;`;
+    how.textContent = this.miniInit.spec.howToPlay;
     this.status = document.createElement('p');
     this.status.setAttribute('data-barcode-status', '');
     this.status.setAttribute('aria-live', 'polite');
@@ -386,7 +390,7 @@ export class StarBarcodeGame extends MiniGameScene {
     this.checkButton = this.makeButton('Check', () => this.check());
     this.checkButton.setAttribute('aria-keyshortcuts', 'Enter');
     pad.append(this.checkButton);
-    controls.append(this.status, pad);
+    controls.append(how, this.status, pad);
     root.append(controls);
     this.mountOverlay(root);
   }

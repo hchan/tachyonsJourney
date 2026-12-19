@@ -101,6 +101,11 @@ describe('StarKitchenGame message position', () => {
 });
 
 describe('StarKitchenGame', () => {
+  it('shows the howToPlay line as visible text', () => {
+    start();
+    expect(h!.screenText()).toContain('Fuse neighbours');
+  });
+
   it.each([false, true])('a picked tile shows a check and ", picked" (high contrast %s)', (hc) => {
     start();
     if (hc) body().setAttribute('data-high-contrast', 'true');

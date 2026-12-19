@@ -276,6 +276,9 @@ export class StarKitchenGame extends MiniGameScene {
       p.style.cssText = 'margin:0 auto 6px;max-width:720px;';
       return p;
     };
+    const how = para('data-kitchen-how');
+    how.style.font = `${uiFont(1)} sans-serif`;
+    how.textContent = this.miniInit.spec.howToPlay;
     this.goalEl = para('data-kitchen-goal');
     this.status = para('data-kitchen-status');
     this.status.setAttribute('aria-live', 'polite');
@@ -297,7 +300,7 @@ export class StarKitchenGame extends MiniGameScene {
       return b;
     });
     grid.append(...this.cells);
-    root.append(this.goalEl, this.status, grid, this.factEl);
+    root.append(how, this.goalEl, this.status, grid, this.factEl);
     this.mountOverlay(root);
     this.cells[0]?.focus();
   }
