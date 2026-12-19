@@ -1281,3 +1281,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 11 now has Tachyon wish he could send Girl Tachyon a message like plucking a guitar string, setting up the chapter 12 string payoff. (T-1588)
 - Holding an arrow key and switching tab or opening pause no longer leaves the ship, string, climber or planet moving after you come back. (T-1589)
 - Added a contract test that checks keyboard focus is never left on a hidden control after a mini-game is skipped; it currently documents a known focus bug. (T-1590)
+- After a mini-game ends or is skipped, keyboard focus no longer rests on a hidden button; it moves to the visible mission line. (T-1591)

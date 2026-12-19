@@ -124,9 +124,7 @@ describe('no mini-game does anything after it is finished', () => {
         const bad = violations(Scene, id, reducedMotion);
         expect(bad.filter((v) => !v.startsWith(FOCUS))).toEqual([]);
       });
-      // Known failure today: Skip hides the panel while its button still holds focus. Flip to
-      // plain `it` when T-new-focus-after-finish-fix lands (tickets/T-new-focus-after-finish-fix.md).
-      it.fails(`${id} keeps focus off hidden elements (reducedMotion=${reducedMotion})`, async () => {
+      it(`${id} keeps focus off hidden elements (reducedMotion=${reducedMotion})`, async () => {
         const load = LAZY_SCENE_LOADERS[key];
         if (load === undefined) throw new Error(`no loader for ${key}`);
         const Scene = (await load()) as unknown as SceneClass;
