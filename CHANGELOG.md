@@ -1283,3 +1283,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a contract test that checks keyboard focus is never left on a hidden control after a mini-game is skipped; it currently documents a known focus bug. (T-1590)
 - After a mini-game ends or is skipped, keyboard focus no longer rests on a hidden button; it moves to the visible mission line. (T-1591)
 - The "Yes ... YES!" lines in chapters 1 and 12 no longer show literal asterisks. (T-1592)
+- Chapter 1 no longer shows "(a bit reluctantly)" or "(blush)" as words Girl Tachyon says; they are now short narrator lines. (T-1593)
