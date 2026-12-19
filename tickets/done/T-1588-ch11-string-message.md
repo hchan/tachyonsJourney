@@ -3,7 +3,7 @@ id: T-1588
 title: Ch11 plants the idea of sending a message along a string
 kind: content
 chapter: 11
-status: ready
+status: done
 priority: normal
 size: XS
 model: sonnet

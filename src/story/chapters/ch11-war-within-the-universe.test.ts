@@ -81,6 +81,15 @@ describe('ch11 beyond', () => {
     expect(ids.indexOf('ch11.beyond.2b')).toBeLessThan(ids.indexOf('ch11.beyond.5'));
   });
 
+  it('plants the string message idea right after beyond.2b', () => {
+    const lines = ch11.beats.flatMap((b) => b.lines);
+    const ids = lines.map((l) => l.id);
+    const l = lines.find((x) => x.id === 'ch11.beyond.2c');
+    expect(l?.speaker).toBe('tachyon');
+    expect(l?.text).toContain('string');
+    expect(ids.indexOf('ch11.beyond.2c')).toBe(ids.indexOf('ch11.beyond.2b') + 1);
+  });
+
   it('says space has no edge and no middle, and keeps stretching, in 25 words or fewer', () => {
     const line = ch11.beats.flatMap((b) => b.lines).find((l) => l.id === 'ch11.beyond.1');
     expect(line?.text).toMatch(/\bno edge\b/i);
