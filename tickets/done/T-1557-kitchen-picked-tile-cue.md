@@ -3,7 +3,7 @@ id: T-1557
 title: Star Kitchen picked tile looks different from the focused tile
 kind: feature
 chapter: ch02-lost-and-alone
-status: ready
+status: done
 priority: normal
 size: S
 model: sonnet

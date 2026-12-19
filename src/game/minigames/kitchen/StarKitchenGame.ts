@@ -202,12 +202,26 @@ export class StarKitchenGame extends MiniGameScene {
   private render(): void {
     this.cells.forEach((c, i) => {
       const t = this.state.tiles[i] as Tile;
-      c.textContent = `${LOOK[t].glyph} ${LOOK[t].letter}`;
-      c.setAttribute('aria-label', this.describe(i));
+      const text = `${LOOK[t].glyph} ${LOOK[t].letter}`;
+      const picked = this.selected === i;
+      c.replaceChildren();
+      c.textContent = text;
+      if (picked) {
+        // A shape cue that does not rely on colour: a visible "✓" (aria-hidden, the label says it).
+        const check = document.createElement('span');
+        check.setAttribute('aria-hidden', 'true');
+        check.setAttribute('data-kitchen-check', '');
+        check.textContent = '✓ ';
+        const label = document.createElement('span');
+        label.textContent = text;
+        c.replaceChildren(check, label);
+      }
+      c.setAttribute('aria-label', `${this.describe(i)}${picked ? ', picked' : ''}`);
       c.setAttribute('aria-pressed', this.selected === i ? 'true' : 'false');
       c.setAttribute('tabindex', i === this.focusAt ? '0' : '-1');
       c.style.background = FILL[t];
-      c.style.outline = this.selected === i ? '4px solid #ffee88' : 'none';
+      c.style.outline = picked ? '4px dashed #fff' : 'none';
+      c.style.outlineOffset = picked ? '2px' : '0';
     });
     if (this.goalEl)
       this.goalEl.textContent = `Helium-4 made: ${this.state.helium4} of ${this.state.goal}`;
