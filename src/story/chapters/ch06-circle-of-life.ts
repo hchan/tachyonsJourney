@@ -16,7 +16,12 @@ export const ch06: Chapter = {
     { kind: 'story', beatId: 'ch06.star' },
     {
       kind: 'facts',
-      factIds: ['ch06.fact.white-dwarf', 'ch06.fact.black-hole', 'ch06.fact.tachyon'],
+      factIds: [
+        'ch06.fact.white-dwarf',
+        'ch06.fact.black-hole',
+        'ch06.fact.stardust',
+        'ch06.fact.tachyon',
+      ],
     },
     { kind: 'minigame', miniGameId: 'ch06.game' },
     { kind: 'story', beatId: 'ch06.escape' },
@@ -71,6 +76,11 @@ export const ch06: Chapter = {
           text: 'Far away, a much bigger star blew up, leaving a black hole. Inside its edge, not even light escapes. That edge is the event horizon.',
         },
         {
+          id: 'ch06.star.3b',
+          speaker: 'narrator',
+          text: 'When giant stars explode, they scatter elements like oxygen, calcium and iron into space. New planets, and people, are made from that stardust.',
+        },
+        {
           id: 'ch06.star.4',
           speaker: 'tachyon',
           text: "Not even light? Well ... I'm faster than light. Let's find out!",
@@ -122,6 +132,12 @@ export const ch06: Chapter = {
       id: 'ch06.fact.black-hole',
       title: 'Black holes',
       body: 'A black hole can form when a star much bigger than our Sun ends its life. Its edge is called the event horizon. Once anything crosses it, nothing can get out, not even light.',
+      tag: 'established',
+    },
+    {
+      id: 'ch06.fact.stardust',
+      title: 'We are made of star stuff',
+      body: 'Stars forge heavier elements, and exploding stars scatter them across space. The oxygen we breathe and the iron in our blood were made in stars long ago.',
       tag: 'established',
     },
     {
