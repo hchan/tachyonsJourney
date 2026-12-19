@@ -116,6 +116,7 @@ export class ZoneBandGame extends MiniGameScene {
       b.addEventListener('click', onClick);
       return b;
     };
+    let shootBtn: HTMLButtonElement | null = null;
     if (this.mode === 'hold') {
       const hold = (v: number) => (b: HTMLButtonElement) => {
         b.addEventListener('pointerdown', () => (this.steer = v));
@@ -142,16 +143,19 @@ export class ZoneBandGame extends MiniGameScene {
       this.strengthEl.setAttribute('role', 'status');
       this.strengthEl.style.cssText = 'align-self:center;';
       this.showStrength();
+      shootBtn = mk(ZONE_LINES.shoot, 'Enter Space', () => this.fire(this.strength / 10));
       bar.append(
         mk(ZONE_LINES.weaker, 'ArrowLeft ArrowDown', () => this.setStrength(this.strength - 1)),
         this.strengthEl,
         mk(ZONE_LINES.stronger, 'ArrowRight ArrowUp', () => this.setStrength(this.strength + 1)),
-        mk(ZONE_LINES.shoot, 'Enter Space', () => this.fire(this.strength / 10)),
+        shootBtn,
       );
     }
     this.dom.append(bar);
     this.mountOverlay(this.dom);
-    this.firstControl = bar.firstElementChild as HTMLElement | null;
+    // Push mode focuses Shoot, so Space shoots; hold mode focuses its first steer button.
+    this.firstControl =
+      this.mode === 'push' ? shootBtn : (bar.firstElementChild as HTMLElement | null);
     this.firstControl?.focus();
 
     const kb = this.input.keyboard;

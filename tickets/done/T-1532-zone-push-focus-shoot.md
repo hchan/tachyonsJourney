@@ -3,7 +3,7 @@ id: T-1532
 title: Ch07 push mode focuses Shoot, so Space shoots instead of pressing Weaker
 kind: code
 chapter: ch07-a-planet-called-earth
-status: ready
+status: done
 priority: high
 size: S
 model: sonnet
