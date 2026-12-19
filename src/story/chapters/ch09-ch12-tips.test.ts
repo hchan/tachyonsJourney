@@ -5,7 +5,7 @@ import { ch12 } from './ch12-you-found-me';
 import { SHAMING_WORDS } from '../../core/kindWords';
 
 const cases = [
-  { chapter: ch09, tag: 'established' },
+  { chapter: ch09, tag: 'best-idea' },
   { chapter: ch11, tag: 'established' },
   { chapter: ch12, tag: 'what-if' },
 ] as const;

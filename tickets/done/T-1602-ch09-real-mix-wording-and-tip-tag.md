@@ -3,13 +3,13 @@ id: T-1602
 title: ch09 after.1 names the real mix; balance tip tagged best-idea
 kind: content
 chapter: ch09
-status: ready
+status: done
 priority: low
 size: XS
 model: sonnet
 parent: none
 depends: []
-files: [src/story/chapters/ch09-smartest-man.ts, src/story/chapters/ch09-dark-matter.test.ts]
+files: [src/story/chapters/ch09-smartest-man.ts, src/story/chapters/ch09-dark-matter.test.ts, src/story/chapters/ch09-ch12-tips.test.ts]
 ---
 ## Goal
 Two review nits from T-1594 (draft wording for the owner):
