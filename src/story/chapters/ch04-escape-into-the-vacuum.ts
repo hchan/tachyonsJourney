@@ -115,7 +115,7 @@ export const ch04: Chapter = {
       family: 'line-match',
       mission: 'Read the starlight barcode.',
       howToPlay:
-        'Each star shows dark lines in its light. Pick the elements that make those lines, with a click, a tap or keys 1 to 4. Then press Check or Enter.',
+        'Each star shows dark lines in its light. Pick the elements (kinds of atom) that make those lines, with a click, a tap or keys 1 to 4. Then press Check or Enter.',
       hint: 'No worries, try again! Each kind of atom has its own pattern of lines, a bit like a barcode.',
       tip: {
         id: 'ch04.tip.starlight-barcode',
