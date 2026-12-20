@@ -156,6 +156,44 @@ describe('job spec', () => {
   });
 });
 
+describe('base64 inputs (T-1694)', () => {
+  it('keeps the id of a text-only spec, and encoding changes the id', () => {
+    assert.equal(jobId(spec), 'upscale-d9f42241e587');
+    const b64 = (e?: 'base64'): JobSpec => ({
+      ...spec,
+      inputs: [{ path: 'a.bin', content: 'aGk=', ...(e ? { encoding: e } : {}) }],
+    });
+    assert.notEqual(jobId(b64()), jobId(b64('base64')));
+  });
+  it('rejects another encoding and bad base64', () => {
+    const one = (extra: object, content = 'aGk='): JobSpec => ({
+      ...spec,
+      inputs: [{ path: 'a.bin', content, ...extra } as never],
+    });
+    assert.throws(() => validateSpec(one({ encoding: 'hex' })), /encoding/);
+    assert.throws(() => validateSpec(one({ encoding: 'base64' }, 'not base64!')), /base64/);
+    assert.throws(() => validateSpec(one({ encoding: 'base64' }, 'aGk')), /base64/);
+    validateSpec(one({ encoding: 'base64' }));
+  });
+  it('puts a base64 input as decoded bytes and a text input unchanged', async () => {
+    const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0xff, 0xfe]);
+    const s: JobSpec = {
+      ...spec,
+      inputs: [
+        { path: 'run.py', content: 'print(1)' },
+        { path: 'in/x.png', content: bytes.toString('base64'), encoding: 'base64' },
+      ],
+    };
+    pc.files.set(outFile(jobId(s)), Buffer.from('PNGDATA'));
+    const r = await runJob(deps(), s);
+    assert.deepEqual(Buffer.from(pc.files.get(`tj-art/${r.id}/in/x.png`) as Uint8Array), bytes);
+    assert.equal(
+      Buffer.from(pc.files.get(`tj-art/${r.id}/run.py`) as Uint8Array).toString(),
+      'print(1)',
+    );
+  });
+});
+
 describe('runner', () => {
   it('runs push, start, wait, pull', async () => {
     const r = await runJob(deps(), spec);

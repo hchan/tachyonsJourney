@@ -137,7 +137,10 @@ async function push(d: RunnerDeps, id: string, spec: JobSpec, ms: number): Promi
     ms,
     (async () => {
       for (const i of spec.inputs)
-        await d.transport.put(`${dir}/${i.path}`, Buffer.from(i.content, 'utf8'));
+        await d.transport.put(
+          `${dir}/${i.path}`,
+          Buffer.from(i.content, i.encoding === 'base64' ? 'base64' : 'utf8'),
+        );
     })(),
   );
 }

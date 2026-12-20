@@ -8,7 +8,9 @@ import { GpuError } from './errors.ts';
 export interface JobInput {
   /** Relative path under the job's input directory. */
   readonly path: string;
+  /** Text by default; `base64` means `content` is base64 of the raw bytes (a PNG, a GLB). */
   readonly content: string;
+  readonly encoding?: 'base64';
 }
 export interface JobSpec {
   readonly stage: string;
@@ -117,6 +119,11 @@ export function validateSpec(spec: JobSpec): void {
   if (!Array.isArray(spec.inputs)) bad('job "inputs" must be a list');
   for (const i of spec.inputs) {
     if (!isSafeRelPath(i.path) || typeof i.content !== 'string') bad('job input path is unsafe');
+    if (i.encoding !== undefined) {
+      if (i.encoding !== 'base64') bad('job input "encoding" must be base64 or absent');
+      if (Buffer.from(i.content, 'base64').toString('base64') !== i.content)
+        bad('job input is not valid base64');
+    }
   }
   if (!Array.isArray(spec.outputs) || spec.outputs.length === 0) bad('job "outputs" is empty');
   for (const o of spec.outputs) if (!isSafeRelPath(o)) bad('job output path is unsafe');
@@ -127,7 +134,11 @@ export function canonicalSpec(spec: JobSpec): string {
   return JSON.stringify({
     stage: spec.stage,
     command: spec.command,
-    inputs: spec.inputs.map((i) => ({ path: i.path, content: i.content })),
+    inputs: spec.inputs.map((i) => ({
+      path: i.path,
+      content: i.content,
+      ...(i.encoding === undefined ? {} : { encoding: i.encoding }),
+    })),
     outputs: spec.outputs,
     ...(spec.python === undefined ? {} : { python: spec.python }),
     ...(spec.env === undefined ? {} : { env: spec.env }),
