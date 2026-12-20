@@ -379,6 +379,18 @@ describe('ZoneBandGame teardown and steering reset', () => {
     expect(steer()).toBe(0);
     h.shutdown();
   });
+
+  it('releases a steer button on pointercancel and blocks browser touch gestures', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const toward = h.panelButton('Toward star');
+    fire(toward, 'pointerdown', '');
+    expect(steer()).toBe(-1);
+    fire(toward, 'pointercancel', '');
+    expect(steer()).toBe(0);
+    expect(toward?.style.touchAction).toBe('none');
+    h.shutdown();
+  });
 });
 
 /** Records every Graphics call so a test can see which shapes were drawn, not their colours. */
