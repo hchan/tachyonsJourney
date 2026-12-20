@@ -2,7 +2,7 @@
 id: T-1689
 title: Test that Title to Trailer to Title leaves no stage and no GPU memory behind
 kind: task
-status: ready
+status: done
 chapter: none
 parent: T-0058
 priority: normal
