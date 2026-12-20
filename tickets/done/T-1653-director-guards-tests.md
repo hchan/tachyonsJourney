@@ -2,7 +2,7 @@
 id: T-1653
 title: Test the Director guards that have no test
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
