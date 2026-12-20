@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from './chapters';
 import { ENDINGS } from './endings';
+import type { Chapter, MiniGameSpec } from './types';
 import { KNOWN as KNOWN_01 } from './lint-allow/ch01';
 import { KNOWN as KNOWN_02_04 } from './lint-allow/ch02-04';
 import { KNOWN as KNOWN_06_09 } from './lint-allow/ch06-09';
@@ -23,9 +24,20 @@ interface Field {
   readonly text: string;
 }
 
-function collectFields(): Field[] {
+function collectSpec(g: MiniGameSpec, out: Field[]): void {
+  out.push({ id: `${g.id}.mission`, kind: 'other', text: g.mission });
+  out.push({ id: `${g.id}.howToPlay`, kind: 'other', text: g.howToPlay });
+  if (g.intro !== undefined) out.push({ id: `${g.id}.intro`, kind: 'other', text: g.intro });
+  out.push({ id: g.id, kind: 'hint', text: g.hint });
+  if (g.tip) {
+    out.push({ id: `${g.tip.id}.title`, kind: 'other', text: g.tip.title });
+    out.push({ id: g.tip.id, kind: 'fact', text: g.tip.body });
+  }
+}
+
+function collectFields(chapters: readonly Chapter[] = CHAPTERS): Field[] {
   const out: Field[] = [];
-  for (const ch of CHAPTERS) {
+  for (const ch of chapters) {
     out.push({ id: `${ch.id}.title`, kind: 'other', text: ch.title });
     out.push({ id: `${ch.id}.era`, kind: 'other', text: ch.era });
     for (const beat of ch.beats) {
@@ -35,10 +47,8 @@ function collectFields(): Field[] {
       out.push({ id: `${fact.id}.title`, kind: 'other', text: fact.title });
       out.push({ id: fact.id, kind: 'fact', text: fact.body });
     }
-    const g = ch.miniGame;
-    out.push({ id: `${g.id}.mission`, kind: 'other', text: g.mission });
-    out.push({ id: `${g.id}.howToPlay`, kind: 'other', text: g.howToPlay });
-    out.push({ id: g.id, kind: 'hint', text: g.hint });
+    collectSpec(ch.miniGame, out);
+    for (const extra of ch.extraMiniGames ?? []) collectSpec(extra, out);
   }
   for (const e of Object.values(ENDINGS)) {
     out.push({ id: `ending.${e.id}.title`, kind: 'other', text: e.title });
@@ -73,7 +83,14 @@ function lint(fields: readonly Field[]): string[] {
 }
 
 /** Known violations as of 2026-12-01, one file per chapter group so chapter tickets don't collide. */
+/** Tip cards and extra mini-games, linted since T-1658; their text is not fixed here. */
+const KNOWN_TIPS: readonly string[] = [
+  'long-fact:ch09.tip.compass',
+  'long-fact:ch12.tip.cosmic-string',
+];
+
 const KNOWN_VIOLATIONS: readonly string[] = [
+  ...KNOWN_TIPS,
   ...KNOWN_01,
   ...KNOWN_02_04,
   ...KNOWN_06_09,
@@ -87,8 +104,13 @@ describe('story text lint', () => {
     expect(found.filter((k) => !KNOWN_VIOLATIONS.includes(k))).toEqual([]);
   });
 
-  it('merges the known keys of all four files without duplicates', () => {
-    const total = KNOWN_01.length + KNOWN_02_04.length + KNOWN_06_09.length + KNOWN_11_12.length;
+  it('merges the known keys of all files without duplicates', () => {
+    const total =
+      KNOWN_01.length +
+      KNOWN_02_04.length +
+      KNOWN_06_09.length +
+      KNOWN_11_12.length +
+      KNOWN_TIPS.length;
     expect(KNOWN_VIOLATIONS).toHaveLength(total);
     expect(new Set(KNOWN_VIOLATIONS).size).toBe(total);
   });
@@ -110,5 +132,25 @@ describe('story text lint', () => {
     expect(sample('hint', 'Try again soon.')).toEqual([]);
     expect(sample('other', 'Draft. text')).toEqual(['draft:x']);
     expect(sample('other', 'So Cozy')).toEqual(['cozy:x']);
+  });
+
+  it('reads extra mini-games, intros and tip cards', () => {
+    const base = CHAPTERS[0]!;
+    const extra: MiniGameSpec = {
+      ...base.miniGame,
+      id: 'planted.extra',
+      intro: 'Planted *intro*',
+      hint: 'Go slowly.',
+      tip: { id: 'planted.tip', title: 'Tip ;)', body: 'what??', tag: 'established' },
+    };
+    const keys = lint(collectFields([{ ...base, extraMiniGames: [extra] }]));
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        'hint:planted.extra',
+        'star:planted.extra.intro',
+        'wink:planted.tip.title',
+        'qq:planted.tip',
+      ]),
+    );
   });
 });
