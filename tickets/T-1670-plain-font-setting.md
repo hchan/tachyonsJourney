@@ -24,3 +24,7 @@ If any other file (e.g. another test that snapshots the Settings shape or the se
 - Fails first: applying `{ ...DEFAULT_SETTINGS, plainFont: true }` sets `data-plain-font="true"`; a save without `plainFont` loads as false; the panel shows the checkbox and toggling it saves the setting.
 - Default settings render exactly as before (fonts.test.ts still sees Tangerine first when the variable is unset).
 - Whole-folder vitest on src/core, src/story and src/game, typecheck, lint pass. Headless only. code-reviewer afterwards.
+
+## Landing note (2026-12-19)
+
+The build changed one part of the design. `displayFontStack()` reads `html[data-plain-font="true"]` when it is called and returns a sans-serif stack. It does not use a CSS `var(--tj-display-font)`, because Phaser canvas text cannot resolve CSS variables. `index.html` was left unchanged. A toggle applies to text created afterwards, not to text already on screen; a live switch for DOM text is a possible follow-up.
