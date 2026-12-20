@@ -2,7 +2,7 @@
 id: T-1631
 title: Explain gravitational waves in the ch12 cosmic-string tip
 kind: content
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: normal
