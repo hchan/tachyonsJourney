@@ -17,7 +17,7 @@ Set `intro:` on each mini-game spec below to the exact text in the table, which 
 | game | intro | tag |
 |---|---|---|
 | ch01.game | Just after the Big Bang, space was packed with stuff so hot it glowed. As space grew, it cooled. | established |
-| ch02.kitchen | Stars cook up atoms! In a star's hot middle, the centres of small atoms join into bigger ones. That's fusion. | established |
+| ch02.kitchen | Stars cook up atoms! A star's middle is so hot and squashed that tiny atom centres crash and stick together. That's fusion. | established |
 | ch03.game | Garry can't fly straight out of a star's middle. It is so crowded that light keeps bumping into things, so the trip takes a very long time. | established |
 | ch04.game | Light travels in waves, like ripples on a pond. Each colour has its own wave size, called its wavelength. | established |
 | ch05.game | Every star has a just-right zone. Hotter, brighter stars have theirs farther out. Cooler stars keep theirs close. | established |
