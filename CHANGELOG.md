@@ -1386,3 +1386,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The trailer no longer shows an empty yellow outline beside captions that have no fact tag. (T-1693)
 - Added the 2D art bake-off script that times each prompt on Z-Image-Turbo and FLUX.2 klein 4B and records seconds and peak VRAM, tested with a fake pipeline. (T-0200)
 - Added a bake-off script that cuts out with isnet-general-use or birefnet-general, runs TripoSR with --no-remove-bg, and records seconds, peak VRAM and triangle count. (T-0201)
+- Art jobs can now upload image and model files (PNG, GLB) as base64 inputs, so the cutout, mesh and sprite stages get intact bytes. (T-1694)

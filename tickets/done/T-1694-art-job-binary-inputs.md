@@ -2,7 +2,7 @@
 id: T-1694
 title: Art jobs can send image inputs (base64) to the GPU PC
 kind: tooling
-status: ready
+status: done
 chapter: none
 parent: T-0043
 priority: high

@@ -63,7 +63,26 @@ export interface ModelPin {
 export interface ArtJobInput {
   /** Relative path; it lands under `in/` on the PC. */
   readonly path: string;
+  /** Text, or base64 of the raw bytes when `encoding` is `base64`. */
   readonly content: string;
+  readonly encoding?: 'base64';
+}
+/** Largest single `--input` file (raw bytes). */
+export const MAX_INPUT_BYTES = 16 * 1024 * 1024;
+
+/** Read a file as bytes: valid UTF-8 without NUL stays text, anything else becomes base64. */
+export function readInput(file: string, path: string): ArtJobInput {
+  const bytes = readFileSync(file);
+  if (bytes.length > MAX_INPUT_BYTES) bad(`input "${path}" is over the 16 MiB limit`);
+  if (!bytes.includes(0)) {
+    try {
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      if (Buffer.from(text, 'utf8').equals(bytes)) return { path, content: text };
+    } catch {
+      // not UTF-8: fall through to base64
+    }
+  }
+  return { path, content: bytes.toString('base64'), encoding: 'base64' };
 }
 export interface ArtJobRequest {
   readonly stage: string;
@@ -104,7 +123,12 @@ export function buildJob(req: ArtJobRequest): JobSpec {
   const inputs = req.inputs.map((i) => {
     if (seen.has(i.path)) bad('duplicate input path');
     seen.add(i.path);
-    return { path: `in/${i.path}`, content: i.content, sha256: sha256Hex(Buffer.from(i.content)) };
+    return {
+      path: `in/${i.path}`,
+      content: i.content,
+      ...(i.encoding === undefined ? {} : { encoding: i.encoding }),
+      sha256: sha256Hex(Buffer.from(i.content, i.encoding === 'base64' ? 'base64' : 'utf8')),
+    };
   });
   const scripts = (req.stageScripts ?? loadStageScripts()).map((i) => ({
     path: i.path,
@@ -127,7 +151,11 @@ export function buildJob(req: ArtJobRequest): JobSpec {
     inputs: [
       { path: 'job.json', content: jobJson },
       ...scripts.map((i) => ({ path: i.path, content: i.content })),
-      ...inputs.map((i) => ({ path: i.path, content: i.content })),
+      ...inputs.map((i) => ({
+        path: i.path,
+        content: i.content,
+        ...(i.encoding === undefined ? {} : { encoding: i.encoding }),
+      })),
     ],
     outputs: stageOutputs(stage, seeds.length),
   };
@@ -178,10 +206,7 @@ export async function runArtCli(argv: readonly string[], deps: ArtCliDeps): Prom
   }
   let spec: JobSpec;
   try {
-    const inputs = files.map((f) => ({
-      path: basename(f),
-      content: readFileSync(resolve(base, f), 'utf8'),
-    }));
+    const inputs = files.map((f) => readInput(resolve(base, f), basename(f)));
     spec = buildJob({
       stage,
       inputs,

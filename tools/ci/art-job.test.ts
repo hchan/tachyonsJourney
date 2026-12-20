@@ -71,6 +71,56 @@ describe('buildJob', () => {
   });
 });
 
+describe('binary inputs (T-1694)', () => {
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0xff, 0xfe, 0x80]);
+  it('sends a PNG as a base64 input with a raw-bytes sha256', async () => {
+    const f = join(dir, 'pick.png');
+    writeFileSync(f, png);
+    writeFileSync(join(dir, 'note.txt'), 'hello');
+    const lines: string[] = [];
+    const code = await runArtCli(
+      [
+        '--stage',
+        'cutout',
+        '--model',
+        `rembg-u2net:${REV}`,
+        '--input',
+        f,
+        '--input',
+        join(dir, 'note.txt'),
+        '--dry-run',
+      ],
+      { env: FAKE, out: (l) => lines.push(l) },
+    );
+    assert.equal(code, 0);
+    const spec = JSON.parse(lines.join('\n').split('\n')[1] ?? '');
+    const inp = spec.inputs.find((i: { path: string }) => i.path === 'in/pick.png');
+    assert.equal(inp.encoding, 'base64');
+    assert.deepEqual(Buffer.from(inp.content, 'base64'), png);
+    const job = JSON.parse(
+      spec.inputs.find((i: { path: string }) => i.path === 'job.json').content,
+    );
+    assert.equal(
+      job.inputs.find((i: { path: string }) => i.path === 'in/pick.png').sha256,
+      sha256Hex(png),
+    );
+    const txt = spec.inputs.find((i: { path: string }) => i.path === 'in/note.txt');
+    assert.equal(txt.encoding, undefined);
+    assert.equal(txt.content, 'hello');
+  });
+  it('refuses an input over 16 MiB with exit 2', async () => {
+    const f = join(dir, 'big.bin');
+    writeFileSync(f, Buffer.alloc(16 * 1024 * 1024 + 1, 0));
+    const lines: string[] = [];
+    const code = await runArtCli(['--stage', 'cleanup', '--input', f, '--dry-run'], {
+      env: FAKE,
+      out: (l) => lines.push(l),
+    });
+    assert.equal(code, 2);
+    assert.match(lines.join('\n'), /16 MiB/);
+  });
+});
+
 describe('stage scripts and the venv python', () => {
   const spec = buildJob({
     stage: 'concept',
