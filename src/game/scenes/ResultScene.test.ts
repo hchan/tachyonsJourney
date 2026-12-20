@@ -287,7 +287,7 @@ describe('ResultScene', () => {
     const button = els[1] as Record<string, unknown>;
     const calls = (button['setAttribute'] as ReturnType<typeof vi.fn>).mock.calls;
     const last = (): unknown => calls.filter((c) => c[0] === 'aria-describedby').at(-1)?.[1];
-    const posEl = els[3] as Record<string, unknown>;
+    const posEl = els[4] as Record<string, unknown>;
     const posId = (): unknown => posEl['id'];
     expect(posEl['textContent']).toBe('Fact 1 of 2');
     expect(last()).toBe(posId());
@@ -315,7 +315,7 @@ describe('ResultScene', () => {
       els.filter((e) => String(e['textContent']).startsWith('Fact '));
     const before = positions().at(-1) as Record<string, unknown>;
     expect(before['textContent']).toBe('Fact 1 of 2');
-    expect(live(before)).toBe('polite');
+    expect(live(els[3] as Record<string, unknown>)).toBe('polite');
     const click = (els[1]?.['addEventListener'] as ReturnType<typeof vi.fn>).mock.calls.find(
       (c) => c[0] === 'click',
     )?.[1] as () => void;
@@ -325,7 +325,7 @@ describe('ResultScene', () => {
     expect(after).toBe(before);
     expect(after['removed']).toBe(0);
     expect(after['textContent']).toBe('Fact 2 of 2');
-    expect(live(after)).toBe('polite');
+    expect(live(els[3] as Record<string, unknown>)).toBe('polite');
     shutdown();
   });
 
@@ -336,11 +336,20 @@ describe('ResultScene', () => {
     const hidden = (): Record<string, unknown>[] =>
       els.filter((e) => e['className'] === 'fact-position__title');
     expect(hidden()).toHaveLength(1);
-    expect(hidden()[0]?.['textContent']).toContain('A');
+    const position = els.find((e) => String(e['textContent']).startsWith('Fact '));
+    expect(hidden()[0]?.['textContent']).toBe(': A');
+    expect(position?.['textContent']).toBe('Fact 1 of 2');
     handlers.get('keydown-ENTER')?.();
     const span = hidden()[0] as Record<string, unknown>;
-    expect(span['textContent']).toContain('B');
-    expect(String(span['textContent'])).toContain(RECAP_HEADING);
+    expect(span['textContent']).toBe(`: B. ${RECAP_HEADING}`);
+    expect(position?.['textContent']).toBe('Fact 2 of 2');
+    // The button is described by the visible position span only, never the hidden title.
+    const described = (els[1]?.['setAttribute'] as ReturnType<typeof vi.fn>).mock.calls
+      .filter((c) => c[0] === 'aria-describedby')
+      .at(-1)?.[1];
+    expect(described).toBe(position?.['id']);
+    expect(String(position?.['textContent'])).not.toContain('B');
+    expect(described).not.toBe(span['id']);
     // Still exactly one live region.
     const liveCount = els.filter((e) =>
       (e['setAttribute'] as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === 'aria-live'),
@@ -376,11 +385,8 @@ describe('ResultScene', () => {
     expect(recaps).toHaveLength(1);
     m.shutdown();
     expect(recaps[0]?.destroy).toHaveBeenCalled();
-    expect(
-      m.els
-        .filter((e) => String(e['textContent']).startsWith('Fact '))
-        .every((e) => e['removed'] === 1),
-    ).toBe(true);
+    // els[3] is the live line that holds the "Fact n of m" span.
+    expect(m.els[3]?.['removed']).toBe(1);
   });
 
   it('helpers', () => {

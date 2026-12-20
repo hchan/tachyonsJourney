@@ -138,10 +138,12 @@ export class ResultScene extends Phaser.Scene {
     // Persistent slot and live line: screen readers announce text changes in a region that already exists.
     const slot = doc.createElement('div');
     const pos = doc.createElement('p');
-    pos.id = `fact-position-${++nextPositionId}`;
     pos.className = 'fact-position';
     pos.setAttribute('aria-live', 'polite');
     pos.setAttribute('aria-atomic', 'true');
+    // The visible "Fact n of m" text; the button is described by this span only, not the hidden title.
+    const label = doc.createElement('span');
+    label.id = `fact-position-${++nextPositionId}`;
     // Visually hidden title inside the one live line, so a screen reader hears the new card too.
     const announce = doc.createElement('span');
     announce.className = 'fact-position__title';
@@ -150,11 +152,16 @@ export class ResultScene extends Phaser.Scene {
       width: '1px',
       height: '1px',
       overflow: 'hidden',
-      clip: 'rect(0 0 0 0)',
+      whiteSpace: 'nowrap',
+      margin: '-1px',
+      clipPath: 'inset(50%)',
+      border: '0',
+      padding: '0',
     });
+    pos.append(label, announce);
     root.append(slot, pos);
     this.position = pos;
-    button.setAttribute('aria-describedby', pos.id);
+    button.setAttribute('aria-describedby', label.id);
 
     const lastFactsStep = isLastFactsStep(data.chapter, data.stepIndex);
     const render = (): void => {
@@ -165,7 +172,7 @@ export class ResultScene extends Phaser.Scene {
       const card = seq.current;
       if (!card) return;
       this.view = new FactCardView(slot, card);
-      pos.textContent = factPositionText(facts.indexOf(card) + 1, facts.length);
+      label.textContent = factPositionText(facts.indexOf(card) + 1, facts.length);
       let spoken = `: ${card.title}`;
       if (seq.isLast && lastFactsStep) {
         const recap = chapterRecap(data.chapter);
@@ -175,9 +182,9 @@ export class ResultScene extends Phaser.Scene {
         }
       }
       announce.textContent = spoken;
-      pos.append(announce);
       button.textContent = seq.buttonLabel;
-      root.append(button);
+      // Do not move the focused button: a move plus re-focus makes screen readers re-read it.
+      if (button.parentElement !== root) root.append(button);
       button.focus();
     };
     this.onNext = () => {
