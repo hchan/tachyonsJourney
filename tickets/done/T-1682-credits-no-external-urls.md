@@ -2,7 +2,7 @@
 id: T-1682
 title: Keep external URLs out of the credits bundle (LICENSES.md rows)
 kind: fix
-status: ready
+status: done
 chapter: none
 parent: T-0090
 size: S
