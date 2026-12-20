@@ -2,7 +2,7 @@
 id: T-1669
 title: Story text lint rejects harsh words (sacrifice, killed, destroyed)
 kind: test
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

@@ -1358,3 +1358,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Design docs now separate settled decisions from the 23 still open, and the docs index marks them current. (T-1666)
 - The ZoneBand shutdown test now fails if a pointer release listener is left behind after the scene closes. (T-1667)
 - The design docs now record every remaining decision (decided 2026-12-19 under the owner's autonomy rule, owner may veto) and the no-end ending has science note SN-069. (T-1668)
+- The story text lint now rejects harsh words (sacrifice, kill, destroyed, ripped apart) for ages 9-13. (T-1669)
