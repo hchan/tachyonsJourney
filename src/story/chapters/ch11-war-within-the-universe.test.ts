@@ -3,8 +3,8 @@ import { ch11 } from './ch11-war-within-the-universe';
 import { ch12 } from './ch12-you-found-me';
 
 describe.each([ch11, ch12])('$id story data', (chapter) => {
-  it('is a draft with real story, tagged facts and resolving steps', () => {
-    expect(chapter.status).toBe('draft');
+  it('is approved with real story, tagged facts and resolving steps', () => {
+    expect(chapter.status).toBe('approved');
     expect(chapter.beats.length).toBeGreaterThanOrEqual(2);
     expect(chapter.facts.length).toBeGreaterThanOrEqual(3);
     const beats = new Set(chapter.beats.map((b) => b.id));

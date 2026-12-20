@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FactTag } from '../types';
+import { CHAPTERS } from './index';
 import { ch01 } from './ch01-she-said-yes';
 import { ch02 } from './ch02-lost-and-alone';
 import { ch03 } from './ch03-birth-of-gamma-ray';
@@ -7,9 +8,13 @@ import { ch04 } from './ch04-escape-into-the-vacuum';
 
 const TAGS: readonly FactTag[] = ['established', 'best-idea', 'what-if'];
 
+it('every chapter in the registry is approved by the owner', () => {
+  for (const c of CHAPTERS) expect(c.status, c.id).toBe('approved');
+});
+
 describe.each([ch01, ch02, ch03, ch04])('$id story data', (chapter) => {
-  it('is a draft with beats, facts and tagged facts', () => {
-    expect(chapter.status).toBe('draft');
+  it('is approved with beats, facts and tagged facts', () => {
+    expect(chapter.status).toBe('approved');
     expect(chapter.beats.length).toBeGreaterThan(0);
     expect(chapter.facts.length).toBeGreaterThan(0);
     chapter.facts.forEach((f) => expect(TAGS).toContain(f.tag));

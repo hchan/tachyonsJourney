@@ -3,7 +3,7 @@ import type { Chapter } from '../types';
 export const ch05: Chapter = {
   id: 'ch05-goldilocks-zone',
   title: 'The Goldilocks Zone',
-  status: 'draft',
+  status: 'approved',
   era: 'Looking for planets around the younger star',
   quote: "Not too hot, not too cold: just right.",
   scienceTopics: ['Habitable zone', 'Liquid water'],

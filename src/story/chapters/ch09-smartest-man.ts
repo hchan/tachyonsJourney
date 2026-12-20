@@ -3,7 +3,7 @@ import type { Chapter } from '../types';
 export const ch09: Chapter = {
   id: 'ch09-smartest-man',
   title: "One of Earth's greatest scientists",
-  status: 'draft',
+  status: 'approved',
   era: 'Late 1800s to 1930s, Earth',
   quote: "Even a great mind can change its mind.",
   scienceTopics: [

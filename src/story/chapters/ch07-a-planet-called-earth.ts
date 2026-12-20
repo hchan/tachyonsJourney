@@ -3,7 +3,7 @@ import type { Chapter } from '../types';
 export const ch07: Chapter = {
   id: 'ch07-a-planet-called-earth',
   title: 'A planet called Earth',
-  status: 'draft',
+  status: 'approved',
   era: 'Early Solar System',
   quote: "A small push can change a whole world.",
   scienceTopics: ['Momentum', 'Habitable zone', 'Age of the Solar System'],

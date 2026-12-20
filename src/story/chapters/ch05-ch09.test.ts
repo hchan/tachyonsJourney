@@ -14,8 +14,8 @@ const TAGS: readonly FactTag[] = ['established', 'best-idea', 'what-if'];
 describe.each(IDS)('%s story data', (id) => {
   const chapter = chapterById(id);
 
-  it('is a filled draft with story, facts and a mini-game', () => {
-    expect(chapter?.status).toBe('draft');
+  it('is a filled approved chapter with story, facts and a mini-game', () => {
+    expect(chapter?.status).toBe('approved');
     expect(chapter?.beats.length).toBeGreaterThan(0);
     expect(chapter?.facts.length).toBeGreaterThan(0);
     expect(chapter?.steps.some((s) => s.kind === 'minigame')).toBe(true);
