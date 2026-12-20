@@ -26,7 +26,7 @@ export const ch04: Chapter = {
         {
           id: 'ch04.escape.1',
           speaker: 'narrator',
-          text: 'And so Garry did it. He left home! Escaping the star into empty space, the vacuum, took him tens of thousands of years, maybe more.',
+          text: 'And so Garry finally did it. He left home! Escaping the star into empty space, the vacuum, took tens of thousands of years, maybe more.',
         },
         {
           id: 'ch04.escape.2',
