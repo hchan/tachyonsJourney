@@ -78,7 +78,10 @@ describe('glossary force words', () => {
 
 describe('glossary expanding universe and nanometre', () => {
   it('lists both as established words with their chapters', () => {
-    const want: Record<string, number[]> = { 'Expanding universe': [9, 10, 11], Nanometre: [4, 10] };
+    const want: Record<string, number[]> = {
+      'Expanding universe': [9, 10, 11],
+      Nanometre: [4, 10],
+    };
     for (const [t, chapters] of Object.entries(want)) {
       const g = GLOSSARY.find((x) => x.term === t);
       expect(g?.tag, t).toBe('established');
@@ -140,7 +143,7 @@ describe('glossary chapter 4 light words', () => {
     for (const t of ['Vacuum', 'Speed of light', 'Light-year']) {
       const g = GLOSSARY.find((x) => x.term === t);
       expect(g, t).toBeDefined();
-      expect(g?.chapters).toEqual([4]);
+      expect(g?.chapters).toEqual(t === 'Light-year' ? [4, 10] : [4]);
       expect(g?.tag).toBe('established');
     }
     expect(GLOSSARY.find((x) => x.term === 'Speed of light')?.meaning).toContain('300,000 km');
@@ -156,7 +159,7 @@ describe('glossary chapter 4 light words', () => {
 describe('glossary chapter 10 words', () => {
   it('adds Infrared and Cosmic microwave background, and puts Redshift in chapter 10', () => {
     const find = (t: string) => GLOSSARY.find((g) => g.term === t);
-    expect(find('Redshift')?.chapters).toEqual([9, 10, 11]);
+    expect(find('Redshift')?.chapters).toEqual([10]);
     expect(find('Infrared')?.meaning).toBe('Light just past red that our eyes cannot see.');
     expect(find('Cosmic microwave background')?.meaning).toBe(
       'The oldest light we can see, now stretched to microwaves.',
@@ -198,5 +201,56 @@ describe('glossary T-0939 words', () => {
       'special relativity',
     ])
       expect(have.has(t), t).toBe(true);
+  });
+});
+
+describe('glossary T-1632 words and chapter numbers', () => {
+  it('adds Entanglement, Cosmic web and Gravitational wave with their chapters and tags', () => {
+    const want: Record<string, { chapters: number[]; tag: string }> = {
+      Entanglement: { chapters: [1], tag: 'established' },
+      'Cosmic web': { chapters: [9], tag: 'best-idea' },
+      'Gravitational wave': { chapters: [12], tag: 'established' },
+    };
+    for (const [t, w] of Object.entries(want)) {
+      const g = GLOSSARY.find((x) => x.term === t);
+      expect(g?.chapters, t).toEqual(w.chapters);
+      expect(g?.tag, t).toBe(w.tag);
+    }
+  });
+
+  it('keeps Light-year in chapters 4 and 10, Redshift in chapter 10 only, and drops two unused words', () => {
+    const find = (t: string) => GLOSSARY.find((g) => g.term === t);
+    expect(find('Light-year')?.chapters).toEqual([4, 10]);
+    expect(find('Redshift')?.chapters).toEqual([10]);
+    expect(find('Absolute zero')).toBeUndefined();
+    expect(find('Observable universe')).toBeUndefined();
+  });
+
+  // Words that only a mini-game or a non-text asset uses, or a chapter-4 pair kept on purpose (T-0572).
+  // Big Crunch and Big Rip live in the ending data (src/story/endings.ts). Supernova (ch06) and
+  // Magnetic field (ch09) are taught in other words: "exploding stars", "a magnet has a field".
+  const allow = new Set([
+    'Nanometre|4',
+    'Nanometre|10',
+    'Light-year|4',
+    'Big Crunch|11',
+    'Big Rip|11',
+    'Supernova|6',
+    'Magnetic field|9',
+  ]);
+
+  it("finds each listed chapter's term in that chapter's story data", () => {
+    const missing: string[] = [];
+    for (const g of GLOSSARY) {
+      if (g.chapters === 'all') continue;
+      for (const c of g.chapters) {
+        if (allow.has(`${g.term}|${c}`)) continue;
+        const text = JSON.stringify(CHAPTERS[c - 1]).toLowerCase();
+        // The story writes E = mc² with spaces.
+        const term = g.term === 'E=mc²' ? 'e = mc²' : g.term.toLowerCase();
+        if (!text.includes(term)) missing.push(`${g.term}|${c}`);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 });

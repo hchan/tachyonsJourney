@@ -59,14 +59,12 @@ Scope: project terms and the science words used in the story, in plain language 
 | Big Crunch | A guess that the universe falls back together. | 11 |
 | Big Freeze | A guess that the universe expands forever and gets cold. | 11 |
 | Big Rip | A guess that expansion tears everything apart. | 11 |
-| Redshift | Light from far galaxies stretched to longer wavelengths. | 09, 10, 11 |
+| Redshift | Light from far galaxies stretched to longer wavelengths. | 10 |
 | Infrared | Light just past red that our eyes cannot see. | 10 |
 | Cosmic microwave background | The oldest light, now stretched to microwaves. | 10 |
-| Absolute zero | 0 K, the coldest possible. Can be approached, never reached. | 12 |
 | Phase transition | A sudden change of state, like water to ice. | 12 |
 | Cosmic string | A hypothetical thin line of energy from the early universe. | 12 |
 | Wormhole | A hypothetical tunnel through space. Never seen. | 12 |
-| Observable universe | The part we can see, about 46 billion light-years in radius. | 11 |
 | Habitable zone | The ring around a star where a planet could have liquid water. Also called the Goldilocks zone. | 05 |
 | Planet | A big round world that circles a star. | 05, 06, 07 |
 | Solar system | A star and everything that circles it. | 06, 07 |
@@ -76,7 +74,7 @@ Scope: project terms and the science words used in the story, in plain language 
 | Homo sapiens | Our species: modern humans. | 08 |
 | Vacuum | A space with almost nothing in it. Outer space is almost, but not completely, empty. | 04 |
 | Speed of light | How fast light travels: about 300,000 km every second. | 04 |
-| Light-year | A distance, not a time: how far light travels in one year. | 04 |
+| Light-year | A distance, not a time: how far light travels in one year. | 04, 10 |
 | Gravity | The pull between everything that has mass. It keeps us on the ground and holds galaxies together. | 09, 10, 11 |
 | Fossil | The preserved remains or traces of a living thing from long ago, often found in rock. | 08 |
 | General relativity | Einstein's idea that mass and energy curve space and time, and this curving is gravity. | 09 |
@@ -85,3 +83,6 @@ Scope: project terms and the science words used in the story, in plain language 
 | Force | A push or a pull. | 09 |
 | Expanding universe | Space is stretching, so faraway galaxies keep moving further apart. | 09, 10, 11 |
 | Nanometre | A billionth of a metre. Waves of light we can see are a few hundred nanometres long. | 04, 10 |
+| Entanglement | Two tiny particles linked so that measuring one tells you what the other will show. | 01 |
+| Cosmic web | Huge threads and sheets of galaxies with empty voids between them. Dark matter may have built it. Best idea. | 09 |
+| Gravitational wave | A ripple in space made by huge events, like two black holes crashing together. | 12 |
