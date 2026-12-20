@@ -18,11 +18,11 @@ Run `corepack pnpm gate:remote [--pc|--local|--auto] [--setup-node] [--dry-run]`
 
 - Exit codes: the gate's own code; 2 for usage; 94 unreachable; 75 or 77 busy; 76 quiet hours (`EXIT_QUIET_HOURS`); 78 Node too old; 79 Node setup failed.
 - In `--auto`, unreachable, busy and quiet-hours results (and a PC that is not configured) fall back to the local gate with one line saying why, never the host.
-- Sync: `tar` of the working tree with `GATE_TAR_EXCLUDES` left out (`.env*`, tools/gpu/local.json, .claude/settings.local.json, `.git`, `node_modules`, `.scratch`, .claude/worktrees), sent with `Transport.put` (implemented in `tools/gpu/transport-ssh.ts`, with a mock in `tools/gpu/transport-mock.ts`). Not rsync. The packed path list is checked against the exclusions before sending.
-- PC changes are user-local only: no sudo. Node 22.18 or newer must be present, or be installed under `$HOME/tj-gate/node` with `--setup-node` (version 22.23.5, `NODE_VERSION`, sha256 verified before extracting).
-- The gate has its own lock, `GATE_LOCK` (`$HOME/.tj-cpu-gate.lock`), separate from `GPU_LANE_LOCK` (`$HOME/.tj-gpu-lane.lock`).
-- Guards, checked on the PC through `lockedScript` in `tools/gpu/pc-lock.ts`: at least 4 GB `MemAvailable`, PC load at most 0.75 times the core count, quiet hours 23:00-07:00. The gate runs under `nice -n 10`.
-- Output goes through `redact()` before it is printed.
+- Sync is a tar, not rsync: see [Owner decisions](#owner-decisions-2026-12-01) and [Running and output](#running-and-output).
+- PC changes are user-local only; Node 22.18 or newer (`NODE_VERSION` 22.23.5 via `--setup-node`): see [Running and output](#running-and-output).
+- The gate lock is `GATE_LOCK` (`$HOME/.tj-cpu-gate.lock`), separate from `GPU_LANE_LOCK` (`$HOME/.tj-gpu-lane.lock`): see [Lock](#lock).
+- Guards (memory, load, quiet hours) and `nice -n 10`: see [Guards](#guards).
+- Output goes through `redact()`: see [Running and output](#running-and-output).
 - Handling of the tests that call git on the PC is `(planned)`, see below.
 
 ## Why
