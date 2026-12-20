@@ -97,6 +97,21 @@ export function shameHits(source: string): string[] {
   return playerStrings(source).filter((s) => SHAMING_WORDS.test(s));
 }
 
+/** Words of 3 or more capital letters (screen readers may spell them out letter by letter). */
+const ALLOWED_CAPS: Record<string, string> = {
+  DNA: 'standard science acronym, read as letters on purpose',
+  ESA: 'agency name, read as letters on purpose',
+  DESI: 'survey name, read as a word or letters; accepted as written',
+  LIGO: 'observatory name, accepted as written',
+  SAME: 'SpinPairGame hint stresses one word; owner to confirm, ticket T-new-spinpair-hint-caps',
+  DOWN: 'SpinPairGame hint stresses one word; owner to confirm, ticket T-new-spinpair-hint-caps',
+};
+
+function capsWords(text: string): string[] {
+  // Template interpolations are code (constants like WIDTH), not words the child reads.
+  return text.replace(/\$\{[^}]*\}/g, ' ').match(/\b[A-Z]{3,}\b/g) ?? [];
+}
+
 const FILES = walk(GAME);
 
 describe('kind words in scene code', () => {
@@ -125,6 +140,25 @@ describe('kind words in scene code', () => {
       expect(reason.length, key).toBeGreaterThan(5);
       expect(live.has(key), `stale allowlist entry: ${key}`).toBe(true);
     }
+  });
+
+  it('player-visible strings have no all-caps words (screen readers spell them out)', () => {
+    const bad: string[] = [];
+    for (const file of FILES) {
+      const rel = relative(GAME, file);
+      for (const s of playerStrings(readFileSync(file, 'utf8'))) {
+        for (const w of capsWords(s)) {
+          if (!ALLOWED_CAPS[w]) bad.push(`${rel}: ${w} in "${s}"`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('self-check: capsWords flags 3+ capitals and ignores normal case', () => {
+    expect(capsWords('THE BIG BANG')).toEqual(['THE', 'BIG', 'BANG']);
+    expect(capsWords('The Big Bang, an AI helper')).toEqual([]);
+    expect(capsWords('Made by DNA')).toEqual(['DNA']);
   });
 
   it('self-check: fixtures with shame words fail', () => {

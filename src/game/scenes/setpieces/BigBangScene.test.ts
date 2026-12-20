@@ -31,6 +31,12 @@ describe('BigBangScene end fade', () => {
     expect(src).toMatch(/pointerEvents: 'auto'/);
   });
 
+  it('caption text is normal case and shown in capitals by CSS (T-1676)', () => {
+    const src = readFileSync(new URL('./BigBangScene.ts', import.meta.url), 'utf8');
+    expect(src).toMatch(/const CAPTION_TEXT = 'The Big Bang';/);
+    expect(src).toMatch(/textTransform: 'uppercase'/);
+  });
+
   it('finish fades the camera, reports done after it, and cleans up', () => {
     const src = readFileSync(new URL('./BigBangScene.ts', import.meta.url), 'utf8');
     expect(src).toMatch(/cam\.fadeOut\(endFadeMs\(this\.reduced\)/);

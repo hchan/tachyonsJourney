@@ -23,7 +23,7 @@ export const BIGBANG_DONE = 'bigbang-done';
 /** Re-export of the shared registry key for the reduced-motion boolean (defined in reducedMotionRead.ts). */
 export { REDUCED_MOTION_REGISTRY_KEY };
 
-const CAPTION_TEXT = 'THE BIG BANG';
+const CAPTION_TEXT = 'The Big Bang';
 
 /** End-of-set-piece fade to black. Time-based, never a cut; reduced motion gets a short plain fade. */
 export const END_FADE_MS = 750;
@@ -237,6 +237,7 @@ export class BigBangScene extends Phaser.Scene {
       right: '0',
       bottom: '12%',
       textAlign: 'center',
+      textTransform: 'uppercase',
       color: '#ffe84a',
       fontFamily: displayFontStack(),
       fontSize: uiFont(2.5),
