@@ -9,7 +9,10 @@ import type { ChapterStage } from '../../three/stages/ChapterStage';
 import { linesForStep, starField } from './storyBeat';
 import { mountStoryStage, starFallbackFade, watchContextLoss } from './storyStage';
 import { peekThreeHost, type GameLike } from '../../three/ThreeHost';
-import { REDUCED_MOTION_REGISTRY_KEY } from '../reducedMotionRead';
+import {
+  REDUCED_MOTION_REGISTRY_KEY,
+  readReducedMotion as readSharedReducedMotion,
+} from '../reducedMotionRead';
 
 /** Optional registry booleans / numbers; reduced motion falls back to the OS setting. */
 export const STORY_REDUCED_MOTION_KEY = REDUCED_MOTION_REGISTRY_KEY;
@@ -237,12 +240,7 @@ export class StoryScene extends Phaser.Scene {
   }
 
   private readReducedMotion(): boolean {
-    const fromRegistry = this.registry.get(STORY_REDUCED_MOTION_KEY) as boolean | undefined;
-    if (typeof fromRegistry === 'boolean') return fromRegistry;
-    return (
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
+    return readSharedReducedMotion(this.registry);
   }
 
   private onReducedMotionChanged(_parent: unknown, value: unknown): void {
