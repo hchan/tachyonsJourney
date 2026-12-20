@@ -53,4 +53,14 @@ describe('resolveEnding', () => {
     for (const e of Object.values(ENDINGS)) expect(e.note).not.toMatch(/draft/i);
     expect(ENDINGS['big-freeze'].note).toContain('most likely ending');
   });
+
+  it('keeps every ending note sentence to 20 words or fewer', () => {
+    for (const id of ENDING_IDS) {
+      const sentences = ENDINGS[id].note.split(/(?<=[.!?])\s+/);
+      for (const sentence of sentences) {
+        const words = sentence.trim().split(/\s+/).length;
+        expect(words, `${id}: ${sentence}`).toBeLessThanOrEqual(20);
+      }
+    }
+  });
 });
