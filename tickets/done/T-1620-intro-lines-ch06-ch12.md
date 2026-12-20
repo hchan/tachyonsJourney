@@ -2,7 +2,7 @@
 id: T-1620
 title: Add concept intro lines to ch06.game, ch08.game, ch09.game, ch11.game, ch12.game
 kind: content
-status: ready
+status: done
 chapter: all
 parent: T-1618
 priority: normal

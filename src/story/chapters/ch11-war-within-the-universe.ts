@@ -155,6 +155,8 @@ export const ch11: Chapter = {
     mission: 'Help Tachyon reach a very distant star and see what is beyond.',
     howToPlay:
       'Steer past the asteroids until you reach the distant star. Use the arrow keys, or drag with your finger.',
+    intro:
+      'Asteroids are rocky leftovers from when planets formed. They circle their star, just like planets do.',
     hint: 'Take your time. Small moves work best, and you can try again as often as you like.',
     tip: {
       id: 'ch11.tip.empty-belt',

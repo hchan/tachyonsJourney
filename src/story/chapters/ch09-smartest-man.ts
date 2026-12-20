@@ -183,6 +183,8 @@ export const ch09: Chapter = {
       'Mix pull and push to match the real universe: 2 parts dark matter for every 5 parts dark energy.',
     howToPlay:
       'Add 2 dark matter for every 5 dark energy, then tap Mix it. Keys: M adds dark matter and N takes one away, E adds dark energy and R takes one away, Enter mixes.',
+    intro:
+      "Most of the universe seems to be dark matter and dark energy. We can't see either one. Dark matter pulls, and dark energy pushes.",
     hint: 'Add a little at a time and watch the balance. You can try again as often as you like.',
     tip: {
       id: 'ch09.tip.balance',

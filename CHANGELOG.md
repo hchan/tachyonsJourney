@@ -1309,3 +1309,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Ratio, redshift and string mini-games now show their short intro line before the how-to-play text when the chapter provides one. (T-1616)
 - The ratio mixer concept line sits above its message, clear of the mission line. (T-1617)
 - The ch02 Star Kitchen intro now explains fusion without repeating its tip. (T-1619)
+- Five more mini-games (orbits, seed carrying, dark matter, asteroids, cosmic strings) now open with a short concept intro line. (T-1620)

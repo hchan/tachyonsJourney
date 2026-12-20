@@ -218,6 +218,8 @@ export const ch12: Chapter = {
     mission: 'Follow the string to whoever is answering.',
     howToPlay:
       'Follow the glowing string past every friend Tachyon met. Hold the up or down arrow key, or touch and drag.',
+    intro:
+      'A cosmic string would be a thread of energy, thinner than an atom but longer than a galaxy. It is still just an idea.',
     hint: 'Stay close to the glow. You can slow down, and you can try again as often as you like.',
     tip: {
       id: 'ch12.tip.cosmic-string',
