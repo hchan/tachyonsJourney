@@ -1330,3 +1330,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Developer-facing: the chapter recap is now tested against fact ids missing from the chapter, so a data typo cannot crash the result screen. (T-1638)
 - The chapter opening card no longer steals keyboard focus from an open pause menu or settings dialog. (T-1639)
 - StoryScene no longer keeps its own copy of the reduced-motion check; a test bans the copy in scenes. (T-1641)
+- The fact-card and ending screens no longer steal keyboard focus from an open pause or settings dialog. (T-1640)

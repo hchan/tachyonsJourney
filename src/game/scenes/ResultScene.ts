@@ -187,7 +187,8 @@ export class ResultScene extends Phaser.Scene {
       button.textContent = seq.buttonLabel;
       // Do not move the focused button: a move plus re-focus makes screen readers re-read it.
       if (button.parentElement !== root) root.append(button);
-      button.focus();
+      // Leave focus in an open dialog (pause menu, settings); this scene's root is not aria-modal.
+      if (!doc.querySelector?.('[aria-modal="true"]')) button.focus();
     };
     this.onNext = () => {
       seq.next();

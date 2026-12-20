@@ -2,7 +2,7 @@
 id: T-1640
 title: Result and ending screens must not take focus from an open dialog
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

@@ -230,6 +230,25 @@ describe('ResultScene', () => {
     }
   });
 
+  it('focuses Next only when no other dialog is open', () => {
+    for (const open of [false, true]) {
+      shown.length = 0;
+      const { scene, els } = makeScene();
+      const doc = (globalThis as Record<string, unknown>)['document'] as Record<string, unknown>;
+      doc['querySelector'] = vi.fn((sel: string) =>
+        open && sel === '[aria-modal="true"]' ? {} : null,
+      );
+      scene.create({
+        chapter,
+        step: { kind: 'facts', factIds: ['a', 'b'] },
+        stepIndex: 0,
+        onDone: vi.fn(),
+      });
+      const focused = els.filter((e) => (e['focus'] as ReturnType<typeof vi.fn>).mock.calls.length);
+      expect(focused.length).toBe(open ? 0 : 1);
+    }
+  });
+
   it('restores the previously focused element on teardown when focus is on body', () => {
     shown.length = 0;
     const { scene, parent, shutdown } = makeScene();

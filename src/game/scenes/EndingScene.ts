@@ -247,7 +247,8 @@ export class EndingScene extends Phaser.Scene {
         // The cards are a bonus: without them the screen still works.
       });
     void this.mountBackdrop(ending.id, run);
-    dom.tryButton.focus();
+    // Leave focus in an open dialog (pause menu, settings); this scene's root is not aria-modal.
+    if (!document.querySelector?.('[aria-modal="true"]')) dom.tryButton.focus();
   }
 
   /** The backdrop is a bonus: without WebGL2 (the host throws) or three the DOM screen stands alone. */
