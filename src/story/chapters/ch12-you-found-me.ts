@@ -224,7 +224,7 @@ export const ch12: Chapter = {
     tip: {
       id: 'ch12.tip.cosmic-string',
       title: 'Cosmic strings',
-      body: 'Some scientists wonder if thin cosmic strings might exist. No one has ever seen one. If they do exist, gravitational waves, tiny ripples in space itself, might help us find them.',
+      body: 'Some scientists wonder if thin cosmic strings might exist. No one has ever seen one. Gravitational waves are tiny ripples in space itself. If cosmic strings are out there, those ripples might help us find them one day.',
       tag: 'what-if',
     },
   },

@@ -40,6 +40,6 @@ describe('ch12 friends memory lines', () => {
     const tip = ch12.miniGame!.tip!;
     expect(tip.id).toBe('ch12.tip.cosmic-string');
     expect(tip.tag).toBe('what-if');
-    expect(tip.body).toContain('gravitational waves, tiny ripples in space itself,');
+    expect(tip.body).toContain('Gravitational waves are tiny ripples in space itself.');
   });
 });
