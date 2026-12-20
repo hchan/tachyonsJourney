@@ -11,7 +11,7 @@ checks this. Epic: [T-0090](../tickets/T-0090-public-web-build.md).
 ## What exists today
 
 - `corepack pnpm gate` (see `gate` in `package.json`: `typecheck`, `lint`, `docs:planned`, `depcruise`, `scan`,
-  `test`, `build`, `size`, then `node tools/ci/glb-budget.ts`) and `ci.yml` on GitHub.
+  `test`, `build`, `size`, `node tools/ci/glb-budget.ts`, then `node tools/ci/no-network.ts` on the fresh `dist/`) and `ci.yml` on GitHub.
 - `pages.yml`: manual-dispatch deploy with `VITE_BASE=/<repo>/` (T-0010). The build job runs
   only on `refs/heads/master` and runs `corepack pnpm gate` before the `VITE_BASE` build
   (T-0146), then runs `node tools/ci/release-assets.ts` (T-0091, done: the deploy refuses any

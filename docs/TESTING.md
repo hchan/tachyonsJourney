@@ -9,7 +9,7 @@ Covers how to run the tests, where they live and what the docs honesty test chec
 | `corepack pnpm test`                   | Vitest, then `node --test` on `tools/ci/*.test.ts`, `tools/qa/*.test.ts`, `tools/qa/suites/*.test.ts` and `tools/gpu/*.test.ts` |
 | `corepack pnpm exec vitest run <file>` | One Vitest file                                                                                          |
 | `corepack pnpm check:post-merge`       | typecheck, lint, test (after each local merge)                                                           |
-| `corepack pnpm gate`                   | typecheck, lint, docs:planned, depcruise, scan, test, build, size, glb-budget (before any push)          |
+| `corepack pnpm gate`                   | typecheck, lint, docs:planned, depcruise, scan, test, build, size, glb-budget, no-network (dist scan, last; before any push)          |
 
 ## Layout
 

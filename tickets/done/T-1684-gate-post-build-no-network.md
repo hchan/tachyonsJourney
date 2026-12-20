@@ -2,7 +2,7 @@
 id: T-1684
 title: Run the no-network dist scan after build in the gate
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: T-0090
 size: S
