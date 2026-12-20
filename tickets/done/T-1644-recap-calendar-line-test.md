@@ -2,7 +2,7 @@
 id: T-1644
 title: Test recapCalendarLine and the recap cap constant
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

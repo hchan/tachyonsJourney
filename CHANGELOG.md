@@ -1333,3 +1333,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The fact-card and ending screens no longer steal keyboard focus from an open pause or settings dialog. (T-1640)
 - The canvas-text guard test now also rejects 2D canvas fillText and strokeText calls. (T-1642)
 - The opening card tests now prove the card never blocks its own focus. (T-1643)
+- Added a test for the recap calendar line and tied the recap cap test to RECAP_MAX_ITEMS. (T-1644)
