@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HARSH_WORDS } from '../core/kindWords';
 import { CHAPTERS } from './chapters';
 import { ENDINGS } from './endings';
 import type { Chapter, MiniGameSpec } from './types';
@@ -78,6 +79,7 @@ function lint(fields: readonly Field[]): string[] {
     if (f.kind === 'hint' && !/try (it )?again/i.test(f.text)) add('hint');
     if (/\bDraft\./.test(f.text)) add('draft');
     if (/\bcozy\b/i.test(f.text)) add('cozy');
+    if (HARSH_WORDS.test(f.text)) add('harsh');
   }
   return [...keys].sort();
 }
@@ -130,6 +132,8 @@ describe('story text lint', () => {
     expect(sample('hint', 'Try again soon.')).toEqual([]);
     expect(sample('other', 'Draft. text')).toEqual(['draft:x']);
     expect(sample('other', 'So Cozy')).toEqual(['cozy:x']);
+    expect(sample('line', 'Garry made a sacrifice')).toEqual(['harsh:x']);
+    expect(sample('line', 'Garry is brave')).toEqual([]);
   });
 
   it('reads extra mini-games, intros and tip cards', () => {
