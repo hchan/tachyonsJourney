@@ -2,7 +2,7 @@
 id: T-1660
 title: Release Dodge and String pointer drags on blur
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

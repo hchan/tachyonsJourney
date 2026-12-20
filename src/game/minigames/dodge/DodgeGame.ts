@@ -132,6 +132,9 @@ export class DodgeGame extends MiniGameScene {
 
   protected override releaseHeldInput(): void {
     this.keys.left = this.keys.right = this.keys.up = this.keys.down = false;
+    // A pointer that comes up while blurred sends no pointerup: drop the drag too.
+    this.dragging = false;
+    this.target = null;
   }
 
   protected override onReducedMotionChange(on: boolean): void {

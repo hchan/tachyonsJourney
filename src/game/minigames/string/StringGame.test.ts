@@ -506,3 +506,20 @@ describe('StringGame high contrast', () => {
     expect(calls[i - 1]?.m).not.toBe('strokeCircle');
   });
 });
+
+describe('StringGame blur releases a pointer drag', () => {
+  it('keeps the pointer unset when a pointermove follows a blur', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    const s = h.scene as unknown as {
+      pointerY: number | null;
+      input: { emit(e: string, ...a: unknown[]): void };
+      game: { events: { emit(e: string): void } };
+    };
+    s.input.emit('pointerdown', { worldY: 100 });
+    expect(s.pointerY).toBe(100);
+    s.game.events.emit('blur');
+    s.input.emit('pointermove', { worldY: 300 });
+    expect(s.pointerY).toBeNull();
+  });
+});

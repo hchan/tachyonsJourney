@@ -504,3 +504,20 @@ describe('DodgeGame DOM progress line', () => {
     expect(h.liveDomNodes()).toBe(0);
   });
 });
+
+describe('DodgeGame blur releases a pointer drag', () => {
+  it('keeps the ship target null when a pointermove follows a blur', () => {
+    h = createSceneHarness(DodgeGame, { init });
+    h.create();
+    const s = h.scene as unknown as {
+      target: unknown;
+      input: { emit(e: string, ...a: unknown[]): void };
+      game: { events: { emit(e: string): void } };
+    };
+    s.input.emit('pointerdown', { worldX: 300, worldY: 200 });
+    expect(s.target).not.toBeNull();
+    s.game.events.emit('blur');
+    s.input.emit('pointermove', { worldX: 500, worldY: 300 });
+    expect(s.target).toBeNull();
+  });
+});

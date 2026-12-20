@@ -1349,3 +1349,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Every extra mini-game tip now gets the same 40-word cap and kind-wording check as the main tip. (T-1657)
 - The story text lint now also checks extra mini-games, intros and tip cards. (T-1658)
 - Migrating a save now lists completed chapters in story order, matching how progress is merged. (T-1659)
+- Dodge and String no longer keep steering from a stale pointer drag after the window loses focus. (T-1660)
