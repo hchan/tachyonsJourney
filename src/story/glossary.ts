@@ -295,19 +295,19 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   ),
   e(
     'Entanglement',
-    'Two tiny particles linked so that measuring one tells you what the other will show.',
+    'Two tiny particles linked so that measuring one tells you what the other will show, even when they are far apart.',
     [1],
     'established',
   ),
   e(
     'Cosmic web',
-    'Huge threads and sheets of galaxies with empty voids between them. Dark matter may have built it.',
+    'Huge threads and sheets of galaxies with giant, nearly empty gaps between them. Dark matter may have built it.',
     [9],
     'best-idea',
   ),
   e(
     'Gravitational wave',
-    'A ripple in space made by huge events, like two black holes crashing together.',
+    'A ripple in space and time made by huge events, like two black holes crashing together. First detected in 2015.',
     [12],
     'established',
   ),

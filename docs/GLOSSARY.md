@@ -83,6 +83,6 @@ Scope: project terms and the science words used in the story, in plain language 
 | Force | A push or a pull. | 09 |
 | Expanding universe | Space is stretching, so faraway galaxies keep moving further apart. | 09, 10, 11 |
 | Nanometre | A billionth of a metre. Waves of light we can see are a few hundred nanometres long. | 04, 10 |
-| Entanglement | Two tiny particles linked so that measuring one tells you what the other will show. | 01 |
-| Cosmic web | Huge threads and sheets of galaxies with empty voids between them. Dark matter may have built it. Best idea. | 09 |
-| Gravitational wave | A ripple in space made by huge events, like two black holes crashing together. | 12 |
+| Entanglement | Two tiny particles linked so that measuring one tells you what the other will show, even when they are far apart. | 01 |
+| Cosmic web | Huge threads and sheets of galaxies with giant, nearly empty gaps between them. Dark matter may have built it. Best idea. | 09 |
+| Gravitational wave | A ripple in space and time made by huge events, like two black holes crashing together. First detected in 2015. | 12 |
