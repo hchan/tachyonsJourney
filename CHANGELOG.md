@@ -1381,3 +1381,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A silent trailer scene plays seven shots with captions, fact-tag labels, fades through black and a Skip button (not yet reachable from the Title). (T-1686)
 - The Title has a "Watch the trailer" button (re-land of T-1687); entry budget re-measured to 36.15 kB. (T-1691)
 - Added a test that the trailer round trip from the Title leaves no 3D stage or GPU memory behind. (T-1689)
+- Leaving the trailer through the pause menu's Exit to title now puts keyboard focus back on Watch the trailer. (T-1690)

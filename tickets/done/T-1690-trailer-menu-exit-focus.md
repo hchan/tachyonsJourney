@@ -2,7 +2,7 @@
 id: T-1690
 title: Return focus to "Watch the trailer" when the pause menu exits the trailer
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: T-0058
 priority: low

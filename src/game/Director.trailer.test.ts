@@ -99,6 +99,26 @@ describe('Director.playTrailer', () => {
     expect(runner.calls.some((c) => c.op === 'stop' && c.key === SceneKey.Trailer)).toBe(true);
   });
 
+  it('exitToTitle() with no data during the trailer focuses the trailer button', () => {
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, memoryStorage());
+    director.playTrailer();
+    director.exitToTitle();
+    const { key, data } = runner.last();
+    expect(key).toBe(SceneKey.Title);
+    expect(data).toEqual({ focus: 'trailer' });
+  });
+
+  it('exitToTitle() outside the trailer starts the Title without focus', () => {
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, memoryStorage());
+    director.begin();
+    director.exitToTitle();
+    const { key, data } = runner.last();
+    expect(key).toBe(SceneKey.Title);
+    expect(data).toBeUndefined();
+  });
+
   it('a stale onDone is ignored', () => {
     const runner = fakeRunner();
     const director = new Director(CHAPTERS, runner, memoryStorage());
