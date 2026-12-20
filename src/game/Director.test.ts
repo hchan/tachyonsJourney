@@ -987,6 +987,9 @@ describe('Director main-flow edge cases (T-0791)', () => {
     expect(stored.completedChapters).toEqual([c1, c2]);
     expect(stored.chapterId).toBe(c3);
     expect(stored.stepIndex).toBe(2);
+    // This tab keeps its own position in memory but adopts the other tab's chapters.
+    expect(director.state.chapterId).toBe(c1);
+    expect(director.state.completedChapters).toContain(c2);
   });
 
   it('newGame does not merge a further stored save back (T-1621)', () => {
