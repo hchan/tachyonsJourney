@@ -2,7 +2,7 @@
 id: T-1675
 title: Story text lint also checks quotes, glossary, discoveries, calendar and line sets
 kind: test
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

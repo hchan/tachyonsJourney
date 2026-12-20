@@ -1364,3 +1364,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Ticking "Plain font" now changes speaker names, fact card titles and chapter cards on screen straight away. (T-1672)
 - The no-end ending note now uses short sentences. (T-1673)
 - Tests now fail if the dialogue speaker, fact card title or chapter opening/recap headings stop following the Plain font toggle. (T-1674)
+- The story text lint now has a test proving it reads every text collection, so a dropped collection can no longer go unnoticed. (T-1675)
