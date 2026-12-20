@@ -90,6 +90,14 @@ describe('ch11 beyond', () => {
     expect(ids.indexOf('ch11.beyond.2c')).toBe(ids.indexOf('ch11.beyond.2b') + 1);
   });
 
+  it('has Tachyon worry his journey might end, between beyond.4 and beyond.5', () => {
+    const ids = ch11.beats.flatMap((b) => b.lines).map((l) => l.id);
+    const l = ch11.beats.flatMap((b) => b.lines).find((x) => x.id === 'ch11.beyond.4b');
+    expect(l?.speaker).toBe('tachyon');
+    expect(ids.indexOf('ch11.beyond.4b')).toBe(ids.indexOf('ch11.beyond.4') + 1);
+    expect(ids.indexOf('ch11.beyond.5')).toBe(ids.indexOf('ch11.beyond.4b') + 1);
+  });
+
   it('says space has no edge and no middle, and keeps stretching, in 25 words or fewer', () => {
     const line = ch11.beats.flatMap((b) => b.lines).find((l) => l.id === 'ch11.beyond.1');
     expect(line?.text).toMatch(/\bno edge\b/i);

@@ -2,7 +2,7 @@
 id: T-1626
 title: Add Tachyon's worry that his journey might end in ch11
 kind: content
-status: ready
+status: done
 chapter: ch11
 parent: none
 priority: normal
