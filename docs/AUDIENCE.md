@@ -1,6 +1,6 @@
 # Audience
 
-Scope: who Tachyon's Journey is for, what they can read and do, and how the game keeps them safe. Source of truth: the owner (ages 9-13 in [../CLAUDE.md](../CLAUDE.md)) and `.claude/rules/content-science.md`. Status: current; 6 open decisions (A1 to A6); the safety rules are current.
+Scope: who Tachyon's Journey is for, what they can read and do, and how the game keeps them safe. Source of truth: the owner (ages 9-13 in [../CLAUDE.md](../CLAUDE.md)) and `.claude/rules/content-science.md`. Status: current; no open decisions; the safety rules are current.
 
 ## Who
 
@@ -9,8 +9,8 @@ Scope: who Tachyon's Journey is for, what they can read and do, and how the game
 | Age | 9 to 13 | current (CLAUDE.md) |
 | Reads alone? | Yes, short DOM lines; the optional `spoken` field on a story line carries read-aloud text (T-0062) | current |
 | Played where | Web browser first, desktop and tablet | current (CLAUDE.md) |
-| Played with whom | Alone, or with a parent or teacher nearby | **Open A1** |
-| Session length | One chapter per sitting | **Open A2** (target minutes not set) |
+| Played with whom | Alone, or with a parent or teacher nearby | A1 (decided): alone |
+| Session length | One chapter per sitting | A2 (decided): a guide of 10 to 15 minutes, not enforced |
 | Language | English only; line ids are stable for later translation | current (`StoryLine.id`) |
 
 ## What they know already (assumed)
@@ -22,7 +22,7 @@ Scope: who Tachyon's Journey is for, what they can read and do, and how the game
 | Light is fast | Nothing goes faster than light (the game teaches it, SN-015) |
 | Hot and cold, ice and water | Phase transitions, dark matter, dark energy |
 
-**Open A3:** should a younger mode (ages 7-8) exist? Nothing in the code plans for it.
+**A3 (decided):** no younger mode (see Decided).
 
 ## Reading level
 
@@ -53,22 +53,22 @@ The README has a few moments that need a careful touch for this age. They are li
 | Moment | Chapter | Current handling | Open |
 |---|---|---|---|
 | Girl Tachyon is lost in the Big Bang | ch01, ch02 | Sad, not scary; she returns in ch12 | none |
-| Garry gives his energy to plants | ch06 | Told as "a transformation in a circle of life", not a death | **A4:** keep the word "sacrifice" out entirely? |
+| Garry gives his energy to plants | ch06 | Told as "a transformation in a circle of life", not a death | **A4 (decided):** the word "sacrifice" stays out (lint guard `(planned)`, T-1669) |
 | Extinction of the dinosaurs | ch08 | Facts only, no images of harm | none |
-| The universe may end | ch11, ch12 | Every ending is `what-if` and kind ([story/ENDINGS.md](story/ENDINGS.md)) | **A5:** do the darker endings (Big Rip, Big Crunch) appear at all? |
-| Romance (Girl Tachyon, "blush") | ch01, ch12 | Gentle friendship-and-hand-holding tone | **A6:** keep the romance framing or make it friendship? |
+| The universe may end | ch11, ch12 | Every ending is `what-if` and kind ([story/ENDINGS.md](story/ENDINGS.md)) | **A5 (decided):** yes, softly worded and only when the child chooses |
+| Romance (Girl Tachyon, "blush") | ch01, ch12 | Gentle friendship-and-hand-holding tone | **A6 (decided):** keep the gentle, childlike crush framing |
 
 ## Testing with children
 
 A kid playtest script is in [PLAYTEST.md](PLAYTEST.md). The feedback panel (three faces, "This was confusing", an export code) is built (`src/game/ui/FeedbackPanel.ts`) and is reached from the Pause menu: `src/game/shell.ts` passes `feedback` to `mountPauseMenu`, which then adds a "Feedback" button (`src/game/ui/PauseMenu.ts`). The feedback button must not send data over the network (no runtime network calls).
 
-## Open decisions
+## Decided
 
-| Id | Question |
-|---|---|
-| A1 | Solo play, or designed for a parent or teacher alongside? |
-| A2 | Target length of one chapter in minutes |
-| A3 | A younger mode for ages 7-8? |
-| A4 | Ch06 wording for Garry's change |
-| A5 | Whether darker endings are shown to this age |
-| A6 | Romance or friendship framing for Tachyon and Tera |
+| Id | Question | Decision and evidence |
+|---|---|---|
+| A1 | Solo play or with a parent | Made for a child playing alone. There is no parent gate. Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| A2 | Length of one chapter | A guide of 10 to 15 minutes per chapter, not enforced (the playtest script uses the same span, `docs/PLAYTEST.md:136`). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| A3 | A younger mode for ages 7-8 | No. "Try it easier" (`src/game/minigames/attemptPanel.ts:59`) and the text sizes help younger readers. Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| A4 | Ch06 wording for Garry's change | Keep "sacrifice" and other harsh words out of story text. A lint guard is `(planned)` in T-1669. Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| A5 | Are darker endings shown | Yes: all five endings are reachable, softly worded, and only when the child chooses (`src/story/endingChoices.ts:51-98`, T-0445). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| A6 | Romance or friendship framing | Keep the approved gentle, childlike crush framing (`src/story/chapters/ch01-she-said-yes.ts:50`, `src/story/chapters/ch12-you-found-me.ts:156-161`); the owner approved this text on 2026-12-19 (T-1663). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |

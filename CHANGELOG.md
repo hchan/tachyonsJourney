@@ -1357,3 +1357,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Releasing a drag outside the game canvas in the Earth chapter now still shoots, and a drag interrupted by a blur or pause no longer fires later. (T-1665)
 - Design docs now separate settled decisions from the 23 still open, and the docs index marks them current. (T-1666)
 - The ZoneBand shutdown test now fails if a pointer release listener is left behind after the scene closes. (T-1667)
+- The design docs now record every remaining decision (decided 2026-12-19 under the owner's autonomy rule, owner may veto) and the no-end ending has science note SN-069. (T-1668)

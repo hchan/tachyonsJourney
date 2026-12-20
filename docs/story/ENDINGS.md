@@ -1,6 +1,6 @@
 # Endings
 
-Scope: the five ways the game can end, which one is the default, how the game picks one, and how each is labelled for science. Source of truth: `src/story/endings.ts`, `ENDING_IDS` and `DEFAULT_ENDING` in `src/story/types.ts`, `src/game/scenes/EndingScene.ts`. Status: all five endings are `written` in data; the data, the chapter 12 fate-choice menu and its wiring into the game flow (T-0445) and the epilogue cards exist; the link to chapter 11 is planned; phase 4 was dropped (T-0055). 3 open decisions (E2, E4, E6).
+Scope: the five ways the game can end, which one is the default, how the game picks one, and how each is labelled for science. Source of truth: `src/story/endings.ts`, `ENDING_IDS` and `DEFAULT_ENDING` in `src/story/types.ts`, `src/game/scenes/EndingScene.ts`. Status: all five endings are `written` in data; the data, the chapter 12 fate-choice menu and its wiring into the game flow (T-0445) and the epilogue cards exist; the link to chapter 11 is planned; phase 4 was dropped (T-0055). No open decisions.
 
 ## The five endings
 
@@ -12,7 +12,7 @@ The list comes from the README TODO ("give MULTIPLE choices for Tachyon, each wi
 | `big-freeze`       | The Big Freeze         | `written`             | `what-if` | SN-033 (`best-idea`)   | Stars rest one by one; Tachyon remembers every friend          |
 | `big-crunch`       | The Big Crunch         | `written`             | `what-if` | SN-032                 | The universe gathers together again; a fresh start             |
 | `big-rip`          | The Big Rip            | `written`             | `what-if` | SN-034                 | Galaxies drift apart; Tachyon waves and keeps exploring        |
-| `no-end`           | No End to the Universe | `written`             | `what-if` | none yet               | The universe keeps going, new stars and friends                |
+| `no-end`           | No End to the Universe | `written`             | `what-if` | SN-069                 | The universe keeps going, new stars and friends                |
 
 Each ending has a title, credits-style `lines`, and a short honest `note` on the real science. All five texts are `written` (T-0411) and still await owner review.
 
@@ -52,21 +52,16 @@ The chapter 12 fate choice sets which of the five endings is shown (T-0445).
 - No ending is a failure. A player who reaches any ending has finished the game.
 - The note is honest about the science tier in [../SCIENCE-NOTES.md](../SCIENCE-NOTES.md).
 
-## Open decisions
-
-| Id  | Question                                                                                                                                                   | Default until decided               |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| E2  | `no-end` has no SCIENCE-NOTES row. Add one, and what tier?                                                                                                 | No row                              |
-| E4  | Should the other four endings be reachable at all for ages 9-13, or only as "what scientists wonder" cards? (see AUDIENCE A5)                              | Reachable, kind text                |
-| E6  | Is a "heart-moment" count (T-0055) a hidden score? If so it must never block any ending                                                          | Not built                           |
-
 ## Decided
 
 | Id | Question | Decision and evidence |
 |---|---|---|
 | E1 | Big Freeze tag: `what-if` or `best-idea` | `what-if`, because every ending is a story; the note says scientists think it the most likely (`src/story/endings.ts:7` and `:39-46`) |
+| E2 | Science row and tier for `no-end` | SN-069 in [../SCIENCE-NOTES.md](../SCIENCE-NOTES.md), tag `what-if`, quoting the note in `src/story/endings.ts:74-86`. Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
 | E3 | Epilogue cards or the player choice first | Both are built: the epilogue cards and the chapter 12 fate-choice menu (T-0445; see Status above) |
+| E4 | Are the other four endings reachable for ages 9-13 | Yes: all five are reachable, softly worded, and only when the child chooses them in the chapter 12 fate questions (`src/story/endingChoices.ts:51-98`, T-0445). Same as AUDIENCE A5. Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
 | E5 | Does Tachyon meet Tera in every ending | Only in the default (Phase Transition) ending: it is the only one where they step through the wormhole together (`src/story/endings.ts:30`); Big Freeze only remembers her (`:43`) |
+| E6 | A "heart-moment" count | None. It was dropped with T-0055, so there is no hidden score. Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
 
 ## Related
 

@@ -2,7 +2,7 @@
 id: T-1668
 title: Record the 23 remaining design-doc decisions (recommended defaults, owner may veto)
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

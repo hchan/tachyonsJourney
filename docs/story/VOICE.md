@@ -1,6 +1,6 @@
 # Voice
 
-Scope: how the narrator and each character sound, and the rules every story line, hint and fact card follows. Source of truth: the owner, the quotes in [../../README.md](../../README.md), and `.claude/rules/content-science.md`. Status: current; 4 open decisions (V1 to V4); the rules taken from the content-science rule are current.
+Scope: how the narrator and each character sound, and the rules every story line, hint and fact card follows. Source of truth: the owner, the quotes in [../../README.md](../../README.md), and `.claude/rules/content-science.md`. Status: current; no open decisions; the rules taken from the content-science rule are current.
 
 Lines live in `src/story/chapters/chNN-*.ts` as `StoryLine { id, speaker, text }`. The `dialogue-tone-editor` agent checks voice and the `science-fact-checker` agent checks facts on every story change.
 
@@ -19,13 +19,13 @@ Lines live in `src/story/chapters/chNN-*.ts` as `StoryLine { id, speaker, text }
 | 9 | No sarcasm aimed at the player; jokes come from the characters | Garry: "Try to keep up if you can! ;)" |
 | 10 | Every line has a stable id `chNN.<beat>.<n>`; never reuse an id | `ch02.alone.2` |
 
-Rule 1's word count and rule 7's spelling are proposals. **Open V1:** confirm both.
+Rule 1's word count and rule 7's spelling are confirmed (V1, see Decided).
 
 ## Narrator
 
 The narrator (`speaker: 'narrator'`) carries most lines. It is a warm storyteller, a little playful, never a lecturer. It uses "..." for suspense the way the README does, at most once per line. It may speak to the player in hints and mission text, but not in story lines.
 
-**Open V2:** should the narrator ever say "you" in story lines (the README never does)?
+**V2 (decided):** the narrator never addresses the player directly in story lines; a general "you" is fine (see Decided).
 
 ## Characters
 
@@ -40,7 +40,7 @@ Speaker ids in use: `narrator`, `tachyon`, `girl-tachyon`, `tera`, `harry`, `hel
 | Ingrid | Warm, a little dry, well-travelled | Gentle corrections ("Usually."), stretch puns | Lecturing; long number lines |
 | Einstein | Not given spoken lines yet | Narrated only | Inventing quotes he never said |
 
-**Open V3:** does Einstein get spoken lines? If yes, they must be clearly story ("in this story, Einstein says") and never fake quotes.
+**V3 (decided):** Einstein has no spoken lines; he is narrated (see Decided).
 
 ## Display of speaker names
 
@@ -56,11 +56,11 @@ Speaker ids in use: `narrator`, `tachyon`, `girl-tachyon`, `tera`, `harry`, `hel
 | "in this story" | Plain claims of faster-than-light travel | SN-015 |
 | "try again", "nearly!" | "wrong", "fail", "lose" | No shame on a miss |
 
-## Open decisions
+## Decided
 
-| Id | Question |
-|---|---|
-| V1 | Confirm the 20-word line target and UK spelling |
-| V2 | May the narrator address the player as "you" in story lines? |
-| V3 | Spoken lines for Einstein |
-| V4 | The ch03 title in data is "The Birth of a Big Green ... I Mean Gamma Ray" (the README's "Incredible Hulk" is a brand name). Confirm the new joke |
+| Id | Question | Decision and evidence |
+|---|---|---|
+| V1 | The line-length target and spelling | Target 20 words a line, hard cap 25 enforced by the story-text lint (`MAX_LINE_WORDS` in `src/story/story-text-lint.test.ts:16`); UK spelling (the lint flags "cozy", `src/story/story-text-lint.test.ts:80`); existing uses, such as "cozy" in ch01, are grandfathered in `KNOWN_VIOLATIONS`, so the lint guards only new text. Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| V2 | May the narrator say "you" in story lines | The narrator never addresses the player directly. A general "you", as in "you could still feel her warmth" (`src/story/chapters/ch12-you-found-me.ts:88`), is fine. Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| V3 | Spoken lines for Einstein | None. He is narrated in every line (`src/story/chapters/ch09-smartest-man.ts:30-60`), so no quote is invented. Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| V4 | The ch03 title joke | Keep "The Birth of a Big Green ... I Mean Gamma Ray" (`src/story/chapters/ch03-birth-of-gamma-ray.ts:6`, approved 2026-12-19). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
