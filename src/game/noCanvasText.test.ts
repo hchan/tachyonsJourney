@@ -13,6 +13,7 @@ const PATTERNS: readonly RegExp[] = [
   /\bmake\s*\.\s*text\s*\(/,
   /\bmake\s*\.\s*bitmapText\s*\(/,
   /\bGameObjects\s*\.\s*(Bitmap)?Text\b/,
+  /\b(?:fill|stroke)Text\b/,
 ];
 
 const SRC_DIR = join(__dirname, '..');
@@ -48,6 +49,13 @@ describe('no canvas text (T-1216)', () => {
     expect(findCanvasText('this.make.text({})')).toHaveLength(1);
     expect(findCanvasText('let t: Phaser.GameObjects.Text;')).toHaveLength(1);
     expect(findCanvasText('this.add.circle(0, 0, 3)')).toHaveLength(0);
+  });
+
+  it('flags 2D canvas text drawing (fillText, strokeText)', () => {
+    expect(findCanvasText('ctx.fillText("a",0,0)')).toHaveLength(1);
+    expect(findCanvasText('ctx.strokeText("a",0,0)')).toHaveLength(1);
+    expect(findCanvasText('ctx\n  .fillText\n("a",0,0)')).toHaveLength(1);
+    expect(findCanvasText('ctx.fillRect(0,0,1,1)')).toHaveLength(0);
   });
 
   it('flags a call split across lines, with the right line number', () => {

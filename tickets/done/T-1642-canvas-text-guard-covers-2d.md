@@ -2,7 +2,7 @@
 id: T-1642
 title: Extend the canvas-text guard to 2D canvas drawing
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
