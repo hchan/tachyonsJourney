@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isUncleared, parseLicences, splitCells } from './licences';
+import { isUncleared, parseLicences, SHIPPABLE_STATUSES, splitCells } from './licences';
 
 const md = readFileSync(join(import.meta.dirname, '../../public/assets/LICENSES.md'), 'utf8');
 
@@ -41,6 +41,16 @@ describe('parseLicences', () => {
     expect(isUncleared(r('ai-generated-unreviewed'))).toBe(true);
     expect(isUncleared(r('whatever'))).toBe(true);
     expect(isUncleared(r('cleared'))).toBe(false);
+  });
+
+  it('treats owner-made as cleared, trimmed and case-insensitive, and keeps the rest denied', () => {
+    const r = (status: string) => ({ file: 'x', source: '', author: '', licence: '', status });
+    expect(SHIPPABLE_STATUSES).toEqual(['cleared', 'owner-made']);
+    expect(isUncleared(r('owner-made'))).toBe(false);
+    expect(isUncleared(r('  Owner-Made '))).toBe(false);
+    expect(isUncleared(r('owner-made-unconfirmed'))).toBe(true);
+    expect(isUncleared(r('blocked'))).toBe(true);
+    expect(isUncleared(r(''))).toBe(true);
   });
 
   it('keeps escaped pipes inside a cell', () => {

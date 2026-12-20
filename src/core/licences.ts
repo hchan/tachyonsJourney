@@ -49,7 +49,10 @@ export function parseLicences(md: string): LicenceRow[] {
   return rows;
 }
 
-/** Deny by default: only a row whose status is exactly `cleared` counts as cleared. */
+/** Statuses that may ship: `owner-made` is the owner's written statement (docs/ASSET-LICENSES.md). */
+export const SHIPPABLE_STATUSES: readonly string[] = ['cleared', 'owner-made'];
+
+/** Deny by default: only a row whose status is exactly `cleared` or `owner-made` (trimmed, any case) counts as cleared. */
 export function isUncleared(row: LicenceRow): boolean {
-  return row.status.trim().toLowerCase() !== 'cleared';
+  return !SHIPPABLE_STATUSES.includes(row.status.trim().toLowerCase());
 }
