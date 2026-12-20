@@ -6,6 +6,7 @@ export const SceneKey = {
   Story: 'story',
   BigBang: 'setpiece-bigbang',
   Wormhole: 'setpiece-wormhole',
+  Trailer: 'setpiece-trailer',
   MiniGame: 'minigame-placeholder',
   Fusion: 'minigame-fusion',
   Dodge: 'minigame-dodge',
