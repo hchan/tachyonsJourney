@@ -96,6 +96,8 @@ export const ch05: Chapter = {
     mission: 'Find a planet in the Goldilocks Zone.',
     howToPlay:
       'Move left and right to stay in the just-right zone, not too hot and not too cold. Hold the left or right arrow key, or press the on-screen buttons.',
+    intro:
+      'Every star has a just-right zone. Hotter, brighter stars have theirs farther out. Cooler stars keep theirs close.',
     hint: 'Take your time. Stay in the middle, not too hot and not too cold. You can try again as often as you like.',
     tip: {
       id: 'ch05.tip.other-stars',

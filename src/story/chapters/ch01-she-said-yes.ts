@@ -171,6 +171,8 @@ export const ch01: Chapter = {
     mission: 'Keep the Girl Tachyon in range.',
     howToPlay:
       'Dodge the hot, glowing clumps to keep up with her. Steer with the arrow keys, or drag with your finger.',
+    intro:
+      'Just after the Big Bang, space was packed with stuff so hot it glowed. As space grew, it cooled.',
     hint: 'Slide away from the hot clumps early, and stay close to her. You can always try again!',
   },
   art: { backdrop: 'bigbang-glow', props: [], cast: ['tachyon', 'tera'] },
