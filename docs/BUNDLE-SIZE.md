@@ -35,7 +35,7 @@ its numbers may differ slightly.
 | Kind | Budget |
 |---|---|
 | `phaser*` | 356.83 kB measured x 1.1 = 392.51 kB |
-| entry (`index-*`) | 34.29 kB (T-1405, 2026-12-15: 32.66 kB measured x 1.05, dialogue accessibility code from T-1398 and earlier; was 32.50 kB from T-0926, 2026-12-01; was 29.77 kB x 1.05 = 31.26 kB from T-0552; history: 42.12 kB after T-0440, 44.72 kB later, before story data moved to its own chunk) |
+| entry (`index-*`) | 36.15 kB (T-1691, 2026-12-20: 34.43 kB measured x 1.05, the Title's trailer button and `Director.playTrailer` from T-1687; was 34.29 kB from T-1405, 2026-12-15: 32.66 kB measured x 1.05, dialogue accessibility code from T-1398 and earlier; was 32.50 kB from T-0926, 2026-12-01; was 29.77 kB x 1.05 = 31.26 kB from T-0552; history: 42.12 kB after T-0440, 44.72 kB later, before story data moved to its own chunk) |
 | story (`story-*`) | 19.97 kB (T-1613, 2026-12-19: 19.02 kB measured x 1.05, concept-first story text from T-1606 to T-1610; history: 19.00 kB from T-0552, 18.09 kB measured 2026-12-01 x 1.05; `src/story/**` data loaded at startup) |
 | `three*` | 200.00 kB |
 | `three-extras*` | 21.21 kB measured x 1.1 = 23.33 kB (T-0472) |
