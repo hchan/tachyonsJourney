@@ -2,7 +2,7 @@
 id: T-1687
 title: Director.playTrailer and a "Watch the trailer" button on the Title
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: T-0058
 size: S
