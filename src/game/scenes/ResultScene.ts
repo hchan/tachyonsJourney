@@ -159,7 +159,9 @@ export class ResultScene extends Phaser.Scene {
       padding: '0',
     });
     pos.append(label, announce);
-    root.append(slot, pos);
+    // Persistent recap slot between the card and the button, so the button stays last (Tab order, layout).
+    const recapSlot = doc.createElement('div');
+    root.append(slot, pos, recapSlot);
     this.position = pos;
     button.setAttribute('aria-describedby', label.id);
 
@@ -177,7 +179,7 @@ export class ResultScene extends Phaser.Scene {
       if (seq.isLast && lastFactsStep) {
         const recap = chapterRecap(data.chapter);
         if (recap) {
-          this.recap = new ChapterRecapCard(root, recap);
+          this.recap = new ChapterRecapCard(recapSlot, recap);
           spoken += `. ${recap.heading}`;
         }
       }

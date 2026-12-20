@@ -25,12 +25,18 @@ vi.mock('../ui/FactCardView', () => ({
   },
 }));
 
-const recaps: { destroy: ReturnType<typeof vi.fn>; recap?: { heading?: string } }[] = [];
+const recaps: {
+  destroy: ReturnType<typeof vi.fn>;
+  recap?: { heading?: string };
+  parent?: unknown;
+}[] = [];
 vi.mock('../ui/ChapterRecapCard', () => ({
   ChapterRecapCard: class {
     destroy = vi.fn();
     recap?: { heading?: string };
-    constructor(_p: unknown, recap?: { heading?: string }) {
+    parent?: unknown;
+    constructor(p: unknown, recap?: { heading?: string }) {
+      this.parent = p;
       this.recap = recap;
       cardInputs.push(JSON.stringify(recap ?? null));
       recaps.push(this);
@@ -355,6 +361,22 @@ describe('ResultScene', () => {
       (e['setAttribute'] as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === 'aria-live'),
     ).length;
     expect(liveCount).toBe(1);
+    shutdown();
+  });
+
+  it('mounts the recap in a slot before the button, so the button stays the last child of root', () => {
+    recaps.length = 0;
+    const { scene, els, handlers, shutdown } = makeScene();
+    scene.create({ chapter, step: chapter.steps[0], stepIndex: 0, onDone: vi.fn() });
+    handlers.get('keydown-ENTER')?.();
+    expect(recaps).toHaveLength(1);
+    const root = els[0] as Record<string, unknown>;
+    const kids = (root['append'] as ReturnType<typeof vi.fn>).mock.calls.flat();
+    const button = els[1];
+    expect(kids.at(-1)).toBe(button);
+    expect(kids.indexOf(recaps[0]?.parent)).toBeGreaterThanOrEqual(0);
+    expect(kids.indexOf(recaps[0]?.parent)).toBeLessThan(kids.indexOf(button));
+    expect(recaps[0]?.parent).not.toBe(root);
     shutdown();
   });
 
