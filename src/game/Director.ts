@@ -247,6 +247,8 @@ export class Director {
 
   /** Leaves the current step for the Title. Progress stays at the start of that step. */
   exitToTitle(data?: TitleSceneData): void {
+    // The pause menu exits with no data; from the trailer, focus returns to its Title button.
+    if (data === undefined && this.running === SceneKey.Trailer) data = { focus: 'trailer' };
     this.token += 1;
     this.replay = null;
     this.isPaused = false;
