@@ -53,7 +53,7 @@ The README has a few moments that need a careful touch for this age. They are li
 | Moment | Chapter | Current handling | Open |
 |---|---|---|---|
 | Girl Tachyon is lost in the Big Bang | ch01, ch02 | Sad, not scary; she returns in ch12 | none |
-| Garry gives his energy to plants | ch06 | Told as "a transformation in a circle of life", not a death | **A4 (decided):** the word "sacrifice" stays out (lint guard `(planned)`, T-1669) |
+| Garry gives his energy to plants | ch06 | Told as "a transformation in a circle of life", not a death | **A4 (decided):** the word "sacrifice" stays out (lint guard: `HARSH_WORDS` in `src/core/kindWords.ts`, applied by the `harsh` rule in `src/story/story-text-lint.test.ts`, T-1669) |
 | Extinction of the dinosaurs | ch08 | Facts only, no images of harm | none |
 | The universe may end | ch11, ch12 | Every ending is `what-if` and kind ([story/ENDINGS.md](story/ENDINGS.md)) | **A5 (decided):** yes, softly worded and only when the child chooses |
 | Romance (Girl Tachyon, "blush") | ch01, ch12 | Gentle friendship-and-hand-holding tone | **A6 (decided):** keep the gentle, childlike crush framing |
@@ -69,6 +69,6 @@ A kid playtest script is in [PLAYTEST.md](PLAYTEST.md). The feedback panel (thre
 | A1 | Solo play or with a parent | Made for a child playing alone. There is no parent gate. Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
 | A2 | Length of one chapter | A guide of 10 to 15 minutes per chapter, not enforced (the playtest script uses the same span, `docs/PLAYTEST.md:136`). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
 | A3 | A younger mode for ages 7-8 | No. "Try it easier" (`src/game/minigames/attemptPanel.ts:59`) and the text sizes help younger readers. Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
-| A4 | Ch06 wording for Garry's change | Keep "sacrifice" and other harsh words out of story text. A lint guard is `(planned)` in T-1669. Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| A4 | Ch06 wording for Garry's change | Keep "sacrifice" and other harsh words out of story text. A lint guard exists: `HARSH_WORDS` in `src/core/kindWords.ts`, applied by the `harsh` rule in `src/story/story-text-lint.test.ts` (T-1669). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
 | A5 | Are darker endings shown | Yes: all five endings are reachable, softly worded, and only when the child chooses (`src/story/endingChoices.ts:51-98`, T-0445). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
 | A6 | Romance or friendship framing | Keep the approved gentle, childlike crush framing (`src/story/chapters/ch01-she-said-yes.ts:50`, `src/story/chapters/ch12-you-found-me.ts:156-161`); the owner approved this text on 2026-12-19 (T-1663). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |

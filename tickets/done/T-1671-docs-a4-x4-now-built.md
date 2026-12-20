@@ -2,7 +2,7 @@
 id: T-1671
 title: Docs say A4 (harsh-word lint) and X4 (Plain font) exist, not planned
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high

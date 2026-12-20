@@ -1360,3 +1360,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The design docs now record every remaining decision (decided 2026-12-19 under the owner's autonomy rule, owner may veto) and the no-end ending has science note SN-069. (T-1668)
 - The story text lint now rejects harsh words (sacrifice, kill, destroyed, ripped apart) for ages 9-13. (T-1669)
 - Settings has a new opt-in "Plain font (easier to read)" checkbox that swaps the Tangerine script font for a plain sans font in titles and speaker names. (T-1670)
+- The accessibility and audience docs now describe the Plain font setting and the harsh-word lint guard as built. (T-1671)
