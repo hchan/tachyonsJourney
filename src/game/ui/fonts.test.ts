@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { bodyFontStack, displayFontStack, fontUrl, loadFonts } from './fonts';
+import { bodyFontStack, displayFontCss, displayFontStack, plainDisplayFontStack, fontUrl, loadFonts } from './fonts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -14,6 +14,14 @@ describe('font stacks', () => {
   it('display stack starts with Tangerine and keeps the body fallback', () => {
     expect(displayFontStack().startsWith('"Tangerine"')).toBe(true);
     expect(displayFontStack().endsWith(bodyFontStack())).toBe(true);
+  });
+});
+
+describe('displayFontCss', () => {
+  it('is a CSS var with the Tangerine stack as default, whatever the attribute says', () => {
+    vi.stubGlobal('document', { documentElement: { getAttribute: () => 'true' } });
+    expect(displayFontCss()).toBe(`var(--tj-display-font, "Tangerine", ${bodyFontStack()})`);
+    expect(plainDisplayFontStack()).toBe('Verdana, Arial, sans-serif');
   });
 });
 

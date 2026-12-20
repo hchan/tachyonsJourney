@@ -1,19 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { applySettings, readOsReducedMotion, watchOsReducedMotion } from './applySettings';
+import { plainDisplayFontStack } from './fonts';
 import type { Settings } from '../../story/types';
 
 const base: Settings = { reducedMotion: false, textSize: 'normal', soundOn: true, musicOn: true, effectsOn: true, volume: 0.8, highContrast: false, plainFont: false };
 
 function fakeRoot() {
   const attrs = new Map<string, string>();
+  const props = new Map<string, string>();
   return {
-    style: { fontSize: '' },
+    style: {
+      fontSize: '',
+      setProperty: (k: string, v: string) => void props.set(k, v),
+      removeProperty: (k: string) => void props.delete(k),
+    },
+    props,
     setAttribute: (k: string, v: string) => void attrs.set(k, v),
     attrs,
   };
 }
 
 describe('applySettings', () => {
+  it('sets --tj-display-font with plainFont on and removes it when off', () => {
+    const r = fakeRoot();
+    applySettings(r as unknown as HTMLElement, { ...base, plainFont: true }, false);
+    expect(r.props.get('--tj-display-font')).toBe(plainDisplayFontStack());
+    applySettings(r as unknown as HTMLElement, base, false);
+    expect(r.props.has('--tj-display-font')).toBe(false);
+  });
   it('huge gives 150%', () => {
     const r = fakeRoot();
     applySettings(r as unknown as HTMLElement, { ...base, textSize: 'huge' }, false);

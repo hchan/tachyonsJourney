@@ -2,7 +2,7 @@
 id: T-1672
 title: Plain font switches DOM text already on screen
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

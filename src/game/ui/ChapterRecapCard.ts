@@ -1,7 +1,7 @@
 import { recapCalendarLine, type ChapterRecap } from '../../core/chapterRecap';
 import { uiFont } from '../../core/uiScale';
 import { tagLabel } from './FactCardView';
-import { bodyFontStack, displayFontStack } from './fonts';
+import { bodyFontStack, displayFontCss } from './fonts';
 
 let nextId = 0;
 
@@ -23,7 +23,7 @@ export class ChapterRecapCard {
     heading.className = 'chapter-recap__heading';
     heading.id = `chapter-recap-heading-${id}`;
     heading.textContent = recap.heading;
-    heading.style.fontFamily = displayFontStack();
+    heading.style.fontFamily = displayFontCss();
     heading.style.fontSize = uiFont(1.5);
     el.setAttribute('aria-labelledby', heading.id);
 

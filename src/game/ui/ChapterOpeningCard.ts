@@ -1,6 +1,6 @@
 import type { ChapterOpening } from '../../core/chapterOpening';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
-import { bodyFontStack, displayFontStack } from './fonts';
+import { bodyFontStack, displayFontCss } from './fonts';
 import { otherModalOpen } from './modalOpen';
 
 /** Draft strings for the owner. */
@@ -64,7 +64,7 @@ export class ChapterOpeningCard {
     heading.className = 'chapter-opening__title';
     heading.id = `chapter-opening-title-${opening.number}`;
     heading.textContent = OPENING_TEXT.chapter(opening.number, opening.title);
-    heading.style.fontFamily = displayFontStack();
+    heading.style.fontFamily = displayFontCss();
     heading.style.fontSize = uiFont(1.75);
     el.setAttribute('aria-labelledby', heading.id);
 

@@ -1,7 +1,7 @@
 import { speakerName } from './speakers';
 import type { StoryLine } from '../../story/types';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
-import { bodyFontStack, displayFontStack } from './fonts';
+import { bodyFontStack, displayFontCss } from './fonts';
 import { otherModalOpen } from './modalOpen';
 
 export interface DialogueOptions {
@@ -139,7 +139,7 @@ export class DialogueBox {
 
     this.speakerEl = this.doc.createElement('div');
     this.speakerEl.className = 'dialogue-box__speaker';
-    this.speakerEl.style.fontFamily = displayFontStack();
+    this.speakerEl.style.fontFamily = displayFontCss();
 
     this.liveEl = this.doc.createElement('div');
     this.liveEl.className = 'dialogue-box__live';
