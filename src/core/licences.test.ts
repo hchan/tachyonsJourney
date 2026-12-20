@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isUncleared, parseLicences } from './licences';
+import { isUncleared, parseLicences, splitCells } from './licences';
 
 const md = readFileSync(join(import.meta.dirname, '../../public/assets/LICENSES.md'), 'utf8');
 
@@ -55,5 +55,37 @@ describe('parseLicences', () => {
       },
     ]);
     expect(isUncleared(rows[0]!)).toBe(true);
+  });
+});
+
+describe('splitCells edge cases', () => {
+  it('keeps empty cells', () => {
+    expect(splitCells('| a |  | c |')).toEqual(['a', '', 'c']);
+    expect(splitCells('||')).toEqual(['']);
+  });
+
+  it('trims extra spaces and tabs around cells', () => {
+    expect(splitCells('   |   a   |\t b \t|   ')).toEqual(['a', 'b']);
+  });
+
+  it('turns an escaped pipe at the end of a cell into a literal pipe', () => {
+    expect(splitCells('| a\\| | b |')).toEqual(['a|', 'b']);
+  });
+
+  it('keeps a lone backslash that is not before a pipe', () => {
+    expect(splitCells('| a\\b | c\\ | d |')).toEqual(['a\\b', 'c\\', 'd']);
+  });
+});
+
+describe('parseLicences edge cases', () => {
+  it('handles CRLF line endings', () => {
+    const rows = parseLicences('| File |\r\n|---|\r\n| `a.png` | s | me | MIT | cleared |\r\n');
+    expect(rows).toEqual([
+      { file: 'a.png', source: 's', author: 'me', licence: 'MIT', status: 'cleared' },
+    ]);
+  });
+
+  it('skips a row with fewer than 5 cells', () => {
+    expect(parseLicences('| `a.png` | s | me | MIT |')).toEqual([]);
   });
 });

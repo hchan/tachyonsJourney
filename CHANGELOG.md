@@ -1334,3 +1334,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The canvas-text guard test now also rejects 2D canvas fillText and strokeText calls. (T-1642)
 - The opening card tests now prove the card never blocks its own focus. (T-1643)
 - Added a test for the recap calendar line and tied the recap cap test to RECAP_MAX_ITEMS. (T-1644)
+- Added edge-case tests for the licence table parser (empty cells, escaped pipes, CRLF, short rows). (T-1645)

@@ -2,7 +2,7 @@
 id: T-1645
 title: Edge-case tests for splitCells and parseLicences
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
