@@ -1347,3 +1347,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Director memory tests no longer depend on test order. (T-1655)
 - Steering buttons in the zone mini-game no longer stick when a touch is cancelled. (T-1656)
 - Every extra mini-game tip now gets the same 40-word cap and kind-wording check as the main tip. (T-1657)
+- The story text lint now also checks extra mini-games, intros and tip cards. (T-1658)

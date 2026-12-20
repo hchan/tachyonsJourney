@@ -2,7 +2,7 @@
 id: T-1658
 title: Lint extra mini-games and tip cards in story-text-lint
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
