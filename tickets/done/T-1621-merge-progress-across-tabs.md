@@ -2,7 +2,7 @@
 id: T-1621
 title: Keep progress from another open tab when saving
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

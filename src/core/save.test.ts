@@ -7,6 +7,7 @@ import {
   clearSave,
   hasProgress,
   loadSave,
+  mergeProgress,
   migrate,
   sanitiseSettings,
   writeSave,
@@ -209,15 +210,29 @@ describe('save v2: endingsFound (T-0445)', () => {
   });
 
   it('a v1 save without an ending, and a v0 save, load with none found', () => {
-    expect(loadSave(fakeStorage(JSON.stringify({ ...base, version: 1, ending: null }))).endingsFound).toEqual([]);
+    expect(
+      loadSave(fakeStorage(JSON.stringify({ ...base, version: 1, ending: null }))).endingsFound,
+    ).toEqual([]);
     const v0 = { version: 0, chapter: 'ch02-lost-and-alone', step: 1, done: [] };
     expect(loadSave(fakeStorage(JSON.stringify(v0))).endingsFound).toEqual([]);
   });
 
   it('a v2 save keeps a sanitised list in ending order and adds the current ending', () => {
-    const raw = { ...base, version: 2, ending: 'no-end', endingsFound: ['big-rip', 'x', 'big-rip', 'big-freeze'] };
-    expect(loadSave(fakeStorage(JSON.stringify(raw))).endingsFound).toEqual(['big-freeze', 'big-rip', 'no-end']);
-    expect(loadSave(fakeStorage(JSON.stringify({ ...raw, endingsFound: 'bad', ending: null }))).endingsFound).toEqual([]);
+    const raw = {
+      ...base,
+      version: 2,
+      ending: 'no-end',
+      endingsFound: ['big-rip', 'x', 'big-rip', 'big-freeze'],
+    };
+    expect(loadSave(fakeStorage(JSON.stringify(raw))).endingsFound).toEqual([
+      'big-freeze',
+      'big-rip',
+      'no-end',
+    ]);
+    expect(
+      loadSave(fakeStorage(JSON.stringify({ ...raw, endingsFound: 'bad', ending: null })))
+        .endingsFound,
+    ).toEqual([]);
   });
 
   it('round-trips and counts as progress', () => {
@@ -231,7 +246,14 @@ describe('save v2: endingsFound (T-0445)', () => {
 
 describe('v1 save in chapter 12 (T-0445)', () => {
   const v1 = (ending: string | null, chapterId = 'ch12-you-found-me') =>
-    JSON.stringify({ version: 1, chapterId, stepIndex: 4, completedChapters: [], ending, settings: {} });
+    JSON.stringify({
+      version: 1,
+      chapterId,
+      stepIndex: 4,
+      completedChapters: [],
+      ending,
+      settings: {},
+    });
 
   it('an unfinished one restarts at step 0 so Continue opens the choice', () => {
     expect(loadSave(fakeStorage(v1(null))).stepIndex).toBe(0);
@@ -410,4 +432,74 @@ describe('sanitiseSettings built-in names (T-1470)', () => {
       expect(sanitiseSettings({ textSize: name }).textSize).toBe(DEFAULT_SETTINGS.textSize);
     },
   );
+});
+
+describe('mergeProgress (T-1621)', () => {
+  const c1 = CHAPTER_IDS[0]!;
+  const c2 = CHAPTER_IDS[1]!;
+  const c3 = CHAPTER_IDS[2]!;
+  const base = newSave();
+  const a = {
+    ...base,
+    chapterId: c2,
+    stepIndex: 3,
+    completedChapters: [c1],
+    endingsFound: [ENDING_IDS[1]!],
+  };
+  const b = {
+    ...base,
+    chapterId: c3,
+    stepIndex: 0,
+    completedChapters: [c2],
+    endingsFound: [ENDING_IDS[0]!],
+    settings: { ...DEFAULT_SETTINGS, volume: 0.1 },
+  };
+
+  it('unions chapters and endings in registry order', () => {
+    const m = mergeProgress(a, b);
+    expect(m.completedChapters).toEqual([c1, c2]);
+    expect(m.endingsFound).toEqual([ENDING_IDS[0], ENDING_IDS[1]]);
+  });
+
+  it('the further position wins, in either direction', () => {
+    expect(mergeProgress(a, b).chapterId).toBe(c3);
+    expect(mergeProgress(b, a).chapterId).toBe(c3);
+    const sameChapter = { ...a, stepIndex: 5 };
+    expect(mergeProgress(sameChapter, a).stepIndex).toBe(5);
+    expect(mergeProgress(a, sameChapter).stepIndex).toBe(5);
+  });
+
+  it('settings come from mine', () => {
+    expect(mergeProgress(a, b).settings.volume).toBe(0.1);
+    expect(mergeProgress(b, a).settings).toEqual(a.settings);
+  });
+
+  it('keepMyPosition skips the position rule only', () => {
+    const m = mergeProgress(b, a, true);
+    expect([m.chapterId, m.stepIndex]).toEqual([c2, 3]);
+    expect(m.completedChapters).toEqual([c1, c2]);
+  });
+
+  it('a finished run beats any position, in either argument order', () => {
+    const E = ENDING_IDS[0]!;
+    const finished = { ...b, ending: E };
+    const m = mergeProgress(finished, a);
+    expect([m.ending, m.chapterId, m.stepIndex]).toEqual([E, b.chapterId, b.stepIndex]);
+    // Settings are the one field that follows `mine`, so compare without them.
+    const { settings: ignoredA, ...rest } = mergeProgress(a, finished);
+    const { settings: ignoredB, ...restM } = m;
+    void ignoredA;
+    void ignoredB;
+    expect(rest).toEqual(restM);
+  });
+
+  it('keepMyPosition: the disk ending does not overwrite my null ending', () => {
+    const m = mergeProgress({ ...b, ending: ENDING_IDS[0]! }, a, true);
+    expect(m.ending).toBeNull();
+  });
+
+  it('is idempotent', () => {
+    expect(mergeProgress(a, a)).toEqual(a);
+    expect(mergeProgress(b, b)).toEqual(b);
+  });
 });

@@ -968,4 +968,35 @@ describe('Director main-flow edge cases (T-0791)', () => {
     expect(d.chapter.id).toBe(PLAYABLE[1]!.id);
     expect(d.stepIndex).toBe(0);
   });
+
+  it('keeps progress another tab stored when saving (T-1621)', () => {
+    const storage = memoryStorage();
+    const runner = fakeRunner();
+    const director = new Director(CHAPTERS, runner, storage);
+    director.begin();
+    // Another tab finishes ch01 and ch02 and moves on.
+    const [c1, c2, c3] = CHAPTERS.map((c) => c.id);
+    writeSave(storage, {
+      ...newSave(),
+      chapterId: c3!,
+      stepIndex: 2,
+      completedChapters: [c1!, c2!],
+    });
+    (runner.last().data as StepSceneData).onDone();
+    const stored = loadSave(storage);
+    expect(stored.completedChapters).toEqual([c1, c2]);
+    expect(stored.chapterId).toBe(c3);
+    expect(stored.stepIndex).toBe(2);
+    // This tab keeps its own position in memory but adopts the other tab's chapters.
+    expect(director.state.chapterId).toBe(c1);
+    expect(director.state.completedChapters).toContain(c2);
+  });
+
+  it('newGame does not merge a further stored save back (T-1621)', () => {
+    const storage = memoryStorage();
+    const director = new Director(CHAPTERS, fakeRunner(), storage);
+    writeSave(storage, midGame());
+    director.newGame();
+    expect(hasProgress(loadSave(storage))).toBe(false);
+  });
 });

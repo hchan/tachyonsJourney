@@ -1310,3 +1310,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The ratio mixer concept line sits above its message, clear of the mission line. (T-1617)
 - The ch02 Star Kitchen intro now explains fusion without repeating its tip. (T-1619)
 - Five more mini-games (orbits, seed carrying, dark matter, asteroids, cosmic strings) now open with a short concept intro line. (T-1620)
+- Progress finished in another open tab is no longer lost when this tab saves. (T-1621)
