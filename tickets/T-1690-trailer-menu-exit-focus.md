@@ -8,7 +8,7 @@ parent: T-0058
 priority: low
 size: S
 model: sonnet
-depends: [T-1687]
+depends: [T-1691]
 files: [src/game/Director.ts, src/game/Director.trailer.test.ts]
 ---
 ## Goal

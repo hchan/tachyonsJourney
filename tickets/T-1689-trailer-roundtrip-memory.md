@@ -8,7 +8,7 @@ parent: T-0058
 priority: normal
 size: S
 model: sonnet
-depends: [T-1687]
+depends: [T-1691]
 files: [src/game/Director.trailer.memory.test.ts]
 ---
 ## Goal
