@@ -2,7 +2,7 @@
 id: T-1661
 title: Shorten the ch09 compass tip and the ch12 cosmic-string tip
 kind: content
-status: ready
+status: done
 chapter: ch09-smartest-man
 parent: T-1657
 priority: low

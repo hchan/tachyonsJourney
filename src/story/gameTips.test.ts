@@ -13,8 +13,6 @@ function isSkipped(id: string, status: string): boolean {
 
 /** Known real tips that fail the checks, as `chapterId:gameId`, each with the reason. Never fix by editing story text here. */
 const KNOWN: readonly string[] = [
-  // 43 words (cap 40). Story text is the owner's: shorten the tip, then remove this entry.
-  'ch09-smartest-man:ch09.force',
 ];
 
 interface TipLike {
