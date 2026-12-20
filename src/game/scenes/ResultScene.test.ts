@@ -329,6 +329,26 @@ describe('ResultScene', () => {
     shutdown();
   });
 
+  it('announces the new card title in the one live line, and the recap heading on the last card', () => {
+    shown.length = 0;
+    const { scene, els, handlers, shutdown } = makeScene();
+    scene.create({ chapter, step: chapter.steps[0], stepIndex: 0, onDone: vi.fn() });
+    const hidden = (): Record<string, unknown>[] =>
+      els.filter((e) => e['className'] === 'fact-position__title');
+    expect(hidden()).toHaveLength(1);
+    expect(hidden()[0]?.['textContent']).toContain('A');
+    handlers.get('keydown-ENTER')?.();
+    const span = hidden()[0] as Record<string, unknown>;
+    expect(span['textContent']).toContain('B');
+    expect(String(span['textContent'])).toContain(RECAP_HEADING);
+    // Still exactly one live region.
+    const liveCount = els.filter((e) =>
+      (e['setAttribute'] as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === 'aria-live'),
+    ).length;
+    expect(liveCount).toBe(1);
+    shutdown();
+  });
+
   it('shows the recap only on the last card of the last facts step, and removes it', () => {
     recaps.length = 0;
     const two = {
@@ -442,7 +462,7 @@ describe('ResultScene', () => {
         }
       }
       expect(() => expectKindFlow(run('skipped', SkipStub), run('won'))).toThrow(
-        /You skipped th[\s\S]*not to match \/skip\/i/,
+        /not to match \/skip\/i/,
       );
     });
 

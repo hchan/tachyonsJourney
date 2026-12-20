@@ -142,6 +142,16 @@ export class ResultScene extends Phaser.Scene {
     pos.className = 'fact-position';
     pos.setAttribute('aria-live', 'polite');
     pos.setAttribute('aria-atomic', 'true');
+    // Visually hidden title inside the one live line, so a screen reader hears the new card too.
+    const announce = doc.createElement('span');
+    announce.className = 'fact-position__title';
+    Object.assign(announce.style, {
+      position: 'absolute',
+      width: '1px',
+      height: '1px',
+      overflow: 'hidden',
+      clip: 'rect(0 0 0 0)',
+    });
     root.append(slot, pos);
     this.position = pos;
     button.setAttribute('aria-describedby', pos.id);
@@ -156,10 +166,16 @@ export class ResultScene extends Phaser.Scene {
       if (!card) return;
       this.view = new FactCardView(slot, card);
       pos.textContent = factPositionText(facts.indexOf(card) + 1, facts.length);
+      let spoken = `: ${card.title}`;
       if (seq.isLast && lastFactsStep) {
         const recap = chapterRecap(data.chapter);
-        if (recap) this.recap = new ChapterRecapCard(root, recap);
+        if (recap) {
+          this.recap = new ChapterRecapCard(root, recap);
+          spoken += `. ${recap.heading}`;
+        }
       }
+      announce.textContent = spoken;
+      pos.append(announce);
       button.textContent = seq.buttonLabel;
       root.append(button);
       button.focus();
