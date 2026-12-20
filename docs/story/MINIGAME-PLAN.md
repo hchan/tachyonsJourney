@@ -17,7 +17,7 @@ Items marked `(planned)` do not exist yet.
 | `ch08-dinosaurs-to-mammals` | `ch08.game` | platformer | `minigame-platformer` | T-0085 (sideways config on T-0050) | built, wired |
 | `ch09-smartest-man` | `ch09.game` | ratio-mixer | `minigame-ratio` | T-0052 (T-0089 settled the target) | built, wired |
 | `ch09-smartest-man` | `ch09.force` | force-push | `minigame-force` | T-0054 (T-1528 to T-1531) | built, wired |
-| `ch10-the-runaway-galaxies` | `ch10.game` | redshift-sort | `minigame-redshift` | T-0087 (Redshift Ruler); chapter draft T-0040 | built, wired (approved chapter) |
+| `ch10-the-runaway-galaxies` | `ch10.game` | redshift-sort | `minigame-redshift` | T-0087 (Redshift Ruler); chapter story T-0040 | built, wired (approved chapter) |
 | `ch11-war-within-the-universe` | `ch11.game` | dodge | `minigame-dodge` | receding-star config in the dodge scene (T-0083 dropped, built with T-0047) | built, wired |
 | `ch12-you-found-me` | `ch12.game` | follow-string | `minigame-string` | T-0086 (2D v0); T-0053 (wormhole set-piece) | built, wired |
 

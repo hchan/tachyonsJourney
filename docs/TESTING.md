@@ -91,7 +91,7 @@ Each story rule and the test that enforces it. The shapes differ: `emptyText`, `
 | Ids: beat ids unique across all chapters, no tip id equals a fact id, every id matches `^[a-z0-9][a-z0-9.-]*$` | `src/story/chapters/idHygiene.test.ts` |
 | Resolution: see [Story structure lint](#story-structure-lint) | `src/story/structure.test.ts` |
 | Resolution: each `setpieceId` is a key of `SETPIECE_SCENES` (or `bigbang`) and each `choiceId` is in `KNOWN_CHOICE_IDS` | `src/game/storyStepRefs.test.ts` |
-| Hints: present for every chapter, extra game and draft ch10; not blank, distinct from `howToPlay`, at most 30 words, with a "try again" cue (no shame-word check here) | `src/story/chapters/hints.test.ts` |
+| Hints: present for every chapter, extra game and ch10; not blank, distinct from `howToPlay`, at most 30 words, with a "try again" cue (no shame-word check here) | `src/story/chapters/hints.test.ts` |
 | Mini-game copy: mission, `howToPlay` and hint not empty; hint not equal to `howToPlay`, at most 30 words, no shaming word | `src/story/miniGameCopy.test.ts` |
 | Blank text: no blank title, era, topic, line, fact or tip, and no beat without lines | `src/story/chapters/emptyText.test.ts` |
 | Shame words: none in win lines, fusion and zone lines, endings, string memories (empty today), cosmic calendar events and future, or fate questions (identifier keys skipped) | `src/story/kindCopy.test.ts`, using `SHAMING_WORDS` from `src/core/kindWords.ts` |

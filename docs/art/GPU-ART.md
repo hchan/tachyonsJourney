@@ -37,7 +37,7 @@ Route: P = procedural (code, no file), F = face sheet (AI concept, hand-cleaned 
 | Harry the Hydrogen                | ch02                              | P + F + M (bow tie) | Pale blue orb; bow tie may be a small mesh                                          |
 | Helen the Hydrogen                | ch02                              | P + F + M (veil)    | Pale blue orb; veil as a mesh or sprite                                             |
 | Garry the Gamma Ray / Green Light | ch03 to ch06                      | P + F               | Violet orb with a wave trail; green variant from ch04                               |
-| Ingrid the Infrared               | ch10 (draft, owner approval pending) | P + F               | Make only after the owner approves ch10                                          |
+| Ingrid the Infrared               | ch10 (approved)                      | P + F               | Ready to make (ch10 is approved)                                                 |
 | Molly the mammal                  | ch08                              | M                   | Small early mammal, carries an acorn; walk and jump renders                         |
 | Acorn                             | ch08                              | M                   | First smoke-test asset (T-0119): simple, closed, low poly                           |
 | Acorn tree                        | ch08                              | M or S              | Large; may be a sprite only                                                         |
