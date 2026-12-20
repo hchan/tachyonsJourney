@@ -7,6 +7,7 @@ import {
   clearSave,
   hasProgress,
   loadSave,
+  mergeProgress,
   migrate,
   sanitiseSettings,
   writeSave,
@@ -410,4 +411,58 @@ describe('sanitiseSettings built-in names (T-1470)', () => {
       expect(sanitiseSettings({ textSize: name }).textSize).toBe(DEFAULT_SETTINGS.textSize);
     },
   );
+});
+
+describe('mergeProgress (T-1621)', () => {
+  const [c1, c2, c3] = CHAPTER_IDS as unknown as [
+    (typeof CHAPTER_IDS)[number],
+    (typeof CHAPTER_IDS)[number],
+    (typeof CHAPTER_IDS)[number],
+  ];
+  const base = newSave();
+  const a = {
+    ...base,
+    chapterId: c2,
+    stepIndex: 3,
+    completedChapters: [c1],
+    endingsFound: [ENDING_IDS[1]!],
+  };
+  const b = {
+    ...base,
+    chapterId: c3,
+    stepIndex: 0,
+    completedChapters: [c2],
+    endingsFound: [ENDING_IDS[0]!],
+    settings: { ...DEFAULT_SETTINGS, volume: 0.1 },
+  };
+
+  it('unions chapters and endings in registry order', () => {
+    const m = mergeProgress(a, b);
+    expect(m.completedChapters).toEqual([c1, c2]);
+    expect(m.endingsFound).toEqual([ENDING_IDS[0], ENDING_IDS[1]]);
+  });
+
+  it('the further position wins, in either direction', () => {
+    expect(mergeProgress(a, b).chapterId).toBe(c3);
+    expect(mergeProgress(b, a).chapterId).toBe(c3);
+    const sameChapter = { ...a, stepIndex: 5 };
+    expect(mergeProgress(sameChapter, a).stepIndex).toBe(5);
+    expect(mergeProgress(a, sameChapter).stepIndex).toBe(5);
+  });
+
+  it('settings come from mine', () => {
+    expect(mergeProgress(a, b).settings.volume).toBe(0.1);
+    expect(mergeProgress(b, a).settings).toEqual(a.settings);
+  });
+
+  it('keepMyPosition skips the position rule only', () => {
+    const m = mergeProgress(b, a, true);
+    expect([m.chapterId, m.stepIndex]).toEqual([c2, 3]);
+    expect(m.completedChapters).toEqual([c1, c2]);
+  });
+
+  it('is idempotent', () => {
+    expect(mergeProgress(a, a)).toEqual(a);
+    expect(mergeProgress(b, b)).toEqual(b);
+  });
 });

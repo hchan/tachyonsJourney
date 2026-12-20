@@ -2,7 +2,7 @@ import { miniGameInit, miniGameSpecs, newSave } from '../core/contracts';
 import { current, next, type Progress } from '../core/progression';
 import { chapterChoices, type ChapterChoice } from '../core/chapterSelect';
 import { addFound, rewindTo } from '../core/endingPath';
-import { clearSave, loadSave, writeSave, type StorageLike } from '../core/save';
+import { clearSave, loadSave, mergeProgress, writeSave, type StorageLike } from '../core/save';
 import { updateSettings } from '../core/settings';
 import {
   DEFAULT_ENDING,
@@ -129,6 +129,20 @@ export class Director {
     this.save = loadSave(storage);
   }
 
+  /**
+   * Writes the save after merging in progress another tab stored meanwhile. Chapters and
+   * endings found elsewhere are kept in memory too; this tab keeps its own position.
+   */
+  private persist(keepMyPosition = false): boolean {
+    const merged = mergeProgress(loadSave(this.storage), this.save, keepMyPosition);
+    this.save = {
+      ...this.save,
+      completedChapters: merged.completedChapters,
+      endingsFound: merged.endingsFound,
+    };
+    return writeSave(this.storage, merged);
+  }
+
   /** The current save (what was last written). */
   get state(): SaveState {
     return this.save;
@@ -159,7 +173,7 @@ export class Director {
         return;
       }
       this.save = { ...this.save, chapterId: open.id, stepIndex: 0 };
-      writeSave(this.storage, this.save);
+      this.persist(true);
     }
     this.show(current(this.chapters, this.save));
   }
@@ -179,7 +193,7 @@ export class Director {
    */
   updateSettings(patch: Partial<Settings>, options?: { persist?: boolean }): void {
     this.save = updateSettings(this.save, patch);
-    if (options?.persist !== false) writeSave(this.storage, this.save);
+    if (options?.persist !== false) this.persist();
     const settings = this.save.settings;
     for (const fn of [...this.settingsListeners]) {
       try {
@@ -252,7 +266,7 @@ export class Director {
       if (index < 0) continue;
       this.replay = null;
       this.save = rewindTo(this.save, chapter.id, index);
-      writeSave(this.storage, this.save);
+      this.persist(true);
       this.show(current(this.chapters, this.save));
       return true;
     }
@@ -337,7 +351,7 @@ export class Director {
   /** An ending chosen while replaying a chapter: remember it, leave progress alone. */
   private replayEnding(ending: EndingId): void {
     this.save = { ...this.save, endingsFound: addFound(this.save.endingsFound, ending) };
-    writeSave(this.storage, this.save);
+    this.persist();
     this.replay = null;
     this.show({ kind: 'ending', ending });
   }
@@ -353,7 +367,7 @@ export class Director {
       ending,
       endingsFound: addFound(this.save.endingsFound, ending),
     };
-    writeSave(this.storage, this.save);
+    this.persist();
     this.show({ kind: 'ending', ending });
   }
 
@@ -477,7 +491,7 @@ export class Director {
         endingsFound: addFound(this.save.endingsFound, out.progress.ending),
       };
     }
-    writeSave(this.storage, this.save);
+    this.persist();
     this.show(out.progress);
   }
 }

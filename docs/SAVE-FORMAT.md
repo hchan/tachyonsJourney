@@ -55,6 +55,8 @@ Every migrated field is checked, so a hand-edited or damaged save cannot break p
 - `safeStorage(get)` (`src/core/safeStorage.ts`) never throws either. If getting the real storage, or any call on it, throws (private mode, blocked cookies, quota), it switches to an in-memory Map for the rest of the session.
 - Save-failure notice: the first storage throw shows a dismissible DOM notice and is then rethrown, so the memory fallback still runs. Details: [UI-HELPERS.md](UI-HELPERS.md#savewarningts).
 
+- Two tabs: before each progress write the Director loads the stored save and calls `mergeProgress(onDisk, mine)`. `completedChapters` and `endingsFound` are unions (registry order); the furthest position wins (a finished run, then later chapter, then higher step) and brings its `ending`; settings stay `mine`. A missing or unreadable stored save merges as `mine`. `newGame`, `eraseSave` and the "try another ending" rewind do not take the stored position or merge: they go back on purpose.
+
 So a full or blocked storage never blocks play: progress simply is not kept after the tab closes. Related: [PRIVACY.md](PRIVACY.md) and [NO-GAME-OVER.md](NO-GAME-OVER.md).
 
 ## Changing the shape

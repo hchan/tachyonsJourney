@@ -187,6 +187,38 @@ function keepUnreadable(storage: StorageLike, text: string): void {
   }
 }
 
+/**
+ * Combines the save on disk (maybe from another tab) with this tab's save before writing.
+ * Chapters and endings are unions (registry order); the further position wins (later
+ * chapter, then higher step) and brings its `ending` with it; settings stay `mine`.
+ * `keepMyPosition` skips the position rule for a deliberate rewind.
+ */
+export function mergeProgress(
+  onDisk: SaveState,
+  mine: SaveState,
+  keepMyPosition = false,
+): SaveState {
+  const rank = (id: ChapterId): number => (CHAPTER_IDS as readonly string[]).indexOf(id);
+  // A finished run (an ending set) is past every position; the ending step resets stepIndex.
+  const further = (x: SaveState, y: SaveState): boolean =>
+    (x.ending !== null) !== (y.ending !== null)
+      ? x.ending !== null
+      : rank(x.chapterId) !== rank(y.chapterId)
+        ? rank(x.chapterId) > rank(y.chapterId)
+        : x.stepIndex > y.stepIndex;
+  const diskAhead = !keepMyPosition && further(onDisk, mine);
+  const lead = diskAhead ? onDisk : mine;
+  const done = new Set<ChapterId>([...mine.completedChapters, ...onDisk.completedChapters]);
+  return {
+    ...mine,
+    chapterId: lead.chapterId,
+    stepIndex: lead.stepIndex,
+    ending: lead.ending,
+    completedChapters: CHAPTER_IDS.filter((id) => done.has(id)),
+    endingsFound: sanitiseFound([...mine.endingsFound, ...onDisk.endingsFound]),
+  };
+}
+
 /** Writes the save. Returns false (never throws) if storage is full or blocked. */
 export function writeSave(storage: StorageLike, save: SaveState): boolean {
   try {
