@@ -181,6 +181,53 @@ describe('EndingChoicePanel', () => {
     expect(next.style.display).toBe('');
   });
 
+  it('after Continue, focus moves to the heading, not the disabled Continue button', () => {
+    const { doc, root, buttons } = setup();
+    buttons[0]?.click();
+    const next = buttons.find((b) => b.textContent === ENDING_CHOICE_TEXT.next);
+    next?.focus();
+    next?.click();
+    const heading = root.all().find((e) => e.tag === 'h2');
+    expect(heading?.tabIndex).toBe(-1);
+    expect(doc.activeElement).toBe(heading);
+    expect(doc.activeElement).not.toBe(next);
+  });
+
+  it('on the question path, focus lands inside the new, connected panel', () => {
+    const { doc, host, panel, buttons } = setup();
+    const toQuestion = FATE_QUESTIONS.q1.options.findIndex((o) => o.outcome.kind === 'question');
+    let next: EndingChoicePanel | undefined;
+    const outcome = FATE_QUESTIONS.q1.options[toQuestion]?.outcome;
+    const again = new EndingChoicePanel(host as unknown as HTMLElement, FATE_QUESTIONS.q1, {
+      onChoose: () => {
+        // What the scene's ask() does: destroy the old panel, then mount the next.
+        panel.destroy();
+        next = new EndingChoicePanel(
+          host as unknown as HTMLElement,
+          FATE_QUESTIONS[(outcome as { question: 'q2' }).question],
+          { onChoose: vi.fn() },
+        );
+      },
+    });
+    expect(outcome?.kind).toBe('question');
+    const mine = (host.kids[host.kids.length - 1] as FakeEl)
+      .all()
+      .filter((e) => e.dataset.optionId);
+    mine[toQuestion]?.click();
+    (host.kids[host.kids.length - 1] as FakeEl)
+      .all()
+      .find((e) => e.textContent === ENDING_CHOICE_TEXT.next)
+      ?.click();
+    expect(buttons.length).toBeGreaterThan(0);
+    const active = doc.activeElement as FakeEl;
+    const newRoot = host.kids[host.kids.length - 1] as FakeEl;
+    expect(next).toBeDefined();
+    expect(newRoot.all()).toContain(active);
+    expect(active.parent).not.toBeNull();
+    expect(host.all()).toContain(active);
+    again.destroy();
+  });
+
   it('ignores option clicks after Continue and disables the controls', () => {
     const { root, buttons, onChoose, q } = setup();
     buttons[1]?.click();

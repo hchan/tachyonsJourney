@@ -2,7 +2,7 @@
 id: T-1625
 title: Check and fix focus handling on the ending choice panel
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: normal

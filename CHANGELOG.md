@@ -1312,3 +1312,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Five more mini-games (orbits, seed carrying, dark matter, asteroids, cosmic strings) now open with a short concept intro line. (T-1620)
 - Progress finished in another open tab is no longer lost when this tab saves. (T-1621)
 - The Zone game's strength readout no longer makes screen readers announce on every arrow key press. (T-1624)
+- The ending choice panel's focus handling is now covered on the question-to-question path too. (T-1625)
