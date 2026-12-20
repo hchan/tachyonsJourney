@@ -120,4 +120,10 @@ describe('ChapterRecapCard', () => {
     expect(parent.kids).toHaveLength(0);
     expect(() => card.destroy()).not.toThrow();
   });
+
+  it('sets the heading font through displayFontCss so the Plain toggle applies live', () => {
+    const { el } = mount();
+    const h2 = el.all().find((n) => n.tag === 'h2');
+    expect(h2?.style.fontFamily).toMatch(/^var\(--tj-display-font/);
+  });
 });
