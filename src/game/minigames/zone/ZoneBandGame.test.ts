@@ -603,3 +603,23 @@ describe('ZoneBandGame high contrast', () => {
     expect(calls.filter((c) => c.m === 'strokeRect').length).toBe(1);
   });
 });
+
+describe('ZoneBandGame strength readout (push mode)', () => {
+  const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+
+  it('has exactly one live element, and the buttons describe themselves by the readout', () => {
+    h = createSceneHarness(ZoneBandGame, { init: push });
+    h.create();
+    const live = (n: { attrs: Record<string, string> }): boolean =>
+      n.attrs['aria-live'] !== undefined || ['status', 'alert', 'log'].includes(n.attrs.role ?? '');
+    const nodes = (h.scene as unknown as { dom: { all(): { attrs: Record<string, string> }[] } }).dom.all();
+    expect(nodes.filter(live)).toHaveLength(1);
+    const readout = (h.scene as unknown as { strengthEl: { attrs: Record<string, string> } })
+      .strengthEl;
+    const id = readout.attrs.id;
+    expect(id).toBeTruthy();
+    expect(h.panelButton('Weaker')?.attrs['aria-describedby']).toBe(id);
+    expect(h.panelButton('Stronger')?.attrs['aria-describedby']).toBe(id);
+    h.shutdown();
+  });
+});
