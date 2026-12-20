@@ -1374,3 +1374,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The four owner-made images are recorded as owner-made, and the Tangerine fonts are cleared with the upstream OFL-1.1 text shipped. (T-0095)
 - The two-canvas (Phaser over three.js) checks passed in headless browsers, so ADR 0002 is Accepted and the release checklist is current. (T-1681)
 - The credits text no longer carries external web addresses, so the offline check passes on a built game. (T-1682)
+- Docs no longer mark the finished three.js spike and GPU sources as planned, so the docs:planned gate passes again. (T-1683)

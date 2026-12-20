@@ -2,7 +2,7 @@
 id: T-1683
 title: Clear stale (planned) markers next to done T-0020 and T-0060 in two docs
 kind: fix
-status: ready
+status: done
 chapter: none
 parent: T-0090
 size: XS
