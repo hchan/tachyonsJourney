@@ -2,7 +2,7 @@
 id: T-1638
 title: Test chapterRecap with fact ids the chapter does not have
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

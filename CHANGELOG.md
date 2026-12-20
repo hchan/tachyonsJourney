@@ -1327,3 +1327,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The chapter 12 cosmic-string tip now explains that gravitational waves are tiny ripples in space itself. (T-1635)
 - The ch09 and ch11 Planck facts no longer name 2018, since the 5/27/68 numbers are the 2013 ones. (T-1636)
 - Added tests pinning which ending survives when two tabs' saves both carry an ending. (T-1637)
+- Developer-facing: the chapter recap is now tested against fact ids missing from the chapter, so a data typo cannot crash the result screen. (T-1638)
