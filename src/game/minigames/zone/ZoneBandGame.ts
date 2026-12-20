@@ -123,7 +123,9 @@ export class ZoneBandGame extends MiniGameScene {
     let shootBtn: HTMLButtonElement | null = null;
     if (this.mode === 'hold') {
       const hold = (v: number) => (b: HTMLButtonElement) => {
+        b.style.touchAction = 'none';
         b.addEventListener('pointerdown', () => (this.steer = v));
+        b.addEventListener('pointercancel', () => (this.steer = 0));
         b.addEventListener('pointerup', () => (this.steer = 0));
         b.addEventListener('pointerleave', () => (this.steer = 0));
         // Keyboard: hold Enter or Space on the focused button to steer.

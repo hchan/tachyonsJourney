@@ -2,7 +2,7 @@
 id: T-1656
 title: Zone steer buttons release on pointercancel and ignore browser touch
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
