@@ -30,4 +30,35 @@ describe('epilogueCards', () => {
       expect(cards.map((c) => c.id)).toEqual(ENDING_IDS.filter((e) => e !== DEFAULT_ENDING));
     }
   });
+
+  it('treats a found list with duplicates like one entry each', () => {
+    const cards = epilogueCards('big-freeze', ['big-rip', 'big-rip', 'big-rip']);
+    expect(cards).toHaveLength(4);
+    expect(cards.filter((c) => c.found).map((c) => c.id)).toEqual(['big-rip']);
+  });
+
+  it('shows no found card when the found list holds only the current ending', () => {
+    const cards = epilogueCards('big-freeze', ['big-freeze']);
+    expect(cards.some((c) => c.id === 'big-freeze')).toBe(false);
+    expect(cards.every((c) => !c.found)).toBe(true);
+  });
+
+  it('uses the default ending for an unknown current with a found list', () => {
+    const other = ENDING_IDS.find((e) => e !== DEFAULT_ENDING)!;
+    const cards = epilogueCards('nope', [DEFAULT_ENDING, other]);
+    expect(cards.some((c) => c.id === DEFAULT_ENDING)).toBe(false);
+    expect(cards.filter((c) => c.found).map((c) => c.id)).toEqual([other]);
+  });
+
+  it('returns fresh card objects each call', () => {
+    const before = JSON.stringify(ENDINGS);
+    const a = epilogueCards('big-freeze', []);
+    const b = epilogueCards('big-freeze', []);
+    expect(a[0]).not.toBe(b[0]);
+    (a[0] as { title: string }).title = 'changed';
+    (a[0] as { found: boolean }).found = true;
+    expect(b[0]?.title).toBe(ENDINGS[b[0]!.id].title);
+    expect(b[0]?.found).toBe(false);
+    expect(JSON.stringify(ENDINGS)).toBe(before);
+  });
 });

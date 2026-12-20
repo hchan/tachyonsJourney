@@ -2,7 +2,7 @@
 id: T-1647
 title: More epilogueCards cases for the found list
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
