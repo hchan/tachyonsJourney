@@ -154,6 +154,8 @@ export const ch06: Chapter = {
       "Help Tachyon swing away before he reaches the black hole's horizon, the edge of no return.",
     howToPlay:
       'In this game, Tachyon circles on an oval path. Each time he is as far out as he goes, tap or press Space; three good taps set him free!',
+    intro:
+      'An orbit is a path around something heavy, like a black hole. On an oval orbit, you move slowest at the far end.',
     hint: 'Wait till Tachyon is as far out as he goes, then tap. It takes three good taps. You can try again as often as you like.',
     tip: {
       id: 'ch06.tip.green-leaves',

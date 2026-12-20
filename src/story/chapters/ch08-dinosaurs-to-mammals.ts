@@ -138,6 +138,8 @@ export const ch08: Chapter = {
     mission: 'Help Molly the mammal carry an acorn from the acorn tree to her home.',
     howToPlay:
       'Carry the acorn home. Arrow keys move, Space jumps. On a touch screen, tap the buttons.',
+    intro:
+      'Many small mammals, like mice and squirrels, carry nuts and seeds away to eat later. Some forgotten ones grow into new trees.',
     hint: 'Jump a little earlier than you think. You can try again as often as you like.',
     tip: {
       id: 'ch08.tip.burrow-seeds',
