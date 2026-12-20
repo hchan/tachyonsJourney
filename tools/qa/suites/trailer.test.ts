@@ -6,6 +6,7 @@ import {
   RUN_NAMES,
   TRAILER_BUTTON_TEXT,
   TRAILER_TOTAL_MS,
+  emptyTagProblem,
   focusProblem,
   waitProblem,
 } from './trailer.ts';
@@ -38,4 +39,9 @@ test('focus check names what has focus', () => {
 
 test('three runs: skip, end, reduced', () => {
   assert.deepEqual(RUN_NAMES, ['skip', 'end', 'reduced-motion']);
+});
+
+test('empty caption tags still displayed are a problem', () => {
+  assert.equal(emptyTagProblem('end', 0), null);
+  assert.match(emptyTagProblem('end', 1)!, /end: 1 empty caption tag/);
 });

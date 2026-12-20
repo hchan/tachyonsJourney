@@ -15,6 +15,8 @@ export const TRAILER_TOTAL_MS = 37_500;
 export const END_WAIT_BOUND_MS = TRAILER_TOTAL_MS + 10_000;
 /** How long the Title may take to come back after Skip. */
 export const SKIP_WAIT_MS = 10_000;
+/** Late in the run (the last 15 s) an untagged shot is the final one. */
+const LATE_MS = 15_000;
 export const SHOT_EVERY_MS = 5000;
 export const RUN_NAMES = ['skip', 'end', 'reduced-motion'] as const;
 
@@ -29,6 +31,15 @@ export function focusProblem(run: string, active: string | null): string | null 
   return `${run}: focus is on ${active === null ? 'nothing' : `"${active}"`}, not the "${TRAILER_BUTTON_TEXT}" button`;
 }
 
+/** Problem string when empty caption-tag elements are still displayed. `shown` is how many empty `[data-role="tag"]` elements have a computed display other than none. */
+export function emptyTagProblem(run: string, shown: number): string | null {
+  return shown === 0
+    ? null
+    : `${run}: ${shown} empty caption tag element(s) still displayed on the last shot`;
+}
+
+const EMPTY_TAGS_SHOWN = `(() => [...document.querySelectorAll('[data-role="tag"]')].filter((e) => !(e.textContent || '').trim() && getComputedStyle(e).display !== 'none').length)()`;
+const UNTAGGED_CAPTION_SHOWN = `!!document.querySelector('[data-role="caption-text"]')?.textContent && [...document.querySelectorAll('[data-role="tag"]')].every((e) => !(e.textContent || '').trim())`;
 const TITLE_BUTTON = `!!__qa.find('^${TRAILER_BUTTON_TEXT}$')`;
 const SKIP_BUTTON = `!!__qa.find('^Skip( the trailer)?$')`;
 const ACTIVE_TEXT = `(() => { const a = document.activeElement; return a && a !== document.body ? (a.textContent || '').trim() || a.getAttribute('aria-label') : null; })()`;
@@ -131,8 +142,19 @@ export async function trailer(cdp: Cdp, url: string, out: string): Promise<strin
       const t0 = Date.now();
       let n = 0;
       let back = false;
+      let tagChecked = false;
       while (Date.now() - t0 < END_WAIT_BOUND_MS && !back) {
         await sleep(SHOT_EVERY_MS);
+        // The last shot has no tag: once an untagged caption is on screen late in the run, check the empty tag.
+        if (!tagChecked && Date.now() - t0 > TRAILER_TOTAL_MS - LATE_MS) {
+          const late = await pollTrue(cdp, UNTAGGED_CAPTION_SHOWN, LATE_MS);
+          if (late) {
+            tagChecked = true;
+            await sleep(1000);
+            await save(cdp, dir, 'end-title.png', taken);
+            add(emptyTagProblem(run, await ev<number>(cdp, EMPTY_TAGS_SHOWN).catch(() => 0)));
+          }
+        }
         if (Date.now() - t0 < TRAILER_TOTAL_MS)
           await save(cdp, dir, `end-${String(++n).padStart(2, '0')}.png`, taken);
         back = await ev<boolean>(cdp, `${TITLE_BUTTON} && !${SKIP_BUTTON}`).catch(() => false);

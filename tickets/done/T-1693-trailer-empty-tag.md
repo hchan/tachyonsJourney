@@ -2,7 +2,7 @@
 id: T-1693
 title: Trailer shows an empty fact-tag outline on shots with no tag
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: T-0058
 priority: normal

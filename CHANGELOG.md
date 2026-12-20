@@ -1383,3 +1383,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a test that the trailer round trip from the Title leaves no 3D stage or GPU memory behind. (T-1689)
 - Leaving the trailer through the pause menu's Exit to title now puts keyboard focus back on Watch the trailer. (T-1690)
 - Developers can run `corepack pnpm qa trailer --local` to check the Title trailer in headless Chrome (skip, full play, reduced motion). (T-1692)
+- The trailer no longer shows an empty yellow outline beside captions that have no fact tag. (T-1693)
