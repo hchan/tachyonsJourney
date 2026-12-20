@@ -26,6 +26,7 @@ export class EndingChoicePanel {
   private readonly cleanups: Array<() => void> = [];
   private readonly card: HTMLElement;
   private readonly status: HTMLElement;
+  private readonly heading: HTMLElement;
   private readonly next: HTMLButtonElement;
   private cardView: FactCardView | null = null;
   private picked: FateOption | null = null;
@@ -50,6 +51,8 @@ export class EndingChoicePanel {
 
     const region = doc.createElement('h2');
     region.textContent = ENDING_CHOICE_TEXT.region;
+    region.tabIndex = -1;
+    this.heading = region;
     region.style.fontSize = uiFont(1.4);
     const prompt = doc.createElement('p');
     prompt.id = `${uid}-prompt`;
@@ -144,6 +147,8 @@ export class EndingChoicePanel {
   private finish(): void {
     if (this.destroyed || this.done || !this.picked) return;
     this.done = true;
+    // Focus must not sit on a control that is about to be disabled and removed.
+    this.heading.focus();
     for (const b of this.buttons) b.disabled = true;
     this.next.disabled = true;
     this.opts.onChoose(this.picked);

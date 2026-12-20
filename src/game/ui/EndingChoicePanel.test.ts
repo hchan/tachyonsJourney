@@ -181,6 +181,18 @@ describe('EndingChoicePanel', () => {
     expect(next.style.display).toBe('');
   });
 
+  it('after Continue, focus moves to the heading, not the disabled Continue button', () => {
+    const { doc, root, buttons } = setup();
+    buttons[0]?.click();
+    const next = buttons.find((b) => b.textContent === ENDING_CHOICE_TEXT.next);
+    next?.focus();
+    next?.click();
+    const heading = root.all().find((e) => e.tag === 'h2');
+    expect(heading?.tabIndex).toBe(-1);
+    expect(doc.activeElement).toBe(heading);
+    expect(doc.activeElement).not.toBe(next);
+  });
+
   it('ignores option clicks after Continue and disables the controls', () => {
     const { root, buttons, onChoose, q } = setup();
     buttons[1]?.click();
