@@ -1365,3 +1365,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The no-end ending note now uses short sentences. (T-1673)
 - Tests now fail if the dialogue speaker, fact card title or chapter opening/recap headings stop following the Plain font toggle. (T-1674)
 - The story text lint now has a test proving it reads every text collection, so a dropped collection can no longer go unnoticed. (T-1675)
+- The Big Bang caption test now checks the real caption element, and the all-caps check also covers quoted words inside template strings. (T-1676)

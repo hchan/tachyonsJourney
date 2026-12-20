@@ -97,6 +97,38 @@ export function shameHits(source: string): string[] {
   return playerStrings(source).filter((s) => SHAMING_WORDS.test(s));
 }
 
+/** key = `<path relative to src/game>|<WORD>`; value = why the capitals are allowed for now. */
+const ALLOWED_CAPS: Record<string, string> = {
+  'minigames/spinpair/SpinPairGame.ts|SAME':
+    'hint stresses one word in capitals; reword filed as spinpair-hint-caps',
+  'minigames/spinpair/SpinPairGame.ts|DOWN':
+    'hint stresses one word in capitals; reword filed as spinpair-hint-caps',
+};
+
+/**
+ * Words of 3 or more capital letters (screen readers may spell them out letter by letter).
+ * By design this skips single all-caps words held in constants, 2-letter words, and capitals
+ * stuck to digits or `_`. Template interpolations keep only their quoted literals.
+ */
+function capsWords(text: string): string[] {
+  const flat = text.replace(/\$\{([^}]*)\}/g, (_m, inner: string) => {
+    const quoted = inner.match(/'[^']*'|"[^"]*"/g) ?? [];
+    return ` ${quoted.map((q) => q.slice(1, -1)).join(' ')} `;
+  });
+  return flat.match(/\b[A-Z]{3,}\b/g) ?? [];
+}
+
+function capsHits(): Set<string> {
+  const live = new Set<string>();
+  for (const file of FILES) {
+    const rel = relative(GAME, file);
+    for (const s of playerStrings(readFileSync(file, 'utf8'))) {
+      for (const w of capsWords(s)) live.add(`${rel}|${w}`);
+    }
+  }
+  return live;
+}
+
 const FILES = walk(GAME);
 
 describe('kind words in scene code', () => {
@@ -125,6 +157,27 @@ describe('kind words in scene code', () => {
       expect(reason.length, key).toBeGreaterThan(5);
       expect(live.has(key), `stale allowlist entry: ${key}`).toBe(true);
     }
+  });
+
+  it('player-visible strings have no all-caps words (screen readers spell them out)', () => {
+    const bad = [...capsHits()].filter((k) => !ALLOWED_CAPS[k]);
+    expect(bad).toEqual([]);
+  });
+
+  it('every caps allowlist entry still matches a real hit', () => {
+    const live = capsHits();
+    for (const [key, reason] of Object.entries(ALLOWED_CAPS)) {
+      expect(reason.length, key).toBeGreaterThan(5);
+      expect(live.has(key), `stale caps allowlist entry: ${key}`).toBe(true);
+    }
+  });
+
+  it('self-check: capsWords flags 3+ capitals and ignores normal case', () => {
+    expect(capsWords('THE BIG BANG')).toEqual(['THE', 'BIG', 'BANG']);
+    expect(capsWords('The Big Bang, an AI helper')).toEqual([]);
+    expect(capsWords('Made by DNA')).toEqual(['DNA']);
+    expect(capsWords("${ok ? 'GREAT JOB' : 'Try'}")).toEqual(['GREAT', 'JOB']);
+    expect(capsWords('left:${pct(X0, WIDTH)};')).toEqual([]);
   });
 
   it('self-check: fixtures with shame words fail', () => {

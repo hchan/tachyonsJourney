@@ -2,7 +2,7 @@
 id: T-1676
 title: Big Bang caption in normal case (CSS capitals) and an all-caps check on game strings
 kind: code
-status: ready
+status: done
 chapter: ch01
 parent: none
 priority: low

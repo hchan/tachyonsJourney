@@ -121,6 +121,50 @@ describe('BigBangScene teardown (T-0275)', () => {
     expect(onDone).toHaveBeenCalledOnce();
     vi.unstubAllGlobals();
   });
+
+  it('caption element holds normal-case text and shows capitals by CSS (T-1676)', () => {
+    const root = { append: vi.fn() };
+    uiRoot.el = root;
+    vi.stubGlobal('document', {
+      get activeElement() {
+        return docState.active;
+      },
+      createElement: () => fakeEl(),
+    });
+    const chain: Record<string, unknown> = {};
+    chain['setDepth'] = () => chain;
+    chain['setVisible'] = () => chain;
+    chain['setAlpha'] = () => chain;
+    const scene = new BigBangScene() as unknown as Record<string, unknown> & {
+      init(d: unknown): void;
+      create(): void;
+    };
+    Object.assign(scene, {
+      scale: { width: 1280, height: 720 },
+      cameras: {
+        main: {
+          setBackgroundColor: vi.fn(),
+          off: vi.fn(),
+          once: vi.fn(),
+          resetFX: vi.fn(),
+          fadeOut: vi.fn(),
+        },
+      },
+      add: { rectangle: () => chain, image: () => chain },
+      textures: { exists: () => true },
+      game: { events: { emit: vi.fn() } },
+      tweens: { killAll: vi.fn() },
+      time: { removeAllEvents: vi.fn() },
+      registry: { get: () => true, events: { on: vi.fn(), off: vi.fn() } },
+      events: { once: vi.fn(), emit: vi.fn() },
+    });
+    scene.init({ onDone: vi.fn() });
+    scene.create();
+    const [caption] = root.append.mock.calls[0] as [Record<string, unknown>];
+    expect(caption['textContent']).toBe('The Big Bang');
+    expect((caption['style'] as Record<string, unknown>)['textTransform']).toBe('uppercase');
+    vi.unstubAllGlobals();
+  });
 });
 
 /** A tiny EventEmitter stand-in for the registry so listener counts can be asserted. */
