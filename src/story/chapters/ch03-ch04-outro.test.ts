@@ -35,4 +35,10 @@ describe('ch03 and ch04 outro beats', () => {
     const beat = ch04.beats.find((b) => last.kind === 'story' && b.id === last.beatId)!;
     expect(beat.lines.map((l) => l.text).join(' ')).toContain('what-if');
   });
+
+  it('ch04 escape time matches the ch06 fact (tens of thousands of years)', () => {
+    const text = ch04.beats.flatMap((b) => b.lines.map((l) => l.text)).join(' ');
+    expect(text).toContain('tens of thousands of years, maybe more');
+    expect(text).not.toMatch(/took him thousands of years/);
+  });
 });
