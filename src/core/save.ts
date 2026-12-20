@@ -178,9 +178,11 @@ export function loadSave(storage: StorageLike): SaveState {
   }
 }
 
-/** Copies unreadable save text to the backup key. Never throws. */
+/** Copies unreadable save text to the backup key, keeping the first backup if one differs. Never throws. */
 function keepUnreadable(storage: StorageLike, text: string): void {
   try {
+    const earlier = storage.getItem(UNREADABLE_KEY);
+    if (earlier !== null && earlier !== text) return;
     storage.setItem(UNREADABLE_KEY, text);
   } catch {
     // Storage is full or blocked: the fresh save still loads.

@@ -2,7 +2,7 @@
 id: T-1622
 title: Do not overwrite an earlier unreadable-save backup
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

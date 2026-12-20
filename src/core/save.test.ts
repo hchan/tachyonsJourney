@@ -287,6 +287,14 @@ describe('unreadable save backup (T-0790)', () => {
     expect(st.data.has(UNREADABLE_KEY)).toBe(false);
   });
 
+  it('keeps the first backup when a later unreadable load has different text', () => {
+    const st = fakeStorage('{first broken');
+    loadSave(st);
+    st.setItem(SAVE_KEY, '{second broken');
+    expect(loadSave(st)).toEqual(newSave());
+    expect(st.data.get(UNREADABLE_KEY)).toBe('{first broken');
+  });
+
   it('still returns a fresh save when the backup write throws', () => {
     const st = fakeStorage('{not json');
     const failing: StorageLike = {

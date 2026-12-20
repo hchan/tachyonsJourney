@@ -1315,3 +1315,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The ending choice panel's focus handling is now covered on the question-to-question path too. (T-1625)
 - In chapter 11 Tachyon now wonders aloud whether his own journey might end one day. (T-1626)
 - The chapter recap card no longer changes the Next button's position or Tab order. (T-1623)
+- A second unreadable save no longer overwrites the first backup, so switching between builds cannot lose the earliest copy. (T-1622)
