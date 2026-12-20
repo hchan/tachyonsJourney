@@ -189,6 +189,8 @@ export class TrailerScene extends Phaser.Scene {
     if (this.textEl) this.textEl.textContent = shot.caption;
     if (this.tagEl) {
       this.tagEl.hidden = shot.tag === undefined;
+      // The inline display would override `hidden`, so keep it in step.
+      this.tagEl.style.display = shot.tag === undefined ? 'none' : 'inline-block';
       this.tagEl.textContent = shot.tag === undefined ? '' : tagLabel(shot.tag);
     }
     const gen = ++this.gen;

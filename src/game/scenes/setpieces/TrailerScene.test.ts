@@ -178,10 +178,12 @@ describe('TrailerScene captions', () => {
     const r = rig();
     // Shot 0 has no tag.
     expect(r.tagEl.hidden).toBe(true);
+    expect(r.tagEl.style['display']).toBe('none');
     expect(r.tagEl.textContent).toBe('');
     r.run(shotMs(0, false) + 100);
     expect(r.textEl.textContent).toBe(TRAILER_SHOTS[1]?.caption);
     expect(r.tagEl.hidden).toBe(false);
+    expect(r.tagEl.style['display']).toBe('inline-block');
     expect(r.tagEl.textContent).toBe('Established');
     r.run(shotMs(1, false));
     expect(r.tagEl.textContent).toBe('Best idea');
@@ -189,6 +191,7 @@ describe('TrailerScene captions', () => {
     r.run(totalMs(false) - shotMs(0, false) - shotMs(1, false) - 400);
     expect(r.textEl.textContent).toBe(TRAILER_SHOTS[TRAILER_SHOTS.length - 1]?.caption);
     expect(r.tagEl.hidden).toBe(true);
+    expect(r.tagEl.style['display']).toBe('none');
   });
 
   it('drives the black overlay from the timeline, by time not frames', () => {
