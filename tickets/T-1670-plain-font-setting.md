@@ -9,7 +9,7 @@ priority: normal
 size: M
 model: sonnet
 depends: []
-files: [src/story/types.ts, src/core/contracts.ts, src/core/save.ts, src/core/settings.ts, src/core/settings.test.ts, src/core/save.test.ts, src/game/ui/applySettings.ts, src/game/ui/applySettings.test.ts, src/game/ui/fonts.ts, src/game/ui/fonts.test.ts, src/game/ui/SettingsPanel.ts, src/game/ui/SettingsPanel.test.ts, index.html]
+files: [src/story/types.ts, src/core/contracts.ts, src/core/save.ts, src/core/settings.ts, src/core/settings.test.ts, src/core/save.test.ts, src/game/ui/applySettings.ts, src/game/ui/applySettings.test.ts, src/game/ui/fonts.ts, src/game/ui/fonts.test.ts, src/game/ui/SettingsPanel.ts, src/game/ui/SettingsPanel.test.ts, index.html, src/game/Director.test.ts, src/game/ui/panels.teardown.contract.test.ts, src/game/ui/panels.a11y.contract.test.ts, src/core/contracts.test.ts]
 ---
 ## Goal
 Decision X4 (ACCESSIBILITY.md): speaker names, fact-card titles, chapter headings and set-piece captions use the Tangerine script font (src/game/ui/fonts.ts:17-19), which is hard for dyslexic and young readers. Add an opt-in `plainFont: boolean` setting, default false, so nothing changes unless the child turns it on.
