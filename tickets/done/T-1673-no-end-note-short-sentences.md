@@ -2,7 +2,7 @@
 id: T-1673
 title: Split the no-end ending note into short sentences
 kind: content
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: low

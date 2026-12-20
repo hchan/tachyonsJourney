@@ -1362,3 +1362,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Settings has a new opt-in "Plain font (easier to read)" checkbox that swaps the Tangerine script font for a plain sans font in titles and speaker names. (T-1670)
 - The accessibility and audience docs now describe the Plain font setting and the harsh-word lint guard as built. (T-1671)
 - Ticking "Plain font" now changes speaker names, fact card titles and chapter cards on screen straight away. (T-1672)
+- The no-end ending note now uses short sentences. (T-1673)

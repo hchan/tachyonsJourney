@@ -82,7 +82,7 @@ export const ENDINGS: Readonly<Record<EndingId, Ending>> = {
       'Sometimes he found a friend. Sometimes he made one.',
       'The journey never had to end.',
     ],
-    note: 'A what-if. The universe may well go on forever, but scientists think new stars will stop being born one day, very far in the future, when the gas to make them runs out.',
+    note: 'A what-if. The universe may well go on forever. Scientists think new stars will stop being born one day, when the gas to make them runs out. But that is very, very far in the future.',
   },
 };
 
