@@ -193,7 +193,10 @@ export class ZoneBandGame extends MiniGameScene {
       };
       this.input.on('pointerdown', onDown);
       this.input.on('pointerup', onUp);
-      this.onTeardown(() => this.input.off('pointerdown', onDown).off('pointerup', onUp));
+      this.input.on('pointerupoutside', onUp);
+      this.onTeardown(() =>
+        this.input.off('pointerdown', onDown).off('pointerup', onUp).off('pointerupoutside', onUp),
+      );
     }
     this.showZone();
     this.say(zoneHint(this.zone));
@@ -201,6 +204,7 @@ export class ZoneBandGame extends MiniGameScene {
 
   protected override releaseHeldInput(): void {
     this.steer = 0;
+    this.dragStart = null;
   }
 
   /** Window keydown. A focused button keeps its own Enter and Space; arrows always count. */

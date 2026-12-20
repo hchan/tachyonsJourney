@@ -1354,3 +1354,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Two tip cards (Einstein's compass, cosmic strings) are shorter and easier to read. (T-1661)
 - Every chapter is now marked approved by the owner (2026-12-19) in the story data and docs. (T-1663)
 - Docs and CLAUDE.md now say all 12 chapters are approved by the owner, and Ingrid's art is no longer blocked on approval. (T-1664)
+- Releasing a drag outside the game canvas in the Earth chapter now still shoots, and a drag interrupted by a blur or pause no longer fires later. (T-1665)

@@ -2,7 +2,7 @@
 id: T-1665
 title: ZoneBand push mode fires on pointerupoutside and clears a stale drag on blur
 kind: bug
-status: ready
+status: done
 chapter: ch07-a-planet-called-earth
 parent: none
 priority: normal
