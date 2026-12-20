@@ -25,12 +25,18 @@ vi.mock('../ui/FactCardView', () => ({
   },
 }));
 
-const recaps: { destroy: ReturnType<typeof vi.fn>; recap?: { heading?: string } }[] = [];
+const recaps: {
+  destroy: ReturnType<typeof vi.fn>;
+  recap?: { heading?: string };
+  parent?: unknown;
+}[] = [];
 vi.mock('../ui/ChapterRecapCard', () => ({
   ChapterRecapCard: class {
     destroy = vi.fn();
     recap?: { heading?: string };
-    constructor(_p: unknown, recap?: { heading?: string }) {
+    parent?: unknown;
+    constructor(p: unknown, recap?: { heading?: string }) {
+      this.parent = p;
       this.recap = recap;
       cardInputs.push(JSON.stringify(recap ?? null));
       recaps.push(this);
@@ -287,7 +293,7 @@ describe('ResultScene', () => {
     const button = els[1] as Record<string, unknown>;
     const calls = (button['setAttribute'] as ReturnType<typeof vi.fn>).mock.calls;
     const last = (): unknown => calls.filter((c) => c[0] === 'aria-describedby').at(-1)?.[1];
-    const posEl = els[3] as Record<string, unknown>;
+    const posEl = els[4] as Record<string, unknown>;
     const posId = (): unknown => posEl['id'];
     expect(posEl['textContent']).toBe('Fact 1 of 2');
     expect(last()).toBe(posId());
@@ -315,7 +321,7 @@ describe('ResultScene', () => {
       els.filter((e) => String(e['textContent']).startsWith('Fact '));
     const before = positions().at(-1) as Record<string, unknown>;
     expect(before['textContent']).toBe('Fact 1 of 2');
-    expect(live(before)).toBe('polite');
+    expect(live(els[3] as Record<string, unknown>)).toBe('polite');
     const click = (els[1]?.['addEventListener'] as ReturnType<typeof vi.fn>).mock.calls.find(
       (c) => c[0] === 'click',
     )?.[1] as () => void;
@@ -325,7 +331,52 @@ describe('ResultScene', () => {
     expect(after).toBe(before);
     expect(after['removed']).toBe(0);
     expect(after['textContent']).toBe('Fact 2 of 2');
-    expect(live(after)).toBe('polite');
+    expect(live(els[3] as Record<string, unknown>)).toBe('polite');
+    shutdown();
+  });
+
+  it('announces the new card title in the one live line, and the recap heading on the last card', () => {
+    shown.length = 0;
+    const { scene, els, handlers, shutdown } = makeScene();
+    scene.create({ chapter, step: chapter.steps[0], stepIndex: 0, onDone: vi.fn() });
+    const hidden = (): Record<string, unknown>[] =>
+      els.filter((e) => e['className'] === 'fact-position__title');
+    expect(hidden()).toHaveLength(1);
+    const position = els.find((e) => String(e['textContent']).startsWith('Fact '));
+    expect(hidden()[0]?.['textContent']).toBe(': A');
+    expect(position?.['textContent']).toBe('Fact 1 of 2');
+    handlers.get('keydown-ENTER')?.();
+    const span = hidden()[0] as Record<string, unknown>;
+    expect(span['textContent']).toBe(`: B. ${RECAP_HEADING}`);
+    expect(position?.['textContent']).toBe('Fact 2 of 2');
+    // The button is described by the visible position span only, never the hidden title.
+    const described = (els[1]?.['setAttribute'] as ReturnType<typeof vi.fn>).mock.calls
+      .filter((c) => c[0] === 'aria-describedby')
+      .at(-1)?.[1];
+    expect(described).toBe(position?.['id']);
+    expect(String(position?.['textContent'])).not.toContain('B');
+    expect(described).not.toBe(span['id']);
+    // Still exactly one live region.
+    const liveCount = els.filter((e) =>
+      (e['setAttribute'] as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === 'aria-live'),
+    ).length;
+    expect(liveCount).toBe(1);
+    shutdown();
+  });
+
+  it('mounts the recap in a slot before the button, so the button stays the last child of root', () => {
+    recaps.length = 0;
+    const { scene, els, handlers, shutdown } = makeScene();
+    scene.create({ chapter, step: chapter.steps[0], stepIndex: 0, onDone: vi.fn() });
+    handlers.get('keydown-ENTER')?.();
+    expect(recaps).toHaveLength(1);
+    const root = els[0] as Record<string, unknown>;
+    const kids = (root['append'] as ReturnType<typeof vi.fn>).mock.calls.flat();
+    const button = els[1];
+    expect(kids.at(-1)).toBe(button);
+    expect(kids.indexOf(recaps[0]?.parent)).toBeGreaterThanOrEqual(0);
+    expect(kids.indexOf(recaps[0]?.parent)).toBeLessThan(kids.indexOf(button));
+    expect(recaps[0]?.parent).not.toBe(root);
     shutdown();
   });
 
@@ -356,11 +407,8 @@ describe('ResultScene', () => {
     expect(recaps).toHaveLength(1);
     m.shutdown();
     expect(recaps[0]?.destroy).toHaveBeenCalled();
-    expect(
-      m.els
-        .filter((e) => String(e['textContent']).startsWith('Fact '))
-        .every((e) => e['removed'] === 1),
-    ).toBe(true);
+    // els[3] is the live line that holds the "Fact n of m" span.
+    expect(m.els[3]?.['removed']).toBe(1);
   });
 
   it('helpers', () => {
@@ -442,7 +490,7 @@ describe('ResultScene', () => {
         }
       }
       expect(() => expectKindFlow(run('skipped', SkipStub), run('won'))).toThrow(
-        /You skipped th[\s\S]*not to match \/skip\/i/,
+        /not to match \/skip\/i/,
       );
     });
 

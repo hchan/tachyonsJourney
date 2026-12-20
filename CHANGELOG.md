@@ -1314,3 +1314,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Zone game's strength readout no longer makes screen readers announce on every arrow key press. (T-1624)
 - The ending choice panel's focus handling is now covered on the question-to-question path too. (T-1625)
 - In chapter 11 Tachyon now wonders aloud whether his own journey might end one day. (T-1626)
+- The chapter recap card no longer changes the Next button's position or Tab order. (T-1623)

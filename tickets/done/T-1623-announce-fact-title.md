@@ -2,7 +2,7 @@
 id: T-1623
 title: Read the new fact title aloud when the fact card changes
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

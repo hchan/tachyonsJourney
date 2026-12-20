@@ -138,13 +138,32 @@ export class ResultScene extends Phaser.Scene {
     // Persistent slot and live line: screen readers announce text changes in a region that already exists.
     const slot = doc.createElement('div');
     const pos = doc.createElement('p');
-    pos.id = `fact-position-${++nextPositionId}`;
     pos.className = 'fact-position';
     pos.setAttribute('aria-live', 'polite');
     pos.setAttribute('aria-atomic', 'true');
-    root.append(slot, pos);
+    // The visible "Fact n of m" text; the button is described by this span only, not the hidden title.
+    const label = doc.createElement('span');
+    label.id = `fact-position-${++nextPositionId}`;
+    // Visually hidden title inside the one live line, so a screen reader hears the new card too.
+    const announce = doc.createElement('span');
+    announce.className = 'fact-position__title';
+    Object.assign(announce.style, {
+      position: 'absolute',
+      width: '1px',
+      height: '1px',
+      overflow: 'hidden',
+      whiteSpace: 'nowrap',
+      margin: '-1px',
+      clipPath: 'inset(50%)',
+      border: '0',
+      padding: '0',
+    });
+    pos.append(label, announce);
+    // Persistent recap slot between the card and the button, so the button stays last (Tab order, layout).
+    const recapSlot = doc.createElement('div');
+    root.append(slot, pos, recapSlot);
     this.position = pos;
-    button.setAttribute('aria-describedby', pos.id);
+    button.setAttribute('aria-describedby', label.id);
 
     const lastFactsStep = isLastFactsStep(data.chapter, data.stepIndex);
     const render = (): void => {
@@ -155,13 +174,19 @@ export class ResultScene extends Phaser.Scene {
       const card = seq.current;
       if (!card) return;
       this.view = new FactCardView(slot, card);
-      pos.textContent = factPositionText(facts.indexOf(card) + 1, facts.length);
+      label.textContent = factPositionText(facts.indexOf(card) + 1, facts.length);
+      let spoken = `: ${card.title}`;
       if (seq.isLast && lastFactsStep) {
         const recap = chapterRecap(data.chapter);
-        if (recap) this.recap = new ChapterRecapCard(root, recap);
+        if (recap) {
+          this.recap = new ChapterRecapCard(recapSlot, recap);
+          spoken += `. ${recap.heading}`;
+        }
       }
+      announce.textContent = spoken;
       button.textContent = seq.buttonLabel;
-      root.append(button);
+      // Do not move the focused button: a move plus re-focus makes screen readers re-read it.
+      if (button.parentElement !== root) root.append(button);
       button.focus();
     };
     this.onNext = () => {
