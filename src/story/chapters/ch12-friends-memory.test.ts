@@ -35,4 +35,11 @@ describe('ch12 friends memory lines', () => {
     const line = ch12.beats.flatMap((b) => b.lines).find((l) => l.id === 'ch12.reunion.8')!;
     expect(line.text).toContain('happened everywhere');
   });
+
+  it('cosmic-string tip glosses gravitational waves and stays a what-if', () => {
+    const tip = ch12.miniGame!.tip!;
+    expect(tip.id).toBe('ch12.tip.cosmic-string');
+    expect(tip.tag).toBe('what-if');
+    expect(tip.body).toContain('gravitational waves, tiny ripples in space itself,');
+  });
 });
