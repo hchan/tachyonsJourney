@@ -2,7 +2,7 @@
 id: T-1646
 title: Make winLineFor tests exact
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

@@ -16,7 +16,10 @@ describe('WIN_LINES', () => {
     expect(winLineFor(0)).toBe(WIN_LINES[0]);
     expect(winLineFor(WIN_LINES.length)).toBe(WIN_LINES[0]);
     expect(winLineFor(1)).toBe(WIN_LINES[1]);
-    expect(winLineFor(-3)).not.toBe('');
+    expect(winLineFor(-3)).toBe(WIN_LINES[3 % WIN_LINES.length]);
+    expect(winLineFor(Number.POSITIVE_INFINITY)).toBe(WIN_LINES[0]);
+    expect(winLineFor(2.9)).toBe(WIN_LINES[2 % WIN_LINES.length]);
+    expect(winLineFor(-0)).toBe(WIN_LINES[0]);
     expect(winLineFor(Number.NaN)).toBe(WIN_LINES[0]);
   });
 });

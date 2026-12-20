@@ -1335,3 +1335,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The opening card tests now prove the card never blocks its own focus. (T-1643)
 - Added a test for the recap calendar line and tied the recap cap test to RECAP_MAX_ITEMS. (T-1644)
 - Added edge-case tests for the licence table parser (empty cells, escaped pipes, CRLF, short rows). (T-1645)
+- winLineFor's cycling, negative, infinite and fractional inputs are now checked exactly. (T-1646)
