@@ -40,7 +40,7 @@ checks this. Epic: [T-0090](../tickets/T-0090-public-web-build.md).
 | 1 | ~~Music "Loving Everything I Find" licence UNKNOWN~~ RESOLVED, T-0092 done: music dropped | T-0092 | D1 (decided) |
 | 2 | ~~Stoney Billy font licence UNKNOWN~~ RESOLVED, T-0092 done: dropped | T-0092 | D2 (decided) |
 | 3 | ~~Three sound effects and `particle.png` have no provenance~~ RESOLVED, T-0092 done: dropped; the particle is drawn at runtime | T-0092 | D3 (decided) |
-| 4 | Owner-made sprites unconfirmed; Tangerine OFL not proven in file | T-0095 | D4, D5 (both decided) |
+| 4 | DONE: owner-made sprites recorded as `owner-made`; Tangerine OFL-1.1 checked against upstream and its text shipped | T-0095 (done) | none |
 | 5 | DONE: deploy refuses any non-`cleared` shipped asset (`release-assets.ts`) | T-0091 (done) | none |
 | 6 | Automated browser smoke test on the Pages base path (loads, no errors, no 404, no outside requests, Title to first beat) | T-0093 (dropped; uses the `tools/qa` runner) | D10 (decided) |
 | 7 | Two-canvas browser verification (alignment, taps, memory back to baseline, one context, no-WebGL2 fallback) | T-0060 (review) | none; a fail needs D8 |
