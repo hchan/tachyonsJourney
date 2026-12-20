@@ -1384,3 +1384,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Leaving the trailer through the pause menu's Exit to title now puts keyboard focus back on Watch the trailer. (T-1690)
 - Developers can run `corepack pnpm qa trailer --local` to check the Title trailer in headless Chrome (skip, full play, reduced motion). (T-1692)
 - The trailer no longer shows an empty yellow outline beside captions that have no fact tag. (T-1693)
+- Added the 2D art bake-off script that times each prompt on Z-Image-Turbo and FLUX.2 klein 4B and records seconds and peak VRAM, tested with a fake pipeline. (T-0200)
