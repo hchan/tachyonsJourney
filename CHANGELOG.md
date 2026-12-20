@@ -1344,3 +1344,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added GPU-memory regression tests for chapter replay, bonus mini-games and the dev mini-game entry. (T-1652)
 - Added tests for the Director's bonus, another-ending and erase-save guards. (T-1653)
 - Added a test that pausing, then leaving to the title, clears the pause state. (T-1654)
+- Director memory tests no longer depend on test order. (T-1655)
