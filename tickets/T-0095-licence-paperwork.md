@@ -8,7 +8,7 @@ parent: T-0090
 size: S
 model: sonnet
 depends: [T-0092]
-files: [public/assets/LICENSES.md, docs/ASSET-LICENSES.md, public/assets/fonts/OFL-Tangerine.txt, docs/RELEASE-CHECKLIST.md]
+files: [public/assets/LICENSES.md, docs/ASSET-LICENSES.md, public/assets/fonts/OFL-Tangerine.txt, docs/RELEASE-CHECKLIST.md, src/core/licences.test.ts]
 ---
 ## Goal
 Blocked on owner decisions D4 and D5 in `docs/RELEASE-CHECKLIST.md`. Paperwork only:
@@ -41,3 +41,6 @@ D4 and D5 are both answered (above), so this is ready. Two changes to the goal:
 - docs/RELEASE-CHECKLIST.md row 4 must say DONE once this lands, because tools/ci/release-checklist-doc.test.ts fails otherwise. Update the row and its "Waits on" cell.
 
 Headless only; no `corepack pnpm build`. Acceptance becomes: `corepack pnpm test` (including licenses.test.ts and release-checklist-doc.test.ts), typecheck and lint pass. docs-reviewer afterwards.
+
+## Files extended (main session, 2026-12-20)
+`src/core/licences.test.ts` asserts that every real LICENSES.md row is uncleared, so it is added to the file list. Change that test to: every row whose status is outside SHIPPABLE_STATUSES is uncleared, and every row whose status is inside it is not. Keep a check that fails if a shippable row is ever flagged as uncleared. Tangerine hashes differ from upstream, but the name, version, copyright and OFL all match, so `cleared` with the note "upstream release, file differs" is accepted.
