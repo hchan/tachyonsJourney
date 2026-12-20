@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Chapter, FactCard, FactTag, StepRef } from '../story/types';
-import { chapterRecap } from './chapterRecap';
+import { RECAP_MAX_ITEMS, chapterRecap, recapCalendarLine } from './chapterRecap';
 
 const fact = (id: string, tag: FactTag = 'established'): FactCard => ({
   id,
@@ -53,9 +53,15 @@ describe('chapterRecap', () => {
     expect(r?.items.map((i) => i.factId)).toEqual(['a', 'b']);
   });
 
-  it('caps at 3', () => {
+  it('caps at RECAP_MAX_ITEMS', () => {
     const r = chapterRecap(make({ steps: [{ kind: 'facts', factIds: ['a', 'b', 'c', 'd'] }] }));
-    expect(r?.items).toHaveLength(3);
+    expect(r?.items).toHaveLength(RECAP_MAX_ITEMS);
+  });
+
+  it('recapCalendarLine includes the calendar text and ends with a full stop', () => {
+    const line = recapCalendarLine('late on 31 December');
+    expect(line).toContain('late on 31 December');
+    expect(line.endsWith('.')).toBe(true);
   });
 
   it('falls back to chapter.facts', () => {
