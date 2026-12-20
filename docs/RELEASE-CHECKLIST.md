@@ -42,12 +42,12 @@ checks this. Epic: [T-0090](../tickets/T-0090-public-web-build.md).
 | 3 | ~~Three sound effects and `particle.png` have no provenance~~ RESOLVED, T-0092 done: dropped; the particle is drawn at runtime | T-0092 | D3 (decided) |
 | 4 | DONE: owner-made sprites recorded as `owner-made`; Tangerine OFL-1.1 checked against upstream and its text shipped | T-0095 (done) | none |
 | 5 | DONE: deploy refuses any non-`cleared` shipped asset (`release-assets.ts`) | T-0091 (done) | none |
-| 6 | Automated browser smoke test on the Pages base path (loads, no errors, no 404, no outside requests, Title to first beat) | T-0093 (dropped; uses the `tools/qa` runner) | D10 (decided) |
+| 6 | DONE: automated browser smoke test on the Pages base path (loads, no errors, no 404, no outside requests, Title to first beat); `node tools/qa/run.ts smoke --local --base /tachyonsJourney/` printed "smoke: ok" in the 2026-12-20 dry run | T-0093 (dropped; uses the `tools/qa` runner) | none |
 | 7 | DONE: two-canvas browser verification passed headless 2026-12-20 (alignment matrix 30/30, 50 Title cycles, context loss, no-WebGL2 fallback; memory back to baseline, one context) | T-0022 (done; the checks ran against its Title backdrop; ADR 0002 accepted) | none |
 | 8 | DONE: accessibility and photosensitivity pass (Big Bang flashes at most 3 per second) | T-0044 (done) | none |
 | 9 | DONE: credits screen listing every shipped asset's author and licence | T-0059 (done) | none |
 | 10 | DONE: privacy note page (no data collected, local save only) | T-0097 (done) | D6 |
-| 11 | Release candidate dry run and owner go (open, owner item; T-0099 is blocked) | T-0099 | all above |
+| 11 | Release candidate dry run and owner go (open: the headless dry run passed on 2026-12-20, see "Dry run 2026-12-20"; T-0099 now waits only for the owner's go) | T-0099 | the owner's go |
 
 ### Nice to have (can ship without)
 
@@ -79,7 +79,7 @@ On 2026-12-01 the owner delegated these questions ("you decide"). All of D1 to D
 | D11 | Scope of the first build: all 12 chapters have a real mini-game (`src/game/scenes/minigameMap.ts` maps `ch10.game` and `ch10.redshift` to the Redshift scene, T-1358), and all 12 chapters are approved by the owner (chapter 10 on 2026-12-17, the other 11 on 2026-12-19; T-1663). Ship as an "early preview" now, or wait for more polish? | Early preview, labelled | DECIDED: ship an early preview, labelled, with all 12 chapters approved (when decided, chapter 10 was still a draft). |
 | D12 | Switch Settings > Pages > Source from the old `gh-pages` branch to GitHub Actions | Owner step, at release | Owner step, at release. Unchanged. |
 
-## Release steps (planned, run by T-0099)
+## Release steps (T-0099; run headless once, see the dry run below)
 
 1. On a clean copy of local `master`: `corepack pnpm install --frozen-lockfile`, then
    `corepack pnpm gate` exits 0.
@@ -92,6 +92,27 @@ On 2026-12-01 the owner delegated these questions ("you decide"). All of D1 to D
    or skip.
 6. Owner says go; the owner asks for the push (`corepack pnpm ci:push-gate`), flips the
    Pages source (D12) and runs the Pages workflow.
+
+## Dry run 2026-12-20 (7bfa2cd4)
+
+The main session ran the steps above on a fresh clone of local `master` at 7bfa2cd4, on the laptop,
+with its own headless Chrome. Every command exited 0.
+
+| Step | Command | Exit | Time |
+|---|---|---|---|
+| 1 | `corepack pnpm install --frozen-lockfile` | 0 | 01:08 |
+| 1 | `corepack pnpm gate` (ends with the post-build no-network scan, T-1684) | 0 | 01:10, 118 s |
+| 2 | `VITE_BASE=/tachyonsJourney/ corepack pnpm build` | 0 | 01:10 |
+| 2 | `node tools/ci/release-assets.ts` ("all shipped assets shippable (cleared or owner-made)") | 0 | 01:10 |
+| 2 | `node tools/ci/release-todo.ts` ("no TODO(owner) in the build") | 0 | 01:10 |
+| 3 | `node tools/qa/run.ts smoke --local --base /tachyonsJourney/` ("smoke: ok") | 0 | 01:10 |
+| 5 | `node tools/qa/suites/playthrough.ts --cycles 2` (chapter 1 to 12, ending reached, Title memory equals the first reading) | 0 | 01:17, 385 s |
+| 5 | the same with `--reduced` (prefers-reduced-motion) | 0 | 01:23, 352 s |
+
+Not run: step 4 (manual desktop Safari and Firefox, keyboard-only play). All testing is headless by
+the owner's rule (2026-12-19), so the headless Chrome matrix (T-1681) and both playthroughs stand in
+for it; no real Safari or Firefox was tried. Step 6 (the owner's go, the push, the Pages source flip
+D12 and the Pages workflow) stays the owner's. Row 11 stays open: T-0099 waits only for the owner's go.
 
 ## Serial order on shared files
 

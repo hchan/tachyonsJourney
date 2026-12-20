@@ -2,7 +2,7 @@
 id: T-1688
 title: Record the 2026-12-20 headless release dry run in the checklist
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: T-0090
 size: S
