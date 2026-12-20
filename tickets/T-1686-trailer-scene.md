@@ -9,7 +9,7 @@ size: M
 model: sonnet
 priority: low
 depends: [T-1685]
-files: [src/game/scenes/setpieces/TrailerScene.ts, src/game/scenes/setpieces/TrailerScene.test.ts, src/game/scenes/setpieces/TrailerScene.memory.test.ts, src/game/scenes/keys.ts, src/game/scenes/lazyScenes.ts]
+files: [src/game/scenes/setpieces/TrailerScene.ts, src/game/scenes/setpieces/TrailerScene.test.ts, src/game/scenes/setpieces/TrailerScene.memory.test.ts, src/game/scenes/keys.ts, src/game/scenes/lazyScenes.ts, docs/ARCHITECTURE.md, docs/REDUCED-MOTION.md]
 ---
 ## Goal
 A lazy Phaser scene `SceneKey.Trailer` plays the T-1685 shots. Its init data is `{ reducedMotion: boolean, onDone: () => void }`. Read node_modules/phaser/skills/scenes/SKILL.md first.
@@ -26,3 +26,6 @@ A lazy Phaser scene `SceneKey.Trailer` plays the T-1685 shots. Its init data is 
 - [ ] Tests: a tagged shot shows its tag label and an untagged shot shows none; every `TRAILER_SHOTS` backdrop is in `BACKDROP_IDS` (src/three/stages/backdrops.ts); `onDone` is called once on the end and once on a skip (never twice); the input that opened the trailer does not skip it; the DOM nodes are gone after shutdown.
 - [ ] Green: keys.test.ts, setpieces/reducedMotion.contract.test.ts and photosensitivity tests. If a contract harness needs the init shape, STOP and report rather than editing it.
 - [ ] Run whole-folder vitest, `corepack pnpm test`, typecheck and lint. Headless only. Run three-disposal-reviewer before landing (main session).
+
+## Files extended
+docs/ARCHITECTURE.md (TrailerScene row in the scene-key table) and docs/REDUCED-MOTION.md (TrailerScene row), because the docs-drift tests require them. Approved by the coordinator.

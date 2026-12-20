@@ -8,6 +8,7 @@ type SceneType = Phaser.Types.Scenes.SceneType;
 /** Dynamic imports of the mini-game and set-piece scene classes, one chunk each. */
 export const LAZY_SCENE_LOADERS: Readonly<Partial<Record<SceneKey, () => Promise<SceneType>>>> = {
   [SceneKey.Wormhole]: async () => (await import('./setpieces/WormholeScene')).WormholeScene,
+  [SceneKey.Trailer]: async () => (await import('./setpieces/TrailerScene')).TrailerScene,
   [SceneKey.Fusion]: async () => (await import('../minigames/fusion/FusionGame')).FusionGame,
   [SceneKey.Dodge]: async () => (await import('../minigames/dodge/DodgeGame')).DodgeGame,
   [SceneKey.ColourPick]: async () =>
@@ -39,6 +40,7 @@ export const LAZY_SCENE_LOADERS: Readonly<Partial<Record<SceneKey, () => Promise
  */
 export const SKIP_ON_FAILURE: ReadonlySet<SceneKey> = new Set<SceneKey>([
   SceneKey.Wormhole,
+  SceneKey.Trailer, // its data has `onDone`, so a failed chunk simply skips the trailer
   SceneKey.EndingChoice, // its data has `onDone`, so the story carries on to chapter 12
 ]);
 

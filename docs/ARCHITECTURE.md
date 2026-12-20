@@ -37,6 +37,7 @@ Never loosen a rule to get green; move the code ([ADR 0005](adr/0005-pure-core.m
 | `StoryScene`          | `story`                | Director (`story` steps)                                                              |
 | `BigBangScene`        | `setpiece-bigbang`     | Director (`setpiece` steps)                                                           |
 | `WormholeScene`       | `setpiece-wormhole`    | Director (`setpiece` steps)                                                           |
+| `TrailerScene`        | `setpiece-trailer`     | Nothing yet (the Title button is planned, T-1687)                                     |
 | `PlaceholderMiniGame` | `minigame-placeholder` | Director (mini-games with no own scene)                                               |
 | `FusionGame`          | `minigame-fusion`      | Director (`ch02.game`)                                                                |
 | `DodgeGame`           | `minigame-dodge`       | Director (`ch01.game`, `ch11.game`)                                                   |
