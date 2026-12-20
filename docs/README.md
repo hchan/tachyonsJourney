@@ -14,26 +14,26 @@ This index lists every doc in the repo with its status and source of truth; it i
 
 ## Product and story
 
-| Doc                                              | Purpose                                                        | Status                               | Source of truth                               |
-| ------------------------------------------------ | -------------------------------------------------------------- | ------------------------------------ | --------------------------------------------- |
-| [GAME-DESIGN.md](GAME-DESIGN.md)                 | Mission, mini-game and progression design                      | current                              | `src/story`                                   |
-| [story/VOICE.md](story/VOICE.md)                 | Narrator voice and tone rules                                  | current                              | Owner                                         |
-| [story/CHAPTERS.md](story/CHAPTERS.md)           | Chapter list with stable ids                                   | current                              | `src/story/chapters/index.ts`                 |
-| [story/ENDINGS.md](story/ENDINGS.md)             | How the game and each chapter end                              | current                              | `src/story`                                   |
-| [ENDINGS.md](ENDINGS.md)                         | Choose your ending: questions, endings, save v2, rewind        | current                              | `src/story/endingChoices.ts`                  |
-| [story/CAST.md](story/CAST.md)                   | Characters and their roles                                     | current                              | `../README.md`                                |
-| [SCIENCE-NOTES.md](SCIENCE-NOTES.md)             | Science claims with tier and row id                            | current                              | `src/story`                                   |
-| [AUDIENCE.md](AUDIENCE.md)                       | Ages 9-13 reading level and safety                             | current                              | Owner                                         |
-| [ACCESSIBILITY.md](ACCESSIBILITY.md)             | Reduced motion, DOM text, flash limits                         | current                              | `src/game`                                    |
-| [GLOSSARY.md](GLOSSARY.md)                       | Project and science terms                                      | current                              | This repo                                     |
-| [story/MINIGAME-PLAN.md](story/MINIGAME-PLAN.md) | Which scene plays each chapter's mini-game and the build order | current                              | `src/story/chapters/`                         |
-| [NO-GAME-OVER.md](NO-GAME-OVER.md)               | The no-game-over rules and the tests that guard them           | current                              | `src/game/noGameOver.test.ts`                 |
-| [UI-SCALE.md](UI-SCALE.md)                       | UI scale and the overlay root                                  | current                              | `src/core/uiScale.ts`                         |
-| [PRIVACY.md](PRIVACY.md)                         | What the game stores and what it never sends                   | current                              | `public/privacy.html`                         |
-| [KEYBOARD.md](KEYBOARD.md)                       | Every key on every screen and the held-key rule                | current                              | `src/game/minigames/heldKey.contract.test.ts` |
-| [LEARN.md](LEARN.md)                             | The Explore hub: calendar, discoveries and Word book           | current                              | `src/game/ui/ExplorePanel.ts`                 |
-| [FACT-BOOK.md](FACT-BOOK.md)                     | The Fact book and the tag quiz                                 | current                              | `src/core/factBook.ts`                        |
-| [CHAPTER-FLOW.md](CHAPTER-FLOW.md)               | One chapter end to end: card, beats, facts, mini-game, saves   | current                              | `src/game/Director.ts`                        |
+| Doc                                              | Purpose                                                        | Status  | Source of truth                               |
+| ------------------------------------------------ | -------------------------------------------------------------- | ------- | --------------------------------------------- |
+| [GAME-DESIGN.md](GAME-DESIGN.md)                 | Mission, mini-game and progression design                      | current | `src/story`                                   |
+| [story/VOICE.md](story/VOICE.md)                 | Narrator voice and tone rules                                  | current | Owner                                         |
+| [story/CHAPTERS.md](story/CHAPTERS.md)           | Chapter list with stable ids                                   | current | `src/story/chapters/index.ts`                 |
+| [story/ENDINGS.md](story/ENDINGS.md)             | How the game and each chapter end                              | current | `src/story`                                   |
+| [ENDINGS.md](ENDINGS.md)                         | Choose your ending: questions, endings, save v2, rewind        | current | `src/story/endingChoices.ts`                  |
+| [story/CAST.md](story/CAST.md)                   | Characters and their roles                                     | current | `../README.md`                                |
+| [SCIENCE-NOTES.md](SCIENCE-NOTES.md)             | Science claims with tier and row id                            | current | `src/story`                                   |
+| [AUDIENCE.md](AUDIENCE.md)                       | Ages 9-13 reading level and safety                             | current | Owner                                         |
+| [ACCESSIBILITY.md](ACCESSIBILITY.md)             | Reduced motion, DOM text, flash limits                         | current | `src/game`                                    |
+| [GLOSSARY.md](GLOSSARY.md)                       | Project and science terms                                      | current | This repo                                     |
+| [story/MINIGAME-PLAN.md](story/MINIGAME-PLAN.md) | Which scene plays each chapter's mini-game and the build order | current | `src/story/chapters/`                         |
+| [NO-GAME-OVER.md](NO-GAME-OVER.md)               | The no-game-over rules and the tests that guard them           | current | `src/game/noGameOver.test.ts`                 |
+| [UI-SCALE.md](UI-SCALE.md)                       | UI scale and the overlay root                                  | current | `src/core/uiScale.ts`                         |
+| [PRIVACY.md](PRIVACY.md)                         | What the game stores and what it never sends                   | current | `public/privacy.html`                         |
+| [KEYBOARD.md](KEYBOARD.md)                       | Every key on every screen and the held-key rule                | current | `src/game/minigames/heldKey.contract.test.ts` |
+| [LEARN.md](LEARN.md)                             | The Explore hub: calendar, discoveries and Word book           | current | `src/game/ui/ExplorePanel.ts`                 |
+| [FACT-BOOK.md](FACT-BOOK.md)                     | The Fact book and the tag quiz                                 | current | `src/core/factBook.ts`                        |
+| [CHAPTER-FLOW.md](CHAPTER-FLOW.md)               | One chapter end to end: card, beats, facts, mini-game, saves   | current | `src/game/Director.ts`                        |
 
 ## Engineering
 
@@ -51,7 +51,7 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [PERFORMANCE.md](PERFORMANCE.md)             | What the QA perf suite measures; budgets are planned                         | current                           | `tools/qa/suites/perf.ts`               |
 | [AUDIO.md](AUDIO.md)                         | Synthesised sound: recipes, SynthHost, mix                                   | current                           | `src/core/audio`, `src/game/audio`      |
 | [BUNDLE-SIZE.md](BUNDLE-SIZE.md)             | Chunk size budget and the size check                                         | current                           | `tools/ci/size-check.ts`                |
-| [ci/REMOTE-GATE.md](ci/REMOTE-GATE.md)       | Run the gate on the GPU PC; git-dependent tests planned                      | partly exists (git tests planned) | `tools/ci/gate-remote.ts`, `tools/gpu/` |
+| [ci/REMOTE-GATE.md](ci/REMOTE-GATE.md)       | Run the gate on the GPU PC; git-dependent tests planned (options: T-1105)    | partly exists (git tests planned) | `tools/ci/gate-remote.ts`, `tools/gpu/` |
 | [ci/PUSHING.md](ci/PUSHING.md)               | The owner-run push:main script (green-checked fast-forward push)             | exists                            | `tools/ci/push-master.ts`               |
 | [TESTING.md](TESTING.md)                     | Test commands, layout and the docs honesty test                              | current                           | `package.json`                          |
 | [REPO-MAP.md](REPO-MAP.md)                   | Where each top-level directory lives                                         | current                           | The tree                                |

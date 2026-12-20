@@ -3,7 +3,7 @@ id: T-1106
 title: Docs: trim REMOTE-GATE Current section and add git-tests id
 kind: docs
 chapter: none
-status: ready
+status: done
 priority: low
 size: S
 model: sonnet

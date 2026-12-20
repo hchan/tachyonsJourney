@@ -1368,3 +1368,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Big Bang caption test now checks the real caption element, and the all-caps check also covers quoted words inside template strings. (T-1676)
 - The release checklist guard test now also fails when a row is marked DONE but its ticket is still open. (T-1677)
 - The deploy asset check messages now say shippable (cleared or owner-made), and a test pins mixed-case statuses. (T-1678)
+- The remote-gate doc now lists the tar exclusions again and points to T-1105 for the git-test options. (T-1106)
