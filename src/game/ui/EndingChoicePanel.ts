@@ -147,7 +147,8 @@ export class EndingChoicePanel {
   private finish(): void {
     if (this.destroyed || this.done || !this.picked) return;
     this.done = true;
-    // Focus must not sit on a control that is about to be disabled and removed.
+    // Matters on the ending path, where the panel stays until the scene closes. On the question path
+    // ask() destroys this panel at once and the new panel focuses its first choice.
     this.heading.focus();
     for (const b of this.buttons) b.disabled = true;
     this.next.disabled = true;
