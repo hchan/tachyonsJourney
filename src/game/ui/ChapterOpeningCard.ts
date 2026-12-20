@@ -1,6 +1,7 @@
 import type { ChapterOpening } from '../../core/chapterOpening';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { bodyFontStack, displayFontStack } from './fonts';
+import { otherModalOpen } from './modalOpen';
 
 /** Draft strings for the owner. */
 export const OPENING_TEXT = {
@@ -11,7 +12,7 @@ export const OPENING_TEXT = {
 
 const FADE_MS = 600;
 /** Any dialog other than this card (pause, settings, fact book, confirm) marks itself aria-modal. */
-const OTHER_MODAL = '[aria-modal="true"]:not(.chapter-opening)';
+const OWN_ROOT = '.chapter-opening';
 
 /** DOM card shown before a chapter's first story step. Fades in (not with reduced motion); Continue, Enter or Space. */
 export class ChapterOpeningCard {
@@ -28,7 +29,7 @@ export class ChapterOpeningCard {
     if (active && active !== document.body && !this.element.contains(active)) return;
     // Focus on body (a click on the canvas or a dialog's padding) gives no licence to act over another modal.
     if (!active || active === document.body) {
-      if (document.querySelector(OTHER_MODAL)) return;
+      if (otherModalOpen(document, OWN_ROOT)) return;
     }
     if (ev.key === 'Tab') {
       // One focusable control: keep focus on it (Tab and Shift+Tab).
@@ -108,7 +109,7 @@ export class ChapterOpeningCard {
 
     parent.append(el);
     // Leave focus in an open dialog (pause menu, settings), as DialogueBox does.
-    if (!doc.querySelector(OTHER_MODAL)) button.focus();
+    if (!otherModalOpen(doc, OWN_ROOT)) button.focus();
     this.element = el;
     this.button = button;
     this.setCalendar(opening.calendar);

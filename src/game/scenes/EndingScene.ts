@@ -4,6 +4,7 @@ import type { Ending } from '../../story/endings';
 import type { EndingId } from '../../story/types';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { uiRootFor } from '../ui/uiRoot';
+import { otherModalOpen } from '../ui/modalOpen';
 import type { EndingsFoundList } from '../ui/EndingsFoundList';
 import type { EpilogueCards } from '../ui/EpilogueCards';
 import { epilogueCards } from '../../story/epilogueCards';
@@ -248,7 +249,7 @@ export class EndingScene extends Phaser.Scene {
       });
     void this.mountBackdrop(ending.id, run);
     // Leave focus in an open dialog (pause menu, settings); this scene's root is not aria-modal.
-    if (!document.querySelector?.('[aria-modal="true"]')) dom.tryButton.focus();
+    if (!otherModalOpen(document)) dom.tryButton.focus();
   }
 
   /** The backdrop is a bonus: without WebGL2 (the host throws) or three the DOM screen stands alone. */

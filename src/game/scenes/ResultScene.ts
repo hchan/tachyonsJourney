@@ -7,6 +7,7 @@ import { chapterRecap } from '../../core/chapterRecap';
 import { ChapterRecapCard } from '../ui/ChapterRecapCard';
 import { FactCardView } from '../ui/FactCardView';
 import { bodyFontStack } from '../ui/fonts';
+import { otherModalOpen } from '../ui/modalOpen';
 import { SceneKey } from './keys';
 
 /** Resolve fact ids against the chapter's facts, in order. Missing ids are skipped. */
@@ -188,7 +189,7 @@ export class ResultScene extends Phaser.Scene {
       // Do not move the focused button: a move plus re-focus makes screen readers re-read it.
       if (button.parentElement !== root) root.append(button);
       // Leave focus in an open dialog (pause menu, settings); this scene's root is not aria-modal.
-      if (!doc.querySelector?.('[aria-modal="true"]')) button.focus();
+      if (!otherModalOpen(doc)) button.focus();
     };
     this.onNext = () => {
       seq.next();

@@ -1,6 +1,6 @@
 # UI helpers
 
-Covers the small helpers in `src/game/ui/` that panels and scenes share: `focusCycle.ts`, `FatalMessage.ts`, `speakers.ts`, `stageFrame.ts`, `creditsSource.ts`, `SaveWarning.ts`, `fonts.ts` and `particleTexture.ts`. `applySettings.ts` and `uiRoot.ts` are described in [UI-SCALE.md](UI-SCALE.md). Source of truth: those files. Status: current. See also [ACCESSIBILITY.md](ACCESSIBILITY.md).
+Covers the small helpers in `src/game/ui/` that panels and scenes share: `focusCycle.ts`, `FatalMessage.ts`, `speakers.ts`, `stageFrame.ts`, `creditsSource.ts`, `SaveWarning.ts`, `fonts.ts`, `particleTexture.ts` and `modalOpen.ts`. `applySettings.ts` and `uiRoot.ts` are described in [UI-SCALE.md](UI-SCALE.md). Source of truth: those files. Status: current. See also [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## At a glance
 
@@ -14,6 +14,7 @@ Covers the small helpers in `src/game/ui/` that panels and scenes share: `focusC
 | `fonts.ts`           | Web font loading and font stacks                 | `loadFonts`, `bodyFontStack`, `displayFontStack`, `fontUrl`, `FONT_FAMILIES`                                                                       |
 | `particleTexture.ts` | Runtime spark texture for particles              | `ensureParticleTexture`, `PARTICLE_KEY`, `ParticleHost`                                                                                            |
 | `SaveWarning.ts`     | Dismissible notice when a save cannot be written | `showSaveWarning`, `warnOnSaveFailure`, `saveWarningGetter`, `SaveWarningHandle`, `SaveWarningStorage`, `SAVE_WARNING_TEXT`, `SAVE_WARNING_BUTTON` |
+| `modalOpen.ts`       | Is another modal dialog open                     | `otherModalOpen`, `MODAL_SELECTOR`                                                                                                                 |
 
 ## focusCycle.ts
 
@@ -55,6 +56,12 @@ Users: `DialogueBox`, `FriendsPanel` and `minigames/string/beads.ts`. Teardown: 
 ## particleTexture.ts
 
 `ensureParticleTexture(scene)` draws a soft round 32 px spark texture once under the key `PARTICLE_KEY` (`'particle'`) and returns the key. It is idempotent: an existing texture is reused. It is drawn at runtime, so it has no file and no licence row. `ParticleHost` is the slice of a Phaser scene it needs (`textures`, `make`), so tests can fake it. Users: `src/game/minigames/winSparkle.ts`, `BigBangScene` and `FusionGame`. Teardown: none; the temporary graphics object is destroyed after the texture is generated.
+
+## modalOpen.ts
+
+`otherModalOpen(doc, except?)` is true when a `[aria-modal="true"]` element is in the page. With `except` (a selector) that dialog is not counted, so a card can ask whether any dialog other than itself is open. A doc without `querySelector` returns false. `MODAL_SELECTOR` is the one place the selector is written. It is used to leave keyboard focus in an open dialog instead of pulling it away.
+
+Users: `DialogueBox`, `ChapterOpeningCard` (passes `.chapter-opening`), `ResultScene` and `EndingScene`. Teardown: none, pure.
 
 ## creditsSource.ts
 

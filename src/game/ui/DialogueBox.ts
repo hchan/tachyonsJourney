@@ -2,6 +2,7 @@ import { speakerName } from './speakers';
 import type { StoryLine } from '../../story/types';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { bodyFontStack, displayFontStack } from './fonts';
+import { otherModalOpen } from './modalOpen';
 
 export interface DialogueOptions {
   reducedMotion: boolean;
@@ -22,11 +23,8 @@ export function visibleChars(total: number, elapsedMs: number, cps: number, redu
 
 let hintCounter = 0;
 
-/**
- * Any dialog other than the story (pause, settings, fact book, confirm) marks itself aria-modal.
- * The chapter-opening card is also aria-modal but is destroyed before play() runs, so it needs no exclusion here.
- */
-const OTHER_MODAL = '[aria-modal="true"]';
+// Any dialog other than the story (pause, settings, fact book, confirm) marks itself aria-modal.
+// The chapter-opening card is also aria-modal but is destroyed before play() runs, so it needs no exclusion here.
 
 /**
  * Portrait phone (html[data-portrait='true'], uiRoot.ts): a bottom sheet fixed to the window, filling the band
@@ -184,7 +182,7 @@ export class DialogueBox {
     }
     this.beginLine();
     // Leave focus in an open modal (pause menu, confirm dialog).
-    if (!this.doc.querySelector(OTHER_MODAL)) this.element.focus();
+    if (!otherModalOpen(this.doc)) this.element.focus();
   }
 
   /** Turn reduced motion on or off. Turning it on finishes a typing line at once. */
@@ -277,7 +275,7 @@ export class DialogueBox {
     const active = this.doc.activeElement;
     const onBody = !active || active === this.doc.body;
     if (!onBody && active !== this.element && !this.element.contains(active)) return;
-    if (onBody && this.doc.querySelector(OTHER_MODAL)) return;
+    if (onBody && otherModalOpen(this.doc)) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       if (e.repeat) return;
