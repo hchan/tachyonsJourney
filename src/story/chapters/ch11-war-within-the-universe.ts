@@ -104,6 +104,11 @@ export const ch11: Chapter = {
           text: "Scientists call this the Big Freeze. It's a best guess, not a promise.",
         },
         {
+          id: 'ch11.beyond.4b',
+          speaker: 'tachyon',
+          text: 'So ... one day, even my journey might end?',
+        },
+        {
           id: 'ch11.beyond.5',
           speaker: 'tachyon',
           text: "Cold and quiet ... hmm. Then I'd better find someone to keep warm with.",
