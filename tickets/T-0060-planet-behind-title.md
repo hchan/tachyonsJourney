@@ -30,3 +30,6 @@ browser checklist in T-0020 (alignment, taps, iPhone fps, alpha, 50 cycles with
 - The wiring in Goal already exists: T-0022 landed it in `src/game/scenes/TitleScene.ts` (`mountBackdrop`: `webgl2Available`, `getThreeHost`, `mountForScene`, 2D stars on failure). No code change was needed, so `files:` now lists only tickets.
 - A builder cannot run the browser checklist in T-0020 (alignment, taps, iPhone fps, alpha, 50 cycles, no-WebGL2). The second Acceptance item stays open for a person; T-0020's Results are unchanged. Status `review` covers the wiring check and the build chunk check only.
 - Live reduced-motion wiring (settings change -> `PlanetStage.setReducedMotion`) needs `TitleScene.ts`, which is outside this ticket's files. Filed as T-new-title-live-reduced-motion.
+
+## Browser checks (main session, 2026-12-20)
+Headless laptop QA (matrix, context-loss, and playthrough with 50 Title cycles) passed. Numbers are in T-0020 "Headless results". Docs and the ADR follow in T-1681; this ticket closes once T-1681 lands.

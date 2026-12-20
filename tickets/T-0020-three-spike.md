@@ -47,3 +47,15 @@ Unverified (needs a browser; not runnable by a builder):
 - [ ] 50 Title enter/exit cycles: `renderer.info.memory` back to baseline, exactly one
   WebGL2 context (no "too many active WebGL contexts" warning).
 - [ ] No WebGL2: `getThreeHost` rejects and the game carries on in 2D.
+
+## Headless results (main session, 2026-12-20)
+The owner's rule is headless-only testing, and the phone version was dropped on 2026-12-17. On that basis these laptop headless-Chrome runs close the unverified items above. Each run used a VITE_E2E=1 build of master 3ff0a564/6c2424ca and `--local`.
+- [x] Planet behind the Title: this is wired (T-0022 `mountBackdrop`), and the matrix "title" screen shows the back canvas.
+- [x] Alignment: the `qa matrix` suite checked 10 sizes (1024x768 to 5120x2880, DPR 1, 1.25 and 2) on 3 screens each (title, first screen, pause). All 30 were ok: back canvas box within 1 CSS px of the Phaser box, and buffer at CSS size x DPR, capped at 2560x1440.
+- [x] Taps reach Phaser through the stack: the matrix and playthrough suites click the Title controls and every story and mini-game control from ch01 to the ending with the planet mounted.
+- [x] 50 Title enter/exit cycles (`playthrough --cycles 50`): one WebGL context, and memory was {geometries 1, textures 2} at the start and after the cycles. Memory was steady in all 12 chapters, and the Title after the ending matched the first reading. Run time 447 s, exit 0.
+- [x] Context loss (`qa context-loss`): memory was {1, 2} at baseline, after restore and after a chapter round trip; exactly 1 context.
+- [x] No WebGL2: the matrix no-WebGL2 case showed "Title appeared" with no page error, and the game carries on in 2D.
+- [~] Alpha fringes: there is no automatic pixel check (the visual suite masks the 3D canvas). The effect is cosmetic, so this does not block Accepted.
+- [-] 55+ fps on a real iPhone: dropped, because there is no phone version (owner 2026-12-17) and testing is headless only. SwiftShader fps is not a valid measure.
+Verdict: PASS for the shipped target (desktop and laptop browsers). ADR 0002 becomes Accepted in T-1681.
