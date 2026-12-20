@@ -2,7 +2,7 @@
 id: T-1630
 title: Make Garry's escape time match the ch06 fact
 kind: content
-status: ready
+status: done
 chapter: ch04
 parent: none
 priority: high

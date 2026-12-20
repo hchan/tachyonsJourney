@@ -1319,3 +1319,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Screen readers now read the current fact when focus lands on a quiz choice button. (T-1627)
 - The hint panel is now announced as "Hint" to screen readers instead of "Nearly! Have another go.". (T-1628)
 - A screen reader can no longer reach Resume or Settings behind the Exit confirm in the Pause menu. (T-1629)
+- Garry's escape line keeps 'finally' and says it took tens of thousands of years, maybe more. (T-1630)
