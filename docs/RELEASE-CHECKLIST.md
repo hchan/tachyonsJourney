@@ -1,9 +1,12 @@
 # Release checklist: first public web build
 
 Scope: what stands between local `master` and a playable public build on GitHub Pages
-(`/tachyonsJourney/`). Source: repo state on 2026-11-30 (tickets, `public/assets/LICENSES.md`,
-`docs/ASSET-LICENSES.md`, `docs/OPTIMISTIC-CI.md`). Status: planning; nothing below is done
-unless its ticket says `done`. Epic: [T-0090](../tickets/T-0090-public-web-build.md).
+(`/tachyonsJourney/`). Source: repo state on 2026-12-20 (tickets, `public/assets/LICENSES.md`,
+`docs/ASSET-LICENSES.md`, `docs/OPTIMISTIC-CI.md`). Status: the code side is mostly done
+(blockers 5, 8, 9, 10 and nice-to-haves T-0094, T-0098, T-0056); open are the owner items
+(blockers 4 and 11), the two-canvas browser check (T-0060, in review) and the kid playtest
+(T-0045). A row is done only when its ticket says `done`; `tools/ci/release-checklist-doc.test.ts`
+checks this. Epic: [T-0090](../tickets/T-0090-public-web-build.md).
 
 ## What exists today
 
@@ -11,16 +14,22 @@ unless its ticket says `done`. Epic: [T-0090](../tickets/T-0090-public-web-build
   `test`, `build`, `size`, then `node tools/ci/glb-budget.ts`) and `ci.yml` on GitHub.
 - `pages.yml`: manual-dispatch deploy with `VITE_BASE=/<repo>/` (T-0010). The build job runs
   only on `refs/heads/master` and runs `corepack pnpm gate` before the `VITE_BASE` build
-  (T-0146), then runs `node tools/ci/release-assets.ts` (T-0091). Owner step: restrict the `github-pages`
+  (T-0146), then runs `node tools/ci/release-assets.ts` (T-0091, done: the deploy refuses any
+  non-`cleared` shipped asset) and `node tools/ci/release-todo.ts`. Owner step: restrict the `github-pages`
   environment to master in GitHub settings.
 - `PreloadScene` survives a missing asset: a failed file is recorded in the registry under
-  `missingAssets` and the game still goes to the Title (T-0271). Scenes that play a sound or
-  use `particle` must check it exists; `BigBangScene` does not yet (follow-up filed).
+  `missingAssets` and the game still goes to the Title (T-0271). `BigBangScene` skips a missing
+  texture and still runs its beats and finish (T-0325).
+- `index.html` has an inline SVG favicon; mini-game scenes load lazily
+  (`src/game/scenes/lazyScenes.ts`); `vite.config.ts` sets `chunkSizeWarningLimit`.
+- `public/privacy.html` (T-0097), the credits panel (T-0059), the fatal-error screen
+  (`src/game/bootGuard.ts`, T-0098) and the accessibility pass (T-0044) are in.
 - `src/game/licenses.test.ts`: every file under `public/assets/` has a row. It does not stop
   UNKNOWN rows from shipping.
 - `ThreeHost`, `PlanetStage` and the Title wiring are in; their browser behaviour is
   unverified (T-0020 Results).
-- `pnpm build` warns about chunks over 500 kB (Phaser; three is already a lazy chunk).
+- Phaser and three are separate vendor chunks with size budgets (`node tools/ci/size-check.ts`,
+  T-0094, see [BUNDLE-SIZE.md](BUNDLE-SIZE.md)).
 
 ## Ranked checklist
 
@@ -28,28 +37,28 @@ unless its ticket says `done`. Epic: [T-0090](../tickets/T-0090-public-web-build
 
 | # | Item | Ticket | Waits on |
 |---|---|---|---|
-| 1 | ~~Music "Loving Everything I Find" licence UNKNOWN~~ RESOLVED: dropped by T-0092 | T-0092 | D1 (decided) |
-| 2 | ~~Stoney Billy font licence UNKNOWN~~ RESOLVED: dropped by T-0092 | T-0092 | D2 (decided) |
-| 3 | ~~Three sound effects and `particle.png` have no provenance~~ RESOLVED: dropped by T-0092; the particle is drawn at runtime | T-0092 | D3 (decided) |
+| 1 | ~~Music "Loving Everything I Find" licence UNKNOWN~~ RESOLVED, T-0092 done: music dropped | T-0092 | D1 (decided) |
+| 2 | ~~Stoney Billy font licence UNKNOWN~~ RESOLVED, T-0092 done: dropped | T-0092 | D2 (decided) |
+| 3 | ~~Three sound effects and `particle.png` have no provenance~~ RESOLVED, T-0092 done: dropped; the particle is drawn at runtime | T-0092 | D3 (decided) |
 | 4 | Owner-made sprites unconfirmed; Tangerine OFL not proven in file | T-0095 | D4, D5 (both decided) |
-| 5 | Deploy must refuse any non-`cleared` shipped asset | T-0091 | none |
+| 5 | DONE: deploy refuses any non-`cleared` shipped asset (`release-assets.ts`) | T-0091 (done) | none |
 | 6 | Automated browser smoke test on the Pages base path (loads, no errors, no 404, no outside requests, Title to first beat) | T-0093 (dropped; uses the `tools/qa` runner) | D10 (decided) |
-| 7 | Two-canvas browser verification (alignment, taps, memory back to baseline, one context, no-WebGL2 fallback) | T-0096, T-0060 | none; a fail needs D8 |
-| 8 | Accessibility and photosensitivity pass (Big Bang flashes at most 3 per second) | T-0044 | none |
-| 9 | Credits screen listing every shipped asset's author and licence | T-0059 | T-0095 |
-| 10 | Privacy note page (no data collected, local save only) | T-0097 | D6 |
-| 11 | Release candidate dry run and owner go | T-0099 | all above |
+| 7 | Two-canvas browser verification (alignment, taps, memory back to baseline, one context, no-WebGL2 fallback) | T-0060 (review) | none; a fail needs D8 |
+| 8 | DONE: accessibility and photosensitivity pass (Big Bang flashes at most 3 per second) | T-0044 (done) | none |
+| 9 | DONE: credits screen listing every shipped asset's author and licence | T-0059 (done) | T-0095 |
+| 10 | DONE: privacy note page (no data collected, local save only) | T-0097 (done) | D6 |
+| 11 | Release candidate dry run and owner go (open, owner item; T-0099 is blocked) | T-0099 | all above |
 
 ### Nice to have (can ship without)
 
 | Item | Ticket |
 |---|---|
-| Per-chunk size budgets and a separate Phaser vendor chunk (removes the 500 kB warning) | T-0094 |
-| Friendly message when the game cannot start; storage fallback in private mode | T-0098 |
-| Browser matrix (Safari, iOS Safari, Firefox), 30 fps floor (sound already suspends on a hidden tab, `src/game/shell.ts`) | T-0056 |
+| DONE: per-chunk size budgets and a separate Phaser vendor chunk | T-0094 (done) |
+| DONE: friendly message when the game cannot start; storage fallback in private mode | T-0098 (done) |
+| DONE: browser matrix and 30 fps floor (sound suspends on a hidden tab, `src/game/shell.ts`) | T-0056 (done) |
 | Kid playtest and local feedback button | T-0045 |
-| Favicon and share image (after the icon is confirmed owner-made) | follow-up |
-| Lazy-load mini-game scenes | follow-up |
+| Favicon (done, inline SVG in `index.html`); share image (planned, after the icon is confirmed owner-made) | follow-up |
+| Lazy-load mini-game scenes (done, `src/game/scenes/lazyScenes.ts`) | follow-up |
 
 ## Owner decisions
 
@@ -75,9 +84,9 @@ On 2026-12-01 the owner delegated these questions ("you decide"). All of D1 to D
 1. On a clean copy of local `master`: `corepack pnpm install --frozen-lockfile`, then
    `corepack pnpm gate` exits 0.
 2. `VITE_BASE=/tachyonsJourney/ corepack pnpm build`, then
-   `node tools/ci/release-assets.ts` exits 0.
+   `node tools/ci/release-assets.ts` and `node tools/ci/release-todo.ts` exit 0 (`pages.yml` runs both).
 3. `corepack pnpm qa smoke --local` exits 0 (see [PLAYTEST.md](PLAYTEST.md)).
-4. Manual: real iPhone (fps, rotation), desktop Safari and Firefox, keyboard-only play,
+4. Manual: desktop Safari and Firefox (phone play was cancelled 2026-12-17), keyboard-only play,
    reduced motion on; Big Bang watched for flashes.
 5. Play chapter 1 to the end once; no dead end, every failed mini-game offers retry, hint
    or skip.
