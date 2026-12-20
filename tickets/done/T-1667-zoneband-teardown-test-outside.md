@@ -2,7 +2,7 @@
 id: T-1667
 title: ZoneBand shutdown test catches a leftover pointerupoutside listener
 kind: test
-status: ready
+status: done
 chapter: ch07-a-planet-called-earth
 parent: none
 priority: low

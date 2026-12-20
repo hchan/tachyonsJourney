@@ -1356,3 +1356,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Docs and CLAUDE.md now say all 12 chapters are approved by the owner, and Ingrid's art is no longer blocked on approval. (T-1664)
 - Releasing a drag outside the game canvas in the Earth chapter now still shoots, and a drag interrupted by a blur or pause no longer fires later. (T-1665)
 - Design docs now separate settled decisions from the 23 still open, and the docs index marks them current. (T-1666)
+- The ZoneBand shutdown test now fails if a pointer release listener is left behind after the scene closes. (T-1667)
