@@ -103,6 +103,8 @@ export const ch02: Chapter = {
       mission: 'Cook up helium in the Star Kitchen.',
       howToPlay:
         'Pick a tile, then pick a tile beside it to fuse them. Tap or click, or use the arrow keys to move and Enter to pick. Esc puts a tile back.',
+      intro:
+        "Stars cook up atoms! In a star's hot middle, the centres of small atoms join into bigger ones. That's fusion.",
       hint: 'No worries, try again! Pick two tiles that sit side by side.',
       tip: {
         id: 'ch02.tip.star-kitchen',

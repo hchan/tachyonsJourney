@@ -103,6 +103,8 @@ export const ch03: Chapter = {
     mission: 'Help Garry escape home and into the vacuum of the universe.',
     howToPlay:
       'Help Garry jump up through the window in each moving platform. Move with the arrow keys and jump with Space, or use the on-screen buttons.',
+    intro:
+      "Garry can't fly straight out of a star's middle. It is so crowded that light keeps bumping into things, so the trip takes a very long time.",
     hint: 'Try again, and wait until the window is right above Garry before you jump.',
     tip: {
       id: 'ch03.tip.core-heat',
