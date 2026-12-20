@@ -1,6 +1,6 @@
 # Endings
 
-Scope: the five ways the game can end, which one is the default, how the game picks one, and how each is labelled for science. Source of truth: `src/story/endings.ts`, `ENDING_IDS` and `DEFAULT_ENDING` in `src/story/types.ts`, `src/game/scenes/EndingScene.ts`. Status: all five endings are `written` in data; the data, the chapter 12 fate-choice menu and its wiring into the game flow (T-0445) and the epilogue cards exist; the link to chapter 11 is planned; phase 4 was dropped (T-0055). Open owner decisions are marked **Open**.
+Scope: the five ways the game can end, which one is the default, how the game picks one, and how each is labelled for science. Source of truth: `src/story/endings.ts`, `ENDING_IDS` and `DEFAULT_ENDING` in `src/story/types.ts`, `src/game/scenes/EndingScene.ts`. Status: all five endings are `written` in data; the data, the chapter 12 fate-choice menu and its wiring into the game flow (T-0445) and the epilogue cards exist; the link to chapter 11 is planned; phase 4 was dropped (T-0055). 3 open decisions (E2, E4, E6).
 
 ## The five endings
 
@@ -56,12 +56,17 @@ The chapter 12 fate choice sets which of the five endings is shown (T-0445).
 
 | Id  | Question                                                                                                                                                   | Default until decided               |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| E1  | Big Freeze: data tag is `what-if` but SN-033 rates the Big Freeze `best-idea`. Keep `what-if` because the scene is story, or show `best-idea` on the note? | `what-if` (all endings are stories) |
 | E2  | `no-end` has no SCIENCE-NOTES row. Add one, and what tier?                                                                                                 | No row                              |
-| E3  | Phase 2 or 3 first: epilogue cards, or the player choice?                                                                                                  | Epilogue cards (T-0055 order)       |
 | E4  | Should the other four endings be reachable at all for ages 9-13, or only as "what scientists wonder" cards? (see AUDIENCE A5)                              | Reachable, kind text                |
-| E5  | Does Tachyon meet Tera in every ending, or only the default (Phase Transition) one?                                                                                         | Only the default (Phase Transition) |
 | E6  | Is a "heart-moment" count (T-0055) a hidden score? If so it must never block any ending                                                          | Not built                           |
+
+## Decided
+
+| Id | Question | Decision and evidence |
+|---|---|---|
+| E1 | Big Freeze tag: `what-if` or `best-idea` | `what-if`, because every ending is a story; the note says scientists think it the most likely (`src/story/endings.ts:7` and `:39-46`) |
+| E3 | Epilogue cards or the player choice first | Both are built: the epilogue cards and the chapter 12 fate-choice menu (T-0445; see Status above) |
+| E5 | Does Tachyon meet Tera in every ending | Only in the default (Phase Transition) ending: it is the only one where they step through the wormhole together (`src/story/endings.ts:30`); Big Freeze only remembers her (`:43`) |
 
 ## Related
 
