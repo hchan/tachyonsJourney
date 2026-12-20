@@ -1348,3 +1348,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Steering buttons in the zone mini-game no longer stick when a touch is cancelled. (T-1656)
 - Every extra mini-game tip now gets the same 40-word cap and kind-wording check as the main tip. (T-1657)
 - The story text lint now also checks extra mini-games, intros and tip cards. (T-1658)
+- Migrating a save now lists completed chapters in story order, matching how progress is merged. (T-1659)

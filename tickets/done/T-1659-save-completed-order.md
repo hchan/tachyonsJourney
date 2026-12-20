@@ -2,7 +2,7 @@
 id: T-1659
 title: Sort completedChapters into registry order when migrating a save
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

@@ -147,3 +147,14 @@ describe('migrate: purity', () => {
     }
   });
 });
+
+describe('migrate: completedChapters order', () => {
+  it('sorts completedChapters into registry order', () => {
+    const s = migrate({
+      version: 2,
+      chapterId: 'ch03-birth-of-gamma-ray',
+      completedChapters: ['ch02-lost-and-alone', 'ch01-she-said-yes'],
+    });
+    expect(s?.completedChapters).toEqual(['ch01-she-said-yes', 'ch02-lost-and-alone']);
+  });
+});

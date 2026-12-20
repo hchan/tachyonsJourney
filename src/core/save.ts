@@ -86,7 +86,8 @@ function build(
   if (!keepUnknownChapter && !isChapterId(chapterId)) return null;
   const step =
     typeof stepIndex === 'number' && Number.isInteger(stepIndex) && stepIndex >= 0 ? stepIndex : 0;
-  const done = Array.isArray(completed) ? [...new Set(completed.filter(isChapterId))] : [];
+  const doneSet = new Set(Array.isArray(completed) ? completed.filter(isChapterId) : []);
+  const done = CHAPTER_IDS.filter((id) => doneSet.has(id));
   const endingId = isEndingId(ending) ? ending : null;
   // v0 and v1 saves have no list: the one ending they recorded counts as found.
   const endingsFound = sanitiseFound([
