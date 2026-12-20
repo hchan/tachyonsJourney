@@ -2,7 +2,7 @@
 id: T-1639
 title: Opening card must not take focus from an open dialog
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

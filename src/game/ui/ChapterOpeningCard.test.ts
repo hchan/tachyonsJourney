@@ -87,8 +87,9 @@ const opening: ChapterOpening = {
   calendar: '2 September',
 };
 
-function mount(o: ChapterOpening = opening, reducedMotion = true) {
+function mount(o: ChapterOpening = opening, reducedMotion = true, otherModalOpen = false) {
   const doc = new FakeDoc();
+  if (otherModalOpen) doc.otherModal = doc.createElement('section');
   vi.stubGlobal('document', doc);
   const parent = doc.createElement('div');
   const onContinue = vi.fn();
@@ -257,6 +258,13 @@ describe('ChapterOpeningCard', () => {
     a.doc.otherModal = null;
     a.doc.fire('keydown', { key: 'Enter', preventDefault });
     expect(a.onContinue).toHaveBeenCalledOnce();
+  });
+
+  it('focuses Continue on mount only when no other dialog is open', () => {
+    const free = mount();
+    expect((free.card as unknown as { button: FakeEl }).button.focused).toBe(true);
+    const blocked = mount(opening, true, true);
+    expect((blocked.card as unknown as { button: FakeEl }).button.focused).toBe(false);
   });
 
   it('fades in only without reduced motion', () => {
