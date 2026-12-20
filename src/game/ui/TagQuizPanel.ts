@@ -85,13 +85,17 @@ export function openTagQuizPanel(
   card.setAttribute('aria-label', TAG_QUIZ_TEXT.question);
   root.appendChild(card);
   const factName = doc.createElement('strong');
+  factName.setAttribute('id', 'tag-quiz-fact-title');
   const factBody = doc.createElement('p');
+  factBody.setAttribute('id', 'tag-quiz-fact-body');
   card.appendChild(factName);
   card.appendChild(factBody);
 
   const choices = doc.createElement('div');
   choices.setAttribute('role', 'group');
   choices.setAttribute('aria-label', TAG_QUIZ_TEXT.choicesLabel);
+  // Focus lands in this group, so it describes itself with the fact (read once).
+  choices.setAttribute('aria-describedby', 'tag-quiz-fact-title tag-quiz-fact-body');
   root.appendChild(choices);
   const choiceButtons = TAG_CHOICES.map((tag) => {
     const b = button(tagLabel(tag));

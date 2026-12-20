@@ -93,11 +93,14 @@ export function openRecapQuizPanel(
   card.setAttribute('aria-label', RECAP_QUIZ_TEXT.question);
   root.appendChild(card);
   const factName = doc.createElement('strong');
+  factName.setAttribute('id', 'recap-quiz-fact');
   card.appendChild(factName);
 
   const choices = doc.createElement('div');
   choices.setAttribute('role', 'group');
   choices.setAttribute('aria-label', RECAP_QUIZ_TEXT.choicesLabel);
+  // Focus lands in this group, so it describes itself with the fact (read once).
+  choices.setAttribute('aria-describedby', 'recap-quiz-fact');
   root.appendChild(choices);
   const choiceButtons: Array<{ choice: RecapChoice | null; b: HTMLButtonElement }> = [];
   for (let i = 0; i < MAX_BUTTONS; i++) {

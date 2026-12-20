@@ -2,7 +2,7 @@
 id: T-1627
 title: Tell screen readers which fact a quiz choice button is about
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high

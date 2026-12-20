@@ -201,4 +201,19 @@ describe('openTagQuizPanel', () => {
     doc.dispatch('keydown', { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('describes the choices group with the current fact title and body, also after Next', () => {
+    const { root, btn } = setup();
+    const described = () => {
+      const g = root.all().find((e) => e.attrs['aria-label'] === TAG_QUIZ_TEXT.choicesLabel);
+      const ids = (g?.attrs['aria-describedby'] ?? '').split(' ');
+      return ids.map((id) => root.all().find((e) => e.attrs.id === id)?.textContent ?? '').join(' ');
+    };
+    expect(described()).toContain('Fact A');
+    expect(described()).toContain('Body A');
+    btn('What if').dispatch('click');
+    btn('Next fact').dispatch('click');
+    expect(described()).toContain('Fact B');
+    expect(described()).toContain('Body B');
+  });
 });
