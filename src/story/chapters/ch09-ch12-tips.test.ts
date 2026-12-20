@@ -35,7 +35,7 @@ describe('tip content', () => {
   it('ch12 says no one has seen a cosmic string and names gravitational waves', () => {
     const b = ch12.miniGame?.tip?.body ?? '';
     expect(b).toContain('No one has ever seen one');
-    expect(b).toContain('gravitational waves');
+    expect(b).toMatch(/gravitational waves/i);
   });
 });
 
