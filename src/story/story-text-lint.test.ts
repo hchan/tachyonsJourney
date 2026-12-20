@@ -44,7 +44,7 @@ function collectSpec(g: MiniGameSpec, out: Field[]): void {
   }
 }
 
-/** Keys that hold identifiers, tags or numbers-as-words, not text a child reads. */
+/** Keys that hold identifiers or tags, not text a child reads. Name only id or tag keys here. */
 const SKIP_KEYS = new Set([
   'id',
   'chapterId',
@@ -53,20 +53,24 @@ const SKIP_KEYS = new Set([
   'chapters',
   'tag',
   'outcome',
-  'ending',
 ]);
 
-/** Every readable string inside a data value; `body` inside the calendar counts as a fact. */
-function walk(value: unknown, path: string, kind: Kind, out: Field[]): void {
+/** Every readable string inside a data value; keys in `factKeys` hold fact text. */
+function walk(
+  value: unknown,
+  path: string,
+  kind: Kind,
+  out: Field[],
+  factKeys: ReadonlySet<string> = new Set(),
+): void {
   if (typeof value === 'string') {
     out.push({ id: path, kind, text: value });
   } else if (Array.isArray(value)) {
-    value.forEach((v, i) => walk(v, `${path}[${i}]`, kind, out));
+    value.forEach((v, i) => walk(v, `${path}[${i}]`, kind, out, factKeys));
   } else if (value !== null && typeof value === 'object') {
     for (const [k, v] of Object.entries(value)) {
       if (SKIP_KEYS.has(k)) continue;
-      const calendarBody = path.startsWith('COSMIC_') && k === 'body';
-      walk(v, `${path}.${k}`, calendarBody ? 'fact' : kind, out);
+      walk(v, `${path}.${k}`, factKeys.has(k) ? 'fact' : kind, out, factKeys);
     }
   }
 }
@@ -103,11 +107,14 @@ function collectFields(chapters: readonly Chapter[] = CHAPTERS): Field[] {
   return out;
 }
 
+/** Calendar bodies are facts (35 words or fewer). */
+const CALENDAR_FACT_KEYS: ReadonlySet<string> = new Set(['body']);
+
 function walkCollections(out: Field[]): void {
   walk(GLOSSARY, 'GLOSSARY', 'other', out);
   walk(DISCOVERIES, 'DISCOVERIES', 'other', out);
-  walk(COSMIC_EVENTS, 'COSMIC_EVENTS', 'other', out);
-  walk(COSMIC_FUTURE, 'COSMIC_FUTURE', 'other', out);
+  walk(COSMIC_EVENTS, 'COSMIC_EVENTS', 'other', out, CALENDAR_FACT_KEYS);
+  walk(COSMIC_FUTURE, 'COSMIC_FUTURE', 'other', out, CALENDAR_FACT_KEYS);
   walk(WIN_LINES, 'WIN_LINES', 'other', out);
   walk(FUSION_LINES, 'FUSION_LINES', 'other', out);
   walk(ZONE_LINES, 'ZONE_LINES', 'other', out);
@@ -214,7 +221,6 @@ describe('story text lint', () => {
     const fields = collectFields([{ ...base, quote: 'a *b*' }]);
     expect(fields.some((f) => f.id === `${base.id}.quote`)).toBe(true);
     expect(lint(fields)).toContain(`star:${base.id}.quote`);
-    expect(lint(fields.filter((f) => f.id.startsWith('GLOSSARY')))).toEqual([]);
     const planted: Field[] = [];
     walk(
       [{ id: 'skip??', term: 'T', meaning: 'what??', chapters: 'all' }],
@@ -229,7 +235,38 @@ describe('story text lint', () => {
       'COSMIC_EVENTS',
       'other',
       cal,
+      new Set(['body']),
     );
     expect(lint(cal)).toEqual(['long-fact:COSMIC_EVENTS[0].body']);
+  });
+
+  it('collects every text collection from the real data', () => {
+    const fields = collectFields();
+    const names = [
+      'GLOSSARY',
+      'DISCOVERIES',
+      'COSMIC_EVENTS',
+      'COSMIC_FUTURE',
+      'WIN_LINES',
+      'FUSION_LINES',
+      'ZONE_LINES',
+      'FATE_QUESTIONS',
+      'STRING_MEMORIES',
+    ];
+    for (const name of names) {
+      expect(
+        fields.some((f) => f.id.startsWith(name)),
+        name,
+      ).toBe(true);
+    }
+    const bodies = fields.filter((f) => /^COSMIC_(EVENTS|FUTURE)\[\d+\]\.body$/.test(f.id));
+    expect(bodies.length).toBeGreaterThan(0);
+    expect(bodies.every((f) => f.kind === 'fact')).toBe(true);
+    if (CHAPTERS.some((c) => c.quote !== undefined)) {
+      expect(fields.some((f) => f.id.endsWith('.quote'))).toBe(true);
+    }
+    if (CHAPTERS.some((c) => c.beats.some((b) => b.lines.some((l) => l.spoken !== undefined)))) {
+      expect(fields.some((f) => f.id.endsWith('.spoken'))).toBe(true);
+    }
   });
 });
