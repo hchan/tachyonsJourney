@@ -66,6 +66,12 @@ describe('docs name every gate step', () => {
     assert.deepEqual(missingSteps(line, steps), []);
   });
 
+  it('runs the no-network dist scan after build', () => {
+    const b = steps.indexOf('build');
+    assert.ok(b >= 0);
+    assert.ok(steps.indexOf('no-network', b) > b, 'no-network step comes after build');
+  });
+
   it('mutation: a doc row missing a step, or a new gate step, is caught', () => {
     const row = testingGateRow(read('docs/TESTING.md'));
     const dropped = row.replace('depcruise', 'xxx');
