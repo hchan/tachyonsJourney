@@ -153,4 +153,8 @@ describe('corrected science', () => {
     }
     expect(JSON.stringify(chapterById('ch09-smartest-man'))).not.toContain('a LOT');
   });
+
+  it('spells out ESA in ch09 text (T-1633)', () => {
+    expect(JSON.stringify(chapterById('ch09-smartest-man'))).not.toMatch(/\bESA\b/);
+  });
 });
