@@ -49,6 +49,21 @@ describe('release-assets', () => {
   it('exits 1 for owner-made-unconfirmed', () => {
     assert.equal(run(['img/a.png'], { 'img/a.png': 'owner-made-unconfirmed' }).code, 1);
   });
+  it('exits 0 for a shipped owner-made file', () => {
+    assert.equal(run(['img/a.png'], { 'img/a.png': 'owner-made' }).code, 0);
+  });
+  it('exits 1 for a blocked file and names it', () => {
+    const r = run(['img/a.png'], { 'img/a.png': 'blocked' });
+    assert.equal(r.code, 1);
+    assert.match(r.out, /img\/a\.png/);
+    assert.match(r.out, /blocked/);
+    assert.doesNotMatch(r.out, /bad status/);
+  });
+  it('exits 1 for a blocked row even when the file is not shipped', () => {
+    const r = run([], { 'img/z.png': 'blocked' });
+    assert.equal(r.code, 1);
+    assert.match(r.out, /img\/z\.png/);
+  });
   it('exits 1 for a file without a row', () => {
     const r = run(['img/a.png', 'img/b.png'], { 'img/a.png': 'cleared' });
     assert.equal(r.code, 1);

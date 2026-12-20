@@ -1,5 +1,5 @@
 // Deploy gate (T-0091): every licensed asset shipped in dist/assets must have a
-// LICENSES.md row whose status is exactly `cleared`. Not part of `gate`; only pages.yml runs it.
+// LICENSES.md row whose status is `cleared` or `owner-made` (T-1678); `blocked` never ships. Not part of `gate`; only pages.yml runs it.
 // Also checks every LICENSES.md row: allowed status, and 3d/ rows need a prompt id and a provenance file.
 // Usage: node tools/ci/release-assets.ts [distDir] [licensesFile] [provenanceDir]
 // Exit 0 all cleared, 1 some file not cleared, without a row or a bad row, 2 dist missing.
@@ -18,13 +18,16 @@ if (!existsSync(assetsDir)) {
   process.exit(2);
 }
 
-const ALLOWED = ['unknown', 'owner-made-unconfirmed', 'ai-generated-unreviewed', 'reviewed', 'cleared'];
+const ALLOWED = ['unknown', 'owner-made-unconfirmed', 'owner-made', 'ai-generated-unreviewed', 'reviewed', 'cleared'];
+// Statuses that may ship (docs/ASSET-LICENSES.md): owner-made is the owner's written statement.
+const SHIPPABLE = ['cleared', 'owner-made'];
 const rows = parseLicences(readFileSync(licenses, 'utf8'));
 const status = new Map(rows.map((r) => [r.file, r.status.toLowerCase()]));
 
 const badRows: string[] = [];
 for (const r of rows) {
-  if (!ALLOWED.includes(r.status.toLowerCase())) badRows.push(`${r.file}: bad status "${r.status}"`);
+  if (r.status.toLowerCase() === 'blocked') badRows.push(`${r.file}: status is blocked and can never ship`);
+  else if (!ALLOWED.includes(r.status.toLowerCase())) badRows.push(`${r.file}: bad status "${r.status}"`);
   if (r.file.startsWith('3d/')) {
     if (!/\bprompt\s+\S+/i.test(r.source)) badRows.push(`${r.file}: no prompt id in Source`);
     if (!existsSync(join(provenance, `${r.file}.json`))) badRows.push(`${r.file}: no provenance file`);
@@ -50,7 +53,7 @@ for (const f of walk(assetsDir)) {
   const rel = relative(assetsDir, f).split('\\').join('/');
   if (rel === 'LICENSES.md' || viteOutput.test(rel)) continue;
   const s = status.get(rel);
-  if (s !== 'cleared') bad.push(`${rel} (${s === undefined ? 'no row' : s})`);
+  if (s === undefined || !SHIPPABLE.includes(s)) bad.push(`${rel} (${s === undefined ? 'no row' : s})`);
 }
 
 if (bad.length > 0) {
