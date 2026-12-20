@@ -2,7 +2,7 @@
 id: T-1677
 title: Bring RELEASE-CHECKLIST up to date with today's code, plus a guard test
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: T-0090
 priority: high
