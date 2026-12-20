@@ -23,7 +23,7 @@ Run `corepack pnpm gate:remote [--pc|--local|--auto] [--setup-node] [--dry-run]`
 - The gate lock is `GATE_LOCK` (`$HOME/.tj-cpu-gate.lock`), separate from `GPU_LANE_LOCK` (`$HOME/.tj-gpu-lane.lock`): see [Lock](#lock).
 - Guards (memory, load, quiet hours) and `nice -n 10`: see [Guards](#guards).
 - Output goes through `redact()`: see [Running and output](#running-and-output).
-- Handling of the tests that call git on the PC is `(planned)`, see below.
+- Handling of tests that call git on the PC is not built yet; T-1105 wrote up the options: see [Tests that need git](#tests-that-need-git-planned).
 
 ## Why
 
@@ -31,7 +31,7 @@ When the laptop is busy (several builders, a build, QA Chrome), `corepack pnpm g
 
 ## Owner decisions (2026-12-01)
 
-- Sync is a tar sent through `Transport.put` (see `tools/gpu/transport.ts`), not rsync. Implemented; the file list is the working tree with the exclusions above, not `git ls-files`.
+- Sync is a tar sent through `Transport.put` (see `tools/gpu/transport.ts`), not rsync. Implemented; the file list is the working tree with `GATE_TAR_EXCLUDES` left out (`.env*`, tools/gpu/local.json, .claude/settings.local.json, `.git`, `node_modules`, `.scratch` and .claude/worktrees), not `git ls-files`. `Transport.put` is implemented in `tools/gpu/transport-ssh.ts`, with a mock in `tools/gpu/transport-mock.ts`.
 - The tar never contains `.env*`, tools/gpu/local.json or .claude/settings.local.json. Implemented.
 - PC changes are user-local only: no sudo, ever. Implemented.
 - Auto mode prefers the PC when the laptop's 1-minute load is above 20 and falls back to the laptop when the PC is unreachable, busy, or in quiet hours (23:00-07:00). Implemented.

@@ -51,7 +51,7 @@ This index lists every doc in the repo with its status and source of truth; it i
 | [PERFORMANCE.md](PERFORMANCE.md)             | What the QA perf suite measures; budgets are planned                         | current                           | `tools/qa/suites/perf.ts`               |
 | [AUDIO.md](AUDIO.md)                         | Synthesised sound: recipes, SynthHost, mix                                   | current                           | `src/core/audio`, `src/game/audio`      |
 | [BUNDLE-SIZE.md](BUNDLE-SIZE.md)             | Chunk size budget and the size check                                         | current                           | `tools/ci/size-check.ts`                |
-| [ci/REMOTE-GATE.md](ci/REMOTE-GATE.md)       | Run the gate on the GPU PC; git-dependent tests planned                      | partly exists (git tests planned) | `tools/ci/gate-remote.ts`, `tools/gpu/` |
+| [ci/REMOTE-GATE.md](ci/REMOTE-GATE.md)       | Run the gate on the GPU PC; git-dependent tests planned (options: T-1105)    | partly exists (git tests planned) | `tools/ci/gate-remote.ts`, `tools/gpu/` |
 | [ci/PUSHING.md](ci/PUSHING.md)               | The owner-run push:main script (green-checked fast-forward push)             | exists                            | `tools/ci/push-master.ts`               |
 | [TESTING.md](TESTING.md)                     | Test commands, layout and the docs honesty test                              | current                           | `package.json`                          |
 | [REPO-MAP.md](REPO-MAP.md)                   | Where each top-level directory lives                                         | current                           | The tree                                |
