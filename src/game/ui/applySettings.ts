@@ -10,6 +10,7 @@ export function applySettings(
   root.style.fontSize = `${Math.round(textScale(settings.textSize) * 100)}%`;
   root.setAttribute('data-text-size', settings.textSize);
   root.setAttribute('data-high-contrast', settings.highContrast ? 'true' : 'false');
+  root.setAttribute('data-plain-font', settings.plainFont ? 'true' : 'false');
   root.setAttribute(
     'data-reduced-motion',
     resolveReducedMotion(settings, osPrefersReduced) ? 'true' : 'false',

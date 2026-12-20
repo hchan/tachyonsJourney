@@ -83,6 +83,13 @@ describe('sound settings', () => {
     expect(updateSettings(newSave(), { volume: bad }).settings.volume).toBe(DEFAULT_SETTINGS.volume);
   });
 
+  it('merges plainFont and leaves the original save alone', () => {
+    const save = newSave();
+    const next = updateSettings(save, { plainFont: true });
+    expect(next.settings.plainFont).toBe(true);
+    expect(save.settings.plainFont).toBe(false);
+  });
+
   describe('bad patch values from non-default settings', () => {
     const start: Settings = {
       ...DEFAULT_SETTINGS,
@@ -91,9 +98,10 @@ describe('sound settings', () => {
       musicOn: !DEFAULT_SETTINGS.musicOn,
       effectsOn: !DEFAULT_SETTINGS.effectsOn,
       highContrast: !DEFAULT_SETTINGS.highContrast,
+      plainFont: !DEFAULT_SETTINGS.plainFont,
       volume: 0.35,
     };
-    const boolKeys = ['reducedMotion', 'soundOn', 'musicOn', 'effectsOn', 'highContrast'] as const;
+    const boolKeys = ['reducedMotion', 'soundOn', 'musicOn', 'effectsOn', 'highContrast', 'plainFont'] as const;
 
     for (const key of boolKeys) {
       for (const bad of [Number.NaN, -0.1, 'true', 1]) {

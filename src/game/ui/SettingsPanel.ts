@@ -13,6 +13,7 @@ export const SETTINGS_TEXT = {
   effects: 'Sound effects',
   volume: 'Volume',
   highContrast: 'High contrast',
+  plainFont: 'Plain font (easier to read)',
   done: 'Done',
   on: 'On',
   off: 'Off',
@@ -207,6 +208,7 @@ export function openSettingsPanel(
   });
 
   const contrast = checkbox(SETTINGS_TEXT.highContrast, (v) => opts.onChange({ highContrast: v }));
+  const plain = checkbox(SETTINGS_TEXT.plainFont, (v) => opts.onChange({ plainFont: v }));
 
   const done = doc.createElement('button');
   done.type = 'button';
@@ -238,6 +240,8 @@ export function openSettingsPanel(
     music.state.textContent = s.musicOn ? SETTINGS_TEXT.on : SETTINGS_TEXT.off;
     contrast.box.checked = s.highContrast;
     contrast.state.textContent = s.highContrast ? SETTINGS_TEXT.on : SETTINGS_TEXT.off;
+    plain.box.checked = s.plainFont;
+    plain.state.textContent = s.plainFont ? SETTINGS_TEXT.on : SETTINGS_TEXT.off;
     for (const size of TEXT_SIZES) {
       const r = radios.get(size);
       if (r) r.checked = size === s.textSize;
@@ -264,9 +268,9 @@ export function openSettingsPanel(
     TEXT_SIZES.map((s) => radios.get(s) as HTMLInputElement).find((r) => r.checked) ??
     (radios.get('normal') as HTMLInputElement);
 
-  // Focus order: Less motion (unless disabled), text size, sound, music, effects, volume, contrast, Done.
+  // Focus order: Less motion (unless disabled), text size, sound, music, effects, volume, contrast, plain font, Done.
   const ring = (): Focusable[] =>
-    [less.box, checkedRadio(), sound.box, music.box, effects.box, slider, contrast.box, done].filter(
+    [less.box, checkedRadio(), sound.box, music.box, effects.box, slider, contrast.box, plain.box, done].filter(
       (e) => !e.disabled,
     ) as Focusable[];
 

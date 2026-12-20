@@ -2,7 +2,7 @@
 id: T-1670
 title: Opt-in Plain font setting replaces the Tangerine script font
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
   effectsOn: true,
   volume: 0.8,
   highContrast: false,
+  plainFont: false,
 };
 
 /** A fresh save at the first step of the first chapter. */

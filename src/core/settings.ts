@@ -24,6 +24,7 @@ export function updateSettings(save: SaveState, patch: Partial<Settings>): SaveS
     effectsOn: typeof merged.effectsOn === 'boolean' ? clean.effectsOn : prev.effectsOn,
     volume: merged.volume === clean.volume ? clean.volume : prev.volume,
     highContrast: typeof merged.highContrast === 'boolean' ? clean.highContrast : prev.highContrast,
+    plainFont: typeof merged.plainFont === 'boolean' ? clean.plainFont : prev.plainFont,
   };
   return { ...save, settings };
 }

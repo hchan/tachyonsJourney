@@ -222,6 +222,7 @@ const CUSTOM: Settings = {
   effectsOn: true,
   volume: 0.8,
   highContrast: true,
+  plainFont: false,
 };
 const PLAYABLE = CHAPTERS.filter((c) => c.status !== 'placeholder' && c.steps.length > 0);
 

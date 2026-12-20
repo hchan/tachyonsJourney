@@ -81,7 +81,7 @@ class FakeDoc extends FakeEl {
   }
 }
 
-const base: Settings = { reducedMotion: false, textSize: 'normal', soundOn: true, musicOn: true, effectsOn: true, volume: 0.8, highContrast: false };
+const base: Settings = { reducedMotion: false, textSize: 'normal', soundOn: true, musicOn: true, effectsOn: true, volume: 0.8, highContrast: false, plainFont: false };
 
 function setup(over: { settings?: Settings; os?: boolean } = {}) {
   const doc = new FakeDoc();
@@ -153,7 +153,7 @@ describe('openSettingsPanel', () => {
   it('gives every input an accessible label', () => {
     const { root } = setup();
     const inputs = root.all().filter((e) => e.tag === 'input');
-    expect(inputs).toHaveLength(10);
+    expect(inputs).toHaveLength(11);
     for (const i of inputs) {
       expect(i.parent?.tag).toBe('label');
       expect(i.parent?.textContent.length).toBeGreaterThan(0);
@@ -174,6 +174,10 @@ describe('openSettingsPanel', () => {
     hc.checked = true;
     hc.dispatch('change');
     expect(onChange).toHaveBeenLastCalledWith({ highContrast: true });
+    const pf = byLabel('Plain font (easier to read)');
+    pf.checked = true;
+    pf.dispatch('change');
+    expect(onChange).toHaveBeenLastCalledWith({ plainFont: true });
     const huge = byLabel('Huge');
     huge.checked = true;
     huge.dispatch('change');
@@ -182,7 +186,7 @@ describe('openSettingsPanel', () => {
     max.checked = true;
     max.dispatch('change');
     expect(onChange).toHaveBeenLastCalledWith({ textSize: 'max' });
-    expect(onChange).toHaveBeenCalledTimes(5);
+    expect(onChange).toHaveBeenCalledTimes(6);
   });
 
   it('shows the OS note and a checked, disabled box when the device asks for less motion', () => {
@@ -358,12 +362,13 @@ describe('openSettingsPanel', () => {
 
   it('update() reflects new values', () => {
     const { h, byLabel } = setup();
-    h.update({ reducedMotion: true, textSize: 'large', soundOn: true, musicOn: false, effectsOn: true, volume: 0.8, highContrast: true });
+    h.update({ reducedMotion: true, textSize: 'large', soundOn: true, musicOn: false, effectsOn: true, volume: 0.8, highContrast: true, plainFont: true });
     expect(byLabel('Less motion').checked).toBe(true);
     expect(byLabel('Large').checked).toBe(true);
     expect(byLabel('Normal').checked).toBe(false);
     expect(byLabel('Music').checked).toBe(false);
     expect(byLabel('High contrast').checked).toBe(true);
+    expect(byLabel('Plain font (easier to read)').checked).toBe(true);
     const root = h.root as unknown as FakeEl;
     expect(root.textContent).toMatch(/Music.*Off/);
   });
@@ -371,7 +376,7 @@ describe('openSettingsPanel', () => {
   it('every control and button has a hit area of at least 44 px', () => {
     const { root } = setup();
     const controls = root.all().filter((e) => e.tag === 'input' || e.tag === 'button');
-    expect(controls.length).toBe(11);
+    expect(controls.length).toBe(12);
     for (const c of controls) {
       expect(c.style.minHeight ?? c.style.height).toBe(HIT_CSS);
       if (c.type !== 'range') expect(c.style.minWidth ?? c.style.width).toBe(HIT_CSS);

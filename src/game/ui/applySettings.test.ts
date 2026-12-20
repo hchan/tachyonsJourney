@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applySettings, readOsReducedMotion, watchOsReducedMotion } from './applySettings';
 import type { Settings } from '../../story/types';
 
-const base: Settings = { reducedMotion: false, textSize: 'normal', soundOn: true, musicOn: true, effectsOn: true, volume: 0.8, highContrast: false };
+const base: Settings = { reducedMotion: false, textSize: 'normal', soundOn: true, musicOn: true, effectsOn: true, volume: 0.8, highContrast: false, plainFont: false };
 
 function fakeRoot() {
   const attrs = new Map<string, string>();
@@ -32,6 +32,13 @@ describe('applySettings', () => {
     expect(r.attrs.get('data-high-contrast')).toBe('true');
     applySettings(r as unknown as HTMLElement, base, false);
     expect(r.attrs.get('data-high-contrast')).toBe('false');
+  });
+  it('sets plain font', () => {
+    const r = fakeRoot();
+    applySettings(r as unknown as HTMLElement, { ...base, plainFont: true }, false);
+    expect(r.attrs.get('data-plain-font')).toBe('true');
+    applySettings(r as unknown as HTMLElement, base, false);
+    expect(r.attrs.get('data-plain-font')).toBe('false');
   });
   it('OS reduced wins over a false setting', () => {
     const r = fakeRoot();
