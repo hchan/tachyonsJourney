@@ -2,13 +2,13 @@
 id: T-0095
 title: Record the owner's licence answers and ship the Tangerine OFL text
 kind: docs
-status: blocked
+status: ready
 chapter: none
 parent: T-0090
 size: S
 model: sonnet
 depends: [T-0092]
-files: [public/assets/LICENSES.md, docs/ASSET-LICENSES.md, public/assets/fonts/OFL-Tangerine.txt]
+files: [public/assets/LICENSES.md, docs/ASSET-LICENSES.md, public/assets/fonts/OFL-Tangerine.txt, docs/RELEASE-CHECKLIST.md]
 ---
 ## Goal
 Blocked on owner decisions D4 and D5 in `docs/RELEASE-CHECKLIST.md`. Paperwork only:
@@ -33,3 +33,11 @@ Blocked on owner decisions D4 and D5 in `docs/RELEASE-CHECKLIST.md`. Paperwork o
 D5 is answered: check the upstream Google Fonts release. 
 
 D4 is answered too (2026-12-01): the legacy sprites, balls and icon are the owner's own work, made in a simple paint program, to be replaced by new art. Their rows in `docs/ASSET-LICENSES.md` are `owner-made`. Status is left for the main session.
+
+## Unblocked (main session, 2026-12-20)
+D4 and D5 are both answered (above), so this is ready. Two changes to the goal:
+- Owner-made rows get status `owner-made`, not `cleared`. Since T-1678 and T-1679, `owner-made` ships in the deploy check, the credits and the licence test. In the author/notes cells, copy the owner's statement from docs/ASSET-LICENSES.md ("owner states own work, made in a simple paint program, 2026-12-01"). Only rows for files that exist under public/assets/ change.
+- Tangerine: fetch the upstream OFL text and METADATA from the google/fonts GitHub repository (ofl/tangerine/) with curl into ~/.scratch/t0095/ at build time. This is not a runtime call. Compare the SHA-256 of each upstream TTF with ours and record the result in the row notes or the doc. Set `cleared` only if all six "How to fill a row" items are met. If the hashes differ, still record the OFL text and URL, and say "upstream release, file differs" in the doc. Use `cleared` only if the copyright name table and the OFL licence still hold; otherwise leave the status and STOP and report.
+- docs/RELEASE-CHECKLIST.md row 4 must say DONE once this lands, because tools/ci/release-checklist-doc.test.ts fails otherwise. Update the row and its "Waits on" cell.
+
+Headless only; no `corepack pnpm build`. Acceptance becomes: `corepack pnpm test` (including licenses.test.ts and release-checklist-doc.test.ts), typecheck and lint pass. docs-reviewer afterwards.
