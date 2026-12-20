@@ -210,6 +210,9 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
 
   const askExit = (): void => {
     if (confirm) return;
+    const exitButton = buttons[buttons.length - 1];
+    inert = true;
+    applyInert();
     confirm = openConfirm(doc, host, {
       title: PAUSE_TEXT.confirmTitle,
       body: PAUSE_TEXT.confirmBody,
@@ -222,6 +225,10 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
       },
       onNo: () => {
         confirm = null;
+        inert = false;
+        applyInert();
+        // The confirm tried to restore focus while the dialog was still inert; do it again now.
+        if (open) exitButton?.focus();
       },
     });
   };

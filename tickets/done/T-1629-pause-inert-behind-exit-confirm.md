@@ -2,7 +2,7 @@
 id: T-1629
 title: Make the Pause menu inert behind the Exit confirm
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

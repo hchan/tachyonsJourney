@@ -1318,3 +1318,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A second unreadable save no longer overwrites the first backup, so switching between builds cannot lose the earliest copy. (T-1622)
 - Screen readers now read the current fact when focus lands on a quiz choice button. (T-1627)
 - The hint panel is now announced as "Hint" to screen readers instead of "Nearly! Have another go.". (T-1628)
+- A screen reader can no longer reach Resume or Settings behind the Exit confirm in the Pause menu. (T-1629)
