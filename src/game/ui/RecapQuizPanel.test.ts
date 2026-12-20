@@ -243,4 +243,17 @@ describe('openRecapQuizPanel', () => {
     h.close();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('describes the choices group with the current fact title, also after Next', () => {
+    const { root, btn } = setup();
+    const described = () => {
+      const g = root.all().find((e) => e.attrs['aria-label'] === RECAP_QUIZ_TEXT.choicesLabel);
+      const ids = (g?.attrs['aria-describedby'] ?? '').split(' ');
+      return ids.map((id) => root.all().find((e) => e.attrs.id === id)?.textContent ?? '').join(' ');
+    };
+    expect(described()).toContain(qs[0]?.title);
+    btn(label(qs[0]?.choices[0] as never)).dispatch('click');
+    btn(RECAP_QUIZ_TEXT.next).dispatch('click');
+    expect(described()).toContain(qs[1]?.title);
+  });
 });
