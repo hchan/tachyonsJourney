@@ -163,6 +163,8 @@ export class StringGame extends MiniGameScene {
 
   protected override releaseHeldInput(): void {
     this.keys.up = this.keys.down = false;
+    // A pointer that comes up while blurred sends no pointerup: drop the drag too.
+    this.pointerY = null;
   }
 
   /** -1 down, 1 up, 0 none. Keys win while held, otherwise a pointer above or below Tachyon. */
