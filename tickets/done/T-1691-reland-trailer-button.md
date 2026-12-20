@@ -2,7 +2,7 @@
 id: T-1691
 title: Re-land the "Watch the trailer" Title button (T-1687) with a re-measured entry budget
 kind: task
-status: ready
+status: done
 chapter: none
 parent: T-0058
 priority: normal

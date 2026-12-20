@@ -23,8 +23,10 @@ const KB = 1000;
 // all in the entry chunk); entry budget is now that measurement + 5% (34.29 kB). Phaser, three unchanged.
 // 2026-12-19 (T-1613): story measured 19.02 kB gzip (concept-first story text, T-1606 to T-1610, all in
 // the startup story chunk); story budget is now that measurement + 5% (19.97 kB). Other budgets unchanged.
+// 2026-12-20 (T-1691): entry measured 34.43 kB gzip (the Title's "Watch the trailer" button and
+// Director.playTrailer, T-1687, both needed at startup); entry budget is now that measurement + 5% (36.15 kB).
 export const BUDGETS = {
-  entry: Math.round(32.66 * KB * 1.05),
+  entry: Math.round(34.43 * KB * 1.05),
   // Story data, loaded at startup (T-0552).
   story: Math.round(19.02 * KB * 1.05),
   phaser: Math.round(356.83 * KB * 1.1),
