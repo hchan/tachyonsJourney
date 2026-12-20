@@ -15,7 +15,7 @@ This folder holds one ADR per decision that is costly to reverse; it is current.
 | ADR | Title | Status |
 |---|---|---|
 | 0001 | Stack: Phaser 4 + TypeScript + Vite + Vitest, web first | Accepted |
-| 0002 | Two canvases: three.js behind a transparent Phaser canvas | Proposed (until T-0020) |
+| 0002 | Two canvases: three.js behind a transparent Phaser canvas | Accepted (2026-12-20) |
 | 0003 | Director and chapter registry with stable ids | Accepted |
 | 0004 | One MiniGameScene contract | Accepted |
 | 0005 | Pure core and story (lint-enforced) | Accepted |

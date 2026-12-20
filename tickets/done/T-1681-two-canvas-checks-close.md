@@ -2,7 +2,7 @@
 id: T-1681
 title: Record the passed two-canvas checks in docs and accept ADR 0002
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: T-0090
 size: S

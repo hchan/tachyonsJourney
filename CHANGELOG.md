@@ -1372,3 +1372,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Assets marked owner-made now count as cleared in the credits screen and the licence checks. (T-1679)
 - The Spin Pair hints now read "same", "up" and "down" in normal case so screen readers do not spell them out. (T-1680)
 - The four owner-made images are recorded as owner-made, and the Tangerine fonts are cleared with the upstream OFL-1.1 text shipped. (T-0095)
+- The two-canvas (Phaser over three.js) checks passed in headless browsers, so ADR 0002 is Accepted and the release checklist is current. (T-1681)
