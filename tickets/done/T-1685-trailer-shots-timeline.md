@@ -2,7 +2,7 @@
 id: T-1685
 title: Trailer shot data and timeline maths
 kind: content
-status: ready
+status: done
 chapter: none
 parent: T-0058
 size: S
