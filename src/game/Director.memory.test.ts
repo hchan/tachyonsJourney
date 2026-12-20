@@ -108,9 +108,21 @@ interface PlayOptions {
   readonly emitShutdown?: boolean;
 }
 
+/**
+ * Every stage a rig mounted. CastOrb keeps one ref-counted sphere geometry at module level, so a
+ * stage a mutation test leaves undisposed keeps it alive for every later rig; afterEach disposes
+ * them all (dispose is idempotent) so each test starts from a clean module.
+ */
+const mountedStages: InstanceType<typeof ThreeStage>[] = [];
+
 /** The shared harness: fake scene runner, memory renderer and ThreeHost, plus what the leak check reads. */
 async function makeRig(emitShutdown?: boolean) {
   const { game, gameEvents, renderer, host } = await setup();
+  const mountForScene = host.mountForScene.bind(host);
+  host.mountForScene = (events, stage) => {
+    mountedStages.push(stage);
+    mountForScene(events, stage);
+  };
   const memory = renderer.info.memory;
   const baseline = { ...memory };
   const allEvents: InstanceType<typeof SceneEvents>[] = [];
@@ -325,33 +337,8 @@ async function playEntry(
 
 afterEach(() => {
   vi.restoreAllMocks();
+  for (const stage of mountedStages.splice(0)) stage.dispose();
   vi.unstubAllGlobals();
-});
-
-// Side entries run first: the mutation tests below leave state behind that skews a later run.
-describe('Director side entries GPU memory', () => {
-  const firstId = CHAPTERS[0]!.id;
-
-  it('returns to baseline after replaying a chapter to its end', async () => {
-    const r = await playEntry((d) => d.replayChapter(firstId));
-    expect(leaks(r)).toEqual([]);
-    expect(r.title).toBeUndefined();
-    expect(r.memory).toEqual(r.baseline);
-  });
-
-  it('returns to baseline after a bonus mini-game finishes, back to Explore', async () => {
-    const r = await playEntry((d) => d.playBonus('ch10.redshift'));
-    expect(leaks(r)).toEqual([]);
-    expect(r.title).toEqual({ reopen: 'explore' });
-    expect(r.memory).toEqual(r.baseline);
-  });
-
-  it('returns to baseline after a dev mini-game entry finishes, back to Title', async () => {
-    const r = await playEntry((d) => d.startMiniGame(firstId));
-    expect(leaks(r)).toEqual([]);
-    expect(r.title).toBeUndefined();
-    expect(r.memory).toEqual(r.baseline);
-  });
 });
 
 describe('Director chapter exit GPU memory (story and mini-game scenes)', () => {
@@ -428,12 +415,36 @@ describe('Director chapter exit GPU memory (story and mini-game scenes)', () => 
   });
 });
 
-// Last in the file: this mutation leaves state behind.
 describe('Director side entries GPU memory (mutation)', () => {
   it('notices a bonus mini-game stage that is never disposed', async () => {
     vi.spyOn(MiniGameStage.prototype, 'dispose').mockImplementation(() => undefined);
     const r = await playEntry((d) => d.playBonus('ch10.redshift'));
     expect(r.afterChapter.memory.geometries).toBeGreaterThan(r.baseline.geometries);
     expect(leaks(r)).not.toEqual([]);
+  });
+});
+
+describe('Director side entries GPU memory', () => {
+  const firstId = CHAPTERS[0]!.id;
+
+  it('returns to baseline after replaying a chapter to its end', async () => {
+    const r = await playEntry((d) => d.replayChapter(firstId));
+    expect(leaks(r)).toEqual([]);
+    expect(r.title).toBeUndefined();
+    expect(r.memory).toEqual(r.baseline);
+  });
+
+  it('returns to baseline after a bonus mini-game finishes, back to Explore', async () => {
+    const r = await playEntry((d) => d.playBonus('ch10.redshift'));
+    expect(leaks(r)).toEqual([]);
+    expect(r.title).toEqual({ reopen: 'explore' });
+    expect(r.memory).toEqual(r.baseline);
+  });
+
+  it('returns to baseline after a dev mini-game entry finishes, back to Title', async () => {
+    const r = await playEntry((d) => d.startMiniGame(firstId));
+    expect(leaks(r)).toEqual([]);
+    expect(r.title).toBeUndefined();
+    expect(r.memory).toEqual(r.baseline);
   });
 });
