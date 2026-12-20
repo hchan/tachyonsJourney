@@ -28,3 +28,6 @@ chapter 1 to the end with reduced motion on and off. Then ask the owner for "go"
 
 ## Audit note (2026-12-01)
 Blocked on owner decisions D4, D9 and D10 (see docs/RELEASE-CHECKLIST.md) and on a person running T-0060 (status review). T-0059 and T-0044 removed from `depends`.
+
+## Dry run 2026-12-20 (main session)
+Every dependency is done, and D4, D9 and D10 are decided. The release steps ran headless on a clean clone of 7bfa2cd4, and everything passed: gate, Pages-base build, release-assets, release-todo, smoke on /tachyonsJourney/, and playthroughs with reduced motion on and off. The evidence is recorded by T-1688. Not run: manual Safari and Firefox (testing is headless-only by the owner's rule). The only thing left is the owner's go or no-go; this ticket stays blocked on it.
