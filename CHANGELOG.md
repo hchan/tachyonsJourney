@@ -1379,4 +1379,3 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added the data and timing maths for a short silent trailer, with gentle fades and a slower reduced-motion version. (T-1685)
 - The release checklist now records the 2026-12-20 headless dry run (gate, build, asset and TODO checks, smoke on the Pages base path, two playthroughs), marks the smoke blocker done and says only the owner's go remains. (T-1688)
 - A silent trailer scene plays seven shots with captions, fact-tag labels, fades through black and a Skip button (not yet reachable from the Title). (T-1686)
-- The Title screen has a "Watch the trailer" button that plays the short silent trailer and brings you back to the button afterwards. (T-1687)

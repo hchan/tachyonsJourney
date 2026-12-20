@@ -27,11 +27,8 @@ export interface SceneRunner {
   resume?(key: SceneKey): void;
 }
 
-/**
- * Data handed to the Title scene. `reopen: 'explore'` opens the Explore panel on arrival;
- * `focus: 'trailer'` puts keyboard focus on the "Watch the trailer" button.
- */
-export type TitleSceneData = { reopen?: 'explore'; focus?: 'trailer' };
+/** Data handed to the Title scene. `reopen: 'explore'` opens the Explore panel on arrival. */
+export type TitleSceneData = { reopen?: 'explore' };
 
 /** `stepIndex` of a bonus mini-game run: it is not a step of the chapter, so it never claims step 0. */
 export const BONUS_STEP_INDEX = -1;
@@ -332,28 +329,6 @@ export class Director {
     this.play(chapter, { kind: 'minigame', miniGameId }, BONUS_STEP_INDEX, () =>
       this.exitToTitle({ reopen: 'explore' }),
     );
-    return true;
-  }
-
-  /**
-   * Plays the silent trailer, then returns to the Title with focus on the trailer button.
-   * Never reads or writes the save. A stale `onDone` (the player left meanwhile) is ignored.
-   */
-  playTrailer(): boolean {
-    this.token += 1;
-    const token = this.token;
-    this.replay = null;
-    this.isPaused = false;
-    this.activeMission = null;
-    this.announced = null;
-    if (this.running !== null) this.runner.stop(this.running);
-    this.running = SceneKey.Trailer;
-    this.runner.start(SceneKey.Trailer, {
-      reducedMotion: this.save.settings.reducedMotion,
-      onDone: () => {
-        if (token === this.token) this.exitToTitle({ focus: 'trailer' });
-      },
-    });
     return true;
   }
 

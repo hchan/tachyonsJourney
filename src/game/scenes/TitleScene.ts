@@ -99,7 +99,6 @@ export interface TitleHandlers {
   readonly onChapters?: () => void;
   readonly onFactBook?: () => void;
   readonly onExplore?: () => void;
-  readonly onTrailer?: () => void;
   readonly onSettings?: () => void;
   readonly onCredits?: () => void;
   readonly onErase?: () => void;
@@ -170,7 +169,7 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
     alignContent: 'center',
     justifyContent: 'center',
     // Wraps into columns only below 700px tall: at 700px and up the cap is 1000px or more, far
-    // above the 9-button stack at any text size, so desktop keeps one column. Below 700px the
+    // above the 8-button stack at any text size, so desktop keeps one column. Below 700px the
     // (negative) first term loses to the 11rem floor, so about 3 buttons per column.
     flexWrap: 'wrap',
     maxHeight: 'max(calc(11rem * var(--ui-scale,1)), calc(100dvh * 1000 - 699000px))',
@@ -219,7 +218,6 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
       if (h.showChapters && h.onChapters) make('Chapters', h.onChapters);
       if (h.onFactBook) make('Fact book', h.onFactBook);
       if (h.onExplore) make('Explore the universe', h.onExplore);
-      if (h.onTrailer) make(TRAILER_BUTTON_TEXT, h.onTrailer);
       if (h.onSettings) make('Settings', h.onSettings);
       if (h.onCredits) make('Credits', h.onCredits);
       if (h.showErase && h.onErase) make('Erase save', h.onErase);
@@ -234,9 +232,6 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
   dom.render(handlers);
   return dom;
 }
-
-/** Label of the Title button that starts the trailer (T-1687). */
-export const TRAILER_BUTTON_TEXT = 'Watch the trailer';
 
 /** Why the Title was started, so it can say so (set by the lazy scene fallback). */
 export type TitleNotice = 'ending-unavailable';
@@ -279,8 +274,6 @@ export interface TitleDirector {
   chapterChoices(): readonly ChapterChoice[];
   replayChapter(id: ChapterId): boolean;
   playBonus(miniGameId: string): boolean;
-  /** Starts the silent trailer; absent in older Directors, which hides the button. */
-  playTrailer?(): boolean;
 }
 
 export interface ExploreOpenOptions {
@@ -531,8 +524,6 @@ export interface TitleController {
   dispose(): void;
   /** Opens the Explore hub (the button's action). */
   openExplore(): void;
-  /** Focuses the "Watch the trailer" button (after the trailer ends). False if it is not shown. */
-  focusTrailer(): boolean;
 }
 
 /** Wires the title buttons to the Director and the injected panels. */
@@ -590,8 +581,6 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
       },
     });
   };
-  const trailerButton = (): HTMLButtonElement | undefined =>
-    dom.buttons.find((b) => b.textContent === TRAILER_BUTTON_TEXT);
   /** Scene stops are queued to the next frame, so a second press must not start a second run. */
   let leaving = false;
   const handlers = (): TitleHandlers => {
@@ -705,17 +694,6 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
         });
       },
       onExplore: openExplore,
-      ...(d?.playTrailer
-        ? {
-            onTrailer: () => {
-              const d3 = deps.director();
-              if (!d3?.playTrailer || leaving) return;
-              closeOpen();
-              leaving = true;
-              if (!d3.playTrailer()) leaving = false;
-            },
-          }
-        : {}),
       onChapters: () => {
         const d2 = deps.director();
         if (!d2) return;
@@ -742,11 +720,6 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
   return {
     dom,
     openExplore,
-    focusTrailer() {
-      const b = trailerButton();
-      b?.focus();
-      return b !== undefined;
-    },
     dispose() {
       closeOpen();
       dom.dispose();
@@ -770,7 +743,6 @@ export class TitleScene extends Phaser.Scene {
   /** Bumped in init and teardown so a backdrop mount that awaited across a restart bails. */
   private generation = 0;
   private reopen = false;
-  private focusTrailer = false;
   private notice: TitleNotice | undefined;
   private noticeTimer?: Phaser.Time.TimerEvent;
   private reopenTimer?: Phaser.Time.TimerEvent;
@@ -782,7 +754,6 @@ export class TitleScene extends Phaser.Scene {
   init(data?: TitleSceneData & { notice?: TitleNotice }): void {
     this.generation++;
     this.reopen = data?.reopen === 'explore';
-    this.focusTrailer = data?.focus === 'trailer';
     this.notice = data?.notice;
   }
 
@@ -806,10 +777,6 @@ export class TitleScene extends Phaser.Scene {
       this.refreshReducedMotion();
     });
     this.heading = this.controller.dom.heading;
-    if (this.focusTrailer) {
-      this.focusTrailer = false;
-      this.controller.focusTrailer();
-    }
     if (this.notice === 'ending-unavailable') {
       const status = this.controller.dom.status;
       this.noticeTimer = this.time.delayedCall(NOTICE_DELAY_MS, () => {
