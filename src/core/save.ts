@@ -67,6 +67,7 @@ export function sanitiseSettings(raw: unknown): Settings {
         : DEFAULT_SETTINGS.volume,
     highContrast:
       typeof raw.highContrast === 'boolean' ? raw.highContrast : DEFAULT_SETTINGS.highContrast,
+    plainFont: typeof raw.plainFont === 'boolean' ? raw.plainFont : DEFAULT_SETTINGS.plainFont,
   };
 }
 

@@ -13,8 +13,20 @@ export function bodyFontStack(): string {
   return BODY_FALLBACK;
 }
 
-/** Display stack for titles and speaker names, with fallbacks if a font fails to load. */
+const PLAIN_DISPLAY = 'Verdana, Arial, sans-serif';
+
+/**
+ * Display stack for titles and speaker names, with fallbacks if a font fails to load.
+ * The opt-in Plain font setting (html[data-plain-font="true"]) swaps in a plain sans stack.
+ * Read at call time, not a CSS variable: Phaser canvas text cannot resolve var().
+ */
 export function displayFontStack(): string {
+  if (
+    typeof document !== 'undefined' &&
+    document.documentElement?.getAttribute('data-plain-font') === 'true'
+  ) {
+    return PLAIN_DISPLAY;
+  }
   return `"${FONT_FAMILIES.tangerineBold}", ${BODY_FALLBACK}`;
 }
 

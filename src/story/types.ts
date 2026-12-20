@@ -176,6 +176,8 @@ export interface Settings {
   /** 0..1, scales the master gain. */
   readonly volume: number;
   readonly highContrast: boolean;
+  /** Opt-in: swap the Tangerine script font for a plain sans font. */
+  readonly plainFont: boolean;
 }
 
 /** Bump when SaveState changes shape and add a migration (T-0013). */

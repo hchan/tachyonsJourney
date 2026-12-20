@@ -140,6 +140,7 @@ const settings: Settings = {
   effectsOn: true,
   volume: 0.8,
   highContrast: false,
+  plainFont: false,
 };
 
 const chapterChoices = [

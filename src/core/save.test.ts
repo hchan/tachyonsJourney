@@ -87,6 +87,7 @@ describe('save', () => {
       effectsOn: true,
       volume: 0.8,
       highContrast: false,
+      plainFont: false,
     });
   });
 
@@ -160,6 +161,7 @@ describe('save', () => {
       effectsOn: true,
       volume: 0.8,
       highContrast: false,
+      plainFont: false,
     });
   });
 
@@ -167,6 +169,25 @@ describe('save', () => {
     const base = newSave();
     const stored = JSON.stringify({ ...base, settings: { ...base.settings, highContrast: 'yes' } });
     expect(loadSave(fakeStorage(stored)).settings.highContrast).toBe(false);
+  });
+
+  it('a save without plainFont loads with it false', () => {
+    const base = newSave();
+    const stored = JSON.stringify({ ...base, settings: { ...base.settings, plainFont: undefined } });
+    expect(loadSave(fakeStorage(stored)).settings.plainFont).toBe(false);
+  });
+
+  it('a non-boolean plainFont loads as false', () => {
+    const base = newSave();
+    const stored = JSON.stringify({ ...base, settings: { ...base.settings, plainFont: 'yes' } });
+    expect(loadSave(fakeStorage(stored)).settings.plainFont).toBe(false);
+  });
+
+  it('plainFont true round-trips', () => {
+    const storage = fakeStorage();
+    const base = newSave();
+    writeSave(storage, { ...base, settings: { ...base.settings, plainFont: true } });
+    expect(loadSave(storage).settings.plainFont).toBe(true);
   });
 
   it('highContrast true round-trips', () => {

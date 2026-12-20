@@ -17,6 +17,21 @@ describe('font stacks', () => {
   });
 });
 
+describe('plain font setting', () => {
+  it('display stack switches to a plain sans stack when data-plain-font is true', () => {
+    vi.stubGlobal('document', {
+      documentElement: { getAttribute: (k: string) => (k === 'data-plain-font' ? 'true' : null) },
+    });
+    expect(displayFontStack()).toBe('Verdana, Arial, sans-serif');
+    expect(displayFontStack()).not.toContain('Tangerine');
+  });
+
+  it('display stack keeps Tangerine first when the attribute is false', () => {
+    vi.stubGlobal('document', { documentElement: { getAttribute: () => 'false' } });
+    expect(displayFontStack().startsWith('"Tangerine"')).toBe(true);
+  });
+});
+
 describe('fontUrl', () => {
   it('joins a root base', () => {
     expect(fontUrl('tangerineRegular')).toBe('/assets/fonts/Tangerine_Regular.ttf');

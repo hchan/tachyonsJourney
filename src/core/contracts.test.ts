@@ -26,6 +26,10 @@ describe('contracts', () => {
     expect(DEFAULT_SETTINGS.highContrast).toBe(false);
   });
 
+  it('plain font is off by default', () => {
+    expect(DEFAULT_SETTINGS.plainFont).toBe(false);
+  });
+
   it('newSave keeps given settings', () => {
     const settings = { ...DEFAULT_SETTINGS, reducedMotion: true };
     expect(newSave(settings).settings.reducedMotion).toBe(true);
