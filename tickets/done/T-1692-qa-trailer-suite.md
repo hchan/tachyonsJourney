@@ -2,7 +2,7 @@
 id: T-1692
 title: Headless QA suite "trailer": play, skip and reduced-motion runs from the Title button
 kind: task
-status: ready
+status: done
 chapter: none
 parent: T-0058
 priority: normal
