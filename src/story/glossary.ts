@@ -119,7 +119,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   e(
     'Redshift',
     'Light from far galaxies gets stretched to longer wavelengths.',
-    [9, 10, 11],
+    [10],
     'established',
   ),
   e('Infrared', 'Light just past red that our eyes cannot see.', [10], 'established'),
@@ -127,12 +127,6 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     'Cosmic microwave background',
     'The oldest light we can see, now stretched to microwaves.',
     [10],
-    'established',
-  ),
-  e(
-    'Absolute zero',
-    '0 kelvin (about -273 °C), the coldest possible. We can get close but never reach it.',
-    [12],
     'established',
   ),
   e(
@@ -152,12 +146,6 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     'A possible shortcut through space that appears in some maths. Nobody has seen one.',
     [12],
     'what-if',
-  ),
-  e(
-    'Observable universe',
-    'The part we can see, about 46 billion light-years (how far light goes in a year) each way.',
-    [11],
-    'established',
   ),
   e(
     'Hydrogen',
@@ -270,7 +258,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   e(
     'Light-year',
     'A distance, not a time: how far light travels in one year. That is about 9.5 trillion km.',
-    [4],
+    [4, 10],
     'established',
   ),
   e(
@@ -303,6 +291,24 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     'Expanding universe',
     'Space is stretching, so faraway galaxies keep moving further apart.',
     [9, 10, 11],
+    'established',
+  ),
+  e(
+    'Entanglement',
+    'Two tiny particles linked so that measuring one tells you what the other will show, even when they are far apart.',
+    [1],
+    'established',
+  ),
+  e(
+    'Cosmic web',
+    'Huge threads and sheets of galaxies with giant, nearly empty gaps between them. Dark matter may have built it.',
+    [9],
+    'best-idea',
+  ),
+  e(
+    'Gravitational wave',
+    'A ripple in space and time made by huge events, like two black holes crashing together. First detected in 2015.',
+    [12],
     'established',
   ),
   e(

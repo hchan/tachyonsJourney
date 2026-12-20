@@ -1321,3 +1321,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A screen reader can no longer reach Resume or Settings behind the Exit confirm in the Pause menu. (T-1629)
 - Garry's escape line keeps 'finally' and says it took tens of thousands of years, maybe more. (T-1630)
 - The ch12 cosmic-string tip now explains gravitational waves in a sentence of their own. (T-1631)
+- The Word book meanings for entanglement, the cosmic web and gravitational waves are clearer. (T-1632)
