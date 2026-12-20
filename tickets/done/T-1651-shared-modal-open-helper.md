@@ -2,7 +2,7 @@
 id: T-1651
 title: One shared another-modal-is-open check in src/game/ui
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
