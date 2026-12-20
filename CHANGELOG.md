@@ -1317,3 +1317,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The chapter recap card no longer changes the Next button's position or Tab order. (T-1623)
 - A second unreadable save no longer overwrites the first backup, so switching between builds cannot lose the earliest copy. (T-1622)
 - Screen readers now read the current fact when focus lands on a quiz choice button. (T-1627)
+- The hint panel is now announced as "Hint" to screen readers instead of "Nearly! Have another go.". (T-1628)

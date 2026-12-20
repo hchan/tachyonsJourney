@@ -146,6 +146,8 @@ export function buildAttemptPanel(
       const s = panelState(failedAttempts, finished, { asked });
       root.hidden = !(s.showHint || s.showRetry || s.showSkip);
       kind.hidden = !s.showRetry;
+      // Hint-only view is not a miss: do not announce the kind line then.
+      root.setAttribute('aria-label', asked && !s.showRetry ? 'Hint' : KIND_LINE);
       hint.hidden = !s.showHint;
       if (tipEl) tipEl.hidden = !s.showHint;
       retry.hidden = !s.showRetry;

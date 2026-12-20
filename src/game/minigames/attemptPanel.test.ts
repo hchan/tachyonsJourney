@@ -254,6 +254,20 @@ describe('buildAttemptPanel', () => {
     expect(line?.hidden).toBe(true);
   });
 
+  it('labels the hint-only panel Hint, not as a miss, and restores the kind line after a miss', () => {
+    const panel = buildAttemptPanel(doc, spec, {
+      onRetry: vi.fn(),
+      onSkip: vi.fn(),
+      onEasier: vi.fn(),
+    });
+    const attrs = (panel.root as unknown as Fake).attrs ?? {};
+    panel.update(0, false, true);
+    expect(attrs['aria-label']).toBe('Hint');
+    expect(attrs['aria-label']).not.toContain('Nearly');
+    panel.update(1, false);
+    expect(attrs['aria-label']).toBe('Nearly! Have another go.');
+  });
+
   it('shows Close only in the hint-only view, hidden after a miss or once finished', () => {
     const panel = buildAttemptPanel(doc, spec, {
       onRetry: vi.fn(),

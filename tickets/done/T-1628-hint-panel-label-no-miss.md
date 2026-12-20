@@ -2,7 +2,7 @@
 id: T-1628
 title: Do not label the hint-only panel as a miss
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
