@@ -364,6 +364,43 @@ describe('ZoneBandGame teardown and steering reset', () => {
     expect(outside).toHaveBeenCalledTimes(1);
   });
 
+  describe('push drag release', () => {
+    type Sc = {
+      dragStart: number | null;
+      fire(p: number): void;
+      input: { emit(e: string, p?: object): boolean };
+      game: { events: { emit(e: string): boolean } };
+    };
+    const start = (): { sc: Sc; fire: ReturnType<typeof vi.fn> } => {
+      const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+      h = createSceneHarness(ZoneBandGame, { init: push });
+      h.create();
+      const sc = h.scene as unknown as Sc;
+      const fire = vi.spyOn(sc, 'fire');
+      return { sc, fire };
+    };
+
+    it('drops a drag on blur so the next pointerup shoots nothing', () => {
+      const { sc, fire } = start();
+      sc.input.emit('pointerdown', { worldX: 400 });
+      expect(sc.dragStart).toBe(400);
+      sc.game.events.emit('blur');
+      sc.input.emit('pointerup', { worldX: 900 });
+      expect(fire).not.toHaveBeenCalled();
+      expect(sc.dragStart).toBeNull();
+      h.shutdown();
+    });
+
+    it('shoots once when the drag is released outside the canvas', () => {
+      const { sc, fire } = start();
+      sc.input.emit('pointerdown', { worldX: 400 });
+      sc.input.emit('pointerupoutside', { worldX: 900 });
+      expect(fire).toHaveBeenCalledTimes(1);
+      expect(sc.dragStart).toBeNull();
+      h.shutdown();
+    });
+  });
+
   it('puts steering back to 0 on blur or pointerleave of a steer button', () => {
     h = createSceneHarness(ZoneBandGame, { init });
     h.create();
@@ -624,7 +661,9 @@ describe('ZoneBandGame strength readout (push mode)', () => {
     h.create();
     const live = (n: { attrs: Record<string, string> }): boolean =>
       n.attrs['aria-live'] !== undefined || ['status', 'alert', 'log'].includes(n.attrs.role ?? '');
-    const nodes = (h.scene as unknown as { dom: { all(): { attrs: Record<string, string> }[] } }).dom.all();
+    const nodes = (
+      h.scene as unknown as { dom: { all(): { attrs: Record<string, string> }[] } }
+    ).dom.all();
     expect(nodes.filter(live)).toHaveLength(1);
     const readout = (h.scene as unknown as { strengthEl: { attrs: Record<string, string> } })
       .strengthEl;
