@@ -9,7 +9,7 @@ priority: low
 size: S
 model: sonnet
 depends: []
-files: [src/story/chapters/ch09-smartest-man.ts, src/story/chapters/ch11-war-within-the-universe.ts, src/story/chapters/ch05-ch09.test.ts, src/story/chapters/ch11-dark-energy.test.ts]
+files: [src/story/chapters/ch09-smartest-man.ts, src/story/chapters/ch11-war-within-the-universe.ts, src/story/chapters/ch05-ch09.test.ts, src/story/chapters/ch11-war-within-the-universe.test.ts]
 ---
 ## Goal
 The science review found 5/27/68 are Planck's 2013 figures; the 2018 results round to about 5/26/69. T-1633 dropped the year in `ch09.fact.dark`. Do the same in ch09 `ch09.fact.ratio-real` ("Planck, 2018") and ch11 line 123 ("The Planck satellite (2018) found ..."): remove the year, keep every number and tag. Stay within the 35-word fact cap. Find and update any test that pins "2018" (`git grep -n 2018 src/story`); add any such test file to `files` via the main session first if it is not listed.
