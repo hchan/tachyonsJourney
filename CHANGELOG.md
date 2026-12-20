@@ -1341,3 +1341,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The keyboard guide now names every held-key guard and the text-size radios' single Tab stop. (T-1649)
 - The UI helpers doc is refreshed and names every helper source file by its full path. (T-1650)
 - The "is another dialog open" check that keeps keyboard focus inside pause, settings and other dialogs now lives in one helper instead of four copies. (T-1651)
+- Added GPU-memory regression tests for chapter replay, bonus mini-games and the dev mini-game entry. (T-1652)

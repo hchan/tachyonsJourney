@@ -1,7 +1,8 @@
 import { EventEmitter } from 'node:events';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { StorageLike } from '../core/save';
+import { newSave } from '../core/contracts';
+import { writeSave, type StorageLike } from '../core/save';
 import type { DirectorMiniGameData, StepSceneData } from './Director';
 
 vi.mock('phaser', () => ({
@@ -22,6 +23,7 @@ const { Director } = await import('./Director');
 const { StoryScene } = await import('./scenes/StoryScene');
 const { SceneKey } = await import('./scenes/keys');
 const { CHAPTERS } = await import('../story/chapters');
+const { DEFAULT_ENDING } = await import('../story/types');
 const { GameEvent, getThreeHost } = await import('../three/ThreeHost');
 const { ChapterStage } = await import('../three/stages/ChapterStage');
 const { ThreeStage } = await import('../three/ThreeStage');
@@ -106,17 +108,11 @@ interface PlayOptions {
   readonly emitShutdown?: boolean;
 }
 
-/**
- * Plays one chapter (by registry index, default chapter 1) under the real Director: every scene change is the Director's own start and
- * stop. Story scenes are the real StoryScene; mini-game scenes mount a stage for the scene's
- * life through ThreeHost, as a real mini-game does. Returns memory right after the chapter
- * hands over to the next one, and after the Director then leaves for the Title.
- */
-async function playChapter(index: number, options: PlayOptions = {}) {
+/** The shared harness: fake scene runner, memory renderer and ThreeHost, plus what the leak check reads. */
+async function makeRig(emitShutdown?: boolean) {
   const { game, gameEvents, renderer, host } = await setup();
   const memory = renderer.info.memory;
   const baseline = { ...memory };
-  const chapter = CHAPTERS[index]!;
   const allEvents: InstanceType<typeof SceneEvents>[] = [];
   /** Every StoryScene's pending stage mount, in start order. */
   const pendingMounts: Promise<unknown>[] = [];
@@ -157,8 +153,41 @@ async function playChapter(index: number, options: PlayOptions = {}) {
         return events;
       },
     },
-    { emitShutdown: options.emitShutdown },
+    { emitShutdown: emitShutdown },
   );
+  return {
+    game,
+    gameEvents,
+    renderer,
+    host,
+    memory,
+    baseline,
+    allEvents,
+    pendingMounts,
+    runner,
+    reducedKey,
+  };
+}
+
+/**
+ * Plays one chapter (by registry index, default chapter 1) under the real Director: every scene change is the Director's own start and
+ * stop. Story scenes are the real StoryScene; mini-game scenes mount a stage for the scene's
+ * life through ThreeHost, as a real mini-game does. Returns memory right after the chapter
+ * hands over to the next one, and after the Director then leaves for the Title.
+ */
+async function playChapter(index: number, options: PlayOptions = {}) {
+  const {
+    gameEvents,
+    renderer,
+    host,
+    memory,
+    baseline,
+    allEvents,
+    pendingMounts,
+    runner,
+    reducedKey,
+  } = await makeRig(options.emitShutdown);
+  const chapter = CHAPTERS[index]!;
   const director = new Director(CHAPTERS.slice(index), runner, memoryStorage());
   director.begin();
 
@@ -234,9 +263,95 @@ function leaks(r: Played): string[] {
   return out;
 }
 
+type EntryDirector = InstanceType<typeof Director>;
+
+/**
+ * Starts the Director through a side entry (replay, bonus, dev mini-game) on a save with every
+ * chapter finished, finishes each scene it starts until it reaches the Title, and returns the
+ * same shape as playChapter: `afterChapter` is memory the moment the Title starts.
+ */
+async function playEntry(
+  enter: (d: EntryDirector) => boolean,
+): Promise<Played & { title: unknown }> {
+  const {
+    gameEvents,
+    renderer,
+    host,
+    memory,
+    baseline,
+    allEvents,
+    pendingMounts,
+    runner,
+    reducedKey,
+  } = await makeRig();
+  const storage = memoryStorage();
+  writeSave(storage, {
+    ...newSave(),
+    completedChapters: CHAPTERS.map((c) => c.id),
+    ending: DEFAULT_ENDING,
+  });
+  const director = new Director(CHAPTERS, runner, storage);
+  expect(enter(director)).toBe(true);
+  for (let i = 0; i < 100 && runner.last().key !== SceneKey.Title; i++) {
+    const { key, data } = runner.last();
+    if (key === SceneKey.Story) {
+      await pendingMounts[pendingMounts.length - 1];
+      gameEvents.emit(GameEvent.PostStep, 0, 100);
+      (data as StepSceneData).onDone();
+    } else if (key === SceneKey.MiniGame) {
+      expect(host.activeStage, 'mini-game mounted').not.toBeNull();
+      gameEvents.emit(GameEvent.PostStep, 0, 100);
+      const d = data as DirectorMiniGameData;
+      d.onFinish({
+        chapterId: d.init.chapterId,
+        miniGameId: d.init.spec.id,
+        outcome: 'won',
+        failedAttempts: 0,
+      });
+    } else {
+      (data as StepSceneData).onDone();
+    }
+  }
+  const title = runner.last();
+  expect(title.key).toBe(SceneKey.Title);
+  const afterChapter = { memory: { ...memory }, materials: renderer.materials };
+  await Promise.all(pendingMounts);
+  const listeners = allEvents.reduce(
+    (n, e) => n + e.listenerCount('shutdown') + e.listenerCount(reducedKey),
+    0,
+  );
+  return { baseline, afterChapter, memory, renderer, host, listeners, title: title.data };
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+// Side entries run first: the mutation tests below leave state behind that skews a later run.
+describe('Director side entries GPU memory', () => {
+  const firstId = CHAPTERS[0]!.id;
+
+  it('returns to baseline after replaying a chapter to its end', async () => {
+    const r = await playEntry((d) => d.replayChapter(firstId));
+    expect(leaks(r)).toEqual([]);
+    expect(r.title).toBeUndefined();
+    expect(r.memory).toEqual(r.baseline);
+  });
+
+  it('returns to baseline after a bonus mini-game finishes, back to Explore', async () => {
+    const r = await playEntry((d) => d.playBonus('ch10.redshift'));
+    expect(leaks(r)).toEqual([]);
+    expect(r.title).toEqual({ reopen: 'explore' });
+    expect(r.memory).toEqual(r.baseline);
+  });
+
+  it('returns to baseline after a dev mini-game entry finishes, back to Title', async () => {
+    const r = await playEntry((d) => d.startMiniGame(firstId));
+    expect(leaks(r)).toEqual([]);
+    expect(r.title).toBeUndefined();
+    expect(r.memory).toEqual(r.baseline);
+  });
 });
 
 describe('Director chapter exit GPU memory (story and mini-game scenes)', () => {
@@ -309,6 +424,16 @@ describe('Director chapter exit GPU memory (story and mini-game scenes)', () => 
     ).mockImplementation(() => undefined);
     const r = await playFirstChapter();
     expect(r.listeners).toBeGreaterThan(0);
+    expect(leaks(r)).not.toEqual([]);
+  });
+});
+
+// Last in the file: this mutation leaves state behind.
+describe('Director side entries GPU memory (mutation)', () => {
+  it('notices a bonus mini-game stage that is never disposed', async () => {
+    vi.spyOn(MiniGameStage.prototype, 'dispose').mockImplementation(() => undefined);
+    const r = await playEntry((d) => d.playBonus('ch10.redshift'));
+    expect(r.afterChapter.memory.geometries).toBeGreaterThan(r.baseline.geometries);
     expect(leaks(r)).not.toEqual([]);
   });
 });
