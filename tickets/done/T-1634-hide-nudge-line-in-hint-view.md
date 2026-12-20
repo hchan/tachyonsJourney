@@ -2,7 +2,7 @@
 id: T-1634
 title: Hide the try-it-easier nudge in the hint-only view
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

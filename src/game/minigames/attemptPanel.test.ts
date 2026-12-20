@@ -254,6 +254,38 @@ describe('buildAttemptPanel', () => {
     expect(line?.hidden).toBe(true);
   });
 
+  it('hides the nudge line in the hint-only view', () => {
+    const els: Fake[] = [];
+    const d = {
+      createElement: (tag: string) => {
+        const el: Fake = {
+          tag,
+          textContent: '',
+          hidden: false,
+          style: {},
+          kids: [],
+          setAttribute() {},
+          appendChild(c) {
+            el.kids.push(c);
+          },
+          addEventListener() {},
+        };
+        els.push(el);
+        return el;
+      },
+    } as unknown as Document;
+    const panel = buildAttemptPanel(d, spec, {
+      onRetry: vi.fn(),
+      onSkip: vi.fn(),
+      onEasier: vi.fn(),
+    });
+    const line = els.find((e) => e.textContent === "Want a gentler go? Press 'Try it easier'.");
+    panel.update(2, false, true);
+    expect(line?.hidden).toBe(true);
+    panel.update(2, false);
+    expect(line?.hidden).toBe(false);
+  });
+
   it('labels the hint-only panel Hint, not as a miss, and restores the kind line after a miss', () => {
     const panel = buildAttemptPanel(doc, spec, {
       onRetry: vi.fn(),

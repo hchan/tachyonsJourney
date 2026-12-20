@@ -1323,3 +1323,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The ch12 cosmic-string tip now explains gravitational waves in a sentence of their own. (T-1631)
 - The Word book meanings for entanglement, the cosmic web and gravitational waves are clearer. (T-1632)
 - Chapter 9's dark-matter fact no longer cites a year and ends with 'These numbers may change.' (T-1633)
+- The hint-only view no longer shows the "Press 'Try it easier'" line, since that button is hidden there. (T-1634)

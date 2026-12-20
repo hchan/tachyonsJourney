@@ -154,7 +154,7 @@ export function buildAttemptPanel(
       skip.hidden = !s.showSkip;
       easier.hidden = gentle || !s.showEasier;
       close.hidden = !asked || finished;
-      const showNudge = !gentle && !finished && failedAttempts >= 2;
+      const showNudge = !gentle && !finished && !asked && failedAttempts >= 2;
       nudge.hidden = !showNudge;
     },
     focusTarget() {
