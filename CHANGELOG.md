@@ -1326,3 +1326,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The hint-only view no longer shows the "Press 'Try it easier'" line, since that button is hidden there. (T-1634)
 - The chapter 12 cosmic-string tip now explains that gravitational waves are tiny ripples in space itself. (T-1635)
 - The ch09 and ch11 Planck facts no longer name 2018, since the 5/27/68 numbers are the 2013 ones. (T-1636)
+- Added tests pinning which ending survives when two tabs' saves both carry an ending. (T-1637)

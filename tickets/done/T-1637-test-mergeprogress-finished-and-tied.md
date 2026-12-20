@@ -2,7 +2,7 @@
 id: T-1637
 title: Test mergeProgress when both saves are finished or tied
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high

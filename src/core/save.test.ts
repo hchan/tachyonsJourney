@@ -506,6 +506,21 @@ describe('mergeProgress (T-1621)', () => {
     expect(m.ending).toBeNull();
   });
 
+  it('when both saves are finished, the further chapter and its ending win, in either order', () => {
+    const E1 = ENDING_IDS[0]!;
+    const E2 = ENDING_IDS[1]!;
+    const far = { ...base, chapterId: c3, stepIndex: 0, ending: E1 };
+    const near = { ...base, chapterId: c2, stepIndex: 0, ending: E2 };
+    expect(mergeProgress(far, near).ending).toBe(E1);
+    expect(mergeProgress(near, far).ending).toBe(E1);
+  });
+
+  it('when both saves are finished at the same position, mine keeps its ending', () => {
+    const disk = { ...base, chapterId: c3, stepIndex: 2, ending: ENDING_IDS[0]! };
+    const mine = { ...base, chapterId: c3, stepIndex: 2, ending: ENDING_IDS[1]! };
+    expect(mergeProgress(disk, mine).ending).toBe(ENDING_IDS[1]);
+  });
+
   it('is idempotent', () => {
     expect(mergeProgress(a, a)).toEqual(a);
     expect(mergeProgress(b, b)).toEqual(b);
