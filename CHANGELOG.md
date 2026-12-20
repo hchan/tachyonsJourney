@@ -1339,3 +1339,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added tests covering duplicate found endings, current-only found lists, unknown current and fresh card objects. (T-1647)
 - The UI helpers doc now covers fonts, the particle texture, the fatal-message teardown and the stage frame safe area. (T-1648)
 - The keyboard guide now names every held-key guard and the text-size radios' single Tab stop. (T-1649)
+- The UI helpers doc is refreshed and names every helper source file by its full path. (T-1650)
