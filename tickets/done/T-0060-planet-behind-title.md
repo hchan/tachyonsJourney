@@ -2,7 +2,7 @@
 id: T-0060
 title: Show the PlanetStage behind the Title and run the T-0020 browser checks
 kind: spike
-status: review
+status: done
 chapter: none
 parent: none
 size: S
