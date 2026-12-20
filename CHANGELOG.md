@@ -1346,3 +1346,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a test that pausing, then leaving to the title, clears the pause state. (T-1654)
 - Director memory tests no longer depend on test order. (T-1655)
 - Steering buttons in the zone mini-game no longer stick when a touch is cancelled. (T-1656)
+- Every extra mini-game tip now gets the same 40-word cap and kind-wording check as the main tip. (T-1657)

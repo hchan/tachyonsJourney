@@ -2,7 +2,7 @@
 id: T-1657
 title: Check every extra mini-game tip for word cap and kind wording
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
