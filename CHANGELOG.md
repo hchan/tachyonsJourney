@@ -1350,3 +1350,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The story text lint now also checks extra mini-games, intros and tip cards. (T-1658)
 - Migrating a save now lists completed chapters in story order, matching how progress is merged. (T-1659)
 - Dodge and String no longer keep steering from a stale pointer drag after the window loses focus. (T-1660)
+- Reworded the releaseHeldInput doc comment to say pointer drags are released too. (T-1662)

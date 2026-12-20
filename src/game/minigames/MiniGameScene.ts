@@ -273,7 +273,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
   }
 
   /**
-   * Clear every "key held" flag (keys only, not pointer drags). Called on game blur, scene pause
+   * Clear every held-input flag (keys, and pointer drags where a game tracks them). Called on game blur, scene pause
    * and when the tab is hidden: the browser sends no keyup then. No-op by default.
    */
   protected releaseHeldInput(): void {}

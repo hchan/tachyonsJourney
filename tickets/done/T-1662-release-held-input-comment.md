@@ -2,7 +2,7 @@
 id: T-1662
 title: Reword the releaseHeldInput comment now that drags are released too
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
