@@ -144,16 +144,21 @@ export class ZoneBandGame extends MiniGameScene {
       );
     } else {
       this.strengthEl = document.createElement('span');
-      this.strengthEl.setAttribute('role', 'status');
+      // Not a live region: the game's one status line stays the only announcement. The buttons
+      // reference the readout so its value is still exposed to assistive tech.
+      this.strengthEl.setAttribute('id', 'zone-strength');
       this.strengthEl.style.cssText = 'align-self:center;';
       this.showStrength();
       shootBtn = mk(ZONE_LINES.shoot, 'Enter Space', () => this.fire(this.strength / 10));
-      bar.append(
-        mk(ZONE_LINES.weaker, 'ArrowLeft ArrowDown', () => this.setStrength(this.strength - 1)),
-        this.strengthEl,
-        mk(ZONE_LINES.stronger, 'ArrowRight ArrowUp', () => this.setStrength(this.strength + 1)),
-        shootBtn,
+      const weaker = mk(ZONE_LINES.weaker, 'ArrowLeft ArrowDown', () =>
+        this.setStrength(this.strength - 1),
       );
+      const stronger = mk(ZONE_LINES.stronger, 'ArrowRight ArrowUp', () =>
+        this.setStrength(this.strength + 1),
+      );
+      weaker.setAttribute('aria-describedby', 'zone-strength');
+      stronger.setAttribute('aria-describedby', 'zone-strength');
+      bar.append(weaker, this.strengthEl, stronger, shootBtn);
     }
     this.dom.append(bar);
     this.mountOverlay(this.dom);

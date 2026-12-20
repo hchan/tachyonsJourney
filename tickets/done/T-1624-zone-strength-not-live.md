@@ -2,7 +2,7 @@
 id: T-1624
 title: Stop the Zone game strength readout talking on every key press
 kind: bug
-status: ready
+status: done
 chapter: ch05
 parent: none
 priority: normal
