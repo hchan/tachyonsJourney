@@ -2,7 +2,7 @@
 id: T-1636
 title: Drop the Planck 2018 year where the numbers are the 2013 ones
 kind: content
-status: ready
+status: done
 chapter: ch09
 parent: none
 priority: low

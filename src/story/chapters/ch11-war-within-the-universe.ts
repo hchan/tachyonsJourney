@@ -120,7 +120,7 @@ export const ch11: Chapter = {
     {
       id: 'ch11.fact.shares',
       title: 'What the universe is made of',
-      body: 'The Planck satellite (2018) found the universe is about 5% ordinary matter, like stars and you, about 27% dark matter and about 68% dark energy. Nobody knows yet what the dark parts are.',
+      body: 'The Planck satellite found the universe is about 5% ordinary matter, like stars and you, about 27% dark matter and about 68% dark energy. Nobody knows yet what the dark parts are.',
       tag: 'established',
     },
     {

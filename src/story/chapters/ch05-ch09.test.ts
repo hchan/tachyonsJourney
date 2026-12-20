@@ -158,3 +158,12 @@ describe('corrected science', () => {
     expect(JSON.stringify(chapterById('ch09-smartest-man'))).not.toMatch(/\bESA\b/);
   });
 });
+
+describe('ch09 Planck year (T-1636)', () => {
+  it('does not put 2018 next to Planck, as the numbers are the 2013 ones', () => {
+    const ch9 = chapterById('ch09-smartest-man');
+    for (const f of ch9?.facts ?? []) {
+      if (/Planck/.test(f.body)) expect(f.body).not.toMatch(/2018/);
+    }
+  });
+});
