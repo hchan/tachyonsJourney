@@ -263,6 +263,19 @@ describe('mountPauseMenu', () => {
     expect(opts.onResume).not.toHaveBeenCalled();
   });
 
+  it('Pause is inert behind the Exit confirm; No clears it and focuses Exit', () => {
+    const { btn, h, dialogs, doc } = setup();
+    btn('Menu').dispatch('click');
+    btn('Exit to title').dispatch('click');
+    expect(dialogs()[0]?.attrs.inert).toBe('');
+    expect(dialogs()[0]?.attrs['aria-hidden']).toBe('true');
+    btn('No, stay').dispatch('click');
+    expect(h.isOpen()).toBe(true);
+    expect(dialogs()[0]?.attrs.inert).toBeUndefined();
+    expect(dialogs()[0]?.attrs['aria-hidden']).toBeUndefined();
+    expect(doc.activeElement).toBe(btn('Exit to title'));
+  });
+
   it('Resume button resumes', () => {
     const { btn, opts, h } = setup();
     btn('Menu').dispatch('click');
