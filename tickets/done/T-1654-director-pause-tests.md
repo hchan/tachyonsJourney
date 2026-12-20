@@ -2,7 +2,7 @@
 id: T-1654
 title: Test that pause state clears when the player leaves a scene
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

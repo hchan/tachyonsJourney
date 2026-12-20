@@ -1343,3 +1343,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The "is another dialog open" check that keeps keyboard focus inside pause, settings and other dialogs now lives in one helper instead of four copies. (T-1651)
 - Added GPU-memory regression tests for chapter replay, bonus mini-games and the dev mini-game entry. (T-1652)
 - Added tests for the Director's bonus, another-ending and erase-save guards. (T-1653)
+- Added a test that pausing, then leaving to the title, clears the pause state. (T-1654)
