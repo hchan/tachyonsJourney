@@ -1322,3 +1322,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Garry's escape line keeps 'finally' and says it took tens of thousands of years, maybe more. (T-1630)
 - The ch12 cosmic-string tip now explains gravitational waves in a sentence of their own. (T-1631)
 - The Word book meanings for entanglement, the cosmic web and gravitational waves are clearer. (T-1632)
+- Chapter 9's dark-matter fact no longer cites a year and ends with 'These numbers may change.' (T-1633)
