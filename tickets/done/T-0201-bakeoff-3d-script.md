@@ -2,7 +2,7 @@
 id: T-0201
 title: Image-to-3D bake-off script
 kind: art
-status: ready
+status: done
 chapter: none
 parent: T-0043
 size: M

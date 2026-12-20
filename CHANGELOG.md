@@ -1385,3 +1385,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Developers can run `corepack pnpm qa trailer --local` to check the Title trailer in headless Chrome (skip, full play, reduced motion). (T-1692)
 - The trailer no longer shows an empty yellow outline beside captions that have no fact tag. (T-1693)
 - Added the 2D art bake-off script that times each prompt on Z-Image-Turbo and FLUX.2 klein 4B and records seconds and peak VRAM, tested with a fake pipeline. (T-0200)
+- Added a bake-off script that cuts out with isnet-general-use or birefnet-general, runs TripoSR with --no-remove-bg, and records seconds, peak VRAM and triangle count. (T-0201)
