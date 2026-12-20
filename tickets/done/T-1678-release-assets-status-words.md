@@ -2,7 +2,7 @@
 id: T-1678
 title: Deploy asset check accepts owner-made and rejects blocked, as ASSET-LICENSES says
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
