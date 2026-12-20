@@ -186,6 +186,38 @@ describe('EndingScene', () => {
     vi.unstubAllGlobals();
   });
 
+  it('focuses Try another only when no other dialog is open', () => {
+    const spy = vi.spyOn(FakeEl.prototype, 'focus');
+    try {
+      setup({ ending: 'bogus', onBack: vi.fn() });
+      expect(spy).toHaveBeenCalledTimes(1);
+      spy.mockClear();
+      const body = new FakeEl('ui-root');
+      uiRoot.el = body;
+      vi.stubGlobal('document', {
+        createElement: fakeDoc.createElement,
+        body: new FakeEl('body'),
+        querySelector: (sel: string) => (sel === '[aria-modal="true"]' ? {} : null),
+      });
+      const scene = new EndingScene() as unknown as {
+        create(d?: unknown): void;
+        game: unknown;
+        registry: unknown;
+        scene: unknown;
+        events: unknown;
+      };
+      scene.game = {};
+      scene.registry = { get: () => undefined, events: bus };
+      scene.scene = { start: vi.fn() };
+      scene.events = { once: () => undefined, off: () => undefined };
+      scene.create({ ending: 'bogus', onBack: vi.fn() });
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('uses the Director by default and says so when there is no other ending', () => {
     const director = {
       state: { endingsFound: [] },
