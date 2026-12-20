@@ -2,7 +2,7 @@
 id: T-1618
 title: Concept intro lines for ten mini-games (draft for owner)
 kind: epic
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal
