@@ -10,7 +10,13 @@ type Fn = (e: unknown) => void;
 
 class FakeEl {
   attrs: Record<string, string> = {};
-  style: Record<string, string> = {};
+  style: Record<string, string> & {
+    setProperty: (k: string, v: string) => void;
+    removeProperty: (k: string) => void;
+  } = {
+    setProperty: () => {},
+    removeProperty: () => {},
+  } as unknown as FakeEl['style'];
   kids: FakeEl[] = [];
   parent: FakeEl | null = null;
   listeners = new Map<string, Set<Fn>>();

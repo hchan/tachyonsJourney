@@ -2,7 +2,7 @@ import type { FactCard, FactTag } from '../../story/types';
 import { termSpans } from '../../core/termSpans';
 import type { GlossaryEntry } from '../../story/glossary';
 import { uiFont } from '../../core/uiScale';
-import { bodyFontStack, displayFontStack } from './fonts';
+import { bodyFontStack, displayFontCss } from './fonts';
 
 const TAG_LABELS: Record<FactTag, string> = {
   established: 'Established',
@@ -56,7 +56,7 @@ export class FactCardView {
     const title = doc.createElement('h2');
     title.className = 'fact-card__title';
     title.textContent = card.title;
-    title.style.fontFamily = displayFontStack();
+    title.style.fontFamily = displayFontCss();
 
     const body = doc.createElement('p');
     body.className = 'fact-card__body';

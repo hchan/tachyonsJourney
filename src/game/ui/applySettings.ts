@@ -1,4 +1,5 @@
 import { resolveReducedMotion, textScale } from '../../core/settings';
+import { plainDisplayFontStack } from './fonts';
 import type { Settings } from '../../story/types';
 
 /** Writes settings onto the root element so CSS and rem units follow them in every scene. */
@@ -11,6 +12,8 @@ export function applySettings(
   root.setAttribute('data-text-size', settings.textSize);
   root.setAttribute('data-high-contrast', settings.highContrast ? 'true' : 'false');
   root.setAttribute('data-plain-font', settings.plainFont ? 'true' : 'false');
+  if (settings.plainFont) root.style.setProperty('--tj-display-font', plainDisplayFontStack());
+  else root.style.removeProperty('--tj-display-font');
   root.setAttribute(
     'data-reduced-motion',
     resolveReducedMotion(settings, osPrefersReduced) ? 'true' : 'false',

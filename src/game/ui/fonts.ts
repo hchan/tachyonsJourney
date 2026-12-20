@@ -15,6 +15,20 @@ export function bodyFontStack(): string {
 
 const PLAIN_DISPLAY = 'Verdana, Arial, sans-serif';
 
+/** The plain sans stack used when the Plain font setting is on. */
+export function plainDisplayFontStack(): string {
+  return PLAIN_DISPLAY;
+}
+
+/**
+ * Display stack for DOM text: a CSS variable, so it switches live when applySettings sets
+ * --tj-display-font on the root. The default is the Tangerine stack. Canvas text must use
+ * displayFontStack(), which cannot resolve var().
+ */
+export function displayFontCss(): string {
+  return `var(--tj-display-font, "${FONT_FAMILIES.tangerineBold}", ${BODY_FALLBACK})`;
+}
+
 /**
  * Display stack for titles and speaker names, with fallbacks if a font fails to load.
  * The opt-in Plain font setting (html[data-plain-font="true"]) swaps in a plain sans stack.
