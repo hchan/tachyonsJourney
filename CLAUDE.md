@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Tachyon's Journey: an educational game for ages 9-13 about the history of the universe, told in 12 chapters (chapter 10 was approved by the owner on 2026-12-17). Each chapter has a Mission and a mini-game; the story spec is [README.md](README.md). It is being rewritten in Phaser 4 + TypeScript + Vite + Vitest, with three.js drawing on a second canvas behind a transparent Phaser canvas. Web first.
+Tachyon's Journey: an educational game for ages 9-13 about the history of the universe, told in 12 chapters (all 12 chapters are approved by the owner: chapter 10 on 2026-12-17, the other 11 on 2026-12-19). Each chapter has a Mission and a mini-game; the story spec is [README.md](README.md). It is being rewritten in Phaser 4 + TypeScript + Vite + Vitest, with three.js drawing on a second canvas behind a transparent Phaser canvas. Web first.
 
 The libGDX/Java prototype is in `legacy/` (tag `legacy-libgdx-1.0`, notes in [legacy/BUILDING.md](legacy/BUILDING.md)). Reference only: never edit, build or "fix" it.
 
@@ -42,7 +42,7 @@ Use `corepack pnpm`; `pnpm` may not be on PATH. `package.json` is the source of 
 
 ## Chapter registry
 
-- One file per chapter: `src/story/chapters/chNN-<slug>.ts` exporting one typed `Chapter`. Ids are stable; display numbers come from list order. Chapter 10 was approved by the owner (2026-12-17).
+- One file per chapter: `src/story/chapters/chNN-<slug>.ts` exporting one typed `Chapter`. Ids are stable; display numbers come from list order. All 12 chapters are approved by the owner (chapter 10 on 2026-12-17, the rest on 2026-12-19).
 - `chapters/index.ts` is a shared file (see below).
 - Story text, science facts and mini-game ids live in data, not in scene code.
 

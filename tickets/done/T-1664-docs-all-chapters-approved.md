@@ -2,7 +2,7 @@
 id: T-1664
 title: Docs and CLAUDE.md say every chapter is approved, not just ch10
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

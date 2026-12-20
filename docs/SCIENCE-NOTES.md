@@ -124,7 +124,7 @@ One row per entry in `src/story/discoveries.ts` (18 entries, 1676 to 2018, in th
 
 | Item | Detail |
 |---|---|
-| Chapter 10 | Draft story (T-0040), rows SN-043 to SN-047 below; `science-fact-checker` verdict: pass (2026-12-01), owner review pending. |
+| Chapter 10 | Approved by the owner (2026-12-17); story T-0040, rows SN-043 to SN-047 below; `science-fact-checker` verdict: pass (2026-12-01). |
 | Chapter 8 mammals | README gives no dates for mammals or humans beyond SN-004 and SN-005. Add rows when the story is rewritten. |
 | Fixing the story text | Tracked in T-0041. When text changes, update the row and keep its id. |
 | `science-fact-checker` | Verdict pending on all rows. Record it here when run. |

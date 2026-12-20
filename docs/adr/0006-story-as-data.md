@@ -36,4 +36,5 @@ or a reviewer's comment. Decided in planning on 2026-11-30.
 - Writers edit TypeScript objects; a small review step covers fact accuracy.
 - Duplicate content exists briefly (README.md and data) until seeding is done.
 - Chapter 10 is a draft (T-0812) until the owner approves its story.
+- Note (2026-12-19): chapter 10 was approved on 2026-12-17 and the other 11 chapters on 2026-12-19 (T-1663), so no chapter is a draft now. The decision above stands.
 - Moving later to an external tool stays possible because ids are stable.
