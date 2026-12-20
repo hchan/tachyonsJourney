@@ -85,8 +85,6 @@ function lint(fields: readonly Field[]): string[] {
 /** Known violations as of 2026-12-01, one file per chapter group so chapter tickets don't collide. */
 /** Tip cards and extra mini-games, linted since T-1658; their text is not fixed here. */
 const KNOWN_TIPS: readonly string[] = [
-  'long-fact:ch09.tip.compass',
-  'long-fact:ch12.tip.cosmic-string',
 ];
 
 const KNOWN_VIOLATIONS: readonly string[] = [

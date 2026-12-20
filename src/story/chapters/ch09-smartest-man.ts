@@ -171,7 +171,7 @@ export const ch09: Chapter = {
       tip: {
         id: 'ch09.tip.compass',
         title: "Einstein's compass",
-        body: 'When Einstein was about five, his father showed him a compass. He was amazed that an invisible force kept the needle pointing the same way. Today the same kind of push between magnets and electric currents spins the motors in fans and toys.',
+        body: 'When Einstein was about five, his father showed him a compass. He was amazed that an invisible force kept the needle pointing one way. Today, the push between magnets and electric currents spins motors.',
         tag: 'established',
       },
     },
