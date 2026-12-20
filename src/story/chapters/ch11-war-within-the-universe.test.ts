@@ -117,3 +117,11 @@ describe('ch12 ending', () => {
     expect(text).not.toContain('centre');
   });
 });
+
+describe('ch11 Planck year (T-1636)', () => {
+  it('does not put 2018 next to Planck, as the numbers are the 2013 ones', () => {
+    for (const f of ch11.facts) {
+      if (/Planck/.test(f.body)) expect(f.body).not.toMatch(/2018/);
+    }
+  });
+});
