@@ -2,7 +2,7 @@
 id: T-1635
 title: Re-land the ch12 gravitational-waves gloss with its second test pin
 kind: content
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: normal
