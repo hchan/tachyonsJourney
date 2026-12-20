@@ -107,7 +107,8 @@ export class ChapterOpeningCard {
     }
 
     parent.append(el);
-    button.focus();
+    // Leave focus in an open dialog (pause menu, settings), as DialogueBox does.
+    if (!doc.querySelector(OTHER_MODAL)) button.focus();
     this.element = el;
     this.button = button;
     this.setCalendar(opening.calendar);
