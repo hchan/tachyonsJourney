@@ -257,7 +257,7 @@ describe('SpinPairGame', () => {
 
   it('mirror wording says "found", never "you answer her"', () => {
     expect(roundRule(2)).toBe('mirror');
-    expect(ruleLine(2)).toContain('yours is found DOWN');
+    expect(ruleLine(2)).toContain('yours is found down');
     expect(ruleLine(1) + ruleLine(2)).not.toMatch(/you answer her/i);
   });
 

@@ -49,8 +49,8 @@ const ARROW_NAME: Record<Spin, string> = {
 /** Mirror wording: the answer is "found" in the linked direction, never "you answer her". */
 export function ruleLine(round: number): string {
   return roundRule(round) === 'copy'
-    ? 'Her partner spins the same way. Yours is found in the SAME direction as hers.'
-    : 'Her partner spins the opposite way. When hers is UP, yours is found DOWN.';
+    ? 'Her partner spins the same way. Yours is found in the same direction as hers.'
+    : 'Her partner spins the opposite way. When hers is up, yours is found down.';
 }
 
 /**

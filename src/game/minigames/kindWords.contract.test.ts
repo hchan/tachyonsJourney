@@ -98,12 +98,7 @@ export function shameHits(source: string): string[] {
 }
 
 /** key = `<path relative to src/game>|<WORD>`; value = why the capitals are allowed for now. */
-const ALLOWED_CAPS: Record<string, string> = {
-  'minigames/spinpair/SpinPairGame.ts|SAME':
-    'hint stresses one word in capitals; reword filed as spinpair-hint-caps',
-  'minigames/spinpair/SpinPairGame.ts|DOWN':
-    'hint stresses one word in capitals; reword filed as spinpair-hint-caps',
-};
+const ALLOWED_CAPS: Record<string, string> = {};
 
 /**
  * Words of 3 or more capital letters (screen readers may spell them out letter by letter).
