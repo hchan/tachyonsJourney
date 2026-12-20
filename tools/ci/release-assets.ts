@@ -2,7 +2,7 @@
 // LICENSES.md row whose status is `cleared` or `owner-made` (T-1678); `blocked` never ships. Not part of `gate`; only pages.yml runs it.
 // Also checks every LICENSES.md row: allowed status, and 3d/ rows need a prompt id and a provenance file.
 // Usage: node tools/ci/release-assets.ts [distDir] [licensesFile] [provenanceDir]
-// Exit 0 all cleared, 1 some file not cleared, without a row or a bad row, 2 dist missing.
+// Exit 0 all shippable (`cleared` or `owner-made`), 1 some file not shippable, without a row or a bad row, 2 dist missing.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parseLicences } from './asset-licences.ts';
@@ -18,6 +18,7 @@ if (!existsSync(assetsDir)) {
   process.exit(2);
 }
 
+// `blocked` fails even when the file is not shipped, on purpose: docs/ASSET-LICENSES.md says no row may be blocked.
 const ALLOWED = ['unknown', 'owner-made-unconfirmed', 'owner-made', 'ai-generated-unreviewed', 'reviewed', 'cleared'];
 // Statuses that may ship (docs/ASSET-LICENSES.md): owner-made is the owner's written statement.
 const SHIPPABLE = ['cleared', 'owner-made'];
@@ -57,7 +58,7 @@ for (const f of walk(assetsDir)) {
 }
 
 if (bad.length > 0) {
-  console.error(`release-assets: ${bad.length} shipped file(s) not cleared:\n${bad.join('\n')}`);
+  console.error(`release-assets: ${bad.length} shipped file(s) not shippable (cleared or owner-made):\n${bad.join('\n')}`);
   process.exit(1);
 }
-console.log('release-assets: all shipped assets cleared');
+console.log('release-assets: all shipped assets shippable (cleared or owner-made)');
