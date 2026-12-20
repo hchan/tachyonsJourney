@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { osPrefersReducedMotion, readReducedMotion } from './reducedMotionRead';
 
@@ -32,5 +33,17 @@ describe('reducedMotionRead', () => {
   it('is false when matchMedia is missing', () => {
     vi.stubGlobal('window', {});
     expect(osPrefersReducedMotion()).toBe(false);
+  });
+});
+
+describe('scenes use the shared reduced-motion reader', () => {
+  it('no scene file calls matchMedia for prefers-reduced-motion itself', () => {
+    const dir = new URL('./scenes/', import.meta.url);
+    const offenders = readdirSync(dir)
+      .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+      .filter((f) =>
+        readFileSync(new URL(f, dir), 'utf8').includes("matchMedia('(prefers-reduced-motion"),
+      );
+    expect(offenders).toEqual([]);
   });
 });

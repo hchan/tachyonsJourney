@@ -2,7 +2,7 @@
 id: T-1641
 title: StoryScene should use the shared reduced-motion reader
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
