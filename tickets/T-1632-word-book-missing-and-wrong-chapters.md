@@ -2,7 +2,7 @@
 id: T-1632
 title: Fix the Word book terms and chapter numbers
 kind: content
-status: draft
+status: ready
 chapter: none
 parent: none
 priority: normal

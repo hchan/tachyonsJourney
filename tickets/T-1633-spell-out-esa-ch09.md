@@ -2,7 +2,7 @@
 id: T-1633
 title: Spell out ESA in the ch09 dark-ratio fact
 kind: content
-status: draft
+status: ready
 chapter: ch09
 parent: none
 priority: low
