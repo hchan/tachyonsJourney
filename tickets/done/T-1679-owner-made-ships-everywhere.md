@@ -2,7 +2,7 @@
 id: T-1679
 title: Treat owner-made as cleared in the credits, the licence test and the doc
 kind: code
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

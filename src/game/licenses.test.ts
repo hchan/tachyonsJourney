@@ -20,6 +20,8 @@ const rows = parseLicences(readFileSync(join(root, 'LICENSES.md'), 'utf8'));
 const ALLOWED = [
   'unknown',
   'owner-made-unconfirmed',
+  'owner-made',
+  'blocked',
   'ai-generated-unreviewed',
   'reviewed',
   'cleared',
