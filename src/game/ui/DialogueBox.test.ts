@@ -490,4 +490,15 @@ describe('DialogueBox', () => {
     b.destroy();
     expect(doc.head.kids).toHaveLength(0);
   });
+
+  it('sets the speaker font through displayFontCss so the Plain toggle applies live', () => {
+    const doc = makeDoc();
+    const parent = new FakeEl(doc);
+    const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: true, onDone: vi.fn() });
+    const speaker = (box.element as unknown as FakeEl).kids.find(
+      (k) => k.className === 'dialogue-box__speaker',
+    );
+    expect(speaker?.style.fontFamily).toMatch(/^var\(--tj-display-font/);
+    box.destroy();
+  });
 });

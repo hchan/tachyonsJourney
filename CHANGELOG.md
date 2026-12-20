@@ -1363,3 +1363,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The accessibility and audience docs now describe the Plain font setting and the harsh-word lint guard as built. (T-1671)
 - Ticking "Plain font" now changes speaker names, fact card titles and chapter cards on screen straight away. (T-1672)
 - The no-end ending note now uses short sentences. (T-1673)
+- Tests now fail if the dialogue speaker, fact card title or chapter opening/recap headings stop following the Plain font toggle. (T-1674)

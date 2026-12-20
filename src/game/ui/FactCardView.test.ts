@@ -115,3 +115,11 @@ describe('FactCardView words', () => {
     expect(late.el.all().some((n) => n.tag === 'li')).toBe(false);
   });
 });
+
+describe('FactCardView font', () => {
+  it('sets the title font through displayFontCss so the Plain toggle applies live', () => {
+    const { el } = mount();
+    const title = el.all().find((n) => n.className === 'fact-card__title');
+    expect(title?.style.fontFamily).toMatch(/^var\(--tj-display-font/);
+  });
+});

@@ -2,7 +2,7 @@
 id: T-1674
 title: Tests pin the four DOM font callers to displayFontCss()
 kind: test
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
