@@ -2,7 +2,7 @@
 id: T-1680
 title: SpinPair hint uses all-caps SAME and DOWN; use normal case or CSS capitals (UP stays, the 3+ rule never flags it)
 kind: code
-status: ready
+status: done
 chapter: ch01
 parent: none
 priority: low

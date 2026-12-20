@@ -1370,3 +1370,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The deploy asset check messages now say shippable (cleared or owner-made), and a test pins mixed-case statuses. (T-1678)
 - The remote-gate doc now lists the tar exclusions again and points to T-1105 for the git-test options. (T-1106)
 - Assets marked owner-made now count as cleared in the credits screen and the licence checks. (T-1679)
+- The Spin Pair hints now read "same", "up" and "down" in normal case so screen readers do not spell them out. (T-1680)
