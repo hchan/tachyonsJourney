@@ -10,7 +10,7 @@ checks this. Epic: [T-0090](../tickets/T-0090-public-web-build.md).
 
 ## What exists today
 
-- `corepack pnpm gate` (nine steps: `typecheck`, `lint`, `docs:planned`, `depcruise`, `scan`,
+- `corepack pnpm gate` (see `gate` in `package.json`: `typecheck`, `lint`, `docs:planned`, `depcruise`, `scan`,
   `test`, `build`, `size`, then `node tools/ci/glb-budget.ts`) and `ci.yml` on GitHub.
 - `pages.yml`: manual-dispatch deploy with `VITE_BASE=/<repo>/` (T-0010). The build job runs
   only on `refs/heads/master` and runs `corepack pnpm gate` before the `VITE_BASE` build
@@ -45,7 +45,7 @@ checks this. Epic: [T-0090](../tickets/T-0090-public-web-build.md).
 | 6 | Automated browser smoke test on the Pages base path (loads, no errors, no 404, no outside requests, Title to first beat) | T-0093 (dropped; uses the `tools/qa` runner) | D10 (decided) |
 | 7 | Two-canvas browser verification (alignment, taps, memory back to baseline, one context, no-WebGL2 fallback) | T-0060 (review) | none; a fail needs D8 |
 | 8 | DONE: accessibility and photosensitivity pass (Big Bang flashes at most 3 per second) | T-0044 (done) | none |
-| 9 | DONE: credits screen listing every shipped asset's author and licence | T-0059 (done) | T-0095 |
+| 9 | DONE: credits screen listing every shipped asset's author and licence | T-0059 (done) | none |
 | 10 | DONE: privacy note page (no data collected, local save only) | T-0097 (done) | D6 |
 | 11 | Release candidate dry run and owner go (open, owner item; T-0099 is blocked) | T-0099 | all above |
 
@@ -73,7 +73,7 @@ On 2026-12-01 the owner delegated these questions ("you decide"). All of D1 to D
 | D5 | Where was Tangerine downloaded (to prove OFL-1.1)? | Builder checks the upstream Google Fonts release | DECIDED: the builder checks the upstream Google Fonts OFL-1.1 release. |
 | D6 | Contact line on the privacy page (none, or a project address) | Placeholder; blocks release | DECIDED: no contact. The page says no data is collected and gives no contact line. |
 | D7 | Is the GitHub repo public? The unlicensed music and font sit in `legacy/` and git history, which is distribution in itself if the repo is public | Ask before any push | DECIDED 2026-12-01: rewrite history to remove the unlicensed music, font, Arial bitmap fonts, sound effects and particle texture, then force-push. The rewrite itself is `(planned)`; the main session runs it. The files are already out of `public/`. |
-| D8 | If three fails the browser checks (iPhone fps, alignment), accept plan B from ADR 0002 (bake 3D to sprites or video)? | Hold the release on the 3D planet | DECIDED: accept plan B from ADR 0002 (bake the 3D to sprites or video) instead of holding the release. |
+| D8 | If three fails the browser checks (frame rate on laptop and desktop browsers, alignment; phone play was cancelled 2026-12-17), accept plan B from ADR 0002 (bake 3D to sprites or video)? | Hold the release on the 3D planet | DECIDED: accept plan B from ADR 0002 (bake the 3D to sprites or video) instead of holding the release. |
 | D9 | Accept the bundle budgets in T-0094 (first load about measured + 10%, app 150 kB gzip, three 200 kB gzip)? | Use those numbers | DECIDED 2026-12-01: accept the T-0094 budgets. |
 | D10 | Approve the new devDependency `@playwright/test` (browser download at install and in CI) | Needed for blocker 6 | DECIDED 2026-12-01: no `@playwright/test`. Blocker 6 uses the repo's own `tools/qa` headless-Chrome runner. |
 | D11 | Scope of the first build: all 12 chapters have a real mini-game (`src/game/scenes/minigameMap.ts` maps `ch10.game` and `ch10.redshift` to the Redshift scene, T-1358), and all 12 chapters are approved by the owner (chapter 10 on 2026-12-17, the other 11 on 2026-12-19; T-1663). Ship as an "early preview" now, or wait for more polish? | Early preview, labelled | DECIDED: ship an early preview, labelled, with all 12 chapters approved (when decided, chapter 10 was still a draft). |
