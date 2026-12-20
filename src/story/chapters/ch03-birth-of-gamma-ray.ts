@@ -4,7 +4,7 @@ import type { Chapter } from '../types';
 export const ch03: Chapter = {
   id: 'ch03-birth-of-gamma-ray',
   title: 'The Birth of a Big Green ... I Mean Gamma Ray',
-  status: 'draft',
+  status: 'approved',
   era: 'A younger star, billions of years after the first ones',
   quote: "Even light has to find its way out.",
   scienceTopics: ['Gamma rays', 'Energy of fusion'],

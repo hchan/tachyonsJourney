@@ -4,7 +4,7 @@ import type { Chapter } from '../types';
 export const ch11: Chapter = {
   id: 'ch11-war-within-the-universe',
   title: 'The War Within The Universe',
-  status: 'draft',
+  status: 'approved',
   era: 'Earth year 1998 onward',
   quote: "Not knowing is where discovery begins.",
   scienceTopics: ['Dark matter', 'Dark energy', 'Expanding universe', 'Fate of the universe'],

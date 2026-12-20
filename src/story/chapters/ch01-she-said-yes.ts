@@ -4,7 +4,7 @@ import type { Chapter } from '../types';
 export const ch01: Chapter = {
   id: 'ch01-she-said-yes',
   title: 'She Said Yes',
-  status: 'draft',
+  status: 'approved',
   era: 'The very start of the universe',
   quote: "Every journey starts with one spin.",
   scienceTopics: ['Big Bang', 'Singularity', 'Tachyons (what-if)'],

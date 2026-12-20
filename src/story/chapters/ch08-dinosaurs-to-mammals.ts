@@ -3,7 +3,7 @@ import type { Chapter } from '../types';
 export const ch08: Chapter = {
   id: 'ch08-dinosaurs-to-mammals',
   title: 'From dinosaurs to mammals',
-  status: 'draft',
+  status: 'approved',
   era: 'Earth, dinosaurs to early mammals',
   quote: "Small and furry can still go far.",
   scienceTopics: ['Mass extinctions', 'Evolution', 'Mammals'],

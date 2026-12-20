@@ -57,4 +57,5 @@ Built and wired: ch01 to ch12 (T-0047 to T-0052, T-0082, T-0085, T-0086; T-0083 
 - ch09: the mixer is built (T-0052). The scene and the chapter data both use 2 : 5. T-0089 settled the target.
 - ch12: the 2D follow-the-string game is built (T-0086). The wormhole set-piece (T-0053) is built.
 - ch10: the Redshift Ruler is wired (T-0087); the chapter is approved by the owner (2026-12-17, T-1510).
+- All other chapters (ch01 to ch09, ch11, ch12) were approved by the owner 2026-12-19 (T-1663).
 - ch09: Use the Force is built and wired as `ch09.force`, after the mixer (T-0054, built by T-1528 to T-1531).

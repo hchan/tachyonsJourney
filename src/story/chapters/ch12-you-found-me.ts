@@ -4,7 +4,7 @@ import type { Chapter } from '../types';
 export const ch12: Chapter = {
   id: 'ch12-you-found-me',
   title: 'You Found Me',
-  status: 'draft',
+  status: 'approved',
   era: 'An unimaginably long time later',
   quote: "No one stays lost for good. Someone is always searching.",
   scienceTopics: ['Phase transition', 'Cosmic strings', 'Wormholes', 'Fate of the universe'],

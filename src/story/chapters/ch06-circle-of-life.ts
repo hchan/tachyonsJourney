@@ -3,7 +3,7 @@ import type { Chapter } from '../types';
 export const ch06: Chapter = {
   id: 'ch06-circle-of-life',
   title: 'The circle of life',
-  status: 'draft',
+  status: 'approved',
   era: 'About 3 billion years in the Donum system',
   quote: "Every ending feeds a new beginning.",
   scienceTopics: ['Photosynthesis', 'Star life cycles', 'Black holes'],

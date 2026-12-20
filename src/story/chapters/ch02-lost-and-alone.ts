@@ -4,7 +4,7 @@ import type { Chapter } from '../types';
 export const ch02: Chapter = {
   id: 'ch02-lost-and-alone',
   title: 'Lost and All Alone',
-  status: 'draft',
+  status: 'approved',
   era: '200 million years after the Big Bang',
   quote: "Mistakes can be forgiven. Keep your heart, and you keep hope.",
   scienceTopics: ['Nuclear fusion', 'Birth of stars'],

@@ -4,7 +4,7 @@ import type { Chapter } from '../types';
 export const ch04: Chapter = {
   id: 'ch04-escape-into-the-vacuum',
   title: 'The Escape into the Vacuum of the Universe',
-  status: 'draft',
+  status: 'approved',
   era: 'Light leaving a younger star, minutes from a planet',
   quote: "Look closely: every colour tells a story.",
   scienceTopics: ['Photon energy', 'Visible spectrum'],

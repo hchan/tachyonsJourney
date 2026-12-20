@@ -2,7 +2,7 @@
 id: T-1663
 title: Mark every chapter approved by the owner
 kind: content
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high

@@ -1352,3 +1352,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Dodge and String no longer keep steering from a stale pointer drag after the window loses focus. (T-1660)
 - Reworded the releaseHeldInput doc comment to say pointer drags are released too. (T-1662)
 - Two tip cards (Einstein's compass, cosmic strings) are shorter and easier to read. (T-1661)
+- Every chapter is now marked approved by the owner (2026-12-19) in the story data and docs. (T-1663)
