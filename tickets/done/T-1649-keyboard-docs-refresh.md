@@ -2,7 +2,7 @@
 id: T-1649
 title: Finish the held-key list and Settings keys in KEYBOARD.md
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
