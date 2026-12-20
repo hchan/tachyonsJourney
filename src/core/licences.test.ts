@@ -27,7 +27,11 @@ describe('parseLicences', () => {
 
   it('keeps UNKNOWN rows and flags them as uncleared', () => {
     const rows = parseLicences(md);
-    expect(rows.every(isUncleared)).toBe(true);
+    const shippable = (s: string) => SHIPPABLE_STATUSES.includes(s.trim().toLowerCase());
+    // Both directions: a row outside SHIPPABLE_STATUSES is uncleared, a row inside is not.
+    expect(rows.filter((r) => !shippable(r.status)).every(isUncleared)).toBe(true);
+    expect(rows.filter((r) => shippable(r.status)).some(isUncleared)).toBe(false);
+    expect(rows.some((r) => shippable(r.status))).toBe(true);
     const fixture = parseLicences('| `a/b.mp3` | s | me | none | UNKNOWN |');
     expect(fixture[0]?.status).toBe('UNKNOWN');
     expect(fixture.every(isUncleared)).toBe(true);

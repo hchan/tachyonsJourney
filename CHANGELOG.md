@@ -1371,3 +1371,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The remote-gate doc now lists the tar exclusions again and points to T-1105 for the git-test options. (T-1106)
 - Assets marked owner-made now count as cleared in the credits screen and the licence checks. (T-1679)
 - The Spin Pair hints now read "same", "up" and "down" in normal case so screen readers do not spell them out. (T-1680)
+- The four owner-made images are recorded as owner-made, and the Tangerine fonts are cleared with the upstream OFL-1.1 text shipped. (T-0095)

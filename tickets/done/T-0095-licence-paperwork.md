@@ -2,7 +2,7 @@
 id: T-0095
 title: Record the owner's licence answers and ship the Tangerine OFL text
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: T-0090
 size: S
