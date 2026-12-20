@@ -1,6 +1,6 @@
 # Audience
 
-Scope: who Tachyon's Journey is for, what they can read and do, and how the game keeps them safe. Source of truth: the owner (ages 9-13 in [../CLAUDE.md](../CLAUDE.md)) and `.claude/rules/content-science.md`. Status: draft for owner decisions (marked **Open**); the safety rules are current.
+Scope: who Tachyon's Journey is for, what they can read and do, and how the game keeps them safe. Source of truth: the owner (ages 9-13 in [../CLAUDE.md](../CLAUDE.md)) and `.claude/rules/content-science.md`. Status: current; 6 open decisions (A1 to A6); the safety rules are current.
 
 ## Who
 

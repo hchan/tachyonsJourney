@@ -1,6 +1,6 @@
 # Accessibility
 
-Scope: the game's accessibility commitments (DOM text, reduced motion, flash limits, input, text size) and where each is enforced. Source of truth: `src/game` (scenes and `src/game/ui`), `src/core/bigbangBeats.ts`, `Settings` in `src/story/types.ts`, and [../CLAUDE.md](../CLAUDE.md). Status: current where a code path is named; the accessibility pass (T-0044) is done, and only the `a11y-ux-reviewer` agent is unbuilt (see Gaps found). Open owner decisions are marked **Open**.
+Scope: the game's accessibility commitments (DOM text, reduced motion, flash limits, input, text size) and where each is enforced. Source of truth: `src/game` (scenes and `src/game/ui`), `src/core/bigbangBeats.ts`, `Settings` in `src/story/types.ts`, and [../CLAUDE.md](../CLAUDE.md). Status: current where a code path is named; the accessibility pass (T-0044) is done, and only the `a11y-ux-reviewer` agent is unbuilt (see Gaps found). 7 open decisions (X1 to X7).
 
 ## Commitments
 

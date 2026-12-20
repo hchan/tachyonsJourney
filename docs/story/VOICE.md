@@ -1,6 +1,6 @@
 # Voice
 
-Scope: how the narrator and each character sound, and the rules every story line, hint and fact card follows. Source of truth: the owner, the quotes in [../../README.md](../../README.md), and `.claude/rules/content-science.md`. Status: draft for owner decisions (marked **Open**); the rules taken from the content-science rule are current.
+Scope: how the narrator and each character sound, and the rules every story line, hint and fact card follows. Source of truth: the owner, the quotes in [../../README.md](../../README.md), and `.claude/rules/content-science.md`. Status: current; 4 open decisions (V1 to V4); the rules taken from the content-science rule are current.
 
 Lines live in `src/story/chapters/chNN-*.ts` as `StoryLine { id, speaker, text }`. The `dialogue-tone-editor` agent checks voice and the `science-fact-checker` agent checks facts on every story change.
 

@@ -2,7 +2,7 @@
 id: T-1666
 title: Settle the stale "Open decisions" in five design docs and the docs index
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

@@ -1,6 +1,6 @@
 # Game design
 
-Scope: pillars, the core loop, chapter steps, mini-game rules and progression. Source of truth: `src/story/types.ts`, `src/core/progression.ts`, `src/core/contracts.ts`, `src/game/Director.ts`; the story itself is [../README.md](../README.md). Status: current for the loop and rules; the pillars are a draft for owner decisions (marked **Open**).
+Scope: pillars, the core loop, chapter steps, mini-game rules and progression. Source of truth: `src/story/types.ts`, `src/core/progression.ts`, `src/core/contracts.ts`, `src/game/Director.ts`; the story itself is [../README.md](../README.md). Status: current; 3 open decisions (D1, D3, D4).
 
 ## Pillars (draft)
 
@@ -70,10 +70,15 @@ Bonus games live in the Explore menu, each unlocked after its chapter is finishe
 | Id | Question | Default until decided |
 |---|---|---|
 | D1 | Confirm the five pillars above | Use them as written |
-| D2 | Who turns on `gentle` difficulty | **Decided:** the child, with "Try it easier"; `normal` otherwise |
 | D3 | Should a skipped mini-game be replayable later from a chapter menu? | No chapter menu exists |
 | D4 | Is there any reward (stars, badges) for a win without skipping? | None; a reward must never shame a skip |
-| D5 | How the ending is chosen | **Decided:** multiple endings. A chapter 12 fate-choice menu (T-0445); Phase Transition is the default. |
+
+## Decided
+
+| Id | Question | Decision and evidence |
+|---|---|---|
+| D2 | Who turns on `gentle` difficulty | The child, with "Try it easier"; `normal` otherwise (already recorded here) |
+| D5 | How the ending is chosen | Multiple endings: a chapter 12 fate-choice menu (T-0445); Phase Transition is the default (`DEFAULT_ENDING` in `src/story/types.ts`; `choiceId: 'ending-fate'` at `src/story/chapters/ch12-you-found-me.ts:12`) |
 
 ## Related
 
