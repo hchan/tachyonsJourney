@@ -76,4 +76,21 @@ describe('chapterRecap', () => {
       { factId: 'c', title: 'Title c', tag: 'what-if' },
     ]);
   });
+
+  it('skips fact ids the chapter does not have', () => {
+    const r = chapterRecap(
+      make({
+        facts: [fact('a'), fact('b')],
+        steps: [{ kind: 'facts', factIds: ['a', 'zz', 'b'] }],
+      }),
+    );
+    expect(r?.items.map((i) => i.factId)).toEqual(['a', 'b']);
+  });
+
+  it('falls back to chapter.facts when every listed id is missing', () => {
+    const r = chapterRecap(
+      make({ facts: [fact('a'), fact('b')], steps: [{ kind: 'facts', factIds: ['zz'] }] }),
+    );
+    expect(r?.items.map((i) => i.factId)).toEqual(['a', 'b']);
+  });
 })
