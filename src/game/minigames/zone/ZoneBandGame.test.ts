@@ -362,6 +362,13 @@ describe('ZoneBandGame teardown and steering reset', () => {
     expect(sc.dragStart).toBeNull();
     expect(h.results).toEqual([]);
     expect(outside).toHaveBeenCalledTimes(1);
+    // A leftover release handler would clear a drag it finds; plant one and emit each release.
+    for (const ev of ['pointerup', 'pointerupoutside']) {
+      sc.dragStart = 500;
+      input.emit(ev, { worldX: 900 });
+      expect(sc.dragStart, `${ev} handler left behind`).toBe(500);
+    }
+    expect(h.results).toEqual([]);
   });
 
   describe('push drag release', () => {
