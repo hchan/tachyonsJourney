@@ -2,7 +2,7 @@
 id: T-1687
 title: Director.playTrailer and a "Watch the trailer" button on the Title
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: T-0058
 size: S
@@ -24,3 +24,6 @@ Let a player start the trailer from the Title.
 - [ ] TitleScene.memory.test.ts and the existing Title and Director tests stay green. If a test pins the button count, STOP and report.
 - [ ] `node tools/ci/docs-planned.ts` passes with T-1687 treated as done (no "(planned" next to T-1687).
 - [ ] Run whole-folder vitest, `corepack pnpm test`, typecheck and lint. Headless only.
+
+## Landed
+Reverted at landing (20e6d153) for the entry size budget; re-landed unchanged by T-1691 (55782303) with the budget re-measured.
