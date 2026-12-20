@@ -1,10 +1,10 @@
 # Game design
 
-Scope: pillars, the core loop, chapter steps, mini-game rules and progression. Source of truth: `src/story/types.ts`, `src/core/progression.ts`, `src/core/contracts.ts`, `src/game/Director.ts`; the story itself is [../README.md](../README.md). Status: current; 3 open decisions (D1, D3, D4).
+Scope: pillars, the core loop, chapter steps, mini-game rules and progression. Source of truth: `src/story/types.ts`, `src/core/progression.ts`, `src/core/contracts.ts`, `src/game/Director.ts`; the story itself is [../README.md](../README.md). Status: current; no open decisions.
 
-## Pillars (draft)
+## Pillars
 
-Proposed by T-0038 from the README and CLAUDE.md. **Open D1:** the owner confirms, reorders or rewrites them.
+Proposed by T-0038 from the README and CLAUDE.md. **D1 (decided):** the five pillars stand as written (see Decided).
 
 | # | Pillar | What it means in practice |
 |---|---|---|
@@ -65,20 +65,15 @@ Which mini-games are built changes often: see `src/game/minigames/` and the kit 
 
 Bonus games live in the Explore menu, each unlocked after its chapter is finished. Only `ch10.redshift` is bonus-only now: `ch02.kitchen`, `ch04.barcode` and `ch08.fossils` are steps in their chapters, and the dev `startMiniGame` entry opens a chapter's first mini-game step. The Explore menu is `src/game/ui/ExplorePanel.ts`; its bonus-games list is `src/game/ui/BonusGamesPanel.ts`. Each row is playable once its chapter is in the completed list and otherwise shows which chapter unlocks it. Both panels are DOM only. Tests sit beside them (`ExplorePanel.test.ts`, `BonusGamesPanel.test.ts`).
 
-## Open decisions
-
-| Id | Question | Default until decided |
-|---|---|---|
-| D1 | Confirm the five pillars above | Use them as written |
-| D3 | Should a skipped mini-game be replayable later from a chapter menu? | No chapter menu exists |
-| D4 | Is there any reward (stars, badges) for a win without skipping? | None; a reward must never shame a skip |
-
 ## Decided
 
 | Id | Question | Decision and evidence |
 |---|---|---|
 | D2 | Who turns on `gentle` difficulty | The child, with "Try it easier"; `normal` otherwise (already recorded here) |
 | D5 | How the ending is chosen | Multiple endings: a chapter 12 fate-choice menu (T-0445); Phase Transition is the default (`DEFAULT_ENDING` in `src/story/types.ts`; `choiceId: 'ending-fate'` at `src/story/chapters/ch12-you-found-me.ts:12`) |
+| D1 | Are the five pillars right | Confirmed as written. Pillar 3 is built in code: a skip is offered after `FAILS_BEFORE_SKIP` = 2 misses (`src/core/contracts.ts:16`) and a won or skipped step both advance (`src/core/progression.ts:62`). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| D3 | Can a skipped mini-game be replayed later | Yes, by replaying its chapter from Chapter select; there is no per-game menu. Chapter select opens once an ending has been reached, and a finished chapter shows "play" (`chapterChoices` in `src/core/chapterSelect.ts:19-37`; `replayChapter` in `src/game/Director.ts:289-297`). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| D4 | Is there a reward for a win without skipping | No. Every win gets the same kind line, so a skip is never shamed (`src/game/ui/WinMoment.ts:1-7`). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
 
 ## Related
 

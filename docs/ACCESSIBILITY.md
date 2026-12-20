@@ -1,6 +1,6 @@
 # Accessibility
 
-Scope: the game's accessibility commitments (DOM text, reduced motion, flash limits, input, text size) and where each is enforced. Source of truth: `src/game` (scenes and `src/game/ui`), `src/core/bigbangBeats.ts`, `Settings` in `src/story/types.ts`, and [../CLAUDE.md](../CLAUDE.md). Status: current where a code path is named; the accessibility pass (T-0044) is done, and only the `a11y-ux-reviewer` agent is unbuilt (see Gaps found). 7 open decisions (X1 to X7).
+Scope: the game's accessibility commitments (DOM text, reduced motion, flash limits, input, text size) and where each is enforced. Source of truth: `src/game` (scenes and `src/game/ui`), `src/core/bigbangBeats.ts`, `Settings` in `src/story/types.ts`, and [../CLAUDE.md](../CLAUDE.md). Status: current where a code path is named; the accessibility pass (T-0044) is done, and only the `a11y-ux-reviewer` agent is unbuilt (see Gaps found). No open decisions.
 
 ## Commitments
 
@@ -131,7 +131,7 @@ Mini-game keyboard controls, one row per scene class in `MINIGAME_SCENES` (copie
 
 The other screens (ending choice, ending screen) are in [KEYBOARD.md](KEYBOARD.md): in the ending choice, focus starts on the first answer; on the ending screen it starts on "Try another ending"; Tab moves between buttons, Enter or Space presses (`EndingChoicePanel.ts`, `scenes/EndingScene.ts`).
 
-**Open X1:** should every mini-game have a one-button mode (single tap or Space only)?
+**X1 (decided):** there is no one-button mode (see Decided).
 
 ## Audio
 
@@ -155,17 +155,17 @@ Found by a read-only audit of `master` on 2026-12-01 (T-0044). No `a11y-ux-revie
 4. **Colour-only cues in Zone band, Dodge, String and Platformer art (fixed).** Tests cover Zone, String, Platformer and Dodge (progress, end states, range ring width and the slowed halo; see Colour cues).
 5. **No recorded `a11y-ux-reviewer` verdict.** The `a11y-ux-reviewer` agent does not exist yet `(planned)`, so the "reviewer verdict clean" acceptance of the accessibility pass cannot be met.
 
-## Open decisions
+## Decided
 
-| Id | Question | Default until decided |
+| Id | Question | Decision and evidence |
 |---|---|---|
-| X1 | One-button mode for every mini-game | Not required |
-| X2 | Should the in-game reduced-motion setting itself start from the OS value on first run? | Not copied: the saved setting starts off, but the OS preference is read and watched live and OR-ed in (`resolveReducedMotion`, `readOsReducedMotion`, `watchOsReducedMotion` in `src/game/ui/applySettings.ts`), so the OS can only add calm. **Open:** whether to also copy it into the saved setting |
-| X3 | Read-aloud: optional spoken text per line (T-0062), or rely on the screen reader? | Screen reader only |
-| X4 | Dyslexia-friendly font option, given the display fonts are script faces | Body text uses Georgia, then a serif fallback (`bodyFontStack()`); titles use Tangerine Bold |
-| X5 | Is a minimum mini-game timing window needed (for example no tap window under 500 ms)? | Not set |
-| X6 | Should the fact-card tier hint always show, or sit behind a setting? | Always shown |
-| X7 | Is the yellow focus ring right in every mode? | Yes, the same ring in normal and high contrast |
+| X1 | One-button mode for every mini-game | No. A skip after 2 misses, "Try it easier" and keyboard-only wins cover it (`src/game/minigames/keyboardWin.contract.test.ts`). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| X2 | Should the reduced-motion setting start from the OS value | No. The saved setting starts off, and the OS preference is read and OR-ed in live (`resolveReducedMotion` in `src/core/settings.ts` (lines 36-38); `readOsReducedMotion`, `watchOsReducedMotion` in `src/game/ui/applySettings.ts`), so the OS can only add calm. Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| X3 | Read-aloud text | No text-to-speech; rely on the screen reader, because some browser voices use the network. Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| X4 | Dyslexia-friendly font option | An opt-in Plain font setting is `(planned)` in T-1670. Today body text uses Georgia, then a serif fallback (`bodyFontStack()`); titles use Tangerine Bold. Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| X5 | Minimum timing window | Already in code: the gentle mode window never narrows below 300 ms (`GENTLE_MIN_WINDOW_MS` in `src/core/timingRing.ts` (lines 13-14), T-0998). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| X6 | Fact-card tier hint | Always shown (`src/game/ui/FactCardView.ts` (line 15)). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| X7 | Focus ring in every mode | The same yellow ring in normal and high contrast (`index.html:99-110`). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
 
 ## Related
 
