@@ -2,7 +2,7 @@
 id: T-1655
 title: Find what state Director.memory.test.ts mutation cases leave behind
 kind: task
-status: draft
+status: ready
 chapter: none
 parent: none
 priority: low
