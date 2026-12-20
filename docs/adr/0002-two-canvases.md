@@ -1,6 +1,6 @@
 # ADR 0002: Two canvases for 2D and 3D
 
-Status: Proposed (planning, 2026-11-30). Becomes Accepted when spike T-0020 passes.
+Status: Accepted (2026-12-20, headless browser checks in T-0020).
 
 ## Context
 
@@ -19,7 +19,7 @@ chapter list, planning on 2026-11-30.
 - One `ThreeStage` per scene holds that scene's 3D content and disposes it on shutdown.
 - Phaser owns the single animation loop and all input. The host renders when Phaser
   ticks; three never runs its own `requestAnimationFrame`.
-- Pass/fail spike T-0020 proves the stack on a real phone-class browser. Plan B if it
+- Pass/fail spike T-0020 proved the stack in headless desktop browsers (there is no phone target). Plan B if it
   fails: bake the 3D to sprites or video and use Phaser alone.
 
 ## Rejected alternatives
@@ -36,6 +36,6 @@ chapter list, planning on 2026-11-30.
   Phaser (the top canvas), never the back canvas.
 - Disposal discipline is mandatory: only `ThreeHost` creates or disposes the
   renderer, and leaving a chapter must restore `renderer.info.memory` (tests assert it).
-- The decision stays Proposed until T-0020 passes; work that depends on it is gated.
+- The spike T-0020 passed headless on 2026-12-20, so dependent work is no longer gated.
 - If plan B is taken, `ThreeHost` and `ThreeStage` are dropped and this ADR is
   superseded.

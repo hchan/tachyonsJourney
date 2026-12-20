@@ -4,8 +4,8 @@ Scope: what stands between local `master` and a playable public build on GitHub 
 (`/tachyonsJourney/`). Source: repo state on 2026-12-20 (tickets, `public/assets/LICENSES.md`,
 `docs/ASSET-LICENSES.md`, `docs/OPTIMISTIC-CI.md`). Status: the code side is mostly done
 (blockers 5, 8, 9, 10 and nice-to-haves T-0094, T-0098, T-0056); open are the owner items
-(blockers 4 and 11), the two-canvas browser check (T-0060, in review) and the kid playtest
-(T-0045). A row is done only when its ticket says `done`; `tools/ci/release-checklist-doc.test.ts`
+(blockers 4 and 11) and the kid playtest (T-0045). The two-canvas browser check passed
+headless on 2026-12-20. A row is done only when its ticket says `done`; `tools/ci/release-checklist-doc.test.ts`
 checks this. Epic: [T-0090](../tickets/T-0090-public-web-build.md).
 
 ## What exists today
@@ -26,8 +26,8 @@ checks this. Epic: [T-0090](../tickets/T-0090-public-web-build.md).
   (`src/game/bootGuard.ts`, T-0098) and the accessibility pass (T-0044) are in.
 - `src/game/licenses.test.ts`: every file under `public/assets/` has a row. It does not stop
   UNKNOWN rows from shipping.
-- `ThreeHost`, `PlanetStage` and the Title wiring are in; their browser behaviour is
-  unverified (T-0020 Results).
+- `ThreeHost`, `PlanetStage` and the Title wiring are in; their browser behaviour passed the
+  headless two-canvas checks on 2026-12-20 (ADR 0002 is Accepted).
 - Phaser and three are separate vendor chunks with size budgets (`node tools/ci/size-check.ts`,
   T-0094, see [BUNDLE-SIZE.md](BUNDLE-SIZE.md)).
 
@@ -43,7 +43,7 @@ checks this. Epic: [T-0090](../tickets/T-0090-public-web-build.md).
 | 4 | DONE: owner-made sprites recorded as `owner-made`; Tangerine OFL-1.1 checked against upstream and its text shipped | T-0095 (done) | none |
 | 5 | DONE: deploy refuses any non-`cleared` shipped asset (`release-assets.ts`) | T-0091 (done) | none |
 | 6 | Automated browser smoke test on the Pages base path (loads, no errors, no 404, no outside requests, Title to first beat) | T-0093 (dropped; uses the `tools/qa` runner) | D10 (decided) |
-| 7 | Two-canvas browser verification (alignment, taps, memory back to baseline, one context, no-WebGL2 fallback) | T-0060 (review) | none; a fail needs D8 |
+| 7 | DONE: two-canvas browser verification passed headless 2026-12-20 (alignment matrix 30/30, 50 Title cycles, context loss, no-WebGL2 fallback; memory back to baseline, one context) | T-0022 (done; the checks ran against its Title backdrop; ADR 0002 accepted) | none |
 | 8 | DONE: accessibility and photosensitivity pass (Big Bang flashes at most 3 per second) | T-0044 (done) | none |
 | 9 | DONE: credits screen listing every shipped asset's author and licence | T-0059 (done) | none |
 | 10 | DONE: privacy note page (no data collected, local save only) | T-0097 (done) | D6 |
@@ -95,7 +95,7 @@ On 2026-12-01 the owner delegated these questions ("you decide"). All of D1 to D
 
 ## Serial order on shared files
 
-`public/assets/LICENSES.md`: T-0092, then T-0095, then T-0059. `package.json` and the
+`public/assets/LICENSES.md`: T-0092, then T-0095 (done), then T-0059. `package.json` and the
 lockfile: T-0094 (T-0093 is dropped, D10). `src/main.ts`: T-0096, then T-0098.
 The browser matrix ticket (T-0056, done) dropped
 `tools/ci/size-check.ts` from its `files:` (T-0094 owns it).

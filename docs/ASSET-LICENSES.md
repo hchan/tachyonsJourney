@@ -1,6 +1,6 @@
 # Asset licence inventory
 
-Scope: every asset under `legacy/android/assets/` and `legacy/gimp/`. Source: file metadata read from the repo on 2026-11-30 (`file`, `strings`, `.fnt` headers); no licence file exists anywhere in the repo. Status: draft; the Tangerine fonts are cleared and the owner-made files are `owner-made` (2026-12-20, T-0095); the other rows stay as listed.
+Scope: every asset under `legacy/android/assets/` and `legacy/gimp/`. Source: file metadata read from the repo on 2026-11-30 (`file`, `strings`, `.fnt` headers); the only licence file in the repo is `public/assets/fonts/OFL-Tangerine.txt` (Tangerine, shipped). Status: draft; the Tangerine fonts are cleared and the owner-made files are `owner-made` (2026-12-20, T-0095); the other rows stay as listed.
 
 Update 2026-12-01: T-0092 (merge 869da1f) removed the music track, the Stoney Billy font files, the three sound effects and `particle.png` from `public/assets/`. They are no longer shipped; the files remain in `legacy/` and git history (see D7 in [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md)). The particle is drawn at runtime (`src/game/ui/particleTexture.ts`). Their rows below stay as audit facts.
 
