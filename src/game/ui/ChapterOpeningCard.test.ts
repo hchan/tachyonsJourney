@@ -21,6 +21,7 @@ class FakeEl {
   ) {}
   setAttribute(k: string, v: string): void {
     this.attrs[k] = v;
+    if (k === 'aria-modal' && v === 'true') this.ownerDocument.modals.push(this);
   }
   addEventListener(t: string, f: (e: unknown) => void): void {
     (this.listeners[t] ??= []).push(f);
@@ -57,8 +58,13 @@ class FakeDoc {
   body = new FakeEl('body', this);
   activeElement: FakeEl | null = this.body;
   otherModal: FakeEl | null = null;
+  /** Every element that set aria-modal="true", like the page's own dialogs. */
+  modals: FakeEl[] = [];
   querySelector(sel: string): FakeEl | null {
-    return sel.includes('aria-modal') ? this.otherModal : null;
+    if (!sel.includes('aria-modal')) return null;
+    const skipCard = sel.includes(':not(.chapter-opening)');
+    const found = this.modals.find((m) => !(skipCard && m.className === 'chapter-opening'));
+    return found ?? this.otherModal;
   }
   addEventListener(t: string, f: (e: unknown) => void): void {
     (this.listeners[t] ??= []).push(f);
@@ -265,6 +271,13 @@ describe('ChapterOpeningCard', () => {
     expect((free.card as unknown as { button: FakeEl }).button.focused).toBe(true);
     const blocked = mount(opening, true, true);
     expect((blocked.card as unknown as { button: FakeEl }).button.focused).toBe(false);
+  });
+
+  it('does not match its own aria-modal card as another dialog', () => {
+    const { doc, card, el } = mount();
+    expect(doc.modals).toContain(el);
+    expect(doc.querySelector('[aria-modal="true"]:not(.chapter-opening)')).toBeNull();
+    expect((card as unknown as { button: FakeEl }).button.focused).toBe(true);
   });
 
   it('fades in only without reduced motion', () => {

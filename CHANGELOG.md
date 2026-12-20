@@ -1332,3 +1332,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - StoryScene no longer keeps its own copy of the reduced-motion check; a test bans the copy in scenes. (T-1641)
 - The fact-card and ending screens no longer steal keyboard focus from an open pause or settings dialog. (T-1640)
 - The canvas-text guard test now also rejects 2D canvas fillText and strokeText calls. (T-1642)
+- The opening card tests now prove the card never blocks its own focus. (T-1643)

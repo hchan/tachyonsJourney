@@ -2,7 +2,7 @@
 id: T-1643
 title: Test that the opening card does not block its own focus
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
