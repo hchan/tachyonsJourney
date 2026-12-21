@@ -71,3 +71,35 @@ describe('docs/ARCHITECTURE.md', () => {
     expect(checkArchitectureDoc(doc.replace('`rng.ts`', '`nope.ts`'), main)).not.toEqual([]);
   });
 });
+
+describe('docs name boot.ts, not main.ts, for the wiring', () => {
+  const NAMES = ['ARCHITECTURE.md', 'AUDIO.md', 'UI-HELPERS.md', 'UI-SCALE.md'];
+  /** Lines that say main.ts creates, calls, passes or owns the wiring that bootGame does. */
+  function wiringProblems(name: string, text: string): string[] {
+    const out: string[] = [];
+    text.split('\n').forEach((line, i) => {
+      const at = `${name}:${i + 1}`;
+      if (line.includes('?scene=')) out.push(`${at} mentions ?scene=`);
+      if (!line.includes('main.ts')) return;
+      if (
+        /Creates the `Phaser\.Game`|puts the Director|Called once from|calls it|passes `save|dispose\(\)` in|localStorage` in|`main\.ts`, `SoundCaption/.test(
+          line,
+        )
+      )
+        out.push(`${at} names main.ts for boot wiring`);
+    });
+    return out;
+  }
+  it('no doc puts the boot wiring in main.ts or mentions ?scene=', () => {
+    for (const n of NAMES) {
+      const text = readFileSync(new URL(`../../docs/${n}`, import.meta.url), 'utf8');
+      expect(wiringProblems(n, text)).toEqual([]);
+    }
+  });
+  it('detects the old wording', () => {
+    expect(wiringProblems('x', 'Called once from `src/main.ts`, beside the shell.')).not.toEqual(
+      [],
+    );
+    expect(wiringProblems('x', 'Dev shortcut: `?scene=fusion`')).not.toEqual([]);
+  });
+});

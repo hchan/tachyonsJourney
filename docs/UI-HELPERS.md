@@ -74,10 +74,10 @@ Users: `TitleScene`, which loads it with `CreditsPanel` by dynamic `import()` wh
 `showSaveWarning(doc, host)` appends a fixed, bottom-left `role="status"` notice to `host`: "Heads up! Your progress can't be saved on this device. You can keep playing." and a "Got it" button (at least `HIT_CSS` (`src/core/uiScale.ts`), 44 CSS px, grows with `--ui-scale`). It has no motion and no network, and never blocks play. It returns `{ root, dispose }`; `dispose` is safe to call twice, and the button calls it.
 
 - When it shows: `warnOnSaveFailure(storage, mount)` wraps a storage; the first `getItem`, `setItem` or `removeItem` that throws mounts the notice once (in practice once, because `safeStorage` stops using real storage after the first throw; not again after dismissal) and rethrows, so the caller's fallback still runs. `saveWarningGetter(get, mount)` does the same for a throw while getting the storage (blocked storage). Successful calls show nothing.
-- Users: `src/main.ts` passes `saveWarningGetter` as the boot guard's `getStorage`, so `safeStorage` still falls back to memory. See [SAVE-FORMAT.md](SAVE-FORMAT.md).
+- Users: `src/game/boot.ts` passes `saveWarningGetter` as the boot guard's `getStorage`, so `safeStorage` still falls back to memory. See [SAVE-FORMAT.md](SAVE-FORMAT.md).
 - Announcing: the root is added empty and the text is set about 100 ms later (`ANNOUNCE_DELAY_MS`), so screen readers register the live region first.
 - Focus: the remembered focus target starts as the element that had focus when the notice mounted, and a `focusin` listener on the root updates it to the element focus came from when the button gets it. On dismiss, if the button (or anything in the notice) has focus, focus returns to that element, provided it is still in the page.
-- Teardown: `saveWarning.dispose()` in `src/main.ts` removes the notice and clears the pending text timer. Its listeners are on its own root (`focusin`) and button (`click`), so they go with the nodes.
+- Teardown: `saveWarning.dispose()` in `src/game/boot.ts` removes the notice and clears the pending text timer. Its listeners are on its own root (`focusin`) and button (`click`), so they go with the nodes.
 - Tests: `src/game/ui/SaveWarning.test.ts`.
 
 ## Tests

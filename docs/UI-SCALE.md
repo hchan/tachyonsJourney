@@ -15,7 +15,7 @@ Why: DOM overlays must sit on the picture (the canvas box), not on the window. L
   - CSS variables `--ui-scale`, `--stage-w` and `--stage-h` are set on the root and on `<html>`.
   - `<html>` gets `data-portrait="true"` while `isPortraitPhone(innerWidth, innerHeight)` holds, re-checked on window `resize` and `orientationchange`; otherwise the attribute is absent. Style with `html[data-portrait="true"]`.
   - On the game's `destroy` event the node, the listeners, the `<html>` variables and `data-portrait` are removed.
-  - It can be called before or after scenes start. `src/main.ts` calls it for the sound captions and the win moment; the story, ending, result and wormhole scenes call it too.
+  - It can be called before or after scenes start. `src/game/boot.ts` calls it for the sound captions and the win moment; the story, ending, result and wormhole scenes call it too.
 
 ## Touch and safe-area stage
 
@@ -63,4 +63,4 @@ root.append(button); // button.style.pointerEvents = 'auto'
 
 ## Not done yet
 
-- Story overlays, shell overlays and captions already sit in the root (`StoryScene.ts`, `main.ts`, `SoundCaption.ts`; T-0242, T-0243). Moving the settings controls into it was dropped (T-0244).
+- Story overlays, shell overlays and captions already sit in the root (`StoryScene.ts`, `boot.ts`, `SoundCaption.ts`; T-0242, T-0243). Moving the settings controls into it was dropped (T-0244).

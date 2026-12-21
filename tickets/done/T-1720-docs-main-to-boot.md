@@ -2,7 +2,7 @@
 id: T-1720
 title: Docs say boot.ts, not main.ts, wires up the game
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

@@ -1412,3 +1412,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A key or pointer held when the Dodge game ends no longer steers the ship by itself on the next run. (T-1718)
 - The loading screen now always hands over to the Title scene; a leftover startScene registry value is no longer read. (T-1722)
 - Developer tests now cover the full ?minigame= dev jump in boot (start after READY, chapter swap, warning). (T-1719)
+- The architecture, audio, UI helper and UI scale docs now say bootGame (boot.ts) wires up the Director, shell, save warning and audio, and no longer mention the removed ?scene= shortcut. (T-1720)
