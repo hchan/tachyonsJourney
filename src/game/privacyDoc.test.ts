@@ -20,7 +20,7 @@ const NETWORK = new RegExp(
 );
 
 /** Files that only hand `window.localStorage` to the save and feedback code. */
-const HANDLE_ONLY = ['main.ts', 'game/shell.ts', 'game/scenes/TitleScene.ts'];
+const HANDLE_ONLY = ['game/boot.ts', 'game/shell.ts', 'game/scenes/TitleScene.ts'];
 
 function walk(dir: URL, base = ''): string[] {
   const out: string[] = [];

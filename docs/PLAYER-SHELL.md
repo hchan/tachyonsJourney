@@ -1,6 +1,6 @@
 # Player shell
 
-The player shell is the code that sits outside every scene: settings, the Menu button and pause. It is wired once in `src/main.ts` through `createShell` (`src/game/shell.ts`). The shell never starts or stops scenes; the Director does.
+The player shell is the code that sits outside every scene: settings, the Menu button and pause. It is wired once in `src/game/boot.ts` (called from `src/main.ts`) through `createShell` (`src/game/shell.ts`). The shell never starts or stops scenes; the Director does.
 
 ## Settings
 
