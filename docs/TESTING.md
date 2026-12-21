@@ -18,7 +18,7 @@ Covers how to run the tests, where they live and what the docs honesty test chec
 | `src/**/*.test.ts`          | Vitest, `environment: 'node'` | The only place Vitest collects from (`vite.config.ts`)             |
 | `tools/ci/*.test.ts`        | `node --test`                 | Tests for the CI scripts and the docs honesty test                 |
 | `tools/qa/*.test.ts`        | `node --test`                 | Tests for the QA tooling                                           |
-| `tools/qa/suites/*.test.ts` | `node --test`                 | Tests for the QA suites (`context-loss.test.ts`, `matrix.test.ts`, `playthrough.test.ts`, `smoke.test.ts`, `textmax.test.ts`, `trailer.test.ts`) |
+| `tools/qa/suites/*.test.ts` | `node --test`                 | Tests for the QA suites (`context-loss.test.ts`, `matrix.test.ts`, `perf.test.ts`, `playthrough.test.ts`, `smoke.test.ts`, `textmax.test.ts`, `trailer.test.ts`, `visual.test.ts`) |
 | `tools/gpu/*.test.ts`       | `node --test`                 | Tests for the GPU tooling CLI (`cli.test.ts`, local only)          |
 
 A test placed anywhere else is silently skipped. Scratch output goes in `~/.scratch/`.
