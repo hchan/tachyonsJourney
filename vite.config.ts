@@ -18,10 +18,11 @@ export default defineConfig({
             { name: 'three-extras', test: /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]/ },
             // T-0552: story data in its own startup chunk, so it no longer inflates the entry chunk.
             // T-0612: panel-only data (glossary, discoveries, cosmicCalendar) is excluded so it
-            // stays in the lazy panel chunks.
+            // stays in the lazy panel chunks. T-1716: miniGameLines is excluded too, so mini-game
+            // sentences go into the lazy mini-game chunks.
             {
               name: 'story',
-              test: /[\\/]src[\\/]story[\\/](?!(?:glossary|discoveries|cosmicCalendar)\.ts)/,
+              test: /[\\/]src[\\/]story[\\/](?!(?:glossary|discoveries|cosmicCalendar|miniGameLines)\.ts)/,
             },
           ],
         },
