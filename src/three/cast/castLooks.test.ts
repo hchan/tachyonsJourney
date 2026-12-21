@@ -57,6 +57,14 @@ describe('castLooks', () => {
     expect(CAST_LOOKS.molly.blush).toBe(false);
   });
 
+  it('Harry wears a bowtie, Helen a veil, and nobody else has an accessory', () => {
+    expect(CAST_LOOKS.harry.accessory).toBe('bowtie');
+    expect(CAST_LOOKS.helen.accessory).toBe('veil');
+    for (const id of CAST_IDS) {
+      if (id !== 'harry' && id !== 'helen') expect(CAST_LOOKS[id].accessory).toBeUndefined();
+    }
+  });
+
   it('bob is a pure function of time and bounded', () => {
     expect(bobOffset(1234, 0, false)).toBe(bobOffset(1234, 0, false));
     for (let t = 0; t < 6000; t += 37) {

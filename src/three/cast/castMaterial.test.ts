@@ -15,6 +15,20 @@ describe('castMaterial', () => {
     m.dispose();
   });
 
+  it('sets uAccessory from the look: 1 bowtie, 2 veil, 0 without', () => {
+    const code = (id: keyof typeof CAST_LOOKS): unknown => {
+      const m = createCastMaterial(THREE, CAST_LOOKS[id]);
+      const v = m.uniforms['uAccessory']!.value;
+      m.dispose();
+      return v;
+    };
+    expect(code('harry')).toBe(1);
+    expect(code('helen')).toBe(2);
+    expect(code('tachyon')).toBe(0);
+    expect(code('molly')).toBe(0);
+    expect(CAST_FRAGMENT_SHADER).toContain('uniform float uAccessory');
+  });
+
   it('gives each member its own material', () => {
     const a = createCastMaterial(THREE, CAST_LOOKS.harry);
     const b = createCastMaterial(THREE, CAST_LOOKS.helen);

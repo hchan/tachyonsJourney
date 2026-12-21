@@ -1416,3 +1416,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added a test that every mini-game starts a replay with no input left held from the previous run. (T-1721)
 - The shell tests no longer flake when the lazily loaded settings and Fact book panels import slowly under load. (T-1723)
 - In the platformer mini-games, Garry and Molly now appear as little characters with faces instead of a plain box. (T-1724)
+- Harry the Hydrogen now wears a purple bowtie and Helen a pale veil on stage. (T-1726)

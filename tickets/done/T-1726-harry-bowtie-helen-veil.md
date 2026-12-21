@@ -2,7 +2,7 @@
 id: T-1726
 title: Harry wears a bowtie and Helen a veil on stage
 kind: art
-status: ready
+status: done
 chapter: ch02-lost-and-alone
 parent: none
 priority: high
