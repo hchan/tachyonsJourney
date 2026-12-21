@@ -9,7 +9,7 @@ priority: normal
 size: S
 model: sonnet
 depends: [T-1718]
-files: [src/game/minigames/replayState.contract.test.ts]
+files: [src/game/minigames/replayState.contract.test.ts, docs/TESTING.md]
 ---
 ## Goal
 `allGames.contract.test.ts` (~117-134) only compares listener, node, timer and tween counts across a restart. Nothing checks game behaviour after a shutdown with input still held. ZoneBand (`steer`) and String (`pointerY`) may keep held input like Dodge did (fixed by T-1718).
@@ -20,4 +20,4 @@ files: [src/game/minigames/replayState.contract.test.ts]
 - [ ] `corepack pnpm test`, typecheck, lint, depcruise pass.
 
 ## Notes / DO NOT
-- One new test file only. Shared helpers in `src/game/minigames/testing/` are read-only for this ticket.
+- One new test file plus its line in `docs/TESTING.md` (`tools/ci/testing-doc.test.ts` requires it). Shared helpers in `src/game/minigames/testing/` are read-only for this ticket.
