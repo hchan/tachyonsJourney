@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CHAPTERS } from '../../story/chapters';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PROP_LOOK, PROP_LOOKS, buildPropLook, propLookFor } from './propLooks';
 
@@ -27,5 +28,12 @@ describe('propLooks', () => {
     const b = buildPropLook(THREE, 'acorn', 1);
     expect(a.children).toHaveLength(2);
     expect((a.children[0] as THREE.Mesh).geometry).not.toBe((b.children[0] as THREE.Mesh).geometry);
+  });
+
+  it('has a look for every prop id the chapters use', () => {
+    const missing = CHAPTERS.flatMap((c) => (c.art?.props ?? []).map((p) => p.id)).filter(
+      (id) => !Object.hasOwn(PROP_LOOKS, id),
+    );
+    expect(missing).toEqual([]);
   });
 });

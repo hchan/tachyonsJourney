@@ -24,6 +24,11 @@ export const PROP_LOOKS: Readonly<Record<string, PropLook>> = {
   rock: { shape: 'icosahedron', color: 0x8a8a8a },
   ring: { shape: 'torus', color: 0xd9b36c },
   crystal: { shape: 'cone', color: 0x7fe0e0 },
+  'white-dwarf': { shape: 'sphere', color: 0xdde8ff },
+  'goldilocks-planet': { shape: 'sphere', color: 0x2fa89a },
+  'acorn-tree': { shape: 'cone', color: 0x4f9a3c },
+  blackboard: { shape: 'box', color: 0x2f4a3f },
+  'distant-star': { shape: 'icosahedron', color: 0xfff0b0 },
   box: { shape: 'box', color: 0xc08040 },
 };
 
