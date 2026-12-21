@@ -1395,3 +1395,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Replaying chapter 12 from the Chapters list and carrying on now ends on the Phase Transition ending instead of dropping back to the Title. (T-1704)
 - Pressing a chapter or bonus game twice, or Continue right after, no longer starts two scenes, and a failed chapter replay now shows a message. (T-1705)
 - Added unit tests for the QA perf percentile/summary helpers and the visual suite save seeding, and listed them in TESTING.md. (T-1703)
+- Chapter 6 now shows a dark black hole and chapter 11 a grey-brown asteroid in their backdrops. (T-1697)

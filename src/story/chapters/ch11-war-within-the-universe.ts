@@ -172,7 +172,10 @@ export const ch11: Chapter = {
   },
   art: {
     backdrop: 'cosmic-web',
-    props: [{ id: 'distant-star', slot: 'background' }],
+    props: [
+      { id: 'distant-star', slot: 'background' },
+      { id: 'asteroid', slot: 'foreground' },
+    ],
     cast: ['tachyon'],
   },
 };

@@ -2,7 +2,7 @@
 id: T-1697
 title: Black hole prop in chapter 6 and asteroid prop in chapter 11
 kind: code
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
