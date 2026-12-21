@@ -130,4 +130,24 @@ describe('safeStorage', () => {
     f.breakIt();
     expect(s.getItem('a')).toBe('2');
   });
+
+  it('a value only read stays readable after a getItem failure', () => {
+    const f = flaky('getItem');
+    f.map.set('fb', 'old');
+    const s = safeStorage(() => f.real);
+    expect(s.getItem('fb')).toBe('old');
+    f.breakIt();
+    expect(s.getItem('fb')).toBe('old');
+  });
+
+  it('a value only read stays readable after a setItem (quota) failure', () => {
+    const f = flaky('setItem');
+    f.map.set('fb', 'old');
+    const s = safeStorage(() => f.real);
+    expect(s.getItem('fb')).toBe('old');
+    f.breakIt();
+    s.setItem('other', 'x');
+    expect(s.getItem('fb')).toBe('old');
+    expect(s.getItem('other')).toBe('x');
+  });
 });

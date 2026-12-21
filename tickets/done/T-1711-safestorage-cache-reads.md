@@ -2,7 +2,7 @@
 id: T-1711
 title: Safe storage keeps values it read before storage failed
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

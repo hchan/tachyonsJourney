@@ -1403,3 +1403,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The art docs now say the concept stage has run on the PC and record the first findings; cutout, mesh, cleanup and sprites are still planned. (T-1708)
 - The art concept stage can now start from a reference picture made in this repo (image to image), using the same SDXL base model. (T-1709)
 - The art docs no longer call the concept stage and the image-to-image mode planned or unrun where they have since been built or run. (T-1710)
+- Saved notes and backups that were only read, never rewritten, now survive a later storage failure instead of reading back as empty. (T-1711)

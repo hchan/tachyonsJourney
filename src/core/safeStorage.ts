@@ -2,8 +2,8 @@
  * Storage that never throws. Pure: the caller passes a getter for the real
  * storage (e.g. () => window.localStorage). If getting it, or any call on it,
  * throws (private mode, blocked cookies), an in-memory store takes over.
- * Every successful real write is mirrored into memory, so earlier saves stay
- * readable after a later failure.
+ * Every successful real write and read is mirrored into memory, so earlier
+ * saves and values only read stay readable after a later failure.
  */
 import type { StorageLike } from './save';
 
@@ -19,7 +19,9 @@ export function safeStorage(get: () => StorageLike): StorageLike {
     getItem(key) {
       if (real) {
         try {
-          return real.getItem(key);
+          const value = real.getItem(key);
+          if (value !== null) memory.set(key, value);
+          return value;
         } catch {
           real = null;
         }
