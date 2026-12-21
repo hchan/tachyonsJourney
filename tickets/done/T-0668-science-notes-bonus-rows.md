@@ -8,7 +8,7 @@ parent: T-0448
 priority: low
 size: S
 model: sonnet
-depends: [T-0649]
+depends: []
 files: [docs/SCIENCE-NOTES.md]
 ---
 ## Goal
@@ -18,3 +18,5 @@ T-0663 pinned `LINE_REFERENCES` (src/core/spectralLines.ts) and the fossil `peri
 
 ## Notes
 Superseded by T-1022 (T-0649 never existed).
+
+- 2026-12-20: depends cleared; T-0649 never existed in any branch (tickets:lint warning).
