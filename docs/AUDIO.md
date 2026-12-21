@@ -8,14 +8,14 @@ Plays cues and one looping ambient pad at a time (see Chapter pads below). It cr
 
 ## connectSynth (`src/game/audio/connectSynth.ts`)
 
-Called once from `src/main.ts`, beside the shell.
+Called once from `bootGame` (`src/game/boot.ts`), beside the shell.
 
 - Builds one `SynthHost` and stores it in the game registry as `synth`.
 - Listens in capture phase on `window` for `pointerdown`, `pointerup`, `keydown` and `touchend`, and calls `unlock()`. The listeners are removed once the context is running, and kept if `resume()` rejects.
 - While the page is hidden (`doc.visibilityState === 'hidden'`, when `doc` is passed) a gesture does not call `unlock()`: a tab opened in the background has no context yet, so this guard alone keeps it locked. The first gesture once the page is visible unlocks it and then the listeners go.
 - At start and on every Director settings change it calls `setEnabled(!isMuted(settings))` (Sound), `setVolume`, `setEffectsEnabled(effectsOn)` and `setMusicEnabled(musicOn)`. Music off no longer silences effects.
 - When `volume` changes, it plays one `click` cue so the player hears the new level, at most once per 120 ms. The synth drops that cue while Sound or Sound effects is off.
-- `destroy()` removes the listeners and the settings subscription, then destroys the synth. `main.ts` calls it on game DESTROY.
+- `destroy()` removes the listeners and the settings subscription, then destroys the synth. `boot.ts` calls it on game DESTROY.
 
 When the Director is present it also calls `connectPadRouter` (see Pad router below) and keeps its `destroy()` for teardown.
 

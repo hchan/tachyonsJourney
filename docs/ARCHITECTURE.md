@@ -4,13 +4,13 @@ Layers, import rules, the Director flow, the mini-game contract, saves and the t
 
 ## Layers
 
-| Layer | Path          | May import                               | Holds                                                                                                     |
-| ----- | ------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Core  | `src/core`    | `src/story` types only                   | Pure logic: `contracts.ts`, `progression.ts`, `save.ts`, `timeline.ts`, `rng.ts`, `orbit.ts`, `fusion.ts` |
-| Story | `src/story`   | Nothing outside `src/story`              | `types.ts` (shared contracts), `chapters/chNN-*.ts`, `chapters/index.ts` (registry), `endings.ts`         |
-| Game  | `src/game`    | Core, story, three                       | Phaser scenes, `Director.ts`, UI (`ui/`), actors, mini-games (`minigames/`)                               |
-| Three | `src/three`   | `three` (types; the module loads lazily) | `ThreeHost.ts`, `ThreeStage.ts`, `stages/`, `assets/` (`ArtSlot.ts`, `artCatalog.ts`, `GltfAssets.ts`)    |
-| Entry | `src/main.ts` | Everything                               | Creates the `Phaser.Game` and the `Director`                                                              |
+| Layer | Path                              | May import                               | Holds                                                                                                        |
+| ----- | --------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Core  | `src/core`                        | `src/story` types only                   | Pure logic: `contracts.ts`, `progression.ts`, `save.ts`, `timeline.ts`, `rng.ts`, `orbit.ts`, `fusion.ts`    |
+| Story | `src/story`                       | Nothing outside `src/story`              | `types.ts` (shared contracts), `chapters/chNN-*.ts`, `chapters/index.ts` (registry), `endings.ts`            |
+| Game  | `src/game`                        | Core, story, three                       | Phaser scenes, `Director.ts`, UI (`ui/`), actors, mini-games (`minigames/`)                                  |
+| Three | `src/three`                       | `three` (types; the module loads lazily) | `ThreeHost.ts`, `ThreeStage.ts`, `stages/`, `assets/` (`ArtSlot.ts`, `artCatalog.ts`, `GltfAssets.ts`)       |
+| Entry | `src/main.ts`, `src/game/boot.ts` | Everything                               | `main.ts` gives `bootGame` the game config; `boot.ts` starts the game, then creates the `Director` and shell |
 
 Readable text is DOM text (`src/game/ui/`), not canvas text. `index.html` stacks `#three-layer` behind `#game`.
 
@@ -57,7 +57,7 @@ Never loosen a rule to get green; move the code ([ADR 0005](adr/0005-pure-core.m
 | `EndingChoiceScene`   | `ending-choice`        | Director (`choice` steps: ch12 `ending-fate`; Ending's "try another")                 |
 | `EndingScene`         | `ending`               | Director (end of the registry)                                                        |
 
-`main.ts` puts the Director in the game registry under `director`. Title's New game calls `director.newGame()`; Continue calls `director.begin()`. Dev shortcut: `?scene=fusion` makes Preload start `minigame-fusion`.
+`bootGame` (`src/game/boot.ts`) puts the Director in the game registry under `director`. Title's New game calls `director.newGame()`; Continue calls `director.begin()`.
 
 ## Director flow
 
@@ -87,7 +87,7 @@ Every `show()` bumps a token, so a late or repeated callback from an old scene i
 
 ## Saves
 
-`src/core/save.ts` is pure and takes a `StorageLike` (`window.localStorage` in `main.ts`, a Map fake in tests). Key: `tachyons-journey.save`. Loading never throws: an unusable save becomes a fresh save, and an unknown chapter id in a current-version save resumes at the first unfinished chapter (v0 and v1 saves with an unknown id still start fresh; see [SAVE-FORMAT.md](SAVE-FORMAT.md)). A full storage never blocks play. The schema doc is [SAVE-FORMAT.md](SAVE-FORMAT.md). The Fact book is in [FACT-BOOK.md](FACT-BOOK.md).
+`src/core/save.ts` is pure and takes a `StorageLike` (`window.localStorage` in `boot.ts`, a Map fake in tests). Key: `tachyons-journey.save`. Loading never throws: an unusable save becomes a fresh save, and an unknown chapter id in a current-version save resumes at the first unfinished chapter (v0 and v1 saves with an unknown id still start fresh; see [SAVE-FORMAT.md](SAVE-FORMAT.md)). A full storage never blocks play. The schema doc is [SAVE-FORMAT.md](SAVE-FORMAT.md). The Fact book is in [FACT-BOOK.md](FACT-BOOK.md).
 
 ## Timing rule
 
