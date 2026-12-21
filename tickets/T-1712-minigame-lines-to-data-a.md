@@ -9,7 +9,7 @@ priority: normal
 size: S
 model: sonnet
 depends: []
-files: [src/story/miniGameLines.ts, src/game/minigames/spinpair/SpinPairGame.ts, src/game/minigames/kitchen/StarKitchenGame.ts, src/game/minigames/fossils/FossilLayersGame.ts, src/game/minigames/ratio/RatioMixerGame.ts, src/game/minigames/inlineText.contract.test.ts]
+files: [docs/TESTING.md, src/story/miniGameLines.ts, src/game/minigames/spinpair/SpinPairGame.ts, src/game/minigames/kitchen/StarKitchenGame.ts, src/game/minigames/fossils/FossilLayersGame.ts, src/game/minigames/ratio/RatioMixerGame.ts, src/game/minigames/inlineText.contract.test.ts]
 ---
 ## Goal
 CLAUDE.md says story text lives in data, not scene code. Some mini-games still write player-facing sentences inline as `say('...')` or `textContent = '...'` (for example `FossilLayersGame.ts:103,123`, `StarKitchenGame.ts:93,116,119`). `src/story/miniGameLines.ts` already holds `ZONE_LINES` and `FUSION_LINES`.

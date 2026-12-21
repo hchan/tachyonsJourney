@@ -13,6 +13,13 @@ import {
   type SpinPairState,
 } from '../../../core/spinPair';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
+import {
+  SPIN_LINES,
+  spinGoodLine,
+  spinMoveLine,
+  spinRoundLine,
+  spinYourTurnLine,
+} from '../../../story/miniGameLines';
 import { introLine } from '../introLine';
 import { MiniGameScene } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
@@ -48,9 +55,7 @@ const ARROW_NAME: Record<Spin, string> = {
 
 /** Mirror wording: the answer is "found" in the linked direction, never "you answer her". */
 export function ruleLine(round: number): string {
-  return roundRule(round) === 'copy'
-    ? 'Her partner spins the same way. Yours is found in the same direction as hers.'
-    : 'Her partner spins the opposite way. When hers is up, yours is found down.';
+  return roundRule(round) === 'copy' ? SPIN_LINES.ruleCopy : SPIN_LINES.ruleOpposite;
 }
 
 /**
@@ -143,13 +148,17 @@ export class SpinPairGame extends MiniGameScene {
   }
 
   /** Her spin plays back on timers (never per-frame counting). */
-  private startPlayback(lead = 'Watch her spin.'): void {
+  private startPlayback(lead: string = SPIN_LINES.watchHer): void {
     this.clearPending();
     this.setButtonsEnabled(false);
     const { moveMs, onMs } = playbackTiming(this.state.difficulty);
     const seq = this.state.sequence;
     if (this.ruleEl)
-      this.ruleEl.textContent = `Round ${this.state.round} of ${ROUND_COUNT}. ${ruleLine(this.state.round)}`;
+      this.ruleEl.textContent = spinRoundLine(
+        this.state.round,
+        ROUND_COUNT,
+        ruleLine(this.state.round),
+      );
     this.say(lead);
     seq.forEach((dir, i) => {
       this.later((i + 1) * moveMs, () => this.showMove(i, dir));
@@ -159,7 +168,7 @@ export class SpinPairGame extends MiniGameScene {
       this.state = beginInput(this.state);
       this.setButtonsEnabled(true);
       this.buttons[0]?.focus();
-      this.say(`Your turn: ${seq.length} moves. Give the linked spin for each one.`);
+      this.say(spinYourTurnLine(seq.length));
       this.draw();
     });
     this.draw();
@@ -169,8 +178,7 @@ export class SpinPairGame extends MiniGameScene {
     this.tweens.killTweensOf(this.pulse);
     this.lit = dir;
     const total = this.state.sequence.length;
-    if (this.moveLine)
-      this.moveLine.textContent = `Move ${i + 1} of ${total}: ${dir.toUpperCase()}`;
+    if (this.moveLine) this.moveLine.textContent = spinMoveLine(i + 1, total, dir.toUpperCase());
     if (this.glyph) this.glyph.textContent = SPIN_GLYPH[dir];
     // Reduced motion: only the highlight, no spin tween.
     if (!this.miniInit.reducedMotion) {
@@ -202,15 +210,15 @@ export class SpinPairGame extends MiniGameScene {
     this.state = state;
     switch (result) {
       case 'ok':
-        this.say(`Good. ${this.state.progress} of ${this.state.sequence.length}.`);
+        this.say(spinGoodLine(this.state.progress, this.state.sequence.length));
         break;
       case 'replay':
-        this.startPlayback('Not quite. Watch her spin once more, then try again.');
+        this.startPlayback(SPIN_LINES.notQuiteReplay);
         break;
       case 'missed':
         this.awaitingRetry = true;
         this.setButtonsEnabled(false);
-        this.say('Not quite. Pick Try again, or ask for an easier one.');
+        this.say(SPIN_LINES.notQuiteRetry);
         this.missed();
         break;
       case 'roundWon':
@@ -218,7 +226,7 @@ export class SpinPairGame extends MiniGameScene {
         break;
       case 'won':
         this.setButtonsEnabled(false);
-        this.say('You matched every spin!');
+        this.say(SPIN_LINES.matchedAll);
         winSparkle(this, CX, CY, this.miniInit.reducedMotion);
         this.win();
         break;
@@ -227,7 +235,7 @@ export class SpinPairGame extends MiniGameScene {
 
   private roundDone(): void {
     this.setButtonsEnabled(false);
-    this.say('Round complete!');
+    this.say(SPIN_LINES.roundComplete);
     this.later(ROUND_PAUSE_MS, () => this.nextRound());
   }
 
