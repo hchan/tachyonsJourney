@@ -2,7 +2,7 @@
 id: T-1716
 title: Mini-game lines stay out of the startup story chunk
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high
