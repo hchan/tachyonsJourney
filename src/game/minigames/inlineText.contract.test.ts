@@ -6,18 +6,11 @@ import { describe, expect, it } from 'vitest';
 /**
  * Story text lives in data (src/story/miniGameLines.ts), not in scene code. A `say(` or
  * `textContent =` whose argument is a string literal starting with a capital letter is an inline
- * sentence. PENDING names the games T-1713 still has to move; T-1713 empties it.
+ * sentence. PENDING names games still to move; it is empty now.
  */
 const HERE = dirname(fileURLToPath(import.meta.url));
 
-const PENDING: readonly string[] = [
-  'platformer/PlatformerGame.ts',
-  'force/ForceGame.ts',
-  'timing/TimingRingGame.ts',
-  'barcode/StarBarcodeGame.ts',
-  'string/StringGame.ts',
-  'redshift/RedshiftGame.ts',
-];
+const PENDING: readonly string[] = [];
 
 function gameFiles(): string[] {
   const out: string[] = [];

@@ -139,3 +139,74 @@ export function ratioCountsLine(
 ): string {
   return `Pull: ${matter}. Push: ${energy}. (Up to ${max} each.) Round ${round} of ${rounds}.`;
 }
+
+/** Platformer (Garry and Molly) sentences. */
+export const PLATFORMER_LINES = {
+  reachedTop: 'You reached the top ledge!',
+  homeAtLast: 'Home at last. Well done!',
+  oops: 'Oops! Back to the last ledge. Have another go.',
+  goalUp: 'The goal is the last platform, marked with a flag.',
+  goalHome: "Molly's home is marked with a flag.",
+} as const;
+
+/** Describes Garry's energy, not the child; owner to confirm the wording (filed in followups). */
+export function platformerEnergyLine(phrase: string): string {
+  return `Garry has lost some energy. He is now ${phrase}.`;
+}
+
+export function platformerStageLine(label: string): string {
+  return `Garry is now: ${label}`;
+}
+
+/** "Ledge 2 of 5" going up, "Stop 2 of 5" going down. */
+export function platformerLedgeLine(up: boolean, n: number, total: number): string {
+  return `${up ? 'Ledge' : 'Stop'} ${n} of ${total}`;
+}
+
+/** Force game sentences. */
+export const FORCE_LINES = {
+  won: 'Yes! You found every push. Motors work just like this!',
+} as const;
+
+/** `lead` is empty or a short note that ends in a space. */
+export function forceQuestionLine(
+  lead: string,
+  n: number,
+  total: number,
+  described: string,
+): string {
+  return `${lead}Question ${n} of ${total}. ${described}`;
+}
+
+export function forceProgressLine(found: number, total: number): string {
+  return `Pushes found: ${found} of ${total}`;
+}
+
+/** Timing Ring sentences. */
+export function timingOnTimeLine(onTime: number, total: number): string {
+  return `On time! ${onTime} of ${total}. The ring gets smaller.`;
+}
+
+export function timingProgressLine(onTime: number, total: number): string {
+  return `Good taps: ${onTime} of ${total}`;
+}
+
+/** Star Barcode sentences. */
+export const BARCODE_LINES = {
+  pickFirst: 'Pick at least one element first, then press Check.',
+  won: 'Yes! Those elements make the barcode. Starlight told you some of what the star is made of.',
+} as const;
+
+export function barcodeRoundTwoLine(elements: number): string {
+  return `Well done! Round 2 has a busier star, made of ${elements} elements. Pick its matches, then press Check.`;
+}
+
+/** String game: the visible skip caption, e.g. "S Skip the tugs". */
+export function stringSkipVisibleLine(label: string): string {
+  return `S ${label}`;
+}
+
+/** Redshift game: the round read-out, e.g. "Round 1 of 2". */
+export function redshiftRoundLine(round: number): string {
+  return `Round ${round} of 2`;
+}

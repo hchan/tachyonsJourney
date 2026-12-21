@@ -1,3 +1,4 @@
+import { stringSkipVisibleLine } from '../../../story/miniGameLines';
 import { uiFont } from '../../../core/uiScale';
 import { SOUND_CUE_EVENT } from '../../../core/audio/cueEvents';
 import { stringNoteId } from '../../../core/audio/stringNotes';
@@ -27,7 +28,8 @@ const STEER_RANGE_PX = 220;
 const MAX_STEP_MS = 100;
 
 /** Draft for owner: the opening prompt and one live line per tug (README ~:222-224). Each is 25 words or fewer. */
-export const TUG_PROMPT = 'Tug the string twice. Press Space or Enter, or tap, to pull it toward the centre.';
+export const TUG_PROMPT =
+  'Tug the string twice. Press Space or Enter, or tap, to pull it toward the centre.';
 export const TUG_LINES: readonly string[] = [
   'You tug the string toward the centre. Far away, someone feels it.',
   'You tug again, and the answer comes back at once! Now follow the string.',
@@ -143,7 +145,10 @@ export class StringGame extends MiniGameScene {
     }
     this.state = stepString(this.state, this.steer(), dt, this.difficulty);
 
-    while (this.reachedCount < this.beads.length && this.state.progress >= (this.positions[this.reachedCount] ?? 1)) {
+    while (
+      this.reachedCount < this.beads.length &&
+      this.state.progress >= (this.positions[this.reachedCount] ?? 1)
+    ) {
       const bead = this.beads[this.reachedCount];
       const label = beadLabel(this.reachedCount, this.beads);
       const text = bead ? beadText(bead) : '';
@@ -181,7 +186,9 @@ export class StringGame extends MiniGameScene {
   }
 
   private tachyonY(): number {
-    return stringY(this.tachyonX(), this.elapsed, this.reduced) - this.state.offset * STEER_RANGE_PX;
+    return (
+      stringY(this.tachyonX(), this.elapsed, this.reduced) - this.state.offset * STEER_RANGE_PX
+    );
   }
 
   /** String height at x with the tug shake added. */
@@ -198,13 +205,12 @@ export class StringGame extends MiniGameScene {
     const shake = this.reduced ? 0 : this.tugFx.k * TUG_SHAKE_PX;
     const lit = this.reduced && this.tugs > 0 && this.opening;
     const hc = this.highContrast;
-    for (const [width, alpha] of [[10, 0.25], [3, 0.9]] as const) {
+    for (const [width, alpha] of [
+      [10, 0.25],
+      [3, 0.9],
+    ] as const) {
       const bright = width === 3 && hc;
-      g.lineStyle(
-        lit ? width + 4 : width,
-        lit || bright ? 0xffffff : 0x88ddff,
-        bright ? 1 : alpha,
-      );
+      g.lineStyle(lit ? width + 4 : width, lit || bright ? 0xffffff : 0x88ddff, bright ? 1 : alpha);
       g.beginPath();
       g.moveTo(X0, this.bend(X0, shake));
       for (let x = X0 + 20; x <= X1; x += 20) g.lineTo(x, this.bend(x, shake));
@@ -260,7 +266,10 @@ export class StringGame extends MiniGameScene {
 
     const kb = this.input.keyboard;
     const handlers: [string, (e?: KeyboardEvent) => void][] = [];
-    for (const [name, k] of [['UP', 'up'], ['DOWN', 'down']] as const) {
+    for (const [name, k] of [
+      ['UP', 'up'],
+      ['DOWN', 'down'],
+    ] as const) {
       const on = (): void => {
         this.keys[k] = true;
       };
@@ -312,8 +321,7 @@ export class StringGame extends MiniGameScene {
     const root = document.createElement('div');
     root.setAttribute('data-string-ui', '');
     introLine(this.miniInit.spec, root);
-    root.style.cssText =
-      `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.375)} sans-serif;pointer-events:none;`;
+    root.style.cssText = `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.375)} sans-serif;pointer-events:none;`;
     const count = document.createElement('p');
     count.setAttribute('data-string-count', '');
     count.style.cssText = 'margin:0 auto 4px;';
@@ -332,7 +340,7 @@ export class StringGame extends MiniGameScene {
     skip.setAttribute('aria-keyshortcuts', 'S');
     const visible = document.createElement('span');
     visible.setAttribute('aria-hidden', 'true');
-    visible.textContent = `S ${TUG_SKIP_LABEL}`;
+    visible.textContent = stringSkipVisibleLine(TUG_SKIP_LABEL);
     skip.append(visible);
     skip.style.cssText = 'pointer-events:auto;margin:6px auto 0;min-height:44px;min-width:44px;';
     skip.addEventListener('click', () => {
@@ -345,7 +353,10 @@ export class StringGame extends MiniGameScene {
     // A focusable group: the game's keys already work, so focus here changes nothing in play.
     root.setAttribute('tabindex', '0');
     root.setAttribute('role', 'group');
-    root.setAttribute('aria-label', 'String game. Press Space or Enter twice to tug the string, then hold the up or down arrow, or drag, to steer. S skips the tugs.');
+    root.setAttribute(
+      'aria-label',
+      'String game. Press Space or Enter twice to tug the string, then hold the up or down arrow, or drag, to steer. S skips the tugs.',
+    );
     root.focus();
     this.gameArea = root;
     this.count = count;

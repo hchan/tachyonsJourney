@@ -1,3 +1,9 @@
+import {
+  PLATFORMER_LINES,
+  platformerEnergyLine,
+  platformerLedgeLine,
+  platformerStageLine,
+} from '../../../story/miniGameLines';
 import { uiFont } from '../../../core/uiScale';
 import type Phaser from 'phaser';
 import {
@@ -140,9 +146,7 @@ export class PlatformerGame extends MiniGameScene {
 
     if (this.player.grounded && this.player.platform === this.level.goal) {
       this.say(
-        this.level.direction === 'up'
-          ? 'You reached the top ledge!'
-          : 'Home at last. Well done!',
+        this.level.direction === 'up' ? PLATFORMER_LINES.reachedTop : PLATFORMER_LINES.homeAtLast,
       );
       winSparkle(this, this.player.x, this.player.y, this.miniInit.reducedMotion);
       this.win();
@@ -152,7 +156,7 @@ export class PlatformerGame extends MiniGameScene {
         this.paused = true;
         this.missed();
       } else {
-        this.say('Oops! Back to the last ledge. Have another go.');
+        this.say(PLATFORMER_LINES.oops);
       }
     }
   }
@@ -257,9 +261,7 @@ export class PlatformerGame extends MiniGameScene {
     const goalNote = document.createElement('p');
     goalNote.setAttribute('data-platformer-goal', '');
     goalNote.textContent =
-      this.level.direction === 'up'
-        ? 'The goal is the last platform, marked with a flag.'
-        : "Molly's home is marked with a flag.";
+      this.level.direction === 'up' ? PLATFORMER_LINES.goalUp : PLATFORMER_LINES.goalHome;
     goalNote.style.cssText = 'margin:4px auto 0;max-width:640px;text-align:center;';
     const stage = document.createElement('p');
     stage.setAttribute('data-platformer-stage', '');
@@ -281,14 +283,18 @@ export class PlatformerGame extends MiniGameScene {
     if (idx === this.stageIdx) return;
     this.stageIdx = idx;
     const st = this.level.stages?.[idx];
-    if (this.stageEl) this.stageEl.textContent = st ? `Garry is now: ${st.label}` : '';
-    if (st && announce) this.say(`Garry has lost some energy. He is now ${st.phrase}.`);
+    if (this.stageEl) this.stageEl.textContent = st ? platformerStageLine(st.label) : '';
+    if (st && announce) this.say(platformerEnergyLine(st.phrase));
   }
 
   /** Persistent (not live) line: the highest ledge reached. Changes only on a higher landing (draft wording for the owner). */
   private updateLedge(): void {
     if (this.ledgeEl)
-      this.ledgeEl.textContent = `${this.level.direction === 'up' ? 'Ledge' : 'Stop'} ${this.bestLedge + 1} of ${this.level.platforms.length}`;
+      this.ledgeEl.textContent = platformerLedgeLine(
+        this.level.direction === 'up',
+        this.bestLedge + 1,
+        this.level.platforms.length,
+      );
   }
 
   private say(text: string): void {

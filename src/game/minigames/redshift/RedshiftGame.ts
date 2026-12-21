@@ -1,3 +1,4 @@
+import { redshiftRoundLine } from '../../../story/miniGameLines';
 import Phaser from 'phaser';
 import {
   hintFor,
@@ -236,7 +237,7 @@ export class RedshiftGame extends MiniGameScene {
   // --- drawing and DOM ----------------------------------------------------------------------
 
   private refresh(): void {
-    if (this.roundLine) this.roundLine.textContent = `Round ${this.round} of 2`;
+    if (this.roundLine) this.roundLine.textContent = redshiftRoundLine(this.round);
     this.order.forEach((g, i) => {
       const b = this.cards[i];
       if (!b) return;
