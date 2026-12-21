@@ -17,8 +17,6 @@ const GAME = join(ROOT, 'src', 'game');
 
 /** key = `<path relative to src/game>|<the string>`; value = why it is allowed for now. */
 const ALLOWED: Record<string, string> = {
-  'minigames/platformer/PlatformerGame.ts|Garry has lost some energy. He is now ${st.phrase}.':
-    "describes Garry's energy, not the child; owner to confirm the wording (filed in followups)",
   'scenes/EndingScene.ts|EndingScene: backdrop unmount failed':
     'developer console warning, not shown to the child; owner to confirm (filed in followups)',
   'scenes/storyStage.ts|storyStage: 3D backdrop failed, using the star field':

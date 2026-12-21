@@ -1,3 +1,4 @@
+import { FORCE_LINES, forceProgressLine, forceQuestionLine } from '../../../story/miniGameLines';
 import Phaser from 'phaser';
 import { DIRS, makeRound, type Dir, type ForceQuestion } from '../../../core/force';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
@@ -162,7 +163,7 @@ export class ForceGame extends MiniGameScene {
     if (this.index >= this.questions.length) {
       this.syncProgress();
       this.draw();
-      this.say('Yes! You found every push. Motors work just like this!');
+      this.say(FORCE_LINES.won);
       winSparkle(this, CX, CY, !!this.miniInit.reducedMotion);
       this.win();
       return;
@@ -196,13 +197,13 @@ export class ForceGame extends MiniGameScene {
     const q = this.question;
     if (this.questionEl) this.questionEl.textContent = this.describe(q);
     this.syncProgress();
-    this.say(`${lead}Question ${this.index + 1} of ${this.questions.length}. ${this.describe(q)}`);
+    this.say(forceQuestionLine(lead, this.index + 1, this.questions.length, this.describe(q)));
     this.draw();
   }
 
   private syncProgress(): void {
     if (this.progressEl)
-      this.progressEl.textContent = `Pushes found: ${this.index} of ${this.questions.length}`;
+      this.progressEl.textContent = forceProgressLine(this.index, this.questions.length);
   }
 
   private say(text: string): void {

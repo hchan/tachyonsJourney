@@ -1406,3 +1406,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Saved notes and backups that were only read, never rewritten, now survive a later storage failure instead of reading back as empty. (T-1711)
 - The Spin Pair, Star Kitchen, Fossil Layers and Ratio Mixer sentences now live in src/story/miniGameLines.ts (same words), and a contract test stops new inline sentences in mini-game scenes. (T-1712)
 - The startup story chunk is back under its size budget because mini-game sentences now load with the lazy mini-game chunks. (T-1716)
+- The Platformer, Force, Timing Ring, Star Barcode, String and Redshift mini-game sentences now live in src/story/miniGameLines.ts (same words), and the inline-text contract test now covers every mini-game. (T-1713)

@@ -2,14 +2,14 @@
 id: T-1713
 title: Mini-game sentences move into data (platformer, force, timing, barcode, string, redshift)
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
 size: S
 model: sonnet
 depends: [T-1712]
-files: [src/story/miniGameLines.ts, src/game/minigames/platformer/PlatformerGame.ts, src/game/minigames/force/ForceGame.ts, src/game/minigames/timing/TimingRingGame.ts, src/game/minigames/barcode/StarBarcodeGame.ts, src/game/minigames/string/StringGame.ts, src/game/minigames/redshift/RedshiftGame.ts, src/game/minigames/inlineText.contract.test.ts]
+files: [src/game/minigames/kindWords.contract.test.ts, src/story/miniGameLines.ts, src/game/minigames/platformer/PlatformerGame.ts, src/game/minigames/force/ForceGame.ts, src/game/minigames/timing/TimingRingGame.ts, src/game/minigames/barcode/StarBarcodeGame.ts, src/game/minigames/string/StringGame.ts, src/game/minigames/redshift/RedshiftGame.ts, src/game/minigames/inlineText.contract.test.ts]
 ---
 ## Goal
 Second half of T-1712. Move every inline player-facing sentence (`say('...')`, `textContent = '...'`) in the six games above into per-game constants in `src/story/miniGameLines.ts`, **word for word** (for example `PlatformerGame.ts:155`, `ForceGame.ts:165`, `StarBarcodeGame.ts:205`). Then empty the `PENDING` list in `inlineText.contract.test.ts`.

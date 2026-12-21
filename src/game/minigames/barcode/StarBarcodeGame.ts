@@ -1,3 +1,4 @@
+import { BARCODE_LINES, barcodeRoundTwoLine } from '../../../story/miniGameLines';
 import Phaser from 'phaser';
 import {
   ELEMENT_IDS,
@@ -202,7 +203,7 @@ export class StarBarcodeGame extends MiniGameScene {
   private check(): void {
     if (this.isFinished || this.awaitingRetry) return;
     if (this.picked.length === 0) {
-      this.say('Pick at least one element first, then press Check.');
+      this.say(BARCODE_LINES.pickFirst);
       return;
     }
     const verdict = judgePick(this.round, this.picked);
@@ -215,17 +216,13 @@ export class StarBarcodeGame extends MiniGameScene {
       this.tweens.killTweensOf(this.fade);
       this.fade.k = 1;
       this.syncButtons();
-      this.say(
-        `Well done! Round 2 has a busier star, made of ${this.round.elements.length} elements. Pick its matches, then press Check.`,
-      );
+      this.say(barcodeRoundTwoLine(this.round.elements.length));
       this.draw();
       this.buttons.get(ELEMENT_IDS[0]!)?.focus();
       return;
     }
     if (verdict.correct) {
-      this.say(
-        'Yes! Those elements make the barcode. Starlight told you some of what the star is made of.',
-      );
+      this.say(BARCODE_LINES.won);
       this.setEnabled(false);
       winSparkle(this, WIDTH / 2, STAR_Y + STAR_H / 2, this.miniInit.reducedMotion);
       this.win();

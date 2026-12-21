@@ -1,3 +1,4 @@
+import { timingOnTimeLine, timingProgressLine } from '../../../story/miniGameLines';
 import { uiFont } from '../../../core/uiScale';
 import Phaser from 'phaser';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
@@ -141,7 +142,7 @@ export class TimingRingGame extends MiniGameScene {
       return;
     }
     if (hit) {
-      this.say(`On time! ${this.state.onTime} of ${TAPS_TO_ESCAPE}. The ring gets smaller.`);
+      this.say(timingOnTimeLine(this.state.onTime, TAPS_TO_ESCAPE));
       return;
     }
     this.say(missHint);
@@ -231,7 +232,7 @@ export class TimingRingGame extends MiniGameScene {
 
   private showProgress(): void {
     if (this.progress) {
-      this.progress.textContent = `Good taps: ${this.state.onTime} of ${TAPS_TO_ESCAPE}`;
+      this.progress.textContent = timingProgressLine(this.state.onTime, TAPS_TO_ESCAPE);
     }
   }
 
