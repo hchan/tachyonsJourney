@@ -1404,3 +1404,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The art concept stage can now start from a reference picture made in this repo (image to image), using the same SDXL base model. (T-1709)
 - The art docs no longer call the concept stage and the image-to-image mode planned or unrun where they have since been built or run. (T-1710)
 - Saved notes and backups that were only read, never rewritten, now survive a later storage failure instead of reading back as empty. (T-1711)
+- The Spin Pair, Star Kitchen, Fossil Layers and Ratio Mixer sentences now live in src/story/miniGameLines.ts (same words), and a contract test stops new inline sentences in mini-game scenes. (T-1712)

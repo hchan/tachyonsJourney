@@ -13,6 +13,13 @@ import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { tagLabel } from '../../ui/FactCardView';
 import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
+import {
+  KITCHEN_LINES,
+  kitchenGoalLine,
+  kitchenIntroLine,
+  kitchenPickedLine,
+  kitchenWonLine,
+} from '../../../story/miniGameLines';
 import { introLine } from '../introLine';
 
 export const KITCHEN_SCENE_KEY = 'minigame-kitchen';
@@ -64,9 +71,7 @@ export class StarKitchenGame extends MiniGameScene {
     this.state = newBoard(this.miniInit.seed, this.difficulty);
     this.buildDom();
     this.render();
-    this.say(
-      `Pick a tile, then one right beside it. They fuse: two small bits squeeze into one bigger bit. Make ${this.state.goal} helium-4.`,
-    );
+    this.say(kitchenIntroLine(this.state.goal));
     this.onTeardown(() => {
       this.tweens.killTweensOf(this.fade);
       this.grid = this.goalEl = this.status = this.factEl = null;
@@ -90,7 +95,7 @@ export class StarKitchenGame extends MiniGameScene {
     }
     this.render();
     if (this.state.status === 'won') this.finish();
-    else this.say('No problem, try again! Pick two tiles that sit side by side.');
+    else this.say(KITCHEN_LINES.tryAgain);
     this.cells[this.focusAt]?.focus();
   }
 
@@ -113,10 +118,10 @@ export class StarKitchenGame extends MiniGameScene {
     const first = this.selected;
     if (first === null) {
       this.selected = i;
-      this.say(`Picked ${this.describe(i)}. Now pick a tile beside it.`);
+      this.say(kitchenPickedLine(this.describe(i)));
     } else if (first === i) {
       this.selected = null;
-      this.say('Tile put back. Pick any tile you like.');
+      this.say(KITCHEN_LINES.tilePutBack);
     } else if (!areNeighbours(first, i)) {
       this.selected = i;
       this.say(fuse(this.state, first, i).message);
@@ -175,7 +180,7 @@ export class StarKitchenGame extends MiniGameScene {
 
   private celebrate(): void {
     if (this.isFinished) return;
-    const line = `You made enough helium-4! ${FUSION_FACT.text} (${tagLabel(FUSION_FACT.tag).toLowerCase()} science)`;
+    const line = kitchenWonLine(FUSION_FACT.text, tagLabel(FUSION_FACT.tag).toLowerCase());
     this.say(line);
     if (this.factEl) this.factEl.textContent = line;
     // The scale size is absent in a bare test scene, so fall back to the 1280x720 game centre.
@@ -224,8 +229,7 @@ export class StarKitchenGame extends MiniGameScene {
       c.style.outline = picked ? '4px dashed #fff' : 'none';
       c.style.outlineOffset = picked ? '2px' : '0';
     });
-    if (this.goalEl)
-      this.goalEl.textContent = `Helium-4 made: ${this.state.helium4} of ${this.state.goal}`;
+    if (this.goalEl) this.goalEl.textContent = kitchenGoalLine(this.state.helium4, this.state.goal);
   }
 
   private say(text: string): void {
@@ -261,7 +265,7 @@ export class StarKitchenGame extends MiniGameScene {
     } else if (e.key === 'Escape' && this.selected !== null) {
       e.preventDefault();
       this.selected = null;
-      this.say('Tile put back. Pick any tile you like.');
+      this.say(KITCHEN_LINES.tilePutBack);
       this.render();
     }
     // Enter on a focused button arrives as a click, so it is not handled here.

@@ -9,6 +9,15 @@ import {
 } from '../../../core/fossilLayers';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { tagLabel } from '../../ui/FactCardView';
+import {
+  FOSSIL_LINES,
+  fossilBackLine,
+  fossilFactLine,
+  fossilLayerLabel,
+  fossilMissHint,
+  fossilPickedLine,
+  fossilPlacedLine,
+} from '../../../story/miniGameLines';
 import { introLine } from '../introLine';
 import { MiniGameScene } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
@@ -39,9 +48,9 @@ const KEYS: readonly [string, number][] = [
   ['RIGHT', 1],
 ];
 
-export const LAYER_NOTE = 'Rock layers are stacked like a sandwich.';
+export const LAYER_NOTE = FOSSIL_LINES.layerNote;
 
-export const LIFT_HINT = 'Pick a layer to lift its fossil back to the cards.';
+export const LIFT_HINT = FOSSIL_LINES.liftHint;
 
 /**
  * Ch08 fossil layers: pick a fossil, then a layer (cards and layer buttons, arrow keys move the
@@ -100,7 +109,7 @@ export class FossilLayersGame extends MiniGameScene {
       this.layerBtns = [];
     });
     this.refresh();
-    this.say('Pick a fossil to start.');
+    this.say(FOSSIL_LINES.pickToStart);
     this.draw();
     this.focusFirstCard();
   }
@@ -120,7 +129,7 @@ export class FossilLayersGame extends MiniGameScene {
       this.stack = this.deck.map(() => null);
     }
     this.refresh();
-    this.say('Fresh start. Pick a fossil, then a layer.');
+    this.say(FOSSIL_LINES.freshStart);
     this.draw();
     this.focusFirstCard();
   }
@@ -180,9 +189,7 @@ export class FossilLayersGame extends MiniGameScene {
     if (this.isFinished || this.awaitingRetry || this.digging || this.placed(id)) return;
     this.selected = this.selected === id ? null : id;
     this.refresh();
-    this.say(
-      this.selected ? `${this.nameOf(id)} picked. Now pick its layer.` : 'Pick a fossil to start.',
-    );
+    this.say(this.selected ? fossilPickedLine(this.nameOf(id)) : FOSSIL_LINES.pickToStart);
     if (this.selected) this.layerBtns[this.layerBtns.length - 1]?.focus();
   }
 
@@ -194,7 +201,7 @@ export class FossilLayersGame extends MiniGameScene {
       if (here) {
         this.stack[slot] = null;
         this.refresh();
-        this.say(`${this.nameOf(here)} is back with the cards.`);
+        this.say(fossilBackLine(this.nameOf(here)));
         this.focusFirstCard();
       }
       return;
@@ -208,7 +215,7 @@ export class FossilLayersGame extends MiniGameScene {
       this.judge();
       return;
     }
-    this.say(`${lead}${this.nameOf(id)} is in layer ${slot + 1}. Pick the next fossil.`);
+    this.say(fossilPlacedLine(lead, this.nameOf(id), slot + 1));
     this.focusFirstCard();
   }
 
@@ -220,7 +227,7 @@ export class FossilLayersGame extends MiniGameScene {
       return;
     }
     const n = misplaced.length;
-    const hint = `Not quite. Lower rock layers are usually older, so ${n === 1 ? 'one fossil needs' : `${n} fossils need`} a new layer.`;
+    const hint = fossilMissHint(n);
     if (!this.freeTryUsed) {
       // Free first miss: hint only; the stack stays (lift a fossil to change it), nothing is reported.
       this.freeTryUsed = true;
@@ -229,7 +236,7 @@ export class FossilLayersGame extends MiniGameScene {
       return;
     }
     this.awaitingRetry = true;
-    this.say(`${hint} Pick Try again, or ask for an easier one.`);
+    this.say(`${hint} ${FOSSIL_LINES.tryAgainTail}`);
     this.missed();
   }
 
@@ -245,7 +252,7 @@ export class FossilLayersGame extends MiniGameScene {
       this.finishDig();
       return;
     }
-    this.say('You got it! Digging down through the layers...');
+    this.say(FOSSIL_LINES.gotIt);
     this.dig.k = 0;
     this.tweens.add({
       targets: this.dig,
@@ -274,9 +281,12 @@ export class FossilLayersGame extends MiniGameScene {
   }
 
   private finishDig(): void {
-    this.say('You stacked them right! Here, the oldest fossils lie deepest.');
+    this.say(FOSSIL_LINES.stackedRight);
     if (this.factEl) {
-      this.factEl.textContent = `${LAYER_FACT.text} (${tagLabel(LAYER_FACT.tag).toLowerCase()} science)`;
+      this.factEl.textContent = fossilFactLine(
+        LAYER_FACT.text,
+        tagLabel(LAYER_FACT.tag).toLowerCase(),
+      );
       this.factEl.hidden = false;
     }
     this.draw();
@@ -329,7 +339,7 @@ export class FossilLayersGame extends MiniGameScene {
       const id = this.stack[slot];
       const where = slot === 0 ? ', bottom' : slot === n - 1 ? ', top' : '';
       const what = id ? this.nameOf(id) : 'empty';
-      if (!this.digging) b.textContent = `Layer ${slot + 1}${where}: ${what}`;
+      if (!this.digging) b.textContent = fossilLayerLabel(slot + 1, where, what);
       b.setAttribute('aria-label', `Layer ${slot + 1} of ${n}${where}: ${what}`);
     });
   }

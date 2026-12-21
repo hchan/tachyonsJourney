@@ -14,6 +14,7 @@ import {
 } from '../../../core/ratio';
 import { DESIGN_WIDTH } from '../../../core/design';
 import type { MiniGameInit } from '../../../story/types';
+import { RATIO_LINES, ratioBalancesLine, ratioCountsLine } from '../../../story/miniGameLines';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
 import { MiniGameScene, MISSION_CLEAR, type MiniGameSceneData } from '../MiniGameScene';
@@ -165,15 +166,11 @@ export class RatioMixerGame extends MiniGameScene {
       this.mood = null;
       this.refresh(false);
       const t = this.target();
-      this.say(
-        `It balances! Now try again with ${t.matter} dark matter and ${t.energy} dark energy.`,
-      );
+      this.say(ratioBalancesLine(t.matter, t.energy));
       return;
     }
     if (verdict === 'balanced') {
-      this.say(
-        'Twice as much of each still balances in this game. In real space, the push of dark energy is winning.',
-      );
+      this.say(RATIO_LINES.twiceStillBalances);
       winSparkle(this, CENTRE.x, CENTRE.y, this.miniInit.reducedMotion);
       this.win();
       this.setDisabled(true);
@@ -204,7 +201,13 @@ export class RatioMixerGame extends MiniGameScene {
   /** Redraw the mini-universe and counts. Tweens the lean unless reduced motion. */
   private refresh(immediate: boolean): void {
     if (this.counts) {
-      this.counts.textContent = `Pull: ${this.mix.matter}. Push: ${this.mix.energy}. (Up to ${MAX_TOKENS} each.) Round ${this.round + 1} of ${ROUNDS.length}.`;
+      this.counts.textContent = ratioCountsLine(
+        this.mix.matter,
+        this.mix.energy,
+        MAX_TOKENS,
+        this.round + 1,
+        ROUNDS.length,
+      );
     }
     this.updateMood();
     const target = lean(this.mix);
@@ -317,12 +320,12 @@ export class RatioMixerGame extends MiniGameScene {
     counts.style.cssText = 'margin:0 auto 6px;max-width:640px;';
     const keysNote = document.createElement('p');
     keysNote.style.cssText = `margin:0 auto 6px;font-size:${uiFont(0.875)};`;
-    keysNote.textContent = 'Keys: M and N change the pull. E and R change the push. Enter = mix.';
+    keysNote.textContent = RATIO_LINES.keysNote;
 
     const ruleNote = document.createElement('p');
     ruleNote.setAttribute('data-ratio-rule', '');
     ruleNote.style.cssText = `margin:0 auto 6px;font-size:${uiFont(0.875)};`;
-    ruleNote.textContent = 'This balance is a game rule, not a measurement.';
+    ruleNote.textContent = RATIO_LINES.ruleNote;
 
     const mk = (label: string, keys: string, fn: () => void): HTMLButtonElement => {
       const b = document.createElement('button');
