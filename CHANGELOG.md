@@ -1409,3 +1409,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Platformer, Force, Timing Ring, Star Barcode, String and Redshift mini-game sentences now live in src/story/miniGameLines.ts (same words), and the inline-text contract test now covers every mini-game. (T-1713)
 - Each replay of a mini-game now starts with a fresh random layout seed, and its test no longer depends on machine speed. (T-1715)
 - The hidden ?scene=fusion URL shortcut is gone, so the Fusion mini-game can only start through the story flow (use ?minigame=ch02 in dev). (T-1717)
+- A key or pointer held when the Dodge game ends no longer steers the ship by itself on the next run. (T-1718)

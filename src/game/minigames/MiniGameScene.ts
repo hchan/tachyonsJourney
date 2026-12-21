@@ -378,6 +378,8 @@ export abstract class MiniGameScene extends Phaser.Scene {
   private readonly onShutdown = (): void => {
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.onShutdown, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.onShutdown, this);
+    // First, before any DOM goes: the scene object is reused, and a key-up lost now never comes.
+    this.releaseHeldInput();
     for (const fn of this.cleanups.splice(0)) fn();
     this.events.off(MINIGAME_FINISH_EVENT);
     this.time.removeAllEvents();
