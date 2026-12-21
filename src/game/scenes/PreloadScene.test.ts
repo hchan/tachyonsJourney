@@ -217,7 +217,8 @@ describe('PreloadScene teardown after a double create', () => {
     const emitter = () => {
       const l = new Map<string, Set<(...a: never[]) => void>>();
       return {
-        on: (e: string, f: (...a: never[]) => void) => void (l.get(e) ?? l.set(e, new Set()).get(e))?.add(f),
+        on: (e: string, f: (...a: never[]) => void) =>
+          void (l.get(e) ?? l.set(e, new Set()).get(e))?.add(f),
         once(e: string, f: (...a: never[]) => void) {
           const g = (): void => {
             l.get(e)?.delete(g);
@@ -234,7 +235,13 @@ describe('PreloadScene teardown after a double create', () => {
         count: (e: string) => l.get(e)?.size ?? 0,
       };
     };
-    const load = { ...emitter(), setPath: vi.fn(), image: vi.fn(), spritesheet: vi.fn(), audio: vi.fn() };
+    const load = {
+      ...emitter(),
+      setPath: vi.fn(),
+      image: vi.fn(),
+      spritesheet: vi.fn(),
+      audio: vi.fn(),
+    };
     const events = emitter();
     const bars: { destroyed: boolean }[] = [];
     const scene = new PreloadScene() as unknown as Record<string, unknown>;
@@ -277,7 +284,10 @@ describe('PreloadScene run token', () => {
         load = () => new Promise<void>((r) => resolvers.push(r));
       },
     );
-    vi.stubGlobal('document', { createElement: (t: string) => new FakeEl(t), fonts: { add: vi.fn() } });
+    vi.stubGlobal('document', {
+      createElement: (t: string) => new FakeEl(t),
+      fonts: { add: vi.fn() },
+    });
     const scene = new PreloadScene() as unknown as Record<string, unknown>;
     scene.events = {
       once: (e: string, fn: () => void) => void (e === 'shutdown' && shutdowns.push(fn)),
@@ -301,6 +311,32 @@ describe('PreloadScene run token', () => {
     t.create();
     await t.flush();
     expect(t.started).toHaveLength(1);
+  });
+
+  it('always starts the Title, ignoring a stray startScene registry value', async () => {
+    const { SceneKey } = await import('./keys');
+    const started: string[] = [];
+    const { PreloadScene } = await import('./PreloadScene');
+    vi.stubGlobal(
+      'FontFace',
+      class {
+        load = () => Promise.resolve();
+      },
+    );
+    vi.stubGlobal('document', {
+      createElement: (t: string) => new FakeEl(t),
+      fonts: { add: vi.fn() },
+    });
+    const scene = new PreloadScene() as unknown as Record<string, unknown>;
+    scene.events = { once: vi.fn(), off: vi.fn() };
+    scene.registry = {
+      get: (k: string) => (k === 'startScene' ? 'Other' : undefined),
+      set: vi.fn(),
+    };
+    scene.scene = { isActive: () => true, start: (k: string) => started.push(k) };
+    (scene as unknown as { create(): void }).create();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(started).toEqual([SceneKey.Title]);
   });
 
   it('a shutdown with no restart starts nothing', async () => {

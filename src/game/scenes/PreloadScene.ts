@@ -122,10 +122,7 @@ export class PreloadScene extends Phaser.Scene {
     void loadFonts()
       .catch(() => undefined)
       .then(() => {
-        if (runId === this.runId && this.scene.isActive())
-          this.scene.start(
-            (this.registry.get('startScene') as string | undefined) ?? SceneKey.Title,
-          );
+        if (runId === this.runId && this.scene.isActive()) this.scene.start(SceneKey.Title);
       });
   }
 }
