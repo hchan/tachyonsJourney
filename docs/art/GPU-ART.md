@@ -2,7 +2,7 @@
 
 Scope: how the owner's Windows PC with an RTX 4060 (8 GB VRAM, WSL2 Ubuntu assumed) makes 3D art and sprite renders for Tachyon's Journey, and how that art gets into `public/assets/` with a licence and provenance trail. Source: tickets T-0043, T-0020, T-0058, T-0060, `docs/ASSET-LICENSES.md`, `public/assets/LICENSES.md`, ADR 0002, `docs/story/CAST.md`, `docs/story/CHAPTERS.md`, the legacy Tachyon sprites, and model licences as the planner remembers them (2026-11-30, no web check).
 
-Status: the transport in `tools/gpu/` exists (see [GPU-TRANSPORT.md](GPU-TRANSPORT.md)), and so does the Mac side that checks and imports a finished GLB and loads it at runtime (see [ASSET-PIPELINE.md](ASSET-PIPELINE.md)); the model stack is installed on the PC and the stage scripts (concept, cutout, mesh, cleanup, sprites) exist in `tools/gpu/stages/`, but no stage has run on the PC and no art has been generated yet, so the first real run is `(planned)`. Parent ticket: T-0043.
+Status: the transport in `tools/gpu/` exists (see [GPU-TRANSPORT.md](GPU-TRANSPORT.md)), and so does the Mac side that checks and imports a finished GLB and loads it at runtime (see [ASSET-PIPELINE.md](ASSET-PIPELINE.md)); the model stack is installed on the PC and the stage scripts (concept, cutout, mesh, cleanup, sprites) exist in `tools/gpu/stages/`, and the concept stage (`concept.py`, SDXL base 1.0) has run on the PC. Cutout, mesh, cleanup and sprites have not run `(planned)`. No art has been imported, so there is no GLB and no `LICENSES.md` row. Parent ticket: T-0043.
 
 Everything marked **VERIFY** must be checked online, on the day, by whoever does the step. Licences and model files change; the planner could not open any web page.
 
@@ -259,3 +259,14 @@ The art folder is 18 GB: venv 7.7 GB, Hugging Face cache 8.1 GB, Blender 1.2 GB,
 5. T-0111 steps 3, 11 and 12 stay open. No Hugging Face token or licence acceptance is needed.
 
 Follow-ups filed: onnxruntime-gpu for CUDA 12 in the venv; torchmcubes with GPU.
+
+## Findings from the first concept runs (2026-12-20)
+
+- The concept stage ran five batches of four images for the ch08 acorn prop, through `node tools/gpu/cli.ts run <spec.json>`.
+- Text-only prompts did not give a usable acorn.
+- The character template produced faces.
+- "Object study" wording produced photoreal results.
+- Prop wording produced pots, egg cups or multi-object sheets.
+- The prop negative prompt from T-1706 removed the faces.
+- The ch08 acorn keeps its procedural look (`src/three/assets/propLooks.ts`).
+- An image-to-image mode is `(planned)` (T-1709).
