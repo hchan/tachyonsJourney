@@ -2,7 +2,7 @@
 id: T-1704
 title: Replaying chapter 12 and carrying on reaches the Phase Transition ending
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high

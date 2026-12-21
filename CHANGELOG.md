@@ -1392,3 +1392,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Platformer moving ledges are now checked to stay within jump reach for at least a second per motion cycle. (T-1700)
 - Developer: game boot wiring now lives in a tested boot module and main.ts is a thin call. (T-1701)
 - Every 3D stage is now tested to stay at or under 3 flashes per second, in full and reduced motion. (T-1702)
+- Replaying chapter 12 from the Chapters list and carrying on now ends on the Phase Transition ending instead of dropping back to the Title. (T-1704)
