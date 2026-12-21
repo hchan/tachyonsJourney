@@ -21,6 +21,7 @@ import {
   MOVE_SPEED,
   maxGapWithCoyote,
   maxJumpHeight,
+  platformAt,
   type Platform,
 } from './platformer';
 
@@ -95,7 +96,12 @@ function extent(p: Platform): { left: number; right: number; low: number; high: 
   return { left: p.x - ax, right: p.x + p.width + ax, low: p.y - ay, high: p.y + ay };
 }
 
-/** Worst-case gap and rise between two platforms over their whole motion. */
+/**
+ * Gap and rise between two platforms over the union of their whole motion:
+ * the widest gap and the highest rise they can ever show. These extremes may
+ * never occur at the same moment, so this is a bound, not a worst case of one
+ * instant. See `reachableSeconds` for how long a leap is really in reach.
+ */
 export function leap(from: Platform, to: Platform): { gap: number; rise: number } {
   const a = extent(from);
   const b = extent(to);
@@ -110,6 +116,59 @@ export function isLeapReachable(from: Platform, to: Platform): boolean {
   if (rise > maxJumpHeight() * REACH_MARGIN) return false;
   if (gap > maxGapWithCoyote() * REACH_MARGIN) return false;
   return gap <= jumpReach(rise) * REACH_MARGIN;
+}
+
+const SAMPLE_STEP = 1 / 60;
+/** Seconds per motion period a moving leap must stay in reach. */
+export const MIN_REACHABLE_SECONDS = 1;
+
+function gcd(a: number, b: number): number {
+  return b === 0 ? a : gcd(b, a % b);
+}
+
+/** Repeat length of two motions: the lcm of whole-second periods, else the longer one. */
+function pairPeriod(a: Platform, b: Platform): number {
+  const pa = a.move && a.move.period > 0 ? a.move.period : 0;
+  const pb = b.move && b.move.period > 0 ? b.move.period : 0;
+  if (pa === 0 || pb === 0) return Math.max(pa, pb);
+  if (Number.isInteger(pa) && Number.isInteger(pb)) return (pa * pb) / gcd(pa, pb);
+  return Math.max(pa, pb);
+}
+
+/**
+ * Seconds per (longer) motion period during which the jump limits allow the
+ * leap `from` -> `to` at that instant, sampled at 60 steps per second.
+ * Two static platforms are always in reach or never, so the full period (1 s
+ * when neither moves) is returned when reachable.
+ */
+export function reachableSeconds(from: Platform, to: Platform): number {
+  const period = pairPeriod(from, to);
+  const span = period > 0 ? period : 1;
+  const steps = Math.round(span / SAMPLE_STEP);
+  let ok = 0;
+  for (let i = 0; i < steps; i++) {
+    const t = i * SAMPLE_STEP;
+    const a = platformAt(from, t);
+    const b = platformAt(to, t);
+    const gap = Math.max(0, b.x - (a.x + from.width), a.x - (b.x + to.width));
+    const rise = Math.max(0, b.y - a.y);
+    if (
+      rise <= maxJumpHeight() * REACH_MARGIN &&
+      gap <= maxGapWithCoyote() * REACH_MARGIN &&
+      gap <= jumpReach(rise) * REACH_MARGIN
+    ) {
+      ok++;
+    }
+  }
+  const longest = Math.max(from.move?.period ?? 0, to.move?.period ?? 0);
+  return (ok / steps) * (longest > 0 ? longest : span);
+}
+
+/** True when the leap is in reach for at least MIN_REACHABLE_SECONDS per period. */
+export function isLeapReachableLongEnough(from: Platform, to: Platform): boolean {
+  const moves = Boolean(from.move || to.move);
+  const secs = reachableSeconds(from, to);
+  return moves ? secs >= MIN_REACHABLE_SECONDS : secs > 0;
 }
 
 interface Spec {

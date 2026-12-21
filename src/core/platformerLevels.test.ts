@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { maxGapWithCoyote, maxJumpHeight } from './platformer';
 import {
   isLeapReachable,
+  isLeapReachableLongEnough,
+  reachableSeconds,
   jumpReach,
   leap,
   levelFor,
@@ -38,6 +40,16 @@ describe('platformer levels', () => {
             expect(isLeapReachable(a, b), `leap ${i - 1}->${i} ${JSON.stringify(leap(a, b))}`).toBe(
               true,
             );
+          }
+        });
+        it('every moving leap stays in reach long enough', () => {
+          for (let i = 1; i < level.platforms.length; i++) {
+            const a = level.platforms[i - 1]!;
+            const b = level.platforms[i]!;
+            expect(
+              isLeapReachableLongEnough(a, b),
+              `leap ${i - 1}->${i} ${reachableSeconds(a, b).toFixed(2)}s`,
+            ).toBe(true);
           }
         });
         it('has a checkpoint on every ledge and a goal', () => {
@@ -109,5 +121,22 @@ describe('platformer levels', () => {
   it('stageIndexAt advances with the ledge reached', () => {
     const l = levelFor('ch03.game');
     expect([0, 1, 2, 3, 4, 5, 6].map((i) => stageIndexAt(l, i))).toEqual([0, 0, 1, 1, 2, 2, 3]);
+  });
+
+  it('a ledge in reach for under 1 s fails, a static level passes', () => {
+    const base = { x: 0, y: 0, width: 100 };
+    // Slides from 20 units away to far out of range; in reach only briefly each 1.5 s.
+    const flicker = {
+      x: 330,
+      y: 0,
+      width: 100,
+      move: { ax: 300, ay: 0, period: 1.5, phase: 0 },
+    };
+    expect(reachableSeconds(base, flicker)).toBeLessThan(1);
+    expect(isLeapReachableLongEnough(base, flicker)).toBe(false);
+    // Whole-motion bound still calls it reachable: the old check is too kind.
+    const still = { x: 150, y: 0, width: 100 };
+    expect(isLeapReachableLongEnough(base, still)).toBe(true);
+    expect(isLeapReachableLongEnough(base, { x: 5000, y: 0, width: 100 })).toBe(false);
   });
 });
