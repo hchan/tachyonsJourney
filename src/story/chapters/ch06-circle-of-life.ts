@@ -166,7 +166,10 @@ export const ch06: Chapter = {
   },
   art: {
     backdrop: 'planet',
-    props: [{ id: 'white-dwarf', slot: 'sky' }],
+    props: [
+      { id: 'white-dwarf', slot: 'sky' },
+      { id: 'black-hole', slot: 'background' },
+    ],
     cast: ['tachyon', 'garry-green'],
   },
 };

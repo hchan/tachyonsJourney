@@ -16,7 +16,10 @@ describe('ch05 to ch08 art manifests', () => {
   it('ch06 art', () => {
     expect(ch06.art).toEqual({
       backdrop: 'planet',
-      props: [{ id: 'white-dwarf', slot: 'sky' }],
+      props: [
+        { id: 'white-dwarf', slot: 'sky' },
+        { id: 'black-hole', slot: 'background' },
+      ],
       cast: ['tachyon', 'garry-green'],
     });
   });

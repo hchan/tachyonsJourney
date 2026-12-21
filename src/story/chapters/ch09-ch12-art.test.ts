@@ -15,7 +15,10 @@ describe('ch09, ch11 and ch12 art and missions', () => {
   it('ch11 art', () => {
     expect(ch11.art).toEqual({
       backdrop: 'cosmic-web',
-      props: [{ id: 'distant-star', slot: 'background' }],
+      props: [
+        { id: 'distant-star', slot: 'background' },
+        { id: 'asteroid', slot: 'foreground' },
+      ],
       cast: ['tachyon'],
     });
   });

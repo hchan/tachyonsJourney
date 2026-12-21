@@ -30,6 +30,8 @@ export const PROP_LOOKS: Readonly<Record<string, PropLook>> = {
   blackboard: { shape: 'box', color: 0x2f4a3f },
   'distant-star': { shape: 'icosahedron', color: 0xfff0b0 },
   box: { shape: 'box', color: 0xc08040 },
+  'black-hole': { shape: 'sphere', color: 0x0a0a12, capColor: 0x3a2a5a },
+  asteroid: { shape: 'icosahedron', color: 0x7a6a5a },
 };
 
 /** The look for a prop id, or the default when the id is not in the table. */
