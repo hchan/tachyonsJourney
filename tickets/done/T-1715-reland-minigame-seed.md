@@ -2,7 +2,7 @@
 id: T-1715
 title: Re-land the per-play mini-game seed with a load-proof test
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
