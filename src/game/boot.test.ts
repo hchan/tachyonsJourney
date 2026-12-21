@@ -127,6 +127,26 @@ describe('bootGame', () => {
     expect(readyHooks(true)).toBe(readyHooks(false) + 1);
   });
 
+  it('gives each mini-game start from the Director a fresh seed from the injected random source', async () => {
+    const s = setup();
+    const values = [0.25, 0.75];
+    let i = 0;
+    const booted = bootGame({ ...s.deps, random: () => values[i++]! })!;
+    const id = CHAPTERS.find((c) => c.status !== 'placeholder' && c.steps.some((x) => x.kind === 'minigame'))!.id;
+    const start = booted.game.scene.start as unknown as ReturnType<typeof vi.fn>;
+    const seeds: unknown[] = [];
+    for (let n = 0; n < 2; n++) {
+      start.mockClear();
+      expect(booted.director.startMiniGame(id)).toBe(true);
+      await vi.waitFor(() => expect(start.mock.calls.length).toBeGreaterThan(0));
+      const call = start.mock.calls.find((c) => (c[1] as { init?: unknown } | undefined)?.init);
+      seeds.push((call![1] as { init: { seed: number } }).init.seed);
+    }
+    expect(seeds[0]).toBe(Math.floor(0.25 * 2 ** 32));
+    expect(seeds[1]).toBe(Math.floor(0.75 * 2 ** 32));
+    expect(seeds[0]).not.toBe(seeds[1]);
+  });
+
   it('tears everything down on the game DESTROY event', () => {
     const s = setup();
     bootGame(s.deps);
