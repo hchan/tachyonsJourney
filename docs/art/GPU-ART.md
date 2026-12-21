@@ -126,9 +126,9 @@ Every manifest pins each model by Hugging Face repo id and commit hash, so a lat
 
 ```
 Mac (agent or owner)                              PC (WSL2 Ubuntu, RTX 4060)
-  art-job.ts builds a job spec (no secrets)  -->  (`tools/ci/art-job.ts` exists, T-0491; not yet run on the PC)
+  art-job.ts builds a job spec (no secrets)  -->  (`tools/ci/art-job.ts` exists, T-0491; the 2026-12-20 concept specs were hand-written, and `art-job.ts` has not yet built a spec that ran on the PC)
   node tools/gpu/cli.ts run <spec.json>           pueue "gpu" group (or attached flock), one job at a time
-                                                  runs tools/gpu/stages/<stage>.py in ~/tj-art/venv (real PC run planned)
+                                                  runs tools/gpu/stages/<stage>.py in ~/tj-art/venv (concept has run; the other stages are `(planned)`)
   fetch results to ~/.scratch/tj-art/<job-id>/ <-- outputs + stage record (models, revisions, seeds)
   owner approves -> public/assets + art/provenance + LICENSES row
 ```
@@ -208,7 +208,7 @@ To switch off: remove the `local.json` file in `tools/gpu` and the ssh alias, an
 | T-0116 | Mac job-spec builder and submit wrapper (replaced by T-0491, `tools/ci/art-job.ts`)              | dropped                                |
 | T-0117 | GPU scripts: concept and cutout                                                                  | done                                   |
 | T-0118 | GPU scripts: image to 3D, Blender cleanup and sprite bake                                        | done                                   |
-| T-0119 | Smoke job: the acorn as GLB and sprite, with provenance                                          | blocked (owner at the PC)              |
+| T-0119 | Smoke job: the acorn as GLB and sprite, with provenance                                          | blocked (concept step tried, rest open) |
 
 Mac side, built after the plan above: T-0165 GLB budget validator, T-0166 licence row writer, T-0167 one licence parser, T-0168 model manifest, T-0169 `art-import.ts`, T-0172 `ArtSlot` and art catalog. See [ASSET-PIPELINE.md](ASSET-PIPELINE.md).
 
@@ -226,7 +226,7 @@ Not ticketed yet: wiring the face sheets onto procedural bodies, and using `ArtS
 
 ## 13. Install results (2026-12-01)
 
-The owner approved a remote install on 2026-12-01. Most of the stack had been set up earlier that day; it was checked and Blender was upgraded. No art was generated. Per-step detail with versions: `tickets/done/T-0111-gpu-install.md`; the recon facts: `tickets/done/T-0110-gpu-recon.md`. The art folder is `~/tj-art` on the PC (alias `<gpu-host-alias>`), not in this repo.
+The owner approved a remote install on 2026-12-01. Most of the stack had been set up earlier that day; it was checked and Blender was upgraded. No art was generated at install. Per-step detail with versions: `tickets/done/T-0111-gpu-install.md`; the recon facts: `tickets/done/T-0110-gpu-recon.md`. The art folder is `~/tj-art` on the PC (alias `<gpu-host-alias>`), not in this repo.
 
 > **rembg's default model is `bria-rmbg` (paid licence for commercial use). Always name `u2net`. Run TripoSR with `--no-remove-bg`.**
 
@@ -267,6 +267,7 @@ Follow-ups filed: onnxruntime-gpu for CUDA 12 in the venv; torchmcubes with GPU.
 - The character template produced faces.
 - "Object study" wording produced photoreal results.
 - Prop wording produced pots, egg cups or multi-object sheets.
-- The prop negative prompt from T-1706 removed the faces.
+- The prop negative prompt from T-1706 (done) removed the faces.
 - The ch08 acorn keeps its procedural look (`src/three/assets/propLooks.ts`).
-- An image-to-image mode is `(planned)` (T-1709).
+- An image-to-image mode is built (T-1709): `concept.py` reads `init_image` and `strength` from the job and picks the start image with `pick_init`. It has not run on the PC yet.
+- For T-0119, the concept step for the acorn was tried (five batches) and gave nothing usable; the rest of the smoke job is still open.
