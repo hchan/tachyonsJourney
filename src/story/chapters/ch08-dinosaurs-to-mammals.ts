@@ -154,6 +154,6 @@ export const ch08: Chapter = {
       { id: 'acorn', slot: 'ground' },
       { id: 'acorn-tree', slot: 'center' },
     ],
-    cast: ['tachyon'],
+    cast: ['tachyon', 'molly'],
   },
 };
