@@ -115,6 +115,24 @@ class ConceptTest(unittest.TestCase):
         self.assertIs(concept.pick_negative({}), concept.NEGATIVE)
         self.assertIs(concept.pick_negative({"kind": "character"}), concept.NEGATIVE)
 
+    def test_pick_init(self):
+        import concept
+
+        inputs = [{"path": "in/acorn.png"}]
+        self.assertIsNone(concept.pick_init({}))
+        self.assertIsNone(concept.pick_init({"inputs": inputs, "strength": 0.1}))
+        with self.assertRaises(m.StageError):
+            concept.pick_init({"init_image": "in/other.png", "inputs": inputs})
+        with self.assertRaises(m.StageError):
+            concept.pick_init({"init_image": "in/acorn.png"})
+        for bad in (0.2, 1.0, "0.5", True):
+            with self.assertRaises(m.StageError):
+                concept.pick_init({"init_image": "in/acorn.png", "inputs": inputs, "strength": bad})
+        self.assertEqual(concept.pick_init({"init_image": "in/acorn.png", "inputs": inputs}), ("in/acorn.png", 0.6))
+        self.assertEqual(
+            concept.pick_init({"init_image": "in/acorn.png", "inputs": inputs, "strength": 0.3}), ("in/acorn.png", 0.3)
+        )
+
     def test_style_bible_prop_text_matches(self):
         import concept
 

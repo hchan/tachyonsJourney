@@ -109,6 +109,8 @@ character, mascot, cartoon creature, pedestal, stand
 
 For Tachyon the subject line must say "a round yellow glowing particle with one big eye".
 
+Image to image: a concept job may set `init_image` (one of its own inputs) and `strength` (0.3 to 0.9, default 0.6) to start from a reference picture. The reference must be made in this repo (a procedural render or a drawing by us), never someone else's picture (section 9).
+
 ## 9. Forbidden
 
 - Naming a living artist, studio, franchise, character from someone else's work, or brand in a prompt, a file name or a manifest.

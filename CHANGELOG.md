@@ -1401,3 +1401,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Every prop look, including the capped black hole and acorn, now has a test that its geometries and materials are all collected and disposed exactly once. (T-1707)
 - The art asset list, legacy migration map and optimistic-CI ADR now match the code: procedural cast and prop stand-ins, what is ported, and the ci:land then ci:prune path. (T-1699)
 - The art docs now say the concept stage has run on the PC and record the first findings; cutout, mesh, cleanup and sprites are still planned. (T-1708)
+- The art concept stage can now start from a reference picture made in this repo (image to image), using the same SDXL base model. (T-1709)

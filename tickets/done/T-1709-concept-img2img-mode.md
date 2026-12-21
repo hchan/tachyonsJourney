@@ -2,7 +2,7 @@
 id: T-1709
 title: Image-to-image mode for the concept stage
 kind: art
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
