@@ -78,4 +78,4 @@ node tools/ci/art-import.ts <file.glb> <provenance.json> [--root <repoRoot>]
 
 - Real runs of the other PC stage scripts (`cutout.py`, `mesh.py`, `cleanup.py`, `sprites.py` and the two Blender scripts in `tools/gpu/stages/`): they exist with unit tests but have not run on the PC `(planned)`. `concept.py` has run (see [GPU-ART.md](GPU-ART.md)). The optimise step (gltfpack or gltf-transform) is not built `(planned)`.
 - Importing sprite atlases, and a sprite budget check.
-- The smoke asset, the acorn (T-0119), which needs the owner at the PC.
+- The smoke asset, the acorn (T-0119), which needs the owner at the PC. Its concept step was tried (five batches) and gave nothing usable; the rest of the smoke job is still open.

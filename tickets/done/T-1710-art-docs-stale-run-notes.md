@@ -2,7 +2,7 @@
 id: T-1710
 title: Art docs drop the leftover "not run" notes after the first PC runs
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
