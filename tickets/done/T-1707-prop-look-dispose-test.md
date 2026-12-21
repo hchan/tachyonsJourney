@@ -2,7 +2,7 @@
 id: T-1707
 title: Dispose-count test for every prop look, including capped looks
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

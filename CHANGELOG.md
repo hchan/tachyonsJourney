@@ -1398,3 +1398,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 6 now shows a dark black hole and chapter 11 a grey-brown asteroid in their backdrops. (T-1697)
 - Molly the mammal now appears as a warm brown orb on stage in chapter 8. (T-1698)
 - Concept art jobs of kind "prop" now use a prop template and a negative prompt that blocks faces and mascots. (T-1706)
+- Every prop look, including the capped black hole and acorn, now has a test that its geometries and materials are all collected and disposed exactly once. (T-1707)
