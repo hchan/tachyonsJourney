@@ -1389,3 +1389,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Art jobs can now upload image and model files (PNG, GLB) as base64 inputs, so the cutout, mesh and sprite stages get intact bytes. (T-1694)
 - Browser QA on the GPU PC now shares the 23:00 to 07:00 quiet hours with art jobs, and the art preflight accepts 6144 MiB of free VRAM and reports the measured number. (T-1695)
 - The white dwarf, goldilocks planet, acorn tree, blackboard and distant star props now have their own simple shapes and colours instead of the default blue rock. (T-1696)
+- Platformer moving ledges are now checked to stay within jump reach for at least a second per motion cycle. (T-1700)

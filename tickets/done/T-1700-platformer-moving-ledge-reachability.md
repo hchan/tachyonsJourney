@@ -2,7 +2,7 @@
 id: T-1700
 title: Platformer levels - check moving ledges are reachable long enough, not just at their best moment
 kind: code
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high
