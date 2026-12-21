@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { bootGame, type BootDeps, type BootGame } from './boot';
 import { CHAPTERS } from '../story/chapters/index';
 
+// Stub the lazy Fusion scene so its loader resolves in node (the real one needs Phaser and a window).
+vi.mock('./minigames/fusion/FusionGame', () => ({ FusionGame: class {} }));
+
 class FakeEl {
   kids: FakeEl[] = [];
   style: Record<string, string> = {};
@@ -125,6 +128,16 @@ describe('bootGame', () => {
       return n;
     };
     expect(readyHooks(true)).toBe(readyHooks(false) + 1);
+  });
+
+  it('ignores ?scene=fusion in production and in dev: no start scene is forced', async () => {
+    for (const dev of [false, true]) {
+      const s = setup({ search: '?scene=fusion', dev });
+      const booted = bootGame(s.deps)!;
+      for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
+      expect(s.registry.get('startScene')).toBeUndefined();
+      expect(s.registry.get('director')).toBe(booted.director);
+    }
   });
 
   it('gives each mini-game start from the Director a fresh seed from the injected random source', async () => {

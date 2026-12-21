@@ -2,7 +2,7 @@
 id: T-1717
 title: Remove the ?scene=fusion shortcut from the public build
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high

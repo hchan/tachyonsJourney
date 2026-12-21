@@ -22,26 +22,10 @@ import { introLine } from '../introLine';
 export const FUSION_SCENE_KEY = 'minigame-fusion';
 
 export interface FusionSceneData {
-  readonly init?: MiniGameInit;
+  readonly init: MiniGameInit;
   /** Optional direct callback; the Director may use this or the scene event. */
   readonly onFinish?: (result: MiniGameResult) => void;
 }
-
-/** Used when the scene is opened on its own (?scene=fusion). */
-const STANDALONE_INIT: MiniGameInit = {
-  chapterId: 'ch02-lost-and-alone',
-  spec: {
-    id: 'fusion',
-    family: 'tap-sync',
-    mission: 'Help Harry and Helen fuse',
-    howToPlay:
-      'To fuse is to squeeze two atom centres together into one. Harry is slower. Tap him first, then Helen a moment later, so they meet in the middle.',
-    hint: 'Harry is slower. Tap him first, then Helen a moment later.',
-  },
-  difficulty: 'normal',
-  reducedMotion: false,
-  seed: 1,
-};
 
 const CENTRE = { x: DESIGN_WIDTH / 2, y: DESIGN_HEIGHT / 2 };
 const HARRY_START = { x: DESIGN_WIDTH / 2, y: 90 };
@@ -66,10 +50,9 @@ export class FusionGame extends MiniGameScene {
     super(FUSION_SCENE_KEY);
   }
 
-  override init(data?: FusionSceneData): void {
-    // Standalone (?scene=fusion) opens with no data: fall back to the demo init.
-    const init = data?.init ?? STANDALONE_INIT;
-    super.init({ init, onFinish: data?.onFinish } satisfies MiniGameSceneData);
+  override init(data: MiniGameSceneData): void {
+    const init = data.init;
+    super.init({ init, onFinish: data.onFinish } satisfies MiniGameSceneData);
     this.state = newFusion(init.difficulty);
     this.actors = null;
     this.sparks = [];

@@ -165,14 +165,6 @@ export function bootGame(deps: BootDeps): Booted | null {
     });
   }
 
-  // Dev shortcut: ?scene=fusion jumps straight to the fusion mini-game after preload.
-  if (new URLSearchParams(win.location.search).get('scene') === 'fusion') {
-    // Fusion is lazy: register it before Preload starts it.
-    void lazy.ensure(SceneKey.Fusion).then((ok) => {
-      if (ok) game.registry.set('startScene', SceneKey.Fusion);
-    });
-  }
-
   // QA probe: present only in a VITE_E2E build; the caller's loader is dead code otherwise.
   const probeReady =
     deps.e2e && deps.loadProbe
