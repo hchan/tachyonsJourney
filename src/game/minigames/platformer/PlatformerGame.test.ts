@@ -501,3 +501,50 @@ describe('PlatformerGame high contrast', () => {
     expect(calls.some((c) => c.m === 'strokeRect')).toBe(false);
   });
 });
+
+describe('PlatformerGame cast glyph hero', () => {
+  type Call = { m: string; a: unknown[] };
+  function frame(id: string): Call[] {
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    start(id);
+    (h.scene as unknown as { gfx: unknown }).gfx = proxy;
+    h.update(1);
+    h.shutdown();
+    return calls;
+  }
+  /** Fill colours in force for each fillCircle. */
+  function circleFills(calls: Call[]): number[] {
+    const out: number[] = [];
+    let fill = -1;
+    for (const c of calls) {
+      if (c.m === 'fillStyle') fill = c.a[0] as number;
+      if (c.m === 'fillCircle') out.push(fill);
+    }
+    return out;
+  }
+
+  it.each([
+    ['ch03.game', 0x8a4dff],
+    ['ch08.game', 0x9c6b3c],
+  ])('draws the %s player as an orb in the cast colour, not a box', (id, body) => {
+    const calls = frame(id);
+    expect(circleFills(calls)).toContain(body);
+    // The old player box was 36 px tall; platforms are 14, flag 56, background 720.
+    expect(calls.some((c) => c.m === 'fillRect' && c.a[3] === 36)).toBe(false);
+  });
+
+  it('gives Molly an acorn and Garry none', () => {
+    const acorn = 0xc08a3e;
+    expect(circleFills(frame('ch08.game'))).toContain(acorn);
+    expect(circleFills(frame('ch03.game'))).not.toContain(acorn);
+  });
+});

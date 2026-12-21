@@ -2,7 +2,7 @@
 id: T-1724
 title: Platformer hero drawn as the chapter's cast member, not a box
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: none
 priority: high

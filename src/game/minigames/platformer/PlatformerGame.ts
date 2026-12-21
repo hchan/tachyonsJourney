@@ -17,6 +17,7 @@ import { levelFor, stageIndexAt, type Level } from '../../../core/platformerLeve
 import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
+import { drawCastGlyph, type CastLook } from '../castGlyph';
 
 export const PLATFORMER_SCENE_KEY = 'minigame-platformer';
 
@@ -27,6 +28,9 @@ const GROUND_SCREEN_Y = 600;
 const PLAYER_HEIGHT = 36;
 const PLATFORM_THICKNESS = 14;
 const FLAG_HEIGHT = 56;
+/** Garry (ch03, climbs up) and Molly (ch08, carries the acorn home). */
+const GARRY_LOOK: CastLook = { body: 0x8a4dff, eyes: 2, blush: true };
+const MOLLY_LOOK: CastLook = { body: 0x9c6b3c, eyes: 2, acorn: true };
 /** Every this-many falls counts as one miss (shared hint / Retry / Skip panel). */
 export const FALLS_PER_MISS = 2;
 
@@ -341,12 +345,12 @@ export class PlatformerGame extends MiniGameScene {
         );
       }
     });
-    g.fillStyle(0xffcc66, 1);
-    g.fillRect(
-      sx(player.x - PLAYER_WIDTH / 2),
-      sy(player.y) - PLAYER_HEIGHT,
-      PLAYER_WIDTH,
-      PLAYER_HEIGHT,
+    drawCastGlyph(
+      g,
+      sx(player.x),
+      sy(player.y) - PLAYER_HEIGHT / 2,
+      PLAYER_HEIGHT / 2,
+      this.level.direction === 'up' ? GARRY_LOOK : MOLLY_LOOK,
     );
     if (hc) {
       g.lineStyle(3, 0xff00ff, 1);
