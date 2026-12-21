@@ -1414,3 +1414,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Developer tests now cover the full ?minigame= dev jump in boot (start after READY, chapter swap, warning). (T-1719)
 - The architecture, audio, UI helper and UI scale docs now say bootGame (boot.ts) wires up the Director, shell, save warning and audio, and no longer mention the removed ?scene= shortcut. (T-1720)
 - Added a test that every mini-game starts a replay with no input left held from the previous run. (T-1721)
+- The shell tests no longer flake when the lazily loaded settings and Fact book panels import slowly under load. (T-1723)

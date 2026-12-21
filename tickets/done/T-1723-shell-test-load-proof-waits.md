@@ -2,7 +2,7 @@
 id: T-1723
 title: Shell tests wait for lazy panels without a 1 s timeout
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

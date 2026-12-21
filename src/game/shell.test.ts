@@ -5,6 +5,10 @@ import type { ChapterId, Settings } from '../story/types';
 import { uiFont } from '../core/uiScale';
 import { createShell, type ShellDirector, type ShellGame } from './shell';
 
+// Lazy panels can load slowly under machine load: generous waits, matching test timeout.
+const WAIT = { timeout: 15000 };
+vi.setConfig({ testTimeout: 20000 });
+
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
 type Fn = (e: unknown) => void;
 
@@ -225,7 +229,7 @@ describe('createShell ui root', () => {
 });
 
 async function settingsUp(s: { btn(t: string): FakeEl }): Promise<void> {
-  await vi.waitFor(() => expect(s.btn('Done')).toBeDefined());
+  await vi.waitFor(() => expect(s.btn('Done')).toBeDefined(), WAIT);
 }
 
 describe('createShell', () => {
@@ -456,7 +460,7 @@ describe('createShell', () => {
     const book = () => s.parent.all().find((e) => e.attrs['aria-labelledby'] === 'fact-book-title');
     s.btn('Fact book').dispatch('click');
     expect(pause()?.attrs.inert).toBe('');
-    await vi.waitFor(() => expect(book()).toBeDefined());
+    await vi.waitFor(() => expect(book()).toBeDefined(), WAIT);
     s.btn('Close').dispatch('click');
     expect(book()).toBeUndefined();
     expect(pause()).toBeUndefined();
@@ -520,7 +524,7 @@ describe('createShell', () => {
     const settings = s.btn('Settings');
     settings.focus();
     settings.dispatch('click');
-    await vi.waitFor(() => expect(pause()?.attrs.inert).toBeUndefined());
+    await vi.waitFor(() => expect(pause()?.attrs.inert).toBeUndefined(), WAIT);
     expect(s.doc.activeElement).toBe(settings);
     expect(s.director.resume).not.toHaveBeenCalled();
     s.btn('Settings').dispatch('click');
