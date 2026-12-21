@@ -89,6 +89,24 @@ likeness of a real person, human face, extra eyes, multiple characters, cropped,
 busy background, film grain, lens flare, nsfw
 ```
 
+Prop prompt (for objects such as the ch08 acorn; the character template makes SDXL add faces):
+
+```
+Prompt:
+A single [object] game prop, [colour name and hex], [shape notes],
+soft rounded toy-like shapes, thick simple forms, inanimate object,
+three-quarter view, centred, whole object in frame, plain flat light-grey
+background, soft toon lighting, clean flat colour regions, children's
+educational game art, readable silhouette
+
+Negative prompt (fixed, do not edit per asset; used when the job has "kind": "prop"):
+photorealistic, realistic skin, gore, blood, scary, creepy, sharp teeth, claws,
+thin spikes, text, watermark, signature, logo, brand name, celebrity, real person,
+likeness of a real person, human face, extra eyes, multiple characters, cropped,
+busy background, film grain, lens flare, nsfw, face, eyes, mouth, smile,
+character, mascot, cartoon creature, pedestal, stand
+```
+
 For Tachyon the subject line must say "a round yellow glowing particle with one big eye".
 
 ## 9. Forbidden

@@ -104,6 +104,25 @@ class ConceptTest(unittest.TestCase):
         with self.assertRaises(m.StageError):
             concept.pick_revision({"models": [{"id": "FLUX.1-dev", "revision": "abc1234"}]})
 
+    def test_prop_negative(self):
+        import concept
+
+        self.assertIn("face", concept.NEGATIVE_PROP)
+        self.assertIn("mascot", concept.NEGATIVE_PROP)
+        for term in concept.NEGATIVE.split(", "):
+            self.assertIn(term, concept.NEGATIVE_PROP)
+        self.assertIs(concept.pick_negative({"kind": "prop"}), concept.NEGATIVE_PROP)
+        self.assertIs(concept.pick_negative({}), concept.NEGATIVE)
+        self.assertIs(concept.pick_negative({"kind": "character"}), concept.NEGATIVE)
+
+    def test_style_bible_prop_text_matches(self):
+        import concept
+
+        bible = (HERE.parents[2] / "docs" / "art" / "STYLE-BIBLE.md").read_text()
+        flat = re.sub(r"\s+", " ", bible)
+        self.assertIn(concept.NEGATIVE_PROP, flat)
+        self.assertIn("A single [object] game prop, [colour name and hex], [shape notes], soft rounded toy-like shapes, thick simple forms, inanimate object, three-quarter view, centred, whole object in frame, plain flat light-grey background, soft toon lighting, clean flat colour regions, children's educational game art, readable silhouette", flat)
+
 
 if __name__ == "__main__":
     unittest.main()
