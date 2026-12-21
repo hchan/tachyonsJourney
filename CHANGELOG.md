@@ -1400,3 +1400,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Concept art jobs of kind "prop" now use a prop template and a negative prompt that blocks faces and mascots. (T-1706)
 - Every prop look, including the capped black hole and acorn, now has a test that its geometries and materials are all collected and disposed exactly once. (T-1707)
 - The art asset list, legacy migration map and optimistic-CI ADR now match the code: procedural cast and prop stand-ins, what is ported, and the ci:land then ci:prune path. (T-1699)
+- The art docs now say the concept stage has run on the PC and record the first findings; cutout, mesh, cleanup and sprites are still planned. (T-1708)

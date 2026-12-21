@@ -2,7 +2,7 @@
 id: T-1708
 title: Art docs say the concept stage has run on the PC
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
