@@ -2,7 +2,7 @@
 id: T-1728
 title: The cast orb who is speaking glows on stage
 kind: feature
-status: ready
+status: dropped
 chapter: all
 parent: none
 priority: normal
@@ -21,3 +21,5 @@ In story beats, kids cannot tell which orb is talking. When a line's `speaker` h
 
 ## Notes / DO NOT
 - Narrator and off-stage speakers highlight nobody. three-disposal-reviewer runs after landing.
+
+- 2026-12-20: dropped, superseded by T-1735. Builder commit 3a48ecf1 (branch t-1728) also edited castMaterial.ts, which conflicts with T-1726 (uAccessory); T-1735 re-applies it on fresh master.
