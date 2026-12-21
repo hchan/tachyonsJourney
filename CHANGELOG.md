@@ -1417,3 +1417,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The shell tests no longer flake when the lazily loaded settings and Fact book panels import slowly under load. (T-1723)
 - In the platformer mini-games, Garry and Molly now appear as little characters with faces instead of a plain box. (T-1724)
 - Harry the Hydrogen now wears a purple bowtie and Helen a pale veil on stage. (T-1726)
+- The planet in the push mini-game now shows green land patches and a small grey moon beside it. (T-1727)

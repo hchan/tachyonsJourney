@@ -2,7 +2,7 @@
 id: T-1727
 title: ZoneBand push mode draws land patches and a moon
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
