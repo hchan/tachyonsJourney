@@ -2,7 +2,7 @@
 id: T-1702
 title: Runtime flash-rate test for every 3D stage
 kind: test
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high
