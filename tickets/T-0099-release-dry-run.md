@@ -26,7 +26,7 @@ chapter 1 to the end with reduced motion on and off. Then ask the owner for "go"
 - This ticket never pushes and never runs `pages.yml`. After a go, the owner asks the
   main session for the push (`corepack pnpm ci:push-gate`) and runs the Pages workflow.
 
-## Audit note (2026-12-01)
+## Audit note (2026-12-01, superseded by the 2026-12-20 dry run below)
 Blocked on owner decisions D4, D9 and D10 (see docs/RELEASE-CHECKLIST.md) and on a person running T-0060 (status review). T-0059 and T-0044 removed from `depends`.
 
 ## Dry run 2026-12-20 (main session)

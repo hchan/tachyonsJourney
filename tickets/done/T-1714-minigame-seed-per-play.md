@@ -2,7 +2,7 @@
 id: T-1714
 title: A replayed mini-game gets a new layout
 kind: feature
-status: ready
+status: dropped
 chapter: none
 parent: none
 priority: low
@@ -24,3 +24,6 @@ The Director falls back to `stepIndex` as the mini-game seed (`Director.ts` abou
 
 ## Notes / DO NOT
 - No new dependencies. No `crypto` call that can throw in tests without a guard.
+
+## Dropped (2026-12-20)
+Reverted under load (b4903a73) and re-landed as T-1715.
