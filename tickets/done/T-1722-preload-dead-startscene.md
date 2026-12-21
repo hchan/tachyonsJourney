@@ -2,7 +2,7 @@
 id: T-1722
 title: Preload always starts Title (drop the dead startScene read)
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

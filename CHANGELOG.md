@@ -1410,3 +1410,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Each replay of a mini-game now starts with a fresh random layout seed, and its test no longer depends on machine speed. (T-1715)
 - The hidden ?scene=fusion URL shortcut is gone, so the Fusion mini-game can only start through the story flow (use ?minigame=ch02 in dev). (T-1717)
 - A key or pointer held when the Dodge game ends no longer steers the ship by itself on the next run. (T-1718)
+- The loading screen now always hands over to the Title scene; a leftover startScene registry value is no longer read. (T-1722)
