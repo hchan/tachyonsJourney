@@ -1,4 +1,4 @@
-"""Concept stage: SDXL base text to image. Run as: python3 stages/concept.py --job job.json"""
+"""Concept stage: SDXL base text to image, or image to image with job["init_image"]. Run as: python3 stages/concept.py --job job.json"""
 import argparse
 import os
 import sys
@@ -32,6 +32,19 @@ def pick_revision(job):
     return DEFAULT_REVISION
 
 
+def pick_init(job):
+    """Return (init_image path, strength) or None. The image must be one of the job's own inputs."""
+    init = job.get("init_image")
+    if not init:
+        return None
+    if init not in [i.get("path") for i in job.get("inputs", [])]:
+        raise m.StageError("init_image must be one of the job inputs: " + str(init))
+    strength = job.get("strength", 0.6)
+    if isinstance(strength, bool) or not isinstance(strength, (int, float)) or not 0.3 <= strength <= 0.9:
+        raise m.StageError("strength must be a number from 0.3 to 0.9: " + str(strength))
+    return init, strength
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--job", required=True)
@@ -45,12 +58,19 @@ def main(argv=None):
     negative = pick_negative(job)
     if not prompt:
         raise m.StageError("concept needs a prompt")
+    init = pick_init(job)
 
     import torch  # heavy imports only here
-    from diffusers import StableDiffusionXLPipeline
+    from diffusers import StableDiffusionXLImg2ImgPipeline, StableDiffusionXLPipeline
 
+    init_img = None
+    if init:
+        from PIL import Image
+
+        init_img = Image.open(m.job_path(job_dir, init[0])).convert("RGB").resize((SIZE, SIZE))
     started = m.now()
-    pipe = StableDiffusionXLPipeline.from_pretrained(
+    pipe_cls = StableDiffusionXLImg2ImgPipeline if init else StableDiffusionXLPipeline
+    pipe = pipe_cls.from_pretrained(
         REPO, revision=revision, torch_dtype=torch.float16, variant="fp16", use_safetensors=True
     )
     pipe.enable_model_cpu_offload()
@@ -58,7 +78,12 @@ def main(argv=None):
     outs = []
     for i, seed in enumerate(seeds):
         gen = torch.Generator("cpu").manual_seed(int(seed))
-        img = pipe(prompt=prompt, negative_prompt=negative, width=SIZE, height=SIZE, generator=gen).images[0]
+        if init:
+            img = pipe(
+                prompt=prompt, negative_prompt=negative, image=init_img, strength=init[1], generator=gen
+            ).images[0]
+        else:
+            img = pipe(prompt=prompt, negative_prompt=negative, width=SIZE, height=SIZE, generator=gen).images[0]
         rel = "out/concept.png" if i == 0 else "out/concept-%d.png" % i
         p = m.job_path(job_dir, rel)
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -68,7 +93,12 @@ def main(argv=None):
     ins = [i["path"] for i in job.get("inputs", [])]
     rec = m.build_record(
         job_dir, "concept", "sdxl-base-1.0", revision, prompt, seeds, ins, outs, started, finished,
-        {"negative_prompt": negative, "size": SIZE},
+        {
+            "negative_prompt": negative,
+            "size": SIZE,
+            "init_image": init[0] if init else None,
+            "strength": init[1] if init else None,
+        },
     )
     m.write_record(job_dir, "out/concept.manifest.json", rec)
     return 0
