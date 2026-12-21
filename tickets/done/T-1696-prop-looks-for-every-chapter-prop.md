@@ -2,7 +2,7 @@
 id: T-1696
 title: Stand-in prop looks for every prop id the chapters use
 kind: code
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high
