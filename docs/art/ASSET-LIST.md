@@ -1,6 +1,6 @@
 # Asset list
 
-> Status: planned. Nothing in this list exists yet; every row is `(planned)` (2026-11-30). The style rules are in [STYLE-BIBLE.md](STYLE-BIBLE.md). Procedural rows are code, not files.
+> Status: no final art exists yet, so every row is `(planned)`; procedural stand-ins for the cast and props are built in code, not files (see `src/three/cast/castLooks.ts` and `src/three/assets/propLooks.ts`). Style rules: [STYLE-BIBLE.md](STYLE-BIBLE.md).
 
 Scope: one row per art asset per chapter, matched to the real chapter files in `src/story/chapters/` and the cast in [../story/CAST.md](../story/CAST.md). Rules for how each looks: [STYLE-BIBLE.md](STYLE-BIBLE.md). Pipeline, routes and budgets: [GPU-ART.md](GPU-ART.md).
 

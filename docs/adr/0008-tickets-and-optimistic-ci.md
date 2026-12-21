@@ -41,5 +41,8 @@ this repository, planning on 2026-11-30.
 - Master can be briefly red locally; it is fixed before anything is pushed.
 - Ticket history is in git, next to the code it changed.
 - A bad merge is caught by the gate, not by a reviewer, so the gate must stay
-  trustworthy and fast (planned CI notes in `docs/` (planned)).
+  trustworthy and fast. Today the landing path is `corepack pnpm ci:land <slug>...`
+  (merge each builder worktree into master, one `check:post-merge`, bisect and revert
+  a bad merge), then `corepack pnpm ci:prune --apply` to remove merged worktrees; see
+  [../OPTIMISTIC-CI.md](../OPTIMISTIC-CI.md).
 - If a second developer joins, this ADR should be revisited.
