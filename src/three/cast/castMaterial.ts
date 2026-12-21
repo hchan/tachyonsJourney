@@ -23,6 +23,7 @@ uniform vec3 uBody;
 uniform float uEyes;
 uniform float uBlush;
 uniform float uOpen;
+uniform float uAccessory;
 varying vec3 vObj;
 varying vec3 vNormalView;
 varying vec3 vViewDir;
@@ -70,6 +71,20 @@ void main() {
   float blush = max(ellipse(f, vec2(-0.5, -0.02), vec2(0.12, 0.07)),
                     ellipse(f, vec2(0.5, -0.02), vec2(0.12, 0.07))) * front * uBlush;
   col = mix(col, vec3(1.0, 0.45, 0.55), blush * 0.55);
+  // Accessories: 1 bowtie (Harry, Garry purple from the palette), 2 veil (Helen, pale).
+  if (uAccessory > 0.5 && uAccessory < 1.5) {
+    vec2 b = f - vec2(0.0, -0.72);
+    float ax = abs(b.x);
+    float wing = step(0.06, ax) * step(ax, 0.3) * step(abs(b.y), 0.04 + 0.2 * ax);
+    float knot = ellipse(f, vec2(0.0, -0.72), vec2(0.07, 0.07));
+    col = mix(col, vec3(0.541, 0.302, 1.0), max(wing, knot) * front);
+  }
+  if (uAccessory > 1.5) {
+    // Sheer pale veil over the top of the head with a soft scalloped hem, seen from all sides.
+    float hem = 0.55 + 0.04 * sin(atan(p.x, p.z) * 9.0);
+    float veil = smoothstep(hem - 0.03, hem + 0.03, p.y);
+    col = mix(col, vec3(0.96, 0.94, 1.0), veil * 0.7);
+  }
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -87,6 +102,7 @@ export function createCastMaterial(
       uEyes: { value: look.eyes },
       uBlush: { value: look.blush ? 1 : 0 },
       uOpen: { value: 1 },
+      uAccessory: { value: look.accessory === 'bowtie' ? 1 : look.accessory === 'veil' ? 2 : 0 },
     },
   });
 }

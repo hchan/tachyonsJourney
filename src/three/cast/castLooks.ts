@@ -17,13 +17,15 @@ export interface CastLook {
   readonly blush: boolean;
   /** Phase offset in ms so a group of orbs does not bob and blink in step. */
   readonly phaseMs: number;
+  /** Worn extra drawn in the cast shader: Harry's bowtie, Helen's veil. */
+  readonly accessory?: 'bowtie' | 'veil';
 }
 
 export const CAST_LOOKS: Readonly<Record<CastId, CastLook>> = {
   tachyon: { id: 'tachyon', body: 0xf4f32d, eyes: 1, blush: false, phaseMs: 0 },
   tera: { id: 'tera', body: 0xe58ac8, eyes: 2, blush: true, phaseMs: 700 },
-  harry: { id: 'harry', body: 0xa9d4f5, eyes: 2, blush: false, phaseMs: 1300 },
-  helen: { id: 'helen', body: 0xa9d4f5, eyes: 2, blush: false, phaseMs: 1900 },
+  harry: { id: 'harry', body: 0xa9d4f5, eyes: 2, blush: false, phaseMs: 1300, accessory: 'bowtie' },
+  helen: { id: 'helen', body: 0xa9d4f5, eyes: 2, blush: false, phaseMs: 1900, accessory: 'veil' },
   garry: { id: 'garry', body: 0x8a4dff, eyes: 2, blush: false, phaseMs: 2500 },
   'garry-green': { id: 'garry-green', body: 0x3ddc5a, eyes: 2, blush: false, phaseMs: 3100 },
   // Infrared: warm ember amber (hue about 31, outside the saturated-red band), slow glow phase.
