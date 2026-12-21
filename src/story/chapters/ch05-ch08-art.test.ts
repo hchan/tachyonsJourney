@@ -39,7 +39,7 @@ describe('ch05 to ch08 art manifests', () => {
         { id: 'acorn', slot: 'ground' },
         { id: 'acorn-tree', slot: 'center' },
       ],
-      cast: ['tachyon'],
+      cast: ['tachyon', 'molly'],
     });
   });
 });

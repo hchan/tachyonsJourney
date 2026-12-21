@@ -11,8 +11,8 @@ import {
 } from './castLooks';
 
 describe('castLooks', () => {
-  it('has the seven members, including Ingrid, and only Tachyon has one eye', () => {
-    expect([...CAST_IDS]).toEqual(['tachyon', 'tera', 'harry', 'helen', 'garry', 'garry-green', 'ingrid']);
+  it('has the eight members, including Ingrid and Molly, and only Tachyon has one eye', () => {
+    expect([...CAST_IDS]).toEqual(['tachyon', 'tera', 'harry', 'helen', 'garry', 'garry-green', 'ingrid', 'molly']);
     expect(CAST_LOOKS.tachyon.body).toBe(0xf4f32d);
     expect(CAST_LOOKS.tera.body).toBe(0xe58ac8);
     for (const id of CAST_IDS) expect(CAST_LOOKS[id].eyes).toBe(id === 'tachyon' ? 1 : 2);
@@ -31,6 +31,30 @@ describe('castLooks', () => {
     const hue = (60 * (g - b)) / (max - min);
     const sat = (max - min) / max;
     expect(hue > 20 || sat <= 0.7).toBe(true);
+  });
+
+  it('Molly is a warm brown orb, distinct from the others and not saturated red', () => {
+    const { body, phaseMs } = CAST_LOOKS.molly;
+    expect(phaseMs).toBe(4300);
+    for (const id of CAST_IDS) {
+      if (id !== 'molly') {
+        expect(CAST_LOOKS[id].body).not.toBe(body);
+        expect(CAST_LOOKS[id].phaseMs).not.toBe(phaseMs);
+      }
+    }
+    const r = (body >> 16) & 255;
+    const g = (body >> 8) & 255;
+    const b = body & 255;
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+    expect(r).toBeLessThan(200);
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const hue = (60 * (g - b)) / (max - min);
+    const sat = (max - min) / max;
+    expect(hue > 20 || sat <= 0.7).toBe(true);
+    expect(CAST_LOOKS.molly.eyes).toBe(2);
+    expect(CAST_LOOKS.molly.blush).toBe(false);
   });
 
   it('bob is a pure function of time and bounded', () => {

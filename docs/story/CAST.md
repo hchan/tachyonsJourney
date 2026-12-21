@@ -1,6 +1,6 @@
 # Cast
 
-Scope: characters, places and objects of Tachyon's Journey. Source: README.md quotes; art checked by listing `legacy/gimp` and `legacy/android/assets/img/spritemap`. Status: README text exists; the rewrite has simple orb looks for six cast ids in `src/three/cast/castLooks.ts` (`tachyon`, `tera`, `harry`, `helen`, `garry`, `garry-green`); every other character has no cast id yet and no art `(planned)`. Chapter ids are in [CHAPTERS.md](CHAPTERS.md).
+Scope: characters, places and objects of Tachyon's Journey. Source: README.md quotes; art checked by listing `legacy/gimp` and `legacy/android/assets/img/spritemap`. Status: README text exists; the rewrite has simple orb looks for eight cast ids in `src/three/cast/castLooks.ts` (`tachyon`, `tera`, `harry`, `helen`, `garry`, `garry-green`, `ingrid`, `molly`); every other character has no cast id yet and no art `(planned)`. Chapter ids are in [CHAPTERS.md](CHAPTERS.md).
 
 ## Characters
 
@@ -11,7 +11,7 @@ Scope: characters, places and objects of Tachyon's Journey. Source: README.md qu
 | Harry the Hydrogen | Groom; hydrogen particle, starts at the north in the ch02 game | ch02 | "Coming through!"; "We're getting married!"; "Come along, we'll show you". Excited, welcoming | Legacy code only (`HydrogenSprite.java`, `HydrogenPairSprite.java`); no image asset. Rewrite art `(planned)` |
 | Helen the Hydrogen | Bride; hydrogen particle, starts at the west in the ch02 game | ch02 | "Yipeeee!". Cheerful | As Harry. `(planned)` |
 | Garry the Gamma Ray / Green Light | Newborn from fusion, "just another kid" with a lot of energy; becomes green light; gives his energy to Donum's plants | ch03, ch04, ch05, ch06 | "Thanks, I didn't think it was going to be that tough!"; "Try to keep keep up if you can ;)"; "I'd love to see organic life". Adventurous, persistent, teasing; ends in a "transformation in a circle of life" | None. `(planned)` |
-| Molly the mammal | Small mammal; carries an acorn home, helped by Tachyon along the evolution to humans | ch08 | Speaks in ch08: a greeting when Tachyon meets her and a thank-you at home; warm and short, no science claims. The README has no lines for her | Speaker id `molly` (display name only); no cast orb or art yet. `(planned)` |
+| Molly the mammal | Small mammal; carries an acorn home, helped by Tachyon along the evolution to humans | ch08 | Speaks in ch08: a greeting when Tachyon meets her and a thank-you at home; warm and short, no science claims. The README has no lines for her | Speaker id `molly`; art is the orb look: warm acorn-brown body, two eyes, no blush, on stage in ch08. |
 | Einstein (Albert) | Scientist who theorised the universe was not static; his "greatest blunder" was correct | ch09 (mentioned in ch11) | No spoken lines; narrated | No cast id yet. `(planned)` |
 | Ingrid the Infrared | Announced in the README intro; first appears in chapter 10 (approved by the owner, 2026-12-17) as the redshift companion (infrared light stretched from far away) | ch10 | Speaks in ch10 (approved by the owner, 2026-12-17); sounds warm and a little dry, corrects gently ("Usually.") and likes stretch puns | Cast id `ingrid`; her 3D look is data in `src/three/cast/castLooks.ts`, `ChapterStage` draws every cast member as a `CastOrb` with that look (a procedural look); final AI art is `(planned)` |
 

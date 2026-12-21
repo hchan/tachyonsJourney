@@ -1396,3 +1396,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Pressing a chapter or bonus game twice, or Continue right after, no longer starts two scenes, and a failed chapter replay now shows a message. (T-1705)
 - Added unit tests for the QA perf percentile/summary helpers and the visual suite save seeding, and listed them in TESTING.md. (T-1703)
 - Chapter 6 now shows a dark black hole and chapter 11 a grey-brown asteroid in their backdrops. (T-1697)
+- Molly the mammal now appears as a warm brown orb on stage in chapter 8. (T-1698)
