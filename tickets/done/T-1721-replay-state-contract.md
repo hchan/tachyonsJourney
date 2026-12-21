@@ -2,7 +2,7 @@
 id: T-1721
 title: All-games contract - a replay starts with clean input
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
