@@ -131,4 +131,14 @@ describe('DISCOVERIES', () => {
       'Earth is about 4.5 billion years old. The Sun and planets formed together, close to the same time. These numbers are rounded.',
     );
   });
+
+  it('links chapter 10 and every ch10 fact it names exists', () => {
+    const linked = DISCOVERIES.filter((d) => d.chapterIds.includes('ch10-the-runaway-galaxies'));
+    expect(linked.length).toBeGreaterThanOrEqual(1);
+    for (const d of linked) {
+      const ch10Facts = d.factIds.filter((id) => id.startsWith('ch10.'));
+      expect(ch10Facts.length).toBeGreaterThan(0);
+      for (const id of ch10Facts) expect(allFacts.get(id), id).toBe('ch10-the-runaway-galaxies');
+    }
+  });
 });
