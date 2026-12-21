@@ -2,7 +2,7 @@
 id: T-1699
 title: Refresh stale art and migration docs
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
