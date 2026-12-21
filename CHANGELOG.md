@@ -1418,3 +1418,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the platformer mini-games, Garry and Molly now appear as little characters with faces instead of a plain box. (T-1724)
 - Harry the Hydrogen now wears a purple bowtie and Helen a pale veil on stage. (T-1726)
 - The planet in the push mini-game now shows green land patches and a small grey moon beside it. (T-1727)
+- Chapters 3, 4 and 10 now show a cosmic calendar date (11 April, 7 May and 31 December) with a new event card each. (T-1731)

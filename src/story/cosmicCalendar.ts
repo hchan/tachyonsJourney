@@ -42,6 +42,22 @@ export const COSMIC_EVENTS: readonly CosmicEvent[] = [
     chapterId: 'ch07-a-planet-called-earth',
   },
   {
+    id: 'star-factories',
+    yearsAgo: 10e9,
+    title: 'Stars everywhere',
+    body: 'About 10 billion years ago, galaxies were making new stars faster than ever. Deep inside each star, tiny atoms squeeze together and give off gamma rays.',
+    tag: 'established',
+    chapterId: 'ch03-birth-of-gamma-ray',
+  },
+  {
+    id: 'exploding-stars',
+    yearsAgo: 9e9,
+    title: 'Stars scatter new atoms',
+    body: 'Big stars do not last long. When they explode, they throw carbon, oxygen and iron out into space, and their light races away across the dark.',
+    tag: 'established',
+    chapterId: 'ch04-escape-into-the-vacuum',
+  },
+  {
     id: 'space-speeds-up',
     yearsAgo: 5e9,
     title: 'Space starts speeding up',
@@ -138,6 +154,14 @@ export const COSMIC_EVENTS: readonly CosmicEvent[] = [
     title: 'Written history',
     body: 'People began to write things down about 5,000 years ago. On our calendar, that is about 23:59:49, just seconds before midnight.',
     tag: 'established',
+  },
+  {
+    id: 'runaway-galaxies',
+    yearsAgo: 97,
+    title: 'Galaxies are rushing apart',
+    body: 'In 1929, scientists showed that far galaxies are moving away from us, and the further away they are, the faster they go. On our calendar, that is the last second of the year.',
+    tag: 'established',
+    chapterId: 'ch10-the-runaway-galaxies',
   },
   {
     id: 'today',

@@ -2,7 +2,7 @@
 id: T-1731
 title: Cosmic calendar events for ch03, ch04 and ch10
 kind: content
-status: ready
+status: done
 chapter: all
 parent: none
 priority: high
