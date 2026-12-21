@@ -48,7 +48,7 @@ describe('docs/PLAYER-SHELL.md', () => {
     read('./shell.ts'),
     read('./ui/applySettings.ts'),
     read('./ui/PauseMenu.ts'),
-    read('../main.ts'),
+    read('./boot.ts'),
     read('./Director.ts'),
   ] as const;
 

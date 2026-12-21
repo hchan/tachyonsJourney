@@ -1,0 +1,150 @@
+import { describe, expect, it, vi } from 'vitest';
+import { bootGame, type BootDeps, type BootGame } from './boot';
+import { CHAPTERS } from '../story/chapters/index';
+
+class FakeEl {
+  kids: FakeEl[] = [];
+  style: Record<string, string> = {};
+  attrs: Record<string, string> = {};
+  textContent = '';
+  type = '';
+  isConnected = true;
+  setAttribute(k: string, v: string): void {
+    this.attrs[k] = v;
+  }
+  appendChild(c: FakeEl): FakeEl {
+    this.kids.push(c);
+    return c;
+  }
+  addEventListener(): void {}
+  removeEventListener(): void {}
+  focus(): void {}
+  getContext(): object {
+    return {};
+  }
+}
+
+function text(el: FakeEl): string {
+  return el.textContent + el.kids.map(text).join(' ');
+}
+
+function setup(over: { search?: string; dev?: boolean; e2e?: boolean; canRender?: boolean; throwOnCreate?: boolean } = {}) {
+  const body = new FakeEl();
+  const doc = {
+    body,
+    createElement: () => new FakeEl(),
+  } as unknown as Document;
+  if (over.canRender === false) {
+    (doc as unknown as { createElement(): FakeEl }).createElement = () => {
+      const e = new FakeEl();
+      e.getContext = () => null as never;
+      return e;
+    };
+  }
+  const handlers = new Map<string, unknown>();
+  const win = {
+    addEventListener: (t: string, f: unknown) => void handlers.set(t, f),
+    removeEventListener: (t: string, f: unknown) => {
+      if (handlers.get(t) === f) handlers.delete(t);
+    },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    location: { search: over.search ?? '', reload: vi.fn() },
+    AudioContext: class {},
+  };
+  const once = new Map<string, () => void>();
+  const registry = new Map<string, unknown>();
+  const game = {
+    events: { once: (e: string, f: () => void) => void once.set(e, f) },
+    registry: { set: (k: string, v: unknown) => registry.set(k, v), get: (k: string) => registry.get(k) },
+    scene: {
+      getScene: () => null,
+      isActive: () => false,
+      isPaused: () => false,
+      add: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(),
+      pause: vi.fn(),
+      resume: vi.fn(),
+    },
+  } as unknown as BootGame;
+  const destroys = { shell: vi.fn(), audio: vi.fn(), win: vi.fn() };
+  const install = vi.fn();
+  const deps: BootDeps = {
+    doc,
+    win,
+    createGame: () => {
+      if (over.throwOnCreate) throw new Error('boom');
+      return game;
+    },
+    dev: over.dev ?? false,
+    e2e: over.e2e ?? false,
+    parts: {
+      createShell: (() => ({ destroy: destroys.shell })) as never,
+      connectSynth: (() => ({ destroy: destroys.audio })) as never,
+      createWinMoment: (() => ({ destroy: destroys.win })) as never,
+      uiRootFor: () => ({ el: new FakeEl() as unknown as HTMLElement }),
+    },
+    loadProbe: over.e2e ? () => Promise.resolve(install as never) : undefined,
+  };
+  return { deps, body, handlers, once, registry, destroys, install, win };
+}
+
+describe('bootGame', () => {
+  it('shows a readable message, not a blank screen, when the game cannot start', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const s = setup({ throwOnCreate: true });
+    expect(bootGame(s.deps)).toBeNull();
+    expect(s.body.kids).toHaveLength(1);
+    expect(text(s.body.kids[0]!)).toContain('Oops, the universe hit a bump!');
+    expect(s.body.kids[0]!.attrs.role).toBe('alert');
+  });
+
+  it('shows the message when nothing can render', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const s = setup({ canRender: false });
+    expect(bootGame(s.deps)).toBeNull();
+    expect(text(s.body)).toContain('bump');
+  });
+
+  it('registers the director and listens for window errors', () => {
+    const s = setup();
+    const booted = bootGame(s.deps)!;
+    expect(s.registry.get('director')).toBe(booted.director);
+    expect(s.handlers.has('error')).toBe(true);
+    expect(s.handlers.has('unhandledrejection')).toBe(true);
+  });
+
+  it('dev ?minigame= waits for READY to jump to that chapter; production ignores it', () => {
+    const id = CHAPTERS[0]!.id.slice(0, 4);
+    const readyHooks = (dev: boolean): number => {
+      const s = setup({ search: `?minigame=${id}`, dev });
+      const game = s.deps.createGame();
+      let n = 0;
+      game.events.once = ((e: string) => void (e === 'ready' && n++)) as never;
+      bootGame({ ...s.deps, createGame: () => game });
+      return n;
+    };
+    expect(readyHooks(true)).toBe(readyHooks(false) + 1);
+  });
+
+  it('tears everything down on the game DESTROY event', () => {
+    const s = setup();
+    bootGame(s.deps);
+    s.once.get('destroy')!();
+    expect(s.destroys.shell).toHaveBeenCalledTimes(1);
+    expect(s.destroys.audio).toHaveBeenCalledTimes(1);
+    expect(s.destroys.win).toHaveBeenCalledTimes(1);
+    expect(s.handlers.size).toBe(0);
+  });
+
+  it('installs the QA probe only in an E2E build', async () => {
+    const on = setup({ e2e: true });
+    const booted = bootGame(on.deps)!;
+    await booted.probeReady;
+    expect(on.install).toHaveBeenCalledTimes(1);
+    expect(on.install.mock.calls[0]![0]).toMatchObject({ enabled: true });
+    const off = setup();
+    await bootGame(off.deps)!.probeReady;
+    expect(off.install).not.toHaveBeenCalled();
+  });
+});
