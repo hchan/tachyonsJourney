@@ -2,7 +2,7 @@
 id: T-1732
 title: Link the expansion discoveries to chapter 10
 kind: content
-status: ready
+status: done
 chapter: ch10-the-runaway-galaxies
 parent: none
 priority: normal

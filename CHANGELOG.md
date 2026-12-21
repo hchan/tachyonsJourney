@@ -1419,3 +1419,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Harry the Hydrogen now wears a purple bowtie and Helen a pale veil on stage. (T-1726)
 - The planet in the push mini-game now shows green land patches and a small grey moon beside it. (T-1727)
 - Chapters 3, 4 and 10 now show a cosmic calendar date (11 April, 7 May and 31 December) with a new event card each. (T-1731)
+- The "How do we know?" discoveries for Leavitt, Lemaitre and Hubble, and Penzias and Wilson now link to chapter 10, The Runaway Galaxies. (T-1732)

@@ -1,7 +1,7 @@
 /**
  * "How do we know?" discoveries (T-0461). Pure data: no phaser, three or DOM.
  * Matches docs/SCIENCE-NOTES.md SN-006. Each entry links to existing chapter facts
- * (chapter 10 has none yet, so it is never linked).
+ * (chapter 10 is linked through the Leavitt, Lemaitre-Hubble and Penzias-Wilson entries).
  */
 import type { ChapterId, FactTag } from './types';
 
@@ -71,8 +71,8 @@ export const DISCOVERIES: readonly Discovery[] = [
     learned:
       'Pulse speed tells us how bright such a star really is. Comparing that with how bright it looks gives its distance, a ruler for the sky.',
     tag: 'established',
-    factIds: ['ch09.fact.blunder'],
-    chapterIds: ['ch09-smartest-man'],
+    factIds: ['ch09.fact.blunder', 'ch10.fact.rate'],
+    chapterIds: ['ch09-smartest-man', 'ch10-the-runaway-galaxies'],
   },
   {
     id: 'einstein-constant',
@@ -115,8 +115,8 @@ export const DISCOVERIES: readonly Discovery[] = [
     learned:
       'The universe is expanding. Both men get credit: Lemaître found the idea and an early speed, and Hubble backed it with more data.',
     tag: 'established',
-    factIds: ['ch09.fact.blunder'],
-    chapterIds: ['ch09-smartest-man'],
+    factIds: ['ch09.fact.blunder', 'ch10.fact.hubble'],
+    chapterIds: ['ch09-smartest-man', 'ch10-the-runaway-galaxies'],
   },
   {
     id: 'zwicky-rubin-dark-matter',
@@ -159,8 +159,8 @@ export const DISCOVERIES: readonly Discovery[] = [
     learned:
       'It was leftover light from the early universe, the cosmic microwave background. It is a big clue for the Big Bang.',
     tag: 'established',
-    factIds: ['ch01.fact.big-bang'],
-    chapterIds: ['ch01-she-said-yes'],
+    factIds: ['ch01.fact.big-bang', 'ch10.fact.afterglow'],
+    chapterIds: ['ch01-she-said-yes', 'ch10-the-runaway-galaxies'],
   },
   {
     id: 'alvarez-iridium',
