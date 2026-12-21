@@ -4,7 +4,7 @@
 import type { GpuConfig } from './config.ts';
 import { TransportError, type Transport } from './transport.ts';
 
-export const MIN_VRAM_MIB = 7000;
+export const MIN_VRAM_MIB = 6144;
 export const MIN_DISK_KB = 40 * 1024 * 1024;
 export const MIN_PYTHON: readonly [number, number] = [3, 10];
 export const LOCK_FILE = '.tj-gpu.lock';
@@ -90,7 +90,7 @@ async function probes(run: Run, cfg: Pick<GpuConfig, 'mode'>): Promise<Check[]> 
   const gpu = smi.code === 0 ? parseNvidiaSmi(smi.stdout) : undefined;
   if (!gpu) checks.push(fail('gpu', 'nvidia-smi is missing or reports no GPU'));
   else if (gpu.freeMiB < MIN_VRAM_MIB)
-    checks.push(fail('gpu', `free VRAM is below ${MIN_VRAM_MIB} MiB`));
+    checks.push(fail('gpu', `free VRAM is ${gpu.freeMiB} MiB, below ${MIN_VRAM_MIB} MiB`));
   else checks.push(pass('gpu', `GPU has ${gpu.freeMiB} MiB free`));
 
   const df = await run(['df', '-Pk', '.']);

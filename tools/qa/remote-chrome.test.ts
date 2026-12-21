@@ -208,7 +208,7 @@ test('PC_BUSY carries which guard stopped the run; QUIET_HOURS keeps its message
   assert.equal(quiet.detail, undefined);
   assert.equal(
     quiet.message,
-    'The GPU PC is reserved overnight: no QA from 22:30, no art jobs from 23:00, until 07:00.',
+    'The GPU PC is reserved overnight: no runs from 23:00 until 07:00.',
   );
 });
 

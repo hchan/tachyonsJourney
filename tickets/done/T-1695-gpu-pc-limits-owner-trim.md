@@ -2,7 +2,7 @@
 id: T-1695
 title: GPU PC limits - drop the 22:30 QA cutoff; the preflight VRAM bar fits offloaded SDXL and shows the number
 kind: tooling
-status: ready
+status: done
 chapter: none
 parent: T-0043
 priority: high
