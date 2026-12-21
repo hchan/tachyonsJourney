@@ -681,3 +681,57 @@ describe('ZoneBandGame strength readout (push mode)', () => {
     h.shutdown();
   });
 });
+
+describe('ZoneBandGame push mode land and moon', () => {
+  const LAND = 0x2e8b57;
+  const MOON = 0xaaaaaa;
+  type P = { gfx: unknown; zone: { position: number } };
+
+  /** Circles drawn in one frame, keyed by the fill colour set just before each call. */
+  function circles(id: string, position: number): { c: number; x: number; y: number }[] {
+    const spec2 = { ...spec, id } as MiniGameSpec;
+    h = createSceneHarness(ZoneBandGame, { init: { ...init, spec: spec2 } as MiniGameInit });
+    h.create();
+    const s = h.scene as unknown as P;
+    s.zone.position = position;
+    const rec = recorder();
+    s.gfx = rec.gfx;
+    h.update(1);
+    h.shutdown();
+    let colour = -1;
+    const out: { c: number; x: number; y: number }[] = [];
+    for (const call of rec.calls) {
+      if (call.m === 'fillStyle') colour = call.a[0] as number;
+      if (call.m === 'fillCircle')
+        out.push({ c: colour, x: call.a[0] as number, y: call.a[1] as number });
+    }
+    return out;
+  }
+
+  it('draws land patches and a moon that follow the planet', () => {
+    const a = circles('ch07.game', 0.1);
+    const b = circles('ch07.game', 0.1 + 0.0);
+    expect(a.filter((p) => p.c === LAND).length).toBeGreaterThanOrEqual(2);
+    expect(a.filter((p) => p.c === MOON).length).toBe(1);
+    expect(b.length).toBe(a.length);
+    const planet = a.find((p) => p.c === 0x66ccff);
+    const moon = a.find((p) => p.c === MOON);
+    expect(planet && moon).toBeTruthy();
+    const dx = moon!.x - planet!.x;
+    const c2 = circles('ch07.game', 0.1);
+    const p2 = c2.find((p) => p.c === 0x66ccff)!;
+    expect(c2.find((p) => p.c === MOON)!.x - p2.x).toBe(dx);
+    const far = circles('ch07.game', 0.6);
+    const pf = far.find((p) => p.c === 0x66ccff)!;
+    expect(pf.x).not.toBe(planet!.x);
+    expect(far.find((p) => p.c === MOON)!.x - pf.x).toBe(dx);
+    expect(far.find((p) => p.c === LAND)!.x - pf.x).toBe(
+      a.find((p) => p.c === LAND)!.x - planet!.x,
+    );
+  });
+
+  it('leaves hold mode without land or moon', () => {
+    const a = circles('ch05.game', 0.3);
+    expect(a.some((p) => p.c === LAND || p.c === MOON)).toBe(false);
+  });
+});

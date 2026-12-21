@@ -362,6 +362,14 @@ export class ZoneBandGame extends MiniGameScene {
       }
     }
     g.fillStyle(0x66ccff, 1).fillCircle(px, Y, 24);
+    if (this.mode === 'push') {
+      // Earth-like look: fixed offsets from the planet, so land and moon travel with it.
+      g.fillStyle(0x2e8b57, 1);
+      g.fillCircle(px - 8, Y - 6, 8);
+      g.fillCircle(px + 8, Y + 5, 7);
+      g.fillCircle(px - 4, Y + 12, 5);
+      g.fillStyle(0xaaaaaa, 1).fillCircle(px + 36, Y - 20, 6);
+    }
     if (hc) g.lineStyle(3, 0xffffff, 1);
     else g.lineStyle(2, 0xffffff, 0.4);
     g.strokeRect(0, 0, W, H);
