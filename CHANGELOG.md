@@ -1404,4 +1404,3 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The art concept stage can now start from a reference picture made in this repo (image to image), using the same SDXL base model. (T-1709)
 - The art docs no longer call the concept stage and the image-to-image mode planned or unrun where they have since been built or run. (T-1710)
 - Saved notes and backups that were only read, never rewritten, now survive a later storage failure instead of reading back as empty. (T-1711)
-- Replaying a mini-game from Chapter select now deals a new layout each time. (T-1714)

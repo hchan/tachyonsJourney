@@ -2,7 +2,7 @@
 id: T-1714
 title: A replayed mini-game gets a new layout
 kind: feature
-status: done
+status: ready
 chapter: none
 parent: none
 priority: low

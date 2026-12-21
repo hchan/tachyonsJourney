@@ -61,8 +61,6 @@ export interface BootDeps {
   /** True in a VITE_E2E build (the QA probe). */
   e2e: boolean;
   parts?: Partial<BootParts>;
-  /** Random source in [0, 1) for the per-start mini-game seed; defaults to `Math.random`. */
-  random?(): number;
   /** Imports the probe installer (E2E builds only; leave unset otherwise so the chunk is dropped). */
   loadProbe?(): Promise<(opts: { enabled: boolean; win: object; doc: Document; game: never }) => unknown>;
 }
@@ -78,7 +76,6 @@ export interface Booted {
 /** Starts the game. Returns null when the fatal message is showing instead. */
 export function bootGame(deps: BootDeps): Booted | null {
   const { doc, win } = deps;
-  const random = deps.random ?? Math.random;
   const parts = {
     createShell,
     connectSynth,
@@ -126,8 +123,7 @@ export function bootGame(deps: BootDeps): Booted | null {
     jump?.chapter ? CHAPTERS.map((c) => (c.id === jump.chapterId ? jump.chapter! : c)) : CHAPTERS,
     closeTitleOnStart(lazy, (key) => game.scene.isActive(key) || game.scene.isPaused(key)),
     guard.storage,
-    // A fresh 32-bit seed per start, so a replay gets a new layout (a retry inside the scene keeps its own).
-    { miniGameScenes: MINIGAME_SCENES, seed: () => Math.floor(random() * 2 ** 32) },
+    { miniGameScenes: MINIGAME_SCENES },
   );
   game.registry.set('director', director);
 
