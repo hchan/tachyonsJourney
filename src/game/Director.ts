@@ -363,7 +363,10 @@ export class Director {
     const chapter = this.replay;
     const step = chapter?.steps[stepIndex];
     if (chapter === null || step === undefined) {
-      this.exitToTitle();
+      // Carrying on past the fate choice in the last chapter ends in the canonical ending.
+      const last = [...this.chapters].reverse().find((c) => c.steps.length > 0);
+      if (chapter !== null && chapter === last) this.replayEnding(DEFAULT_ENDING);
+      else this.exitToTitle();
       return;
     }
     this.play(

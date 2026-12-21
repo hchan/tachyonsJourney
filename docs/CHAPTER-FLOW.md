@@ -35,7 +35,7 @@ Each scene gets a start data object with an `onDone` (or `onFinish`) callback. T
 
 - Continue on the Title calls `Director.begin()`, which resumes at the saved step. Its label names the saved chapter, for example "Continue: Chapter 5, The Goldilocks Zone". New game starts over and keeps settings.
 - The Menu button, Escape or P pauses the running scene; Resume continues it. While a mini-game runs, the pause menu shows its mission as "Your mission: ..." (the shell passes `director.currentMission()`). Exit to title leaves the step, and progress stays at the start of that step. See [PLAYER-SHELL.md](PLAYER-SHELL.md).
-- Once an ending has been found, finished chapters can be replayed from the Chapters list. A replay walks the same steps but leaves the progress fields of the save alone, then returns to the Title.
+- Once an ending has been found, finished chapters can be replayed from the Chapters list. A replay walks the same steps but leaves the progress fields of the save alone, then returns to the Title. Replaying the last chapter and carrying on at its fate choice ends on the Phase Transition ending (counted as found) instead.
 - Unlocked bonus mini-games and the dev mini-game jump also play a single step without touching the save. The dev `startMiniGame` entry opens the chapter's first mini-game step (for ch02 that is `ch02.kitchen`, for ch04 `ch04.barcode`, for ch08 `ch08.fossils`). Only `ch10.redshift` is bonus-only: `ch02.kitchen`, `ch04.barcode` and `ch08.fossils` are chapter steps, and `Director.playBonus` refuses a game that a step already plays.
 
 ## Where the recap quiz is
