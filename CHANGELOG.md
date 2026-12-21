@@ -1397,3 +1397,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Added unit tests for the QA perf percentile/summary helpers and the visual suite save seeding, and listed them in TESTING.md. (T-1703)
 - Chapter 6 now shows a dark black hole and chapter 11 a grey-brown asteroid in their backdrops. (T-1697)
 - Molly the mammal now appears as a warm brown orb on stage in chapter 8. (T-1698)
+- Concept art jobs of kind "prop" now use a prop template and a negative prompt that blocks faces and mascots. (T-1706)

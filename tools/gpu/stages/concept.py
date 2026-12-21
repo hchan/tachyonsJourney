@@ -16,6 +16,12 @@ NEGATIVE = (
     "likeness of a real person, human face, extra eyes, multiple characters, cropped, "
     "busy background, film grain, lens flare, nsfw"
 )
+# Prop variant (docs/art/STYLE-BIBLE.md section 8): the character negative plus anti-face terms.
+NEGATIVE_PROP = NEGATIVE + ", face, eyes, mouth, smile, character, mascot, cartoon creature, pedestal, stand"
+
+
+def pick_negative(job):
+    return NEGATIVE_PROP if job.get("kind") == "prop" else NEGATIVE
 
 
 def pick_revision(job):
@@ -36,6 +42,7 @@ def main(argv=None):
     revision = pick_revision(job)
     seeds = job.get("seeds") or [1]
     prompt = job.get("prompt")
+    negative = pick_negative(job)
     if not prompt:
         raise m.StageError("concept needs a prompt")
 
@@ -51,7 +58,7 @@ def main(argv=None):
     outs = []
     for i, seed in enumerate(seeds):
         gen = torch.Generator("cpu").manual_seed(int(seed))
-        img = pipe(prompt=prompt, negative_prompt=NEGATIVE, width=SIZE, height=SIZE, generator=gen).images[0]
+        img = pipe(prompt=prompt, negative_prompt=negative, width=SIZE, height=SIZE, generator=gen).images[0]
         rel = "out/concept.png" if i == 0 else "out/concept-%d.png" % i
         p = m.job_path(job_dir, rel)
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -61,7 +68,7 @@ def main(argv=None):
     ins = [i["path"] for i in job.get("inputs", [])]
     rec = m.build_record(
         job_dir, "concept", "sdxl-base-1.0", revision, prompt, seeds, ins, outs, started, finished,
-        {"negative_prompt": NEGATIVE, "size": SIZE},
+        {"negative_prompt": negative, "size": SIZE},
     )
     m.write_record(job_dir, "out/concept.manifest.json", rec)
     return 0

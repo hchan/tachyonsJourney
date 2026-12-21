@@ -2,7 +2,7 @@
 id: T-1706
 title: Prop prompt template and prop negative prompt for concept art
 kind: art
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
