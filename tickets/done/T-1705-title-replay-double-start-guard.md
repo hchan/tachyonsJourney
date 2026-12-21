@@ -2,7 +2,7 @@
 id: T-1705
 title: Title - guard chapter replay and bonus game picks against a double start
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

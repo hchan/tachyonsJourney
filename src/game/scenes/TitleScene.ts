@@ -572,8 +572,11 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
             bonus: {
               completed: d2.state.completedChapters,
               onPlay: (id: string) => {
+                if (leaving) return;
                 closeOpen();
-                if (!d2.playBonus(id)) {
+                if (d2.playBonus(id)) {
+                  leaving = true;
+                } else {
                   dom.status.textContent = TITLE_TEXTS.bonusFailed;
                   opener?.focus();
                 }
@@ -724,7 +727,10 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
         open = chaptersOpen = panels.chapters(doc, host, {
           choices: d2.chapterChoices(),
           onPick: (id) => {
-            deps.director()?.replayChapter(id);
+            const d4 = deps.director();
+            if (!d4 || leaving) return;
+            if (d4.replayChapter(id)) leaving = true;
+            else dom.status.textContent = TITLE_TEXTS.chaptersFailed;
           },
           onClose: () => {
             open = null;

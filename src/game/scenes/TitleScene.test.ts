@@ -393,8 +393,8 @@ describe('title save controls', () => {
 
   it('a double press runs Continue once and New game once (T-1443)', () => {
     const a = setup(mid);
-    a.click('Continue');
-    a.click('Continue');
+    a.click(a.labels()[0] as string);
+    a.click(a.labels()[0] as string);
     expect(a.dir.begin).toHaveBeenCalledOnce();
     const b = setup(fresh);
     b.click('New game');
@@ -444,6 +444,35 @@ describe('title save controls', () => {
     a.click('Chapters');
     a.opened[1]?.['onPick']?.('a' as never);
     expect(a.dir.replayChapter).toHaveBeenCalledWith('a');
+  });
+
+  it('a chapter pick then Continue starts only the replay; a failed pick shows the status', () => {
+    const a = setup(done);
+    a.click('Chapters');
+    a.opened[0]?.['onPick']?.('a' as never);
+    a.click(a.labels()[0] as string);
+    expect(a.dir.replayChapter).toHaveBeenCalledTimes(1);
+    expect(a.dir.begin).not.toHaveBeenCalled();
+    const b = setup(done);
+    b.dir.replayChapter.mockReturnValue(false);
+    b.click('Chapters');
+    b.opened[0]?.['onPick']?.('a' as never);
+    expect(b.ctl.dom.status.textContent).toBe(TITLE_TEXTS.chaptersFailed);
+    b.opened[0]?.['onPick']?.('a' as never);
+    expect(b.dir.replayChapter).toHaveBeenCalledTimes(2);
+  });
+
+  it('a bonus pick then Continue starts only the bonus game', () => {
+    const a = setup({ ...fresh, completedChapters: ['a'] });
+    const playBonus = vi.fn(() => true);
+    (a.dir as unknown as { playBonus: unknown }).playBonus = playBonus;
+    a.click('Explore the universe');
+    const onPlay = (a.opened[0]?.['bonus'] as unknown as { onPlay(id: string): void }).onPlay;
+    onPlay('g1');
+    onPlay('g2');
+    a.click(a.labels()[0] as string);
+    expect(playBonus).toHaveBeenCalledTimes(1);
+    expect(a.dir.begin).not.toHaveBeenCalled();
   });
 
   it('a slider drag previews without persisting; the release saves once', () => {

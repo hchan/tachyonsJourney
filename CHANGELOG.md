@@ -1393,3 +1393,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Developer: game boot wiring now lives in a tested boot module and main.ts is a thin call. (T-1701)
 - Every 3D stage is now tested to stay at or under 3 flashes per second, in full and reduced motion. (T-1702)
 - Replaying chapter 12 from the Chapters list and carrying on now ends on the Phase Transition ending instead of dropping back to the Title. (T-1704)
+- Pressing a chapter or bonus game twice, or Continue right after, no longer starts two scenes, and a failed chapter replay now shows a message. (T-1705)
