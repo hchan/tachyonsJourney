@@ -105,7 +105,7 @@ export class DodgeGame extends MiniGameScene {
     this.hazards = [];
     this.spawnIn = 800;
     this.elapsed = 0;
-    this.target = null;
+    this.releaseHeldInput();
     this.ended = false;
     this.starRng = mulberry32(this.miniInit.seed + this.failedAttempts + 7919);
     this.stars = [];

@@ -9,7 +9,7 @@ priority: high
 size: S
 model: sonnet
 depends: []
-files: [src/game/minigames/MiniGameScene.ts, src/game/minigames/dodge/DodgeGame.ts, src/game/minigames/heldAcrossStart.contract.test.ts]
+files: [src/game/minigames/MiniGameScene.ts, src/game/minigames/dodge/DodgeGame.ts, src/game/minigames/heldAcrossStart.contract.test.ts, docs/TESTING.md]
 ---
 ## Goal
 Phaser reuses the scene object across starts. Dodge's `keys` (`dodge/DodgeGame.ts` ~79) and `dragging` (~70) are only cleared by `releaseHeldInput` (~133-137), which the base runs on blur, pause or hidden tab (`MiniGameScene.ts` ~147-165) but never on shutdown; `resetAttempt` (~98-113) does not clear them either. If a kid is holding an arrow key or dragging when Dodge ends, the key-up is lost and on a replay the ship steers by itself or follows the mouse with no press.
