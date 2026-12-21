@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootGame, type BootDeps, type BootGame } from './boot';
+import { Director } from './Director';
 import { CHAPTERS } from '../story/chapters/index';
 
 // Stub the lazy Fusion scene so its loader resolves in node (the real one needs Phaser and a window).
@@ -128,6 +129,61 @@ describe('bootGame', () => {
       return n;
     };
     expect(readyHooks(true)).toBe(readyHooks(false) + 1);
+  });
+
+  /** Boots in dev with `?minigame=`; READY callbacks are held until the test fires them, and the Title is active. */
+  function bootJump(search: string) {
+    const s = setup({ search, dev: true });
+    const game = s.deps.createGame();
+    const ready: Array<() => void> = [];
+    game.events.once = ((e: string, f: () => void) => void (e === 'ready' && ready.push(f))) as never;
+    (game.scene as { isActive: (key: string) => boolean }).isActive = () => true;
+    const booted = bootGame({ ...s.deps, createGame: () => game })!;
+    return { booted, fire: () => ready.forEach((f) => f()) };
+  }
+
+  it('dev ?minigame= starts that chapter on the Director only after READY', () => {
+    const start = vi.spyOn(Director.prototype, 'startMiniGame').mockReturnValue(true);
+    try {
+      const chapterId = CHAPTERS[0]!.id;
+      const { fire } = bootJump(`?minigame=${chapterId.slice(0, 4)}`);
+      expect(start).not.toHaveBeenCalled();
+      fire();
+      expect(start).toHaveBeenCalledTimes(1);
+      expect(start).toHaveBeenCalledWith(chapterId);
+    } finally {
+      start.mockRestore();
+    }
+  });
+
+  it('dev ?minigame=<full id> swaps the chapter for its one-step copy in the Director', () => {
+    const { booted } = bootJump('?minigame=ch02.kitchen');
+    const list = (booted.director as unknown as { chapters: typeof CHAPTERS }).chapters;
+    const original = CHAPTERS.find((c) => c.extraMiniGames?.some((g) => g.id === 'ch02.kitchen'))!;
+    const swapped = list.find((c) => c.id === original.id)!;
+    expect(list).toHaveLength(CHAPTERS.length);
+    expect(swapped).not.toBe(original);
+    expect(swapped.steps).toEqual([{ kind: 'minigame', miniGameId: 'ch02.kitchen' }]);
+    expect(swapped.miniGame.id).toBe('ch02.kitchen');
+    // Every other chapter is untouched.
+    for (const c of list) if (c.id !== original.id) expect(c).toBe(CHAPTERS.find((x) => x.id === c.id));
+  });
+
+  it('dev ?minigame= warns when the chapter has no mini-game to start', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const start = vi.spyOn(Director.prototype, 'startMiniGame').mockReturnValue(false);
+    try {
+      const chapterId = CHAPTERS[0]!.id;
+      bootJump(`?minigame=${chapterId.slice(0, 4)}`).fire();
+      expect(warn).toHaveBeenCalledWith(`?minigame: no mini-game to start for ${chapterId}`);
+      start.mockReturnValue(true);
+      warn.mockClear();
+      bootJump(`?minigame=${chapterId.slice(0, 4)}`).fire();
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      start.mockRestore();
+      warn.mockRestore();
+    }
   });
 
   it('ignores ?scene=fusion in production and in dev: no start scene is forced', async () => {

@@ -1411,3 +1411,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The hidden ?scene=fusion URL shortcut is gone, so the Fusion mini-game can only start through the story flow (use ?minigame=ch02 in dev). (T-1717)
 - A key or pointer held when the Dodge game ends no longer steers the ship by itself on the next run. (T-1718)
 - The loading screen now always hands over to the Title scene; a leftover startScene registry value is no longer read. (T-1722)
+- Developer tests now cover the full ?minigame= dev jump in boot (start after READY, chapter swap, warning). (T-1719)

@@ -2,7 +2,7 @@
 id: T-1719
 title: Test the whole dev mini-game jump in boot
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
