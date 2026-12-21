@@ -57,7 +57,7 @@ describe('profileDir and classify', () => {
     );
     assert.equal(
       classifyLockExit(76)?.message,
-      'The GPU PC is reserved overnight: no QA from 22:30, no art jobs from 23:00, until 07:00.',
+      'The GPU PC is reserved overnight: no runs from 23:00 until 07:00.',
     );
     assert.equal(classifyLockExit(0), null);
   });
@@ -157,11 +157,12 @@ describe('lockedScript under local bash (fake HOME, fake proc, flock shim)', () 
     assert.equal(run({ hour: 23 }).status, 76);
     assert.equal(run({ hour: 3 }).status, 76);
   });
-  it('QA (cpuFraction) is refused from 22:30, art jobs from 23:00', () => {
+  it('QA (cpuFraction) and art jobs share 23:00 to 07:00', () => {
     const qa = (hour: number, minute: number) =>
       run({ hour, minute, cpuFraction: 1, cores: 8, waitS: 0 }).status;
-    assert.equal(qa(22, 29), 0);
-    assert.equal(qa(22, 30), 76);
+    assert.equal(qa(22, 45), 0);
+    assert.equal(qa(22, 59), 0);
+    assert.equal(qa(23, 0), 76);
     assert.equal(qa(6, 59), 76);
     assert.equal(qa(7, 0), 0);
     assert.equal(run({ hour: 22, minute: 45 }).status, 0);

@@ -67,7 +67,17 @@ describe('preflight', () => {
   });
   it('low VRAM', async () => {
     const f = await failing(withReply(2, { stdout: 'RTX 4060, 8188, 1000' }));
-    assert.match(f[0] ?? '', /^gpu: free VRAM is below/);
+    assert.match(f[0] ?? '', /^gpu: free VRAM is 1000 MiB, below 6144 MiB$/);
+  });
+  it('6500 MiB free passes, 6000 MiB fails with the number', async () => {
+    const ok = await preflight(
+      new MockTransport(withReply(2, { stdout: 'RTX 4060, 8188, 6500' })),
+      cfg,
+    );
+    assert.equal(ok.ok, true);
+    assert.equal(ok.checks.find((c) => c.name === 'gpu')?.message, 'GPU has 6500 MiB free');
+    const f = await failing(withReply(2, { stdout: 'RTX 4060, 8188, 6000' }));
+    assert.deepEqual(f, ['gpu: free VRAM is 6000 MiB, below 6144 MiB']);
   });
   it('low disk', async () => {
     const f = await failing(withReply(3, { stdout: 'h\n/dev/x 1 1 1000 1% /' }));

@@ -135,7 +135,7 @@ The preflight first runs `true` on the PC. If that fails, it stops with exit 94.
 | ----------- | -------------------------------------------------------------------- |
 | `reachable` | the PC answers                                                       |
 | `wsl`       | `uname -s` inside the distro says Linux                              |
-| `gpu`       | `nvidia-smi` shows a GPU with at least 7000 MiB free                 |
+| `gpu`       | `nvidia-smi` shows a GPU with at least 6144 MiB free                 |
 | `disk`      | at least 40 GB free in the WSL home                                  |
 | `python`    | `python3` is version 3.10 or newer                                   |
 | `lock`      | no `.tj-gpu.lock` file in direct mode (always passes in queued mode) |
@@ -181,13 +181,13 @@ The script's `EXIT` trap runs on normal end, on error, and on `TERM`, `HUP` or `
 
 ### Sharing the PC with the other repo
 
-The owner allows art jobs on the PC under the same GPU-lane lock, and never during 23:00 to 07:00 (decided 2026-12-01). Browser QA stops earlier: it refuses to start from 22:30.
+The owner allows art jobs on the PC under the same GPU-lane lock, and never during 23:00 to 07:00 (decided 2026-12-01). Browser QA used to stop at 22:30; the owner removed that cutoff on 2026-12-20, so QA and art share 23:00 to 07:00.
 
 The PC is also used by another repo (tamingTheElements). These rules are in `pc-lock.ts` and are not optional:
 
 - QA takes one lock, `$HOME/.tj-gpu-lane.lock` in the WSL home, with `flock` and a bounded wait (600 s by default). Our art jobs take the same file (`flock -o`, section 5), so a QA browser and an art job never run on the GPU together. A timeout exits 77 (`PC_BUSY`, detail `GPU lane held by another job`).
 - QA no longer takes tamingTheElements' `short.lock` and `full.lock`. Its CPU lanes are now protected only by the GPU and memory guards below, not by a lock.
-- No runs from 23:00 to 07:00 on the PC's clock; browser QA (the GPU lane with the CPU guard) refuses from 22:30. The check uses hours and minutes. That is `QUIET_HOURS` (exit 76) and never waits.
+- No runs from 23:00 to 07:00 on the PC's clock (QA too; the 22:30 QA cutoff was removed by the owner on 2026-12-20). That is `QUIET_HOURS` (exit 76) and never waits.
 - GPU guard: it waits while GPU utilisation is above 30 % or free VRAM is under 2048 MiB, read with `nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total --format=csv,noheader,nounits` (`nvidia-smi`, then `/usr/lib/wsl/lib/nvidia-smi`). It also waits while available memory is under 4194304 kB (4 GiB, the floor for every lane). CPU load is no longer a gate: another project's CPU work can keep the PC at a high load with the GPU idle. The load is still printed on the `TJ_BUSY` line as information. If the PC has no `nvidia-smi` (or its output cannot be read), the guard falls back to the old check (one-minute load average at most 20) and the detail says so. A timeout exits 75 (`PC_BUSY`).
 - Exit 75 and 77 carry a fixed detail line, never a host: `PC busy: gpu 85% > 30%` or `PC busy: vram free 900 MiB < 2048 MiB` (gpu), `PC busy: load 28 > 20 (no nvidia-smi, load fallback)` (load fallback), `PC busy: memory <kB> kB < 4194304 kB` (memory), `PC busy: GPU lane held by another job` (lane) or `PC busy: GPU PC guard busy` (75 with no reading). The detail reaches the `browser:` line and `report.json` (see [TESTING.md](../TESTING.md)).
 - The Chrome profile and the unpacked site live in `$HOME/tj-qa/<runId>`, outside `tte-offload`, whose own cleanup kills processes by profile path.
