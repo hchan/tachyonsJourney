@@ -176,8 +176,8 @@ describe('openCosmicCalendarPanel', () => {
     const hours = root.all().filter((e) => e.tag === 'h3');
     expect(hours).toHaveLength(24);
     expect(hours[0]?.textContent).toBe('00:00');
-    // Only the 31 December events remain: Our species, First farms, Written history, Today.
-    expect(buttons().filter((b) => b.attrs.hidden === undefined)).toHaveLength(4 + 3);
+    // Only the 31 December events remain: Our species, First farms, Written history, Galaxies are rushing apart, Today.
+    expect(buttons().filter((b) => b.attrs.hidden === undefined)).toHaveLength(5 + 3);
     find('Our species').dispatch('click');
     const card = root.all().find((e) => e.attrs.role === 'region') as FakeEl;
     expect(card.textContent).toContain('31 December, 23:');

@@ -66,6 +66,9 @@ describe('chapterOpening across the whole registry', () => {
       chapterOpening(CHAPTERS.find((c) => c.id === id)!).calendar;
     expect(date('ch01-she-said-yes')).toBe('1 January');
     expect(date('ch08-dinosaurs-to-mammals')).toBe('25 December');
+    expect(date('ch03-birth-of-gamma-ray')).toBe('11 April');
+    expect(date('ch04-escape-into-the-vacuum')).toBe('7 May');
+    expect(date('ch10-the-runaway-galaxies')).toBe('31 December');
   });
 
   it('resolves equal yearsAgo to the same date whichever order the events come in', () => {

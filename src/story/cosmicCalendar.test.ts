@@ -11,9 +11,9 @@ const byId = (id: string) => {
 };
 
 describe('COSMIC_EVENTS', () => {
-  it('has about 14 events with unique ids', () => {
+  it('has about 20 events with unique ids', () => {
     expect(COSMIC_EVENTS.length).toBeGreaterThanOrEqual(12);
-    expect(COSMIC_EVENTS.length).toBeLessThanOrEqual(18);
+    expect(COSMIC_EVENTS.length).toBeLessThanOrEqual(20);
     expect(new Set(COSMIC_EVENTS.map((e) => e.id)).size).toBe(COSMIC_EVENTS.length);
   });
   it('gives every event a tag, a title and a body of 35 words or fewer', () => {
@@ -55,6 +55,15 @@ describe('COSMIC_EVENTS', () => {
     expect(e.yearsAgo).toBe(5e9);
     expect(COSMIC_EVENTS[i - 1]!.yearsAgo).toBeGreaterThan(e.yearsAgo);
     expect(COSMIC_EVENTS[i + 1]!.yearsAgo).toBeLessThan(e.yearsAgo);
+  });
+  it('has events for ch03, ch04 and ch10 (T-1731)', () => {
+    for (const id of [
+      'ch03-birth-of-gamma-ray',
+      'ch04-escape-into-the-vacuum',
+      'ch10-the-runaway-galaxies',
+    ] as const) {
+      expect(COSMIC_EVENTS.some((e) => e.chapterId === id), id).toBe(true);
+    }
   });
   it('lands the anchors on the right dates', () => {
     expect(byId('sun-forms')).toMatchObject({ month: 9, day: 2 });
