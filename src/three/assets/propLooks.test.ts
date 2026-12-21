@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CHAPTERS } from '../../story/chapters';
 import { describe, expect, it } from 'vitest';
+import { collectGltfResources } from './GltfAssets';
 import { DEFAULT_PROP_LOOK, PROP_LOOKS, buildPropLook, propLookFor } from './propLooks';
 
 describe('propLooks', () => {
@@ -35,5 +36,32 @@ describe('propLooks', () => {
       (id) => !Object.hasOwn(PROP_LOOKS, id),
     );
     expect(missing).toEqual([]);
+  });
+
+  describe.each(Object.keys(PROP_LOOKS))('dispose count for %s', (id) => {
+    it('collects and frees one geometry and one material per mesh', () => {
+      const obj = buildPropLook(THREE, id, 1);
+      const meshes: THREE.Mesh[] = [];
+      obj.traverse((n) => {
+        if ((n as THREE.Mesh).isMesh) meshes.push(n as THREE.Mesh);
+      });
+      const capped = propLookFor(id).capColor !== undefined;
+      expect(meshes.length).toBeGreaterThanOrEqual(capped ? 2 : 1);
+
+      const found = [...collectGltfResources({ scene: obj })];
+      const geometries = found.filter((r) => r instanceof THREE.BufferGeometry);
+      const materials = found.filter((r) => r instanceof THREE.Material);
+      expect(geometries).toHaveLength(meshes.length);
+      expect(materials).toHaveLength(meshes.length);
+
+      const fired = new Map<unknown, number>();
+      for (const r of [...geometries, ...materials]) {
+        (r as THREE.EventDispatcher<{ dispose: object }>).addEventListener('dispose', () =>
+          fired.set(r, (fired.get(r) ?? 0) + 1),
+        );
+      }
+      for (const r of found) r.dispose();
+      for (const r of [...geometries, ...materials]) expect(fired.get(r)).toBe(1);
+    });
   });
 });
