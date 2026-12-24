@@ -39,8 +39,13 @@ const STRING_CLEAR_PX = 20;
 /** How far a reached bead's ring reaches from the string. */
 const BEAD_REACH_PX = 17;
 const TACHYON_PX = 14;
-/** Kept between the last bead's ring and a Hint button the string has to stop short of. */
-const HINT_GAP_PX = 8;
+/** Kept between a button and the progress bar, or the ring of an end bead. */
+const BUTTON_GAP_PX = 8;
+/** The progress bar across the top. */
+const BAR_Y = 16;
+const BAR_H = 8;
+/** The shell's Menu button: it sits on the UI root, outside this game's overlay. */
+const MENU_SELECTOR = '.ui-root > [aria-haspopup="dialog"]';
 /** The text block's gap from the bottom of the screen, and its own padding above and below. */
 const BLOCK_BOTTOM_PX = 8;
 const BLOCK_PAD_PX = 4;
@@ -122,8 +127,12 @@ export class StringGame extends MiniGameScene {
    * it: moving the string too would be a jump. Null until measured.
    */
   private glideTop: number | null = null;
-  /** The 2D string's right end. It stops short of a Hint button that reaches down to the string. */
+  /** The 2D string's ends. They stop short of a button that reaches down to the string. */
+  private startX = X0;
   private endX = X1;
+  /** The progress bar's ends. They stop short of a button that reaches over it. */
+  private barStart = X0;
+  private barEnd = X1;
   private view = '';
 
   constructor() {
@@ -144,7 +153,7 @@ export class StringGame extends MiniGameScene {
     this.positions = beadPositions(this.beads.length);
     this.midY = MID_Y;
     this.sway = SWAY_PX;
-    this.endX = X1;
+    this.resetEnds();
     this.view = '';
     this.gfx = this.add.graphics();
     this.buildDom();
@@ -311,7 +320,12 @@ export class StringGame extends MiniGameScene {
   }
 
   private tachyonX(): number {
-    return X0 + (this.endX - X0) * this.state.progress;
+    return this.alongX(this.state.progress);
+  }
+
+  /** Game x a fraction `p` of the way along the string. */
+  private alongX(p: number): number {
+    return this.startX + (this.endX - this.startX) * p;
   }
 
   private tachyonY(): number {
@@ -348,13 +362,13 @@ export class StringGame extends MiniGameScene {
       const bright = width === 3 && hc;
       g.lineStyle(lit ? width + 4 : width, lit || bright ? 0xffffff : 0x88ddff, bright ? 1 : alpha);
       g.beginPath();
-      g.moveTo(X0, this.bend(X0, shake));
-      for (let x = X0 + 20; x < this.endX; x += 20) g.lineTo(x, this.bend(x, shake));
+      g.moveTo(this.startX, this.bend(this.startX, shake));
+      for (let x = this.startX + 20; x < this.endX; x += 20) g.lineTo(x, this.bend(x, shake));
       g.lineTo(this.endX, this.bend(this.endX, shake));
       g.strokePath();
     }
     this.positions.forEach((p, i) => {
-      const x = X0 + (this.endX - X0) * p;
+      const x = this.alongX(p);
       const y = this.stringAt(x);
       if (i < this.reachedCount) {
         // Reached: bigger, with a white ring, so it differs by shape and not only by colour.
@@ -375,13 +389,14 @@ export class StringGame extends MiniGameScene {
     g.fillCircle(this.tachyonX(), this.tachyonY(), TACHYON_PX);
     // High contrast: a black empty track with a 2 px white outline, so the mint fill stands out.
     g.fillStyle(hc ? 0x000000 : 0xffffff, hc ? 1 : 0.2);
-    g.fillRect(X0, 16, X1 - X0, 8);
+    const length = this.barEnd - this.barStart;
+    g.fillRect(this.barStart, BAR_Y, length, BAR_H);
     if (hc) {
       g.lineStyle(2, 0xffffff, 1);
-      g.strokeRect(X0, 16, X1 - X0, 8);
+      g.strokeRect(this.barStart, BAR_Y, length, BAR_H);
     }
     g.fillStyle(0x66ffcc, 1);
-    g.fillRect(X0, 16, (X1 - X0) * this.state.progress, 8);
+    g.fillRect(this.barStart, BAR_Y, length * this.state.progress, BAR_H);
   }
 
   private bindInput(): void {
@@ -530,8 +545,8 @@ export class StringGame extends MiniGameScene {
     this.game.scale.on('resize', later);
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later);
     // The message too: a new Text size changes it while a capped block keeps its height.
-    const hint = root.parentElement?.querySelectorAll<HTMLElement>('[data-hint-button]')[0];
-    for (const el of [root, root.parentElement, this.msg, this.skipBtn, hint])
+    const buttons = root.parentElement ? this.cornerButtons(root.parentElement) : [];
+    for (const el of [root, root.parentElement, this.msg, this.skipBtn, ...buttons])
       if (el) watch?.observe(el);
     this.onTeardown(() => {
       this.game.scale.off('resize', later);
@@ -552,11 +567,15 @@ export class StringGame extends MiniGameScene {
     const mission = overlay.querySelectorAll<HTMLElement>('[data-mission]')[0];
     const missionEnd = mission ? mission.offsetTop + mission.offsetHeight : 0;
     const cssPx = overlay.clientHeight / H;
+    const buttonsEnd = Math.max(
+      0,
+      ...this.shownButtons(overlay).map((b) => b.offsetTop + b.offsetHeight),
+    );
+    // Below the mission line with room for the string, and below Hint and Menu.
     const room =
       overlay.clientHeight -
       BLOCK_BOTTOM_PX -
-      missionEnd -
-      (BEAD_REACH_PX + STRING_CLEAR_PX) * cssPx;
+      Math.max(missionEnd + (BEAD_REACH_PX + STRING_CLEAR_PX) * cssPx, buttonsEnd);
     // All of the block but the box: its padding and, during the tugs, the Skip button.
     const around = root.offsetHeight - box.offsetHeight - (this.blockPad - BLOCK_PAD_PX);
     const full = around + box.scrollHeight;
@@ -627,8 +646,8 @@ export class StringGame extends MiniGameScene {
   }
 
   /**
-   * Keeps the 2D string above the text block, below the mission line while there is room, and left
-   * of the Hint button when that reaches down to it.
+   * Keeps the 2D string above the text block, below the mission line while there is room, and it
+   * and the progress bar clear of the Hint and Menu buttons.
    */
   private placeString(): void {
     const root = this.gameArea;
@@ -648,7 +667,7 @@ export class StringGame extends MiniGameScene {
       this.view = view;
       this.blockTop = H;
       this.glideTop = null;
-      this.endX = X1;
+      this.resetEnds();
     }
     this.blockTop = Math.min(this.blockTop, top);
     if (!this.opening) this.glideTop = Math.min(this.glideTop ?? H, top);
@@ -658,20 +677,47 @@ export class StringGame extends MiniGameScene {
     // Short of room, the sway shrinks first; then the midline stops under the mission line.
     this.sway = Math.max(0, Math.min(SWAY_PX, (lowest - highest) / 2));
     this.midY = Math.max(highest, Math.min(MID_Y, lowest - this.sway));
-    this.stopShortOfHint(overlay, scale);
+    this.stopShortOfButtons(overlay, scale);
+  }
+
+  private resetEnds(): void {
+    this.startX = this.barStart = X0;
+    this.endX = this.barEnd = X1;
+  }
+
+  /** Hint and Menu, wherever they are. */
+  private cornerButtons(overlay: HTMLElement): HTMLElement[] {
+    const hint = overlay.querySelectorAll<HTMLElement>('[data-hint-button]')[0];
+    const menu = document.querySelector?.<HTMLElement>(MENU_SELECTOR);
+    return [hint, menu].filter((b): b is HTMLElement => !!b);
+  }
+
+  private shownButtons(overlay: HTMLElement): HTMLElement[] {
+    return this.cornerButtons(overlay).filter((b) => b.offsetWidth > 0);
   }
 
   /**
-   * The Menu button sits above the Hint button and is no wider, so clearing Hint clears both. Like
-   * blockTop, the end only moves in until the view changes: a hidden button (after the win) or a
-   * shorter message does not send it back out.
+   * Moves the ends of the string and the progress bar in, past a button on their side that reaches
+   * them. The UI root covers the same box as the overlay, so Menu's offsets compare with Hint's.
+   * Like blockTop, the ends only move in until the view changes: a hidden button (after the win) or
+   * a shorter message does not send them back out.
    */
-  private stopShortOfHint(overlay: HTMLElement, scale: number): void {
-    const hint = overlay.querySelectorAll<HTMLElement>('[data-hint-button]')[0];
-    if (!hint || !(hint.offsetWidth > 0)) return;
-    const bottom = (hint.offsetTop + hint.offsetHeight) * scale;
-    if (bottom <= this.midY - this.sway - BEAD_REACH_PX) return;
-    this.endX = Math.min(this.endX, hint.offsetLeft * scale - BEAD_REACH_PX - HINT_GAP_PX);
+  private stopShortOfButtons(overlay: HTMLElement, scale: number): void {
+    const stringTop = this.midY - this.sway - BEAD_REACH_PX;
+    for (const button of this.shownButtons(overlay)) {
+      const left = button.offsetLeft * scale;
+      const right = (button.offsetLeft + button.offsetWidth) * scale;
+      const top = button.offsetTop * scale;
+      const bottom = (button.offsetTop + button.offsetHeight) * scale;
+      const onLeft = left + right < W;
+      if (top < BAR_Y + BAR_H && bottom > BAR_Y) {
+        if (onLeft) this.barStart = Math.max(this.barStart, right + BUTTON_GAP_PX);
+        else this.barEnd = Math.min(this.barEnd, left - BUTTON_GAP_PX);
+      }
+      if (bottom <= stringTop) continue;
+      if (onLeft) this.startX = Math.max(this.startX, right + BEAD_REACH_PX + BUTTON_GAP_PX);
+      else this.endX = Math.min(this.endX, left - BEAD_REACH_PX - BUTTON_GAP_PX);
+    }
   }
 
   private showCount(): void {
