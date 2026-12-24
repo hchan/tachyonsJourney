@@ -2,7 +2,7 @@
 id: T-1908
 title: The Privacy link stays off the fusion game's button at 640x360 and the largest text
 kind: bug
-status: ready
+status: done
 chapter: ch02
 parent: none
 priority: normal

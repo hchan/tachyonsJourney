@@ -277,13 +277,6 @@ export const KNOWN: Known[] = [
     problem: /^text "A soft swell as the wormhole glows" over text "You did it!"$/,
   },
   {
-    ticket: 'T-new-fusion-privacy-over-launch',
-    size: SMALL,
-    game: /^ch02\.game$/,
-    problem:
-      /^(text|button) "(Privacy|Launch new hydrogen)" (under|overlaps) button "(Privacy|Launch new hydrogen)"$/,
-  },
-  {
     ticket: 'T-new-colour-pick-privacy-over-particle',
     size: SMALL,
     game: /^ch04\.game$/,

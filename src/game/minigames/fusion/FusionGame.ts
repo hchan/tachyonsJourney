@@ -237,6 +237,55 @@ export class FusionGame extends MiniGameScene {
       this.helenBtn.textContent = second
         ? FUSION_LINES.launchNewHydrogen
         : FUSION_LINES.launchHelen;
+    this.clearPrivacyLink();
+  }
+
+  /**
+   * The fixed Privacy link sits bottom right, over the game. When a launch button would be under it
+   * (long names, large text, small window) the two share the room left of it, their words wrapping.
+   */
+  private clearPrivacyLink(): void {
+    const row = this.harryBtn?.parentElement;
+    if (!row) return;
+    // Measured as if nothing had moved, so the answer cannot flip between two calls.
+    row.style.display = row.style.justifyContent = row.style.paddingRight = '';
+    const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
+    if (!link) return;
+    const under = [this.harryBtn, this.helenBtn].some((button) => {
+      const r = button?.getBoundingClientRect();
+      return (
+        r && r.right > link.left && r.left < link.right && r.bottom > link.top && r.top < link.bottom
+      );
+    });
+    if (!under) return;
+    row.style.display = 'flex';
+    row.style.justifyContent = 'center';
+    row.style.paddingRight = `${Math.ceil(row.getBoundingClientRect().right - link.left)}px`;
+  }
+
+  /** Text size, zoom and window changes move the buttons or the link; all of it stops on shutdown. */
+  private watchButtons(root: HTMLElement): void {
+    let frame = 0;
+    const later = (): void => {
+      // A frame later: resizing what is observed inside the callback raises a window error.
+      if (typeof requestAnimationFrame !== 'function') return this.clearPrivacyLink();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => this.clearPrivacyLink());
+    };
+    // After the stage frame's own listener, so the frame is already on the new canvas box.
+    const scale = this.game.scale;
+    scale.on('resize', later);
+    let watch: ResizeObserver | undefined;
+    if (typeof ResizeObserver === 'function') {
+      watch = new ResizeObserver(later);
+      const link = document.getElementById?.('privacy-link');
+      for (const node of [root, link, this.harryBtn, this.helenBtn]) if (node) watch.observe(node);
+    }
+    this.onTeardown(() => {
+      scale.off('resize', later);
+      watch?.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    });
   }
 
   /** Radial sparks. With reduced motion: a single soft fade, no travel. */
@@ -277,13 +326,18 @@ export class FusionGame extends MiniGameScene {
     this.harryBtn = harryBtn;
     const helenBtn = this.launchButton(FUSION_LINES.launchHelen, 'helen', 'L');
     this.helenBtn = helenBtn;
-    root.append(harryBtn, helenBtn);
+    // A row of their own, so they can step aside from the Privacy link without moving the text.
+    const row = document.createElement('div');
+    row.append(harryBtn, helenBtn);
+    root.append(row);
     this.mountOverlay(root);
     this.msg = msg;
     // A focusable group: the game's keys already work, so focus here changes nothing in play.
     root.setAttribute('tabindex', '0');
     root.setAttribute('role', 'group');
     root.setAttribute('aria-label', FUSION_LINES.groupLabel);
+    this.clearPrivacyLink();
+    this.watchButtons(root);
     harryBtn.focus();
   }
 

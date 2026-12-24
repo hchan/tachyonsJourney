@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit } from '../../../story/types';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
@@ -313,7 +313,8 @@ describe('FusionGame on-screen launch buttons', () => {
     start();
     const live = h.scene as unknown as { msg: { attrs: Record<string, string> } };
     expect(live.msg.attrs['aria-live']).toBe('polite');
-    const root = h.panelButton('Launch Harry')?.parent;
+    // The buttons sit in a row of their own inside the game's group.
+    const root = h.panelButton('Launch Harry')?.parent?.parent;
     expect(root?.all().filter((n) => n.attrs['aria-live'] !== undefined)).toHaveLength(1);
     h.shutdown();
     expect(h.panelButton('Launch Harry')).toBeUndefined();
@@ -381,6 +382,128 @@ describe('FusionGame held keys and win line', () => {
     expect(message()).toBe(FUSION_LINES.won);
     const src = readFileSync(new URL('./FusionGame.ts', import.meta.url), 'utf8');
     expect(src).not.toContain('Fusion again!');
+  });
+});
+
+describe('FusionGame launch buttons and the Privacy link', () => {
+  type Node = NonNullable<ReturnType<typeof h.panelButton>>;
+  type Rect = ReturnType<Node['getBoundingClientRect']>;
+  const rect = (left: number, top: number, right: number, bottom: number) => (): Rect =>
+    ({ left, top, right, bottom }) as unknown as Rect;
+  let watched: unknown[] = [];
+  let disconnects = 0;
+  let resized: () => void = () => {};
+  let frames = new Map<number, () => void>();
+  let lastFrame = 0;
+
+  beforeEach(() => {
+    watched = [];
+    disconnects = 0;
+    frames = new Map();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: () => void) {
+          resized = cb;
+        }
+        observe(node: unknown): void {
+          watched.push(node);
+        }
+        disconnect(): void {
+          disconnects++;
+        }
+      },
+    );
+    vi.stubGlobal('requestAnimationFrame', (fn: () => void) => {
+      frames.set(++lastFrame, fn);
+      return lastFrame;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const runFrames = (): void => {
+    const due = [...frames.values()];
+    frames.clear();
+    for (const fn of due) fn();
+  };
+  const scale = (): { emit: (name: string) => void; listenerCount: () => number } =>
+    (
+      h.scene as unknown as {
+        game: { scale: { emit: (name: string) => void; listenerCount: () => number } };
+      }
+    ).game.scale;
+  /** The link as at 640x360 and the largest text. */
+  function addLink(): { getBoundingClientRect: () => Rect } {
+    const link = { getBoundingClientRect: rect(549, 308, 632, 352) };
+    Object.assign(document, {
+      getElementById: (id: string) => (id === 'privacy-link' ? link : null),
+    });
+    return link;
+  }
+  /** Buttons as measured there: the second one reaches under the link only with its long name. */
+  function layOut(): Node {
+    const harry = h.panelButton('Launch Harry')!;
+    const helen = h.panelButton('Launch Helen')!;
+    const row = helen.parent!;
+    row.getBoundingClientRect = rect(0, 282, 640, 348);
+    harry.getBoundingClientRect = rect(117, 282, 311, 348);
+    helen.getBoundingClientRect = () =>
+      (helen.textContent === 'Launch new hydrogen'
+        ? rect(337, 282, 633, 348)
+        : rect(324, 282, 523, 348))();
+    return row;
+  }
+
+  it('makes room for the link when the round 2 names reach it, during play and after the win', () => {
+    start();
+    addLink();
+    const row = layOut();
+    scale().emit('resize');
+    runFrames();
+    expect(row.style['paddingRight'] ?? '').toBe('');
+    expect(row.style['display'] ?? '').toBe('');
+    attempt(500); // round 2: the longer names
+    expect(row.style['paddingRight']).toBe('91px');
+    expect(row.style['display']).toBe('flex');
+    attempt(500);
+    expect(message()).toContain('Fusion again!');
+    expect(row.style['paddingRight']).toBe('91px');
+  });
+
+  it('refits a frame after a size change or a scale resize, and stops on shutdown, twice over', () => {
+    start();
+    const link = addLink();
+    h.shutdown();
+    for (let i = 0; i < 3; i++) {
+      watched = [];
+      h.create();
+      const harry = h.panelButton('Launch Harry')!;
+      const helen = h.panelButton('Launch Helen')!;
+      const row = helen.parent!;
+      row.getBoundingClientRect = rect(0, 282, 640, 348);
+      expect(watched).toEqual([row.parent, link, harry, helen]);
+      expect(scale().listenerCount()).toBeGreaterThan(0);
+      for (const later of [resized, () => scale().emit('resize')]) {
+        helen.getBoundingClientRect = rect(337, 282, 633, 348);
+        later();
+        later();
+        expect(row.style['paddingRight'] ?? '').toBe('');
+        expect(frames.size).toBe(1);
+        runFrames();
+        expect(row.style['paddingRight']).toBe('91px');
+        // Clear of it again (smaller text, a taller window): the room is given back.
+        helen.getBoundingClientRect = rect(324, 282, link.getBoundingClientRect().left - 9, 348);
+        later();
+        runFrames();
+        expect(row.style['paddingRight']).toBe('');
+      }
+      resized();
+      h.shutdown();
+      expect(frames.size).toBe(0);
+      expect(disconnects).toBe(i + 2);
+      expect(scale().listenerCount()).toBe(0);
+    }
   });
 });
 
