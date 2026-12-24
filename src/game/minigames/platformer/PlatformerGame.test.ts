@@ -714,6 +714,25 @@ describe('PlatformerGame buttons from the keyboard and screen readers', () => {
     expect(player().vy).toBeGreaterThan(0);
   });
 
+  it.each(['Move left', 'Move right', 'Jump'])('takes no focus on a mouse press on %s', (name) => {
+    settled();
+    expect(send(name, 'mousedown')).toBe(true);
+  });
+
+  it.each([
+    ['Move left', -1],
+    ['Move right', 1],
+  ])('walks while the pointer holds %s, and letting go stops', (name, sign) => {
+    settled();
+    const x0 = player().x;
+    send(name, 'pointerdown');
+    send(name, 'mousedown');
+    const x1 = walk();
+    expect((x1 - x0) * sign).toBeGreaterThan(0);
+    send(name, 'pointerup');
+    expect(walk()).toBe(x1);
+  });
+
   it.each([
     ['Move left', -1],
     ['Move right', 1],

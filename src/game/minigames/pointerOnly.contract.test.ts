@@ -15,6 +15,8 @@ const LEGACY_EVENTS = /(?:\bon)?(mouse|touch)(down|move|up|start|end|cancel)\b/;
 const ALLOWED: Readonly<Record<string, string>> = {
   'game/audio/connectSynth.ts':
     'UNLOCK_EVENTS lists touchend only as an extra audio-unlock gesture beside pointerdown, pointerup and keydown; it takes no input.',
+  'game/minigames/platformer/PlatformerGame.ts':
+    'mousedown is only default-prevented, so a press takes no focus; it takes no input. Pinned to that one line below.',
 };
 
 function walk(dir: string): string[] {
@@ -48,6 +50,13 @@ describe('pointer-only input guard', () => {
       for (const l of legacyHits(readFileSync(f, 'utf8'))) bad.push(`${rel}: ${l.trim()}`);
     }
     expect(bad).toEqual([]);
+  });
+
+  it('allows PlatformerGame.ts its one preventDefault line and nothing else', () => {
+    const text = readFileSync(join(SRC, 'game/minigames/platformer/PlatformerGame.ts'), 'utf8');
+    expect(legacyHits(text).map((l) => l.trim())).toEqual([
+      "b.addEventListener('mousedown', (e: MouseEvent) => e.preventDefault());",
+    ]);
   });
 
   it('keeps every allowlist entry live, with a reason', () => {

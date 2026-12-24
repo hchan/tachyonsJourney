@@ -2,7 +2,7 @@
 id: T-1786
 title: Space still jumps after clicking a move button
 kind: fix
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high
