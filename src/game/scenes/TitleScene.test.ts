@@ -57,6 +57,7 @@ const {
   openSettingsLazy,
   openChapterSelectLazy,
   TITLE_BUTTONS_CSS,
+  TITLE_LINK_CLEAR_CSS,
 } = await import('./TitleScene');
 
 class FakeEl {
@@ -182,7 +183,7 @@ describe('buildTitleDom short viewport', () => {
     const css = root.children.find((c) => c.tag === 'style')?.textContent ?? '';
     const [tall, short] = css.split('@media (max-height:762px), (max-width:1355px)');
     expect(tall).toBe('[data-title-buttons]{flex-direction:column}');
-    expect(short).toBe('{[data-title-buttons]{flex-direction:row}}');
+    expect(short).toBe(`{[data-title-buttons]{flex-direction:row}}${TITLE_LINK_CLEAR_CSS}`);
     expect(root.style['justifyContent']).toBe('safe center');
     for (const b of list?.children ?? []) {
       expect(b.style['maxWidth']).toBe('100%');
@@ -222,6 +223,64 @@ describe('title button layout switch', () => {
     [1920, 1080],
   ])('keeps one column at %ix%i, where it fits', (width, height) => {
     expect(rows(width, height)).toBe(false);
+  });
+});
+
+describe('title and the Privacy link', () => {
+  /** The rule's border width in px, worked out for a window, a root font size and a UI scale. */
+  const border = (width: number, height: number, rem: number, scale: number): number => {
+    const value = /border-bottom:(.*) solid transparent\}/.exec(TITLE_LINK_CLEAR_CSS)![1]!;
+    const sum = value
+      .replaceAll('var(--ui-scale,1)', String(scale))
+      .replace(/([\d.]+)rem/g, `($1 * ${rem})`)
+      .replaceAll('100vh', String(height))
+      .replaceAll('56.25vw', String(0.5625 * width))
+      .replaceAll('px', '')
+      .replaceAll('max(', 'Math.max(');
+    return new Function(`return ${sum}`)() as number;
+  };
+  /** The link's top, measured up from the window's bottom edge, from its rule in index.html. */
+  const linkTop = (): number => {
+    const html = readFileSync('index.html', 'utf8');
+    const rule = /#privacy-link \{([^}]*)\}/.exec(html)![1]!;
+    const px = (name: string): number => Number(new RegExp(`\\b${name}: (\\d+)px`).exec(rule)![1]);
+    return px('bottom') + px('min-height');
+  };
+
+  it('is part of the section and leaves normal text alone', () => {
+    const { root } = buildTitleDom(fakeDoc, {
+      showContinue: false,
+      onNewGame: vi.fn(),
+      onContinue: vi.fn(),
+    }) as unknown as { root: FakeEl };
+    expect(root.tag).toBe('section');
+    expect(root.attrs['aria-label']).toBe('Title');
+    expect(root.children.find((c) => c.tag === 'style')?.textContent).toContain(
+      TITLE_LINK_CLEAR_CSS,
+    );
+    expect(TITLE_LINK_CLEAR_CSS.split('{')[0]).toBe(
+      'html[data-text-size]:not([data-text-size="normal"]) section[aria-label="Title"]',
+    );
+  });
+
+  it.each([
+    [960, 540],
+    [900, 506],
+    [640, 360],
+    [1920, 763],
+  ])('ends the scrolling area above the link at %ix%i', (width, height) => {
+    expect(border(width, height, 32, 0.75)).toBe(linkTop());
+  });
+
+  it('grows with a link taller than 44 px', () => {
+    // 1920x763 at largest text: the link's 36px line makes it about 45px tall.
+    expect(border(1920, 763, 32, 1.28)).toBeGreaterThan(linkTop());
+  });
+
+  it('gives up only what the black band under the picture does not already cover', () => {
+    expect(border(1280, 900, 32, 1)).toBe(0); // 90px band
+    expect(border(1024, 768, 32, 0.8)).toBe(0); // 96px band
+    expect(border(960, 600, 32, 0.75)).toBe(linkTop() - 30);
   });
 });
 

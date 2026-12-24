@@ -7,6 +7,7 @@ import {
   TEXT_SIZES,
   TITLE_BUTTONS,
   TITLE_SIZES,
+  UNDER_LINK,
   finishedSave,
   titleProblems,
   type TitleItem,
@@ -111,6 +112,29 @@ test('a covered button is a problem that names what covers it', () => {
   const problems = found(items);
   assert.equal(problems.length, 1);
   assert.match(problems[0]!, /"Settings" button cannot be hit at .*corner \(#privacy-link\)/);
+});
+
+test('only the part of a button that shows can be under the Privacy link', () => {
+  const under = (button: Rect, viewHeight: number): string[] => {
+    const root = {
+      clientLeft: 0,
+      clientTop: 0,
+      clientWidth: 640,
+      clientHeight: viewHeight,
+      getBoundingClientRect: () => rect(0, 0, 640, 360),
+      querySelectorAll: () => [{ textContent: 'Fact book', getBoundingClientRect: () => button }],
+    };
+    const document = {
+      querySelector: () => root,
+      getElementById: () => ({ getBoundingClientRect: () => rect(549, 308, 83, 44) }),
+    };
+    return (new Function('document', `return ${UNDER_LINK}`) as (d: unknown) => string[])(document);
+  };
+  const button = rect(319, 305, 265, 84);
+  assert.deepEqual(under(button, 360), ['Fact book']);
+  // The scrolling area ends above the link: the same button is clipped there.
+  assert.deepEqual(under(button, 308), []);
+  assert.deepEqual(under(rect(311, 195, 279, 84), 360), []);
 });
 
 const ok = (name: string, button = true, box = rect(10, 10, 100, 50)): TitleItem => ({

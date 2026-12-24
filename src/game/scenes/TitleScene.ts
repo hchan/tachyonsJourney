@@ -131,6 +131,17 @@ export const TITLE_BUTTONS_CSS =
   '[data-title-buttons]{flex-direction:column}' +
   '@media (max-height:762px), (max-width:1355px){[data-title-buttons]{flex-direction:row}}';
 
+/**
+ * Above normal text the content can reach the fixed Privacy link (bottom right, `index.html`), so
+ * the section's scrolling area ends above it. A see-through border does that and keeps the section's
+ * own background. Its width is the link (44px or its line, plus the 8px offset) less whatever black
+ * band the 16:9 picture already leaves under itself, so a taller window loses nothing.
+ */
+export const TITLE_LINK_CLEAR_CSS =
+  'html[data-text-size]:not([data-text-size="normal"]) section[aria-label="Title"]' +
+  '{border-bottom:max(0px, max(44px, 1.1rem * var(--ui-scale,1) + 4px) + 8px' +
+  ' - max(0px, (100vh - 56.25vw) / 2)) solid transparent}';
+
 /** Readable title text is DOM. The heading is scaled by transform from the tween. */
 export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom {
   const root = doc.createElement('section');
@@ -192,7 +203,7 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
 
   // A media query needs a style sheet. It goes when the section is removed.
   const layout = doc.createElement('style');
-  layout.textContent = TITLE_BUTTONS_CSS;
+  layout.textContent = TITLE_BUTTONS_CSS + TITLE_LINK_CLEAR_CSS;
   root.appendChild(layout);
 
   let cleanups: Array<() => void> = [];
