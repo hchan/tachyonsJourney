@@ -2,7 +2,7 @@
 id: T-1827
 title: The Goldilocks zone text leaves the planet and band in view at large text
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

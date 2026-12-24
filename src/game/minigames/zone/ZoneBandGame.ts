@@ -30,6 +30,14 @@ const MAX_STRENGTH = 15;
 const DEFAULT_STRENGTH = 5;
 const ZONE_ANNOUNCE_GAP_MS = 1500;
 const STEAM_CYCLE_MS = 1600;
+/** How far the picture reaches above and below its middle (design units): the band's edge lines. */
+const PICTURE_HALF = 90;
+/** At large text the picture may be drawn flatter, but no smaller than this. */
+const MIN_PICTURE_SCALE = 0.6;
+/** Space (CSS px) kept between the lines, the picture and the buttons at large text. */
+const LAYOUT_GAP = 4;
+/** A paragraph's own 1em at normal text size, smaller as text grows. */
+const LINE_MARGIN = 'clamp(4px, calc((32px - 0.75rem) * var(--ui-scale,1)), 1em) 0';
 /** Draft for the owner. */
 const ROUND_NOTE_MS = 2500;
 export const ROUND_TWO_TEXT = ZONE_LINES.roundTwo;
@@ -54,6 +62,19 @@ export class ZoneBandGame extends MiniGameScene {
   private steerPointer: number | undefined;
   private dragStart: number | null = null;
   private dom!: HTMLElement;
+  /** The intro and how-to: the only part that scrolls when large text leaves too little room. */
+  private about!: HTMLElement;
+  /** The status region: the hint line and "In the zone". */
+  private live!: HTMLElement;
+  private bar!: HTMLElement;
+  /** Where the picture is drawn: its middle (design units) and size. Moved only at large text. */
+  private pictureY = Y;
+  private pictureScale = 1;
+  /** Tallest status region seen at this frame and font size, so the picture does not bob. */
+  private statusRoom = 0;
+  private statusRoomFor = '';
+  /** How far in from the right, and how far down, the Hint button reaches (last seen shown). */
+  private hintReach: { in: number; down: number } | undefined;
   private firstControl: HTMLElement | null = null;
   private msg!: HTMLElement;
   /** Non-colour cue: DOM text while the planet is inside the band. */
@@ -90,6 +111,11 @@ export class ZoneBandGame extends MiniGameScene {
     this.strength = DEFAULT_STRENGTH;
     this.strengthEl = null;
     this.heardEl = null;
+    this.pictureY = Y;
+    this.pictureScale = 1;
+    this.statusRoom = 0;
+    this.statusRoomFor = '';
+    this.hintReach = undefined;
     this.reduced = this.miniInit.reducedMotion;
     this.clock = 0;
     this.wasInside = false;
@@ -104,15 +130,15 @@ export class ZoneBandGame extends MiniGameScene {
     // All the text starts below the mission line; the intro, when there is one, leads.
     this.dom.style.cssText += `padding-top:${MISSION_CLEAR};`;
     // At large text the lines must still end above the bottom buttons: the intro gets wider.
-    const intro = introLine(this.miniInit.spec, this.dom);
+    this.about = document.createElement('div');
+    const intro = introLine(this.miniInit.spec, this.about);
     if (intro) intro.style.maxWidth = 'max(720px, 30em)';
     const how = document.createElement('p');
     how.textContent = this.miniInit.spec.howToPlay;
     this.msg = document.createElement('p');
     this.zoneEl = document.createElement('p');
     // And the gaps close up: a paragraph's own 1em at normal text size, smaller as text grows.
-    for (const p of [how, this.msg, this.zoneEl])
-      p.style.margin = 'clamp(4px, calc((32px - 0.75rem) * var(--ui-scale,1)), 1em) 0';
+    for (const p of [how, this.msg, this.zoneEl]) p.style.margin = LINE_MARGIN;
     // One polite status region wraps both lines; the "In the zone" debounce is unchanged.
     const live = document.createElement('div');
     live.setAttribute('role', 'status');
@@ -120,8 +146,11 @@ export class ZoneBandGame extends MiniGameScene {
     // role=status is atomic by default: a strength change would re-read the hint too.
     live.setAttribute('aria-atomic', 'false');
     live.append(this.msg, this.zoneEl);
-    this.dom.append(how, live);
+    this.live = live;
+    this.about.append(how);
+    this.dom.append(this.about, live);
     const bar = document.createElement('div');
+    this.bar = bar;
     bar.style.cssText =
       'position:absolute;bottom:24px;left:0;right:0;display:flex;gap:12px;justify-content:center;pointer-events:auto;';
     const mk = (label: string, keys: string, onClick: () => void): HTMLButtonElement => {
@@ -246,6 +275,160 @@ export class ZoneBandGame extends MiniGameScene {
     }
     this.showZone();
     this.say(zoneHint(this.zone));
+    this.watchLayout();
+  }
+
+  /** Refits on text size, zoom, window and status changes; all of it stops on shutdown. */
+  private watchLayout(): void {
+    let frame = 0;
+    const later = (): void => {
+      // A frame later: resizing what is observed inside the callback raises a window error.
+      if (typeof requestAnimationFrame !== 'function') return this.fit();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => this.fit());
+    };
+    // After the stage frame's own listener, so the frame is already on the new canvas box.
+    const scale = this.game.scale;
+    scale.on('resize', later);
+    let watch: ResizeObserver | undefined;
+    if (typeof ResizeObserver === 'function') {
+      watch = new ResizeObserver(later);
+      for (const node of [this.dom, this.about, this.live, this.bar]) watch.observe(node);
+    }
+    this.onTeardown(() => {
+      scale.off('resize', later);
+      watch?.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    });
+    this.fit();
+  }
+
+  /**
+   * At a larger text size the lines cover the planet and the band. So the text starts right under
+   * the mission line and the picture is drawn in the room between the status line and the buttons.
+   * Normal text is left alone.
+   */
+  private fit(): void {
+    const scrolled = this.about.scrollTop;
+    // Every measure starts from the normal layout.
+    this.layoutNormal();
+    const size = document.documentElement?.getAttribute?.('data-text-size');
+    if (size && size !== 'normal') this.layoutLargeText(scrolled);
+    this.draw();
+  }
+
+  private layoutNormal(): void {
+    this.dom.style.paddingTop = MISSION_CLEAR;
+    this.about.style.cssText = '';
+    if (this.about.tabIndex === 0) this.about.tabIndex = -1;
+    this.live.style.cssText = '';
+    for (const p of [this.msg, this.zoneEl]) {
+      p.style.display = '';
+      p.style.margin = LINE_MARGIN;
+    }
+    this.setBarTight(false);
+    this.bar.style.paddingRight = '';
+    this.pictureY = Y;
+    this.pictureScale = 1;
+  }
+
+  /** A short window needs the bar low and slim. Its buttons stay at least 44px. */
+  private setBarTight(tight: boolean): void {
+    this.bar.style.bottom = tight ? '4px' : '24px';
+    this.bar.style.gap = tight ? '6px' : '12px';
+    for (const b of this.bar.querySelectorAll<HTMLElement>('button')) {
+      b.style.padding = tight ? '4px 6px' : '10px 20px';
+      // A squeezed button lets its word spill out: the strength readout wraps instead.
+      b.style.flexShrink = tight ? '0' : '';
+    }
+  }
+
+  /** Keeps the buttons out from under the fixed Privacy link in the bottom-right corner. */
+  private clearPrivacyLink(): void {
+    this.bar.style.paddingRight = '';
+    const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
+    if (!link) return;
+    const under = [...this.bar.querySelectorAll('button')].some((button) => {
+      const b = button.getBoundingClientRect();
+      return (
+        b.left + b.width > link.left &&
+        b.left < link.left + link.width &&
+        b.top + b.height > link.top &&
+        b.top < link.top + link.height
+      );
+    });
+    if (!under) return;
+    const bar = this.bar.getBoundingClientRect();
+    this.bar.style.paddingRight = `${Math.ceil(bar.left + bar.width - link.left)}px`;
+  }
+
+  private layoutLargeText(scrolled: number): void {
+    const { dom, about, live, bar } = this;
+    const mission = dom.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+    const box = dom.getBoundingClientRect?.();
+    if (!mission || !box || box.height <= 0) return;
+    const style = typeof getComputedStyle === 'function' ? getComputedStyle(mission) : undefined;
+    const line = mission.getBoundingClientRect();
+    const top = line.top + line.height - box.top + LAYOUT_GAP;
+    dom.style.paddingTop = `${top}px`;
+
+    // The two status lines run on as one, and keep the tallest height they have needed.
+    live.style.cssText = `margin:${LAYOUT_GAP}px 0;`;
+    this.msg.style.display = this.zoneEl.style.display = 'inline';
+    this.zoneEl.style.marginLeft = '0.5em';
+    const seenFor = `${box.width}x${box.height} ${style?.fontSize}`;
+    if (seenFor !== this.statusRoomFor) {
+      this.statusRoom = 0;
+      this.hintReach = undefined;
+    }
+    this.statusRoomFor = seenFor;
+    this.statusRoom = Math.max(this.statusRoom, live.getBoundingClientRect().height);
+    live.style.cssText = `margin:${LAYOUT_GAP}px 0;min-height:${this.statusRoom}px;`;
+
+    // The intro and how-to stay clear of the Hint button when they start beside it.
+    const hint = dom.parentElement
+      ?.querySelectorAll<HTMLElement>('[data-hint-button]')[0]
+      ?.getBoundingClientRect();
+    if (hint && hint.width > 0)
+      this.hintReach = {
+        in: box.left + box.width - hint.left,
+        down: hint.top + hint.height - box.top,
+      };
+    const reach = this.hintReach;
+    const side = reach && reach.down > top ? Math.max(0, reach.in + LAYOUT_GAP - 16) : 0;
+
+    // Design units to CSS px.
+    const k = box.height / H;
+    const least = 2 * PICTURE_HALF * MIN_PICTURE_SCALE * k;
+    const barTop = (): number => bar.getBoundingClientRect().top - box.top;
+    const rest = this.statusRoom + least + 4 * LAYOUT_GAP;
+    const scrollCss = (): string =>
+      `max-height:${Math.max(0, barTop() - top - rest)}px;overflow:auto;margin:0 ${side}px;`;
+    const overflows = (): boolean => about.scrollHeight > about.clientHeight;
+    this.clearPrivacyLink();
+    about.style.cssText = scrollCss();
+    if (overflows()) {
+      // Still too much: slim the bar, then let the intro and how-to scroll in what is left.
+      this.setBarTight(true);
+      this.clearPrivacyLink();
+      about.style.cssText = scrollCss();
+      if (overflows()) {
+        about.style.cssText += 'pointer-events:auto;';
+        about.tabIndex = 0;
+        about.scrollTop = scrolled;
+      }
+    }
+
+    const liveBox = live.getBoundingClientRect();
+    const slotTop = (liveBox.top + liveBox.height - box.top + LAYOUT_GAP) / k;
+    const slotBottom = (barTop() - LAYOUT_GAP) / k;
+    const fits = (slotBottom - slotTop) / (2 * PICTURE_HALF);
+    this.pictureScale = Math.min(1, Math.max(MIN_PICTURE_SCALE, fits));
+    const half = PICTURE_HALF * this.pictureScale;
+    this.pictureY =
+      fits < MIN_PICTURE_SCALE
+        ? (slotTop + slotBottom) / 2
+        : Math.min(slotBottom - half, Math.max(slotTop + half, Y));
   }
 
   protected override releaseHeldInput(): void {
@@ -262,6 +445,9 @@ export class ZoneBandGame extends MiniGameScene {
     if (target?.closest?.('[role=dialog]')) return;
     const onButton = (e.target as HTMLElement | null)?.tagName === 'BUTTON';
     const activate = e.key === ' ' || e.key === 'Enter';
+    // On the scrolling text these keys scroll it: they never shoot or change the strength.
+    const scrolls = activate || e.key === 'ArrowUp' || e.key === 'ArrowDown';
+    if (scrolls && e.target === this.about) return;
     if (onButton && activate) return;
     if (this.mode === 'push') {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') this.setStrength(this.strength - 1);
@@ -371,7 +557,8 @@ export class ZoneBandGame extends MiniGameScene {
     if (this.zone.status === 'won') {
       this.clearZone();
       this.say(ZONE_LINES.won);
-      winSparkle(this, X0 + (X1 - X0) * this.zone.position, Y, this.miniInit.reducedMotion);
+      const x = X0 + (X1 - X0) * this.zone.position;
+      winSparkle(this, x, this.pictureY, this.miniInit.reducedMotion);
       this.win();
     } else if (this.zone.status === 'failed') {
       this.failed = true;
@@ -397,19 +584,22 @@ export class ZoneBandGame extends MiniGameScene {
     const g = this.gfx;
     const c = this.zone.config;
     g.clear();
-    g.fillStyle(0xffb347, 1).fillCircle(X0 - 80, Y, 60);
+    // The picture's middle and size; 380 and 1 at normal text.
+    const y = this.pictureY;
+    const s = this.pictureScale;
+    g.fillStyle(0xffb347, 1).fillCircle(X0 - 80, y, 60 * s);
     const hc = this.highContrast;
     const bandX = X0 + (X1 - X0) * c.bandMin;
     const bandW = (X1 - X0) * (c.bandMax - c.bandMin);
-    g.fillStyle(0x2a9d8f, hc ? 1 : 0.5).fillRect(bandX, Y - 80, bandW, 160);
-    if (hc) g.lineStyle(3, 0xffffff, 1).strokeRect(bandX, Y - 80, bandW, 160);
+    g.fillStyle(0x2a9d8f, hc ? 1 : 0.5).fillRect(bandX, y - 80 * s, bandW, 160 * s);
+    if (hc) g.lineStyle(3, 0xffffff, 1).strokeRect(bandX, y - 80 * s, bandW, 160 * s);
     // Edge marks: the band reads by shape, not only by teal. They pulse unless motion is reduced.
     const a = this.reduced || hc ? 1 : 0.7 + 0.3 * Math.sin(this.clock / 400);
     const e0 = X0 + (X1 - X0) * c.bandMin;
     const e1 = X0 + (X1 - X0) * c.bandMax;
     g.lineStyle(4, 0xffffff, a);
-    g.lineBetween(e0, Y - 90, e0, Y + 90);
-    g.lineBetween(e1, Y - 90, e1, Y + 90);
+    g.lineBetween(e0, y - PICTURE_HALF * s, e0, y + PICTURE_HALF * s);
+    g.lineBetween(e1, y - PICTURE_HALF * s, e1, y + PICTURE_HALF * s);
     const px = X0 + (X1 - X0) * this.zone.position;
     this.edgeCue = zoneEdgeCue(this.zone);
     // Water-state cue by shape (static under reduced motion): steam puffs rise when hot,
@@ -418,27 +608,27 @@ export class ZoneBandGame extends MiniGameScene {
       for (let i = 0; i < 3; i += 1) {
         const puff = this.steamPuff(i);
         g.fillStyle(0xffffff, puff.alpha).fillCircle(
-          px - 20 + i * 20,
-          Y - 40 - i * 8 - puff.lift,
-          8 - i,
+          px + (i * 20 - 20) * s,
+          y - (40 + i * 8 + puff.lift) * s,
+          (8 - i) * s,
         );
       }
     } else if (this.edgeCue === 'ice') {
       g.lineStyle(3, 0xffffff, 1);
       for (let i = 0; i < 3; i += 1) {
-        const ix = px - 24 + i * 24;
-        g.lineBetween(ix - 7, Y - 44, ix + 7, Y - 30);
-        g.lineBetween(ix + 7, Y - 44, ix - 7, Y - 30);
+        const ix = px + (i * 24 - 24) * s;
+        g.lineBetween(ix - 7 * s, y - 44 * s, ix + 7 * s, y - 30 * s);
+        g.lineBetween(ix + 7 * s, y - 44 * s, ix - 7 * s, y - 30 * s);
       }
     }
-    g.fillStyle(0x66ccff, 1).fillCircle(px, Y, 24);
+    g.fillStyle(0x66ccff, 1).fillCircle(px, y, 24 * s);
     if (this.mode === 'push') {
       // Earth-like look: fixed offsets from the planet, so land and moon travel with it.
       g.fillStyle(0x2e8b57, 1);
-      g.fillCircle(px - 8, Y - 6, 8);
-      g.fillCircle(px + 8, Y + 5, 7);
-      g.fillCircle(px - 4, Y + 12, 5);
-      g.fillStyle(0xaaaaaa, 1).fillCircle(px + 36, Y - 20, 6);
+      g.fillCircle(px - 8 * s, y - 6 * s, 8 * s);
+      g.fillCircle(px + 8 * s, y + 5 * s, 7 * s);
+      g.fillCircle(px - 4 * s, y + 12 * s, 5 * s);
+      g.fillStyle(0xaaaaaa, 1).fillCircle(px + 36 * s, y - 20 * s, 6 * s);
     }
     if (hc) g.lineStyle(3, 0xffffff, 1);
     else g.lineStyle(2, 0xffffff, 0.4);

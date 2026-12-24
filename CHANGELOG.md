@@ -1511,3 +1511,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The small blue pill no longer sits at the top of the screen when no sound caption is showing. (T-1829)
 - The starlight barcode game stays readable at 200% zoom and in small windows, keeps its buttons clear of the Privacy link and keeps the current message in view after a resize or text size change. (T-1826)
 - In the redshift game at large text sizes, choosing or moving a card no longer scrolls you away from where you were. (T-1835)
+- At large text sizes the Goldilocks zone games no longer write over the planet and band, and the status line stays readable in a short window. (T-1827)

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { FakeEmitter } from '../testing/sceneHarness';
 import { CHAPTERS } from '../../../story/chapters';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 
@@ -7,7 +8,8 @@ vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
 
 const { winSparkle } = await import('../winSparkle');
 
-const { createSceneHarness } = await import('../testing/sceneHarness');
+const { createSceneHarness, FakeNode } = await import('../testing/sceneHarness');
+type FakeNode = InstanceType<typeof FakeNode>;
 const { ZoneBandGame } = await import('./ZoneBandGame');
 const { MISSION_CLEAR } = await import('../MiniGameScene');
 
@@ -1105,5 +1107,239 @@ describe('ZoneBandGame layout at large text', () => {
     ]);
     const intro = dom.all().find((n) => n.attrs['data-mini-intro'] !== undefined);
     expect(intro?.style['maxWidth']).toBe('max(720px, 30em)');
+  });
+});
+
+describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
+  const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+
+  /** A window as the browser would lay it out: the numbers are CSS px. */
+  interface Screen {
+    w: number;
+    h: number;
+    /** Bottom of the mission line. */
+    mission: number;
+    /** Full height of the intro and how-to. */
+    about: number;
+    /** Height of the status line. */
+    status: number;
+    /** Button bar height, normal and slim. */
+    bar: [number, number];
+  }
+  const BIG: Screen = {
+    w: 1280,
+    h: 720,
+    mission: 136,
+    about: 230,
+    status: 62,
+    bar: [70, 46],
+  };
+  const SHORT: Screen = {
+    w: 640,
+    h: 360,
+    mission: 132,
+    about: 400,
+    status: 72,
+    bar: [70, 46],
+  };
+
+  interface Box {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  }
+  const box = (left: number, top: number, width: number, height: number): Box => ({
+    left,
+    top,
+    width,
+    height,
+  });
+
+  interface Parts {
+    dom: FakeNode;
+    about: FakeNode & { tabIndex?: number };
+    live: FakeNode;
+    bar: FakeNode;
+    onKeyDown(e: object): void;
+    strength: number;
+  }
+
+  let textSize = 'max';
+  let observers: { cb: () => void; targets: unknown[]; disconnected: boolean }[] = [];
+  let frames = new Map<number, () => void>();
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    const proto = FakeNode.prototype as unknown as Record<string, unknown>;
+    delete proto['scrollHeight'];
+    delete proto['clientHeight'];
+    textSize = 'max';
+    observers = [];
+    frames = new Map();
+  });
+
+  function start(screen: Screen, miniInit: MiniGameInit = push) {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        targets: unknown[] = [];
+        disconnected = false;
+        constructor(readonly cb: () => void) {
+          observers.push(this);
+        }
+        observe(el: unknown): void {
+          this.targets.push(el);
+        }
+        disconnect(): void {
+          this.disconnected = true;
+        }
+      },
+    );
+    let next = 0;
+    vi.stubGlobal('requestAnimationFrame', (fn: () => void) => {
+      next += 1;
+      frames.set(next, fn);
+      return next;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => void frames.delete(id));
+    h = createSceneHarness(ZoneBandGame, { init: miniInit });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-text-size' ? textSize : null),
+    };
+    const calls: { m: string; a: number[] }[] = [];
+    const gfx: unknown = new Proxy(() => gfx, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: number[]) => {
+              calls.push({ m: String(m), a });
+              return gfx;
+            },
+    });
+    (h.scene as unknown as { add: Record<string, unknown> }).add.graphics = () => gfx;
+    const parts = h.scene as unknown as Parts;
+    const barTop = (): number =>
+      screen.h -
+      parseFloat(parts.bar.style['bottom'] ?? '24') -
+      screen.bar[parts.bar.all().some((n) => n.style['padding'] === '4px 6px') ? 1 : 0];
+    const aboutBox = (): Box => {
+      const max = /max-height:([\d.]+)px/.exec(parts.about.style['cssText'] ?? '')?.[1];
+      const top = parseFloat(parts.dom.style['paddingTop'] ?? '') || 256;
+      return box(0, top, screen.w, Math.min(screen.about, max ? Number(max) : screen.about));
+    };
+    const rect = (node: FakeNode): Box => {
+      if (node === parts.dom) return box(0, 0, screen.w, screen.h);
+      if (node.attrs['data-mission'] !== undefined)
+        return box(0, 72, screen.w, screen.mission - 72);
+      if (node.attrs['data-hint-button'] !== undefined) return box(screen.w - 100, 80, 90, 80);
+      if (node === parts.about) return aboutBox();
+      if (node === parts.live)
+        return box(0, aboutBox().top + aboutBox().height + 4, screen.w, screen.status);
+      if (node === parts.bar) return box(0, barTop(), screen.w, screen.h - barTop());
+      if (node.tag === 'button') return box(screen.w - 140, barTop(), 130, 44);
+      return box(0, 0, 0, 0);
+    };
+    vi.spyOn(FakeNode.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: FakeNode,
+    ) {
+      return rect(this);
+    });
+    Object.defineProperties(FakeNode.prototype, {
+      scrollHeight: { configurable: true, get: () => screen.about },
+      clientHeight: { configurable: true, get: () => aboutBox().height },
+    });
+    h.create();
+    const runFrames = (): void => {
+      const due = [...frames.values()];
+      frames.clear();
+      for (const fn of due) fn();
+    };
+    /** Top and bottom of the band's edge lines in the last drawing, in CSS px. */
+    const picture = (): { top: number; bottom: number } => {
+      const line = calls.filter((c) => c.m === 'lineBetween' && c.a[0] === c.a[2]).at(-1)?.a;
+      return { top: (line![1]! * screen.h) / 720, bottom: (line![3]! * screen.h) / 720 };
+    };
+    const scale = (h.scene as unknown as { game: { scale: FakeEmitter } }).game.scale;
+    return { parts, rect, picture, runFrames, barTop, scale };
+  }
+
+  it.each([
+    ['ch05', init05],
+    ['ch07', push],
+  ])('draws the %s band between the status line and the buttons at the largest text', (_n, i) => {
+    const t = start(BIG, i);
+    const status = t.rect(t.parts.live);
+    expect(t.picture().top).toBeGreaterThanOrEqual(status.top + status.height);
+    expect(t.picture().bottom).toBeLessThanOrEqual(t.barTop());
+    // Nothing needed to scroll, so the text never takes the pointer from the canvas.
+    expect(t.parts.about.style['cssText']).not.toContain('pointer-events:auto');
+  });
+
+  it('scrolls the how-to in a short window and keeps the status line clear', () => {
+    const t = start(SHORT);
+    const about = t.rect(t.parts.about);
+    const status = t.rect(t.parts.live);
+    expect(about.height).toBeLessThan(SHORT.about);
+    expect(t.parts.about.style['cssText']).toContain('overflow:auto');
+    expect(t.parts.about.style['cssText']).toContain('pointer-events:auto');
+    expect(t.parts.about.tabIndex).toBe(0);
+    expect(status.top).toBeGreaterThanOrEqual(about.top + about.height);
+    expect(status.top + status.height).toBeLessThanOrEqual(t.picture().top);
+    expect(t.picture().bottom).toBeLessThanOrEqual(t.barTop());
+    expect(t.parts.bar.style['bottom']).toBe('4px');
+    // Slim buttons never shrink below their words.
+    for (const b of t.parts.bar.all().filter((n) => n.tag === 'button'))
+      expect(b.style['flexShrink']).toBe('0');
+  });
+
+  it('keeps the slim buttons clear of the Privacy link', () => {
+    vi.stubGlobal('getComputedStyle', () => ({ fontSize: '30px', paddingLeft: '128px' }));
+    const t = start(SHORT);
+    const link = box(550, 310, 80, 30);
+    (document as unknown as { getElementById: unknown }).getElementById = (id: string) =>
+      id === 'privacy-link' ? { getBoundingClientRect: () => link } : null;
+    t.scale.emit('resize');
+    t.runFrames();
+    expect(t.parts.bar.style['paddingRight']).toBe(`${640 - link.left}px`);
+  });
+
+  it('leaves the arrow and Space keys to the scrolling text', () => {
+    const t = start(SHORT);
+    for (const k of ['ArrowDown', 'ArrowUp', ' '])
+      t.parts.onKeyDown({ key: k, target: t.parts.about });
+    expect(t.parts.strength).toBe(5);
+    expect((h.scene as unknown as { zone: { shotsLeft: number } }).zone.shotsLeft).toBe(3);
+  });
+
+  it('leaves the layout alone at normal text, and goes back to it when the size is lowered', () => {
+    const t = start(BIG);
+    const moved = t.picture();
+    textSize = 'normal';
+    observers[0]?.cb();
+    t.runFrames();
+    expect(t.picture()).toEqual({ top: 290, bottom: 470 });
+    expect(moved).not.toEqual(t.picture());
+    expect(t.parts.dom.style['paddingTop']).toBe(MISSION_CLEAR);
+    expect(t.parts.about.style['cssText']).toBe('');
+    expect(t.parts.live.style['cssText']).toBe('');
+    expect(t.parts.bar.style['bottom']).toBe('24px');
+  });
+
+  it('refits on a scale resize, and stops watching on every restart', () => {
+    const t = start(BIG);
+    for (let round = 0; round < 2; round += 1) {
+      const watch = observers[round];
+      expect(watch?.targets).toEqual([t.parts.dom, t.parts.about, t.parts.live, t.parts.bar]);
+      expect(t.scale.listenerCount('resize')).toBeGreaterThan(0);
+      t.scale.emit('resize');
+      expect(frames.size).toBe(1);
+      h.shutdown();
+      expect(watch?.disconnected).toBe(true);
+      expect(t.scale.listenerCount('resize')).toBe(0);
+      expect(frames.size).toBe(0);
+      if (round === 0) h.create();
+    }
   });
 });
