@@ -1529,3 +1529,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The game's own words no longer show through the Try again and hint panel. (T-1830)
 - The Goldilocks zone game keeps its text off the planet and band in a small window such as 200% zoom, and at the largest text size makes room there for at least two lines of the how-to. (T-1842)
 - In the two platform games, the arrows on the on-screen buttons now stay inside the buttons at the largest text size and in very large windows. (T-1824)
+- The UI scale notes now describe how the title buttons are laid out on short screens. (T-1843)
