@@ -2,7 +2,7 @@
 id: T-1826
 title: The barcode game stays readable at 200% zoom and in small windows
 kind: bug
-status: ready
+status: done
 chapter: ch04
 parent: none
 priority: normal

@@ -1509,3 +1509,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the two jumping games the words now sit beside or below the ledges instead of across them, and Jump stays clear of the Privacy link when a window resize only moves the picture. (T-1823)
 - In the string game, the skip button's label now follows the Text size setting, and above normal size the mission line has a dark backing so the characters no longer hide its letters. (T-1822)
 - The small blue pill no longer sits at the top of the screen when no sound caption is showing. (T-1829)
+- The starlight barcode game stays readable at 200% zoom and in small windows, keeps its buttons clear of the Privacy link and keeps the current message in view after a resize or text size change. (T-1826)
