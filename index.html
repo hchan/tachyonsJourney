@@ -55,6 +55,15 @@
           max-height: 35dvh !important;
         }
       }
+      /* Small windows (zoom, large text): Hint and Keep going take the top-left corner, level with Menu, off the game picture. !important beats the inline styles. */
+      @media (max-width: 1023px), (max-height: 575px) {
+        [data-hint-button],
+        [data-keep-going] {
+          left: max(0.5rem, env(safe-area-inset-left)) !important;
+          right: auto !important;
+          top: max(0.5rem, env(safe-area-inset-top)) !important;
+        }
+      }
       /* Portrait phone hint: non-blocking, dismissible. */
       #rotate-hint {
         display: none;
