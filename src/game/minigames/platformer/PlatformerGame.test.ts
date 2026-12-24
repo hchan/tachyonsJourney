@@ -77,6 +77,32 @@ function strictGraphics(): { gfx: unknown; destroy(): void; destroyed(): number 
   return { gfx: proxy, destroy, destroyed: () => calls };
 }
 
+/** Swaps in a graphics fake that remembers where the hero's body was last drawn. */
+function watchHero(): () => { x: number; y: number } {
+  let at = { x: NaN, y: NaN };
+  const gfx: unknown = new Proxy(() => gfx, {
+    get: (_t, key) =>
+      key === 'then'
+        ? undefined
+        : (x: number, y: number, r: number) => {
+            if (key === 'fillCircle' && r === PLAYER_WIDTH / 2) at = { x, y };
+            return gfx;
+          },
+  });
+  (h.scene as unknown as { gfx: unknown }).gfx = gfx;
+  return () => at;
+}
+
+/** A real win: the hero drops on to the goal ledge, wherever it is just now. */
+function landOnGoal(): void {
+  const { level } = h.scene as unknown as { level: ReturnType<typeof levelFor> };
+  const goal = level.platforms[level.goal]!;
+  const at = platformAt(goal, player().time);
+  Object.assign(player(), { x: at.x + goal.width / 2, y: at.y + 0.1, vy: -10, grounded: false });
+  h.update(16);
+  expect(h.results[0]).toMatchObject({ outcome: 'won' });
+}
+
 describe('PlatformerGame', () => {
   it('moves with the arrow keys, over time', () => {
     start();
@@ -954,6 +980,29 @@ describe('PlatformerGame progress notes', () => {
   });
 });
 
+describe('PlatformerGame win sparkle', () => {
+  it.each([
+    ['ch03.game', false],
+    ['ch03.game', true],
+    ['ch08.game', false],
+    ['ch08.game', true],
+  ])('bursts where the hero is drawn on %s (reduced motion %s)', (id, reducedMotion) => {
+    h = createSceneHarness(PlatformerGame, { init: initFor(id, reducedMotion) });
+    h.create();
+    const drawn = watchHero();
+    landOnGoal();
+    // The view has scrolled, so the place in the level is not the place on screen.
+    if (id === 'ch03.game') expect(player().y).toBeGreaterThan(260);
+    else expect(player().x).toBeGreaterThan(1280);
+    const hero = drawn();
+    expect(winSparkle).toHaveBeenCalledWith(h.scene, hero.x, hero.y, reducedMotion);
+    expect(hero.x).toBeGreaterThan(0);
+    expect(hero.x).toBeLessThan(1280);
+    expect(hero.y).toBeGreaterThan(0);
+    expect(hero.y).toBeLessThan(720);
+  });
+});
+
 describe('PlatformerGame closing the hint', () => {
   it.each(['Close', 'Escape'])('after %s, Space jumps and the hint stays closed', (how) => {
     start();
@@ -1711,6 +1760,16 @@ describe('PlatformerGame at large text', () => {
     expect(drawn).toBe(1);
     resized();
     expect(drawn).toBe(1);
+  });
+
+  it('bursts on the hero where the climb is drawn moved clear of Hint', () => {
+    open('max');
+    layOut(640, HINT_LEFT);
+    const drawn = watchHero();
+    landOnGoal();
+    const hero = drawn();
+    expect(hero.x).toBeGreaterThan(player().x);
+    expect(winSparkle).toHaveBeenCalledWith(h.scene, hero.x, hero.y, true);
   });
 
   it('has no ledge near the Keep going corner once the top is reached', () => {

@@ -1565,3 +1565,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the chapter 3 climbing game, the Hint button no longer covers a ledge in a small window with large text. (T-1888)
 - In the last chapter's string game, the "Keep going" button no longer covers the end of the string or the progress bar. (T-1870)
 - In small, zoomed windows, Star Kitchen now scrolls its winning line into view and keeps it there through window and text size changes, unless you have scrolled yourself. (T-1891)
+- The win sparkle in the climb and in Molly's run now bursts around the hero instead of below them or off screen. (T-1894)

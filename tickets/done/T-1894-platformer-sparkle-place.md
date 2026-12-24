@@ -2,7 +2,7 @@
 id: T-1894
 title: Draw the platformer win sparkle where the hero is on screen
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low
