@@ -98,13 +98,18 @@ export class ZoneBandGame extends MiniGameScene {
 
     this.dom = this.trackDom(document.createElement('div'));
     this.dom.style.cssText = `position:absolute;inset:0;pointer-events:none;color:#fff;font:${uiFont(1.25)} sans-serif;text-align:center;padding:16px;`;
-    // With an intro line, all the text starts below the mission line; the intro leads in normal flow.
-    if (this.miniInit.spec.intro?.trim()) this.dom.style.cssText += `padding-top:${MISSION_CLEAR};`;
-    introLine(this.miniInit.spec, this.dom);
+    // All the text starts below the mission line; the intro, when there is one, leads.
+    this.dom.style.cssText += `padding-top:${MISSION_CLEAR};`;
+    // At large text the lines must still end above the bottom buttons: the intro gets wider.
+    const intro = introLine(this.miniInit.spec, this.dom);
+    if (intro) intro.style.maxWidth = 'max(720px, 30em)';
     const how = document.createElement('p');
     how.textContent = this.miniInit.spec.howToPlay;
     this.msg = document.createElement('p');
     this.zoneEl = document.createElement('p');
+    // And the gaps close up: a paragraph's own 1em at normal text size, smaller as text grows.
+    for (const p of [how, this.msg, this.zoneEl])
+      p.style.margin = 'clamp(4px, calc((32px - 0.75rem) * var(--ui-scale,1)), 1em) 0';
     // One polite status region wraps both lines; the "In the zone" debounce is unchanged.
     const live = document.createElement('div');
     live.setAttribute('role', 'status');
@@ -122,6 +127,10 @@ export class ZoneBandGame extends MiniGameScene {
       b.setAttribute('aria-keyshortcuts', keys);
       b.textContent = label;
       b.style.cssText = 'font:inherit;padding:10px 20px;min-height:44px;min-width:44px;';
+      // A key held over from the hint's Close button must not repeat into shots.
+      b.addEventListener('keydown', (e: KeyboardEvent) => {
+        if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+      });
       b.addEventListener('click', onClick);
       return b;
     };
@@ -137,7 +146,8 @@ export class ZoneBandGame extends MiniGameScene {
         b.addEventListener('keydown', (e: KeyboardEvent) => {
           if (e.key !== 'Enter' && e.key !== ' ') return;
           e.preventDefault();
-          this.steer = v;
+          // Only a fresh press starts steering; it lasts until the key is let go.
+          if (!e.repeat) this.steer = v;
         });
         b.addEventListener('keyup', (e: KeyboardEvent) => {
           if (e.key === 'Enter' || e.key === ' ') this.steer = 0;

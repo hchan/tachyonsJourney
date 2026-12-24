@@ -9,6 +9,7 @@ const { winSparkle } = await import('../winSparkle');
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { ZoneBandGame } = await import('./ZoneBandGame');
+const { MISSION_CLEAR } = await import('../MiniGameScene');
 
 const spec: MiniGameSpec = {
   id: 'ch04.game',
@@ -915,5 +916,87 @@ describe('ZoneBandGame while the hint is open', () => {
     h.click(h.panelButton('Hint'));
     run(100);
     expect(inner().noteUntil - h.scene.time.now).toBe(2000);
+  });
+});
+
+describe('ZoneBandGame held Enter and Space on its buttons', () => {
+  const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+  /** Runs a button's own keydown listeners; true when one of them prevented the browser's click. */
+  const prevented = (label: string, k: string, repeat: boolean): boolean => {
+    let stopped = false;
+    const e = { key: k, repeat, preventDefault: () => (stopped = true) };
+    for (const fn of h.panelButton(label)?.listeners.keydown ?? []) fn(e);
+    return stopped;
+  };
+  const zone = (): { shotsLeft: number } =>
+    (h.scene as unknown as { zone: { shotsLeft: number } }).zone;
+
+  it.each(['Enter', ' '])(
+    'swallows a repeated %j on Shoot and the strength buttons; a fresh press shoots',
+    (k) => {
+      h = createSceneHarness(ZoneBandGame, { init: push });
+      h.create();
+      for (const label of ['Shoot', 'Weaker', 'Stronger']) {
+        expect(prevented(label, k, true), `${label} repeat`).toBe(true);
+        expect(prevented(label, k, false), `${label} fresh press`).toBe(false);
+      }
+      const before = zone().shotsLeft;
+      h.press(k);
+      expect(zone().shotsLeft).toBe(before - 1);
+    },
+  );
+
+  it.each(['Enter', ' '])(
+    'does not start steering on a %j repeat carried over from another button',
+    (k) => {
+      h = createSceneHarness(ZoneBandGame, { init });
+      h.create();
+      const steer = (): number => (h.scene as unknown as { steer: number }).steer;
+      for (const label of ['Toward star', 'Away from star']) {
+        expect(prevented(label, k, true)).toBe(true);
+        expect(steer()).toBe(0);
+      }
+      // A fresh press steers, and the repeats of that same press keep it steering.
+      prevented('Away from star', k, false);
+      prevented('Away from star', k, true);
+      expect(steer()).toBe(1);
+    },
+  );
+});
+
+describe('ZoneBandGame layout at large text', () => {
+  interface Node {
+    readonly attrs: Record<string, string>;
+    readonly style: Record<string, string>;
+    readonly textContent: string;
+    all(): Node[];
+  }
+  const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+  const view = (): { dom: Node; msg: Node; zoneEl: Node } =>
+    h.scene as unknown as { dom: Node; msg: Node; zoneEl: Node };
+
+  it.each([
+    ['with an intro', init05],
+    ['without an intro', push],
+  ])('starts all its text below the mission line %s', (_name, miniInit) => {
+    h = createSceneHarness(ZoneBandGame, { init: miniInit });
+    h.create();
+    expect(view().dom.style['cssText']).toContain(`padding-top:${MISSION_CLEAR};`);
+  });
+
+  it('closes the gaps between lines, and widens the intro, as text grows', () => {
+    h = createSceneHarness(ZoneBandGame, { init: init05 });
+    h.create();
+    const { dom, msg, zoneEl } = view();
+    const how = dom.all().find((n) => n.textContent === init05.spec.howToPlay);
+    // 1em at normal text size (the browser's own paragraph gap), 8px at the largest at 1280.
+    const gap = 'clamp(4px, calc((32px - 0.75rem) * var(--ui-scale,1)), 1em) 0';
+    expect([how?.style['margin'], msg.style['margin'], zoneEl.style['margin']]).toEqual([
+      gap,
+      gap,
+      gap,
+    ]);
+    const intro = dom.all().find((n) => n.attrs['data-mini-intro'] !== undefined);
+    expect(intro?.style['maxWidth']).toBe('max(720px, 30em)');
   });
 });
