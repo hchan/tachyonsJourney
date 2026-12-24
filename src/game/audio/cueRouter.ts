@@ -8,7 +8,7 @@ import { isProgressNoteId, progressNoteCue } from '../../core/audio/progressNote
 import { isStringNoteId, stringNoteCue } from '../../core/audio/stringNotes';
 import { cueById, type CueId } from '../../core/audio/recipes';
 import { WORMHOLE_CUE_GROUP, isWormholeCueId, wormholeCueById } from '../../core/audio/wormholeCue';
-import type { PlayableCue, SynthHost } from './SynthHost';
+import type { SynthHost } from './SynthHost';
 import { REDUCED_MOTION_REGISTRY_KEY } from '../reducedMotionRead';
 
 /** Registry key for the resolved reduced-motion flag (set by the shell). */
@@ -58,9 +58,7 @@ export function connectCueRouter({
       return;
     }
     if (isWormholeCueId(id)) {
-      // PlayableCue does not list this recipe yet; the synth reads only its layers and caption.
-      const recipe = wormholeCueById(id) as unknown as PlayableCue;
-      synth.cue(recipe, { reduced: reduced(), group: WORMHOLE_CUE_GROUP });
+      synth.cue(wormholeCueById(id), { reduced: reduced(), group: WORMHOLE_CUE_GROUP });
       return;
     }
     if (isStringNoteId(id)) {
@@ -69,9 +67,8 @@ export function connectCueRouter({
       return;
     }
     if (isProgressNoteId(id)) {
-      // PlayableCue does not list this recipe yet; the synth reads only its layers and caption.
       const recipe = progressNoteCue(Number(id.slice('progress-note-'.length)));
-      synth.cue(recipe as unknown as PlayableCue, { reduced: reduced() });
+      synth.cue(recipe, { reduced: reduced() });
       return;
     }
     if (!KNOWN_OUTCOMES.includes(id as CueId)) return;

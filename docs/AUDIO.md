@@ -79,7 +79,7 @@ The two sounds of the chapter 12 finale set piece. Pure data: sine tones only, a
 | `wormhole-swell` | Two low, soft tones   | A soft swell as the wormhole glows |
 | `wormhole-heart` | A G major chord       | A warm, gentle chord               |
 
-`WormholeScene` emits `wormhole-swell` when it starts and `wormhole-heart` when the heart starts forming (`HEART_START_MS`), each once. In reduced motion the heart is already on screen, so both play at the start of the hold. Skip and shutdown emit `SOUND_CUE_STOP_EVENT`. The natural end does not: each cue is short enough to finish as the scene fades out.
+`WormholeScene` emits `wormhole-swell` when it starts and `wormhole-heart` when the heart starts forming (`HEART_START_MS`), each once. In reduced motion the heart is already on screen, so both play at the start of the hold. Skip and shutdown emit `SOUND_CUE_STOP_EVENT`. The natural end does not emit it, but the Director then stops the scene, so shutdown does. It cuts nothing, because both cues have already finished (unless reduced motion was switched on mid-scene, which can end the scene while a cue is still sounding; it then fades out).
 
 ## Harmonics (`src/core/audio/harmonics.ts`)
 

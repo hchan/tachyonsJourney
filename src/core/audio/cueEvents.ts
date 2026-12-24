@@ -7,8 +7,9 @@ export const SOUND_CUE_EVENT = 'sound-cue';
 export type OutcomeCueId = Extract<CueId, 'success' | 'fail' | 'skip'>;
 
 /**
- * Emitted on `game.events` to fade out every voice the Big Bang cues started
- * (skip, finish or leaving the scene). No payload. The synth ramps down, never cuts.
+ * Emitted on `game.events` to fade out every voice the Big Bang cues and the wormhole
+ * cues started (skip, finish or leaving the scene). No payload. The synth ramps down,
+ * never cuts.
  */
 export const SOUND_CUE_STOP_EVENT = 'sound-cue-stop';
 
