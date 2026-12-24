@@ -39,25 +39,29 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** A harness whose document reports WebGL2 and whose registry can announce a setting change. */
-function webglHarness() {
+/**
+ * A harness whose document reports WebGL2 (or, with `webgl2: false`, none) and whose registry
+ * can announce a setting change.
+ */
+function webglHarness({ webgl2 = true } = {}) {
   const h = createSceneHarness(StringGame, { init });
   harness = h;
   const doc = document as unknown as FakeDocument;
   const create = doc.createElement.bind(doc);
+  const getContext = vi.fn<(kind: string) => object | null>(() => (webgl2 ? {} : null));
   doc.createElement = (tag: string) => {
     const node = create(tag);
-    if (tag === 'canvas') Object.assign(node, { getContext: () => ({}) });
+    if (tag === 'canvas') Object.assign(node, { getContext });
     return node;
   };
   const registry = new FakeEmitter();
   Object.assign(h.scene, { registry: { get: () => undefined, events: registry } });
-  return { h, registry };
+  return { h, registry, getContext };
 }
 
 /** The harness plus the game's one real ThreeHost, drawing into a MemoryRenderer. */
-function setup(opts: { holdThree?: boolean } = {}) {
-  const { h, registry } = webglHarness();
+function setup(opts: { holdThree?: boolean; webgl2?: boolean } = {}) {
+  const { h, registry, getContext } = webglHarness({ webgl2: opts.webgl2 });
   const game = (h.scene as unknown as { game: Parameters<typeof getThreeHost>[0] }).game;
   let release = (): void => {};
   const gate = opts.holdThree
@@ -82,7 +86,18 @@ function setup(opts: { holdThree?: boolean } = {}) {
       timeMs,
     );
   };
-  return { h, registry, renderer, hostReady, release, mounts, states, lastState, draw };
+  return {
+    h,
+    registry,
+    getContext,
+    renderer,
+    hostReady,
+    release,
+    mounts,
+    states,
+    lastState,
+    draw,
+  };
 }
 
 /** The stage loads by dynamic import, which needs real macrotasks. */
@@ -125,18 +140,28 @@ describe('StringGame 3D string', { timeout: 3 * WAIT_MS }, () => {
   });
 
   it('leaves exactly one stage mounted after restarting twice', async () => {
-    const { h, hostReady, mounts } = setup();
+    const { h, renderer, hostReady, mounts, draw } = setup();
+    const baseline = { ...renderer.info.memory };
+    const drawRun = (timeMs: number): void => {
+      draw(timeMs);
+      expect(renderer.info.memory.geometries).toBeGreaterThan(baseline.geometries);
+    };
     for (let i = 0; i < 2; i++) {
       h.create();
       await mounted(hostReady);
+      drawRun(16 * (i + 1));
       h.shutdown();
     }
     h.create();
     const { stage } = await mounted(hostReady);
     await settle();
+    drawRun(48);
     const stages = mounts.mock.calls.map((c) => c[1] as InstanceType<typeof StringStage>);
     expect(stages).toHaveLength(3);
     expect(stages.filter((s) => !s.isDisposed)).toEqual([stage]);
+    h.shutdown();
+    expect(renderer.info.memory).toEqual(baseline);
+    expect(renderer.materials).toBe(0);
   });
 
   it('mounts only the last run when restarts overtake the load', async () => {
@@ -227,6 +252,25 @@ describe('StringGame 3D string', { timeout: 3 * WAIT_MS }, () => {
     const atWin = lastState()?.msSinceTug ?? 0;
     for (let i = 0; i < 20; i++) h.update(50);
     expect(lastState()?.msSinceTug).toBe(atWin + 1000);
+  });
+
+  it('mounts no stage without WebGL2, and the 2D game still plays', async () => {
+    const { h, getContext, renderer, hostReady, mounts, draw } = setup({ webgl2: false });
+    h.create();
+    const host = await hostReady;
+    await settle();
+    expect(getContext).toHaveBeenCalledWith('webgl2');
+    key(h, 'keydown-S');
+    for (let t = 0; t < STRING_MAX_DURATION_MS + 2000 && h.results.length === 0; t += 50) {
+      h.update(50);
+      draw(t);
+    }
+    expect(h.results[0]?.outcome).toBe('won');
+    expect(mounts).not.toHaveBeenCalled();
+    expect(host.activeStage).toBeNull();
+    expect(renderer.info.memory).toEqual({ geometries: 0, textures: 0 });
+    h.shutdown();
+    expect(h.sceneListeners()).toBe(0);
   });
 
   it('plays on unchanged when the 3D cannot load', async () => {
