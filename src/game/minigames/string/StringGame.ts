@@ -97,7 +97,7 @@ export class StringGame extends MiniGameScene {
   /** The 2D string's midline and sway. A tall text block (large text) raises and flattens it. */
   private midY = MID_Y;
   private sway = SWAY_PX;
-  /** The highest the text block has reached in this view, so the string does not bob with it. */
+  /** The highest the text block has reached in this view, so the string and Tachyon do not bob. */
   private blockTop = H;
   private view = '';
 
@@ -287,9 +287,11 @@ export class StringGame extends MiniGameScene {
   }
 
   private tachyonY(): number {
-    // Less upward room under a raised string: keep Tachyon on screen.
-    const range = Math.max(0, Math.min(STEER_RANGE_PX, this.midY - this.sway - TACHYON_PX));
-    return this.stringAt(this.tachyonX()) - this.state.offset * range;
+    const y = this.stringAt(this.tachyonX());
+    // Less room under a raised string (keep Tachyon on screen) or above the text block (keep it clear).
+    const room = this.state.offset > 0 ? this.midY - this.sway : this.blockTop - y;
+    const range = Math.max(0, Math.min(STEER_RANGE_PX, room - TACHYON_PX));
+    return y - this.state.offset * range;
   }
 
   private stringAt(x: number): number {
