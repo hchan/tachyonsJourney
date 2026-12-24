@@ -8,6 +8,14 @@ export interface CastLook {
   acorn?: boolean;
 }
 
+/** One eye: white of the eye, then the pupil. No allocation. */
+function drawEye(g: Phaser.GameObjects.Graphics, ex: number, eyeY: number, r: number): void {
+  g.fillStyle(0xffffff, 1);
+  g.fillCircle(ex, eyeY, r * 0.26);
+  g.fillStyle(0x10163a, 1);
+  g.fillCircle(ex, eyeY, r * 0.12);
+}
+
 /**
  * Draws a cast member (an orb with eyes and an optional blush or acorn) centred at (x, y) with
  * radius r. Graphics calls only: no textures, nothing to dispose beyond the Graphics itself.
@@ -22,12 +30,11 @@ export function drawCastGlyph(
   g.fillStyle(look.body, 1);
   g.fillCircle(x, y, r);
   const eyeY = y - r * 0.15;
-  const xs = look.eyes === 2 ? [x - r * 0.38, x + r * 0.38] : [x];
-  for (const ex of xs) {
-    g.fillStyle(0xffffff, 1);
-    g.fillCircle(ex, eyeY, r * 0.26);
-    g.fillStyle(0x10163a, 1);
-    g.fillCircle(ex, eyeY, r * 0.12);
+  if (look.eyes === 2) {
+    drawEye(g, x - r * 0.38, eyeY, r);
+    drawEye(g, x + r * 0.38, eyeY, r);
+  } else {
+    drawEye(g, x, eyeY, r);
   }
   if (look.blush) {
     g.fillStyle(0xff8fa3, 0.7);

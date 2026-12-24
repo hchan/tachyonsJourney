@@ -2,7 +2,7 @@
 id: T-1749
 title: Cast glyph draws without allocating per frame
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

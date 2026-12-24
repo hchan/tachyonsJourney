@@ -52,6 +52,7 @@ so a check that stops catching anything goes red.
 The remaining contract tests in `src/game/minigames/`, one line each:
 
 - `src/game/minigames/a11y.contract.test.ts`: Fixed list of the fourteen games: after `build()` there is exactly one `aria-live="polite"` region, every button has an accessible name, and a control holds focus.
+- `src/game/minigames/castGlyph.test.ts` (T-1749): records every `fillStyle`, `fillCircle` and `fillRect` call of `drawCastGlyph` on a fake Graphics for one and two eyes, with and without blush and acorn, as inline snapshots. It guards the drawing staying identical through refactors.
 - `src/game/minigames/afterFinish.contract.test.ts`: Once a game is finished, a late `missed()`, `retry()` or `tryEasier()` does nothing: no panel, Hint or sound cue, one result, difficulty unchanged.
 - `src/game/minigames/ariaKeyshortcuts.contract.test.ts`: A game that binds a key that also has an on-screen button names that key on the button, also after shutdown then create.
 - `src/game/minigames/finishOnce.contract.test.ts`: After Skip, a second Skip, Try again and another miss still give exactly one result and one finish event.
