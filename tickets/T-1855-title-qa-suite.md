@@ -9,7 +9,7 @@ priority: normal
 size: M
 model: sonnet
 depends: [T-1846, T-1847]
-files: [tools/qa/suites/title.ts, tools/qa/suites/title.test.ts, tools/qa/run.ts, docs/UI-SCALE.md, docs/TESTING.md]
+files: [tools/qa/suites/title.ts, tools/qa/suites/title.test.ts, tools/qa/run.ts, docs/UI-SCALE.md, docs/TESTING.md, docs/PLAYTEST.md]
 ---
 ## Goal
 The title screen lays its buttons out differently in windows under 700px tall (T-1840), and no QA suite looks at it there: the shortest window tested is 720px. Add a `title` suite that does.
