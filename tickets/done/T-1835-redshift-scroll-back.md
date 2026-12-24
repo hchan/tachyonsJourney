@@ -2,7 +2,7 @@
 id: T-1835
 title: Choosing a card in the redshift game does not scroll the player back
 kind: bug
-status: ready
+status: done
 chapter: ch10
 parent: none
 priority: normal

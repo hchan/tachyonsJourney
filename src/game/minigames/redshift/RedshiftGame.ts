@@ -83,7 +83,7 @@ const STACK = {
   intro: 'order:4;flex:none;align-self:center;',
   caption: 'position:static;order:5;flex:none;margin:0 8px 8px;',
   keys: 'order:6;flex:none;margin:0 8px 8px;',
-  // Held at the foot of the column, over whatever scrolls behind it (see reveal() for short screens).
+  // Held at the foot of the column, over whatever scrolls behind it (see pinBar() for short screens).
   bar: 'position:sticky;bottom:0;order:7;flex:none;margin-top:auto;padding-bottom:4px;background:#000;',
 } as const;
 
@@ -160,8 +160,8 @@ export class RedshiftGame extends MiniGameScene {
       this.controls = [];
       this.parts = [];
     });
-    this.say(this.miniInit.spec.howToPlay);
     this.refresh();
+    this.say(this.miniInit.spec.howToPlay);
     this.cards[0]?.focus();
   }
 
@@ -191,8 +191,8 @@ export class RedshiftGame extends MiniGameScene {
     this.order = [...this.initial];
     this.selected = 0;
     this.setEnabled(true);
-    this.say(this.miniInit.spec.howToPlay);
     this.refresh();
+    this.say(this.miniInit.spec.howToPlay);
     this.cards[0]?.focus();
   }
 
@@ -221,6 +221,8 @@ export class RedshiftGame extends MiniGameScene {
     this.selected = to;
     this.refresh();
     this.cards[to]?.focus();
+    // focus() leaves a card that is partly cut off where it is. No focus change, no scroll at all.
+    if (this.stacked) this.cards[to]?.scrollIntoView?.({ block: 'nearest' });
   }
 
   private check(): void {
@@ -231,8 +233,8 @@ export class RedshiftGame extends MiniGameScene {
         this.newRound();
         this.buildCards();
         this.selected = 0;
-        this.say(COPY.roundTwo);
         this.refresh();
+        this.say(COPY.roundTwo);
         this.cards[0]?.focus();
         return;
       }
@@ -248,18 +250,17 @@ export class RedshiftGame extends MiniGameScene {
       this.win();
       return;
     }
-    this.say(`${COPY.miss} ${hintFor(this.order)}`);
     const wrong = judgeOrder(this.order).firstWrong;
     this.marked = wrong >= 0 ? [wrong, wrong + 1] : [];
+    this.refresh();
+    this.say(`${COPY.miss} ${hintFor(this.order)}`);
     if (!this.freeMissUsed) {
       // The first miss in each attempt is free: hint and marks, progress kept, no panel.
       this.freeMissUsed = true;
-      this.refresh();
       return;
     }
     this.awaitingRetry = true;
     this.setEnabled(false);
-    this.refresh();
     this.missed();
   }
 
@@ -307,12 +308,16 @@ export class RedshiftGame extends MiniGameScene {
    * The normal text size is never restacked.
    */
   private fit(): void {
+    const scroll = this.part('scroll');
+    // Read first: the column loses its box, and so its position, while the normal layout is measured.
+    const top = this.stacked ? (scroll?.scrollTop ?? 0) : 0;
     this.setStacked(false);
     const size = document.documentElement?.getAttribute('data-text-size');
     if ((size === 'large' || size === 'max') && this.collides()) {
       this.setStacked(true);
       this.clearPrivacyLink();
-      this.reveal();
+      this.pinBar();
+      if (scroll) scroll.scrollTop = top;
     }
     this.draw();
   }
@@ -366,26 +371,35 @@ export class RedshiftGame extends MiniGameScene {
   }
 
   /**
-   * Scrolls the column so the status line shows above the buttons, but never past the top of the
-   * cards: the galaxies the line talks about stay in view. Instant, and moves no focus.
-   * On a very short screen the pinned buttons would leave little to read, so they scroll too.
+   * Pins the buttons at the foot of the column. On a very short screen they would leave little to
+   * read, so there they scroll too. Returns where the readable part of the column ends.
    */
-  private reveal(): void {
+  private pinBar(): number {
     const scroll = this.part('scroll');
-    const row = this.part('row');
-    const status = this.part('status');
     const bar = this.part('bar');
-    if (!scroll || !row || !status || !bar) return;
-    scroll.scrollTop = 0;
+    if (!scroll || !bar) return 0;
     const view = scroll.getBoundingClientRect();
     const buttons = bar.getBoundingClientRect();
     const pinned = buttons.height <= view.height / 2;
     if (!pinned) bar.style.position = 'static';
     // So the browser does not leave a focused card behind pinned buttons.
     scroll.style.scrollPaddingBottom = pinned ? `${Math.ceil(buttons.height)}px` : '0px';
-    const foot = pinned ? buttons.top : bottomOf(view);
-    const hidden = bottomOf(status.getBoundingClientRect()) - foot;
-    const most = row.getBoundingClientRect().top - view.top;
+    return pinned ? buttons.top : bottomOf(view);
+  }
+
+  /**
+   * For a new message, in the stacked column only: scrolls so the status line shows above the
+   * buttons, but never past the top of the cards, as the galaxies it talks about stay in view.
+   * Instant, and moves no focus.
+   */
+  private reveal(): void {
+    const scroll = this.part('scroll');
+    const row = this.part('row');
+    const status = this.part('status');
+    if (!this.stacked || !scroll || !row || !status) return;
+    scroll.scrollTop = 0;
+    const hidden = bottomOf(status.getBoundingClientRect()) - this.pinBar();
+    const most = row.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
     scroll.scrollTop = Math.max(0, Math.min(hidden, most));
   }
 
@@ -425,9 +439,11 @@ export class RedshiftGame extends MiniGameScene {
     for (const b of [...this.cards, ...this.controls]) b.disabled = !on;
   }
 
+  /** A new message: lay out again and bring it into view. Call it once the cards are drawn. */
   private say(text: string): void {
     if (this.status) this.status.textContent = text;
     this.fit();
+    this.reveal();
   }
 
   private makeButton(label: string, css: string, fn: () => void): HTMLButtonElement {
