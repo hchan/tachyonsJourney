@@ -1555,3 +1555,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Clicking the resting Keep going button while the menu or another dialog is open over a won game no longer pulls the keyboard out of that dialog. (T-1878)
 - Pressing Enter on a fact card no longer also presses a button on the next screen, and Enter or Space on the Menu button now opens the menu instead of turning the card. (T-1873)
 - In the string game, the line after your second tug now stays up long enough to read before the first friend speaks. (T-1868)
+- At the largest text size the colour pick game now shows its round line, wrong-pick hint and win line on screen, also when Text size is raised after winning. (T-1874)

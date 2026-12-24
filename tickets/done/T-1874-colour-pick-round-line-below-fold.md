@@ -2,7 +2,7 @@
 id: T-1874
 title: Show the colour pick round line and hint on screen at the largest text size
 kind: bug
-status: ready
+status: done
 chapter: ch04
 parent: none
 priority: normal

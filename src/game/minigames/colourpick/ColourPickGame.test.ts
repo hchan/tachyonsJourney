@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit } from '../../../story/types';
 import type { FakeDocument, FakeNode } from '../testing/sceneHarness';
 
@@ -305,7 +305,7 @@ describe('ColourPickGame win line on screen', () => {
     Object.assign(msg, { offsetTop: msgTop, offsetHeight: 46 });
     rightPick();
     rightPick();
-    expect(msg.style.order).toBeUndefined();
+    expect(msg.style.order).toBe('');
     rightPick();
     expect(msg.textContent).toBe('You found Garry!');
     return { scroller, msg };
@@ -321,8 +321,144 @@ describe('ColourPickGame win line on screen', () => {
 
   it('leaves the order alone when the line already fits, and scrolls back to the top', () => {
     const { scroller, msg } = winWithLineAt(396);
-    expect(msg.style.order).toBeUndefined();
+    expect(msg.style.order).toBe('');
     expect(scroller.scrollTop).toBe(0);
+  });
+});
+
+describe('ColourPickGame line kept on screen at large text', () => {
+  type Box = InstanceType<typeof FakeNode> & { offsetTop: number; scrollTop: number };
+  /** Fake layout: where the line's top is with the roomy margins and with them dropped. */
+  const layout = { roomy: 0, tight: 0 };
+  class FakeObserver {
+    static all: FakeObserver[] = [];
+    live = true;
+    constructor(readonly fire: () => void) {
+      FakeObserver.all.push(this);
+    }
+    observe(): void {}
+    disconnect(): void {
+      this.live = false;
+    }
+  }
+  const frames = new Map<number, () => void>();
+  let frameId = 0;
+  const flush = (): void => {
+    const due = [...frames.values()];
+    frames.clear();
+    for (const fn of due) fn();
+  };
+
+  beforeEach(() => {
+    FakeObserver.all = [];
+    frames.clear();
+    vi.stubGlobal('ResizeObserver', FakeObserver);
+    vi.stubGlobal('requestAnimationFrame', (fn: () => void) => {
+      frames.set(++frameId, fn);
+      return frameId;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => void frames.delete(id));
+  });
+  afterEach(() => void vi.unstubAllGlobals());
+
+  /** A 720 tall scroller; the line is 46 tall. */
+  function start(roomy: number, tight: number): { scroller: Box; how: Box; msg: Box } {
+    h = createSceneHarness(ColourPickGame, { init });
+    h.create();
+    const all = root().all();
+    const scroller = all.find((n) => n.attrs['data-colourpick-scroll'] !== undefined) as Box;
+    const how = all.find((n) => n.tag === 'p' && n.textContent === 'Pick') as Box;
+    const msg = all.find((n) => n.attrs['aria-live'] !== undefined) as Box;
+    Object.assign(layout, { roomy, tight });
+    Object.assign(scroller, { clientHeight: 720, scrollTop: 0 });
+    Object.assign(msg, { offsetHeight: 46 });
+    Object.defineProperty(msg, 'offsetTop', {
+      get: () => (how.style.margin === '0' ? layout.tight : layout.roomy),
+    });
+    return { scroller, how, msg };
+  }
+
+  const resizes = (): number =>
+    (
+      h.scene as unknown as { game: { scale: { listenerCount(e: string): number } } }
+    ).game.scale.listenerCount('resize');
+
+  it('drops the paragraph margins so the round line and the hint fit, in their usual place', () => {
+    const { how, msg } = start(747, 627);
+    rightPick();
+    expect(msg.textContent).toContain('Round 2 of 3');
+    expect([how.style.margin, msg.style.margin, msg.style.order]).toEqual(['0', '0', '']);
+    wrongPick();
+    expect(msg.textContent).toContain('star');
+    expect([how.style.margin, msg.style.margin, msg.style.order]).toEqual(['0', '0', '']);
+  });
+
+  it('leaves the roomy layout when the line fits, and gives it back when it fits again', () => {
+    // It ends 14 above the fold, closer than the bottom padding: not cut off, so no scrolling.
+    const { scroller, how, msg } = start(660, 300);
+    wrongPick();
+    expect([how.style.margin, msg.style.margin]).toEqual(['', '']);
+    expect(scroller.scrollTop).toBe(0);
+    layout.roomy = 747;
+    layout.tight = 627;
+    FakeObserver.all[0]?.fire();
+    flush();
+    expect([how.style.margin, msg.style.margin]).toEqual(['0', '0']);
+    layout.roomy = 396;
+    FakeObserver.all[0]?.fire();
+    flush();
+    expect([how.style.margin, msg.style.margin]).toEqual(['', '']);
+  });
+
+  it('keeps the line under the buttons in a tiny window and scrolls to it only when cut off', () => {
+    const { scroller, msg } = start(900, 780);
+    scroller.scrollTop = 40;
+    wrongPick();
+    expect(msg.style.order).toBe('');
+    // The line ends at 780 + 46 in a 720 tall view; 24 more is the padding below it.
+    expect(scroller.scrollTop).toBe(130);
+    scroller.scrollTop = 200;
+    wrongPick();
+    expect(scroller.scrollTop).toBe(200);
+  });
+
+  it('places the win line again when text or window size changes after the win', () => {
+    const { scroller, msg } = start(396, 300);
+    rightPick();
+    rightPick();
+    rightPick();
+    flush();
+    expect(msg.style.order).toBe('');
+    layout.roomy = 900;
+    layout.tight = 780;
+    scroller.scrollTop = 40;
+    FakeObserver.all[0]?.fire();
+    flush();
+    expect(msg.style.order).toBe('-1');
+    expect(scroller.scrollTop).toBe(0);
+    layout.roomy = 396;
+    // A moved canvas changes no size, so the scale manager's event must be heard too.
+    (h.scene as unknown as { game: { scale: { emit(e: string): void } } }).game.scale.emit(
+      'resize',
+    );
+    flush();
+    expect(msg.style.order).toBe('');
+  });
+
+  it('stops watching and cancels the pending frame on each of two restarts', () => {
+    start(396, 300);
+    for (let i = 0; i < 2; i++) {
+      expect(FakeObserver.all.filter((o) => o.live)).toHaveLength(1);
+      // The stage frame's listener and the game's own.
+      expect(resizes()).toBe(2);
+      FakeObserver.all.at(-1)?.fire();
+      expect(frames.size).toBe(1);
+      h.shutdown();
+      expect(FakeObserver.all.filter((o) => o.live)).toHaveLength(0);
+      expect(resizes()).toBe(0);
+      expect(frames.size).toBe(0);
+      h.create();
+    }
   });
 });
 
