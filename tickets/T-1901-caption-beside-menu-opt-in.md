@@ -22,7 +22,7 @@ With that in place, also use it at the smaller text sizes in `ch03.game`, where 
 
 ## Acceptance
 
-- [ ] In `ch12.game` at the largest text, at 640x360, 900x506, 1024x768 and 1280x720, the longest caption covers neither face. If the centred caption cannot do that somewhere, stop and report.
+- [ ] In `ch12.game` at the largest text, at 640x360, 900x506, 1024x768 and 1280x720, no caption that `ch12.game` can show covers either face. The "sigh" caption is left out: it plays on a miss, and this game has none (it would cover both faces by 14 px at 640x360). Check the list of cues the game can send in the code, shared ones included.
 - [ ] In `ch03.game` at all four sizes and every text size, the longest caption covers neither the flag nor the flag ledge, stays on one line, and is clear of Menu, Hint, the mission line and the attempt panel. Checked by screenshot.
 - [ ] `ch08`'s climb is no worse than before.
 - [ ] The request is taken back on shutdown: after leaving a platform game, across two restarts, the next scene's caption is centred.
