@@ -2,7 +2,7 @@
 id: T-1869
 title: Bring the mini-game docs up to date with the panel, Keep going, Hint corner and held keys
 kind: docs
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low
