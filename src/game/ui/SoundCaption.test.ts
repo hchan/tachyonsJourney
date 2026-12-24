@@ -6,7 +6,7 @@ function setup() {
   const el = {
     textContent: '' as string | null,
     className: '',
-    style: { cssText: '' },
+    style: { cssText: '', opacity: '' },
     attrs: {} as Record<string, string>,
     removed: false,
     setAttribute(k: string, v: string) {
@@ -106,6 +106,27 @@ describe('createSoundCaption', () => {
     expect(CAPTION_HOLD_MS).toBeGreaterThan(0);
     s.fire();
     expect(s.el.textContent).toBe('');
+  });
+
+  it('draws nothing while it has no words: before the first caption and after it clears', () => {
+    const s = setup();
+    expect(s.el.style.opacity).toBe('0');
+    s.cue('A soft click');
+    expect(s.el.style.opacity).toBe('1');
+    s.fire();
+    expect(s.el.style.opacity).toBe('0');
+    s.advance(1000);
+    s.cue('A second click');
+    expect(s.el.style.opacity).toBe('1');
+  });
+
+  it('never hides the live region from screen readers', () => {
+    const s = setup();
+    s.cue('A soft click');
+    s.fire();
+    expect(s.el.style.cssText).not.toMatch(/display:\s*none|visibility:/);
+    expect(s.el.attrs).not.toHaveProperty('hidden');
+    expect(s.el.attrs).not.toHaveProperty('aria-hidden');
   });
 
   it('allows one caption per second', () => {

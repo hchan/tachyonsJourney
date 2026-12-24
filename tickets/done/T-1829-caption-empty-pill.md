@@ -2,7 +2,7 @@
 id: T-1829
 title: No empty blue pill at the top of the screen when no sound caption is showing
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal

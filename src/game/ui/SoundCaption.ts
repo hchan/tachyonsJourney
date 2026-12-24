@@ -2,6 +2,8 @@
  * A role=status DOM line that shows what a cue sounds like, for players who cannot hear it.
  * At most one caption per second; a newer one replaces the older. No animation, so reduced
  * motion needs nothing special. The node and the cue subscription go on destroy.
+ * With no words the box has zero opacity, so no empty pill is drawn. It is never display:none or
+ * visibility:hidden, which can stop screen readers announcing the next caption.
  * It is one line at the top of the stage; CAPTION_CLEAR is the room it needs there.
  */
 import type { CueRecipe } from '../../core/audio/recipes';
@@ -26,7 +28,7 @@ export const CAPTION_CLEAR = `calc(${TOP} + ${uiFont(1)} * ${LINE_HEIGHT} + ${PA
 interface CaptionNode {
   textContent: string | null;
   className: string;
-  style: { cssText: string };
+  style: { cssText: string; opacity: string };
   setAttribute(name: string, value: string): void;
   remove(): void;
 }
@@ -64,7 +66,11 @@ export function createSoundCaption({
     `padding:${PAD} 0.75rem;border-radius:0.5rem;background:#1b2540;color:#e8eefc;` +
     `font-family:${bodyFontStack()};font-size:${uiFont(1)};line-height:${LINE_HEIGHT};` +
     'text-align:center;pointer-events:none;';
-  el.textContent = '';
+  const show = (words: string): void => {
+    el.textContent = words;
+    el.style.opacity = words ? '1' : '0';
+  };
+  show('');
   parent.append(el);
 
   let last = -Infinity;
@@ -77,11 +83,11 @@ export function createSoundCaption({
     const t = now();
     if (t - last < CAPTION_MIN_GAP_MS) return;
     last = t;
-    el.textContent = recipe.caption;
+    show(recipe.caption);
     stopTimer();
     timer = setTimer(() => {
       timer = null;
-      el.textContent = '';
+      show('');
     }, CAPTION_HOLD_MS);
   });
 
