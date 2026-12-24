@@ -266,6 +266,8 @@ export class PlatformerGame extends MiniGameScene {
       b.setAttribute('aria-keyshortcuts', keys);
       b.style.cssText = `min-width:44px;min-height:44px;width:72px;height:72px;font:${uiFont(1.75)} sans-serif;border-radius:12px;touch-action:none;pointer-events:auto;`;
       b.addEventListener('pointerdown', on.pointerDown);
+      // A press takes no focus, so Space after it still jumps. pointerdown cannot stop focus.
+      b.addEventListener('mousedown', (e: MouseEvent) => e.preventDefault());
       // Enter and Space are handled here; preventDefault stops the browser's own click.
       const confirm = (e: KeyboardEvent): boolean => e.key === 'Enter' || e.key === ' ';
       b.addEventListener('keydown', (e: KeyboardEvent) => {
