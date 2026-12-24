@@ -1479,3 +1479,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The last chapter's string game no longer shows a second thin wavy line behind the string you steer. (T-1790)
 - The climbing and acorn games now play a soft rising note each time you reach a new ledge before the last one. (T-1771)
 - The wormhole and progress-note sounds are now type-checked like the other cues, and the audio docs describe how the wormhole sound ends. (T-1782)
+- A new test catches an added shader line that would wash out the cast's body colours. (T-1783)

@@ -100,6 +100,25 @@ describe('castMaterial', () => {
     expect(CAST_FRAGMENT_SHADER).toContain('rim * 0.25 * uGlow');
   });
 
+  it('writes the body colour only in the known ways before the face is drawn', () => {
+    const code = CAST_FRAGMENT_SHADER.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '');
+    const main = code.indexOf('void main()');
+    const eyes = code.indexOf('if (uEyes < 1.5)');
+    expect(main).toBeGreaterThan(-1);
+    expect(eyes).toBeGreaterThan(main);
+    // Every statement naming `col`, so compound, swizzle and helper-call writes count too.
+    const touches = code
+      .slice(main, eyes)
+      .split(/[;{}]/)
+      .map((statement) => statement.replace(/\s+/g, ' ').trim())
+      .filter((statement) => /\bcol\b/.test(statement));
+    expect(touches).toEqual([
+      'vec3 col = uBody * shade',
+      'col = mix(col, vec3(1.0), 0.25 * uGlow)',
+      'col += vec3(0.55, 0.7, 1.0) * rim * 0.45',
+    ]);
+  });
+
   it('makes every speaking body brighter without clipping a channel to white', () => {
     for (const look of Object.values(CAST_LOOKS)) {
       const quiet = [16, 8, 0].map((shift) => ((look.body >> shift) & 0xff) / 255);

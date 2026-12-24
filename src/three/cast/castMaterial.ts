@@ -12,7 +12,10 @@ import { CAST_LOOKS, type CastLook } from './castLooks';
  */
 export const BOWTIE_COLOUR: number = CAST_LOOKS.garry.body;
 
-/** How far a speaking body mixes towards white (at uGlow = 1). Below 1, so no channel clips. */
+/**
+ * How far a speaking body mixes towards white (at uGlow = 1). Below 1, so the body mix itself
+ * never clips; the rim light added after it can pass 1.0 at the very edge.
+ */
 export const SPEAK_LIFT = 0.25;
 
 export const CAST_VERTEX_SHADER = /* glsl */ `

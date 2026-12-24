@@ -2,7 +2,7 @@
 id: T-1783
 title: Cast colour tests catch a washed-out body
 kind: test
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
