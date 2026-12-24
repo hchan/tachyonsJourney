@@ -861,21 +861,72 @@ describe('PlatformerGame progress notes', () => {
     expect(notes()).toEqual(['progress-note-0']);
   });
 
-  it('stays quiet when a fall returns to a ledge that was bounced off uncounted', () => {
+  /** Jump pressed just before touchdown: it fires on the landing frame. */
+  const bounce = (idx: number): void => {
+    above(idx);
+    player().coyote = 0; // so the press waits for the touchdown, then bounces off
+    kb().emit('keydown-UP');
+    h.update(16);
+    expect(player().respawn.platform).toBe(idx);
+    expect(player().grounded).toBe(false);
+    expect(player().vy).toBeGreaterThan(0);
+  };
+  const domText = (attr: string): string | undefined =>
+    (
+      document.body as unknown as {
+        all(): { attrs: Record<string, string>; textContent: string }[];
+      }
+    )
+      .all()
+      .find((n) => attr in n.attrs)?.textContent;
+
+  it.each([
+    ['ch03.game', 'Ledge'],
+    ['ch08.game', 'Stop'],
+  ])('counts a ledge bounced straight off on %s, once', (id, word) => {
+    start(id);
+    stand();
+    const n = level().platforms.length;
+    bounce(1);
+    expect(domText('data-platformer-ledge')).toBe(`${word} 2 of ${n}`);
+    expect(notes()).toEqual(['progress-note-0']);
+    land(1);
+    stand();
+    bounce(1);
+    expect(notes()).toEqual(['progress-note-0']);
+  });
+
+  it('moves the energy stage on a bounce', () => {
+    start('ch03.game');
+    stand();
+    bounce(2);
+    expect(domText('data-platformer-stage')).toBe('Garry is now: X-ray');
+  });
+
+  it.each([
+    ['ch03.game', 'You reached the top ledge!'],
+    ['ch08.game', 'Home at last. Well done!'],
+  ])('wins on a bounce off the goal on %s, with no progress note', (id, line) => {
+    start(id);
+    stand();
+    bounce(level().goal);
+    expect(h.results).toHaveLength(1);
+    expect(h.results[0]).toMatchObject({ outcome: 'won' });
+    expect(winSparkle).toHaveBeenCalledTimes(1);
+    expect((h.scene as unknown as { msg: { textContent: string } }).msg.textContent).toBe(line);
+    expect(notes()).toEqual([]);
+  });
+
+  it('plays no second note when a fall returns to a ledge that was bounced off', () => {
     start();
     stand();
-    above(1);
-    player().coyote = 0; // so the queued press waits for the touchdown, then bounces off
-    (h.scene as unknown as { jumpQueued: boolean }).jumpQueued = true;
-    h.update(16);
-    expect(player().respawn.platform).toBe(1);
-    expect(player().grounded).toBe(false);
+    bounce(1);
     fall();
     stand();
     expect((h.scene as unknown as { bestLedge: number }).bestLedge).toBe(1);
-    expect(notes()).toEqual([]);
+    expect(notes()).toEqual(['progress-note-0']);
     land(2);
-    expect(notes()).toEqual(['progress-note-1']);
+    expect(notes()).toEqual(['progress-note-0', 'progress-note-1']);
   });
 });
 
