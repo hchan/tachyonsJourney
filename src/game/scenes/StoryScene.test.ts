@@ -10,7 +10,7 @@ vi.mock('../ui/uiRoot', () => ({ uiRootFor: () => ({ el: uiRoot.el }) }));
 
 interface FakeBox {
   parent: unknown;
-  opts: { onDone: () => void; reducedMotion: boolean };
+  opts: { onDone: () => void; reducedMotion: boolean; onLine?: (l: { speaker: string }) => void };
   shown: unknown;
   destroy: ReturnType<typeof vi.fn>;
   setReducedMotion: ReturnType<typeof vi.fn>;
@@ -22,7 +22,7 @@ vi.mock('../ui/DialogueBox', () => ({
     destroy = vi.fn();
     constructor(
       public parent: unknown,
-      public opts: { onDone: () => void; reducedMotion: boolean },
+      public opts: { onDone: () => void; reducedMotion: boolean; onLine?: (l: { speaker: string }) => void },
     ) {
       boxes.push(this);
     }
@@ -270,6 +270,27 @@ describe('StoryScene', () => {
     s.shutdown();
   });
 
+  it('highlights each line speaker on the stage, also for a late stage, and clears on shutdown', async () => {
+    const stage = { reducedMotion: false, highlightSpeaker: vi.fn() };
+    mountStoryStage.mockResolvedValueOnce(stage);
+    const s = makeScene();
+    const box0 = boxes.length;
+    s.scene.create({
+      chapter,
+      step: { kind: 'story', beatId: 'b' } as StepRef,
+      stepIndex: 0,
+      onDone: vi.fn(),
+    });
+    const box = boxes[box0]!;
+    box.opts.onLine!({ speaker: 'Tera' });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(stage.highlightSpeaker).toHaveBeenLastCalledWith('tera');
+    box.opts.onLine!({ speaker: 'narrator' });
+    expect(stage.highlightSpeaker).toHaveBeenLastCalledWith('narrator');
+    s.shutdown();
+    expect(stage.highlightSpeaker).toHaveBeenLastCalledWith(null);
+  });
+
   it('a rejecting backdrop still plays the lines, draws the star fallback, and leaks no rejection', async () => {
     const unhandled: unknown[] = [];
     const onUnhandled = (e: unknown): void => void unhandled.push(e);
@@ -365,7 +386,7 @@ describe('StoryScene', () => {
     expect(mountStoryStage.mock.calls.at(-1)![0]).toMatchObject({ art, reducedMotion: true });
 
     const ok = makeScene();
-    const stage = { reducedMotion: true };
+    const stage = { reducedMotion: true, highlightSpeaker: vi.fn() };
     mountStoryStage.mockResolvedValueOnce(stage);
     ok.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
     await Promise.resolve();
@@ -645,7 +666,7 @@ describe('StoryScene star fallback on context loss', () => {
     hostState.host = host;
     const s = makeScene();
     (s.scene['registry'] as { get: () => boolean }).get = () => reduced;
-    mountStoryStage.mockResolvedValueOnce({ reducedMotion: reduced });
+    mountStoryStage.mockResolvedValueOnce({ reducedMotion: reduced, highlightSpeaker: vi.fn() });
     s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
     await tick();
     return { s, host };
@@ -707,7 +728,7 @@ describe('StoryScene star fallback on context loss', () => {
     hostState.host = host;
     const s = makeScene();
     for (let i = 0; i < 3; i++) {
-      mountStoryStage.mockResolvedValueOnce({ reducedMotion: false });
+      mountStoryStage.mockResolvedValueOnce({ reducedMotion: false, highlightSpeaker: vi.fn() });
       s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
       await tick();
       expect(host.contextListeners.size).toBe(1);
@@ -746,7 +767,7 @@ describe('StoryScene star fallback on context loss', () => {
     const scale = Object.assign(new ContextEmitter(), { width: 800, height: 600 });
     s.scene['scale'] = scale;
     for (let i = 0; i < 3; i++) {
-      mountStoryStage.mockResolvedValueOnce({ reducedMotion: false });
+      mountStoryStage.mockResolvedValueOnce({ reducedMotion: false, highlightSpeaker: vi.fn() });
       s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
       await tick();
       host.lose();
@@ -769,7 +790,7 @@ describe('StoryScene star fallback on context loss', () => {
     const scale = Object.assign(new ContextEmitter(), { width: 800, height: 600 });
     s.scene['scale'] = scale;
     for (let i = 0; i < 2; i++) {
-      mountStoryStage.mockResolvedValueOnce({ reducedMotion: false });
+      mountStoryStage.mockResolvedValueOnce({ reducedMotion: false, highlightSpeaker: vi.fn() });
       s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
       await tick();
       host.lose();

@@ -93,6 +93,42 @@ describe('ChapterStage cast orbs', () => {
   });
 });
 
+describe('ChapterStage.highlightSpeaker', () => {
+  const art2 = { backdrop: 'sky-a', props: [], cast: ['ingrid', 'tera', 'nobody'] } as ChapterArt;
+  let t = 0;
+  /** Advance the stage clock well past the 200 ms tween, in small steps. */
+  const run = (stage: ChapterStage): void => {
+    for (let i = 0; i < 20; i++) stage.update((t += 50));
+  };
+  const glowOf = (stage: ChapterStage, name: string): number => {
+    let v = -1;
+    stage.scene.traverse((o) => {
+      if (o.name === name) v = ((o as THREE.Mesh).material as THREE.ShaderMaterial).uniforms['uGlow']!.value;
+    });
+    return v;
+  };
+
+  it('lights exactly one orb, and nobody for null, the narrator or an off-stage id', () => {
+    const stage = new ChapterStage(THREE, art2);
+    stage.highlightSpeaker('tera');
+    run(stage);
+    expect(glowOf(stage, 'cast-tera')).toBe(1);
+    expect(glowOf(stage, 'cast-ingrid')).toBe(0);
+    stage.highlightSpeaker('ingrid');
+    run(stage);
+    expect(glowOf(stage, 'cast-tera')).toBe(0);
+    expect(glowOf(stage, 'cast-ingrid')).toBe(1);
+    for (const none of [null, 'narrator', 'molly']) {
+      stage.highlightSpeaker(none);
+      run(stage);
+      expect(glowOf(stage, 'cast-ingrid')).toBe(0);
+      stage.highlightSpeaker('ingrid');
+      run(stage);
+    }
+    stage.dispose();
+  });
+});
+
 describe('ChapterStage cast orbs after dispose and under a model', () => {
   const cast: ChapterArt = { backdrop: 'sky-a', props: [], cast: ['ingrid'] };
 

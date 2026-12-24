@@ -10,6 +10,8 @@ export interface DialogueOptions {
   charsPerSecond?: number;
   /** If set, advance by itself this many ms after a line is fully shown. */
   autoAdvanceMs?: number;
+  /** Called each time a line starts (the first line included). */
+  onLine?: (line: StoryLine) => void;
   /** Called when the player advances past the last line. */
   onDone: () => void;
 }
@@ -200,6 +202,7 @@ export class DialogueBox {
     const line = this.line;
     if (!line) return;
     this.clearTimers();
+    this.opts.onLine?.(line);
     const name = speakerName(line.speaker);
     this.speakerEl.textContent = name ?? '';
     this.speakerEl.style.display = name === null ? 'none' : '';

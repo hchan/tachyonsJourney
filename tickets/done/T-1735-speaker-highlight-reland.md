@@ -2,7 +2,7 @@
 id: T-1735
 title: The cast orb who is speaking glows on stage (re-land of T-1728)
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal
