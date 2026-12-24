@@ -4,10 +4,12 @@ import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
+vi.mock('../castGlyph', () => ({ drawCastGlyph: vi.fn() }));
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { DodgeGame } = await import('./DodgeGame');
 const { winSparkle } = await import('../winSparkle');
+const { drawCastGlyph } = await import('../castGlyph');
 
 const spec: MiniGameSpec = {
   id: 'ch01.game',
@@ -519,5 +521,34 @@ describe('DodgeGame blur releases a pointer drag', () => {
     s.game.events.emit('blur');
     s.input.emit('pointermove', { worldX: 500, worldY: 300 });
     expect(s.target).toBeNull();
+  });
+});
+
+describe('DodgeGame cast glyphs', () => {
+  const glyphs = (i: MiniGameInit): { x: number; r: number; look: unknown }[] => {
+    vi.mocked(drawCastGlyph).mockClear();
+    h = createSceneHarness(DodgeGame, { init: i });
+    h.create();
+    h.update(16);
+    h.shutdown();
+    return vi.mocked(drawCastGlyph).mock.calls.map((c) => ({ x: c[1], r: c[3], look: c[4] }));
+  };
+
+  it('ch01 draws Tachyon (yellow, one eye) as the ship and Tera (two eyes, blush) as the friend', () => {
+    const calls = glyphs(init);
+    expect(calls).toHaveLength(2);
+    const tera = calls.find((c) => c.r !== PLAYER_RADIUS);
+    const ship = calls.find((c) => c.r === PLAYER_RADIUS);
+    expect(ship?.look).toEqual({ body: 0xf4f32d, eyes: 1 });
+    expect(tera?.look).toEqual({ body: 0xff88cc, eyes: 2, blush: true });
+  });
+
+  it('ch11 keeps its current look and draws no glyphs', () => {
+    const init11 = {
+      ...init,
+      chapterId: 'ch11-war-within-the-universe',
+      spec: { ...spec, id: 'ch11.game', family: 'dodge' },
+    } as MiniGameInit;
+    expect(glyphs(init11)).toHaveLength(0);
   });
 });
