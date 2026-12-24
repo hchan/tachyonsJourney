@@ -59,6 +59,8 @@ export interface AttemptPanel {
   update(failedAttempts: number, finished: boolean, asked?: boolean): void;
   /** The button to focus after a miss: Try it easier the first time the nudge shows, else Retry. */
   focusTarget(): HTMLButtonElement;
+  /** Stops the layout watching and drops its queued frame. Safe to call twice. */
+  dispose(): void;
 }
 
 /** A HIT_CSS-sized DOM button, shared with the Hint button. */
@@ -243,7 +245,7 @@ export function buildAttemptPanel(
     const view = doc.defaultView;
     if (watcher || !view?.ResizeObserver) return;
     watcher = new view.ResizeObserver(() => {
-      // The scene removes the panel on teardown without telling it; the removal itself resizes it.
+      // For a panel removed without dispose(): the removal itself resizes it.
       if (!root.isConnected) unwatch();
       // Next frame: moving the row resizes the watched words, which in here is a resize loop.
       else
@@ -300,5 +302,6 @@ export function buildAttemptPanel(
       }
       return retry;
     },
+    dispose: unwatch,
   };
 }

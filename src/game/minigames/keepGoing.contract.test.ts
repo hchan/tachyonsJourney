@@ -297,6 +297,37 @@ describe('a won mini-game waits for Keep going', () => {
     });
   });
 
+  it('leaves focus in the dialog when a mouse press on it is ignored (T-1878)', () => {
+    won(Stub as unknown as SceneClass, 'stub', (h) => {
+      const dialog = fakeDialog();
+      // A mouse press as a browser does it: it focuses the button unless pointerdown is cancelled.
+      const mousePress = (): void => {
+        if (!send('pointerdown', { timeStamp: now })) keepButton()?.focus();
+        send('click', { timeStamp: now, detail: 1 });
+      };
+      const inDialog = (
+        globalThis as unknown as { document: { createElement(t: string): FakeNode } }
+      ).document.createElement('button');
+      doc().body.append(inDialog);
+      inDialog.focus();
+      dialog.open = true;
+      // Early and late alike: a press behind a dialog is never one for the game.
+      for (const at of [WON_AT + 100, WON_AT + GUARD]) {
+        now = at;
+        mousePress();
+        expect(doc().activeElement).toBe(inDialog);
+      }
+      expect(h.results).toHaveLength(0);
+      // No dialog: the press is left to the browser, and counts.
+      dialog.open = false;
+      expect(send('pointerdown', { timeStamp: now })).toBe(false);
+      mousePress();
+      expect(doc().activeElement).toBe(keepButton());
+      expect(h.results).toHaveLength(1);
+      inDialog.remove();
+    });
+  });
+
   it('takes focus once the dialog that covered the win closes, over two restarts (T-1865)', () => {
     const watching = fakeMutationObserver();
     const h = createSceneHarness(Stub as unknown as new () => Driven, {
