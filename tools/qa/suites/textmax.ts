@@ -259,12 +259,6 @@ const SMALL = '640x360';
 
 export const KNOWN: Known[] = [
   {
-    ticket: 'T-new-small-caption-over-win-line',
-    size: SMALL,
-    game: /./,
-    problem: /^text "A soft swell as the wormhole glows" over text "You did it!"$/,
-  },
-  {
     ticket: 'T-new-colour-pick-privacy-over-particle',
     size: SMALL,
     game: /^ch04\.game$/,
@@ -553,10 +547,18 @@ export function measurePin(
 export const LONGEST_CAPTION = 'A soft swell as the wormhole glows';
 
 /**
- * Page side: every visible line of text and every button, with what clips and scrolls it. The sound
- * caption shows LONGEST_CAPTION while this runs, and is put back as it was.
+ * The longest caption a mini-game can still be showing after a win; a test keeps it so. The win
+ * chime, clicks and notes are shorter. The miss sigh stays up when Try again and the winning move
+ * both come within a second of it, which drops their captions. Skipping leaves the game, and the
+ * big bang and wormhole cues play in other scenes.
  */
-export const COLLECT = `(() => {
+export const LONGEST_WIN_CAPTION = 'A soft, gentle sigh. Try again!';
+
+/** The caption a state is measured with. */
+export const captionFor = (state: string): string =>
+  state === 'toast' || state === 'won' ? LONGEST_WIN_CAPTION : LONGEST_CAPTION;
+
+const collectExpr = (words: string): string => `(() => {
   const CONTROL = 'button,a[href],input,select,textarea,summary,[role=button]';
   const cut = (a, b) => ({ left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom) });
   const box = (r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
@@ -620,7 +622,7 @@ export const COLLECT = `(() => {
   const caption = document.querySelector('.sound-caption');
   const was = caption && { text: caption.textContent, opacity: caption.style.opacity };
   if (caption) {
-    caption.textContent = ${JSON.stringify(LONGEST_CAPTION)};
+    caption.textContent = ${JSON.stringify(words)};
     caption.style.opacity = '1';
     // The whole filled box covers what is under it, not only its letters. It is painted over the panel.
     if (shown(caption))
@@ -648,6 +650,13 @@ export const COLLECT = `(() => {
   }
   return out;
 })()`;
+
+/**
+ * Page side: every visible line of text and every button, with what clips and scrolls it. The sound
+ * caption shows the state's caption (captionFor) while this runs, and is put back as it was.
+ */
+export const collectFor = (state: string): string => collectExpr(captionFor(state));
+export const COLLECT = collectFor('open');
 
 const PANEL_OPEN = `!!document.querySelector('[data-attempt-panel]:not([hidden])')`;
 
@@ -1101,10 +1110,10 @@ async function openGame(cdp: Cdp, url: string, game: Game): Promise<boolean> {
   return true;
 }
 
-const SHOW_CAPTION = `(() => {
+const showCaption = (words: string): string => `(() => {
   const c = document.querySelector('.sound-caption');
   window.__qaCaption = c && { text: c.textContent, opacity: c.style.opacity };
-  if (c) { c.textContent = ${JSON.stringify(LONGEST_CAPTION)}; c.style.opacity = '1'; }
+  if (c) { c.textContent = ${JSON.stringify(words)}; c.style.opacity = '1'; }
 })()`;
 const HIDE_CAPTION = `(() => {
   const c = document.querySelector('.sound-caption');
@@ -1153,11 +1162,12 @@ export async function textmaxGames(
     for (const game of games) {
       const check = async (state: string): Promise<void> => {
         await sleep(700);
-        const found = layoutProblems(await ev<LayoutItem[]>(cdp, COLLECT), vp);
+        const words = captionFor(state);
+        const found = layoutProblems(await ev<LayoutItem[]>(cdp, collectFor(state)), vp);
         const shot = `${game.id}-${size}-${state}.png`;
         // COLLECT puts the caption away again; a finding that names it needs it in the picture.
-        const named = found.some((p) => p.includes(LONGEST_CAPTION));
-        if (named) await ev(cdp, SHOW_CAPTION);
+        const named = found.some((p) => p.includes(words));
+        if (named) await ev(cdp, showCaption(words));
         await saveShot(cdp, dir, shot, found.length > 0, shots);
         if (named) await ev(cdp, HIDE_CAPTION);
         if (found.length === 0) return;

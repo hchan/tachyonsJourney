@@ -2,7 +2,7 @@
 id: T-1910
 title: After a win, textmax-small checks a caption no player can get there
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: high
