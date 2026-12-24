@@ -2,7 +2,7 @@
 id: T-1880
 title: Star Kitchen shows its winning line twice
 kind: bug
-status: ready
+status: done
 chapter: ch02
 parent: none
 priority: low

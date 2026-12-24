@@ -407,6 +407,13 @@ describe('StarKitchenGame large text', () => {
     expect(css).toContain('box-sizing:border-box;');
   });
 
+  // The grid is the last thing: flush with that room, its bottom ring would go under the link.
+  it('keeps room for a focus ring under the grid', () => {
+    start();
+    expect(root().children.at(-1)).toBe(grid());
+    expect(grid().style['cssText']).toContain('margin-bottom:8px;');
+  });
+
   it('opens at the top of the text: focusing the first tile does not scroll', () => {
     h = createSceneHarness(StarKitchenGame, { init: mk() });
     const doc = (globalThis as unknown as { document: { createElement(t: string): FakeNode } })
@@ -640,6 +647,29 @@ describe('StarKitchenGame', () => {
     expect(priv().status.textContent).toMatch(
       /^You made enough helium-4! .* \(established science\)$/,
     );
+  });
+
+  it('shows the win line once, in the live message that describes Keep going, over a restart', () => {
+    start({ reducedMotion: true });
+    const shown = (): FakeNode[] =>
+      body()
+        .all()
+        .filter((n) => !n.hidden && n.textContent.includes('You made enough helium-4!'));
+    const scene = h!.scene as unknown as { init(d: unknown): void; create(): void };
+    for (const run of ['first', 'restarted']) {
+      expect(shown(), run).toHaveLength(0);
+      playToWin();
+      expect(shown(), run).toHaveLength(1);
+      const [line] = shown();
+      expect(line!.attrs['aria-live'], run).toBe('polite');
+      const keep = body()
+        .all()
+        .find((n) => n.attrs['data-keep-going'] !== undefined)!;
+      expect(keep.attrs['aria-describedby'], run).toBe(line!.attrs['id']);
+      h!.shutdown();
+      scene.init({ init: mk({ reducedMotion: true }), onFinish: () => {} });
+      scene.create();
+    }
   });
 
   it('uses no px font sizes', () => {
