@@ -2,7 +2,7 @@
 id: T-1776
 title: Platformer buttons work from the keyboard and screen readers
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
