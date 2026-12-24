@@ -40,11 +40,13 @@ Why: DOM overlays must sit on the picture (the canvas box), not on the window. L
 
 ## Title layout on short screens
 
-Built by `buildTitleDom` in `src/game/scenes/TitleScene.ts` (T-1418):
+Built by `buildTitleDom` in `src/game/scenes/TitleScene.ts` (T-1418, T-1840):
 
-- The Title root is a flex column with `justify-content: safe center` and `overflow-y: auto`. When the content is taller than the viewport it scrolls, and the heading stays reachable (plain `center` would push it off the top).
-- The button list is a wrapping flex column with `max-height: max(calc(11rem * var(--ui-scale,1)), calc(100dvh * 1000 - 699000px))`. Below 700 px tall the second term is negative, so the 11rem floor wins and the buttons wrap into columns of about three. At 700 px tall and up the cap is 1000 px or more, far above the 8-button stack at any text size, so desktop keeps one column.
-- The jsdom test only checks the styles set. The real check is `corepack pnpm qa matrix` at 844x390@3.
+- The Title section fills its parent (the UI root, which follows the picture, or the canvas's parent without one). It is a flex column with `justify-content: safe center` and `overflow-y: auto`. When the content is taller than the section it scrolls vertically, and the heading stays reachable (plain `center` would push it off the top).
+- At a window height of 700 px and up the buttons are one column. Below that they are centred rows that wrap, and the section scrolls vertically when the rows do not fit.
+- The switch is `TITLE_BUTTONS_CSS`, a `max-height:699px` media query in a `<style>` element inside the Title section, so it goes when the section is removed. It reads the window height, not the section height.
+- The button list has no height cap and sets no inline `flex-direction`, which would beat the style sheet. The list and each button have `max-width: 100%`, and button labels may wrap, so that no row is wider than the screen.
+- `src/game/scenes/TitleScene.test.ts` checks only the styles and the style sheet text, on a fake document. No QA suite checks the short layout: `corepack pnpm qa matrix` measures the Title only at window heights of 720 px and up.
 
 ## QA: textmax suite
 
