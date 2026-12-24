@@ -906,9 +906,14 @@ describe('StringGame text block on a short screen (T-1821)', () => {
   /**
    * A game with a fake layout: a `height` px overlay, a mission line ending at 132 px, a Privacy
    * link from 308 px on a 360 px screen, and a text block whose height follows its styles.
+   * `link` is where the Privacy link is; `column` is where the message's lines end on the right,
+   * without and with the box capped (`bar`: the width its scrollbar then takes).
    */
   function shortScreen(height = 360, content = 300) {
     const game = { content, scroll: 0 };
+    const link = { left: 549, top: height - 52, height: 44 };
+    const privacy = { getBoundingClientRect: () => ({ ...link }) };
+    const column = { open: 632, capped: 632, bar: 0 };
     const balls: number[] = [];
     const beads: number[] = [];
     let colour = 0;
@@ -969,19 +974,29 @@ describe('StringGame text block on a short screen (T-1821)', () => {
         },
       });
       Object.assign(find('data-mission'), { offsetTop: 72, offsetHeight: 60 });
-      Object.assign(document, {
-        getElementById: (id: string) =>
-          id === 'privacy-link'
-            ? { getBoundingClientRect: () => ({ left: 549, top: 308, height: 44 }) }
-            : null,
+      const capped = (): boolean => (box.style['cssText'] ?? '').includes('max-height');
+      Object.defineProperties(box, {
+        offsetWidth: { configurable: true, get: () => 624 },
+        clientWidth: { configurable: true, get: () => 624 - (capped() ? column.bar : 0) },
+      });
+      const msg = root.all().find((n) => n.attrs['aria-live'] === 'polite') as FakeNode;
+      Object.assign(msg, {
+        getBoundingClientRect: () => ({ right: capped() ? column.capped : column.open }),
       });
       return { root, box };
     };
 
+    // Before create(), which starts watching the link.
+    Object.assign(document, {
+      getElementById: (id: string) => (id === 'privacy-link' ? privacy : null),
+    });
     hh.create();
     const scale = (hh.scene.game as unknown as { scale: FakeEmitter }).scale;
     return {
       game,
+      link,
+      privacy,
+      column,
       balls,
       beads,
       scale,
@@ -1010,6 +1025,8 @@ describe('StringGame text block on a short screen (T-1821)', () => {
 
   it('changes nothing when the block fits', () => {
     const s = shortScreen(720, 250);
+    // A wide screen: the link is beside the block, not over it.
+    s.link.left = 1200;
     const { root, box } = s.measure();
     s.resize();
     expect(box.style['cssText'] ?? '').toBe('');
@@ -1067,6 +1084,59 @@ describe('StringGame text block on a short screen (T-1821)', () => {
     expect(s.blockTop()).toBeGreaterThanOrEqual(132 + (17 + 20) / 2);
   });
 
+  it('ends a block that fits above the Privacy link too, without capping it (T-1851)', () => {
+    const s = shortScreen(360, 100);
+    const { root, box } = s.measure();
+    s.resize();
+    skipOpening(h!);
+    expect(360 - 8 - px(root.style['paddingBottom'], 4)).toBeLessThanOrEqual(308);
+    expect(box.style['cssText'] ?? '').toBe('');
+    expect(box.attrs['tabindex']).toBeUndefined();
+  });
+
+  it('measures the Privacy link, and gives the room back when it moves away (T-1851)', () => {
+    const s = shortScreen(360, 100);
+    const { root } = s.measure();
+    skipOpening(h!);
+    s.resize();
+    const pad = px(root.style['paddingBottom'], 4);
+    // A taller link: the block ends that much higher.
+    s.link.top -= 20;
+    s.resize();
+    expect(px(root.style['paddingBottom'], 4)).toBe(pad + 20);
+    s.link.height = 0;
+    s.resize();
+    expect(root.style['paddingBottom']).toBe('4px');
+  });
+
+  it('leaves the block alone when its lines end left of the link (T-1851)', () => {
+    const s = shortScreen(360, 100);
+    // The block is wider than the lines in it, and only the block reaches the link.
+    s.column.open = 540;
+    const { root } = s.measure();
+    skipOpening(h!);
+    s.resize();
+    expect(root.style['paddingBottom'] ?? '4px').toBe('4px');
+    // The lines are measured in the same column capped or not: not shrunk to fit their words.
+    expect(s.msg().style['cssText']).toMatch(/(^|;)width:100%;/);
+  });
+
+  it('caps a block that only the link makes too tall, and stays capped (T-1851)', () => {
+    const s = shortScreen(360, 170);
+    // A scrollbar narrows the capped lines to just left of the link.
+    Object.assign(s.column, { open: 555, capped: 545, bar: 15 });
+    const { root, box } = s.measure();
+    skipOpening(h!);
+    const seen = new Set<string>();
+    for (let i = 0; i < 4; i += 1) {
+      s.resize();
+      seen.add(`${root.style['paddingBottom']} ${box.style['cssText']}`);
+    }
+    expect([...seen]).toHaveLength(1);
+    expect(box.style['cssText']).toContain('max-height');
+    expect(360 - 8 - px(root.style['paddingBottom'], 4)).toBeLessThanOrEqual(308);
+  });
+
   it('leaves the arrows, Space and Enter to the focused box, and S still skips', () => {
     const s = shortScreen();
     const { box } = s.measure();
@@ -1098,7 +1168,8 @@ describe('StringGame text block on a short screen (T-1821)', () => {
     s.game.content = 100;
     s.resize();
     expect(box.style['cssText']).toBe('');
-    expect(root.style['paddingBottom']).toBe('4px');
+    // Uncapped, but the words still end above the Privacy link (T-1851).
+    expect(root.style['paddingBottom']).toBe('48px');
     expect(box.attrs['tabindex']).toBe('0');
     root.focus();
     s.resize();
@@ -1133,7 +1204,9 @@ describe('StringGame text block on a short screen (T-1821)', () => {
     for (let round = 0; round < 3; round += 1) {
       const { root, box } = s.measure();
       // The text itself too: a new Text size changes it while the capped block keeps its height.
-      expect(watched[round]).toEqual(expect.arrayContaining([root, root.parent, s.msg()]));
+      expect(watched[round]).toEqual(
+        expect.arrayContaining([root, root.parent, s.msg(), s.privacy]),
+      );
       expect(s.scale.listenerCount('resize')).toBe(listening);
       frames.clear();
       s.resize();
