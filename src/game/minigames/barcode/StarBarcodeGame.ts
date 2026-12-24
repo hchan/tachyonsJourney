@@ -15,6 +15,7 @@ import {
 import { uiFont } from '../../../core/uiScale';
 import { MiniGameScene, MISSION_CLEAR, MISSION_TOP } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
+import { CAPTION_CLEAR } from '../../ui/SoundCaption';
 import { introLine } from '../introLine';
 
 export const BARCODE_SCENE_KEY = 'minigame-barcode';
@@ -37,6 +38,9 @@ const ROWS_END = ROW_Y + (ELEMENT_IDS.length - 1) * ROW_STEP + ROW_H;
 const ofStageH = (design: number): string => `calc(var(--stage-h,720px) * ${design} / 720)`;
 /** `design` px of the 1280px wide stage, as CSS. */
 const ofStageW = (design: number): string => `calc(var(--stage-w,1280px) * ${design} / 1280)`;
+// The sound caption's top and bottom edges: CAPTION_CLEAR adds a gap of 0.25rem to the bottom.
+const CAPTION_TOP = 'max(0.75rem, env(safe-area-inset-top))';
+const CAPTION_END = `calc(${CAPTION_CLEAR} - 0.25rem)`;
 /**
  * Caps for text squeezed between the canvas art. --ui-scale stops shrinking under 960px wide while
  * the art does not, so each cap also follows the canvas itself; none bites from 960px up, except
@@ -403,7 +407,8 @@ export class StarBarcodeGame extends MiniGameScene {
     ruler.append(
       this.label(
         'nanometres (nm)',
-        `left:${pct(X0, WIDTH)};top:${pct(STAR_Y - 28, HEIGHT)};`,
+        // At least 4rem in, clear of Hint and Keep going, top left in small windows (T-1864).
+        `left:max(${pct(X0, WIDTH)}, 4rem);top:${pct(STAR_Y - 28, HEIGHT)};`,
         nameSize,
       ),
     );
@@ -480,12 +485,18 @@ export class StarBarcodeGame extends MiniGameScene {
 
   /**
    * In a small window the largest mission text would cover the round line and the star: it starts
-   * higher and grows less there. From 960px wide up this changes nothing.
+   * higher and grows less there. It also keeps off the sound caption: just under it, or above it
+   * where the stage has no room under it. At normal text, and from 960px wide up, nothing changes.
    */
   private capMission(root: HTMLElement): void {
     const mission = root.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
     if (!mission) return;
-    mission.style.top = `min(${MISSION_TOP}, ${ofStageH(96)})`;
+    // CSS has no "if": the middle of the clamp is hugely positive where the caption ends by
+    // 4px below the low line (the upper bound wins) and hugely negative elsewhere (the lower).
+    const low = ofStageH(96);
+    const above = `max(0px, calc(${CAPTION_TOP} - 1.2em))`;
+    const under = `min(${MISSION_TOP}, max(${low}, ${CAPTION_END}))`;
+    mission.style.top = `clamp(${above}, calc((${low} + 4px - ${CAPTION_END}) * 1000), ${under})`;
     mission.style.fontSize = `min(${uiFont(1.1)}, max(${ofStageH(35.2)}, calc(17.6px * var(--ui-scale,1))))`;
   }
 

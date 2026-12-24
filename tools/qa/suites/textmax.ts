@@ -259,18 +259,6 @@ const SMALL = '640x360';
 
 export const KNOWN: Known[] = [
   {
-    ticket: 'T-1864',
-    size: SMALL,
-    game: /^ch04\.barcode$/,
-    problem: /^text "A soft swell[^"]*" over text "Mission: Read /,
-  },
-  {
-    ticket: 'T-1864',
-    size: SMALL,
-    game: /^ch04\.barcode$/,
-    problem: /^text "nanometres \(nm\)" under button "(Hint|Keep going)"$/,
-  },
-  {
     ticket: 'T-new-small-caption-over-win-line',
     size: SMALL,
     game: /./,
