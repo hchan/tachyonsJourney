@@ -2,7 +2,7 @@
 id: T-1850
 title: The string game's last bead stays clear of the Hint button at large text
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: normal

@@ -1530,3 +1530,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Goldilocks zone game keeps its text off the planet and band in a small window such as 200% zoom, and at the largest text size makes room there for at least two lines of the how-to. (T-1842)
 - In the two platform games, the arrows on the on-screen buttons now stay inside the buttons at the largest text size and in very large windows. (T-1824)
 - The UI scale notes now describe how the title buttons are laid out on short screens. (T-1843)
+- In the string game at large text sizes, the last bead is no longer hidden behind the Hint button. (T-1850)
