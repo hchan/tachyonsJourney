@@ -1557,3 +1557,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the string game, the line after your second tug now stays up long enough to read before the first friend speaks. (T-1868)
 - At the largest text size the colour pick game now shows its round line, wrong-pick hint and win line on screen, also when Text size is raised after winning. (T-1874)
 - In small or zoomed windows, "Hint" and "Keep going" now sit in the top-left corner level with Menu, off the right end of the game picture. (T-1841)
+- Holding Enter or Space on the last fact card no longer presses the Ratio Mixer's "+ Dark matter" button, and a held Enter or Space on any mixer button now presses it only once. (T-1882)

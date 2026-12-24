@@ -65,6 +65,43 @@ describe('RatioMixerGame held keys', () => {
   });
 });
 
+describe('RatioMixerGame keys held on a mixer button', () => {
+  const LABELS = ['+ Dark matter', '- Dark matter', '+ Dark energy', '- Dark energy', 'Mix it'];
+
+  /** Runs the button's keydown listeners; says whether the default action was cancelled. */
+  function cancelled(label: string, key: string, repeat: boolean): boolean {
+    let prevented = false;
+    const b = h.panelButton(label) as unknown as {
+      listeners: Record<string, ((e: unknown) => void)[] | undefined>;
+    };
+    const e = { key, repeat, preventDefault: () => (prevented = true) };
+    for (const fn of b.listeners.keydown ?? []) fn(e);
+    return prevented;
+  }
+
+  it('cancels a repeat Enter or Space keydown, and nothing else', () => {
+    start();
+    for (const label of LABELS) {
+      for (const key of ['Enter', ' ']) {
+        expect(cancelled(label, key, true), `${label} repeat ${key}`).toBe(true);
+        expect(cancelled(label, key, false), `${label} fresh ${key}`).toBe(false);
+      }
+      expect(cancelled(label, 'Tab', true), `${label} repeat Tab`).toBe(false);
+    }
+  });
+
+  for (const key of ['Enter', ' ']) {
+    it(`a held ${JSON.stringify(key)} presses + Dark matter once, and a new press again`, () => {
+      h = createSceneHarness(RatioMixerGame, { init, browserButtons: true });
+      h.create();
+      h.press(key, 8);
+      expect(h.scene['mix']).toEqual({ matter: 1, energy: 0 });
+      h.press(key);
+      expect(h.scene['mix']).toEqual({ matter: 2, energy: 0 });
+    });
+  }
+});
+
 describe('RatioMixerGame Enter on a focused button', () => {
   afterEach(() => vi.unstubAllGlobals());
   type Btn = { tag: string; focus(): void };

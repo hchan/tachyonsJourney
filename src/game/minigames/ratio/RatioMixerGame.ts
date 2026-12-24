@@ -375,6 +375,12 @@ export class RatioMixerGame extends MiniGameScene {
       b.style.cssText = BUTTON_CSS;
       // At least 44px: touch friendly. Both button styles keep it.
       b.style.minHeight = '44px';
+      // A held Enter or Space (also one held over from the last fact card) must not repeat the
+      // click: swallow the auto-repeats. Registered before click: some test fakes keep only the
+      // last listener.
+      b.addEventListener('keydown', (e: KeyboardEvent) => {
+        if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+      });
       b.addEventListener('click', fn);
       return b;
     };
