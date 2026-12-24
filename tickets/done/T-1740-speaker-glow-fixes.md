@@ -2,7 +2,7 @@
 id: T-1740
 title: Speaker glow fixes - Garry glows as garry-green, shared-speaker tests, reduced-motion scale
 kind: code
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal

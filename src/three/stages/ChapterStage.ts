@@ -123,9 +123,22 @@ export class ChapterStage extends ThreeStage {
     return Promise.all(this.slots.map((s) => s.load())).then(() => undefined);
   }
 
-  /** Exactly one orb speaks: the one with this cast id. Null, the narrator or an off-stage id quiets all. */
+  /**
+   * Exactly one orb speaks: the one with this cast id. StoryScene passes lowercased ids.
+   * With no exact match, the single orb whose id starts with `<id>-` speaks (`garry` lights
+   * `garry-green`). Null, the narrator, an off-stage id or a shared speaker
+   * (`harry-and-helen`, `girl-tachyon`) quiets all.
+   */
   highlightSpeaker(id: string | null): void {
-    for (const orb of this.orbs) orb.setSpeaking(id !== null && orb.id === id);
+    let target: string | null = null;
+    if (id !== null) {
+      if (this.orbs.some((o) => o.id === id)) target = id;
+      else {
+        const matches = this.orbs.filter((o) => o.id.startsWith(`${id}-`));
+        if (matches.length === 1) target = matches[0]!.id;
+      }
+    }
+    for (const orb of this.orbs) orb.setSpeaking(target !== null && orb.id === target);
   }
 
   setReducedMotion(reduced: boolean): void {

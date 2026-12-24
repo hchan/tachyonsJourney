@@ -1427,3 +1427,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The platformer hero orb now stays inside its collision width, so it no longer seems to float at ledge edges, and the high-contrast outline is a circle. (T-1737)
 - The ZoneBand land-and-moon test now checks land and moon offsets at several planet positions, so it fails if they stop following the planet. (T-1738)
 - The ending's journey card now lists chapters in calendar order, is titled "Your journey through the cosmic calendar", and no longer pulls focus from an open pause or settings dialog. (T-1739)
+- The speaker glow now lights Garry in the green-Garry chapters, and a speaking orb no longer grows under reduced motion when its scale is reset. (T-1740)

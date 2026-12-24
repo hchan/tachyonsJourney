@@ -57,6 +57,7 @@ export class CastOrb {
   private disposed = false;
   private baseScale = 1;
   private speaking = false;
+  private reducedMotion = false;
   /** 0 (quiet) to 1 (speaking), moved by elapsed time at 1 per SPEAK_TWEEN_MS. */
   private mix = 0;
   private lastMs: number | null = null;
@@ -89,7 +90,8 @@ export class CastOrb {
   /** The resting scale; a speaking orb grows to SPEAK_SCALE times this. */
   setBaseScale(scale: number): void {
     this.baseScale = scale;
-    this.mesh.scale.setScalar(scale * (1 + (SPEAK_SCALE - 1) * this.mix));
+    const grow = this.reducedMotion ? 1 : 1 + (SPEAK_SCALE - 1) * this.mix;
+    this.mesh.scale.setScalar(scale * grow);
   }
 
   /** Marks the orb as speaking (brighter, and bigger when motion is allowed) or not. Takes effect in update(). */
@@ -103,6 +105,7 @@ export class CastOrb {
 
   /** Pose the orb for `timeMs`. Reduced motion shrinks the bob; blinks stay slow and fade. */
   update(timeMs: number, reducedMotion: boolean): void {
+    this.reducedMotion = reducedMotion;
     const phase = CAST_LOOKS[this.id].phaseMs;
     this.mesh.position.y = this.baseY + bobOffset(timeMs, phase, reducedMotion);
     this.material.uniforms['uOpen']!.value = blinkOpenness(timeMs, phase);
