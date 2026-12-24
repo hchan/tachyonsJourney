@@ -1,11 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
-import type { FakeNode } from '../testing/sceneHarness';
 
 vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 
-const { createSceneHarness, FakeEmitter } = await import('../testing/sceneHarness');
+const { createSceneHarness, FakeEmitter, FakeNode } = await import('../testing/sceneHarness');
+type FakeNode = InstanceType<typeof FakeNode>;
 const { winSparkle } = await import('../winSparkle');
 const { FossilLayersGame } = await import('./FossilLayersGame');
 const { FOSSILS, GENTLE_FOSSIL_COUNT, FULL_FOSSIL_COUNT, dealFossils } =
@@ -430,5 +430,120 @@ describe('FossilLayersGame high contrast', () => {
   it('draws no outlines when off', () => {
     const calls = frame(false);
     expect(calls.filter((c) => c.m === 'strokeRect').length).toBe(0);
+  });
+});
+
+describe('FossilLayersGame at large text (T-1805)', () => {
+  /** Where the fake browser puts the mission line, and the top of the one-column game. */
+  let screen = { width: 1280, missionBottom: 69, columnTop: 247 };
+  let resized: () => void = () => {};
+  const disconnect = vi.fn();
+
+  beforeEach(() => {
+    screen = { width: 1280, missionBottom: 69, columnTop: 247 };
+    disconnect.mockClear();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(fn: () => void) {
+          resized = fn;
+        }
+        observe(): void {}
+        disconnect = disconnect;
+      },
+    );
+    vi.spyOn(FakeNode.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: FakeNode,
+    ) {
+      const rect = (top: number, bottom: number) =>
+        ({ left: 0, top, bottom, width: screen.width, height: 720 }) as ReturnType<
+          FakeNode['getBoundingClientRect']
+        >;
+      if (this.attrs['data-mission'] !== undefined) return rect(0, screen.missionBottom);
+      if (this.attrs['data-fossil-ui'] !== undefined) return rect(screen.columnTop, 708);
+      return rect(0, 720);
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  const atLargest = (): void => {
+    screen = { width: 1280, missionBottom: 136, columnTop: -196 };
+  };
+  const css = (n: FakeNode | undefined): string => n?.style['cssText'] ?? '';
+  const ui = (): FakeNode => nodes().find((n) => n.attrs['data-fossil-ui'] !== undefined)!;
+  const twoColumns = (): boolean => css(ui()).includes('display:grid');
+  const pictures = (): string[] =>
+    nodes()
+      .filter((n) => n.attrs['aria-label']?.startsWith('Fossil: '))
+      .map((b) => css(b.firstElementChild!));
+
+  it('stays one column on the bottom edge when it fits under the mission line', () => {
+    start();
+    expect(twoColumns()).toBe(false);
+    expect(css(ui())).toContain('bottom:12px');
+    expect(css(layer(0))).toContain('width:520px');
+    expect(pictures().every((p) => p.startsWith('display:block'))).toBe(true);
+  });
+
+  it('uses two columns below the mission line when one column would cover it', () => {
+    atLargest();
+    start();
+    expect(twoColumns()).toBe(true);
+    expect(css(ui())).toContain('top:140px;bottom:12px');
+    expect(layers()).toHaveLength(FULL_FOSSIL_COUNT);
+    for (const b of layers()) {
+      expect(css(b)).toContain('min-height:44px');
+      expect(css(b)).toContain('width:100%');
+    }
+    expect(pictures().every((p) => p.startsWith('display:inline'))).toBe(true);
+    // The story text scrolls in its own box, with what just happened shown first.
+    const line = nodes().find((n) => n.attrs['data-fossil-status'] !== undefined)!;
+    expect(css(line.parentElement!)).toContain('overflow:hidden auto');
+    expect(line.style['order']).toBe('-2');
+  });
+
+  it('keeps the picked and placed card marks through a layout change', () => {
+    atLargest();
+    start();
+    const [first, second] = byAge(mk());
+    place(first!, 0);
+    h!.click(card(second!));
+    expect(card(first!)!.style['opacity']).toBe('0.4');
+    expect(card(second!)!.style['border']).toContain('#ffee88');
+  });
+
+  it('holds two columns during play and returns to one when the screen changes', () => {
+    atLargest();
+    start();
+    screen = { ...screen, columnTop: 300 };
+    place(byAge(mk())[0]!, 0);
+    expect(twoColumns()).toBe(true);
+    screen = { width: 1920, missionBottom: 102, columnTop: 400 };
+    resized();
+    expect(twoColumns()).toBe(false);
+    expect(css(layer(0))).toContain('width:520px');
+  });
+
+  it('switches when the text size grows mid-game, and stops watching on shutdown', () => {
+    start();
+    atLargest();
+    resized();
+    expect(twoColumns()).toBe(true);
+    h!.shutdown();
+    expect(disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('decides again for the three fossils of Try it easier', () => {
+    atLargest();
+    start();
+    wrong();
+    missAgain();
+    screen = { ...screen, columnTop: 300 };
+    h!.click(h!.panelButton('Try it easier'));
+    expect(layers()).toHaveLength(GENTLE_FOSSIL_COUNT);
+    expect(twoColumns()).toBe(false);
   });
 });
