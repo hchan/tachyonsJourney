@@ -2,7 +2,7 @@
 id: T-1822
 title: The string game's mission line and skip button can be read at the largest text size
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: normal

@@ -30,6 +30,8 @@ const STEER_RANGE_PX = 220;
 const MAX_STEP_MS = 100;
 /** The text block's backing: dark enough that white text stays at 4.5:1 over a white star. */
 const TEXT_BACKING = 'rgba(20,30,60,0.75)';
+/** Behind the mission line's words above normal Text size: inline, so each line is as wide as its words. */
+const MISSION_BACKING = `background:${TEXT_BACKING};border-radius:8px;padding:0 8px;box-decoration-break:clone;-webkit-box-decoration-break:clone;`;
 /** The text column: the intro's 720px at normal size, wider at large text so the block stays low. */
 const TEXT_COLUMN = 'max(720px,min(45rem,100% - 7rem - 16px))';
 /** Kept free above the text block, on top of the sway: a bead, or the line in a tug shake. */
@@ -446,7 +448,9 @@ export class StringGame extends MiniGameScene {
     visible.setAttribute('aria-hidden', 'true');
     visible.textContent = stringSkipVisibleLine(TUG_SKIP_LABEL);
     skip.append(visible);
-    skip.style.cssText = 'pointer-events:auto;margin:6px auto 0;min-height:44px;min-width:44px;';
+    // The block's font, so the label follows Text size; the tight line height keeps the block low.
+    skip.style.cssText =
+      'pointer-events:auto;margin:6px auto 0;min-height:44px;min-width:44px;font:inherit;line-height:1.1;';
     skip.addEventListener('click', () => this.skipTugs());
     this.skipBtn = skip;
     root.append(count, how, msg, skip);
@@ -477,11 +481,33 @@ export class StringGame extends MiniGameScene {
     this.onTeardown(() => watch.disconnect());
   }
 
+  /**
+   * Above normal Text size the mission line reaches the 3D characters, so its words get a backing.
+   * They move into a span; the line itself is not restyled, so placeString() measures it as before.
+   */
+  private backMission(mission: HTMLElement): void {
+    const size = document.documentElement?.getAttribute('data-text-size');
+    const large = !!size && size !== 'normal';
+    let words = mission.querySelectorAll<HTMLElement>('[data-mission-words]')[0];
+    if (!words) {
+      if (!large) return;
+      words = document.createElement('span');
+      words.setAttribute('data-mission-words', '');
+      words.textContent = mission.textContent;
+      mission.textContent = '';
+      mission.append(words);
+    }
+    words.style.cssText = large ? MISSION_BACKING : '';
+  }
+
   /** Keeps the 2D string above the text block, and below the mission line while there is room. */
   private placeString(): void {
     const root = this.gameArea;
     const overlay = root?.parentElement;
     if (!root || !overlay) return;
+    const mission = overlay.querySelectorAll<HTMLElement>('[data-mission]')[0];
+    // Before measuring: the backing's side padding can wrap the line.
+    if (mission) this.backMission(mission);
     // DOM pixels to game pixels: the overlay covers the canvas exactly.
     const scale = H / overlay.clientHeight;
     const top = root.offsetTop * scale;
@@ -493,7 +519,6 @@ export class StringGame extends MiniGameScene {
       this.blockTop = H;
     }
     this.blockTop = Math.min(this.blockTop, top);
-    const mission = overlay.querySelectorAll<HTMLElement>('[data-mission]')[0];
     const missionEnd = mission ? (mission.offsetTop + mission.offsetHeight) * scale : 0;
     const highest = missionEnd + BEAD_REACH_PX;
     const lowest = this.blockTop - STRING_CLEAR_PX;

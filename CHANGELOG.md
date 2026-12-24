@@ -1507,3 +1507,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The sound caption no longer covers the words of the attempt panel at the largest text size or on a small screen. (T-1818)
 - In the spin game, the words no longer cover the ring and its lit dot at the large and largest text sizes. (T-1819)
 - In the two jumping games the words now sit beside or below the ledges instead of across them, and Jump stays clear of the Privacy link when a window resize only moves the picture. (T-1823)
+- In the string game, the skip button's label now follows the Text size setting, and above normal size the mission line has a dark backing so the characters no longer hide its letters. (T-1822)
