@@ -85,10 +85,9 @@ describe('corrected science', () => {
     const f = chapterById('ch09-smartest-man')?.facts.find((x) => x.id === 'ch09.fact.dark');
     expect(f?.tag).toBe('established');
     expect(f?.body).toContain('Planck satellite');
-    expect(f?.body).toContain('the universe is');
-    expect(f?.body).toContain(
-      'Scientists measured these numbers carefully, but nobody knows what the dark parts are.',
-    );
+    expect(f?.body).toContain('measured that the universe');
+    expect(f?.body).toContain('Nobody knows yet what the dark parts are.');
+    expect(f?.body).not.toContain('suggests');
     expect(f?.body).not.toContain('may change');
     expect(f?.body.trim().split(/\s+/).length).toBeLessThanOrEqual(35);
     for (const sentence of f?.body.split(/(?<=\.)\s+/) ?? [])
@@ -159,6 +158,14 @@ describe('corrected science', () => {
 
   it('spells out ESA in ch09 text (T-1633)', () => {
     expect(JSON.stringify(chapterById('ch09-smartest-man'))).not.toMatch(/\bESA\b/);
+  });
+});
+
+describe('ch09 blunder wording (T-1755)', () => {
+  it('says biggest blunder, never greatest blunder', () => {
+    const json = JSON.stringify(chapterById('ch09-smartest-man'));
+    expect(json).toContain('biggest blunder');
+    expect(json).not.toContain('greatest blunder');
   });
 });
 
