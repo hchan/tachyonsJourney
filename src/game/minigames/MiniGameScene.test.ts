@@ -41,6 +41,11 @@ describe('MiniGameFlow', () => {
     flow.fail();
     flow.fail();
     expect(flow.skip()).toBe(false);
+    expect(flow.unavailable()).toBe(false);
+    // The win is held until it is released, and released once.
+    expect(results).toHaveLength(0);
+    expect(flow.release()).toBe(true);
+    expect(flow.release()).toBe(false);
     expect(results).toHaveLength(1);
     expect(results[0]).toMatchObject({ outcome: 'won', miniGameId: 'demo', failedAttempts: 0 });
   });
@@ -68,7 +73,33 @@ describe('MiniGameFlow', () => {
     for (let i = 0; i < 10; i++) flow.fail();
     expect(flow.finished).toBe(false);
     flow.win();
-    expect(results[0]?.outcome).toBe('won');
+    flow.release();
+    expect(results[0]).toMatchObject({ outcome: 'won', failedAttempts: 10 });
+  });
+
+  it('a dropped win is never reported', () => {
+    const { flow, results } = make();
+    flow.win();
+    flow.drop();
+    expect(flow.release()).toBe(false);
+    expect(flow.finished).toBe(true);
+    expect(results).toHaveLength(0);
+  });
+
+  it('release does nothing without a held win: before, after a skip and after unavailable', () => {
+    const a = make();
+    expect(a.flow.release()).toBe(false);
+    a.flow.fail();
+    a.flow.fail();
+    a.flow.skip();
+    expect(a.results).toHaveLength(1);
+    expect(a.flow.release()).toBe(false);
+    expect(a.results).toHaveLength(1);
+    const b = make();
+    b.flow.unavailable();
+    expect(b.results).toHaveLength(1);
+    expect(b.flow.release()).toBe(false);
+    expect(b.results).toHaveLength(1);
   });
 });
 

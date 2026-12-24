@@ -112,61 +112,93 @@ class WinStub extends MiniGameScene {
   finishNow(): void {
     this.win();
   }
+  /** A finish that reports at once and mounts nothing, as a skip does. */
+  giveUpNow(): void {
+    this.unavailable();
+  }
 }
 
-describe('no mini-game does anything after it is finished', () => {
-  it('a finish while the hint button has focus moves focus to the mission line', () => {
-    const h = createSceneHarness(WinStub as unknown as SceneClass, {
-      init: initFor('stub.win', false),
-    });
-    try {
-      h.create();
-      const scene = h.scene as unknown as { missionLine?: FakeNode; finishNow(): void };
-      const hint = hintButton();
-      expect(hint).toBeDefined();
-      hint?.focus();
-      scene.finishNow();
-      const doc = (globalThis as unknown as { document: { activeElement: FakeNode | undefined } })
-        .document;
-      expect(doc.activeElement).toBe(scene.missionLine);
-    } finally {
-      h.restore();
-    }
-  });
+interface WinDriven {
+  hintButton?: FakeNode | undefined;
+  missionLine?: FakeNode;
+  finishNow(): void;
+  giveUpNow(): void;
+}
 
-  it('a finish with no hint button still moves focus out of a hidden control to the mission line', () => {
-    const h = createSceneHarness(WinStub as unknown as SceneClass, {
-      init: initFor('stub.win', false),
+/** A win lands on Keep going; a finish with no held win lands on the mission line. */
+const FINISHES = [
+  {
+    name: 'a win',
+    to: 'Keep going',
+    finish: (s: WinDriven) => s.finishNow(),
+    target: (): FakeNode | undefined =>
+      (globalThis as unknown as { document: { body: { all(): FakeNode[] } } }).document.body
+        .all()
+        .find((n) => n.attrs['data-keep-going'] !== undefined),
+  },
+  {
+    name: 'an unavailable() finish',
+    to: 'the mission line',
+    finish: (s: WinDriven) => s.giveUpNow(),
+    target: (s: WinDriven): FakeNode | undefined => s.missionLine,
+  },
+];
+
+describe('no mini-game does anything after it is finished', () => {
+  for (const { name, to, finish, target } of FINISHES) {
+    it(`${name} while the hint button has focus moves focus to ${to}`, () => {
+      const h = createSceneHarness(WinStub as unknown as SceneClass, {
+        init: initFor('stub.win', false),
+        holdWin: true,
+      });
+      try {
+        h.create();
+        const scene = h.scene as unknown as WinDriven;
+        const hint = hintButton();
+        expect(hint).toBeDefined();
+        hint?.focus();
+        finish(scene);
+        const doc = (globalThis as unknown as { document: { activeElement: FakeNode | undefined } })
+          .document;
+        expect(target(scene)).toBeDefined();
+        expect(doc.activeElement).toBe(target(scene));
+      } finally {
+        h.restore();
+      }
     });
-    try {
-      h.create();
-      const scene = h.scene as unknown as {
-        hintButton?: FakeNode;
-        missionLine?: FakeNode;
-        finishNow(): void;
-      };
-      const doc = (
-        globalThis as unknown as {
-          document: {
-            activeElement: FakeNode | undefined;
-            body: FakeNode;
-            createElement(t: string): FakeNode;
-          };
-        }
-      ).document;
-      scene.hintButton = undefined;
-      const box = doc.createElement('div');
-      const inner = doc.createElement('button');
-      box.append(inner);
-      doc.body.append(box);
-      box.hidden = true;
-      inner.focus();
-      scene.finishNow();
-      expect(doc.activeElement).toBe(scene.missionLine);
-    } finally {
-      h.restore();
-    }
-  });
+
+    it(`${name} with no hint button still moves focus out of a hidden control to ${to}`, () => {
+      const h = createSceneHarness(WinStub as unknown as SceneClass, {
+        init: initFor('stub.win', false),
+        holdWin: true,
+      });
+      try {
+        h.create();
+        const scene = h.scene as unknown as WinDriven;
+        const doc = (
+          globalThis as unknown as {
+            document: {
+              activeElement: FakeNode | undefined;
+              body: FakeNode;
+              createElement(t: string): FakeNode;
+            };
+          }
+        ).document;
+        scene.hintButton = undefined;
+        const box = doc.createElement('div');
+        const inner = doc.createElement('button');
+        box.append(inner);
+        doc.body.append(box);
+        box.hidden = true;
+        inner.focus();
+        finish(scene);
+        expect(target(scene)).toBeDefined();
+        expect(doc.activeElement).toBe(target(scene));
+      } finally {
+        h.restore();
+      }
+    });
+  }
 
   it('the checker catches a tryEasier that ignores isFinished', () => {
     const bad = violations(LateEasierStub as unknown as SceneClass, 'stub.easier', false);
