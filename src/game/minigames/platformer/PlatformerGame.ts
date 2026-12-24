@@ -88,6 +88,10 @@ export class PlatformerGame extends MiniGameScene {
   /** True when that box is too tall for its room. Set by fit(). */
   private notesOver = false;
   private padEl: HTMLElement | null = null;
+  /** The shared mission line, on the climb only: fit() moves it. Each run has a new one. */
+  private missionEl: HTMLElement | null = null;
+  /** That line's style as the shared scene made it. */
+  private missionCss = '';
   /** Each line with its normal-size width. */
   private lines: [HTMLElement, string][] = [];
   private paused = false;
@@ -299,6 +303,7 @@ export class PlatformerGame extends MiniGameScene {
       this.ledgeEl = null;
       this.notesEl = null;
       this.padEl = null;
+      this.missionEl = null;
       this.lines = [];
       this.jumpButton = null;
     });
@@ -412,6 +417,10 @@ export class PlatformerGame extends MiniGameScene {
     notes.append(msg, goalNote, ledge, stage);
     root.append(notes, pad);
     this.mountOverlay(root);
+    if (this.level.direction === 'up')
+      this.missionEl =
+        root.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0] ?? null;
+    this.missionCss = this.missionEl?.style.cssText ?? '';
     this.msg = msg;
     this.stageEl = stage;
     this.ledgeEl = ledge;
@@ -440,7 +449,7 @@ export class PlatformerGame extends MiniGameScene {
   }
 
   /**
-   * Keeps the text box off the ledges, and Jump clear of the fixed Privacy link. Large text also
+   * Keeps the words off the ledges, and Jump clear of the fixed Privacy link. Large text also
    * gets wider lines. At any size the box scrolls only when it is too tall for its room.
    */
   private fit(): void {
@@ -466,6 +475,7 @@ export class PlatformerGame extends MiniGameScene {
       pad.style.paddingRight = `${Math.ceil(pad.getBoundingClientRect().right - link.left) + 4}px`;
     }
     this.placeNotes(notes, parseInt(pad.style.paddingRight || '0', 10));
+    this.placeMission(notes);
     const over = notes.scrollHeight > notes.clientHeight;
     // A box too tall for its room shows the live line, then the ledge line; the rest scrolls.
     if (this.msg) this.msg.style.order = over ? '-2' : '';
@@ -503,6 +513,21 @@ export class PlatformerGame extends MiniGameScene {
     const jump = EDGE_PX + jumpShift + BUTTON_PX;
     // As far in as the wider side needs, so the words stay in the middle.
     notes.style.left = notes.style.right = `${Math.max(moveButtons, jump) + EDGE_PX}px`;
+  }
+
+  /**
+   * The flag ledge is at the top of the climb, where the shared mission line runs: the line moves
+   * into the free side, above the other words. Where it would reach down into them (a small window
+   * with large text) it stays right across, as the other games have it.
+   */
+  private placeMission(notes: HTMLElement): void {
+    const line = this.missionEl;
+    if (!line) return;
+    // The left side padding clears buttons, and there are none beside the ledges. The whole style
+    // is written each time: a browser cannot hand back one side of the shared `padding`.
+    line.style.cssText = `${this.missionCss}left:${notes.style.marginLeft};padding-left:0;`;
+    if (line.getBoundingClientRect().bottom > notes.getBoundingClientRect().top)
+      line.style.cssText = this.missionCss;
   }
 
   /** Scrolls the text box to the live line when that line is out of sight. */
