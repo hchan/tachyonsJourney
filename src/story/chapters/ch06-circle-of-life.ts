@@ -160,7 +160,7 @@ export const ch06: Chapter = {
     tip: {
       id: 'ch06.tip.green-leaves',
       title: 'Why leaves look green',
-      body: 'Sunlight holds many colours. Leaves soak up mostly red and blue light and bounce green light back to your eyes. That is why most plants look green.',
+      body: 'Sunlight holds many colours. Leaves soak up red and blue light best, and bounce more of the green light back to your eyes. That is why most plants look green.',
       tag: 'established',
     },
   },

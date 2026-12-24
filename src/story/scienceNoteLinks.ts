@@ -1,7 +1,7 @@
 /**
- * Maps story fact ids to rows in `docs/SCIENCE-NOTES.md` (T-1752). Pure data, kept
- * out of `types.ts`. A fact is listed only when a row describes it and the row's
- * tier equals the fact's tag. The test checks ids, rows and tiers.
+ * Maps story fact and tip ids to rows in `docs/SCIENCE-NOTES.md` (T-1752). Pure data, kept
+ * out of `types.ts`. A fact or tip is listed only when a row describes it and the
+ * row's tier equals its tag. The test checks ids, rows and tiers.
  */
 export const scienceNoteLinks: Readonly<Record<string, string>> = {
   'ch01.fact.big-bang': 'SN-016',
@@ -63,4 +63,21 @@ export const scienceNoteLinks: Readonly<Record<string, string>> = {
   'ch12.fact.phase': 'SN-085',
   'ch12.fact.wormhole': 'SN-036',
   'ch12.fact.ending': 'SN-069',
+  'ch01.tip.linked-spins': 'SN-040',
+  'ch02.tip.star-kitchen': 'SN-086',
+  'ch02.tip.sun-fusion': 'SN-087',
+  'ch03.tip.core-heat': 'SN-088',
+  'ch04.tip.eye-green': 'SN-090',
+  'ch04.tip.starlight-barcode': 'SN-089',
+  'ch05.tip.other-stars': 'SN-091',
+  'ch06.tip.green-leaves': 'SN-092',
+  'ch07.tip.seasons-tilt': 'SN-093',
+  'ch08.tip.burrow-seeds': 'SN-095',
+  'ch08.tip.rock-layers': 'SN-094',
+  'ch09.tip.balance': 'SN-009',
+  'ch09.tip.compass': 'SN-096',
+  'ch10.tip.hydrogen': 'SN-097',
+  'ch10.tip.ruler': 'SN-043',
+  'ch11.tip.empty-belt': 'SN-098',
+  'ch12.tip.cosmic-string': 'SN-035',
 };

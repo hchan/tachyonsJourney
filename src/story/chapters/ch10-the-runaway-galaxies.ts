@@ -187,7 +187,7 @@ export const ch10: Chapter = {
     tip: {
       id: 'ch10.tip.ruler',
       title: 'A ruler made of light',
-      body: 'Nobody can walk to a galaxy with a tape measure. Hubble and Lemaître showed that stretched light works as a ruler instead.',
+      body: 'Nobody can walk to a galaxy with a tape measure. Hubble and Lemaître showed that stretched light can work as a ruler for far galaxies instead.',
       tag: 'established',
     },
   },
@@ -202,7 +202,7 @@ export const ch10: Chapter = {
       tip: {
         id: 'ch10.tip.hydrogen',
         title: "Hydrogen's fingerprint",
-        body: 'Hydrogen gives out light at a few exact colours, like a fingerprint. When those colours arrive shifted, astronomers know the light has been stretched.',
+        body: 'Hydrogen gives out light at a few exact colours, like a fingerprint. When those colours arrive shifted towards red, astronomers know the light has been stretched.',
         tag: 'established',
       },
     },
