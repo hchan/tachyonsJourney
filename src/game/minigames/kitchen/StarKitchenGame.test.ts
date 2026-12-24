@@ -376,6 +376,146 @@ describe('StarKitchenGame after a resize or Try again', () => {
     expect(order).toEqual(['focus', 'scroll']);
   });
 
+  // A small zoomed window at large text: the won line is too tall to stay pinned.
+  describe('once won, with the message not pinned', () => {
+    const view = (): { scrollTop: number } =>
+      find('data-kitchen-ui') as unknown as { scrollTop: number };
+    /** Where a scrolled-to tile leaves the view: below the message. */
+    const AT_TILE = 900;
+
+    /** The message starts 260px down. Showing a tile, by scrolling or focus, moves past it. */
+    function small(space = 168): void {
+      Object.assign(find('data-kitchen-ui'), { clientHeight: space, scrollTop: 0 });
+      Object.assign(find('data-kitchen-status'), { offsetHeight: 420, offsetTop: 260 });
+      for (const t of tiles()) {
+        const focus = t.focus.bind(t);
+        const toTile = (): void => void (view().scrollTop = AT_TILE);
+        Object.assign(t, {
+          offsetHeight: 88,
+          scrollIntoView: toTile,
+          focus: () => {
+            toTile();
+            focus();
+          },
+        });
+      }
+    }
+    function win(): void {
+      playToWin();
+      if (h!.tweens.length > 0)
+        (h!.tweens.at(-1)!.config as { onComplete: () => void }).onComplete();
+    }
+    /** An event on the scrolling area, as the player's own hand makes. */
+    function onView(type: string, held: { ctrlKey?: boolean; metaKey?: boolean } = {}): void {
+      for (const fn of find('data-kitchen-ui').listeners[type] ?? [])
+        (fn as (e: unknown) => void)(held);
+    }
+    /** Larger text: the message grows and starts further down. */
+    function grow(): void {
+      Object.assign(find('data-kitchen-status'), { offsetHeight: 500, offsetTop: 310 });
+    }
+
+    it.each([false, true])('brings the line into view (reduced motion %s)', (reducedMotion) => {
+      start({ reducedMotion });
+      small();
+      win();
+      expect(pinned()).toBe('static');
+      expect(view().scrollTop).toBe(260);
+    });
+
+    it('brings the line into view on a win from Try it easier', () => {
+      start({ difficulty: 'normal' });
+      priv().state = {
+        ...priv().state,
+        helium4: 1,
+        tiles: priv().state.tiles.map((_, i) => (i === 0 ? 'He3' : 'H')),
+      };
+      small();
+      pick(0);
+      pick(1);
+      pick(0);
+      pick(1);
+      h!.click(h!.panelButton('Try it easier'));
+      expect(priv().state.status).toBe('won');
+      expect(view().scrollTop).toBe(260);
+    });
+
+    it('leaves a pinned message and its tile as they were', () => {
+      start({ reducedMotion: true });
+      small(900);
+      win();
+      expect(pinned()).toBe('sticky');
+      expect(view().scrollTop).toBe(AT_TILE);
+    });
+
+    it('brings the line back after a change of text size or window', () => {
+      const w = watched();
+      start({ reducedMotion: true });
+      small();
+      win();
+      w.resize();
+      view().scrollTop = 0;
+      grow();
+      w.resize();
+      expect(view().scrollTop).toBe(310);
+      view().scrollTop = 0;
+      scale().emit('resize');
+      w.frame();
+      expect(view().scrollTop).toBe(310);
+    });
+
+    it.each(['wheel', 'pointerdown', 'keydown'])(
+      'leaves the view alone once the player has used it (%s)',
+      (type) => {
+        const w = watched();
+        start({ reducedMotion: true });
+        small();
+        win();
+        w.resize();
+        onView(type);
+        view().scrollTop = 40;
+        grow();
+        w.resize();
+        scale().emit('resize');
+        w.frame();
+        expect(view().scrollTop).toBe(40);
+      },
+    );
+
+    it.each([{ ctrlKey: true }, { metaKey: true }, { repeat: true }])(
+      'does not take zooming, or a held key’s repeats, for scrolling (%o)',
+      (held) => {
+        const w = watched();
+        start({ reducedMotion: true });
+        small();
+        win();
+        w.resize();
+        onView('keydown', held);
+        onView('wheel', held);
+        grow();
+        w.resize();
+        expect(view().scrollTop).toBe(310);
+      },
+    );
+
+    it('forgets the last game’s scrolling, over two restarts', () => {
+      start({ reducedMotion: true });
+      const scene = h!.scene as unknown as { init(d: unknown): void; create(): void };
+      for (let run = 0; run < 3; run++) {
+        if (run > 0) {
+          h!.shutdown();
+          scene.init({ init: mk({ reducedMotion: true }), onFinish: () => {} });
+          scene.create();
+        }
+        small();
+        onView('wheel');
+        win();
+        expect(view().scrollTop, `run ${run}`).toBe(260);
+        onView('wheel');
+      }
+    });
+  });
+
   // The browser scrolls a tile flush with the edge, which cuts the lower part of its ring.
   it('gives every tile room for its focus ring below when scrolled into view', () => {
     start();

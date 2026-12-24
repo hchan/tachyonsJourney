@@ -58,6 +58,8 @@ export class StarKitchenGame extends MiniGameScene {
   private amongTiles = false;
   /** The sizes last laid out for, so a report that changes none of them ends there. */
   private laidOut = '';
+  /** Since the win the player has used the view, so it stays where they put it. */
+  private handScrolled = false;
   /** The first miss in each attempt is free: hint, progress kept, no missed(). Reset on retry. */
   private freeMissUsed = false;
   private fade = { a: 1 };
@@ -83,6 +85,7 @@ export class StarKitchenGame extends MiniGameScene {
     this.freeMissUsed = false;
     this.amongTiles = false;
     this.laidOut = '';
+    this.handScrolled = false;
     this.fade = { a: 1 };
     this.fading = [];
     this.state = newBoard(this.miniInit.seed, this.difficulty);
@@ -114,6 +117,8 @@ export class StarKitchenGame extends MiniGameScene {
     this.render();
     if (this.state.status === 'won') this.finish();
     else this.say(KITCHEN_LINES.tryAgain);
+    // Focusing a tile would scroll the winning line away.
+    if (this.showWinLine()) return;
     this.cells[this.focusAt]?.focus();
     // focus() alone leaves a partly covered tile where it is.
     this.reveal(this.focusAt);
@@ -152,13 +157,24 @@ export class StarKitchenGame extends MiniGameScene {
     }
     this.render();
     // A longer message must not end up over the tile just used.
-    this.reveal(i);
+    if (!this.showWinLine()) this.reveal(i);
   }
 
   /** Scrolls just enough to show all of a tile, below the pinned message (scroll padding). */
   private reveal(i: number): void {
     const tile = this.cells[i];
     if (typeof tile?.scrollIntoView === 'function') tile.scrollIntoView({ block: 'nearest' });
+  }
+
+  /**
+   * After a win with the message unpinned, the view goes to the line's first word, until the player
+   * uses the view. False in every other case, and then the tiles keep the view.
+   */
+  private showWinLine(): boolean {
+    const { root, status } = this;
+    if (!this.isFinished || !root || status?.style.position !== 'static') return false;
+    if (!this.handScrolled) root.scrollTop = status.offsetTop;
+    return true;
   }
 
   private tryFuse(a: number, b: number): void {
@@ -220,6 +236,9 @@ export class StarKitchenGame extends MiniGameScene {
       !!this.miniInit.reducedMotion,
     );
     this.win();
+    // The press that won is not scrolling.
+    this.handScrolled = false;
+    this.showWinLine();
   }
 
   private finish(): void {
@@ -315,6 +334,7 @@ export class StarKitchenGame extends MiniGameScene {
     if (sizes.join() === this.laidOut) return;
     this.laidOut = sizes.join();
     this.keepMessageInView();
+    if (this.showWinLine()) return;
     // Until then the view stays where it opened, at the words.
     if (this.amongTiles) this.reveal(this.focusAt);
   }
@@ -366,6 +386,15 @@ export class StarKitchenGame extends MiniGameScene {
     // pointer so the wheel works over the text too. Isolated: the pinned message's z-index stays
     // inside, under the miss and hint panel.
     root.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_CLEAR};bottom:0;overflow:auto;padding-bottom:${LINK_CLEAR};box-sizing:border-box;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:auto;isolation:isolate;`;
+    // Wheel, touch, scrollbar or keys. With Ctrl or Cmd held it is zoom, not scrolling; a key still
+    // held from another control is not a new use either.
+    const used = (e: Event): void => {
+      const { ctrlKey, metaKey, repeat } = e as KeyboardEvent;
+      if (!ctrlKey && !metaKey && !repeat) this.handScrolled = true;
+    };
+    for (const type of ['wheel', 'pointerdown', 'keydown']) {
+      root.addEventListener(type, used, { passive: true });
+    }
     const para = (attr: string): HTMLElement => {
       const p = document.createElement('p');
       p.setAttribute(attr, '');
