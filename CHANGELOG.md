@@ -1468,3 +1468,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the ratio mixer, screen readers now hear the new pull and push counts after each change. (T-1778)
 - The title screen now says "Early preview" and no longer claims a chapter is still being written. (T-1781)
 - The last chapter's string game now has a glowing 3D string between Tachyon and Tera behind it, which shakes when you tug or reach a memory. (T-1761)
+- In the star barcode game, pressing Enter on Hint or Close no longer also checks your answer. (T-1785)

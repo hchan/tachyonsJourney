@@ -2,7 +2,7 @@
 id: T-1785
 title: Enter on Close does not also check the star barcode
 kind: fix
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high
