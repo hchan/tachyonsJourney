@@ -107,7 +107,7 @@ describe('science fixes (T-0143)', () => {
     expect(JSON.stringify(ch02)).toContain('Two little hydrogen atoms, side by side!');
     expect(JSON.stringify(ch04)).toContain('he shared most of his energy with the star');
     expect(JSON.stringify(ch01)).toContain('We call it the Big Bang.');
-    expect(JSON.stringify(ch03)).toContain('smaller bits of light, called photons');
+    expect(JSON.stringify(ch03)).toContain('Each packet is called a photon');
   });
 
   it('ch03 opens with a bridge from the first stars and ch01 has no asteroids', () => {
