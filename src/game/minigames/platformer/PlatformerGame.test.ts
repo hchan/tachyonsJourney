@@ -978,6 +978,22 @@ describe('PlatformerGame while the hint is open', () => {
     expect(inner().falls).toBe(1);
   });
 
+  it.each([
+    ['Move left', '\u25c0'],
+    ['Move right', '\u25b6'],
+  ])('ignores a screen-reader click on %s, then and after closing', (_name, label) => {
+    start();
+    h.update(16);
+    const x0 = player().x;
+    h.click(h.panelButton('Hint'));
+    h.click(h.panelButton(label));
+    expect(h.timers.filter((t) => !t.removed)).toHaveLength(0);
+    for (let i = 0; i < 3; i += 1) h.update(16);
+    h.click(h.panelButton('Close'));
+    for (let i = 0; i < 3; i += 1) h.update(16);
+    expect(player().x).toBe(x0);
+  });
+
   it('takes no jump while open and queues none for later', () => {
     start();
     h.update(16);
@@ -1000,5 +1016,125 @@ describe('PlatformerGame while the hint is open', () => {
     kb().emit('keydown-UP');
     h.update(16);
     expect(player().vy).toBeGreaterThan(0);
+  });
+});
+
+describe('PlatformerGame at large text', () => {
+  interface Node {
+    attrs: Record<string, string>;
+    style: Record<string, string>;
+    textContent: string;
+    children: Node[];
+    all(): Node[];
+    getBoundingClientRect(): object;
+    scrollHeight?: number;
+    clientHeight?: number;
+    scrollTop?: number;
+    offsetTop?: number;
+    offsetHeight?: number;
+    tabIndex?: number;
+  }
+  const rect = (left: number, top: number, right: number, bottom: number) => (): object => ({
+    left,
+    top,
+    right,
+    bottom,
+    width: right - left,
+    height: bottom - top,
+  });
+  let resized: () => void = () => {};
+  let disconnected = 0;
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A 1280x720 game at a text size, with the Privacy link where the browser puts it. */
+  function open(textSize: string): { size(next: string): void } {
+    disconnected = 0;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(fn: () => void) {
+          resized = fn;
+        }
+        observe(): void {}
+        disconnect(): void {
+          disconnected += 1;
+        }
+      },
+    );
+    h = createSceneHarness(PlatformerGame, { init: initFor('ch03.game') });
+    let size = textSize;
+    const doc = document as unknown as { documentElement: unknown; getElementById: unknown };
+    doc.documentElement = {
+      getAttribute: (k: string) => (k === 'data-text-size' ? size : null),
+    };
+    doc.getElementById = (id: string) =>
+      id === 'privacy-link' ? { getBoundingClientRect: rect(1168, 668, 1272, 712) } : null;
+    h.create();
+    return { size: (next) => (size = next) };
+  }
+  const nodes = (): Node[] => (document.body as unknown as Node).all();
+  const find = (attr: string): Node => nodes().find((n) => attr in n.attrs)!;
+  const jump = (): Node => nodes().find((n) => n.attrs['aria-label'] === 'Jump')!;
+  const pad = (): Node => nodes().find((n) => n.children.some((c) => c === jump()))!;
+  const place = (): void => {
+    jump().getBoundingClientRect = rect(1196, 636, 1268, 708);
+    pad().getBoundingClientRect = rect(12, 636, 1268, 708);
+    resized();
+  };
+
+  it.each(['large', 'max'])('moves Jump clear of the Privacy link at %s text', (textSize) => {
+    open(textSize);
+    place();
+    // Jump ends at the pad's right edge less this padding: left of the link's left edge.
+    expect(1268 - parseInt(pad().style.paddingRight!, 10)).toBeLessThan(1168);
+  });
+
+  it('leaves the normal size as it was, and goes back to it', () => {
+    const text = open('max');
+    place();
+    text.size('normal');
+    resized();
+    expect(pad().style.paddingRight).toBe('');
+    expect(find('data-platformer-goal').style.maxWidth).toBe('640px');
+  });
+
+  it('keeps the lines in a box above the buttons that scrolls only when they are too tall', () => {
+    open('max');
+    const notes = find('data-platformer-notes');
+    expect(notes.style.cssText).toContain('min-height:0');
+    expect(notes.style.cssText).toContain('overflow-y:auto');
+    const inside = notes.all();
+    for (const attr of ['aria-live', 'data-platformer-goal', 'data-platformer-ledge'])
+      expect(inside).toContain(find(attr));
+    expect(inside).not.toContain(jump());
+    expect(notes.tabIndex).toBe(-1);
+    Object.assign(notes, { scrollHeight: 500, clientHeight: 380 });
+    resized();
+    expect(notes.style.pointerEvents).toBe('auto');
+    expect(notes.tabIndex).toBe(0);
+    notes.scrollHeight = 300;
+    resized();
+    expect(notes.style.pointerEvents).toBe('none');
+    expect(notes.tabIndex).toBe(-1);
+  });
+
+  it('scrolls to a new line that is out of sight, and leaves one in sight alone', () => {
+    open('max');
+    const notes = find('data-platformer-notes');
+    const msg = find('aria-live');
+    Object.assign(notes, { scrollHeight: 500, clientHeight: 100, scrollTop: 300 });
+    Object.assign(msg, { offsetTop: 90, offsetHeight: 50 });
+    fall();
+    expect(notes.scrollTop).toBe(90);
+    Object.assign(notes, { scrollTop: 60 });
+    (h.scene as unknown as { say(t: string): void }).say('again');
+    expect(notes.scrollTop).toBe(60);
+  });
+
+  it('stops watching sizes on shutdown', () => {
+    open('max');
+    h.shutdown();
+    expect(disconnected).toBe(1);
+    expect(h.liveDomNodes()).toBe(0);
   });
 });

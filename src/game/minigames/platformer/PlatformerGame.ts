@@ -57,6 +57,11 @@ export class PlatformerGame extends MiniGameScene {
   private stageIdx = -1;
   private stageEl: HTMLElement | null = null;
   private ledgeEl: HTMLElement | null = null;
+  /** The lines of text, in a box that ends above the buttons and scrolls when they are too tall. */
+  private notesEl: HTMLElement | null = null;
+  private padEl: HTMLElement | null = null;
+  /** Each line with its normal-size width. */
+  private lines: [HTMLElement, string][] = [];
   private paused = false;
   private jumpQueued = false;
   private readonly held = { left: false, right: false };
@@ -93,6 +98,9 @@ export class PlatformerGame extends MiniGameScene {
     this.say(this.miniInit.spec.howToPlay);
     this.updateStage(false);
     this.updateLedge();
+    this.fit();
+    // The intro reads first, even where the how-to-play line is below the fold.
+    if (this.notesEl) this.notesEl.scrollTop = 0;
     this.draw();
   }
 
@@ -197,8 +205,12 @@ export class PlatformerGame extends MiniGameScene {
     this.endStep();
   }
 
-  /** Walks one short way, for a click that has no press to hold. A new step replaces the old one. */
+  /**
+   * Walks one short way, for a click that has no press to hold. A new step replaces the old one.
+   * Ignored under the hint, so no step is left to walk when it closes.
+   */
   private step(dir: -1 | 1): void {
+    if (this.hintOpen) return;
     this.endStep();
     this.stepDir = dir;
     this.stepTimer = this.time.delayedCall(STEP_MS, () => this.endStep());
@@ -251,6 +263,9 @@ export class PlatformerGame extends MiniGameScene {
       this.msg = null;
       this.stageEl = null;
       this.ledgeEl = null;
+      this.notesEl = null;
+      this.padEl = null;
+      this.lines = [];
       this.jumpButton = null;
     });
   }
@@ -259,13 +274,13 @@ export class PlatformerGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-platformer-ui', '');
-    root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;padding-top:${MISSION_CLEAR};box-sizing:border-box;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;padding-top:${MISSION_CLEAR};box-sizing:border-box;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:12px auto 0;max-width:640px;text-align:center;';
     const pad = document.createElement('div');
     pad.style.cssText =
-      'position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;';
+      'flex:none;margin:auto 12px 12px;display:flex;justify-content:space-between;align-items:flex-end;';
     const mk = (
       label: string,
       name: string,
@@ -350,12 +365,82 @@ export class PlatformerGame extends MiniGameScene {
     const ledge = document.createElement('p');
     ledge.setAttribute('data-platformer-ledge', '');
     ledge.style.cssText = 'margin:4px auto 0;max-width:640px;text-align:center;';
-    introLine(this.miniInit.spec, root);
-    root.append(msg, goalNote, ledge, stage, pad);
+    const notes = document.createElement('div');
+    notes.setAttribute('data-platformer-notes', '');
+    notes.style.cssText = 'position:relative;flex:0 1 auto;min-height:0;overflow-y:auto;';
+    const intro = introLine(this.miniInit.spec, notes);
+    notes.append(msg, goalNote, ledge, stage);
+    root.append(notes, pad);
     this.mountOverlay(root);
     this.msg = msg;
     this.stageEl = stage;
     this.ledgeEl = ledge;
+    this.notesEl = notes;
+    this.padEl = pad;
+    this.lines = [msg, goalNote, ledge, stage].map((line) => [line, '640px']);
+    if (intro) this.lines.push([intro, '720px']);
+    this.watchSizes([root, msg]);
+  }
+
+  /** Text size, window and line changes all resize the overlay or the live line. */
+  private watchSizes(nodes: HTMLElement[]): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      // A frame later: resizing what is observed inside the callback raises a window error.
+      if (typeof requestAnimationFrame !== 'function') return this.fit();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => this.fit());
+    });
+    for (const node of nodes) observer.observe(node);
+    this.onTeardown(() => {
+      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    });
+  }
+
+  /**
+   * Large text gets wider lines and a Jump button clear of the fixed Privacy link; normal size
+   * keeps its layout. At any size the text box scrolls only when it is too tall for its room.
+   */
+  private fit(): void {
+    const notes = this.notesEl;
+    const pad = this.padEl;
+    if (!notes || !pad) return;
+    const size = document.documentElement?.getAttribute?.('data-text-size');
+    const big = size === 'large' || size === 'max';
+    notes.style.padding = big ? '0 12px' : '';
+    for (const [line, width] of this.lines) line.style.maxWidth = big ? '100%' : width;
+    pad.style.paddingRight = '';
+    const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
+    const jump = this.jumpButton?.getBoundingClientRect();
+    if (
+      big &&
+      link &&
+      jump &&
+      jump.right > link.left &&
+      jump.left < link.right &&
+      jump.bottom > link.top &&
+      jump.top < link.bottom
+    ) {
+      // 4px more, so the two do not touch.
+      pad.style.paddingRight = `${Math.ceil(pad.getBoundingClientRect().right - link.left) + 4}px`;
+    }
+    const over = notes.scrollHeight > notes.clientHeight;
+    // Only a box that scrolls takes the pointer and a Tab stop.
+    notes.style.pointerEvents = over ? 'auto' : 'none';
+    notes.tabIndex = over ? 0 : -1;
+  }
+
+  /** Scrolls the text box to the live line when that line is out of sight. */
+  private reveal(): void {
+    const notes = this.notesEl;
+    const msg = this.msg;
+    if (!notes || !msg) return;
+    const top = msg.offsetTop;
+    const seen =
+      top >= notes.scrollTop && top + msg.offsetHeight <= notes.scrollTop + notes.clientHeight;
+    if (!seen) notes.scrollTop = top;
   }
 
   /** Shows Garry's current energy step as text; one live line per change (draft wording for the owner). */
@@ -380,6 +465,8 @@ export class PlatformerGame extends MiniGameScene {
 
   private say(text: string): void {
     if (this.msg) this.msg.textContent = text;
+    this.fit();
+    this.reveal();
   }
 
   private draw(): void {
