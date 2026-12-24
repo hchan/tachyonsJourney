@@ -729,26 +729,22 @@ describe('Hint button', () => {
     expect(button?.removed).toBe(true);
   });
 
-  /** Pixel value of a CSS length built from calc, max, env, var(--ui-scale), rem and px. */
-  function cssPx(css: string, scale: number, rem: number, inset: number): number {
+  /** Pixel value of a CSS length built from calc, min, max, env, var(--ui-scale), em, rem and px. */
+  function cssPx(css: string, scale: number, rem: number, inset: number, em = 0): number {
     const js = css
       .replaceAll('var(--ui-scale,1)', `${scale}`)
       .replaceAll('env(safe-area-inset-top)', `${inset}`)
       .replace(/(\d*\.?\d+)rem/g, `($1*${rem})`)
+      .replace(/(\d*\.?\d+)em/g, `($1*${em})`)
       .replace(/(\d)px/g, '$1')
       .replaceAll('calc(', '(')
+      .replaceAll('min(', 'Math.min(')
       .replaceAll('max(', 'Math.max(');
     return new Function(`return ${js};`)() as number;
   }
 
-  it('starts the Hint button below the Menu button at every UI scale and text size', () => {
-    const t = boot();
-    t.scene.init(t.data);
-    t.scene.create();
-    const hintCss = (t.buttons()[0]?.style as Record<string, string>).cssText ?? '';
-    const hintTop = /(?:^|;)top:([^;]+);/.exec(hintCss)?.[1] ?? '';
-
-    // The real Menu button, so this follows PauseMenu if it moves or changes size.
+  /** The inline styles PauseMenu gives the real Menu button. */
+  function menuStyle(): Record<string, string> {
     const made: { style: Record<string, string> }[] = [];
     const el = () => ({
       style: {} as Record<string, string>,
@@ -771,7 +767,58 @@ describe('Hint button', () => {
       onOpenFactBook: () => {},
       onExitToTitle: () => {},
     });
-    const menu = made[0]!.style;
+    return made[0]!.style;
+  }
+
+  it('gives Hint and Keep going the font of the Menu button (T-1852)', () => {
+    const t = boot();
+    t.scene.init(t.data);
+    t.scene.create();
+    t.scene.win();
+    const menu = menuStyle();
+    // Menu names no family and no font shorthand: it has the browser's own button font.
+    expect(menu['font']).toBeUndefined();
+    expect(menu['fontFamily']).toBeUndefined();
+    const keep = t.created.find((e) => (e.attrs as object | undefined) && 'data-keep-going' in (e.attrs as object));
+    for (const [name, node] of [['Hint', t.buttons()[0]], ['Keep going', keep]] as const) {
+      const css = (node?.style as Record<string, string> | undefined)?.cssText ?? '';
+      // The last declaration wins, over the panel buttons' font:inherit.
+      const fonts = [...css.matchAll(/(?:^|;)(font(?:-family|-size)?):([^;]+)/g)].map((m) => `${m[1]}:${m[2]}`);
+      expect(fonts.slice(-2), name).toEqual(['font:revert', `font-size:${menu['fontSize']}`]);
+    }
+  });
+
+  it('keeps the wider Hint button clear of the mission line at every UI scale and text size (T-1852)', () => {
+    const t = boot();
+    t.scene.init(t.data);
+    t.scene.create();
+    const css = (t.buttons()[0]?.style as Record<string, string>).cssText ?? '';
+    const pad = [...css.matchAll(/(?:^|;)padding:8px ([^;]+)/g)].at(-1)?.[1] ?? '';
+    const mission = t.created.find((e) => (e.textContent as string).startsWith('Mission:'));
+    const side = /padding:0 ([^;]+);/.exec((mission?.style as Record<string, string>).cssText ?? '')?.[1] ?? '';
+
+    for (const scale of [0.75, 1, 1.25, 1.5, 1.6, 2, 3])
+      for (const rem of [16, 32]) {
+        const em = rem * scale;
+        const where = `scale ${scale}, rem ${rem}`;
+        const padding = cssPx(pad, scale, rem, 0, em);
+        expect(padding, where).toBeGreaterThanOrEqual(6);
+        expect(padding, where).toBeLessThanOrEqual(20);
+        // "Hint" in Chrome's button font is 1.85em wide; 2px of border a side.
+        const width = Math.max(44, 2.75 * em, 1.85 * em + 2 * padding + 4);
+        expect(0.5 * rem + width, where).toBeLessThanOrEqual(cssPx(side, scale, rem, 0));
+      }
+  });
+
+  it('starts the Hint button below the Menu button at every UI scale and text size', () => {
+    const t = boot();
+    t.scene.init(t.data);
+    t.scene.create();
+    const hintCss = (t.buttons()[0]?.style as Record<string, string>).cssText ?? '';
+    const hintTop = /(?:^|;)top:([^;]+);/.exec(hintCss)?.[1] ?? '';
+
+    // The real Menu button, so this follows PauseMenu if it moves or changes size.
+    const menu = menuStyle();
 
     for (const scale of [0.75, 0.8, 0.99, 1, 1.5, 3])
       for (const rem of [16, 32])

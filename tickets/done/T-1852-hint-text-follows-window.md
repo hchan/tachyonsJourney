@@ -2,7 +2,7 @@
 id: T-1852
 title: The word on the Hint button grows with the window as Menu does
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low

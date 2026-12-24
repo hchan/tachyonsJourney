@@ -117,7 +117,7 @@ export const MISSION_TOP = 'calc(3rem * var(--ui-scale,1))';
 export const MISSION_CLEAR = 'calc(8rem * var(--ui-scale,1))';
 /**
  * Side padding of the mission line, the same left and right: clears the Menu and Hint buttons.
- * Hint is as wide as its text plus fixed padding; Menu also grows with --ui-scale.
+ * Both grow with --ui-scale; Hint also gives up side padding to stay inside (HINT_PAD).
  */
 const MISSION_SIDE = 'max(2.5rem + 48px, 3rem * var(--ui-scale,1) + 1rem)';
 /**
@@ -125,6 +125,16 @@ const MISSION_SIDE = 'max(2.5rem + 48px, 3rem * var(--ui-scale,1) + 1rem)';
  * --ui-scale is below 1 (under 1280px wide), so the scaled 3.25rem alone would cover it there.
  */
 const HINT_TOP = `max(3.25rem * var(--ui-scale,1), max(.5rem, env(safe-area-inset-top)) + ${HIT_CSS})`;
+/**
+ * The Menu button's font, for Hint and Keep going: the browser's own button font (not the
+ * inherited one of the panel buttons) at a size that follows --ui-scale.
+ */
+const BUTTON_FONT = `font:revert;font-size:${uiFont(1)};`;
+/**
+ * Hint's side padding: 20px, less where the button would reach into the mission line's room. Its
+ * word is about 2em wide; the other terms are its right offset, border and 5px to spare.
+ */
+const HINT_PAD = `min(20px, calc((${MISSION_SIDE} - .5rem - 9px - 2em) / 2))`;
 
 /** Only a press that starts this long after the win counts: keys may still be busy from play. */
 const KEEP_GOING_WAIT_MS = 800;
@@ -257,7 +267,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
   private mountHintButton(): void {
     const button = panelButton(document, 'Hint', () => this.setHintAsked(!this.hintAsked));
     button.setAttribute('data-hint-button', '');
-    button.style.cssText += `position:absolute;right:max(.5rem,env(safe-area-inset-right));top:${HINT_TOP};z-index:20;`;
+    button.style.cssText += `position:absolute;right:max(.5rem,env(safe-area-inset-right));top:${HINT_TOP};z-index:20;${BUTTON_FONT}padding:8px ${HINT_PAD};`;
     this.hintButton = button;
     this.syncHintButton();
     this.mountOverlay(button);
@@ -446,7 +456,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
     button.setAttribute('data-keep-going', '');
     // No inline outline: it would override the page's :focus-visible ring. That ring reaches 5px out,
     // so the width stops 5px short of the side room to keep it off the mission line.
-    button.style.cssText += `position:absolute;right:max(.5rem,env(safe-area-inset-right));top:${HINT_TOP};z-index:20;max-width:calc(${MISSION_SIDE} - .5rem - 5px);padding:2px 6px;`;
+    button.style.cssText += `position:absolute;right:max(.5rem,env(safe-area-inset-right));top:${HINT_TOP};z-index:20;max-width:calc(${MISSION_SIDE} - .5rem - 5px);padding:2px 6px;${BUTTON_FONT}`;
     this.keepButton = button;
     this.mountOverlay(button);
     this.describeByLiveLine(button);
