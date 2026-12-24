@@ -1051,7 +1051,7 @@ describe('early preview label', () => {
     const label = section.children.find((c) => c.textContent === PREVIEW_LABEL_TEXT);
     expect(label?.tag).toBe('p');
     expect(label?.style['fontSize']).toContain('var(--ui-scale');
-    expect(PREVIEW_LABEL_TEXT).toBe('Early preview: one chapter is still being written');
+    expect(PREVIEW_LABEL_TEXT).toBe('Early preview');
     ctl.dispose();
     expect(section.removed).toBe(true);
   });

@@ -37,8 +37,8 @@ export const PULSE_MIN = 0.7;
 export const TITLE_FONT_PX = 80;
 export const PULSE_MAX = 1;
 export const STAR_COUNT = 120;
-/** Shown on the title screen: the build ships with chapter 10 still a placeholder. */
-export const PREVIEW_LABEL_TEXT = 'Early preview: one chapter is still being written';
+/** Shown on the title screen until the playtest and the release decision have happened. */
+export const PREVIEW_LABEL_TEXT = 'Early preview';
 
 /**
  * Title scale from elapsed time: PULSE_MIN -> PULSE_MAX -> PULSE_MIN over one period,
