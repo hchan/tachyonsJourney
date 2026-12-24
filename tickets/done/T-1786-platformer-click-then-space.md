@@ -9,7 +9,7 @@ priority: high
 size: S
 model: sonnet
 depends: []
-files: [src/game/minigames/platformer/PlatformerGame.ts, src/game/minigames/platformer/PlatformerGame.test.ts]
+files: [src/game/minigames/platformer/PlatformerGame.ts, src/game/minigames/platformer/PlatformerGame.test.ts, src/game/minigames/pointerOnly.contract.test.ts]
 ---
 ## Goal
 From the review of T-1776. A mouse click on a move button leaves it focused, so the next Space walks instead of jumping, perhaps off the ledge.
