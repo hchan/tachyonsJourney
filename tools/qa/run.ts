@@ -1,4 +1,4 @@
-// QA runner: node tools/qa/run.ts <suite...> [--local | --remote] [--base <path>] [--dist <dir>] [--chrome <path>] [--out <dir>] [--update]
+// QA runner: node tools/qa/run.ts <suite...> [--local | --remote] [--base <path>] [--dist <dir>] [--chrome <path>] [--out <dir>] [--update] [--shots]
 // Builds into <out>/dist (or, with --dist, serves that existing build without building), then runs the browser on the GPU PC when it can (auto), or only on the laptop
 // (--local), or only on the PC (--remote). On the laptop it starts `vite preview` and its own headless Chrome.
 // Writes report.json to the out dir. Exit 0 all green, 1 a suite failed, 2 usage or setup error.
@@ -32,7 +32,7 @@ import { matrix } from './suites/matrix.ts';
 import { perf } from './suites/perf.ts';
 import { playthrough } from './suites/playthrough.ts';
 import { smoke } from './suites/smoke.ts';
-import { textmax } from './suites/textmax.ts';
+import { textmax, textmaxSmall } from './suites/textmax.ts';
 import { title } from './suites/title.ts';
 import { trailer } from './suites/trailer.ts';
 import { visual } from './suites/visual.ts';
@@ -84,6 +84,7 @@ const SUITES: Record<string, Suite> = {
   matrix,
   perf,
   textmax,
+  'textmax-small': textmaxSmall,
   title,
   trailer,
 };
@@ -98,7 +99,7 @@ const valueFlags = new Set([
   '--base',
   '--dist',
 ]);
-const onOffFlags = new Set(['--local', '--remote', '--update', '--debug', '--reduced']);
+const onOffFlags = new Set(['--local', '--remote', '--update', '--debug', '--reduced', '--shots']);
 
 function freePort(): Promise<number> {
   return new Promise((res, rej) => {
@@ -167,9 +168,10 @@ async function main(): Promise<number> {
   }
   if (suites.length === 0 || unknown.length > 0) {
     console.error(
-      `usage: qa <${Object.keys(SUITES).join('|')}>... ${MODE_USAGE} [--base <path>] [--chrome <path>] [--out <dir>] [--update] [--debug]\n  --base <path>: build and serve under that base (needs --local), e.g. /tachyonsJourney/; smoke also fetches <base>privacy.html\n  --dist <dir>: serve that existing build (built with the same VITE_BASE and VITE_E2E as the suites need) instead of building into <out>/dist\n  --debug: write <out>/debug/ (targets, probe tries, PC browser log) for a failed remote run\n  --local: laptop browser only; --remote: GPU PC, never falls back (fails loudly); default: PC, else laptop\n  matrix: two-canvas alignment, buffer, overlays and 44 px buttons at 12 sizes (layout only)
+      `usage: qa <${Object.keys(SUITES).join('|')}>... ${MODE_USAGE} [--base <path>] [--chrome <path>] [--out <dir>] [--update] [--debug] [--shots]\n  --base <path>: build and serve under that base (needs --local), e.g. /tachyonsJourney/; smoke also fetches <base>privacy.html\n  --dist <dir>: serve that existing build (built with the same VITE_BASE and VITE_E2E as the suites need) instead of building into <out>/dist\n  --debug: write <out>/debug/ (targets, probe tries, PC browser log) for a failed remote run\n  --local: laptop browser only; --remote: GPU PC, never falls back (fails loudly); default: PC, else laptop\n  matrix: two-canvas alignment, buffer, overlays and 44 px buttons at 12 sizes (layout only)
   perf: frame time p50/p95, draw calls and memory at Title and each set piece (record only)
   textmax: Settings, Pause and the ch12 choice at Text size 200 % must fit 1280x720 and 1024x768 or scroll to their buttons
+  textmax-small: the mini-games at Text size 200 % in 640x360 and 900x506, also with the hint open and after a win; --shots (textmax too) saves every state, not only failing ones
   title: the Title screen with a finished save in five short windows at normal and largest text: heading and buttons whole and hittable; screenshots in <out>/title/
   trailer: Title's Watch the trailer button: skip, play to the end (about 50 s) and skip under reduced motion; screenshots in <out>/trailer/
   play: [--reduced] [--seed-save <chapterId>:<step>] [--cycles <n>] [--max-ms <n>]`,
