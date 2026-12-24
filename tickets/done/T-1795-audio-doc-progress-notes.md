@@ -2,7 +2,7 @@
 id: T-1795
 title: docs/AUDIO.md says which games play progress notes
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
