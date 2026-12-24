@@ -47,15 +47,17 @@ Why: DOM overlays must sit on the picture (the canvas box), not on the window. L
 
 ## Title layout on short screens
 
-Built by `buildTitleDom` in `src/game/scenes/TitleScene.ts` (T-1418, T-1840):
+Built by `buildTitleDom` in `src/game/scenes/TitleScene.ts` (T-1418, T-1840, T-1871):
 
 - The Title section fills its parent (the UI root, which follows the picture, or the canvas's parent without one). It is a flex column with `justify-content: safe center` and `overflow-y: auto`. When the content is taller than the section it scrolls vertically, and the heading stays reachable (plain `center` would push it off the top).
-- At a window height of 700 px and up the buttons are one column. Below that they are centred rows that wrap, and the section scrolls vertically when the rows do not fit.
-- The switch is `TITLE_BUTTONS_CSS`, a `max-height:699px` media query in a `<style>` element inside the Title section, so it goes when the section is removed. It reads the window height, not the section height.
+- In a window at least 1356 px wide and 763 px tall the buttons are one column. In a narrower or shorter window they are centred rows that wrap, and the section scrolls vertically when the rows do not fit.
+- The switch is `TITLE_BUTTONS_CSS`, a `(max-height:762px), (max-width:1355px)` media list in a `<style>` element inside the Title section, so it goes when the section is removed. It reads the window size, not the section size.
+- Why two limits: with a finished save (nine buttons) at normal text the column needs a 763 px tall picture. The 16:9 picture is as tall as the smaller of the window height and 9/16 of the window width, and 763 px of height takes 1356 px of width. The numbers must be measured again if a title button or the spacing changes.
+- The switch does not count buttons, so a new player's shorter list also shows as rows in those windows.
 - The button list has no height cap and sets no inline `flex-direction`, which would beat the style sheet. The list and each button have `max-width: 100%`, and button labels may wrap, so that no row is wider than the screen.
 - `src/game/scenes/TitleScene.test.ts` checks only the styles and the style sheet text, on a fake document. The real layout is checked by the `title` suite; `corepack pnpm qa matrix` measures the Title only at window heights of 720 px and up, and rejects buttons that need scrolling.
-- `corepack pnpm qa title --local` (`tools/qa/suites/title.ts`, T-1855) seeds a finished save (all nine buttons) and loads the Title at 1280x700, 1280x699, 960x540, 900x506 and 640x360, at normal and largest text. It scrolls to the heading and to each button, then requires each to be whole and every button to be at least 44 px and hittable at its centre, edges and corners. Screenshots go to `<out>/title/`, with `-top` and `-bottom` shots where the section scrolls.
-- Needing to scroll passes. So does a fixed element (the Privacy link) over a button that scrolling can move clear: look at the screenshots for how the screen first appears.
+- `corepack pnpm qa title --local` (`tools/qa/suites/title.ts`, T-1855) seeds a finished save (all nine buttons) and loads the Title at 1920x763, 1366x769, 1920x762, 1280x900, 1024x768, 1366x720, 1280x720, 1280x700, 960x540, 900x506 and 640x360, at normal and largest text. It scrolls to the heading and to each button, then requires each to be whole and every button to be at least 44 px and hittable at its centre, edges and corners. At normal text the section must not scroll at all. Screenshots go to `<out>/title/`, with `-top` and `-bottom` shots where the section scrolls.
+- At largest text, needing to scroll passes. So does a fixed element (the Privacy link) over a button that scrolling can move clear: look at the screenshots for how the screen first appears.
 
 ## QA: textmax suite
 

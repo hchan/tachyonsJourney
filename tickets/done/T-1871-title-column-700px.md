@@ -2,7 +2,7 @@
 id: T-1871
 title: The title's one-column layout does not fit a 700px window with a finished save
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
