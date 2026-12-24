@@ -58,6 +58,37 @@ export function slotAtX(x: number, count: number): number {
 const rowLeft = (count: number): number =>
   (WIDTH - (count * cardW(count) + (count - 1) * CARD_GAP)) / 2;
 
+const pct = (x: number): number => (x / WIDTH) * 100;
+
+/** Where the white tick sits on a strip: 0 at violet, 1 at red. */
+const stripPos = (nm: number): number => (nm - MIN_VISIBLE_NM) / (MAX_VISIBLE_NM - MIN_VISIBLE_NM);
+
+type Rect = { left: number; top: number; width: number; height: number };
+const bottomOf = (r: Rect): number => r.top + r.height;
+const hits = (a: Rect, b: Rect): boolean =>
+  a.left < b.left + b.width &&
+  b.left < a.left + a.width &&
+  a.top < bottomOf(b) &&
+  b.top < bottomOf(a);
+
+/**
+ * The stacked layout: one scrolling column in this order, for text too large for the fixed places.
+ * Appended to each part's own style; the DOM order (what a screen reader reads) does not change.
+ */
+const STACK = {
+  scroll: `position:absolute;left:0;right:0;top:${MISSION_CLEAR};bottom:0;display:flex;flex-direction:column;overflow:hidden auto;pointer-events:auto;scrollbar-color:#888 #000;`,
+  round: 'position:static;order:1;flex:none;',
+  row: `position:static;order:2;flex:none;height:auto;display:flex;justify-content:center;gap:${pct(CARD_GAP)}%;margin-bottom:6px;`,
+  status: 'order:3;flex:none;max-width:none;margin:0 8px 8px;',
+  intro: 'order:4;flex:none;align-self:center;',
+  caption: 'position:static;order:5;flex:none;margin:0 8px 8px;',
+  keys: 'order:6;flex:none;margin:0 8px 8px;',
+  // Held at the foot of the column, over whatever scrolls behind it (see reveal() for short screens).
+  bar: 'position:sticky;bottom:0;order:7;flex:none;margin-top:auto;padding-bottom:4px;background:#000;',
+} as const;
+
+type Part = keyof typeof STACK | 'controls';
+
 /** Returns a new array with the item at `from` moved to `to` (others shift). Out of range: same order. */
 export function moveCard<T>(order: readonly T[], from: number, to: number): T[] {
   if (from < 0 || from >= order.length || to < 0 || to >= order.length) return [...order];
@@ -95,6 +126,10 @@ export class RedshiftGame extends MiniGameScene {
   private row: HTMLElement | null = null;
   private cards: HTMLButtonElement[] = [];
   private controls: HTMLButtonElement[] = [];
+  /** The wrappers and text blocks that fit() restyles, each with its normal style. */
+  private parts: { name: Part; el: HTMLElement; base: string }[] = [];
+  /** True while the stacked layout is up: the strips are then in the cards, not on the canvas. */
+  private stacked = false;
 
   constructor() {
     super(SceneKey.Redshift);
@@ -111,6 +146,7 @@ export class RedshiftGame extends MiniGameScene {
     this.round = 1;
     this.dragFrom = -1;
     this.suppressClick = false;
+    this.stacked = false;
     this.newRound();
     this.gfx = this.add.graphics();
     this.buildDom();
@@ -122,6 +158,7 @@ export class RedshiftGame extends MiniGameScene {
       this.status = this.row = this.roundLine = null;
       this.cards = [];
       this.controls = [];
+      this.parts = [];
     });
     this.say(this.miniInit.spec.howToPlay);
     this.refresh();
@@ -252,8 +289,104 @@ export class RedshiftGame extends MiniGameScene {
         : i === this.selected
           ? '4px solid #fff'
           : '2px solid #888';
+      const tick = b.children[1]?.firstElementChild as HTMLElement | null | undefined;
+      if (tick) tick.style.left = `${stripPos(g.observedNm) * 100}%`;
     });
+    this.fit();
+  }
+
+  // --- layout -------------------------------------------------------------------------------
+
+  private part(name: Part): HTMLElement | undefined {
+    return this.parts.find((p) => p.name === name)?.el;
+  }
+
+  /**
+   * The normal layout has fixed places that line up with the canvas strips. At a larger text size
+   * those places can run into each other: then everything stacks in one scrolling column.
+   * The normal text size is never restacked.
+   */
+  private fit(): void {
+    this.setStacked(false);
+    const size = document.documentElement?.getAttribute('data-text-size');
+    if ((size === 'large' || size === 'max') && this.collides()) {
+      this.setStacked(true);
+      this.clearPrivacyLink();
+      this.reveal();
+    }
     this.draw();
+  }
+
+  /** True when, in the normal layout, some text runs into the next thing down. */
+  private collides(): boolean {
+    const [round, row, caption, controls] = (['round', 'row', 'caption', 'controls'] as const).map(
+      (name) => this.part(name)?.getBoundingClientRect(),
+    );
+    if (!round || !row || !caption || !controls) return false;
+    // 1 px of slack for rounding.
+    if (bottomOf(round) > row.top + 1 || bottomOf(caption) > controls.top + 1) return true;
+    return this.cards.some((card) => {
+      const text = card.firstElementChild?.getBoundingClientRect();
+      return !!text && bottomOf(text) > bottomOf(card.getBoundingClientRect()) + 1;
+    });
+  }
+
+  private setStacked(on: boolean): void {
+    // Leave a normal layout alone: writing a style back rounds its percentages.
+    if (!on && !this.stacked) return;
+    this.stacked = on;
+    for (const { name, el, base } of this.parts) {
+      // The controls block gives up its own box so its lines can take their places in the column.
+      const extra = name === 'controls' ? 'display:contents;' : STACK[name];
+      el.style.cssText = on ? base + extra : base;
+    }
+    // Property by property: a whole cssText would wipe the border that refresh() sets.
+    for (const card of this.cards) {
+      Object.assign(card.style, {
+        position: on ? 'static' : 'absolute',
+        height: on ? 'auto' : '100%',
+        padding: on ? '4px 0' : '10px 16px',
+        display: on ? 'flex' : '',
+        flexDirection: on ? 'column' : '',
+        justifyContent: on ? 'space-between' : '',
+      });
+      const strip = card.children[1] as HTMLElement | undefined;
+      if (strip) strip.style.display = on ? 'block' : 'none';
+    }
+  }
+
+  /** The fixed Privacy link sits bottom right, above the game: end the column above it if a button would be under it. */
+  private clearPrivacyLink(): void {
+    const scroll = this.part('scroll');
+    const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
+    if (!scroll || !link) return;
+    if (!this.controls.some((b) => hits(b.getBoundingClientRect(), link))) return;
+    const under = bottomOf(scroll.getBoundingClientRect()) - link.top;
+    scroll.style.bottom = `${Math.ceil(under) + 4}px`;
+  }
+
+  /**
+   * Scrolls the column so the status line shows above the buttons, but never past the top of the
+   * cards: the galaxies the line talks about stay in view. Instant, and moves no focus.
+   * On a very short screen the pinned buttons would leave little to read, so they scroll too.
+   */
+  private reveal(): void {
+    const scroll = this.part('scroll');
+    const row = this.part('row');
+    const status = this.part('status');
+    const bar = this.part('bar');
+    if (!scroll || !row || !status || !bar) return;
+    scroll.scrollTop = 0;
+    const view = scroll.getBoundingClientRect();
+    const buttons = bar.getBoundingClientRect();
+    const pinned = buttons.height <= view.height / 2;
+    if (!pinned) bar.style.position = 'static';
+    // So the browser does not leave a focused card behind pinned buttons.
+    scroll.style.scrollPaddingBottom = pinned ? `${Math.ceil(buttons.height)}px` : '0px';
+    const foot = pinned ? buttons.top : bottomOf(view);
+    const hidden = bottomOf(status.getBoundingClientRect()) - foot;
+    const most = row.getBoundingClientRect().top - view.top;
+    scroll.scrollTop = Math.max(0, Math.min(hidden, most));
   }
 
   private cardText(g: RedshiftGalaxy, chosen: boolean): string {
@@ -270,6 +403,7 @@ export class RedshiftGame extends MiniGameScene {
     const g = this.gfx;
     if (!g) return;
     g.clear();
+    if (this.stacked) return;
     const n = this.order.length;
     const left = rowLeft(n);
     this.order.forEach((gal, i) => {
@@ -281,7 +415,7 @@ export class RedshiftGame extends MiniGameScene {
         g.lineStyle(3, 0xffffff, 1);
         g.strokeRect(x, STRIP_Y, w, STRIP_H);
       }
-      const f = (gal.observedNm - MIN_VISIBLE_NM) / (MAX_VISIBLE_NM - MIN_VISIBLE_NM);
+      const f = stripPos(gal.observedNm);
       g.lineStyle(4, 0xffffff, 1);
       g.lineBetween(x + f * w, STRIP_Y, x + f * w, STRIP_Y + STRIP_H);
     });
@@ -293,6 +427,7 @@ export class RedshiftGame extends MiniGameScene {
 
   private say(text: string): void {
     if (this.status) this.status.textContent = text;
+    this.fit();
   }
 
   private makeButton(label: string, css: string, fn: () => void): HTMLButtonElement {
@@ -331,17 +466,15 @@ export class RedshiftGame extends MiniGameScene {
     roundLine.setAttribute('data-redshift-round', '');
     roundLine.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_CLEAR};margin:0;text-align:center;`;
     this.roundLine = roundLine;
-    root.append(roundLine);
 
     const caption = document.createElement('p');
     caption.style.cssText = `position:absolute;left:0;right:0;top:${((STRIP_Y + STRIP_H + 12) / HEIGHT) * 100}%;margin:0;text-align:center;`;
     caption.textContent = CAPTION;
-    root.append(caption);
 
     const controls = document.createElement('div');
     controls.style.cssText = `position:absolute;left:0;right:0;bottom:12px;text-align:center;`;
     // The concept line sits in the bottom block, clear of the mission line at the top.
-    introLine(this.miniInit.spec, controls);
+    const intro = introLine(this.miniInit.spec, controls);
     this.status = document.createElement('p');
     this.status.setAttribute('data-redshift-status', '');
     this.status.setAttribute('aria-live', 'polite');
@@ -356,9 +489,56 @@ export class RedshiftGame extends MiniGameScene {
     right.setAttribute('aria-keyshortcuts', 'ArrowRight');
     check.setAttribute('aria-keyshortcuts', 'Enter');
     this.controls = [left, right, check];
-    controls.append(this.status, hintKeys, left, right, check);
-    root.append(controls);
+    const bar = document.createElement('div');
+    bar.append(left, right, check);
+    controls.append(this.status, hintKeys, bar);
+    // No box of its own until fit() stacks the layout: the parts are placed against the root.
+    const scroll = document.createElement('div');
+    scroll.setAttribute('data-redshift-scroll', '');
+    scroll.style.cssText = 'display:contents;';
+    scroll.append(row, roundLine, caption, controls);
+    root.append(scroll);
+    const parts: [Part, HTMLElement | null][] = [
+      ['scroll', scroll],
+      ['row', row],
+      ['round', roundLine],
+      ['caption', caption],
+      ['controls', controls],
+      ['intro', intro],
+      ['status', this.status],
+      ['keys', hintKeys],
+      ['bar', bar],
+    ];
+    this.parts = parts.flatMap(([name, el]) =>
+      el ? [{ name, el, base: el.style.cssText ?? '' }] : [],
+    );
     this.mountOverlay(root);
+    this.watchLayout([root, roundLine]);
+  }
+
+  /**
+   * Fits again when the canvas or the text size changes. The root follows the canvas and the round
+   * line the text size; a move without a resize (the Privacy link) comes from the scale manager.
+   */
+  private watchLayout(nodes: HTMLElement[]): void {
+    const onResize = (): void => this.fit();
+    this.game.scale.on('resize', onResize);
+    this.onTeardown(() => {
+      this.game.scale.off('resize', onResize);
+    });
+    if (typeof ResizeObserver === 'undefined') return;
+    let frame = 0;
+    const watch = new ResizeObserver(() => {
+      // A frame later: resizing what is observed inside the callback raises a window error.
+      if (typeof requestAnimationFrame !== 'function') return this.fit();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => this.fit());
+    });
+    for (const node of nodes) watch.observe(node);
+    this.onTeardown(() => {
+      watch.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    });
   }
 
   /** (Re)creates one card button per galaxy in the row. */
@@ -376,7 +556,16 @@ export class RedshiftGame extends MiniGameScene {
       );
       const text = document.createElement('span');
       text.style.cssText = 'white-space:pre-line;pointer-events:none;';
-      b.append(text);
+      // The card's own strip, shown only in the stacked layout (the canvas draws it otherwise).
+      const strip = document.createElement('span');
+      strip.setAttribute('data-redshift-strip', '');
+      strip.setAttribute('aria-hidden', 'true');
+      strip.style.cssText = `display:none;position:relative;height:calc(${STRIP_H}px * var(--ui-scale,1));margin:4px 4px 0;background:#202020;${this.highContrast ? 'border:3px solid #fff;' : ''}`;
+      const tick = document.createElement('span');
+      tick.style.cssText =
+        'position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;';
+      strip.append(tick);
+      b.append(text, strip);
       b.addEventListener('pointerdown', (ev) => {
         // A fresh press clears any click flag a drag left behind.
         this.suppressClick = false;
