@@ -5,7 +5,11 @@
 import type { ThreeModule } from '../ThreeStage';
 import { CAST_LOOKS, type CastLook } from './castLooks';
 
-/** Bowtie colour as 0xRRGGBB: Garry's purple, the same entry in the cast palette (castLooks). */
+/**
+ * Bowtie colour as 0xRRGGBB. It is tied to Garry's body colour (CAST_LOOKS.garry.body): change
+ * one and the bowtie follows. The shader writes gl_FragColor without colorspace_fragment, so the
+ * uniform is built with LinearSRGBColorSpace to pass these raw values through unconverted.
+ */
 export const BOWTIE_COLOUR: number = CAST_LOOKS.garry.body;
 
 export const CAST_VERTEX_SHADER = /* glsl */ `
@@ -108,7 +112,7 @@ export function createCastMaterial(
       uBody: { value: new three.Color(look.body) },
       uEyes: { value: look.eyes },
       uBlush: { value: look.blush ? 1 : 0 },
-      uBowtie: { value: new three.Color(BOWTIE_COLOUR) },
+      uBowtie: { value: new three.Color().setHex(BOWTIE_COLOUR, three.LinearSRGBColorSpace) },
       uOpen: { value: 1 },
       uGlow: { value: 0 },
       uAccessory: { value: look.accessory === 'bowtie' ? 1 : look.accessory === 'veil' ? 2 : 0 },

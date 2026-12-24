@@ -2,7 +2,7 @@
 id: T-1754
 title: Bowtie colour reaches the shader unconverted
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high
