@@ -1,6 +1,6 @@
 ---
 id: T-1869
-title: Document the attempt panel's scrolling words and button row
+title: Document the attempt panel's scrolling words and the newer Keep going behaviour
 kind: docs
 status: ready
 chapter: all
@@ -8,8 +8,8 @@ parent: none
 priority: low
 size: S
 model: sonnet
-depends: [T-1834]
-files: [docs/KEYBOARD.md, docs/MINIGAMES.md]
+depends: [T-1834, T-1865]
+files: [docs/KEYBOARD.md, docs/MINIGAMES.md, docs/ACCESSIBILITY.md]
 ---
 ## Goal
 T-1834 split the attempt panel into a scrolling block of words above a row of buttons. When the
@@ -17,7 +17,10 @@ words do not fit, the block is a keyboard stop named "Hint and tip", or "Hint" w
 then the arrow keys, Page Up, Page Down, Home, End or Space). The row moves up when it would sit
 under the Privacy link. `docs/KEYBOARD.md` and `docs/MINIGAMES.md` do not say any of this.
 
+T-1865 changed "Keep going". `docs/KEYBOARD.md` ("After a win") still says focus does not move to it when a dialog closes. Now a win behind a dialog moves focus there once the last dialog closes, the 800 ms wait restarts at that moment, and a press is ignored while a dialog is open. The Keep going row in `docs/ACCESSIBILITY.md` leaves this out, and also that the fossil game's science fact is part of the button's description.
+
 ## Acceptance
+- [ ] `docs/KEYBOARD.md` and `docs/ACCESSIBILITY.md` describe Keep going as T-1865 built it.
 - [ ] `docs/KEYBOARD.md` lists the stop and its keys under "After a miss".
 - [ ] `docs/MINIGAMES.md` says where the panel's words and buttons sit.
 
