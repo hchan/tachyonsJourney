@@ -2,7 +2,7 @@
 id: T-1804
 title: The barcode labels stay readable at the largest text size
 kind: bug
-status: ready
+status: done
 chapter: ch04
 parent: none
 priority: normal

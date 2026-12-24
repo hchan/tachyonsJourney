@@ -25,12 +25,22 @@ const NM_MIN = 380;
 const NM_MAX = 700;
 const X0 = 160;
 const PX_PER_NM = 3;
-// Starts low enough that the round line (MISSION_CLEAR) sits clear above the star.
+// The round line sits above the star: at MISSION_CLEAR, or higher when large text needs it.
 const STAR_Y = 180;
 const STAR_H = 60;
 const ROW_Y = 280;
 const ROW_STEP = 40;
 const ROW_H = 30;
+/** Design y of the last strip's lower edge: the bottom text stays under it. */
+const ROWS_END = ROW_Y + (ELEMENT_IDS.length - 1) * ROW_STEP + ROW_H;
+/**
+ * Caps for text squeezed between the canvas art, in design px, so they follow the window but not
+ * the text size. Two lines of a strip name fit one row; the round line fits under the mission.
+ */
+const TEXT_CAPS =
+  '--barcode-name-cap:calc(17px * var(--ui-scale,1));--barcode-round-cap:calc(32px * var(--ui-scale,1));';
+/** 720px at normal text; wider at larger sizes, so the bottom lines do not stack so high. */
+const LINE_WIDTH = 'max(720px,45rem)';
 /** Lines closer than this (nm) are one doublet: sodium's 589.0 and 589.6 are 0.6 nm apart. */
 const DOUBLET_NM = 1.5;
 /** Pixels between the two strokes of a doublet, so the pair never merges into one blur. */
@@ -74,6 +84,8 @@ export function layoutLines(nms: readonly number[]): LineMark[] {
 }
 
 const pct = (v: number, of: number): string => `${((v / of) * 100).toFixed(2)}%`;
+/** A font size that follows the text size only up to one of the TEXT_CAPS. */
+const capped = (rem: number, cap: string): string => `min(${uiFont(rem)}, var(${cap}))`;
 
 /**
  * Ch04 Starlight Barcode: the star's dark lines say what it is made of. Phaser draws the lines
@@ -94,6 +106,8 @@ export class StarBarcodeGame extends MiniGameScene {
   /** html[data-high-contrast="true"], read at build. */
   private highContrast = false;
   private status: HTMLElement | null = null;
+  /** The text block above the buttons; it scrolls only when the space under the strips is short. */
+  private textEl: HTMLElement | null = null;
   private buttons = new Map<ElementId, HTMLButtonElement>();
   private checkButton: HTMLButtonElement | null = null;
 
@@ -114,6 +128,7 @@ export class StarBarcodeGame extends MiniGameScene {
     this.buttons = new Map();
     this.checkButton = null;
     this.status = null;
+    this.textEl = null;
     this.roundLine = null;
     this.round = makeRound(this.miniInit.seed, this.difficulty, this.roundNo);
     this.highContrast =
@@ -127,7 +142,7 @@ export class StarBarcodeGame extends MiniGameScene {
       this.tweens.killTweensOf(this.fade);
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
-      this.status = this.checkButton = this.roundLine = null;
+      this.status = this.textEl = this.checkButton = this.roundLine = null;
       this.buttons = new Map();
     });
     this.say(this.roundIntroText());
@@ -299,7 +314,14 @@ export class StarBarcodeGame extends MiniGameScene {
   }
 
   private say(text: string): void {
-    if (this.status) this.status.textContent = text;
+    if (!this.status) return;
+    this.status.textContent = text;
+    if (!this.textEl) return;
+    // Scrolls just far enough to show the whole message (or its start, if it is taller than the
+    // block), so as much of the how-to-play above it as possible stays on screen.
+    const { offsetTop = 0, offsetHeight = 0 } = this.status;
+    const below = offsetTop + offsetHeight - (this.textEl.clientHeight ?? 0);
+    this.textEl.scrollTop = Math.min(offsetTop, Math.max(0, below));
   }
 
   private makeButton(label: string, fn: () => void): HTMLButtonElement {
@@ -316,9 +338,9 @@ export class StarBarcodeGame extends MiniGameScene {
     return b;
   }
 
-  private label(text: string, css: string): HTMLElement {
+  private label(text: string, css: string, size = uiFont(0.85)): HTMLElement {
     const el = document.createElement('div');
-    el.style.cssText = `position:absolute;color:#fff;font-size:${uiFont(0.85)};line-height:1.1;${css}`;
+    el.style.cssText = `position:absolute;color:#fff;font-size:${size};line-height:1.1;${css}`;
     el.textContent = text;
     return el;
   }
@@ -326,11 +348,12 @@ export class StarBarcodeGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-barcode-ui', '');
-    root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;${TEXT_CAPS}`;
 
     const roundLine = document.createElement('p');
     roundLine.setAttribute('data-barcode-round', '');
-    roundLine.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_CLEAR};margin:0;text-align:center;`;
+    // 1.25em is the line's own height, so large text ends above the star, clear of the ruler.
+    roundLine.style.cssText = `position:absolute;left:0;right:0;top:min(${MISSION_CLEAR}, calc(${pct(STAR_Y, HEIGHT)} - 1.25em));margin:0;text-align:center;font-size:${capped(1.25, '--barcode-round-cap')};`;
     this.roundLine = roundLine;
     root.append(roundLine);
 
@@ -344,13 +367,19 @@ export class StarBarcodeGame extends MiniGameScene {
       );
       ruler.append(t);
     }
+    const nameSize = capped(0.85, '--barcode-name-cap');
     ruler.append(
-      this.label('nanometres (nm)', `left:${pct(X0, WIDTH)};top:${pct(STAR_Y - 28, HEIGHT)};`),
+      this.label(
+        'nanometres (nm)',
+        `left:${pct(X0, WIDTH)};top:${pct(STAR_Y - 28, HEIGHT)};`,
+        nameSize,
+      ),
     );
     ruler.append(
       this.label(
         'The mystery star',
         `left:0;width:${pct(X0 - 10, WIDTH)};top:${pct(STAR_Y + 18, HEIGHT)};text-align:right;`,
+        nameSize,
       ),
     );
     root.append(ruler);
@@ -361,24 +390,32 @@ export class StarBarcodeGame extends MiniGameScene {
       const row = this.label(
         `${NAMES[e]} (key ${i + 1})${doublet}`,
         `left:0;width:${pct(X0 - 10, WIDTH)};top:${pct(ROW_Y + i * ROW_STEP, HEIGHT)};text-align:right;white-space:pre-line;`,
+        nameSize,
       );
       row.setAttribute('data-barcode-row', e);
       root.append(row);
     });
 
     const controls = document.createElement('div');
-    controls.style.cssText = 'position:absolute;left:0;right:0;bottom:12px;text-align:center;';
+    // Bottom anchored, under the strips; in a tiny window the text overflows upward, not the buttons.
+    controls.style.cssText = `position:absolute;left:0;right:0;bottom:12px;max-height:calc(${pct(HEIGHT - ROWS_END, HEIGHT)} - 14px);display:flex;flex-direction:column;justify-content:flex-end;text-align:center;`;
+    this.textEl = document.createElement('div');
+    this.textEl.setAttribute('data-barcode-text', '');
+    this.textEl.style.cssText =
+      'flex:0 1 auto;min-height:3em;overflow-y:auto;position:relative;pointer-events:auto;';
     // The concept line sits in the bottom block, clear of the mission line at the top.
-    introLine(this.miniInit.spec, controls);
+    const intro = introLine(this.miniInit.spec, this.textEl);
+    if (intro) intro.style.maxWidth = LINE_WIDTH;
     const how = document.createElement('p');
     how.setAttribute('data-barcode-how', '');
-    how.style.cssText = `margin:0 auto 6px;max-width:720px;font:${uiFont(1)} sans-serif;`;
+    how.style.cssText = `margin:0 auto 6px;max-width:${LINE_WIDTH};font:${uiFont(1)} sans-serif;`;
     how.textContent = this.miniInit.spec.howToPlay;
     this.status = document.createElement('p');
     this.status.setAttribute('data-barcode-status', '');
     this.status.setAttribute('aria-live', 'polite');
-    this.status.style.cssText = 'margin:0 auto 8px;max-width:720px;';
+    this.status.style.cssText = `margin:0 auto 8px;max-width:${LINE_WIDTH};`;
     const pad = document.createElement('div');
+    pad.style.cssText = 'flex:none;';
     ELEMENT_IDS.forEach((e, i) => {
       const b = this.makeButton(`${i + 1} ${NAMES[e]}`, () => this.toggle(e));
       b.setAttribute('data-element', e);
@@ -390,7 +427,8 @@ export class StarBarcodeGame extends MiniGameScene {
     this.checkButton = this.makeButton('Check', () => this.check());
     this.checkButton.setAttribute('aria-keyshortcuts', 'Enter');
     pad.append(this.checkButton);
-    controls.append(how, this.status, pad);
+    this.textEl.append(how, this.status);
+    controls.append(this.textEl, pad);
     root.append(controls);
     this.mountOverlay(root);
   }
