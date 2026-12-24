@@ -311,6 +311,39 @@ describe('ZoneBandGame teardown and steering reset', () => {
   }
   const steer = (): number => (h.scene as unknown as { steer: number }).steer;
 
+  it.each(['pointerup', 'pointercancel'])(
+    'stops a pointer press on a window %s, the button being gone, for that pointer only',
+    (end) => {
+      h = createSceneHarness(ZoneBandGame, { init });
+      const win = trackWindow();
+      h.create();
+      const down = h.panelButton('Away from star') as unknown as {
+        listeners: Record<string, ((e: unknown) => void)[]>;
+      };
+      for (const fn of down.listeners['pointerdown'] ?? []) fn({ pointerId: 7, button: 0 });
+      // A second finger lifting elsewhere leaves the held one steering.
+      for (const fn of win.live(end)) fn({ pointerId: 8 });
+      expect(steer()).toBe(1);
+      for (const fn of win.live(end)) fn({ pointerId: 7 });
+      expect(steer()).toBe(0);
+      h.shutdown();
+      expect(win.live(end)).toHaveLength(0);
+    },
+  );
+
+  it.each([
+    ['right button', { button: 2 }],
+    ['ctrl press', { button: 0, ctrlKey: true }],
+  ])('does not steer on a %s, whose menu can swallow the release', (_name, event) => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const away = h.panelButton('Away from star') as unknown as {
+      listeners: Record<string, ((e: unknown) => void)[]>;
+    };
+    for (const fn of away.listeners['pointerdown'] ?? []) fn(event);
+    expect(steer()).toBe(0);
+  });
+
   it('removes its window keydown and keyup listeners on shutdown', () => {
     h = createSceneHarness(ZoneBandGame, { init });
     const win = trackWindow();
@@ -1003,6 +1036,37 @@ describe('ZoneBandGame pointer leaving while a key steers', () => {
     fire(toward, 'pointerdown', '');
     expect(steer()).toBe(-1);
     fire(toward, end, '');
+    expect(steer()).toBe(0);
+  });
+});
+
+describe('ZoneBandGame focus moving while a button is held', () => {
+  const steer = (): number => (h.scene as unknown as { steer: number }).steer;
+  const position = (): number =>
+    (h.scene as unknown as { zone: { position: number } }).zone.position;
+
+  it('keeps the first mouse hold on "Away from star" when focus leaves "Toward star"', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const start = position();
+    // The browser's order: pointerdown, then the focus move blurs the focused button.
+    fire(h.panelButton('Away from star'), 'pointerdown', '');
+    fire(h.panelButton('Toward star'), 'blur', '');
+    for (let i = 0; i < 5; i += 1) h.update(100);
+    // Half a second of steering (0.15) plus drift; drift alone is 0.025.
+    expect(position() - start).toBeGreaterThan(0.1);
+    expect(steer()).toBe(1);
+    fire(h.panelButton('Away from star'), 'pointerup', '');
+    expect(steer()).toBe(0);
+  });
+
+  it('still stops key steering when its button loses focus', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const toward = h.panelButton('Toward star');
+    fire(toward, 'keydown', 'Enter');
+    expect(steer()).toBe(-1);
+    fire(toward, 'blur', '');
     expect(steer()).toBe(0);
   });
 });

@@ -51,6 +51,7 @@ export class ZoneBandGame extends MiniGameScene {
   private steer = 0;
   /** True when a pointer on a steer button started the steering: only then does lifting stop it. */
   private pointerSteer = false;
+  private steerPointer: number | undefined;
   private dragStart: number | null = null;
   private dom!: HTMLElement;
   private firstControl: HTMLElement | null = null;
@@ -140,7 +141,12 @@ export class ZoneBandGame extends MiniGameScene {
     if (this.mode === 'hold') {
       const hold = (v: number) => (b: HTMLButtonElement) => {
         b.style.touchAction = 'none';
-        b.addEventListener('pointerdown', () => this.startSteer(v, true));
+        b.addEventListener('pointerdown', (e?: PointerEvent) => {
+          // A right or ctrl press opens a menu, which can swallow the release: it never steers.
+          if (e?.ctrlKey || (e?.button ?? 0) > 0) return;
+          this.steerPointer = e?.pointerId;
+          this.startSteer(v, true);
+        });
         const lift = (): void => {
           if (this.pointerSteer) this.steer = 0;
         };
@@ -157,13 +163,26 @@ export class ZoneBandGame extends MiniGameScene {
         b.addEventListener('keyup', (e: KeyboardEvent) => {
           if (e.key === 'Enter' || e.key === ' ') this.steer = 0;
         });
-        b.addEventListener('blur', () => (this.steer = 0));
+        // A mouse press moves focus to its button, blurring the other: only key steering ends here.
+        b.addEventListener('blur', () => {
+          if (!this.pointerSteer) this.steer = 0;
+        });
         return b;
       };
       bar.append(
         hold(-1)(mk(ZONE_LINES.towardStar, 'ArrowLeft Enter Space', () => undefined)),
         hold(1)(mk(ZONE_LINES.awayFromStar, 'ArrowRight Enter Space', () => undefined)),
       );
+      // A button gone from the page gets no pointerup: the window still does.
+      const released = (e: PointerEvent): void => {
+        if (this.pointerSteer && e.pointerId === this.steerPointer) this.steer = 0;
+      };
+      window.addEventListener('pointerup', released);
+      window.addEventListener('pointercancel', released);
+      this.onTeardown(() => {
+        window.removeEventListener('pointerup', released);
+        window.removeEventListener('pointercancel', released);
+      });
     } else {
       this.strengthEl = document.createElement('span');
       // The readout is not a live region: the buttons reference it, so its value is exposed on
