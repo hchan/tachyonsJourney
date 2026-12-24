@@ -7,6 +7,7 @@ import {
   type FossilId,
   type FossilMode,
 } from '../../../core/fossilLayers';
+import { DESIGN_HEIGHT } from '../../../core/design';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { tagLabel } from '../../ui/FactCardView';
 import {
@@ -28,6 +29,37 @@ const CX = 640;
 const TOP = 70;
 const LAYER_H = 56;
 const LAYER_W = 520;
+/** Unpainted strip under each layer, so the layers read as separate. */
+const LAYER_SEAM = 4;
+/** Room, in screen pixels, between the painted layers and the mission line or the words. */
+const PAINT_CLEAR_PX = 4;
+/** A painted layer thinner than this on screen is not worth showing. */
+export const MIN_LAYER_PX = 8;
+
+/** Where the painted stack starts and how tall each layer is, in design units. */
+export interface PaintedLayers {
+  readonly top: number;
+  readonly layerH: number;
+}
+const FULL_SIZE: PaintedLayers = { top: TOP, layerH: LAYER_H };
+
+/**
+ * Fits `count` painted layers between the mission line and the first words. Both are measured in
+ * screen pixels from the top of the canvas; `pxPerUnit` is the canvas scale. The stack keeps its
+ * usual size and place when there is room. Null when the layers would be too thin to show.
+ */
+export function fitPaintedLayers(
+  count: number,
+  missionBottom: number,
+  wordsTop: number,
+  pxPerUnit: number,
+): PaintedLayers | null {
+  const from = (missionBottom + PAINT_CLEAR_PX) / pxPerUnit;
+  const to = (wordsTop - PAINT_CLEAR_PX) / pxPerUnit;
+  const layerH = Math.min(LAYER_H, (to - from) / count);
+  if (layerH * pxPerUnit < MIN_LAYER_PX) return null;
+  return { top: Math.max(from, Math.min(TOP, to - count * layerH)), layerH };
+}
 /** Time each rock layer takes to be uncovered during the dig. */
 const DIG_STEP_MS = 700;
 
@@ -77,6 +109,8 @@ export class FossilLayersGame extends MiniGameScene {
   private dig = { k: 0 };
   private pending: Phaser.Time.TimerEvent[] = [];
   private gfx: Phaser.GameObjects.Graphics | null = null;
+  /** Size and place of the painted layers, fitted to the room above the words. */
+  private painted = FULL_SIZE;
   /** html[data-high-contrast="true"], read at build. */
   private highContrast = false;
   private status: HTMLElement | null = null;
@@ -101,6 +135,7 @@ export class FossilLayersGame extends MiniGameScene {
     this.pending = [];
     this.cards = new Map();
     this.layerBtns = [];
+    this.painted = FULL_SIZE;
     this.deal();
     this.highContrast =
       typeof document !== 'undefined' &&
@@ -303,7 +338,8 @@ export class FossilLayersGame extends MiniGameScene {
       this.fit();
     }
     this.draw();
-    winSparkle(this, CX, TOP + (this.stack.length * LAYER_H) / 2, !!this.miniInit.reducedMotion);
+    const middle = this.painted.top + (this.stack.length * this.painted.layerH) / 2;
+    winSparkle(this, CX, middle, !!this.miniInit.reducedMotion);
     this.win();
   }
 
@@ -315,18 +351,21 @@ export class FossilLayersGame extends MiniGameScene {
     g.clear();
     const n = this.stack.length;
     const k = this.miniInit.reducedMotion ? (this.digging ? 1 : 0) : this.dig.k;
+    const { top, layerH } = this.painted;
+    const height = layerH - LAYER_SEAM;
+    const inset = (8 * layerH) / LAYER_H;
     for (let slot = 0; slot < n; slot++) {
-      const y = TOP + (n - 1 - slot) * LAYER_H;
+      const y = top + (n - 1 - slot) * layerH;
       const opened = this.digging && k * n > n - 1 - slot;
       g.fillStyle(LAYER_FILL[slot % LAYER_FILL.length]!, 1);
-      g.fillRect(CX - LAYER_W / 2, y, LAYER_W, LAYER_H - 4);
+      g.fillRect(CX - LAYER_W / 2, y, LAYER_W, height);
       if (this.highContrast) {
         g.lineStyle(3, 0xffffff, 1);
-        g.strokeRect(CX - LAYER_W / 2, y, LAYER_W, LAYER_H - 4);
+        g.strokeRect(CX - LAYER_W / 2, y, LAYER_W, height);
       }
       if (opened) {
         g.fillStyle(0xf2e6c8, 1);
-        g.fillRect(CX - LAYER_W / 2 + 8, y + 8, LAYER_W - 16, LAYER_H - 20);
+        g.fillRect(CX - LAYER_W / 2 + 8, y + inset, LAYER_W - 16, height - 2 * inset);
       }
     }
   }
@@ -446,9 +485,32 @@ export class FossilLayersGame extends MiniGameScene {
       this.clearPrivacyLink();
       const covers = root.getBoundingClientRect().top < missionBottom;
       this.compactFor = covers ? screen : null;
-      if (!covers) return;
+      if (!covers) return this.fitPainted(box, missionBottom);
     }
     this.applyLayout(Math.ceil(missionBottom - box.top) + 4);
+  }
+
+  /**
+   * One-column layout: the painted layers go in the room between the mission line and the words.
+   * They are on the canvas and move no DOM, so this cannot change what it measures.
+   */
+  private fitPainted(box: DOMRect, missionBottom: number): void {
+    const { root, gfx } = this;
+    if (!root || !gfx) return;
+    const pxPerUnit = box.height / DESIGN_HEIGHT;
+    const wordsTop = root.getBoundingClientRect().top;
+    // Nothing measurable (not laid out): leave the layers as they are.
+    if (!(pxPerUnit > 0) || !Number.isFinite(missionBottom + wordsTop)) return;
+    const n = this.stack.length;
+    const fit = fitPaintedLayers(n, missionBottom - box.top, wordsTop - box.top, pxPerUnit);
+    gfx.setVisible(fit !== null);
+    this.setPainted(fit ?? FULL_SIZE);
+  }
+
+  private setPainted(next: PaintedLayers): void {
+    if (next.top === this.painted.top && next.layerH === this.painted.layerH) return;
+    this.painted = next;
+    this.draw();
   }
 
   /**
@@ -482,6 +544,8 @@ export class FossilLayersGame extends MiniGameScene {
     const { root, textBox, noteEl, layerBox, deckBox } = this;
     if (!root || !textBox || !noteEl || !layerBox || !deckBox) return;
     const two = top !== null;
+    // Two columns hide the painted layers; the win sparkle then keeps its usual place.
+    if (two) this.setPainted(FULL_SIZE);
     const text = `text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     root.style.cssText = two
       ? `position:absolute;left:12px;right:${COMPACT_SIDE};top:${top}px;bottom:12px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:minmax(2.5em,1fr) auto auto;gap:8px 12px;${text}`
@@ -515,19 +579,27 @@ export class FossilLayersGame extends MiniGameScene {
   private watchLayout(): void {
     const root = this.root;
     const stage = root?.parentElement;
-    if (!root || !stage || typeof ResizeObserver === 'undefined') return;
+    if (!root || !stage) return;
     let frame = 0;
-    const watch = new ResizeObserver(() => {
+    const later = (): void => {
       // A frame later: resizing what is observed inside the callback raises a window error.
       if (typeof requestAnimationFrame !== 'function') return this.fit();
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => this.fit());
-    });
-    for (const node of [root, stage, ...stage.querySelectorAll('[data-mission]')]) {
-      watch.observe(node);
+    };
+    // The canvas can move or rescale with no observed box changing size.
+    const scale = this.game.scale;
+    scale.on('resize', later);
+    let watch: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== 'undefined') {
+      watch = new ResizeObserver(later);
+      for (const node of [root, stage, ...stage.querySelectorAll('[data-mission]')]) {
+        watch.observe(node);
+      }
     }
     this.onTeardown(() => {
-      watch.disconnect();
+      scale.off('resize', later);
+      watch?.disconnect();
       if (frame) cancelAnimationFrame(frame);
     });
   }

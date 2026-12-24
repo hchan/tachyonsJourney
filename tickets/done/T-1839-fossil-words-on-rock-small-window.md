@@ -2,7 +2,7 @@
 id: T-1839
 title: The fossil game's words stay off the painted rock layers
 kind: bug
-status: ready
+status: done
 chapter: ch08
 parent: none
 priority: normal
