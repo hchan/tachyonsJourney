@@ -9,7 +9,7 @@ priority: high
 size: M
 model: sonnet
 depends: [T-1845, T-1832]
-files: [src/game/minigames/MiniGameScene.ts, src/game/minigames/MiniGameScene.test.ts, src/game/minigames/afterFinish.contract.test.ts, src/game/minigames/keepGoing.contract.test.ts, docs/MINIGAMES.md, docs/CHAPTER-FLOW.md]
+files: [src/game/minigames/MiniGameScene.ts, src/game/minigames/MiniGameScene.test.ts, src/game/minigames/afterFinish.contract.test.ts, src/game/minigames/keepGoing.contract.test.ts, docs/MINIGAMES.md, docs/CHAPTER-FLOW.md, docs/TESTING.md]
 ---
 ## Goal
 Every mini-game writes its win line, starts `winSparkle` and calls `this.win()`. `win()` reports at once, and the Director stops the scene in that same call. So the player never sees the game's win line or sparkle, nor the science fact that the fossil, star kitchen and redshift games show on a win. Fix it once, in `MiniGameScene`.
