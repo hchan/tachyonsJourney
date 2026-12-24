@@ -1426,3 +1426,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The cosmic calendar no longer says exploding stars made carbon, and the runaway-galaxies card is split into shorter sentences. (T-1736)
 - The platformer hero orb now stays inside its collision width, so it no longer seems to float at ledge edges, and the high-contrast outline is a circle. (T-1737)
 - The ZoneBand land-and-moon test now checks land and moon offsets at several planet positions, so it fails if they stop following the planet. (T-1738)
+- The ending's journey card now lists chapters in calendar order, is titled "Your journey through the cosmic calendar", and no longer pulls focus from an open pause or settings dialog. (T-1739)

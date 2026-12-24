@@ -62,22 +62,39 @@ class FakeEl {
   dataset: Record<string, string> = {};
   textContent = '';
   type = '';
+  className = '';
+  id = '';
   parent?: FakeEl;
+  ownerDocument = { createElement: () => new FakeEl() };
   setAttribute(): void {}
   appendChild(c: FakeEl): void {
     this.children.push(c);
   }
-  append(c: FakeEl): void {
-    c.parent = this;
-    this.children.push(c);
+  append(...cs: FakeEl[]): void {
+    for (const c of cs) {
+      c.parent = this;
+      this.children.push(c);
+    }
   }
   addEventListener(): void {}
   removeEventListener(): void {}
   remove(): void {
     if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this);
   }
-  focus(): void {}
+  focus(): void {
+    setFocused(this);
+  }
+  find(cls: string): FakeEl[] {
+    return [
+      ...(this.className === cls ? [this] : []),
+      ...this.children.flatMap((c) => c.find(cls)),
+    ];
+  }
 }
+let focused: FakeEl | undefined;
+const setFocused = (e: FakeEl | undefined): void => {
+  focused = e;
+};
 
 const waitFor = async (cond: () => boolean): Promise<void> => {
   for (let i = 0; i < 200 && !cond(); i++) await new Promise((r) => setTimeout(r, 10));
@@ -118,6 +135,72 @@ describe('EndingScene restart without shutdown', () => {
     expect(ui.children).toHaveLength(0);
     expect(events.count('shutdown')).toBe(0);
     expect(regEvents.count('changedata-reducedMotion')).toBe(0);
+  });
+});
+
+describe('EndingScene journey card', () => {
+  const setup = (modalOpen: boolean) => {
+    focused = undefined;
+    vi.stubGlobal('document', {
+      createElement: () => new FakeEl(),
+      querySelector: () => (modalOpen ? {} : null),
+    });
+    const ui = new FakeEl();
+    h.root = ui;
+    const events = new CountingEvents();
+    const scene = new EndingScene() as unknown as {
+      create(d?: unknown): void;
+      [k: string]: unknown;
+    };
+    scene['game'] = {};
+    scene['events'] = events;
+    scene['registry'] = { get: () => false, events: new CountingEvents() };
+    const data = {
+      ending: 'big-rip',
+      found: [],
+      completed: ['ch01-she-said-yes'],
+      onBack: () => undefined,
+    };
+    return { ui, events, scene, data };
+  };
+  const cards = (ui: FakeEl) => ui.find('journey-card');
+
+  it('mounts, is gone after shutdown, and appears once after a restart', async () => {
+    const { ui, events, scene, data } = setup(false);
+    scene.create(data);
+    await waitFor(() => cards(ui).length === 1);
+    scene.create(data);
+    await waitFor(() => cards(ui).length === 1);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(cards(ui)).toHaveLength(1);
+    events.emit('shutdown');
+    expect(cards(ui)).toHaveLength(0);
+  });
+
+  it('puts the card in its own slot after the cards slot', async () => {
+    const { ui, scene, data } = setup(false);
+    scene.create(data);
+    await waitFor(() => cards(ui).length === 1);
+    const root = ui.children[0]!;
+    const slot = cards(ui)[0]!.parent!;
+    // Slots in order: found list, cards, journey, then the status line.
+    expect(root.children.indexOf(slot)).toBe(root.children.length - 3);
+    expect(slot.children).toEqual(cards(ui));
+  });
+
+  it('focuses the card when no modal is open, not when one is', async () => {
+    const open = setup(false);
+    open.scene.create(open.data);
+    await waitFor(() => cards(open.ui).length === 1);
+    const button = cards(open.ui)[0]!.children.find((c) => c.type === 'button');
+    expect(focused).toBe(button);
+    open.events.emit('shutdown');
+
+    const modal = setup(true);
+    modal.scene.create(modal.data);
+    await waitFor(() => cards(modal.ui).length === 1);
+    expect(focused).toBeUndefined();
+    modal.events.emit('shutdown');
   });
 });
 

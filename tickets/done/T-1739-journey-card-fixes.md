@@ -2,7 +2,7 @@
 id: T-1739
 title: Journey card fixes - date order, focus, wording, own slot, real mount tests
 kind: code
-status: ready
+status: done
 chapter: all
 parent: none
 priority: high

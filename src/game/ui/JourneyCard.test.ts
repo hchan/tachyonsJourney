@@ -74,19 +74,27 @@ describe('JourneyCard', () => {
   it('has a labelled heading and one list item per row', () => {
     const { root } = setup();
     const h = root.all().find((e) => e.tag === 'h2')!;
-    expect(h.textContent).toBe('Your journey through the year');
+    expect(h.textContent).toBe('Your journey through the cosmic calendar');
     expect(h.textContent).toBe(JOURNEY_CARD_TEXT.heading);
     expect(root.attrs['aria-labelledby']).toBe(h.id);
     const items = root.all().filter((e) => e.tag === 'li');
     expect(items.map((i) => i.textContent)).toEqual(['1 January: Alpha', 'Beta']);
   });
 
-  it('closes from the Close button, which takes focus, and only once', () => {
-    let closed = 0;
-    const { doc, root } = setup(() => closed++);
+  it('does not take focus on construction, only when asked', () => {
+    const { doc, card, root } = setup();
     const b = root.all().find((e) => e.tag === 'button')!;
-    expect(b.textContent).toBe('Close');
+    expect(doc.activeElement).toBeNull();
+    card.focus();
     expect(doc.activeElement).toBe(b);
+  });
+
+  it('closes from the Close journey button, and only once', () => {
+    let closed = 0;
+    const { root } = setup(() => closed++);
+    const b = root.all().find((e) => e.tag === 'button')!;
+    expect(b.textContent).toBe('Close journey');
+    expect(b.textContent).toBe(JOURNEY_CARD_TEXT.close);
     b.click();
     b.click();
     expect(closed).toBe(1);
