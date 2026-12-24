@@ -2,7 +2,7 @@
 id: T-1771
 title: Progress notes in the platformer
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

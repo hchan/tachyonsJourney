@@ -1477,3 +1477,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the timing game, each good tap before the winning one now plays a soft rising note. (T-1770)
 - The dodge game now plays a soft rising note a quarter, half and three quarters of the way through. (T-1772)
 - The last chapter's string game no longer shows a second thin wavy line behind the string you steer. (T-1790)
+- The climbing and acorn games now play a soft rising note each time you reach a new ledge before the last one. (T-1771)
