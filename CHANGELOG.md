@@ -1532,3 +1532,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The UI scale notes now describe how the title buttons are laid out on short screens. (T-1843)
 - In the string game at large text sizes, the last bead is no longer hidden behind the Hint button. (T-1850)
 - After winning a mini-game, the game now stays on screen until you press "Keep going", so you have time to read the win line and any fact. (T-1846)
+- In a very small window with large text, the platform games now show the latest message and the ledge or stop count without scrolling. (T-1838)
