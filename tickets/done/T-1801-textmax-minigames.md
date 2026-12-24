@@ -2,7 +2,7 @@
 id: T-1801
 title: The largest-text QA run covers every mini-game
 kind: test
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high
