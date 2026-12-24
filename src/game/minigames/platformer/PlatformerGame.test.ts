@@ -1589,6 +1589,18 @@ describe('PlatformerGame at large text', () => {
     expect(notesBox().style.padding).toBe(capped ? '0 4px' : '0 12px');
   });
 
+  it.each(['ch03.game', 'ch08.game'])(
+    'gives %s at huge text the wider lines and the cap of large text',
+    (id) => {
+      open('huge', id);
+      frame(360);
+      resized();
+      expect(cap()).toBe(id === 'ch03.game' ? '16' : '18');
+      for (const attr of ['aria-live', 'data-platformer-goal', 'data-mini-intro'])
+        expect(find(attr).style.maxWidth, attr).toBe('100%');
+    },
+  );
+
   it('leaves normal text alone in a short window, and gives the words back their size', () => {
     const text = open('max');
     frame(360);

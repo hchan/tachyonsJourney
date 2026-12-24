@@ -295,11 +295,11 @@ export class SpinPairGame extends MiniGameScene {
     }
   }
 
-  /** The words are drawn over the canvas, so at large and largest text the ring gets its own column. */
+  /** The words are drawn over the canvas, so from large text up the ring gets its own column. */
   private placeRing(): void {
     if (!this.rootEl) return;
     const size = document.documentElement?.getAttribute?.('data-text-size');
-    const side = size === 'large' || size === 'max';
+    const side = size === 'large' || size === 'huge' || size === 'max';
     this.ring = side ? SIDE : MIDDLE;
     this.rootEl.style.left = side ? `${(SIDE_COLUMN / DESIGN_WIDTH) * 100}%` : '0';
   }

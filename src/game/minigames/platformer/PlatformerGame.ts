@@ -506,7 +506,7 @@ export class PlatformerGame extends MiniGameScene {
     const pad = this.padEl;
     if (!notes || !pad) return;
     const size = document.documentElement?.getAttribute?.('data-text-size');
-    const big = size === 'large' || size === 'max';
+    const big = size === 'large' || size === 'huge' || size === 'max';
     const cap = big ? this.wordCap() : null;
     notes.style.padding = cap !== null ? '0 4px' : big ? '0 12px' : '';
     for (const [line, width] of this.lines) line.style.maxWidth = big ? '100%' : width;
