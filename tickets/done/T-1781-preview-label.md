@@ -2,7 +2,7 @@
 id: T-1781
 title: Title screen no longer says a chapter is unwritten
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal

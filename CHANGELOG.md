@@ -1466,3 +1466,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Five game tips are worded more accurately (hydrogen, rock layers, green-sensitive eyes, green leaves, the light ruler), and every tip is now linked to a checked science note. (T-1764)
 - Developers now have a shared soft progress note (caption "Soft rising note") that mini-games can play for a good move; no game uses it yet. (T-1769)
 - In the ratio mixer, screen readers now hear the new pull and push counts after each change. (T-1778)
+- The title screen now says "Early preview" and no longer claims a chapter is still being written. (T-1781)
