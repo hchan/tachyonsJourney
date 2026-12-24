@@ -2,7 +2,7 @@
 id: T-1885
 title: The string game's second tug has no highlight under reduced motion
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: low
