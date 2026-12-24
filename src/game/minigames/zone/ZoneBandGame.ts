@@ -49,6 +49,9 @@ export class ZoneBandGame extends MiniGameScene {
   private zone!: ZoneState;
   private gfx!: Phaser.GameObjects.Graphics;
   private steer = 0;
+  /** True when a pointer on a steer button started the steering: only then does lifting stop it. */
+  private pointerSteer = false;
+  private steerPointer: number | undefined;
   private dragStart: number | null = null;
   private dom!: HTMLElement;
   private firstControl: HTMLElement | null = null;
@@ -98,13 +101,18 @@ export class ZoneBandGame extends MiniGameScene {
 
     this.dom = this.trackDom(document.createElement('div'));
     this.dom.style.cssText = `position:absolute;inset:0;pointer-events:none;color:#fff;font:${uiFont(1.25)} sans-serif;text-align:center;padding:16px;`;
-    // With an intro line, all the text starts below the mission line; the intro leads in normal flow.
-    if (this.miniInit.spec.intro?.trim()) this.dom.style.cssText += `padding-top:${MISSION_CLEAR};`;
-    introLine(this.miniInit.spec, this.dom);
+    // All the text starts below the mission line; the intro, when there is one, leads.
+    this.dom.style.cssText += `padding-top:${MISSION_CLEAR};`;
+    // At large text the lines must still end above the bottom buttons: the intro gets wider.
+    const intro = introLine(this.miniInit.spec, this.dom);
+    if (intro) intro.style.maxWidth = 'max(720px, 30em)';
     const how = document.createElement('p');
     how.textContent = this.miniInit.spec.howToPlay;
     this.msg = document.createElement('p');
     this.zoneEl = document.createElement('p');
+    // And the gaps close up: a paragraph's own 1em at normal text size, smaller as text grows.
+    for (const p of [how, this.msg, this.zoneEl])
+      p.style.margin = 'clamp(4px, calc((32px - 0.75rem) * var(--ui-scale,1)), 1em) 0';
     // One polite status region wraps both lines; the "In the zone" debounce is unchanged.
     const live = document.createElement('div');
     live.setAttribute('role', 'status');
@@ -122,6 +130,10 @@ export class ZoneBandGame extends MiniGameScene {
       b.setAttribute('aria-keyshortcuts', keys);
       b.textContent = label;
       b.style.cssText = 'font:inherit;padding:10px 20px;min-height:44px;min-width:44px;';
+      // A key held over from the hint's Close button must not repeat into shots.
+      b.addEventListener('keydown', (e: KeyboardEvent) => {
+        if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+      });
       b.addEventListener('click', onClick);
       return b;
     };
@@ -129,26 +141,48 @@ export class ZoneBandGame extends MiniGameScene {
     if (this.mode === 'hold') {
       const hold = (v: number) => (b: HTMLButtonElement) => {
         b.style.touchAction = 'none';
-        b.addEventListener('pointerdown', () => (this.steer = v));
-        b.addEventListener('pointercancel', () => (this.steer = 0));
-        b.addEventListener('pointerup', () => (this.steer = 0));
-        b.addEventListener('pointerleave', () => (this.steer = 0));
+        b.addEventListener('pointerdown', (e?: PointerEvent) => {
+          // A right or ctrl press opens a menu, which can swallow the release: it never steers.
+          if (e?.ctrlKey || (e?.button ?? 0) > 0) return;
+          this.steerPointer = e?.pointerId;
+          this.startSteer(v, true);
+        });
+        const lift = (): void => {
+          if (this.pointerSteer) this.steer = 0;
+        };
+        b.addEventListener('pointercancel', lift);
+        b.addEventListener('pointerup', lift);
+        b.addEventListener('pointerleave', lift);
         // Keyboard: hold Enter or Space on the focused button to steer.
         b.addEventListener('keydown', (e: KeyboardEvent) => {
           if (e.key !== 'Enter' && e.key !== ' ') return;
           e.preventDefault();
-          this.steer = v;
+          // Only a fresh press starts steering; it lasts until the key is let go.
+          if (!e.repeat) this.startSteer(v, false);
         });
         b.addEventListener('keyup', (e: KeyboardEvent) => {
           if (e.key === 'Enter' || e.key === ' ') this.steer = 0;
         });
-        b.addEventListener('blur', () => (this.steer = 0));
+        // A mouse press moves focus to its button, blurring the other: only key steering ends here.
+        b.addEventListener('blur', () => {
+          if (!this.pointerSteer) this.steer = 0;
+        });
         return b;
       };
       bar.append(
         hold(-1)(mk(ZONE_LINES.towardStar, 'ArrowLeft Enter Space', () => undefined)),
         hold(1)(mk(ZONE_LINES.awayFromStar, 'ArrowRight Enter Space', () => undefined)),
       );
+      // A button gone from the page gets no pointerup: the window still does.
+      const released = (e: PointerEvent): void => {
+        if (this.pointerSteer && e.pointerId === this.steerPointer) this.steer = 0;
+      };
+      window.addEventListener('pointerup', released);
+      window.addEventListener('pointercancel', released);
+      this.onTeardown(() => {
+        window.removeEventListener('pointerup', released);
+        window.removeEventListener('pointercancel', released);
+      });
     } else {
       this.strengthEl = document.createElement('span');
       // The readout is not a live region: the buttons reference it, so its value is exposed on
@@ -233,8 +267,13 @@ export class ZoneBandGame extends MiniGameScene {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') this.setStrength(this.strength - 1);
       else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') this.setStrength(this.strength + 1);
       else if (activate && !e.repeat) this.fire(this.strength / 10);
-    } else if (e.key === 'ArrowLeft') this.steer = -1;
-    else if (e.key === 'ArrowRight') this.steer = 1;
+    } else if (e.key === 'ArrowLeft') this.startSteer(-1, false);
+    else if (e.key === 'ArrowRight') this.startSteer(1, false);
+  }
+
+  private startSteer(v: number, byPointer: boolean): void {
+    this.steer = v;
+    this.pointerSteer = byPointer;
   }
 
   private setStrength(n: number): void {

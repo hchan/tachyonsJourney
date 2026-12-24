@@ -2,7 +2,7 @@
 id: T-1811
 title: The Goldilocks zone text stays clear of buttons at the largest text size
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

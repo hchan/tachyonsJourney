@@ -1500,3 +1500,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the last chapter's string game, the text now has a dark backing and stays clear of the mission line and the string at the largest text size on 1280x720 and 1024x768 screens. (T-1810)
 - At large and largest text the platform games keep the Jump button clear of the Privacy link and their instructions on screen, and a Move click while the hint is open no longer walks. (T-1807)
 - In the starlight barcode game, the round line, ruler numbers and strip names no longer overlap at the larger text sizes. (T-1804)
+- In the Goldilocks zone game, pressing and holding "Away from star" with a mouse now moves the planet on the very first try. (T-1811)

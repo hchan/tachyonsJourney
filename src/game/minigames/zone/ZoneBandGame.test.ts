@@ -9,6 +9,7 @@ const { winSparkle } = await import('../winSparkle');
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { ZoneBandGame } = await import('./ZoneBandGame');
+const { MISSION_CLEAR } = await import('../MiniGameScene');
 
 const spec: MiniGameSpec = {
   id: 'ch04.game',
@@ -309,6 +310,39 @@ describe('ZoneBandGame teardown and steering reset', () => {
     return { live: (t) => [...(live.get(t) ?? [])] };
   }
   const steer = (): number => (h.scene as unknown as { steer: number }).steer;
+
+  it.each(['pointerup', 'pointercancel'])(
+    'stops a pointer press on a window %s, the button being gone, for that pointer only',
+    (end) => {
+      h = createSceneHarness(ZoneBandGame, { init });
+      const win = trackWindow();
+      h.create();
+      const down = h.panelButton('Away from star') as unknown as {
+        listeners: Record<string, ((e: unknown) => void)[]>;
+      };
+      for (const fn of down.listeners['pointerdown'] ?? []) fn({ pointerId: 7, button: 0 });
+      // A second finger lifting elsewhere leaves the held one steering.
+      for (const fn of win.live(end)) fn({ pointerId: 8 });
+      expect(steer()).toBe(1);
+      for (const fn of win.live(end)) fn({ pointerId: 7 });
+      expect(steer()).toBe(0);
+      h.shutdown();
+      expect(win.live(end)).toHaveLength(0);
+    },
+  );
+
+  it.each([
+    ['right button', { button: 2 }],
+    ['ctrl press', { button: 0, ctrlKey: true }],
+  ])('does not steer on a %s, whose menu can swallow the release', (_name, event) => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const away = h.panelButton('Away from star') as unknown as {
+      listeners: Record<string, ((e: unknown) => void)[]>;
+    };
+    for (const fn of away.listeners['pointerdown'] ?? []) fn(event);
+    expect(steer()).toBe(0);
+  });
 
   it('removes its window keydown and keyup listeners on shutdown', () => {
     h = createSceneHarness(ZoneBandGame, { init });
@@ -915,5 +949,161 @@ describe('ZoneBandGame while the hint is open', () => {
     h.click(h.panelButton('Hint'));
     run(100);
     expect(inner().noteUntil - h.scene.time.now).toBe(2000);
+  });
+});
+
+describe('ZoneBandGame held Enter and Space on its buttons', () => {
+  const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+  /** Runs a button's own keydown listeners; true when one of them prevented the browser's click. */
+  const prevented = (label: string, k: string, repeat: boolean): boolean => {
+    let stopped = false;
+    const e = { key: k, repeat, preventDefault: () => (stopped = true) };
+    for (const fn of h.panelButton(label)?.listeners.keydown ?? []) fn(e);
+    return stopped;
+  };
+  const zone = (): { shotsLeft: number } =>
+    (h.scene as unknown as { zone: { shotsLeft: number } }).zone;
+
+  it.each(['Enter', ' '])(
+    'swallows a repeated %j on Shoot and the strength buttons; a fresh press shoots',
+    (k) => {
+      h = createSceneHarness(ZoneBandGame, { init: push });
+      h.create();
+      for (const label of ['Shoot', 'Weaker', 'Stronger']) {
+        expect(prevented(label, k, true), `${label} repeat`).toBe(true);
+        expect(prevented(label, k, false), `${label} fresh press`).toBe(false);
+      }
+      const before = zone().shotsLeft;
+      h.press(k);
+      expect(zone().shotsLeft).toBe(before - 1);
+    },
+  );
+
+  it.each(['Enter', ' '])(
+    'does not start steering on a %j repeat carried over from another button',
+    (k) => {
+      h = createSceneHarness(ZoneBandGame, { init });
+      h.create();
+      const steer = (): number => (h.scene as unknown as { steer: number }).steer;
+      for (const label of ['Toward star', 'Away from star']) {
+        expect(prevented(label, k, true)).toBe(true);
+        expect(steer()).toBe(0);
+      }
+      // A fresh press steers, and the repeats of that same press keep it steering.
+      prevented('Away from star', k, false);
+      prevented('Away from star', k, true);
+      expect(steer()).toBe(1);
+    },
+  );
+});
+
+describe('ZoneBandGame pointer leaving while a key steers', () => {
+  const steer = (): number => (h.scene as unknown as { steer: number }).steer;
+  const POINTER_ENDS = ['pointerleave', 'pointerup', 'pointercancel'];
+
+  it.each(POINTER_ENDS)(
+    'keeps a held Enter steering through %s, until the key is let go',
+    (end) => {
+      h = createSceneHarness(ZoneBandGame, { init });
+      h.create();
+      const away = h.panelButton('Away from star');
+      fire(away, 'keydown', 'Enter');
+      fire(away, end, '');
+      expect(steer()).toBe(1);
+      fire(away, 'keyup', 'Enter');
+      expect(steer()).toBe(0);
+    },
+  );
+
+  it.each(POINTER_ENDS)('keeps a held arrow key steering through %s', (end) => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    // The window keydown alone: the arrow is still down.
+    (h.scene as unknown as { onKeyDown(e: object): void }).onKeyDown(key('ArrowRight'));
+    fire(h.panelButton('Toward star'), end, '');
+    expect(steer()).toBe(1);
+    // A whole press ends with its keyup, which stops the steering.
+    h.press('ArrowRight');
+    expect(steer()).toBe(0);
+  });
+
+  it.each(POINTER_ENDS)('still stops a pointer press on %s, after a key has steered', (end) => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const toward = h.panelButton('Toward star');
+    fire(toward, 'keydown', ' ');
+    fire(toward, 'keyup', ' ');
+    fire(toward, 'pointerdown', '');
+    expect(steer()).toBe(-1);
+    fire(toward, end, '');
+    expect(steer()).toBe(0);
+  });
+});
+
+describe('ZoneBandGame focus moving while a button is held', () => {
+  const steer = (): number => (h.scene as unknown as { steer: number }).steer;
+  const position = (): number =>
+    (h.scene as unknown as { zone: { position: number } }).zone.position;
+
+  it('keeps the first mouse hold on "Away from star" when focus leaves "Toward star"', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const start = position();
+    // The browser's order: pointerdown, then the focus move blurs the focused button.
+    fire(h.panelButton('Away from star'), 'pointerdown', '');
+    fire(h.panelButton('Toward star'), 'blur', '');
+    for (let i = 0; i < 5; i += 1) h.update(100);
+    // Half a second of steering (0.15) plus drift; drift alone is 0.025.
+    expect(position() - start).toBeGreaterThan(0.1);
+    expect(steer()).toBe(1);
+    fire(h.panelButton('Away from star'), 'pointerup', '');
+    expect(steer()).toBe(0);
+  });
+
+  it('still stops key steering when its button loses focus', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const toward = h.panelButton('Toward star');
+    fire(toward, 'keydown', 'Enter');
+    expect(steer()).toBe(-1);
+    fire(toward, 'blur', '');
+    expect(steer()).toBe(0);
+  });
+});
+
+describe('ZoneBandGame layout at large text', () => {
+  interface Node {
+    readonly attrs: Record<string, string>;
+    readonly style: Record<string, string>;
+    readonly textContent: string;
+    all(): Node[];
+  }
+  const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+  const view = (): { dom: Node; msg: Node; zoneEl: Node } =>
+    h.scene as unknown as { dom: Node; msg: Node; zoneEl: Node };
+
+  it.each([
+    ['with an intro', init05],
+    ['without an intro', push],
+  ])('starts all its text below the mission line %s', (_name, miniInit) => {
+    h = createSceneHarness(ZoneBandGame, { init: miniInit });
+    h.create();
+    expect(view().dom.style['cssText']).toContain(`padding-top:${MISSION_CLEAR};`);
+  });
+
+  it('closes the gaps between lines, and widens the intro, as text grows', () => {
+    h = createSceneHarness(ZoneBandGame, { init: init05 });
+    h.create();
+    const { dom, msg, zoneEl } = view();
+    const how = dom.all().find((n) => n.textContent === init05.spec.howToPlay);
+    // 1em at normal text size (the browser's own paragraph gap), 8px at the largest at 1280.
+    const gap = 'clamp(4px, calc((32px - 0.75rem) * var(--ui-scale,1)), 1em) 0';
+    expect([how?.style['margin'], msg.style['margin'], zoneEl.style['margin']]).toEqual([
+      gap,
+      gap,
+      gap,
+    ]);
+    const intro = dom.all().find((n) => n.attrs['data-mini-intro'] !== undefined);
+    expect(intro?.style['maxWidth']).toBe('max(720px, 30em)');
   });
 });
