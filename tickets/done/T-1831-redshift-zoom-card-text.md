@@ -2,7 +2,7 @@
 id: T-1831
 title: The redshift cards hold their words at 200% zoom with normal text
 kind: bug
-status: ready
+status: done
 chapter: ch10
 parent: none
 priority: low

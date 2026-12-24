@@ -1516,3 +1516,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Privacy link no longer covers the Jump button in the platform games at normal text size, and the hidden words box in the acorn game no longer takes a Tab stop or clicks. (T-1825)
 - On short screens the title buttons now sit in centred rows, so none are cut off at the sides. (T-1840)
 - In the string game, holding Down no longer steers Tachyon behind the text at the bottom of the screen. (T-1820)
+- In the redshift game, the words on the galaxy cards now stay inside the cards at 200% zoom and in other small windows. (T-1831)

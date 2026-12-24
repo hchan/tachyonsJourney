@@ -24,6 +24,8 @@ const CARD_GAP = 20;
 const CARD_Y = 250;
 const STRIP_H = 24;
 const STRIP_Y = CARD_Y + 120;
+/** The thickest card border: thick and dashed, on the two cards a miss hint names. */
+const MARKED_BORDER = '6px dashed #ffd23f';
 
 /** Shapes as text, so the marker is readable and never only a colour. */
 const GLYPH: Record<Marker, string> = {
@@ -72,7 +74,7 @@ const hits = (a: Rect, b: Rect): boolean =>
   b.top < bottomOf(a);
 
 /**
- * The stacked layout: one scrolling column in this order, for text too large for the fixed places.
+ * The stacked layout: one scrolling column in this order, for words too big for the fixed places.
  * Appended to each part's own style; the DOM order (what a screen reader reads) does not change.
  */
 const STACK = {
@@ -286,7 +288,7 @@ export class RedshiftGame extends MiniGameScene {
       if (text) text.textContent = this.cardText(g, i === this.selected);
       // A marked card is thick and dashed, so the cue is never colour alone.
       b.style.border = this.marked.includes(i)
-        ? '6px dashed #ffd23f'
+        ? MARKED_BORDER
         : i === this.selected
           ? '4px solid #fff'
           : '2px solid #888';
@@ -303,9 +305,10 @@ export class RedshiftGame extends MiniGameScene {
   }
 
   /**
-   * The normal layout has fixed places that line up with the canvas strips. At a larger text size
-   * those places can run into each other: then everything stacks in one scrolling column.
-   * The normal text size is never restacked.
+   * The normal layout has fixed places that line up with the canvas strips. When words do not fit
+   * them, everything stacks in one scrolling column: at a larger text size for any run-in, at the
+   * normal size only for words that run past their card (a small or zoomed window).
+   * Everything measured is the normal layout, so the choice cannot change what it was made from.
    */
   private fit(): void {
     const scroll = this.part('scroll');
@@ -313,7 +316,7 @@ export class RedshiftGame extends MiniGameScene {
     const top = this.stacked ? (scroll?.scrollTop ?? 0) : 0;
     this.setStacked(false);
     const size = document.documentElement?.getAttribute('data-text-size');
-    if ((size === 'large' || size === 'max') && this.collides()) {
+    if (size === 'large' || size === 'max' ? this.collides() : this.cardsTooSmall()) {
       this.setStacked(true);
       this.clearPrivacyLink();
       this.pinBar();
@@ -330,9 +333,32 @@ export class RedshiftGame extends MiniGameScene {
     if (!round || !row || !caption || !controls) return false;
     // 1 px of slack for rounding.
     if (bottomOf(round) > row.top + 1 || bottomOf(caption) > controls.top + 1) return true;
-    return this.cards.some((card) => {
-      const text = card.firstElementChild?.getBoundingClientRect();
-      return !!text && bottomOf(text) > bottomOf(card.getBoundingClientRect()) + 1;
+    return this.cards.some((card) => this.spills(card));
+  }
+
+  /** True when a card's words run past its bottom. */
+  private spills(card: HTMLElement): boolean {
+    const text = card.firstElementChild?.getBoundingClientRect();
+    return !!text && bottomOf(text) > bottomOf(card.getBoundingClientRect()) + 1;
+  }
+
+  /**
+   * True when some card could not hold its words. Each is measured as chosen and marked, its
+   * fullest, then put back: choosing, moving or a miss must not switch the layout.
+   */
+  private cardsTooSmall(): boolean {
+    return this.cards.some((card, i) => {
+      const text = card.firstElementChild;
+      const galaxy = this.order[i];
+      if (!text || !galaxy) return false;
+      const words = text.textContent;
+      const border = card.style.border;
+      text.textContent = this.cardText(galaxy, true);
+      card.style.border = MARKED_BORDER;
+      const tooSmall = this.spills(card);
+      text.textContent = words;
+      card.style.border = border;
+      return tooSmall;
     });
   }
 
