@@ -1564,3 +1564,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The keyboard, mini-game and accessibility docs now describe the scrolling hint panel, where "Hint" and "Keep going" sit, "Keep going" behind a dialog, the chapter 12 tug wait and held keys in the Ratio Mixer. (T-1869)
 - In the chapter 3 climbing game, the Hint button no longer covers a ledge in a small window with large text. (T-1888)
 - In the last chapter's string game, the "Keep going" button no longer covers the end of the string or the progress bar. (T-1870)
+- In small, zoomed windows, Star Kitchen now scrolls its winning line into view and keeps it there through window and text size changes, unless you have scrolled yourself. (T-1891)

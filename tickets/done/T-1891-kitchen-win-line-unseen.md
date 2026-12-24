@@ -2,7 +2,7 @@
 id: T-1891
 title: Star Kitchen's winning line can be out of sight in a small zoomed window
 kind: bug
-status: ready
+status: done
 chapter: ch02
 parent: none
 priority: normal
