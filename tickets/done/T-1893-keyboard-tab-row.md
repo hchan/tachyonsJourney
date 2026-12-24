@@ -2,7 +2,7 @@
 id: T-1893
 title: Say in KEYBOARD.md that the mini-game attempt panel does not trap Tab
 kind: docs
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low
