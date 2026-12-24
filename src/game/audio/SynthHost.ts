@@ -5,8 +5,10 @@
  */
 import type { BigBangCueRecipe } from '../../core/audio/bigbangCue';
 import { MASTER_CAP, MIN_REDUCED_ATTACK_S, clampMaster } from '../../core/audio/mix';
+import type { ProgressNoteRecipe } from '../../core/audio/progressNotes';
 import type { StringNoteRecipe } from '../../core/audio/stringNotes';
 import type { CueRecipe, PadRecipe, ScheduledLayer } from '../../core/audio/recipes';
+import type { WormholeCueRecipe } from '../../core/audio/wormholeCue';
 
 /** The slice of the Web Audio API the host uses (so tests can fake it). */
 export interface AudioParamLike {
@@ -58,7 +60,12 @@ export interface SynthHostOptions {
 }
 
 /** Anything the synth can play as a one-shot cue. */
-export type PlayableCue = CueRecipe | BigBangCueRecipe | StringNoteRecipe;
+export type PlayableCue =
+  | CueRecipe
+  | BigBangCueRecipe
+  | StringNoteRecipe
+  | ProgressNoteRecipe
+  | WormholeCueRecipe;
 
 export type CueListener = (recipe: PlayableCue, info: { played: boolean; reduced: boolean }) => void;
 

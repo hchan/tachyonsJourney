@@ -2,7 +2,7 @@
 id: T-1782
 title: Type the wormhole cues as playable cues
 kind: task
-status: ready
+status: done
 chapter: ch12-you-found-me
 parent: none
 priority: low
