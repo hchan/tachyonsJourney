@@ -2,7 +2,7 @@
 id: T-1814
 title: Empty the known-failure list in qa textmax
 kind: test
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

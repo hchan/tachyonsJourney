@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Chapter } from '../../../src/story/types.ts';
+import type { Cdp } from '../cdp.ts';
 import * as textmaxModule from './textmax.ts';
 import {
   GAMES,
@@ -225,8 +226,61 @@ test('each GAMES step is that mini-game in the chapter file', async () => {
   }
 });
 
-test('every known failure names a ticket', () => {
-  for (const k of KNOWN) assert.match(k.ticket, /^T-(\d{4}|new-[a-z0-9-]+)$/);
+test('every known failure names a ticket that is still open, and one problem only', () => {
+  // Files directly in tickets/: finished ones have moved to tickets/done/.
+  const open = readdirSync(new URL('../../../tickets/', import.meta.url));
+  for (const k of KNOWN) {
+    assert.match(k.ticket, /^T-(\d{4}|new-[a-z0-9-]+)$/);
+    // Landing renumbers T-new-<slug>.md and keeps the slug, so a new ticket is found by its slug.
+    const slug = /^T-new-(.+)$/.exec(k.ticket)?.[1];
+    const file = slug
+      ? new RegExp(`^T-(new|\\d{4})-${slug}\\.md$`)
+      : new RegExp(`^${k.ticket}-.+\\.md$`);
+    assert.ok(
+      open.some((f) => file.test(f)),
+      `${k.ticket} has no open ticket; delete its line`,
+    );
+    assert.ok(!k.problem.test('any problem at all'), `${k.ticket} hides every problem of its game`);
+  }
+});
+
+test('the fossil miss stacks the cards in deck order, which is never already solved', async () => {
+  let expression = '';
+  const cdp = {
+    send: async (_method: string, params: { expression: string }) => {
+      expression = params.expression;
+      return { result: {} };
+    },
+  } as unknown as Cdp;
+  await GAMES.find((g) => g.id === 'ch08.fossils')!.miss!(cdp);
+  // A stand-in for the game: card buttons in deck order, layer buttons listed top first.
+  const stack: (number | null)[] = [null, null, null, null, null];
+  let held: number | null = null;
+  const cards = stack.map((_, i) => ({
+    get textContent() {
+      return stack.includes(i) ? 'card (placed)' : 'card';
+    },
+    click() {
+      if (!stack.includes(i)) held = i;
+    },
+  }));
+  const layers = stack
+    .map((_, slot) => ({
+      click() {
+        stack[slot] = held;
+        held = null;
+      },
+    }))
+    .reverse();
+  const page = {
+    querySelectorAll: (selector: string) => (selector.includes('Fossil') ? cards : layers),
+  };
+  const run = new Function('document', `return ${expression}`) as (d: unknown) => void;
+  run(page);
+  // Bottom layer first. dealFossils never deals a deck that is solved in this order.
+  assert.deepEqual(stack, [0, 1, 2, 3, 4]);
+  run(page);
+  assert.deepEqual(stack, [0, 1, 2, 3, 4], 'a later miss re-seats one card');
 });
 
 test('knownTicket takes the first entry matching both the game and the problem', () => {
@@ -234,13 +288,6 @@ test('knownTicket takes the first entry matching both the game and the problem',
   assert.equal(knownTicket('ch01.spin', 'text "a" under button "Menu"', known), 'T-0001');
   assert.equal(knownTicket('ch02.game', 'text "a" under button "Menu"', known), undefined);
   assert.equal(knownTicket('ch01.spin', 'button "Go" cannot be reached', known), undefined);
-});
-
-test('the known list leaves the ratio and force games reporting their own overlaps', () => {
-  const overlap = 'text "a" under button "+ Dark energy"';
-  assert.equal(knownTicket('ch09.game', overlap), undefined);
-  assert.equal(knownTicket('ch09.force', overlap), undefined);
-  assert.equal(knownTicket('ch09.game', 'text "Mission: x" under button "Menu"'), 'T-1800');
 });
 
 // A sticky line in a 300px tall scrolling list: it sits at 220..260 and pins at the top after 220px.

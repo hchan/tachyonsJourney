@@ -236,18 +236,7 @@ export interface Known {
   problem: RegExp;
 }
 
-export const KNOWN: Known[] = [
-  { ticket: 'T-1800', game: /./, problem: /^text "Mission[^"]*" under button "(Menu|Hint)"$/ },
-  // One catch-all per game with its own ticket; the fix removes its line.
-  { ticket: 'T-new-spin-large-text', game: /^ch01\.spin$/, problem: /./ },
-  { ticket: 'T-new-kitchen-large-text', game: /^ch02\.kitchen$/, problem: /./ },
-  { ticket: 'T-new-platformer-large-text', game: /^ch0[38]\.game$/, problem: /./ },
-  { ticket: 'T-new-barcode-large-text', game: /^ch04\.barcode$/, problem: /./ },
-  { ticket: 'T-new-zone-large-text', game: /^ch0[57]\.game$/, problem: /./ },
-  { ticket: 'T-new-fossils-large-text', game: /^ch08\.fossils$/, problem: /./ },
-  { ticket: 'T-new-redshift-large-text', game: /^ch10\.(game|redshift)$/, problem: /./ },
-  { ticket: 'T-new-string-large-text', game: /^ch12\.game$/, problem: /./ },
-];
+export const KNOWN: Known[] = [];
 
 export function knownTicket(game: string, problem: string, known = KNOWN): string | undefined {
   return known.find((k) => k.game.test(game) && k.problem.test(problem))?.ticket;
@@ -667,7 +656,10 @@ const timingMiss = async (cdp: Cdp): Promise<void> => {
   }
 };
 
-/** Cards go into the layers in deck order (not the age order); later misses re-seat one card. */
+/**
+ * Cards go into the layers in deck order, bottom up (the buttons are listed top first). The deal is
+ * never already solved in that order; top down it sometimes is. Later misses re-seat one card.
+ */
 const fossilMiss = async (cdp: Cdp): Promise<void> => {
   await ev(
     cdp,
@@ -678,7 +670,7 @@ const fossilMiss = async (cdp: Cdp): Promise<void> => {
         layers()[0].click();
         cards.find((c) => !/placed/.test(c.textContent)).click();
         layers()[0].click();
-      } else cards.forEach((c, i) => { c.click(); layers()[i].click(); });
+      } else cards.forEach((c, i) => { c.click(); layers()[cards.length - 1 - i].click(); });
     })()`,
   );
 };
