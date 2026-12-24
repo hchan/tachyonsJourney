@@ -2,7 +2,7 @@
 id: T-1791
 title: Closing a hint puts focus back in the game
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

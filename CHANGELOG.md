@@ -1482,3 +1482,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - A new test catches an added shader line that would wash out the cast's body colours. (T-1783)
 - In the force game, large text and zoom no longer push the bottom panel over the wire or off the screen (it scrolls instead), and a second wrong push no longer reads the hand rule twice. (T-1789)
 - The ending screen now says "Your journey card is above." when the journey card appears, so screen reader users know it is there. (T-1792)
+- Closing a hint now puts the keyboard straight back into the game in the timing, string, jumping and zone games, so Space plays instead of opening the hint again. (T-1791)

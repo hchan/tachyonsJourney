@@ -802,3 +802,39 @@ describe('ZoneBandGame push mode land and moon', () => {
     expect(a.some((p) => p.c === LAND || p.c === MOON)).toBe(false);
   });
 });
+
+describe('ZoneBandGame closing the hint', () => {
+  const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+
+  it.each(['Close', 'Escape'])('after %s, Space shoots and the hint stays closed', (how) => {
+    h = createSceneHarness(ZoneBandGame, { init: push });
+    h.create();
+    h.click(h.panelButton('Hint'));
+    if (how === 'Close') h.click(h.panelButton('Close'));
+    else h.press('Escape');
+    h.press(' ');
+    expect((h.scene as unknown as { zone: { shotsLeft: number } }).zone.shotsLeft).toBe(2);
+    expect(h.panelButton('Hint')?.attrs['aria-expanded']).toBe('false');
+  });
+
+  it('focuses the first steer button after Close in hold mode', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    h.click(h.panelButton('Hint'));
+    h.click(h.panelButton('Close'));
+    expect((document as unknown as { activeElement: unknown }).activeElement).toBe(
+      h.panelButton('Toward star'),
+    );
+  });
+});
+
+describe('ZoneBandGame status region', () => {
+  it('is not atomic, so a strength change does not re-read the hint', () => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const nodes = (
+      h.scene as unknown as { dom: { all(): { attrs: Record<string, string> }[] } }
+    ).dom.all();
+    expect(nodes.find((n) => n.attrs.role === 'status')?.attrs['aria-atomic']).toBe('false');
+  });
+});

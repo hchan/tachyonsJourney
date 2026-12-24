@@ -523,3 +523,16 @@ describe('StringGame blur releases a pointer drag', () => {
     expect(s.pointerY).toBeNull();
   });
 });
+
+describe('StringGame closing the hint', () => {
+  it.each(['Close', 'Escape'])('after %s, Space tugs and the hint stays closed', (how) => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    h.click(h.panelButton('Hint'));
+    if (how === 'Close') h.click(h.panelButton('Close'));
+    else h.press('Escape');
+    h.press(' ');
+    expect((h.scene as unknown as { tugs: number }).tugs).toBe(1);
+    expect(h.panelButton('Hint')?.attrs['aria-expanded']).toBe('false');
+  });
+});

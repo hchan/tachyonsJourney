@@ -109,6 +109,8 @@ export class ZoneBandGame extends MiniGameScene {
     const live = document.createElement('div');
     live.setAttribute('role', 'status');
     live.setAttribute('aria-live', 'polite');
+    // role=status is atomic by default: a strength change would re-read the hint too.
+    live.setAttribute('aria-atomic', 'false');
     live.append(this.msg, this.zoneEl);
     this.dom.append(how, live);
     const bar = document.createElement('div');
@@ -246,9 +248,13 @@ export class ZoneBandGame extends MiniGameScene {
       this.strengthEl.textContent = zoneStrengthLine(this.strength, MAX_STRENGTH);
   }
 
+  protected override playFocus(): HTMLElement | null {
+    return this.firstControl;
+  }
+
   protected resetAttempt(): void {
     // Space acts on the focused button: keep focus on the first control, not the Hint button.
-    this.firstControl?.focus();
+    this.playFocus()?.focus();
     // Retry keeps the current hold (round).
     this.zone = newZone(zoneConfig(this.mode, this.miniInit.difficulty), this.zone.round);
     this.failed = false;
