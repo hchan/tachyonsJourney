@@ -2,7 +2,7 @@
 id: T-1816
 title: The Privacy link stays off the fossil cards on a small window
 kind: bug
-status: draft
+status: ready
 chapter: ch08
 parent: none
 priority: low
@@ -21,3 +21,4 @@ overlaps the "Fossil: Dimetrodon" card. It does the same while the miss panel is
 - [ ] At 960x540 with a full stack, the Privacy link is over no fossil card, checked by screenshot.
 - [ ] A test that fails without the change.
 - [ ] Gate green.
+- [ ] Two teardown tests from the T-1805 review: with `requestAnimationFrame` stubbed, shutdown cancels a pending layout frame; and after two restarts there is one observer disconnect per create.

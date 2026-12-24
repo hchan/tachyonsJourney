@@ -2,7 +2,7 @@
 id: T-1819
 title: Keep the spin ring and lit dot clear of the words at the largest text size
 kind: bug
-status: draft
+status: ready
 chapter: ch01
 parent: none
 priority: low
@@ -20,3 +20,4 @@ In `ch01.spin` with Text size largest, at 1280x720 and 1024x768, the text block 
 - [ ] At largest text, 1280x720 and 1024x768, the words stay readable while each of the four dots is lit, checked by screenshot, and the lit dot can still be seen.
 - [ ] A test that fails without the change.
 - [ ] The layout at normal text size looks the same as before.
+- [ ] Gate green.

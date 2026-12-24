@@ -2,7 +2,7 @@
 id: T-1817
 title: The star kitchen message stays in view with the tiles at the largest text size
 kind: bug
-status: draft
+status: ready
 chapter: ch02
 parent: none
 priority: normal
