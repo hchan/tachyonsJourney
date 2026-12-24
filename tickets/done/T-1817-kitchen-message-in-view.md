@@ -2,7 +2,7 @@
 id: T-1817
 title: The star kitchen shows which tile has keyboard focus, and keeps its message in view at large text
 kind: bug
-status: ready
+status: done
 chapter: ch02
 parent: none
 priority: high

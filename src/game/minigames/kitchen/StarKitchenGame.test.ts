@@ -100,6 +100,66 @@ describe('StarKitchenGame message position', () => {
   });
 });
 
+// Scrolled down to the tiles at large text, the message above them must still be readable.
+describe('StarKitchenGame message stays in view', () => {
+  const find = (attr: string): FakeNode =>
+    body()
+      .all()
+      .find((n) => n.attrs[attr] !== undefined)!;
+  /** Gives the fake nodes a size; the largest text size at 1280x720 by default. */
+  function sized(message = 140, space = 464): void {
+    start();
+    Object.assign(find('data-kitchen-status'), { offsetHeight: message });
+    Object.assign(find('data-kitchen-ui'), { clientHeight: space });
+    for (const t of tiles()) Object.assign(t, { offsetHeight: 88 });
+  }
+
+  it('pins the message to the top of the scrolling area, over the tiles passing under it', () => {
+    start();
+    const css = `;${find('data-kitchen-status').style['cssText']}`;
+    expect(css).toContain(';position:sticky;top:0;');
+    expect(css).toContain(';z-index:1;');
+    expect(css).toContain(';background:#000;');
+  });
+
+  // The miss and hint panel has no z-index: the message's must not reach past the game area.
+  it('keeps the pinned message under the miss and hint panel', () => {
+    start();
+    expect(`;${find('data-kitchen-ui').style.cssText}`).toContain(';isolation:isolate;');
+  });
+
+  it('keeps a focused tile and its ring below the message, set before the tile is focused', () => {
+    sized();
+    const scroll = vi.fn();
+    Object.assign(tiles()[1]!, { scrollIntoView: scroll });
+    let atFocus: string | undefined;
+    Object.assign(tiles()[1]!, {
+      focus: () => (atFocus = find('data-kitchen-ui').style['scrollPaddingTop']),
+    });
+    press('ArrowRight');
+    expect(atFocus).toBe('148px');
+    // The browser's own focus scroll leaves a half-covered tile where it is.
+    expect(scroll.mock.calls).toEqual([[{ block: 'nearest' }]]);
+    expect(find('data-kitchen-status').style['position']).toBe('sticky');
+  });
+
+  it('brings the picked tile out from under a new, taller message', () => {
+    sized();
+    const scroll = vi.fn();
+    Object.assign(tiles()[3]!, { scrollIntoView: scroll });
+    pick(3);
+    expect(scroll.mock.calls).toEqual([[{ block: 'nearest' }]]);
+    expect(find('data-kitchen-ui').style['scrollPaddingTop']).toBe('148px');
+  });
+
+  it('lets a message too tall to leave a tile showing scroll away with the rest', () => {
+    sized(140, 168);
+    pick(3);
+    expect(find('data-kitchen-status').style['position']).toBe('static');
+    expect(find('data-kitchen-ui').style['scrollPaddingTop']).toBe('0px');
+  });
+});
+
 // At the largest text size the tiles are taller than the window: the game area has to scroll.
 describe('StarKitchenGame large text', () => {
   const root = (): FakeNode =>
@@ -156,11 +216,39 @@ describe('StarKitchenGame', () => {
     pick(3);
     expect(hasCheck(tiles()[3]!)).toBe(true);
     expect(tiles()[3]!.attrs['aria-label']).toMatch(/, picked$/);
-    expect(tiles()[3]!.style.outline).toContain('dashed');
+    // A double edge inside the tile's own border: a shape cue that takes no room.
+    expect(tiles()[3]!.style.boxShadow).toMatch(/^inset [^,]+, inset [^,]+$/);
     pick(3);
     expect(hasCheck(tiles()[3]!)).toBe(false);
     expect(tiles()[3]!.attrs['aria-label']).not.toMatch(/picked/);
-    expect(tiles()[3]!.style.outline).toBe('none');
+    expect(tiles()[3]!.style.boxShadow).toBe('none');
+  });
+
+  // An inline outline beats the page's :focus-visible ring (index.html).
+  it('never sets outline inline on a tile, picked or not', () => {
+    start();
+    const noOutline = (): void => {
+      for (const n of tiles()) {
+        expect(Object.keys(n.style).filter((k) => k.startsWith('outline'))).toEqual([]);
+        expect(n.style['cssText']).not.toContain('outline');
+      }
+    };
+    noOutline();
+    pick(3);
+    noOutline();
+    press('ArrowRight');
+    pick(20);
+    noOutline();
+    press('Escape');
+    noOutline();
+  });
+
+  it('draws the tick out of the flow, so picking does not resize or shift a tile', () => {
+    start();
+    pick(3);
+    const tick = tiles()[3]!.children.find((c) => c.attrs['data-kitchen-check'] !== undefined)!;
+    expect(tick.style['cssText']).toContain('position:absolute;');
+    expect(tiles()[3]!.style['cssText']).toContain('position:relative;');
   });
 
   it('draws 25 labelled tile buttons with a letter and a shape, one in the tab order', () => {
