@@ -36,11 +36,11 @@ Scenes never touch the synth; mini-games never call the Director.
 | `ch07-a-planet-called-earth`   | `pad-ch07` | 130.8, 164.8, 196   | 0.2  |
 | `ch08-dinosaurs-to-mammals`    | `pad-ch08` | 87.3, 130.8, 174.6  | 0.2  |
 | `ch09-smartest-man`            | `pad-ch09` | 123.5, 185, 246.9   | 0.2  |
-| `ch10-the-runaway-galaxies`    | `pad-ch10` | 110, 165            | 0.1  |
+| `ch10-the-runaway-galaxies`    | `pad-ch10` | 103.8, 155.6, 207.7 | 0.15 |
 | `ch11-war-within-the-universe` | `pad-ch11` | 82.4, 123.5, 164.8  | 0.2  |
 | `ch12-you-found-me`            | `pad-ch12` | 196, 293.7, 392     | 0.2  |
 
-The chapter 10 pad is a placeholder until its story is approved (T-0812). `PADS` in `recipes.ts` still holds the older single `space` pad.
+`PADS` in `recipes.ts` still holds the older single `space` pad.
 
 ## Pad router (`src/game/audio/padRouter.ts`)
 
@@ -58,8 +58,8 @@ The Director emits `chapter` when it enters a chapter it has not yet announced, 
 
 A scene never touches the synth. It emits on `game.events` and `connectCueRouter` (`src/game/audio/cueRouter.ts`) plays the sound.
 
-- `SOUND_CUE_EVENT` (`'sound-cue'`): payload is a cue id string. Outcome cues are `OutcomeCueId`, one of `success`, `fail` and `skip`; `MiniGameScene` emits them for the shared mini-game flow. Big Bang beat ids and `string-note-<i>` ids travel on the same event.
-- `SOUND_CUE_STOP_EVENT` (`'sound-cue-stop'`): no payload. Fades out every voice in the Big Bang group, so a skip or finish does not leave the swell hanging.
+- `SOUND_CUE_EVENT` (`'sound-cue'`): payload is a cue id string. Outcome cues are `OutcomeCueId`, one of `success`, `fail` and `skip`; `MiniGameScene` emits them for the shared mini-game flow. Big Bang beat ids, wormhole cue ids and `string-note-<i>` ids travel on the same event.
+- `SOUND_CUE_STOP_EVENT` (`'sound-cue-stop'`): no payload. Fades out every voice in the Big Bang group and the wormhole group, so a skip or a scene shutdown does not leave a sound hanging.
 - `BIGBANG_CUE_GROUP` (`'bigbang'`): the voice group the router gives to each Big Bang cue, so one stop reaches them all.
 
 To add a sound from a scene:
@@ -69,6 +69,17 @@ this.game.events.emit(SOUND_CUE_EVENT, 'success');
 ```
 
 `BigBangScene` emits a cue per beat and `SOUND_CUE_STOP_EVENT` when it finishes or shuts down. Cues are dropped while Sound or Sound effects is off, and wait for the first user gesture (unlock).
+
+## Wormhole cues (`src/core/audio/wormholeCue.ts`)
+
+The two sounds of the chapter 12 finale set piece. Pure data: sine tones only, all under `HARMONIC_CEILING_HZ`. Each has `reducedLayers` with a slow attack (at least the reduced-motion floor) and a lower peak. `cueRouter` plays both in the voice group `WORMHOLE_CUE_GROUP` (`'wormhole'`).
+
+| Cue id           | Sound                 | Caption                            |
+| ---------------- | --------------------- | ---------------------------------- |
+| `wormhole-swell` | Two low, soft tones   | A soft swell as the wormhole glows |
+| `wormhole-heart` | A G major chord       | A warm, gentle chord               |
+
+`WormholeScene` emits `wormhole-swell` when it starts and `wormhole-heart` when the heart starts forming (`HEART_START_MS`), each once. In reduced motion the heart is already on screen, so both play at the start of the hold. Skip and shutdown emit `SOUND_CUE_STOP_EVENT`. The natural end does not: each cue is short enough to finish as the scene fades out.
 
 ## Harmonics (`src/core/audio/harmonics.ts`)
 

@@ -20,6 +20,14 @@ describe('CHAPTER_PADS', () => {
     }
   });
 
+  it('gives every chapter a full pad: three or more notes and a gain of 0.15 or more', () => {
+    for (const id of CHAPTER_IDS) {
+      const p = CHAPTER_PADS[id];
+      expect(p.freqs.length, id).toBeGreaterThanOrEqual(3);
+      expect(p.gain, id).toBeGreaterThanOrEqual(0.15);
+    }
+  });
+
   it('has unique pad ids', () => {
     const ids = CHAPTER_IDS.map((id) => CHAPTER_PADS[id].id);
     expect(new Set(ids).size).toBe(ids.length);

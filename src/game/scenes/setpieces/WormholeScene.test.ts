@@ -1,4 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
+import { SOUND_CUE_EVENT, SOUND_CUE_STOP_EVENT } from '../../../core/audio/cueEvents';
+import { WORMHOLE_CUES, wormholeLayers } from '../../../core/audio/wormholeCue';
+import { END_FADE_MS, END_FADE_REDUCED_MS } from './BigBangScene';
 import type { SceneKey as SceneKeyT } from '../keys';
 
 vi.mock('phaser', () => ({
@@ -102,6 +105,7 @@ function build(reduced: boolean) {
     fadeOut: vi.fn(),
   };
   const tweens = { killAll: vi.fn() };
+  const sounds = vi.fn();
   const time = { removeAllEvents: vi.fn() };
   const scene = new m.WormholeScene() as unknown as Record<string, unknown> & {
     init(d: unknown): void;
@@ -122,7 +126,7 @@ function build(reduced: boolean) {
     scale: { width: 1280, height: 720 },
     cameras: { main: cam },
     add: { graphics: () => g, rectangle: () => rect },
-    game: {},
+    game: { events: { emit: sounds } },
     tweens,
     time,
     registry: { get: () => reduced, events: regEvents },
@@ -140,6 +144,7 @@ function build(reduced: boolean) {
     tweens,
     time,
     alphas,
+    sounds,
     handlers,
     change,
     shutdown: () => shutdown?.(),
@@ -320,6 +325,110 @@ describe('WormholeScene', () => {
     t.shutdown();
     expect(t.cam.off.mock.calls[0]?.[1]).toBe(handler);
     expect(onDone).not.toHaveBeenCalled();
+  });
+});
+
+describe('WormholeScene sound', () => {
+  const swell = [SOUND_CUE_EVENT, 'wormhole-swell'];
+  const heart = [SOUND_CUE_EVENT, 'wormhole-heart'];
+  const stop = [SOUND_CUE_STOP_EVENT];
+  const start = (reduced: boolean) => {
+    const t = build(reduced);
+    t.scene.init({});
+    t.scene.create();
+    return t;
+  };
+  const skipClick = (t: ReturnType<typeof build>): void => {
+    const sk = t.els[1] as { addEventListener: { mock: { calls: unknown[][] } } };
+    const click = sk.addEventListener.mock.calls.find((c) => c[0] === 'click')?.[1] as (e: unknown) => void;
+    click({ detail: 1 });
+  };
+
+  it('emits the swell at the start and the heart cue at HEART_START_MS, each once', () => {
+    const t = start(false);
+    expect(t.sounds.mock.calls).toEqual([swell]);
+    t.scene.update(0, m.HEART_START_MS - 1);
+    expect(t.sounds.mock.calls).toEqual([swell]);
+    t.scene.update(0, 1);
+    expect(t.sounds.mock.calls).toEqual([swell, heart]);
+    t.scene.update(0, 100);
+    t.scene.update(0, 100);
+    expect(t.sounds.mock.calls).toEqual([swell, heart]);
+  });
+
+  it('the natural end does not stop the sound', () => {
+    const t = start(false);
+    t.scene.update(0, m.HEART_START_MS);
+    t.scene.update(0, m.WORMHOLE_END_MS);
+    expect(t.cam.fadeOut).toHaveBeenCalledTimes(1);
+    expect(t.sounds.mock.calls).toEqual([swell, heart]);
+  });
+
+  it('skip emits the stop event and no cue afterwards', () => {
+    const t = start(false);
+    skipClick(t);
+    expect(t.sounds.mock.calls).toEqual([swell, stop]);
+    t.scene.update(0, m.WORMHOLE_END_MS);
+    skipClick(t);
+    t.change(true);
+    expect(t.sounds.mock.calls).toEqual([swell, stop]);
+  });
+
+  it('shutdown emits the stop event once and nothing is emitted later', () => {
+    const t = start(false);
+    t.shutdown();
+    t.shutdown();
+    t.scene.update(0, m.WORMHOLE_END_MS);
+    t.change(true);
+    expect(t.sounds.mock.calls).toEqual([swell, stop]);
+  });
+
+  it('a restart plays both cues again, once each', () => {
+    const t = start(false);
+    t.scene.update(0, m.HEART_START_MS);
+    t.shutdown();
+    t.sounds.mockClear();
+    t.scene.init({});
+    t.scene.create();
+    t.scene.update(0, m.HEART_START_MS);
+    expect(t.sounds.mock.calls).toEqual([swell, heart]);
+  });
+
+  it('reduced motion plays both cues once, at the start of the hold', () => {
+    const t = start(true);
+    expect(t.sounds.mock.calls).toEqual([swell, heart]);
+    t.scene.update(0, m.HEART_START_MS);
+    t.scene.update(0, m.WORMHOLE_REDUCED_HOLD_MS);
+    expect(t.sounds.mock.calls).toEqual([swell, heart]);
+  });
+
+  it('switching to reduced motion brings the heart cue forward, without repeating it', () => {
+    const t = start(false);
+    t.scene.update(0, 1000);
+    t.change(true);
+    expect(t.sounds.mock.calls).toEqual([swell, heart]);
+    t.change(false);
+    t.scene.update(0, m.HEART_START_MS);
+    t.change(true);
+    expect(t.sounds.mock.calls).toEqual([swell, heart]);
+  });
+
+  it('every cue finishes inside the scene, so the natural end never chops the chord', () => {
+    for (const { id } of WORMHOLE_CUES) {
+      const atMs = id === 'wormhole-heart' ? m.HEART_START_MS : 0;
+      for (const l of wormholeLayers(id, false)) {
+        const endMs = atMs + (l.start + l.env.attack + l.env.hold + l.env.release) * 1000;
+        expect(endMs, id).toBeLessThanOrEqual(m.WORMHOLE_END_MS + END_FADE_MS);
+      }
+      for (const l of wormholeLayers(id, true)) {
+        const endMs = (l.start + l.env.attack + l.env.hold + l.env.release) * 1000;
+        expect(endMs, id).toBeLessThanOrEqual(m.WORMHOLE_REDUCED_HOLD_MS + END_FADE_REDUCED_MS);
+      }
+    }
+  });
+
+  it('says the wormhole glows, since the two have already stepped in', () => {
+    expect(m.WORMHOLE_CAPTION).toBe('The wormhole glows, and a heart takes shape.');
   });
 });
 

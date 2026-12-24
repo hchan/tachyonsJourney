@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { SOUND_CUE_EVENT, SOUND_CUE_STOP_EVENT } from '../../../core/audio/cueEvents';
+import type { WormholeCueId } from '../../../core/audio/wormholeCue';
 import { FLASH_COLOUR, canFlash, flashAlpha, isSaturatedRed } from '../../../core/bigbangBeats';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { displayFontStack } from '../../ui/fonts';
@@ -7,7 +9,7 @@ import { SceneKey } from '../keys';
 import { REDUCED_MOTION_REGISTRY_KEY, endFadeMs } from './BigBangScene';
 import { readReducedMotion } from '../../reducedMotionRead';
 
-export const WORMHOLE_CAPTION = 'A wormhole opens, and a heart takes shape.';
+export const WORMHOLE_CAPTION = 'The wormhole glows, and a heart takes shape.';
 /** The heart starts forming here and is complete `HEART_FORM_MS` later. */
 export const HEART_START_MS = 3500;
 export const HEART_FORM_MS = 2500;
@@ -46,6 +48,7 @@ export function heartPoints(size: number, steps = 48): { x: number; y: number }[
 /**
  * Chapter 12 finale set piece: a swirling tunnel, then a heart forms at its end. Everything is a
  * function of elapsed scene time. Caption and skip are DOM nodes. Reduced motion holds one calm frame.
+ * Sound is requested with SOUND_CUE_EVENT; skip and shutdown stop it, the natural end lets it ring out.
  */
 export class WormholeScene extends Phaser.Scene {
   private elapsedMs = 0;
@@ -53,6 +56,7 @@ export class WormholeScene extends Phaser.Scene {
   private reduced = false;
   private flashStarts: number[] = [];
   private flashed = false;
+  private heartCued = false;
   private gfx?: Phaser.GameObjects.Graphics;
   private flashOverlay?: Phaser.GameObjects.Rectangle;
   private caption?: HTMLElement;
@@ -62,6 +66,8 @@ export class WormholeScene extends Phaser.Scene {
   /** A keyboard-made click (detail 0) counts only after a fresh keydown; a mouse or touch click always does. */
   private readonly onSkip = (e?: MouseEvent): void => {
     if (e && e.detail === 0 && !this.skipArmed) return;
+    // Only a skip cuts the sound short; the natural end lets the heart chord fade with the scene.
+    if (!this.finished) this.refs?.events.emit(SOUND_CUE_STOP_EVENT);
     this.finish();
   };
   /** Space activates on keyup: swallow the keyup of a key that was already down when Skip appeared. */
@@ -78,6 +84,7 @@ export class WormholeScene extends Phaser.Scene {
     cam: Phaser.Cameras.Scene2D.Camera;
     tweens: Phaser.Tweens.TweenManager;
     time: Phaser.Time.Clock;
+    events: Phaser.Events.EventEmitter;
   };
 
   constructor() {
@@ -93,9 +100,15 @@ export class WormholeScene extends Phaser.Scene {
     this.finished = false;
     this.flashStarts = [];
     this.flashed = false;
+    this.heartCued = false;
     this.reduced = this.readReducedMotion();
     const { width, height } = this.scale;
-    this.refs = { cam: this.cameras.main, tweens: this.tweens, time: this.time };
+    this.refs = {
+      cam: this.cameras.main,
+      tweens: this.tweens,
+      time: this.time,
+      events: this.game.events,
+    };
     this.cameras.main.setBackgroundColor(0x05030f);
     this.gfx = this.add.graphics().setDepth(1);
     this.flashOverlay = this.add
@@ -109,6 +122,9 @@ export class WormholeScene extends Phaser.Scene {
     const reg = this.registry.events;
     reg.off(`changedata-${REDUCED_MOTION_REGISTRY_KEY}`, this.onReducedMotionChanged, this);
     reg.on(`changedata-${REDUCED_MOTION_REGISTRY_KEY}`, this.onReducedMotionChanged, this);
+    this.emitCue('wormhole-swell');
+    // Reduced motion shows the heart from the first frame.
+    if (this.reduced) this.emitHeartCue();
   }
 
   /** A mid-scene settings change: reduced holds the calm frame and uses the short fade. */
@@ -117,7 +133,10 @@ export class WormholeScene extends Phaser.Scene {
     this.reduced = value;
     if (this.finished) return;
     this.draw(value ? HEART_START_MS + HEART_FORM_MS : this.elapsedMs);
-    if (value) this.flashOverlay?.setAlpha(0);
+    if (value) {
+      this.flashOverlay?.setAlpha(0);
+      this.emitHeartCue();
+    }
   }
 
   update(_time: number, delta: number): void {
@@ -128,6 +147,7 @@ export class WormholeScene extends Phaser.Scene {
       return;
     }
     this.draw(this.elapsedMs);
+    if (this.elapsedMs >= HEART_START_MS) this.emitHeartCue();
     if (!this.flashed && this.elapsedMs >= HEART_START_MS + HEART_FORM_MS) {
       this.flashed = true;
       if (canFlash(this.flashStarts, this.elapsedMs)) this.flashStarts.push(this.elapsedMs);
@@ -170,6 +190,18 @@ export class WormholeScene extends Phaser.Scene {
       g.closePath();
       g.fillPath();
     }
+  }
+
+  private emitHeartCue(): void {
+    if (this.heartCued) return;
+    this.heartCued = true;
+    this.emitCue('wormhole-heart');
+  }
+
+  /** Ask the synth for a sound. Silent once the scene has finished or shut down. */
+  private emitCue(id: WormholeCueId): void {
+    if (this.finished) return;
+    this.refs?.events.emit(SOUND_CUE_EVENT, id);
   }
 
   private finish(): void {
@@ -238,6 +270,7 @@ export class WormholeScene extends Phaser.Scene {
     const refs = this.refs;
     this.refs = undefined;
     this.finished = true;
+    refs?.events.emit(SOUND_CUE_STOP_EVENT);
     this.caption?.remove();
     this.skipButton?.removeEventListener('click', this.onSkip);
     this.skipButton?.removeEventListener('keydown', this.onSkipKey);

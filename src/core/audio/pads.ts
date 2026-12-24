@@ -20,8 +20,7 @@ export const CHAPTER_PADS: Record<ChapterId, PadRecipe> = {
   'ch07-a-planet-called-earth': pad('pad-ch07', [130.8, 164.8, 196]),
   'ch08-dinosaurs-to-mammals': pad('pad-ch08', [87.3, 130.8, 174.6]),
   'ch09-smartest-man': pad('pad-ch09', [123.5, 185, 246.9]),
-  // Placeholder until chapter 10's story is approved.
-  'ch10-the-runaway-galaxies': pad('pad-ch10', [110, 165], 0.1),
+  'ch10-the-runaway-galaxies': pad('pad-ch10', [103.8, 155.6, 207.7], 0.15),
   'ch11-war-within-the-universe': pad('pad-ch11', [82.4, 123.5, 164.8]),
   'ch12-you-found-me': pad('pad-ch12', [196, 293.7, 392]),
 };
