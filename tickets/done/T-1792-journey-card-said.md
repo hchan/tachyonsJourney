@@ -2,7 +2,7 @@
 id: T-1792
 title: Say that the journey card has appeared
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

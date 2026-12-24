@@ -62,6 +62,7 @@ vi.mock('../../three/ThreeHost', async () => ({
 const journey = vi.hoisted(() => ({
   focused: 0,
   made: 0,
+  fail: false,
   close: undefined as (() => void) | undefined,
 }));
 vi.mock('../ui/JourneyCard', () => ({
@@ -69,6 +70,7 @@ vi.mock('../ui/JourneyCard', () => ({
     destroy = vi.fn();
     constructor(_parent: unknown, _rows: unknown, onClose: () => void) {
       journey.made++;
+      if (journey.fail) throw new Error('boom');
       journey.close = onClose;
     }
     focus(): void {
@@ -278,6 +280,80 @@ describe('EndingScene', () => {
       spy.mockRestore();
       vi.unstubAllGlobals();
     }
+  });
+
+  const ABOVE = 'Your journey card is above.';
+  const statusOf = (root: FakeEl): FakeEl | undefined =>
+    root.children.find((c) => c.attrs['role'] === 'status');
+  const withCard = async (data: Record<string, unknown> = {}) => {
+    journey.made = 0;
+    const made = setup({ completed: ['ch12-you-found-me'], ...data });
+    await vi.waitFor(() => expect(journey.made).toBe(1), { timeout: 2000 });
+    return made;
+  };
+
+  it('says the journey card is above once it mounts, without moving focus', async () => {
+    const spy = vi.spyOn(FakeEl.prototype, 'focus');
+    try {
+      const { root } = await withCard();
+      expect(statusOf(root)?.textContent).toBe(ABOVE);
+      expect(spy.mock.contexts).toEqual([actionsOf(root)[0]]);
+      expect(root.children.filter((c) => 'aria-live' in c.attrs)).toHaveLength(1);
+    } finally {
+      spy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('still says so when a dialog is open as the card mounts', async () => {
+    journey.made = 0;
+    const { root } = setup({ completed: ['ch12-you-found-me'] });
+    vi.stubGlobal('document', {
+      createElement: fakeDoc.createElement,
+      body: new FakeEl('body'),
+      querySelector: (sel: string) => (sel === '[aria-modal="true"]' ? {} : null),
+    });
+    await vi.waitFor(() => expect(journey.made).toBe(1), { timeout: 2000 });
+    expect(statusOf(root)?.textContent).toBe(ABOVE);
+    vi.unstubAllGlobals();
+  });
+
+  it('leaves the status line empty when there is nothing to show', async () => {
+    journey.made = 0;
+    const { root } = setup({ completed: [] });
+    await vi.dynamicImportSettled();
+    await flush();
+    expect(journey.made).toBe(0);
+    expect(statusOf(root)?.textContent).toBe('');
+    vi.unstubAllGlobals();
+  });
+
+  it('leaves the status line empty when the card fails to load', async () => {
+    journey.fail = true;
+    try {
+      const { root } = await withCard();
+      await flush();
+      expect(statusOf(root)?.textContent).toBe('');
+    } finally {
+      journey.fail = false;
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('clears the line when the card closes', async () => {
+    const { root } = await withCard();
+    expect(statusOf(root)?.textContent).toBe(ABOVE);
+    journey.close?.();
+    expect(statusOf(root)?.textContent).toBe('');
+    vi.unstubAllGlobals();
+  });
+
+  it('leaves a newer message alone when the card closes', async () => {
+    const { root } = await withCard({ onTryAnother: () => false });
+    actionsOf(root)[0].listeners.get('click')?.();
+    journey.close?.();
+    expect(statusOf(root)?.textContent).toBe('There is no other ending to try yet.');
+    vi.unstubAllGlobals();
   });
 
   const actionsOf = (root: FakeEl): [FakeEl, FakeEl] =>

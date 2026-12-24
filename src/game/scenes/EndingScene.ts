@@ -20,6 +20,7 @@ export const ENDING_TEXT = {
   tryAnother: 'Try another ending',
   back: 'Back to title',
   noOther: 'There is no other ending to try yet.',
+  journeyAbove: 'Your journey card is above.',
   friend: 'Someone is still searching for Tachyon... One of the other endings will show you who!',
 } as const;
 
@@ -57,7 +58,7 @@ export interface EndingDom {
   readonly cardsSlot: HTMLElement;
   /** Where the lazily loaded journey card goes, after the epilogue cards. */
   readonly journeySlot: HTMLElement;
-  /** Polite status line (shown when there is no other ending to try). */
+  /** Polite status line: the journey card notice, or that there is no other ending to try. */
   readonly status: HTMLElement;
 }
 
@@ -288,9 +289,13 @@ export class EndingScene extends Phaser.Scene {
         this.journey = new JourneyCard(dom.journeySlot, rows, () => {
           this.journey?.destroy();
           this.journey = undefined;
+          // A newer message stays.
+          if (dom.status.textContent === ENDING_TEXT.journeyAbove) dom.status.textContent = '';
           dom.tryButton.focus();
         });
         // No focus on load: the card may be out of sight, and Enter would close it unseen.
+        // It sits above the focused button, so say that it is there.
+        dom.status.textContent = ENDING_TEXT.journeyAbove;
       })
       .catch(() => {
         // The journey card is a bonus: without it the screen still works.
