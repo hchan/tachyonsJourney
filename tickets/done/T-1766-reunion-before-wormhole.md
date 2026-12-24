@@ -2,7 +2,7 @@
 id: T-1766
 title: Play the wormhole and heart after the reunion
 kind: content
-status: ready
+status: done
 chapter: ch12-you-found-me
 parent: none
 priority: high

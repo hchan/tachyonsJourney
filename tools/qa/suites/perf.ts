@@ -49,7 +49,7 @@ export const SETPIECES = [
   {
     name: 'setpiece-wormhole',
     chapterId: 'ch12-you-found-me',
-    stepIndex: 5,
+    stepIndex: 6,
     setpieceId: 'wormhole',
   },
 ] as const;

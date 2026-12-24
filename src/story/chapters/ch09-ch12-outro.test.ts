@@ -4,15 +4,14 @@ import { ch09 } from './ch09-smartest-man';
 import { ch11 } from './ch11-war-within-the-universe';
 import { ch12 } from './ch12-you-found-me';
 
-function expectBeatAfterGame(ch: Chapter, beatId: string, viaSetpiece = false): void {
+function expectBeatAfterGame(ch: Chapter, beatId: string, beforeWormhole = false): void {
   const gameAt = ch.steps.findIndex((s) => s.kind === 'minigame');
   const beatAt = ch.steps.findIndex((s) => s.kind === 'story' && s.beatId === beatId);
   expect(gameAt).toBeGreaterThanOrEqual(0);
   expect(beatAt).toBeGreaterThan(gameAt);
-  if (viaSetpiece) {
+  if (beforeWormhole) {
     const wormAt = ch.steps.findIndex((s) => s.kind === 'setpiece' && s.setpieceId === 'wormhole');
-    expect(wormAt).toBeGreaterThan(gameAt);
-    expect(beatAt).toBeGreaterThan(wormAt);
+    expect(wormAt).toBeGreaterThan(beatAt);
   }
   const beat = ch.beats.find((b) => b.id === beatId);
   expect(beat?.lines.length).toBeGreaterThan(0);
@@ -22,6 +21,6 @@ function expectBeatAfterGame(ch: Chapter, beatId: string, viaSetpiece = false): 
 describe('ch09, ch11 and ch12 after-game story beats', () => {
   it('ch09.after follows the mini-game', () => expectBeatAfterGame(ch09, 'ch09.after'));
   it('ch11.beyond follows the mini-game', () => expectBeatAfterGame(ch11, 'ch11.beyond'));
-  it('ch12.reunion follows the mini-game and the wormhole', () =>
+  it('ch12.reunion follows the mini-game and comes before the wormhole', () =>
     expectBeatAfterGame(ch12, 'ch12.reunion', true));
 });
