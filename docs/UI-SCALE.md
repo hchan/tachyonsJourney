@@ -50,7 +50,11 @@ Built by `buildTitleDom` in `src/game/scenes/TitleScene.ts` (T-1418):
 
 - `corepack pnpm qa textmax --local` seeds a save with `settings.textSize: 'max'` and opens Pause, Settings, the chapter 12 choice (EndingChoice), Bonus games, Explore, Chapter select, the Fact book, the RecapQuiz (from Explore) and the TagQuiz (from the Fact book) at 1280x720 and 1024x768 in headless Chrome.
 - `panelProblems(box, viewport, scroll)` in `tools/qa/suites/textmax.ts` (pure, unit-tested) passes a panel that sits inside the viewport, or is a scroll container (`overflow-y` auto or scroll, `scrollHeight > clientHeight`) whose buttons can be scrolled into view. Each problem is listed as `<panel> @ <width>x<height>: <what>`.
-- It reports overflow and never fixes CSS. RecapQuiz and TagQuiz are covered like the other panels; nothing is skipped.
+- It reports and never fixes CSS. RecapQuiz and TagQuiz are covered like the other panels; nothing is skipped.
+- After the panels it opens every mini-game in `src/game/scenes/minigameMap.ts` at both sizes (`ch10.redshift` through the Bonus games panel) and measures it as it opens, after one miss, and with the miss panel open when the first miss is free. `ch12.game` has no miss, so only its opening state is measured. For the chapter 11 star game the suite stubs `Math.imul` in the page so that every hazard can be hit, then restores it.
+- `layoutProblems(items, viewport)` (pure, unit-tested) reports text over text, text under a button, and a button that cannot be brought on screen. Items are the visible text lines and the buttons and links; visually hidden nodes, the canvas picture, parents of each other, and what the open miss panel covers by design are ignored. Text in a scrolling box counts only when scrolling cannot clear it. Overlaps of 3 px or less are ignored. Each problem is listed as `<game> @ <width>x<height> <open|miss|panel>: <what> [<screenshot>]`.
+- Failures with a ticket are in the `KNOWN` list in `textmax.ts`: they are printed but do not fail the run. Delete a line when its ticket lands; an entry that matches nothing is pointed out in the output. A screenshot of every failing state, known or not, is written to `<out>/textmax/`.
+- The mini-game pass takes several minutes.
 
 ## Usage
 
