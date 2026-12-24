@@ -333,10 +333,13 @@ describe('ColourPickGame line kept on screen at large text', () => {
   class FakeObserver {
     static all: FakeObserver[] = [];
     live = true;
+    readonly seen: unknown[] = [];
     constructor(readonly fire: () => void) {
       FakeObserver.all.push(this);
     }
-    observe(): void {}
+    observe(node: unknown): void {
+      this.seen.push(node);
+    }
     disconnect(): void {
       this.live = false;
     }
@@ -422,6 +425,31 @@ describe('ColourPickGame line kept on screen at large text', () => {
     expect(scroller.scrollTop).toBe(200);
   });
 
+  it('gives a line below the fold its full padding, even when it is already in view', () => {
+    const { scroller } = start(900, 780);
+    // 106 shows the whole line, with nothing under it: the Privacy link would be on top of it.
+    scroller.scrollTop = 115;
+    wrongPick();
+    expect(scroller.scrollTop).toBe(130);
+  });
+
+  it('brings a wrong-pick hint back after text or window size changes, not a round line', () => {
+    const { scroller } = start(396, 300);
+    const change = (roomy: number, tight: number): void => {
+      Object.assign(layout, { roomy, tight });
+      scroller.scrollTop = 0;
+      FakeObserver.all[0]?.fire();
+      flush();
+    };
+    // A round line stays put: the focused button must not be scrolled away from.
+    change(900, 780);
+    expect(scroller.scrollTop).toBe(0);
+    change(396, 300);
+    wrongPick();
+    change(900, 780);
+    expect(scroller.scrollTop).toBe(130);
+  });
+
   it('places the win line again when text or window size changes after the win', () => {
     const { scroller, msg } = start(396, 300);
     rightPick();
@@ -443,6 +471,88 @@ describe('ColourPickGame line kept on screen at large text', () => {
     );
     flush();
     expect(msg.style.order).toBe('');
+  });
+
+  type Measured = InstanceType<typeof FakeNode> & { offsetTop: number; offsetHeight: number };
+
+  /** Fake layout: a mission line ending at 72 + `mission`, a frame `frame` tall, 105 tall buttons. */
+  function placed(mission: number, frame = 360, intro?: string) {
+    const spec = intro === undefined ? init.spec : { ...init.spec, intro };
+    h = createSceneHarness(ColourPickGame, { init: { ...init, spec } });
+    h.create();
+    const line = (root().parentElement as InstanceType<typeof FakeNode>).querySelectorAll(
+      '[data-mission]',
+    )[0] as Measured;
+    Object.assign(line, { offsetTop: 72, offsetHeight: mission });
+    Object.assign(root(), { clientHeight: frame });
+    for (const b of particles()) Object.assign(b, { offsetHeight: 105 });
+    const scroller = root()
+      .all()
+      .find((n) => n.attrs['data-colourpick-scroll'] !== undefined) as InstanceType<typeof FakeNode>;
+    return { line, scroller };
+  }
+
+  it('starts the scrolling box at the mission line, with the content where it was', () => {
+    const { scroller } = placed(90);
+    wrongPick();
+    expect(scroller.style.top).toBe('162px');
+    expect(scroller.style.paddingTop).toBe(
+      'max(0px, calc(calc(5rem * var(--ui-scale,1)) - 162px))',
+    );
+    h.shutdown();
+    const withIntro = placed(90, 360, 'Light travels in waves.');
+    wrongPick();
+    expect(withIntro.scroller.style.paddingTop).toBe(
+      'max(0px, calc(calc(8rem * var(--ui-scale,1)) - 162px))',
+    );
+  });
+
+  it('keeps room for a row of buttons under a mission line taller than the window', () => {
+    const { scroller } = placed(300, 180);
+    wrongPick();
+    expect(scroller.style.top).toBe('75px');
+  });
+
+  it('moves the box when the mission line or the window changes, on each of two restarts', () => {
+    for (let i = 0; i < 2; i++) {
+      const { line, scroller } = placed(90);
+      const observer = FakeObserver.all.at(-1) as FakeObserver;
+      expect(observer.seen).toContain(line);
+      line.offsetHeight = 60;
+      observer.fire();
+      flush();
+      expect(scroller.style.top).toBe('132px');
+      line.offsetHeight = 30;
+      (h.scene as unknown as { game: { scale: { emit(e: string): void } } }).game.scale.emit(
+        'resize',
+      );
+      flush();
+      expect(scroller.style.top).toBe('102px');
+      h.shutdown();
+    }
+  });
+
+  it('closes up the gaps when the buttons and the line cannot be seen together', () => {
+    const { scroller, msg } = start(900, 780);
+    const grid = root()
+      .all()
+      .find((n) => n.attrs['aria-label'] === 'Particles') as Measured;
+    const look = (): unknown[] => [scroller.style.gap, particles()[0]?.style.padding];
+    // From the top of the buttons to the padding under the line: 780 + 46 + 24 - 660 = 190.
+    Object.assign(grid, { offsetTop: 660 });
+    Object.assign(scroller, { clientHeight: 189 });
+    wrongPick();
+    expect(look()).toEqual(['8px', '2px 8px']);
+    Object.assign(scroller, { clientHeight: 190 });
+    wrongPick();
+    expect(look()).toEqual(['16px', '8px']);
+    // A won game puts its line first instead: nothing to close up.
+    Object.assign(scroller, { clientHeight: 189 });
+    rightPick();
+    rightPick();
+    rightPick();
+    expect(msg.style.order).toBe('-1');
+    expect(look()).toEqual(['16px', '8px']);
   });
 
   it('stops watching and cancels the pending frame on each of two restarts', () => {
