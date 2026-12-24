@@ -43,6 +43,8 @@ const LEDGE_GAP = 8;
 const CAPPED_FRAME = 450;
 /** CSS px between the words and what is above them, in such a frame. */
 const CAPPED_GAP = 4;
+/** CSS px a button's focus ring (index.html) reaches past its box. */
+const FOCUS_RING_PX = 5;
 /** Garry (ch03, climbs up) and Molly (ch08, carries the acorn home). */
 const GARRY_LOOK: CastLook = { body: 0x8a4dff, eyes: 2, blush: false };
 const MOLLY_LOOK: CastLook = { body: 0x9c6b3c, eyes: 2, acorn: true };
@@ -65,6 +67,18 @@ function ledgeReach(id: string, gentle: boolean): { right: number; bottom: numbe
     right: right + PLAYER_WIDTH,
     bottom: GROUND_SCREEN_Y - lowest + PLATFORM_THICKNESS,
   };
+}
+
+/**
+ * The furthest left any ledge that gets higher than `down` on screen ever goes, in picture px;
+ * Infinity when none does. A ledge is highest with the view at its lowest. The view follows Garry
+ * up, so he is never that high: only an empty ledge is.
+ */
+function ledgeLeft(id: string, gentle: boolean, down: number): number {
+  const high = levelFor(id, { gentle }).platforms.filter(
+    (p) => GROUND_SCREEN_Y - p.y - Math.abs(p.move?.ay ?? 0) < down,
+  );
+  return Math.min(...high.map((p) => p.x - Math.abs(p.move?.ax ?? 0)));
 }
 
 const percent = (part: number, whole: number): string => `${((part / whole) * 100).toFixed(2)}%`;
@@ -103,6 +117,8 @@ export class PlatformerGame extends MiniGameScene {
   private introEl: HTMLElement | null = null;
   /** How far down the Hint button reached when last in sight (a miss panel hides it). */
   private hintDown = 0;
+  /** Picture px the climb is drawn to the right of its place in the level: see hintShift(). */
+  private shift = 0;
   /** Each line with its normal-size width. */
   private lines: [HTMLElement, string][] = [];
   private paused = false;
@@ -132,6 +148,7 @@ export class PlatformerGame extends MiniGameScene {
     this.stepDir = 0;
     this.stepTimer = null;
     this.hintDown = 0;
+    this.shift = 0;
     this.highContrast =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
@@ -231,7 +248,7 @@ export class PlatformerGame extends MiniGameScene {
       this.say(
         this.level.direction === 'up' ? PLATFORMER_LINES.reachedTop : PLATFORMER_LINES.homeAtLast,
       );
-      winSparkle(this, this.player.x, this.player.y, this.miniInit.reducedMotion);
+      winSparkle(this, this.player.x + this.shift, this.player.y, this.miniInit.reducedMotion);
       this.win();
     } else if (res.respawned) {
       this.falls += 1;
@@ -498,6 +515,14 @@ export class PlatformerGame extends MiniGameScene {
       // 4px more, so the two do not touch.
       pad.style.paddingRight = `${Math.ceil(pad.getBoundingClientRect().right - link.left) + 4}px`;
     }
+    if (this.level.direction === 'up') {
+      const shift = this.hintShift();
+      if (shift !== this.shift) {
+        this.shift = shift;
+        // After a win nothing else draws.
+        this.draw();
+      }
+    }
     this.placeNotes(notes, parseInt(pad.style.paddingRight || '0', 10));
     this.placeMission(notes, cap);
     const over = notes.scrollHeight > notes.clientHeight;
@@ -506,6 +531,25 @@ export class PlatformerGame extends MiniGameScene {
     if (this.ledgeEl) this.ledgeEl.style.order = over ? '-1' : '';
     this.notesOver = over;
     this.showNotes();
+  }
+
+  /**
+   * A small window puts Hint, and later Keep going, in the top-left corner, over the path of the
+   * ledges. The climb and the words are then drawn further right: the level itself is unchanged.
+   * 0 with the button top right. A hidden button (miss panel, win) keeps the last answer. Keep
+   * going needs no more room: by the win the view has taken every ledge far below it.
+   */
+  private hintShift(): number {
+    const root = this.rootEl?.getBoundingClientRect();
+    const hint = this.hintButtonEl()?.getBoundingClientRect();
+    if (!root || !hint || !(root.width > 0) || !(hint.width > 0)) return this.shift;
+    const end = hint.left + hint.width - root.left;
+    if (end > root.width / 2) return 0;
+    const scale = VIEW_W / root.width;
+    const right = (end + FOCUS_RING_PX) * scale;
+    const down = (hint.top + hint.height + FOCUS_RING_PX - root.top) * scale;
+    const left = ledgeLeft(this.miniInit.spec.id, this.levelGentle, down);
+    return Math.max(0, Math.ceil(right + LEDGE_GAP - left));
   }
 
   /**
@@ -547,7 +591,7 @@ export class PlatformerGame extends MiniGameScene {
   private placeNotes(notes: HTMLElement, jumpShift: number): void {
     const reach = ledgeReach(this.miniInit.spec.id, this.levelGentle);
     if (this.level.direction === 'up') {
-      notes.style.marginLeft = percent(reach.right + LEDGE_GAP, VIEW_W);
+      notes.style.marginLeft = percent(reach.right + this.shift + LEDGE_GAP, VIEW_W);
       notes.style.marginRight = `${EDGE_PX}px`;
       return;
     }
@@ -641,7 +685,7 @@ export class PlatformerGame extends MiniGameScene {
     // View follows the player (time-free, no sway). Y points up in the world.
     const viewX = sideways ? Math.max(0, player.x - VIEW_W / 2) : 0;
     const viewY = sideways ? 0 : Math.max(0, player.y - 260);
-    const sx = (x: number): number => x - viewX;
+    const sx = (x: number): number => x - viewX + this.shift;
     const sy = (y: number): number => GROUND_SCREEN_Y - (y - viewY);
 
     const hc = this.highContrast;
