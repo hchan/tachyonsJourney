@@ -1701,3 +1701,174 @@ describe('StringGame keeps the last tug line up long enough to read (T-1868)', (
     }
   });
 });
+
+describe('StringGame room for Keep going at the win (T-1870)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const find = (attr: string): FakeNode | undefined => {
+    const doc = (globalThis as unknown as { document: FakeDocument }).document;
+    return doc.body.all().find((n) => n.attrs[attr] !== undefined);
+  };
+  interface Box {
+    offsetLeft: number;
+    offsetTop: number;
+    offsetWidth: number;
+    offsetHeight: number;
+  }
+  const NONE: Box = { offsetLeft: 0, offsetTop: 0, offsetWidth: 0, offsetHeight: 0 };
+  /** CSS px, measured in a browser at the largest text. */
+  interface Layout {
+    width: number;
+    height: number;
+    blockTop: number;
+    mission: { offsetTop: number; offsetHeight: number };
+    hint: Box;
+    keep: Box;
+    menu: Box;
+  }
+  /** The mission line's side padding: the most Keep going and its focus ring can reach in. */
+  const SIDE = 128;
+  const MID: Layout = {
+    width: 1024,
+    height: 576,
+    blockTop: 195,
+    mission: { offsetTop: 84, offsetHeight: 25 },
+    hint: { offsetLeft: 918, offsetTop: 86, offsetWidth: 90, offsetHeight: 70 },
+    keep: { offsetLeft: 901, offsetTop: 86, offsetWidth: 107, offsetHeight: 70 },
+    menu: { offsetLeft: 928, offsetTop: 16, offsetWidth: 80, offsetHeight: 70 },
+  };
+  const LARGE: Layout = {
+    width: 1280,
+    height: 720,
+    blockTop: 250,
+    mission: { offsetTop: 96, offsetHeight: 40 },
+    hint: { offsetLeft: 1164, offsetTop: 104, offsetWidth: 100, offsetHeight: 88 },
+    keep: { offsetLeft: 1157, offsetTop: 104, offsetWidth: 107, offsetHeight: 88 },
+    menu: { offsetLeft: 1168, offsetTop: 16, offsetWidth: 96, offsetHeight: 88 },
+  };
+  /** A small window: Hint and Keep going sit top left (T-1841), over the progress bar's height. */
+  const SMALL: Layout = {
+    width: 640,
+    height: 360,
+    blockTop: 163,
+    mission: { offsetTop: 72, offsetHeight: 60 },
+    hint: { offsetLeft: 16, offsetTop: 16, offsetWidth: 87, offsetHeight: 66 },
+    keep: { offsetLeft: 16, offsetTop: 16, offsetWidth: 107, offsetHeight: 66 },
+    menu: { offsetLeft: 548, offsetTop: 16, offsetWidth: 76, offsetHeight: 66 },
+  };
+  /** The page's focus ring reaches this far out of a button. */
+  const RING = 5;
+
+  function game() {
+    const drawn = { beads: [] as number[], ball: 0, barStart: 0 };
+    let colour = 0;
+    const gfx: unknown = new Proxy(() => gfx, {
+      get: (_t, key) => {
+        if (key === 'then') return undefined;
+        if (key === 'scene') return {};
+        return (...a: number[]) => {
+          if (key === 'clear') drawn.beads.length = 0;
+          if (key === 'fillStyle') colour = a[0] as number;
+          if (key === 'fillCircle' && colour === 0x66aaff) drawn.ball = a[0] as number;
+          else if (key === 'fillCircle') drawn.beads.push(a[0] as number);
+          if (key === 'fillRect' && a[1] === 16) drawn.barStart = a[0] as number;
+          return gfx;
+        };
+      },
+    });
+    vi.stubGlobal('getComputedStyle', () => ({ fontSize: '32px', paddingLeft: `${SIDE}px` }));
+    const menu: Box = { ...NONE };
+    const hh = createSceneHarness(StringGame, { init, holdWin: true });
+    h = hh;
+    Object.assign(document, {
+      querySelector: (s: string) => (s === '.ui-root > [aria-haspopup="dialog"]' ? menu : null),
+    });
+    (hh.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => gfx;
+    hh.create();
+    const scale = (hh.scene.game as unknown as { scale: FakeEmitter }).scale;
+    return {
+      drawn,
+      /** Lays out whichever of Hint and Keep going is up, as the browser would, then resizes. */
+      layOut(l: Layout): void {
+        const root = find('data-string-ui')!;
+        Object.assign(root.parent as FakeNode, { clientWidth: l.width, clientHeight: l.height });
+        Object.assign(root, { offsetTop: l.blockTop, offsetWidth: l.width, offsetHeight: 100 });
+        Object.assign(find('data-mission')!, l.mission);
+        const keep = find('data-keep-going');
+        Object.assign(find('data-hint-button')!, keep ? NONE : l.hint);
+        if (keep) Object.assign(keep, l.keep);
+        Object.assign(menu, l.menu);
+        scale.emit('resize');
+      },
+      /** Skips the tugs and glides until Keep going is up. */
+      winByPlaying(): void {
+        skipOpening(hh);
+        for (let t = 0; t < STRING_MAX_DURATION_MS && !find('data-keep-going'); t += 50) hh.update(50);
+        expect(find('data-keep-going')).toBeDefined();
+      },
+      lastBead: (): number => drawn.beads[drawn.beads.length - 1]!,
+    };
+  }
+  const px = (l: Layout, v: number): number => (v * 720) / l.height;
+  /** Game x of the left edge of Keep going's ring at the top right. */
+  const ringLeft = (l: Layout): number => px(l, l.keep.offsetLeft - RING);
+  /** A reached bead's ring is 17 game px; Tachyon's ball is smaller. */
+  const BEAD = 17;
+
+  it.each([
+    ['1024x768', MID],
+    ['1280x720', LARGE],
+  ])('keeps room from the start for Keep going and its ring at %s', (_name, l) => {
+    const g = game();
+    g.layOut(l);
+    expect(g.lastBead() + BEAD).toBeLessThan(ringLeft(l));
+    const end = g.lastBead();
+    g.winByPlaying();
+    g.layOut(l);
+    // No jump at the win, and Tachyon rests on the last bead, clear of the button.
+    expect(g.lastBead()).toBe(end);
+    expect(g.drawn.ball).toBe(end);
+  });
+
+  it('starts the progress bar right of the ring of Keep going at the top left', () => {
+    const g = game();
+    g.layOut(SMALL);
+    const ringRight = px(SMALL, SMALL.keep.offsetLeft + SMALL.keep.offsetWidth + RING);
+    expect(g.drawn.barStart).toBeGreaterThan(ringRight);
+    const start = g.drawn.barStart;
+    g.winByPlaying();
+    g.layOut(SMALL);
+    expect(g.drawn.barStart).toBe(start);
+    expect(g.lastBead()).toBe(1180);
+  });
+
+  it('still clears Keep going when the window changes after the win', () => {
+    const g = game();
+    g.layOut(LARGE);
+    g.winByPlaying();
+    g.layOut(MID);
+    expect(g.lastBead() + BEAD).toBeLessThan(ringLeft(MID));
+    expect(g.drawn.ball).toBe(g.lastBead());
+    g.layOut(SMALL);
+    expect(g.drawn.barStart).toBeGreaterThan(
+      px(SMALL, SMALL.keep.offsetLeft + SMALL.keep.offsetWidth + RING),
+    );
+  });
+
+  it('measures the room again on each of two restarts', () => {
+    const g = game();
+    const ends: number[] = [];
+    for (let round = 0; round < 3; round += 1) {
+      h!.update(16);
+      expect(g.lastBead()).toBe(1180);
+      g.layOut(LARGE);
+      expect(g.lastBead() + BEAD).toBeLessThan(ringLeft(LARGE));
+      ends.push(g.lastBead());
+      g.winByPlaying();
+      h!.shutdown();
+      expect(h!.liveDomNodes()).toBe(0);
+      if (round < 2) h!.create();
+    }
+    expect(new Set(ends).size).toBe(1);
+  });
+});
