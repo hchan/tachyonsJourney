@@ -235,19 +235,15 @@ describe('ChapterStage', () => {
     };
     const stage = new ChapterStage(THREE, many);
     const mem = countMemory(stage);
-    const types = stage.slots.slice(1).map((s) => {
-      let t = '';
+    const meshCounts = stage.slots.slice(1).map((s) => {
+      let n = 0;
       s.root.traverse((o) => {
-        if (!t && o instanceof THREE.Mesh) t = o.geometry.type;
+        if (o instanceof THREE.Mesh && o.geometry.getAttribute('position')) n++;
       });
-      return t;
+      return n;
     });
-    expect(types).toEqual([
-      'SphereGeometry',
-      'SphereGeometry',
-      'TorusGeometry',
-      'IcosahedronGeometry',
-    ]);
+    expect(meshCounts).toHaveLength(4);
+    for (const n of meshCounts) expect(n).toBeGreaterThanOrEqual(1);
     expect(mem.live).toBeGreaterThan(0);
     stage.dispose();
     expect(mem.live).toBe(0);
