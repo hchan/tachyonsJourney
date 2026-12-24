@@ -2,7 +2,7 @@
 id: T-1886
 title: The mission line does not draw over the colour pick game's scrolled text in a very small window
 kind: bug
-status: ready
+status: done
 chapter: ch04
 parent: none
 priority: low
