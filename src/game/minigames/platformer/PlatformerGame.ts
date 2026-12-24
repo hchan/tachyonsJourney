@@ -29,6 +29,14 @@ const VIEW_H = 720;
 const GROUND_SCREEN_Y = 600;
 const PLATFORM_THICKNESS = 14;
 const FLAG_HEIGHT = 56;
+/**
+ * On-screen buttons, and the margin round them and gap between them, in CSS px. buildDom() writes
+ * the same numbers out, where accessibilityDoc.test.ts reads them.
+ */
+const BUTTON_PX = 72;
+const EDGE_PX = 12;
+/** Picture px left between the words and the nearest place a ledge or player can be. */
+const LEDGE_GAP = 8;
 /** Garry (ch03, climbs up) and Molly (ch08, carries the acorn home). */
 const GARRY_LOOK: CastLook = { body: 0x8a4dff, eyes: 2, blush: false };
 const MOLLY_LOOK: CastLook = { body: 0x9c6b3c, eyes: 2, acorn: true };
@@ -36,6 +44,24 @@ const MOLLY_LOOK: CastLook = { body: 0x9c6b3c, eyes: 2, acorn: true };
 export const FALLS_PER_MISS = 2;
 /** How long one screen-reader click on a move button walks, on the scene clock. */
 const STEP_MS = 250;
+
+/**
+ * How far right and how low on screen the ledges, and a player standing on them, ever get over
+ * their whole motion, in picture px. Read from the moving level even under reduced motion, so the
+ * live toggle does not move the words. `bottom` holds only for a view that does not scroll up.
+ */
+function ledgeReach(id: string, gentle: boolean): { right: number; bottom: number } {
+  const { platforms } = levelFor(id, { gentle });
+  const right = Math.max(...platforms.map((p) => p.x + p.width + Math.abs(p.move?.ax ?? 0)));
+  const lowest = Math.min(...platforms.map((p) => p.y - Math.abs(p.move?.ay ?? 0)));
+  return {
+    // A player at the very end of a ledge sticks out past it.
+    right: right + PLAYER_WIDTH,
+    bottom: GROUND_SCREEN_Y - lowest + PLATFORM_THICKNESS,
+  };
+}
+
+const percent = (part: number, whole: number): string => `${((part / whole) * 100).toFixed(2)}%`;
 
 /**
  * Platformer family: ch03 'ch03.game' (Garry climbs the moving windows) and ch08
@@ -57,7 +83,7 @@ export class PlatformerGame extends MiniGameScene {
   private stageIdx = -1;
   private stageEl: HTMLElement | null = null;
   private ledgeEl: HTMLElement | null = null;
-  /** The lines of text, in a box that ends above the buttons and scrolls when they are too tall. */
+  /** The lines of text, in a box clear of the ledges that scrolls when they are too tall. */
   private notesEl: HTMLElement | null = null;
   private padEl: HTMLElement | null = null;
   /** Each line with its normal-size width. */
@@ -95,11 +121,16 @@ export class PlatformerGame extends MiniGameScene {
     this.buildDom();
     this.jumpButton?.focus();
     this.bindKeys();
+    // A move with no change of size is silent to watchSizes(). The overlay's frame asked for
+    // 'resize' first (in mountOverlay), so it has moved by the time this runs.
+    const refit = (): void => this.fit();
+    this.game.scale.on('resize', refit);
+    this.onTeardown(() => this.game.scale.off('resize', refit));
     this.say(this.miniInit.spec.howToPlay);
     this.updateStage(false);
     this.updateLedge();
     this.fit();
-    // The intro reads first, even where the how-to-play line is below the fold.
+    // Start at the top: a box too tall for its room has the live line and the ledge line there.
     if (this.notesEl) this.notesEl.scrollTop = 0;
     this.draw();
   }
@@ -148,6 +179,10 @@ export class PlatformerGame extends MiniGameScene {
 
   update(_time: number, deltaMs: number): void {
     if (!this.gfx || this.isFinished) return;
+    // The miss and hint panels let through what is under them, and ch08's words are under them.
+    // Opacity, not visibility, so a screen reader still has the lines.
+    const covered = this.level.direction !== 'up' && (this.paused || this.hintOpen);
+    if (this.notesEl) this.notesEl.style.opacity = covered ? '0' : '';
     if (this.paused || this.hintOpen) {
       this.draw();
       return;
@@ -367,7 +402,13 @@ export class PlatformerGame extends MiniGameScene {
     ledge.style.cssText = 'margin:4px auto 0;max-width:640px;text-align:center;';
     const notes = document.createElement('div');
     notes.setAttribute('data-platformer-notes', '');
-    notes.style.cssText = 'position:relative;flex:0 1 auto;min-height:0;overflow-y:auto;';
+    // ch03 climbs: the words go above the buttons, right of the ledges. ch08 runs sideways with
+    // ledges right across: the words go below them, between the buttons. fit() places the box.
+    const place =
+      this.level.direction === 'up'
+        ? 'position:relative;flex:0 1 auto;min-height:0;'
+        : `position:absolute;bottom:${EDGE_PX}px;`;
+    notes.style.cssText = `${place}overflow-y:auto;display:flex;flex-direction:column;`;
     const intro = introLine(this.miniInit.spec, notes);
     notes.append(msg, goalNote, ledge, stage);
     root.append(notes, pad);
@@ -400,8 +441,8 @@ export class PlatformerGame extends MiniGameScene {
   }
 
   /**
-   * Large text gets wider lines and a Jump button clear of the fixed Privacy link; normal size
-   * keeps its layout. At any size the text box scrolls only when it is too tall for its room.
+   * Keeps the text box off the ledges. Large text also gets wider lines and a Jump button clear of
+   * the fixed Privacy link. At any size the box scrolls only when it is too tall for its room.
    */
   private fit(): void {
     const notes = this.notesEl;
@@ -426,10 +467,29 @@ export class PlatformerGame extends MiniGameScene {
       // 4px more, so the two do not touch.
       pad.style.paddingRight = `${Math.ceil(pad.getBoundingClientRect().right - link.left) + 4}px`;
     }
+    this.placeNotes(notes, parseInt(pad.style.paddingRight || '0', 10));
     const over = notes.scrollHeight > notes.clientHeight;
+    // A box too tall for its room shows the live line, then the ledge line; the rest scrolls.
+    if (this.msg) this.msg.style.order = over ? '-2' : '';
+    if (this.ledgeEl) this.ledgeEl.style.order = over ? '-1' : '';
     // Only a box that scrolls takes the pointer and a Tab stop.
     notes.style.pointerEvents = over ? 'auto' : 'none';
     notes.tabIndex = over ? 0 : -1;
+  }
+
+  /** `jumpShift` is how far Jump has moved in from the right to clear the Privacy link. */
+  private placeNotes(notes: HTMLElement, jumpShift: number): void {
+    const reach = ledgeReach(this.miniInit.spec.id, this.levelGentle);
+    if (this.level.direction === 'up') {
+      notes.style.marginLeft = percent(reach.right + LEDGE_GAP, VIEW_W);
+      notes.style.marginRight = `${EDGE_PX}px`;
+      return;
+    }
+    notes.style.top = percent(reach.bottom + LEDGE_GAP, VIEW_H);
+    const moveButtons = EDGE_PX + BUTTON_PX + EDGE_PX + BUTTON_PX;
+    const jump = EDGE_PX + jumpShift + BUTTON_PX;
+    // As far in as the wider side needs, so the words stay in the middle.
+    notes.style.left = notes.style.right = `${Math.max(moveButtons, jump) + EDGE_PX}px`;
   }
 
   /** Scrolls the text box to the live line when that line is out of sight. */

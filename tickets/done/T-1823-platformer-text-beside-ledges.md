@@ -2,7 +2,7 @@
 id: T-1823
 title: The platform games keep their words off the ledges
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high

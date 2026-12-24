@@ -1506,3 +1506,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the Star Kitchen, keyboard players can now see which tile they are on, and at large text the message stays in view while you play. (T-1817)
 - The sound caption no longer covers the words of the attempt panel at the largest text size or on a small screen. (T-1818)
 - In the spin game, the words no longer cover the ring and its lit dot at the large and largest text sizes. (T-1819)
+- In the two jumping games the words now sit beside or below the ledges instead of across them, and Jump stays clear of the Privacy link when a window resize only moves the picture. (T-1823)
