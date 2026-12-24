@@ -172,7 +172,7 @@ async function main(): Promise<number> {
   perf: frame time p50/p95, draw calls and memory at Title and each set piece (record only)
   textmax: Settings, Pause and the ch12 choice at Text size 200 % must fit 1280x720 and 1024x768 or scroll to their buttons
   textmax-small: the mini-games at Text size 200 % in 640x360 and 900x506, also with the hint open and after a win; --shots (textmax too) saves every state, not only failing ones
-  title: the Title screen with a finished save in five short windows at normal and largest text: heading and buttons whole and hittable; screenshots in <out>/title/
+  title: the Title screen with a finished save in several windows (some short, some narrow) at normal and largest text: heading and buttons whole and hittable; at normal text the screen must not scroll; screenshots in <out>/title/
   trailer: Title's Watch the trailer button: skip, play to the end (about 50 s) and skip under reduced motion; screenshots in <out>/trailer/
   play: [--reduced] [--seed-save <chapterId>:<step>] [--cycles <n>] [--max-ms <n>]`,
     );
