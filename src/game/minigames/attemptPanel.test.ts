@@ -1,8 +1,15 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameSpec } from '../../story/types';
 import { HIT_CSS } from '../../core/uiScale';
 import { CAPTION_CLEAR } from '../ui/SoundCaption';
 import { button, buildAttemptPanel, panelState } from './attemptPanel';
+import type { FakeEmitter, FakeNode } from './testing/sceneHarness';
+
+vi.mock('phaser', async () => (await import('./testing/sceneHarness')).phaserMock());
+vi.mock('./winSparkle', () => ({ winSparkle: vi.fn() }));
+const { createSceneHarness, FakeEmitter: FakeEmitterCtor } = await import('./testing/sceneHarness');
+const { StarBarcodeGame } = await import('./barcode/StarBarcodeGame');
+const { ELEMENT_IDS } = await import('../../core/spectralLines');
 
 const spec: MiniGameSpec = {
   id: 'demo',
@@ -72,6 +79,10 @@ interface Fake {
   appendChild(c: Fake): void;
   addEventListener(type: string, f: (e: never) => void): void;
 }
+
+/** The words block: the panel's first child. The button row is the second. */
+const wordsOf = (panel: { root: HTMLElement }): Fake =>
+  (panel.root as unknown as Fake).kids[0] as Fake;
 
 describe('buildAttemptPanel', () => {
   const made: Fake[] = [];
@@ -228,7 +239,7 @@ describe('buildAttemptPanel', () => {
     expect(tipBox?.hidden).toBe(true);
     panel.update(1, false);
     expect(tipBox?.hidden).toBe(false);
-    expect((panel.root as unknown as Fake).kids).toContain(tipBox);
+    expect(wordsOf(panel).kids).toContain(tipBox);
     panel.update(1, true);
     expect(tipBox?.hidden).toBe(true);
   });
@@ -346,7 +357,7 @@ describe('buildAttemptPanel', () => {
         onSkip: vi.fn(),
         onEasier: vi.fn(),
       });
-      const kids = (panel.root as unknown as Fake).kids;
+      const kids = wordsOf(panel).kids;
       return { id: kids.find((k) => k.textContent === 'Gently')?.attrs?.id ?? '', panel };
     };
     const first = mk();
@@ -380,5 +391,387 @@ describe('buildAttemptPanel', () => {
     expect(key('a', true)).toBe(false);
     b.click?.();
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+type Rect = { left: number; right: number; top: number; bottom: number };
+
+interface Node2 {
+  textContent: string;
+  hidden: boolean;
+  style: { cssText: string; marginLeft: string; marginRight: string };
+  kids: Node2[];
+  attrs: Record<string, string>;
+  on: Record<string, (e?: unknown) => void>;
+  scrollHeight: number;
+  clientHeight: number;
+  scrollTop: number;
+  isConnected: boolean;
+  getBoundingClientRect(): { left: number; right: number; top: number; bottom: number };
+}
+
+/** A fake document whose nodes can be measured, scrolled, focused, watched and removed. */
+function sizedDoc(): {
+  doc: Document;
+  active: { el: unknown };
+  page: { link: Rect | null; corners: { sel: string; rect: Rect }[]; maxScroll: number };
+  frames: Map<number, () => void>;
+} {
+  const frames = new Map<number, () => void>();
+  let nextFrame = 0;
+  const active: { el: unknown } = { el: null };
+  const page = {
+    link: null as Rect | null,
+    corners: [] as { sel: string; rect: Rect }[],
+    // How far the words can scroll with no side margin, to mimic the browser clamping on measure.
+    maxScroll: Infinity,
+  };
+  const doc = {
+    querySelectorAll: (selector: string) => {
+      const wanted = selector.split(',').map((s) => s.trim());
+      return page.corners
+        .filter((c) => wanted.includes(c.sel))
+        .map((c) => ({ getBoundingClientRect: () => c.rect }));
+    },
+    getElementById: (id: string) => {
+      const rect = page.link;
+      return id === 'privacy-link' && rect ? { getBoundingClientRect: () => rect } : null;
+    },
+    defaultView: {
+      ResizeObserver: FakeResizeObserver,
+      requestAnimationFrame: (f: () => void) => {
+        frames.set(++nextFrame, f);
+        return nextFrame;
+      },
+      cancelAnimationFrame: (id: number) => frames.delete(id),
+    },
+    get activeElement() {
+      return active.el;
+    },
+    createElement: () => {
+      const el = {
+        textContent: '',
+        hidden: false,
+        style: { cssText: '', marginBottom: '', marginLeft: '', marginRight: '' },
+        getBoundingClientRect: () => {
+          const { marginLeft, marginRight } = el.style;
+          if (!marginLeft && !marginRight) el.scrollTop = Math.min(el.scrollTop, page.maxScroll);
+          return {
+            left: 46 + (parseInt(marginLeft, 10) || 0),
+            right: 594 - (parseInt(marginRight, 10) || 0),
+            top: 278,
+            bottom: 344,
+          };
+        },
+        kids: [] as Node2[],
+        attrs: {} as Record<string, string>,
+        on: {} as Record<string, (e?: unknown) => void>,
+        scrollHeight: 100,
+        clientHeight: 100,
+        scrollTop: 0,
+        isConnected: true,
+        setAttribute(k: string, v: string) {
+          el.attrs[k] = v;
+        },
+        removeAttribute(k: string) {
+          delete el.attrs[k];
+        },
+        appendChild(c: Node2) {
+          el.kids.push(c);
+        },
+        addEventListener(type: string, f: (e?: unknown) => void) {
+          el.on[type] = f;
+        },
+      };
+      return el;
+    },
+  } as unknown as Document;
+  return { doc, active, page, frames };
+}
+
+class FakeResizeObserver {
+  static all: FakeResizeObserver[] = [];
+  static live(): number {
+    return FakeResizeObserver.all.filter((o) => o.seen.length > 0).length;
+  }
+  seen: unknown[] = [];
+  constructor(readonly fire: () => void) {
+    FakeResizeObserver.all.push(this);
+  }
+  observe(el: unknown): void {
+    this.seen.push(el);
+  }
+  disconnect(): void {
+    this.seen = [];
+  }
+}
+
+describe('attempt panel: words scroll, buttons stay in view', () => {
+  const handlers = { onRetry: vi.fn(), onSkip: vi.fn(), onEasier: vi.fn() };
+  const build = (of: MiniGameSpec = spec) => {
+    const { doc, active, page, frames } = sizedDoc();
+    const panel = buildAttemptPanel(doc, of, handlers);
+    const root = panel.root as unknown as Node2;
+    const [words, row] = root.kids as [Node2, Node2];
+    const runFrames = (): void => {
+      for (const [id, f] of [...frames]) {
+        frames.delete(id);
+        f();
+      }
+    };
+    return { panel, root, words, row, active, page, frames, runFrames };
+  };
+
+  afterEach(() => {
+    FakeResizeObserver.all = [];
+  });
+
+  it('keeps the words in their own scrolling block and the buttons in a row that never shrinks', () => {
+    const { panel, root, words, row } = build();
+    expect(root.kids).toHaveLength(2);
+    expect(words.style.cssText).toContain('overflow:auto;');
+    expect(words.style.cssText).toContain('flex:0 1 auto;');
+    expect(words.kids.map((k) => k.textContent)).toContain('Nearly! Have another go.');
+    expect(words.kids.map((k) => k.textContent)).toContain('Gently');
+    expect(row.style.cssText).toContain('flex-wrap:wrap;');
+    expect(row.style.cssText).toContain('flex-shrink:0;');
+    expect(row.kids).toEqual([panel.retry, panel.easier, panel.skip, panel.close]);
+  });
+
+  it('opens at the first words, even if they were scrolled before', () => {
+    const { panel, root, words } = build();
+    words.scrollTop = 80;
+    root.scrollTop = 40;
+    panel.update(2, false);
+    expect(words.scrollTop).toBe(0);
+    expect(root.scrollTop).toBe(0);
+  });
+
+  it('gives the paragraphs no margins of their own, so the short panel wastes no room', () => {
+    const { words } = build();
+    expect(words.kids.map((k) => k.style.cssText)).toEqual(['margin:0;', 'margin:0;', 'margin:0;']);
+  });
+
+  it('names the stop for the hint and the tip when there is a tip', () => {
+    const tip = { id: 'tip', title: 'Tip', body: 'Body', tag: 'established' as const };
+    const { panel, words } = build({ ...spec, tip });
+    words.scrollHeight = 300;
+    panel.update(1, false);
+    expect(words.attrs['aria-label']).toBe('Hint and tip');
+  });
+
+  it('makes the words a named keyboard stop only while they do not fit', () => {
+    const { panel, words, active } = build();
+    panel.update(1, false);
+    expect(words.attrs.tabindex).toBeUndefined();
+    expect(words.attrs['aria-label']).toBeUndefined();
+
+    words.scrollHeight = 300;
+    panel.update(2, false);
+    expect(words.attrs.tabindex).toBe('0');
+    expect(words.attrs.role).toBe('group');
+    expect(words.attrs['aria-label']).toBe('Hint');
+
+    // Never taken away from under the keyboard: that would drop focus.
+    active.el = words;
+    words.scrollHeight = 100;
+    panel.update(2, false);
+    expect(words.attrs.tabindex).toBe('0');
+    active.el = null;
+    words.on.blur?.();
+    expect(words.attrs.tabindex).toBeUndefined();
+    expect(words.attrs.role).toBeUndefined();
+    expect(words.attrs['aria-label']).toBeUndefined();
+  });
+
+  it('keeps scroll keys and Enter on the words from reaching the game, and passes others on', () => {
+    const { words } = build();
+    const stopped = (key: string): boolean => {
+      const stopPropagation = vi.fn();
+      words.on.keydown?.({ key, stopPropagation });
+      return stopPropagation.mock.calls.length > 0;
+    };
+    for (const key of ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Enter'])
+      expect(stopped(key)).toBe(true);
+    for (const key of ['Escape', 'Tab', 'p']) expect(stopped(key)).toBe(false);
+  });
+
+  it('lifts the button row clear of the Privacy link, only when it would be under it', () => {
+    const { panel, words, row, page } = build();
+    const margin = (): string => (row.style as { marginBottom?: string }).marginBottom ?? '';
+    page.link = { left: 550, right: 632, top: 308, bottom: 352 };
+    panel.update(2, false);
+    expect(margin()).toBe('40px'); // 344 - 308, and 4px for the focus ring
+    words.scrollTop = 30;
+    page.link = { left: 700, right: 782, top: 308, bottom: 352 }; // beside the row, not over it
+    panel.update(2, false);
+    expect(margin()).toBe('');
+    page.link = { left: 550, right: 632, top: 400, bottom: 444 }; // below the row
+    panel.update(2, false);
+    expect(margin()).toBe('');
+  });
+
+  // The fake words block spans x 46 to 594 and y 278 to 344.
+  const corner = (sel: string, left: number, right: number, top = 260, bottom = 320) => ({
+    sel,
+    rect: { left, right, top, bottom },
+  });
+  const sides = (words: Node2): string[] => [words.style.marginLeft, words.style.marginRight];
+
+  it.each(['[data-hint-button]', '[data-keep-going]', '[aria-haspopup="dialog"]'])(
+    'keeps the words clear of %s on either side',
+    (sel) => {
+      const { panel, words, page } = build();
+      page.corners = [corner(sel, 500, 590)];
+      panel.update(0, false, true);
+      expect(sides(words)).toEqual(['', '98px']); // 594 - 500, and 4px for the focus ring
+      page.corners = [corner(sel, 50, 140)];
+      panel.update(0, false, true);
+      expect(sides(words)).toEqual(['98px', '']);
+      page.corners = [corner(sel, 50, 140), corner('[data-hint-button]', 500, 590)];
+      panel.update(0, false, true);
+      expect(sides(words)).toEqual(['98px', '98px']);
+    },
+  );
+
+  it('leaves the words alone when no button is over them', () => {
+    const { panel, words, page } = build();
+    page.corners = [
+      corner('[data-hint-button]', 500, 590, 200, 270), // above
+      corner('[data-keep-going]', 600, 690), // beside
+      corner('[aria-haspopup="dialog"]', 0, 0, 0, 0), // hidden
+    ];
+    panel.update(0, false, true);
+    expect(sides(words)).toEqual(['', '']);
+  });
+
+  it('measures without its own margin: it stays put, keeps the scroll, and goes with the button', () => {
+    const { panel, words, page, runFrames } = build();
+    page.corners = [corner('[data-hint-button]', 500, 590)];
+    panel.update(1, false);
+    words.scrollTop = 30;
+    page.maxScroll = 10;
+    const refit = (): void => {
+      FakeResizeObserver.all[0]?.fire();
+      runFrames();
+    };
+    refit();
+    refit();
+    expect(sides(words)).toEqual(['', '98px']);
+    expect(words.scrollTop).toBe(30);
+    // The scene hides the Hint button after a miss, once the panel has already measured it.
+    page.corners = [];
+    refit();
+    expect(sides(words)).toEqual(['', '']);
+  });
+
+  it('keeps the scroll position when it measures again', () => {
+    const { panel, words, page, runFrames } = build();
+    page.link = { left: 550, right: 632, top: 308, bottom: 352 };
+    panel.update(1, false);
+    words.scrollTop = 30;
+    FakeResizeObserver.all[0]?.fire();
+    runFrames();
+    expect(words.scrollTop).toBe(30);
+  });
+
+  it('refits once, on the next frame, when its size changes while open', () => {
+    const { panel, words, frames, runFrames } = build();
+    panel.update(1, false);
+    words.scrollHeight = 300;
+    FakeResizeObserver.all[0]?.fire();
+    FakeResizeObserver.all[0]?.fire();
+    expect(frames.size).toBe(1);
+    expect(words.attrs.tabindex).toBeUndefined();
+    runFrames();
+    expect(words.attrs.tabindex).toBe('0');
+  });
+
+  it('stops watching and drops its frame on close and on teardown, across two restarts', () => {
+    for (let run = 0; run < 3; run++) {
+      const { panel, root, frames } = build();
+      const fire = (): void => {
+        for (const o of FakeResizeObserver.all) if (o.seen.length > 0) o.fire();
+      };
+      panel.update(1, false);
+      panel.update(2, false);
+      expect(FakeResizeObserver.live()).toBe(1);
+      // Try again closes it, with a refit still waiting.
+      fire();
+      expect(frames.size).toBe(1);
+      panel.update(0, false);
+      expect(FakeResizeObserver.live()).toBe(0);
+      expect(frames.size).toBe(0);
+      panel.update(0, false, true);
+      expect(FakeResizeObserver.live()).toBe(1);
+      // Shutdown removes the open panel without telling it; removal resizes it to nothing.
+      fire();
+      root.isConnected = false;
+      fire();
+      expect(FakeResizeObserver.live()).toBe(0);
+      expect(frames.size).toBe(0);
+    }
+  });
+});
+
+describe('attempt panel: Enter on the words does not play the game behind the hint', () => {
+  let h: ReturnType<typeof createSceneHarness<InstanceType<typeof StarBarcodeGame>>> | undefined;
+  afterEach(() => {
+    h?.restore();
+    h = undefined;
+  });
+
+  interface Priv {
+    round: { elements: string[] };
+    picked: string[];
+    hintOpen: boolean;
+    flow: { failedAttempts: number };
+    input: { keyboard: FakeEmitter };
+  }
+
+  it('barcode: no check, no miss, the hint stays open', () => {
+    const barcode: MiniGameSpec = { ...spec, id: 'ch04.barcode' };
+    h = createSceneHarness(StarBarcodeGame, {
+      init: {
+        chapterId: 'ch04-escape-into-the-vacuum',
+        spec: barcode,
+        difficulty: 'normal',
+        reducedMotion: false,
+        seed: 5,
+      },
+      browserButtons: true,
+    });
+    (h.scene as unknown as { registry: { events: unknown } }).registry.events =
+      new FakeEmitterCtor();
+    h.create();
+    const scene = h.scene as unknown as Priv;
+    const doc = (globalThis as unknown as { document: { body: FakeNode } }).document;
+    const find = (attr: string): FakeNode => doc.body.all().find((n) => n.attrs[attr] === '')!;
+    // A wrong pick, so that a check would count as a miss.
+    const wrong = ELEMENT_IDS.findIndex((e) => !scene.round.elements.includes(e));
+    scene.input.keyboard.emit(`keydown-${['ONE', 'TWO', 'THREE', 'FOUR'][wrong]}`);
+    expect(scene.picked).toHaveLength(1);
+    h.click(find('data-hint-button'));
+    const words = find('data-attempt-words');
+    words.focus();
+
+    // The harness's own press() ignores stopPropagation, so walk the bubble here: Phaser listens
+    // on window, which the event only reaches if nothing on the way stopped it.
+    let stopped = false;
+    const event = {
+      key: 'Enter',
+      repeat: false,
+      target: words,
+      preventDefault: () => {},
+      stopPropagation: () => {
+        stopped = true;
+      },
+    };
+    for (let n: FakeNode | undefined = words; n && !stopped; n = n.parent)
+      for (const fn of n.listeners.keydown ?? []) fn(event);
+    if (!stopped) scene.input.keyboard.emit('keydown-ENTER', event);
+
+    expect(scene.flow.failedAttempts).toBe(0);
+    expect(scene.hintOpen).toBe(true);
   });
 });

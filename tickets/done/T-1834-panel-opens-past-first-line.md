@@ -2,7 +2,7 @@
 id: T-1834
 title: The attempt panel does not open scrolled past its first words at the largest text size
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal

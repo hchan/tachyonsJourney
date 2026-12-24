@@ -79,6 +79,22 @@ export function button(doc: Document, text: string, onClick: () => void): HTMLBu
 }
 
 const KIND_LINE = 'Nearly! Have another go.';
+/**
+ * Keys the focused words keep from the game: those that scroll them, which a game would take, and
+ * Enter, which several games read as "check" and would act on behind the hint.
+ */
+const WORDS_KEYS = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+  ' ',
+  'Enter',
+]);
+/** Buttons the scene and the pause menu lay over the game's corners, above the panel. */
+const CORNER_BUTTONS = '[data-hint-button],[data-keep-going],[aria-haspopup="dialog"]';
 /** Hint paragraphs built so far in each document: an id only has to be unique within its own. */
 const hintCounts = new WeakMap<Document, number>();
 
@@ -95,13 +111,30 @@ export function buildAttemptPanel(
   // that button is described by the hint.
   root.setAttribute('role', 'group');
   root.setAttribute('aria-label', KIND_LINE);
-  // max-height stops the panel below the sound caption; taller words scroll inside the panel.
+  // max-height stops the panel below the sound caption. Taller words scroll in their own block above
+  // the buttons; the panel itself scrolls only if there is no room even for the buttons.
   // The backing is solid: any see-through lets the game's own words run into the panel's.
   root.style.cssText = `position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;background:rgb(20,30,60);font:${uiFont(1.125)} sans-serif;text-align:center;padding:16px;box-sizing:border-box;max-height:calc(100% - ${CAPTION_CLEAR});overflow:auto;pointer-events:auto;`;
-  const kind = doc.createElement('p');
-  kind.textContent = KIND_LINE;
-  const hint = doc.createElement('p');
-  hint.textContent = spec.hint;
+  const words = doc.createElement('div');
+  words.setAttribute('data-attempt-words', '');
+  words.style.cssText =
+    'display:flex;flex-direction:column;align-items:center;gap:8px;align-self:stretch;flex:0 1 auto;min-height:3em;overflow:auto;';
+  words.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (WORDS_KEYS.has(e.key)) e.stopPropagation();
+  });
+  const row = doc.createElement('div');
+  row.setAttribute('data-attempt-buttons', '');
+  row.style.cssText =
+    'display:flex;flex-wrap:wrap;justify-content:center;gap:8px;flex-shrink:0;max-width:100%;';
+  // No margins of their own: the words' gap spaces them, and a short panel has no room to waste.
+  const paragraph = (text: string): HTMLParagraphElement => {
+    const p = doc.createElement('p');
+    p.style.cssText = 'margin:0;';
+    p.textContent = text;
+    return p;
+  };
+  const kind = paragraph(KIND_LINE);
+  const hint = paragraph(spec.hint);
   const hintCount = (hintCounts.get(doc) ?? 0) + 1;
   hintCounts.set(doc, hintCount);
   const hintId = `tj-attempt-hint-${hintCount}`;
@@ -134,12 +167,93 @@ export function buildAttemptPanel(
     for (const el of [title, body, label]) tipEl.appendChild(el);
   }
   // From the second miss, one gentle line points at the easier button (hidden once gentle).
-  const nudge = doc.createElement('p');
+  const nudge = paragraph("Want a gentler go? Press 'Try it easier'.");
   nudge.setAttribute('data-attempt-nudge', '');
-  nudge.textContent = "Want a gentler go? Press 'Try it easier'.";
   nudge.hidden = true;
-  for (const el of [kind, hint, ...(tipEl ? [tipEl] : []), nudge, retry, easier, skip, close])
-    root.appendChild(el);
+  const lines = [kind, hint, ...(tipEl ? [tipEl] : []), nudge];
+  for (const el of lines) words.appendChild(el);
+  for (const b of [retry, easier, skip, close]) row.appendChild(b);
+  for (const el of [words, row]) root.appendChild(el);
+
+  // The words are a keyboard stop, with a name, only while some of them are out of view.
+  let isStop = false;
+  const fit = (): void => {
+    const tooTall = words.scrollHeight > words.clientHeight + 1;
+    // Never taken away while it has focus, which would drop focus to the page; blur fits again.
+    if (tooTall === isStop || (!tooTall && doc.activeElement === words)) return;
+    isStop = tooTall;
+    if (isStop) {
+      words.setAttribute('tabindex', '0');
+      words.setAttribute('role', 'group');
+      // Names what is in it: a name that starts with a verb sounds like a button.
+      words.setAttribute('aria-label', spec.tip ? 'Hint and tip' : 'Hint');
+    } else for (const name of ['tabindex', 'role', 'aria-label']) words.removeAttribute(name);
+  };
+  words.addEventListener('blur', fit);
+  // The Privacy link is fixed at the bottom right, over the game: a row reaching it moves up.
+  const clearLink = (): void => {
+    const link = doc.getElementById?.('privacy-link')?.getBoundingClientRect();
+    if (link) {
+      const r = row.getBoundingClientRect();
+      const under = r.bottom - link.top;
+      if (under > 0 && r.right > link.left && r.left < link.right)
+        row.style.marginBottom = `${Math.ceil(under) + 4}px`;
+    }
+  };
+  // Words that reach under a corner button step aside, on whichever side of them it is. The whole
+  // block moves, so no line passes under the button as the words scroll.
+  const clearCorners = (): void => {
+    const corners = doc.querySelectorAll?.(CORNER_BUTTONS);
+    if (!corners?.length) return;
+    const box = words.getBoundingClientRect();
+    let left = 0;
+    let right = 0;
+    for (const b of corners) {
+      // A hidden button measures as nothing at all, so it overlaps nothing.
+      const r = b.getBoundingClientRect();
+      if (r.bottom <= box.top || r.top >= box.bottom) continue;
+      if (r.right <= box.left || r.left >= box.right) continue;
+      if (r.left + r.right > box.left + box.right) right = Math.max(right, box.right - r.left);
+      else left = Math.max(left, r.right - box.left);
+    }
+    if (left) words.style.marginLeft = `${Math.ceil(left) + 4}px`;
+    if (right) words.style.marginRight = `${Math.ceil(right) + 4}px`;
+  };
+  const settle = (): void => {
+    const scrolled = words.scrollTop;
+    // Measured as if nothing had moved, so the answer cannot flip between two calls.
+    row.style.marginBottom = words.style.marginLeft = words.style.marginRight = '';
+    clearLink();
+    clearCorners();
+    // Measuring without the margins must not move a child who has scrolled.
+    words.scrollTop = scrolled;
+    fit();
+  };
+  // Text size and window changes move the fit while the panel is open.
+  let watcher: ResizeObserver | undefined;
+  let frame: number | undefined;
+  const unwatch = (): void => {
+    watcher?.disconnect();
+    watcher = undefined;
+    if (frame !== undefined) doc.defaultView?.cancelAnimationFrame(frame);
+    frame = undefined;
+  };
+  const watch = (): void => {
+    // From the panel's own window, like the rest of its DOM; a test document may have none.
+    const view = doc.defaultView;
+    if (watcher || !view?.ResizeObserver) return;
+    watcher = new view.ResizeObserver(() => {
+      // The scene removes the panel on teardown without telling it; the removal itself resizes it.
+      if (!root.isConnected) unwatch();
+      // Next frame: moving the row resizes the watched words, which in here is a resize loop.
+      else
+        frame ??= view.requestAnimationFrame(() => {
+          frame = undefined;
+          if (root.isConnected) settle();
+        });
+    });
+    for (const el of [words, ...lines]) watcher.observe(el);
+  };
 
   return {
     root,
@@ -168,6 +282,15 @@ export function buildAttemptPanel(
       close.hidden = !asked || finished;
       const showNudge = !gentle && !finished && !asked && failedAttempts >= 2;
       nudge.hidden = !showNudge;
+      if (root.hidden) {
+        unwatch();
+        return;
+      }
+      // Each opening starts at the first words.
+      words.scrollTop = 0;
+      root.scrollTop = 0;
+      settle();
+      watch();
     },
     focusTarget() {
       // Easier gets focus once per run, when the nudge first shows; never reset by retry.
