@@ -2,7 +2,7 @@
 id: T-1862
 title: The title screen clears an old error on the next try
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low
