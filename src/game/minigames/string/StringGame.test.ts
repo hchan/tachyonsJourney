@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { FakeDocument, FakeNode } from '../testing/sceneHarness';
+import type { FakeDocument, FakeEmitter, FakeNode } from '../testing/sceneHarness';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
@@ -851,5 +851,265 @@ describe('StringGame text at large Text size (T-1822)', () => {
     expect(css).toContain('min-height:44px');
     expect(css).toContain('min-width:44px');
     expect(find('data-string-ui')?.style['cssText']).toContain('var(--ui-scale,1)');
+  });
+});
+
+describe('StringGame text block on a short screen (T-1821)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const find = (attr: string): FakeNode => {
+    const doc = (globalThis as unknown as { document: FakeDocument }).document;
+    return doc.body.all().find((n) => n.attrs[attr] !== undefined) as FakeNode;
+  };
+  const px = (css: string | undefined, fallback: number): number =>
+    css ? Number.parseFloat(css) : fallback;
+
+  /**
+   * A game with a fake layout: a `height` px overlay, a mission line ending at 132 px, a Privacy
+   * link from 308 px on a 360 px screen, and a text block whose height follows its styles.
+   */
+  function shortScreen(height = 360, content = 300) {
+    const game = { content, scroll: 0 };
+    const balls: number[] = [];
+    const beads: number[] = [];
+    let colour = 0;
+    const gfx: unknown = new Proxy(() => gfx, {
+      get: (_t, key) => {
+        if (key === 'then') return undefined;
+        if (key === 'scene') return {};
+        return (...a: number[]) => {
+          if (key === 'clear') beads.length = balls.length = 0;
+          if (key === 'fillStyle') colour = a[0] as number;
+          if (key === 'fillCircle') (colour === 0x66aaff ? balls : beads).push(a[1] as number);
+          return gfx;
+        };
+      },
+    });
+    const hh = createSceneHarness(StringGame, { init });
+    h = hh;
+    (hh.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => gfx;
+
+    /** Gives the nodes of the current run their measurements. */
+    const measure = (): { root: FakeNode; box: FakeNode } => {
+      const root = find('data-string-ui');
+      const box = find('data-string-text');
+      const overlay = root.parent as FakeNode;
+      const skip = skipButton() as FakeNode;
+      const boxHeight = (): number => {
+        const cap = /max-height:(\d+)px/.exec(box.style['cssText'] ?? '');
+        return cap ? Math.min(game.content, Number(cap[1])) : game.content;
+      };
+      const rootHeight = (): number =>
+        4 + boxHeight() + (skip.hidden ? 0 : 50) + px(root.style['paddingBottom'], 4);
+      Object.defineProperties(overlay, {
+        clientWidth: { configurable: true, get: () => 640 },
+        clientHeight: { configurable: true, get: () => height },
+      });
+      Object.defineProperties(box, {
+        offsetHeight: { configurable: true, get: boxHeight },
+        scrollHeight: { configurable: true, get: () => game.content },
+        scrollTop: {
+          configurable: true,
+          get: () => game.scroll,
+          set: (v: number) => {
+            game.scroll = v;
+          },
+        },
+      });
+      Object.defineProperties(root, {
+        offsetHeight: { configurable: true, get: rootHeight },
+        offsetWidth: { configurable: true, get: () => 640 },
+        offsetTop: { configurable: true, get: () => height - 8 - rootHeight() },
+      });
+      Object.assign(root, {
+        getBoundingClientRect: () => ({ left: 0, right: 640, top: 0, bottom: height - 8 }),
+      });
+      Object.assign(box, {
+        removeAttribute: (name: string) => {
+          delete box.attrs[name];
+        },
+      });
+      Object.assign(find('data-mission'), { offsetTop: 72, offsetHeight: 60 });
+      Object.assign(document, {
+        getElementById: (id: string) =>
+          id === 'privacy-link'
+            ? { getBoundingClientRect: () => ({ left: 549, top: 308, height: 44 }) }
+            : null,
+      });
+      return { root, box };
+    };
+
+    hh.create();
+    const scale = (hh.scene.game as unknown as { scale: FakeEmitter }).scale;
+    return {
+      game,
+      balls,
+      beads,
+      scale,
+      measure,
+      resize: () => scale.emit('resize'),
+      /** Where the block starts, in overlay px. */
+      blockTop: (): number => (find('data-string-ui') as unknown as { offsetTop: number }).offsetTop,
+      msg: (): FakeNode =>
+        find('data-string-ui')
+          .all()
+          .find((n) => n.attrs['aria-live'] === 'polite') as FakeNode,
+    };
+  }
+  const keyboard = (): FakeEmitter => h!.scene.input.keyboard as unknown as FakeEmitter;
+
+  it('keeps the Skip button outside the box that can scroll', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    const root = find('data-string-ui');
+    const box = find('data-string-text');
+    expect(box.parent).toBe(root);
+    for (const attr of ['data-string-count', 'data-string-howto', 'aria-live'])
+      expect(find(attr).parent).toBe(box);
+    expect(skipButton()?.parent).toBe(root);
+  });
+
+  it('changes nothing when the block fits', () => {
+    const s = shortScreen(720, 250);
+    const { root, box } = s.measure();
+    s.resize();
+    expect(box.style['cssText'] ?? '').toBe('');
+    expect(box.attrs['tabindex']).toBeUndefined();
+    expect(root.style['paddingBottom'] ?? '4px').toBe('4px');
+    expect(s.msg().style['order'] ?? '').toBe('');
+  });
+
+  it('caps a tall block under the mission line, and names it for the keyboard', () => {
+    const s = shortScreen();
+    const { box } = s.measure();
+    s.resize();
+    // Room for the string and its beads between the mission line (132) and the block.
+    expect(s.blockTop()).toBeGreaterThanOrEqual(132 + (17 + 20) / 2);
+    const string = (132 * 2 + 17) / 2;
+    expect(string).toBeLessThan(s.blockTop());
+    for (const y of s.beads) {
+      expect(y - 15).toBeGreaterThan(132 * 2);
+      expect(y + 15).toBeLessThan(s.blockTop() * 2);
+    }
+    const css = box.style['cssText'] ?? '';
+    expect(css).toContain('overflow-y:auto');
+    expect(css).toContain('pointer-events:auto');
+    expect(box.attrs).toMatchObject({
+      tabindex: '0',
+      role: 'group',
+      'aria-label': 'Instructions and messages',
+    });
+    // The newest message is shown first.
+    expect(s.msg().style['order']).toBe('-2');
+    expect(find('data-string-count').style['order']).toBe('-1');
+  });
+
+  it('scrolls back to each new message, and otherwise leaves the scroll alone', () => {
+    const s = shortScreen();
+    s.measure();
+    s.resize();
+    s.game.scroll = 40;
+    s.resize();
+    expect(s.game.scroll).toBe(40);
+    h!.press(' ');
+    expect(s.msg().textContent).toBe(TUG_LINES[0]);
+    expect(s.game.scroll).toBe(0);
+  });
+
+  it('ends the box above the Privacy link once the Skip button has gone', () => {
+    const s = shortScreen();
+    const { root } = s.measure();
+    s.resize();
+    // The button under the box already holds the text clear of the link.
+    expect(root.style['paddingBottom'] ?? '4px').toBe('4px');
+    skipOpening(h!);
+    const pad = px(root.style['paddingBottom'], 4);
+    expect(360 - 8 - pad).toBeLessThanOrEqual(308);
+    expect(s.blockTop()).toBeGreaterThanOrEqual(132 + (17 + 20) / 2);
+  });
+
+  it('leaves the arrows, Space and Enter to the focused box, and S still skips', () => {
+    const s = shortScreen();
+    const { box } = s.measure();
+    s.resize();
+    box.focus();
+    h!.press(' ');
+    h!.press('Enter');
+    expect(s.msg().textContent).toBe(TUG_PROMPT);
+    const sc = h!.scene as unknown as { keys: { up: boolean; down: boolean } };
+    keyboard().emit('keydown-DOWN', { target: box });
+    keyboard().emit('keydown-UP', { target: box });
+    expect(sc.keys).toEqual({ up: false, down: false });
+    keyboard().emit('keydown-DOWN', { target: find('data-string-ui') });
+    expect(sc.keys.down).toBe(true);
+    h!.press('s');
+    expect(skipButton()?.hidden).toBe(true);
+    // A tap on the playfield gives the keys back to the game.
+    box.focus();
+    (h!.scene.input as unknown as FakeEmitter).emit('pointerdown', { worldY: 100 });
+    expect(document.activeElement).toBe(find('data-string-ui'));
+  });
+
+  it('drops the cap and the tab stop when the text fits again, but not under focus', () => {
+    const s = shortScreen();
+    const { root, box } = s.measure();
+    s.resize();
+    skipOpening(h!);
+    box.focus();
+    s.game.content = 100;
+    s.resize();
+    expect(box.style['cssText']).toBe('');
+    expect(root.style['paddingBottom']).toBe('4px');
+    expect(box.attrs['tabindex']).toBe('0');
+    root.focus();
+    s.resize();
+    expect(box.attrs['tabindex']).toBeUndefined();
+    expect(box.attrs['aria-label']).toBeUndefined();
+  });
+
+  it('refits one frame after a resize, and stops watching on every restart', () => {
+    const frames = new Map<number, () => void>();
+    let next = 0;
+    vi.stubGlobal('requestAnimationFrame', (fn: () => void) => {
+      frames.set((next += 1), fn);
+      return next;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => void frames.delete(id));
+    const disconnected: boolean[] = [];
+    const watched: unknown[][] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        private readonly run = watched.push([]) - 1;
+        observe(el: unknown): void {
+          watched[this.run]!.push(el);
+        }
+        disconnect(): void {
+          disconnected[this.run] = true;
+        }
+      },
+    );
+    const s = shortScreen();
+    const listening = s.scale.listenerCount('resize');
+    for (let round = 0; round < 3; round += 1) {
+      const { root, box } = s.measure();
+      // The text itself too: a new Text size changes it while the capped block keeps its height.
+      expect(watched[round]).toEqual(expect.arrayContaining([root, root.parent, s.msg()]));
+      expect(s.scale.listenerCount('resize')).toBe(listening);
+      frames.clear();
+      s.resize();
+      s.resize();
+      expect(frames.size).toBe(1);
+      expect(box.style['cssText'] ?? '').not.toContain('max-height');
+      [...frames.values()][0]!();
+      expect(box.style['cssText']).toContain('max-height');
+      frames.clear();
+      s.resize();
+      h!.shutdown();
+      expect(frames.size).toBe(0);
+      expect(disconnected[round]).toBe(true);
+      expect(s.scale.listenerCount('resize')).toBe(0);
+      if (round < 2) h!.create();
+    }
   });
 });

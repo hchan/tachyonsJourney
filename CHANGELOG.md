@@ -1523,3 +1523,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In small windows the Hint button no longer covers part of the Menu button. (T-1832)
 - In the climb game (chapter 3) the mission line now sits beside the ledges instead of across the flag, except in a very small window at the largest text size. (T-1836)
 - The test harness and the QA play bot are ready for won mini-games that wait for a "Keep going" press. (T-1845)
+- In the last chapter's string game, huge or largest text on a small or zoomed screen no longer hides the mission line, the string or the beads; the words scroll in their own box instead. (T-1821)

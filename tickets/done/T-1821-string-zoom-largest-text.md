@@ -2,7 +2,7 @@
 id: T-1821
 title: The string game fits at 200% zoom with the largest text
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: low
