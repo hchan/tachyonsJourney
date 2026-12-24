@@ -1,32 +1,34 @@
 ---
 id: T-1910
-title: A long sound caption does not lie under the win line at 640x360 and the largest text
+title: After a win, textmax-small checks a caption no player can get there
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: none
-priority: low
+priority: high
 size: S
 model: sonnet
-depends: [T-1856, T-1901]
-files: [src/game/ui/WinMoment.ts, src/game/ui/WinMoment.test.ts, tools/qa/suites/textmax.ts]
+depends: [T-1856, T-1901, T-1864]
+files: [tools/qa/suites/textmax.ts, tools/qa/suites/textmax.test.ts, docs/UI-SCALE.md, docs/TESTING.md]
 ---
 
 ## Goal
 
-Found by the `textmax-small` suite (T-1856). At 640x360 and the largest text, while the "You did it!" line shows, it covers the first words of the longest sound caption ("A soft swell as the wormhole glows") beside Menu, in `ch04.game`, `ch09.game`, `ch11.game` and `ch12.game`.
+`corepack pnpm qa textmax-small --local` fails on master since T-1901 centred the sound caption: in nearly every game at 640x360, after a win, "A soft swell as the wormhole glows" runs under Keep going (`toast` and `won` states, 32 findings).
 
-The suite puts that caption in after the win line has been placed. The captions seen in real wins ("A bright rising chime", "A soft click") were clear of the line in the screenshots of other games. So first find out whether a caption a player can get at a win is ever covered. If none can be, fix the suite instead of the game.
+No player can get that caption there. The suite writes the longest caption of the whole game into the page, but that one plays only with the ending scene's wormhole (`src/core/audio/wormholeCue.ts`). After a win a mini-game shows the win cue ("A bright rising chime"), then clicks and string notes, all much shorter. The game is right; make the suite test what a player can see.
 
 ## Acceptance
 
-- [ ] At 640x360, largest text, no caption that can show while the win line is up is covered by it. Checked by screenshot in the four games.
-- [ ] A test that fails without the change.
-- [ ] `corepack pnpm qa textmax-small --local --shots` passes without the `KNOWN` entry that names this ticket.
+- [ ] First list, from the code, which captions can show in a mini-game after a win, `ch12.game` included. If one of them does run under a button or the win line, stop and report.
+- [ ] In the `toast` and `won` states the suite measures the longest of those. The other states keep the present caption, unless it is as simple to use the longest one a mini-game can show there too.
+- [ ] A unit test ties the new constant to the caption data, so a longer win caption fails it, as the test for `LONGEST_CAPTION` does.
+- [ ] `corepack pnpm qa textmax-small --local` reports no caption findings after a win, and passes without the `KNOWN` entry `T-new-small-caption-over-win-line`, which is deleted.
+- [ ] The docs that describe the caption check match, if they mention it.
 - [ ] Gate green.
 
 ## Notes / DO NOT
 
-- T-1901 moves the caption back to the centre outside the platform games. Check this again after it lands.
-- DO NOT change any wording or move the buttons.
-- `KNOWN` in `tools/qa/suites/textmax.ts`: remove only the entries that name this ticket (by its slug, as `T-new-<slug>`). Change nothing else in that file; other tickets edit it too.
+- DO NOT change the game, its wording or its layout.
+- DO NOT add `KNOWN` entries to hide the findings. Remove only the entry that names this ticket; other tickets edit that list too.
+- Pictures of the findings: `ch09.game-640x360-won.png` shows the words readable and only the end of the dark pill under the button.
