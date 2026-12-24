@@ -7,6 +7,7 @@ import { uiRootFor } from '../ui/uiRoot';
 import { otherModalOpen } from '../ui/modalOpen';
 import type { EndingsFoundList } from '../ui/EndingsFoundList';
 import type { EpilogueCards } from '../ui/EpilogueCards';
+import type { JourneyCard } from '../ui/JourneyCard';
 import { epilogueCards } from '../../story/epilogueCards';
 import type * as THREE from 'three';
 import { getThreeHost } from '../../three/ThreeHost';
@@ -29,11 +30,16 @@ export interface EndingSceneData {
   readonly onTryAnother?: () => boolean;
   /** Endings found so far. Defaults to the Director's save. */
   readonly found?: readonly EndingId[];
+  /** Chapters finished, for the journey card. Defaults to the Director's save. */
+  readonly completed?: readonly string[];
 }
 
 /** What this scene needs from the Director (structural, so it never imports it). */
 interface EndingDirector {
-  readonly state?: { readonly endingsFound?: readonly EndingId[] };
+  readonly state?: {
+    readonly endingsFound?: readonly EndingId[];
+    readonly completedChapters?: readonly string[];
+  };
   exitToTitle?(): void;
   tryAnotherEnding?(): boolean;
 }
@@ -185,6 +191,7 @@ export class EndingScene extends Phaser.Scene {
   private onTry?: () => void;
   private list?: EndingsFoundList;
   private cards?: EpilogueCards;
+  private journey?: JourneyCard;
   private runId = 0;
   private stage?: EndingBackdropStage;
   private host?: { unmount(stage: ThreeStage): void };
@@ -247,6 +254,25 @@ export class EndingScene extends Phaser.Scene {
       .catch(() => {
         // The cards are a bonus: without them the screen still works.
       });
+    const completed = data.completed ?? director()?.state?.completedChapters ?? [];
+    Promise.all([
+      import('../../core/journeySummary'),
+      import('../../story/chapters'),
+      import('../ui/JourneyCard'),
+    ])
+      .then(([{ journeySummary }, { CHAPTERS }, { JourneyCard }]) => {
+        if (run !== this.runId) return;
+        const rows = journeySummary(CHAPTERS, completed);
+        if (rows.length === 0) return;
+        this.journey = new JourneyCard(dom.cardsSlot, rows, () => {
+          this.journey?.destroy();
+          this.journey = undefined;
+          dom.tryButton.focus();
+        });
+      })
+      .catch(() => {
+        // The journey card is a bonus: without it the screen still works.
+      });
     void this.mountBackdrop(ending.id, run);
     // Leave focus in an open dialog (pause menu, settings); this scene's root is not aria-modal.
     if (!otherModalOpen(document)) dom.tryButton.focus();
@@ -301,6 +327,8 @@ export class EndingScene extends Phaser.Scene {
     this.list = undefined;
     this.cards?.destroy();
     this.cards = undefined;
+    this.journey?.destroy();
+    this.journey = undefined;
     this.dom?.root.remove();
     this.dom = undefined;
     this.onBack = undefined;

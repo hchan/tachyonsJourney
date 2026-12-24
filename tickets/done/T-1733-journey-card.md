@@ -2,7 +2,7 @@
 id: T-1733
 title: Journey card at the ending - your 12 chapters on the calendar
 kind: feature
-status: ready
+status: done
 chapter: ch12-you-found-me
 parent: none
 priority: normal
