@@ -1,4 +1,6 @@
 import { timingOnTimeLine, timingProgressLine } from '../../../story/miniGameLines';
+import { SOUND_CUE_EVENT } from '../../../core/audio/cueEvents';
+import { progressNoteId } from '../../../core/audio/progressNotes';
 import { uiFont } from '../../../core/uiScale';
 import Phaser from 'phaser';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
@@ -145,6 +147,8 @@ export class TimingRingGame extends MiniGameScene {
       return;
     }
     if (hit) {
+      // Notes count from 0; the winning tap returned above, so only the win cue is heard there.
+      this.game.events.emit(SOUND_CUE_EVENT, progressNoteId(this.state.onTime - 1));
       this.say(timingOnTimeLine(this.state.onTime, TAPS_TO_ESCAPE));
       return;
     }
