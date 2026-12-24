@@ -9,6 +9,7 @@ const { winSparkle } = await import('../winSparkle');
 const { createSceneHarness, FakeEmitter: FakeEmitterCtor } =
   await import('../testing/sceneHarness');
 const { StarBarcodeGame, layoutLines, DOUBLET_GAP_PX } = await import('./StarBarcodeGame');
+const { createSoundCaption, CAPTION_CLEAR } = await import('../../ui/SoundCaption');
 const { ELEMENT_IDS, ELEMENT_LINES_NM, makeRound } = await import('../../../core/spectralLines');
 type ElementId = (typeof ELEMENT_IDS)[number];
 
@@ -273,13 +274,23 @@ describe('StarBarcodeGame', () => {
     const root = cssOf(byAttr('data-barcode-ui'));
     v = v.replace(vars, (_, name: string) => new RegExp(`${name}:([^;]+);`).exec(root)![1]!);
     v = v
+      .replace(/env\([^)]*\)/g, '0px')
+      .replace(/([\d.]+)%/g, (_, n: string) => String((Number(n) / 100) * w))
       .replace(/var\(--ui-scale,1\)/g, String(ui))
       .replace(/var\(--stage-w,1280px\)/g, `${w}px`)
       .replace(/var\(--stage-h,720px\)/g, `${ht}px`)
       .replace(/([\d.]+)rem/g, (_, n: string) => String(Number(n) * 16 * textScale))
       .replace(/px|calc/g, '')
       .replace(/min|max/g, 'Math.$&');
-    return Number(new Function(`return ${v};`)());
+    const clamp = (lo: number, x: number, hi: number): number => Math.max(lo, Math.min(x, hi));
+    return Number(new Function('clamp', `return ${v};`)(clamp));
+  };
+  /** The mission line's top edge and font size in px; `em` in its `top` is its own font size. */
+  const missionAt = (w: number, ht: number, scale: number): { top: number; size: number } => {
+    const { fontSize, top } = byAttr('data-mission').style;
+    const size = px(fontSize!, w, ht, scale);
+    const emless = top!.replace(/([\d.]+)em/g, (_, n: string) => `${Number(n) * size}px`);
+    return { top: px(emless, w, ht, scale), size };
   };
   const capPx = (name: string, w = 1280, ht = 720): number => px(`var(${name})`, w, ht);
   const fontOf = (n: FakeNode): string =>
@@ -369,12 +380,10 @@ describe('StarBarcodeGame', () => {
 
   it('keeps the mission line above the star in a small window at the largest text', () => {
     start();
-    const mission = byAttr('data-mission');
-    const size = mission.style['fontSize']!;
-    const top = mission.style['top']!;
     const roundFont = fontOf(byAttr('data-barcode-round'));
     // Mission bottom is above the round line, whose bottom is the top of the star.
-    const bottom = px(top, 640, 360, 2) + 1.1 * px(size, 640, 360, 2);
+    const small = missionAt(640, 360, 2);
+    const bottom = small.top + 1.1 * small.size;
     expect(bottom).toBeLessThanOrEqual(90 - 1.1 * px(roundFont, 640, 360, 2));
     for (const [w, ht, scale] of [
       [960, 540, 2],
@@ -382,9 +391,72 @@ describe('StarBarcodeGame', () => {
       [1280, 720, 2],
     ] as const) {
       const ui = w / 1280;
-      expect(px(top, w, ht, scale)).toBeCloseTo(3 * 16 * scale * ui);
-      expect(px(size, w, ht, scale)).toBeCloseTo(1.1 * 16 * scale * ui);
+      expect(missionAt(w, ht, scale).top).toBeCloseTo(3 * 16 * scale * ui);
+      expect(missionAt(w, ht, scale).size).toBeCloseTo(1.1 * 16 * scale * ui);
     }
+  });
+
+  /** The sound caption's top and bottom edges in px, from the real caption's own style. */
+  const captionEdges = (w: number, ht: number, scale: number): [number, number] => {
+    const node = { style: { cssText: '', opacity: '' }, setAttribute() {}, remove() {} };
+    createSoundCaption({
+      doc: { createElement: () => node },
+      parent: { append() {} },
+      synth: { onCue: () => () => {} },
+    }).destroy();
+    const top = /top:(.*?);/.exec(node.style.cssText)![1]!;
+    // CAPTION_CLEAR is the caption's bottom edge and a gap of one 0.25rem padding.
+    return [px(top, w, ht, scale), px(`calc(${CAPTION_CLEAR} - 0.25rem)`, w, ht, scale)];
+  };
+
+  it.each([
+    [640, 360, 1],
+    [640, 360, 2],
+    [900, 506, 1],
+    [900, 506, 2],
+  ])('keeps the mission line clear of the sound caption at %ix%i, text x%i', (w, ht, scale) => {
+    start();
+    const [captionTop, captionBottom] = captionEdges(w, ht, scale);
+    const { top, size } = missionAt(w, ht, scale);
+    // A line box is 1.2 font sizes high at most. 0.01 for the float sums.
+    const clear = top + 1.2 * size <= captionTop + 0.01 || top >= captionBottom - 0.01;
+    expect(clear).toBe(true);
+    expect(top).toBeGreaterThanOrEqual(0);
+  });
+
+  it('leaves the mission line where it was where the caption does not reach it', () => {
+    start();
+    for (const [w, ht, scale] of [
+      [640, 360, 1],
+      [900, 506, 1],
+      [1024, 576, 1],
+      [1024, 576, 2],
+    ] as const) {
+      const ui = Math.max(0.75, w / 1280);
+      expect(missionAt(w, ht, scale).top).toBeCloseTo(
+        Math.min(3 * 16 * scale * ui, (96 * ht) / 720),
+      );
+    }
+  });
+
+  it('starts the unit label right of Hint and Keep going, top left in small windows', () => {
+    start(mk({ difficulty: 'gentle' }));
+    for (const e of priv().round.elements) emit(keyFor(e));
+    emit('keydown-ENTER');
+    // Keep going takes Hint's place and is the wider of the two: its offset and widest width.
+    const keep = cssOf(all().find((n) => n.attrs['data-keep-going'] !== undefined));
+    const reach = `calc(.5rem + ${/max-width:([^;]+);/.exec(keep)![1]!})`;
+    const left = /left:([^;]+);/.exec(cssOf(byText('nanometres (nm)')))![1]!;
+    expect(px(left, 640, 360, 2)).toBeGreaterThanOrEqual(px(reach, 640, 360, 2));
+    // Elsewhere it stays over the start of the star band.
+    for (const [w, ht, scale] of [
+      [640, 360, 1],
+      [1024, 576, 1],
+      [1024, 576, 2],
+      [1280, 720, 1],
+      [1280, 720, 2],
+    ] as const)
+      expect(px(left, w, ht, scale)).toBeCloseTo(w / 8);
   });
 
   const statusAt = (offsetHeight: number, clientHeight: number): void => {

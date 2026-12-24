@@ -1581,3 +1581,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In a small window with the largest text, the Privacy link no longer covers part of the "Launch new hydrogen" button in the fusion game. (T-1908)
 - In the black hole timing game at 640x360 with the largest text, the words no longer lie under the mission line or the Privacy link; they scroll in their own box. (T-1911)
 - In the redshift game, in a very small window with the largest text, every galaxy card and its wavelength can now be seen whole. (T-1909)
+- In small windows with the largest text, the barcode game's mission line is no longer hidden behind the sound caption, and the Hint button no longer covers the "nanometres (nm)" label. (T-1864)

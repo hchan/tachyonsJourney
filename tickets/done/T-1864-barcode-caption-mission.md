@@ -2,7 +2,7 @@
 id: T-1864
 title: The sound caption stays off the barcode game's mission line in small windows
 kind: bug
-status: ready
+status: done
 chapter: ch04
 parent: none
 priority: low
