@@ -2,13 +2,13 @@
 id: T-1824
 title: The platformer button arrows stay inside their buttons at largest text on a large window
 kind: bug
-status: draft
+status: ready
 chapter: none
 parent: none
 priority: low
 size: S
 model: sonnet
-depends: [T-1807]
+depends: [T-1823, T-1825, T-1836]
 files: [src/game/minigames/platformer/PlatformerGame.ts, src/game/minigames/platformer/PlatformerGame.test.ts]
 ---
 ## Goal

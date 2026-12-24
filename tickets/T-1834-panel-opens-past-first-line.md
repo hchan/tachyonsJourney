@@ -2,13 +2,13 @@
 id: T-1834
 title: The attempt panel does not open scrolled past its first words at the largest text size
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: none
-priority: low
+priority: normal
 size: S
 model: sonnet
-depends: [T-1818]
+depends: [T-1818, T-1830, T-1832]
 files: [src/game/minigames/attemptPanel.ts, src/game/minigames/attemptPanel.test.ts, src/game/minigames/MiniGameScene.ts]
 ---
 ## Goal

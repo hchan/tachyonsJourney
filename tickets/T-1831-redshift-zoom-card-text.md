@@ -2,13 +2,13 @@
 id: T-1831
 title: The redshift cards hold their words at 200% zoom with normal text
 kind: bug
-status: draft
+status: ready
 chapter: ch10
 parent: none
 priority: low
 size: S
 model: sonnet
-depends: []
+depends: [T-1835]
 files: [src/game/minigames/redshift/RedshiftGame.ts, src/game/minigames/redshift/RedshiftGame.test.ts]
 ---
 ## Goal
