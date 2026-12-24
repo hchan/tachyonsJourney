@@ -53,6 +53,20 @@ describe('connectCueRouter', () => {
     expect(t.calls).toHaveLength(1);
   });
 
+  it('plays progress-note cues and ignores unknown progress-note ids', () => {
+    const t = setup(true);
+    t.events.emit(SOUND_CUE_EVENT, 'progress-note-0');
+    t.reg.set('reducedMotion', false);
+    t.events.emit(SOUND_CUE_EVENT, 'progress-note-3');
+    t.events.emit(SOUND_CUE_EVENT, 'progress-note-x');
+    t.events.emit(SOUND_CUE_EVENT, 'progress-note-');
+    expect(t.calls).toEqual([
+      { id: 'progress-note-0', reduced: true },
+      { id: 'progress-note-3', reduced: false },
+    ]);
+    expect(t.groups).toEqual([undefined, undefined]);
+  });
+
   it('plays outcome cues with reduced motion from the registry', () => {
     const t = setup(true);
     t.events.emit(SOUND_CUE_EVENT, 'success');
