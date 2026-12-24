@@ -1525,3 +1525,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The test harness and the QA play bot are ready for won mini-games that wait for a "Keep going" press. (T-1845)
 - In the last chapter's string game, huge or largest text on a small or zoomed screen no longer hides the mission line, the string or the beads; the words scroll in their own box instead. (T-1821)
 - The large-text check (`qa textmax`) no longer hides any mini-game's failures behind known-failure entries, and no longer crashes on a rare fossil deal. (T-1814)
+- In the dark matter and dark energy mixing game of chapter 9, the message can now be read at 200 percent zoom with the largest text, and the counts and buttons no longer cover the mission line. (T-1802)

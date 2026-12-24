@@ -2,7 +2,7 @@
 id: T-1802
 title: The ratio message has no room at 200 percent zoom with the largest text
 kind: bug
-status: ready
+status: done
 chapter: ch09-smartest-man
 parent: none
 priority: low
