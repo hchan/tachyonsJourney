@@ -19,14 +19,14 @@ Proposed by T-0038 from the README and CLAUDE.md. **D1 (decided):** the five pil
 1. Title: New game or Continue (`TitleScene`; Continue shows only when the save has progress).
 2. The `Director` walks the chapter registry (`src/story/chapters/index.ts`) step by step.
 3. Each chapter is a list of steps; each step is one scene (table below).
-4. After every step the Director saves (`localStorage`; a full or blocked storage never stops play).
+4. After every step the Director saves (`localStorage`; a full or blocked storage never stops play). After a won mini-game it saves only when the player presses Keep going.
 5. After the last step of the last chapter the `EndingScene` shows the ending.
 
 | Step kind | Scene | What the player does |
 |---|---|---|
 | `story` | `StoryScene` | Reads DOM dialogue lines; tap, Enter or Space to go on |
 | `setpiece` | `WormholeScene` for the `wormhole` id, else `BigBangScene` | Watches a short scripted moment; a Skip button is always there |
-| `minigame` | The chapter's mini-game scene, else `PlaceholderMiniGame` | Plays the mission |
+| `minigame` | The chapter's mini-game scene, else `PlaceholderMiniGame` | Plays the mission; after a win, presses Keep going |
 | `facts` | `ResultScene` | Reads tagged fact cards |
 | `choice` | `EndingChoiceScene` | Picks a fate (chapter 12 only) |
 
@@ -43,7 +43,8 @@ The contract is [adr/0004-minigame-contract.md](adr/0004-minigame-contract.md). 
 | There is no `lost` outcome | `src/story/types.ts` |
 | A miss shows the spec's `hint` and lets the child retry at once | `MiniGameSpec.hint` |
 | A skip is offered after 2 failed attempts | `FAILS_BEFORE_SKIP` in `src/core/contracts.ts` |
-| Both `won` and `skipped` move the story on | `next()` in `src/core/progression.ts` |
+| A win stays on screen, with no timer, until the child presses "Keep going"; only then is it reported and saved. A skip is reported at once | `MiniGameFlow` in `src/game/minigames/MiniGameScene.ts` |
+| Both `won` and `skipped` move the story on, once reported | `next()` in `src/core/progression.ts` |
 | Randomness comes from the seed, so a run repeats in tests | `src/core/rng.ts` |
 
 Which mini-games are built changes often: see `src/game/minigames/` and the kit tickets under T-0046. A per-game doc is [MINIGAMES.md](MINIGAMES.md).

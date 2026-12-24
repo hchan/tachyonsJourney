@@ -1534,3 +1534,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - After winning a mini-game, the game now stays on screen until you press "Keep going", so you have time to read the win line and any fact. (T-1846)
 - In a very small window with large text, the platform games now show the latest message and the ledge or stop count without scrolling. (T-1838)
 - The large-text QA suite now fails when words cannot be scrolled into view, when one button covers another, or when the longest sound caption would cover words. (T-1854)
+- The docs now say that a won mini-game waits for "Keep going" and that the win is saved only when that button is pressed. (T-1847)

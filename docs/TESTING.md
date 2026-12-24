@@ -31,6 +31,10 @@ shutdown, and a final shutdown. After that it asserts no key, pointer, window, s
 leftovers. `reinit()` on the scene harness (`testing/sceneHarness.ts`) runs `init` again without
 shutdown or `create`. Two deliberately leaky stub scenes prove the check fails.
 
+The scene harness stands in for the child's Keep going press: reading `h.results` or
+`h.finishEvents` first calls the scene's `keepGoing()`. Pass `holdWin: true` to
+`createSceneHarness` to look at a held win.
+
 More guard tests sit beside it. Each runs over every scene in `MINIGAME_SCENES` unless it
 says otherwise, and the first three also run their checker on deliberately broken stub scenes
 so a check that stops catching anything goes red.
@@ -53,7 +57,7 @@ The remaining contract tests in `src/game/minigames/`, one line each:
 
 - `src/game/minigames/a11y.contract.test.ts`: Fixed list of the fourteen games: after `build()` there is exactly one `aria-live="polite"` region, every button has an accessible name, and a control holds focus.
 - `src/game/minigames/castGlyph.test.ts` (T-1749): records every `fillStyle`, `fillCircle` and `fillRect` call of `drawCastGlyph` on a fake Graphics for one and two eyes, with and without blush and acorn, as inline snapshots. It guards the drawing staying identical through refactors.
-- `src/game/minigames/afterFinish.contract.test.ts`: Once a game is finished, a late `missed()`, `retry()` or `tryEasier()` does nothing: no panel, Hint or sound cue, one result, difficulty unchanged.
+- `src/game/minigames/afterFinish.contract.test.ts`: Once a game is finished, a late `missed()`, `retry()` or `tryEasier()` does nothing: no panel, Hint or sound cue, one result, difficulty unchanged. A win moves focus to Keep going and an `unavailable()` finish to the mission line, and Skip does not leave focus on a hidden element.
 - `src/game/minigames/ariaKeyshortcuts.contract.test.ts`: A game that binds a key that also has an on-screen button names that key on the button, also after shutdown then create.
 - `src/game/minigames/finishOnce.contract.test.ts`: After Skip, a second Skip, Try again and another miss still give exactly one result and one finish event.
 - `src/game/minigames/frameMotion.contract.test.ts`: Per-frame motion (`update()`) honours reduced motion; each scene has a probe row or a reasoned exemption.
@@ -62,7 +66,7 @@ The remaining contract tests in `src/game/minigames/`, one line each:
 - `src/game/minigames/howToPlay.contract.test.ts` (T-1570): Every game id in `MINIGAME_SCENES`, run with its chapter's real spec, shows `spec.howToPlay` as visible text right after `create()`. A stub scene that builds nothing must fail. `EXEMPT` is empty today; an exempt game must still fail the check, so remove its entry once fixed.
 - `src/game/minigames/inlineText.contract.test.ts` (T-1712): Scans every `src/game/minigames/*/*Game.ts` for a `say(` or `textContent =` whose argument is a string literal starting with a capital letter (an inline sentence that belongs in `src/story/miniGameLines.ts`). The `PENDING` list of files still to move is empty (T-1713 emptied it), and a second test checks that `PENDING` names only files that exist.
 - `src/game/minigames/intro.contract.test.ts` (T-1603): Its `INTRO_GAMES` list covers every mapped game id. Each of those games shows `spec.intro` as visible DOM text with `data-mini-intro`, before the howToPlay line, and adds no empty intro node when the spec has none.
-- `src/game/minigames/keepGoing.contract.test.ts` (T-1846): every mini-game holds a win until a proper press on Keep going.
+- `src/game/minigames/keepGoing.contract.test.ts` (T-1846): every mini-game holds a win until a proper press on Keep going (at least 800 ms after the win; held keys ignored; no timer moves on). Quitting or re-init drops the held win, and Skip still reports at once.
 - `src/game/minigames/keyboardWin.contract.test.ts`: Every mini-game can be won with the keyboard alone: a key script per scene, or an exemption with a ticket id.
 - `src/game/minigames/kindWords.contract.test.ts`: Scans scene source strings under `src/game/minigames` and `ResultScene.ts` for shame words; a hit goes in `ALLOWED` with a reason.
 - `src/game/minigames/lateResult.contract.test.ts`: After a mid-game shutdown nothing is reported from a timer, a key or a listener left on the shared game event bus.
@@ -74,7 +78,7 @@ The remaining contract tests in `src/game/minigames/`, one line each:
 - `src/game/minigames/reducedMotion.contract.test.ts`: Reduced-motion contract for every `MINIGAME_SCENES` id, with a per-scene-class trigger table (tweens).
 - `src/game/minigames/retryLive.contract.test.ts`: After a miss and Try again, input is live again, for every scene in `MINIGAME_SCENES`.
 - `src/game/minigames/variantCoverage.contract.test.ts`: A scene that serves more than one chapter has each of those chapters mentioned in its own test files.
-- `src/game/minigames/winSparkle.contract.test.ts`: Every mapped game win shows the gentle sparkle exactly once, and a win after one miss reports it and closes the panel.
+- `src/game/minigames/winSparkle.contract.test.ts`: Every mapped game win shows the gentle sparkle exactly once, and a win after one miss closes the panel and, once released by Keep going, reports `failedAttempts` 1.
 
 ## Story structure lint
 
@@ -134,7 +138,7 @@ A line containing the word `planned` is exempt from checks 2 to 4. The list of k
 
 ## QA play suite
 
-`node tools/qa/run.ts play` (`tools/qa/suites/playthrough.ts`) plays the whole game through the DOM and CDP: Title cycles, every chapter, each mini-game failed on purpose until Skip shows, and a stuck screen reported after 120 s. Which games have a bot (all but spin, barcode, fossil, kitchen and dodge), the click for each screen kind and the stuck rule are in [qa/PLAY-BOT.md](qa/PLAY-BOT.md).
+`node tools/qa/run.ts play` (`tools/qa/suites/playthrough.ts`) plays the whole game through the DOM and CDP: Title cycles, every chapter, each mini-game failed on purpose until Skip shows, and a stuck screen reported after 120 s. Which games have a bot (all but spin, barcode, fossil, kitchen and dodge), the click for each screen kind and the stuck rule are in [qa/PLAY-BOT.md](qa/PLAY-BOT.md). If a game is won along the way, the bot presses Keep going after 0.9 s.
 
 ## QA browser: the GPU PC or the laptop
 

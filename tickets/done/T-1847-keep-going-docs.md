@@ -2,7 +2,7 @@
 id: T-1847
 title: Docs describe the Keep going step after a win
 kind: docs
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal

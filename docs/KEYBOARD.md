@@ -59,9 +59,19 @@ In the ratio mixer, redshift and star barcode games, Enter is ignored when a gam
 
 ## Winning by keyboard alone
 
-`src/game/minigames/keyboardWin.contract.test.ts` (T-1343) proves every scene in `MINIGAME_SCENES` can be won with key events only. Each scene has a key script: a small bot that reads the scene's own state and the pure core rules, then presses keys, holds arrows for steering games (Dodge, Platformer, Zone hold, with `hold` and `release`), and steps the clock for timed games (Timing, String, Zone, Dodge). The game must report `won`; no pointer event and no click on a node is used (a key on a focused button is the browser's own click, which the harness copies). The Skip button is a safety net, not a win. A made-up pointer-only scene must fail the check, and `contractIds.test.ts` fails if a scene has no row.
+`src/game/minigames/keyboardWin.contract.test.ts` (T-1343) proves every scene in `MINIGAME_SCENES` can be won with key events only. Each scene has a key script: a small bot that reads the scene's own state and the pure core rules, then presses keys, holds arrows for steering games (Dodge, Platformer, Zone hold, with `hold` and `release`), and steps the clock for timed games (Timing, String, Zone, Dodge). The game must report `won`; no pointer event and no click on a node is used (a key on a focused button is the browser's own click, which the harness copies). The script does not press Keep going: reading the results makes the harness call `keepGoing()`, and the key press on that button is tested in `keepGoing.contract.test.ts` (see [After a win](#after-a-win)). The Skip button is a safety net, not a win. A made-up pointer-only scene must fail the check, and `contractIds.test.ts` fails if a scene has no row.
 
 A game that cannot be won by keyboard goes on the test's row as an exemption with a reason, the ticket id and a `T-new-*` fix ticket. Today no scene is exempt.
+
+## After a win
+
+A won game does not move on by itself. It stays on screen with a "Keep going" button at the top right, where Hint was. The result is reported, and the win is saved, only when that button is pressed (T-1846; `src/game/minigames/keepGoing.contract.test.ts`).
+
+- **Focus:** Keep going takes focus when the game is won, so Enter or Space presses it. If a modal dialog is open at that moment, focus stays in the dialog, and the game does not move it to Keep going when the dialog closes.
+- **The wait:** only a press that starts at least 800 ms after the win counts (`KEEP_GOING_WAIT_MS` in `MiniGameScene.ts`). Auto-repeat is ignored, so a key held from play does nothing. Space, which clicks on release, also needs its keydown to be on the button and in time.
+- **Mouse, touch, pen and assistive technology:** a tap or click is held to the same 800 ms wait.
+- **Leaving:** exiting to the Title before pressing it drops the win: nothing is saved, and in the story the same step starts again next time.
+- **Skip for now** needs no Keep going: it reports at once.
 
 ## After a miss
 
