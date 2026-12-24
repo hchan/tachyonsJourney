@@ -20,6 +20,7 @@ export const ENDING_TEXT = {
   tryAnother: 'Try another ending',
   back: 'Back to title',
   noOther: 'There is no other ending to try yet.',
+  friend: 'Someone is still searching for Tachyon. Try another ending to find out who!',
 } as const;
 
 export interface EndingSceneData {
@@ -68,6 +69,7 @@ export function buildEndingDom(
   onBack: () => void,
   textSize = 'normal',
   onTryAnother: () => void = () => undefined,
+  friendHint = false,
 ): EndingDom {
   const root = doc.createElement('section');
   root.setAttribute('role', 'region');
@@ -82,7 +84,7 @@ export function buildEndingDom(
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'safe center',
     gap: '1rem',
     padding: '2rem',
     overflowY: 'auto',
@@ -121,6 +123,12 @@ export function buildEndingDom(
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
   root.appendChild(status);
+
+  if (friendHint) {
+    const friend = doc.createElement('p');
+    friend.textContent = ENDING_TEXT.friend;
+    root.appendChild(friend);
+  }
 
   const actions = doc.createElement('div');
   actions.style.display = 'flex';
@@ -233,7 +241,10 @@ export class EndingScene extends Phaser.Scene {
       if (ok) tryDone = true;
       else if (this.dom) this.dom.status.textContent = ENDING_TEXT.noOther;
     };
-    const dom = buildEndingDom(document, ending, this.onBack, 'normal', this.onTry);
+    const found = data.found ?? director()?.state?.endingsFound ?? [];
+    // Only that ending leads on to the string game and the reunion.
+    const friendHint = ending.id !== 'phase-transition' && !found.includes('phase-transition');
+    const dom = buildEndingDom(document, ending, this.onBack, 'normal', this.onTry, friendHint);
     this.dom = dom;
     uiRootFor(this.game).el.append(dom.root);
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
@@ -242,7 +253,6 @@ export class EndingScene extends Phaser.Scene {
     const reg = this.registryEvents();
     reg?.off(`changedata-${REDUCED_MOTION_REGISTRY_KEY}`, this.onReducedMotionChanged, this);
     reg?.on(`changedata-${REDUCED_MOTION_REGISTRY_KEY}`, this.onReducedMotionChanged, this);
-    const found = data.found ?? director()?.state?.endingsFound ?? [];
     import('../ui/EndingsFoundList')
       .then((m) => {
         if (run !== this.runId) return;
@@ -275,14 +285,19 @@ export class EndingScene extends Phaser.Scene {
           dom.tryButton.focus();
         });
         // Never take focus from an open pause or settings dialog.
-        if (!otherModalOpen(document)) this.journey.focus();
+        if (otherModalOpen(document)) return;
+        // Its focus() scrolls to the card; put the screen back where the reader had it.
+        const top = dom.root.scrollTop;
+        this.journey.focus();
+        dom.root.scrollTop = top;
       })
       .catch(() => {
         // The journey card is a bonus: without it the screen still works.
       });
     void this.mountBackdrop(ending.id, run);
     // Leave focus in an open dialog (pause menu, settings); this scene's root is not aria-modal.
-    if (!otherModalOpen(document)) dom.tryButton.focus();
+    // preventScroll: the screen starts at its title, not down at the buttons.
+    if (!otherModalOpen(document)) dom.tryButton.focus({ preventScroll: true });
   }
 
   /** The backdrop is a bonus: without WebGL2 (the host throws) or three the DOM screen stands alone. */

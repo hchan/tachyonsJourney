@@ -188,8 +188,8 @@ describe('EndingScene journey card', () => {
     await waitFor(() => cards(ui).length === 1);
     const root = ui.children[0]!;
     const slot = cards(ui)[0]!.parent!;
-    // Slots in order: found list, cards, journey, then the status line.
-    expect(root.children.indexOf(slot)).toBe(root.children.length - 3);
+    // Slots in order: found list, cards, journey, then the status line and friend line.
+    expect(root.children.indexOf(slot)).toBe(root.children.length - 4);
     expect(slot.children).toEqual(cards(ui));
   });
 

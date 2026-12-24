@@ -2,7 +2,7 @@
 id: T-1767
 title: Ending screen says someone is still searching, and opens at the top
 kind: feature
-status: ready
+status: done
 chapter: ch12-you-found-me
 parent: none
 priority: high
