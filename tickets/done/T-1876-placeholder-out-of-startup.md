@@ -2,7 +2,7 @@
 id: T-1876
 title: The fallback mini-game no longer pulls the mini-game base into the startup chunk
 kind: bug
-status: ready
+status: dropped
 chapter: none
 parent: none
 priority: high
@@ -31,3 +31,5 @@ Make the placeholder a small standalone `Phaser.Scene` that keeps the shared con
 - DO NOT edit `MiniGameScene.ts` (T-1865 has it), `Director.ts` or `src/story/types.ts`.
 - DO NOT make the placeholder lazy: it would then fail in the same way as the chunk it stands in for.
 - The Hint button and mission line go away on this screen: there is no game to play there.
+
+Dropped 2026-12-24: the owner dropped the startup size limit (T-1879), so nothing is blocked. The analysis above still holds if the startup file ever needs to shrink.
