@@ -788,6 +788,41 @@ describe('Hint button', () => {
     }
   });
 
+  /** WCAG contrast ratio of two #rrggbb colours. */
+  function contrast(a: string, b: string): number {
+    const lum = (hex: string): number => {
+      const [r, g, bl] = [1, 3, 5].map((i) => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      }) as [number, number, number];
+      return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    };
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x) as [number, number];
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  it('fills Keep going with an accent that holds in high contrast and under the focus ring (T-1865)', () => {
+    const t = boot();
+    t.scene.init(t.data);
+    t.scene.create();
+    t.scene.win();
+    const keep = t.created.find((e) => (e.attrs as object | undefined) && 'data-keep-going' in (e.attrs as object));
+    const css = (keep?.style as Record<string, string>).cssText ?? '';
+    // !important, because the page's high-contrast rule paints every button black with !important.
+    const paint = (name: string): string =>
+      new RegExp(`(?:^|;)${name}:(?:2px solid )?(#[0-9a-f]{6})!important;`).exec(css)?.[1] ?? '';
+    const [fill, text, border] = [paint('background'), paint('color'), paint('border')];
+    expect([fill, text, border].every((c) => c !== '')).toBe(true);
+    // The page's focus ring colour (index.html); no inline outline may replace it.
+    const RING = '#ffe14d';
+    expect(css).not.toMatch(/(?:^|;)outline/);
+    expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(RING, fill)).toBeGreaterThanOrEqual(3);
+    expect(contrast(border, fill)).toBeGreaterThanOrEqual(3);
+    // An accent, not the black of every other high-contrast button.
+    expect(contrast(fill, '#000000')).toBeGreaterThan(1.5);
+  });
+
   it('keeps the wider Hint button clear of the mission line at every UI scale and text size (T-1852)', () => {
     const t = boot();
     t.scene.init(t.data);

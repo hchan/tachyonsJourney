@@ -138,15 +138,25 @@ const HINT_PAD = `min(20px, calc((${MISSION_SIDE} - .5rem - 9px - 2em) / 2))`;
 
 /** Only a press that starts this long after the win counts: keys may still be busy from play. */
 const KEEP_GOING_WAIT_MS = 800;
+/**
+ * The accent of Keep going. `!important` so it also holds against the page's high-contrast button
+ * rule. White on the fill is 8.1:1; the page's yellow focus ring is 6.2:1 against it.
+ */
+const KEEP_GOING_LOOK =
+  'background:#1346b8!important;color:#ffffff!important;border:2px solid #ffffff!important;border-radius:8px;';
 
 /**
- * The "Keep going" button. A press counts only if it starts late enough after `wonAt`, a
+ * The "Keep going" button. A press counts only if it starts late enough after `since()`, a
  * `performance.now()` reading (event times use the same clock). A click with no press event
  * (assistive technology) is judged by its own time.
  */
-function keepGoingButton(doc: Document, wonAt: number, onPress: () => void): HTMLButtonElement {
+function keepGoingButton(
+  doc: Document,
+  since: () => number,
+  onPress: () => void,
+): HTMLButtonElement {
   const early = (e: Event | undefined): boolean =>
-    (e?.timeStamp ?? performance.now()) - wonAt < KEEP_GOING_WAIT_MS;
+    (e?.timeStamp ?? performance.now()) - since() < KEEP_GOING_WAIT_MS;
   let earlyPointer = false;
   let spaceDown = false;
   const b = panelButton(doc, 'Keep going', (e?: MouseEvent) => {
@@ -193,6 +203,10 @@ export abstract class MiniGameScene extends Phaser.Scene {
   private hintButton: HTMLButtonElement | undefined;
   private missionLine: HTMLElement | undefined;
   private keepButton: HTMLButtonElement | undefined;
+  /** When the Keep going press wait began: the win, or later when the dialog over it closed. */
+  private keepWaitFrom = 0;
+  /** Set only while a dialog covers a won game. */
+  private dialogWatch: MutationObserver | undefined;
 
   init(data: MiniGameSceneData): void {
     // One source: the saved setting or the shell's resolved registry value (OS + saved).
@@ -226,6 +240,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
     bus?.on(changeEvent, onChange);
     this.cleanups.push(() => bus?.off(changeEvent, onChange));
     this.cleanups.push(() => this.listenForEscape(false));
+    this.cleanups.push(() => this.stopDialogWatch());
     // Phaser resets its own keys on blur/pause but fires no keyup: release our held flags.
     // Literal names: Phaser.Core.Events.BLUR and Phaser.Scenes.Events.PAUSE. SLEEP is not wired
     // yet: a third scene listener breaks the "no pile-up" caps in the Timing and ColourPick tests.
@@ -417,6 +432,11 @@ export abstract class MiniGameScene extends Phaser.Scene {
     return null;
   }
 
+  /** Id of win text outside the live line, to be read with Keep going; null for none. */
+  protected winDetailId(): string | null {
+    return null;
+  }
+
   /** Build the game. Called once from create(). */
   protected abstract build(): void;
 
@@ -452,30 +472,71 @@ export abstract class MiniGameScene extends Phaser.Scene {
   private mountKeepGoing(): void {
     // create() never ran (unit tests): there is no stage to put it on.
     if (!this.missionLine) return;
-    const button = keepGoingButton(document, performance.now(), () => this.keepGoing());
+    this.keepWaitFrom = performance.now();
+    const button = keepGoingButton(
+      document,
+      () => this.keepWaitFrom,
+      () => {
+        // It stays in view beside an open dialog (Menu): the story must not move on behind it.
+        if (!otherModalOpen(document)) this.keepGoing();
+      },
+    );
     button.setAttribute('data-keep-going', '');
     // No inline outline: it would override the page's :focus-visible ring. That ring reaches 5px out,
     // so the width stops 5px short of the side room to keep it off the mission line.
-    button.style.cssText += `position:absolute;right:max(.5rem,env(safe-area-inset-right));top:${HINT_TOP};z-index:20;max-width:calc(${MISSION_SIDE} - .5rem - 5px);padding:2px 6px;${BUTTON_FONT}`;
+    button.style.cssText += `position:absolute;right:max(.5rem,env(safe-area-inset-right));top:${HINT_TOP};z-index:20;max-width:calc(${MISSION_SIDE} - .5rem - 5px);padding:2px 6px;${BUTTON_FONT}${KEEP_GOING_LOOK}`;
     this.keepButton = button;
     this.mountOverlay(button);
-    this.describeByLiveLine(button);
+    this.describeKeepGoing(button);
     this.focusKeepGoing();
   }
 
-  /** Moving focus can cut off the game's announcement, so the button is described by that line. */
-  private describeByLiveLine(button: HTMLElement): void {
+  /**
+   * Moving focus can cut off the game's announcement, so the button is described by that line,
+   * and by the game's win detail when it has one.
+   */
+  private describeKeepGoing(button: HTMLElement): void {
     const el = this.frame?.el as unknown as Partial<ParentNode> | undefined;
     const live = el?.querySelectorAll?.('[aria-live]')[0];
-    if (!live) return;
-    const id = live.id || 'minigame-live';
-    live.setAttribute('id', id);
-    button.setAttribute('aria-describedby', id);
+    const ids: string[] = [];
+    if (live) {
+      const id = live.id || 'minigame-live';
+      live.setAttribute('id', id);
+      ids.push(id);
+    }
+    const detail = this.winDetailId();
+    if (detail) ids.push(detail);
+    if (ids.length) button.setAttribute('aria-describedby', ids.join(' '));
   }
 
   private focusKeepGoing(): void {
+    const button = this.keepButton;
+    if (!button) return;
     // A win can come from a settings change (reduced motion): an open dialog keeps its focus.
-    if (this.keepButton && !otherModalOpen(document)) this.keepButton.focus();
+    if (otherModalOpen(document)) this.focusAfterDialogs(button);
+    else button.focus();
+  }
+
+  /**
+   * Dialogs leave the DOM when they close, after handing focus back to their opener: watch for
+   * the last one going, then take focus.
+   */
+  private focusAfterDialogs(button: HTMLElement): void {
+    // Unit tests run without a DOM; every browser has MutationObserver.
+    if (this.dialogWatch || typeof MutationObserver === 'undefined') return;
+    this.dialogWatch = new MutationObserver(() => {
+      if (otherModalOpen(document)) return;
+      this.stopDialogWatch();
+      // The win is only now in full view: a second press meant for the dialog must not count.
+      this.keepWaitFrom = performance.now();
+      button.focus();
+    });
+    this.dialogWatch.observe(document.body, { childList: true, subtree: true });
+  }
+
+  private stopDialogWatch(): void {
+    this.dialogWatch?.disconnect();
+    this.dialogWatch = undefined;
   }
 
   /** Record a failed attempt. Returns true when a skip should now be shown. */

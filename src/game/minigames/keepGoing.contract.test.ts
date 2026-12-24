@@ -33,7 +33,10 @@ beforeEach(() => {
   now = WON_AT;
   vi.spyOn(performance, 'now').mockImplementation(() => now);
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 function initFor(id: string): MiniGameInit {
   const spec: MiniGameSpec = {
@@ -76,6 +79,37 @@ function send(type: string, fields: Record<string, unknown> = {}): boolean {
   if (!node) throw new Error('no Keep going button');
   for (const fn of node.listeners[type] ?? []) fn(event);
   return prevented;
+}
+
+/** The harness document has no querySelector: this one reports a modal dialog while `open`. */
+function fakeDialog(): { open: boolean } {
+  const dialog = { open: false };
+  const d = doc() as unknown as { querySelector?: (s: string) => object | null };
+  d.querySelector = (s) => (dialog.open && s === '[aria-modal="true"]' ? {} : null);
+  return dialog;
+}
+
+/** Stands in for MutationObserver: `size` counts observers still watching, `mutate` calls them. */
+function fakeMutationObserver(): { readonly size: number; mutate(): void } {
+  const live = new Set<Fake>();
+  class Fake {
+    constructor(readonly callback: () => void) {}
+    observe(): void {
+      live.add(this);
+    }
+    disconnect(): void {
+      live.delete(this);
+    }
+  }
+  vi.stubGlobal('MutationObserver', Fake);
+  return {
+    get size() {
+      return live.size;
+    },
+    mutate: () => {
+      for (const o of [...live]) o.callback();
+    },
+  };
 }
 
 class Stub extends MiniGameScene {
@@ -243,6 +277,90 @@ describe('a won mini-game waits for Keep going', () => {
       h.scene.win();
       expect(keepButton()).toBeDefined();
       expect(doc().activeElement).toBe(inDialog);
+    } finally {
+      h.restore();
+    }
+  });
+
+  it('ignores a press while a dialog is open over the won game (T-1865)', () => {
+    won(Stub as unknown as SceneClass, 'stub', (h) => {
+      const dialog = fakeDialog();
+      dialog.open = true;
+      now = WON_AT + GUARD;
+      h.click(keepButton());
+      h.press('Enter');
+      h.press(' ');
+      expect(h.results).toHaveLength(0);
+      dialog.open = false;
+      h.click(keepButton());
+      expect(h.results).toHaveLength(1);
+    });
+  });
+
+  it('takes focus once the dialog that covered the win closes, over two restarts (T-1865)', () => {
+    const watching = fakeMutationObserver();
+    const h = createSceneHarness(Stub as unknown as new () => Driven, {
+      init: initFor('stub'),
+      holdWin: true,
+    });
+    try {
+      const dialog = fakeDialog();
+      const outside = (): FakeNode => {
+        const node = (
+          globalThis as unknown as { document: { createElement(t: string): FakeNode } }
+        ).document.createElement('button');
+        doc().body.append(node);
+        node.focus();
+        return node;
+      };
+      const winBehindDialog = (): FakeNode => {
+        h.create();
+        dialog.open = true;
+        now = WON_AT;
+        const inDialog = outside();
+        h.scene.win();
+        expect(doc().activeElement).toBe(inDialog);
+        return inDialog;
+      };
+      for (const run of ['first', 'restart 1', 'restart 2']) {
+        const inDialog = winBehindDialog();
+        expect(watching.size, run).toBe(1);
+        // Other changes while the dialog stays open move nothing.
+        watching.mutate();
+        expect(doc().activeElement, run).toBe(inDialog);
+        // It closes, long after the win, and hands focus back to its opener.
+        now = WON_AT + GUARD * 10;
+        dialog.open = false;
+        const opener = outside();
+        watching.mutate();
+        expect(doc().activeElement, run).toBe(keepButton());
+        expect(watching.size, run).toBe(0);
+        // Only once: focus moved away afterwards stays away.
+        opener.focus();
+        watching.mutate();
+        expect(doc().activeElement, run).toBe(opener);
+        // A second Enter right after closing the dialog must not skip the win just shown.
+        keepButton()?.focus();
+        h.press('Enter');
+        expect(h.results, run).toHaveLength(0);
+        now += GUARD;
+        h.press('Enter');
+        expect(h.results.splice(0), run).toHaveLength(1);
+        h.shutdown();
+        inDialog.remove();
+        opener.remove();
+      }
+      // Leaving (or restarting in place) with the dialog still open removes the watcher.
+      for (const leave of ['quit', 'quit', 're-init', 're-init']) {
+        const inDialog = winBehindDialog();
+        expect(watching.size, leave).toBe(1);
+        if (leave === 'quit') h.shutdown();
+        else h.reinit();
+        expect(watching.size, leave).toBe(0);
+        inDialog.remove();
+        dialog.open = false;
+      }
+      h.shutdown();
     } finally {
       h.restore();
     }
