@@ -2,7 +2,7 @@
 id: T-1797
 title: The lazy Credits test does not time out on a busy laptop
 kind: test
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

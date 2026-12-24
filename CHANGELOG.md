@@ -1484,3 +1484,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The ending screen now says "Your journey card is above." when the journey card appears, so screen reader users know it is there. (T-1792)
 - Closing a hint now puts the keyboard straight back into the game in the timing, string, jumping and zone games, so Space plays instead of opening the hint again. (T-1791)
 - The audio docs now say when the timing, dodge and platformer games play their rising progress notes. (T-1795)
+- The lazy Credits focus test no longer times out when the development machine is busy. (T-1797)
