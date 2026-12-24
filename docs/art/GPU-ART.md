@@ -22,7 +22,7 @@ Continuity with the owner's legacy Tachyon (`public/assets/img/spritemap/tachyon
 
 - Look: soft, rounded, toy-like. Thick shapes, no thin spikes, no realistic skin or gore. Friendly faces with big eyes. Readable at 128 px on a phone.
 - Shading: toon or soft-lit with flat colour regions; emissive glow on particles. No photoreal textures.
-- Palette: each character owns one hue that also teaches something. Tachyon yellow; Garry gamma-ray violet that turns green when he becomes green light (ch04); Ingrid deep red-orange (infrared); Harry and Helen pale blue hydrogen with wedding accessories (bow tie, veil). No large saturated red areas that could flash (accessibility rule).
+- Palette: each character owns one hue that also teaches something. Tachyon yellow; Garry gamma-ray violet that turns green when he becomes green light (ch04); Ingrid warm orange `#E08A2E` (infrared); Harry and Helen pale blue hydrogen with wedding accessories (bow tie, veil). No large saturated red areas that could flash (accessibility rule).
 - Lines: dark outline on sprites (Blender Freestyle or inverted-hull), none on GLBs (the shader adds rim light instead).
 - Scale and camera: three-quarter front view at eye level for concepts (image-to-3D works best on one centred object on a plain background).
 - Science honesty: dinosaurs from the right era for ch08 and feathered where the evidence says so; check with `science-fact-checker`. Einstein is shown as a generic, friendly stylised scientist, not a likeness (see section 10).

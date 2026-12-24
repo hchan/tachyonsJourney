@@ -25,7 +25,7 @@ Each character owns one hue that also teaches something. Hex values are starting
 | Garry (gamma ray) | Violet | `#8A4DFF` | Gamma ray, high energy |
 | Garry (green light, from ch04) | Green | `#3DDC5A` | Visible light he becomes; matches the ch04 colour-pick game |
 | Ingrid the Infrared | Warm orange | `#E08A2E` | Infrared. Ingrid speaks in ch10, an approved chapter (T-0040 closed) |
-| Molly | Warm brown | `#A8763E` | Small furry mammal |
+| Molly | Warm brown | `#9C6B3C` | Small furry mammal |
 | Space background | Deep blue-black | `#0B0E2A` | Keeps glow readable |
 | Outline | Near-black | `#15101F` | Sprite outline, see section 5 |
 
@@ -65,7 +65,7 @@ Rules:
 ## 7. Accessibility
 
 - Readable at 128 px on a phone: check every candidate at that size, and as a flat silhouette.
-- No large saturated red. Saturated reds (hue about 345 to 20 degrees, saturation above 70 percent) cover at most a small accent area. Ingrid's body is warm orange `#E08A2E` (as in `castLooks.ts`), not a deep red-orange, so it keeps clear of large saturated red.
+- No large saturated red. Saturated reds (hue about 345 to 20 degrees, saturation above 70 percent) cover at most a small accent area. Ingrid's body is warm orange `#E08A2E` (as in `castLooks.ts`), clear of large saturated red.
 - Contrast: character body against background at least 3 to 1.
 - Nothing flashes more than 3 times a second; glow pulses are slow. Fade, do not cut. See [../../CLAUDE.md](../../CLAUDE.md) (Kids, safety and accessibility), `.claude/rules/three-render.md` and [../ACCESSIBILITY.md](../ACCESSIBILITY.md).
 - Colour never carries meaning alone: ch04 colour-pick needs a second cue (shape, sparkle or label); Harry and Helen differ by accessory.
