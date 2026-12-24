@@ -6,7 +6,7 @@ Layers, import rules, the Director flow, the mini-game contract, saves and the t
 
 | Layer | Path                              | May import                               | Holds                                                                                                        |
 | ----- | --------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Core  | `src/core`                        | `src/story` types only                   | Pure logic: `contracts.ts`, `progression.ts`, `save.ts`, `timeline.ts`, `rng.ts`, `orbit.ts`, `fusion.ts`    |
+| Core  | `src/core`                        | `src/story` (types and data)             | Pure logic: `contracts.ts`, `progression.ts`, `save.ts`, `timeline.ts`, `rng.ts`, `orbit.ts`, `fusion.ts`    |
 | Story | `src/story`                       | Nothing outside `src/story`              | `types.ts` (shared contracts), `chapters/chNN-*.ts`, `chapters/index.ts` (registry), `endings.ts`            |
 | Game  | `src/game`                        | Core, story, three                       | Phaser scenes, `Director.ts`, UI (`ui/`), actors, mini-games (`minigames/`)                                  |
 | Three | `src/three`                       | `three` (types; the module loads lazily) | `ThreeHost.ts`, `ThreeStage.ts`, `stages/`, `assets/` (`ArtSlot.ts`, `artCatalog.ts`, `GltfAssets.ts`)       |
@@ -48,11 +48,11 @@ Never loosen a rule to get green; move the code ([ADR 0005](adr/0005-pure-core.m
 | `PlatformerGame`      | `minigame-platformer`  | Director (`ch03.game`, `ch08.game`)                                                   |
 | `StringGame`          | `minigame-string`      | Director (`ch12.game`)                                                                |
 | `SpinPairGame`        | `minigame-spin`        | Director (`ch01.spin`)                                                                |
-| `StarKitchenGame`     | `minigame-kitchen`     | Bonus via `Director.playBonus` from Explore (`ch02.kitchen`)                          |
-| `StarBarcodeGame`     | `minigame-barcode`     | Bonus via `Director.playBonus` from Explore (`ch04.barcode`)                          |
-| `FossilLayersGame`    | `minigame-fossils`     | Bonus via `Director.playBonus` from Explore (`ch08.fossils`)                          |
+| `StarKitchenGame`     | `minigame-kitchen`     | Director (`ch02.kitchen`)                                                             |
+| `StarBarcodeGame`     | `minigame-barcode`     | Director (`ch04.barcode`)                                                             |
+| `FossilLayersGame`    | `minigame-fossils`     | Director (`ch08.fossils`)                                                             |
 | `RedshiftGame`        | `minigame-redshift`    | Director (`ch10.game`); bonus via `Director.playBonus` from Explore (`ch10.redshift`) |
-| `ForceGame`           | `minigame-force`       | Not wired into a chapter yet (`force-push` family)                                    |
+| `ForceGame`           | `minigame-force`       | Director (`ch09.force`)                                                               |
 | `ResultScene`         | `result`               | Director (`facts` steps)                                                              |
 | `EndingChoiceScene`   | `ending-choice`        | Director (`choice` steps: ch12 `ending-fate`; Ending's "try another")                 |
 | `EndingScene`         | `ending`               | Director (end of the registry)                                                        |
