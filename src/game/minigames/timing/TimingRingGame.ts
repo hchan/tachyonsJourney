@@ -162,9 +162,13 @@ export class TimingRingGame extends MiniGameScene {
     this.missed();
   }
 
+  protected override playFocus(): HTMLElement | null {
+    return this.gameArea;
+  }
+
   protected resetAttempt(): void {
     // Space taps here: keep focus off the Hint button, which a browser would click on Space release.
-    this.gameArea?.focus();
+    this.playFocus()?.focus();
     this.waitingOnPanel = false;
     this.freeTryUsed = false;
     // Progress and the widened window stay; only the orbit restarts.

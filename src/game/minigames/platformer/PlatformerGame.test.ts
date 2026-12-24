@@ -878,3 +878,17 @@ describe('PlatformerGame progress notes', () => {
     expect(notes()).toEqual(['progress-note-1']);
   });
 });
+
+describe('PlatformerGame closing the hint', () => {
+  it.each(['Close', 'Escape'])('after %s, Space jumps and the hint stays closed', (how) => {
+    start();
+    h.update(16);
+    h.click(h.panelButton('Hint'));
+    if (how === 'Close') h.click(h.panelButton('Close'));
+    else h.press('Escape');
+    h.press(' ');
+    h.update(16);
+    expect(player().vy).toBeGreaterThan(0);
+    expect(h.panelButton('Hint')?.attrs['aria-expanded']).toBe('false');
+  });
+});

@@ -522,7 +522,7 @@ describe('Hint button', () => {
     listeners: Record<string, ((e: unknown) => void)[]>;
   }
 
-  function boot(family = 'tap-sync') {
+  function boot(family = 'tap-sync', play: string | null = null) {
     const clicks: Record<string, () => void> = {};
     const created: Record<string, unknown>[] = [];
     const focused: string[] = [];
@@ -532,14 +532,19 @@ describe('Hint button', () => {
         hidden: false,
         style: {},
         textContent: '',
-        appendChild() {},
         remove: () => {
           el.removed = true;
         },
       };
+      el.appendChild = (child: Record<string, unknown>) => {
+        child.parentElement = el;
+      };
       const listeners: Record<string, ((e: unknown) => void)[]> = {};
       el.listeners = listeners;
-      el.focus = () => focused.push(el.textContent as string);
+      el.focus = () => {
+        doc.activeElement = el;
+        focused.push(el.textContent as string);
+      };
       el.setAttribute = (k: string, v: string) => {
         el.attrs = { ...((el.attrs as object) ?? {}), [k]: v };
       };
@@ -554,10 +559,12 @@ describe('Hint button', () => {
       return el;
     };
     const dialog = { open: false };
-    vi.stubGlobal('document', {
+    const doc = {
+      activeElement: null as unknown,
       createElement: mk,
       querySelector: (s: string) => (dialog.open && s === '[aria-modal="true"]' ? {} : null),
-    });
+    };
+    vi.stubGlobal('document', doc);
     const winKeys: { f: (e: unknown) => void; capture: boolean }[] = [];
     vi.stubGlobal('window', {
       addEventListener: (type: string, f: (e: unknown) => void, capture?: boolean) => {
@@ -573,6 +580,10 @@ describe('Hint button', () => {
       build(): void {}
       resetAttempt(): void {}
     }
+    // A game control outside the hint panel; with `play` set it is also what playFocus() returns.
+    const control = mk('button');
+    control.textContent = play ?? 'Game control';
+    if (play !== null) Object.assign(Probe.prototype, { playFocus: () => control });
     const scene = Object.assign(new Probe(), {
       game: { events: { emit: () => {} }, canvas: {}, scale: {} },
       events: {
@@ -600,6 +611,7 @@ describe('Hint button', () => {
       live,
       dialog,
       winKeys,
+      control: control as unknown as { focus(): void },
       shutdown: () => shutdown?.(),
     };
   }
@@ -680,8 +692,8 @@ describe('Hint button', () => {
     return seen;
   }
 
-  function openHint() {
-    const t = boot();
+  function openHint(play: string | null = null) {
+    const t = boot('tap-sync', play);
     t.scene.init(t.data);
     t.scene.create();
     t.clicks['Hint']?.();
@@ -702,20 +714,36 @@ describe('Hint button', () => {
     }
   });
 
-  it('Escape from a game button closes the open hint, prevents default and focuses Hint', () => {
+  it('Escape from a game button closes the open hint, prevents default and leaves focus there', () => {
     const t = openHint();
+    t.control.focus();
     // The listener is on window in the capture phase: ahead of PauseMenu's document listener
     // whichever was added first.
     expect(t.winKeys.map((l) => l.capture)).toEqual([true]);
     // Stopped too, so a game's own Escape (Star Kitchen's put-back) does not fire as well.
     expect(press(t, 'Escape')).toEqual({ prevented: true, stopped: true });
     expect(t.scene.panel.root.hidden).toBe(true);
-    expect(t.focused).toEqual(['Close', 'Hint']);
+    expect(t.focused).toEqual(['Close', 'Game control']);
     expect(t.buttons()[0]?.attrs).toMatchObject({ 'aria-expanded': 'false' });
     expect(t.scene.failedAttempts).toBe(0);
     // Closed: nothing listens, so the next Escape is the pause menu's.
     expect(t.winKeys).toHaveLength(0);
     expect(press(t, 'Escape')).toEqual({ prevented: false, stopped: false });
+  });
+
+  it('Escape from inside the panel focuses Hint when the game has no playFocus()', () => {
+    const t = openHint();
+    press(t, 'Escape');
+    expect(t.focused).toEqual(['Close', 'Hint']);
+  });
+
+  it('Close and Escape from inside the panel focus playFocus()', () => {
+    const t = openHint('Play');
+    t.clicks['Close']?.();
+    expect(t.focused).toEqual(['Close', 'Play']);
+    t.clicks['Hint']?.();
+    press(t, 'Escape');
+    expect(t.focused).toEqual(['Close', 'Play', 'Close', 'Play']);
   });
 
   it('with no hint open Escape is left alone', () => {

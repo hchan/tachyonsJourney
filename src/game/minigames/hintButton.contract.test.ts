@@ -13,8 +13,9 @@ const { LAZY_SCENE_LOADERS } = await import('../scenes/lazyScenes');
  * Cross-game contract for the Hint button, driven by keyboard only (Enter on the focused button):
  * it is present, visible and named before any miss; Enter shows the hint, moves focus to Close
  * (described by the hint text) and reports nothing; Close or Escape hides the hint and puts focus
- * back on Hint; pressing Hint again also hides it; no live region is added; Escape after a miss is
- * left to the pause menu; failedAttempts stays 0 throughout (checked through a later skip).
+ * on the game's playFocus() element (connected, focusable, not disabled), or back on Hint when that
+ * is null; pressing Hint again also hides it; no live region is added; Escape after a miss is left
+ * to the pause menu; failedAttempts stays 0 throughout (checked through a later skip).
  */
 
 type SceneClass = new () => object;
@@ -74,6 +75,16 @@ function escapePrevented(press: (key: string) => void): boolean {
   return prevented;
 }
 
+/** Why focus() could not land on `node` in a browser, if it could not. */
+function unfocusable(node: FakeNode): string | undefined {
+  if (!dom().body.all().includes(node)) return 'not connected';
+  const controls = ['button', 'input', 'select', 'textarea'];
+  if (!controls.includes(node.tag) && node.attrs.tabindex === undefined) return 'not focusable';
+  for (let n: FakeNode | undefined = node; n; n = n.parent) if (n.hidden) return 'hidden';
+  const disabled = (node as { disabled?: boolean }).disabled === true;
+  return disabled || node.attrs.disabled !== undefined ? 'disabled' : undefined;
+}
+
 /** Returns every contract violation found (empty = the scene keeps the contract). */
 function violations(Scene: SceneClass, id: string, reducedMotion: boolean): string[] {
   const bad: string[] = [];
@@ -93,6 +104,18 @@ function violations(Scene: SceneClass, id: string, reducedMotion: boolean): stri
       if (hintShown(h.domSnapshot()) !== shown) bad.push(what);
     };
     const regions = liveRegions();
+    const scene = h.scene as unknown as { playFocus(): FakeNode | null };
+    /** After Close or Escape, focus is on playFocus(), or on Hint when the game has none. */
+    const expectFocusBack = (what: 'Close' | 'Escape'): void => {
+      const target = scene.playFocus();
+      if (target === null) {
+        if (dom().activeElement !== (hintBtn as unknown)) bad.push(`${what} did not refocus Hint`);
+        return;
+      }
+      const why = unfocusable(target);
+      if (why !== undefined) bad.push(`playFocus() after ${what} is ${why}`);
+      if (dom().activeElement !== target) bad.push(`${what} did not focus playFocus()`);
+    };
 
     hintBtn.focus();
     h.press('Enter');
@@ -105,21 +128,19 @@ function violations(Scene: SceneClass, id: string, reducedMotion: boolean): stri
     if (describedText(close) !== 'Shared hint') bad.push('Close is not described by the hint');
     if (hintBtn.hidden) bad.push('Hint button hidden while the hint is open');
 
-    // Close hides the hint and refocuses Hint: the next Enter (no explicit focus) re-opens it.
+    // Close hides the hint and hands focus back; Hint re-opens it.
     close.focus();
     h.press('Enter');
     expectShown(false, 'Close did not hide the hint');
-    if (dom().activeElement !== (hintBtn as unknown)) {
-      bad.push('Close did not refocus Hint');
-      hintBtn.focus();
-    }
+    expectFocusBack('Close');
+    hintBtn.focus();
     h.press('Enter');
     expectShown(true, 'Hint did not re-open');
 
     // A fresh Escape on the open hint closes it and keeps the event from the pause menu.
     if (!escapePrevented(h.press)) bad.push('Escape on the open hint was not prevented');
     expectShown(false, 'Escape did not hide the hint');
-    if (dom().activeElement !== (hintBtn as unknown)) bad.push('Escape did not refocus Hint');
+    expectFocusBack('Escape');
 
     // Pressing Hint again also hides it.
     hintBtn.focus();
@@ -185,6 +206,24 @@ class NoRefocusStub extends MiniGameScene {
   protected resetAttempt(): void {}
 }
 
+/** Deliberately broken: playFocus() names an element that focus() could not land on. */
+function badTargetStub(make: () => HTMLElement): SceneClass {
+  return class extends MiniGameScene {
+    private target: HTMLElement | null = null;
+    protected build(): void {}
+    protected resetAttempt(): void {}
+    protected override playFocus(): HTMLElement | null {
+      return (this.target ??= make());
+    }
+  } as unknown as SceneClass;
+}
+
+function attached(tag: string): HTMLElement {
+  const node = document.createElement(tag);
+  document.body.append(node);
+  return node;
+}
+
 /**
  * Games that genuinely fail the contract today, tracked by a follow-up ticket. They run as
  * `it.fails`, so the test goes red the moment the game is fixed and the entry must be removed.
@@ -203,6 +242,24 @@ describe('every mini-game keeps the Hint button contract', () => {
     expect(bad).toContain('Close did not refocus Hint');
     // Only Close is broken: every earlier check passed.
     expect(bad).toEqual(['Close did not refocus Hint']);
+  });
+
+  it.each([
+    ['not connected', (): HTMLElement => document.createElement('button')],
+    ['not focusable', (): HTMLElement => attached('div')],
+    [
+      'disabled',
+      (): HTMLElement => {
+        const button = attached('button');
+        button.setAttribute('disabled', '');
+        return button;
+      },
+    ],
+  ])('the checker catches a playFocus() element that is %s', (why, make) => {
+    expect(violations(badTargetStub(make), 'stub.badtarget', false)).toEqual([
+      `playFocus() after Close is ${why}`,
+      `playFocus() after Escape is ${why}`,
+    ]);
   });
 
   const entries = Object.entries(MINIGAME_SCENES);

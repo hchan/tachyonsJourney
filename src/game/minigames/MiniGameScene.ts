@@ -200,22 +200,29 @@ export abstract class MiniGameScene extends Phaser.Scene {
     if (asked && typeof panel.close.focus === 'function') panel.close.focus();
   }
 
-  /** Close or Escape on the hint-only panel: focus goes back to the Hint button. */
+  /** Close or Escape on the hint-only panel: focus goes back into the game, else to the Hint button. */
   private closeHint(): void {
     this.setHintAsked(false);
-    this.hintButton?.focus();
+    (this.playFocus() ?? this.hintButton)?.focus();
+  }
+
+  private focusInPanel(): boolean {
+    for (let n = document.activeElement as HTMLElement | null; n; n = n.parentElement)
+      if (n === this.panel?.root) return true;
+    return false;
   }
 
   /**
    * Escape closes the hint-only panel from wherever focus is. With a modal dialog open (pause menu,
-   * settings) the key is that dialog's.
+   * settings) the key is that dialog's. Focus outside the panel stays where it is.
    */
   private readonly onEscape = (e: KeyboardEvent): void => {
     if (e.key !== 'Escape' || e.repeat || otherModalOpen(document)) return;
     e.preventDefault();
     // One Escape does one thing: a game's own Escape (a put-back) must not fire too.
     e.stopPropagation();
-    this.closeHint();
+    if (this.focusInPanel()) this.closeHint();
+    else this.setHintAsked(false);
   };
 
   /**
@@ -310,6 +317,11 @@ export abstract class MiniGameScene extends Phaser.Scene {
    * and when the tab is hidden: the browser sends no keyup then. No-op by default.
    */
   protected releaseHeldInput(): void {}
+
+  /** The element to focus when play resumes (a closed hint, Try again), or null for none. */
+  protected playFocus(): HTMLElement | null {
+    return null;
+  }
 
   /** Build the game. Called once from create(). */
   protected abstract build(): void;

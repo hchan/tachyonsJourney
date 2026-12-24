@@ -96,10 +96,14 @@ export class PlatformerGame extends MiniGameScene {
     this.draw();
   }
 
+  protected override playFocus(): HTMLElement | null {
+    return this.jumpButton;
+  }
+
   /** Retry: carry on from the last ledge (nothing is lost). */
   protected resetAttempt(): void {
     // Space jumps: it belongs to whichever button has focus, so keep focus on Jump.
-    this.jumpButton?.focus();
+    this.playFocus()?.focus();
     this.paused = false;
     this.jumpQueued = false;
     this.releaseHeldInput();

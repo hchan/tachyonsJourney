@@ -592,3 +592,18 @@ describe('TimingRingGame progress notes', () => {
     expect(sent).toEqual([progressNoteId(0), 'fail', progressNoteId(1), 'success']);
   });
 });
+
+describe('TimingRingGame closing the hint', () => {
+  it.each(['Close', 'Escape'])('after %s, Space taps and the hint stays closed', (how) => {
+    h = createSceneHarness(TimingRingGame, { init });
+    h.create();
+    h.click(h.panelButton('Hint'));
+    if (how === 'Close') h.click(h.panelButton('Close'));
+    else h.press('Escape');
+    h.scene.time.now = ORBIT_MS * FAR_PHASE;
+    (h.scene as unknown as { startedAt: number }).startedAt = 0;
+    h.press(' ');
+    expect(h.screenText()).toContain(`Good taps: 1 of ${TAPS_TO_ESCAPE}`);
+    expect(h.panelButton('Hint')?.attrs['aria-expanded']).toBe('false');
+  });
+});

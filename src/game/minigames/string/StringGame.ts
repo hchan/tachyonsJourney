@@ -137,9 +137,13 @@ export class StringGame extends MiniGameScene {
     this.msSinceTug = 0;
   }
 
+  protected override playFocus(): HTMLElement | null {
+    return this.gameArea;
+  }
+
   protected resetAttempt(): void {
     // Space tugs: keep focus off the Hint button, which a browser would click on Space release.
-    this.gameArea?.focus();
+    this.playFocus()?.focus();
     this.difficulty = this.miniInit.difficulty === 'gentle' ? 'gentle' : 'normal';
     this.state = STRING_START;
     this.elapsed = 0;
