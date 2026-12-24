@@ -8,30 +8,37 @@ import type { ThreeModule } from '../ThreeStage';
 
 export type PropShape = 'sphere' | 'torus' | 'box' | 'cone' | 'icosahedron';
 
+/** Surface pattern code. Data only for now: the prop material has no slot for it yet. */
+export type PropPattern = 'bands' | 'spots' | 'rim';
+
 export interface PropLook {
   readonly shape: PropShape;
   readonly color: number;
   /** A second colour adds a small cap on top of the shape. */
   readonly capColor?: number;
+  /** Second colour for the pattern (T-1729). Not yet drawn: see the followup on a pattern slot. */
+  readonly accent: number;
+  /** Which simple pattern the accent is meant for. */
+  readonly pattern: PropPattern;
 }
 
-export const DEFAULT_PROP_LOOK: PropLook = { shape: 'icosahedron', color: 0x88aaff };
+export const DEFAULT_PROP_LOOK: PropLook = { shape: 'icosahedron', color: 0x88aaff, accent: 0xffffff, pattern: 'rim' };
 
 export const PROP_LOOKS: Readonly<Record<string, PropLook>> = {
-  acorn: { shape: 'sphere', color: 0x8b5a2b, capColor: 0x5c3b1a },
-  earth: { shape: 'sphere', color: 0x2f6fdd },
-  'cosmic-string': { shape: 'torus', color: 0xffd966 },
-  rock: { shape: 'icosahedron', color: 0x8a8a8a },
-  ring: { shape: 'torus', color: 0xd9b36c },
-  crystal: { shape: 'cone', color: 0x7fe0e0 },
-  'white-dwarf': { shape: 'sphere', color: 0xdde8ff },
-  'goldilocks-planet': { shape: 'sphere', color: 0x2fa89a },
-  'acorn-tree': { shape: 'cone', color: 0x4f9a3c },
-  blackboard: { shape: 'box', color: 0x2f4a3f },
-  'distant-star': { shape: 'icosahedron', color: 0xfff0b0 },
-  box: { shape: 'box', color: 0xc08040 },
-  'black-hole': { shape: 'sphere', color: 0x0a0a12, capColor: 0x3a2a5a },
-  asteroid: { shape: 'icosahedron', color: 0x7a6a5a },
+  acorn: { shape: 'sphere', color: 0x8b5a2b, capColor: 0x5c3b1a, accent: 0xd9a55b, pattern: 'spots' },
+  earth: { shape: 'sphere', color: 0x2f6fdd, accent: 0x4fae5a, pattern: 'spots' },
+  'cosmic-string': { shape: 'torus', color: 0xffd966, accent: 0xfff4c2, pattern: 'bands' },
+  rock: { shape: 'icosahedron', color: 0x8a8a8a, accent: 0x5c5c66, pattern: 'spots' },
+  ring: { shape: 'torus', color: 0xd9b36c, accent: 0x8f6b3a, pattern: 'bands' },
+  crystal: { shape: 'cone', color: 0x7fe0e0, accent: 0xe8ffff, pattern: 'rim' },
+  'white-dwarf': { shape: 'sphere', color: 0xdde8ff, accent: 0x9fb8ff, pattern: 'rim' },
+  'goldilocks-planet': { shape: 'sphere', color: 0x2fa89a, accent: 0xe6d98a, pattern: 'bands' },
+  'acorn-tree': { shape: 'cone', color: 0x4f9a3c, accent: 0x2b5e2a, pattern: 'spots' },
+  blackboard: { shape: 'box', color: 0x2f4a3f, accent: 0xd8d8c8, pattern: 'rim' },
+  'distant-star': { shape: 'icosahedron', color: 0xfff0b0, accent: 0xffffff, pattern: 'rim' },
+  box: { shape: 'box', color: 0xc08040, accent: 0x5a4a3a, pattern: 'bands' },
+  'black-hole': { shape: 'sphere', color: 0x0a0a12, capColor: 0x3a2a5a, accent: 0x8a5cff, pattern: 'rim' },
+  asteroid: { shape: 'icosahedron', color: 0x7a6a5a, accent: 0xa89a8a, pattern: 'spots' },
 };
 
 /** The look for a prop id, or the default when the id is not in the table. */

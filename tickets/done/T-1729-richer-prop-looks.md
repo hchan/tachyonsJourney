@@ -2,7 +2,7 @@
 id: T-1729
 title: Richer procedural prop looks
 kind: art
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low

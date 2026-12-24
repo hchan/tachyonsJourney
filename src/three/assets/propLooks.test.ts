@@ -38,6 +38,37 @@ describe('propLooks', () => {
     expect(missing).toEqual([]);
   });
 
+  describe('accent and pattern data (T-1729)', () => {
+    const all = { ...PROP_LOOKS, default: DEFAULT_PROP_LOOK };
+    const hsl = (hex: number) => {
+      const c = new THREE.Color(hex);
+      const o = { h: 0, s: 0, l: 0 };
+      c.getHSL(o);
+      return { h: o.h * 360, s: o.s * 100 };
+    };
+
+    it('gives every look an accent colour and a pattern code', () => {
+      for (const [id, look] of Object.entries(all)) {
+        expect(look.accent, id).toBeTypeOf('number');
+        expect(['bands', 'spots', 'rim'], id).toContain(look.pattern);
+      }
+    });
+
+    it('has a distinct (colour, accent) pair per look and accent differs from colour', () => {
+      const pairs = Object.values(all).map((l) => `${l.color}/${l.accent}`);
+      expect(new Set(pairs).size).toBe(pairs.length);
+      for (const [id, look] of Object.entries(all)) expect(look.accent, id).not.toBe(look.color);
+    });
+
+    it('has no saturated red accents (hue 345-20, saturation > 70%)', () => {
+      for (const [id, look] of Object.entries(all)) {
+        const { h, s } = hsl(look.accent);
+        const red = (h >= 345 || h <= 20) && s > 70;
+        expect(red, id).toBe(false);
+      }
+    });
+  });
+
   describe.each(Object.keys(PROP_LOOKS))('dispose count for %s', (id) => {
     it('collects and frees one geometry and one material per mesh', () => {
       const obj = buildPropLook(THREE, id, 1);
