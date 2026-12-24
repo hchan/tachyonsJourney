@@ -2,19 +2,14 @@
 id: T-1908
 title: The Privacy link stays off the fusion game's button at 640x360 and the largest text
 kind: bug
-status: draft
+status: ready
 chapter: ch02
 parent: none
 priority: normal
 size: S
 model: sonnet
 depends: [T-1856]
-files:
-  [
-    src/game/minigames/fusion/FusionGame.ts,
-    src/game/minigames/fusion/FusionGame.test.ts,
-    tools/qa/suites/textmax.ts,
-  ]
+files: [src/game/minigames/fusion/FusionGame.ts, src/game/minigames/fusion/FusionGame.test.ts, tools/qa/suites/textmax.ts]
 ---
 
 ## Goal
@@ -31,3 +26,4 @@ Found by the `textmax-small` suite (T-1856). In `ch02.game` at 640x360 and the l
 ## Notes / DO NOT
 
 - DO NOT change any wording or remove the Privacy link.
+- `KNOWN` in `tools/qa/suites/textmax.ts`: remove only the entries that name this ticket (by its slug, as `T-new-<slug>`). Change nothing else in that file; other tickets edit it too.

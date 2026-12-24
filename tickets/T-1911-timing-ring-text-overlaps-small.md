@@ -2,19 +2,14 @@
 id: T-1911
 title: Words in the timing ring game do not lie on each other at 640x360 and the largest text
 kind: bug
-status: draft
+status: ready
 chapter: ch06
 parent: none
 priority: normal
 size: S
 model: sonnet
 depends: [T-1856]
-files:
-  [
-    src/game/minigames/timing/TimingRingGame.ts,
-    src/game/minigames/timing/TimingRingGame.test.ts,
-    tools/qa/suites/textmax.ts,
-  ]
+files: [src/game/minigames/timing/TimingRingGame.ts, src/game/minigames/timing/TimingRingGame.test.ts, tools/qa/suites/textmax.ts]
 ---
 
 ## Goal
@@ -32,3 +27,4 @@ Found by the `textmax-small` suite (T-1856). In `ch06.game` at 640x360 and the l
 
 - The "You did it!" line over this game's words was T-1889's, which has landed.
 - DO NOT change any wording.
+- `KNOWN` in `tools/qa/suites/textmax.ts`: remove only the entries that name this ticket (by its slug, as `T-new-<slug>`). Change nothing else in that file; other tickets edit it too.

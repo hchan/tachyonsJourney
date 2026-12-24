@@ -2,19 +2,14 @@
 id: T-1907
 title: Every fossil card can be seen whole at 640x360 and the largest text
 kind: bug
-status: draft
+status: ready
 chapter: ch08
 parent: none
 priority: normal
 size: S
 model: sonnet
 depends: [T-1856]
-files:
-  [
-    src/game/minigames/fossils/FossilLayersGame.ts,
-    src/game/minigames/fossils/FossilLayersGame.test.ts,
-    tools/qa/suites/textmax.ts,
-  ]
+files: [src/game/minigames/fossils/FossilLayersGame.ts, src/game/minigames/fossils/FossilLayersGame.test.ts, tools/qa/suites/textmax.ts]
 ---
 
 ## Goal
@@ -32,3 +27,4 @@ Found by the `textmax-small` suite (T-1856). In `ch08.fossils` at 640x360 and th
 ## Notes / DO NOT
 
 - DO NOT change any wording or the order of the cards.
+- `KNOWN` in `tools/qa/suites/textmax.ts`: remove only the entries that name this ticket (by its slug, as `T-new-<slug>`). Change nothing else in that file; other tickets edit it too.

@@ -2,19 +2,14 @@
 id: T-1909
 title: The galaxy cards of the redshift game can be seen whole at 640x360 and the largest text
 kind: bug
-status: draft
+status: ready
 chapter: ch10
 parent: none
 priority: high
 size: S
 model: sonnet
 depends: [T-1856]
-files:
-  [
-    src/game/minigames/redshift/RedshiftGame.ts,
-    src/game/minigames/redshift/RedshiftGame.test.ts,
-    tools/qa/suites/textmax.ts,
-  ]
+files: [src/game/minigames/redshift/RedshiftGame.ts, src/game/minigames/redshift/RedshiftGame.test.ts, tools/qa/suites/textmax.ts]
 ---
 
 ## Goal
@@ -32,3 +27,4 @@ Found by the `textmax-small` suite (T-1856). In `ch10.game` and `ch10.redshift` 
 ## Notes / DO NOT
 
 - DO NOT change any wording or the science.
+- `KNOWN` in `tools/qa/suites/textmax.ts`: remove only the entries that name this ticket (by its slug, as `T-new-<slug>`). Change nothing else in that file; other tickets edit it too.

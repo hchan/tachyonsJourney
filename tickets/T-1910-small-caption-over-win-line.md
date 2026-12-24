@@ -29,3 +29,4 @@ The suite puts that caption in after the win line has been placed. The captions 
 
 - T-1901 moves the caption back to the centre outside the platform games. Check this again after it lands.
 - DO NOT change any wording or move the buttons.
+- `KNOWN` in `tools/qa/suites/textmax.ts`: remove only the entries that name this ticket (by its slug, as `T-new-<slug>`). Change nothing else in that file; other tickets edit it too.

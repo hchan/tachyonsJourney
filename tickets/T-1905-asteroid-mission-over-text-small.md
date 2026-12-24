@@ -2,19 +2,14 @@
 id: T-1905
 title: The mission line in the asteroid game does not lie on other words at 640x360 and the largest text
 kind: bug
-status: draft
+status: ready
 chapter: ch11
 parent: none
 priority: normal
 size: S
 model: sonnet
 depends: [T-1856]
-files:
-  [
-    src/game/minigames/dodge/DodgeGame.ts,
-    src/game/minigames/dodge/DodgeGame.test.ts,
-    tools/qa/suites/textmax.ts,
-  ]
+files: [src/game/minigames/dodge/DodgeGame.ts, src/game/minigames/dodge/DodgeGame.test.ts, tools/qa/suites/textmax.ts]
 ---
 
 ## Goal
@@ -33,3 +28,4 @@ Found by the `textmax-small` suite (T-1856). In `ch11.game` at 640x360 and the l
 
 - The "You did it!" line over this game's words was T-1889's, which has landed.
 - DO NOT change any wording.
+- `KNOWN` in `tools/qa/suites/textmax.ts`: remove only the entries that name this ticket (by its slug, as `T-new-<slug>`). Change nothing else in that file; other tickets edit it too.

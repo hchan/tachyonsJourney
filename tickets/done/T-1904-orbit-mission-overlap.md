@@ -2,7 +2,7 @@
 id: T-1904
 title: Keep the orbit fact off the Mission text in the timing game in small windows
 kind: bug
-status: draft
+status: dropped
 chapter: ch06
 parent: none
 priority: low
@@ -24,3 +24,7 @@ Headless Chrome screenshots taken during T-1892, after winning the game, both wh
 
 ## Notes / DO NOT
 - DO NOT change any wording.
+
+## Dropped
+
+Duplicate of T-1911, which also covers the state before the win.
