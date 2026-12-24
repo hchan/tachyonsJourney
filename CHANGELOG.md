@@ -1440,3 +1440,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The journey card now closes on Escape wherever focus is, and ignores Escape while another dialog such as the pause menu is open. (T-1747)
 - Added an accessibility and UX reviewer agent for checking game UI changes. (T-1751)
 - Story facts now link to their science-note rows in a checked map, so note tiers cannot drift from fact tags. (T-1752)
+- The cast bowtie colour is now one named constant shared with Garry's palette entry and passed to the shader as a uniform, with the same purple on screen. (T-1748)

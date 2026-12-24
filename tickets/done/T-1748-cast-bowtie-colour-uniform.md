@@ -2,7 +2,7 @@
 id: T-1748
 title: Cast bowtie colour as a named constant and uniform
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
