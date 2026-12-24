@@ -13,6 +13,7 @@ class FakeEl {
   className = '';
   tabIndex = 0;
   textContent = '';
+  scrollTop = 0;
   constructor(public ownerDocument: unknown) {}
   setAttribute(k: string, v: string): void {
     this.attrs[k] = v;
@@ -414,6 +415,55 @@ describe('DialogueBox', () => {
       expect(text(el)).toBe('Two.');
       vi.advanceTimersByTime(500);
       expect(text(el)).toBe('Three.');
+      box.destroy();
+    });
+  });
+
+  describe('each line opens at its first word (the box scrolls at large text)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+    const two = [
+      { id: 'a', speaker: 'narrator', text: 'A fairly long line to type out slowly.' },
+      { id: 'b', speaker: 'narrator', text: 'Two.' },
+    ] as never;
+    const text = (el: FakeEl) => (el.kids[1] as FakeEl).textContent;
+
+    it.each([true, false])('advancing scrolls back to the top (reduced motion %s)', (reducedMotion) => {
+      const { doc, box, el } = setup({ reducedMotion });
+      box.show(two);
+      vi.advanceTimersByTime(5000); // the whole line is on screen
+      el.scrollTop = 40;
+      doc.key('Enter');
+      vi.advanceTimersByTime(5000);
+      expect(text(el)).toBe('Two.');
+      expect(el.scrollTop).toBe(0);
+      box.destroy();
+    });
+
+    it('typing on, and finishing a line that is still typing, leave the scroll alone', () => {
+      const { doc, box, el } = setup({ reducedMotion: false });
+      box.show(two);
+      vi.advanceTimersByTime(100);
+      el.scrollTop = 40;
+      vi.advanceTimersByTime(100);
+      expect(el.scrollTop).toBe(40);
+      doc.key('Enter');
+      expect(text(el)).toBe('A fairly long line to type out slowly.');
+      expect(el.scrollTop).toBe(40);
+      box.destroy();
+    });
+
+    it('a line shown again after an interruption starts at the top', () => {
+      const { box, el } = setup({ reducedMotion: false });
+      box.show(two);
+      vi.advanceTimersByTime(100);
+      el.scrollTop = 40;
+      box.show(two);
+      expect(el.scrollTop).toBe(0);
       box.destroy();
     });
   });
