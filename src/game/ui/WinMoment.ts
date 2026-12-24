@@ -6,7 +6,8 @@
  * of the UI root, not of the stage frame). A won game stays on screen, so just before showing, it
  * reads the text and controls on the page and moves to a clear spot if home would cover any. When
  * the page has no room for it, the line gets smaller and may wrap, so it stays off the words. It
- * slides as it fades only at home with room below; anywhere else it just fades. The spot suits the
+ * slides as it fades only at home with room below; anywhere else it just fades. A resize or zoom
+ * while it is up moves the page, so the line is placed again once that settles. The spot suits the
  * won game only, so dismissWinLine takes the line down at once when that game is left.
  */
 import { SOUND_CUE_EVENT } from '../../core/audio/cueEvents';
@@ -20,6 +21,8 @@ export const WIN_HOLD_MS = 1800;
 export const WIN_FADE_MS = 400;
 /** Wait before the line appears: the hidden state gets painted and the game writes its win text. */
 export const WIN_KICK_MS = 50;
+/** Wait after a resize before placing again: the games lay themselves out a frame or two later. */
+export const WIN_SETTLE_MS = 100;
 /** Room kept between the line and anything it must not cover. */
 export const WIN_GAP_PX = 8;
 /** A line made smaller to fit stays at least this big, unless the full size is smaller still. */
@@ -192,6 +195,11 @@ export interface WinMomentOptions {
   screen?: (el: unknown) => WinScreen | null;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
+  /** Its `resize` covers window resizing and browser zoom. Listened to only while a line is up. */
+  view?: {
+    addEventListener(type: 'resize', fn: () => void): void;
+    removeEventListener(type: 'resize', fn: () => void): void;
+  };
 }
 
 export interface WinMoment {
@@ -240,6 +248,7 @@ export function createWinMoment({
   screen = readScreen,
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+  view = typeof window === 'undefined' ? undefined : window,
 }: WinMomentOptions): WinMoment {
   const el = doc.createElement('div') as WinNode;
   el.className = 'win-moment';
@@ -260,7 +269,24 @@ export function createWinMoment({
     timer = null;
   };
 
+  /** The line may slide: it is at home with room below. */
+  let slide = false;
+  let settle: unknown = null;
+  const stopSettle = (): void => {
+    if (settle !== null) clearTimer(settle);
+    settle = null;
+  };
+  const onResize = (): void => {
+    stopSettle();
+    settle = setTimer(replace, WIN_SETTLE_MS);
+  };
+  const stopWatching = (): void => {
+    view?.removeEventListener('resize', onResize);
+    stopSettle();
+  };
+
   const hide = (): void => {
+    stopWatching();
     timer = null;
     el.textContent = '';
     el.style.opacity = '0';
@@ -303,12 +329,22 @@ export function createWinMoment({
     return clearSpot({ ...seen, home: low }) === null;
   };
 
+  /** After a resize. The fade and the hold run on, and the words stay, so it is not read again. */
+  const replace = (): void => {
+    settle = null;
+    // A line that has had to leave home stops sliding, and one that never slid does not start.
+    slide = place() && slide;
+    if (!slide) el.style.transform = '';
+  };
+
   const show = (): void => {
     const calm = reducedMotion();
     const wasShown = el.textContent !== '' && el.textContent !== null;
     stopTimer();
     el.textContent = winLineFor(wins++);
+    view?.addEventListener('resize', onResize);
     if (calm) {
+      slide = false;
       el.style.transition = '';
       el.style.transform = '';
       if (!wasShown) el.style.opacity = '0';
@@ -326,7 +362,7 @@ export function createWinMoment({
       el.style.transform = RISE;
     }
     timer = setTimer(() => {
-      const slide = place();
+      slide = place();
       const fade = `opacity ${WIN_FADE_MS}ms ease`;
       el.style.transition = slide ? `${fade}, transform ${WIN_FADE_MS}ms ease` : fade;
       el.style.opacity = '1';
@@ -353,6 +389,7 @@ export function createWinMoment({
       events.off(SOUND_CUE_EVENT, onCue);
       dismissers.delete(events);
       stopTimer();
+      stopWatching();
       el.remove();
     },
   };
