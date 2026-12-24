@@ -1489,3 +1489,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the force game, the six direction buttons stay on screen at the largest text size while the question and hint scroll above them. (T-1799)
 - In the platform games, a ledge now counts even if you jump off it the moment you land, and doing that on the goal wins. (T-1798)
 - The mission line at the top of each mini-game no longer hides behind the Menu and Hint buttons when the text is large. (T-1800)
+- After "Try again", an empty strip no longer stays across the bottom of the mini-games and blocks clicks and taps there. (T-1803)

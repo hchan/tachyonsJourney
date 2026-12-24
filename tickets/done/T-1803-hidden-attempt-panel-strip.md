@@ -2,7 +2,7 @@
 id: T-1803
 title: The hidden miss panel leaves no strip over the game
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high
