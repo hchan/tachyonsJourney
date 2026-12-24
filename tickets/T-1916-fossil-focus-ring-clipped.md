@@ -2,7 +2,7 @@
 id: T-1916
 title: The fossil game's focus ring is not cut off at the largest text
 kind: bug
-status: draft
+status: ready
 chapter: ch08
 parent: none
 priority: low
