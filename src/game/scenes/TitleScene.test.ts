@@ -56,6 +56,7 @@ const {
   openFactBookLazy,
   openSettingsLazy,
   openChapterSelectLazy,
+  TITLE_BUTTONS_CSS,
 } = await import('./TitleScene');
 
 class FakeEl {
@@ -179,7 +180,7 @@ describe('buildTitleDom short viewport', () => {
     // Inline direction would beat the style sheet, so it must not be set.
     expect(list?.style['flexDirection']).toBeUndefined();
     const css = root.children.find((c) => c.tag === 'style')?.textContent ?? '';
-    const [tall, short] = css.split('@media (max-height:699px)');
+    const [tall, short] = css.split('@media (max-height:762px), (max-width:1355px)');
     expect(tall).toBe('[data-title-buttons]{flex-direction:column}');
     expect(short).toBe('{[data-title-buttons]{flex-direction:row}}');
     expect(root.style['justifyContent']).toBe('safe center');
@@ -188,6 +189,39 @@ describe('buildTitleDom short viewport', () => {
       expect(b.style['whiteSpace']).toBe('normal');
     }
     expect(root.style['overflowY']).toBe('auto');
+  });
+});
+
+describe('title button layout switch', () => {
+  /** Whether the rows rule applies: any entry of the media list matching is enough. */
+  const rows = (width: number, height: number): boolean => {
+    const list = /@media ([^{]+)\{/.exec(TITLE_BUTTONS_CSS)![1]!.split(',');
+    return list.some((entry) => {
+      const m = /^\s*\(max-(width|height):(\d+)px\)\s*$/.exec(entry)!;
+      return (m[1] === 'width' ? width : height) <= Number(m[2]);
+    });
+  };
+
+  // One column needs a 763px tall picture: min(window height, 9/16 of its width).
+  it.each([
+    [1280, 700],
+    [1280, 720],
+    [1366, 720],
+    [1024, 768],
+    [1280, 900],
+    [1920, 762],
+    [1355, 900],
+  ])('wraps into rows at %ix%i, where one column does not fit', (width, height) => {
+    expect(rows(width, height)).toBe(true);
+  });
+
+  it.each([
+    [1356, 763],
+    [1366, 769],
+    [1920, 763],
+    [1920, 1080],
+  ])('keeps one column at %ix%i, where it fits', (width, height) => {
+    expect(rows(width, height)).toBe(false);
   });
 });
 

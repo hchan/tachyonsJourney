@@ -150,11 +150,29 @@ test('the labels match the Title scene', () => {
   for (const label of TITLE_BUTTONS) assert.ok(scene.includes(`'${label}'`), label);
 });
 
-test('short windows at both sides of 700 px, at normal and largest text, with a finished save', () => {
+test('windows at both sides of the rows switch, at normal and largest text, with a finished save', () => {
   assert.deepEqual(
     TITLE_SIZES.map((s) => `${s.width}x${s.height}`),
-    ['1280x700', '1280x699', '960x540', '900x506', '640x360'],
+    [
+      '1920x763',
+      '1366x769',
+      '1920x762',
+      '1280x900',
+      '1024x768',
+      '1366x720',
+      '1280x720',
+      '1280x700',
+      '960x540',
+      '900x506',
+      '640x360',
+    ],
   );
+  // The sizes above are only worth measuring while they straddle the switch.
+  const scene = readFileSync(
+    new URL('../../../src/game/scenes/TitleScene.ts', import.meta.url),
+    'utf8',
+  );
+  assert.ok(scene.includes('@media (max-height:762px), (max-width:1355px)'));
   assert.deepEqual(TEXT_SIZES, ['normal', 'max']);
   const save = JSON.parse(finishedSave('max')) as {
     completedChapters: string[];

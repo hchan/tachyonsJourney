@@ -123,12 +123,13 @@ export interface TitleDom {
 }
 
 /**
- * One column of buttons; below 700px tall, centred rows that wrap, so a short screen needs less
- * height and no row can be wider than the screen.
+ * One column of buttons where it fits; otherwise centred rows that wrap, which need less height and
+ * are never wider than the screen. The column needs a 763px tall 16:9 picture, and the picture is
+ * as tall as the smaller of the window height and 9/16 of its width (1356px wide for 763px tall).
  */
 export const TITLE_BUTTONS_CSS =
   '[data-title-buttons]{flex-direction:column}' +
-  '@media (max-height:699px){[data-title-buttons]{flex-direction:row}}';
+  '@media (max-height:762px), (max-width:1355px){[data-title-buttons]{flex-direction:row}}';
 
 /** Readable title text is DOM. The heading is scaled by transform from the tween. */
 export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom {

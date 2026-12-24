@@ -1,6 +1,7 @@
-// title suite: the Title screen with a finished save (every button showing) in short windows, at normal and
+// title suite: the Title screen with a finished save (every button showing) in several windows, at normal and
 // largest text. The heading and every button must be whole once the player has scrolled to it, and every
-// button at least 44 px and hittable at its centre and near its edges. DOM only (no VITE_E2E build).
+// button at least 44 px and hittable at its centre and near its edges. At normal text the screen must not
+// scroll at all. DOM only (no VITE_E2E build).
 // Screenshots go to <out>/title/. Run: corepack pnpm qa title --local
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,10 +9,19 @@ import type { Cdp } from '../cdp.ts';
 import { ev, pollTrue, sleep } from '../helpers.ts';
 import type { Box, ViewportSize } from './textmax.ts';
 
-/** 700 px tall and up is one column of buttons; below that they wrap into rows (T-1840). */
+/**
+ * One column of buttons from 1356x763 up; narrower or shorter windows wrap them into rows (T-1840,
+ * T-1871). The first two are just over both limits, the next ones under at least one.
+ */
 export const TITLE_SIZES: readonly ViewportSize[] = [
+  { width: 1920, height: 763 },
+  { width: 1366, height: 769 },
+  { width: 1920, height: 762 },
+  { width: 1280, height: 900 },
+  { width: 1024, height: 768 },
+  { width: 1366, height: 720 },
+  { width: 1280, height: 720 },
   { width: 1280, height: 700 },
-  { width: 1280, height: 699 },
   { width: 960, height: 540 },
   { width: 900, height: 506 },
   { width: 640, height: 360 },
@@ -227,6 +237,7 @@ export async function title(cdp: Cdp, url: string, out: string): Promise<string[
         cdp,
         `(() => { const s = document.querySelector('${TITLE}'); s.scrollTop = 0; return s.scrollHeight > s.clientHeight; })()`,
       );
+      if (scrolls && textSize === 'normal') add('the screen scrolls');
       if (scrolls) {
         await sleep(200);
         await shot(cdp, join(dir, `${tag}-top.png`));
