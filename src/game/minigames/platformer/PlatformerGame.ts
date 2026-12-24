@@ -140,7 +140,7 @@ export class PlatformerGame extends MiniGameScene {
 
   update(_time: number, deltaMs: number): void {
     if (!this.gfx || this.isFinished) return;
-    if (this.paused) {
+    if (this.paused || this.hintOpen) {
       this.draw();
       return;
     }
@@ -186,8 +186,14 @@ export class PlatformerGame extends MiniGameScene {
     }
   }
 
+  /** Jump on the next step. Ignored under the hint, so no jump waits for it to close. */
+  private queueJump(): void {
+    if (!this.hintOpen) this.jumpQueued = true;
+  }
+
   protected override releaseHeldInput(): void {
     this.held.left = this.held.right = false;
+    this.jumpQueued = false;
     this.endStep();
   }
 
@@ -230,12 +236,12 @@ export class PlatformerGame extends MiniGameScene {
         () => (this.held.right = true),
         () => (this.held.right = false),
       ),
-      ...bind(['UP', 'W'], () => (this.jumpQueued = true)),
+      ...bind(['UP', 'W'], () => this.queueJump()),
       // Space on any other focused button (Hint, a move button) is that button's, not a jump.
       ...bind(['SPACE'], (e) => {
         const target = e?.target as HTMLElement | null | undefined;
         if (target?.tagName === 'BUTTON' && target !== this.jumpButton) return;
-        this.jumpQueued = true;
+        this.queueJump();
       }),
     ];
     this.onTeardown(() => {
@@ -317,7 +323,7 @@ export class PlatformerGame extends MiniGameScene {
         release: () => (this.held[dir] = false),
       });
     };
-    const queueJump = (): boolean => (this.jumpQueued = true);
+    const queueJump = (): void => this.queueJump();
     this.jumpButton = mk('▲', 'Jump', 'Space ArrowUp W', {
       pointerDown: queueJump,
       // A held Space may jump again, as with no button focused; a held Enter counts once.

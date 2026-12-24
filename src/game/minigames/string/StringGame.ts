@@ -168,7 +168,7 @@ export class StringGame extends MiniGameScene {
 
   /** One tug: a cue, a live line, and a shake (a tween), or a static highlight under reduced motion. */
   private tug(): void {
-    if (!this.opening || this.ended || this.isFinished) return;
+    if (!this.opening || this.ended || this.isFinished || this.hintOpen) return;
     this.say(TUG_LINES[this.tugs] ?? '');
     this.game.events.emit(SOUND_CUE_EVENT, stringNoteId(this.tugs));
     this.tugs += 1;
@@ -181,6 +181,11 @@ export class StringGame extends MiniGameScene {
     }
     if (!this.opening) this.endOpening(false);
     this.draw();
+  }
+
+  /** The S key or the Skip button: nothing to do once the opening is over, or under the hint. */
+  private skipTugs(): void {
+    if (this.opening && !this.hintOpen) this.endOpening(true);
   }
 
   /** Leave the opening. Skipping jumps straight to the glide with no cues. */
@@ -197,6 +202,12 @@ export class StringGame extends MiniGameScene {
     this.msSinceTug += dt;
     if (this.ended || this.isFinished) {
       this.sendStage();
+      return;
+    }
+    if (this.hintOpen) {
+      // Held, but still drawn, so a tug shake in flight dies away.
+      this.sendStage();
+      this.draw();
       return;
     }
     this.elapsed += dt;
@@ -351,7 +362,7 @@ export class StringGame extends MiniGameScene {
       return tag !== 'BUTTON' && tag !== 'INPUT' && tag !== 'TEXTAREA';
     };
     const skipKey = (e?: KeyboardEvent): void => {
-      if (usable(e) && this.opening) this.endOpening(true);
+      if (usable(e)) this.skipTugs();
     };
     const tugKey = (e?: KeyboardEvent): void => {
       if (usable(e)) this.tug();
@@ -407,9 +418,7 @@ export class StringGame extends MiniGameScene {
     visible.textContent = stringSkipVisibleLine(TUG_SKIP_LABEL);
     skip.append(visible);
     skip.style.cssText = 'pointer-events:auto;margin:6px auto 0;min-height:44px;min-width:44px;';
-    skip.addEventListener('click', () => {
-      if (this.opening) this.endOpening(true);
-    });
+    skip.addEventListener('click', () => this.skipTugs());
     this.skipBtn = skip;
     root.append(count, how, msg, skip);
     this.mountOverlay(root);

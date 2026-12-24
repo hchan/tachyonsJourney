@@ -2,7 +2,7 @@
 id: T-1812
 title: An open hint holds the game, and clicking Hint or Close is not a tap
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high

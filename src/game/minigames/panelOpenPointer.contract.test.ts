@@ -13,7 +13,7 @@ const { LAZY_SCENE_LOADERS } = await import('../scenes/lazyScenes');
  * Panel-open contract for pointer and frame input. Dodge (ch01.game, ch11.game) has no buttons: the
  * game's own miss opens the panel, then pointer down/move/up, arrow keys and more frames must not
  * count a second miss, end the game, show Skip or move the player. TimingRing (ch06.game) is tapped
- * through its zone.
+ * through the scene input.
  */
 
 type SceneClass = new () => object;
@@ -128,20 +128,22 @@ const tapZone = (h: Harness): void => {
   for (const z of h.zones) z.emit('pointerdown');
 };
 
+const tapCanvas = (h: Harness): void => pointer(h, 'pointerdown', 640, 360);
+
 const timingProbe: Probe = {
   open(h) {
     // The first miss is a free warm-up; tap off-beat until the second opens the panel.
     for (let i = 0; i < 40 && !panelUp(h) && h.results.length === 0; i++) {
       h.update(16);
-      tapZone(h);
+      tapCanvas(h);
     }
   },
   pokes: (h) => [
-    () => tapZone(h),
+    () => tapCanvas(h),
     () => {
-      tapZone(h);
+      tapCanvas(h);
       h.update(16);
-      tapZone(h);
+      tapCanvas(h);
     },
     () => {
       h.blur();

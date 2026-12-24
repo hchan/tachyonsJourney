@@ -194,6 +194,8 @@ export class ZoneBandGame extends MiniGameScene {
     }
     if (this.mode === 'push') {
       const onDown = (p: Phaser.Input.Pointer): void => {
+        // No drag starts under the hint, so letting go after it closes shoots nothing.
+        if (this.hintOpen) return;
         this.dragStart = p.worldX;
       };
       const onUp = (p: Phaser.Input.Pointer): void => {
@@ -269,6 +271,7 @@ export class ZoneBandGame extends MiniGameScene {
 
   /** Drag right (positive) pulls back from the target, shooting toward cold. */
   private fire(pull: number): void {
+    if (this.hintOpen) return;
     this.zone = shoot(this.zone, -pull);
     this.clearHeard();
   }
@@ -308,6 +311,11 @@ export class ZoneBandGame extends MiniGameScene {
 
   override update(time: number, delta: number): void {
     if (this.isFinished || this.failed) return;
+    if (this.hintOpen) {
+      // A note still on screen keeps the time it had left.
+      if (this.noteUntil > this.clock) this.noteUntil += delta;
+      return;
+    }
     const dt = Math.min(delta, 100);
     this.clock = time;
     const prevRound = this.zone.round;

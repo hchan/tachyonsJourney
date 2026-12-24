@@ -838,3 +838,82 @@ describe('ZoneBandGame status region', () => {
     expect(nodes.find((n) => n.attrs.role === 'status')?.attrs['aria-atomic']).toBe('false');
   });
 });
+
+describe('ZoneBandGame while the hint is open', () => {
+  interface Inner {
+    zone: { position: number; status: string };
+    steer: number;
+    dragStart: number | null;
+    clock: number;
+    noteUntil: number;
+  }
+  const inner = (): Inner => h.scene as unknown as Inner;
+  const pointer = (ev: string, worldX: number): void => {
+    (h.scene as unknown as { input: { emit(e: string, p: { worldX: number }): void } }).input.emit(
+      ev,
+      { worldX },
+    );
+  };
+  const start = (i: MiniGameInit): void => {
+    h = createSceneHarness(ZoneBandGame, { init: i });
+    h.create();
+    h.update(16);
+  };
+  const run = (frames: number): void => {
+    for (let i = 0; i < frames; i += 1) h.update(50);
+  };
+  const init07 = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+
+  it.each(['Close', 'Escape', 'Hint'])('holds the planet until %s ends the hint', (how) => {
+    start(init05);
+    h.click(h.panelButton('Hint'));
+    const before = { ...inner().zone };
+    run(200);
+    expect(inner().zone).toEqual(before);
+    expect(h.cues).toEqual([]);
+    expect(h.panelButton('Try again')?.hidden ?? true).toBe(true);
+
+    if (how === 'Escape') h.press('Escape');
+    else h.click(h.panelButton(how));
+    h.update(16);
+    expect(inner().zone.position).not.toBe(before.position);
+  });
+
+  it('drops a held direction when the hint opens', () => {
+    start(init05);
+    inner().steer = 1;
+    h.click(h.panelButton('Hint'));
+    expect(inner().steer).toBe(0);
+  });
+
+  it('ignores a shot by button, key or drag, and takes one after closing', () => {
+    start(init07);
+    // A drag begun before the hint opened is dropped with it.
+    pointer('pointerdown', 600);
+    h.click(h.panelButton('Hint'));
+    const before = { ...inner().zone };
+    pointer('pointerup', 300);
+    h.click(h.panelButton('Shoot'));
+    h.blur();
+    h.press(' ');
+    h.press('Enter');
+    pointer('pointerdown', 600);
+    pointer('pointerup', 300);
+    // Pressed with the hint up, let go after it closed: still not a shot.
+    pointer('pointerdown', 600);
+    h.click(h.panelButton('Close'));
+    pointer('pointerup', 300);
+    expect(inner().zone).toEqual(before);
+
+    h.click(h.panelButton('Shoot'));
+    expect(inner().zone).not.toEqual(before);
+  });
+
+  it('keeps the time left on a note, so closing does not jump past it', () => {
+    start(init05);
+    inner().noteUntil = inner().clock + 2000;
+    h.click(h.panelButton('Hint'));
+    run(100);
+    expect(inner().noteUntil - h.scene.time.now).toBe(2000);
+  });
+});

@@ -638,3 +638,41 @@ describe('DodgeGame progress notes', () => {
     h.shutdown();
   });
 });
+
+describe('DodgeGame while the hint is open', () => {
+  interface Inner {
+    state: object;
+    player: object;
+    hazards: object[];
+    elapsed: number;
+    spawnIn: number;
+    keys: Record<string, boolean>;
+  }
+  const inner = (): Inner => h.scene as unknown as Inner;
+  const frozen = (): string => {
+    const { state, player, hazards, elapsed, spawnIn } = inner();
+    return JSON.stringify([state, player, hazards, elapsed, spawnIn]);
+  };
+
+  it.each(['Close', 'Escape', 'Hint'])('holds the flight until %s ends the hint', (how) => {
+    h = createSceneHarness(DodgeGame, { init });
+    h.create();
+    for (let i = 0; i < 100; i += 1) h.update(16);
+    inner().keys.up = true;
+    h.click(h.panelButton('Hint'));
+    expect(inner().keys.up).toBe(false);
+    const before = frozen();
+    const text = h.screenText();
+    // Long enough to tire a standing ship out many times over.
+    for (let i = 0; i < 5000; i += 1) h.update(50);
+    expect(frozen()).toBe(before);
+    expect(h.screenText()).toBe(text);
+    expect(h.cues).toEqual([]);
+
+    const elapsed = inner().elapsed;
+    if (how === 'Escape') h.press('Escape');
+    else h.click(h.panelButton(how));
+    h.update(16);
+    expect(inner().elapsed).toBe(elapsed + 16);
+  });
+});

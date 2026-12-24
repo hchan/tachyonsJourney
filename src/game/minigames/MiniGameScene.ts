@@ -195,8 +195,18 @@ export abstract class MiniGameScene extends Phaser.Scene {
     this.mountOverlay(button);
   }
 
+  /**
+   * True while the asked-for hint is up (never for the miss panel). Reading it must not cost the
+   * round: a game holds its clock and state, and ignores input that acts at once, while this is true.
+   */
+  protected get hintOpen(): boolean {
+    return this.hintAsked;
+  }
+
   private setHintAsked(asked: boolean): void {
     this.hintAsked = asked;
+    // A key or finger still down would act again the moment the hint closes.
+    if (asked) this.releaseHeldInput();
     // update(0, ...) hides the panel outright on close, even after earlier misses.
     const panel = this.ensurePanel();
     panel.update(0, false, asked);
@@ -319,7 +329,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
 
   /**
    * Clear every held-input flag (keys, and pointer drags where a game tracks them). Called on game blur, scene pause
-   * and when the tab is hidden: the browser sends no keyup then. No-op by default.
+   * and when the tab is hidden (the browser sends no keyup then), and when the hint opens. No-op by default.
    */
   protected releaseHeldInput(): void {}
 
