@@ -2,7 +2,7 @@
 id: T-1877
 title: The zone games keep their words clear of Keep going, and resting buttons look resting
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal

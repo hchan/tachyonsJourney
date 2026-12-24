@@ -410,7 +410,7 @@ export class ZoneBandGame extends MiniGameScene {
     this.statusRoom = Math.max(this.statusRoom, live.getBoundingClientRect().height);
     live.style.cssText = `margin:${LAYOUT_GAP}px 0;min-height:${this.statusRoom}px;`;
 
-    // The intro and how-to stay clear of Hint and Menu, in whichever corner each one is.
+    // The intro and how-to stay clear of Hint or Keep going and Menu, in whichever corner each is.
     const reachOf = (button: Element | null | undefined): Reach | undefined => {
       const r = button?.getBoundingClientRect();
       if (!r || !(r.width > 0)) return undefined;
@@ -422,12 +422,16 @@ export class ZoneBandGame extends MiniGameScene {
     };
     const hint = dom.parentElement?.querySelectorAll<HTMLElement>('[data-hint-button]')[0];
     this.hintReach = reachOf(hint) ?? this.hintReach;
+    // After a win Keep going stands where Hint was, and can reach further.
+    const keep = reachOf(dom.parentElement?.querySelectorAll<HTMLElement>('[data-keep-going]')[0]);
     // The pause menu's Menu button belongs to the shell, outside this overlay.
     const menu = reachOf(document.querySelector?.('[aria-haspopup="dialog"]'));
     // Only a button that reaches down beside the text needs room; the same is kept on both sides.
     const side = Math.max(
       0,
-      ...[this.hintReach, menu].map((r) => (r && r.down > top ? r.in + LAYOUT_GAP - 16 : 0)),
+      ...[this.hintReach, keep, menu].map((r) =>
+        r && r.down > top ? r.in + LAYOUT_GAP - 16 : 0,
+      ),
     );
 
     // Design units to CSS px.
@@ -595,9 +599,12 @@ export class ZoneBandGame extends MiniGameScene {
       this.clearZone();
       this.clearHeard();
       this.say(ZONE_LINES.won);
+      this.win();
+      this.restButtons();
+      // Keep going is up now: make room for it, then sparkle where the planet ends up.
+      this.fit();
       const x = X0 + (X1 - X0) * this.zone.position;
       winSparkle(this, x, this.pictureY, this.miniInit.reducedMotion);
-      this.win();
     } else if (this.zone.status === 'failed') {
       this.failed = true;
       this.clearZone();
@@ -605,6 +612,18 @@ export class ZoneBandGame extends MiniGameScene {
       this.missed();
     } else if (time >= this.noteUntil) {
       this.say(zoneHint(this.zone));
+    }
+  }
+
+  /**
+   * After a win the bar's buttons do nothing, and say and show it. Not `disabled`: they keep focus
+   * and their place in the tab order. A restart builds new ones.
+   */
+  private restButtons(): void {
+    for (const b of this.bar.querySelectorAll<HTMLElement>('button')) {
+      b.setAttribute('aria-disabled', 'true');
+      b.style.opacity = '0.6';
+      b.style.cursor = 'default';
     }
   }
 
