@@ -2,7 +2,7 @@
 id: T-1734
 title: Chapter 3 gets two more facts and two glossary words
 kind: content
-status: ready
+status: done
 chapter: ch03-birth-of-gamma-ray
 parent: none
 priority: low
