@@ -1,5 +1,6 @@
 import { FORCE_LINES, forceProgressLine, forceQuestionLine } from '../../../story/miniGameLines';
 import Phaser from 'phaser';
+import { DESIGN_HEIGHT } from '../../../core/design';
 import { DIRS, makeRound, type Dir, type ForceQuestion } from '../../../core/force';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { introLine } from '../introLine';
@@ -19,6 +20,10 @@ const WIRE_COLOUR = 0xffcc66;
 const FIELD_COLOUR = 0x66aaff;
 const WOBBLE_PX = 14;
 const WOBBLE_MS = 220;
+/** The bottom panel starts below the wire's lowest point and scrolls when it needs more room. */
+const PANEL_BOTTOM_PX = 12;
+const PANEL_ROOM = (100 * (DESIGN_HEIGHT - CY - WIRE_LEN)) / DESIGN_HEIGHT;
+const PANEL_MAX_HEIGHT = `calc(${PANEL_ROOM.toFixed(2)}% - ${PANEL_BOTTOM_PX}px)`;
 
 const LABEL: Record<Dir, string> = {
   up: 'Up',
@@ -63,6 +68,8 @@ export const WRONG_HINT =
 export const RETRY_LEAD = 'No problem, try this one again. ';
 
 const ASK = 'Which way is the wire pushed?';
+/** Status line when the miss panel opens: its focused button already reads the hint out. */
+const WRONG_SHORT = 'Not quite.';
 
 /** Off the screen for the eyes, still read by screen readers. */
 const HEARD_ONLY =
@@ -114,7 +121,7 @@ export class ForceGame extends MiniGameScene {
       this.dirBtns = [];
     });
     this.showQuestion('');
-    this.dirBtns[0]?.focus();
+    this.focusFirst();
   }
 
   protected resetAttempt(): void {
@@ -127,7 +134,7 @@ export class ForceGame extends MiniGameScene {
     if (this.questions.length > len) this.questions = this.questions.slice(0, len);
     this.index = Math.min(this.index, this.questions.length - 1);
     this.showQuestion(RETRY_LEAD);
-    this.dirBtns[0]?.focus();
+    this.focusFirst();
   }
 
   protected override onReducedMotionChange(on: boolean): void {
@@ -152,12 +159,14 @@ export class ForceGame extends MiniGameScene {
     if (this.isFinished || this.panelOpen) return;
     const q = this.question;
     if (dir !== q.answer) {
-      this.say(`${WRONG_HINT} `, ASK);
       if (!this.freeMissUsed) {
         // The first wrong push in each attempt is free: hint only, no panel.
         this.freeMissUsed = true;
+        this.say(`${WRONG_HINT} `, ASK);
+        this.revealHint();
         return;
       }
+      this.say(WRONG_SHORT);
       this.panelOpen = true;
       this.missed();
       return;
@@ -168,6 +177,7 @@ export class ForceGame extends MiniGameScene {
       this.syncProgress();
       this.draw();
       this.say(FORCE_LINES.won);
+      this.reveal(this.status);
       winSparkle(this, CX, CY, !!this.miniInit.reducedMotion);
       this.win();
       return;
@@ -203,7 +213,41 @@ export class ForceGame extends MiniGameScene {
     this.syncProgress();
     // The description is already on screen in the question line, so the status only voices it.
     this.say(forceQuestionLine(lead, this.index + 1, this.questions.length, ''), this.describe(q));
+    this.reveal(this.questionEl);
     this.draw();
+  }
+
+  /** Scrolls a tall panel so `el` is at its top; does nothing while everything fits. */
+  private reveal(el: HTMLElement | null): void {
+    if (this.root && el) this.root.scrollTop = el.offsetTop ?? 0;
+  }
+
+  /** Keeps the question in view with the hint when a tall panel has room for both. */
+  private revealHint(): void {
+    const { root, questionEl: q, status: s } = this;
+    if (!root || !q || !s) return;
+    const both = s.offsetTop + s.offsetHeight - q.offsetTop <= root.clientHeight;
+    this.reveal(both ? q : s);
+  }
+
+  /** Focus without letting the browser scroll the question off the top of a tall panel. */
+  private focusFirst(): void {
+    this.dirBtns[0]?.focus({ preventScroll: true });
+    this.reveal(this.questionEl);
+  }
+
+  /** The panel takes the pointer only while it scrolls. */
+  private fitPanel(): void {
+    const r = this.root;
+    if (r) r.style.pointerEvents = r.scrollHeight > r.clientHeight ? 'auto' : 'none';
+  }
+
+  /** Text size, zoom, window and status changes all resize the panel or one of its lines. */
+  private watchPanel(root: HTMLElement): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(() => this.fitPanel());
+    for (const node of [root, ...Array.from(root.children)]) watch.observe(node);
+    this.onTeardown(() => watch.disconnect());
   }
 
   private syncProgress(): void {
@@ -318,7 +362,8 @@ export class ForceGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-force-ui', '');
-    root.style.cssText = `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    // The vertical padding keeps a bottom button's focus ring inside the scroll box.
+    root.style.cssText = `position:absolute;left:0;right:0;bottom:${PANEL_BOTTOM_PX}px;max-height:${PANEL_MAX_HEIGHT};overflow:hidden auto;box-sizing:border-box;padding:2px 0;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     const para = (attr: string, extra = ''): HTMLElement => {
       const p = document.createElement('p');
       p.setAttribute(attr, '');
@@ -352,6 +397,7 @@ export class ForceGame extends MiniGameScene {
     root.append(how, legend, this.questionEl, this.progressEl, this.status, box);
     this.root = root;
     this.mountOverlay(root);
+    this.watchPanel(root);
   }
 
   private bindInput(): void {
