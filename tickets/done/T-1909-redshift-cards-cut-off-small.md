@@ -2,7 +2,7 @@
 id: T-1909
 title: The galaxy cards of the redshift game can be seen whole at 640x360 and the largest text
 kind: bug
-status: ready
+status: done
 chapter: ch10
 parent: none
 priority: high

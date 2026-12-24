@@ -296,12 +296,6 @@ export const KNOWN: Known[] = [
     problem: /^button "Fossil: (Woolly mammoth|Stegosaurus)" cannot be reached$/,
   },
   {
-    ticket: 'T-new-redshift-cards-cut-off-small',
-    size: SMALL,
-    game: /^ch10\.(game|redshift)$/,
-    problem: /^button "Position \d of \d: [^"]*" cannot be reached$/,
-  },
-  {
     ticket: 'T-new-asteroid-mission-over-text-small',
     size: SMALL,
     game: /^ch11\.game$/,

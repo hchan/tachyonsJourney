@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 import type { FakeEmitter, FakeNode } from '../testing/sceneHarness';
+import { HIT_CSS } from '../../../core/uiScale';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
@@ -863,6 +864,94 @@ describe('RedshiftGame at a large text size', () => {
     expect(seen).toEqual([]);
     emit('keydown-RIGHT');
     expect(seen).toEqual([[2, { block: 'nearest' }]]);
+  });
+
+  describe('in a window too short to show a card whole', () => {
+    /** 640x360: the column has 112 px (192 to 304), the mission line ends at 162. */
+    function shortWindow(cardHeight = 190): ReturnType<typeof parts> {
+      start();
+      textSize('max');
+      const doc = document as unknown as {
+        querySelector: (s: string) => unknown;
+        getElementById: (id: string) => unknown;
+      };
+      doc.querySelector = (s) =>
+        s === '[data-mission]' ? { getBoundingClientRect: () => box(72, 90) } : null;
+      doc.getElementById = (id) =>
+        id === 'privacy-link' ? { getBoundingClientRect: () => box(308, 44, 549, 83) } : null;
+      clearLayout();
+      collisions['the round line runs into the cards']!();
+      const p = parts();
+      // As in a browser, the column is taller once it runs to the foot of the window.
+      p.scroll.getBoundingClientRect = () =>
+        box(192, p.scroll.style.bottom === '0px' ? 168 : 112, 0, 640);
+      place(p.row, box(192, cardHeight, 0, 625));
+      place(p.bar, box(500, 79));
+      for (const c of cards()) place(c, box(192, cardHeight));
+      resize();
+      return p;
+    }
+
+    it('stretches the column, keeps the cards beside the Privacy link and lets the buttons scroll', () => {
+      const p = shortWindow();
+      // 28 px up: from 192 to just under the mission line.
+      expect(p.scroll.style.top).toBe(`calc(${MISSION_CLEAR} - 28px)`);
+      expect(p.scroll.style.bottom).toBe('0px');
+      // Row right 625, link left 549: the whole column stays left of the link.
+      expect(p.scroll.style.paddingRight).toBe('80px');
+      expect(p.bar.style.position).toBe('static');
+      for (const c of cards()) {
+        expect(c.style.flex).toBe('1 1 0');
+        expect(c.style.padding).toBe('0');
+        // A card never gets narrower than its longest word.
+        expect(c.style.minWidth).toBe('min-content');
+      }
+    });
+
+    it('leaves a column that holds a whole card as it was', () => {
+      const p = shortWindow(100);
+      expect(p.scroll.style.top ?? '').not.toContain('calc(');
+      expect(p.scroll.style.paddingRight).toBeFalsy();
+      for (const c of cards()) expect(c.style.flex).toBeFalsy();
+    });
+
+    it('undoes it all when the window grows again', () => {
+      const p = shortWindow();
+      clearLayout();
+      resize();
+      expect(isStacked()).toBe(false);
+      expect(p.scroll.style.cssText).toBe('display:contents;');
+      for (const c of cards()) {
+        expect(c.style.flex).toBe('');
+        expect(c.style.minWidth).toBe(HIT_CSS);
+        expect(c.style.position).toBe('absolute');
+      }
+    });
+
+    it('drops a dragged card on the card under the pointer', () => {
+      shortWindow();
+      cards().forEach((c, i) => place(c, box(192, 190, i * 130, 126)));
+      const first = ids()[0];
+      pointer(cards()[0], 'pointerdown', 60, 200);
+      pointer(cards()[0], 'pointerup', 300, 200); // the third card: 260 to 386
+      expect(ids()[2]).toBe(first);
+      pointer(cards()[2], 'pointerdown', 300, 200);
+      pointer(cards()[2], 'pointerup', 600, 200); // past the last card
+      expect(ids()[3]).toBe(first);
+    });
+  });
+
+  it('does not pin buttons that would hide part of a card', () => {
+    start();
+    textSize('max');
+    clearLayout();
+    collisions['the round line runs into the cards']!();
+    const p = parts();
+    place(p.scroll, box(100, 200));
+    place(p.bar, box(500, 79));
+    for (const c of cards()) place(c, box(100, 160));
+    resize();
+    expect(p.bar.style.position).toBe('static');
   });
 
   it('drops its observer, pending frame and resize listener, over two restarts', () => {
