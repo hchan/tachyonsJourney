@@ -28,6 +28,9 @@ const WRONG_PICKS_BEFORE_PANEL = 3;
 
 const NUMBER_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'] as const;
 
+/** The scroller's bottom padding, in px. */
+const BOTTOM_PAD = 24;
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function hexCss(hex: number): string {
@@ -88,6 +91,8 @@ export class ColourPickGame extends MiniGameScene {
   private root: HTMLElement | null = null;
   private grid: HTMLElement | null = null;
   private msg: HTMLElement | null = null;
+  private how: HTMLElement | null = null;
+  private won = false;
 
   constructor() {
     super(COLOURPICK_SCENE_KEY);
@@ -103,7 +108,7 @@ export class ColourPickGame extends MiniGameScene {
     scroller.setAttribute('data-colourpick-scroll', '');
     // With an intro line the content starts below the mission line, so the two never overlap.
     const top = this.miniInit.spec.intro?.trim() ? MISSION_CLEAR : 'calc(5rem * var(--ui-scale,1))';
-    scroller.style.cssText = `position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:${top};padding-right:24px;padding-bottom:24px;padding-left:24px;box-sizing:border-box;overflow:auto;pointer-events:auto;`;
+    scroller.style.cssText = `position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:${top};padding-right:24px;padding-bottom:${BOTTOM_PAD}px;padding-left:24px;box-sizing:border-box;overflow:auto;pointer-events:auto;`;
     introLine(this.miniInit.spec, scroller);
     const how = doc.createElement('p');
     how.textContent = this.miniInit.spec.howToPlay;
@@ -120,9 +125,12 @@ export class ColourPickGame extends MiniGameScene {
     this.root = root;
     this.grid = grid;
     this.msg = msg;
+    this.how = how;
+    this.won = false;
     this.roundIndex = 0;
     this.awaitingRetry = false;
     this.bindKeys();
+    this.watchLine([scroller, how, grid, msg]);
     this.resetAttempt();
   }
 
@@ -181,8 +189,8 @@ export class ColourPickGame extends MiniGameScene {
     if (this.isFinished || this.awaitingRetry) return;
     if (isGarry(this.round, id)) {
       if (this.roundIndex + 1 >= ROUND_COUNT) {
+        this.won = true;
         this.setMessage('You found Garry!');
-        this.bringWinLineIntoView();
         // The scale size is absent in a bare test scene, so fall back to the 1280x720 game centre.
         const size = this.scale as { width?: number; height?: number } | undefined;
         const cx = (size?.width ?? 1280) / 2;
@@ -205,20 +213,65 @@ export class ColourPickGame extends MiniGameScene {
     }
   }
 
-  /**
-   * At large text the line sits below the fold: show it first, under the mission line. CSS order,
-   * not a DOM move, so the live region stays put for screen readers. Scrolling down to it instead
-   * would slide the text above under the mission line.
-   */
-  private bringWinLineIntoView(): void {
-    const msg = this.msg;
-    const scroller = msg?.parentElement;
-    if (!msg || !scroller) return;
-    scroller.scrollTop = 0;
-    if (msg.offsetTop + msg.offsetHeight > scroller.clientHeight) msg.style.order = '-1';
-  }
-
   private setMessage(text: string): void {
     if (this.msg) this.msg.textContent = text;
+    this.fitLine();
+    this.scrollToLine();
+  }
+
+  /**
+   * In a window too small for it even so, a new line that is cut off during play is scrolled to:
+   * it sits under the buttons. The padding below it keeps it clear of the Privacy link.
+   */
+  private scrollToLine(): void {
+    const msg = this.msg;
+    const scroller = msg?.parentElement;
+    if (!msg || !scroller || this.won) return;
+    const cut = msg.offsetTop + msg.offsetHeight - scroller.clientHeight;
+    if (cut > scroller.scrollTop) scroller.scrollTop = cut + BOTTOM_PAD;
+  }
+
+  /**
+   * At large text the line (round, hint or win) sits below the fold. Dropping the paragraph
+   * margins brings it, and the buttons, higher without reordering anything. A win line that still
+   * does not fit goes first, under the mission line: CSS order, not a DOM move, so the live region
+   * stays put for screen readers. During play it never does: the line stays by the buttons.
+   */
+  private fitLine(): void {
+    const { msg, how } = this;
+    const scroller = msg?.parentElement;
+    if (!msg || !how || !scroller) return;
+    const below = (): boolean => msg.offsetTop + msg.offsetHeight > scroller.clientHeight;
+    // Scrolling down to the win line would slide the text above under the mission line.
+    if (this.won) scroller.scrollTop = 0;
+    // The roomy layout first: the text may be smaller or the window larger than last time.
+    how.style.margin = msg.style.margin = msg.style.order = '';
+    if (!below()) return;
+    how.style.margin = msg.style.margin = '0';
+    if (this.won && below()) msg.style.order = '-1';
+  }
+
+  /** Text size, zoom and window changes move the line after it was placed: place it again. */
+  private watchLine(nodes: HTMLElement[]): void {
+    let frame = 0;
+    // A frame later: the overlay has moved by then, and changing the layout inside the observer's
+    // callback can raise a window error.
+    const later = (): void => {
+      if (typeof requestAnimationFrame !== 'function') return this.fitLine();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        this.fitLine();
+      });
+    };
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later);
+    for (const node of nodes) watch?.observe(node);
+    // The observer ignores position changes, so a moved canvas is heard here.
+    this.game.scale.on('resize', later);
+    this.onTeardown(() => {
+      watch?.disconnect();
+      this.game.scale.off('resize', later);
+      if (frame) cancelAnimationFrame(frame);
+    });
   }
 }
