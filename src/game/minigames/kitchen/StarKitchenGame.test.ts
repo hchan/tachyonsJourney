@@ -156,7 +156,230 @@ describe('StarKitchenGame message stays in view', () => {
     sized(140, 168);
     pick(3);
     expect(find('data-kitchen-status').style['position']).toBe('static');
-    expect(find('data-kitchen-ui').style['scrollPaddingTop']).toBe('0px');
+    // Only the ring's room is left at the top: arrowing up would otherwise cut it off.
+    expect(find('data-kitchen-ui').style['scrollPaddingTop']).toBe('8px');
+  });
+});
+
+// A smaller window or larger text moves everything; nothing else would set the scrolling up again.
+describe('StarKitchenGame after a resize or Try again', () => {
+  const find = (attr: string): FakeNode =>
+    body()
+      .all()
+      .find((n) => n.attrs[attr] !== undefined)!;
+  const scale = (): InstanceType<typeof FakeEmitter> =>
+    (h!.scene as unknown as { game: { scale: InstanceType<typeof FakeEmitter> } }).game.scale;
+
+  /** A ResizeObserver the test fires, and frames that wait until the test runs them. */
+  function watched() {
+    const observers: { fire: () => void; seen: unknown[]; disconnect: () => void }[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        readonly seen: unknown[] = [];
+        readonly disconnect = vi.fn();
+        constructor(readonly fire: () => void) {
+          observers.push(this);
+        }
+        observe(n: unknown): void {
+          this.seen.push(n);
+        }
+      },
+    );
+    const frames = new Map<number, () => void>();
+    let id = 0;
+    vi.stubGlobal('requestAnimationFrame', (fn: () => void) => {
+      frames.set(++id, fn);
+      return id;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (n: number) => void frames.delete(n));
+    return {
+      observers,
+      frames,
+      /** The observer reports, then the next frame runs. */
+      resize(): void {
+        observers.at(-1)!.fire();
+        this.frame();
+      },
+      frame(): void {
+        const due = [...frames.values()];
+        frames.clear();
+        for (const fn of due) fn();
+      },
+    };
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Sizes at the largest text in a 1280x720 window, and one spy for every tile's scrolling. */
+  function sized() {
+    Object.assign(find('data-kitchen-status'), { offsetHeight: 140 });
+    Object.assign(find('data-kitchen-ui'), { clientHeight: 464 });
+    const scrolled: FakeNode[] = [];
+    for (const t of tiles())
+      Object.assign(t, { offsetHeight: 88, scrollIntoView: () => scrolled.push(t) });
+    return {
+      scrolled,
+      shrinkTo(space: number): void {
+        Object.assign(find('data-kitchen-ui'), { clientHeight: space });
+      },
+    };
+  }
+  const pad = (): string | undefined => find('data-kitchen-ui').style['scrollPaddingTop'];
+  const pinned = (): string | undefined => find('data-kitchen-status').style['position'];
+
+  it('watches the scrolling area and the message', () => {
+    const w = watched();
+    start();
+    expect(w.observers).toHaveLength(1);
+    expect(w.observers[0]!.seen).toEqual([find('data-kitchen-ui'), find('data-kitchen-status')]);
+  });
+
+  it('unpins a message that no longer fits, and pads for a new message height', () => {
+    const w = watched();
+    start();
+    const game = sized();
+    w.resize();
+    expect(pad()).toBe('148px');
+    game.shrinkTo(168);
+    w.resize();
+    expect(pinned()).toBe('static');
+    expect(pad()).toBe('8px');
+    game.shrinkTo(464);
+    Object.assign(find('data-kitchen-status'), { offsetHeight: 60 });
+    w.resize();
+    expect(pinned()).toBe('sticky');
+    expect(pad()).toBe('68px');
+  });
+
+  it('keeps the focused tile in view once the player is among the tiles', () => {
+    const w = watched();
+    start();
+    const game = sized();
+    press('ArrowDown');
+    w.resize();
+    game.scrolled.length = 0;
+    game.shrinkTo(300);
+    w.resize();
+    expect(game.scrolled).toEqual([tiles()[GRID]]);
+  });
+
+  it('stays at the top of the words when nothing has been moved or picked', () => {
+    const w = watched();
+    start();
+    const game = sized();
+    w.resize();
+    game.shrinkTo(300);
+    w.resize();
+    scale().emit('resize');
+    w.frame();
+    expect(game.scrolled).toEqual([]);
+  });
+
+  // The text size is changed from a dialog, which holds the focus until it closes.
+  it('keeps that tile in view while focus is in a dialog over the game', () => {
+    const w = watched();
+    start();
+    const game = sized();
+    press('ArrowDown');
+    w.resize();
+    game.scrolled.length = 0;
+    body().focus();
+    Object.assign(find('data-kitchen-status'), { offsetHeight: 180 });
+    w.resize();
+    expect(game.scrolled).toEqual([tiles()[GRID]]);
+  });
+
+  // Its own scrolling and pinning change no size, so a repeat report must be the end of it.
+  it('does nothing when the observer reports the same sizes again', () => {
+    const w = watched();
+    start();
+    const game = sized();
+    pick(3);
+    w.resize();
+    game.scrolled.length = 0;
+    find('data-kitchen-ui').style['scrollPaddingTop'] = 'untouched';
+    w.resize();
+    w.resize();
+    expect(game.scrolled).toEqual([]);
+    expect(pad()).toBe('untouched');
+    expect(w.frames.size).toBe(0);
+  });
+
+  // The window can move the game without changing any size, which the observer does not see.
+  it('looks again on a scale resize even when the sizes are the same', () => {
+    const w = watched();
+    start();
+    const game = sized();
+    pick(3);
+    w.resize();
+    game.scrolled.length = 0;
+    scale().emit('resize');
+    w.frame();
+    expect(game.scrolled).toEqual([tiles()[3]]);
+  });
+
+  it('follows the scale manager where there is no ResizeObserver', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    start();
+    const game = sized();
+    pick(3);
+    game.shrinkTo(168);
+    scale().emit('resize');
+    expect(pinned()).toBe('static');
+  });
+
+  it('asks for one frame for a burst of reports', () => {
+    const w = watched();
+    start();
+    w.observers[0]!.fire();
+    scale().emit('resize');
+    w.observers[0]!.fire();
+    expect(w.frames.size).toBe(1);
+  });
+
+  it('stops watching on shutdown, over two restarts', () => {
+    const w = watched();
+    start();
+    for (let run = 0; run < 3; run++) {
+      if (run > 0) h!.create();
+      expect(w.observers).toHaveLength(run + 1);
+      // The stage frame's own listener and the game's.
+      expect(scale().listenerCount('resize')).toBe(2);
+      w.observers[run]!.fire();
+      expect(w.frames.size).toBe(1);
+      h!.shutdown();
+      expect(w.observers[run]!.disconnect).toHaveBeenCalledTimes(1);
+      expect(scale().listenerCount('resize')).toBe(0);
+      expect(w.frames.size).toBe(0);
+    }
+  });
+
+  it.each(['Try again', 'Try it easier'])('%s brings the focused tile into view', (label) => {
+    start();
+    const game = sized();
+    priv().state = {
+      ...priv().state,
+      tiles: priv().state.tiles.map((_, i) => (i === 0 ? 'He3' : 'H')),
+    };
+    pick(0);
+    pick(1);
+    pick(0);
+    pick(1);
+    game.scrolled.length = 0;
+    const order: string[] = [];
+    Object.assign(tiles()[1]!, {
+      focus: () => order.push('focus'),
+      scrollIntoView: () => order.push('scroll'),
+    });
+    h!.click(h!.panelButton(label));
+    // focus() alone leaves a partly covered tile where it is.
+    expect(order).toEqual(['focus', 'scroll']);
+  });
+
+  // The browser scrolls a tile flush with the edge, which cuts the lower part of its ring.
+  it('gives every tile room for its focus ring below when scrolled into view', () => {
+    start();
+    for (const t of tiles()) expect(t.style['cssText']).toContain('scroll-margin-bottom:8px;');
   });
 });
 

@@ -2,7 +2,7 @@
 id: T-1828
 title: The star kitchen keeps the focused tile in view after a resize and after Try again
 kind: bug
-status: ready
+status: done
 chapter: ch02
 parent: none
 priority: normal
