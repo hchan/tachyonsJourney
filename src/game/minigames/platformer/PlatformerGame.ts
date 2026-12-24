@@ -156,18 +156,20 @@ export class PlatformerGame extends MiniGameScene {
       deltaMs / 1000,
     );
     this.draw();
-    if (this.player.grounded && this.player.platform > this.bestLedge) {
-      this.bestLedge = this.player.platform;
+    // A jump pressed just before landing fires on the landing frame, so the player is
+    // already airborne again: read that landing from the step's result.
+    const ledge = res.landed ? (this.player.respawn.platform ?? -1) : this.player.platform;
+    if (ledge > this.bestLedge) {
+      this.bestLedge = ledge;
       this.updateStage(true);
       this.updateLedge();
-      // Notes count from 0 at the first new ledge. The win cue covers the goal, and a
-      // fall is not a landing.
-      if (!res.respawned && this.bestLedge !== this.level.goal) {
+      // Notes count from 0 at the first new ledge. The win cue covers the goal.
+      if (this.bestLedge !== this.level.goal) {
         this.game.events.emit(SOUND_CUE_EVENT, progressNoteId(this.bestLedge - 1));
       }
     }
 
-    if (this.player.grounded && this.player.platform === this.level.goal) {
+    if (ledge === this.level.goal) {
       this.say(
         this.level.direction === 'up' ? PLATFORMER_LINES.reachedTop : PLATFORMER_LINES.homeAtLast,
       );

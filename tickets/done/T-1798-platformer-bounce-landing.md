@@ -2,7 +2,7 @@
 id: T-1798
 title: Count a ledge the player bounces straight off
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
