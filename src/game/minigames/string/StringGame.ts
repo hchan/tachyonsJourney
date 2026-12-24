@@ -39,6 +39,8 @@ const STRING_CLEAR_PX = 20;
 /** How far a reached bead's ring reaches from the string. */
 const BEAD_REACH_PX = 17;
 const TACHYON_PX = 14;
+/** Kept between the last bead's ring and a Hint button the string has to stop short of. */
+const HINT_GAP_PX = 8;
 /** The text block's gap from the bottom of the screen, and its own padding above and below. */
 const BLOCK_BOTTOM_PX = 8;
 const BLOCK_PAD_PX = 4;
@@ -115,6 +117,8 @@ export class StringGame extends MiniGameScene {
   private sway = SWAY_PX;
   /** The highest the text block has reached in this view, so the string and Tachyon do not bob. */
   private blockTop = H;
+  /** The 2D string's right end. It stops short of a Hint button that reaches down to the string. */
+  private endX = X1;
   private view = '';
 
   constructor() {
@@ -135,6 +139,7 @@ export class StringGame extends MiniGameScene {
     this.positions = beadPositions(this.beads.length);
     this.midY = MID_Y;
     this.sway = SWAY_PX;
+    this.endX = X1;
     this.view = '';
     this.gfx = this.add.graphics();
     this.buildDom();
@@ -300,7 +305,7 @@ export class StringGame extends MiniGameScene {
   }
 
   private tachyonX(): number {
-    return X0 + (X1 - X0) * this.state.progress;
+    return X0 + (this.endX - X0) * this.state.progress;
   }
 
   private tachyonY(): number {
@@ -337,11 +342,12 @@ export class StringGame extends MiniGameScene {
       g.lineStyle(lit ? width + 4 : width, lit || bright ? 0xffffff : 0x88ddff, bright ? 1 : alpha);
       g.beginPath();
       g.moveTo(X0, this.bend(X0, shake));
-      for (let x = X0 + 20; x <= X1; x += 20) g.lineTo(x, this.bend(x, shake));
+      for (let x = X0 + 20; x < this.endX; x += 20) g.lineTo(x, this.bend(x, shake));
+      g.lineTo(this.endX, this.bend(this.endX, shake));
       g.strokePath();
     }
     this.positions.forEach((p, i) => {
-      const x = X0 + (X1 - X0) * p;
+      const x = X0 + (this.endX - X0) * p;
       const y = this.stringAt(x);
       if (i < this.reachedCount) {
         // Reached: bigger, with a white ring, so it differs by shape and not only by colour.
@@ -517,7 +523,9 @@ export class StringGame extends MiniGameScene {
     this.game.scale.on('resize', later);
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later);
     // The message too: a new Text size changes it while a capped block keeps its height.
-    for (const el of [root, root.parentElement, this.msg, this.skipBtn]) if (el) watch?.observe(el);
+    const hint = root.parentElement?.querySelectorAll<HTMLElement>('[data-hint-button]')[0];
+    for (const el of [root, root.parentElement, this.msg, this.skipBtn, hint])
+      if (el) watch?.observe(el);
     this.onTeardown(() => {
       this.game.scale.off('resize', later);
       watch?.disconnect();
@@ -611,7 +619,10 @@ export class StringGame extends MiniGameScene {
     words.style.cssText = large ? MISSION_BACKING : '';
   }
 
-  /** Keeps the 2D string above the text block, and below the mission line while there is room. */
+  /**
+   * Keeps the 2D string above the text block, below the mission line while there is room, and left
+   * of the Hint button when that reaches down to it.
+   */
   private placeString(): void {
     const root = this.gameArea;
     const overlay = root?.parentElement;
@@ -629,6 +640,7 @@ export class StringGame extends MiniGameScene {
     if (view !== this.view) {
       this.view = view;
       this.blockTop = H;
+      this.endX = X1;
     }
     this.blockTop = Math.min(this.blockTop, top);
     const missionEnd = mission ? (mission.offsetTop + mission.offsetHeight) * scale : 0;
@@ -637,6 +649,20 @@ export class StringGame extends MiniGameScene {
     // Short of room, the sway shrinks first; then the midline stops under the mission line.
     this.sway = Math.max(0, Math.min(SWAY_PX, (lowest - highest) / 2));
     this.midY = Math.max(highest, Math.min(MID_Y, lowest - this.sway));
+    this.stopShortOfHint(overlay, scale);
+  }
+
+  /**
+   * The Menu button sits above the Hint button and is no wider, so clearing Hint clears both. Like
+   * blockTop, the end only moves in until the view changes: a hidden button (after the win) or a
+   * shorter message does not send it back out.
+   */
+  private stopShortOfHint(overlay: HTMLElement, scale: number): void {
+    const hint = overlay.querySelectorAll<HTMLElement>('[data-hint-button]')[0];
+    if (!hint || !(hint.offsetWidth > 0)) return;
+    const bottom = (hint.offsetTop + hint.offsetHeight) * scale;
+    if (bottom <= this.midY - this.sway - BEAD_REACH_PX) return;
+    this.endX = Math.min(this.endX, hint.offsetLeft * scale - BEAD_REACH_PX - HINT_GAP_PX);
   }
 
   private showCount(): void {

@@ -1113,3 +1113,151 @@ describe('StringGame text block on a short screen (T-1821)', () => {
     }
   });
 });
+
+describe('StringGame string end clear of the Hint button (T-1850)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const find = (attr: string): FakeNode => {
+    const doc = (globalThis as unknown as { document: FakeDocument }).document;
+    return doc.body.all().find((n) => n.attrs[attr] !== undefined) as FakeNode;
+  };
+  interface Layout {
+    /** Overlay size in CSS px (16:9, so one scale to game px). */
+    width: number;
+    height: number;
+    mission: { offsetTop: number; offsetHeight: number };
+    blockTop: number;
+    hint: { offsetLeft: number; offsetTop: number; offsetWidth: number; offsetHeight: number };
+  }
+  /** Measured in a browser at 640x360, largest text: the button reaches down to the raised string. */
+  const SHORT: Layout = {
+    width: 640,
+    height: 360,
+    mission: { offsetTop: 72, offsetHeight: 60 },
+    blockTop: 163,
+    hint: { offsetLeft: 523, offsetTop: 82, offsetWidth: 101, offsetHeight: 66 },
+  };
+  /** Measured at 1280x720, normal text: the button is well above the string. */
+  const ROOMY: Layout = {
+    width: 1280,
+    height: 720,
+    mission: { offsetTop: 48, offsetHeight: 21 },
+    blockTop: 479,
+    hint: { offsetLeft: 1200, offsetTop: 52, offsetWidth: 72, offsetHeight: 44 },
+  };
+
+  function game() {
+    const drawn = { line: [] as number[], beads: [] as number[], ball: 0 };
+    let colour = 0;
+    const gfx: unknown = new Proxy(() => gfx, {
+      get: (_t, key) => {
+        if (key === 'then') return undefined;
+        if (key === 'scene') return {};
+        return (...a: number[]) => {
+          if (key === 'clear') drawn.line.length = drawn.beads.length = 0;
+          if (key === 'moveTo' || key === 'lineTo') drawn.line.push(a[0] as number);
+          if (key === 'fillStyle') colour = a[0] as number;
+          if (key === 'fillCircle' && colour === 0x66aaff) drawn.ball = a[0] as number;
+          else if (key === 'fillCircle') drawn.beads.push(a[0] as number);
+          return gfx;
+        };
+      },
+    });
+    const watched: unknown[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(el: unknown): void {
+          watched.push(el);
+        }
+        disconnect(): void {
+          watched.length = 0;
+        }
+      },
+    );
+    const hh = createSceneHarness(StringGame, { init });
+    h = hh;
+    (hh.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => gfx;
+    hh.create();
+    const scale = (hh.scene.game as unknown as { scale: FakeEmitter }).scale;
+    return {
+      drawn,
+      watched,
+      scale,
+      /** Gives the nodes of the current run this layout, then sends the scale manager's resize. */
+      layOut(l: Layout): void {
+        const root = find('data-string-ui');
+        Object.assign(root.parent as FakeNode, { clientWidth: l.width, clientHeight: l.height });
+        Object.assign(root, { offsetTop: l.blockTop, offsetWidth: l.width, offsetHeight: 100 });
+        Object.assign(find('data-mission'), l.mission);
+        Object.assign(find('data-hint-button'), l.hint);
+        scale.emit('resize');
+      },
+      /** The furthest right any part of the string is drawn: its line, or a bead's ring. */
+      end: (): number => Math.max(...drawn.line, ...drawn.beads.map((x) => x + 17)),
+      lastBead: (): number => drawn.beads[drawn.beads.length - 1]!,
+    };
+  }
+  const hintLeft = (l: Layout): number => (l.hint.offsetLeft * 720) / l.height;
+
+  it('ends the string and its last bead left of a Hint button that reaches down to it', () => {
+    const g = game();
+    g.layOut(SHORT);
+    expect(g.end()).toBeLessThan(hintLeft(SHORT));
+    expect(Math.max(...g.drawn.line)).toBe(g.lastBead());
+    // Measured, not fixed: a wider button moves the end further in.
+    const before = g.lastBead();
+    g.layOut({ ...SHORT, hint: { ...SHORT.hint, offsetLeft: 500, offsetWidth: 124 } });
+    expect(g.lastBead()).toBe(before - 46);
+  });
+
+  it('keeps the whole length under a button that is above the string', () => {
+    const g = game();
+    g.layOut(ROOMY);
+    expect(g.lastBead()).toBe(1180);
+    expect(Math.max(...g.drawn.line)).toBe(1180);
+    expect(g.drawn.line).toHaveLength(110);
+  });
+
+  it('glides to the last bead of the shortened string and wins', () => {
+    const g = game();
+    skipOpening(h!);
+    g.layOut(SHORT);
+    const end = g.lastBead();
+    run(h!, STRING_MAX_DURATION_MS);
+    expect(h!.results).toHaveLength(1);
+    expect(h!.results[0]?.outcome).toBe('won');
+    expect(g.drawn.ball).toBe(end);
+    expect((h!.scene as unknown as { reachedCount: number }).reachedCount).toBe(memoryBeads().length);
+    // The button hides on a win: the string does not spring back out.
+    g.layOut({ ...SHORT, hint: { offsetLeft: 0, offsetTop: 0, offsetWidth: 0, offsetHeight: 0 } });
+    expect(g.lastBead()).toBe(end);
+  });
+
+  it('does not move the end as the block shrinks in play, and measures again after a resize', () => {
+    const g = game();
+    g.layOut(SHORT);
+    const end = g.lastBead();
+    g.layOut({ ...SHORT, blockTop: 300 });
+    expect(g.lastBead()).toBe(end);
+    g.layOut(ROOMY);
+    expect(g.lastBead()).toBe(1180);
+  });
+
+  it('starts at full length and watches the button again on each of two restarts', () => {
+    const g = game();
+    const listening = g.scale.listenerCount('resize');
+    for (let round = 0; round < 3; round += 1) {
+      h!.update(16);
+      expect(g.lastBead()).toBe(1180);
+      expect(g.watched).toContain(find('data-hint-button'));
+      expect(g.scale.listenerCount('resize')).toBe(listening);
+      g.layOut(SHORT);
+      expect(g.lastBead()).toBeLessThan(hintLeft(SHORT));
+      h!.shutdown();
+      expect(g.watched).toHaveLength(0);
+      expect(g.scale.listenerCount('resize')).toBe(0);
+      if (round < 2) h!.create();
+    }
+  });
+});
