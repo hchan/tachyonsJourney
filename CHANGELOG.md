@@ -1527,3 +1527,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The large-text check (`qa textmax`) no longer hides any mini-game's failures behind known-failure entries, and no longer crashes on a rare fossil deal. (T-1814)
 - In the dark matter and dark energy mixing game of chapter 9, the message can now be read at 200 percent zoom with the largest text, and the counts and buttons no longer cover the mission line. (T-1802)
 - The game's own words no longer show through the Try again and hint panel. (T-1830)
+- The Goldilocks zone game keeps its text off the planet and band in a small window such as 200% zoom, and at the largest text size makes room there for at least two lines of the how-to. (T-1842)
