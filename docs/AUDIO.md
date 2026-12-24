@@ -99,7 +99,15 @@ Pure helpers for string notes: no DOM, no `AudioContext`.
 
 `progressNoteCue(i)` builds a short, soft note for a good move in a mini-game: a rising pentatonic base (261.6 Hz, two octaves, `PROGRESS_NOTE_COUNT` notes) with one quiet harmonic, quieter than the `success` cue. An index below the first note or above the last is clamped. `reducedLayers` keeps one layer at a lower gain and holds attack at the reduced-motion floor. The caption is "Soft rising note".
 
-`cueRouter` plays `progress-note-<i>` cues through `progressNoteCue`; `progressNoteId(i)` builds the id. No game uses it yet: Timing, Dodge and Platformer (planned).
+`cueRouter` plays `progress-note-<i>` cues through `progressNoteCue`; `progressNoteId(i)` builds the id. Three mini-game scenes emit one on `SOUND_CUE_EVENT`, counting from the first note (`i` = 0):
+
+| Game (chapters)                                                            | When a note plays                                                                                      | Which note                                                                                                   |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Timing (ch06), `src/game/minigames/timing/TimingRingGame.ts`               | Each on-time tap before the winning one                                                                | One step up per on-time tap. Retry keeps the count, so the notes carry on                                    |
+| Dodge (ch01, ch11), `src/game/minigames/dodge/DodgeGame.ts`                | On passing 25%, 50% and 75% of the way                                                                 | The first three notes in order. Retry starts them again                                                      |
+| Platformer (ch03, ch08), `src/game/minigames/platformer/PlatformerGame.ts` | On each landing on a new ledge (further along than any before), except the last one, which is the goal | Set by the ledge, so a further ledge sounds higher. Retry keeps the best ledge; "Try it easier" starts again |
+
+The winning move plays no progress note, only the `success` cue.
 
 ## Settings panel controls (`src/game/ui/SettingsPanel.ts`)
 
