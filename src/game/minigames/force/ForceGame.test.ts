@@ -35,8 +35,28 @@ afterEach(() => {
 const nodes = (): FakeNode[] =>
   (globalThis as unknown as { document: { body: FakeNode } }).document.body.all();
 const dirBtn = (dir: string): FakeNode => nodes().find((n) => n.attrs['data-force-dir'] === dir)!;
-const status = (): string =>
-  nodes().find((n) => n.attrs['data-force-status'] !== undefined)!.textContent;
+const statusNode = (): FakeNode => nodes().find((n) => n.attrs['data-force-status'] !== undefined)!;
+/** All text under a node, as a real DOM `textContent` (and a screen reader) gives it. */
+const textOf = (n: FakeNode): string =>
+  n
+    .all()
+    .map((c) => c.textContent)
+    .join('');
+const status = (): string => textOf(statusNode());
+/** True when the node or an ancestor is styled so that a sighted child cannot see it. */
+const unseen = (node: FakeNode): boolean => {
+  for (let n: FakeNode | undefined = node; n; n = n.parent)
+    if (n.hidden || /-9999|clip-path|display:none|visibility:hidden/.test(n.style['cssText'] ?? ''))
+      return true;
+  return false;
+};
+/** The text a sighted child can read under a node. */
+const seenText = (n: FakeNode): string =>
+  n
+    .all()
+    .filter((c) => !unseen(c))
+    .map((c) => c.textContent)
+    .join('');
 
 function start(init: MiniGameInit = mk()): NonNullable<typeof h> {
   h = createSceneHarness(ForceGame, { init });
@@ -102,6 +122,47 @@ describe('ForceGame', () => {
     // The question is still live: a right answer moves on.
     h!.click(dirBtn(answers()[0]!));
     expect(status()).toContain('Question 2 of 5');
+  });
+
+  it('shows the wrong-push hint on screen, not off to the side', () => {
+    start();
+    h!.click(dirBtn(wrongFor(answers()[0]!)));
+    const holder = nodes().find((n) => n.textContent.includes('Not quite.'))!;
+    expect(unseen(holder)).toBe(false);
+  });
+
+  it('shows the Yes! and retry words on screen', () => {
+    start();
+    h!.click(dirBtn(answers()[0]!));
+    expect(seenText(statusNode())).toMatch(/^Yes! The wire is pushed .+\. Question 2 of 5\. $/);
+    const wrong = wrongFor(answers()[1]!);
+    h!.click(dirBtn(wrong));
+    h!.click(dirBtn(wrong));
+    h!.click(h!.panelButton('Try again'));
+    expect(seenText(statusNode())).toBe('No problem, try this one again. Question 2 of 5. ');
+  });
+
+  it('shows the question once on screen while screen readers still hear all of it', () => {
+    start();
+    const question = nodes().find((n) => n.attrs['data-force-question'] !== undefined)!;
+    const onScreen = (): string => seenText(nodes()[0]!);
+    const times = (part: string): number => onScreen().split(part).length - 1;
+    expect(unseen(question)).toBe(false);
+    expect(times('Which way is the wire pushed?')).toBe(1);
+    expect(status()).toBe(`Question 1 of 5. ${question.textContent}`);
+    h!.click(dirBtn(wrongFor(answers()[0]!)));
+    expect(times('Which way is the wire pushed?')).toBe(1);
+    expect(status()).toMatch(/Thumb: which way the wire moves\. Which way is the wire pushed\?$/);
+  });
+
+  it('keeps one polite live region, read as a whole, with room reserved for two lines', () => {
+    start();
+    const live = (): FakeNode[] => nodes().filter((n) => n.attrs['aria-live'] !== undefined);
+    expect(live()).toEqual([statusNode()]);
+    h!.click(dirBtn(wrongFor(answers()[0]!)));
+    expect(live()).toEqual([statusNode()]);
+    expect(statusNode().attrs['aria-atomic']).toBe('true');
+    expect(statusNode().style['cssText']).toContain('min-height:2.5em');
   });
 
   it('the second wrong push opens the shared miss panel and keeps the question', () => {
