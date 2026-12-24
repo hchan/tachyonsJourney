@@ -2,7 +2,7 @@
 id: T-1800
 title: The mission line stays clear of the Menu and Hint buttons at large text
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high

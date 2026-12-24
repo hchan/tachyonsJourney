@@ -442,6 +442,57 @@ describe('persistent mission line', () => {
     expect(line.removed).toBe(true);
   });
 
+  it('pads both sides past the Menu and Hint buttons, scaling with --ui-scale (T-1800)', () => {
+    const created: { textContent: string; style: { cssText?: string } }[] = [];
+    const mk = (tag: string) => {
+      const el = {
+        tag,
+        style: {} as { cssText?: string },
+        textContent: '',
+        setAttribute() {},
+        appendChild() {},
+        addEventListener() {},
+        remove() {},
+      };
+      created.push(el);
+      return el;
+    };
+    vi.stubGlobal('document', { createElement: mk });
+    vi.stubGlobal('window', {});
+    class Probe extends (MiniGameScene as unknown as new () => Record<string, unknown>) {
+      build(): void {}
+    }
+    const scene = Object.assign(new Probe(), {
+      game: { events: { emit: () => {} }, canvas: {}, scale: {} },
+      events: { once: () => {}, off: () => {}, emit: () => {} },
+      registry: { get: () => undefined, events: { on() {}, off() {} } },
+    }) as unknown as { init(d: unknown): void; create(): void };
+    scene.init({ init });
+    scene.create();
+    const css = created.find((e) => e.textContent.startsWith('Mission:'))?.style.cssText ?? '';
+    // Two-value shorthand: the same padding left and right, so the line stays centred.
+    const side = /padding:0 ([^;]+);/.exec(css)?.[1] ?? '';
+    const terms =
+      /^max\(([\d.]+)rem \+ ([\d.]+)px, ([\d.]+)rem \* var\(--ui-scale,1\) \+ ([\d.]+)rem\)$/.exec(
+        side,
+      );
+    expect(terms, `side padding "${side}"`).not.toBeNull();
+    const [a, b, c, d] = (terms ?? []).slice(1).map(Number) as [number, number, number, number];
+    // [--ui-scale, root font px, px from the right edge to the further button], measured in Chrome.
+    const measured: [number, number, number][] = [
+      [0.8, 16, 80],
+      [0.8, 32, 117],
+      [1, 16, 80],
+      [1, 32, 117],
+      [1.5, 16, 84],
+      [1.5, 32, 152],
+    ];
+    for (const [ui, rem, reach] of measured) {
+      const padding = Math.max(a * rem + b, c * rem * ui + d * rem);
+      expect(padding, `ui ${ui}, rem ${rem}`).toBeGreaterThanOrEqual(reach);
+    }
+  });
+
   it('keeps exactly one mission node across two init+create cycles and a miss+retry', () => {
     const created: Record<string, unknown>[] = [];
     const mk = (tag: string) => {
