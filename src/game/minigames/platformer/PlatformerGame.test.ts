@@ -165,6 +165,29 @@ describe('PlatformerGame', () => {
     expect(right.listeners.pointerdown).toHaveLength(1);
   });
 
+  // The buttons are 72px whatever the text size, so the arrow font has to stop growing.
+  it.each([
+    ['1280x720, normal text', 16, 1, 28],
+    ['1920x1080, normal text', 16, 1.5, 42],
+    ['1280x720, largest text', 32, 1, 56],
+    ['1920x1080, largest text', 32, 1.5, 56],
+    ['3840x2160, largest text', 32, 3, 56],
+  ])('keeps the arrows inside their buttons at %s', (_what, rem, scale, px) => {
+    start('ch03.game');
+    const all = (
+      document.body as unknown as {
+        all(): { attrs: Record<string, string>; style: Record<string, string> }[];
+      }
+    ).all();
+    for (const name of ['Move left', 'Move right', 'Jump']) {
+      const css = all.find((n) => n.attrs['aria-label'] === name)!.style.cssText!;
+      const size = /font:(.+?) sans-serif;/.exec(css)![1]!;
+      const grown = parseFloat(/calc\(([\d.]+)rem/.exec(size)![1]!) * rem * scale;
+      const cap = /^min\(.*, ([\d.]+)px\)$/.exec(size)?.[1];
+      expect(Math.min(grown, Number(cap ?? Infinity))).toBe(px);
+    }
+  });
+
   it('names each button key in aria-keyshortcuts, and keeps them after a restart', () => {
     const want: Record<string, string> = {
       'Move left': 'ArrowLeft A',

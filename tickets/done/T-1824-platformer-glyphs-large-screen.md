@@ -2,7 +2,7 @@
 id: T-1824
 title: The platformer button arrows stay inside their buttons at largest text on a large window
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
