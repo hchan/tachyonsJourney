@@ -9,6 +9,7 @@ import {
   PANELS,
   knownTicket,
   layoutProblems,
+  measurePin,
   panelProblems,
   seedMax,
   type Box,
@@ -240,4 +241,135 @@ test('the known list leaves the ratio and force games reporting their own overla
   assert.equal(knownTicket('ch09.game', overlap), undefined);
   assert.equal(knownTicket('ch09.force', overlap), undefined);
   assert.equal(knownTicket('ch09.game', 'text "Mission: x" under button "Menu"'), 'T-1800');
+});
+
+// A sticky line in a 300px tall scrolling list: it sits at 220..260 and pins at the top after 220px.
+const listView = box(0, 0, 400, 300);
+const list = scroller(listView, { minDy: -260 });
+const stickyLine = (): LayoutItem =>
+  text('message', box(0, 220, 400, 260), {
+    scroll: list,
+    pin: { minDy: -220, maxDy: 0, lag: 0 },
+  });
+const row = (name: string, top: number, bottom: number): LayoutItem =>
+  button(name, box(0, top, 100, bottom), { scroll: list });
+
+test('a sticky line moves with its list, so rows the pinned line clears are no finding', () => {
+  // Above the line in flow, just under it, and last: each can be shown whole and clear of it.
+  const rows = [row('above', 40, 100), row('below', 270, 330), row('last', 500, 560)];
+  assert.deepEqual(problems(stickyLine(), ...rows), []);
+  assert.deepEqual(problems(...rows, stickyLine()), []);
+});
+
+test('a sticky line that really covers a row is still a finding', () => {
+  // Too tall to fit under the pinned line, though it fits the view.
+  assert.deepEqual(problems(stickyLine(), row('tall', 270, 550)), [
+    'text "message" under button "tall"',
+  ]);
+  // Laid out over the line: wherever the list is scrolled, one is on the other.
+  assert.deepEqual(problems(stickyLine(), row('tucked', 250, 310)), [
+    'text "message" under button "tucked"',
+  ]);
+  assert.deepEqual(problems(stickyLine(), text('words', box(0, 250, 100, 310), { scroll: list })), [
+    'text "message" over text "words"',
+  ]);
+});
+
+test('what is beside a sticky line is never under it, even when too tall to show whole', () => {
+  const beside = text('aside', box(400, 0, 500, 400), { scroll: list });
+  assert.deepEqual(problems(stickyLine(), beside), []);
+});
+
+test('a row under a pinned line is a finding only when it cannot be scrolled out from under it', () => {
+  const pinned = (pin: LayoutItem['pin'], scroll: ScrollBox): LayoutItem[] => [
+    text('message', box(0, 0, 400, 40), { scroll, pin }),
+    button('row', box(0, 10, 100, 40), { scroll }),
+  ];
+  // Scrolled 100px past where the line pinned, with 200px to scroll back.
+  const back = scroller(listView, { minDy: -100, maxDy: 200 });
+  assert.deepEqual(problems(...pinned({ minDy: 0, maxDy: 100, lag: 100 }, back)), []);
+  // A line that starts at the top has no way to go, and the row cannot be scrolled back.
+  const start = scroller(listView, { minDy: -100 });
+  assert.equal(problems(...pinned({ minDy: 0, maxDy: 0, lag: 0 }, start)).length, 1);
+});
+
+test('a row under a sticky bottom bar can be scrolled up out of it', () => {
+  const bar = (scroll: ScrollBox): LayoutItem =>
+    text('bar', box(0, 250, 400, 300), { scroll, pin: { minDy: -30, maxDy: 0, lag: -170 } });
+  const under = (scroll: ScrollBox): LayoutItem => button('row', box(0, 260, 100, 290), { scroll });
+  const long = scroller(listView, { minDy: -200 });
+  assert.deepEqual(problems(bar(long), under(long)), []);
+  const short = scroller(listView);
+  assert.equal(problems(bar(short), under(short)).length, 1);
+});
+
+test('lines of one sticky block move together, so lines that overlap stay a problem', () => {
+  const pin = { minDy: -220, maxDy: 0, lag: 0 };
+  const a = text('one', box(0, 220, 100, 250), { scroll: list, pin });
+  const b = text('two', box(0, 230, 100, 260), { scroll: list, pin: { ...pin } });
+  assert.deepEqual(problems(a, b), ['text "one" over text "two"']);
+});
+
+test('a sticky button is reachable only as far as it travels', () => {
+  const at = box(0, 320, 100, 370);
+  const go = (minDy: number): LayoutItem =>
+    button('Go', at, { scroll: list, pin: { minDy, maxDy: 0, lag: 0 } });
+  assert.deepEqual(problems(go(-260)), []);
+  assert.deepEqual(problems(go(-20)), ['button "Go" cannot be reached']);
+});
+
+/** A sticky element in a 300px scroller, as the browser would place it at each scroll position. */
+function fakeSticky(o: {
+  natural: number;
+  height: number;
+  at: number;
+  end: number;
+  edge: 'top' | 'bottom';
+  /** Where the sticky element's own block ends, which pushes it out past its pin position. */
+  blockEnd?: number;
+}) {
+  const scroller = {
+    clientTop: 0,
+    clientHeight: 300,
+    scrollTop: o.at,
+    getBoundingClientRect: () => ({ top: 100, bottom: 400 }),
+    scrollTo({ top }: { top: number }) {
+      this.scrollTop = Math.max(0, Math.min(o.end, top));
+    },
+  };
+  const el = {
+    getBoundingClientRect() {
+      let y = o.natural - scroller.scrollTop;
+      y = o.edge === 'top' ? Math.max(y, 0) : Math.min(y, 300 - o.height);
+      if (o.blockEnd !== undefined) y = Math.min(y, o.blockEnd - scroller.scrollTop - o.height);
+      return { top: 100 + y, bottom: 100 + y + o.height };
+    },
+  };
+  const inset = o.edge === 'top' ? { top: 0, bottom: NaN } : { top: NaN, bottom: 0 };
+  return { pin: measurePin(el, scroller, inset), scroller };
+}
+
+test('measurePin reads how far a sticky element travels and puts the scroll back', () => {
+  const low = fakeSticky({ natural: 220, height: 40, at: 0, end: 260, edge: 'top' });
+  assert.deepEqual(low.pin, { minDy: -220, maxDy: 0, lag: 0 });
+  assert.equal(low.scroller.scrollTop, 0);
+  // Already pinned: it stays put for the first 100px scrolled back.
+  const pinned = fakeSticky({ natural: 50, height: 40, at: 150, end: 400, edge: 'top' });
+  assert.deepEqual(pinned.pin, { minDy: 0, maxDy: 50, lag: 100 });
+  assert.equal(pinned.scroller.scrollTop, 150);
+  const foot = fakeSticky({ natural: 400, height: 50, at: 0, end: 200, edge: 'bottom' });
+  assert.deepEqual(foot.pin, { minDy: -50, maxDy: 0, lag: -150 });
+});
+
+test('measurePin gives up on a sticky element its block pushes past the pin position', () => {
+  const gone = fakeSticky({
+    natural: 20,
+    height: 40,
+    at: 0,
+    end: 260,
+    edge: 'top',
+    blockEnd: 100,
+  });
+  assert.equal(gone.pin, null);
+  assert.equal(gone.scroller.scrollTop, 0);
 });

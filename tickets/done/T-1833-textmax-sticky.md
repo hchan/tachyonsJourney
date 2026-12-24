@@ -2,7 +2,7 @@
 id: T-1833
 title: qa textmax lets a sticky line move with its scroller until it pins
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

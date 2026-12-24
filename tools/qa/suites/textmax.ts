@@ -55,6 +55,15 @@ export interface ScrollBox {
   minDy: number;
   maxDy: number;
 }
+/**
+ * How a sticky item moves up and down when its scroller's content shifts by `t`: by `t - lag`, held
+ * between minDy and maxDy, where it is pinned.
+ */
+export interface Pin {
+  minDy: number;
+  maxDy: number;
+  lag: number;
+}
 /** One line of visible text, or one button or link, as the page shows it now. */
 export interface LayoutItem {
   kind: 'text' | 'control';
@@ -65,6 +74,8 @@ export interface LayoutItem {
   /** What non-scrolling ancestors let through. */
   clip: Box;
   scroll: ScrollBox | null;
+  /** Set when the item, or what holds it, is sticky inside `scroll`. */
+  pin?: Pin | null;
   /** True for text that is part of a button or link. */
   inControl: boolean;
   /** Part of the miss / hint panel. */
@@ -109,6 +120,40 @@ function shiftFits(
   return !avoid || from <= avoid[0] - hi + TOL || to >= avoid[1] - lo - TOL;
 }
 
+/** How far up or down the item itself can still move. */
+function travelY(i: LayoutItem): [number, number] {
+  const range = i.pin ?? i.scroll;
+  return [range?.minDy ?? 0, range?.maxDy ?? 0];
+}
+
+/** Where the item's box is once its scroller's content has shifted down by `t`. */
+function shifted(i: LayoutItem, t: number): Box {
+  const dy = i.pin ? Math.min(i.pin.maxDy, Math.max(i.pin.minDy, t - i.pin.lag)) : t;
+  return { ...i.box, top: i.box.top + dy, bottom: i.box.bottom + dy };
+}
+
+/**
+ * For two items of one scroller of which at least one is sticky: true when some scroll position shows
+ * `a` whole and clear of `b`.
+ */
+function canPart(a: LayoutItem, b: LayoutItem, vp: ViewportSize): boolean {
+  const s = a.scroll!;
+  const v = area(a, vp);
+  if (!shiftFits([a.box.left, a.box.right], [v.left, v.right], [s.minDx, s.maxDx])) return false;
+  const top = v.top - TOL;
+  const bottom = v.bottom + TOL;
+  // The gap between the two changes evenly between these positions, so no others need trying.
+  const lag = a.pin?.lag ?? 0;
+  const turns = [s.minDy, s.maxDy, top - a.box.top + lag, bottom - a.box.bottom + lag];
+  for (const { pin } of [a, b]) if (pin) turns.push(pin.lag + pin.minDy, pin.lag + pin.maxDy);
+  return turns.some((turn) => {
+    const t = Math.min(s.maxDy, Math.max(s.minDy, turn));
+    const at = shifted(a, t);
+    // A hair of slack: the positions above are sums that may not come back exactly.
+    return at.top >= top - 0.01 && at.bottom <= bottom + 0.01 && !overlaps(at, shifted(b, t));
+  });
+}
+
 /** True when scrolling `a` can show it whole and clear of `b`. */
 function canClear(a: LayoutItem, b: LayoutItem, vp: ViewportSize): boolean {
   const s = a.scroll;
@@ -117,7 +162,7 @@ function canClear(a: LayoutItem, b: LayoutItem, vp: ViewportSize): boolean {
   const x: [number, number] = [a.box.left, a.box.right];
   const y: [number, number] = [a.box.top, a.box.bottom];
   return (
-    shiftFits(y, [v.top, v.bottom], [s.minDy, s.maxDy], [b.box.top, b.box.bottom]) ||
+    shiftFits(y, [v.top, v.bottom], travelY(a), [b.box.top, b.box.bottom]) ||
     shiftFits(x, [v.left, v.right], [s.minDx, s.maxDx], [b.box.left, b.box.right])
   );
 }
@@ -127,14 +172,33 @@ function reachable(a: LayoutItem, vp: ViewportSize): boolean {
   const s = a.scroll;
   return (
     shiftFits([a.box.left, a.box.right], [v.left, v.right], [s?.minDx ?? 0, s?.maxDx ?? 0]) &&
-    shiftFits([a.box.top, a.box.bottom], [v.top, v.bottom], [s?.minDy ?? 0, s?.maxDy ?? 0])
+    shiftFits([a.box.top, a.box.bottom], [v.top, v.bottom], travelY(a))
   );
 }
 
 function collide(a: LayoutItem, b: LayoutItem, vp: ViewportSize): boolean {
-  // Items that scroll together never move apart.
-  if (a.scroll && a.scroll.id === b.scroll?.id) return overlaps(a.box, b.box);
-  const seen = (i: LayoutItem): Box => (i.scroll ? area(i, vp) : cut(i.box, area(i, vp)));
+  if (a.scroll && a.scroll.id === b.scroll?.id) {
+    // Items that move alike never come apart.
+    if (JSON.stringify(a.pin ?? null) === JSON.stringify(b.pin ?? null))
+      return overlaps(a.box, b.box);
+    // Sticking is up and down only: what is side by side stays so.
+    if (Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) <= TOL) return false;
+    if (a.pin && b.pin) return !canPart(a, b, vp) && !canPart(b, a, vp);
+    // Seeing the sticky one is no help: what scrolls on past it must get clear of it.
+    return !(a.pin ? canPart(b, a, vp) : canPart(a, b, vp));
+  }
+  // A scrolling item may show anywhere in its view; a sticky one only along its travel.
+  const seen = (i: LayoutItem): Box => {
+    if (!i.scroll) return cut(i.box, area(i, vp));
+    if (!i.pin) return area(i, vp);
+    const swept = {
+      left: i.box.left + i.scroll.minDx,
+      right: i.box.right + i.scroll.maxDx,
+      top: i.box.top + i.pin.minDy,
+      bottom: i.box.bottom + i.pin.maxDy,
+    };
+    return cut(swept, area(i, vp));
+  };
   if (!overlaps(seen(a), seen(b))) return false;
   return !canClear(a, b, vp) && !canClear(b, a, vp);
 }
@@ -344,6 +408,49 @@ export const PANELS: Panel[] = [
   },
 ];
 
+/** What measurePin needs of an element or its scroller. */
+interface Measurable {
+  getBoundingClientRect(): { top: number; bottom: number };
+}
+interface Scroller extends Measurable {
+  clientTop: number;
+  clientHeight: number;
+  scrollTop: number;
+  scrollTo(to: { top: number; behavior: 'instant' }): void;
+}
+
+/**
+ * Page side (its source goes into COLLECT, so it may use nothing outside itself): scrolls to both ends
+ * to see how far a sticky element travels, then scrolls back. `inset` is its CSS top and bottom, NaN
+ * for auto. Null when the element's own block pushes it past its pin position, which Pin cannot say.
+ */
+export function measurePin(
+  el: Measurable,
+  scroller: Scroller,
+  inset: { top: number; bottom: number },
+): Pin | null {
+  const from = scroller.scrollTop;
+  const now = el.getBoundingClientRect().top;
+  const at = (top: number) => {
+    scroller.scrollTo({ top, behavior: 'instant' });
+    const r = el.getBoundingClientRect();
+    const view = scroller.getBoundingClientRect().top + scroller.clientTop;
+    return {
+      moved: r.top - now,
+      below: r.top - view,
+      above: view + scroller.clientHeight - r.bottom,
+      scrollTop: scroller.scrollTop,
+    };
+  };
+  const start = at(0);
+  const end = at(1e9);
+  scroller.scrollTo({ top: from, behavior: 'instant' });
+  const toTop = !Number.isNaN(inset.top);
+  if (toTop ? end.below < inset.top - 1 : start.above < inset.bottom - 1) return null;
+  const lag = toTop ? from - start.moved : from - end.scrollTop - end.moved;
+  return { minDy: end.moved, maxDy: start.moved, lag };
+}
+
 /** Page side: every visible line of text and every button, with what clips and scrolls it. */
 const COLLECT = `(() => {
   const CONTROL = 'button,a[href],input,select,textarea,summary,[role=button]';
@@ -361,13 +468,18 @@ const COLLECT = `(() => {
     return true;
   };
   const scrollers = [];
+  const measurePin = ${measurePin.toString()};
   const frame = (start) => {
-    let scroll = null, clip = ALL, inner = ALL, stuck = false;
+    let scroll = null, clip = ALL, inner = ALL, stuck = false, sticky = null, pin = null;
     for (let a = start; a && a !== document.body; a = a.parentElement) {
       const s = getComputedStyle(a), r = a.getBoundingClientRect();
       const view = { left: r.left + a.clientLeft, top: r.top + a.clientTop, right: r.left + a.clientLeft + a.clientWidth, bottom: r.top + a.clientTop + a.clientHeight };
       const x = /auto|scroll/.test(s.overflowX) && a.scrollWidth > a.clientWidth + 1;
       const y = /auto|scroll/.test(s.overflowY) && a.scrollHeight > a.clientHeight + 1;
+      if (!scroll && !stuck && sticky && (x || y)) {
+        pin = measurePin(sticky.el, a, sticky.inset);
+        stuck = !pin;
+      }
       if (!scroll && !stuck && (x || y)) {
         if (!scrollers.includes(a)) scrollers.push(a);
         scroll = { id: scrollers.indexOf(a), view,
@@ -377,11 +489,16 @@ const COLLECT = `(() => {
         if (scroll || stuck) clip = cut(clip, view);
         else inner = cut(inner, view);
       }
-      if (s.position === 'sticky') stuck = true;
+      if (s.position === 'sticky') {
+        // The first one below the scroller, pinned at the top or foot, moves as measurePin says; any other stays put.
+        const inset = { top: parseFloat(s.top), bottom: parseFloat(s.bottom) };
+        if (!scroll && !sticky && !(Number.isNaN(inset.top) && Number.isNaN(inset.bottom))) sticky = { el: a, inset };
+        else stuck = true;
+      }
       if (s.position === 'fixed') break;
     }
     if (!scroll) { clip = cut(clip, inner); inner = ALL; }
-    return { scroll, clip, inner };
+    return { scroll, pin, clip, inner };
   };
   const panel = document.querySelector('[data-attempt-panel]:not([hidden])');
   const item = (kind, el, b, f, label) => {
@@ -392,7 +509,7 @@ const COLLECT = `(() => {
       if (i.right > i.left && i.bottom > i.top)
         underPanel = !!document.elementFromPoint((i.left + i.right) / 2, (i.top + i.bottom) / 2)?.closest('[data-attempt-panel]');
     }
-    return { kind, name: label, path: path(el), box: b, clip: f.clip, scroll: f.scroll,
+    return { kind, name: label, path: path(el), box: b, clip: f.clip, scroll: f.scroll, pin: f.pin,
       inControl: !!el.closest(CONTROL), panel: inPanel, underPanel };
   };
   const out = [];
