@@ -101,13 +101,13 @@ export const ch03: Chapter = {
     {
       id: 'ch03.fact.star-core',
       title: 'Leaving the star',
-      body: 'Light made deep inside a star bumps around for a very long time before it gets out. Its energy gets shared out into many smaller bits of light, called photons.',
+      body: 'Light made deep inside a star bumps around for a very long time before it gets out. Its energy gets shared out into many smaller packets of light. Each packet is called a photon.',
       tag: 'established',
     },
     {
       id: 'ch03.fact.long-trip',
       title: 'A slow way out',
-      body: "Light made in the Sun's core takes a very long time to get out, tens of thousands of years or more.",
+      body: "Energy made in the Sun's core takes somewhere between tens of thousands and a few hundred thousand years to reach the surface.",
       tag: 'established',
     },
     {

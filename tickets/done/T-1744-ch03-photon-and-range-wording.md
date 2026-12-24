@@ -2,7 +2,7 @@
 id: T-1744
 title: ch03 photon and light-trip wording after science check
 kind: content
-status: ready
+status: done
 chapter: ch03
 parent: none
 priority: normal

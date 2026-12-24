@@ -272,6 +272,13 @@ describe('chapter facts', () => {
     }
   });
 
+  it('words chapter 3 photon and light-trip facts carefully (T-1744)', () => {
+    const ch3 = CHAPTERS.find((c) => c.id === 'ch03-birth-of-gamma-ray');
+    const body = (id: string) => ch3?.facts.find((f) => f.id === id)?.body ?? '';
+    expect(body('ch03.fact.star-core')).toContain('Each packet is called a photon');
+    expect(body('ch03.fact.long-trip')).toContain('a few hundred thousand years');
+  });
+
   it('keeps fact titles unique across all chapters', () => {
     const seen = new Map<string, string>();
     for (const c of CHAPTERS) {
