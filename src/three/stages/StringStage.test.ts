@@ -273,6 +273,104 @@ describe('StringStage brightness', () => {
   }
 });
 
+/** An orb's box in design px (1280x720), where the camera draws it. */
+function faceBox(stage: StringStage, name: string) {
+  stage.scene.updateMatrixWorld();
+  stage.camera.updateMatrixWorld();
+  const orb = named(stage, name);
+  const centre = orb.getWorldPosition(new THREE.Vector3());
+  const edge = centre.clone();
+  edge.x += orb.getWorldScale(new THREE.Vector3()).x;
+  centre.project(stage.camera);
+  edge.project(stage.camera);
+  const x = (centre.x + 1) * 640;
+  const y = (1 - centre.y) * 360;
+  const r = (edge.x + 1) * 640 - x;
+  return { left: x - r, right: x + r, top: y - r, bottom: y + r };
+}
+
+describe('StringStage at the largest Text size', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const textSize = (size: string): void => {
+    vi.stubGlobal('document', {
+      documentElement: {
+        getAttribute: (name: string) => (name === 'data-text-size' ? size : null),
+      },
+    });
+  };
+
+  for (const reduced of [false, true]) {
+    it(`keeps both faces clear of the text and buttons (${reduced ? 'reduced' : 'full'} motion)`, () => {
+      textSize('max');
+      const stage = new StringStage(THREE, { reducedMotion: reduced });
+      // A whole bob.
+      run(
+        stage,
+        0,
+        2600,
+        () => IDLE,
+        () => {
+          const tachyon = faceBox(stage, 'cast-tachyon');
+          const tera = faceBox(stage, 'cast-tera');
+          for (const face of [tachyon, tera]) {
+            // Under the progress bar, and over the mission line, which starts 96px down.
+            expect(face.top).toBeGreaterThan(24);
+            expect(face.bottom).toBeLessThan(96);
+          }
+          // At 640x360, Keep going and its focus ring reach 256px in; Menu starts at 1096px.
+          expect(tachyon.left).toBeGreaterThan(256);
+          expect(tera.right).toBeLessThan(1096);
+        },
+      );
+      stage.dispose();
+    });
+  }
+
+  it('keeps the string and bead between the two, at the same depth', () => {
+    textSize('max');
+    const stage = new StringStage(THREE);
+    stage.setState({ ...IDLE, progress: 1 });
+    stage.update(0);
+    stage.scene.updateMatrixWorld();
+    const p = line(stage).geometry.getAttribute('position');
+    const at = (i: number) =>
+      line(stage).localToWorld(new THREE.Vector3().fromBufferAttribute(p, i));
+    const world = (name: string) => named(stage, name).getWorldPosition(new THREE.Vector3());
+    expect(world('cast-tachyon').x).toBeLessThan(at(0).x);
+    expect(world('cast-tera').x).toBeGreaterThan(at(p.count - 1).x);
+    expect(world('string-bead').distanceTo(at(p.count - 1))).toBeCloseTo(0, 5);
+    expect(at(0).z).toBeCloseTo(-8, 5);
+    expect(world('cast-tachyon').z).toBeCloseTo(-8, 5);
+    stage.dispose();
+  });
+
+  it('moves only at the largest size, and goes back when the setting changes', () => {
+    const boxes = (stage: StringStage) =>
+      ['cast-tachyon', 'cast-tera', 'string-bead'].map((name) => faceBox(stage, name));
+    const usual = new StringStage(THREE);
+    usual.update(0);
+    const rest = boxes(usual);
+    usual.dispose();
+
+    for (const size of ['normal', 'large', 'huge']) {
+      textSize(size);
+      const stage = new StringStage(THREE);
+      stage.update(0);
+      expect(boxes(stage), size).toEqual(rest);
+      textSize('max');
+      stage.update(0);
+      expect(boxes(stage), size).not.toEqual(rest);
+      textSize(size);
+      stage.update(0);
+      expect(boxes(stage), size).toEqual(rest);
+      stage.dispose();
+    }
+  });
+});
+
 describe('StringStage reduced motion', () => {
   it('keeps a flat, still string and shows a tug as a steady brighter colour', () => {
     const stage = new StringStage(THREE, { reducedMotion: true });

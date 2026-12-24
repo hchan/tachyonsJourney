@@ -2,7 +2,7 @@
 id: T-1895
 title: Keep going covers part of the 3D Tachyon in the string game at the largest text
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: low

@@ -3,8 +3,9 @@
  * (right) with a rider bead at `progress`, in front of the wormhole backdrop (whose own thin
  * line is hidden here). It sits high and far back, so it is not taken for the 2D string the
  * player steers. Shape and glow come from core/stringResonance; this stage adds the clock,
- * the smoothing and the meshes. The stage never mounts itself: ThreeHost does, and calls
- * `dispose()` on scene shutdown.
+ * the smoothing and the meshes. At the largest Text size the pair and its string are drawn
+ * higher and a little smaller, clear of the DOM text and buttons. The stage never mounts
+ * itself: ThreeHost does, and calls `dispose()` on scene shutdown.
  */
 import type * as THREE from 'three';
 import {
@@ -45,6 +46,13 @@ const ORB_SCALE = 0.55;
 const POINTS = 97;
 const STRING_COLOUR = 0xffd27a;
 const BEAD_COLOUR = 0xfff4d6;
+/**
+ * The largest Text size brings the mission line down over the two faces, and Keep going in over
+ * Tachyon's. One rule for it: the two, their string and the bead are drawn this much smaller, at
+ * the same depth, with the resting string at this height: between the progress bar and the line.
+ */
+const LARGEST_TEXT_SCALE = 0.85;
+const LARGEST_TEXT_Y = 4.85;
 
 /** Fastest the core envelope itself rises and falls, per ms; the stage never moves faster. */
 const ENV_RISE_PER_MS = 1.5 / TUG_ATTACK_MS;
@@ -72,6 +80,8 @@ export class StringStage extends ThreeStage {
   private readonly tinted: { material: THREE.Material & { color: THREE.Color }; hex: number }[];
   private readonly orbs: CastOrb[];
   private readonly backdrop: THREE.Object3D;
+  /** The two orbs, the string and the bead, so that they move as one. */
+  private readonly pair: THREE.Group;
 
   constructor(three: ThreeModule, options: StringStageOptions = {}) {
     super(three);
@@ -90,6 +100,9 @@ export class StringStage extends ThreeStage {
       });
       // The backdrop only: a scene-wide walk would also take the orbs' shared sphere.
       this.adopt(collectGltfResources({ scene: this.backdrop as THREE.Group }));
+      this.pair = new three.Group();
+      this.pair.name = 'string-pair';
+      this.scene.add(this.pair);
 
       // An orb shares ref-counted geometry, so only its own dispose() may free it.
       this.orbs = (
@@ -101,7 +114,7 @@ export class StringStage extends ThreeStage {
         const orb = this.own(new CastOrb(three, id, STRING_Y));
         orb.mesh.position.set(x, STRING_Y, STRING_Z);
         orb.setBaseScale(ORB_SCALE);
-        this.scene.add(orb.mesh);
+        this.pair.add(orb.mesh);
         return orb;
       });
 
@@ -139,7 +152,7 @@ export class StringStage extends ThreeStage {
       this.bead = new three.Mesh(this.own(new three.SphereGeometry(0.18, 16, 12)), beadMaterial);
       this.bead.name = 'string-bead';
       this.bead.position.set(-HALF_LENGTH, STRING_Y, STRING_Z);
-      this.scene.add(line, halo, this.bead);
+      this.pair.add(line, halo, this.bead);
 
       this.tinted = [
         { material: lineMaterial, hex: STRING_COLOUR },
@@ -185,6 +198,7 @@ export class StringStage extends ThreeStage {
     this.fadeGlow(glowLevel(progress, this.reducedMotion ? lit : this.envelope), step);
     this.tint();
     this.shapeString(harmonicCount(reachedCount), progress);
+    this.placePair();
 
     const fade = this.backdrop.userData.update as
       ((elapsedSeconds: number, reducedMotion: boolean) => void) | undefined;
@@ -221,6 +235,20 @@ export class StringStage extends ThreeStage {
     }
     const most = step / GLOW_HALF_CYCLE_MS;
     this.glow = gap <= most ? target : this.glow + direction * most;
+  }
+
+  /** Read on each update: the Text size can change from the Menu while the game is up. */
+  private placePair(): void {
+    const largest =
+      typeof document !== 'undefined' &&
+      document.documentElement?.getAttribute('data-text-size') === 'max';
+    const scale = largest ? LARGEST_TEXT_SCALE : 1;
+    this.pair.scale.setScalar(scale);
+    this.pair.position.set(
+      0,
+      largest ? LARGEST_TEXT_Y - scale * STRING_Y : 0,
+      STRING_Z * (1 - scale),
+    );
   }
 
   private tint(): void {
