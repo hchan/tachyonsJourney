@@ -2,7 +2,7 @@
 id: T-1761
 title: Show the 3D string behind the ch12 string game
 kind: feature
-status: ready
+status: done
 chapter: ch12-you-found-me
 parent: none
 priority: normal

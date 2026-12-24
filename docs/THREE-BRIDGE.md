@@ -21,6 +21,7 @@ The two renderers never share a WebGL context: Phaser 4 and three cache GL state
 | `domView(game)`      | `src/three/ThreeHost.ts`              | Attaches the back canvas to `#three-layer` and measures the Phaser canvas                                                                                                                      |
 | `ThreeStage`         | `src/three/ThreeStage.ts`             | One scene's 3D: `scene`, `camera`, `update()`, `resize()`, `own()`, `dispose()`                                                                                                                |
 | `PlanetStage`        | `src/three/stages/PlanetStage.ts`     | A seeded procedural planet; no asset files                                                                                                                                                     |
+| `StringStage`        | `src/three/stages/StringStage.ts`     | The chapter 12 string in 3D, in front of the `wormhole` backdrop, driven by `setState()` snapshots from the string game                                                                        |
 | `ArtSlot`            | `src/three/assets/ArtSlot.ts`         | One place in a stage where art goes: a procedural placeholder at once, then the catalogued model fades in over it                                                                              |
 | `ART_CATALOG`        | `src/three/assets/artCatalog.ts`      | Maps an art id to a model id in `MODELS` (`modelManifest.ts`); empty today, so every slot keeps its placeholder                                                                                |
 | `loadGltf`           | `src/three/assets/GltfAssets.ts`      | Loads a `.glb` into a stage; `defaultSource()` sets the meshopt decoder so compressed models load                                                                                              |
@@ -73,6 +74,8 @@ Any other id gets a generic star field.
 
 `TitleScene` is a user, and `EndingScene` follows the same pattern. It checks `webgl2Available()`, awaits `getThreeHost(this.game)`, returns if the scene shut down meanwhile, then calls `host.mountForScene(this.events, new PlanetStage(host.three, { reducedMotion }))`. If WebGL2 is missing or three fails to load, it draws a 2D star field instead; the next `getThreeHost` call retries.
 
+The string mini-game mounts `StringStage` through `mountStringStage` (`src/game/minigames/string/stringStage.ts`), built like `mountStoryStage`: a lazy import of the stage, a WebGL2 check and an `isCurrent` guard, so a load that finishes after the scene shut down mounts nothing. A failure is silent for the player and leaves the 2D game as it was. `StringGame` pushes state with `stage.setState()` and only drops its reference on teardown; the host disposes the stage.
+
 A stage is created with `host.three` (the lazily loaded module), never with a static `import * as THREE from 'three'` value import.
 
 ## Loop and timing
@@ -121,7 +124,7 @@ Only `ThreeHost` creates or disposes the renderer. Leaving a scene returns `rend
 
 ## Tests
 
-`src/three/ThreeHost.test.ts` runs in Node with fake emitters and a fake renderer: one host per game, lazy load, render only on `poststep`, pause while hidden, 10 resizes, 50 mount cycles, shutdown hooks, destroy and memory baseline. `src/three/ThreeHost.stepError.test.ts` covers a throwing stage being dropped once (memory back to baseline, no second dispose on shutdown, a new stage rendering afterwards, and the dispose-throws case). `src/three/assets/ArtSlot.test.ts`, `GltfAssets.test.ts` and `modelManifest.test.ts` cover the art slot, the loader and the manifest. Memory baseline tests for leaving scenes: `src/game/scenes/TitleScene.memory.test.ts`, `src/game/scenes/EndingScene.memory.test.ts` and `src/three/PlanetStage.memory.test.ts`; `src/three/stages/ChapterStage.test.ts` covers `ChapterStage` backdrops freeing their memory on dispose.
+`src/three/ThreeHost.test.ts` runs in Node with fake emitters and a fake renderer: one host per game, lazy load, render only on `poststep`, pause while hidden, 10 resizes, 50 mount cycles, shutdown hooks, destroy and memory baseline. `src/three/ThreeHost.stepError.test.ts` covers a throwing stage being dropped once (memory back to baseline, no second dispose on shutdown, a new stage rendering afterwards, and the dispose-throws case). `src/three/assets/ArtSlot.test.ts`, `GltfAssets.test.ts` and `modelManifest.test.ts` cover the art slot, the loader and the manifest. Memory baseline tests for leaving scenes: `src/game/scenes/TitleScene.memory.test.ts`, `src/game/scenes/EndingScene.memory.test.ts` and `src/three/PlanetStage.memory.test.ts`; `src/three/stages/ChapterStage.test.ts` covers `ChapterStage` backdrops freeing their memory on dispose. `src/three/stages/StringStage.memory.test.ts` covers `StringStage`, and `src/game/minigames/string/StringGame.three.test.ts` covers its mounting, restarts, late loads and disposal from the game.
 
 ### Memory test helper
 

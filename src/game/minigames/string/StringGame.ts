@@ -15,6 +15,8 @@ import { MiniGameScene } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
 import { beadCountText, beadLabel, beadText, memoryBeads, type MemoryBead } from './beads';
+import { mountStringStage } from './stringStage';
+import type { StringStage } from '../../../three/stages/StringStage';
 
 export const STRING_SCENE_KEY = 'minigame-string';
 
@@ -68,6 +70,13 @@ export class StringGame extends MiniGameScene {
   private readonly keys = { up: false, down: false };
   /** html[data-high-contrast="true"], read once when the game starts. */
   private highContrast = false;
+  /** The 3D string behind the game, once loaded. The 2D string stays the playfield. */
+  private stage: StringStage | null = null;
+  /** Bumped by every mount and teardown, so a load from an earlier run mounts nothing. */
+  private stageRun = 0;
+  /** For the 3D string only: real tugs plus reached beads (a skipped opening adds none). */
+  private stageTugs = 0;
+  private msSinceTug = 0;
 
   constructor() {
     super(STRING_SCENE_KEY);
@@ -88,7 +97,44 @@ export class StringGame extends MiniGameScene {
     this.gfx = this.add.graphics();
     this.buildDom();
     this.bindInput();
+    this.mountStage();
     this.resetAttempt();
+  }
+
+  private mountStage(): void {
+    const run = ++this.stageRun;
+    // ThreeHost disposes the stage on shutdown; here we only let go of it.
+    this.onTeardown(() => {
+      this.stageRun += 1;
+      this.stage = null;
+    });
+    void mountStringStage({
+      game: this.game,
+      events: this.events,
+      reducedMotion: this.reduced,
+      isCurrent: () => this.stageRun === run,
+    }).then((stage) => {
+      if (!stage || this.stageRun !== run) return;
+      this.stage = stage;
+      // The setting and the game may both have moved on while it loaded.
+      stage.setReducedMotion(this.reduced);
+      this.sendStage();
+    });
+  }
+
+  private sendStage(): void {
+    this.stage?.setState({
+      progress: this.state.progress,
+      tugs: this.stageTugs,
+      msSinceTug: this.msSinceTug,
+      reachedCount: this.reachedCount,
+    });
+  }
+
+  /** A player tug or a reached bead: the 3D string starts ringing again. */
+  private restartTug(): void {
+    this.stageTugs += 1;
+    this.msSinceTug = 0;
   }
 
   protected resetAttempt(): void {
@@ -106,6 +152,9 @@ export class StringGame extends MiniGameScene {
     if (this.skipBtn) this.skipBtn.hidden = false;
     this.showCount();
     this.say(TUG_PROMPT);
+    this.stageTugs = 0;
+    this.msSinceTug = 0;
+    this.sendStage();
   }
 
   /** True while the player is still doing the opening tugs. */
@@ -119,6 +168,8 @@ export class StringGame extends MiniGameScene {
     this.say(TUG_LINES[this.tugs] ?? '');
     this.game.events.emit(SOUND_CUE_EVENT, stringNoteId(this.tugs));
     this.tugs += 1;
+    this.restartTug();
+    this.sendStage();
     if (!this.reduced) {
       this.tweens.killTweensOf(this.tugFx);
       this.tugFx.k = 1;
@@ -136,10 +187,17 @@ export class StringGame extends MiniGameScene {
   }
 
   update(_time: number, deltaMs: number): void {
-    if (!this.gfx || this.ended || this.isFinished) return;
+    if (!this.gfx) return;
     const dt = Math.min(Math.max(0, deltaMs), MAX_STEP_MS);
+    // Before the guard below, so the last tug in 3D still dies away after the win.
+    this.msSinceTug += dt;
+    if (this.ended || this.isFinished) {
+      this.sendStage();
+      return;
+    }
     this.elapsed += dt;
     if (this.opening) {
+      this.sendStage();
       this.draw();
       return;
     }
@@ -156,7 +214,9 @@ export class StringGame extends MiniGameScene {
       this.game.events.emit(SOUND_CUE_EVENT, stringNoteId(this.reachedCount));
       this.reachedCount += 1;
       this.showCount();
+      this.restartTug();
     }
+    this.sendStage();
     this.draw();
 
     if (isStringEnd(this.state)) {
@@ -368,7 +428,7 @@ export class StringGame extends MiniGameScene {
 
   /** The base class already updated miniInit; redraw now so sway stops or resumes at once. */
   protected override onReducedMotionChange(on: boolean): void {
-    void on;
+    this.stage?.setReducedMotion(on);
     if (!this.ended && !this.isFinished) this.draw();
   }
 
