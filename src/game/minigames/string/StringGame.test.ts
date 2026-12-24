@@ -332,7 +332,8 @@ describe('StringGame opening tugs', () => {
     expect(h.cues).toEqual([stringNoteId(0), stringNoteId(1)]);
     emit(h, 'keydown-SPACE');
     expect(h.cues).toHaveLength(2);
-    h.update(500);
+    // The glide waits while the last line is read (T-1868).
+    for (let t = 0; t < 6000; t += 100) h.update(100);
     expect(progress(h)).toBeGreaterThan(0);
     expect(h.tweens.length).toBeGreaterThan(0);
   });
@@ -1577,6 +1578,126 @@ describe('StringGame clear of the Menu button and a Hint on either side (T-1853)
       expect(g.scale.listenerCount('resize')).toBe(0);
       Object.assign(g.menu, NONE);
       if (round < 2) h!.create();
+    }
+  });
+});
+
+describe('StringGame keeps the last tug line up long enough to read (T-1868)', () => {
+  /** 14 words at about 170 a minute, a comfortable pace at ages 9 to 13. */
+  const READ_MS = 5000;
+  interface Inner {
+    msg: { textContent: string };
+    state: { progress: number; offset: number };
+    reachedCount: number;
+    resetAttempt(): void;
+  }
+  const inner = (): Inner => h!.scene as unknown as Inner;
+  const emit = (e: string): void =>
+    (h!.scene.input.keyboard as unknown as { emit(e: string): void }).emit(e);
+  const tugTwice = (): void => {
+    emit('keydown-SPACE');
+    emit('keydown-SPACE');
+  };
+  const pass = (ms: number): void => {
+    for (let t = 0; t < ms; t += 50) h!.update(50);
+  };
+  const lines = (): string[] =>
+    memoryBeads().map((b, i) => {
+      const label = beadLabel(i);
+      return label ? `${label}. ${b.friend ? b.title : beadText(b)}` : beadText(b);
+    });
+  const start = (reducedMotion = false): void => {
+    h = createSceneHarness(StringGame, { init: { ...init, reducedMotion } as MiniGameInit });
+    h.create();
+  };
+
+  it.each([false, true])(
+    'holds the line and the glide, then says the first bead (reduced motion %s)',
+    (reduced) => {
+      start(reduced);
+      tugTwice();
+      pass(READ_MS - 50);
+      expect(inner().msg.textContent).toBe(TUG_LINES[1]);
+      expect(inner().state.progress).toBe(0);
+      // The first bead is at the start: it lights and sounds, and only its line waits.
+      expect(inner().reachedCount).toBe(1);
+      expect(h!.cues).toEqual([stringNoteId(0), stringNoteId(1), stringNoteId(0)]);
+      pass(50);
+      expect(inner().msg.textContent).toBe(lines()[0]);
+      pass(50);
+      expect(inner().state.progress).toBeGreaterThan(0);
+    },
+  );
+
+  it('then announces every bead in order and wins, and the first line lasts as long as before', () => {
+    start();
+    tugTwice();
+    const titles = lines();
+    const heard: { line: string; ms: number }[] = [];
+    for (let t = 0; t < STRING_MAX_DURATION_MS + READ_MS && h!.results.length === 0; t += 50) {
+      h!.update(50);
+      const line = inner().msg.textContent;
+      if (heard[heard.length - 1]?.line !== line) heard.push({ line, ms: t });
+    }
+    expect(heard.map((x) => x.line)).toEqual([TUG_LINES[1], ...titles]);
+    // Bead 0 is not cut short by bead 1: both get the same time on the string.
+    expect(heard[2]!.ms - heard[1]!.ms).toBeGreaterThanOrEqual(heard[3]!.ms - heard[2]!.ms - 50);
+    expect(h!.results[0]?.outcome).toBe('won');
+  });
+
+  it('lets Tachyon be steered during the hold without gliding', () => {
+    start();
+    tugTwice();
+    emit('keydown-DOWN');
+    pass(1000);
+    expect(inner().state.offset).toBeLessThan(0);
+    expect(inner().state.progress).toBe(0);
+  });
+
+  it('waits while the hint is open', () => {
+    start();
+    tugTwice();
+    pass(1000);
+    h!.click(h!.panelButton('Hint'));
+    pass(READ_MS * 2);
+    expect(inner().msg.textContent).toBe(TUG_LINES[1]);
+    expect(inner().state.progress).toBe(0);
+    h!.click(h!.panelButton('Close'));
+    pass(READ_MS - 1050);
+    expect(inner().msg.textContent).toBe(TUG_LINES[1]);
+    pass(50);
+    expect(inner().msg.textContent).toBe(lines()[0]);
+  });
+
+  it.each(['key', 'button'])('does not hold after skipping by %s', (how) => {
+    start();
+    emit('keydown-SPACE');
+    if (how === 'key') emit('keydown-S');
+    else h!.click(skipButton());
+    pass(100);
+    expect(inner().msg.textContent).toBe(lines()[0]);
+    expect(inner().state.progress).toBeGreaterThan(0);
+  });
+
+  it('forgets a hold on restart, and when the child quits, twice over', () => {
+    start();
+    for (let round = 0; round < 2; round += 1) {
+      tugTwice();
+      pass(1000);
+      inner().resetAttempt();
+      pass(READ_MS * 2);
+      expect(inner().msg.textContent).toBe(TUG_PROMPT);
+      tugTwice();
+      pass(1000);
+      h!.shutdown();
+      expect(h!.liveDomNodes()).toBe(0);
+      expect(h!.sceneListeners()).toBe(0);
+      h!.create();
+      expect(inner().msg.textContent).toBe(TUG_PROMPT);
+      emit('keydown-S');
+      pass(100);
+      expect(inner().state.progress).toBeGreaterThan(0);
+      inner().resetAttempt();
     }
   });
 });

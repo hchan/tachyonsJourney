@@ -2,7 +2,7 @@
 id: T-1868
 title: The string game's second tug line is replaced before it can be read
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: normal
