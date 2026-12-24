@@ -3,7 +3,8 @@
  *
  * The child mixes dark-matter tokens (a pull) and dark-energy tokens (a push). The mix
  * balances when matter : energy is about 2 : 5. Normal accepts a narrow band
- * around that; gentle accepts a wider one. The ratio is a GAME RULE, not a measurement (ch09.fact.ratio-real).
+ * around that; gentle accepts a wider one. The 2 : 5 mix is measured (ch09.fact.ratio-real);
+ * that it balances is the GAME RULE.
  * A wrong mix is never final: the child keeps adjusting, and after 2 misses a skip is
  * offered (ADR 0004). There is no game over.
  */

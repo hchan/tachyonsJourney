@@ -273,7 +273,9 @@ describe('RatioMixerGame', () => {
     const find = (n: N): N | undefined =>
       'data-ratio-rule' in n.attrs ? n : n.children.map(find).find(Boolean);
     const rule = find(h.scene['root'] as unknown as N);
-    expect(rule?.textContent).toBe('This balance is a game rule, not a measurement.');
+    expect(rule?.textContent).toBe(
+      'The real universe has a mix close to 2 : 5. The balancing is a rule we made up for this game.',
+    );
     const ids = ch09.facts.map((f) => f.id);
     expect(ids).not.toContain('ch09.fact.ratio-game');
     expect(ch09.facts.find((f) => f.id === 'ch09.fact.ratio-real')?.tag).toBe('established');

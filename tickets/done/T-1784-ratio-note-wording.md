@@ -2,7 +2,7 @@
 id: T-1784
 title: Science notes back up the ratio and spectrum cards
 kind: content
-status: ready
+status: done
 chapter: ch09-smartest-man
 parent: none
 priority: normal
