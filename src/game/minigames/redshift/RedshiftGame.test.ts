@@ -646,14 +646,59 @@ describe('RedshiftGame at a large text size', () => {
     }
   });
 
-  it('never restacks at the normal text size', () => {
+  it('at the normal text size, stacks only for words that do not fit their card', () => {
     start();
     textSize('normal');
     clearLayout();
-    for (const make of Object.values(collisions)) make();
+    collisions['the round line runs into the cards']!();
+    collisions['the explanation runs into the bottom block']!();
     resize();
     expect(isStacked()).toBe(false);
     expect(parts().scroll.style.cssText).toBe('display:contents;');
+    collisions['a card text spills out of its card']!();
+    resize();
+    expect(isStacked()).toBe(true);
+    clearLayout();
+    resize();
+    expect(isStacked()).toBe(false);
+  });
+
+  it('judges the fit with every card chosen and marked, so play never switches the layout', () => {
+    start();
+    textSize('normal');
+    clearLayout();
+    // Words that only run past their card when it is both chosen and marked.
+    const tight = (): void => {
+      for (const c of cards()) {
+        const text = c.firstElementChild!;
+        text.getBoundingClientRect = () => {
+          const worst =
+            text.textContent.startsWith('Chosen') && !!c.style.border?.includes('dashed');
+          return box(260, worst ? 150 : 80);
+        };
+      }
+    };
+    tight();
+    resize();
+    expect(isStacked()).toBe(true);
+    // Measuring leaves no trace on the cards.
+    expect(chosenCount()).toBe(1);
+    expect(cards().map((c) => c.style.border)).toEqual([
+      '4px solid #fff',
+      '2px solid #888',
+      '2px solid #888',
+      '2px solid #888',
+    ]);
+    const steps: Record<string, () => void> = {
+      'choosing a card': () => h!.click(cards()[2]),
+      'moving it': () => emit('keydown-LEFT'),
+      'a miss': () => emit('keydown-ENTER'),
+    };
+    for (const [name, step] of Object.entries(steps)) {
+      step();
+      expect(isStacked(), name).toBe(true);
+    }
+    expect(cards().filter((c) => c.style.border === '6px dashed #ffd23f')).toHaveLength(2);
   });
 
   it('draws each strip in its card, not on the canvas under the text', () => {
@@ -734,11 +779,16 @@ describe('RedshiftGame at a large text size', () => {
 
   type Scroller = FakeNode & { scrollTop: number };
   /** A stacked column that, as in a browser, forgets its position when it loses its box. */
-  function stackedColumn(): Scroller {
+  function stackedColumn(size = 'max'): Scroller {
     start();
-    textSize('max');
+    textSize(size);
     clearLayout();
-    collisions['the round line runs into the cards']!();
+    // At the normal text size only a card's own words stack the layout.
+    collisions[
+      size === 'normal'
+        ? 'a card text spills out of its card'
+        : 'the round line runs into the cards'
+    ]!();
     const scroll = parts().scroll as Scroller;
     let css = scroll.style.cssText!;
     Object.defineProperty(scroll.style, 'cssText', {
@@ -753,8 +803,8 @@ describe('RedshiftGame at a large text size', () => {
     return scroll;
   }
 
-  it('keeps the place of a player who scrolled, when there is no new message', () => {
-    const scroll = stackedColumn();
+  it.each(['normal', 'max'])('keeps the place of a player who scrolled, at %s text', (size) => {
+    const scroll = stackedColumn(size);
     const steps: Record<string, () => void> = {
       'a resize': resize,
       'choosing the last card': () => h!.click(cards().at(-1)),
