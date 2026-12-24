@@ -2,13 +2,13 @@
 id: T-1891
 title: Star Kitchen's winning line can be out of sight in a small zoomed window
 kind: bug
-status: draft
+status: ready
 chapter: ch02
 parent: none
-priority: low
+priority: normal
 size: S
 model: sonnet
-depends: []
+depends: [T-1880]
 files: [src/game/minigames/kitchen/StarKitchenGame.ts, src/game/minigames/kitchen/StarKitchenGame.test.ts]
 ---
 ## Goal
@@ -17,6 +17,7 @@ In a 640x360 window at the largest text size the message above the tiles is too 
 ## Acceptance
 - [ ] A test that fails without the change: on a win with an unpinned message, the message is brought into view.
 - [ ] The line stays in one place only (T-1880).
+- [ ] Gate green.
 
 ## Notes / DO NOT
 - DO NOT change the wording of the line or of the science fact.

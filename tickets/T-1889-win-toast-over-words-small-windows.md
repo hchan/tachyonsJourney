@@ -2,13 +2,13 @@
 id: T-1889
 title: The "You did it!" line does not cover the game's words at 640x360 and the largest text size
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: none
 priority: low
 size: S
 model: sonnet
-depends: [T-1841]
+depends: [T-1841, T-1875]
 files: [src/game/ui/WinMoment.ts, src/game/ui/WinMoment.test.ts]
 ---
 ## Goal

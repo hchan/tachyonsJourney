@@ -2,7 +2,7 @@
 id: T-1887
 title: Docs say where Hint and Keep going sit in small windows
 kind: docs
-status: draft
+status: dropped
 chapter: all
 parent: none
 priority: low
@@ -20,4 +20,5 @@ Say that the top right applies to larger windows, and link to `docs/UI-SCALE.md`
 - [ ] No doc says the two buttons are at the top right without saying this holds only in larger windows.
 
 ## Notes / DO NOT
+- Dropped: folded into T-1869.
 - Docs only.

@@ -2,10 +2,10 @@
 id: T-1888
 title: Hint does not cover a ledge in ch03.game at 640x360 and the largest text size
 kind: bug
-status: draft
+status: ready
 chapter: ch03
 parent: none
-priority: medium
+priority: normal
 size: S
 model: sonnet
 depends: [T-1841]

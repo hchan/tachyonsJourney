@@ -2,7 +2,7 @@
 id: T-1890
 title: Update the keyboard doc and held-key allow-list for the Ratio Mixer buttons
 kind: docs
-status: draft
+status: dropped
 chapter: ch09
 parent: none
 priority: low
@@ -19,4 +19,5 @@ T-1882 made every Ratio Mixer button cancel an auto-repeating Enter or Space, so
 - [ ] The `Enter` entry under `RatioMixerGame` in `ALLOWED_HELD` is removed and `corepack pnpm exec vitest run src/game/minigames/heldKey.contract.test.ts` is green.
 
 ## Notes / DO NOT
+- Dropped: folded into T-1869.
 - DO NOT remove the `m`, `n`, `e` or `r` entries.

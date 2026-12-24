@@ -23,5 +23,6 @@ files: [tools/qa/suites/textmax.ts, tools/qa/suites/textmax.test.ts, tools/qa/ru
 - [ ] Both docs name the suite and the flag. Gate green.
 
 ## Notes / DO NOT
+- Already ticketed small-window faults: T-1849, T-1864, T-1870, T-1883, T-1886, T-1888, T-1889, T-1891. Confirm each is really seen before listing it as known.
 - Keep it out of the normal `textmax` run, which already takes minutes.
 - DO NOT edit anything under `src/`.
