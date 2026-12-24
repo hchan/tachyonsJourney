@@ -2,10 +2,10 @@
 id: T-1799
 title: The force game buttons stay in view at the largest sizes
 kind: bug
-status: draft
+status: ready
 chapter: ch09
 parent: none
-priority: low
+priority: high
 size: S
 model: sonnet
 depends: []
