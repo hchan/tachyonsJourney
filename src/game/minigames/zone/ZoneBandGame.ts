@@ -70,6 +70,8 @@ export class ZoneBandGame extends MiniGameScene {
   /** Keyboard shot strength in tenths (1..15); the pull is strength / 10. */
   private strength = DEFAULT_STRENGTH;
   private strengthEl: HTMLElement | null = null;
+  /** Visually hidden line in the status region: the strength, only after the player changes it. */
+  private heardEl: HTMLElement | null = null;
 
   constructor() {
     super(ZONE_SCENE_KEY);
@@ -84,6 +86,7 @@ export class ZoneBandGame extends MiniGameScene {
     this.dragStart = null;
     this.strength = DEFAULT_STRENGTH;
     this.strengthEl = null;
+    this.heardEl = null;
     this.reduced = this.miniInit.reducedMotion;
     this.clock = 0;
     this.wasInside = false;
@@ -146,11 +149,15 @@ export class ZoneBandGame extends MiniGameScene {
       );
     } else {
       this.strengthEl = document.createElement('span');
-      // Not a live region: the game's one status line stays the only announcement. The buttons
-      // reference the readout so its value is still exposed to assistive tech.
+      // The readout is not a live region: the buttons reference it, so its value is exposed on
+      // focus. A change is announced by a hidden line inside the game's one status region.
       this.strengthEl.setAttribute('id', 'zone-strength');
       this.strengthEl.style.cssText = 'align-self:center;';
       this.showStrength();
+      this.heardEl = document.createElement('p');
+      this.heardEl.style.cssText =
+        'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);';
+      live.append(this.heardEl);
       shootBtn = mk(ZONE_LINES.shoot, 'Enter Space', () => this.fire(this.strength / 10));
       const weaker = mk(ZONE_LINES.weaker, 'ArrowLeft ArrowDown', () =>
         this.setStrength(this.strength - 1),
@@ -158,6 +165,7 @@ export class ZoneBandGame extends MiniGameScene {
       const stronger = mk(ZONE_LINES.stronger, 'ArrowRight ArrowUp', () =>
         this.setStrength(this.strength + 1),
       );
+      shootBtn.setAttribute('aria-describedby', 'zone-strength');
       weaker.setAttribute('aria-describedby', 'zone-strength');
       stronger.setAttribute('aria-describedby', 'zone-strength');
       bar.append(weaker, this.strengthEl, stronger, shootBtn);
@@ -226,8 +234,11 @@ export class ZoneBandGame extends MiniGameScene {
   }
 
   private setStrength(n: number): void {
-    this.strength = Math.min(MAX_STRENGTH, Math.max(MIN_STRENGTH, n));
+    const next = Math.min(MAX_STRENGTH, Math.max(MIN_STRENGTH, n));
+    if (next === this.strength) return;
+    this.strength = next;
     this.showStrength();
+    if (this.heardEl) this.heardEl.textContent = zoneStrengthLine(next, MAX_STRENGTH);
   }
 
   private showStrength(): void {
@@ -244,6 +255,7 @@ export class ZoneBandGame extends MiniGameScene {
     this.noteUntil = 0;
     this.wasInside = false;
     this.announcedAt = null;
+    this.clearHeard();
     this.clearZone();
     this.showZone();
     this.say(zoneHint(this.zone));
@@ -252,6 +264,11 @@ export class ZoneBandGame extends MiniGameScene {
   /** Drag right (positive) pulls back from the target, shooting toward cold. */
   private fire(pull: number): void {
     this.zone = shoot(this.zone, -pull);
+    this.clearHeard();
+  }
+
+  private clearHeard(): void {
+    if (this.heardEl) this.heardEl.textContent = '';
   }
 
   /** Live setting change: stop the edge-mark pulse at once (marks stay, drawn steady). */
