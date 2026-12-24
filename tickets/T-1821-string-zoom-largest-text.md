@@ -2,13 +2,13 @@
 id: T-1821
 title: The string game fits at 200% zoom with the largest text
 kind: bug
-status: draft
+status: ready
 chapter: ch12
 parent: none
 priority: low
 size: S
 model: sonnet
-depends: [T-1810]
+depends: [T-1820]
 files: [src/game/minigames/string/StringGame.ts, src/game/minigames/string/StringGame.test.ts]
 ---
 ## Goal

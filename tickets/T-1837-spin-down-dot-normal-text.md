@@ -2,10 +2,10 @@
 id: T-1837
 title: Keep the spin "down" dot clear of the words at normal text size
 kind: bug
-status: draft
+status: ready
 chapter: ch01
 parent: none
-priority: low
+priority: normal
 size: S
 model: sonnet
 depends: [T-1819]
