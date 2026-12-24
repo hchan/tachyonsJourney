@@ -2,7 +2,7 @@
 id: T-1764
 title: Link every tip to a science note, and fix five tips
 kind: content
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

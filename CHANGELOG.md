@@ -1463,3 +1463,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The move and jump buttons in the platform games now work with the keyboard and screen readers, and pressing Space on the Hint button no longer makes the player jump. (T-1776)
 - In the timing game, pressing Space on the Hint button now asks for help without also counting as a tap. (T-1777)
 - In the zone game, screen readers now read out the push strength when you change it, and the Shoot button tells you the current strength. (T-1779)
+- Five game tips are worded more accurately (hydrogen, rock layers, green-sensitive eyes, green leaves, the light ruler), and every tip is now linked to a checked science note. (T-1764)

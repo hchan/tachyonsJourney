@@ -127,7 +127,7 @@ export const ch08: Chapter = {
       tip: {
         id: 'ch08.tip.rock-layers',
         title: 'Reading the rock layers',
-        body: 'Rock settles in layers over time, so deeper layers are usually older. That helps scientists put fossils in order.',
+        body: 'Mud and sand settle in layers and slowly turn into rock, so deeper layers are usually older. That helps scientists put fossils in order.',
         tag: 'established',
       },
     },
