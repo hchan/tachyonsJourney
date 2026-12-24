@@ -433,6 +433,89 @@ describe('RatioMixerGame layout at large text', () => {
     expect(controls.style['paddingBottom']).toBe('0px');
   });
 
+  /** A short window at the largest text: no room for the message, and a 3 line mission line. */
+  function noRoom(): { root: N; top: N; controls: N; buttons: N[]; row: N; counts: N } {
+    const { root, top, controls } = startMeasured();
+    const frame = root.parentElement!;
+    const mission = frame.children.find((n) => 'data-mission' in n.attrs)!;
+    Object.assign(mission, { offsetTop: 48, offsetHeight: 114 });
+    Object.assign(root, { offsetTop: 192 });
+    const labels = ['+ Dark matter', '- Dark matter', '+ Dark energy', '- Dark energy', 'Mix it'];
+    const buttons = labels.map((l) => h.panelButton(l) as unknown as N);
+    const counts = h.scene['counts'] as unknown as N;
+    top.clientHeight = 0;
+    observers.at(-1)!.fire();
+    return { root, top, controls, buttons, row: buttons[0]!.parentElement!, counts };
+  }
+
+  it('makes room for the message when the controls leave none for two lines', () => {
+    const { top, controls, buttons, row, counts } = noRoom();
+    // The column starts under the mission line itself and runs a little further down.
+    expect(top.style['marginTop']).toBe('-30px');
+    expect(controls.style['marginBottom']).toBe('-8px');
+    expect(counts.style.cssText).toContain('margin:0 auto;');
+    // One row of buttons that keep their text size and stay at least 44px; labels may wrap.
+    expect(row.style.cssText).toContain('display:flex');
+    expect(row.style.cssText).toContain('flex-wrap:wrap');
+    for (const b of buttons) {
+      expect(b.parentElement).toBe(row);
+      expect(b.style.cssText).toContain('flex:1 1 0');
+      expect(b.style.cssText).toContain('min-width:min-content');
+      expect(b.style.cssText).toContain('min-height:44px');
+      expect(b.style.cssText).toContain('font:inherit');
+    }
+  });
+
+  it('puts the usual layout back when there is room again', () => {
+    const { top, controls, buttons, row, counts } = noRoom();
+    top.clientHeight = 80; // two lines of a 40px font need 96px
+    observers[0]!.fire();
+    expect(row.style.cssText).toContain('display:flex');
+    top.clientHeight = 96;
+    observers[0]!.fire();
+    expect(top.style['marginTop']).toBe('');
+    expect(controls.style['marginBottom']).toBe('');
+    expect(counts.style.cssText).toBe('margin:0 auto 6px;max-width:640px;');
+    expect(row.style.cssText).toBe('');
+    for (const b of buttons) {
+      expect(b.style.cssText).toContain('margin:4px;padding:10px 16px');
+      expect(b.style.cssText).not.toContain('flex');
+    }
+  });
+
+  it('keeps the one row of buttons to the left of the Privacy link', () => {
+    const { top, row } = noRoom();
+    const rect = (left: number, width: number) => () => ({ left, top: 320, width, height: 40 });
+    const link = { getBoundingClientRect: rect(557, 75) };
+    (document as unknown as { getElementById(id: string): unknown }).getElementById = (id) =>
+      id === 'privacy-link' ? link : null;
+    Object.assign(row, { getBoundingClientRect: rect(0, 640) });
+    observers[0]!.fire();
+    expect(row.style['paddingRight']).toBe('87px');
+    top.clientHeight = 300;
+    observers[0]!.fire();
+    expect(row.style['paddingRight'] ?? '').toBe('');
+  });
+
+  it('leaves the usual layout under the miss panel, and makes room again after two restarts', () => {
+    const { top, row, controls } = noRoom();
+    wrongMix();
+    expect(controls.hidden).toBe(true);
+    observers[0]!.fire(); // hiding the controls hides the counts, which are watched
+    expect(top.style['marginTop']).toBe('');
+    expect(row.style.cssText ?? '').toBe('');
+    for (let i = 0; i < 2; i++) {
+      h.shutdown();
+      h.create();
+    }
+    expect(observers.map((o) => o.disconnected)).toEqual([true, true, false]);
+    const again = h.scene['msg'] as unknown as N;
+    again.parentElement!.parentElement!.clientHeight = 0;
+    observers.at(-1)!.fire();
+    const mix = h.panelButton('Mix it') as unknown as N;
+    expect(mix.parentElement!.style.cssText).toContain('display:flex');
+  });
+
   it('watches the column, the counts and the page, and stops watching on shutdown', () => {
     const { root } = startMeasured();
     expect(observers).toHaveLength(1);

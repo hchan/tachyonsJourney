@@ -43,6 +43,18 @@ const BASE_RADIUS = 110;
 const TWEEN_MS = 250;
 /** With less room than this for the message, the keys and rule notes give way. */
 const MESSAGE_LINES = 3;
+/** With less room than this, the controls squeeze up too (a short window at the largest text). */
+const SQUEEZE_LINES = 2;
+
+const COUNTS_CSS = 'margin:0 auto 6px;max-width:640px;';
+/** Squeezed: the counts are set as small as the notes. */
+const COUNTS_SQUEEZED_CSS = `margin:0 auto;max-width:640px;line-height:1.15;font-size:${uiFont(0.875)};`;
+/** The usual button. */
+const BUTTON_CSS =
+  'font:inherit;margin:4px;padding:10px 16px;min-width:44px;min-height:44px;pointer-events:auto;';
+/** Squeezed: one row, the same text size, each label wrapping onto two lines. Still at least 44px. */
+const BUTTON_SQUEEZED_CSS =
+  'font:inherit;line-height:1;margin:1px 2px;padding:0 2px;flex:1 1 0;min-width:min-content;min-height:44px;pointer-events:auto;';
 
 interface KeyBinding {
   readonly key: string;
@@ -77,6 +89,8 @@ export class RatioMixerGame extends MiniGameScene {
   private head: HTMLElement | null = null;
   private notes: HTMLElement | null = null;
   private counts: HTMLElement | null = null;
+  /** The five buttons. */
+  private row: HTMLElement | null = null;
   /** Visually hidden copy of the counts inside the live region, so changes are heard. */
   private countsSaid: HTMLElement | null = null;
   /** Last mood posted: the mood line only changes when this does. */
@@ -343,7 +357,7 @@ export class RatioMixerGame extends MiniGameScene {
     controls.setAttribute('data-ratio-controls', '');
     controls.style.cssText = 'flex:none;';
     const counts = document.createElement('p');
-    counts.style.cssText = 'margin:0 auto 6px;max-width:640px;';
+    counts.style.cssText = COUNTS_CSS;
     const keysNote = document.createElement('p');
     keysNote.style.cssText = `margin:0 auto 6px;font-size:${uiFont(0.875)};`;
     keysNote.textContent = RATIO_LINES.keysNote;
@@ -358,9 +372,9 @@ export class RatioMixerGame extends MiniGameScene {
       b.type = 'button';
       b.setAttribute('aria-keyshortcuts', keys);
       b.textContent = label;
-      // At least 44px: touch friendly.
-      b.style.cssText =
-        'font:inherit;margin:4px;padding:10px 16px;min-width:44px;min-height:44px;pointer-events:auto;';
+      b.style.cssText = BUTTON_CSS;
+      // At least 44px: touch friendly. Both button styles keep it.
+      b.style.minHeight = '44px';
       b.addEventListener('click', fn);
       return b;
     };
@@ -376,7 +390,9 @@ export class RatioMixerGame extends MiniGameScene {
     notes.append(keysNote, ruleNote);
     const head = document.createElement('div');
     head.append(counts, notes);
-    controls.append(head, ...buttons, this.mixBtn);
+    const row = document.createElement('div');
+    row.append(...buttons, this.mixBtn);
+    controls.append(head, row);
     introLine(this.miniInit.spec, topBlock);
     topBlock.append(live);
     root.append(topBlock, controls);
@@ -386,11 +402,13 @@ export class RatioMixerGame extends MiniGameScene {
     this.topBlock = topBlock;
     this.head = head;
     this.notes = notes;
+    this.row = row;
     this.msg = msg;
     this.counts = counts;
     this.countsSaid = countsSaid;
-    // None of these is resized by fit(), so it cannot set itself off again. The root follows the
-    // canvas and text size, the page the window, and the counts the miss panel hiding the controls.
+    // The root follows the canvas and text size, the page the window, and the counts the miss panel
+    // hiding the controls. fit() only resizes the counts when the squeeze turns on or off, and the
+    // next call then finds the same answer, so it settles.
     if (typeof ResizeObserver === 'function') {
       const watch = new ResizeObserver(() => this.fit());
       watch.observe(root);
@@ -400,7 +418,7 @@ export class RatioMixerGame extends MiniGameScene {
     }
     this.onTeardown(() => {
       this.root = this.msg = this.counts = this.countsSaid = this.controls = null;
-      this.topBlock = this.head = this.notes = null;
+      this.topBlock = this.head = this.notes = this.row = null;
       this.mixBtn = null;
       this.firstControl = null;
     });
@@ -435,18 +453,59 @@ export class RatioMixerGame extends MiniGameScene {
   }
 
   /**
+   * The last resort for room: the column starts right under the mission line and ends nearer the
+   * bottom edge, the counts shrink and the buttons make one row left of the Privacy link.
+   * Turning it off restores the usual layout.
+   */
+  private squeeze(on: boolean): void {
+    const { root, topBlock, controls, counts, row } = this;
+    if (!root || !topBlock || !controls || !counts || !row) return;
+    // The mission line's real bottom edge: it may end above or below MISSION_CLEAR.
+    const mission = on
+      ? root.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0]
+      : undefined;
+    topBlock.style.marginTop = mission
+      ? `${mission.offsetTop + mission.offsetHeight - root.offsetTop}px`
+      : '';
+    controls.style.marginBottom = on ? '-8px' : '';
+    counts.style.cssText = on ? COUNTS_SQUEEZED_CSS : COUNTS_CSS;
+    for (const b of Array.from(row.children) as HTMLElement[]) {
+      b.style.cssText = on ? BUTTON_SQUEEZED_CSS : BUTTON_CSS;
+    }
+    row.style.paddingRight = '';
+    // The side padding keeps the end buttons' focus ring on screen.
+    row.style.cssText = on
+      ? 'display:flex;flex-wrap:wrap;justify-content:center;padding:0 5px;'
+      : '';
+    if (!on || typeof document.getElementById !== 'function') return;
+    const link = document.getElementById('privacy-link')?.getBoundingClientRect();
+    if (!link) return;
+    const box = row.getBoundingClientRect();
+    const over = box.left + box.width - link.left;
+    if (over > 0) row.style.paddingRight = `${Math.ceil(over) + 4}px`;
+  }
+
+  /**
    * Keeps the message readable: the notes move into the scrolling top block when it is too short,
-   * then the block is scrolled to the start of the message. Scrolling is instant and moves no focus.
+   * the controls squeeze up if two lines still do not fit, then the block is scrolled to the start
+   * of the message. Scrolling is instant and moves no focus.
    */
   private fit(): void {
     const { topBlock, msg, head, notes, controls } = this;
     if (!topBlock || !msg || !head || !notes || !controls) return;
-    // Measure with the notes in their usual place, under the counts.
+    // Measure with everything in its usual place: the notes under the counts, no squeeze.
     head.append(notes);
+    this.squeeze(false);
     this.clearPrivacyLink();
     const line =
       typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(msg).fontSize) * 1.2 : 0;
-    if (!controls.hidden && topBlock.clientHeight < line * MESSAGE_LINES) topBlock.append(notes);
+    const short = (lines: number): boolean =>
+      !controls.hidden && topBlock.clientHeight < line * lines;
+    if (short(MESSAGE_LINES)) topBlock.append(notes);
+    if (short(SQUEEZE_LINES)) {
+      this.squeeze(true);
+      this.clearPrivacyLink();
+    }
     topBlock.scrollTop = msg.offsetTop;
   }
 }
