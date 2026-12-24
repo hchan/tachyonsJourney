@@ -2,13 +2,13 @@
 id: T-1892
 title: Place the win line again when the window is resized or zoomed
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: none
 priority: low
 size: S
 model: sonnet
-depends: [T-1875]
+depends: [T-1875, T-1889]
 files: [src/game/ui/WinMoment.ts, src/game/ui/WinMoment.test.ts]
 ---
 ## Goal
