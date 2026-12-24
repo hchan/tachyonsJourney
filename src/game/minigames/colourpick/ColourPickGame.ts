@@ -182,6 +182,7 @@ export class ColourPickGame extends MiniGameScene {
     if (isGarry(this.round, id)) {
       if (this.roundIndex + 1 >= ROUND_COUNT) {
         this.setMessage('You found Garry!');
+        this.bringWinLineIntoView();
         // The scale size is absent in a bare test scene, so fall back to the 1280x720 game centre.
         const size = this.scale as { width?: number; height?: number } | undefined;
         const cx = (size?.width ?? 1280) / 2;
@@ -202,6 +203,19 @@ export class ColourPickGame extends MiniGameScene {
       this.awaitingRetry = true;
       this.missed();
     }
+  }
+
+  /**
+   * At large text the line sits below the fold: show it first, under the mission line. CSS order,
+   * not a DOM move, so the live region stays put for screen readers. Scrolling down to it instead
+   * would slide the text above under the mission line.
+   */
+  private bringWinLineIntoView(): void {
+    const msg = this.msg;
+    const scroller = msg?.parentElement;
+    if (!msg || !scroller) return;
+    scroller.scrollTop = 0;
+    if (msg.offsetTop + msg.offsetHeight > scroller.clientHeight) msg.style.order = '-1';
   }
 
   private setMessage(text: string): void {
