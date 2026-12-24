@@ -1,5 +1,7 @@
 import { uiFont } from '../../../core/uiScale';
 import Phaser from 'phaser';
+import { SOUND_CUE_EVENT } from '../../../core/audio/cueEvents';
+import { progressNoteId } from '../../../core/audio/progressNotes';
 import {
   DODGE_PLAY_H,
   DODGE_PLAY_W,
@@ -37,6 +39,8 @@ export const DODGE_SCENE_KEY = 'minigame-dodge';
 
 const PLAYER_SPEED = 420;
 const STAR_COUNT = 60;
+/** One rising note on passing each of these fractions of the way. */
+const NOTE_AT = [0.25, 0.5, 0.75] as const;
 /** Range ring line widths: thick when in range, thin when out (a shape cue, not only colour). */
 export const RING_NEAR_W = 6;
 export const RING_FAR_W = 2;
@@ -77,6 +81,8 @@ export class DodgeGame extends MiniGameScene {
   private progressEl: HTMLElement | null = null;
   /** The 10% step last written to the DOM line, so it is rewritten only when it changes. */
   private shownStep = -1;
+  /** Progress notes played this attempt: also the index of the next one. */
+  private notesPlayed = 0;
   private readonly keys = { left: false, right: false, up: false, down: false };
 
   constructor() {
@@ -108,6 +114,7 @@ export class DodgeGame extends MiniGameScene {
     this.elapsed = 0;
     this.releaseHeldInput();
     this.ended = false;
+    this.notesPlayed = 0;
     this.starRng = mulberry32(this.miniInit.seed + this.failedAttempts + 7919);
     this.stars = [];
     this.setStarCount(this.starTarget());
@@ -182,7 +189,17 @@ export class DodgeGame extends MiniGameScene {
       this.ended = true;
       this.say(hintFor(this.state, this.cfg));
       this.missed();
+    } else {
+      // Only while still playing: the win and miss cues cover the last step.
+      this.playProgressNote();
     }
+  }
+
+  private playProgressNote(): void {
+    const next = NOTE_AT[this.notesPlayed];
+    if (next === undefined || progressFraction(this.state, this.cfg) < next) return;
+    this.game.events.emit(SOUND_CUE_EVENT, progressNoteId(this.notesPlayed));
+    this.notesPlayed += 1;
   }
 
   private draw(leader: Vec, near: boolean, dt: number): void {

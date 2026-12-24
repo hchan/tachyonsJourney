@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SOUND_CUE_EVENT } from '../../../core/audio/cueEvents';
+import { progressNoteId } from '../../../core/audio/progressNotes';
 import { PLAYER_RADIUS, RANGE_RADIUS, configFor, leaderPos } from '../../../core/dodge';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 
@@ -550,5 +552,89 @@ describe('DodgeGame cast glyphs', () => {
       spec: { ...spec, id: 'ch11.game', family: 'dodge' },
     } as MiniGameInit;
     expect(glyphs(init11)).toHaveLength(0);
+  });
+});
+
+describe('DodgeGame progress notes', () => {
+  type N = {
+    state: { progressMs: number; hits: number };
+    cfg: { winMs: number; maxHits: number };
+    player: { x: number; y: number };
+    hazards: { x: number; y: number; r: number; speed: number }[];
+    game: { events: { on(e: string, fn: (id: string) => void): void } };
+  };
+  const three = [0, 1, 2].map((i) => progressNoteId(i));
+  /** A fresh attempt, with every id sent on SOUND_CUE_EVENT collected. */
+  function start(): { s: N; heard: string[] } {
+    h = createSceneHarness(DodgeGame, { init });
+    h.create();
+    const s = h.scene as unknown as N;
+    const heard: string[] = [];
+    s.game.events.on(SOUND_CUE_EVENT, (id) => heard.push(id));
+    return { s, heard };
+  }
+  /** Jump to just short of a fraction of the way, then run one frame that passes it. */
+  function pass(s: N, fraction: number): void {
+    // Keep the ship by the friend, so the attempt never ends for being out of range.
+    s.player = leaderPos(0, false);
+    s.state = { ...s.state, progressMs: s.cfg.winMs * fraction - 1 };
+    h.update(16);
+  }
+  /** Park a hazard on the ship with one hit to go, so the next frame ends the attempt. */
+  function bumpOut(s: N): void {
+    s.state = { ...s.state, hits: s.cfg.maxHits - 1 };
+    s.hazards = [{ x: s.player.x, y: s.player.y, r: 30, speed: 0 }];
+  }
+
+  it('plays one note on passing 25%, and none on the frames after', () => {
+    const { s, heard } = start();
+    pass(s, 0.2);
+    expect(heard).toEqual([]);
+    pass(s, 0.25);
+    expect(heard).toEqual([progressNoteId(0)]);
+    for (let i = 0; i < 5; i += 1) h.update(16);
+    expect(heard).toEqual([progressNoteId(0)]);
+    h.shutdown();
+  });
+
+  it('plays three rising notes at 25%, 50% and 75%, and no more', () => {
+    const { s, heard } = start();
+    for (const f of [0.25, 0.5, 0.75, 0.9]) pass(s, f);
+    expect(heard).toEqual(three);
+    h.shutdown();
+  });
+
+  it('a retry starts again from the first note', () => {
+    const { s, heard } = start();
+    pass(s, 0.25);
+    pass(s, 0.5);
+    bumpOut(s);
+    h.update(16);
+    h.click(h.panelButton('Try again'));
+    heard.length = 0;
+    pass(s, 0.25);
+    expect(heard).toEqual([progressNoteId(0)]);
+    h.shutdown();
+  });
+
+  it('plays no note on the winning step or after the game has finished', () => {
+    const { s, heard } = start();
+    pass(s, 1);
+    expect(heard).toEqual(['success']);
+    for (let i = 0; i < 5; i += 1) h.update(16);
+    expect(heard).toEqual(['success']);
+    h.shutdown();
+  });
+
+  it('plays no note on the step that misses', () => {
+    const { s, heard } = start();
+    s.player = leaderPos(0, false);
+    s.state = { ...s.state, progressMs: s.cfg.winMs * 0.25 - 1 };
+    bumpOut(s);
+    h.update(16);
+    expect(heard).toEqual(['fail']);
+    for (let i = 0; i < 5; i += 1) h.update(16);
+    expect(heard).toEqual(['fail']);
+    h.shutdown();
   });
 });
