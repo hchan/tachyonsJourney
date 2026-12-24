@@ -2,7 +2,7 @@
 id: T-1913
 title: The Privacy link does not cover the timing ring game's words at 640x360 and normal or large text
 kind: bug
-status: draft
+status: ready
 chapter: ch06
 parent: none
 priority: normal

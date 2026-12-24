@@ -2,7 +2,7 @@
 id: T-1915
 title: Keep going does not lie over the sound caption in the barcode game at 640x360 and the largest text
 kind: bug
-status: draft
+status: dropped
 chapter: ch04
 parent: none
 priority: low
@@ -28,3 +28,7 @@ The suite puts that caption in itself. So first find out whether a caption a pla
 ## Notes / DO NOT
 
 - DO NOT change `SoundCaption.ts`. `askCaptionAside` from it can put the caption beside Menu; check the "You did it!" line there (T-1910).
+
+## Dropped
+
+Duplicate of T-1910: the caption it saw cannot play after a win in this game.
