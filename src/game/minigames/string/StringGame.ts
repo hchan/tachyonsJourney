@@ -41,6 +41,8 @@ const BEAD_REACH_PX = 17;
 const TACHYON_PX = 14;
 /** Kept between a button and the progress bar, or the ring of an end bead. */
 const BUTTON_GAP_PX = 8;
+/** The page's focus ring reaches this far out of a button (3px wide, 2px off it), in CSS px. */
+const RING_PX = 5;
 /** The progress bar across the top. */
 const BAR_Y = 16;
 const BAR_H = 8;
@@ -675,7 +677,7 @@ export class StringGame extends MiniGameScene {
 
   /**
    * Keeps the 2D string above the text block, below the mission line while there is room, and it
-   * and the progress bar clear of the Hint and Menu buttons.
+   * and the progress bar clear of the Hint, Keep going and Menu buttons.
    */
   private placeString(): void {
     const root = this.gameArea;
@@ -713,11 +715,12 @@ export class StringGame extends MiniGameScene {
     this.endX = this.barEnd = X1;
   }
 
-  /** Hint and Menu, wherever they are. */
+  /** Hint, the Keep going that takes its place at the win, and Menu, wherever they are. */
   private cornerButtons(overlay: HTMLElement): HTMLElement[] {
     const hint = overlay.querySelectorAll<HTMLElement>('[data-hint-button]')[0];
+    const keep = overlay.querySelectorAll<HTMLElement>('[data-keep-going]')[0];
     const menu = document.querySelector?.<HTMLElement>(MENU_SELECTOR);
-    return [hint, menu].filter((b): b is HTMLElement => !!b);
+    return [hint, keep, menu].filter((b): b is HTMLElement => !!b);
   }
 
   private shownButtons(overlay: HTMLElement): HTMLElement[] {
@@ -729,15 +732,32 @@ export class StringGame extends MiniGameScene {
    * them. The UI root covers the same box as the overlay, so Menu's offsets compare with Hint's.
    * Like blockTop, the ends only move in until the view changes: a hidden button (after the win) or
    * a shorter message does not send them back out.
+   *
+   * Keep going is wider than Hint and is not up until the win. The mission line's side padding is
+   * the most it and its focus ring can reach in (its max-width comes from the same value), so
+   * that room is kept in Hint's corner from the start and nothing moves at the win.
    */
   private stopShortOfButtons(overlay: HTMLElement, scale: number): void {
     const stringTop = this.midY - this.sway - BEAD_REACH_PX;
+    const mission = overlay.querySelectorAll<HTMLElement>('[data-mission]')[0];
+    const side =
+      mission && typeof getComputedStyle === 'function'
+        ? (parseFloat(getComputedStyle(mission).paddingLeft) || 0) * scale
+        : 0;
+    const menu = document.querySelector?.<HTMLElement>(MENU_SELECTOR);
     for (const button of this.shownButtons(overlay)) {
-      const left = button.offsetLeft * scale;
-      const right = (button.offsetLeft + button.offsetWidth) * scale;
-      const top = button.offsetTop * scale;
-      const bottom = (button.offsetTop + button.offsetHeight) * scale;
+      let left = button.offsetLeft * scale;
+      let right = (button.offsetLeft + button.offsetWidth) * scale;
+      let top = button.offsetTop * scale;
+      let bottom = (button.offsetTop + button.offsetHeight) * scale;
       const onLeft = left + right < W;
+      if (button !== menu) {
+        const ring = RING_PX * scale;
+        top -= ring;
+        bottom += ring;
+        if (onLeft) right = Math.max(right + ring, side);
+        else left = Math.min(left - ring, W - side);
+      }
       if (top < BAR_Y + BAR_H && bottom > BAR_Y) {
         if (onLeft) this.barStart = Math.max(this.barStart, right + BUTTON_GAP_PX);
         else this.barEnd = Math.min(this.barEnd, left - BUTTON_GAP_PX);

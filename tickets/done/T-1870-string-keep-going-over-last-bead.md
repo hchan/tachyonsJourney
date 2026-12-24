@@ -2,7 +2,7 @@
 id: T-1870
 title: Keep going covers the last friend on the string at the largest text size
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: low
