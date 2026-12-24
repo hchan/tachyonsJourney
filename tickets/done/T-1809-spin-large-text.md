@@ -2,7 +2,7 @@
 id: T-1809
 title: The spin game text stays readable at the largest text size
 kind: bug
-status: ready
+status: done
 chapter: ch01
 parent: none
 priority: normal

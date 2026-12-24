@@ -31,6 +31,10 @@ const CY = 320;
 const REACH_PX = 110;
 /** Pause after a finished round. */
 const ROUND_PAUSE_MS = 900;
+/** Where this game's text may start: clears its one-line mission, even wrapped to two. */
+const SPIN_TOP = 'calc(6rem * var(--ui-scale,1))';
+/** 720px at normal text; wider at larger sizes, so the lines do not stack so high. */
+const LINE_WIDTH = 'max(720px,45rem)';
 
 export const SPIN_GLYPH: Record<Spin, string> = { up: '↑', down: '↓', left: '←', right: '→' };
 const OFFSET: Record<Spin, readonly [number, number]> = {
@@ -76,6 +80,8 @@ export class SpinPairGame extends MiniGameScene {
   private glyph: HTMLElement | null = null;
   private ruleEl: HTMLElement | null = null;
   private status: HTMLElement | null = null;
+  /** The text block above the buttons; it scrolls only when the window cannot hold it. */
+  private textEl: HTMLElement | null = null;
   private buttons: HTMLButtonElement[] = [];
 
   constructor() {
@@ -103,7 +109,7 @@ export class SpinPairGame extends MiniGameScene {
       this.clearPending();
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
-      this.moveLine = this.glyph = this.ruleEl = this.status = null;
+      this.moveLine = this.glyph = this.ruleEl = this.status = this.textEl = null;
       this.buttons = [];
     });
     this.startPlayback();
@@ -160,6 +166,8 @@ export class SpinPairGame extends MiniGameScene {
         ruleLine(this.state.round),
       );
     this.say(lead);
+    // A new round shows its rule first; a replay keeps "not quite" in view.
+    if (lead === SPIN_LINES.watchHer) this.reveal(this.ruleEl);
     seq.forEach((dir, i) => {
       this.later((i + 1) * moveMs, () => this.showMove(i, dir));
       this.later((i + 1) * moveMs + onMs, () => this.hideMove());
@@ -180,6 +188,7 @@ export class SpinPairGame extends MiniGameScene {
     const total = this.state.sequence.length;
     if (this.moveLine) this.moveLine.textContent = spinMoveLine(i + 1, total, dir.toUpperCase());
     if (this.glyph) this.glyph.textContent = SPIN_GLYPH[dir];
+    this.reveal(this.moveLine);
     // Reduced motion: only the highlight, no spin tween.
     if (!this.miniInit.reducedMotion) {
       this.pulse.k = 0;
@@ -276,6 +285,12 @@ export class SpinPairGame extends MiniGameScene {
 
   private say(text: string): void {
     if (this.status) this.status.textContent = text;
+    this.reveal(this.status);
+  }
+
+  /** Scrolls the text block to a line; does nothing while it all fits. */
+  private reveal(el: HTMLElement | null): void {
+    if (this.textEl && el) this.textEl.scrollTop = el.offsetTop ?? 0;
   }
 
   private makeButton(label: string, fn: () => void): HTMLButtonElement {
@@ -290,11 +305,11 @@ export class SpinPairGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-spin-ui', '');
-    root.style.cssText = `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    root.style.cssText = `position:absolute;left:0;right:0;bottom:12px;max-height:calc(100% - 12px - ${SPIN_TOP});display:flex;flex-direction:column;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     const para = (attr: string, extra = ''): HTMLElement => {
       const p = document.createElement('p');
       p.setAttribute(attr, '');
-      p.style.cssText = `margin:0 auto 6px;max-width:720px;${extra}`;
+      p.style.cssText = `margin:0 auto 6px;max-width:${LINE_WIDTH};${extra}`;
       return p;
     };
     const how = para('data-spin-how');
@@ -303,7 +318,9 @@ export class SpinPairGame extends MiniGameScene {
     this.ruleEl = para('data-spin-rule');
     this.ruleEl.setAttribute('tabindex', '-1');
     this.moveLine = para('data-spin-move');
-    this.glyph = para('data-spin-glyph', `font-size:${uiFont(3)};min-height:1.2em;`);
+    // Grows with the window but not with the text size: it is already three times body text.
+    const glyphSize = `min(${uiFont(3)}, calc(48px * var(--ui-scale,1)))`;
+    this.glyph = para('data-spin-glyph', `font-size:${glyphSize};min-height:1.2em;`);
     this.glyph.setAttribute('aria-hidden', 'true');
     this.status = para('data-spin-status');
     // One polite region wraps the move line and the status so each is still announced.
@@ -312,6 +329,7 @@ export class SpinPairGame extends MiniGameScene {
     live.append(this.moveLine, this.glyph, this.status);
 
     const pad = document.createElement('div');
+    pad.style.cssText = 'flex:none;';
     this.buttons = KEYS.map(([, dir]) => {
       const b = this.makeButton(SPIN_GLYPH[dir], () => this.answer(dir));
       b.setAttribute('aria-label', `Spin ${dir}`);
@@ -319,8 +337,14 @@ export class SpinPairGame extends MiniGameScene {
       return b;
     });
     pad.append(...this.buttons);
-    introLine(this.miniInit.spec, root, 'data-spin-intro');
-    root.append(how, this.ruleEl, live, pad);
+    this.textEl = document.createElement('div');
+    this.textEl.setAttribute('data-spin-text', '');
+    this.textEl.style.cssText =
+      'flex:0 1 auto;min-height:0;overflow-y:auto;position:relative;padding:0 calc(1rem - 16px);pointer-events:auto;';
+    const intro = introLine(this.miniInit.spec, this.textEl, 'data-spin-intro');
+    if (intro) intro.style.maxWidth = LINE_WIDTH;
+    this.textEl.append(how, this.ruleEl, live);
+    root.append(this.textEl, pad);
     this.mountOverlay(root);
   }
 

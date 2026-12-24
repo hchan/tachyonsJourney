@@ -1495,3 +1495,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The ending screen now opens with focus on its title instead of on a button further down the page, and announces the journey card as ready. (T-1813)
 - The fossil game keeps all five rock layers reachable and clear of the mission line at the largest text size. (T-1805)
 - In the Star Kitchen, every tile can now be reached by scrolling at the largest text size. (T-1806)
+- The spin game's words no longer run into the mission line or the sound caption at the largest text size. (T-1809)
