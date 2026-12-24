@@ -32,10 +32,13 @@ function setup(reduced = false) {
     synth: synth as never,
     now: () => clock,
   });
-  const click = (matches = true) =>
+  // The target may be a child of the button: `closest` hands back the button that carries the attribute.
+  const click = (matches = true, ariaDisabled: string | null = null) => {
+    const button = { getAttribute: (name: string) => (name === 'aria-disabled' ? ariaDisabled : null) };
     [...handlers].forEach((h) =>
-      h({ target: { closest: () => (matches ? {} : null) } } as unknown as Event),
+      h({ target: { closest: () => (matches ? button : null) } } as unknown as Event),
     );
+  };
   return { events, reg, calls, groups, stops, handlers, router, click, advance: (ms: number) => (clock += ms) };
 }
 
@@ -131,6 +134,15 @@ describe('connectCueRouter', () => {
     t.click();
     expect(t.calls).toHaveLength(2);
     expect(t.calls[0]!.id).toBe(cueById('click').id);
+  });
+
+  it('plays no click for a resting (aria-disabled) button', () => {
+    const t = setup();
+    t.click(true, 'true');
+    expect(t.calls).toEqual([]);
+    // The silent press does not use up the gap: a live button still sounds at once.
+    t.click(true, 'false');
+    expect(t.calls).toHaveLength(1);
   });
 
   it('removes both listeners on destroy and on game destroy', () => {
