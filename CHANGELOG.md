@@ -1433,3 +1433,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 3 now has two more fact cards, A slow way out and Losing energy on the way. (T-1734)
 - Props now show their accent colour as bands, spots or a top rim, drawn with vertex colours on the existing geometry. (T-1741)
 - Chapter 3 now says sunlight takes tens of thousands of years or more to leave the Sun's core, and that a bit under half of it is visible light, with most of the rest infrared. (T-1742)
+- Art docs now give Ingrid as warm orange #E08A2E and Molly as #9C6B3C, matching castLooks.ts. (T-1743)

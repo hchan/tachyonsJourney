@@ -2,7 +2,7 @@
 id: T-1743
 title: Docs - Ingrid and Molly colours match the code
 kind: docs
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low
