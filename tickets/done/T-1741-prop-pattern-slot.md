@@ -2,7 +2,7 @@
 id: T-1741
 title: Draw prop accent colour and pattern in the prop material
 kind: art
-status: ready
+status: done
 chapter: all
 parent: T-1729
 priority: low

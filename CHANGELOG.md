@@ -1431,3 +1431,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Prop placeholder looks now carry a second accent colour and a pattern code, ready for richer procedural art. (T-1729)
 - The art style bible now lists Ingrid as warm orange #E08A2E, matching the game, which keeps her clear of large saturated red. (T-1730)
 - Chapter 3 now has two more fact cards, A slow way out and Losing energy on the way. (T-1734)
+- Props now show their accent colour as bands, spots or a top rim, drawn with vertex colours on the existing geometry. (T-1741)

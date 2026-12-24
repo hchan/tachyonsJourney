@@ -69,6 +69,45 @@ describe('propLooks', () => {
     });
   });
 
+  describe('vertex colour pattern (T-1741)', () => {
+    const colorsOf = (id: string) => {
+      const mesh = (buildPropLook(THREE, id, 1) as THREE.Mesh).isMesh
+        ? (buildPropLook(THREE, id, 1) as THREE.Mesh)
+        : ((buildPropLook(THREE, id, 1) as THREE.Group).children[0] as THREE.Mesh);
+      const attr = mesh.geometry.getAttribute('color');
+      const count = (hex: number) => {
+        const c = new THREE.Color(hex);
+        let n = 0;
+        for (let i = 0; i < attr.count; i++) {
+          if (
+            Math.abs(attr.getX(i) - c.r) < 1e-4 &&
+            Math.abs(attr.getY(i) - c.g) < 1e-4 &&
+            Math.abs(attr.getZ(i) - c.b) < 1e-4
+          )
+            n++;
+        }
+        return n;
+      };
+      return { mesh, count, total: attr.count };
+    };
+
+    it.each(Object.entries({ ...PROP_LOOKS, fallback: DEFAULT_PROP_LOOK }))(
+      '%s has both its colour and its accent in the color attribute',
+      (id, look) => {
+        const { mesh, count, total } = colorsOf(id);
+        expect((mesh.material as THREE.MeshStandardMaterial).vertexColors).toBe(true);
+        expect(count(look.accent)).toBeGreaterThan(0);
+        expect(count(look.color)).toBeGreaterThan(0);
+        expect(count(look.accent) + count(look.color)).toBe(total);
+      },
+    );
+
+    it('covers each pattern code in the table', () => {
+      const patterns = new Set(Object.values(PROP_LOOKS).map((l) => l.pattern));
+      expect([...patterns].sort()).toEqual(['bands', 'rim', 'spots']);
+    });
+  });
+
   describe.each(Object.keys(PROP_LOOKS))('dispose count for %s', (id) => {
     it('collects and frees one geometry and one material per mesh', () => {
       const obj = buildPropLook(THREE, id, 1);
