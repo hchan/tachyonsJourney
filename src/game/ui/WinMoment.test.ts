@@ -10,6 +10,7 @@ import {
   WIN_GAP_PX,
   WIN_HOLD_MS,
   WIN_KICK_MS,
+  WIN_MIN_FONT_PX,
   type Box,
   type WinScreen,
 } from './WinMoment';
@@ -40,6 +41,10 @@ function setup(initial = false, screen?: () => WinScreen | null) {
       right: '',
       top: '',
       margin: '',
+      fontSize: '',
+      padding: '',
+      maxWidth: '',
+      lineHeight: '',
     },
     attrs: {} as Record<string, string>,
     removed: false,
@@ -338,6 +343,72 @@ describe('the line stays off the win message', () => {
   });
 });
 
+describe('the line gets smaller when the page is full', () => {
+  /** The full line is 144x42; a smaller one is 100x28. */
+  function full(busy: Box[]) {
+    const s = setup(false, () => {
+      const small = s.el.style.fontSize.startsWith('min(');
+      const home = small ? box(590, HOME.top, 100, 28) : HOME;
+      return { home, area: AREA, busy };
+    });
+    const placed = (): Box => {
+      const small = s.el.style.fontSize.startsWith('min(');
+      const [width, height] = small ? [100, 28] : [144, 42];
+      const moved = s.el.style.right === 'auto';
+      return box(
+        moved ? parseFloat(s.el.style.left) : (1280 - width) / 2,
+        moved ? parseFloat(s.el.style.top) : HOME.top,
+        width,
+        height,
+      );
+    };
+    const win = (): void => {
+      s.emit('success');
+      s.advance(WIN_KICK_MS);
+    };
+    return { s, placed, win };
+  }
+  /** Words everywhere but a 120x50 hole at the left edge, too small for the full line. */
+  const hole = [box(0, 0, 1280, 500), box(0, 550, 1280, 170), box(120, 500, 1160, 50)];
+
+  it('fits a smaller line into a gap too small for the full one', () => {
+    const { s, placed, win } = full(hole);
+    win();
+    expect(s.el.style.fontSize).toMatch(new RegExp(`^min\\(.*max\\(${WIN_MIN_FONT_PX}px, `));
+    expect(s.el.style.opacity).toBe('1');
+    for (const b of hole) expect(overlaps(placed(), b)).toBe(false);
+  });
+
+  it('is full size again for the next win once there is room', () => {
+    const busy = [...hole];
+    const { s, win } = full(busy);
+    const first = s.el.style;
+    win();
+    expect(first.fontSize).toContain('max(');
+    s.advance(WIN_HOLD_MS + WIN_FADE_MS);
+    busy.length = 0;
+    win();
+    expect(s.el.style.fontSize).not.toContain('max(');
+    expect(s.el.style.padding).toBe('0.5rem 1.25rem');
+    expect(s.el.style.maxWidth).toBe('70%');
+    expect(s.el.style.lineHeight).toBe('');
+  });
+
+  it('keeps the full size when only a greyed-out control is in the way', () => {
+    const { s, win } = full([{ ...box(0, 0, 1280, 720), spare: true }]);
+    win();
+    expect(s.el.style.fontSize).not.toContain('max(');
+  });
+
+  it('takes the smallest, narrowest shape when nothing is clear at any size', () => {
+    const { s, win } = full([box(0, 0, 1280, 720)]);
+    win();
+    expect(s.el.style.fontSize).toContain('0.75rem');
+    expect(s.el.style.maxWidth).toBe('5em');
+    expect(s.el.style.opacity).toBe('1');
+  });
+});
+
 describe('clearSpot', () => {
   const at = (busy: Box[]) => clearSpot({ home: HOME, area: AREA, busy });
   const spotBox = (p: { left: number; top: number }): Box => box(p.left, p.top, 144, 42);
@@ -362,6 +433,7 @@ describe('clearSpot', () => {
   it('takes the least covered spot when nothing is clear', () => {
     const spot = at([box(0, 0, 1280, 700)])!;
     expect(spot.top).toBe(720 - WIN_GAP_PX - 42);
+    expect(spot.covers).toBe(true);
   });
 
   it('covers greyed-out controls rather than text when nothing is clear', () => {
@@ -369,6 +441,7 @@ describe('clearSpot', () => {
     const greyed = { ...box(0, 500, 1280, 220), spare: true };
     const spot = at([text, greyed])!;
     expect(overlaps(spotBox(spot), text)).toBe(false);
+    expect(spot.covers).toBeUndefined();
   });
 });
 

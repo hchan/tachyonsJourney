@@ -4,7 +4,8 @@
  * only one line is ever visible. With reduced motion on it just appears and disappears: no
  * transform, no transition. Fade only: no flashing and no red. Its home is upper-middle (`top:32%`
  * of the UI root, not of the stage frame). A won game stays on screen, so just before showing, it
- * reads the text and controls on the page and moves to a clear spot if home would cover any. It
+ * reads the text and controls on the page and moves to a clear spot if home would cover any. When
+ * the page has no room for it, the line gets smaller and may wrap, so it stays off the words. It
  * slides as it fades only at home with room below; anywhere else it just fades. The spot suits the
  * won game only, so dismissWinLine takes the line down at once when that game is left.
  */
@@ -21,6 +22,8 @@ export const WIN_FADE_MS = 400;
 export const WIN_KICK_MS = 50;
 /** Room kept between the line and anything it must not cover. */
 export const WIN_GAP_PX = 8;
+/** A line made smaller to fit stays at least this big, unless the full size is smaller still. */
+export const WIN_MIN_FONT_PX = 20;
 
 export interface Box {
   left: number;
@@ -44,12 +47,19 @@ export interface WinScreen {
   busy: Box[];
 }
 
+export interface Spot {
+  left: number;
+  top: number;
+  /** Set when even the best spot covers live text or a control. */
+  covers?: true;
+}
+
 /**
  * Top left corner for the line, or null to stay home. Home wins if clear, then the clear spot
  * nearest to it in height (centred before left before right), else the least covered one,
  * where greyed-out controls count for far less.
  */
-export function clearSpot({ home, area, busy }: WinScreen): { left: number; top: number } | null {
+export function clearSpot({ home, area, busy }: WinScreen): Spot | null {
   const width = home.right - home.left;
   const height = home.bottom - home.top;
   const gap = WIN_GAP_PX;
@@ -58,13 +68,14 @@ export function clearSpot({ home, area, busy }: WinScreen): { left: number; top:
   const rows = [first, last, ...busy.flatMap((b) => [b.bottom + gap, b.top - gap - height])]
     .filter((top) => top >= first && top <= last)
     .sort((a, b) => Math.abs(a - home.top) - Math.abs(b - home.top));
+  const overlap = (left: number, top: number, b: Box): number => {
+    const x = Math.min(left + width, b.right + gap) - Math.max(left, b.left - gap);
+    const y = Math.min(top + height, b.bottom + gap) - Math.max(top, b.top - gap);
+    // Half a pixel of slack: a spot placed exactly against a box must count as clear.
+    return x > 0.5 && y > 0.5 ? x * y : 0;
+  };
   const covered = (left: number, top: number): number =>
-    busy.reduce((sum, b) => {
-      const x = Math.min(left + width, b.right + gap) - Math.max(left, b.left - gap);
-      const y = Math.min(top + height, b.bottom + gap) - Math.max(top, b.top - gap);
-      // Half a pixel of slack: a spot placed exactly against a box must count as clear.
-      return x > 0.5 && y > 0.5 ? sum + x * y * (b.spare ? 1 : LIVE_WEIGHT) : sum;
-    }, 0);
+    busy.reduce((sum, b) => sum + overlap(left, top, b) * (b.spare ? 1 : LIVE_WEIGHT), 0);
 
   let best = { left: home.left, top: home.top, cost: covered(home.left, home.top) };
   if (best.cost === 0) return null;
@@ -75,7 +86,10 @@ export function clearSpot({ home, area, busy }: WinScreen): { left: number; top:
       if (cost < best.cost) best = { left, top, cost };
     }
   }
-  return { left: best.left, top: best.top };
+  const { left, top } = best;
+  return busy.some((b) => !b.spare && overlap(left, top, b) > 0)
+    ? { left, top, covers: true }
+    : { left, top };
 }
 
 /** Reads the page around the line. Null when there is no layout to read (unit-test fakes). */
@@ -91,7 +105,8 @@ export function readScreen(node: unknown): WinScreen | null {
   const shown = (from: Element): boolean => {
     for (let e: Element | null = from; e; e = e.parentElement) {
       const css = view.getComputedStyle(e);
-      if (css.display === 'none' || css.visibility === 'hidden' || css.opacity === '0') return false;
+      if (css.display === 'none' || css.visibility === 'hidden' || css.opacity === '0')
+        return false;
     }
     return true;
   };
@@ -153,6 +168,10 @@ interface WinNode {
     right: string;
     top: string;
     margin: string;
+    fontSize: string;
+    padding: string;
+    maxWidth: string;
+    lineHeight: string;
   };
   setAttribute(name: string, value: string): void;
   remove(): void;
@@ -195,6 +214,24 @@ const RISE = 'translateY(0.75rem)';
 const RISE_PX = 12;
 const HOME_TOP = '32%';
 
+const FULL_FONT = uiFont(1.4);
+/** Smaller type: never over the full size, and not under WIN_MIN_FONT_PX to get there. */
+const smallerFont = (rem: number): string =>
+  `min(${FULL_FONT}, max(${WIN_MIN_FONT_PX}px, ${uiFont(rem)}))`;
+/** The line's looks, best first. */
+const SHAPES = [
+  { fontSize: FULL_FONT, padding: '0.5rem 1.25rem', maxWidth: '70%', lineHeight: '' },
+  // For a full page: each size on one line if it can, then wrapped narrower and taller.
+  ...[1, 0.75].flatMap((rem) =>
+    ['70%', '6.4em', '5em'].map((maxWidth) => ({
+      fontSize: smallerFont(rem),
+      padding: '0.15em 0.35em',
+      maxWidth,
+      lineHeight: '1.2',
+    })),
+  ),
+] as const;
+
 export function createWinMoment({
   doc,
   parent,
@@ -209,9 +246,9 @@ export function createWinMoment({
   el.setAttribute('role', 'status');
   el.setAttribute('aria-live', 'polite');
   el.style.cssText =
-    `position:absolute;left:0;right:0;top:${HOME_TOP};width:fit-content;max-width:70%;margin:0 auto;z-index:4;` +
-    'padding:0.5rem 1.25rem;border-radius:0.75rem;background:#1b2540;color:#e8eefc;' +
-    `font-family:${bodyFontStack()};font-size:${uiFont(1.4)};text-align:center;pointer-events:none;`;
+    `position:absolute;left:0;right:0;top:${HOME_TOP};width:fit-content;max-width:${SHAPES[0].maxWidth};margin:0 auto;z-index:4;` +
+    `padding:${SHAPES[0].padding};border-radius:0.75rem;background:#1b2540;color:#e8eefc;` +
+    `font-family:${bodyFontStack()};font-size:${FULL_FONT};text-align:center;pointer-events:none;`;
   el.style.opacity = '0';
   el.textContent = '';
   parent.append(el);
@@ -237,13 +274,22 @@ export function createWinMoment({
     hide();
   };
 
-  /** Moves the line if home would cover something. True when it has room to slide. */
+  /**
+   * Picks the first shape with a spot off live text and controls (the last shape if none has one),
+   * and moves it there if home would cover something. True when it has room to slide.
+   */
   const place = (): boolean => {
-    // Back home first, so each line is measured from the same spot.
-    Object.assign(el.style, { left: '0', right: '0', top: HOME_TOP, margin: '0 auto' });
-    const seen = screen(el);
+    let seen: WinScreen | null = null;
+    let spot: Spot | null = null;
+    for (const shape of SHAPES) {
+      // Back home first, so each line is measured from the same spot.
+      Object.assign(el.style, { left: '0', right: '0', top: HOME_TOP, margin: '0 auto' }, shape);
+      seen = screen(el);
+      if (!seen) return true;
+      spot = clearSpot(seen);
+      if (!spot?.covers) break;
+    }
     if (!seen) return true;
-    const spot = clearSpot(seen);
     if (spot) {
       Object.assign(el.style, {
         left: `${spot.left}px`,
