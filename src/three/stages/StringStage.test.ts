@@ -371,6 +371,126 @@ describe('StringStage at the largest Text size', () => {
   });
 });
 
+describe('StringStage at large and huge Text size in a small window', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const textSize = (size: string): void => {
+    vi.stubGlobal('document', {
+      documentElement: {
+        getAttribute: (name: string) => (name === 'data-text-size' ? size : null),
+      },
+    });
+  };
+
+  /**
+   * The mission line with its backing, as measured in a 16:9 window (CSS px): its top and its
+   * width. At 640 wide the huge line wraps to a narrower, taller box.
+   */
+  const LINES = {
+    large: [
+      { width: 640, lineTop: 45, lineWidth: 388 },
+      { width: 720, lineTop: 45, lineWidth: 388 },
+      { width: 744, lineTop: 45, lineWidth: 388 },
+      { width: 760, lineTop: 45, lineWidth: 388 },
+    ],
+    huge: [
+      { width: 640, lineTop: 54, lineWidth: 360 },
+      { width: 720, lineTop: 54, lineWidth: 462 },
+      { width: 800, lineTop: 54, lineWidth: 462 },
+      { width: 879, lineTop: 54, lineWidth: 462 },
+      { width: 885, lineTop: 54, lineWidth: 462 },
+    ],
+  };
+
+  for (const [size, windows] of Object.entries(LINES)) {
+    for (const { width, lineTop, lineWidth } of windows) {
+      it(`keeps the mission line off both faces at ${size} text, ${width} px wide`, () => {
+        textSize(size);
+        const stage = new StringStage(THREE);
+        stage.resize(width, (width * 9) / 16);
+        const css = width / 1280;
+        const lineLeft = (width - lineWidth) / 2;
+        run(
+          stage,
+          0,
+          2600,
+          () => IDLE,
+          () => {
+            const tachyon = faceBox(stage, 'cast-tachyon');
+            const tera = faceBox(stage, 'cast-tera');
+            for (const face of [tachyon, tera]) {
+              // Under the progress bar.
+              expect(face.top).toBeGreaterThan(24);
+            }
+            // Over the line, or to the side of it.
+            const over = Math.max(tachyon.bottom, tera.bottom) * css <= lineTop;
+            const beside =
+              tachyon.right * css <= lineLeft && tera.left * css >= lineLeft + lineWidth;
+            expect(over || beside).toBe(true);
+            // Hint and Keep going with its focus ring reach 113 CSS px in; Menu starts 73 in.
+            expect(tachyon.left * css).toBeGreaterThan(113);
+            expect(tera.right * css).toBeLessThan(width - 73);
+          },
+        );
+        stage.dispose();
+      });
+    }
+  }
+
+  const boxes = (stage: StringStage) =>
+    ['cast-tachyon', 'cast-tera', 'string-bead'].map((name) => faceBox(stage, name));
+  const boxesAt = (size: string, width?: number, height?: number) => {
+    textSize(size);
+    const stage = new StringStage(THREE);
+    if (width !== undefined && height !== undefined) stage.resize(width, height);
+    stage.update(0);
+    const out = boxes(stage);
+    stage.dispose();
+    return out;
+  };
+
+  it('leaves wider windows, and every window at normal text, as before', () => {
+    // A 900x506 window has a canvas a little under 900 wide.
+    for (const [width, height] of [
+      [(506 * 16) / 9, 506],
+      [1280, 720],
+    ] as const) {
+      for (const size of ['large', 'huge']) {
+        expect(boxesAt(size, width, height), `${size} ${width}`).toEqual(
+          boxesAt('normal', width, height),
+        );
+      }
+    }
+    expect(boxesAt('normal', 640, 360)).toEqual(boxesAt('normal'));
+  });
+
+  it('draws the largest size the same at any window width', () => {
+    const usual = boxesAt('max');
+    for (const width of [640, 900, 1280]) {
+      const at = boxesAt('max', width, (width * 9) / 16);
+      at.forEach((box, i) => expect(box.top).toBeCloseTo(usual[i]!.top, 5));
+      at.forEach((box, i) => expect(box.left).toBeCloseTo(usual[i]!.left, 5));
+    }
+  });
+
+  it('moves and goes back when the window is resized', () => {
+    textSize('large');
+    const stage = new StringStage(THREE);
+    stage.resize(1280, 720);
+    stage.update(0);
+    const rest = boxes(stage);
+    stage.resize(640, 360);
+    stage.update(0);
+    expect(boxes(stage)).not.toEqual(rest);
+    stage.resize(1280, 720);
+    stage.update(0);
+    expect(boxes(stage)).toEqual(rest);
+    stage.dispose();
+  });
+});
+
 describe('StringStage reduced motion', () => {
   it('keeps a flat, still string and shows a tug as a steady brighter colour', () => {
     const stage = new StringStage(THREE, { reducedMotion: true });

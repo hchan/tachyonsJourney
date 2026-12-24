@@ -3,9 +3,10 @@
  * (right) with a rider bead at `progress`, in front of the wormhole backdrop (whose own thin
  * line is hidden here). It sits high and far back, so it is not taken for the 2D string the
  * player steers. Shape and glow come from core/stringResonance; this stage adds the clock,
- * the smoothing and the meshes. At the largest Text size the pair and its string are drawn
- * higher and a little smaller, clear of the DOM text and buttons. The stage never mounts
- * itself: ThreeHost does, and calls `dispose()` on scene shutdown.
+ * the smoothing and the meshes. At the largest Text size, and at large and huge in a small
+ * window, the pair and its string are drawn higher and smaller, clear of the DOM text and
+ * buttons. The stage never mounts itself: ThreeHost does, and calls `dispose()` on scene
+ * shutdown.
  */
 import type * as THREE from 'three';
 import {
@@ -17,9 +18,11 @@ import {
   sampleString,
   tugEnvelope,
 } from '../../core/stringResonance';
+import { TEXT_SCALE } from '../../core/settings';
 import { MAX_STEP_MS, ThreeStage, type ThreeModule } from '../ThreeStage';
 import { collectGltfResources } from '../assets/GltfAssets';
 import { CastOrb } from '../cast/CastOrb';
+import { BOB_AMPLITUDE } from '../cast/castLooks';
 import { MAX_FADE_HZ, buildBackdrop, dotPixels } from './backdrops';
 
 export interface StringStageState {
@@ -46,13 +49,30 @@ const ORB_SCALE = 0.55;
 const POINTS = 97;
 const STRING_COLOUR = 0xffd27a;
 const BEAD_COLOUR = 0xfff4d6;
+const CAMERA_FOV = 40;
+const CAMERA_Z = 8;
 /**
- * The largest Text size brings the mission line down over the two faces, and Keep going in over
- * Tachyon's. One rule for it: the two, their string and the bead are drawn this much smaller, at
- * the same depth, with the resting string at this height: between the progress bar and the line.
+ * Above normal Text size the mission line can come down over the two faces, and at the largest
+ * size Keep going comes in over Tachyon's. One rule for it: the two, their string and the bead
+ * are drawn smaller, at the same depth, with the resting string higher: between the progress
+ * bar and the line. These are its values at the largest size, in every window.
  */
 const LARGEST_TEXT_SCALE = 0.85;
 const LARGEST_TEXT_Y = 4.85;
+/**
+ * At large and huge the rule holds only for a canvas narrower than this (CSS px): in a wider
+ * one the line ends short of the faces where they usually are.
+ */
+const NARROW_CANVAS = { large: 745, huge: 880 } as const;
+/** The line's top in such a canvas, in CSS px at text scale 1: 3rem at UI scale 0.75. */
+const LINE_TOP_CSS = 36;
+/** World units from the middle of the view to its top edge, at the pair's depth: 360 design px. */
+const HALF_VIEW = (CAMERA_Z - STRING_Z) * Math.tan((CAMERA_FOV * Math.PI) / 360);
+const PX_PER_WORLD = 360 / HALF_VIEW;
+/** From a face's resting centre to its furthest point, bob included, in design px at scale 1. */
+const FACE_REACH_PX = (ORB_SCALE + BOB_AMPLITUDE) * PX_PER_WORLD;
+/** Where the top of a moved face is kept (design px): just under the progress bar. */
+const FACE_TOP_PX = 25;
 
 /** Fastest the core envelope itself rises and falls, per ms; the stage never moves faster. */
 const ENV_RISE_PER_MS = 1.5 / TUG_ATTACK_MS;
@@ -82,12 +102,14 @@ export class StringStage extends ThreeStage {
   private readonly backdrop: THREE.Object3D;
   /** The two orbs, the string and the bead, so that they move as one. */
   private readonly pair: THREE.Group;
+  /** The canvas width in CSS px; unknown (never narrow) until the host says. */
+  private canvasWidth = Number.POSITIVE_INFINITY;
 
   constructor(three: ThreeModule, options: StringStageOptions = {}) {
     super(three);
     this.reducedMotion = options.reducedMotion ?? false;
-    this.camera = new three.PerspectiveCamera(40, 16 / 9, 0.1, 200);
-    this.camera.position.set(0, 0, 8);
+    this.camera = new three.PerspectiveCamera(CAMERA_FOV, 16 / 9, 0.1, 200);
+    this.camera.position.set(0, 0, CAMERA_Z);
 
     try {
       this.backdrop = buildBackdrop(three, 'wormhole');
@@ -179,6 +201,11 @@ export class StringStage extends ThreeStage {
     this.reducedMotion = on;
   }
 
+  override resize(width: number, height: number): void {
+    super.resize(width, height);
+    if (Number.isFinite(width) && width > 0) this.canvasWidth = width;
+  }
+
   override update(timeMs: number): void {
     if (this.isDisposed || !Number.isFinite(timeMs)) return;
     const dt = this.lastMs === null ? 0 : Math.max(0, timeMs - this.lastMs);
@@ -239,16 +266,25 @@ export class StringStage extends ThreeStage {
 
   /** Read on each update: the Text size can change from the Menu while the game is up. */
   private placePair(): void {
-    const largest =
-      typeof document !== 'undefined' &&
-      document.documentElement?.getAttribute('data-text-size') === 'max';
-    const scale = largest ? LARGEST_TEXT_SCALE : 1;
+    const { scale, y } = this.placing();
     this.pair.scale.setScalar(scale);
-    this.pair.position.set(
-      0,
-      largest ? LARGEST_TEXT_Y - scale * STRING_Y : 0,
-      STRING_Z * (1 - scale),
-    );
+    this.pair.position.set(0, y - scale * STRING_Y, STRING_Z * (1 - scale));
+  }
+
+  /** How big the pair is drawn, and the world height of its resting string. */
+  private placing(): { scale: number; y: number } {
+    const size =
+      typeof document === 'undefined'
+        ? null
+        : document.documentElement?.getAttribute('data-text-size');
+    if (size === 'max') return { scale: LARGEST_TEXT_SCALE, y: LARGEST_TEXT_Y };
+    if ((size !== 'large' && size !== 'huge') || this.canvasWidth >= NARROW_CANVAS[size]) {
+      return { scale: 1, y: STRING_Y };
+    }
+    // The line stays put in CSS px while the faces scale with the canvas: fit them above it.
+    const lineTop = (LINE_TOP_CSS * TEXT_SCALE[size] * 1280) / this.canvasWidth;
+    const scale = Math.min(LARGEST_TEXT_SCALE, (lineTop - FACE_TOP_PX) / (2 * FACE_REACH_PX));
+    return { scale, y: (360 - FACE_TOP_PX - scale * FACE_REACH_PX) / PX_PER_WORLD };
   }
 
   private tint(): void {

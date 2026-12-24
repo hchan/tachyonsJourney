@@ -2,7 +2,7 @@
 id: T-1902
 title: The string game's mission line covers the two tug characters at large and huge text in a 640x360 window
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: low
