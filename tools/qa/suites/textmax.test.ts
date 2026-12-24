@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import type { Chapter } from '../../../src/story/types.ts';
 import type { Cdp } from '../cdp.ts';
@@ -10,12 +12,17 @@ import {
   KNOWN,
   LONGEST_CAPTION,
   PANELS,
+  SMALL_VIEWPORTS,
+  VIEWPORTS,
   knownTicket,
   layoutProblems,
   measurePin,
   panelProblems,
+  saveShot,
   seedMax,
+  triage,
   type Box,
+  type Known,
   type LayoutItem,
   type ScrollBox,
 } from './textmax.ts';
@@ -563,4 +570,57 @@ test('measurePin gives up on a sticky element its block pushes past the pin posi
   });
   assert.equal(gone.pin, null);
   assert.equal(gone.scroller.scrollTop, 0);
+});
+
+const sized: Known[] = [{ ticket: 'T-0001', game: /^ch01/, problem: /Menu/, size: '640x360' }];
+const UNDER_MENU = 'text "a" under button "Menu"';
+
+test('a known entry with a window size holds only in that window', () => {
+  assert.equal(knownTicket('ch01.spin', UNDER_MENU, sized, '640x360'), 'T-0001');
+  assert.equal(knownTicket('ch01.spin', UNDER_MENU, sized, '1280x720'), undefined);
+  assert.equal(knownTicket('ch01.spin', UNDER_MENU, sized), undefined);
+});
+
+test('a known fault prints with its ticket id, and one that is not listed fails the run', () => {
+  const found = [UNDER_MENU, 'button "Go" cannot be reached'];
+  const small = triage('ch01.spin', '640x360', 'hint', found, sized);
+  assert.deepEqual(small.known, [`known (T-0001) ch01.spin @ 640x360 hint: ${UNDER_MENU}`]);
+  assert.deepEqual(small.unlisted, ['ch01.spin @ 640x360 hint: button "Go" cannot be reached']);
+  assert.deepEqual(small.used, [sized[0]]);
+  const large = triage('ch01.spin', '1280x720', 'hint', found, sized);
+  assert.deepEqual(large.known, []);
+  assert.equal(large.unlisted.length, 2);
+});
+
+test('a screenshot is saved for a failing state, and for every state with --shots', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'textmax-shot-'));
+  const cdp = {
+    send: async () => ({ data: Buffer.from('png').toString('base64') }),
+  } as unknown as Cdp;
+  try {
+    assert.equal(await saveShot(cdp, dir, 'pass.png', false, false), false);
+    assert.equal(await saveShot(cdp, dir, 'fail.png', true, false), true);
+    assert.equal(await saveShot(cdp, dir, 'shots.png', false, true), true);
+    assert.deepEqual(readdirSync(dir).sort(), ['fail.png', 'shots.png']);
+    assert.equal(readFileSync(join(dir, 'fail.png'), 'utf8'), 'png');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the small suite has its own two window sizes, and every game can be won in it', () => {
+  assert.deepEqual(SMALL_VIEWPORTS, [
+    { width: 640, height: 360 },
+    { width: 900, height: 506 },
+  ]);
+  assert.deepEqual(VIEWPORTS, [
+    { width: 1280, height: 720 },
+    { width: 1024, height: 768 },
+  ]);
+  for (const g of GAMES) assert.equal(typeof g.win, 'function', g.id);
+});
+
+test('every known window size is one a suite runs', () => {
+  const run = [...VIEWPORTS, ...SMALL_VIEWPORTS].map((v) => `${v.width}x${v.height}`);
+  for (const k of KNOWN) if (k.size) assert.ok(run.includes(k.size), `${k.ticket}: ${k.size}`);
 });

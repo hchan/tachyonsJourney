@@ -13,7 +13,7 @@ Covers the automated browser QA suites, the safety rules for the browser they us
 
 ## Running a suite
 
-`corepack pnpm qa <suite>... [--local | --remote] [--base <path>] [--dist <dir>] [--chrome <path>] [--out <dir>] [--update] [--debug]`
+`corepack pnpm qa <suite>... [--local | --remote] [--base <path>] [--dist <dir>] [--chrome <path>] [--out <dir>] [--update] [--debug] [--shots]`
 
 Exit 0 means every suite is green, 1 means a suite failed, 2 means a usage or setup error. The runner builds into `<out>/dist` first, then runs the suites in order.
 
@@ -26,6 +26,7 @@ Exit 0 means every suite is green, 1 means a suite failed, 2 means a usage or se
 | matrix       | `corepack pnpm qa matrix --local`       | Two-canvas alignment, buffer size, overlays and 44 px buttons at 12 sizes (layout only, see [qa/resolutions.md](qa/resolutions.md)) |
 | perf         | `corepack pnpm qa perf --local`         | Frame time p50/p95, draw calls and memory at Title and each set piece; record only (see [PERFORMANCE.md](PERFORMANCE.md))           |
 | textmax      | `corepack pnpm qa textmax --local`      | At Text size 200 % each panel fits the viewport or scrolls to its buttons (see [UI-SCALE.md](UI-SCALE.md))                          |
+| textmax-small | `corepack pnpm qa textmax-small --local` | At Text size 200 % in 640x360 and 900x506, no mini-game text or button is under another, also with the hint open and after a win |
 | title        | `corepack pnpm qa title --local`        | Title with a finished save in five short windows, normal and largest text: heading and buttons whole and hittable once scrolled to; screenshots in `<out>/title/` |
 | trailer      | `corepack pnpm qa trailer --local`      | Title's "Watch the trailer": skip, play to the end, skip under reduced motion; focus returns to the button; screenshots in `<out>/trailer/` |
 
@@ -47,6 +48,8 @@ Several suites can run in one go: `corepack pnpm qa smoke visual --local`. The `
 | `--max-ms <n>`                   | Time budget for the run (default 1200000) |
 
 Example: `corepack pnpm qa play --reduced --local`.
+
+`--shots` (`textmax` and `textmax-small`) saves a screenshot of every state they check, so a passing run can be looked over; a failing state is saved without it. Example: `corepack pnpm qa textmax-small --local --shots`.
 
 `--debug` (any suite) writes `<out>/debug/` with the targets, probe tries and the PC browser log, to diagnose a failed `--remote` run.
 

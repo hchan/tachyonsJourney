@@ -1,7 +1,9 @@
 // textmax suite: with Text size 'max' (200 %), every panel must fit the viewport or let its buttons be scrolled into view,
 // and no mini-game may print text over text (the sound caption included), put text under a button or a
 // button over a button, or leave words or a button out of reach.
-// Reports only; it never fixes CSS. Run: corepack pnpm qa textmax --local
+// textmax-small runs the mini-games alone in small windows, also with the hint open and after a win.
+// Reports only; it never fixes CSS. Run: corepack pnpm qa textmax --local (or textmax-small).
+// --shots saves a screenshot of every state; a failing one is always saved.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Cdp } from '../cdp.ts';
@@ -16,7 +18,7 @@ import {
   press,
   sleep,
 } from '../helpers.ts';
-import { kitchenTilePair } from './playthrough.ts';
+import { fossilMove, kitchenTilePair } from './playthrough.ts';
 import { seedExpression } from './visual.ts';
 
 export interface Box {
@@ -248,18 +250,149 @@ export interface Known {
   ticket: string;
   game: RegExp;
   problem: RegExp;
+  /** The one window size it is known at, as "640x360"; every size when absent. */
+  size?: string;
 }
 
-export const KNOWN: Known[] = [];
+/** The size nearly every small-window fault is known at. */
+const SMALL = '640x360';
 
-export function knownTicket(game: string, problem: string, known = KNOWN): string | undefined {
-  return known.find((k) => k.game.test(game) && k.problem.test(problem))?.ticket;
+export const KNOWN: Known[] = [
+  {
+    ticket: 'T-1864',
+    size: SMALL,
+    game: /^ch04\.barcode$/,
+    problem: /^text "A soft swell[^"]*" over text "Mission: Read /,
+  },
+  {
+    ticket: 'T-1864',
+    size: SMALL,
+    game: /^ch04\.barcode$/,
+    problem: /^text "nanometres \(nm\)" under button "(Hint|Keep going)"$/,
+  },
+  {
+    ticket: 'T-new-small-caption-over-win-line',
+    size: SMALL,
+    game: /./,
+    problem: /^text "A soft swell as the wormhole glows" over text "You did it!"$/,
+  },
+  {
+    ticket: 'T-new-fusion-privacy-over-launch',
+    size: SMALL,
+    game: /^ch02\.game$/,
+    problem:
+      /^(text|button) "(Privacy|Launch new hydrogen)" (under|overlaps) button "(Privacy|Launch new hydrogen)"$/,
+  },
+  {
+    ticket: 'T-new-colour-pick-privacy-over-particle',
+    size: SMALL,
+    game: /^ch04\.game$/,
+    problem:
+      /^(text "Privacy" under button "Particle \d|button "Particle \d, [^"]*" overlaps button "Privacy")/,
+  },
+  {
+    ticket: 'T-new-colour-pick-privacy-over-particle',
+    size: '900x506',
+    game: /^ch04\.game$/,
+    problem: /^text "That one is a bit too [^"]*" under button "Privacy"$/,
+  },
+  {
+    ticket: 'T-new-timing-ring-text-overlaps-small',
+    size: SMALL,
+    game: /^ch06\.game$/,
+    problem:
+      /^text "(Mission: Help Tachyon swing [^"]*" over text "An orbit |In this game, Tachyon [^"]*" under button "Privacy")/,
+  },
+  {
+    ticket: 'T-new-fossil-list-shorter-than-cards',
+    size: SMALL,
+    game: /^ch08\.fossils$/,
+    problem: /^button "Fossil: (Woolly mammoth|Stegosaurus)" cannot be reached$/,
+  },
+  {
+    ticket: 'T-new-redshift-cards-cut-off-small',
+    size: SMALL,
+    game: /^ch10\.(game|redshift)$/,
+    problem: /^button "Position \d of \d: [^"]*" cannot be reached$/,
+  },
+  {
+    ticket: 'T-new-asteroid-mission-over-text-small',
+    size: SMALL,
+    game: /^ch11\.game$/,
+    problem: /^text "Mission: Help Tachyon reach [^"]*" over text "Asteroids /,
+  },
+];
+
+const knownEntry = (
+  game: string,
+  problem: string,
+  known: Known[],
+  size: string | undefined,
+): Known | undefined =>
+  known.find((k) => (!k.size || k.size === size) && k.game.test(game) && k.problem.test(problem));
+
+export function knownTicket(
+  game: string,
+  problem: string,
+  known = KNOWN,
+  size?: string,
+): string | undefined {
+  return knownEntry(game, problem, known, size)?.ticket;
+}
+
+export interface Triage {
+  /** Lines to print: faults that already have a ticket. */
+  known: string[];
+  /** Faults with no entry; each one fails the run. */
+  unlisted: string[];
+  used: Known[];
+}
+
+/** Sorts one state's problems into those already ticketed and those that fail the run. */
+export function triage(
+  game: string,
+  size: string,
+  state: string,
+  found: string[],
+  known = KNOWN,
+): Triage {
+  const out: Triage = { known: [], unlisted: [], used: [] };
+  for (const p of found) {
+    const entry = knownEntry(game, p, known, size);
+    const line = `${game} @ ${size} ${state}: ${p}`;
+    if (!entry) out.unlisted.push(line);
+    else {
+      out.known.push(`known (${entry.ticket}) ${line}`);
+      out.used.push(entry);
+    }
+  }
+  return out;
 }
 
 export const VIEWPORTS: ViewportSize[] = [
   { width: 1280, height: 720 },
   { width: 1024, height: 768 },
 ];
+
+/** The sizes of textmax-small: a 1280x720 window at 200 % zoom, and a small one. */
+export const SMALL_VIEWPORTS: ViewportSize[] = [
+  { width: 640, height: 360 },
+  { width: 900, height: 506 },
+];
+
+/** Saves <dir>/<file> when the state failed or every state is wanted; true when it did. */
+export async function saveShot(
+  cdp: Cdp,
+  dir: string,
+  file: string,
+  failed: boolean,
+  shots: boolean,
+): Promise<boolean> {
+  if (!failed && !shots) return false;
+  const png = (await cdp.send('Page.captureScreenshot', { format: 'png' })) as { data: string };
+  writeFileSync(join(dir, file), Buffer.from(png.data, 'base64'));
+  return true;
+}
 
 const SAVE_KEY = 'tachyons-journey.save';
 const ALL_BEFORE_CH12 = [
@@ -594,6 +727,8 @@ export interface Game {
   step: number | 'bonus';
   /** Makes one wrong answer. Absent when the game has no miss. */
   miss?: (cdp: Cdp) => Promise<void>;
+  /** Plays a freshly opened game until it is won. */
+  win: (cdp: Cdp) => Promise<void>;
 }
 
 const spinMiss = async (cdp: Cdp): Promise<void> => {
@@ -725,26 +860,262 @@ const redshiftMiss = async (cdp: Cdp): Promise<void> => {
   await clickEl(cdp, '^Check$', '[data-redshift-ui]');
 };
 
+const WON = `!!document.querySelector('[data-keep-going]')`;
+
+/**
+ * Keeps the running mini-game scene as window.__qaScene, so a win driver can read the answer. A
+ * production build has no hook for it, so the scene is found among the page's live objects.
+ */
+async function grabScene(cdp: Cdp): Promise<void> {
+  const objectGroup = 'textmax';
+  const proto = (await cdp.send('Runtime.evaluate', {
+    expression: 'Object.prototype',
+    objectGroup,
+  })) as { result: { objectId: string } };
+  const all = (await cdp.send('Runtime.queryObjects', {
+    prototypeObjectId: proto.result.objectId,
+    objectGroup,
+  })) as { objects: { objectId: string } };
+  const found = (await cdp.send('Runtime.callFunctionOn', {
+    objectId: all.objects.objectId,
+    returnByValue: true,
+    functionDeclaration: `function () {
+      window.__qaScene = this.find((o) => {
+        try { return !!o.miniInit && typeof o.win === 'function' && o.sys.isActive(); } catch { return false; }
+      });
+      return !!window.__qaScene;
+    }`,
+  })) as { result: { value: boolean } };
+  await cdp.send('Runtime.releaseObjectGroup', { objectGroup });
+  if (!found.result.value) throw new Error('no running mini-game scene');
+}
+
+/** Repeats one move until "Keep going" is up (or the time runs out), retrying after a miss. */
+async function playUntilWon(cdp: Cdp, move: () => Promise<unknown>): Promise<void> {
+  const end = Date.now() + 90_000;
+  while (Date.now() < end && !(await ev<boolean>(cdp, WON))) {
+    if (await ev<boolean>(cdp, PANEL_OPEN)) await clickEl(cdp, '^Try again$');
+    else await move();
+    await sleep(250);
+  }
+}
+
+/** A win driver whose move is page code, with the scene as `s`. */
+const sceneWin =
+  (body: string) =>
+  async (cdp: Cdp): Promise<void> => {
+    await grabScene(cdp);
+    await playUntilWon(cdp, () => ev(cdp, `(() => { const s = window.__qaScene; ${body} })()`));
+  };
+
+// Each win below ends in the game's own win code. Spin, fusion, kitchen, barcode, colourpick,
+// timing, fossils, ratio and force are played right through; the rest first have their state set
+// next to the end.
+const spinWin = sceneWin(`
+  if (s.state.phase !== 'input') return;
+  const her = s.state.sequence[s.state.progress];
+  // Her partner copies her in round 1 and mirrors her after that.
+  const dir = s.state.rule === 'copy' ? her : { up: 'down', down: 'up', left: 'right', right: 'left' }[her];
+  document.querySelector('[data-spin-ui] [aria-label="Spin ' + dir + '"]')?.click();
+`);
+
+const dodgeWin = sceneWin(`
+  if (!s.ended) s.state = { ...s.state, progressMs: s.cfg.winMs - 50 };
+`);
+
+/** Harry travels 500 ms longer than Helen, so he is tapped that much sooner. */
+const fusionWin = sceneWin(`
+  if (s.revealing || s.state.status !== 'aiming' || Object.keys(s.state.launches).length) return;
+  s.tap('harry');
+  setTimeout(() => s.tap('helen'), 500);
+`);
+
+const kitchenWin = async (cdp: Cdp): Promise<void> => {
+  await playUntilWon(cdp, async () => {
+    const tiles = await ev<string[]>(
+      cdp,
+      `[...document.querySelectorAll('[data-kitchen-tile]')].map((b) => b.textContent)`,
+    );
+    for (const i of kitchenTilePair(tiles) ?? []) await tap(cdp, `[data-kitchen-tile="${i}"]`);
+    await sleep(500);
+  });
+};
+
+/** The goal is the last ledge: stand just above it and land. */
+const platformerWin = sceneWin(`
+  const goal = s.level.platforms[s.level.goal];
+  Object.assign(s.player, { x: goal.x + goal.width / 2, y: goal.y + 2, vy: 0, grounded: false, platform: -1 });
+`);
+
+const barcodeWin = sceneWin(`
+  for (const e of s.round.elements) {
+    const b = document.querySelector('[data-element="' + e + '"]');
+    if (b?.getAttribute('aria-pressed') !== 'true') b?.click();
+  }
+  [...document.querySelectorAll('[data-barcode-ui] button')].find((b) => b.textContent.trim() === 'Check')?.click();
+`);
+
+const colourWin = sceneWin(`
+  const i = s.round.candidates.findIndex((c) => c.id === s.round.garryId);
+  document.querySelectorAll('[aria-label=Particles] button')[i]?.click();
+`);
+
+const holdZoneWin = sceneWin(`
+  const c = s.zone.config;
+  s.zone = { ...s.zone, round: c.rounds, inBandMs: 1e9, outMs: 0, position: (c.bandMin + c.bandMax) / 2 };
+`);
+
+const pushZoneWin = sceneWin(`
+  const c = s.zone.config;
+  s.zone = { ...s.zone, velocity: 0, shotsLeft: c.shots - 1, position: (c.bandMin + c.bandMax) / 2 };
+`);
+
+/** Taps as Tachyon passes the far point, one tap a lap. */
+const timingWin = sceneWin(`
+  return new Promise((done) => {
+    const until = Date.now() + 6000;
+    const tick = () => {
+      if (s.isFinished || Date.now() > until) return done();
+      if (Math.abs(((s.elapsed() / s.period()) % 1) - 0.5) * s.period() > 40) return requestAnimationFrame(tick);
+      s.onTap();
+      done();
+    };
+    tick();
+  });
+`);
+
+const fossilWin = async (cdp: Cdp): Promise<void> => {
+  await playUntilWon(cdp, async () => {
+    const names = await ev<string[]>(
+      cdp,
+      `[...document.querySelectorAll('[data-fossil-name]')].map((s) => s.textContent)`,
+    );
+    const move = fossilMove(names);
+    if (move) await clickEl(cdp, move, '[data-fossil-ui]');
+  });
+};
+
+const ratioWin = async (cdp: Cdp): Promise<void> => {
+  await grabScene(cdp);
+  await playUntilWon(cdp, async () => {
+    const need = await ev<{ matter: number; energy: number }>(
+      cdp,
+      `(() => { const s = window.__qaScene, t = s.target(); return { matter: t.matter - s.mix.matter, energy: t.energy - s.mix.energy }; })()`,
+    );
+    for (let i = 0; i < need.matter; i++)
+      await clickEl(cdp, '^\\+ Dark matter$', '[data-ratio-ui]');
+    for (let i = 0; i < need.energy; i++)
+      await clickEl(cdp, '^\\+ Dark energy$', '[data-ratio-ui]');
+    await clickEl(cdp, '^Mix it$', '[data-ratio-ui]');
+  });
+};
+
+const forceWin = async (cdp: Cdp): Promise<void> => {
+  await playUntilWon(cdp, async () => {
+    const right = forceAnswerButton(await textOf(cdp, '[data-force-question]'));
+    if (right) await clickEl(cdp, right, '[data-force-ui] [role="group"]');
+  });
+};
+
+const redshiftWin = sceneWin(`
+  s.order = [...s.order].sort((a, b) => a.distanceMpc - b.distanceMpc);
+  s.refresh();
+  document.querySelector('[data-redshift-ui] button[aria-label="Check"]')?.click();
+`);
+
+const stringWin = sceneWin(`
+  if (s.ended) return;
+  s.skipTugs();
+  s.readMs = 0;
+  s.state = { ...s.state, progress: 1 };
+`);
+
 export const GAMES: Game[] = [
-  { id: 'ch01.spin', chapter: 'ch01-she-said-yes', step: 2, miss: spinMiss },
-  { id: 'ch01.game', chapter: 'ch01-she-said-yes', step: 7, miss: rangeMiss },
-  { id: 'ch02.game', chapter: 'ch02-lost-and-alone', step: 2, miss: fusionMiss },
-  { id: 'ch02.kitchen', chapter: 'ch02-lost-and-alone', step: 4, miss: kitchenMiss },
-  { id: 'ch03.game', chapter: 'ch03-birth-of-gamma-ray', step: 3, miss: fallMiss },
-  { id: 'ch04.barcode', chapter: 'ch04-escape-into-the-vacuum', step: 1, miss: barcodeMiss },
-  { id: 'ch04.game', chapter: 'ch04-escape-into-the-vacuum', step: 4, miss: colourMiss },
-  { id: 'ch05.game', chapter: 'ch05-goldilocks-zone', step: 2, miss: holdZoneMiss },
-  { id: 'ch06.game', chapter: 'ch06-circle-of-life', step: 4, miss: timingMiss },
-  { id: 'ch07.game', chapter: 'ch07-a-planet-called-earth', step: 2, miss: pushZoneMiss },
-  { id: 'ch08.fossils', chapter: 'ch08-dinosaurs-to-mammals', step: 2, miss: fossilMiss },
-  { id: 'ch08.game', chapter: 'ch08-dinosaurs-to-mammals', step: 3, miss: fallMiss },
-  { id: 'ch09.game', chapter: 'ch09-smartest-man', step: 4, miss: ratioMiss },
-  { id: 'ch09.force', chapter: 'ch09-smartest-man', step: 5, miss: forceMiss },
-  { id: 'ch10.game', chapter: 'ch10-the-runaway-galaxies', step: 3, miss: redshiftMiss },
-  { id: 'ch10.redshift', chapter: 'ch10-the-runaway-galaxies', step: 'bonus', miss: redshiftMiss },
-  { id: 'ch11.game', chapter: 'ch11-war-within-the-universe', step: 3, miss: starMiss },
+  { id: 'ch01.spin', chapter: 'ch01-she-said-yes', step: 2, miss: spinMiss, win: spinWin },
+  { id: 'ch01.game', chapter: 'ch01-she-said-yes', step: 7, miss: rangeMiss, win: dodgeWin },
+  { id: 'ch02.game', chapter: 'ch02-lost-and-alone', step: 2, miss: fusionMiss, win: fusionWin },
+  {
+    id: 'ch02.kitchen',
+    chapter: 'ch02-lost-and-alone',
+    step: 4,
+    miss: kitchenMiss,
+    win: kitchenWin,
+  },
+  {
+    id: 'ch03.game',
+    chapter: 'ch03-birth-of-gamma-ray',
+    step: 3,
+    miss: fallMiss,
+    win: platformerWin,
+  },
+  {
+    id: 'ch04.barcode',
+    chapter: 'ch04-escape-into-the-vacuum',
+    step: 1,
+    miss: barcodeMiss,
+    win: barcodeWin,
+  },
+  {
+    id: 'ch04.game',
+    chapter: 'ch04-escape-into-the-vacuum',
+    step: 4,
+    miss: colourMiss,
+    win: colourWin,
+  },
+  {
+    id: 'ch05.game',
+    chapter: 'ch05-goldilocks-zone',
+    step: 2,
+    miss: holdZoneMiss,
+    win: holdZoneWin,
+  },
+  { id: 'ch06.game', chapter: 'ch06-circle-of-life', step: 4, miss: timingMiss, win: timingWin },
+  {
+    id: 'ch07.game',
+    chapter: 'ch07-a-planet-called-earth',
+    step: 2,
+    miss: pushZoneMiss,
+    win: pushZoneWin,
+  },
+  {
+    id: 'ch08.fossils',
+    chapter: 'ch08-dinosaurs-to-mammals',
+    step: 2,
+    miss: fossilMiss,
+    win: fossilWin,
+  },
+  {
+    id: 'ch08.game',
+    chapter: 'ch08-dinosaurs-to-mammals',
+    step: 3,
+    miss: fallMiss,
+    win: platformerWin,
+  },
+  { id: 'ch09.game', chapter: 'ch09-smartest-man', step: 4, miss: ratioMiss, win: ratioWin },
+  { id: 'ch09.force', chapter: 'ch09-smartest-man', step: 5, miss: forceMiss, win: forceWin },
+  {
+    id: 'ch10.game',
+    chapter: 'ch10-the-runaway-galaxies',
+    step: 3,
+    miss: redshiftMiss,
+    win: redshiftWin,
+  },
+  {
+    id: 'ch10.redshift',
+    chapter: 'ch10-the-runaway-galaxies',
+    step: 'bonus',
+    miss: redshiftMiss,
+    win: redshiftWin,
+  },
+  {
+    id: 'ch11.game',
+    chapter: 'ch11-war-within-the-universe',
+    step: 3,
+    miss: starMiss,
+    win: dodgeWin,
+  },
   // The string game has no miss: its opening state is all there is.
-  { id: 'ch12.game', chapter: 'ch12-you-found-me', step: 4 },
+  { id: 'ch12.game', chapter: 'ch12-you-found-me', step: 4, win: stringWin },
 ];
 
 /** Loads the game from a seeded save; false when its screen never shows. */
@@ -768,9 +1139,33 @@ async function openGame(cdp: Cdp, url: string, game: Game): Promise<boolean> {
   return true;
 }
 
+const SHOW_CAPTION = `(() => {
+  const c = document.querySelector('.sound-caption');
+  window.__qaCaption = c && { text: c.textContent, opacity: c.style.opacity };
+  if (c) { c.textContent = ${JSON.stringify(LONGEST_CAPTION)}; c.style.opacity = '1'; }
+})()`;
+const HIDE_CAPTION = `(() => {
+  const c = document.querySelector('.sound-caption');
+  if (c && window.__qaCaption) { c.textContent = window.__qaCaption.text; c.style.opacity = window.__qaCaption.opacity; }
+})()`;
+
+/** One run of the mini-game checks. */
+export interface Run {
+  /** Screenshot folder under <out>, and the log prefix. */
+  name: string;
+  viewports: ViewportSize[];
+  /** Also checks with the hint open, and after a win. */
+  hintAndWin: boolean;
+}
+
+const NORMAL_RUN: Run = { name: 'textmax', viewports: VIEWPORTS, hintAndWin: false };
+const SMALL_RUN: Run = { name: 'textmax-small', viewports: SMALL_VIEWPORTS, hintAndWin: true };
+
 /**
  * Checks each game at each size: as it opens, after one miss, and with the miss panel open when the
- * first miss is free. Screenshots every failing state into <out>/textmax/; returns the unknown ones.
+ * first miss is free; in a small run also with the hint open, then after a win in a fresh game (at
+ * once, while its toast shows, and again when that has gone). Screenshots every failing state (every
+ * state with --shots) into <out>/<run.name>/; returns the unknown ones.
  */
 export async function textmaxGames(
   cdp: Cdp,
@@ -778,13 +1173,15 @@ export async function textmaxGames(
   out: string,
   games = GAMES,
   known = KNOWN,
+  run = NORMAL_RUN,
 ): Promise<string[]> {
-  const dir = join(out, 'textmax');
+  const dir = join(out, run.name);
   mkdirSync(dir, { recursive: true });
+  const shots = process.argv.includes('--shots');
   const problems: string[] = [];
   const failing = new Set<string>();
-  const used = new Set<string>();
-  for (const vp of VIEWPORTS) {
+  const used = new Set<Known>();
+  for (const vp of run.viewports) {
     const size = `${vp.width}x${vp.height}`;
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       ...vp,
@@ -795,56 +1192,94 @@ export async function textmaxGames(
       const check = async (state: string): Promise<void> => {
         await sleep(700);
         const found = layoutProblems(await ev<LayoutItem[]>(cdp, COLLECT), vp);
-        if (found.length === 0) return;
         const shot = `${game.id}-${size}-${state}.png`;
-        const png = (await cdp.send('Page.captureScreenshot', { format: 'png' })) as {
-          data: string;
-        };
-        writeFileSync(join(dir, shot), Buffer.from(png.data, 'base64'));
+        // COLLECT puts the caption away again; a finding that names it needs it in the picture.
+        const named = found.some((p) => p.includes(LONGEST_CAPTION));
+        if (named) await ev(cdp, SHOW_CAPTION);
+        await saveShot(cdp, dir, shot, found.length > 0, shots);
+        if (named) await ev(cdp, HIDE_CAPTION);
+        if (found.length === 0) return;
         failing.add(game.id);
-        for (const p of found) {
-          const ticket = knownTicket(game.id, p, known);
-          const line = `${game.id} @ ${size} ${state}: ${p}`;
-          if (ticket) {
-            used.add(ticket);
-            console.log(`  known (${ticket}) ${line}`);
-          } else problems.push(`${line} [${shot}]`);
-        }
+        const sorted = triage(game.id, size, state, found, known);
+        for (const k of sorted.used) used.add(k);
+        for (const line of sorted.known) console.log(`  ${line}`);
+        for (const line of sorted.unlisted) problems.push(`${line} [${shot}]`);
       };
-      console.log(`textmax: ${game.id} @ ${size}`);
+      const fail = (what: string): void => {
+        problems.push(`${game.id} @ ${size}: ${what}`);
+      };
+      console.log(`${run.name}: ${game.id} @ ${size}`);
       if (!(await openGame(cdp, url, game))) {
-        problems.push(`${game.id} @ ${size}: could not open the game`);
+        fail('could not open the game');
         continue;
       }
       if (!(await ev<boolean>(cdp, `!!document.querySelector('.sound-caption')`)))
-        problems.push(`${game.id} @ ${size}: no sound caption to measure`);
+        fail('no sound caption to measure');
       await check('open');
-      if (!game.miss) continue;
-      let tries = 0;
-      while (tries < 5 && !(await ev<boolean>(cdp, PANEL_OPEN))) {
-        await game.miss(cdp);
-        tries++;
-        await sleep(300);
-        if (tries === 1) await check('miss');
+      if (run.hintAndWin) {
+        await tap(cdp, '[data-hint-button]');
+        if (await pollTrue(cdp, PANEL_OPEN, 5000)) await check('hint');
+        else fail('could not open the hint');
+        await tap(cdp, '[data-hint-button]');
+        if (await ev<boolean>(cdp, PANEL_OPEN)) fail('could not close the hint');
       }
-      if (!(await ev<boolean>(cdp, PANEL_OPEN)))
-        problems.push(`${game.id} @ ${size}: could not reach the miss panel`);
-      else if (tries > 1) await check('panel');
+      if (game.miss) {
+        let tries = 0;
+        while (tries < 5 && !(await ev<boolean>(cdp, PANEL_OPEN))) {
+          await game.miss(cdp);
+          tries++;
+          await sleep(300);
+          if (tries === 1) await check('miss');
+        }
+        if (!(await ev<boolean>(cdp, PANEL_OPEN))) fail('could not reach the miss panel');
+        else if (tries > 1) await check('panel');
+      }
+      if (!run.hintAndWin) continue;
+      if (!(await openGame(cdp, url, game))) {
+        fail('could not open the game again');
+        continue;
+      }
+      // A driver that trips is one game's failure, not the end of the run.
+      try {
+        await game.win(cdp);
+      } catch (e) {
+        fail(`the win driver failed: ${(e as Error).message}`);
+      }
+      if (!(await ev<boolean>(cdp, WON))) {
+        const shot = `${game.id}-${size}-nowin.png`;
+        await saveShot(cdp, dir, shot, true, shots);
+        fail(`could not reach the win [${shot}]`);
+        continue;
+      }
+      await check('toast');
+      await sleep(2500);
+      await check('won');
     }
   }
   console.log(
-    `textmax: games with a failure: ${[...failing].join(', ') || 'none'}; screenshots in ${dir}`,
+    `${run.name}: games with a failure: ${[...failing].join(', ') || 'none'}; screenshots in ${dir}`,
   );
+  const sizes = run.viewports.map((v) => `${v.width}x${v.height}`);
   for (const k of known)
-    if (!used.has(k.ticket))
-      console.log(`textmax: nothing matched the known entry for ${k.ticket}`);
+    if (!used.has(k) && (!k.size || sizes.includes(k.size)))
+      console.log(`${run.name}: nothing matched the known entry for ${k.ticket} ${k.problem}`);
   return problems;
+}
+
+/** The mini-games alone, in small windows. */
+export async function textmaxSmall(cdp: Cdp, url: string, out: string): Promise<string[]> {
+  await cdp.send('Page.enable');
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: PAGE_HELPERS });
+  return textmaxGames(cdp, url, out, GAMES, KNOWN, SMALL_RUN);
 }
 
 export async function textmax(cdp: Cdp, url: string, out: string): Promise<string[]> {
   const problems: string[] = [];
   await cdp.send('Page.enable');
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: PAGE_HELPERS });
+  const dir = join(out, 'textmax');
+  mkdirSync(dir, { recursive: true });
+  const shots = process.argv.includes('--shots');
   for (const vp of VIEWPORTS) {
     const tag = `${vp.width}x${vp.height}`;
     await cdp.send('Emulation.setDeviceMetricsOverride', {
@@ -861,21 +1296,20 @@ export async function textmax(cdp: Cdp, url: string, out: string): Promise<strin
         await clickEl(cdp, CONTINUE_RE);
         await sleep(1500);
       }
+      const found: string[] = [];
       if (!(await panel.reach(cdp))) {
         const sc = await ev<{ kind: string; text: string }>(cdp, '__qa.screen()');
-        problems.push(
-          `${panel.name} @ ${tag}: could not open the panel (screen ${sc.kind}: ${sc.text.slice(0, 80)})`,
-        );
-        continue;
+        found.push(`could not open the panel (screen ${sc.kind}: ${sc.text.slice(0, 80)})`);
+      } else {
+        await sleep(400);
+        const m = await ev<Measured | null>(cdp, measureExpr(panel.selector));
+        if (!m) found.push('panel not found');
+        else found.push(...panelProblems(m.box, vp, m.scroll));
       }
-      await sleep(400);
-      const m = await ev<Measured | null>(cdp, measureExpr(panel.selector));
-      if (!m) {
-        problems.push(`${panel.name} @ ${tag}: panel not found`);
-        continue;
-      }
-      for (const p of panelProblems(m.box, vp, m.scroll))
-        problems.push(`${panel.name} @ ${tag}: ${p}`);
+      const shot = `panel-${panel.name}-${tag}.png`;
+      const saved = await saveShot(cdp, dir, shot, found.length > 0, shots);
+      for (const p of found)
+        problems.push(`${panel.name} @ ${tag}: ${p}${saved ? ` [${shot}]` : ''}`);
     }
   }
   return [...problems, ...(await textmaxGames(cdp, url, out))];

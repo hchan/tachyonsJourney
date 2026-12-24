@@ -2,7 +2,7 @@
 id: T-1856
 title: A QA suite checks the mini-games at the largest text in small windows
 kind: test
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

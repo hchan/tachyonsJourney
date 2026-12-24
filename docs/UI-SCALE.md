@@ -64,8 +64,16 @@ Built by `buildTitleDom` in `src/game/scenes/TitleScene.ts` (T-1418, T-1840):
 - It reports and never fixes CSS. RecapQuiz and TagQuiz are covered like the other panels; nothing is skipped.
 - After the panels it opens every mini-game in `src/game/scenes/minigameMap.ts` at both sizes (`ch10.redshift` through the Bonus games panel) and measures it as it opens, after one miss, and with the miss panel open when the first miss is free. `ch12.game` has no miss, so only its opening state is measured. For the chapter 11 star game the suite stubs `Math.imul` in the page so that every hazard can be hit, then restores it.
 - `layoutProblems(items, viewport)` (pure, unit-tested) reports text over text, text under a button, and a button that cannot be brought on screen. Items are the visible text lines and the buttons and links; visually hidden nodes, the canvas picture, parents of each other, and what the open miss panel covers by design are ignored. Text in a scrolling box counts only when scrolling cannot clear it. Overlaps of 3 px or less are ignored. Each problem is listed as `<game> @ <width>x<height> <open|miss|panel>: <what> [<screenshot>]`.
-- The `KNOWN` list in `textmax.ts` is for failures that already have a ticket: they are printed but do not fail the run. It is empty. An entry names one open ticket and one problem, never a whole game: the unit test fails once its ticket is done, or when its problem pattern matches any text. The run points out an entry that matches nothing. A screenshot of every failing state, known or not, is written to `<out>/textmax/`.
+- The `KNOWN` list in `textmax.ts` is for failures that already have a ticket: they are printed but do not fail the run. Today its entries are all small-window faults that `textmax-small` finds. An entry names one open ticket and one problem, never a whole game: the unit test fails once its ticket is done, or when its problem pattern matches any text. The run points out an entry that matches nothing. An entry may name a window size (`size: '640x360'`); it then holds only there, and the same fault at another size fails the run. A screenshot of every failing state, known or not, is written to `<out>/textmax/` (panels as `panel-<name>-<size>.png`); `--shots` saves every state.
 - The mini-game pass takes several minutes.
+
+## QA: textmax-small suite
+
+- `corepack pnpm qa textmax-small --local` opens the same mini-games at Text size 200 % at 640x360 (a 1280x720 window at 200 % zoom) and 900x506. It does not measure the panels, and is not part of the `textmax` run.
+- Each game is measured as it opens, with the hint open (`hint`), after one miss and with the miss panel. Then it is opened afresh and won, and measured at once while the toast shows (`toast`) and 2.5 s later (`won`).
+- The win goes through the game's own code. The suite finds the running scene among the page's objects (CDP `Runtime.queryObjects`; no test hook in the build). Spin, fusion, kitchen, barcode, colourpick, timing, fossils, ratio and force are played right through; dodge, hold zone, push zone, platformer, redshift and string first have their state set next to the end, so a progress count in a `won` screenshot may not be what a player would see.
+- The check is the same `layoutProblems`, so it sees only DOM text and buttons. Art hidden under a panel, and a line scrolled out of sight in a scrolling box, need a look at the screenshots.
+- `KNOWN` is shared with `textmax`. Screenshots go to `<out>/textmax-small/`; `--shots` saves every state.
 
 ## Usage
 
