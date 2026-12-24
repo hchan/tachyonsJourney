@@ -2,7 +2,7 @@
 id: T-1860
 title: The ending screen waits before announcing the journey card
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: normal
