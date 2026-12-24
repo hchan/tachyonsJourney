@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BIGBANG_CUE_GROUP, SOUND_CUE_EVENT, SOUND_CUE_STOP_EVENT } from '../../core/audio/cueEvents';
 import { cueById } from '../../core/audio/recipes';
 import { stringNoteCue } from '../../core/audio/stringNotes';
+import { WORMHOLE_CUE_GROUP } from '../../core/audio/wormholeCue';
 import { connectCueRouter } from './cueRouter';
 import type { PlayableCue } from './SynthHost';
 
@@ -83,14 +84,25 @@ describe('connectCueRouter', () => {
     expect(t.groups).toEqual(Array(3).fill(BIGBANG_CUE_GROUP));
   });
 
-  it('stops the Big Bang group on the stop event, and not after destroy', () => {
+  it('plays both wormhole cue ids in their group, with the registry reduced flag', () => {
+    const t = setup(true);
+    for (const id of ['wormhole-swell', 'wormhole-heart']) t.events.emit(SOUND_CUE_EVENT, id);
+    t.events.emit(SOUND_CUE_EVENT, 'wormhole-nope');
+    expect(t.calls).toEqual([
+      { id: 'wormhole-swell', reduced: true },
+      { id: 'wormhole-heart', reduced: true },
+    ]);
+    expect(t.groups).toEqual(Array(2).fill(WORMHOLE_CUE_GROUP));
+  });
+
+  it('stops the Big Bang and wormhole groups on the stop event, and not after destroy', () => {
     const t = setup();
     t.events.emit(SOUND_CUE_STOP_EVENT);
-    expect(t.stops).toEqual([BIGBANG_CUE_GROUP]);
+    expect(t.stops).toEqual([BIGBANG_CUE_GROUP, WORMHOLE_CUE_GROUP]);
     t.router.destroy();
     expect(t.events.listenerCount(SOUND_CUE_STOP_EVENT)).toBe(0);
     t.events.emit(SOUND_CUE_STOP_EVENT);
-    expect(t.stops).toHaveLength(1);
+    expect(t.stops).toHaveLength(2);
   });
 
   it('plays click for matching targets only, at most once per 60 ms', () => {

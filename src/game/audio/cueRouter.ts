@@ -6,7 +6,8 @@ import { bigBangCueById, isBigBangCueId } from '../../core/audio/bigbangCue';
 import { BIGBANG_CUE_GROUP, SOUND_CUE_EVENT, SOUND_CUE_STOP_EVENT } from '../../core/audio/cueEvents';
 import { isStringNoteId, stringNoteCue } from '../../core/audio/stringNotes';
 import { cueById, type CueId } from '../../core/audio/recipes';
-import type { SynthHost } from './SynthHost';
+import { WORMHOLE_CUE_GROUP, isWormholeCueId, wormholeCueById } from '../../core/audio/wormholeCue';
+import type { PlayableCue, SynthHost } from './SynthHost';
 import { REDUCED_MOTION_REGISTRY_KEY } from '../reducedMotionRead';
 
 /** Registry key for the resolved reduced-motion flag (set by the shell). */
@@ -55,6 +56,12 @@ export function connectCueRouter({
       synth.cue(bigBangCueById(id), { reduced: reduced(), group: BIGBANG_CUE_GROUP });
       return;
     }
+    if (isWormholeCueId(id)) {
+      // PlayableCue does not list this recipe yet; the synth reads only its layers and caption.
+      const recipe = wormholeCueById(id) as unknown as PlayableCue;
+      synth.cue(recipe, { reduced: reduced(), group: WORMHOLE_CUE_GROUP });
+      return;
+    }
     if (isStringNoteId(id)) {
       const recipe = stringNoteCue(Number(id.slice('string-note-'.length)));
       synth.cue(recipe, { reduced: reduced() });
@@ -64,7 +71,10 @@ export function connectCueRouter({
     synth.cue(cueById(id as CueId), { reduced: reduced() });
   };
 
-  const onStop = (): void => synth.stopGroup(BIGBANG_CUE_GROUP);
+  const onStop = (): void => {
+    synth.stopGroup(BIGBANG_CUE_GROUP);
+    synth.stopGroup(WORMHOLE_CUE_GROUP);
+  };
 
   let lastClick = -Infinity;
   const onClick = (e: Event): void => {

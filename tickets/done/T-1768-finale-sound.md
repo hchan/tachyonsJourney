@@ -2,7 +2,7 @@
 id: T-1768
 title: Sound for the wormhole and heart, and a full chapter 10 pad
 kind: feature
-status: ready
+status: done
 chapter: ch12-you-found-me
 parent: none
 priority: normal
