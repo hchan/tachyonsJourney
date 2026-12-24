@@ -1486,3 +1486,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The audio docs now say when the timing, dodge and platformer games play their rising progress notes. (T-1795)
 - The lazy Credits focus test no longer times out when the development machine is busy. (T-1797)
 - The chapter 9 mixer note now says it is dark matter to dark energy that is close to 2 : 5, and at the largest text size its words and buttons no longer print over each other. (T-1793)
+- In the force game, the six direction buttons stay on screen at the largest text size while the question and hint scroll above them. (T-1799)
