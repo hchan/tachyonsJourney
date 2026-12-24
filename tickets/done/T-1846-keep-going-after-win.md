@@ -2,7 +2,7 @@
 id: T-1846
 title: A won mini-game stays on screen until the player presses Keep going
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: none
 priority: high

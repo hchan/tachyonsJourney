@@ -23,10 +23,12 @@ export interface MiniGameSceneData {
 /**
  * Pure bookkeeping for the ADR 0004 contract: count fails, offer a skip after 2,
  * report exactly once. There is no game over, so there is no losing state here.
+ * A win is finished at once but reported only on release(), so the child can see it.
  */
 export class MiniGameFlow {
   private fails = 0;
   private done = false;
+  private held: MiniGameResult | undefined;
 
   constructor(
     private readonly init: MiniGameInit,
@@ -51,11 +53,27 @@ export class MiniGameFlow {
     this.cue('fail');
   }
 
-  /** Reports a win. Returns false (and emits nothing) if already finished. */
+  /** Finishes as won and holds the result. Returns false (and cues nothing) if already finished. */
   win(): boolean {
-    const reported = this.report('won');
-    if (reported) this.cue('success');
-    return reported;
+    const result = this.finish('won');
+    if (!result) return false;
+    this.held = result;
+    this.cue('success');
+    return true;
+  }
+
+  /** Reports the held win, once. Returns false when none is held. */
+  release(): boolean {
+    const result = this.held;
+    if (!result) return false;
+    this.held = undefined;
+    this.emit(result);
+    return true;
+  }
+
+  /** Forgets a held win: the child left before releasing it. */
+  drop(): void {
+    this.held = undefined;
   }
 
   /** Reports a skip, only once a skip is offered. Returns false otherwise. */
@@ -75,15 +93,21 @@ export class MiniGameFlow {
   }
 
   private report(outcome: MiniGameResult['outcome']): boolean {
-    if (this.done) return false;
+    const result = this.finish(outcome);
+    if (!result) return false;
+    this.emit(result);
+    return true;
+  }
+
+  private finish(outcome: MiniGameResult['outcome']): MiniGameResult | undefined {
+    if (this.done) return undefined;
     this.done = true;
-    this.emit({
+    return {
       chapterId: this.init.chapterId,
       miniGameId: this.init.spec.id,
       outcome,
       failedAttempts: this.fails,
-    });
-    return true;
+    };
   }
 }
 
@@ -102,6 +126,45 @@ const MISSION_SIDE = 'max(2.5rem + 48px, 3rem * var(--ui-scale,1) + 1rem)';
  */
 const HINT_TOP = `max(3.25rem * var(--ui-scale,1), max(.5rem, env(safe-area-inset-top)) + ${HIT_CSS})`;
 
+/** Only a press that starts this long after the win counts: keys may still be busy from play. */
+const KEEP_GOING_WAIT_MS = 800;
+
+/**
+ * The "Keep going" button. A press counts only if it starts late enough after `wonAt`, a
+ * `performance.now()` reading (event times use the same clock). A click with no press event
+ * (assistive technology) is judged by its own time.
+ */
+function keepGoingButton(doc: Document, wonAt: number, onPress: () => void): HTMLButtonElement {
+  const early = (e: Event | undefined): boolean =>
+    (e?.timeStamp ?? performance.now()) - wonAt < KEEP_GOING_WAIT_MS;
+  let earlyPointer = false;
+  let spaceDown = false;
+  const b = panelButton(doc, 'Keep going', (e?: MouseEvent) => {
+    // detail counts pointer clicks; it is 0 for a click from a key or assistive technology.
+    if (early(e) || (earlyPointer && e?.detail)) return;
+    onPress();
+  });
+  b.addEventListener('pointerdown', (e: Event) => {
+    earlyPointer = early(e);
+  });
+  b.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const good = !e.repeat && !early(e);
+    if (!good) e.preventDefault();
+    if (e.key === ' ' && !e.repeat) spaceDown = good;
+  });
+  // Space clicks on keyup: only after a good keydown on this button.
+  b.addEventListener('keyup', (e: KeyboardEvent) => {
+    if (e.key !== ' ') return;
+    if (!spaceDown) e.preventDefault();
+    spaceDown = false;
+  });
+  b.addEventListener('blur', () => {
+    spaceDown = false;
+  });
+  return b;
+}
+
 /**
  * Base for every mini-game. Subclasses build their game in `build()`, call `fail()`
  * on a miss and `win()` on success; the base owns the one-shot finish, retry and
@@ -119,6 +182,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
   private hintAsked = false;
   private hintButton: HTMLButtonElement | undefined;
   private missionLine: HTMLElement | undefined;
+  private keepButton: HTMLButtonElement | undefined;
 
   init(data: MiniGameSceneData): void {
     // One source: the saved setting or the shell's resolved registry value (OS + saved).
@@ -260,6 +324,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
     this.panel = undefined;
     this.hintButton = undefined;
     this.missionLine = undefined;
+    this.keepButton = undefined;
     this.hintAsked = false;
   }
 
@@ -358,10 +423,49 @@ export abstract class MiniGameScene extends Phaser.Scene {
     return this.flow.finished;
   }
 
-  /** Report a win. Safe to call more than once; only the first reports. */
+  /**
+   * Finish as won: the success cue plays at once, but the game stays on screen and the result
+   * waits for Keep going. Safe to call more than once; only the first counts.
+   */
   protected win(): void {
-    this.flow.win();
+    const won = this.flow.win();
     this.syncHintButton();
+    if (won) this.mountKeepGoing();
+  }
+
+  /** Report the held win. Does nothing when no win is held, even before init. */
+  keepGoing(): void {
+    this.flow?.release();
+  }
+
+  /** In the Hint button's place (Hint is hidden by now); the label wraps beside the mission line. */
+  private mountKeepGoing(): void {
+    // create() never ran (unit tests): there is no stage to put it on.
+    if (!this.missionLine) return;
+    const button = keepGoingButton(document, performance.now(), () => this.keepGoing());
+    button.setAttribute('data-keep-going', '');
+    // No inline outline: it would override the page's :focus-visible ring. That ring reaches 5px out,
+    // so the width stops 5px short of the side room to keep it off the mission line.
+    button.style.cssText += `position:absolute;right:max(.5rem,env(safe-area-inset-right));top:${HINT_TOP};z-index:20;max-width:calc(${MISSION_SIDE} - .5rem - 5px);padding:2px 6px;`;
+    this.keepButton = button;
+    this.mountOverlay(button);
+    this.describeByLiveLine(button);
+    this.focusKeepGoing();
+  }
+
+  /** Moving focus can cut off the game's announcement, so the button is described by that line. */
+  private describeByLiveLine(button: HTMLElement): void {
+    const el = this.frame?.el as unknown as Partial<ParentNode> | undefined;
+    const live = el?.querySelectorAll?.('[aria-live]')[0];
+    if (!live) return;
+    const id = live.id || 'minigame-live';
+    live.setAttribute('id', id);
+    button.setAttribute('aria-describedby', id);
+  }
+
+  private focusKeepGoing(): void {
+    // A win can come from a settings change (reduced motion): an open dialog keeps its focus.
+    if (this.keepButton && !otherModalOpen(document)) this.keepButton.focus();
   }
 
   /** Record a failed attempt. Returns true when a skip should now be shown. */
@@ -394,6 +498,8 @@ export abstract class MiniGameScene extends Phaser.Scene {
     // before resetAttempt so a game may still move focus to its own first control.
     if (this.hintButton && !this.hintButton.hidden) this.hintButton.focus();
     this.resetAttempt();
+    // A reset can win at once (Star Kitchen, gentle): the game's own focus must not take it back.
+    this.focusKeepGoing();
   }
 
   /** The child chose "Try it easier": gentle tuning for the rest of this run, then retry. */
@@ -444,6 +550,8 @@ export abstract class MiniGameScene extends Phaser.Scene {
     this.events.off(Phaser.Scenes.Events.DESTROY, this.onShutdown, this);
     // First, before any DOM goes: the scene object is reused, and a key-up lost now never comes.
     this.releaseHeldInput();
+    // Leaving before Keep going saves nothing.
+    this.flow.drop();
     for (const fn of this.cleanups.splice(0)) fn();
     this.events.off(MINIGAME_FINISH_EVENT);
     this.time.removeAllEvents();
