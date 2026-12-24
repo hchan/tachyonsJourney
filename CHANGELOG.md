@@ -1470,3 +1470,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The last chapter's string game now has a glowing 3D string between Tachyon and Tera behind it, which shakes when you tug or reach a memory. (T-1761)
 - In the star barcode game, pressing Enter on Hint or Close no longer also checks your answer. (T-1785)
 - The test for the bonus games documentation now checks only that section, so text elsewhere in the file can no longer satisfy it. (T-1780)
+- The ending screen now keeps focus on Try another, which reads out that someone is still searching for Tachyon, instead of jumping to a journey card that may be out of sight. (T-1787)

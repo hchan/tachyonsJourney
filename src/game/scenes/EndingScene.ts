@@ -20,8 +20,10 @@ export const ENDING_TEXT = {
   tryAnother: 'Try another ending',
   back: 'Back to title',
   noOther: 'There is no other ending to try yet.',
-  friend: 'Someone is still searching for Tachyon. Try another ending to find out who!',
+  friend: 'Someone is still searching for Tachyon... One of the other endings will show you who!',
 } as const;
+
+let nextFriendId = 0;
 
 export interface EndingSceneData {
   readonly ending?: EndingId | null;
@@ -124,8 +126,10 @@ export function buildEndingDom(
   status.setAttribute('aria-live', 'polite');
   root.appendChild(status);
 
+  let friendId: string | undefined;
   if (friendHint) {
     const friend = doc.createElement('p');
+    friendId = friend.id = `ending-friend-${++nextFriendId}`;
     friend.textContent = ENDING_TEXT.friend;
     root.appendChild(friend);
   }
@@ -147,6 +151,8 @@ export function buildEndingDom(
   };
   const tryButton = mk(ENDING_TEXT.tryAnother, onTryAnother);
   const button = mk(ENDING_TEXT.back, onBack);
+  // Focus starts here, so the friend line is heard without reading down to it.
+  if (friendId) tryButton.setAttribute('aria-describedby', friendId);
   root.appendChild(actions);
 
   return { root, tryButton, button, listSlot, cardsSlot, journeySlot, status };
@@ -284,12 +290,7 @@ export class EndingScene extends Phaser.Scene {
           this.journey = undefined;
           dom.tryButton.focus();
         });
-        // Never take focus from an open pause or settings dialog.
-        if (otherModalOpen(document)) return;
-        // Its focus() scrolls to the card; put the screen back where the reader had it.
-        const top = dom.root.scrollTop;
-        this.journey.focus();
-        dom.root.scrollTop = top;
+        // No focus on load: the card may be out of sight, and Enter would close it unseen.
       })
       .catch(() => {
         // The journey card is a bonus: without it the screen still works.

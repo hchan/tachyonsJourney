@@ -61,14 +61,18 @@ vi.mock('../../three/ThreeHost', async () => ({
 
 const journey = vi.hoisted(() => ({
   focused: 0,
-  scrollOnFocus: undefined as (() => void) | undefined,
+  made: 0,
+  close: undefined as (() => void) | undefined,
 }));
 vi.mock('../ui/JourneyCard', () => ({
   JourneyCard: class {
     destroy = vi.fn();
+    constructor(_parent: unknown, _rows: unknown, onClose: () => void) {
+      journey.made++;
+      journey.close = onClose;
+    }
     focus(): void {
       journey.focused++;
-      journey.scrollOnFocus?.();
     }
   },
 }));
@@ -103,6 +107,7 @@ class FakeEl {
   listeners = new Map<string, () => void>();
   textContent = '';
   type = '';
+  id = '';
   removed = false;
   constructor(readonly tag: string) {}
   setAttribute(k: string, v: string): void {
@@ -232,7 +237,8 @@ describe('EndingScene', () => {
     }
   });
 
-  const FRIEND = 'Someone is still searching for Tachyon. Try another ending to find out who!';
+  const FRIEND =
+    'Someone is still searching for Tachyon... One of the other endings will show you who!';
   const texts = (root: FakeEl): string[] => root.children.map((c) => c.textContent);
 
   it('centres safely, so tall content can be scrolled to from the top', () => {
@@ -255,19 +261,54 @@ describe('EndingScene', () => {
     }
   });
 
-  it('keeps the scroll position when the journey card takes focus on open', async () => {
+  it('keeps focus on Try another when the journey card mounts, and returns it on close', async () => {
     journey.focused = 0;
-    const { root } = setup({ completed: ['ch12-you-found-me'] });
-    const el = root as unknown as { scrollTop: number };
-    el.scrollTop = 0;
-    journey.scrollOnFocus = () => (el.scrollTop = 500);
+    journey.made = 0;
+    const spy = vi.spyOn(FakeEl.prototype, 'focus');
     try {
-      await vi.waitFor(() => expect(journey.focused).toBe(1), { timeout: 2000 });
-      expect(el.scrollTop).toBe(0);
+      const { root } = setup({ completed: ['ch12-you-found-me'] });
+      const tryBtn = (root.children[root.children.length - 1] as FakeEl).children[0];
+      await vi.waitFor(() => expect(journey.made).toBe(1), { timeout: 2000 });
+      await flush();
+      expect(journey.focused).toBe(0);
+      expect(spy.mock.contexts).toEqual([tryBtn]);
+      journey.close?.();
+      expect(spy.mock.contexts).toEqual([tryBtn, tryBtn]);
     } finally {
-      journey.scrollOnFocus = undefined;
+      spy.mockRestore();
       vi.unstubAllGlobals();
     }
+  });
+
+  const actionsOf = (root: FakeEl): [FakeEl, FakeEl] =>
+    (root.children[root.children.length - 1] as FakeEl).children as [FakeEl, FakeEl];
+  const describedBy = (b: FakeEl): string | undefined => b.attrs['aria-describedby'];
+
+  it('describes Try another by the friend line only when that line shows', () => {
+    const shown = setup({ ending: 'big-rip', found: [] });
+    const [tryBtn, back] = actionsOf(shown.root);
+    const friend = shown.root.children.find((c) => c.textContent === FRIEND);
+    expect(friend?.id).toBeTruthy();
+    expect(describedBy(tryBtn)).toBe(friend?.id);
+    expect(describedBy(back)).toBeUndefined();
+    vi.unstubAllGlobals();
+    const hidden = setup({ ending: 'big-rip', found: ['phase-transition'] });
+    expect(describedBy(actionsOf(hidden.root)[0])).toBeUndefined();
+    vi.unstubAllGlobals();
+  });
+
+  it('leaves no duplicate id when the ending is opened again', () => {
+    const { body, root, scene, shutdown } = setup({ ending: 'big-rip', found: [] });
+    shutdown();
+    scene.create({ ending: 'big-rip', found: [] });
+    const [first, second] = body.children as [FakeEl, FakeEl];
+    expect(first).toBe(root);
+    expect(first.removed).toBe(true);
+    const id = describedBy(actionsOf(second)[0]);
+    expect(id).toBeTruthy();
+    expect(id).not.toBe(describedBy(actionsOf(first)[0]));
+    expect(second.children.filter((c) => c.id === id)).toHaveLength(1);
+    vi.unstubAllGlobals();
   });
 
   it('says a friend is still searching, just before the buttons, until that ending is found', () => {

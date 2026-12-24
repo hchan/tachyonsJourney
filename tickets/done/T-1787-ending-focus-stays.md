@@ -2,7 +2,7 @@
 id: T-1787
 title: The ending screen does not jump focus to the journey card
 kind: fix
-status: ready
+status: done
 chapter: ch12-you-found-me
 parent: none
 priority: high
