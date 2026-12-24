@@ -1,6 +1,6 @@
 # Science notes
 
-Scope: every science claim in the story spec (`../README.md`) with its tier, a correction and a row id. Source of truth: `../README.md` today; `src/story` (chapters are built). Status: current for README text; the chapter 10 rows (SN-043 to SN-047) cite `ch10.fact.*` ids in `src/story`; other rows are not wired to story data yet `(planned)`.
+Scope: every science claim in the story spec (`../README.md`) with its tier, a correction and a row id. Source of truth: `../README.md` today; `src/story` (chapters are built). Status: current for README text; the chapter 10 rows (SN-043 to SN-047) cite `ch10.fact.*` ids in `src/story`; each fact that a row describes (same tier) is linked in `src/story/scienceNoteLinks.ts`; facts with no row, or whose tag differs from the row tier, are not linked yet.
 
 ## How to read this
 
@@ -129,4 +129,4 @@ One row per entry in `src/story/discoveries.ts` (18 entries, 1676 to 2018, in th
 | Chapter 8 mammals | README gives no dates for mammals or humans beyond SN-004 and SN-005. Add rows when the story is rewritten. |
 | Fixing the story text | Tracked in T-0041. When text changes, update the row and keep its id. |
 | `science-fact-checker` | Verdict pending on all rows. Record it here when run. |
-| Data link | `noteId` on each fact in `src/story` `(planned)`. |
+| Data link | `scienceNoteLinks` in `src/story/scienceNoteLinks.ts` maps fact id to row id, checked by its test (fact exists, row exists, tier equals tag). Not every fact is linked; `noteId` on `FactCard` is not added `(planned)`. |
