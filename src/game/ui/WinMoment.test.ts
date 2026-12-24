@@ -1,14 +1,45 @@
 import { describe, expect, it } from 'vitest';
 import { SOUND_CUE_EVENT } from '../../core/audio/cueEvents';
 import { WIN_LINES } from '../../story/winLines';
-import { createWinMoment, WIN_FADE_MS, WIN_HOLD_MS, WIN_KICK_MS } from './WinMoment';
+import {
+  clearSpot,
+  createWinMoment,
+  readScreen,
+  WIN_FADE_MS,
+  WIN_GAP_PX,
+  WIN_HOLD_MS,
+  WIN_KICK_MS,
+  type Box,
+  type WinScreen,
+} from './WinMoment';
 
-function setup(initial = false) {
+const box = (left: number, top: number, width: number, height: number): Box => ({
+  left,
+  top,
+  right: left + width,
+  bottom: top + height,
+});
+const AREA = box(0, 0, 1280, 720);
+/** 'You did it!' at home on a 1280x720 stage. */
+const HOME = box(568, 230, 144, 42);
+const overlaps = (a: Box, b: Box): boolean =>
+  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+function setup(initial = false, screen?: () => WinScreen | null) {
   let reduced = initial;
   const el = {
     textContent: '' as string | null,
     className: '',
-    style: { cssText: '', opacity: '', transform: '', transition: '' },
+    style: {
+      cssText: '',
+      opacity: '',
+      transform: '',
+      transition: '',
+      left: '',
+      right: '',
+      top: '',
+      margin: '',
+    },
     attrs: {} as Record<string, string>,
     removed: false,
     setAttribute(k: string, v: string) {
@@ -31,6 +62,7 @@ function setup(initial = false) {
       off: (e, fn) => void listeners.get(e)?.delete(fn),
     },
     reducedMotion: () => reduced,
+    ...(screen ? { screen } : {}),
     setTimer: (fn, ms) => {
       const id = nextId++;
       timers.set(id, { at: now + ms, fn });
@@ -125,12 +157,15 @@ describe('createWinMoment', () => {
     const s = setup(true);
     s.emit('success');
     expect(s.el.textContent).not.toBe('');
+    s.advance(WIN_KICK_MS);
     expect(s.el.style.opacity).toBe('1');
     expect(s.el.style.transform).toBe('');
     expect(s.el.style.transition).toBe('');
     expect(s.el.style.cssText).not.toContain('transform');
     expect(s.el.style.cssText).not.toContain('transition');
-    s.advance(WIN_HOLD_MS);
+    s.advance(WIN_HOLD_MS - WIN_KICK_MS - 1);
+    expect(s.el.textContent).not.toBe('');
+    s.advance(1);
     expect(s.el.textContent).toBe('');
     expect(s.el.style.transform).toBe('');
   });
@@ -146,6 +181,7 @@ describe('createWinMoment', () => {
     s.setReduced(true);
     s.emit('success');
     expect(s.el.textContent).not.toBe('');
+    s.advance(WIN_KICK_MS);
     expect(s.el.style.opacity).toBe('1');
     expect(s.el.style.transition).toBe('');
     expect(s.el.style.transform).toBe('');
@@ -176,5 +212,211 @@ describe('createWinMoment', () => {
     expect(s.listeners.get(SOUND_CUE_EVENT)?.size).toBe(0);
     expect(s.timers.size).toBe(0);
     s.w.destroy();
+  });
+});
+
+describe('the line stays off the win message', () => {
+  // The win line sits right where home is, and is written after the cue.
+  const winLine = box(400, 240, 480, 46);
+
+  for (const calm of [false, true]) {
+    it(`moves off text written after the cue, before it can be seen (reduced motion ${calm})`, () => {
+      const busy: Box[] = [];
+      const s = setup(calm, () => ({ home: HOME, area: AREA, busy }));
+      s.emit('success');
+      busy.push(winLine);
+      expect(s.el.style.opacity).toBe('0');
+      s.advance(WIN_KICK_MS);
+      expect(s.el.style.opacity).toBe('1');
+      const spot = box(parseFloat(s.el.style.left), parseFloat(s.el.style.top), 144, 42);
+      expect(overlaps(spot, winLine)).toBe(false);
+      expect(s.el.style.right).toBe('auto');
+      expect(s.el.style.margin).toBe('0');
+    });
+  }
+
+  it('slides only at home with room below, so the fade never dips onto text', () => {
+    // Clear of the resting line, but inside the 12px it slides through.
+    const under = box(400, HOME.bottom + 10, 480, 20);
+    for (const [busy, top] of [
+      [[under], '32%'],
+      // Moved above the win line.
+      [[winLine], `${winLine.top - WIN_GAP_PX - (HOME.bottom - HOME.top)}px`],
+    ] as const) {
+      const s = setup(false, () => ({ home: HOME, area: AREA, busy: [...busy] }));
+      s.emit('success');
+      s.advance(WIN_KICK_MS);
+      expect(s.el.style.top).toBe(top);
+      expect(s.el.style.transform).toBe('');
+      expect(s.el.style.transition).toContain('opacity');
+      expect(s.el.style.transition).not.toContain('transform');
+      s.advance(WIN_HOLD_MS);
+      expect(s.el.style.opacity).toBe('0');
+      expect(s.el.style.transform).toBe('');
+    }
+  });
+
+  it('goes back home for the next win once home is clear, over two restarts', () => {
+    const busy = [winLine];
+    let reads = 0;
+    const s = setup(false, () => {
+      reads++;
+      return { home: HOME, area: AREA, busy };
+    });
+    s.emit('success');
+    s.advance(WIN_KICK_MS);
+    expect(s.el.style.top).toMatch(/px$/);
+    for (let restart = 1; restart <= 2; restart++) {
+      s.advance(WIN_HOLD_MS + WIN_FADE_MS);
+      busy.length = 0;
+      s.emit('success');
+      s.advance(WIN_KICK_MS);
+      expect([s.el.style.left, s.el.style.top, s.el.style.margin]).toEqual(['0', '32%', '0 auto']);
+      expect(reads).toBe(1 + restart);
+    }
+    s.w.destroy();
+    expect(s.timers.size).toBe(0);
+  });
+
+  it('never reads the page after destroy, over two restarts', () => {
+    let reads = 0;
+    for (let restart = 0; restart < 2; restart++) {
+      for (const calm of [false, true]) {
+        const s = setup(calm, () => {
+          reads++;
+          return null;
+        });
+        s.emit('success');
+        s.w.destroy();
+        s.advance(WIN_HOLD_MS + WIN_FADE_MS);
+        expect(s.timers.size).toBe(0);
+        expect(s.listeners.get(SOUND_CUE_EVENT)?.size).toBe(0);
+      }
+    }
+    expect(reads).toBe(0);
+  });
+});
+
+describe('clearSpot', () => {
+  const at = (busy: Box[]) => clearSpot({ home: HOME, area: AREA, busy });
+  const spotBox = (p: { left: number; top: number }): Box => box(p.left, p.top, 144, 42);
+
+  it('stays home when nothing is in the way', () => {
+    expect(at([])).toBeNull();
+    expect(at([box(20, 240, 200, 40), box(500, 100, 280, 40)])).toBeNull();
+  });
+
+  it('takes the nearest clear height, with a gap', () => {
+    expect(at([box(400, 220, 480, 30)])).toEqual({ left: HOME.left, top: 250 + WIN_GAP_PX });
+    expect(at([box(400, 250, 480, 300)])).toEqual({ left: HOME.left, top: 250 - WIN_GAP_PX - 42 });
+  });
+
+  it('goes to a side when no centred spot is clear', () => {
+    const column = box(600, 0, 640, 720);
+    const spot = at([column])!;
+    expect(spot).toEqual({ left: WIN_GAP_PX, top: HOME.top });
+    expect(overlaps(spotBox(spot), column)).toBe(false);
+  });
+
+  it('takes the least covered spot when nothing is clear', () => {
+    const spot = at([box(0, 0, 1280, 700)])!;
+    expect(spot.top).toBe(720 - WIN_GAP_PX - 42);
+  });
+
+  it('covers greyed-out controls rather than text when nothing is clear', () => {
+    const text = box(0, 0, 1280, 500);
+    const greyed = { ...box(0, 500, 1280, 220), spare: true };
+    const spot = at([text, greyed])!;
+    expect(overlaps(spotBox(spot), text)).toBe(false);
+  });
+});
+
+describe('readScreen', () => {
+  interface Fake {
+    parentElement: Fake | null;
+    css: Record<string, string>;
+    rect: Box & { width: number; height: number };
+    getBoundingClientRect(): Fake['rect'];
+    disabled?: boolean;
+    closest(selector: string): Fake | null;
+  }
+  const fake = (parent: Fake | null, b: Box, css: Record<string, string> = {}): Fake => ({
+    parentElement: parent,
+    closest(selector) {
+      return this.disabled ? this : (this.parentElement?.closest(selector) ?? null);
+    },
+    css: {
+      display: 'block',
+      visibility: 'visible',
+      opacity: '1',
+      overflowX: 'visible',
+      overflowY: 'visible',
+      ...css,
+    },
+    rect: { ...b, width: b.right - b.left, height: b.bottom - b.top },
+    getBoundingClientRect() {
+      return this.rect;
+    },
+  });
+
+  it('returns nothing without a layout to read', () => {
+    expect(readScreen({})).toBeNull();
+  });
+
+  it('collects the text and controls on screen, from the root corner', () => {
+    const body = fake(null, box(0, 0, 1024, 768));
+    const root = fake(body, box(0, 96, 1024, 576));
+    const scroll = fake(root, box(0, 196, 1024, 200), { overflowY: 'auto' });
+    const hidden = fake(root, box(0, 196, 1024, 200), { visibility: 'hidden' });
+    const clipped = fake(root, box(0, 0, 1, 1), { overflowX: 'hidden', overflowY: 'hidden' });
+    const toastText = fake(root, box(400, 300, 100, 40));
+    const text = (host: Fake, b: Box, words = 'words') => ({
+      parentElement: host,
+      textContent: words,
+      b,
+    });
+    const nodes = [
+      text(scroll, box(100, 200, 300, 40)),
+      text(scroll, box(100, 380, 300, 40)), // half scrolled out
+      text(scroll, box(100, 500, 300, 40)), // scrolled out
+      text(scroll, box(100, 240, 300, 40), '   '),
+      text(hidden, box(100, 280, 300, 40)),
+      text(clipped, box(0, 0, 300, 40)),
+      text(toastText, box(400, 300, 100, 40)),
+    ];
+    const button = fake(root, box(900, 120, 80, 60));
+    const greyed = fake(root, box(900, 500, 80, 60));
+    greyed.disabled = true;
+    let i = 0;
+    let selected: (typeof nodes)[number] | undefined;
+    const doc = {
+      body,
+      defaultView: { getComputedStyle: (e: Fake) => e.css },
+      createTreeWalker: () => ({ nextNode: () => nodes[i++] ?? null }),
+      createRange: () => ({
+        selectNodeContents: (n: (typeof nodes)[number]) => void (selected = n),
+        getClientRects: () => [selected!.b],
+      }),
+      querySelectorAll: () => [button, greyed],
+    };
+    const el = {
+      ownerDocument: doc,
+      parentElement: root,
+      contains: (n: unknown) => n === toastText,
+      offsetLeft: 440,
+      offsetTop: 184,
+      offsetWidth: 144,
+      offsetHeight: 42,
+    };
+    expect(readScreen(el)).toEqual({
+      home: box(440, 184, 144, 42),
+      area: box(0, 0, 1024, 576),
+      busy: [
+        box(100, 104, 300, 40),
+        box(100, 284, 300, 16),
+        box(900, 24, 80, 60),
+        { ...box(900, 404, 80, 60), spare: true },
+      ],
+    });
   });
 });
