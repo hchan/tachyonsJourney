@@ -2,7 +2,7 @@
 id: T-1813
 title: The ending screen starts with focus where the child is looking
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high
