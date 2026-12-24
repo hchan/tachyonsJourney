@@ -35,6 +35,8 @@ const FLAG_HEIGHT = 56;
  */
 const BUTTON_PX = 72;
 const EDGE_PX = 12;
+/** Largest arrow font, in CSS px: larger ones spill out of the 72px button. */
+const ARROW_MAX_PX = 56;
 /** Picture px left between the words and the nearest place a ledge or player can be. */
 const LEDGE_GAP = 8;
 /** Garry (ch03, climbs up) and Molly (ch08, carries the acorn home). */
@@ -337,7 +339,7 @@ export class PlatformerGame extends MiniGameScene {
       b.textContent = label;
       b.setAttribute('aria-label', name);
       b.setAttribute('aria-keyshortcuts', keys);
-      b.style.cssText = `min-width:44px;min-height:44px;width:72px;height:72px;font:${uiFont(1.75)} sans-serif;border-radius:12px;touch-action:none;pointer-events:auto;`;
+      b.style.cssText = `min-width:44px;min-height:44px;width:72px;height:72px;font:min(${uiFont(1.75)}, ${ARROW_MAX_PX}px) sans-serif;border-radius:12px;touch-action:none;pointer-events:auto;`;
       b.addEventListener('pointerdown', on.pointerDown);
       // A press takes no focus, so Space after it still jumps. pointerdown cannot stop focus.
       b.addEventListener('mousedown', (e: MouseEvent) => e.preventDefault());
