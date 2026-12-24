@@ -4,6 +4,8 @@ import {
   platformerLedgeLine,
   platformerStageLine,
 } from '../../../story/miniGameLines';
+import { SOUND_CUE_EVENT } from '../../../core/audio/cueEvents';
+import { progressNoteId } from '../../../core/audio/progressNotes';
 import { uiFont } from '../../../core/uiScale';
 import type Phaser from 'phaser';
 import {
@@ -154,6 +156,11 @@ export class PlatformerGame extends MiniGameScene {
       this.bestLedge = this.player.platform;
       this.updateStage(true);
       this.updateLedge();
+      // Notes count from 0 at the first new ledge. The win cue covers the goal, and a
+      // fall is not a landing.
+      if (!res.respawned && this.bestLedge !== this.level.goal) {
+        this.game.events.emit(SOUND_CUE_EVENT, progressNoteId(this.bestLedge - 1));
+      }
     }
 
     if (this.player.grounded && this.player.platform === this.level.goal) {
