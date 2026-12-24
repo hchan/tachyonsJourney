@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CHAPTERS } from '../../story/chapters';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { collectGltfResources } from './GltfAssets';
 import { DEFAULT_PROP_LOOK, PROP_LOOKS, buildPropLook, propLookFor } from './propLooks';
 
@@ -137,6 +137,25 @@ describe('propLooks', () => {
       },
     );
 
+    it.each(['rock', 'asteroid'])('%s: no non-indexed warning and the body is not disposed in the build', (id) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const proto = THREE.BufferGeometry.prototype;
+      const origDispose = proto.dispose;
+      const freed = new Set<THREE.BufferGeometry>();
+      proto.dispose = function (this: THREE.BufferGeometry) {
+        freed.add(this);
+        return origDispose.call(this);
+      };
+      try {
+        const geo = bodyOf(id).geometry;
+        expect(warn.mock.calls.filter((c) => String(c[0]).includes('already non-indexed'))).toHaveLength(0);
+        expect(freed.has(geo)).toBe(false);
+      } finally {
+        proto.dispose = origDispose;
+        warn.mockRestore();
+      }
+    });
+
     it.each(Object.keys(PROP_LOOKS))('%s: every geometry is disposed like ArtSlot does', (id) => {
       const proto = THREE.BufferGeometry.prototype;
       const before = new Set<THREE.BufferGeometry>();
@@ -148,6 +167,7 @@ describe('propLooks', () => {
       try {
         const obj = buildPropLook(THREE, id, 1);
         const built = before.size; // geometries freed during the build (the indexed original)
+        const builtDisposed = new Set(before);
         const geos: THREE.BufferGeometry[] = [];
         obj.traverse((n) => {
           const m = n as THREE.Mesh;
@@ -157,7 +177,10 @@ describe('propLooks', () => {
           m.geometry.dispose();
         });
         for (const g of geos) expect(before.has(g)).toBe(true);
-        expect(built).toBe(propLookFor(id).pattern === 'spots' ? 1 : 0);
+        const look = propLookFor(id);
+        // Only an indexed spots shape is split, so only then is an original freed (IcosahedronGeometry is not indexed).
+        expect(built).toBe(look.pattern === 'spots' && look.shape !== 'icosahedron' ? 1 : 0);
+        for (const g of geos) expect(builtDisposed.has(g)).toBe(false);
       } finally {
         proto.dispose = origDispose;
       }

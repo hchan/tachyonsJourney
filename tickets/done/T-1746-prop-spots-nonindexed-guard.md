@@ -2,7 +2,7 @@
 id: T-1746
 title: Prop spots: only split indexed geometry
 kind: code
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

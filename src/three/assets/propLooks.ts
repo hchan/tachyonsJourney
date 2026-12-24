@@ -127,10 +127,16 @@ export function buildPropLook(three: ThreeModule, id: string, size: number): THR
   let bodyGeo = geometryFor(three, look.shape, size);
   if (look.pattern === 'spots') {
     // Indexed geometry shares vertices between faces; split them so each face paints flat.
-    const flat = bodyGeo.toNonIndexed();
-    (flat as { type: string }).type = bodyGeo.type; // keep the shape name (toNonIndexed returns a plain BufferGeometry)
-    bodyGeo.dispose();
-    bodyGeo = flat;
+    // Already non-indexed shapes (IcosahedronGeometry) are used as they are: toNonIndexed() would
+    // warn and return the same object, and disposing it would free the geometry we keep.
+    if (bodyGeo.getIndex() !== null) {
+      const flat = bodyGeo.toNonIndexed();
+      // Keep the shape name (toNonIndexed returns a plain BufferGeometry). This geometry must never
+      // be serialised: ObjectLoader would rebuild it from the copied type with default sizes.
+      (flat as { type: string }).type = bodyGeo.type;
+      bodyGeo.dispose();
+      bodyGeo = flat;
+    }
   }
   paintPattern(three, bodyGeo, look);
   const body = new three.Mesh(bodyGeo, materialFor(three, look.color, true));
