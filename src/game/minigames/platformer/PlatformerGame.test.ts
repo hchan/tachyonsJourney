@@ -1220,6 +1220,76 @@ describe('PlatformerGame at large text', () => {
     },
   );
 
+  const mission = (): Node => find('data-mission');
+  const css = (): string => mission().style.cssText!;
+  /** The `left` and `padding-left` added after the shared line's own style, if any. */
+  const moved = (): string | undefined => /left:([\d.]+%);padding-left:0;$/.exec(css())?.[1];
+  /** The style the shared scene gave the line: what ch08, and every other game, has. */
+  const asShared = (): void => {
+    expect(css()).toMatch(/^position:absolute;left:0;right:0;top:.*pointer-events:none;$/);
+  };
+
+  it.each([
+    ['normal', 'normal'],
+    ['normal', 'gentle'],
+    ['max', 'normal'],
+    ['max', 'gentle'],
+  ] as const)(
+    'starts the ch03 mission line right of every place a ledge or flag goes (%s text, %s)',
+    (textSize, difficulty) => {
+      open(textSize, 'ch03.game', difficulty);
+      const left = (parseFloat(moved()!) / 100) * 1280;
+      expect(left).toBeGreaterThan(swept('ch03.game', difficulty === 'gentle').right);
+      // Above the other words, and on the same side.
+      expect(moved()).toBe(notesBox().style.marginLeft);
+    },
+  );
+
+  it('leaves the ch08 mission line as the other games have it', () => {
+    open('max', 'ch08.game');
+    resized();
+    asShared();
+  });
+
+  it('moves the ch03 mission line again with the gentle ledges of "Try it easier"', () => {
+    open('normal');
+    const before = moved();
+    h.update(16);
+    fall();
+    fall();
+    h.click(h.panelButton('Try it easier'));
+    expect(moved()).toBe(notesBox().style.marginLeft);
+    expect(moved()).not.toBe(before);
+  });
+
+  it('leaves the ch03 mission line right across where it would run into the words', () => {
+    open('max');
+    // A small window: in the narrow side it wraps to more lines than there is room for.
+    notesBox().getBoundingClientRect = rect(326, 192, 628, 276);
+    mission().getBoundingClientRect = rect(326, 72, 640, 250);
+    resized();
+    asShared();
+    // Room again: it goes back to the side, once, however often it is fitted.
+    mission().getBoundingClientRect = rect(326, 72, 640, 162);
+    resized();
+    resized();
+    expect(moved()).toBe(notesBox().style.marginLeft);
+    expect(css().match(/padding-left/g)).toHaveLength(1);
+  });
+
+  it('moves the new ch03 mission line on each of two restarts', () => {
+    open('normal');
+    for (let run = 0; run < 2; run++) {
+      const old = mission();
+      h.shutdown();
+      h.create();
+      expect(mission()).not.toBe(old);
+      expect(nodes().filter((n) => 'data-mission' in n.attrs)).toHaveLength(1);
+      expect(moved()).toBe(notesBox().style.marginLeft);
+      expect(css().match(/padding-left/g)).toHaveLength(1);
+    }
+  });
+
   it('keeps the ch08 words clear of Jump where it moves in from the Privacy link', () => {
     open('max', 'ch08.game');
     place();

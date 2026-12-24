@@ -2,7 +2,7 @@
 id: T-1836
 title: Garry's mission line stays off the flag ledge
 kind: bug
-status: ready
+status: done
 chapter: ch03
 parent: none
 priority: normal
