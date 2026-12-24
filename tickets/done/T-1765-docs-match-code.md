@@ -2,7 +2,7 @@
 id: T-1765
 title: Fix docs that contradict the code
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

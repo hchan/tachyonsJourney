@@ -32,7 +32,7 @@ The two renderers never share a WebGL context: Phaser 4 and three cache GL state
 
 ## Art slots
 
-`ArtSlot` takes a stage, an art id and a `placeholder` builder. The constructor builds the placeholder into `slot.root` and hands its resources to the stage. `load()` looks the id up in `ART_CATALOG`, resolves the model URL with `modelUrl()` and calls `loadGltf`. On success the placeholder is hidden and the model fades in over 400 ms (`ART_FADE_MS`), driven by the time passed to `update(timeMs)`; with reduced motion it appears at once. A missing catalog entry, a failed load or the 8 s timeout (`ART_LOAD_TIMEOUT_MS`) keeps the placeholder and logs one `console.warn`. `load()` never rejects. The slot registers itself with the stage, so disposing the stage clears the timer and ignores late results. The catalog is empty: the game ships with no AI models yet. `ChapterStage` (`src/three/stages/ChapterStage.ts`) builds a chapter's backdrop, props and cast from its `art` manifest, each as an `ArtSlot`; no scene mounts it yet.
+`ArtSlot` takes a stage, an art id and a `placeholder` builder. The constructor builds the placeholder into `slot.root` and hands its resources to the stage. `load()` looks the id up in `ART_CATALOG`, resolves the model URL with `modelUrl()` and calls `loadGltf`. On success the placeholder is hidden and the model fades in over 400 ms (`ART_FADE_MS`), driven by the time passed to `update(timeMs)`; with reduced motion it appears at once. A missing catalog entry, a failed load or the 8 s timeout (`ART_LOAD_TIMEOUT_MS`) keeps the placeholder and logs one `console.warn`. `load()` never rejects. The slot registers itself with the stage, so disposing the stage clears the timer and ignores late results. The catalog is empty: the game ships with no AI models yet. `ChapterStage` (`src/three/stages/ChapterStage.ts`) builds a chapter's backdrop, props and cast from its `art` manifest, each as an `ArtSlot`. `StoryScene` mounts it behind a story step through `mountStoryStage` (`src/game/scenes/storyStage.ts`), and `TrailerScene` (`src/game/scenes/setpieces/TrailerScene.ts`) mounts one for each shot's backdrop.
 
 ## Backdrops
 
@@ -40,18 +40,18 @@ The two renderers never share a WebGL context: Phaser 4 and three cache GL state
 
 ### Backdrop ids
 
-| Id               | Look                                                             | Chapter  |
-| ---------------- | ---------------------------------------------------------------- | -------- |
-| `bigbang-glow`   | A warm glow billboard                                            | 1        |
-| `nebula`         | A soft gas cloud                                                 | 2        |
-| `planet`         | A planet sky                                                     | 6, 7, 8  |
-| `galaxies`       | Scattered galaxies                                               | 4        |
-| `star-core`      | The inside of a star                                             | 3        |
-| `star-system`    | A star with its planets                                          | 5        |
-| `cosmic-web`     | Faint threads and knots (above)                                  | 11       |
-| `lensing`        | A soft cluster with thin arcs of bent light (gravitational lens) | 9        |
-| `redshift-field` | Galaxies from near (blue-white, big) to far (warm, small, faint) | none yet |
-| `wormhole`       | A slow tunnel of arcs with one thin glowing string line          | 12       |
+| Id               | Look                                                             | Chapter |
+| ---------------- | ---------------------------------------------------------------- | ------- |
+| `bigbang-glow`   | A warm glow billboard                                            | 1       |
+| `nebula`         | A soft gas cloud                                                 | 2       |
+| `planet`         | A planet sky                                                     | 6, 7, 8 |
+| `galaxies`       | Scattered galaxies                                               | 4       |
+| `star-core`      | The inside of a star                                             | 3       |
+| `star-system`    | A star with its planets                                          | 5       |
+| `cosmic-web`     | Faint threads and knots (above)                                  | 11      |
+| `lensing`        | A soft cluster with thin arcs of bent light (gravitational lens) | 9       |
+| `redshift-field` | Galaxies from near (blue-white, big) to far (warm, small, faint) | 10      |
+| `wormhole`       | A slow tunnel of arcs with one thin glowing string line          | 12      |
 
 Any other id gets a generic star field.
 
@@ -117,7 +117,7 @@ Only `ThreeHost` creates or disposes the renderer. Leaving a scene returns `rend
 - On `destroy()` the host calls `forceContextLoss()` to release the GPU context at once.
 - The host listens for `webglcontextlost` and `webglcontextrestored` on the back canvas. On loss it calls `preventDefault()` (so the browser may restore the context), stops rendering and hides the canvas. On restore it shows the canvas again (if a stage is mounted) and draws at once; three re-uploads its geometries and textures itself, so the stage is not rebuilt.
 - A stage mounted while the context is lost stays hidden until restore. Both listeners are removed in `destroy()`.
-- If the browser never restores the context, the back canvas stays hidden (a 2D fallback is not built). The Phaser layer and DOM text do not depend on the back canvas.
+- If the browser never restores the context, the back canvas stays hidden. Only `StoryScene` has a 2D fallback: if the context stays lost for 2 s (`CONTEXT_LOSS_FALLBACK_MS`), it fades in a Phaser star field (`watchContextLoss` and `starFallbackFade` in `src/game/scenes/storyStage.ts`; a shorter fade and no twinkle under reduced motion), which stays until that story step ends. Elsewhere nothing replaces the back canvas. The Phaser layer and DOM text do not depend on the back canvas.
 
 ## Tests
 

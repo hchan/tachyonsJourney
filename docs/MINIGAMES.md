@@ -5,6 +5,7 @@ Scope: the shared `MiniGameScene` contract and each mini-game as built in `src/g
 ## The contract
 
 - Every game extends `MiniGameScene` (`src/game/minigames/MiniGameScene.ts`). It receives `MiniGameSceneData` (`init`: a `MiniGameInit` with chapter id, spec, difficulty, reduced motion, seed; optional `onFinish`).
+- A spec may carry an optional `intro`. Every game in `MINIGAME_SCENES` shows it above `howToPlay` through `introLine()` (`src/game/minigames/introLine.ts`), which adds nothing when the intro is missing or blank.
 - A game calls `win()` on success and `missed()` on a miss. It never calls the Director and never writes saves.
 - The result is one `MiniGameResult` (`outcome` is `won` or `skipped`, plus `failedAttempts`). It goes to `onFinish` and to the scene event `minigame-finish` (`MINIGAME_FINISH_EVENT`). `MiniGameFlow` reports exactly once; later calls are ignored.
 - There is no losing outcome. `missed()` counts the miss and shows the shared attempt panel (`attemptPanel.ts`): a kind line, the chapter's `hint` (and `tip`, if any) and "Try again" from the first miss, and "Skip for now" from the second (`skipOffered`). Every game also has a "Hint" button (`[data-hint-button]`, `HIT_CSS` size, top right of the stage, just under the Menu button (`top:calc(3.25rem*var(--ui-scale,1))`, right inset 0.5rem with the safe area), `z-index:20` so it sits above game DOM and the panel) from the start. Pressing it shows the panel with only the hint and tip and a "Close" button, no Retry or Skip, and it is not a miss (`failedAttempts` stays 0). Pressing Hint again or Close hides it (Close returns focus to Hint); `aria-expanded` follows. The button hides after a miss (the miss panel already has the hint), returns on Retry, and hides once the game is won or skipped (a hint panel open at that moment closes too). It has no hotkey, so it cannot clash with game keys. See [NO-GAME-OVER.md](NO-GAME-OVER.md).
@@ -28,10 +29,10 @@ Scope: the shared `MiniGameScene` contract and each mini-game as built in `src/g
 | Ratio       | `src/game/minigames/ratio/RatioMixerGame.ts`      | ch09                                |
 | String      | `src/game/minigames/string/StringGame.ts`         | ch12                                |
 | SpinPair    | `src/game/minigames/spinpair/SpinPairGame.ts`     | ch01 (`ch01.spin`)                  |
-| Kitchen     | `src/game/minigames/kitchen/StarKitchenGame.ts`   | ch02 (`ch02.kitchen`, bonus)        |
-| Barcode     | `src/game/minigames/barcode/StarBarcodeGame.ts`   | ch04 (`ch04.barcode`, bonus)        |
+| Kitchen     | `src/game/minigames/kitchen/StarKitchenGame.ts`   | ch02 (`ch02.kitchen`)               |
+| Barcode     | `src/game/minigames/barcode/StarBarcodeGame.ts`   | ch04 (`ch04.barcode`)               |
 | Force       | `src/game/minigames/force/ForceGame.ts`           | ch09 (`ch09.force`)                 |
-| Fossils     | `src/game/minigames/fossils/FossilLayersGame.ts`  | ch08 (`ch08.fossils`, bonus)        |
+| Fossils     | `src/game/minigames/fossils/FossilLayersGame.ts`  | ch08 (`ch08.fossils`)               |
 | Redshift    | `src/game/minigames/redshift/RedshiftGame.ts`     | ch10, ch10 (`ch10.redshift`, bonus) |
 | Placeholder | `src/game/minigames/PlaceholderMiniGame.ts`       | fallback, no chapter                |
 
@@ -39,9 +40,9 @@ Each folder has a `*.test.ts` beside its scene. Pure rules live in `src/core`. M
 
 ## Fusion (ch02)
 
-Launch Harry and Helen, two hydrogen atoms, so they meet. Pointer: click or tap each atom (the on-screen DOM controls). Keyboard: `H` launches Harry, `L` launches Helen. When both are launched the outcome is revealed after the slower one lands: a match calls `win()`, otherwise `missed()`. Reduced motion: the win burst is one soft fade with no travel, and the atoms are created with the reduced flag. Retry resets the aim.
+Launch Harry and Helen, two hydrogen atoms, so they meet. Pointer: click or tap each atom (the on-screen DOM controls). Keyboard: `H` launches Harry, `L` launches Helen. When both are launched the outcome is revealed after the slower one lands: a match is a join; the first miss in an attempt only shows a hint, and the next calls `missed()`. It takes two joins (`JOINS_NEEDED`): the first starts a round with a narrower window, and the second calls `win()`. Reduced motion: the win burst is one soft fade with no travel, and the atoms are created with the reduced flag. Retry resets the aim.
 
-Pure rules: `src/core/fusionChain.ts`. `newBoard(seed, difficulty)` builds the 5x5 board (`GRID`), `fuse(state, a, b)` tries one fusion (H + H = D, D + H = helium-3, two helium-3 = helium-4) and returns `{ ok, state, message }`, `areNeighbours(a, b)` checks that two tiles touch, `hasMove(tiles)` says whether any pair can merge, and `goalFor(difficulty)` gives the helium-4 target (1 gentle, 2 normal).
+Pure rules: `src/core/fusion.ts`. `newFusion(difficulty)` starts an attempt, `launch(state, id, nowMs)` records a launch and judges the arrival gap once both are launched, `fuses(gapMs, windowMs)` is true when the gap is inside the window, `windowMs(state)` gives the window (400 ms gentle, 250 ms normal, 25% narrower after a join, never below 150 ms), `arrivalTime(id, launchMs)` adds each atom's travel time (`TRAVEL_MS`; Harry is slower), `retry(state)` starts again after a miss and `hintFor(state)` says who was late.
 
 ## Dodge (ch01, ch11)
 
@@ -55,7 +56,7 @@ Pure level data: `src/core/platformerLevels.ts`. `levelFor(miniGameId, options)`
 
 ## ColourPick (ch04)
 
-Pick Garry, the green-light particle, from near wavelengths. Garry is also the only star-shaped particle, so colour is not the only cue. Pointer, touch and keyboard: the particles are DOM buttons in a labelled group ("Particle N, shape"); the first is focused. A right pick calls `win()`; a wrong one shows a hint and calls `missed()`; Retry draws a new round from the seed. No motion, so reduced motion changes nothing.
+Pick Garry, the green-light particle, from near wavelengths. Garry is also the only star-shaped particle, so colour is not the only cue. Pointer, touch and keyboard: the particles are DOM buttons in a labelled group ("Particle N, shape"); the first is focused. There are three rounds (`ROUND_COUNT`): a right pick moves to the next, and the third calls `win()`. The first two wrong picks in a round show a hint; the third calls `missed()`. Retry deals the current round again with a new seed. No motion, so reduced motion changes nothing.
 
 ## Zone (ch05 hold, ch07 push)
 
@@ -100,23 +101,23 @@ Sort galaxy cards from nearest to furthest, then press Check. Further galaxies a
 
 ## Bonus games
 
-A bonus game is an extra game listed in its chapter's `extraMiniGames` (ch02, ch04, ch08 and ch10 each have one). Bonus games live in the Explore menu, each unlocked once its chapter is finished. `bonusGames()` in `src/core/bonusGames.ts` lists them in registry order with an `unlocked` flag (true once the chapter is completed); it skips placeholder chapters and any extra a chapter step already plays. All four are built, mapped in `MINIGAME_SCENES` and covered by the contract tests. The flow: Title -> Explore -> `BonusGamesPanel` (`openBonusGamesPanel` in `src/game/ui/BonusGamesPanel.ts`, opened from `ExplorePanel`) -> `Director.playBonus(miniGameId)` -> back to the Title with the Explore panel reopened (`{ reopen: 'explore' }`).
+A bonus game is an extra game listed in its chapter's `extraMiniGames` that no step of that chapter plays. Only `ch10.redshift` is one today. The other listed extras (`ch01.spin`, `ch02.kitchen`, `ch04.barcode`, `ch08.fossils` and `ch09.force`) are chapter steps. Bonus games live in the Explore menu, each unlocked once its chapter is finished. `bonusGames()` in `src/core/bonusGames.ts` lists them in registry order with an `unlocked` flag (true once the chapter is completed); it skips placeholder chapters and any extra a chapter step already plays. `ch10.redshift` is mapped in `MINIGAME_SCENES` and covered by the contract tests. The flow: Title -> Explore -> `BonusGamesPanel` (`openBonusGamesPanel` in `src/game/ui/BonusGamesPanel.ts`, opened from `ExplorePanel`) -> `Director.playBonus(miniGameId)` -> back to the Title with the Explore panel reopened (`{ reopen: 'explore' }`).
 
 `playBonus` returns false for an unknown id, a placeholder or unfinished chapter, or a game a chapter step already plays, and never touches the save.
 
-`(planned)`: placing bonus games inside a chapter's own steps (no ticket yet).
+To preview a single game in a dev build (`corepack pnpm dev`), open the page with `?minigame=ch10.redshift` (or another full id, such as `ch02.kitchen`). A full id jumps straight to that game; `?minigame=chNN` opens the chapter's first mini-game step (`?minigame=ch02` opens `ch02.game`, `?minigame=ch04` opens `ch04.barcode`). The jump is dev only (`devJump.ts`, under `import.meta.env.DEV`).
 
-To preview one in a dev build (`corepack pnpm dev`), open the page with `?minigame=ch02.kitchen` (or `ch04.barcode`, `ch08.fossils`, `ch10.redshift`). A full id jumps straight to that game; `?minigame=ch02` still opens the chapter's own game. The jump is dev only (`devJump.ts`, under `import.meta.env.DEV`).
-
-### StarKitchen (ch02, `ch02.kitchen`)
+## StarKitchen (ch02, `ch02.kitchen`)
 
 Cook heavier atoms: a 5x5 grid of DOM tiles, each with a letter and a shape so colour is never the only cue. Pick a tile, then a tile beside it, to fuse them. Pointer or touch: click or tap. Keyboard: arrow keys move the focus, `Enter` picks, `Escape` puts a tile back. A pair that does not fit gives a kind hint through `missed()`; enough helium-4 calls `win()`. Reduced motion: the soft fade on merged tiles is skipped (read each time).
 
-### StarBarcode (ch04, `ch04.barcode`)
+Pure rules: `src/core/fusionChain.ts`. `newBoard(seed, difficulty)` builds the 5x5 board (`GRID`), `fuse(state, a, b)` tries one fusion (H + H = D, D + H = helium-3, two helium-3 = helium-4) and returns `{ ok, state, message }`, `areNeighbours(a, b)` checks that two tiles touch, `hasMove(tiles)` says whether any pair can merge, and `goalFor(difficulty)` gives the helium-4 target (1 gentle, 2 normal).
+
+## StarBarcode (ch04, `ch04.barcode`)
 
 Read the starlight barcode. Phaser draws the star's dark lines in black and white; ruler numbers, row labels and buttons are DOM text. Each element has its own row with its name and key, so position and a label tell elements apart, and lines under 1.5 nm apart (sodium's doublet) are drawn as a pair with a gap. Pick the elements that make the lines with a click, a tap or keys `1` to `4`; `Enter` or the Check button checks. A wrong answer says where the unexplained lines sit and calls `missed()`; the right set calls `win()`. Reduced motion: the line fade is drawn at once, and it reacts live.
 
-### FossilLayers (ch08, `ch08.fossils`)
+## FossilLayers (ch08, `ch08.fossils`)
 
 Put the fossils in the right rock layers, oldest at the bottom. Fossil cards and layer buttons are DOM (`aria-label` "Fossil: name" and "Layer N of M"); each card shows its name, so the picture is a bonus. Pick a card, then its layer. Pointer or touch: click or tap. Keyboard: arrow keys move the focus, `Enter` chooses. Filling every layer judges the stack: a wrong stack gives a kind hint through `missed()`; a right one digs the layers open one by one, shows each age, then calls `win()`. Reduced motion: the dig is shown at once.
 
