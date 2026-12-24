@@ -51,6 +51,8 @@ export class TimingRingGame extends MiniGameScene {
   private freeTryUsed = false;
   /** True once the win fade has been started, so a live switch can snap it. */
   private flashed = false;
+  /** True while the words have their own scrolling box under the mission line. */
+  private boxed = false;
 
   constructor() {
     super(TIMING_SCENE_KEY);
@@ -64,6 +66,7 @@ export class TimingRingGame extends MiniGameScene {
     this.waitingOnPanel = false;
     this.freeTryUsed = false;
     this.flashed = false;
+    this.boxed = false;
   }
 
   protected build(): void {
@@ -86,7 +89,13 @@ export class TimingRingGame extends MiniGameScene {
     // The scene's input, not a full-screen zone: this one fires only for a press on the canvas,
     // so a click on a DOM button above it (Hint, Close) is never a tap.
     this.input.on('pointerdown', this.onTap, this);
-    const onSpace = (e?: { repeat?: boolean; target?: unknown }): void => {
+    const onSpace = (e?: {
+      repeat?: boolean;
+      target?: unknown;
+      preventDefault?(): void;
+    }): void => {
+      // Space on the scrolling box is a tap (and, held, nothing): it must not scroll the box.
+      if (this.boxed && e?.target === this.gameArea) e?.preventDefault?.();
       if (e?.repeat) return;
       // Space on a focused button (Hint, Close, the miss panel) presses that button; it is not a tap.
       const target = e?.target as { tagName?: string } | null | undefined;
@@ -100,8 +109,9 @@ export class TimingRingGame extends MiniGameScene {
     });
 
     this.buildDom();
-    this.say(this.miniInit.spec.howToPlay);
     this.showProgress();
+    this.say(this.miniInit.spec.howToPlay);
+    this.watchSize();
     this.placeTachyon();
   }
 
@@ -232,6 +242,12 @@ export class TimingRingGame extends MiniGameScene {
     root.setAttribute('aria-label', 'Timing game. Press the space bar or tap at the right moment.');
     root.focus();
     this.gameArea = root;
+    // The box takes the pointer only while it scrolls; a press on its words is still a tap.
+    root.addEventListener('pointerdown', (e) => {
+      // Not one on its scroll bar.
+      if (e.target === root && e.offsetX >= root.clientWidth) return;
+      this.onTap();
+    });
     this.onTeardown(() => {
       this.gameArea = null;
       this.msg = null;
@@ -248,5 +264,93 @@ export class TimingRingGame extends MiniGameScene {
 
   private say(text: string): void {
     if (this.msg) this.msg.textContent = text;
+    this.fit();
+  }
+
+  /**
+   * Words that would rise into the mission line (large text in a small window) get a scrolling
+   * box from under that line down to the top of the Privacy link. The box then stays until the
+   * window or the text size changes, so it does not jump about as the lines change.
+   */
+  private fit(): void {
+    const root = this.gameArea;
+    if (!root) return;
+    if (!this.boxed) {
+      const mission = root.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+      if (!mission) return;
+      const top = mission.offsetTop + mission.offsetHeight;
+      if (!(this.roomyTop(root) < top)) return;
+      this.layOut({ top, bottom: this.privacyClearance(root) });
+    }
+    // The newest line is first in the box.
+    root.scrollTop = 0;
+  }
+
+  /**
+   * Where the usual block starts with a three-line message, so a short line is judged like a long
+   * one: after a resize it must not settle back on the bottom edge and run under the Privacy link.
+   */
+  private roomyTop(root: HTMLElement): number {
+    const msg = this.msg;
+    if (!msg) return root.offsetTop;
+    msg.style.minHeight = '3lh';
+    const top = root.offsetTop;
+    msg.style.minHeight = '';
+    return top;
+  }
+
+  /** The scrolling box between `room`'s edges, or (null) the usual block on the bottom edge. */
+  private layOut(room: { top: number; bottom: number } | null): void {
+    const { gameArea: root, msg, progress } = this;
+    if (!root || !msg || !progress) return;
+    this.boxed = room !== null;
+    Object.assign(root.style, {
+      top: room ? `${room.top}px` : '',
+      bottom: room ? `${room.bottom}px` : '12px',
+      display: room ? 'flex' : '',
+      flexDirection: room ? 'column' : '',
+      overflowY: room ? 'auto' : '',
+      pointerEvents: room ? 'auto' : 'none',
+      userSelect: room ? 'none' : '',
+    });
+    // On screen only: the line to act on, then the count, then the fact to scroll down to.
+    msg.style.order = room ? '-2' : '';
+    progress.style.order = room ? '-1' : '';
+  }
+
+  /** How far off the frame's bottom edge the box must end to stay above the fixed Privacy link. */
+  private privacyClearance(root: HTMLElement): number {
+    if (typeof document.getElementById !== 'function') return 12;
+    const link = document.getElementById('privacy-link')?.getBoundingClientRect();
+    const frame = root.parentElement?.getBoundingClientRect();
+    if (!link || !frame) return 12;
+    return Math.max(12, Math.ceil(frame.top + frame.height - link.top));
+  }
+
+  /** Lays the words out afresh, a frame later, when the window or the text size changes. */
+  private watchSize(): void {
+    let frame = 0;
+    const again = (): void => {
+      this.layOut(null);
+      this.fit();
+    };
+    const later = (): void => {
+      if (typeof requestAnimationFrame !== 'function') return again();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        again();
+      });
+    };
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later);
+    const stage = this.gameArea?.parentElement;
+    const mission = stage?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+    for (const node of [stage, mission]) if (node) watch?.observe(node);
+    this.game.scale.on('resize', later);
+    this.onTeardown(() => {
+      watch?.disconnect();
+      this.game.scale.off('resize', later);
+      if (frame) cancelAnimationFrame(frame);
+    });
   }
 }
