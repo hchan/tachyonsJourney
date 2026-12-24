@@ -12,6 +12,9 @@ import { CAST_LOOKS, type CastLook } from './castLooks';
  */
 export const BOWTIE_COLOUR: number = CAST_LOOKS.garry.body;
 
+/** How far a speaking body mixes towards white (at uGlow = 1). Below 1, so no channel clips. */
+export const SPEAK_LIFT = 0.25;
+
 export const CAST_VERTEX_SHADER = /* glsl */ `
 varying vec3 vObj;
 varying vec3 vNormalView;
@@ -47,9 +50,11 @@ void main() {
   // Warm key light from upper left, one soft shadow step.
   float lit = dot(n, normalize(vec3(-0.5, 0.6, 0.6)));
   float shade = mix(0.78, 1.0, smoothstep(-0.1, 0.25, lit));
+  // The fully lit side is exactly the palette colour.
   vec3 col = uBody * shade;
-  // Glow lifts the body a little; cool rim light at the edge.
-  col += uBody * 0.18;
+  // Speaking: the body mixes towards white (uGlow 0..1), before the face is drawn over it.
+  col = mix(col, vec3(1.0), ${SPEAK_LIFT.toFixed(2)} * uGlow);
+  // Cool rim light at the edge.
   float rim = pow(1.0 - clamp(dot(n, normalize(vViewDir)), 0.0, 1.0), 3.0);
   col += vec3(0.55, 0.7, 1.0) * rim * 0.45;
 
@@ -94,8 +99,8 @@ void main() {
     float veil = smoothstep(hem - 0.03, hem + 0.03, p.y);
     col = mix(col, vec3(0.96, 0.94, 1.0), veil * 0.7);
   }
-  // Speaking: brighter body, a little extra rim (uGlow 0..1).
-  col = col * (1.0 + 0.3 * uGlow) + vec3(0.55, 0.7, 1.0) * rim * 0.25 * uGlow;
+  // Speaking: a little extra rim.
+  col += vec3(0.55, 0.7, 1.0) * rim * 0.25 * uGlow;
   gl_FragColor = vec4(col, 1.0);
 }
 `;

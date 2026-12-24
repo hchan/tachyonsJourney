@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CAST_LOOKS } from './castLooks';
-import { BOWTIE_COLOUR, CAST_FRAGMENT_SHADER, createCastMaterial } from './castMaterial';
+import {
+  BOWTIE_COLOUR,
+  CAST_FRAGMENT_SHADER,
+  createCastMaterial,
+  SPEAK_LIFT,
+} from './castMaterial';
 
 describe('castMaterial', () => {
   it('is a texture-free ShaderMaterial with the look colour and eye count', () => {
@@ -74,6 +79,37 @@ describe('castMaterial', () => {
       });
       m.dispose();
       expect(fired).toBe(1);
+    }
+  });
+
+  it('keeps the lit side at the palette colour: no additive lift, no speaking multiplier', () => {
+    expect(CAST_FRAGMENT_SHADER).not.toContain('uBody * 0.18');
+    expect(CAST_FRAGMENT_SHADER).not.toContain('1.0 + 0.3 * uGlow');
+  });
+
+  it('mixes the body towards white by SPEAK_LIFT before the face is drawn', () => {
+    expect(SPEAK_LIFT).toBe(0.25);
+    const mix = CAST_FRAGMENT_SHADER.indexOf('col = mix(col, vec3(1.0), 0.25 * uGlow);');
+    const body = CAST_FRAGMENT_SHADER.indexOf('vec3 col = uBody * shade;');
+    const eyes = CAST_FRAGMENT_SHADER.indexOf('if (uEyes < 1.5)');
+    expect(body).toBeGreaterThan(-1);
+    expect(mix).toBeGreaterThan(body);
+    expect(eyes).toBeGreaterThan(mix);
+    // The rim keeps its extra strength while speaking.
+    expect(CAST_FRAGMENT_SHADER).toContain('rim * 0.45');
+    expect(CAST_FRAGMENT_SHADER).toContain('rim * 0.25 * uGlow');
+  });
+
+  it('makes every speaking body brighter without clipping a channel to white', () => {
+    for (const look of Object.values(CAST_LOOKS)) {
+      const quiet = [16, 8, 0].map((shift) => ((look.body >> shift) & 0xff) / 255);
+      // GLSL mix(c, 1.0, SPEAK_LIFT) at uGlow = 1.
+      const speaking = quiet.map((c) => c + (1 - c) * SPEAK_LIFT);
+      const sum = (v: number[]): number => v.reduce((a, b) => a + b, 0);
+      expect(sum(speaking), look.id).toBeGreaterThan(sum(quiet));
+      quiet.forEach((c, i) => {
+        if (c < 1) expect(speaking[i], look.id).toBeLessThan(1);
+      });
     }
   });
 });
