@@ -2,13 +2,13 @@
 id: T-1851
 title: The Privacy link covers the end of the string game's message at 200% zoom
 kind: bug
-status: draft
+status: ready
 chapter: ch12
 parent: none
 priority: low
 size: S
 model: sonnet
-depends: [T-1821]
+depends: [T-1821, T-1850]
 files: [src/game/minigames/string/StringGame.ts, src/game/minigames/string/StringGame.test.ts]
 ---
 ## Goal

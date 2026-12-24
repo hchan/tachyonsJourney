@@ -2,7 +2,7 @@
 id: T-1843
 title: Update the short-screen Title layout section in docs/UI-SCALE.md
 kind: docs
-status: draft
+status: ready
 chapter: none
 parent: none
 priority: low
