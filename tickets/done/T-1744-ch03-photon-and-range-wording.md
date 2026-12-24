@@ -9,7 +9,7 @@ priority: normal
 size: XS
 model: sonnet
 depends: [T-1742]
-files: [src/story/chapters/ch03-birth-of-gamma-ray.ts, src/story/glossary.test.ts]
+files: [src/story/chapters/ch03-birth-of-gamma-ray.ts, src/story/glossary.test.ts, src/story/chapters/chapters-1-4.test.ts]
 ---
 ## Goal
 science-fact-checker (review of T-1742) found two small wording problems in ch03. Wording drafted by the main session; use it exactly:
