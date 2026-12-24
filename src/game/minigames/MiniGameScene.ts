@@ -3,6 +3,7 @@ import { skipOffered } from '../../core/contracts';
 import { SOUND_CUE_EVENT, type OutcomeCueId } from '../../core/audio/cueEvents';
 import { uiFont } from '../../core/uiScale';
 import { createStageFrame, type StageFrame } from '../ui/stageFrame';
+import { otherModalOpen } from '../ui/modalOpen';
 import { button as panelButton, buildAttemptPanel, type AttemptPanel } from './attemptPanel';
 import type { MiniGameInit, MiniGameResult } from '../../story/types';
 import { REDUCED_MOTION_REGISTRY_KEY } from '../reducedMotionRead';
@@ -140,6 +141,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
     const bus = (this.registry as { events?: Phaser.Events.EventEmitter }).events;
     bus?.on(changeEvent, onChange);
     this.cleanups.push(() => bus?.off(changeEvent, onChange));
+    this.cleanups.push(() => this.listenForEscape(false));
     // Phaser resets its own keys on blur/pause but fires no keyup: release our held flags.
     // Literal names: Phaser.Core.Events.BLUR and Phaser.Scenes.Events.PAUSE. SLEEP is not wired
     // yet: a third scene listener breaks the "no pile-up" caps in the Timing and ColourPick tests.
@@ -204,6 +206,29 @@ export abstract class MiniGameScene extends Phaser.Scene {
     this.hintButton?.focus();
   }
 
+  /**
+   * Escape closes the hint-only panel from wherever focus is. With a modal dialog open (pause menu,
+   * settings) the key is that dialog's.
+   */
+  private readonly onEscape = (e: KeyboardEvent): void => {
+    if (e.key !== 'Escape' || e.repeat || otherModalOpen(document)) return;
+    e.preventDefault();
+    // One Escape does one thing: a game's own Escape (a put-back) must not fire too.
+    e.stopPropagation();
+    this.closeHint();
+  };
+
+  /**
+   * On only while the asked-for hint is open. On window in the capture phase, so it runs before the
+   * pause menu's document listener (which skips a prevented event) whichever was added first.
+   */
+  private listenForEscape(on: boolean): void {
+    // Some unit tests run a scene with no window, or a bare one; a real window has both methods.
+    if (typeof window === 'undefined') return;
+    window.removeEventListener?.('keydown', this.onEscape, true);
+    if (on) window.addEventListener?.('keydown', this.onEscape, true);
+  }
+
   /** Hidden while the miss panel is up (it has the hint) and once finished; aria-expanded follows. */
   private resetUi(): void {
     this.panel = undefined;
@@ -219,6 +244,8 @@ export abstract class MiniGameScene extends Phaser.Scene {
       this.hintAsked = false;
       this.panel?.update(this.flow.failedAttempts, true);
     }
+    // Every change to hintAsked comes through here.
+    this.listenForEscape(this.hintAsked);
     if (b) {
       b.hidden = this.flow.finished || (!this.hintAsked && this.panel?.root.hidden === false);
       b.setAttribute('aria-expanded', `${this.hintAsked}`);
@@ -251,24 +278,8 @@ export abstract class MiniGameScene extends Phaser.Scene {
       });
       this.panel.setGentle(this.miniInit.difficulty === 'gentle');
       this.mountOverlay(this.panel.root);
-      this.listenForEscape(this.panel.root);
     }
     return this.panel;
-  }
-
-  /**
-   * Escape closes the hint-only panel. Listens on the panel root, which the event reaches before the
-   * pause menu's document listener; that one skips a prevented event. After a miss Escape is left alone.
-   */
-  private listenForEscape(root: HTMLElement): void {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape' || e.repeat || !this.hintAsked) return;
-      e.preventDefault();
-      this.closeHint();
-    };
-    root.addEventListener('keydown', onKey);
-    // Test fakes may have no removeEventListener; real DOM nodes always do.
-    this.onTeardown(() => root.removeEventListener?.('keydown', onKey));
   }
 
   /**
