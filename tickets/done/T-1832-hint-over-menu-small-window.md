@@ -2,7 +2,7 @@
 id: T-1832
 title: The Hint button stays off the Menu button on a small window
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal

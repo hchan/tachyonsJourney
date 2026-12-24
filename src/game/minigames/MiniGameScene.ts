@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { skipOffered } from '../../core/contracts';
 import { SOUND_CUE_EVENT, type OutcomeCueId } from '../../core/audio/cueEvents';
-import { uiFont } from '../../core/uiScale';
+import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { createStageFrame, type StageFrame } from '../ui/stageFrame';
 import { otherModalOpen } from '../ui/modalOpen';
 import { button as panelButton, buildAttemptPanel, type AttemptPanel } from './attemptPanel';
@@ -96,6 +96,11 @@ export const MISSION_CLEAR = 'calc(8rem * var(--ui-scale,1))';
  * Hint is as wide as its text plus fixed padding; Menu also grows with --ui-scale.
  */
 const MISSION_SIDE = 'max(2.5rem + 48px, 3rem * var(--ui-scale,1) + 1rem)';
+/**
+ * Top of the Hint button: never above the Menu button's bottom edge. Menu stays at least 44px when
+ * --ui-scale is below 1 (under 1280px wide), so the scaled 3.25rem alone would cover it there.
+ */
+const HINT_TOP = `max(3.25rem * var(--ui-scale,1), max(.5rem, env(safe-area-inset-top)) + ${HIT_CSS})`;
 
 /**
  * Base for every mini-game. Subclasses build their game in `build()`, call `fail()`
@@ -188,8 +193,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
   private mountHintButton(): void {
     const button = panelButton(document, 'Hint', () => this.setHintAsked(!this.hintAsked));
     button.setAttribute('data-hint-button', '');
-    button.style.cssText +=
-      'position:absolute;right:max(.5rem,env(safe-area-inset-right));top:calc(3.25rem*var(--ui-scale,1));z-index:20;';
+    button.style.cssText += `position:absolute;right:max(.5rem,env(safe-area-inset-right));top:${HINT_TOP};z-index:20;`;
     this.hintButton = button;
     this.syncHintButton();
     this.mountOverlay(button);

@@ -1520,3 +1520,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the spin game at normal text size, the ring now sits higher, so the words no longer lie over the yellow "down" dot. (T-1837)
 - The large-text checker no longer reports the star kitchen's pinned message as covering tiles it can be scrolled clear of. (T-1833)
 - In the fossil game, the painted rock layers now shrink to fit above the words, so text no longer lies on top of them. (T-1839)
+- In small windows the Hint button no longer covers part of the Menu button. (T-1832)

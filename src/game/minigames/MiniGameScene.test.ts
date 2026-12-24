@@ -11,6 +11,7 @@ vi.mock('../ui/stageFrame', () => ({
 }));
 
 const { MiniGameFlow, MiniGameScene } = await import('./MiniGameScene');
+const { mountPauseMenu } = await import('../ui/PauseMenu');
 
 const spec: MiniGameSpec = {
   id: 'demo',
@@ -674,7 +675,7 @@ describe('Hint button', () => {
     const button = t.buttons()[0];
     expect(button?.textContent).toBe('Hint');
     expect((button?.style as Record<string, string>).cssText).toContain(
-      'right:max(.5rem,env(safe-area-inset-right));top:calc(3.25rem*var(--ui-scale,1))',
+      'right:max(.5rem,env(safe-area-inset-right));top:',
     );
     expect((button?.style as Record<string, string>).cssText).toMatch(/z-index:20/);
     expect((button?.attrs as Record<string, string>)['aria-expanded']).toBe('false');
@@ -695,6 +696,62 @@ describe('Hint button', () => {
     expect(t.scene.panel.root.hidden).toBe(true);
     t.shutdown();
     expect(button?.removed).toBe(true);
+  });
+
+  /** Pixel value of a CSS length built from calc, max, env, var(--ui-scale), rem and px. */
+  function cssPx(css: string, scale: number, rem: number, inset: number): number {
+    const js = css
+      .replaceAll('var(--ui-scale,1)', `${scale}`)
+      .replaceAll('env(safe-area-inset-top)', `${inset}`)
+      .replace(/(\d*\.?\d+)rem/g, `($1*${rem})`)
+      .replace(/(\d)px/g, '$1')
+      .replaceAll('calc(', '(')
+      .replaceAll('max(', 'Math.max(');
+    return new Function(`return ${js};`)() as number;
+  }
+
+  it('starts the Hint button below the Menu button at every UI scale and text size', () => {
+    const t = boot();
+    t.scene.init(t.data);
+    t.scene.create();
+    const hintCss = (t.buttons()[0]?.style as Record<string, string>).cssText ?? '';
+    const hintTop = /(?:^|;)top:([^;]+);/.exec(hintCss)?.[1] ?? '';
+
+    // The real Menu button, so this follows PauseMenu if it moves or changes size.
+    const made: { style: Record<string, string> }[] = [];
+    const el = () => ({
+      style: {} as Record<string, string>,
+      setAttribute: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    });
+    const doc = {
+      ...el(),
+      createElement: () => {
+        const node = el();
+        made.push(node);
+        return node;
+      },
+    };
+    mountPauseMenu(doc as unknown as Document, { appendChild: () => {} } as never, {
+      onPause: () => {},
+      onResume: () => {},
+      onOpenSettings: () => {},
+      onOpenFactBook: () => {},
+      onExitToTitle: () => {},
+    });
+    const menu = made[0]!.style;
+
+    for (const scale of [0.75, 0.8, 0.99, 1, 1.5, 3])
+      for (const rem of [16, 32])
+        for (const inset of [0, 47]) {
+          const at = (css: string): number => cssPx(css, scale, rem, inset);
+          const menuBottom = at(menu['top']!) + at(menu['minHeight']!);
+          const where = `scale ${scale}, rem ${rem}, inset ${inset}`;
+          expect(at(hintTop), where).toBeGreaterThanOrEqual(menuBottom);
+          // From 1280px wide (scale 1) up, with no notch, the button stays where it always was.
+          if (scale >= 1 && inset === 0) expect(at(hintTop), where).toBe(3.25 * rem * scale);
+        }
   });
 
   it('hides after a miss, returns on retry, and hides once finished', () => {
