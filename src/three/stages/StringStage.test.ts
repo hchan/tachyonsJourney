@@ -1,0 +1,339 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { displacement, harmonicCount, tugEnvelope } from '../../core/stringResonance';
+import { CastOrb, sharedCastGeometryRefs } from '../cast/CastOrb';
+import { MAX_FADE_HZ } from './backdrops';
+import { STRING_AMPLITUDE, STRING_Y, StringStage, type StringStageState } from './StringStage';
+
+const FRAME = 16;
+const IDLE: StringStageState = { progress: 0, tugs: 0, msSinceTug: 0, reachedCount: 0 };
+/** Shortest time between two brightness turns at MAX_FADE_HZ. */
+const HALF_CYCLE_MS = 1000 / (2 * MAX_FADE_HZ);
+
+const named = <T extends THREE.Object3D>(stage: StringStage, name: string): T => {
+  const found = stage.scene.getObjectByName(name);
+  if (!found) throw new Error(`no ${name}`);
+  return found as T;
+};
+const line = (s: StringStage) => named<THREE.Line>(s, 'string-line');
+const bead = (s: StringStage) => named<THREE.Mesh>(s, 'string-bead');
+const lineMaterial = (s: StringStage) => line(s).material as THREE.LineBasicMaterial;
+
+/** Height of every string point above the resting line. */
+function shape(stage: StringStage): number[] {
+  const p = line(stage).geometry.getAttribute('position');
+  return Array.from({ length: p.count }, (_, i) => p.getY(i) - STRING_Y);
+}
+const reach = (values: number[]): number => Math.max(...values.map(Math.abs));
+const maxChange = (a: number[], b: number[]): number =>
+  Math.max(...a.map((v, i) => Math.abs(v - b[i]!)));
+
+function brightness(stage: StringStage): number {
+  const m = lineMaterial(stage);
+  return (0.2126 * m.color.r + 0.7152 * m.color.g + 0.0722 * m.color.b) * m.opacity;
+}
+
+/** Runs the stage in `step` ms frames from `from` to `to`, sending `state(t)` before each. */
+function run(
+  stage: StringStage,
+  from: number,
+  to: number,
+  state: (t: number) => StringStageState,
+  each: (t: number) => void = () => {},
+  step = FRAME,
+): void {
+  for (let t = from; t <= to; t += step) {
+    stage.setState(state(t));
+    stage.update(t);
+    each(t);
+  }
+}
+
+/** State with tugs at the given times (ms, ascending). */
+const tugsAt =
+  (times: number[]) =>
+  (t: number): StringStageState => {
+    const past = times.filter((x) => x <= t);
+    return { ...IDLE, tugs: past.length, msSinceTug: t - (past.at(-1) ?? 0) };
+  };
+
+/** Times at which the brightness changes direction. */
+function brightnessTurns(samples: [number, number][]): number[] {
+  const turns: number[] = [];
+  let dir = 0;
+  for (let i = 1; i < samples.length; i++) {
+    const d = samples[i]![1] - samples[i - 1]![1];
+    if (Math.abs(d) <= 1e-9) continue;
+    const sign = Math.sign(d);
+    if (dir !== 0 && sign !== dir) turns.push(samples[i]![0]);
+    dir = sign;
+  }
+  return turns;
+}
+
+const gaps = (times: number[]): number[] => times.slice(1).map((t, i) => t - times[i]!);
+
+describe('StringStage layout', () => {
+  it('puts tachyon on the left and tera on the right, with the string between, high and far', () => {
+    const stage = new StringStage(THREE);
+    stage.update(0);
+    const left = named(stage, 'cast-tachyon');
+    const right = named(stage, 'cast-tera');
+    const p = line(stage).geometry.getAttribute('position');
+    expect(left.position.x).toBeLessThan(p.getX(0));
+    expect(right.position.x).toBeGreaterThan(p.getX(p.count - 1));
+    expect(p.getX(0)).toBeLessThan(0);
+    expect(p.getX(p.count - 1)).toBeGreaterThan(0);
+    expect(STRING_Y).toBeGreaterThan(2);
+    expect(p.getZ(0)).toBeLessThan(0);
+    // In view, in the top third of the screen, well above the 2D playfield's middle.
+    stage.camera.updateMatrixWorld();
+    const onScreen = new THREE.Vector3(0, STRING_Y, p.getZ(0)).project(stage.camera);
+    expect(onScreen.y).toBeGreaterThan(1 / 3);
+    expect(onScreen.y + STRING_AMPLITUDE / 6).toBeLessThan(1);
+    expect(named(stage, 'backdrop-wormhole')).toBeDefined();
+    stage.dispose();
+  });
+
+  it('rides the bead along the string at progress', () => {
+    const stage = new StringStage(THREE);
+    const p = line(stage).geometry.getAttribute('position');
+    for (const progress of [0, 0.5, 1]) {
+      stage.setState({ ...IDLE, progress });
+      stage.update(0);
+      const first = p.getX(0);
+      const last = p.getX(p.count - 1);
+      expect(bead(stage).position.x).toBeCloseTo(first + (last - first) * progress, 5);
+      expect(bead(stage).position.y).toBeCloseTo(STRING_Y, 5);
+    }
+    stage.dispose();
+  });
+});
+
+describe('StringStage shape', () => {
+  it('is flat until a tug, then follows the core maths, writing into one attribute', () => {
+    const stage = new StringStage(THREE);
+    const geometry = line(stage).geometry;
+    const attribute = geometry.getAttribute('position') as THREE.BufferAttribute;
+    const array = attribute.array;
+    run(stage, 0, 1600, () => IDLE);
+    expect(reach(shape(stage))).toBe(0);
+    const version = attribute.version;
+
+    const state = (t: number): StringStageState => ({
+      progress: 0.3,
+      tugs: t >= 1808 ? 1 : 0,
+      msSinceTug: t - 1808,
+      reachedCount: 2,
+    });
+    run(stage, 1616, 2000, state);
+    const env = tugEnvelope(2000 - 1808);
+    shape(stage).forEach((v, i, all) => {
+      const u = i / (all.length - 1);
+      const expected = displacement(u, 2000, harmonicCount(2), env, false) * STRING_AMPLITUDE;
+      expect(v).toBeCloseTo(expected, 5);
+    });
+    expect(shape(stage)[0]).toBe(0);
+    expect(shape(stage).at(-1)).toBeCloseTo(0, 5);
+    expect(bead(stage).position.y - STRING_Y).toBeCloseTo(
+      displacement(0.3, 2000, 3, env, false) * STRING_AMPLITUDE,
+      5,
+    );
+    expect(line(stage).geometry).toBe(geometry);
+    expect(geometry.getAttribute('position')).toBe(attribute);
+    expect(attribute.array).toBe(array);
+    expect(attribute.version).toBeGreaterThan(version);
+    stage.dispose();
+  });
+
+  it('is the same at a given time whatever the frame size', () => {
+    const at = (step: number): number[] => {
+      const stage = new StringStage(THREE);
+      run(stage, 0, 2000, tugsAt([1600]), undefined, step);
+      const out = shape(stage);
+      stage.dispose();
+      return out;
+    };
+    const fine = at(8);
+    expect(reach(fine)).toBeGreaterThan(0.05);
+    for (const step of [16, 40, 100]) expect(maxChange(at(step), fine)).toBeLessThan(1e-6);
+  });
+
+  it('advances at most one 100 ms step after a long pause', () => {
+    const state = (): StringStageState => ({ ...IDLE, tugs: 1, msSinceTug: 150 });
+    const after = (gap: number): number[] => {
+      const stage = new StringStage(THREE);
+      run(stage, 0, 1600, state, undefined, 100);
+      stage.update(1600 + gap);
+      const out = shape(stage);
+      stage.dispose();
+      return out;
+    };
+    expect(after(50_037)).toEqual(after(100));
+  });
+
+  /** Envelope read back from the middle of a one-harmonic string. */
+  const envelopeAt = (stage: StringStage, t: number): number => {
+    const mid = shape(stage)[(shape(stage).length - 1) / 2]!;
+    return mid / (displacement(0.5, t, 1, 1, false) * STRING_AMPLITUDE);
+  };
+
+  it('does not snap flat in one step when a second tug arrives during the fade', () => {
+    const stage = new StringStage(THREE);
+    const envs: [number, number][] = [];
+    run(stage, 0, 2416, tugsAt([1808, 2112]), (t) => {
+      // Sampled where the harmonic is far from zero, so the division is safe.
+      if (t >= 1808) envs.push([t, envelopeAt(stage, t)]);
+    });
+    for (let i = 1; i < envs.length; i++) {
+      expect(Math.abs(envs[i]![1] - envs[i - 1]![1]), `at ${envs[i]![0]}`).toBeLessThan(0.2);
+    }
+    for (const [t, env] of envs) if (t >= 2112) expect(env, `at ${t}`).toBeGreaterThan(0.7);
+    stage.dispose();
+  });
+
+  it('eases flat, not snaps, when the attempt is reset during a tug', () => {
+    const stage = new StringStage(THREE);
+    run(stage, 0, 1968, tugsAt([1808]));
+    let previous = envelopeAt(stage, 1968);
+    expect(previous).toBeGreaterThan(0.9);
+    run(
+      stage,
+      1984,
+      2384,
+      () => IDLE,
+      (t) => {
+        const env = envelopeAt(stage, t);
+        expect(previous - env).toBeLessThan(0.1);
+        previous = env;
+      },
+    );
+    expect(previous).toBeCloseTo(0, 5);
+    stage.dispose();
+  });
+
+  it('keeps finite positions and colour when the state holds bad numbers', () => {
+    const stage = new StringStage(THREE);
+    const bad = { progress: NaN, tugs: NaN, msSinceTug: NaN, reachedCount: NaN };
+    run(stage, 0, 200, () => bad);
+    stage.update(Number.NaN);
+    run(stage, 216, 400, tugsAt([216]));
+    expect(shape(stage).every(Number.isFinite)).toBe(true);
+    expect(Number.isFinite(bead(stage).position.x)).toBe(true);
+    expect(Number.isFinite(brightness(stage))).toBe(true);
+    stage.dispose();
+  });
+});
+
+describe('StringStage brightness', () => {
+  it('grows with progress and with a tug', () => {
+    const settled = (state: StringStageState): number => {
+      const stage = new StringStage(THREE, { reducedMotion: true });
+      run(stage, 0, 1600, () => state, undefined, 100);
+      const out = brightness(stage);
+      stage.dispose();
+      return out;
+    };
+    const rest = settled(IDLE);
+    expect(settled({ ...IDLE, progress: 1 })).toBeGreaterThan(rest);
+    expect(settled({ ...IDLE, tugs: 1, msSinceTug: 100 })).toBeGreaterThan(rest);
+  });
+
+  for (const reduced of [false, true]) {
+    for (const every of [50, 400, 800, 1000, 2100]) {
+      it(`stays within MAX_FADE_HZ with a tug every ${every} ms (${reduced ? 'reduced' : 'full'} motion)`, () => {
+        const stage = new StringStage(THREE, { reducedMotion: reduced });
+        const samples: [number, number][] = [];
+        // Tug for 12 s, then stop, so the fade back is measured too.
+        run(
+          stage,
+          0,
+          20_000,
+          (t) => ({
+            ...IDLE,
+            tugs: 1 + Math.floor(Math.min(t, 12_000) / every),
+            msSinceTug: t < 12_000 ? t % every : t - 12_000,
+          }),
+          (t) => samples.push([t, brightness(stage)]),
+          10,
+        );
+        stage.dispose();
+
+        expect(Math.max(...samples.map((s) => s[1]))).toBeGreaterThan(samples[0]![1]);
+        for (const gap of gaps(brightnessTurns(samples))) {
+          expect(gap).toBeGreaterThanOrEqual(HALF_CYCLE_MS - 1e-6);
+        }
+        // Only fades: a 10 ms frame never moves brightness by more than a sliver.
+        for (let k = 1; k < samples.length; k++) {
+          expect(Math.abs(samples[k]![1] - samples[k - 1]![1])).toBeLessThan(0.02);
+        }
+      });
+    }
+  }
+});
+
+describe('StringStage reduced motion', () => {
+  it('keeps a flat, still string and shows a tug as a steady brighter colour', () => {
+    const stage = new StringStage(THREE, { reducedMotion: true });
+    run(stage, 0, 500, () => IDLE);
+    const rest = brightness(stage);
+    const lit: number[] = [];
+    run(
+      stage,
+      516,
+      2000,
+      (t) => ({ ...IDLE, tugs: 1, msSinceTug: t - 516 }),
+      (t) => {
+        expect(reach(shape(stage))).toBe(0);
+        expect(bead(stage).position.y).toBeCloseTo(STRING_Y, 5);
+        if (t >= 1000) lit.push(brightness(stage));
+      },
+    );
+    expect(lit[0]!).toBeGreaterThan(rest * 1.1);
+    expect(new Set(lit.map((v) => v.toFixed(9))).size).toBe(1);
+    stage.dispose();
+  });
+
+  it('flattens and restores the string when toggled live', () => {
+    const stage = new StringStage(THREE);
+    const state = (): StringStageState => ({ ...IDLE, tugs: 1, msSinceTug: 150 });
+    run(stage, 0, 2000, state);
+    expect(reach(shape(stage))).toBeGreaterThan(0.1);
+    stage.setReducedMotion(true);
+    run(stage, 2016, 2016, state);
+    expect(reach(shape(stage))).toBe(0);
+    stage.setReducedMotion(false);
+    run(stage, 2032, 2032, state);
+    expect(reach(shape(stage))).toBeGreaterThan(0.1);
+    stage.dispose();
+  });
+});
+
+describe('StringStage disposal', () => {
+  it('releases only its own two refs on the shared cast sphere', () => {
+    const keep = new CastOrb(THREE, 'harry');
+    let disposed = 0;
+    const onDispose = () => disposed++;
+    keep.mesh.geometry.addEventListener('dispose', onDispose);
+    const stage = new StringStage(THREE);
+    expect(named<THREE.Mesh>(stage, 'cast-tera').geometry).toBe(keep.mesh.geometry);
+    expect(sharedCastGeometryRefs()).toBe(3);
+    stage.dispose();
+    expect(disposed).toBe(0);
+    expect(sharedCastGeometryRefs()).toBe(1);
+    keep.mesh.geometry.removeEventListener('dispose', onDispose);
+    keep.dispose();
+    expect(sharedCastGeometryRefs()).toBe(0);
+  });
+
+  it('ignores setState and update after dispose', () => {
+    const stage = new StringStage(THREE);
+    stage.dispose();
+    expect(() => {
+      stage.setState({ ...IDLE, tugs: 1 });
+      stage.setReducedMotion(true);
+      stage.update(100);
+      stage.dispose();
+    }).not.toThrow();
+  });
+});

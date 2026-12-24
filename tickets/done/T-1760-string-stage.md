@@ -2,7 +2,7 @@
 id: T-1760
 title: StringStage, a 3D string between Tachyon and Tera
 kind: feature
-status: ready
+status: done
 chapter: ch12-you-found-me
 parent: none
 priority: normal

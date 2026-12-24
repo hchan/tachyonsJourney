@@ -13,6 +13,7 @@ import { ThreeStage, type ThreeModule } from '../ThreeStage';
 import { MemoryRenderer } from '../testing/memoryRenderer';
 import { ChapterStage } from './ChapterStage';
 import { PlanetStage } from './PlanetStage';
+import { StringStage } from './StringStage';
 
 const kit = await loadEndingBackdropKit();
 
@@ -34,6 +35,7 @@ const FACTORIES: Record<string, (reducedMotion?: boolean) => ThreeStage> = {
     ),
   EndingBackdropStage: (reducedMotion = false) =>
     new EndingBackdropStage(THREE, kit, 'ending-a', reducedMotion),
+  StringStage: (reducedMotion = false) => new StringStage(THREE, { reducedMotion }),
 };
 
 /** Builds, renders once, disposes. Returns every way the stage broke the disposal contract. */

@@ -1,0 +1,229 @@
+/**
+ * The chapter 12 string in 3D (T-1760): a glowing line between Tachyon (left) and Tera
+ * (right) with a rider bead at `progress`, in front of the wormhole backdrop. It sits high
+ * and far back, so it is not taken for the 2D string the player steers. Shape and glow come
+ * from core/stringResonance; this stage adds the clock, the smoothing and the meshes. The
+ * stage never mounts itself: ThreeHost does, and calls `dispose()` on scene shutdown.
+ */
+import type * as THREE from 'three';
+import {
+  TUG_ATTACK_MS,
+  TUG_RELEASE_MS,
+  displacement,
+  glowLevel,
+  harmonicCount,
+  sampleString,
+  tugEnvelope,
+} from '../../core/stringResonance';
+import { MAX_STEP_MS, ThreeStage, type ThreeModule } from '../ThreeStage';
+import { collectGltfResources } from '../assets/GltfAssets';
+import { CastOrb } from '../cast/CastOrb';
+import { MAX_FADE_HZ, buildBackdrop, dotPixels } from './backdrops';
+
+export interface StringStageState {
+  /** 0 (left end) to 1 (right end). */
+  readonly progress: number;
+  /** Tugs so far in this attempt; 0 means none, whatever `msSinceTug` says. */
+  readonly tugs: number;
+  readonly msSinceTug: number;
+  readonly reachedCount: number;
+}
+
+export interface StringStageOptions {
+  readonly reducedMotion?: boolean;
+}
+
+/** World height of the resting string, and how far it swings either side. */
+export const STRING_Y = 4;
+export const STRING_AMPLITUDE = 0.8;
+
+const STRING_Z = -8;
+const HALF_LENGTH = 5.5;
+const ORB_X = 6;
+const ORB_SCALE = 0.55;
+const POINTS = 97;
+const STRING_COLOUR = 0xffd27a;
+const BEAD_COLOUR = 0xfff4d6;
+
+/** Fastest the core envelope itself rises and falls, per ms; the stage never moves faster. */
+const ENV_RISE_PER_MS = 1.5 / TUG_ATTACK_MS;
+const ENV_FALL_PER_MS = 1.5 / TUG_RELEASE_MS;
+/** Brightness crosses its whole range in half a fade cycle, and turns no sooner than that. */
+const GLOW_HALF_CYCLE_MS = 1000 / (2 * MAX_FADE_HZ);
+/** Differences too small to see must not count as a turn. */
+const GLOW_DEAD_BAND = 0.001;
+
+export class StringStage extends ThreeStage {
+  readonly camera: THREE.PerspectiveCamera;
+  reducedMotion: boolean;
+  private state: StringStageState = { progress: 0, tugs: 0, msSinceTug: 0, reachedCount: 0 };
+  private lastMs: number | null = null;
+  /** Own clock: advances at most MAX_STEP_MS per update, so a pause cannot make a jump. */
+  private clockMs = 0;
+  /** Smoothed tug strength, 0 to 1. */
+  private envelope = 0;
+  private glow = glowLevel(0, 0);
+  private glowDirection = 0;
+  private glowTurnedAtMs = 0;
+  private readonly samples = new Float32Array(POINTS);
+  private readonly positions: THREE.BufferAttribute;
+  private readonly bead: THREE.Mesh;
+  private readonly tinted: { material: THREE.Material & { color: THREE.Color }; hex: number }[];
+  private readonly orbs: CastOrb[];
+  private readonly backdrop: THREE.Object3D;
+
+  constructor(three: ThreeModule, options: StringStageOptions = {}) {
+    super(three);
+    this.reducedMotion = options.reducedMotion ?? false;
+    this.camera = new three.PerspectiveCamera(40, 16 / 9, 0.1, 200);
+    this.camera.position.set(0, 0, 8);
+
+    this.backdrop = buildBackdrop(three, 'wormhole');
+    this.backdrop.name = 'backdrop-wormhole';
+    this.scene.add(this.backdrop);
+    // The backdrop only: a scene-wide walk would also take the orbs' shared sphere.
+    this.adopt(collectGltfResources({ scene: this.backdrop as THREE.Group }));
+
+    // An orb shares ref-counted geometry, so only its own dispose() may free it.
+    this.orbs = (
+      [
+        ['tachyon', -ORB_X],
+        ['tera', ORB_X],
+      ] as const
+    ).map(([id, x]) => {
+      const orb = this.own(new CastOrb(three, id, STRING_Y));
+      orb.mesh.position.set(x, STRING_Y, STRING_Z);
+      orb.setBaseScale(ORB_SCALE);
+      this.scene.add(orb.mesh);
+      return orb;
+    });
+
+    const points = new Float32Array(POINTS * 3);
+    for (let i = 0; i < POINTS; i++) {
+      points.set([HALF_LENGTH * ((2 * i) / (POINTS - 1) - 1), STRING_Y, STRING_Z], i * 3);
+    }
+    const geometry = this.own(new three.BufferGeometry());
+    this.positions = new three.BufferAttribute(points, 3);
+    this.positions.setUsage(three.DynamicDrawUsage);
+    geometry.setAttribute('position', this.positions);
+
+    const lineMaterial = this.own(new three.LineBasicMaterial());
+    const line = new three.Line(geometry, lineMaterial);
+    line.name = 'string-line';
+
+    // The glow is a soft dot on every point of the same geometry, so one write moves both.
+    const dot = this.own(new three.DataTexture(dotPixels(), 16, 16, three.RGBAFormat));
+    dot.needsUpdate = true;
+    const glowMaterial = this.own(
+      new three.PointsMaterial({
+        map: dot,
+        size: 0.7,
+        transparent: true,
+        opacity: 0.4,
+        depthWrite: false,
+        blending: three.AdditiveBlending,
+      }),
+    );
+    const halo = new three.Points(geometry, glowMaterial);
+    halo.name = 'string-glow';
+
+    const beadMaterial = this.own(new three.MeshBasicMaterial());
+    beadMaterial.color.setHex(BEAD_COLOUR, three.LinearSRGBColorSpace);
+    this.bead = new three.Mesh(this.own(new three.SphereGeometry(0.18, 16, 12)), beadMaterial);
+    this.bead.name = 'string-bead';
+    this.bead.position.set(-HALF_LENGTH, STRING_Y, STRING_Z);
+    this.scene.add(line, halo, this.bead);
+
+    this.tinted = [
+      { material: lineMaterial, hex: STRING_COLOUR },
+      { material: glowMaterial, hex: STRING_COLOUR },
+    ];
+    this.tint();
+  }
+
+  /** The game's latest snapshot. It takes effect at the next update(). */
+  setState(state: StringStageState): void {
+    this.state = state;
+  }
+
+  setReducedMotion(on: boolean): void {
+    this.reducedMotion = on;
+  }
+
+  override update(timeMs: number): void {
+    if (this.isDisposed || !Number.isFinite(timeMs)) return;
+    const dt = this.lastMs === null ? 0 : Math.max(0, timeMs - this.lastMs);
+    this.lastMs = timeMs;
+    const step = Math.min(dt, MAX_STEP_MS);
+    this.clockMs += step;
+
+    const { progress, tugs, msSinceTug, reachedCount } = this.state;
+    const tugged = tugs > 0;
+    this.followTug(
+      tugged ? tugEnvelope(msSinceTug) : 0,
+      tugged && msSinceTug <= TUG_ATTACK_MS,
+      step,
+    );
+    // Reduced motion: the tug is one steady brighter level for as long as it lasts.
+    const lit = tugged && msSinceTug < TUG_ATTACK_MS + TUG_RELEASE_MS ? 1 : 0;
+    this.fadeGlow(glowLevel(progress, this.reducedMotion ? lit : this.envelope), step);
+    this.tint();
+    this.shapeString(harmonicCount(reachedCount), progress);
+
+    const fade = this.backdrop.userData.update as
+      ((elapsedSeconds: number, reducedMotion: boolean) => void) | undefined;
+    fade?.(this.clockMs / 1000, this.reducedMotion);
+    for (const orb of this.orbs) orb.update(this.clockMs, this.reducedMotion);
+  }
+
+  /**
+   * Moves the envelope towards `target` at a limited rate. A new tug restarts the core
+   * envelope at 0, so while it is still attacking the string never sags: it waits for the
+   * new tug to catch up.
+   */
+  private followTug(target: number, attacking: boolean, step: number): void {
+    if (target > this.envelope) {
+      this.envelope = Math.min(target, this.envelope + ENV_RISE_PER_MS * step);
+    } else if (!attacking) {
+      this.envelope = Math.max(target, this.envelope - ENV_FALL_PER_MS * step);
+    }
+  }
+
+  /**
+   * Brightness only fades, and turns round at most once per half cycle of MAX_FADE_HZ, so
+   * very fast tugging cannot make it flicker.
+   */
+  private fadeGlow(target: number, step: number): void {
+    const gap = Math.abs(target - this.glow);
+    if (gap < GLOW_DEAD_BAND || step <= 0) return;
+    const direction = Math.sign(target - this.glow);
+    if (direction !== this.glowDirection) {
+      const tooSoon = this.clockMs - this.glowTurnedAtMs < GLOW_HALF_CYCLE_MS;
+      if (this.glowDirection !== 0 && tooSoon) return;
+      this.glowDirection = direction;
+      this.glowTurnedAtMs = this.clockMs;
+    }
+    const most = step / GLOW_HALF_CYCLE_MS;
+    this.glow = gap <= most ? target : this.glow + direction * most;
+  }
+
+  private tint(): void {
+    for (const { material, hex } of this.tinted) {
+      material.color.setHex(hex, this.three.LinearSRGBColorSpace).multiplyScalar(this.glow);
+    }
+  }
+
+  private shapeString(harmonics: number, progress: number): void {
+    const reduced = this.reducedMotion;
+    sampleString(this.samples, this.clockMs, harmonics, this.envelope, reduced);
+    for (let i = 0; i < POINTS; i++) {
+      this.positions.setY(i, STRING_Y + STRING_AMPLITUDE * this.samples[i]!);
+    }
+    this.positions.needsUpdate = true;
+    const u = Number.isNaN(progress) ? 0 : Math.min(1, Math.max(0, progress));
+    this.bead.position.x = HALF_LENGTH * (2 * u - 1);
+    this.bead.position.y =
+      STRING_Y +
+      STRING_AMPLITUDE * displacement(u, this.clockMs, harmonics, this.envelope, reduced);
+  }
+}
