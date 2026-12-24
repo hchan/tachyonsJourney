@@ -2,7 +2,7 @@
 id: T-1752
 title: Link story facts to science-note rows
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
