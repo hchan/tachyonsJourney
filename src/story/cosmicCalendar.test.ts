@@ -65,6 +65,20 @@ describe('COSMIC_EVENTS', () => {
       expect(COSMIC_EVENTS.some((e) => e.chapterId === id), id).toBe(true);
     }
   });
+  it('keeps carbon out of the exploding-stars body (T-1736)', () => {
+    const ev = COSMIC_EVENTS.find((e) => e.id === 'exploding-stars');
+    expect(ev?.body.toLowerCase()).not.toContain('carbon');
+  });
+
+  it('has no sentence over 20 words in any body (T-1736)', () => {
+    for (const e of [...COSMIC_EVENTS, ...COSMIC_FUTURE]) {
+      for (const sentence of e.body.split(/(?<=[.!?])\s+/)) {
+        const words = sentence.trim().split(/\s+/).length;
+        expect(words, `${e.id}: ${sentence}`).toBeLessThanOrEqual(20);
+      }
+    }
+  });
+
   it('lands the anchors on the right dates', () => {
     expect(byId('sun-forms')).toMatchObject({ month: 9, day: 2 });
     expect(byId('dinosaurs')).toMatchObject({ month: 12, day: 25 });
