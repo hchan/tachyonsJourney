@@ -2,7 +2,7 @@
 id: T-1884
 title: Say in MINIGAMES.md that the string waits after the last tug
 kind: docs
-status: draft
+status: dropped
 chapter: ch12
 parent: none
 priority: low
@@ -18,4 +18,5 @@ files: [docs/MINIGAMES.md]
 - [ ] The `ch12.game` section says this.
 
 ## Notes / DO NOT
+- Dropped: folded into T-1869.
 - DO NOT change code.

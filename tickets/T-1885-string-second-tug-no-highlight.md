@@ -2,7 +2,7 @@
 id: T-1885
 title: The string game's second tug has no highlight under reduced motion
 kind: bug
-status: draft
+status: ready
 chapter: ch12
 parent: none
 priority: low
@@ -17,6 +17,7 @@ Found while building T-1868. Under reduced motion a tug does not shake the strin
 ## Acceptance
 - [ ] A test that fails without the change: under reduced motion the string is lit after the second tug, and no longer lit once the glide starts.
 - [ ] A skipped opening lights nothing.
+- [ ] Gate green.
 
 ## Notes / DO NOT
 - DO NOT add a flash or a tween under reduced motion.
