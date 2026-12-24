@@ -9,7 +9,7 @@ priority: high
 size: S
 model: sonnet
 depends: []
-files: [src/game/scenes/EndingScene.ts, src/game/scenes/EndingScene.test.ts]
+files: [src/game/scenes/EndingScene.ts, src/game/scenes/EndingScene.test.ts, src/game/scenes/EndingScene.restart.test.ts]
 ---
 ## Goal
 Four of the five fates end chapter 12 straight away, so a child who picks one misses the string game and the reunion, and nothing tells them it exists.
