@@ -1513,3 +1513,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the redshift game at large text sizes, choosing or moving a card no longer scrolls you away from where you were. (T-1835)
 - At large text sizes the Goldilocks zone games no longer write over the planet and band, and the status line stays readable in a short window. (T-1827)
 - In the Star Kitchen, the tile you are on stays in view with its whole focus ring after the window or text size changes, after Try again, and when you arrow to an edge. (T-1828)
+- The Privacy link no longer covers the Jump button in the platform games at normal text size, and the hidden words box in the acorn game no longer takes a Tab stop or clicks. (T-1825)

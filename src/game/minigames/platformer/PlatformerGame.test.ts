@@ -1073,8 +1073,11 @@ describe('PlatformerGame at large text', () => {
     doc.documentElement = {
       getAttribute: (k: string) => (k === 'data-text-size' ? size : null),
     };
+    // The link grows with the text size.
     doc.getElementById = (id: string) =>
-      id === 'privacy-link' ? { getBoundingClientRect: rect(1168, 668, 1272, 712) } : null;
+      id === 'privacy-link'
+        ? { getBoundingClientRect: rect(size === 'normal' ? 1209 : 1168, 668, 1272, 712) }
+        : null;
     h.create();
     return { size: (next) => (size = next) };
   }
@@ -1095,12 +1098,38 @@ describe('PlatformerGame at large text', () => {
     expect(1268 - parseInt(pad().style.paddingRight!, 10)).toBeLessThan(1168);
   });
 
-  it('leaves the normal size as it was, and goes back to it', () => {
-    const text = open('max');
-    place();
-    text.size('normal');
+  it.each(['ch03.game', 'ch08.game'])(
+    'moves Jump clear of the Privacy link at normal text on %s',
+    (id) => {
+      open('normal', id);
+      place();
+      expect(1268 - parseInt(pad().style.paddingRight || '0', 10)).toBeLessThan(1209);
+    },
+  );
+
+  it('leaves Jump where it was when the Privacy link is not under it', () => {
+    open('normal');
+    // A letterboxed game: the buttons end above the link.
+    jump().getBoundingClientRect = rect(940, 560, 1012, 632);
+    pad().getBoundingClientRect = rect(12, 560, 1012, 632);
     resized();
     expect(pad().style.paddingRight).toBe('');
+  });
+
+  it('keeps the ch08 words where they were at normal text when Jump moves in', () => {
+    open('normal', 'ch08.game');
+    const before = notesBox().style.right;
+    place();
+    expect(pad().style.paddingRight).not.toBe('');
+    expect(notesBox().style.right).toBe(before);
+    const jumpFromRight = 12 + parseInt(pad().style.paddingRight!, 10) + 72;
+    expect(parseInt(before!, 10)).toBeGreaterThan(jumpFromRight);
+  });
+
+  it('gives the lines their normal widths again when the text goes back to normal', () => {
+    const text = open('max');
+    text.size('normal');
+    resized();
     expect(find('data-platformer-goal').style.maxWidth).toBe('640px');
   });
 
@@ -1219,6 +1248,86 @@ describe('PlatformerGame at large text', () => {
     h.click(h.panelButton('Try again'));
     h.update(16);
     expect(notes.style.opacity).toBe('');
+  });
+
+  /** Whether the pointer and the Tab key can get to the text box. */
+  const reach = (): unknown[] => [notesBox().style.pointerEvents, notesBox().tabIndex];
+  /** Makes the box too tall for its room, so that it scrolls. */
+  const overflow = (): void => {
+    Object.assign(notesBox(), { scrollHeight: 500, clientHeight: 300 });
+    resized();
+  };
+  const scaleResize = (): void =>
+    (h.scene.game.scale as unknown as { emit(e: string): void }).emit('resize');
+  const panels: [string, () => void, string][] = [
+    ['hint', (): void => h.click(h.panelButton('Hint')), 'Close'],
+    [
+      'miss',
+      (): void => {
+        fall();
+        fall();
+      },
+      'Try again',
+    ],
+  ];
+
+  it.each(panels)(
+    'takes the hidden ch08 text box out of reach under the %s panel, across two restarts',
+    (_panel, raise, close) => {
+      open('max', 'ch08.game');
+      for (let run = 0; run < 3; run++) {
+        if (run > 0) {
+          h.shutdown();
+          h.create();
+        }
+        h.update(16);
+        overflow();
+        expect(reach()).toEqual(['auto', 0]);
+
+        raise();
+        h.update(16);
+        expect(reach()).toEqual(['none', -1]);
+        // Neither kind of resize may hand it back while it is hidden.
+        resized();
+        expect(reach()).toEqual(['none', -1]);
+        scaleResize();
+        expect(reach()).toEqual(['none', -1]);
+        expect(notesBox().style.opacity).toBe('0');
+
+        h.click(h.panelButton(close));
+        h.update(16);
+        expect(reach()).toEqual(['auto', 0]);
+        expect(notesBox().style.opacity).toBe('');
+      }
+    },
+  );
+
+  it.each(panels)(
+    'keeps a ch08 text box that fits out of reach after the %s panel closes',
+    (_panel, raise, close) => {
+      open('normal', 'ch08.game');
+      h.update(16);
+      raise();
+      h.update(16);
+      // The room grows too small while the panel is up, then big enough again.
+      overflow();
+      expect(reach()).toEqual(['none', -1]);
+      notesBox().scrollHeight = 300;
+      resized();
+      h.click(h.panelButton(close));
+      h.update(16);
+      expect(reach()).toEqual(['none', -1]);
+    },
+  );
+
+  it('leaves a tall ch03 text box in reach under the hint', () => {
+    open('max');
+    h.update(16);
+    overflow();
+    h.click(h.panelButton('Hint'));
+    h.update(16);
+    resized();
+    expect(reach()).toEqual(['auto', 0]);
   });
 
   it('leaves the ch03 words, which start above the panel, in sight', () => {

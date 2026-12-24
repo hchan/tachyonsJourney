@@ -85,6 +85,8 @@ export class PlatformerGame extends MiniGameScene {
   private ledgeEl: HTMLElement | null = null;
   /** The lines of text, in a box clear of the ledges that scrolls when they are too tall. */
   private notesEl: HTMLElement | null = null;
+  /** True when that box is too tall for its room. Set by fit(). */
+  private notesOver = false;
   private padEl: HTMLElement | null = null;
   /** Each line with its normal-size width. */
   private lines: [HTMLElement, string][] = [];
@@ -179,10 +181,7 @@ export class PlatformerGame extends MiniGameScene {
 
   update(_time: number, deltaMs: number): void {
     if (!this.gfx || this.isFinished) return;
-    // The miss and hint panels let through what is under them, and ch08's words are under them.
-    // Opacity, not visibility, so a screen reader still has the lines.
-    const covered = this.level.direction !== 'up' && (this.paused || this.hintOpen);
-    if (this.notesEl) this.notesEl.style.opacity = covered ? '0' : '';
+    this.showNotes();
     if (this.paused || this.hintOpen) {
       this.draw();
       return;
@@ -441,8 +440,8 @@ export class PlatformerGame extends MiniGameScene {
   }
 
   /**
-   * Keeps the text box off the ledges. Large text also gets wider lines and a Jump button clear of
-   * the fixed Privacy link. At any size the box scrolls only when it is too tall for its room.
+   * Keeps the text box off the ledges, and Jump clear of the fixed Privacy link. Large text also
+   * gets wider lines. At any size the box scrolls only when it is too tall for its room.
    */
   private fit(): void {
     const notes = this.notesEl;
@@ -456,7 +455,6 @@ export class PlatformerGame extends MiniGameScene {
     const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
     const jump = this.jumpButton?.getBoundingClientRect();
     if (
-      big &&
       link &&
       jump &&
       jump.right > link.left &&
@@ -472,9 +470,24 @@ export class PlatformerGame extends MiniGameScene {
     // A box too tall for its room shows the live line, then the ledge line; the rest scrolls.
     if (this.msg) this.msg.style.order = over ? '-2' : '';
     if (this.ledgeEl) this.ledgeEl.style.order = over ? '-1' : '';
-    // Only a box that scrolls takes the pointer and a Tab stop.
-    notes.style.pointerEvents = over ? 'auto' : 'none';
-    notes.tabIndex = over ? 0 : -1;
+    this.notesOver = over;
+    this.showNotes();
+  }
+
+  /**
+   * The miss and hint panels let through what is under them, and ch08's words are under them: they
+   * are out of sight and out of reach until the panel closes. Otherwise only a box that scrolls
+   * takes the pointer and a Tab stop.
+   */
+  private showNotes(): void {
+    const notes = this.notesEl;
+    if (!notes) return;
+    const covered = this.level.direction !== 'up' && (this.paused || this.hintOpen);
+    // Opacity, not visibility, so a screen reader still has the lines.
+    notes.style.opacity = covered ? '0' : '';
+    const reachable = this.notesOver && !covered;
+    notes.style.pointerEvents = reachable ? 'auto' : 'none';
+    notes.tabIndex = reachable ? 0 : -1;
   }
 
   /** `jumpShift` is how far Jump has moved in from the right to clear the Privacy link. */

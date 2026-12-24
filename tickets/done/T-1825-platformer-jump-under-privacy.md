@@ -2,7 +2,7 @@
 id: T-1825
 title: The Privacy link stays off the Jump button at normal text size
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
