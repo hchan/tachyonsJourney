@@ -2,13 +2,13 @@
 id: T-1849
 title: The sound caption does not cover the flag in ch03.game at the largest text size
 kind: bug
-status: draft
+status: ready
 chapter: ch03
 parent: none
 priority: low
 size: S
 model: sonnet
-depends: []
+depends: [T-1841, T-1888]
 files: [src/game/ui/SoundCaption.ts, src/game/ui/SoundCaption.test.ts]
 ---
 
@@ -23,6 +23,8 @@ and also reaches the flag. The caption shows only for a short time.
 
 - [ ] At the largest text size, 1280x720 and 1024x768, the longest caption covers neither the flag
       nor the flag ledge, checked by screenshot.
+- [ ] The same at 640x360 and 900x506, where "A soft click" also covers the right end of the flag ledge
+      (seen again in the T-1888 screenshots).
 - [ ] The caption stays clear of Menu, Hint, the mission line and the attempt panel.
 - [ ] A test that fails without the change. Gate green.
 
