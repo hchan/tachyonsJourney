@@ -66,6 +66,8 @@ export const TUG_LINES: readonly string[] = [
   'You tug again, and the answer comes back at once! Now follow the string.',
 ];
 export const TUG_COUNT = TUG_LINES.length;
+/** The string waits this long (game time) after the last tug, so its line can be read. */
+const TUG_READ_MS = 5000;
 const TUG_SHAKE_MS = 400;
 const TUG_SHAKE_PX = 14;
 export const TUG_SKIP_LABEL = 'Skip the tugs';
@@ -96,6 +98,10 @@ export class StringGame extends MiniGameScene {
   private ended = false;
   private tugs = 0;
   private tugFx = { k: 0 };
+  /** What is left of TUG_READ_MS. Tachyon can be steered meanwhile, but does not glide. */
+  private readMs = 0;
+  /** A bead's line that waits for the last tug line to be read. */
+  private heldLine: string | null = null;
   private readonly tugKeys: string[] = ['SPACE', 'ENTER'];
   private gfx: Phaser.GameObjects.Graphics | null = null;
   private msg: HTMLElement | null = null;
@@ -212,6 +218,8 @@ export class StringGame extends MiniGameScene {
     this.ended = false;
     this.pointerY = null;
     this.tugs = 0;
+    this.readMs = 0;
+    this.heldLine = null;
     this.glideTop = null;
     this.tugFx.k = 0;
     this.tweens.killTweensOf(this.tugFx);
@@ -255,7 +263,10 @@ export class StringGame extends MiniGameScene {
     this.tugs = TUG_COUNT;
     if (this.skipBtn) this.skipBtn.hidden = true;
     if (skipped) this.say(this.miniInit.spec.howToPlay);
-    else this.fitText();
+    else {
+      this.readMs = TUG_READ_MS;
+      this.fitText();
+    }
   }
 
   update(_time: number, deltaMs: number): void {
@@ -279,7 +290,10 @@ export class StringGame extends MiniGameScene {
       this.draw();
       return;
     }
-    this.state = stepString(this.state, this.steer(), dt, this.difficulty);
+    const reading = this.readMs > 0;
+    this.readMs = Math.max(0, this.readMs - dt);
+    const next = stepString(this.state, this.steer(), dt, this.difficulty);
+    this.state = reading ? { ...next, progress: this.state.progress } : next;
 
     while (
       this.reachedCount < this.beads.length &&
@@ -288,11 +302,18 @@ export class StringGame extends MiniGameScene {
       const bead = this.beads[this.reachedCount];
       const label = beadLabel(this.reachedCount, this.beads);
       const text = bead ? beadText(bead) : '';
-      this.say(label && bead ? `${label}. ${bead.friend ? bead.title : text}` : text);
+      const line = label && bead ? `${label}. ${bead.friend ? bead.title : text}` : text;
+      // The first bead is at the start: it lights and sounds at once, and only its line waits.
+      if (reading) this.heldLine = line;
+      else this.say(line);
       this.game.events.emit(SOUND_CUE_EVENT, stringNoteId(this.reachedCount));
       this.reachedCount += 1;
       this.showCount();
       this.restartTug();
+    }
+    if (this.readMs === 0 && this.heldLine !== null) {
+      this.say(this.heldLine);
+      this.heldLine = null;
     }
     this.sendStage();
     this.draw();
