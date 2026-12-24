@@ -39,6 +39,10 @@ const EDGE_PX = 12;
 const ARROW_MAX_PX = 56;
 /** Picture px left between the words and the nearest place a ledge or player can be. */
 const LEDGE_GAP = 8;
+/** A frame shorter than this, in CSS px, has no room for large text: see wordCap(). */
+const CAPPED_FRAME = 450;
+/** CSS px between the words and what is above them, in such a frame. */
+const CAPPED_GAP = 4;
 /** Garry (ch03, climbs up) and Molly (ch08, carries the acorn home). */
 const GARRY_LOOK: CastLook = { body: 0x8a4dff, eyes: 2, blush: false };
 const MOLLY_LOOK: CastLook = { body: 0x9c6b3c, eyes: 2, acorn: true };
@@ -94,6 +98,11 @@ export class PlatformerGame extends MiniGameScene {
   private missionEl: HTMLElement | null = null;
   /** That line's style as the shared scene made it. */
   private missionCss = '';
+  /** The box of all this game's DOM, as tall as the picture. */
+  private rootEl: HTMLElement | null = null;
+  private introEl: HTMLElement | null = null;
+  /** How far down the Hint button reached when last in sight (a miss panel hides it). */
+  private hintDown = 0;
   /** Each line with its normal-size width. */
   private lines: [HTMLElement, string][] = [];
   private paused = false;
@@ -122,6 +131,7 @@ export class PlatformerGame extends MiniGameScene {
     this.held.left = this.held.right = false;
     this.stepDir = 0;
     this.stepTimer = null;
+    this.hintDown = 0;
     this.highContrast =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
@@ -306,6 +316,8 @@ export class PlatformerGame extends MiniGameScene {
       this.notesEl = null;
       this.padEl = null;
       this.missionEl = null;
+      this.rootEl = null;
+      this.introEl = null;
       this.lines = [];
       this.jumpButton = null;
     });
@@ -419,18 +431,26 @@ export class PlatformerGame extends MiniGameScene {
     notes.append(msg, goalNote, ledge, stage);
     root.append(notes, pad);
     this.mountOverlay(root);
-    if (this.level.direction === 'up')
-      this.missionEl =
-        root.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0] ?? null;
+    this.missionEl = root.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0] ?? null;
     this.missionCss = this.missionEl?.style.cssText ?? '';
     this.msg = msg;
     this.stageEl = stage;
     this.ledgeEl = ledge;
     this.notesEl = notes;
     this.padEl = pad;
+    this.rootEl = root;
+    this.introEl = intro;
     this.lines = [msg, goalNote, ledge, stage].map((line) => [line, '640px']);
     if (intro) this.lines.push([intro, '720px']);
-    this.watchSizes([root, msg]);
+    // On the climb the words start under the mission line and the Hint button (see placeMission):
+    // both can grow with the text size while capped words stay as they are.
+    const above = this.level.direction === 'up' ? [this.missionEl, this.hintButtonEl()] : [];
+    this.watchSizes([root, msg, ...above.filter((node) => !!node)]);
+  }
+
+  /** The shared Hint button, mounted before build() beside this game's own box. */
+  private hintButtonEl(): HTMLElement | undefined {
+    return this.rootEl?.parentElement?.querySelectorAll<HTMLElement>('[data-hint-button]')[0];
   }
 
   /** Text size, window and line changes all resize the overlay or the live line. */
@@ -460,8 +480,10 @@ export class PlatformerGame extends MiniGameScene {
     if (!notes || !pad) return;
     const size = document.documentElement?.getAttribute?.('data-text-size');
     const big = size === 'large' || size === 'max';
-    notes.style.padding = big ? '0 12px' : '';
+    const cap = big ? this.wordCap() : null;
+    notes.style.padding = cap !== null ? '0 4px' : big ? '0 12px' : '';
     for (const [line, width] of this.lines) line.style.maxWidth = big ? '100%' : width;
+    this.capWords(notes, cap);
     pad.style.paddingRight = '';
     const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
     const jump = this.jumpButton?.getBoundingClientRect();
@@ -477,13 +499,32 @@ export class PlatformerGame extends MiniGameScene {
       pad.style.paddingRight = `${Math.ceil(pad.getBoundingClientRect().right - link.left) + 4}px`;
     }
     this.placeNotes(notes, parseInt(pad.style.paddingRight || '0', 10));
-    this.placeMission(notes);
+    this.placeMission(notes, cap);
     const over = notes.scrollHeight > notes.clientHeight;
     // A box too tall for its room shows the live line, then the ledge line; the rest scrolls.
     if (this.msg) this.msg.style.order = over ? '-2' : '';
     if (this.ledgeEl) this.ledgeEl.style.order = over ? '-1' : '';
     this.notesOver = over;
     this.showNotes();
+  }
+
+  /**
+   * The largest text does not fit in a very short window (640x360 is 1280x720 at 200% zoom). In a
+   * 360px frame the words stop at 16px on the climb, which has the least room, and 18px on the run;
+   * the cap rises with the frame up to 450px. Null: no cap. Normal text is smaller than any cap.
+   */
+  private wordCap(): number | null {
+    const height = this.rootEl?.getBoundingClientRect().height ?? 0;
+    if (height <= 0 || height >= CAPPED_FRAME) return null;
+    return Math.max(16, height / 9 - (this.level.direction === 'up' ? 24 : 22));
+  }
+
+  private capWords(notes: HTMLElement, cap: number | null): void {
+    notes.style.fontSize = cap === null ? '' : `min(${uiFont(1.25)}, ${cap}px)`;
+    // The concept line stays a step smaller than the how-to, as at full size.
+    if (this.introEl)
+      this.introEl.style.fontSize = cap === null ? uiFont(1) : `min(${uiFont(1)}, ${cap * 0.8}px)`;
+    if (this.msg) this.msg.style.marginTop = cap === null ? '12px' : '0';
   }
 
   /**
@@ -519,15 +560,37 @@ export class PlatformerGame extends MiniGameScene {
 
   /**
    * The flag ledge is at the top of the climb, where the shared mission line runs: the line moves
-   * into the free side, above the other words. Where it would reach down into them (a small window
-   * with large text) it stays right across, as the other games have it.
+   * into the free side, above the other words. Where it would reach down into them (large text) it
+   * stays right across, as the other games have it. In a capped frame it shrinks and stays at the
+   * side, and the words start under it and the Hint button instead.
+   *
+   * On the run the ledges are right across, so the line stays where it is. A capped frame shrinks
+   * it too, so that it ends above Molly on the highest ledge.
    */
-  private placeMission(notes: HTMLElement): void {
+  private placeMission(notes: HTMLElement, cap: number | null): void {
     const line = this.missionEl;
-    if (!line) return;
+    const root = this.rootEl;
+    if (!line || !root) return;
+    const small = cap === null ? '' : `font-size:min(${uiFont(1.1)}, ${cap}px);`;
+    if (this.level.direction !== 'up') {
+      line.style.cssText = `${this.missionCss}${small}`;
+      return;
+    }
     // The left side padding clears buttons, and there are none beside the ledges. The whole style
     // is written each time: a browser cannot hand back one side of the shared `padding`.
-    line.style.cssText = `${this.missionCss}left:${notes.style.marginLeft};padding-left:0;`;
+    const aside = `${this.missionCss}left:${notes.style.marginLeft};padding-left:0;`;
+    if (cap !== null) {
+      line.style.cssText = `${aside}${small}`;
+      const top = root.getBoundingClientRect().top;
+      const hint = this.hintButtonEl()?.getBoundingClientRect();
+      if (hint && hint.height > 0) this.hintDown = hint.top + hint.height - top;
+      const box = line.getBoundingClientRect();
+      const down = Math.max(box.top + box.height - top, this.hintDown);
+      root.style.paddingTop = `${Math.ceil(down) + CAPPED_GAP}px`;
+      return;
+    }
+    root.style.paddingTop = MISSION_CLEAR;
+    line.style.cssText = aside;
     if (line.getBoundingClientRect().bottom > notes.getBoundingClientRect().top)
       line.style.cssText = this.missionCss;
   }

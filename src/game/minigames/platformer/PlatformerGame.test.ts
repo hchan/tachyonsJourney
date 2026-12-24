@@ -1068,6 +1068,7 @@ describe('PlatformerGame at large text', () => {
   });
   let resized: () => void = () => {};
   let disconnected = 0;
+  let watched: unknown[] = [];
   afterEach(() => vi.unstubAllGlobals());
 
   /** A 1280x720 game at a text size, with the Privacy link where the browser puts it. */
@@ -1078,19 +1079,25 @@ describe('PlatformerGame at large text', () => {
   ): { size(next: string): void } {
     h?.restore();
     disconnected = 0;
+    watched = [];
     vi.stubGlobal(
       'ResizeObserver',
       class {
         constructor(fn: () => void) {
           resized = fn;
         }
-        observe(): void {}
+        observe(node: unknown): void {
+          watched.push(node);
+        }
         disconnect(): void {
           disconnected += 1;
         }
       },
     );
-    h = createSceneHarness(PlatformerGame, { init: { ...initFor(id), difficulty } });
+    const init = initFor(id);
+    h = createSceneHarness(PlatformerGame, {
+      init: { ...init, spec: { ...init.spec, intro: 'Why the trip takes so long.' }, difficulty },
+    });
     let size = textSize;
     const doc = document as unknown as { documentElement: unknown; getElementById: unknown };
     doc.documentElement = {
@@ -1496,5 +1503,97 @@ describe('PlatformerGame at large text', () => {
     expect(observers.map((o) => o.disconnected)).toEqual([1, 1, 1]);
     expect(pending.size).toBe(0);
     expect(scale.listenerCount('resize')).toBe(0);
+  });
+
+  /** Gives the game's frame this height, as a small window does. */
+  const frame = (height: number): void => {
+    find('data-platformer-ui').getBoundingClientRect = rect(0, 0, (height * 16) / 9, height);
+  };
+  /** The most px the box's words may be, or nothing where they keep their size. */
+  const cap = (): string | undefined =>
+    /^min\(.*, ([\d.]+)px\)$/.exec(notesBox().style.fontSize ?? '')?.[1];
+
+  it.each([
+    ['ch03.game', 360, '16'],
+    ['ch03.game', 405, '21'],
+    ['ch03.game', 450, undefined],
+    ['ch08.game', 300, '16'],
+    ['ch08.game', 360, '18'],
+    ['ch08.game', 450, undefined],
+  ] as const)('caps large words in a short window (%s, %s px high)', (id, height, most) => {
+    open('max', id);
+    frame(height);
+    resized();
+    expect(cap()).toBe(most);
+    const capped = most !== undefined;
+    // The concept line stays a step smaller than the how-to.
+    const intro = find('data-mini-intro').style.fontSize!;
+    expect(intro.startsWith('min(')).toBe(capped);
+    if (capped) expect(intro.endsWith(`, ${Number(most) * 0.8}px)`)).toBe(true);
+    expect(find('aria-live').style.marginTop).toBe(capped ? '0' : '12px');
+    expect(notesBox().style.padding).toBe(capped ? '0 4px' : '0 12px');
+  });
+
+  it('leaves normal text alone in a short window, and gives the words back their size', () => {
+    const text = open('max');
+    frame(360);
+    resized();
+    expect(cap()).toBe('16');
+    text.size('normal');
+    resized();
+    expect(notesBox().style.fontSize).toBe('');
+    expect(notesBox().style.padding).toBe('');
+    expect(find('aria-live').style.marginTop).toBe('12px');
+    expect(find('data-platformer-ui').style.paddingTop).toContain('8rem');
+    expect(css()).not.toContain('font-size:min(');
+  });
+
+  it('shrinks the ch08 mission line where it is, in a short window only', () => {
+    open('max', 'ch08.game');
+    const shared = css();
+    frame(360);
+    resized();
+    expect(css().startsWith(shared)).toBe(true);
+    expect(css().slice(shared.length)).toMatch(/^font-size:min\(.*, 18px\);$/);
+    frame(600);
+    resized();
+    expect(css()).toBe(shared);
+  });
+
+  it('caps the words after a resize that only the scale manager reports', () => {
+    open('max');
+    frame(360);
+    scaleResize();
+    expect(cap()).toBe('16');
+  });
+
+  it('starts the capped ch03 words under the mission line and the Hint button', () => {
+    open('max');
+    const root = (): Node => find('data-platformer-ui');
+    const hint = (): Node => find('data-hint-button');
+    expect(watched).toContain(mission());
+    expect(watched).toContain(hint());
+    const shortWindow = (hintBox: () => object): void => {
+      frame(360);
+      mission().getBoundingClientRect = rect(326, 72, 640, 126);
+      hint().getBoundingClientRect = hintBox;
+      resized();
+    };
+    shortWindow(rect(523, 82, 624, 148));
+    expect(root().style.paddingTop).toBe('152px');
+    expect(css()).toMatch(/padding-left:0;font-size:min\(.*, 16px\);$/);
+    // A miss panel hides the button: the words stay where they were.
+    shortWindow(rect(0, 0, 0, 0));
+    expect(root().style.paddingTop).toBe('152px');
+    // A mission line longer than the button is tall pushes them further down.
+    mission().getBoundingClientRect = rect(326, 72, 640, 168);
+    resized();
+    expect(root().style.paddingTop).toBe('172px');
+
+    // A new run starts from nothing remembered.
+    h.shutdown();
+    h.create();
+    shortWindow(rect(0, 0, 0, 0));
+    expect(root().style.paddingTop).toBe('130px');
   });
 });
