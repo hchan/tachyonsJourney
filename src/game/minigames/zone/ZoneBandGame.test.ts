@@ -45,6 +45,27 @@ type H = ReturnType<typeof createSceneHarness<InstanceType<typeof ZoneBandGame>>
 function prepare(h: H): void {
   expect(h.scene).toBeDefined();
 }
+/** Plays a real win. Read the zone, not h.results, so a held win stays held. */
+function playToWin(h: H): void {
+  const s = h.scene as unknown as { steer: number; zone: { position: number; status: string } };
+  const run = (): void => {
+    for (let i = 0; i < 100; i += 1) h.update(50);
+  };
+  if (h.panelButton('Shoot')) {
+    // Two shots win: one at strength 5, one at 6 from where the planet stopped.
+    h.click(h.panelButton('Shoot'));
+    run();
+    h.click(h.panelButton('Stronger'));
+    h.click(h.panelButton('Shoot'));
+    run();
+  } else {
+    for (let i = 0; i < 800 && s.zone.status !== 'won'; i += 1) {
+      s.steer = s.zone.position > 0.5 ? -0.2 : 0;
+      h.update(50);
+    }
+  }
+  expect(s.zone.status).toBe('won');
+}
 /** Holding nothing lets the planet drift out of the band until the attempt fails. */
 function forceMiss(h: H): void {
   for (let i = 0; i < 5000 && h.panelButton('Try again')?.hidden !== false; i += 1) h.update(50);
@@ -1216,7 +1237,7 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
       return next;
     });
     vi.stubGlobal('cancelAnimationFrame', (id: number) => void frames.delete(id));
-    h = createSceneHarness(ZoneBandGame, { init: miniInit });
+    h = createSceneHarness(ZoneBandGame, { init: miniInit, holdWin: true });
     (document as unknown as { documentElement: unknown }).documentElement = {
       getAttribute: (k: string) => (k === 'data-text-size' ? textSize : null),
     };
@@ -1245,6 +1266,10 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
       return box(0, top, screen.w, Math.min(full, max ? Number(max) : full));
     };
     const rect = (node: FakeNode): Box => {
+      // As in a browser, a hidden button has no box.
+      if (node.hidden) return box(0, 0, 0, 0);
+      // Keep going wraps to two lines, so it reaches further in and down than Hint.
+      if (node.attrs['data-keep-going'] !== undefined) return box(screen.w - 150, 80, 140, 100);
       if (node === parts.dom) return box(0, 0, screen.w, screen.h);
       if (node.attrs['data-mission'] !== undefined)
         return box(0, 72, screen.w, screen.mission - 72);
@@ -1414,6 +1439,30 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
     expect(side(t.parts)).toBe(room);
   });
 
+  it.each([
+    ['ch05', init05],
+    ['ch07', push],
+  ])('keeps the %s words clear of Keep going as soon as it is up (T-1877)', (_n, i) => {
+    const t = start(BIG, i);
+    expect(side(t.parts)).toBe(88);
+    playToWin(h);
+    // Keep going ends 150px in from the edge; 4px gap, less the 16px padding.
+    expect(side(t.parts)).toBe(138);
+  });
+
+  it.each([
+    ['ch05', init05],
+    ['ch07', push],
+  ])('keeps the %s side space after a resize during a held win (T-1877)', (_n, i) => {
+    const screen = { ...BIG };
+    const t = start(screen, i);
+    playToWin(h);
+    Object.assign(screen, { w: 1024, h: 576 });
+    t.scale.emit('resize');
+    t.runFrames();
+    expect(side(t.parts)).toBe(138);
+  });
+
   it('leaves the arrow and Space keys to the scrolling text', () => {
     const t = start(SHORT);
     for (const k of ['ArrowDown', 'ArrowUp', ' '])
@@ -1521,6 +1570,45 @@ describe('ZoneBandGame rests after a win (T-1857)', () => {
     expect(inner().steer).toBe(0);
     expect(inner().zone).toEqual(zone);
     expect(heard()).toEqual([ZONE_LINES.won]);
+    h.shutdown();
+  });
+});
+
+describe('ZoneBandGame buttons rest visibly after a win (T-1877)', () => {
+  const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+
+  it.each([
+    ['hold', init, ['Toward star', 'Away from star']],
+    ['push', push, ['Weaker', 'Stronger', 'Shoot']],
+  ])('%s: reads and looks resting, keeps focus, and a restart clears it', (_n, i, labels) => {
+    h = createSceneHarness(ZoneBandGame, { init: i, holdWin: true });
+    h.create();
+    const buttons = (): FakeNode[] => labels.map((l) => h.panelButton(l)!);
+    const look = (): unknown[] =>
+      buttons().map((b) => [b.attrs['aria-disabled'], b.style['opacity'], b.style['cursor']]);
+    const active = (): unknown => (document as unknown as { activeElement: unknown }).activeElement;
+    const awake = labels.map(() => [undefined, undefined, undefined]);
+
+    for (let restart = 0; restart < 2; restart += 1) {
+      expect(look()).toEqual(awake);
+      playToWin(h);
+      expect(look()).toEqual(labels.map(() => ['true', '0.6', 'default']));
+      for (const b of buttons()) {
+        // Never the disabled attribute or a tab index change: both would move focus or the order.
+        const node = b as unknown as { disabled?: boolean; tabIndex?: number };
+        expect([node.disabled, node.tabIndex, b.attrs['disabled'], b.attrs['tabindex']]).toEqual([
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+        ]);
+        b.focus();
+        expect(active()).toBe(b);
+      }
+      h.shutdown();
+      h.create();
+    }
+    expect(look()).toEqual(awake);
     h.shutdown();
   });
 });
