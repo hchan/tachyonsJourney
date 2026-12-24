@@ -108,6 +108,62 @@ describe('propLooks', () => {
     });
   });
 
+  describe('spots per face and disposal (T-1745)', () => {
+    const bodyOf = (id: string) => {
+      const obj = buildPropLook(THREE, id, 1);
+      return ((obj as THREE.Mesh).isMesh ? obj : obj.children[0]) as THREE.Mesh;
+    };
+
+    it.each(['earth', 'rock', 'acorn', 'asteroid'])(
+      '%s spots: each triangle has one flat colour, with accent and base faces',
+      (id) => {
+        const geo = bodyOf(id).geometry;
+        expect(geo.getIndex()).toBeNull();
+        const attr = geo.getAttribute('color');
+        const key = (i: number) => `${attr.getX(i)},${attr.getY(i)},${attr.getZ(i)}`;
+        const faces = new Set<string>();
+        for (let f = 0; f < attr.count; f += 3) {
+          expect(key(f + 1)).toBe(key(f));
+          expect(key(f + 2)).toBe(key(f));
+          faces.add(key(f));
+        }
+        const look = propLookFor(id);
+        const k = (hex: number) => {
+          const c = new THREE.Color(hex);
+          return `${Math.fround(c.r)},${Math.fround(c.g)},${Math.fround(c.b)}`;
+        };
+        expect(faces.has(k(look.accent))).toBe(true);
+        expect(faces.has(k(look.color))).toBe(true);
+      },
+    );
+
+    it.each(Object.keys(PROP_LOOKS))('%s: every geometry is disposed like ArtSlot does', (id) => {
+      const proto = THREE.BufferGeometry.prototype;
+      const before = new Set<THREE.BufferGeometry>();
+      const origDispose = proto.dispose;
+      proto.dispose = function (this: THREE.BufferGeometry) {
+        before.add(this);
+        return origDispose.call(this);
+      };
+      try {
+        const obj = buildPropLook(THREE, id, 1);
+        const built = before.size; // geometries freed during the build (the indexed original)
+        const geos: THREE.BufferGeometry[] = [];
+        obj.traverse((n) => {
+          const m = n as THREE.Mesh;
+          if (!m.isMesh) return;
+          geos.push(m.geometry);
+          (m.material as THREE.Material).dispose();
+          m.geometry.dispose();
+        });
+        for (const g of geos) expect(before.has(g)).toBe(true);
+        expect(built).toBe(propLookFor(id).pattern === 'spots' ? 1 : 0);
+      } finally {
+        proto.dispose = origDispose;
+      }
+    });
+  });
+
   describe.each(Object.keys(PROP_LOOKS))('dispose count for %s', (id) => {
     it('collects and frees one geometry and one material per mesh', () => {
       const obj = buildPropLook(THREE, id, 1);

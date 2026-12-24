@@ -81,7 +81,8 @@ function geometryFor(three: ThreeModule, shape: PropShape, size: number): THREE.
 /**
  * Paints the base colour and the accent into a `color` vertex attribute (no texture, so no
  * extra GPU resource: the geometry's dispose frees it). 'bands' are horizontal stripes,
- * 'spots' are scattered vertices, 'rim' is the top edge.
+ * 'spots' are scattered faces (the caller passes non-indexed geometry, so all three vertices of
+ * a triangle share one colour, T-1745), 'rim' is the top edge.
  */
 function paintPattern(three: ThreeModule, geo: THREE.BufferGeometry, look: PropLook): void {
   const pos = geo.getAttribute('position');
@@ -95,7 +96,8 @@ function paintPattern(three: ThreeModule, geo: THREE.BufferGeometry, look: PropL
     const t = (pos.getY(i) - box.min.y) / height;
     let useAccent: boolean;
     if (look.pattern === 'bands') useAccent = Math.floor(t * 5) % 2 === 1;
-    else if (look.pattern === 'spots') useAccent = (Math.imul(i + 1, 2654435761) >>> 0) % 4 === 0;
+    else if (look.pattern === 'spots')
+      useAccent = (Math.imul(Math.floor(i / 3) + 1, 2654435761) >>> 0) % 4 === 0;
     else useAccent = t > 0.8;
     const c = useAccent ? accent : base;
     colors[i * 3] = c.r;
@@ -122,7 +124,14 @@ function materialFor(
 /** Builds the placeholder for a prop id. The caller (an ArtSlot) adopts its resources. */
 export function buildPropLook(three: ThreeModule, id: string, size: number): THREE.Object3D {
   const look = propLookFor(id);
-  const bodyGeo = geometryFor(three, look.shape, size);
+  let bodyGeo = geometryFor(three, look.shape, size);
+  if (look.pattern === 'spots') {
+    // Indexed geometry shares vertices between faces; split them so each face paints flat.
+    const flat = bodyGeo.toNonIndexed();
+    (flat as { type: string }).type = bodyGeo.type; // keep the shape name (toNonIndexed returns a plain BufferGeometry)
+    bodyGeo.dispose();
+    bodyGeo = flat;
+  }
   paintPattern(three, bodyGeo, look);
   const body = new three.Mesh(bodyGeo, materialFor(three, look.color, true));
   if (look.capColor === undefined) return body;
