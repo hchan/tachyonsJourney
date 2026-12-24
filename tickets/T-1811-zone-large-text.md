@@ -21,8 +21,11 @@ Both games of the zone scene:
 
 The mission line under Menu and Hint is T-1800, not this ticket.
 
+Also here, from the review of T-1812 (suspected, not seen): closing the hint moves focus to Shoot, so an Enter key held on Close may auto-repeat into shots. Swallow repeated Enter and Space on this game's buttons, as `button()` in `attemptPanel.ts` does (reuse it if that is simpler).
+
 ## Acceptance
 - [ ] At largest text, 1280x720 and 1024x768, the status line and the note do not overlap buttons, captions or the mission line, checked by screenshot.
 - [ ] A test that fails without the change.
 - [ ] `corepack pnpm qa textmax --local` reports nothing for this game once its line in `KNOWN` is taken out by hand. Undo that edit before committing: T-1814 clears the list.
+- [ ] Fails first: a repeated Enter or Space keydown on Shoot is prevented; a fresh press still shoots.
 - [ ] Gate green.

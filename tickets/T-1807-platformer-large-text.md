@@ -20,8 +20,11 @@ Seen in the same screenshots, not reported by the suite: the instructions run of
 
 The mission line under Menu and Hint is T-1800, not this ticket.
 
+Also here, from the review of T-1812: `step()` (a screen-reader click on a Move button) ignores the open hint, so a click just before the hint closes still walks the rest of its step. Return early while `hintOpen`.
+
 ## Acceptance
 - [ ] At largest text, 1280x720 and 1024x768, the Jump button is clear of the Privacy link, checked by screenshot.
 - [ ] A test that fails without the change.
 - [ ] `corepack pnpm qa textmax --local` reports nothing for this game once its line in `KNOWN` is taken out by hand. Undo that edit before committing: T-1814 clears the list.
+- [ ] Fails first: a Move click while the hint is open moves nothing, then or after it closes.
 - [ ] Gate green.
