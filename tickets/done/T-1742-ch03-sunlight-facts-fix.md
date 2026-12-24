@@ -2,7 +2,7 @@
 id: T-1742
 title: Fix ch03 sunlight facts after science check
 kind: content
-status: ready
+status: done
 chapter: ch03
 parent: none
 priority: high
