@@ -34,7 +34,7 @@ const LINK_CLEAR = 'max(52px, calc(1.25rem * var(--ui-scale,1) + 8px))';
 const PICKED_EDGE = 'inset 0 0 0 3px #000, inset 0 0 0 5px #fff';
 const TICK_CSS =
   'position:absolute;top:-7px;right:-7px;font-size:.7em;line-height:1;min-width:1em;padding:2px;border:1px solid #fff;border-radius:50%;background:#000;';
-/** Room under the pinned message for a tile's focus ring (2px offset + 3px line). */
+/** Room for a tile's focus ring (2px offset + 3px line), under the pinned message and at the foot. */
 const RING_CLEAR = 8;
 /** Letter and shape per tile, so colour is never the only clue. */
 const LOOK: Record<Tile, { glyph: string; letter: string; name: string }> = {
@@ -54,6 +54,10 @@ export class StarKitchenGame extends MiniGameScene {
   private selected: number | null = null;
   private focusAt = 0;
   private awaitingRetry = false;
+  /** The player has moved or picked: a change of layout keeps that tile in view from then on. */
+  private amongTiles = false;
+  /** The sizes last laid out for, so a report that changes none of them ends there. */
+  private laidOut = '';
   /** The first miss in each attempt is free: hint, progress kept, no missed(). Reset on retry. */
   private freeMissUsed = false;
   private fade = { a: 1 };
@@ -78,12 +82,15 @@ export class StarKitchenGame extends MiniGameScene {
     this.focusAt = 0;
     this.awaitingRetry = false;
     this.freeMissUsed = false;
+    this.amongTiles = false;
+    this.laidOut = '';
     this.fade = { a: 1 };
     this.fading = [];
     this.state = newBoard(this.miniInit.seed, this.difficulty);
     this.buildDom();
     this.render();
     this.say(kitchenIntroLine(this.state.goal));
+    this.watchLayout();
     this.onTeardown(() => {
       this.tweens.killTweensOf(this.fade);
       this.root = this.grid = this.goalEl = this.status = this.factEl = null;
@@ -109,6 +116,8 @@ export class StarKitchenGame extends MiniGameScene {
     if (this.state.status === 'won') this.finish();
     else this.say(KITCHEN_LINES.tryAgain);
     this.cells[this.focusAt]?.focus();
+    // focus() alone leaves a partly covered tile where it is.
+    this.reveal(this.focusAt);
   }
 
   protected override onReducedMotionChange(on: boolean): void {
@@ -127,6 +136,7 @@ export class StarKitchenGame extends MiniGameScene {
   private pick(i: number): void {
     if (this.isFinished || this.awaitingRetry || this.state.status === 'won') return;
     this.focusAt = i;
+    this.amongTiles = true;
     const first = this.selected;
     if (first === null) {
       this.selected = i;
@@ -259,7 +269,8 @@ export class StarKitchenGame extends MiniGameScene {
 
   /**
    * The message is pinned to the top of the scrolling area, and tiles scrolled into view stop below
-   * it. A message too tall to leave one tile showing (a small zoomed window) scrolls away instead.
+   * it. A message too tall to leave one tile showing (a small zoomed window) scrolls away instead,
+   * and only the ring's room is kept at the top.
    */
   private keepMessageInView(): void {
     const { root, status } = this;
@@ -267,13 +278,54 @@ export class StarKitchenGame extends MiniGameScene {
     const taken = (status.offsetHeight || 0) + RING_CLEAR;
     const tooTall = taken + (this.cells[this.focusAt]?.offsetHeight || 0) > root.clientHeight;
     status.style.position = tooTall ? 'static' : 'sticky';
-    root.style.scrollPaddingTop = tooTall ? '0px' : `${taken}px`;
+    root.style.scrollPaddingTop = `${tooTall ? RING_CLEAR : taken}px`;
+  }
+
+  /**
+   * The window or the text size can change mid-game. The observer sees sizes; the scale manager also
+   * reports a move that changes none.
+   */
+  private watchLayout(): void {
+    let frame = 0;
+    const later = (): void => {
+      // A frame later, once for a burst of reports: by then the browser has laid everything out.
+      if (typeof requestAnimationFrame !== 'function') return this.relayout();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => this.relayout());
+    };
+    const onResize = (): void => {
+      this.laidOut = '';
+      later();
+    };
+    this.game.scale.on('resize', onResize);
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later);
+    for (const node of [this.root, this.status]) if (node) watch?.observe(node);
+    this.onTeardown(() => {
+      this.game.scale.off('resize', onResize);
+      watch?.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    });
+  }
+
+  /** Pins or unpins the message for the new sizes, then shows the focused tile again. */
+  private relayout(): void {
+    const { root, status } = this;
+    if (!root || !status) return;
+    const tile = this.cells[this.focusAt];
+    const sizes = [root.clientWidth, root.clientHeight, status.offsetHeight, tile?.offsetHeight];
+    // Pinning and scrolling change none of these, so this cannot set itself off again.
+    if (sizes.join() === this.laidOut) return;
+    this.laidOut = sizes.join();
+    this.keepMessageInView();
+    // Until then the view stays where it opened, at the words.
+    if (this.amongTiles) this.reveal(this.focusAt);
   }
 
   private move(dr: number, dc: number): void {
     const r = Math.min(GRID - 1, Math.max(0, Math.floor(this.focusAt / GRID) + dr));
     const c = Math.min(GRID - 1, Math.max(0, (this.focusAt % GRID) + dc));
     this.focusAt = r * GRID + c;
+    this.amongTiles = true;
     this.render();
     // Before the focus, which scrolls: the window or the text size may have changed.
     this.keepMessageInView();
@@ -344,7 +396,7 @@ export class StarKitchenGame extends MiniGameScene {
       const b = document.createElement('button');
       b.type = 'button';
       b.setAttribute('data-kitchen-tile', String(i));
-      b.style.cssText = `position:relative;font:${uiFont(1.25)} sans-serif;color:#fff;border:2px solid #fff;border-radius:8px;min-width:${HIT_CSS};min-height:${HIT_CSS};padding:6px;pointer-events:auto;`;
+      b.style.cssText = `position:relative;font:${uiFont(1.25)} sans-serif;color:#fff;border:2px solid #fff;border-radius:8px;min-width:${HIT_CSS};min-height:${HIT_CSS};padding:6px;pointer-events:auto;scroll-margin-bottom:${RING_CLEAR}px;`;
       b.addEventListener('click', () => this.pick(i));
       return b;
     });
