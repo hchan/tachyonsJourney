@@ -128,6 +128,17 @@ describe('buildAttemptPanel', () => {
     expect(css).toContain('overflow:auto;');
   });
 
+  it('has a solid dark blue backing, so no words of the game show through it', () => {
+    const panel = buildAttemptPanel(doc, spec, {
+      onRetry: vi.fn(),
+      onSkip: vi.fn(),
+      onEasier: vi.fn(),
+    });
+    const css = (panel.root as unknown as { style: { cssText: string } }).style.cssText;
+    expect(css).toContain('background:rgb(20,30,60);');
+    expect(css).not.toContain('opacity:');
+  });
+
   it('sizes retry, skip and easier to the HIT_CSS minimum', () => {
     const panel = buildAttemptPanel(doc, spec, {
       onRetry: vi.fn(),

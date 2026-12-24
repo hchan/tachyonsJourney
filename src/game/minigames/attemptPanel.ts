@@ -96,7 +96,8 @@ export function buildAttemptPanel(
   root.setAttribute('role', 'group');
   root.setAttribute('aria-label', KIND_LINE);
   // max-height stops the panel below the sound caption; taller words scroll inside the panel.
-  root.style.cssText = `position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;background:rgba(20,30,60,0.85);font:${uiFont(1.125)} sans-serif;text-align:center;padding:16px;box-sizing:border-box;max-height:calc(100% - ${CAPTION_CLEAR});overflow:auto;pointer-events:auto;`;
+  // The backing is solid: any see-through lets the game's own words run into the panel's.
+  root.style.cssText = `position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;background:rgb(20,30,60);font:${uiFont(1.125)} sans-serif;text-align:center;padding:16px;box-sizing:border-box;max-height:calc(100% - ${CAPTION_CLEAR});overflow:auto;pointer-events:auto;`;
   const kind = doc.createElement('p');
   kind.textContent = KIND_LINE;
   const hint = doc.createElement('p');
