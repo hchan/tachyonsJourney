@@ -10,6 +10,7 @@ const { EndingBackdropStage, loadEndingBackdropKit } =
 import { ThreeStage, type ThreeModule } from '../ThreeStage';
 import { ChapterStage } from './ChapterStage';
 import { PlanetStage } from './PlanetStage';
+import { StringStage } from './StringStage';
 
 const kit = await loadEndingBackdropKit();
 
@@ -37,6 +38,7 @@ const FACTORIES: Record<string, (reducedMotion: boolean) => ThreeStage> = {
     ),
   EndingBackdropStage: (reducedMotion) =>
     new EndingBackdropStage(THREE, kit, 'ending-a', reducedMotion),
+  StringStage: (reducedMotion) => new StringStage(THREE, { reducedMotion }),
 };
 
 function relLuminance(c: THREE.Color): number {
