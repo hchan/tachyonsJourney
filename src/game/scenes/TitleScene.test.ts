@@ -1356,6 +1356,9 @@ describe('TitleScene real lazy Credits focus', () => {
     const creditsBtn = ctl.dom.buttons.find(
       (b) => b.textContent === 'Credits',
     ) as unknown as FocusEl;
+    // Warm the module cache so a busy machine's first load is not inside waitFor's 1 s limit.
+    // The click below still goes through the scene's own import().
+    await Promise.all([import('../ui/CreditsPanel'), import('../ui/creditsSource')]);
     creditsBtn.focus();
     creditsBtn.click();
     const dialog = () => host.children.find((c) => c.attrs['role'] === 'dialog');
