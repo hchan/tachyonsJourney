@@ -1544,3 +1544,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Skip in the trailer, Big Bang and wormhole now works with assistive technology, and a key still held from the previous screen still does not skip. (T-1859)
 - On the ending screen, the news that your journey card is ready now arrives a moment after the screen opens, so screen readers are less likely to miss it. (T-1860)
 - Each new line of story dialogue now opens at its first word, even after you scrolled down to finish the one before. (T-1861)
+- At the largest text size, "You found Garry!" now shows on screen when you win the colour game. (T-1866)

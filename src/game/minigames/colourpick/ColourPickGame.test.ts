@@ -291,6 +291,41 @@ describe('ColourPickGame win sparkle position', () => {
   });
 });
 
+describe('ColourPickGame win line on screen', () => {
+  type Box = InstanceType<typeof FakeNode> & { offsetTop: number; scrollTop: number };
+
+  /** Fake layout: the scroller is 720 tall and was scrolled; the line's top is `msgTop`. */
+  function winWithLineAt(msgTop: number): { scroller: Box; msg: Box } {
+    h = createSceneHarness(ColourPickGame, { init });
+    h.create();
+    const all = root().all();
+    const scroller = all.find((n) => n.attrs['data-colourpick-scroll'] !== undefined) as Box;
+    const msg = all.find((n) => n.attrs['aria-live'] !== undefined) as Box;
+    Object.assign(scroller, { clientHeight: 720, scrollTop: 40 });
+    Object.assign(msg, { offsetTop: msgTop, offsetHeight: 46 });
+    rightPick();
+    rightPick();
+    expect(msg.style.order).toBeUndefined();
+    rightPick();
+    expect(msg.textContent).toBe('You found Garry!');
+    return { scroller, msg };
+  }
+
+  it('shows a line that is below the fold first, without moving it in the DOM', () => {
+    const { scroller, msg } = winWithLineAt(747);
+    expect(msg.style.order).toBe('-1');
+    expect(scroller.scrollTop).toBe(0);
+    // Moving a live region can lose the announcement: only its CSS order changes.
+    expect(scroller.children.at(-1)).toBe(msg);
+  });
+
+  it('leaves the order alone when the line already fits, and scrolls back to the top', () => {
+    const { scroller, msg } = winWithLineAt(396);
+    expect(msg.style.order).toBeUndefined();
+    expect(scroller.scrollTop).toBe(0);
+  });
+});
+
 describe('ColourPickGame live reduced motion', () => {
   it('has no motion to stop: a live switch adds no tweens and keeps the game playable', async () => {
     const { FakeEmitter } = await import('../testing/sceneHarness');

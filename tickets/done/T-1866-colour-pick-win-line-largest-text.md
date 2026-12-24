@@ -2,7 +2,7 @@
 id: T-1866
 title: Show "You found Garry!" on screen at the largest text size
 kind: bug
-status: ready
+status: done
 chapter: ch04
 parent: none
 priority: normal
