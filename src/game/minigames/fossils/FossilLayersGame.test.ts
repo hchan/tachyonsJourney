@@ -664,7 +664,6 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
     start();
     expect(note().parentElement).toBe(textBox());
     expect((deck() as unknown as Patched).clientHeight).toBeGreaterThanOrEqual(TWO_LINES + 10);
-    expect(deck().style['cssText']).toContain('padding:3px 0;scroll-padding:5px 0;');
     // Measuring at their fullest leaves the cards as they were.
     expect(names().join()).not.toContain('(placed)');
     expect(cards().every((b) => b.style['border'] === '2px solid #fff')).toBe(true);
@@ -683,7 +682,6 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
     room = 96;
     start();
     expect(note().parentElement).toBe(ui());
-    expect(deck().style['cssText']).not.toContain('padding');
   });
 
   it('puts the note back between the layers and the cards when the window grows', () => {
@@ -715,6 +713,61 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
         1,
       );
     }
+  });
+
+  describe('focus ring in the scrolling boxes (T-1916)', () => {
+    const rocks = (): FakeNode => ofLabel('Rock layers');
+    const focusByKey = (b: FakeNode): void => {
+      for (const fn of b.listeners['focus'] ?? []) (fn as () => void)();
+    };
+
+    it.each([
+      ['the note joins the words', DECK_BESIDE_NOTE],
+      ['the cards already fit', 96],
+    ])('leaves room for the ring round both boxes when %s', (_, height) => {
+      room = height;
+      start();
+      // The ring reaches 5px; scrolling leaves 6px. A negative margin gives each padding back.
+      expect(deck().style['cssText']).toContain('padding:4px;margin:-4px;scroll-padding:6px 0;');
+      expect(rocks().style['cssText']).toContain('padding:5px;margin:-1px;scroll-padding:6px 0;');
+    });
+
+    it('scrolls every layer button and card reached by keyboard wholly into view', () => {
+      room = 96;
+      start();
+      scrolled.length = 0;
+      const all = [...layers(), ...cards()];
+      all.forEach(focusByKey);
+      expect(scrolled).toEqual(all.map((b) => b.attrs['aria-label']));
+    });
+
+    it('does not scroll for a mouse click', () => {
+      start();
+      proto.matches = () => false;
+      scrolled.length = 0;
+      [...layers(), ...cards()].forEach(focusByKey);
+      expect(scrolled).toEqual([]);
+    });
+
+    it('does not scroll in one column', () => {
+      missionBottom = 69;
+      columnTop = 200;
+      start();
+      scrolled.length = 0;
+      [...layers(), ...cards()].forEach(focusByKey);
+      expect(scrolled).toEqual([]);
+    });
+
+    it('brings the focused layer button back into view when the window changes', () => {
+      room = 96;
+      start();
+      const bottom = layers().at(-1)!;
+      bottom.focus();
+      scrolled.length = 0;
+      missionBottom = 140;
+      resized();
+      expect(scrolled).toEqual([bottom.attrs['aria-label']]);
+    });
   });
 });
 
