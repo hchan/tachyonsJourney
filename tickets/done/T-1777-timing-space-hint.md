@@ -2,7 +2,7 @@
 id: T-1777
 title: Space on the Hint button no longer taps in the timing game
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

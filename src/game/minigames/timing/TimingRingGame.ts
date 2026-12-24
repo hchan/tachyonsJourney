@@ -86,8 +86,11 @@ export class TimingRingGame extends MiniGameScene {
       .zone(DESIGN_WIDTH / 2, DESIGN_HEIGHT / 2, DESIGN_WIDTH, DESIGN_HEIGHT)
       .setInteractive();
     zone.on('pointerdown', this.onTap, this);
-    const onSpace = (e?: { repeat?: boolean }): void => {
+    const onSpace = (e?: { repeat?: boolean; target?: unknown }): void => {
       if (e?.repeat) return;
+      // Space on a focused button (Hint, Close, the miss panel) presses that button; it is not a tap.
+      const target = e?.target as { tagName?: string } | null | undefined;
+      if (target?.tagName === 'BUTTON') return;
       this.onTap();
     };
     this.input.keyboard?.on('keydown-SPACE', onSpace);

@@ -1461,3 +1461,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The wormhole finale now has its own soft swell and warm heart chord, with sound captions, and chapter 10 has a fuller background sound. (T-1768)
 - Screen readers now read the hint when you press Hint or miss, and pressing Escape closes an open hint instead of pausing the game. (T-1775)
 - The move and jump buttons in the platform games now work with the keyboard and screen readers, and pressing Space on the Hint button no longer makes the player jump. (T-1776)
+- In the timing game, pressing Space on the Hint button now asks for help without also counting as a tap. (T-1777)

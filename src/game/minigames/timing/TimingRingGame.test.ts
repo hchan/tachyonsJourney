@@ -476,3 +476,65 @@ describe('TimingRingGame reduced motion', () => {
     });
   });
 });
+
+describe('TimingRingGame Space on a focused button', () => {
+  const sc = (): { startedAt: number; state: { onTime: number; windowMs: number } } =>
+    h.scene as unknown as { startedAt: number; state: { onTime: number; windowMs: number } };
+  /** A built scene with Tachyon at his far point, so any tap that gets through counts. */
+  function atFarPoint(): void {
+    h = createSceneHarness(TimingRingGame, { init });
+    h.create();
+    sc().startedAt = 0;
+    h.scene.time.now = ORBIT_MS * FAR_PHASE;
+  }
+
+  it('does not tap with the Hint or Close button focused, and still works the button', () => {
+    atFarPoint();
+    h.panelButton('Hint')?.focus();
+    h.press(' ', 3);
+    expect(sc().state.onTime).toBe(0);
+    const close = h.panelButton('Close');
+    expect(close?.hidden).toBe(false);
+
+    close?.focus();
+    h.press(' ');
+    expect(sc().state.onTime).toBe(0);
+    expect(h.screenText()).toContain(`Good taps: 0 of ${TAPS_TO_ESCAPE}`);
+    expect(h.cues).toEqual([]);
+  });
+
+  it('taps once per press with the body or the game area focused', () => {
+    atFarPoint();
+    h.blur();
+    h.press(' ', 3);
+    expect(sc().state.onTime).toBe(1);
+
+    h.scene.time.now += ORBIT_MS;
+    const area = (document as unknown as InstanceType<typeof FakeDocument>).body
+      .all()
+      .find((n) => n.attrs['data-timing-ui'] !== undefined);
+    area?.focus();
+    h.press(' ', 3);
+    expect(sc().state.onTime).toBe(2);
+  });
+
+  it('does not tap on Try again or Skip for now on the miss panel', () => {
+    h = createSceneHarness(TimingRingGame, { init });
+    h.create();
+    forceMiss(h);
+    const widened = sc().state.windowMs;
+    h.panelButton('Try again')?.focus();
+    h.press(' ', 3);
+    expect(h.panelButton('Try again')?.hidden).toBe(true);
+    expect(sc().state).toMatchObject({ onTime: 0, windowMs: widened });
+    expect(h.cues).toEqual(['fail']);
+
+    forceMiss(h);
+    const state = { ...sc().state };
+    h.panelButton('Skip for now')?.focus();
+    h.press(' ', 3);
+    expect(sc().state).toMatchObject(state);
+    expect(h.results.map((r) => r.outcome)).toEqual(['skipped']);
+    expect(h.cues).toEqual(['fail', 'fail', 'skip']);
+  });
+});
