@@ -2,7 +2,7 @@
 id: T-1851
 title: The Privacy link covers the end of the string game's message at 200% zoom
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: low

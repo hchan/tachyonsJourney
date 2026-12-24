@@ -1550,3 +1550,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - An old "could not open" message on the title screen now goes away when you try a panel again, so a second failure is a fresh message. (T-1862)
 - A screen reader is now less likely to miss the trailer's first caption. (T-1863)
 - After a won mini-game, Keep going is now a clear blue button that waits while a dialog is open, takes focus when the dialog closes, and lets a screen reader read the fossil fact. (T-1865)
+- In the string game (chapter 12), the Privacy link no longer covers the end of the message in a small or zoomed-in window. (T-1851)

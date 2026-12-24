@@ -53,7 +53,7 @@ const BLOCK_PAD_PX = 4;
 const SCROLL_CLEAR_PX = 24;
 /** The least a scrolling box is ever given: one touch target. */
 const MIN_BOX_PX = 44;
-/** Kept between a scrolling block's text and the Privacy link. */
+/** Kept between the block's text and the Privacy link. */
 const LINK_GAP_PX = 4;
 /** The scrolling box's name for screen readers. */
 export const TEXT_BOX_LABEL = 'Instructions and messages';
@@ -487,7 +487,8 @@ export class StringGame extends MiniGameScene {
     count.style.cssText = 'margin:0 auto 4px;';
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
-    msg.style.cssText = 'margin:0 auto;max-width:max(640px,min(40rem,100%));';
+    // width:100%, so a capped (flex) box does not shrink it: fitText() measures its column.
+    msg.style.cssText = 'margin:0 auto;width:100%;max-width:max(640px,min(40rem,100%));';
     // The spec's how-to-play line: static text, no aria-live, removed with the overlay.
     const how = document.createElement('p');
     how.setAttribute('data-string-howto', '');
@@ -546,7 +547,8 @@ export class StringGame extends MiniGameScene {
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later);
     // The message too: a new Text size changes it while a capped block keeps its height.
     const buttons = root.parentElement ? this.cornerButtons(root.parentElement) : [];
-    for (const el of [root, root.parentElement, this.msg, this.skipBtn, ...buttons])
+    const link = document.getElementById?.('privacy-link');
+    for (const el of [root, root.parentElement, this.msg, this.skipBtn, link, ...buttons])
       if (el) watch?.observe(el);
     this.onTeardown(() => {
       this.game.scale.off('resize', later);
@@ -580,18 +582,23 @@ export class StringGame extends MiniGameScene {
     const around = root.offsetHeight - box.offsetHeight - (this.blockPad - BLOCK_PAD_PX);
     const full = around + box.scrollHeight;
     if (!Number.isFinite(full - room)) return;
-    const over = full > room;
-    // Without the Skip button under it, the box would reach down behind the Privacy link.
-    let pad = BLOCK_PAD_PX;
-    const link = over
-      ? document.getElementById?.('privacy-link')?.getBoundingClientRect()
-      : undefined;
-    if (link && link.height > 0) {
-      const edge = root.getBoundingClientRect();
+    // Without the Skip button under it, the text would reach down behind the Privacy link.
+    const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
+    const edge = root.getBoundingClientRect();
+    /** The bottom padding that text reaching as far right as `right` needs. */
+    const padFor = (right: number): number => {
+      if (!link || link.height <= 0 || link.left >= right) return BLOCK_PAD_PX;
       const skipRow = around - 2 * BLOCK_PAD_PX;
       const under = edge.bottom - link.top + LINK_GAP_PX;
-      if (link.left < edge.right) pad = Math.max(pad, Math.ceil(under - skipRow));
-    }
+      return Math.max(BLOCK_PAD_PX, Math.ceil(under - skipRow));
+    };
+    // The message's column can end well left of the block. A scrollbar narrows it: add that
+    // back, so that capping the box never changes the answer (and so never flips it).
+    const lines = this.msg?.getBoundingClientRect().right ?? edge.right;
+    const open = padFor(lines + (box.offsetWidth - box.clientWidth || 0));
+    const over = full + open - BLOCK_PAD_PX > room;
+    // A scrolling box fills the block, so the block's own edge counts.
+    const pad = over ? padFor(edge.right) : open;
     if (pad !== this.blockPad) {
       this.blockPad = pad;
       root.style.paddingBottom = `${pad}px`;
