@@ -12,8 +12,8 @@ import {
   type Difficulty,
   type ElementId,
 } from '../../../core/spectralLines';
-import { HIT_CSS, uiFont } from '../../../core/uiScale';
-import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
+import { uiFont } from '../../../core/uiScale';
+import { MiniGameScene, MISSION_CLEAR, MISSION_TOP } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
 
@@ -33,12 +33,34 @@ const ROW_STEP = 40;
 const ROW_H = 30;
 /** Design y of the last strip's lower edge: the bottom text stays under it. */
 const ROWS_END = ROW_Y + (ELEMENT_IDS.length - 1) * ROW_STEP + ROW_H;
+/** `design` px of the 720px high stage, as CSS. */
+const ofStageH = (design: number): string => `calc(var(--stage-h,720px) * ${design} / 720)`;
+/** `design` px of the 1280px wide stage, as CSS. */
+const ofStageW = (design: number): string => `calc(var(--stage-w,1280px) * ${design} / 1280)`;
 /**
- * Caps for text squeezed between the canvas art, in design px, so they follow the window but not
- * the text size. Two lines of a strip name fit one row; the round line fits under the mission.
+ * Caps for text squeezed between the canvas art. --ui-scale stops shrinking under 960px wide while
+ * the art does not, so each cap also follows the canvas itself; none bites from 960px up, except
+ * that strip names never follow the text size past their row. The second value in a max() is the
+ * normal text size, which is never made smaller.
  */
-const TEXT_CAPS =
-  '--barcode-name-cap:calc(17px * var(--ui-scale,1));--barcode-round-cap:calc(32px * var(--ui-scale,1));';
+const TEXT_CAPS = [
+  // Two lines of a strip name fit one row, and the widest fits the column beside the strips.
+  `--barcode-name-cap:min(calc(17px * var(--ui-scale,1)), ${ofStageW(18)})`,
+  // The round line fits under the mission.
+  `--barcode-round-cap:min(calc(32px * var(--ui-scale,1)), max(${ofStageH(36)}, calc(20px * var(--ui-scale,1))))`,
+  // The ruler numbers stay off the first strip.
+  `--barcode-ruler-cap:${ofStageW(28)}`,
+  // The bottom text and buttons: 30px at 960x540 (the largest size there), 16px at 640x360.
+  `--barcode-text-cap:max(calc(var(--stage-h,720px) * 56 / 720 - 12px), calc(20px * var(--ui-scale,1)))`,
+  '',
+].join(';');
+/** Buttons keep their usual size, but in a small window never grow past the space there. */
+const HIT_CAPPED_CSS = `max(44px, min(calc(2.75rem * var(--ui-scale,1)), ${ofStageH(88)}))`;
+/** Side padding of a button, and the narrower one used only when a row would wrap. */
+const BUTTON_PAD = '16px';
+const BUTTON_PAD_TIGHT = '8px';
+/** Accessible name of the text block while it scrolls (draft for owner). */
+const TEXT_BLOCK_LABEL = 'Instructions and messages';
 /** 720px at normal text; wider at larger sizes, so the bottom lines do not stack so high. */
 const LINE_WIDTH = 'max(720px,45rem)';
 /** Lines closer than this (nm) are one doublet: sodium's 589.0 and 589.6 are 0.6 nm apart. */
@@ -108,8 +130,11 @@ export class StarBarcodeGame extends MiniGameScene {
   private status: HTMLElement | null = null;
   /** The text block above the buttons; it scrolls only when the space under the strips is short. */
   private textEl: HTMLElement | null = null;
+  /** True while the text block scrolls and so is a named Tab stop. */
+  private textTabStop = false;
   private buttons = new Map<ElementId, HTMLButtonElement>();
   private checkButton: HTMLButtonElement | null = null;
+  private padEl: HTMLElement | null = null;
 
   constructor() {
     super(BARCODE_SCENE_KEY);
@@ -129,6 +154,8 @@ export class StarBarcodeGame extends MiniGameScene {
     this.checkButton = null;
     this.status = null;
     this.textEl = null;
+    this.padEl = null;
+    this.textTabStop = false;
     this.roundLine = null;
     this.round = makeRound(this.miniInit.seed, this.difficulty, this.roundNo);
     this.highContrast =
@@ -142,7 +169,7 @@ export class StarBarcodeGame extends MiniGameScene {
       this.tweens.killTweensOf(this.fade);
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
-      this.status = this.textEl = this.checkButton = this.roundLine = null;
+      this.status = this.textEl = this.padEl = this.checkButton = this.roundLine = null;
       this.buttons = new Map();
     });
     this.say(this.roundIntroText());
@@ -316,7 +343,11 @@ export class StarBarcodeGame extends MiniGameScene {
   private say(text: string): void {
     if (!this.status) return;
     this.status.textContent = text;
-    if (!this.textEl) return;
+    this.showMessage();
+  }
+
+  private showMessage(): void {
+    if (!this.status || !this.textEl) return;
     // Scrolls just far enough to show the whole message (or its start, if it is taller than the
     // block), so as much of the how-to-play above it as possible stays on screen.
     const { offsetTop = 0, offsetHeight = 0 } = this.status;
@@ -328,7 +359,7 @@ export class StarBarcodeGame extends MiniGameScene {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = label;
-    b.style.cssText = `font:inherit;margin:4px;padding:10px 16px;min-width:${HIT_CSS};min-height:${HIT_CSS};pointer-events:auto;`;
+    b.style.cssText = `font:inherit;margin:4px;padding:10px ${BUTTON_PAD};min-width:${HIT_CAPPED_CSS};min-height:${HIT_CAPPED_CSS};pointer-events:auto;`;
     // A held Enter or Space repeats the click on a focused button; swallow the repeats.
     // Registered before click: some test fakes keep only the last listener.
     b.addEventListener('keydown', (e: KeyboardEvent) => {
@@ -348,7 +379,7 @@ export class StarBarcodeGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-barcode-ui', '');
-    root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;${TEXT_CAPS}`;
+    root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:${capped(1.25, '--barcode-text-cap')} sans-serif;pointer-events:none;${TEXT_CAPS}`;
 
     const roundLine = document.createElement('p');
     roundLine.setAttribute('data-barcode-round', '');
@@ -364,6 +395,7 @@ export class StarBarcodeGame extends MiniGameScene {
       const t = this.label(
         String(nm),
         `left:${pct(xOf(nm), WIDTH)};top:${pct(STAR_Y + STAR_H + 8, HEIGHT)};transform:translateX(-50%);`,
+        capped(0.85, '--barcode-ruler-cap'),
       );
       ruler.append(t);
     }
@@ -403,12 +435,22 @@ export class StarBarcodeGame extends MiniGameScene {
     this.textEl.setAttribute('data-barcode-text', '');
     this.textEl.style.cssText =
       'flex:0 1 auto;min-height:3em;overflow-y:auto;position:relative;pointer-events:auto;';
+    // A press on the block's empty sides must not take focus off a button. The scrollbar, past
+    // clientWidth, still drags, and the lines themselves can still be selected.
+    const block = this.textEl;
+    block.addEventListener('pointerdown', (e: PointerEvent) => {
+      if (e.target === block && e.offsetX < block.clientWidth) e.preventDefault();
+    });
     // The concept line sits in the bottom block, clear of the mission line at the top.
+    const textSize = capped(1, '--barcode-text-cap');
     const intro = introLine(this.miniInit.spec, this.textEl);
-    if (intro) intro.style.maxWidth = LINE_WIDTH;
+    if (intro) {
+      intro.style.maxWidth = LINE_WIDTH;
+      intro.style.fontSize = textSize;
+    }
     const how = document.createElement('p');
     how.setAttribute('data-barcode-how', '');
-    how.style.cssText = `margin:0 auto 6px;max-width:${LINE_WIDTH};font:${uiFont(1)} sans-serif;`;
+    how.style.cssText = `margin:0 auto 6px;max-width:${LINE_WIDTH};font:${textSize} sans-serif;`;
     how.textContent = this.miniInit.spec.howToPlay;
     this.status = document.createElement('p');
     this.status.setAttribute('data-barcode-status', '');
@@ -431,17 +473,108 @@ export class StarBarcodeGame extends MiniGameScene {
     controls.append(this.textEl, pad);
     root.append(controls);
     this.mountOverlay(root);
+    this.padEl = pad;
+    this.capMission(root);
+    this.watchSizes([root, this.textEl, how, this.status]);
+  }
+
+  /**
+   * In a small window the largest mission text would cover the round line and the star: it starts
+   * higher and grows less there. From 960px wide up this changes nothing.
+   */
+  private capMission(root: HTMLElement): void {
+    const mission = root.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+    if (!mission) return;
+    mission.style.top = `min(${MISSION_TOP}, ${ofStageH(96)})`;
+    mission.style.fontSize = `min(${uiFont(1.1)}, max(${ofStageH(35.2)}, calc(17.6px * var(--ui-scale,1))))`;
+  }
+
+  /** Window, zoom, text size and message changes all resize the canvas or one of these. */
+  private watchSizes(nodes: HTMLElement[]): void {
+    let frame = 0;
+    // A frame later: the overlay has moved by then, and resizing what is observed inside the
+    // observer's callback raises a window error.
+    const later = (): void => {
+      if (typeof requestAnimationFrame !== 'function') return this.fit();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        this.fit();
+      });
+    };
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later);
+    for (const node of nodes) watch?.observe(node);
+    this.game.scale.on('resize', later);
+    this.onTeardown(() => {
+      watch?.disconnect();
+      this.game.scale.off('resize', later);
+      if (frame) cancelAnimationFrame(frame);
+    });
+  }
+
+  private fit(): void {
+    this.fitButtons();
+    this.syncTextTabStop();
+    this.showMessage();
+  }
+
+  /**
+   * Keeps the buttons left of the fixed Privacy link (index.html), bottom right above the game.
+   * Narrower button sides are used only if that keeps them in one row.
+   */
+  private fitButtons(): void {
+    const pad = this.padEl;
+    if (!pad) return;
+    const buttons = [...this.buttons.values(), ...(this.checkButton ? [this.checkButton] : [])];
+    /** Lays the row out; true when it wraps. */
+    const wraps = (side: string): boolean => {
+      pad.style.paddingRight = '';
+      for (const b of buttons) b.style.paddingLeft = b.style.paddingRight = side;
+      const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
+      const under =
+        link &&
+        buttons.some((b) => {
+          const r = b.getBoundingClientRect();
+          return (
+            r.right > link.left && r.left < link.right && r.bottom > link.top && r.top < link.bottom
+          );
+        });
+      // 4px more, so the two do not touch.
+      if (under)
+        pad.style.paddingRight = `${Math.ceil(pad.getBoundingClientRect().right - link.left) + 4}px`;
+      return buttons.some((b) => b.offsetTop !== buttons[0]!.offsetTop);
+    };
+    if (wraps(BUTTON_PAD) && wraps(BUTTON_PAD_TIGHT)) wraps(BUTTON_PAD);
+  }
+
+  /**
+   * A block that scrolls can be a Tab stop (some browsers make it one anyway), so it gets a name
+   * and stays reachable for keyboard scrolling. Focus is never pulled off it.
+   */
+  private syncTextTabStop(): void {
+    const el = this.textEl;
+    if (!el) return;
+    const over = el.scrollHeight > el.clientHeight + 1;
+    if (over === this.textTabStop || (!over && document.activeElement === el)) return;
+    this.textTabStop = over;
+    const attrs = { tabindex: '0', role: 'group', 'aria-label': TEXT_BLOCK_LABEL };
+    for (const [name, value] of Object.entries(attrs)) {
+      if (over) el.setAttribute(name, value);
+      else el.removeAttribute(name);
+    }
   }
 
   /**
    * Enter on a focused button is that button's own click (toggle, Check, or the shared Hint and
-   * Close). Handling it here too would check as well, so only a bare Enter checks.
+   * Close). Handling it here too would check as well, so only a bare Enter checks. On the
+   * focused text block Enter does nothing.
    */
   private onEnter(ev?: KeyboardEvent): void {
     if (ev?.repeat) return;
     // The real keydown carries its target; the focused button is not consulted, because the first
     // element button holds focus from build() and a bare Enter must still check.
     if (typeof HTMLButtonElement !== 'undefined' && ev?.target instanceof HTMLButtonElement) return;
+    if (ev && ev.target === this.textEl) return;
     this.check();
   }
 

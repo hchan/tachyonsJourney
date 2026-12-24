@@ -30,10 +30,44 @@ const mk = (over: Partial<MiniGameInit> = {}): MiniGameInit =>
   }) as MiniGameInit;
 
 let h: ReturnType<typeof createSceneHarness<InstanceType<typeof StarBarcodeGame>>> | undefined;
+/** Stand-ins for the browser's ResizeObserver and animation frames. */
+class FakeObserver {
+  static all: FakeObserver[] = [];
+  readonly nodes: FakeNode[] = [];
+  live = true;
+  constructor(readonly fire: () => void) {
+    FakeObserver.all.push(this);
+  }
+  observe(n: FakeNode): void {
+    this.nodes.push(n);
+  }
+  disconnect(): void {
+    this.live = false;
+  }
+}
+const frames = new Map<number, () => void>();
+let frameId = 0;
+function stubFrames(): void {
+  FakeObserver.all = [];
+  frames.clear();
+  vi.stubGlobal('ResizeObserver', FakeObserver);
+  vi.stubGlobal('requestAnimationFrame', (fn: () => void) => {
+    frames.set(++frameId, fn);
+    return frameId;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => void frames.delete(id));
+}
+const flushFrames = (): void => {
+  const due = [...frames.values()];
+  frames.clear();
+  for (const fn of due) fn();
+};
+
 afterEach(() => {
   vi.mocked(winSparkle).mockClear();
   h?.restore();
   h = undefined;
+  vi.unstubAllGlobals();
 });
 
 interface Priv {
@@ -231,13 +265,25 @@ describe('StarBarcodeGame', () => {
   const byAttr = (attr: string): FakeNode => all().find((n) => n.attrs[attr] !== undefined)!;
   const cssOf = (n: FakeNode | undefined): string => n?.style['cssText'] ?? '';
   const byText = (text: string): FakeNode => all().find((n) => n.textContent.startsWith(text))!;
-  /** A size cap from the overlay root, in design px (it scales with the window only). */
-  const capPx = (name: string): number =>
-    Number(
-      new RegExp(`${name}:calc\\((\\d+)px \\* var\\(--ui-scale,1\\)\\)`).exec(
-        cssOf(byAttr('data-barcode-ui')),
-      )?.[1],
-    );
+  /** The value in px of a CSS size on a window `w` by `ht` (16:9 canvas), at a text size. */
+  const px = (css: string, w: number, ht: number, textScale = 1): number => {
+    const ui = Math.min(3, Math.max(0.75, w / 1280));
+    let v = css;
+    const vars = /var\((--barcode-[a-z-]+)\)/g;
+    const root = cssOf(byAttr('data-barcode-ui'));
+    v = v.replace(vars, (_, name: string) => new RegExp(`${name}:([^;]+);`).exec(root)![1]!);
+    v = v
+      .replace(/var\(--ui-scale,1\)/g, String(ui))
+      .replace(/var\(--stage-w,1280px\)/g, `${w}px`)
+      .replace(/var\(--stage-h,720px\)/g, `${ht}px`)
+      .replace(/([\d.]+)rem/g, (_, n: string) => String(Number(n) * 16 * textScale))
+      .replace(/px|calc/g, '')
+      .replace(/min|max/g, 'Math.$&');
+    return Number(new Function(`return ${v};`)());
+  };
+  const capPx = (name: string, w = 1280, ht = 720): number => px(`var(${name})`, w, ht);
+  const fontOf = (n: FakeNode): string =>
+    /font(?:-size)?:(.*?)(?: sans-serif)?;/.exec(cssOf(n))![1]!;
 
   it('caps the text squeezed beside the strips, so two name lines fit one row at any size', () => {
     start();
@@ -246,6 +292,14 @@ describe('StarBarcodeGame', () => {
     expect(2 * 1.1 * cap).toBeLessThanOrEqual(40);
     // Never below the normal size (0.85rem of 16px).
     expect(cap).toBeGreaterThanOrEqual(0.85 * 16);
+    // Under 960px wide --ui-scale stops shrinking, so the names follow the canvas itself.
+    for (const [w, ht] of [
+      [640, 360],
+      [800, 450],
+    ] as const) {
+      expect(2 * 1.1 * capPx('--barcode-name-cap', w, ht)).toBeLessThanOrEqual((40 * ht) / 720);
+    }
+    expect(capPx('--barcode-name-cap', 960, 540)).toBe(17 * 0.75);
     const squeezed = [
       ...ELEMENT_IDS.map((e) => all().find((n) => n.attrs['data-barcode-row'] === e)),
       byText('The mystery star'),
@@ -288,6 +342,173 @@ describe('StarBarcodeGame', () => {
     expect(byAttr('data-barcode-text')).toHaveProperty('scrollTop', scrollTop);
   });
 
+  it('shrinks the largest text only in a window under 960px wide', () => {
+    start();
+    const root = byAttr('data-barcode-ui');
+    const rootFont = /font:(.*?) sans-serif;/.exec(cssOf(root))![1]!;
+    for (const [w, ht] of [
+      [960, 540],
+      [1280, 720],
+      [1920, 1080],
+    ] as const) {
+      const ui = w / 1280;
+      expect(px(rootFont, w, ht, 2)).toBeCloseTo(1.25 * 32 * ui);
+      expect(px(fontOf(byAttr('data-barcode-how')), w, ht, 2)).toBeCloseTo(32 * ui);
+      expect(px(fontOf(byAttr('data-barcode-round')), w, ht, 2)).toBeCloseTo(
+        Math.min(1.25 * 32 * ui, 32 * ui),
+      );
+    }
+    expect(px(rootFont, 640, 360, 2)).toBeCloseTo(16);
+    // Normal text is never made smaller.
+    expect(px(rootFont, 640, 360)).toBeCloseTo(1.25 * 16 * 0.75);
+    // The ruler numbers end above the first strip, 50 design px below them.
+    const number = byText('400');
+    expect(1.1 * px(fontOf(number), 640, 360, 2)).toBeLessThanOrEqual((32 * 360) / 720);
+    expect(px(fontOf(number), 1280, 720)).toBeCloseTo(0.85 * 16);
+  });
+
+  it('keeps the mission line above the star in a small window at the largest text', () => {
+    start();
+    const mission = byAttr('data-mission');
+    const size = mission.style['fontSize']!;
+    const top = mission.style['top']!;
+    const roundFont = fontOf(byAttr('data-barcode-round'));
+    // Mission bottom is above the round line, whose bottom is the top of the star.
+    const bottom = px(top, 640, 360, 2) + 1.1 * px(size, 640, 360, 2);
+    expect(bottom).toBeLessThanOrEqual(90 - 1.1 * px(roundFont, 640, 360, 2));
+    for (const [w, ht, scale] of [
+      [960, 540, 2],
+      [1280, 720, 1],
+      [1280, 720, 2],
+    ] as const) {
+      const ui = w / 1280;
+      expect(px(top, w, ht, scale)).toBeCloseTo(3 * 16 * scale * ui);
+      expect(px(size, w, ht, scale)).toBeCloseTo(1.1 * 16 * scale * ui);
+    }
+  });
+
+  const statusAt = (offsetHeight: number, clientHeight: number): void => {
+    Object.assign(byAttr('data-barcode-status'), { offsetTop: 66, offsetHeight });
+    Object.assign(byAttr('data-barcode-text'), { clientHeight, scrollTop: 0 });
+  };
+
+  it('brings the current message back into view after a resize', () => {
+    stubFrames();
+    start();
+    statusAt(74, 100);
+    scaleBus().emit('resize');
+    flushFrames();
+    expect(byAttr('data-barcode-text')).toHaveProperty('scrollTop', 40);
+  });
+
+  it('brings the current message back into view after a text size change', () => {
+    stubFrames();
+    start();
+    const watch = FakeObserver.all[0]!;
+    // A text size change resizes the text itself.
+    expect(watch.nodes).toContain(byAttr('data-barcode-status'));
+    expect(watch.nodes).toContain(byAttr('data-barcode-how'));
+    expect(watch.nodes).toContain(byAttr('data-barcode-text'));
+    statusAt(74, 100);
+    watch.fire();
+    flushFrames();
+    expect(byAttr('data-barcode-text')).toHaveProperty('scrollTop', 40);
+  });
+
+  /** The Privacy link at the bottom right, and buttons in one row ending at `right`. */
+  const placeLink = (right: number): FakeNode => {
+    Object.assign(document, {
+      getElementById: (id: string) =>
+        id === 'privacy-link'
+          ? { getBoundingClientRect: () => ({ left: 870, right: 952, top: 488, bottom: 532 }) }
+          : null,
+    });
+    const pad = elementButton('hydrogen')!.parentElement!;
+    pad.getBoundingClientRect = () => ({ left: 0, top: 458, width: 960, height: 74, right: 960 });
+    for (const b of pad.children)
+      b.getBoundingClientRect = () => ({
+        left: right - 120,
+        right,
+        top: 458,
+        bottom: 524,
+        width: 120,
+        height: 66,
+      });
+    return pad;
+  };
+
+  it.each([
+    [895, '94px'],
+    [860, ''],
+  ])('keeps the buttons left of the Privacy link (row ends at %i)', (right, padding) => {
+    stubFrames();
+    start();
+    const pad = placeLink(right);
+    scaleBus().emit('resize');
+    flushFrames();
+    expect(pad.style['paddingRight']).toBe(padding);
+  });
+
+  it('makes buttons smaller in a small window, but never under 44px', () => {
+    start();
+    const css = cssOf(elementButton('hydrogen'));
+    for (const side of ['min-width', 'min-height']) {
+      const size = new RegExp(`${side}:([^;]+);`).exec(css)![1]!;
+      expect(px(size, 640, 360, 2)).toBe(44);
+      expect(px(size, 1280, 720, 2)).toBeCloseTo(88);
+    }
+  });
+
+  const block = (): FakeNode => byAttr('data-barcode-text');
+  const overflow = (scrollHeight: number): void => {
+    const el = block();
+    Object.assign(el, {
+      scrollHeight,
+      clientHeight: 100,
+      removeAttribute: (name: string) => void delete el.attrs[name],
+    });
+    scaleBus().emit('resize');
+    flushFrames();
+  };
+
+  it('names the text block as a Tab stop only while it scrolls', () => {
+    stubFrames();
+    start();
+    overflow(100);
+    expect(block().attrs['tabindex']).toBeUndefined();
+    overflow(180);
+    expect(block().attrs).toMatchObject({
+      tabindex: '0',
+      role: 'group',
+      'aria-label': 'Instructions and messages',
+    });
+    overflow(100);
+    expect(block().attrs['tabindex']).toBeUndefined();
+    expect(block().attrs['role']).toBeUndefined();
+    expect(block().attrs['aria-label']).toBeUndefined();
+  });
+
+  it('Enter on the scrolling text block does not check', () => {
+    start();
+    emit(keyFor(wrongElement()));
+    priv().input.keyboard.emit('keydown-ENTER', { target: block() });
+    expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(0);
+  });
+
+  it.each([
+    ['an empty side', true, 20, 1],
+    ['the scrollbar', true, 310, 0],
+    ['a line of text', false, 20, 0],
+  ])('a press on %s of the block keeps focus: %s', (_, onBlock, offsetX, prevented) => {
+    start();
+    Object.assign(block(), { clientWidth: 300 });
+    const preventDefault = vi.fn();
+    const target = onBlock ? block() : byAttr('data-barcode-how');
+    for (const fn of block().listeners['pointerdown'] ?? [])
+      fn({ target, offsetX, preventDefault });
+    expect(preventDefault).toHaveBeenCalledTimes(prevented);
+  });
+
   it('uses no px font sizes', () => {
     start();
     const css = all().map((n) => n.style['cssText'] ?? '');
@@ -306,17 +527,30 @@ describe('StarBarcodeGame', () => {
     expect(h!.tweens.every((t) => t.removed)).toBe(true);
   });
 
-  it('a restarted scene resets its picks and does not accumulate listeners', () => {
+  const scaleBus = (): FakeEmitter =>
+    (h!.scene as unknown as { game: { scale: FakeEmitter } }).game.scale;
+
+  it('a scene restarted twice leaves no DOM, listener, observer or frame after any shutdown', () => {
+    stubFrames();
     start();
-    const scene = h!.scene as unknown as { init(d: unknown): void; create(): void };
-    emit('keydown-ONE');
-    h!.shutdown();
-    scene.init({ init: mk(), onFinish: () => {} });
-    scene.create();
-    expect(priv().picked).toEqual([]);
-    expect(priv().input.keyboard.listenerCount()).toBe(5);
-    h!.shutdown();
-    expect(priv().input.keyboard.listenerCount()).toBe(0);
+    for (let run = 0; run < 3; run++) {
+      if (run > 0) h!.create();
+      expect(priv().picked).toEqual([]);
+      expect(priv().input.keyboard.listenerCount()).toBe(5);
+      expect(FakeObserver.all.filter((o) => o.live)).toHaveLength(1);
+      emit('keydown-ONE');
+      // A frame is left pending, so teardown has one to cancel.
+      scaleBus().emit('resize');
+      expect(frames.size).toBe(1);
+      h!.shutdown();
+      expect(h!.liveDomNodes()).toBe(0);
+      expect(h!.sceneListeners()).toBe(0);
+      expect(h!.windowListeners()).toBe(0);
+      expect(scaleBus().listenerCount()).toBe(0);
+      expect(priv().input.keyboard.listenerCount()).toBe(0);
+      expect(FakeObserver.all.filter((o) => o.live)).toHaveLength(0);
+      expect(frames.size).toBe(0);
+    }
   });
 
   const roundLine = (): string =>
