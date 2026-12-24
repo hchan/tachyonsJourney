@@ -2,7 +2,7 @@
 id: T-1780
 title: Bonus games doc test reads only its own section
 kind: test
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

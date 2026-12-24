@@ -1469,3 +1469,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The title screen now says "Early preview" and no longer claims a chapter is still being written. (T-1781)
 - The last chapter's string game now has a glowing 3D string between Tachyon and Tera behind it, which shakes when you tug or reach a memory. (T-1761)
 - In the star barcode game, pressing Enter on Hint or Close no longer also checks your answer. (T-1785)
+- The test for the bonus games documentation now checks only that section, so text elsewhere in the file can no longer satisfy it. (T-1780)

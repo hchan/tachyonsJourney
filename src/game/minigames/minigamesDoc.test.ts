@@ -8,11 +8,12 @@ const doc = readFileSync(new URL('../../../docs/MINIGAMES.md', import.meta.url),
 
 describe('docs/MINIGAMES.md bonus section', () => {
   const start = doc.indexOf('## Bonus games');
-  const end = doc.indexOf('### StarKitchen');
+  const end = doc.indexOf('\n## ', start + 1);
   const section = doc.slice(start, end);
 
   it('names openBonusGamesPanel and playBonus', () => {
     expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
     expect(section).toContain('openBonusGamesPanel');
     expect(section).toContain('playBonus');
   });
