@@ -12,7 +12,7 @@ import { epilogueCards } from '../../story/epilogueCards';
 import type * as THREE from 'three';
 import { getThreeHost } from '../../three/ThreeHost';
 import { ThreeStage, type ThreeModule } from '../../three/ThreeStage';
-import { DIRECTOR_REGISTRY_KEY, REDUCED_MOTION_REGISTRY_KEY } from './TitleScene';
+import { DIRECTOR_REGISTRY_KEY, NOTICE_DELAY_MS, REDUCED_MOTION_REGISTRY_KEY } from './TitleScene';
 import { SceneKey } from './keys';
 import { readReducedMotion } from '../reducedMotionRead';
 
@@ -217,6 +217,7 @@ export class EndingScene extends Phaser.Scene {
   private list?: EndingsFoundList;
   private cards?: EpilogueCards;
   private journey?: JourneyCard;
+  private noticeTimer?: Phaser.Time.TimerEvent;
   private runId = 0;
   private stage?: EndingBackdropStage;
   private host?: { unmount(stage: ThreeStage): void };
@@ -251,7 +252,11 @@ export class EndingScene extends Phaser.Scene {
         ? data.onTryAnother()
         : (director()?.tryAnotherEnding?.() ?? false);
       if (ok) tryDone = true;
-      else if (this.dom) this.dom.status.textContent = ENDING_TEXT.noOther;
+      else if (this.dom) {
+        // This is newer than a journey card notice still waiting to be written.
+        this.cancelNotice();
+        this.dom.status.textContent = ENDING_TEXT.noOther;
+      }
     };
     const found = data.found ?? director()?.state?.endingsFound ?? [];
     // Only that ending leads on to the string game and the reunion.
@@ -292,6 +297,7 @@ export class EndingScene extends Phaser.Scene {
         const rows = journeySummary(CHAPTERS, completed);
         if (rows.length === 0) return;
         this.journey = new JourneyCard(dom.journeySlot, rows, () => {
+          this.cancelNotice();
           this.journey?.destroy();
           this.journey = undefined;
           // A newer message stays.
@@ -299,8 +305,12 @@ export class EndingScene extends Phaser.Scene {
           dom.tryButton.focus();
         });
         // No focus on load: the card may be out of sight, and Enter would close it unseen.
-        // It may be out of sight, so say that it is ready.
-        dom.status.textContent = ENDING_TEXT.journeyReady;
+        // It may be out of sight, so say that it is ready. On a repeat visit the status line
+        // is only just on screen, and a screen reader can miss text that arrives with it.
+        this.noticeTimer = this.time.delayedCall(NOTICE_DELAY_MS, () => {
+          this.noticeTimer = undefined;
+          dom.status.textContent = ENDING_TEXT.journeyReady;
+        });
       })
       .catch(() => {
         // The journey card is a bonus: without it the screen still works.
@@ -337,8 +347,14 @@ export class EndingScene extends Phaser.Scene {
     if (this.stage) this.stage.reducedMotion = value;
   }
 
+  private cancelNotice(): void {
+    this.noticeTimer?.remove();
+    this.noticeTimer = undefined;
+  }
+
   private teardown(): void {
     this.runId++;
+    this.cancelNotice();
     this.registryEvents()?.off(
       `changedata-${REDUCED_MOTION_REGISTRY_KEY}`,
       this.onReducedMotionChanged,

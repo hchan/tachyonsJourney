@@ -149,6 +149,27 @@ describe('buildEndingDom', () => {
   });
 });
 
+/** A hand-wound stand-in for the scene clock (`this.time`). */
+function fakeClock() {
+  const pending = new Set<{ left: number; fn: () => void }>();
+  return {
+    pending,
+    delayedCall(ms: number, fn: () => void) {
+      const t = { left: ms, fn, remove: () => void pending.delete(t) };
+      pending.add(t);
+      return t;
+    },
+    advance(ms: number): void {
+      for (const t of [...pending]) {
+        t.left -= ms;
+        if (t.left > 0) continue;
+        pending.delete(t);
+        t.fn();
+      }
+    },
+  };
+}
+
 describe('EndingScene', () => {
   function setup(data: Record<string, unknown>, registry?: unknown) {
     const body = new FakeEl('ui-root');
@@ -163,15 +184,18 @@ describe('EndingScene', () => {
         once: (e: string, f: () => void, c: unknown) => void;
         off: (e: string, f?: () => void, c?: unknown) => void;
       };
+      time: ReturnType<typeof fakeClock>;
     };
     let shutdown: (() => void) | undefined;
+    const clock = fakeClock();
+    scene.time = clock;
     scene.game = {};
     scene.registry = { get: () => registry, events: bus };
     scene.scene = { start: vi.fn() };
     scene.events = { once: (_e, f, c) => (shutdown = f.bind(c)), off: () => undefined };
     scene.create(data);
     const root = body.children[0] as FakeEl;
-    return { body, root, scene, shutdown: () => shutdown?.() };
+    return { body, root, scene, clock, shutdown: () => shutdown?.() };
   }
   const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -297,6 +321,7 @@ describe('EndingScene', () => {
   });
 
   const READY = 'Your journey card is ready.';
+  const GAP = 150;
   const statusOf = (root: FakeEl): FakeEl | undefined =>
     root.children.find((c) => c.attrs['role'] === 'status');
   const withCard = async (data: Record<string, unknown> = {}) => {
@@ -309,7 +334,8 @@ describe('EndingScene', () => {
   it('says the journey card is ready once it mounts, without moving focus', async () => {
     const spy = vi.spyOn(FakeEl.prototype, 'focus');
     try {
-      const { root } = await withCard();
+      const { root, clock } = await withCard();
+      clock.advance(GAP);
       expect(statusOf(root)?.textContent).toBe(READY);
       expect(spy.mock.contexts).toEqual([titleOf(root)]);
       expect(root.children.filter((c) => 'aria-live' in c.attrs)).toHaveLength(1);
@@ -321,13 +347,14 @@ describe('EndingScene', () => {
 
   it('still says so when a dialog is open as the card mounts', async () => {
     journey.made = 0;
-    const { root } = setup({ completed: ['ch12-you-found-me'] });
+    const { root, clock } = setup({ completed: ['ch12-you-found-me'] });
     vi.stubGlobal('document', {
       createElement: fakeDoc.createElement,
       body: new FakeEl('body'),
       querySelector: (sel: string) => (sel === '[aria-modal="true"]' ? {} : null),
     });
     await vi.waitFor(() => expect(journey.made).toBe(1), { timeout: 2000 });
+    clock.advance(GAP);
     expect(statusOf(root)?.textContent).toBe(READY);
     vi.unstubAllGlobals();
   });
@@ -355,7 +382,8 @@ describe('EndingScene', () => {
   });
 
   it('clears the line when the card closes', async () => {
-    const { root } = await withCard();
+    const { root, clock } = await withCard();
+    clock.advance(GAP);
     expect(statusOf(root)?.textContent).toBe(READY);
     journey.close?.();
     expect(statusOf(root)?.textContent).toBe('');
@@ -363,9 +391,72 @@ describe('EndingScene', () => {
   });
 
   it('leaves a newer message alone when the card closes', async () => {
-    const { root } = await withCard({ onTryAnother: () => false });
+    const { root, clock } = await withCard({ onTryAnother: () => false });
+    clock.advance(GAP);
     actionsOf(root)[0].listeners.get('click')?.();
     journey.close?.();
+    expect(statusOf(root)?.textContent).toBe('There is no other ending to try yet.');
+    vi.unstubAllGlobals();
+  });
+
+  it('on a repeat visit, fills the empty status line only after a short gap', async () => {
+    const first = await withCard();
+    first.shutdown();
+    journey.made = 0;
+    first.scene.create({ completed: ['ch12-you-found-me'] });
+    const root = first.body.children[1] as FakeEl;
+    await vi.waitFor(() => expect(journey.made).toBe(1), { timeout: 2000 });
+    expect(statusOf(root)?.textContent).toBe('');
+    first.clock.advance(GAP - 1);
+    expect(statusOf(root)?.textContent).toBe('');
+    first.clock.advance(1);
+    expect(statusOf(root)?.textContent).toBe(READY);
+    vi.unstubAllGlobals();
+  });
+
+  it('drops the pending notice when the card closes first', async () => {
+    const { root, clock } = await withCard();
+    expect(clock.pending.size).toBe(1);
+    journey.close?.();
+    expect(clock.pending.size).toBe(0);
+    clock.advance(GAP);
+    expect(statusOf(root)?.textContent).toBe('');
+    vi.unstubAllGlobals();
+  });
+
+  it('drops the pending notice on leaving or restarting, across two restarts', async () => {
+    const data = { completed: ['ch12-you-found-me'] };
+    const { body, scene, clock, shutdown } = await withCard();
+    const mounted = async (): Promise<void> => {
+      await vi.waitFor(() => expect(journey.made).toBe(1), { timeout: 2000 });
+      expect(clock.pending.size).toBe(1);
+      journey.made = 0;
+    };
+    await mounted();
+
+    // Restart one: after a shutdown.
+    shutdown();
+    expect(clock.pending.size).toBe(0);
+    scene.create(data);
+    await mounted();
+
+    // Restart two: one that skips shutdown.
+    scene.create(data);
+    expect(clock.pending.size).toBe(0);
+    await mounted();
+
+    shutdown();
+    expect(clock.pending.size).toBe(0);
+    clock.advance(GAP);
+    expect((body.children as FakeEl[]).map((r) => statusOf(r)?.textContent)).toEqual(['', '', '']);
+    vi.unstubAllGlobals();
+  });
+
+  it('does not overwrite a message written during the gap', async () => {
+    const { root, clock } = await withCard({ onTryAnother: () => false });
+    actionsOf(root)[0].listeners.get('click')?.();
+    expect(clock.pending.size).toBe(0);
+    clock.advance(GAP);
     expect(statusOf(root)?.textContent).toBe('There is no other ending to try yet.');
     vi.unstubAllGlobals();
   });
