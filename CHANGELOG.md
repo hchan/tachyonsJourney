@@ -1493,3 +1493,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The textmax QA suite now checks every mini-game at the largest text size for overlapping text and buttons that cannot be reached. (T-1801)
 - Reading a mini-game's hint can no longer cost you the round (play waits until you close it), and pressing Hint or Close in the timing game no longer counts as a tap. (T-1812)
 - The ending screen now opens with focus on its title instead of on a button further down the page, and announces the journey card as ready. (T-1813)
+- The fossil game keeps all five rock layers reachable and clear of the mission line at the largest text size. (T-1805)

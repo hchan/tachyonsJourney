@@ -31,6 +31,14 @@ const LAYER_W = 520;
 /** Time each rock layer takes to be uncovered during the dig. */
 const DIG_STEP_MS = 700;
 
+/** Room on the right of the two-column layout for the Menu and Hint buttons and the Privacy link. */
+const COMPACT_SIDE = 'max(2.5rem + 48px, 3rem * var(--ui-scale,1) + 1rem)';
+const BUTTON_LOOK = 'color:#fff;background:#1b1b3a;border:2px solid #fff;pointer-events:auto;';
+/** Buttons in the one-column layout. */
+const ROOMY = `font:inherit;margin:4px;padding:10px 16px;min-width:${HIT_CSS};min-height:${HIT_CSS};${BUTTON_LOOK}`;
+/** Buttons in the two-column layout: the story text size and the smallest touch target. */
+const TIGHT = `font:inherit;font-size:${uiFont(1)};line-height:1.15;margin:2px;padding:4px 8px;min-width:44px;min-height:44px;${BUTTON_LOOK}`;
+
 /** A simple picture for each fossil; the name is always shown too, so the picture is a bonus. */
 const PICTURE: Record<FossilId, string> = {
   trilobite: '🦐',
@@ -112,6 +120,7 @@ export class FossilLayersGame extends MiniGameScene {
     this.say(FOSSIL_LINES.pickToStart);
     this.draw();
     this.focusFirstCard();
+    this.watchLayout();
   }
 
   protected resetAttempt(): void {
@@ -172,7 +181,10 @@ export class FossilLayersGame extends MiniGameScene {
   }
 
   private say(text: string): void {
-    if (this.status) this.status.textContent = text;
+    if (!this.status) return;
+    this.status.textContent = text;
+    if (this.textBox) this.textBox.scrollTop = 0;
+    this.fit();
   }
 
   private nameOf(id: FossilId): string {
@@ -288,6 +300,7 @@ export class FossilLayersGame extends MiniGameScene {
         tagLabel(LAYER_FACT.tag).toLowerCase(),
       );
       this.factEl.hidden = false;
+      this.fit();
     }
     this.draw();
     winSparkle(this, CX, TOP + (this.stack.length * LAYER_H) / 2, !!this.miniInit.reducedMotion);
@@ -328,8 +341,7 @@ export class FossilLayersGame extends MiniGameScene {
       const used = this.placed(f.id);
       b.setAttribute('aria-pressed', String(on));
       b.setAttribute('aria-disabled', String(used));
-      b.style.opacity = used ? '0.4' : '1';
-      b.style.border = on ? '4px solid #ffee88' : '2px solid #fff';
+      this.markCard(f.id, b);
       const note = used ? ' (placed)' : on ? ' (picked)' : '';
       const label = b.querySelectorAll('[data-fossil-name]')[0];
       if (label) label.textContent = `${f.name}${note}`;
@@ -342,6 +354,12 @@ export class FossilLayersGame extends MiniGameScene {
       if (!this.digging) b.textContent = fossilLayerLabel(slot + 1, where, what);
       b.setAttribute('aria-label', `Layer ${slot + 1} of ${n}${where}: ${what}`);
     });
+  }
+
+  /** Fade and border of a card. Set again after a layout change, which rewrites the style. */
+  private markCard(id: FossilId, b: HTMLButtonElement): void {
+    b.style.opacity = this.placed(id) ? '0.4' : '1';
+    b.style.border = this.selected === id ? '4px solid #ffee88' : '2px solid #fff';
   }
 
   private focusFirstCard(): void {
@@ -357,18 +375,22 @@ export class FossilLayersGame extends MiniGameScene {
     b.addEventListener('keydown', (e) => {
       if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
     });
-    b.style.cssText = `font:inherit;margin:4px;padding:10px 16px;min-width:${HIT_CSS};min-height:${HIT_CSS};color:#fff;background:#1b1b3a;border:2px solid #fff;pointer-events:auto;`;
+    b.style.cssText = ROOMY;
+    b.style.minHeight = HIT_CSS;
     return b;
   }
 
   private root: HTMLElement | null = null;
+  private textBox: HTMLElement | null = null;
+  private noteEl: HTMLElement | null = null;
   private deckBox: HTMLElement | null = null;
   private layerBox: HTMLElement | null = null;
+  /** Screen the two-column layout was chosen for; null while the one-column layout is in use. */
+  private compactFor: string | null = null;
 
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-fossil-ui', '');
-    root.style.cssText = `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     const para = (attr: string, extra = ''): HTMLElement => {
       const p = document.createElement('p');
       p.setAttribute(attr, '');
@@ -381,21 +403,105 @@ export class FossilLayersGame extends MiniGameScene {
     this.status.setAttribute('aria-live', 'polite');
     this.factEl = para('data-fossil-fact', `font-size:${uiFont(1)};`);
     this.factEl.hidden = true;
+    // Seen first when the text box is a scrolling column (no effect in the one-column layout).
+    this.status.style.order = '-2';
+    this.factEl.style.order = '-1';
+    this.textBox = document.createElement('div');
     this.layerBox = document.createElement('div');
     this.layerBox.setAttribute('role', 'group');
     this.layerBox.setAttribute('aria-label', 'Rock layers');
     this.deckBox = document.createElement('div');
     this.deckBox.setAttribute('role', 'group');
     this.deckBox.setAttribute('aria-label', 'Fossil cards');
-    const note = para('data-fossil-layer-note', `font-size:${uiFont(1)};`);
-    note.textContent = LAYER_NOTE;
-    introLine(this.miniInit.spec, root, 'data-fossil-intro');
-    root.append(how, this.status, this.factEl, this.layerBox, note, this.deckBox);
+    this.noteEl = para('data-fossil-layer-note');
+    this.noteEl.textContent = LAYER_NOTE;
+    introLine(this.miniInit.spec, this.textBox, 'data-fossil-intro');
+    this.textBox.append(how, this.status, this.factEl);
+    root.append(this.textBox, this.layerBox, this.noteEl, this.deckBox);
     this.root = root;
+    this.compactFor = null;
     this.fillControls();
+    this.applyLayout(null);
     this.mountOverlay(root);
     this.onTeardown(() => {
-      this.root = this.deckBox = this.layerBox = null;
+      this.root = this.textBox = this.noteEl = this.deckBox = this.layerBox = null;
+    });
+  }
+
+  /**
+   * The one-column layout sits on the bottom and grows upwards. When it would reach the mission
+   * line (large text, zoom), use two columns between the mission line and the bottom edge. That
+   * choice then holds until the screen or the mission line changes, so play does not jump about.
+   */
+  private fit(): void {
+    const root = this.root;
+    const stage = root?.parentElement;
+    const mission = stage?.querySelectorAll('[data-mission]')[0];
+    if (!root || !stage || !mission) return;
+    const box = stage.getBoundingClientRect();
+    const missionBottom = mission.getBoundingClientRect().bottom;
+    const screen = `${box.width}x${box.height}:${missionBottom - box.top}`;
+    if (this.compactFor !== screen) {
+      this.applyLayout(null);
+      const covers = root.getBoundingClientRect().top < missionBottom;
+      this.compactFor = covers ? screen : null;
+      if (!covers) return;
+    }
+    this.applyLayout(Math.ceil(missionBottom - box.top) + 4);
+  }
+
+  /** `top` null: one column on the bottom edge. A number: two columns starting that far down. */
+  private applyLayout(top: number | null): void {
+    const { root, textBox, noteEl, layerBox, deckBox } = this;
+    if (!root || !textBox || !noteEl || !layerBox || !deckBox) return;
+    const two = top !== null;
+    const text = `text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    root.style.cssText = two
+      ? `position:absolute;left:12px;right:${COMPACT_SIDE};top:${top}px;bottom:12px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:minmax(2.5em,1fr) auto auto;gap:8px 12px;${text}`
+      : `position:absolute;left:0;right:0;bottom:12px;${text}`;
+    const scroll = 'min-height:0;overflow:hidden auto;pointer-events:auto;';
+    textBox.style.cssText = two
+      ? `grid-column:2;grid-row:1;display:flex;flex-direction:column;${scroll}`
+      : '';
+    layerBox.style.cssText = two ? `grid-column:1;grid-row:1 / span 3;padding:4px;${scroll}` : '';
+    noteEl.style.cssText = `margin:0 auto 6px;max-width:720px;font-size:${uiFont(1)};${two ? 'grid-column:2;grid-row:2;' : ''}`;
+    deckBox.style.cssText = two ? `grid-column:2;grid-row:3;${scroll}` : '';
+    const base = two ? TIGHT : ROOMY;
+    for (const b of this.layerBtns) {
+      b.style.cssText = `${base}display:block;margin:2px auto;width:${two ? '100%' : `${LAYER_W}px`};max-width:${LAYER_W}px;`;
+    }
+    for (const [id, b] of this.cards) {
+      b.style.cssText = base;
+      const pic = b.firstElementChild as HTMLElement | null;
+      if (pic) {
+        pic.style.cssText = two
+          ? 'display:inline;margin-right:8px;'
+          : `display:block;font-size:${uiFont(2)};`;
+      }
+      this.markCard(id, b);
+    }
+    // The painted rock layers would lie behind the text in two columns.
+    this.gfx?.setVisible(!two);
+  }
+
+  /** Text size, zoom and window changes resize the stage, the mission line or the game's own box. */
+  private watchLayout(): void {
+    const root = this.root;
+    const stage = root?.parentElement;
+    if (!root || !stage || typeof ResizeObserver === 'undefined') return;
+    let frame = 0;
+    const watch = new ResizeObserver(() => {
+      // A frame later: resizing what is observed inside the callback raises a window error.
+      if (typeof requestAnimationFrame !== 'function') return this.fit();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => this.fit());
+    });
+    for (const node of [root, stage, ...stage.querySelectorAll('[data-mission]')]) {
+      watch.observe(node);
+    }
+    this.onTeardown(() => {
+      watch.disconnect();
+      if (frame) cancelAnimationFrame(frame);
     });
   }
 
@@ -403,15 +509,13 @@ export class FossilLayersGame extends MiniGameScene {
     const n = this.deck.length;
     this.cards = new Map();
     this.layerBtns = [];
+    this.compactFor = null;
     this.deckBox?.replaceChildren();
     this.layerBox?.replaceChildren();
     // Layers listed top first, like the ground.
     for (let slot = n - 1; slot >= 0; slot--) {
       const b = this.makeButton();
       b.setAttribute('data-fossil-layer', String(slot));
-      b.style.display = 'block';
-      b.style.margin = '2px auto';
-      b.style.width = `${LAYER_W}px`;
       b.addEventListener('click', () => this.chooseLayer(slot));
       this.layerBtns.push(b);
       this.layerBox?.append(b);
@@ -423,7 +527,6 @@ export class FossilLayersGame extends MiniGameScene {
       b.setAttribute('aria-disabled', 'false');
       const pic = document.createElement('span');
       pic.setAttribute('aria-hidden', 'true');
-      pic.style.cssText = `display:block;font-size:${uiFont(2)};`;
       pic.textContent = PICTURE[f.id];
       const name = document.createElement('span');
       name.setAttribute('data-fossil-name', '');
@@ -437,6 +540,7 @@ export class FossilLayersGame extends MiniGameScene {
 
   private rebuildDom(): void {
     this.fillControls();
+    this.applyLayout(null);
   }
 
   private bindInput(): void {

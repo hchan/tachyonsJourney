@@ -2,7 +2,7 @@
 id: T-1805
 title: The fossil layers stay on screen at the largest text size
 kind: bug
-status: ready
+status: done
 chapter: ch08
 parent: none
 priority: high
