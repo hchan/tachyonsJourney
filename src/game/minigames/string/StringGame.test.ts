@@ -721,3 +721,86 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
     expect(game.disconnect).toHaveBeenCalledTimes(1);
   });
 });
+
+
+describe('StringGame text at large Text size (T-1822)', () => {
+  const find = (attr: string): FakeNode | undefined => {
+    const doc = (globalThis as unknown as { document: FakeDocument }).document;
+    return doc.body.all().find((n) => n.attrs[attr] !== undefined);
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A game whose Text size can change while the text block is being watched. */
+  function sized(first: string) {
+    let size = first;
+    let resized = (): void => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(fn: () => void) {
+          resized = fn;
+        }
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    const hh = createSceneHarness(StringGame, { init });
+    h = hh;
+    const doc = document as unknown as { documentElement: unknown };
+    doc.documentElement = {
+      getAttribute: (k: string) => (k === 'data-text-size' ? size : null),
+    };
+    hh.create();
+    resized();
+    return {
+      setSize(next: string): void {
+        size = next;
+        resized();
+      },
+    };
+  }
+  const mission = `Mission: ${spec.mission}`;
+
+  it.each(['large', 'huge', 'max'])('backs the mission words at %s text, and only the words', (size) => {
+    sized(size);
+    const line = find('data-mission') as FakeNode;
+    const words = find('data-mission-words') as FakeNode;
+    expect(words.parent).toBe(line);
+    expect(words.textContent).toBe(mission);
+    expect(words.style['cssText']).toMatch(/background:rgba\(20,30,60,0\.75\)/);
+    // Each wrapped line gets its own backing; the line box itself (measured) is left alone.
+    expect(words.style['cssText']).toContain('box-decoration-break:clone');
+    expect(words.style['cssText']).not.toMatch(/display:(block|inline-block)/);
+    expect(line.style['cssText']).not.toContain('background');
+    // Said once: the words moved into the span, they were not copied.
+    expect(h!.screenText().split(mission)).toHaveLength(2);
+  });
+
+  it('leaves the mission line untouched at normal text', () => {
+    sized('normal');
+    const line = find('data-mission') as FakeNode;
+    expect(line.textContent).toBe(mission);
+    expect(line.children).toHaveLength(0);
+  });
+
+  it('follows a Text size change in play, with one span', () => {
+    const game = sized('normal');
+    game.setSize('max');
+    game.setSize('normal');
+    const words = find('data-mission-words') as FakeNode;
+    expect(words.style['cssText']).toBe('');
+    game.setSize('max');
+    expect(words.style['cssText']).toContain('background');
+    expect((find('data-mission') as FakeNode).children).toHaveLength(1);
+  });
+
+  it('gives the skip label the text block font, so it follows Text size', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    const css = skipButton()?.style['cssText'] ?? '';
+    expect(css).toContain('font:inherit');
+    expect(css).toContain('min-height:44px');
+    expect(css).toContain('min-width:44px');
+    expect(find('data-string-ui')?.style['cssText']).toContain('var(--ui-scale,1)');
+  });
+});
