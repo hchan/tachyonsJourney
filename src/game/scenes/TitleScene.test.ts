@@ -256,7 +256,7 @@ const mid = { stepIndex: 2, completedChapters: [], ending: null, endingsFound: [
 const done = { stepIndex: 0, completedChapters: ['a'], ending: 'x', endingsFound: [], settings };
 
 type Opts = Record<string, (...a: never[]) => void> & { settings?: unknown };
-function setup(initial: unknown, erased = true) {
+function setup(initial: unknown, erased = true, onNewTry?: () => void) {
   const dir = {
     state: initial as unknown,
     begin: vi.fn(),
@@ -284,6 +284,7 @@ function setup(initial: unknown, erased = true) {
     director: () => dir as never,
     storage: undefined,
     osPrefersReduced: () => false,
+    ...(onNewTry ? { onNewTry } : {}),
     panels: {
       confirm: mk(),
       settings: mk(),
@@ -880,6 +881,33 @@ describe('TitleScene reopen and bonus', () => {
     vi.unstubAllGlobals();
   });
 
+  it('a new try cancels a pending ending notice, and teardown does so across two restarts', () => {
+    type Dom = { status: { textContent: string }; buttons: FakeEl[] };
+    const a = boot({ director: director() });
+    const dom = (): Dom => (a.scene as unknown as { controller: { dom: Dom } }).controller.dom;
+    const init = a.scene as unknown as { init(d?: object): void };
+    factMod.open.mockReset();
+    factMod.open.mockReturnValue({ root: {}, close: vi.fn() });
+    init.init({ notice: 'ending-unavailable' });
+    a.scene.create();
+    dom()
+      .buttons.find((b) => b.textContent === 'Fact book')
+      ?.listeners.get('click')?.();
+    expect(a.timers[0]?.remove).toHaveBeenCalledOnce();
+    a.shutdown();
+    for (const i of [1, 2]) {
+      init.init({ notice: 'ending-unavailable' });
+      a.scene.create();
+      const d = dom();
+      a.shutdown();
+      expect(a.timers[i]?.remove).toHaveBeenCalledOnce();
+      expect(d.status.textContent).toBe('');
+    }
+    expect(a.timers).toHaveLength(3);
+    expect(a.timers[0]?.remove).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
+
   it('shutdown cancels a pending reopen and closes nothing left open', async () => {
     exploreMod.open.mockReset();
     const a = boot({ director: director() });
@@ -1195,6 +1223,79 @@ describe('lazy Settings and chapter panels', () => {
     b.listeners.get('click')?.();
     b.listeners.get('click')?.();
     expect(settings).toHaveBeenCalledOnce();
+  });
+});
+
+describe('an old title error goes on the next try (T-1862)', () => {
+  const five = [
+    { label: 'Settings', failed: TITLE_TEXTS.settingsFailed },
+    { label: 'Explore the universe', failed: TITLE_TEXTS.exploreFailed },
+    { label: 'Fact book', failed: TITLE_TEXTS.factBookFailed },
+    { label: 'Credits', failed: TITLE_TEXTS.creditsFailed },
+    { label: 'Chapters', failed: TITLE_TEXTS.chaptersFailed },
+  ];
+  /** What a lazy opener does when its code cannot be loaded. */
+  const fail = (o: Opts | undefined): void => {
+    o?.['onClose']?.();
+    o?.['onError']?.();
+  };
+
+  for (const f of five) {
+    it(`${f.label}: a later try that works leaves the status empty`, () => {
+      const onNewTry = vi.fn();
+      const a = setup(done, true, onNewTry);
+      a.click(f.label);
+      fail(a.opened[0]);
+      expect(a.ctl.dom.status.textContent).toBe(f.failed);
+      a.click(f.label);
+      expect(a.opened).toHaveLength(2);
+      expect(a.ctl.dom.status.textContent).toBe('');
+      expect(onNewTry).toHaveBeenCalledTimes(2);
+    });
+
+    it(`${f.label}: failing twice empties the status before setting it again`, () => {
+      const a = setup(done);
+      const writes: string[] = [];
+      let text = '';
+      Object.defineProperty(a.ctl.dom.status, 'textContent', {
+        get: () => text,
+        set: (v: string) => {
+          text = v;
+          writes.push(v);
+        },
+      });
+      a.click(f.label);
+      fail(a.opened[0]);
+      a.click(f.label);
+      fail(a.opened[1]);
+      expect(writes.slice(-3)).toEqual([f.failed, '', f.failed]);
+    });
+  }
+
+  it("another button's try also clears the message, and closes the earlier try", () => {
+    const a = setup(done);
+    a.click('Credits');
+    fail(a.opened[0]);
+    a.click('Fact book');
+    expect(a.ctl.dom.status.textContent).toBe('');
+    a.click('Settings');
+    expect(a.closes[1]).toHaveBeenCalledOnce();
+  });
+
+  it('an earlier try that was replaced reports nothing when its load fails late', async () => {
+    vi.resetModules();
+    vi.doMock('../ui/SettingsPanel', () => {
+      throw new Error('chunk failed');
+    });
+    const { openSettingsLazy: open } = await import('./TitleScene');
+    const host = new FakeEl('div') as never;
+    const early = { onClose: vi.fn(), onError: vi.fn() };
+    const later = { onClose: vi.fn(), onError: vi.fn() };
+    open(fakeDoc, host, early as never).close();
+    open(fakeDoc, host, later as never);
+    await vi.waitFor(() => expect(later.onError).toHaveBeenCalledOnce());
+    expect(early.onError).not.toHaveBeenCalled();
+    vi.doUnmock('../ui/SettingsPanel');
   });
 });
 

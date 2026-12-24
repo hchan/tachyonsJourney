@@ -532,6 +532,8 @@ export interface TitleControllerDeps {
   readonly panels?: TitlePanels;
   /** Called after the player changes a setting (the Director already holds the new value). */
   readonly onSettingsChange?: () => void;
+  /** Called when a panel is tried again: drop any message still waiting to be written. */
+  readonly onNewTry?: () => void;
 }
 
 export interface TitleController {
@@ -565,12 +567,21 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
     open = null;
     o?.close();
   };
+  /**
+   * Call before opening a panel: the old message goes, so it does not outlive a try that works
+   * and a repeat failure is a change again. `closeOpen` already silences the earlier load.
+   */
+  const newTry = (): void => {
+    deps.onNewTry?.();
+    dom.status.textContent = '';
+  };
   const progress = (): boolean => {
     const d = deps.director();
     return d ? hasProgress(d.state) : canContinue(deps.storage);
   };
   const openExplore = (): void => {
     closeOpen();
+    newTry();
     const opener = dom.buttons.find((b) => b.textContent === 'Explore the universe');
     const d2 = deps.director();
     open = panels.explore(doc, host, {
@@ -673,6 +684,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
         if (!d2) return;
         if (open && open === settingsOpen) return;
         closeOpen();
+        newTry();
         open = settingsOpen = panels.settings(doc, host, {
           settings: d2.state.settings,
           osPrefersReduced: deps.osPrefersReduced(),
@@ -693,6 +705,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
       onCredits: () => {
         if (open && open === creditsOpen) return;
         closeOpen();
+        newTry();
         open = creditsOpen = panels.credits(doc, host, {
           onClose: () => {
             open = null;
@@ -706,6 +719,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
         const d2 = deps.director();
         if (!d2) return;
         closeOpen();
+        newTry();
         open = panels.factBook(doc, host, {
           groups: factBook(CHAPTERS, d2.state),
           onClose: () => {
@@ -733,6 +747,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
         if (!d2) return;
         if (open && open === chaptersOpen) return;
         closeOpen();
+        newTry();
         open = chaptersOpen = panels.chapters(doc, host, {
           choices: d2.chapterChoices(),
           onPick: (id) => {
@@ -815,6 +830,7 @@ export class TitleScene extends Phaser.Scene {
       storage: this.readStorage(),
       osPrefersReduced: () => osPrefersReducedMotion(),
       onSettingsChange: () => this.refreshReducedMotion(),
+      onNewTry: () => this.cancelNotice(),
     });
     this.stopOsWatch = watchOsReducedMotion(window, (os) => {
       this.osReduced = os;
@@ -947,6 +963,11 @@ export class TitleScene extends Phaser.Scene {
     return readReducedMotion(this.registry);
   }
 
+  private cancelNotice(): void {
+    this.noticeTimer?.remove();
+    this.noticeTimer = undefined;
+  }
+
   private teardown(): void {
     // Whichever of SHUTDOWN or DESTROY fires first, drop the other so it cannot run later.
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
@@ -955,8 +976,7 @@ export class TitleScene extends Phaser.Scene {
     this.generation++;
     this.reopenTimer?.remove();
     this.reopenTimer = undefined;
-    this.noticeTimer?.remove();
-    this.noticeTimer = undefined;
+    this.cancelNotice();
     this.stopOsWatch?.();
     this.stopOsWatch = undefined;
     this.registryEvents()?.off(REDUCED_MOTION_CHANGE_EVENT, this.onRegistryReducedMotion, this);
