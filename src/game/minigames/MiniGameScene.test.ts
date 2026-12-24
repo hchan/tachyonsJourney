@@ -553,8 +553,21 @@ describe('Hint button', () => {
       created.push(el);
       return el;
     };
-    vi.stubGlobal('document', { createElement: mk });
-    vi.stubGlobal('window', {});
+    const dialog = { open: false };
+    vi.stubGlobal('document', {
+      createElement: mk,
+      querySelector: (s: string) => (dialog.open && s === '[aria-modal="true"]' ? {} : null),
+    });
+    const winKeys: { f: (e: unknown) => void; capture: boolean }[] = [];
+    vi.stubGlobal('window', {
+      addEventListener: (type: string, f: (e: unknown) => void, capture?: boolean) => {
+        if (type === 'keydown') winKeys.push({ f, capture: capture === true });
+      },
+      removeEventListener: (type: string, f: (e: unknown) => void, capture?: boolean) => {
+        const i = winKeys.findIndex((l) => l.f === f && l.capture === (capture === true));
+        if (type === 'keydown' && i >= 0) winKeys.splice(i, 1);
+      },
+    });
     let shutdown: (() => void) | undefined;
     class Probe extends (MiniGameScene as unknown as new () => Record<string, unknown>) {
       build(): void {}
@@ -585,6 +598,8 @@ describe('Hint button', () => {
       focused,
       buttons,
       live,
+      dialog,
+      winKeys,
       shutdown: () => shutdown?.(),
     };
   }
@@ -649,12 +664,20 @@ describe('Hint button', () => {
     expect(t.buttons()[0]?.attrs).toMatchObject({ 'aria-expanded': 'false' });
   });
 
-  /** A keydown on the panel root; returns whether the panel prevented it (PauseMenu then skips it). */
-  function keyOnPanel(root: FakeEl, key: string, repeat = false): boolean {
-    let prevented = false;
-    const e = { key, repeat, preventDefault: () => (prevented = true) };
-    for (const fn of root.listeners.keydown ?? []) fn(e);
-    return prevented;
+  /**
+   * A keydown from anywhere in the game (focus need not be in the panel): only the window
+   * listeners see it here. `prevented` is what makes PauseMenu skip it.
+   */
+  function press(t: ReturnType<typeof boot>, key: string, repeat = false) {
+    const seen = { prevented: false, stopped: false };
+    const e = {
+      key,
+      repeat,
+      preventDefault: () => (seen.prevented = true),
+      stopPropagation: () => (seen.stopped = true),
+    };
+    for (const l of [...t.winKeys]) l.f(e);
+    return seen;
   }
 
   function openHint() {
@@ -679,37 +702,67 @@ describe('Hint button', () => {
     }
   });
 
-  it('a fresh Escape on the open hint closes it, prevents default and focuses Hint', () => {
+  it('Escape from a game button closes the open hint, prevents default and focuses Hint', () => {
     const t = openHint();
-    expect(keyOnPanel(t.scene.panel.root, 'Escape')).toBe(true);
+    // The listener is on window in the capture phase: ahead of PauseMenu's document listener
+    // whichever was added first.
+    expect(t.winKeys.map((l) => l.capture)).toEqual([true]);
+    // Stopped too, so a game's own Escape (Star Kitchen's put-back) does not fire as well.
+    expect(press(t, 'Escape')).toEqual({ prevented: true, stopped: true });
     expect(t.scene.panel.root.hidden).toBe(true);
     expect(t.focused).toEqual(['Close', 'Hint']);
     expect(t.buttons()[0]?.attrs).toMatchObject({ 'aria-expanded': 'false' });
     expect(t.scene.failedAttempts).toBe(0);
-    // Closed: the next Escape is the pause menu's.
-    expect(keyOnPanel(t.scene.panel.root, 'Escape')).toBe(false);
+    // Closed: nothing listens, so the next Escape is the pause menu's.
+    expect(t.winKeys).toHaveLength(0);
+    expect(press(t, 'Escape')).toEqual({ prevented: false, stopped: false });
+  });
+
+  it('with no hint open Escape is left alone', () => {
+    const t = boot();
+    t.scene.init(t.data);
+    t.scene.create();
+    expect(press(t, 'Escape')).toEqual({ prevented: false, stopped: false });
+    expect(t.focused).toEqual([]);
+  });
+
+  it('leaves Escape to an open pause menu or settings dialog', () => {
+    const t = openHint();
+    t.dialog.open = true;
+    expect(press(t, 'Escape')).toEqual({ prevented: false, stopped: false });
+    expect(t.scene.panel.root.hidden).toBe(false);
+    t.dialog.open = false;
+    expect(press(t, 'Escape').prevented).toBe(true);
   });
 
   it('leaves a held Escape and other keys alone', () => {
     const t = openHint();
-    expect(keyOnPanel(t.scene.panel.root, 'Escape', true)).toBe(false);
-    expect(keyOnPanel(t.scene.panel.root, 'p')).toBe(false);
+    expect(press(t, 'Escape', true).prevented).toBe(false);
+    expect(press(t, 'p').prevented).toBe(false);
     expect(t.scene.panel.root.hidden).toBe(false);
   });
 
   it('after a miss Escape is not taken, even if the hint was open', () => {
     const t = openHint();
     t.scene.missed();
-    expect(keyOnPanel(t.scene.panel.root, 'Escape')).toBe(false);
+    expect(t.winKeys).toHaveLength(0);
+    expect(press(t, 'Escape')).toEqual({ prevented: false, stopped: false });
     expect(t.scene.panel.root.hidden).toBe(false);
   });
 
-  it('removes the Escape listener on shutdown', () => {
+  it('removes the Escape listener on shutdown and never stacks a second one', () => {
     const t = openHint();
-    const root = t.scene.panel.root;
-    expect(root.listeners.keydown).toHaveLength(1);
     t.shutdown();
-    expect(root.listeners.keydown).toHaveLength(0);
+    expect(t.winKeys).toHaveLength(0);
+    for (let run = 0; run < 2; run++) {
+      // The second run re-inits without a shutdown.
+      t.scene.init(t.data);
+      t.scene.create();
+      t.clicks['Hint']?.();
+      expect(t.winKeys).toHaveLength(1);
+    }
+    t.shutdown();
+    expect(t.winKeys).toHaveLength(0);
   });
 
   it('mounts for the ratio mixer too (T-0921)', () => {

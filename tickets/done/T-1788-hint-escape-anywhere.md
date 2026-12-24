@@ -2,7 +2,7 @@
 id: T-1788
 title: Escape closes an open hint wherever focus is
 kind: fix
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

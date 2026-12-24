@@ -1471,3 +1471,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the star barcode game, pressing Enter on Hint or Close no longer also checks your answer. (T-1785)
 - The test for the bonus games documentation now checks only that section, so text elsewhere in the file can no longer satisfy it. (T-1780)
 - The ending screen now keeps focus on Try another, which reads out that someone is still searching for Tachyon, instead of jumping to a journey card that may be out of sight. (T-1787)
+- In a mini-game, pressing Escape now closes an open hint even if you have tabbed back into the game, without also opening the menu. (T-1788)
