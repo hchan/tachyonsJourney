@@ -710,15 +710,20 @@ describe('ZoneBandGame push mode land and moon', () => {
 
   it('draws land patches and a moon that follow the planet', () => {
     const a = circles('ch07.game', 0.1);
-    const b = circles('ch07.game', 0.1 + 0.0);
+    const b = circles('ch07.game', 0.3);
     expect(a.filter((p) => p.c === LAND).length).toBeGreaterThanOrEqual(2);
     expect(a.filter((p) => p.c === MOON).length).toBe(1);
     expect(b.length).toBe(a.length);
+    const pb = b.find((p) => p.c === 0x66ccff)!;
+    expect(pb.x).not.toBe(a.find((p) => p.c === 0x66ccff)!.x);
+    expect(b.find((p) => p.c === LAND)!.x - pb.x).toBe(
+      a.find((p) => p.c === LAND)!.x - a.find((p) => p.c === 0x66ccff)!.x,
+    );
     const planet = a.find((p) => p.c === 0x66ccff);
     const moon = a.find((p) => p.c === MOON);
     expect(planet && moon).toBeTruthy();
     const dx = moon!.x - planet!.x;
-    const c2 = circles('ch07.game', 0.1);
+    const c2 = circles('ch07.game', 0.45);
     const p2 = c2.find((p) => p.c === 0x66ccff)!;
     expect(c2.find((p) => p.c === MOON)!.x - p2.x).toBe(dx);
     const far = circles('ch07.game', 0.6);

@@ -2,7 +2,7 @@
 id: T-1738
 title: ZoneBand land and moon test checks real positions
 kind: test
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low
