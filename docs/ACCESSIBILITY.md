@@ -1,6 +1,6 @@
 # Accessibility
 
-Scope: the game's accessibility commitments (DOM text, reduced motion, flash limits, input, text size) and where each is enforced. Source of truth: `src/game` (scenes and `src/game/ui`), `src/core/bigbangBeats.ts`, `Settings` in `src/story/types.ts`, and [../CLAUDE.md](../CLAUDE.md). Status: current where a code path is named; the accessibility pass (T-0044) is done, and only the `a11y-ux-reviewer` agent is unbuilt (see Gaps found). No open decisions.
+Scope: the game's accessibility commitments (DOM text, reduced motion, flash limits, input, text size) and where each is enforced. Source of truth: `src/game` (scenes and `src/game/ui`), `src/core/bigbangBeats.ts`, `Settings` in `src/story/types.ts`, and [../CLAUDE.md](../CLAUDE.md). Status: current where a code path is named; the accessibility pass (T-0044) is done, and the `a11y-ux-reviewer` agent exists in `.claude/agents/`. No open decisions.
 
 ## Commitments
 
@@ -147,13 +147,13 @@ The Settings panel sets `Settings.textSize`; `applySettings` writes `font-size` 
 
 ## Gaps found
 
-Found by a read-only audit of `master` on 2026-12-01 (T-0044). No `a11y-ux-reviewer` agent exists in the repo, so this audit is by reading code and tests, not a reviewer verdict.
+Found by a read-only audit of `master` on 2026-12-01 (T-0044). At the time no `a11y-ux-reviewer` agent existed, so this audit was by reading code and tests, not a reviewer verdict; the agent now exists (T-1751).
 
 1. **Contrast test covers too few surfaces (fixed).** `src/game/ui/contrast.test.ts` now covers the Fact book, PauseMenu, ChapterSelectPanel, CreditsPanel, ConfirmDialog, SoundCaption and the mini-game overlays.
 2. **Live reduced-motion change is partial.** It is per scene; see [REDUCED-MOTION.md](REDUCED-MOTION.md) for which scenes react live.
 3. **Fact book is only reachable from the Title (fixed).** The Pause menu has a "Fact book" button (`PauseMenu.ts`).
 4. **Colour-only cues in Zone band, Dodge, String and Platformer art (fixed).** Tests cover Zone, String, Platformer and Dodge (progress, end states, range ring width and the slowed halo; see Colour cues).
-5. **No recorded `a11y-ux-reviewer` verdict.** The `a11y-ux-reviewer` agent does not exist yet `(planned)`, so the "reviewer verdict clean" acceptance of the accessibility pass cannot be met.
+5. **No recorded `a11y-ux-reviewer` verdict.** The agent now exists (`.claude/agents/a11y-ux-reviewer.md`, T-1751), but no verdict has been recorded yet; run it on the next accessibility pass.
 
 ## Decided
 
@@ -172,4 +172,4 @@ Found by a read-only audit of `master` on 2026-12-01 (T-0044). No `a11y-ux-revie
 - [AUDIENCE.md](AUDIENCE.md): who the game is for.
 - `.claude/rules/three-render.md`: 3D rules, including motion.
 - The full accessibility and photosensitivity pass (T-0044) is done: parts A-F landed as T-0340 to T-0346.
-- The `a11y-ux-reviewer` agent that pass names does not exist yet `(planned)`; see Gaps found.
+- The `a11y-ux-reviewer` agent that pass names exists (`.claude/agents/a11y-ux-reviewer.md`); run it and record its verdict (see Gaps found).

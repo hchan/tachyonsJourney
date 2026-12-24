@@ -2,7 +2,7 @@
 id: T-1751
 title: Add the a11y-ux-reviewer agent
 kind: process
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high
