@@ -1429,3 +1429,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The ending's journey card now lists chapters in calendar order, is titled "Your journey through the cosmic calendar", and no longer pulls focus from an open pause or settings dialog. (T-1739)
 - The speaker glow now lights Garry in the green-Garry chapters, and a speaking orb no longer grows under reduced motion when its scale is reset. (T-1740)
 - Prop placeholder looks now carry a second accent colour and a pattern code, ready for richer procedural art. (T-1729)
+- The art style bible now lists Ingrid as warm orange #E08A2E, matching the game, which keeps her clear of large saturated red. (T-1730)

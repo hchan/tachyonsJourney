@@ -2,7 +2,7 @@
 id: T-1730
 title: Style bible - Ingrid's colour matches the game (0xe08a2e)
 kind: docs
-status: ready
+status: done
 chapter: ch10-the-runaway-galaxies
 parent: none
 priority: low
