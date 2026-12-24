@@ -1872,3 +1872,98 @@ describe('StringGame room for Keep going at the win (T-1870)', () => {
     expect(new Set(ends).size).toBe(1);
   });
 });
+
+describe('StringGame second tug highlight under reduced motion (T-1885)', () => {
+  /** TUG_READ_MS: how long the last tug line holds the glide. */
+  const READ_MS = 5000;
+  type Call = { m: string; a: unknown[] };
+  let calls: Call[] = [];
+  const inner = (): { state: { progress: number }; resetAttempt(): void } =>
+    h!.scene as unknown as { state: { progress: number }; resetAttempt(): void };
+  const emit = (e: string): void =>
+    (h!.scene.input.keyboard as unknown as { emit(e: string): void }).emit(e);
+  const tug = (): void => emit('keydown-SPACE');
+  const start = (reducedMotion = true): void => {
+    calls = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    h = createSceneHarness(StringGame, { init: { ...init, reducedMotion } as MiniGameInit });
+    (h.scene as unknown as { add: Record<string, unknown> }).add.graphics = () => proxy;
+    h.create();
+  };
+  /** Whether the latest drawn frame has the wide white string. */
+  const lit = (): boolean =>
+    calls
+      .slice(calls.map((c) => c.m).lastIndexOf('clear'))
+      .some((c) => c.m === 'lineStyle' && c.a[0] === 7 && c.a[1] === 0xffffff);
+  /** Passes `ms` and says whether each frame was lit. */
+  const frames = (ms: number): boolean[] => {
+    const seen: boolean[] = [];
+    for (let t = 0; t < ms; t += 50) {
+      h!.update(50);
+      seen.push(lit());
+    }
+    return seen;
+  };
+
+  it('lights the string at the second tug and keeps it lit until the glide starts', () => {
+    start();
+    tug();
+    tug();
+    expect(lit()).toBe(true);
+    // Steady for the whole hold: no frame goes dark, so nothing flashes.
+    expect(frames(READ_MS - 50)).not.toContain(false);
+    expect(inner().state.progress).toBe(0);
+    expect(frames(50)).toEqual([false]);
+    expect(frames(500)).not.toContain(true);
+    expect(inner().state.progress).toBeGreaterThan(0);
+  });
+
+  it('does not light the hold when motion is on', () => {
+    start(false);
+    tug();
+    tug();
+    expect(lit()).toBe(false);
+    expect(frames(READ_MS + 500)).not.toContain(true);
+  });
+
+  it.each([
+    ['key', 0],
+    ['key', 1],
+    ['button', 0],
+    ['button', 1],
+  ])('lights nothing after skipping by %s with %i tugs done', (how, done) => {
+    start();
+    for (let i = 0; i < done; i += 1) tug();
+    if (how === 'key') emit('keydown-S');
+    else h!.click(skipButton());
+    expect(frames(500)).not.toContain(true);
+    expect(inner().state.progress).toBeGreaterThan(0);
+  });
+
+  it('puts the light out on restart and shutdown during the hold, twice over', () => {
+    start();
+    for (let round = 0; round < 2; round += 1) {
+      tug();
+      tug();
+      expect(frames(1000)).not.toContain(false);
+      inner().resetAttempt();
+      expect(frames(500)).not.toContain(true);
+      tug();
+      tug();
+      expect(frames(1000)).not.toContain(false);
+      h!.shutdown();
+      expect(h!.sceneListeners()).toBe(0);
+      calls = [];
+      h!.create();
+      expect(frames(500)).not.toContain(true);
+    }
+  });
+});

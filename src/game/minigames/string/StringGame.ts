@@ -374,9 +374,10 @@ export class StringGame extends MiniGameScene {
     if (!g) return;
     g.clear();
     // Glowing string: a wide dim line under a thin bright one. Steady, no flashing.
-    // A tug shakes it (a tween value); under reduced motion it only gets a static highlight.
+    // A tug shakes it (a tween value); under reduced motion it only gets a static highlight,
+    // from the first tug until the glide starts. A skipped opening has no hold, so no light.
     const shake = this.reduced ? 0 : this.tugFx.k * TUG_SHAKE_PX;
-    const lit = this.reduced && this.tugs > 0 && this.opening;
+    const lit = this.reduced && this.tugs > 0 && (this.opening || this.readMs > 0);
     const hc = this.highContrast;
     for (const [width, alpha] of [
       [10, 0.25],
