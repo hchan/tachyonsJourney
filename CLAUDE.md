@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Tachyon's Journey: an educational game for ages 9-13 about the history of the universe, told in 12 chapters (all 12 chapters are approved by the owner: chapter 10 on 2026-12-17, the other 11 on 2026-12-19). Each chapter has a Mission and a mini-game; the story spec is [README.md](README.md). It is being rewritten in Phaser 4 + TypeScript + Vite + Vitest, with three.js drawing on a second canvas behind a transparent Phaser canvas. Web first.
 
+**This is a desktop browser game, not a phone game (owner, 2026-12-17 and 2026-12-24).** No phone or portrait work, no phone testing, and no download size limits (`corepack pnpm size` only reports). Small windows matter only because browser zoom and large text make them.
+
 The libGDX/Java prototype is in `legacy/` (tag `legacy-libgdx-1.0`, notes in [legacy/BUILDING.md](legacy/BUILDING.md)). Reference only: never edit, build or "fix" it.
 
 ## Commands

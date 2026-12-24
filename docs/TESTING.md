@@ -124,7 +124,7 @@ Each story rule and the test that enforces it. The shapes differ: `emptyText`, `
 
 `corepack pnpm docs:planned` (`tools/ci/docs-planned.ts`, part of `gate`) fails if a doc line says `(planned)` next to a ticket id whose ticket is done. It only warns (`docs-planned: warn: ... dropped`, exit code unchanged) when the ticket is dropped.
 
-`tools/ci/size-check.ts` (the `size` script in `gate`) holds provisional gzip budgets per chunk kind: entry, `story` (`src/story/**`, split out in `vite.config.ts` so story data does not inflate the entry, T-0552), phaser, three, three-extras and lazy.
+`tools/ci/size-check.ts` (the `size` script in `gate`) prints the size of each chunk. It has no limits (T-1879) and fails only when there is no build.
 
 A line containing the word `planned` is exempt from checks 2 to 4. The list of known broken paths in the test file (`knownBroken`) is the only other exemption; it is empty today and must stay empty.
 

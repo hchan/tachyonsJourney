@@ -86,7 +86,7 @@ These are the proposed budgets, in force in code as constants in `tools/ci/glb-b
 - One scene per file, self-contained `.glb` only (no external `.bin` or image files, no `uri` references), no NaN or Infinity in vertex data.
 - One mesh, one material, no skinning at first (animation is sprite frames or simple transforms; skinned rigs are a later decision).
 - Sprites: 256 px frames (512 px for close-ups), atlas 2048 x 2048 max, PNG. (planned: no sprite check exists yet)
-- These numbers are a starting point for a mid-range device; there is no phone target (dropped 2026-12-17), so headless checks and the size budgets decide.
+- These numbers are a starting point for a mid-range device; there is no phone target (dropped 2026-12-17), so headless checks and the model budgets decide.
 - `gate` ends with `node tools/ci/glb-budget.ts` over the default models folder, so the folder-wide totals check (`validateTotals`, per-chapter and whole-game bytes) runs in every gate. `art-import.ts` checks only the single file, not the totals.
 
 ## 5. Models and licences

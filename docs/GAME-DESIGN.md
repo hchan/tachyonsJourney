@@ -2,6 +2,10 @@
 
 Scope: pillars, the core loop, chapter steps, mini-game rules and progression. Source of truth: `src/story/types.ts`, `src/core/progression.ts`, `src/core/contracts.ts`, `src/game/Director.ts`; the story itself is [../README.md](../README.md). Status: current; no open decisions.
 
+## Platform
+
+Desktop web browsers, with keyboard or mouse. It is not a phone game (owner, 2026-12-17 and 2026-12-24): no phone or portrait layouts, no phone testing, and no download size limits. Small windows are supported because browser zoom and large text make them. The portrait code that already landed stays, but is not extended (see [UI-SCALE.md](UI-SCALE.md)).
+
 ## Pillars
 
 Proposed by T-0038 from the README and CLAUDE.md. **D1 (decided):** the five pillars stand as written (see Decided).
