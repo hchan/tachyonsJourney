@@ -120,10 +120,6 @@ const ALLOWED_HELD: Readonly<Record<string, Readonly<Record<string, Allowed>>>> 
     n: 'amount step: matter down, one step per key event',
     e: 'amount step: energy up, one step per key event',
     r: 'amount step: energy down, one step per key event',
-    Enter: {
-      reason: 'amount step: Enter on a focused + or - button steps again per key event',
-      focusedOnly: true,
-    },
   },
   FossilLayersGame: Object.fromEntries(ARROWS.map((k) => [k, 'cursor move: focus steps along'])),
   StarKitchenGame: Object.fromEntries(ARROWS.map((k) => [k, 'cursor move: focus steps along'])),
