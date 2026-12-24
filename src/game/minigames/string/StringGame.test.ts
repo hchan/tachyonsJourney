@@ -595,3 +595,129 @@ describe('StringGame while the hint is open', () => {
     expect(inner().state.progress).toBeGreaterThan(progress);
   });
 });
+
+describe('StringGame text block over the stars and the string (T-1810)', () => {
+  const rootNode = (): FakeNode => {
+    const doc = (globalThis as unknown as { document: FakeDocument }).document;
+    return doc.body.all().find((n) => n.attrs['data-string-ui'] !== undefined) as FakeNode;
+  };
+
+  it('has a backing that alone keeps white text at 4.5:1 over a white star', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    const css = rootNode().style['cssText'] ?? '';
+    const m = /background:rgba\((\d+),(\d+),(\d+),([\d.]+)\)/.exec(css);
+    expect(m).not.toBeNull();
+    const [r, g, b, a] = m!.slice(1).map(Number) as [number, number, number, number];
+    const linear = (c: number): number =>
+      c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4;
+    const [lr, lg, lb] = [r, g, b].map((c) => linear(c * a + 255 * (1 - a))) as [number, number, number];
+    const behind = 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+    expect(1.05 / (behind + 0.05)).toBeGreaterThanOrEqual(4.5);
+    // Taps and drags still reach the canvas.
+    expect(css).toContain('pointer-events:none');
+  });
+
+  /** A game on a fake 1280x720 overlay whose text block and mission line have real positions. */
+  function laidOut() {
+    const beads: number[] = [];
+    const balls: number[] = [];
+    let colour = 0;
+    const gfx: unknown = new Proxy(() => gfx, {
+      get: (_t, key) => {
+        if (key === 'then') return undefined;
+        if (key === 'scene') return {};
+        return (...a: number[]) => {
+          if (key === 'clear') beads.length = balls.length = 0;
+          if (key === 'fillStyle') colour = a[0] as number;
+          if (key === 'fillCircle') (colour === 0x66aaff ? balls : beads).push(a[1] as number);
+          return gfx;
+        };
+      },
+    });
+    let resized = (): void => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(fn: () => void) {
+          resized = fn;
+        }
+        observe(): void {}
+        disconnect = disconnect;
+      },
+    );
+    const hh = createSceneHarness(StringGame, { init });
+    h = hh;
+    (hh.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => gfx;
+    hh.create();
+    const root = rootNode();
+    const overlay = root.parent as FakeNode;
+    const mission = overlay.all().find((n) => n.attrs['data-mission'] !== undefined) as FakeNode;
+    Object.assign(mission, { offsetTop: 96, offsetHeight: 40 });
+    return {
+      beads,
+      balls,
+      disconnect,
+      /** The text block now starts `top` px down an overlay `height` px tall. */
+      layOut(top: number, height = 720): void {
+        Object.assign(overlay, { clientWidth: 1280, clientHeight: height });
+        Object.assign(root, { offsetTop: top, offsetWidth: 1000 });
+        resized();
+      },
+    };
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('leaves the string where it was when the block is below it', () => {
+    const game = laidOut();
+    game.layOut(483);
+    expect(game.balls).toEqual([stringY(100, 0, false)]);
+    expect(game.beads[0]).toBe(stringY(100, 0, false));
+  });
+
+  it('draws the string and beads between the mission line and a tall block', () => {
+    const game = laidOut();
+    skipOpening(h!);
+    game.layOut(246);
+    for (let t = 0; t < 3000; t += 100) {
+      h!.update(100);
+      expect(Math.max(...game.beads) + 15).toBeLessThan(246);
+      expect(Math.min(...game.beads) - 15).toBeGreaterThan(136);
+    }
+  });
+
+  it('gives up the sway before it gives up the room', () => {
+    const game = laidOut();
+    skipOpening(h!);
+    game.layOut(178);
+    h!.update(100);
+    expect(Math.max(...game.beads) + 11).toBeLessThan(178);
+    expect(Math.max(...game.beads) - Math.min(...game.beads)).toBeLessThan(20);
+  });
+
+  it('keeps Tachyon on screen when steered up from a raised string', () => {
+    const game = laidOut();
+    skipOpening(h!);
+    game.layOut(246);
+    (h!.scene.input.keyboard as unknown as { emit(e: string): void }).emit('keydown-UP');
+    for (let t = 0; t < 3000; t += 100) h!.update(100);
+    expect(game.balls[0]).toBeGreaterThanOrEqual(14);
+  });
+
+  it('does not bob as the message changes length, and settles again after a resize', () => {
+    const game = laidOut();
+    game.layOut(246);
+    const raised = game.beads[0];
+    game.layOut(300);
+    expect(game.beads[0]).toBe(raised);
+    game.layOut(600, 900);
+    expect(game.beads[0]).toBe(stringY(100, 0, false));
+  });
+
+  it('stops watching the text block on shutdown', () => {
+    const game = laidOut();
+    h!.shutdown();
+    expect(game.disconnect).toHaveBeenCalledTimes(1);
+  });
+});

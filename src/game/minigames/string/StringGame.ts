@@ -28,6 +28,15 @@ const MID_Y = H / 2;
 const SWAY_PX = 40;
 const STEER_RANGE_PX = 220;
 const MAX_STEP_MS = 100;
+/** The text block's backing: dark enough that white text stays at 4.5:1 over a white star. */
+const TEXT_BACKING = 'rgba(20,30,60,0.75)';
+/** The text column: the intro's 720px at normal size, wider at large text so the block stays low. */
+const TEXT_COLUMN = 'max(720px,min(45rem,100% - 7rem - 16px))';
+/** Kept free above the text block, on top of the sway: a bead, or the line in a tug shake. */
+const STRING_CLEAR_PX = 20;
+/** How far a reached bead's ring reaches from the string. */
+const BEAD_REACH_PX = 17;
+const TACHYON_PX = 14;
 
 /** Draft for owner: the opening prompt and one live line per tug (README ~:222-224). Each is 25 words or fewer. */
 export const TUG_PROMPT =
@@ -42,9 +51,15 @@ const TUG_SHAKE_PX = 14;
 export const TUG_SKIP_LABEL = 'Skip the tugs';
 
 /** Height of the string at x. Pure of frame count; amplitude is 0 under reduced motion. */
-export function stringY(x: number, timeMs: number, reduced: boolean): number {
-  if (reduced) return MID_Y;
-  return MID_Y + SWAY_PX * Math.sin(x / 160 + timeMs / 2500);
+export function stringY(
+  x: number,
+  timeMs: number,
+  reduced: boolean,
+  midY = MID_Y,
+  sway = SWAY_PX,
+): number {
+  if (reduced) return midY;
+  return midY + sway * Math.sin(x / 160 + timeMs / 2500);
 }
 
 /**
@@ -77,6 +92,12 @@ export class StringGame extends MiniGameScene {
   /** For the 3D string only: real tugs plus reached beads (a skipped opening adds none). */
   private stageTugs = 0;
   private msSinceTug = 0;
+  /** The 2D string's midline and sway. A tall text block (large text) raises and flattens it. */
+  private midY = MID_Y;
+  private sway = SWAY_PX;
+  /** The highest the text block has reached in this view, so the string does not bob with it. */
+  private blockTop = H;
+  private view = '';
 
   constructor() {
     super(STRING_SCENE_KEY);
@@ -94,6 +115,9 @@ export class StringGame extends MiniGameScene {
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
     this.beads = memoryBeads();
     this.positions = beadPositions(this.beads.length);
+    this.midY = MID_Y;
+    this.sway = SWAY_PX;
+    this.view = '';
     this.gfx = this.add.graphics();
     this.buildDom();
     this.bindInput();
@@ -261,14 +285,18 @@ export class StringGame extends MiniGameScene {
   }
 
   private tachyonY(): number {
-    return (
-      stringY(this.tachyonX(), this.elapsed, this.reduced) - this.state.offset * STEER_RANGE_PX
-    );
+    // Less upward room under a raised string: keep Tachyon on screen.
+    const range = Math.max(0, Math.min(STEER_RANGE_PX, this.midY - this.sway - TACHYON_PX));
+    return this.stringAt(this.tachyonX()) - this.state.offset * range;
+  }
+
+  private stringAt(x: number): number {
+    return stringY(x, this.elapsed, this.reduced, this.midY, this.sway);
   }
 
   /** String height at x with the tug shake added. */
   private bend(x: number, shake: number): number {
-    return stringY(x, this.elapsed, this.reduced) + shake * Math.sin(x / 40 + this.elapsed / 40);
+    return this.stringAt(x) + shake * Math.sin(x / 40 + this.elapsed / 40);
   }
 
   private draw(): void {
@@ -293,7 +321,7 @@ export class StringGame extends MiniGameScene {
     }
     this.positions.forEach((p, i) => {
       const x = X0 + (X1 - X0) * p;
-      const y = stringY(x, this.elapsed, this.reduced);
+      const y = this.stringAt(x);
       if (i < this.reachedCount) {
         // Reached: bigger, with a white ring, so it differs by shape and not only by colour.
         g.lineStyle(3, 0xffffff, 1);
@@ -310,7 +338,7 @@ export class StringGame extends MiniGameScene {
       }
     });
     g.fillStyle(0x66aaff, 1);
-    g.fillCircle(this.tachyonX(), this.tachyonY(), 14);
+    g.fillCircle(this.tachyonX(), this.tachyonY(), TACHYON_PX);
     // High contrast: a black empty track with a 2 px white outline, so the mint fill stands out.
     g.fillStyle(hc ? 0x000000 : 0xffffff, hc ? 1 : 0.2);
     g.fillRect(X0, 16, X1 - X0, 8);
@@ -395,19 +423,20 @@ export class StringGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-string-ui', '');
-    introLine(this.miniInit.spec, root);
-    root.style.cssText = `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.375)} sans-serif;pointer-events:none;`;
+    const intro = introLine(this.miniInit.spec, root);
+    if (intro) intro.style.maxWidth = 'none';
+    root.style.cssText = `position:absolute;left:0;right:0;bottom:8px;margin:0 auto;width:calc(${TEXT_COLUMN} + 16px);max-width:100%;box-sizing:border-box;padding:4px 8px;background:${TEXT_BACKING};border-radius:8px;text-align:center;color:#fff;font:${uiFont(1.375)} sans-serif;pointer-events:none;`;
     const count = document.createElement('p');
     count.setAttribute('data-string-count', '');
     count.style.cssText = 'margin:0 auto 4px;';
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
-    msg.style.cssText = 'margin:0 auto;max-width:640px;';
+    msg.style.cssText = 'margin:0 auto;max-width:max(640px,min(40rem,100%));';
     // The spec's how-to-play line: static text, no aria-live, removed with the overlay.
     const how = document.createElement('p');
     how.setAttribute('data-string-howto', '');
     how.textContent = this.miniInit.spec.howToPlay;
-    how.style.cssText = 'margin:0 auto 4px;max-width:640px;';
+    how.style.cssText = 'margin:0 auto 4px;max-width:max(640px,min(40rem,100%));';
     const skip = document.createElement('button');
     skip.type = 'button';
     // aria-label keeps the accessible name the plain label; the visible "S Skip the tugs" is aria-hidden.
@@ -433,6 +462,44 @@ export class StringGame extends MiniGameScene {
     root.focus();
     this.gameArea = root;
     this.count = count;
+    this.watchText(root);
+  }
+
+  /** Text size, zoom, window and message changes all move the top of the text block. */
+  private watchText(root: HTMLElement): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(() => {
+      this.placeString();
+      this.draw();
+    });
+    watch.observe(root);
+    if (root.parentElement) watch.observe(root.parentElement);
+    this.onTeardown(() => watch.disconnect());
+  }
+
+  /** Keeps the 2D string above the text block, and below the mission line while there is room. */
+  private placeString(): void {
+    const root = this.gameArea;
+    const overlay = root?.parentElement;
+    if (!root || !overlay) return;
+    // DOM pixels to game pixels: the overlay covers the canvas exactly.
+    const scale = H / overlay.clientHeight;
+    const top = root.offsetTop * scale;
+    if (!Number.isFinite(top)) return;
+    const font = typeof getComputedStyle === 'function' ? getComputedStyle(root).fontSize : '';
+    const view = `${overlay.clientWidth}x${overlay.clientHeight} ${root.offsetWidth} ${font}`;
+    if (view !== this.view) {
+      this.view = view;
+      this.blockTop = H;
+    }
+    this.blockTop = Math.min(this.blockTop, top);
+    const mission = overlay.querySelectorAll<HTMLElement>('[data-mission]')[0];
+    const missionEnd = mission ? (mission.offsetTop + mission.offsetHeight) * scale : 0;
+    const highest = missionEnd + BEAD_REACH_PX;
+    const lowest = this.blockTop - STRING_CLEAR_PX;
+    // Short of room, the sway shrinks first; then the midline stops under the mission line.
+    this.sway = Math.max(0, Math.min(SWAY_PX, (lowest - highest) / 2));
+    this.midY = Math.max(highest, Math.min(MID_Y, lowest - this.sway));
   }
 
   private showCount(): void {
