@@ -7,7 +7,7 @@ describe('castMaterial', () => {
   it('is a texture-free ShaderMaterial with the look colour and eye count', () => {
     const m = createCastMaterial(THREE, CAST_LOOKS.tachyon);
     expect(m).toBeInstanceOf(THREE.ShaderMaterial);
-    expect((m.uniforms['uBody']!.value as THREE.Color).getHex()).toBe(0xf4f32d);
+    expect((m.uniforms['uBody']!.value as THREE.Color).getHex(THREE.LinearSRGBColorSpace)).toBe(0xf4f32d);
     expect(m.uniforms['uEyes']!.value).toBe(1);
     for (const u of Object.values(m.uniforms)) expect(u.value).not.toBeInstanceOf(THREE.Texture);
     expect(createCastMaterial(THREE, CAST_LOOKS.tera).uniforms['uBlush']!.value).toBe(1);
@@ -42,6 +42,17 @@ describe('castMaterial', () => {
     m.dispose();
   });
 
+  it('passes the body colour raw, matching how uBowtie is built', () => {
+    const m = createCastMaterial(THREE, CAST_LOOKS.garry);
+    const body = m.uniforms['uBody']!.value as THREE.Color;
+    const bow = m.uniforms['uBowtie']!.value as THREE.Color;
+    expect(body.r).toBeCloseTo(0.541, 3);
+    expect(body.g).toBeCloseTo(0.302, 3);
+    expect(body.b).toBeCloseTo(1.0, 3);
+    expect([body.r, body.g, body.b]).toEqual([bow.r, bow.g, bow.b]);
+    m.dispose();
+  });
+
   it('gives each member its own material', () => {
     const a = createCastMaterial(THREE, CAST_LOOKS.harry);
     const b = createCastMaterial(THREE, CAST_LOOKS.helen);
@@ -53,7 +64,7 @@ describe('castMaterial', () => {
   it('sets uniforms from every look and fires dispose', () => {
     for (const look of Object.values(CAST_LOOKS)) {
       const m = createCastMaterial(THREE, look);
-      expect((m.uniforms['uBody']!.value as THREE.Color).getHex()).toBe(look.body);
+      expect((m.uniforms['uBody']!.value as THREE.Color).getHex(THREE.LinearSRGBColorSpace)).toBe(look.body);
       expect(m.uniforms['uEyes']!.value).toBe(look.eyes);
       expect(m.uniforms['uBlush']!.value).toBe(look.blush ? 1 : 0);
       expect(m.uniforms['uOpen']!.value).toBe(1);
