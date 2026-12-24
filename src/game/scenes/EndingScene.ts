@@ -20,7 +20,7 @@ export const ENDING_TEXT = {
   tryAnother: 'Try another ending',
   back: 'Back to title',
   noOther: 'There is no other ending to try yet.',
-  journeyAbove: 'Your journey card is above.',
+  journeyReady: 'Your journey card is ready.',
   friend: 'Someone is still searching for Tachyon... One of the other endings will show you who!',
 } as const;
 
@@ -50,6 +50,8 @@ interface EndingDirector {
 
 export interface EndingDom {
   readonly root: HTMLElement;
+  /** The title: focus starts here, so the screen opens where the child is looking. */
+  readonly heading: HTMLHeadingElement;
   readonly tryButton: HTMLButtonElement;
   readonly button: HTMLButtonElement;
   /** Where the lazily loaded found list goes. */
@@ -100,6 +102,9 @@ export function buildEndingDom(
 
   const heading = doc.createElement('h1');
   heading.textContent = ending.title;
+  // Focusable by script only: not a Tab stop, and no ring around a title nobody can press.
+  heading.tabIndex = -1;
+  heading.style.outline = 'none';
   root.appendChild(heading);
 
   for (const line of ending.lines) {
@@ -152,11 +157,11 @@ export function buildEndingDom(
   };
   const tryButton = mk(ENDING_TEXT.tryAnother, onTryAnother);
   const button = mk(ENDING_TEXT.back, onBack);
-  // Focus starts here, so the friend line is heard without reading down to it.
+  // Tabbing here, or closing the journey card, reads the friend line with the button.
   if (friendId) tryButton.setAttribute('aria-describedby', friendId);
   root.appendChild(actions);
 
-  return { root, tryButton, button, listSlot, cardsSlot, journeySlot, status };
+  return { root, heading, tryButton, button, listSlot, cardsSlot, journeySlot, status };
 }
 
 /** The backdrop modules, loaded on demand so the startup chunk stays small. */
@@ -290,20 +295,20 @@ export class EndingScene extends Phaser.Scene {
           this.journey?.destroy();
           this.journey = undefined;
           // A newer message stays.
-          if (dom.status.textContent === ENDING_TEXT.journeyAbove) dom.status.textContent = '';
+          if (dom.status.textContent === ENDING_TEXT.journeyReady) dom.status.textContent = '';
           dom.tryButton.focus();
         });
         // No focus on load: the card may be out of sight, and Enter would close it unseen.
-        // It sits above the focused button, so say that it is there.
-        dom.status.textContent = ENDING_TEXT.journeyAbove;
+        // It may be out of sight, so say that it is ready.
+        dom.status.textContent = ENDING_TEXT.journeyReady;
       })
       .catch(() => {
         // The journey card is a bonus: without it the screen still works.
       });
     void this.mountBackdrop(ending.id, run);
     // Leave focus in an open dialog (pause menu, settings); this scene's root is not aria-modal.
-    // preventScroll: the screen starts at its title, not down at the buttons.
-    if (!otherModalOpen(document)) dom.tryButton.focus({ preventScroll: true });
+    // The title, not a button: the buttons can be far below the window, out of sight.
+    if (!otherModalOpen(document)) dom.heading.focus({ preventScroll: true });
   }
 
   /** The backdrop is a bonus: without WebGL2 (the host throws) or three the DOM screen stands alone. */

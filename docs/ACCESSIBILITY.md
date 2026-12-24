@@ -129,7 +129,7 @@ Mini-game keyboard controls, one row per scene class in `MINIGAME_SCENES` (copie
 | Fossil layers | ArrowUp or ArrowLeft, ArrowDown or ArrowRight move focus; Enter or Space picks | `fossils/FossilLayersGame.ts` |
 | String path | ArrowUp, ArrowDown bend the string; Space or Enter tugs; S skips the opening | `string/StringGame.ts` |
 
-The other screens (ending choice, ending screen) are in [KEYBOARD.md](KEYBOARD.md): in the ending choice, focus starts on the first answer; on the ending screen it starts on "Try another ending"; Tab moves between buttons, Enter or Space presses (`EndingChoicePanel.ts`, `scenes/EndingScene.ts`).
+The other screens (ending choice, ending screen) are in [KEYBOARD.md](KEYBOARD.md): in the ending choice, focus starts on the first answer; on the ending screen it starts on the title, so the screen opens at the top, and the first Tab goes forward into the screen's controls; closing the journey card focuses "Try another ending". Tab moves between controls, Enter or Space presses (`EndingChoicePanel.ts`, `scenes/EndingScene.ts`).
 
 **X1 (decided):** there is no one-button mode (see Decided).
 

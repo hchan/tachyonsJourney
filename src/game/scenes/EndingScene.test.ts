@@ -110,6 +110,7 @@ class FakeEl {
   textContent = '';
   type = '';
   id = '';
+  tabIndex?: number;
   removed = false;
   constructor(readonly tag: string) {}
   setAttribute(k: string, v: string): void {
@@ -207,7 +208,7 @@ describe('EndingScene', () => {
     vi.unstubAllGlobals();
   });
 
-  it('focuses Try another only when no other dialog is open', () => {
+  it('focuses the title only when no other dialog is open', () => {
     const spy = vi.spyOn(FakeEl.prototype, 'focus');
     try {
       setup({ ending: 'bogus', onBack: vi.fn() });
@@ -250,12 +251,13 @@ describe('EndingScene', () => {
     vi.unstubAllGlobals();
   });
 
-  it('focuses Try another on open without scrolling', () => {
+  const titleOf = (root: FakeEl): FakeEl => root.children[0] as FakeEl;
+
+  it('focuses the title on open without scrolling, and neither button', () => {
     const spy = vi.spyOn(FakeEl.prototype, 'focus');
     try {
-      const { root } = setup({});
-      const actions = root.children[root.children.length - 1] as FakeEl;
-      expect(spy.mock.contexts).toEqual([actions.children[0]]);
+      const { root } = setup({ ending: 'big-rip', found: [] });
+      expect(spy.mock.contexts).toEqual([titleOf(root)]);
       expect(spy.mock.calls).toEqual([[{ preventScroll: true }]]);
     } finally {
       spy.mockRestore();
@@ -263,7 +265,17 @@ describe('EndingScene', () => {
     }
   });
 
-  it('keeps focus on Try another when the journey card mounts, and returns it on close', async () => {
+  it('lets the title take focus as a heading, without making it a Tab stop', () => {
+    const { root } = setup({});
+    const title = titleOf(root);
+    expect(title.tag).toBe('h1');
+    expect(title.attrs['role']).toBeUndefined();
+    expect(title.tabIndex).toBe(-1);
+    expect(title.style['outline']).toBe('none');
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps focus on the title when the journey card mounts, and goes to Try another on close', async () => {
     journey.focused = 0;
     journey.made = 0;
     const spy = vi.spyOn(FakeEl.prototype, 'focus');
@@ -273,16 +285,18 @@ describe('EndingScene', () => {
       await vi.waitFor(() => expect(journey.made).toBe(1), { timeout: 2000 });
       await flush();
       expect(journey.focused).toBe(0);
-      expect(spy.mock.contexts).toEqual([tryBtn]);
+      expect(spy.mock.contexts).toEqual([titleOf(root)]);
       journey.close?.();
-      expect(spy.mock.contexts).toEqual([tryBtn, tryBtn]);
+      expect(spy.mock.contexts).toEqual([titleOf(root), tryBtn]);
+      // Scrolling is allowed here, so the button comes into sight.
+      expect(spy.mock.calls[1]).toEqual([]);
     } finally {
       spy.mockRestore();
       vi.unstubAllGlobals();
     }
   });
 
-  const ABOVE = 'Your journey card is above.';
+  const READY = 'Your journey card is ready.';
   const statusOf = (root: FakeEl): FakeEl | undefined =>
     root.children.find((c) => c.attrs['role'] === 'status');
   const withCard = async (data: Record<string, unknown> = {}) => {
@@ -292,12 +306,12 @@ describe('EndingScene', () => {
     return made;
   };
 
-  it('says the journey card is above once it mounts, without moving focus', async () => {
+  it('says the journey card is ready once it mounts, without moving focus', async () => {
     const spy = vi.spyOn(FakeEl.prototype, 'focus');
     try {
       const { root } = await withCard();
-      expect(statusOf(root)?.textContent).toBe(ABOVE);
-      expect(spy.mock.contexts).toEqual([actionsOf(root)[0]]);
+      expect(statusOf(root)?.textContent).toBe(READY);
+      expect(spy.mock.contexts).toEqual([titleOf(root)]);
       expect(root.children.filter((c) => 'aria-live' in c.attrs)).toHaveLength(1);
     } finally {
       spy.mockRestore();
@@ -314,7 +328,7 @@ describe('EndingScene', () => {
       querySelector: (sel: string) => (sel === '[aria-modal="true"]' ? {} : null),
     });
     await vi.waitFor(() => expect(journey.made).toBe(1), { timeout: 2000 });
-    expect(statusOf(root)?.textContent).toBe(ABOVE);
+    expect(statusOf(root)?.textContent).toBe(READY);
     vi.unstubAllGlobals();
   });
 
@@ -342,7 +356,7 @@ describe('EndingScene', () => {
 
   it('clears the line when the card closes', async () => {
     const { root } = await withCard();
-    expect(statusOf(root)?.textContent).toBe(ABOVE);
+    expect(statusOf(root)?.textContent).toBe(READY);
     journey.close?.();
     expect(statusOf(root)?.textContent).toBe('');
     vi.unstubAllGlobals();

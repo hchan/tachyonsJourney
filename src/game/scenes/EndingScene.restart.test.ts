@@ -193,11 +193,11 @@ describe('EndingScene journey card', () => {
     expect(slot.children).toEqual(cards(ui));
   });
 
-  it('keeps focus on Try another when the card loads, and takes none when a modal is open', async () => {
+  it('keeps focus on the title when the card loads, and takes none when a modal is open', async () => {
     const open = setup(false);
     open.scene.create(open.data);
     await waitFor(() => cards(open.ui).length === 1);
-    expect(focused?.textContent).toBe('Try another ending');
+    expect(focused?.textContent).toBe('The Big Rip');
     open.events.emit('shutdown');
 
     const modal = setup(true);
