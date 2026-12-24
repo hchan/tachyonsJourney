@@ -136,8 +136,8 @@ export const ch09: Chapter = {
     {
       id: 'ch09.fact.dark',
       title: 'Dark matter and dark energy',
-      body: "The European Space Agency's Planck satellite suggests the universe is about 5% ordinary matter (atoms), 27% dark matter and 68% dark energy. Nobody knows what the dark parts are. These numbers may change.",
-      tag: 'best-idea',
+      body: "The European Space Agency's Planck satellite suggests the universe is about 5% ordinary matter (atoms), 27% dark matter and 68% dark energy. Scientists measured these numbers carefully, but nobody knows what the dark parts are.",
+      tag: 'established',
     },
     {
       id: 'ch09.fact.lensing',
