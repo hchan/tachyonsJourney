@@ -720,6 +720,55 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
     h!.shutdown();
     expect(game.disconnect).toHaveBeenCalledTimes(1);
   });
+
+  const holdDown = (): void =>
+    (h!.scene.input.keyboard as unknown as { emit(e: string): void }).emit('keydown-DOWN');
+
+  it.each([483, 246])(
+    'keeps Tachyon above a block starting at %s px with Down held, and still wins (T-1820)',
+    (top) => {
+      const game = laidOut();
+      skipOpening(h!);
+      game.layOut(top);
+      holdDown();
+      for (let t = 0; t < 8000; t += 100) {
+        h!.update(100);
+        expect(game.balls[0]! + 14).toBeLessThanOrEqual(top + 1e-6);
+      }
+      // Steered all the way down: resting on the block, not stuck on the string.
+      expect(game.balls[0]).toBeCloseTo(top - 14);
+      run(h!, STRING_MAX_DURATION_MS);
+      expect(h!.results).toHaveLength(1);
+      const sc = h!.scene as unknown as { count: { textContent: string } };
+      expect(sc.count.textContent).toBe(beadCountText(memoryBeads().length, memoryBeads().length));
+    },
+  );
+
+  it('steers as far down as before when the block is well below (T-1820)', () => {
+    const game = laidOut();
+    skipOpening(h!);
+    game.layOut(700);
+    holdDown();
+    for (let t = 0; t < 2000; t += 100) h!.update(100);
+    const sc = h!.scene as unknown as { elapsed: number; state: { progress: number } };
+    const onString = stringY(100 + 1080 * sc.state.progress, sc.elapsed, false);
+    expect(game.balls[0]! - onString).toBeCloseTo(220);
+  });
+
+  it('moves the downward limit when the text block changes (T-1820)', () => {
+    const game = laidOut();
+    skipOpening(h!);
+    game.layOut(483);
+    holdDown();
+    for (let t = 0; t < 2000; t += 100) h!.update(100);
+    expect(game.balls[0]).toBeCloseTo(469);
+    // A longer message makes the block taller.
+    game.layOut(420);
+    expect(game.balls[0]).toBeCloseTo(406);
+    // Text size or window changed: the old, higher top is forgotten (600 of 900 is 480 game px).
+    game.layOut(600, 900);
+    expect(game.balls[0]).toBeCloseTo(466);
+  });
 });
 
 

@@ -2,7 +2,7 @@
 id: T-1820
 title: Steering down in the string game keeps Tachyon clear of the text block
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: normal
