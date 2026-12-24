@@ -7,7 +7,7 @@ vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMo
 const { createSceneHarness, FakeEmitter, FakeNode } = await import('../testing/sceneHarness');
 type FakeNode = InstanceType<typeof FakeNode>;
 const { winSparkle } = await import('../winSparkle');
-const { FossilLayersGame } = await import('./FossilLayersGame');
+const { FossilLayersGame, fitPaintedLayers, MIN_LAYER_PX } = await import('./FossilLayersGame');
 const { FOSSILS, GENTLE_FOSSIL_COUNT, FULL_FOSSIL_COUNT, dealFossils } =
   await import('../../../core/fossilLayers');
 
@@ -694,5 +694,172 @@ describe('FossilLayersGame layout watcher teardown (T-1816)', () => {
     }
     h!.shutdown();
     expect(disconnects).toEqual([1, 1, 1]);
+  });
+});
+
+describe('fitPaintedLayers (T-1839)', () => {
+  /** Bottom of the lowest painted layer: the last seam is not painted. */
+  const bottom = (f: { top: number; layerH: number }, n: number): number =>
+    f.top + n * f.layerH - 4;
+
+  it('keeps the usual size and place when there is room', () => {
+    expect(fitPaintedLayers(5, 60, 600, 1)).toEqual({ top: 70, layerH: 56 });
+  });
+
+  it('slides a full-size stack to stay between the mission line and the words', () => {
+    expect(fitPaintedLayers(3, 90, 600, 1)).toEqual({ top: 94, layerH: 56 });
+    const up = fitPaintedLayers(3, 20, 200, 1)!;
+    expect(up).toEqual({ top: 28, layerH: 56 });
+    expect(bottom(up, 3)).toBeLessThanOrEqual(196);
+  });
+
+  it.each([
+    ['1280x720', 69, 247, 1],
+    ['1024x768', 54, 148, 0.8],
+    ['960x540', 51, 134, 0.75],
+  ])('shrinks into the gap as measured at %s', (_size, mission, words, scale) => {
+    const fit = fitPaintedLayers(5, mission, words, scale)!;
+    expect(fit.layerH).toBeLessThan(56);
+    expect(fit.layerH * scale).toBeGreaterThanOrEqual(MIN_LAYER_PX);
+    expect(fit.top * scale).toBeGreaterThan(mission);
+    expect(bottom(fit, 5) * scale).toBeLessThan(words);
+  });
+
+  it('gives up only below the smallest layer worth showing', () => {
+    const gap = (layer: number): number => 4 + 5 * layer + 4;
+    expect(fitPaintedLayers(5, 0, gap(MIN_LAYER_PX), 1)?.layerH).toBe(MIN_LAYER_PX);
+    expect(fitPaintedLayers(5, 0, gap(MIN_LAYER_PX - 0.1), 1)).toBeNull();
+    expect(fitPaintedLayers(5, 300, 100, 1)).toBeNull();
+  });
+});
+
+describe('FossilLayersGame painted layers fit above the words (T-1839)', () => {
+  type Box = { top: number; bottom: number };
+  /** 1280x720 as Chrome measured it: the mission line's bottom and the first words' top. */
+  let measured = { missionBottom: 69, wordsTop: 247 };
+  /** Full-width bars of the last drawing, then the opened (cream) parts. */
+  let bars: Box[] = [];
+  let opened: Box[] = [];
+  let shown = true;
+
+  beforeEach(() => {
+    measured = { missionBottom: 69, wordsTop: 247 };
+    bars = [];
+    opened = [];
+    shown = true;
+    vi.mocked(winSparkle).mockClear();
+    vi.spyOn(FakeNode.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: FakeNode,
+    ) {
+      const rect = (top: number, bottom: number) =>
+        ({ left: 0, top, bottom, width: 1280, height: bottom - top }) as ReturnType<
+          FakeNode['getBoundingClientRect']
+        >;
+      if (this.attrs['data-mission'] !== undefined) return rect(0, measured.missionBottom);
+      if (this.attrs['data-fossil-ui'] !== undefined) return rect(measured.wordsTop, 708);
+      return rect(0, 720);
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function begin(init: MiniGameInit = mk()): void {
+    const gfx: unknown = new Proxy(
+      {},
+      {
+        get: (_t, m) =>
+          m === 'then'
+            ? undefined
+            : (...a: number[]) => {
+                if (m === 'clear') [bars, opened] = [[], []];
+                if (m === 'setVisible') shown = Boolean(a[0]);
+                if (m === 'fillRect')
+                  (a[2] === 520 ? bars : opened).push({ top: a[1]!, bottom: a[1]! + a[3]! });
+                return gfx;
+              },
+      },
+    );
+    h = createSceneHarness(FossilLayersGame, { init });
+    (h.scene as unknown as { add: Record<string, unknown> }).add.graphics = () => gfx;
+    h.create();
+  }
+  const scale = (): InstanceType<typeof FakeEmitter> =>
+    (h!.scene as unknown as { game: { scale: InstanceType<typeof FakeEmitter> } }).game.scale;
+  const top = (): number => Math.min(...bars.map((b) => b.top));
+  const bottom = (): number => Math.max(...bars.map((b) => b.bottom));
+  const between = (count: number): void => {
+    expect(shown).toBe(true);
+    expect(bars).toHaveLength(count);
+    expect(top()).toBeGreaterThan(measured.missionBottom);
+    expect(bottom()).toBeLessThan(measured.wordsTop);
+  };
+
+  it('draws every layer between the mission line and the words', () => {
+    begin();
+    between(FULL_FOSSIL_COUNT);
+  });
+
+  it('digs and sparkles inside the fitted stack, following words that move mid-dig', () => {
+    begin();
+    solve();
+    const before = bottom();
+    measured.wordsTop = 180;
+    scale().emit('resize');
+    between(FULL_FOSSIL_COUNT);
+    expect(bottom()).toBeLessThan(before);
+    (h!.scene as unknown as { dig: { k: number } }).dig.k = 1;
+    runTimers();
+    expect(opened).toHaveLength(FULL_FOSSIL_COUNT);
+    opened.forEach((cream, i) => {
+      expect(cream.top).toBeGreaterThan(bars[i]!.top);
+      expect(cream.bottom).toBeGreaterThan(cream.top);
+      expect(cream.bottom).toBeLessThan(bars[i]!.bottom);
+    });
+    expect(vi.mocked(winSparkle).mock.calls[0]![2]).toBeCloseTo((top() + bottom() + 4) / 2);
+  });
+
+  it('hides the layers when the gap is too small, and draws them again when it grows', () => {
+    begin();
+    measured.wordsTop = 100;
+    scale().emit('resize');
+    expect(shown).toBe(false);
+    measured.wordsTop = 247;
+    scale().emit('resize');
+    between(FULL_FOSSIL_COUNT);
+  });
+
+  it('redraws fitted layers after a spell in two columns', () => {
+    begin();
+    measured = { missionBottom: 136, wordsTop: -196 };
+    scale().emit('resize');
+    expect(shown).toBe(false);
+    measured = { missionBottom: 69, wordsTop: 247 };
+    scale().emit('resize');
+    between(FULL_FOSSIL_COUNT);
+  });
+
+  it('fits the three layers of Try it easier', () => {
+    begin();
+    const five = bars[0]!.bottom - bars[0]!.top;
+    wrong();
+    missAgain();
+    h!.click(h!.panelButton('Try it easier'));
+    between(GENTLE_FOSSIL_COUNT);
+    expect(bars[0]!.bottom - bars[0]!.top).toBeGreaterThan(five);
+  });
+
+  it('listens for one scale resize per run and none after shutdown, over two restarts', () => {
+    begin();
+    const first = scale().listenerCount('resize');
+    for (let run = 0; run < 2; run++) {
+      h!.shutdown();
+      expect(scale().listenerCount('resize')).toBe(0);
+      h!.create();
+      expect(scale().listenerCount('resize')).toBe(first);
+      between(FULL_FOSSIL_COUNT);
+    }
+    h!.shutdown();
+    expect(scale().listenerCount()).toBe(0);
   });
 });
