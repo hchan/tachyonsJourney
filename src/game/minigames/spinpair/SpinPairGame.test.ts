@@ -456,3 +456,156 @@ describe('SpinPairGame at the largest text size', () => {
     expect(text.scrollTop).toBe(100);
   });
 });
+
+describe('SpinPairGame ring clear of the words', () => {
+  type Circle = [number, number, number];
+  let resized: () => void = () => {};
+  let disconnected = 0;
+  let frames = new Map<number, () => void>();
+  let size = 'normal';
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Opens the game at a text size, with observers and animation frames under the test's control. */
+  function open(textSize: string): void {
+    disconnected = 0;
+    frames = new Map();
+    size = textSize;
+    let next = 0;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(fn: () => void) {
+          resized = fn;
+        }
+        observe(): void {}
+        disconnect(): void {
+          disconnected += 1;
+        }
+      },
+    );
+    vi.stubGlobal('requestAnimationFrame', (fn: () => void) => {
+      frames.set(++next, fn);
+      return next;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+    fired = 0;
+    h = createSceneHarness(SpinPairGame, { init: mk() });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-text-size' ? size : null),
+    };
+    h.create();
+  }
+  const runFrames = (): void => {
+    const due = [...frames.values()];
+    frames.clear();
+    for (const fn of due) fn();
+  };
+  const ui = (): FakeNode =>
+    (globalThis as unknown as { document: { body: FakeNode } }).document.body
+      .all()
+      .find((n) => n.attrs['data-spin-ui'] !== undefined)!;
+  /** Where the words and buttons start, in game px (the overlay is 1280 game px wide). */
+  const wordsStart = (): number => (parseFloat(ui().style['left'] ?? '0') / 100) * 1280;
+  /** Every circle drawn with this dot lit: the ring, the centre and the lit dot. */
+  function circles(lit: Spin): Circle[] {
+    const calls: Circle[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: number[]) => {
+              if (m === 'fillCircle' || m === 'strokeCircle') calls.push(a as Circle);
+              return proxy;
+            },
+    });
+    const s = h!.scene as unknown as { gfx: unknown; lit: Spin; draw: () => void };
+    s.gfx = proxy;
+    s.lit = lit;
+    s.draw();
+    return calls;
+  }
+  const ringX = (): number => circles('up')[0]![0];
+
+  it.each(['large', 'max'])('draws the ring and each lit dot beside the words at %s text', (t) => {
+    open(t);
+    for (const dir of ['up', 'down', 'left', 'right'] as Spin[]) {
+      const drawn = circles(dir);
+      expect(drawn).toHaveLength(3);
+      for (const [x, y, r] of drawn) {
+        expect(x - r, dir).toBeGreaterThanOrEqual(0);
+        expect(x + r, dir).toBeLessThanOrEqual(wordsStart());
+        // Below the mission line and above the buttons.
+        expect(y - r, dir).toBeGreaterThan(150);
+        expect(y + r, dir).toBeLessThan(600);
+      }
+      // The lit dot stays the biggest dot, so it is still easy to see.
+      expect(drawn[2]![2]).toBeGreaterThan(drawn[1]![2]);
+      expect(drawn[2]![2]).toBeGreaterThanOrEqual(20);
+    }
+  });
+
+  it('keeps the ring at the centre and the words across the stage at normal text', () => {
+    open('normal');
+    expect(circles('down').map((c) => c.slice(0, 2))).toEqual([
+      [640, 320],
+      [640, 320],
+      [640, 430],
+    ]);
+    expect(circles('down')[0]![2]).toBe(110);
+    expect(wordsStart()).toBe(0);
+  });
+
+  it('follows a text size change, from the observer and from the scale resize', () => {
+    open('normal');
+    const scale = (h!.scene as unknown as { game: { scale: FakeEmitter } }).game.scale;
+    size = 'max';
+    resized();
+    runFrames();
+    expect(ringX()).toBeLessThan(200);
+    expect(wordsStart()).toBeGreaterThan(200);
+    size = 'normal';
+    scale.emit('resize');
+    runFrames();
+    expect(ringX()).toBe(640);
+    expect(wordsStart()).toBe(0);
+  });
+
+  it('puts the win sparkle on the ring', () => {
+    open('max');
+    play(h!);
+    for (let r = 1; r <= 3; r++) {
+      answerRound();
+      if (r < 3) {
+        play(h!);
+        play(h!);
+      }
+    }
+    expect(vi.mocked(winSparkle).mock.calls[0]?.[1]).toBeLessThan(200);
+  });
+
+  it('leaves no observer, resize listener or pending frame across two restarts', () => {
+    open('max');
+    const scene = h!.scene as unknown as {
+      init(d: unknown): void;
+      create(): void;
+      game: { scale: FakeEmitter };
+    };
+    const listeners: number[] = [];
+    for (let run = 0; run < 3; run++) {
+      if (run > 0) {
+        scene.init({ init: mk(), onFinish: () => {} });
+        scene.create();
+      }
+      resized();
+      resized();
+      expect(frames.size).toBe(1);
+      listeners.push(scene.game.scale.listenerCount('resize'));
+      h!.shutdown();
+      expect(disconnected).toBe(run + 1);
+      expect(frames.size).toBe(0);
+      expect(scene.game.scale.listenerCount('resize')).toBe(0);
+    }
+    expect(listeners).toEqual([listeners[0], listeners[0], listeners[0]]);
+  });
+});
