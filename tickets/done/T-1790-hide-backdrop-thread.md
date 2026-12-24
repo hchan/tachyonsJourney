@@ -2,7 +2,7 @@
 id: T-1790
 title: Hide the wormhole backdrop's thin string behind the ch12 string game
 kind: bug
-status: ready
+status: done
 chapter: ch12-you-found-me
 parent: none
 priority: normal

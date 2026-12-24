@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { displacement, harmonicCount, tugEnvelope } from '../../core/stringResonance';
 import { CastOrb, sharedCastGeometryRefs } from '../cast/CastOrb';
+import { MemoryRenderer } from '../testing/memoryRenderer';
 import { MAX_FADE_HZ } from './backdrops';
 import { STRING_AMPLITUDE, STRING_Y, StringStage, type StringStageState } from './StringStage';
 
@@ -335,5 +336,71 @@ describe('StringStage disposal', () => {
       stage.update(100);
       stage.dispose();
     }).not.toThrow();
+  });
+});
+
+describe('StringStage backdrop line', () => {
+  it('shows only its own string, and still frees the hidden backdrop line', () => {
+    const stage = new StringStage(THREE);
+    const lines: THREE.Line[] = [];
+    named(stage, 'backdrop-wormhole').traverse((node) => {
+      if (node instanceof THREE.Line) lines.push(node);
+    });
+    expect(lines).toHaveLength(1);
+    run(stage, 0, 200, () => IDLE);
+    expect(lines[0]!.visible).toBe(false);
+    expect(line(stage).visible).toBe(true);
+
+    const renderer = new MemoryRenderer();
+    const baseline = { ...renderer.info.memory };
+    renderer.render(stage.scene);
+    let freed = 0;
+    const onDispose = () => freed++;
+    lines[0]!.geometry.addEventListener('dispose', onDispose);
+    (lines[0]!.material as THREE.Material).addEventListener('dispose', onDispose);
+    stage.dispose();
+    expect(freed).toBe(2);
+    expect(renderer.info.memory).toEqual(baseline);
+    expect(renderer.materials).toBe(0);
+  });
+});
+
+describe('StringStage failed construction', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** Counts every geometry, material and texture freed from now on. */
+  function countDisposals(): () => number[] {
+    const spies = [
+      vi.spyOn(THREE.BufferGeometry.prototype, 'dispose'),
+      vi.spyOn(THREE.Material.prototype, 'dispose'),
+      vi.spyOn(THREE.Texture.prototype, 'dispose'),
+    ];
+    return () => spies.map((spy) => spy.mock.calls.length);
+  }
+
+  const boom = (): never => {
+    throw new Error('boom');
+  };
+
+  it('releases the shared cast sphere when a later step throws', () => {
+    expect(sharedCastGeometryRefs()).toBe(0);
+    vi.spyOn(THREE.BufferAttribute.prototype, 'setUsage').mockImplementation(boom);
+    expect(() => new StringStage(THREE)).toThrow('boom');
+    expect(sharedCastGeometryRefs()).toBe(0);
+  });
+
+  it('frees as much after a throw in its last step as a whole stage does', () => {
+    const whole = countDisposals();
+    new StringStage(THREE).dispose();
+    const expected = whole();
+    vi.restoreAllMocks();
+
+    const failed = countDisposals();
+    vi.spyOn(THREE.Color.prototype, 'multiplyScalar').mockImplementation(boom);
+    expect(() => new StringStage(THREE)).toThrow('boom');
+    expect(failed()).toEqual(expected);
+    expect(sharedCastGeometryRefs()).toBe(0);
   });
 });

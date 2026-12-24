@@ -1,9 +1,10 @@
 /**
  * The chapter 12 string in 3D (T-1760): a glowing line between Tachyon (left) and Tera
- * (right) with a rider bead at `progress`, in front of the wormhole backdrop. It sits high
- * and far back, so it is not taken for the 2D string the player steers. Shape and glow come
- * from core/stringResonance; this stage adds the clock, the smoothing and the meshes. The
- * stage never mounts itself: ThreeHost does, and calls `dispose()` on scene shutdown.
+ * (right) with a rider bead at `progress`, in front of the wormhole backdrop (whose own thin
+ * line is hidden here). It sits high and far back, so it is not taken for the 2D string the
+ * player steers. Shape and glow come from core/stringResonance; this stage adds the clock,
+ * the smoothing and the meshes. The stage never mounts itself: ThreeHost does, and calls
+ * `dispose()` on scene shutdown.
  */
 import type * as THREE from 'three';
 import {
@@ -78,67 +79,82 @@ export class StringStage extends ThreeStage {
     this.camera = new three.PerspectiveCamera(40, 16 / 9, 0.1, 200);
     this.camera.position.set(0, 0, 8);
 
-    this.backdrop = buildBackdrop(three, 'wormhole');
-    this.backdrop.name = 'backdrop-wormhole';
-    this.scene.add(this.backdrop);
-    // The backdrop only: a scene-wide walk would also take the orbs' shared sphere.
-    this.adopt(collectGltfResources({ scene: this.backdrop as THREE.Group }));
+    try {
+      this.backdrop = buildBackdrop(three, 'wormhole');
+      this.backdrop.name = 'backdrop-wormhole';
+      this.scene.add(this.backdrop);
+      // Its own thin line would read as part of the playfield. Hidden, not removed, so it is
+      // still collected below and disposed with the rest.
+      this.backdrop.traverse((node) => {
+        if (node instanceof three.Line) node.visible = false;
+      });
+      // The backdrop only: a scene-wide walk would also take the orbs' shared sphere.
+      this.adopt(collectGltfResources({ scene: this.backdrop as THREE.Group }));
 
-    // An orb shares ref-counted geometry, so only its own dispose() may free it.
-    this.orbs = (
-      [
-        ['tachyon', -ORB_X],
-        ['tera', ORB_X],
-      ] as const
-    ).map(([id, x]) => {
-      const orb = this.own(new CastOrb(three, id, STRING_Y));
-      orb.mesh.position.set(x, STRING_Y, STRING_Z);
-      orb.setBaseScale(ORB_SCALE);
-      this.scene.add(orb.mesh);
-      return orb;
-    });
+      // An orb shares ref-counted geometry, so only its own dispose() may free it.
+      this.orbs = (
+        [
+          ['tachyon', -ORB_X],
+          ['tera', ORB_X],
+        ] as const
+      ).map(([id, x]) => {
+        const orb = this.own(new CastOrb(three, id, STRING_Y));
+        orb.mesh.position.set(x, STRING_Y, STRING_Z);
+        orb.setBaseScale(ORB_SCALE);
+        this.scene.add(orb.mesh);
+        return orb;
+      });
 
-    const points = new Float32Array(POINTS * 3);
-    for (let i = 0; i < POINTS; i++) {
-      points.set([HALF_LENGTH * ((2 * i) / (POINTS - 1) - 1), STRING_Y, STRING_Z], i * 3);
+      const points = new Float32Array(POINTS * 3);
+      for (let i = 0; i < POINTS; i++) {
+        points.set([HALF_LENGTH * ((2 * i) / (POINTS - 1) - 1), STRING_Y, STRING_Z], i * 3);
+      }
+      const geometry = this.own(new three.BufferGeometry());
+      this.positions = new three.BufferAttribute(points, 3);
+      this.positions.setUsage(three.DynamicDrawUsage);
+      geometry.setAttribute('position', this.positions);
+
+      const lineMaterial = this.own(new three.LineBasicMaterial());
+      const line = new three.Line(geometry, lineMaterial);
+      line.name = 'string-line';
+
+      // The glow is a soft dot on every point of the same geometry, so one write moves both.
+      const dot = this.own(new three.DataTexture(dotPixels(), 16, 16, three.RGBAFormat));
+      dot.needsUpdate = true;
+      const glowMaterial = this.own(
+        new three.PointsMaterial({
+          map: dot,
+          size: 0.7,
+          transparent: true,
+          opacity: 0.4,
+          depthWrite: false,
+          blending: three.AdditiveBlending,
+        }),
+      );
+      const halo = new three.Points(geometry, glowMaterial);
+      halo.name = 'string-glow';
+
+      const beadMaterial = this.own(new three.MeshBasicMaterial());
+      beadMaterial.color.setHex(BEAD_COLOUR, three.LinearSRGBColorSpace);
+      this.bead = new three.Mesh(this.own(new three.SphereGeometry(0.18, 16, 12)), beadMaterial);
+      this.bead.name = 'string-bead';
+      this.bead.position.set(-HALF_LENGTH, STRING_Y, STRING_Z);
+      this.scene.add(line, halo, this.bead);
+
+      this.tinted = [
+        { material: lineMaterial, hex: STRING_COLOUR },
+        { material: glowMaterial, hex: STRING_COLOUR },
+      ];
+      this.tint();
+    } catch (error) {
+      // Nobody gets a handle on a half-built stage, so it frees what it made itself.
+      try {
+        this.dispose();
+      } catch {
+        // the first error is the one worth reporting
+      }
+      throw error;
     }
-    const geometry = this.own(new three.BufferGeometry());
-    this.positions = new three.BufferAttribute(points, 3);
-    this.positions.setUsage(three.DynamicDrawUsage);
-    geometry.setAttribute('position', this.positions);
-
-    const lineMaterial = this.own(new three.LineBasicMaterial());
-    const line = new three.Line(geometry, lineMaterial);
-    line.name = 'string-line';
-
-    // The glow is a soft dot on every point of the same geometry, so one write moves both.
-    const dot = this.own(new three.DataTexture(dotPixels(), 16, 16, three.RGBAFormat));
-    dot.needsUpdate = true;
-    const glowMaterial = this.own(
-      new three.PointsMaterial({
-        map: dot,
-        size: 0.7,
-        transparent: true,
-        opacity: 0.4,
-        depthWrite: false,
-        blending: three.AdditiveBlending,
-      }),
-    );
-    const halo = new three.Points(geometry, glowMaterial);
-    halo.name = 'string-glow';
-
-    const beadMaterial = this.own(new three.MeshBasicMaterial());
-    beadMaterial.color.setHex(BEAD_COLOUR, three.LinearSRGBColorSpace);
-    this.bead = new three.Mesh(this.own(new three.SphereGeometry(0.18, 16, 12)), beadMaterial);
-    this.bead.name = 'string-bead';
-    this.bead.position.set(-HALF_LENGTH, STRING_Y, STRING_Z);
-    this.scene.add(line, halo, this.bead);
-
-    this.tinted = [
-      { material: lineMaterial, hex: STRING_COLOUR },
-      { material: glowMaterial, hex: STRING_COLOUR },
-    ];
-    this.tint();
   }
 
   /** The game's latest snapshot. It takes effect at the next update(). */
