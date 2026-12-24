@@ -3,7 +3,10 @@
  * by maths in the fragment shader (no texture). The face looks down +Z in object space.
  */
 import type { ThreeModule } from '../ThreeStage';
-import type { CastLook } from './castLooks';
+import { CAST_LOOKS, type CastLook } from './castLooks';
+
+/** Bowtie colour as 0xRRGGBB: Garry's purple, the same entry in the cast palette (castLooks). */
+export const BOWTIE_COLOUR: number = CAST_LOOKS.garry.body;
 
 export const CAST_VERTEX_SHADER = /* glsl */ `
 varying vec3 vObj;
@@ -24,6 +27,7 @@ uniform float uEyes;
 uniform float uBlush;
 uniform float uOpen;
 uniform float uAccessory;
+uniform vec3 uBowtie;
 uniform float uGlow;
 varying vec3 vObj;
 varying vec3 vNormalView;
@@ -72,13 +76,13 @@ void main() {
   float blush = max(ellipse(f, vec2(-0.5, -0.02), vec2(0.12, 0.07)),
                     ellipse(f, vec2(0.5, -0.02), vec2(0.12, 0.07))) * front * uBlush;
   col = mix(col, vec3(1.0, 0.45, 0.55), blush * 0.55);
-  // Accessories: 1 bowtie (Harry, Garry purple from the palette), 2 veil (Helen, pale).
+  // Accessories: 1 bowtie (Harry, colour from the uBowtie uniform = BOWTIE_COLOUR), 2 veil (Helen, pale).
   if (uAccessory > 0.5 && uAccessory < 1.5) {
     vec2 b = f - vec2(0.0, -0.72);
     float ax = abs(b.x);
     float wing = step(0.06, ax) * step(ax, 0.3) * step(abs(b.y), 0.04 + 0.2 * ax);
     float knot = ellipse(f, vec2(0.0, -0.72), vec2(0.07, 0.07));
-    col = mix(col, vec3(0.541, 0.302, 1.0), max(wing, knot) * front);
+    col = mix(col, uBowtie, max(wing, knot) * front);
   }
   if (uAccessory > 1.5) {
     // Sheer pale veil over the top of the head with a soft scalloped hem, seen from all sides.
@@ -104,6 +108,7 @@ export function createCastMaterial(
       uBody: { value: new three.Color(look.body) },
       uEyes: { value: look.eyes },
       uBlush: { value: look.blush ? 1 : 0 },
+      uBowtie: { value: new three.Color(BOWTIE_COLOUR) },
       uOpen: { value: 1 },
       uGlow: { value: 0 },
       uAccessory: { value: look.accessory === 'bowtie' ? 1 : look.accessory === 'veil' ? 2 : 0 },

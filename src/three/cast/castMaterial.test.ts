@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CAST_LOOKS } from './castLooks';
-import { CAST_FRAGMENT_SHADER, createCastMaterial } from './castMaterial';
+import { BOWTIE_COLOUR, CAST_FRAGMENT_SHADER, createCastMaterial } from './castMaterial';
 
 describe('castMaterial', () => {
   it('is a texture-free ShaderMaterial with the look colour and eye count', () => {
@@ -27,6 +27,15 @@ describe('castMaterial', () => {
     expect(code('tachyon')).toBe(0);
     expect(code('molly')).toBe(0);
     expect(CAST_FRAGMENT_SHADER).toContain('uniform float uAccessory');
+  });
+
+  it('passes the bowtie colour as a uBowtie uniform, not a literal in the shader', () => {
+    const m = createCastMaterial(THREE, CAST_LOOKS.harry);
+    expect((m.uniforms['uBowtie']!.value as THREE.Color).getHex()).toBe(BOWTIE_COLOUR);
+    expect(BOWTIE_COLOUR).toBe(0x8a4dff);
+    expect(CAST_FRAGMENT_SHADER).toContain('uniform vec3 uBowtie');
+    expect(CAST_FRAGMENT_SHADER).not.toContain('0.541');
+    m.dispose();
   });
 
   it('gives each member its own material', () => {
