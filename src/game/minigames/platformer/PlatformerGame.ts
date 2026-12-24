@@ -32,6 +32,8 @@ const GARRY_LOOK: CastLook = { body: 0x8a4dff, eyes: 2, blush: false };
 const MOLLY_LOOK: CastLook = { body: 0x9c6b3c, eyes: 2, acorn: true };
 /** Every this-many falls counts as one miss (shared hint / Retry / Skip panel). */
 export const FALLS_PER_MISS = 2;
+/** How long one screen-reader click on a move button walks, on the scene clock. */
+const STEP_MS = 250;
 
 /**
  * Platformer family: ch03 'ch03.game' (Garry climbs the moving windows) and ch08
@@ -47,7 +49,7 @@ export class PlatformerGame extends MiniGameScene {
   /** html[data-high-contrast="true"], read once in build(). */
   private highContrast = false;
   private msg: HTMLElement | null = null;
-  private firstButton: HTMLButtonElement | null = null;
+  private jumpButton: HTMLButtonElement | null = null;
   private falls = 0;
   private bestLedge = 0;
   private stageIdx = -1;
@@ -56,6 +58,9 @@ export class PlatformerGame extends MiniGameScene {
   private paused = false;
   private jumpQueued = false;
   private readonly held = { left: false, right: false };
+  /** The timed step in progress: -1 left, 1 right, 0 none. */
+  private stepDir = 0;
+  private stepTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor() {
     super(PLATFORMER_SCENE_KEY);
@@ -74,12 +79,14 @@ export class PlatformerGame extends MiniGameScene {
     this.paused = false;
     this.jumpQueued = false;
     this.held.left = this.held.right = false;
+    this.stepDir = 0;
+    this.stepTimer = null;
     this.highContrast =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
     this.gfx = this.add.graphics();
     this.buildDom();
-    this.firstButton?.focus();
+    this.jumpButton?.focus();
     this.bindKeys();
     this.say(this.miniInit.spec.howToPlay);
     this.updateStage(false);
@@ -89,11 +96,11 @@ export class PlatformerGame extends MiniGameScene {
 
   /** Retry: carry on from the last ledge (nothing is lost). */
   protected resetAttempt(): void {
-    // Space jumps: keep focus off the Hint button, which a browser would click on Space release.
-    this.firstButton?.focus();
+    // Space jumps: it belongs to whichever button has focus, so keep focus on Jump.
+    this.jumpButton?.focus();
     this.paused = false;
     this.jumpQueued = false;
-    this.held.left = this.held.right = false;
+    this.releaseHeldInput();
     if (!this.levelGentle && this.miniInit.difficulty === 'gentle') {
       // "Try it easier": the gentle level has other ledges, so start it from its first one.
       this.levelGentle = true;
@@ -131,7 +138,9 @@ export class PlatformerGame extends MiniGameScene {
       this.draw();
       return;
     }
-    const move = (this.held.right ? 1 : 0) - (this.held.left ? 1 : 0);
+    const right = this.held.right || this.stepDir === 1;
+    const left = this.held.left || this.stepDir === -1;
+    const move = (right ? 1 : 0) - (left ? 1 : 0);
     const jumpPressed = this.jumpQueued;
     this.jumpQueued = false;
     const res = stepPlayer(
@@ -166,12 +175,27 @@ export class PlatformerGame extends MiniGameScene {
 
   protected override releaseHeldInput(): void {
     this.held.left = this.held.right = false;
+    this.endStep();
+  }
+
+  /** Walks one short way, for a click that has no press to hold. A new step replaces the old one. */
+  private step(dir: -1 | 1): void {
+    this.endStep();
+    this.stepDir = dir;
+    this.stepTimer = this.time.delayedCall(STEP_MS, () => this.endStep());
+  }
+
+  private endStep(): void {
+    this.stepTimer?.remove();
+    this.stepTimer = null;
+    this.stepDir = 0;
   }
 
   private bindKeys(): void {
     const kb = this.input.keyboard;
-    const bind = (names: string[], down: () => void, up?: () => void): [string, () => void][] => {
-      const out: [string, () => void][] = [];
+    type Handler = (e?: KeyboardEvent) => void;
+    const bind = (names: string[], down: Handler, up?: Handler): [string, Handler][] => {
+      const out: [string, Handler][] = [];
       for (const n of names) {
         kb?.on(`keydown-${n}`, down);
         out.push([`keydown-${n}`, down]);
@@ -193,7 +217,13 @@ export class PlatformerGame extends MiniGameScene {
         () => (this.held.right = true),
         () => (this.held.right = false),
       ),
-      ...bind(['SPACE', 'UP', 'W'], () => (this.jumpQueued = true)),
+      ...bind(['UP', 'W'], () => (this.jumpQueued = true)),
+      // Space on any other focused button (Hint, a move button) is that button's, not a jump.
+      ...bind(['SPACE'], (e) => {
+        const target = e?.target as HTMLElement | null | undefined;
+        if (target?.tagName === 'BUTTON' && target !== this.jumpButton) return;
+        this.jumpQueued = true;
+      }),
     ];
     this.onTeardown(() => {
       for (const [ev, fn] of handlers) kb?.off(ev, fn);
@@ -202,7 +232,7 @@ export class PlatformerGame extends MiniGameScene {
       this.msg = null;
       this.stageEl = null;
       this.ledgeEl = null;
-      this.firstButton = null;
+      this.jumpButton = null;
     });
   }
 
@@ -221,8 +251,13 @@ export class PlatformerGame extends MiniGameScene {
       label: string,
       name: string,
       keys: string,
-      press: () => void,
-      release?: () => void,
+      on: {
+        pointerDown: () => void;
+        keyDown: (e: KeyboardEvent) => void;
+        /** A click with no pointer or key press: a screen reader. */
+        bareClick: () => void;
+        release?: () => void;
+      },
     ): HTMLButtonElement => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -230,37 +265,59 @@ export class PlatformerGame extends MiniGameScene {
       b.setAttribute('aria-label', name);
       b.setAttribute('aria-keyshortcuts', keys);
       b.style.cssText = `min-width:44px;min-height:44px;width:72px;height:72px;font:${uiFont(1.75)} sans-serif;border-radius:12px;touch-action:none;pointer-events:auto;`;
-      b.addEventListener('pointerdown', press);
+      b.addEventListener('pointerdown', on.pointerDown);
+      // Enter and Space are handled here; preventDefault stops the browser's own click.
+      const confirm = (e: KeyboardEvent): boolean => e.key === 'Enter' || e.key === ' ';
+      b.addEventListener('keydown', (e: KeyboardEvent) => {
+        if (!confirm(e)) return;
+        e.preventDefault();
+        on.keyDown(e);
+      });
+      b.addEventListener('keyup', (e: KeyboardEvent) => {
+        if (!confirm(e)) return;
+        e.preventDefault();
+        on.release?.();
+      });
+      // A pointer click counts 1 or more in `detail`, and pointerdown has already acted on it.
+      b.addEventListener('click', (e?: MouseEvent) => {
+        if (!e?.detail) on.bareClick();
+      });
+      const release = on.release;
       if (release) {
         for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
           b.addEventListener(ev, release);
+        b.addEventListener('blur', () => {
+          release();
+          this.endStep();
+        });
       }
       return b;
     };
+    const move = (label: string, name: string, keys: string, dir: 'left' | 'right') => {
+      const hold = (): boolean => (this.held[dir] = true);
+      return mk(label, name, keys, {
+        pointerDown: hold,
+        keyDown: hold,
+        bareClick: () => this.step(dir === 'left' ? -1 : 1),
+        release: () => (this.held[dir] = false),
+      });
+    };
+    const queueJump = (): boolean => (this.jumpQueued = true);
+    this.jumpButton = mk('▲', 'Jump', 'Space ArrowUp W', {
+      pointerDown: queueJump,
+      // A held Space may jump again, as with no button focused; a held Enter counts once.
+      keyDown: (e) => {
+        if (e.key === ' ' || !e.repeat) queueJump();
+      },
+      bareClick: queueJump,
+    });
     const dirs = document.createElement('div');
-    const left = mk(
-      '◀',
-      'Move left',
-      'ArrowLeft A',
-      () => (this.held.left = true),
-      () => (this.held.left = false),
-    );
-    this.firstButton = left;
     dirs.style.cssText = 'display:flex;gap:12px;';
     dirs.append(
-      left,
-      mk(
-        '▶',
-        'Move right',
-        'ArrowRight D',
-        () => (this.held.right = true),
-        () => (this.held.right = false),
-      ),
+      move('◀', 'Move left', 'ArrowLeft A', 'left'),
+      move('▶', 'Move right', 'ArrowRight D', 'right'),
     );
-    pad.append(
-      dirs,
-      mk('▲', 'Jump', 'Space ArrowUp W', () => (this.jumpQueued = true)),
-    );
+    pad.append(dirs, this.jumpButton);
     const goalNote = document.createElement('p');
     goalNote.setAttribute('data-platformer-goal', '');
     goalNote.textContent =

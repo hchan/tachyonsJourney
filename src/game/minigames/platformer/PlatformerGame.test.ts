@@ -580,3 +580,199 @@ describe('PlatformerGame cast glyph hero', () => {
     expect(calls.some((c) => c.m === 'strokeRect' && c.a[2] === 24 && c.a[3] === 36)).toBe(false);
   });
 });
+
+describe('PlatformerGame buttons from the keyboard and screen readers', () => {
+  interface Btn {
+    attrs: Record<string, string>;
+    listeners: Record<string, ((e?: unknown) => void)[]>;
+    focus(): void;
+  }
+  type Inner = {
+    jumpQueued: boolean;
+    held: { left: boolean; right: boolean };
+    events: { emit(e: string): void };
+  };
+  const inner = (): Inner => h.scene as unknown as Inner;
+  const btn = (name: string): Btn =>
+    (document.body as unknown as { all(): Btn[] })
+      .all()
+      .find((n) => n.attrs['aria-label'] === name)!;
+  const focused = (): unknown => (document as unknown as { activeElement: unknown }).activeElement;
+  /** Runs a button's listeners for one event; says whether it was preventDefault()ed. */
+  function send(name: string, type: string, props: Record<string, unknown> = {}): boolean {
+    let prevented = false;
+    const e = { repeat: false, ...props, preventDefault: () => (prevented = true) };
+    for (const fn of btn(name).listeners[type] ?? []) fn(e);
+    return prevented;
+  }
+  /** A scene settled on its first ledge. */
+  function settled(): void {
+    start();
+    h.update(16);
+    expect(player().grounded).toBe(true);
+  }
+  /** Where the player is after a few frames. */
+  function walk(frames = 3): number {
+    for (let i = 0; i < frames; i++) h.update(16);
+    return player().x;
+  }
+
+  it.each([
+    ['Move left', 'Enter', -1],
+    ['Move left', ' ', -1],
+    ['Move right', 'Enter', 1],
+    ['Move right', ' ', 1],
+  ])('%s moves while %j is held, and keyup stops it', (name, key, sign) => {
+    settled();
+    const x0 = player().x;
+    btn(name).focus();
+    expect(send(name, 'keydown', { key })).toBe(true);
+    send(name, 'keydown', { key, repeat: true });
+    const x1 = walk();
+    expect((x1 - x0) * sign).toBeGreaterThan(0);
+    expect(send(name, 'keyup', { key })).toBe(true); // no native click after it
+    expect(walk()).toBe(x1);
+    expect(player().grounded).toBe(true); // Space did not also jump
+  });
+
+  it('leaves other keys on a button alone', () => {
+    settled();
+    const x0 = player().x;
+    expect(send('Move right', 'keydown', { key: 'Tab' })).toBe(false);
+    expect(send('Jump', 'keydown', { key: 'Tab' })).toBe(false);
+    expect(walk()).toBe(x0);
+    expect(player().grounded).toBe(true);
+  });
+
+  it('jumps once on a bare click on Jump', () => {
+    settled();
+    send('Jump', 'click', { detail: 0 });
+    h.update(16);
+    expect(player().vy).toBeGreaterThan(0);
+    expect(inner().jumpQueued).toBe(false);
+  });
+
+  it('queues one jump for a pointer press, not a second on its click', () => {
+    settled();
+    send('Jump', 'pointerdown');
+    expect(inner().jumpQueued).toBe(true);
+    h.update(16);
+    send('Jump', 'pointerup');
+    send('Jump', 'click', { detail: 1 });
+    expect(inner().jumpQueued).toBe(false);
+  });
+
+  it('starts with Jump focused, so Space still jumps, and queues it once', () => {
+    settled();
+    expect(focused()).toBe(btn('Jump'));
+    expect(send('Jump', 'keydown', { key: ' ' })).toBe(true);
+    h.update(16);
+    expect(player().vy).toBeGreaterThan(0);
+    expect(send('Jump', 'keyup', { key: ' ' })).toBe(true); // no native click: no second jump
+    expect(inner().jumpQueued).toBe(false);
+  });
+
+  it('jumps on Enter on Jump, once however long it is held', () => {
+    settled();
+    expect(send('Jump', 'keydown', { key: 'Enter' })).toBe(true);
+    h.update(16);
+    expect(player().vy).toBeGreaterThan(0);
+    send('Jump', 'keydown', { key: 'Enter', repeat: true });
+    expect(inner().jumpQueued).toBe(false);
+  });
+
+  it('focuses Jump again after Try again', () => {
+    settled();
+    fall();
+    fall();
+    h.click(h.panelButton('Try again'));
+    expect(focused()).toBe(btn('Jump'));
+  });
+
+  it.each(['Hint', 'Move left', 'Move right'])('does not jump on Space with %s focused', (name) => {
+    settled();
+    const b = name === 'Hint' ? h.panelButton(name)! : btn(name);
+    (b as unknown as { focus(): void }).focus();
+    h.press(' ');
+    h.update(16);
+    expect(player().grounded).toBe(true);
+  });
+
+  it.each([' ', 'ArrowUp', 'w'])('jumps on %j with nothing focused', (key) => {
+    settled();
+    h.blur();
+    h.press(key);
+    h.update(16);
+    expect(player().vy).toBeGreaterThan(0);
+  });
+
+  it.each(['ArrowUp', 'w'])('still jumps on %j with Hint focused', (key) => {
+    settled();
+    (h.panelButton('Hint') as unknown as { focus(): void }).focus();
+    h.press(key);
+    h.update(16);
+    expect(player().vy).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['Move left', -1],
+    ['Move right', 1],
+  ])('takes a short timed step on a bare click on %s', (name, sign) => {
+    settled();
+    const x0 = player().x;
+    send(name, 'click', { detail: 0 });
+    expect(h.timers.filter((t) => !t.removed)).toHaveLength(1);
+    const x1 = walk();
+    expect((x1 - x0) * sign).toBeGreaterThan(0);
+    h.fireAllTimers(); // the step ends
+    expect(walk()).toBe(x1);
+  });
+
+  it('gives no step for the click of a pointer press', () => {
+    settled();
+    send('Move right', 'pointerdown');
+    send('Move right', 'pointerup');
+    send('Move right', 'click', { detail: 1 });
+    const x0 = player().x;
+    expect(walk()).toBe(x0);
+    expect(h.timers).toHaveLength(0);
+  });
+
+  it('keeps one step timer when clicked twice', () => {
+    settled();
+    send('Move right', 'click', { detail: 0 });
+    send('Move left', 'click', { detail: 0 });
+    expect(h.timers.filter((t) => !t.removed)).toHaveLength(1);
+    const x0 = player().x;
+    expect(walk()).toBeLessThan(x0);
+  });
+
+  it.each([
+    ['button blur', (): void => void send('Move right', 'blur')],
+    ['scene pause', (): void => inner().events.emit('pause')],
+    ['shutdown', (): void => h.shutdown()],
+  ])('releases a held direction and a step on %s', (_what, release) => {
+    settled();
+    send('Move right', 'keydown', { key: 'Enter' });
+    send('Move right', 'click', { detail: 0 });
+    release();
+    expect(inner().held).toEqual({ left: false, right: false });
+    expect(h.timers.filter((t) => !t.removed)).toHaveLength(0);
+    if (_what !== 'shutdown') {
+      const x0 = player().x;
+      expect(walk()).toBe(x0);
+    }
+  });
+
+  it('drops a pending step on Try again', () => {
+    settled();
+    fall();
+    fall();
+    send('Move right', 'click', { detail: 0 });
+    h.click(h.panelButton('Try again'));
+    expect(h.timers.filter((t) => !t.removed)).toHaveLength(0);
+    h.update(16);
+    const x0 = player().x;
+    expect(walk()).toBe(x0);
+  });
+});
