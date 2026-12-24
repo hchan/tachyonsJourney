@@ -17,6 +17,9 @@ Found while building T-1870. In `ch12.game` at 640x360 and the largest text, the
 ## Acceptance
 - [ ] A test that fails without the change.
 - [ ] Before and after screenshots of the win at 640x360, 1024x768 and 1280x720 at the largest and normal text: "Keep going" and its focus ring cover neither character's face.
+- [ ] If moving or scaling the two characters in the stage can do it, the mission line and its backing cover neither face either (T-1883), at 1280x720, 1024x768, 900x506 and 640x360 at the largest text. Say in the report which sizes this fixes; T-1883 keeps the rest.
+- [ ] Normal text at 1280x720 looks the same as before.
+- [ ] The stage still frees everything it made on shutdown.
 - [ ] Gate green.
 
 ## Notes / DO NOT
