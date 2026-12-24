@@ -122,6 +122,14 @@ export interface TitleDom {
   dispose(): void;
 }
 
+/**
+ * One column of buttons; below 700px tall, centred rows that wrap, so a short screen needs less
+ * height and no row can be wider than the screen.
+ */
+export const TITLE_BUTTONS_CSS =
+  '[data-title-buttons]{flex-direction:column}' +
+  '@media (max-height:699px){[data-title-buttons]{flex-direction:row}}';
+
 /** Readable title text is DOM. The heading is scaled by transform from the tween. */
 export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom {
   const root = doc.createElement('section');
@@ -163,17 +171,13 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
   root.appendChild(preview);
 
   const list = doc.createElement('div');
+  list.setAttribute('data-title-buttons', '');
   Object.assign(list.style, {
     display: 'flex',
-    flexDirection: 'column',
+    flexWrap: 'wrap',
     alignItems: 'center',
     alignContent: 'center',
     justifyContent: 'center',
-    // Wraps into columns only below 700px tall: at 700px and up the cap is 1000px or more, far
-    // above the 9-button stack at any text size, so desktop keeps one column. Below 700px the
-    // (negative) first term loses to the 11rem floor, so about 3 buttons per column.
-    flexWrap: 'wrap',
-    maxHeight: 'max(calc(11rem * var(--ui-scale,1)), calc(100dvh * 1000 - 699000px))',
     maxWidth: '100%',
     gap: '0.8rem',
   });
@@ -184,6 +188,11 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
   status.style.color = '#ffffff';
   status.style.margin = '0';
   root.appendChild(status);
+
+  // A media query needs a style sheet. It goes when the section is removed.
+  const layout = doc.createElement('style');
+  layout.textContent = TITLE_BUTTONS_CSS;
+  root.appendChild(layout);
 
   let cleanups: Array<() => void> = [];
   const dom: TitleDom = {

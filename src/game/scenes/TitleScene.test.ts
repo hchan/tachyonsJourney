@@ -163,28 +163,31 @@ describe('buildTitleDom', () => {
 });
 
 describe('buildTitleDom short viewport', () => {
-  it('wraps the button list and lets the section scroll (T-1418)', () => {
+  it('wraps the buttons into rows on short screens, never into columns (T-1840)', () => {
     const a = buildTitleDom(fakeDoc, {
       showContinue: true,
       onNewGame: vi.fn(),
       onContinue: vi.fn(),
     });
-    const list = (a.root as unknown as FakeEl).children.find((c) => c.tag === 'div');
+    const root = a.root as unknown as FakeEl;
+    const list = root.children.find((c) => c.tag === 'div');
+    expect(list?.attrs['data-title-buttons']).toBe('');
     expect(list?.style['flexWrap']).toBe('wrap');
-    const cap = list?.style['maxHeight'] ?? '';
-    expect(cap).toContain('var(--ui-scale');
-    // The viewport term is 1000px at 700px tall and grows 1000px per px, so tall screens never cap.
-    const m = /100dvh \* (\d+) - (\d+)px/.exec(cap);
-    const term = (h: number): number => h * Number(m?.[1]) - Number(m?.[2]);
-    expect(term(700)).toBeGreaterThanOrEqual(1000);
-    expect(term(720)).toBeGreaterThan(1000);
-    expect(term(390)).toBeLessThan(0);
-    expect((a.root as unknown as FakeEl).style['justifyContent']).toBe('safe center');
+    expect(list?.style['maxWidth']).toBe('100%');
+    // A height cap is what made columns that added up to more than the window.
+    expect(list?.style['maxHeight']).toBeUndefined();
+    // Inline direction would beat the style sheet, so it must not be set.
+    expect(list?.style['flexDirection']).toBeUndefined();
+    const css = root.children.find((c) => c.tag === 'style')?.textContent ?? '';
+    const [tall, short] = css.split('@media (max-height:699px)');
+    expect(tall).toBe('[data-title-buttons]{flex-direction:column}');
+    expect(short).toBe('{[data-title-buttons]{flex-direction:row}}');
+    expect(root.style['justifyContent']).toBe('safe center');
     for (const b of list?.children ?? []) {
       expect(b.style['maxWidth']).toBe('100%');
       expect(b.style['whiteSpace']).toBe('normal');
     }
-    expect((a.root as unknown as FakeEl).style['overflowY']).toBe('auto');
+    expect(root.style['overflowY']).toBe('auto');
   });
 });
 

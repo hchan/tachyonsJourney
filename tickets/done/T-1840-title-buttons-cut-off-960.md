@@ -2,7 +2,7 @@
 id: T-1840
 title: Title buttons are cut off at both sides at 960x540 when a save exists
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high
