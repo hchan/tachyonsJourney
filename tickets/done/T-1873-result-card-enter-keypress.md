@@ -2,7 +2,7 @@
 id: T-1873
 title: Enter on a fact card must not press the next screen's button
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal

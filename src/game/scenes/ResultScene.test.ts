@@ -230,6 +230,53 @@ describe('ResultScene', () => {
     }
   });
 
+  it('cancels the Enter or Space that advances a card from the page body (T-1873)', () => {
+    for (const key of ['keydown-ENTER', 'keydown-SPACE']) {
+      for (const onBody of [true, false]) {
+        shown.length = 0;
+        const { scene, parent, handlers, shutdown } = makeScene();
+        const doc = (globalThis as Record<string, unknown>)['document'] as Record<string, unknown>;
+        const onDone = vi.fn();
+        scene.create({ chapter, step: chapter.steps[0], stepIndex: 0, onDone });
+        // `parent` is the fake body; null is a document with nothing focused.
+        doc['activeElement'] = onBody ? parent : null;
+        const next = { repeat: false, preventDefault: vi.fn() };
+        handlers.get(key)?.(next);
+        expect(shown.map((s) => s.card.id)).toEqual(['a', 'b']);
+        expect(next.preventDefault).toHaveBeenCalledOnce();
+        // The last card: the next screen may focus a button before the keypress arrives.
+        const last = { repeat: false, preventDefault: vi.fn() };
+        handlers.get(key)?.(last);
+        expect(onDone).toHaveBeenCalledOnce();
+        expect(last.preventDefault).toHaveBeenCalledOnce();
+        shutdown();
+      }
+    }
+  });
+
+  it('leaves Enter and Space to a focused control outside the card (T-1873)', () => {
+    shown.length = 0;
+    const { scene, els, handlers, shutdown } = makeScene();
+    const doc = (globalThis as Record<string, unknown>)['document'] as Record<string, unknown>;
+    scene.create({ chapter, step: chapter.steps[0], stepIndex: 0, onDone: vi.fn() });
+    // The card's own button: its click is the one path, so cancelling would break it.
+    doc['activeElement'] = els[1];
+    const onButton = { repeat: false, preventDefault: vi.fn() };
+    handlers.get('keydown-ENTER')?.(onButton);
+    expect(onButton.preventDefault).not.toHaveBeenCalled();
+    // The Menu button, the Privacy link, a control in the pause menu or settings.
+    for (const tagName of ['BUTTON', 'A', 'INPUT']) {
+      doc['activeElement'] = { tagName };
+      for (const key of ['keydown-ENTER', 'keydown-SPACE']) {
+        const elsewhere = { repeat: false, preventDefault: vi.fn() };
+        handlers.get(key)?.(elsewhere);
+        expect(elsewhere.preventDefault).not.toHaveBeenCalled();
+      }
+    }
+    expect(shown.map((s) => s.card.id)).toEqual(['a']);
+    shutdown();
+  });
+
   it('focuses Next only when no other dialog is open', () => {
     for (const open of [false, true]) {
       shown.length = 0;
