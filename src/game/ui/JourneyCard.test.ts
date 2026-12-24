@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { JourneyRow } from '../../core/journeySummary';
 import { JOURNEY_CARD_TEXT, JourneyCard } from './JourneyCard';
+import { mountPauseMenu } from './PauseMenu';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
+// A keydown bubbles from its target through the parents to the document, as in a browser.
 type Fn = (e: unknown) => void;
 class FakeEl {
   attrs: Record<string, string> = {};
@@ -15,12 +17,23 @@ class FakeEl {
   id = '';
   type = '';
   textContent = '';
+  hidden = false;
+  tabIndex = 0;
   constructor(
     public tag: string,
     public ownerDocument: FakeDoc,
   ) {}
   setAttribute(k: string, v: string): void {
     this.attrs[k] = v;
+  }
+  removeAttribute(k: string): void {
+    delete this.attrs[k];
+  }
+  contains(n: FakeEl): boolean {
+    return this.all().includes(n);
+  }
+  get isConnected(): boolean {
+    return this === this.ownerDocument.body || !!this.parent?.isConnected;
   }
   append(...n: FakeEl[]): void {
     for (const k of n) this.appendChild(k);
@@ -53,7 +66,7 @@ class FakeEl {
 }
 class FakeDoc {
   activeElement: FakeEl | null = null;
-  modal = false;
+  body: FakeEl = new FakeEl('body', this);
   listeners = new Map<string, Set<Fn>>();
   addEventListener(t: string, f: Fn): void {
     if (!this.listeners.has(t)) this.listeners.set(t, new Set());
@@ -62,11 +75,26 @@ class FakeDoc {
   removeEventListener(t: string, f: Fn): void {
     this.listeners.get(t)?.delete(f);
   }
+  /** Only the modal selector is asked for (modalOpen.ts). */
   querySelector(): unknown {
-    return this.modal ? {} : null;
+    return this.body.all().find((e) => e.attrs['aria-modal'] === 'true') ?? null;
   }
-  press(key: string): void {
-    for (const f of [...(this.listeners.get('keydown') ?? [])]) f({ key, preventDefault() {} });
+  /** One keydown on the focused element (else the body); returns whether it was prevented. */
+  press(key: string, repeat = false): boolean {
+    const e = {
+      key,
+      repeat,
+      defaultPrevented: false,
+      preventDefault() {
+        e.defaultPrevented = true;
+      },
+    };
+    // The path is fixed when the event starts, even if a listener removes its element.
+    const path: Array<FakeEl | FakeDoc> = [];
+    for (let n: FakeEl | null = this.activeElement ?? this.body; n; n = n.parent) path.push(n);
+    path.push(this);
+    for (const n of path) for (const f of [...(n.listeners.get('keydown') ?? [])]) f(e);
+    return e.defaultPrevented;
   }
   createElement(tag: string): FakeEl {
     return new FakeEl(tag, this);
@@ -81,8 +109,35 @@ const rows: JourneyRow[] = [
 function setup(onClose: () => void = () => undefined) {
   const doc = new FakeDoc();
   const host = doc.createElement('div');
+  doc.body.appendChild(host);
   const card = new JourneyCard(host as unknown as HTMLElement, rows, onClose);
-  return { doc, host, card, root: host.kids[0]! };
+  const root = host.kids[0]!;
+  return { doc, host, card, root, button: root.all().find((e) => e.tag === 'button')! };
+}
+
+/** The ending screen as the game builds it: the pause menu first (at start-up), then the card. */
+function setupWithMenu() {
+  const doc = new FakeDoc();
+  const host = doc.createElement('div');
+  doc.body.appendChild(host);
+  const calls = { paused: 0, closed: 0 };
+  const menu = mountPauseMenu(doc as unknown as Document, host as unknown as HTMLElement, {
+    onPause: () => calls.paused++,
+    onResume: () => undefined,
+    onOpenSettings: () => undefined,
+    onOpenFactBook: () => undefined,
+    onExitToTitle: () => undefined,
+  });
+  const slot = doc.createElement('div');
+  host.appendChild(slot);
+  // As in EndingScene: closing destroys the card.
+  const card: JourneyCard = new JourneyCard(slot as unknown as HTMLElement, rows, () => {
+    calls.closed++;
+    card.destroy();
+  });
+  const root = slot.kids[0]!;
+  const button = root.all().find((e) => e.tag === 'button')!;
+  return { doc, menu, card, slot, root, button, calls };
 }
 
 describe('JourneyCard', () => {
@@ -115,24 +170,64 @@ describe('JourneyCard', () => {
     expect(closed).toBe(1);
   });
 
-  it('closes on Escape wherever focus is, ignores it under another modal, and stops after destroy', () => {
+  it('closes on Escape from inside the card, and the pause menu stays shut', () => {
+    const { doc, menu, card, slot, calls } = setupWithMenu();
+    card.focus();
+    expect(doc.press('Escape')).toBe(true);
+    expect(calls.closed).toBe(1);
+    expect(menu.isOpen()).toBe(false);
+    expect(calls.paused).toBe(0);
+    expect(slot.kids).toHaveLength(0);
+    menu.destroy();
+  });
+
+  it('leaves the card alone when Escape comes from elsewhere: the pause menu opens', () => {
+    const { doc, menu, slot, calls } = setupWithMenu();
+    doc.activeElement = null; // focus on the body
+    doc.press('Escape');
+    expect(menu.isOpen()).toBe(true);
+    expect(calls.closed).toBe(0);
+    doc.press('Escape'); // shuts the menu again
+    expect(menu.isOpen()).toBe(false);
+    expect(calls.closed).toBe(0);
+    expect(slot.kids).toHaveLength(1);
+    menu.destroy();
+  });
+
+  it('ignores a held Escape and other keys inside the card', () => {
+    const { doc, menu, card, calls } = setupWithMenu();
+    card.focus();
+    doc.press('Escape', true);
+    doc.press('a');
+    expect(calls.closed).toBe(0);
+    expect(menu.isOpen()).toBe(false);
+    menu.destroy();
+    card.destroy();
+  });
+
+  it('does not close under an open modal, even with focus inside the card', () => {
     let closed = 0;
     const { doc, card } = setup(() => closed++);
-    doc.activeElement = null; // focus on body, not the card
-    doc.modal = true;
+    const modal = doc.createElement('div');
+    modal.setAttribute('aria-modal', 'true');
+    doc.body.appendChild(modal);
+    card.focus();
     doc.press('Escape');
     expect(closed).toBe(0);
-    doc.modal = false;
-    doc.press('a');
-    expect(closed).toBe(0);
+    modal.remove();
     doc.press('Escape');
     expect(closed).toBe(1);
-    const second = setup(() => closed++);
-    second.card.destroy();
-    second.doc.press('Escape');
-    expect(closed).toBe(1);
-    expect(second.doc.listeners.get('keydown')?.size ?? 0).toBe(0);
+  });
+
+  it('stops listening for Escape after destroy', () => {
+    let closed = 0;
+    const { doc, card, root } = setup(() => closed++);
+    card.focus();
     card.destroy();
+    root.parent = doc.body; // even if the node were still in the page
+    expect(doc.press('Escape')).toBe(false);
+    expect(closed).toBe(0);
+    expect(root.listeners.get('keydown')?.size ?? 0).toBe(0);
   });
 
   it('leaves no nodes or listeners after destroy, which is safe twice', () => {
