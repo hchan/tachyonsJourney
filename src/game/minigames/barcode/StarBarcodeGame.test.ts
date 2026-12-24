@@ -228,6 +228,66 @@ describe('StarBarcodeGame', () => {
     expect(h!.tweens).toHaveLength(1);
   });
 
+  const byAttr = (attr: string): FakeNode => all().find((n) => n.attrs[attr] !== undefined)!;
+  const cssOf = (n: FakeNode | undefined): string => n?.style['cssText'] ?? '';
+  const byText = (text: string): FakeNode => all().find((n) => n.textContent.startsWith(text))!;
+  /** A size cap from the overlay root, in design px (it scales with the window only). */
+  const capPx = (name: string): number =>
+    Number(
+      new RegExp(`${name}:calc\\((\\d+)px \\* var\\(--ui-scale,1\\)\\)`).exec(
+        cssOf(byAttr('data-barcode-ui')),
+      )?.[1],
+    );
+
+  it('caps the text squeezed beside the strips, so two name lines fit one row at any size', () => {
+    start();
+    const cap = capPx('--barcode-name-cap');
+    // Rows are 40 design px apart and a strip name may take two lines of line-height 1.1.
+    expect(2 * 1.1 * cap).toBeLessThanOrEqual(40);
+    // Never below the normal size (0.85rem of 16px).
+    expect(cap).toBeGreaterThanOrEqual(0.85 * 16);
+    const squeezed = [
+      ...ELEMENT_IDS.map((e) => all().find((n) => n.attrs['data-barcode-row'] === e)),
+      byText('The mystery star'),
+      byText('nanometres (nm)'),
+    ];
+    for (const n of squeezed) expect(cssOf(n)).toContain('var(--barcode-name-cap))');
+  });
+
+  it('keeps the round line above the star and so off the ruler numbers', () => {
+    start();
+    const css = cssOf(byAttr('data-barcode-round'));
+    // The star starts a quarter of the way down; the line ends above it, however big the text.
+    expect(css).toMatch(/top:min\([^;]*8rem[^;]*, calc\(25\.00% - 1\.25em\)\);/);
+    expect(css).toContain('var(--barcode-round-cap))');
+    expect(capPx('--barcode-round-cap')).toBeGreaterThanOrEqual(1.25 * 16);
+  });
+
+  it('keeps the bottom text under the strips, scrolling above buttons that stay put', () => {
+    start();
+    const text = byAttr('data-barcode-text');
+    const controls = text.parentElement!;
+    // The strips end 430 of 720 design px down: 290 are left, less the 12px offset and a gap.
+    expect(cssOf(controls)).toContain('max-height:calc(40.28% - 14px);');
+    expect(cssOf(text)).toContain('overflow-y:auto;');
+    expect(text.all()).toContain(byAttr('data-barcode-how'));
+    expect(text.all()).toContain(byAttr('data-barcode-status'));
+    expect(text.all()).not.toContain(elementButton('hydrogen'));
+    expect(cssOf(elementButton('hydrogen')!.parentElement!)).toContain('flex:none;');
+  });
+
+  it.each([
+    ['the whole message, keeping the how-to above it', 74, 140, 0],
+    ['no further than the message needs', 74, 100, 40],
+    ['the start of a message taller than the block', 200, 100, 66],
+  ])('scrolls a new message into view: %s', (_, offsetHeight, clientHeight, scrollTop) => {
+    start();
+    Object.assign(byAttr('data-barcode-status'), { offsetTop: 66, offsetHeight });
+    Object.assign(byAttr('data-barcode-text'), { clientHeight });
+    emit('keydown-ENTER');
+    expect(byAttr('data-barcode-text')).toHaveProperty('scrollTop', scrollTop);
+  });
+
   it('uses no px font sizes', () => {
     start();
     const css = all().map((n) => n.style['cssText'] ?? '');
