@@ -11,9 +11,10 @@ const { LAZY_SCENE_LOADERS } = await import('../scenes/lazyScenes');
 
 /**
  * Cross-game contract for the Hint button, driven by keyboard only (Enter on the focused button):
- * it is present, visible and named before any miss; Enter shows the hint and reports nothing; Enter
- * on it again, or on Close, hides the hint and puts focus back on Hint (proved by one more Enter
- * re-opening the hint); failedAttempts stays 0 throughout (checked through a later skip).
+ * it is present, visible and named before any miss; Enter shows the hint, moves focus to Close
+ * (described by the hint text) and reports nothing; Close or Escape hides the hint and puts focus
+ * back on Hint; pressing Hint again also hides it; no live region is added; Escape after a miss is
+ * left to the pause menu; failedAttempts stays 0 throughout (checked through a later skip).
  */
 
 type SceneClass = new () => object;
@@ -42,6 +43,37 @@ function hintShown(snapshot: string): boolean {
     .some((l) => l.endsWith('|Shared hint') && l.split('|')[1] !== 'hidden');
 }
 
+type Dom = { activeElement: FakeNode | undefined; body: FakeNode };
+const dom = (): Dom => (globalThis as unknown as { document: Dom }).document;
+
+/** The text `node`'s aria-describedby points at, if any. */
+function describedText(node: FakeNode | undefined): string | undefined {
+  const id = node?.attrs['aria-describedby'];
+  if (id === undefined) return undefined;
+  return dom()
+    .body.all()
+    .find((n) => n.attrs.id === id)?.textContent;
+}
+
+function liveRegions(): number {
+  return dom()
+    .body.all()
+    .filter((n) => n.attrs['aria-live'] !== undefined || n.attrs.role === 'status').length;
+}
+
+/** Presses Escape; returns whether something on the way up prevented it (PauseMenu then skips it). */
+function escapePrevented(press: (key: string) => void): boolean {
+  const win = (globalThis as unknown as { window: Window }).window;
+  let prevented = false;
+  const spy = (e: Event): void => {
+    prevented = e.defaultPrevented;
+  };
+  win.addEventListener('keydown', spy);
+  press('Escape');
+  win.removeEventListener('keydown', spy);
+  return prevented;
+}
+
 /** Returns every contract violation found (empty = the scene keeps the contract). */
 function violations(Scene: SceneClass, id: string, reducedMotion: boolean): string[] {
   const bad: string[] = [];
@@ -57,43 +89,54 @@ function violations(Scene: SceneClass, id: string, reducedMotion: boolean): stri
     if (hintBtn.textContent.trim() === '') bad.push('Hint button has no name');
     if (hintShown(h.domSnapshot())) bad.push('hint shown before it was asked for');
 
-    const open = (): void => {
-      h.panelButton('Hint')?.focus();
-      h.press('Enter');
-    };
     const expectShown = (shown: boolean, what: string): void => {
       if (hintShown(h.domSnapshot()) !== shown) bad.push(what);
     };
+    const regions = liveRegions();
 
-    open();
+    hintBtn.focus();
+    h.press('Enter');
     expectShown(true, 'Enter on Hint did not show the hint');
     if (h.results.length !== 0) bad.push('Hint reported a result');
-
-    // Pressing Hint again hides it and leaves focus on Hint: another Enter re-opens it.
-    h.press('Enter');
-    expectShown(false, 'second Enter on Hint did not hide the hint');
-    h.press('Enter');
-    expectShown(true, 'focus left Hint after toggling it closed');
-    if (h.panelButton('Hint')?.hidden) bad.push('Hint button hidden while the hint is open');
+    if (liveRegions() !== regions) bad.push('Hint added a live region');
+    const close = h.panelButton('Close') as FakeNode | undefined;
+    if (close === undefined || close.hidden) return [...bad, 'no Close button on an open hint'];
+    if (dom().activeElement !== close) bad.push('Hint did not move focus to Close');
+    if (describedText(close) !== 'Shared hint') bad.push('Close is not described by the hint');
+    if (hintBtn.hidden) bad.push('Hint button hidden while the hint is open');
 
     // Close hides the hint and refocuses Hint: the next Enter (no explicit focus) re-opens it.
-    const close = h.panelButton('Close') as FakeNode | undefined;
-    if (close === undefined || close.hidden) bad.push('no Close button while the hint is open');
-    else {
-      close.focus();
-      h.press('Enter');
-      expectShown(false, 'Close did not hide the hint');
-      h.press('Enter');
-      expectShown(true, 'Close did not refocus Hint');
-      h.press('Enter');
-      expectShown(false, 'Hint did not close again');
+    close.focus();
+    h.press('Enter');
+    expectShown(false, 'Close did not hide the hint');
+    if (dom().activeElement !== (hintBtn as unknown)) {
+      bad.push('Close did not refocus Hint');
+      hintBtn.focus();
     }
+    h.press('Enter');
+    expectShown(true, 'Hint did not re-open');
+
+    // A fresh Escape on the open hint closes it and keeps the event from the pause menu.
+    if (!escapePrevented(h.press)) bad.push('Escape on the open hint was not prevented');
+    expectShown(false, 'Escape did not hide the hint');
+    if (dom().activeElement !== (hintBtn as unknown)) bad.push('Escape did not refocus Hint');
+
+    // Pressing Hint again also hides it.
+    hintBtn.focus();
+    h.press('Enter');
+    expectShown(true, 'Hint did not open again');
+    hintBtn.focus();
+    h.press('Enter');
+    expectShown(false, 'pressing Hint again did not hide the hint');
     if (h.results.length !== 0) bad.push('hint use reported a result');
 
     // failedAttempts stayed 0: two real misses are then needed before Skip, and it reports 2.
     const driven = h.scene as unknown as { missed(): void };
     driven.missed();
     if (h.panelButton('Skip for now')?.hidden !== true) bad.push('hint use counted as a miss');
+    if (describedText(dom().activeElement) !== 'Shared hint')
+      bad.push('the button focused after a miss is not described by the hint');
+    if (escapePrevented(h.press)) bad.push('Escape after a miss was prevented');
     h.click(h.panelButton('Try again'));
     driven.missed();
     h.click(h.panelButton('Skip for now'));

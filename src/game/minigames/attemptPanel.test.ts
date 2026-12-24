@@ -315,6 +315,26 @@ describe('buildAttemptPanel', () => {
     expect(panel.close.hidden).toBe(true);
   });
 
+  it('gives each hint a unique id that the focusable buttons point at', () => {
+    const mk = (): { id: string; panel: ReturnType<typeof buildAttemptPanel> } => {
+      const panel = buildAttemptPanel(doc, spec, {
+        onRetry: vi.fn(),
+        onSkip: vi.fn(),
+        onEasier: vi.fn(),
+      });
+      const kids = (panel.root as unknown as Fake).kids;
+      return { id: kids.find((k) => k.textContent === 'Gently')?.attrs?.id ?? '', panel };
+    };
+    const first = mk();
+    const second = mk();
+    expect(first.id).not.toBe('');
+    expect(second.id).not.toBe('');
+    expect(second.id).not.toBe(first.id);
+    for (const { id, panel } of [first, second])
+      for (const b of [panel.retry, panel.easier, panel.close])
+        expect((b as unknown as Fake).attrs?.['aria-describedby']).toBe(id);
+  });
+
   it('button() prevents held Enter and Space repeats but not a first press, and click works', () => {
     const onClick = vi.fn();
     const b = button(doc, 'Hint', onClick) as unknown as Fake;

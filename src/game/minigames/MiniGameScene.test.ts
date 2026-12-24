@@ -508,11 +508,18 @@ describe('Hint button', () => {
     win(): void;
     failedAttempts: number;
     panel: {
-      root: { hidden: boolean };
-      retry: { hidden: boolean };
-      skip: { hidden: boolean };
-      close: { hidden: boolean };
+      root: FakeEl;
+      retry: FakeEl;
+      skip: FakeEl;
+      close: FakeEl;
     };
+  }
+
+  interface FakeEl {
+    hidden: boolean;
+    textContent: string;
+    attrs?: Record<string, string>;
+    listeners: Record<string, ((e: unknown) => void)[]>;
   }
 
   function boot(family = 'tap-sync') {
@@ -530,12 +537,18 @@ describe('Hint button', () => {
           el.removed = true;
         },
       };
+      const listeners: Record<string, ((e: unknown) => void)[]> = {};
+      el.listeners = listeners;
       el.focus = () => focused.push(el.textContent as string);
       el.setAttribute = (k: string, v: string) => {
         el.attrs = { ...((el.attrs as object) ?? {}), [k]: v };
       };
-      el.addEventListener = (_: string, f: () => void) => {
-        clicks[el.textContent as string] = f;
+      el.addEventListener = (type: string, f: (e?: unknown) => void) => {
+        (listeners[type] ??= []).push(f);
+        if (type === 'click') clicks[el.textContent as string] = f;
+      };
+      el.removeEventListener = (type: string, f: (e?: unknown) => void) => {
+        listeners[type] = (listeners[type] ?? []).filter((g) => g !== f);
       };
       created.push(el);
       return el;
@@ -597,7 +610,7 @@ describe('Hint button', () => {
     expect(t.scene.failedAttempts).toBe(0);
     t.clicks['Close']?.();
     expect(t.scene.panel.root.hidden).toBe(true);
-    expect(t.focused).toEqual(['Hint']);
+    expect(t.focused).toEqual(['Close', 'Hint']);
     expect((button?.attrs as Record<string, string>)['aria-expanded']).toBe('false');
     t.clicks['Hint']?.();
     t.clicks['Hint']?.();
@@ -634,6 +647,69 @@ describe('Hint button', () => {
     expect(t.scene.panel.root.hidden).toBe(true);
     expect(t.buttons()[0]?.hidden).toBe(true);
     expect(t.buttons()[0]?.attrs).toMatchObject({ 'aria-expanded': 'false' });
+  });
+
+  /** A keydown on the panel root; returns whether the panel prevented it (PauseMenu then skips it). */
+  function keyOnPanel(root: FakeEl, key: string, repeat = false): boolean {
+    let prevented = false;
+    const e = { key, repeat, preventDefault: () => (prevented = true) };
+    for (const fn of root.listeners.keydown ?? []) fn(e);
+    return prevented;
+  }
+
+  function openHint() {
+    const t = boot();
+    t.scene.init(t.data);
+    t.scene.create();
+    t.clicks['Hint']?.();
+    return t;
+  }
+
+  it('Hint focuses Close, which is described by the hint text, with no live region added', () => {
+    const t = openHint();
+    expect(t.focused).toEqual(['Close']);
+    const id = t.scene.panel.close.attrs?.['aria-describedby'];
+    expect(id).toBeDefined();
+    const described = t.created.find((e) => (e.attrs as Record<string, string>)?.id === id);
+    expect(described?.textContent).toBe('Gently');
+    expect(described?.hidden).toBe(false);
+    for (const e of t.created) {
+      expect((e.attrs as Record<string, string>)?.['aria-live']).toBeUndefined();
+      expect((e.attrs as Record<string, string>)?.role).not.toBe('status');
+    }
+  });
+
+  it('a fresh Escape on the open hint closes it, prevents default and focuses Hint', () => {
+    const t = openHint();
+    expect(keyOnPanel(t.scene.panel.root, 'Escape')).toBe(true);
+    expect(t.scene.panel.root.hidden).toBe(true);
+    expect(t.focused).toEqual(['Close', 'Hint']);
+    expect(t.buttons()[0]?.attrs).toMatchObject({ 'aria-expanded': 'false' });
+    expect(t.scene.failedAttempts).toBe(0);
+    // Closed: the next Escape is the pause menu's.
+    expect(keyOnPanel(t.scene.panel.root, 'Escape')).toBe(false);
+  });
+
+  it('leaves a held Escape and other keys alone', () => {
+    const t = openHint();
+    expect(keyOnPanel(t.scene.panel.root, 'Escape', true)).toBe(false);
+    expect(keyOnPanel(t.scene.panel.root, 'p')).toBe(false);
+    expect(t.scene.panel.root.hidden).toBe(false);
+  });
+
+  it('after a miss Escape is not taken, even if the hint was open', () => {
+    const t = openHint();
+    t.scene.missed();
+    expect(keyOnPanel(t.scene.panel.root, 'Escape')).toBe(false);
+    expect(t.scene.panel.root.hidden).toBe(false);
+  });
+
+  it('removes the Escape listener on shutdown', () => {
+    const t = openHint();
+    const root = t.scene.panel.root;
+    expect(root.listeners.keydown).toHaveLength(1);
+    t.shutdown();
+    expect(root.listeners.keydown).toHaveLength(0);
   });
 
   it('mounts for the ratio mixer too (T-0921)', () => {
