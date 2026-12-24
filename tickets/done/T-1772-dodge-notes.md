@@ -2,7 +2,7 @@
 id: T-1772
 title: Progress notes in the dodge game
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

@@ -1475,3 +1475,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the jumping games, pressing Space after clicking a move button now jumps instead of walking. (T-1786)
 - The chapter 9 mixer now says the 2 : 5 mix is close to the real universe and that the balancing is a made-up game rule, and the green-light and light-ruler tips read more clearly. (T-1784)
 - In the timing game, each good tap before the winning one now plays a soft rising note. (T-1770)
+- The dodge game now plays a soft rising note a quarter, half and three quarters of the way through. (T-1772)
