@@ -2,7 +2,7 @@
 id: T-1745
 title: Prop spots pattern per face, and a memory test for painted props
 kind: code
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
