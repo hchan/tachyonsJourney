@@ -9,14 +9,7 @@ priority: normal
 size: S
 model: sonnet
 depends: [T-1849, T-1895]
-files:
-  [
-    src/game/ui/SoundCaption.ts,
-    src/game/ui/SoundCaption.test.ts,
-    src/game/minigames/platformer/PlatformerGame.ts,
-    src/game/minigames/platformer/PlatformerGame.test.ts,
-    docs/ACCESSIBILITY.md,
-  ]
+files: [src/game/ui/SoundCaption.ts, src/game/ui/SoundCaption.test.ts, src/game/minigames/platformer/PlatformerGame.ts, src/game/minigames/platformer/PlatformerGame.test.ts, docs/ACCESSIBILITY.md]
 ---
 
 ## Goal

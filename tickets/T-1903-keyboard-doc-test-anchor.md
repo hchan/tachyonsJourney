@@ -2,7 +2,7 @@
 id: T-1903
 title: Make the keyboard doc test find the Escape row, not the first "Fact Book"
 kind: test
-status: draft
+status: ready
 chapter: all
 parent: none
 priority: low
