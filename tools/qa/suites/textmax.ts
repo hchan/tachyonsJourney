@@ -290,13 +290,6 @@ export const KNOWN: Known[] = [
     problem: /^text "That one is a bit too [^"]*" under button "Privacy"$/,
   },
   {
-    ticket: 'T-new-timing-ring-text-overlaps-small',
-    size: SMALL,
-    game: /^ch06\.game$/,
-    problem:
-      /^text "(Mission: Help Tachyon swing [^"]*" over text "An orbit |In this game, Tachyon [^"]*" under button "Privacy")/,
-  },
-  {
     ticket: 'T-new-fossil-list-shorter-than-cards',
     size: SMALL,
     game: /^ch08\.fossils$/,

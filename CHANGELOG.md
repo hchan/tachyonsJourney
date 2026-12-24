@@ -1579,3 +1579,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The sound caption no longer covers Girl Tachyon's face in the string game at the largest text, or the flag and flag ledge of Garry's climb in small windows. (T-1901)
 - The title screen now wraps its buttons into rows in any window smaller than 1356x763, so with a finished save at normal text no button is below the bottom edge of a 700px tall or a tall, narrow window. (T-1871)
 - In a small window with the largest text, the Privacy link no longer covers part of the "Launch new hydrogen" button in the fusion game. (T-1908)
+- In the black hole timing game at 640x360 with the largest text, the words no longer lie under the mission line or the Privacy link; they scroll in their own box. (T-1911)

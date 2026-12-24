@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
-import type { FakeDocument } from '../testing/sceneHarness';
+import type { FakeDocument, FakeNode } from '../testing/sceneHarness';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
@@ -657,5 +657,202 @@ describe('TimingRingGame while the hint is open', () => {
     const first = { ...at };
     h.update(400);
     expect(at).not.toEqual(first);
+  });
+});
+
+describe('TimingRingGame words clear of the mission line and Privacy', () => {
+  type Box = InstanceType<typeof FakeNode> & { offsetTop: number; scrollTop: number };
+  class FakeObserver {
+    static all: FakeObserver[] = [];
+    live = true;
+    readonly seen: unknown[] = [];
+    constructor(readonly fire: () => void) {
+      FakeObserver.all.push(this);
+    }
+    observe(node: unknown): void {
+      this.seen.push(node);
+    }
+    disconnect(): void {
+      this.live = false;
+    }
+  }
+  const frames = new Map<number, () => void>();
+  let frameId = 0;
+  const flush = (): void => {
+    const due = [...frames.values()];
+    frames.clear();
+    for (const fn of due) fn();
+  };
+
+  beforeEach(() => {
+    FakeObserver.all = [];
+    frames.clear();
+    vi.stubGlobal('ResizeObserver', FakeObserver);
+    vi.stubGlobal('requestAnimationFrame', (fn: () => void) => {
+      frames.set(++frameId, fn);
+      return frameId;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => void frames.delete(id));
+  });
+  afterEach(() => void vi.unstubAllGlobals());
+
+  const scale = (): { emit(e: string): void; listenerCount(e: string): number } =>
+    (
+      h.scene as unknown as {
+        game: { scale: { emit(e: string): void; listenerCount(e: string): number } };
+      }
+    ).game.scale;
+
+  /**
+   * A 640x360 frame: the mission line ends at 192, Privacy starts at 308, and the block's own
+   * top is `natural` while it stands on the bottom edge.
+   */
+  function start(natural: number): { root: Box; progress: Box; msg: Box } {
+    h = createSceneHarness(TimingRingGame, { init });
+    h.create();
+    return measure(natural);
+  }
+
+  function measure(natural: number): { root: Box; progress: Box; msg: Box } {
+    const all = (document.body as unknown as FakeDocument['body']).all();
+    const root = all.find((n) => n.attrs['data-timing-ui'] !== undefined) as Box;
+    const progress = all.find((n) => n.attrs['data-timing-progress'] !== undefined) as Box;
+    const msg = all.find((n) => n.attrs['aria-live'] === 'polite' && n.parent === root) as Box;
+    const mission = all.find((n) => n.attrs['data-mission'] !== undefined) as Box;
+    Object.assign(mission, { offsetTop: 72, offsetHeight: 120 });
+    Object.assign(root, { clientWidth: 625, scrollTop: 0 });
+    Object.defineProperty(root, 'offsetTop', {
+      configurable: true,
+      get: () => (root.style.top ? Number.parseFloat(root.style.top) : natural),
+    });
+    root.parent!.getBoundingClientRect = () => ({ left: 0, top: 0, width: 640, height: 360 });
+    Object.assign(document, {
+      getElementById: (id: string) =>
+        id === 'privacy-link'
+          ? { getBoundingClientRect: () => ({ left: 549, top: 308, width: 83, height: 44 }) }
+          : null,
+    });
+    return { root, progress, msg };
+  }
+
+  /** The first size report a browser sends once the nodes are observed. */
+  function report(): void {
+    FakeObserver.all.at(-1)!.fire();
+    flush();
+  }
+
+  const press = (root: Box, target: unknown, offsetX: number): void => {
+    for (const fn of root.listeners.pointerdown ?? []) fn({ target, offsetX });
+  };
+
+  const space = (target: unknown, repeat: boolean): boolean => {
+    let prevented = false;
+    const kb = (h.scene as unknown as { input: { keyboard: unknown } }).input.keyboard as {
+      emit(e: string, ev: unknown): void;
+    };
+    kb.emit('keydown-SPACE', { target, repeat, preventDefault: () => (prevented = true) });
+    return prevented;
+  };
+
+  it('scrolls between the mission line and Privacy, newest line first, when it would not fit', () => {
+    const { root, progress, msg } = start(134);
+    report();
+    expect(root.style).toMatchObject({
+      top: '192px',
+      bottom: '52px',
+      overflowY: 'auto',
+      pointerEvents: 'auto',
+      display: 'flex',
+      flexDirection: 'column',
+    });
+    expect([msg.style.order, progress.style.order]).toEqual(['-2', '-1']);
+  });
+
+  it('is left as it was when it fits under the mission line', () => {
+    const { root, msg } = start(280);
+    const before = { ...root.style };
+    report();
+    expect(root.style.overflowY || '').toBe('');
+    expect(root.style.top || '').toBe('');
+    expect(root.style.pointerEvents || 'none').toBe('none');
+    expect(root.style.cssText).toBe(before.cssText);
+    expect(msg.style.order || '').toBe('');
+    expect(space(root, false)).toBe(false);
+  });
+
+  it('judges a short line as if it had three, so it cannot settle under Privacy', () => {
+    const { root, msg } = start(204);
+    Object.defineProperty(root, 'offsetTop', {
+      configurable: true,
+      get: () => (msg.style.minHeight === '3lh' ? 134 : 204),
+    });
+    report();
+    expect(root.style.top).toBe('192px');
+    expect(msg.style.minHeight).toBe('');
+  });
+
+  it('goes back to the top of the box for each new line, and stays a box for a short one', () => {
+    const { root } = start(134);
+    report();
+    root.scrollTop = 40;
+    tapWrong(h);
+    expect(root.scrollTop).toBe(0);
+    expect(root.style.top).toBe('192px');
+  });
+
+  it('counts a press on the scrolling words as a tap, but not one on the scroll bar', () => {
+    const { root, msg } = start(134);
+    report();
+    const shown = msg.textContent;
+    press(root, root, 630);
+    expect(msg.textContent).toBe(shown);
+    press(root, msg, 630);
+    expect(msg.textContent).not.toBe(shown);
+  });
+
+  it('keeps Space on the scrolling box as a tap without scrolling it', () => {
+    const { root, msg } = start(134);
+    report();
+    const shown = msg.textContent;
+    expect(space(root, true)).toBe(true);
+    expect(msg.textContent).toBe(shown);
+    expect(space(root, false)).toBe(true);
+    expect(msg.textContent).not.toBe(shown);
+    expect(space({ tagName: 'BUTTON' }, false)).toBe(false);
+  });
+
+  it('gives the usual layout back when the window grows, after one frame', () => {
+    const { root, progress, msg } = start(134);
+    report();
+    measure(280);
+    scale().emit('resize');
+    expect(root.style.top).toBe('192px');
+    flush();
+    expect(root.style).toMatchObject({
+      top: '',
+      bottom: '12px',
+      overflowY: '',
+      pointerEvents: 'none',
+      display: '',
+      flexDirection: '',
+    });
+    expect([msg.style.order, progress.style.order]).toEqual(['', '']);
+  });
+
+  it('drops its observer, resize listener and pending frame on each of two restarts', () => {
+    h = createSceneHarness(TimingRingGame, { init });
+    for (let run = 0; run < 3; run++) {
+      h.create();
+      const seen = FakeObserver.all.at(-1)!;
+      expect(seen.seen).toHaveLength(2);
+      expect(scale().listenerCount('resize')).toBe(2);
+      seen.fire();
+      expect(frames.size).toBe(1);
+      h.shutdown();
+      expect(seen.live).toBe(false);
+      expect(frames.size).toBe(0);
+      expect(scale().listenerCount('resize')).toBe(0);
+    }
+    expect(h.liveDomNodes()).toBe(0);
   });
 });

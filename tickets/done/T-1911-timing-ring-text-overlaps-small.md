@@ -2,7 +2,7 @@
 id: T-1911
 title: Words in the timing ring game do not lie on each other at 640x360 and the largest text
 kind: bug
-status: ready
+status: done
 chapter: ch06
 parent: none
 priority: normal
