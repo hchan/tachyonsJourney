@@ -2,7 +2,7 @@
 id: T-1854
 title: The large-text QA suite catches words off the window and controls covering each other
 kind: test
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

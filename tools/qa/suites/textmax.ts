@@ -1,5 +1,6 @@
 // textmax suite: with Text size 'max' (200 %), every panel must fit the viewport or let its buttons be scrolled into view,
-// and no mini-game may print text over text, put text under a button, or leave a button out of reach.
+// and no mini-game may print text over text (the sound caption included), put text under a button or a
+// button over a button, or leave words or a button out of reach.
 // Reports only; it never fixes CSS. Run: corepack pnpm qa textmax --local
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -203,13 +204,24 @@ function collide(a: LayoutItem, b: LayoutItem, vp: ViewportSize): boolean {
   return !canClear(a, b, vp) && !canClear(b, a, vp);
 }
 
-/** Text over text, text under a button, and buttons that cannot be brought on screen. */
+/** Text this far left of or above the window is parked there on purpose (the -9999px trick). */
+const FAR = 5000;
+
+/** Text over text, text under or a button over a button, and words or buttons that cannot be brought on screen. */
 export function layoutProblems(items: LayoutItem[], vp: ViewportSize): string[] {
   const out = new Set<string>();
   for (const [i, a] of items.entries()) {
-    if (a.kind === 'control' && !reachable(a, vp)) out.add(`button "${a.name}" cannot be reached`);
+    if (a.kind === 'control') {
+      if (!reachable(a, vp)) out.add(`button "${a.name}" cannot be reached`);
+    } else if (
+      // Words in a button go by the button rule; what the open panel covers is not checked.
+      !a.inControl &&
+      !a.underPanel &&
+      !(a.box.right < -FAR || a.box.bottom < -FAR) &&
+      !reachable(a, vp)
+    )
+      out.add(`text "${a.name}" cannot be scrolled into view`);
     for (const b of items.slice(i + 1)) {
-      if (a.kind === 'control' && b.kind === 'control') continue;
       if (a.path.startsWith(b.path) || b.path.startsWith(a.path)) continue;
       // A button's own words are covered by the button rule.
       if (a.kind === 'text' && b.kind === 'text' && (a.inControl || b.inControl)) continue;
@@ -221,7 +233,9 @@ export function layoutProblems(items: LayoutItem[], vp: ViewportSize): string[] 
           ? collide(a, b, vp)
           : overlaps(cut(a.box, area(a, vp)), cut(b.box, area(b, vp)));
       if (!hit) continue;
-      if (a.kind === 'control') out.add(`text "${b.name}" under button "${a.name}"`);
+      if (a.kind === 'control' && b.kind === 'control')
+        out.add(`button "${a.name}" overlaps button "${b.name}"`);
+      else if (a.kind === 'control') out.add(`text "${b.name}" under button "${a.name}"`);
       else if (b.kind === 'control') out.add(`text "${a.name}" under button "${b.name}"`);
       else out.add(`text "${a.name}" over text "${b.name}"`);
     }
@@ -440,8 +454,14 @@ export function measurePin(
   return { minDy: end.moved, maxDy: start.moved, lag };
 }
 
-/** Page side: every visible line of text and every button, with what clips and scrolls it. */
-const COLLECT = `(() => {
+/** The longest of the captions in src/core/audio; a test keeps it so. */
+export const LONGEST_CAPTION = 'A soft swell as the wormhole glows';
+
+/**
+ * Page side: every visible line of text and every button, with what clips and scrolls it. The sound
+ * caption shows LONGEST_CAPTION while this runs, and is put back as it was.
+ */
+export const COLLECT = `(() => {
   const CONTROL = 'button,a[href],input,select,textarea,summary,[role=button]';
   const cut = (a, b) => ({ left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom) });
   const box = (r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
@@ -502,10 +522,19 @@ const COLLECT = `(() => {
       inControl: !!el.closest(CONTROL), panel: inPanel, underPanel };
   };
   const out = [];
+  const caption = document.querySelector('.sound-caption');
+  const was = caption && { text: caption.textContent, opacity: caption.style.opacity };
+  if (caption) {
+    caption.textContent = ${JSON.stringify(LONGEST_CAPTION)};
+    caption.style.opacity = '1';
+    // The whole filled box covers what is under it, not only its letters. It is painted over the panel.
+    if (shown(caption))
+      out.push({ ...item('text', caption, box(caption.getBoundingClientRect()), frame(caption), name(caption.textContent)), underPanel: false });
+  }
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let t = walk.nextNode(); t; t = walk.nextNode()) {
     const el = t.parentElement;
-    if (!name(t.textContent) || el.closest('script,style,noscript,select') || !shown(el)) continue;
+    if (!name(t.textContent) || el.closest('script,style,noscript,select') || el.closest('.sound-caption') || !shown(el)) continue;
     const range = document.createRange();
     range.selectNodeContents(t);
     const f = frame(el);
@@ -517,6 +546,10 @@ const COLLECT = `(() => {
   for (const el of document.querySelectorAll(CONTROL)) {
     if (!shown(el)) continue;
     out.push(item('control', el, box(el.getBoundingClientRect()), frame(el.parentElement), name(el.getAttribute('aria-label') || el.textContent || el.tagName)));
+  }
+  if (caption) {
+    caption.textContent = was.text;
+    caption.style.opacity = was.opacity;
   }
   return out;
 })()`;
@@ -783,6 +816,8 @@ export async function textmaxGames(
         problems.push(`${game.id} @ ${size}: could not open the game`);
         continue;
       }
+      if (!(await ev<boolean>(cdp, `!!document.querySelector('.sound-caption')`)))
+        problems.push(`${game.id} @ ${size}: no sound caption to measure`);
       await check('open');
       if (!game.miss) continue;
       let tries = 0;

@@ -5,8 +5,10 @@ import type { Chapter } from '../../../src/story/types.ts';
 import type { Cdp } from '../cdp.ts';
 import * as textmaxModule from './textmax.ts';
 import {
+  COLLECT,
   GAMES,
   KNOWN,
+  LONGEST_CAPTION,
   PANELS,
   knownTicket,
   layoutProblems,
@@ -128,13 +130,154 @@ test('text over text is a problem; touching lines are not', () => {
   assert.deepEqual(problems(a, text('two', box(0, 38, 100, 78))), []);
 });
 
-test('text under a button is named either way round; two buttons are not compared', () => {
+test('text under a button is named either way round', () => {
   const t = text('words', box(0, 0, 100, 40));
   const b = button('Hint', box(50, 10, 150, 60));
   const expected = ['text "words" under button "Hint"'];
   assert.deepEqual(problems(t, b), expected);
   assert.deepEqual(problems(b, t), expected);
-  assert.deepEqual(problems(b, button('Menu', box(60, 20, 160, 70))), []);
+});
+
+test('a button over a button is a problem; touching ones and parent and child are not', () => {
+  const hint = button('Hint', box(50, 10, 150, 60), { path: '1.0.' });
+  assert.deepEqual(problems(hint, button('Menu', box(60, 20, 160, 70))), [
+    'button "Hint" overlaps button "Menu"',
+  ]);
+  assert.deepEqual(problems(hint, button('Menu', box(150, 10, 250, 60))), []);
+  assert.deepEqual(problems(hint, button('Inner', box(60, 20, 90, 40), { path: '1.0.0.' })), []);
+});
+
+test('buttons keep the scroll, sticky and open panel exemptions', () => {
+  const view = box(0, 0, 400, 300);
+  const menu = button('Menu', box(0, 0, 100, 50));
+  const at = box(0, 10, 100, 60);
+  const row = (more: Partial<ScrollBox>): LayoutItem =>
+    button('row', at, { scroll: scroller(view, more) });
+  assert.equal(problems(menu, row({})).length, 1);
+  assert.deepEqual(problems(menu, row({ maxDy: 60 })), []);
+  const bar = button('bar', box(0, 250, 100, 300), {
+    scroll: scroller(view, { minDy: -200 }),
+    pin: { minDy: -30, maxDy: 0, lag: -170 },
+  });
+  const under = button('row', box(0, 260, 100, 290), { scroll: scroller(view, { minDy: -200 }) });
+  assert.deepEqual(problems(bar, under), []);
+  const covered = button('Jump', box(0, 0, 100, 50), { underPanel: true });
+  assert.deepEqual(problems(covered, button('Try again', at, { panel: true })), []);
+});
+
+test('text that cannot be scrolled into view is a problem', () => {
+  assert.deepEqual(problems(text('You found Garry!', box(0, 730, 200, 770))), [
+    'text "You found Garry!" cannot be scrolled into view',
+  ]);
+  assert.equal(problems(text('wide', box(1200, 0, 1400, 40))).length, 1);
+  // Scrolls, but not far enough.
+  const short = scroller(box(0, 0, 1280, 720), { minDy: -20 });
+  assert.equal(problems(text('low', box(0, 730, 200, 770), { scroll: short })).length, 1);
+});
+
+test('text that can be scrolled into view passes', () => {
+  const scroll = scroller(box(0, 0, 1280, 720), { minDy: -100 });
+  assert.deepEqual(problems(text('later', box(0, 730, 200, 770), { scroll })), []);
+});
+
+test('the reach rule skips words in a button, under the panel, or parked far off screen', () => {
+  const low = box(0, 730, 200, 770);
+  assert.deepEqual(problems(text('label', low, { inControl: true })), []);
+  assert.deepEqual(problems(text('covered', low, { underPanel: true })), []);
+  assert.deepEqual(problems(text('for readers', box(-9999, 0, -9899, 40))), []);
+  assert.deepEqual(problems(text('for readers', box(0, -10000, 100, -9960))), []);
+});
+
+/** A page with nothing but some lines of text and the sound caption, as COLLECT reads it. */
+function fakePage(captionWords: string, lines: Record<string, Box>) {
+  const element = (rect: Box, textContent: string, className = '') => ({
+    textContent,
+    className,
+    parentElement: null as unknown,
+    children: [] as unknown[],
+    style: { opacity: textContent ? '1' : '0' },
+    clientLeft: 0,
+    clientTop: 0,
+    getBoundingClientRect: () => ({
+      ...rect,
+      width: rect.right - rect.left,
+      height: rect.bottom - rect.top,
+    }),
+    checkVisibility() {
+      return this.style.opacity !== '0';
+    },
+    closest(selector: string): unknown {
+      return selector === '.sound-caption' && className === 'sound-caption' ? this : null;
+    },
+  });
+  const caption = element(box(440, 12, 840, 60), captionWords, 'sound-caption');
+  const els = [caption, ...Object.entries(lines).map(([words, at]) => element(at, words))];
+  const body = element(box(0, 0, 1280, 720), '');
+  body.children = els;
+  for (const el of els) el.parentElement = body;
+  const document = {
+    body,
+    querySelector: (selector: string) => (selector === '.sound-caption' ? caption : null),
+    querySelectorAll: () => [],
+    createTreeWalker: () => {
+      const nodes = els.filter((el) => el.textContent);
+      let at = 0;
+      return {
+        nextNode: () => {
+          const el = nodes[at++];
+          return el ? { textContent: el.textContent, parentElement: el } : null;
+        },
+      };
+    },
+    createRange: () => {
+      let node: { parentElement: ReturnType<typeof element> };
+      return {
+        selectNodeContents: (t: typeof node) => (node = t),
+        getClientRects: () => [node.parentElement.getBoundingClientRect()],
+      };
+    },
+  };
+  const style = () => ({
+    clip: 'auto',
+    overflow: 'visible',
+    overflowX: 'visible',
+    overflowY: 'visible',
+    position: 'static',
+  });
+  const run = new Function('document', 'getComputedStyle', 'NodeFilter', `return ${COLLECT}`) as (
+    d: unknown,
+    s: unknown,
+    f: unknown,
+  ) => LayoutItem[];
+  return { caption, collect: () => run(document, style, { SHOW_TEXT: 4 }) };
+}
+
+test('the longest sound caption is measured over words, then put back as it was', () => {
+  const page = fakePage('', { Score: box(500, 40, 600, 80) });
+  assert.deepEqual(layoutProblems(page.collect(), VP), [
+    `text "${LONGEST_CAPTION}" over text "Score"`,
+  ]);
+  assert.equal(page.caption.textContent, '');
+  assert.equal(page.caption.style.opacity, '0');
+});
+
+test('a caption already showing is swapped for the longest one and put back, counted once', () => {
+  const page = fakePage('A soft click', { Score: box(0, 200, 100, 240) });
+  const names = page.collect().map((i) => i.name);
+  assert.deepEqual(names.sort(), [LONGEST_CAPTION, 'Score'].sort());
+  assert.equal(page.caption.textContent, 'A soft click');
+  assert.equal(page.caption.style.opacity, '1');
+});
+
+test('LONGEST_CAPTION is as long as any caption the game can show', () => {
+  const dir = new URL('../../../src/core/audio/', import.meta.url);
+  const captions = readdirSync(dir)
+    .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
+    .flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/caption: '([^']+)'/g)])
+    .map((m) => m[1]!);
+  assert.ok(captions.length >= 8);
+  assert.ok(captions.includes(LONGEST_CAPTION), 'it is one of the captions');
+  assert.equal(LONGEST_CAPTION.length, Math.max(...captions.map((c) => c.length)));
 });
 
 test('parents of each other and a button and its own words are not overlaps', () => {
@@ -324,7 +467,8 @@ test('a sticky line that really covers a row is still a finding', () => {
 
 test('what is beside a sticky line is never under it, even when too tall to show whole', () => {
   const beside = text('aside', box(400, 0, 500, 400), { scroll: list });
-  assert.deepEqual(problems(stickyLine(), beside), []);
+  // It is outside the list's view, so it is out of reach; it is still not under the line.
+  assert.deepEqual(problems(stickyLine(), beside), ['text "aside" cannot be scrolled into view']);
 });
 
 test('a row under a pinned line is a finding only when it cannot be scrolled out from under it', () => {
