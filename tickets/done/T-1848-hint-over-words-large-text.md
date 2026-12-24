@@ -2,7 +2,7 @@
 id: T-1848
 title: Hint button stays off the words at Text size largest in small windows
 kind: bug
-status: draft
+status: dropped
 chapter: all
 parent: none
 priority: normal
@@ -27,3 +27,5 @@ T-1841 is about the game picture, not words.
 
 ## Notes / DO NOT
 - List `files:` before marking this ready. Layouts in windows 1024px wide and up must not change.
+
+Dropped 2026-12-24: T-1841 now moves the button, and T-1856 checks every game and files a ticket for each one that still fails.

@@ -8,8 +8,8 @@ parent: none
 priority: normal
 size: S
 model: sonnet
-depends: [T-1832]
-files: [src/game/minigames/MiniGameScene.ts, src/game/minigames/MiniGameScene.test.ts, src/game/ui/PauseMenu.ts, src/game/ui/PauseMenu.test.ts]
+depends: [T-1832, T-1846, T-1852, T-1853, T-1857]
+files: [index.html, src/game/ui/indexCss.test.ts, docs/UI-SCALE.md]
 ---
 ## Goal
 Seen in screenshots while building T-1826. In a 640x360 window (200% zoom) with Text size largest,
@@ -17,17 +17,17 @@ the Menu and Hint buttons sit over the right end of the barcode game's star stri
 700 nm), and the mission line is as wide as it is on a large screen. T-1826 shrinks the mission
 line from inside the barcode game only, by restyling the shared line.
 
-- Keep Menu and Hint small enough, or place them, so that they cover no part of a game's picture in
-  a small window. Buttons stay at least 44px.
-- Decide whether the small-window size of the mission line belongs in `MiniGameScene`, so every game
-  gets it, and if so remove the barcode game's own copy (add its two files to `files:` first).
-- At 640x360 with the largest text, the sound caption covers part of the barcode game's mission line, because
-  T-1826 starts that line higher there. Keep the two apart.
+In small windows, move Hint to the top-left corner, level with Menu. The mission line already keeps equal space free on both sides, so the corner is empty, and this also takes Hint off the words in several games (T-1848).
+
+- Use one rule in `index.html` for `[data-hint-button]` and `[data-keep-going]`, with `!important` to beat the inline styles, for `(max-width: 1023px), (max-height: 575px)`. No scene code.
+- The mission line's size stays as it is. The sound caption over the barcode game's mission line is T-1864.
 
 ## Acceptance
-- [ ] Screenshots at 640x360, normal and largest text: the whole barcode star strip can be seen,
-  and the sound caption does not cover the mission line.
+- [ ] Screenshots at 640x360, 900x506 and 960x540, normal and largest text: Hint and Menu share a top edge, and neither covers the barcode strip. "Keep going" uses the same corner.
+- [ ] `ch05.game`, `ch07.game` and `ch12.game` keep the width of their string and words at those sizes.
+- [ ] Hint has not moved at 1024x768 and 1280x720.
 - [ ] A test that fails without the change. Gate green.
 
 ## Notes / DO NOT
-- DO NOT change layouts in windows 1024px wide and up.
+- DO NOT change layouts in windows at least 1024px wide and 576px tall.
+- Tab order stays as it is.
