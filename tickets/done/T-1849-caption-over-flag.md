@@ -2,7 +2,7 @@
 id: T-1849
 title: The sound caption does not cover the flag in ch03.game at the largest text size
 kind: bug
-status: ready
+status: done
 chapter: ch03
 parent: none
 priority: low

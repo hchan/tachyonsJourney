@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { bodyFontStack } from './fonts';
 import { CAPTION_CLEAR, CAPTION_HOLD_MS, createSoundCaption } from './SoundCaption';
 
-function setup() {
+function setup(textSize?: string) {
+  const root = { textSize: textSize ?? null };
   const el = {
     textContent: '' as string | null,
     className: '',
@@ -21,7 +22,12 @@ function setup() {
   let t = 0;
   const timers: { fn: () => void; cleared: boolean }[] = [];
   const cap = createSoundCaption({
-    doc: { createElement: () => el },
+    doc: {
+      createElement: () => el,
+      documentElement: {
+        getAttribute: (name) => (name === 'data-text-size' ? root.textSize : null),
+      },
+    },
     parent: { append: (...n) => appended.push(...n) },
     synth: {
       onCue: (fn) => {
@@ -42,6 +48,7 @@ function setup() {
   const cue = (caption: string) => listeners.forEach((f) => f({ caption }));
   return {
     el,
+    root,
     appended,
     listeners,
     cap,
@@ -71,7 +78,7 @@ describe('createSoundCaption', () => {
     expect(s.el.textContent).toBe('');
   });
 
-  it('sits top-centre above the dialogue box and scales with the UI', () => {
+  it('sits top-centre above the dialogue box and scales with the UI at normal text size', () => {
     const css = setup().el.style.cssText;
     expect(css).toContain('top:max(0.75rem, env(safe-area-inset-top))');
     expect(css).not.toContain('bottom:');
@@ -97,6 +104,49 @@ describe('createSoundCaption', () => {
     // Top and bottom padding, then a gap below the box.
     expect(CAPTION_CLEAR).toContain(`+ ${pad} * 2 +`);
     expect(CAPTION_CLEAR.endsWith(`+ ${pad})`)).toBe(true);
+  });
+
+  it('at the largest text size ends beside the Menu button, not over the middle of the top', () => {
+    const s = setup('max');
+    s.cue('A soft, gentle sigh. Try again!');
+    const css = s.el.style.cssText;
+    expect(css).not.toContain('left:50%');
+    expect(css).not.toContain('translateX');
+    expect(css).toContain('right:calc(calc(3rem * var(--ui-scale,1)) + 1rem);');
+    expect(css).toContain('top:max(0.75rem, env(safe-area-inset-top));');
+    expect(css).toContain('width:max-content');
+    // Never bigger than the size CAPTION_CLEAR counts; smaller only in a short frame, 16px at least.
+    expect(css).toContain(
+      'font-size:min(calc(1rem * var(--ui-scale,1)), max(16px, calc(var(--stage-h, 100vh) / 9 - 24px)));',
+    );
+    expect(css).toContain('padding:0.25rem min(0.75rem, 0.5em);');
+    expect(s.el.style.opacity).toBe('1');
+  });
+
+  it('stays centred at every smaller text size', () => {
+    for (const size of [undefined, 'normal', 'large', 'huge']) {
+      const s = setup(size);
+      s.cue('A soft click');
+      const css = s.el.style.cssText;
+      expect(css).toContain('left:50%;transform:translateX(-50%);');
+      expect(css).not.toContain('right:');
+      expect(css).toContain('padding:0.25rem 0.75rem;');
+      expect(css).toContain('font-size:calc(1rem * var(--ui-scale,1));');
+    }
+  });
+
+  it('follows a change of text size at the next caption', () => {
+    const s = setup('normal');
+    s.cue('one');
+    s.root.textSize = 'max';
+    s.advance(1000);
+    s.cue('two');
+    expect(s.el.style.cssText).not.toContain('left:50%');
+    s.root.textSize = 'normal';
+    s.advance(1000);
+    s.cue('three');
+    expect(s.el.style.cssText).toContain('left:50%');
+    expect(s.el.style.cssText).not.toContain('right:');
   });
 
   it('shows the caption and clears it after a while', () => {

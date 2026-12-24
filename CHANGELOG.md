@@ -1569,3 +1569,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In a very small window with large text, the chapter 4 colour pick game's text and particle buttons no longer run under the mission line. (T-1886)
 - With reduced motion on, the string now stays lit after your second tug until Tachyon starts to glide. (T-1885)
 - In small windows with large text, "You did it!" now shrinks to fit a clear spot instead of covering the game's words. (T-1889)
+- At the largest text size, sound captions now appear beside the Menu button, so they no longer cover the goal flag in the chapter 3 climbing game. (T-1849)
