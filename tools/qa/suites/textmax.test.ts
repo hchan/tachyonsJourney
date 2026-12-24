@@ -11,9 +11,12 @@ import {
   GAMES,
   KNOWN,
   LONGEST_CAPTION,
+  LONGEST_WIN_CAPTION,
   PANELS,
   SMALL_VIEWPORTS,
   VIEWPORTS,
+  captionFor,
+  collectFor,
   knownTicket,
   layoutProblems,
   measurePin,
@@ -196,7 +199,7 @@ test('the reach rule skips words in a button, under the panel, or parked far off
 });
 
 /** A page with nothing but some lines of text and the sound caption, as COLLECT reads it. */
-function fakePage(captionWords: string, lines: Record<string, Box>) {
+function fakePage(captionWords: string, lines: Record<string, Box>, source = COLLECT) {
   const element = (rect: Box, textContent: string, className = '') => ({
     textContent,
     className,
@@ -251,7 +254,7 @@ function fakePage(captionWords: string, lines: Record<string, Box>) {
     overflowY: 'visible',
     position: 'static',
   });
-  const run = new Function('document', 'getComputedStyle', 'NodeFilter', `return ${COLLECT}`) as (
+  const run = new Function('document', 'getComputedStyle', 'NodeFilter', `return ${source}`) as (
     d: unknown,
     s: unknown,
     f: unknown,
@@ -276,12 +279,47 @@ test('a caption already showing is swapped for the longest one and put back, cou
   assert.equal(page.caption.style.opacity, '1');
 });
 
-test('LONGEST_CAPTION is as long as any caption the game can show', () => {
-  const dir = new URL('../../../src/core/audio/', import.meta.url);
-  const captions = readdirSync(dir)
-    .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
-    .flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/caption: '([^']+)'/g)])
+const AUDIO = new URL('../../../src/core/audio/', import.meta.url);
+/** The captions of the cue data in src/core/audio, leaving out the files named. */
+const captionData = (...leftOut: string[]): string[] =>
+  readdirSync(AUDIO)
+    .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && !leftOut.includes(f))
+    .flatMap((f) => [...readFileSync(new URL(f, AUDIO), 'utf8').matchAll(/caption: '([^']+)'/g)])
     .map((m) => m[1]!);
+
+test('after a win the caption measured is the longest one a mini-game can still show', () => {
+  for (const state of ['toast', 'won']) {
+    assert.equal(captionFor(state), LONGEST_WIN_CAPTION);
+    const page = fakePage('', { Score: box(500, 40, 600, 80) }, collectFor(state));
+    assert.deepEqual(layoutProblems(page.collect(), VP), [
+      `text "${LONGEST_WIN_CAPTION}" over text "Score"`,
+    ]);
+  }
+  for (const state of ['open', 'hint', 'miss', 'panel'])
+    assert.equal(captionFor(state), LONGEST_CAPTION);
+});
+
+test('LONGEST_WIN_CAPTION is as long as any caption a mini-game can show after a win', () => {
+  // What is left out by name: the boom is for set pieces, and skipping leaves the game. A new cue
+  // or caption file counts until it is left out here.
+  const elsewhere = ['A deep, rumbling boom', 'A quick, neutral blip'];
+  const captions = captionData('bigbangCue.ts', 'wormholeCue.ts').filter(
+    (c) => !elsewhere.includes(c),
+  );
+  const counted = [
+    'A bright rising chime',
+    'A soft click',
+    'A soft, gentle sigh. Try again!',
+    'Soft rising note',
+    'Soft string note',
+  ];
+  for (const c of counted) assert.ok(captions.includes(c), `"${c}" is counted`);
+  assert.ok(captions.includes(LONGEST_WIN_CAPTION), 'it is one of the captions');
+  assert.equal(LONGEST_WIN_CAPTION.length, Math.max(...captions.map((c) => c.length)));
+});
+
+test('LONGEST_CAPTION is as long as any caption the game can show', () => {
+  const captions = captionData();
   assert.ok(captions.length >= 8);
   assert.ok(captions.includes(LONGEST_CAPTION), 'it is one of the captions');
   assert.equal(LONGEST_CAPTION.length, Math.max(...captions.map((c) => c.length)));
