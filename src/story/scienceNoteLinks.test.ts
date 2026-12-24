@@ -29,8 +29,12 @@ describe('scienceNoteLinks', () => {
     expect(checkLinks(scienceNoteLinks)).toEqual([]);
   });
 
+  it('links every chapter fact to a row (T-1763)', () => {
+    expect([...facts.keys()].filter((id) => !(id in scienceNoteLinks))).toEqual([]);
+  });
+
   it('links every chapter 10 fact that has a row', () => {
-    expect(Object.keys(scienceNoteLinks).filter((k) => k.startsWith('ch10.'))).toHaveLength(6);
+    expect(Object.keys(scienceNoteLinks).filter((k) => k.startsWith('ch10.'))).toHaveLength(7);
   });
 
   it('catches a missing fact, a missing note and a tier mismatch', () => {

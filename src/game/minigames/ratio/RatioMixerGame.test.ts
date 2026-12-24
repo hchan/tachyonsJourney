@@ -274,7 +274,7 @@ describe('RatioMixerGame', () => {
     expect(rule?.textContent).toBe('This balance is a game rule, not a measurement.');
     const ids = ch09.facts.map((f) => f.id);
     expect(ids).not.toContain('ch09.fact.ratio-game');
-    expect(ch09.facts.find((f) => f.id === 'ch09.fact.ratio-real')?.tag).toBe('best-idea');
+    expect(ch09.facts.find((f) => f.id === 'ch09.fact.ratio-real')?.tag).toBe('established');
     expect(ch09.facts.find((f) => f.id === 'ch09.fact.ratio')).toBeUndefined();
     const stepIds = ch09.steps.flatMap((s) => (s.kind === 'facts' ? s.factIds : []));
     expect(stepIds).not.toContain('ch09.fact.ratio-game');

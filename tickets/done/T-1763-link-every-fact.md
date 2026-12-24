@@ -2,7 +2,7 @@
 id: T-1763
 title: Link every chapter fact to a science note
 kind: content
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

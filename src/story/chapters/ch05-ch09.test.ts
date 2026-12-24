@@ -94,7 +94,7 @@ describe('corrected science', () => {
       expect(sentence.trim().split(/\s+/).length).toBeLessThanOrEqual(25);
     expect(
       chapterById('ch09-smartest-man')?.facts.find((x) => x.id === 'ch09.fact.ratio-real')?.tag,
-    ).toBe('best-idea');
+    ).toBe('established');
   });
 
   it('ch08 says five extinctions and Homo sapiens, never Homo erectus', () => {
@@ -136,7 +136,7 @@ describe('corrected science', () => {
     );
     expect(ch?.facts.some((f) => f.id === 'ch09.fact.ratio-game')).toBe(false);
     const real = ch?.facts.find((f) => f.id === 'ch09.fact.ratio-real');
-    expect(real?.tag).toBe('best-idea');
+    expect(real?.tag).toBe('established');
     expect(real?.body).toContain('2 : 5');
     expect(real?.body).toContain('dark matter and dark energy are close to 2 : 5');
   });

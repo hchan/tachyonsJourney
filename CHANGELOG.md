@@ -1456,3 +1456,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Tall fact cards (large text, or the chapter recap) now open at the top and can be scrolled right through instead of being cut off. (T-1773)
 - The push game now shows its answer messages on screen, so you can see the hint after a wrong push, the "Yes!" and the try-again words. (T-1774)
 - Built the 3D glowing string between Tachyon and Tera for chapter 12; it does not show in the game yet. (T-1760)
+- Every fact in the game now has a science note behind it, and the chapter 9 "real mix" fact is now labelled as established. (T-1763)
