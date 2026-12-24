@@ -59,6 +59,20 @@ vi.mock('../../three/ThreeHost', async () => ({
   },
 }));
 
+const journey = vi.hoisted(() => ({
+  focused: 0,
+  scrollOnFocus: undefined as (() => void) | undefined,
+}));
+vi.mock('../ui/JourneyCard', () => ({
+  JourneyCard: class {
+    destroy = vi.fn();
+    focus(): void {
+      journey.focused++;
+      journey.scrollOnFocus?.();
+    }
+  },
+}));
+
 const bus = vi.hoisted(() => {
   type H = { f: (...a: unknown[]) => void; ctx: unknown };
   const handlers = new Map<string, H[]>();
@@ -214,6 +228,75 @@ describe('EndingScene', () => {
       expect(spy).not.toHaveBeenCalled();
     } finally {
       spy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  const FRIEND = 'Someone is still searching for Tachyon. Try another ending to find out who!';
+  const texts = (root: FakeEl): string[] => root.children.map((c) => c.textContent);
+
+  it('centres safely, so tall content can be scrolled to from the top', () => {
+    const { root } = setup({});
+    expect(root.style['justifyContent']).toBe('safe center');
+    expect(root.style['overflowY']).toBe('auto');
+    vi.unstubAllGlobals();
+  });
+
+  it('focuses Try another on open without scrolling', () => {
+    const spy = vi.spyOn(FakeEl.prototype, 'focus');
+    try {
+      const { root } = setup({});
+      const actions = root.children[root.children.length - 1] as FakeEl;
+      expect(spy.mock.contexts).toEqual([actions.children[0]]);
+      expect(spy.mock.calls).toEqual([[{ preventScroll: true }]]);
+    } finally {
+      spy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps the scroll position when the journey card takes focus on open', async () => {
+    journey.focused = 0;
+    const { root } = setup({ completed: ['ch12-you-found-me'] });
+    const el = root as unknown as { scrollTop: number };
+    el.scrollTop = 0;
+    journey.scrollOnFocus = () => (el.scrollTop = 500);
+    try {
+      await vi.waitFor(() => expect(journey.focused).toBe(1), { timeout: 2000 });
+      expect(el.scrollTop).toBe(0);
+    } finally {
+      journey.scrollOnFocus = undefined;
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('says a friend is still searching, just before the buttons, until that ending is found', () => {
+    for (const data of [
+      { ending: 'big-freeze', found: ['big-freeze', 'big-rip'] },
+      { ending: 'big-freeze', found: [] },
+    ]) {
+      const { root } = setup(data);
+      expect(texts(root)[root.children.length - 2]).toBe(FRIEND);
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('reads the found endings from the Director save for the friend line', () => {
+    const before = setup({ ending: 'big-rip' }, { state: { endingsFound: ['big-rip'] } });
+    expect(texts(before.root)).toContain(FRIEND);
+    vi.unstubAllGlobals();
+    const after = setup({ ending: 'big-rip' }, { state: { endingsFound: ['phase-transition'] } });
+    expect(texts(after.root)).not.toContain(FRIEND);
+    vi.unstubAllGlobals();
+  });
+
+  it('has no friend line once that ending is found, or on that ending itself', () => {
+    for (const data of [
+      { ending: 'big-freeze', found: ['big-freeze', 'phase-transition'] },
+      { ending: 'phase-transition', found: [] },
+    ]) {
+      const { root } = setup(data);
+      expect(texts(root)).not.toContain(FRIEND);
       vi.unstubAllGlobals();
     }
   });
