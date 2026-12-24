@@ -1498,3 +1498,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The spin game's words no longer run into the mission line or the sound caption at the largest text size. (T-1809)
 - The accessibility notes now name both the ending title and the mini-game mission line as showing no focus ring at normal contrast. (T-1815)
 - In the last chapter's string game, the text now has a dark backing and stays clear of the mission line and the string at the largest text size on 1280x720 and 1024x768 screens. (T-1810)
+- At large and largest text the platform games keep the Jump button clear of the Privacy link and their instructions on screen, and a Move click while the hint is open no longer walks. (T-1807)
