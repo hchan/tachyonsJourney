@@ -66,8 +66,8 @@ Never loosen a rule to get green; move the code ([ADR 0005](adr/0005-pure-core.m
 1. `begin()` loads the save; `newGame()` makes a fresh one that keeps the settings.
 2. `current()` (`src/core/progression.ts`) turns the save into a `Progress`: a step in a chapter, or an ending.
 3. The Director stops the running scene and starts the scene for the step kind (`sceneForStep`). A mini-game id listed in `miniGameScenes` gets its own scene; others get the placeholder.
-4. The scene gets `StepSceneData` (`onDone`) or `DirectorMiniGameData` (`init`, `onFinish`) and calls the callback once.
-5. `next()` moves the save on, the Director writes it, then shows the next step.
+4. The scene gets `StepSceneData` (`onDone`) or `DirectorMiniGameData` (`init`, `onFinish`) and calls the callback once. A won mini-game calls `onFinish` only when the child presses Keep going; a skip calls it at once.
+5. `next()` moves the save on, the Director writes it, then shows the next step. So a won step is saved only on that press.
 
 Every `show()` bumps a token, so a late or repeated callback from an old scene is ignored. A missing chapter id goes to the ending rather than trapping the player. Chapter content is data: [story/CHAPTERS.md](story/CHAPTERS.md), [ADR 0006](adr/0006-story-as-data.md).
 
@@ -75,13 +75,14 @@ Every `show()` bumps a token, so a late or repeated callback from an old scene i
 
 `src/game/minigames/MiniGameScene.ts` ([ADR 0004](adr/0004-minigame-contract.md)). A subclass implements `build()` and `resetAttempt()` and calls `win()`, `fail()`, `retry()` or `skip()`.
 
-| Rule                                                                                     | Where                                                    |
-| ---------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| No game over: outcomes are `won` or `skipped` only                                       | `MiniGameFlow`, `MiniGameResult` in `src/story/types.ts` |
-| Skip is offered after `FAILS_BEFORE_SKIP` (2) failed attempts                            | `src/core/contracts.ts`                                  |
-| The result is reported exactly once, by `onFinish` and the `minigame-finish` scene event | `MiniGameFlow.report`                                    |
-| A mini-game never calls the Director and never writes saves                              | Base class; review                                       |
-| Shutdown removes tracked DOM nodes, cleanups, timers and tweens                          | `MiniGameScene.onShutdown`                               |
+| Rule                                                                                   | Where                                                    |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| No game over: outcomes are `won` or `skipped` only                                     | `MiniGameFlow`, `MiniGameResult` in `src/story/types.ts` |
+| Skip is offered after `FAILS_BEFORE_SKIP` (2) failed attempts                          | `src/core/contracts.ts`                                  |
+| A result is reported at most once, by `onFinish` and the `minigame-finish` scene event | `MiniGameFlow`                                           |
+| A win is held, with no timer, until Keep going is pressed; a skip is reported at once  | `MiniGameFlow.release`, `keepGoing()`                    |
+| A mini-game never calls the Director and never writes saves                            | Base class; review                                       |
+| Shutdown drops a held win and removes tracked DOM nodes, cleanups, timers and tweens   | `MiniGameScene.onShutdown`                               |
 
 `MiniGameInit` (chapter id, spec, difficulty, reduced motion, seed) comes from `miniGameInit()` in `src/core/contracts.ts`. A per-game doc is [MINIGAMES.md](MINIGAMES.md).
 
