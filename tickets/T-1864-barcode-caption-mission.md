@@ -12,7 +12,7 @@ depends: [T-1841, T-1856]
 files: [src/game/minigames/barcode/StarBarcodeGame.ts, src/game/minigames/barcode/StarBarcodeGame.test.ts]
 ---
 ## Goal
-At 640x360 and the largest text, the sound caption covers part of the barcode game's mission line, because T-1826 starts that line higher there. Split out of T-1841. Also check whether Hint touches the "nanometres" label once T-1841 has moved it.
+At 640x360 and the largest text, the sound caption covers part of the barcode game's mission line, because T-1826 starts that line higher there. Split out of T-1841. With T-1841, Hint (now top left) covers part of the "nanometres (nm)" label at 640x360 and the largest text (seen in its screenshots).
 
 ## Acceptance
 - [ ] Screenshots at 640x360 and 900x506, normal and largest text: the longest sound caption covers no part of the mission line, and Hint covers no label.

@@ -2,7 +2,7 @@
 id: T-1882
 title: A key held from a fact card must not press the Ratio Mixer's first button
 kind: bug
-status: draft
+status: ready
 chapter: ch09
 parent: none
 priority: normal
