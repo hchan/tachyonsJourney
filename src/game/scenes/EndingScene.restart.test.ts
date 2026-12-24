@@ -193,12 +193,11 @@ describe('EndingScene journey card', () => {
     expect(slot.children).toEqual(cards(ui));
   });
 
-  it('focuses the card when no modal is open, not when one is', async () => {
+  it('keeps focus on Try another when the card loads, and takes none when a modal is open', async () => {
     const open = setup(false);
     open.scene.create(open.data);
     await waitFor(() => cards(open.ui).length === 1);
-    const button = cards(open.ui)[0]!.children.find((c) => c.type === 'button');
-    expect(focused).toBe(button);
+    expect(focused?.textContent).toBe('Try another ending');
     open.events.emit('shutdown');
 
     const modal = setup(true);
