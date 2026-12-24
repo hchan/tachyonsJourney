@@ -131,9 +131,6 @@ export function buildPropLook(three: ThreeModule, id: string, size: number): THR
     // warn and return the same object, and disposing it would free the geometry we keep.
     if (bodyGeo.getIndex() !== null) {
       const flat = bodyGeo.toNonIndexed();
-      // Keep the shape name (toNonIndexed returns a plain BufferGeometry). This geometry must never
-      // be serialised: ObjectLoader would rebuild it from the copied type with default sizes.
-      (flat as { type: string }).type = bodyGeo.type;
       bodyGeo.dispose();
       bodyGeo = flat;
     }

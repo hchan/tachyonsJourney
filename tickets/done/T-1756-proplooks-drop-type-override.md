@@ -2,7 +2,7 @@
 id: T-1756
 title: propLooks drops the geometry type override
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

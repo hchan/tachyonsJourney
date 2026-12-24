@@ -19,7 +19,9 @@ describe('propLooks', () => {
 
   it('builds a different geometry per shape', () => {
     const geo = (id: string) => (buildPropLook(THREE, id, 1) as THREE.Mesh).geometry.type;
-    expect(geo('earth')).toBe('SphereGeometry');
+    // earth is a spots prop: its flattened body is a plain BufferGeometry, not a named shape.
+    expect(geo('earth')).toBe('BufferGeometry');
+    expect(geo('earth')).not.toBe(geo('cosmic-string'));
     expect(geo('cosmic-string')).toBe('TorusGeometry');
     expect(geo('nope')).toBe('IcosahedronGeometry');
   });
@@ -113,6 +115,12 @@ describe('propLooks', () => {
       const obj = buildPropLook(THREE, id, 1);
       return ((obj as THREE.Mesh).isMesh ? obj : obj.children[0]) as THREE.Mesh;
     };
+
+    it.each(['earth', 'acorn'])('%s: the flattened body keeps its real type (T-1756)', (id) => {
+      const geo = bodyOf(id).geometry;
+      expect(geo.type).toBe('BufferGeometry');
+      expect(geo.getAttribute('position')).toBeDefined();
+    });
 
     it.each(['earth', 'rock', 'acorn', 'asteroid'])(
       '%s spots: each triangle has one flat colour, with accent and base faces',

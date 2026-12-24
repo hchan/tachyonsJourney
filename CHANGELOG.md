@@ -1446,3 +1446,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The dark matter and dark energy fact is now tagged established, and four more story facts link to their science notes. (T-1753)
 - The cast bowtie is back to Garry's bright purple instead of a darker, more saturated one. (T-1754)
 - Chapter 9 now says Einstein's "biggest blunder" and states that Planck measured the dark matter and dark energy shares; science notes cite better sources. (T-1755)
+- Flattened spots props keep their real BufferGeometry type instead of a copied shape name, so they can no longer be mis-serialised. (T-1756)
