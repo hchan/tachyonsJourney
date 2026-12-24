@@ -2,7 +2,7 @@
 id: T-1844
 title: The string game gives back the Skip button's room after the opening tugs
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: low

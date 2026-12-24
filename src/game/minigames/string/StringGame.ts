@@ -117,6 +117,11 @@ export class StringGame extends MiniGameScene {
   private sway = SWAY_PX;
   /** The highest the text block has reached in this view, so the string and Tachyon do not bob. */
   private blockTop = H;
+  /**
+   * The same since the tugs ended, so without the Skip button. Only Tachyon's downward limit uses
+   * it: moving the string too would be a jump. Null until measured.
+   */
+  private glideTop: number | null = null;
   /** The 2D string's right end. It stops short of a Hint button that reaches down to the string. */
   private endX = X1;
   private view = '';
@@ -198,6 +203,7 @@ export class StringGame extends MiniGameScene {
     this.ended = false;
     this.pointerY = null;
     this.tugs = 0;
+    this.glideTop = null;
     this.tugFx.k = 0;
     this.tweens.killTweensOf(this.tugFx);
     if (this.skipBtn) this.skipBtn.hidden = false;
@@ -311,7 +317,8 @@ export class StringGame extends MiniGameScene {
   private tachyonY(): number {
     const y = this.stringAt(this.tachyonX());
     // Less room under a raised string (keep Tachyon on screen) or above the text block (keep it clear).
-    const room = this.state.offset > 0 ? this.midY - this.sway : this.blockTop - y;
+    const floor = this.glideTop ?? this.blockTop;
+    const room = this.state.offset > 0 ? this.midY - this.sway : floor - y;
     const range = Math.max(0, Math.min(STEER_RANGE_PX, room - TACHYON_PX));
     return y - this.state.offset * range;
   }
@@ -640,9 +647,11 @@ export class StringGame extends MiniGameScene {
     if (view !== this.view) {
       this.view = view;
       this.blockTop = H;
+      this.glideTop = null;
       this.endX = X1;
     }
     this.blockTop = Math.min(this.blockTop, top);
+    if (!this.opening) this.glideTop = Math.min(this.glideTop ?? H, top);
     const missionEnd = mission ? (mission.offsetTop + mission.offsetHeight) * scale : 0;
     const highest = missionEnd + BEAD_REACH_PX;
     const lowest = this.blockTop - STRING_CLEAR_PX;

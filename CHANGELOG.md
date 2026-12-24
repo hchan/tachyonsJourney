@@ -1535,3 +1535,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In a very small window with large text, the platform games now show the latest message and the ledge or stop count without scrolling. (T-1838)
 - The large-text QA suite now fails when words cannot be scrolled into view, when one button covers another, or when the longest sound caption would cover words. (T-1854)
 - The docs now say that a won mini-game waits for "Keep going" and that the win is saved only when that button is pressed. (T-1847)
+- In the last mini-game, Tachyon can now steer down as far as the text box once the opening tugs are over. (T-1844)
