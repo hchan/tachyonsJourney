@@ -61,6 +61,42 @@ class FakeEl {
   }
 }
 
+/**
+ * What headless Chrome does with a key on a focused button (measured for T-1859): Enter clicks on
+ * keypress and Space clicks on keyup, both with detail 0, unless a handler cancelled that event or
+ * the repeat keydown before it.
+ */
+function browserKeys(fire: (type: string, ev: object) => void) {
+  const send = (type: string, repeat = false): boolean => {
+    let cancelled = false;
+    fire(type, { repeat, preventDefault: () => (cancelled = true) });
+    return cancelled;
+  };
+  const click = (): void => fire('click', { detail: 0 });
+  return {
+    heldEnter(): void {
+      for (let i = 0; i < 3; i++) if (!send('keydown', true) && !send('keypress', true)) click();
+      send('keyup');
+    },
+    /** Worst case: the button counts as pressed even though its own keydown never came. */
+    heldSpaceRelease(): void {
+      for (let i = 0; i < 3; i++) send('keydown', true);
+      if (!send('keyup')) click();
+    },
+    /** An Enter keydown that moved focus to Skip: only the keypress and later events reach it. */
+    enterThatOpenedTheScene(): void {
+      if (!send('keypress')) click();
+    },
+    freshEnter(): void {
+      if (!send('keydown') && !send('keypress')) click();
+      send('keyup');
+    },
+    freshSpace(): void {
+      if (!send('keydown') && !send('keyup')) click();
+    },
+  };
+}
+
 const state = { modal: false };
 
 function rig(opts: { reduced?: boolean; onDone?: () => void; particles?: () => unknown } = {}) {
@@ -289,21 +325,29 @@ describe('TrailerScene ending', () => {
     expect(b.onDone).toHaveBeenCalledOnce();
   });
 
-  it('the input that opened the trailer does not skip it', () => {
+  it('a lone click with no key press, as assistive technology sends, skips', () => {
     const r = rig();
-    // A held key auto-repeats; Space or Enter on the focused Skip clicks with detail 0.
-    r.key('Enter', true);
+    r.run(500);
     r.skip.fire('click', { detail: 0 });
-    r.skip.fire('keydown', { repeat: true, preventDefault: vi.fn() });
-    r.skip.fire('click', { detail: 0 });
-    const up = { preventDefault: vi.fn() };
-    r.skip.fire('keyup', up);
-    expect(up.preventDefault).toHaveBeenCalled();
-    r.run(2000);
-    expect(r.onDone).not.toHaveBeenCalled();
-    // A fresh keydown on Skip arms it.
-    r.skip.fire('keydown', { repeat: false, preventDefault: vi.fn() });
-    r.skip.fire('click', { detail: 0 });
+    r.run(1500);
+    expect(r.onDone).toHaveBeenCalledOnce();
+  });
+
+  it.each(['heldEnter', 'heldSpaceRelease', 'enterThatOpenedTheScene'] as const)(
+    'the key that opened the trailer does not skip it: %s',
+    (press) => {
+      const r = rig();
+      r.key('Enter', true);
+      browserKeys((t, e) => r.skip.fire(t, e))[press]();
+      r.run(2000);
+      expect(r.onDone).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['freshEnter', 'freshSpace'] as const)('%s on Skip skips', (press) => {
+    const r = rig();
+    r.run(500);
+    browserKeys((t, e) => r.skip.fire(t, e))[press]();
     r.run(1500);
     expect(r.onDone).toHaveBeenCalledOnce();
   });
