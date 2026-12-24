@@ -1543,3 +1543,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the Goldilocks zone games the words stay readable whichever corner Hint is in, and the controls rest after a win so the win message is not talked over. (T-1857)
 - Skip in the trailer, Big Bang and wormhole now works with assistive technology, and a key still held from the previous screen still does not skip. (T-1859)
 - On the ending screen, the news that your journey card is ready now arrives a moment after the screen opens, so screen readers are less likely to miss it. (T-1860)
+- Each new line of story dialogue now opens at its first word, even after you scrolled down to finish the one before. (T-1861)

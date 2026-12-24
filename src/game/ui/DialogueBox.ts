@@ -202,6 +202,8 @@ export class DialogueBox {
     const line = this.line;
     if (!line) return;
     this.clearTimers();
+    // A long line scrolls the box at large text; the next one must not open part-way down.
+    this.element.scrollTop = 0;
     this.opts.onLine?.(line);
     const name = speakerName(line.speaker);
     this.speakerEl.textContent = name ?? '';

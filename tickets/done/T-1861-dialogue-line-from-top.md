@@ -2,7 +2,7 @@
 id: T-1861
 title: Each dialogue line opens at its first word
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal
