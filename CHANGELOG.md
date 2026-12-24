@@ -1485,3 +1485,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Closing a hint now puts the keyboard straight back into the game in the timing, string, jumping and zone games, so Space plays instead of opening the hint again. (T-1791)
 - The audio docs now say when the timing, dodge and platformer games play their rising progress notes. (T-1795)
 - The lazy Credits focus test no longer times out when the development machine is busy. (T-1797)
+- The chapter 9 mixer note now says it is dark matter to dark energy that is close to 2 : 5, and at the largest text size its words and buttons no longer print over each other. (T-1793)

@@ -274,7 +274,7 @@ describe('RatioMixerGame', () => {
       'data-ratio-rule' in n.attrs ? n : n.children.map(find).find(Boolean);
     const rule = find(h.scene['root'] as unknown as N);
     expect(rule?.textContent).toBe(
-      'The real universe has a mix close to 2 : 5. The balancing is a rule we made up for this game.',
+      'In the real universe, dark matter to dark energy is close to 2 : 5. The balancing is a rule we made up for this game.',
     );
     const ids = ch09.facts.map((f) => f.id);
     expect(ids).not.toContain('ch09.fact.ratio-game');
@@ -294,10 +294,152 @@ describe('RatioMixerGame message position', () => {
     const find = (n: N): N | undefined =>
       n.attrs['aria-live'] === 'polite' ? n : n.children.map(find).find(Boolean);
     const msg = find(h.scene['root'] as unknown as N);
-    // The message sits in a block positioned at the mission clearance, not in the top 12px.
-    const block = (msg as (N & { parentElement?: N }) | undefined)?.parentElement;
-    expect(block?.style.cssText).toContain(`top:${MISSION_CLEAR}`);
-    expect(block?.style.cssText).not.toContain('top:12px');
+    // The message sits in a column that starts at the mission clearance, not in the top 12px.
+    type P = N & { parentElement?: P };
+    const column = (msg as P | undefined)?.parentElement?.parentElement;
+    expect(column?.style.cssText).toContain(`top:${MISSION_CLEAR}`);
+    expect(column?.style.cssText).not.toContain('top:12px');
+  });
+});
+
+describe('RatioMixerGame layout at large text', () => {
+  interface N {
+    tag: string;
+    attrs: Record<string, string>;
+    style: Record<string, string>;
+    textContent: string;
+    children: N[];
+    parentElement: N | null;
+    hidden?: boolean;
+    clientHeight?: number;
+    offsetTop?: number;
+    scrollTop?: number;
+  }
+  let observers: { fire(): void; targets: unknown[]; disconnected: boolean }[] = [];
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    observers = [];
+  });
+
+  /** Starts with a ResizeObserver that the test fires, and a 40px message font. */
+  function startMeasured(): { root: N; top: N; controls: N; msg: N; notes: N } {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        targets: unknown[] = [];
+        disconnected = false;
+        constructor(private readonly cb: () => void) {
+          observers.push(this);
+        }
+        observe(el: unknown): void {
+          this.targets.push(el);
+        }
+        disconnect(): void {
+          this.disconnected = true;
+        }
+        fire(): void {
+          this.cb();
+        }
+      },
+    );
+    vi.stubGlobal('getComputedStyle', () => ({ fontSize: '40px' }));
+    start();
+    const root = h.scene['root'] as unknown as N;
+    const msg = h.scene['msg'] as unknown as N;
+    const top = msg.parentElement!.parentElement!;
+    const controls = h.scene['controls'] as unknown as N;
+    const find = (n: N): N | undefined =>
+      'data-ratio-rule' in n.attrs ? n : n.children.map(find).find(Boolean);
+    const notes = find(root)!.parentElement!;
+    return { root, top, controls, msg, notes };
+  }
+  const inside = (node: N, box: N): boolean => {
+    for (let n: N | null = node; n; n = n.parentElement) if (n === box) return true;
+    return false;
+  };
+
+  it('is a column: the top block takes what is left and scrolls, the controls keep their height', () => {
+    const { root, top, controls } = startMeasured();
+    expect(root.style.cssText).toContain('display:flex');
+    expect(root.style.cssText).toContain('flex-direction:column');
+    // Controls that are taller than the column run off the top, never off the bottom of the screen.
+    expect(root.style.cssText).toContain('justify-content:flex-end');
+    expect(root.children).toEqual([top, controls]);
+    expect(top.style.cssText).toContain('flex:1 1 0');
+    expect(top.style.cssText).toContain('min-height:0');
+    expect(top.style.cssText).toContain('overflow:hidden auto');
+    expect(top.style.cssText).not.toContain('absolute');
+    expect(controls.style.cssText).toContain('flex:none');
+    expect(controls.style.cssText).not.toContain('absolute');
+  });
+
+  it('moves the notes into the scrolling block when it is too short, and back when it is not', () => {
+    const { top, controls, notes } = startMeasured();
+    const counts = h.scene['counts'] as unknown as N;
+    const mix = h.panelButton('Mix it') as unknown as N;
+    top.clientHeight = 90;
+    observers[0]!.fire();
+    expect(inside(notes, top)).toBe(true);
+    expect(inside(counts, controls)).toBe(true);
+    expect(inside(mix, controls)).toBe(true);
+    top.clientHeight = 300;
+    observers[0]!.fire();
+    expect(inside(notes, controls)).toBe(true);
+    // Straight after the counts, above the buttons: where they have always been.
+    expect(notes.parentElement!.children).toEqual([counts, notes]);
+    expect(controls.children[0]).toBe(notes.parentElement);
+  });
+
+  it('leaves the notes with the controls while the miss panel hides them', () => {
+    const { top, controls, notes } = startMeasured();
+    top.clientHeight = 90;
+    wrongMix();
+    expect(controls.hidden).toBe(true);
+    observers[0]!.fire();
+    expect(inside(notes, controls)).toBe(true);
+  });
+
+  it('scrolls a new message into view at once, without moving focus', () => {
+    const { top, msg } = startMeasured();
+    msg.offsetTop = 120;
+    const active = () => (document as unknown as { activeElement: unknown }).activeElement;
+    const before = active();
+    tapWrong();
+    expect(msg.textContent).toMatch(/Too much dark matter/);
+    expect(top.scrollTop).toBe(120);
+    expect(active()).toBe(before);
+  });
+
+  it('lifts the controls clear of the Privacy link, only when a button would sit under it', () => {
+    const { controls } = startMeasured();
+    const rect = (left: number, top: number, width: number, height: number) => () => ({
+      left,
+      top,
+      width,
+      height,
+    });
+    const link = { getBoundingClientRect: rect(900, 500, 100, 50) };
+    (document as unknown as { getElementById(id: string): unknown }).getElementById = (id) =>
+      id === 'privacy-link' ? link : null;
+    const mix = h.panelButton('Mix it') as unknown as {
+      getBoundingClientRect(): { left: number; top: number; width: number; height: number };
+    };
+    mix.getBoundingClientRect = rect(850, 480, 90, 60);
+    observers[0]!.fire();
+    // 40px of overlap (button bottom 540, link top 500) and a 4px gap.
+    expect(controls.style['paddingBottom']).toBe('44px');
+    mix.getBoundingClientRect = rect(600, 480, 90, 60);
+    observers[0]!.fire();
+    expect(controls.style['paddingBottom']).toBe('0px');
+  });
+
+  it('watches the column, the counts and the page, and stops watching on shutdown', () => {
+    const { root } = startMeasured();
+    expect(observers).toHaveLength(1);
+    expect(observers[0]!.targets).toEqual([root, h.scene['counts'], document.body]);
+    expect(observers[0]!.disconnected).toBe(false);
+    h.shutdown();
+    expect(observers[0]!.disconnected).toBe(true);
   });
 });
 

@@ -41,6 +41,8 @@ export const STANDALONE_INIT: MiniGameInit = {
 const CENTRE = { x: DESIGN_WIDTH / 2, y: 300 };
 const BASE_RADIUS = 110;
 const TWEEN_MS = 250;
+/** With less room than this for the message, the keys and rule notes give way. */
+const MESSAGE_LINES = 3;
 
 interface KeyBinding {
   readonly key: string;
@@ -54,8 +56,9 @@ function isButton(el: unknown): boolean {
 
 /**
  * Chapter 9 mini-game: add and remove dark-matter and dark-energy tokens until the
- * mix is about 2 : 5. The mini-universe on screen leans live; the ratio is a game rule,
- * not a measurement. Wrong mixes never end the game (retry, hint, skip after 2).
+ * mix is about 2 : 5. The mini-universe on screen leans live. The 2 : 5 mix is measured
+ * (`ch09.fact.ratio-real`); that it balances is the game rule.
+ * Wrong mixes never end the game (retry, hint, skip after 2).
  */
 export class RatioMixerGame extends MiniGameScene {
   private mix: Mix = { matter: 0, energy: 0 };
@@ -67,7 +70,12 @@ export class RatioMixerGame extends MiniGameScene {
   /** Currently drawn lean (-1..1), tweened unless reduced motion. */
   private shown = { lean: 0 };
   private root: HTMLElement | null = null;
+  /** The scrolling block above the controls: concept line and message. */
+  private topBlock: HTMLElement | null = null;
   private msg: HTMLElement | null = null;
+  /** Counts, then the keys and rule notes: the part of the controls above the buttons. */
+  private head: HTMLElement | null = null;
+  private notes: HTMLElement | null = null;
   private counts: HTMLElement | null = null;
   /** Visually hidden copy of the counts inside the live region, so changes are heard. */
   private countsSaid: HTMLElement | null = null;
@@ -315,7 +323,8 @@ export class RatioMixerGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-ratio-ui', '');
-    root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    // A column below the mission line. Controls taller than it run off its top, not off screen.
+    root.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_CLEAR};bottom:12px;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     // The message sits at the top so the shared miss panel (bottom) never covers it.
     // One polite region holds the message and a hidden copy of the counts, written separately.
     const live = document.createElement('div');
@@ -326,12 +335,13 @@ export class RatioMixerGame extends MiniGameScene {
     countsSaid.style.cssText =
       'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);';
     live.append(msg, countsSaid);
-    // One top block below the mission line holds the concept line, then the message.
+    // The top block takes the room the controls leave and scrolls inside it.
     const topBlock = document.createElement('div');
-    topBlock.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_CLEAR};`;
+    topBlock.style.cssText =
+      'position:relative;flex:1 1 0;min-height:0;overflow:hidden auto;pointer-events:auto;';
     const controls = document.createElement('div');
     controls.setAttribute('data-ratio-controls', '');
-    controls.style.cssText = 'position:absolute;left:0;right:0;bottom:12px;';
+    controls.style.cssText = 'flex:none;';
     const counts = document.createElement('p');
     counts.style.cssText = 'margin:0 auto 6px;max-width:640px;';
     const keysNote = document.createElement('p');
@@ -362,18 +372,35 @@ export class RatioMixerGame extends MiniGameScene {
     ];
     this.firstControl = buttons[0] ?? null;
     this.mixBtn = mk('Mix it', 'Enter', () => this.check());
-    controls.append(counts, keysNote, ruleNote, ...buttons, this.mixBtn);
+    const notes = document.createElement('div');
+    notes.append(keysNote, ruleNote);
+    const head = document.createElement('div');
+    head.append(counts, notes);
+    controls.append(head, ...buttons, this.mixBtn);
     introLine(this.miniInit.spec, topBlock);
     topBlock.append(live);
     root.append(topBlock, controls);
     this.controls = controls;
     this.mountOverlay(root);
     this.root = root;
+    this.topBlock = topBlock;
+    this.head = head;
+    this.notes = notes;
     this.msg = msg;
     this.counts = counts;
     this.countsSaid = countsSaid;
+    // None of these is resized by fit(), so it cannot set itself off again. The root follows the
+    // canvas and text size, the page the window, and the counts the miss panel hiding the controls.
+    if (typeof ResizeObserver === 'function') {
+      const watch = new ResizeObserver(() => this.fit());
+      watch.observe(root);
+      watch.observe(counts);
+      watch.observe(document.body);
+      this.onTeardown(() => watch.disconnect());
+    }
     this.onTeardown(() => {
       this.root = this.msg = this.counts = this.countsSaid = this.controls = null;
+      this.topBlock = this.head = this.notes = null;
       this.mixBtn = null;
       this.firstControl = null;
     });
@@ -387,5 +414,39 @@ export class RatioMixerGame extends MiniGameScene {
 
   private say(text: string): void {
     if (this.msg) this.msg.textContent = text;
+    this.fit();
+  }
+
+  /**
+   * The fixed Privacy link (index.html) sits bottom right, above the game: lift the controls when
+   * the last button would be under it, so a tap on Mix it never leaves the game.
+   */
+  private clearPrivacyLink(): void {
+    if (!this.controls || !this.mixBtn) return;
+    this.controls.style.paddingBottom = '0px';
+    if (typeof document.getElementById !== 'function') return;
+    const link = document.getElementById('privacy-link')?.getBoundingClientRect();
+    if (!link) return;
+    const mix = this.mixBtn.getBoundingClientRect();
+    const under = mix.top + mix.height - link.top;
+    if (under <= 0 || mix.left + mix.width <= link.left || mix.left >= link.left + link.width)
+      return;
+    this.controls.style.paddingBottom = `${Math.ceil(under) + 4}px`;
+  }
+
+  /**
+   * Keeps the message readable: the notes move into the scrolling top block when it is too short,
+   * then the block is scrolled to the start of the message. Scrolling is instant and moves no focus.
+   */
+  private fit(): void {
+    const { topBlock, msg, head, notes, controls } = this;
+    if (!topBlock || !msg || !head || !notes || !controls) return;
+    // Measure with the notes in their usual place, under the counts.
+    head.append(notes);
+    this.clearPrivacyLink();
+    const line =
+      typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(msg).fontSize) * 1.2 : 0;
+    if (!controls.hidden && topBlock.clientHeight < line * MESSAGE_LINES) topBlock.append(notes);
+    topBlock.scrollTop = msg.offsetTop;
   }
 }

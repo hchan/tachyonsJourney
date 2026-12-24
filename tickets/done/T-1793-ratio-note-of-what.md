@@ -2,7 +2,7 @@
 id: T-1793
 title: The ratio note says what the 2 to 5 mix is of
 kind: content
-status: ready
+status: done
 chapter: ch09-smartest-man
 parent: none
 priority: low
