@@ -10,6 +10,8 @@ const { winSparkle } = await import('../winSparkle');
 const { TimingRingGame, WIN_LINE } = await import('./TimingRingGame');
 const { FAR_PHASE, ORBIT_MS, TAPS_TO_ESCAPE, orbitPeriodMs, phaseAt } = await import('../../../core/timingRing');
 const { ch06 } = await import('../../../story/chapters/ch06-circle-of-life');
+const { SOUND_CUE_EVENT } = await import('../../../core/audio/cueEvents');
+const { progressNoteId } = await import('../../../core/audio/progressNotes');
 
 const spec: MiniGameSpec = {
   id: 'ch09.game',
@@ -536,5 +538,57 @@ describe('TimingRingGame Space on a focused button', () => {
     expect(sc().state).toMatchObject(state);
     expect(h.results.map((r) => r.outcome)).toEqual(['skipped']);
     expect(h.cues).toEqual(['fail', 'fail', 'skip']);
+  });
+});
+
+describe('TimingRingGame progress notes', () => {
+  /** A built scene plus everything sent on SOUND_CUE_EVENT, and a tap `ms` off the far point of lap `lap`. */
+  function setup(): { sent: unknown[]; tapAt(lap: number, ms?: number): void } {
+    h = createSceneHarness(TimingRingGame, { init });
+    const sent: unknown[] = [];
+    const sc = h.scene as unknown as {
+      startedAt: number;
+      onTap(): void;
+      game: { events: { on(name: string, fn: (id: unknown) => void): void } };
+    };
+    sc.game.events.on(SOUND_CUE_EVENT, (id) => sent.push(id));
+    h.create();
+    sc.startedAt = 0;
+    const tapAt = (lap: number, ms = 0): void => {
+      h.scene.time.now = ORBIT_MS * (FAR_PHASE + lap) + ms;
+      sc.onTap();
+    };
+    return { sent, tapAt };
+  }
+
+  it('plays one note for one on-time tap', () => {
+    const { sent, tapAt } = setup();
+    tapAt(0);
+    h.update(16);
+    expect(sent).toEqual([progressNoteId(0)]);
+  });
+
+  it('plays none for a late tap, neither the free one nor the miss', () => {
+    const { sent, tapAt } = setup();
+    tapAt(0, ORBIT_MS / 4);
+    expect(sent).toEqual([]);
+    tapAt(1, ORBIT_MS / 4);
+    expect(sent).toEqual(['fail']);
+    tapAt(2);
+    expect(sent).toEqual(['fail']);
+  });
+
+  it('numbers notes by on-time taps, across Retry, and leaves the winning tap to the win cue', () => {
+    const { sent, tapAt } = setup();
+    tapAt(0);
+    tapAt(1, ORBIT_MS / 4);
+    tapAt(2, ORBIT_MS / 4);
+    h.click(h.panelButton('Try again'));
+    (h.scene as unknown as { startedAt: number }).startedAt = 0;
+    tapAt(3);
+    expect(sent).toEqual([progressNoteId(0), 'fail', progressNoteId(1)]);
+    tapAt(4);
+    tapAt(5);
+    expect(sent).toEqual([progressNoteId(0), 'fail', progressNoteId(1), 'success']);
   });
 });

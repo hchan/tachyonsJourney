@@ -2,7 +2,7 @@
 id: T-1770
 title: Progress notes in the timing game
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

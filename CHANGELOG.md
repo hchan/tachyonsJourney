@@ -1474,3 +1474,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In a mini-game, pressing Escape now closes an open hint even if you have tabbed back into the game, without also opening the menu. (T-1788)
 - In the jumping games, pressing Space after clicking a move button now jumps instead of walking. (T-1786)
 - The chapter 9 mixer now says the 2 : 5 mix is close to the real universe and that the balancing is a made-up game rule, and the green-light and light-ruler tips read more clearly. (T-1784)
+- In the timing game, each good tap before the winning one now plays a soft rising note. (T-1770)
