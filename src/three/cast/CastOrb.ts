@@ -45,12 +45,21 @@ export function sharedCastGeometryRefs(): number {
   return sharedRefs;
 }
 
+/** The speaking orb grows to this scale factor, over SPEAK_TWEEN_MS (motion allowed only). */
+export const SPEAK_SCALE = 1.15;
+export const SPEAK_TWEEN_MS = 200;
+
 export class CastOrb {
   readonly id: CastId;
   readonly mesh: Mesh;
   private readonly material: Material;
   private readonly baseY: number;
   private disposed = false;
+  private baseScale = 1;
+  private speaking = false;
+  /** 0 (quiet) to 1 (speaking), moved by elapsed time at 1 per SPEAK_TWEEN_MS. */
+  private mix = 0;
+  private lastMs: number | null = null;
 
   constructor(three: ThreeModule, id: CastId, y = 0) {
     this.id = id;
@@ -77,11 +86,34 @@ export class CastOrb {
     return this.disposed;
   }
 
+  /** The resting scale; a speaking orb grows to SPEAK_SCALE times this. */
+  setBaseScale(scale: number): void {
+    this.baseScale = scale;
+    this.mesh.scale.setScalar(scale * (1 + (SPEAK_SCALE - 1) * this.mix));
+  }
+
+  /** Marks the orb as speaking (brighter, and bigger when motion is allowed) or not. Takes effect in update(). */
+  setSpeaking(on: boolean): void {
+    this.speaking = on;
+  }
+
+  get isSpeaking(): boolean {
+    return this.speaking;
+  }
+
   /** Pose the orb for `timeMs`. Reduced motion shrinks the bob; blinks stay slow and fade. */
   update(timeMs: number, reducedMotion: boolean): void {
     const phase = CAST_LOOKS[this.id].phaseMs;
     this.mesh.position.y = this.baseY + bobOffset(timeMs, phase, reducedMotion);
     this.material.uniforms['uOpen']!.value = blinkOpenness(timeMs, phase);
+    const dt = this.lastMs === null ? 0 : Math.max(0, timeMs - this.lastMs);
+    this.lastMs = timeMs;
+    const step = dt / SPEAK_TWEEN_MS;
+    this.mix = this.speaking ? Math.min(1, this.mix + step) : Math.max(0, this.mix - step);
+    this.material.uniforms['uGlow']!.value = this.mix;
+    // Reduced motion: brightness only, no scale change.
+    const grow = reducedMotion ? 1 : 1 + (SPEAK_SCALE - 1) * this.mix;
+    this.mesh.scale.setScalar(this.baseScale * grow);
   }
 
   /** Frees the material and releases the shared geometry. Safe to call twice. */

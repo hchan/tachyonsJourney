@@ -24,6 +24,7 @@ uniform float uEyes;
 uniform float uBlush;
 uniform float uOpen;
 uniform float uAccessory;
+uniform float uGlow;
 varying vec3 vObj;
 varying vec3 vNormalView;
 varying vec3 vViewDir;
@@ -85,6 +86,8 @@ void main() {
     float veil = smoothstep(hem - 0.03, hem + 0.03, p.y);
     col = mix(col, vec3(0.96, 0.94, 1.0), veil * 0.7);
   }
+  // Speaking: brighter body, a little extra rim (uGlow 0..1).
+  col = col * (1.0 + 0.3 * uGlow) + vec3(0.55, 0.7, 1.0) * rim * 0.25 * uGlow;
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -102,6 +105,7 @@ export function createCastMaterial(
       uEyes: { value: look.eyes },
       uBlush: { value: look.blush ? 1 : 0 },
       uOpen: { value: 1 },
+      uGlow: { value: 0 },
       uAccessory: { value: look.accessory === 'bowtie' ? 1 : look.accessory === 'veil' ? 2 : 0 },
     },
   });

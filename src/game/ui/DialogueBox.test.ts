@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DialogueBox, PORTRAIT_SHEET_CSS, visibleChars } from './DialogueBox';
 import { HIT_CSS } from '../../core/uiScale';
+import type { StoryLine } from '../../story/types';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
 class FakeEl {
@@ -100,6 +101,20 @@ describe('DialogueBox', () => {
     box.destroy();
   });
 
+  it('calls onLine with each line as it starts', () => {
+    const onLine = vi.fn();
+    const { doc, box } = setup({ reducedMotion: true, onLine });
+    const a = { speaker: 'tera', text: 'One' };
+    const b = { speaker: 'narrator', text: 'Two' };
+    box.show([a, b] as never);
+    expect(onLine).toHaveBeenCalledTimes(1);
+    expect(onLine).toHaveBeenLastCalledWith(a);
+    doc.key('Enter');
+    expect(onLine).toHaveBeenCalledTimes(2);
+    expect(onLine).toHaveBeenLastCalledWith(b);
+    box.destroy();
+  });
+
   it('show leaves focus alone while a modal is open', () => {
     const { doc, box } = setup({ reducedMotion: true });
     doc.modal = true;
@@ -188,7 +203,7 @@ describe('DialogueBox', () => {
     expect(visibleChars(10, NaN, 40, false)).toBe(0);
   });
 
-  const setup = (opts: { reducedMotion: boolean }) => {
+  const setup = (opts: { reducedMotion: boolean; onLine?: (line: StoryLine) => void }) => {
     const doc = makeDoc();
     const parent = new FakeEl(doc);
     const box = new DialogueBox(parent as unknown as HTMLElement, { ...opts, onDone: () => {} });

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CAST_IDS } from './castLooks';
-import { CastOrb, sharedCastGeometryRefs } from './CastOrb';
+import { CastOrb, SPEAK_SCALE, SPEAK_TWEEN_MS, sharedCastGeometryRefs } from './CastOrb';
 
 function track(orbs: CastOrb[]): { live: number } {
   const state = { live: 0 };
@@ -57,6 +57,42 @@ describe('CastOrb', () => {
     const mat = orb.mesh.material as THREE.ShaderMaterial;
     expect(mat.uniforms['uOpen']!.value).toBeLessThan(0.1);
     orb.dispose();
+  });
+
+  describe('speaking', () => {
+    const glow = (o: CastOrb): number =>
+      (o.mesh.material as THREE.ShaderMaterial).uniforms['uGlow']!.value as number;
+
+    it('brightens and grows by elapsed time, then settles back', () => {
+      const orb = new CastOrb(THREE, 'tera');
+      orb.setBaseScale(0.5);
+      orb.update(0, false);
+      expect(glow(orb)).toBe(0);
+      orb.setSpeaking(true);
+      orb.update(SPEAK_TWEEN_MS / 2, false);
+      expect(glow(orb)).toBeCloseTo(0.5);
+      expect(orb.mesh.scale.x).toBeGreaterThan(0.5);
+      expect(orb.mesh.scale.x).toBeLessThan(0.5 * SPEAK_SCALE);
+      orb.update(SPEAK_TWEEN_MS * 5, false);
+      expect(glow(orb)).toBe(1);
+      expect(orb.mesh.scale.x).toBeCloseTo(0.5 * SPEAK_SCALE);
+      orb.setSpeaking(false);
+      orb.update(SPEAK_TWEEN_MS * 10, false);
+      expect(glow(orb)).toBe(0);
+      expect(orb.mesh.scale.x).toBeCloseTo(0.5);
+      orb.dispose();
+    });
+
+    it('changes only brightness under reduced motion', () => {
+      const orb = new CastOrb(THREE, 'tera');
+      orb.setBaseScale(0.5);
+      orb.update(0, true);
+      orb.setSpeaking(true);
+      orb.update(1000, true);
+      expect(glow(orb)).toBe(1);
+      expect(orb.mesh.scale.x).toBeCloseTo(0.5);
+      orb.dispose();
+    });
   });
 
   it('frees the material and the geometry ref when the constructor throws', () => {

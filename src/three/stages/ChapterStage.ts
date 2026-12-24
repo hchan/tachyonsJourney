@@ -92,7 +92,7 @@ export class ChapterStage extends ThreeStage {
           false,
           (t) => {
             orb = new CastOrb(t, id as CastId);
-            orb.mesh.scale.setScalar(0.5);
+            orb.setBaseScale(0.5);
             this.orbs.push(orb);
             return orb.mesh;
           },
@@ -121,6 +121,11 @@ export class ChapterStage extends ThreeStage {
   /** Starts every slot's model load. Never rejects. */
   loadArt(): Promise<void> {
     return Promise.all(this.slots.map((s) => s.load())).then(() => undefined);
+  }
+
+  /** Exactly one orb speaks: the one with this cast id. Null, the narrator or an off-stage id quiets all. */
+  highlightSpeaker(id: string | null): void {
+    for (const orb of this.orbs) orb.setSpeaking(id !== null && orb.id === id);
   }
 
   setReducedMotion(reduced: boolean): void {

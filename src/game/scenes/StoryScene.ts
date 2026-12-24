@@ -32,6 +32,8 @@ export class StoryScene extends Phaser.Scene {
   private veil?: Phaser.GameObjects.Rectangle;
   private starPos: { x: number; y: number }[] = [];
   private watchingResize = false;
+  /** The current line's speaker, kept so a stage that mounts late still highlights it. */
+  private speaker: string | null = null;
 
   constructor() {
     super(SceneKey.Story);
@@ -48,6 +50,7 @@ export class StoryScene extends Phaser.Scene {
     this.unwatchContext?.();
     this.unwatchContext = undefined;
     this.stage = undefined;
+    this.speaker = null;
     this.alive = true;
     const gen = ++this.generation;
     const reduced = this.readReducedMotion();
@@ -65,6 +68,7 @@ export class StoryScene extends Phaser.Scene {
       if (!this.alive || gen !== this.generation) return;
       this.box = new DialogueBox(parent, {
         reducedMotion: this.readReducedMotion(),
+        onLine: (line) => this.speak(line.speaker),
         onDone: () => this.finish(data),
       });
       this.box.show(lines);
@@ -137,6 +141,7 @@ export class StoryScene extends Phaser.Scene {
     if (!isCurrent()) return;
     if (stage) {
       this.stage = stage;
+      stage.highlightSpeaker(this.speaker);
       this.watchContext();
       return;
     }
@@ -233,6 +238,12 @@ export class StoryScene extends Phaser.Scene {
     });
   }
 
+  /** The line's speaker glows on stage; the narrator and off-stage speakers light nobody. */
+  private speak(speaker: string | null): void {
+    this.speaker = speaker === null ? null : speaker.toLowerCase();
+    this.stage?.highlightSpeaker(this.speaker);
+  }
+
   private finish(data: StepSceneData): void {
     if (this.done) return;
     this.done = true;
@@ -257,6 +268,8 @@ export class StoryScene extends Phaser.Scene {
   private teardown(): void {
     this.alive = false;
     this.generation++;
+    this.stage?.highlightSpeaker(null);
+    this.speaker = null;
     this.stage = undefined;
     this.stopResize();
     this.unwatchContext?.();
