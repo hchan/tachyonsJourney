@@ -547,3 +547,152 @@ describe('FossilLayersGame at large text (T-1805)', () => {
     expect(twoColumns()).toBe(false);
   });
 });
+
+describe('FossilLayersGame and the Privacy link (T-1816)', () => {
+  /** Card widths as Chrome measured them: without and with " (placed)". */
+  const OPEN = [118, 70, 150, 87, 112];
+  const PLACED = [178, 131, 210, 147, 172];
+  let width = 960;
+  const linkBox = () => ({ left: width - 61, right: width - 8, top: 488, bottom: 532 });
+  const css = (n: FakeNode): string => n.style['cssText'] ?? '';
+  const cards = (): FakeNode[] =>
+    nodes().filter((n) => n.attrs['aria-label']?.startsWith('Fossil: '));
+  const deck = (): FakeNode => nodes().find((n) => n.attrs['aria-label'] === 'Fossil cards')!;
+
+  /** The cards as one centred row, narrower and further left when their styles say so. */
+  function cardBox(b: FakeNode): { left: number; right: number; top: number; bottom: number } {
+    const row = b.parentElement!;
+    const widths = row.children.map((c, i) => {
+      const placed = c.children.some((s) => s.textContent.includes('(placed)'));
+      return (placed ? PLACED : OPEN)[i]! - (css(c).includes('padding-left:8px') ? 16 : 0);
+    });
+    const at = row.children.indexOf(b);
+    const space = width - Number(/padding-right:(\d+)px/.exec(css(row))?.[1] ?? 0);
+    const total = widths.reduce((sum, w) => sum + w + 8, 0);
+    const left = widths
+      .slice(0, at)
+      .reduce((sum, w) => sum + w + 8, (space - total) / 2 + 4);
+    return { left, right: left + widths[at]!, top: 453, bottom: 522 };
+  }
+
+  const underLink = (): string[] =>
+    cards()
+      .filter((b) => {
+        const r = cardBox(b);
+        const link = linkBox();
+        return r.right > link.left && r.left < link.right && r.bottom > link.top;
+      })
+      .map((b) => b.attrs['aria-label']!);
+
+  function startAt(w: number): void {
+    width = w;
+    h = createSceneHarness(FossilLayersGame, { init: mk() });
+    (document as unknown as { getElementById: unknown }).getElementById = (id: string) =>
+      id === 'privacy-link' ? { getBoundingClientRect: linkBox } : null;
+    h.create();
+  }
+
+  beforeEach(() => {
+    vi.spyOn(FakeNode.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: FakeNode,
+    ) {
+      const rect = (box: { left: number; right: number; top: number; bottom: number }) =>
+        ({ ...box, width: box.right - box.left, height: box.bottom - box.top }) as ReturnType<
+          FakeNode['getBoundingClientRect']
+        >;
+      const whole = { left: 0, right: width, top: 0, bottom: 540 };
+      if (this.attrs['data-mission'] !== undefined) return rect({ ...whole, bottom: 51 });
+      if (this.attrs['data-fossil-ui'] !== undefined) return rect({ ...whole, top: 112 });
+      if (this.attrs['aria-label']?.startsWith('Fossil: ')) return rect(cardBox(this));
+      return rect(whole);
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('keeps a full stack of cards off the link, with the miss panel open too', () => {
+    startAt(960);
+    wrong();
+    expect(underLink()).toEqual([]);
+    missAgain();
+    expect(h!.panelButton('Try again')?.hidden).toBe(false);
+    expect(underLink()).toEqual([]);
+    expect(css(deck())).not.toContain('padding-right');
+  });
+
+  it('moves the row left as well on a narrower window', () => {
+    startAt(880);
+    wrong();
+    expect(underLink()).toEqual([]);
+    expect(css(deck())).toContain('padding-right:61px');
+  });
+
+  it.each([
+    [960, 'no fossil placed', () => {}],
+    [1280, 'a full stack', () => wrong()],
+  ])('leaves the cards alone at %ipx wide with %s', (w, _label, play) => {
+    startAt(w);
+    play();
+    for (const b of cards()) expect(css(b)).not.toContain('padding-left');
+    expect(css(deck())).not.toContain('padding-right');
+  });
+
+  it('gives the cards their usual size back after Try again', () => {
+    startAt(960);
+    wrong();
+    missAgain();
+    h!.click(h!.panelButton('Try again'));
+    for (const b of cards()) expect(css(b)).not.toContain('padding-left');
+  });
+});
+
+describe('FossilLayersGame layout watcher teardown (T-1816)', () => {
+  let resized: () => void = () => {};
+  /** How many times each observer was disconnected, in the order they were made. */
+  let disconnects: number[] = [];
+
+  beforeEach(() => {
+    disconnects = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        private readonly n = disconnects.push(0) - 1;
+        constructor(fn: () => void) {
+          resized = fn;
+        }
+        observe(): void {}
+        disconnect(): void {
+          disconnects[this.n]! += 1;
+        }
+      },
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('cancels a pending layout frame on shutdown', () => {
+    const cancel = vi.fn();
+    vi.stubGlobal(
+      'requestAnimationFrame',
+      vi.fn(() => 7),
+    );
+    vi.stubGlobal('cancelAnimationFrame', cancel);
+    start();
+    resized();
+    cancel.mockClear();
+    h!.shutdown();
+    expect(cancel).toHaveBeenCalledWith(7);
+  });
+
+  it('disconnects one observer per create over two restarts', () => {
+    start();
+    for (let run = 0; run < 2; run++) {
+      h!.shutdown();
+      h!.create();
+    }
+    h!.shutdown();
+    expect(disconnects).toEqual([1, 1, 1]);
+  });
+});

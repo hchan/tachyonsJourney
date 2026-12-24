@@ -2,7 +2,7 @@
 id: T-1816
 title: The Privacy link stays off the fossil cards on a small window
 kind: bug
-status: ready
+status: done
 chapter: ch08
 parent: none
 priority: low

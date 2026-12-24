@@ -1502,3 +1502,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the starlight barcode game, the round line, ruler numbers and strip names no longer overlap at the larger text sizes. (T-1804)
 - In the Goldilocks zone game, pressing and holding "Away from star" with a mouse now moves the planet on the very first try. (T-1811)
 - At large text sizes the redshift game no longer prints its words over each other; the screen stacks into a scrolling column with each galaxy's colour strip inside its card. (T-1808)
+- The Privacy link no longer covers a fossil card on a small window once the fossil stack is full. (T-1816)
