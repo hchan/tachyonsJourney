@@ -2,7 +2,7 @@
 id: T-1841
 title: Menu and Hint leave the game picture clear in small windows
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal

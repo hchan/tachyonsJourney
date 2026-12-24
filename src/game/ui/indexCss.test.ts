@@ -55,6 +55,28 @@ describe('index.html global CSS', () => {
     expect(rule('.ui-root')).toContain('pointer-events: none');
   });
 
+  it('small windows put Hint and Keep going in the top-left corner, level with Menu', () => {
+    const query = '@media (max-width: 1023px), (max-height: 575px) {';
+    const start = html.indexOf(query);
+    expect(start).toBeGreaterThan(-1);
+    const block = /^\s*([^{}]+)\{([^{}]*)\}\s*\}/.exec(html.slice(start + query.length));
+    expect((block?.[1] ?? '').split(',').map((x) => x.trim())).toEqual([
+      '[data-hint-button]',
+      '[data-keep-going]',
+    ]);
+    // !important beats the inline position the scene sets.
+    const body = block?.[2] ?? '';
+    expect(body).toContain('left: max(0.5rem, env(safe-area-inset-left)) !important');
+    expect(body).toContain('right: auto !important');
+    // The same top as the Menu button.
+    const menu = readFileSync(resolve(process.cwd(), 'src/game/ui/PauseMenu.ts'), 'utf8');
+    const menuTop = /menuButton\.style\.top = '([^']+)'/.exec(menu)?.[1];
+    expect(menuTop).toBeDefined();
+    expect(body).toContain(`top: ${menuTop} !important`);
+    // Larger windows are not touched: no other rule names these buttons.
+    expect(html.match(/\[data-(?:hint-button|keep-going)\]/g)).toHaveLength(2);
+  });
+
   it('rotate hint sits at the bottom, not the top', () => {
     const m = /#rotate-hint\s*\{([^}]*position: fixed[^}]*)\}/.exec(html);
     expect(m?.[1]).toContain('bottom:');
