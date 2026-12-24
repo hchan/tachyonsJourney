@@ -1504,3 +1504,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - At large text sizes the redshift game no longer prints its words over each other; the screen stacks into a scrolling column with each galaxy's colour strip inside its card. (T-1808)
 - The Privacy link no longer covers a fossil card on a small window once the fossil stack is full. (T-1816)
 - In the Star Kitchen, keyboard players can now see which tile they are on, and at large text the message stays in view while you play. (T-1817)
+- The sound caption no longer covers the words of the attempt panel at the largest text size or on a small screen. (T-1818)

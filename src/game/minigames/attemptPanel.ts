@@ -2,6 +2,7 @@ import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { skipOffered } from '../../core/contracts';
 import type { MiniGameSpec } from '../../story/types';
 import { tagLabel } from '../ui/FactCardView';
+import { CAPTION_CLEAR } from '../ui/SoundCaption';
 
 export interface PanelState {
   readonly showHint: boolean;
@@ -94,7 +95,8 @@ export function buildAttemptPanel(
   // that button is described by the hint.
   root.setAttribute('role', 'group');
   root.setAttribute('aria-label', KIND_LINE);
-  root.style.cssText = `position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;background:rgba(20,30,60,0.85);font:${uiFont(1.125)} sans-serif;text-align:center;padding:16px;box-sizing:border-box;max-height:100%;overflow:auto;pointer-events:auto;`;
+  // max-height stops the panel below the sound caption; taller words scroll inside the panel.
+  root.style.cssText = `position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;background:rgba(20,30,60,0.85);font:${uiFont(1.125)} sans-serif;text-align:center;padding:16px;box-sizing:border-box;max-height:calc(100% - ${CAPTION_CLEAR});overflow:auto;pointer-events:auto;`;
   const kind = doc.createElement('p');
   kind.textContent = KIND_LINE;
   const hint = doc.createElement('p');

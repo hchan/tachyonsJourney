@@ -2,7 +2,7 @@
 id: T-1818
 title: The sound caption does not sit under the attempt panel's first line at the largest text size
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low
