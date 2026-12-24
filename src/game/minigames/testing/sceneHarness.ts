@@ -18,6 +18,8 @@
  *   h.scene                 the scene instance
  *   h.results               every MiniGameResult reported (via onFinish)
  *   h.finishEvents          the same results as seen on the scene 'minigame-finish' event
+ *                           Reading either one first calls the scene's `keepGoing()`, if it has one,
+ *                           so a held win is reported. Pass `holdWin: true` to look before that.
  *   h.cues                  sound cue ids emitted on game.events
  *   h.liveDomNodes()        nodes under document.body beyond those present before create()
  *                           (0 after shutdown = no leak, even for nodes added straight to body)
@@ -271,6 +273,8 @@ export interface HarnessData {
   readonly registry?: Readonly<Record<string, unknown>>;
   /** Defines a global `HTMLButtonElement` that fake buttons are instances of (default off). */
   readonly browserButtons?: boolean;
+  /** Reading `results` or `finishEvents` leaves a held win held (default off). */
+  readonly holdWin?: boolean;
 }
 
 function registryFor(values: Readonly<Record<string, unknown>>): {
@@ -454,10 +458,21 @@ export function createSceneHarness<S>(SceneClass: new () => S, data: HarnessData
     return named[name] ?? (d >= 0 ? String(d) : name.toLowerCase());
   };
 
+  // Stands in for the player's "Keep going" press. keepGoing() must do nothing when no win is held.
+  const releaseWin = (): void => {
+    if (data.holdWin !== true) (scene as unknown as { keepGoing?(): void }).keepGoing?.();
+  };
+
   return {
     scene,
-    results,
-    finishEvents,
+    get results() {
+      releaseWin();
+      return results;
+    },
+    get finishEvents() {
+      releaseWin();
+      return finishEvents;
+    },
     cues,
     zones,
     timers,
