@@ -732,6 +732,89 @@ describe('RedshiftGame at a large text size', () => {
     expect(p.scroll.style.scrollPaddingBottom).toBe('0px');
   });
 
+  type Scroller = FakeNode & { scrollTop: number };
+  /** A stacked column that, as in a browser, forgets its position when it loses its box. */
+  function stackedColumn(): Scroller {
+    start();
+    textSize('max');
+    clearLayout();
+    collisions['the round line runs into the cards']!();
+    const scroll = parts().scroll as Scroller;
+    let css = scroll.style.cssText!;
+    Object.defineProperty(scroll.style, 'cssText', {
+      get: () => css,
+      set: (value: string) => {
+        css = value;
+        if (!value.includes('flex-direction:column')) scroll.scrollTop = 0;
+      },
+    });
+    resize();
+    expect(isStacked()).toBe(true);
+    return scroll;
+  }
+
+  it('keeps the place of a player who scrolled, when there is no new message', () => {
+    const scroll = stackedColumn();
+    const steps: Record<string, () => void> = {
+      'a resize': resize,
+      'choosing the last card': () => h!.click(cards().at(-1)),
+      'the Move left button': () => h!.click(byLabel('Move left')),
+      'the right arrow key': () => emit('keydown-RIGHT'),
+      'dragging a card': () => drag(0, 3),
+    };
+    for (const [name, step] of Object.entries(steps)) {
+      scroll.scrollTop = 37;
+      step();
+      expect(scroll.scrollTop, name).toBe(37);
+    }
+  });
+
+  it('scrolls a new message into view from wherever the player is', () => {
+    const scroll = stackedColumn();
+    const p = parts();
+    place(p.round, box(206, 40));
+    place(p.row, box(200, 100));
+    place(p.scroll, box(100, 500));
+    place(p.bar, box(500, 60));
+    place(p.status, box(400, 160));
+    scroll.scrollTop = 5;
+    emit('keydown-ENTER');
+    expect(p.status.textContent).toMatch(/^Not yet/);
+    expect(scroll.scrollTop).toBe(60);
+  });
+
+  it('measures a new message after the cards it sits under are drawn', () => {
+    stackedColumn();
+    let drawn = false;
+    parts().status.getBoundingClientRect = () => {
+      // The row's own buttons: a card not yet drawn has no data-card to find it by.
+      drawn = parts().row.children.every((c) => c.firstElementChild!.textContent !== '');
+      return box(400, 40);
+    };
+    finishRound1(); // round 2 builds new cards and says so
+    expect(cards()).toHaveLength(5);
+    expect(drawn).toBe(true);
+  });
+
+  it('brings a card moved with the keys fully into view, only in the column', () => {
+    start();
+    const seen: [number, unknown][] = [];
+    cards().forEach((c, i) => {
+      (c as unknown as { scrollIntoView(o: unknown): void }).scrollIntoView = (o) =>
+        void seen.push([i, o]);
+    });
+    emit('keydown-RIGHT'); // the normal layout: nothing to scroll
+    expect(seen).toEqual([]);
+    textSize('max');
+    clearLayout();
+    collisions['the round line runs into the cards']!();
+    resize();
+    h!.click(cards()[1]); // choosing a card moves nothing
+    expect(seen).toEqual([]);
+    emit('keydown-RIGHT');
+    expect(seen).toEqual([[2, { block: 'nearest' }]]);
+  });
+
   it('drops its observer, pending frame and resize listener, over two restarts', () => {
     const pending = new Set<number>();
     const observers: { fire(): void; seen: unknown[]; disconnected: boolean }[] = [];
@@ -763,7 +846,8 @@ describe('RedshiftGame at a large text size', () => {
     try {
       start();
       const scale = (h!.scene as unknown as { game: { scale: FakeEmitter } }).game.scale;
-      for (let run = 0; run < 2; run++) {
+      // The first start, then two restarts.
+      for (let run = 0; run < 3; run++) {
         if (run > 0) h!.create();
         expect(observers).toHaveLength(run + 1);
         const watch = observers[run]!;
