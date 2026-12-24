@@ -1,7 +1,8 @@
 // title suite: the Title screen with a finished save (every button showing) in several windows, at normal and
 // largest text. The heading and every button must be whole once the player has scrolled to it, and every
 // button at least 44 px and hittable at its centre and near its edges. At normal text the screen must not
-// scroll at all. DOM only (no VITE_E2E build).
+// scroll at all. As it first appears, no button may be under the fixed Privacy link. DOM only (no VITE_E2E
+// build).
 // Screenshots go to <out>/title/. Run: corepack pnpm qa title --local
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -147,6 +148,24 @@ export const MEASURE = `(() => {
   });
 })()`;
 
+/**
+ * The buttons whose visible part is under the Privacy link as the screen stands; run it before
+ * MEASURE, which scrolls. Null when the Title or the link is not there.
+ */
+export const UNDER_LINK = `(() => {
+  const root = document.querySelector(${JSON.stringify(TITLE)});
+  const link = document.getElementById('privacy-link');
+  if (!root || !link) return null;
+  const l = link.getBoundingClientRect(), r = root.getBoundingClientRect();
+  const left = r.left + root.clientLeft, top = r.top + root.clientTop;
+  const right = left + root.clientWidth, bottom = top + root.clientHeight;
+  return [...root.querySelectorAll('button')].filter((el) => {
+    const b = el.getBoundingClientRect();
+    return Math.min(b.right, right, l.right) - Math.max(b.left, left, l.left) > ${TOL}
+      && Math.min(b.bottom, bottom, l.bottom) - Math.max(b.top, top, l.top) > ${TOL};
+  }).map((el) => (el.textContent || '').trim());
+})()`;
+
 /** What is wrong with one Title state; empty when the heading and every expected button are usable. */
 export function titleProblems(items: TitleItem[]): string[] {
   const out: string[] = [];
@@ -231,6 +250,10 @@ export async function title(cdp: Cdp, url: string, out: string): Promise<string[
       if (state.width !== size.width || state.height !== size.height)
         add(`the window is ${state.width}x${state.height}`);
       await shot(cdp, join(dir, `${tag}.png`));
+      const under = await ev<string[] | null>(cdp, UNDER_LINK);
+      if (!under) add('the Privacy link is missing');
+      for (const name of under ?? [])
+        add(`the "${name}" button is under the Privacy link before any scrolling`);
       const items = await ev<TitleItem[] | null>(cdp, MEASURE);
       for (const p of titleProblems(items ?? [])) add(p);
       const scrolls = await ev<boolean>(

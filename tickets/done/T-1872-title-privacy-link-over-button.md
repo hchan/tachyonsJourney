@@ -2,7 +2,7 @@
 id: T-1872
 title: The Privacy link sits over a title button in short windows at largest text
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

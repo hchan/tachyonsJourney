@@ -1583,3 +1583,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the redshift game, in a very small window with the largest text, every galaxy card and its wavelength can now be seen whole. (T-1909)
 - In small windows with the largest text, the barcode game's mission line is no longer hidden behind the sound caption, and the Hint button no longer covers the "nanometres (nm)" label. (T-1864)
 - Developer docs and the qa usage text now describe the title suite as several windows (some short, some narrow) and say the Title must not scroll at normal text, instead of "five short windows". (T-1912)
+- With larger text in a small window, the Privacy link no longer covers a button on the title screen. (T-1872)
