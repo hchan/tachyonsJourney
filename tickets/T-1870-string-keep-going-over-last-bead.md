@@ -2,13 +2,13 @@
 id: T-1870
 title: Keep going covers the last friend on the string at the largest text size
 kind: bug
-status: draft
+status: ready
 chapter: ch12
 parent: none
 priority: low
 size: S
 model: sonnet
-depends: [T-1853]
+depends: [T-1853, T-1841, T-1865, T-1868]
 files: [src/game/minigames/string/StringGame.ts, src/game/minigames/string/StringGame.test.ts]
 ---
 ## Goal

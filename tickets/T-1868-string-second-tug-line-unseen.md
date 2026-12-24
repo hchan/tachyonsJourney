@@ -2,13 +2,13 @@
 id: T-1868
 title: The string game's second tug line is replaced before it can be read
 kind: bug
-status: draft
+status: ready
 chapter: ch12
 parent: none
 priority: normal
 size: S
 model: sonnet
-depends: [T-1844]
+depends: [T-1844, T-1851]
 files: [src/game/minigames/string/StringGame.ts, src/game/minigames/string/StringGame.test.ts]
 ---
 ## Goal

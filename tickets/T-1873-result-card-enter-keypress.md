@@ -2,7 +2,7 @@
 id: T-1873
 title: Enter on a fact card must not press the next screen's button
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: none
 priority: normal
@@ -17,6 +17,7 @@ The key handler in `ResultScene` moves to the next card on an Enter or Space key
 ## Acceptance
 - [ ] A test that fails first: an Enter keydown that advances a card has its default action cancelled.
 - [ ] Checked in headless Chrome with real key events: Enter pressed on the last card, with focus on the page body, does not press a button on the next screen.
+- [ ] Gate green.
 
 ## Notes / DO NOT
 - DO NOT cancel keys when another dialog (pause menu, settings) holds focus: its buttons need them.
