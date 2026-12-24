@@ -2,6 +2,7 @@
  * A role=status DOM line that shows what a cue sounds like, for players who cannot hear it.
  * At most one caption per second; a newer one replaces the older. No animation, so reduced
  * motion needs nothing special. The node and the cue subscription go on destroy.
+ * It is one line at the top of the stage; CAPTION_CLEAR is the room it needs there.
  */
 import type { CueRecipe } from '../../core/audio/recipes';
 import { uiFont } from '../../core/uiScale';
@@ -11,6 +12,16 @@ import { bodyFontStack } from './fonts';
 export const CAPTION_MIN_GAP_MS = 1000;
 /** How long a caption stays before the line is cleared. */
 export const CAPTION_HOLD_MS = 3000;
+
+const TOP = 'max(0.75rem, env(safe-area-inset-top))';
+const PAD = '0.25rem';
+const LINE_HEIGHT = 1.2;
+
+/**
+ * Height to leave free at the top of the stage so that nothing below covers the caption:
+ * its top, one line, both paddings, and a gap the size of one padding.
+ */
+export const CAPTION_CLEAR = `calc(${TOP} + ${uiFont(1)} * ${LINE_HEIGHT} + ${PAD} * 2 + ${PAD})`;
 
 interface CaptionNode {
   textContent: string | null;
@@ -46,11 +57,13 @@ export function createSoundCaption({
   el.className = 'sound-caption';
   el.setAttribute('role', 'status');
   el.setAttribute('aria-live', 'polite');
+  // max-content: with only left:50% the box would be capped at half the stage and could wrap.
   el.style.cssText =
-    'position:absolute;left:50%;top:max(0.75rem, env(safe-area-inset-top));' +
-    'transform:translateX(-50%);max-width:60%;z-index:4;' +
-    'padding:0.25rem 0.75rem;border-radius:0.5rem;background:#1b2540;color:#e8eefc;' +
-    `font-family:${bodyFontStack()};font-size:${uiFont(1)};text-align:center;pointer-events:none;`;
+    `position:absolute;left:50%;top:${TOP};` +
+    'transform:translateX(-50%);width:max-content;max-width:90%;z-index:4;' +
+    `padding:${PAD} 0.75rem;border-radius:0.5rem;background:#1b2540;color:#e8eefc;` +
+    `font-family:${bodyFontStack()};font-size:${uiFont(1)};line-height:${LINE_HEIGHT};` +
+    'text-align:center;pointer-events:none;';
   el.textContent = '';
   parent.append(el);
 

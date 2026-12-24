@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bodyFontStack } from './fonts';
-import { CAPTION_HOLD_MS, createSoundCaption } from './SoundCaption';
+import { CAPTION_CLEAR, CAPTION_HOLD_MS, createSoundCaption } from './SoundCaption';
 
 function setup() {
   const el = {
@@ -77,13 +77,26 @@ describe('createSoundCaption', () => {
     expect(css).not.toContain('bottom:');
     expect(css).toContain('left:50%');
     expect(css).toContain('translateX(-50%)');
-    expect(css).toContain('max-width:60%');
+    expect(css).toContain('max-width:90%');
     expect(css).toContain('pointer-events:none');
     const z = Number(/z-index:(\d+)/.exec(css)?.[1]);
     expect(z).toBeGreaterThanOrEqual(4);
     expect(z).toBeLessThan(20);
     expect(css).toContain('font-size:calc(1rem * var(--ui-scale,1))');
     expect(css).toContain(`font-family:${bodyFontStack()}`);
+  });
+
+  it('stays on one line, and CAPTION_CLEAR is built from that line it has to clear', () => {
+    const css = setup().el.style.cssText;
+    // Without max-content, left:50% caps the box at half the stage and a long caption wraps.
+    expect(css).toContain('width:max-content');
+    const value = (name: string) => new RegExp(`(?:^|;)${name}:([^;]+)`).exec(css)?.[1] ?? '';
+    const pad = value('padding').split(' ')[0];
+    expect(CAPTION_CLEAR.startsWith(`calc(${value('top')} + `)).toBe(true);
+    expect(CAPTION_CLEAR).toContain(`+ ${value('font-size')} * ${value('line-height')} +`);
+    // Top and bottom padding, then a gap below the box.
+    expect(CAPTION_CLEAR).toContain(`+ ${pad} * 2 +`);
+    expect(CAPTION_CLEAR.endsWith(`+ ${pad})`)).toBe(true);
   });
 
   it('shows the caption and clears it after a while', () => {

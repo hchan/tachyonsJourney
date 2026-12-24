@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MiniGameSpec } from '../../story/types';
 import { HIT_CSS } from '../../core/uiScale';
+import { CAPTION_CLEAR } from '../ui/SoundCaption';
 import { button, buildAttemptPanel, panelState } from './attemptPanel';
 
 const spec: MiniGameSpec = {
@@ -113,6 +114,18 @@ describe('buildAttemptPanel', () => {
     panel.update(1, false);
     expect(panel.retry.hidden).toBe(false);
     expect(panel.focusTarget()).toBe(panel.retry);
+  });
+
+  it('stops below the sound caption, however tall its words, and scrolls inside that', () => {
+    const panel = buildAttemptPanel(doc, spec, {
+      onRetry: vi.fn(),
+      onSkip: vi.fn(),
+      onEasier: vi.fn(),
+    });
+    const css = (panel.root as unknown as { style: { cssText: string } }).style.cssText;
+    expect(css).toContain(`max-height:calc(100% - ${CAPTION_CLEAR});`);
+    expect(css).toContain('bottom:0;');
+    expect(css).toContain('overflow:auto;');
   });
 
   it('sizes retry, skip and easier to the HIT_CSS minimum', () => {
