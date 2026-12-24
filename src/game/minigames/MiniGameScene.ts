@@ -166,6 +166,9 @@ function keepGoingButton(
   });
   b.addEventListener('pointerdown', (e: Event) => {
     earlyPointer = early(e);
+    // Beside an open dialog the press is ignored, so it must not take the dialog's focus either:
+    // cancelling the pointer press stops the browser moving it. The click still arrives.
+    if (otherModalOpen(doc)) e.preventDefault();
   });
   b.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -346,6 +349,8 @@ export abstract class MiniGameScene extends Phaser.Scene {
 
   /** Hidden while the miss panel is up (it has the hint) and once finished; aria-expanded follows. */
   private resetUi(): void {
+    // Now, not when the browser notices the removal: the panel watches its own layout.
+    this.panel?.dispose();
     this.panel = undefined;
     this.hintButton = undefined;
     this.missionLine = undefined;

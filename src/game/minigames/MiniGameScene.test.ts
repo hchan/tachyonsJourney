@@ -1014,6 +1014,49 @@ describe('Hint button', () => {
     expect(t.winKeys).toHaveLength(0);
   });
 
+  it('releases the panel observer and queued frame as shutdown runs, across restarts (T-1878)', () => {
+    const t = boot();
+    const watching = new Set<Watcher>();
+    const frames = new Set<number>();
+    let lastFrame = 0;
+    class Watcher {
+      constructor(readonly fire: () => void) {}
+      observe(): void {
+        watching.add(this);
+      }
+      disconnect(): void {
+        watching.delete(this);
+      }
+    }
+    Object.assign(document, {
+      defaultView: {
+        ResizeObserver: Watcher,
+        requestAnimationFrame: () => {
+          frames.add(++lastFrame);
+          return lastFrame;
+        },
+        cancelAnimationFrame: (id: number) => frames.delete(id),
+      },
+    });
+    // The last two restart in place: init with no shutdown before it resets the UI too.
+    for (const leave of ['shutdown', 'shutdown', 're-init', 're-init'] as const) {
+      t.scene.init(t.data);
+      t.scene.create();
+      // The miss panel in one run, the asked-for hint in the next.
+      if (lastFrame % 2) t.clicks['Hint']?.();
+      else t.scene.missed();
+      Object.assign(t.scene.panel.root, { isConnected: true });
+      for (const w of [...watching]) w.fire();
+      expect(watching.size, leave).toBe(1);
+      expect(frames.size, leave).toBe(1);
+      if (leave === 'shutdown') t.shutdown();
+      else t.scene.init(t.data);
+      expect(watching.size, leave).toBe(0);
+      expect(frames.size, leave).toBe(0);
+    }
+    t.shutdown();
+  });
+
   it('mounts for the ratio mixer too (T-0921)', () => {
     const t = boot('ratio-mixer');
     t.scene.init(t.data);

@@ -687,6 +687,20 @@ describe('attempt panel: words scroll, buttons stay in view', () => {
     expect(words.attrs.tabindex).toBe('0');
   });
 
+  it('dispose() stops watching and drops its frame at once, and is safe twice (T-1878)', () => {
+    const { panel, frames } = build();
+    // Nothing to release yet.
+    expect(() => panel.dispose()).not.toThrow();
+    panel.update(1, false);
+    FakeResizeObserver.all[0]?.fire();
+    expect(FakeResizeObserver.live()).toBe(1);
+    expect(frames.size).toBe(1);
+    panel.dispose();
+    expect(FakeResizeObserver.live()).toBe(0);
+    expect(frames.size).toBe(0);
+    expect(() => panel.dispose()).not.toThrow();
+  });
+
   it('stops watching and drops its frame on close and on teardown, across two restarts', () => {
     for (let run = 0; run < 3; run++) {
       const { panel, root, frames } = build();

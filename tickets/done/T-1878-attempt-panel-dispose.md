@@ -2,7 +2,7 @@
 id: T-1878
 title: Shutting down a mini-game stops the attempt panel's layout watching at once
 kind: cleanup
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low

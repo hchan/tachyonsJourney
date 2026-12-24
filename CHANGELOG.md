@@ -1552,3 +1552,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - After a won mini-game, Keep going is now a clear blue button that waits while a dialog is open, takes focus when the dialog closes, and lets a screen reader read the fossil fact. (T-1865)
 - In the string game (chapter 12), the Privacy link no longer covers the end of the message in a small or zoomed-in window. (T-1851)
 - After winning the zone game in chapter 5 or 7, the words no longer run under Keep going when the window or text size changes, and the game's own buttons now look resting. (T-1877)
+- Clicking the resting Keep going button while the menu or another dialog is open over a won game no longer pulls the keyboard out of that dialog. (T-1878)
