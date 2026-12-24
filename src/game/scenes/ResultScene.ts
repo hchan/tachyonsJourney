@@ -72,10 +72,19 @@ export function factPositionText(n: number, m: number): string {
   return `Fact ${n} of ${m}`;
 }
 
-/** The bits of a Phaser keydown event the repeat guard reads. */
+/** The bits of a Phaser keydown event the key handler uses. */
 interface KeyRepeatEvent {
   repeat?: boolean;
   originalEvent?: { repeat?: boolean };
+  preventDefault?(): void;
+}
+
+/**
+ * A focused button, link or field keeps its own Enter and Space. Advancing on them would move
+ * focus to the card's button, which the same key's keypress then clicks.
+ */
+function isControl(el: Element | null): boolean {
+  return /^(A|BUTTON|INPUT|SELECT|SUMMARY|TEXTAREA)$/.test(el?.tagName ?? '');
 }
 
 /** Shows a facts step's cards one at a time, then calls `data.onDone()` once. DOM text, static. */
@@ -209,7 +218,11 @@ export class ResultScene extends Phaser.Scene {
     // A focused button already turns Enter/Space into a click: let that be the only path.
     this.keyHandler = (e) => {
       if (e?.repeat === true || e?.originalEvent?.repeat === true) return;
-      if (doc.activeElement === button) return;
+      const active = doc.activeElement;
+      if (active === button || isControl(active)) return;
+      // The next screen may focus a button before this key's keypress arrives, which would
+      // press it (T-1873).
+      e?.preventDefault?.();
       this.onNext?.();
     };
     const kb = this.input.keyboard;
