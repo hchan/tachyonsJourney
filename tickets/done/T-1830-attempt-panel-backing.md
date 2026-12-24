@@ -2,7 +2,7 @@
 id: T-1830
 title: The game's own words no longer show through the Try again panel
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal
