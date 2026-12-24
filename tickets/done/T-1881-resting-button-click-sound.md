@@ -2,7 +2,7 @@
 id: T-1881
 title: A resting button makes no click sound
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low

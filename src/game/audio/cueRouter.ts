@@ -22,6 +22,8 @@ export const CLICK_SELECTOR = 'button, [role="button"], input[type="checkbox"]';
 
 const KNOWN_OUTCOMES: readonly CueId[] = ['success', 'fail', 'skip'];
 
+type ClickTarget = { getAttribute(name: string): string | null };
+
 export interface CueRouterOptions {
   game: {
     events: {
@@ -82,8 +84,12 @@ export function connectCueRouter({
 
   let lastClick = -Infinity;
   const onClick = (e: Event): void => {
-    const target = e.target as { closest?: (s: string) => unknown } | null;
-    if (!target || typeof target.closest !== 'function' || !target.closest(CLICK_SELECTOR)) return;
+    const target = e.target as { closest?: (s: string) => ClickTarget | null } | null;
+    if (!target || typeof target.closest !== 'function') return;
+    const button = target.closest(CLICK_SELECTOR);
+    // A resting button does nothing, so it says nothing. Read in the capture phase, before the
+    // button's own handler: the press that puts it to rest still sounds.
+    if (!button || button.getAttribute('aria-disabled') === 'true') return;
     const t = now();
     if (t - lastClick < CLICK_MIN_GAP_MS) return;
     lastClick = t;
