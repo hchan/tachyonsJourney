@@ -189,10 +189,11 @@ describe('ForceGame', () => {
     const root = (): FakeNode => nodes().find((n) => n.attrs['data-force-ui'] !== undefined)!;
     const question = (): FakeNode =>
       nodes().find((n) => n.attrs['data-force-question'] !== undefined)!;
+    const text = (): FakeNode => nodes().find((n) => n.attrs['data-force-text'] !== undefined)!;
     const size = (scrollHeight: number, clientHeight: number): void => {
-      Object.assign(root(), { scrollHeight, clientHeight });
+      Object.assign(text(), { scrollHeight, clientHeight });
     };
-    const scrollTop = (): unknown => (root() as unknown as { scrollTop?: number }).scrollTop;
+    const scrollTop = (): unknown => (text() as unknown as { scrollTop?: number }).scrollTop;
     let resized: () => void = () => {};
     let watched: unknown[] = [];
     let disconnected = 0;
@@ -221,8 +222,25 @@ describe('ForceGame', () => {
       // The wire reaches design y 400 of 720, so the panel gets the lower 320.
       expect(root().style['cssText']).toContain('max-height:calc(44.44% - 12px)');
       // Never sideways: the hidden heard-only text would otherwise bring up a second scrollbar.
-      expect(root().style['cssText']).toContain('overflow:hidden auto');
+      expect(text().style['cssText']).toContain('overflow:hidden auto');
       expect(root().style['cssText']).toContain('bottom:12px');
+    });
+
+    it('scrolls the text above the six buttons, never the buttons', () => {
+      start();
+      const inText = text().all();
+      expect(inText).toContain(question());
+      expect(inText).toContain(statusNode());
+      for (const d of DIRS) {
+        expect(inText).not.toContain(dirBtn(d));
+        expect(root().all()).toContain(dirBtn(d));
+      }
+      expect(root().style['cssText']).toContain('flex-direction:column');
+      expect(root().style['cssText']).not.toContain('overflow');
+      // offsetTop, which the scrolling uses, is measured from the text region.
+      expect(text().style['cssText']).toContain('position:relative');
+      expect(text().style['cssText']).toContain('min-height:0');
+      expect(dirBtn('up').parent!.style['cssText']).toContain('flex:none');
     });
 
     it('takes the pointer only while it scrolls', () => {
@@ -231,10 +249,10 @@ describe('ForceGame', () => {
       expect(watched).toContain(statusNode());
       size(600, 300);
       resized();
-      expect(root().style['pointerEvents']).toBe('auto');
+      expect(text().style['pointerEvents']).toBe('auto');
       size(300, 300);
       resized();
-      expect(root().style['pointerEvents']).toBe('none');
+      expect(text().style['pointerEvents']).toBe('none');
       h!.shutdown();
       expect(disconnected).toBe(1);
     });
@@ -259,6 +277,51 @@ describe('ForceGame', () => {
       layOut(300);
       h!.click(dirBtn(wrongFor(answers()[0]!)));
       expect(scrollTop()).toBe(120);
+    });
+
+    it('keeps the place the child scrolled to when the panel is measured again', () => {
+      start();
+      size(600, 300);
+      Object.assign(text(), { scrollTop: 77 });
+      resized();
+      expect(scrollTop()).toBe(77);
+    });
+
+    it('makes the buttons smaller only when they leave less than two lines of text', () => {
+      vi.stubGlobal('getComputedStyle', () => ({ fontSize: '24px' }));
+      start();
+      Object.assign(question(), { offsetTop: 120 });
+      // Two lines of 24 px text need 60 px.
+      size(600, 59);
+      resized();
+      for (const d of DIRS) expect(dirBtn(d).style['minHeight']).toBe('44px');
+      expect(root().style['bottom']).toBe('2px');
+      expect(root().style['maxHeight']).toBe('calc(44.44% - 2px)');
+      // The new layout moves the lines, so the question is scrolled into view again.
+      expect(scrollTop()).toBe(120);
+      size(600, 60);
+      resized();
+      for (const d of DIRS) expect(dirBtn(d).style['minHeight']).toContain('2.75rem');
+      expect(root().style['bottom']).toBe('12px');
+      expect(question().style['fontSize']).toBe('');
+    });
+
+    it('moves the buttons clear of the Privacy link only when one is under it', () => {
+      start();
+      const box = dirBtn('up').parent!;
+      const rect = (left: number, top: number, right: number, bottom: number) => () =>
+        ({ left, top, right, bottom }) as unknown as ReturnType<FakeNode['getBoundingClientRect']>;
+      Object.assign(document, {
+        getElementById: (id: string) =>
+          id === 'privacy-link' ? { getBoundingClientRect: rect(550, 310, 630, 352) } : null,
+      });
+      box.getBoundingClientRect = rect(0, 260, 640, 356);
+      for (const d of DIRS) dirBtn(d).getBoundingClientRect = rect(100, 310, 500, 354);
+      resized();
+      expect(box.style['paddingRight']).toBe('');
+      dirBtn('right').getBoundingClientRect = rect(500, 310, 600, 354);
+      resized();
+      expect(box.style['paddingRight']).toBe('90px');
     });
   });
 

@@ -20,10 +20,32 @@ const WIRE_COLOUR = 0xffcc66;
 const FIELD_COLOUR = 0x66aaff;
 const WOBBLE_PX = 14;
 const WOBBLE_MS = 220;
-/** The bottom panel starts below the wire's lowest point and scrolls when it needs more room. */
+/**
+ * The bottom panel starts below the wire's lowest point. The six buttons stay at its foot; the text
+ * above them scrolls when it needs more room.
+ */
 const PANEL_BOTTOM_PX = 12;
+const TIGHT_BOTTOM_PX = 2;
 const PANEL_ROOM = (100 * (DESIGN_HEIGHT - CY - WIRE_LEN)) / DESIGN_HEIGHT;
-const PANEL_MAX_HEIGHT = `calc(${PANEL_ROOM.toFixed(2)}% - ${PANEL_BOTTOM_PX}px)`;
+const panelMaxHeight = (bottom: number): string => `calc(${PANEL_ROOM.toFixed(2)}% - ${bottom}px)`;
+
+/** Button sizes: the usual ones, and the small ones for when the text would get under two lines. */
+const ROOMY_BUTTON = {
+  font: 'inherit',
+  margin: '4px',
+  padding: '10px 16px',
+  minWidth: HIT_CSS,
+  minHeight: HIT_CSS,
+};
+const TIGHT_BUTTON = {
+  font: `${uiFont(1)} sans-serif`,
+  margin: '1px 4px',
+  padding: '0 8px',
+  minWidth: '44px',
+  minHeight: '44px',
+};
+/** Two lines of the status text (line-height 1.25), in multiples of its font size. */
+const TWO_LINES_EM = 2.5;
 
 const LABEL: Record<Dir, string> = {
   up: 'Up',
@@ -92,6 +114,12 @@ export class ForceGame extends MiniGameScene {
   private questionEl: HTMLElement | null = null;
   private progressEl: HTMLElement | null = null;
   private dirBtns: HTMLButtonElement[] = [];
+  /** The part of the panel that scrolls, above the buttons. */
+  private textEl: HTMLElement | null = null;
+  /** The line last scrolled into view. */
+  private shown: HTMLElement | null = null;
+  /** True while the buttons are small to leave room for the text. */
+  private tight = false;
   /** True while the shared miss panel is open: picks are ignored then. */
   private panelOpen = false;
   /** The first wrong push in each attempt is free (hint only, no panel). */
@@ -107,6 +135,7 @@ export class ForceGame extends MiniGameScene {
     this.panelOpen = false;
     this.freeMissUsed = false;
     this.wobble = { k: 0 };
+    this.tight = false;
     this.highContrast =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
@@ -118,6 +147,7 @@ export class ForceGame extends MiniGameScene {
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
       this.root = this.status = this.questionEl = this.progressEl = null;
+      this.textEl = this.shown = null;
       this.dirBtns = [];
     });
     this.showQuestion('');
@@ -217,37 +247,90 @@ export class ForceGame extends MiniGameScene {
     this.draw();
   }
 
-  /** Scrolls a tall panel so `el` is at its top; does nothing while everything fits. */
+  /** Scrolls long text so `el` is at its top; does nothing while everything fits. */
   private reveal(el: HTMLElement | null): void {
-    if (this.root && el) this.root.scrollTop = el.offsetTop ?? 0;
+    this.shown = el;
+    if (this.textEl && el) this.textEl.scrollTop = el.offsetTop ?? 0;
   }
 
-  /** Keeps the question in view with the hint when a tall panel has room for both. */
+  /** Keeps the question in view with the hint when there is room for both. */
   private revealHint(): void {
-    const { root, questionEl: q, status: s } = this;
-    if (!root || !q || !s) return;
-    const both = s.offsetTop + s.offsetHeight - q.offsetTop <= root.clientHeight;
+    const { textEl: text, questionEl: q, status: s } = this;
+    if (!text || !q || !s) return;
+    const both = s.offsetTop + s.offsetHeight - q.offsetTop <= text.clientHeight;
     this.reveal(both ? q : s);
   }
 
-  /** Focus without letting the browser scroll the question off the top of a tall panel. */
+  /** Focus a button without moving the text the child is reading. */
   private focusFirst(): void {
     this.dirBtns[0]?.focus({ preventScroll: true });
     this.reveal(this.questionEl);
   }
 
-  /** The panel takes the pointer only while it scrolls. */
+  /** Picks the button size that fits. The text takes the pointer only while it scrolls. */
   private fitPanel(): void {
-    const r = this.root;
-    if (r) r.style.pointerEvents = r.scrollHeight > r.clientHeight ? 'auto' : 'none';
+    const { textEl: text, status } = this;
+    if (!text || !status) return;
+    const top = text.scrollTop;
+    const wasTight = this.tight;
+    const twoLines =
+      typeof getComputedStyle === 'function'
+        ? TWO_LINES_EM * parseFloat(getComputedStyle(status).fontSize)
+        : 0;
+    this.layOut(false);
+    if (text.clientHeight < Math.min(text.scrollHeight, twoLines)) this.layOut(true);
+    // Measuring can move the scroll position: put it back, or find the line again in a new layout.
+    if (this.tight === wasTight) text.scrollTop = top;
+    else this.reveal(this.shown);
+    text.style.pointerEvents = text.scrollHeight > text.clientHeight ? 'auto' : 'none';
   }
 
-  /** Text size, zoom, window and status changes all resize the panel or one of its lines. */
-  private watchPanel(root: HTMLElement): void {
+  private layOut(tight: boolean): void {
+    const { root, questionEl } = this;
+    if (!root || !questionEl) return;
+    this.tight = tight;
+    const bottom = tight ? TIGHT_BOTTOM_PX : PANEL_BOTTOM_PX;
+    Object.assign(root.style, { bottom: `${bottom}px`, maxHeight: panelMaxHeight(bottom) });
+    Object.assign(questionEl.style, {
+      fontSize: tight ? uiFont(1) : '',
+      lineHeight: tight ? '1.25' : '',
+    });
+    for (const b of this.dirBtns) Object.assign(b.style, tight ? TIGHT_BUTTON : ROOMY_BUTTON);
+    this.clearPrivacyLink();
+  }
+
+  /** Keeps the buttons out from under the fixed Privacy link in the bottom-right corner. */
+  private clearPrivacyLink(): void {
+    const box = this.dirBtns[0]?.parentElement;
+    if (!box) return;
+    box.style.paddingRight = '';
+    const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
+    if (!link) return;
+    const under = this.dirBtns.some((b) => {
+      const r = b.getBoundingClientRect();
+      return (
+        r.right > link.left && r.left < link.right && r.bottom > link.top && r.top < link.bottom
+      );
+    });
+    if (under)
+      box.style.paddingRight = `${Math.ceil(box.getBoundingClientRect().right - link.left)}px`;
+  }
+
+  /** Text size, zoom, window and status changes all resize the panel or one of its parts. */
+  private watchPanel(nodes: HTMLElement[]): void {
     if (typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(() => this.fitPanel());
-    for (const node of [root, ...Array.from(root.children)]) watch.observe(node);
-    this.onTeardown(() => watch.disconnect());
+    let frame = 0;
+    const watch = new ResizeObserver(() => {
+      // A frame later: resizing what is observed inside the callback raises a window error.
+      if (typeof requestAnimationFrame !== 'function') return this.fitPanel();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => this.fitPanel());
+    });
+    for (const node of nodes) watch.observe(node);
+    this.onTeardown(() => {
+      watch.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    });
   }
 
   private syncProgress(): void {
@@ -362,8 +445,11 @@ export class ForceGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-force-ui', '');
-    // The vertical padding keeps a bottom button's focus ring inside the scroll box.
-    root.style.cssText = `position:absolute;left:0;right:0;bottom:${PANEL_BOTTOM_PX}px;max-height:${PANEL_MAX_HEIGHT};overflow:hidden auto;box-sizing:border-box;padding:2px 0;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    root.style.cssText = `position:absolute;left:0;right:0;bottom:${PANEL_BOTTOM_PX}px;max-height:${panelMaxHeight(PANEL_BOTTOM_PX)};display:flex;flex-direction:column;box-sizing:border-box;padding:2px 0;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    const text = document.createElement('div');
+    text.setAttribute('data-force-text', '');
+    // Positioned, so each line's offsetTop counts from here.
+    text.style.cssText = 'position:relative;min-height:0;overflow:hidden auto;pointer-events:none;';
     const para = (attr: string, extra = ''): HTMLElement => {
       const p = document.createElement('p');
       p.setAttribute(attr, '');
@@ -386,6 +472,7 @@ export class ForceGame extends MiniGameScene {
     const box = document.createElement('div');
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', 'Push direction');
+    box.style.cssText = 'flex:none;';
     this.dirBtns = DIRS.map((dir, i) => {
       const b = this.makeButton(LABEL[dir], i + 1);
       b.setAttribute('data-force-dir', dir);
@@ -393,11 +480,13 @@ export class ForceGame extends MiniGameScene {
       box.append(b);
       return b;
     });
-    introLine(this.miniInit.spec, root, 'data-force-intro');
-    root.append(how, legend, this.questionEl, this.progressEl, this.status, box);
+    introLine(this.miniInit.spec, text, 'data-force-intro');
+    text.append(how, legend, this.questionEl, this.progressEl, this.status);
+    root.append(text, box);
     this.root = root;
+    this.textEl = text;
     this.mountOverlay(root);
-    this.watchPanel(root);
+    this.watchPanel([root, text, box, ...(Array.from(text.children) as HTMLElement[])]);
   }
 
   private bindInput(): void {
