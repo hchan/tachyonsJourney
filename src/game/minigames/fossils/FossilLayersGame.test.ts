@@ -160,13 +160,19 @@ describe('FossilLayersGame', () => {
       const keep = nodes().find((n) => n.attrs['data-keep-going'] !== undefined)!;
       const byId = (id: string): FakeNode[] => nodes().filter((n) => n.attrs['id'] === id);
       const described = (keep.attrs['aria-describedby'] ?? '').split(' ').flatMap(byId);
-      expect(described.map((n) => Object.keys(n.attrs).join()), run).toHaveLength(2);
+      expect(
+        described.map((n) => Object.keys(n.attrs).join()),
+        run,
+      ).toHaveLength(2);
       expect(described[0]?.attrs['aria-live'], run).toBe('polite');
       expect(described[1]?.attrs['data-fossil-fact'], run).toBeDefined();
       expect(described[1]?.textContent, run).toMatch(/\(established science\)$/);
       expect(described[1]?.hidden, run).toBe(false);
       // The fact is read through the button only: still one live region.
-      expect(nodes().filter((n) => n.attrs['aria-live'] !== undefined), run).toHaveLength(1);
+      expect(
+        nodes().filter((n) => n.attrs['aria-live'] !== undefined),
+        run,
+      ).toHaveLength(1);
       h.shutdown();
     }
   });
@@ -568,6 +574,150 @@ describe('FossilLayersGame at large text (T-1805)', () => {
   });
 });
 
+describe('FossilLayersGame cards in a very short window (T-1907)', () => {
+  /** Heights as Chrome measured them at 640x360 and the largest text. */
+  const ONE_LINE = 44;
+  const TWO_LINES = 67;
+  const DECK_BESIDE_NOTE = 59;
+  const DECK_WITHOUT_NOTE = 121;
+  let room = DECK_BESIDE_NOTE;
+  let resized: () => void = () => {};
+  let missionBottom = 132;
+  let columnTop = -196;
+  type Patched = {
+    clientHeight?: number;
+    insertBefore?: (n: FakeNode, ref: FakeNode) => void;
+    matches?: (selector: string) => boolean;
+    scrollIntoView?: () => void;
+  };
+  const proto = FakeNode.prototype as unknown as Patched;
+  const scrolled: string[] = [];
+  const ofLabel = (label: string): FakeNode =>
+    nodes().find((n) => n.attrs['aria-label'] === label)!;
+  const deck = (): FakeNode => ofLabel('Fossil cards');
+  const ui = (): FakeNode => nodes().find((n) => n.attrs['data-fossil-ui'] !== undefined)!;
+  const note = (): FakeNode =>
+    nodes().find((n) => n.attrs['data-fossil-layer-note'] !== undefined)!;
+  const textBox = (): FakeNode =>
+    nodes().find((n) => n.attrs['data-fossil-status'] !== undefined)!.parentElement!;
+  const cards = (): FakeNode[] =>
+    nodes().filter((n) => n.attrs['aria-label']?.startsWith('Fossil: '));
+  const names = (): string[] => cards().map((b) => b.children[1]!.textContent);
+
+  beforeEach(() => {
+    room = DECK_BESIDE_NOTE;
+    missionBottom = 132;
+    columnTop = -196;
+    scrolled.length = 0;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(fn: () => void) {
+          resized = fn;
+        }
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    vi.spyOn(FakeNode.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: FakeNode,
+    ) {
+      const rect = (top: number, bottom: number) =>
+        ({ left: 0, top, bottom, width: 640, height: bottom - top }) as ReturnType<
+          FakeNode['getBoundingClientRect']
+        >;
+      if (this.attrs['data-mission'] !== undefined) return rect(0, missionBottom);
+      if (this.attrs['data-fossil-ui'] !== undefined) return rect(columnTop, 348);
+      if (this.attrs['aria-label']?.startsWith('Fossil: ')) {
+        const long = /(mammoth|Stegosaurus) \(/.test(this.children[1]!.textContent);
+        return rect(0, long ? TWO_LINES : ONE_LINE);
+      }
+      return rect(0, 360);
+    });
+    Object.defineProperty(proto, 'clientHeight', {
+      configurable: true,
+      get(this: FakeNode) {
+        if (this.attrs['aria-label'] !== 'Fossil cards') return 0;
+        return note().parentElement === this.parentElement ? room : DECK_WITHOUT_NOTE;
+      },
+    });
+    proto.insertBefore = function (this: FakeNode, n: FakeNode, ref: FakeNode): void {
+      n.remove();
+      n.parent = this;
+      this.children.splice(this.children.indexOf(ref), 0, n);
+    };
+    proto.matches = () => true;
+    proto.scrollIntoView = function (this: FakeNode): void {
+      scrolled.push(this.attrs['aria-label'] ?? '');
+    };
+  });
+  afterEach(() => {
+    delete proto.clientHeight;
+    delete proto.insertBefore;
+    delete proto.matches;
+    delete proto.scrollIntoView;
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('gives the cards the room of the layer note, which joins the scrolling words', () => {
+    start();
+    expect(note().parentElement).toBe(textBox());
+    expect((deck() as unknown as Patched).clientHeight).toBeGreaterThanOrEqual(TWO_LINES + 10);
+    expect(deck().style['cssText']).toContain('padding:3px 0;scroll-padding:5px 0;');
+    // Measuring at their fullest leaves the cards as they were.
+    expect(names().join()).not.toContain('(placed)');
+    expect(cards().every((b) => b.style['border'] === '2px solid #fff')).toBe(true);
+  });
+
+  it('keeps the layout, the words and one live region through play', () => {
+    start();
+    wrong();
+    expect(note().parentElement).toBe(textBox());
+    expect(note().textContent).toContain('sandwich');
+    expect(names().every((n) => n.endsWith('(placed)'))).toBe(true);
+    expect(nodes().filter((n) => n.attrs['aria-live'] !== undefined)).toHaveLength(1);
+  });
+
+  it('leaves the note above the cards when they already fit', () => {
+    room = 96;
+    start();
+    expect(note().parentElement).toBe(ui());
+    expect(deck().style['cssText']).not.toContain('padding');
+  });
+
+  it('puts the note back between the layers and the cards when the window grows', () => {
+    start();
+    missionBottom = 69;
+    columnTop = 200;
+    resized();
+    const order = ui().children;
+    expect(order.indexOf(note())).toBe(order.indexOf(deck()) - 1);
+    expect(order.indexOf(note())).toBe(order.indexOf(ofLabel('Rock layers')) + 1);
+    expect(deck().style['cssText']).toBe('');
+  });
+
+  it('scrolls a card reached by keyboard wholly into view', () => {
+    start();
+    scrolled.length = 0;
+    const last = cards().at(-1)!;
+    for (const fn of last.listeners['focus'] ?? []) (fn as () => void)();
+    expect(scrolled).toEqual([last.attrs['aria-label']]);
+  });
+
+  it('holds over two restarts', () => {
+    start();
+    for (let run = 0; run < 2; run++) {
+      h!.shutdown();
+      h!.create();
+      expect(note().parentElement).toBe(textBox());
+      expect(nodes().filter((n) => n.attrs['data-fossil-layer-note'] !== undefined)).toHaveLength(
+        1,
+      );
+    }
+  });
+});
+
 describe('FossilLayersGame and the Privacy link (T-1816)', () => {
   /** Card widths as Chrome measured them: without and with " (placed)". */
   const OPEN = [118, 70, 150, 87, 112];
@@ -589,9 +739,7 @@ describe('FossilLayersGame and the Privacy link (T-1816)', () => {
     const at = row.children.indexOf(b);
     const space = width - Number(/padding-right:(\d+)px/.exec(css(row))?.[1] ?? 0);
     const total = widths.reduce((sum, w) => sum + w + 8, 0);
-    const left = widths
-      .slice(0, at)
-      .reduce((sum, w) => sum + w + 8, (space - total) / 2 + 4);
+    const left = widths.slice(0, at).reduce((sum, w) => sum + w + 8, (space - total) / 2 + 4);
     return { left, right: left + widths[at]!, top: 453, bottom: 522 };
   }
 

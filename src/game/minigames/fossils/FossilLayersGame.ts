@@ -64,6 +64,8 @@ export function fitPaintedLayers(
 /** Time each rock layer takes to be uncovered during the dig. */
 const DIG_STEP_MS = 700;
 
+/** How far the focus ring reaches past a button. */
+const RING_PX = 5;
 /** Room on the right of the two-column layout for the Menu and Hint buttons and the Privacy link. */
 const COMPACT_SIDE = 'max(2.5rem + 48px, 3rem * var(--ui-scale,1) + 1rem)';
 const BUTTON_LOOK = 'color:#fff;background:#1b1b3a;border:2px solid #fff;pointer-events:auto;';
@@ -432,6 +434,8 @@ export class FossilLayersGame extends MiniGameScene {
   private layerBox: HTMLElement | null = null;
   /** Screen the two-column layout was chosen for; null while the one-column layout is in use. */
   private compactFor: string | null = null;
+  /** Two columns only: the cards' box would be lower than a card, so the layer note makes room. */
+  private lowDeck = false;
 
   private buildDom(): void {
     const root = document.createElement('div');
@@ -466,6 +470,7 @@ export class FossilLayersGame extends MiniGameScene {
     root.append(this.textBox, this.layerBox, this.noteEl, this.deckBox);
     this.root = root;
     this.compactFor = null;
+    this.lowDeck = false;
     this.fillControls();
     this.applyLayout(null);
     this.mountOverlay(root);
@@ -487,14 +492,42 @@ export class FossilLayersGame extends MiniGameScene {
     const box = stage.getBoundingClientRect();
     const missionBottom = mission.getBoundingClientRect().bottom;
     const screen = `${box.width}x${box.height}:${missionBottom - box.top}`;
-    if (this.compactFor !== screen) {
-      this.applyLayout(null);
-      this.clearPrivacyLink();
-      const covers = root.getBoundingClientRect().top < missionBottom;
-      this.compactFor = covers ? screen : null;
-      if (!covers) return this.fitPainted(box, missionBottom);
+    const top = Math.ceil(missionBottom - box.top) + 4;
+    if (this.compactFor === screen) return this.applyLayout(top);
+    this.lowDeck = false;
+    this.applyLayout(null);
+    this.clearPrivacyLink();
+    const covers = root.getBoundingClientRect().top < missionBottom;
+    this.compactFor = covers ? screen : null;
+    if (!covers) return this.fitPainted(box, missionBottom);
+    this.applyLayout(top);
+    this.holdWholeCard(top);
+  }
+
+  /**
+   * In a very short window the layer note leaves the cards' box lower than a card, so no scrolling
+   * shows one whole. There the note joins the scrolling words and the cards get its room. Cards are
+   * measured at their fullest, so picking or placing one does not switch the layout.
+   */
+  private holdWholeCard(top: number): void {
+    const deck = this.deckBox;
+    if (!deck) return;
+    let tallest = 0;
+    for (const f of this.deck) {
+      const b = this.cards.get(f.id);
+      const label = b?.querySelectorAll('[data-fossil-name]')[0];
+      if (!b || !label) continue;
+      label.textContent = `${f.name} (placed)`;
+      b.style.border = '4px solid #ffee88';
+      tallest = Math.max(tallest, b.getBoundingClientRect().height);
     }
-    this.applyLayout(Math.ceil(missionBottom - box.top) + 4);
+    this.lowDeck = deck.clientHeight < tallest + 2 * RING_PX;
+    this.refresh();
+    if (!this.lowDeck) return;
+    this.applyLayout(top);
+    // The focused card may now be out of sight.
+    const focused = [...this.cards.values()].find((b) => b === document.activeElement);
+    focused?.scrollIntoView?.({ block: 'nearest' });
   }
 
   /**
@@ -563,7 +596,15 @@ export class FossilLayersGame extends MiniGameScene {
       : '';
     layerBox.style.cssText = two ? `grid-column:1;grid-row:1 / span 3;padding:4px;${scroll}` : '';
     noteEl.style.cssText = `margin:0 auto 6px;max-width:720px;font-size:${uiFont(1)};${two ? 'grid-column:2;grid-row:2;' : ''}`;
-    deckBox.style.cssText = two ? `grid-column:2;grid-row:3;${scroll}` : '';
+    // With the card margin, the padding leaves room for the focus ring.
+    const ring = this.lowDeck ? `padding:3px 0;scroll-padding:${RING_PX}px 0;` : '';
+    deckBox.style.cssText = two ? `grid-column:2;grid-row:3;${scroll}${ring}` : '';
+    // The note is a child of the game, or in a very short window the last of the words.
+    if (two && this.lowDeck) {
+      if (noteEl.parentElement !== textBox) textBox.append(noteEl);
+    } else if (noteEl.parentElement !== root) {
+      root.insertBefore(noteEl, deckBox);
+    }
     const base = two ? TIGHT : ROOMY;
     for (const b of this.layerBtns) {
       b.style.cssText = `${base}display:block;margin:2px auto;width:${two ? '100%' : `${LAYER_W}px`};max-width:${LAYER_W}px;`;
@@ -639,6 +680,10 @@ export class FossilLayersGame extends MiniGameScene {
       name.textContent = f.name;
       b.append(pic, name);
       b.addEventListener('click', () => this.pick(f.id));
+      // focus() leaves a card that is partly cut off where it is; keyboard players must see it all.
+      b.addEventListener('focus', () => {
+        if (this.lowDeck && b.matches?.(':focus-visible')) b.scrollIntoView?.({ block: 'nearest' });
+      });
       this.cards.set(f.id, b);
       this.deckBox?.append(b);
     }

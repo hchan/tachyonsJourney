@@ -1585,3 +1585,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Developer docs and the qa usage text now describe the title suite as several windows (some short, some narrow) and say the Title must not scroll at normal text, instead of "five short windows". (T-1912)
 - With larger text in a small window, the Privacy link no longer covers a button on the title screen. (T-1872)
 - In the black hole timing game at 640x360 with normal or large text, the "Privacy" link no longer covers the words. (T-1913)
+- At the largest text in a very small window, every fossil card in the rock layers game can now be scrolled into view whole. (T-1907)

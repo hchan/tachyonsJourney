@@ -2,7 +2,7 @@
 id: T-1907
 title: Every fossil card can be seen whole at 640x360 and the largest text
 kind: bug
-status: ready
+status: done
 chapter: ch08
 parent: none
 priority: normal
