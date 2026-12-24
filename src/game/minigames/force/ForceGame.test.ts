@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 import type { FakeNode } from '../testing/sceneHarness';
 
@@ -173,6 +173,93 @@ describe('ForceGame', () => {
     expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(1);
     expect(h!.panelButton('Try again')?.hidden).toBe(false);
     expect(h!.results).toHaveLength(0);
+  });
+
+  it('the status line on the second wrong push does not repeat the hint', () => {
+    start();
+    const wrong = wrongFor(answers()[0]!);
+    h!.click(dirBtn(wrong));
+    h!.click(dirBtn(wrong));
+    expect(status()).not.toContain('left hand');
+    expect(status()).toBe('Not quite.');
+    expect(seenText(statusNode())).toBe('Not quite.');
+  });
+
+  describe('when the panel is too tall (large text, zoom)', () => {
+    const root = (): FakeNode => nodes().find((n) => n.attrs['data-force-ui'] !== undefined)!;
+    const question = (): FakeNode =>
+      nodes().find((n) => n.attrs['data-force-question'] !== undefined)!;
+    const size = (scrollHeight: number, clientHeight: number): void => {
+      Object.assign(root(), { scrollHeight, clientHeight });
+    };
+    const scrollTop = (): unknown => (root() as unknown as { scrollTop?: number }).scrollTop;
+    let resized: () => void = () => {};
+    let watched: unknown[] = [];
+    let disconnected = 0;
+    beforeEach(() => {
+      watched = [];
+      disconnected = 0;
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(fn: () => void) {
+            resized = fn;
+          }
+          observe(n: unknown): void {
+            watched.push(n);
+          }
+          disconnect(): void {
+            disconnected += 1;
+          }
+        },
+      );
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('stops below the wire and scrolls', () => {
+      start();
+      // The wire reaches design y 400 of 720, so the panel gets the lower 320.
+      expect(root().style['cssText']).toContain('max-height:calc(44.44% - 12px)');
+      // Never sideways: the hidden heard-only text would otherwise bring up a second scrollbar.
+      expect(root().style['cssText']).toContain('overflow:hidden auto');
+      expect(root().style['cssText']).toContain('bottom:12px');
+    });
+
+    it('takes the pointer only while it scrolls', () => {
+      start();
+      expect(watched).toContain(root());
+      expect(watched).toContain(statusNode());
+      size(600, 300);
+      resized();
+      expect(root().style['pointerEvents']).toBe('auto');
+      size(300, 300);
+      resized();
+      expect(root().style['pointerEvents']).toBe('none');
+      h!.shutdown();
+      expect(disconnected).toBe(1);
+    });
+
+    const layOut = (clientHeight: number): void => {
+      size(600, clientHeight);
+      Object.assign(question(), { offsetTop: 120 });
+      Object.assign(statusNode(), { offsetTop: 260, offsetHeight: 80 });
+    };
+
+    it('scrolls to the hint after a wrong push and to the question after a right one', () => {
+      start();
+      layOut(150);
+      h!.click(dirBtn(wrongFor(answers()[0]!)));
+      expect(scrollTop()).toBe(260);
+      h!.click(dirBtn(answers()[0]!));
+      expect(scrollTop()).toBe(120);
+    });
+
+    it('keeps the question in view with the hint when both fit', () => {
+      start();
+      layOut(300);
+      h!.click(dirBtn(wrongFor(answers()[0]!)));
+      expect(scrollTop()).toBe(120);
+    });
   });
 
   it('Try again keeps the question the child was on, and the free miss is back', () => {

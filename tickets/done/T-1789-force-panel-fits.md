@@ -2,7 +2,7 @@
 id: T-1789
 title: The force game text fits at large sizes
 kind: fix
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
