@@ -151,6 +151,42 @@ function build(reduced: boolean) {
   };
 }
 
+/**
+ * What headless Chrome does with a key on a focused button (measured for T-1859): Enter clicks on
+ * keypress and Space clicks on keyup, both with detail 0, unless a handler cancelled that event or
+ * the repeat keydown before it.
+ */
+function browserKeys(fire: (type: string, ev: object) => void) {
+  const send = (type: string, repeat = false): boolean => {
+    let cancelled = false;
+    fire(type, { repeat, preventDefault: () => (cancelled = true) });
+    return cancelled;
+  };
+  const click = (): void => fire('click', { detail: 0 });
+  return {
+    heldEnter(): void {
+      for (let i = 0; i < 3; i++) if (!send('keydown', true) && !send('keypress', true)) click();
+      send('keyup');
+    },
+    /** Worst case: the button counts as pressed even though its own keydown never came. */
+    heldSpaceRelease(): void {
+      for (let i = 0; i < 3; i++) send('keydown', true);
+      if (!send('keyup')) click();
+    },
+    /** An Enter keydown that moved focus to Skip: only the keypress and later events reach it. */
+    enterThatOpenedTheScene(): void {
+      if (!send('keypress')) click();
+    },
+    freshEnter(): void {
+      if (!send('keydown') && !send('keypress')) click();
+      send('keyup');
+    },
+    freshSpace(): void {
+      if (!send('keydown') && !send('keyup')) click();
+    },
+  };
+}
+
 describe('WormholeScene', () => {
   it('shutdown removes DOM nodes, tweens, timers and listeners, and survives twice', () => {
     const t = build(false);
@@ -199,7 +235,7 @@ describe('WormholeScene', () => {
     }[];
     expect(skips).toHaveLength(2);
     for (const sk of skips)
-      for (const type of ['click', 'keydown', 'keyup']) {
+      for (const type of ['click', 'keydown', 'keypress', 'keyup']) {
         const a = sk.addEventListener.mock.calls.filter((c) => c[0] === type);
         const r = sk.removeEventListener.mock.calls.filter((c) => c[0] === type);
         expect(a).toHaveLength(1);
@@ -207,27 +243,45 @@ describe('WormholeScene', () => {
       }
   });
 
-  it('ignores a keyboard click and a keyup until a fresh non-repeat keydown; mouse click skips', () => {
+  /** A created scene, its `finish` spy and the listeners its Skip button holds. */
+  function skipRig() {
     const t = build(false);
     t.scene.init({});
     t.scene.create();
     const sk = t.els[1] as { addEventListener: { mock: { calls: unknown[][] } } };
-    const fn = (n: string) =>
-      sk.addEventListener.mock.calls.find((c) => c[0] === n)?.[1] as (e: unknown) => void;
+    const fire = (type: string, ev: object): void => {
+      for (const c of sk.addEventListener.mock.calls.filter((x) => x[0] === type))
+        (c[1] as (e: unknown) => void)(ev);
+    };
     const done = vi.spyOn(t.scene as unknown as { finish(): void }, 'finish');
-    const prevent = vi.fn();
-    fn('keyup')({ preventDefault: prevent });
-    expect(prevent).toHaveBeenCalledOnce();
-    fn('click')({ detail: 0 });
-    expect(done).not.toHaveBeenCalled();
-    fn('keydown')({ repeat: true, preventDefault: vi.fn() });
-    fn('click')({ detail: 0 });
-    expect(done).not.toHaveBeenCalled();
-    fn('click')({ detail: 1 });
-    expect(done).toHaveBeenCalledTimes(1);
-    fn('keydown')({ repeat: false, preventDefault: vi.fn() });
-    fn('click')({ detail: 0 });
-    expect(done).toHaveBeenCalledTimes(2);
+    return { ...t, fire, done };
+  }
+
+  it('a lone click with no key press, as assistive technology sends, skips', () => {
+    const { fire, done } = skipRig();
+    fire('click', { detail: 0 });
+    expect(done).toHaveBeenCalledOnce();
+  });
+
+  it('a mouse click always skips', () => {
+    const { fire, done } = skipRig();
+    fire('click', { detail: 1 });
+    expect(done).toHaveBeenCalledOnce();
+  });
+
+  it.each(['heldEnter', 'heldSpaceRelease', 'enterThatOpenedTheScene'] as const)(
+    'the key that opened the scene does not skip it: %s',
+    (press) => {
+      const { fire, done } = skipRig();
+      browserKeys(fire)[press]();
+      expect(done).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['freshEnter', 'freshSpace'] as const)('%s on Skip skips', (press) => {
+    const { fire, done } = skipRig();
+    browserKeys(fire)[press]();
+    expect(done).toHaveBeenCalledOnce();
   });
 
   it('reduced motion still focuses Skip and releases it on shutdown', () => {

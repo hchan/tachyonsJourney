@@ -263,13 +263,16 @@ export class TrailerScene extends Phaser.Scene {
     this.finish();
   };
 
-  /** A keyboard-made click (detail 0) counts only after a fresh keydown; a mouse or touch click always does. */
-  private readonly onSkip = (e?: MouseEvent): void => {
-    if (e && e.detail === 0 && !this.skipArmed) return;
+  private readonly onSkip = (): void => {
     this.finish();
   };
-  /** Space activates on keyup: swallow the keyup of a key that was already down when Skip appeared. */
-  private readonly onSkipKeyUp = (e: KeyboardEvent): void => {
+  /**
+   * The click itself is never filtered: assistive technology sends a click with no key press
+   * (T-1859). A key held from the previous screen is stopped at the key events instead.
+   * Space clicks on keyup and Enter on keypress, which gets here without a keydown when that keydown
+   * moved focus to Skip: cancel both until a fresh keydown on Skip.
+   */
+  private readonly onSkipActivate = (e: KeyboardEvent): void => {
     if (!this.skipArmed) e.preventDefault();
   };
   /** A held key from the previous screen auto-repeats keydown; it must not press Skip (T-0968). */
@@ -328,7 +331,8 @@ export class TrailerScene extends Phaser.Scene {
     });
     skip.addEventListener('click', this.onSkip);
     skip.addEventListener('keydown', this.onSkipKey);
-    skip.addEventListener('keyup', this.onSkipKeyUp);
+    skip.addEventListener('keypress', this.onSkipActivate);
+    skip.addEventListener('keyup', this.onSkipActivate);
     parent.append(caption, skip);
     // Keyboard users land on Skip at once instead of tabbing while the trailer runs.
     skip.focus();
@@ -354,7 +358,8 @@ export class TrailerScene extends Phaser.Scene {
     const skip = this.skipButton;
     skip?.removeEventListener('click', this.onSkip);
     skip?.removeEventListener('keydown', this.onSkipKey);
-    skip?.removeEventListener('keyup', this.onSkipKeyUp);
+    skip?.removeEventListener('keypress', this.onSkipActivate);
+    skip?.removeEventListener('keyup', this.onSkipActivate);
     // Release focus before the node goes, so it does not drop to a removed element.
     if (skip && typeof document !== 'undefined' && document.activeElement === skip) skip.blur();
     skip?.remove();

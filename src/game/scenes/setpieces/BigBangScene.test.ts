@@ -182,6 +182,42 @@ function makeRegistry() {
   return { registry: { get: () => false, events }, events, count };
 }
 
+/**
+ * What headless Chrome does with a key on a focused button (measured for T-1859): Enter clicks on
+ * keypress and Space clicks on keyup, both with detail 0, unless a handler cancelled that event or
+ * the repeat keydown before it.
+ */
+function browserKeys(fire: (type: string, ev: object) => void) {
+  const send = (type: string, repeat = false): boolean => {
+    let cancelled = false;
+    fire(type, { repeat, preventDefault: () => (cancelled = true) });
+    return cancelled;
+  };
+  const click = (): void => fire('click', { detail: 0 });
+  return {
+    heldEnter(): void {
+      for (let i = 0; i < 3; i++) if (!send('keydown', true) && !send('keypress', true)) click();
+      send('keyup');
+    },
+    /** Worst case: the button counts as pressed even though its own keydown never came. */
+    heldSpaceRelease(): void {
+      for (let i = 0; i < 3; i++) send('keydown', true);
+      if (!send('keyup')) click();
+    },
+    /** An Enter keydown that moved focus to Skip: only the keypress and later events reach it. */
+    enterThatOpenedTheScene(): void {
+      if (!send('keypress')) click();
+    },
+    freshEnter(): void {
+      if (!send('keydown') && !send('keypress')) click();
+      send('keyup');
+    },
+    freshSpace(): void {
+      if (!send('keydown') && !send('keyup')) click();
+    },
+  };
+}
+
 describe('BigBangScene sound cues (T-0154)', () => {
   function build(present = true, reduced = false) {
     uiRoot.el = { append: vi.fn() };
@@ -393,7 +429,7 @@ describe('BigBangScene sound cues (T-0154)', () => {
     shutdown();
     const add = (skip['addEventListener'] as ReturnType<typeof vi.fn>).mock.calls;
     const rem = (skip['removeEventListener'] as ReturnType<typeof vi.fn>).mock.calls;
-    for (const type of ['click', 'keydown', 'keyup']) {
+    for (const type of ['click', 'keydown', 'keypress', 'keyup']) {
       const a = add.filter((c) => c[0] === type);
       const r = rem.filter((c) => c[0] === type);
       expect(a.length).toBeGreaterThan(0);
@@ -403,23 +439,39 @@ describe('BigBangScene sound cues (T-0154)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('ignores a keyboard click and a keyup until a fresh non-repeat keydown', () => {
-    const { skip, shutdown, scene } = build();
-    const add = (skip['addEventListener'] as ReturnType<typeof vi.fn>).mock.calls;
-    const fn = (t: string) => add.find((c) => c[0] === t)?.[1] as (e: unknown) => void;
-    const done = vi.spyOn(scene as unknown as { finish(): void }, 'finish');
-    const prevent = vi.fn();
-    fn('keyup')({ preventDefault: prevent });
-    expect(prevent).toHaveBeenCalledOnce();
-    fn('click')({ detail: 0 });
-    expect(done).not.toHaveBeenCalled();
-    fn('keydown')({ repeat: true, preventDefault: vi.fn() });
-    fn('click')({ detail: 0 });
-    expect(done).not.toHaveBeenCalled();
-    fn('keydown')({ repeat: false, preventDefault: vi.fn() });
-    fn('keyup')({ preventDefault: prevent });
-    expect(prevent).toHaveBeenCalledOnce();
-    fn('click')({ detail: 0 });
+  /** A created scene, its `finish` spy and the listeners its Skip button holds. */
+  function skipRig() {
+    const t = build();
+    const add = (t.skip['addEventListener'] as ReturnType<typeof vi.fn>).mock.calls;
+    const fire = (type: string, ev: object): void => {
+      for (const c of add.filter((x) => x[0] === type)) (c[1] as (e: unknown) => void)(ev);
+    };
+    const done = vi.spyOn(t.scene as unknown as { finish(): void }, 'finish');
+    return { ...t, fire, done };
+  }
+
+  it('a lone click with no key press, as assistive technology sends, skips', () => {
+    const { fire, done, shutdown } = skipRig();
+    fire('click', { detail: 0 });
+    expect(done).toHaveBeenCalledOnce();
+    shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it.each(['heldEnter', 'heldSpaceRelease', 'enterThatOpenedTheScene'] as const)(
+    'the key that opened the scene does not skip it: %s',
+    (press) => {
+      const { fire, done, shutdown } = skipRig();
+      browserKeys(fire)[press]();
+      expect(done).not.toHaveBeenCalled();
+      shutdown();
+      vi.unstubAllGlobals();
+    },
+  );
+
+  it.each(['freshEnter', 'freshSpace'] as const)('%s on Skip skips', (press) => {
+    const { fire, done, shutdown } = skipRig();
+    browserKeys(fire)[press]();
     expect(done).toHaveBeenCalledOnce();
     shutdown();
     vi.unstubAllGlobals();

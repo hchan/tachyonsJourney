@@ -2,7 +2,7 @@
 id: T-1859
 title: Skip answers a click made by assistive technology
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal
