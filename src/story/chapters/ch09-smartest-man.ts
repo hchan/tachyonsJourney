@@ -130,13 +130,13 @@ export const ch09: Chapter = {
     {
       id: 'ch09.fact.blunder',
       title: 'The biggest blunder',
-      body: 'In the 1920s and 1930s, telescopes showed that the universe is expanding. Einstein is said to have called his constant his biggest blunder.',
+      body: 'In the 1920s and 1930s, telescopes showed that the universe is expanding. Einstein is said to have called his constant his biggest blunder. A blunder is a big, silly mistake.',
       tag: 'established',
     },
     {
       id: 'ch09.fact.dark',
       title: 'Dark matter and dark energy',
-      body: "The European Space Agency's Planck satellite measured that the universe is about 5% ordinary matter (atoms), 27% dark matter and 68% dark energy. Nobody knows yet what the dark parts are.",
+      body: "Europe's Planck space telescope helped work out what the universe is made of: about 5% ordinary matter (atoms), 27% dark matter and 68% dark energy. Nobody knows yet what the dark parts are.",
       tag: 'established',
     },
     {
