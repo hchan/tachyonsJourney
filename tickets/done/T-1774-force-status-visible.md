@@ -2,7 +2,7 @@
 id: T-1774
 title: Force game shows its answer messages on screen
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high

@@ -64,6 +64,10 @@ export const RETRY_LEAD = 'No problem, try this one again. ';
 
 const ASK = 'Which way is the wire pushed?';
 
+/** Off the screen for the eyes, still read by screen readers. */
+const HEARD_ONLY =
+  'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;';
+
 /**
  * Ch09 motor push: each question shows a wire with a current and a magnetic field; the child
  * picks the push direction from six buttons (or keys 1 to 6). Five right answers win (three after
@@ -148,7 +152,7 @@ export class ForceGame extends MiniGameScene {
     if (this.isFinished || this.panelOpen) return;
     const q = this.question;
     if (dir !== q.answer) {
-      this.say(`${WRONG_HINT} ${ASK}`);
+      this.say(`${WRONG_HINT} `, ASK);
       if (!this.freeMissUsed) {
         // The first wrong push in each attempt is free: hint only, no panel.
         this.freeMissUsed = true;
@@ -197,7 +201,8 @@ export class ForceGame extends MiniGameScene {
     const q = this.question;
     if (this.questionEl) this.questionEl.textContent = this.describe(q);
     this.syncProgress();
-    this.say(forceQuestionLine(lead, this.index + 1, this.questions.length, this.describe(q)));
+    // The description is already on screen in the question line, so the status only voices it.
+    this.say(forceQuestionLine(lead, this.index + 1, this.questions.length, ''), this.describe(q));
     this.draw();
   }
 
@@ -206,8 +211,16 @@ export class ForceGame extends MiniGameScene {
       this.progressEl.textContent = forceProgressLine(this.index, this.questions.length);
   }
 
-  private say(text: string): void {
-    if (this.status) this.status.textContent = text;
+  /** Speaks `shown` then `heardOnly` in the one live region; only `shown` appears on screen. */
+  private say(shown: string, heardOnly = ''): void {
+    if (!this.status) return;
+    const parts = [shown, heardOnly].map((text) => {
+      const span = document.createElement('span');
+      span.textContent = text;
+      return span;
+    });
+    parts[1]!.style.cssText = HEARD_ONLY;
+    this.status.replaceChildren(...parts);
   }
 
   // --- drawing ------------------------------------------------------------------------------
@@ -318,8 +331,13 @@ export class ForceGame extends MiniGameScene {
     legend.textContent = LEGEND_LINE;
     this.questionEl = para('data-force-question');
     this.progressEl = para('data-force-progress', `font-size:${uiFont(1)};`);
-    this.status = para('data-force-status', 'position:absolute;left:-9999px;');
+    // Two lines are reserved so the panel above the buttons does not jump.
+    this.status = para(
+      'data-force-status',
+      `position:relative;font-size:${uiFont(1)};line-height:1.25;min-height:2.5em;`,
+    );
     this.status.setAttribute('aria-live', 'polite');
+    this.status.setAttribute('aria-atomic', 'true');
     const box = document.createElement('div');
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', 'Push direction');

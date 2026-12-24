@@ -1454,3 +1454,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In chapter 12, Tachyon and Tera now meet before the wormhole and heart animation plays, instead of after it. (T-1766)
 - The ending screen now says someone is still searching for Tachyon until you have found that ending, and it opens at its title with all the text reachable by scrolling. (T-1767)
 - Tall fact cards (large text, or the chapter recap) now open at the top and can be scrolled right through instead of being cut off. (T-1773)
+- The push game now shows its answer messages on screen, so you can see the hint after a wrong push, the "Yes!" and the try-again words. (T-1774)
