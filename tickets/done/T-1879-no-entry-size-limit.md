@@ -2,7 +2,7 @@
 id: T-1879
 title: The bundle size check reports sizes and has no limits
 kind: ci
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high

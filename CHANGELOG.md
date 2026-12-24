@@ -1546,3 +1546,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Each new line of story dialogue now opens at its first word, even after you scrolled down to finish the one before. (T-1861)
 - At the largest text size, "You found Garry!" now shows on screen when you win the colour game. (T-1866)
 - The "You did it!" message now moves out of the way, so it no longer covers the words on a game's win screen. (T-1867)
+- The bundle size check reports sizes and has no limits (T-1879)

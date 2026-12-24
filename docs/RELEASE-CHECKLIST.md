@@ -28,7 +28,7 @@ checks this. Epic: [T-0090](../tickets/T-0090-public-web-build.md).
   UNKNOWN rows from shipping.
 - `ThreeHost`, `PlanetStage` and the Title wiring are in; their browser behaviour passed the
   headless two-canvas checks on 2026-12-20 (ADR 0002 is Accepted).
-- Phaser and three are separate vendor chunks with size budgets (`node tools/ci/size-check.ts`,
+- Phaser and three are separate vendor chunks; sizes are reported, with no limit (`node tools/ci/size-check.ts`,
   T-0094, see [BUNDLE-SIZE.md](BUNDLE-SIZE.md)).
 
 ## Ranked checklist
@@ -53,7 +53,7 @@ checks this. Epic: [T-0090](../tickets/T-0090-public-web-build.md).
 
 | Item | Ticket |
 |---|---|
-| DONE: per-chunk size budgets and a separate Phaser vendor chunk | T-0094 (done) |
+| DONE: per-chunk size report (limits dropped in T-1879) and a separate Phaser vendor chunk | T-0094 (done) |
 | DONE: friendly message when the game cannot start; storage fallback in private mode | T-0098 (done) |
 | DONE: browser matrix and 30 fps floor (sound suspends on a hidden tab, `src/game/shell.ts`) | T-0056 (done) |
 | Kid playtest and local feedback button | T-0045 |

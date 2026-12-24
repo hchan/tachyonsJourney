@@ -61,17 +61,9 @@ const CLAIMS: Claim[] = [
     exit: /return (\d+);/,
   },
   {
-    name: 'size-check.ts exits 1 over budget',
-    docFile: 'docs/BUNDLE-SIZE.md',
-    doc: /exits (\d+) when a chunk is over budget/,
-    srcFile: 'tools/ci/size-check.ts',
-    marker: 'budget(s) exceeded',
-    exit: /process\.exit\((\d+)\)/,
-  },
-  {
     name: 'size-check.ts exits 2 with no build',
     docFile: 'docs/BUNDLE-SIZE.md',
-    doc: /\((\d+) when there is no build\)/,
+    doc: /exits (\d+) when there is no build/,
     srcFile: 'tools/ci/size-check.ts',
     marker: 'run the build first',
     exit: /process\.exit\((\d+)\)/,

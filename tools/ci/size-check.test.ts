@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { randomBytes } from 'node:crypto';
-import { BUDGETS, NON_JS_BUDGET, classify, measure, measureNonJs } from './size-check.ts';
+import { classify, measure, measureNonJs } from './size-check.ts';
 
 const base = join(homedir(), '.scratch');
 mkdirSync(base, { recursive: true });
@@ -41,6 +41,7 @@ describe('size-check', () => {
 
   it('classifies chunks', () => {
     assert.equal(classify('index-abc.js'), 'entry');
+    assert.equal(classify('story-abc.js'), 'story');
     assert.equal(classify('three.module-abc.js'), 'three');
     assert.equal(classify('DodgeGame-abc.js'), 'lazy');
     assert.equal(classify('phaser-abc.js'), 'phaser');
@@ -48,25 +49,7 @@ describe('size-check', () => {
     assert.equal(classify('three-extras-abc.js'), 'three-extras');
   });
 
-  it('gives three-extras its own budget and fails a three-extras chunk that holds core', () => {
-    assert.ok(BUDGETS['three-extras'] < BUDGETS.three);
-    assert.notEqual(BUDGETS['three-extras'], BUDGETS.lazy);
-    // incompressible bytes standing in for all of three landing in the extras chunk (T-0427 revert)
-    const dist = fakeDist({ 'three-extras-a.js': randomBytes(BUDGETS['three-extras'] + 5000) });
-    const r = run(dist);
-    assert.equal(r.status, 1);
-    assert.match(r.stdout, /OVER three-extras three-extras-a\.js/);
-  });
-
-  it('gives the startup story chunk its own budget (T-0552)', () => {
-    assert.equal(classify('story-abc.js'), 'story');
-    assert.ok(BUDGETS.story < BUDGETS.lazy);
-    const r = run(fakeDist({ 'story-a.js': randomBytes(BUDGETS.story + 5000) }));
-    assert.equal(r.status, 1);
-    assert.match(r.stdout, /OVER story\s+story-a\.js/);
-  });
-
-  it('passes a dist under budget and prints a table', () => {
+  it('prints a table', () => {
     const r = run(
       fakeDist({ 'index-a.js': Buffer.from('x'.repeat(1000)), 'DodgeGame-a.js': Buffer.from('y') }),
     );
@@ -74,69 +57,51 @@ describe('size-check', () => {
     assert.match(r.stdout, /index-a\.js/);
   });
 
-  it('fails a dist over budget', () => {
+  it('has no size limit for code or other assets (T-1879)', () => {
     // random bytes do not compress, so gzip size is about the raw size
-    const dist = fakeDist({ 'index-a.js': randomBytes(BUDGETS.entry + 5000) });
-    assert.equal(measure(dist)[0]?.ok, false);
-    const r = run(dist);
-    assert.equal(r.status, 1);
-    assert.match(r.stdout, /OVER/);
+    const big = randomBytes(1_000_000);
+    const r = run(
+      fakeDist({
+        'index-a.js': big,
+        'story-a.js': big,
+        'three-extras-a.js': big,
+        'DodgeGame-a.js': big,
+        'img/big.png': big,
+      }),
+    );
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stderr, '');
+    assert.match(r.stdout, /entry\s+index-a\.js/);
+    assert.match(r.stdout, /non-js\s+1 files/);
   });
 
-  it('fails a dist whose non-JS assets are over the raw budget (T-1246)', () => {
-    const dist = fakeDist({ 'index-a.js': Buffer.from('x') });
-    mkdirSync(join(dist, 'assets', 'img'));
-    writeFileSync(join(dist, 'assets', 'img', 'big.png'), randomBytes(NON_JS_BUDGET + 1000));
-    writeFileSync(join(dist, 'assets', 'huge.glb'), randomBytes(NON_JS_BUDGET * 2)); // glb-budget's job
-    const r = run(dist);
-    assert.equal(r.status, 1);
-    assert.match(r.stdout, /OVER non-js/);
-  });
-
-  it('passes a small non-JS asset and prints its row (T-1246)', () => {
+  it('prints a row for non-JS assets, .glb left out (T-1246)', () => {
     const dist = fakeDist({ 'index-a.js': Buffer.from('x') });
     writeFileSync(join(dist, 'assets', 'a.png'), randomBytes(1000));
+    writeFileSync(join(dist, 'assets', 'huge.glb'), randomBytes(5000)); // glb-budget's job
     const r = run(dist);
     assert.equal(r.status, 0);
-    assert.match(r.stdout, /ok\s+non-js/);
+    assert.match(r.stdout, /non-js\s+1 files/);
   });
 
   it('measures .MJS and subfolder JS as chunks (T-1254)', () => {
-    const over = randomBytes(BUDGETS.lazy + 5000);
     for (const name of ['a.MJS', 'sub/x.js']) {
-      const dist = fakeDist({ 'index-a.js': Buffer.from('x'), [name]: over });
-      assert.equal(measure(dist).find((r) => r.file === name)?.ok, false, name);
-      assert.equal(run(dist).status, 1, name);
+      const dist = fakeDist({ 'index-a.js': Buffer.from('x'), [name]: Buffer.from('y') });
+      assert.ok(measure(dist).some((r) => r.file === name), name);
     }
   });
 
-  it('ignores .map in both budgets and does not count .mjs as non-js (T-1254)', () => {
+  it('ignores .map in both measures and does not count .mjs as non-js (T-1254)', () => {
     const plain = fakeDist({ 'index-a.js': Buffer.from('x'), 'b.mjs': Buffer.from('y') });
     const withMap = fakeDist({
       'index-a.js': Buffer.from('x'),
       'b.mjs': Buffer.from('y'),
-      'index-a.js.map': randomBytes(BUDGETS.lazy * 3),
+      'index-a.js.map': randomBytes(5000),
     });
     assert.deepEqual(measure(withMap).map((r) => r.gzip), measure(plain).map((r) => r.gzip));
     assert.equal(measureNonJs(withMap).raw, 0);
     assert.equal(measureNonJs(withMap).files, 0);
     assert.equal(run(withMap).status, 0);
-  });
-
-  it('counts every exceeded budget on stderr (JS chunk plus non-JS)', () => {
-    const dist = fakeDist({ 'index-a.js': randomBytes(BUDGETS.entry + 5000) });
-    writeFileSync(join(dist, 'assets', 'big.png'), randomBytes(NON_JS_BUDGET + 1000));
-    const r = run(dist);
-    assert.equal(r.status, 1);
-    assert.match(r.stderr, /2 budget\(s\) exceeded/);
-  });
-
-  it('counts a lone non-JS overage as 1 budget on stderr', () => {
-    const dist = fakeDist({ 'index-a.js': Buffer.from('x') });
-    writeFileSync(join(dist, 'assets', 'big.png'), randomBytes(NON_JS_BUDGET + 1000));
-    const r = run(dist);
-    assert.equal(r.status, 1);
-    assert.match(r.stderr, /1 budget\(s\) exceeded/);
   });
 
   it('exits 2 when there is no dist', () => {

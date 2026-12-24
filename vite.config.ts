@@ -4,7 +4,7 @@ export default defineConfig({
   base: process.env.VITE_BASE ?? '/',
   build: {
     // Phaser is one big library (about 1.4 MB raw) in its own chunk, so the warning limit sits
-    // above it. The real budgets live in tools/ci/size-check.ts (T-0094, T-0274).
+    // above it. tools/ci/size-check.ts reports the sizes, with no limit (T-1879).
     chunkSizeWarningLimit: 1500,
     rolldownOptions: {
       output: {
