@@ -254,3 +254,21 @@ describe('glossary T-1632 words and chapter numbers', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('chapter facts', () => {
+  it('gives chapter 3 at least 4 facts', () => {
+    const ch3 = CHAPTERS.find((c) => c.id === 'ch03-birth-of-gamma-ray');
+    expect(ch3?.facts.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('keeps fact titles unique across all chapters', () => {
+    const seen = new Map<string, string>();
+    for (const c of CHAPTERS) {
+      for (const f of c.facts) {
+        const key = f.title.toLowerCase();
+        expect(seen.has(key), `${f.title} (${f.id}) repeats ${seen.get(key)}`).toBe(false);
+        seen.set(key, f.id);
+      }
+    }
+  });
+});
