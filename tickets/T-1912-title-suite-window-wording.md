@@ -2,7 +2,7 @@
 id: T-1912
 title: Update the title suite's description from "five short windows"
 kind: docs
-status: draft
+status: ready
 chapter: none
 parent: none
 priority: low
@@ -17,6 +17,7 @@ Found while building T-1871. The `title` QA suite now loads eleven windows (`TIT
 ## Acceptance
 - [ ] `git grep "five short windows" -- docs tools` finds nothing.
 - [ ] The three descriptions say that the screen must not scroll at normal text.
+- [ ] The `suites/title.ts` row in the file table of `docs/PLAYTEST.md` has its third cell, `suites/title.test.ts`, and its "in short windows" matches the suite.
 
 ## Notes / DO NOT
 - The switch itself is described in `docs/UI-SCALE.md` ("Title layout on short screens").
