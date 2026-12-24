@@ -547,4 +547,36 @@ describe('PlatformerGame cast glyph hero', () => {
     expect(circleFills(frame('ch08.game'))).toContain(acorn);
     expect(circleFills(frame('ch03.game'))).not.toContain(acorn);
   });
+
+  it('draws the orb inside the 24 px collision width and gives Garry no blush', () => {
+    const calls = frame('ch03.game');
+    const radii = calls.filter((c) => c.m === 'fillCircle').map((c) => c.a[2] as number);
+    expect(Math.max(...radii.filter((r) => r > 5 && r < 30))).toBeLessThanOrEqual(12);
+    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0xff8fa3)).toBe(false);
+  });
+
+  it('outlines the hero with a circle, not a box, in high contrast', () => {
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    h = createSceneHarness(PlatformerGame, { init: initFor('ch03.game') });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' ? 'true' : null),
+    };
+    h.create();
+    (h.scene as unknown as { gfx: unknown }).gfx = proxy;
+    h.update(1);
+    h.shutdown();
+    const ring = calls.find((c) => c.m === 'strokeCircle');
+    expect(ring).toBeDefined();
+    expect(ring!.a[2] as number).toBeLessThanOrEqual(15);
+    expect(calls.some((c) => c.m === 'strokeRect' && c.a[2] === 24 && c.a[3] === 36)).toBe(false);
+  });
 });
