@@ -2,7 +2,7 @@
 id: T-1778
 title: Ratio mixer announces the counts
 kind: bug
-status: ready
+status: done
 chapter: ch09-smartest-man
 parent: none
 priority: normal
