@@ -536,3 +536,62 @@ describe('StringGame closing the hint', () => {
     expect(h.panelButton('Hint')?.attrs['aria-expanded']).toBe('false');
   });
 });
+
+describe('StringGame while the hint is open', () => {
+  interface Inner {
+    state: { progress: number; offset: number };
+    elapsed: number;
+    reachedCount: number;
+    tugs: number;
+    pointerY: number | null;
+  }
+  const inner = (): Inner => h!.scene as unknown as Inner;
+  const kb = (): { emit(e: string): void } =>
+    h!.scene.input.keyboard as unknown as { emit(e: string): void };
+
+  it('ignores a tug by key or tap, and the skip by key or button', () => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    h.click(h.panelButton('Hint'));
+    h.blur();
+    h.press(' ');
+    h.press('Enter');
+    (h.scene.input as unknown as { emit(e: string, p: object): void }).emit('pointerdown', {
+      worldY: 100,
+    });
+    kb().emit('keydown-S');
+    h.click(skipButton());
+    expect(inner().tugs).toBe(0);
+    expect(h.cues).toEqual([]);
+    expect(skipButton()?.hidden).toBe(false);
+
+    h.click(h.panelButton('Close'));
+    h.blur();
+    h.press(' ');
+    expect(inner().tugs).toBe(1);
+    kb().emit('keydown-S');
+    expect(skipButton()?.hidden).toBe(true);
+  });
+
+  it.each(['Close', 'Escape', 'Hint'])('holds the glide until %s ends the hint', (how) => {
+    h = createSceneHarness(StringGame, { init });
+    h.create();
+    skipOpening(h);
+    for (let i = 0; i < 20; i += 1) h.update(50);
+    inner().pointerY = 100;
+    h.click(h.panelButton('Hint'));
+    expect(inner().pointerY).toBeNull();
+    const before = JSON.stringify([inner().state, inner().elapsed, inner().reachedCount]);
+    for (let t = 0; t < STRING_MAX_DURATION_MS; t += 50) h.update(50);
+    expect(JSON.stringify([inner().state, inner().elapsed, inner().reachedCount])).toBe(before);
+    expect(h.results).toEqual([]);
+
+    const elapsed = inner().elapsed;
+    const progress = inner().state.progress;
+    if (how === 'Escape') h.press('Escape');
+    else h.click(h.panelButton(how));
+    h.update(50);
+    expect(inner().elapsed).toBe(elapsed + 50);
+    expect(inner().state.progress).toBeGreaterThan(progress);
+  });
+});

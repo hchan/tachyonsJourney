@@ -299,27 +299,14 @@ describe('TimingRingGame win sparkle', () => {
   });
 });
 
-describe('TimingRingGame pointer win', () => {
-  /** Swaps the fake zone for one that records the pointerdown handler, so a tap goes the real route. */
-  function capturePointer(): () => void {
-    let fire: (() => void) | undefined;
-    const zone: Record<string, unknown> = {};
-    zone.setInteractive = () => zone;
-    zone.on = (name: string, fn: (...a: unknown[]) => void, ctx: unknown) => {
-      if (name === 'pointerdown') fire = () => fn.call(ctx);
-      return zone;
-    };
-    zone.off = () => zone;
-    (h.scene as unknown as { add: { zone: () => unknown } }).add.zone = () => zone;
-    return () => {
-      if (!fire) throw new Error('no pointerdown handler registered');
-      fire();
-    };
-  }
+/** A tap on the game canvas, by the route Phaser uses for one: the scene's own input. */
+function pointerdown(): void {
+  (h.scene as unknown as { input: { emit(e: string): void } }).input.emit('pointerdown');
+}
 
+describe('TimingRingGame pointer win', () => {
   it('reports won exactly once after on-time pointer taps, and ignores later taps', () => {
     h = createSceneHarness(TimingRingGame, { init });
-    const pointerdown = capturePointer();
     h.create();
     (h.scene as unknown as { startedAt: number }).startedAt = 0;
     for (let i = 0; i < TAPS_TO_ESCAPE; i++) {
@@ -605,5 +592,70 @@ describe('TimingRingGame closing the hint', () => {
     h.press(' ');
     expect(h.screenText()).toContain(`Good taps: 1 of ${TAPS_TO_ESCAPE}`);
     expect(h.panelButton('Hint')?.attrs['aria-expanded']).toBe('false');
+  });
+});
+
+describe('TimingRingGame tap listener', () => {
+  const taps = (): number =>
+    (h.scene as unknown as { input: { listenerCount(e: string): number } }).input.listenerCount(
+      'pointerdown',
+    );
+
+  it('listens on the scene input, not on a zone, and takes the listener off on shutdown', () => {
+    h = createSceneHarness(TimingRingGame, { init });
+    h.create();
+    // A zone also fires for a click on a DOM button above the canvas; the scene input does not.
+    expect(h.zones).toEqual([]);
+    expect(taps()).toBe(1);
+    h.shutdown();
+    expect(taps()).toBe(0);
+    h.create();
+    expect(taps()).toBe(1);
+    h.shutdown();
+    expect(taps()).toBe(0);
+  });
+});
+
+describe('TimingRingGame while the hint is open', () => {
+  const sc = (): { startedAt: number; state: { onTime: number; windowMs: number } } =>
+    h.scene as unknown as { startedAt: number; state: { onTime: number; windowMs: number } };
+
+  it.each(['Close', 'Escape', 'Hint'])('ignores taps until %s ends the hint', (how) => {
+    h = createSceneHarness(TimingRingGame, { init });
+    h.create();
+    sc().startedAt = 0;
+    h.scene.time.now = ORBIT_MS * FAR_PHASE;
+    h.click(h.panelButton('Hint'));
+    const before = { ...sc().state };
+    // On time and mistimed, by pointer and by Space: nothing counts, not even the free warm-up.
+    for (const at of [ORBIT_MS * FAR_PHASE, 0]) {
+      h.scene.time.now = at;
+      pointerdown();
+      h.blur();
+      h.press(' ');
+    }
+    expect(sc().state).toEqual(before);
+    expect(h.cues).toEqual([]);
+    expect(h.screenText()).toContain(`Good taps: 0 of ${TAPS_TO_ESCAPE}`);
+
+    if (how === 'Escape') h.press('Escape');
+    else h.click(h.panelButton(how));
+    h.scene.time.now = ORBIT_MS * (FAR_PHASE + 1);
+    pointerdown();
+    expect(sc().state.onTime).toBe(1);
+  });
+
+  it('lets the orbit keep turning', () => {
+    h = createSceneHarness(TimingRingGame, { init });
+    h.create();
+    const at = { x: 0, y: 0 };
+    (h.scene as unknown as { tachyon: unknown }).tachyon = {
+      setPosition: (x: number, y: number) => Object.assign(at, { x, y }),
+    };
+    h.click(h.panelButton('Hint'));
+    h.update(400);
+    const first = { ...at };
+    h.update(400);
+    expect(at).not.toEqual(first);
   });
 });

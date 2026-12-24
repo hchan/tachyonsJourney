@@ -866,4 +866,43 @@ describe('Hint button', () => {
     expect(t.live()).toBe(1);
     expect(t.buttons()).toHaveLength(3);
   });
+
+  const hintOpen = (t: ReturnType<typeof boot>): boolean =>
+    (t.scene as unknown as { hintOpen: boolean }).hintOpen;
+
+  it.each(['Close', 'Escape', 'Hint', 'a win'])(
+    'hintOpen is true while the asked-for hint is up, and %s ends it',
+    (how) => {
+      const t = boot();
+      t.scene.init(t.data);
+      t.scene.create();
+      expect(hintOpen(t)).toBe(false);
+      t.clicks['Hint']?.();
+      expect(hintOpen(t)).toBe(true);
+      if (how === 'Escape') press(t, 'Escape');
+      else if (how === 'a win') t.scene.win();
+      else t.clicks[how]?.();
+      expect(hintOpen(t)).toBe(false);
+    },
+  );
+
+  it('hintOpen stays false for the miss panel', () => {
+    const t = openHint();
+    t.scene.missed();
+    expect(t.scene.panel.root.hidden).toBe(false);
+    expect(hintOpen(t)).toBe(false);
+  });
+
+  it('releases held input when the hint opens, not when it closes or on a miss', () => {
+    const t = boot();
+    t.scene.init(t.data);
+    t.scene.create();
+    let released = 0;
+    Object.assign(t.scene, { releaseHeldInput: () => (released += 1) });
+    t.clicks['Hint']?.();
+    expect(released).toBe(1);
+    t.clicks['Close']?.();
+    t.scene.missed();
+    expect(released).toBe(1);
+  });
 });

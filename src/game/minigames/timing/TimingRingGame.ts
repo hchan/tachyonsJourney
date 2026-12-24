@@ -3,7 +3,6 @@ import { SOUND_CUE_EVENT } from '../../../core/audio/cueEvents';
 import { progressNoteId } from '../../../core/audio/progressNotes';
 import { uiFont } from '../../../core/uiScale';
 import Phaser from 'phaser';
-import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import {
   FAR_PHASE,
   TAPS_TO_ESCAPE,
@@ -84,10 +83,9 @@ export class TimingRingGame extends MiniGameScene {
     this.tachyon = this.add.circle(0, 0, 12, 0xffffff);
     this.startedAt = this.time.now;
 
-    const zone = this.add
-      .zone(DESIGN_WIDTH / 2, DESIGN_HEIGHT / 2, DESIGN_WIDTH, DESIGN_HEIGHT)
-      .setInteractive();
-    zone.on('pointerdown', this.onTap, this);
+    // The scene's input, not a full-screen zone: this one fires only for a press on the canvas,
+    // so a click on a DOM button above it (Hint, Close) is never a tap.
+    this.input.on('pointerdown', this.onTap, this);
     const onSpace = (e?: { repeat?: boolean; target?: unknown }): void => {
       if (e?.repeat) return;
       // Space on a focused button (Hint, Close, the miss panel) presses that button; it is not a tap.
@@ -97,7 +95,7 @@ export class TimingRingGame extends MiniGameScene {
     };
     this.input.keyboard?.on('keydown-SPACE', onSpace);
     this.onTeardown(() => {
-      zone.off('pointerdown', this.onTap, this);
+      this.input.off('pointerdown', this.onTap, this);
       this.input.keyboard?.off('keydown-SPACE', onSpace);
     });
 
@@ -131,7 +129,8 @@ export class TimingRingGame extends MiniGameScene {
   }
 
   private onTap(): void {
-    if (this.isFinished || this.waitingOnPanel || this.state.status === 'escaped') return;
+    if (this.isFinished || this.hintOpen || this.waitingOnPanel) return;
+    if (this.state.status === 'escaped') return;
     const t = this.elapsed();
     const hit = isOnTime(this.state, t, this.period());
     const missHint = hintFor(this.state, t, this.period());

@@ -150,7 +150,7 @@ export class DodgeGame extends MiniGameScene {
   }
 
   update(_time: number, deltaMs: number): void {
-    if (!this.gfx || this.ended || this.isFinished) return;
+    if (!this.gfx || this.ended || this.isFinished || this.hintOpen) return;
     const dt = Math.min(deltaMs, 50);
     this.elapsed += dt;
     const slowMotion = this.reduced;

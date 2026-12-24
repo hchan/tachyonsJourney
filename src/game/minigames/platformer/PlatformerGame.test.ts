@@ -943,3 +943,62 @@ describe('PlatformerGame closing the hint', () => {
     expect(h.panelButton('Hint')?.attrs['aria-expanded']).toBe('false');
   });
 });
+
+describe('PlatformerGame while the hint is open', () => {
+  const inner = (): {
+    falls: number;
+    jumpQueued: boolean;
+    held: { left: boolean; right: boolean };
+  } =>
+    h.scene as unknown as {
+      falls: number;
+      jumpQueued: boolean;
+      held: { left: boolean; right: boolean };
+    };
+
+  it.each(['Close', 'Escape', 'Hint'])('holds the climb until %s ends the hint', (how) => {
+    start();
+    h.update(16);
+    // In mid air far below every ledge: one step would be a fall.
+    player().y = -5000;
+    player().grounded = false;
+    player().platform = -1;
+    inner().held.right = true;
+    h.click(h.panelButton('Hint'));
+    expect(inner().held.right).toBe(false);
+    const before = JSON.stringify(player());
+    for (let i = 0; i < 200; i += 1) h.update(50);
+    expect(JSON.stringify(player())).toBe(before);
+    expect(inner().falls).toBe(0);
+    expect(h.cues).toEqual([]);
+
+    if (how === 'Escape') h.press('Escape');
+    else h.click(h.panelButton(how));
+    h.update(16);
+    expect(inner().falls).toBe(1);
+  });
+
+  it('takes no jump while open and queues none for later', () => {
+    start();
+    h.update(16);
+    // A jump pressed just before opening goes too.
+    kb().emit('keydown-UP');
+    h.click(h.panelButton('Hint'));
+    expect(inner().jumpQueued).toBe(false);
+    kb().emit('keydown-UP');
+    kb().emit('keydown-W');
+    h.blur();
+    h.press(' ');
+    const jump = h.panelButton('\u25b2');
+    for (const fn of jump?.listeners.pointerdown ?? []) fn();
+    h.click(jump);
+    expect(inner().jumpQueued).toBe(false);
+
+    h.click(h.panelButton('Close'));
+    h.update(16);
+    expect(player().vy).toBeLessThanOrEqual(0);
+    kb().emit('keydown-UP');
+    h.update(16);
+    expect(player().vy).toBeGreaterThan(0);
+  });
+});
