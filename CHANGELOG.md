@@ -1449,3 +1449,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Flattened spots props keep their real BufferGeometry type instead of a copied shape name, so they can no longer be mis-serialised. (T-1756)
 - Chapter 9 now explains the word "blunder" on its fact card, words the Planck dark matter fact more simply, and the cast notes give Einstein's history the right way round. (T-1757)
 - Cast characters are now drawn in their exact palette colours instead of darker, more saturated ones, and Garry's bowtie matches his body. (T-1758)
+- Added pure standing-wave maths for the planned 3D string behind the chapter 12 string game (not yet visible to players). (T-1759)

@@ -2,7 +2,7 @@
 id: T-1759
 title: Pure standing-wave maths for the ch12 3D string
 kind: feature
-status: ready
+status: done
 chapter: ch12-you-found-me
 parent: none
 priority: normal
