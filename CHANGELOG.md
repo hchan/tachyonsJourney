@@ -1560,3 +1560,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Holding Enter or Space on the last fact card no longer presses the Ratio Mixer's "+ Dark matter" button, and a held Enter or Space on any mixer button now presses it only once. (T-1882)
 - Star Kitchen now shows its winning message once instead of both above and below the tiles. (T-1880)
 - Buttons that are dimmed and do nothing, such as the zone game's controls after a win, no longer make a click sound. (T-1881)
+- The "You did it!" line now disappears as soon as you leave a won game, so it no longer covers the next screen. (T-1875)

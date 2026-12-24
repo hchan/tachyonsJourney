@@ -2,7 +2,7 @@
 id: T-1875
 title: Hide the "You did it!" toast when the player presses Keep going
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low

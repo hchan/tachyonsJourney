@@ -4,6 +4,7 @@ import { WIN_LINES } from '../../story/winLines';
 import {
   clearSpot,
   createWinMoment,
+  dismissWinLine,
   readScreen,
   WIN_FADE_MS,
   WIN_GAP_PX,
@@ -54,13 +55,15 @@ function setup(initial = false, screen?: () => WinScreen | null) {
   let now = 0;
   let nextId = 1;
   const timers = new Map<number, { at: number; fn: () => void }>();
+  const events = {
+    on: (e: string, fn: (p: unknown) => void) =>
+      void (listeners.get(e) ?? listeners.set(e, new Set()).get(e)!).add(fn),
+    off: (e: string, fn: (p: unknown) => void) => void listeners.get(e)?.delete(fn),
+  };
   const w = createWinMoment({
     doc: { createElement: () => el },
     parent: { append: (...n) => appended.push(...n) },
-    events: {
-      on: (e, fn) => void (listeners.get(e) ?? listeners.set(e, new Set()).get(e)!).add(fn),
-      off: (e, fn) => void listeners.get(e)?.delete(fn),
-    },
+    events,
     reducedMotion: () => reduced,
     ...(screen ? { screen } : {}),
     setTimer: (fn, ms) => {
@@ -71,6 +74,7 @@ function setup(initial = false, screen?: () => WinScreen | null) {
     clearTimer: (h) => void timers.delete(h as number),
   });
   const emit = (p: unknown) => listeners.get(SOUND_CUE_EVENT)?.forEach((f) => f(p));
+  const dismiss = () => dismissWinLine(events);
   const advance = (ms: number) => {
     const end = now + ms;
     for (;;) {
@@ -87,7 +91,7 @@ function setup(initial = false, screen?: () => WinScreen | null) {
   const setReduced = (v: boolean): void => {
     reduced = v;
   };
-  return { el, appended, listeners, timers, w, emit, advance, setReduced };
+  return { el, appended, listeners, timers, w, emit, dismiss, advance, setReduced };
 }
 
 describe('createWinMoment', () => {
@@ -212,6 +216,43 @@ describe('createWinMoment', () => {
     expect(s.listeners.get(SOUND_CUE_EVENT)?.size).toBe(0);
     expect(s.timers.size).toBe(0);
     s.w.destroy();
+  });
+});
+
+describe('leaving the won game', () => {
+  it('only takes down the line on those events, and nothing after destroy', () => {
+    const s = setup();
+    const other = setup();
+    s.emit('success');
+    other.dismiss();
+    expect(s.el.textContent).not.toBe('');
+    s.w.destroy();
+    s.el.textContent = 'left alone';
+    s.dismiss();
+    expect(s.el.textContent).toBe('left alone');
+  });
+
+  it('takes the line down at once, with no fade or slide, and the next win shows as usual', () => {
+    for (const calm of [false, true]) {
+      const s = setup(calm);
+      for (const after of [0, WIN_KICK_MS, WIN_KICK_MS + WIN_HOLD_MS + 1]) {
+        s.emit('success');
+        s.advance(after);
+        s.dismiss();
+        expect(s.el.textContent).toBe('');
+        expect(s.el.style.opacity).toBe('0');
+        expect(s.el.style.transition).toBe('none');
+        expect(s.el.style.transform).toBe('');
+        expect(s.timers.size).toBe(0);
+      }
+      s.emit('success');
+      s.advance(WIN_KICK_MS);
+      expect(s.el.style.opacity).toBe('1');
+      expect(s.el.style.transition === '').toBe(calm);
+      s.dismiss();
+      s.dismiss();
+      expect(s.timers.size).toBe(0);
+    }
   });
 });
 

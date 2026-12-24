@@ -4,6 +4,7 @@ import { SOUND_CUE_EVENT, type OutcomeCueId } from '../../core/audio/cueEvents';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { createStageFrame, type StageFrame } from '../ui/stageFrame';
 import { otherModalOpen } from '../ui/modalOpen';
+import { dismissWinLine } from '../ui/WinMoment';
 import { button as panelButton, buildAttemptPanel, type AttemptPanel } from './attemptPanel';
 import type { MiniGameInit, MiniGameResult } from '../../story/types';
 import { REDUCED_MOTION_REGISTRY_KEY } from '../reducedMotionRead';
@@ -465,13 +466,21 @@ export abstract class MiniGameScene extends Phaser.Scene {
   protected win(): void {
     const won = this.flow.win();
     this.syncHintButton();
-    if (won) this.mountKeepGoing();
+    if (!won) return;
+    // Covers leaving without Keep going (Menu, a restart).
+    this.onTeardown(this.dropWinLine);
+    this.mountKeepGoing();
   }
 
   /** Report the held win. Does nothing when no win is held, even before init. */
   keepGoing(): void {
-    this.flow?.release();
+    if (this.flow?.release()) this.dropWinLine();
   }
+
+  /** The win line was placed around this game's text: it must not stay over the next screen. */
+  private readonly dropWinLine = (): void => {
+    dismissWinLine(this.game.events);
+  };
 
   /** In the Hint button's place (Hint is hidden by now); the label wraps beside the mission line. */
   private mountKeepGoing(): void {
