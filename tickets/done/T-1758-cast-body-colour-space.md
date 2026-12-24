@@ -2,7 +2,7 @@
 id: T-1758
 title: Cast body colour reaches the shader unconverted
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high

@@ -109,7 +109,8 @@ export function createCastMaterial(
     vertexShader: CAST_VERTEX_SHADER,
     fragmentShader: CAST_FRAGMENT_SHADER,
     uniforms: {
-      uBody: { value: new three.Color(look.body) },
+      // The shader has no colour-space conversion, so palette colours are passed raw.
+      uBody: { value: new three.Color().setHex(look.body, three.LinearSRGBColorSpace) },
       uEyes: { value: look.eyes },
       uBlush: { value: look.blush ? 1 : 0 },
       uBowtie: { value: new three.Color().setHex(BOWTIE_COLOUR, three.LinearSRGBColorSpace) },
