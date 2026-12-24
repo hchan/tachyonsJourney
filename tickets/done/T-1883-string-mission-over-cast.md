@@ -2,7 +2,7 @@
 id: T-1883
 title: The string game's mission line covers the two tug characters at the largest text
 kind: bug
-status: ready
+status: dropped
 chapter: ch12
 parent: none
 priority: low
@@ -23,3 +23,7 @@ In `ch12.game` at 1280x720 and the largest text, the mission line and its dark b
 ## Notes / DO NOT
 - DO NOT change the shared mission line position used by other games. If this can only be fixed in the 3D stage or shared code, stop and report.
 - Never build together with another ticket that edits `StringGame.ts`.
+
+## Dropped
+
+Fixed by T-1895: the faces are clear of the mission line at all four window sizes at normal and largest text. The large and huge text cases at 640x360 are T-1895's follow-up.

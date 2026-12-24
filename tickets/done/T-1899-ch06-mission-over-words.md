@@ -2,7 +2,7 @@
 id: T-1899
 title: The ch06.game mission line does not print over the game's words at 640x360 and the largest text size
 kind: bug
-status: draft
+status: dropped
 chapter: ch06
 parent: none
 priority: normal
@@ -20,3 +20,7 @@ Seen in T-1849's screenshots: at 640x360 and the largest text, the mission line 
 
 ## Notes / DO NOT
 - DO NOT change any wording.
+
+## Dropped
+
+The same fault is filed by T-1856, with its test-suite entries.

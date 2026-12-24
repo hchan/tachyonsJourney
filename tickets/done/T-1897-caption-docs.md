@@ -2,7 +2,7 @@
 id: T-1897
 title: ACCESSIBILITY.md says where the sound caption goes at the largest text size
 kind: docs
-status: draft
+status: dropped
 chapter: none
 parent: none
 priority: low
@@ -16,3 +16,7 @@ The "Sound captions" row in `docs/ACCESSIBILITY.md` says the caption is at the t
 
 ## Acceptance
 - [ ] The row matches `src/game/ui/SoundCaption.ts`.
+
+## Dropped
+
+Folded into T-1901.

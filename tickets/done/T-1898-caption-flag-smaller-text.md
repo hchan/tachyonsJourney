@@ -2,7 +2,7 @@
 id: T-1898
 title: The sound caption does not cover the flag ledge in ch03.game at the smaller text sizes
 kind: bug
-status: draft
+status: dropped
 chapter: ch03
 parent: none
 priority: low
@@ -24,3 +24,7 @@ T-1849 moved the caption beside Menu at the largest text size only. With the lon
 
 ## Notes / DO NOT
 - The caption is shared by every game and story scene. DO NOT move the ledges or change any wording.
+
+## Dropped
+
+Folded into T-1901.
