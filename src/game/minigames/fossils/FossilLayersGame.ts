@@ -24,6 +24,7 @@ import { MiniGameScene } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 
 export const FOSSIL_SCENE_KEY = 'minigame-fossils';
+const FACT_ID = 'fossil-fact';
 
 const CX = 640;
 const TOP = 70;
@@ -192,6 +193,11 @@ export class FossilLayersGame extends MiniGameScene {
       if (this.digging) this.dig.k = 1;
     }
     this.draw();
+  }
+
+  /** The science fact sits outside the live line: Keep going reads it too. */
+  protected override winDetailId(): string | null {
+    return this.factEl?.hidden === false ? FACT_ID : null;
   }
 
   // --- helpers ------------------------------------------------------------------------------
@@ -442,6 +448,7 @@ export class FossilLayersGame extends MiniGameScene {
     this.status.setAttribute('aria-live', 'polite');
     this.factEl = para('data-fossil-fact', `font-size:${uiFont(1)};`);
     this.factEl.hidden = true;
+    this.factEl.setAttribute('id', FACT_ID);
     // Seen first when the text box is a scrolling column (no effect in the one-column layout).
     this.status.style.order = '-2';
     this.factEl.style.order = '-1';

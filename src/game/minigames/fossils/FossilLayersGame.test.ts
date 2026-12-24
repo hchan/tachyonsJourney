@@ -151,6 +151,26 @@ describe('FossilLayersGame', () => {
     expect(layer(0).textContent).toContain('million years ago');
   });
 
+  it('describes Keep going by the win line and the science fact, over a restart (T-1865)', () => {
+    h = createSceneHarness(FossilLayersGame, { init: mk(), holdWin: true });
+    for (const run of ['first', 'restart']) {
+      h.create();
+      solve();
+      runTimers();
+      const keep = nodes().find((n) => n.attrs['data-keep-going'] !== undefined)!;
+      const byId = (id: string): FakeNode[] => nodes().filter((n) => n.attrs['id'] === id);
+      const described = (keep.attrs['aria-describedby'] ?? '').split(' ').flatMap(byId);
+      expect(described.map((n) => Object.keys(n.attrs).join()), run).toHaveLength(2);
+      expect(described[0]?.attrs['aria-live'], run).toBe('polite');
+      expect(described[1]?.attrs['data-fossil-fact'], run).toBeDefined();
+      expect(described[1]?.textContent, run).toMatch(/\(established science\)$/);
+      expect(described[1]?.hidden, run).toBe(false);
+      // The fact is read through the button only: still one live region.
+      expect(nodes().filter((n) => n.attrs['aria-live'] !== undefined), run).toHaveLength(1);
+      h.shutdown();
+    }
+  });
+
   it('a wrong full stack calls missed() once and the hint says try again', () => {
     start();
     wrong();

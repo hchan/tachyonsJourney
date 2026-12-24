@@ -2,7 +2,7 @@
 id: T-1865
 title: Keep going rests behind a dialog, reads out the science fact and is easy to spot
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal
