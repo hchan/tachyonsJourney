@@ -31,7 +31,11 @@ describe('castMaterial', () => {
 
   it('passes the bowtie colour as a uBowtie uniform, not a literal in the shader', () => {
     const m = createCastMaterial(THREE, CAST_LOOKS.harry);
-    expect((m.uniforms['uBowtie']!.value as THREE.Color).getHex()).toBe(BOWTIE_COLOUR);
+    const c = m.uniforms['uBowtie']!.value as THREE.Color;
+    // Raw values reach the shader (no colorspace_fragment), so no sRGB-to-linear conversion.
+    expect(c.r).toBeCloseTo(0.541, 3);
+    expect(c.g).toBeCloseTo(0.302, 3);
+    expect(c.b).toBeCloseTo(1.0, 3);
     expect(BOWTIE_COLOUR).toBe(0x8a4dff);
     expect(CAST_FRAGMENT_SHADER).toContain('uniform vec3 uBowtie');
     expect(CAST_FRAGMENT_SHADER).not.toContain('0.541');
