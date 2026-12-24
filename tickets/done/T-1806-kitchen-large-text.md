@@ -2,7 +2,7 @@
 id: T-1806
 title: The star kitchen tiles stay reachable at the largest text size
 kind: bug
-status: ready
+status: done
 chapter: ch02
 parent: none
 priority: high

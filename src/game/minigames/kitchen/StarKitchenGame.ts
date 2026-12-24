@@ -25,6 +25,8 @@ import { introLine } from '../introLine';
 export const KITCHEN_SCENE_KEY = 'minigame-kitchen';
 
 const FADE_MS = 350;
+/** Scroll room under the last line, so it can be moved above the fixed Privacy link. */
+const LINK_CLEAR = 'max(52px, calc(1.25rem * var(--ui-scale,1) + 8px))';
 /** Letter and shape per tile, so colour is never the only clue. */
 const LOOK: Record<Tile, { glyph: string; letter: string; name: string }> = {
   H: { glyph: '●', letter: 'H', name: 'hydrogen, circle' },
@@ -274,7 +276,9 @@ export class StarKitchenGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-kitchen-ui', '');
-    root.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_CLEAR};text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    // Scrolls when the text and tiles are taller than the space (large text, zoom); it takes the
+    // pointer so the wheel works over the text too.
+    root.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_CLEAR};bottom:0;overflow:auto;padding-bottom:${LINK_CLEAR};box-sizing:border-box;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:auto;`;
     const para = (attr: string): HTMLElement => {
       const p = document.createElement('p');
       p.setAttribute(attr, '');
@@ -308,6 +312,7 @@ export class StarKitchenGame extends MiniGameScene {
     introLine(this.miniInit.spec, root);
     root.append(how, this.goalEl, this.status, grid, this.factEl);
     this.mountOverlay(root);
-    this.cells[0]?.focus();
+    // preventScroll: the game starts at its words, not down at the first tile.
+    this.cells[0]?.focus({ preventScroll: true });
   }
 }

@@ -100,6 +100,46 @@ describe('StarKitchenGame message position', () => {
   });
 });
 
+// At the largest text size the tiles are taller than the window: the game area has to scroll.
+describe('StarKitchenGame large text', () => {
+  const root = (): FakeNode =>
+    body()
+      .all()
+      .find((n) => n.attrs['data-kitchen-ui'] !== undefined)!;
+
+  it('ends the game area at the foot of the window and lets the player scroll it', () => {
+    start();
+    const css = `;${root().style.cssText}`;
+    expect(css).toContain(';bottom:0;');
+    expect(css).toContain(';overflow:auto;');
+    // Wheel and finger scrolling over the text needs the pointer.
+    expect(css).toContain(';pointer-events:auto;');
+    expect(css).not.toContain('pointer-events:none');
+  });
+
+  it('leaves room to scroll the last line above the Privacy link', () => {
+    start();
+    const css = root().style.cssText;
+    expect(css).toContain('padding-bottom:max(52px, calc(1.25rem * var(--ui-scale,1) + 8px));');
+    expect(css).toContain('box-sizing:border-box;');
+  });
+
+  it('opens at the top of the text: focusing the first tile does not scroll', () => {
+    h = createSceneHarness(StarKitchenGame, { init: mk() });
+    const doc = (globalThis as unknown as { document: { createElement(t: string): FakeNode } })
+      .document;
+    const spy = vi.spyOn(Object.getPrototypeOf(doc.createElement('button')) as FakeNode, 'focus');
+    h.create();
+    expect(spy.mock.calls).toEqual([[{ preventScroll: true }]]);
+    expect(spy.mock.contexts).toEqual([tiles()[0]]);
+    spy.mockClear();
+    // Once playing, a moved focus must scroll its tile into view.
+    press('ArrowDown');
+    expect(spy.mock.calls).toEqual([[]]);
+    spy.mockRestore();
+  });
+});
+
 describe('StarKitchenGame', () => {
   it('shows the howToPlay line as visible text', () => {
     start();
