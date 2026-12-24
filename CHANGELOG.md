@@ -1572,3 +1572,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - At the largest text size, sound captions now appear beside the Menu button, so they no longer cover the goal flag in the chapter 3 climbing game. (T-1849)
 - In the string game at the largest text size, the two characters sit a little higher and smaller, so neither the mission line nor Keep going covers their faces. (T-1895)
 - docs/KEYBOARD.md no longer says the mini-game attempt panel keeps Tab focus inside it; the Tab rows name the Escape-row panels and the pause menu. (T-1893)
+- The "You did it!" line now moves or changes size to stay off the words if you resize or zoom the window while it is showing. (T-1892)

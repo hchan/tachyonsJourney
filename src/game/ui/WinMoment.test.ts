@@ -11,6 +11,7 @@ import {
   WIN_HOLD_MS,
   WIN_KICK_MS,
   WIN_MIN_FONT_PX,
+  WIN_SETTLE_MS,
   type Box,
   type WinScreen,
 } from './WinMoment';
@@ -65,7 +66,13 @@ function setup(initial = false, screen?: () => WinScreen | null) {
       void (listeners.get(e) ?? listeners.set(e, new Set()).get(e)!).add(fn),
     off: (e: string, fn: (p: unknown) => void) => void listeners.get(e)?.delete(fn),
   };
+  const watching = new Set<() => void>();
+  const view = {
+    addEventListener: (_: 'resize', fn: () => void) => void watching.add(fn),
+    removeEventListener: (_: 'resize', fn: () => void) => void watching.delete(fn),
+  };
   const w = createWinMoment({
+    view,
     doc: { createElement: () => el },
     parent: { append: (...n) => appended.push(...n) },
     events,
@@ -96,7 +103,20 @@ function setup(initial = false, screen?: () => WinScreen | null) {
   const setReduced = (v: boolean): void => {
     reduced = v;
   };
-  return { el, appended, listeners, timers, w, emit, dismiss, advance, setReduced };
+  const resize = () => watching.forEach((f) => f());
+  return {
+    el,
+    appended,
+    listeners,
+    timers,
+    watching,
+    w,
+    emit,
+    dismiss,
+    advance,
+    setReduced,
+    resize,
+  };
 }
 
 describe('createWinMoment', () => {
@@ -406,6 +426,160 @@ describe('the line gets smaller when the page is full', () => {
     expect(s.el.style.fontSize).toContain('0.75rem');
     expect(s.el.style.maxWidth).toBe('5em');
     expect(s.el.style.opacity).toBe('1');
+  });
+});
+
+describe('the line is placed again after a resize or zoom', () => {
+  /** Where `spot` puts the 144x42 line. */
+  const lineAt = (style: { left: string; top: string; right: string }): Box =>
+    box(
+      style.right === 'auto' ? parseFloat(style.left) : HOME.left,
+      style.right === 'auto' ? parseFloat(style.top) : HOME.top,
+      144,
+      42,
+    );
+  /** Words over the home spot. */
+  const words = box(400, 220, 480, 60);
+
+  function watched(calm = false, start: Box[] = []) {
+    const page = { busy: start, reads: 0 };
+    const s = setup(calm, () => {
+      page.reads++;
+      return { home: HOME, area: AREA, busy: page.busy };
+    });
+    const win = (): void => {
+      s.emit('success');
+      s.advance(WIN_KICK_MS);
+    };
+    return { s, page, win };
+  }
+
+  for (const calm of [false, true]) {
+    it(`moves off text that moved under it, once layouts settle (reduced motion ${calm})`, () => {
+      const { s, page, win } = watched(calm);
+      win();
+      const line = s.el.textContent;
+      const transition = s.el.style.transition;
+      let writes = 0;
+      let text = line;
+      Object.defineProperty(s.el, 'textContent', {
+        get: () => text,
+        set: (v: string) => {
+          writes++;
+          text = v;
+        },
+      });
+      s.resize();
+      // The game lays itself out after the resize event.
+      page.busy = [words];
+      expect(page.reads).toBe(1);
+      s.advance(WIN_SETTLE_MS);
+      expect(overlaps(lineAt(s.el.style), words)).toBe(false);
+      expect(s.el.style.right).toBe('auto');
+      // Same line, still shown: nothing fades in again and nothing is announced again.
+      expect(writes).toBe(0);
+      expect(s.el.textContent).toBe(line);
+      expect(s.el.style.opacity).toBe('1');
+      expect(s.el.style.transition).toBe(transition);
+      expect(s.el.style.transform).toBe('');
+      s.w.destroy();
+    });
+  }
+
+  it('keeps the time it stays up', () => {
+    const { s, win } = watched();
+    win();
+    s.advance(WIN_HOLD_MS - WIN_SETTLE_MS - 1);
+    s.resize();
+    s.advance(WIN_SETTLE_MS);
+    expect(s.el.style.opacity).toBe('1');
+    s.advance(1);
+    expect(s.el.style.opacity).toBe('0');
+    s.resize();
+    s.advance(WIN_FADE_MS);
+    expect(s.el.textContent).toBe('');
+    expect(s.timers.size).toBe(0);
+  });
+
+  it('places once for a run of resizes, after the last one', () => {
+    const { s, page, win } = watched();
+    win();
+    for (let i = 0; i < 5; i++) {
+      s.resize();
+      s.advance(WIN_SETTLE_MS - 1);
+    }
+    expect(page.reads).toBe(1);
+    s.advance(1);
+    expect(page.reads).toBe(2);
+    s.w.destroy();
+  });
+
+  it('goes back home at full size once there is room again', () => {
+    const { s, page, win } = watched(false, [box(0, 0, 1280, 720)]);
+    win();
+    expect(s.el.style.fontSize).toContain('max(');
+    page.busy = [];
+    s.resize();
+    s.advance(WIN_SETTLE_MS);
+    expect(s.el.style.fontSize).not.toContain('max(');
+    expect([s.el.style.left, s.el.style.top, s.el.style.maxWidth]).toEqual(['0', '32%', '70%']);
+    // It never slid, so it does not start to now.
+    s.advance(WIN_HOLD_MS);
+    expect(s.el.style.opacity).toBe('0');
+    expect(s.el.style.transform).toBe('');
+    s.w.destroy();
+  });
+
+  it('keeps sliding at home, and stops once it has to leave', () => {
+    for (const [moved, after] of [
+      [[], 'translateY(0.75rem)'],
+      [[words], ''],
+    ] as const) {
+      const { s, page, win } = watched();
+      win();
+      page.busy = [...moved];
+      s.resize();
+      s.advance(WIN_SETTLE_MS);
+      s.advance(WIN_HOLD_MS - WIN_SETTLE_MS);
+      expect(s.el.style.opacity).toBe('0');
+      expect(s.el.style.transform).toBe(after);
+      s.w.destroy();
+    }
+  });
+
+  it('listens only while the line is up, over two wins and every way it ends', () => {
+    const ends = {
+      hide: (s: ReturnType<typeof setup>) => s.advance(WIN_HOLD_MS + WIN_FADE_MS),
+      dismiss: (s: ReturnType<typeof setup>) => s.dismiss(),
+      destroy: (s: ReturnType<typeof setup>) => s.w.destroy(),
+    };
+    for (const calm of [false, true]) {
+      for (const [name, end] of Object.entries(ends)) {
+        const { s, page, win } = watched(calm);
+        expect(s.watching.size).toBe(0);
+        s.resize();
+        expect(s.timers.size).toBe(0);
+        win();
+        win();
+        expect(s.watching.size).toBe(1);
+        // A resize still waiting when the line ends is dropped with it.
+        if (name !== 'hide') s.resize();
+        end(s);
+        expect(s.watching.size, name).toBe(0);
+        expect(s.timers.size, name).toBe(0);
+        const reads = page.reads;
+        s.resize();
+        s.advance(WIN_SETTLE_MS);
+        expect(page.reads, name).toBe(reads);
+        expect(s.timers.size, name).toBe(0);
+        if (name !== 'destroy') {
+          win();
+          expect(s.watching.size).toBe(1);
+          s.w.destroy();
+          expect(s.watching.size).toBe(0);
+        }
+      }
+    }
   });
 });
 

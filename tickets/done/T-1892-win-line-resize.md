@@ -2,7 +2,7 @@
 id: T-1892
 title: Place the win line again when the window is resized or zoomed
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low
