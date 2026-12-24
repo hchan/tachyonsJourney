@@ -2,10 +2,10 @@
 id: T-new
 title: The Goldilocks zone text leaves the planet and band in view at large text
 kind: bug
-status: draft
+status: ready
 chapter: none
 parent: none
-priority: low
+priority: normal
 size: S
 model: sonnet
 depends: [T-1811]

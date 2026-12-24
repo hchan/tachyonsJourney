@@ -964,6 +964,49 @@ describe('ZoneBandGame held Enter and Space on its buttons', () => {
   );
 });
 
+describe('ZoneBandGame pointer leaving while a key steers', () => {
+  const steer = (): number => (h.scene as unknown as { steer: number }).steer;
+  const POINTER_ENDS = ['pointerleave', 'pointerup', 'pointercancel'];
+
+  it.each(POINTER_ENDS)(
+    'keeps a held Enter steering through %s, until the key is let go',
+    (end) => {
+      h = createSceneHarness(ZoneBandGame, { init });
+      h.create();
+      const away = h.panelButton('Away from star');
+      fire(away, 'keydown', 'Enter');
+      fire(away, end, '');
+      expect(steer()).toBe(1);
+      fire(away, 'keyup', 'Enter');
+      expect(steer()).toBe(0);
+    },
+  );
+
+  it.each(POINTER_ENDS)('keeps a held arrow key steering through %s', (end) => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    // The window keydown alone: the arrow is still down.
+    (h.scene as unknown as { onKeyDown(e: object): void }).onKeyDown(key('ArrowRight'));
+    fire(h.panelButton('Toward star'), end, '');
+    expect(steer()).toBe(1);
+    // A whole press ends with its keyup, which stops the steering.
+    h.press('ArrowRight');
+    expect(steer()).toBe(0);
+  });
+
+  it.each(POINTER_ENDS)('still stops a pointer press on %s, after a key has steered', (end) => {
+    h = createSceneHarness(ZoneBandGame, { init });
+    h.create();
+    const toward = h.panelButton('Toward star');
+    fire(toward, 'keydown', ' ');
+    fire(toward, 'keyup', ' ');
+    fire(toward, 'pointerdown', '');
+    expect(steer()).toBe(-1);
+    fire(toward, end, '');
+    expect(steer()).toBe(0);
+  });
+});
+
 describe('ZoneBandGame layout at large text', () => {
   interface Node {
     readonly attrs: Record<string, string>;

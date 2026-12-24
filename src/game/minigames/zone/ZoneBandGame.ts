@@ -49,6 +49,8 @@ export class ZoneBandGame extends MiniGameScene {
   private zone!: ZoneState;
   private gfx!: Phaser.GameObjects.Graphics;
   private steer = 0;
+  /** True when a pointer on a steer button started the steering: only then does lifting stop it. */
+  private pointerSteer = false;
   private dragStart: number | null = null;
   private dom!: HTMLElement;
   private firstControl: HTMLElement | null = null;
@@ -138,16 +140,19 @@ export class ZoneBandGame extends MiniGameScene {
     if (this.mode === 'hold') {
       const hold = (v: number) => (b: HTMLButtonElement) => {
         b.style.touchAction = 'none';
-        b.addEventListener('pointerdown', () => (this.steer = v));
-        b.addEventListener('pointercancel', () => (this.steer = 0));
-        b.addEventListener('pointerup', () => (this.steer = 0));
-        b.addEventListener('pointerleave', () => (this.steer = 0));
+        b.addEventListener('pointerdown', () => this.startSteer(v, true));
+        const lift = (): void => {
+          if (this.pointerSteer) this.steer = 0;
+        };
+        b.addEventListener('pointercancel', lift);
+        b.addEventListener('pointerup', lift);
+        b.addEventListener('pointerleave', lift);
         // Keyboard: hold Enter or Space on the focused button to steer.
         b.addEventListener('keydown', (e: KeyboardEvent) => {
           if (e.key !== 'Enter' && e.key !== ' ') return;
           e.preventDefault();
           // Only a fresh press starts steering; it lasts until the key is let go.
-          if (!e.repeat) this.steer = v;
+          if (!e.repeat) this.startSteer(v, false);
         });
         b.addEventListener('keyup', (e: KeyboardEvent) => {
           if (e.key === 'Enter' || e.key === ' ') this.steer = 0;
@@ -243,8 +248,13 @@ export class ZoneBandGame extends MiniGameScene {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') this.setStrength(this.strength - 1);
       else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') this.setStrength(this.strength + 1);
       else if (activate && !e.repeat) this.fire(this.strength / 10);
-    } else if (e.key === 'ArrowLeft') this.steer = -1;
-    else if (e.key === 'ArrowRight') this.steer = 1;
+    } else if (e.key === 'ArrowLeft') this.startSteer(-1, false);
+    else if (e.key === 'ArrowRight') this.startSteer(1, false);
+  }
+
+  private startSteer(v: number, byPointer: boolean): void {
+    this.steer = v;
+    this.pointerSteer = byPointer;
   }
 
   private setStrength(n: number): void {
