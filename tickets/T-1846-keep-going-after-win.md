@@ -33,5 +33,6 @@ Every mini-game writes its win line, starts `winSparkle` and calls `this.win()`.
 
 ## Notes / DO NOT
 - DO NOT edit `Director.ts` or the single games. If a game needs a change, file a draft ticket.
+- `keepGoing()` must do nothing when no win is held, even before `init`: the test harness calls it on every results read (T-1845). Its opt-out is `holdWin: true`.
 - `create()` may never have run when `win()` is called (`MiniGameScene.test.ts` does this): then mount nothing.
 - Main session runs three-disposal-reviewer and a11y-ux-reviewer.
