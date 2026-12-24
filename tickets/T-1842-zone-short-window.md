@@ -2,7 +2,7 @@
 id: T-1842
 title: The Goldilocks zone game has room for its text and picture in a short window
 kind: bug
-status: draft
+status: ready
 chapter: none
 parent: none
 priority: low

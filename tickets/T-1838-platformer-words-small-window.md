@@ -2,7 +2,7 @@
 id: T-1838
 title: The platform games give their words more room in a small window
 kind: bug
-status: draft
+status: ready
 chapter: none
 parent: none
 priority: low
