@@ -66,7 +66,6 @@ export class StarKitchenGame extends MiniGameScene {
   private grid: HTMLElement | null = null;
   private goalEl: HTMLElement | null = null;
   private status: HTMLElement | null = null;
-  private factEl: HTMLElement | null = null;
   private cells: HTMLButtonElement[] = [];
 
   constructor() {
@@ -93,7 +92,7 @@ export class StarKitchenGame extends MiniGameScene {
     this.watchLayout();
     this.onTeardown(() => {
       this.tweens.killTweensOf(this.fade);
-      this.root = this.grid = this.goalEl = this.status = this.factEl = null;
+      this.root = this.grid = this.goalEl = this.status = null;
       this.cells = [];
       this.fading = [];
     });
@@ -210,9 +209,8 @@ export class StarKitchenGame extends MiniGameScene {
 
   private celebrate(): void {
     if (this.isFinished) return;
-    const line = kitchenWonLine(FUSION_FACT.text, tagLabel(FUSION_FACT.tag).toLowerCase());
-    this.say(line);
-    if (this.factEl) this.factEl.textContent = line;
+    // Only in the live message: it is read out, and it describes Keep going.
+    this.say(kitchenWonLine(FUSION_FACT.text, tagLabel(FUSION_FACT.tag).toLowerCase()));
     // The scale size is absent in a bare test scene, so fall back to the 1280x720 game centre.
     const size = this.scale as { width?: number; height?: number } | undefined;
     winSparkle(
@@ -382,13 +380,12 @@ export class StarKitchenGame extends MiniGameScene {
     this.status.setAttribute('aria-live', 'polite');
     // Black like the page behind, so it shows only as cover for the tiles scrolling under it.
     this.status.style.cssText += 'position:sticky;top:0;z-index:1;background:#000;';
-    this.factEl = para('data-kitchen-fact');
 
     const grid = document.createElement('div');
     grid.setAttribute('data-kitchen-grid', '');
     grid.setAttribute('role', 'group');
     grid.setAttribute('aria-label', 'Star Kitchen tiles');
-    grid.style.cssText = `display:inline-grid;grid-template-columns:repeat(${GRID},auto);gap:6px;pointer-events:auto;`;
+    grid.style.cssText = `display:inline-grid;grid-template-columns:repeat(${GRID},auto);gap:6px;margin-bottom:${RING_CLEAR}px;pointer-events:auto;`;
     grid.addEventListener('keydown', (e) => this.onKey(e as unknown as KeyboardEvent));
     this.root = root;
     this.grid = grid;
@@ -402,7 +399,7 @@ export class StarKitchenGame extends MiniGameScene {
     });
     grid.append(...this.cells);
     introLine(this.miniInit.spec, root);
-    root.append(how, this.goalEl, this.status, grid, this.factEl);
+    root.append(how, this.goalEl, this.status, grid);
     this.mountOverlay(root);
     // preventScroll: the game starts at its words, not down at the first tile.
     this.cells[0]?.focus({ preventScroll: true });
