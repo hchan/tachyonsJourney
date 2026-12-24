@@ -1548,3 +1548,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The "You did it!" message now moves out of the way, so it no longer covers the words on a game's win screen. (T-1867)
 - The bundle size check reports sizes and has no limits (T-1879)
 - An old "could not open" message on the title screen now goes away when you try a panel again, so a second failure is a fresh message. (T-1862)
+- A screen reader is now less likely to miss the trailer's first caption. (T-1863)

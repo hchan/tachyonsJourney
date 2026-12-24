@@ -2,7 +2,7 @@
 id: T-1863
 title: The trailer announces its first caption
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal
