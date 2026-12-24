@@ -2,13 +2,13 @@
 id: T-1798
 title: Count a ledge the player bounces straight off
 kind: bug
-status: draft
+status: ready
 chapter: none
 parent: none
-priority: low
+priority: normal
 size: S
 model: sonnet
-depends: [T-1771]
+depends: [T-1771, T-1791]
 files: [src/game/minigames/platformer/PlatformerGame.ts, src/game/minigames/platformer/PlatformerGame.test.ts]
 ---
 ## Goal
