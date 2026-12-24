@@ -1,5 +1,6 @@
 import type { JourneyRow } from '../../core/journeySummary';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
+import { otherModalOpen } from './modalOpen';
 import { bodyFontStack, displayFontCss } from './fonts';
 
 export const JOURNEY_CARD_TEXT = {
@@ -51,7 +52,7 @@ export class JourneyCard {
     button.style.minWidth = HIT_CSS;
     button.style.minHeight = HIT_CSS;
     button.addEventListener('click', this.close);
-    el.addEventListener('keydown', this.onKey);
+    doc.addEventListener('keydown', this.onKey);
 
     el.append(heading, list, button);
     parent.append(el);
@@ -72,6 +73,7 @@ export class JourneyCard {
 
   private readonly onKey = (e: Event): void => {
     if ((e as KeyboardEvent).key !== 'Escape') return;
+    if (otherModalOpen(this.element.ownerDocument)) return;
     e.preventDefault();
     this.close();
   };
@@ -80,7 +82,7 @@ export class JourneyCard {
   destroy(): void {
     this.destroyed = true;
     this.button.removeEventListener('click', this.close);
-    this.element.removeEventListener('keydown', this.onKey);
+    this.element.ownerDocument.removeEventListener('keydown', this.onKey);
     this.element.remove();
   }
 }
