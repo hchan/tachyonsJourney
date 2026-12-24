@@ -2,7 +2,7 @@
 id: T-1912
 title: Update the title suite's description from "five short windows"
 kind: docs
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
