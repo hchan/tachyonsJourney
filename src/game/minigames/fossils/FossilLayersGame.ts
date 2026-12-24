@@ -443,11 +443,38 @@ export class FossilLayersGame extends MiniGameScene {
     const screen = `${box.width}x${box.height}:${missionBottom - box.top}`;
     if (this.compactFor !== screen) {
       this.applyLayout(null);
+      this.clearPrivacyLink();
       const covers = root.getBoundingClientRect().top < missionBottom;
       this.compactFor = covers ? screen : null;
       if (!covers) return;
     }
     this.applyLayout(Math.ceil(missionBottom - box.top) + 4);
+  }
+
+  /**
+   * The fixed Privacy link (index.html) sits bottom right, above the game. When a card of the
+   * one-column layout would be under it (a full stack on a small window), narrow the cards, then
+   * if need be move their row left. Sideways only, so nothing jumps up or down during play.
+   * applyLayout undoes both. The two-column layout already keeps room for the link.
+   */
+  private clearPrivacyLink(): void {
+    const deck = this.deckBox;
+    const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
+    if (!deck || !link) return;
+    const cards = [...this.cards.values()];
+    const under = (): boolean =>
+      cards.some((b) => {
+        const r = b.getBoundingClientRect();
+        return (
+          r.right > link.left && r.left < link.right && r.bottom > link.top && r.top < link.bottom
+        );
+      });
+    if (!under()) return;
+    for (const b of cards) b.style.cssText += 'padding-left:8px;padding-right:8px;';
+    if (under()) {
+      const room = Math.ceil(deck.getBoundingClientRect().right - link.left);
+      deck.style.cssText += `padding-right:${room}px;`;
+    }
   }
 
   /** `top` null: one column on the bottom edge. A number: two columns starting that far down. */
