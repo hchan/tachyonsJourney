@@ -2,7 +2,7 @@
 id: T-1810
 title: The string game text is readable over the stars and clear of the mission line
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: normal

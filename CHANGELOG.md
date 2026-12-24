@@ -1497,3 +1497,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the Star Kitchen, every tile can now be reached by scrolling at the largest text size. (T-1806)
 - The spin game's words no longer run into the mission line or the sound caption at the largest text size. (T-1809)
 - The accessibility notes now name both the ending title and the mini-game mission line as showing no focus ring at normal contrast. (T-1815)
+- In the last chapter's string game, the text now has a dark backing and stays clear of the mission line and the string at the largest text size on 1280x720 and 1024x768 screens. (T-1810)
