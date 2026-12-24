@@ -15,9 +15,9 @@ files: [src/game/minigames/ratio/RatioMixerGame.ts, src/game/minigames/ratio/Rat
 Adding or removing a token changes the visible counts, but a screen reader hears nothing until Einstein's mood changes.
 
 - Announce the new counts politely after each change, using the text already shown. If the mood line changes in the same step, both are heard.
-- Prefer the existing live line. If its visible text would suffer, make the counts line itself `aria-live="polite"` with `aria-atomic="true"`.
+- Every mini-game keeps exactly one polite live region (`a11y.contract.test.ts`), so do not add another. Use the existing one; if its visible text would suffer, put a visually hidden line for the counts inside it.
 
 ## Acceptance
-- Fails first: adding one token puts the new counts in a polite live region.
+- Fails first: adding one token puts the new counts in the game's one polite live region; the a11y contract test stays green and unedited.
 - Nothing is announced when a press changes nothing.
 - Gate green, including build.
