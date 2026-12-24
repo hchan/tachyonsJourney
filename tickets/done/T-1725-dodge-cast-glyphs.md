@@ -2,7 +2,7 @@
 id: T-1725
 title: Dodge ch01 draws Tachyon and Tera as cast orbs
 kind: feature
-status: ready
+status: done
 chapter: ch01-she-said-yes
 parent: none
 priority: high

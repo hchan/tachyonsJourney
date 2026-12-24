@@ -31,6 +31,7 @@ import { mulberry32 } from '../../../core/rng';
 import { MiniGameScene } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
+import { drawCastGlyph } from '../castGlyph';
 
 export const DODGE_SCENE_KEY = 'minigame-dodge';
 
@@ -203,9 +204,14 @@ export class DodgeGame extends MiniGameScene {
     const ringW = near ? RING_NEAR_W : RING_FAR_W;
     g.lineStyle(hc ? Math.max(ringW, HC_OUTLINE_W) : ringW, near ? 0x66ffcc : 0xffcc66, hc ? 1 : 0.6);
     if (!star) g.strokeCircle(leader.x, leader.y, RANGE_RADIUS);
-    g.fillStyle(star ? 0xffee88 : 0xff88cc, 1);
     const leaderR = star ? 30 : 16;
-    g.fillCircle(leader.x, leader.y, leaderR);
+    if (star) {
+      g.fillStyle(0xffee88, 1);
+      g.fillCircle(leader.x, leader.y, leaderR);
+    } else {
+      // ch01: the friend to keep near is Tera.
+      drawCastGlyph(g, leader.x, leader.y, leaderR, { body: 0xff88cc, eyes: 2, blush: true });
+    }
     if (hc) {
       g.lineStyle(HC_OUTLINE_W, 0xffffff, 1);
       g.strokeCircle(leader.x, leader.y, leaderR);
@@ -218,8 +224,13 @@ export class DodgeGame extends MiniGameScene {
         g.strokeCircle(h.x, h.y, h.r);
       }
     }
-    g.fillStyle(0x66aaff, this.state.slowLeftMs > 0 && !hc ? 0.5 : 1);
-    g.fillCircle(this.player.x, this.player.y, PLAYER_RADIUS);
+    if (star) {
+      g.fillStyle(0x66aaff, this.state.slowLeftMs > 0 && !hc ? 0.5 : 1);
+      g.fillCircle(this.player.x, this.player.y, PLAYER_RADIUS);
+    } else {
+      // ch01: the ship is Tachyon. The white halo below is the slowed cue.
+      drawCastGlyph(g, this.player.x, this.player.y, PLAYER_RADIUS, { body: 0xf4f32d, eyes: 1 });
+    }
     if (hc) {
       g.lineStyle(HC_OUTLINE_W, 0xffffff, 1);
       g.strokeCircle(this.player.x, this.player.y, PLAYER_RADIUS);
