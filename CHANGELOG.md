@@ -1437,3 +1437,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 3 now says each packet of light is called a photon, and that energy from the Sun's core takes tens of thousands to a few hundred thousand years to reach the surface. (T-1744)
 - Spotted props (earth, rock, acorn and similar) now show crisp flat spots instead of smeared colour patches. (T-1745)
 - Rock and asteroid props no longer free their own geometry or log a three.js warning when built. (T-1746)
+- The journey card now closes on Escape wherever focus is, and ignores Escape while another dialog such as the pause menu is open. (T-1747)

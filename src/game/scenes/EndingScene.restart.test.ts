@@ -65,7 +65,12 @@ class FakeEl {
   className = '';
   id = '';
   parent?: FakeEl;
-  ownerDocument = { createElement: () => new FakeEl() };
+  ownerDocument = {
+    createElement: () => new FakeEl(),
+    addEventListener: (): void => {},
+    removeEventListener: (): void => {},
+    querySelector: (): null => null,
+  };
   setAttribute(): void {}
   appendChild(c: FakeEl): void {
     this.children.push(c);

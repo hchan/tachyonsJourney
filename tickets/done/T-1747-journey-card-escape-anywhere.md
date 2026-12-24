@@ -2,7 +2,7 @@
 id: T-1747
 title: Journey card closes on Escape wherever focus is
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high
