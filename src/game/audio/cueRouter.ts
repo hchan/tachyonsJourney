@@ -4,6 +4,7 @@
  */
 import { bigBangCueById, isBigBangCueId } from '../../core/audio/bigbangCue';
 import { BIGBANG_CUE_GROUP, SOUND_CUE_EVENT, SOUND_CUE_STOP_EVENT } from '../../core/audio/cueEvents';
+import { isProgressNoteId, progressNoteCue } from '../../core/audio/progressNotes';
 import { isStringNoteId, stringNoteCue } from '../../core/audio/stringNotes';
 import { cueById, type CueId } from '../../core/audio/recipes';
 import { WORMHOLE_CUE_GROUP, isWormholeCueId, wormholeCueById } from '../../core/audio/wormholeCue';
@@ -65,6 +66,12 @@ export function connectCueRouter({
     if (isStringNoteId(id)) {
       const recipe = stringNoteCue(Number(id.slice('string-note-'.length)));
       synth.cue(recipe, { reduced: reduced() });
+      return;
+    }
+    if (isProgressNoteId(id)) {
+      // PlayableCue does not list this recipe yet; the synth reads only its layers and caption.
+      const recipe = progressNoteCue(Number(id.slice('progress-note-'.length)));
+      synth.cue(recipe as unknown as PlayableCue, { reduced: reduced() });
       return;
     }
     if (!KNOWN_OUTCOMES.includes(id as CueId)) return;

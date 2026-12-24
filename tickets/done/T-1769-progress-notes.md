@@ -2,7 +2,7 @@
 id: T-1769
 title: Shared progress notes for the quiet games
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
