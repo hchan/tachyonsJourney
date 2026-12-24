@@ -1568,3 +1568,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The win sparkle in the climb and in Molly's run now bursts around the hero instead of below them or off screen. (T-1894)
 - In a very small window with large text, the chapter 4 colour pick game's text and particle buttons no longer run under the mission line. (T-1886)
 - With reduced motion on, the string now stays lit after your second tug until Tachyon starts to glide. (T-1885)
+- In small windows with large text, "You did it!" now shrinks to fit a clear spot instead of covering the game's words. (T-1889)

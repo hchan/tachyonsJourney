@@ -2,7 +2,7 @@
 id: T-1889
 title: The "You did it!" line does not cover the game's words at 640x360 and the largest text size
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low
