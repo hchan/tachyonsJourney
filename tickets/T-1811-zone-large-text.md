@@ -8,8 +8,8 @@ parent: none
 priority: normal
 size: S
 model: sonnet
-depends: []
-files: [src/game/minigames/zone/ZoneBandGame.ts, src/game/minigames/zone/ZoneBandGame.test.ts, tools/qa/suites/textmax.ts]
+depends: [T-1812]
+files: [src/game/minigames/zone/ZoneBandGame.ts, src/game/minigames/zone/ZoneBandGame.test.ts]
 ---
 ## Goal
 Found by `corepack pnpm qa textmax --local` (T-1801), Text size largest.
@@ -24,5 +24,5 @@ The mission line under Menu and Hint is T-1800, not this ticket.
 ## Acceptance
 - [ ] At largest text, 1280x720 and 1024x768, the status line and the note do not overlap buttons, captions or the mission line, checked by screenshot.
 - [ ] A test that fails without the change.
-- [ ] The entry for this ticket is removed from `KNOWN` in `tools/qa/suites/textmax.ts` and `qa textmax --local` passes for this game.
+- [ ] `corepack pnpm qa textmax --local` reports nothing for this game once its line in `KNOWN` is taken out by hand. Undo that edit before committing: T-1814 clears the list.
 - [ ] Gate green.

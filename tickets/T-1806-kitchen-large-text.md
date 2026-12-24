@@ -5,11 +5,11 @@ kind: bug
 status: ready
 chapter: ch02
 parent: none
-priority: normal
+priority: high
 size: S
 model: sonnet
 depends: []
-files: [src/game/minigames/kitchen/StarKitchenGame.ts, src/game/minigames/kitchen/StarKitchenGame.test.ts, tools/qa/suites/textmax.ts]
+files: [src/game/minigames/kitchen/StarKitchenGame.ts, src/game/minigames/kitchen/StarKitchenGame.test.ts]
 ---
 ## Goal
 Found by `corepack pnpm qa textmax --local` (T-1801), Text size largest.
@@ -22,5 +22,5 @@ In `ch02.kitchen` the tile grid is pushed below the window and nothing scrolls, 
 ## Acceptance
 - [ ] At largest text, 1280x720 and 1024x768, every tile is in the window, or can be scrolled to, checked by screenshot.
 - [ ] A test that fails without the change.
-- [ ] The entry for this ticket is removed from `KNOWN` in `tools/qa/suites/textmax.ts` and `qa textmax --local` passes for this game.
+- [ ] `corepack pnpm qa textmax --local` reports nothing for this game once its line in `KNOWN` is taken out by hand. Undo that edit before committing: T-1814 clears the list.
 - [ ] Gate green.

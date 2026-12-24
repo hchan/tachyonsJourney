@@ -9,7 +9,7 @@ priority: normal
 size: S
 model: sonnet
 depends: []
-files: [src/game/minigames/barcode/StarBarcodeGame.ts, src/game/minigames/barcode/StarBarcodeGame.test.ts, tools/qa/suites/textmax.ts]
+files: [src/game/minigames/barcode/StarBarcodeGame.ts, src/game/minigames/barcode/StarBarcodeGame.test.ts]
 ---
 ## Goal
 Found by `corepack pnpm qa textmax --local` (T-1801), Text size largest.
@@ -22,5 +22,5 @@ In `ch04.barcode`, at 1280x720 and 1024x768, as it opens:
 ## Acceptance
 - [ ] At largest text, 1280x720 and 1024x768, the round line, the axis numbers and the strip names do not overlap, checked by screenshot.
 - [ ] A test that fails without the change.
-- [ ] The entry for this ticket is removed from `KNOWN` in `tools/qa/suites/textmax.ts` and `qa textmax --local` passes for this game.
+- [ ] `corepack pnpm qa textmax --local` reports nothing for this game once its line in `KNOWN` is taken out by hand. Undo that edit before committing: T-1814 clears the list.
 - [ ] Gate green.
