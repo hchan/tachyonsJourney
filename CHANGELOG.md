@@ -1453,3 +1453,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Pale characters such as Harry and Helen keep their colour and eye whites when lit or speaking, instead of washing out to white. (T-1762)
 - In chapter 12, Tachyon and Tera now meet before the wormhole and heart animation plays, instead of after it. (T-1766)
 - The ending screen now says someone is still searching for Tachyon until you have found that ending, and it opens at its title with all the text reachable by scrolling. (T-1767)
+- Tall fact cards (large text, or the chapter recap) now open at the top and can be scrolled right through instead of being cut off. (T-1773)

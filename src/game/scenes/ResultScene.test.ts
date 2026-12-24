@@ -249,6 +249,38 @@ describe('ResultScene', () => {
     }
   });
 
+  it('centres the column safely, so a tall card starts at the top and is not clipped', () => {
+    shown.length = 0;
+    const { scene, els, shutdown } = makeScene();
+    scene.create({ chapter, step: chapter.steps[0], stepIndex: 0, onDone: vi.fn() });
+    const style = els[0]?.['style'] as Record<string, string>;
+    expect(style['justifyContent']).toBe('safe center');
+    expect(style['overflowY']).toBe('auto');
+    shutdown();
+  });
+
+  it('each new card focuses the button without scrolling and puts the root back at the top', () => {
+    for (const open of [false, true]) {
+      shown.length = 0;
+      const { scene, els, handlers, shutdown } = makeScene();
+      const doc = (globalThis as Record<string, unknown>)['document'] as Record<string, unknown>;
+      doc['querySelector'] = vi.fn(() => (open ? {} : null));
+      scene.create({ chapter, step: chapter.steps[0], stepIndex: 0, onDone: vi.fn() });
+      const root = els[0] as Record<string, unknown>;
+      const focus = els[1]?.['focus'] as ReturnType<typeof vi.fn>;
+      expect(root['scrollTop']).toBe(0);
+      root['scrollTop'] = 400;
+      handlers.get('keydown-ENTER')?.();
+      expect(shown.map((s) => s.card.id)).toEqual(['a', 'b']);
+      expect(root['scrollTop']).toBe(0);
+      // An open dialog keeps focus; otherwise every render focuses without scrolling.
+      expect(focus.mock.calls).toEqual(
+        open ? [] : [[{ preventScroll: true }], [{ preventScroll: true }]],
+      );
+      shutdown();
+    }
+  });
+
   it('restores the previously focused element on teardown when focus is on body', () => {
     shown.length = 0;
     const { scene, parent, shutdown } = makeScene();

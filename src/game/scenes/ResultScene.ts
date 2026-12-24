@@ -119,7 +119,8 @@ export class ResultScene extends Phaser.Scene {
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
-      justifyContent: 'center',
+      // `safe` keeps the top of a tall card reachable when the column overflows and scrolls.
+      justifyContent: 'safe center',
       gap: '1rem',
       padding: '2rem',
       overflowY: 'auto',
@@ -189,7 +190,9 @@ export class ResultScene extends Phaser.Scene {
       // Do not move the focused button: a move plus re-focus makes screen readers re-read it.
       if (button.parentElement !== root) root.append(button);
       // Leave focus in an open dialog (pause menu, settings); this scene's root is not aria-modal.
-      if (!otherModalOpen(doc)) button.focus();
+      // The button is at the bottom: focusing it must not scroll the card's top out of view.
+      if (!otherModalOpen(doc)) button.focus({ preventScroll: true });
+      root.scrollTop = 0;
     };
     this.onNext = () => {
       seq.next();

@@ -2,7 +2,7 @@
 id: T-1773
 title: Fact cards open at the top and never clip
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high
