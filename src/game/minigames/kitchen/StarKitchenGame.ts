@@ -27,6 +27,15 @@ export const KITCHEN_SCENE_KEY = 'minigame-kitchen';
 const FADE_MS = 350;
 /** Scroll room under the last line, so it can be moved above the fixed Privacy link. */
 const LINK_CLEAR = 'max(52px, calc(1.25rem * var(--ui-scale,1) + 8px))';
+/**
+ * The picked look: a second edge inside the tile's border, and a tick on its corner. Neither takes
+ * room. No inline `outline` on a tile: it would beat the page's keyboard focus ring.
+ */
+const PICKED_EDGE = 'inset 0 0 0 3px #000, inset 0 0 0 5px #fff';
+const TICK_CSS =
+  'position:absolute;top:-7px;right:-7px;font-size:.7em;line-height:1;min-width:1em;padding:2px;border:1px solid #fff;border-radius:50%;background:#000;';
+/** Room under the pinned message for a tile's focus ring (2px offset + 3px line). */
+const RING_CLEAR = 8;
 /** Letter and shape per tile, so colour is never the only clue. */
 const LOOK: Record<Tile, { glyph: string; letter: string; name: string }> = {
   H: { glyph: '●', letter: 'H', name: 'hydrogen, circle' },
@@ -49,6 +58,7 @@ export class StarKitchenGame extends MiniGameScene {
   private freeMissUsed = false;
   private fade = { a: 1 };
   private fading: HTMLButtonElement[] = [];
+  private root: HTMLElement | null = null;
   private grid: HTMLElement | null = null;
   private goalEl: HTMLElement | null = null;
   private status: HTMLElement | null = null;
@@ -76,7 +86,7 @@ export class StarKitchenGame extends MiniGameScene {
     this.say(kitchenIntroLine(this.state.goal));
     this.onTeardown(() => {
       this.tweens.killTweensOf(this.fade);
-      this.grid = this.goalEl = this.status = this.factEl = null;
+      this.root = this.grid = this.goalEl = this.status = this.factEl = null;
       this.cells = [];
       this.fading = [];
     });
@@ -132,6 +142,14 @@ export class StarKitchenGame extends MiniGameScene {
       this.tryFuse(first, i);
     }
     this.render();
+    // A longer message must not end up over the tile just used.
+    this.reveal(i);
+  }
+
+  /** Scrolls just enough to show all of a tile, below the pinned message (scroll padding). */
+  private reveal(i: number): void {
+    const tile = this.cells[i];
+    if (typeof tile?.scrollIntoView === 'function') tile.scrollIntoView({ block: 'nearest' });
   }
 
   private tryFuse(a: number, b: number): void {
@@ -219,7 +237,8 @@ export class StarKitchenGame extends MiniGameScene {
         const check = document.createElement('span');
         check.setAttribute('aria-hidden', 'true');
         check.setAttribute('data-kitchen-check', '');
-        check.textContent = '✓ ';
+        check.textContent = '✓';
+        check.style.cssText = TICK_CSS;
         const label = document.createElement('span');
         label.textContent = text;
         c.replaceChildren(check, label);
@@ -228,14 +247,27 @@ export class StarKitchenGame extends MiniGameScene {
       c.setAttribute('aria-pressed', this.selected === i ? 'true' : 'false');
       c.setAttribute('tabindex', i === this.focusAt ? '0' : '-1');
       c.style.background = FILL[t];
-      c.style.outline = picked ? '4px dashed #fff' : 'none';
-      c.style.outlineOffset = picked ? '2px' : '0';
+      c.style.boxShadow = picked ? PICKED_EDGE : 'none';
     });
     if (this.goalEl) this.goalEl.textContent = kitchenGoalLine(this.state.helium4, this.state.goal);
   }
 
   private say(text: string): void {
     if (this.status) this.status.textContent = text;
+    this.keepMessageInView();
+  }
+
+  /**
+   * The message is pinned to the top of the scrolling area, and tiles scrolled into view stop below
+   * it. A message too tall to leave one tile showing (a small zoomed window) scrolls away instead.
+   */
+  private keepMessageInView(): void {
+    const { root, status } = this;
+    if (!root || !status) return;
+    const taken = (status.offsetHeight || 0) + RING_CLEAR;
+    const tooTall = taken + (this.cells[this.focusAt]?.offsetHeight || 0) > root.clientHeight;
+    status.style.position = tooTall ? 'static' : 'sticky';
+    root.style.scrollPaddingTop = tooTall ? '0px' : `${taken}px`;
   }
 
   private move(dr: number, dc: number): void {
@@ -243,7 +275,11 @@ export class StarKitchenGame extends MiniGameScene {
     const c = Math.min(GRID - 1, Math.max(0, (this.focusAt % GRID) + dc));
     this.focusAt = r * GRID + c;
     this.render();
+    // Before the focus, which scrolls: the window or the text size may have changed.
+    this.keepMessageInView();
     this.cells[this.focusAt]?.focus();
+    // focus() alone leaves a partly visible tile where it is.
+    this.reveal(this.focusAt);
   }
 
   private onKey(e: { key: string; repeat?: boolean; preventDefault(): void }): void {
@@ -277,8 +313,9 @@ export class StarKitchenGame extends MiniGameScene {
     const root = document.createElement('div');
     root.setAttribute('data-kitchen-ui', '');
     // Scrolls when the text and tiles are taller than the space (large text, zoom); it takes the
-    // pointer so the wheel works over the text too.
-    root.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_CLEAR};bottom:0;overflow:auto;padding-bottom:${LINK_CLEAR};box-sizing:border-box;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:auto;`;
+    // pointer so the wheel works over the text too. Isolated: the pinned message's z-index stays
+    // inside, under the miss and hint panel.
+    root.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_CLEAR};bottom:0;overflow:auto;padding-bottom:${LINK_CLEAR};box-sizing:border-box;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:auto;isolation:isolate;`;
     const para = (attr: string): HTMLElement => {
       const p = document.createElement('p');
       p.setAttribute(attr, '');
@@ -291,6 +328,8 @@ export class StarKitchenGame extends MiniGameScene {
     this.goalEl = para('data-kitchen-goal');
     this.status = para('data-kitchen-status');
     this.status.setAttribute('aria-live', 'polite');
+    // Black like the page behind, so it shows only as cover for the tiles scrolling under it.
+    this.status.style.cssText += 'position:sticky;top:0;z-index:1;background:#000;';
     this.factEl = para('data-kitchen-fact');
 
     const grid = document.createElement('div');
@@ -299,12 +338,13 @@ export class StarKitchenGame extends MiniGameScene {
     grid.setAttribute('aria-label', 'Star Kitchen tiles');
     grid.style.cssText = `display:inline-grid;grid-template-columns:repeat(${GRID},auto);gap:6px;pointer-events:auto;`;
     grid.addEventListener('keydown', (e) => this.onKey(e as unknown as KeyboardEvent));
+    this.root = root;
     this.grid = grid;
     this.cells = Array.from({ length: GRID * GRID }, (_, i) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.setAttribute('data-kitchen-tile', String(i));
-      b.style.cssText = `font:${uiFont(1.25)} sans-serif;color:#fff;border:2px solid #fff;border-radius:8px;min-width:${HIT_CSS};min-height:${HIT_CSS};padding:6px;pointer-events:auto;`;
+      b.style.cssText = `position:relative;font:${uiFont(1.25)} sans-serif;color:#fff;border:2px solid #fff;border-radius:8px;min-width:${HIT_CSS};min-height:${HIT_CSS};padding:6px;pointer-events:auto;`;
       b.addEventListener('click', () => this.pick(i));
       return b;
     });
