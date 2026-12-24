@@ -1517,3 +1517,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - On short screens the title buttons now sit in centred rows, so none are cut off at the sides. (T-1840)
 - In the string game, holding Down no longer steers Tachyon behind the text at the bottom of the screen. (T-1820)
 - In the redshift game, the words on the galaxy cards now stay inside the cards at 200% zoom and in other small windows. (T-1831)
+- In the spin game at normal text size, the ring now sits higher, so the words no longer lie over the yellow "down" dot. (T-1837)

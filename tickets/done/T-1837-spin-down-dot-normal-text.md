@@ -2,7 +2,7 @@
 id: T-1837
 title: Keep the spin "down" dot clear of the words at normal text size
 kind: bug
-status: ready
+status: done
 chapter: ch01
 parent: none
 priority: normal

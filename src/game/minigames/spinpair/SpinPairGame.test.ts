@@ -545,15 +545,28 @@ describe('SpinPairGame ring clear of the words', () => {
     }
   });
 
-  it('keeps the ring at the centre and the words across the stage at normal text', () => {
+  it('keeps the ring centred and full size, and the words across the stage, at normal text', () => {
     open('normal');
     expect(circles('down').map((c) => c.slice(0, 2))).toEqual([
-      [640, 320],
-      [640, 320],
-      [640, 430],
+      [640, 230],
+      [640, 230],
+      [640, 340],
     ]);
     expect(circles('down')[0]![2]).toBe(110);
     expect(wordsStart()).toBe(0);
+  });
+
+  it('keeps each lit dot between the mission line and the words at normal text', () => {
+    open('normal');
+    // The middle of the pulse, where the lit dot is biggest.
+    (h!.scene as unknown as { pulse: { k: number } }).pulse.k = 0.5;
+    // Game px, measured in a browser at 1280x720, 1024x768 and 960x540: the mission line ends
+    // by 70, and the words (bottom anchored) start no higher than 412.
+    for (const dir of ['up', 'down', 'left', 'right'] as Spin[])
+      for (const [, y, r] of circles(dir)) {
+        expect(y - r, dir).toBeGreaterThan(70);
+        expect(y + r, dir).toBeLessThan(412);
+      }
   });
 
   it('follows a text size change, from the observer and from the scale resize', () => {
@@ -571,8 +584,11 @@ describe('SpinPairGame ring clear of the words', () => {
     expect(wordsStart()).toBe(0);
   });
 
-  it('puts the win sparkle on the ring', () => {
-    open('max');
+  it.each([
+    ['normal', 640, 230],
+    ['max', 120, 320],
+  ])('puts the win sparkle on the ring at %s text', (textSize, x, y) => {
+    open(textSize);
     play(h!);
     for (let r = 1; r <= 3; r++) {
       answerRound();
@@ -581,7 +597,7 @@ describe('SpinPairGame ring clear of the words', () => {
         play(h!);
       }
     }
-    expect(vi.mocked(winSparkle).mock.calls[0]?.[1]).toBeLessThan(200);
+    expect(vi.mocked(winSparkle).mock.calls[0]?.slice(1, 3)).toEqual([x, y]);
   });
 
   it('leaves no observer, resize listener or pending frame across two restarts', () => {
