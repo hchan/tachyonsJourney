@@ -769,6 +769,45 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
     game.layOut(600, 900);
     expect(game.balls[0]).toBeCloseTo(466);
   });
+
+  const press = (e: string): void =>
+    (h!.scene.input.keyboard as unknown as { emit(e: string): void }).emit(e);
+  const glideDown = (): void => {
+    holdDown();
+    for (let t = 0; t < 2000; t += 100) h!.update(100);
+  };
+
+  it('gives Tachyon the Skip button room after the tugs, without moving the string (T-1844)', () => {
+    const game = laidOut();
+    // During the tugs the block also holds the Skip button.
+    game.layOut(420);
+    const string = [...game.beads];
+    press('keydown-SPACE');
+    press('keydown-SPACE');
+    game.layOut(483);
+    expect(game.beads).toEqual(string);
+    glideDown();
+    expect(game.balls[0]).toBeCloseTo(483 - 14);
+    // A longer message raises the limit, and a shorter one does not drop it again: no bobbing.
+    game.layOut(450);
+    expect(game.balls[0]).toBeCloseTo(450 - 14);
+    game.layOut(483);
+    expect(game.balls[0]).toBeCloseTo(450 - 14);
+  });
+
+  it('measures the downward limit afresh after a restart (T-1844)', () => {
+    const game = laidOut();
+    const restart = (): void => (h!.scene as unknown as { resetAttempt(): void }).resetAttempt();
+    game.layOut(420);
+    skipOpening(h!);
+    game.layOut(450);
+    restart();
+    game.layOut(420);
+    skipOpening(h!);
+    game.layOut(483);
+    glideDown();
+    expect(game.balls[0]).toBeCloseTo(483 - 14);
+  });
 });
 
 
