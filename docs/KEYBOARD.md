@@ -11,14 +11,16 @@ Every key the game reads, screen by screen, as built. Source of truth: the scene
 
 ## Everywhere
 
-| Key         | Where                                                                                                                                                                | What it does                                               |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Tab         | Every panel and dialog                                                                                                                                               | Moves focus; focus stays inside the open panel             |
-| Shift+Tab   | Every panel and dialog                                                                                                                                               | Moves focus backwards, wrapping inside the panel           |
-| Enter/Space | A focused button                                                                                                                                                     | Clicks it (the browser's own behaviour)                    |
-| Escape      | Chapter Select, Cosmic Calendar, Credits, Fact Book, Word Book, Discoveries, Friends, Explore, Tag Quiz, Recap Quiz, Bonus Games, Feedback, Settings, Confirm dialog | Closes the panel or dialog                                 |
-| Escape or P | Pause menu button is shown, nothing typed in a text field                                                                                                            | Opens the pause menu; a held key's auto-repeat is ignored  |
-| Escape      | Pause menu open, focus inside it                                                                                                                                     | Closes the pause menu; a held key's auto-repeat is ignored |
+| Key         | Where                                                                                                                                                                | What it does                                                |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Tab         | Each panel in the Escape row below, and the pause menu                                                                                                               | Moves focus; focus stays inside that panel or dialog        |
+| Shift+Tab   | Each panel in the Escape row below, and the pause menu                                                                                                               | Moves focus backwards, wrapping inside that panel or dialog |
+| Enter/Space | A focused button                                                                                                                                                     | Clicks it (the browser's own behaviour)                     |
+| Escape      | Chapter Select, Cosmic Calendar, Credits, Fact Book, Word Book, Discoveries, Friends, Explore, Tag Quiz, Recap Quiz, Bonus Games, Feedback, Settings, Confirm dialog | Closes the panel or dialog                                  |
+| Escape or P | Pause menu button is shown, nothing typed in a text field                                                                                                            | Opens the pause menu; a held key's auto-repeat is ignored   |
+| Escape      | Pause menu open, focus inside it                                                                                                                                     | Closes the pause menu; a held key's auto-repeat is ignored  |
+
+The mini-game attempt panel (`attemptPanel.ts`) is a group, not a dialog, and has no Tab handler. Tab and Shift+Tab move focus on in the page's own order, past the panel. `MiniGameScene.ts` handles only Escape there.
 
 ## Story screens
 
