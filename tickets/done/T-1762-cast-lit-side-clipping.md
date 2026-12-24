@@ -2,7 +2,7 @@
 id: T-1762
 title: Pale cast bodies no longer wash out to white when lit or speaking
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: high
