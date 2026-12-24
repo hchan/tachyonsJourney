@@ -155,7 +155,7 @@ export const ch09: Chapter = {
       id: 'ch09.fact.ratio-real',
       title: 'The real mix',
       body: 'In the real universe, dark matter and dark energy are close to 2 : 5 (Planck). But the push of dark energy is winning, so the universe is spreading out faster and faster.',
-      tag: 'best-idea',
+      tag: 'established',
     },
   ],
   extraMiniGames: [
