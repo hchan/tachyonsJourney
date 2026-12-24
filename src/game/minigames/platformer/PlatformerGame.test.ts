@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit } from '../../../story/types';
-import type { PlayerState } from '../../../core/platformer';
+import { platformAt, PLAYER_WIDTH, type PlayerState } from '../../../core/platformer';
+import { levelFor } from '../../../core/platformerLevels';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
@@ -1047,7 +1048,12 @@ describe('PlatformerGame at large text', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   /** A 1280x720 game at a text size, with the Privacy link where the browser puts it. */
-  function open(textSize: string): { size(next: string): void } {
+  function open(
+    textSize: string,
+    id = 'ch03.game',
+    difficulty: 'normal' | 'gentle' = 'normal',
+  ): { size(next: string): void } {
+    h?.restore();
     disconnected = 0;
     vi.stubGlobal(
       'ResizeObserver',
@@ -1061,7 +1067,7 @@ describe('PlatformerGame at large text', () => {
         }
       },
     );
-    h = createSceneHarness(PlatformerGame, { init: initFor('ch03.game') });
+    h = createSceneHarness(PlatformerGame, { init: { ...initFor(id), difficulty } });
     let size = textSize;
     const doc = document as unknown as { documentElement: unknown; getElementById: unknown };
     doc.documentElement = {
@@ -1136,5 +1142,157 @@ describe('PlatformerGame at large text', () => {
     h.shutdown();
     expect(disconnected).toBe(1);
     expect(h.liveDomNodes()).toBe(0);
+  });
+
+  /**
+   * The furthest right and the lowest the ledges are drawn, sampled over their whole motion in
+   * picture px (1280x720). Garry on the very end of a ledge sticks out by his own width.
+   */
+  function swept(id: string, gentle: boolean): { right: number; bottom: number } {
+    let right = 0;
+    let bottom = 0;
+    for (const p of levelFor(id, { gentle }).platforms)
+      for (let t = 0; t < 120; t += 0.05) {
+        const at = platformAt(p, t);
+        right = Math.max(right, at.x + p.width + PLAYER_WIDTH);
+        bottom = Math.max(bottom, 600 - at.y + 14);
+      }
+    return { right, bottom };
+  }
+  const notesBox = (): Node => find('data-platformer-notes');
+
+  it.each(['normal', 'gentle'] as const)(
+    'keeps the ch03 words right of every place a ledge goes (%s)',
+    (difficulty) => {
+      // Reduced motion is on in this harness: the box must still clear the moving ledges.
+      open('max', 'ch03.game', difficulty);
+      const left = (parseFloat(notesBox().style.marginLeft!) / 100) * 1280;
+      expect(left).toBeGreaterThan(swept('ch03.game', difficulty === 'gentle').right);
+      // And leaves most of the free half for the words.
+      expect(left).toBeLessThan(700);
+      // Short of the canvas edge, so no word touches it.
+      expect(notesBox().style.marginRight).toBe('12px');
+    },
+  );
+
+  it.each(['normal', 'gentle'] as const)(
+    'keeps the ch08 words below every ledge and between the buttons (%s)',
+    (difficulty) => {
+      open('normal', 'ch08.game', difficulty);
+      const notes = notesBox();
+      const top = (parseFloat(notes.style.top!) / 100) * 720;
+      expect(top).toBeGreaterThan(swept('ch08.game', difficulty === 'gentle').bottom);
+      expect(top).toBeLessThan(460);
+      expect(notes.style.cssText).toContain('position:absolute');
+      expect(notes.style.cssText).toContain('bottom:12px');
+      // Move buttons: 12 margin, two 72 px buttons and the 12 between them.
+      expect(parseInt(notes.style.left!, 10)).toBeGreaterThan(12 + 72 + 12 + 72);
+      expect(notes.style.right).toBe(notes.style.left);
+    },
+  );
+
+  it('keeps the ch08 words clear of Jump where it moves in from the Privacy link', () => {
+    open('max', 'ch08.game');
+    place();
+    const jumpFromRight = 12 + parseInt(pad().style.paddingRight!, 10) + 72;
+    expect(parseInt(notesBox().style.right!, 10)).toBeGreaterThan(jumpFromRight);
+    expect(notesBox().style.left).toBe(notesBox().style.right);
+  });
+
+  it('hides the ch08 words while the miss or hint panel lies over them', () => {
+    open('normal', 'ch08.game');
+    h.update(16);
+    const notes = notesBox();
+    h.click(h.panelButton('Hint'));
+    h.update(16);
+    expect(notes.style.opacity).toBe('0');
+    h.click(h.panelButton('Close'));
+    h.update(16);
+    expect(notes.style.opacity).toBe('');
+
+    fall();
+    fall();
+    h.update(16);
+    expect(notes.style.opacity).toBe('0');
+    // Out of sight only: a screen reader still has the lines.
+    expect(notes.style.visibility ?? '').toBe('');
+    h.click(h.panelButton('Try again'));
+    h.update(16);
+    expect(notes.style.opacity).toBe('');
+  });
+
+  it('leaves the ch03 words, which start above the panel, in sight', () => {
+    open('normal');
+    h.update(16);
+    h.click(h.panelButton('Hint'));
+    h.update(16);
+    expect(notesBox().style.opacity ?? '').toBe('');
+  });
+
+  it('puts the live line and the ledge line first in a box too tall for its room', () => {
+    open('max');
+    const notes = notesBox();
+    const msg = find('aria-live');
+    const ledge = find('data-platformer-ledge');
+    Object.assign(notes, { scrollHeight: 500, clientHeight: 300 });
+    resized();
+    expect(Number(msg.style.order)).toBeLessThan(Number(ledge.style.order));
+    expect(Number(ledge.style.order)).toBeLessThan(0);
+    for (const attr of ['data-mini-intro', 'data-platformer-goal', 'data-platformer-stage'])
+      expect(nodes().find((n) => attr in n.attrs)?.style.order ?? '').toBe('');
+    // It reads in the same order when everything fits again.
+    notes.scrollHeight = 300;
+    resized();
+    expect(msg.style.order).toBe('');
+    expect(ledge.style.order).toBe('');
+  });
+
+  it('moves Jump clear of the Privacy link after a resize that only moves the canvas', () => {
+    open('max');
+    jump().getBoundingClientRect = rect(1196, 636, 1268, 708);
+    pad().getBoundingClientRect = rect(12, 636, 1268, 708);
+    // No size changed, so the ResizeObserver stays silent: only the scale manager speaks.
+    (h.scene.game.scale as unknown as { emit(e: string): void }).emit('resize');
+    expect(1268 - parseInt(pad().style.paddingRight || '0', 10)).toBeLessThan(1168);
+  });
+
+  it('leaves nothing watching or waiting across two restarts', () => {
+    const observers: { fire(): void; disconnected: number }[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        disconnected = 0;
+        constructor(readonly fire: () => void) {
+          observers.push(this);
+        }
+        observe(): void {}
+        disconnect(): void {
+          this.disconnected += 1;
+        }
+      },
+    );
+    let frames = 0;
+    const pending = new Set<number>();
+    vi.stubGlobal('requestAnimationFrame', () => {
+      pending.add(++frames);
+      return frames;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => pending.delete(id));
+    h = createSceneHarness(PlatformerGame, { init: initFor('ch03.game') });
+    const scale = h.scene.game.scale as unknown as { listenerCount(e: string): number };
+    for (let run = 0; run < 3; run++) {
+      if (run > 0) h.shutdown();
+      expect(pending.size).toBe(0);
+      h.create();
+      observers[run]!.fire();
+      expect(pending.size).toBe(1);
+      // The stage frame's listener and the game's own, never more.
+      expect(scale.listenerCount('resize')).toBe(2);
+    }
+    expect(observers.map((o) => o.disconnected)).toEqual([1, 1, 0]);
+    h.shutdown();
+    expect(observers.map((o) => o.disconnected)).toEqual([1, 1, 1]);
+    expect(pending.size).toBe(0);
+    expect(scale.listenerCount('resize')).toBe(0);
   });
 });
