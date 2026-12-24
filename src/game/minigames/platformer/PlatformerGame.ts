@@ -248,7 +248,8 @@ export class PlatformerGame extends MiniGameScene {
       this.say(
         this.level.direction === 'up' ? PLATFORMER_LINES.reachedTop : PLATFORMER_LINES.homeAtLast,
       );
-      winSparkle(this, this.player.x + this.shift, this.player.y, this.miniInit.reducedMotion);
+      const hero = this.heroOnScreen();
+      winSparkle(this, hero.x, hero.y, this.miniInit.reducedMotion);
       this.win();
     } else if (res.respawned) {
       this.falls += 1;
@@ -676,34 +677,42 @@ export class PlatformerGame extends MiniGameScene {
     this.reveal();
   }
 
+  /** A level point on screen: the view follows the player (time-free, no sway), y points up. */
+  private toScreen(x: number, y: number): { x: number; y: number } {
+    const sideways = this.level.direction === 'sideways';
+    const viewX = sideways ? Math.max(0, this.player.x - VIEW_W / 2) : 0;
+    const viewY = sideways ? 0 : Math.max(0, this.player.y - 260);
+    return { x: x - viewX + this.shift, y: GROUND_SCREEN_Y - (y - viewY) };
+  }
+
+  /** The middle of the drawn hero on screen. The level holds the place of their feet. */
+  private heroOnScreen(): { x: number; y: number } {
+    const feet = this.toScreen(this.player.x, this.player.y);
+    return { x: feet.x, y: feet.y - PLAYER_WIDTH / 2 };
+  }
+
   private draw(): void {
     const g = this.gfx;
     if (!g) return;
     g.clear();
     const { player, level } = this;
-    const sideways = level.direction === 'sideways';
-    // View follows the player (time-free, no sway). Y points up in the world.
-    const viewX = sideways ? Math.max(0, player.x - VIEW_W / 2) : 0;
-    const viewY = sideways ? 0 : Math.max(0, player.y - 260);
-    const sx = (x: number): number => x - viewX + this.shift;
-    const sy = (y: number): number => GROUND_SCREEN_Y - (y - viewY);
-
     const hc = this.highContrast;
     g.fillStyle(hc ? 0x000000 : 0x10163a, 1);
     g.fillRect(0, 0, VIEW_W, VIEW_H);
     level.platforms.forEach((p, i) => {
       const at = platformAt(p, player.time);
+      const screen = this.toScreen(at.x, at.y);
       const isGoal = i === level.goal;
       g.fillStyle(hc ? (isGoal ? 0x66ffcc : 0xffffff) : isGoal ? 0x66ffcc : 0x8a8aff, 1);
-      g.fillRect(sx(at.x), sy(at.y), p.width, PLATFORM_THICKNESS);
+      g.fillRect(screen.x, screen.y, p.width, PLATFORM_THICKNESS);
       if (hc) {
         g.lineStyle(3, isGoal ? 0xffff00 : 0xffffff, 1);
-        g.strokeRect(sx(at.x), sy(at.y), p.width, PLATFORM_THICKNESS);
+        g.strokeRect(screen.x, screen.y, p.width, PLATFORM_THICKNESS);
       }
       if (i === level.goal) {
         // A flag, so the goal does not rely on colour alone.
-        const poleX = sx(at.x + p.width / 2);
-        const top = sy(at.y) - FLAG_HEIGHT;
+        const poleX = screen.x + p.width / 2;
+        const top = screen.y - FLAG_HEIGHT;
         g.fillStyle(0xffffff, 1);
         g.fillRect(poleX - 2, top, 4, FLAG_HEIGHT);
         g.fillTriangle(
@@ -716,16 +725,17 @@ export class PlatformerGame extends MiniGameScene {
         );
       }
     });
+    const hero = this.heroOnScreen();
     drawCastGlyph(
       g,
-      sx(player.x),
-      sy(player.y) - PLAYER_WIDTH / 2,
+      hero.x,
+      hero.y,
       PLAYER_WIDTH / 2,
       this.level.direction === 'up' ? GARRY_LOOK : MOLLY_LOOK,
     );
     if (hc) {
       g.lineStyle(3, 0xff00ff, 1);
-      g.strokeCircle(sx(player.x), sy(player.y) - PLAYER_WIDTH / 2, PLAYER_WIDTH / 2 + 2);
+      g.strokeCircle(hero.x, hero.y, PLAYER_WIDTH / 2 + 2);
     }
   }
 }
