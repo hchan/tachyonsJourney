@@ -22,6 +22,7 @@ From the science review of T-1763. Tags do not change. Use this wording exactly.
 - **SN-085**, replace the "Physics expects ... may have been smooth" sentence with: "Standard physics expects the hot early universe to have changed state as it cooled, but smoothly, not suddenly like freezing water. Sharper changes are possible but unproven."
 - **`ch04.tip.eye-green`**, second sentence becomes: "Picture a green lamp and a deep red lamp, giving out equal light energy. The green one looks much brighter!" The first sentence stays.
 - **`ch10.tip.ruler`**, second sentence becomes: "Luckily, Hubble and Lemaître showed that stretched light can be our ruler for far galaxies." The first sentence stays.
+- `docs/SCIENCE-NOTES.md`: remove the "Chapter 8 mammals" open item. SN-004, SN-005, SN-079 and SN-095 cover it.
 - Do not put "2 : 5" in a mini-game tip body: `ch09-ch12-tips.test.ts` bans it.
 
 ## Acceptance
