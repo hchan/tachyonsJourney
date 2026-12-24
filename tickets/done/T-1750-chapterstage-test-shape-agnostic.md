@@ -2,7 +2,7 @@
 id: T-1750
 title: ChapterStage prop test does not depend on geometry type names
 kind: task
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
