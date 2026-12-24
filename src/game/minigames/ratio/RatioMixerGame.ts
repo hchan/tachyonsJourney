@@ -69,7 +69,9 @@ export class RatioMixerGame extends MiniGameScene {
   private root: HTMLElement | null = null;
   private msg: HTMLElement | null = null;
   private counts: HTMLElement | null = null;
-  /** Last mood posted: the live region only changes when this does. */
+  /** Visually hidden copy of the counts inside the live region, so changes are heard. */
+  private countsSaid: HTMLElement | null = null;
+  /** Last mood posted: the mood line only changes when this does. */
   private mood: EinsteinMood | null = null;
   /** True while the shared miss panel is open: keys are ignored then. */
   private panelOpen = false;
@@ -198,16 +200,24 @@ export class RatioMixerGame extends MiniGameScene {
     this.draw();
   }
 
-  /** Redraw the mini-universe and counts. Tweens the lean unless reduced motion. */
+  /**
+   * Redraw the mini-universe and counts. Tweens the lean unless reduced motion. New counts are
+   * also announced, except on the first draw, where the how-to-play line is heard instead.
+   */
   private refresh(immediate: boolean): void {
     if (this.counts) {
-      this.counts.textContent = ratioCountsLine(
+      const text = ratioCountsLine(
         this.mix.matter,
         this.mix.energy,
         MAX_TOKENS,
         this.round + 1,
         ROUNDS.length,
       );
+      // An unchanged line is not written again, so it is never read out twice.
+      if (this.counts.textContent !== text) {
+        this.counts.textContent = text;
+        if (!immediate && this.countsSaid) this.countsSaid.textContent = text;
+      }
     }
     this.updateMood();
     const target = lean(this.mix);
@@ -307,9 +317,15 @@ export class RatioMixerGame extends MiniGameScene {
     root.setAttribute('data-ratio-ui', '');
     root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     // The message sits at the top so the shared miss panel (bottom) never covers it.
+    // One polite region holds the message and a hidden copy of the counts, written separately.
+    const live = document.createElement('div');
+    live.setAttribute('aria-live', 'polite');
     const msg = document.createElement('p');
-    msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto;max-width:640px;';
+    const countsSaid = document.createElement('div');
+    countsSaid.style.cssText =
+      'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);';
+    live.append(msg, countsSaid);
     // One top block below the mission line holds the concept line, then the message.
     const topBlock = document.createElement('div');
     topBlock.style.cssText = `position:absolute;left:0;right:0;top:${MISSION_CLEAR};`;
@@ -348,15 +364,16 @@ export class RatioMixerGame extends MiniGameScene {
     this.mixBtn = mk('Mix it', 'Enter', () => this.check());
     controls.append(counts, keysNote, ruleNote, ...buttons, this.mixBtn);
     introLine(this.miniInit.spec, topBlock);
-    topBlock.append(msg);
+    topBlock.append(live);
     root.append(topBlock, controls);
     this.controls = controls;
     this.mountOverlay(root);
     this.root = root;
     this.msg = msg;
     this.counts = counts;
+    this.countsSaid = countsSaid;
     this.onTeardown(() => {
-      this.root = this.msg = this.counts = this.controls = null;
+      this.root = this.msg = this.counts = this.countsSaid = this.controls = null;
       this.mixBtn = null;
       this.firstControl = null;
     });

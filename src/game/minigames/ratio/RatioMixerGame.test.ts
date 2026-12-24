@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit } from '../../../story/types';
+import { EINSTEIN_LINES, MAX_TOKENS, ROUNDS } from '../../../core/ratio';
+import { ratioBalancesLine, ratioCountsLine } from '../../../story/miniGameLines';
 
 const sparkle = vi.hoisted(() => vi.fn());
 vi.mock('../winSparkle', () => ({ winSparkle: sparkle }));
@@ -506,5 +508,90 @@ describe('RatioMixerGame high contrast', () => {
       (c) => c.m === 'fillStyle' && [0xdd9944, 0x66cc88, 0x5577dd].includes(c.a[0] as number),
     );
     expect(fill?.a[1]).toBe(0.85);
+  });
+});
+
+describe('RatioMixerGame announces the counts', () => {
+  type N = { attrs: Record<string, string>; textContent: string; all(): N[] };
+  const press = (key: string, n: number) => {
+    for (let i = 0; i < n; i++) h.scene.input.keyboard?.emit(key);
+  };
+  const region = (): N => {
+    const body = (document as unknown as { body: N }).body;
+    const live = body.all().filter((n) => n.attrs['aria-live'] === 'polite');
+    expect(live).toHaveLength(1);
+    return live[0]!;
+  };
+  const heard = () =>
+    region()
+      .all()
+      .map((n) => n.textContent)
+      .filter((t) => t !== '');
+  const counts = (matter: number, energy: number, round = 1) =>
+    ratioCountsLine(matter, energy, MAX_TOKENS, round, ROUNDS.length);
+  /** Every textContent write inside the live region from now on (a write can be re-announced). */
+  const watchWrites = (): string[] => {
+    const writes: string[] = [];
+    for (const node of region().all()) {
+      let text = node.textContent;
+      Object.defineProperty(node, 'textContent', {
+        configurable: true,
+        get: () => text,
+        set: (value: string) => {
+          text = value;
+          writes.push(value);
+        },
+      });
+    }
+    return writes;
+  };
+
+  it('keeps only the how-to-play line in the region at the start', () => {
+    start();
+    expect(heard()).toEqual(['Mix 2 : 5']);
+  });
+
+  it('puts the new counts in the one polite region after each change', () => {
+    start();
+    press('keydown-M', 1);
+    expect(heard()).toContain(counts(1, 0));
+    press('keydown-E', 1);
+    expect(heard()).toContain(counts(1, 1));
+    h.click(h.panelButton('- Dark matter'));
+    expect(heard()).toContain(counts(0, 1));
+    expect(heard()).not.toContain(counts(1, 1));
+  });
+
+  it('keeps both the mood line and the counts when one step changes both', () => {
+    start();
+    press('keydown-E', 5);
+    press('keydown-M', 2);
+    expect(heard()).toEqual([EINSTEIN_LINES.content, counts(2, 5)]);
+  });
+
+  it('writes nothing when a press changes nothing, at zero or at the top', () => {
+    start();
+    const atZero = watchWrites();
+    press('keydown-N', 1);
+    press('keydown-R', 1);
+    expect(atZero).toEqual([]);
+    press('keydown-M', MAX_TOKENS);
+    const atTop = watchWrites();
+    press('keydown-M', 1);
+    expect(atTop).toEqual([]);
+  });
+
+  it('gives the cleared counts with the new round and after Retry', () => {
+    start();
+    press('keydown-M', 2);
+    press('keydown-E', 5);
+    press('keydown-ENTER', 1);
+    expect(heard()).toEqual([ratioBalancesLine(4, 10), counts(0, 0, 2)]);
+    press('keydown-M', 1);
+    press('keydown-E', 1);
+    press('keydown-ENTER', 2); // the first miss is free; the second opens the panel
+    expect(heard()).toContain(counts(1, 1, 2));
+    h.click(h.panelButton('Try again'));
+    expect(heard()).toEqual(['Try 4 dark matter and 10 dark energy.', counts(0, 0, 2)]);
   });
 });
