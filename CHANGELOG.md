@@ -1576,3 +1576,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the string game in a small window at large or huge text, the two characters sit higher and smaller, so the mission line no longer covers their faces. (T-1902)
 - Keyboard doc test now checks only the Escape row, so rewording other rows no longer breaks it (developer-facing). (T-1903)
 - A new `textmax-small` QA suite checks every mini-game at the largest text in small windows, with the hint open and after a win. (T-1856)
+- The sound caption no longer covers Girl Tachyon's face in the string game at the largest text, or the flag and flag ledge of Garry's climb in small windows. (T-1901)

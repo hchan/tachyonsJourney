@@ -2,7 +2,7 @@
 id: T-1901
 title: Only the platform games move the sound caption beside Menu
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal
