@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TRAILER_SHOTS } from '../../../story/trailer';
 import { MIN_FLASH_GAP_MS, fadeAlpha, shotMs, totalMs } from '../../../core/trailerTimeline';
 import { BACKDROP_IDS } from '../../../three/stages/backdrops';
@@ -99,7 +99,15 @@ function browserKeys(fire: (type: string, ev: object) => void) {
 
 const state = { modal: false };
 
-function rig(opts: { reduced?: boolean; onDone?: () => void; particles?: () => unknown } = {}) {
+function rig(
+  opts: {
+    reduced?: boolean;
+    onDone?: () => void;
+    particles?: () => unknown;
+    /** false leaves the first caption's timer pending. */
+    tick?: boolean;
+  } = {},
+) {
   state.modal = false;
   const made: FakeEl[] = [];
   const winListeners = new Map<string, Set<Fn>>();
@@ -155,6 +163,7 @@ function rig(opts: { reduced?: boolean; onDone?: () => void; particles?: () => u
   const onDone = opts.onDone ?? vi.fn();
   scene.init({ reducedMotion: opts.reduced === true, onDone });
   scene.create();
+  if (opts.tick !== false) vi.advanceTimersByTime(0);
   const caption = made.find((e) => e.attrs['aria-live'] === 'polite') as FakeEl;
   const tagEl = made.find((e) => e.attrs['data-role'] === 'tag') as FakeEl;
   const textEl = made.find((e) => e.attrs['data-role'] === 'caption-text') as FakeEl;
@@ -190,7 +199,12 @@ function rig(opts: { reduced?: boolean; onDone?: () => void; particles?: () => u
   };
 }
 
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => void vi.useFakeTimers());
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('trailer data', () => {
   it('uses only known backdrops and never flashes faster than the limit', () => {
@@ -208,6 +222,15 @@ describe('TrailerScene captions', () => {
     expect(r.skip.textContent).toBe('Skip');
     expect(r.skip.style['minWidth']).toMatch(/44|--hit|var/);
     expect(r.skip.style['minHeight']).toBe(r.skip.style['minWidth']);
+  });
+
+  it('leaves the live region empty at create and fills it one tick later', () => {
+    const r = rig({ tick: false });
+    expect(r.textEl.textContent).toBe('');
+    expect(r.tagEl.textContent).toBe('');
+    expect(r.tagEl.style['display']).toBe('none');
+    vi.advanceTimersByTime(0);
+    expect(r.textEl.textContent).toBe(TRAILER_SHOTS[0]?.caption);
   });
 
   it('shows a visible tag label for a tagged shot and none for an untagged one', () => {
@@ -344,6 +367,16 @@ describe('TrailerScene ending', () => {
     },
   );
 
+  it('cancels a repeated keydown on Skip, and leaves a fresh one alone', () => {
+    const r = rig();
+    const held = vi.fn();
+    r.skip.fire('keydown', { repeat: true, preventDefault: held });
+    expect(held).toHaveBeenCalledOnce();
+    const fresh = vi.fn();
+    r.skip.fire('keydown', { repeat: false, preventDefault: fresh });
+    expect(fresh).not.toHaveBeenCalled();
+  });
+
   it.each(['freshEnter', 'freshSpace'] as const)('%s on Skip skips', (press) => {
     const r = rig();
     r.run(500);
@@ -386,6 +419,46 @@ describe('TrailerScene shutdown', () => {
     expect(r.events.listenerCount('shutdown')).toBe(0);
     r.run(totalMs(false));
     r.key('x');
+    expect(r.onDone).not.toHaveBeenCalled();
+  });
+});
+
+describe('TrailerScene restarts', () => {
+  const all = (r: ReturnType<typeof rig>, role: string): FakeEl[] =>
+    r.made.filter((e) => e.attrs['data-role'] === role);
+
+  it('cancels the first caption timer when the scene is left first, across two restarts', () => {
+    const r = rig({ tick: false });
+    r.shutdown();
+    expect(vi.getTimerCount()).toBe(0);
+    for (let i = 0; i < 2; i++) {
+      r.scene.create();
+      expect(vi.getTimerCount()).toBe(1);
+      r.shutdown();
+      expect(vi.getTimerCount()).toBe(0);
+    }
+    vi.runAllTimers();
+    expect(all(r, 'caption-text').map((e) => e.textContent)).toEqual(['', '', '']);
+  });
+
+  it('a second create with no shutdown replaces the first run, and Skip is unarmed again', () => {
+    const r = rig({ tick: false });
+    r.skip.fire('keydown', { repeat: false, preventDefault: vi.fn() });
+    r.scene.create();
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(0);
+    expect(all(r, 'caption-text').map((e) => e.textContent)).toEqual([
+      '',
+      TRAILER_SHOTS[0]?.caption,
+    ]);
+    expect(r.root.children.length).toBe(2);
+    expect(r.skip.listenerCount()).toBe(0);
+    expect(r.winCount()).toBe(1);
+    expect(r.input.listenerCount('pointerdown')).toBe(1);
+    expect(r.regEvents.listenerCount('changedata-reducedMotion')).toBe(1);
+    const skip = r.made.filter((e) => e.tag === 'button').at(-1) as FakeEl;
+    browserKeys((t, e) => skip.fire(t, e)).enterThatOpenedTheScene();
+    r.run(2000);
     expect(r.onDone).not.toHaveBeenCalled();
   });
 });

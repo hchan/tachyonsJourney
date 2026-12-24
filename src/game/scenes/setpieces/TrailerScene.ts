@@ -61,6 +61,8 @@ export class TrailerScene extends Phaser.Scene {
   private caption?: HTMLElement;
   private tagEl?: HTMLElement;
   private textEl?: HTMLElement;
+  /** Pending first fill of the live region; see create. */
+  private captionTimer: ReturnType<typeof setTimeout> | undefined;
   private skipButton?: HTMLButtonElement;
   /** Systems captured at create time: Phaser can null them before SHUTDOWN reaches us (T-0275). */
   private refs?: {
@@ -113,6 +115,11 @@ export class TrailerScene extends Phaser.Scene {
     this.refs.input?.off('pointerdown', this.onPointer);
     this.refs.input?.on('pointerdown', this.onPointer);
     window.addEventListener('keydown', this.onKey);
+    // Empty first, filled one tick later: a region that already holds text when it appears is often not announced.
+    this.captionTimer = setTimeout(() => {
+      this.captionTimer = undefined;
+      this.fillCaption();
+    }, 0);
     this.showShot(0);
     this.apply(1);
   }
@@ -186,16 +193,23 @@ export class TrailerScene extends Phaser.Scene {
     const shot = TRAILER_SHOTS[index];
     if (!shot) return;
     this.shown = index;
-    if (this.textEl) this.textEl.textContent = shot.caption;
-    if (this.tagEl) {
-      this.tagEl.hidden = shot.tag === undefined;
-      // The inline display would override `hidden`, so keep it in step.
-      this.tagEl.style.display = shot.tag === undefined ? 'none' : 'inline-block';
-      this.tagEl.textContent = shot.tag === undefined ? '' : tagLabel(shot.tag);
-    }
+    // While the first fill is pending, its timer writes whichever shot is showing by then.
+    if (this.captionTimer === undefined) this.fillCaption();
     const gen = ++this.gen;
     this.unmountStage();
     void this.mountShot(shot.backdrop, gen);
+  }
+
+  private fillCaption(): void {
+    const shot = TRAILER_SHOTS[this.shown];
+    if (!shot) return;
+    if (this.textEl) this.textEl.textContent = shot.caption;
+    if (this.tagEl) {
+      this.tagEl.hidden = shot.tag === undefined;
+      // index.html makes `hidden` beat an inline display; this one is kept in step all the same.
+      this.tagEl.style.display = shot.tag === undefined ? 'none' : 'inline-block';
+      this.tagEl.textContent = shot.tag === undefined ? '' : tagLabel(shot.tag);
+    }
   }
 
   /** The backdrop is a bonus: without WebGL2 or three the DOM captions stand alone. */
@@ -302,7 +316,7 @@ export class TrailerScene extends Phaser.Scene {
     tag.setAttribute('data-role', 'tag');
     tag.hidden = true;
     Object.assign(tag.style, {
-      display: 'inline-block',
+      display: 'none',
       marginRight: '0.6em',
       padding: '0.1em 0.6em',
       border: '2px solid #ffe84a',
@@ -355,6 +369,8 @@ export class TrailerScene extends Phaser.Scene {
     // Clear the fields first: unmount can throw and the DOM cleanup below must still run.
     this.unmountStage();
     this.hostPromise = null;
+    clearTimeout(this.captionTimer);
+    this.captionTimer = undefined;
     const skip = this.skipButton;
     skip?.removeEventListener('click', this.onSkip);
     skip?.removeEventListener('keydown', this.onSkipKey);
