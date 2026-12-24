@@ -123,7 +123,8 @@ export const RATIO_LINES = {
   twiceStillBalances:
     'Twice as much of each still balances in this game. In real space, the push of dark energy is winning.',
   keysNote: 'Keys: M and N change the pull. E and R change the push. Enter = mix.',
-  ruleNote: 'This balance is a game rule, not a measurement.',
+  ruleNote:
+    'The real universe has a mix close to 2 : 5. The balancing is a rule we made up for this game.',
 } as const;
 
 export function ratioBalancesLine(matter: number, energy: number): string {

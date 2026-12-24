@@ -187,7 +187,7 @@ export const ch10: Chapter = {
     tip: {
       id: 'ch10.tip.ruler',
       title: 'A ruler made of light',
-      body: 'Nobody can walk to a galaxy with a tape measure. Hubble and Lemaître showed that stretched light can work as a ruler for far galaxies instead.',
+      body: 'Nobody can walk to a galaxy with a tape measure. Luckily, Hubble and Lemaître showed that stretched light can be our ruler for far galaxies.',
       tag: 'established',
     },
   },
