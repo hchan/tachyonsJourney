@@ -1538,3 +1538,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the last mini-game, Tachyon can now steer down as far as the text box once the opening tugs are over. (T-1844)
 - With large text in a small window the Hint button no longer covers the start of a mini-game's hint, and pressing Enter on the hint no longer checks the answer behind it. (T-1834)
 - The words on the Hint and Keep going buttons now use the same font and size as the Menu button, at every window size and text size. (T-1852)
+- In the string game, the Menu button no longer covers the end of the progress bar at large text sizes. (T-1853)

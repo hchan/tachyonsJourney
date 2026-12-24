@@ -1300,3 +1300,210 @@ describe('StringGame string end clear of the Hint button (T-1850)', () => {
     }
   });
 });
+
+describe('StringGame clear of the Menu button and a Hint on either side (T-1853)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const find = (attr: string): FakeNode => {
+    const doc = (globalThis as unknown as { document: FakeDocument }).document;
+    return doc.body.all().find((n) => n.attrs[attr] !== undefined) as FakeNode;
+  };
+  interface Box {
+    offsetLeft: number;
+    offsetTop: number;
+    offsetWidth: number;
+    offsetHeight: number;
+  }
+  const NONE: Box = { offsetLeft: 0, offsetTop: 0, offsetWidth: 0, offsetHeight: 0 };
+  interface Layout {
+    width: number;
+    height: number;
+    mission: { offsetTop: number; offsetHeight: number };
+    hint: Box;
+    menu: Box;
+  }
+  /** 640x360, largest text, with Hint in the top-left corner, level with Menu (T-1841). */
+  const CORNERS: Layout = {
+    width: 640,
+    height: 360,
+    mission: { offsetTop: 72, offsetHeight: 60 },
+    hint: { offsetLeft: 8, offsetTop: 8, offsetWidth: 101, offsetHeight: 66 },
+    menu: { offsetLeft: 530, offsetTop: 8, offsetWidth: 102, offsetHeight: 66 },
+  };
+  /** 1280x720, largest text: Menu reaches past the progress bar's right end. */
+  const WIDE: Layout = {
+    width: 1280,
+    height: 720,
+    mission: { offsetTop: 96, offsetHeight: 40 },
+    hint: { offsetLeft: 1168, offsetTop: 104, offsetWidth: 104, offsetHeight: 66 },
+    menu: { offsetLeft: 1168, offsetTop: 8, offsetWidth: 104, offsetHeight: 66 },
+  };
+
+  function game() {
+    const drawn = { line: [] as number[], beads: [] as number[], ball: 0, bar: [0, 0, 0] };
+    let colour = 0;
+    const gfx: unknown = new Proxy(() => gfx, {
+      get: (_t, key) => {
+        if (key === 'then') return undefined;
+        if (key === 'scene') return {};
+        return (...a: number[]) => {
+          if (key === 'clear') drawn.line.length = drawn.beads.length = 0;
+          if (key === 'moveTo' || key === 'lineTo') drawn.line.push(a[0] as number);
+          if (key === 'fillStyle') colour = a[0] as number;
+          if (key === 'fillCircle' && colour === 0x66aaff) drawn.ball = a[0] as number;
+          else if (key === 'fillCircle') drawn.beads.push(a[0] as number);
+          // The progress bar's track, then its fill: keep the track's ends and the fill's width.
+          if (key === 'fillRect' && a[1] === 16) {
+            if (colour === 0x66ffcc) drawn.bar[2] = a[2] as number;
+            else drawn.bar.splice(0, 2, a[0] as number, (a[0] as number) + (a[2] as number));
+          }
+          return gfx;
+        };
+      },
+    });
+    const watched: unknown[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(el: unknown): void {
+          watched.push(el);
+        }
+        disconnect(): void {
+          watched.length = 0;
+        }
+      },
+    );
+    const menu: Box = { ...NONE };
+    const hh = createSceneHarness(StringGame, { init });
+    h = hh;
+    // The shell's Menu button, outside the game's overlay.
+    Object.assign(document, {
+      querySelector: (s: string) => (s === '.ui-root > [aria-haspopup="dialog"]' ? menu : null),
+    });
+    (hh.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => gfx;
+    hh.create();
+    const scale = (hh.scene.game as unknown as { scale: FakeEmitter }).scale;
+    return {
+      drawn,
+      watched,
+      menu,
+      scale,
+      layOut(l: Layout, blockTop = l.height * 0.66): void {
+        const root = find('data-string-ui');
+        Object.assign(root.parent as FakeNode, { clientWidth: l.width, clientHeight: l.height });
+        Object.assign(root, { offsetTop: blockTop, offsetWidth: l.width, offsetHeight: 100 });
+        Object.assign(find('data-mission'), l.mission);
+        Object.assign(find('data-hint-button'), l.hint);
+        Object.assign(menu, l.menu);
+        scale.emit('resize');
+      },
+      firstBead: (): number => drawn.beads[0]!,
+      lastBead: (): number => drawn.beads[drawn.beads.length - 1]!,
+    };
+  }
+  const px = (l: Layout, v: number): number => (v * 720) / l.height;
+  const right = (l: Layout, b: Box): number => px(l, b.offsetLeft + b.offsetWidth);
+
+  /** The same, but with Hint low enough to reach down to the string. */
+  const LOW_LEFT: Layout = { ...CORNERS, hint: { ...CORNERS.hint, offsetTop: 82 } };
+
+  it('keeps a sensible string length with Hint on the left', () => {
+    const g = game();
+    g.layOut(LOW_LEFT, 163);
+    expect(g.lastBead() - g.firstBead()).toBeGreaterThanOrEqual(900);
+    expect(g.lastBead()).toBe(1180);
+    // Level with Menu, both are above the string: it keeps its whole length.
+    g.layOut({ ...CORNERS, width: 641 }, 163);
+    expect([g.firstBead(), g.lastBead()]).toEqual([100, 1180]);
+  });
+
+  it('starts the string right of a Hint button on the left that reaches down to it', () => {
+    const g = game();
+    const low = LOW_LEFT;
+    skipOpening(h!);
+    g.layOut(low, 163);
+    expect(g.firstBead() - 17).toBeGreaterThan(right(low, low.hint));
+    expect(Math.min(...g.drawn.line)).toBe(g.firstBead());
+    expect(g.lastBead()).toBe(1180);
+    const start = g.firstBead();
+    h!.update(16);
+    expect(g.drawn.ball).toBeGreaterThanOrEqual(start);
+    // The button hides on a win: the string does not spring back.
+    run(h!, STRING_MAX_DURATION_MS);
+    expect(h!.results).toHaveLength(1);
+    expect(g.drawn.ball).toBe(1180);
+    g.layOut({ ...low, hint: NONE }, 163);
+    expect(g.firstBead()).toBe(start);
+  });
+
+  it('ends the progress bar left of a Menu button that reaches over it', () => {
+    const g = game();
+    skipOpening(h!);
+    g.layOut(WIDE);
+    expect(g.drawn.bar[0]).toBe(100);
+    expect(g.drawn.bar[1]).toBeLessThan(WIDE.menu.offsetLeft);
+    // Measured, not fixed: a wider button moves the end further in.
+    const before = g.drawn.bar[1]!;
+    g.layOut({ ...WIDE, menu: { ...WIDE.menu, offsetLeft: 1148, offsetWidth: 124 } });
+    expect(g.drawn.bar[1]).toBe(before - 20);
+    // The fill covers the shortened bar exactly at the end of the string.
+    run(h!, STRING_MAX_DURATION_MS);
+    expect(g.drawn.bar[2]).toBe(g.drawn.bar[1]! - g.drawn.bar[0]!);
+  });
+
+  it('starts the progress bar right of a Hint button level with Menu', () => {
+    const g = game();
+    g.layOut(CORNERS);
+    expect(g.drawn.bar[0]).toBeGreaterThan(right(CORNERS, CORNERS.hint));
+    expect(g.drawn.bar[1]).toBeLessThan(px(CORNERS, CORNERS.menu.offsetLeft));
+  });
+
+  it('keeps the whole bar when the buttons are clear of it', () => {
+    const g = game();
+    g.layOut({
+      ...WIDE,
+      hint: { offsetLeft: 1200, offsetTop: 52, offsetWidth: 72, offsetHeight: 44 },
+      menu: { offsetLeft: 1212, offsetTop: 8, offsetWidth: 60, offsetHeight: 44 },
+    });
+    expect(g.drawn.bar.slice(0, 2)).toEqual([100, 1180]);
+  });
+
+  it('never lets the text block start above either button', () => {
+    const g = game();
+    const root = find('data-string-ui');
+    const box = find('data-string-text');
+    // A tall block that follows its cap, under a Menu button reaching below the mission line.
+    const boxHeight = (): number =>
+      Number(/max-height:(\d+)px/.exec(box.style['cssText'] ?? '')?.[1] ?? 600);
+    Object.defineProperties(box, {
+      offsetHeight: { configurable: true, get: boxHeight },
+      scrollHeight: { configurable: true, get: () => 600 },
+    });
+    g.layOut({ ...WIDE, menu: { ...WIDE.menu, offsetHeight: 292 } });
+    Object.defineProperties(root, {
+      offsetHeight: { configurable: true, get: () => boxHeight() + 8 },
+    });
+    g.scale.emit('resize');
+    expect(720 - 8 - (boxHeight() + 8)).toBeGreaterThanOrEqual(8 + 292);
+  });
+
+  it('watches Menu, and measures afresh on each of two restarts', () => {
+    const g = game();
+    const listening = g.scale.listenerCount('resize');
+    for (let round = 0; round < 3; round += 1) {
+      h!.update(16);
+      expect(g.drawn.bar.slice(0, 2)).toEqual([100, 1180]);
+      expect([g.firstBead(), g.lastBead()]).toEqual([100, 1180]);
+      expect(g.watched).toContain(g.menu);
+      expect(g.scale.listenerCount('resize')).toBe(listening);
+      g.layOut(LOW_LEFT, 163);
+      expect(g.drawn.bar[1]).toBeLessThan(1180);
+      expect(g.firstBead()).toBeGreaterThan(100);
+      h!.shutdown();
+      expect(g.watched).toHaveLength(0);
+      expect(g.scale.listenerCount('resize')).toBe(0);
+      Object.assign(g.menu, NONE);
+      if (round < 2) h!.create();
+    }
+  });
+});

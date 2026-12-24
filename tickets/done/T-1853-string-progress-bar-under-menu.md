@@ -2,7 +2,7 @@
 id: T-1853
 title: The string game's progress bar stays clear of the Menu button at large text
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: none
 priority: normal
