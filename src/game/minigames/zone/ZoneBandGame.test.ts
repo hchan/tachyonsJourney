@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FakeEmitter } from '../testing/sceneHarness';
+import { uiFont } from '../../../core/uiScale';
 import { CHAPTERS } from '../../../story/chapters';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 
@@ -1119,12 +1120,14 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
     h: number;
     /** Bottom of the mission line. */
     mission: number;
-    /** Full height of the intro and how-to. */
-    about: number;
-    /** Height of the status line. */
-    status: number;
+    /** Full height of the intro and how-to (or worked out from the game's text size). */
+    about: number | ((font: number) => number);
+    /** Height of the status line (or worked out from the game's text size). */
+    status: number | ((font: number) => number);
     /** Button bar height, normal and slim. */
     bar: [number, number];
+    /** Where the normal layout's text starts (MISSION_CLEAR in px). */
+    clear?: number;
   }
   const BIG: Screen = {
     w: 1280,
@@ -1180,6 +1183,10 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
     frames = new Map();
   });
 
+  /** The game's text size in px: its cap when one is set, else the largest text's own 30. */
+  const fontPx = (parts: Parts): number =>
+    Number(/, ([\d.]+)px\)$/.exec(parts.dom.style['fontSize'] ?? '')?.[1] ?? 30);
+
   function start(screen: Screen, miniInit: MiniGameInit = push) {
     vi.stubGlobal(
       'ResizeObserver',
@@ -1224,10 +1231,13 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
       screen.h -
       parseFloat(parts.bar.style['bottom'] ?? '24') -
       screen.bar[parts.bar.all().some((n) => n.style['padding'] === '4px 6px') ? 1 : 0];
+    const tall = (v: number | ((font: number) => number)): number =>
+      typeof v === 'number' ? v : v(fontPx(parts));
     const aboutBox = (): Box => {
       const max = /max-height:([\d.]+)px/.exec(parts.about.style['cssText'] ?? '')?.[1];
-      const top = parseFloat(parts.dom.style['paddingTop'] ?? '') || 256;
-      return box(0, top, screen.w, Math.min(screen.about, max ? Number(max) : screen.about));
+      const top = parseFloat(parts.dom.style['paddingTop'] ?? '') || (screen.clear ?? 256);
+      const full = tall(screen.about);
+      return box(0, top, screen.w, Math.min(full, max ? Number(max) : full));
     };
     const rect = (node: FakeNode): Box => {
       if (node === parts.dom) return box(0, 0, screen.w, screen.h);
@@ -1236,7 +1246,7 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
       if (node.attrs['data-hint-button'] !== undefined) return box(screen.w - 100, 80, 90, 80);
       if (node === parts.about) return aboutBox();
       if (node === parts.live)
-        return box(0, aboutBox().top + aboutBox().height + 4, screen.w, screen.status);
+        return box(0, aboutBox().top + aboutBox().height + 4, screen.w, tall(screen.status));
       if (node === parts.bar) return box(0, barTop(), screen.w, screen.h - barTop());
       if (node.tag === 'button') return box(screen.w - 140, barTop(), 130, 44);
       return box(0, 0, 0, 0);
@@ -1247,7 +1257,7 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
       return rect(this);
     });
     Object.defineProperties(FakeNode.prototype, {
-      scrollHeight: { configurable: true, get: () => screen.about },
+      scrollHeight: { configurable: true, get: () => tall(screen.about) },
       clientHeight: { configurable: true, get: () => aboutBox().height },
     });
     h.create();
@@ -1281,7 +1291,7 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
     const t = start(SHORT);
     const about = t.rect(t.parts.about);
     const status = t.rect(t.parts.live);
-    expect(about.height).toBeLessThan(SHORT.about);
+    expect(about.height).toBeLessThan(400);
     expect(t.parts.about.style['cssText']).toContain('overflow:auto');
     expect(t.parts.about.style['cssText']).toContain('pointer-events:auto');
     expect(t.parts.about.tabIndex).toBe(0);
@@ -1292,6 +1302,73 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
     // Slim buttons never shrink below their words.
     for (const b of t.parts.bar.all().filter((n) => n.tag === 'button'))
       expect(b.style['flexShrink']).toBe('0');
+  });
+
+  /** 640x360 (200% zoom) as measured: the how-to wraps to many lines at any text size. */
+  const ZOOMED: Screen = {
+    w: 640,
+    h: 360,
+    mission: 132,
+    about: (font) => 13 * font,
+    status: (font) => 2.3 * font,
+    bar: [70, 46],
+  };
+
+  it.each([
+    ['ch05', init05],
+    ['ch07', push],
+  ])('keeps the %s text off the band at normal text in a short window (T-1842)', (_n, i) => {
+    textSize = 'normal';
+    const t = start({ ...ZOOMED, mission: 66, about: 86, status: 34, clear: 96 }, i);
+    const status = t.rect(t.parts.live);
+    expect(t.picture().top).toBeGreaterThanOrEqual(status.top + status.height);
+    expect(t.picture().bottom).toBeLessThanOrEqual(t.barTop());
+  });
+
+  it.each([
+    ['ch05', init05],
+    ['ch07', push],
+  ])('shows two lines of the %s how-to at the largest text at 640x360 (T-1842)', (_n, i) => {
+    const t = start(ZOOMED, i);
+    const line = 1.15 * fontPx(t.parts);
+    expect(t.rect(t.parts.about).height).toBeGreaterThanOrEqual(2 * line);
+    const status = t.rect(t.parts.live);
+    expect(t.picture().top).toBeGreaterThanOrEqual(status.top + status.height);
+    expect(t.picture().bottom).toBeLessThanOrEqual(t.barTop());
+  });
+
+  it('caps the text only in a very short window, and lifts the cap when it grows (T-1842)', () => {
+    const screen = { ...ZOOMED };
+    const t = start(screen, init05);
+    const intro = t.parts.about.all().find((n) => n.attrs['data-mini-intro'] !== undefined);
+    const sizes = () => [t.parts.dom.style['fontSize'], intro?.style['fontSize']];
+    const resize = (w: number, height: number): void => {
+      Object.assign(screen, { w, h: height });
+      t.scale.emit('resize');
+      t.runFrames();
+    };
+    expect(sizes()).toEqual([`min(${uiFont(1.25)}, 20px)`, `min(${uiFont(1)}, 16px)`]);
+    // 800x450, 1024x768 (a 576px frame) and 1280x720 keep the chosen text size.
+    for (const [w, height] of [
+      [800, 450],
+      [1024, 576],
+      [1280, 720],
+    ] as const) {
+      resize(w, height);
+      expect(sizes()).toEqual([uiFont(1.25), uiFont(1)]);
+    }
+  });
+
+  it.each([
+    [1280, 720],
+    [1024, 576],
+    [960, 540],
+  ])('keeps the normal layout at normal text at %i x %i (T-1842)', (w, height) => {
+    textSize = 'normal';
+    const t = start({ ...BIG, w, h: height });
+    expect(t.picture()).toEqual({ top: (290 * height) / 720, bottom: (470 * height) / 720 });
+    expect(t.parts.dom.style['paddingTop']).toBe(MISSION_CLEAR);
+    expect(t.parts.about.style['cssText']).toBe('');
   });
 
   it('keeps the slim buttons clear of the Privacy link', () => {

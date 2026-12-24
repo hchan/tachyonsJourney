@@ -1,4 +1,4 @@
-import { uiFont } from '../../../core/uiScale';
+import { uiFont, UI_SCALE_MIN } from '../../../core/uiScale';
 import Phaser from 'phaser';
 import { ZONE_LINES, zoneStrengthLine } from '../../../story/miniGameLines';
 import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
@@ -32,10 +32,14 @@ const ZONE_ANNOUNCE_GAP_MS = 1500;
 const STEAM_CYCLE_MS = 1600;
 /** How far the picture reaches above and below its middle (design units): the band's edge lines. */
 const PICTURE_HALF = 90;
-/** At large text the picture may be drawn flatter, but no smaller than this. */
+/** In the fitted layout the picture may be drawn flatter, but no smaller than this. */
 const MIN_PICTURE_SCALE = 0.6;
-/** Space (CSS px) kept between the lines, the picture and the buttons at large text. */
+/** Space (CSS px) kept between the lines, the picture and the buttons in the fitted layout. */
 const LAYOUT_GAP = 4;
+/** Below this frame height (CSS px) text stops shrinking with the picture, so it crowds it. */
+const SHORT_FRAME = DESIGN_HEIGHT * UI_SCALE_MIN;
+/** Below this frame height the largest text leaves no two lines of the how-to: it is capped. */
+const CAPPED_FRAME = 450;
 /** A paragraph's own 1em at normal text size, smaller as text grows. */
 const LINE_MARGIN = 'clamp(4px, calc((32px - 0.75rem) * var(--ui-scale,1)), 1em) 0';
 /** Draft for the owner. */
@@ -67,7 +71,9 @@ export class ZoneBandGame extends MiniGameScene {
   /** The status region: the hint line and "In the zone". */
   private live!: HTMLElement;
   private bar!: HTMLElement;
-  /** Where the picture is drawn: its middle (design units) and size. Moved only at large text. */
+  /** The concept line, when the spec has one. */
+  private intro: HTMLElement | null = null;
+  /** Where the picture is drawn: middle (design units) and size. Moved only in the fitted layout. */
   private pictureY = Y;
   private pictureScale = 1;
   /** Tallest status region seen at this frame and font size, so the picture does not bob. */
@@ -132,6 +138,7 @@ export class ZoneBandGame extends MiniGameScene {
     // At large text the lines must still end above the bottom buttons: the intro gets wider.
     this.about = document.createElement('div');
     const intro = introLine(this.miniInit.spec, this.about);
+    this.intro = intro;
     if (intro) intro.style.maxWidth = 'max(720px, 30em)';
     const how = document.createElement('p');
     how.textContent = this.miniInit.spec.howToPlay;
@@ -304,21 +311,25 @@ export class ZoneBandGame extends MiniGameScene {
   }
 
   /**
-   * At a larger text size the lines cover the planet and the band. So the text starts right under
-   * the mission line and the picture is drawn in the room between the status line and the buttons.
-   * Normal text is left alone.
+   * At a larger text size, or in a short window, the lines cover the planet and the band. So the
+   * text starts right under the mission line and the picture is drawn in the room between the
+   * status line and the buttons. Normal text in a taller window is left alone.
    */
   private fit(): void {
     const scrolled = this.about.scrollTop;
     // Every measure starts from the normal layout.
     this.layoutNormal();
     const size = document.documentElement?.getAttribute?.('data-text-size');
-    if (size && size !== 'normal') this.layoutLargeText(scrolled);
+    const height = this.dom.getBoundingClientRect?.().height ?? 0;
+    if ((size && size !== 'normal') || (height > 0 && height < SHORT_FRAME))
+      this.layoutFitted(scrolled);
     this.draw();
   }
 
   private layoutNormal(): void {
     this.dom.style.paddingTop = MISSION_CLEAR;
+    this.dom.style.fontSize = uiFont(1.25);
+    if (this.intro) this.intro.style.fontSize = uiFont(1);
     this.about.style.cssText = '';
     if (this.about.tabIndex === 0) this.about.tabIndex = -1;
     this.live.style.cssText = '';
@@ -362,7 +373,18 @@ export class ZoneBandGame extends MiniGameScene {
     this.bar.style.paddingRight = `${Math.ceil(bar.left + bar.width - link.left)}px`;
   }
 
-  private layoutLargeText(scrolled: number): void {
+  /**
+   * A very short window has no room for the largest text: this game's lines and buttons stop
+   * at 20px in a 360px frame, rising to 30px at 450px. Normal text is already smaller.
+   */
+  private capText(height: number): void {
+    const px = Math.max(16, height / 9 - 20);
+    this.dom.style.fontSize = `min(${uiFont(1.25)}, ${px}px)`;
+    // The concept line stays a step smaller than the how-to, as at full size.
+    if (this.intro) this.intro.style.fontSize = `min(${uiFont(1)}, ${px * 0.8}px)`;
+  }
+
+  private layoutFitted(scrolled: number): void {
     const { dom, about, live, bar } = this;
     const mission = dom.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
     const box = dom.getBoundingClientRect?.();
@@ -371,6 +393,7 @@ export class ZoneBandGame extends MiniGameScene {
     const line = mission.getBoundingClientRect();
     const top = line.top + line.height - box.top + LAYOUT_GAP;
     dom.style.paddingTop = `${top}px`;
+    if (box.height < CAPPED_FRAME) this.capText(box.height);
 
     // The two status lines run on as one, and keep the tallest height they have needed.
     live.style.cssText = `margin:${LAYOUT_GAP}px 0;`;
