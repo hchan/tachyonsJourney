@@ -8,7 +8,7 @@ parent: none
 priority: normal
 size: M
 model: sonnet
-depends: [T-1760]
+depends: [T-1760, T-1765]
 files: [src/game/minigames/string/stringStage.ts, src/game/minigames/string/StringGame.ts, src/game/minigames/string/StringGame.test.ts, src/game/minigames/string/StringGame.three.test.ts, docs/MINIGAMES.md, docs/REDUCED-MOTION.md, docs/THREE-BRIDGE.md]
 ---
 ## Goal
