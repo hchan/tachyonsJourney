@@ -24,6 +24,11 @@ export const TIMING_SCENE_KEY = 'minigame-timing';
 /** Said on the winning tap, which happens at the far point of the orbit. */
 export const WIN_LINE = 'Tachyon swung free, well away from the horizon! Phew ...';
 
+/** The widest the progress and message lines get. */
+const LINE_MAX = 640;
+/** The space left between the message and the Privacy link. */
+const LINK_GAP = 4;
+
 const CENTRE = { x: 640, y: 360 };
 const RX = 300;
 const RY = 150;
@@ -232,7 +237,7 @@ export class TimingRingGame extends MiniGameScene {
     this.progress = progress;
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
-    msg.style.cssText = 'margin:0 auto 8px;max-width:640px;';
+    msg.style.cssText = `margin:0 auto 8px;max-width:${LINE_MAX}px;`;
     root.append(msg);
     this.mountOverlay(root);
     this.msg = msg;
@@ -276,6 +281,8 @@ export class TimingRingGame extends MiniGameScene {
     const root = this.gameArea;
     if (!root) return;
     if (!this.boxed) {
+      // Before measuring: a narrower message is a taller block.
+      this.setMessageWidth(this.widthBesideLink(root));
       const mission = root.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
       if (!mission) return;
       const top = mission.offsetTop + mission.offsetHeight;
@@ -304,6 +311,8 @@ export class TimingRingGame extends MiniGameScene {
     const { gameArea: root, msg, progress } = this;
     if (!root || !msg || !progress) return;
     this.boxed = room !== null;
+    // The box ends above the Privacy link, so it needs no room beside it.
+    if (room) this.setMessageWidth(LINE_MAX);
     Object.assign(root.style, {
       top: room ? `${room.top}px` : '',
       bottom: room ? `${room.bottom}px` : '12px',
@@ -316,6 +325,24 @@ export class TimingRingGame extends MiniGameScene {
     // On screen only: the line to act on, then the count, then the fact to scroll down to.
     msg.style.order = room ? '-2' : '';
     progress.style.order = room ? '-1' : '';
+  }
+
+  private setMessageWidth(px: number): void {
+    if (this.msg) this.msg.style.maxWidth = `${px}px`;
+  }
+
+  /**
+   * The widest the centred message can be on the bottom edge without running under the fixed
+   * Privacy link: as far each side of the middle as the link's left edge.
+   */
+  private widthBesideLink(root: HTMLElement): number {
+    if (typeof document.getElementById !== 'function') return LINE_MAX;
+    const link = document.getElementById('privacy-link')?.getBoundingClientRect();
+    const frame = root.parentElement?.getBoundingClientRect();
+    // A link wholly below the frame (a tall window) is out of the words' way.
+    if (!link || !frame || link.top >= frame.top + frame.height) return LINE_MAX;
+    const beside = 2 * (link.left - LINK_GAP - frame.left) - frame.width;
+    return Math.min(LINE_MAX, Math.floor(beside));
   }
 
   /** How far off the frame's bottom edge the box must end to stay above the fixed Privacy link. */

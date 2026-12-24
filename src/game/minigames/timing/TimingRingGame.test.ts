@@ -704,8 +704,8 @@ describe('TimingRingGame words clear of the mission line and Privacy', () => {
     ).game.scale;
 
   /**
-   * A 640x360 frame: the mission line ends at 192, Privacy starts at 308, and the block's own
-   * top is `natural` while it stands on the bottom edge.
+   * A 640x360 frame: the mission line ends at 192, Privacy starts at 549, 308, and the block's own
+   * top is `natural` while it stands on the bottom edge. `at` moves the frame's width or the link.
    */
   function start(natural: number): { root: Box; progress: Box; msg: Box } {
     h = createSceneHarness(TimingRingGame, { init });
@@ -713,7 +713,11 @@ describe('TimingRingGame words clear of the mission line and Privacy', () => {
     return measure(natural);
   }
 
-  function measure(natural: number): { root: Box; progress: Box; msg: Box } {
+  function measure(
+    natural: number,
+    at: { width?: number; linkLeft?: number; linkTop?: number } = {},
+  ): { root: Box; progress: Box; msg: Box } {
+    const { width = 640, linkLeft = 549, linkTop = 308 } = at;
     const all = (document.body as unknown as FakeDocument['body']).all();
     const root = all.find((n) => n.attrs['data-timing-ui'] !== undefined) as Box;
     const progress = all.find((n) => n.attrs['data-timing-progress'] !== undefined) as Box;
@@ -725,11 +729,13 @@ describe('TimingRingGame words clear of the mission line and Privacy', () => {
       configurable: true,
       get: () => (root.style.top ? Number.parseFloat(root.style.top) : natural),
     });
-    root.parent!.getBoundingClientRect = () => ({ left: 0, top: 0, width: 640, height: 360 });
+    root.parent!.getBoundingClientRect = () => ({ left: 0, top: 0, width, height: 360 });
     Object.assign(document, {
       getElementById: (id: string) =>
         id === 'privacy-link'
-          ? { getBoundingClientRect: () => ({ left: 549, top: 308, width: 83, height: 44 }) }
+          ? {
+              getBoundingClientRect: () => ({ left: linkLeft, top: linkTop, width: 83, height: 44 }),
+            }
           : null,
     });
     return { root, progress, msg };
@@ -778,6 +784,73 @@ describe('TimingRingGame words clear of the mission line and Privacy', () => {
     expect(root.style.cssText).toBe(before.cssText);
     expect(msg.style.order || '').toBe('');
     expect(space(root, false)).toBe(false);
+  });
+
+  /** Where the right edge of the centred message column falls in a frame `width` wide. */
+  const columnRight = (msg: Box, width = 640): number =>
+    (width + Number.parseFloat(msg.style.maxWidth ?? '')) / 2;
+
+  it.each([
+    ['normal', 579],
+    ['large', 571],
+  ])(
+    'ends the message short of Privacy at 640x360 %s text, at the start and after a miss',
+    (_text, linkLeft) => {
+      start(280);
+      const { root, msg } = measure(280, { linkLeft });
+      report();
+      const clear = (): void => {
+        expect(columnRight(msg)).toBeLessThanOrEqual(linkLeft);
+        // No narrower than it has to be.
+        expect(columnRight(msg)).toBeGreaterThan(linkLeft - 10);
+      };
+      clear();
+      tapWrong(h);
+      clear();
+      forceMiss(h);
+      clear();
+      // Still the usual block on the bottom edge.
+      expect(root.style.overflowY || '').toBe('');
+      expect(root.style.bottom).toBe('12px');
+    },
+  );
+
+  it('judges the fit with the narrowed message', () => {
+    const { root, msg } = start(280);
+    Object.defineProperty(root, 'offsetTop', {
+      configurable: true,
+      get: () => (Number.parseFloat(msg.style.maxWidth ?? '') < 640 ? 134 : 280),
+    });
+    report();
+    expect(root.style.top).toBe('192px');
+  });
+
+  it('gives the scrolling box, which ends above Privacy, the full width', () => {
+    const { msg } = start(134);
+    report();
+    expect(msg.style.maxWidth).toBe('640px');
+    tapWrong(h);
+    expect(msg.style.maxWidth).toBe('640px');
+  });
+
+  it.each([
+    ['a wide window, Privacy out of reach', { width: 1280, linkLeft: 1209 }],
+    ['a tall window, Privacy below the game', { linkTop: 700 }],
+  ])('keeps the full width in %s', (_name, at) => {
+    start(280);
+    const { msg } = measure(280, at);
+    report();
+    expect(msg.style.maxWidth).toBe('640px');
+  });
+
+  it('widens the message again when the window grows', () => {
+    const { msg } = start(280);
+    report();
+    expect(columnRight(msg)).toBeLessThanOrEqual(549);
+    measure(280, { width: 1280, linkLeft: 1209 });
+    scale().emit('resize');
+    flush();
+    expect(msg.style.maxWidth).toBe('640px');
   });
 
   it('judges a short line as if it had three, so it cannot settle under Privacy', () => {
