@@ -20,9 +20,23 @@ export function missingIds(doc: string): string[] {
   return Object.keys(MINIGAME_SCENES).filter((id) => !section.includes('`' + id + '`'));
 }
 
+/** The first Escape row (the one that closes panels), or undefined. */
+function escapeRow(doc: string): string | undefined {
+  return doc.split('\n').find((l) => /^\|\s*Escape\s*\|\s*Chapter Select/.test(l));
+}
+
+/** The doc with `from` replaced by `to` inside the Escape row only; other lines are unchanged. */
+function replaceInEscapeRow(doc: string, from: string, to: string): string {
+  const row = escapeRow(doc);
+  return doc
+    .split('\n')
+    .map((l) => (l === row ? l.replace(from, to) : l))
+    .join('\n');
+}
+
 /** Panels named in the first Escape row (the one that closes panels) with no file under src/game/ui. */
 export function missingPanels(doc: string): string[] {
-  const row = doc.split('\n').find((l) => /^\|\s*Escape\s*\|\s*Chapter Select/.test(l));
+  const row = escapeRow(doc);
   if (!row) return ['<escape row not found>'];
   const names = row.split('|')[2]!.split(',').map((s) => s.trim());
   return names
@@ -44,6 +58,6 @@ describe('docs/KEYBOARD.md', () => {
   it('the helpers catch a doc with an id or panel removed', () => {
     const id = Object.keys(MINIGAME_SCENES)[0]!;
     expect(missingIds(doc.split('`' + id + '`').join('`gone`'))).toEqual([id]);
-    expect(missingPanels(doc.replace('Fact Book', 'Fact Tome'))).toEqual(['FactTomePanel']);
+    expect(missingPanels(replaceInEscapeRow(doc, 'Fact Book', 'Fact Tome'))).toEqual(['FactTomePanel']);
   });
 });
