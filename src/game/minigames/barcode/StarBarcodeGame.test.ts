@@ -46,7 +46,7 @@ const priv = (): Priv => h?.scene as unknown as Priv;
 let bus: FakeEmitter;
 const registryEvents = (): FakeEmitter => bus;
 function start(init: MiniGameInit = mk()): NonNullable<typeof h> {
-  h = createSceneHarness(StarBarcodeGame, { init });
+  h = createSceneHarness(StarBarcodeGame, { init, browserButtons: true });
   bus = new FakeEmitterCtor();
   (h.scene as unknown as { registry: { events: unknown } }).registry.events = bus;
   h.create();
@@ -155,6 +155,27 @@ describe('StarBarcodeGame', () => {
     h!.click(b);
     expect(priv().picked).toEqual([first, last]);
     expect(h!.results).toHaveLength(0);
+  });
+
+  it.each(['Hint', 'Close'])('Enter on the %s button checks nothing and is no miss', (label) => {
+    start();
+    emit(keyFor(wrongElement()));
+    h!.click(h!.panelButton('Hint'));
+    const target = h!.panelButton(label);
+    expect(target).toBeDefined();
+    const check = vi.spyOn(h!.scene as unknown as { check(): void }, 'check');
+    priv().input.keyboard.emit('keydown-ENTER', { target });
+    expect(check).not.toHaveBeenCalled();
+    expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(0);
+  });
+
+  it('a bare Enter, with the page body as its target, still checks once', () => {
+    start();
+    emit(keyFor(wrongElement()));
+    const check = vi.spyOn(h!.scene as unknown as { check(): void }, 'check');
+    priv().input.keyboard.emit('keydown-ENTER', { target: document.body });
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(h!.cues.filter((c) => c === 'fail')).toHaveLength(1);
   });
 
   it('Retry puts focus on the first element button', () => {

@@ -396,15 +396,14 @@ export class StarBarcodeGame extends MiniGameScene {
   }
 
   /**
-   * Enter on a focused button is that button's own click (toggle or Check). Handling it here too
-   * would check before the toggle lands, so only a bare Enter checks.
+   * Enter on a focused button is that button's own click (toggle, Check, or the shared Hint and
+   * Close). Handling it here too would check as well, so only a bare Enter checks.
    */
   private onEnter(ev?: KeyboardEvent): void {
     if (ev?.repeat) return;
-    const own: unknown[] = [...this.buttons.values(), this.checkButton];
     // The real keydown carries its target; the focused button is not consulted, because the first
     // element button holds focus from build() and a bare Enter must still check.
-    if (own.includes(ev?.target)) return;
+    if (typeof HTMLButtonElement !== 'undefined' && ev?.target instanceof HTMLButtonElement) return;
     this.check();
   }
 
