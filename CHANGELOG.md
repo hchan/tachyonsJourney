@@ -1562,3 +1562,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Buttons that are dimmed and do nothing, such as the zone game's controls after a win, no longer make a click sound. (T-1881)
 - The "You did it!" line now disappears as soon as you leave a won game, so it no longer covers the next screen. (T-1875)
 - The keyboard, mini-game and accessibility docs now describe the scrolling hint panel, where "Hint" and "Keep going" sit, "Keep going" behind a dialog, the chapter 12 tug wait and held keys in the Ratio Mixer. (T-1869)
+- In the chapter 3 climbing game, the Hint button no longer covers a ledge in a small window with large text. (T-1888)

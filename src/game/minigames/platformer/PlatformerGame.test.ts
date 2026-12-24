@@ -1076,6 +1076,7 @@ describe('PlatformerGame at large text', () => {
     textSize: string,
     id = 'ch03.game',
     difficulty: 'normal' | 'gentle' = 'normal',
+    still = true,
   ): { size(next: string): void } {
     h?.restore();
     disconnected = 0;
@@ -1094,7 +1095,7 @@ describe('PlatformerGame at large text', () => {
         }
       },
     );
-    const init = initFor(id);
+    const init = initFor(id, still);
     h = createSceneHarness(PlatformerGame, {
       init: { ...init, spec: { ...init.spec, intro: 'Why the trip takes so long.' }, difficulty },
     });
@@ -1595,5 +1596,153 @@ describe('PlatformerGame at large text', () => {
     h.create();
     shortWindow(rect(0, 0, 0, 0));
     expect(root().style.paddingTop).toBe('130px');
+  });
+
+  /** The Hint button where the page puts it in a small window: top left, its size at large text. */
+  const HINT_LEFT = rect(16, 16, 103, 82);
+  const hintButton = (): Node => find('data-hint-button');
+  /** Lays a window out: the game's frame is as big as the picture, with the Hint button in it. */
+  const layOut = (width: number, hint: () => object): void => {
+    find('data-platformer-ui').getBoundingClientRect = rect(0, 0, width, (width * 9) / 16);
+    hintButton().getBoundingClientRect = hint;
+    resized();
+  };
+
+  interface Box {
+    left: number;
+    top: number;
+    right: number;
+  }
+  /** Every ledge drawn, in picture px, over its whole motion and every height the view goes to. */
+  function drawnLedges(seconds = 12): Box[] {
+    const boxes: Box[] = [];
+    const scene = h.scene as unknown as { gfx: unknown; player: PlayerState; draw(): void };
+    const real = scene.gfx;
+    const gfx = new Proxy(
+      {},
+      {
+        get: (_t, key) => (x: number, y: number, width: number, height: number) => {
+          if (key === 'fillRect' && height === 14)
+            boxes.push({ left: x, top: y, right: x + width });
+        },
+      },
+    );
+    scene.gfx = gfx;
+    const { x, y, time } = scene.player;
+    for (const height of [0, 90, 180, 270, 360, 450, 540, 700])
+      for (let t = 0; t < seconds; t += 0.05) {
+        Object.assign(scene.player, { y: height, time: t });
+        scene.draw();
+      }
+    Object.assign(scene.player, { x, y, time });
+    scene.gfx = real;
+    return boxes;
+  }
+  const leftmost = (): number => Math.min(...drawnLedges().map((b) => b.left));
+  /** Ledges under the button or its 5 px focus ring, in a window this many CSS px wide. */
+  const underHint = (width: number): Box[] => {
+    const px = 1280 / width;
+    return drawnLedges().filter((b) => b.left < (103 + 5) * px && b.top < (82 + 5) * px);
+  };
+
+  it.each(['normal', 'gentle'] as const)(
+    'draws no ledge under the Hint button at 640x360, and keeps the words clear (%s)',
+    (difficulty) => {
+      open('max', 'ch03.game', difficulty, false);
+      layOut(640, HINT_LEFT);
+      expect(underHint(640)).toEqual([]);
+      const right = Math.max(...drawnLedges().map((b) => b.right)) + PLAYER_WIDTH;
+      const words = (parseFloat(notesBox().style.marginLeft!) / 100) * 1280;
+      expect(words).toBeGreaterThan(right);
+      expect(css()).toContain(`left:${notesBox().style.marginLeft};padding-left:0;`);
+    },
+  );
+
+  it.each([
+    ['900x506, where the button ends above every ledge', 900, HINT_LEFT],
+    ['a large window, with the button top right', 1280, rect(1177, 82, 1264, 148)],
+  ])('leaves the climb where it was in %s', (_what, width, hint) => {
+    open('max', 'ch03.game', 'normal', false);
+    const before = [leftmost(), notesBox().style.marginLeft];
+    layOut(width, hint);
+    expect([leftmost(), notesBox().style.marginLeft]).toEqual(before);
+  });
+
+  it('moves the climb back when the window grows, and keeps it while Hint is hidden', () => {
+    open('max');
+    const before = leftmost();
+    const words = notesBox().style.marginLeft;
+    layOut(640, HINT_LEFT);
+    const shifted = leftmost();
+    expect(shifted).toBeGreaterThan(before);
+    // A miss panel hides the button: nothing jumps about under it.
+    layOut(640, rect(0, 0, 0, 0));
+    expect(leftmost()).toBe(shifted);
+    layOut(1280, rect(1177, 82, 1264, 148));
+    expect(leftmost()).toBe(before);
+    expect(notesBox().style.marginLeft).toBe(words);
+  });
+
+  it('gives the gentle ledges of "Try it easier" their own place', () => {
+    open('max', 'ch03.game', 'gentle');
+    const gentle = leftmost();
+    open('max');
+    layOut(640, HINT_LEFT);
+    h.update(16);
+    fall();
+    fall();
+    h.click(h.panelButton('Try it easier'));
+    resized();
+    // None of them reaches the button, so none moves over.
+    expect(leftmost()).toBe(gentle);
+  });
+
+  it('draws the climb moved at once after the win, when nothing else would redraw it', () => {
+    open('max');
+    let drawn = 0;
+    const scene = h.scene as unknown as { draw(): void; win(): void };
+    scene.win();
+    const draw = scene.draw.bind(scene);
+    scene.draw = () => {
+      drawn += 1;
+      draw();
+    };
+    layOut(640, HINT_LEFT);
+    expect(drawn).toBe(1);
+    resized();
+    expect(drawn).toBe(1);
+  });
+
+  it('has no ledge near the Keep going corner once the top is reached', () => {
+    for (const difficulty of ['normal', 'gentle'] as const) {
+      open('max', 'ch03.game', difficulty);
+      const { platforms, goal } = levelFor('ch03.game', { gentle: difficulty === 'gentle' });
+      Object.assign(player(), { y: platforms[goal]!.y, grounded: true, platform: goal });
+      let top = Infinity;
+      const scene = h.scene as unknown as { gfx: unknown; draw(): void };
+      scene.gfx = new Proxy(
+        {},
+        {
+          get: (_t, key) => (_x: number, y: number, _w: number, height: number) => {
+            if (key === 'fillRect' && height === 14) top = Math.min(top, y);
+          },
+        },
+      );
+      scene.draw();
+      // The view has followed Garry up: the highest ledge is half way down the picture.
+      expect(top).toBeGreaterThan(300);
+    }
+  });
+
+  it('starts each of two restarts with the climb in its own place', () => {
+    open('max');
+    const before = leftmost();
+    for (let run = 0; run < 2; run++) {
+      layOut(640, HINT_LEFT);
+      expect(leftmost()).toBeGreaterThan(before);
+      h.shutdown();
+      h.create();
+      expect(leftmost()).toBe(before);
+    }
   });
 });
