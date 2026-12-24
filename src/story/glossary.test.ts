@@ -261,6 +261,17 @@ describe('chapter facts', () => {
     expect(ch3?.facts.length).toBeGreaterThanOrEqual(4);
   });
 
+  it('keeps chapter 3 sunlight facts accurate (T-1742)', () => {
+    const ch3 = CHAPTERS.find((c) => c.id === 'ch03-birth-of-gamma-ray');
+    expect(ch3?.facts.some((f) => f.id === 'ch03.fact.sunlight')).toBe(true);
+    for (const f of ch3?.facts ?? []) {
+      expect(f.body).not.toContain('mostly light we can see');
+      if (f.body.includes('thousands of years or more')) {
+        expect(f.body).toContain('tens of thousands of years or more');
+      }
+    }
+  });
+
   it('keeps fact titles unique across all chapters', () => {
     const seen = new Map<string, string>();
     for (const c of CHAPTERS) {
