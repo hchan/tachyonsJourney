@@ -387,3 +387,72 @@ describe('SpinPairGame high contrast', () => {
     expect(all().some((n) => n.attrs['data-spin-intro'] !== undefined)).toBe(false);
   });
 });
+
+describe('SpinPairGame at the largest text size', () => {
+  const find = (attr: string): FakeNode | undefined =>
+    (globalThis as unknown as { document: { body: FakeNode } }).document.body
+      .all()
+      .find((n) => n.attrs[attr] !== undefined);
+  const css = (n: FakeNode | undefined): string => n?.style['cssText'] ?? '';
+  const withIntro = (): MiniGameInit => mk({}, { ...spec, intro: 'Data intro here' });
+  const textLines = ['intro', 'how', 'rule', 'move', 'status'].map((x) => `data-spin-${x}`);
+
+  it('stops below the mission line, and only the text scrolls so the buttons stay put', () => {
+    start(withIntro());
+    expect(css(find('data-spin-ui'))).toContain(
+      'max-height:calc(100% - 12px - calc(6rem * var(--ui-scale,1)))',
+    );
+    const text = find('data-spin-text');
+    expect(css(text)).toContain('overflow-y:auto');
+    expect(css(text)).toContain('min-height:0');
+    expect(css(text)).toContain('pointer-events:auto');
+    const inside = text?.all() ?? [];
+    for (const attr of textLines) expect(inside, attr).toContain(find(attr));
+    expect(inside.filter((n) => n.tag === 'button')).toHaveLength(0);
+    const pad = find('data-spin-ui')?.children.at(-1);
+    expect(pad?.children.filter((n) => n.tag === 'button')).toHaveLength(4);
+    expect(css(pad)).toContain('flex:none');
+  });
+
+  it('lets the lines widen with the text size, and caps the arrow glyph', () => {
+    start(withIntro());
+    for (const attr of ['data-spin-how', 'data-spin-rule', 'data-spin-move', 'data-spin-status'])
+      expect(css(find(attr)), attr).toContain('max-width:max(720px,45rem)');
+    expect(find('data-spin-intro')?.style['maxWidth']).toBe('max(720px,45rem)');
+    expect(css(find('data-spin-glyph'))).toContain(
+      'font-size:min(calc(3rem * var(--ui-scale,1)), calc(48px * var(--ui-scale,1)))',
+    );
+  });
+
+  it('scrolls the newest line into view when the text does not all fit', () => {
+    fired = 0;
+    h = createSceneHarness(SpinPairGame, { init: mk() });
+    h.create();
+    const text = find('data-spin-text') as unknown as { scrollTop: number };
+    const at = (attr: string, top: number): void => {
+      (find(attr) as unknown as { offsetTop: number }).offsetTop = top;
+    };
+    at('data-spin-rule', 100);
+    at('data-spin-move', 200);
+    at('data-spin-status', 300);
+    const nextTimer = (): void => ((h!.timers[fired++]!.config as unknown[])[1] as () => void)();
+    nextTimer(); // her first move
+    expect(text.scrollTop).toBe(200);
+    play(h);
+    expect(text.scrollTop).toBe(300); // "your turn"
+    key((['up', 'down', 'left', 'right'] as Spin[]).find((d) => d !== wantAt(0))!);
+    expect(text.scrollTop).toBe(300); // the free replay keeps "not quite" in view
+  });
+
+  it('a new round shows its rule line first', () => {
+    start();
+    const text = find('data-spin-text') as unknown as { scrollTop: number };
+    (find('data-spin-rule') as unknown as { offsetTop: number }).offsetTop = 100;
+    (find('data-spin-status') as unknown as { offsetTop: number }).offsetTop = 300;
+    answerRound();
+    expect(text.scrollTop).toBe(300);
+    ((h!.timers[fired++]!.config as unknown[])[1] as () => void)(); // the pause ends
+    expect(priv().state.round).toBe(2);
+    expect(text.scrollTop).toBe(100);
+  });
+});
