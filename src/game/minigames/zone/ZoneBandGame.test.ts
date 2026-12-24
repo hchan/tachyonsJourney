@@ -13,6 +13,7 @@ const { createSceneHarness, FakeNode } = await import('../testing/sceneHarness')
 type FakeNode = InstanceType<typeof FakeNode>;
 const { ZoneBandGame } = await import('./ZoneBandGame');
 const { MISSION_CLEAR } = await import('../MiniGameScene');
+const { ZONE_LINES } = await import('../../../story/miniGameLines');
 
 const spec: MiniGameSpec = {
   id: 'ch04.game',
@@ -1128,6 +1129,10 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
     bar: [number, number];
     /** Where the normal layout's text starts (MISSION_CLEAR in px). */
     clear?: number;
+    /** Hint in the top-left corner; else the top-right. */
+    hintLeft?: boolean;
+    /** The pause Menu button, when the page has one. */
+    menu?: Box;
   }
   const BIG: Screen = {
     w: 1280,
@@ -1243,7 +1248,8 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
       if (node === parts.dom) return box(0, 0, screen.w, screen.h);
       if (node.attrs['data-mission'] !== undefined)
         return box(0, 72, screen.w, screen.mission - 72);
-      if (node.attrs['data-hint-button'] !== undefined) return box(screen.w - 100, 80, 90, 80);
+      if (node.attrs['data-hint-button'] !== undefined)
+        return box(screen.hintLeft ? 10 : screen.w - 100, 80, 90, 80);
       if (node === parts.about) return aboutBox();
       if (node === parts.live)
         return box(0, aboutBox().top + aboutBox().height + 4, screen.w, tall(screen.status));
@@ -1260,6 +1266,11 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
       scrollHeight: { configurable: true, get: () => tall(screen.about) },
       clientHeight: { configurable: true, get: () => aboutBox().height },
     });
+    // Menu lives outside the mini-game's own nodes, so it is found on the document.
+    (document as unknown as { querySelector: unknown }).querySelector = (sel: string) =>
+      screen.menu && sel === '[aria-haspopup="dialog"]'
+        ? { getBoundingClientRect: () => screen.menu }
+        : null;
     h.create();
     const runFrames = (): void => {
       const due = [...frames.values()];
@@ -1382,6 +1393,27 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
     expect(t.parts.bar.style['paddingRight']).toBe(`${640 - link.left}px`);
   });
 
+  /** The room kept free on each side of the intro and how-to, in px. */
+  const side = (parts: Parts): number =>
+    Number(/margin:0 ([\d.]+)px/.exec(parts.about.style['cssText'] ?? '')?.[1]);
+
+  it.each([
+    ['right', false],
+    ['left', true],
+  ])('keeps a sensible width for the words with Hint on the %s (T-1857)', (_n, hintLeft) => {
+    const t = start({ ...BIG, hintLeft });
+    // Hint ends 100px in from its own edge; 4px gap, less the 16px padding.
+    expect(side(t.parts)).toBe(88);
+  });
+
+  it.each([
+    ['a Menu that reaches down beside them', box(1130, 8, 140, 160), 138],
+    ['a Menu that ends above them', box(1130, 8, 140, 52), 88],
+  ])('keeps the words clear of %s (T-1857)', (_n, menu, room) => {
+    const t = start({ ...BIG, hintLeft: true, menu });
+    expect(side(t.parts)).toBe(room);
+  });
+
   it('leaves the arrow and Space keys to the scrolling text', () => {
     const t = start(SHORT);
     for (const k of ['ArrowDown', 'ArrowUp', ' '])
@@ -1418,5 +1450,77 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
       expect(frames.size).toBe(0);
       if (round === 0) h.create();
     }
+  });
+});
+
+describe('ZoneBandGame rests after a win (T-1857)', () => {
+  const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+  interface Inner {
+    zone: { position: number; round: number; status: string };
+    steer: number;
+    strength: number;
+    live: FakeNode;
+    onKeyDown(e: object): void;
+    input: { emit(e: string, p: { worldX: number }): void };
+  }
+  const inner = (): Inner => h.scene as unknown as Inner;
+  const heard = (): string[] =>
+    inner()
+      .live.all()
+      .map((n) => n.textContent)
+      .filter((t) => t !== '');
+  const KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'];
+
+  it('push: keys, buttons and drags change nothing, and the win message stays alone', () => {
+    h = createSceneHarness(ZoneBandGame, { init: push, holdWin: true });
+    h.create();
+    // Two shots win: one at strength 5, one at 6 from where the planet stopped.
+    h.click(h.panelButton('Shoot'));
+    for (let i = 0; i < 100; i += 1) h.update(50);
+    h.click(h.panelButton('Stronger'));
+    h.click(h.panelButton('Shoot'));
+    h.update(50);
+    // A change while the shot flies is announced, and must not outlive the win.
+    h.click(h.panelButton('Stronger'));
+    expect(heard()).toContain('Strength 7 of 15');
+    for (let i = 0; i < 100; i += 1) h.update(50);
+    expect(inner().zone.status).toBe('won');
+    expect(heard()).toEqual([ZONE_LINES.won]);
+
+    const zone = { ...inner().zone };
+    for (const label of ['Weaker', 'Stronger', 'Shoot']) h.click(h.panelButton(label));
+    for (const k of KEYS) inner().onKeyDown(key(k));
+    inner().input.emit('pointerdown', { worldX: 400 });
+    inner().input.emit('pointerup', { worldX: 900 });
+    h.update(50);
+    expect(inner().strength).toBe(7);
+    expect(inner().zone).toEqual(zone);
+    expect(heard()).toEqual([ZONE_LINES.won]);
+    expect(h.results).toEqual([]);
+    h.shutdown();
+  });
+
+  it('hold: keys and buttons no longer steer', () => {
+    h = createSceneHarness(ZoneBandGame, { init, holdWin: true });
+    h.create();
+    for (let i = 0; i < 800 && inner().zone.status !== 'won'; i += 1) {
+      inner().steer = inner().zone.position > 0.5 ? -0.2 : 0;
+      h.update(50);
+    }
+    expect(inner().zone.status).toBe('won');
+    inner().steer = 0;
+    const zone = { ...inner().zone };
+    for (const k of KEYS) inner().onKeyDown(key(k));
+    for (const label of ['Toward star', 'Away from star']) {
+      fire(h.panelButton(label), 'pointerdown', '');
+      expect(inner().steer).toBe(0);
+      fire(h.panelButton(label), 'keydown', 'Enter');
+      expect(inner().steer).toBe(0);
+    }
+    h.update(50);
+    expect(inner().steer).toBe(0);
+    expect(inner().zone).toEqual(zone);
+    expect(heard()).toEqual([ZONE_LINES.won]);
+    h.shutdown();
   });
 });

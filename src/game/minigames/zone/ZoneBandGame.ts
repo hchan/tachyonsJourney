@@ -42,6 +42,8 @@ const SHORT_FRAME = DESIGN_HEIGHT * UI_SCALE_MIN;
 const CAPPED_FRAME = 450;
 /** A paragraph's own 1em at normal text size, smaller as text grows. */
 const LINE_MARGIN = 'clamp(4px, calc((32px - 0.75rem) * var(--ui-scale,1)), 1em) 0';
+/** How far in from its own side, and how far down, a corner button reaches (CSS px). */
+type Reach = { in: number; down: number };
 /** Draft for the owner. */
 const ROUND_NOTE_MS = 2500;
 export const ROUND_TWO_TEXT = ZONE_LINES.roundTwo;
@@ -79,8 +81,8 @@ export class ZoneBandGame extends MiniGameScene {
   /** Tallest status region seen at this frame and font size, so the picture does not bob. */
   private statusRoom = 0;
   private statusRoomFor = '';
-  /** How far in from the right, and how far down, the Hint button reaches (last seen shown). */
-  private hintReach: { in: number; down: number } | undefined;
+  /** The Hint button's reach as last seen shown: the room stays while it is hidden. */
+  private hintReach: Reach | undefined;
   private firstControl: HTMLElement | null = null;
   private msg!: HTMLElement;
   /** Non-colour cue: DOM text while the planet is inside the band. */
@@ -408,17 +410,25 @@ export class ZoneBandGame extends MiniGameScene {
     this.statusRoom = Math.max(this.statusRoom, live.getBoundingClientRect().height);
     live.style.cssText = `margin:${LAYOUT_GAP}px 0;min-height:${this.statusRoom}px;`;
 
-    // The intro and how-to stay clear of the Hint button when they start beside it.
-    const hint = dom.parentElement
-      ?.querySelectorAll<HTMLElement>('[data-hint-button]')[0]
-      ?.getBoundingClientRect();
-    if (hint && hint.width > 0)
-      this.hintReach = {
-        in: box.left + box.width - hint.left,
-        down: hint.top + hint.height - box.top,
+    // The intro and how-to stay clear of Hint and Menu, in whichever corner each one is.
+    const reachOf = (button: Element | null | undefined): Reach | undefined => {
+      const r = button?.getBoundingClientRect();
+      if (!r || !(r.width > 0)) return undefined;
+      const onLeft = r.left + r.width / 2 < box.left + box.width / 2;
+      return {
+        in: onLeft ? r.left + r.width - box.left : box.left + box.width - r.left,
+        down: r.top + r.height - box.top,
       };
-    const reach = this.hintReach;
-    const side = reach && reach.down > top ? Math.max(0, reach.in + LAYOUT_GAP - 16) : 0;
+    };
+    const hint = dom.parentElement?.querySelectorAll<HTMLElement>('[data-hint-button]')[0];
+    this.hintReach = reachOf(hint) ?? this.hintReach;
+    // The pause menu's Menu button belongs to the shell, outside this overlay.
+    const menu = reachOf(document.querySelector?.('[aria-haspopup="dialog"]'));
+    // Only a button that reaches down beside the text needs room; the same is kept on both sides.
+    const side = Math.max(
+      0,
+      ...[this.hintReach, menu].map((r) => (r && r.down > top ? r.in + LAYOUT_GAP - 16 : 0)),
+    );
 
     // Design units to CSS px.
     const k = box.height / H;
@@ -481,11 +491,15 @@ export class ZoneBandGame extends MiniGameScene {
   }
 
   private startSteer(v: number, byPointer: boolean): void {
+    // After a win the game rests while "Keep going" waits.
+    if (this.isFinished) return;
     this.steer = v;
     this.pointerSteer = byPointer;
   }
 
   private setStrength(n: number): void {
+    // A new strength must not be announced over the win message.
+    if (this.isFinished) return;
     const next = Math.min(MAX_STRENGTH, Math.max(MIN_STRENGTH, n));
     if (next === this.strength) return;
     this.strength = next;
@@ -519,7 +533,7 @@ export class ZoneBandGame extends MiniGameScene {
 
   /** Drag right (positive) pulls back from the target, shooting toward cold. */
   private fire(pull: number): void {
-    if (this.hintOpen) return;
+    if (this.hintOpen || this.isFinished) return;
     this.zone = shoot(this.zone, -pull);
     this.clearHeard();
   }
@@ -579,6 +593,7 @@ export class ZoneBandGame extends MiniGameScene {
     this.showZone();
     if (this.zone.status === 'won') {
       this.clearZone();
+      this.clearHeard();
       this.say(ZONE_LINES.won);
       const x = X0 + (X1 - X0) * this.zone.position;
       winSparkle(this, x, this.pictureY, this.miniInit.reducedMotion);
