@@ -2,7 +2,7 @@
 id: T-1819
 title: Keep the spin ring and lit dot clear of the words at the largest text size
 kind: bug
-status: ready
+status: done
 chapter: ch01
 parent: none
 priority: low

@@ -12,6 +12,7 @@ import {
   type SpinDifficulty,
   type SpinPairState,
 } from '../../../core/spinPair';
+import { DESIGN_WIDTH } from '../../../core/design';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import {
   SPIN_LINES,
@@ -29,6 +30,12 @@ export const SPIN_SCENE_KEY = 'minigame-spin';
 const CX = 640;
 const CY = 320;
 const REACH_PX = 110;
+/** Where the ring is drawn (x in game px) and at what size. */
+const MIDDLE = { x: CX, k: 1 };
+/** Large text fills the middle of the stage, so the ring moves, a little smaller, to the left. */
+const SIDE = { x: 120, k: 0.8 };
+/** Width of the ring's column in game px; the words and buttons start after it. */
+const SIDE_COLUMN = 240;
 /** Pause after a finished round. */
 const ROUND_PAUSE_MS = 900;
 /** Where this game's text may start: clears its one-line mission, even wrapped to two. */
@@ -74,6 +81,9 @@ export class SpinPairGame extends MiniGameScene {
   private pulse = { k: 0 };
   private pending: Phaser.Time.TimerEvent[] = [];
   private gfx: Phaser.GameObjects.Graphics | null = null;
+  private ring = MIDDLE;
+  /** The words and buttons together; it starts to the right of a ring at the side. */
+  private rootEl: HTMLElement | null = null;
   /** html[data-high-contrast="true"], read at build. */
   private highContrast = false;
   private moveLine: HTMLElement | null = null;
@@ -105,11 +115,13 @@ export class SpinPairGame extends MiniGameScene {
     // Buttons are off while her spin plays, so the rule line holds focus until they wake.
     this.ruleEl?.focus();
     this.bindInput();
+    this.placeRing();
+    this.watchLayout();
     this.onTeardown(() => {
       this.clearPending();
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
-      this.moveLine = this.glyph = this.ruleEl = this.status = this.textEl = null;
+      this.moveLine = this.glyph = this.ruleEl = this.status = this.textEl = this.rootEl = null;
       this.buttons = [];
     });
     this.startPlayback();
@@ -236,7 +248,7 @@ export class SpinPairGame extends MiniGameScene {
       case 'won':
         this.setButtonsEnabled(false);
         this.say(SPIN_LINES.matchedAll);
-        winSparkle(this, CX, CY, this.miniInit.reducedMotion);
+        winSparkle(this, this.ring.x, CY, this.miniInit.reducedMotion);
         this.win();
         break;
     }
@@ -261,22 +273,62 @@ export class SpinPairGame extends MiniGameScene {
     g.clear();
     // Two spinners, hers and the partner (shown as a ring only). Position carries the meaning.
     const hc = this.highContrast;
+    const { x, k } = this.ring;
+    const reach = REACH_PX * k;
     // High contrast: an opaque white ring on the dark background, not the dim grey one.
     g.lineStyle(4, hc ? 0xffffff : 0x8a8aa8, 1);
-    g.strokeCircle(CX, CY, REACH_PX);
+    g.strokeCircle(x, CY, reach);
     g.fillStyle(0x66aaff, 1);
-    g.fillCircle(CX, CY, 16);
+    g.fillCircle(x, CY, 16 * k);
     if (this.lit) {
       const [dx, dy] = OFFSET[this.lit];
       const grow = this.miniInit.reducedMotion ? 1 : 0.6 + 0.4 * Math.sin(this.pulse.k * Math.PI);
       g.fillStyle(0xffee88, 1);
-      const r = 22 * (1 + 0.3 * grow);
-      g.fillCircle(CX + dx * REACH_PX, CY + dy * REACH_PX, r);
+      const r = 22 * (1 + 0.3 * grow) * k;
+      g.fillCircle(x + dx * reach, CY + dy * reach, r);
       if (hc) {
         g.lineStyle(4, 0xffffff, 1);
-        g.strokeCircle(CX + dx * REACH_PX, CY + dy * REACH_PX, r);
+        g.strokeCircle(x + dx * reach, CY + dy * reach, r);
       }
     }
+  }
+
+  /** The words are drawn over the canvas, so at large and largest text the ring gets its own column. */
+  private placeRing(): void {
+    if (!this.rootEl) return;
+    const size = document.documentElement?.getAttribute?.('data-text-size');
+    const side = size === 'large' || size === 'max';
+    this.ring = side ? SIDE : MIDDLE;
+    this.rootEl.style.left = side ? `${(SIDE_COLUMN / DESIGN_WIDTH) * 100}%` : '0';
+  }
+
+  /** A text size change resizes the overlay; the scale manager reports moves it cannot see. */
+  private watchLayout(): void {
+    let frame = 0;
+    const place = (): void => {
+      this.placeRing();
+      this.draw();
+    };
+    const schedule = (): void => {
+      // A frame later: resizing what is observed inside an observer raises a window error.
+      if (typeof requestAnimationFrame !== 'function') return place();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(place);
+    };
+    this.game.scale.on('resize', schedule);
+    let observer: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== 'undefined' && this.rootEl) {
+      observer = new ResizeObserver(schedule);
+      // The buttons grow with every text size step, even when the block is at its full height.
+      observer.observe(this.rootEl);
+      const pad = this.buttons[0]?.parentElement;
+      if (pad) observer.observe(pad);
+    }
+    this.onTeardown(() => {
+      this.game.scale.off('resize', schedule);
+      observer?.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    });
   }
 
   private setButtonsEnabled(on: boolean): void {
@@ -345,6 +397,7 @@ export class SpinPairGame extends MiniGameScene {
     if (intro) intro.style.maxWidth = LINE_WIDTH;
     this.textEl.append(how, this.ruleEl, live);
     root.append(this.textEl, pad);
+    this.rootEl = root;
     this.mountOverlay(root);
   }
 
