@@ -52,7 +52,7 @@ export class JourneyCard {
     button.style.minWidth = HIT_CSS;
     button.style.minHeight = HIT_CSS;
     button.addEventListener('click', this.close);
-    doc.addEventListener('keydown', this.onKey);
+    el.addEventListener('keydown', this.onKey);
 
     el.append(heading, list, button);
     parent.append(el);
@@ -71,8 +71,13 @@ export class JourneyCard {
     this.onClose();
   };
 
+  /**
+   * Escape from inside the card only. On the card, not the document: it runs before PauseMenu's
+   * document listener, which skips a prevented key. A held key's repeats are ignored.
+   */
   private readonly onKey = (e: Event): void => {
-    if ((e as KeyboardEvent).key !== 'Escape') return;
+    const { key, repeat } = e as KeyboardEvent;
+    if (key !== 'Escape' || repeat) return;
     if (otherModalOpen(this.element.ownerDocument)) return;
     e.preventDefault();
     this.close();
@@ -82,7 +87,7 @@ export class JourneyCard {
   destroy(): void {
     this.destroyed = true;
     this.button.removeEventListener('click', this.close);
-    this.element.ownerDocument.removeEventListener('keydown', this.onKey);
+    this.element.removeEventListener('keydown', this.onKey);
     this.element.remove();
   }
 }

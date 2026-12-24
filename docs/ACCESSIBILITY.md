@@ -68,7 +68,7 @@ No known gaps. Which scenes react to a live reduced-motion change is listed per 
 
 ## Focus and high contrast
 
-- Keyboard focus is visible everywhere. `index.html` gives buttons, `[tabindex]`, `[role="button"]`, links, inputs, the dialogue box and the privacy link a 3 px yellow (`#ffe14d`) outline with a 2 px offset on `:focus-visible`.
+- `index.html` gives buttons, `[tabindex]`, `[role="button"]`, links, inputs, the dialogue box and the privacy link a 3 px yellow (`#ffe14d`) outline with a 2 px offset on `:focus-visible`. Two elements take focus from script and show no ring at normal contrast: the ending screen's title (`h1`, `EndingScene.ts`), focused so that the screen opens at the top, and the mini-game mission line (`p`, `MiniGameScene.ts`), focused when a finished game hides the control that had focus. Both have `tabindex="-1"`, so neither is a Tab stop, and neither can be pressed.
 - High contrast sets `data-high-contrast="true"` on the page. Then sections, the dialogue box, sound captions, buttons and dialogs get a black background and white text, buttons get a 2 px white border, and the focus ring stays yellow.
 
 ## Flashes (photosensitivity)
@@ -165,7 +165,7 @@ Found by a read-only audit of `master` on 2026-12-01 (T-0044). At the time no `a
 | X4 | Dyslexia-friendly font option | An opt-in "Plain font (easier to read)" checkbox in Settings (`plainFont`, default off, saved). It sets `data-plain-font` on the page root (`src/game/ui/applySettings.ts`), and `displayFontStack()` in `src/game/ui/fonts.ts` then returns a sans-serif stack (Verdana, Arial) instead of Tangerine. Text switches font the next time it is drawn. Body text uses Georgia, then a serif fallback (`bodyFontStack()`), and titles use Tangerine Bold unless Plain font is on. (T-1670) Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
 | X5 | Minimum timing window | Already in code: the gentle mode window never narrows below 300 ms (`GENTLE_MIN_WINDOW_MS` in `src/core/timingRing.ts` (lines 13-14), T-0998). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
 | X6 | Fact-card tier hint | Always shown (`src/game/ui/FactCardView.ts` (line 15)). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
-| X7 | Focus ring in every mode | The same yellow ring in normal and high contrast (`index.html:99-110`). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
+| X7 | Focus ring in every mode | The same yellow ring in normal and high contrast (`index.html:99-110`). The ending screen's title and the mini-game mission line take focus from script and show no ring at normal contrast, see [Focus and high contrast](#focus-and-high-contrast). Decided 2026-12-19 under the owner's autonomy rule; owner may veto |
 
 ## Related
 

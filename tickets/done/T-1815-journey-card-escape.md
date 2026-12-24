@@ -2,7 +2,7 @@
 id: T-1815
 title: Escape closes the journey card when focus is inside it
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
