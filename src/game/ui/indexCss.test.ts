@@ -15,6 +15,11 @@ function rule(selector: string): string {
 }
 
 describe('index.html global CSS', () => {
+  it('the hidden attribute beats any inline display, on every element', () => {
+    // Without !important an inline display:flex (the miss panel) keeps a hidden box on screen.
+    expect(rule('[hidden]')).toContain('display: none !important');
+  });
+
   it('privacy link is a 44px hit target', () => {
     const r = rule('#privacy-link');
     expect(r).toContain('display: inline-flex');

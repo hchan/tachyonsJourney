@@ -27,6 +27,10 @@
         background: black;
         overflow: hidden;
       }
+      /* `hidden` always wins. !important beats an inline display (the miss panel's flex). */
+      [hidden] {
+        display: none !important;
+      }
       #three-layer {
         position: absolute;
         inset: 0;
@@ -73,9 +77,6 @@
           border-radius: 8px;
           font: clamp(0.875rem, 4vw, 1rem) / 1.4 system-ui, sans-serif;
           pointer-events: auto;
-        }
-        #rotate-hint[hidden] {
-          display: none;
         }
         #rotate-hint button {
           min-width: 44px;
