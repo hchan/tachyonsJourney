@@ -95,6 +95,16 @@ describe('CastOrb', () => {
     });
   });
 
+  it('setBaseScale applies no speaking growth under reduced motion', () => {
+    const orb = new CastOrb(THREE, 'tera');
+    orb.update(0, true);
+    orb.setSpeaking(true);
+    orb.update(1000, true);
+    orb.setBaseScale(0.7);
+    expect(orb.mesh.scale.x).toBeCloseTo(0.7);
+    orb.dispose();
+  });
+
   it('frees the material and the geometry ref when the constructor throws', () => {
     const disposed: THREE.Material[] = [];
     const broken = {

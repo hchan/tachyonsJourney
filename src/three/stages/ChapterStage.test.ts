@@ -127,6 +127,21 @@ describe('ChapterStage.highlightSpeaker', () => {
     }
     stage.dispose();
   });
+
+  it('lights garry-green for the speaker garry, and nobody for shared speakers', () => {
+    const art = { backdrop: 'sky-a', props: [], cast: ['harry', 'helen', 'garry-green'] } as ChapterArt;
+    const stage = new ChapterStage(THREE, art);
+    stage.highlightSpeaker('garry');
+    run(stage);
+    expect(glowOf(stage, 'cast-garry-green')).toBe(1);
+    expect(glowOf(stage, 'cast-harry')).toBe(0);
+    for (const shared of ['harry-and-helen', 'girl-tachyon']) {
+      stage.highlightSpeaker(shared);
+      run(stage);
+      for (const n of ['cast-harry', 'cast-helen', 'cast-garry-green']) expect(glowOf(stage, n)).toBe(0);
+    }
+    stage.dispose();
+  });
 });
 
 describe('ChapterStage cast orbs after dispose and under a model', () => {
