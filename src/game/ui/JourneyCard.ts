@@ -3,8 +3,8 @@ import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { bodyFontStack, displayFontCss } from './fonts';
 
 export const JOURNEY_CARD_TEXT = {
-  heading: 'Your journey through the year',
-  close: 'Close',
+  heading: 'Your journey through the cosmic calendar',
+  close: 'Close journey',
 } as const;
 
 let nextId = 0;
@@ -57,7 +57,11 @@ export class JourneyCard {
     parent.append(el);
     this.element = el;
     this.button = button;
-    button.focus();
+  }
+
+  /** Moves focus to the Close button. The caller decides when that is polite. */
+  focus(): void {
+    this.button.focus();
   }
 
   private readonly close = (): void => {

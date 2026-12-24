@@ -52,6 +52,8 @@ export interface EndingDom {
   readonly listSlot: HTMLElement;
   /** Where the lazily loaded other-endings cards go, below the found list. */
   readonly cardsSlot: HTMLElement;
+  /** Where the lazily loaded journey card goes, after the epilogue cards. */
+  readonly journeySlot: HTMLElement;
   /** Polite status line (shown when there is no other ending to try). */
   readonly status: HTMLElement;
 }
@@ -112,6 +114,9 @@ export function buildEndingDom(
   const cardsSlot = doc.createElement('div');
   root.appendChild(cardsSlot);
 
+  const journeySlot = doc.createElement('div');
+  root.appendChild(journeySlot);
+
   const status = doc.createElement('p');
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
@@ -136,7 +141,7 @@ export function buildEndingDom(
   const button = mk(ENDING_TEXT.back, onBack);
   root.appendChild(actions);
 
-  return { root, tryButton, button, listSlot, cardsSlot, status };
+  return { root, tryButton, button, listSlot, cardsSlot, journeySlot, status };
 }
 
 /** The backdrop modules, loaded on demand so the startup chunk stays small. */
@@ -264,11 +269,13 @@ export class EndingScene extends Phaser.Scene {
         if (run !== this.runId) return;
         const rows = journeySummary(CHAPTERS, completed);
         if (rows.length === 0) return;
-        this.journey = new JourneyCard(dom.cardsSlot, rows, () => {
+        this.journey = new JourneyCard(dom.journeySlot, rows, () => {
           this.journey?.destroy();
           this.journey = undefined;
           dom.tryButton.focus();
         });
+        // Never take focus from an open pause or settings dialog.
+        if (!otherModalOpen(document)) this.journey.focus();
       })
       .catch(() => {
         // The journey card is a bonus: without it the screen still works.
