@@ -1424,3 +1424,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The cast orb who is speaking now glows and gently grows on stage, so kids can tell who is talking (brightness only with reduced motion). (T-1735)
 - The ending now shows a "Your journey through the year" card listing each chapter you finished with its cosmic calendar date, and a Close button. (T-1733)
 - The cosmic calendar no longer says exploding stars made carbon, and the runaway-galaxies card is split into shorter sentences. (T-1736)
+- The platformer hero orb now stays inside its collision width, so it no longer seems to float at ledge edges, and the high-contrast outline is a circle. (T-1737)

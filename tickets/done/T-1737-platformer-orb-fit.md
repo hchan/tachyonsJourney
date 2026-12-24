@@ -2,7 +2,7 @@
 id: T-1737
 title: Platformer hero orb fits its collision box; high-contrast outline is a circle
 kind: code
-status: ready
+status: done
 chapter: all
 parent: none
 priority: high

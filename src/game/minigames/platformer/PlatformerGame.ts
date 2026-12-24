@@ -25,11 +25,10 @@ const VIEW_W = 1280;
 const VIEW_H = 720;
 /** Screen height of the take-off surface when the view is at its lowest. */
 const GROUND_SCREEN_Y = 600;
-const PLAYER_HEIGHT = 36;
 const PLATFORM_THICKNESS = 14;
 const FLAG_HEIGHT = 56;
 /** Garry (ch03, climbs up) and Molly (ch08, carries the acorn home). */
-const GARRY_LOOK: CastLook = { body: 0x8a4dff, eyes: 2, blush: true };
+const GARRY_LOOK: CastLook = { body: 0x8a4dff, eyes: 2, blush: false };
 const MOLLY_LOOK: CastLook = { body: 0x9c6b3c, eyes: 2, acorn: true };
 /** Every this-many falls counts as one miss (shared hint / Retry / Skip panel). */
 export const FALLS_PER_MISS = 2;
@@ -348,18 +347,13 @@ export class PlatformerGame extends MiniGameScene {
     drawCastGlyph(
       g,
       sx(player.x),
-      sy(player.y) - PLAYER_HEIGHT / 2,
-      PLAYER_HEIGHT / 2,
+      sy(player.y) - PLAYER_WIDTH / 2,
+      PLAYER_WIDTH / 2,
       this.level.direction === 'up' ? GARRY_LOOK : MOLLY_LOOK,
     );
     if (hc) {
       g.lineStyle(3, 0xff00ff, 1);
-      g.strokeRect(
-        sx(player.x - PLAYER_WIDTH / 2),
-        sy(player.y) - PLAYER_HEIGHT,
-        PLAYER_WIDTH,
-        PLAYER_HEIGHT,
-      );
+      g.strokeCircle(sx(player.x), sy(player.y) - PLAYER_WIDTH / 2, PLAYER_WIDTH / 2 + 2);
     }
   }
 }
