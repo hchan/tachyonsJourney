@@ -2,7 +2,7 @@
 id: T-1753
 title: Resolve fact tag vs science-note tier mismatches
 kind: content
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

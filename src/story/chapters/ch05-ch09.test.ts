@@ -81,12 +81,15 @@ describe('corrected science', () => {
     expect(text('ch06-circle-of-life')).not.toContain('shrinks');
   });
 
-  it('ch09 tags the dark matter and dark energy percentages best-idea with a model sentence (T-0965)', () => {
+  it('ch09 tags the dark matter and dark energy percentages established with a measured sentence (T-0965, T-1753)', () => {
     const f = chapterById('ch09-smartest-man')?.facts.find((x) => x.id === 'ch09.fact.dark');
-    expect(f?.tag).toBe('best-idea');
+    expect(f?.tag).toBe('established');
     expect(f?.body).toContain('Planck satellite');
     expect(f?.body).toContain('the universe is');
-    expect(f?.body).toContain('may change');
+    expect(f?.body).toContain(
+      'Scientists measured these numbers carefully, but nobody knows what the dark parts are.',
+    );
+    expect(f?.body).not.toContain('may change');
     expect(f?.body.trim().split(/\s+/).length).toBeLessThanOrEqual(35);
     for (const sentence of f?.body.split(/(?<=\.)\s+/) ?? [])
       expect(sentence.trim().split(/\s+/).length).toBeLessThanOrEqual(25);

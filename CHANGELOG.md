@@ -1443,3 +1443,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The cast bowtie colour is now one named constant shared with Garry's palette entry and passed to the shader as a uniform, with the same purple on screen. (T-1748)
 - The cast glyph no longer allocates an array every frame when drawing eyes; the drawing is unchanged. (T-1749)
 - The ChapterStage prop test now checks that each prop slot holds a mesh with a position attribute instead of geometry type names. (T-1750)
+- The dark matter and dark energy fact is now tagged established, and four more story facts link to their science notes. (T-1753)
