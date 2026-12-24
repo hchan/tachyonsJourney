@@ -2,8 +2,10 @@
  * A short win line ("You did it!") on the UI root. It listens for SOUND_CUE_EVENT with the
  * 'success' payload, shows one kind line for about 1.8 s, then fades it out. One element, so
  * only one line is ever visible. With reduced motion on it just appears and disappears: no
- * transform, no transition. Fade only: no flashing and no red. Sits upper-middle (`top:32%` of the
- * UI root, not of the stage frame) so it stays clear of the mission line and the sound caption at the top.
+ * transform, no transition. Fade only: no flashing and no red. Its home is upper-middle (`top:32%`
+ * of the UI root, not of the stage frame). A won game stays on screen, so just before showing, it
+ * reads the text and controls on the page and moves to a clear spot if home would cover any. It
+ * slides as it fades only at home with room below; anywhere else it just fades.
  */
 import { SOUND_CUE_EVENT } from '../../core/audio/cueEvents';
 import { uiFont } from '../../core/uiScale';
@@ -14,13 +16,143 @@ import { bodyFontStack } from './fonts';
 export const WIN_HOLD_MS = 1800;
 /** Length of the fade in and the fade out. */
 export const WIN_FADE_MS = 400;
-/** Wait before the fade-in starts, so the browser has painted the hidden state first. */
+/** Wait before the line appears: the hidden state gets painted and the game writes its win text. */
 export const WIN_KICK_MS = 50;
+/** Room kept between the line and anything it must not cover. */
+export const WIN_GAP_PX = 8;
+
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  /** A greyed-out control: covered only when there is no other room. */
+  spare?: boolean;
+}
+
+/** How much worse it is to cover live text or a control than a greyed-out one. */
+const LIVE_WEIGHT = 1000;
+
+/** All boxes are measured from the UI root's top left corner. */
+export interface WinScreen {
+  /** The line at its home spot. */
+  home: Box;
+  /** The UI root. */
+  area: Box;
+  /** Text and controls the line must not cover. */
+  busy: Box[];
+}
+
+/**
+ * Top left corner for the line, or null to stay home. Home wins if clear, then the clear spot
+ * nearest to it in height (centred before left before right), else the least covered one,
+ * where greyed-out controls count for far less.
+ */
+export function clearSpot({ home, area, busy }: WinScreen): { left: number; top: number } | null {
+  const width = home.right - home.left;
+  const height = home.bottom - home.top;
+  const gap = WIN_GAP_PX;
+  const first = area.top + gap;
+  const last = area.bottom - gap - height;
+  const rows = [first, last, ...busy.flatMap((b) => [b.bottom + gap, b.top - gap - height])]
+    .filter((top) => top >= first && top <= last)
+    .sort((a, b) => Math.abs(a - home.top) - Math.abs(b - home.top));
+  const covered = (left: number, top: number): number =>
+    busy.reduce((sum, b) => {
+      const x = Math.min(left + width, b.right + gap) - Math.max(left, b.left - gap);
+      const y = Math.min(top + height, b.bottom + gap) - Math.max(top, b.top - gap);
+      // Half a pixel of slack: a spot placed exactly against a box must count as clear.
+      return x > 0.5 && y > 0.5 ? sum + x * y * (b.spare ? 1 : LIVE_WEIGHT) : sum;
+    }, 0);
+
+  let best = { left: home.left, top: home.top, cost: covered(home.left, home.top) };
+  if (best.cost === 0) return null;
+  for (const left of [home.left, area.left + gap, area.right - gap - width]) {
+    for (const top of [home.top, ...rows]) {
+      const cost = covered(left, top);
+      if (cost === 0) return { left, top };
+      if (cost < best.cost) best = { left, top, cost };
+    }
+  }
+  return { left: best.left, top: best.top };
+}
+
+/** Reads the page around the line. Null when there is no layout to read (unit-test fakes). */
+export function readScreen(node: unknown): WinScreen | null {
+  const el = node as HTMLElement;
+  const doc = el.ownerDocument;
+  const root = el.parentElement;
+  const view = doc?.defaultView;
+  if (!doc || !root || !view) return null;
+  const origin = root.getBoundingClientRect();
+  const busy: Box[] = [];
+
+  const shown = (from: Element): boolean => {
+    for (let e: Element | null = from; e; e = e.parentElement) {
+      const css = view.getComputedStyle(e);
+      if (css.display === 'none' || css.visibility === 'hidden' || css.opacity === '0') return false;
+    }
+    return true;
+  };
+  // Only the part of a box that scrolling or clipping ancestors leave on screen counts.
+  const add = (rect: DOMRect, from: Element): void => {
+    let { left, top, right, bottom } = rect;
+    for (let e: Element | null = from; e && e !== doc.body; e = e.parentElement) {
+      const css = view.getComputedStyle(e);
+      if (css.overflowX === 'visible' && css.overflowY === 'visible') continue;
+      const clip = e.getBoundingClientRect();
+      left = Math.max(left, clip.left);
+      top = Math.max(top, clip.top);
+      right = Math.min(right, clip.right);
+      bottom = Math.min(bottom, clip.bottom);
+    }
+    // Under 2px is nothing to read (screen-reader-only text).
+    if (right - left < 2 || bottom - top < 2) return;
+    const box: Box = {
+      left: left - origin.left,
+      top: top - origin.top,
+      right: right - origin.left,
+      bottom: bottom - origin.top,
+    };
+    if (from.closest(':disabled, [aria-disabled="true"]')) box.spare = true;
+    busy.push(box);
+  };
+
+  const walker = doc.createTreeWalker(doc.body, 4 /* NodeFilter.SHOW_TEXT */);
+  const range = doc.createRange();
+  for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+    const host = text.parentElement;
+    if (!host || el.contains(host) || !text.textContent?.trim() || !shown(host)) continue;
+    range.selectNodeContents(text);
+    for (const rect of Array.from(range.getClientRects())) add(rect, host);
+  }
+  // A control is bigger than its words.
+  for (const control of Array.from(doc.querySelectorAll('button, a[href], input, select'))) {
+    if (shown(control)) add(control.getBoundingClientRect(), control);
+  }
+
+  // offset*, not the client rect: the rise transform must not move the home spot.
+  const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = el;
+  return {
+    home: { left, top, right: left + width, bottom: top + height },
+    area: { left: 0, top: 0, right: origin.width, bottom: origin.height },
+    busy,
+  };
+}
 
 interface WinNode {
   textContent: string | null;
   className: string;
-  style: { cssText: string; opacity: string; transform: string; transition: string };
+  style: {
+    cssText: string;
+    opacity: string;
+    transform: string;
+    transition: string;
+    left: string;
+    right: string;
+    top: string;
+    margin: string;
+  };
   setAttribute(name: string, value: string): void;
   remove(): void;
 }
@@ -36,6 +168,8 @@ export interface WinMomentOptions {
   };
   /** Read when a line is shown (registry `reducedMotion`). */
   reducedMotion?: () => boolean;
+  /** Reads the page around the line, just before it appears. */
+  screen?: (el: unknown) => WinScreen | null;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
 }
@@ -45,12 +179,16 @@ export interface WinMoment {
 }
 
 const RISE = 'translateY(0.75rem)';
+/** RISE in px: how far below its spot the line reaches while it slides. */
+const RISE_PX = 12;
+const HOME_TOP = '32%';
 
 export function createWinMoment({
   doc,
   parent,
   events,
   reducedMotion = () => false,
+  screen = readScreen,
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
 }: WinMomentOptions): WinMoment {
@@ -59,7 +197,7 @@ export function createWinMoment({
   el.setAttribute('role', 'status');
   el.setAttribute('aria-live', 'polite');
   el.style.cssText =
-    'position:absolute;left:0;right:0;top:32%;width:fit-content;max-width:70%;margin:0 auto;z-index:4;' +
+    `position:absolute;left:0;right:0;top:${HOME_TOP};width:fit-content;max-width:70%;margin:0 auto;z-index:4;` +
     'padding:0.5rem 1.25rem;border-radius:0.75rem;background:#1b2540;color:#e8eefc;' +
     `font-family:${bodyFontStack()};font-size:${uiFont(1.4)};text-align:center;pointer-events:none;`;
   el.style.opacity = '0';
@@ -79,6 +217,26 @@ export function createWinMoment({
     el.style.opacity = '0';
   };
 
+  /** Moves the line if home would cover something. True when it has room to slide. */
+  const place = (): boolean => {
+    // Back home first, so each line is measured from the same spot.
+    Object.assign(el.style, { left: '0', right: '0', top: HOME_TOP, margin: '0 auto' });
+    const seen = screen(el);
+    if (!seen) return true;
+    const spot = clearSpot(seen);
+    if (spot) {
+      Object.assign(el.style, {
+        left: `${spot.left}px`,
+        right: 'auto',
+        top: `${spot.top}px`,
+        margin: '0',
+      });
+      return false;
+    }
+    const low = { ...seen.home, bottom: seen.home.bottom + RISE_PX };
+    return clearSpot({ ...seen, home: low }) === null;
+  };
+
   const show = (): void => {
     const calm = reducedMotion();
     const wasShown = el.textContent !== '' && el.textContent !== null;
@@ -87,27 +245,31 @@ export function createWinMoment({
     if (calm) {
       el.style.transition = '';
       el.style.transform = '';
-      el.style.opacity = '1';
-      timer = setTimer(hide, WIN_HOLD_MS);
+      if (!wasShown) el.style.opacity = '0';
+      timer = setTimer(() => {
+        place();
+        el.style.opacity = '1';
+        // The hold still ends WIN_HOLD_MS after the win.
+        timer = setTimer(hide, WIN_HOLD_MS - WIN_KICK_MS);
+      }, WIN_KICK_MS);
       return;
     }
-    const fade = `opacity ${WIN_FADE_MS}ms ease, transform ${WIN_FADE_MS}ms ease`;
     if (!wasShown) {
       el.style.transition = 'none';
       el.style.opacity = '0';
       el.style.transform = RISE;
     }
-    const fadeOut = (): void => {
-      el.style.transition = fade;
-      el.style.opacity = '0';
-      el.style.transform = RISE;
-      timer = setTimer(hide, WIN_FADE_MS);
-    };
     timer = setTimer(() => {
-      el.style.transition = fade;
+      const slide = place();
+      const fade = `opacity ${WIN_FADE_MS}ms ease`;
+      el.style.transition = slide ? `${fade}, transform ${WIN_FADE_MS}ms ease` : fade;
       el.style.opacity = '1';
-      el.style.transform = 'translateY(0)';
-      timer = setTimer(fadeOut, WIN_HOLD_MS);
+      el.style.transform = slide ? 'translateY(0)' : '';
+      timer = setTimer(() => {
+        el.style.opacity = '0';
+        if (slide) el.style.transform = RISE;
+        timer = setTimer(hide, WIN_FADE_MS);
+      }, WIN_HOLD_MS);
     }, WIN_KICK_MS);
   };
 

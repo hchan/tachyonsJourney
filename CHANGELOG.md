@@ -1545,3 +1545,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - On the ending screen, the news that your journey card is ready now arrives a moment after the screen opens, so screen readers are less likely to miss it. (T-1860)
 - Each new line of story dialogue now opens at its first word, even after you scrolled down to finish the one before. (T-1861)
 - At the largest text size, "You found Garry!" now shows on screen when you win the colour game. (T-1866)
+- The "You did it!" message now moves out of the way, so it no longer covers the words on a game's win screen. (T-1867)

@@ -2,7 +2,7 @@
 id: T-1867
 title: Keep the "You did it!" toast off the win line
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal
