@@ -1462,3 +1462,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Screen readers now read the hint when you press Hint or miss, and pressing Escape closes an open hint instead of pausing the game. (T-1775)
 - The move and jump buttons in the platform games now work with the keyboard and screen readers, and pressing Space on the Hint button no longer makes the player jump. (T-1776)
 - In the timing game, pressing Space on the Hint button now asks for help without also counting as a tap. (T-1777)
+- In the zone game, screen readers now read out the push strength when you change it, and the Shoot button tells you the current strength. (T-1779)

@@ -2,7 +2,7 @@
 id: T-1779
 title: Zone game announces the push strength
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

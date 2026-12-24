@@ -680,6 +680,68 @@ describe('ZoneBandGame strength readout (push mode)', () => {
     expect(h.panelButton('Stronger')?.attrs['aria-describedby']).toBe(id);
     h.shutdown();
   });
+
+  type Node = { textContent: string; attrs: Record<string, string>; all(): Node[] };
+  /** Strength lines inside the status region, wherever they sit in it. */
+  const heard = (): string[] =>
+    (h.scene as unknown as { dom: Node }).dom
+      .all()
+      .find((n) => n.attrs.role === 'status')!
+      .all()
+      .map((n) => n.textContent)
+      .filter((t) => /Strength \d+ of \d+/.test(t));
+  const onKey = (k: string): void =>
+    (h.scene as unknown as { onKeyDown(e: object): void }).onKeyDown(key(k));
+
+  it('puts a changed strength in the status region, and describes Shoot by the readout', () => {
+    h = createSceneHarness(ZoneBandGame, { init: push });
+    h.create();
+    expect(h.panelButton('Shoot')?.attrs['aria-describedby']).toBe('zone-strength');
+    expect(heard()).toEqual([]);
+    h.click(h.panelButton('Stronger'));
+    expect(heard()).toEqual(['Strength 6 of 15']);
+    h.click(h.panelButton('Weaker'));
+    expect(heard()).toEqual(['Strength 5 of 15']);
+    onKey('ArrowUp');
+    expect(heard()).toEqual(['Strength 6 of 15']);
+    onKey('ArrowDown');
+    expect(heard()).toEqual(['Strength 5 of 15']);
+    h.shutdown();
+  });
+
+  it('clears the heard strength on a shot, on an attempt reset and on a restart', () => {
+    h = createSceneHarness(ZoneBandGame, { init: push });
+    h.create();
+    h.click(h.panelButton('Stronger'));
+    h.click(h.panelButton('Shoot'));
+    expect(heard()).toEqual([]);
+    h.click(h.panelButton('Stronger'));
+    expect(heard()).toHaveLength(1);
+    (h.scene as unknown as { resetAttempt(): void }).resetAttempt();
+    expect(heard()).toEqual([]);
+    h.click(h.panelButton('Stronger'));
+    h.shutdown();
+    h.create();
+    expect(heard()).toEqual([]);
+    h.shutdown();
+  });
+
+  it('writes nothing new on a press at either limit', () => {
+    h = createSceneHarness(ZoneBandGame, { init: push });
+    h.create();
+    for (const [label, limit] of [
+      ['Stronger', 'Strength 15 of 15'],
+      ['Weaker', 'Strength 1 of 15'],
+    ] as const) {
+      for (let i = 0; i < 20; i += 1) h.click(h.panelButton(label));
+      expect(heard()).toEqual([limit]);
+      // A reset empties the line, so a write at the limit would show up.
+      (h.scene as unknown as { resetAttempt(): void }).resetAttempt();
+      h.click(h.panelButton(label));
+      expect(heard()).toEqual([]);
+    }
+    h.shutdown();
+  });
 });
 
 describe('ZoneBandGame push mode land and moon', () => {
