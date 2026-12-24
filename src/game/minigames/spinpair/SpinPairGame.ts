@@ -28,12 +28,14 @@ import { winSparkle } from '../winSparkle';
 export const SPIN_SCENE_KEY = 'minigame-spin';
 
 const CX = 640;
-const CY = 320;
 const REACH_PX = 110;
-/** Where the ring is drawn (x in game px) and at what size. */
-const MIDDLE = { x: CX, k: 1 };
+/**
+ * Where the ring is drawn (game px) and at what size. At normal text it sits high, so the lit
+ * "down" dot ends above the words and the "up" dot starts below the mission line.
+ */
+const MIDDLE = { x: CX, y: 230, k: 1 };
 /** Large text fills the middle of the stage, so the ring moves, a little smaller, to the left. */
-const SIDE = { x: 120, k: 0.8 };
+const SIDE = { x: 120, y: 320, k: 0.8 };
 /** Width of the ring's column in game px; the words and buttons start after it. */
 const SIDE_COLUMN = 240;
 /** Pause after a finished round. */
@@ -248,7 +250,7 @@ export class SpinPairGame extends MiniGameScene {
       case 'won':
         this.setButtonsEnabled(false);
         this.say(SPIN_LINES.matchedAll);
-        winSparkle(this, this.ring.x, CY, this.miniInit.reducedMotion);
+        winSparkle(this, this.ring.x, this.ring.y, this.miniInit.reducedMotion);
         this.win();
         break;
     }
@@ -273,22 +275,22 @@ export class SpinPairGame extends MiniGameScene {
     g.clear();
     // Two spinners, hers and the partner (shown as a ring only). Position carries the meaning.
     const hc = this.highContrast;
-    const { x, k } = this.ring;
+    const { x, y, k } = this.ring;
     const reach = REACH_PX * k;
     // High contrast: an opaque white ring on the dark background, not the dim grey one.
     g.lineStyle(4, hc ? 0xffffff : 0x8a8aa8, 1);
-    g.strokeCircle(x, CY, reach);
+    g.strokeCircle(x, y, reach);
     g.fillStyle(0x66aaff, 1);
-    g.fillCircle(x, CY, 16 * k);
+    g.fillCircle(x, y, 16 * k);
     if (this.lit) {
       const [dx, dy] = OFFSET[this.lit];
       const grow = this.miniInit.reducedMotion ? 1 : 0.6 + 0.4 * Math.sin(this.pulse.k * Math.PI);
       g.fillStyle(0xffee88, 1);
       const r = 22 * (1 + 0.3 * grow) * k;
-      g.fillCircle(x + dx * reach, CY + dy * reach, r);
+      g.fillCircle(x + dx * reach, y + dy * reach, r);
       if (hc) {
         g.lineStyle(4, 0xffffff, 1);
-        g.strokeCircle(x + dx * reach, CY + dy * reach, r);
+        g.strokeCircle(x + dx * reach, y + dy * reach, r);
       }
     }
   }
