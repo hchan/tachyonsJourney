@@ -39,6 +39,17 @@ const STRING_CLEAR_PX = 20;
 /** How far a reached bead's ring reaches from the string. */
 const BEAD_REACH_PX = 17;
 const TACHYON_PX = 14;
+/** The text block's gap from the bottom of the screen, and its own padding above and below. */
+const BLOCK_BOTTOM_PX = 8;
+const BLOCK_PAD_PX = 4;
+/** Extra room (game px) over a scrolling block, so Tachyon can still dip below the string. */
+const SCROLL_CLEAR_PX = 24;
+/** The least a scrolling box is ever given: one touch target. */
+const MIN_BOX_PX = 44;
+/** Kept between a scrolling block's text and the Privacy link. */
+const LINK_GAP_PX = 4;
+/** The scrolling box's name for screen readers. */
+export const TEXT_BOX_LABEL = 'Instructions and messages';
 
 /** Draft for owner: the opening prompt and one live line per tug (README ~:222-224). Each is 25 words or fewer. */
 export const TUG_PROMPT =
@@ -83,6 +94,11 @@ export class StringGame extends MiniGameScene {
   private msg: HTMLElement | null = null;
   private gameArea: HTMLElement | null = null;
   private count: HTMLElement | null = null;
+  /** Holds the block's text; it scrolls when the block would cover the string (large text). */
+  private textBox: HTMLElement | null = null;
+  private boxCss = '';
+  private boxTabStop = false;
+  private blockPad = BLOCK_PAD_PX;
   private skipBtn: HTMLButtonElement | null = null;
   private readonly keys = { up: false, down: false };
   /** html[data-high-contrast="true"], read once when the game starts. */
@@ -219,6 +235,7 @@ export class StringGame extends MiniGameScene {
     this.tugs = TUG_COUNT;
     if (this.skipBtn) this.skipBtn.hidden = true;
     if (skipped) this.say(this.miniInit.spec.howToPlay);
+    else this.fitText();
   }
 
   update(_time: number, deltaMs: number): void {
@@ -357,6 +374,8 @@ export class StringGame extends MiniGameScene {
   private bindInput(): void {
     const down = (p: Phaser.Input.Pointer): void => {
       this.pointerY = p.worldY;
+      // Phaser keeps a canvas tap from moving focus: give the keys back to the game.
+      if (this.textBox && document.activeElement === this.textBox) this.gameArea?.focus();
     };
     const up = (): void => {
       this.pointerY = null;
@@ -373,12 +392,14 @@ export class StringGame extends MiniGameScene {
 
     const kb = this.input.keyboard;
     const handlers: [string, (e?: KeyboardEvent) => void][] = [];
+    // Arrows, Space and Enter on the focused text box are the browser's, to scroll it.
+    const onText = (e?: KeyboardEvent): boolean => !!e?.target && e.target === this.textBox;
     for (const [name, k] of [
       ['UP', 'up'],
       ['DOWN', 'down'],
     ] as const) {
-      const on = (): void => {
-        this.keys[k] = true;
+      const on = (e?: KeyboardEvent): void => {
+        if (!onText(e)) this.keys[k] = true;
       };
       const off = (): void => {
         this.keys[k] = false;
@@ -397,7 +418,7 @@ export class StringGame extends MiniGameScene {
       if (usable(e)) this.skipTugs();
     };
     const tugKey = (e?: KeyboardEvent): void => {
-      if (usable(e)) this.tug();
+      if (usable(e) && !onText(e)) this.tug();
     };
     for (const name of this.tugKeys) {
       kb?.on(`keydown-${name}`, tugKey);
@@ -418,6 +439,7 @@ export class StringGame extends MiniGameScene {
       this.msg = null;
       this.gameArea = null;
       this.count = null;
+      this.textBox = null;
       this.skipBtn = null;
       this.tweens.killTweensOf(this.tugFx);
     });
@@ -427,9 +449,11 @@ export class StringGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-string-ui', '');
-    const intro = introLine(this.miniInit.spec, root);
+    const box = document.createElement('div');
+    box.setAttribute('data-string-text', '');
+    const intro = introLine(this.miniInit.spec, box);
     if (intro) intro.style.maxWidth = 'none';
-    root.style.cssText = `position:absolute;left:0;right:0;bottom:8px;margin:0 auto;width:calc(${TEXT_COLUMN} + 16px);max-width:100%;box-sizing:border-box;padding:4px 8px;background:${TEXT_BACKING};border-radius:8px;text-align:center;color:#fff;font:${uiFont(1.375)} sans-serif;pointer-events:none;`;
+    root.style.cssText = `position:absolute;left:0;right:0;bottom:${BLOCK_BOTTOM_PX}px;margin:0 auto;width:calc(${TEXT_COLUMN} + 16px);max-width:100%;box-sizing:border-box;padding:${BLOCK_PAD_PX}px 8px;background:${TEXT_BACKING};border-radius:8px;text-align:center;color:#fff;font:${uiFont(1.375)} sans-serif;pointer-events:none;`;
     const count = document.createElement('p');
     count.setAttribute('data-string-count', '');
     count.style.cssText = 'margin:0 auto 4px;';
@@ -455,9 +479,15 @@ export class StringGame extends MiniGameScene {
       'pointer-events:auto;margin:6px auto 0;min-height:44px;min-width:44px;font:inherit;line-height:1.1;';
     skip.addEventListener('click', () => this.skipTugs());
     this.skipBtn = skip;
-    root.append(count, how, msg, skip);
+    box.append(count, how, msg);
+    // The Skip button stays outside the box, so it never scrolls out of reach.
+    root.append(box, skip);
     this.mountOverlay(root);
     this.msg = msg;
+    this.textBox = box;
+    this.boxCss = '';
+    this.boxTabStop = false;
+    this.blockPad = BLOCK_PAD_PX;
     // A focusable group: the game's keys already work, so focus here changes nothing in play.
     root.setAttribute('tabindex', '0');
     root.setAttribute('role', 'group');
@@ -473,14 +503,93 @@ export class StringGame extends MiniGameScene {
 
   /** Text size, zoom, window and message changes all move the top of the text block. */
   private watchText(root: HTMLElement): void {
-    if (typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(() => {
+    let frame: number | null = null;
+    const run = (): void => {
+      frame = null;
       this.placeString();
       this.draw();
+    };
+    // A frame later: capping the box inside the observer's callback would resize what it watches.
+    const later = (): void => {
+      if (typeof requestAnimationFrame !== 'function') run();
+      else if (frame === null) frame = requestAnimationFrame(run);
+    };
+    this.game.scale.on('resize', later);
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later);
+    // The message too: a new Text size changes it while a capped block keeps its height.
+    for (const el of [root, root.parentElement, this.msg, this.skipBtn]) if (el) watch?.observe(el);
+    this.onTeardown(() => {
+      this.game.scale.off('resize', later);
+      watch?.disconnect();
+      if (frame !== null) cancelAnimationFrame(frame);
     });
-    watch.observe(root);
-    if (root.parentElement) watch.observe(root.parentElement);
-    this.onTeardown(() => watch.disconnect());
+  }
+
+  /**
+   * A block too tall to leave the mission line and the string clear is capped: its text scrolls
+   * in the box, newest message first. A block that fits is left unstyled.
+   */
+  private fitText(): void {
+    const root = this.gameArea;
+    const box = this.textBox;
+    const overlay = root?.parentElement;
+    if (!root || !box || !overlay?.clientHeight) return;
+    const mission = overlay.querySelectorAll<HTMLElement>('[data-mission]')[0];
+    const missionEnd = mission ? mission.offsetTop + mission.offsetHeight : 0;
+    const cssPx = overlay.clientHeight / H;
+    const room =
+      overlay.clientHeight -
+      BLOCK_BOTTOM_PX -
+      missionEnd -
+      (BEAD_REACH_PX + STRING_CLEAR_PX) * cssPx;
+    // All of the block but the box: its padding and, during the tugs, the Skip button.
+    const around = root.offsetHeight - box.offsetHeight - (this.blockPad - BLOCK_PAD_PX);
+    const full = around + box.scrollHeight;
+    if (!Number.isFinite(full - room)) return;
+    const over = full > room;
+    // Without the Skip button under it, the box would reach down behind the Privacy link.
+    let pad = BLOCK_PAD_PX;
+    const link = over
+      ? document.getElementById?.('privacy-link')?.getBoundingClientRect()
+      : undefined;
+    if (link && link.height > 0) {
+      const edge = root.getBoundingClientRect();
+      const skipRow = around - 2 * BLOCK_PAD_PX;
+      const under = edge.bottom - link.top + LINK_GAP_PX;
+      if (link.left < edge.right) pad = Math.max(pad, Math.ceil(under - skipRow));
+    }
+    if (pad !== this.blockPad) {
+      this.blockPad = pad;
+      root.style.paddingBottom = `${pad}px`;
+    }
+    const max = Math.max(
+      MIN_BOX_PX,
+      Math.floor(room - SCROLL_CLEAR_PX * cssPx - around - (pad - BLOCK_PAD_PX)),
+    );
+    const css = over
+      ? `display:flex;flex-direction:column;max-height:${max}px;overflow-y:auto;position:relative;pointer-events:auto;`
+      : '';
+    if (css !== this.boxCss) {
+      const newlyCapped = over && !this.boxCss;
+      this.boxCss = css;
+      box.style.cssText = css;
+      if (this.msg) this.msg.style.order = over ? '-2' : '';
+      if (this.count) this.count.style.order = over ? '-1' : '';
+      if (newlyCapped) box.scrollTop = 0;
+    }
+    this.syncBoxTabStop(over);
+  }
+
+  /** A scrolling box is a named tab stop. It never loses that while it has focus. */
+  private syncBoxTabStop(over: boolean): void {
+    const box = this.textBox;
+    if (!box || over === this.boxTabStop || (!over && document.activeElement === box)) return;
+    this.boxTabStop = over;
+    const attrs = { tabindex: '0', role: 'group', 'aria-label': TEXT_BOX_LABEL };
+    for (const [name, value] of Object.entries(attrs)) {
+      if (over) box.setAttribute(name, value);
+      else box.removeAttribute(name);
+    }
   }
 
   /**
@@ -510,6 +619,7 @@ export class StringGame extends MiniGameScene {
     const mission = overlay.querySelectorAll<HTMLElement>('[data-mission]')[0];
     // Before measuring: the backing's side padding can wrap the line.
     if (mission) this.backMission(mission);
+    this.fitText();
     // DOM pixels to game pixels: the overlay covers the canvas exactly.
     const scale = H / overlay.clientHeight;
     const top = root.offsetTop * scale;
@@ -541,5 +651,8 @@ export class StringGame extends MiniGameScene {
 
   private say(text: string): void {
     if (this.msg) this.msg.textContent = text;
+    // A new message starts in view, even if the player had scrolled to read the rest.
+    if (this.textBox) this.textBox.scrollTop = 0;
+    this.fitText();
   }
 }
