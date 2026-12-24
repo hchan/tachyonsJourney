@@ -1540,3 +1540,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The words on the Hint and Keep going buttons now use the same font and size as the Menu button, at every window size and text size. (T-1852)
 - In the string game, the Menu button no longer covers the end of the progress bar at large text sizes. (T-1853)
 - A new `corepack pnpm qa title --local` suite checks that the title screen's heading and buttons can all be reached in short windows, at normal and largest text. (T-1855)
+- In the Goldilocks zone games the words stay readable whichever corner Hint is in, and the controls rest after a win so the win message is not talked over. (T-1857)

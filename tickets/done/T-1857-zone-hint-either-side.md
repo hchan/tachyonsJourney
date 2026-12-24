@@ -2,7 +2,7 @@
 id: T-1857
 title: The zone games work with Hint on either side and rest after a win
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal
