@@ -2,7 +2,7 @@
 id: T-1736
 title: Calendar wording fixes after review (carbon, long sentence)
 kind: content
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal

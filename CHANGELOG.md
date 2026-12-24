@@ -1423,3 +1423,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In chapter 1's Dodge game, your ship is now Tachyon (yellow, one eye) and the friend to keep near is Tera (two eyes and a blush). (T-1725)
 - The cast orb who is speaking now glows and gently grows on stage, so kids can tell who is talking (brightness only with reduced motion). (T-1735)
 - The ending now shows a "Your journey through the year" card listing each chapter you finished with its cosmic calendar date, and a Close button. (T-1733)
+- The cosmic calendar no longer says exploding stars made carbon, and the runaway-galaxies card is split into shorter sentences. (T-1736)
