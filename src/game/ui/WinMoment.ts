@@ -5,7 +5,8 @@
  * transform, no transition. Fade only: no flashing and no red. Its home is upper-middle (`top:32%`
  * of the UI root, not of the stage frame). A won game stays on screen, so just before showing, it
  * reads the text and controls on the page and moves to a clear spot if home would cover any. It
- * slides as it fades only at home with room below; anywhere else it just fades.
+ * slides as it fades only at home with room below; anywhere else it just fades. The spot suits the
+ * won game only, so dismissWinLine takes the line down at once when that game is left.
  */
 import { SOUND_CUE_EVENT } from '../../core/audio/cueEvents';
 import { uiFont } from '../../core/uiScale';
@@ -178,6 +179,17 @@ export interface WinMoment {
   destroy(): void;
 }
 
+/** The live line's take-down, by the `game.events` it listens on. */
+const dismissers = new WeakMap<object, () => void>();
+
+/**
+ * The won game is being left, so its line goes before the next screen. A call, not an event:
+ * `game.events` carries the sound cues. Does nothing when no line listens on `events`.
+ */
+export function dismissWinLine(events: object): void {
+  dismissers.get(events)?.();
+}
+
 const RISE = 'translateY(0.75rem)';
 /** RISE in px: how far below its spot the line reaches while it slides. */
 const RISE_PX = 12;
@@ -215,6 +227,14 @@ export function createWinMoment({
     timer = null;
     el.textContent = '';
     el.style.opacity = '0';
+  };
+
+  /** At once, not a fade: the next screen must be clear. Also stops a line not yet shown. */
+  const dismiss = (): void => {
+    stopTimer();
+    el.style.transition = 'none';
+    el.style.transform = '';
+    hide();
   };
 
   /** Moves the line if home would cover something. True when it has room to slide. */
@@ -277,6 +297,7 @@ export function createWinMoment({
     if (payload === 'success') show();
   };
   events.on(SOUND_CUE_EVENT, onCue);
+  dismissers.set(events, dismiss);
 
   let destroyed = false;
   return {
@@ -284,6 +305,7 @@ export function createWinMoment({
       if (destroyed) return;
       destroyed = true;
       events.off(SOUND_CUE_EVENT, onCue);
+      dismissers.delete(events);
       stopTimer();
       el.remove();
     },

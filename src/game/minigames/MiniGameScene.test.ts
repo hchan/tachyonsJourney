@@ -12,6 +12,8 @@ vi.mock('../ui/stageFrame', () => ({
 
 const { MiniGameFlow, MiniGameScene } = await import('./MiniGameScene');
 const { mountPauseMenu } = await import('../ui/PauseMenu');
+const { createWinMoment, WIN_HOLD_MS, WIN_KICK_MS } = await import('../ui/WinMoment');
+const { SOUND_CUE_EVENT } = await import('../../core/audio/cueEvents');
 
 const spec: MiniGameSpec = {
   id: 'demo',
@@ -1117,5 +1119,112 @@ describe('Hint button', () => {
     t.clicks['Close']?.();
     t.scene.missed();
     expect(released).toBe(1);
+  });
+});
+
+describe('the win line goes with the won game (T-1875)', () => {
+  type Fn = (payload?: unknown) => void;
+
+  /** A mini-game and the real win line on one `game.events`, with a hand-cranked clock. */
+  function boot(reducedMotion: boolean) {
+    const listeners = new Map<string, Set<Fn>>();
+    const events = {
+      on: (e: string, f: Fn) => void listeners.set(e, (listeners.get(e) ?? new Set()).add(f)),
+      off: (e: string, f: Fn) => void listeners.get(e)?.delete(f),
+      emit: (e: string, p?: unknown) => [...(listeners.get(e) ?? [])].forEach((f) => f(p)),
+    };
+    const el = { textContent: '', style: {} as Record<string, string>, setAttribute() {}, remove() {} };
+    const timers = new Map<number, { at: number; fn: () => void }>();
+    let now = 0;
+    let nextId = 0;
+    createWinMoment({
+      doc: { createElement: () => el },
+      parent: { append: () => {} },
+      events,
+      reducedMotion: () => reducedMotion,
+      screen: () => null,
+      setTimer: (fn, ms) => {
+        timers.set(++nextId, { at: now + ms, fn });
+        return nextId;
+      },
+      clearTimer: (h) => void timers.delete(h as number),
+    });
+    const advance = (ms: number): void => {
+      const end = now + ms;
+      for (;;) {
+        const due = [...timers].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
+        if (!due) break;
+        timers.delete(due[0]);
+        now = due[1].at;
+        due[1].fn();
+      }
+      now = end;
+    };
+    let shutdown: (() => void) | undefined;
+    class Probe extends (MiniGameScene as unknown as new () => Record<string, unknown>) {}
+    const scene = Object.assign(new Probe(), {
+      game: { events },
+      events: {
+        once: (e: string, f: () => void) => {
+          if (e === 'shutdown') shutdown = f;
+        },
+        off: () => {},
+        emit: () => {},
+      },
+      registry: { get: () => undefined, events: { on() {}, off() {} } },
+      time: { removeAllEvents: () => {} },
+      tweens: { killAll: () => {} },
+    }) as unknown as { init(d: unknown): void; win(): void; keepGoing(): void };
+    const count = (): number => [...listeners.values()].reduce((n, set) => n + set.size, 0);
+    return { el, events, timers, advance, scene, count, shutdown: () => shutdown?.() };
+  }
+
+  // Before the line has appeared, and while it is fully up.
+  const moments = [WIN_KICK_MS - 1, WIN_KICK_MS + WIN_HOLD_MS / 2];
+  const exits = ['Keep going', 'shutdown (Menu)', 're-init'] as const;
+
+  it.each(exits)('%s hides it at once and nothing comes back, over two restarts', (exit) => {
+    for (const calm of [false, true]) {
+      const t = boot(calm);
+      const baseline = t.count();
+      for (const after of [...moments, ...moments]) {
+        t.scene.init({ init });
+        t.scene.win();
+        t.advance(after);
+        expect(t.el.textContent).not.toBe('');
+        if (exit === 'Keep going') t.scene.keepGoing();
+        else if (exit === 're-init') t.scene.init({ init });
+        else t.shutdown();
+        const where = `calm ${calm}, after ${after}`;
+        expect(t.el.textContent, where).toBe('');
+        expect(t.el.style.opacity, where).toBe('0');
+        expect(t.el.style.transition || 'none', where).toBe('none');
+        expect(t.timers.size, where).toBe(0);
+        t.advance(WIN_KICK_MS + WIN_HOLD_MS * 2);
+        expect(t.el.textContent, where).toBe('');
+        t.shutdown();
+        expect(t.count(), where).toBe(baseline);
+      }
+    }
+  });
+
+  it('stays up while the won game is on screen', () => {
+    const t = boot(false);
+    t.scene.init({ init });
+    t.scene.win();
+    t.scene.win();
+    t.advance(WIN_KICK_MS + WIN_HOLD_MS / 2);
+    expect(t.el.textContent).not.toBe('');
+    expect(t.el.style.opacity).toBe('1');
+  });
+
+  it('a Keep going with no held win leaves a showing line alone', () => {
+    const t = boot(false);
+    t.scene.init({ init });
+    t.events.emit(SOUND_CUE_EVENT, 'success');
+    t.advance(WIN_KICK_MS);
+    t.scene.keepGoing();
+    expect(t.el.textContent).not.toBe('');
+    expect(t.el.style.opacity).toBe('1');
   });
 });
