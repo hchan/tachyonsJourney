@@ -2,7 +2,7 @@
 id: T-1855
 title: A QA suite checks the title screen in short windows
 kind: test
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal
