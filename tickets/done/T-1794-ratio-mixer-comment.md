@@ -2,7 +2,7 @@
 id: T-1794
 title: Update the ratio wording in the mixer scene comment
 kind: docs
-status: draft
+status: dropped
 chapter: ch09-smartest-man
 parent: none
 priority: low
@@ -17,3 +17,5 @@ The doc comment on `RatioMixerGame` still says "the ratio is a game rule, not a 
 ## Acceptance
 - [ ] `git grep -n 'not a measurement' -- src/game/minigames/ratio/RatioMixerGame.ts` finds nothing.
 - [ ] `corepack pnpm check:post-merge` is green.
+
+Dropped: T-1793 makes this change.

@@ -2,7 +2,7 @@
 id: T-1796
 title: Say in AUDIO.md which games play progress notes
 kind: docs
-status: draft
+status: dropped
 chapter: none
 parent: none
 priority: low
@@ -16,3 +16,5 @@ The "Progress notes" section of `docs/AUDIO.md` says no game uses them yet. T-17
 
 ## Acceptance
 - [ ] `docs/AUDIO.md` no longer says "No game uses it yet", and marks only unbuilt uses `(planned)`.
+
+Dropped: a duplicate of T-1795.

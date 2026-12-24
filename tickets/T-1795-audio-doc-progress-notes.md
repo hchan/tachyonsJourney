@@ -2,7 +2,7 @@
 id: T-1795
 title: docs/AUDIO.md says which games play progress notes
 kind: docs
-status: draft
+status: ready
 chapter: none
 parent: none
 priority: low
@@ -17,3 +17,4 @@ The Progress notes section says no game uses `progressNoteCue` yet. The timing g
 ## Acceptance
 - The section matches the code.
 - Gate green.
+- Say when each game plays a note: timing on each good tap before the winning one, dodge at 25%, 50% and 75%, the platformer on each new ledge before the last.
