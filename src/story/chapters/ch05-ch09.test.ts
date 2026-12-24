@@ -84,8 +84,8 @@ describe('corrected science', () => {
   it('ch09 tags the dark matter and dark energy percentages established with a measured sentence (T-0965, T-1753)', () => {
     const f = chapterById('ch09-smartest-man')?.facts.find((x) => x.id === 'ch09.fact.dark');
     expect(f?.tag).toBe('established');
-    expect(f?.body).toContain('Planck satellite');
-    expect(f?.body).toContain('measured that the universe');
+    expect(f?.body).toContain('Planck space telescope');
+    expect(f?.body).toContain('helped work out what the universe is made of');
     expect(f?.body).toContain('Nobody knows yet what the dark parts are.');
     expect(f?.body).not.toContain('suggests');
     expect(f?.body).not.toContain('may change');
@@ -166,6 +166,11 @@ describe('ch09 blunder wording (T-1755)', () => {
     const json = JSON.stringify(chapterById('ch09-smartest-man'));
     expect(json).toContain('biggest blunder');
     expect(json).not.toContain('greatest blunder');
+  });
+
+  it('glosses blunder on the fact card (T-1757)', () => {
+    const f = chapterById('ch09-smartest-man')?.facts.find((x) => x.id === 'ch09.fact.blunder');
+    expect(f?.body).toContain('A blunder is a big, silly mistake');
   });
 });
 

@@ -2,7 +2,7 @@
 id: T-1757
 title: ch09 blunder gloss, Planck wording, CAST.md Einstein history
 kind: content
-status: ready
+status: done
 chapter: ch09-smartest-man
 parent: none
 priority: normal
