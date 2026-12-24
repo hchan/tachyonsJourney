@@ -2,7 +2,7 @@
 id: T-1808
 title: The redshift game text stays readable at the largest text size
 kind: bug
-status: ready
+status: done
 chapter: ch10
 parent: none
 priority: normal

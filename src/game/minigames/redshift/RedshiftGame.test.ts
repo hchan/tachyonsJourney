@@ -134,9 +134,9 @@ describe('RedshiftGame', () => {
     expect(other).toBeDefined();
     priv().input.keyboard.emit('keydown-ENTER', { target: other });
     expect(h.cues.filter((c) => c === 'fail')).toHaveLength(0);
-    expect(all().find((n) => n.attrs['data-redshift-status'] !== undefined)?.textContent).not.toMatch(
-      /^Not yet/,
-    );
+    expect(
+      all().find((n) => n.attrs['data-redshift-status'] !== undefined)?.textContent,
+    ).not.toMatch(/^Not yet/);
     emit('keydown-ENTER'); // a plain Enter still checks
     expect(all().find((n) => n.attrs['data-redshift-status'] !== undefined)?.textContent).toMatch(
       /^Not yet/,
@@ -375,9 +375,7 @@ describe('RedshiftGame', () => {
     expect(ids()).toEqual(before);
     expect(priv().selected).toBe(0);
     expect(cards().some(disabled)).toBe(false);
-    expect(['Move left', 'Move right', 'Check'].some((l) => disabled(byLabel(l)))).toBe(
-      false,
-    );
+    expect(['Move left', 'Move right', 'Check'].some((l) => disabled(byLabel(l)))).toBe(false);
   });
 
   it('a held Enter answers once; held arrows still move', () => {
@@ -553,5 +551,236 @@ describe('RedshiftGame high contrast', () => {
     expect(card.style.cssText).toContain('background:#303030;');
     expect(card.style.cssText).not.toContain('border:3px');
     expect(calls.some((c) => c.m === 'strokeRect')).toBe(false);
+  });
+});
+
+describe('RedshiftGame at a large text size', () => {
+  type Box = { left: number; top: number; width: number; height: number };
+  const box = (top: number, height: number, left = 0, width = 800): Box => ({
+    left,
+    top,
+    width,
+    height,
+  });
+  const by = (attr: string): FakeNode => all().find((n) => n.attrs[attr] !== undefined)!;
+  const place = (n: FakeNode, b: Box): void => {
+    n.getBoundingClientRect = () => b;
+  };
+  const resize = (): void => {
+    (h!.scene as unknown as { game: { scale: FakeEmitter } }).game.scale.emit('resize');
+  };
+  const parts = () => {
+    const status = by('data-redshift-status');
+    return {
+      scroll: by('data-redshift-scroll'),
+      row: by('data-redshift-row'),
+      round: by('data-redshift-round'),
+      caption: all().find((n) => n.tag === 'p' && /a billionth of a metre/.test(n.textContent))!,
+      status,
+      controls: status.parent!,
+      bar: byLabel('Check')!.parent!,
+    };
+  };
+  /** The normal layout with everything clear of everything else. */
+  function clearLayout(): void {
+    const p = parts();
+    place(p.round, box(100, 40));
+    place(p.row, box(250, 100));
+    place(p.caption, box(406, 40));
+    place(p.controls, box(500, 100));
+    for (const c of cards()) {
+      place(c, box(250, 100));
+      place(c.firstElementChild!, box(260, 80));
+    }
+  }
+  const collisions: Record<string, () => void> = {
+    'the round line runs into the cards': () => place(parts().round, box(256, 40)),
+    'a card text spills out of its card': () =>
+      place(cards()[1]!.firstElementChild!, box(260, 150)),
+    'the explanation runs into the bottom block': () => place(parts().controls, box(420, 180)),
+  };
+  function textSize(size: string | null): void {
+    // The harness's fake document has no <html>; give it one carrying the setting.
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-text-size' ? size : null),
+    };
+  }
+  const isStacked = (): boolean => parts().scroll.style.cssText!.includes('flex-direction:column');
+
+  it.each(Object.keys(collisions))('stacks in one column when %s', (name) => {
+    start();
+    textSize('max');
+    const css = (): string[] => {
+      const p = parts();
+      return [p.row, p.round, p.caption, p.status, p.controls].map((n) => n.style.cssText!);
+    };
+    clearLayout();
+    resize();
+    expect(isStacked()).toBe(false);
+    const before = css();
+    collisions[name]!();
+    resize();
+    expect(isStacked()).toBe(true);
+    const p = parts();
+    expect(p.scroll.style.cssText).toContain(`top:${MISSION_CLEAR}`);
+    expect(p.scroll.style.cssText).toContain('overflow:hidden auto');
+    // What the child reads, top to bottom; the buttons stay at the foot.
+    const order = [p.round, p.row, p.status, p.caption].map((n) =>
+      Number(/order:(\d)/.exec(n.style.cssText!)![1]),
+    );
+    expect(order).toEqual([1, 2, 3, 5]);
+    expect(p.bar.style.cssText).toContain('position:sticky;bottom:0');
+    for (const c of cards()) {
+      expect(c.style.position).toBe('static');
+      expect(c.style.height).toBe('auto');
+      expect(c.children[1]!.style.display).toBe('block');
+    }
+    clearLayout();
+    resize();
+    expect(isStacked()).toBe(false);
+    expect(css()).toEqual(before);
+    for (const c of cards()) {
+      expect(c.style.position).toBe('absolute');
+      expect(c.style.height).toBe('100%');
+      expect(c.children[1]!.style.display).toBe('none');
+    }
+  });
+
+  it('never restacks at the normal text size', () => {
+    start();
+    textSize('normal');
+    clearLayout();
+    for (const make of Object.values(collisions)) make();
+    resize();
+    expect(isStacked()).toBe(false);
+    expect(parts().scroll.style.cssText).toBe('display:contents;');
+  });
+
+  it('draws each strip in its card, not on the canvas under the text', () => {
+    start();
+    textSize('max');
+    const fills: unknown[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              if (m === 'fillRect') fills.push(a);
+              return proxy;
+            },
+    });
+    (h!.scene as unknown as { gfx: unknown }).gfx = proxy;
+    clearLayout();
+    resize();
+    expect(fills.length).toBeGreaterThan(0);
+    fills.length = 0;
+    collisions['the round line runs into the cards']!();
+    resize();
+    expect(fills).toEqual([]);
+    const order = priv().order as unknown as { observedNm: number }[];
+    const ticks = cards().map((c) => Number.parseFloat(c.children[1]!.children[0]!.style.left!));
+    // Redder reads further right.
+    const rank = (xs: number[]): number[] =>
+      xs.map((x) => [...xs].sort((a, b) => a - b).indexOf(x));
+    expect(rank(ticks)).toEqual(rank(order.map((g) => g.observedNm)));
+  });
+
+  it('keeps the buttons clear of the Privacy link', () => {
+    start();
+    textSize('max');
+    (document as unknown as { getElementById: unknown }).getElementById = (id: string) =>
+      id === 'privacy-link' ? { getBoundingClientRect: () => box(560, 44, 700, 90) } : null;
+    clearLayout();
+    collisions['the round line runs into the cards']!();
+    place(parts().scroll, box(100, 500));
+    place(byLabel('Check')!, box(540, 44, 650, 100));
+    resize();
+    expect(parts().scroll.style.bottom).toBe('44px');
+  });
+
+  it.each([
+    { rowTop: 200, want: 60 },
+    { rowTop: 130, want: 30 },
+  ])('scrolls to the feedback but keeps the cards, top $rowTop', ({ rowTop, want }) => {
+    start();
+    textSize('max');
+    clearLayout();
+    const p = parts();
+    place(p.round, box(rowTop + 6, 40));
+    place(p.row, box(rowTop, 100));
+    place(p.scroll, box(100, 500));
+    place(p.bar, box(500, 60));
+    place(p.status, box(400, 160));
+    emit('keydown-ENTER');
+    expect((p.scroll as unknown as { scrollTop: number }).scrollTop).toBe(want);
+    expect(p.scroll.style.scrollPaddingBottom).toBe('60px');
+  });
+
+  it('lets the buttons scroll too when they would fill most of a short screen', () => {
+    start();
+    textSize('max');
+    clearLayout();
+    const p = parts();
+    place(p.round, box(206, 40));
+    place(p.row, box(200, 100));
+    place(p.scroll, box(100, 110));
+    place(p.bar, box(500, 60));
+    place(p.status, box(230, 60));
+    emit('keydown-ENTER');
+    expect(p.bar.style.position).toBe('static');
+    expect((p.scroll as unknown as { scrollTop: number }).scrollTop).toBe(80);
+    expect(p.scroll.style.scrollPaddingBottom).toBe('0px');
+  });
+
+  it('drops its observer, pending frame and resize listener, over two restarts', () => {
+    const pending = new Set<number>();
+    const observers: { fire(): void; seen: unknown[]; disconnected: boolean }[] = [];
+    let frames = 0;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        seen: unknown[] = [];
+        disconnected = false;
+        constructor(private readonly cb: () => void) {
+          observers.push(this);
+        }
+        observe(n: unknown): void {
+          this.seen.push(n);
+        }
+        disconnect(): void {
+          this.disconnected = true;
+        }
+        fire(): void {
+          this.cb();
+        }
+      },
+    );
+    vi.stubGlobal('requestAnimationFrame', () => {
+      pending.add(++frames);
+      return frames;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => pending.delete(id));
+    try {
+      start();
+      const scale = (h!.scene as unknown as { game: { scale: FakeEmitter } }).game.scale;
+      for (let run = 0; run < 2; run++) {
+        if (run > 0) h!.create();
+        expect(observers).toHaveLength(run + 1);
+        const watch = observers[run]!;
+        expect(watch.seen).toContain(by('data-redshift-ui'));
+        expect(watch.seen).toContain(by('data-redshift-round'));
+        // The stage frame's and the game's own; neither piles up.
+        expect(scale.listenerCount('resize')).toBe(2);
+        watch.fire();
+        watch.fire();
+        expect(pending.size).toBe(1);
+        h!.shutdown();
+        expect(watch.disconnected).toBe(true);
+        expect(pending.size).toBe(0);
+        expect(scale.listenerCount('resize')).toBe(0);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
