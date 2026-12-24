@@ -5,7 +5,7 @@
  * With no words the box has zero opacity, so no empty pill is drawn. It is never display:none or
  * visibility:hidden, which can stop screen readers announcing the next caption.
  * It is one line at the top of the stage; CAPTION_CLEAR is the room it needs there.
- * It is centred, except at the largest text size: see LARGEST.
+ * It is centred, unless a game asks for the place beside Menu: see askCaptionAside.
  */
 import type { CueRecipe } from '../../core/audio/recipes';
 import { uiFont } from '../../core/uiScale';
@@ -22,14 +22,34 @@ const LINE_HEIGHT = 1.2;
 
 const CENTRED = `left:50%;transform:translateX(-50%);padding:${PAD} 0.75rem;font-size:${uiFont(1)};`;
 /**
- * At the largest text size a centred line covers the flag at the top of ch03's climb, so it ends
- * beside the Menu button instead: 3 font sizes and 1rem from the right edge. A frame under 450px
- * tall also stops the font short (16px in a 360px frame) and the sides are narrower, or the longest
- * caption would still reach the flag ledge at 640x360.
+ * Beside the Menu button: it ends 3 font sizes, 1rem and 3px from the right edge, and never less
+ * than the 58px that Menu's smallest box (46px) needs. The sides are narrower than centred.
  */
-const LARGEST =
-  `right:calc(${uiFont(3)} + 1rem);padding:${PAD} min(0.75rem, 0.5em);` +
-  `font-size:min(${uiFont(1)}, max(16px, calc(var(--stage-h, 100vh) / 9 - 24px)));`;
+const ASIDE = `right:max(calc(${uiFont(3)} + 1rem + 3px), 58px);padding:${PAD} min(0.75rem, 0.5em);`;
+/**
+ * Beside Menu at the largest text size, a frame under 450px tall also stops the font short (16px in
+ * a 360px frame), or the longest caption would still reach ch03's flag ledge at 640x360.
+ */
+const SHORT_FONT = `font-size:min(${uiFont(1)}, max(16px, calc(var(--stage-h, 100vh) / 9 - 24px)));`;
+
+/** The requests for the place beside Menu, and how to move each caption when they change. */
+const asking = new Set<() => boolean>();
+const placers = new Set<() => void>();
+const placeAll = (): void => placers.forEach((place) => place());
+
+/**
+ * Asks for captions beside Menu whenever `when` says so, for a game whose picture a centred line
+ * would cover. Returns how to take this request back; others stay, so a scene that starts before
+ * the last one has shut down keeps its own.
+ */
+export function askCaptionAside(when: () => boolean): () => void {
+  const request = (): boolean => when();
+  asking.add(request);
+  placeAll();
+  return () => {
+    if (asking.delete(request)) placeAll();
+  };
+}
 
 /**
  * Height to leave free at the top of the stage so that nothing below covers the caption:
@@ -81,15 +101,23 @@ export function createSoundCaption({
     'border-radius:0.5rem;background:#1b2540;color:#e8eefc;' +
     `font-family:${bodyFontStack()};line-height:${LINE_HEIGHT};` +
     'text-align:center;pointer-events:none;';
-  const show = (words: string): void => {
-    el.textContent = words;
-    // Read each time: the player can change the text size at any point.
+  let shown = '';
+  // Asked each time: a game's answer changes with the frame, and the player can change the text size.
+  const place = (): void => {
+    const aside = [...asking].some((ask) => ask());
     const largest = doc.documentElement?.getAttribute('data-text-size') === 'max';
-    el.style.cssText = base + (largest ? LARGEST : CENTRED);
-    el.style.opacity = words ? '1' : '0';
+    const aimed = aside ? ASIDE + (largest ? SHORT_FONT : `font-size:${uiFont(1)};`) : CENTRED;
+    el.style.cssText = base + aimed;
+    el.style.opacity = shown ? '1' : '0';
+  };
+  const show = (words: string): void => {
+    shown = words;
+    el.textContent = words;
+    place();
   };
   show('');
   parent.append(el);
+  placers.add(place);
 
   let last = -Infinity;
   let timer: unknown = null;
@@ -114,6 +142,7 @@ export function createSoundCaption({
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      placers.delete(place);
       stop();
       stopTimer();
       el.remove();

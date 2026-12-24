@@ -1,6 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { bodyFontStack } from './fonts';
-import { CAPTION_CLEAR, CAPTION_HOLD_MS, createSoundCaption } from './SoundCaption';
+import { askCaptionAside, CAPTION_CLEAR, CAPTION_HOLD_MS, createSoundCaption } from './SoundCaption';
+
+/** Requests still standing: they are module-wide, so each test takes its own back. */
+const requests: (() => void)[] = [];
+function ask(when: () => boolean = () => true): () => void {
+  const release = askCaptionAside(when);
+  requests.push(release);
+  return release;
+}
+afterEach(() => requests.splice(0).forEach((release) => release()));
 
 function setup(textSize?: string) {
   const root = { textSize: textSize ?? null };
@@ -106,47 +115,97 @@ describe('createSoundCaption', () => {
     expect(CAPTION_CLEAR.endsWith(`+ ${pad})`)).toBe(true);
   });
 
-  it('at the largest text size ends beside the Menu button, not over the middle of the top', () => {
-    const s = setup('max');
-    s.cue('A soft, gentle sigh. Try again!');
-    const css = s.el.style.cssText;
-    expect(css).not.toContain('left:50%');
-    expect(css).not.toContain('translateX');
-    expect(css).toContain('right:calc(calc(3rem * var(--ui-scale,1)) + 1rem);');
-    expect(css).toContain('top:max(0.75rem, env(safe-area-inset-top));');
-    expect(css).toContain('width:max-content');
-    // Never bigger than the size CAPTION_CLEAR counts; smaller only in a short frame, 16px at least.
-    expect(css).toContain(
-      'font-size:min(calc(1rem * var(--ui-scale,1)), max(16px, calc(var(--stage-h, 100vh) / 9 - 24px)));',
-    );
-    expect(css).toContain('padding:0.25rem min(0.75rem, 0.5em);');
-    expect(s.el.style.opacity).toBe('1');
-  });
+  const SIZES = [undefined, 'normal', 'large', 'huge', 'max'];
+  const expectCentred = (css: string): void => {
+    expect(css).toContain('left:50%;transform:translateX(-50%);');
+    expect(css).not.toContain('right:');
+    expect(css).toContain('padding:0.25rem 0.75rem;');
+    expect(css).toContain('font-size:calc(1rem * var(--ui-scale,1));');
+  };
 
-  it('stays centred at every smaller text size', () => {
-    for (const size of [undefined, 'normal', 'large', 'huge']) {
+  it('is centred at every text size when no game asks, the largest included', () => {
+    for (const size of SIZES) {
       const s = setup(size);
       s.cue('A soft click');
-      const css = s.el.style.cssText;
-      expect(css).toContain('left:50%;transform:translateX(-50%);');
-      expect(css).not.toContain('right:');
-      expect(css).toContain('padding:0.25rem 0.75rem;');
-      expect(css).toContain('font-size:calc(1rem * var(--ui-scale,1));');
+      expectCentred(s.el.style.cssText);
     }
   });
 
-  it('follows a change of text size at the next caption', () => {
-    const s = setup('normal');
+  it('ends beside the Menu button while a game asks, at every text size', () => {
+    ask();
+    for (const size of SIZES) {
+      const s = setup(size);
+      s.cue('A soft, gentle sigh. Try again!');
+      const css = s.el.style.cssText;
+      expect(css).not.toContain('left:50%');
+      expect(css).not.toContain('translateX');
+      // 58px: Menu is never narrower than 46px, however small the font.
+      expect(css).toContain('right:max(calc(calc(3rem * var(--ui-scale,1)) + 1rem + 3px), 58px);');
+      expect(css).toContain('top:max(0.75rem, env(safe-area-inset-top));');
+      expect(css).toContain('width:max-content');
+      expect(css).toContain('padding:0.25rem min(0.75rem, 0.5em);');
+      expect(s.el.style.opacity).toBe('1');
+    }
+  });
+
+  it('stops the font short beside Menu only at the largest text size', () => {
+    ask();
+    for (const size of SIZES) {
+      const s = setup(size);
+      // Never bigger than the size CAPTION_CLEAR counts; smaller only in a short frame, 16px at least.
+      expect(s.el.style.cssText).toContain(
+        size === 'max'
+          ? 'font-size:min(calc(1rem * var(--ui-scale,1)), max(16px, calc(var(--stage-h, 100vh) / 9 - 24px)));'
+          : 'font-size:calc(1rem * var(--ui-scale,1));',
+      );
+    }
+  });
+
+  it('asks again at each caption, so a game can change its mind', () => {
+    let aside = false;
+    ask(() => aside);
+    const s = setup();
     s.cue('one');
-    s.root.textSize = 'max';
+    expectCentred(s.el.style.cssText);
+    aside = true;
     s.advance(1000);
     s.cue('two');
-    expect(s.el.style.cssText).not.toContain('left:50%');
-    s.root.textSize = 'normal';
+    expect(s.el.style.cssText).toContain('right:');
+    aside = false;
     s.advance(1000);
     s.cue('three');
-    expect(s.el.style.cssText).toContain('left:50%');
-    expect(s.el.style.cssText).not.toContain('right:');
+    expectCentred(s.el.style.cssText);
+  });
+
+  it('moves a caption already on screen when a game asks, and when it stops', () => {
+    const s = setup();
+    s.cue('A soft click');
+    const release = ask();
+    expect(s.el.style.cssText).toContain('right:');
+    expect(s.el.style.opacity).toBe('1');
+    expect(s.el.textContent).toBe('A soft click');
+    release();
+    expectCentred(s.el.style.cssText);
+    expect(s.el.style.opacity).toBe('1');
+    // Once it has cleared, a move leaves it drawing nothing.
+    s.fire();
+    ask();
+    expect(s.el.style.opacity).toBe('0');
+  });
+
+  it('taking back an older request, even twice, leaves a newer one standing', () => {
+    const s = setup();
+    const same = (): boolean => true;
+    const older = ask(same);
+    const newer = ask(same);
+    older();
+    older();
+    s.cue('one');
+    expect(s.el.style.cssText).toContain('right:');
+    newer();
+    s.advance(1000);
+    s.cue('two');
+    expectCentred(s.el.style.cssText);
   });
 
   it('shows the caption and clears it after a while', () => {

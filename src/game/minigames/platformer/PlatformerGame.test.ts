@@ -11,6 +11,7 @@ const { winSparkle } = await import('../winSparkle');
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { PlatformerGame } = await import('./PlatformerGame');
 const { MISSION_CLEAR } = await import('../MiniGameScene');
+const { createSoundCaption } = await import('../../ui/SoundCaption');
 
 function initFor(id: string, reducedMotion = true): MiniGameInit {
   return {
@@ -31,11 +32,14 @@ function initFor(id: string, reducedMotion = true): MiniGameInit {
 type H = ReturnType<typeof createSceneHarness<InstanceType<typeof PlatformerGame>>>;
 let h: H;
 afterEach(() => {
+  // Shut down first: a scene left running would go on asking for the caption's place.
+  h?.shutdown();
   h?.restore();
   vi.mocked(winSparkle).mockClear();
 });
 
 function start(id = 'ch08.game'): H {
+  h?.shutdown();
   h = createSceneHarness(PlatformerGame, { init: initFor(id) });
   h.create();
   return h;
@@ -1127,6 +1131,7 @@ describe('PlatformerGame at large text', () => {
     difficulty: 'normal' | 'gentle' = 'normal',
     still = true,
   ): { size(next: string): void } {
+    h?.shutdown();
     h?.restore();
     disconnected = 0;
     watched = [];
@@ -1803,5 +1808,86 @@ describe('PlatformerGame at large text', () => {
       h.create();
       expect(leftmost()).toBe(before);
     }
+  });
+
+  describe('the sound caption', () => {
+    /** A real caption on the page; calling it cues one and says whether it went beside Menu. */
+    function captions(): () => boolean {
+      const el = {
+        textContent: '',
+        className: '',
+        style: { cssText: '', opacity: '' },
+        setAttribute: () => {},
+        remove: () => {},
+      };
+      let hear: (recipe: { caption: string }) => void = () => {};
+      let clock = 0;
+      createSoundCaption({
+        doc: { createElement: () => el },
+        parent: { append: () => {} },
+        synth: { onCue: (fn) => ((hear = fn), () => {}) },
+        now: () => (clock += 1000),
+        setTimer: () => 0,
+        clearTimer: () => {},
+      });
+      return () => {
+        hear({ caption: 'A soft click' });
+        return !el.style.cssText.includes('left:50%');
+      };
+    }
+    /** The picture, `height` CSS px tall. */
+    const frame = (height: number): void => {
+      find('data-platformer-ui').getBoundingClientRect = rect(0, 0, (height * 16) / 9, height);
+    };
+    // Picture heights of 640x360, 900x506, 1024x768 and 1280x720 windows.
+    const HEIGHTS = [360, 506, 576, 720];
+
+    it.each([
+      ['normal', [true, false, false, false]],
+      ['large', [true, true, false, false]],
+      ['huge', [true, true, true, false]],
+      ['max', [true, true, true, true]],
+    ])('goes beside Menu on the climb at %s text only where it must', (textSize, expected) => {
+      open(textSize);
+      const aside = captions();
+      const seen = HEIGHTS.map((height) => {
+        frame(height);
+        return aside();
+      });
+      expect(seen).toEqual(expected);
+    });
+
+    it.each(['normal', 'large', 'huge', 'max'])(
+      'goes beside Menu on the run only at the largest text (%s)',
+      (textSize) => {
+        open(textSize, 'ch08.game');
+        const aside = captions();
+        for (const height of HEIGHTS) {
+          frame(height);
+          expect(aside()).toBe(textSize === 'max');
+        }
+      },
+    );
+
+    it.each(['ch03.game', 'ch08.game'])(
+      'is centred again after %s shuts down, across two restarts',
+      (id) => {
+        open('max', id);
+        const aside = captions();
+        expect(aside()).toBe(true);
+        h.shutdown();
+        expect(aside()).toBe(false);
+        for (let restart = 0; restart < 2; restart += 1) {
+          h.create();
+          expect(aside()).toBe(true);
+          h.shutdown();
+          expect(aside()).toBe(false);
+        }
+        // Restarted in place (init again with no shutdown), nothing is left asking.
+        h.create();
+        h.reinit();
+        expect(aside()).toBe(false);
+      },
+    );
   });
 });

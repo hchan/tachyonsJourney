@@ -7,6 +7,8 @@ import {
 import { SOUND_CUE_EVENT } from '../../../core/audio/cueEvents';
 import { progressNoteId } from '../../../core/audio/progressNotes';
 import { uiFont } from '../../../core/uiScale';
+import { textScale } from '../../../core/settings';
+import type { TextSize } from '../../../story/types';
 import type Phaser from 'phaser';
 import {
   createPlayer,
@@ -20,6 +22,7 @@ import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
 import { drawCastGlyph, type CastLook } from '../castGlyph';
+import { askCaptionAside } from '../../ui/SoundCaption';
 
 export const PLATFORMER_SCENE_KEY = 'minigame-platformer';
 
@@ -43,6 +46,11 @@ const LEDGE_GAP = 8;
 const CAPPED_FRAME = 450;
 /** CSS px between the words and what is above them, in such a frame. */
 const CAPPED_GAP = 4;
+/**
+ * A centred sound caption covers the flag or the flag ledge in a climb shorter than this, in CSS px
+ * per unit of text size.
+ */
+const CAPTION_ASIDE_FRAME = 460;
 /** CSS px a button's focus ring (index.html) reaches past its box. */
 const FOCUS_RING_PX = 5;
 /** Garry (ch03, climbs up) and Molly (ch08, carries the acorn home). */
@@ -165,6 +173,7 @@ export class PlatformerGame extends MiniGameScene {
     this.updateStage(false);
     this.updateLedge();
     this.fit();
+    this.onTeardown(askCaptionAside(() => this.captionAside()));
     // Start at the top: a box too tall for its room has the live line and the ledge line there.
     if (this.notesEl) this.notesEl.scrollTop = 0;
     this.draw();
@@ -551,6 +560,19 @@ export class PlatformerGame extends MiniGameScene {
     const down = (hint.top + hint.height + FOCUS_RING_PX - root.top) * scale;
     const left = ledgeLeft(this.miniInit.spec.id, this.levelGentle, down);
     return Math.max(0, Math.ceil(right + LEDGE_GAP - left));
+  }
+
+  /**
+   * Whether the sound caption goes beside Menu: at the largest text always, and on the climb also
+   * where a centred line would cover the flag or its ledge.
+   */
+  private captionAside(): boolean {
+    const size = (document.documentElement?.getAttribute?.('data-text-size') ??
+      'normal') as TextSize;
+    if (size === 'max') return true;
+    if (this.level.direction !== 'up') return false;
+    const height = this.rootEl?.getBoundingClientRect().height ?? 0;
+    return height > 0 && height < CAPTION_ASIDE_FRAME * textScale(size);
   }
 
   /**
