@@ -1459,3 +1459,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Every fact in the game now has a science note behind it, and the chapter 9 "real mix" fact is now labelled as established. (T-1763)
 - The developer docs now match the game on 3D backdrops, bonus games, mini-game rules and chapter order. (T-1765)
 - The wormhole finale now has its own soft swell and warm heart chord, with sound captions, and chapter 10 has a fuller background sound. (T-1768)
+- Screen readers now read the hint when you press Hint or miss, and pressing Escape closes an open hint instead of pausing the game. (T-1775)

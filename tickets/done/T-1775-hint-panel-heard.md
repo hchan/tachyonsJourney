@@ -2,7 +2,7 @@
 id: T-1775
 title: The hint is read aloud, and Escape closes it
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

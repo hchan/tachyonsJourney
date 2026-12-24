@@ -191,8 +191,17 @@ export abstract class MiniGameScene extends Phaser.Scene {
   private setHintAsked(asked: boolean): void {
     this.hintAsked = asked;
     // update(0, ...) hides the panel outright on close, even after earlier misses.
-    this.ensurePanel().update(0, false, asked);
+    const panel = this.ensurePanel();
+    panel.update(0, false, asked);
     this.syncHintButton();
+    // Into the panel, as a miss does: a screen reader then reads Close and the hint describing it.
+    if (asked && typeof panel.close.focus === 'function') panel.close.focus();
+  }
+
+  /** Close or Escape on the hint-only panel: focus goes back to the Hint button. */
+  private closeHint(): void {
+    this.setHintAsked(false);
+    this.hintButton?.focus();
   }
 
   /** Hidden while the miss panel is up (it has the hint) and once finished; aria-expanded follows. */
@@ -238,15 +247,28 @@ export abstract class MiniGameScene extends Phaser.Scene {
         onRetry: () => this.retry(),
         onSkip: () => this.skip(),
         onEasier: () => this.tryEasier(),
-        onClose: () => {
-          this.setHintAsked(false);
-          this.hintButton?.focus();
-        },
+        onClose: () => this.closeHint(),
       });
       this.panel.setGentle(this.miniInit.difficulty === 'gentle');
       this.mountOverlay(this.panel.root);
+      this.listenForEscape(this.panel.root);
     }
     return this.panel;
+  }
+
+  /**
+   * Escape closes the hint-only panel. Listens on the panel root, which the event reaches before the
+   * pause menu's document listener; that one skips a prevented event. After a miss Escape is left alone.
+   */
+  private listenForEscape(root: HTMLElement): void {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || e.repeat || !this.hintAsked) return;
+      e.preventDefault();
+      this.closeHint();
+    };
+    root.addEventListener('keydown', onKey);
+    // Test fakes may have no removeEventListener; real DOM nodes always do.
+    this.onTeardown(() => root.removeEventListener?.('keydown', onKey));
   }
 
   /**

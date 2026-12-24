@@ -78,6 +78,8 @@ export function button(doc: Document, text: string, onClick: () => void): HTMLBu
 }
 
 const KIND_LINE = 'Nearly! Have another go.';
+/** Hint paragraphs built so far in each document: an id only has to be unique within its own. */
+const hintCounts = new WeakMap<Document, number>();
 
 /** Builds the kind panel as DOM text (screen readers, zoom). Neutral colours, gentle words. */
 export function buildAttemptPanel(
@@ -88,7 +90,8 @@ export function buildAttemptPanel(
   const root = doc.createElement('div');
   root.setAttribute('data-attempt-panel', '');
   // A plain group, not a live region: the game keeps the one aria-live region. The words are
-  // announced because focus moves to a button inside the group when it opens (MiniGameScene.missed).
+  // announced because focus moves to a button inside the group when it opens (MiniGameScene), and
+  // that button is described by the hint.
   root.setAttribute('role', 'group');
   root.setAttribute('aria-label', KIND_LINE);
   root.style.cssText = `position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;background:rgba(20,30,60,0.85);font:${uiFont(1.125)} sans-serif;text-align:center;padding:16px;box-sizing:border-box;max-height:100%;overflow:auto;pointer-events:auto;`;
@@ -96,11 +99,17 @@ export function buildAttemptPanel(
   kind.textContent = KIND_LINE;
   const hint = doc.createElement('p');
   hint.textContent = spec.hint;
+  const hintCount = (hintCounts.get(doc) ?? 0) + 1;
+  hintCounts.set(doc, hintCount);
+  const hintId = `tj-attempt-hint-${hintCount}`;
+  hint.setAttribute('id', hintId);
   const retry = button(doc, 'Try again', handlers.onRetry);
   const skip = button(doc, 'Skip for now', handlers.onSkip);
   const easier = button(doc, 'Try it easier', handlers.onEasier);
   const close = button(doc, 'Close', () => handlers.onClose?.());
   close.hidden = true;
+  // Every button that can receive focus when the panel opens.
+  for (const b of [retry, easier, close]) b.setAttribute('aria-describedby', hintId);
   let gentle = false;
   let nudgeFocused = false;
   // The spec's tip (if any) sits beside the hint, as plain DOM text with its tag label. It is a
