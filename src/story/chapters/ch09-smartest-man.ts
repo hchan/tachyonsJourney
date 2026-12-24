@@ -69,7 +69,7 @@ export const ch09: Chapter = {
         {
           id: 'ch09.twist.1',
           speaker: 'narrator',
-          text: 'Later, scientists found that the universe is expanding. Einstein is said to have called his extra push his greatest blunder, his biggest mistake.',
+          text: 'Later, scientists found that the universe is expanding. Einstein is said to have called his extra push his biggest blunder, his worst mistake.',
         },
         {
           id: 'ch09.twist.2',
@@ -129,14 +129,14 @@ export const ch09: Chapter = {
     },
     {
       id: 'ch09.fact.blunder',
-      title: 'The greatest blunder',
-      body: 'In the 1920s and 1930s, telescopes showed that the universe is expanding. Einstein is said to have called his constant his greatest blunder.',
+      title: 'The biggest blunder',
+      body: 'In the 1920s and 1930s, telescopes showed that the universe is expanding. Einstein is said to have called his constant his biggest blunder.',
       tag: 'established',
     },
     {
       id: 'ch09.fact.dark',
       title: 'Dark matter and dark energy',
-      body: "The European Space Agency's Planck satellite suggests the universe is about 5% ordinary matter (atoms), 27% dark matter and 68% dark energy. Scientists measured these numbers carefully, but nobody knows what the dark parts are.",
+      body: "The European Space Agency's Planck satellite measured that the universe is about 5% ordinary matter (atoms), 27% dark matter and 68% dark energy. Nobody knows yet what the dark parts are.",
       tag: 'established',
     },
     {

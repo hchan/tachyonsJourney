@@ -1445,3 +1445,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The ChapterStage prop test now checks that each prop slot holds a mesh with a position attribute instead of geometry type names. (T-1750)
 - The dark matter and dark energy fact is now tagged established, and four more story facts link to their science notes. (T-1753)
 - The cast bowtie is back to Garry's bright purple instead of a darker, more saturated one. (T-1754)
+- Chapter 9 now says Einstein's "biggest blunder" and states that Planck measured the dark matter and dark energy shares; science notes cite better sources. (T-1755)

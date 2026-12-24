@@ -2,7 +2,7 @@
 id: T-1755
 title: ch09 "biggest blunder" wording and science-note sources
 kind: content
-status: ready
+status: done
 chapter: ch09
 parent: none
 priority: normal
