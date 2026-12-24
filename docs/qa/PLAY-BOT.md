@@ -16,7 +16,9 @@
 
 ## The mini-game rule
 
-Each mini-game is failed on purpose until Skip shows, so nobody has to win. Skip wins if it is offered: the bot checks for it before anything else and clicks it (`Skip`, `Skip this game` or `Skip for now`) the moment it appears, without retrying. Otherwise it presses Try again, Retry or Start again when one is offered, then makes the game's losing move from the table below. If Skip was pressed and the game has not finished 5 s later, that is reported as a bug.
+If there is a Keep going button on screen (a won game waiting for the player), the bot presses it before any other choice. It waits 0.9 s first, so the press is not too early to count.
+
+Otherwise each mini-game is failed on purpose until Skip shows, so nobody has to win. Skip wins if it is offered: the bot checks for it next and clicks it (`Skip`, `Skip this game` or `Skip for now`) the moment it appears, without retrying. Otherwise it presses Try again, Retry or Start again when one is offered, then makes the game's losing move from the table below. If Skip was pressed and the game has not finished 5 s later, that is reported as a bug.
 
 ## One row per mini-game screen
 
@@ -53,4 +55,4 @@ On the first `dialog` screen of each chapter, before clicking Continue, the suit
 
 ## Tests
 
-`tools/qa/suites/playthrough.test.ts` and `tools/qa/helpers.test.ts` cover the fallback click, the redshift click and the classifier. The ch01 "stuck" in the spin game on an earlier remote run was the play bot's, not the probe's; T-0760 and T-0809 fixed it. A remote re-run of `qa play --remote` after those fixes has not been confirmed.
+`tools/qa/suites/playthrough.test.ts` and `tools/qa/helpers.test.ts` cover the fallback click, the redshift click, the Keep going choice and the classifier. The ch01 "stuck" in the spin game on an earlier remote run was the play bot's, not the probe's; T-0760 and T-0809 fixed it. A remote re-run of `qa play --remote` after those fixes has not been confirmed.

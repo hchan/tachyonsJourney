@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
+import type { MiniGameInit, MiniGameResult, MiniGameSpec } from '../../../story/types';
 
 vi.mock('phaser', async () => (await import('./sceneHarness')).phaserMock());
 
@@ -47,8 +47,63 @@ class Tiny extends MiniGameScene {
   }
 }
 
+/** A stub that holds its win until keepGoing(); it counts every call. */
+class Holding {
+  keepGoingCalls = 0;
+  private held: MiniGameResult | undefined;
+  private onFinish!: (r: MiniGameResult) => void;
+  private readonly events!: InstanceType<typeof FakeEmitter>;
+  init(data: { onFinish: (r: MiniGameResult) => void }): void {
+    this.onFinish = data.onFinish;
+  }
+  create(): void {}
+  succeed(): void {
+    this.held = {
+      chapterId: init.chapterId,
+      miniGameId: spec.id,
+      outcome: 'won',
+      failedAttempts: 0,
+    };
+  }
+  keepGoing(): void {
+    this.keepGoingCalls += 1;
+    const result = this.held;
+    if (!result) return;
+    this.held = undefined;
+    this.onFinish(result);
+    this.events.emit('minigame-finish', result);
+  }
+}
+
 let h: ReturnType<typeof createSceneHarness<Tiny>>;
 afterEach(() => h?.restore());
+
+describe('scene harness and a held win', () => {
+  let held: ReturnType<typeof createSceneHarness<Holding>>;
+  afterEach(() => held.restore());
+
+  it.each(['results', 'finishEvents'] as const)('reading %s releases it once', (first) => {
+    held = createSceneHarness(Holding, { init });
+    held.create();
+    held.scene.succeed();
+    expect(held.scene.keepGoingCalls).toBe(0);
+    expect(held[first].map((r) => r.outcome)).toEqual(['won']);
+    expect(held.results).toHaveLength(1);
+    expect(held.finishEvents).toHaveLength(1);
+  });
+
+  it('holdWin leaves it held until the test releases it', () => {
+    held = createSceneHarness(Holding, { init, holdWin: true });
+    held.create();
+    held.scene.succeed();
+    expect(held.results).toEqual([]);
+    expect(held.finishEvents).toEqual([]);
+    expect(held.scene.keepGoingCalls).toBe(0);
+    held.scene.keepGoing();
+    expect(held.results).toHaveLength(1);
+    expect(held.finishEvents).toHaveLength(1);
+  });
+});
 
 describe('scene harness', () => {
   it('runs miss, Try again, Skip and shutdown without leaving DOM behind', () => {

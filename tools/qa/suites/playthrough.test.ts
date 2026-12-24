@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ChapterMemory } from '../helpers.ts';
+import type { Cdp } from '../cdp.ts';
+import { ChapterMemory, type Screen } from '../helpers.ts';
 import { readFileSync } from 'node:fs';
 import {
   BARCODE_EXTRA_RE,
@@ -16,6 +17,7 @@ import {
   miniGameOverCap,
   OPENING_FADE_WAIT_MS,
   openingCardShot,
+  playMini,
   zonePushShoot,
 } from './playthrough.ts';
 
@@ -215,4 +217,43 @@ test('openingCardShot names a chapter once, then null, and never for ?', () => {
 test('opening card fade wait covers the 600 ms fade and stays short (T-1580)', () => {
   assert.ok(OPENING_FADE_WAIT_MS >= 600);
   assert.ok(OPENING_FADE_WAIT_MS <= 2000);
+});
+
+/** One playMini step on a fake page: the button patterns it looked up, and the bugs it reported. */
+async function botStep(
+  kind: string,
+  buttons: string[],
+  clickedSkip = false,
+): Promise<{ looked: string[]; bugs: string[] }> {
+  const looked: string[] = [];
+  const bugs: string[] = [];
+  const cdp: Cdp = {
+    send: (_method, params) => {
+      const find = /__qa\.find\(("[^"]*"),/.exec(String(params?.['expression'] ?? ''));
+      // A click looks the button up once for its centre; that is the only lookup here.
+      if (find) looked.push(JSON.parse(find[1]!) as string);
+      return Promise.resolve({ result: { value: { x: 1, y: 1, hittable: true } } });
+    },
+    on: () => {},
+    close: () => {},
+  };
+  const screen: Screen = { kind, line: null, text: '', buttons, save: null, scenes: [] };
+  const mg = { key: 'k', clickedSkip, skipAt: 0, openedAt: 1 };
+  await playMini(cdp, screen, 'ch', mg, (m) => bugs.push(m));
+  return { looked, bugs };
+}
+
+test('the bot presses Keep going before Skip, Try again or any game button', async () => {
+  const step = await botStep('mg-ratio', ['Hint', 'Skip', 'Try again', 'Keep going', 'Mix it']);
+  assert.deepEqual(step, { looked: ['^Keep going$'], bugs: [] });
+});
+
+test('a Keep going after a Skip press is not reported as a game that did not finish', async () => {
+  const step = await botStep('mg-spin', ['Keep going'], true);
+  assert.deepEqual(step, { looked: ['^Keep going$'], bugs: [] });
+});
+
+test('without Keep going the bot still takes Skip first', async () => {
+  const step = await botStep('mg-ratio', ['Hint', 'Skip', 'Try again', 'Mix it']);
+  assert.deepEqual(step.looked, ['^Skip$']);
 });

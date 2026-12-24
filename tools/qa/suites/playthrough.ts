@@ -560,8 +560,16 @@ export function fossilMove(texts: readonly string[]): string | null {
 /** Barcode solver memory, shared across the run (it resets itself when the round changes). */
 const barcodeMem: BarcodeMemory = { round: '', known: [], out: [] };
 
-/** Fail the mini-game on purpose until Skip is offered, then take it (nobody loses for good). */
-async function playMini(
+/** The label of the button a won mini-game may wait on. */
+const KEEP_GOING = 'Keep going';
+/** Waited before that press: a game ignores one that comes within 800 ms of the win. */
+const KEEP_GOING_WAIT_MS = 900;
+
+/**
+ * One mini-game step. Keep going first; otherwise fail on purpose until Skip is offered, then
+ * take it (nobody loses for good). Exported for its test.
+ */
+export async function playMini(
   cdp: Cdp,
   s: Screen,
   ch: string,
@@ -569,6 +577,12 @@ async function playMini(
   bug: (m: string) => void,
 ): Promise<MgState> {
   const b = s.buttons;
+  if (b.includes(KEEP_GOING)) {
+    await sleep(KEEP_GOING_WAIT_MS);
+    await clickEl(cdp, `^${KEEP_GOING}$`);
+    await sleep(500);
+    return mg;
+  }
   const skip = b.find((x) => /^(Skip|Skip this game|Skip for now)$/.test(x));
   // The barcode bot prefers Retry over Skip while it is still solving.
   const solving = s.kind === 'mg-barcode' && (barcodeMem.misses ?? 0) < BARCODE_MAX_MISSES;

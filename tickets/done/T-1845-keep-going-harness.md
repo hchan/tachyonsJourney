@@ -2,7 +2,7 @@
 id: T-1845
 title: The test harness and the play-bot can press Keep going
 kind: test
-status: ready
+status: done
 chapter: all
 parent: none
 priority: high
