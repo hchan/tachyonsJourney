@@ -2,7 +2,7 @@
 id: T-1922
 title: The Privacy link does not sit on the miss panel's buttons in a 480x270 window
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: none
 priority: low

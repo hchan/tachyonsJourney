@@ -2,7 +2,7 @@
 id: T-1923
 title: The longer win lines still cover the flag in the chapter 8 climb at large text
 kind: bug
-status: draft
+status: dropped
 chapter: ch08
 parent: T-1921
 priority: low
@@ -26,3 +26,7 @@ Left over from T-1921, unchanged from before it. On winning `ch08.game` at 640x3
 
 - T-1921 lets a game's art move the line but never shrink it. A smaller or wrapped shape would get clear of the flag; whether a smaller line is better than a covered flag at the largest text sizes is the choice to make here.
 - DO NOT move the ledges or change any wording.
+
+## Dropped
+
+2026-12-24, main session: the line fades by itself, this is no worse than before T-1921, and the only cure is a smaller line for the players who asked for the largest text. Keeping the words big matters more than a flag hidden for a moment.
