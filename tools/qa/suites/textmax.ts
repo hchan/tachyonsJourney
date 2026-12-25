@@ -277,12 +277,6 @@ export const KNOWN: Known[] = [
     game: /^ch04\.game$/,
     problem: /^text "That one is a bit too [^"]*" under button "Privacy"$/,
   },
-  {
-    ticket: 'T-new-asteroid-mission-over-text-small',
-    size: SMALL,
-    game: /^ch11\.game$/,
-    problem: /^text "Mission: Help Tachyon reach [^"]*" over text "Asteroids /,
-  },
 ];
 
 const knownEntry = (

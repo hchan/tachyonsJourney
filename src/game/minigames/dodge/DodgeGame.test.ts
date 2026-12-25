@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SOUND_CUE_EVENT } from '../../../core/audio/cueEvents';
 import { progressNoteId } from '../../../core/audio/progressNotes';
 import { PLAYER_RADIUS, RANGE_RADIUS, configFor, leaderPos } from '../../../core/dodge';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
+import type { FakeDocument, FakeNode } from '../testing/sceneHarness';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
@@ -676,3 +677,270 @@ describe('DodgeGame while the hint is open', () => {
     expect(inner().elapsed).toBe(elapsed + 16);
   });
 });
+
+describe.each(['ch01.game', 'ch11.game'])(
+  'DodgeGame %s words clear of the mission line and Privacy',
+  (id) => {
+    type Box = InstanceType<typeof FakeNode> & { offsetTop: number; scrollTop: number };
+    class FakeObserver {
+      static all: FakeObserver[] = [];
+      live = true;
+      readonly seen: unknown[] = [];
+      constructor(readonly fire: () => void) {
+        FakeObserver.all.push(this);
+      }
+      observe(node: unknown): void {
+        this.seen.push(node);
+      }
+      disconnect(): void {
+        this.live = false;
+      }
+    }
+    const frames = new Map<number, () => void>();
+    let frameId = 0;
+    const flush = (): void => {
+      const due = [...frames.values()];
+      frames.clear();
+      for (const fn of due) fn();
+    };
+    const game = { ...init, spec: { ...spec, id } } as MiniGameInit;
+
+    beforeEach(() => {
+      FakeObserver.all = [];
+      frames.clear();
+      vi.stubGlobal('ResizeObserver', FakeObserver);
+      vi.stubGlobal('requestAnimationFrame', (fn: () => void) => {
+        frames.set(++frameId, fn);
+        return frameId;
+      });
+      vi.stubGlobal('cancelAnimationFrame', (i: number) => void frames.delete(i));
+    });
+    afterEach(() => void vi.unstubAllGlobals());
+
+    type Play = {
+      player: { x: number; y: number };
+      target: { x: number; y: number } | null;
+      dragging: boolean;
+      keys: { up: boolean };
+      ended: boolean;
+      input: { keyboard: { emit(e: string, ev: unknown): void } };
+      game: {
+        canvas: { getBoundingClientRect(): object };
+        scale: { emit(e: string): void; listenerCount(e: string): number };
+      };
+    };
+    const play = (): Play => h.scene as unknown as Play;
+
+    /**
+     * A 640x360 frame: the mission line ends at 162, Privacy starts at 549, 308, and the block's
+     * own top is `natural` while it stands on the bottom edge. `at` moves the frame or the link.
+     */
+    function measure(
+      natural: number,
+      at: { width?: number; linkLeft?: number; linkTop?: number } = {},
+    ): { root: Box; progress: Box; msg: Box } {
+      const { width = 640, linkLeft = 549, linkTop = 308 } = at;
+      const all = (document.body as unknown as FakeDocument['body']).all();
+      const root = all.find((n) => n.attrs['data-dodge-ui'] !== undefined) as Box;
+      const progress = all.find((n) => n.attrs['data-dodge-progress'] !== undefined) as Box;
+      const msg = all.find((n) => n.attrs['aria-live'] === 'polite' && n.parent === root) as Box;
+      const mission = all.find((n) => n.attrs['data-mission'] !== undefined) as Box;
+      Object.assign(mission, { offsetTop: 36, offsetHeight: 126 });
+      Object.assign(root, { clientWidth: 625, scrollTop: 0 });
+      Object.defineProperty(root, 'offsetTop', {
+        configurable: true,
+        get: () => (root.style.top ? Number.parseFloat(root.style.top) : natural),
+      });
+      root.parent!.getBoundingClientRect = () => ({ left: 0, top: 0, width, height: 360 });
+      play().game.canvas.getBoundingClientRect = () => ({
+        left: 0,
+        top: 0,
+        width: 640,
+        height: 360,
+      });
+      Object.assign(document, {
+        getElementById: (i: string) =>
+          i === 'privacy-link'
+            ? {
+                getBoundingClientRect: () => ({
+                  left: linkLeft,
+                  top: linkTop,
+                  width: 83,
+                  height: 44,
+                }),
+              }
+            : null,
+      });
+      return { root, progress, msg };
+    }
+
+    /** The first size report a browser sends once the nodes are observed. */
+    function report(): void {
+      FakeObserver.all.at(-1)?.fire();
+      flush();
+    }
+
+    function start(natural: number): { root: Box; progress: Box; msg: Box } {
+      h = createSceneHarness(DodgeGame, { init: game });
+      h.create();
+      return measure(natural);
+    }
+
+    const pointer = (node: Box, type: string, x: number, y: number, offsetX = 10): void => {
+      for (const fn of node.listeners[type] ?? [])
+        fn({ target: node, offsetX, clientX: x, clientY: y, pointerId: 1 });
+    };
+
+    /** An arrow keydown as Phaser passes it on; true when the game stopped the browser's scroll. */
+    const arrow = (target: unknown): boolean => {
+      let prevented = false;
+      play().input.keyboard.emit('keydown-UP', {
+        target,
+        preventDefault: () => (prevented = true),
+      });
+      return prevented;
+    };
+
+    it('scrolls between the mission line and Privacy when it would not fit', () => {
+      const { root, progress, msg } = start(134);
+      report();
+      expect(root.style).toMatchObject({
+        top: '162px',
+        bottom: '52px',
+        overflowY: 'auto',
+        pointerEvents: 'auto',
+        display: 'flex',
+        flexDirection: 'column',
+      });
+      expect([msg.style.order, progress.style.order]).toEqual(['-2', '-1']);
+      expect(msg.style.maxWidth).toBe('640px');
+    });
+
+    it('goes back to the top of the box for each new line', () => {
+      const { root } = start(134);
+      report();
+      root.scrollTop = 40;
+      forceMiss(h);
+      expect(root.scrollTop).toBe(0);
+      expect(root.style.top).toBe('162px');
+    });
+
+    it('is left as it was when it fits under the mission line', () => {
+      const { root } = start(280);
+      report();
+      expect(root.style.overflowY || '').toBe('');
+      expect(root.style.top || '').toBe('');
+      expect(root.style.bottom).toBe('12px');
+      expect(root.style.pointerEvents || 'none').toBe('none');
+      expect(arrow(root)).toBe(false);
+    });
+
+    it('ends the message short of Privacy, and widens it again in a wide window', () => {
+      const { msg } = start(280);
+      report();
+      const width = Number.parseFloat(msg.style.maxWidth ?? '');
+      expect((640 + width) / 2).toBeLessThanOrEqual(549);
+      measure(280, { width: 1280, linkLeft: 1209 });
+      play().game.scale.emit('resize');
+      flush();
+      expect(msg.style.maxWidth).toBe('640px');
+    });
+
+    it('keeps the full width while no line of the words reaches Privacy', () => {
+      const { msg } = start(280);
+      // The lines a browser would report for the message.
+      let right = 540;
+      Object.assign(document, {
+        createRange: () => ({
+          selectNodeContents: () => {},
+          getClientRects: () => [{ left: 100, right, top: 310, bottom: 340 }],
+        }),
+      });
+      report();
+      expect(msg.style.maxWidth).toBe('640px');
+      right = 600;
+      play().game.scale.emit('resize');
+      flush();
+      expect(Number.parseFloat(msg.style.maxWidth ?? '')).toBeLessThan(640);
+    });
+
+    it('gives the usual layout back when the window grows, after one frame', () => {
+      const { root, progress, msg } = start(134);
+      report();
+      measure(280);
+      play().game.scale.emit('resize');
+      expect(root.style.top).toBe('162px');
+      flush();
+      expect(root.style).toMatchObject({
+        top: '',
+        bottom: '12px',
+        overflowY: '',
+        pointerEvents: 'none',
+        display: '',
+        flexDirection: '',
+      });
+      expect([msg.style.order, progress.style.order]).toEqual(['', '']);
+    });
+
+    it('steers by a press and drag on the scrolling words, as on the canvas', () => {
+      const { root } = start(134);
+      report();
+      pointer(root, 'pointerdown', 320, 250);
+      expect(play().target).toEqual({ x: 640, y: 500 });
+      pointer(root, 'pointermove', 400, 200);
+      expect(play().target).toEqual({ x: 800, y: 400 });
+      const x = play().player.x;
+      h.update(50);
+      expect(play().player.x).toBeGreaterThan(x);
+      pointer(root, 'pointerup', 400, 200);
+      expect([play().dragging, play().target]).toEqual([false, null]);
+      pointer(root, 'pointermove', 100, 200);
+      expect(play().target).toBeNull();
+    });
+
+    it('follows a drag that began on the canvas across the words', () => {
+      const { root } = start(134);
+      report();
+      play().dragging = true;
+      pointer(root, 'pointermove', 100, 180);
+      expect(play().target).toEqual({ x: 200, y: 360 });
+    });
+
+    it('does not steer from a press on the scroll bar', () => {
+      const { root } = start(134);
+      report();
+      pointer(root, 'pointerdown', 630, 250, 630);
+      expect([play().dragging, play().target]).toEqual([false, null]);
+    });
+
+    it('steers with an arrow on the box without scrolling it, until the attempt ends', () => {
+      const { root } = start(134);
+      report();
+      expect(arrow(root)).toBe(true);
+      expect(play().keys.up).toBe(true);
+      expect(arrow({ tagName: 'BUTTON' })).toBe(false);
+      h.click(h.panelButton('Hint'));
+      expect(arrow(root)).toBe(false);
+      h.click(h.panelButton('Hint'));
+      play().ended = true;
+      expect(arrow(root)).toBe(false);
+    });
+
+    it('drops its observer, resize listener and pending frame on each of two restarts', () => {
+      h = createSceneHarness(DodgeGame, { init: game });
+      for (let run = 0; run < 3; run++) {
+        h.create();
+        const seen = FakeObserver.all.at(-1)!;
+        expect(seen.seen).toHaveLength(2);
+        expect(play().game.scale.listenerCount('resize')).toBe(2);
+        seen.fire();
+        expect(frames.size).toBe(1);
+        h.shutdown();
+        expect(seen.live).toBe(false);
+        expect(frames.size).toBe(0);
+        expect(play().game.scale.listenerCount('resize')).toBe(0);
+      }
+      expect(h.liveDomNodes()).toBe(0);
+    });
+  },
+);

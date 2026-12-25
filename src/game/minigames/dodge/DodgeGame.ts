@@ -49,6 +49,10 @@ export const HALO_W = 3;
 export const HALO_GAP = 6;
 /** High contrast: white outlines at least this wide, and nothing translucent. */
 export const HC_OUTLINE_W = 3;
+/** The widest the message line gets. */
+const LINE_MAX = 640;
+/** The space left between the message and the Privacy link. */
+const LINK_GAP = 4;
 
 interface Star {
   x: number;
@@ -77,6 +81,10 @@ export class DodgeGame extends MiniGameScene {
   /** html[data-high-contrast="true"], read at create. */
   private highContrast = false;
   private gfx: Phaser.GameObjects.Graphics | null = null;
+  /** The focusable game group that holds the words. */
+  private root: HTMLElement | null = null;
+  /** True while the words have their own scrolling box under the mission line. */
+  private boxed = false;
   private msg: HTMLElement | null = null;
   private progressEl: HTMLElement | null = null;
   /** The 10% step last written to the DOM line, so it is rewritten only when it changes. */
@@ -98,9 +106,11 @@ export class DodgeGame extends MiniGameScene {
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
     this.gfx = this.add.graphics();
+    this.boxed = false;
     this.buildDom();
     this.bindInput();
     this.resetAttempt();
+    this.watchSize();
   }
 
   protected resetAttempt(): void {
@@ -118,8 +128,9 @@ export class DodgeGame extends MiniGameScene {
     this.starRng = mulberry32(this.miniInit.seed + this.failedAttempts + 7919);
     this.stars = [];
     this.setStarCount(this.starTarget());
-    this.say(this.miniInit.spec.howToPlay);
+    // The progress line first, so the words are measured with it in place.
     this.showProgress();
+    this.say(this.miniInit.spec.howToPlay);
   }
 
   private starTarget(): number {
@@ -266,6 +277,7 @@ export class DodgeGame extends MiniGameScene {
 
   private bindInput(): void {
     const toWorld = (p: Phaser.Input.Pointer): Vec => ({ x: p.worldX, y: p.worldY });
+    this.bindBoxSteering();
     const down = (p: Phaser.Input.Pointer): void => {
       this.dragging = true;
       this.target = toWorld(p);
@@ -289,9 +301,12 @@ export class DodgeGame extends MiniGameScene {
       ['UP', 'up'],
       ['DOWN', 'down'],
     ];
-    const handlers: [string, () => void][] = [];
+    const handlers: [string, (e?: KeyboardEvent) => void][] = [];
     for (const [name, k] of map) {
-      const on = (): void => {
+      const on = (e?: { target?: unknown; preventDefault?(): void }): void => {
+        // On the focused scrolling box, an arrow that steers must not scroll the words too.
+        const steering = !this.ended && !this.hintOpen;
+        if (this.boxed && steering && e?.target === this.root) e?.preventDefault?.();
         this.keys[k] = true;
       };
       const off = (): void => {
@@ -309,9 +324,44 @@ export class DodgeGame extends MiniGameScene {
       for (const [ev, fn] of handlers) kb?.off(ev, fn);
       this.gfx?.destroy();
       this.gfx = null;
+      this.root = null;
       this.msg = null;
       this.progressEl = null;
     });
+  }
+
+  /**
+   * The scrolling box lies over the canvas, so a press or drag on it steers as one on the canvas
+   * does. It takes the pointer only while it scrolls. The listeners leave with the node.
+   */
+  private bindBoxSteering(): void {
+    const root = this.root;
+    if (!root) return;
+    const aimAt = (e: PointerEvent): void => {
+      const r = this.game.canvas.getBoundingClientRect();
+      this.target = {
+        x: ((e.clientX - r.left) * DODGE_PLAY_W) / r.width,
+        y: ((e.clientY - r.top) * DODGE_PLAY_H) / r.height,
+      };
+    };
+    root.addEventListener('pointerdown', (e) => {
+      // Not a press on its scroll bar.
+      if (e.target === root && e.offsetX >= root.clientWidth) return;
+      this.dragging = true;
+      // The drag stays with the box when it leaves it.
+      root.setPointerCapture?.(e.pointerId);
+      aimAt(e);
+    });
+    // Also a drag that began on the canvas and crosses the words.
+    root.addEventListener('pointermove', (e) => {
+      if (this.dragging) aimAt(e);
+    });
+    const release = (): void => {
+      this.dragging = false;
+      this.target = null;
+    };
+    root.addEventListener('pointerup', release);
+    root.addEventListener('pointercancel', release);
   }
 
   /** Readable text is DOM text (screen readers, zoom), not canvas text. */
@@ -338,6 +388,7 @@ export class DodgeGame extends MiniGameScene {
     root.setAttribute('role', 'group');
     root.setAttribute('aria-label', 'Dodge game. Steer with the arrow keys or by dragging.');
     root.focus();
+    this.root = root;
   }
 
   /** Writes the DOM line only when the 10% step changes, never every frame. */
@@ -352,5 +403,114 @@ export class DodgeGame extends MiniGameScene {
 
   private say(text: string): void {
     if (this.msg) this.msg.textContent = text;
+    this.fit();
+  }
+
+  /**
+   * Words that would rise into the mission line (large text in a small window) get a scrolling
+   * box from under that line down to the top of the Privacy link. The box then stays until the
+   * window or the text size changes, so it does not jump about as the lines change.
+   */
+  private fit(): void {
+    const root = this.root;
+    if (!root) return;
+    if (!this.boxed) {
+      // Before measuring: a narrower message is a taller block.
+      this.keepOffLink(root);
+      const mission = root.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+      if (!mission) return;
+      const top = mission.offsetTop + mission.offsetHeight;
+      if (!(root.offsetTop < top)) return;
+      this.layOut({ top, bottom: this.privacyClearance(root) });
+    }
+    // The newest line is first in the box.
+    root.scrollTop = 0;
+  }
+
+  /** The scrolling box between `room`'s edges, or (null) the usual block on the bottom edge. */
+  private layOut(room: { top: number; bottom: number } | null): void {
+    const { root, msg, progressEl } = this;
+    if (!root || !msg || !progressEl) return;
+    this.boxed = room !== null;
+    // The box ends above the Privacy link, so it needs no room beside it.
+    if (room) this.setMessageWidth(LINE_MAX);
+    Object.assign(root.style, {
+      top: room ? `${room.top}px` : '',
+      bottom: room ? `${room.bottom}px` : '12px',
+      display: room ? 'flex' : '',
+      flexDirection: room ? 'column' : '',
+      overflowY: room ? 'auto' : '',
+      pointerEvents: room ? 'auto' : 'none',
+      userSelect: room ? 'none' : '',
+    });
+    // On screen only: the line to act on, then the progress, then the fact to scroll down to.
+    msg.style.order = room ? '-2' : '';
+    progressEl.style.order = room ? '-1' : '';
+  }
+
+  private setMessageWidth(px: number): void {
+    if (this.msg) this.msg.style.maxWidth = `${px}px`;
+  }
+
+  /**
+   * On the bottom edge the message keeps its full width, unless its words would then run under
+   * the fixed Privacy link. Then it goes as far each side of the middle as the link's left edge.
+   */
+  private keepOffLink(root: HTMLElement): void {
+    this.setMessageWidth(LINE_MAX);
+    const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
+    const frame = root.parentElement?.getBoundingClientRect();
+    if (!link || !frame || !this.wordsUnder(link)) return;
+    const beside = 2 * (link.left - LINK_GAP - frame.left) - frame.width;
+    this.setMessageWidth(Math.min(LINE_MAX, Math.floor(beside)));
+  }
+
+  /** True when a line of the message reaches into `link`, or when the lines cannot be measured. */
+  private wordsUnder(link: DOMRect): boolean {
+    const range = document.createRange?.();
+    if (!range || !this.msg) return true;
+    range.selectNodeContents(this.msg);
+    return Array.from(range.getClientRects()).some(
+      (r) =>
+        r.right > link.left &&
+        r.left < link.left + link.width &&
+        r.bottom > link.top &&
+        r.top < link.top + link.height,
+    );
+  }
+
+  /** How far off the frame's bottom edge the box must end to stay above the fixed Privacy link. */
+  private privacyClearance(root: HTMLElement): number {
+    const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
+    const frame = root.parentElement?.getBoundingClientRect();
+    if (!link || !frame) return 12;
+    return Math.max(12, Math.ceil(frame.top + frame.height - link.top));
+  }
+
+  /** Lays the words out afresh, a frame later, when the window or the text size changes. */
+  private watchSize(): void {
+    let frame = 0;
+    const again = (): void => {
+      this.layOut(null);
+      this.fit();
+    };
+    const later = (): void => {
+      if (typeof requestAnimationFrame !== 'function') return again();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        again();
+      });
+    };
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later);
+    const stage = this.root?.parentElement;
+    const mission = stage?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+    for (const node of [stage, mission]) if (node) watch?.observe(node);
+    this.game.scale.on('resize', later);
+    this.onTeardown(() => {
+      watch?.disconnect();
+      this.game.scale.off('resize', later);
+      if (frame) cancelAnimationFrame(frame);
+    });
   }
 }
