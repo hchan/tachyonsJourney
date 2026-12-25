@@ -2,7 +2,7 @@
 id: T-1925
 title: The Skip button's focus ring reaches 1px under the Privacy link at 640x360
 kind: bug
-status: draft
+status: dropped
 chapter: all
 parent: none
 priority: low
@@ -23,3 +23,7 @@ the link. The button itself is clear.
 ## Notes / DO NOT
 - DO NOT change any wording.
 - Found from rectangles. Skip was not focused in a screenshot.
+
+## Dropped
+
+2026-12-24, main session: folded into T-1924, which changes the same file.
