@@ -87,6 +87,11 @@ const PICTURE: Record<FossilId, string> = {
   trex: '🦖',
   mammoth: '🐘',
 };
+/**
+ * Strength of a placed card's contents and colours. Never the button's own opacity, which would
+ * fade its focus ring too. High contrast forces the colours back, so there only the contents fade.
+ */
+const PLACED_FADE = 0.4;
 const LAYER_FILL = [0x6b4f3a, 0x7d6048, 0x8f7357, 0xa0866a, 0xb39a7e];
 
 const KEYS: readonly [string, number][] = [
@@ -410,8 +415,13 @@ export class FossilLayersGame extends MiniGameScene {
 
   /** Fade and border of a card. Set again after a layout change, which rewrites the style. */
   private markCard(id: FossilId, b: HTMLButtonElement): void {
-    b.style.opacity = this.placed(id) ? '0.4' : '1';
-    b.style.border = this.selected === id ? '4px solid #ffee88' : '2px solid #fff';
+    const used = this.placed(id);
+    const edge = used ? `rgba(255,255,255,${PLACED_FADE})` : '#fff';
+    b.style.border = this.selected === id ? '4px solid #ffee88' : `2px solid ${edge}`;
+    b.style.background = used ? `rgba(27,27,58,${PLACED_FADE})` : '#1b1b3a';
+    for (const part of Array.from(b.children)) {
+      (part as HTMLElement).style.opacity = used ? String(PLACED_FADE) : '1';
+    }
   }
 
   private focusFirstCard(): void {

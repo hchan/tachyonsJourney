@@ -2,7 +2,7 @@
 id: T-1917
 title: The focus ring on a placed fossil card is as faded as the card
 kind: bug
-status: ready
+status: done
 chapter: ch08
 parent: none
 priority: low

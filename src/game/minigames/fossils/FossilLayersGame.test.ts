@@ -90,7 +90,32 @@ const runTimers = (): void => {
 const status = (): string =>
   (h!.scene as unknown as { status: { textContent: string } }).status.textContent;
 
+/** A placed card is faded inside; the button itself is not, so its focus ring stays bright. */
+function expectPlacedLook(b: FakeNode): void {
+  expect(b.style['opacity'] ?? '1').toBe('1');
+  expect(b.children.map((c) => c.style['opacity'])).toEqual(['0.4', '0.4']);
+  expect(b.style['border']).toBe('2px solid rgba(255,255,255,0.4)');
+  expect(b.style['background']).toBe('rgba(27,27,58,0.4)');
+}
+function expectFreshLook(b: FakeNode): void {
+  expect(b.style['opacity'] ?? '1').toBe('1');
+  expect(b.children.map((c) => c.style['opacity'] ?? '1')).toEqual(['1', '1']);
+  expect(b.style['border']).toBe('2px solid #fff');
+  expect(b.style['background'] ?? '#1b1b3a').toBe('#1b1b3a');
+}
+
 describe('FossilLayersGame', () => {
+  it('fades a placed card without fading its focus ring, and undoes it on lift (T-1917)', () => {
+    start();
+    const [first, second] = byAge(mk());
+    expectFreshLook(card(first!)!);
+    place(first!, 0);
+    expectPlacedLook(card(first!)!);
+    expectFreshLook(card(second!)!);
+    h!.click(layer(0));
+    expectFreshLook(card(first!)!);
+  });
+
   it('shows the data intro and the howToPlay line as static text', () => {
     start(mk({ spec: { ...spec, intro: 'Data intro here', howToPlay: 'Data how to play' } }));
     const intro = nodes().find((n) => n.attrs['data-fossil-intro'] !== undefined)!;
@@ -537,7 +562,7 @@ describe('FossilLayersGame at large text (T-1805)', () => {
     const [first, second] = byAge(mk());
     place(first!, 0);
     h!.click(card(second!));
-    expect(card(first!)!.style['opacity']).toBe('0.4');
+    expectPlacedLook(card(first!)!);
     expect(card(second!)!.style['border']).toContain('#ffee88');
   });
 
