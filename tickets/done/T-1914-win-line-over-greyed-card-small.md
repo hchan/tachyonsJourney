@@ -2,7 +2,7 @@
 id: T-1914
 title: The win line over a greyed-out card does not fail textmax-small at 640x360
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal

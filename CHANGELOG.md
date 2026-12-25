@@ -1589,3 +1589,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The textmax-small QA check now measures a caption that a player can see after a win, so it no longer reports a wormhole caption over the win line. (T-1910)
 - With huge text, the spin game keeps its ring clear of the words, and the jumping games fit more of their text into short windows. (T-1900)
 - In the fossil game, the keyboard focus ring on rock layers and fossil cards is no longer cut off at the edges of the two-column layout. (T-1916)
+- The textmax-small check no longer fails when the win line lies over a greyed-out card, which the game does on purpose when there is no other room. (T-1914)
