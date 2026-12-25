@@ -2,7 +2,7 @@
 id: T-1928
 title: Skip for now shows without scrolling on the miss panel at 480x270
 kind: bug
-status: draft
+status: dropped
 chapter: all
 parent: none
 priority: low
@@ -24,3 +24,7 @@ Seen while building T-1924, in headless Chrome: at 480x270 with Text size larges
 ## Notes / DO NOT
 
 - DO NOT change any wording.
+
+## Dropped
+
+2026-12-24, main session. The button is reachable by scrolling the panel, and showing three buttons whole at 480x270 with the largest text would leave no room for the words.

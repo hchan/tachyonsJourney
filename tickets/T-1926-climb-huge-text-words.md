@@ -2,13 +2,14 @@
 id: T-1926
 title: The chapter 3 words stay readable at 480x270 with huge text
 kind: bug
-status: draft
+status: ready
 chapter: ch03
 parent: none
 priority: low
 size: S
 model: sonnet
 depends: [T-1924]
+files: [src/game/minigames/platformer/PlatformerGame.ts, src/game/minigames/platformer/PlatformerGame.test.ts]
 ---
 
 ## Goal
@@ -21,6 +22,8 @@ With Text size largest, T-1924 puts the mission line right across, which leaves 
 
 - [ ] At 480x270, Text size huge, at least one whole line of the box shows, and the arrow buttons stay in the window.
 - [ ] At 1280x720 with normal text nothing changes.
+- [ ] `ch08.game` at the same size is no worse.
+- [ ] Gate green.
 - [ ] A test that fails without the change. Before and after screenshots.
 
 ## Notes / DO NOT
