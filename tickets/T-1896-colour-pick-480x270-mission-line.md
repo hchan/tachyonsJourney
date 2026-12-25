@@ -2,13 +2,13 @@
 id: T-1896
 title: The mission line does not cover the colour pick game in a 480x270 window at the largest text
 kind: bug
-status: draft
+status: ready
 chapter: ch04
 parent: none
 priority: low
 size: S
 model: sonnet
-depends: [T-1886]
+depends: [T-1886, T-1906]
 files: [src/game/minigames/colourpick/ColourPickGame.ts, src/game/minigames/colourpick/ColourPickGame.test.ts]
 ---
 ## Goal
