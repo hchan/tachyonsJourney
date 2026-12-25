@@ -165,7 +165,6 @@ export class PlatformerGame extends MiniGameScene {
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
     this.gfx = this.add.graphics();
     this.buildDom();
-    this.jumpButton?.focus();
     this.bindKeys();
     // A move with no change of size is silent to watchSizes(). The overlay's frame asked for
     // 'resize' first (in mountOverlay), so it has moved by the time this runs.
@@ -176,6 +175,8 @@ export class PlatformerGame extends MiniGameScene {
     this.updateStage(false);
     this.updateLedge();
     this.fit();
+    // After fit(): a button focused below a small window scrolls the page, which never goes back.
+    this.jumpButton?.focus();
     this.onTeardown(askCaptionAside(() => this.captionAside()));
     this.onTeardown(askWinLineClear(() => this.winArt()));
     // Start at the top: a box too tall for its room has the live line and the ledge line there.
@@ -633,7 +634,8 @@ export class PlatformerGame extends MiniGameScene {
    * The flag ledge is at the top of the climb, where the shared mission line runs: the line moves
    * into the free side, above the other words. Where it would reach down into them (large text) it
    * stays right across, as the other games have it. In a capped frame it shrinks and stays at the
-   * side, and the words start under it and the Hint button instead.
+   * side, and the words start under it and the Hint button instead; it goes across there too where
+   * at the side it wraps so far that the buttons would leave the frame.
    *
    * On the run the ledges are right across, so the line stays where it is. A capped frame shrinks
    * it too, so that it ends above Molly on the highest ledge.
@@ -655,9 +657,18 @@ export class PlatformerGame extends MiniGameScene {
       const top = root.getBoundingClientRect().top;
       const hint = this.hintButtonEl()?.getBoundingClientRect();
       if (hint && hint.height > 0) this.hintDown = hint.top + hint.height - top;
-      const box = line.getBoundingClientRect();
-      const down = Math.max(box.top + box.height - top, this.hintDown);
-      root.style.paddingTop = `${Math.ceil(down) + CAPPED_GAP}px`;
+      const under = (): number => {
+        const box = line.getBoundingClientRect();
+        return Math.ceil(Math.max(box.top + box.height - top, this.hintDown)) + CAPPED_GAP;
+      };
+      let start = under();
+      const buttons = this.padEl?.getBoundingClientRect().height ?? 0;
+      // Buttons below the frame are out of the window, and focusing one scrolls the whole page.
+      if (start + buttons > root.getBoundingClientRect().height) {
+        line.style.cssText = `${this.missionCss}${small}`;
+        start = under();
+      }
+      root.style.paddingTop = `${start}px`;
       return;
     }
     root.style.paddingTop = MISSION_CLEAR;

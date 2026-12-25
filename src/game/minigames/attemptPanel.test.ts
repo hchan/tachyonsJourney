@@ -609,12 +609,24 @@ describe('attempt panel: words scroll, buttons stay in view', () => {
     const margin = (): string => (row.style as { marginBottom?: string }).marginBottom ?? '';
     page.link = { left: 550, right: 632, top: 308, bottom: 352 };
     panel.update(2, false);
-    expect(margin()).toBe('40px'); // 344 - 308, and 4px for the focus ring
+    expect(margin()).toBe('42px'); // 344 - 308, and 6px: the 5px focus ring stays off the link
     words.scrollTop = 30;
     page.link = { left: 700, right: 782, top: 308, bottom: 352 }; // beside the row, not over it
     panel.update(2, false);
     expect(margin()).toBe('');
     page.link = { left: 550, right: 632, top: 400, bottom: 444 }; // below the row
+    panel.update(2, false);
+    expect(margin()).toBe('');
+  });
+
+  it('lifts a row that ends too close above the link for its focus ring (T-1924)', () => {
+    const { panel, row, page } = build();
+    const margin = (): string => (row.style as { marginBottom?: string }).marginBottom ?? '';
+    // The row ends at 344: 4px above the link.
+    page.link = { left: 550, right: 632, top: 348, bottom: 392 };
+    panel.update(2, false);
+    expect(margin()).toBe('2px');
+    page.link = { left: 550, right: 632, top: 350, bottom: 394 }; // 6px is room enough
     panel.update(2, false);
     expect(margin()).toBe('');
   });
@@ -637,7 +649,7 @@ describe('attempt panel: words scroll, buttons stay in view', () => {
     // Room again (a taller window): back to lifting, with nothing left over.
     page.liftRoom = Infinity;
     panel.update(2, false);
-    expect(rowStyle(row)).toEqual(['40px', '', '']);
+    expect(rowStyle(row)).toEqual(['42px', '', '']);
     page.link = null;
     panel.update(2, false);
     expect(rowStyle(row)).toEqual(['', '', '']);
