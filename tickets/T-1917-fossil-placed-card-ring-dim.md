@@ -2,13 +2,13 @@
 id: T-1917
 title: The focus ring on a placed fossil card is as faded as the card
 kind: bug
-status: draft
+status: ready
 chapter: ch08
 parent: none
 priority: low
 size: S
 model: sonnet
-depends: []
+depends: [T-1916]
 files: [src/game/minigames/fossils/FossilLayersGame.ts, src/game/minigames/fossils/FossilLayersGame.test.ts]
 ---
 ## Goal
@@ -20,6 +20,8 @@ T-1916.
 ## Acceptance
 - [ ] With the keyboard, the focus ring on a placed card is at full strength.
 - [ ] A test that fails without the change.
+- [ ] Before and after screenshots at normal and largest text, with and without high contrast: a placed card still looks placed, and the other cards are unchanged.
+- [ ] Gate green.
 
 ## Notes / DO NOT
 - Do not change wording or card order.
