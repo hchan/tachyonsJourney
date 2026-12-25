@@ -1598,3 +1598,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In a 480x270 window at the largest text size, the mission line no longer covers the colour pick game's particle buttons or hint. (T-1896)
 - In small windows the Privacy link is hidden while a dialog is open, so it no longer covers the dialog, and it returns when the dialog closes. (T-1920)
 - In the climb games, "You did it!" and the other win lines now move off the flag and the hero when there is room for the line elsewhere. (T-1921)
+- In a very small window with the largest text, the Privacy link no longer covers "Try it easier" after a miss in a mini-game. (T-1922)

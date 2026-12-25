@@ -414,7 +414,12 @@ interface Node2 {
 function sizedDoc(): {
   doc: Document;
   active: { el: unknown };
-  page: { link: Rect | null; corners: { sel: string; rect: Rect }[]; maxScroll: number };
+  page: {
+    link: Rect | null;
+    corners: { sel: string; rect: Rect }[];
+    maxScroll: number;
+    liftRoom: number;
+  };
   frames: Map<number, () => void>;
 } {
   const frames = new Map<number, () => void>();
@@ -425,6 +430,8 @@ function sizedDoc(): {
     corners: [] as { sel: string; rect: Rect }[],
     // How far the words can scroll with no side margin, to mimic the browser clamping on measure.
     maxScroll: Infinity,
+    // How far a bottom margin can really move an element up; a short panel has little room above.
+    liftRoom: Infinity,
   };
   const doc = {
     querySelectorAll: (selector: string) => {
@@ -454,13 +461,14 @@ function sizedDoc(): {
         hidden: false,
         style: { cssText: '', marginBottom: '', marginLeft: '', marginRight: '' },
         getBoundingClientRect: () => {
-          const { marginLeft, marginRight } = el.style;
+          const { marginLeft, marginRight, marginBottom } = el.style;
+          const lift = Math.min(parseInt(marginBottom, 10) || 0, page.liftRoom);
           if (!marginLeft && !marginRight) el.scrollTop = Math.min(el.scrollTop, page.maxScroll);
           return {
             left: 46 + (parseInt(marginLeft, 10) || 0),
             right: 594 - (parseInt(marginRight, 10) || 0),
-            top: 278,
-            bottom: 344,
+            top: 278 - lift,
+            bottom: 344 - lift,
           };
         },
         kids: [] as Node2[],
@@ -609,6 +617,47 @@ describe('attempt panel: words scroll, buttons stay in view', () => {
     page.link = { left: 550, right: 632, top: 400, bottom: 444 }; // below the row
     panel.update(2, false);
     expect(margin()).toBe('');
+  });
+
+  const rowStyle = (row: Node2): string[] => {
+    const s = row.style as { marginBottom?: string; marginRight?: string; alignSelf?: string };
+    return [s.marginBottom ?? '', s.alignSelf ?? '', s.marginRight ?? ''];
+  };
+
+  it('ends the button row left of the link when there is no room to lift it (T-1922)', () => {
+    const { panel, row, page, runFrames } = build();
+    page.link = { left: 550, right: 632, top: 308, bottom: 352 };
+    page.liftRoom = 10; // lifted 10px of the 36px it is under by
+    panel.update(2, false);
+    // 594 - 550, and 6px: the 5px focus ring stays off the link.
+    expect(rowStyle(row)).toEqual(['', 'stretch', '50px']);
+    FakeResizeObserver.all[0]?.fire();
+    runFrames();
+    expect(rowStyle(row)).toEqual(['', 'stretch', '50px']);
+    // Room again (a taller window): back to lifting, with nothing left over.
+    page.liftRoom = Infinity;
+    panel.update(2, false);
+    expect(rowStyle(row)).toEqual(['40px', '', '']);
+    page.link = null;
+    panel.update(2, false);
+    expect(rowStyle(row)).toEqual(['', '', '']);
+  });
+
+  it('keeps the panel scrolled where the child left it when it measures again', () => {
+    const { panel, root, row, page, runFrames } = build();
+    page.link = { left: 550, right: 632, top: 308, bottom: 352 };
+    page.liftRoom = 10;
+    panel.update(2, false);
+    // Reset margins can leave less to scroll, and the browser then clamps the position.
+    const measure = row.getBoundingClientRect.bind(row);
+    row.getBoundingClientRect = () => {
+      root.scrollTop = 0;
+      return measure();
+    };
+    root.scrollTop = 30;
+    FakeResizeObserver.all[0]?.fire();
+    runFrames();
+    expect(root.scrollTop).toBe(30);
   });
 
   // The fake words block spans x 46 to 594 and y 278 to 344.
