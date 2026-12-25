@@ -2,7 +2,7 @@
 id: T-1929
 title: The chapter 3 words show at 400x225 with huge or largest text
 kind: bug
-status: draft
+status: dropped
 chapter: ch03
 parent: none
 priority: low
@@ -24,3 +24,7 @@ Seen while building T-1926, in headless Chrome, the same before and after that c
 ## Notes / DO NOT
 
 - DO NOT change any wording.
+
+## Dropped
+
+2026-12-24, main session. At 400x225 (about 320% zoom) there is no room left for the words once the mission line and the arrow buttons are in the window.

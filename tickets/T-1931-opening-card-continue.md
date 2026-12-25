@@ -2,7 +2,7 @@
 id: T-1931
 title: The chapter opening card shows all of Continue at 480x270 with the largest text
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: none
 priority: low
