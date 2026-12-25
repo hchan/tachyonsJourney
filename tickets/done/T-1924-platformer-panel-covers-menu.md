@@ -2,7 +2,7 @@
 id: T-1924
 title: The chapter 3 miss panel never slides up over the Menu button
 kind: bug
-status: ready
+status: done
 chapter: ch03
 parent: none
 priority: normal

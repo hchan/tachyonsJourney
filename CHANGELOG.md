@@ -1599,3 +1599,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In small windows the Privacy link is hidden while a dialog is open, so it no longer covers the dialog, and it returns when the dialog closes. (T-1920)
 - In the climb games, "You did it!" and the other win lines now move off the flag and the hero when there is room for the line elsewhere. (T-1921)
 - In a very small window with the largest text, the Privacy link no longer covers "Try it easier" after a miss in a mini-game. (T-1922)
+- In a very small window with large text, the chapter 3 climb keeps its arrow buttons on screen and the game no longer jumps up over Menu after "Try again"; miss panel buttons stay clear of the Privacy link. (T-1924)

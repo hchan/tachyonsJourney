@@ -97,6 +97,8 @@ const WORDS_KEYS = new Set([
 ]);
 /** Buttons the scene and the pause menu lay over the game's corners, above the panel. */
 const CORNER_BUTTONS = '[data-hint-button],[data-keep-going],[aria-haspopup="dialog"]';
+/** Px kept between the panel's buttons and the Privacy link: a focus ring reaches 5px out. */
+const LINK_GAP = 6;
 /** Hint paragraphs built so far in each document: an id only has to be unique within its own. */
 const hintCounts = new WeakMap<Document, number>();
 
@@ -199,13 +201,13 @@ export function buildAttemptPanel(
     if (!link) return;
     const r = row.getBoundingClientRect();
     const under = r.bottom - link.top;
-    if (under <= 0 || r.right <= link.left || r.left >= link.right) return;
-    row.style.marginBottom = `${Math.ceil(under) + 4}px`;
-    if (row.getBoundingClientRect().bottom <= link.top) return;
+    if (under <= -LINK_GAP || r.right <= link.left || r.left >= link.right) return;
+    row.style.marginBottom = `${Math.ceil(under) + LINK_GAP}px`;
+    if (row.getBoundingClientRect().bottom <= link.top - LINK_GAP) return;
     row.style.marginBottom = '';
-    // Stretched, its right edge is the panel's; 6px keeps a button's focus ring off the link.
+    // Stretched, its right edge is the panel's.
     row.style.alignSelf = 'stretch';
-    row.style.marginRight = `${Math.ceil(row.getBoundingClientRect().right - link.left) + 6}px`;
+    row.style.marginRight = `${Math.ceil(row.getBoundingClientRect().right - link.left) + LINK_GAP}px`;
   };
   // Words that reach under a corner button step aside, on whichever side of them it is. The whole
   // block moves, so no line passes under the button as the words scroll.

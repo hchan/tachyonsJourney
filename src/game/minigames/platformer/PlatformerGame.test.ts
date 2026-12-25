@@ -1742,6 +1742,7 @@ describe('PlatformerGame at large text', () => {
       frame(360);
       mission().getBoundingClientRect = rect(326, 72, 640, 126);
       hint().getBoundingClientRect = hintBox;
+      pad().getBoundingClientRect = rect(12, 276, 628, 348);
       resized();
     };
     shortWindow(rect(523, 82, 624, 148));
@@ -1762,6 +1763,49 @@ describe('PlatformerGame at large text', () => {
     expect(root().style.paddingTop).toBe('130px');
   });
 
+  it('puts the capped ch03 mission line right across where at the side it pushes the buttons out (T-1924)', () => {
+    open('max');
+    const root = (): Node => find('data-platformer-ui');
+    // 480x270: in the narrow side the line wraps down to 252px; right across it ends at 126px.
+    const small = (): void => {
+      frame(270);
+      find('data-hint-button').getBoundingClientRect = rect(16, 16, 103, 82);
+      mission().getBoundingClientRect = () =>
+        css().includes('padding-left:0') ? rect(292, 72, 480, 252)() : rect(0, 72, 480, 126)();
+      pad().getBoundingClientRect = rect(12, 186, 468, 258);
+      resized();
+    };
+    small();
+    expect(css()).not.toContain('padding-left:0');
+    expect(css()).toMatch(/font-size:min\(.*, 16px\);$/);
+    expect(root().style.paddingTop).toBe('130px');
+    // Fitted again, the same answer.
+    resized();
+    expect(root().style.paddingTop).toBe('130px');
+    // A taller window has room for both again: back to the side.
+    frame(360);
+    resized();
+    expect(css()).toContain('padding-left:0');
+    expect(root().style.paddingTop).toBe('256px');
+  });
+
+  it('lays ch03 out before it focuses Jump, so that the focus never scrolls the page (T-1924)', () => {
+    open('max');
+    h.shutdown();
+    const node = Object.getPrototypeOf(document.body) as { focus(this: Node): void };
+    const real = node.focus;
+    const laid: string[] = [];
+    const spy = vi.spyOn(node, 'focus').mockImplementation(function (this: Node) {
+      // A button focused below the window scrolls the page, and the page never scrolls back.
+      if (this.attrs['aria-label'] === 'Jump') laid.push(notesBox().style.marginLeft ?? '');
+      real.call(this);
+    });
+    h.create();
+    spy.mockRestore();
+    expect(laid).toHaveLength(1);
+    expect(laid[0]).toMatch(/%$/);
+  });
+
   /** The Hint button where the page puts it in a small window: top left, its size at large text. */
   const HINT_LEFT = rect(16, 16, 103, 82);
   const hintButton = (): Node => find('data-hint-button');
@@ -1769,6 +1813,9 @@ describe('PlatformerGame at large text', () => {
   const layOut = (width: number, hint: () => object): void => {
     find('data-platformer-ui').getBoundingClientRect = rect(0, 0, width, (width * 9) / 16);
     hintButton().getBoundingClientRect = hint;
+    // The buttons are 72px at every size, and the mission line two lines of text.
+    pad().getBoundingClientRect = rect(12, 0, width - 12, 72);
+    mission().getBoundingClientRect = rect(0, 72, width, 144);
     resized();
   };
 
