@@ -2,7 +2,7 @@
 id: T-1918
 title: The focus ring is faded on the zone game's rested buttons and on the pressed "confusing" button
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: none
 priority: low
@@ -20,7 +20,7 @@ building T-1917; not yet checked in a browser.
 ## Acceptance
 - [ ] With the keyboard, the focus ring on these buttons is at full strength.
 - [ ] The buttons still look resting, with and without high contrast.
-- [ ] A test that fails without the change.
+- [ ] A test that fails without the change. Gate green.
 
 ## Notes / DO NOT
 - Do not change wording, size or position. High contrast forces button colours with `!important` (index.html), so fade the contents rather than rely on colour alone.
