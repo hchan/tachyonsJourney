@@ -513,6 +513,60 @@ describe('ColourPickGame line kept on screen at large text', () => {
     expect(scroller.style.top).toBe('75px');
   });
 
+  it('turns the buttons sideways when none fits upright under the mission line, and back', () => {
+    // 480x270 at the largest text: the mission line ends at 222 of 270.
+    const { line, scroller } = placed(150, 270);
+    for (const b of particles()) {
+      Object.defineProperty(b, 'offsetHeight', {
+        get: () => (b.style.minHeight === '44px' ? 44 : 105),
+      });
+    }
+    const all = root().all();
+    const grid = all.find((n) => n.attrs['aria-label'] === 'Particles') as Measured;
+    const msg = all.find((n) => n.attrs['aria-live'] !== undefined) as Measured;
+    Object.assign(grid, { offsetTop: 300 });
+    Object.assign(msg, { offsetTop: 400, offsetHeight: 150 });
+    Object.assign(scroller, { clientHeight: 48, scrollTop: 0 });
+    // Inline and important, to beat the high-contrast ring rule too. An empty value takes it away.
+    const ring: string[] = [];
+    for (const b of particles()) {
+      Object.assign(b.style, {
+        setProperty: (name: string, value: string, priority: string) =>
+          void ring.push(`${name}:${value}:${priority}`),
+      });
+    }
+    const looks = (): unknown[][] =>
+      particles().map((b) => [
+        b.style.display,
+        b.style.minWidth,
+        b.style.minHeight,
+        b.style.padding,
+        b.children.find((c) => c.tag === 'svg')?.attrs.height,
+      ]);
+    wrongPick();
+    // The box starts at the mission line, not above it.
+    expect(scroller.style.top).toBe('222px');
+    // Closing up the gaps must not widen them again.
+    expect(scroller.style.gap).toBe('8px');
+    expect(looks()).toEqual(Array(6).fill(['flex', '44px', '44px', '0 1px', '32']));
+    // 44px buttons leave 2px each side of a 48px strip: the focus ring goes inside them.
+    expect(ring.splice(0).slice(-6)).toEqual(Array(6).fill('outline-offset:-3px:important'));
+    // At the end of the scroll the last line is whole, not cut off by the strip's top.
+    expect(scroller.style.paddingBottom).toBe('4px');
+    // The hint is read from its first words, not scrolled past them.
+    expect((scroller as unknown as { scrollTop: number }).scrollTop).toBe(400);
+    line.offsetHeight = 30;
+    FakeObserver.all.at(-1)?.fire();
+    flush();
+    expect(looks().map((l) => [l[0], l[1], l[2], l[4]])).toEqual(
+      Array(6).fill(['', '72px', '72px', '56']),
+    );
+    expect(particles()[0]?.style.padding).not.toBe('0 1px');
+    expect(ring.slice(-6)).toEqual(Array(6).fill('outline-offset::'));
+    expect(scroller.style.paddingBottom).toBe('24px');
+    expect(scroller.style.top).toBe('102px');
+  });
+
   it('moves the box when the mission line or the window changes, on each of two restarts', () => {
     for (let i = 0; i < 2; i++) {
       const { line, scroller } = placed(90);

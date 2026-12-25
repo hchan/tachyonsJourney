@@ -2,7 +2,7 @@
 id: T-1896
 title: The mission line does not cover the colour pick game in a 480x270 window at the largest text
 kind: bug
-status: ready
+status: done
 chapter: ch04
 parent: none
 priority: low
