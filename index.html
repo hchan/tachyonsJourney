@@ -210,6 +210,12 @@
         outline: 3px solid #ffe14d;
         outline-offset: 2px;
       }
+      /* Small windows: the Privacy link (z 2, on body) would sit over every dialog (inside #game, z 1), so it is not shown while a modal one is open. visibility keeps its box, which games measure. */
+      @media (max-width: 1023px), (max-height: 575px) {
+        body:has(:is([role="dialog"], [role="alertdialog"])[aria-modal="true"]:not([hidden], [hidden] *)) #privacy-link {
+          visibility: hidden;
+        }
+      }
       noscript p {
         margin: 2rem 1rem;
         font: 18px/1.5 system-ui, sans-serif;

@@ -77,6 +77,28 @@ describe('index.html global CSS', () => {
     expect(html.match(/\[data-(?:hint-button|keep-going)\]/g)).toHaveLength(2);
   });
 
+  it('small windows hide the Privacy link, box kept, only under a shown modal dialog (T-1920)', () => {
+    const query = '@media (max-width: 1023px), (max-height: 575px) {';
+    const found = html
+      .split(query)
+      .slice(1)
+      .map((rest) => /^\s*([^{}]+)\{([^{}]*)\}\s*\}/.exec(rest))
+      .filter((m) => m?.[1]?.includes('#privacy-link'));
+    expect(found).toHaveLength(1);
+    const selector = (found[0]?.[1] ?? '').trim().replace(/\s+/g, ' ');
+    // Both dialog roles; a non-modal one, or one that is `hidden` or inside something `hidden`, does not count.
+    expect(selector).toBe(
+      'body:has(:is([role="dialog"], [role="alertdialog"])[aria-modal="true"]:not([hidden], [hidden] *)) #privacy-link',
+    );
+    // visibility, not display: mini-games measure the link's box.
+    expect((found[0]?.[2] ?? '').trim()).toBe('visibility: hidden;');
+    // Never hidden any other way: not in large windows and not for good.
+    const hiding = [...html.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(
+      (m) => m[1]?.includes('#privacy-link') && /display:\s*none|visibility:|opacity:/.test(m[2] ?? ''),
+    );
+    expect(hiding).toHaveLength(1);
+  });
+
   it('rotate hint sits at the bottom, not the top', () => {
     const m = /#rotate-hint\s*\{([^}]*position: fixed[^}]*)\}/.exec(html);
     expect(m?.[1]).toContain('bottom:');
