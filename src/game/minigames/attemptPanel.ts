@@ -192,15 +192,20 @@ export function buildAttemptPanel(
     } else for (const name of ['tabindex', 'role', 'aria-label']) words.removeAttribute(name);
   };
   words.addEventListener('blur', fit);
-  // The Privacy link is fixed at the bottom right, over the game: a row reaching it moves up.
+  // The Privacy link is fixed at the bottom right, over the game: a row reaching it moves up, or,
+  // where a short panel has no room above, ends to the left of it.
   const clearLink = (): void => {
     const link = doc.getElementById?.('privacy-link')?.getBoundingClientRect();
-    if (link) {
-      const r = row.getBoundingClientRect();
-      const under = r.bottom - link.top;
-      if (under > 0 && r.right > link.left && r.left < link.right)
-        row.style.marginBottom = `${Math.ceil(under) + 4}px`;
-    }
+    if (!link) return;
+    const r = row.getBoundingClientRect();
+    const under = r.bottom - link.top;
+    if (under <= 0 || r.right <= link.left || r.left >= link.right) return;
+    row.style.marginBottom = `${Math.ceil(under) + 4}px`;
+    if (row.getBoundingClientRect().bottom <= link.top) return;
+    row.style.marginBottom = '';
+    // Stretched, its right edge is the panel's; 6px keeps a button's focus ring off the link.
+    row.style.alignSelf = 'stretch';
+    row.style.marginRight = `${Math.ceil(row.getBoundingClientRect().right - link.left) + 6}px`;
   };
   // Words that reach under a corner button step aside, on whichever side of them it is. The whole
   // block moves, so no line passes under the button as the words scroll.
@@ -223,12 +228,15 @@ export function buildAttemptPanel(
   };
   const settle = (): void => {
     const scrolled = words.scrollTop;
+    const panelScrolled = root.scrollTop;
     // Measured as if nothing had moved, so the answer cannot flip between two calls.
-    row.style.marginBottom = words.style.marginLeft = words.style.marginRight = '';
+    row.style.marginBottom = row.style.marginRight = row.style.alignSelf = '';
+    words.style.marginLeft = words.style.marginRight = '';
     clearLink();
     clearCorners();
     // Measuring without the margins must not move a child who has scrolled.
     words.scrollTop = scrolled;
+    root.scrollTop = panelScrolled;
     fit();
   };
   // Text size and window changes move the fit while the panel is open.
