@@ -1789,6 +1789,41 @@ describe('PlatformerGame at large text', () => {
     expect(root().style.paddingTop).toBe('256px');
   });
 
+  it('puts the capped ch03 mission line right across where at the side no line of words fits (T-1926)', () => {
+    open('huge');
+    const root = (): Node => find('data-platformer-ui');
+    // 480x270: right across the line ends at 108px. At the side the words have what is left of
+    // 270px under the line, the 4px gap, the 72px buttons and their 12px margin. A line is 16px
+    // text, so 20px.
+    let sideBottom = 180;
+    const small = (): void => {
+      frame(270);
+      find('data-hint-button').getBoundingClientRect = rect(12, 12, 88, 61.5);
+      mission().getBoundingClientRect = () =>
+        css().includes('padding-left:0')
+          ? rect(277, 54, 480, sideBottom)()
+          : rect(0, 54, 480, 108)();
+      pad().getBoundingClientRect = rect(12, 186, 468, 258);
+      resized();
+    };
+    // 2px for words, though the buttons still fit.
+    small();
+    expect(css()).not.toContain('padding-left:0');
+    expect(root().style.paddingTop).toBe('112px');
+    resized();
+    expect(root().style.paddingTop).toBe('112px');
+    // Exactly one line fits at the side: the line stays there.
+    sideBottom = 162;
+    small();
+    expect(css()).toContain('padding-left:0');
+    expect(root().style.paddingTop).toBe('166px');
+    // 1px short of it.
+    sideBottom = 163;
+    small();
+    expect(css()).not.toContain('padding-left:0');
+    expect(root().style.paddingTop).toBe('112px');
+  });
+
   it('lays ch03 out before it focuses Jump, so that the focus never scrolls the page (T-1924)', () => {
     open('max');
     h.shutdown();
