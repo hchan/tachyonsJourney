@@ -2,7 +2,7 @@
 id: T-1918
 title: The focus ring is faded on the zone game's rested buttons and on the pressed "confusing" button
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low

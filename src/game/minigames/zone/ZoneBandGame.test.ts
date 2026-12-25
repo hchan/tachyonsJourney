@@ -1585,14 +1585,32 @@ describe('ZoneBandGame buttons rest visibly after a win (T-1877)', () => {
     h.create();
     const buttons = (): FakeNode[] => labels.map((l) => h.panelButton(l)!);
     const look = (): unknown[] =>
-      buttons().map((b) => [b.attrs['aria-disabled'], b.style['opacity'], b.style['cursor']]);
+      buttons().map((b) => [
+        b.attrs['aria-disabled'],
+        b.style['cursor'],
+        b.style['background'],
+        b.style['border'],
+        b.style['webkitTextFillColor'],
+      ]);
+    // Faded colours, never the button's own opacity: that fades its focus ring too (T-1918).
+    const resting = [
+      'true',
+      'default',
+      'rgba(239,239,239,0.6)',
+      '2px solid rgba(118,118,118,0.6)',
+      // High contrast forces `color`; this greys whatever colour the word has.
+      'color-mix(in srgb, currentColor 60%, black)',
+    ];
+    const opacities = (): unknown[] => buttons().map((b) => b.style['opacity']);
+    const unfaded = labels.map(() => undefined);
     const active = (): unknown => (document as unknown as { activeElement: unknown }).activeElement;
-    const awake = labels.map(() => [undefined, undefined, undefined]);
+    const awake = labels.map(() => [undefined, undefined, undefined, undefined, undefined]);
 
     for (let restart = 0; restart < 2; restart += 1) {
       expect(look()).toEqual(awake);
       playToWin(h);
-      expect(look()).toEqual(labels.map(() => ['true', '0.6', 'default']));
+      expect(look()).toEqual(labels.map(() => resting));
+      expect(opacities()).toEqual(unfaded);
       for (const b of buttons()) {
         // Never the disabled attribute or a tab index change: both would move focus or the order.
         const node = b as unknown as { disabled?: boolean; tabIndex?: number };
@@ -1609,6 +1627,17 @@ describe('ZoneBandGame buttons rest visibly after a win (T-1877)', () => {
       h.create();
     }
     expect(look()).toEqual(awake);
+    expect(opacities()).toEqual(unfaded);
+    // And they work again.
+    const s = h.scene as unknown as { steer: number; strength: number };
+    if (h.panelButton('Shoot')) {
+      h.click(h.panelButton('Stronger'));
+      expect(s.strength).toBe(6);
+    } else {
+      for (const fn of h.panelButton('Away from star')?.listeners['keydown'] ?? [])
+        (fn as (e: unknown) => void)({ key: 'Enter', repeat: false, preventDefault() {} });
+      expect(s.steer).toBe(1);
+    }
     h.shutdown();
   });
 });

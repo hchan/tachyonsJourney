@@ -617,12 +617,17 @@ export class ZoneBandGame extends MiniGameScene {
 
   /**
    * After a win the bar's buttons do nothing, and say and show it. Not `disabled`: they keep focus
-   * and their place in the tab order. A restart builds new ones.
+   * and their place in the tab order. A restart builds new ones. The look is the browser's button
+   * colours at 0.6, never the button's opacity, which would fade its focus ring too.
    */
   private restButtons(): void {
     for (const b of this.bar.querySelectorAll<HTMLElement>('button')) {
       b.setAttribute('aria-disabled', 'true');
-      b.style.opacity = '0.6';
+      b.style.background = 'rgba(239,239,239,0.6)';
+      b.style.border = '2px solid rgba(118,118,118,0.6)';
+      b.style.borderRadius = '4px';
+      // High contrast forces `color` and leaves this alone, so the word still greys there.
+      b.style.webkitTextFillColor = 'color-mix(in srgb, currentColor 60%, black)';
       b.style.cursor = 'default';
     }
   }
