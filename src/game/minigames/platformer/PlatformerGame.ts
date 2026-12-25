@@ -49,6 +49,8 @@ const LEDGE_GAP = 8;
 const CAPPED_FRAME = 450;
 /** CSS px between the words and what is above them, in such a frame. */
 const CAPPED_GAP = 4;
+/** Height of one line of words, per px of their font. */
+const LINE_HEIGHT = 1.25;
 /**
  * A centred sound caption covers the flag or the flag ledge in a climb shorter than this, in CSS px
  * per unit of text size.
@@ -635,7 +637,7 @@ export class PlatformerGame extends MiniGameScene {
    * into the free side, above the other words. Where it would reach down into them (large text) it
    * stays right across, as the other games have it. In a capped frame it shrinks and stays at the
    * side, and the words start under it and the Hint button instead; it goes across there too where
-   * at the side it wraps so far that the buttons would leave the frame.
+   * at the side it wraps so far that no whole line of words fits above the buttons.
    *
    * On the run the ledges are right across, so the line stays where it is. A capped frame shrinks
    * it too, so that it ends above Molly on the highest ledge.
@@ -663,8 +665,10 @@ export class PlatformerGame extends MiniGameScene {
       };
       let start = under();
       const buttons = this.padEl?.getBoundingClientRect().height ?? 0;
-      // Buttons below the frame are out of the window, and focusing one scrolls the whole page.
-      if (start + buttons > root.getBoundingClientRect().height) {
+      // Under one line and the words do not show. Much less and the buttons are out of the window,
+      // where focusing one scrolls the whole page.
+      const words = root.getBoundingClientRect().height - start - buttons - EDGE_PX;
+      if (words < cap * LINE_HEIGHT) {
         line.style.cssText = `${this.missionCss}${small}`;
         start = under();
       }

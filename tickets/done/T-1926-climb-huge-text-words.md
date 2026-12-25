@@ -2,7 +2,7 @@
 id: T-1926
 title: The chapter 3 words stay readable at 480x270 with huge text
 kind: bug
-status: ready
+status: done
 chapter: ch03
 parent: none
 priority: low
