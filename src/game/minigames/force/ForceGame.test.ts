@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
-import type { FakeNode } from '../testing/sceneHarness';
+import type { FakeEmitter, FakeNode } from '../testing/sceneHarness';
 
 vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
@@ -304,6 +304,78 @@ describe('ForceGame', () => {
       for (const d of DIRS) expect(dirBtn(d).style['minHeight']).toContain('2.75rem');
       expect(root().style['bottom']).toBe('12px');
       expect(question().style['fontSize']).toBe('');
+    });
+
+    it('wraps the two long labels when not one line of words is left', () => {
+      vi.stubGlobal('getComputedStyle', () => ({ fontSize: '24px' }));
+      start();
+      // A line of 24 px text still shows: small buttons, nothing wrapped, the panel under the wire.
+      size(600, 28);
+      resized();
+      expect(dirBtn('out').style['maxWidth']).toBeFalsy();
+      expect(root().style['maxHeight']).toBe('calc(44.44% - 2px)');
+      // Three rows of buttons leave the words no height at all.
+      size(600, 0);
+      resized();
+      expect(dirBtn('out').style['maxWidth']).toBe('7em');
+      for (const d of DIRS) {
+        const long = d === 'into' || d === 'out';
+        expect(dirBtn(d).style['maxWidth']).toBe(long ? '7em' : '');
+        expect(dirBtn(d).style['minWidth']).toBe('44px');
+        expect(dirBtn(d).style['minHeight']).toBe('44px');
+        // The text size is that of the small buttons: it does not shrink again.
+        expect(dirBtn(d).style['font']).toBe('calc(1rem * var(--ui-scale,1)) sans-serif');
+      }
+      // One line of the words, and a panel as tall as that needs, with a back of its own.
+      expect(text().style['height']).toBe('calc(1.25rem * var(--ui-scale,1))');
+      expect(text().style['flex']).toBe('none');
+      expect(root().style['maxHeight']).toBe('none');
+      expect(root().style['background']).toBe('#000');
+      size(600, 300);
+      resized();
+      for (const d of DIRS) {
+        expect(dirBtn(d).style['maxWidth']).toBe('');
+        expect(dirBtn(d).style['lineHeight']).toBe('');
+      }
+      expect(text().style['height']).toBe('');
+      expect(text().style['flex']).toBe('');
+      expect(root().style['maxHeight']).toBe('calc(44.44% - 12px)');
+      expect(root().style['background']).toBe('');
+    });
+
+    it('measures again on a window resize, one frame later, across two restarts', () => {
+      const frames = new Map<number, () => void>();
+      let next = 0;
+      vi.stubGlobal('requestAnimationFrame', (fn: () => void) => {
+        frames.set(++next, fn);
+        return next;
+      });
+      vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+      const flush = (): void => {
+        for (const [id, fn] of [...frames]) {
+          frames.delete(id);
+          fn();
+        }
+      };
+      start();
+      const scale = (h!.scene as unknown as { game: { scale: FakeEmitter } }).game.scale;
+      for (let restart = 0; restart <= 2; restart++) {
+        if (restart) h!.create();
+        // The shared stage frame's listener and the panel's own.
+        expect(scale.listenerCount('resize')).toBe(2);
+        size(600, 300);
+        scale.emit('resize');
+        scale.emit('resize');
+        expect(text().style['pointerEvents']).not.toBe('auto');
+        expect(frames.size).toBe(1);
+        flush();
+        expect(text().style['pointerEvents']).toBe('auto');
+        scale.emit('resize');
+        h!.shutdown();
+        expect(frames.size).toBe(0);
+        expect(scale.listenerCount('resize')).toBe(0);
+        expect(disconnected).toBe(restart + 1);
+      }
     });
 
     it('moves the buttons clear of the Privacy link only when one is under it', () => {

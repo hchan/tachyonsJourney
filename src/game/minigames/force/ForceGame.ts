@@ -29,13 +29,23 @@ const TIGHT_BOTTOM_PX = 2;
 const PANEL_ROOM = (100 * (DESIGN_HEIGHT - CY - WIRE_LEN)) / DESIGN_HEIGHT;
 const panelMaxHeight = (bottom: number): string => `calc(${PANEL_ROOM.toFixed(2)}% - ${bottom}px)`;
 
-/** Button sizes: the usual ones, and the small ones for when the text would get under two lines. */
+/**
+ * Button sizes: the usual ones, the small ones for when the text would get under two lines, and the
+ * cramped ones for when the small ones leave not even one line.
+ */
+type Size = 'roomy' | 'tight' | 'cramped';
+/**
+ * What only the cramped buttons set, cleared by the other two sizes. It goes last in each: assigning
+ * `font` resets the line height.
+ */
+const UNCRAMPED = { lineHeight: '', verticalAlign: '', textWrap: '' };
 const ROOMY_BUTTON = {
   font: 'inherit',
   margin: '4px',
   padding: '10px 16px',
   minWidth: HIT_CSS,
   minHeight: HIT_CSS,
+  ...UNCRAMPED,
 };
 const TIGHT_BUTTON = {
   font: `${uiFont(1)} sans-serif`,
@@ -43,9 +53,24 @@ const TIGHT_BUTTON = {
   padding: '0 8px',
   minWidth: '44px',
   minHeight: '44px',
+  ...UNCRAMPED,
 };
+/** The same text size as the small ones, with less space round it. */
+const CRAMPED_BUTTON = {
+  ...TIGHT_BUTTON,
+  margin: '1px 2px',
+  padding: '0 6px',
+  lineHeight: '1.05',
+  verticalAlign: 'top',
+  textWrap: 'balance',
+};
+/** Cramped, the two long labels wrap, so that the six buttons take two rows and not three. */
+const LONG_DIRS: readonly Dir[] = ['into', 'out'];
+const WRAPPED_WIDTH = '7em';
 /** Two lines of the status text (line-height 1.25), in multiples of its font size. */
 const TWO_LINES_EM = 2.5;
+/** The least that shows one line of it: the letters, without all of the space between lines. */
+const ONE_LINE_EM = 1.15;
 
 const LABEL: Record<Dir, string> = {
   up: 'Up',
@@ -118,8 +143,8 @@ export class ForceGame extends MiniGameScene {
   private textEl: HTMLElement | null = null;
   /** The line last scrolled into view. */
   private shown: HTMLElement | null = null;
-  /** True while the buttons are small to leave room for the text. */
-  private tight = false;
+  /** The button size in use; smaller ones leave room for the text. */
+  private size: Size = 'roomy';
   /** True while the shared miss panel is open: picks are ignored then. */
   private panelOpen = false;
   /** The first wrong push in each attempt is free (hint only, no panel). */
@@ -135,7 +160,7 @@ export class ForceGame extends MiniGameScene {
     this.panelOpen = false;
     this.freeMissUsed = false;
     this.wobble = { k: 0 };
-    this.tight = false;
+    this.size = 'roomy';
     this.highContrast =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
@@ -272,30 +297,48 @@ export class ForceGame extends MiniGameScene {
     const { textEl: text, status } = this;
     if (!text || !status) return;
     const top = text.scrollTop;
-    const wasTight = this.tight;
-    const twoLines =
-      typeof getComputedStyle === 'function'
-        ? TWO_LINES_EM * parseFloat(getComputedStyle(status).fontSize)
-        : 0;
-    this.layOut(false);
-    if (text.clientHeight < Math.min(text.scrollHeight, twoLines)) this.layOut(true);
+    const wasSize = this.size;
+    const em =
+      typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(status).fontSize) : 0;
+    const under = (lines: number): boolean =>
+      text.clientHeight < Math.min(text.scrollHeight, lines * em);
+    this.layOut('roomy');
+    if (under(TWO_LINES_EM)) this.layOut('tight');
+    if (under(ONE_LINE_EM)) this.layOut('cramped');
     // Measuring can move the scroll position: put it back, or find the line again in a new layout.
-    if (this.tight === wasTight) text.scrollTop = top;
+    if (this.size === wasSize) text.scrollTop = top;
     else this.reveal(this.shown);
     text.style.pointerEvents = text.scrollHeight > text.clientHeight ? 'auto' : 'none';
   }
 
-  private layOut(tight: boolean): void {
-    const { root, questionEl } = this;
-    if (!root || !questionEl) return;
-    this.tight = tight;
-    const bottom = tight ? TIGHT_BOTTOM_PX : PANEL_BOTTOM_PX;
-    Object.assign(root.style, { bottom: `${bottom}px`, maxHeight: panelMaxHeight(bottom) });
-    Object.assign(questionEl.style, {
-      fontSize: tight ? uiFont(1) : '',
-      lineHeight: tight ? '1.25' : '',
+  private layOut(size: Size): void {
+    const { root, textEl, questionEl } = this;
+    if (!root || !textEl || !questionEl) return;
+    this.size = size;
+    const small = size !== 'roomy';
+    const cramped = size === 'cramped';
+    const bottom = small ? TIGHT_BOTTOM_PX : PANEL_BOTTOM_PX;
+    Object.assign(root.style, {
+      bottom: `${bottom}px`,
+      // Cramped, the panel is as tall as one line and the buttons need, over the foot of the wire.
+      maxHeight: cramped ? 'none' : panelMaxHeight(bottom),
+      // It then reaches the mission line too: a solid back keeps the two texts apart.
+      background: cramped ? '#000' : '',
     });
-    for (const b of this.dirBtns) Object.assign(b.style, tight ? TIGHT_BUTTON : ROOMY_BUTTON);
+    // One line of the status text's size at its line height of 1.25; the rest scrolls.
+    Object.assign(textEl.style, {
+      flex: cramped ? 'none' : '',
+      height: cramped ? uiFont(1.25) : '',
+    });
+    Object.assign(questionEl.style, {
+      fontSize: small ? uiFont(1) : '',
+      lineHeight: small ? '1.25' : '',
+    });
+    const look = cramped ? CRAMPED_BUTTON : small ? TIGHT_BUTTON : ROOMY_BUTTON;
+    this.dirBtns.forEach((b, i) => {
+      const wrap = cramped && LONG_DIRS.includes(DIRS[i]!);
+      Object.assign(b.style, look, { maxWidth: wrap ? WRAPPED_WIDTH : '' });
+    });
     this.clearPrivacyLink();
   }
 
@@ -318,17 +361,20 @@ export class ForceGame extends MiniGameScene {
 
   /** Text size, zoom, window and status changes all resize the panel or one of its parts. */
   private watchPanel(nodes: HTMLElement[]): void {
-    if (typeof ResizeObserver === 'undefined') return;
     let frame = 0;
-    const watch = new ResizeObserver(() => {
+    const later = (): void => {
       // A frame later: resizing what is observed inside the callback raises a window error.
       if (typeof requestAnimationFrame !== 'function') return this.fitPanel();
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => this.fitPanel());
-    });
-    for (const node of nodes) watch.observe(node);
+    };
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later);
+    for (const node of nodes) watch?.observe(node);
+    // The observer ignores position changes, so a moved canvas is heard here.
+    this.game.scale.on('resize', later);
     this.onTeardown(() => {
-      watch.disconnect();
+      watch?.disconnect();
+      this.game.scale.off('resize', later);
       if (frame) cancelAnimationFrame(frame);
     });
   }

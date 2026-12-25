@@ -2,7 +2,7 @@
 id: T-1930
 title: All six force buttons fit in the window at 480x270 with the largest text
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low

@@ -1602,3 +1602,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In a very small window with large text, the chapter 3 climb keeps its arrow buttons on screen and the game no longer jumps up over Menu after "Try again"; miss panel buttons stay clear of the Privacy link. (T-1924)
 - In a very small window with huge text, the chapter 3 climb shows its how-to and live messages again instead of an empty sliver. (T-1926)
 - In a small window, moving to a button or tile no longer slides the whole page up by a few pixels and leaves it there (the chapter 9 force game still can). (T-1927)
+- In the chapter 9 force game, all six direction buttons now fit in a small window with the largest text, without the page scrolling. (T-1930)
