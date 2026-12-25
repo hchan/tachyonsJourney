@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SOUND_CUE_EVENT } from '../../core/audio/cueEvents';
 import { WIN_LINES } from '../../story/winLines';
 import {
+  askWinLineClear,
   clearSpot,
   createWinMoment,
   dismissWinLine,
@@ -583,6 +584,55 @@ describe('the line is placed again after a resize or zoom', () => {
   });
 });
 
+describe("the line keeps off a game's picture", () => {
+  /** Art over the home spot: the page reads as clear there. */
+  const flag = box(560, 220, 60, 60);
+  /** Where the line ends up after a win on a page with these words and this art. */
+  function placed(busy: Box[], art?: Box[]) {
+    const s = setup(false, () => ({ home: HOME, area: AREA, busy, ...(art ? { art } : {}) }));
+    s.emit('success');
+    s.advance(WIN_KICK_MS);
+    const { left, top, right, fontSize, maxWidth, transform } = s.el.style;
+    s.w.destroy();
+    // 'auto' once it has had to leave home.
+    const line = right === 'auto' ? box(parseFloat(left), parseFloat(top), 144, 42) : HOME;
+    return { line, fontSize, maxWidth, transform };
+  }
+
+  it('moves off the art when home would cover it', () => {
+    expect(overlaps(placed([], [flag]).line, flag)).toBe(false);
+    expect(placed([]).line).toEqual(HOME);
+  });
+
+  it('keeps off the words as well as the art', () => {
+    const words = box(0, 280, 1280, 440);
+    const { line } = placed([words], [flag]);
+    expect(overlaps(line, flag)).toBe(false);
+    expect(overlaps(line, words)).toBe(false);
+  });
+
+  it('never shrinks the line to get clear of the art', () => {
+    // Only the smaller line would fit under this art.
+    const art = box(0, 0, 1280, 720 - 28 - 2 * WIN_GAP_PX);
+    const s = setup(false, () => {
+      const small = s.el.style.fontSize.startsWith('min(');
+      const home = small ? box(590, 230, 100, 28) : HOME;
+      return { home, area: AREA, busy: [], art: [art] };
+    });
+    s.emit('success');
+    s.advance(WIN_KICK_MS);
+    expect(s.el.style.fontSize).not.toContain('max(');
+    expect([s.el.style.left, s.el.style.top]).toEqual(['0', '32%']);
+    s.w.destroy();
+  });
+
+  it('is placed as if no art had been named when none of the page is clear of it', () => {
+    for (const busy of [[], [box(400, 220, 480, 60)]]) {
+      expect(placed(busy, [AREA])).toEqual(placed(busy));
+    }
+  });
+});
+
 describe('clearSpot', () => {
   const at = (busy: Box[]) => clearSpot({ home: HOME, area: AREA, busy });
   const spotBox = (p: { left: number; top: number }): Box => box(p.left, p.top, 144, 42);
@@ -649,6 +699,35 @@ describe('readScreen', () => {
 
   it('returns nothing without a layout to read', () => {
     expect(readScreen({})).toBeNull();
+  });
+
+  it('reads the art the games name, from the root corner, until each takes its request back', () => {
+    const body = fake(null, box(0, 0, 1024, 768));
+    const root = fake(body, box(10, 96, 1024, 576));
+    const el = {
+      ownerDocument: {
+        body,
+        defaultView: { getComputedStyle: (e: Fake) => e.css },
+        createTreeWalker: () => ({ nextNode: () => null }),
+        createRange: () => ({}),
+        querySelectorAll: () => [],
+      },
+      parentElement: root,
+    };
+    const art = (): Box[] | undefined => readScreen(el)!.art;
+    expect(art()).toBeUndefined();
+    let flag = box(110, 196, 30, 40);
+    const first = askWinLineClear(() => [flag]);
+    expect(art()).toEqual([box(100, 100, 30, 40)]);
+    // Asked each time: the picture moves with the window.
+    flag = box(60, 146, 30, 40);
+    const second = askWinLineClear(() => [box(10, 96, 5, 5)]);
+    expect(art()).toEqual([box(50, 50, 30, 40), box(0, 0, 5, 5)]);
+    first();
+    first();
+    expect(art()).toEqual([box(0, 0, 5, 5)]);
+    second();
+    expect(art()).toBeUndefined();
   });
 
   it('collects the text and controls on screen, from the root corner', () => {

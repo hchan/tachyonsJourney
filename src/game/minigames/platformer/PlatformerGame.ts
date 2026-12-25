@@ -23,6 +23,7 @@ import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
 import { drawCastGlyph, type CastLook } from '../castGlyph';
 import { askCaptionAside } from '../../ui/SoundCaption';
+import { askWinLineClear, type ArtBox } from '../../ui/WinMoment';
 
 export const PLATFORMER_SCENE_KEY = 'minigame-platformer';
 
@@ -32,6 +33,8 @@ const VIEW_H = 720;
 const GROUND_SCREEN_Y = 600;
 const PLATFORM_THICKNESS = 14;
 const FLAG_HEIGHT = 56;
+/** Picture px the hero's high-contrast ring, and Molly's acorn, reach past the orb. */
+const HERO_EDGE = 4;
 /**
  * On-screen buttons, and the margin round them and gap between them, in CSS px. buildDom() writes
  * the same numbers out, where accessibilityDoc.test.ts reads them.
@@ -174,6 +177,7 @@ export class PlatformerGame extends MiniGameScene {
     this.updateLedge();
     this.fit();
     this.onTeardown(askCaptionAside(() => this.captionAside()));
+    this.onTeardown(askWinLineClear(() => this.winArt()));
     // Start at the top: a box too tall for its room has the live line and the ledge line there.
     if (this.notesEl) this.notesEl.scrollTop = 0;
     this.draw();
@@ -711,6 +715,29 @@ export class PlatformerGame extends MiniGameScene {
   private heroOnScreen(): { x: number; y: number } {
     const feet = this.toScreen(this.player.x, this.player.y);
     return { x: feet.x, y: feet.y - PLAYER_WIDTH / 2 };
+  }
+
+  /** The flag and the hero as drawn, for the win line to keep off. */
+  private winArt(): ArtBox[] {
+    const root = this.rootEl?.getBoundingClientRect();
+    if (!root || !(root.width > 0)) return [];
+    const scale = root.width / VIEW_W;
+    const box = (left: number, top: number, right: number, bottom: number): ArtBox => ({
+      left: root.left + left * scale,
+      top: root.top + top * scale,
+      right: root.left + right * scale,
+      bottom: root.top + bottom * scale,
+    });
+    const goal = this.level.platforms[this.level.goal]!;
+    const at = platformAt(goal, this.player.time);
+    const ledge = this.toScreen(at.x, at.y);
+    const pole = ledge.x + goal.width / 2;
+    const hero = this.heroOnScreen();
+    const reach = PLAYER_WIDTH / 2 + HERO_EDGE;
+    return [
+      box(pole - 2, ledge.y - FLAG_HEIGHT, pole + 2 + FLAG_HEIGHT / 2, ledge.y),
+      box(hero.x - reach, hero.y - reach, hero.x + reach, hero.y + reach),
+    ];
   }
 
   private draw(): void {

@@ -1597,3 +1597,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the dodge games of chapters 1 and 11, a right-click, middle-click or ctrl-click no longer steers, so opening a menu cannot leave the ship following the mouse. (T-1919)
 - In a 480x270 window at the largest text size, the mission line no longer covers the colour pick game's particle buttons or hint. (T-1896)
 - In small windows the Privacy link is hidden while a dialog is open, so it no longer covers the dialog, and it returns when the dialog closes. (T-1920)
+- In the climb games, "You did it!" and the other win lines now move off the flag and the hero when there is room for the line elsewhere. (T-1921)

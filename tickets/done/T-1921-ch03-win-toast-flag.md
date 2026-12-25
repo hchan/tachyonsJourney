@@ -2,7 +2,7 @@
 id: T-1921
 title: "You did it!" does not cover the flag in the chapter 3 climb
 kind: bug
-status: ready
+status: done
 chapter: ch03
 parent: none
 priority: low
