@@ -527,6 +527,52 @@ describe('DodgeGame blur releases a pointer drag', () => {
   });
 });
 
+/** Presses that open the context menu, or are not the main button: [name, button, ctrlKey]. */
+const MENU_PRESSES: [string, number, boolean][] = [
+  ['right press', 2, false],
+  ['middle press', 1, false],
+  ['ctrl press', 0, true],
+];
+
+describe.each(['ch01.game', 'ch11.game'])('DodgeGame %s steering on the canvas', (id) => {
+  type S = {
+    target: unknown;
+    dragging: boolean;
+    input: { emit(e: string, ...a: unknown[]): void };
+  };
+  const game = { ...init, spec: { ...spec, id } } as MiniGameInit;
+  /** As Phaser hands it on: the button on the pointer, the ctrl key on the DOM event. */
+  const press = (button: number, ctrlKey: boolean): void => {
+    (h.scene as unknown as S).input.emit('pointerdown', {
+      worldX: 300,
+      worldY: 200,
+      button,
+      event: { ctrlKey },
+    });
+  };
+  const steering = (): unknown[] => {
+    const { dragging, target } = h.scene as unknown as S;
+    return [dragging, target];
+  };
+
+  it.each(MENU_PRESSES)('does not steer from a %s', (_name, button, ctrlKey) => {
+    h = createSceneHarness(DodgeGame, { init: game });
+    h.create();
+    press(button, ctrlKey);
+    (h.scene as unknown as S).input.emit('pointermove', { worldX: 500, worldY: 300 });
+    expect(steering()).toEqual([false, null]);
+    h.shutdown();
+  });
+
+  it('still steers from the main button, a touch or a pen', () => {
+    h = createSceneHarness(DodgeGame, { init: game });
+    h.create();
+    press(0, false);
+    expect(steering()).toEqual([true, { x: 300, y: 200 }]);
+    h.shutdown();
+  });
+});
+
 describe('DodgeGame cast glyphs', () => {
   const glyphs = (i: MiniGameInit): { x: number; r: number; look: unknown }[] => {
     vi.mocked(drawCastGlyph).mockClear();
@@ -786,9 +832,16 @@ describe.each(['ch01.game', 'ch11.game'])(
       return measure(natural);
     }
 
-    const pointer = (node: Box, type: string, x: number, y: number, offsetX = 10): void => {
+    const pointer = (
+      node: Box,
+      type: string,
+      x: number,
+      y: number,
+      offsetX = 10,
+      press: { button?: number; ctrlKey?: boolean } = {},
+    ): void => {
       for (const fn of node.listeners[type] ?? [])
-        fn({ target: node, offsetX, clientX: x, clientY: y, pointerId: 1 });
+        fn({ target: node, offsetX, clientX: x, clientY: y, pointerId: 1, ...press });
     };
 
     /** An arrow keydown as Phaser passes it on; true when the game stopped the browser's scroll. */
@@ -896,6 +949,35 @@ describe.each(['ch01.game', 'ch11.game'])(
       expect([play().dragging, play().target]).toEqual([false, null]);
       pointer(root, 'pointermove', 100, 200);
       expect(play().target).toBeNull();
+    });
+
+    it.each(MENU_PRESSES)('does not steer from a %s on the words', (_name, button, ctrlKey) => {
+      const { root } = start(134);
+      report();
+      const capture = vi.fn();
+      Object.assign(root, { setPointerCapture: capture });
+      pointer(root, 'pointerdown', 320, 250, 10, { button, ctrlKey });
+      pointer(root, 'pointermove', 400, 200);
+      expect([play().dragging, play().target]).toEqual([false, null]);
+      expect(capture).not.toHaveBeenCalled();
+      pointer(root, 'pointerdown', 320, 250, 10, { button: 0, ctrlKey: false });
+      expect(play().target).toEqual({ x: 640, y: 500 });
+      expect(capture).toHaveBeenCalledWith(1);
+    });
+
+    it('ends a drag on the words when the box loses the pointer, and does so twice safely', () => {
+      const { root } = start(134);
+      report();
+      pointer(root, 'pointerdown', 320, 250);
+      pointer(root, 'lostpointercapture', 320, 250);
+      expect([play().dragging, play().target]).toEqual([false, null]);
+      pointer(root, 'pointermove', 400, 200);
+      expect(play().target).toBeNull();
+      // As a browser sends it after a normal lift.
+      pointer(root, 'pointerdown', 320, 250);
+      pointer(root, 'pointerup', 320, 250);
+      pointer(root, 'lostpointercapture', 320, 250);
+      expect([play().dragging, play().target]).toEqual([false, null]);
     });
 
     it('follows a drag that began on the canvas across the words', () => {

@@ -1594,3 +1594,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the fossil game, the keyboard focus ring on a placed card is now as bright as on the other cards. (T-1917)
 - In small windows with large text, the Privacy link no longer covers a particle or the hint in the colour pick game. (T-1906)
 - The keyboard focus ring now stays bright on the zone game's resting buttons after a win and on the pressed "This was confusing" button. (T-1918)
+- In the dodge games of chapters 1 and 11, a right-click, middle-click or ctrl-click no longer steers, so opening a menu cannot leave the ship following the mouse. (T-1919)

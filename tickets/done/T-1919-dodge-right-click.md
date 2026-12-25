@@ -2,7 +2,7 @@
 id: T-1919
 title: A right-click or ctrl-click does not steer in the dodge games
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low
