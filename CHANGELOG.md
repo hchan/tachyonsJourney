@@ -1588,3 +1588,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - At the largest text in a very small window, every fossil card in the rock layers game can now be scrolled into view whole. (T-1907)
 - The textmax-small QA check now measures a caption that a player can see after a win, so it no longer reports a wormhole caption over the win line. (T-1910)
 - With huge text, the spin game keeps its ring clear of the words, and the jumping games fit more of their text into short windows. (T-1900)
+- In the fossil game, the keyboard focus ring on rock layers and fossil cards is no longer cut off at the edges of the two-column layout. (T-1916)

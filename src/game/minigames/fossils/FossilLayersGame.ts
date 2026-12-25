@@ -64,8 +64,13 @@ export function fitPaintedLayers(
 /** Time each rock layer takes to be uncovered during the dig. */
 const DIG_STEP_MS = 700;
 
-/** How far the focus ring reaches past a button. */
+/** How far the focus ring reaches past a button (index.html: 2px offset, 3px outline). */
 const RING_PX = 5;
+/**
+ * Two columns: a box scrolled to one of its buttons stops short enough to show the ring, with a
+ * pixel to spare because scrolling lands on whole pixels.
+ */
+const RING_SCROLL = `scroll-padding:${RING_PX + 1}px 0;`;
 /** Room on the right of the two-column layout for the Menu and Hint buttons and the Privacy link. */
 const COMPACT_SIDE = 'max(2.5rem + 48px, 3rem * var(--ui-scale,1) + 1rem)';
 const BUTTON_LOOK = 'color:#fff;background:#1b1b3a;border:2px solid #fff;pointer-events:auto;';
@@ -424,6 +429,13 @@ export class FossilLayersGame extends MiniGameScene {
     });
     b.style.cssText = ROOMY;
     b.style.minHeight = HIT_CSS;
+    // In a scrolling box focus() leaves a button that is partly cut off where it is; keyboard
+    // players must see it all, with its ring. A mouse click must not move it from under them.
+    b.addEventListener('focus', () => {
+      if (this.compactFor !== null && b.matches?.(':focus-visible')) {
+        b.scrollIntoView?.({ block: 'nearest' });
+      }
+    });
     return b;
   }
 
@@ -502,6 +514,9 @@ export class FossilLayersGame extends MiniGameScene {
     if (!covers) return this.fitPainted(box, missionBottom);
     this.applyLayout(top);
     this.holdWholeCard(top);
+    // The focused button may now be out of sight.
+    const buttons = [...this.cards.values(), ...this.layerBtns];
+    buttons.find((b) => b === document.activeElement)?.scrollIntoView?.({ block: 'nearest' });
   }
 
   /**
@@ -523,11 +538,7 @@ export class FossilLayersGame extends MiniGameScene {
     }
     this.lowDeck = deck.clientHeight < tallest + 2 * RING_PX;
     this.refresh();
-    if (!this.lowDeck) return;
-    this.applyLayout(top);
-    // The focused card may now be out of sight.
-    const focused = [...this.cards.values()].find((b) => b === document.activeElement);
-    focused?.scrollIntoView?.({ block: 'nearest' });
+    if (this.lowDeck) this.applyLayout(top);
   }
 
   /**
@@ -594,11 +605,16 @@ export class FossilLayersGame extends MiniGameScene {
     textBox.style.cssText = two
       ? `grid-column:2;grid-row:1;display:flex;flex-direction:column;${scroll}`
       : '';
-    layerBox.style.cssText = two ? `grid-column:1;grid-row:1 / span 3;padding:4px;${scroll}` : '';
+    // The boxes clip at their padding edge, so each pads out to the ring and takes the same back
+    // as negative margin: the buttons stay where they were. Cards add their own 2px margin, so
+    // their 4px leaves the same spare pixel at the two ends of the scroll.
+    layerBox.style.cssText = two
+      ? `grid-column:1;grid-row:1 / span 3;${scroll}padding:${RING_PX}px;margin:-1px;${RING_SCROLL}`
+      : '';
     noteEl.style.cssText = `margin:0 auto 6px;max-width:720px;font-size:${uiFont(1)};${two ? 'grid-column:2;grid-row:2;' : ''}`;
-    // With the card margin, the padding leaves room for the focus ring.
-    const ring = this.lowDeck ? `padding:3px 0;scroll-padding:${RING_PX}px 0;` : '';
-    deckBox.style.cssText = two ? `grid-column:2;grid-row:3;${scroll}${ring}` : '';
+    deckBox.style.cssText = two
+      ? `grid-column:2;grid-row:3;${scroll}padding:4px;margin:-4px;${RING_SCROLL}`
+      : '';
     // The note is a child of the game, or in a very short window the last of the words.
     if (two && this.lowDeck) {
       if (noteEl.parentElement !== textBox) textBox.append(noteEl);
@@ -680,10 +696,6 @@ export class FossilLayersGame extends MiniGameScene {
       name.textContent = f.name;
       b.append(pic, name);
       b.addEventListener('click', () => this.pick(f.id));
-      // focus() leaves a card that is partly cut off where it is; keyboard players must see it all.
-      b.addEventListener('focus', () => {
-        if (this.lowDeck && b.matches?.(':focus-visible')) b.scrollIntoView?.({ block: 'nearest' });
-      });
       this.cards.set(f.id, b);
       this.deckBox?.append(b);
     }
