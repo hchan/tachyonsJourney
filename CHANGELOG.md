@@ -1592,3 +1592,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The textmax-small check no longer fails when the win line lies over a greyed-out card, which the game does on purpose when there is no other room. (T-1914)
 - In small windows the dodge games keep their words clear of the mission line and the Privacy link, scrolling them in a box that still steers when dragged. (T-1905)
 - In the fossil game, the keyboard focus ring on a placed card is now as bright as on the other cards. (T-1917)
+- In small windows with large text, the Privacy link no longer covers a particle or the hint in the colour pick game. (T-1906)

@@ -260,24 +260,7 @@ export interface Known {
   size?: string;
 }
 
-/** The size nearly every small-window fault is known at. */
-const SMALL = '640x360';
-
-export const KNOWN: Known[] = [
-  {
-    ticket: 'T-new-colour-pick-privacy-over-particle',
-    size: SMALL,
-    game: /^ch04\.game$/,
-    problem:
-      /^(text "Privacy" under button "Particle \d|button "Particle \d, [^"]*" overlaps button "Privacy")/,
-  },
-  {
-    ticket: 'T-new-colour-pick-privacy-over-particle',
-    size: '900x506',
-    game: /^ch04\.game$/,
-    problem: /^text "That one is a bit too [^"]*" under button "Privacy"$/,
-  },
-];
+export const KNOWN: Known[] = [];
 
 const knownEntry = (
   game: string,

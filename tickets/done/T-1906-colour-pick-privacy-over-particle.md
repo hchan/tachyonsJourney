@@ -2,7 +2,7 @@
 id: T-1906
 title: The Privacy link stays off the colour pick game's last particle and hint in small windows
 kind: bug
-status: ready
+status: done
 chapter: ch04
 parent: none
 priority: normal
