@@ -47,6 +47,8 @@
       }
       #game canvas {
         touch-action: none;
+        /* An inline canvas sits on the text baseline, and the room under it (8px at the largest text) made the page taller than the window: a focus scrolled it, and `overflow: hidden` left it there. */
+        vertical-align: top;
       }
       /* Short landscape screens (phones): the dialogue box must not cover most of the canvas. !important beats the inline cap. */
       @media (max-height: 500px) {
