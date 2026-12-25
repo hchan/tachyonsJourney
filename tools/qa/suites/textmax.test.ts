@@ -198,14 +198,30 @@ test('the reach rule skips words in a button, under the panel, or parked far off
   assert.deepEqual(problems(text('for readers', box(0, -10000, 100, -9960))), []);
 });
 
-/** A page with nothing but some lines of text and the sound caption, as COLLECT reads it. */
-function fakePage(captionWords: string, lines: Record<string, Box>, source = COLLECT) {
-  const element = (rect: Box, textContent: string, className = '') => ({
+/** One more element of the fake page: `is` lists the selectors it matches, one by one. */
+interface FakeNode {
+  words: string;
+  at: Box;
+  is: string[];
+  label?: string;
+  inside?: FakeNode;
+}
+
+/** A page with some lines of text, the sound caption and any other nodes, as COLLECT reads it. */
+function fakePage(
+  captionWords: string,
+  lines: Record<string, Box>,
+  source = COLLECT,
+  nodes: FakeNode[] = [],
+) {
+  const element = (rect: Box, textContent: string, is: string[] = [], label = '') => ({
     textContent,
-    className,
+    is,
+    getAttribute: () => label || null,
     parentElement: null as unknown,
     children: [] as unknown[],
-    style: { opacity: textContent ? '1' : '0' },
+    // A button named by its label has no text of its own, and is still seen.
+    style: { opacity: textContent || label ? '1' : '0' },
     clientLeft: 0,
     clientTop: 0,
     getBoundingClientRect: () => ({
@@ -216,25 +232,41 @@ function fakePage(captionWords: string, lines: Record<string, Box>, source = COL
     checkVisibility() {
       return this.style.opacity !== '0';
     },
+    matches(selector: string): boolean {
+      return selector.split(',').some((s) => this.is.includes(s.trim()));
+    },
     closest(selector: string): unknown {
-      return selector === '.sound-caption' && className === 'sound-caption' ? this : null;
+      if (this.matches(selector)) return this;
+      const parent = this.parentElement as { closest(s: string): unknown } | null;
+      return parent?.closest(selector) ?? null;
     },
   });
-  const caption = element(box(440, 12, 840, 60), captionWords, 'sound-caption');
+  const caption = element(box(440, 12, 840, 60), captionWords, ['.sound-caption']);
   const els = [caption, ...Object.entries(lines).map(([words, at]) => element(at, words))];
   const body = element(box(0, 0, 1280, 720), '');
+  const all = [...els];
+  for (const node of nodes) {
+    const el = element(node.at, node.words, node.is, node.label);
+    els.push(el);
+    all.push(el);
+    if (!node.inside) continue;
+    const child = element(node.inside.at, node.inside.words, node.inside.is);
+    child.parentElement = el;
+    el.children = [child];
+    all.push(child);
+  }
   body.children = els;
   for (const el of els) el.parentElement = body;
   const document = {
     body,
     querySelector: (selector: string) => (selector === '.sound-caption' ? caption : null),
-    querySelectorAll: () => [],
+    querySelectorAll: (selector: string) => all.filter((el) => el.matches(selector)),
     createTreeWalker: () => {
-      const nodes = els.filter((el) => el.textContent);
+      const texts = all.filter((el) => el.textContent);
       let at = 0;
       return {
         nextNode: () => {
-          const el = nodes[at++];
+          const el = texts[at++];
           return el ? { textContent: el.textContent, parentElement: el } : null;
         },
       };
@@ -323,6 +355,56 @@ test('LONGEST_CAPTION is as long as any caption the game can show', () => {
   assert.ok(captions.length >= 8);
   assert.ok(captions.includes(LONGEST_CAPTION), 'it is one of the captions');
   assert.equal(LONGEST_CAPTION.length, Math.max(...captions.map((c) => c.length)));
+});
+
+// T-1914: with no empty room, the game lets the win line lie over a greyed-out control (T-1867).
+const UP = box(0, 0, 100, 40);
+const ACROSS = box(0, 10, 150, 60);
+const winLine = (): LayoutItem => text('You did it!', UP, { winLine: true });
+
+test('the win line may lie over a greyed-out control and the words in it', () => {
+  const card = button('card', ACROSS, { path: '9.0.', greyed: true });
+  const words = text('galaxy', ACROSS, { path: '9.0.0.', greyed: true, inControl: true });
+  assert.deepEqual(problems(winLine(), card, words), []);
+  assert.deepEqual(problems(card, words, winLine()), []);
+  // Greyed out as readScreen counts it: whatever sits in a greyed-out element.
+  assert.deepEqual(problems(winLine(), text('spent', ACROSS, { greyed: true })), []);
+});
+
+test('the win line over live text or a live control is still a problem', () => {
+  assert.deepEqual(problems(winLine(), button('Keep going', ACROSS)), [
+    'text "You did it!" under button "Keep going"',
+  ]);
+  assert.deepEqual(problems(winLine(), text('Score', ACROSS)), [
+    'text "You did it!" over text "Score"',
+  ]);
+});
+
+test('other text under a greyed-out control is still a problem', () => {
+  const card = button('card', ACROSS, { greyed: true });
+  assert.deepEqual(problems(text('message', UP), card), ['text "message" under button "card"']);
+  assert.deepEqual(problems(text('faded', UP, { greyed: true }), card), [
+    'text "faded" under button "card"',
+  ]);
+});
+
+test('COLLECT marks the win line and what is greyed out, both ways of greying', () => {
+  const at = (left: number): Box => box(left, 200, left + 100, 260);
+  const page = fakePage('', {}, collectFor('toast'), [
+    {
+      words: '',
+      label: 'Position 5 of 5',
+      at: at(0),
+      is: ['button', ':disabled'],
+      inside: { words: 'galaxy', at: at(0), is: [] },
+    },
+    { words: 'Fossil: T. rex', at: at(110), is: ['button', '[aria-disabled="true"]'] },
+    { words: 'Keep going', at: at(220), is: ['button'] },
+    { words: 'You did it!', at: box(0, 210, 320, 250), is: ['.win-moment'] },
+  ]);
+  assert.deepEqual(layoutProblems(page.collect(), VP), [
+    'text "You did it!" under button "Keep going"',
+  ]);
 });
 
 test('parents of each other and a button and its own words are not overlaps', () => {

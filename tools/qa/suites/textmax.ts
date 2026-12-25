@@ -85,6 +85,10 @@ export interface LayoutItem {
   panel: boolean;
   /** Painted below the open miss / hint panel, which covers it by design. */
   underPanel: boolean;
+  /** Part of the win line (.win-moment). */
+  winLine?: boolean;
+  /** Greyed out, or inside what is, as readScreen in src/game/ui/WinMoment.ts counts it. */
+  greyed?: boolean;
 }
 
 /** Overlaps and overhangs of up to this many px are line-box rounding, not a fault. */
@@ -229,6 +233,8 @@ export function layoutProblems(items: LayoutItem[], vp: ViewportSize): string[] 
       if (a.kind === 'text' && b.kind === 'text' && (a.inControl || b.inControl)) continue;
       // What the open panel covers is not checked: a caption painted over covered text is no fault.
       if (a.underPanel || b.underPanel) continue;
+      // With no empty room the game lays the win line, and only it, over what is greyed out.
+      if ((a.winLine && b.greyed) || (b.winLine && a.greyed)) continue;
       // The panel lies over the game, so across the two only what overlaps right now counts.
       const hit =
         a.panel === b.panel
@@ -616,7 +622,8 @@ const collectExpr = (words: string): string => `(() => {
         underPanel = !!document.elementFromPoint((i.left + i.right) / 2, (i.top + i.bottom) / 2)?.closest('[data-attempt-panel]');
     }
     return { kind, name: label, path: path(el), box: b, clip: f.clip, scroll: f.scroll, pin: f.pin,
-      inControl: !!el.closest(CONTROL), panel: inPanel, underPanel };
+      inControl: !!el.closest(CONTROL), panel: inPanel, underPanel,
+      winLine: !!el.closest('.win-moment'), greyed: !!el.closest(':disabled, [aria-disabled="true"]') };
   };
   const out = [];
   const caption = document.querySelector('.sound-caption');
