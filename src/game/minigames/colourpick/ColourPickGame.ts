@@ -28,12 +28,19 @@ const WRONG_PICKS_BEFORE_PANEL = 3;
 
 const NUMBER_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'] as const;
 
-/** The scroller's bottom padding, in px. */
+/** The scroller's bottom and side padding, in px. */
 const BOTTOM_PAD = 24;
+const SIDE_PAD = 24;
 
 /** The gap between the scroller's items and a button's padding: usual, and in a cramped window. */
 const ROOMY = { gap: '16px', pad: '8px' };
 const CRAMPED = { gap: '8px', pad: '2px 8px' };
+
+/** The room left between the content and the Privacy link, in px. */
+const LINK_GAP = 4;
+
+/** The gap between two buttons side by side: usual, and when the row steps aside from the link. */
+const BUTTON_GAP = { usual: '16px', beside: '8px' };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -96,6 +103,9 @@ export class ColourPickGame extends MiniGameScene {
   private grid: HTMLElement | null = null;
   private msg: HTMLElement | null = null;
   private how: HTMLElement | null = null;
+  private intro: HTMLElement | null = null;
+  /** The intro's own width limit, put back before the Privacy link is measured again. */
+  private introCap = '';
   /** Where the content starts, from the top of the stage. */
   private contentTop = '';
   private won = false;
@@ -115,14 +125,16 @@ export class ColourPickGame extends MiniGameScene {
     // With an intro line the content starts below the mission line, so the two never overlap.
     const top = this.miniInit.spec.intro?.trim() ? MISSION_CLEAR : 'calc(5rem * var(--ui-scale,1))';
     this.contentTop = top;
-    scroller.style.cssText = `position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:${ROOMY.gap};padding-top:${top};padding-right:24px;padding-bottom:${BOTTOM_PAD}px;padding-left:24px;box-sizing:border-box;overflow:auto;pointer-events:auto;`;
-    introLine(this.miniInit.spec, scroller);
+    scroller.style.cssText = `position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:${ROOMY.gap};padding-top:${top};padding-right:${SIDE_PAD}px;padding-bottom:${BOTTOM_PAD}px;padding-left:${SIDE_PAD}px;box-sizing:border-box;overflow:auto;pointer-events:auto;`;
+    const intro = introLine(this.miniInit.spec, scroller);
+    this.intro = intro;
+    this.introCap = intro?.style.maxWidth ?? '';
     const how = doc.createElement('p');
     how.textContent = this.miniInit.spec.howToPlay;
     const grid = doc.createElement('div');
     grid.setAttribute('role', 'group');
     grid.setAttribute('aria-label', 'Particles');
-    grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:16px;justify-content:center;';
+    grid.style.cssText = `display:flex;flex-wrap:wrap;gap:${BUTTON_GAP.usual};justify-content:center;`;
     const msg = doc.createElement('p');
     msg.setAttribute('role', 'status');
     msg.setAttribute('aria-live', 'polite');
@@ -138,7 +150,9 @@ export class ColourPickGame extends MiniGameScene {
     this.awaitingRetry = false;
     this.bindKeys();
     const mission = this.findMission();
-    this.watchLine([scroller, how, grid, msg, ...(mission ? [mission] : [])]);
+    const link = document.getElementById?.('privacy-link');
+    const seen = [scroller, intro, how, grid, msg, mission, link];
+    this.watchLine(seen.filter((node): node is HTMLElement => !!node));
     this.resetAttempt();
   }
 
@@ -254,6 +268,53 @@ export class ColourPickGame extends MiniGameScene {
     scroller.style.paddingTop = `max(0px, calc(${this.contentTop} - ${top}px))`;
   }
 
+  /**
+   * The fixed Privacy link (index.html) sits bottom right, over the scrolling box. A line that
+   * would be under it, as placed or once scrolled, steps left, or is narrowed about its own
+   * centre when it has no room to step. The row of buttons closes up first, to stay one row.
+   */
+  private keepOffLink(scroller: HTMLElement): void {
+    const { intro, how, grid, msg } = this;
+    if (!how || !grid || !msg) return;
+    // Measured as if nothing had moved, so the answer cannot flip between two calls.
+    for (const el of [intro, how, grid, msg]) {
+      if (el) el.style.position = el.style.left = el.style.maxWidth = '';
+    }
+    if (intro) intro.style.maxWidth = this.introCap;
+    grid.style.columnGap = BUTTON_GAP.usual;
+    const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
+    if (!link) return;
+    const limit = link.left - LINK_GAP;
+    const edge = scroller.getBoundingClientRect().left + SIDE_PAD;
+    // Scrolling only moves things up: what ends above the link unscrolled never gets under it.
+    const reaches = (r: DOMRect): boolean =>
+      r.right > limit && r.left < link.right && r.bottom + scroller.scrollTop > link.top;
+    const stepAside = (el: HTMLElement, drawn: DOMRect[]): void => {
+      const under = drawn.filter(reaches);
+      if (under.length === 0) return;
+      const over = Math.ceil(Math.max(...under.map((r) => r.right)) - limit);
+      const box = el.getBoundingClientRect();
+      if (box.left - over >= edge) {
+        el.style.position = 'relative';
+        el.style.left = `${-over}px`;
+      } else el.style.maxWidth = `${Math.floor(2 * limit - box.left - box.right)}px`;
+    };
+    // The words as drawn: a short line in a wide paragraph is left alone.
+    const words = (line: HTMLElement): DOMRect[] => {
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      return Array.from(range.getClientRects());
+    };
+    const buttons = Array.from(grid.children) as HTMLElement[];
+    const rects = (): DOMRect[] => buttons.map((b) => b.getBoundingClientRect());
+    // Top to bottom: narrowing a line moves what follows it down.
+    if (intro) stepAside(intro, words(intro));
+    stepAside(how, words(how));
+    if (rects().some(reaches)) grid.style.columnGap = BUTTON_GAP.beside;
+    stepAside(grid, rects());
+    stepAside(msg, words(msg));
+  }
+
   private space({ gap, pad }: typeof ROOMY): void {
     const scroller = this.msg?.parentElement;
     if (scroller) scroller.style.gap = gap;
@@ -286,22 +347,29 @@ export class ColourPickGame extends MiniGameScene {
     const scroller = msg?.parentElement;
     if (!msg || !how || !grid || !scroller) return;
     const below = (): boolean => msg.offsetTop + msg.offsetHeight > scroller.clientHeight;
-    // The win is read from the top; a wrong pick may have left the box scrolled.
+    // Measuring must not move a child who has scrolled. The win is read from the top instead:
+    // a wrong pick may have left the box scrolled.
+    const scrolled = this.won ? 0 : scroller.scrollTop;
     if (this.won) scroller.scrollTop = 0;
     // The roomy layout first: the text may be smaller or the window larger than last time.
     how.style.margin = msg.style.margin = msg.style.order = '';
     this.space(ROOMY);
     this.clearMission();
-    if (!below()) return;
-    how.style.margin = msg.style.margin = '0';
-    if (this.won) {
-      if (below()) msg.style.order = '-1';
-    } else if (
-      msg.offsetTop + msg.offsetHeight + BOTTOM_PAD - grid.offsetTop >
-      scroller.clientHeight
-    ) {
-      this.space(CRAMPED);
+    this.keepOffLink(scroller);
+    if (below()) {
+      how.style.margin = msg.style.margin = '0';
+      if (this.won) {
+        if (below()) msg.style.order = '-1';
+      } else if (
+        msg.offsetTop + msg.offsetHeight + BOTTOM_PAD - grid.offsetTop >
+        scroller.clientHeight
+      ) {
+        this.space(CRAMPED);
+      }
+      // Again: a scrollbar that has now gone moved the lines sideways while they were measured.
+      this.keepOffLink(scroller);
     }
+    scroller.scrollTop = scrolled;
   }
 
   /** Text size, zoom and window changes move the line after it was placed: place it again. */

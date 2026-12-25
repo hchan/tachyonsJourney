@@ -555,6 +555,134 @@ describe('ColourPickGame line kept on screen at large text', () => {
     expect(look()).toEqual(['16px', '8px']);
   });
 
+  type Rect = { left: number; top: number; right: number; bottom: number };
+  type Laid = Omit<Box, 'getBoundingClientRect'> & { getBoundingClientRect: () => Rect };
+
+  /**
+   * Fake layout: a 625 wide scroller centred on 312.5 and the link as at 640x360 and the largest
+   * text. A line is as wide as `wide`, or its width limit, and ends at `bottom`.
+   */
+  function withLink(intro = '') {
+    const link = { left: 549, top: 308, right: 632, bottom: 352 };
+    const node = { getBoundingClientRect: () => link };
+    const spec = { ...init.spec, intro };
+    h = createSceneHarness(ColourPickGame, { init: { ...init, spec } });
+    Object.assign(document, {
+      getElementById: (id: string) => (id === 'privacy-link' ? node : null),
+      createRange: () => {
+        let line: Laid;
+        return {
+          selectNodeContents: (n: Laid) => (line = n),
+          getClientRects: () => [line.getBoundingClientRect()],
+        };
+      },
+    });
+    h.create();
+    const all = root().all();
+    const scroller = all.find((n) => n.attrs['data-colourpick-scroll'] !== undefined) as Box;
+    const grid = all.find((n) => n.attrs['aria-label'] === 'Particles') as unknown as Laid;
+    Object.assign(scroller, { scrollTop: 0 });
+    const line = (el: Laid, wide: number, bottom: number) => {
+      const size = { wide, bottom };
+      el.getBoundingClientRect = () => {
+        const limit = parseFloat(el.style.maxWidth ?? '') || size.wide;
+        const half = Math.min(size.wide, limit) / 2;
+        const at = size.bottom - scroller.scrollTop;
+        const mid = 312.5 + (parseFloat(el.style.left ?? '') || 0);
+        return { left: mid - half, right: mid + half, top: at - 40, bottom: at };
+      };
+      return size;
+    };
+    const msg = all.find((n) => n.attrs['aria-live'] !== undefined) as unknown as Laid;
+    const how = all.find((n) => n.tag === 'p' && n.textContent === 'Pick') as unknown as Laid;
+    const introP = all.find((n) => n.attrs['data-mini-intro'] !== undefined) as unknown as Laid | undefined;
+    /** Six 76 wide buttons in one centred row, ending at `buttons.bottom`. */
+    const buttons = { bottom: 400 };
+    const row = (): Rect => {
+      const half = (6 * 76 + 5 * parseFloat(grid.style.columnGap ?? '16')) / 2;
+      const mid = 312.5 + (parseFloat(grid.style.left ?? '') || 0);
+      const at = buttons.bottom - scroller.scrollTop;
+      return { left: mid - half, right: mid + half, top: at - 90, bottom: at };
+    };
+    grid.getBoundingClientRect = row;
+    particles().forEach((b, i) => {
+      (b as unknown as Laid).getBoundingClientRect = () => {
+        const left = row().left + i * (76 + parseFloat(grid.style.columnGap ?? '16'));
+        return { ...row(), left, right: left + 76 };
+      };
+    });
+    const again = (): void => {
+      FakeObserver.all.at(-1)?.fire();
+      flush();
+    };
+    return { link, node, scroller, grid, line, msg, how, introP, buttons, again };
+  }
+
+  it('narrows the lines that would be under the Privacy link and steps the buttons left of it', () => {
+    const { link, node, grid, line, msg, how, introP, again } = withLink('Light is a wave.');
+    line(introP as unknown as Laid, 577, 200);
+    line(how, 577, 500);
+    line(msg, 577, 420);
+    again();
+    expect(FakeObserver.all.at(-1)?.seen).toContain(node);
+    expect(FakeObserver.all.at(-1)?.seen).toContain(introP);
+    // 465 about the centre ends 4 left of the link. The intro ends above the link: left alone.
+    expect([introP?.style.maxWidth, how.style.maxWidth, msg.style.maxWidth]).toEqual([
+      '',
+      '465px',
+      '465px',
+    ]);
+    // The row closes up, then steps left by what it still reaches over.
+    expect([grid.style.columnGap, grid.style.left]).toEqual(['8px', '-16px']);
+    expect((particles()[5] as unknown as Laid).getBoundingClientRect().right).toBeLessThanOrEqual(545);
+    // A larger window: the link is out of the way and the layout is the usual one.
+    link.left = 1180;
+    link.right = 1260;
+    again();
+    expect([how.style.maxWidth, msg.style.maxWidth]).toEqual(['', '']);
+    expect([grid.style.columnGap, grid.style.left]).toEqual(['16px', '']);
+  });
+
+  it('steps a line left, at its own width, when there is room for that', () => {
+    const { line, msg, again } = withLink();
+    line(msg, 520, 420);
+    again();
+    // It ended at 572.5: 28 left, with its left end still inside the side padding.
+    expect([msg.style.left, msg.style.maxWidth]).toEqual(['-28px', '']);
+    again();
+    expect(msg.style.left).toBe('-28px');
+  });
+
+  it('measures again after closing up: the roomy layout had a scrollbar, the tight one none', () => {
+    const { scroller, line, msg, how, again } = withLink();
+    line(msg, 520, 420);
+    const rect = msg.getBoundingClientRect;
+    // While the margins are roomy a scrollbar takes 15px, so the centred line is 7.5 further left.
+    msg.getBoundingClientRect = () => {
+      const r = rect();
+      const bar = how.style.margin === '0' ? 0 : 7.5;
+      return { ...r, left: r.left - bar, right: r.right - bar };
+    };
+    Object.assign(scroller, { clientHeight: 198 });
+    Object.assign(msg, { offsetTop: 400, offsetHeight: 46 });
+    again();
+    expect(how.style.margin).toBe('0');
+    expect(msg.style.left).toBe('-28px');
+  });
+
+  it('leaves a short line alone, and keeps the scroll place while it measures', () => {
+    const { scroller, grid, line, msg, how, buttons, again } = withLink();
+    // Ends above the link only because the box is scrolled: scrolled back it would be under it.
+    line(how, 577, 320);
+    line(msg, 300, 420);
+    buttons.bottom = 200;
+    scroller.scrollTop = 40;
+    again();
+    expect([how.style.maxWidth, msg.style.maxWidth]).toEqual(['465px', '']);
+    expect([grid.style.columnGap, grid.style.left]).toEqual(['16px', '']);
+    expect(scroller.scrollTop).toBe(40);
+  });
+
   it('stops watching and cancels the pending frame on each of two restarts', () => {
     start(396, 300);
     for (let i = 0; i < 2; i++) {
