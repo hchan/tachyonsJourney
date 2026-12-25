@@ -1587,3 +1587,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the black hole timing game at 640x360 with normal or large text, the "Privacy" link no longer covers the words. (T-1913)
 - At the largest text in a very small window, every fossil card in the rock layers game can now be scrolled into view whole. (T-1907)
 - The textmax-small QA check now measures a caption that a player can see after a win, so it no longer reports a wormhole caption over the win line. (T-1910)
+- With huge text, the spin game keeps its ring clear of the words, and the jumping games fit more of their text into short windows. (T-1900)

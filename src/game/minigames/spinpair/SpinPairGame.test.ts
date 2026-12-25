@@ -527,23 +527,26 @@ describe('SpinPairGame ring clear of the words', () => {
   }
   const ringX = (): number => circles('up')[0]![0];
 
-  it.each(['large', 'max'])('draws the ring and each lit dot beside the words at %s text', (t) => {
-    open(t);
-    for (const dir of ['up', 'down', 'left', 'right'] as Spin[]) {
-      const drawn = circles(dir);
-      expect(drawn).toHaveLength(3);
-      for (const [x, y, r] of drawn) {
-        expect(x - r, dir).toBeGreaterThanOrEqual(0);
-        expect(x + r, dir).toBeLessThanOrEqual(wordsStart());
-        // Below the mission line and above the buttons.
-        expect(y - r, dir).toBeGreaterThan(150);
-        expect(y + r, dir).toBeLessThan(600);
+  it.each(['large', 'huge', 'max'])(
+    'draws the ring and each lit dot beside the words at %s text',
+    (t) => {
+      open(t);
+      for (const dir of ['up', 'down', 'left', 'right'] as Spin[]) {
+        const drawn = circles(dir);
+        expect(drawn).toHaveLength(3);
+        for (const [x, y, r] of drawn) {
+          expect(x - r, dir).toBeGreaterThanOrEqual(0);
+          expect(x + r, dir).toBeLessThanOrEqual(wordsStart());
+          // Below the mission line and above the buttons.
+          expect(y - r, dir).toBeGreaterThan(150);
+          expect(y + r, dir).toBeLessThan(600);
+        }
+        // The lit dot stays the biggest dot, so it is still easy to see.
+        expect(drawn[2]![2]).toBeGreaterThan(drawn[1]![2]);
+        expect(drawn[2]![2]).toBeGreaterThanOrEqual(20);
       }
-      // The lit dot stays the biggest dot, so it is still easy to see.
-      expect(drawn[2]![2]).toBeGreaterThan(drawn[1]![2]);
-      expect(drawn[2]![2]).toBeGreaterThanOrEqual(20);
-    }
-  });
+    },
+  );
 
   it('keeps the ring centred and full size, and the words across the stage, at normal text', () => {
     open('normal');
@@ -586,6 +589,7 @@ describe('SpinPairGame ring clear of the words', () => {
 
   it.each([
     ['normal', 640, 230],
+    ['huge', 120, 320],
     ['max', 120, 320],
   ])('puts the win sparkle on the ring at %s text', (textSize, x, y) => {
     open(textSize);

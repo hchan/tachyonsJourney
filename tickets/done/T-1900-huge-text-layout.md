@@ -2,7 +2,7 @@
 id: T-1900
 title: Huge text gets the large-text layout in the platformer, redshift and spin games
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal
