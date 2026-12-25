@@ -2,7 +2,7 @@
 id: T-1932
 title: The force panel leaves the mission and the Hint button clear in short windows at large text
 kind: bug
-status: draft
+status: dropped
 chapter: all
 parent: T-1930
 priority: low
@@ -30,3 +30,7 @@ Seen while building T-1930, in headless Chrome at Text size largest. All six ch0
 
 - DO NOT change any wording.
 - DO NOT make a button smaller than 44px.
+
+## Dropped
+
+2026-12-24: dropped by the main session. At 480x270 with the largest text, the question above the buttons asks the same thing as the hidden mission lines. 400x270 is an extreme window size for a desktop game.
