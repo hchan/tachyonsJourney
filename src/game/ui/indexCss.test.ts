@@ -20,6 +20,11 @@ describe('index.html global CSS', () => {
     expect(rule('[hidden]')).toContain('display: none !important');
   });
 
+  it('the game canvas leaves no room under itself for a focus to scroll into (T-1927)', () => {
+    // Inline and on the baseline, it makes the page a few px taller than the window.
+    expect(rule('#game canvas')).toContain('vertical-align: top');
+  });
+
   it('privacy link is a 44px hit target', () => {
     const r = rule('#privacy-link');
     expect(r).toContain('display: inline-flex');

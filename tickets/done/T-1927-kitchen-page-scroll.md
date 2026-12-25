@@ -2,7 +2,7 @@
 id: T-1927
 title: No focus call can scroll the page in a small window
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low
