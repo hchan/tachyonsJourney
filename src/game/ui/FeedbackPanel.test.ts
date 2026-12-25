@@ -174,6 +174,43 @@ describe('openFeedbackPanel', () => {
     expect(btn(FEEDBACK_TEXT.confusing).attrs['aria-disabled']).toBe('true');
   });
 
+  it('the pressed "confusing" button rests in its colours, not its opacity (T-1918)', () => {
+    const { btn, doc } = setup();
+    const b = btn(FEEDBACK_TEXT.confusing);
+    expect(b.style).toEqual({ minHeight: expect.any(String), minWidth: expect.any(String) });
+    b.focus();
+    b.dispatch('click');
+    // The button's own opacity would fade its focus ring too.
+    expect(b.style.opacity).toBeUndefined();
+    expect(b.style).toMatchObject({
+      background: 'rgba(239,239,239,0.6)',
+      border: '2px solid rgba(118,118,118,0.6)',
+      cursor: 'default',
+      // High contrast forces `color`; this greys whatever colour the words have.
+      webkitTextFillColor: 'color-mix(in srgb, currentColor 60%, black)',
+    });
+    expect(doc.activeElement).toBe(b);
+    expect(b.textContent).toBe(FEEDBACK_TEXT.confusing);
+  });
+
+  it('a reopened panel has a "confusing" button that looks and works as new', () => {
+    const { store, btn, doc, host, h } = setup();
+    btn(FEEDBACK_TEXT.confusing).dispatch('click');
+    h.close();
+    const again = openFeedbackPanel(doc as unknown as Document, host as unknown as HTMLElement, {
+      store,
+      chapterId: 'a',
+      stepIndex: 4,
+      chapterIds: ['a', 'b'],
+      onClose() {},
+    }).root as unknown as FakeEl;
+    const b = again.all().find((e) => e.own === FEEDBACK_TEXT.confusing) as FakeEl;
+    expect(b.attrs['aria-disabled']).toBeUndefined();
+    expect(b.style).toEqual({ minHeight: expect.any(String), minWidth: expect.any(String) });
+    b.dispatch('click');
+    expect(loadFeedback(store)).toHaveLength(2);
+  });
+
   it('"This was confusing" records the step', () => {
     const { store, btn } = setup();
     btn(FEEDBACK_TEXT.confusing).dispatch('click');
