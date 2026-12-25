@@ -141,11 +141,27 @@ describe('ChapterOpeningCard', () => {
     expect(line()).toBeUndefined();
     card.setCalendar('1 January');
     expect(line()?.textContent).toBe('On the cosmic calendar: 1 January');
-    expect(el.kids.at(-1)!.tag).toBe('button');
+    expect(el.kids.at(-1)!.all().at(-1)!.tag).toBe('button');
     card.setCalendar('2 September');
     expect(el.all().filter((n) => n.className === 'chapter-opening__calendar')).toHaveLength(1);
     card.setCalendar(null);
     expect(line()).toBeUndefined();
+  });
+
+  // No layout here: this pins what keeps Continue on screen when the words are taller than the card.
+  it('pins Continue to the bottom of the card, under the words, also after a late date', () => {
+    const { card, el } = mount({ ...opening, calendar: null });
+    card.setCalendar('1 January');
+    const footer = el.kids.at(-1)!;
+    expect(footer.className).toBe('chapter-opening__actions');
+    expect(footer.kids.map((k) => k.tag)).toEqual(['button']);
+    expect(footer.style['position']).toBe('sticky');
+    expect(footer.style['bottom']).toBe('0');
+    // Opaque, so scrolling words do not show through, in high contrast too.
+    expect(footer.style['background']).toBe('inherit');
+    // The room under the button belongs to the footer, or words would show below it.
+    expect(el.style['paddingBottom']).toBe('0');
+    expect(footer.style['paddingBottom']).toBe(el.style['paddingTop']);
   });
 
   it('puts a late calendar line inside a polite live region', () => {

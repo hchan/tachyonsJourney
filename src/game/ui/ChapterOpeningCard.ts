@@ -11,6 +11,10 @@ export const OPENING_TEXT = {
 } as const;
 
 const FADE_MS = 600;
+/** Card padding above the words and below Continue: 1rem, less in a short window. */
+const EDGE = 'min(1rem, 5vh)';
+/** Room over Continue for its focus outline (3px, offset 2px), taken back from the gap above. */
+const OUTLINE_ROOM = '6px';
 /** Any dialog other than this card (pause, settings, fact book, confirm) marks itself aria-modal. */
 const OWN_ROOT = '.chapter-opening';
 
@@ -96,7 +100,24 @@ export class ChapterOpeningCard {
     button.style.minHeight = HIT_CSS;
     button.style.minWidth = HIT_CSS;
     button.addEventListener('click', () => this.finish());
-    el.append(button);
+    // Continue stays at the bottom of the card while the words scroll under it, so the card can
+    // open at its first word and a late calendar line cannot push the button out of sight.
+    const actions = doc.createElement('div');
+    actions.className = 'chapter-opening__actions';
+    Object.assign(actions.style, {
+      display: 'flex',
+      flexDirection: 'column',
+      position: 'sticky',
+      bottom: '0',
+      background: 'inherit',
+      paddingTop: OUTLINE_ROOM,
+      marginTop: `-${OUTLINE_ROOM}`,
+      paddingBottom: EDGE,
+    });
+    el.style.paddingTop = EDGE;
+    el.style.paddingBottom = '0';
+    actions.append(button);
+    el.append(actions);
     document.addEventListener('keydown', this.onKey);
 
     if (!opts.reducedMotion) {
