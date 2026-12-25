@@ -12,6 +12,7 @@ const { createSceneHarness } = await import('../testing/sceneHarness');
 const { PlatformerGame } = await import('./PlatformerGame');
 const { MISSION_CLEAR } = await import('../MiniGameScene');
 const { createSoundCaption } = await import('../../ui/SoundCaption');
+const { readScreen } = await import('../../ui/WinMoment');
 
 function initFor(id: string, reducedMotion = true): MiniGameInit {
   return {
@@ -1004,6 +1005,103 @@ describe('PlatformerGame win sparkle', () => {
     expect(hero.x).toBeLessThan(1280);
     expect(hero.y).toBeGreaterThan(0);
     expect(hero.y).toBeLessThan(720);
+  });
+});
+
+describe('PlatformerGame names its flag and hero for the win line', () => {
+  interface Art {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+  }
+  /** What the win line would be told to keep off, on a page whose corner is the window's. */
+  function named(): Art[] {
+    const node = {
+      ownerDocument: {
+        body: {},
+        defaultView: {},
+        createTreeWalker: () => ({ nextNode: () => null }),
+        createRange: () => ({}),
+        querySelectorAll: () => [],
+      },
+      parentElement: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }) },
+    };
+    return readScreen(node)!.art ?? [];
+  }
+  /** Puts the picture half size at (10, 20) in the window. */
+  function halfSize(): void {
+    const all = (
+      document.body as unknown as {
+        all(): { attrs: Record<string, string>; getBoundingClientRect(): object }[];
+      }
+    ).all();
+    all.find((n) => 'data-platformer-ui' in n.attrs)!.getBoundingClientRect = () => ({
+      left: 10,
+      top: 20,
+      width: 640,
+      height: 360,
+    });
+  }
+  /** Records the last flag and hero body drawn, in picture px. */
+  function watchArt(): () => { pole: number[]; cloth: number[]; body: number[] } {
+    const drawn = { pole: [NaN], cloth: [NaN], body: [NaN] };
+    const gfx: unknown = new Proxy(() => gfx, {
+      get: (_t, key) =>
+        key === 'then'
+          ? undefined
+          : (...a: number[]) => {
+              if (key === 'fillRect' && a[2] === 4) drawn.pole = a;
+              if (key === 'fillTriangle') drawn.cloth = a;
+              if (key === 'fillCircle' && a[2] === PLAYER_WIDTH / 2) drawn.body = a;
+              return gfx;
+            },
+    });
+    (h.scene as unknown as { gfx: unknown }).gfx = gfx;
+    return () => drawn;
+  }
+  const onScreen = (x: number, y: number): [number, number] => [10 + x / 2, 20 + y / 2];
+  const holds = (box: Art, [x, y]: [number, number]): boolean =>
+    x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+
+  it.each(['ch03.game', 'ch08.game'])('round what %s draws, where it is on the page', (id) => {
+    start(id);
+    halfSize();
+    const art = watchArt();
+    landOnGoal();
+    const [flag, hero] = named();
+    const { pole, cloth, body } = art();
+    // The pole's top left and foot, and the tip of the cloth.
+    expect(holds(flag!, onScreen(pole[0]!, pole[1]!))).toBe(true);
+    expect(holds(flag!, onScreen(pole[0]! + pole[2]!, pole[1]! + pole[3]!))).toBe(true);
+    expect(holds(flag!, onScreen(cloth[2]!, cloth[3]!))).toBe(true);
+    const [x, y, r] = body as [number, number, number];
+    for (const [dx, dy] of [
+      [-r, 0],
+      [r, 0],
+      [0, -r],
+      [0, r],
+    ] as const)
+      expect(holds(hero!, onScreen(x + dx, y + dy))).toBe(true);
+    // Snug: not so large that the line has nowhere to go.
+    expect(flag!.right - flag!.left).toBeLessThanOrEqual(20);
+    expect(hero!.right - hero!.left).toBeLessThanOrEqual(20);
+  });
+
+  it('asks only while it is on screen, across two restarts', () => {
+    start('ch03.game');
+    halfSize();
+    expect(named()).toHaveLength(2);
+    for (let restart = 0; restart < 2; restart += 1) {
+      h.shutdown();
+      expect(named()).toEqual([]);
+      h.create();
+      halfSize();
+      expect(named()).toHaveLength(2);
+    }
+    // Restarted in place (init again with no shutdown), nothing is left asking.
+    h.reinit();
+    expect(named()).toEqual([]);
   });
 });
 

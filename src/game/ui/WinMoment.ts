@@ -5,7 +5,8 @@
  * transform, no transition. Fade only: no flashing and no red. Its home is upper-middle (`top:32%`
  * of the UI root, not of the stage frame). A won game stays on screen, so just before showing, it
  * reads the text and controls on the page and moves to a clear spot if home would cover any. When
- * the page has no room for it, the line gets smaller and may wrap, so it stays off the words. It
+ * the page has no room for it, the line gets smaller and may wrap, so it stays off the words. A game
+ * can also name parts of its picture to keep off (askWinLineClear), where the line has room. It
  * slides as it fades only at home with room below; anywhere else it just fades. A resize or zoom
  * while it is up moves the page, so the line is placed again once that settles. The spot suits the
  * won game only, so dismissWinLine takes the line down at once when that game is left.
@@ -48,6 +49,25 @@ export interface WinScreen {
   area: Box;
   /** Text and controls the line must not cover. */
   busy: Box[];
+  /** Parts of a game's picture to keep off too, where the line has room: see askWinLineClear. */
+  art?: Box[];
+}
+
+/** A part of a game's picture, in CSS px in the window, as getBoundingClientRect() measures. */
+export type ArtBox = Pick<Box, 'left' | 'top' | 'right' | 'bottom'>;
+
+/** The games' requests to keep the line off their pictures. */
+const asking = new Set<() => ArtBox[]>();
+
+/**
+ * Asks the line to keep off the parts of a game's picture that `art` names: the page cannot be read
+ * for what a canvas shows. Asked each time the line is placed. Returns how to take this request
+ * back; others stay, so a scene that starts before the last one has shut down keeps its own.
+ */
+export function askWinLineClear(art: () => ArtBox[]): () => void {
+  const request = (): ArtBox[] => art();
+  asking.add(request);
+  return () => void asking.delete(request);
 }
 
 export interface Spot {
@@ -150,12 +170,22 @@ export function readScreen(node: unknown): WinScreen | null {
     if (shown(control)) add(control.getBoundingClientRect(), control);
   }
 
+  const art = [...asking]
+    .flatMap((ask) => ask())
+    .map((b) => ({
+      left: b.left - origin.left,
+      top: b.top - origin.top,
+      right: b.right - origin.left,
+      bottom: b.bottom - origin.top,
+    }));
+
   // offset*, not the client rect: the rise transform must not move the home spot.
   const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = el;
   return {
     home: { left, top, right: left + width, bottom: top + height },
     area: { left: 0, top: 0, right: origin.width, bottom: origin.height },
     busy,
+    ...(art.length ? { art } : {}),
   };
 }
 
@@ -302,7 +332,9 @@ export function createWinMoment({
 
   /**
    * Picks the first shape with a spot off live text and controls (the last shape if none has one),
-   * and moves it there if home would cover something. True when it has room to slide.
+   * and moves it there if home would cover something. A game's art counts as live text too, only if
+   * that shape still has a spot with it: art never shrinks the line or puts it on words.
+   * True when it has room to slide.
    */
   const place = (): boolean => {
     let seen: WinScreen | null = null;
@@ -316,6 +348,11 @@ export function createWinMoment({
       if (!spot?.covers) break;
     }
     if (!seen) return true;
+    if (seen.art && !spot?.covers) {
+      const clear = { ...seen, busy: [...seen.busy, ...seen.art] };
+      const offArt = clearSpot(clear);
+      if (!offArt?.covers) [seen, spot] = [clear, offArt];
+    }
     if (spot) {
       Object.assign(el.style, {
         left: `${spot.left}px`,
