@@ -2,7 +2,7 @@
 id: T-1905
 title: The mission line in the asteroid game does not lie on other words at 640x360 and the largest text
 kind: bug
-status: ready
+status: done
 chapter: ch11
 parent: none
 priority: normal
