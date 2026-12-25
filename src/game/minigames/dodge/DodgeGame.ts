@@ -54,6 +54,10 @@ const LINE_MAX = 640;
 /** The space left between the message and the Privacy link. */
 const LINK_GAP = 4;
 
+/** A right or ctrl press opens a menu, which can swallow the release: it never steers. */
+const opensMenu = (button: number | undefined, ctrlKey: boolean | undefined): boolean =>
+  ctrlKey === true || (button ?? 0) > 0;
+
 interface Star {
   x: number;
   y: number;
@@ -279,6 +283,7 @@ export class DodgeGame extends MiniGameScene {
     const toWorld = (p: Phaser.Input.Pointer): Vec => ({ x: p.worldX, y: p.worldY });
     this.bindBoxSteering();
     const down = (p: Phaser.Input.Pointer): void => {
+      if (opensMenu(p.button, (p.event as MouseEvent | undefined)?.ctrlKey)) return;
       this.dragging = true;
       this.target = toWorld(p);
     };
@@ -345,6 +350,7 @@ export class DodgeGame extends MiniGameScene {
       };
     };
     root.addEventListener('pointerdown', (e) => {
+      if (opensMenu(e.button, e.ctrlKey)) return;
       // Not a press on its scroll bar.
       if (e.target === root && e.offsetX >= root.clientWidth) return;
       this.dragging = true;
@@ -362,6 +368,8 @@ export class DodgeGame extends MiniGameScene {
     };
     root.addEventListener('pointerup', release);
     root.addEventListener('pointercancel', release);
+    // Only a drag that began on the box holds its capture. A normal lift loses it too.
+    root.addEventListener('lostpointercapture', release);
   }
 
   /** Readable text is DOM text (screen readers, zoom), not canvas text. */
