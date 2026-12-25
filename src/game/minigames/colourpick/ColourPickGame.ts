@@ -31,10 +31,41 @@ const NUMBER_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'] as const;
 /** The scroller's bottom and side padding, in px. */
 const BOTTOM_PAD = 24;
 const SIDE_PAD = 24;
+/** The bottom padding in a strip: more would leave the last line cut off at the end of the scroll. */
+const STRIP_PAD = 4;
 
 /** The gap between the scroller's items and a button's padding: usual, and in a cramped window. */
 const ROOMY = { gap: '16px', pad: '8px' };
 const CRAMPED = { gap: '8px', pad: '2px 8px' };
+
+/** How a particle button is built (buildParticleButton), and how it lies in a strip (fitButtons). */
+const UPRIGHT = {
+  style: {
+    display: '',
+    alignItems: '',
+    justifyContent: '',
+    gap: '',
+    minWidth: '72px',
+    minHeight: '72px',
+  },
+  pad: ROOMY.pad,
+  shape: '56',
+};
+const SIDEWAYS = {
+  style: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '2px',
+    minWidth: '44px',
+    minHeight: '44px',
+  },
+  pad: '0 1px',
+  shape: '32',
+};
+
+/** The page's focus ring reaches 5px out: in a strip it is drawn inside the button instead. */
+const STRIP_RING = '-3px';
 
 /** The room left between the content and the Privacy link, in px. */
 const LINK_GAP = 4;
@@ -109,6 +140,8 @@ export class ColourPickGame extends MiniGameScene {
   /** Where the content starts, from the top of the stage. */
   private contentTop = '';
   private won = false;
+  /** True while the buttons lie sideways, to fit a strip under the mission line. */
+  private sideways = false;
 
   constructor() {
     super(COLOURPICK_SCENE_KEY);
@@ -247,6 +280,41 @@ export class ColourPickGame extends MiniGameScene {
   }
 
   /**
+   * A mission line so tall that not one upright button fits under it (480x270 at the largest text)
+   * leaves a strip. The buttons then lie sideways, number beside a smaller shape, so the box can
+   * start under the line with whole buttons in it.
+   */
+  private fitButtons(): void {
+    this.turnButtons(false);
+    const { root } = this;
+    const mission = this.findMission();
+    const button = this.grid?.firstElementChild as HTMLElement | null | undefined;
+    if (!root || !mission || !button) return;
+    // False in a test double with no layout.
+    const strip =
+      root.clientHeight - mission.offsetTop - mission.offsetHeight < button.offsetHeight;
+    if (strip) this.turnButtons(true);
+  }
+
+  private turnButtons(sideways: boolean): void {
+    this.sideways = sideways;
+    const { style, pad, shape } = sideways ? SIDEWAYS : UPRIGHT;
+    for (const b of Array.from(this.grid?.children ?? []) as HTMLElement[]) {
+      Object.assign(b.style, style);
+      b.style.padding = pad;
+      // Important: the high-contrast rule in index.html is. Optional: a test double has no such method.
+      b.style.setProperty?.(
+        'outline-offset',
+        sideways ? STRIP_RING : '',
+        sideways ? 'important' : '',
+      );
+      const svg = b.querySelectorAll('svg')[0];
+      svg?.setAttribute('width', shape);
+      svg?.setAttribute('height', shape);
+    }
+  }
+
+  /**
    * Starts the scrolling box at the mission line's bottom edge, so scrolled text and buttons are
    * cut off there instead of being drawn under the line. The padding keeps the content where it
    * was. A row of buttons always keeps room, however tall the mission line is.
@@ -317,7 +385,12 @@ export class ColourPickGame extends MiniGameScene {
 
   private space({ gap, pad }: typeof ROOMY): void {
     const scroller = this.msg?.parentElement;
-    if (scroller) scroller.style.gap = gap;
+    if (scroller) {
+      scroller.style.gap = gap;
+      scroller.style.paddingBottom = `${this.sideways ? STRIP_PAD : BOTTOM_PAD}px`;
+    }
+    // Sideways buttons are as small as they go: more padding would push the row onto two.
+    if (this.sideways) return;
     for (const b of Array.from(this.grid?.children ?? []) as HTMLElement[]) b.style.padding = pad;
   }
 
@@ -330,9 +403,11 @@ export class ColourPickGame extends MiniGameScene {
     const scroller = msg?.parentElement;
     if (!msg || !scroller || this.won) return;
     const cut = msg.offsetTop + msg.offsetHeight - scroller.clientHeight;
+    // Never past the line's first words: a long hint in a strip is read from its start.
+    const to = Math.min(cut + BOTTOM_PAD, msg.offsetTop);
     // A line already in view can still sit low, under the Privacy link: the browser moves the
     // scroll when the gaps close up.
-    if (cut > 0 && cut + BOTTOM_PAD > scroller.scrollTop) scroller.scrollTop = cut + BOTTOM_PAD;
+    if (cut > 0 && to > scroller.scrollTop) scroller.scrollTop = to;
   }
 
   /**
@@ -353,6 +428,7 @@ export class ColourPickGame extends MiniGameScene {
     if (this.won) scroller.scrollTop = 0;
     // The roomy layout first: the text may be smaller or the window larger than last time.
     how.style.margin = msg.style.margin = msg.style.order = '';
+    this.fitButtons();
     this.space(ROOMY);
     this.clearMission();
     this.keepOffLink(scroller);
