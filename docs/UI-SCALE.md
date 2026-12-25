@@ -23,6 +23,7 @@ Why: DOM overlays must sit on the picture (the canvas box), not on the window. L
 - `touch-action: none` is on `#game canvas` only, so pinch-zoom still works on DOM panels. `#game` has `overscroll-behavior: none` (T-1155, T-1158).
 - `createStageFrame` (`src/game/ui/stageFrame.ts`) pads the frame once by `env(safe-area-inset-top|right|bottom|left)` (T-1160; `stageFrame.test.ts`). In-flow overlay children stay clear of a notch; absolute children (dialogue box, Menu button, Hint button, caption) are placed against the padding box, so their own insets are not doubled.
 - Fixed dialog panels are centred against the viewport and are not padded by the insets. Not checked on a device.
+- Dialogs sit inside `#game` (`z-index: 1`) and the Privacy link (`#privacy-link`, `z-index: 2`) is outside it, so the link is drawn over any dialog that reaches its corner. In a window up to 1023px wide or up to 575px tall, the link is therefore `visibility: hidden` while a modal dialog is shown (`role="dialog"` or `"alertdialog"` with `aria-modal="true"`, not `hidden`), and returns when it closes (T-1920; `index.html`, `src/game/ui/indexCss.test.ts`). Its box stays, so games that measure it are not affected. In larger windows nothing changes.
 
 ## Mini-game buttons in small windows
 

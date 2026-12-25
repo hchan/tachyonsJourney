@@ -2,7 +2,7 @@
 id: T-1920
 title: The Privacy link does not sit on open dialogs in a small window
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low

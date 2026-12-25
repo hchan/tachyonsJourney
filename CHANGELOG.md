@@ -1596,3 +1596,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The keyboard focus ring now stays bright on the zone game's resting buttons after a win and on the pressed "This was confusing" button. (T-1918)
 - In the dodge games of chapters 1 and 11, a right-click, middle-click or ctrl-click no longer steers, so opening a menu cannot leave the ship following the mouse. (T-1919)
 - In a 480x270 window at the largest text size, the mission line no longer covers the colour pick game's particle buttons or hint. (T-1896)
+- In small windows the Privacy link is hidden while a dialog is open, so it no longer covers the dialog, and it returns when the dialog closes. (T-1920)
