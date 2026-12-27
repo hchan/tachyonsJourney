@@ -325,6 +325,132 @@ describe('SpinPairGame', () => {
   });
 });
 
+interface Picture {
+  key: string;
+  x: number;
+  y: number;
+  scale: number;
+  angle: number;
+  visible: boolean;
+}
+
+/** Records the pictures the game shows and how each was last placed. Call it before create(). */
+function pictures(hh: NonNullable<typeof h>) {
+  const all: Picture[] = [];
+  (hh.scene as unknown as { add: { image: unknown } }).add.image = (
+    _x: number,
+    _y: number,
+    key: string,
+  ) => {
+    const one: Picture = { key, x: 0, y: 0, scale: 1, angle: 0, visible: true };
+    all.push(one);
+    const set = (change: Partial<Picture>) => {
+      Object.assign(one, change);
+      return node;
+    };
+    const node = {
+      setPosition: (x: number, y: number) => set({ x, y }),
+      setScale: (scale: number) => set({ scale }),
+      setAngle: (angle: number) => set({ angle }),
+      setVisible: (visible: boolean) => set({ visible }),
+      setDisplayOrigin: () => node,
+      destroy: () => {
+        const at = all.indexOf(one);
+        if (at !== -1) all.splice(at, 1);
+      },
+    };
+    return node;
+  };
+  const named = (name: string): Picture[] => all.filter((p) => p.key === `still::${name}`);
+  return {
+    all,
+    her: (): Picture => named('spin-her')[0]!,
+    you: (): Picture => named('spin-you')[0]!,
+    herArrows: (): Picture => named('spin-arrows')[0]!,
+    yourArrows: (): Picture => named('spin-arrows')[1]!,
+  };
+}
+
+describe('SpinPairGame Girl Tachyon and Tachyon', () => {
+  const press: Record<Spin, string> = {
+    up: 'keydown-UP',
+    down: 'keydown-DOWN',
+    left: 'keydown-LEFT',
+    right: 'keydown-RIGHT',
+  };
+  const turns: Record<Spin, number> = { up: 0, right: 90, down: 180, left: -90 };
+
+  function game(over: Partial<MiniGameInit> = {}) {
+    fired = 0;
+    h = createSceneHarness(SpinPairGame, { init: mk(over) });
+    const pics = pictures(h);
+    h.create();
+    const scene = h.scene as unknown as { lit: Spin | null; draw(): void };
+    const light = (dir: Spin | null): void => {
+      scene.lit = dir;
+      scene.draw();
+    };
+    return { pics, light };
+  }
+
+  it('draws her in the ring and Tachyon beside it, both upright and bare at rest', () => {
+    const { pics, light } = game();
+    light(null);
+    expect([pics.her().x, pics.her().y, pics.her().angle]).toEqual([640, 230, 0]);
+    expect(pics.you().x).toBeGreaterThan(640 + 110);
+    expect(pics.you().angle).toBe(0);
+    expect(pics.herArrows().visible).toBe(false);
+    expect(pics.yourArrows().visible).toBe(false);
+  });
+
+  it.each(['up', 'down', 'left', 'right'] as Spin[])(
+    'shows her %s spin by turned arrows, a lean and a tilt, not by colour',
+    (dir) => {
+      const { pics, light } = game({ reducedMotion: true });
+      light(dir);
+      expect(pics.herArrows().visible).toBe(true);
+      expect(pics.herArrows().angle).toBe(turns[dir]);
+      const dx = pics.her().x - 640;
+      const dy = pics.her().y - 230;
+      expect([Math.sign(dx), Math.sign(dy)]).toEqual(
+        { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir],
+      );
+      expect(Math.sign(pics.her().angle)).toBe(Math.sign(dx));
+      light(null);
+      expect([pics.her().x, pics.her().y, pics.her().angle]).toEqual([640, 230, 0]);
+      expect(pics.herArrows().visible).toBe(false);
+    },
+  );
+
+  it('gives Tachyon the spin of a right answer until her next turn', () => {
+    const { pics } = game();
+    play(h!);
+    const first = priv().state.sequence[0]!;
+    const answer = linkedSpin(first, priv().state.rule);
+    priv().input.keyboard.emit(press[answer]);
+    expect(pics.yourArrows().visible).toBe(true);
+    expect(pics.yourArrows().angle).toBe(turns[answer]);
+    const rest = priv().state.sequence.slice(1);
+    for (const spin of rest)
+      priv().input.keyboard.emit(press[linkedSpin(spin, priv().state.rule)]);
+    // The round is won: her next turn starts, and Tachyon waits bare.
+    play(h!);
+    expect(pics.yourArrows().visible).toBe(false);
+    expect(pics.you().angle).toBe(0);
+  });
+
+  it('leaves none of the pictures behind after a restart', () => {
+    const { pics } = game();
+    for (let round = 0; round < 2; round += 1) {
+      expect(pics.all).toHaveLength(4);
+      h!.shutdown();
+      expect(pics.all).toHaveLength(0);
+      expect(h!.sceneListeners()).toBe(0);
+      h!.create();
+    }
+  });
+});
+
 describe('SpinPairGame high contrast', () => {
   type Call = { m: string; a: unknown[] };
   function frame(hc: boolean): Call[] {
@@ -459,6 +585,7 @@ describe('SpinPairGame at the largest text size', () => {
 
 describe('SpinPairGame ring clear of the words', () => {
   type Circle = [number, number, number];
+  let pics: ReturnType<typeof pictures>;
   let resized: () => void = () => {};
   let disconnected = 0;
   let frames = new Map<number, () => void>();
@@ -494,6 +621,7 @@ describe('SpinPairGame ring clear of the words', () => {
     (document as unknown as { documentElement: unknown }).documentElement = {
       getAttribute: (k: string) => (k === 'data-text-size' ? size : null),
     };
+    pics = pictures(h);
     h.create();
   }
   const runFrames = (): void => {
@@ -507,7 +635,7 @@ describe('SpinPairGame ring clear of the words', () => {
       .find((n) => n.attrs['data-spin-ui'] !== undefined)!;
   /** Where the words and buttons start, in game px (the overlay is 1280 game px wide). */
   const wordsStart = (): number => (parseFloat(ui().style['left'] ?? '0') / 100) * 1280;
-  /** Every circle drawn with this dot lit: the ring, the centre and the lit dot. */
+  /** The circles drawn with this dot lit: the ring first, the lit dot last. */
   function circles(lit: Spin): Circle[] {
     const calls: Circle[] = [];
     const proxy: unknown = new Proxy(() => proxy, {
@@ -533,25 +661,27 @@ describe('SpinPairGame ring clear of the words', () => {
       open(t);
       for (const dir of ['up', 'down', 'left', 'right'] as Spin[]) {
         const drawn = circles(dir);
-        expect(drawn).toHaveLength(3);
-        for (const [x, y, r] of drawn) {
+        // Tachyon and his arrows, and her face, as circles round them.
+        const spinners: Circle[] = [pics.her(), pics.you()].map((p) => [p.x, p.y, 44 * p.scale]);
+        for (const [x, y, r] of [...drawn, ...spinners]) {
           expect(x - r, dir).toBeGreaterThanOrEqual(0);
           expect(x + r, dir).toBeLessThanOrEqual(wordsStart());
           // Below the mission line and above the buttons.
           expect(y - r, dir).toBeGreaterThan(150);
           expect(y + r, dir).toBeLessThan(600);
         }
-        // The lit dot stays the biggest dot, so it is still easy to see.
-        expect(drawn[2]![2]).toBeGreaterThan(drawn[1]![2]);
-        expect(drawn[2]![2]).toBeGreaterThanOrEqual(20);
+        // The lit dot stays much the biggest dot, so it is still easy to see.
+        const lit = drawn[drawn.length - 1]![2];
+        for (const [, , r] of drawn.slice(1, -1)) expect(lit).toBeGreaterThan(3 * r);
+        expect(lit).toBeGreaterThanOrEqual(20);
       }
     },
   );
 
   it('keeps the ring centred and full size, and the words across the stage, at normal text', () => {
     open('normal');
-    expect(circles('down').map((c) => c.slice(0, 2))).toEqual([
-      [640, 230],
+    const drawn = circles('down');
+    expect([drawn[0], drawn[drawn.length - 1]].map((c) => c!.slice(0, 2))).toEqual([
       [640, 230],
       [640, 340],
     ]);

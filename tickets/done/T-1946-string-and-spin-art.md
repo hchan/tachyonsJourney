@@ -2,7 +2,7 @@
 id: T-1946
 title: Tachyon and friends appear in the string and spin games
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal

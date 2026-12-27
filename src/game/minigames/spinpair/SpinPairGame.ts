@@ -21,8 +21,10 @@ import {
   spinRoundLine,
   spinYourTurnLine,
 } from '../../../story/miniGameLines';
+import { CAST_GLYPHS, drawCastGlyph } from '../castGlyph';
 import { introLine } from '../introLine';
 import { MiniGameScene } from '../MiniGameScene';
+import { stillArt, type StillBox, type StillPaint } from '../stillArt';
 import { winSparkle } from '../winSparkle';
 
 export const SPIN_SCENE_KEY = 'minigame-spin';
@@ -30,12 +32,24 @@ export const SPIN_SCENE_KEY = 'minigame-spin';
 const CX = 640;
 const REACH_PX = 110;
 /**
- * Where the ring is drawn (game px) and at what size. At normal text it sits high, so the lit
- * "down" dot ends above the words and the "up" dot starts below the mission line.
+ * Where her ring is drawn (game px), at what size, and where Tachyon sits (tx, ty). At normal
+ * text the ring sits high, so the lit "down" dot ends above the words and the "up" dot starts
+ * below the mission line.
  */
-const MIDDLE = { x: CX, y: 230, k: 1 };
+const MIDDLE = { x: CX, y: 230, k: 1, tx: CX + 270, ty: 230 };
 /** Large text fills the middle of the stage, so the ring moves, a little smaller, to the left. */
-const SIDE = { x: 120, y: 320, k: 0.8 };
+const SIDE = { x: 120, y: 320, k: 0.8, tx: 120, ty: 508 };
+/** The radius of the Girl Tachyon (in the ring) and of Tachyon, at ring size 1. */
+const HER_R = 44;
+const YOUR_R = 34;
+/** How far a spinner leans towards its spin, and how far it tips for a sideways one. */
+const LEAN_PX = 14;
+const TILT_DEG = 18;
+/** The two curved arrows that hug a spinner: their circle, stroke and head. */
+const ARC_R = 62;
+const ARC_PX = 9;
+const HEAD_LONG = 19;
+const HEAD_WIDE = 26;
 /** Width of the ring's column in game px; the words and buttons start after it. */
 const SIDE_COLUMN = 240;
 /** Pause after a finished round. */
@@ -58,6 +72,75 @@ const KEYS: readonly [string, Spin][] = [
   ['LEFT', 'left'],
   ['RIGHT', 'right'],
 ];
+
+/** Degrees clockwise that turn a picture that points up towards each spin. */
+const TURN: Record<Spin, number> = { up: 0, right: 90, down: 180, left: -90 };
+
+const around = (r: number): StillBox => ({ x: -r, y: -r, width: 2 * r, height: 2 * r });
+/** Holds both arrows of paintArrows: they sit at the sides, from a little above to below. */
+const ARROWS_BOX: StillBox = { x: -78, y: -33, width: 156, height: 92 };
+
+/**
+ * Two curved arrows, one each side of a spinner at (0, 0), sweeping upwards. Turned by TURN,
+ * they show any spin by their shape alone.
+ */
+function paintArrows(colour: number): StillPaint {
+  return (g) => {
+    g.fillStyle(colour, 1);
+    for (const side of [1, -1]) {
+      // Angles clockwise from the right: from low on the side up to just past the middle.
+      const at = (a: number, r: number): { x: number; y: number } => ({
+        x: side * r * Math.cos(a),
+        y: r * Math.sin(a),
+      });
+      const from = Math.PI * 0.33;
+      const to = -Math.PI * 0.03;
+      const outer: { x: number; y: number }[] = [];
+      const inner: { x: number; y: number }[] = [];
+      for (let i = 0; i <= 16; i += 1) {
+        const t = i / 16;
+        const a = from + (to - from) * t;
+        // Thin at the tail, full at the head.
+        const half = (ARC_PX * (0.35 + 0.65 * t)) / 2;
+        outer.push(at(a, ARC_R + half));
+        inner.push(at(a, ARC_R - half));
+      }
+      g.fillPoints([...outer, ...inner.reverse()] as Phaser.Math.Vector2[], true);
+      const base = at(to, ARC_R);
+      const tip = {
+        x: base.x + side * Math.sin(to) * HEAD_LONG,
+        y: base.y - Math.cos(to) * HEAD_LONG,
+      };
+      const head = [at(to, ARC_R + HEAD_WIDE / 2), tip, at(to, ARC_R - HEAD_WIDE / 2)];
+      g.fillPoints(head as Phaser.Math.Vector2[], true);
+    }
+  };
+}
+
+/** A block arrow pointing `dir`, inside a circle of radius r at (x, y). */
+function blockArrow(x: number, y: number, r: number, dir: Spin): Phaser.Math.Vector2[] {
+  const [dx, dy] = OFFSET[dir];
+  // (across, along) with `along` towards dir.
+  const shape: readonly (readonly [number, number])[] = [
+    [0, 0.68],
+    [0.6, 0.02],
+    [0.23, 0.02],
+    [0.23, -0.6],
+    [-0.23, -0.6],
+    [-0.23, 0.02],
+    [-0.6, 0.02],
+  ];
+  return shape.map(([across, along]) => ({
+    x: x + r * (along * dx - across * dy),
+    y: y + r * (along * dy + across * dx),
+  })) as Phaser.Math.Vector2[];
+}
+
+/** A character and the arrows round it. */
+interface Spinner {
+  readonly face: Phaser.GameObjects.Image;
+  readonly arrows: Phaser.GameObjects.Image;
+}
 
 const ARROW_NAME: Record<Spin, string> = {
   up: 'ArrowUp',
@@ -83,6 +166,10 @@ export class SpinPairGame extends MiniGameScene {
   private pulse = { k: 0 };
   private pending: Phaser.Time.TimerEvent[] = [];
   private gfx: Phaser.GameObjects.Graphics | null = null;
+  private her: Spinner | null = null;
+  private you: Spinner | null = null;
+  /** The last right spin the player gave: Tachyon holds it until her next turn. */
+  private found: Spin | null = null;
   private ring = MIDDLE;
   /** The words and buttons together; it starts to the right of a ring at the side. */
   private rootEl: HTMLElement | null = null;
@@ -106,6 +193,7 @@ export class SpinPairGame extends MiniGameScene {
 
   protected build(): void {
     this.lit = null;
+    this.found = null;
     this.pulse = { k: 0 };
     this.awaitingRetry = false;
     this.state = createSpinPair(this.miniInit.seed, this.difficulty);
@@ -113,6 +201,7 @@ export class SpinPairGame extends MiniGameScene {
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
     this.gfx = this.add.graphics();
+    this.paintSpinners();
     this.buildDom();
     // Buttons are off while her spin plays, so the rule line holds focus until they wake.
     this.ruleEl?.focus();
@@ -123,10 +212,22 @@ export class SpinPairGame extends MiniGameScene {
       this.clearPending();
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
+      // The pictures take themselves away (stillArt).
+      this.her = this.you = null;
       this.moveLine = this.glyph = this.ruleEl = this.status = this.textEl = this.rootEl = null;
       this.buttons = [];
     });
     this.startPlayback();
+  }
+
+  /** The Girl Tachyon in the ring and Tachyon beside it, painted once. */
+  private paintSpinners(): void {
+    const colour = this.highContrast ? 0xffffff : 0xfff1a8;
+    const arrows = stillArt(this, 'spin-arrows', ARROWS_BOX, paintArrows(colour));
+    const face = (name: string, r: number, id: 'tera' | 'tachyon'): Phaser.GameObjects.Image =>
+      stillArt(this, name, around(r + 2), (g) => drawCastGlyph(g, 0, 0, r, CAST_GLYPHS[id])).image;
+    this.her = { face: face('spin-her', HER_R, 'tera'), arrows: arrows.image };
+    this.you = { face: face('spin-you', YOUR_R, 'tachyon'), arrows: arrows.copy() };
   }
 
   protected resetAttempt(): void {
@@ -170,6 +271,7 @@ export class SpinPairGame extends MiniGameScene {
   /** Her spin plays back on timers (never per-frame counting). */
   private startPlayback(lead: string = SPIN_LINES.watchHer): void {
     this.clearPending();
+    this.found = null;
     this.setButtonsEnabled(false);
     const { moveMs, onMs } = playbackTiming(this.state.difficulty);
     const seq = this.state.sequence;
@@ -233,27 +335,36 @@ export class SpinPairGame extends MiniGameScene {
     this.state = state;
     switch (result) {
       case 'ok':
+        this.showFound(dir);
         this.say(spinGoodLine(this.state.progress, this.state.sequence.length));
         break;
       case 'replay':
         this.startPlayback(SPIN_LINES.notQuiteReplay);
         break;
       case 'missed':
+        this.showFound(null);
         this.awaitingRetry = true;
         this.setButtonsEnabled(false);
         this.say(SPIN_LINES.notQuiteRetry);
         this.missed();
         break;
       case 'roundWon':
+        this.showFound(dir);
         this.roundDone();
         break;
       case 'won':
+        this.showFound(dir);
         this.setButtonsEnabled(false);
         this.say(SPIN_LINES.matchedAll);
         winSparkle(this, this.ring.x, this.ring.y, this.miniInit.reducedMotion);
         this.win();
         break;
     }
+  }
+
+  private showFound(dir: Spin | null): void {
+    this.found = dir;
+    this.draw();
   }
 
   private roundDone(): void {
@@ -273,18 +384,19 @@ export class SpinPairGame extends MiniGameScene {
     const g = this.gfx;
     if (!g) return;
     g.clear();
-    // Two spinners, hers and the partner (shown as a ring only). Position carries the meaning.
+    // Her ring and Tachyon, linked. Position and arrow shapes carry the meaning.
     const hc = this.highContrast;
-    const { x, y, k } = this.ring;
+    const { x, y, k, tx, ty } = this.ring;
     const reach = REACH_PX * k;
     // High contrast: an opaque white ring on the dark background, not the dim grey one.
     g.lineStyle(4, hc ? 0xffffff : 0x8a8aa8, 1);
     g.strokeCircle(x, y, reach);
-    g.fillStyle(0x66aaff, 1);
-    g.fillCircle(x, y, 16 * k);
+    this.drawLink(g, reach);
+    const grow = this.miniInit.reducedMotion ? 1 : 0.6 + 0.4 * Math.sin(this.pulse.k * Math.PI);
+    this.placeSpinner(this.her, x, y, k, this.lit, grow);
+    this.placeSpinner(this.you, tx, ty, k, this.found, 1, YOUR_R / HER_R);
     if (this.lit) {
       const [dx, dy] = OFFSET[this.lit];
-      const grow = this.miniInit.reducedMotion ? 1 : 0.6 + 0.4 * Math.sin(this.pulse.k * Math.PI);
       g.fillStyle(0xffee88, 1);
       const r = 22 * (1 + 0.3 * grow) * k;
       g.fillCircle(x + dx * reach, y + dy * reach, r);
@@ -292,7 +404,45 @@ export class SpinPairGame extends MiniGameScene {
         g.lineStyle(4, 0xffffff, 1);
         g.strokeCircle(x + dx * reach, y + dy * reach, r);
       }
+      g.fillStyle(0x10163a, 1);
+      g.fillPoints(blockArrow(x + dx * reach, y + dy * reach, r, this.lit), true);
     }
+  }
+
+  /** A row of dots from her ring to Tachyon: the two are linked. */
+  private drawLink(g: Phaser.GameObjects.Graphics, reach: number): void {
+    const { x, y, k, tx, ty } = this.ring;
+    const length = Math.hypot(tx - x, ty - y);
+    const ux = (tx - x) / length;
+    const uy = (ty - y) / length;
+    g.fillStyle(0xffffff, this.highContrast ? 1 : 0.4);
+    for (let d = reach + 36 * k; d <= length - 58 * k; d += 17 * k) {
+      g.fillCircle(x + ux * d, y + uy * d, 3 * k);
+    }
+  }
+
+  /** Upright and bare while it has no spin; leaning, tipped and arrowed while it has one. */
+  private placeSpinner(
+    who: Spinner | null,
+    x: number,
+    y: number,
+    k: number,
+    dir: Spin | null,
+    grow: number,
+    size = 1,
+  ): void {
+    if (!who) return;
+    const [dx, dy] = dir ? OFFSET[dir] : [0, 0];
+    const lean = LEAN_PX * grow * k * size;
+    who.face
+      .setPosition(x + dx * lean, y + dy * lean)
+      .setScale(k)
+      .setAngle(dx * TILT_DEG * grow);
+    who.arrows
+      .setPosition(x, y)
+      .setScale(k * size)
+      .setAngle(dir ? TURN[dir] : 0)
+      .setVisible(dir !== null);
   }
 
   /** The words are drawn over the canvas, so from large text up the ring gets its own column. */

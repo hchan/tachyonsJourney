@@ -1624,3 +1624,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the fusion game, Harry and Helen now wait at the upper left and right, where large text and buttons no longer cover them at the start. (T-1967)
 - Chapter 7 now shows only one Earth, floating in front of galaxies. (T-1969)
 - Chapter 7, "A planet called Earth", now shows 2 September on the cosmic calendar (the date Earth formed) instead of 11 January, and the journey card at the end lists it between chapters 5 and 6. (T-1971)
+- Tachyon and friends now appear as themselves in the string and spin games, and each spin shows its direction with curved arrows. (T-1946)
