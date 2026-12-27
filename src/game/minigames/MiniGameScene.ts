@@ -6,6 +6,7 @@ import { createStageFrame, type StageFrame } from '../ui/stageFrame';
 import { otherModalOpen } from '../ui/modalOpen';
 import { dismissWinLine } from '../ui/WinMoment';
 import { button as panelButton, buildAttemptPanel, type AttemptPanel } from './attemptPanel';
+import { mountMiniGameSky } from './miniGameSky';
 import type { MiniGameInit, MiniGameResult } from '../../story/types';
 import { REDUCED_MOTION_REGISTRY_KEY } from '../reducedMotionRead';
 
@@ -274,6 +275,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
   }
 
   create(): void {
+    for (const node of mountMiniGameSky(document, this.miniInit.spec.family)) this.trackDom(node);
     this.mountMission();
     this.mountHintButton();
     this.build();

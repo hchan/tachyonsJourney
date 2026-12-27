@@ -1610,3 +1610,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The characters are bigger, rounder and brighter-eyed, and their faces now sit above the dialogue box. (T-1937)
 - Pausing while the trailer or a mini-game is still loading now holds it until you resume, and the trailer no longer pulls focus out of the pause menu. (T-1948)
 - The title screen planet now has smooth coastlines, a soft glow of air, slow clouds and a starry sky, and the title stays readable over it. (T-1936)
+- Mini-games now play in front of a soft, still starry sky instead of a plain dark page. (T-1941)

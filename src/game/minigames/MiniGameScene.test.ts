@@ -1228,3 +1228,108 @@ describe('the win line goes with the won game (T-1875)', () => {
     expect(t.el.style.opacity).toBe('1');
   });
 });
+
+describe('shared sky (T-1941)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  interface El {
+    attrs: Record<string, string>;
+    removed?: boolean;
+  }
+
+  function boot(family: string) {
+    const body: El[] = [];
+    const head: El[] = [];
+    const mk = (tag: string) => {
+      const el = {
+        tag,
+        style: {},
+        textContent: '',
+        attrs: {} as Record<string, string>,
+        removed: false,
+        focus() {},
+        appendChild() {},
+        addEventListener() {},
+        setAttribute(k: string, v: string) {
+          el.attrs[k] = v;
+        },
+        remove() {
+          el.removed = true;
+        },
+      };
+      return el;
+    };
+    vi.stubGlobal('document', {
+      createElement: mk,
+      body: { prepend: (n: El) => void body.unshift(n) },
+      head: { append: (n: El) => void head.push(n) },
+    });
+    vi.stubGlobal('window', {});
+    let shutdown: (() => void) | undefined;
+    /** How many sky nodes were up when the game built itself. */
+    const atBuild: number[] = [];
+    const live = (): number => body.filter((e) => 'data-mini-sky' in e.attrs && !e.removed).length;
+    class Probe extends (MiniGameScene as unknown as new () => Record<string, unknown>) {
+      build(): void {
+        atBuild.push(live());
+      }
+      resetAttempt(): void {}
+    }
+    const scene = Object.assign(new Probe(), {
+      game: { events: { emit: () => {} }, canvas: {}, scale: {} },
+      events: {
+        once: (e: string, f: () => void) => {
+          if (e === 'shutdown') shutdown = f;
+        },
+        off: () => {},
+        emit: () => {},
+      },
+      registry: { get: () => undefined, events: { on() {}, off() {} } },
+      time: { removeAllEvents: () => {} },
+      tweens: { killAll: () => {} },
+    }) as unknown as { init(d: unknown): void; create(): void };
+    const data = { init: { ...init, spec: { ...spec, family } as MiniGameSpec } };
+    return {
+      start: () => {
+        scene.init(data);
+        scene.create();
+      },
+      shutdown: () => shutdown?.(),
+      live,
+      liveStyles: () => head.filter((e) => !e.removed).length,
+      body,
+      atBuild,
+    };
+  }
+
+  it('is up before the game builds, and leaves nothing behind across two restarts', () => {
+    const t = boot('tap-sync');
+    for (let run = 0; run < 3; run++) {
+      t.start();
+      expect(t.live()).toBe(1);
+      expect(t.liveStyles()).toBe(1);
+      t.shutdown();
+      expect(t.live()).toBe(0);
+      expect(t.liveStyles()).toBe(0);
+    }
+    expect(t.atBuild).toEqual([1, 1, 1]);
+  });
+
+  it('does not stack when the scene is re-initialised without a shutdown', () => {
+    const t = boot('tap-sync');
+    t.start();
+    t.start();
+    t.start();
+    expect(t.live()).toBe(1);
+    expect(t.liveStyles()).toBe(1);
+    t.shutdown();
+    expect(t.live()).toBe(0);
+  });
+
+  it.each(['platformer', 'follow-string'])('is left out for %s', (family) => {
+    const t = boot(family);
+    t.start();
+    expect(t.body).toEqual([]);
+    expect(t.liveStyles()).toBe(0);
+  });
+});

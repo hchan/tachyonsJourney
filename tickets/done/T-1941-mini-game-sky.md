@@ -2,7 +2,7 @@
 id: T-1941
 title: A soft starry sky behind the mini-games
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: high
