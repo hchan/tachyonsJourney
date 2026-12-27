@@ -90,7 +90,7 @@ export const ch07: Chapter = {
     },
   },
   art: {
-    backdrop: 'planet',
+    backdrop: 'galaxies',
     props: [{ id: 'earth', slot: 'center' }],
     cast: ['tachyon'],
   },

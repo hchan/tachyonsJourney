@@ -45,8 +45,8 @@ The two renderers never share a WebGL context: Phaser 4 and three cache GL state
 | ---------------- | ---------------------------------------------------------------- | ------- |
 | `bigbang-glow`   | A warm glow billboard                                            | 1       |
 | `nebula`         | A soft gas cloud                                                 | 2       |
-| `planet`         | A planet sky                                                     | 6, 7, 8 |
-| `galaxies`       | Scattered galaxies                                               | 4       |
+| `planet`         | A planet sky                                                     | 6, 8    |
+| `galaxies`       | Scattered galaxies                                               | 4, 7    |
 | `star-core`      | The inside of a star                                             | 3       |
 | `star-system`    | A star with its planets                                          | 5       |
 | `cosmic-web`     | Faint threads and knots (above)                                  | 11      |
