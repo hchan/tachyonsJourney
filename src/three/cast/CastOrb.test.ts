@@ -18,10 +18,13 @@ function track(orbs: CastOrb[]): { live: number } {
 }
 
 describe('CastOrb', () => {
-  it('is one mesh with under ~600 triangles, sharing one geometry', () => {
+  it('is one mesh, round enough to show no corners, sharing one geometry', () => {
     const orbs = CAST_IDS.map((id) => new CastOrb(THREE, id));
-    const geo = orbs[0]!.mesh.geometry;
-    expect(geo.index!.count / 3).toBeLessThanOrEqual(600);
+    const geo = orbs[0]!.mesh.geometry as THREE.SphereGeometry;
+    expect(geo.parameters.widthSegments).toBeGreaterThanOrEqual(48);
+    expect(geo.parameters.heightSegments).toBeGreaterThanOrEqual(32);
+    // Still cheap: five orbs stay under 16k triangles.
+    expect(geo.index!.count / 3).toBeLessThanOrEqual(3200);
     for (const o of orbs) {
       expect(o.mesh).toBeInstanceOf(THREE.Mesh);
       expect(o.mesh.children).toHaveLength(0);

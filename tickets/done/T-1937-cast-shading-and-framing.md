@@ -2,7 +2,7 @@
 id: T-1937
 title: Rounder 3D characters, clear of the dialogue box
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: high

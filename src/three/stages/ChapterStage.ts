@@ -24,6 +24,29 @@ export interface ChapterStageOptions {
   readonly source?: ArtSlotOptions['source'];
 }
 
+/*
+ * Framing (T-1937). The camera sees about 10.35 x 5.82 world units at z = 0 and 16:9. The DOM
+ * dialogue box covers the bottom quarter, so the cast stand just below the middle and the props
+ * hang above them.
+ */
+const CAST_Y = -0.4;
+const CAST_MAX_SCALE = 0.78;
+const CAST_MAX_SPACING = 2.6;
+/** Widest distance between the outer two cast centres. */
+const CAST_ROW_WIDTH = 7.6;
+/** An orb's scale as a share of the spacing, so speaking neighbours never touch. */
+const CAST_SCALE_PER_SPACING = 0.38;
+/** Lowest prop height; a per-slot jitter adds up to PROP_JITTER. */
+const PROP_Y = 1.55;
+const PROP_JITTER = 0.2;
+const PROP_MAX_SPACING = 4.4;
+const PROP_ROW_WIDTH = 8;
+
+/** Distance between neighbours in a centred row of `count`. */
+function rowSpacing(count: number, width: number, max: number): number {
+  return Math.min(max, width / Math.max(count - 1, 1));
+}
+
 export class ChapterStage extends ThreeStage {
   readonly camera: THREE.PerspectiveCamera;
   readonly slots: readonly ArtSlot[];
@@ -74,32 +97,35 @@ export class ChapterStage extends ThreeStage {
     });
 
     const props = art?.props ?? [];
+    const propSpacing = rowSpacing(props.length, PROP_ROW_WIDTH, PROP_MAX_SPACING);
     props.forEach((prop, i) => {
-      const jitter = (hashId(prop.slot) % 100) / 100;
-      const x = (i - (props.length - 1) / 2) * 2.4;
-      add(prop.id, x, 0.6 + jitter, true, (t) => buildPropLook(t, prop.id, 0.7));
+      const jitter = ((hashId(prop.slot) % 100) / 100) * PROP_JITTER;
+      const x = (i - (props.length - 1) / 2) * propSpacing;
+      add(prop.id, x, PROP_Y + jitter, true, (t) => buildPropLook(t, prop.id, 0.7));
     });
     const cast = art?.cast ?? [];
+    const spacing = rowSpacing(cast.length, CAST_ROW_WIDTH, CAST_MAX_SPACING);
+    const scale = Math.min(CAST_MAX_SCALE, spacing * CAST_SCALE_PER_SPACING);
     cast.forEach((id, i) => {
-      const x = (i - (cast.length - 1) / 2) * 2;
+      const x = (i - (cast.length - 1) / 2) * spacing;
       if ((CAST_IDS as readonly string[]).includes(id)) {
         // The orb shares ref-counted geometry, so only orb.dispose() may free it (once).
         let orb: CastOrb | null = null;
         add(
           id,
           x,
-          -1.8,
+          CAST_Y,
           false,
           (t) => {
             orb = new CastOrb(t, id as CastId);
-            orb.setBaseScale(0.5);
+            orb.setBaseScale(scale);
             this.orbs.push(orb);
             return orb.mesh;
           },
           () => orb?.dispose(),
         );
       } else {
-        add(id, x, -1.8, false, (t) => this.stand(t, 0.5, 0xffcc88));
+        add(id, x, CAST_Y, false, (t) => this.stand(t, scale, 0xffcc88));
       }
     });
     this.slots = slots;

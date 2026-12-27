@@ -1,5 +1,5 @@
 /**
- * One cast member as a single mesh: shared low-poly sphere geometry (ref-counted) and
+ * One cast member as a single mesh: shared sphere geometry (ref-counted) and
  * its own ShaderMaterial. The orb owns its material; the geometry is disposed with the
  * last orb that uses it. Motion is a pure function of time (castLooks.ts).
  */
@@ -11,9 +11,9 @@ type Geometry = InstanceType<ThreeModule['SphereGeometry']>;
 type Material = InstanceType<ThreeModule['ShaderMaterial']>;
 type Mesh = InstanceType<ThreeModule['Mesh']>;
 
-/** 20 x 15 segments: 560 triangles. */
-export const CAST_SPHERE_WIDTH_SEGMENTS = 20;
-export const CAST_SPHERE_HEIGHT_SEGMENTS = 15;
+/** 48 x 32 segments (2976 triangles): no corners at the edge when the cast is drawn large. */
+export const CAST_SPHERE_WIDTH_SEGMENTS = 48;
+export const CAST_SPHERE_HEIGHT_SEGMENTS = 32;
 
 let sharedGeometry: Geometry | null = null;
 let sharedRefs = 0;
