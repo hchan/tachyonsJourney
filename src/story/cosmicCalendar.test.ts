@@ -13,7 +13,7 @@ const byId = (id: string) => {
 describe('COSMIC_EVENTS', () => {
   it('has about 20 events with unique ids', () => {
     expect(COSMIC_EVENTS.length).toBeGreaterThanOrEqual(12);
-    expect(COSMIC_EVENTS.length).toBeLessThanOrEqual(20);
+    expect(COSMIC_EVENTS.length).toBeLessThanOrEqual(21);
     expect(new Set(COSMIC_EVENTS.map((e) => e.id)).size).toBe(COSMIC_EVENTS.length);
   });
   it('gives every event a tag, a title and a body of 35 words or fewer', () => {
@@ -55,6 +55,18 @@ describe('COSMIC_EVENTS', () => {
     expect(e.yearsAgo).toBe(5e9);
     expect(COSMIC_EVENTS[i - 1]!.yearsAgo).toBeGreaterThan(e.yearsAgo);
     expect(COSMIC_EVENTS[i + 1]!.yearsAgo).toBeLessThan(e.yearsAgo);
+  });
+  it('dates ch11 by the 1998 discovery, between runaway galaxies and today (T-1974)', () => {
+    const ids = COSMIC_EVENTS.map((e) => e.id);
+    const i = ids.indexOf('speed-up-found');
+    expect(ids[i - 1]).toBe('runaway-galaxies');
+    expect(ids[i + 1]).toBe('today');
+    expect(COSMIC_EVENTS[i]).toMatchObject({
+      yearsAgo: 28,
+      tag: 'established',
+      chapterId: 'ch11-war-within-the-universe',
+      datesChapter: true,
+    });
   });
   it('has events for ch03, ch04 and ch10 (T-1731)', () => {
     for (const id of [

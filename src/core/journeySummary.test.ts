@@ -61,6 +61,12 @@ describe('journeySummary', () => {
     expect(numbers.slice(at, at + 3)).toEqual([5, 7, 6]);
   });
 
+  it('puts chapter 11 after chapter 10, dated 31 December (T-1974)', () => {
+    const rows = journeySummary(CHAPTERS);
+    expect(rows.map((r) => r.number)).toEqual([1, 2, 3, 4, 5, 7, 6, 8, 9, 10, 11, 12]);
+    expect(rows.find((r) => r.number === 11)!.calendar).toBe('31 December');
+  });
+
   it('keeps registry order for chapters with the same date', () => {
     const [a, b] = CHAPTERS as readonly [(typeof CHAPTERS)[number], (typeof CHAPTERS)[number]];
     const ev = (id: string, chapterId: (typeof CHAPTERS)[number]['id']) =>

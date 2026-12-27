@@ -35,22 +35,20 @@ describe('chapterOpening across the whole registry', () => {
     }
   });
 
-  // ch07 (2 September, dated by Earth forming, T-1971) is earlier than ch06 (22 September), and ch11
-  // (21 August) is earlier than ch10: both break the registry-order rule, so they are excluded from
-  // the monotonic check and pinned exactly instead.
+  // ch07 (2 September, dated by Earth forming, T-1971) is earlier than ch06 (22 September): it breaks
+  // the registry-order rule, so it is excluded from the monotonic check and pinned exactly instead.
   const OUT_OF_ORDER: Record<string, string> = {
     'ch07-a-planet-called-earth': '2 September',
-    'ch11-war-within-the-universe': '21 August',
   };
 
-  it('pins the two chapters whose calendar date is out of registry order', () => {
+  it('pins the chapter whose calendar date is out of registry order', () => {
     for (const [id, date] of Object.entries(OUT_OF_ORDER)) {
       const ch = CHAPTERS.find((c) => c.id === id)!;
       expect(chapterOpening(ch).calendar, id).toBe(date);
     }
   });
 
-  it('never moves the calendar date backwards in registry order (bar the pinned two)', () => {
+  it('never moves the calendar date backwards in registry order (bar the pinned one)', () => {
     let prev = -1;
     for (const ch of CHAPTERS) {
       const { calendar } = chapterOpening(ch);
@@ -69,6 +67,23 @@ describe('chapterOpening across the whole registry', () => {
     expect(date('ch03-birth-of-gamma-ray')).toBe('11 April');
     expect(date('ch04-escape-into-the-vacuum')).toBe('7 May');
     expect(date('ch10-the-runaway-galaxies')).toBe('31 December');
+  });
+
+  it('pins every chapter date, with ch11 dated by the 1998 discovery (T-1974)', () => {
+    expect(CHAPTERS.map((ch) => chapterOpening(ch).calendar)).toEqual([
+      '1 January',
+      '6 January',
+      '11 April',
+      '7 May',
+      '2 September',
+      '22 September',
+      '2 September',
+      '25 December',
+      '31 December',
+      '31 December',
+      '31 December',
+      null,
+    ]);
   });
 
   it('resolves equal yearsAgo to the same date whichever order the events come in', () => {

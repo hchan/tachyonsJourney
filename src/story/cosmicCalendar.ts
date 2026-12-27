@@ -167,6 +167,15 @@ export const COSMIC_EVENTS: readonly CosmicEvent[] = [
     chapterId: 'ch10-the-runaway-galaxies',
   },
   {
+    id: 'speed-up-found',
+    yearsAgo: 28,
+    title: 'Scientists spot the speed-up',
+    body: 'In 1998, scientists shared a surprise. Light from exploding stars very far away was fainter than they expected. That was a clue that space is growing faster and faster.',
+    tag: 'established',
+    chapterId: 'ch11-war-within-the-universe',
+    datesChapter: true,
+  },
+  {
     id: 'today',
     yearsAgo: 0,
     title: 'Today',
