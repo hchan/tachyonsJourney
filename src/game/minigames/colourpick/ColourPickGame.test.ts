@@ -9,6 +9,7 @@ const { winSparkle } = await import('../winSparkle');
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { ColourPickGame } = await import('./ColourPickGame');
+const { wavelengthToHex } = await import('../../../core/colourpick');
 
 const init = {
   chapterId: 'ch04-escape-into-the-vacuum',
@@ -841,5 +842,114 @@ describe('ColourPickGame full teardown', () => {
     const pick = vi.spyOn(s, 'pick');
     h.press('Enter', 5);
     expect(pick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ColourPickGame friendlier particles', () => {
+  type Node = InstanceType<typeof FakeNode>;
+  const shapeOf = (b: Node): string => /, (\w+) shape$/.exec(b.attrs['aria-label'] ?? '')?.[1] ?? '';
+  const marked = (b: Node, mark: string): Node[] => b.all().filter((n) => n.attrs['class'] === mark);
+  const one = (b: Node, mark: string): Node => {
+    const found = marked(b, mark);
+    expect(found).toHaveLength(1);
+    return found[0] as Node;
+  };
+  const scenery = (): Node[] =>
+    root()
+      .all()
+      .filter((n) => n.attrs['data-colourpick-scenery'] !== undefined);
+
+  function deal(): { b: Node; hex: string; rgb: string }[] {
+    h = createSceneHarness(ColourPickGame, { init });
+    h.create();
+    const s = h.scene as unknown as { round: { candidates: { wavelengthNm: number }[] } };
+    return particles().map((b, i) => {
+      const n = wavelengthToHex(s.round.candidates[i]!.wavelengthNm);
+      const hex = `#${n.toString(16).padStart(6, '0')}`;
+      return { b, hex, rgb: `${n >> 16},${(n >> 8) & 0xff},${n & 0xff}` };
+    });
+  }
+
+  it('shades each particle in its own colour, inside its own outline', () => {
+    const outlines = new Map<string, string>();
+    const clips = new Set<string>();
+    for (const { b, hex } of deal()) {
+      const body = one(b, 'cp-body');
+      const shade = one(b, 'cp-shade');
+      const rim = one(b, 'cp-rim');
+      expect(body.attrs['fill']).toBe(hex);
+      expect(shade.attrs['fill']).not.toBe(hex);
+      // One shape for the outline, the shade and the lit part moved off it.
+      expect(shade.attrs['d']).toBe(rim.attrs['d']);
+      expect(body.attrs['d']).toBe(rim.attrs['d']);
+      expect(body.attrs['transform']).toMatch(/^translate\(-/);
+      expect(rim.attrs['fill']).toBe('none');
+      expect(rim.attrs['stroke']).toBe('#fff');
+      outlines.set(shapeOf(b), rim.attrs['d'] ?? '');
+      // The lit part never spills past the outline: it is clipped by this button's own path.
+      const clip = b.all().find((n) => n.tag === 'clipPath') as Node;
+      expect(clip.children[0]?.attrs['d']).toBe(rim.attrs['d']);
+      expect(one(b, 'cp-lit').attrs['clip-path']).toBe(`url(#${clip.attrs['id']})`);
+      clips.add(clip.attrs['id'] ?? '');
+    }
+    expect(clips.size).toBe(particles().length);
+    // Each shape keeps its own outline, and only Garry has the star's.
+    expect(new Set(outlines.values()).size).toBe(outlines.size);
+    expect(particles().filter((b) => shapeOf(b) === 'star')).toHaveLength(1);
+  });
+
+  it('gives every particle the same face, so none is singled out by it', () => {
+    const faces = deal().map(({ b }) => {
+      const face = one(b, 'cp-face');
+      expect(face.all().filter((n) => n.attrs['class'] === 'cp-eye')).toHaveLength(2);
+      // The same drawing, wherever it sits in the shape.
+      return face
+        .all()
+        .map((n) => [n.tag, n.attrs['r'], n.attrs['cx'], n.attrs['fill'], n.attrs['stroke']].join());
+    });
+    expect(new Set(faces.map((f) => f.join('|'))).size).toBe(1);
+  });
+
+  it('adds a still glow in the particle colour, as a picture that high contrast clears', () => {
+    for (const { b, rgb } of deal()) {
+      // index.html's high-contrast rule sets the `background` shorthand, which drops the image.
+      expect(b.style.cssText).toContain(`background-image:radial-gradient(`);
+      expect(b.style.cssText).toContain(`rgba(${rgb},`);
+    }
+    expect(h.tweens).toHaveLength(0);
+  });
+
+  it('draws the star Garry left under the game, hidden from readers, and removes it', () => {
+    deal();
+    expect(scenery()).toHaveLength(1);
+    const art = scenery()[0] as Node;
+    expect(art.attrs['aria-hidden']).toBe('true');
+    expect(art.style.cssText).toContain('pointer-events:none');
+    // Painted under the scrolling box, so it never covers words or buttons.
+    const order = root().children;
+    const at = order.indexOf(art);
+    expect(at).toBeGreaterThan(-1);
+    expect(at).toBeLessThan(
+      order.findIndex((n) => n.attrs['data-colourpick-scroll'] !== undefined),
+    );
+    // No star shape in the decoration: the only one on screen is Garry.
+    expect(art.all().filter((n) => n.tag === 'path' || n.tag === 'polygon')).toHaveLength(0);
+    const rules = root()
+      .all()
+      .filter((n) => n.tag === 'style')
+      .map((n) => n.textContent)
+      .join('');
+    expect(rules).toContain(
+      'html[data-high-contrast="true"] [data-colourpick-scenery]{display:none}',
+    );
+    // On black the words need no dark edge, which would only blur them.
+    expect(rules).toContain(
+      'html[data-high-contrast="true"] [data-colourpick-scroll]{text-shadow:none !important}',
+    );
+    h.shutdown();
+    h.create();
+    expect(scenery()).toHaveLength(1);
+    h.shutdown();
+    expect(h.liveDomNodes()).toBe(0);
   });
 });

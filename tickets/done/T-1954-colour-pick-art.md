@@ -2,7 +2,7 @@
 id: T-1954
 title: Friendlier particles in the colour pick game
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal

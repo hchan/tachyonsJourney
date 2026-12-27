@@ -14,13 +14,16 @@ import {
 
 export const COLOURPICK_SCENE_KEY = 'minigame-colourpick';
 
-/** SVG paths in a 40x40 box. Garry is the star; the cue never depends on colour. */
+/**
+ * SVG paths in a 40x40 box, the corners rounded like a toy's. Garry is the star; the cue never
+ * depends on colour.
+ */
 const SHAPE_PATHS: Record<ParticleShape, string> = {
-  star: 'M20 2 L25 15 L38 15 L27.5 23.5 L31.5 37 L20 29 L8.5 37 L12.5 23.5 L2 15 L15 15 Z',
+  star: 'M19.1 4.3 Q20 2 20.9 4.3 L25 15 L35.7 15 Q38 15 36.1 16.5 L27.5 23.5 L30.8 34.6 Q31.5 37 29.4 35.6 L20 29 L10.6 35.6 Q8.5 37 9.2 34.6 L12.5 23.5 L3.9 16.5 Q2 15 4.3 15 L15 15 Z',
   circle: 'M20 4 A16 16 0 1 1 19.99 4 Z',
-  square: 'M5 5 H35 V35 H5 Z',
-  triangle: 'M20 4 L37 35 H3 Z',
-  diamond: 'M20 2 L38 20 L20 38 L2 20 Z',
+  square: 'M9 5 H31 Q35 5 35 9 V31 Q35 35 31 35 H9 Q5 35 5 31 V9 Q5 5 9 5 Z',
+  triangle: 'M18.1 7.4 Q20 4 21.9 7.4 L35.1 31.6 Q37 35 33 35 H7 Q3 35 4.9 31.6 Z',
+  diamond: 'M17 5 Q20 2 23 5 L35 17 Q38 20 35 23 L23 35 Q20 38 17 35 L5 23 Q2 20 5 17 Z',
 };
 
 /** Wrong picks in one round before the shared Retry/Skip panel appears. */
@@ -75,8 +78,187 @@ const BUTTON_GAP = { usual: '16px', beside: '8px' };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/** A dark edge to the words, so they stay clear where they cross the star's bright rim. */
+const TEXT_HALO = '0 0 3px #0b0e2a,0 0 6px #0b0e2a,0 1px 2px #0b0e2a';
+
+/** The middle of the room for a face in each shape, down the 40x40 box. */
+const FACE_Y: Record<ParticleShape, number> = {
+  star: 21,
+  circle: 20,
+  square: 20,
+  triangle: 24.5,
+  diamond: 20,
+};
+
+/** Where the light catches each shape, upper left: centre x and y. */
+const GLEAM: Record<ParticleShape, readonly [number, number]> = {
+  star: [18, 11],
+  circle: [13, 11],
+  square: [11, 10],
+  triangle: [17, 14],
+  diamond: [14, 11],
+};
+
 function hexCss(hex: number): string {
   return `#${hex.toString(16).padStart(6, '0')}`;
+}
+
+/** The colour on the side away from the light: darker and a little cooler. */
+function shadeCss(hex: number): string {
+  const part = (shift: number, keep: number): number =>
+    Math.round(((hex >> shift) & 0xff) * keep) << shift;
+  return hexCss(part(16, 0.66) | part(8, 0.6) | part(0, 0.72));
+}
+
+function svgNode(
+  doc: Document,
+  tag: string,
+  attrs: Record<string, string | number>,
+  ...children: Element[]
+): Element {
+  const node = doc.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, String(value));
+  for (const child of children) node.appendChild(child);
+  return node;
+}
+
+/**
+ * One particle in its 40x40 box, soft and toy-like: a shade on the lower right, a gleam on the
+ * upper left and a face. The face is the same on all of them, so it never gives Garry away.
+ * Clip ids are page-wide: the button's number keeps them apart, and a replay draws the same ones.
+ */
+function drawParticle(
+  doc: Document,
+  shape: ParticleShape,
+  colour: number,
+  slot: number,
+): Element[] {
+  const d = SHAPE_PATHS[shape];
+  const id = `colourpick-clip-${slot}-${shape}`;
+  const [gx, gy] = GLEAM[shape];
+  const lit = svgNode(
+    doc,
+    'g',
+    { class: 'cp-lit', 'clip-path': `url(#${id})` },
+    // The same outline moved towards the light leaves the shade showing on the far side.
+    svgNode(doc, 'path', {
+      class: 'cp-body',
+      d,
+      fill: hexCss(colour),
+      transform: 'translate(-3 -3.5)',
+    }),
+    svgNode(doc, 'ellipse', {
+      cx: gx,
+      cy: gy,
+      rx: 3.6,
+      ry: 2.2,
+      fill: '#fff',
+      'fill-opacity': 0.6,
+      transform: `rotate(-40 ${gx} ${gy})`,
+    }),
+  );
+  const y = FACE_Y[shape];
+  const face = svgNode(doc, 'g', { class: 'cp-face' });
+  for (const side of [-1, 1]) {
+    const x = 20 + side * 4.3;
+    face.appendChild(
+      svgNode(doc, 'circle', { class: 'cp-eye', cx: x, cy: y - 1.6, r: 3.1, fill: '#f3f4e0' }),
+    );
+    face.appendChild(
+      svgNode(doc, 'circle', { cx: x - side * 0.2, cy: y - 1.2, r: 1.8, fill: '#10163a' }),
+    );
+    face.appendChild(
+      svgNode(doc, 'circle', { cx: x - side * 0.2 - 0.6, cy: y - 1.9, r: 0.65, fill: '#fff' }),
+    );
+  }
+  face.appendChild(
+    svgNode(doc, 'path', {
+      d: `M16.8 ${y + 3} Q20 ${y + 7} 23.2 ${y + 3}`,
+      fill: 'none',
+      stroke: '#10163a',
+      'stroke-width': 1.8,
+      'stroke-linecap': 'round',
+    }),
+  );
+  return [
+    svgNode(doc, 'clipPath', { id }, svgNode(doc, 'path', { d })),
+    svgNode(doc, 'path', { class: 'cp-shade', d, fill: shadeCss(colour) }),
+    lit,
+    svgNode(doc, 'path', {
+      class: 'cp-rim',
+      d,
+      fill: 'none',
+      stroke: '#fff',
+      'stroke-width': 2,
+      'stroke-linejoin': 'round',
+    }),
+    face,
+  ];
+}
+
+/** A soft light in the particle's own colour, behind it. High contrast drops it (index.html). */
+function glowCss(colour: number): string {
+  const rgb = `${colour >> 16},${(colour >> 8) & 0xff},${colour & 0xff}`;
+  return `radial-gradient(circle at 50% 62%,rgba(${rgb},0.5),rgba(${rgb},0) 68%)`;
+}
+
+/** The star's middle and size, in the picture's 1280x240 box: only its top shows. */
+const STAR = { cx: 640, cy: 1120, r: 1000 };
+
+/**
+ * The round star Garry has just left, rising from the bottom edge with ripples of light: still,
+ * and dim enough that white words stay readable over it. High contrast leaves it out.
+ */
+function buildScenery(doc: Document): Element[] {
+  const { cx, cy, r } = STAR;
+  const ring = (radius: number, attrs: Record<string, string | number>): Element =>
+    svgNode(doc, 'circle', { cx, cy, r: radius, fill: 'none', ...attrs });
+  // Deep orange inside, bright at the edge, then a corona that fades into the sky.
+  const reach = r + 70;
+  const stop = (radius: number, colour: string, opacity: number): Element =>
+    svgNode(doc, 'stop', {
+      offset: (radius / reach).toFixed(4),
+      'stop-color': colour,
+      'stop-opacity': opacity,
+    });
+  const glow = svgNode(
+    doc,
+    'radialGradient',
+    { id: 'colourpick-starlight', gradientUnits: 'userSpaceOnUse', cx, cy, r: reach },
+    stop(r - 130, '#f28a32', 0.46),
+    stop(r - 50, '#ffa53d', 0.55),
+    stop(r, '#ffd577', 0.7),
+    stop(r + 1, '#ffc46b', 0.34),
+    stop(r + 24, '#ffb866', 0.13),
+    stop(reach, '#ffb866', 0),
+  );
+  const ripples = [
+    [r + 46, 0.34],
+    [r + 80, 0.22],
+    [r + 114, 0.12],
+  ] as const;
+  const art = svgNode(
+    doc,
+    'svg',
+    { viewBox: '0 0 1280 240', preserveAspectRatio: 'xMidYMax slice' },
+    glow,
+    ...ripples.map(([radius, opacity]) =>
+      ring(radius, { stroke: '#ffe4ad', 'stroke-width': 3, 'stroke-opacity': opacity }),
+    ),
+    ring(reach, { fill: 'url(#colourpick-starlight)' }),
+    ring(r, { stroke: '#ffe9bd', 'stroke-width': 3, 'stroke-opacity': 0.6 }),
+  ) as SVGElement;
+  art.setAttribute('data-colourpick-scenery', '');
+  art.setAttribute('aria-hidden', 'true');
+  art.style.cssText =
+    'position:absolute;left:0;bottom:0;width:100%;height:36%;pointer-events:none;';
+  // A rule, not an inline value, so switching high contrast mid-game takes effect at once.
+  const highContrast = doc.createElement('style');
+  // On black the words need no dark edge either.
+  highContrast.textContent =
+    'html[data-high-contrast="true"] [data-colourpick-scenery]{display:none}' +
+    'html[data-high-contrast="true"] [data-colourpick-scroll]{text-shadow:none !important}';
+  return [highContrast, art];
 }
 
 /** Builds one particle button. Name and shape are readable text, not just colour. */
@@ -91,18 +273,15 @@ export function buildParticleButton(
   const btn = doc.createElement('button');
   btn.type = 'button';
   btn.setAttribute('aria-label', label);
-  btn.style.cssText = `background:#101028;border:2px solid #fff;border-radius:12px;padding:8px;min-width:72px;min-height:72px;cursor:pointer;color:#fff;font:${uiFont(0.875)} sans-serif;pointer-events:auto;`;
-  const svg = doc.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 40 40');
-  svg.setAttribute('width', '56');
-  svg.setAttribute('height', '56');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = doc.createElementNS(SVG_NS, 'path');
-  path.setAttribute('d', SHAPE_PATHS[shape]);
-  path.setAttribute('fill', hexCss(wavelengthToHex(wavelengthNm)));
-  path.setAttribute('stroke', '#fff');
-  path.setAttribute('stroke-width', '2');
-  svg.appendChild(path);
+  const colour = wavelengthToHex(wavelengthNm);
+  // The shared button look (index.html) gives the border its colour, hover and shadow.
+  btn.style.cssText = `background:#24346b;background-image:${glowCss(colour)};border-width:2px;border-style:solid;border-radius:12px;padding:8px;min-width:72px;min-height:72px;cursor:pointer;color:#fff;font:${uiFont(0.875)} sans-serif;pointer-events:auto;`;
+  const svg = svgNode(
+    doc,
+    'svg',
+    { viewBox: '0 0 40 40', width: 56, height: 56, 'aria-hidden': 'true' },
+    ...drawParticle(doc, shape, colour, key ?? 0),
+  );
   if (key !== undefined) {
     // aria-label keeps the accessible name; the visible number is aria-hidden.
     btn.setAttribute('aria-keyshortcuts', String(key));
@@ -158,7 +337,7 @@ export class ColourPickGame extends MiniGameScene {
     // With an intro line the content starts below the mission line, so the two never overlap.
     const top = this.miniInit.spec.intro?.trim() ? MISSION_CLEAR : 'calc(5rem * var(--ui-scale,1))';
     this.contentTop = top;
-    scroller.style.cssText = `position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:${ROOMY.gap};padding-top:${top};padding-right:${SIDE_PAD}px;padding-bottom:${BOTTOM_PAD}px;padding-left:${SIDE_PAD}px;box-sizing:border-box;overflow:auto;pointer-events:auto;`;
+    scroller.style.cssText = `position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:${ROOMY.gap};padding-top:${top};padding-right:${SIDE_PAD}px;padding-bottom:${BOTTOM_PAD}px;padding-left:${SIDE_PAD}px;box-sizing:border-box;overflow:auto;pointer-events:auto;text-shadow:${TEXT_HALO};`;
     const intro = introLine(this.miniInit.spec, scroller);
     this.intro = intro;
     this.introCap = intro?.style.maxWidth ?? '';
@@ -172,7 +351,8 @@ export class ColourPickGame extends MiniGameScene {
     msg.setAttribute('role', 'status');
     msg.setAttribute('aria-live', 'polite');
     scroller.append(how, grid, msg);
-    root.append(scroller);
+    // Before the scrolling box, so it is painted under it.
+    root.append(...buildScenery(doc), scroller);
     this.mountOverlay(root);
     this.root = root;
     this.grid = grid;
