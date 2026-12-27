@@ -50,6 +50,8 @@ export class TrailerScene extends Phaser.Scene {
   private endFromAlpha = 1;
   /** Set by a fresh non-repeat keydown on Skip; a key held from the previous screen never arms it (T-1099). */
   private skipArmed = false;
+  /** True while Skip still waits for its focus: a dialog was open when the trailer started. */
+  private focusOwed = false;
   /** Bumped at every shot swap and at teardown: a mount that resolves for an older number is dropped. */
   private gen = 0;
   private hostPromise: Promise<ThreeHost | null> | null = null;
@@ -261,6 +263,13 @@ export class TrailerScene extends Phaser.Scene {
     if (this.stage) this.stage.setReducedMotion(value);
   };
 
+  /** The pause menu has closed: give Skip the focus it did not take at the start. */
+  private readonly onResume = (): void => {
+    if (!this.focusOwed || otherModalOpen(document)) return;
+    this.focusOwed = false;
+    this.skipButton?.focus();
+  };
+
   private readonly onPointer = (): void => {
     this.finish();
   };
@@ -348,8 +357,11 @@ export class TrailerScene extends Phaser.Scene {
     skip.addEventListener('keypress', this.onSkipActivate);
     skip.addEventListener('keyup', this.onSkipActivate);
     parent.append(caption, skip);
-    // Keyboard users land on Skip at once instead of tabbing while the trailer runs.
-    skip.focus();
+    // Keyboard users land on Skip at once instead of tabbing while the trailer runs, unless a
+    // dialog is already open (a pause pressed while the trailer loaded): its focus stays put.
+    this.focusOwed = otherModalOpen(document);
+    if (this.focusOwed) this.events.on(Phaser.Scenes.Events.RESUME, this.onResume);
+    else skip.focus();
     this.caption = caption;
     this.tagEl = tag;
     this.textEl = text;
@@ -365,6 +377,7 @@ export class TrailerScene extends Phaser.Scene {
     refs?.input?.off('pointerdown', this.onPointer);
     if (typeof window !== 'undefined') window.removeEventListener('keydown', this.onKey);
     refs?.events?.off(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
+    refs?.events?.off(Phaser.Scenes.Events.RESUME, this.onResume);
     // A restart skips SHUTDOWN, so unmount here (idempotent) rather than wait for the host's hook.
     // Clear the fields first: unmount can throw and the DOM cleanup below must still run.
     this.unmountStage();

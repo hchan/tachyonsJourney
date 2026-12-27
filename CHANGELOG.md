@@ -1608,3 +1608,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Buttons, pop-up panels and the speech box now share one rounded, deep-blue look, with the speaker's name on its own tag, on a midnight-blue page. (T-1934)
 - Space backdrops look smoother and richer, with spiral galaxies, varied stars, softer glows and rings, and a planet lit from the upper left. (T-1935)
 - The characters are bigger, rounder and brighter-eyed, and their faces now sit above the dialogue box. (T-1937)
+- Pausing while the trailer or a mini-game is still loading now holds it until you resume, and the trailer no longer pulls focus out of the pause menu. (T-1948)

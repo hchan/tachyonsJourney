@@ -5,7 +5,7 @@ import { MIN_FLASH_GAP_MS, fadeAlpha, shotMs, totalMs } from '../../../core/trai
 import { BACKDROP_IDS } from '../../../three/stages/backdrops';
 
 vi.mock('phaser', () => ({
-  default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown' } } },
+  default: { Scene: class {}, Scenes: { Events: { SHUTDOWN: 'shutdown', RESUME: 'resume' } } },
 }));
 const uiRoot = vi.hoisted(() => ({ el: undefined as unknown }));
 vi.mock('../../ui/particleTexture', () => ({ ensureParticleTexture: () => 'particle' }));
@@ -49,7 +49,7 @@ class FakeEl {
   listenerCount(): number {
     return [...this.listeners.values()].reduce((n, l) => n + l.length, 0);
   }
-  focus(): void {}
+  readonly focus = vi.fn();
   blur(): void {}
   remove(): void {
     if (!this.parent) return;
@@ -106,9 +106,11 @@ function rig(
     particles?: () => unknown;
     /** false leaves the first caption's timer pending. */
     tick?: boolean;
+    /** A dialog (the pause menu) is already open when the scene is created. */
+    modal?: boolean;
   } = {},
 ) {
-  state.modal = false;
+  state.modal = opts.modal === true;
   const made: FakeEl[] = [];
   const winListeners = new Map<string, Set<Fn>>();
   vi.stubGlobal('document', {
@@ -402,6 +404,36 @@ describe('TrailerScene keys over dialogs', () => {
     r.key(' ');
     r.run(1500);
     expect(r.onDone).toHaveBeenCalledOnce();
+  });
+});
+
+describe('TrailerScene focus and the pause menu', () => {
+  it('focuses Skip at once when no dialog is open, and a later resume leaves focus alone', () => {
+    const r = rig();
+    expect(r.skip.focus).toHaveBeenCalledOnce();
+    r.events.emit('resume');
+    expect(r.skip.focus).toHaveBeenCalledOnce();
+  });
+
+  it('leaves focus in an open pause menu, then focuses Skip on resume', () => {
+    const r = rig({ modal: true });
+    expect(r.skip.focus).not.toHaveBeenCalled();
+    // Still under another dialog: keep waiting.
+    r.events.emit('resume');
+    expect(r.skip.focus).not.toHaveBeenCalled();
+    state.modal = false;
+    r.events.emit('resume');
+    expect(r.skip.focus).toHaveBeenCalledOnce();
+    r.events.emit('resume');
+    expect(r.skip.focus).toHaveBeenCalledOnce();
+  });
+
+  it('stops listening for resume on shutdown and never stacks listeners', () => {
+    const r = rig({ modal: true });
+    r.scene.create();
+    expect(r.events.listenerCount('resume')).toBe(1);
+    r.shutdown();
+    expect(r.events.listenerCount('resume')).toBe(0);
   });
 });
 

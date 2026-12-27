@@ -2,7 +2,7 @@
 id: T-1948
 title: A pause pressed while a scene loads is kept
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal

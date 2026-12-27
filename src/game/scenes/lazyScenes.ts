@@ -89,6 +89,7 @@ interface LoadResult {
 /**
  * A SceneRunner that loads mini-game scenes on first use. Same shape as before, so the
  * Director does not change. Latest start wins; a stop before the import resolves cancels it.
+ * A pause before the import resolves is applied once the scene starts (T-1948).
  */
 export function lazySceneRunner(options: LazySceneOptions): LazySceneRunner {
   const { loaders, add, runner, onError, fallbackKey } = options;
@@ -98,6 +99,17 @@ export function lazySceneRunner(options: LazySceneOptions): LazySceneRunner {
   const wanted = new Map<SceneKey, object | undefined>();
   /** Keys whose chunk failed and which are showing the fallback instead. */
   const substituted = new Map<SceneKey, SceneKey>();
+  /** Keys paused while their chunk was loading: Phaser has no scene to pause yet. */
+  const pausedEarly = new Set<SceneKey>();
+  /** Skips of failed chunks that arrived during a pause: run on resume, so nothing moves under it. */
+  const heldSkips = new Map<SceneKey, () => void>();
+
+  /** Starts a scene that had to wait for its chunk, then applies a pause pressed meanwhile. */
+  function startLate(key: SceneKey, target: SceneKey, data: object | undefined): void {
+    runner.start(target, data);
+    // Read after the start: a resume or stop during it clears the pause.
+    if (pausedEarly.delete(key)) runner.pause?.(target);
+  }
 
   /** One shared load per key; the error is kept so each caller decides whether to report it. */
   function load(key: SceneKey): Promise<LoadResult> {
@@ -144,24 +156,43 @@ export function lazySceneRunner(options: LazySceneOptions): LazySceneRunner {
         const latest = wanted.get(key);
         wanted.delete(key);
         if (ok) {
-          runner.start(key, latest);
+          startLate(key, key, latest);
         } else if (SKIP_ON_FAILURE.has(key)) {
-          (latest as { onDone?: () => void } | undefined)?.onDone?.();
+          const skip = (): void => (latest as { onDone?: () => void } | undefined)?.onDone?.();
+          if (pausedEarly.delete(key)) heldSkips.set(key, skip);
+          else skip();
         } else {
           const alt = FALLBACK_ON_FAILURE[key];
           substituted.set(key, alt ?? fallbackKey);
-          runner.start(alt ?? fallbackKey, alt === undefined ? latest : FALLBACK_DATA[key]);
+          // The Title has no pause menu (showing it closes the menu), so it is never paused.
+          if (alt !== undefined) pausedEarly.delete(key);
+          startLate(key, alt ?? fallbackKey, alt === undefined ? latest : FALLBACK_DATA[key]);
         }
       });
     },
     stop(key) {
       wanted.delete(key);
+      pausedEarly.delete(key);
+      heldSkips.delete(key);
       const alt = substituted.get(key);
       substituted.delete(key);
       runner.stop(alt ?? key);
     },
-    pause: runner.pause ? (key) => runner.pause?.(substituted.get(key) ?? key) : undefined,
-    resume: runner.resume ? (key) => runner.resume?.(substituted.get(key) ?? key) : undefined,
+    pause: runner.pause
+      ? (key) => {
+          if (wanted.has(key)) pausedEarly.add(key);
+          else runner.pause?.(substituted.get(key) ?? key);
+        }
+      : undefined,
+    resume: runner.resume
+      ? (key) => {
+          pausedEarly.delete(key);
+          const skip = heldSkips.get(key);
+          heldSkips.delete(key);
+          if (skip) skip();
+          else if (!wanted.has(key)) runner.resume?.(substituted.get(key) ?? key);
+        }
+      : undefined,
   };
 }
 
