@@ -8,6 +8,7 @@ import {
   type FossilMode,
 } from '../../../core/fossilLayers';
 import { DESIGN_HEIGHT } from '../../../core/design';
+import { mulberry32 } from '../../../core/rng';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { tagLabel } from '../../ui/FactCardView';
 import {
@@ -21,6 +22,7 @@ import {
 } from '../../../story/miniGameLines';
 import { introLine } from '../introLine';
 import { MiniGameScene } from '../MiniGameScene';
+import { stillArt, type StillArt, type StillBox } from '../stillArt';
 import { winSparkle } from '../winSparkle';
 
 export const FOSSIL_SCENE_KEY = 'minigame-fossils';
@@ -92,7 +94,291 @@ const PICTURE: Record<FossilId, string> = {
  * fade its focus ring too. High contrast forces the colours back, so there only the contents fade.
  */
 const PLACED_FADE = 0.4;
-const LAYER_FILL = [0x6b4f3a, 0x7d6048, 0x8f7357, 0xa0866a, 0xb39a7e];
+/** Rock colours, bottom layer first; its button takes the same one. White text is 4.5:1 on each. */
+const LAYER_FILL = [0x4a3b46, 0x6e4231, 0x5f5237, 0x855528, 0x8a6b45];
+const PIT = 0xf2e6c8;
+/** Room round the baked layers for the high contrast outline. */
+const ART_PAD = 3;
+
+type Point = { x: number; y: number };
+
+/** `colour` moved the fraction `t` of the way to `toward`. */
+function mix(colour: number, toward: number, t: number): number {
+  const part = (shift: number): number => {
+    const from = (colour >> shift) & 0xff;
+    return Math.round(from + (((toward >> shift) & 0xff) - from) * t) << shift;
+  };
+  return part(16) | part(8) | part(0);
+}
+
+const hex = (colour: number): string => `#${colour.toString(16).padStart(6, '0')}`;
+
+/** 0 at both ends of a span, rounding up to 1 within `corner` of them: a soft corner. */
+function rounded(x: number, from: number, to: number, corner: number): number {
+  const near = Math.max(0, Math.min(x - from, to - x, corner)) / corner;
+  return Math.sqrt(1 - (1 - near) ** 2);
+}
+
+/** A slow, uneven wave between 0.2 and 1; each seed gives another one. */
+const wave = (x: number, seed: number): number =>
+  0.6 + 0.28 * Math.sin(x * 0.027 + seed * 2.1) + 0.12 * Math.sin(x * 0.071 + seed * 4.7);
+
+/** Fills the shape between two edges over a span. */
+function between(
+  g: Phaser.GameObjects.Graphics,
+  from: number,
+  to: number,
+  top: (x: number) => number,
+  bottom: (x: number) => number,
+): void {
+  const upper: Point[] = [];
+  const lower: Point[] = [];
+  const steps = Math.ceil((to - from) / 5);
+  for (let i = 0; i <= steps; i++) {
+    const x = from + ((to - from) * i) / steps;
+    upper.push({ x, y: top(x) });
+    lower.push({ x, y: bottom(x) });
+  }
+  // Graphics only reads x and y, though its types ask for Vector2.
+  g.fillPoints([...upper, ...lower.reverse()] as Phaser.Math.Vector2[], true);
+}
+
+/** A round stone lit from the upper left, with its shadow. */
+function pebble(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  r: number,
+  colour: number,
+): void {
+  g.fillStyle(0x000000, 0.35);
+  g.fillEllipse(x + r * 0.25, y + r * 0.25, r * 2.5, r * 1.6);
+  g.fillStyle(colour, 1);
+  g.fillEllipse(x, y, r * 2.5, r * 1.6);
+  g.fillStyle(0xffffff, 0.22);
+  g.fillEllipse(x - r * 0.35, y - r * 0.25, r * 1.2, r * 0.6);
+}
+
+/** How each layer's rock is made up, bottom first: flat flakes, stones, grains and cracks. */
+const GRAIN = [
+  { flakes: 22, stones: 5, grains: 0, cracks: 0 },
+  { flakes: 0, stones: 17, grains: 16, cracks: 0 },
+  { flakes: 5, stones: 7, grains: 70, cracks: 0 },
+  { flakes: 0, stones: 9, grains: 14, cracks: 7 },
+  { flakes: 4, stones: 10, grains: 60, cracks: 0 },
+] as const;
+
+/**
+ * One rock layer of a cross section, from `y` down `h`, with its own stones and grain. Its wavy
+ * top is lit and is painted over the foot of the layer above, which hangs down to meet it, so the
+ * strata touch. Only the outside of the whole stack has big soft corners. The plain rect in its
+ * middle is the layer's full width.
+ */
+function paintRock(
+  g: Phaser.GameObjects.Graphics,
+  slot: number,
+  y: number,
+  h: number,
+  ground: boolean,
+): void {
+  const colour = LAYER_FILL[slot % LAYER_FILL.length]!;
+  const left = CX - LAYER_W / 2;
+  const right = left + LAYER_W;
+  const edge = Math.min(6, h * 0.16);
+  const lowest = slot === 0;
+  const over = (x: number): number => rounded(x, left, right, ground ? 18 : 6);
+  const under = (x: number): number => rounded(x, left, right, lowest ? 18 : 6);
+  // The boundary with the layer above runs through the middle of the seam between them.
+  const top = (x: number): number =>
+    ground
+      ? y + edge - edge * over(x) * wave(x, slot)
+      : y - LAYER_SEAM / 2 + edge * (1 - over(x)) + edge * (wave(x, slot) - 0.6) * 1.8;
+  const hang = lowest ? 0 : LAYER_SEAM + edge;
+  const bottom = (x: number): number =>
+    y + h + hang - edge * (1 - under(x)) - (lowest ? edge * (1 - wave(x, slot + 3)) : 0);
+  g.fillStyle(colour, 1);
+  g.fillRect(left, y + edge, LAYER_W, h - 2 * edge);
+  between(g, left, right, top, bottom);
+  // The one shadow step, along the foot.
+  g.fillStyle(mix(colour, 0x000000, 0.28), 1);
+  between(
+    g,
+    left,
+    right,
+    (x) => y + h - h * 0.22 * under(x) - edge * (wave(x, slot + 5) - 0.6),
+    bottom,
+  );
+  g.fillStyle(mix(colour, 0xffe2b0, 0.38), 1);
+  between(g, left, right, top, (x) => top(x) + Math.min(3, h * 0.12) * over(x));
+
+  const random = mulberry32(1956 + slot);
+  const grain = GRAIN[slot % GRAIN.length]!;
+  /** The `i`th of `count` places spread along the layer, jittered so they do not line up. */
+  const place = (i: number, count: number): Point => ({
+    x: left + 14 + ((i + random()) * (LAYER_W - 28)) / count,
+    y: y + h * (0.28 + 0.46 * random()),
+  });
+  for (let i = 0; i < grain.grains; i++) {
+    const p = place(i, grain.grains);
+    g.fillStyle(mix(colour, i % 2 ? 0x000000 : 0xffe2b0, 0.4), 1);
+    g.fillCircle(p.x, p.y, Math.min(1.6, h * 0.05) * (0.6 + random()));
+  }
+  for (let i = 0; i < grain.flakes; i++) {
+    const p = place(i, grain.flakes);
+    g.fillStyle(mix(colour, i % 3 ? 0x000000 : 0xffe2b0, 0.32), 1);
+    g.fillEllipse(p.x, p.y, 14 + 22 * random(), h * 0.09);
+  }
+  g.fillStyle(mix(colour, 0x000000, 0.3), 1);
+  for (let i = 0; i < grain.cracks; i++) {
+    const p = place(i, grain.cracks);
+    const lean = (random() < 0.5 ? -1 : 1) * h * (0.3 + 0.3 * random());
+    const points = [
+      { x: p.x - lean, y: p.y - h * 0.18 },
+      { x: p.x, y: p.y },
+      { x: p.x + lean * 0.4, y: p.y + h * 0.2 },
+      { x: p.x + 1, y: p.y - 1.5 },
+    ];
+    g.fillPoints(points as Phaser.Math.Vector2[], true);
+  }
+  for (let i = 0; i < grain.stones; i++) {
+    const p = place(i, grain.stones);
+    const tone = mix(colour, i % 3 ? 0xd9bd94 : 0x1c1210, 0.25 + 0.25 * random());
+    pebble(g, p.x, p.y, h * (0.07 + 0.08 * random()), tone);
+  }
+  if (!ground) return;
+  // Turf on the ground at the top, with a scalloped lower edge.
+  const turf = (x: number): number =>
+    top(x) + h * (0.14 + 0.1 * Math.abs(Math.sin(x * 0.11))) * over(x);
+  g.fillStyle(0x4f7a35, 1);
+  between(g, left, right, top, turf);
+  g.fillStyle(0x86b556, 1);
+  between(g, left, right, top, (x) => top(x) + h * 0.09 * over(x));
+}
+
+/**
+ * A rough dug-out in the middle of a layer, down to sandy ground; the flat middle of its floor
+ * lies inside the layer's own rect.
+ */
+function paintPit(g: Phaser.GameObjects.Graphics, slot: number, y: number, h: number): void {
+  const colour = LAYER_FILL[slot % LAYER_FILL.length]!;
+  const edge = Math.min(6, h * 0.16);
+  const floorTop = y + edge + h * 0.04;
+  const floorH = h - 2 * (floorTop - y);
+  const middle = y + h / 2;
+  const half = 125;
+  const rough = Math.min(1.8, h * 0.055);
+  /** Spade marks: a jagged edge that differs from layer to layer. */
+  const jag = (x: number, seed: number): number =>
+    rough * (Math.sin(x * 0.11 + seed * 3) * 0.65 + Math.sin(x * 0.29 + seed * 5) * 0.35);
+  /** The dug-out's outline, `grow` units outside its floor. */
+  const hollow = (grow: number, lift: number, tone: number): void => {
+    const from = CX - half - grow;
+    const to = CX + half + grow;
+    const reach = (x: number, seed: number): number =>
+      (floorH / 2 + grow + jag(x, seed)) * rounded(x, from, to, 24);
+    g.fillStyle(tone, 1);
+    between(
+      g,
+      from,
+      to,
+      (x) => middle - reach(x, slot) + lift * rounded(x, from, to, 24),
+      (x) => middle + reach(x, slot + 2),
+    );
+  };
+  const sand = mix(PIT, colour, 0.2);
+  // Spoil round the rim, the dark wall, then the floor, lit below the shade of its lip.
+  hollow(Math.min(5, h * 0.14), 0, mix(colour, 0xffe2b0, 0.3));
+  hollow(Math.min(2.5, h * 0.07), 0, mix(colour, 0x000000, 0.45));
+  hollow(0, 0, mix(sand, colour, 0.35));
+  hollow(-1, floorH * 0.24, sand);
+  g.fillRect(CX - half / 2, middle - floorH * 0.22, half, floorH * 0.56);
+  // Grit and loose lumps of the layer's own rock.
+  const random = mulberry32(56 + slot);
+  for (let i = 0; i < 26; i++) {
+    g.fillStyle(mix(sand, colour, 0.35 + 0.35 * random()), 1);
+    const x = CX - half + 22 + ((i + random()) * (2 * half - 44)) / 26;
+    g.fillCircle(x, middle + floorH * (0.5 * random() - 0.2), floorH * (0.025 + 0.035 * random()));
+  }
+  for (const [side, size] of [
+    [-0.78, 0.17],
+    [-0.62, 0.11],
+    [0.72, 0.14],
+  ] as const) {
+    pebble(g, CX + side * half, middle + floorH * 0.17, floorH * size, mix(colour, PIT, 0.25));
+  }
+}
+
+/**
+ * The whole stack, index 0 at the bottom; `opened` says which layers are dug. High contrast has
+ * flat layers with white outlines instead of rock.
+ */
+function paintLayers(
+  g: Phaser.GameObjects.Graphics,
+  { top, layerH }: PaintedLayers,
+  opened: readonly boolean[],
+  plain: boolean,
+): void {
+  const n = opened.length;
+  const height = layerH - LAYER_SEAM;
+  const left = CX - LAYER_W / 2;
+  // Top layer first: each rock layer's top edge lies over the foot of the one above it.
+  for (let slot = n - 1; slot >= 0; slot--) {
+    const y = top + (n - 1 - slot) * layerH;
+    if (!plain) {
+      paintRock(g, slot, y, height, slot === n - 1);
+      if (opened[slot]) paintPit(g, slot, y, height);
+      continue;
+    }
+    g.fillStyle(LAYER_FILL[slot % LAYER_FILL.length]!, 1);
+    g.fillRect(left, y, LAYER_W, height);
+    g.lineStyle(3, 0xffffff, 1);
+    g.strokeRect(left, y, LAYER_W, height);
+    if (opened[slot]) {
+      const inset = (8 * layerH) / LAYER_H;
+      g.fillStyle(PIT, 1);
+      g.fillRect(left + 8, y + inset, LAYER_W - 16, height - 2 * inset);
+    }
+  }
+}
+
+/**
+ * A layer button in its layer's rock. The pebbles and the wavy foot are darker than the colour
+ * behind them, so the white words keep their contrast. High contrast replaces the whole
+ * background (index.html).
+ */
+function rockButton(slot: number): string {
+  const colour = LAYER_FILL[slot % LAYER_FILL.length]!;
+  const dark = hex(mix(colour, 0x000000, 0.25));
+  const darker = hex(mix(colour, 0x000000, 0.45));
+  const tile = (height: number, shapes: string): string =>
+    `url("data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='260' height='${height}'>${shapes}</svg>`,
+    )}")`;
+  const oval = (cx: number, cy: number, rx: number, fill: string): string =>
+    `<ellipse cx='${cx}' cy='${cy}' rx='${rx}' ry='${rx * 0.65}' fill='${fill}'/>`;
+  const foot = tile(
+    18,
+    `<path d='M0 9Q33 3 65 9T130 9T195 9T260 9V18H0Z' fill='${dark}'/>` +
+      oval(22, 12, 7, darker) +
+      oval(34, 14, 3.5, darker) +
+      oval(104, 13, 5, darker) +
+      oval(168, 11, 3, darker) +
+      oval(218, 13, 8, darker),
+  );
+  const head = tile(
+    12,
+    oval(14, 6, 2.5, dark) +
+      oval(61, 4, 1.5, darker) +
+      oval(93, 7, 4, dark) +
+      oval(150, 5, 2, darker) +
+      oval(197, 7, 1.5, darker) +
+      oval(236, 4, 3.5, dark),
+  );
+  // Each button starts its tiles elsewhere, so no two look the same.
+  const shift = slot * 71;
+  const rim = hex(mix(colour, 0xffffff, 0.5));
+  return `background:${foot} ${shift}px 100% / 260px 18px repeat-x,${head} ${-shift}px 0 / 260px 12px repeat-x ${hex(colour)};border:2px solid ${rim};`;
+}
 
 const KEYS: readonly [string, number][] = [
   ['UP', -1],
@@ -121,7 +407,9 @@ export class FossilLayersGame extends MiniGameScene {
   private digging = false;
   private dig = { k: 0 };
   private pending: Phaser.Time.TimerEvent[] = [];
-  private gfx: Phaser.GameObjects.Graphics | null = null;
+  /** The painted layers, baked; repainted only when `artKey` changes. */
+  private art: StillArt | null = null;
+  private artKey = '';
   /** Size and place of the painted layers, fitted to the room above the words. */
   private painted = FULL_SIZE;
   /** html[data-high-contrast="true"], read at build. */
@@ -153,13 +441,14 @@ export class FossilLayersGame extends MiniGameScene {
     this.highContrast =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
-    this.gfx = this.add.graphics();
+    this.artKey = this.layersKey();
+    this.art = stillArt(this, 'fossil-layers', this.artBox(), this.paintNow);
     this.buildDom();
     this.bindInput();
     this.onTeardown(() => {
       this.clearPending();
-      if (this.gfx?.scene) this.gfx.destroy();
-      this.gfx = null;
+      this.art?.destroy();
+      this.art = null;
       this.status = this.factEl = null;
       this.cards = new Map();
       this.layerBtns = [];
@@ -363,29 +652,37 @@ export class FossilLayersGame extends MiniGameScene {
 
   // --- drawing and DOM ----------------------------------------------------------------------
 
-  private draw(): void {
-    const g = this.gfx;
-    if (!g) return;
-    g.clear();
+  /** Which layers are dug open, bottom first. */
+  private openedLayers(): boolean[] {
     const n = this.stack.length;
     const k = this.miniInit.reducedMotion ? (this.digging ? 1 : 0) : this.dig.k;
+    return this.stack.map((_, slot) => this.digging && k * n > n - 1 - slot);
+  }
+
+  /** Everything the painted layers depend on. */
+  private layersKey(): string {
     const { top, layerH } = this.painted;
-    const height = layerH - LAYER_SEAM;
-    const inset = (8 * layerH) / LAYER_H;
-    for (let slot = 0; slot < n; slot++) {
-      const y = top + (n - 1 - slot) * layerH;
-      const opened = this.digging && k * n > n - 1 - slot;
-      g.fillStyle(LAYER_FILL[slot % LAYER_FILL.length]!, 1);
-      g.fillRect(CX - LAYER_W / 2, y, LAYER_W, height);
-      if (this.highContrast) {
-        g.lineStyle(3, 0xffffff, 1);
-        g.strokeRect(CX - LAYER_W / 2, y, LAYER_W, height);
-      }
-      if (opened) {
-        g.fillStyle(0xf2e6c8, 1);
-        g.fillRect(CX - LAYER_W / 2 + 8, y + inset, LAYER_W - 16, height - 2 * inset);
-      }
-    }
+    return `${top}:${layerH}:${this.openedLayers().map(Number).join('')}`;
+  }
+
+  private artBox(): StillBox {
+    const { top, layerH } = this.painted;
+    return {
+      x: CX - LAYER_W / 2 - ART_PAD,
+      y: Math.floor(top) - ART_PAD,
+      width: LAYER_W + 2 * ART_PAD,
+      height: Math.ceil(this.stack.length * layerH) + 2 * ART_PAD,
+    };
+  }
+
+  private paintNow = (g: Phaser.GameObjects.Graphics): void =>
+    paintLayers(g, this.painted, this.openedLayers(), this.highContrast);
+
+  private draw(): void {
+    const key = this.layersKey();
+    if (!this.art || key === this.artKey) return;
+    this.artKey = key;
+    this.art.repaint(this.paintNow, this.artBox());
   }
 
   /** Re-labels every card and layer from the state. Text and ARIA carry the state, not colour. */
@@ -556,15 +853,15 @@ export class FossilLayersGame extends MiniGameScene {
    * They are on the canvas and move no DOM, so this cannot change what it measures.
    */
   private fitPainted(box: DOMRect, missionBottom: number): void {
-    const { root, gfx } = this;
-    if (!root || !gfx) return;
+    const { root, art } = this;
+    if (!root || !art) return;
     const pxPerUnit = box.height / DESIGN_HEIGHT;
     const wordsTop = root.getBoundingClientRect().top;
     // Nothing measurable (not laid out): leave the layers as they are.
     if (!(pxPerUnit > 0) || !Number.isFinite(missionBottom + wordsTop)) return;
     const n = this.stack.length;
     const fit = fitPaintedLayers(n, missionBottom - box.top, wordsTop - box.top, pxPerUnit);
-    gfx.setVisible(fit !== null);
+    art.image.setVisible(fit !== null);
     this.setPainted(fit ?? FULL_SIZE);
   }
 
@@ -632,8 +929,9 @@ export class FossilLayersGame extends MiniGameScene {
       root.insertBefore(noteEl, deckBox);
     }
     const base = two ? TIGHT : ROOMY;
-    for (const b of this.layerBtns) {
-      b.style.cssText = `${base}display:block;margin:2px auto;width:${two ? '100%' : `${LAYER_W}px`};max-width:${LAYER_W}px;`;
+    for (const [i, b] of this.layerBtns.entries()) {
+      const rock = rockButton(this.layerBtns.length - 1 - i);
+      b.style.cssText = `${base}display:block;margin:2px auto;width:${two ? '100%' : `${LAYER_W}px`};max-width:${LAYER_W}px;${rock}`;
     }
     for (const [id, b] of this.cards) {
       b.style.cssText = base;
@@ -646,7 +944,7 @@ export class FossilLayersGame extends MiniGameScene {
       this.markCard(id, b);
     }
     // The painted rock layers would lie behind the text in two columns.
-    this.gfx?.setVisible(!two);
+    this.art?.image.setVisible(!two);
   }
 
   /** Text size, zoom and window changes resize the stage, the mission line or the game's own box. */

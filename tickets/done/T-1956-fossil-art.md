@@ -2,7 +2,7 @@
 id: T-1956
 title: Real-looking rock layers in the fossil game
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal
