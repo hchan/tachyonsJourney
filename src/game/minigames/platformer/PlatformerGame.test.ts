@@ -525,13 +525,13 @@ describe('PlatformerGame high contrast', () => {
     h.shutdown();
     return calls;
   }
-  /** Fill colours in force for the platform rectangles (everything but the full-view background). */
+  /** Fill colours in force for the platform slabs: every fill exactly 14 high. */
   function platformFills(calls: Call[]): number[] {
     const out: number[] = [];
     let fill = -1;
     for (const c of calls) {
       if (c.m === 'fillStyle') fill = c.a[0] as number;
-      if (c.m === 'fillRect' && c.a[3] === 14) out.push(fill);
+      if ((c.m === 'fillRect' || c.m === 'fillRoundedRect') && c.a[3] === 14) out.push(fill);
     }
     return out;
   }
@@ -552,7 +552,8 @@ describe('PlatformerGame high contrast', () => {
 
   it('keeps the normal look without the attribute', () => {
     const calls = frame(false);
-    expect(platformFills(calls)).toContain(0x8a8aff);
+    expect(platformFills(calls)).toContain(0xecca8e);
+    expect(platformFills(calls)).not.toContain(0xffffff);
     expect(calls.some((c) => c.m === 'strokeRect')).toBe(false);
   });
 });
@@ -1868,7 +1869,7 @@ describe('PlatformerGame at large text', () => {
       {},
       {
         get: (_t, key) => (x: number, y: number, width: number, height: number) => {
-          if (key === 'fillRect' && height === 14)
+          if ((key === 'fillRect' || key === 'fillRoundedRect') && height === 14)
             boxes.push({ left: x, top: y, right: x + width });
         },
       },
@@ -2081,5 +2082,222 @@ describe('PlatformerGame at large text', () => {
         expect(aside()).toBe(false);
       },
     );
+  });
+});
+
+describe('PlatformerGame scenery', () => {
+  type Call = { m: string; a: unknown[] };
+  interface Layer {
+    calls: Call[];
+    alive: boolean;
+  }
+  type Inner = {
+    gfx: unknown;
+    level: ReturnType<typeof levelFor>;
+    toScreen(x: number, y: number): { x: number; y: number };
+    onReducedMotionChange(on: boolean): void;
+  };
+  const inner = (): Inner => h.scene as unknown as Inner;
+  let layers: Layer[] = [];
+  let proxies: unknown[] = [];
+
+  /** Starts a game whose every Graphics object records its calls, in creation (draw) order. */
+  function record(id: string, opts: { reducedMotion?: boolean; hc?: boolean } = {}): H {
+    h?.shutdown();
+    h?.restore();
+    layers = [];
+    proxies = [];
+    h = createSceneHarness(PlatformerGame, {
+      init: initFor(id, opts.reducedMotion ?? true),
+    });
+    (h.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => {
+      const layer: Layer = { calls: [], alive: true };
+      const proxy: unknown = new Proxy(() => proxy, {
+        get: (_t, key) => {
+          if (key === 'then') return undefined;
+          if (key === 'scene') return layer.alive ? {} : undefined;
+          return (...a: unknown[]) => {
+            if (key === 'destroy') layer.alive = false;
+            layer.calls.push({ m: String(key), a });
+            return proxy;
+          };
+        },
+      });
+      layers.push(layer);
+      proxies.push(proxy);
+      return proxy;
+    };
+    if (opts.hc) {
+      (document as unknown as { documentElement: unknown }).documentElement = {
+        getAttribute: (k: string) => (k === 'data-high-contrast' ? 'true' : null),
+      };
+    }
+    h.create();
+    return h;
+  }
+  /** The layer the ledges and the hero are drawn on. */
+  const main = (): Layer => layers[proxies.indexOf(inner().gfx)]!;
+  const behind = (): Layer[] => layers.slice(0, proxies.indexOf(inner().gfx));
+  const at = (layer: Layer): number[] | undefined =>
+    layer.calls.filter((c) => c.m === 'setPosition').at(-1)?.a as number[] | undefined;
+
+  interface Fill {
+    m: string;
+    colour: number;
+    alpha: number;
+    a: number[];
+  }
+  function fills(layer: Layer): Fill[] {
+    const out: Fill[] = [];
+    let colour = -1;
+    let alpha = 1;
+    for (const c of layer.calls) {
+      if (c.m === 'fillStyle') {
+        colour = c.a[0] as number;
+        alpha = (c.a[1] as number | undefined) ?? 1;
+      } else if (/^fill/.test(c.m)) out.push({ m: c.m, colour, alpha, a: c.a as number[] });
+    }
+    return out;
+  }
+  /** A shape big enough to sit behind a word or a ledge edge; dots and small lamps are not. */
+  const large = (f: Fill): boolean => {
+    if (f.m === 'fillCircle') return f.a[2]! > 14;
+    if (f.m === 'fillRect' || f.m === 'fillRoundedRect' || f.m === 'fillEllipse')
+      return f.a[2]! > 20 && f.a[3]! > 20;
+    return true;
+  };
+  const rgb = (c: number): number[] => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+  const luminance = (c: number): number => {
+    const [r, g, b] = rgb(c).map((v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const ratio = (a: number, b: number): number => {
+    const [lo, hi] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+    return (hi! + 0.05) / (lo! + 0.05);
+  };
+  const saturatedRed = (c: number): boolean => {
+    const [r, g, b] = rgb(c).map((v) => v / 255) as [number, number, number];
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    if (max === min || max !== r) return false;
+    const hue = (((g - b) / (max - min)) * 60 + 360) % 360;
+    const sat = (max - min) / (1 - Math.abs(max + min - 1));
+    return (hue >= 345 || hue <= 20) && sat > 0.7;
+  };
+  const slabs = (): Fill[] => fills(main()).filter((f) => f.a[3] === 14);
+
+  describe.each(['ch03.game', 'ch08.game'])('%s', (id) => {
+    it('paints a layered backdrop behind the ledges', () => {
+      record(id);
+      const back = behind()[0];
+      expect(back).toBeDefined();
+      expect(new Set(fills(back!).map((f) => f.colour)).size).toBeGreaterThan(6);
+    });
+
+    it('keeps the scenery dim enough for white words and 3:1 against every ledge', () => {
+      record(id);
+      h.update(16);
+      const ledges = [...new Set(slabs().map((f) => f.colour))];
+      expect(ledges.length).toBeGreaterThan(1);
+      const scenery = behind().flatMap(fills).filter(large);
+      expect(scenery.length).toBeGreaterThan(20);
+      for (const f of scenery) {
+        expect(saturatedRed(f.colour), f.colour.toString(16)).toBe(false);
+        // A soft haze may be a light colour; a solid shape may not.
+        if (f.alpha > 0.16) {
+          expect(ratio(0xffffff, f.colour), f.colour.toString(16)).toBeGreaterThanOrEqual(4.5);
+          for (const ledge of ledges)
+            expect(ratio(ledge, f.colour), f.colour.toString(16)).toBeGreaterThanOrEqual(3);
+        }
+      }
+    });
+
+    it('draws each ledge slab exactly where the physics has it', () => {
+      record(id);
+      main().calls.length = 0;
+      h.update(16);
+      const { level } = inner();
+      for (const p of level.platforms) {
+        const where = platformAt(p, player().time);
+        const s = inner().toScreen(where.x, where.y);
+        const drawn = slabs().filter((f) => f.a[0] === s.x && f.a[1] === s.y && f.a[2] === p.width);
+        expect(drawn.length, `ledge at ${p.x},${p.y}`).toBeGreaterThan(0);
+      }
+    });
+
+    it('removes every layer on shutdown, and makes them afresh on a restart', () => {
+      let first = 0;
+      for (let run = 0; run < 2; run++) {
+        record(id, { reducedMotion: false });
+        h.update(16);
+        if (run === 0) first = layers.length;
+        expect(layers.length).toBe(first);
+        expect(first).toBeGreaterThan(2);
+        h.shutdown();
+        for (const layer of layers)
+          expect(layer.calls.filter((c) => c.m === 'destroy')).toHaveLength(1);
+      }
+    });
+
+    it('leaves high contrast plain: one layer and no scenery', () => {
+      record(id, { hc: true });
+      h.update(16);
+      expect(layers).toHaveLength(1);
+    });
+
+    it('holds still under reduced motion, also when it is switched on in play', () => {
+      record(id);
+      h.update(16);
+      const where = (): string => JSON.stringify(behind().map(at));
+      const before = where();
+      for (let i = 0; i < 20; i++) h.update(100);
+      expect(where()).toBe(before);
+      record(id, { reducedMotion: false });
+      h.update(16);
+      const moving = where();
+      h.update(2000);
+      expect(where()).not.toBe(moving);
+      // As MiniGameScene does it: the setting is stored first, then the game is told.
+      const live = inner() as unknown as { miniInit: MiniGameInit };
+      live.miniInit = { ...live.miniInit, reducedMotion: true };
+      inner().onReducedMotionChange(true);
+      const stopped = where();
+      h.update(2000);
+      expect(where()).toBe(stopped);
+    });
+  });
+
+  /** Circles of at least `r` px radius, drawn in level places, inside the goal ledge's span. */
+  function atGoal(r: number): Fill[] {
+    const { level } = inner();
+    const goal = level.platforms[level.goal]!;
+    const top = 600 - goal.y;
+    return behind()
+      .flatMap(fills)
+      .filter(
+        (f) =>
+          f.m === 'fillCircle' &&
+          f.a[2]! >= r &&
+          f.a[0]! > goal.x &&
+          f.a[0]! < goal.x + goal.width &&
+          f.a[1]! > top - 100 &&
+          f.a[1]! < top,
+      );
+  }
+
+  it('opens a way out of the star behind the ch03 goal', () => {
+    record('ch03.game');
+    expect(atGoal(100).length).toBeGreaterThan(0);
+  });
+
+  it('gives Molly a round door at the ch08 goal, and the scenery travels with the view', () => {
+    record('ch08.game');
+    expect(atGoal(24).length).toBeGreaterThan(0);
+    player().x = 1200;
+    h.update(16);
+    expect(behind().map(at)).toContainEqual([-560, 0]);
   });
 });
