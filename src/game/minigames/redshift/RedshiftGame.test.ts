@@ -1109,3 +1109,99 @@ describe('RedshiftGame pictures', () => {
     );
   });
 });
+
+describe('RedshiftGame start line', () => {
+  type Rect = { x: number; y: number; w: number; h: number };
+  const stripPct = (nm: number): number => ((nm - 380) / 320) * 100;
+  const galaxies = (): { restNm: number; observedNm: number }[] =>
+    priv().order as unknown as { restNm: number; observedNm: number }[];
+  /** Where the design puts the strips: the left edge of the first, their pitch and width. */
+  const strips: Record<number, { x: number; step: number; w: number }> = {
+    4: { x: 100, step: 280, w: 240 },
+    5: { x: 30, step: 252, w: 212 },
+  };
+
+  it.each([false, true])(
+    'dashes where the line began on every strip, past the marker (high contrast %s)',
+    (hc) => {
+      const rects: Rect[] = [];
+      const proxy: unknown = new Proxy(() => proxy, {
+        get: (_t, m) =>
+          m === 'then'
+            ? undefined
+            : (x: number, y: number, w: number, h: number) => {
+                if (m === 'fillRect') rects.push({ x, y, w, h });
+                return proxy;
+              },
+      });
+      h = createSceneHarness(RedshiftGame, { init: mk() });
+      (document as unknown as { documentElement: unknown }).documentElement = {
+        getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+      };
+      h.create();
+      (h.scene as unknown as { gfx: unknown }).gfx = proxy;
+      for (const count of [4, 5]) {
+        if (count === 5) finishRound1();
+        rects.length = 0;
+        (h.scene as unknown as { draw(): void }).draw();
+        const at = strips[count]!;
+        galaxies().forEach((gal, i) => {
+          const left = at.x + i * at.step;
+          const onStrip = rects.filter((r) => r.x >= left - 8 && r.x < left + at.w + 8);
+          const centredOn = (nm: number, r: Rect): boolean =>
+            Math.abs(r.x + r.w / 2 - (left + (stripPct(nm) / 100) * at.w)) < 0.001;
+          const marker = onStrip.filter((r) => r.w >= 4 && r.h > 20);
+          expect(marker.every((r) => centredOn(gal.observedNm, r))).toBe(true);
+          expect(marker).toHaveLength(2);
+          const dashes = onStrip.filter((r) => r.w === 2);
+          expect(dashes.every((r) => centredOn(gal.restNm, r))).toBe(true);
+          // Broken into separate dashes, so it is not told from the marker by colour.
+          expect(dashes.length).toBeGreaterThan(2);
+          dashes
+            .slice(1)
+            .forEach((d, n) => expect(d.y).toBeGreaterThan(dashes[n]!.y + dashes[n]!.h));
+          // Seen above and below even when it sits right under the marker.
+          const top = Math.min(...marker.map((r) => r.y));
+          const bottom = Math.max(...marker.map((r) => r.y + r.h));
+          expect(dashes[0]!.y + dashes[0]!.h).toBeLessThan(top);
+          expect(dashes.at(-1)!.y + dashes.at(-1)!.h).toBeGreaterThan(bottom + 4);
+          // Under the marker, not over it.
+          expect(rects.indexOf(dashes.at(-1)!)).toBeLessThan(rects.indexOf(marker[0]!));
+        });
+      }
+    },
+  );
+
+  it("draws the same dashed line on each card's own strip, under its marker, in both rounds", () => {
+    start();
+    const check = (): void => {
+      cards().forEach((card, i) => {
+        const strip = card.children[1]!;
+        const [tick, rest] = strip.children as [FakeNode, FakeNode];
+        const gal = galaxies()[i]!;
+        expect(strip.attrs['aria-hidden']).toBe('true');
+        expect(Number.parseFloat(rest.style.left!)).toBeCloseTo(stripPct(gal.restNm), 6);
+        expect(Number.parseFloat(tick.style.left!)).toBeCloseTo(stripPct(gal.observedNm), 6);
+        expect(rest.style.cssText).toContain('repeating-linear-gradient');
+        // The dashes run past both edges of the strip; the marker stops short of them.
+        expect(rest.style.cssText).toMatch(/top:-\d+px;bottom:-\d+px;/);
+        expect(tick.style.cssText).toMatch(/top:calc\(\d+px[^;]*;bottom:calc\(\d+px/);
+        expect(tick.style.cssText).toContain('z-index:1;');
+      });
+    };
+    check();
+    finishRound1();
+    expect(cards()).toHaveLength(5);
+    check();
+  });
+
+  it('says what the dashes are, in DOM text with the established tag', () => {
+    start();
+    const caption = all().find(
+      (n) => n.tag === 'p' && /a billionth of a metre/.test(n.textContent),
+    )!;
+    expect(caption.textContent).toContain(
+      ' Dashes show where the line was before space stretched its light. (established science)',
+    );
+  });
+});
