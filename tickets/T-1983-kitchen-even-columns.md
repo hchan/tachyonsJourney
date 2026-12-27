@@ -2,7 +2,7 @@
 id: T-1983
 title: Star Kitchen tiles stay bright and keep their place when two fuse
 kind: bug
-status: draft
+status: ready
 chapter: ch02
 parent: T-1933
 priority: normal
