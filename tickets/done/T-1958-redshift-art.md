@@ -2,7 +2,7 @@
 id: T-1958
 title: Small galaxies and rainbow strips in the redshift game
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal
