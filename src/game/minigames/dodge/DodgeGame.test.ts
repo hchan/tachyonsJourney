@@ -7,12 +7,15 @@ import type { FakeDocument, FakeNode } from '../testing/sceneHarness';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
-vi.mock('../castGlyph', () => ({ drawCastGlyph: vi.fn() }));
+vi.mock('../castGlyph', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../castGlyph')>()),
+  drawCastGlyph: vi.fn(),
+}));
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { DodgeGame } = await import('./DodgeGame');
 const { winSparkle } = await import('../winSparkle');
-const { drawCastGlyph } = await import('../castGlyph');
+const { CAST_GLYPHS, drawCastGlyph } = await import('../castGlyph');
 
 const spec: MiniGameSpec = {
   id: 'ch01.game',
@@ -574,31 +577,143 @@ describe.each(['ch01.game', 'ch11.game'])('DodgeGame %s steering on the canvas',
 });
 
 describe('DodgeGame cast glyphs', () => {
-  const glyphs = (i: MiniGameInit): { x: number; r: number; look: unknown }[] => {
-    vi.mocked(drawCastGlyph).mockClear();
+  const init11 = {
+    ...init,
+    chapterId: 'ch11-war-within-the-universe',
+    spec: { ...spec, id: 'ch11.game', family: 'dodge' },
+  } as MiniGameInit;
+  type G = { r: number; look: unknown; alpha: unknown };
+  const glyphs = (i: MiniGameInit, slowLeftMs = 0): G[] => {
     h = createSceneHarness(DodgeGame, { init: i });
     h.create();
+    const s = h.scene as unknown as { state: object };
+    s.state = { ...s.state, slowLeftMs };
+    vi.mocked(drawCastGlyph).mockClear();
     h.update(16);
     h.shutdown();
-    return vi.mocked(drawCastGlyph).mock.calls.map((c) => ({ x: c[1], r: c[3], look: c[4] }));
+    return vi
+      .mocked(drawCastGlyph)
+      .mock.calls.map((c) => ({ r: c[3], look: c[4], alpha: c[5] ?? 1 }));
   };
 
-  it('ch01 draws Tachyon (yellow, one eye) as the ship and Tera (two eyes, blush) as the friend', () => {
+  it('ch01 draws Tachyon as the player and Tera as the friend', () => {
     const calls = glyphs(init);
     expect(calls).toHaveLength(2);
-    const tera = calls.find((c) => c.r !== PLAYER_RADIUS);
-    const ship = calls.find((c) => c.r === PLAYER_RADIUS);
-    expect(ship?.look).toEqual({ body: 0xf4f32d, eyes: 1 });
-    expect(tera?.look).toEqual({ body: 0xff88cc, eyes: 2, blush: true });
+    expect(calls.find((c) => c.r === PLAYER_RADIUS)?.look).toBe(CAST_GLYPHS.tachyon);
+    expect(calls.find((c) => c.r !== PLAYER_RADIUS)?.look).toBe(CAST_GLYPHS.tera);
   });
 
-  it('ch11 keeps its current look and draws no glyphs', () => {
-    const init11 = {
-      ...init,
-      chapterId: 'ch11-war-within-the-universe',
-      spec: { ...spec, id: 'ch11.game', family: 'dodge' },
-    } as MiniGameInit;
-    expect(glyphs(init11)).toHaveLength(0);
+  it('ch11 draws Tachyon as the player, not a blue dot', () => {
+    expect(glyphs(init11)).toEqual([{ r: PLAYER_RADIUS, look: CAST_GLYPHS.tachyon, alpha: 1 }]);
+  });
+
+  it('ch11 still fades the player while a hit slows it', () => {
+    expect(glyphs(init11, 1000)[0]?.alpha).toBe(0.5);
+  });
+});
+
+describe('DodgeGame scenery shapes', () => {
+  type Call = { m: string; a: unknown[]; fill: number; alpha: number };
+  type Point = { x: number; y: number };
+  type D = {
+    gfx: unknown;
+    elapsed: number;
+    hazards: { x: number; y: number; r: number; speed: number }[];
+  };
+  const rock = { x: 600, y: 300, r: 41, speed: 0 };
+
+  /** Starts `id`, then returns a function that draws one frame and gives its calls. */
+  function start(id: string, hc = false, hazard = rock): () => Call[] {
+    h = createSceneHarness(DodgeGame, { init: { ...init, spec: { ...spec, id } } });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    h.create();
+    let calls: Call[] = [];
+    let fill = -1;
+    let alpha = 1;
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              if (m === 'fillStyle') [fill, alpha] = [a[0] as number, (a[1] as number) ?? 1];
+              calls.push({ m: String(m), a, fill, alpha });
+              return proxy;
+            },
+    });
+    const s = h.scene as unknown as D;
+    s.gfx = proxy;
+    s.hazards = [{ ...hazard }];
+    return () => {
+      calls = [];
+      h.update(16);
+      return calls;
+    };
+  }
+  /** The filled circles and polygons that lie around a centre, within `reach` of it. */
+  function around(calls: Call[], at: Point, reach: number): Call[] {
+    const near = (p: Point): boolean => Math.hypot(p.x - at.x, p.y - at.y) <= reach;
+    return calls.filter((c) => {
+      if (c.m === 'fillPoints') return (c.a[0] as Point[]).every(near);
+      if (c.m !== 'fillCircle') return false;
+      return near({ x: c.a[0] as number, y: c.a[1] as number }) && (c.a[2] as number) <= reach;
+    });
+  }
+  const outline = (calls: Call[], at: Point): Point[] => {
+    const body = around(calls, at, rock.r * 1.2).find((c) => c.m === 'fillPoints');
+    return (body?.a[0] as Point[] | undefined)?.map((p) => ({ x: p.x - at.x, y: p.y - at.y })) ?? [];
+  };
+
+  it('ch11 draws an asteroid as a lumpy rock that keeps close to its hit circle', () => {
+    const calls = start('ch11.game')();
+    const radii = outline(calls, rock).map((p) => Math.hypot(p.x, p.y));
+    expect(radii.length).toBeGreaterThanOrEqual(8);
+    expect(Math.min(...radii)).toBeGreaterThanOrEqual(rock.r * 0.85);
+    expect(Math.max(...radii)).toBeLessThanOrEqual(rock.r * 1.1);
+    expect(Math.max(...radii) - Math.min(...radii)).toBeGreaterThan(rock.r * 0.08);
+    // Shaded and cratered, not one flat colour.
+    expect(new Set(around(calls, rock, rock.r * 1.2).map((c) => c.fill)).size).toBeGreaterThan(2);
+    h.shutdown();
+  });
+
+  it('a rock keeps its shape as it moves', () => {
+    const draw = start('ch11.game', false, { ...rock, speed: 250 });
+    const s = h.scene as unknown as D;
+    const at = (): Point => ({ x: s.hazards[0]!.x, y: s.hazards[0]!.y });
+    const first = outline(draw(), at());
+    const xBefore = at().x;
+    const second = outline(draw(), at());
+    expect(at().x).toBeLessThan(xBefore);
+    expect(second).toHaveLength(first.length);
+    second.forEach((p, i) => expect(Math.hypot(p.x - first[i]!.x, p.y - first[i]!.y)).toBeLessThan(1e-6));
+    h.shutdown();
+  });
+
+  it('ch01 draws the hot clumps with a warm glow around them', () => {
+    const calls = start('ch01.game')();
+    const glow = around(calls, rock, rock.r * 1.8).filter((c) => c.alpha < 1);
+    expect(glow.some((c) => c.m === 'fillCircle' && (c.a[2] as number) > rock.r)).toBe(true);
+    for (const c of glow) expect((c.fill >> 16) & 0xff).toBeGreaterThan(c.fill & 0xff);
+    h.shutdown();
+  });
+
+  it.each(['ch01.game', 'ch11.game'])('%s draws nothing translucent in high contrast', (id) => {
+    const calls = start(id, true)();
+    const leader = leaderPos(16, false);
+    const shapes = [...around(calls, rock, 100), ...around(calls, leader, 100)];
+    expect(shapes.length).toBeGreaterThan(0);
+    for (const c of shapes) expect(c.alpha).toBe(1);
+    h.shutdown();
+  });
+
+  it('ch11 draws the distant star with a soft glow and twinkle points', () => {
+    const calls = start('ch11.game')();
+    const leader = leaderPos(16, false);
+    const parts = around(calls, leader, 80);
+    expect(parts.some((c) => c.alpha < 1 && (c.a[2] as number) > 30)).toBe(true);
+    expect(parts.some((c) => c.m === 'fillPoints')).toBe(true);
+    h.shutdown();
   });
 });
 
