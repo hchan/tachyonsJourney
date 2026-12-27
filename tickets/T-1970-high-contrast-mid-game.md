@@ -27,3 +27,4 @@ Games: barcode, dodge, force, fossils, fusion, platformer, ratio, redshift, spin
 
 - Plan first: one shared watcher that calls each game back is likely better than twelve copies. Split into sub-tickets with exact files before building.
 - Baked pictures come from `src/game/minigames/stillArt.ts`; the sky (`miniGameSky.ts`) already follows the setting through CSS.
+- `StringGame.ts` (T-1946): in high contrast, friends not reached yet no longer have a white outline, as the old beads did. Give them one.

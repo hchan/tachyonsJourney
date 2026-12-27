@@ -17,7 +17,7 @@ Chapter 11's opening card says "Earth year 1998 onward" and "On the cosmic calen
 
 Add one calendar event for the 1998 discovery, between `runaway-galaxies` and `today`, and mark it with T-1971's `datesChapter` field so chapter 11 is dated by it.
 
-Proposed event: id `speed-up-found`, `yearsAgo: 28` (matches `runaway-galaxies`, 97), tag `established`, title "Scientists spot the speed-up", body "In 1998, astronomers studied exploding stars very far away. The light showed that space is growing faster and faster."
+Proposed event: id `speed-up-found`, `yearsAgo: 28` (matches `runaway-galaxies`, 97), tag `established`, title "Scientists spot the speed-up", body "In 1998, scientists shared a surprise. Light from exploding stars very far away was fainter than they expected. That was a clue that space is growing faster and faster."
 
 ## Acceptance
 
