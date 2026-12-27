@@ -260,7 +260,11 @@ const ROWS: Readonly<Record<string, Row>> = {
           const dirs = ['up', 'down', 'left', 'right', 'into', 'out'];
           const s = priv<{ questions: { answer: string }[] }>(c);
           // The right push for each question, by its number key (1 to 6).
-          for (const q of s.questions) c.press(String(dirs.indexOf(q.answer) + 1));
+          for (const q of s.questions) {
+            c.press(String(dirs.indexOf(q.answer) + 1));
+            // A press during the wobble is not judged, so each wobble ends before the next key.
+            c.settleTweens();
+          }
         },
       },
     ],

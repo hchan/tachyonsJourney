@@ -475,8 +475,11 @@ export class ForceGame extends MiniGameScene {
 
   private choose(dir: Dir): void {
     if (this.isFinished || this.panelOpen) return;
-    // A wobble still going ends here, so that no pick is made against the old picture.
+    // A press while the answered picture is still up only brings in the new one: nothing is judged
+    // against a picture the child has not seen.
+    const unseen = this.held !== null;
     this.endWobble();
+    if (unseen) return;
     const q = this.question;
     if (dir !== q.answer) {
       if (!this.freeMissUsed) {

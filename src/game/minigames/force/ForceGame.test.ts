@@ -7,7 +7,7 @@ vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMo
 
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { winSparkle } = await import('../winSparkle');
-const { ForceGame } = await import('./ForceGame');
+const { ForceGame, WRONG_HINT } = await import('./ForceGame');
 const { makeRound, DIRS } = await import('../../../core/force');
 
 const spec: MiniGameSpec = {
@@ -66,6 +66,14 @@ function start(init: MiniGameInit = mk()): NonNullable<typeof h> {
 }
 const answers = (): string[] => makeRound(7, 5).map((q) => q.answer);
 const wrongFor = (answer: string): string => DIRS.find((d) => d !== answer)!;
+/** Lets the wobble run to its end: the fake scene never runs a tween itself. */
+const finishWobble = (): void =>
+  (h!.tweens.at(-1)?.config as { onComplete(): void } | undefined)?.onComplete();
+/** A press made once the next picture is there, so the press after it is judged. */
+const pick = (dir: string): void => {
+  h!.click(dirBtn(dir));
+  finishWobble();
+};
 
 describe('ForceGame', () => {
   it('shows the data intro and the howToPlay line as static text', () => {
@@ -412,7 +420,7 @@ describe('ForceGame', () => {
 
   it('Try again keeps the question the child was on, and the free miss is back', () => {
     start();
-    for (const a of answers().slice(0, 4)) h!.click(dirBtn(a));
+    for (const a of answers().slice(0, 4)) pick(a);
     const wrong = wrongFor(answers()[4]!);
     h!.click(dirBtn(wrong));
     h!.click(dirBtn(wrong));
@@ -440,20 +448,20 @@ describe('ForceGame', () => {
   it('gentle difficulty makes a round of three questions', () => {
     start(mk({ difficulty: 'gentle' }));
     expect(status()).toContain('Question 1 of 3');
-    for (const a of answers().slice(0, 3)) h!.click(dirBtn(a));
+    for (const a of answers().slice(0, 3)) pick(a);
     expect(h!.results).toHaveLength(1);
   });
 
   it('Try it easier cuts the round to three and keeps the place', () => {
     start();
-    h!.click(dirBtn(answers()[0]!));
+    pick(answers()[0]!);
     const wrong = wrongFor(answers()[1]!);
     h!.click(dirBtn(wrong));
     h!.click(dirBtn(wrong));
     h!.click(h!.panelButton('Try it easier'));
     expect(status()).toContain('Question 2 of 3');
-    h!.click(dirBtn(answers()[1]!));
-    h!.click(dirBtn(answers()[2]!));
+    pick(answers()[1]!);
+    pick(answers()[2]!);
     expect(h!.results).toHaveLength(1);
   });
 
@@ -463,11 +471,11 @@ describe('ForceGame', () => {
       nodes().find((n) => n.attrs['data-force-progress'] !== undefined)!.textContent;
     const seen: string[] = [prog(), status()];
     expect(prog()).toBe('Pushes found: 0 of 5');
-    h!.click(dirBtn(answers()[0]!));
+    pick(answers()[0]!);
     seen.push(prog(), status());
     expect(prog()).toBe('Pushes found: 1 of 5');
     expect(status()).toMatch(/^Yes! The wire is pushed .+\. Question 2 of 5\./);
-    for (const a of answers().slice(1)) h!.click(dirBtn(a));
+    for (const a of answers().slice(1)) pick(a);
     seen.push(prog(), status());
     expect(status()).toBe('Yes! You found every push. Motors work just like this!');
     for (const s of seen) {
@@ -478,7 +486,7 @@ describe('ForceGame', () => {
 
   it('five correct answers report one win', () => {
     start();
-    for (const a of answers()) h!.click(dirBtn(a));
+    for (const a of answers()) pick(a);
     expect(h!.results).toHaveLength(1);
     expect(h!.results[0]?.outcome).toBe('won');
     h!.click(dirBtn('up'));
@@ -616,17 +624,13 @@ describe('ForceGame', () => {
       at(calls, 'lineBetween').filter(
         ([x1, y1, x2, y2]) => x1 !== x2 && Math.abs(x2! - x1!) === Math.abs(y2! - y1!),
       );
-    /** Lets the wobble run to its end: the fake scene never runs a tween itself. */
-    const finishWobble = (): void =>
-      (h!.tweens.at(-1)?.config as { onComplete(): void } | undefined)?.onComplete();
     /** Runs `check` on every question of several rounds. */
     function eachQuestion(check: (q: ReturnType<typeof makeRound>[number]) => void): void {
       for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
         show(mk({ seed }));
         for (const q of makeRound(seed, 5)) {
           check(q);
-          h!.click(dirBtn(q.answer));
-          finishWobble();
+          pick(q.answer);
         }
         h!.restore();
       }
@@ -780,20 +784,53 @@ describe('ForceGame', () => {
         expect(atOnce).toBeGreaterThan(0);
       });
 
-      it('shows the asked picture before judging a pick made mid-wobble', () => {
+      const question = (n: number): string => makeRound(seed, 5)[n]!.answer;
+      const panelShown = (): boolean => !(h!.panelButton('Try again')?.hidden ?? true);
+
+      it('shows the asked picture, and judges nothing, on a pick made mid-wobble', () => {
         const want = midWobble();
-        h!.click(dirBtn(wrongFor(makeRound(seed, 5)[1]!.answer)));
+        const said = status();
+        h!.click(dirBtn(wrongFor(question(1))));
         expect(picture()).toBe(want[1]);
         atRest();
         expect(h!.tweens.every((t) => t.removed)).toBe(true);
+        expect(status()).toBe(said);
       });
 
-      it('ends one wobble before starting the next on a second right pick', () => {
+      it('takes a quick double press of a wrong button as one miss, the free one', () => {
+        midWobble();
+        const said = status();
+        const wrong = wrongFor(question(1));
+        h!.click(dirBtn(wrong));
+        expect(status()).toBe(said);
+        h!.click(dirBtn(wrong));
+        expect(status()).toContain(WRONG_HINT);
+        expect(panelShown()).toBe(false);
+      });
+
+      it('does not open the miss panel on a press mid-wobble when the free miss is used', () => {
+        show(mk({ seed }));
+        h!.click(dirBtn(wrongFor(question(0))));
+        h!.click(dirBtn(question(0)));
+        const said = status();
+        h!.click(dirBtn(wrongFor(question(1))));
+        expect(panelShown()).toBe(false);
+        expect(status()).toBe(said);
+        h!.click(dirBtn(wrongFor(question(1))));
+        expect(panelShown()).toBe(true);
+      });
+
+      it('does not count a right press mid-wobble; the next one is judged', () => {
         const want = midWobble();
-        h!.click(dirBtn(makeRound(seed, 5)[1]!.answer));
+        const said = status();
+        h!.click(dirBtn(question(1)));
+        expect(status()).toBe(said);
         expect(picture()).toBe(want[1]);
         atRest();
-        expect(h!.tweens.map((t) => t.removed)).toEqual([true, false]);
+        expect(h!.tweens.map((t) => t.removed)).toEqual([true]);
+        h!.click(dirBtn(question(1)));
+        expect(status()).toContain('Question 3 of 5');
+        expect(picture()).toBe(want[1]);
         finishWobble();
         expect(picture()).toBe(want[2]);
       });
@@ -956,7 +993,8 @@ describe('ForceGame', () => {
         ];
         expect(place(wire())[0]).toBeCloseTo(640 + dx! * 14 * s);
         expect(place(wire())[1]).toBeCloseTo(y! + dy! * 14 * s);
-        for (const q of rest) h!.click(dirBtn(q.answer));
+        finishWobble();
+        for (const q of rest) pick(q.answer);
         expect(vi.mocked(winSparkle).mock.calls[0]?.slice(1, 3)).toEqual([640, y]);
         h!.shutdown();
         images = [];
