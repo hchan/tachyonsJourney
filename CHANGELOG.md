@@ -1638,3 +1638,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The redshift game now shows a small galaxy on each card and strips coloured from violet to red. (T-1958)
 - Star Kitchen tiles now stay where they are and stay bright when two atoms fuse, even when you fuse twice in quick succession. (T-1983)
 - In the starlight barcode game, a star with both helium and sodium now shows its dark lines in the same places as the element rows, and the pair bracket marks sodium's two lines. (T-1979)
+- The "Choose what happens next" screen now opens at its heading and question, even with large text in a small window. (T-1976)

@@ -2,7 +2,7 @@
 id: T-1976
 title: Sound captions can be read over the full-window screens
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal

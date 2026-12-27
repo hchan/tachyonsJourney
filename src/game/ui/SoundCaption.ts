@@ -6,6 +6,7 @@
  * visibility:hidden, which can stop screen readers announcing the next caption.
  * It is one line at the top of the stage; CAPTION_CLEAR is the room it needs there.
  * It is centred, unless a game asks for the place beside Menu: see askCaptionAside.
+ * Over the full-window screens it is lifted above them, and they leave it its line: see SCREEN_CSS.
  */
 import type { CueRecipe } from '../../core/audio/recipes';
 import { uiFont } from '../../core/uiScale';
@@ -22,10 +23,12 @@ const LINE_HEIGHT = 1.2;
 
 const CENTRED = `left:50%;transform:translateX(-50%);padding:${PAD} 0.75rem;font-size:${uiFont(1)};`;
 /**
- * Beside the Menu button: it ends 3 font sizes, 1rem and 3px from the right edge, and never less
- * than the 58px that Menu's smallest box (46px) needs. The sides are narrower than centred.
+ * Room for the Menu button at the right edge: 3 font sizes, 1rem and 3px, and never less than the
+ * 58px that Menu's smallest box (46px) needs.
  */
-const ASIDE = `right:max(calc(${uiFont(3)} + 1rem + 3px), 58px);padding:${PAD} min(0.75rem, 0.5em);`;
+const MENU_ROOM = `max(calc(${uiFont(3)} + 1rem + 3px), 58px)`;
+/** Beside the Menu button. The sides are narrower than centred. */
+const ASIDE = `right:${MENU_ROOM};padding:${PAD} min(0.75rem, 0.5em);`;
 /**
  * Beside Menu at the largest text size, a frame under 450px tall also stops the font short (16px in
  * a 360px frame), or the longest caption would still reach ch03's flag ledge at 640x360.
@@ -57,6 +60,23 @@ export function askCaptionAside(when: () => boolean): () => void {
  */
 export const CAPTION_CLEAR = `calc(${TOP} + ${uiFont(1)} * ${LINE_HEIGHT} + ${PAD} * 2 + ${PAD})`;
 
+/** The full-window dimmed screens, each a child of the UI root at z-index 9. */
+const SCREENS = ':is(.ending-choice, .ending, section[aria-label="Fact card"])';
+const CLEAR_LINE = `${CAPTION_CLEAR} solid transparent`;
+const STAGE_W = 'var(--stage-w, 100vw)';
+/**
+ * While one of SCREENS is up (T-1976): the caption sits above it, under the dialogs (20), centred in
+ * the room left of Menu. The screen starts its scroll box below the caption's line, so no words or
+ * button pass under it. A tall window at normal text size leaves the same room at the
+ * bottom of the two centred screens, which then stay where they were. A stylesheet, not place():
+ * a screen can open while a caption is already showing.
+ */
+const SCREEN_CSS = `
+.ui-root:has(> ${SCREENS}) > .sound-caption { z-index:10 !important;left:calc(50% - ${MENU_ROOM} / 2) !important;right:auto !important;transform:translateX(-50%) !important;max-width:min(90%, calc(${STAGE_W} - ${MENU_ROOM} - 0.5rem)) !important; }
+.ui-root > ${SCREENS} { border-top:${CLEAR_LINE}; }
+@media (min-height: 576px) { html[data-text-size="normal"] .ui-root > :is(.ending-choice, section[aria-label="Fact card"]) { border-bottom:${CLEAR_LINE}; } }
+`;
+
 interface CaptionNode {
   textContent: string | null;
   className: string;
@@ -67,7 +87,9 @@ interface CaptionNode {
 
 export interface SoundCaptionOptions {
   doc: {
-    createElement(tag: 'div'): unknown;
+    createElement(tag: 'div' | 'style'): unknown;
+    /** Takes SCREEN_CSS. */
+    head?: { append(...nodes: unknown[]): void };
     /** Read for the text size (`data-text-size`, set by applySettings). */
     documentElement?: { getAttribute(name: string): string | null };
   };
@@ -117,6 +139,13 @@ export function createSoundCaption({
   };
   show('');
   parent.append(el);
+  const sheet = doc.head
+    ? (doc.createElement('style') as { textContent: string | null; remove(): void })
+    : null;
+  if (sheet) {
+    sheet.textContent = SCREEN_CSS;
+    doc.head?.append(sheet);
+  }
   placers.add(place);
 
   let last = -Infinity;
@@ -146,6 +175,7 @@ export function createSoundCaption({
       stop();
       stopTimer();
       el.remove();
+      sheet?.remove();
     },
   };
 }

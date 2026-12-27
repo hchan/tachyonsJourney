@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { bodyFontStack } from './fonts';
 import { askCaptionAside, CAPTION_CLEAR, CAPTION_HOLD_MS, createSoundCaption } from './SoundCaption';
@@ -26,13 +27,22 @@ function setup(textSize?: string) {
       this.removed = true;
     },
   };
+  const sheet = {
+    textContent: '' as string | null,
+    removed: false,
+    remove() {
+      this.removed = true;
+    },
+  };
   const appended: unknown[] = [];
+  const inHead: unknown[] = [];
   const listeners = new Set<(r: { caption: string }) => void>();
   let t = 0;
   const timers: { fn: () => void; cleared: boolean }[] = [];
   const cap = createSoundCaption({
     doc: {
-      createElement: () => el,
+      createElement: (tag) => (tag === 'style' ? sheet : el),
+      head: { append: (...n: unknown[]) => inHead.push(...n) },
       documentElement: {
         getAttribute: (name) => (name === 'data-text-size' ? root.textSize : null),
       },
@@ -59,6 +69,8 @@ function setup(textSize?: string) {
     el,
     root,
     appended,
+    sheet,
+    inHead,
     listeners,
     cap,
     cue,
@@ -262,5 +274,68 @@ describe('createSoundCaption', () => {
     expect(s.listeners.size).toBe(0);
     expect(s.el.removed).toBe(true);
     expect(s.fire()).toBeUndefined();
+  });
+});
+
+describe('over the full-window screens', () => {
+  /** Each rule of the sheet: its selector and its declarations. */
+  const rules = () =>
+    [...(setup().sheet.textContent ?? '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+      selector: m[1]!.trim(),
+      body: m[2]!,
+    }));
+  const SCREENS = ':is(.ending-choice, .ending, section[aria-label="Fact card"])';
+  const caption = () => rules().find((r) => r.selector.endsWith('> .sound-caption'))!;
+  const screens = () => rules().find((r) => r.selector === `.ui-root > ${SCREENS}`)!;
+  const MENU = 'max(calc(calc(3rem * var(--ui-scale,1)) + 1rem + 3px), 58px)';
+
+  it('names the screens as they are built', () => {
+    const source = (file: string) => readFileSync(`src/game/scenes/${file}`, 'utf8');
+    expect(source('EndingChoiceScene.ts')).toContain("root.className = 'ending-choice';");
+    expect(source('EndingScene.ts')).toContain("root.className = 'ending';");
+    expect(source('ResultScene.ts')).toContain("root.setAttribute('aria-label', 'Fact card');");
+    for (const file of ['EndingChoiceScene.ts', 'EndingScene.ts', 'ResultScene.ts']) {
+      expect(source(file)).toContain("zIndex: '9',");
+    }
+  });
+
+  it('lifts the caption above a screen, under the dialogs, only while one is up', () => {
+    const rule = caption();
+    expect(rule.selector).toBe(`.ui-root:has(> ${SCREENS}) > .sound-caption`);
+    const z = Number(/z-index:(\d+) !important/.exec(rule.body)?.[1]);
+    expect(z).toBeGreaterThan(9);
+    expect(z).toBeLessThan(20);
+    // It never takes a click: the sheet must not give the pointer back.
+    expect(rule.body).not.toContain('pointer-events');
+  });
+
+  it('centres the caption in the room left of Menu, wherever it sat before', () => {
+    const { body } = caption();
+    expect(body).toContain(`left:calc(50% - ${MENU} / 2) !important;right:auto !important;`);
+    expect(body).toContain('transform:translateX(-50%) !important;');
+    expect(body).toContain(
+      `max-width:min(90%, calc(var(--stage-w, 100vw) - ${MENU} - 0.5rem)) !important;`,
+    );
+  });
+
+  it('has each screen leave the caption its line, so no heading or button scrolls under it', () => {
+    expect(screens().body).toContain(`border-top:${CAPTION_CLEAR} solid transparent;`);
+  });
+
+  it('keeps a centred screen where it was in a tall window at normal text size', () => {
+    const sheet = setup().sheet.textContent ?? '';
+    const balance = /@media \(min-height: 576px\) \{\s*([^{}]+)\{([^{}]*)\}/.exec(sheet)!;
+    expect(balance[1]!.trim()).toBe(
+      'html[data-text-size="normal"] .ui-root > :is(.ending-choice, section[aria-label="Fact card"])',
+    );
+    expect(balance[2]).toContain(`border-bottom:${CAPTION_CLEAR} solid transparent;`);
+  });
+
+  it('adds one sheet to the head and takes it away with the caption', () => {
+    const s = setup();
+    expect(s.inHead).toEqual([s.sheet]);
+    expect(s.sheet.removed).toBe(false);
+    s.cap.destroy();
+    expect(s.sheet.removed).toBe(true);
   });
 });
