@@ -17,6 +17,8 @@ function fakeScene(sceneKey = 'minigame-test') {
   const textures = new Map<string, { width: number; height: number; drawn: Call[] }>();
   const images: FakeImage[] = [];
   const graphics: { calls: Call[] }[] = [];
+  // Phaser's one baking camera: whatever it draws is listed on it, and nothing empties the list.
+  const baking = { renderList: [] as unknown[] };
   const scene = {
     events,
     sys: { settings: { key: sceneKey } },
@@ -28,7 +30,8 @@ function fakeScene(sceneKey = 'minigame-test') {
       graphics: () => {
         const calls: Call[] = [];
         graphics.push({ calls });
-        return {
+        const g = {
+          constructor: { TargetCamera: baking },
           translateCanvas: (x: number, y: number) => calls.push(['translateCanvas', x, y]),
           fillRect: (...a: number[]) => calls.push(['fillRect', ...a]),
           generateTexture: (key: string, width: number, height: number) => {
@@ -36,29 +39,41 @@ function fakeScene(sceneKey = 'minigame-test') {
             const old = textures.get(key);
             const drawn = [...(old?.drawn ?? []), ...calls];
             textures.set(key, { width, height, drawn });
+            baking.renderList.push(g);
             calls.push(['generateTexture', key, width, height]);
           },
           destroy: () => calls.push(['destroy']),
         };
+        return g;
       },
       image: (_x: number, _y: number, key: string) => {
-        const image: FakeImage & Record<string, unknown> = {
+        const heard: (() => void)[] = [];
+        const image: FakeImage & { destroy(): void } & Record<string, unknown> = {
           key,
           origin: [0, 0],
           alive: true,
           setDisplayOrigin: (x: number, y: number) => (image.origin = [x, y]),
           setTexture: (next: string) => {
+            // As Phaser does: a destroyed object has no scene left to find textures in.
+            if (!image.alive) throw new Error('setTexture on a destroyed image');
             image.key = next;
             image.origin = [-1, -1];
           },
-          destroy: () => (image.alive = false),
+          once: (event: string, fn: () => void) => {
+            if (event === 'destroy') heard.push(fn);
+          },
+          destroy: () => {
+            if (!image.alive) return;
+            image.alive = false;
+            for (const fn of heard.splice(0)) fn();
+          },
         };
         images.push(image);
         return image;
       },
     },
   };
-  return { scene: scene as unknown as Phaser.Scene, events, textures, images, graphics };
+  return { scene: scene as unknown as Phaser.Scene, events, textures, images, graphics, baking };
 }
 
 const BOX = { x: -20, y: -140, width: 100.5, height: 60 };
@@ -119,7 +134,8 @@ describe('stillArt', () => {
     expect(f.textures.size).toBe(1);
     expect(f.textures.get(next.key)!.drawn).toHaveLength(2);
     expect(f.images.filter((i) => i.alive)).toHaveLength(1);
-    expect(f.events.listenerCount()).toBe(1);
+    expect(f.events.listenerCount('shutdown')).toBe(1);
+    expect(f.events.listenerCount('destroy')).toBe(1);
   });
 
   it('removes its images and texture, once, and stops listening', () => {
@@ -142,6 +158,59 @@ describe('stillArt', () => {
       expect(f.images.some((i) => i.alive)).toBe(false);
       expect(f.events.listenerCount()).toBe(0);
     }
+  });
+
+  it('cleans up by itself when the scene is destroyed without a shutdown', () => {
+    stillArt(f.scene, 'layer', BOX, square(3)).copy();
+    f.events.emit('destroy');
+    expect(f.textures.size).toBe(0);
+    expect(f.images.some((i) => i.alive)).toBe(false);
+    expect(f.events.listenerCount()).toBe(0);
+  });
+
+  it('repaints round an image that the caller destroyed', () => {
+    const art = stillArt(f.scene, 'layer', BOX, square(3));
+    const gone = art.copy();
+    const stays = art.copy() as unknown as FakeImage;
+    gone.destroy();
+    art.image.destroy();
+    expect(() => art.repaint(square(5), { x: -8, y: 4, width: 16, height: 16 })).not.toThrow();
+    expect(stays.origin).toEqual([8, -4]);
+    art.destroy();
+    expect(f.images.some((i) => i.alive)).toBe(false);
+  });
+
+  it('does nothing when a destroyed picture is repainted', () => {
+    const art = stillArt(f.scene, 'layer', BOX, square(3));
+    art.destroy();
+    art.repaint(square(5));
+    expect(f.textures.size).toBe(0);
+    expect(f.graphics).toHaveLength(1);
+  });
+
+  it('leaves the newer picture alone when an old handle is repainted', () => {
+    const old = stillArt(f.scene, 'layer', BOX, square(3));
+    const next = stillArt(f.scene, 'layer', BOX, square(5));
+    const drawn = [...f.textures.get(next.key)!.drawn];
+    old.repaint(square(9), { x: 0, y: 0, width: 8, height: 8 });
+    expect(f.textures.get(next.key)!.drawn).toEqual(drawn);
+    expect(f.graphics).toHaveLength(2);
+    expect(f.images.at(-1)!.origin).toEqual([20, 140]);
+  });
+
+  it('refuses to copy a destroyed or replaced picture', () => {
+    const old = stillArt(f.scene, 'layer', BOX, square(3));
+    const next = stillArt(f.scene, 'layer', BOX, square(5));
+    expect(() => old.copy()).toThrow(/destroyed or replaced/);
+    next.destroy();
+    expect(() => next.copy()).toThrow(/destroyed or replaced/);
+    expect(f.images).toHaveLength(2);
+  });
+
+  it("takes the dead Graphics off Phaser's baking camera", () => {
+    const art = stillArt(f.scene, 'layer', BOX, square(3));
+    art.repaint(square(5));
+    expect(f.baking.renderList).toEqual([]);
   });
 
   it('leaves the newer picture alone when an old handle is destroyed', () => {

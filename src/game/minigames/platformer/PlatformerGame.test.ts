@@ -2389,6 +2389,12 @@ describe('PlatformerGame scenery', () => {
       );
   }
 
+  it('has the same ch03 windows at both difficulties, so Try it easier can keep their glows', () => {
+    const windows = (gentle: boolean): number[] =>
+      levelFor('ch03.game', { gentle }).platforms.map((p) => (p.move ? p.width : 0));
+    expect(windows(true)).toEqual(windows(false));
+  });
+
   it('puts a glow under each of the moving windows of ch03, and moves it with them', () => {
     record('ch03.game', { reducedMotion: false });
     h.update(16);

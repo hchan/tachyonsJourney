@@ -24,15 +24,30 @@ export interface StillArt {
   readonly key: string;
   /** Shows the picture. setPosition(x, y) puts the paint's (0, 0) there, as on a Graphics. */
   readonly image: Phaser.GameObjects.Image;
-  /** One more Image of the same picture, drawn above those made before it. Removed with it. */
+  /**
+   * One more Image of the same picture, drawn above those made before it. Removed with it. Throws
+   * on a picture that was destroyed or replaced.
+   */
   copy(): Phaser.GameObjects.Image;
-  /** Paints afresh in place of the old picture. Every image keeps its place and draw order. */
+  /**
+   * Paints afresh in place of the old picture. Every image keeps its place and draw order. Does
+   * nothing on a picture that was destroyed or replaced.
+   */
   repaint(paint: StillPaint, box?: StillBox): void;
-  /** Removes the images and the texture. Runs by itself on scene shutdown. */
+  /** Removes the images and the texture. Runs by itself on scene shutdown or destroy. */
   destroy(): void;
 }
 
 const made = new WeakMap<Phaser.Scene, Map<string, StillArt>>();
+
+/** generateTexture lists the Graphics on Phaser's one baking camera, which nothing ever empties. */
+function unlist(g: Phaser.GameObjects.Graphics): void {
+  // Reached through the object, as this file takes only types from Phaser.
+  const graphics = g.constructor as unknown as { TargetCamera?: { renderList?: unknown[] } };
+  const list = graphics.TargetCamera?.renderList ?? [];
+  const at = list.indexOf(g);
+  if (at !== -1) list.splice(at, 1);
+}
 
 /**
  * Bakes `paint` into a texture and adds an Image of it to the scene, at (0, 0). Calling it again
@@ -65,22 +80,35 @@ export function stillArt(
     g.translateCanvas(-kept.x, -kept.y);
     draw(g);
     g.generateTexture(key, Math.ceil(kept.width), Math.ceil(kept.height));
+    unlist(g);
     g.destroy();
   };
-  const copy = (): Phaser.GameObjects.Image => {
+  const show = (): Phaser.GameObjects.Image => {
     const image = scene.add.image(0, 0, key);
     image.setDisplayOrigin(-kept.x, -kept.y);
     images.push(image);
+    // One that the caller destroys drops out: a repaint could not set a texture on it. (The
+    // plainer fake images in the mini-game tests have no `once`.)
+    (image as Partial<Phaser.GameObjects.Image>).once?.('destroy', () => {
+      const at = images.indexOf(image);
+      if (at !== -1) images.splice(at, 1);
+    });
     return image;
   };
+  /** False once destroyed, or once a later art took the name, and the key with it. */
+  const current = (): boolean => arts.get(name) === art;
 
   bake(paint);
-  const image = copy();
+  const image = show();
   const art: StillArt = {
     key,
     image,
-    copy,
+    copy() {
+      if (!current()) throw new Error(`${key}: copy() of a picture that was destroyed or replaced`);
+      return show();
+    },
     repaint(draw, next) {
+      if (!current()) return;
       kept = next ?? kept;
       bake(draw);
       // setTexture takes the new size, and with it a new origin: put ours back.
@@ -90,15 +118,17 @@ export function stillArt(
       }
     },
     destroy() {
-      // A later art may have taken the name, and the key with it: leave that one alone.
-      if (arts.get(name) !== art) return;
+      // Leave a later art's texture alone.
+      if (!current()) return;
       arts.delete(name);
       scene.events.off('shutdown', art.destroy);
+      scene.events.off('destroy', art.destroy);
       for (const one of images.splice(0)) one.destroy();
       drop();
     },
   };
   arts.set(name, art);
   scene.events.once('shutdown', art.destroy);
+  scene.events.once('destroy', art.destroy);
   return art;
 }
