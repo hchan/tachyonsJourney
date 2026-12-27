@@ -8,7 +8,7 @@ priority: high
 size: S
 model: sonnet
 depends: []
-files: [src/story/cosmicCalendar.ts, src/core/chapterOpening.ts, src/core/chapterOpening.test.ts, src/core/chapterOpeningAll.test.ts]
+files: [src/story/cosmicCalendar.ts, src/core/chapterOpening.ts, src/core/chapterOpening.test.ts, src/core/chapterOpeningAll.test.ts, src/core/journeySummary.ts, src/core/journeySummary.test.ts]
 ---
 
 ## Goal
