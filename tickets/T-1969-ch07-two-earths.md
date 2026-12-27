@@ -9,7 +9,7 @@ priority: normal
 size: S
 model: sonnet
 depends: [T-1959]
-files: [src/story/chapters/ch07-a-planet-called-earth.ts, src/story/chapters/ch05-ch08-art.test.ts, src/story/chapters/ch05-ch07-outro.test.ts]
+files: [src/story/chapters/ch07-a-planet-called-earth.ts, src/story/chapters/ch05-ch08-art.test.ts, src/story/chapters/ch05-ch07-outro.test.ts, src/three/stages/ChapterStage.test.ts, docs/THREE-BRIDGE.md, docs/story/CHAPTERS.md]
 ---
 
 ## Goal
@@ -23,7 +23,8 @@ In chapter 7 the Earth prop hangs above Tachyon while the `planet` backdrop fill
 
 ## Notes / DO NOT
 
-- Plan: use the existing `star-system` backdrop, as chapter 5 does, and keep the `earth` prop. If the picture looks wrong, stop and report what you saw instead of drawing a new backdrop.
+- Plan: keep the `earth` prop and use an existing backdrop. Render both `star-system` and `galaxies` for chapter 7, report the pictures, and finish with the one the main session picks. DO NOT draw a new backdrop.
+- `ChapterStage.test.ts` expects at least 3 chapters on the `planet` backdrop; that becomes 2. Update the backdrop columns in the two docs to match.
 - DO NOT change story text, facts or tags.
 - Seen while building T-1959, which moved the backdrop planet and changed no story data.
 - The trailer's title shot and chapters 6 and 8 also use the `planet` backdrop.
