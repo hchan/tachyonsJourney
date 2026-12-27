@@ -2,7 +2,7 @@
 id: T-1935
 title: Smooth, richer space backdrops in the story scenes
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: high

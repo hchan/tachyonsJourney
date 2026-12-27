@@ -1606,3 +1606,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In small windows with large text, the chapter opening card now shows the whole Continue button and opens at the start of its words. (T-1931)
 - The characters in the drawn mini-games are now shaded, smiling orbs with their own accessories, and in both dodge games you play as Tachyon among glowing clumps or lumpy asteroids. (T-1938)
 - Buttons, pop-up panels and the speech box now share one rounded, deep-blue look, with the speaker's name on its own tag, on a midnight-blue page. (T-1934)
+- Space backdrops look smoother and richer, with spiral galaxies, varied stars, softer glows and rings, and a planet lit from the upper left. (T-1935)
