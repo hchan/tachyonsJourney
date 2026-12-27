@@ -8,9 +8,11 @@ vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
 const { winSparkle } = await import('../winSparkle');
 const { createSceneHarness, FakeEmitter: FakeEmitterCtor } =
   await import('../testing/sceneHarness');
-const { StarBarcodeGame, layoutLines, DOUBLET_GAP_PX } = await import('./StarBarcodeGame');
+const { StarBarcodeGame, layoutLines, spectrumColour, DOUBLET_GAP_PX, INK } =
+  await import('./StarBarcodeGame');
 const { createSoundCaption, CAPTION_CLEAR } = await import('../../ui/SoundCaption');
-const { ELEMENT_IDS, ELEMENT_LINES_NM, makeRound } = await import('../../../core/spectralLines');
+const { ELEMENT_IDS, ELEMENT_LINES_NM, makeRound, mysteryLines } =
+  await import('../../../core/spectralLines');
 type ElementId = (typeof ELEMENT_IDS)[number];
 
 const spec: MiniGameSpec = {
@@ -790,5 +792,195 @@ describe('StarBarcodeGame high contrast', () => {
   it('draws no outlines when off', () => {
     const calls = frame(false);
     expect(calls.filter((c) => c.m === 'strokeRect').length).toBe(0);
+  });
+});
+
+describe('StarBarcodeGame starlight', () => {
+  const rgb = (c: number): [number, number, number] => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+  /** Relative luminance, as in WCAG. */
+  const luminance = (c: number): number => {
+    const [r, g, b] = rgb(c).map((v) =>
+      v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4,
+    ) as [number, number, number];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const hue = (c: number): number => {
+    const [r, g, b] = rgb(c);
+    const max = Math.max(r, g, b);
+    const d = max - Math.min(r, g, b);
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+  };
+
+  it.each([
+    [400, 250, 280],
+    [470, 200, 240],
+    [495, 175, 200],
+    [530, 100, 140],
+    [580, 45, 65],
+    [605, 25, 40],
+    [650, 5, 20],
+    [700, 0, 10],
+  ])('light of %i nm has the hue of that place on the scale (%i to %i)', (nm, lo, hi) => {
+    expect(hue(spectrumColour(nm))).toBeGreaterThanOrEqual(lo);
+    expect(hue(spectrumColour(nm))).toBeLessThanOrEqual(hi);
+  });
+
+  it('keeps every colour light enough for the dark lines, with no strong red', () => {
+    for (let nm = 380; nm <= 700; nm += 0.5) {
+      const colour = spectrumColour(nm);
+      expect((luminance(colour) + 0.05) / (luminance(INK) + 0.05)).toBeGreaterThan(5);
+      const [r, g, b] = rgb(colour);
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const saturation = (max - min) / (255 - Math.abs(max + min - 255));
+      if (hue(colour) <= 20 || hue(colour) >= 345) expect(saturation).toBeLessThan(0.7);
+    }
+  });
+
+  interface Picture {
+    key: string;
+    fills: { colour: number; x: number; width: number }[];
+    lines: [number, number, number, number][];
+  }
+  interface Shown {
+    key: string;
+    visible: boolean;
+    alpha: number;
+    destroyed: boolean;
+  }
+  /** A scene that records what is baked into each picture and what is then shown. */
+  function starlight(init: MiniGameInit, highContrast = false) {
+    const baked: Picture[] = [];
+    const images: Shown[] = [];
+    const textures = new Set<string>();
+    const drawn: Picture[] = [];
+    h = createSceneHarness(StarBarcodeGame, { init, browserButtons: true });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && highContrast ? 'true' : null),
+    };
+    const scene = h.scene as unknown as {
+      add: { graphics: () => unknown; image: (x: number, y: number, key: string) => unknown };
+      textures: unknown;
+    };
+    const chain = <T extends object>(t: T): T => {
+      const proxy: T = new Proxy(t, {
+        get: (o, k) => (k in o ? (o as never)[k] : k === 'then' ? undefined : () => proxy),
+      });
+      return proxy;
+    };
+    scene.textures = {
+      exists: (key: string) => textures.has(key),
+      remove: (key: string) => textures.delete(key),
+    };
+    scene.add.graphics = () => {
+      const picture: Picture = { key: '', fills: [], lines: [] };
+      drawn.push(picture);
+      let colour = 0;
+      const g: unknown = chain({
+        fillStyle: (c: number) => ((colour = c), g),
+        fillRect: (x: number, _y: number, width: number) => (
+          picture.fills.push({ colour, x, width }),
+          g
+        ),
+        lineBetween: (...a: [number, number, number, number]) => (picture.lines.push(a), g),
+        generateTexture: (key: string) => {
+          textures.add(key);
+          baked.push({ ...picture, key });
+          return g;
+        },
+      });
+      return g;
+    };
+    scene.add.image = (_x, _y, key) => {
+      const shown: Shown = { key, visible: true, alpha: 1, destroyed: false };
+      images.push(shown);
+      const image: unknown = chain({
+        setVisible: (v: boolean) => ((shown.visible = v), image),
+        setAlpha: (a: number) => ((shown.alpha = a), image),
+        destroy: () => (shown.destroyed = true),
+      });
+      return image;
+    };
+    h.create();
+    const picture = (name: string): Picture => baked.filter((p) => p.key.endsWith(name)).at(-1)!;
+    const image = (name: string): Shown =>
+      images.filter((i) => i.key.endsWith(name) && !i.destroyed).at(-1)!;
+    return { baked, drawn, images, textures, picture, image };
+  }
+  /** x of every full dark line (not a doublet bracket) in a picture, ascending. */
+  const darkXs = (p: Picture): number[] =>
+    p.lines
+      .filter(([x1, , x2]) => x1 === x2)
+      .map(([x]) => x)
+      .sort((a, b) => a - b);
+  const xsOf = (nms: readonly number[]): number[] => layoutLines(nms).flatMap((m) => [...m.xs]);
+
+  it('bakes the star as a rainbow on the scale, its dark lines at the same places', () => {
+    const s = starlight(mk());
+    const stage = s.picture('barcode-stage');
+    for (const nm of [400, 470, 530, 580, 650]) {
+      // Design x of a wavelength: 3 px for each nm, 160 at 380 nm.
+      const x = 160 + (nm - 380) * 3;
+      const column = stage.fills.find((f) => f.width === 1 && f.x === x)!;
+      expect(column.colour).toBe(spectrumColour(nm + 1 / 6));
+    }
+    expect(darkXs(stage)).toEqual(xsOf(mysteryLines(priv().round as never)));
+  });
+
+  it('bakes one row for each element, shown only while it is picked', () => {
+    const s = starlight(mk({ reducedMotion: true }));
+    for (const e of ELEMENT_IDS) {
+      expect(darkXs(s.picture(`barcode-row-${e}`))).toEqual(xsOf(ELEMENT_LINES_NM[e]));
+      expect(s.image(`barcode-row-${e}`).visible).toBe(false);
+    }
+    emit('keydown-TWO');
+    expect(s.image('barcode-row-helium')).toMatchObject({ visible: true, alpha: 1 });
+    expect(s.image('barcode-row-sodium').visible).toBe(false);
+    emit('keydown-TWO');
+    expect(s.image('barcode-row-helium').visible).toBe(false);
+    // Picking never paints anything again.
+    expect(s.baked).toHaveLength(1 + ELEMENT_IDS.length);
+  });
+
+  it('fades a picked row in, and shows it whole when reduced motion comes on', () => {
+    const s = starlight(mk());
+    emit('keydown-ONE');
+    expect(s.image('barcode-row-hydrogen')).toMatchObject({ visible: true, alpha: 0 });
+    (h!.scene as unknown as { onReducedMotionChange(on: boolean): void }).onReducedMotionChange(
+      true,
+    );
+    expect(s.image('barcode-row-hydrogen').alpha).toBe(1);
+  });
+
+  it('paints the new star for round 2 and removes every picture on shutdown', () => {
+    const s = starlight(mk());
+    const first = darkXs(s.picture('barcode-stage'));
+    for (const e of priv().round.elements) emit(keyFor(e));
+    emit('keydown-ENTER');
+    const second = darkXs(s.picture('barcode-stage'));
+    expect(second).toEqual(xsOf(mysteryLines(priv().round as never)));
+    expect(second).not.toEqual(first);
+    expect(s.images.filter((i) => !i.destroyed)).toHaveLength(1 + ELEMENT_IDS.length);
+    expect(s.textures.size).toBe(1 + ELEMENT_IDS.length);
+    h!.shutdown();
+    expect(s.images.filter((i) => !i.destroyed)).toHaveLength(0);
+    expect(s.textures.size).toBe(0);
+  });
+
+  it('in high contrast draws plain shapes and no pictures', () => {
+    const s = starlight(mk(), true);
+    emit('keydown-ONE');
+    expect(s.images).toHaveLength(0);
+    expect(s.baked).toHaveLength(0);
+    expect(s.drawn).toHaveLength(1);
+  });
+
+  it('in high contrast keeps the star lines inside the band, with room for a pair bracket', () => {
+    const s = starlight(mk(), true);
+    const star = s.drawn[0]!.lines.filter(([, y1]) => y1 === 180);
+    expect(star.length).toBeGreaterThan(0);
+    // The band ends at 240; a bracket needs the last 6 px.
+    for (const [, , , y2] of star) expect(y2).toBe(234);
   });
 });
