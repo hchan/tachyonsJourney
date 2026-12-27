@@ -1,13 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as Rng from '../../../core/rng';
 import type { MiniGameInit, MiniGameSpec } from '../../../story/types';
 
 vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
+/** Shifts every seeded sequence, so a test can try many scatterings of the rock's marks. */
+const rng = vi.hoisted(() => ({ shift: 0 }));
+vi.mock('../../../core/rng', async (load) => {
+  const real = await load<typeof Rng>();
+  return { ...real, mulberry32: (seed: number) => real.mulberry32(seed + rng.shift) };
+});
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
 
 const { createSceneHarness, FakeEmitter, FakeNode } = await import('../testing/sceneHarness');
 type FakeNode = InstanceType<typeof FakeNode>;
 const { winSparkle } = await import('../winSparkle');
-const { FossilLayersGame, fitPaintedLayers, MIN_LAYER_PX } = await import('./FossilLayersGame');
+const { FossilLayersGame, fitPaintedLayers, MIN_LAYER_PX, PIT_TONES, PLAIN_PIT_TONES } =
+  await import('./FossilLayersGame');
 const { FOSSILS, GENTLE_FOSSIL_COUNT, FULL_FOSSIL_COUNT, dealFossils } =
   await import('../../../core/fossilLayers');
 
@@ -1212,4 +1220,199 @@ describe('FossilLayersGame rock art (T-1956)', () => {
       if (run < 3) h!.create();
     }
   });
+});
+
+describe('FossilLayersGame fossil pictures (T-1984)', () => {
+  const pictureOf = (name: string): FakeNode => card(name)!.firstElementChild!;
+  const within = (n: FakeNode): FakeNode[] => n.all();
+  const shapes = (n: FakeNode): string =>
+    within(n)
+      .filter((one) => one.tag === 'path')
+      .map((one) => one.attrs['d'])
+      .join();
+
+  it('gives each card its own drawing, hidden from screen readers, and keeps the name', () => {
+    start();
+    const deck = dealFossils(4, 'full');
+    for (const f of deck) {
+      expect(card(f.name)!.children).toHaveLength(2);
+      expect(card(f.name)!.children[1]!.textContent).toBe(f.name);
+      const pic = pictureOf(f.name);
+      expect(pic.attrs['aria-hidden']).toBe('true');
+      const svg = pic.firstElementChild!;
+      expect(svg.tag).toBe('svg');
+      expect(svg.attrs['aria-hidden']).toBe('true');
+      expect(svg.attrs['focusable']).toBe('false');
+      expect(svg.attrs['pointer-events']).toBe('none');
+      expect(within(pic).map((n) => n.textContent).join('')).toBe('');
+      expect(within(svg).filter((n) => n.attrs['id'] !== undefined)).toEqual([]);
+      expect(shapes(svg).length).toBeGreaterThan(0);
+    }
+    expect(new Set(deck.map((f) => shapes(pictureOf(f.name)))).size).toBe(deck.length);
+  });
+
+  it('removes the drawings with the cards, and draws one each after a restart', () => {
+    const drawings = (): number => nodes().filter((n) => n.tag === 'svg').length;
+    start();
+    for (let run = 0; run < 2; run++) {
+      expect(drawings()).toBe(FULL_FOSSIL_COUNT);
+      h!.shutdown();
+      expect(drawings()).toBe(0);
+      h!.create();
+    }
+  });
+});
+
+describe('FossilLayersGame painted marks (T-1984)', () => {
+  type Mark = { colour: number; left: number; right: number; top: number; bottom: number };
+  /** The last bake: its marks in design units, the picture's box and its texture's size. */
+  let marks: Mark[] = [];
+  let box = { x: 0, y: 0, width: 0, height: 0 };
+  let highContrast = false;
+
+  afterEach(() => {
+    rng.shift = 0;
+    highContrast = false;
+  });
+
+  function begin(): void {
+    let fill = 0;
+    let stroke = { width: 0, colour: 0 };
+    const add = (colour: number, points: { x: number; y: number }[], out = 0): void => {
+      const xs = points.map((p) => p.x);
+      const ys = points.map((p) => p.y);
+      marks.push({
+        colour,
+        left: Math.min(...xs) - out,
+        right: Math.max(...xs) + out,
+        top: Math.min(...ys) - out,
+        bottom: Math.max(...ys) + out,
+      });
+    };
+    const round = (x: number, y: number, w: number, hi: number): void =>
+      add(fill, [
+        { x: x - w / 2, y: y - hi / 2 },
+        { x: x + w / 2, y: y + hi / 2 },
+      ]);
+    const corners = (x: number, y: number, w: number, hi: number): { x: number; y: number }[] => [
+      { x, y },
+      { x: x + w, y: y + hi },
+    ];
+    const record: Record<string, (...a: never[]) => void> = {
+      translateCanvas: (x: number, y: number) => {
+        marks = [];
+        box = { ...box, x: -x, y: -y };
+      },
+      generateTexture: (_key: string, width: number, height: number) => {
+        box = { ...box, width, height };
+      },
+      fillStyle: (colour: number) => (fill = colour),
+      lineStyle: (width: number, colour: number) => (stroke = { width, colour }),
+      fillRect: (x: number, y: number, w: number, hi: number) => add(fill, corners(x, y, w, hi)),
+      strokeRect: (x: number, y: number, w: number, hi: number) =>
+        add(stroke.colour, corners(x, y, w, hi), stroke.width / 2),
+      fillEllipse: round,
+      fillCircle: (x: number, y: number, r: number) => round(x, y, 2 * r, 2 * r),
+      fillPoints: (points: { x: number; y: number }[]) => add(fill, points),
+      strokePoints: (points: { x: number; y: number }[]) =>
+        add(stroke.colour, points, stroke.width / 2),
+    };
+    const gfx: unknown = new Proxy(
+      {},
+      {
+        get: (_t, m) =>
+          m === 'then'
+            ? undefined
+            : (...a: never[]) => {
+                record[String(m)]?.(...a);
+                return gfx;
+              },
+      },
+    );
+    h = createSceneHarness(FossilLayersGame, { init: mk() });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) =>
+        k === 'data-high-contrast' && highContrast ? 'true' : null,
+    };
+    (h.scene as unknown as { add: Record<string, unknown> }).add.graphics = () => gfx;
+    h.create();
+  }
+  function dig(): void {
+    solve();
+    (h!.scene as unknown as { dig: { k: number } }).dig.k = 1;
+    runTimers();
+  }
+  const painted = (): { top: number; layerH: number } =>
+    (h!.scene as unknown as { painted: { top: number; layerH: number } }).painted;
+  /** Each layer's span, bottom layer first. */
+  const layerSpans = (): { top: number; bottom: number }[] => {
+    const { top, layerH } = painted();
+    return Array.from({ length: FULL_FOSSIL_COUNT }, (_, slot) => {
+      const at = top + (FULL_FOSSIL_COUNT - 1 - slot) * layerH;
+      return { top: at, bottom: at + layerH - 4 };
+    });
+  };
+  const reaching = (left: number, right: number, top: number, bottom: number): Mark[] =>
+    marks.filter((m) => m.left < left || m.right > right || m.top < top || m.bottom > bottom);
+  function expectInside(): void {
+    const { top, layerH } = painted();
+    expect(box.width).toBe(526);
+    expect(box.height).toBe(Math.ceil(FULL_FOSSIL_COUNT * layerH) + 6);
+    expect(marks.length).toBeGreaterThan(0);
+    expect(reaching(box.x, box.x + box.width, box.y, box.y + box.height)).toEqual([]);
+    // Nothing of the stack leaves its own span, beyond the outline's half width.
+    expect(reaching(378.5, 901.5, top - 1.5, top + FULL_FOSSIL_COUNT * layerH - 4 + 1.5)).toEqual(
+      [],
+    );
+  }
+
+  it.each([false, true])(
+    'keeps every outline and mark inside the baked picture (high contrast %s)',
+    (hc) => {
+      highContrast = hc;
+      begin();
+      expectInside();
+      dig();
+      expectInside();
+    },
+  );
+
+  it('keeps the rock within its sides however its flakes and cracks are scattered', () => {
+    let worst: Mark[] = [];
+    for (let shift = 0; shift < 60 && worst.length === 0; shift++) {
+      rng.shift = shift * 101;
+      begin();
+      worst = reaching(380, 900, -Infinity, Infinity);
+      h!.restore();
+      h = undefined;
+    }
+    expect(worst).toEqual([]);
+  });
+
+  it.each([false, true])(
+    'draws each fossil on the floor of its own dug-out (high contrast %s)',
+    (hc) => {
+      highContrast = hc;
+      const bone = hc ? PLAIN_PIT_TONES.bone : PIT_TONES.bone;
+      begin();
+      const bones = (): Mark[] => marks.filter((m) => m.colour === bone);
+      expect(bones()).toHaveLength(0);
+      dig();
+      const found = layerSpans().map((span) =>
+        bones().filter((m) => m.top >= span.top && m.bottom <= span.bottom),
+      );
+      expect(found.flat()).toHaveLength(bones().length);
+      for (const own of found) {
+        expect(own.length).toBeGreaterThan(0);
+        for (const m of own) {
+          expect(m.left).toBeGreaterThan(640 - 40);
+          expect(m.right).toBeLessThan(640 + 40);
+        }
+      }
+      const shapes = found.map((own) =>
+        own.map((m) => `${(m.right - m.left).toFixed(2)}x${(m.bottom - m.top).toFixed(2)}`).join(),
+      );
+      expect(new Set(shapes).size).toBe(FULL_FOSSIL_COUNT);
+    },
+  );
 });

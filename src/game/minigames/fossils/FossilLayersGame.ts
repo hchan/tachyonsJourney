@@ -81,14 +81,17 @@ const ROOMY = `font:inherit;margin:4px;padding:10px 16px;min-width:${HIT_CSS};mi
 /** Buttons in the two-column layout: the story text size and the smallest touch target. */
 const TIGHT = `font:inherit;font-size:${uiFont(1)};line-height:1.15;margin:2px;padding:4px 8px;min-width:44px;min-height:44px;${BUTTON_LOOK}`;
 
-/** A simple picture for each fossil; the name is always shown too, so the picture is a bonus. */
-const PICTURE: Record<FossilId, string> = {
-  trilobite: '🦐',
-  dimetrodon: '🦴',
-  stegosaurus: '🦴',
-  trex: '🦖',
-  mammoth: '🐘',
-};
+/*
+ * The pictures take the room the emoji they replaced took, so no card changes size, and paint a
+ * little way into the card's padding. An emoji's line is about as wide as its font size, but
+ * never under 15px.
+ */
+const EMOJI_ROOM = 'max(1em,15px)';
+/** Above the name, in the roomy layout. */
+const ROOMY_ART =
+  'display:inline-block;vertical-align:top;width:2em;height:1.3125em;margin:0 -0.25em;';
+/** Before the name, in the two-column layout. */
+const TIGHT_ART = `display:inline-block;vertical-align:middle;width:calc(${EMOJI_ROOM} + 8px);height:calc((${EMOJI_ROOM} + 8px) * 0.71);margin:-0.3em -4px;`;
 /**
  * Strength of a placed card's contents and colours. Never the button's own opacity, which would
  * fade its focus ring too. High contrast forces the colours back, so there only the contents fade.
@@ -101,6 +104,297 @@ const PIT = 0xf2e6c8;
 const ART_PAD = 3;
 
 type Point = { x: number; y: number };
+
+// --- fossil drawings ------------------------------------------------------------------------
+
+/**
+ * Each fossil is drawn once, in a box 48 wide with its middle at (24, 16), as SVG paths that use
+ * only absolute M, L, Q, C and Z. The cards show the paths as inline SVG and the dug-outs trace
+ * them into the baked rock. `hole` is an opening or a groove that shows what lies behind.
+ */
+type Tone = 'bone' | 'mid' | 'shade' | 'hole';
+interface Part {
+  readonly d: string;
+  readonly tone: Tone;
+  /** Set for a line this wide; other parts are filled. */
+  readonly width?: number;
+}
+const fill = (tone: Tone, d: string): Part => ({ tone, d });
+const line = (tone: Tone, width: number, d: string): Part => ({ tone, width, d });
+
+function oval(x: number, y: number, rx: number, ry: number): string {
+  const a = rx * 0.55;
+  const b = ry * 0.55;
+  return `M${x - rx} ${y}C${x - rx} ${y - b} ${x - a} ${y - ry} ${x} ${y - ry}C${x + a} ${y - ry} ${x + rx} ${y - b} ${x + rx} ${y}C${x + rx} ${y + b} ${x + a} ${y + ry} ${x} ${y + ry}C${x - a} ${y + ry} ${x - rx} ${y + b} ${x - rx} ${y}Z`;
+}
+
+/** The trilobite's middle: five rounded segment ends that stick out past a narrow waist. */
+function segments(): Part[] {
+  const half = [10.5, 10.2, 9.6, 8.8, 7.8, 6.6];
+  const y = (i: number): number => 12 + i * 2.6;
+  let d = `M${24 - half[0]!} ${y(0)}`;
+  for (let i = 1; i < 6; i++) {
+    d += `Q${24 - half[i - 1]! - 4} ${y(i) - 0.9} ${24 - half[i]!} ${y(i)}`;
+  }
+  d += `L${24 + half[5]!} ${y(5)}`;
+  for (let i = 4; i >= 0; i--) {
+    d += `Q${24 + half[i]! + 4} ${y(i + 1) - 0.9} ${24 + half[i]!} ${y(i)}`;
+  }
+  const grooves = [1, 2, 3, 4].map((i) =>
+    line('hole', 0.9, `M${24 - half[i]!} ${y(i)}Q24 ${y(i) + 1.6} ${24 + half[i]!} ${y(i)}`),
+  );
+  return [fill('bone', `${d}Z`), ...grooves];
+}
+
+const DRAWING: Record<FossilId, { readonly turn: number; readonly parts: readonly Part[] }> = {
+  // Head shield, segmented middle with its two long furrows, and tail shield.
+  trilobite: {
+    turn: -32,
+    parts: [
+      ...segments(),
+      fill('bone', 'M17 24.5C16 29 20 31.5 24 31.5C28 31.5 32 29 31 24.5Q24 27 17 24.5Z'),
+      line('hole', 0.8, 'M19.5 28Q24 30 28.5 28'),
+      fill(
+        'bone',
+        'M9.5 11C9.5 4 16 0.5 24 0.5C32 0.5 38.5 4 38.5 11C39 14 39 17 38 20Q35.5 14.5 31 13Q24 11.5 17 13Q12.5 14.5 10 20C9 17 9 14 9.5 11Z',
+      ),
+      line('hole', 1, 'M20.5 12C19 3 29 3 27.5 12'),
+      line('hole', 1, 'M20.8 13.5L22.5 28'),
+      line('hole', 1, 'M27.2 13.5L25.5 28'),
+      fill('hole', oval(15.8, 8.4, 1.8, 2.5)),
+      fill('hole', oval(32.2, 8.4, 1.8, 2.5)),
+    ],
+  },
+  // A tall sail on long spines, a big round head and short sprawling legs.
+  dimetrodon: {
+    turn: 0,
+    parts: [
+      fill('mid', 'M13 21C13 9 18 2.5 25 2.5C32 2.5 37 9 36.5 22Z'),
+      ...[
+        'M16 21L13.4 10',
+        'M19 21L16.6 4.6',
+        'M22 21L21 2',
+        'M25 21L25.6 1.4',
+        'M28 21L30.2 2.2',
+        'M31 21L34.4 5.6',
+        'M34 21L36.8 11.5',
+      ].map((d) => line('bone', 1.6, d)),
+      fill('mid', 'M17 23L21 23L20 29L22 30.5L16.5 30.5Z'),
+      fill('mid', 'M34 23L37.5 23L37 28.5L39.5 30L33.5 30Z'),
+      fill('bone', 'M10 19C15 17.5 32 17.5 37 20C41 22 44 23.5 47 22.5C45 26 40 27 36 26C30 28 17 28 11 24.5Z'),
+      fill('bone', 'M1.5 19.5C1.5 15 6.5 13 10.5 14.5C14 16 15.5 19.5 14.5 23C11 26 2 25 1.5 19.5Z'),
+      fill('bone', 'M13 23.5L17 25L15.5 29.5L17.5 31L11.5 31L12.5 29.5Z'),
+      fill('bone', 'M30 24L34 24.5L33 29.5L35 31L29 31L30 29.5Z'),
+      fill('hole', oval(7.5, 18, 1.5, 1.5)),
+      line('hole', 0.9, 'M2.5 21.8Q7 23 11 21.5'),
+    ],
+  },
+  // A high back with separate leaf-shaped plates, a small low head and two tail spikes.
+  stegosaurus: {
+    turn: 0,
+    parts: [
+      fill('mid', 'M38 20Q39 15 39.5 12.5Q42 16 42.5 20Z'),
+      fill('bone', 'M41 20.5Q44 16 46.5 14Q46.5 18 45 21Z'),
+      fill('mid', 'M18 22L22 22L21.5 29.5L17.5 29.5Z'),
+      fill('mid', 'M34 21L38 21L37.5 29L33.5 29Z'),
+      fill(
+        'bone',
+        'M8 21.5C11 21 13 20 15 17.5C19 12.5 29 12 34 16C38 19 41 19.5 46.5 19C43.5 23 39 24 35 23.5C30 26.5 19 27 14 24C12 26 10 27 8.5 26.5Z',
+      ),
+      fill('bone', 'M1.5 24C1.5 21 5 19.5 8 21L11 22.5L10 26.5C7 28 1.5 27 1.5 24Z'),
+      fill('bone', 'M11.5 18.5Q9.5 14.5 11.5 11.5Q15 13 15.5 16.5Z'),
+      fill('bone', 'M16 15.5Q14.5 9.5 17.5 6Q21 9 21 13.8Z'),
+      fill('bone', 'M21.8 12.8Q20.8 6 25 1.5Q29 6 28.2 12.8Z'),
+      fill('bone', 'M29.2 13.2Q30 7 33.8 4.8Q36 9.5 34.2 15.5Z'),
+      fill('bone', 'M35.5 16.5Q37.5 12 41 11.5Q41.5 15.5 39.5 18.5Z'),
+      fill('bone', 'M13.5 22L18 23L17 31L13 31Z'),
+      fill('bone', 'M29 22L35 22L33.5 31L29 31Z'),
+      fill('hole', oval(5, 23.3, 1.1, 1.1)),
+    ],
+  },
+  // A skull from the side: jaws with rounded teeth and the big openings.
+  trex: {
+    turn: 0,
+    parts: [
+      fill('mid', 'M5.5 25.5C13 26 22 25.5 30 22.5C35 20.5 40 18 43.5 17C46 22 41 28.5 34 30C25 31.5 12 31 7.5 29.5C5 28.5 4.5 26.5 5.5 25.5Z'),
+      ...[9, 13.5, 18].map((x) =>
+        fill('bone', `M${x - 1.6} 27Q${x - 1.4} 22.8 ${x} 22.8Q${x + 1.4} 22.8 ${x + 1.6} 27Z`),
+      ),
+      ...(
+        [
+          [6.5, 3.8],
+          [11, 4.6],
+          [15.8, 5],
+          [20.6, 4.6],
+          [25.2, 3.8],
+        ] as const
+      ).map(([x, drop]) =>
+        fill(
+          'bone',
+          `M${x - 2} 18Q${x - 1.8} ${19.5 + drop} ${x} ${19.5 + drop}Q${x + 1.8} ${19.5 + drop} ${x + 2} 18Z`,
+        ),
+      ),
+      fill(
+        'bone',
+        'M2.5 16C2 10 7 8.5 13 8C18 7.5 22 6 26 3.5C31 0.5 41 0.5 45 6C48 11 46 17 42 20L37 19.5C30 18.5 20 20 5 20C3 19.5 2.5 18 2.5 16Z',
+      ),
+      fill('hole', oval(33, 8.5, 3.4, 4.2)),
+      fill('hole', 'M17 15C18 11 23 9.5 26.5 11C28 14 25 16.5 21 16.5C18 16.5 16.5 16.5 17 15Z'),
+      fill('hole', oval(41, 10.5, 2, 3.8)),
+      fill('hole', oval(7.5, 12.5, 2, 1.3)),
+      fill('hole', oval(35, 25.5, 3, 1.6)),
+    ],
+  },
+  // A domed head from the front, small ears, a trunk and two long curving tusks.
+  mammoth: {
+    turn: 0,
+    parts: [
+      fill('mid', oval(12.5, 11, 3.8, 5.5)),
+      fill('mid', oval(35.5, 11, 3.8, 5.5)),
+      fill(
+        'mid',
+        'M14 15C12.5 6 17 1 21 1.5Q24 3 27 1.5C31 1 35.5 6 34 15C33 19 31 20 28.5 20.5C28 24 28 27 27 29.5C25.5 32 21.5 31.5 21 28.5Q23 29.5 23 27.5C21.5 25 20 22 19.5 20.5C17 20 15 19 14 15Z',
+      ),
+      line('shade', 0.9, 'M20.8 21Q24 22.5 27.5 21'),
+      line('shade', 0.9, 'M21.8 24Q24.5 25.2 27.5 24'),
+      fill('bone', 'M20 15.5C20 22 16.5 25.5 12.5 25.5C7.5 25.5 5.5 19.5 8.5 12.5C3 14.5 0.8 21 3 26C5.5 31.5 14 32 19 27.5C22.5 24.5 24 20 23.5 16.5Z'),
+      fill('bone', 'M28 15.5C28 22 31.5 25.5 35.5 25.5C40.5 25.5 42.5 19.5 39.5 12.5C45 14.5 47.2 21 45 26C42.5 31.5 34 32 29 27.5C25.5 24.5 24 20 24.5 16.5Z'),
+      fill('hole', oval(19, 11.5, 1.5, 1.8)),
+      fill('hole', oval(29, 11.5, 1.5, 1.8)),
+    ],
+  },
+};
+
+/** The one soft shadow step, down and to the right of the bones: light comes from upper left. */
+const SHADOW = { x: 0.9, y: 1.1 };
+const casts = (part: Part): boolean => part.tone === 'bone' || part.tone === 'mid';
+/** Bone colours on a card. */
+const CARD_TONES: Record<Tone, string> = {
+  bone: '#f4e8c8',
+  mid: '#c29a6a',
+  shade: '#8a6c4a',
+  hole: '#33263a',
+};
+/** A fossil in the rock, on the sandy floor of its dug-out. */
+export const PIT_TONES: Record<Tone, number> = {
+  bone: 0x6b4836,
+  mid: 0x8c684a,
+  shade: 0xbfa57a,
+  hole: 0xf2e6c8,
+};
+/** High contrast: a black shape on the pale floor. */
+export const PLAIN_PIT_TONES: Record<Tone, number> = {
+  bone: 0x000000,
+  mid: 0x000000,
+  shade: 0x000000,
+  hole: 0xf2e6c8,
+};
+
+/** A card's picture of a fossil. The name beside it says which it is, so it is decoration. */
+function fossilSvg(id: FossilId): SVGElement {
+  const node = (tag: string, attrs: Record<string, string>): SVGElement => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+    return el;
+  };
+  const { turn, parts } = DRAWING[id];
+  const svg = node('svg', {
+    viewBox: '0 -1 48 34',
+    'aria-hidden': 'true',
+    focusable: 'false',
+    'pointer-events': 'none',
+  });
+  for (const shadow of [true, false]) {
+    const move = shadow ? `translate(${SHADOW.x} ${SHADOW.y}) ` : '';
+    const group = node('g', { transform: `${move}rotate(${turn} 24 16)` });
+    for (const part of parts) {
+      if (shadow && !casts(part)) continue;
+      const colour = CARD_TONES[shadow ? 'shade' : part.tone];
+      group.appendChild(
+        node(
+          'path',
+          part.width
+            ? {
+                d: part.d,
+                fill: 'none',
+                stroke: colour,
+                'stroke-width': String(part.width),
+                'stroke-linecap': 'round',
+                'stroke-linejoin': 'round',
+              }
+            : { d: part.d, fill: colour },
+        ),
+      );
+    }
+    svg.appendChild(group);
+  }
+  return svg;
+}
+
+/** The points along a drawing's path: ends of straight lines, and eight steps of each curve. */
+function trace(d: string): Point[] {
+  const out: Point[] = [];
+  for (const [command] of d.matchAll(/[MLQC][^MLQCZ]*/g)) {
+    const numbers = command.slice(1).trim().split(/[\s,]+/).map(Number);
+    const to: Point[] = [];
+    for (let i = 0; i < numbers.length; i += 2) to.push({ x: numbers[i]!, y: numbers[i + 1]! });
+    if (command[0] === 'M' || command[0] === 'L') {
+      out.push(...to);
+      continue;
+    }
+    const curve = [out[out.length - 1]!, ...to];
+    for (let step = 1; step <= 8; step++) {
+      const t = step / 8;
+      let points = curve;
+      while (points.length > 1) {
+        points = points.slice(1).map((b, i) => {
+          const a = points[i]!;
+          return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+        });
+      }
+      out.push(points[0]!);
+    }
+  }
+  return out;
+}
+
+/** Draws a fossil with its middle at (`x`, `y`), `scale` design units to one of the drawing's. */
+function paintFossil(
+  g: Phaser.GameObjects.Graphics,
+  id: FossilId,
+  x: number,
+  y: number,
+  scale: number,
+  plain: boolean,
+): void {
+  const tones = plain ? PLAIN_PIT_TONES : PIT_TONES;
+  const { turn, parts } = DRAWING[id];
+  const cos = Math.cos((turn * Math.PI) / 180);
+  const sin = Math.sin((turn * Math.PI) / 180);
+  // The high contrast shape is flat: a shadow of the same black would only blur its outline.
+  for (const shadow of plain ? [false] : [true, false]) {
+    const off = shadow ? SHADOW : { x: 0, y: 0 };
+    for (const part of parts) {
+      if (shadow && !casts(part)) continue;
+      const colour = tones[shadow ? 'shade' : part.tone];
+      const points = trace(part.d).map(({ x: px, y: py }) => ({
+        x: x + ((px - 24) * cos - (py - 16) * sin + off.x) * scale,
+        y: y + ((px - 24) * sin + (py - 16) * cos + off.y) * scale,
+      })) as Phaser.Math.Vector2[];
+      if (!part.width) {
+        g.fillStyle(colour, 1);
+        g.fillPoints(points, true);
+        continue;
+      }
+      g.lineStyle(part.width * scale, colour, 1);
+      g.strokePoints(points);
+      g.fillStyle(colour, 1);
+      for (const end of [points[0]!, points[points.length - 1]!]) {
+        g.fillCircle(end.x, end.y, (part.width * scale) / 2);
+      }
+    }
+  }
+}
 
 /** `colour` moved the fraction `t` of the way to `toward`. */
 function mix(colour: number, toward: number, t: number): number {
@@ -226,7 +520,9 @@ function paintRock(
   for (let i = 0; i < grain.flakes; i++) {
     const p = place(i, grain.flakes);
     g.fillStyle(mix(colour, i % 3 ? 0x000000 : 0xffe2b0, 0.32), 1);
-    g.fillEllipse(p.x, p.y, 14 + 22 * random(), h * 0.09);
+    const wide = 14 + 22 * random();
+    const reach = wide / 2 + 1;
+    g.fillEllipse(Math.min(right - reach, Math.max(left + reach, p.x)), p.y, wide, h * 0.09);
   }
   g.fillStyle(mix(colour, 0x000000, 0.3), 1);
   for (let i = 0; i < grain.cracks; i++) {
@@ -237,7 +533,7 @@ function paintRock(
       { x: p.x, y: p.y },
       { x: p.x + lean * 0.4, y: p.y + h * 0.2 },
       { x: p.x + 1, y: p.y - 1.5 },
-    ];
+    ].map(({ x, y: at }) => ({ x: Math.min(right - 2, Math.max(left + 2, x)), y: at }));
     g.fillPoints(points as Phaser.Math.Vector2[], true);
   }
   for (let i = 0; i < grain.stones; i++) {
@@ -309,34 +605,41 @@ function paintPit(g: Phaser.GameObjects.Graphics, slot: number, y: number, h: nu
 }
 
 /**
- * The whole stack, index 0 at the bottom; `opened` says which layers are dug. High contrast has
- * flat layers with white outlines instead of rock.
+ * The whole stack, index 0 at the bottom; `found` names the fossil in each layer that is dug open
+ * and is null for the others. High contrast has flat layers with white outlines instead of rock.
  */
 function paintLayers(
   g: Phaser.GameObjects.Graphics,
   { top, layerH }: PaintedLayers,
-  opened: readonly boolean[],
+  found: readonly (FossilId | null)[],
   plain: boolean,
 ): void {
-  const n = opened.length;
+  const n = found.length;
   const height = layerH - LAYER_SEAM;
   const left = CX - LAYER_W / 2;
+  const fossil = (id: FossilId, y: number): void =>
+    paintFossil(g, id, CX, y + height / 2, (height * 0.74) / 34, plain);
   // Top layer first: each rock layer's top edge lies over the foot of the one above it.
   for (let slot = n - 1; slot >= 0; slot--) {
     const y = top + (n - 1 - slot) * layerH;
+    const id = found[slot];
     if (!plain) {
       paintRock(g, slot, y, height, slot === n - 1);
-      if (opened[slot]) paintPit(g, slot, y, height);
+      if (id) {
+        paintPit(g, slot, y, height);
+        fossil(id, y);
+      }
       continue;
     }
     g.fillStyle(LAYER_FILL[slot % LAYER_FILL.length]!, 1);
     g.fillRect(left, y, LAYER_W, height);
     g.lineStyle(3, 0xffffff, 1);
     g.strokeRect(left, y, LAYER_W, height);
-    if (opened[slot]) {
+    if (id) {
       const inset = (8 * layerH) / LAYER_H;
       g.fillStyle(PIT, 1);
       g.fillRect(left + 8, y + inset, LAYER_W - 16, height - 2 * inset);
+      fossil(id, y);
     }
   }
 }
@@ -675,8 +978,10 @@ export class FossilLayersGame extends MiniGameScene {
     };
   }
 
-  private paintNow = (g: Phaser.GameObjects.Graphics): void =>
-    paintLayers(g, this.painted, this.openedLayers(), this.highContrast);
+  private paintNow = (g: Phaser.GameObjects.Graphics): void => {
+    const found = this.openedLayers().map((open, slot) => (open ? this.stack[slot]! : null));
+    paintLayers(g, this.painted, found, this.highContrast);
+  };
 
   private draw(): void {
     const key = this.layersKey();
@@ -940,6 +1245,8 @@ export class FossilLayersGame extends MiniGameScene {
         pic.style.cssText = two
           ? 'display:inline;margin-right:8px;'
           : `display:block;font-size:${uiFont(2)};`;
+        const art = pic.firstElementChild as SVGElement | null;
+        if (art) art.style.cssText = two ? TIGHT_ART : ROOMY_ART;
       }
       this.markCard(id, b);
     }
@@ -998,7 +1305,7 @@ export class FossilLayersGame extends MiniGameScene {
       b.setAttribute('aria-disabled', 'false');
       const pic = document.createElement('span');
       pic.setAttribute('aria-hidden', 'true');
-      pic.textContent = PICTURE[f.id];
+      pic.appendChild(fossilSvg(f.id));
       const name = document.createElement('span');
       name.setAttribute('data-fossil-name', '');
       name.textContent = f.name;
