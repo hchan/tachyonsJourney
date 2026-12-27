@@ -302,9 +302,12 @@ describe('PlatformerGame', () => {
   });
   it('does not destroy graphics twice when shutdown follows an external destroy, then DESTROY', () => {
     h = createSceneHarness(PlatformerGame, { init: initFor('ch08.game') });
-    const fake = strictGraphics();
-    (h.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => fake.gfx;
+    // The pictures are painted on Graphics of their own; the ledges' one is made last.
+    let fake = strictGraphics();
+    (h.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () =>
+      (fake = strictGraphics()).gfx;
     h.create();
+    expect((h.scene as unknown as { gfx: unknown }).gfx).toBe(fake.gfx);
     fake.destroy();
     expect(() => h!.shutdown()).not.toThrow();
     expect(() =>
@@ -525,13 +528,13 @@ describe('PlatformerGame high contrast', () => {
     h.shutdown();
     return calls;
   }
-  /** Fill colours in force for the platform rectangles (everything but the full-view background). */
+  /** Fill colours in force for the platform slabs: every fill exactly 14 high. */
   function platformFills(calls: Call[]): number[] {
     const out: number[] = [];
     let fill = -1;
     for (const c of calls) {
       if (c.m === 'fillStyle') fill = c.a[0] as number;
-      if (c.m === 'fillRect' && c.a[3] === 14) out.push(fill);
+      if ((c.m === 'fillRect' || c.m === 'fillRoundedRect') && c.a[3] === 14) out.push(fill);
     }
     return out;
   }
@@ -552,7 +555,8 @@ describe('PlatformerGame high contrast', () => {
 
   it('keeps the normal look without the attribute', () => {
     const calls = frame(false);
-    expect(platformFills(calls)).toContain(0x8a8aff);
+    expect(platformFills(calls)).toContain(0xecca8e);
+    expect(platformFills(calls)).not.toContain(0xffffff);
     expect(calls.some((c) => c.m === 'strokeRect')).toBe(false);
   });
 });
@@ -1868,7 +1872,7 @@ describe('PlatformerGame at large text', () => {
       {},
       {
         get: (_t, key) => (x: number, y: number, width: number, height: number) => {
-          if (key === 'fillRect' && height === 14)
+          if ((key === 'fillRect' || key === 'fillRoundedRect') && height === 14)
             boxes.push({ left: x, top: y, right: x + width });
         },
       },
@@ -2081,5 +2085,338 @@ describe('PlatformerGame at large text', () => {
         expect(aside()).toBe(false);
       },
     );
+  });
+});
+
+describe('PlatformerGame scenery', () => {
+  type Call = { m: string; a: unknown[] };
+  interface Layer {
+    calls: Call[];
+    alive: boolean;
+  }
+  type Inner = {
+    gfx: unknown;
+    level: ReturnType<typeof levelFor>;
+    toScreen(x: number, y: number): { x: number; y: number };
+    onReducedMotionChange(on: boolean): void;
+  };
+  const inner = (): Inner => h.scene as unknown as Inner;
+  interface Picture {
+    key: string;
+    at?: [number, number];
+    hidden?: boolean;
+    destroys: number;
+  }
+  let layers: Layer[] = [];
+  let proxies: unknown[] = [];
+  let pictures: Picture[] = [];
+  let textures = new Set<string>();
+  /** How many textures have been painted, repaints included. */
+  let paints = 0;
+
+  /** An Image that remembers its texture, where it was last put and how often it was destroyed. */
+  function picture(key: string): unknown {
+    const state: Picture = { key, destroys: 0 };
+    pictures.push(state);
+    return {
+      setDisplayOrigin: () => undefined,
+      setScale: () => undefined,
+      setVisible: (on: boolean) => (state.hidden = !on),
+      setTexture: (next: string) => (state.key = next),
+      setPosition: (x: number, y: number) => (state.at = [x, y]),
+      destroy: () => (state.destroys += 1),
+    };
+  }
+
+  /** Starts a game whose every Graphics object records its calls, in creation (draw) order. */
+  function record(id: string, opts: { reducedMotion?: boolean; hc?: boolean } = {}): H {
+    h?.shutdown();
+    h?.restore();
+    layers = [];
+    proxies = [];
+    pictures = [];
+    textures = new Set();
+    paints = 0;
+    h = createSceneHarness(PlatformerGame, {
+      init: initFor(id, opts.reducedMotion ?? true),
+    });
+    const scene = h.scene as unknown as {
+      add: { graphics: () => unknown; image: (x: number, y: number, key: string) => unknown };
+      textures: unknown;
+    };
+    scene.textures = {
+      exists: (key: string) => textures.has(key),
+      remove: (key: string) => textures.delete(key),
+    };
+    scene.add.image = (_x, _y, key) => picture(key);
+    scene.add.graphics = () => {
+      const layer: Layer = { calls: [], alive: true };
+      const proxy: unknown = new Proxy(() => proxy, {
+        get: (_t, key) => {
+          if (key === 'then') return undefined;
+          if (key === 'scene') return layer.alive ? {} : undefined;
+          return (...a: unknown[]) => {
+            if (key === 'destroy') layer.alive = false;
+            if (key === 'generateTexture') {
+              textures.add(a[0] as string);
+              paints += 1;
+            }
+            layer.calls.push({ m: String(key), a });
+            return proxy;
+          };
+        },
+      });
+      layers.push(layer);
+      proxies.push(proxy);
+      return proxy;
+    };
+    if (opts.hc) {
+      (document as unknown as { documentElement: unknown }).documentElement = {
+        getAttribute: (k: string) => (k === 'data-high-contrast' ? 'true' : null),
+      };
+    }
+    h.create();
+    return h;
+  }
+  /** The layer the ledges and the hero are drawn on. */
+  const main = (): Layer => layers[proxies.indexOf(inner().gfx)]!;
+  /** The painting of the pictures that lie behind the ledges, one Graphics each. */
+  const behind = (): Layer[] => layers.slice(0, proxies.indexOf(inner().gfx));
+  const shown = (): Picture[] => pictures.filter((p) => p.destroys === 0);
+  /** Where the backdrop's pictures stand, leaving out the windows' glows, which move by themselves. */
+  const places = (): string =>
+    JSON.stringify(
+      shown()
+        .filter((p) => !p.key.includes('glow'))
+        .map((p) => p.at),
+    );
+  /** What is left in the scene: one entry for each texture and each picture. */
+  const census = (): string =>
+    JSON.stringify({
+      textures: [...textures].sort(),
+      pictures: shown()
+        .map((p) => p.key)
+        .sort(),
+    });
+
+  interface Fill {
+    m: string;
+    colour: number;
+    alpha: number;
+    a: number[];
+  }
+  function fills(layer: Layer): Fill[] {
+    const out: Fill[] = [];
+    let colour = -1;
+    let alpha = 1;
+    for (const c of layer.calls) {
+      if (c.m === 'fillStyle') {
+        colour = c.a[0] as number;
+        alpha = (c.a[1] as number | undefined) ?? 1;
+      } else if (/^fill/.test(c.m)) out.push({ m: c.m, colour, alpha, a: c.a as number[] });
+    }
+    return out;
+  }
+  /** A shape big enough to sit behind a word or a ledge edge; dots and small lamps are not. */
+  const large = (f: Fill): boolean => {
+    if (f.m === 'fillCircle') return f.a[2]! > 14;
+    if (f.m === 'fillRect' || f.m === 'fillRoundedRect' || f.m === 'fillEllipse')
+      return f.a[2]! > 20 && f.a[3]! > 20;
+    return true;
+  };
+  const rgb = (c: number): number[] => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+  const luminance = (c: number): number => {
+    const [r, g, b] = rgb(c).map((v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const ratio = (a: number, b: number): number => {
+    const [lo, hi] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+    return (hi! + 0.05) / (lo! + 0.05);
+  };
+  const saturatedRed = (c: number): boolean => {
+    const [r, g, b] = rgb(c).map((v) => v / 255) as [number, number, number];
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    if (max === min || max !== r) return false;
+    const hue = (((g - b) / (max - min)) * 60 + 360) % 360;
+    const sat = (max - min) / (1 - Math.abs(max + min - 1));
+    return (hue >= 345 || hue <= 20) && sat > 0.7;
+  };
+  const slabs = (): Fill[] => fills(main()).filter((f) => f.a[3] === 14);
+
+  describe.each(['ch03.game', 'ch08.game'])('%s', (id) => {
+    it('paints a layered backdrop behind the ledges', () => {
+      record(id);
+      const back = behind()[0];
+      expect(back).toBeDefined();
+      expect(new Set(fills(back!).map((f) => f.colour)).size).toBeGreaterThan(6);
+    });
+
+    it('keeps the scenery dim enough for white words and 3:1 against every ledge', () => {
+      record(id);
+      h.update(16);
+      const ledges = [...new Set(slabs().map((f) => f.colour))];
+      expect(ledges.length).toBeGreaterThan(1);
+      const scenery = behind().flatMap(fills).filter(large);
+      expect(scenery.length).toBeGreaterThan(20);
+      for (const f of scenery) {
+        expect(saturatedRed(f.colour), f.colour.toString(16)).toBe(false);
+        // A soft haze may be a light colour; a solid shape may not.
+        if (f.alpha > 0.16) {
+          expect(ratio(0xffffff, f.colour), f.colour.toString(16)).toBeGreaterThanOrEqual(4.5);
+          for (const ledge of ledges)
+            expect(ratio(ledge, f.colour), f.colour.toString(16)).toBeGreaterThanOrEqual(3);
+        }
+      }
+    });
+
+    it('draws each ledge slab exactly where the physics has it', () => {
+      record(id);
+      main().calls.length = 0;
+      h.update(16);
+      const { level } = inner();
+      for (const p of level.platforms) {
+        const where = platformAt(p, player().time);
+        const s = inner().toScreen(where.x, where.y);
+        const drawn = slabs().filter((f) => f.a[0] === s.x && f.a[1] === s.y && f.a[2] === p.width);
+        expect(drawn.length, `ledge at ${p.x},${p.y}`).toBeGreaterThan(0);
+      }
+    });
+
+    it('removes every layer, picture and texture on shutdown, and makes them afresh', () => {
+      let first = 0;
+      for (let run = 0; run < 2; run++) {
+        record(id, { reducedMotion: false });
+        h.update(16);
+        if (run === 0) first = layers.length;
+        expect(layers.length).toBe(first);
+        expect(first).toBeGreaterThan(2);
+        expect(textures.size).toBeGreaterThan(2);
+        h.shutdown();
+        for (const layer of layers)
+          expect(layer.calls.filter((c) => c.m === 'destroy')).toHaveLength(1);
+        expect(textures.size).toBe(0);
+        expect(pictures.map((p) => p.destroys)).toEqual(pictures.map(() => 1));
+      }
+    });
+
+    it('keeps the same textures and pictures when one scene is started again', () => {
+      record(id);
+      h.update(16);
+      const first = census();
+      h.shutdown();
+      h.create();
+      h.update(16);
+      expect(census()).toBe(first);
+      // Started again in place, with no shutdown between: replaced, not stacked.
+      h.create();
+      h.update(16);
+      expect(census()).toBe(first);
+      h.shutdown();
+      expect(textures.size).toBe(0);
+      expect(shown()).toHaveLength(0);
+    });
+
+    it('repaints the level in place for Try again and Try it easier', () => {
+      record(id);
+      h.update(16);
+      const count = (): number[] => [textures.size, shown().length];
+      const first = count();
+      const made = pictures.length;
+      const painted = paints;
+      fall();
+      fall();
+      h.click(h.panelButton('Try again'));
+      h.update(16);
+      expect(count()).toEqual(first);
+      fall();
+      fall();
+      h.click(h.panelButton('Try it easier'));
+      h.update(16);
+      expect(count()).toEqual(first);
+      expect(pictures).toHaveLength(made);
+      expect(paints).toBeGreaterThan(painted);
+      // The easier ch08 has a ledge fewer, so one bough's picture is put away.
+      expect(pictures.filter((p) => p.hidden)).toHaveLength(id === 'ch08.game' ? 1 : 0);
+    });
+
+    it('leaves high contrast plain: one layer and no scenery', () => {
+      record(id, { hc: true });
+      h.update(16);
+      expect(layers).toHaveLength(1);
+      expect(pictures).toHaveLength(0);
+    });
+
+    it('holds still under reduced motion, also when it is switched on in play', () => {
+      record(id);
+      h.update(16);
+      const before = places();
+      for (let i = 0; i < 20; i++) h.update(100);
+      expect(places()).toBe(before);
+      record(id, { reducedMotion: false });
+      h.update(16);
+      const moving = places();
+      h.update(2000);
+      expect(places()).not.toBe(moving);
+      // As MiniGameScene does it: the setting is stored first, then the game is told.
+      const live = inner() as unknown as { miniInit: MiniGameInit };
+      live.miniInit = { ...live.miniInit, reducedMotion: true };
+      inner().onReducedMotionChange(true);
+      const stopped = places();
+      h.update(2000);
+      expect(places()).toBe(stopped);
+    });
+  });
+
+  /** Circles of at least `r` px radius, drawn in level places, inside the goal ledge's span. */
+  function atGoal(r: number): Fill[] {
+    const { level } = inner();
+    const goal = level.platforms[level.goal]!;
+    const top = 600 - goal.y;
+    return behind()
+      .flatMap(fills)
+      .filter(
+        (f) =>
+          f.m === 'fillCircle' &&
+          f.a[2]! >= r &&
+          f.a[0]! > goal.x &&
+          f.a[0]! < goal.x + goal.width &&
+          f.a[1]! > top - 100 &&
+          f.a[1]! < top,
+      );
+  }
+
+  it('has the same ch03 windows at both difficulties, so Try it easier can keep their glows', () => {
+    const windows = (gentle: boolean): number[] =>
+      levelFor('ch03.game', { gentle }).platforms.map((p) => (p.move ? p.width : 0));
+    expect(windows(true)).toEqual(windows(false));
+  });
+
+  it('puts a glow under each of the moving windows of ch03, and moves it with them', () => {
+    record('ch03.game', { reducedMotion: false });
+    h.update(16);
+    const glows = (): Picture[] => shown().filter((p) => p.key.includes('glow'));
+    const windows = inner().level.platforms.length - 2;
+    expect(glows()).toHaveLength(windows);
+    expect([...textures].filter((key) => key.includes('glow'))).toHaveLength(1);
+    const before = JSON.stringify(glows().map((p) => p.at));
+    h.update(700);
+    expect(JSON.stringify(glows().map((p) => p.at))).not.toBe(before);
+  });
+
+  it('opens a way out of the star behind the ch03 goal', () => {
+    record('ch03.game');
+    expect(atGoal(100).length).toBeGreaterThan(0);
+  });
+
+  it('gives Molly a round door at the ch08 goal, and the scenery travels with the view', () => {
+    record('ch08.game');
+    expect(atGoal(24).length).toBeGreaterThan(0);
+    player().x = 1200;
+    h.update(16);
+    expect(shown().map((p) => p.at)).toContainEqual([-560, 0]);
   });
 });

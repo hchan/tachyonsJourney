@@ -21,7 +21,8 @@ import { levelFor, stageIndexAt, type Level } from '../../../core/platformerLeve
 import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
-import { drawCastGlyph, type CastLook } from '../castGlyph';
+import { stillArt, type StillArt, type StillBox, type StillPaint } from '../stillArt';
+import { drawCastGlyph, CAST_GLYPHS } from '../castGlyph';
 import { askCaptionAside } from '../../ui/SoundCaption';
 import { askWinLineClear, type ArtBox } from '../../ui/WinMoment';
 
@@ -58,9 +59,6 @@ const LINE_HEIGHT = 1.25;
 const CAPTION_ASIDE_FRAME = 460;
 /** CSS px a button's focus ring (index.html) reaches past its box. */
 const FOCUS_RING_PX = 5;
-/** Garry (ch03, climbs up) and Molly (ch08, carries the acorn home). */
-const GARRY_LOOK: CastLook = { body: 0x8a4dff, eyes: 2, blush: false };
-const MOLLY_LOOK: CastLook = { body: 0x9c6b3c, eyes: 2, acorn: true };
 /** Every this-many falls counts as one miss (shared hint / Retry / Skip panel). */
 export const FALLS_PER_MISS = 2;
 /** How long one screen-reader click on a move button walks, on the scene clock. */
@@ -96,6 +94,399 @@ function ledgeLeft(id: string, gentle: boolean, down: number): number {
 
 const percent = (part: number, whole: number): string => `${((part / whole) * 100).toFixed(2)}%`;
 
+/*
+ * Scenery, all drawn in code (docs/art/STYLE-BIBLE.md). Solid shapes stay dim, so white words and
+ * the light ledges stand out over them at 3:1 or better; nothing is a large saturated red. Each
+ * picture is painted once (stillArt) and then only moved. Pictures are kept few and small: in
+ * software drawing every see-through pixel of every picture costs time, painted on or not.
+ */
+type Pen = Phaser.GameObjects.Graphics;
+
+/** Slow drift in px a second, round a loop `wrap` px long that starts `lead` px before 0. */
+interface Drift {
+  x: number;
+  y: number;
+  wrap: number;
+  lead: number;
+}
+
+/** A still picture behind the ledges, and how it moves. */
+interface Scenery {
+  image: Phaser.GameObjects.Image;
+  /** Share of the view's travel it follows: 0 stays put, 1 is fixed to the level. */
+  follow: number;
+  /** Where it stands before the view and the drift move it. */
+  x: number;
+  y: number;
+  /** Still under reduced motion. */
+  drift?: Drift;
+}
+
+type LedgeKind = 'window' | 'light' | 'branch' | 'goal';
+
+/** Inside a star, from the cooler outer layers in towards the core below. */
+const STAR_STOPS = [0x1b0a2b, 0x331440, 0x4c2630, 0x633818, 0x755016, 0x85621c];
+/** Evening on Earth, from the top of the sky down to the horizon. */
+const SKY_STOPS = [0x0f1a42, 0x1c3864, 0x2e5a7a, 0x4a6a80, 0x6e6070];
+const LEAF_DARK = 0x2f6b3c;
+const LEAF_LIGHT = 0x3d7a44;
+const BARK = 0x6a452a;
+const DRIFT_WRAP = 1600;
+/** The clouds pass to the left and the motes rise; each comes round again from the far side. */
+const CLOUD_DRIFT: Drift = { x: 7, y: 0, wrap: DRIFT_WRAP, lead: 200 };
+const MOTE_DRIFT: Drift = { x: 0, y: 12, wrap: DRIFT_WRAP, lead: 20 };
+const CLOUDS = [
+  [140, 210],
+  [560, 130],
+  [900, 250],
+  [1330, 170],
+] as const;
+const MOTES = 34;
+/** The largest mote; the others are this picture scaled down. */
+const MOTE_R = 3.5;
+/*
+ * How much of each picture is kept, in the places its paint function draws at. The wide ones reach
+ * past the screen by as far as the view ever takes them.
+ */
+const STAR_BOX: StillBox = { x: -20, y: -140, width: VIEW_W + 40, height: VIEW_H + 180 };
+const SKY_BOX: StillBox = { x: 0, y: 0, width: VIEW_W, height: VIEW_H };
+/** From the treetops down to where the ground covers them. */
+const NEAR_BOX: StillBox = { x: -20, y: 480, width: 2200, height: 214 };
+const GROUND_BOX: StillBox = { x: -200, y: 676, width: 3200, height: VIEW_H - 676 };
+const CLOUD_BOX: StillBox = { x: -32, y: -44, width: 152, height: 72 };
+const MOTE_BOX: StillBox = { x: -12, y: -12, width: 24, height: 24 };
+const HALO_REACH = PLAYER_WIDTH / 2 + 14;
+const HALO_BOX: StillBox = {
+  x: -HALO_REACH,
+  y: -HALO_REACH,
+  width: HALO_REACH * 2,
+  height: HALO_REACH * 2,
+};
+/** How far down the evening sky keeps changing colour. */
+const SKY_DEPTH = 540;
+
+/** The colour `t` (0 to 1) of the way along `stops`. */
+function along(stops: readonly number[], t: number): number {
+  const place = Math.min(Math.max(t, 0), 1) * (stops.length - 1);
+  const i = Math.min(Math.floor(place), stops.length - 2);
+  let out = 0;
+  for (const bits of [16, 8, 0]) {
+    const from = (stops[i]! >> bits) & 255;
+    const to = (stops[i + 1]! >> bits) & 255;
+    out |= Math.round(from + (to - from) * (place - i)) << bits;
+  }
+  return out;
+}
+
+/** A fixed scatter: the same number from 0 to 1 for the same `n`, so no picture ever changes. */
+function scatter(n: number): number {
+  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+function disc(g: Pen, x: number, y: number, r: number, colour: number, alpha = 1): void {
+  g.fillStyle(colour, alpha);
+  g.fillCircle(x, y, r);
+}
+
+/** Warm glowing shells round the core, with long soft swirls of gas. */
+function paintStar(g: Pen): void {
+  g.fillStyle(STAR_STOPS[0]!, 1);
+  g.fillRect(-20, -140, VIEW_W + 40, VIEW_H + 180);
+  const shells = 26;
+  for (let i = 0; i < shells; i++) {
+    const colour = along(STAR_STOPS, i / (shells - 1));
+    // A few shells are a little lighter: the edges between the star's layers. Filled discs,
+    // since a wide see-through stroke shows a notch at every joint.
+    const lift = i % 6 === 4 ? 0.09 : 0;
+    disc(g, 430, 1180, 1390 - i * 36, along([colour, 0xffd98a], lift));
+  }
+  for (let i = 0; i < 40; i++) {
+    const x = scatter(i) * VIEW_W;
+    const y = scatter(i + 100) * (VIEW_H + 100) - 100;
+    const width = 90 + scatter(i + 200) * 170;
+    g.fillStyle(0xffb84d, 0.04);
+    g.fillEllipse(x, y, width, width * 0.16, 48);
+    g.fillStyle(0xffcf73, 0.04);
+    g.fillEllipse(x + width * 0.16, y - 3, width * 0.5, width * 0.07, 48);
+  }
+}
+
+/** One of the little lights that rise through the star. */
+function paintMote(g: Pen): void {
+  disc(g, 0, 0, MOTE_R * 3, 0xffd98a, 0.08);
+  disc(g, 0, 0, MOTE_R, 0xffe7b0, 0.5);
+}
+
+/** The way out of the star: a ring of light round the dark of space, behind the goal ledge. */
+function paintWayOut(g: Pen, level: Level): void {
+  const goal = level.platforms[level.goal]!;
+  const x = goal.x + goal.width / 2;
+  const y = GROUND_SCREEN_Y - goal.y - 60;
+  for (const [r, alpha] of [
+    [232, 0.04],
+    [204, 0.06],
+    [178, 0.09],
+  ] as const) {
+    disc(g, x, y, r, 0xffc766, alpha);
+  }
+  disc(g, x, y, 158, 0x8a681c);
+  disc(g, x, y, 148, 0x5c3c24);
+  disc(g, x, y, 140, 0x0b0e2a);
+  disc(g, x - 24, y - 20, 90, 0x1a2150, 0.6);
+  for (let i = 0; i < 44; i++) {
+    const a = scatter(i + 600) * Math.PI * 2;
+    const d = Math.sqrt(scatter(i + 700)) * 128;
+    const r = 1 + scatter(i + 800) * 1.6;
+    disc(g, x + Math.cos(a) * d, y + Math.sin(a) * d, r, 0xffffff, 0.85);
+  }
+}
+
+function paintSky(g: Pen): void {
+  const bands = SKY_DEPTH / 5;
+  for (let i = 0; i < bands; i++) {
+    g.fillStyle(along(SKY_STOPS, i / (bands - 1)), 1);
+    g.fillRect(0, i * 5, VIEW_W, 6);
+  }
+  g.fillStyle(SKY_STOPS[SKY_STOPS.length - 1]!, 1);
+  g.fillRect(0, SKY_DEPTH, VIEW_W, VIEW_H - SKY_DEPTH);
+  for (let i = 0; i < 50; i++) {
+    const y = scatter(i + 900) * 260;
+    disc(g, scatter(i + 1000) * VIEW_W, y, 1 + scatter(i + 1100), 0xffffff, 0.8 - y / 400);
+  }
+  // A low sun glow, and a small moon up on the left.
+  for (let r = 300; r > 40; r -= 26) disc(g, 940, 540, r, 0xffc48a, 0.015);
+  disc(g, 196, 122, 26, 0xdfe8ff, 0.08);
+  disc(g, 196, 122, 14, 0xf4ecd0);
+  disc(g, 190, 118, 3, 0xd8ceae);
+  disc(g, 201, 128, 2, 0xd8ceae);
+}
+
+/** One cloud, to stand at height `y` in the sky. */
+function paintCloud(g: Pen, y: number): void {
+  // Solid, a little lighter than the sky behind: overlapping puffs make one soft shape.
+  const colour = along([along(SKY_STOPS, y / SKY_DEPTH), 0xcfe0ff], 0.13);
+  for (const [dx, dy, r] of [
+    [0, 0, 22],
+    [30, -12, 30],
+    [64, -4, 25],
+    [92, 4, 17],
+  ] as const) {
+    disc(g, dx, dy, r, colour);
+  }
+  g.fillStyle(colour, 1);
+  g.fillRoundedRect(-30, 0, 148, 22, 11);
+}
+
+/** A round tree on a hill: trunk, then three soft balls of leaves, lit from the upper left. */
+function paintTree(g: Pen, x: number, foot: number, size: number, leaf: number): void {
+  g.fillStyle(0x3a2a22, 1);
+  g.fillRect(x - size * 0.12, foot - size, size * 0.24, size * 1.3);
+  disc(g, x, foot - size * 1.25, size * 0.66, leaf);
+  disc(g, x - size * 0.45, foot - size * 0.95, size * 0.48, leaf);
+  disc(g, x + size * 0.45, foot - size * 0.95, size * 0.48, leaf);
+  disc(g, x - size * 0.2, foot - size * 1.45, size * 0.3, 0xbfe6a0, 0.08);
+}
+
+/** Far hills, blue with distance. */
+function paintFarHills(g: Pen): void {
+  for (let i = 0; i < 6; i++) {
+    g.fillStyle(i % 2 ? 0x294f64 : 0x2d5668, 1);
+    g.fillEllipse(i * 340 - 40, 590 + (i % 3) * 26, 560, 300, 64);
+  }
+  g.fillStyle(0x2b5366, 1);
+  g.fillRect(-20, 620, 1900, VIEW_H - 620);
+}
+
+function paintNearHills(g: Pen): void {
+  for (let i = 0; i < 7; i++) {
+    const x = i * 340 + 130;
+    const y = 640 + (i % 3) * 22;
+    paintTree(g, x - 60 + (i % 2) * 110, y - 96, 30 + (i % 3) * 7, 0x1f4d3a);
+    g.fillStyle(i % 2 ? 0x214b39 : 0x25533d, 1);
+    g.fillEllipse(x, y, 480, 250, 64);
+  }
+  g.fillStyle(0x204837, 1);
+  g.fillRect(-20, 660, 2200, VIEW_H - 660);
+}
+
+/** The oak the acorn comes from, at Molly's first ledge. */
+function paintAcornTree(g: Pen, ledge: number): void {
+  g.fillStyle(0x55361f, 1);
+  g.fillRoundedRect(22, ledge - 150, 54, VIEW_H - ledge + 190, 22);
+  g.fillTriangle(30, VIEW_H - 40, -30, VIEW_H, 60, VIEW_H);
+  g.fillTriangle(68, VIEW_H - 40, 40, VIEW_H, 132, VIEW_H);
+  g.fillTriangle(70, ledge - 40, 70, ledge - 66, 150, ledge - 118);
+  const crown = ledge - 190;
+  for (const [x, y, r, leaf] of [
+    [-10, 30, 66, LEAF_DARK],
+    [116, 28, 60, LEAF_DARK],
+    [52, -14, 82, LEAF_LIGHT],
+    [150, 62, 36, LEAF_LIGHT],
+  ] as const) {
+    disc(g, x, crown + y, r, leaf);
+    disc(g, x - r * 0.25, crown + y - r * 0.3, r * 0.55, 0xbfe6a0, 0.07);
+  }
+  for (const [x, y] of [
+    [22, 22],
+    [70, -34],
+    [100, 36],
+    [142, 74],
+    [46, 56],
+    [8, -14],
+  ] as const) {
+    g.fillStyle(0xd59a48, 1);
+    g.fillEllipse(x, crown + y, 12, 15);
+    g.fillStyle(0x8a5c34, 1);
+    g.fillEllipse(x, crown + y - 6, 14, 7);
+  }
+}
+
+/** Molly's home: a big old tree with a round lit door that stands on the goal ledge. */
+function paintTreeHome(g: Pen, x: number, ledge: number): void {
+  g.fillStyle(BARK, 1);
+  g.fillRoundedRect(x - 62, ledge - 190, 124, VIEW_H - ledge + 230, 36);
+  g.fillTriangle(x - 50, VIEW_H - 50, x - 110, VIEW_H, x, VIEW_H);
+  g.fillTriangle(x + 50, VIEW_H - 50, x, VIEW_H, x + 112, VIEW_H);
+  for (const [dx, dy, r, leaf] of [
+    [-66, -198, 62, LEAF_DARK],
+    [70, -196, 70, LEAF_DARK],
+    [0, -238, 92, LEAF_LIGHT],
+  ] as const) {
+    disc(g, x + dx, ledge + dy, r, leaf);
+    disc(g, x + dx - r * 0.25, ledge + dy - r * 0.3, r * 0.55, 0xbfe6a0, 0.07);
+  }
+  // The round window.
+  disc(g, x, ledge - 108, 40, 0xffc766, 0.1);
+  disc(g, x, ledge - 108, 19, 0x3a2414);
+  disc(g, x, ledge - 108, 13, 0xffd27a);
+  g.fillStyle(0x3a2414, 1);
+  g.fillRect(x - 13, ledge - 110, 26, 3);
+  g.fillRect(x - 1.5, ledge - 121, 3, 26);
+  // The door, warm inside and left open.
+  disc(g, x, ledge - 30, 48, 0xffc766, 0.1);
+  disc(g, x, ledge - 30, 33, 0x3a2414);
+  g.fillStyle(0x3a2414, 1);
+  g.fillRect(x - 33, ledge - 30, 66, 30);
+  disc(g, x, ledge - 30, 26, 0xa06420);
+  g.fillStyle(0xa06420, 1);
+  g.fillRect(x - 26, ledge - 30, 52, 30);
+  disc(g, x - 4, ledge - 22, 14, 0xffd27a, 0.16);
+  disc(g, x + 15, ledge - 20, 4, 0xffe7a8);
+}
+
+/** The rest of the bough under a branch ledge, with a twig and leaves; all within its width. */
+function paintSprig(g: Pen, x: number, y: number, width: number): void {
+  const under = y + PLATFORM_THICKNESS;
+  g.fillStyle(BARK, 1);
+  g.fillRoundedRect(x + 6, under - 2, width - 12, 10, { tl: 0, tr: 0, bl: 10, br: 10 });
+  g.fillTriangle(
+    x + width * 0.42,
+    under + 6,
+    x + width * 0.56,
+    under + 6,
+    x + width * 0.68,
+    under + 22,
+  );
+  for (const [at, dy, r, leaf] of [
+    [0.13, 9, 10, LEAF_DARK],
+    [0.22, 12, 8, LEAF_LIGHT],
+    [0.69, 23, 7, LEAF_LIGHT],
+    [0.75, 20, 6, LEAF_DARK],
+    [0.88, 9, 9, LEAF_DARK],
+  ] as const) {
+    disc(g, x + width * at, under + dy, r, leaf);
+  }
+}
+
+function paintGround(g: Pen): void {
+  g.fillStyle(0x1a3d2a, 1);
+  g.fillRect(-200, 692, 3200, VIEW_H - 692);
+  for (let i = 0; i < 60; i++) disc(g, i * 48 - 120, 700, 14 + scatter(i + 1200) * 8, 0x1a3d2a);
+}
+
+/** One picture of what stands in the level. */
+interface Piece {
+  name: string;
+  box: StillBox;
+  paint: StillPaint;
+}
+
+/** What stands in the level itself and moves with the ledges, back to front. */
+function levelPieces(level: Level): Piece[] {
+  const ledges = level.platforms.map((p) => ({ ...p, top: GROUND_SCREEN_Y - p.y }));
+  const goal = ledges[level.goal]!;
+  if (level.direction === 'up') {
+    const x = goal.x + goal.width / 2;
+    const box = { x: x - 232, y: goal.top - 60 - 232, width: 464, height: 464 };
+    return [{ name: 'way-out', box, paint: (g) => paintWayOut(g, level) }];
+  }
+  const oak = ledges[0]!.top;
+  const door = goal.x + goal.width - 72;
+  return [
+    { name: 'ground', box: GROUND_BOX, paint: paintGround },
+    {
+      name: 'oak',
+      box: { x: -80, y: oak - 290, width: 270, height: VIEW_H - oak + 290 },
+      paint: (g) => paintAcornTree(g, oak),
+    },
+    {
+      name: 'home',
+      box: { x: door - 132, y: goal.top - 334, width: 276, height: VIEW_H - goal.top + 334 },
+      paint: (g) => paintTreeHome(g, door, goal.top),
+    },
+    // A bough under every ledge but the goal, which is the last and stands on the tree home.
+    ...ledges.slice(0, level.goal).map((p, i): Piece => {
+      const under = p.top + PLATFORM_THICKNESS;
+      return {
+        name: `sprig-${i}`,
+        box: { x: p.x - 4, y: under - 4, width: p.width + 8, height: 40 },
+        paint: (g) => paintSprig(g, p.x, p.top, p.width),
+      };
+    }),
+  ];
+}
+
+/**
+ * One ledge. Its top and ends are exactly where the physics has them: a star ledge is a bar of
+ * light (the moving ones in a soft glow), a branch is mossy wood, and the goal is teal in both.
+ */
+function drawLedge(g: Pen, kind: LedgeKind, x: number, y: number, width: number): void {
+  const [body, top] =
+    kind === 'goal'
+      ? [0x66ffcc, 0xd8fff0]
+      : kind === 'branch'
+        ? [0xecca8e, 0xccee80]
+        : [0xffdc8c, 0xfff5d6];
+  g.fillStyle(body, 1);
+  g.fillRoundedRect(x, y, width, PLATFORM_THICKNESS, { tl: 3, tr: 3, bl: 7, br: 7 });
+  g.fillStyle(top, 1);
+  g.fillRect(x + 2, y, width - 4, 4);
+  if (kind !== 'branch') return;
+  for (let at = x + 12; at < x + width - 14; at += 34) {
+    g.fillStyle(top, 1);
+    g.fillRect(at, y + 4, 8, 3);
+    g.fillStyle(0xb98d58, 1);
+    g.fillRect(at + 12, y + 9, 14, 2);
+  }
+}
+
+/** The soft glow round a moving window `width` px wide, its middle at (0, 0). */
+function paintGlow(g: Pen, width: number): void {
+  g.fillStyle(0xffe7b0, 0.07);
+  g.fillEllipse(0, 0, width + 56, 52, 48);
+  g.fillStyle(0xffe7b0, 0.11);
+  g.fillEllipse(0, 0, width + 24, 30, 48);
+}
+
+/** A light rim and a soft glow, so a small hero stands out. The orb itself is not made bigger. */
+function paintHalo(g: Pen): void {
+  const r = PLAYER_WIDTH / 2;
+  disc(g, 0, 0, r + 12, 0xfff0c8, 0.09);
+  disc(g, 0, 0, r + 7, 0xfff0c8, 0.14);
+  disc(g, 0, 0, r + 2, 0xfff6dc);
+}
+
 /**
  * Platformer family: ch03 'ch03.game' (Garry climbs the moving windows) and ch08
  * 'ch08.game' (Molly carries the acorn home). Physics are pure (core/platformer); this
@@ -107,6 +498,15 @@ export class PlatformerGame extends MiniGameScene {
   private levelGentle = false;
   private player!: PlayerState;
   private gfx: Phaser.GameObjects.Graphics | null = null;
+  /** The pictures behind the ledges, back to front. None in high contrast. */
+  private scenery: Scenery[] = [];
+  /** Those of them that stand in the level itself, as levelPieces() lists them. */
+  private levelArts: StillArt[] = [];
+  private halo: Phaser.GameObjects.Image | null = null;
+  /** The glow behind each moving window, by the window's place in the level. */
+  private readonly glows = new Map<number, Phaser.GameObjects.Image>();
+  /** Time the drifting scenery has run, in ms. */
+  private driftMs = 0;
   /** html[data-high-contrast="true"], read once in build(). */
   private highContrast = false;
   private msg: HTMLElement | null = null;
@@ -165,6 +565,7 @@ export class PlatformerGame extends MiniGameScene {
     this.highContrast =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
+    this.buildScenery();
     this.gfx = this.add.graphics();
     this.buildDom();
     this.bindKeys();
@@ -184,6 +585,105 @@ export class PlatformerGame extends MiniGameScene {
     // Start at the top: a box too tall for its room has the live line and the ledge line there.
     if (this.notesEl) this.notesEl.scrollTop = 0;
     this.draw();
+  }
+
+  /** Painted once, then only moved. Made before the ledges' Graphics, so they lie behind it. */
+  private buildScenery(): void {
+    this.scenery = [];
+    this.levelArts = [];
+    this.halo = null;
+    this.glows.clear();
+    this.driftMs = 0;
+    if (this.highContrast) return;
+    const place = (
+      image: Phaser.GameObjects.Image,
+      follow: number,
+      x = 0,
+      y = 0,
+      drift?: Drift,
+    ): void => {
+      this.scenery.push({ image, follow, x, y, ...(drift ? { drift } : {}) });
+    };
+    if (this.level.direction === 'up') {
+      place(stillArt(this, 'star', STAR_BOX, paintStar).image, 0.25);
+      const mote = stillArt(this, 'mote', MOTE_BOX, paintMote);
+      for (let i = 0; i < MOTES; i++) {
+        const image = i === 0 ? mote.image : mote.copy();
+        image.setScale((1.5 + scatter(i + 500) * 2) / MOTE_R);
+        const x = scatter(i + 300) * VIEW_W;
+        place(image, 0, x, scatter(i + 400) * DRIFT_WRAP, MOTE_DRIFT);
+      }
+    } else {
+      // The far hills are part of the sky's picture: one see-through pass over the screen less.
+      const sky = stillArt(this, 'sky', SKY_BOX, (g) => {
+        paintSky(g);
+        paintFarHills(g);
+      });
+      place(sky.image, 0);
+      CLOUDS.forEach(([x, y], i) => {
+        const cloud = stillArt(this, `cloud-${i}`, CLOUD_BOX, (g) => paintCloud(g, y));
+        place(cloud.image, 0, x, y, CLOUD_DRIFT);
+      });
+      place(stillArt(this, 'near-hills', NEAR_BOX, paintNearHills).image, 0.45);
+    }
+    this.levelArts = levelPieces(this.level).map(({ name, box, paint }) => {
+      const art = stillArt(this, name, box, paint);
+      place(art.image, 1);
+      return art;
+    });
+    this.halo = stillArt(this, 'halo', HALO_BOX, paintHalo).image;
+    // One picture for each width of window, copied for the others.
+    const made = new Map<number, StillArt>();
+    this.level.platforms.forEach((p, i) => {
+      if (this.ledgeKind(i) !== 'window') return;
+      const old = made.get(p.width);
+      const reach = p.width / 2 + 28;
+      const art =
+        old ??
+        stillArt(
+          this,
+          `glow-${p.width}`,
+          { x: -reach, y: -28, width: reach * 2, height: 56 },
+          (g) => paintGlow(g, p.width),
+        );
+      made.set(p.width, art);
+      this.glows.set(i, old ? art.copy() : art.image);
+    });
+  }
+
+  /** The level as it is now (easier, or standing still), painted over the old picture. */
+  private repaintLevel(): void {
+    const pieces = levelPieces(this.level);
+    this.levelArts.forEach((art, i) => {
+      const piece = pieces[i];
+      // The easier level has a ledge fewer: the spare bough is hidden.
+      art.image.setVisible(piece !== undefined);
+      if (piece) art.repaint(piece.paint, piece.box);
+    });
+  }
+
+  private ledgeKind(i: number): LedgeKind {
+    if (i === this.level.goal) return 'goal';
+    if (this.level.direction !== 'up') return 'branch';
+    return i > 0 ? 'window' : 'light';
+  }
+
+  private placeScenery(): void {
+    const view = this.view();
+    const calm = this.miniInit.reducedMotion;
+    const run = this.driftMs / 1000;
+    const round = (at: number, { wrap, lead }: Drift): number =>
+      ((((at + lead) % wrap) + wrap) % wrap) - lead;
+    for (const { image, follow, x, y, drift } of this.scenery) {
+      // Under reduced motion only the level itself moves with the view.
+      const share = follow === 1 || !calm ? follow : 0;
+      const atX = drift ? round(x - run * drift.x, drift) : x;
+      const atY = drift ? round(y - run * drift.y, drift) : y;
+      image.setPosition(
+        (follow === 1 ? this.shift : 0) - view.x * share + atX,
+        view.y * share + atY,
+      );
+    }
   }
 
   protected override playFocus(): HTMLElement | null {
@@ -210,6 +710,7 @@ export class PlatformerGame extends MiniGameScene {
       this.stageIdx = -1;
       this.updateStage(false);
       this.updateLedge();
+      this.repaintLevel();
     }
     const p = this.player;
     p.x = p.respawn.x;
@@ -225,6 +726,7 @@ export class PlatformerGame extends MiniGameScene {
   /** Live toggle: stand the windows still (or let them move again) without moving the player. */
   protected override onReducedMotionChange(on: boolean): void {
     this.level = levelFor(this.miniInit.spec.id, { gentle: this.levelGentle, reducedMotion: on });
+    this.repaintLevel();
     this.draw();
   }
 
@@ -238,6 +740,7 @@ export class PlatformerGame extends MiniGameScene {
     const right = this.held.right || this.stepDir === 1;
     const left = this.held.left || this.stepDir === -1;
     const move = (right ? 1 : 0) - (left ? 1 : 0);
+    if (!this.miniInit.reducedMotion) this.driftMs += deltaMs;
     const jumpPressed = this.jumpQueued;
     this.jumpQueued = false;
     const res = stepPlayer(
@@ -342,8 +845,13 @@ export class PlatformerGame extends MiniGameScene {
     ];
     this.onTeardown(() => {
       for (const [ev, fn] of handlers) kb?.off(ev, fn);
+      // The pictures take themselves away (stillArt).
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
+      this.halo = null;
+      this.levelArts = [];
+      this.scenery = [];
+      this.glows.clear();
       this.msg = null;
       this.stageEl = null;
       this.ledgeEl = null;
@@ -718,12 +1226,19 @@ export class PlatformerGame extends MiniGameScene {
     this.reveal();
   }
 
-  /** A level point on screen: the view follows the player (time-free, no sway), y points up. */
-  private toScreen(x: number, y: number): { x: number; y: number } {
+  /** How far the view has gone: it follows the player (time-free, no sway). */
+  private view(): { x: number; y: number } {
     const sideways = this.level.direction === 'sideways';
-    const viewX = sideways ? Math.max(0, this.player.x - VIEW_W / 2) : 0;
-    const viewY = sideways ? 0 : Math.max(0, this.player.y - 260);
-    return { x: x - viewX + this.shift, y: GROUND_SCREEN_Y - (y - viewY) };
+    return {
+      x: sideways ? Math.max(0, this.player.x - VIEW_W / 2) : 0,
+      y: sideways ? 0 : Math.max(0, this.player.y - 260),
+    };
+  }
+
+  /** A level point on screen; y points up. */
+  private toScreen(x: number, y: number): { x: number; y: number } {
+    const view = this.view();
+    return { x: x - view.x + this.shift, y: GROUND_SCREEN_Y - (y - view.y) };
   }
 
   /** The middle of the drawn hero on screen. The level holds the place of their feet. */
@@ -761,17 +1276,24 @@ export class PlatformerGame extends MiniGameScene {
     g.clear();
     const { player, level } = this;
     const hc = this.highContrast;
-    g.fillStyle(hc ? 0x000000 : 0x10163a, 1);
-    g.fillRect(0, 0, VIEW_W, VIEW_H);
+    // Out of high contrast the scenery behind is the background.
+    if (hc) {
+      g.fillStyle(0x000000, 1);
+      g.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+    this.placeScenery();
     level.platforms.forEach((p, i) => {
       const at = platformAt(p, player.time);
       const screen = this.toScreen(at.x, at.y);
       const isGoal = i === level.goal;
-      g.fillStyle(hc ? (isGoal ? 0x66ffcc : 0xffffff) : isGoal ? 0x66ffcc : 0x8a8aff, 1);
-      g.fillRect(screen.x, screen.y, p.width, PLATFORM_THICKNESS);
       if (hc) {
+        g.fillStyle(isGoal ? 0x66ffcc : 0xffffff, 1);
+        g.fillRect(screen.x, screen.y, p.width, PLATFORM_THICKNESS);
         g.lineStyle(3, isGoal ? 0xffff00 : 0xffffff, 1);
         g.strokeRect(screen.x, screen.y, p.width, PLATFORM_THICKNESS);
+      } else {
+        this.glows.get(i)?.setPosition(screen.x + p.width / 2, screen.y + PLATFORM_THICKNESS / 2);
+        drawLedge(g, this.ledgeKind(i), screen.x, screen.y, p.width);
       }
       if (i === level.goal) {
         // A flag, so the goal does not rely on colour alone.
@@ -790,12 +1312,13 @@ export class PlatformerGame extends MiniGameScene {
       }
     });
     const hero = this.heroOnScreen();
+    this.halo?.setPosition(hero.x, hero.y);
     drawCastGlyph(
       g,
       hero.x,
       hero.y,
       PLAYER_WIDTH / 2,
-      this.level.direction === 'up' ? GARRY_LOOK : MOLLY_LOOK,
+      level.direction === 'up' ? CAST_GLYPHS.garry : CAST_GLYPHS.molly,
     );
     if (hc) {
       g.lineStyle(3, 0xff00ff, 1);

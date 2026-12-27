@@ -2,7 +2,7 @@
 id: T-1945
 title: The platform games get scenery
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal
