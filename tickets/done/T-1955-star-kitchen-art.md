@@ -2,7 +2,7 @@
 id: T-1955
 title: Glowing atoms in the Star Kitchen
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal

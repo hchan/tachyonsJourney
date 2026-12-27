@@ -1632,3 +1632,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The cosmic calendar has a new event for the 1998 discovery that space is growing faster and faster, and chapter 11 is now dated 31 December. (T-1974)
 - The chapter 9 mixing game has a new soft model universe that shows pull and push by shape, a friendlier face, and keeps the drawing clear of the instructions at normal text size. (T-1947)
 - The particles in the colour pick game are now soft, friendly glowing shapes with faces, with the star they escaped rising behind them. (T-1954)
+- The Star Kitchen tiles now look like glowing atom centres on a warm star, with a soft light when two of them fuse. (T-1955)
