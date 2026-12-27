@@ -145,6 +145,16 @@ const END_BOX: StillBox = { x: -40, y: -40, width: 80, height: 80 };
 const ALONG_BOX: StillBox = { x: -148, y: -32, width: 296, height: 64 };
 const UPRIGHT_BOX: StillBox = { x: -32, y: -148, width: 64, height: 296 };
 
+/** The picture's top and foot at full size: an upright wire, with its outline and shadow. */
+const PICTURE_TOP = CY - TUBE_HALF - 2;
+const PICTURE_BOTTOM = CY + TUBE_HALF + 8;
+/** Design px kept clear between the mission line and the picture. */
+const MISSION_GAP = 4;
+/** Smaller than this the marks are hard to see: the mission line gets a solid back instead. */
+const MIN_PICTURE_SCALE = 0.4;
+/** Where the picture is drawn: how big, and the height of its middle. */
+const FULL_SIZE = { scale: 1, y: CY };
+
 /** Soft blues for the field, warm copper for the wire, cream for what flows in it. */
 const SHADOW = 0x040618;
 const FIELD_RIM = 0x6f97e6;
@@ -384,6 +394,9 @@ export class ForceGame extends MiniGameScene {
   private wobble = { k: 0 };
   /** The way the wobble goes: the push just found, never the one still being asked for. */
   private nudge: Point = [0, 0];
+  private place = FULL_SIZE;
+  /** The question just answered, still in the picture while its wire wobbles. */
+  private held: ForceQuestion | null = null;
   private root: HTMLElement | null = null;
   private status: HTMLElement | null = null;
   private questionEl: HTMLElement | null = null;
@@ -411,17 +424,20 @@ export class ForceGame extends MiniGameScene {
     this.freeMissUsed = false;
     this.wobble = { k: 0 };
     this.nudge = [0, 0];
+    this.place = FULL_SIZE;
+    this.held = null;
     this.size = 'roomy';
     this.highContrast =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
     this.art = this.paintPictures();
+    this.placeField();
     this.buildDom();
     this.bindInput();
     this.onTeardown(() => {
       this.tweens.killTweensOf(this.wobble);
       // The baked pictures remove themselves on shutdown (stillArt).
-      this.art = null;
+      this.art = this.held = null;
       this.root = this.status = this.questionEl = this.progressEl = null;
       this.textEl = this.shown = null;
       this.dirBtns = [];
@@ -431,8 +447,7 @@ export class ForceGame extends MiniGameScene {
   }
 
   protected resetAttempt(): void {
-    this.tweens.killTweensOf(this.wobble);
-    this.wobble.k = 0;
+    this.endWobble();
     this.panelOpen = false;
     this.freeMissUsed = false;
     // "Try it easier" shortens the round: the first questions of the same seed stay the same.
@@ -444,11 +459,8 @@ export class ForceGame extends MiniGameScene {
   }
 
   protected override onReducedMotionChange(on: boolean): void {
-    if (on) {
-      this.tweens.killTweensOf(this.wobble);
-      this.wobble.k = 0;
-    }
-    this.draw();
+    if (on) this.endWobble();
+    else this.draw();
   }
 
   // --- play ---------------------------------------------------------------------------------
@@ -463,6 +475,8 @@ export class ForceGame extends MiniGameScene {
 
   private choose(dir: Dir): void {
     if (this.isFinished || this.panelOpen) return;
+    // A wobble still going ends here, so that no pick is made against the old picture.
+    this.endWobble();
     const q = this.question;
     if (dir !== q.answer) {
       if (!this.freeMissUsed) {
@@ -478,36 +492,49 @@ export class ForceGame extends MiniGameScene {
       return;
     }
     this.index += 1;
-    this.pushWire(q.answer);
+    this.pushWire(q);
     if (this.index >= this.questions.length) {
       this.syncProgress();
       this.draw();
       this.say(FORCE_LINES.won);
       this.reveal(this.status);
-      winSparkle(this, CX, CY, !!this.miniInit.reducedMotion);
+      winSparkle(this, CX, this.place.y, !!this.miniInit.reducedMotion);
       this.win();
       return;
     }
     this.showQuestion(`Yes! The wire is pushed ${SPOKEN[q.answer]}. `);
   }
 
-  /** A small wobble of the wire along `push`; reduced motion changes state instantly. */
-  private pushWire(push: Dir): void {
+  /**
+   * A small wobble of the wire the way it is pushed; reduced motion changes state instantly. A wire
+   * that visibly moves keeps its own picture until it is still, though the words move on at once.
+   */
+  private pushWire(q: ForceQuestion): void {
     if (this.miniInit.reducedMotion) return;
-    this.nudge = SCREEN[push] ?? [0, 0];
-    this.tweens.killTweensOf(this.wobble);
-    this.wobble.k = 0;
+    const v = SCREEN[q.answer];
+    this.nudge = v ?? [0, 0];
+    // Into or out of the screen nothing moves, and after the last question there is no next one.
+    if (v && this.index < this.questions.length) this.held = q;
     this.tweens.add({
       targets: this.wobble,
       k: 1,
       duration: WOBBLE_MS,
       yoyo: true,
       onUpdate: () => this.draw(),
-      onComplete: () => {
-        this.wobble.k = 0;
-        this.draw();
-      },
+      onComplete: () => this.settle(),
     });
+  }
+
+  /** Stops a wobble part way and shows the picture of the question being asked. */
+  private endWobble(): void {
+    this.tweens.killTweensOf(this.wobble);
+    this.settle();
+  }
+
+  private settle(): void {
+    this.wobble.k = 0;
+    this.held = null;
+    this.draw();
   }
 
   private describe(q: ForceQuestion): string {
@@ -561,6 +588,37 @@ export class ForceGame extends MiniGameScene {
     if (this.size === wasSize) text.scrollTop = top;
     else this.reveal(this.shown);
     text.style.pointerEvents = text.scrollHeight > text.clientHeight ? 'auto' : 'none';
+    this.fitPicture();
+  }
+
+  /**
+   * Keeps the picture off the mission line: moved down, and made smaller where the panel leaves too
+   * little room. Where no readable picture would fit, the line gets a solid back instead.
+   */
+  private fitPicture(): void {
+    const root = this.root;
+    const overlay = root?.parentElement;
+    const mission = overlay?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+    if (!root || !overlay || !mission) return;
+    // The overlay covers the canvas exactly, so its pixels scale straight to design pixels.
+    const k = DESIGN_HEIGHT / overlay.clientHeight;
+    const top = (mission.offsetTop + mission.offsetHeight) * k + MISSION_GAP;
+    const bottom = Math.min(CY + WIRE_LEN, root.offsetTop * k);
+    if (!Number.isFinite(top + bottom)) return;
+    let place = FULL_SIZE;
+    let backed = false;
+    if (top > PICTURE_TOP) {
+      const scale = Math.min(1, (bottom - top) / (PICTURE_BOTTOM - PICTURE_TOP));
+      if (scale >= MIN_PICTURE_SCALE) place = { scale, y: top + (CY - PICTURE_TOP) * scale };
+      else backed = true;
+    }
+    // Only behind the words, not the side padding under Hint and Menu.
+    mission.style.background = backed ? (this.highContrast ? '#000' : PAGE_COLOUR) : '';
+    mission.style.backgroundClip = backed ? 'content-box' : '';
+    if (place.scale === this.place.scale && place.y === this.place.y) return;
+    this.place = place;
+    this.placeField();
+    this.endWobble();
   }
 
   private layOut(size: Size): void {
@@ -622,11 +680,16 @@ export class ForceGame extends MiniGameScene {
     };
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later);
     for (const node of nodes) watch?.observe(node);
-    // The observer ignores position changes, so a moved canvas is heard here.
-    this.game.scale.on('resize', later);
+    // The observer ignores position changes, so a moved canvas is heard here. That is a window
+    // resize, which also ends a wobble; the observer's own calls follow every new question.
+    const moved = (): void => {
+      this.endWobble();
+      later();
+    };
+    this.game.scale.on('resize', moved);
     this.onTeardown(() => {
       watch?.disconnect();
-      this.game.scale.off('resize', later);
+      this.game.scale.off('resize', moved);
       if (frame) cancelAnimationFrame(frame);
     });
   }
@@ -660,12 +723,20 @@ export class ForceGame extends MiniGameScene {
     const places = FIELD_ROWS.flatMap((row) => FIELD_COLS.map((col) => ({ col, row })));
     const grid = places.map(({ col, row }, i) => {
       const image = i === 0 ? mark.image : mark.copy();
-      image.setPosition(CX + col * FIELD_SPACING, CY + row * FIELD_SPACING);
       return { col, row, image };
     });
     const [box, paint] = this.wirePicture(current);
     const wire = stillArt(this, 'force-wire', box, paint);
     return { mark, field: grid, wire, shown: { field, current } };
+  }
+
+  /** Puts the field marks in their grid, at the picture's size and height. */
+  private placeField(): void {
+    const { scale, y } = this.place;
+    for (const { col, row, image } of this.art?.field ?? []) {
+      image.setPosition(CX + col * FIELD_SPACING * scale, y + row * FIELD_SPACING * scale);
+      image.setScale(scale);
+    }
   }
 
   private wirePicture(current: Dir): [StillBox, (g: Graphics) => void] {
@@ -675,11 +746,14 @@ export class ForceGame extends MiniGameScene {
     return [v[0] === 0 ? UPRIGHT_BOX : ALONG_BOX, (g) => paintWire(g, v, plain)];
   }
 
-  /** Shows the question's field and wire. A picture is painted again only when it has changed. */
+  /**
+   * Shows the field and wire of the question asked, or of the one whose wire is still wobbling. A
+   * picture is painted again only when it has changed.
+   */
   private draw(): void {
     const art = this.art;
     if (!art) return;
-    const q = this.question;
+    const q = this.held ?? this.question;
     if (q.field !== art.shown.field)
       art.mark.repaint((g) => paintMark(g, q.field, this.highContrast));
     if (q.current !== art.shown.current) {
@@ -689,8 +763,10 @@ export class ForceGame extends MiniGameScene {
     art.shown = { field: q.field, current: q.current };
     for (const { col, row, image } of art.field) image.setVisible(!behindWire(q.current, col, row));
     // The wire, nudged while it wobbles (in-plane pushes only).
-    const off = this.miniInit.reducedMotion ? 0 : this.wobble.k * WOBBLE_PX;
-    art.wire.image.setPosition(CX + this.nudge[0] * off, CY + this.nudge[1] * off);
+    const { scale, y } = this.place;
+    const off = this.miniInit.reducedMotion ? 0 : this.wobble.k * WOBBLE_PX * scale;
+    art.wire.image.setScale(scale);
+    art.wire.image.setPosition(CX + this.nudge[0] * off, y + this.nudge[1] * off);
   }
 
   // --- DOM and input ------------------------------------------------------------------------
@@ -757,7 +833,9 @@ export class ForceGame extends MiniGameScene {
     this.root = root;
     this.textEl = text;
     this.mountOverlay(root);
-    this.watchPanel([root, text, box, ...(Array.from(text.children) as HTMLElement[])]);
+    const mission = root.parentElement?.querySelectorAll<HTMLElement>('[data-mission]') ?? [];
+    const lines = Array.from(text.children) as HTMLElement[];
+    this.watchPanel([root, text, box, ...lines, ...Array.from(mission)]);
   }
 
   private bindInput(): void {
