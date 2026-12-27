@@ -1627,3 +1627,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Tachyon and friends now appear as themselves in the string and spin games, and each spin shows its direction with curved arrows. (T-1946)
 - The Next and Continue labels under a fact card now grow with the text size setting, matching the Menu button. (T-1965)
 - The star barcode game now shows starlight as a soft rainbow from violet to red, with clear dark lines and rounded, framed element rows. (T-1953)
+- The "What did we learn?" list at the end of a chapter now looks like the fact card, with each bullet next to its words. (T-1962)
