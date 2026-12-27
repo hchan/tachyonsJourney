@@ -2,7 +2,7 @@
 id: T-1943
 title: The black hole game shows Tachyon, a smooth orbit and a black hole
 kind: feature
-status: ready
+status: done
 chapter: ch06
 parent: T-1933
 priority: normal

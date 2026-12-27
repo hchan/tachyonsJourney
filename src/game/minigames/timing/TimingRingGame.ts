@@ -18,6 +18,8 @@ import {
 import { MiniGameScene, type MiniGameSceneData } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
+import { stillArt, type StillArt, type StillBox } from '../stillArt';
+import { CAST_GLYPHS, drawCastGlyph } from '../castGlyph';
 
 export const TIMING_SCENE_KEY = 'minigame-timing';
 
@@ -32,6 +34,16 @@ const LINK_GAP = 4;
 const CENTRE = { x: 640, y: 360 };
 const RX = 300;
 const RY = 150;
+/** Tachyon's drawn radius; his glow reaches a little further. Looks only: taps are timed. */
+const TACHYON_R = 22;
+const TACHYON_GLOW = 34;
+/** The black hole's dark disc, and how far its glow of hot gas reaches. */
+const HOLE_R = 44;
+const GAS_R = 100;
+/** How far the four pointers reach outside the timing ring. */
+const POINTER = 22;
+/** How faint the orbit and black hole turn when words reach over the black hole. */
+const BEHIND_WORDS = 0.4;
 
 /** Point on the oval at a phase; the far point (phase 0.5) is the right-hand end. */
 function ovalPoint(phase: number): { x: number; y: number } {
@@ -39,13 +51,155 @@ function ovalPoint(phase: number): { x: number; y: number } {
   return { x: CENTRE.x + RX * Math.cos(a), y: CENTRE.y + RY * Math.sin(a) };
 }
 
+/*
+ * The pictures, all drawn in code (docs/art/STYLE-BIBLE.md) and baked once (stillArt). In high
+ * contrast they are plain white outlines on black, with no glows.
+ */
+type Pen = Phaser.GameObjects.Graphics;
+
+/** The orbit and the black hole never move apart, so they are one picture. */
+const ORBIT_BOX: StillBox = {
+  x: CENTRE.x - RX - 8,
+  y: CENTRE.y - RY - 8,
+  width: (RX + 8) * 2,
+  height: (RY + 8) * 2,
+};
+
+/** The oval path, with points close enough together that no corner shows. */
+function paintOrbit(g: Pen, hc: boolean): void {
+  const oval = (): void => {
+    g.strokeEllipse(CENTRE.x, CENTRE.y, RX * 2, RY * 2, 256);
+  };
+  if (hc) {
+    g.lineStyle(3, 0xffffff, 1);
+    oval();
+    return;
+  }
+  g.lineStyle(11, 0x6f86d6, 0.14);
+  oval();
+  g.lineStyle(3, 0x9db0f0, 0.7);
+  oval();
+}
+
+/**
+ * A dark disc in a soft ring of hot gas, seen face on. It sits in the middle of the oval, as
+ * Tachyon's speed is the same at both ends of it (core/timingRing).
+ */
+function paintHole(g: Pen, hc: boolean): void {
+  const { x, y } = CENTRE;
+  if (hc) {
+    g.fillStyle(0x000000, 1);
+    g.fillCircle(x, y, HOLE_R);
+    g.lineStyle(4, 0xffffff, 1);
+    g.strokeCircle(x, y, HOLE_R);
+    g.lineStyle(3, 0xffffff, 1);
+    g.strokeCircle(x, y, HOLE_R + 26);
+    return;
+  }
+  // Thin see-through discs on top of each other: the glow grows warmer towards the middle.
+  for (let r = GAS_R; r > 74; r -= 3) {
+    g.fillStyle(0xd9822b, 0.035);
+    g.fillCircle(x, y, r);
+  }
+  for (let r = 76; r > 58; r -= 3) {
+    g.fillStyle(0xffa63d, 0.14);
+    g.fillCircle(x, y, r);
+  }
+  g.lineStyle(14, 0xffbe4d, 0.95);
+  g.strokeCircle(x, y, HOLE_R + 10);
+  g.lineStyle(7, 0xffe08a, 1);
+  g.strokeCircle(x, y, HOLE_R + 6);
+  // Soft streaks of gas going round, each a little off the next. Three arcs, each shorter than
+  // the last, so that both ends fade away.
+  const streak = (r: number, from: number, to: number, width: number, colour: number): void => {
+    for (let i = 0; i < 3; i += 1) {
+      g.lineStyle(width, colour, 0.3);
+      g.beginPath();
+      g.arc(x, y, r, from + i * 0.2, to - i * 0.2);
+      g.strokePath();
+    }
+  };
+  streak(HOLE_R + 20, 0.1, 2.3, 4, 0xffd27a);
+  streak(HOLE_R + 20, 3.2, 5.2, 4, 0xffd27a);
+  streak(HOLE_R + 26, 1.9, 3.7, 3, 0xf0a045);
+  streak(HOLE_R + 26, 5.0, 6.8, 3, 0xf0a045);
+  streak(HOLE_R + 13, 1.4, 3.8, 3, 0xffffff);
+  streak(HOLE_R + 13, 4.4, 6.1, 3, 0xffffff);
+  // Nothing comes out of the middle: plain black, with a thin bright edge.
+  g.fillStyle(0x000000, 1);
+  g.fillCircle(x, y, HOLE_R);
+  g.lineStyle(2, 0xfff8e0, 0.9);
+  g.strokeCircle(x, y, HOLE_R + 1);
+}
+
+/**
+ * The timing ring round the far point, with four pointers aimed into it: it is told apart by its
+ * shape, not only its colour.
+ */
+function paintRing(g: Pen, r: number, hc: boolean): void {
+  const colour = hc ? 0xffffff : 0x66ddff;
+  if (!hc) {
+    g.fillStyle(colour, 0.14);
+    g.fillCircle(0, 0, r);
+    g.lineStyle(10, colour, 0.22);
+    g.strokeCircle(0, 0, r);
+  }
+  g.lineStyle(5, colour, 1);
+  g.strokeCircle(0, 0, r);
+  g.fillStyle(colour, 1);
+  // On the slants, clear of the path, which runs straight up and down here.
+  for (let i = 0; i < 4; i += 1) {
+    const a = Math.PI / 4 + (i * Math.PI) / 2;
+    const cos = Math.cos(a);
+    const sin = Math.sin(a);
+    const tip = r + 5;
+    const back = r + POINTER - 3;
+    g.fillTriangle(
+      tip * cos,
+      tip * sin,
+      back * cos - 10 * sin,
+      back * sin + 10 * cos,
+      back * cos + 10 * sin,
+      back * sin - 10 * cos,
+    );
+  }
+}
+
+/** The box round the timing ring of radius r. */
+function ringBox(r: number): StillBox {
+  const reach = Math.ceil(r + POINTER);
+  return { x: -reach, y: -reach, width: reach * 2, height: reach * 2 };
+}
+
+/** Tachyon as the whole cast is drawn, with a little glow of his own. */
+function paintTachyon(g: Pen, hc: boolean): void {
+  const look = CAST_GLYPHS.tachyon;
+  if (!hc) {
+    for (let r = TACHYON_GLOW; r > TACHYON_R; r -= 2) {
+      g.fillStyle(look.body, 0.05);
+      g.fillCircle(0, 0, r);
+    }
+  }
+  drawCastGlyph(g, 0, 0, TACHYON_R, look);
+  if (hc) {
+    g.lineStyle(3, 0xffffff, 1);
+    g.strokeCircle(0, 0, TACHYON_R);
+  }
+}
+
 export class TimingRingGame extends MiniGameScene {
   private state: TimingState = newTiming();
   private startedAt = 0;
   /** The orbit period last used to place Tachyon, so a period change can keep his phase. */
   private lastPeriod = orbitPeriodMs(false);
-  private tachyon: Phaser.GameObjects.Arc | null = null;
-  private ring: Phaser.GameObjects.Arc | null = null;
+  /** The picture of the orbit and the black hole. */
+  private backdrop: Phaser.GameObjects.Image | null = null;
+  private tachyon: Phaser.GameObjects.Image | null = null;
+  private ring: Phaser.GameObjects.Image | null = null;
+  private ringArt: StillArt | null = null;
+  /** The radius the timing ring was last painted at, so it is painted only when that changes. */
+  private ringPainted = 0;
+  private highContrast = false;
   private msg: HTMLElement | null = null;
   private progress: HTMLElement | null = null;
   /** True from a miss until Retry: taps then do nothing, so the panel cannot rack up misses. */
@@ -79,16 +233,23 @@ export class TimingRingGame extends MiniGameScene {
     const hc =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
-    const g = this.add.graphics();
-    if (hc) g.lineStyle(3, 0xffffff, 1);
-    else g.lineStyle(2, 0x8888aa, 0.6);
-    g.strokeEllipse(CENTRE.x, CENTRE.y, RX * 2, RY * 2);
-    this.add
-      .circle(CENTRE.x, CENTRE.y, 36, 0x000000)
-      .setStrokeStyle(hc ? 4 : 3, hc ? 0xffffff : 0x6644aa, 1);
+    this.highContrast = hc;
+    this.backdrop = stillArt(this, 'orbit', ORBIT_BOX, (g) => {
+      paintOrbit(g, hc);
+      paintHole(g, hc);
+    }).image;
     const far = ovalPoint(FAR_PHASE);
-    this.ring = this.add.circle(far.x, far.y, this.ringRadius()).setStrokeStyle(3, 0x66ddff);
-    this.tachyon = this.add.circle(0, 0, 12, 0xffffff);
+    const radius = this.ringRadius();
+    this.ringPainted = radius;
+    this.ringArt = stillArt(this, 'ring', ringBox(radius), (g) => paintRing(g, radius, hc));
+    this.ring = this.ringArt.image.setPosition(far.x, far.y);
+    const reach = TACHYON_GLOW + 2;
+    this.tachyon = stillArt(
+      this,
+      'tachyon',
+      { x: -reach, y: -reach, width: reach * 2, height: reach * 2 },
+      (g) => paintTachyon(g, hc),
+    ).image;
     this.startedAt = this.time.now;
 
     // The scene's input, not a full-screen zone: this one fires only for a press on the canvas,
@@ -132,6 +293,14 @@ export class TimingRingGame extends MiniGameScene {
     return Math.max(14, windowForPeriod(this.state.windowMs, this.period()) / 8);
   }
 
+  /** Paints the timing ring again when its size has changed. */
+  private sizeRing(): void {
+    const radius = this.ringRadius();
+    if (radius === this.ringPainted) return;
+    this.ringPainted = radius;
+    this.ringArt?.repaint((g) => paintRing(g, radius, this.highContrast), ringBox(radius));
+  }
+
   /** Orbit period now: 1.5 times longer under reduced motion (read live, so a switch applies at once). */
   private period(): number {
     return orbitPeriodMs(this.miniInit.reducedMotion);
@@ -151,7 +320,7 @@ export class TimingRingGame extends MiniGameScene {
     const missHint = hintFor(this.state, t, this.period());
     this.state = tap(this.state, t, this.miniInit.difficulty, this.period());
     this.showProgress();
-    this.ring?.setRadius(this.ringRadius());
+    this.sizeRing();
     if (this.state.status === 'escaped') {
       this.flash();
       this.say(WIN_LINE);
@@ -187,7 +356,7 @@ export class TimingRingGame extends MiniGameScene {
     this.freeTryUsed = false;
     // Progress and the widened window stay; only the orbit restarts.
     this.startedAt = this.time.now;
-    this.ring?.setRadius(this.ringRadius());
+    this.sizeRing();
     this.say(this.miniInit.spec.howToPlay);
   }
 
@@ -199,7 +368,7 @@ export class TimingRingGame extends MiniGameScene {
       const phase = phaseAt(this.time.now - this.startedAt, this.lastPeriod);
       this.startedAt = this.time.now - phase * next;
       this.lastPeriod = next;
-      this.ring?.setRadius(this.ringRadius());
+      this.sizeRing();
     }
     if (!on || !this.ring || !this.flashed) return;
     // Snap a running fade to its reduced-motion end state; OFF restarts nothing.
@@ -257,7 +426,9 @@ export class TimingRingGame extends MiniGameScene {
       this.gameArea = null;
       this.msg = null;
       this.progress = null;
-      this.tachyon = this.ring = null;
+      // The pictures take themselves away (stillArt).
+      this.backdrop = this.tachyon = this.ring = null;
+      this.ringArt = null;
     });
   }
 
@@ -270,6 +441,7 @@ export class TimingRingGame extends MiniGameScene {
   private say(text: string): void {
     if (this.msg) this.msg.textContent = text;
     this.fit();
+    this.shade();
   }
 
   /**
@@ -291,6 +463,24 @@ export class TimingRingGame extends MiniGameScene {
     }
     // The newest line is first in the box.
     root.scrollTop = 0;
+  }
+
+  /**
+   * White words must stay easy to read: the bright picture fades back when large text reaches
+   * over the black hole, from the mission line above or the game's own words below.
+   */
+  private shade(): void {
+    const root = this.gameArea;
+    const mission = root?.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+    const stage = this.game.canvas?.getBoundingClientRect?.();
+    if (!root || !mission || !stage) return;
+    /** A height in the game's 720 px picture, on screen. */
+    const onScreen = (y: number): number => stage.top + (stage.height * y) / 720;
+    const above = mission.getBoundingClientRect();
+    const covered =
+      above.top + above.height > onScreen(CENTRE.y - GAS_R) ||
+      root.getBoundingClientRect().top < onScreen(CENTRE.y + GAS_R);
+    this.backdrop?.setAlpha(covered ? BEHIND_WORDS : 1);
   }
 
   /**
@@ -360,6 +550,7 @@ export class TimingRingGame extends MiniGameScene {
     const again = (): void => {
       this.layOut(null);
       this.fit();
+      this.shade();
     };
     const later = (): void => {
       if (typeof requestAnimationFrame !== 'function') return again();
