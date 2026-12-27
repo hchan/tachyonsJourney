@@ -2,7 +2,7 @@
 id: T-1967
 title: Keep the fusion game's text off Harry and Helen at large text sizes
 kind: bug
-status: draft
+status: ready
 chapter: ch02
 parent: T-1933
 priority: high
