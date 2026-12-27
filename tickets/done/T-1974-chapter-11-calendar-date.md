@@ -2,7 +2,7 @@
 id: T-1974
 title: Date chapter 11 by the 1998 discovery on the cosmic calendar
 kind: bug
-status: ready
+status: done
 chapter: ch11
 priority: normal
 size: S

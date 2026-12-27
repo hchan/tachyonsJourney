@@ -159,6 +159,15 @@ describe('openCosmicCalendarPanel', () => {
     expect(root.all().filter((e) => e.attrs.role === 'region')).toHaveLength(1);
   });
 
+  it('lists the 1998 discovery and opens its card (T-1974)', () => {
+    const { root, find } = setup();
+    find('Scientists spot the speed-up').dispatch('click');
+    const card = root.all().find((e) => e.attrs.role === 'region') as FakeEl;
+    expect(card.textContent).toContain('On the calendar: 31 December');
+    expect(card.textContent).toContain('In 1998');
+    expect(card.textContent).toContain('Established');
+  });
+
   it('shows the matching tag word for a best-idea event', () => {
     const { root, find } = setup();
     find('The Moon forms').dispatch('click');
@@ -176,8 +185,9 @@ describe('openCosmicCalendarPanel', () => {
     const hours = root.all().filter((e) => e.tag === 'h3');
     expect(hours).toHaveLength(24);
     expect(hours[0]?.textContent).toBe('00:00');
-    // Only the 31 December events remain: Our species, First farms, Written history, Galaxies are rushing apart, Today.
-    expect(buttons().filter((b) => b.attrs.hidden === undefined)).toHaveLength(5 + 3);
+    // Only the 31 December events remain: Our species, First farms, Written history, Galaxies are
+    // rushing apart, Scientists spot the speed-up, Today.
+    expect(buttons().filter((b) => b.attrs.hidden === undefined)).toHaveLength(6 + 3);
     find('Our species').dispatch('click');
     const card = root.all().find((e) => e.attrs.role === 'region') as FakeEl;
     expect(card.textContent).toContain('31 December, 23:');
