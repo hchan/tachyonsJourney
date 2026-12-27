@@ -123,7 +123,8 @@ export class ResultScene extends Phaser.Scene {
     Object.assign(root.style, {
       position: 'absolute',
       inset: '0',
-      zIndex: '10',
+      // Below the Menu button (10): at 10 this full-window card, added later, covered it (T-1961).
+      zIndex: '9',
       pointerEvents: 'auto',
       display: 'flex',
       flexDirection: 'column',

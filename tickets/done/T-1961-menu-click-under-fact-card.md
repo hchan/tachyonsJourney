@@ -2,7 +2,7 @@
 id: T-1961
 title: The Menu button can be clicked while a fact card is up
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: high

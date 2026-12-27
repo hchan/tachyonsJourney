@@ -1613,3 +1613,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Mini-games now play in front of a soft, still starry sky instead of a plain dark page. (T-1941)
 - Fact cards now look like cards, with a labelled tag badge, shorter left-aligned lines, bold words in the word list and still stars behind. (T-1940)
 - Story props are now smooth, toy-like shapes you can name at a glance, such as an acorn with its cap, an oak tree, a black hole with a bright ring and a framed blackboard. (T-1939)
+- The Menu button can now be clicked with the mouse while a fact card is showing. (T-1961)

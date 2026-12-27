@@ -45,6 +45,7 @@ vi.mock('../ui/ChapterRecapCard', () => ({
 }));
 
 const { RECAP_HEADING } = await import('../../core/chapterRecap');
+const { mountPauseMenu } = await import('../ui/PauseMenu');
 const { FactSequence, resolveFacts, ResultScene, isLastFactsStep, factPositionText } =
   await import('./ResultScene');
 
@@ -303,6 +304,21 @@ describe('ResultScene', () => {
     const style = els[0]?.['style'] as Record<string, string>;
     expect(style['justifyContent']).toBe('safe center');
     expect(style['overflowY']).toBe('auto');
+    shutdown();
+  });
+
+  it('paints the card below the Menu button, so a mouse can reach Menu (T-1961)', () => {
+    shown.length = 0;
+    const { scene, els, shutdown } = makeScene();
+    scene.create({ chapter, step: chapter.steps[0], stepIndex: 0, onDone: vi.fn() });
+    const card = Number((els[0]?.['style'] as Record<string, string>)['zIndex']);
+    // The real Menu button. It is mounted first, so at an equal z-index the card would cover it.
+    const menuButton = fakeEl();
+    const doc = { createElement: () => menuButton, addEventListener: vi.fn() };
+    mountPauseMenu(doc as never, { appendChild: vi.fn() } as never, {} as never);
+    expect(card).toBeLessThan(Number((menuButton['style'] as Record<string, string>)['zIndex']));
+    // Still above the dialogue box (3) and the captions (4).
+    expect(card).toBeGreaterThan(4);
     shutdown();
   });
 
