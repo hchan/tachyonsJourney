@@ -302,9 +302,12 @@ describe('PlatformerGame', () => {
   });
   it('does not destroy graphics twice when shutdown follows an external destroy, then DESTROY', () => {
     h = createSceneHarness(PlatformerGame, { init: initFor('ch08.game') });
-    const fake = strictGraphics();
-    (h.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => fake.gfx;
+    // The pictures are painted on Graphics of their own; the ledges' one is made last.
+    let fake = strictGraphics();
+    (h.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () =>
+      (fake = strictGraphics()).gfx;
     h.create();
+    expect((h.scene as unknown as { gfx: unknown }).gfx).toBe(fake.gfx);
     fake.destroy();
     expect(() => h!.shutdown()).not.toThrow();
     expect(() =>
@@ -2098,8 +2101,32 @@ describe('PlatformerGame scenery', () => {
     onReducedMotionChange(on: boolean): void;
   };
   const inner = (): Inner => h.scene as unknown as Inner;
+  interface Picture {
+    key: string;
+    at?: [number, number];
+    hidden?: boolean;
+    destroys: number;
+  }
   let layers: Layer[] = [];
   let proxies: unknown[] = [];
+  let pictures: Picture[] = [];
+  let textures = new Set<string>();
+  /** How many textures have been painted, repaints included. */
+  let paints = 0;
+
+  /** An Image that remembers its texture, where it was last put and how often it was destroyed. */
+  function picture(key: string): unknown {
+    const state: Picture = { key, destroys: 0 };
+    pictures.push(state);
+    return {
+      setDisplayOrigin: () => undefined,
+      setScale: () => undefined,
+      setVisible: (on: boolean) => (state.hidden = !on),
+      setTexture: (next: string) => (state.key = next),
+      setPosition: (x: number, y: number) => (state.at = [x, y]),
+      destroy: () => (state.destroys += 1),
+    };
+  }
 
   /** Starts a game whose every Graphics object records its calls, in creation (draw) order. */
   function record(id: string, opts: { reducedMotion?: boolean; hc?: boolean } = {}): H {
@@ -2107,10 +2134,22 @@ describe('PlatformerGame scenery', () => {
     h?.restore();
     layers = [];
     proxies = [];
+    pictures = [];
+    textures = new Set();
+    paints = 0;
     h = createSceneHarness(PlatformerGame, {
       init: initFor(id, opts.reducedMotion ?? true),
     });
-    (h.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => {
+    const scene = h.scene as unknown as {
+      add: { graphics: () => unknown; image: (x: number, y: number, key: string) => unknown };
+      textures: unknown;
+    };
+    scene.textures = {
+      exists: (key: string) => textures.has(key),
+      remove: (key: string) => textures.delete(key),
+    };
+    scene.add.image = (_x, _y, key) => picture(key);
+    scene.add.graphics = () => {
       const layer: Layer = { calls: [], alive: true };
       const proxy: unknown = new Proxy(() => proxy, {
         get: (_t, key) => {
@@ -2118,6 +2157,10 @@ describe('PlatformerGame scenery', () => {
           if (key === 'scene') return layer.alive ? {} : undefined;
           return (...a: unknown[]) => {
             if (key === 'destroy') layer.alive = false;
+            if (key === 'generateTexture') {
+              textures.add(a[0] as string);
+              paints += 1;
+            }
             layer.calls.push({ m: String(key), a });
             return proxy;
           };
@@ -2137,9 +2180,24 @@ describe('PlatformerGame scenery', () => {
   }
   /** The layer the ledges and the hero are drawn on. */
   const main = (): Layer => layers[proxies.indexOf(inner().gfx)]!;
+  /** The painting of the pictures that lie behind the ledges, one Graphics each. */
   const behind = (): Layer[] => layers.slice(0, proxies.indexOf(inner().gfx));
-  const at = (layer: Layer): number[] | undefined =>
-    layer.calls.filter((c) => c.m === 'setPosition').at(-1)?.a as number[] | undefined;
+  const shown = (): Picture[] => pictures.filter((p) => p.destroys === 0);
+  /** Where the backdrop's pictures stand, leaving out the windows' glows, which move by themselves. */
+  const places = (): string =>
+    JSON.stringify(
+      shown()
+        .filter((p) => !p.key.includes('glow'))
+        .map((p) => p.at),
+    );
+  /** What is left in the scene: one entry for each texture and each picture. */
+  const census = (): string =>
+    JSON.stringify({
+      textures: [...textures].sort(),
+      pictures: shown()
+        .map((p) => p.key)
+        .sort(),
+    });
 
   interface Fill {
     m: string;
@@ -2228,7 +2286,7 @@ describe('PlatformerGame scenery', () => {
       }
     });
 
-    it('removes every layer on shutdown, and makes them afresh on a restart', () => {
+    it('removes every layer, picture and texture on shutdown, and makes them afresh', () => {
       let first = 0;
       for (let run = 0; run < 2; run++) {
         record(id, { reducedMotion: false });
@@ -2236,37 +2294,80 @@ describe('PlatformerGame scenery', () => {
         if (run === 0) first = layers.length;
         expect(layers.length).toBe(first);
         expect(first).toBeGreaterThan(2);
+        expect(textures.size).toBeGreaterThan(2);
         h.shutdown();
         for (const layer of layers)
           expect(layer.calls.filter((c) => c.m === 'destroy')).toHaveLength(1);
+        expect(textures.size).toBe(0);
+        expect(pictures.map((p) => p.destroys)).toEqual(pictures.map(() => 1));
       }
+    });
+
+    it('keeps the same textures and pictures when one scene is started again', () => {
+      record(id);
+      h.update(16);
+      const first = census();
+      h.shutdown();
+      h.create();
+      h.update(16);
+      expect(census()).toBe(first);
+      // Started again in place, with no shutdown between: replaced, not stacked.
+      h.create();
+      h.update(16);
+      expect(census()).toBe(first);
+      h.shutdown();
+      expect(textures.size).toBe(0);
+      expect(shown()).toHaveLength(0);
+    });
+
+    it('repaints the level in place for Try again and Try it easier', () => {
+      record(id);
+      h.update(16);
+      const count = (): number[] => [textures.size, shown().length];
+      const first = count();
+      const made = pictures.length;
+      const painted = paints;
+      fall();
+      fall();
+      h.click(h.panelButton('Try again'));
+      h.update(16);
+      expect(count()).toEqual(first);
+      fall();
+      fall();
+      h.click(h.panelButton('Try it easier'));
+      h.update(16);
+      expect(count()).toEqual(first);
+      expect(pictures).toHaveLength(made);
+      expect(paints).toBeGreaterThan(painted);
+      // The easier ch08 has a ledge fewer, so one bough's picture is put away.
+      expect(pictures.filter((p) => p.hidden)).toHaveLength(id === 'ch08.game' ? 1 : 0);
     });
 
     it('leaves high contrast plain: one layer and no scenery', () => {
       record(id, { hc: true });
       h.update(16);
       expect(layers).toHaveLength(1);
+      expect(pictures).toHaveLength(0);
     });
 
     it('holds still under reduced motion, also when it is switched on in play', () => {
       record(id);
       h.update(16);
-      const where = (): string => JSON.stringify(behind().map(at));
-      const before = where();
+      const before = places();
       for (let i = 0; i < 20; i++) h.update(100);
-      expect(where()).toBe(before);
+      expect(places()).toBe(before);
       record(id, { reducedMotion: false });
       h.update(16);
-      const moving = where();
+      const moving = places();
       h.update(2000);
-      expect(where()).not.toBe(moving);
+      expect(places()).not.toBe(moving);
       // As MiniGameScene does it: the setting is stored first, then the game is told.
       const live = inner() as unknown as { miniInit: MiniGameInit };
       live.miniInit = { ...live.miniInit, reducedMotion: true };
       inner().onReducedMotionChange(true);
-      const stopped = where();
+      const stopped = places();
       h.update(2000);
-      expect(where()).toBe(stopped);
+      expect(places()).toBe(stopped);
     });
   });
 
@@ -2288,6 +2389,18 @@ describe('PlatformerGame scenery', () => {
       );
   }
 
+  it('puts a glow under each of the moving windows of ch03, and moves it with them', () => {
+    record('ch03.game', { reducedMotion: false });
+    h.update(16);
+    const glows = (): Picture[] => shown().filter((p) => p.key.includes('glow'));
+    const windows = inner().level.platforms.length - 2;
+    expect(glows()).toHaveLength(windows);
+    expect([...textures].filter((key) => key.includes('glow'))).toHaveLength(1);
+    const before = JSON.stringify(glows().map((p) => p.at));
+    h.update(700);
+    expect(JSON.stringify(glows().map((p) => p.at))).not.toBe(before);
+  });
+
   it('opens a way out of the star behind the ch03 goal', () => {
     record('ch03.game');
     expect(atGoal(100).length).toBeGreaterThan(0);
@@ -2298,6 +2411,6 @@ describe('PlatformerGame scenery', () => {
     expect(atGoal(24).length).toBeGreaterThan(0);
     player().x = 1200;
     h.update(16);
-    expect(behind().map(at)).toContainEqual([-560, 0]);
+    expect(shown().map((p) => p.at)).toContainEqual([-560, 0]);
   });
 });
