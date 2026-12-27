@@ -9,7 +9,7 @@ priority: normal
 size: S
 model: sonnet
 depends: [T-1938]
-files: [src/game/minigames/platformer/PlatformerGame.ts, src/game/minigames/platformer/PlatformerGame.test.ts]
+files: [src/game/minigames/platformer/PlatformerGame.ts, src/game/minigames/platformer/PlatformerGame.test.ts, src/game/minigames/stillArt.ts, src/game/minigames/stillArt.test.ts]
 ---
 
 ## Goal

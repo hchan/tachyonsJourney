@@ -14,7 +14,7 @@ files: [src/three/stages/ChapterStage.ts, src/three/stages/ChapterStage.test.ts,
 
 ## Goal
 
-In chapter 6 the black hole prop sits right over the planet in the backdrop, so the two read as one dark lump, and Garry overlaps the planet's lower-left edge. Chapters 7 and 8 use the same backdrop. Place props, cast and the backdrop planet so each reads as its own thing.
+In chapter 6 the black hole prop sits right over the planet in the backdrop, so the two read as one dark lump, and Garry overlaps the planet's lower-left edge. Chapters 7 and 8 use the same backdrop. In chapter 8 the oak tree floats in front of the planet, and the acorn hangs high in the sky although its slot is `ground`. Place props, cast and the backdrop planet so each reads as its own thing.
 
 ## Acceptance
 
