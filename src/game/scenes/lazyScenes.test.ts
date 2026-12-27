@@ -251,3 +251,150 @@ describe('quiet is per caller', () => {
     expect(errors).toHaveLength(1);
   });
 });
+
+describe('a pause pressed while a scene loads', () => {
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  /** Loads that resolve or reject only when the test says so. */
+  function gate() {
+    let release: () => void = () => {};
+    let fail: () => void = () => {};
+    const loader = () =>
+      new Promise<SceneType>((resolve, reject) => {
+        release = () => resolve(scene);
+        fail = () => reject(new Error('offline'));
+      });
+    return { loader, release: () => release(), fail: () => fail() };
+  }
+
+  function pauseSetup() {
+    const log: string[] = [];
+    const gates = { fusion: gate(), dodge: gate(), trailer: gate(), wormhole: gate(), ending: gate() };
+    const lazy = lazySceneRunner({
+      loaders: {
+        [SceneKey.Fusion]: gates.fusion.loader,
+        [SceneKey.Dodge]: gates.dodge.loader,
+        [SceneKey.Trailer]: gates.trailer.loader,
+        [SceneKey.Wormhole]: gates.wormhole.loader,
+        [SceneKey.Ending]: gates.ending.loader,
+      },
+      add: () => undefined,
+      runner: {
+        start: (key) => void log.push(`start ${key}`),
+        stop: (key) => void log.push(`stop ${key}`),
+        pause: (key) => void log.push(`pause ${key}`),
+        resume: (key) => void log.push(`resume ${key}`),
+      },
+      onError: () => undefined,
+      fallbackKey: SceneKey.MiniGame,
+    });
+    return { log, lazy, gates };
+  }
+
+  it('is applied right after the delayed start', async () => {
+    const t = pauseSetup();
+    t.lazy.start(SceneKey.Fusion, {});
+    t.lazy.pause?.(SceneKey.Fusion);
+    expect(t.log).toEqual([]);
+    t.gates.fusion.release();
+    await tick();
+    expect(t.log).toEqual(['start minigame-fusion', 'pause minigame-fusion']);
+    t.lazy.resume?.(SceneKey.Fusion);
+    expect(t.log.at(-1)).toBe('resume minigame-fusion');
+  });
+
+  it('is forgotten on resume before the load ends', async () => {
+    const t = pauseSetup();
+    t.lazy.start(SceneKey.Fusion, {});
+    t.lazy.pause?.(SceneKey.Fusion);
+    t.lazy.resume?.(SceneKey.Fusion);
+    t.gates.fusion.release();
+    await tick();
+    expect(t.log).toEqual(['start minigame-fusion']);
+  });
+
+  it('is forgotten on stop, so a later start of the same scene runs', async () => {
+    const t = pauseSetup();
+    t.lazy.start(SceneKey.Fusion, {});
+    t.lazy.pause?.(SceneKey.Fusion);
+    t.lazy.stop(SceneKey.Fusion);
+    t.lazy.start(SceneKey.Fusion, {});
+    t.gates.fusion.release();
+    await tick();
+    expect(t.log).toEqual(['stop minigame-fusion', 'start minigame-fusion']);
+  });
+
+  it('does not carry over to a second scene requested while the first loads', async () => {
+    const t = pauseSetup();
+    t.lazy.start(SceneKey.Fusion, {});
+    t.lazy.pause?.(SceneKey.Fusion);
+    // What the Director does to change step: stop the old key, then start the new one.
+    t.lazy.stop(SceneKey.Fusion);
+    t.lazy.start(SceneKey.Dodge, {});
+    t.gates.fusion.release();
+    t.gates.dodge.release();
+    await tick();
+    expect(t.log).toEqual(['stop minigame-fusion', 'start minigame-dodge']);
+  });
+
+  it('pauses the second scene when the pause comes after it was requested', async () => {
+    const t = pauseSetup();
+    t.lazy.start(SceneKey.Fusion, {});
+    t.lazy.stop(SceneKey.Fusion);
+    t.lazy.start(SceneKey.Dodge, {});
+    t.lazy.pause?.(SceneKey.Dodge);
+    t.gates.fusion.release();
+    t.gates.dodge.release();
+    await tick();
+    expect(t.log).toEqual(['stop minigame-fusion', 'start minigame-dodge', 'pause minigame-dodge']);
+  });
+
+  it('is applied to the fallback mini-game when the load fails', async () => {
+    const t = pauseSetup();
+    t.lazy.start(SceneKey.Fusion, {});
+    t.lazy.pause?.(SceneKey.Fusion);
+    t.gates.fusion.fail();
+    await tick();
+    expect(t.log).toEqual(['start minigame-placeholder', 'pause minigame-placeholder']);
+    t.lazy.resume?.(SceneKey.Fusion);
+    expect(t.log.at(-1)).toBe('resume minigame-placeholder');
+  });
+
+  it('never pauses the Title that stands in for a failed Ending', async () => {
+    const t = pauseSetup();
+    t.lazy.start(SceneKey.Ending, {});
+    t.lazy.pause?.(SceneKey.Ending);
+    t.gates.ending.fail();
+    await tick();
+    expect(t.log).toEqual(['start title']);
+  });
+
+  it.each([
+    [SceneKey.Trailer, 'trailer'],
+    [SceneKey.Wormhole, 'wormhole'],
+  ] as const)('holds the skip of a failed %s until resume, once', async (key, name) => {
+    const t = pauseSetup();
+    const onDone = vi.fn();
+    t.lazy.start(key, { onDone });
+    t.lazy.pause?.(key);
+    t.gates[name].fail();
+    await tick();
+    expect(onDone).not.toHaveBeenCalled();
+    t.lazy.resume?.(key);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    t.lazy.resume?.(key);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops a held skip on stop', async () => {
+    const t = pauseSetup();
+    const onDone = vi.fn();
+    t.lazy.start(SceneKey.Wormhole, { onDone });
+    t.lazy.pause?.(SceneKey.Wormhole);
+    t.gates.wormhole.fail();
+    await tick();
+    t.lazy.stop(SceneKey.Wormhole);
+    t.lazy.resume?.(SceneKey.Wormhole);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+});
