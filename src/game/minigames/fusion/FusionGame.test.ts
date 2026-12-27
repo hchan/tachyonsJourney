@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MiniGameInit } from '../../../story/types';
 
 vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMock());
+vi.mock('../castGlyph', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../castGlyph')>();
+  return { ...real, drawCastGlyph: vi.fn(real.drawCastGlyph) };
+});
 
 interface Actor {
   heavy: boolean;
@@ -40,6 +44,7 @@ vi.mock('../../actors/Hydrogen', () => ({
 
 const { MiniGameScene } = await import('../MiniGameScene');
 const { createSceneHarness } = await import('../testing/sceneHarness');
+const { CAST_GLYPHS, drawCastGlyph } = await import('../castGlyph');
 const { FusionGame, FUSION_SCENE_KEY } = await import('./FusionGame');
 
 const init: MiniGameInit = {
@@ -546,5 +551,188 @@ describe('FusionGame high contrast', () => {
   it('creates no outlines without the attribute', () => {
     frame(false);
     expect((h.scene as unknown as { outlines: unknown }).outlines).toBeNull();
+  });
+});
+
+describe('FusionGame art', () => {
+  /** A picture: every call made on the Graphics that painted it, or on the Image showing it. */
+  interface Drawing {
+    readonly calls: { m: string; a: unknown[] }[];
+    readonly g: unknown;
+  }
+  /** The painters (one per texture, then thrown away) and the images left on screen. */
+  let painters: Drawing[] = [];
+  let images: Drawing[] = [];
+
+  function recorder(into: Drawing[]): unknown {
+    const calls: Drawing['calls'] = [];
+    const g: unknown = new Proxy(() => g, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return g;
+            },
+    });
+    into.push({ calls, g });
+    return g;
+  }
+
+  function startDrawing(opts: { reducedMotion?: boolean; highContrast?: boolean } = {}): void {
+    painters = [];
+    images = [];
+    actorsMade.length = 0;
+    vi.mocked(drawCastGlyph).mockClear();
+    h = createSceneHarness(FusionGame, {
+      init: { ...init, reducedMotion: opts.reducedMotion === true },
+    });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) =>
+        k === 'data-high-contrast' && opts.highContrast ? 'true' : null,
+    };
+    const add = (h.scene as unknown as { add: Record<string, () => unknown> }).add;
+    add.graphics = () => recorder(painters);
+    add.image = () => recorder(images);
+    setNow(0);
+    h.create();
+  }
+
+  const last = (d: Drawing, m: string): unknown => d.calls.filter((c) => c.m === m).at(-1)?.a[0];
+  const has = (d: Drawing, m: string): boolean => d.calls.some((c) => c.m === m);
+  /** The texture name a painter baked, and the image made straight after it. */
+  const textureOf = (d: Drawing): string => String(last(d, 'generateTexture'));
+  function picture(name: string): Drawing {
+    const baked = painters.filter((d) => has(d, 'generateTexture'));
+    const i = baked.findIndex((d) => textureOf(d).endsWith(`fusion-${name}`));
+    expect(i).toBeGreaterThanOrEqual(0);
+    return images[i] as Drawing;
+  }
+  const shown = (): unknown[] =>
+    ['harry', 'helen', 'hydrogen', 'helium'].map((n) => last(picture(n), 'setVisible'));
+
+  interface Fade {
+    targets: unknown;
+    alpha?: number;
+    scale?: number;
+    duration: number;
+    onComplete: () => void;
+  }
+  const fades = (): Fade[] => {
+    const glow = picture('bloom').g;
+    return h.tweens.map((t) => t.config as Fade).filter((c) => c.targets === glow);
+  };
+
+  it('draws Harry with a bow tie and Helen with a veil; the new hydrogen wears neither', () => {
+    startDrawing();
+    expect(CAST_GLYPHS.harry.accessory).toBe('bowtie');
+    expect(CAST_GLYPHS.helen.accessory).toBe('veil');
+    const looks = vi.mocked(drawCastGlyph).mock.calls.map((c) => c[4]);
+    expect(looks).toContain(CAST_GLYPHS.harry);
+    expect(looks).toContain(CAST_GLYPHS.helen);
+    const others = looks.filter((l) => l !== CAST_GLYPHS.harry && l !== CAST_GLYPHS.helen);
+    expect(others.length).toBeGreaterThan(0);
+    expect(
+      others.every((l) => l.accessory === undefined && l.body === CAST_GLYPHS.helen.body),
+    ).toBe(true);
+  });
+
+  it('shows who is in play: the pair, then heavy hydrogen and a new one, then light helium', () => {
+    startDrawing();
+    expect(shown()).toEqual([true, true, false, false]);
+    attempt(500);
+    expect(shown()).toEqual([true, false, true, false]);
+    attempt(500);
+    expect(shown()).toEqual([false, false, false, true]);
+  });
+
+  it('paints the pictures once: play and retries make nothing new, and shutdown removes all', () => {
+    startDrawing();
+    const made = [painters.length, images.length];
+    const glyphs = vi.mocked(drawCastGlyph).mock.calls.length;
+    for (let i = 0; i < 20; i += 1) h.update(16);
+    miss();
+    h.click(h.panelButton('Try again'));
+    miss();
+    expect([painters.length, images.length]).toEqual(made);
+    expect(vi.mocked(drawCastGlyph).mock.calls).toHaveLength(glyphs);
+    h.shutdown();
+    expect(images.every((d) => has(d, 'destroy'))).toBe(true);
+  });
+
+  it('a fusion blooms: a soft glow fades in, then out, then is hidden', () => {
+    startDrawing();
+    const glow = picture('bloom');
+    expect(last(glow, 'setVisible')).toBe(false);
+    attempt(500);
+    const [fadeIn] = fades() as [Fade];
+    expect(last(glow, 'setVisible')).toBe(true);
+    expect(last(glow, 'setAlpha')).toBe(0);
+    expect(fadeIn.alpha).toBeGreaterThan(0);
+    expect(fadeIn.alpha).toBeLessThan(1);
+    expect(fadeIn.duration).toBeGreaterThanOrEqual(400);
+    expect(fadeIn.scale).toBeGreaterThan(1);
+    fadeIn.onComplete();
+    const fadeOut = fades()[1] as Fade;
+    expect(fadeOut.alpha).toBe(0);
+    expect(fadeOut.duration).toBeGreaterThanOrEqual(800);
+    expect(last(glow, 'setVisible')).toBe(true);
+    fadeOut.onComplete();
+    expect(last(glow, 'setVisible')).toBe(false);
+  });
+
+  it('a second fusion reuses the glow and stops the first fade: nothing stacks', () => {
+    startDrawing();
+    attempt(500);
+    const made = images.length;
+    attempt(500);
+    // The win adds its spark images and no second glow.
+    expect(images.slice(made).every((d) => !has(d, 'setVisible'))).toBe(true);
+    expect(h.killedTweenTargets).toContain(picture('bloom').g);
+    expect(h.tweens.filter((t) => (t.config as Fade).targets === picture('bloom').g)).toEqual([
+      expect.objectContaining({ removed: true }),
+      expect.objectContaining({ removed: false }),
+    ]);
+  });
+
+  it('with reduced motion the glow only fades: it never grows', () => {
+    startDrawing({ reducedMotion: true });
+    attempt(500);
+    const [fadeIn] = fades() as [Fade];
+    expect(Object.keys(fadeIn).sort()).toEqual([
+      'alpha',
+      'duration',
+      'ease',
+      'onComplete',
+      'targets',
+    ]);
+    expect(last(picture('bloom'), 'setScale')).toBe(1);
+  });
+
+  it('turning reduced motion on mid-bloom hides the glow', async () => {
+    const { FakeEmitter } = await import('../testing/sceneHarness');
+    startDrawing();
+    const bus = new FakeEmitter();
+    (h.scene as unknown as { registry: Record<string, unknown> }).registry.events = bus;
+    h.shutdown();
+    painters = [];
+    images = [];
+    h.create();
+    attempt(500);
+    bus.emit('changedata-reducedMotion', undefined, true);
+    expect(last(picture('bloom'), 'setVisible')).toBe(false);
+  });
+
+  it('high contrast has no star and no glow, only the pictures', () => {
+    startDrawing({ highContrast: true });
+    const names = painters.filter((d) => has(d, 'generateTexture')).map(textureOf);
+    expect(names.some((n) => /star|bloom/.test(n))).toBe(false);
+    expect(names).toHaveLength(5);
+    attempt(500);
+    expect(h.tweens.every((t) => (t.config as Fade).scale === undefined)).toBe(true);
+    h.shutdown();
+    h.restore();
+    startDrawing();
+    expect(painters.filter((d) => has(d, 'generateTexture'))).toHaveLength(7);
   });
 });

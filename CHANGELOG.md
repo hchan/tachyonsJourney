@@ -1615,3 +1615,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Story props are now smooth, toy-like shapes you can name at a glance, such as an acorn with its cap, an oak tree, a black hole with a bright ring and a framed blackboard. (T-1939)
 - The Menu button can now be clicked with the mouse while a fact card is showing. (T-1961)
 - The two platform games now have scenery: Garry climbs through a glowing star towards a way out, and Molly carries the acorn across evening hills to her tree home. (T-1945)
+- In the fusion game, Harry and Helen now look as they do in the story, meet inside a glowing star core, and fusion is a soft bloom of light. (T-1942)

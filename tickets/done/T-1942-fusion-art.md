@@ -2,7 +2,7 @@
 id: T-1942
 title: Harry and Helen look like themselves in the fusion game
 kind: feature
-status: ready
+status: done
 chapter: ch02
 parent: T-1933
 priority: normal

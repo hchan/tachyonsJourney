@@ -16,6 +16,8 @@ import { FUSION_LINES } from '../../../story/miniGameLines';
 import { IMAGES } from '../../assets';
 import { ensureParticleTexture, PARTICLE_KEY } from '../../ui/particleTexture';
 import { Hydrogen } from '../../actors/Hydrogen';
+import { CAST_GLYPHS, drawCastGlyph, type CastLook } from '../castGlyph';
+import { stillArt, type StillArt, type StillBox, type StillPaint } from '../stillArt';
 import { MiniGameScene, type MiniGameSceneData } from '../MiniGameScene';
 import { introLine } from '../introLine';
 
@@ -31,6 +33,162 @@ const CENTRE = { x: DESIGN_WIDTH / 2, y: DESIGN_HEIGHT / 2 };
 const HARRY_START = { x: DESIGN_WIDTH / 2, y: 90 };
 const HELEN_START = { x: 120, y: 360 };
 
+/** The star core. Its brightest paint stays dim enough for pale orbs (3:1) and white text. */
+const CORE_R = 245;
+const HALO_R = CORE_R + 105;
+const CORE_EDGE = 0x6c3428;
+const CORE_MID = 0x874520;
+const CORE_HEART = 0x9c5a24;
+/** The dotted ring around the meeting point, and the dotted lanes' colour. */
+const MEET_R = 62;
+const GUIDE = 0xffe4b8;
+
+/** An orb and its dark edge cover the actor's red proton (radius 18), even when dropped. */
+const ORB_R = 29;
+const ORB_EDGE = 3;
+const OUTLINE = 0x15101f;
+/** Harry waits just under the mission line, so his picture sits this much lower until he flies. */
+const HARRY_DROP = 12;
+/** The neutron of heavy hydrogen shows half beside Harry; with his orb it covers the second dot. */
+const NEUTRON_DX = 32;
+/** Heavy hydrogen's partner is not Helen, so it wears no accessory. */
+const PLAIN_HYDROGEN: CastLook = { body: CAST_GLYPHS.helen.body, eyes: 2 };
+
+/** A dark halo that keeps white words readable where an orb passes behind them. */
+const TEXT_HALO = '0 0 2px #0b0e2a,0 0 3px #0b0e2a,0 0 6px #0b0e2a';
+
+function mix(from: number, to: number, t: number): number {
+  const part = (shift: number): number =>
+    Math.round(((from >> shift) & 0xff) * (1 - t) + ((to >> shift) & 0xff) * t);
+  return (part(16) << 16) | (part(8) << 8) | part(0);
+}
+
+/** The soft glow around the core, violet fading into the sky and warm near the star. */
+function paintHalo(g: Phaser.GameObjects.Graphics): void {
+  for (let i = 0; i <= 11; i += 1) {
+    g.fillStyle(mix(0x5a3a8a, 0xb0582a, i / 11), 0.052);
+    g.fillCircle(CENTRE.x, CENTRE.y, HALO_R - i * 9);
+  }
+}
+
+/** One stream of hot gas, curling out from the middle: a band that is thin at both ends. */
+function paintStream(g: Phaser.GameObjects.Graphics, start: number, width: number): void {
+  const left: { x: number; y: number }[] = [];
+  const right: { x: number; y: number }[] = [];
+  for (let i = 0; i <= 24; i += 1) {
+    const t = i / 24;
+    const a = start + t * 2.4;
+    const d = 74 + t * (CORE_R - 90);
+    const half = (width / 2) * Math.sin(Math.PI * t);
+    left.push({ x: CENTRE.x + Math.cos(a) * (d + half), y: CENTRE.y + Math.sin(a) * (d + half) });
+    right.push({ x: CENTRE.x + Math.cos(a) * (d - half), y: CENTRE.y + Math.sin(a) * (d - half) });
+  }
+  // Graphics only reads x and y, though its types ask for Vector2.
+  g.fillPoints([...left, ...right.reverse()] as Phaser.Math.Vector2[], true);
+}
+
+/** The core as a glowing ball of churning gas, and dots showing where the two atoms meet. */
+function paintCore(g: Phaser.GameObjects.Graphics): void {
+  const { x, y } = CENTRE;
+  // A fuzzy edge: a star has no hard surface line.
+  g.fillStyle(CORE_EDGE, 0.16);
+  for (let soft = 24; soft >= 4; soft -= 4) g.fillCircle(x, y, CORE_R + soft);
+  for (let i = 0; i <= 40; i += 1) {
+    const t = i / 40;
+    g.fillStyle(
+      t < 0.5 ? mix(CORE_EDGE, CORE_MID, t * 2) : mix(CORE_MID, CORE_HEART, t * 2 - 1),
+      1,
+    );
+    g.fillCircle(x, y, CORE_R * (1 - 0.8 * t));
+  }
+  // Soft, uneven puffs around the rim make the edge lick outwards.
+  const rng = mulberry32(12);
+  for (let i = 0; i < 26; i += 1) {
+    const a = ((i + rng() * 0.8) / 26) * Math.PI * 2;
+    const r = 26 + rng() * 22;
+    g.fillStyle(0xd0762c, 0.045);
+    g.fillCircle(x + Math.cos(a) * (CORE_R - 26), y + Math.sin(a) * (CORE_R - 26), r);
+    g.fillCircle(x + Math.cos(a) * (CORE_R - 22), y + Math.sin(a) * (CORE_R - 22), r * 0.65);
+  }
+  for (let i = 0; i < 7; i += 1) {
+    const start = (i / 7) * Math.PI * 2;
+    g.fillStyle(0xd88a34, 0.09);
+    paintStream(g, start, 56);
+    g.fillStyle(0xd88a34, 0.06);
+    paintStream(g, start + 0.04, 22);
+  }
+  // A dotted lane from each start, stopping short of the meeting ring.
+  g.fillStyle(GUIDE, 0.45);
+  for (const from of [HARRY_START, HELEN_START]) {
+    const length = Math.hypot(x - from.x, y - from.y);
+    for (let d = 75; d < length - MEET_R - 20; d += 30) {
+      g.fillCircle(from.x + ((x - from.x) * d) / length, from.y + ((y - from.y) * d) / length, 3);
+    }
+  }
+  g.fillStyle(GUIDE, 0.75);
+  for (let i = 0; i < 16; i += 1) {
+    const a = (i / 16) * Math.PI * 2;
+    g.fillCircle(x + Math.cos(a) * MEET_R, y + Math.sin(a) * MEET_R, 3.5);
+  }
+}
+
+/** One cast orb in its dark edge, centred on (x, y). */
+function paintOrb(g: Phaser.GameObjects.Graphics, x: number, y: number, look: CastLook): void {
+  g.fillStyle(OUTLINE, 1);
+  g.fillCircle(x, y, ORB_R + ORB_EDGE);
+  drawCastGlyph(g, x, y, ORB_R, look);
+}
+
+/** A faceless grey ball, lit like the orbs: the neutron. */
+function paintNeutron(g: Phaser.GameObjects.Graphics, x: number, y: number): void {
+  g.fillStyle(OUTLINE, 1);
+  g.fillCircle(x, y, 19);
+  g.fillStyle(0x9a9cb0, 1);
+  g.fillCircle(x, y, 17);
+  g.fillStyle(0xcccccc, 1);
+  g.fillCircle(x - 2, y - 2, 14);
+  g.fillStyle(0xffffff, 0.6);
+  g.fillCircle(x - 6, y - 7, 4.5);
+}
+
+/** What the two joins made: light helium, two protons (the faces) and one neutron. */
+function paintLightHelium(g: Phaser.GameObjects.Graphics): void {
+  paintNeutron(g, 0, -25);
+  paintOrb(g, -23, 8, CAST_GLYPHS.harry);
+  paintOrb(g, 23, 8, PLAIN_HYDROGEN);
+}
+
+/** A soft warm glow with no hard edge, for the moment of fusion. */
+function paintBloom(g: Phaser.GameObjects.Graphics): void {
+  g.fillStyle(0xffdf9c, 0.05);
+  for (let r = 180; r >= 20; r -= 8) g.fillCircle(0, 0, r);
+  g.fillStyle(0xfff4d8, 0.06);
+  for (let r = 70; r >= 14; r -= 6) g.fillCircle(0, 0, r);
+}
+
+/** The halo and the core never move apart, so they are one picture. */
+function paintStar(g: Phaser.GameObjects.Graphics): void {
+  paintHalo(g);
+  paintCore(g);
+}
+
+/** Tight boxes around what each paint function draws. The star's reaches out to Helen's lane. */
+const STAR_BOX: StillBox = { x: 190, y: CENTRE.y - HALO_R, width: 800, height: 2 * HALO_R };
+const ORB_BOX: StillBox = { x: -33, y: -33, width: 66, height: 66 };
+const NEUTRON_BOX: StillBox = { x: -20, y: -20, width: 40, height: 40 };
+const HELIUM_BOX: StillBox = { x: -56, y: -45, width: 112, height: 86 };
+const BLOOM_BOX: StillBox = { x: -181, y: -181, width: 362, height: 362 };
+
+/** The cast pictures that follow the two atoms, and the one shown after the win. */
+interface Pictures {
+  readonly harry: Phaser.GameObjects.Image;
+  readonly helen: Phaser.GameObjects.Image;
+  /** Round 2's new hydrogen, in Helen's place. */
+  readonly hydrogen: Phaser.GameObjects.Image;
+  readonly neutron: Phaser.GameObjects.Image;
+  readonly helium: Phaser.GameObjects.Image;
+}
+
 export class FusionGame extends MiniGameScene {
   private state: FusionState = newFusion();
   private actors: Record<HydrogenId, Hydrogen> | null = null;
@@ -45,6 +203,14 @@ export class FusionGame extends MiniGameScene {
   private revealing = false;
   /** The first miss in each attempt is free: hint and re-aim, no panel. Reset on retry. */
   private freeMissUsed = false;
+  /** High contrast keeps the plain black stage: no star, no bloom. Read once per build. */
+  private highContrast = false;
+  private pictures: Pictures | null = null;
+  /** The running bloom, at most one. */
+  private glow: Phaser.GameObjects.Image | null = null;
+  private blooming = false;
+  /** Every still picture, destroyed on shutdown. */
+  private stills: StillArt[] = [];
 
   constructor() {
     super(FUSION_SCENE_KEY);
@@ -61,6 +227,10 @@ export class FusionGame extends MiniGameScene {
     this.harryBtn = null;
     this.helenBtn = null;
     this.revealing = false;
+    this.pictures = null;
+    this.glow = null;
+    this.blooming = false;
+    this.stills = [];
   }
 
   preload(): void {
@@ -81,11 +251,11 @@ export class FusionGame extends MiniGameScene {
     this.actors = { harry: make('harry', HARRY_START), helen: make('helen', HELEN_START) };
 
     // html[data-high-contrast="true"], read once here.
-    if (
+    this.highContrast =
       typeof document !== 'undefined' &&
-      document.documentElement?.getAttribute('data-high-contrast') === 'true'
-    )
-      this.outlines = this.add.graphics().setDepth(5);
+      document.documentElement?.getAttribute('data-high-contrast') === 'true';
+    if (this.highContrast) this.outlines = this.add.graphics().setDepth(5);
+    this.paintStage();
 
     this.buildDom();
     this.say(this.miniInit.spec.howToPlay);
@@ -110,10 +280,77 @@ export class FusionGame extends MiniGameScene {
       this.actors?.harry.destroy();
       this.actors?.helen.destroy();
       this.actors = null;
+      this.endBloom();
+      for (const art of this.stills.splice(0)) art.destroy();
+      this.pictures = null;
+      this.glow = null;
       this.msg = null;
       this.harryBtn = null;
       this.helenBtn = null;
     });
+  }
+
+  /** A still picture, painted once into a texture. It is moved and shown, never redrawn. */
+  private still(
+    name: string,
+    depth: number,
+    box: StillBox,
+    paint: StillPaint,
+  ): Phaser.GameObjects.Image {
+    const art = stillArt(this, `fusion-${name}`, box, paint);
+    this.stills.push(art);
+    return art.image.setDepth(depth);
+  }
+
+  /** The star behind everything, and the cast over the actors' plain balls. */
+  private paintStage(): void {
+    if (!this.highContrast) {
+      this.still('star', -7, STAR_BOX, paintStar);
+      this.glow = this.still('bloom', -2, BLOOM_BOX, paintBloom)
+        .setPosition(CENTRE.x, CENTRE.y)
+        .setVisible(false);
+    }
+    // Orbs sit between the far and near halves of the electrons' orbits (depth -1 and 1).
+    const orb = (name: string, look: CastLook): Phaser.GameObjects.Image =>
+      this.still(name, 0.75, ORB_BOX, (g) => paintOrb(g, 0, 0, look));
+    this.pictures = {
+      neutron: this.still('neutron', 0.6, NEUTRON_BOX, (g) => paintNeutron(g, 0, 0)),
+      harry: orb('harry', CAST_GLYPHS.harry),
+      helen: orb('helen', CAST_GLYPHS.helen),
+      hydrogen: orb('hydrogen', PLAIN_HYDROGEN),
+      helium: this.still('helium', 2, HELIUM_BOX, paintLightHelium).setPosition(CENTRE.x, CENTRE.y),
+    };
+    this.showPictures(false, false);
+    this.placePictures();
+  }
+
+  /** `second`: heavy hydrogen meets a new hydrogen. `won`: only the light helium is left. */
+  private showPictures(second: boolean, won: boolean): void {
+    const p = this.pictures;
+    if (!p) return;
+    p.harry.setVisible(!won);
+    p.helen.setVisible(!won && !second);
+    p.hydrogen.setVisible(!won && second);
+    p.neutron.setVisible(!won && second);
+    p.helium.setVisible(won);
+  }
+
+  /** Where Harry is drawn: a little below his atom at the start, on it at the centre. */
+  private harryPicture(atom: { x: number; y: number }): { x: number; y: number } {
+    const away = Math.hypot(atom.x - CENTRE.x, atom.y - CENTRE.y) / (CENTRE.y - HARRY_START.y);
+    return { x: atom.x, y: atom.y + HARRY_DROP * Math.min(1, away) };
+  }
+
+  private placePictures(): void {
+    const p = this.pictures;
+    if (!p || !this.actors) return;
+    const first = this.actors.harry.position;
+    const harry = this.harryPicture(first);
+    p.harry.setPosition(harry.x, harry.y);
+    p.neutron.setPosition(first.x + NEUTRON_DX, first.y);
+    const second = this.actors.helen.position;
+    p.helen.setPosition(second.x, second.y);
+    p.hydrogen.setPosition(second.x, second.y);
   }
 
   update(time: number): void {
@@ -121,6 +358,7 @@ export class FusionGame extends MiniGameScene {
     const t = this.miniInit.reducedMotion ? 0 : time;
     this.actors?.harry.syncOrbit(t);
     this.actors?.helen.syncOrbit(t);
+    this.placePictures();
     this.drawOutlines();
   }
 
@@ -133,7 +371,7 @@ export class FusionGame extends MiniGameScene {
     if (!g) return;
     g.clear();
     if (!this.actors || this.state.status === 'won') return;
-    const hp = this.actors.harry.position;
+    const hp = this.harryPicture(this.actors.harry.position);
     const lp = this.actors.helen.position;
     g.lineStyle(4, 0xffff00, 1);
     g.strokeRect(hp.x - 34, hp.y - 34, 68, 68);
@@ -143,6 +381,7 @@ export class FusionGame extends MiniGameScene {
 
   protected override onReducedMotionChange(on: boolean): void {
     if (!on) return; // OFF does not restart anything mid-game.
+    this.endBloom();
     // Snap running burst sparks to their end state (faded out).
     for (const spark of this.sparks.splice(0)) {
       this.tweens.killTweensOf(spark);
@@ -174,8 +413,10 @@ export class FusionGame extends MiniGameScene {
     this.revealing = false;
     if (this.state.status === 'won') {
       this.burst();
+      this.bloom();
       this.actors.harry.setHidden(true);
       this.actors.helen.setHidden(true);
+      this.showPictures(true, true);
       this.say(FUSION_LINES.won);
       this.win();
       return;
@@ -183,6 +424,7 @@ export class FusionGame extends MiniGameScene {
     if (this.state.status === 'aiming' && this.state.joins < JOINS_NEEDED) {
       // First join done: sparks, then back to the start for a round with less time to spare.
       this.burst();
+      this.bloom();
       this.actors.harry.reset();
       this.actors.helen.reset();
       this.showRoundLook();
@@ -229,6 +471,7 @@ export class FusionGame extends MiniGameScene {
   private showRoundLook(): void {
     const second = this.state.joins >= 1;
     this.actors?.harry.setHeavy(second);
+    this.showPictures(second, false);
     if (this.harryBtn)
       this.harryBtn.textContent = second
         ? FUSION_LINES.launchHeavyHydrogen
@@ -254,7 +497,11 @@ export class FusionGame extends MiniGameScene {
     const under = [this.harryBtn, this.helenBtn].some((button) => {
       const r = button?.getBoundingClientRect();
       return (
-        r && r.right > link.left && r.left < link.right && r.bottom > link.top && r.top < link.bottom
+        r &&
+        r.right > link.left &&
+        r.left < link.right &&
+        r.bottom > link.top &&
+        r.top < link.bottom
       );
     });
     if (!under) return;
@@ -288,6 +535,46 @@ export class FusionGame extends MiniGameScene {
     });
   }
 
+  /**
+   * The moment of fusion: a soft warm glow that fades in and then out, never a flash. It swells
+   * a little too; with reduced motion it only fades.
+   */
+  private bloom(): void {
+    this.endBloom();
+    const glow = this.glow;
+    if (!glow) return; // High contrast has none.
+    const calm = this.miniInit.reducedMotion;
+    glow
+      .setAlpha(0)
+      .setScale(calm ? 1 : 0.6)
+      .setVisible(true);
+    this.blooming = true;
+    this.tweens.add({
+      targets: glow,
+      alpha: calm ? 0.65 : 0.85,
+      ...(calm ? {} : { scale: 1.15 }),
+      duration: 450,
+      ease: 'Sine.easeOut',
+      onComplete: () => {
+        this.tweens.add({
+          targets: glow,
+          alpha: 0,
+          duration: 1100,
+          ease: 'Sine.easeInOut',
+          onComplete: () => this.endBloom(),
+        });
+      },
+    });
+  }
+
+  /** Stops the glow and hides it, ready for the next fusion. */
+  private endBloom(): void {
+    if (!this.glow || !this.blooming) return;
+    this.blooming = false;
+    this.tweens.killTweensOf(this.glow);
+    this.glow.setVisible(false);
+  }
+
   /** Radial sparks. With reduced motion: a single soft fade, no travel. */
   private burst(): void {
     const reduced = this.miniInit.reducedMotion;
@@ -316,7 +603,7 @@ export class FusionGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-fusion-ui', '');
-    root.style.cssText = `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+    root.style.cssText = `position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;text-shadow:${TEXT_HALO};`;
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto 8px;max-width:640px;';
@@ -332,6 +619,9 @@ export class FusionGame extends MiniGameScene {
     root.append(row);
     this.mountOverlay(root);
     this.msg = msg;
+    // Harry passes behind the base's mission line at large text, so it gets the same halo.
+    const mission = root.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+    if (mission) mission.style.textShadow = TEXT_HALO;
     // A focusable group: the game's keys already work, so focus here changes nothing in play.
     root.setAttribute('tabindex', '0');
     root.setAttribute('role', 'group');
