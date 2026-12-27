@@ -1,7 +1,7 @@
 import { computeRenderScale } from '../core/renderScale';
 import { EventEmitter } from 'node:events';
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   GameEvent,
   SCENE_SHUTDOWN,
@@ -700,5 +700,182 @@ describe('ThreeHost context loss', () => {
     const again = new Event('webglcontextlost', { cancelable: true });
     target.dispatchEvent(again);
     expect(again.defaultPrevented).toBe(false);
+  });
+});
+
+/** Emits `count` Phaser frames, `frameMs` apart, continuing the game's clock. */
+function frames(
+  game: { events: EventEmitter },
+  clock: { now: number },
+  frameMs: number,
+  count: number,
+): void {
+  for (let i = 0; i < count; i++) {
+    clock.now += frameMs;
+    game.events.emit(GameEvent.PostStep, clock.now, frameMs);
+  }
+}
+
+describe('ThreeHost resolution scaling', () => {
+  it('lowers the pixel ratio in steps on slow frames, keeping the canvas in place', async () => {
+    const { game, view, host, renderers } = await setup();
+    const r = renderers[0]!;
+    view.rect = { left: 10, top: 20, width: 1280, height: 720 };
+    game.scale.emit(ScaleEvent.Resize);
+    const style = { ...r.domElement.style };
+    host.mount(new CountingStage(THREE));
+    const clock = { now: 0 };
+    frames(game, clock, 80, 80);
+    expect(r.pixelRatio).toBeCloseTo(0.75, 10);
+    frames(game, clock, 80, 200);
+    expect(r.pixelRatio).toBeCloseTo(0.5, 10);
+    expect(r.sizes.at(-1)).toEqual([1280, 720, false]);
+    expect(r.domElement.style).toEqual({ ...style, visibility: 'visible' });
+    host.destroy();
+  });
+
+  it('draws in the same frame as the resize, so the canvas never blinks', async () => {
+    const { game, host, renderers } = await setup();
+    const r = renderers[0]!;
+    host.mount(new CountingStage(THREE));
+    const clock = { now: 0 };
+    let changes = 0;
+    for (let i = 0; i < 300; i++) {
+      const sizes = r.sizes.length;
+      const renders = r.renders.length;
+      // Under the 30 fps cap every other frame would not draw on its own.
+      frames(game, clock, i % 2 === 0 ? 70 : 10, 1);
+      if (r.sizes.length === sizes) continue;
+      changes++;
+      expect(r.renders.length).toBe(renders + 1);
+    }
+    expect(changes).toBe(2);
+    host.destroy();
+  });
+
+  it('keeps full resolution on fast frames', async () => {
+    const { game, host, renderers } = await setup();
+    const r = renderers[0]!;
+    host.mount(new CountingStage(THREE));
+    const sizes = r.sizes.length;
+    frames(game, { now: 0 }, 16.7, 3000);
+    expect(r.pixelRatio).toBe(1);
+    expect(r.sizes).toHaveLength(sizes);
+    host.destroy();
+  });
+
+  it('carries the learnt step to the next scene and through window resizes', async () => {
+    const { game, view, host, renderers } = await setup();
+    const r = renderers[0]!;
+    const sceneEvents = new EventEmitter();
+    host.mountForScene(sceneEvents, new CountingStage(THREE));
+    frames(game, { now: 0 }, 80, 80);
+    sceneEvents.emit(SCENE_SHUTDOWN);
+    host.mount(new CountingStage(THREE));
+    expect(r.pixelRatio).toBeCloseTo(0.75, 10);
+    view.dpr = 2;
+    game.scale.emit(ScaleEvent.Resize);
+    expect(r.pixelRatio).toBeCloseTo(1.5, 10);
+    host.destroy();
+  });
+
+  it('does not count time with no stage, a covered game or a hidden tab', async () => {
+    const { game, host, renderers } = await setup();
+    const r = renderers[0]!;
+    const clock = { now: 0 };
+    frames(game, clock, 80, 500);
+    host.mount(new CountingStage(THREE));
+    for (let i = 0; i < 20; i++) {
+      // Each round is shorter than the warm-up plus a slow spell.
+      frames(game, clock, 80, 40);
+      host.setOccluded('panel', true);
+      frames(game, clock, 80, 100);
+      host.setOccluded('panel', false);
+      frames(game, clock, 80, 40);
+      game.events.emit(GameEvent.Hidden);
+      frames(game, clock, 80, 100);
+      game.events.emit(GameEvent.Visible);
+    }
+    expect(r.pixelRatio).toBe(1);
+    host.destroy();
+  });
+
+  it('stops at three quarters when the context has no antialiasing', async () => {
+    const game = makeGame();
+    const r = Object.assign(new RecordingRenderer(), {
+      getContextAttributes: () => ({ antialias: false }),
+    });
+    const host = await getThreeHost(game, {
+      view: new TestView(),
+      loadThree: async () => THREE,
+      createRenderer: () => r,
+    });
+    host.mount(new CountingStage(THREE));
+    frames(game, { now: 0 }, 80, 600);
+    expect(r.pixelRatio).toBeCloseTo(0.75, 10);
+    host.destroy();
+  });
+});
+
+describe('ThreeHost default renderer', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** `strict: false` stands for a browser that reports a major performance caveat. */
+  async function antialiasFor(
+    name: string,
+    { strict = true, plain = true } = {},
+  ): Promise<boolean | undefined> {
+    let opened = 0;
+    let released = 0;
+    const context = () => ({
+      RENDERER: 1,
+      getExtension: (extension: string) =>
+        extension === 'WEBGL_debug_renderer_info'
+          ? { UNMASKED_RENDERER_WEBGL: 2 }
+          : { loseContext: () => released++ },
+      getParameter: (p: number) => (p === 2 ? name : 'WebKit WebGL'),
+    });
+    vi.stubGlobal('document', {
+      createElement: () => ({
+        getContext: (_: string, attributes?: WebGLContextAttributes) => {
+          if (!(attributes?.failIfMajorPerformanceCaveat ? strict : plain)) return null;
+          opened++;
+          return context();
+        },
+      }),
+    });
+    let antialias: boolean | undefined;
+    class Fake extends RecordingRenderer {
+      constructor(options: { antialias?: boolean }) {
+        super();
+        antialias = options.antialias;
+      }
+    }
+    const host = await getThreeHost(makeGame(), {
+      view: new TestView(),
+      loadThree: async () => ({ ...THREE, WebGLRenderer: Fake }) as unknown as ThreeModule,
+    });
+    host.destroy();
+    expect(released).toBe(opened);
+    expect(opened).toBeLessThanOrEqual(1);
+    return antialias;
+  }
+
+  it('skips antialiasing where the browser draws in software', async () => {
+    expect(await antialiasFor('ANGLE (Google, SwiftShader driver)')).toBe(false);
+  });
+
+  it('keeps antialiasing on a graphics chip', async () => {
+    expect(await antialiasFor('ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro)')).toBe(true);
+  });
+
+  it('skips antialiasing where the browser reports a major performance caveat', async () => {
+    expect(await antialiasFor('WebKit WebGL', { strict: false })).toBe(false);
+  });
+
+  it('keeps antialiasing when neither question is answered', async () => {
+    expect(await antialiasFor('', { strict: false, plain: false })).toBe(true);
   });
 });
