@@ -11,6 +11,7 @@ const { RedshiftGame, moveCard, slotAtX } = await import('./RedshiftGame');
 const { winSparkle } = await import('../winSparkle');
 const { judgeOrder, makeRound } = await import('../../../core/redshift');
 const { MISSION_CLEAR } = await import('../MiniGameScene');
+const { spectrumColour } = await import('../barcode/StarBarcodeGame');
 
 const spec: MiniGameSpec = {
   id: 'ch10.redshift',
@@ -537,7 +538,7 @@ describe('RedshiftGame high contrast', () => {
   it('uses black cards with a 3 px white border and a white strip outline', () => {
     const { calls, card } = run(true);
     expect(card.style.cssText).toContain('background:#000;border:3px solid #fff;');
-    expect(card.style.cssText).not.toContain('#303030');
+    expect(card.style.cssText).not.toContain('#1e2859');
     const i = calls.findIndex((c) => c.m === 'strokeRect');
     expect(i).toBeGreaterThan(-1);
     const ls = calls
@@ -549,7 +550,7 @@ describe('RedshiftGame high contrast', () => {
 
   it('leaves the look unchanged without the attribute', () => {
     const { calls, card } = run(false);
-    expect(card.style.cssText).toContain('background:#303030;');
+    expect(card.style.cssText).toContain('background:#1e2859;');
     expect(card.style.cssText).not.toContain('border:3px');
     expect(calls.some((c) => c.m === 'strokeRect')).toBe(false);
   });
@@ -1005,5 +1006,106 @@ describe('RedshiftGame at a large text size', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('RedshiftGame pictures', () => {
+  type Call = { m: string; a: unknown[] };
+  /** The game with every call on a Graphics recorded, the baked pictures' included. */
+  function paint(hc = false): Call[] {
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    h = createSceneHarness(RedshiftGame, { init: mk() });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    (h.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => proxy;
+    h.create();
+    return calls;
+  }
+  const galaxyOf = (card: FakeNode): FakeNode => card.children[2]!;
+  const shape = (n: FakeNode): unknown => [n.tag, n.attrs, n.children.map(shape)];
+  const by = (attr: string): FakeNode => all().find((n) => n.attrs[attr] !== undefined)!;
+  const at = (n: FakeNode, top: number, height: number): void => {
+    n.getBoundingClientRect = () => ({ left: 0, top, width: 640, height });
+  };
+  /** Large text in a column `view` px high, with 50 px of buttons and cards `card` px tall. */
+  function column(view: number, card: number): void {
+    start();
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-text-size' ? 'max' : null),
+    };
+    const status = by('data-redshift-status');
+    const caption = all().find((n) => /a billionth of a metre/.test(n.textContent))!;
+    at(by('data-redshift-round'), 100, 40);
+    at(by('data-redshift-row'), 130, card);
+    at(caption, 406, 40);
+    at(status.parent!, 500, 100);
+    at(by('data-redshift-scroll'), 100, view);
+    at(byLabel('Check')!.parent!, 400, 50);
+    for (const c of cards()) at(c, 130, card);
+    (h!.scene as unknown as { game: { scale: FakeEmitter } }).game.scale.emit('resize');
+    expect(by('data-redshift-scroll').style.cssText).toContain('flex-direction:column');
+  }
+
+  it('draws the same small galaxy on every card, hidden from screen readers and the pointer', () => {
+    start();
+    const galaxies = cards().map(galaxyOf);
+    for (const galaxy of galaxies) {
+      expect(galaxy.tag).toBe('svg');
+      expect(galaxy.attrs['data-redshift-galaxy']).toBeDefined();
+      expect(galaxy.attrs['aria-hidden']).toBe('true');
+      expect(galaxy.style.cssText).toContain('pointer-events:none;');
+      // Nothing that could hint at the distance, and no ids to clash.
+      expect(shape(galaxy)).toEqual(shape(galaxies[0]!));
+      expect(JSON.stringify(shape(galaxy))).not.toContain('"id"');
+    }
+  });
+
+  it('paints each strip from violet to red under the tick', () => {
+    const calls = paint();
+    const fills = calls.flatMap((c) => (c.m === 'fillStyle' ? [c.a[0]] : []));
+    expect(fills).toContain(spectrumColour(380));
+    expect(fills).toContain(spectrumColour(700));
+    // The stacked layout's strips carry the same run of colours, and the tick has a dark edge.
+    for (const card of cards()) {
+      const strip = card.children[1]!;
+      expect(strip.style.cssText).toMatch(/linear-gradient\(90deg,#9c82d8 0%,.*#d87a78 100%\)/);
+      expect(strip.children[0]!.style.cssText).toContain('box-shadow:0 0 0 2px #15101f;');
+    }
+  });
+
+  it('takes no height from a card in the column, so the words stay where they were', () => {
+    column(300, 100);
+    for (const card of cards()) {
+      const css = galaxyOf(card).style.cssText;
+      expect(css).toContain('order:-1;');
+      expect(css).toMatch(/width:(clamp\(.*?em\));margin:0 0 calc\(\1 \* -0\.68\) 3px;/);
+      expect(card.firstElementChild!.style.marginBottom).toBe('auto');
+    }
+  });
+
+  it.each([
+    [false, '#0b0e2a'],
+    [true, '#000'],
+  ])('backs the pinned buttons in the page colour, black in high contrast (%s)', (hc, colour) => {
+    paint(hc);
+    expect(by('data-redshift-ui').style.cssText).toContain(`--redshift-backing:${colour};`);
+    h!.restore();
+    column(300, 100);
+    expect(by('data-redshift-scroll').style.cssText).toContain(
+      'scrollbar-color:#888 var(--redshift-backing);',
+    );
+    expect(byLabel('Check')!.parent!.style.cssText).toContain(
+      'background:var(--redshift-backing);',
+    );
   });
 });

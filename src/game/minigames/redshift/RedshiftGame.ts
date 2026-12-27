@@ -15,6 +15,8 @@ import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
 import { SceneKey } from '../../scenes/keys';
 import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
+import { spectrumColour } from '../barcode/StarBarcodeGame';
+import { stillArt, type StillArt, type StillBox } from '../stillArt';
 
 const WIDTH = 1280;
 const HEIGHT = 720;
@@ -24,6 +26,12 @@ const CARD_GAP = 20;
 const CARD_Y = 250;
 const STRIP_H = 24;
 const STRIP_Y = CARD_Y + 120;
+const STRIP_R = 8;
+const INK = 0x15101f;
+/** A soft night blue, so that the cards read as toys and not as grey boxes. */
+const CARD_FILL = '#1e2859';
+/** The page colour, behind the pinned buttons and the scrollbar; black in high contrast. */
+const PAGE = '#0b0e2a';
 /** The thickest card border: thick and dashed, on the two cards a miss hint names. */
 const MARKED_BORDER = '6px dashed #ffd23f';
 
@@ -65,6 +73,125 @@ const pct = (x: number): number => (x / WIDTH) * 100;
 /** Where the white tick sits on a strip: 0 at violet, 1 at red. */
 const stripPos = (nm: number): number => (nm - MIN_VISIBLE_NM) / (MAX_VISIBLE_NM - MIN_VISIBLE_NM);
 
+/** The same run of colours, violet to red, for the strips that are in the cards. */
+const STRIP_GRADIENT = `linear-gradient(90deg,${Array.from({ length: 17 }, (_, i) => {
+  const nm = MIN_VISIBLE_NM + (i / 16) * (MAX_VISIBLE_NM - MIN_VISIBLE_NM);
+  return `#${spectrumColour(nm).toString(16).padStart(6, '0')} ${Math.round(stripPos(nm) * 100)}%`;
+}).join(',')})`;
+
+/** What the picture of the strips covers: all of them, and the shadow under them. */
+const stripBox = (count: number): StillBox => ({
+  x: rowLeft(count) + 10,
+  y: STRIP_Y,
+  width: count * cardW(count) + (count - 1) * CARD_GAP - 20,
+  height: STRIP_H + 4,
+});
+
+/**
+ * The canvas strips, violet on the left to red on the right, placed by wavelength as the ticks are.
+ * `plain` is high contrast: square ends for the white outline, and no shadow or shine.
+ */
+function paintStrips(g: Phaser.GameObjects.Graphics, count: number, plain: boolean): void {
+  const r = plain ? 0 : STRIP_R;
+  const w = cardW(count) - 20;
+  for (let i = 0; i < count; i++) {
+    const x = rowLeft(count) + i * (cardW(count) + CARD_GAP) + 10;
+    const colourAt = (at: number): number =>
+      spectrumColour(MIN_VISIBLE_NM + (at / w) * (MAX_VISIBLE_NM - MIN_VISIBLE_NM));
+    if (r) {
+      g.fillStyle(INK, 0.5);
+      g.fillRoundedRect(x, STRIP_Y + 4, w, STRIP_H, r);
+      g.fillStyle(colourAt(0), 1);
+      g.fillRoundedRect(x, STRIP_Y, 2 * r, STRIP_H, r);
+      g.fillStyle(colourAt(w), 1);
+      g.fillRoundedRect(x + w - 2 * r, STRIP_Y, 2 * r, STRIP_H, r);
+    }
+    for (let at = r; at < w - r; at++) {
+      g.fillStyle(colourAt(at + 0.5), 1);
+      g.fillRect(x + at, STRIP_Y, 1, STRIP_H);
+    }
+    if (r) {
+      // Warm light from the upper left, one soft shadow step below.
+      g.fillStyle(0xfff4d6, 0.3);
+      g.fillRoundedRect(x + 4, STRIP_Y + 3, w - 8, 5, 2.5);
+      g.fillStyle(INK, 0.14);
+      g.fillRoundedRect(x + 3, STRIP_Y + STRIP_H - 7, w - 6, 5, 2.5);
+    }
+  }
+}
+
+/**
+ * As wide as the card leaves free beside its first line. Under 18px it would be only a speck, so
+ * the large factor takes it away altogether.
+ */
+const CORNER_W = 'clamp(0px,min(calc(50% - 2.7em),calc((50% - 2.7em - 18px) * 999)),2.6em)';
+/**
+ * Where a card's galaxy sits. In the fixed places it is left of the words, which are about 6.6em
+ * wide. In the column it is in the top corner, beside the short first line, and gives back its
+ * height as a margin: either way the cards and their words stay as they are without it.
+ */
+const GALAXY = {
+  beside:
+    'position:absolute;left:6px;top:50%;transform:translateY(-50%);width:clamp(0px,calc(50% - 4.1em),3.4em);pointer-events:none;',
+  above: `order:-1;flex:none;align-self:flex-start;width:${CORNER_W};margin:0 0 calc(${CORNER_W} * -0.68) 3px;pointer-events:none;`,
+} as const;
+
+/**
+ * A small spiral galaxy, drawn in place. It is the same on every card, so it says nothing about how
+ * far away a galaxy is. High contrast has white lines and no haze. No ids: five share a document.
+ */
+function makeGalaxy(plain: boolean): SVGSVGElement {
+  const shape = <K extends keyof SVGElementTagNameMap>(
+    tag: K,
+    attrs: Record<string, string>,
+  ): SVGElementTagNameMap[K] => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+    return el;
+  };
+  const svg = shape('svg', {
+    'data-redshift-galaxy': '',
+    'aria-hidden': 'true',
+    focusable: 'false',
+    viewBox: '-22 -15 44 30',
+  });
+  svg.style.cssText = GALAXY.beside;
+  // The disc and its arms are tilted; the core is not, so its light stays at the upper left.
+  const disc = shape('g', { transform: 'rotate(-20)' });
+  disc.append(
+    shape('ellipse', {
+      rx: '20',
+      ry: '11.5',
+      ...(plain
+        ? { fill: 'none', stroke: '#fff', 'stroke-width': '1.5' }
+        : { fill: '#8f86dd', 'fill-opacity': '0.35' }),
+    }),
+  );
+  if (!plain) {
+    disc.append(shape('ellipse', { rx: '13', ry: '7.5', fill: '#a89ff0', 'fill-opacity': '0.45' }));
+  }
+  for (const d of ['M3-1C7 6-6 10-17 3', 'M-3 1C-7-6 6-10 17-3']) {
+    disc.append(
+      shape('path', {
+        d,
+        fill: 'none',
+        stroke: plain ? '#fff' : '#d9d4ff',
+        'stroke-width': '3.2',
+        'stroke-linecap': 'round',
+      }),
+    );
+  }
+  svg.append(disc);
+  svg.append(shape('circle', { r: '5.8', fill: plain ? '#fff' : '#e3b877' }));
+  if (!plain) {
+    svg.append(
+      shape('circle', { cx: '-0.8', cy: '-0.8', r: '4.6', fill: '#ffe7b0' }),
+      shape('circle', { cx: '-2.2', cy: '-2.2', r: '1.7', fill: '#fffaf0' }),
+    );
+  }
+  return svg;
+}
+
 type Rect = { left: number; top: number; width: number; height: number };
 const bottomOf = (r: Rect): number => r.top + r.height;
 const hits = (a: Rect, b: Rect): boolean =>
@@ -78,7 +205,7 @@ const hits = (a: Rect, b: Rect): boolean =>
  * Appended to each part's own style; the DOM order (what a screen reader reads) does not change.
  */
 const STACK = {
-  scroll: `position:absolute;left:0;right:0;top:${MISSION_CLEAR};bottom:0;display:flex;flex-direction:column;overflow:hidden auto;pointer-events:auto;scrollbar-color:#888 #000;`,
+  scroll: `position:absolute;left:0;right:0;top:${MISSION_CLEAR};bottom:0;display:flex;flex-direction:column;overflow:hidden auto;pointer-events:auto;scrollbar-color:#888 var(--redshift-backing);`,
   round: 'position:static;order:1;flex:none;',
   row: `position:static;order:2;flex:none;height:auto;display:flex;justify-content:center;gap:${pct(CARD_GAP)}%;margin-bottom:6px;`,
   status: 'order:3;flex:none;max-width:none;margin:0 8px 8px;',
@@ -86,7 +213,7 @@ const STACK = {
   caption: 'position:static;order:5;flex:none;margin:0 8px 8px;',
   keys: 'order:6;flex:none;margin:0 8px 8px;',
   // Held at the foot of the column, over whatever scrolls behind it (see pinBar() for short screens).
-  bar: 'position:sticky;bottom:0;order:7;flex:none;margin-top:auto;padding-bottom:4px;background:#000;',
+  bar: 'position:sticky;bottom:0;order:7;flex:none;margin-top:auto;padding-bottom:4px;background:var(--redshift-backing);',
 } as const;
 
 type Part = keyof typeof STACK | 'controls';
@@ -124,6 +251,9 @@ export class RedshiftGame extends MiniGameScene {
   /** Set after a real drag so the click that follows it does not re-select the start card. */
   private suppressClick = false;
   private gfx: Phaser.GameObjects.Graphics | null = null;
+  /** The baked strips under the ticks, and how many it shows. */
+  private strips: StillArt | null = null;
+  private stripCount = 0;
   private status: HTMLElement | null = null;
   private row: HTMLElement | null = null;
   private cards: HTMLButtonElement[] = [];
@@ -155,12 +285,20 @@ export class RedshiftGame extends MiniGameScene {
     this.stacked = false;
     this.short = false;
     this.newRound();
+    // Made before the Graphics, which draws the ticks over it.
+    const count = this.order.length;
+    this.stripCount = count;
+    this.strips = stillArt(this, 'strips', stripBox(count), (g) =>
+      paintStrips(g, count, this.highContrast),
+    );
     this.gfx = this.add.graphics();
     this.buildDom();
     this.bindInput();
     this.onTeardown(() => {
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
+      // The picture removes itself on shutdown.
+      this.strips = null;
       this.marked = [];
       this.status = this.row = this.roundLine = null;
       this.cards = [];
@@ -402,6 +540,11 @@ export class RedshiftGame extends MiniGameScene {
       });
       const strip = card.children[1] as HTMLElement | undefined;
       if (strip) strip.style.display = on ? 'block' : 'none';
+      // The room the column has to spare goes under the words, not between them and the galaxy.
+      const text = card.firstElementChild as HTMLElement | null;
+      if (text) text.style.marginBottom = on ? 'auto' : '';
+      const galaxy = card.children[2] as SVGElement | undefined;
+      if (galaxy) galaxy.style.cssText = on ? GALAXY.above : GALAXY.beside;
     }
   }
 
@@ -489,26 +632,33 @@ export class RedshiftGame extends MiniGameScene {
     return `Position ${i + 1} of ${this.order.length}: ${g.marker} galaxy, line at ${g.observedNm.toFixed(0)} nanometres${look}`;
   }
 
-  /** Per card: a dark strip for the visible spectrum with one bright tick at the observed line. */
+  /** Per card: the strip of the visible spectrum with one bright tick at the observed line. */
   private draw(): void {
     const g = this.gfx;
     if (!g) return;
     g.clear();
+    this.strips?.image.setVisible(!this.stacked);
     if (this.stacked) return;
     const n = this.order.length;
+    if (n !== this.stripCount) {
+      this.stripCount = n;
+      this.strips?.repaint((art) => paintStrips(art, n, this.highContrast), stripBox(n));
+    }
     const left = rowLeft(n);
     this.order.forEach((gal, i) => {
       const x = left + i * (cardW(n) + CARD_GAP) + 10;
       const w = cardW(n) - 20;
-      g.fillStyle(0x202020, 1);
-      g.fillRect(x, STRIP_Y, w, STRIP_H);
       if (this.highContrast) {
         g.lineStyle(3, 0xffffff, 1);
         g.strokeRect(x, STRIP_Y, w, STRIP_H);
       }
-      const f = stripPos(gal.observedNm);
-      g.lineStyle(4, 0xffffff, 1);
-      g.lineBetween(x + f * w, STRIP_Y, x + f * w, STRIP_Y + STRIP_H);
+      // White between dark edges, so that the line reads on every colour of the strip.
+      const at = x + stripPos(gal.observedNm) * w;
+      const edge = this.highContrast ? 3 : 2;
+      g.fillStyle(this.highContrast ? 0x000000 : INK, 1);
+      g.fillRect(at - 2 - edge, STRIP_Y - 4, 4 + 2 * edge, STRIP_H + 8);
+      g.fillStyle(0xffffff, 1);
+      g.fillRect(at - 2, STRIP_Y - 2, 4, STRIP_H + 4);
     });
   }
 
@@ -546,7 +696,7 @@ export class RedshiftGame extends MiniGameScene {
   private buildDom(): void {
     const root = document.createElement('div');
     root.setAttribute('data-redshift-ui', '');
-    root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:${uiFont(1.1)} sans-serif;pointer-events:none;`;
+    root.style.cssText = `position:absolute;left:0;right:0;top:0;bottom:0;color:#fff;font:${uiFont(1.1)} sans-serif;pointer-events:none;--redshift-backing:${this.highContrast ? '#000' : PAGE};`;
 
     const row = document.createElement('div');
     row.setAttribute('data-redshift-row', '');
@@ -644,7 +794,7 @@ export class RedshiftGame extends MiniGameScene {
     for (let i = 0; i < n; i++) {
       const b = this.makeButton(
         '',
-        `position:absolute;left:${((rowLeft(n) + i * (cardW(n) + CARD_GAP)) / WIDTH) * 100}%;width:${(cardW(n) / WIDTH) * 100}%;height:100%;${this.highContrast ? 'background:#000;border:3px solid #fff;' : 'background:#303030;'}color:#fff;touch-action:none;margin:0;`,
+        `position:absolute;left:${((rowLeft(n) + i * (cardW(n) + CARD_GAP)) / WIDTH) * 100}%;width:${(cardW(n) / WIDTH) * 100}%;height:100%;${this.highContrast ? 'background:#000;border:3px solid #fff;' : `background:${CARD_FILL};`}color:#fff;touch-action:none;margin:0;`,
         () => this.select(i),
       );
       const text = document.createElement('span');
@@ -653,12 +803,11 @@ export class RedshiftGame extends MiniGameScene {
       const strip = document.createElement('span');
       strip.setAttribute('data-redshift-strip', '');
       strip.setAttribute('aria-hidden', 'true');
-      strip.style.cssText = `display:none;position:relative;height:calc(${STRIP_H}px * var(--ui-scale,1));margin:4px 4px 0;background:#202020;${this.highContrast ? 'border:3px solid #fff;' : ''}`;
+      strip.style.cssText = `display:none;position:relative;height:calc(${STRIP_H}px * var(--ui-scale,1));margin:4px 4px 0;background:${STRIP_GRADIENT};${this.highContrast ? 'border:3px solid #fff;' : 'border-radius:6px;'}`;
       const tick = document.createElement('span');
-      tick.style.cssText =
-        'position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;';
+      tick.style.cssText = `position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 ${this.highContrast ? '3px #000' : '2px #15101f'};`;
       strip.append(tick);
-      b.append(text, strip);
+      b.append(text, strip, makeGalaxy(this.highContrast));
       b.addEventListener('pointerdown', (ev) => {
         // A fresh press clears any click flag a drag left behind.
         this.suppressClick = false;
