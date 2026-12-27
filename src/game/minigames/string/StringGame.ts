@@ -14,9 +14,12 @@ import {
 import { MiniGameScene } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
+import { CAST_GLYPHS, drawCastGlyph, type CastLook } from '../castGlyph';
+import { stillArt, type StillArt, type StillBox, type StillPaint } from '../stillArt';
 import { beadCountText, beadLabel, beadText, memoryBeads, type MemoryBead } from './beads';
 import { mountStringStage } from './stringStage';
 import type { StringStage } from '../../../three/stages/StringStage';
+import type { ChapterId } from '../../../story/types';
 
 export const STRING_SCENE_KEY = 'minigame-string';
 
@@ -38,7 +41,15 @@ const TEXT_COLUMN = 'max(720px,min(45rem,100% - 7rem - 16px))';
 const STRING_CLEAR_PX = 20;
 /** How far a reached bead's ring reaches from the string. */
 const BEAD_REACH_PX = 17;
-const TACHYON_PX = 14;
+const TACHYON_PX = 19;
+/** A friend's radius when reached with room to spare; pictures are painted at this size. */
+const FRIEND_R = 19;
+/** A friend still on the string, and a reached one with no room to rise: within BEAD_REACH_PX. */
+const FRIEND_SMALL_R = 13;
+/** How far a reached friend rises off the string, leaving a lit bead where it was. */
+const FRIEND_LIFT_PX = 38;
+/** The room above the string (beyond a bead's reach) that a full rise needs. */
+const LIFT_ROOM_PX = 44;
 /** Kept between a button and the progress bar, or the ring of an end bead. */
 const BUTTON_GAP_PX = 8;
 /** The page's focus ring reaches this far out of a button (3px wide, 2px off it), in CSS px. */
@@ -59,6 +70,116 @@ const MIN_BOX_PX = 44;
 const LINK_GAP_PX = 4;
 /** The scrolling box's name for screen readers. */
 export const TEXT_BOX_LABEL = 'Instructions and messages';
+
+/** One friend's picture, painted round (0, 0). `ring` is the reached ring round it. */
+interface FriendPicture {
+  readonly box: StillBox;
+  readonly ring: number;
+  readonly paint: StillPaint;
+}
+
+type FriendName =
+  | 'girl-tachyon'
+  | 'harry-and-helen'
+  | 'garry'
+  | 'garry-green'
+  | 'earth'
+  | 'molly'
+  | 'scientist'
+  | 'ingrid'
+  | 'stars';
+
+/** Who each chapter's memory names. Garry is violet until he turns green in chapter 4. */
+export const BEAD_FRIENDS: Partial<Record<ChapterId, FriendName>> = {
+  'ch01-she-said-yes': 'girl-tachyon',
+  'ch02-lost-and-alone': 'harry-and-helen',
+  'ch03-birth-of-gamma-ray': 'garry',
+  'ch04-escape-into-the-vacuum': 'garry-green',
+  'ch05-goldilocks-zone': 'garry-green',
+  'ch06-circle-of-life': 'garry-green',
+  'ch07-a-planet-called-earth': 'earth',
+  'ch08-dinosaurs-to-mammals': 'molly',
+  'ch09-smartest-man': 'scientist',
+  'ch10-the-runaway-galaxies': 'ingrid',
+  'ch11-war-within-the-universe': 'stars',
+};
+
+const around = (r: number): StillBox => ({ x: -r, y: -r, width: 2 * r, height: 2 * r });
+
+/** A cast orb as a whole picture. */
+const orb = (look: CastLook): FriendPicture => ({
+  box: around(FRIEND_R + 2),
+  ring: FRIEND_R + 4,
+  paint: (g) => drawCastGlyph(g, 0, 0, FRIEND_R, look),
+});
+
+/** A little Earth: sea, land and cloud, with no face. */
+const paintEarth: StillPaint = (g) => {
+  g.fillStyle(0x3f8fe0, 1).fillCircle(0, 0, FRIEND_R);
+  g.fillStyle(0x5cc46e, 1);
+  g.fillEllipse(-7, -7, 15, 11);
+  g.fillEllipse(-3, -1, 9, 10);
+  g.fillEllipse(8, 5, 13, 15);
+  g.fillEllipse(-7, 11, 9, 6);
+  g.fillStyle(0xffffff, 0.85);
+  g.fillEllipse(5, -9, 14, 5);
+  g.fillEllipse(-8, 4, 12, 4);
+  g.fillStyle(0xffffff, 0.2).fillCircle(-6, -7, 7);
+  g.lineStyle(2, 0xbfe2ff, 0.9).strokeCircle(0, 0, FRIEND_R - 1);
+};
+
+/** A chubby five-pointed star with round tips and a small shine. */
+function paintStarShape(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number): void {
+  const points: { x: number; y: number }[] = [];
+  g.fillStyle(0xffe08a, 1);
+  for (let i = 0; i < 10; i += 1) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const at = i % 2 === 0 ? r * 0.84 : r * 0.5;
+    const point = { x: x + at * Math.cos(a), y: y + at * Math.sin(a) };
+    points.push(point);
+    if (i % 2 === 0) g.fillCircle(point.x, point.y, r * 0.16);
+  }
+  g.fillPoints(points as Phaser.Math.Vector2[], true);
+  g.fillStyle(0xffffff, 0.7).fillCircle(x - r * 0.16, y - r * 0.18, r * 0.17);
+}
+
+/** A generic friendly scientist with round glasses: not a likeness of anyone. */
+const paintScientist: StillPaint = (g) => {
+  drawCastGlyph(g, 0, 0, FRIEND_R, { body: 0x7fd0c4, eyes: 2 });
+  const eyeX = FRIEND_R * 0.31;
+  const eyeY = -FRIEND_R * 0.2;
+  g.lineStyle(1.8, 0x10163a, 1);
+  g.strokeCircle(-eyeX, eyeY, FRIEND_R * 0.29);
+  g.strokeCircle(eyeX, eyeY, FRIEND_R * 0.29);
+  g.fillStyle(0x10163a, 1).fillRect(-2, eyeY - 1, 4, 2);
+};
+
+const FRIENDS: Record<FriendName, FriendPicture> = {
+  'girl-tachyon': orb(CAST_GLYPHS.tera),
+  'harry-and-helen': {
+    box: { x: -25, y: -15, width: 50, height: 30 },
+    ring: 24,
+    paint: (g) => {
+      drawCastGlyph(g, -9.5, 0, 13, CAST_GLYPHS.harry);
+      drawCastGlyph(g, 9.5, 0, 13, CAST_GLYPHS.helen);
+    },
+  },
+  garry: orb(CAST_GLYPHS.garry),
+  'garry-green': orb(CAST_GLYPHS['garry-green']),
+  earth: { box: around(FRIEND_R + 2), ring: FRIEND_R + 4, paint: paintEarth },
+  molly: orb(CAST_GLYPHS.molly),
+  scientist: { box: around(FRIEND_R + 2), ring: FRIEND_R + 4, paint: paintScientist },
+  ingrid: orb(CAST_GLYPHS.ingrid),
+  stars: {
+    box: around(FRIEND_R + 3),
+    ring: FRIEND_R + 4,
+    paint: (g) => {
+      paintStarShape(g, -2, -5, 16);
+      paintStarShape(g, -11, 10, 9);
+      paintStarShape(g, 10, 9, 11);
+    },
+  },
+};
 
 /** Draft for owner: the opening prompt and one live line per tug (README ~:222-224). Each is 25 words or fewer. */
 export const TUG_PROMPT =
@@ -106,6 +227,11 @@ export class StringGame extends MiniGameScene {
   private heldLine: string | null = null;
   private readonly tugKeys: string[] = ['SPACE', 'ENTER'];
   private gfx: Phaser.GameObjects.Graphics | null = null;
+  /** A friend's picture for each bead. */
+  private friends: { image: Phaser.GameObjects.Image; ring: number }[] = [];
+  private tachyon: Phaser.GameObjects.Image | null = null;
+  /** The lowest edge of the mission line and the buttons (game px): friends rise no higher. */
+  private roofY = 0;
   private msg: HTMLElement | null = null;
   private gameArea: HTMLElement | null = null;
   private count: HTMLElement | null = null;
@@ -163,11 +289,33 @@ export class StringGame extends MiniGameScene {
     this.sway = SWAY_PX;
     this.resetEnds();
     this.view = '';
+    this.roofY = 0;
     this.gfx = this.add.graphics();
+    this.paintCast();
     this.buildDom();
     this.bindInput();
     this.mountStage();
     this.resetAttempt();
+    // The pictures start at (0, 0): put them on the string before the first frame.
+    this.draw();
+  }
+
+  /** The friends and Tachyon, painted once; Tachyon is made last, so he passes in front. */
+  private paintCast(): void {
+    const made = new Map<FriendName, StillArt>();
+    this.friends = this.beads.map((bead) => {
+      // Only chapter 12 has no friend named, and it has no bead.
+      const name = BEAD_FRIENDS[bead.chapterId] ?? 'stars';
+      const { box, ring, paint } = FRIENDS[name];
+      const first = made.get(name);
+      if (first) return { image: first.copy(), ring };
+      const art = stillArt(this, `string-${name}`, box, paint);
+      made.set(name, art);
+      return { image: art.image, ring };
+    });
+    this.tachyon = stillArt(this, 'string-tachyon', around(TACHYON_PX + 2), (g) =>
+      drawCastGlyph(g, 0, 0, TACHYON_PX, CAST_GLYPHS.tachyon),
+    ).image;
   }
 
   private mountStage(): void {
@@ -391,26 +539,14 @@ export class StringGame extends MiniGameScene {
       g.lineTo(this.endX, this.bend(this.endX, shake));
       g.strokePath();
     }
+    const rise = this.rise();
     this.positions.forEach((p, i) => {
+      const friend = this.friends[i];
+      if (!friend) return;
       const x = this.alongX(p);
-      const y = this.stringAt(x);
-      if (i < this.reachedCount) {
-        // Reached: bigger, with a white ring, so it differs by shape and not only by colour.
-        g.lineStyle(3, 0xffffff, 1);
-        g.strokeCircle(x, y, 15);
-        g.fillStyle(0xffee88, 1);
-        g.fillCircle(x, y, 11);
-      } else {
-        if (hc) {
-          g.lineStyle(3, 0xffffff, 1);
-          g.strokeCircle(x, y, 7);
-        }
-        g.fillStyle(0x8a8aa8, 1);
-        g.fillCircle(x, y, 7);
-      }
+      this.drawFriend(g, friend, x, this.stringAt(x), i < this.reachedCount, rise);
     });
-    g.fillStyle(0x66aaff, 1);
-    g.fillCircle(this.tachyonX(), this.tachyonY(), TACHYON_PX);
+    this.tachyon?.setPosition(this.tachyonX(), this.tachyonY());
     // High contrast: a black empty track with a 2 px white outline, so the mint fill stands out.
     g.fillStyle(hc ? 0x000000 : 0xffffff, hc ? 1 : 0.2);
     const length = this.barEnd - this.barStart;
@@ -421,6 +557,39 @@ export class StringGame extends MiniGameScene {
     }
     g.fillStyle(0x66ffcc, 1);
     g.fillRect(this.barStart, BAR_Y, length * this.state.progress, BAR_H);
+  }
+
+  /** 0 to 1: how much of the full rise fits under the mission line and the buttons. */
+  private rise(): number {
+    const room = this.midY - this.sway - BEAD_REACH_PX - this.roofY;
+    return Math.max(0, Math.min(1, room / LIFT_ROOM_PX));
+  }
+
+  /**
+   * A friend waits small on the string. Once reached it grows, gets a white ring and rises off
+   * the string over a lit bead, so it differs by size, shape and place, not only by colour.
+   */
+  private drawFriend(
+    g: Phaser.GameObjects.Graphics,
+    friend: { image: Phaser.GameObjects.Image; ring: number },
+    x: number,
+    y: number,
+    reached: boolean,
+    rise: number,
+  ): void {
+    const r = reached ? FRIEND_SMALL_R + (FRIEND_R - FRIEND_SMALL_R) * rise : FRIEND_SMALL_R;
+    const scale = r / FRIEND_R;
+    const lift = reached ? FRIEND_LIFT_PX * rise : 0;
+    friend.image.setPosition(x, y - lift).setScale(scale);
+    if (!reached) return;
+    const ring = friend.ring * scale;
+    g.lineStyle(3, 0xffffff, 1);
+    g.strokeCircle(x, y - lift, ring);
+    if (lift <= ring) return;
+    // A thread down to the lit bead it left on the string.
+    g.lineBetween(x, y - lift + ring, x, y);
+    g.fillStyle(0xffee88, 1);
+    g.fillCircle(x, y, 6);
   }
 
   private bindInput(): void {
@@ -488,6 +657,9 @@ export class StringGame extends MiniGameScene {
       this.keys.up = this.keys.down = false;
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
+      // The pictures take themselves away (stillArt).
+      this.friends = [];
+      this.tachyon = null;
       this.msg = null;
       this.gameArea = null;
       this.count = null;
@@ -698,12 +870,19 @@ export class StringGame extends MiniGameScene {
       this.view = view;
       this.blockTop = H;
       this.glideTop = null;
+      this.roofY = 0;
       this.resetEnds();
     }
     this.blockTop = Math.min(this.blockTop, top);
     if (!this.opening) this.glideTop = Math.min(this.glideTop ?? H, top);
     const missionEnd = mission ? (mission.offsetTop + mission.offsetHeight) * scale : 0;
     const highest = missionEnd + BEAD_REACH_PX;
+    // Like blockTop, this only moves one way, so the friends do not bob when a button changes.
+    this.roofY = Math.max(
+      this.roofY,
+      missionEnd,
+      ...this.shownButtons(overlay).map((b) => (b.offsetTop + b.offsetHeight) * scale),
+    );
     const lowest = this.blockTop - STRING_CLEAR_PX;
     // Short of room, the sway shrinks first; then the midline stops under the mission line.
     this.sway = Math.max(0, Math.min(SWAY_PX, (lowest - highest) / 2));

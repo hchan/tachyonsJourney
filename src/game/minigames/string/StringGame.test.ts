@@ -10,7 +10,8 @@ vi.mock('../../../story/stringMemories', () => ({
 vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
 const { winSparkle } = await import('../winSparkle');
 const { createSceneHarness } = await import('../testing/sceneHarness');
-const { StringGame, stringY, TUG_PROMPT, TUG_LINES, TUG_SKIP_LABEL } = await import('./StringGame');
+const { StringGame, stringY, BEAD_FRIENDS, TUG_PROMPT, TUG_LINES, TUG_SKIP_LABEL } =
+  await import('./StringGame');
 const { stringNoteId } = await import('../../../core/audio/stringNotes');
 const { memoryBeads, beadCountText, beadText, beadLabel } = await import('./beads');
 const { STRING_MAX_DURATION_MS } = await import('../../../core/stringPath');
@@ -43,6 +44,51 @@ function skipOpening(hh: NonNullable<typeof h>): void {
 
 function run(hh: NonNullable<typeof h>, maxMs: number): void {
   for (let t = 0; t < maxMs && hh.results.length === 0; t += 50) hh.update(50);
+}
+
+/** Tachyon's radius on the string: how close his centre comes to an edge. */
+const TACHYON = 19;
+
+interface Picture {
+  key: string;
+  x: number;
+  y: number;
+  scale: number;
+}
+
+/**
+ * Records the pictures the game shows: each one's texture key and where it was last put. Call it
+ * before create().
+ */
+function pictures(hh: { scene: unknown }) {
+  const all: Picture[] = [];
+  (hh.scene as { add: { image: unknown } }).add.image = (_x: number, _y: number, key: string) => {
+    const one: Picture = { key, x: 0, y: 0, scale: 1 };
+    all.push(one);
+    const node = {
+      setPosition(x: number, y: number) {
+        Object.assign(one, { x, y });
+        return node;
+      },
+      setScale(scale: number) {
+        one.scale = scale;
+        return node;
+      },
+      setDisplayOrigin: () => node,
+      destroy: () => {
+        const at = all.indexOf(one);
+        if (at !== -1) all.splice(at, 1);
+      },
+    };
+    return node;
+  };
+  const isTachyon = (p: Picture): boolean => p.key.endsWith(':string-tachyon');
+  return {
+    all,
+    /** One for each bead, in bead order. */
+    friends: (): Picture[] => all.filter((p) => !isTachyon(p)),
+    tachyon: (): Picture => all.find(isTachyon)!,
+  };
 }
 
 /** A graphics fake whose destroy() throws if it runs twice, like a display list already torn down. */
@@ -163,7 +209,10 @@ describe('StringGame', () => {
   it('does not destroy graphics twice when shutdown follows an external destroy, then DESTROY', () => {
     h = createSceneHarness(StringGame, { init });
     const fake = strictGraphics();
-    (h.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => fake.gfx;
+    const add = (h.scene as unknown as { add: { graphics: () => unknown } }).add;
+    const bake = add.graphics;
+    let made = 0;
+    add.graphics = () => (made++ === 0 ? fake.gfx : bake());
     h.create();
     skipOpening(h);
     fake.destroy();
@@ -210,23 +259,19 @@ describe('StringGame', () => {
   });
 
   it('stops the sway live when reduced motion turns on mid-game', () => {
-    const ys: number[] = [];
-    const rec: unknown = new Proxy(() => rec, {
-      get: (_t, key) =>
-        key === 'then' ? undefined : key === 'scene' ? {} : key === 'fillCircle' ? (_x: number, y: number) => ys.push(y) : () => rec,
-    });
     h = createSceneHarness(StringGame, { init });
-    (h.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => rec;
+    const pics = pictures(h);
     h.create();
     skipOpening(h);
     h.update(1000);
+    // With sway on, the friends do not share a line.
+    expect(new Set(pics.friends().map((p) => p.y)).size).toBeGreaterThan(2);
     const sc = h.scene as unknown as { miniInit: { reducedMotion: boolean }; onReducedMotionChange(on: boolean): void };
-    ys.length = 0;
     sc.miniInit = { ...sc.miniInit, reducedMotion: true };
     sc.onReducedMotionChange(true);
-    // Beads and Tachyon redrawn at once, with no sway: every bead sits on the middle line.
-    expect(ys.length).toBeGreaterThan(1);
-    expect(ys.slice(0, -1).every((y) => y === 360)).toBe(true);
+    // Redrawn at once, with no sway: every friend is on the middle line, or a full rise above it.
+    for (const { y } of pics.friends()) expect([360, 322]).toContain(y);
+    expect(pics.tachyon().y).toBe(360);
   });
 
   it('emits string-note-i once when bead i is reached, nothing otherwise, and restarts at note 0', () => {
@@ -284,15 +329,19 @@ describe('StringGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => {
     return { gfx: proxy, calls };
   }
 
-  it('gives a reached bead a white ring and a bigger disc, and says it in text', () => {
-    h = createSceneHarness(StringGame, { init });
+  it('gives a reached friend a white ring, more size and a rise, and says it in text', () => {
+    h = createSceneHarness(StringGame, { init: { ...init, reducedMotion: true } as MiniGameInit });
+    const pics = pictures(h);
     h.create();
     skipOpening(h);
     const s = h.scene as unknown as P;
     const rec = recorder();
     s.gfx = rec.gfx;
+    const waiting = pics.friends()[1]!;
+    const small = waiting.scale;
     h.update(16);
     const rings0 = rec.calls.filter((c) => c.m === 'strokeCircle').length;
+    expect([waiting.y, waiting.scale]).toEqual([360, small]);
     const before = s.count.textContent;
     const msgBefore = s.msg.textContent;
     for (let i = 0; i < 400 && s.count.textContent === before; i += 1) h.update(50);
@@ -300,13 +349,52 @@ describe('StringGame colour-only cues (docs/ACCESSIBILITY.md Gap 4)', () => {
     expect(s.msg.textContent).not.toBe(msgBefore);
     rec.calls.length = 0;
     h.update(16);
-    const ring = rec.calls.filter((c) => c.m === 'strokeCircle');
-    expect(ring.length).toBeGreaterThan(rings0);
-    expect(ring[0]?.a[2]).toBe(15);
-    const radii = rec.calls.filter((c) => c.m === 'fillCircle').map((c) => c.a[2]);
-    expect(radii).toContain(11);
-    expect(radii).toContain(7);
+    const rings = rec.calls.filter((c) => c.m === 'strokeCircle');
+    expect(rings.length).toBe(rings0 + 1);
+    expect(waiting.scale).toBeGreaterThan(small);
+    expect(waiting.y).toBeLessThan(360 - 30);
+    // The ring is round the risen friend, not round the bead left on the string.
+    expect(rings[1]?.a.slice(0, 2)).toEqual([waiting.x, waiting.y]);
     h.shutdown();
+  });
+});
+
+describe('StringGame friends on the string', () => {
+  const looks = [
+    'girl-tachyon',
+    'harry-and-helen',
+    'garry',
+    'garry-green',
+    'garry-green',
+    'garry-green',
+    'earth',
+    'molly',
+    'scientist',
+    'ingrid',
+    'stars',
+  ];
+
+  it('shows a picture of the friend each memory names, and Tachyon in front', () => {
+    h = createSceneHarness(StringGame, { init });
+    const pics = pictures(h);
+    h.create();
+    expect(Object.keys(BEAD_FRIENDS)).toEqual(memoryBeads().map((b) => b.chapterId));
+    expect(pics.friends().map((p) => p.key)).toEqual(looks.map((name) => `still::string-${name}`));
+    expect(pics.all[pics.all.length - 1]).toBe(pics.tachyon());
+    // Placed from the start, not left in the corner until the first frame.
+    for (const p of pics.all) expect(p.x).toBeGreaterThanOrEqual(100);
+  });
+
+  it('shows the same pictures again after the scene restarts, with none left over', () => {
+    h = createSceneHarness(StringGame, { init });
+    const pics = pictures(h);
+    for (let round = 0; round < 2; round += 1) {
+      h.create();
+      expect(pics.all).toHaveLength(looks.length + 1);
+      h.shutdown();
+      expect(pics.all).toHaveLength(0);
+      expect(h.sceneListeners()).toBe(0);
+    }
   });
 });
 
@@ -468,6 +556,8 @@ describe('StringGame high contrast', () => {
     try {
       (h.scene as unknown as { add: Record<string, unknown> }).add.graphics = () => proxy;
       h.create();
+      // Past the tugs, so the first friend is reached.
+      skipOpening(h);
       calls.length = 0;
       h.update(50);
       h.shutdown();
@@ -477,16 +567,15 @@ describe('StringGame high contrast', () => {
     return calls;
   }
 
-  it('draws a white opaque string, white bead outlines and an opaque track when on', () => {
+  it('draws a white opaque string, white friend rings and an opaque track when on', () => {
     const calls = frame(true);
     const lines = calls.filter((c) => c.m === 'lineStyle').map((c) => c.a as number[]);
     const thin = lines.find((a) => a[0] === 3 && a[1] === 0xffffff && a[2] === 1);
     expect(thin).toBeDefined();
     expect(lines.some((a) => a[1] === 0x88ddff && a[2] === 0.9)).toBe(false);
-    // Unreached beads: a 3 px white ring just before each grey fill.
-    const i = calls.findIndex((c) => c.m === 'fillStyle' && c.a[0] === 0x8a8aa8);
-    expect(calls[i - 1]?.m).toBe('strokeCircle');
-    expect(calls[i - 2]?.a).toEqual([3, 0xffffff, 1]);
+    // A reached friend: a 3 px white ring.
+    const i = calls.findIndex((c) => c.m === 'strokeCircle');
+    expect(calls[i - 1]?.a).toEqual([3, 0xffffff, 1]);
     // Track: no white opaque fill; a 2 px white alpha-1 outline is stroked instead.
     expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0xffffff && c.a[1] === 1)).toBe(false);
     const s = calls.findIndex((c) => c.m === 'strokeRect');
@@ -503,8 +592,6 @@ describe('StringGame high contrast', () => {
     expect(lines).toContainEqual([3, 0x88ddff, 0.9]);
     expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0xffffff && c.a[1] === 0.2)).toBe(true);
     expect(calls.some((c) => c.m === 'strokeRect')).toBe(false);
-    const i = calls.findIndex((c) => c.m === 'fillStyle' && c.a[0] === 0x8a8aa8);
-    expect(calls[i - 1]?.m).not.toBe('strokeCircle');
   });
 });
 
@@ -621,21 +708,6 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
 
   /** A game on a fake 1280x720 overlay whose text block and mission line have real positions. */
   function laidOut() {
-    const beads: number[] = [];
-    const balls: number[] = [];
-    let colour = 0;
-    const gfx: unknown = new Proxy(() => gfx, {
-      get: (_t, key) => {
-        if (key === 'then') return undefined;
-        if (key === 'scene') return {};
-        return (...a: number[]) => {
-          if (key === 'clear') beads.length = balls.length = 0;
-          if (key === 'fillStyle') colour = a[0] as number;
-          if (key === 'fillCircle') (colour === 0x66aaff ? balls : beads).push(a[1] as number);
-          return gfx;
-        };
-      },
-    });
     let resized = (): void => {};
     const disconnect = vi.fn();
     vi.stubGlobal(
@@ -650,15 +722,21 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
     );
     const hh = createSceneHarness(StringGame, { init });
     h = hh;
-    (hh.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => gfx;
+    const pics = pictures(hh);
     hh.create();
     const root = rootNode();
     const overlay = root.parent as FakeNode;
     const mission = overlay.all().find((n) => n.attrs['data-mission'] !== undefined) as FakeNode;
     Object.assign(mission, { offsetTop: 96, offsetHeight: 40 });
     return {
-      beads,
-      balls,
+      /** The friends' heights, in bead order. */
+      get beads(): number[] {
+        return pics.friends().map((p) => p.y);
+      },
+      /** Tachyon's height. */
+      get balls(): number[] {
+        return [pics.tachyon().y];
+      },
       disconnect,
       /** The text block now starts `top` px down an overlay `height` px tall. */
       layOut(top: number, height = 720): void {
@@ -703,7 +781,7 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
     game.layOut(246);
     (h!.scene.input.keyboard as unknown as { emit(e: string): void }).emit('keydown-UP');
     for (let t = 0; t < 3000; t += 100) h!.update(100);
-    expect(game.balls[0]).toBeGreaterThanOrEqual(14);
+    expect(game.balls[0]).toBeGreaterThanOrEqual(TACHYON);
   });
 
   it('does not bob as the message changes length, and settles again after a resize', () => {
@@ -734,10 +812,10 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
       holdDown();
       for (let t = 0; t < 8000; t += 100) {
         h!.update(100);
-        expect(game.balls[0]! + 14).toBeLessThanOrEqual(top + 1e-6);
+        expect(game.balls[0]! + TACHYON).toBeLessThanOrEqual(top + 1e-6);
       }
       // Steered all the way down: resting on the block, not stuck on the string.
-      expect(game.balls[0]).toBeCloseTo(top - 14);
+      expect(game.balls[0]).toBeCloseTo(top - TACHYON);
       run(h!, STRING_MAX_DURATION_MS);
       expect(h!.results).toHaveLength(1);
       const sc = h!.scene as unknown as { count: { textContent: string } };
@@ -762,13 +840,13 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
     game.layOut(483);
     holdDown();
     for (let t = 0; t < 2000; t += 100) h!.update(100);
-    expect(game.balls[0]).toBeCloseTo(469);
+    expect(game.balls[0]).toBeCloseTo(483 - TACHYON);
     // A longer message makes the block taller.
     game.layOut(420);
-    expect(game.balls[0]).toBeCloseTo(406);
+    expect(game.balls[0]).toBeCloseTo(420 - TACHYON);
     // Text size or window changed: the old, higher top is forgotten (600 of 900 is 480 game px).
     game.layOut(600, 900);
-    expect(game.balls[0]).toBeCloseTo(466);
+    expect(game.balls[0]).toBeCloseTo(480 - TACHYON);
   });
 
   const press = (e: string): void =>
@@ -788,12 +866,12 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
     game.layOut(483);
     expect(game.beads).toEqual(string);
     glideDown();
-    expect(game.balls[0]).toBeCloseTo(483 - 14);
+    expect(game.balls[0]).toBeCloseTo(483 - TACHYON);
     // A longer message raises the limit, and a shorter one does not drop it again: no bobbing.
     game.layOut(450);
-    expect(game.balls[0]).toBeCloseTo(450 - 14);
+    expect(game.balls[0]).toBeCloseTo(450 - TACHYON);
     game.layOut(483);
-    expect(game.balls[0]).toBeCloseTo(450 - 14);
+    expect(game.balls[0]).toBeCloseTo(450 - TACHYON);
   });
 
   it('measures the downward limit afresh after a restart (T-1844)', () => {
@@ -807,7 +885,7 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
     skipOpening(h!);
     game.layOut(483);
     glideDown();
-    expect(game.balls[0]).toBeCloseTo(483 - 14);
+    expect(game.balls[0]).toBeCloseTo(483 - TACHYON);
   });
 });
 
@@ -915,24 +993,9 @@ describe('StringGame text block on a short screen (T-1821)', () => {
     const link = { left: 549, top: height - 52, height: 44 };
     const privacy = { getBoundingClientRect: () => ({ ...link }) };
     const column = { open: 632, capped: 632, bar: 0 };
-    const balls: number[] = [];
-    const beads: number[] = [];
-    let colour = 0;
-    const gfx: unknown = new Proxy(() => gfx, {
-      get: (_t, key) => {
-        if (key === 'then') return undefined;
-        if (key === 'scene') return {};
-        return (...a: number[]) => {
-          if (key === 'clear') beads.length = balls.length = 0;
-          if (key === 'fillStyle') colour = a[0] as number;
-          if (key === 'fillCircle') (colour === 0x66aaff ? balls : beads).push(a[1] as number);
-          return gfx;
-        };
-      },
-    });
     const hh = createSceneHarness(StringGame, { init });
     h = hh;
-    (hh.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => gfx;
+    const pics = pictures(hh);
 
     /** Gives the nodes of the current run their measurements. */
     const measure = (): { root: FakeNode; box: FakeNode } => {
@@ -998,8 +1061,12 @@ describe('StringGame text block on a short screen (T-1821)', () => {
       link,
       privacy,
       column,
-      balls,
-      beads,
+      get balls(): number[] {
+        return [pics.tachyon().y];
+      },
+      get beads(): number[] {
+        return pics.friends().map((p) => p.y);
+      },
       scale,
       measure,
       resize: () => scale.emit('resize'),
@@ -1260,18 +1327,22 @@ describe('StringGame string end clear of the Hint button (T-1850)', () => {
   };
 
   function game() {
-    const drawn = { line: [] as number[], beads: [] as number[], ball: 0 };
-    let colour = 0;
+    const drawn = {
+      line: [] as number[],
+      get beads(): number[] {
+        return pics.friends().map((p) => p.x);
+      },
+      get ball(): number {
+        return pics.tachyon().x;
+      },
+    };
     const gfx: unknown = new Proxy(() => gfx, {
       get: (_t, key) => {
         if (key === 'then') return undefined;
         if (key === 'scene') return {};
         return (...a: number[]) => {
-          if (key === 'clear') drawn.line.length = drawn.beads.length = 0;
+          if (key === 'clear') drawn.line.length = 0;
           if (key === 'moveTo' || key === 'lineTo') drawn.line.push(a[0] as number);
-          if (key === 'fillStyle') colour = a[0] as number;
-          if (key === 'fillCircle' && colour === 0x66aaff) drawn.ball = a[0] as number;
-          else if (key === 'fillCircle') drawn.beads.push(a[0] as number);
           return gfx;
         };
       },
@@ -1291,6 +1362,7 @@ describe('StringGame string end clear of the Hint button (T-1850)', () => {
     const hh = createSceneHarness(StringGame, { init });
     h = hh;
     (hh.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => gfx;
+    const pics = pictures(hh);
     hh.create();
     const scale = (hh.scene.game as unknown as { scale: FakeEmitter }).scale;
     return {
@@ -1414,18 +1486,25 @@ describe('StringGame clear of the Menu button and a Hint on either side (T-1853)
   };
 
   function game() {
-    const drawn = { line: [] as number[], beads: [] as number[], ball: 0, bar: [0, 0, 0] };
+    const drawn = {
+      line: [] as number[],
+      bar: [0, 0, 0],
+      get beads(): number[] {
+        return pics.friends().map((p) => p.x);
+      },
+      get ball(): number {
+        return pics.tachyon().x;
+      },
+    };
     let colour = 0;
     const gfx: unknown = new Proxy(() => gfx, {
       get: (_t, key) => {
         if (key === 'then') return undefined;
         if (key === 'scene') return {};
         return (...a: number[]) => {
-          if (key === 'clear') drawn.line.length = drawn.beads.length = 0;
+          if (key === 'clear') drawn.line.length = 0;
           if (key === 'moveTo' || key === 'lineTo') drawn.line.push(a[0] as number);
           if (key === 'fillStyle') colour = a[0] as number;
-          if (key === 'fillCircle' && colour === 0x66aaff) drawn.ball = a[0] as number;
-          else if (key === 'fillCircle') drawn.beads.push(a[0] as number);
           // The progress bar's track, then its fill: keep the track's ends and the fill's width.
           if (key === 'fillRect' && a[1] === 16) {
             if (colour === 0x66ffcc) drawn.bar[2] = a[2] as number;
@@ -1455,6 +1534,7 @@ describe('StringGame clear of the Menu button and a Hint on either side (T-1853)
       querySelector: (s: string) => (s === '.ui-root > [aria-haspopup="dialog"]' ? menu : null),
     });
     (hh.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => gfx;
+    const pics = pictures(hh);
     hh.create();
     const scale = (hh.scene.game as unknown as { scale: FakeEmitter }).scale;
     return {
@@ -1760,17 +1840,20 @@ describe('StringGame room for Keep going at the win (T-1870)', () => {
   const RING = 5;
 
   function game() {
-    const drawn = { beads: [] as number[], ball: 0, barStart: 0 };
-    let colour = 0;
+    const drawn = {
+      barStart: 0,
+      get beads(): number[] {
+        return pics.friends().map((p) => p.x);
+      },
+      get ball(): number {
+        return pics.tachyon().x;
+      },
+    };
     const gfx: unknown = new Proxy(() => gfx, {
       get: (_t, key) => {
         if (key === 'then') return undefined;
         if (key === 'scene') return {};
         return (...a: number[]) => {
-          if (key === 'clear') drawn.beads.length = 0;
-          if (key === 'fillStyle') colour = a[0] as number;
-          if (key === 'fillCircle' && colour === 0x66aaff) drawn.ball = a[0] as number;
-          else if (key === 'fillCircle') drawn.beads.push(a[0] as number);
           if (key === 'fillRect' && a[1] === 16) drawn.barStart = a[0] as number;
           return gfx;
         };
@@ -1784,6 +1867,7 @@ describe('StringGame room for Keep going at the win (T-1870)', () => {
       querySelector: (s: string) => (s === '.ui-root > [aria-haspopup="dialog"]' ? menu : null),
     });
     (hh.scene as unknown as { add: { graphics: () => unknown } }).add.graphics = () => gfx;
+    const pics = pictures(hh);
     hh.create();
     const scale = (hh.scene.game as unknown as { scale: FakeEmitter }).scale;
     return {
