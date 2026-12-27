@@ -685,7 +685,7 @@ describe('RatioMixerGame win sparkle', () => {
     round2();
     expect(h.results.at(-1)?.outcome).toBe('won');
     expect(sparkle).toHaveBeenCalledTimes(1);
-    expect(sparkle.mock.calls[0]?.slice(1)).toEqual([640, 300, true]);
+    expect(sparkle.mock.calls[0]?.slice(1)).toEqual([640, 410, true]);
   });
 
   it('does not sparkle on a wrong mix', () => {
@@ -749,29 +749,172 @@ describe('RatioMixerGame high contrast', () => {
 
   it('draws matter as a filled white dot and energy as a white 3 px ring when on', () => {
     const calls = frame(true, true);
-    const ms = calls.map((c) => c.m);
-    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0x3355ff)).toBe(false);
-    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0xff9922)).toBe(false);
-    const dotAt = calls.findIndex((c) => c.m === 'fillCircle' && c.a[2] === 6);
+    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0x8aa6ff)).toBe(false);
+    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0xffb24a)).toBe(false);
+    const dotAt = calls.findIndex((c) => c.m === 'fillCircle' && c.a[2] === 9);
     expect(calls[dotAt - 1]).toEqual({ m: 'fillStyle', a: [0xffffff, 1] });
-    const ringAt = ms.lastIndexOf('strokeCircle');
+    const ringAt = calls.findIndex((c) => c.m === 'strokeCircle' && c.a[2] === 8);
     expect(calls[ringAt - 1]).toEqual({ m: 'lineStyle', a: [3, 0xffffff, 1] });
   });
 
-  it('keeps coloured filled tokens when off', () => {
+  it('paints filled matter beads and hollow energy rings in colour when off', () => {
     const calls = frame(false, true);
-    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0x3355ff)).toBe(true);
-    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0xff9922)).toBe(true);
-    expect(calls.some((c) => c.m === 'strokeCircle' && c.a[2] === 6)).toBe(false);
+    const bead = calls.findIndex((c) => c.m === 'fillCircle' && c.a[2] === 10);
+    expect(calls[bead - 1]).toEqual({ m: 'fillStyle', a: [0x8aa6ff, 1] });
+    const ring = calls.findIndex((c) => c.m === 'strokeCircle' && c.a[2] === 8);
+    expect(calls[ring - 1]).toEqual({ m: 'lineStyle', a: [5, 0xffb24a, 1] });
   });
 
-  it('keeps today values when off', () => {
-    const calls = frame(false);
-    expect(calls.find((c) => c.m === 'lineStyle' && c.a[0] === 4)?.a).toEqual([4, 0x6688aa, 0.6]);
-    const fill = calls.find(
-      (c) => c.m === 'fillStyle' && [0xdd9944, 0x66cc88, 0x5577dd].includes(c.a[0] as number),
-    );
-    expect(fill?.a[1]).toBe(0.85);
+  it('bakes plain white arrows and no soft shading when on', () => {
+    const on = frame(true, true);
+    const off = frame(false, true);
+    expect(on.some((c) => c.m === 'generateTexture')).toBe(true);
+    // Filled rounded rectangles are the coloured trays of the soft drawing.
+    expect(on.some((c) => c.m === 'fillRoundedRect')).toBe(false);
+    expect(off.some((c) => c.m === 'fillRoundedRect')).toBe(true);
+    /** The fill of each arrow picture, baked when the scene is created. */
+    const arrowFills = (hc: boolean): unknown[] => {
+      const calls = frame(hc);
+      let from = 0;
+      return calls.flatMap((c, i) => {
+        if (c.m !== 'generateTexture') return [];
+        const painted = calls.slice(from, i);
+        from = i + 1;
+        if (!String(c.a[0]).includes('ratio-arrow-')) return [];
+        return [painted.find((p) => p.m === 'fillStyle')?.a[0]];
+      });
+    };
+    expect(arrowFills(true)).toEqual(Array(6).fill(0xffffff));
+    expect(arrowFills(false)).toEqual(Array(6).fill(0x8aa6ff));
+  });
+});
+
+describe('RatioMixerGame drawing', () => {
+  interface Img {
+    key: string;
+    x: number;
+    y: number;
+    scale: number;
+    visible: boolean;
+    alpha: number;
+  }
+  type Point = { x: number; y: number };
+  let images: Img[] = [];
+  /** The shape now painted on each texture that was made from a polygon. */
+  let shapes = new Map<string, Point[]>();
+
+  function startDrawn(): void {
+    images = [];
+    shapes = new Map();
+    h = createSceneHarness(RatioMixerGame, { init });
+    const add = (h.scene as unknown as { add: Record<string, unknown> }).add;
+    add.graphics = () => {
+      let points: Point[] = [];
+      const g: unknown = new Proxy(() => g, {
+        get: (_t, m) =>
+          m === 'then'
+            ? undefined
+            : (...a: unknown[]) => {
+                if (m === 'fillPoints') points = a[0] as Point[];
+                if (m === 'generateTexture') shapes.set(a[0] as string, points);
+                return g;
+              },
+      });
+      return g;
+    };
+    add.image = (x: number, y: number, key: string) => {
+      const img = { key, x, y, scale: 1, visible: true, alpha: 1 };
+      const set = (change: Partial<Img>) => Object.assign(img, change);
+      const image = Object.assign(img, {
+        setPosition: (px: number, py: number) => set({ x: px, y: py }),
+        setScale: (scale: number) => set({ scale }),
+        setVisible: (visible: boolean) => set({ visible }),
+        setAlpha: (alpha: number) => set({ alpha }),
+        setDisplayOrigin: () => img,
+        setTexture: () => img,
+        destroy: () => undefined,
+      });
+      images.push(image);
+      return image;
+    };
+    h.create();
+  }
+  const named = (name: string): Img[] => images.filter((i) => i.key.endsWith(`ratio-${name}`));
+  const one = (name: string): Img => {
+    const found = named(name);
+    expect(found).toHaveLength(1);
+    return found[0]!;
+  };
+  const press = (key: string, n: number) => {
+    for (let i = 0; i < n; i++) h.scene.input.keyboard?.emit(key);
+  };
+
+  /** A 1280x720 page: the words end at `wordsEnd`, the controls start at `controlsTop`. */
+  function layOut(wordsEnd: number, controlsTop: number): void {
+    type N = { getBoundingClientRect(): object; parentElement: N };
+    const rect = (top: number, height: number) => () => ({ left: 0, top, width: 1280, height });
+    const msg = h.scene['msg'] as unknown as N;
+    const block = msg.parentElement.parentElement;
+    const root = h.scene['root'] as unknown as N;
+    root.parentElement.getBoundingClientRect = rect(0, 720);
+    block.getBoundingClientRect = rect(110, 500);
+    msg.getBoundingClientRect = rect(128, wordsEnd - 128);
+    (h.scene['controls'] as unknown as N).getBoundingClientRect = rect(controlsTop, 720);
+    h.scene['fit']();
+  }
+
+  it('keeps the whole drawing between the words and the buttons', () => {
+    startDrawn();
+    for (const [wordsEnd, controlsTop] of [
+      [218, 575],
+      [218, 480],
+    ] as const) {
+      layOut(wordsEnd, controlsTop);
+      const universe = one('universe');
+      // 128 is half the drawing's height, at full size.
+      const half = 128 * one('ring').scale;
+      expect(universe.y - half).toBeGreaterThanOrEqual(wordsEnd);
+      expect(universe.y + half).toBeLessThanOrEqual(controlsTop);
+      expect(universe.alpha).toBe(1);
+    }
+  });
+
+  it('goes dim behind the words when large text leaves it no room', () => {
+    startDrawn();
+    layOut(560, 575);
+    const shown = images.filter((i) => i.visible);
+    expect(shown.map((i) => i.alpha)).toEqual(shown.map(() => 0.25));
+  });
+
+  it('tells pull, push and balance apart by shape, not only colour', () => {
+    startDrawn();
+    const arrows = () => images.filter((i) => /ratio-arrow-\d$/.test(i.key) && i.visible);
+    /** Above zero: the arrows point away from the universe. */
+    const heading = () => {
+      const { x, y } = one('universe');
+      return arrows().map((a) => {
+        // The fourth point is the tip; the first and last are the two corners of the tail.
+        const p = shapes.get(a.key)!;
+        const dx = p[3]!.x - (p[0]!.x + p[6]!.x) / 2;
+        const dy = p[3]!.y - (p[0]!.y + p[6]!.y) / 2;
+        return Math.sign(dx * (a.x - x) + dy * (a.y - y));
+      });
+    };
+    expect(arrows()).toHaveLength(0);
+    expect(one('balance').visible).toBe(false);
+    press('keydown-M', 6);
+    press('keydown-E', 5);
+    expect(heading()).toEqual([-1, -1, -1, -1, -1, -1]);
+    const squeezed = one('universe').scale;
+    expect(squeezed).toBeLessThan(1);
+    press('keydown-N', 5);
+    press('keydown-E', 10);
+    expect(heading()).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(one('universe').scale).toBeGreaterThan(1);
+    press('keydown-M', 5);
+    expect(arrows()).toHaveLength(0);
+    expect(one('balance').visible).toBe(true);
+    expect(one('universe').scale).toBe(1);
   });
 });
 
