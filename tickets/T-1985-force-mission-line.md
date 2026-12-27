@@ -9,7 +9,7 @@ priority: normal
 size: S
 model: sonnet
 depends: [T-1957]
-files: [src/game/minigames/force/ForceGame.ts, src/game/minigames/force/ForceGame.test.ts]
+files: [src/game/minigames/force/ForceGame.ts, src/game/minigames/force/ForceGame.test.ts, src/game/minigames/keyboardWin.contract.test.ts]
 ---
 
 ## Goal

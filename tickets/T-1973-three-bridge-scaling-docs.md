@@ -2,7 +2,7 @@
 id: T-1973
 title: Describe the slow-computer 3D rules in the three bridge doc
 kind: docs
-status: draft
+status: ready
 chapter: all
 parent: T-1933
 priority: low

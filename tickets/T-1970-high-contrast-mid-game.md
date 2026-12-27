@@ -1,12 +1,12 @@
 ---
 id: T-1970
 title: Mini-games follow high contrast when it is switched on mid-game
-kind: bug
+kind: epic
 status: draft
 chapter: all
 parent: T-1933
 priority: normal
-size: M
+size: L
 model: sonnet
 depends: [T-1943, T-1946, T-1947, T-1953, T-1956, T-1957, T-1958]
 ---
@@ -28,3 +28,4 @@ Games: barcode, dodge, force, fossils, fusion, platformer, ratio, redshift, spin
 - Plan first: one shared watcher that calls each game back is likely better than twelve copies. Split into sub-tickets with exact files before building.
 - Baked pictures come from `src/game/minigames/stillArt.ts`; the sky (`miniGameSky.ts`) already follows the setting through CSS.
 - `StringGame.ts` (T-1946): in high contrast, friends not reached yet no longer have a white outline, as the old beads did. Give them one.
+- Split on 2026-12-27 into T-1992 (shared hook), T-1993 to T-2000 (the games) and T-2001 (contract test).
