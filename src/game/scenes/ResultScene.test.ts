@@ -322,6 +322,20 @@ describe('ResultScene', () => {
     shutdown();
   });
 
+  it('sizes the Next label with the text size setting, like the Menu label (T-1965)', () => {
+    shown.length = 0;
+    const { scene, els, shutdown } = makeScene();
+    scene.create({ chapter, step: chapter.steps[0], stepIndex: 0, onDone: vi.fn() });
+    const size = (els[1]?.['style'] as Record<string, string>)['fontSize'];
+    const menuButton = fakeEl();
+    const doc = { createElement: () => menuButton, addEventListener: vi.fn() };
+    mountPauseMenu(doc as never, { appendChild: vi.fn() } as never, {} as never);
+    // `rem` follows the text size (applySettings), `--ui-scale` follows the window.
+    expect(size).toBe('calc(1rem * var(--ui-scale,1))');
+    expect(size).toBe((menuButton['style'] as Record<string, string>)['fontSize']);
+    shutdown();
+  });
+
   it('each new card focuses the button without scrolling and puts the root back at the top', () => {
     for (const open of [false, true]) {
       shown.length = 0;

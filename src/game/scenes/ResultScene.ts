@@ -144,6 +144,8 @@ export class ResultScene extends Phaser.Scene {
     button.type = 'button';
     button.style.minWidth = HIT_CSS;
     button.style.minHeight = HIT_CSS;
+    // A button does not inherit the card's font size: give it the Menu label's (T-1965).
+    button.style.fontSize = uiFont(1);
     uiRootFor(this.game).el.append(root);
     this.root = root;
     this.button = button;
