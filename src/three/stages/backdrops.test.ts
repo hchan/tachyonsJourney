@@ -9,6 +9,7 @@ import {
   glowPixels,
   REDSHIFT_LAYERS,
   redshiftLook,
+  galaxyPixels,
 } from './backdrops';
 
 /** Free everything under the object; returns counts of what it freed. */
@@ -273,5 +274,137 @@ describe('backdrops', () => {
       });
       freeAll(g);
     }
+  });
+
+  const meshes = (
+    root: THREE.Object3D,
+  ): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] => {
+    const found: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [];
+    root.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh)
+        found.push(o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>);
+    });
+    return found;
+  };
+
+  it.each(BACKDROP_IDS)('%s filters its textures smoothly, with mipmaps', (id) => {
+    const g = buildBackdrop(THREE, id);
+    let seen = 0;
+    g.traverse((o) => {
+      const map = ((o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined)?.map as
+        THREE.DataTexture | null | undefined;
+      if (!map) return;
+      seen++;
+      expect(map.magFilter).toBe(THREE.LinearFilter);
+      expect(map.minFilter).toBe(THREE.LinearMipmapLinearFilter);
+      expect(map.generateMipmaps).toBe(true);
+    });
+    expect(seen).toBeGreaterThan(0);
+    freeAll(g);
+  });
+
+  it('stars differ in size, tint and brightness, the same way every time for an id', () => {
+    const read = (id: string) => {
+      const g = buildBackdrop(THREE, id);
+      const stars = g.children[0] as THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
+      const sizes = new Set<number>(stars.geometry.getAttribute('starSize')?.array);
+      const tints = new Set<string>();
+      const lights = new Set<number>();
+      const colour = stars.geometry.getAttribute('color');
+      const all = colour ? [...colour.array] : [];
+      for (let i = 0; i < all.length; i += 3) {
+        const [r, green, b] = [all[i]!, all[i + 1]!, all[i + 2]!];
+        const top = Math.max(r, green, b);
+        tints.add(`${(r / top).toFixed(2)},${(b / top).toFixed(2)}`);
+        lights.add(Math.round(top * 10));
+      }
+      // The size only shows if the shader reads it: apply the patch to three's own shader.
+      const shader = { vertexShader: THREE.ShaderLib.points.vertexShader };
+      stars.material.onBeforeCompile(shader as never, undefined as never);
+      // Starlight adds, so a dim star is never a dark speck on a bright glow.
+      expect(stars.material.blending).toBe(THREE.AdditiveBlending);
+      freeAll(g);
+      return { sizes, tints, lights, all, shader: shader.vertexShader };
+    };
+    const a = read('nebula');
+    expect(a.sizes.size).toBeGreaterThanOrEqual(3);
+    expect(a.shader).toContain('gl_PointSize = size * starSize;');
+    expect(a.tints.size).toBeGreaterThanOrEqual(4);
+    expect(a.lights.size).toBeGreaterThanOrEqual(4);
+    expect(read('nebula').all).toEqual(a.all);
+    expect(read('lensing').all).not.toEqual(a.all);
+  });
+
+  it('a galaxy has a soft core and fades out before its square edge', () => {
+    const size = 256;
+    for (const seed of [1, 2, 3]) {
+      const px = galaxyPixels(seed, size);
+      const alpha = (x: number, y: number) => px[(y * size + x) * 4 + 3]!;
+      expect(alpha(size / 2, size / 2)).toBeGreaterThan(180);
+      let step = 0;
+      for (let y = size / 2 - 16; y < size / 2 + 16; y++)
+        for (let x = size / 2 - 16; x < size / 2 + 16; x++)
+          step = Math.max(
+            step,
+            Math.abs(alpha(x + 1, y) - alpha(x, y)),
+            Math.abs(alpha(x, y + 1) - alpha(x, y)),
+          );
+      // No hard-edged square: neighbouring pixels in the core are close.
+      expect(step).toBeLessThan(48);
+      for (let i = 0; i < size; i++) {
+        for (const [x, y] of [
+          [i, 0],
+          [i, size - 1],
+          [0, i],
+          [size - 1, i],
+        ] as const)
+          expect(alpha(x, y)).toBe(0);
+      }
+    }
+  });
+
+  it('the planet is lit from the upper left', () => {
+    const g = buildBackdrop(THREE, 'planet');
+    const planet = meshes(g).find((m) => m.geometry instanceof THREE.SphereGeometry)!;
+    const { data, width, height } = planet.material.map!.image as {
+      data: Uint8Array;
+      width: number;
+      height: number;
+    };
+    const normal = planet.geometry.getAttribute('normal');
+    const uv = planet.geometry.getAttribute('uv');
+    const mean = (side: 1 | -1): number => {
+      let sum = 0;
+      let count = 0;
+      for (let i = 0; i < normal.count; i++) {
+        // side 1: the upper left of the face we see; -1: the lower right.
+        if (normal.getZ(i) < 0.3 || normal.getX(i) * side > -0.4 || normal.getY(i) * side < 0.3)
+          continue;
+        const x = Math.min(width - 1, Math.floor(uv.getX(i) * width));
+        const y = Math.min(height - 1, Math.floor(uv.getY(i) * height));
+        const k = (y * width + x) * 4;
+        sum += data[k]! + data[k + 1]! + data[k + 2]!;
+        count++;
+      }
+      return sum / count;
+    };
+    expect(mean(1)).toBeGreaterThan(mean(-1) * 2);
+    freeAll(g);
+  });
+
+  it.each(['star-system', 'wormhole', 'lensing'])('%s rings have soft edges', (id) => {
+    const g = buildBackdrop(THREE, id);
+    const rings = meshes(g).filter((m) => m.geometry instanceof THREE.RingGeometry);
+    expect(rings.length).toBeGreaterThan(0);
+    for (const ring of rings) {
+      expect(ring.material.vertexColors).toBe(true);
+      const colour = ring.geometry.getAttribute('color');
+      expect(colour.itemSize).toBe(4);
+      const alphas = Array.from({ length: colour.count }, (_, i) => colour.getW(i));
+      expect(Math.max(...alphas)).toBeGreaterThan(0.8);
+      expect(alphas[0]).toBe(0);
+      expect(alphas.at(-1)).toBe(0);
+    }
+    freeAll(g);
   });
 });
