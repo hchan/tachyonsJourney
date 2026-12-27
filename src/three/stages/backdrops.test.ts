@@ -392,6 +392,50 @@ describe('backdrops', () => {
     freeAll(g);
   });
 
+  it('the planet looks round, with its rim of air centred on it', () => {
+    const g = buildBackdrop(THREE, 'planet');
+    // The chapter camera: at z = 8, looking straight ahead, 16:9.
+    const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 200);
+    camera.position.set(0, 0, 8);
+    camera.updateMatrixWorld();
+    g.updateMatrixWorld(true);
+    /** Screen points (y in the same unit as x) of a mesh's vertices. */
+    const onScreen = (mesh: THREE.Mesh): THREE.Vector2[] => {
+      const position = mesh.geometry.getAttribute('position');
+      return Array.from({ length: position.count }, (_, i) => {
+        const v = new THREE.Vector3().fromBufferAttribute(position, i);
+        v.applyMatrix4(mesh.matrixWorld).project(camera);
+        return new THREE.Vector2(v.x * 640, v.y * 360);
+      });
+    };
+    /** Width of the outline along the direction `turn`, and the middle of that span. */
+    const span = (points: THREE.Vector2[], turn: number): [number, number] => {
+      const along = points.map((p) => p.x * Math.cos(turn) + p.y * Math.sin(turn));
+      const lo = Math.min(...along);
+      const hi = Math.max(...along);
+      return [hi - lo, (hi + lo) / 2];
+    };
+    const planet = onScreen(meshes(g).find((m) => m.geometry instanceof THREE.SphereGeometry)!);
+    // Where the air's picture draws the planet's edge: its plane reaches 1.3 planet radii out.
+    const air = meshes(g).find((m) => m.geometry instanceof THREE.PlaneGeometry)!;
+    const edge = (air.geometry as THREE.PlaneGeometry).parameters.width / 2 / 1.3;
+    const rim = Array.from({ length: 180 }, (_, i) => {
+      const a = (i * Math.PI) / 90;
+      const v = new THREE.Vector3(Math.cos(a) * edge, Math.sin(a) * edge, 0);
+      v.applyMatrix4(air.matrixWorld).project(camera);
+      return new THREE.Vector2(v.x * 640, v.y * 360);
+    });
+    const turns = Array.from({ length: 18 }, (_, i) => (i * Math.PI) / 18);
+    const widths = turns.map((t) => span(planet, t)[0]);
+    expect(Math.max(...widths) / Math.min(...widths)).toBeLessThan(1.04);
+    for (const t of turns) {
+      expect(Math.abs(span(planet, t)[1] - span(rim, t)[1])).toBeLessThan(6);
+      // The limb of a near ball is about 2% wider than a flat circle of the same size.
+      expect(Math.abs(span(planet, t)[0] - span(rim, t)[0])).toBeLessThan(12);
+    }
+    freeAll(g);
+  });
+
   it.each(['star-system', 'wormhole', 'lensing'])('%s rings have soft edges', (id) => {
     const g = buildBackdrop(THREE, id);
     const rings = meshes(g).filter((m) => m.geometry instanceof THREE.RingGeometry);

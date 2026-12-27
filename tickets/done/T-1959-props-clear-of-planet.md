@@ -2,7 +2,7 @@
 id: T-1959
 title: Keep story props clear of the planet backdrop
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: high

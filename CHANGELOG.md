@@ -1616,3 +1616,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Menu button can now be clicked with the mouse while a fact card is showing. (T-1961)
 - The two platform games now have scenery: Garry climbs through a glowing star towards a way out, and Molly carries the acorn across evening hills to her tree home. (T-1945)
 - In the fusion game, Harry and Helen now look as they do in the story, meet inside a glowing star core, and fusion is a soft bloom of light. (T-1942)
+- In chapters 6 to 8 and the trailer's title shot the planet now sits low on the right, clear of the characters and objects, and the chapter 8 acorn stands beside the characters. (T-1959)
