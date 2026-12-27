@@ -5,6 +5,7 @@ import { DIRS, makeRound, type Dir, type ForceQuestion } from '../../../core/for
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { introLine } from '../introLine';
 import { MiniGameScene } from '../MiniGameScene';
+import { stillArt, type StillArt, type StillBox } from '../stillArt';
 import { winSparkle } from '../winSparkle';
 
 export const FORCE_SCENE_KEY = 'minigame-force';
@@ -15,9 +16,8 @@ export const GENTLE_ROUND_LENGTH = 3;
 
 const CX = 640;
 const CY = 250;
+/** How far the wire reaches from the middle, at most: the panel starts below this. */
 const WIRE_LEN = 150;
-const WIRE_COLOUR = 0xffcc66;
-const FIELD_COLOUR = 0x66aaff;
 const WOBBLE_PX = 14;
 const WOBBLE_MS = 220;
 /**
@@ -117,10 +117,258 @@ export const RETRY_LEAD = 'No problem, try this one again. ';
 const ASK = 'Which way is the wire pushed?';
 /** Status line when the miss panel opens: its focused button already reads the hint out. */
 const WRONG_SHORT = 'Not quite.';
+/** The page's colour (index.html), for the one solid back the panel ever has. */
+const PAGE_COLOUR = '#0b0e2a';
 
 /** Off the screen for the eyes, still read by screen readers. */
 const HEARD_ONLY =
   'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;';
+
+// --- pictures -------------------------------------------------------------------------------
+
+type Graphics = Phaser.GameObjects.Graphics;
+type Point = readonly [number, number];
+
+const FIELD_SPACING = 90;
+const FIELD_ROWS = [-1, 0, 1] as const;
+const FIELD_COLS = [-3, -2, -1, 0, 1, 2, 3] as const;
+/** Radius of a dot or cross marker; an arrow marker is twice this long. */
+const MARK_R = 19;
+const MARK_BOX: StillBox = { x: -26, y: -26, width: 52, height: 52 };
+
+/** The drawn wire is a little shorter than WIRE_LEN, to stay off the mission line in small windows. */
+const TUBE_HALF = 138;
+const TUBE_WIDTH = 22;
+/** Radius of a wire seen end on. */
+const END_R = 30;
+const END_BOX: StillBox = { x: -40, y: -40, width: 80, height: 80 };
+const ALONG_BOX: StillBox = { x: -148, y: -32, width: 296, height: 64 };
+const UPRIGHT_BOX: StillBox = { x: -32, y: -148, width: 64, height: 296 };
+
+/** Soft blues for the field, warm copper for the wire, cream for what flows in it. */
+const SHADOW = 0x040618;
+const FIELD_RIM = 0x6f97e6;
+const FIELD_FACE = 0x1a285a;
+const FIELD_LIGHT = 0xc4d8ff;
+const FIELD_SIGN = 0xdce8ff;
+const FIELD_ARROW = 0x8db4f7;
+const COPPER = 0xd07d39;
+const COPPER_SHADE = 0x9c5124;
+const COPPER_LIGHT = 0xffcf94;
+const COPPER_EDGE = 0x3b1b10;
+const COPPER_FACE = 0x6e3218;
+const CREAM = 0xfff0bc;
+const CREAM_SHADE = 0xf0c96e;
+/** High contrast: white field and yellow wire on black, outlines only, no shade. */
+const HC_FIELD = 0xffffff;
+const HC_WIRE = 0xffff00;
+const HC_BACK = 0x000000;
+
+/** Graphics only reads x and y, though its types ask for Vector2. */
+const vectors = (points: readonly Point[]): Phaser.Math.Vector2[] =>
+  points.map(([x, y]) => ({ x, y })) as Phaser.Math.Vector2[];
+
+/** A polygon grown by `r`, with round corners, in the current fill colour. */
+function roundedShape(g: Graphics, points: readonly Point[], r: number): void {
+  g.fillPoints(vectors(points), true);
+  points.forEach(([x1, y1], i) => {
+    const [x2, y2] = points[(i + 1) % points.length]!;
+    const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+    const nx = (-(y2 - y1) / len) * r;
+    const ny = ((x2 - x1) / len) * r;
+    g.fillPoints(
+      vectors([
+        [x1 + nx, y1 + ny],
+        [x2 + nx, y2 + ny],
+        [x2 - nx, y2 - ny],
+        [x1 - nx, y1 - ny],
+      ]),
+      true,
+    );
+    g.fillCircle(x1, y1, r);
+  });
+}
+
+/** The cross for "into the screen", with round ends, in one colour. */
+function cross(g: Graphics, reach: number, width: number, colour: number): void {
+  g.lineStyle(width, colour, 1);
+  g.lineBetween(-reach, -reach, reach, reach);
+  g.lineBetween(-reach, reach, reach, -reach);
+  g.fillStyle(colour, 1);
+  for (const x of [-reach, reach]) for (const y of [-reach, reach]) g.fillCircle(x, y, width / 2);
+}
+
+/** A highlight round the upper left of a circle, where the light falls. */
+function glint(g: Graphics, r: number, width: number, colour: number): void {
+  g.lineStyle(width, colour, 0.95);
+  g.beginPath();
+  g.arc(0, 0, r, Math.PI * 1.02, Math.PI * 1.55);
+  g.strokePath();
+}
+
+/** A field arrow centred on (dx, dy): a round-ended shaft and a soft-cornered head. */
+function fieldArrow(g: Graphics, [vx, vy]: Point, dx: number, dy: number, colour: number): void {
+  const at = (along: number, side: number): Point => [
+    dx + vx * along - vy * side,
+    dy + vy * along + vx * side,
+  ];
+  g.fillStyle(colour, 1);
+  roundedShape(g, [at(-18, 0), at(5, 0)], 3.2);
+  roundedShape(g, [at(16, 0), at(2, 10), at(2, -10)], 3);
+}
+
+/** One field marker about (0, 0): an arrow, a dot (out of the screen) or a cross (into it). */
+function paintMark(g: Graphics, dir: Dir, plain: boolean): void {
+  const v = SCREEN[dir];
+  if (v) {
+    if (!plain) {
+      fieldArrow(g, v, 2, 3, SHADOW);
+      fieldArrow(g, v, 0, 0, FIELD_ARROW);
+      // The same shine as the other markers, along the shaft's upper or left side.
+      const [sx, sy] = [-Math.abs(v[1]) * 1.3, -Math.abs(v[0]) * 1.3];
+      g.lineStyle(1.8, FIELD_LIGHT, 1);
+      g.lineBetween(v[0] * -16 + sx, v[1] * -16 + sy, sx, sy);
+      return;
+    }
+    const at = (along: number, side: number): Point => [
+      v[0] * along - v[1] * side,
+      v[1] * along + v[0] * side,
+    ];
+    g.lineStyle(3, HC_FIELD, 1);
+    for (const [from, to] of [
+      [at(-MARK_R, 0), at(MARK_R, 0)],
+      [at(MARK_R, 0), at(MARK_R / 2, MARK_R / 2)],
+      [at(MARK_R, 0), at(MARK_R / 2, -MARK_R / 2)],
+    ] as const)
+      g.lineBetween(from[0], from[1], to[0], to[1]);
+    return;
+  }
+  if (plain) {
+    g.fillStyle(HC_BACK, 1);
+    g.fillCircle(0, 0, MARK_R);
+    g.lineStyle(3, HC_FIELD, 1);
+    g.strokeCircle(0, 0, MARK_R - 2);
+  } else {
+    g.fillStyle(SHADOW, 0.5);
+    g.fillCircle(2, 3, MARK_R);
+    g.fillStyle(FIELD_RIM, 1);
+    g.fillCircle(0, 0, MARK_R);
+    g.fillStyle(FIELD_FACE, 1);
+    g.fillCircle(0, 0, MARK_R - 3.5);
+    glint(g, MARK_R - 1.8, 2, FIELD_LIGHT);
+  }
+  const sign = plain ? HC_FIELD : FIELD_SIGN;
+  if (dir === 'out') {
+    g.fillStyle(sign, 1);
+    g.fillCircle(0, 0, 7);
+  } else cross(g, 7, plain ? 3 : 4.5, sign);
+}
+
+/** A wire seen end on: a copper ring, with a big dot or cross for the way the current goes. */
+function paintWireEnd(g: Graphics, current: Dir, plain: boolean): void {
+  if (plain) {
+    g.fillStyle(HC_BACK, 1);
+    g.fillCircle(0, 0, END_R + 3);
+    g.lineStyle(6, HC_WIRE, 1);
+    g.strokeCircle(0, 0, END_R);
+  } else {
+    g.fillStyle(SHADOW, 0.5);
+    g.fillCircle(3, 6, END_R + 3);
+    g.fillStyle(COPPER_EDGE, 1);
+    g.fillCircle(0, 0, END_R + 3);
+    // One shadow step: the shade shows where the lit disc, moved up and left, leaves it bare.
+    g.fillStyle(COPPER_SHADE, 1);
+    g.fillCircle(0, 0, END_R);
+    g.fillStyle(COPPER, 1);
+    g.fillCircle(-2.5, -2.5, END_R - 3.5);
+    g.fillStyle(COPPER_FACE, 1);
+    g.fillCircle(0, 0, END_R - 10);
+    glint(g, END_R - 5, 4, COPPER_LIGHT);
+  }
+  const sign = plain ? HC_WIRE : CREAM;
+  if (current === 'out') {
+    g.fillStyle(sign, 1);
+    g.fillCircle(0, 0, 9.5);
+  } else cross(g, 9, plain ? 6 : 6.5, sign);
+}
+
+/** A straight wire along the screen direction `v`, with a big arrowhead on it. */
+function paintWire(g: Graphics, v: Point, plain: boolean): void {
+  const upright = v[0] === 0;
+  /** A rounded bar from `from` to `to` along the wire, `near` to `far` across it. */
+  const bar = (from: number, to: number, near: number, far: number): void => {
+    const long = to - from;
+    const wide = far - near;
+    g.fillRoundedRect(
+      upright ? near : from,
+      upright ? from : near,
+      upright ? wide : long,
+      upright ? long : wide,
+      Math.min(long, wide) / 2,
+    );
+  };
+  const half = TUBE_WIDTH / 2;
+  /** Where the tube's own rounded rectangle lies, for the shadow and the outline. */
+  const rect: readonly [number, number, number, number] = upright
+    ? [-half, -TUBE_HALF, TUBE_WIDTH, TUBE_HALF * 2]
+    : [-TUBE_HALF, -half, TUBE_HALF * 2, TUBE_WIDTH];
+  if (plain) {
+    g.fillStyle(HC_BACK, 1);
+    bar(-TUBE_HALF, TUBE_HALF, -half, half);
+    g.lineStyle(6, HC_WIRE, 1);
+    g.strokeRoundedRect(...rect, half);
+  } else {
+    g.fillStyle(SHADOW, 0.45);
+    g.fillRoundedRect(rect[0] + 3, rect[1] + 7, rect[2], rect[3], half);
+    g.fillStyle(COPPER, 1);
+    bar(-TUBE_HALF, TUBE_HALF, -half, half);
+    // Lit from the upper left: the shade lies low or right, the shine high or left.
+    g.fillStyle(COPPER_SHADE, 1);
+    bar(-TUBE_HALF + 4, TUBE_HALF - 4, 2, half);
+    g.fillStyle(COPPER_LIGHT, 1);
+    bar(-TUBE_HALF + 9, TUBE_HALF - 30, -half + 3.5, -half + 8);
+    bar(TUBE_HALF - 24, TUBE_HALF - 11, -half + 3.5, -half + 8);
+    g.lineStyle(3.5, COPPER_EDGE, 1);
+    g.strokeRoundedRect(...rect, half);
+  }
+  // The current: tip ahead, two wings wider than the wire, a notch behind.
+  const at = (along: number, side: number): Point => [
+    v[0] * along - v[1] * side,
+    v[1] * along + v[0] * side,
+  ];
+  const head: Point[] = [at(27, 0), at(-18, 24), at(-6, 0), at(-18, -24)];
+  if (plain) {
+    g.fillStyle(HC_BACK, 1);
+    roundedShape(g, head, 6);
+    g.fillStyle(HC_WIRE, 1);
+    roundedShape(g, head, 1);
+    return;
+  }
+  g.fillStyle(COPPER_EDGE, 1);
+  roundedShape(g, head, 4.5);
+  g.fillStyle(CREAM, 1);
+  roundedShape(g, head, 1);
+  // The wing that faces down or right is in shade.
+  const low = v[0] - v[1] > 0 ? 24 : -24;
+  g.fillStyle(CREAM_SHADE, 1);
+  g.fillPoints(vectors([at(25, 0), at(-6, 0), at(-17, low * 0.95)]), true);
+}
+
+/** True when the marker at this place in the grid lies behind the wire, so it is not shown. */
+function behindWire(current: Dir, col: number, row: number): boolean {
+  const v = SCREEN[current];
+  if (!v) return col === 0 && row === 0;
+  return v[0] === 0 ? col === 0 : row === 0 && Math.abs(col) * FIELD_SPACING < TUBE_HALF;
+}
+
+interface Pictures {
+  readonly mark: StillArt;
+  /** The marker's images, one for each place in the grid. */
+  readonly field: readonly { col: number; row: number; image: Phaser.GameObjects.Image }[];
+  readonly wire: StillArt;
+  /** What the two pictures show now. */
+  shown: { field: Dir; current: Dir };
+}
 
 /**
  * Ch09 motor push: each question shows a wire with a current and a magnetic field; the child
@@ -131,9 +379,11 @@ const HEARD_ONLY =
 export class ForceGame extends MiniGameScene {
   private questions: ForceQuestion[] = [];
   private index = 0;
-  private gfx: Phaser.GameObjects.Graphics | null = null;
+  private art: Pictures | null = null;
   private highContrast = false;
   private wobble = { k: 0 };
+  /** The way the wobble goes: the push just found, never the one still being asked for. */
+  private nudge: Point = [0, 0];
   private root: HTMLElement | null = null;
   private status: HTMLElement | null = null;
   private questionEl: HTMLElement | null = null;
@@ -160,17 +410,18 @@ export class ForceGame extends MiniGameScene {
     this.panelOpen = false;
     this.freeMissUsed = false;
     this.wobble = { k: 0 };
+    this.nudge = [0, 0];
     this.size = 'roomy';
     this.highContrast =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
-    this.gfx = this.add.graphics();
+    this.art = this.paintPictures();
     this.buildDom();
     this.bindInput();
     this.onTeardown(() => {
       this.tweens.killTweensOf(this.wobble);
-      if (this.gfx?.scene) this.gfx.destroy();
-      this.gfx = null;
+      // The baked pictures remove themselves on shutdown (stillArt).
+      this.art = null;
       this.root = this.status = this.questionEl = this.progressEl = null;
       this.textEl = this.shown = null;
       this.dirBtns = [];
@@ -227,7 +478,7 @@ export class ForceGame extends MiniGameScene {
       return;
     }
     this.index += 1;
-    this.pushWire();
+    this.pushWire(q.answer);
     if (this.index >= this.questions.length) {
       this.syncProgress();
       this.draw();
@@ -240,9 +491,10 @@ export class ForceGame extends MiniGameScene {
     this.showQuestion(`Yes! The wire is pushed ${SPOKEN[q.answer]}. `);
   }
 
-  /** A small wobble of the wire in its push direction; reduced motion changes state instantly. */
-  private pushWire(): void {
+  /** A small wobble of the wire along `push`; reduced motion changes state instantly. */
+  private pushWire(push: Dir): void {
     if (this.miniInit.reducedMotion) return;
+    this.nudge = SCREEN[push] ?? [0, 0];
     this.tweens.killTweensOf(this.wobble);
     this.wobble.k = 0;
     this.tweens.add({
@@ -323,7 +575,7 @@ export class ForceGame extends MiniGameScene {
       // Cramped, the panel is as tall as one line and the buttons need, over the foot of the wire.
       maxHeight: cramped ? 'none' : panelMaxHeight(bottom),
       // It then reaches the mission line too: a solid back keeps the two texts apart.
-      background: cramped ? '#000' : '',
+      background: cramped ? (this.highContrast ? '#000' : PAGE_COLOUR) : '',
     });
     // One line of the status text's size at its line height of 1.25; the rest scrolls.
     Object.assign(textEl.style, {
@@ -398,74 +650,47 @@ export class ForceGame extends MiniGameScene {
 
   // --- drawing ------------------------------------------------------------------------------
 
-  private strokeStyle(colour: number, wire = false): void {
-    if (this.highContrast && wire) this.gfx?.lineStyle(6, 0xffff00, 1);
-    else if (this.highContrast) this.gfx?.lineStyle(3, 0xffffff, 1);
-    else this.gfx?.lineStyle(2, colour, 1);
+  /** Bakes the two pictures of the first question: a field marker, shown many times, and the wire. */
+  private paintPictures(): Pictures {
+    const { field, current } = this.question;
+    // The field first, so that the wire lies over it.
+    const mark = stillArt(this, 'force-mark', MARK_BOX, (g) =>
+      paintMark(g, field, this.highContrast),
+    );
+    const places = FIELD_ROWS.flatMap((row) => FIELD_COLS.map((col) => ({ col, row })));
+    const grid = places.map(({ col, row }, i) => {
+      const image = i === 0 ? mark.image : mark.copy();
+      image.setPosition(CX + col * FIELD_SPACING, CY + row * FIELD_SPACING);
+      return { col, row, image };
+    });
+    const [box, paint] = this.wirePicture(current);
+    const wire = stillArt(this, 'force-wire', box, paint);
+    return { mark, field: grid, wire, shown: { field, current } };
   }
 
-  private arrow(x: number, y: number, dir: Dir, len: number): void {
-    const g = this.gfx;
-    const v = SCREEN[dir];
-    if (!g || !v) return;
-    const [dx, dy] = v;
-    const x1 = x - (dx * len) / 2;
-    const y1 = y - (dy * len) / 2;
-    const x2 = x + (dx * len) / 2;
-    const y2 = y + (dy * len) / 2;
-    const head = Math.max(6, len / 4);
-    g.lineBetween(x1, y1, x2, y2);
-    g.lineBetween(x2, y2, x2 - dx * head - dy * head, y2 - dy * head + dx * head);
-    g.lineBetween(x2, y2, x2 - dx * head + dy * head, y2 - dy * head - dx * head);
+  private wirePicture(current: Dir): [StillBox, (g: Graphics) => void] {
+    const v = SCREEN[current];
+    const plain = this.highContrast;
+    if (!v) return [END_BOX, (g) => paintWireEnd(g, current, plain)];
+    return [v[0] === 0 ? UPRIGHT_BOX : ALONG_BOX, (g) => paintWire(g, v, plain)];
   }
 
-  /** A mark for any direction: an arrow, a dot (out of the screen) or a cross (into it). */
-  private mark(x: number, y: number, dir: Dir, size: number): void {
-    const g = this.gfx;
-    if (!g) return;
-    if (dir === 'out') {
-      g.strokeCircle(x, y, size / 2);
-      g.fillStyle(this.highContrast ? 0xffffff : FIELD_COLOUR, 1);
-      g.fillCircle(x, y, size / 6);
-    } else if (dir === 'into') {
-      const r = size / 2;
-      g.strokeCircle(x, y, r);
-      g.lineBetween(x - r * 0.6, y - r * 0.6, x + r * 0.6, y + r * 0.6);
-      g.lineBetween(x - r * 0.6, y + r * 0.6, x + r * 0.6, y - r * 0.6);
-    } else this.arrow(x, y, dir, size);
-  }
-
+  /** Shows the question's field and wire. A picture is painted again only when it has changed. */
   private draw(): void {
-    const g = this.gfx;
-    if (!g) return;
-    g.clear();
+    const art = this.art;
+    if (!art) return;
     const q = this.question;
-    // The field: a grid of marks.
-    this.strokeStyle(FIELD_COLOUR);
-    for (let row = -1; row <= 1; row++)
-      for (let col = -3; col <= 3; col++) this.mark(CX + col * 90, CY + row * 90, q.field, 30);
-    // The wire, nudged along the push while it wobbles (in-plane pushes only).
-    const push = SCREEN[q.answer];
-    const off = this.miniInit.reducedMotion ? 0 : this.wobble.k * WOBBLE_PX;
-    const wx = CX + (push ? push[0] * off : 0);
-    const wy = CY + (push ? push[1] * off : 0);
-    this.strokeStyle(WIRE_COLOUR, true);
-    if (this.highContrast) g.fillStyle(0x000000, 1);
-    else g.fillStyle(WIRE_COLOUR, 1);
-    if (q.current === 'into' || q.current === 'out') {
-      // A wire seen end on.
-      g.strokeCircle(wx, wy, 22);
-      this.mark(wx, wy, q.current, 30);
-    } else {
-      const v = SCREEN[q.current]!;
-      g.lineBetween(
-        wx - v[0] * WIRE_LEN,
-        wy - v[1] * WIRE_LEN,
-        wx + v[0] * WIRE_LEN,
-        wy + v[1] * WIRE_LEN,
-      );
-      this.arrow(wx, wy, q.current, 60);
+    if (q.field !== art.shown.field)
+      art.mark.repaint((g) => paintMark(g, q.field, this.highContrast));
+    if (q.current !== art.shown.current) {
+      const [box, paint] = this.wirePicture(q.current);
+      art.wire.repaint(paint, box);
     }
+    art.shown = { field: q.field, current: q.current };
+    for (const { col, row, image } of art.field) image.setVisible(!behindWire(q.current, col, row));
+    // The wire, nudged while it wobbles (in-plane pushes only).
+    const off = this.miniInit.reducedMotion ? 0 : this.wobble.k * WOBBLE_PX;
+    art.wire.image.setPosition(CX + this.nudge[0] * off, CY + this.nudge[1] * off);
   }
 
   // --- DOM and input ------------------------------------------------------------------------
@@ -484,7 +709,7 @@ export class ForceGame extends MiniGameScene {
     b.addEventListener('keydown', (e) => {
       if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
     });
-    b.style.cssText = `font:inherit;margin:4px;padding:10px 16px;min-width:${HIT_CSS};min-height:${HIT_CSS};color:#fff;background:#1b1b3a;border:2px solid #fff;pointer-events:auto;`;
+    b.style.cssText = `font:inherit;margin:4px;padding:10px 16px;min-width:${HIT_CSS};min-height:${HIT_CSS};border-width:2px;pointer-events:auto;`;
     return b;
   }
 
