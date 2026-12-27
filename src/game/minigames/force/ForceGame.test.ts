@@ -330,7 +330,7 @@ describe('ForceGame', () => {
       expect(text().style['height']).toBe('calc(1.25rem * var(--ui-scale,1))');
       expect(text().style['flex']).toBe('none');
       expect(root().style['maxHeight']).toBe('none');
-      expect(root().style['background']).toBe('#000');
+      expect(root().style['background']).toBe('#0b0e2a');
       size(600, 300);
       resized();
       for (const d of DIRS) {
@@ -341,6 +341,18 @@ describe('ForceGame', () => {
       expect(text().style['flex']).toBe('');
       expect(root().style['maxHeight']).toBe('calc(44.44% - 12px)');
       expect(root().style['background']).toBe('');
+    });
+
+    it('keeps the solid back black in high contrast', () => {
+      vi.stubGlobal('getComputedStyle', () => ({ fontSize: '24px' }));
+      h = createSceneHarness(ForceGame, { init: mk() });
+      (document as unknown as { documentElement: unknown }).documentElement = {
+        getAttribute: (k: string) => (k === 'data-high-contrast' ? 'true' : null),
+      };
+      h.create();
+      size(600, 0);
+      resized();
+      expect(root().style['background']).toBe('#000');
     });
 
     it('measures again on a window resize, one frame later, across two restarts', () => {
@@ -539,6 +551,173 @@ describe('ForceGame', () => {
       const styles = frame(false).filter((c) => c.m === 'lineStyle');
       expect(styles.length).toBeGreaterThan(0);
       expect(styles.some((s) => s.a[1] === 0xffffff)).toBe(false);
+    });
+  });
+
+  it('leaves the colours of the six buttons to the shared button look', () => {
+    start();
+    for (const d of DIRS)
+      expect(dirBtn(d).style['cssText']).not.toMatch(/background|(^|;)color:|border:|#/);
+  });
+
+  describe('the pictures', () => {
+    type Call = { m: string; a: unknown[] };
+    let graphics: Call[][] = [];
+    let images: { key: string; calls: Call[] }[] = [];
+    const fake = (calls: Call[]): unknown => {
+      const proxy: unknown = new Proxy(() => proxy, {
+        get: (_t, m) =>
+          m === 'then'
+            ? undefined
+            : (...a: unknown[]) => {
+                calls.push({ m: String(m), a });
+                return proxy;
+              },
+      });
+      return proxy;
+    };
+    function show(init: MiniGameInit = mk()): NonNullable<typeof h> {
+      graphics = [];
+      images = [];
+      h = createSceneHarness(ForceGame, { init });
+      const add = (h.scene as unknown as { add: Record<string, unknown> }).add;
+      add['graphics'] = () => {
+        const calls: Call[] = [];
+        graphics.push(calls);
+        return fake(calls);
+      };
+      add['image'] = (_x: number, _y: number, key: string) => {
+        const calls: Call[] = [];
+        images.push({ key, calls });
+        return fake(calls);
+      };
+      h.create();
+      return h;
+    }
+    const field = () => images.filter((i) => i.key.endsWith('force-mark'));
+    const wire = () => images.find((i) => i.key.endsWith('force-wire'))!;
+    const last = (calls: Call[], m: string): unknown[] => calls.filter((c) => c.m === m).at(-1)!.a;
+    /** What the latest painting of a picture drew. */
+    const painted = (name: string): Call[] =>
+      graphics.filter((g) => String(last(g, 'generateTexture')[0]).endsWith(name)).at(-1)!;
+    const at = (calls: Call[], m: string): number[][] =>
+      calls.filter((c) => c.m === m).map((c) => c.a as number[]);
+    const dot = (calls: Call[], x: number, y: number, r: number): boolean =>
+      at(calls, 'fillCircle').some((a) => a[0] === x && a[1] === y && a[2] === r);
+    /** Lines that run corner to corner: the two strokes of a cross. */
+    const diagonals = (calls: Call[]): number[][] =>
+      at(calls, 'lineBetween').filter(
+        ([x1, y1, x2, y2]) => x1 !== x2 && Math.abs(x2! - x1!) === Math.abs(y2! - y1!),
+      );
+    /** Runs `check` on every question of several rounds. */
+    function eachQuestion(check: (q: ReturnType<typeof makeRound>[number]) => void): void {
+      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        show(mk({ seed }));
+        for (const q of makeRound(seed, 5)) {
+          check(q);
+          h!.click(dirBtn(q.answer));
+        }
+        h!.restore();
+      }
+    }
+
+    it('keeps no live Graphics: 21 marks and a wire are images, gone on shutdown', () => {
+      show();
+      expect(graphics.length).toBeGreaterThan(0);
+      for (const g of graphics)
+        expect(g.map((c) => c.m)).toEqual(expect.arrayContaining(['generateTexture', 'destroy']));
+      expect(field()).toHaveLength(21);
+      expect(images).toHaveLength(22);
+      h!.shutdown();
+      for (const i of images) expect(i.calls.map((c) => c.m)).toContain('destroy');
+    });
+
+    it('hides the field marks that would lie under the wire, and no others', () => {
+      const seen = new Set<string>();
+      eachQuestion(({ current }) => {
+        const hidden = field()
+          .filter((i) => last(i.calls, 'setVisible')[0] === false)
+          .map((i) => last(i.calls, 'setPosition').join());
+        const lie = current === 'left' || current === 'right' ? 'across' : current;
+        seen.add(lie);
+        const under =
+          lie === 'across'
+            ? ['550,250', '640,250', '730,250']
+            : lie === 'up' || lie === 'down'
+              ? ['640,160', '640,250', '640,340']
+              : ['640,250'];
+        expect(hidden).toEqual(under);
+      });
+      expect([...seen]).toEqual(expect.arrayContaining(['across', 'into', 'out']));
+      expect(seen.has('up') || seen.has('down')).toBe(true);
+    });
+
+    it('marks the field with an arrow, a dot (out) or a cross (into)', () => {
+      const seen = new Set<string>();
+      eachQuestion(({ field: dir }) => {
+        const mark = painted('force-mark');
+        seen.add(dir);
+        expect(diagonals(mark)).toHaveLength(dir === 'into' ? 2 : 0);
+        expect(dot(mark, 0, 0, 7)).toBe(dir === 'out');
+        const tip = {
+          up: [0, -16],
+          down: [0, 16],
+          left: [-16, 0],
+          right: [16, 0],
+          into: undefined,
+          out: undefined,
+        }[dir];
+        if (tip) expect(dot(mark, tip[0]!, tip[1]!, 3)).toBe(true);
+      });
+      expect(seen.size).toBe(6);
+    });
+
+    it('draws a thick wire with a wider arrowhead pointing the way the current goes', () => {
+      const seen = new Set<string>();
+      eachQuestion(({ current }) => {
+        const tube = painted('force-wire');
+        seen.add(current);
+        if (current === 'into' || current === 'out') {
+          expect(dot(tube, 0, 0, 33)).toBe(true);
+          expect(dot(tube, 0, 0, 9.5)).toBe(current === 'out');
+          expect(diagonals(tube)).toHaveLength(current === 'into' ? 2 : 0);
+          return;
+        }
+        const thick = at(tube, 'fillRoundedRect').map(([, , w, hh]) => Math.min(w!, hh!));
+        expect(Math.max(...thick)).toBeGreaterThanOrEqual(20);
+        const [vx, vy] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[current];
+        // The head's outline has its tip ahead and two wings, each wider than the wire.
+        expect(dot(tube, vx! * 27 || 0, vy! * 27 || 0, 4.5)).toBe(true);
+        const across = at(tube, 'fillCircle').map(([x, y]) => Math.abs(vx ? y! : x!));
+        expect(Math.max(...across)).toBeGreaterThan(Math.max(...thick) / 2 + 8);
+      });
+      expect(seen.size).toBe(6);
+    });
+
+    it('wobbles the wire the way just pushed, never giving away the next answer', () => {
+      const moves: Record<string, [number, number]> = {
+        up: [0, -1],
+        down: [0, 1],
+        left: [-1, 0],
+        right: [1, 0],
+        into: [0, 0],
+        out: [0, 0],
+      };
+      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        show(mk({ seed }));
+        const scene = h!.scene as unknown as { wobble: { k: number } };
+        for (const q of makeRound(seed, 5)) {
+          h!.click(dirBtn(q.answer));
+          const config = h!.tweens.at(-1)!.config as { onUpdate(): void; onComplete(): void };
+          scene.wobble.k = 1;
+          config.onUpdate();
+          const [x, y] = last(wire().calls, 'setPosition') as number[];
+          expect([x, y]).toEqual([640 + moves[q.answer]![0] * 14, 250 + moves[q.answer]![1] * 14]);
+          config.onComplete();
+          expect(last(wire().calls, 'setPosition')).toEqual([640, 250]);
+        }
+        h!.restore();
+      }
     });
   });
 

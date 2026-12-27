@@ -1634,3 +1634,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The particles in the colour pick game are now soft, friendly glowing shapes with faces, with the star they escaped rising behind them. (T-1954)
 - The Star Kitchen tiles now look like glowing atom centres on a warm star, with a soft light when two of them fuse. (T-1955)
 - The fossil game now shows wavy, pebbled rock layers with rough dug-out hollows, and each layer button is tinted to match its layer. (T-1956)
+- The magnet game has a chunky copper wire with a clear current arrow and softer field marks, and the wire's wobble no longer gives away the next answer. (T-1957)

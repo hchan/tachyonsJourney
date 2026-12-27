@@ -2,7 +2,7 @@
 id: T-1957
 title: Clearer magnet and wire picture
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal
