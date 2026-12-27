@@ -2,7 +2,7 @@
 id: T-1940
 title: Fact cards look like cards
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: high
