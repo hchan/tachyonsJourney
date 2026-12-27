@@ -1,6 +1,6 @@
 ---
 id: T-new
-title: Force game: wobble the answered wire, keep the picture off the mission line
+title: Wobble the answered wire in the force game and keep the picture off the mission line
 kind: bug
 status: draft
 chapter: ch09
