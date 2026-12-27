@@ -126,7 +126,11 @@ export class EndingChoicePanel {
 
     parent.appendChild(root);
     this.element = root;
-    this.buttons[0]?.focus();
+    // The screen opens at the heading and question. A plain focus() would scroll to the first option,
+    // past most of the question at large text in a small window (T-1976). A second question starts at
+    // its top too, wherever the first one was left. Tab still scrolls to what it focuses.
+    root.scrollIntoView?.({ block: 'start' });
+    this.buttons[0]?.focus({ preventScroll: true });
   }
 
   private listen(

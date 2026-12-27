@@ -58,8 +58,14 @@ class FakeEl {
   click(): void {
     for (const f of [...(this.listeners.get('click') ?? [])]) f({});
   }
-  focus(): void {
+  focusOptions?: unknown;
+  focus(options?: unknown): void {
+    this.focusOptions = options;
     this.ownerDocument.activeElement = this;
+  }
+  scrolledIntoView?: unknown;
+  scrollIntoView(options?: unknown): void {
+    this.scrolledIntoView = options;
   }
   all(): FakeEl[] {
     return [this, ...this.kids.flatMap((k) => k.all())];
@@ -116,6 +122,12 @@ describe('EndingChoicePanel', () => {
   it('focuses the first option', () => {
     const { doc, buttons } = setup();
     expect(doc.activeElement).toBe(buttons[0]);
+  });
+
+  it('opens at its own top: focusing the first option does not scroll down to it (T-1976)', () => {
+    const { root, buttons } = setup();
+    expect(buttons[0]?.focusOptions).toEqual({ preventScroll: true });
+    expect(root.scrolledIntoView).toEqual({ block: 'start' });
   });
 
   it('uses real native buttons, so Enter and Space activate them without extra key code', () => {
