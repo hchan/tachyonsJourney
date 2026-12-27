@@ -45,45 +45,61 @@ varying vec3 vViewDir;
 
 float ellipse(vec2 p, vec2 c, vec2 r) {
   vec2 q = (p - c) / r;
-  return 1.0 - smoothstep(0.85, 1.0, length(q));
+  return 1.0 - smoothstep(0.92, 1.0, length(q));
 }
 
 void main() {
   vec3 n = normalize(vNormalView);
   // Warm key light from upper left, one soft shadow step.
   float lit = dot(n, normalize(vec3(-0.5, 0.6, 0.6)));
-  float shade = mix(0.78, 1.0, smoothstep(-0.1, 0.25, lit));
+  float shade = mix(0.8, 1.0, smoothstep(-0.45, 0.55, lit));
   // The fully lit side is exactly the palette colour.
   vec3 col = uBody * shade;
   // Speaking: the body mixes towards white (uGlow 0..1), before the face is drawn over it.
   col = mix(col, vec3(1.0), ${SPEAK_LIFT.toFixed(2)} * uGlow);
-  // Cool rim light at the edge.
-  float rim = pow(1.0 - clamp(dot(n, normalize(vViewDir)), 0.0, 1.0), 3.0);
+  // Cool rim light on the lower right, away from the key light; all round while speaking.
+  float edge = pow(1.0 - clamp(dot(n, normalize(vViewDir)), 0.0, 1.0), 2.5);
+  float away = smoothstep(-0.2, 0.7, dot(n.xy, vec2(0.6, -0.8)));
+  float rim = edge * mix(away, 1.0, uGlow);
   col += vec3(0.55, 0.7, 1.0) * rim * 0.45;
 
   vec3 p = normalize(vObj);
   float front = step(0.0, p.z);
   vec2 f = p.xy;
   float open = max(uOpen, 0.08);
+  vec3 ink = vec3(0.082, 0.063, 0.122);
+  vec3 eyeWhite = vec3(0.953, 0.957, 0.878);
   if (uEyes < 1.5) {
     // Tachyon: one big off-white eye, about a third of the body width, black pupil.
+    float ring = ellipse(f, vec2(0.0, 0.2), vec2(0.37, 0.34 * open + 0.03)) * front;
     float eye = ellipse(f, vec2(0.0, 0.2), vec2(0.34, 0.34 * open)) * front;
-    float pupil = ellipse(f, vec2(0.04, 0.2), vec2(0.13, 0.13 * open)) * front;
-    col = mix(col, vec3(0.953, 0.957, 0.878), eye);
+    float pupil = ellipse(f, vec2(0.03, 0.19), vec2(0.165, 0.175 * open)) * front;
+    float glint = max(ellipse(f, vec2(-0.03, 0.19 + 0.07 * open), vec2(0.058, 0.058 * open)),
+                      ellipse(f, vec2(0.09, 0.19 - 0.07 * open), vec2(0.028, 0.028 * open))) * front;
+    col = mix(col, ink, ring);
+    col = mix(col, eyeWhite, eye);
     col = mix(col, vec3(0.0), pupil);
+    col = mix(col, vec3(1.0), glint);
   } else {
-    float eyeL = ellipse(f, vec2(-0.3, 0.2), vec2(0.15, 0.19 * open));
-    float eyeR = ellipse(f, vec2(0.3, 0.2), vec2(0.15, 0.19 * open));
-    float eyes = max(eyeL, eyeR) * front;
-    col = mix(col, vec3(0.953, 0.957, 0.878), eyes);
-    float pupL = ellipse(f, vec2(-0.29, 0.19), vec2(0.07, 0.09 * open));
-    float pupR = ellipse(f, vec2(0.31, 0.19), vec2(0.07, 0.09 * open));
-    col = mix(col, vec3(0.0), max(pupL, pupR) * front);
+    // Mirrored in x for the white; the pupils and glints keep one direction of light.
+    vec2 m = vec2(abs(f.x), f.y);
+    float ring = ellipse(m, vec2(0.3, 0.2), vec2(0.2, 0.22 * open + 0.028)) * front;
+    float eyes = ellipse(m, vec2(0.3, 0.2), vec2(0.172, 0.22 * open)) * front;
+    col = mix(col, ink, ring);
+    col = mix(col, eyeWhite, eyes);
+    float pupils = max(ellipse(f, vec2(-0.285, 0.185), vec2(0.105, 0.135 * open)),
+                       ellipse(f, vec2(0.285, 0.185), vec2(0.105, 0.135 * open))) * front;
+    col = mix(col, vec3(0.0), pupils);
+    float glint = max(ellipse(f, vec2(-0.32, 0.185 + 0.055 * open), vec2(0.04, 0.045 * open)),
+                      ellipse(f, vec2(0.25, 0.185 + 0.055 * open), vec2(0.04, 0.045 * open))) * front;
+    col = mix(col, vec3(1.0), glint);
   }
-  // Smile: a thin arc below the eyes, no teeth.
-  float arc = (1.0 - smoothstep(0.02, 0.045, abs(length(f - vec2(0.0, 0.32)) - 0.42)))
-            * step(f.y, -0.1) * step(abs(f.x), 0.3) * front;
-  col = mix(col, vec3(0.0), arc);
+  // Smile: a thick arc with round ends below the eyes, no teeth.
+  vec2 q = vec2(abs(f.x), f.y - 0.05);
+  float toEnd = length(q - vec2(0.24, -0.32));
+  float toArc = abs(length(q) - 0.4);
+  float smile = (1.0 - smoothstep(0.032, 0.05, 0.8 * q.x > -0.6 * q.y ? toEnd : toArc)) * front;
+  col = mix(col, ink, smile);
   // Blush (Tera).
   float blush = max(ellipse(f, vec2(-0.5, -0.02), vec2(0.12, 0.07)),
                     ellipse(f, vec2(0.5, -0.02), vec2(0.12, 0.07))) * front * uBlush;

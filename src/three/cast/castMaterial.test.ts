@@ -131,4 +131,14 @@ describe('castMaterial', () => {
       });
     }
   });
+
+  it('draws the toy-like face: eye glints, an eye outline and a round-ended smile', () => {
+    expect(CAST_FRAGMENT_SHADER).toContain('float glint');
+    expect(CAST_FRAGMENT_SHADER).toContain('float ring');
+    expect(CAST_FRAGMENT_SHADER).toContain('float smile');
+  });
+
+  it('keeps the cool rim off the lit side until the orb speaks', () => {
+    expect(CAST_FRAGMENT_SHADER).toContain('float rim = edge * mix(away, 1.0, uGlow);');
+  });
 });

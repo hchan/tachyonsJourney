@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { CHAPTERS } from '../../story/chapters';
 import type { ChapterArt } from '../../story/types';
 import type { GltfLike, GltfSource } from '../assets/GltfAssets';
-import { sharedCastGeometryRefs } from '../cast/CastOrb';
+import { SPEAK_SCALE, sharedCastGeometryRefs } from '../cast/CastOrb';
+import { BOB_AMPLITUDE, CAST_IDS } from '../cast/castLooks';
 import { ChapterStage } from './ChapterStage';
 import { REDUCED_MOTION_FACTOR } from './PlanetStage';
 import { BACKDROP_IDS, starPositions } from './backdrops';
@@ -376,4 +378,119 @@ describe('ChapterStage', () => {
       stage.dispose();
     });
   });
+});
+
+describe('ChapterStage framing at 1280x720', () => {
+  const W = 1280;
+  const H = 720;
+  /**
+   * Top of a normal-size dialogue box holding a speaker and two lines of text: it sits
+   * 56 px above the bottom (DialogueBox.ts) and is about 100 px tall. A little spare.
+   */
+  const DIALOGUE_TOP = 540;
+
+  interface Rect {
+    name: string;
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+  }
+
+  const project = (stage: ChapterStage, p: THREE.Vector3): { x: number; y: number } => {
+    const v = p.clone().project(stage.camera);
+    return { x: ((v.x + 1) / 2) * W, y: ((1 - v.y) / 2) * H };
+  };
+
+  const rectOf = (stage: ChapterStage, name: string, points: THREE.Vector3[]): Rect => {
+    const screen = points.map((p) => project(stage, p));
+    return {
+      name,
+      left: Math.min(...screen.map((p) => p.x)),
+      right: Math.max(...screen.map((p) => p.x)),
+      top: Math.min(...screen.map((p) => p.y)),
+      bottom: Math.max(...screen.map((p) => p.y)),
+    };
+  };
+
+  /** Screen rectangles at the worst case: every orb as big as a speaker, at both ends of its bob. */
+  function frame(art: ChapterArt): { cast: Rect[]; props: Rect[] } {
+    const stage = new ChapterStage(THREE, art);
+    stage.resize(W, H);
+    stage.camera.updateMatrixWorld();
+    stage.scene.updateMatrixWorld(true);
+    const props = art.props.map((prop, i) => {
+      const box = new THREE.Box3().setFromObject(stage.slots[1 + i]!.root);
+      // A prop turns about its vertical axis, so take its widest reach to each side.
+      const root = stage.slots[1 + i]!.root.position;
+      const reach = Math.hypot(
+        Math.max(box.max.x - root.x, root.x - box.min.x),
+        Math.max(box.max.z, -box.min.z),
+      );
+      return rectOf(stage, prop.id, [
+        new THREE.Vector3(root.x - reach, box.min.y, 0),
+        new THREE.Vector3(root.x + reach, box.max.y, 0),
+      ]);
+    });
+    const cast = art.cast.map((id, i) => {
+      const slot = stage.slots[1 + art.props.length + i]!;
+      const mesh = slot.root.children[0]!;
+      const r = mesh.scale.x * SPEAK_SCALE;
+      const c = slot.root.position;
+      return rectOf(stage, id, [
+        new THREE.Vector3(c.x - r, c.y + r + BOB_AMPLITUDE, 0),
+        new THREE.Vector3(c.x + r, c.y - r - BOB_AMPLITUDE, 0),
+      ]);
+    });
+    stage.dispose();
+    return { cast, props };
+  }
+
+  const overlap = (a: Rect, b: Rect): boolean =>
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+  function problems(art: ChapterArt): string[] {
+    const { cast, props } = frame(art);
+    const all = [...cast, ...props];
+    const out: string[] = [];
+    for (const r of all) {
+      if (r.left < 0 || r.right > W || r.top < 0 || r.bottom > H) out.push(`${r.name} is cut off`);
+    }
+    for (const r of cast) {
+      if (r.bottom > DIALOGUE_TOP) out.push(`${r.name} reaches y=${Math.round(r.bottom)}`);
+      // Big enough to read the face.
+      if (r.right - r.left < 180) out.push(`${r.name} is only ${Math.round(r.right - r.left)}px`);
+    }
+    all.forEach((a, i) => {
+      for (const b of all.slice(i + 1)) if (overlap(a, b)) out.push(`${a.name} overlaps ${b.name}`);
+    });
+    return out;
+  }
+
+  it.each(CHAPTERS.map((c) => [c.id, c.art!] as const))(
+    '%s: whole cast above the dialogue box, nothing cut off or overlapping',
+    (_id, art) => {
+      expect(problems(art)).toEqual([]);
+    },
+  );
+
+  // Every prop shape, the two tallest (with a cap) included.
+  const PROPS = ['black-hole', 'ring', 'acorn', 'acorn-tree'];
+
+  it.each([1, 2, 3, 4, 5].flatMap((cast) => [0, 1, 2].map((props) => [cast, props] as const)))(
+    'fits %i on stage with %i props',
+    (cast, props) => {
+      for (let first = 0; first < PROPS.length; first++) {
+        const art: ChapterArt = {
+          backdrop: 'sky-a',
+          props: Array.from({ length: props }, (_, i) => ({
+            id: PROPS[(first + i) % PROPS.length]!,
+            slot: `s${i}`,
+          })),
+          cast: CAST_IDS.slice(0, cast),
+        };
+        expect(problems(art)).toEqual([]);
+      }
+    },
+  );
 });
