@@ -1018,7 +1018,8 @@ describe('FossilLayersGame painted layers fit above the words (T-1839)', () => {
           m === 'then'
             ? undefined
             : (...a: number[]) => {
-                if (m === 'clear') [bars, opened] = [[], []];
+                // Every bake of the layers' picture starts with this.
+                if (m === 'translateCanvas') [bars, opened] = [[], []];
                 if (m === 'setVisible') shown = Boolean(a[0]);
                 if (m === 'fillRect')
                   (a[2] === 520 ? bars : opened).push({ top: a[1]!, bottom: a[1]! + a[3]! });
@@ -1027,7 +1028,9 @@ describe('FossilLayersGame painted layers fit above the words (T-1839)', () => {
       },
     );
     h = createSceneHarness(FossilLayersGame, { init });
-    (h.scene as unknown as { add: Record<string, unknown> }).add.graphics = () => gfx;
+    const add = (h.scene as unknown as { add: Record<string, unknown> }).add;
+    // The picture's Image stands in too, so showing and hiding it is seen.
+    add.graphics = add.image = () => gfx;
     h.create();
   }
   const scale = (): InstanceType<typeof FakeEmitter> =>
@@ -1107,5 +1110,106 @@ describe('FossilLayersGame painted layers fit above the words (T-1839)', () => {
     }
     h!.shutdown();
     expect(scale().listenerCount()).toBe(0);
+  });
+});
+
+describe('FossilLayersGame rock art (T-1956)', () => {
+  type Call = { m: string; a: unknown[] };
+  let calls: Call[] = [];
+
+  /** Records every call on the baking Graphics and on the picture's Image. */
+  function begin(init: MiniGameInit = mk()): void {
+    calls = [];
+    const recorder = (who: string): unknown => {
+      const proxy: unknown = new Proxy(
+        {},
+        {
+          get: (_t, m) =>
+            m === 'then'
+              ? undefined
+              : (...a: unknown[]) => {
+                  calls.push({ m: `${who}.${String(m)}`, a });
+                  return proxy;
+                },
+        },
+      );
+      return proxy;
+    };
+    h = createSceneHarness(FossilLayersGame, { init });
+    const add = (h.scene as unknown as { add: Record<string, unknown> }).add;
+    add.graphics = () => recorder('g');
+    add.image = () => recorder('image');
+    h.create();
+  }
+  const made = (m: string): Call[] => calls.filter((c) => c.m === m);
+
+  /** The colour each full-width layer was filled with, bottom layer first. */
+  function painted(): number[] {
+    let style = 0;
+    const colours: number[] = [];
+    for (const c of calls) {
+      if (c.m === 'g.fillStyle') style = c.a[0] as number;
+      if (c.m === 'g.fillRect' && c.a[2] === 520) colours.push(style);
+    }
+    // Painted from the top of the stack down.
+    return colours.reverse();
+  }
+
+  function contrastWithWhite(colour: string): number {
+    const [r, g, b] = [1, 3, 5].map((at) => {
+      const v = parseInt(colour.slice(at, at + 2), 16) / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 1.05 / (0.2126 * r! + 0.7152 * g! + 0.0722 * b! + 0.05);
+  }
+
+  it('tints each layer button like its painted layer, with white text at 4.5:1 or better', () => {
+    begin();
+    const rock = painted();
+    expect(rock).toHaveLength(FULL_FOSSIL_COUNT);
+    expect(new Set(rock).size).toBe(FULL_FOSSIL_COUNT);
+    rock.forEach((colour, slot) => {
+      const css = layer(slot).style['cssText']!;
+      const base = /repeat-x (#[0-9a-f]{6});border/.exec(css)?.[1];
+      expect(base, css).toBe(`#${colour.toString(16).padStart(6, '0')}`);
+      // The colour itself and every pebble drawn over it.
+      const textures = [...css.matchAll(/url\("data:image\/svg\+xml,([^"]+)"\)/g)];
+      const svg = textures.map((found) => decodeURIComponent(found[1]!)).join('');
+      const under = [base!, ...svg.match(/(?<=fill=')#[0-9a-f]{6}/g)!];
+      expect(under.length).toBeGreaterThan(5);
+      for (const one of under) expect(contrastWithWhite(one), one).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  it('gives the layers wavy edges and pebbles, baked once and repainted only on a change', () => {
+    begin();
+    const slabs = made('g.fillPoints').map((c) => c.a[0] as { x: number; y: number }[]);
+    // A wavy edge has many heights along the layer.
+    expect(slabs.some((points) => new Set(points.map((p) => p.y)).size > 20)).toBe(true);
+    expect(made('g.fillEllipse').length).toBeGreaterThan(FULL_FOSSIL_COUNT * 10);
+    expect(made('g.generateTexture')).toHaveLength(1);
+    place(byAge(mk())[0]!, 0);
+    h!.update(16);
+    expect(made('g.generateTexture')).toHaveLength(1);
+    expect(made('image.setTexture')).toHaveLength(0);
+  });
+
+  it('repaints as the dig opens the layers', () => {
+    begin();
+    solve();
+    (h!.scene as unknown as { dig: { k: number } }).dig.k = 1;
+    runTimers();
+    expect(made('g.generateTexture')).toHaveLength(2);
+  });
+
+  it('removes its one picture on shutdown, over two restarts', () => {
+    begin();
+    for (let run = 1; run <= 3; run++) {
+      expect(made('image.destroy')).toHaveLength(run - 1);
+      h!.shutdown();
+      expect(made('image.destroy')).toHaveLength(run);
+      expect(h!.sceneListeners()).toBe(0);
+      if (run < 3) h!.create();
+    }
   });
 });
