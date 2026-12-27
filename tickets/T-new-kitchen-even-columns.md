@@ -1,0 +1,26 @@
+---
+id: T-new
+title: Keep the Star Kitchen columns one width
+kind: bug
+status: draft
+chapter: ch02
+parent: T-1933
+priority: low
+size: S
+model: sonnet
+depends: [T-1955]
+files: [src/game/minigames/kitchen/StarKitchenGame.ts, src/game/minigames/kitchen/StarKitchenGame.test.ts]
+---
+
+## Goal
+
+A column widens when a He-3 tile appears in it, because "He-3" is longer than "H" and "D". The other tiles move sideways under the pointer. Give every column the width of the widest label, so no tile moves when two fuse.
+
+## Acceptance
+
+- [ ] Before and after pictures at 1280x720, 640x360 and the largest text, with and without a He-3 on the board; no tile changes place or size.
+- [ ] A test that fails without the change; gate green.
+
+## Notes / DO NOT
+
+- DO NOT shrink any hit area, and do not change the labels, rules or focus order.

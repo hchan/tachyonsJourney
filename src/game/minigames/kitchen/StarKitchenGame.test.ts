@@ -119,7 +119,7 @@ describe('StarKitchenGame message stays in view', () => {
     const css = `;${find('data-kitchen-status').style['cssText']}`;
     expect(css).toContain(';position:sticky;top:0;');
     expect(css).toContain(';z-index:1;');
-    expect(css).toContain(';background:#000;');
+    expect(css).toContain(';background:#141a45;');
   });
 
   // The miss and hint panel has no z-index: the message's must not reach past the game area.
@@ -880,5 +880,138 @@ describe('StarKitchenGame win sparkle', () => {
     pick(1);
     expect(h!.panelButton('Try again')?.hidden).toBe(false);
     expect(sparkle).not.toHaveBeenCalled();
+  });
+});
+
+describe('StarKitchenGame art', () => {
+  const find = (attr: string): FakeNode | undefined =>
+    body()
+      .all()
+      .find((n) => n.attrs[attr] !== undefined);
+  const merge = (): FakeNode | undefined => find('data-kitchen-merge');
+  type Doc = { head?: FakeNode; createElement(t: string): FakeNode };
+  const doc = (): Doc => (globalThis as unknown as { document: Doc }).document;
+  /** A start with a `head` on the fake page, so the high contrast rules have somewhere to go. */
+  function startWithHead(): FakeNode {
+    h = createSceneHarness(StarKitchenGame, { init: mk() });
+    const head = doc().createElement('head');
+    doc().head = head;
+    h.create();
+    return head;
+  }
+  /** Gives the fake buttons `animate`, and records each call. */
+  function animated() {
+    const calls: { node: FakeNode; frames: Keyframe[]; cancel: () => void; end(): void }[] = [];
+    const proto = Object.getPrototypeOf(doc().createElement('span')) as {
+      animate?: (frames: Keyframe[]) => unknown;
+    };
+    proto.animate = function (this: FakeNode, frames: Keyframe[]) {
+      const anim = { onfinish: null as (() => void) | null, cancel: vi.fn() };
+      calls.push({ node: this, frames, cancel: anim.cancel, end: () => anim.onfinish?.() });
+      return anim;
+    };
+    return { calls, restore: () => delete proto.animate };
+  }
+  const picture = (tile: FakeNode): string =>
+    decodeURIComponent(/url\("data:image\/svg\+xml,([^"]+)"\)/.exec(tile.style.background!)![1]!);
+
+  it('draws each tile as an atom centre with as many balls as it has bits', () => {
+    start();
+    priv().state = {
+      ...priv().state,
+      tiles: priv().state.tiles.map((_, i) => (i === 0 ? 'He3' : i === 1 ? 'D' : 'H')),
+    };
+    // Any key that renders.
+    press('ArrowRight');
+    const balls = tiles().map((t) => picture(t).split("class='ball'").length - 1);
+    expect(balls.slice(0, 3)).toEqual([3, 2, 1]);
+  });
+
+  it('sets the tiles on a warm star, and takes it away again in high contrast', () => {
+    const head = startWithHead();
+    expect(grid().style['cssText']).toContain('radial-gradient(');
+    const rules = head
+      .all()
+      .map((n) => n.textContent)
+      .join('');
+    expect(rules).toContain(
+      'html[data-high-contrast="true"] [data-kitchen-grid]{background:none !important;box-shadow:none !important}',
+    );
+    // The pinned message must stay a solid cover for the tiles, black here.
+    expect(rules).toContain(
+      'html[data-high-contrast="true"] [data-kitchen-status]{background:#000 !important;box-shadow:none !important}',
+    );
+    expect(rules).toContain(
+      'html[data-high-contrast="true"] [data-kitchen-merge]{display:none !important}',
+    );
+    h!.shutdown();
+    expect(head.children).toHaveLength(0);
+  });
+
+  it('shows a soft merge that follows the fade, then removes it', () => {
+    start();
+    const [a, b] = goodPair();
+    pick(a);
+    Object.assign(tiles()[a]!, { offsetLeft: 0, offsetTop: 0, offsetWidth: 48, offsetHeight: 44 });
+    Object.assign(tiles()[b]!, { offsetLeft: 54, offsetTop: 0, offsetWidth: 48, offsetHeight: 44 });
+    pick(b);
+    const node = merge()!;
+    expect(node.attrs['aria-hidden']).toBe('true');
+    expect(node.style['cssText']).toContain('pointer-events:none;');
+    // It starts over both tiles and draws in to the one that keeps the new atom.
+    expect(node.style.width).toBe('102px');
+    const tween = h!.tweens.at(-1)!.config as {
+      targets: { a: number };
+      onUpdate(): void;
+      onComplete(): void;
+    };
+    tween.targets.a = 0.9;
+    tween.onUpdate();
+    // By the end it is over the first tile alone: half as wide, and moved onto it.
+    const [, dx, sx] = /translate\((-?[\d.]+)px,0px\) scale\(([\d.]+),1\)/.exec(
+      node.style.transform!,
+    )!;
+    expect(Number(dx)).toBeLessThan(-20);
+    expect(Number(sx)).toBeLessThan(0.7);
+    tween.onComplete();
+    expect(merge()).toBeUndefined();
+  });
+
+  it('only fades the merge under reduced motion, with no tween', () => {
+    start({ reducedMotion: true });
+    const fake = animated();
+    try {
+      const [a, b] = goodPair();
+      pick(a);
+      pick(b);
+      expect(h!.tweens).toHaveLength(0);
+      expect(fake.calls).toHaveLength(1);
+      expect(fake.calls[0]!.node).toBe(merge());
+      for (const frame of fake.calls[0]!.frames) expect(Object.keys(frame)).toEqual(['opacity']);
+      fake.calls[0]!.end();
+      expect(merge()).toBeUndefined();
+      const [c, d] = goodPair();
+      pick(c);
+      pick(d);
+      h!.shutdown();
+      expect(fake.calls[1]!.cancel).toHaveBeenCalled();
+      expect(merge()).toBeUndefined();
+    } finally {
+      fake.restore();
+    }
+  });
+
+  it.each(['shutdown', 'reduced motion'])('drops a merge cut short by %s', (by) => {
+    h = createSceneHarness(StarKitchenGame, { init: mk() });
+    const events = new FakeEmitter();
+    Object.assign(h.scene as object, { registry: { get: () => undefined, events } });
+    h.create();
+    const [a, b] = goodPair();
+    pick(a);
+    pick(b);
+    expect(merge()).toBeDefined();
+    if (by === 'shutdown') h.shutdown();
+    else events.emit('changedata-reducedMotion', null, true);
+    expect(merge()).toBeUndefined();
   });
 });

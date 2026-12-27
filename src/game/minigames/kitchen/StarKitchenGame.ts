@@ -42,7 +42,73 @@ const LOOK: Record<Tile, { glyph: string; letter: string; name: string }> = {
   D: { glyph: '■', letter: 'D', name: 'heavy hydrogen, square' },
   He3: { glyph: '▲', letter: 'He-3', name: 'helium-3, triangle' },
 };
-const FILL: Record<Tile, string> = { H: '#2b4a8a', D: '#6a3a8a', He3: '#8a5a1a' };
+
+/** The balls of each atom centre, as [x, y, radius] in a 48x44 tile: one for each bit inside it. */
+const BALLS: Record<Tile, [number, number, number][]> = {
+  H: [[24, 22, 17]],
+  D: [
+    [15, 20, 13.5],
+    [33, 24, 13.5],
+  ],
+  He3: [
+    [24, 13.5, 12],
+    [14, 29, 12],
+    [34, 29, 12],
+  ],
+};
+/** Lit, middle and shaded colour per tile; the middle is dark enough for the white letters. */
+const TONES: Record<Tile, [string, string, string]> = {
+  H: ['#8fbcff', '#3563c0', '#203f86'],
+  D: ['#dba0ff', '#8142b0', '#52257a'],
+  He3: ['#ffc766', '#9c6210', '#6b3d08'],
+};
+
+/** A tile's picture: a glowing atom centre, lit from the upper left, on a dark square. */
+function tileArt(t: Tile): string {
+  const [lit, mid, shade] = TONES[t];
+  const stop = (offset: number, colour: string, opacity = 1): string =>
+    `<stop offset='${offset}' stop-color='${colour}' stop-opacity='${opacity}'/>`;
+  const balls = BALLS[t]
+    .map(
+      ([x, y, r]) =>
+        `<circle class='ball' cx='${x}' cy='${y}' r='${r}' fill='url(#b)'/>` +
+        `<circle cx='${x - r * 0.4}' cy='${y - r * 0.48}' r='${r * 0.18}' fill='#fff' opacity='.55'/>`,
+    )
+    .join('');
+  const svg =
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 44'>` +
+    `<radialGradient id='g'>${stop(0.5, lit, 0.75)}${stop(1, lit, 0)}</radialGradient>` +
+    `<radialGradient id='b' cx='.36' cy='.3' r='.75'>${stop(0, lit)}${stop(0.45, mid)}${stop(1, shade)}</radialGradient>` +
+    `<ellipse cx='24' cy='22' rx='24' ry='22' fill='url(#g)'/>${balls}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") center / 100% 100% no-repeat #171a45`;
+}
+const ART: Record<Tile, string> = { H: tileArt('H'), D: tileArt('D'), He3: tileArt('He3') };
+
+/** The warm star the tiles sit on. Painted with shadows round the grid, so it takes no room. */
+const STAR_CSS =
+  'border-radius:14px;background:radial-gradient(circle at 42% 36%,#bc641a,#93400f 50%,#5e1f14);box-shadow:0 0 0 3px #6e2a12,0 0 0 4px #e8862a,0 0 20px 8px rgba(255,160,60,.5),0 0 60px 24px rgba(255,120,40,.24);';
+/** The pinned message's card, the sky's own blue; its shadows widen it without moving the words. */
+const CARD = '#141a45';
+const CARD_CSS = `background:${CARD};border-radius:12px;box-shadow:0 0 0 2px ${CARD},-10px 0 0 2px ${CARD},10px 0 0 2px ${CARD};`;
+/** High contrast: no star or merge light, and a plain black cover under the message. */
+const CONTRAST_CSS =
+  'html[data-high-contrast="true"] [data-kitchen-grid]{background:none !important;box-shadow:none !important}' +
+  'html[data-high-contrast="true"] [data-kitchen-status]{background:#000 !important;box-shadow:none !important}' +
+  'html[data-high-contrast="true"] [data-kitchen-merge]{display:none !important}';
+/** The soft light of two atom centres running together. It never takes a press. */
+const GLOW_CSS =
+  'position:absolute;pointer-events:none;border-radius:999px;opacity:0;will-change:transform,opacity;background:radial-gradient(ellipse closest-side,rgba(255,246,214,.95),rgba(255,184,80,.6) 55%,rgba(255,140,50,0));';
+
+type Box = { x: number; y: number; w: number; h: number };
+const boxOf = (n: HTMLElement): Box => ({
+  x: n.offsetLeft || 0,
+  y: n.offsetTop || 0,
+  w: n.offsetWidth || 0,
+  h: n.offsetHeight || 0,
+});
+function place(n: HTMLElement, { x, y, w, h }: Box): void {
+  Object.assign(n.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+}
 
 /**
  * Ch02 Star Kitchen: a 5x5 grid of DOM buttons. Pick a tile, then a tile beside it, to fuse them.
@@ -64,6 +130,7 @@ export class StarKitchenGame extends MiniGameScene {
   private freeMissUsed = false;
   private fade = { a: 1 };
   private fading: HTMLButtonElement[] = [];
+  private glow: { node: HTMLElement; anim?: Animation } | null = null;
   private root: HTMLElement | null = null;
   private grid: HTMLElement | null = null;
   private goalEl: HTMLElement | null = null;
@@ -95,6 +162,7 @@ export class StarKitchenGame extends MiniGameScene {
     this.watchLayout();
     this.onTeardown(() => {
       this.tweens.killTweensOf(this.fade);
+      this.dropGlow();
       this.root = this.grid = this.goalEl = this.status = null;
       this.cells = [];
       this.fading = [];
@@ -131,6 +199,7 @@ export class StarKitchenGame extends MiniGameScene {
     this.fade.a = 1;
     this.applyFade();
     this.fading = [];
+    this.dropGlow();
     // A fade cut short must still end in the win it was waiting for.
     if (wasFading && this.state.status === 'won') this.celebrate();
   }
@@ -197,26 +266,78 @@ export class StarKitchenGame extends MiniGameScene {
     }
   }
 
-  /** Soft fade on the merged tiles. Reads reduced motion now, every time. */
+  /**
+   * The two tiles fade back in while a soft light draws together into the first one, where the new
+   * atom is. Under reduced motion the light only fades, in place. Reads reduced motion every time.
+   */
   private animateMerge(at: number[]): void {
     this.tweens.killTweensOf(this.fade);
     this.fading = [];
-    if (this.miniInit.reducedMotion) return;
-    this.fading = at.map((i) => this.cells[i]).filter((c): c is HTMLButtonElement => !!c);
+    this.dropGlow();
+    const [into, other] = at.map((i) => this.cells[i]);
+    if (!into || !other) return;
+    const node = document.createElement('div');
+    node.setAttribute('data-kitchen-merge', '');
+    node.setAttribute('aria-hidden', 'true');
+    node.style.cssText = GLOW_CSS;
+    this.grid?.append(node);
+    this.glow = { node };
+    const end = boxOf(into);
+    if (this.miniInit.reducedMotion) {
+      // Nothing moves, and the win does not wait for it.
+      place(node, end);
+      if (typeof node.animate !== 'function') return this.dropGlow();
+      const anim = node.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: FADE_MS });
+      anim.onfinish = () => this.dropGlow();
+      this.glow.anim = anim;
+      return;
+    }
+    const far = boxOf(other);
+    const x = Math.min(end.x, far.x);
+    const y = Math.min(end.y, far.y);
+    const start: Box = {
+      x,
+      y,
+      w: Math.max(end.x + end.w, far.x + far.w) - x,
+      h: Math.max(end.y + end.h, far.y + far.h) - y,
+    };
+    place(node, start);
+    const draw = (): void => {
+      const k = this.fade.a;
+      const mix = (to: number): number => 1 + (to - 1) * k;
+      const dx = (end.x + end.w / 2 - start.x - start.w / 2) * k;
+      const dy = (end.y + end.h / 2 - start.y - start.h / 2) * k;
+      const sx = mix(end.w / (start.w || 1));
+      const sy = mix(end.h / (start.h || 1));
+      node.style.transform = `translate(${dx}px,${dy}px) scale(${sx},${sy})`;
+      node.style.opacity = String(1 - k * k);
+    };
+    this.fading = [into, other] as HTMLButtonElement[];
     this.fade.a = 0;
     this.applyFade();
+    draw();
     this.tweens.add({
       targets: this.fade,
       a: 1,
       duration: FADE_MS,
-      onUpdate: () => this.applyFade(),
+      onUpdate: () => {
+        this.applyFade();
+        draw();
+      },
       onComplete: () => {
         this.fade.a = 1;
         this.applyFade();
         this.fading = [];
+        this.dropGlow();
         if (this.state.status === 'won') this.celebrate();
       },
     });
+  }
+
+  private dropGlow(): void {
+    this.glow?.anim?.cancel();
+    this.glow?.node.remove();
+    this.glow = null;
   }
 
   private applyFade(): void {
@@ -273,7 +394,7 @@ export class StarKitchenGame extends MiniGameScene {
       c.setAttribute('aria-label', `${this.describe(i)}${picked ? ', picked' : ''}`);
       c.setAttribute('aria-pressed', this.selected === i ? 'true' : 'false');
       c.setAttribute('tabindex', i === this.focusAt ? '0' : '-1');
-      c.style.background = FILL[t];
+      c.style.background = ART[t];
       c.style.boxShadow = picked ? PICKED_EDGE : 'none';
     });
     if (this.goalEl) this.goalEl.textContent = kitchenGoalLine(this.state.helium4, this.state.goal);
@@ -407,14 +528,14 @@ export class StarKitchenGame extends MiniGameScene {
     this.goalEl = para('data-kitchen-goal');
     this.status = para('data-kitchen-status');
     this.status.setAttribute('aria-live', 'polite');
-    // Black like the page behind, so it shows only as cover for the tiles scrolling under it.
-    this.status.style.cssText += 'position:sticky;top:0;z-index:1;background:#000;';
+    // A solid card: it covers the tiles that scroll under it.
+    this.status.style.cssText += `position:sticky;top:0;z-index:1;${CARD_CSS}`;
 
     const grid = document.createElement('div');
     grid.setAttribute('data-kitchen-grid', '');
     grid.setAttribute('role', 'group');
     grid.setAttribute('aria-label', 'Star Kitchen tiles');
-    grid.style.cssText = `display:inline-grid;grid-template-columns:repeat(${GRID},auto);gap:6px;margin-bottom:${RING_CLEAR}px;pointer-events:auto;`;
+    grid.style.cssText = `display:inline-grid;grid-template-columns:repeat(${GRID},auto);gap:6px;margin-bottom:${RING_CLEAR}px;pointer-events:auto;position:relative;${STAR_CSS}`;
     grid.addEventListener('keydown', (e) => this.onKey(e as unknown as KeyboardEvent));
     this.root = root;
     this.grid = grid;
@@ -422,11 +543,15 @@ export class StarKitchenGame extends MiniGameScene {
       const b = document.createElement('button');
       b.type = 'button';
       b.setAttribute('data-kitchen-tile', String(i));
-      b.style.cssText = `position:relative;font:${uiFont(1.25)} sans-serif;color:#fff;border:2px solid #fff;border-radius:8px;min-width:${HIT_CSS};min-height:${HIT_CSS};padding:6px;pointer-events:auto;scroll-margin-bottom:${RING_CLEAR}px;`;
+      b.style.cssText = `position:relative;font:${uiFont(1.25)} sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000;border:2px solid #fff;border-radius:8px;min-width:${HIT_CSS};min-height:${HIT_CSS};padding:6px;pointer-events:auto;scroll-margin-bottom:${RING_CLEAR}px;`;
       b.addEventListener('click', () => this.pick(i));
       return b;
     });
     grid.append(...this.cells);
+    const contrast = document.createElement('style');
+    contrast.textContent = CONTRAST_CSS;
+    document.head?.append(contrast);
+    this.onTeardown(() => contrast.remove());
     introLine(this.miniInit.spec, root);
     root.append(how, this.goalEl, this.status, grid);
     this.mountOverlay(root);
