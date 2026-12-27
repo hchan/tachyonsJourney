@@ -83,13 +83,13 @@ const TIGHT = `font:inherit;font-size:${uiFont(1)};line-height:1.15;margin:2px;p
 
 /*
  * The pictures take the room the emoji they replaced took, so no card changes size, and paint a
- * little way into the card's padding. An emoji's line is about as wide as its font size, but
- * never under 15px.
+ * little way into the card's padding. An emoji is as wide as its font size in large text and up
+ * to a quarter wider in small text (measured on macOS).
  */
-const EMOJI_ROOM = 'max(1em,15px)';
-/** Above the name, in the roomy layout. */
+const EMOJI_ROOM = 'max(1em,min(1.25em,0.5em + 12px))';
+/** Above the name, in the roomy layout: no wider in the line than the emoji, however short the name. */
 const ROOMY_ART =
-  'display:inline-block;vertical-align:top;width:2em;height:1.3125em;margin:0 -0.25em;';
+  'display:inline-block;vertical-align:top;width:2em;height:1.3125em;margin:0 -0.5em;';
 /** Before the name, in the two-column layout. */
 const TIGHT_ART = `display:inline-block;vertical-align:middle;width:calc(${EMOJI_ROOM} + 8px);height:calc((${EMOJI_ROOM} + 8px) * 0.71);margin:-0.3em -4px;`;
 /**
@@ -186,7 +186,6 @@ const DRAWING: Record<FossilId, { readonly turn: number; readonly parts: readonl
       fill('bone', 'M13 23.5L17 25L15.5 29.5L17.5 31L11.5 31L12.5 29.5Z'),
       fill('bone', 'M30 24L34 24.5L33 29.5L35 31L29 31L30 29.5Z'),
       fill('hole', oval(7.5, 18, 1.5, 1.5)),
-      line('hole', 0.9, 'M2.5 21.8Q7 23 11 21.5'),
     ],
   },
   // A high back with separate leaf-shaped plates, a small low head and two tail spikes.
@@ -245,22 +244,20 @@ const DRAWING: Record<FossilId, { readonly turn: number; readonly parts: readonl
       fill('hole', oval(35, 25.5, 3, 1.6)),
     ],
   },
-  // A domed head from the front, small ears, a trunk and two long curving tusks.
+  // A skull from the front: a high crown, one wide nose opening, two eye sockets and the tusks.
   mammoth: {
     turn: 0,
     parts: [
-      fill('mid', oval(12.5, 11, 3.8, 5.5)),
-      fill('mid', oval(35.5, 11, 3.8, 5.5)),
-      fill(
-        'mid',
-        'M14 15C12.5 6 17 1 21 1.5Q24 3 27 1.5C31 1 35.5 6 34 15C33 19 31 20 28.5 20.5C28 24 28 27 27 29.5C25.5 32 21.5 31.5 21 28.5Q23 29.5 23 27.5C21.5 25 20 22 19.5 20.5C17 20 15 19 14 15Z',
-      ),
-      line('shade', 0.9, 'M20.8 21Q24 22.5 27.5 21'),
-      line('shade', 0.9, 'M21.8 24Q24.5 25.2 27.5 24'),
-      fill('bone', 'M20 15.5C20 22 16.5 25.5 12.5 25.5C7.5 25.5 5.5 19.5 8.5 12.5C3 14.5 0.8 21 3 26C5.5 31.5 14 32 19 27.5C22.5 24.5 24 20 23.5 16.5Z'),
-      fill('bone', 'M28 15.5C28 22 31.5 25.5 35.5 25.5C40.5 25.5 42.5 19.5 39.5 12.5C45 14.5 47.2 21 45 26C42.5 31.5 34 32 29 27.5C25.5 24.5 24 20 24.5 16.5Z'),
-      fill('hole', oval(19, 11.5, 1.5, 1.8)),
-      fill('hole', oval(29, 11.5, 1.5, 1.8)),
+      fill('bone', 'M17 10C15.5 3.5 19 0.5 21.5 1Q24 2.5 26.5 1C29 0.5 32.5 3.5 31 10Q35 11.5 34 15Q33 17.5 30 17L29 21Q24 22.5 19 21L18 17Q15 17.5 14 15Q13 11.5 17 10Z'),
+      // Each tusk drops from its socket, sweeps out and tapers to a tip that turns back in.
+      fill('bone', 'M23 19.5C23 26 17 31.5 10.5 31.5C4.5 31.5 1 26.5 1.5 20.5C2 15 6 11.5 12 11C8.5 13.5 6.5 17 7 20.5C7.5 24 9.5 26 12.5 26C16 26 19 23.5 19 19.5Z'),
+      fill('bone', 'M25 19.5C25 26 31 31.5 37.5 31.5C43.5 31.5 47 26.5 46.5 20.5C46 15 42 11.5 36 11C39.5 13.5 41.5 17 41 20.5C40.5 24 38.5 26 35.5 26C32 26 29 23.5 29 19.5Z'),
+      // The rims of the sockets the tusks grow from.
+      line('shade', 1, 'M19 20L23 20'),
+      line('shade', 1, 'M25 20L29 20'),
+      fill('hole', oval(24, 8.5, 3.4, 2.4)),
+      fill('hole', oval(18, 13.5, 1.9, 2)),
+      fill('hole', oval(30, 13.5, 1.9, 2)),
     ],
   },
 };
@@ -962,10 +959,15 @@ export class FossilLayersGame extends MiniGameScene {
     return this.stack.map((_, slot) => this.digging && k * n > n - 1 - slot);
   }
 
+  /** The fossil in each layer that is dug open, bottom first; null where the rock is whole. */
+  private foundFossils(): (FossilId | null)[] {
+    return this.openedLayers().map((open, slot) => (open ? this.stack[slot]! : null));
+  }
+
   /** Everything the painted layers depend on. */
   private layersKey(): string {
     const { top, layerH } = this.painted;
-    return `${top}:${layerH}:${this.openedLayers().map(Number).join('')}`;
+    return `${top}:${layerH}:${this.foundFossils().join()}`;
   }
 
   private artBox(): StillBox {
@@ -978,10 +980,8 @@ export class FossilLayersGame extends MiniGameScene {
     };
   }
 
-  private paintNow = (g: Phaser.GameObjects.Graphics): void => {
-    const found = this.openedLayers().map((open, slot) => (open ? this.stack[slot]! : null));
-    paintLayers(g, this.painted, found, this.highContrast);
-  };
+  private paintNow = (g: Phaser.GameObjects.Graphics): void =>
+    paintLayers(g, this.painted, this.foundFossils(), this.highContrast);
 
   private draw(): void {
     const key = this.layersKey();

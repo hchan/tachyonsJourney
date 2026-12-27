@@ -1251,8 +1251,9 @@ describe('FossilLayersGame fossil pictures (T-1984)', () => {
     expect(new Set(deck.map((f) => shapes(pictureOf(f.name)))).size).toBe(deck.length);
   });
 
+  const drawings = (): number => nodes().filter((n) => n.tag === 'svg').length;
+
   it('removes the drawings with the cards, and draws one each after a restart', () => {
-    const drawings = (): number => nodes().filter((n) => n.tag === 'svg').length;
     start();
     for (let run = 0; run < 2; run++) {
       expect(drawings()).toBe(FULL_FOSSIL_COUNT);
@@ -1260,6 +1261,16 @@ describe('FossilLayersGame fossil pictures (T-1984)', () => {
       expect(drawings()).toBe(0);
       h!.create();
     }
+  });
+
+  it('drops the old drawings when Try it easier rebuilds the cards', () => {
+    start();
+    wrong();
+    missAgain();
+    h!.click(h!.panelButton('Try it easier'));
+    expect(drawings()).toBe(GENTLE_FOSSIL_COUNT);
+    h!.shutdown();
+    expect(drawings()).toBe(0);
   });
 });
 
@@ -1376,6 +1387,18 @@ describe('FossilLayersGame painted marks (T-1984)', () => {
       expectInside();
     },
   );
+
+  it('repaints when another fossil lies in an open layer', () => {
+    begin();
+    dig();
+    const bones = (): string =>
+      JSON.stringify(marks.filter((m) => m.colour === PIT_TONES.bone));
+    const scene = h!.scene as unknown as { stack: string[]; draw(): void };
+    const before = bones();
+    [scene.stack[0], scene.stack[1]] = [scene.stack[1]!, scene.stack[0]!];
+    scene.draw();
+    expect(bones()).not.toBe(before);
+  });
 
   it('keeps the rock within its sides however its flakes and cracks are scattered', () => {
     let worst: Mark[] = [];
