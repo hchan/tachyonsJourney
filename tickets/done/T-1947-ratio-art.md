@@ -2,7 +2,7 @@
 id: T-1947
 title: The ratio games show a better mixing bowl, clear of the text
 kind: feature
-status: ready
+status: done
 chapter: ch09
 parent: T-1933
 priority: normal

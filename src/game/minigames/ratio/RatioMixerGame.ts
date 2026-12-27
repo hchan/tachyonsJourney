@@ -12,11 +12,12 @@ import {
   type EinsteinMood,
   type Mix,
 } from '../../../core/ratio';
-import { DESIGN_WIDTH } from '../../../core/design';
+import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import type { MiniGameInit } from '../../../story/types';
 import { RATIO_LINES, ratioBalancesLine, ratioCountsLine } from '../../../story/miniGameLines';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
+import { stillArt, type StillArt, type StillBox, type StillPaint } from '../stillArt';
 import { MiniGameScene, MISSION_CLEAR, type MiniGameSceneData } from '../MiniGameScene';
 
 export const RATIO_SCENE_KEY = 'minigame-ratio';
@@ -38,9 +39,371 @@ export const STANDALONE_INIT: MiniGameInit = {
   seed: 1,
 };
 
-const CENTRE = { x: DESIGN_WIDTH / 2, y: 300 };
-const BASE_RADIUS = 110;
+/** Where the middle of the model universe is drawn while there is room for it (design units). */
+const CENTRE = { x: DESIGN_WIDTH / 2, y: 410 };
+/** The model universe's radius at balance. */
+const UNIVERSE_R = 88;
+/** How much of its size the universe loses, or gains, at a full lean. */
+const SQUEEZE = 0.36;
+/** Half the drawing's height: the widest universe, its arrows and the trays stay inside. */
+const PICTURE_HALF = 128;
+/** The drawing shrinks to fit the free room, but no further than this. */
+const MIN_PICTURE_SCALE = 0.6;
+/** Space (CSS px) kept between the words, the drawing and the controls. */
+const PICTURE_GAP = 8;
+/** Where words leave no free room, the drawing is a dim backdrop they can be read over. */
+const BACKDROP_ALPHA = 0.25;
+/** The scientist and the two token trays, from the middle of the universe. */
+const FACE_X = -470;
+const TRAY_X = 290;
+/** Where the pull or push arrows sit around the universe, and how far off its edge. */
+const ARROW_ANGLES = [-38, 0, 38, 142, 180, 218].map((deg) => (deg * Math.PI) / 180);
+const ARROW_GAP = 30;
 const TWEEN_MS = 250;
+
+const INK = 0x10163a;
+const WHITE = 0xffffff;
+const MATTER = 0x8aa6ff;
+const ENERGY = 0xffb24a;
+
+/** Which way the mix goes: shown by arrows or a tick, so never by colour alone. */
+type Side = 'pull' | 'push' | 'balanced' | 'none';
+
+const BALL: Readonly<Record<Side, number>> = {
+  pull: 0x4f6fe0,
+  push: 0xd98a3c,
+  balanced: 0x3fa980,
+  none: 0x6a62c8,
+};
+/** High contrast: the universe's fill, ringed in white. */
+const PLAIN_BALL: Readonly<Record<Side, number>> = {
+  pull: 0x5577dd,
+  push: 0xdd9944,
+  balanced: 0x66cc88,
+  none: 0xdd9944,
+};
+
+type Graphics = Phaser.GameObjects.Graphics;
+
+/** Graphics only reads x and y, though its types ask for Vector2. */
+const vectors = (points: { x: number; y: number }[]): Phaser.Math.Vector2[] =>
+  points as Phaser.Math.Vector2[];
+
+function darker(colour: number, k: number): number {
+  const part = (shift: number): number => Math.round(((colour >> shift) & 0xff) * k) << shift;
+  return part(16) | part(8) | part(0);
+}
+
+/** A stubby arrow about (x, y) that points along `angle`. */
+function arrowPoints(x: number, y: number, angle: number, size = 1): { x: number; y: number }[] {
+  const cos = Math.cos(angle) * size;
+  const sin = Math.sin(angle) * size;
+  return (
+    [
+      [-18, -6],
+      [0, -6],
+      [0, -15],
+      [19, 0],
+      [0, 15],
+      [0, 6],
+      [-18, 6],
+    ] as const
+  ).map(([px, py]) => ({ x: x + px * cos - py * sin, y: y + px * sin + py * cos }));
+}
+
+/**
+ * An arrow is painted already turned: under WebGL, rotating its picture instead showed it with
+ * parts cut off.
+ */
+function paintArrow(g: Graphics, colour: number, angle: number, plain: boolean): void {
+  const points = vectors(arrowPoints(0, 0, angle));
+  g.fillStyle(plain ? WHITE : colour, 1);
+  g.fillPoints(points, true);
+  // A dark edge keeps the arrow apart from the dashes under it.
+  g.lineStyle(plain ? 4 : 3, plain ? 0x000000 : INK, plain ? 1 : 0.9);
+  g.strokePoints(points, true, true);
+}
+
+/** High contrast: one flat colour with a white edge. */
+function paintPlainBall(g: Graphics, colour: number): void {
+  g.fillStyle(colour, 1);
+  g.fillCircle(0, 0, UNIVERSE_R);
+  g.lineStyle(3, WHITE, 1);
+  g.strokeCircle(0, 0, UNIVERSE_R);
+}
+
+/** The soft, toy-like model universe, with a few stars and little galaxies inside. */
+function paintUniverse(g: Graphics, colour: number): void {
+  const r = UNIVERSE_R;
+  g.fillStyle(colour, 0.1);
+  g.fillCircle(0, 0, r + 7);
+  g.fillStyle(colour, 0.2);
+  g.fillCircle(0, 0, r + 3);
+  g.fillStyle(darker(colour, 0.55), 1);
+  g.fillCircle(0, 0, r);
+  // Smaller and lighter circles towards the upper left round it off.
+  const steps = 10;
+  for (let i = 1; i <= steps; i++) {
+    g.fillStyle(darker(colour, 0.55 + 0.45 * Math.sin((i / steps) * (Math.PI / 2))), 1);
+    g.fillCircle(-1.8 * i, -2 * i, r - 2 - 3.5 * i);
+  }
+  g.fillStyle(WHITE, 0.045);
+  for (let size = 34; size >= 9; size -= 5) g.fillCircle(-30, -36, size);
+  for (const [x, y, size, turn] of [
+    [28, -30, 26, 0],
+    [-34, 26, 20, 1],
+    [30, 40, 18, 0],
+  ] as const) {
+    g.fillStyle(WHITE, 0.22);
+    g.fillEllipse(x, y, turn ? size * 0.5 : size, turn ? size : size * 0.45);
+    g.fillStyle(WHITE, 0.9);
+    g.fillCircle(x, y, 3.5);
+  }
+  g.fillStyle(WHITE, 0.85);
+  for (const [x, y, size] of [
+    [-52, -8, 2.5],
+    [-12, -58, 2],
+    [52, 4, 2],
+    [6, 12, 2.5],
+    [-6, 58, 2],
+    [58, -44, 1.5],
+    [-58, 40, 1.5],
+    [2, -24, 1.5],
+  ] as const)
+    g.fillCircle(x, y, size);
+  g.lineStyle(3, 0xdde4ff, 0.6);
+  g.strokeCircle(0, 0, r - 1.5);
+}
+
+/** The dashed ring at the balanced size: the universe shrinks inside it or swells past it. */
+function paintSizeRing(g: Graphics, plain: boolean): void {
+  const parts = 24;
+  if (plain) g.lineStyle(4, WHITE, 1);
+  else g.lineStyle(3, 0xdde4ff, 0.75);
+  for (let i = 0; i < parts; i++) {
+    const from = (i / parts) * Math.PI * 2;
+    g.beginPath();
+    g.arc(0, 0, UNIVERSE_R, from, from + 0.16, false);
+    g.strokePath();
+  }
+}
+
+/** Balance: a whole ring round the universe and a tick. */
+function paintBalanceMark(g: Graphics, plain: boolean): void {
+  const r = UNIVERSE_R + 18;
+  g.lineStyle(plain ? 5 : 8, plain ? WHITE : 0x9df5cb, 1);
+  g.strokeCircle(0, 0, r);
+  const x = r * Math.SQRT1_2;
+  const y = -x;
+  g.fillStyle(plain ? INK : 0x2b8a5e, 1);
+  g.fillCircle(x, y, 21);
+  g.lineStyle(3, WHITE, 1);
+  g.strokeCircle(x, y, 21);
+  g.lineStyle(6, WHITE, 1);
+  g.beginPath();
+  g.moveTo(x - 10, y);
+  g.lineTo(x - 3, y + 8);
+  g.lineTo(x + 11, y - 8);
+  g.strokePath();
+}
+
+/**
+ * A tray of up to 30 tokens, five to a row, under a sign: arrows pushing in for dark matter's
+ * pull, or out for dark energy's push. Matter is a solid bead, energy a hollow ring.
+ */
+function paintTray(g: Graphics, x: number, kind: keyof Mix, n: number, plain: boolean): void {
+  const matter = kind === 'matter';
+  const colour = plain ? WHITE : matter ? MATTER : ENERGY;
+  if (!plain) {
+    g.fillStyle(0x222b5c, 0.92);
+    g.fillRoundedRect(x - 75, -108, 150, 216, 22);
+  }
+  g.lineStyle(3, colour, plain ? 1 : 0.75);
+  g.strokeRoundedRect(x - 75, -108, 150, 216, 22);
+  g.fillStyle(plain ? WHITE : 0xdde4ff, 1);
+  g.fillCircle(x, -80, 8);
+  g.fillStyle(colour, 1);
+  for (const side of [-1, 1]) {
+    const inward = side < 0 ? 0 : Math.PI;
+    g.fillPoints(
+      vectors(arrowPoints(x + side * 30, -80, matter ? inward : Math.PI - inward, 0.8)),
+      true,
+    );
+  }
+  for (let i = 0; i < MAX_TOKENS; i++) {
+    const cx = x - 52 + (i % 5) * 26;
+    const cy = -46 + Math.floor(i / 5) * 26;
+    if (i >= n) {
+      g.fillStyle(colour, 0.3);
+      g.fillCircle(cx, cy, 3);
+    } else if (!matter) {
+      g.lineStyle(plain ? 3 : 5, colour, 1);
+      g.strokeCircle(cx, cy, 8);
+    } else {
+      g.fillStyle(colour, 1);
+      g.fillCircle(cx, cy, plain ? 9 : 10);
+      if (plain) continue;
+      g.fillStyle(WHITE, 0.6);
+      g.fillCircle(cx - 3, cy - 3, 3);
+    }
+  }
+}
+
+/**
+ * A friendly round scientist in round glasses (nobody in particular). The eyes, brows and mouth
+ * all change shape with the mood, and a question mark or two sparkles float beside the head.
+ */
+function paintScientist(g: Graphics, x: number, mood: EinsteinMood, plain: boolean): void {
+  const r = 62;
+  const ink = plain ? WHITE : INK;
+  const line = (width: number, points: (readonly [number, number])[], colour = ink): void => {
+    g.lineStyle(width, colour, 1);
+    g.beginPath();
+    points.forEach(([px, py], i) => (i ? g.lineTo(x + px, py) : g.moveTo(x + px, py)));
+    g.strokePath();
+  };
+  const curve = (
+    width: number,
+    cx: number,
+    cy: number,
+    radius: number,
+    from: number,
+    to: number,
+  ) => {
+    g.lineStyle(width, ink, 1);
+    g.beginPath();
+    g.arc(x + cx, cy, radius, from * Math.PI, to * Math.PI, false);
+    g.strokePath();
+  };
+  if (plain) {
+    g.lineStyle(3, WHITE, 1);
+    g.strokeCircle(x, 0, r);
+  } else {
+    g.fillStyle(0x8d79c4, 1);
+    g.fillCircle(x, 0, r);
+    g.fillStyle(0xc6b4f2, 1);
+    g.fillCircle(x - 4, -5, r - 6);
+    g.fillStyle(WHITE, 0.3);
+    g.fillEllipse(x - 24, -38, 28, 16);
+  }
+  // One neat curl on top.
+  g.lineStyle(7, plain ? WHITE : 0x6a5aa8, 1);
+  g.beginPath();
+  g.arc(x + 4, -r - 5, 9, 0.6 * Math.PI, 2.1 * Math.PI, false);
+  g.strokePath();
+
+  for (const side of [-1, 1]) {
+    const ex = side * 23;
+    if (!plain) {
+      g.fillStyle(0xf3f4e0, 1);
+      g.fillCircle(x + ex, -8, 18);
+    }
+    g.lineStyle(4, ink, 1);
+    g.strokeCircle(x + ex, -8, 18);
+    line(4, [
+      [side * 41, -10],
+      [side * 58, -18],
+    ]);
+    if (mood === 'content') {
+      curve(5, ex, -3, 10, 1.15, 1.85);
+      continue;
+    }
+    // Puzzled eyes look up and away; closer ones look across at the universe.
+    const px = x + ex + (mood === 'closer' ? 5 : 3);
+    const py = mood === 'closer' ? -8 : -13;
+    g.fillStyle(ink, 1);
+    g.fillCircle(px, py, 7);
+    if (plain) continue;
+    g.fillStyle(WHITE, 1);
+    g.fillCircle(px - 2, py - 2, 2.5);
+  }
+  line(4, [
+    [-6, -11],
+    [6, -11],
+  ]);
+
+  if (mood === 'puzzled') {
+    line(5, [
+      [-40, -33],
+      [-14, -43],
+    ]);
+    line(5, [
+      [12, -31],
+      [38, -31],
+    ]);
+    line(
+      5,
+      Array.from({ length: 17 }, (_, i) => [i * 2.75 - 22, 30 + 4 * Math.sin((i * Math.PI) / 4)]),
+    );
+    // A question mark: hmm.
+    const marks = plain ? WHITE : 0xffe08a;
+    g.lineStyle(6, marks, 1);
+    g.beginPath();
+    g.arc(x + 64, -60, 11, Math.PI, 2.5 * Math.PI, false);
+    g.lineTo(x + 64, -40);
+    g.strokePath();
+    g.fillStyle(marks, 1);
+    g.fillCircle(x + 64, -29, 4);
+    return;
+  }
+  curve(4, -23, -18, 22, 1.32, 1.68);
+  curve(4, 23, -18, 22, 1.32, 1.68);
+  if (mood === 'closer') {
+    curve(5, 0, 12, 22, 0.25, 0.75);
+    return;
+  }
+  // A big open smile, rosy cheeks and two sparkles.
+  g.fillStyle(ink, 1);
+  g.beginPath();
+  g.slice(x, 21, 21, 0, Math.PI, false);
+  g.fillPath();
+  if (!plain) {
+    g.fillStyle(0xff8fa3, 0.85);
+    for (const side of [-1, 1]) g.fillEllipse(x + side * 40, 21, 18, 11);
+  }
+  g.fillStyle(plain ? WHITE : 0xffe08a, 1);
+  for (const [sx, sy, size] of [
+    [64, -48, 15],
+    [-66, -36, 10],
+  ] as const) {
+    const waist = size / 4;
+    g.fillPoints(
+      vectors(
+        (
+          [
+            [0, -size],
+            [waist, -waist],
+            [size, 0],
+            [waist, waist],
+            [0, size],
+            [-waist, waist],
+            [-size, 0],
+            [-waist, -waist],
+          ] as const
+        ).map(([dx, dy]) => ({ x: x + sx + dx, y: sy + dy })),
+      ),
+      true,
+    );
+  }
+}
+
+/** The baked pictures (plain ones in high contrast), and what each now shows. */
+interface Pictures {
+  readonly face: StillArt;
+  readonly matter: StillArt;
+  readonly energy: StillArt;
+  readonly ball: StillArt;
+  readonly ring: StillArt;
+  readonly mark: StillArt;
+  readonly arrows: readonly StillArt[];
+  shown: { mood: EinsteinMood; matter: number; energy: number; side: Side };
+}
+
+const FACE_BOX = { x: -86, y: -86, width: 172, height: 160 };
+const TRAY_BOX = { x: -78, y: -111, width: 156, height: 222 };
+const BALL_BOX = { x: -96, y: -96, width: 192, height: 192 };
+const MARK_BOX = { x: -112, y: -112, width: 224, height: 224 };
+const ARROW_BOX = { x: -23, y: -23, width: 46, height: 46 };
 /** With less room than this for the message, the keys and rule notes give way. */
 const MESSAGE_LINES = 3;
 /** With less room than this, the controls squeeze up too (a short window at the largest text). */
@@ -76,7 +439,9 @@ export class RatioMixerGame extends MiniGameScene {
   private mix: Mix = { matter: 0, energy: 0 };
   /** Index into ROUNDS: round 1 is 2 : 5, round 2 is 4 : 10. */
   private round = 0;
-  private gfx: Phaser.GameObjects.Graphics | null = null;
+  private art: Pictures | null = null;
+  /** Where the drawing is now: the universe's middle, its size and how strong it is. */
+  private at = { ...CENTRE, scale: 1, alpha: 1 };
   /** html[data-high-contrast="true"], read once when the game starts. */
   private highContrast = false;
   /** Currently drawn lean (-1..1), tweened unless reduced motion. */
@@ -122,7 +487,8 @@ export class RatioMixerGame extends MiniGameScene {
     this.highContrast =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
-    this.gfx = this.add.graphics();
+    this.at = { ...CENTRE, scale: 1, alpha: 1 };
+    this.art = this.paintStills();
     this.buildDom();
     this.say(this.miniInit.spec.howToPlay);
     this.refresh(true);
@@ -148,8 +514,8 @@ export class RatioMixerGame extends MiniGameScene {
     for (const { key, run } of keys) kb?.on(key, run);
     this.onTeardown(() => {
       for (const { key, run } of keys) kb?.off(key, run);
-      if (this.gfx?.scene) this.gfx.destroy();
-      this.gfx = null;
+      // The baked pictures remove themselves on shutdown (stillArt).
+      this.art = null;
     });
   }
 
@@ -195,7 +561,7 @@ export class RatioMixerGame extends MiniGameScene {
     }
     if (verdict === 'balanced') {
       this.say(RATIO_LINES.twiceStillBalances);
-      winSparkle(this, CENTRE.x, CENTRE.y, this.miniInit.reducedMotion);
+      winSparkle(this, this.at.x, this.at.y, this.miniInit.reducedMotion);
       this.win();
       this.setDisabled(true);
       return;
@@ -268,69 +634,115 @@ export class RatioMixerGame extends MiniGameScene {
     this.say(EINSTEIN_LINES[mood]);
   }
 
-  /** Einstein's face: a shape cue that does not rely on colour (flat zigzag, line, smile). */
-  private drawFace(g: Phaser.GameObjects.Graphics): void {
-    const x = 90;
-    const y = 190;
-    g.lineStyle(3, 0xffffff, 1);
-    g.strokeCircle(x, y, 32);
-    g.fillStyle(0xffffff, 1);
-    g.fillCircle(x - 11, y - 8, 3);
-    g.fillCircle(x + 11, y - 8, 3);
-    g.beginPath();
-    if (this.mood === 'content') {
-      g.arc(x, y + 2, 18, 0.2 * Math.PI, 0.8 * Math.PI, false);
-    } else if (this.mood === 'closer') {
-      g.moveTo(x - 12, y + 14);
-      g.lineTo(x + 12, y + 14);
-    } else {
-      g.moveTo(x - 14, y + 16);
-      g.lineTo(x - 7, y + 10);
-      g.lineTo(x, y + 16);
-      g.lineTo(x + 7, y + 10);
-      g.lineTo(x + 14, y + 16);
-    }
-    g.strokePath();
+  private paintStills(): Pictures {
+    const mk = (name: string, box: StillBox, paint: StillPaint): StillArt =>
+      stillArt(this, `ratio-${name}`, box, paint);
+    const plain = this.highContrast;
+    // In draw order: the ring lies over the universe, the arrows over everything.
+    const face = mk('face', FACE_BOX, (g) => paintScientist(g, 0, 'puzzled', plain));
+    const matter = mk('matter', TRAY_BOX, (g) => paintTray(g, 0, 'matter', 0, plain));
+    const energy = mk('energy', TRAY_BOX, (g) => paintTray(g, 0, 'energy', 0, plain));
+    const ball = mk('universe', BALL_BOX, (g) => this.paintBall(g, 'none'));
+    const ring = mk('ring', BALL_BOX, (g) => paintSizeRing(g, plain));
+    const mark = mk('balance', MARK_BOX, (g) => paintBalanceMark(g, plain));
+    const arrows = ARROW_ANGLES.map((a, i) =>
+      mk(`arrow-${i}`, ARROW_BOX, (g) => paintArrow(g, MATTER, a, plain)),
+    );
+    const shown = { mood: 'puzzled' as EinsteinMood, matter: 0, energy: 0, side: 'none' as Side };
+    return { face, matter, energy, ball, ring, mark, arrows, shown };
+  }
+
+  private paintBall(g: Graphics, side: Side): void {
+    if (this.highContrast) paintPlainBall(g, PLAIN_BALL[side]);
+    else paintUniverse(g, BALL[side]);
+  }
+
+  private side(): Side {
+    const verdict = judge(this.mix, this.miniInit.difficulty, this.target());
+    if (verdict === 'balanced') return 'balanced';
+    // The right mix in too small an amount goes neither way.
+    const to = verdict === 'too-small' ? 0 : lean(this.mix);
+    return to > 0 ? 'pull' : to < 0 ? 'push' : 'none';
   }
 
   /** Positive lean squeezes the universe in; negative stretches it out. */
   private draw(): void {
-    const g = this.gfx;
-    if (!g) return;
-    const l = this.shown.lean;
-    const radius = BASE_RADIUS * (1 - 0.4 * l);
-    const balanced = judge(this.mix, this.miniInit.difficulty, this.target()) === 'balanced';
-    g.clear();
-    this.drawFace(g);
-    const hc = this.highContrast;
-    if (hc) g.lineStyle(4, 0xffffff, 1);
-    else g.lineStyle(4, 0x6688aa, 0.6);
-    g.strokeCircle(CENTRE.x, CENTRE.y, BASE_RADIUS);
-    g.fillStyle(balanced ? 0x66cc88 : l > 0 ? 0x5577dd : 0xdd9944, hc ? 1 : 0.85);
-    g.fillCircle(CENTRE.x, CENTRE.y, radius);
-    // Tokens as dots: blue ring inside (pull), orange ring outside (push).
-    for (let i = 0; i < this.mix.matter; i++) {
-      const a = (i / MAX_TOKENS) * Math.PI * 2;
-      // High contrast: shape, not colour (matter = filled white dot, energy = white ring).
-      g.fillStyle(hc ? 0xffffff : 0x3355ff, 1);
-      g.fillCircle(
-        CENTRE.x + Math.cos(a) * (BASE_RADIUS + 30),
-        CENTRE.y + Math.sin(a) * (BASE_RADIUS + 30),
-        6,
-      );
-    }
-    for (let i = 0; i < this.mix.energy; i++) {
-      const a = (i / MAX_TOKENS) * Math.PI * 2;
-      const x = CENTRE.x + Math.cos(a) * (BASE_RADIUS + 56);
-      const y = CENTRE.y + Math.sin(a) * (BASE_RADIUS + 56);
-      if (hc) {
-        g.lineStyle(3, 0xffffff, 1);
-        g.strokeCircle(x, y, 6);
-      } else {
-        g.fillStyle(0xff9922, 1);
-        g.fillCircle(x, y, 6);
-      }
-    }
+    const art = this.art;
+    if (!art) return;
+    const side = this.side();
+    const radius = UNIVERSE_R * (1 - SQUEEZE * this.shown.lean);
+    const plain = this.highContrast;
+    const was = art.shown;
+    const mood = this.mood ?? 'puzzled';
+    const { matter, energy } = this.mix;
+    // A picture is painted again only when what it shows has changed.
+    if (mood !== was.mood) art.face.repaint((g) => paintScientist(g, 0, mood, plain));
+    if (matter !== was.matter) art.matter.repaint((g) => paintTray(g, 0, 'matter', matter, plain));
+    if (energy !== was.energy) art.energy.repaint((g) => paintTray(g, 0, 'energy', energy, plain));
+    if (side !== was.side) art.ball.repaint((g) => this.paintBall(g, side));
+    art.shown = { mood, matter, energy, side };
+
+    const { x, y, scale, alpha } = this.at;
+    const put = (image: Phaser.GameObjects.Image, dx: number, dy: number, size = 1): void => {
+      image.setPosition(x + dx * scale, y + dy * scale);
+      image.setScale(scale * size);
+      image.setAlpha(alpha);
+    };
+    put(art.face.image, FACE_X, 0);
+    put(art.matter.image, -TRAY_X, 0);
+    put(art.energy.image, TRAY_X, 0);
+    put(art.ball.image, 0, 0, radius / UNIVERSE_R);
+    put(art.ring.image, 0, 0);
+    put(art.mark.image, 0, 0);
+    art.mark.image.setVisible(side === 'balanced');
+    // Arrows point in while the pull wins, out while the push wins.
+    const pointing = side === 'pull' || side === 'push';
+    const turn = side === 'pull' ? Math.PI : 0;
+    const colour = side === 'push' ? ENERGY : MATTER;
+    art.arrows.forEach((arrow, i) => {
+      arrow.image.setVisible(pointing);
+      if (!pointing) return;
+      const a = ARROW_ANGLES[i]!;
+      if (side !== was.side) arrow.repaint((g) => paintArrow(g, colour, a + turn, plain));
+      put(arrow.image, Math.cos(a) * (radius + ARROW_GAP), Math.sin(a) * (radius + ARROW_GAP));
+    });
+  }
+
+  /**
+   * Puts the drawing in the free room between the words and the controls (or the miss panel),
+   * shrinking it a little if need be. Where large text or a short window leaves no room, it stays
+   * in its usual place, dim.
+   */
+  private place(): void {
+    this.at = this.spot();
+    this.draw();
+  }
+
+  private spot(): { x: number; y: number; scale: number; alpha: number } {
+    const usual = { ...CENTRE, scale: 1, alpha: 1 };
+    const { root, topBlock, msg, notes, controls } = this;
+    const stage = root?.parentElement?.getBoundingClientRect?.();
+    if (!topBlock || !msg || !notes || !controls || !stage || !(stage.height > 0)) return usual;
+    // Design units to CSS px.
+    const k = stage.height / DESIGN_HEIGHT;
+    const last = (notes.parentElement === topBlock ? notes : msg).getBoundingClientRect();
+    const block = topBlock.getBoundingClientRect();
+    const words = Math.min(last.top + last.height, block.top + block.height);
+    const panel = root?.parentElement
+      ?.querySelectorAll<HTMLElement>('[data-attempt-panel]')[0]
+      ?.getBoundingClientRect();
+    const floor = Math.min(
+      controls.hidden ? stage.top + stage.height : controls.getBoundingClientRect().top,
+      panel && panel.height > 0 ? panel.top : Infinity,
+    );
+    const top = (words - stage.top + PICTURE_GAP) / k;
+    const bottom = (floor - stage.top - PICTURE_GAP) / k;
+    const fits = (bottom - top) / (2 * PICTURE_HALF);
+    if (!(fits >= MIN_PICTURE_SCALE)) return { ...usual, alpha: BACKDROP_ALPHA };
+    const scale = Math.min(1, fits);
+    const half = PICTURE_HALF * scale;
+    const y = Math.min(bottom - half, Math.max(top + half, CENTRE.y));
+    return { x: CENTRE.x, y, scale, alpha: 1 };
   }
 
   /** Readable text is DOM text (screen readers, zoom), not canvas text. */
@@ -513,5 +925,6 @@ export class RatioMixerGame extends MiniGameScene {
       this.clearPrivacyLink();
     }
     topBlock.scrollTop = msg.offsetTop;
+    this.place();
   }
 }
