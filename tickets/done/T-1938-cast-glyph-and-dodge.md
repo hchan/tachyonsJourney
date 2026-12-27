@@ -2,7 +2,7 @@
 id: T-1938
 title: Drawn characters that match the 3D cast, first in the dodge games
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: high

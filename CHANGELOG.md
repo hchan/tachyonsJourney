@@ -1604,3 +1604,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In a small window, moving to a button or tile no longer slides the whole page up by a few pixels and leaves it there (the chapter 9 force game still can). (T-1927)
 - In the chapter 9 force game, all six direction buttons now fit in a small window with the largest text, without the page scrolling. (T-1930)
 - In small windows with large text, the chapter opening card now shows the whole Continue button and opens at the start of its words. (T-1931)
+- The characters in the drawn mini-games are now shaded, smiling orbs with their own accessories, and in both dodge games you play as Tachyon among glowing clumps or lumpy asteroids. (T-1938)

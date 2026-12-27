@@ -33,7 +33,7 @@ import { mulberry32 } from '../../../core/rng';
 import { MiniGameScene } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
-import { drawCastGlyph } from '../castGlyph';
+import { CAST_GLYPHS, drawCastGlyph } from '../castGlyph';
 
 export const DODGE_SCENE_KEY = 'minigame-dodge';
 
@@ -53,6 +53,11 @@ export const HC_OUTLINE_W = 3;
 const LINE_MAX = 640;
 /** The space left between the message and the Privacy link. */
 const LINK_GAP = 4;
+/** Size of the distant star's round core. */
+const FAR_STAR_R = 30;
+/** Bumps around a hazard's edge, and the points drawn along each. */
+const LUMPS = 9;
+const LUMP_STEPS = 5;
 
 /** A right or ctrl press opens a menu, which can swallow the release: it never steers. */
 const opensMenu = (button: number | undefined, ctrlKey: boolean | undefined): boolean =>
@@ -62,6 +67,106 @@ interface Star {
   x: number;
   y: number;
   s: number;
+}
+
+/** A hazard's own random numbers. Only its x changes as it flies, so its shape never does. */
+const shapeRng = (h: Hazard): (() => number) =>
+  mulberry32(Math.round(h.r * 997 + h.y * 7919 + h.speed * 131));
+
+/** A soft lumpy outline around (0, 0), close to the hit circle of radius r. */
+function lumps(pick: () => number, r: number): Vec[] {
+  const knots = Array.from({ length: LUMPS }, () => 0.9 + pick() * 0.17);
+  const count = LUMPS * LUMP_STEPS;
+  return Array.from({ length: count }, (_, j) => {
+    const i = Math.floor(j / LUMP_STEPS);
+    const ease = (1 - Math.cos((Math.PI * (j % LUMP_STEPS)) / LUMP_STEPS)) / 2;
+    const from = knots[i] ?? 1;
+    const size = from + ((knots[(i + 1) % LUMPS] ?? 1) - from) * ease;
+    const a = (j / count) * Math.PI * 2;
+    return { x: Math.cos(a) * r * size, y: Math.sin(a) * r * size };
+  });
+}
+
+/** Fills an outline scaled by k about (x, y). Graphics only reads x and y of each point. */
+function fillShape(
+  g: Phaser.GameObjects.Graphics,
+  outline: Vec[],
+  x: number,
+  y: number,
+  k = 1,
+): void {
+  const points = outline.map((p) => ({ x: x + p.x * k, y: y + p.y * k }));
+  g.fillPoints(points as Phaser.Math.Vector2[], true);
+}
+
+/** ch11: an asteroid, a lumpy rock lit from the upper left, with a few craters. */
+function drawRock(g: Phaser.GameObjects.Graphics, h: Hazard): void {
+  const pick = shapeRng(h);
+  const outline = lumps(pick, h.r);
+  const { x, y, r } = h;
+  g.fillStyle(0x5f5872, 1);
+  fillShape(g, outline, x, y);
+  g.fillStyle(0x837b95, 1);
+  fillShape(g, outline, x - r * 0.1, y - r * 0.11, 0.8);
+  g.fillStyle(0xa29ab3, 1);
+  fillShape(g, outline, x - r * 0.24, y - r * 0.27, 0.46);
+  // One crater in each of three thirds, so they never pile up.
+  const turn = pick() * Math.PI * 2;
+  for (let i = 0; i < 3; i += 1) {
+    const a = turn + (i * Math.PI * 2) / 3;
+    const far = r * (0.34 + pick() * 0.2);
+    const size = r * (0.12 + pick() * 0.09);
+    const cx = x + Math.cos(a) * far;
+    const cy = y + Math.sin(a) * far;
+    // The lit lip shows below and to the right of the dark hollow.
+    g.fillStyle(0xbcb5cb, 1);
+    g.fillCircle(cx + size * 0.18, cy + size * 0.22, size);
+    g.fillStyle(0x4a445c, 1);
+    g.fillCircle(cx, cy, size);
+  }
+}
+
+/** ch01: a hot clump with a soft warm glow (no glow in high contrast). No flashing. */
+function drawClump(g: Phaser.GameObjects.Graphics, h: Hazard, hc: boolean): void {
+  const outline = lumps(shapeRng(h), h.r);
+  const { x, y, r } = h;
+  if (!hc) {
+    g.fillStyle(0xff9a2e, 0.13);
+    g.fillCircle(x, y, r * 1.6);
+    g.fillStyle(0xffac33, 0.22);
+    g.fillCircle(x, y, r * 1.3);
+  }
+  g.fillStyle(0xe8781c, 1);
+  fillShape(g, outline, x, y);
+  g.fillStyle(0xffa62b, 1);
+  fillShape(g, outline, x - r * 0.07, y - r * 0.08, 0.78);
+  g.fillStyle(0xffd257, 1);
+  fillShape(g, outline, x - r * 0.12, y - r * 0.14, 0.52);
+  g.fillStyle(0xfff3b8, 1);
+  g.fillCircle(x - r * 0.18, y - r * 0.2, r * 0.22);
+}
+
+/** ch11: the distant star, a glowing ball with four short rounded twinkle points and no face. */
+function drawFarStar(g: Phaser.GameObjects.Graphics, at: Vec, r: number, hc: boolean): void {
+  const points = Array.from({ length: 96 }, (_, i) => {
+    const a = (i / 96) * Math.PI * 2;
+    const size = r * (1.08 + 0.72 * Math.abs(Math.cos(2 * a)) ** 10);
+    return { x: Math.cos(a) * size, y: Math.sin(a) * size };
+  });
+  if (!hc) {
+    g.fillStyle(0xffd866, 0.1);
+    g.fillCircle(at.x, at.y, r * 2.3);
+    g.fillStyle(0xffe27a, 0.18);
+    g.fillCircle(at.x, at.y, r * 1.6);
+  }
+  g.fillStyle(0xffd34d, hc ? 1 : 0.75);
+  fillShape(g, points, at.x, at.y);
+  g.fillStyle(0xffee88, 1);
+  g.fillCircle(at.x, at.y, r);
+  g.fillStyle(0xfff8cc, 1);
+  g.fillCircle(at.x - r * 0.12, at.y - r * 0.14, r * 0.7);
+  g.fillStyle(0xffffff, 1);
+  g.fillCircle(at.x - r * 0.28, at.y - r * 0.32, r * 0.28);
 }
 
 /**
@@ -236,33 +341,26 @@ export class DodgeGame extends MiniGameScene {
     const ringW = near ? RING_NEAR_W : RING_FAR_W;
     g.lineStyle(hc ? Math.max(ringW, HC_OUTLINE_W) : ringW, near ? 0x66ffcc : 0xffcc66, hc ? 1 : 0.6);
     if (!star) g.strokeCircle(leader.x, leader.y, RANGE_RADIUS);
-    const leaderR = star ? 30 : 16;
-    if (star) {
-      g.fillStyle(0xffee88, 1);
-      g.fillCircle(leader.x, leader.y, leaderR);
-    } else {
-      // ch01: the friend to keep near is Tera.
-      drawCastGlyph(g, leader.x, leader.y, leaderR, { body: 0xff88cc, eyes: 2, blush: true });
-    }
+    const leaderR = star ? FAR_STAR_R : 16;
+    // ch01: the friend to keep near is Tera.
+    if (star) drawFarStar(g, leader, leaderR, hc);
+    else drawCastGlyph(g, leader.x, leader.y, leaderR, CAST_GLYPHS.tera);
     if (hc) {
       g.lineStyle(HC_OUTLINE_W, 0xffffff, 1);
       g.strokeCircle(leader.x, leader.y, leaderR);
     }
     for (const h of this.hazards) {
-      g.fillStyle(0x8a8a99, 1);
-      g.fillCircle(h.x, h.y, h.r);
+      if (star) drawRock(g, h);
+      else drawClump(g, h, hc);
       if (hc) {
         g.lineStyle(HC_OUTLINE_W, 0xffffff, 1);
         g.strokeCircle(h.x, h.y, h.r);
       }
     }
-    if (star) {
-      g.fillStyle(0x66aaff, this.state.slowLeftMs > 0 && !hc ? 0.5 : 1);
-      g.fillCircle(this.player.x, this.player.y, PLAYER_RADIUS);
-    } else {
-      // ch01: the ship is Tachyon. The white halo below is the slowed cue.
-      drawCastGlyph(g, this.player.x, this.player.y, PLAYER_RADIUS, { body: 0xf4f32d, eyes: 1 });
-    }
+    // The player is Tachyon. The white halo below is the slowed cue; in ch11 it fades too.
+    const faded = star && this.state.slowLeftMs > 0 && !hc;
+    const alpha = faded ? 0.5 : 1;
+    drawCastGlyph(g, this.player.x, this.player.y, PLAYER_RADIUS, CAST_GLYPHS.tachyon, alpha);
     if (hc) {
       g.lineStyle(HC_OUTLINE_W, 0xffffff, 1);
       g.strokeCircle(this.player.x, this.player.y, PLAYER_RADIUS);

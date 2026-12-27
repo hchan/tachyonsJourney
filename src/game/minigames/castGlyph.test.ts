@@ -1,360 +1,178 @@
 import { describe, expect, it } from 'vitest';
 import type Phaser from 'phaser';
-import { drawCastGlyph, type CastLook } from './castGlyph';
+import { CAST_IDS, CAST_LOOKS } from '../../three/cast/castLooks';
+import { BOWTIE_COLOUR } from '../../three/cast/castMaterial';
+import { CAST_GLYPHS, drawCastGlyph, type CastLook } from './castGlyph';
 
-/** Records every drawing call as [method, ...args]. */
-function record(look: CastLook): unknown[][] {
-  const calls: unknown[][] = [];
-  const g = {
-    fillStyle: (...a: unknown[]) => calls.push(['fillStyle', ...a]),
-    fillCircle: (...a: unknown[]) => calls.push(['fillCircle', ...a]),
-    fillRect: (...a: unknown[]) => calls.push(['fillRect', ...a]),
-    strokeCircle: (...a: unknown[]) => calls.push(['strokeCircle', ...a]),
-  } as unknown as Phaser.GameObjects.Graphics;
-  drawCastGlyph(g, 100, 200, 50, look);
+interface Shape {
+  m: string;
+  a: unknown[];
+  fill: number;
+  alpha: number;
+}
+type Point = { x: number; y: number };
+
+const X = 100;
+const Y = 200;
+const R = 50;
+const ACORN = 0xc08a3e;
+const EYE_WHITE = 0xf3f4e0;
+const BLUSH = 0xff8fa3;
+const VEIL = 0xf5f0ff;
+const RIM = 0x8cb3ff;
+const INK = 0x10163a;
+
+/** Records every drawing call with the fill style in force. */
+function record(look: CastLook, alpha?: number): Shape[] {
+  const calls: Shape[] = [];
+  let fill = -1;
+  let fillAlpha = 1;
+  const g: unknown = new Proxy(
+    {},
+    {
+      get:
+        (_t, m) =>
+        (...a: unknown[]) => {
+          if (m === 'fillStyle') [fill, fillAlpha] = [a[0] as number, (a[1] as number) ?? 1];
+          calls.push({ m: String(m), a, fill, alpha: fillAlpha });
+          return g;
+        },
+    },
+  );
+  drawCastGlyph(g as Phaser.GameObjects.Graphics, X, Y, R, look, alpha);
   return calls;
 }
 
-describe('drawCastGlyph draw calls', () => {
-  it('one eye', () => {
-    expect(record({ body: 0x123456, eyes: 1 })).toMatchInlineSnapshot(`
-      [
-        [
-          "fillStyle",
-          1193046,
-          1,
-        ],
-        [
-          "fillCircle",
-          100,
-          200,
-          50,
-        ],
-        [
-          "fillStyle",
-          16777215,
-          1,
-        ],
-        [
-          "fillCircle",
-          100,
-          192.5,
-          13,
-        ],
-        [
-          "fillStyle",
-          1054266,
-          1,
-        ],
-        [
-          "fillCircle",
-          100,
-          192.5,
-          6,
-        ],
-      ]
-    `);
+/** Every point a filled shape reaches, as [x, y] pairs. */
+function reach(s: Shape): Point[] {
+  const n = s.a as number[];
+  if (s.m === 'fillPoints') return s.a[0] as Point[];
+  if (s.m === 'fillCircle' || s.m === 'fillEllipse') {
+    const [cx, cy] = n as [number, number];
+    const rx = s.m === 'fillCircle' ? n[2]! : n[2]! / 2;
+    const ry = s.m === 'fillCircle' ? n[2]! : n[3]! / 2;
+    return [
+      { x: cx - rx, y: cy },
+      { x: cx + rx, y: cy },
+      { x: cx, y: cy - ry },
+      { x: cx, y: cy + ry },
+    ];
+  }
+  return [];
+}
+
+const centre = (points: Point[]): Point => ({
+  x: points.reduce((n, p) => n + p.x, 0) / points.length,
+  y: points.reduce((n, p) => n + p.y, 0) / points.length,
+});
+
+const plain: CastLook = { body: 0x123456, eyes: 2 };
+
+describe('drawCastGlyph', () => {
+  it('draws the body first, as the only circle of the full radius', () => {
+    const fills = record(plain).filter((s) => s.m === 'fillCircle');
+    expect(fills[0]).toMatchObject({ a: [X, Y, R], fill: 0x123456, alpha: 1 });
+    for (const s of fills.slice(1)) expect(s.a[2] as number).toBeLessThan(R);
   });
-  it('two eyes', () => {
-    expect(record({ body: 0x123456, eyes: 2 })).toMatchInlineSnapshot(`
-      [
-        [
-          "fillStyle",
-          1193046,
-          1,
-        ],
-        [
-          "fillCircle",
-          100,
-          200,
-          50,
-        ],
-        [
-          "fillStyle",
-          16777215,
-          1,
-        ],
-        [
-          "fillCircle",
-          81,
-          192.5,
-          13,
-        ],
-        [
-          "fillStyle",
-          1054266,
-          1,
-        ],
-        [
-          "fillCircle",
-          81,
-          192.5,
-          6,
-        ],
-        [
-          "fillStyle",
-          16777215,
-          1,
-        ],
-        [
-          "fillCircle",
-          119,
-          192.5,
-          13,
-        ],
-        [
-          "fillStyle",
-          1054266,
-          1,
-        ],
-        [
-          "fillCircle",
-          119,
-          192.5,
-          6,
-        ],
-      ]
-    `);
+
+  it.each(CAST_IDS.filter((id) => id !== 'molly'))('keeps every part of %s inside the body', (id) => {
+    for (const p of record(CAST_GLYPHS[id]).flatMap(reach))
+      expect(Math.hypot(p.x - X, p.y - Y)).toBeLessThanOrEqual(R + 1e-6);
   });
-  it('two eyes with blush', () => {
-    expect(record({ body: 0x123456, eyes: 2, blush: true })).toMatchInlineSnapshot(`
-      [
-        [
-          "fillStyle",
-          1193046,
-          1,
-        ],
-        [
-          "fillCircle",
-          100,
-          200,
-          50,
-        ],
-        [
-          "fillStyle",
-          16777215,
-          1,
-        ],
-        [
-          "fillCircle",
-          81,
-          192.5,
-          13,
-        ],
-        [
-          "fillStyle",
-          1054266,
-          1,
-        ],
-        [
-          "fillCircle",
-          81,
-          192.5,
-          6,
-        ],
-        [
-          "fillStyle",
-          16777215,
-          1,
-        ],
-        [
-          "fillCircle",
-          119,
-          192.5,
-          13,
-        ],
-        [
-          "fillStyle",
-          1054266,
-          1,
-        ],
-        [
-          "fillCircle",
-          119,
-          192.5,
-          6,
-        ],
-        [
-          "fillStyle",
-          16748451,
-          0.7,
-        ],
-        [
-          "fillCircle",
-          70,
-          212.5,
-          7.5,
-        ],
-        [
-          "fillCircle",
-          130,
-          212.5,
-          7.5,
-        ],
-      ]
-    `);
+
+  it('shades the side away from the upper left light with a darker body colour', () => {
+    const shades = record({ body: 0x808080, eyes: 2 }).filter(
+      (s) => s.m === 'fillPoints' && s.fill < 0x808080 && s.alpha < 0.5,
+    );
+    expect(shades.length).toBeGreaterThanOrEqual(2);
+    for (const s of shades) {
+      const c = centre(s.a[0] as Point[]);
+      expect(c.x).toBeGreaterThan(X);
+      expect(c.y).toBeGreaterThan(Y);
+    }
   });
-  it('one eye with acorn', () => {
-    expect(record({ body: 0x123456, eyes: 1, acorn: true })).toMatchInlineSnapshot(`
-      [
-        [
-          "fillStyle",
-          1193046,
-          1,
-        ],
-        [
-          "fillCircle",
-          100,
-          200,
-          50,
-        ],
-        [
-          "fillStyle",
-          16777215,
-          1,
-        ],
-        [
-          "fillCircle",
-          100,
-          192.5,
-          13,
-        ],
-        [
-          "fillStyle",
-          1054266,
-          1,
-        ],
-        [
-          "fillCircle",
-          100,
-          192.5,
-          6,
-        ],
-        [
-          "fillStyle",
-          12618302,
-          1,
-        ],
-        [
-          "fillCircle",
-          137.5,
-          222.5,
-          15,
-        ],
-        [
-          "fillStyle",
-          5913114,
-          1,
-        ],
-        [
-          "fillRect",
-          122.5,
-          206.5,
-          30,
-          8,
-        ],
-      ]
-    `);
+
+  it('adds a cool light rim along the lower right and a smile below the middle', () => {
+    const shapes = record(plain).filter((s) => s.m === 'fillPoints');
+    const rim = centre(shapes.find((s) => s.fill === RIM)!.a[0] as Point[]);
+    expect(rim.x).toBeGreaterThan(X);
+    expect(rim.y).toBeGreaterThan(Y);
+    for (const p of shapes.find((s) => s.fill === INK)!.a[0] as Point[])
+      expect(p.y).toBeGreaterThan(Y);
   });
-  it('two eyes with blush and acorn', () => {
-    expect(record({ body: 0x123456, eyes: 2, blush: true, acorn: true })).toMatchInlineSnapshot(`
-      [
-        [
-          "fillStyle",
-          1193046,
-          1,
-        ],
-        [
-          "fillCircle",
-          100,
-          200,
-          50,
-        ],
-        [
-          "fillStyle",
-          16777215,
-          1,
-        ],
-        [
-          "fillCircle",
-          81,
-          192.5,
-          13,
-        ],
-        [
-          "fillStyle",
-          1054266,
-          1,
-        ],
-        [
-          "fillCircle",
-          81,
-          192.5,
-          6,
-        ],
-        [
-          "fillStyle",
-          16777215,
-          1,
-        ],
-        [
-          "fillCircle",
-          119,
-          192.5,
-          13,
-        ],
-        [
-          "fillStyle",
-          1054266,
-          1,
-        ],
-        [
-          "fillCircle",
-          119,
-          192.5,
-          6,
-        ],
-        [
-          "fillStyle",
-          16748451,
-          0.7,
-        ],
-        [
-          "fillCircle",
-          70,
-          212.5,
-          7.5,
-        ],
-        [
-          "fillCircle",
-          130,
-          212.5,
-          7.5,
-        ],
-        [
-          "fillStyle",
-          12618302,
-          1,
-        ],
-        [
-          "fillCircle",
-          137.5,
-          222.5,
-          15,
-        ],
-        [
-          "fillStyle",
-          5913114,
-          1,
-        ],
-        [
-          "fillRect",
-          122.5,
-          206.5,
-          30,
-          8,
-        ],
-      ]
-    `);
+
+  it.each(CAST_IDS)('draws %s without lines, leaving a caller\'s outline style alone', (id) => {
+    const calls = record(CAST_GLYPHS[id]);
+    expect(calls.map((s) => s.m).filter((m) => /line|stroke/i.test(m))).toEqual([]);
+  });
+
+  it('gives Tachyon one eye and the others two, each with a glint', () => {
+    const count = (look: CastLook, colour: number): number =>
+      record(look).filter((s) => /^fill(Circle|Ellipse)$/.test(s.m) && s.fill === colour).length;
+    expect(count(CAST_GLYPHS.tachyon, EYE_WHITE)).toBe(1);
+    expect(count(CAST_GLYPHS.tera, EYE_WHITE)).toBe(2);
+    const glints = (look: CastLook): number =>
+      record(look).filter((s) => s.m === 'fillCircle' && s.fill === 0xffffff && s.alpha === 1)
+        .length;
+    expect(glints(CAST_GLYPHS.tachyon)).toBe(1);
+    expect(glints(CAST_GLYPHS.tera)).toBe(2);
+  });
+
+  it('blushes only when the look says so', () => {
+    const blushes = (look: CastLook): boolean => record(look).some((s) => s.fill === BLUSH);
+    expect(blushes(CAST_GLYPHS.tera)).toBe(true);
+    expect(blushes(CAST_GLYPHS.garry)).toBe(false);
+  });
+
+  it('ties a violet bow tie low on Harry only', () => {
+    const tie = (look: CastLook): Shape[] =>
+      record(look).filter((s) => s.m === 'fillPoints' && s.fill === BOWTIE_COLOUR);
+    expect(tie(CAST_GLYPHS.harry)).toHaveLength(2);
+    for (const s of tie(CAST_GLYPHS.harry))
+      expect(centre(s.a[0] as Point[]).y).toBeGreaterThan(Y + R / 2);
+    expect(tie(CAST_GLYPHS.helen)).toHaveLength(0);
+  });
+
+  it('puts a veil over the top of Helen only, clear of her eyes', () => {
+    const veil = (look: CastLook): Shape[] =>
+      record(look).filter((s) => s.m === 'fillPoints' && s.fill === VEIL);
+    const [hers] = veil(CAST_GLYPHS.helen);
+    const eyeTop = Math.min(
+      ...record(CAST_GLYPHS.helen)
+        .filter((s) => s.fill === EYE_WHITE)
+        .flatMap(reach)
+        .map((p) => p.y),
+    );
+    for (const p of hers!.a[0] as Point[]) expect(p.y).toBeLessThan(eyeTop);
+    expect(veil(CAST_GLYPHS.harry)).toHaveLength(0);
+  });
+
+  it('gives Molly an acorn and Garry none', () => {
+    const acorn = (look: CastLook): boolean => record(look).some((s) => s.fill === ACORN);
+    expect(acorn(CAST_GLYPHS.molly)).toBe(true);
+    expect(acorn(CAST_GLYPHS.garry)).toBe(false);
+  });
+
+  it('fades every part by the alpha given', () => {
+    const alphas = (calls: Shape[]): number[] =>
+      calls
+        .filter((s) => s.m === 'fillStyle')
+        .map((s) => (s.a[1] as number) ?? 1);
+    const full = alphas(record(CAST_GLYPHS.tera));
+    const half = alphas(record(CAST_GLYPHS.tera, 0.5));
+    expect(half).toHaveLength(full.length);
+    half.forEach((a, i) => expect(a).toBeCloseTo(full[i]! / 2));
+  });
+});
+
+describe('CAST_GLYPHS', () => {
+  it('has a look for every 3D cast member, in the same colours and features', () => {
+    expect(Object.keys(CAST_GLYPHS).sort()).toEqual([...CAST_IDS].sort());
+    for (const id of CAST_IDS) {
+      const { body, eyes, blush, accessory } = CAST_LOOKS[id];
+      expect(CAST_GLYPHS[id]).toMatchObject({ body, eyes, blush });
+      expect(CAST_GLYPHS[id].accessory).toBe(accessory);
+    }
+    expect(CAST_GLYPHS.molly.acorn).toBe(true);
   });
 });
