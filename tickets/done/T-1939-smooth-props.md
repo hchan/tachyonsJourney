@@ -2,7 +2,7 @@
 id: T-1939
 title: Smooth, recognisable story props
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal
