@@ -17,6 +17,7 @@ import { MiniGameScene, MISSION_CLEAR, MISSION_TOP } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 import { CAPTION_CLEAR } from '../../ui/SoundCaption';
 import { introLine } from '../introLine';
+import { stillArt, type StillArt, type StillBox } from '../stillArt';
 
 export const BARCODE_SCENE_KEY = 'minigame-barcode';
 
@@ -90,6 +91,41 @@ export interface LineMark {
 }
 
 const xOf = (nm: number): number => X0 + (nm - NM_MIN) * PX_PER_NM;
+/** Width of every strip, in design px. */
+const SPAN = (NM_MAX - NM_MIN) * PX_PER_NM;
+
+/**
+ * The colour of light along the scale: violet at 400 nm to red at 700 nm. Soft on purpose: every
+ * stop is light enough for the dark lines to stand out, and the red end is muted.
+ */
+const SPECTRUM: readonly (readonly [nm: number, colour: number])[] = [
+  [380, 0x9c82d8],
+  [400, 0xa98cee],
+  [440, 0x8b9cf5],
+  [470, 0x74b4f5],
+  [495, 0x6fd6dc],
+  [530, 0x8ede8a],
+  [560, 0xc4e67a],
+  [580, 0xf6e47a],
+  [605, 0xf0b478],
+  [645, 0xe29078],
+  [700, 0xd87a78],
+];
+
+/** The soft colour of a wavelength (nm), blended between the two nearest stops. */
+export function spectrumColour(nm: number): number {
+  const above = SPECTRUM.findIndex(([at]) => at >= nm);
+  if (above === 0) return SPECTRUM[0]![1];
+  if (above < 0) return SPECTRUM[SPECTRUM.length - 1]![1];
+  const [from, a] = SPECTRUM[above - 1]!;
+  const [to, b] = SPECTRUM[above]!;
+  const t = (nm - from) / (to - from);
+  const mix = (shift: number): number => {
+    const low = (a >> shift) & 0xff;
+    return Math.round(low + (((b >> shift) & 0xff) - low) * t) << shift;
+  };
+  return mix(16) | mix(8) | mix(0);
+}
 
 /** Groups lines into marks: lines under 1.5 nm apart become one doublet drawn with a clear gap. */
 export function layoutLines(nms: readonly number[]): LineMark[] {
@@ -109,14 +145,102 @@ export function layoutLines(nms: readonly number[]): LineMark[] {
   return marks;
 }
 
+type Gfx = Phaser.GameObjects.Graphics;
+
+/** The dark lines, and near black rather than pure black on the rainbow. */
+export const INK = 0x0b0714;
+/** Lines on the rainbow stop this far above its lower edge, leaving room for a doublet's bracket. */
+const BRACKET_ROOM = 6;
+const PALE_RIM = 0xcfd8ff;
+
+function strokeMarks(g: Gfx, y: number, h: number, nms: readonly number[]): void {
+  for (const m of layoutLines(nms)) {
+    for (const x of m.xs) g.lineBetween(x, y, x, y + h);
+    if (m.xs.length === 2) {
+      // Bracket under a doublet: two lines, one pair.
+      g.lineBetween(m.xs[0]!, y + h + 3, m.xs[1]!, y + h + 3);
+    }
+  }
+}
+
+/** A strip of starlight with round corners and its dark lines. */
+function paintSpectrum(g: Gfx, y: number, h: number, r: number, nms: readonly number[]): void {
+  // One px columns: generateTexture leaves out gradient fills.
+  for (let i = 0; i < SPAN; i++) {
+    const fromEnd = Math.min(i + 0.5, SPAN - i - 0.5);
+    const inset = fromEnd < r ? r - Math.sqrt(r * r - (r - fromEnd) ** 2) : 0;
+    g.fillStyle(spectrumColour(NM_MIN + (i + 0.5) / PX_PER_NM), 1);
+    g.fillRect(X0 + i, y + inset, 1, h - 2 * inset);
+  }
+  // One soft light from above and one soft shade below, as on a rounded toy.
+  g.fillStyle(0xffffff, 0.28).fillRoundedRect(X0 + 5, y + 2, SPAN - 10, h * 0.2, h * 0.1);
+  g.fillStyle(INK, 0.1).fillRoundedRect(X0 + 5, y + h * 0.8, SPAN - 10, h * 0.16, h * 0.08);
+  g.lineStyle(3, INK, 1);
+  strokeMarks(g, y, h - BRACKET_ROOM, nms);
+}
+
+/** Pixels of frame round the mystery star's light. */
+const STAR_PAD = 6;
+/** The star's strip, its glow and the four empty element rows never move apart: one picture. */
+const STAGE_BOX: StillBox = {
+  x: X0 - 14,
+  y: STAR_Y - 14,
+  width: SPAN + 28,
+  height: ROWS_END + 4 - (STAR_Y - 14),
+};
+/** A picked row and its bright rim, round (0, 0) at the row's top. */
+const ROW_BOX: StillBox = { x: X0 - 6, y: -5, width: SPAN + 12, height: ROW_H + 10 };
+
+function paintStage(g: Gfx, mystery: readonly number[]): void {
+  const frame = (pad: number): [number, number, number, number] => [
+    X0 - pad,
+    STAR_Y - pad,
+    SPAN + 2 * pad,
+    STAR_H + 2 * pad,
+  ];
+  // A faint glow: this strip is the light of a star.
+  for (const pad of [13, 11, 9]) {
+    g.fillStyle(0xbcd0ff, 0.06).fillRoundedRect(...frame(pad), pad + 10);
+  }
+  g.fillStyle(0x15101f, 1).fillRoundedRect(...frame(STAR_PAD), 15);
+  g.lineStyle(2, PALE_RIM, 1).strokeRoundedRect(...frame(STAR_PAD), 15);
+  paintSpectrum(g, STAR_Y, STAR_H, 10, mystery);
+  // The scale: a tick over each ruler number.
+  g.fillStyle(PALE_RIM, 1);
+  for (const nm of RULER_NM) g.fillRect(xOf(nm) - 1, STAR_Y + STAR_H, 2, STAR_PAD + 2);
+  // Empty framed rows, one for each element; a picked element's light fills its row.
+  ELEMENT_IDS.forEach((_, i) => {
+    const y = ROW_Y + i * ROW_STEP - 3;
+    g.fillStyle(0x222747, 1).fillRoundedRect(X0 - 4, y, SPAN + 8, ROW_H + 6, 11);
+    g.fillStyle(INK, 0.35).fillRoundedRect(X0, y + 3, SPAN, 7, 3.5);
+    g.lineStyle(2, 0x6d77ae, 1).strokeRoundedRect(X0 - 4, y, SPAN + 8, ROW_H + 6, 11);
+  });
+}
+
+/** A picked element: its own dark lines in the same light, inside a bright rim. */
+function paintRow(g: Gfx, e: ElementId): void {
+  paintSpectrum(g, 0, ROW_H, 8, ELEMENT_LINES_NM[e]);
+  g.lineStyle(3, 0xffe9a8, 1).strokeRoundedRect(X0 - 2.5, -2.5, SPAN + 5, ROW_H + 5, 10);
+}
+
+/** The baked pictures. None in high contrast, which is drawn plainly. */
+interface Art {
+  readonly stage: StillArt;
+  /** One picked row for each of ELEMENT_IDS, shown only while picked. */
+  readonly rows: readonly StillArt[];
+  /** The mystery lines the stage was last painted with. */
+  lines: string;
+}
+
 const pct = (v: number, of: number): string => `${((v / of) * 100).toFixed(2)}%`;
 /** A font size that follows the text size only up to one of the TEXT_CAPS. */
 const capped = (rem: number, cap: string): string => `min(${uiFont(rem)}, var(${cap}))`;
 
 /**
- * Ch04 Starlight Barcode: the star's dark lines say what it is made of. Phaser draws the lines
- * in black and white; the ruler numbers, row labels and buttons are DOM text. Each element has
- * its own row, so position and a label (never colour) tell the elements apart. Keys 1-4 toggle,
+ * Ch04 Starlight Barcode: the star's dark lines say what it is made of. The strips are still
+ * pictures of the rainbow with those lines (black and white in high contrast); the ruler numbers,
+ * row labels and buttons are DOM text. Each element has its own row, so position and a label
+ * (never colour) tell the elements apart. Keys 1-4 toggle,
  * Enter checks. A wrong answer is a kind miss with a hint; nobody loses for good.
  */
 export class StarBarcodeGame extends MiniGameScene {
@@ -128,7 +252,9 @@ export class StarBarcodeGame extends MiniGameScene {
   private roundLine: HTMLElement | null = null;
   private lastToggled: ElementId | null = null;
   private fade = { k: 1 };
-  private gfx: Phaser.GameObjects.Graphics | null = null;
+  /** High contrast only: the plain strips. */
+  private gfx: Gfx | null = null;
+  private art: Art | null = null;
   /** html[data-high-contrast="true"], read at build. */
   private highContrast = false;
   private status: HTMLElement | null = null;
@@ -165,7 +291,8 @@ export class StarBarcodeGame extends MiniGameScene {
     this.highContrast =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
-    this.gfx = this.add.graphics();
+    if (this.highContrast) this.gfx = this.add.graphics();
+    else this.art = this.paintArt();
     this.buildDom();
     this.bindInput();
     this.buttons.get(ELEMENT_IDS[0]!)?.focus();
@@ -173,6 +300,8 @@ export class StarBarcodeGame extends MiniGameScene {
       this.tweens.killTweensOf(this.fade);
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
+      for (const art of this.art ? [this.art.stage, ...this.art.rows] : []) art.destroy();
+      this.art = null;
       this.status = this.textEl = this.padEl = this.checkButton = this.roundLine = null;
       this.buttons = new Map();
     });
@@ -293,43 +422,64 @@ export class StarBarcodeGame extends MiniGameScene {
 
   // --- drawing and DOM ----------------------------------------------------------------------
 
-  private strokeMarks(g: Phaser.GameObjects.Graphics, y: number, h: number, nms: number[]): void {
-    for (const m of layoutLines(nms)) {
-      for (const x of m.xs) g.lineBetween(x, y, x, y + h);
-      if (m.xs.length === 2) {
-        // Bracket under a doublet: two lines, one pair.
-        g.lineBetween(m.xs[0]!, y + h + 3, m.xs[1]!, y + h + 3);
-      }
-    }
+  private paintArt(): Art {
+    const lines = mysteryLines(this.round);
+    const stage = stillArt(this, 'barcode-stage', STAGE_BOX, (g) => paintStage(g, lines));
+    stage.image.setDepth(-2);
+    const rows = ELEMENT_IDS.map((e, i) => {
+      const row = stillArt(this, `barcode-row-${e}`, ROW_BOX, (g) => paintRow(g, e));
+      row.image
+        .setPosition(0, ROW_Y + i * ROW_STEP)
+        .setDepth(-1)
+        .setVisible(false);
+      return row;
+    });
+    return { stage, rows, lines: lines.join() };
+  }
+
+  /** How solid a picked row is: the one just picked fades in. */
+  private rowAlpha(e: ElementId): number {
+    return this.lastToggled === e && !this.miniInit.reducedMotion ? this.fade.k : 1;
   }
 
   private draw(): void {
     if (this.roundLine) this.roundLine.textContent = this.roundText();
-    const g = this.gfx;
-    if (!g) return;
+    if (this.gfx) this.drawPlain(this.gfx);
+    const art = this.art;
+    if (!art) return;
+    // A new round is a new star: only then is the stage painted again.
+    const lines = mysteryLines(this.round);
+    if (art.lines !== lines.join()) {
+      art.lines = lines.join();
+      art.stage.repaint((g) => paintStage(g, lines));
+    }
+    ELEMENT_IDS.forEach((e, i) => {
+      art.rows[i]!.image.setVisible(this.picked.includes(e)).setAlpha(this.rowAlpha(e));
+    });
+  }
+
+  /** High contrast: white bands, black lines and white outlines. */
+  private drawPlain(g: Gfx): void {
     g.clear();
-    const span = (NM_MAX - NM_MIN) * PX_PER_NM;
     // The mystery star: white band, black lines.
     g.fillStyle(0xffffff, 1);
-    g.fillRect(X0, STAR_Y, span, STAR_H);
+    g.fillRect(X0, STAR_Y, SPAN, STAR_H);
     g.lineStyle(3, 0x000000, 1);
-    this.strokeMarks(g, STAR_Y, STAR_H, mysteryLines(this.round));
+    // Room under the lines, so a pair's bracket shows on the white band.
+    strokeMarks(g, STAR_Y, STAR_H - BRACKET_ROOM, mysteryLines(this.round));
     // One row per element: the row is the label, so colour is never the only cue.
     ELEMENT_IDS.forEach((e, i) => {
       const y = ROW_Y + i * ROW_STEP;
       const on = this.picked.includes(e);
       g.fillStyle(on ? 0xffffff : 0x303030, 1);
-      g.fillRect(X0, y, span, ROW_H);
+      g.fillRect(X0, y, SPAN, ROW_H);
       if (!on) {
-        if (this.highContrast) {
-          g.lineStyle(2, 0xffffff, 1);
-          g.strokeRect(X0, y, span, ROW_H);
-        }
+        g.lineStyle(2, 0xffffff, 1);
+        g.strokeRect(X0, y, SPAN, ROW_H);
         return;
       }
-      const a = this.lastToggled === e && !this.miniInit.reducedMotion ? this.fade.k : 1;
-      g.lineStyle(3, 0x000000, a);
-      this.strokeMarks(g, y, ROW_H - 6, [...ELEMENT_LINES_NM[e]]);
+      g.lineStyle(3, 0x000000, this.rowAlpha(e));
+      strokeMarks(g, y, ROW_H - BRACKET_ROOM, ELEMENT_LINES_NM[e]);
     });
   }
 

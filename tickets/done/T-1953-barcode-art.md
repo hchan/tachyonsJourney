@@ -2,7 +2,7 @@
 id: T-1953
 title: Rainbow starlight in the barcode game
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal

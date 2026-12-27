@@ -1626,3 +1626,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Chapter 7, "A planet called Earth", now shows 2 September on the cosmic calendar (the date Earth formed) instead of 11 January, and the journey card at the end lists it between chapters 5 and 6. (T-1971)
 - Tachyon and friends now appear as themselves in the string and spin games, and each spin shows its direction with curved arrows. (T-1946)
 - The Next and Continue labels under a fact card now grow with the text size setting, matching the Menu button. (T-1965)
+- The star barcode game now shows starlight as a soft rainbow from violet to red, with clear dark lines and rounded, framed element rows. (T-1953)
