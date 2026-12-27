@@ -136,6 +136,27 @@ describe('mountStoryStage', () => {
     expect(built()).toHaveLength(0);
   });
 
+  it('releases the context it made to ask, and asks only once after a yes', async () => {
+    const loseContext = vi.fn();
+    const getContext = vi.fn(() => ({
+      getExtension: (name: string) => (name === 'WEBGL_lose_context' ? { loseContext } : null),
+    }));
+    installDocument(getContext);
+    await mountStoryStage(request(new FakeEmitter(), { art }));
+    await mountStoryStage(request(new FakeEmitter(), { art }));
+    expect(getContext).toHaveBeenCalledOnce();
+    expect(loseContext).toHaveBeenCalledOnce();
+    expect(built()).toHaveLength(2);
+  });
+
+  it('asks again after a no, so a brief failure does not remove 3D', async () => {
+    const getContext = vi.fn<() => unknown>(() => ({})).mockReturnValueOnce(null);
+    installDocument(getContext);
+    expect(await mountStoryStage(request(new FakeEmitter(), { art }))).toBeUndefined();
+    expect(await mountStoryStage(request(new FakeEmitter(), { art }))).toBeDefined();
+    expect(getContext).toHaveBeenCalledTimes(2);
+  });
+
   it('returns undefined when the host fails to load', async () => {
     state.hostError = new Error('three failed');
     expect(await mountStoryStage(request(new FakeEmitter(), { art }))).toBeUndefined();

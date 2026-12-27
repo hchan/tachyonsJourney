@@ -166,22 +166,33 @@ function throwawayContext(attributes?: WebGLContextAttributes): WebGL2RenderingC
   return document.createElement('canvas').getContext('webgl2', attributes);
 }
 
+/** Frees a throwaway context now: browsers cap how many may be alive. Never throws. */
+function releaseContext(gl: WebGL2RenderingContext | null): void {
+  try {
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch {
+    // nothing else frees it sooner
+  }
+}
+
 /**
  * Asks throwaway contexts about the graphics, because antialiasing has to be chosen
  * before the real one exists. The context is released at once.
  */
 function askGraphics(): GraphicsAnswers {
   const none = { strict: false, plain: false, name: '' };
+  let gl: WebGL2RenderingContext | null = null;
   try {
     const strict = throwawayContext({ failIfMajorPerformanceCaveat: true });
-    const gl = strict ?? throwawayContext();
+    gl = strict ?? throwawayContext();
     if (!gl) return none;
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
     return { strict: strict !== null, plain: true, name };
   } catch {
     return none;
+  } finally {
+    releaseContext(gl);
   }
 }
 

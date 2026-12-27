@@ -825,17 +825,25 @@ describe('ThreeHost default renderer', () => {
   /** `strict: false` stands for a browser that reports a major performance caveat. */
   async function antialiasFor(
     name: string,
-    { strict = true, plain = true } = {},
+    {
+      strict = true,
+      plain = true,
+      broken,
+    }: { strict?: boolean; plain?: boolean; broken?: 'getExtension' | 'getParameter' } = {},
   ): Promise<boolean | undefined> {
     let opened = 0;
     let released = 0;
     const context = () => ({
       RENDERER: 1,
-      getExtension: (extension: string) =>
-        extension === 'WEBGL_debug_renderer_info'
-          ? { UNMASKED_RENDERER_WEBGL: 2 }
-          : { loseContext: () => released++ },
-      getParameter: (p: number) => (p === 2 ? name : 'WebKit WebGL'),
+      getExtension: (extension: string) => {
+        if (extension !== 'WEBGL_debug_renderer_info') return { loseContext: () => released++ };
+        if (broken === 'getExtension') throw new Error('getExtension');
+        return { UNMASKED_RENDERER_WEBGL: 2 };
+      },
+      getParameter: (p: number) => {
+        if (broken === 'getParameter') throw new Error('getParameter');
+        return p === 2 ? name : 'WebKit WebGL';
+      },
     });
     vi.stubGlobal('document', {
       createElement: () => ({
@@ -874,6 +882,14 @@ describe('ThreeHost default renderer', () => {
   it('skips antialiasing where the browser reports a major performance caveat', async () => {
     expect(await antialiasFor('WebKit WebGL', { strict: false })).toBe(false);
   });
+
+  it.each(['getExtension', 'getParameter'] as const)(
+    'releases the context even when %s throws',
+    async (broken) => {
+      // `antialiasFor` asserts that every opened context was released.
+      expect(await antialiasFor('SwiftShader', { broken })).toBe(true);
+    },
+  );
 
   it('keeps antialiasing when neither question is answered', async () => {
     expect(await antialiasFor('', { strict: false, plain: false })).toBe(true);

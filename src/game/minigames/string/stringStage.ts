@@ -5,6 +5,7 @@ import {
   type ThreeHost,
 } from '../../../three/ThreeHost';
 import type { StringStage } from '../../../three/stages/StringStage';
+import { webgl2Available } from '../../webgl2Available';
 
 export interface StringStageRequest {
   readonly game: GameLike;
@@ -13,14 +14,6 @@ export interface StringStageRequest {
   readonly reducedMotion: boolean;
   /** False once the scene shut down or restarted: a late stage is then never mounted. */
   readonly isCurrent: () => boolean;
-}
-
-function webgl2Available(): boolean {
-  try {
-    return Boolean(document.createElement('canvas').getContext('webgl2'));
-  } catch {
-    return false;
-  }
 }
 
 /**
