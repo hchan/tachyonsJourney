@@ -2,7 +2,7 @@
 id: T-1963
 title: The 3D background lowers its resolution when frames run slow
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: high

@@ -9,6 +9,8 @@
  *   runs its own requestAnimationFrame. It pauses on the Page Visibility `hidden` event.
  * - The back canvas is sized and placed to match the Phaser canvas on every Phaser scale
  *   `resize` and `orientationchange`, with the pixel ratio from the Phaser render scale k (buffer 1280k wide), capped (default 2).
+ * - On slow frames the back buffer is drawn smaller and CSS scales it up; software drawing
+ *   also goes without antialiasing. The rules are in `./renderScale`.
  * - Only the host creates or disposes the renderer. Stages are disposed when the Phaser
  *   scene they were mounted for shuts down.
  *
@@ -18,6 +20,15 @@
 import type * as THREE from 'three';
 import { computeRenderScale } from '../core/renderScale';
 import { DESIGN_WIDTH } from '../core/design';
+import {
+  drawsInSoftware,
+  restartMeasuring,
+  sampleFrame,
+  scaleOf,
+  startScaling,
+  type GraphicsAnswers,
+  type ScaleState,
+} from './renderScale';
 import type { ThreeModule, ThreeStage } from './ThreeStage';
 
 /** Phaser game event names used by the host (Phaser.Core.Events). */
@@ -91,6 +102,8 @@ export interface RendererLike {
   dispose(): void;
   /** Releases the GPU context (WebGLRenderer has it). */
   forceContextLoss?(): void;
+  /** What the context was really given (WebGLRenderer has it). */
+  getContextAttributes?(): { readonly antialias?: boolean } | null;
 }
 
 /** Where the back canvas lives and how big the Phaser canvas is. */
@@ -149,10 +162,33 @@ export function domView(game: GameLike, layerId: string = THREE_LAYER_ID): HostV
   };
 }
 
+function throwawayContext(attributes?: WebGLContextAttributes): WebGL2RenderingContext | null {
+  return document.createElement('canvas').getContext('webgl2', attributes);
+}
+
+/**
+ * Asks throwaway contexts about the graphics, because antialiasing has to be chosen
+ * before the real one exists. The context is released at once.
+ */
+function askGraphics(): GraphicsAnswers {
+  const none = { strict: false, plain: false, name: '' };
+  try {
+    const strict = throwawayContext({ failIfMajorPerformanceCaveat: true });
+    const gl = strict ?? throwawayContext();
+    if (!gl) return none;
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return { strict: strict !== null, plain: true, name };
+  } catch {
+    return none;
+  }
+}
+
 function defaultRenderer(three: ThreeModule): RendererLike {
   return new three.WebGLRenderer({
     alpha: true,
-    antialias: true,
+    antialias: !drawsInSoftware(askGraphics()),
     powerPreference: 'high-performance',
   });
 }
@@ -171,6 +207,9 @@ export class ThreeHost {
   private contextLost = false;
   private lastSizeKey = '';
   private size = { width: 0, height: 0 };
+  private scaling: ScaleState;
+  /** Phaser's time at the last timed frame, or null when the next one starts afresh. */
+  private lastFrameTime: number | null = null;
   private readonly contextListeners = new Set<(lost: boolean) => void>();
   private readonly sceneHooks = new Map<ThreeStage, { events: OnceEmitterLike; fn: () => void }>();
 
@@ -183,6 +222,7 @@ export class ThreeHost {
   ) {
     this.three = three;
     this.renderer = createRenderer(three);
+    this.scaling = startScaling(this.renderer.getContextAttributes?.()?.antialias ?? true);
     const style = this.renderer.domElement.style;
     style.position = 'absolute';
     style.pointerEvents = 'none';
@@ -223,6 +263,7 @@ export class ThreeHost {
     }
     if (this.occluders.delete(reason) && this.occluders.size === 0) {
       this.renderDue = true;
+      this.restartFrameTiming();
     }
   }
 
@@ -275,6 +316,7 @@ export class ThreeHost {
     if (this.stage) this.unmount(this.stage);
     this.stage = stage;
     this.renderDue = true;
+    this.restartFrameTiming();
     stage.resize(this.size.width, this.size.height);
     if (!this.contextLost) this.renderer.domElement.style.visibility = 'visible';
   }
@@ -314,7 +356,9 @@ export class ThreeHost {
     if (this.destroyed) return;
     const rect = this.view.measure();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const ratio = pixelRatioFor(this.view.devicePixelRatio(), this.maxPixelRatio, rect.width);
+    const ratio =
+      pixelRatioFor(this.view.devicePixelRatio(), this.maxPixelRatio, rect.width) *
+      scaleOf(this.scaling);
     const key = `${rect.left}|${rect.top}|${rect.width}|${rect.height}|${ratio}`;
     if (key === this.lastSizeKey) return;
     this.lastSizeKey = key;
@@ -369,6 +413,7 @@ export class ThreeHost {
   private readonly onStep = (time: unknown, delta: unknown): void => {
     const stage = this.stage;
     if (this.paused || this.contextLost || this.occluders.size > 0 || !stage) return;
+    this.measureFrame(time);
     const dt = typeof delta === 'number' ? delta : 0;
     // Elapsed time drives the cap; motion uses the `time` argument, never a frame count.
     this.sinceRender += dt;
@@ -391,6 +436,27 @@ export class ThreeHost {
     }
   };
 
+  /**
+   * Feeds the resolution rule. It uses Phaser's time, not its delta, which is smoothed. A
+   * new step is applied before this frame draws: resizing clears the canvas.
+   */
+  private measureFrame(time: unknown): void {
+    if (typeof time !== 'number') return;
+    const previous = this.lastFrameTime;
+    this.lastFrameTime = time;
+    if (previous === null) return;
+    const level = this.scaling.level;
+    this.scaling = sampleFrame(this.scaling, time - previous);
+    if (this.scaling.level === level) return;
+    this.sync();
+    this.renderDue = true;
+  }
+
+  private restartFrameTiming(): void {
+    this.lastFrameTime = null;
+    this.scaling = restartMeasuring(this.scaling);
+  }
+
   /** preventDefault tells the browser we want `webglcontextrestored` to fire. */
   private readonly onContextLost = (event: { preventDefault(): void }): void => {
     event.preventDefault();
@@ -408,6 +474,7 @@ export class ThreeHost {
   private readonly onContextRestored = (): void => {
     this.contextLost = false;
     this.renderDue = true;
+    this.restartFrameTiming();
     if (this.stage) this.renderer.domElement.style.visibility = 'visible';
     this.notifyContext(false);
   };
@@ -419,6 +486,7 @@ export class ThreeHost {
   private readonly onVisible = (): void => {
     this.paused = false;
     this.renderDue = true;
+    this.restartFrameTiming();
     this.sync();
   };
 
