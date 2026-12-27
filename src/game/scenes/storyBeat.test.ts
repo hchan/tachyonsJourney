@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Chapter, StepRef, StoryLine } from '../../story/types';
-import { linesForStep, starField } from './storyBeat';
+import { linesForStep, starField, starSkyCss } from './storyBeat';
 
 const lines: StoryLine[] = [{ id: 'l1', speaker: 'narrator', text: 'Hello.' }];
 const chapter = { beats: [{ id: 'b1', lines }] } as unknown as Chapter;
@@ -52,5 +52,17 @@ describe('starField', () => {
   it('treats a negative count as 0', () => {
     expect(starField(-3)).toEqual([]);
     expect(starField(0)).toEqual([]);
+  });
+});
+
+describe('starSkyCss', () => {
+  it('paints one dim dot per star, the same every time', () => {
+    const css = starSkyCss(12, 3);
+    expect(css).toBe(starSkyCss(12, 3));
+    expect(css).not.toBe(starSkyCss(12, 4));
+    expect(css.match(/radial-gradient\(/g)).toHaveLength(12);
+    const alphas = [...css.matchAll(/rgba\(232, 238, 252, ([\d.]+)\)/g)].map((m) => Number(m[1]));
+    expect(alphas).toHaveLength(12);
+    expect(Math.max(...alphas)).toBeLessThanOrEqual(0.65);
   });
 });

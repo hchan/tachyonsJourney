@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FactCardView, tagHint } from './FactCardView';
+import { FACT_CARD_CSS, FactCardView, tagHint } from './FactCardView';
 import type { FactCard } from '../../story/types';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
@@ -86,7 +86,9 @@ describe('FactCardView words', () => {
     });
     await view.wordsReady;
     const items = el.all().filter((n) => n.tag === 'li');
-    expect(items.map((n) => n.textContent)).toContain(
+    const lightYear = items.find((n) => n.kids[0]?.textContent === 'Light-year:');
+    expect(lightYear?.kids[0]?.tag).toBe('strong');
+    expect(lightYear?.kids.map((n) => n.textContent).join('')).toBe(
       'Light-year: A distance, not a time: how far light travels in one year. That is about 9.5 trillion km.',
     );
     expect(el.all().some((n) => n.textContent === 'Words on this card')).toBe(true);
@@ -121,5 +123,38 @@ describe('FactCardView font', () => {
     const { el } = mount();
     const title = el.all().find((n) => n.className === 'fact-card__title');
     expect(title?.style.fontFamily).toMatch(/^var\(--tj-display-font/);
+  });
+});
+
+describe('FactCardView look', () => {
+  it('keeps the reading order: tag, hint, title, body, then the words', async () => {
+    const { el, view } = mount({ id: 'f4', title: 'Far', body: 'A light-year is far.', tag: 'established' });
+    await view.wordsReady;
+    const order = el.all().map((n) => n.className);
+    const at = (name: string): number => order.indexOf(`fact-card__${name}`);
+    const found = ['main', 'tag', 'hint', 'title', 'body', 'words'].map(at);
+    expect(found).not.toContain(-1);
+    expect(found).toEqual([...found].sort((a, b) => a - b));
+  });
+
+  it('carries its own style and a still star sky that screen readers skip', () => {
+    const { el } = mount();
+    expect(el.kids.find((n) => n.tag === 'style')?.textContent).toBe(FACT_CARD_CSS);
+    const sky = el.kids.find((n) => n.className === 'fact-card__sky');
+    expect(sky?.attrs['aria-hidden']).toBe('true');
+    expect(sky?.textContent).toBe('');
+    expect(sky?.style.backgroundImage?.match(/radial-gradient\(/g)).toHaveLength(90);
+  });
+
+  it('is left-aligned, shows the sky only on the facts screen and is plain in high contrast', () => {
+    const rule = (selector: string): string =>
+      FACT_CARD_CSS.split('\n').find((line) => line.startsWith(`${selector} {`)) ?? '';
+    expect(rule('.fact-card')).toContain('text-align: left;');
+    expect(rule('.fact-card__sky')).toContain('display: none;');
+    expect(rule('section[aria-label="Fact card"] .fact-card__sky')).toContain('display: block;');
+    const hc = 'html[data-high-contrast="true"]';
+    expect(rule(`${hc} .fact-card, ${hc} .fact-card__words`)).toContain(
+      'background: #000000; color: #ffffff; border-color: #ffffff;',
+    );
   });
 });
