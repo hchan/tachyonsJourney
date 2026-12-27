@@ -11,7 +11,8 @@ const { winSparkle } = await import('../winSparkle');
 
 const { createSceneHarness, FakeNode } = await import('../testing/sceneHarness');
 type FakeNode = InstanceType<typeof FakeNode>;
-const { ZoneBandGame } = await import('./ZoneBandGame');
+const { ZoneBandGame, paintBand, paintPlanet, paintStar, paintStarCorona, paintStarHalo } =
+  await import('./ZoneBandGame');
 const { MISSION_CLEAR } = await import('../MiniGameScene');
 const { ZONE_LINES } = await import('../../../story/miniGameLines');
 
@@ -709,13 +710,10 @@ describe('ZoneBandGame high contrast', () => {
     expect(calls.filter((c) => c.m === 'strokeRect').length).toBe(2);
   });
 
-  it('keeps today values when off', () => {
+  it('draws no canvas frame and no flat band on the dynamic layer when off', () => {
     const calls = frame(false);
-    expect(calls.find((c) => c.m === 'fillStyle' && c.a[0] === 0x2a9d8f)?.a).toEqual([
-      0x2a9d8f, 0.5,
-    ]);
-    expect(calls.filter((c) => c.m === 'lineStyle').at(-1)?.a).toEqual([2, 0xffffff, 0.4]);
-    expect(calls.filter((c) => c.m === 'strokeRect').length).toBe(1);
+    expect(calls.some((c) => c.m === 'strokeRect')).toBe(false);
+    expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0x2a9d8f)).toBe(false);
   });
 });
 
@@ -800,65 +798,6 @@ describe('ZoneBandGame strength readout (push mode)', () => {
       expect(heard()).toEqual([]);
     }
     h.shutdown();
-  });
-});
-
-describe('ZoneBandGame push mode land and moon', () => {
-  const LAND = 0x2e8b57;
-  const MOON = 0xaaaaaa;
-  type P = { gfx: unknown; zone: { position: number } };
-
-  /** Circles drawn in one frame, keyed by the fill colour set just before each call. */
-  function circles(id: string, position: number): { c: number; x: number; y: number }[] {
-    const spec2 = { ...spec, id } as MiniGameSpec;
-    h = createSceneHarness(ZoneBandGame, { init: { ...init, spec: spec2 } as MiniGameInit });
-    h.create();
-    const s = h.scene as unknown as P;
-    s.zone.position = position;
-    const rec = recorder();
-    s.gfx = rec.gfx;
-    h.update(1);
-    h.shutdown();
-    let colour = -1;
-    const out: { c: number; x: number; y: number }[] = [];
-    for (const call of rec.calls) {
-      if (call.m === 'fillStyle') colour = call.a[0] as number;
-      if (call.m === 'fillCircle')
-        out.push({ c: colour, x: call.a[0] as number, y: call.a[1] as number });
-    }
-    return out;
-  }
-
-  it('draws land patches and a moon that follow the planet', () => {
-    const a = circles('ch07.game', 0.1);
-    const b = circles('ch07.game', 0.3);
-    expect(a.filter((p) => p.c === LAND).length).toBeGreaterThanOrEqual(2);
-    expect(a.filter((p) => p.c === MOON).length).toBe(1);
-    expect(b.length).toBe(a.length);
-    const pb = b.find((p) => p.c === 0x66ccff)!;
-    expect(pb.x).not.toBe(a.find((p) => p.c === 0x66ccff)!.x);
-    expect(b.find((p) => p.c === LAND)!.x - pb.x).toBe(
-      a.find((p) => p.c === LAND)!.x - a.find((p) => p.c === 0x66ccff)!.x,
-    );
-    const planet = a.find((p) => p.c === 0x66ccff);
-    const moon = a.find((p) => p.c === MOON);
-    expect(planet && moon).toBeTruthy();
-    const dx = moon!.x - planet!.x;
-    const c2 = circles('ch07.game', 0.45);
-    const p2 = c2.find((p) => p.c === 0x66ccff)!;
-    expect(c2.find((p) => p.c === MOON)!.x - p2.x).toBe(dx);
-    const far = circles('ch07.game', 0.6);
-    const pf = far.find((p) => p.c === 0x66ccff)!;
-    expect(pf.x).not.toBe(planet!.x);
-    expect(far.find((p) => p.c === MOON)!.x - pf.x).toBe(dx);
-    expect(far.find((p) => p.c === LAND)!.x - pf.x).toBe(
-      a.find((p) => p.c === LAND)!.x - planet!.x,
-    );
-  });
-
-  it('leaves hold mode without land or moon', () => {
-    const a = circles('ch05.game', 0.3);
-    expect(a.some((p) => p.c === LAND || p.c === MOON)).toBe(false);
   });
 });
 
@@ -1641,5 +1580,255 @@ describe('ZoneBandGame buttons rest visibly after a win (T-1877)', () => {
       expect(s.steer).toBe(1);
     }
     h.shutdown();
+  });
+});
+
+/**
+ * Every `add.graphics()` and `add.image()` call gets its own recording proxy, in the order the
+ * scene asks for them: the first graphics is the one redrawn each frame, the rest bake pictures.
+ */
+function layered(miniInit: MiniGameInit, hc = false): { layers: Call[][]; images: Call[][] } {
+  h = createSceneHarness(ZoneBandGame, { init: miniInit, holdWin: true });
+  (document as unknown as { documentElement: unknown }).documentElement = {
+    getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+  };
+  const layers: Call[][] = [];
+  const images: Call[][] = [];
+  const into = (list: Call[][]) => () => {
+    const rec = recorder();
+    list.push(rec.calls);
+    return rec.gfx;
+  };
+  const add = (h.scene as unknown as { add: Record<string, unknown> }).add;
+  add.graphics = into(layers);
+  add.image = into(images);
+  h.create();
+  return { layers, images };
+}
+
+type Call = { m: string; a: unknown[] };
+type Art = 'track' | 'band' | 'glow' | 'star' | 'planet';
+type Scene = {
+  art: Record<Art, { image: unknown }> | null;
+  gfx: unknown;
+  clock: number;
+  zone: {
+    position: number;
+    config: { bandMin: number; bandMax: number };
+  };
+  draw(): void;
+  onReducedMotionChange(on: boolean): void;
+  miniInit: MiniGameInit;
+  resetAttempt(): void;
+};
+
+/** Redraws once with recorders in place of the dynamic layer and every picture. */
+function redraw(position: number, clock = 0): Record<Art | 'gfx', Call[]> {
+  const s = h.scene as unknown as Scene;
+  const out = {} as Record<Art | 'gfx', Call[]>;
+  for (const k of ['track', 'band', 'glow', 'star', 'planet'] as const) {
+    const rec = recorder();
+    out[k] = rec.calls;
+    (s.art![k] as { image: unknown }).image = rec.gfx;
+  }
+  const rec = recorder();
+  out.gfx = rec.calls;
+  s.gfx = rec.gfx;
+  s.zone = { ...s.zone, position };
+  s.clock = clock;
+  s.draw();
+  return out;
+}
+const lastOf = (calls: Call[], m: string): number[] =>
+  calls.filter((c) => c.m === m).at(-1)?.a as number[];
+
+/** Colour of the fill in force for each call of `m`. */
+function filled(paint: (g: never) => void, m: string): { c: number; alpha: number; a: number[] }[] {
+  const rec = recorder();
+  paint(rec.gfx as never);
+  let c = -1;
+  let alpha = 1;
+  const out: { c: number; alpha: number; a: number[] }[] = [];
+  for (const call of rec.calls) {
+    if (call.m === 'fillStyle') {
+      c = call.a[0] as number;
+      alpha = (call.a[1] as number | undefined) ?? 1;
+    }
+    if (call.m === m) out.push({ c, alpha, a: call.a as number[] });
+  }
+  return out;
+}
+
+describe('ZoneBandGame pictures (T-1944)', () => {
+  const push = { ...init, spec: { ...spec, id: 'ch07.game' } } as MiniGameInit;
+
+  it('draws the band from exactly the low edge to the high edge, soft at top and bottom', () => {
+    const rects = filled((g) => paintBand(g, 192), 'fillRect');
+    expect(Math.min(...rects.map((r) => r.a[0]!))).toBe(-96);
+    expect(Math.max(...rects.map((r) => r.a[0]! + r.a[2]!))).toBe(96);
+    for (const r of rects) expect([r.a[0], r.a[2]]).toEqual([-96, 192]);
+    const at = (y: number): number =>
+      rects.filter((r) => r.a[1]! <= y && y < r.a[1]! + r.a[3]!).reduce((n, r) => n + r.alpha, 0);
+    expect(at(78)).toBeLessThan(at(68));
+    expect(at(68)).toBeLessThan(at(0));
+  });
+
+  it('places the band on the rules edges, and paints it again when the band widens', () => {
+    const { layers } = layered(init);
+    const baked = layers.length;
+    let out = redraw(0.5);
+    const s = h.scene as unknown as Scene;
+    const centre = (): number => 160 + 960 * ((s.zone.config.bandMin + s.zone.config.bandMax) / 2);
+    expect(lastOf(out.band, 'setPosition')).toEqual([centre(), 380]);
+    expect(lastOf(out.band, 'setScale')).toEqual([1, 1]);
+    // Same band: nothing is painted again.
+    expect(layers.length).toBe(baked);
+    // Try it easier: a wider band.
+    (s.miniInit as { difficulty: string }).difficulty = 'gentle';
+    s.resetAttempt();
+    s.draw();
+    const width = 960 * (s.zone.config.bandMax - s.zone.config.bandMin);
+    expect(width).toBeCloseTo(288);
+    expect(layers.length).toBe(baked + 1);
+    const rect = layers.at(-1)!.find((c) => c.m === 'fillRect')?.a as number[];
+    expect(rect[2]).toBeCloseTo(width);
+    out = redraw(0.5);
+    expect(lastOf(out.band, 'setPosition')[0]).toBeCloseTo(centre());
+  });
+
+  it('marks each edge with inward pointers that stay inside the band picture', () => {
+    layered(init);
+    const s = h.scene as unknown as Scene;
+    const { bandMin, bandMax } = s.zone.config;
+    const tri = redraw(0.5)
+      .gfx.filter((c) => c.m === 'fillTriangle')
+      .map((c) => c.a as number[]);
+    expect(tri.length).toBe(4);
+    for (const [edge, inward] of [
+      [160 + 960 * bandMin, 1],
+      [160 + 960 * bandMax, -1],
+    ] as const) {
+      const mine = tri.filter((t) => Math.abs(t[0]! - edge) < 0.01);
+      expect(mine.length).toBe(2);
+      for (const t of mine) expect((t[2]! - edge) * inward).toBeGreaterThan(0);
+    }
+    for (const t of tri)
+      for (const y of [t[1]!, t[3]!, t[5]!]) expect(Math.abs(y - 380)).toBeLessThanOrEqual(90);
+  });
+
+  it('rings the planet only while it is inside the band', () => {
+    layered(init);
+    expect(redraw(0.5).gfx.some((c) => c.m === 'strokeCircle')).toBe(true);
+    expect(redraw(0.1).gfx.some((c) => c.m === 'strokeCircle')).toBe(false);
+  });
+
+  it('moves the painted planet to where the rules have it, without repainting it', () => {
+    layered(push);
+    for (const position of [0.1, 0.45, 0.8]) {
+      const out = redraw(position);
+      expect(lastOf(out.planet, 'setPosition')).toEqual([160 + 960 * position, 380]);
+      expect(out.planet.some((c) => c.m === 'fillCircle')).toBe(false);
+    }
+  });
+
+  it('paints a shaded planet, with land and one moon only for Earth', () => {
+    const LAND = 0x2e8b57;
+    const MOON = 0xaaaaaa;
+    const plain = filled((g) => paintPlanet(g, false), 'fillCircle');
+    const earth = filled((g) => paintPlanet(g, true), 'fillCircle');
+    for (const p of [plain, earth]) {
+      expect(p.some((d) => d.c === 0x66ccff)).toBe(true);
+      expect(new Set(p.map((d) => d.c)).size).toBeGreaterThanOrEqual(3);
+    }
+    expect(plain.some((d) => d.c === LAND || d.c === MOON)).toBe(false);
+    expect(earth.filter((d) => d.c === LAND).length).toBeGreaterThanOrEqual(2);
+    expect(earth.filter((d) => d.c === MOON).length).toBe(1);
+  });
+
+  it('paints a star with a soft glow, inside the canvas and the picture height', () => {
+    const halo = filled((g) => paintStarHalo(g), 'fillCircle');
+    expect(halo.length).toBeGreaterThanOrEqual(3);
+    for (const d of halo) expect(d.alpha).toBeLessThan(0.3);
+    const body = filled((g) => paintStar(g), 'fillCircle');
+    expect(new Set(body.map((d) => d.c)).size).toBeGreaterThanOrEqual(4);
+    const all = [...halo, ...body, ...filled((g) => paintStarCorona(g), 'fillCircle')];
+    // The star's middle is 80 from the canvas edge; the halo breathes up to 4% larger.
+    for (const d of all)
+      expect((Math.hypot(d.a[0]!, d.a[1]!) + d.a[2]!) * 1.04).toBeLessThanOrEqual(80);
+  });
+
+  it('turns the corona with time, and holds still with reduced motion', () => {
+    layered(init);
+    const turn = (clock: number): number => lastOf(redraw(0.5, clock).glow, 'setRotation')[0]!;
+    expect(turn(4000)).not.toBe(turn(8000));
+    (h.scene as unknown as Scene).onReducedMotionChange(true);
+    expect(turn(4000)).toBe(0);
+    expect(turn(8000)).toBe(0);
+    expect(lastOf(redraw(0.5, 1400).glow, 'setScale')).toEqual([1]);
+  });
+
+  it('bakes the still art once, not every frame', () => {
+    const { layers } = layered(push);
+    const count = (): number[] =>
+      layers.map((l) => l.filter((c) => c.m.startsWith('fill') || c.m.startsWith('stroke')).length);
+    const before = count();
+    for (let i = 0; i < 5; i += 1) h.update(16);
+    const after = count();
+    // No new pictures, and only the dynamic layer grows.
+    expect(after.length).toBe(before.length);
+    expect(after.filter((n, i) => n !== before[i]).length).toBe(1);
+    for (const bake of layers.slice(1)) {
+      expect(bake.filter((c) => c.m === 'generateTexture').length).toBe(1);
+      expect(bake.filter((c) => c.m === 'destroy').length).toBe(1);
+    }
+  });
+
+  it.each([
+    ['ch05', init05],
+    ['ch07', push],
+  ])('bakes each %s picture into a small box that holds all its paint', (_n, miniInit) => {
+    const { layers } = layered(miniInit);
+    expect(layers.length).toBe(6);
+    for (const bake of layers.slice(1)) {
+      const [left, top] = lastOf(bake, 'translateCanvas').map((v) => -v) as [number, number];
+      const [, width, height] = lastOf(bake, 'generateTexture') as [number, number, number];
+      // Nothing near the size of the screen.
+      expect(width * height).toBeLessThan(40_000);
+      const xs: number[] = [];
+      const ys: number[] = [];
+      const point = (x: number, y: number, r = 0): void => {
+        xs.push(x - r, x + r);
+        ys.push(y - r, y + r);
+      };
+      for (const { m, a } of bake) {
+        const n = a as number[];
+        if (m === 'fillCircle') point(n[0]!, n[1]!, n[2]);
+        if (m === 'strokeCircle') point(n[0]!, n[1]!, n[2]! + 1);
+        if (m === 'fillRect') {
+          point(n[0]!, n[1]!);
+          point(n[0]! + n[2]!, n[1]! + n[3]!);
+        }
+        if (m === 'fillTriangle') for (let i = 0; i < 6; i += 2) point(n[i]!, n[i + 1]!);
+        if (m === 'fillPoints' || m === 'strokePoints')
+          for (const p of a[0] as { x: number; y: number }[]) point(p.x, p.y);
+      }
+      expect(Math.min(...xs)).toBeGreaterThanOrEqual(left);
+      expect(Math.max(...xs)).toBeLessThanOrEqual(left + width);
+      expect(Math.min(...ys)).toBeGreaterThanOrEqual(top);
+      expect(Math.max(...ys)).toBeLessThanOrEqual(top + height);
+    }
+  });
+
+  it('removes every picture once on shutdown', () => {
+    const { images } = layered(push);
+    expect(images.length).toBe(5);
+    h.shutdown();
+    for (const image of images) expect(image.filter((c) => c.m === 'destroy').length).toBe(1);
+  });
+
+  it('stays plain in high contrast: one layer, no pictures', () => {
+    const { layers, images } = layered(push, true);
+    expect(layers.length).toBe(1);
+    expect(images.length).toBe(0);
   });
 });
