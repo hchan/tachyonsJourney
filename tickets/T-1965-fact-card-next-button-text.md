@@ -2,7 +2,7 @@
 id: T-1965
 title: The Next button on the fact card follows the text size
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: none
 priority: normal
