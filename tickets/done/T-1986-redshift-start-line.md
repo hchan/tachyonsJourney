@@ -2,7 +2,7 @@
 id: T-1986
 title: Show where the light started on the redshift strips
 kind: feature
-status: ready
+status: done
 chapter: ch10
 parent: T-1933
 priority: normal

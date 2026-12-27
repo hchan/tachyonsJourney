@@ -48,6 +48,8 @@ const GLYPH: Record<Marker, string> = {
 // and the win fact from spec.tip; WIN_FACT is only the fallback when the spec has no tip.
 const CAPTION =
   'Each strip goes from violet on the left to red on the right. Numbers are in nanometres (nm), a billionth of a metre.';
+/** What the dashed lines are. An established fact, tagged as the win line is. */
+const DASH_CAPTION = 'Dashes show where the line was before space stretched its light.';
 /** The win line states an established fact (content-science rule), so it carries that tag. */
 const WIN_FACT = 'A line that has moved further towards red usually means a galaxy further away.';
 const COPY = {
@@ -117,6 +119,19 @@ function paintStrips(g: Phaser.GameObjects.Graphics, count: number, plain: boole
       g.fillStyle(INK, 0.14);
       g.fillRoundedRect(x + 3, STRIP_Y + STRIP_H - 7, w - 6, 5, 2.5);
     }
+  }
+}
+
+/**
+ * The dashes where the line began, on the canvas: from just under a card to just over the caption,
+ * so that they show past both ends of the marker even when the shift is smaller than its width.
+ */
+function paintRestLine(g: Phaser.GameObjects.Graphics, at: number, plain: boolean): void {
+  for (let y = STRIP_Y - 18; y < STRIP_Y + STRIP_H + 12; y += 8) {
+    g.fillStyle(plain ? 0x000000 : INK, 1);
+    g.fillRect(at - 2, y - 1, 4, 7);
+    g.fillStyle(0xffffff, 1);
+    g.fillRect(at - 1, y, 2, 5);
   }
 }
 
@@ -435,8 +450,9 @@ export class RedshiftGame extends MiniGameScene {
         : i === this.selected
           ? '4px solid #fff'
           : '2px solid #888';
-      const tick = b.children[1]?.firstElementChild as HTMLElement | null | undefined;
+      const [tick, rest] = (b.children[1]?.children ?? []) as unknown as HTMLElement[];
       if (tick) tick.style.left = `${stripPos(g.observedNm) * 100}%`;
+      if (rest) rest.style.left = `${stripPos(g.restNm) * 100}%`;
     });
     this.fit();
   }
@@ -652,6 +668,8 @@ export class RedshiftGame extends MiniGameScene {
         g.lineStyle(3, 0xffffff, 1);
         g.strokeRect(x, STRIP_Y, w, STRIP_H);
       }
+      // Drawn first: the marker lies over the dashes.
+      paintRestLine(g, x + stripPos(gal.restNm) * w, this.highContrast);
       // White between dark edges, so that the line reads on every colour of the strip.
       const at = x + stripPos(gal.observedNm) * w;
       const edge = this.highContrast ? 3 : 2;
@@ -712,7 +730,7 @@ export class RedshiftGame extends MiniGameScene {
 
     const caption = document.createElement('p');
     caption.style.cssText = `position:absolute;left:0;right:0;top:${((STRIP_Y + STRIP_H + 12) / HEIGHT) * 100}%;margin:0;text-align:center;`;
-    caption.textContent = CAPTION;
+    caption.textContent = `${CAPTION} ${DASH_CAPTION} (${tagLabel('established').toLowerCase()} science)`;
 
     const controls = document.createElement('div');
     controls.style.cssText = `position:absolute;left:0;right:0;bottom:12px;text-align:center;`;
@@ -805,8 +823,13 @@ export class RedshiftGame extends MiniGameScene {
       strip.setAttribute('aria-hidden', 'true');
       strip.style.cssText = `display:none;position:relative;height:calc(${STRIP_H}px * var(--ui-scale,1));margin:4px 4px 0;background:${STRIP_GRADIENT};${this.highContrast ? 'border:3px solid #fff;' : 'border-radius:6px;'}`;
       const tick = document.createElement('span');
-      tick.style.cssText = `position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 ${this.highContrast ? '3px #000' : '2px #15101f'};`;
-      strip.append(tick);
+      // Short of the strip's edges, and over the dashes, which run past them.
+      tick.style.cssText = `position:absolute;top:calc(5px * var(--ui-scale,1));bottom:calc(5px * var(--ui-scale,1));z-index:1;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 ${this.highContrast ? '3px #000' : '2px #15101f'};`;
+      const rest = document.createElement('span');
+      const dark = this.highContrast ? '#000' : '#15101f';
+      const past = this.highContrast ? 7 : 5;
+      rest.style.cssText = `position:absolute;top:-${past}px;bottom:-${past}px;width:2px;margin-left:-1px;background:repeating-linear-gradient(180deg,#fff 0 4px,transparent 4px 7px);filter:drop-shadow(1px 0 0 ${dark}) drop-shadow(-1px 0 0 ${dark});`;
+      strip.append(tick, rest);
       b.append(text, strip, makeGalaxy(this.highContrast));
       b.addEventListener('pointerdown', (ev) => {
         // A fresh press clears any click flag a drag left behind.
