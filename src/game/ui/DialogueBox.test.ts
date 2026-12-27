@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { contrastRatio } from '../../core/contrast';
 import { DialogueBox, PORTRAIT_SHEET_CSS, visibleChars } from './DialogueBox';
 import { HIT_CSS } from '../../core/uiScale';
 import type { StoryLine } from '../../story/types';
@@ -565,5 +568,72 @@ describe('DialogueBox', () => {
     );
     expect(speaker?.style.fontFamily).toMatch(/^var\(--tj-display-font/);
     box.destroy();
+  });
+});
+
+describe('the deep-blue panels (T-1934)', () => {
+  const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const body = (selector: string): string => {
+    for (const m of html.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const sels = (m[1] ?? '').split(',').map((x) => x.trim().replace(/\s+/g, ' '));
+      if (sels.includes(selector)) return (m[2] ?? '').replace(/\s+/g, ' ');
+    }
+    return '';
+  };
+
+  it('the box is rounded, deep blue, and edged inside so its text does not move', () => {
+    FakeEl.active = null;
+    const doc = makeDoc();
+    const box = new DialogueBox(new FakeEl(doc) as unknown as HTMLElement, { reducedMotion: true, onDone: () => {} });
+    const st = (box.element as unknown as FakeEl).style;
+    expect(st.background).toBe('rgba(27, 37, 64, 0.94)');
+    expect(st.borderRadius).toBe('16px');
+    expect(st.boxShadow).toContain('inset 0 0 0 2px #7f9cf0');
+    expect(st.border).toBeUndefined();
+    box.destroy();
+  });
+
+  it('dialogs match: rounded, deep blue, with a soft edge of the same width as before', () => {
+    const r = body('[role="dialog"]');
+    expect(r).toContain('background: #1b2540');
+    expect(r).toContain('color: #e8eefc');
+    expect(r).toContain('border: 2px solid #7f9cf0');
+    expect(r).toContain('border-radius: 16px');
+    expect(r).toContain('scrollbar-color: #7f9cf0 transparent');
+  });
+
+  it('the page behind the game is deep blue-black', () => {
+    expect(body('body')).toContain('background: #0B0E2A');
+    // The corner link's backing is the same colour, so it is no dark square on the page.
+    expect(body('#privacy-link')).toContain('background: rgba(11, 14, 42, 0.85)');
+  });
+
+  it('the speaker name is a tag apart from the line, with no extra height', () => {
+    const r = body('.dialogue-box__speaker');
+    expect(r).toContain('width: fit-content');
+    expect(r).toContain('padding: 0 0.5em');
+    const fg = /(?<![-\w])color: (#[0-9a-f]{6})/.exec(r)?.[1] ?? '';
+    const bg = /background: (#[0-9a-f]{6})/.exec(r)?.[1] ?? '';
+    expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('high contrast is black and white, with a white edge on the panels and no soft shadow', () => {
+    const all = (sel: string): string =>
+      [...html.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter((m) => (m[1] ?? '').split(',').some((x) => x.trim() === `html[data-high-contrast="true"] ${sel}`))
+        .map((m) => m[2])
+        .join(' ');
+    for (const sel of ['.dialogue-box', '[role="dialog"]', '[role="alertdialog"]']) {
+      expect(all(sel), sel).toContain('background: #000000 !important');
+    }
+    for (const sel of ['[role="dialog"]', '[role="alertdialog"]']) {
+      expect(all(sel), sel).toContain('border-color: #ffffff !important');
+      expect(all(sel), sel).toContain('box-shadow: none !important');
+    }
+    // The dialogue box has no border, so its edge is drawn inside, as in the usual look.
+    expect(all('.dialogue-box')).toContain('box-shadow: inset 0 0 0 2px #ffffff !important');
+    const name = all('.dialogue-box__speaker');
+    expect(name).toContain('background: #ffffff !important');
+    expect(name).toContain('color: #000000 !important');
   });
 });

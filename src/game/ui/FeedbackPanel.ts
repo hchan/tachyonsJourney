@@ -111,13 +111,10 @@ export function openFeedbackPanel(
     if (noted) return;
     noted = true;
     confusingButton.setAttribute('aria-disabled', 'true');
-    // Resting look in colours: the button's own opacity would fade its focus ring too.
-    confusingButton.style.background = 'rgba(239,239,239,0.6)';
-    confusingButton.style.border = '2px solid rgba(118,118,118,0.6)';
-    confusingButton.style.borderRadius = '4px';
-    // High contrast forces `color` and leaves this alone, so the words still grey there.
-    confusingButton.style.webkitTextFillColor = 'color-mix(in srgb, currentColor 60%, black)';
-    confusingButton.style.cursor = 'default';
+    // index.html draws the faded button for aria-disabled, in colours: the button's own opacity
+    // would fade its focus ring too. High contrast forces `color` and leaves this alone, so the
+    // words still grey there.
+    confusingButton.style.webkitTextFillColor = 'color-mix(in srgb, currentColor 70%, black)';
     recordConfusing(opts.store, opts.chapterId, opts.stepIndex);
     status.textContent = FEEDBACK_TEXT.confusingDone;
     refresh();

@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { contrastRatio } from '../../core/contrast';
 import { loadFeedback } from '../../core/feedback';
 import { FEEDBACK_TEXT, openFeedbackPanel } from './FeedbackPanel';
 
@@ -182,12 +185,12 @@ describe('openFeedbackPanel', () => {
     b.dispatch('click');
     // The button's own opacity would fade its focus ring too.
     expect(b.style.opacity).toBeUndefined();
-    expect(b.style).toMatchObject({
-      background: 'rgba(239,239,239,0.6)',
-      border: '2px solid rgba(118,118,118,0.6)',
-      cursor: 'default',
+    // The faded fill and edge come from the page's aria-disabled rule; no light grey of its own.
+    expect(b.style).toEqual({
+      minHeight: expect.any(String),
+      minWidth: expect.any(String),
       // High contrast forces `color`; this greys whatever colour the words have.
-      webkitTextFillColor: 'color-mix(in srgb, currentColor 60%, black)',
+      webkitTextFillColor: 'color-mix(in srgb, currentColor 70%, black)',
     });
     expect(doc.activeElement).toBe(b);
     expect(b.textContent).toBe(FEEDBACK_TEXT.confusing);
@@ -236,5 +239,78 @@ describe('openFeedbackPanel', () => {
     expect(doc.activeElement).toBe(btn('Not fun'));
     doc.dispatch('keydown', { key: 'Tab', shiftKey: true });
     expect(doc.activeElement).toBe(btn('Close'));
+  });
+});
+
+describe('the shared button look in index.html (T-1934)', () => {
+  const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const PAGE = '#0B0E2A';
+  const rules = [...html.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+    selector: (m[1] ?? '').trim().replace(/\s+/g, ' '),
+    body: (m[2] ?? '').replace(/\s+/g, ' ').trim(),
+  }));
+  const body = (selector: string): string => rules.find((r) => r.selector === selector)?.body ?? '';
+  const hex = (selector: string, prop: string): string =>
+    new RegExp(`(?<![-\\w])${prop}: (#[0-9a-fA-F]{6})`).exec(body(selector))?.[1] ?? '';
+  const BASE = ':where(button)';
+  const OFF = ':where(button:disabled, button[aria-disabled="true"])';
+
+  it('has no specificity, so inline styles and dialog sizes still win', () => {
+    const shared = rules.filter((r) => /(?<!-)button/.test(r.selector) && r.selector.startsWith(':where('));
+    expect(shared.map((r) => r.selector)).toEqual([
+      BASE,
+      ':where(button:hover)',
+      ':where(button:active)',
+      ':where(button[aria-pressed="true"])',
+      OFF,
+      ':where(button[aria-pressed="true"]:disabled)',
+    ]);
+  });
+
+  it('never changes a button box: no size, padding, font or border width', () => {
+    for (const r of rules.filter((x) => x.selector.startsWith(':where('))) {
+      const props = r.body.split(';').map((d) => d.split(':')[0]?.trim()).filter(Boolean);
+      for (const p of props) {
+        expect(p, r.selector).toMatch(/^(background|color|border-style|border-color|border-radius|box-shadow|transition|cursor)$/);
+      }
+    }
+    expect(body(BASE)).toContain('border-style: solid');
+    expect(body(BASE)).toContain('border-radius: 12px');
+  });
+
+  it('text reads at 4.5:1 in every state, and the edge stands 3:1 off the page', () => {
+    const states: Array<[string, string]> = [
+      [BASE, BASE],
+      [':where(button:hover)', BASE],
+      [':where(button:active)', BASE],
+      [':where(button[aria-pressed="true"])', BASE],
+      [OFF, OFF],
+    ];
+    for (const [fill, text] of states) {
+      expect(contrastRatio(hex(text, 'color'), hex(fill, 'background')), fill).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrastRatio(hex(BASE, 'border-color'), PAGE)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(hex(OFF, 'border-color'), PAGE)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('a disabled button differs from a ready one and stays readable with its words greyed', () => {
+    for (const p of ['background', 'color', 'border-color']) expect(hex(OFF, p), p).not.toBe(hex(BASE, p));
+    expect(body(OFF)).toContain('box-shadow: none');
+    // The resting buttons also mix 70% of the text colour with black (their inline text fill).
+    const grey = `#${[1, 3, 5]
+      .map((i) => Math.round(parseInt(hex(OFF, 'color').slice(i, i + 2), 16) * 0.7).toString(16).padStart(2, '0'))
+      .join('')}`;
+    expect(contrastRatio(grey, hex(OFF, 'background'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('a switched-on button has a ring, not only a colour', () => {
+    expect(body(':where(button[aria-pressed="true"])')).toContain('box-shadow: inset 0 0 0 3px');
+  });
+
+  it('high contrast keeps black, white and the white edge, and drops the shadows', () => {
+    expect(body('html[data-high-contrast="true"] button')).toBe('border: 2px solid #ffffff !important;');
+    expect(body('html[data-high-contrast="true"] button:not([aria-pressed="true"])')).toBe(
+      'box-shadow: none !important;',
+    );
   });
 });

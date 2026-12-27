@@ -2,7 +2,7 @@
 id: T-1934
 title: One friendly look for buttons, dialogs and the dialogue box
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: high
