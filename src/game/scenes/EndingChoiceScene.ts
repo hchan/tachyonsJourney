@@ -8,6 +8,23 @@ import { bodyFontStack } from '../ui/fonts';
 import { uiFont } from '../../core/uiScale';
 import { SceneKey } from './keys';
 import { REDUCED_MOTION_REGISTRY_KEY, readReducedMotion } from '../reducedMotionRead';
+import { starSkyCss } from './storyBeat';
+
+const HC = 'html[data-high-contrast="true"]';
+/** Side room that keeps the column clear of Menu (top right) and Privacy (bottom right). */
+const CORNER = 'calc(3.5rem * var(--ui-scale, 1) + 2rem)';
+
+/**
+ * The choice screen's look (T-1966): the fact card's starry navy sky behind a centred column.
+ * The column stays clear of the corner buttons at every scroll position; small windows give the
+ * left side back to the text.
+ */
+export const ENDING_CHOICE_CSS = `
+.ending-choice { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: safe center; padding: 1rem ${CORNER}; scrollbar-color: #7f9cf0 transparent; background-color: rgba(0, 0, 0, 0.75); background-image: ${starSkyCss(90, 1966)}, linear-gradient(rgba(28, 40, 92, 0.45), rgba(28, 40, 92, 0.45)); }
+.ending-choice > div { flex: 0 0 auto; width: 100%; max-width: 46em; }
+@media (max-width: 1023px) { .ending-choice { padding-left: 0.75rem; } }
+${HC} .ending-choice { background: #000000; scrollbar-color: #ffffff transparent; }
+`;
 
 /**
  * The chapter 12 fate choice: one or two questions, each with a teach card, then either an ending
@@ -23,6 +40,9 @@ interface Mods {
 
 export class EndingChoiceScene extends Phaser.Scene {
   private root?: HTMLElement;
+  /** The question comes first and the found strip after it, in the page as on screen. */
+  private panelSlot?: HTMLElement;
+  private listSlot?: HTMLElement;
   private panel?: EndingChoicePanel;
   private list?: EndingsFoundList;
   private done = false;
@@ -48,19 +68,27 @@ export class EndingChoiceScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
 
     const root = document.createElement('div');
+    root.className = 'ending-choice';
     Object.assign(root.style, {
       position: 'absolute',
       inset: '0',
-      zIndex: '10',
+      // Below the Menu button (10): at 10 this full-window screen, added later, covered it.
+      zIndex: '9',
       pointerEvents: 'auto',
       overflowY: 'auto',
       color: '#fff',
-      background: 'rgba(0, 0, 0, 0.75)',
       fontFamily: bodyFontStack(),
       fontSize: uiFont(1.25),
     });
+    const style = document.createElement('style');
+    style.textContent = ENDING_CHOICE_CSS;
+    const panelSlot = document.createElement('div');
+    const listSlot = document.createElement('div');
+    root.append(style, panelSlot, listSlot);
     uiRootFor(this.game).el.append(root);
     this.root = root;
+    this.panelSlot = panelSlot;
+    this.listSlot = listSlot;
     this.mount(data, gen, root).catch(() => {
       // The pieces could not load: never leave the child stuck, carry on with the story.
       if (gen !== this.generation || this.done) return;
@@ -76,23 +104,23 @@ export class EndingChoiceScene extends Phaser.Scene {
       import('../../story/endingChoices'),
     ]);
     // A shutdown or restart while loading leaves nothing to mount.
-    if (gen !== this.generation || this.root !== root) return;
+    if (gen !== this.generation || this.root !== root || !this.listSlot) return;
     this.mods = {
       Panel: panel.EndingChoicePanel,
       List: list.EndingsFoundList,
       questions: choices.FATE_QUESTIONS,
       start: choices.FATE_START,
     };
-    this.list = new this.mods.List(root, data.found);
+    this.list = new this.mods.List(this.listSlot, data.found);
     this.ask(data, this.mods.start);
   }
 
   private ask(data: EndingChoiceSceneData, id: FateQuestionId): void {
-    const root = this.root;
+    const slot = this.panelSlot;
     const mods = this.mods;
-    if (!root || !mods) return;
+    if (!slot || !mods) return;
     this.panel?.destroy();
-    this.panel = new mods.Panel(root, mods.questions[id], {
+    this.panel = new mods.Panel(slot, mods.questions[id], {
       reducedMotion: this.reduced,
       onChoose: (option) => this.choose(data, option),
     });
@@ -133,6 +161,8 @@ export class EndingChoiceScene extends Phaser.Scene {
     this.list = undefined;
     this.root?.remove();
     this.root = undefined;
+    this.panelSlot = undefined;
+    this.listSlot = undefined;
     const back = this.previousFocus as (HTMLElement & { isConnected?: boolean }) | null;
     this.previousFocus = null;
     if (back && back.isConnected && typeof back.focus === 'function') back.focus();

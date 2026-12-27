@@ -5,6 +5,7 @@ import type { EndingId } from '../../story/types';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { uiRootFor } from '../ui/uiRoot';
 import { otherModalOpen } from '../ui/modalOpen';
+import { bodyFontStack, displayFontCss } from '../ui/fonts';
 import type { EndingsFoundList } from '../ui/EndingsFoundList';
 import type { EpilogueCards } from '../ui/EpilogueCards';
 import type { JourneyCard } from '../ui/JourneyCard';
@@ -25,6 +26,49 @@ export const ENDING_TEXT = {
 } as const;
 
 let nextFriendId = 0;
+
+const HC = 'html[data-high-contrast="true"]';
+/** Side room that keeps the panel clear of Menu (top right) and Privacy (bottom right). */
+const CORNER = 'calc(3.5rem * var(--ui-scale, 1) + 2rem)';
+
+/** Room inside the panel's left and right edges, the same for every row whatever its text size. */
+const PAD = 'min(calc(2rem * var(--ui-scale, 1)), 3vw)';
+const RULE = 'linear-gradient(rgba(127, 156, 240, 0.45), rgba(127, 156, 240, 0.45))';
+
+/**
+ * The ending screen's look (T-1966): one panel in the fact card's colours over the lightly dimmed
+ * backdrop. The panel is drawn by the rows themselves, which stack with no gap, so the whole window
+ * still scrolls. Each row overlaps the 1px of padding under the one before, or hairlines show
+ * between them at display scales such as 125%. The found list, epilogue cards and journey card are
+ * styled here only as they sit inside it.
+ */
+export const ENDING_CSS = `
+.ending { box-sizing: border-box; padding: 1rem ${CORNER}; scrollbar-color: #7f9cf0 transparent; }
+.ending > * { box-sizing: border-box; flex: 0 0 auto; width: min(calc(45rem * var(--ui-scale, 1)), 100%); margin: 0; padding: 0.8em ${PAD} 1px; line-height: 1.45; overflow-wrap: break-word; background: #1b2540; color: #e8eefc; border: solid #7f9cf0; border-width: 0 2px; }
+.ending > * + * { margin-top: -1px; }
+.ending > div:empty, .ending > [role="status"]:empty { padding-top: 0; }
+.ending > h1 { padding-top: 0.7em; border-top-width: 2px; border-radius: 16px 16px 0 0; font-size: 1.7em; line-height: 1.2; color: #ffe9a8; text-wrap: balance; }
+.ending > .ending__note { padding-top: 1.6em; color: #c3cae3; font-size: 0.9em; background-image: ${RULE}; background-repeat: no-repeat; background-position: center 0.8em; background-size: calc(100% - 4em) 1px; }
+.ending > .ending__friend { color: #ffe9a8; text-wrap: balance; }
+.ending > .ending__actions { padding-bottom: 1.2em; border-bottom-width: 2px; border-radius: 0 0 16px 16px; }
+.ending .endings-found { margin: 0; }
+.ending summary { box-sizing: border-box; padding: 0.6em 0.9em; cursor: pointer; border: 2px solid #7f9cf0; border-radius: 12px; font-weight: bold; }
+.ending details ul { display: flex; flex-direction: column; gap: 0.5em; margin: 0.5em 0 0; padding: 0; text-align: left; list-style-type: ""; }
+.ending details li { padding: 0.6em 0.9em; border-radius: 12px; background: #131b38; }
+.ending details h3 { display: inline; margin: 0 0.6em 0 0; font-size: 1.05em; color: #ffe9a8; }
+.ending details li span { display: inline-block; padding: 0 0.6em; border: 2px solid #6b77a3; border-radius: 999px; font-size: 0.8em; }
+.ending details li p { margin: 0.4em 0; }
+.ending .journey-card { padding: 0.8em 1em; text-align: left; border-radius: 12px; background: #131b38; }
+.ending .journey-card h2 { margin: 0 0 0.5em; line-height: 1.2; color: #ffe9a8; text-wrap: balance; }
+.ending .journey-card ol { margin: 0 0 0.8em; }
+.ending button { padding: 0.5em 1.2em; font-size: 1em; }
+@media (max-width: 1023px) { .ending { padding-left: 0.75rem; } }
+${HC} .ending { scrollbar-color: #ffffff transparent; }
+${HC} .ending > * { background-color: #000000; color: #ffffff; border-color: #ffffff; }
+${HC} .ending > .ending__note { background-image: linear-gradient(#ffffff, #ffffff); }
+${HC} .ending details li, ${HC} .ending .journey-card { background: #000000; border: 2px solid #ffffff; }
+${HC} .ending h1, ${HC} .ending h2, ${HC} .ending h3, ${HC} .ending > .ending__friend, ${HC} .ending summary, ${HC} .ending details li span { color: #ffffff; border-color: #ffffff; }
+`;
 
 export interface EndingSceneData {
   readonly ending?: EndingId | null;
@@ -81,30 +125,36 @@ export function buildEndingDom(
   root.setAttribute('aria-label', 'The ending');
   root.dataset['ending'] = ending.id;
   root.dataset['textSize'] = textSize;
+  root.className = 'ending';
   Object.assign(root.style, {
     position: 'absolute',
     inset: '0',
-    zIndex: '10',
+    // Below the Menu button (10): at 10 this full-window screen, added later, covered it.
+    zIndex: '9',
     pointerEvents: 'auto',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'safe center',
-    gap: '1rem',
-    padding: '2rem',
     overflowY: 'auto',
     textAlign: 'center',
     color: '#fff',
-    background: 'rgba(0, 0, 0, 0.75)',
-    fontFamily: 'sans-serif',
+    // Light, so the 3D backdrop shows round the panel that holds the text.
+    background: 'rgba(0, 0, 0, 0.3)',
+    fontFamily: bodyFontStack(),
     fontSize: uiFont(1.25),
   });
+
+  const style = doc.createElement('style');
+  style.textContent = ENDING_CSS;
+  root.appendChild(style);
 
   const heading = doc.createElement('h1');
   heading.textContent = ending.title;
   // Focusable by script only: not a Tab stop, and no ring around a title nobody can press.
   heading.tabIndex = -1;
   heading.style.outline = 'none';
+  heading.style.fontFamily = displayFontCss();
   root.appendChild(heading);
 
   for (const line of ending.lines) {
@@ -115,7 +165,7 @@ export function buildEndingDom(
 
   const note = doc.createElement('p');
   note.textContent = `${ending.tag === 'what-if' ? 'What-if: ' : ''}${ending.note}`;
-  note.style.opacity = '0.85';
+  note.className = 'ending__note';
   root.appendChild(note);
 
   const listSlot = doc.createElement('div');
@@ -137,10 +187,12 @@ export function buildEndingDom(
     const friend = doc.createElement('p');
     friendId = friend.id = `ending-friend-${++nextFriendId}`;
     friend.textContent = ENDING_TEXT.friend;
+    friend.className = 'ending__friend';
     root.appendChild(friend);
   }
 
   const actions = doc.createElement('div');
+  actions.className = 'ending__actions';
   actions.style.display = 'flex';
   actions.style.flexWrap = 'wrap';
   actions.style.justifyContent = 'center';

@@ -15,13 +15,14 @@ const panels: {
   q: { id: string; options: { outcome: unknown }[] };
   opts: PanelOpts;
   destroy: ReturnType<typeof vi.fn>;
+  parent: unknown;
 }[] = [];
-const lists: { found: unknown; destroy: ReturnType<typeof vi.fn> }[] = [];
+const lists: { parent: unknown; found: unknown; destroy: ReturnType<typeof vi.fn> }[] = [];
 vi.mock('../ui/EndingChoicePanel', () => ({
   EndingChoicePanel: class {
     destroy = vi.fn();
     constructor(
-      _p: unknown,
+      public parent: unknown,
       public q: never,
       public opts: PanelOpts,
     ) {
@@ -33,7 +34,7 @@ vi.mock('../ui/EndingsFoundList', () => ({
   EndingsFoundList: class {
     destroy = vi.fn();
     constructor(
-      _p: unknown,
+      public parent: unknown,
       public found: unknown,
     ) {
       lists.push(this);
@@ -93,6 +94,22 @@ describe('EndingChoiceScene', () => {
     const container = host.append.mock.calls[0]![0] as { style: Record<string, string> };
     expect(container.style.overflowY).toBe('auto');
     expect(container.style.position).toBe('absolute');
+  });
+
+  it('sits below the Menu button (z 10), which it would otherwise cover', async () => {
+    await setup();
+    const host = uiRoot.el as { append: ReturnType<typeof vi.fn> };
+    const container = host.append.mock.calls[0]![0] as { style: Record<string, string> };
+    expect(Number(container.style.zIndex)).toBeLessThan(10);
+  });
+
+  it('puts the question before the found strip in the page, as it is read', async () => {
+    await setup();
+    const host = uiRoot.el as { append: ReturnType<typeof vi.fn> };
+    const container = host.append.mock.calls[0]![0] as { append: ReturnType<typeof vi.fn> };
+    const [, panelSlot, listSlot] = container.append.mock.calls[0]!;
+    expect(panels[0]!.parent).toBe(panelSlot);
+    expect(lists[0]!.parent).toBe(listSlot);
   });
 
   it('routes a question outcome to the next panel, an ending to onEnding, continue to onDone', async () => {
@@ -172,8 +189,10 @@ describe('EndingChoiceScene', () => {
     scene.create(data);
     scene.create(data);
     await vi.waitFor(() => expect(panels).toHaveLength(1));
-    const live = () => made.filter((el) => !el.removed).length;
-    expect(made).toHaveLength(2);
+    // Roots only: the style and the two slots leave the page with their root.
+    const roots = () => made.filter((el) => el.className === 'ending-choice');
+    const live = () => roots().filter((el) => !el.removed).length;
+    expect(roots()).toHaveLength(2);
     expect(live()).toBe(1);
     (scene.events.once.mock.calls[1]![1] as () => void).call(scene);
     expect(live()).toBe(0);

@@ -17,6 +17,23 @@ export interface EndingChoicePanelOptions {
   reducedMotion?: boolean;
 }
 
+const HC = 'html[data-high-contrast="true"]';
+
+/**
+ * The question's look (T-1966): the question large, the choices equal in a row that wraps, and the
+ * teach card centred under them. Size and place only: buttons keep the shared colours and states.
+ */
+export const ENDING_CHOICE_PANEL_CSS = `
+.ending-choice-panel { text-align: center; line-height: 1.4; }
+.ending-choice-panel__kicker { margin: 0 0 0.5em; line-height: 1.25; color: #ffe9a8; }
+.ending-choice-panel__question { max-width: 27em; margin: 0 auto 1.1em; font-size: 1.4em; font-weight: bold; line-height: 1.35; text-wrap: balance; color: #ffffff; }
+.ending-choice-panel__choices { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 0.8em; }
+.ending-choice-panel__choices button { flex: 0 1 13em; padding: 0.8em 0.7em; line-height: 1.25; text-wrap: balance; }
+.ending-choice-panel .fact-card { margin: 1.1em auto 0; }
+.ending-choice-panel__next { display: block; margin: 1em auto 0; padding: 0.6em 2em; }
+${HC} .ending-choice-panel__kicker { color: #ffffff; }
+`;
+
 type Fn = (e: never) => void;
 let nextId = 0;
 
@@ -44,22 +61,29 @@ export class EndingChoicePanel {
     root.setAttribute('role', 'region');
     root.setAttribute('aria-labelledby', `${uid}-prompt`);
     root.dataset.motion = opts.reducedMotion ? 'reduced' : 'full';
-    root.style.padding = '1rem';
+    root.className = 'ending-choice-panel';
+    root.style.padding = '0.5rem 0';
     root.style.boxSizing = 'border-box';
     root.style.fontSize = uiFont(1);
     root.style.pointerEvents = 'auto';
 
+    const style = doc.createElement('style');
+    style.textContent = ENDING_CHOICE_PANEL_CSS;
+
     const region = doc.createElement('h2');
+    region.className = 'ending-choice-panel__kicker';
     region.textContent = ENDING_CHOICE_TEXT.region;
     region.tabIndex = -1;
     this.heading = region;
-    region.style.fontSize = uiFont(1.4);
+    region.style.fontSize = uiFont(1.1);
     const prompt = doc.createElement('p');
     prompt.id = `${uid}-prompt`;
+    prompt.className = 'ending-choice-panel__question';
     prompt.textContent = question.prompt;
-    root.append(region, prompt);
+    root.append(style, region, prompt);
 
     const group = doc.createElement('div');
+    group.className = 'ending-choice-panel__choices';
     group.setAttribute('role', 'group');
     group.setAttribute('aria-label', ENDING_CHOICE_TEXT.optionsLabel);
     for (const option of question.options) {
@@ -71,7 +95,6 @@ export class EndingChoicePanel {
       b.style.minHeight = HIT_CSS;
       b.style.minWidth = HIT_CSS;
       b.style.fontSize = uiFont(1.2);
-      b.style.display = 'block';
       this.listen(b, 'click', () => this.pick(option));
       this.listenNoRepeat(b);
       this.buttons.push(b);
@@ -91,6 +114,7 @@ export class EndingChoicePanel {
 
     this.next = doc.createElement('button');
     this.next.type = 'button';
+    this.next.className = 'ending-choice-panel__next';
     this.next.textContent = ENDING_CHOICE_TEXT.next;
     this.next.style.minHeight = HIT_CSS;
     this.next.style.minWidth = HIT_CSS;
