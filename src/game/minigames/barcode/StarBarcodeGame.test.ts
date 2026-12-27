@@ -240,6 +240,20 @@ describe('StarBarcodeGame', () => {
     expect(layoutLines([...ELEMENT_LINES_NM.hydrogen]).every((m) => m.nm.length === 1)).toBe(true);
   });
 
+  it('keeps every line in place and brackets only one element, whatever the star holds', () => {
+    for (let mask = 1; mask < 1 << ELEMENT_IDS.length; mask++) {
+      const held = ELEMENT_IDS.filter((_, i) => mask & (1 << i));
+      const marks = layoutLines(held.flatMap((e) => [...ELEMENT_LINES_NM[e]]));
+      const xs = marks.flatMap((m) => [...m.xs]);
+      for (const e of held) {
+        const own = layoutLines(ELEMENT_LINES_NM[e]).flatMap((m) => [...m.xs]);
+        expect(xs, held.join()).toEqual(expect.arrayContaining(own));
+      }
+      const doublets = marks.filter((m) => m.nm.length === 2).map((m) => m.nm);
+      expect(doublets, held.join()).toEqual(held.includes('sodium') ? [[589.0, 589.6]] : []);
+    }
+  });
+
   it('shows ruler numbers, row labels and the doublet label as DOM text', () => {
     start();
     const texts = all().map((n) => n.textContent);
@@ -926,6 +940,41 @@ describe('StarBarcodeGame starlight', () => {
       expect(column.colour).toBe(spectrumColour(nm + 1 / 6));
     }
     expect(darkXs(stage)).toEqual(xsOf(mysteryLines(priv().round as never)));
+  });
+
+  /** The ends of every doublet bracket in the lines of a picture. */
+  const brackets = (lines: Picture['lines']): [number, number][] =>
+    lines.filter(([x1, , x2]) => x1 !== x2).map(([x1, , x2]) => [x1, x2]);
+
+  it('draws each line of a helium and sodium star where its element row draws it', () => {
+    const s = starlight(mk({ seed: 4 }));
+    expect([...(priv().round.elements as ElementId[])].sort()).toEqual(['helium', 'sodium']);
+    const stage = s.picture('barcode-stage');
+    for (const e of ['helium', 'sodium'] as const) {
+      const row = darkXs(s.picture(`barcode-row-${e}`));
+      expect(darkXs(stage)).toEqual(expect.arrayContaining(row));
+    }
+    // One bracket, under sodium's own pair.
+    expect(brackets(stage.lines)).toEqual(brackets(s.picture('barcode-row-sodium').lines));
+    expect(brackets(stage.lines)).toHaveLength(1);
+  });
+
+  it('does the same in high contrast', () => {
+    const s = starlight(mk({ seed: 4 }), true);
+    emit('keydown-TWO');
+    emit('keydown-THREE');
+    const lines = s.drawn[0]!.lines;
+    // The top of each strip: the star, then the helium and sodium rows.
+    const at = (y: number): Picture => ({
+      key: '',
+      fills: [],
+      lines: lines.filter(([, y1]) => y1 === y),
+    });
+    const star = darkXs(at(180));
+    for (const y of [320, 360]) {
+      expect(darkXs(at(y)).length).toBeGreaterThan(0);
+      expect(star).toEqual(expect.arrayContaining(darkXs(at(y))));
+    }
   });
 
   it('bakes one row for each element, shown only while it is picked', () => {

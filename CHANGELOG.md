@@ -1637,3 +1637,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The magnet game has a chunky copper wire with a clear current arrow and softer field marks, and the wire's wobble no longer gives away the next answer. (T-1957)
 - The redshift game now shows a small galaxy on each card and strips coloured from violet to red. (T-1958)
 - Star Kitchen tiles now stay where they are and stay bright when two atoms fuse, even when you fuse twice in quick succession. (T-1983)
+- In the starlight barcode game, a star with both helium and sodium now shows its dark lines in the same places as the element rows, and the pair bracket marks sodium's two lines. (T-1979)
