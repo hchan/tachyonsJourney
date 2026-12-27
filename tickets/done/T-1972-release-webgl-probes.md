@@ -2,7 +2,7 @@
 id: T-1972
 title: Let go of the graphics context after checking for WebGL2
 kind: bug
-status: ready
+status: done
 chapter: all
 priority: normal
 size: S

@@ -45,7 +45,6 @@ const {
   PULSE_MIN,
   PULSE_MAX,
   buildTitleDom,
-  webgl2Available,
   starField,
   canContinue,
   TitleScene,
@@ -117,16 +116,7 @@ describe('titleScale', () => {
   });
 });
 
-describe('webgl2Available / starField / canContinue', () => {
-  it('detects webgl2 without throwing', () => {
-    expect(webgl2Available(() => ({ getContext: () => ({}) }))).toBe(true);
-    expect(webgl2Available(() => ({ getContext: () => null }))).toBe(false);
-    expect(
-      webgl2Available(() => {
-        throw new Error('x');
-      }),
-    ).toBe(false);
-  });
+describe('starField / canContinue', () => {
   it('makes a repeatable sky', () => {
     expect(starField(10)).toEqual(starField(10));
     expect(starField(10)).toHaveLength(10);
@@ -1084,10 +1074,10 @@ describe('TitleScene reopen and bonus', () => {
 });
 
 describe('TitleScene backdrop races', () => {
-  function makeScene() {
+  function makeScene(getContext: () => unknown = () => ({})) {
     const parent = new FakeEl('div');
     vi.stubGlobal('document', {
-      createElement: (t: string) => (t === 'canvas' ? { getContext: () => ({}) } : new FakeEl(t)),
+      createElement: (t: string) => (t === 'canvas' ? { getContext } : new FakeEl(t)),
       body: new FakeEl('body'),
     });
     vi.stubGlobal('window', {
@@ -1139,6 +1129,23 @@ describe('TitleScene backdrop races', () => {
     await flush();
     expect(hostMock.stages).toHaveLength(1);
     expect(mountForScene).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
+
+  it('releases the context it made to ask about WebGL2, and asks once per page', async () => {
+    hostMock.stages.length = 0;
+    const mountForScene = vi.fn();
+    hostMock.getThreeHost.mockResolvedValue({ three: {}, mountForScene, unmount: vi.fn() });
+    const loseContext = vi.fn();
+    const getContext = vi.fn(() => ({ getExtension: () => ({ loseContext }) }));
+    const { scene, restart } = makeScene(getContext);
+    scene.create();
+    await flush();
+    restart();
+    await flush();
+    expect(mountForScene).toHaveBeenCalledTimes(2);
+    expect(getContext).toHaveBeenCalledOnce();
+    expect(loseContext).toHaveBeenCalledOnce();
     vi.unstubAllGlobals();
   });
 

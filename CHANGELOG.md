@@ -1628,3 +1628,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Next and Continue labels under a fact card now grow with the text size setting, matching the Menu button. (T-1965)
 - The star barcode game now shows starlight as a soft rainbow from violet to red, with clear dark lines and rounded, framed element rows. (T-1953)
 - The "What did we learn?" list at the end of a chapter now looks like the fact card, with each bullet next to its words. (T-1962)
+- The game now frees the spare graphics context it makes to check for 3D support, so the browser is less likely to drop the one the game is drawing with. (T-1972)

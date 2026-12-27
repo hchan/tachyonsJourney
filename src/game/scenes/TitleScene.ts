@@ -23,6 +23,7 @@ import {
   osPrefersReducedMotion,
   readReducedMotion,
 } from '../reducedMotionRead';
+import { webgl2Available } from '../webgl2Available';
 
 /** Registry key where the main session stores the Director (wiring is not done here). */
 export const DIRECTOR_REGISTRY_KEY = 'director';
@@ -53,15 +54,6 @@ export function titleScale(
   const phase = (((elapsedMs % periodMs) + periodMs) % periodMs) / periodMs;
   const wave = (1 - Math.cos(phase * 2 * Math.PI)) / 2; // 0 -> 1 -> 0
   return PULSE_MIN + (PULSE_MAX - PULSE_MIN) * wave;
-}
-
-/** True if a WebGL2 context can be made. Never throws. */
-export function webgl2Available(createCanvas: () => { getContext(id: string): unknown }): boolean {
-  try {
-    return Boolean(createCanvas().getContext('webgl2'));
-  } catch {
-    return false;
-  }
 }
 
 /** Star positions (0..1) for the no-WebGL fallback backdrop. Same seed, same sky. */
@@ -880,7 +872,7 @@ export class TitleScene extends Phaser.Scene {
     const gen = this.generation;
     let stage: PlanetStage | undefined;
     try {
-      if (!webgl2Available(() => document.createElement('canvas'))) throw new Error('no webgl2');
+      if (!webgl2Available()) throw new Error('no webgl2');
       const host = await getThreeHost(this.game);
       if (!this.alive || gen !== this.generation) return;
       stage = new PlanetStage(host.three, { reducedMotion: this.reduced });

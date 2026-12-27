@@ -6,6 +6,7 @@ import {
   type ThreeHost,
 } from '../../three/ThreeHost';
 import type { ChapterStage } from '../../three/stages/ChapterStage';
+import { webgl2Available } from '../webgl2Available';
 
 export interface StoryStageRequest {
   readonly game: GameLike;
@@ -15,14 +16,6 @@ export interface StoryStageRequest {
   readonly reducedMotion: boolean;
   /** False once the scene shut down or restarted: a late stage is then never mounted. */
   readonly isCurrent: () => boolean;
-}
-
-function webgl2Available(): boolean {
-  try {
-    return Boolean(document.createElement('canvas').getContext('webgl2'));
-  } catch {
-    return false;
-  }
 }
 
 /**
