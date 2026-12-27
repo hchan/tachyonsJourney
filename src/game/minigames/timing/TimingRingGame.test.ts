@@ -8,6 +8,7 @@ vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
 const { createSceneHarness } = await import('../testing/sceneHarness');
 const { winSparkle } = await import('../winSparkle');
 const { TimingRingGame, WIN_LINE } = await import('./TimingRingGame');
+const { CAST_GLYPHS } = await import('../castGlyph');
 const { FAR_PHASE, ORBIT_MS, TAPS_TO_ESCAPE, orbitPeriodMs, phaseAt } = await import('../../../core/timingRing');
 const { ch06 } = await import('../../../story/chapters/ch06-circle-of-life');
 const { SOUND_CUE_EVENT } = await import('../../../core/audio/cueEvents');
@@ -267,7 +268,8 @@ describe('TimingRingGame full teardown', () => {
     h.shutdown();
     h.create();
     const sceneListeners = h.sceneListeners();
-    expect(sceneListeners).toBeLessThanOrEqual(3);
+    // The game's own three, and two for each of its three baked pictures (stillArt).
+    expect(sceneListeners).toBeLessThanOrEqual(3 + 3 * 2);
     for (let i = 0; i < 3; i++) {
       h.shutdown();
       h.create();
@@ -326,46 +328,128 @@ describe('TimingRingGame pointer win', () => {
   });
 });
 
-describe('TimingRingGame high contrast', () => {
-  type Call = { m: string; a: unknown[] };
-  function build(hc: boolean): Call[] {
-    const calls: Call[] = [];
-    const proxy: unknown = new Proxy(() => proxy, {
-      get: (_t, m) =>
-        m === 'then'
-          ? undefined
-          : (...a: unknown[]) => {
-              calls.push({ m: String(m), a });
-              return proxy;
-            },
-    });
-    h = createSceneHarness(TimingRingGame, { init });
-    (document as unknown as { documentElement: unknown }).documentElement = {
-      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
-    };
-    const add = (h.scene as unknown as { add: Record<string, unknown> }).add;
-    add.graphics = () => proxy;
-    add.circle = () => proxy;
-    h.create();
-    h.shutdown();
-    return calls;
-  }
+type Call = { m: string; a: number[] };
+type Painted = { name: string; calls: Call[] };
+/** Shapes added with add.circle during the last paint(): a live one is drawn again each frame. */
+let liveCircles = 0;
+/**
+ * Builds the game with a Graphics that records, split into the pictures baked from it: each ends
+ * at its generateTexture call, keyed `still:<scene>:<name>`. `after` runs before shutdown.
+ */
+function paint(hc: boolean, after?: () => void): Painted[] {
+  const pictures: Painted[] = [];
+  let calls: Call[] = [];
+  const proxy: unknown = new Proxy(() => proxy, {
+    get: (_t, m) =>
+      m === 'then'
+        ? undefined
+        : (...a: unknown[]) => {
+            if (m === 'generateTexture') {
+              pictures.push({ name: String(a[0]).split(':').at(-1)!, calls });
+              calls = [];
+            } else calls.push({ m: String(m), a: a as number[] });
+            return proxy;
+          },
+  });
+  h = createSceneHarness(TimingRingGame, { init });
+  (document as unknown as { documentElement: unknown }).documentElement = {
+    getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+  };
+  const add = (h.scene as unknown as { add: Record<string, unknown> }).add;
+  add.graphics = () => proxy;
+  liveCircles = 0;
+  add.circle = () => {
+    liveCircles += 1;
+    return proxy;
+  };
+  h.create();
+  after?.();
+  h.shutdown();
+  return pictures;
+}
+const of = (pictures: Painted[], name: string): Call[] =>
+  pictures.find((p) => p.name === name)?.calls ?? [];
+const all = (calls: Call[], m: string): number[][] => calls.filter((c) => c.m === m).map((c) => c.a);
 
-  it('draws the oval and centre opaque, white and at least 3 px when on', () => {
-    const calls = build(true);
-    const [w, colour, alpha] = calls.find((c) => c.m === 'lineStyle')?.a as number[];
-    expect(w).toBeGreaterThanOrEqual(3);
-    expect(colour).toBe(0xffffff);
-    expect(alpha).toBe(1);
-    const centre = calls.find((c) => c.m === 'setStrokeStyle')?.a as number[];
-    expect(centre[0]).toBeGreaterThanOrEqual(3);
-    expect(centre[1]).toBe(0xffffff);
+describe('TimingRingGame pictures', () => {
+  it('bakes three pictures and no live shapes: orbit with black hole, timing ring, Tachyon', () => {
+    const pictures = paint(false);
+    expect(pictures.map((p) => p.name)).toEqual(['orbit', 'ring', 'tachyon']);
+    expect(liveCircles).toBe(0);
   });
 
-  it('keeps today values when off', () => {
-    const calls = build(false);
-    expect(calls.find((c) => c.m === 'lineStyle')?.a).toEqual([2, 0x8888aa, 0.6]);
-    expect(calls.find((c) => c.m === 'setStrokeStyle')?.a).toEqual([3, 0x6644aa, 1]);
+  it('draws the oval with points close enough that no corner shows', () => {
+    const ovals = all(of(paint(false), 'orbit'), 'strokeEllipse');
+    expect(ovals.length).toBeGreaterThan(0);
+    for (const [x, y, width, height, smoothness] of ovals) {
+      expect([x, y, width, height]).toEqual([640, 360, 600, 300]);
+      expect(smoothness).toBeGreaterThanOrEqual(128);
+    }
+  });
+
+  it('draws Tachyon as the whole cast is drawn', () => {
+    const calls = of(paint(false), 'tachyon');
+    const body = calls.findIndex(
+      (c) => c.m === 'fillStyle' && c.a[0] === CAST_GLYPHS.tachyon.body && c.a[1] === 1,
+    );
+    expect(calls[body + 1]).toEqual({ m: 'fillCircle', a: [0, 0, 22] });
+  });
+
+  it('puts a dark disc with a warm ring in the middle, never reaching Tachyon', () => {
+    const calls = of(paint(false), 'orbit');
+    let width = 0;
+    let furthest = 0;
+    for (const { m, a } of calls) {
+      if (m === 'lineStyle') width = a[0]!;
+      if (m === 'fillCircle' || m === 'strokeCircle') {
+        expect(a.slice(0, 2)).toEqual([640, 360]);
+        furthest = Math.max(furthest, a[2]! + (m === 'strokeCircle' ? width / 2 : 0));
+      }
+    }
+    // The oval comes closest to the middle 150 away; Tachyon is 22 in radius.
+    expect(furthest).toBeGreaterThan(44);
+    expect(furthest).toBeLessThan(150 - 22);
+    expect(all(calls, 'fillStyle').map((a) => a[0])).toContain(0xffa63d);
+    expect(all(calls, 'fillStyle').at(-1)).toEqual([0x000000, 1]);
+  });
+
+  it('gives the timing ring four pointers, and paints it again only when it shrinks', () => {
+    const pictures = paint(false, () => {
+      const s = h.scene as unknown as { startedAt: number; onTap(): void };
+      s.startedAt = 0;
+      h.scene.time.now = ORBIT_MS * FAR_PHASE;
+      s.onTap();
+    });
+    const rings = pictures.filter((p) => p.name === 'ring');
+    expect(rings).toHaveLength(2);
+    for (const ring of rings) expect(all(ring.calls, 'fillTriangle')).toHaveLength(4);
+    const radius = (p: Painted): number => all(p.calls, 'strokeCircle').at(-1)![2]!;
+    expect(radius(rings[0]!)).toBe(420 / 8);
+    expect(radius(rings[1]!)).toBe(336 / 8);
+  });
+});
+
+describe('TimingRingGame high contrast', () => {
+  it('draws the oval, black hole and ring as opaque white lines of at least 3 px, no glows', () => {
+    const pictures = paint(true);
+    for (const name of ['orbit', 'ring']) {
+      const calls = of(pictures, name);
+      for (const [width, colour, alpha] of all(calls, 'lineStyle')) {
+        expect(width).toBeGreaterThanOrEqual(3);
+        expect([colour, alpha]).toEqual([0xffffff, 1]);
+      }
+      for (const [colour, alpha] of all(calls, 'fillStyle')) {
+        expect([0x000000, 0xffffff]).toContain(colour);
+        expect(alpha).toBe(1);
+      }
+    }
+    expect(all(of(pictures, 'orbit'), 'strokeEllipse')).toHaveLength(1);
+    expect(all(of(pictures, 'orbit'), 'strokeCircle')).toHaveLength(2);
+    // Tachyon: no glow round him, and a white outline.
+    const tachyon = of(pictures, 'tachyon');
+    expect(all(tachyon, 'fillCircle')[0]).toEqual([0, 0, 22]);
+    expect(all(tachyon, 'lineStyle')).toEqual([[3, 0xffffff, 1]]);
+    expect(all(tachyon, 'strokeCircle')).toEqual([[0, 0, 22]]);
   });
 });
 
@@ -772,6 +856,32 @@ describe('TimingRingGame words clear of the mission line and Privacy', () => {
       flexDirection: 'column',
     });
     expect([msg.style.order, progress.style.order]).toEqual(['-2', '-1']);
+  });
+
+  it('fades the black hole back only while words reach over it, from above or below', () => {
+    const { root } = start(250);
+    const alphas: number[] = [];
+    const scene = h.scene as unknown as {
+      backdrop: unknown;
+      game: { canvas: { getBoundingClientRect(): unknown } };
+    };
+    scene.backdrop = { setAlpha: (a: number) => void alphas.push(a) };
+    scene.game.canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 640, height: 360 });
+    const mission = (document.body as unknown as FakeDocument['body'])
+      .all()
+      .find((n) => n.attrs['data-mission'] !== undefined)!;
+    // The hole's glow runs from 130 to 230 px down a 360 px stage.
+    let wordsTop = 250;
+    root.getBoundingClientRect = () => ({ left: 0, top: wordsTop, width: 625, height: 90 });
+    mission.getBoundingClientRect = () => ({ left: 0, top: 72, width: 640, height: 120 });
+    report();
+    expect(alphas.at(-1)).toBe(0.4);
+    mission.getBoundingClientRect = () => ({ left: 0, top: 72, width: 640, height: 40 });
+    report();
+    expect(alphas.at(-1)).toBe(1);
+    wordsTop = 200;
+    report();
+    expect(alphas.at(-1)).toBe(0.4);
   });
 
   it('is left as it was when it fits under the mission line', () => {
