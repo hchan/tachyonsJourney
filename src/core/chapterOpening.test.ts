@@ -32,6 +32,14 @@ describe('chapterOpening', () => {
     expect(chapterOpening(lone, [lone], events).number).toBe(1);
   });
 
+  it('dates a chapter by its marked event, even when an earlier one matches', () => {
+    const ch = CHAPTERS[0]!;
+    const early = { ...COSMIC_EVENTS[0]!, id: 'early', yearsAgo: 13.8e9, chapterId: ch.id };
+    const marked = { ...early, id: 'marked', yearsAgo: 4.54e9, datesChapter: true };
+    expect(chapterOpening(ch, CHAPTERS, [early, marked]).calendar).toBe('2 September');
+    expect(chapterOpening(ch, CHAPTERS, [marked, early]).calendar).toBe('2 September');
+  });
+
   it('gives number 0 for a chapter id not in the list', () => {
     const stray = { ...CHAPTERS[0]!, id: 'not-listed' } as unknown as Chapter;
     expect(chapterOpening(stray, CHAPTERS).number).toBe(0);

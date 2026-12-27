@@ -35,11 +35,11 @@ describe('chapterOpening across the whole registry', () => {
     }
   });
 
-  // Current behaviour pinned (reported in T-1116): ch07 (11 January) and ch11 (21 August) break the
-  // registry-order rule, so they are excluded from the monotonic check and pinned exactly instead.
-  // On purpose: fixing the ch07/ch11 dates (owner story question) turns this pin red; update it then.
+  // ch07 (2 September, dated by Earth forming, T-1971) is earlier than ch06 (22 September), and ch11
+  // (21 August) is earlier than ch10: both break the registry-order rule, so they are excluded from
+  // the monotonic check and pinned exactly instead.
   const OUT_OF_ORDER: Record<string, string> = {
-    'ch07-a-planet-called-earth': '11 January',
+    'ch07-a-planet-called-earth': '2 September',
     'ch11-war-within-the-universe': '21 August',
   };
 
