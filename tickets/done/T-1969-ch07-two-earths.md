@@ -2,7 +2,7 @@
 id: T-1969
 title: Stop chapter 7 showing two Earths
 kind: bug
-status: ready
+status: done
 chapter: ch07
 parent: T-1933
 priority: normal

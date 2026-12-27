@@ -505,7 +505,7 @@ describe('ChapterStage framing at 1280x720', () => {
   );
 
   it('finds the chapters that use the planet backdrop', () => {
-    expect(onPlanet.length).toBeGreaterThanOrEqual(3);
+    expect(onPlanet.length).toBeGreaterThanOrEqual(2);
   });
 
   it.each(onPlanet)('%s: no prop or cast member touches the planet', (_id, art) => {

@@ -26,7 +26,7 @@ describe('ch05 to ch08 art manifests', () => {
 
   it('ch07 art', () => {
     expect(ch07.art).toEqual({
-      backdrop: 'planet',
+      backdrop: 'galaxies',
       props: [{ id: 'earth', slot: 'center' }],
       cast: ['tachyon'],
     });

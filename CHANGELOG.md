@@ -1622,3 +1622,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the black hole game you now see Tachyon himself going round a smooth orbit, past a black hole with a soft ring of hot gas, towards a timing ring that is easier to spot. (T-1943)
 - The Menu button can now be clicked on the last chapter's choice and ending screens, and both screens have a clearer, tidier look. (T-1966)
 - In the fusion game, Harry and Helen now wait at the upper left and right, where large text and buttons no longer cover them at the start. (T-1967)
+- Chapter 7 now shows only one Earth, floating in front of galaxies. (T-1969)
