@@ -30,8 +30,12 @@ export interface FusionSceneData {
 }
 
 const CENTRE = { x: DESIGN_WIDTH / 2, y: DESIGN_HEIGHT / 2 };
-const HARRY_START = { x: DESIGN_WIDTH / 2, y: 90 };
-const HELEN_START = { x: 120, y: 360 };
+/**
+ * Where the atoms wait: beside the mission line, below Menu and Hint and above the instructions,
+ * which leave no other room at the largest text in a small window. Harry is left, like his button.
+ */
+const HARRY_START = { x: 180, y: 220 };
+const HELEN_START = { x: DESIGN_WIDTH - HARRY_START.x, y: HARRY_START.y };
 
 /** The star core. Its brightest paint stays dim enough for pale orbs (3:1) and white text. */
 const CORE_R = 245;
@@ -47,8 +51,6 @@ const GUIDE = 0xffe4b8;
 const ORB_R = 29;
 const ORB_EDGE = 3;
 const OUTLINE = 0x15101f;
-/** Harry waits just under the mission line, so his picture sits this much lower until he flies. */
-const HARRY_DROP = 12;
 /** The neutron of heavy hydrogen shows half beside Harry; with his orb it covers the second dot. */
 const NEUTRON_DX = 32;
 /** Heavy hydrogen's partner is not Helen, so it wears no accessory. */
@@ -172,8 +174,13 @@ function paintStar(g: Phaser.GameObjects.Graphics): void {
   paintCore(g);
 }
 
-/** Tight boxes around what each paint function draws. The star's reaches out to Helen's lane. */
-const STAR_BOX: StillBox = { x: 190, y: CENTRE.y - HALO_R, width: 800, height: 2 * HALO_R };
+/** Tight boxes around what each paint function draws. The star's reaches out to both lanes. */
+const STAR_BOX: StillBox = {
+  x: CENTRE.x - 400,
+  y: CENTRE.y - HALO_R,
+  width: 800,
+  height: 2 * HALO_R,
+};
 const ORB_BOX: StillBox = { x: -33, y: -33, width: 66, height: 66 };
 const NEUTRON_BOX: StillBox = { x: -20, y: -20, width: 40, height: 40 };
 const HELIUM_BOX: StillBox = { x: -56, y: -45, width: 112, height: 86 };
@@ -335,18 +342,11 @@ export class FusionGame extends MiniGameScene {
     p.helium.setVisible(won);
   }
 
-  /** Where Harry is drawn: a little below his atom at the start, on it at the centre. */
-  private harryPicture(atom: { x: number; y: number }): { x: number; y: number } {
-    const away = Math.hypot(atom.x - CENTRE.x, atom.y - CENTRE.y) / (CENTRE.y - HARRY_START.y);
-    return { x: atom.x, y: atom.y + HARRY_DROP * Math.min(1, away) };
-  }
-
   private placePictures(): void {
     const p = this.pictures;
     if (!p || !this.actors) return;
     const first = this.actors.harry.position;
-    const harry = this.harryPicture(first);
-    p.harry.setPosition(harry.x, harry.y);
+    p.harry.setPosition(first.x, first.y);
     p.neutron.setPosition(first.x + NEUTRON_DX, first.y);
     const second = this.actors.helen.position;
     p.helen.setPosition(second.x, second.y);
@@ -371,7 +371,7 @@ export class FusionGame extends MiniGameScene {
     if (!g) return;
     g.clear();
     if (!this.actors || this.state.status === 'won') return;
-    const hp = this.harryPicture(this.actors.harry.position);
+    const hp = this.actors.harry.position;
     const lp = this.actors.helen.position;
     g.lineStyle(4, 0xffff00, 1);
     g.strokeRect(hp.x - 34, hp.y - 34, 68, 68);
@@ -619,7 +619,7 @@ export class FusionGame extends MiniGameScene {
     root.append(row);
     this.mountOverlay(root);
     this.msg = msg;
-    // Harry passes behind the base's mission line at large text, so it gets the same halo.
+    // An atom can brush the base's mission line at large text, so it gets the same halo.
     const mission = root.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
     if (mission) mission.style.textShadow = TEXT_HALO;
     // A focusable group: the game's keys already work, so focus here changes nothing in play.

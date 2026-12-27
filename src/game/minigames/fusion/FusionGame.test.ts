@@ -8,6 +8,7 @@ vi.mock('../castGlyph', async (importOriginal) => {
 });
 
 interface Actor {
+  start: { x: number; y: number };
   heavy: boolean;
   tap: () => void;
   destroyed: boolean;
@@ -18,14 +19,14 @@ vi.mock('../../actors/Hydrogen', () => ({
     destroyed = false;
     constructor(
       _s: unknown,
-      _a: unknown,
+      start: { x: number; y: number },
       _b: unknown,
       _t: unknown,
       _m: unknown,
       _r: unknown,
       onTap: () => void,
     ) {
-      actorsMade.push(Object.assign(this, { tap: onTap }));
+      actorsMade.push(Object.assign(this, { start, tap: onTap }));
     }
     position = { x: 100, y: 200 };
     launch(): void {}
@@ -660,6 +661,32 @@ describe('FusionGame art', () => {
     expect(images.every((d) => has(d, 'destroy'))).toBe(true);
   });
 
+  it("draws each atom's picture on the atom, so the tap area stays on the character", () => {
+    startDrawing();
+    h.update(16);
+    for (const name of ['harry', 'helen']) {
+      const placed = picture(name).calls.filter((c) => c.m === 'setPosition');
+      expect(placed.at(-1)?.a).toEqual([100, 200]);
+    }
+  });
+
+  it('keeps every dot of both lanes inside the star picture', () => {
+    startDrawing();
+    const star = painters.find(
+      (d) => has(d, 'generateTexture') && textureOf(d).endsWith('fusion-star'),
+    ) as Drawing;
+    const args = (m: string): number[] => star.calls.find((c) => c.m === m)?.a as number[];
+    const left = -(args('translateCanvas')[0] as number);
+    const width = star.calls.find((c) => c.m === 'generateTexture')?.a[1] as number;
+    const dots = star.calls.filter((c) => c.m === 'fillCircle' && c.a[2] === 3);
+    expect(dots.length).toBeGreaterThan(0);
+    for (const { a } of dots) {
+      const x = a[0] as number;
+      expect(x - 3).toBeGreaterThanOrEqual(left);
+      expect(x + 3).toBeLessThanOrEqual(left + width);
+    }
+  });
+
   it('a fusion blooms: a soft glow fades in, then out, then is hidden', () => {
     startDrawing();
     const glow = picture('bloom');
@@ -734,5 +761,60 @@ describe('FusionGame art', () => {
     h.restore();
     startDrawing();
     expect(painters.filter((d) => has(d, 'generateTexture'))).toHaveLength(7);
+  });
+});
+
+describe('FusionGame start places', () => {
+  type Box = [left: number, top: number, right: number, bottom: number];
+  /** The orb and its dark edge, in design units. */
+  const ORB = 32;
+  /** The neutron of heavy hydrogen: this far to the right of the first atom, this big. */
+  const NEUTRON = { dx: 32, r: 19 };
+  /** Text and buttons at the start at the largest text, measured in screen pixels. */
+  const COVERS: { size: string; scale: number; boxes: Box[] }[] = [
+    {
+      size: '1280x720',
+      scale: 1,
+      boxes: [
+        [216, 97, 1064, 136], // mission line
+        [328, 382, 953, 610], // instructions
+        [1168, 16, 1264, 104], // Menu
+        [1164, 104, 1264, 192], // Hint
+      ],
+    },
+    {
+      size: '640x360',
+      scale: 0.5,
+      boxes: [
+        [140, 75, 500, 131], // mission line, two lines
+        [0, 134, 640, 283], // instructions
+        [16, 16, 103, 80], // Hint
+        [548, 16, 624, 80], // Menu
+      ],
+    },
+  ];
+  const touches = (x: number, y: number, r: number, [l, t, right, b]: Box): boolean =>
+    Math.hypot(x - Math.max(l, Math.min(x, right)), y - Math.max(t, Math.min(y, b))) < r;
+
+  it.each(COVERS)('no text or button is over Harry or Helen at $size', ({ scale, boxes }) => {
+    start();
+    const [harry, helen] = actorsMade as [Actor, Actor];
+    const circles = [
+      { ...harry.start, r: ORB },
+      { x: harry.start.x + NEUTRON.dx, y: harry.start.y, r: NEUTRON.r },
+      { ...helen.start, r: ORB },
+    ];
+    for (const c of circles)
+      for (const box of boxes)
+        expect(touches(c.x * scale, c.y * scale, c.r * scale, box), `${c.x},${c.y} ${box}`).toBe(
+          false,
+        );
+  });
+
+  it('puts Harry on the left and Helen on the right, as their buttons are', () => {
+    start();
+    const [harry, helen] = actorsMade as [Actor, Actor];
+    expect(harry.start.x).toBeLessThan(640);
+    expect(helen.start).toEqual({ x: 1280 - harry.start.x, y: harry.start.y });
   });
 });
