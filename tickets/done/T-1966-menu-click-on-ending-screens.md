@@ -2,7 +2,7 @@
 id: T-1966
 title: The chapter 12 choice and ending screens look good and let Menu be clicked
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: T-1933
 priority: high

@@ -1620,3 +1620,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Goldilocks Zone games in chapters 5 and 7 now show a glowing star, a shaded planet (Earth with its Moon in chapter 7) and a soft-edged zone with clear edge marks. (T-1944)
 - On slow computers the 3D background is drawn more lightly, without edge smoothing when there is no graphics chip and slightly softer if frames stay slow, while fast computers look as before. (T-1963)
 - In the black hole game you now see Tachyon himself going round a smooth orbit, past a black hole with a soft ring of hot gas, towards a timing ring that is easier to spot. (T-1943)
+- The Menu button can now be clicked on the last chapter's choice and ending screens, and both screens have a clearer, tidier look. (T-1966)

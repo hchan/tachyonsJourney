@@ -141,7 +141,8 @@ describe('buildEndingDom', () => {
     const onBack = vi.fn();
     const { root, button } = buildEndingDom(fakeDoc, ending, onBack);
     const texts = (root as unknown as FakeEl).children.map((c) => c.textContent);
-    expect(texts[0]).toBe(ending.title);
+    // The screen's own style element comes first.
+    expect(texts[1]).toBe(ending.title);
     for (const line of ending.lines) expect(texts).toContain(line);
     expect(texts.some((t) => t.startsWith('What-if:'))).toBe(true);
     (button as unknown as FakeEl).listeners.get('click')?.();
@@ -210,6 +211,8 @@ describe('EndingScene', () => {
       found: ['big-rip'],
     });
     expect(body.children).toHaveLength(1);
+    // Below the Menu button (z 10), or this full-window screen swallows its clicks (T-1966).
+    expect(Number(root.style['zIndex'])).toBeLessThan(10);
     expect(root.dataset['ending']).toBe('phase-transition');
     expect(root.style['position']).not.toBe('fixed');
     expect(root.style['pointerEvents']).toBe('auto');
@@ -275,7 +278,7 @@ describe('EndingScene', () => {
     vi.unstubAllGlobals();
   });
 
-  const titleOf = (root: FakeEl): FakeEl => root.children[0] as FakeEl;
+  const titleOf = (root: FakeEl): FakeEl => root.children[1] as FakeEl;
 
   it('focuses the title on open without scrolling, and neither button', () => {
     const spy = vi.spyOn(FakeEl.prototype, 'focus');
