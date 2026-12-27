@@ -5,7 +5,7 @@ kind: feature
 status: draft
 chapter: ch08
 parent: T-1933
-priority: low
+priority: normal
 size: S
 model: sonnet
 depends: [T-1956]
