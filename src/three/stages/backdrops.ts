@@ -727,20 +727,38 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
     );
     fade(m, 12);
   } else if (id === 'planet') {
-    // Up and to the right, clear of the characters, so they stand against dark sky.
-    const centre = new three.Vector3(15.5, 4.5, -40);
-    const radius = 11;
+    // Low on the right: the props hang above it and the cast stand to its left, so each reads
+    // as its own thing (T-1959). It is whole, because a wide window's side bars are sky-coloured
+    // and a planet cut by the frame would look sliced. It is near enough that the stars, on
+    // their shell further out, cannot show through it.
+    const centre = new three.Vector3(17.6, -3.8, -30.4);
+    const radius = 5.85;
     const eye = new three.Vector3(0, 0, 8);
-    const toEye = eye.clone().sub(centre).toArray();
+    // The camera looks down on it, so the north pole leans away: ice seen edge-on is a white line.
+    const tilt = new three.Quaternion().setFromAxisAngle(new three.Vector3(1, 0, 0), -0.35);
+    const toEye = eye.clone().sub(centre).applyQuaternion(tilt.clone().invert()).toArray();
     const tex = dataTexture(three, litPlanetPixels(seed, 512, 256, toEye), 512, 256);
     tex.wrapS = three.RepeatWrapping;
     tex.anisotropy = 4;
+    // Far from the middle of the view a ball projects as an egg. So its holder faces the
+    // camera, x pointing away from the middle, and is narrowed by the cosine of that angle.
+    const sight = centre.clone().sub(eye).normalize();
+    const outward = new three.Vector3(centre.x, centre.y, 0);
+    outward.addScaledVector(sight, -outward.dot(sight)).normalize();
+    const back = sight.clone().negate();
+    const up = back.clone().cross(outward);
+    const globe = new three.Group();
+    globe.position.copy(centre);
+    globe.quaternion.setFromRotationMatrix(new three.Matrix4().makeBasis(outward, up, back));
+    globe.scale.x = -sight.z; // the camera looks along -z
+    group.add(globe);
     const sphere = new three.Mesh(
       new three.SphereGeometry(radius, 96, 64),
       new three.MeshBasicMaterial({ map: tex }),
     );
-    sphere.position.copy(centre);
-    group.add(sphere);
+    // The surface is not turned with its holder, so its baked light still comes from the upper left.
+    sphere.quaternion.copy(globe.quaternion).invert().multiply(tilt);
+    globe.add(sphere);
     // The rim of air sits just behind, on the same line of sight.
     const reach = 1.3;
     const air = new three.Mesh(
@@ -751,8 +769,9 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
         depthWrite: false,
       }),
     );
-    air.position.copy(centre).sub(eye).multiplyScalar(1.05).add(eye);
-    group.add(air);
+    air.position.z = -0.05 * centre.distanceTo(eye);
+    air.rotation.z = -Math.atan2(outward.y, outward.x); // its lit side stays upper left
+    globe.add(air);
   } else if (id === 'galaxies') {
     // Size on screen, place and picture size for each.
     const looks: [number, number, number, number][] = [

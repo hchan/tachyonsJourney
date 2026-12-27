@@ -474,6 +474,82 @@ describe('ChapterStage framing at 1280x720', () => {
     },
   );
 
+  /** Clear sky kept between the planet's edge and a prop or a cast member. */
+  const PLANET_GAP = 16;
+
+  /** The planet backdrop on screen: a circle round the projected outline of its sphere. */
+  function planetDisc(art: ChapterArt): { x: number; y: number; r: number } {
+    const stage = new ChapterStage(THREE, art);
+    stage.resize(W, H);
+    stage.camera.updateMatrixWorld();
+    stage.scene.updateMatrixWorld(true);
+    const points: { x: number; y: number }[] = [];
+    stage.slots[0]!.root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!(mesh.geometry instanceof THREE.SphereGeometry)) return;
+      const position = mesh.geometry.getAttribute('position');
+      for (let i = 0; i < position.count; i++) {
+        const v = new THREE.Vector3().fromBufferAttribute(position, i);
+        points.push(project(stage, v.applyMatrix4(mesh.matrixWorld)));
+      }
+    });
+    stage.dispose();
+    const xs = points.map((p) => p.x);
+    const ys = points.map((p) => p.y);
+    const [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    return { x: (l + r) / 2, y: (t + b) / 2, r: Math.max(r - l, b - t) / 2 };
+  }
+
+  const onPlanet = CHAPTERS.filter((c) => c.art?.backdrop === 'planet').map(
+    (c) => [c.id, c.art!] as const,
+  );
+
+  it('finds the chapters that use the planet backdrop', () => {
+    expect(onPlanet.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(onPlanet)('%s: no prop or cast member touches the planet', (_id, art) => {
+    const planet = planetDisc(art);
+    const { cast, props } = frame(art);
+    // How far each outline stays from the planet's edge, in pixels; negative is on the disc.
+    const clearance = [
+      ...props.map((p) => {
+        const dx = Math.max(p.left - planet.x, 0, planet.x - p.right);
+        const dy = Math.max(p.top - planet.y, 0, planet.y - p.bottom);
+        return [p.name, Math.hypot(dx, dy) - planet.r] as const;
+      }),
+      // Orbs are round: measure from the circle, not its square.
+      ...cast.map((c) => {
+        const x = (c.left + c.right) / 2;
+        const y = (c.top + c.bottom) / 2;
+        const r = (c.right - c.left) / 2;
+        return [c.name, Math.hypot(x - planet.x, y - planet.y) - planet.r - r] as const;
+      }),
+    ];
+    expect(clearance.filter(([, gap]) => gap < PLANET_GAP)).toEqual([]);
+    // Moved aside, not out of the picture: whole, as a wide window's side bars look like sky.
+    expect(planet.x + planet.r).toBeLessThan(W);
+    expect(planet.y + planet.r).toBeLessThan(H);
+    expect(planet.r).toBeGreaterThan(140);
+  });
+
+  it.each(
+    CHAPTERS.filter((c) => c.art?.props.some((p) => p.slot === 'ground')).map(
+      (c) => [c.id, c.art!] as const,
+    ),
+  )('%s: a ground prop stands low beside the cast', (_id, art) => {
+    const { cast, props } = frame(art);
+    const castTop = Math.min(...cast.map((c) => c.top));
+    const castBottom = Math.max(...cast.map((c) => c.bottom));
+    art.props.forEach((prop, i) => {
+      if (prop.slot !== 'ground') return;
+      const rect = props[i]!;
+      expect((rect.top + rect.bottom) / 2).toBeGreaterThan(castTop);
+      expect(rect.bottom).toBeGreaterThan(castBottom - 60);
+      expect(rect.bottom).toBeLessThanOrEqual(DIALOGUE_TOP);
+    });
+  });
+
   // Every prop shape, the two tallest (with a cap) included.
   const PROPS = ['black-hole', 'ring', 'acorn', 'acorn-tree'];
 

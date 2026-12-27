@@ -27,7 +27,7 @@ export interface ChapterStageOptions {
 /*
  * Framing (T-1937). The camera sees about 10.35 x 5.82 world units at z = 0 and 16:9. The DOM
  * dialogue box covers the bottom quarter, so the cast stand just below the middle and the props
- * hang above them.
+ * hang above them, except a `ground` prop, which stands low beside the cast (T-1959).
  */
 const CAST_Y = -0.4;
 const CAST_MAX_SCALE = 0.78;
@@ -41,6 +41,9 @@ const PROP_Y = 1.55;
 const PROP_JITTER = 0.2;
 const PROP_MAX_SPACING = 4.4;
 const PROP_ROW_WIDTH = 8;
+/** A `ground` prop's height, and how far its centre stands out from the end of the cast row. */
+const GROUND_Y = -0.6;
+const GROUND_GAP = 1.1;
 
 /** Distance between neighbours in a centred row of `count`. */
 function rowSpacing(count: number, width: number, max: number): number {
@@ -97,15 +100,28 @@ export class ChapterStage extends ThreeStage {
     });
 
     const props = art?.props ?? [];
-    const propSpacing = rowSpacing(props.length, PROP_ROW_WIDTH, PROP_MAX_SPACING);
-    props.forEach((prop, i) => {
-      const jitter = ((hashId(prop.slot) % 100) / 100) * PROP_JITTER;
-      const x = (i - (props.length - 1) / 2) * propSpacing;
-      add(prop.id, x, PROP_Y + jitter, true, (t) => buildPropLook(t, prop.id, 0.7));
-    });
     const cast = art?.cast ?? [];
     const spacing = rowSpacing(cast.length, CAST_ROW_WIDTH, CAST_MAX_SPACING);
     const scale = Math.min(CAST_MAX_SCALE, spacing * CAST_SCALE_PER_SPACING);
+
+    const hanging = props.filter((p) => p.slot !== 'ground').length;
+    const propSpacing = rowSpacing(hanging, PROP_ROW_WIDTH, PROP_MAX_SPACING);
+    const beside = (Math.max(cast.length - 1, 0) / 2) * spacing + scale + GROUND_GAP;
+    let hung = 0;
+    let grounded = 0;
+    props.forEach((prop) => {
+      let x: number;
+      let y: number;
+      if (prop.slot === 'ground') {
+        // Left of the cast first, then right.
+        x = grounded++ % 2 === 0 ? -beside : beside;
+        y = GROUND_Y;
+      } else {
+        x = (hung++ - (hanging - 1) / 2) * propSpacing;
+        y = PROP_Y + ((hashId(prop.slot) % 100) / 100) * PROP_JITTER;
+      }
+      add(prop.id, x, y, true, (t) => buildPropLook(t, prop.id, 0.7));
+    });
     cast.forEach((id, i) => {
       const x = (i - (cast.length - 1) / 2) * spacing;
       if ((CAST_IDS as readonly string[]).includes(id)) {
