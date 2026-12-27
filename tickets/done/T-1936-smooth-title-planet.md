@@ -2,7 +2,7 @@
 id: T-1936
 title: A smooth title planet with air, clouds and stars
 kind: feature
-status: ready
+status: done
 chapter: none
 parent: T-1933
 priority: high
