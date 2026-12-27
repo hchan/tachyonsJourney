@@ -1617,3 +1617,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The two platform games now have scenery: Garry climbs through a glowing star towards a way out, and Molly carries the acorn across evening hills to her tree home. (T-1945)
 - In the fusion game, Harry and Helen now look as they do in the story, meet inside a glowing star core, and fusion is a soft bloom of light. (T-1942)
 - In chapters 6 to 8 and the trailer's title shot the planet now sits low on the right, clear of the characters and objects, and the chapter 8 acorn stands beside the characters. (T-1959)
+- The Goldilocks Zone games in chapters 5 and 7 now show a glowing star, a shaded planet (Earth with its Moon in chapter 7) and a soft-edged zone with clear edge marks. (T-1944)

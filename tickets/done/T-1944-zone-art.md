@@ -2,7 +2,7 @@
 id: T-1944
 title: The Goldilocks games show a star, a planet and a zone
 kind: feature
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal
