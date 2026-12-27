@@ -94,7 +94,16 @@ const CARD_CSS = `background:${CARD};border-radius:12px;box-shadow:0 0 0 2px ${C
 const CONTRAST_CSS =
   'html[data-high-contrast="true"] [data-kitchen-grid]{background:none !important;box-shadow:none !important}' +
   'html[data-high-contrast="true"] [data-kitchen-status]{background:#000 !important;box-shadow:none !important}' +
-  'html[data-high-contrast="true"] [data-kitchen-merge]{display:none !important}';
+  'html[data-high-contrast="true"] [data-kitchen-merge]{display:none !important}' +
+  'html[data-high-contrast="true"] [data-kitchen-veil]{display:none !important}';
+/**
+ * Every tile holds the longest label, unseen, in the same cell as its own: so it is always the size
+ * of a helium-3 tile, wrapped or not, and no tile moves when one appears.
+ */
+const SIZER_CSS = `[data-kitchen-tile]::after{content:'${LOOK.He3.glyph} ${LOOK.He3.letter}';grid-area:1/1;visibility:hidden;}`;
+/** A tile's dark square, laid over its picture and cleared, so the picture fades and no ring does. */
+const VEIL_CSS =
+  'position:absolute;inset:0;z-index:-1;border-radius:6px;box-shadow:inherit;pointer-events:none;background:#171a45;';
 /** The soft light of two atom centres running together. It never takes a press. */
 const GLOW_CSS =
   'position:absolute;pointer-events:none;border-radius:999px;opacity:0;will-change:transform,opacity;background:radial-gradient(ellipse closest-side,rgba(255,246,214,.95),rgba(255,184,80,.6) 55%,rgba(255,140,50,0));';
@@ -129,7 +138,8 @@ export class StarKitchenGame extends MiniGameScene {
   /** The first miss in each attempt is free: hint, progress kept, no missed(). Reset on retry. */
   private freeMissUsed = false;
   private fade = { a: 1 };
-  private fading: HTMLButtonElement[] = [];
+  /** The covers clearing from the pictures of the two tiles just fused. */
+  private veils = new Map<HTMLButtonElement, HTMLElement>();
   private glow: { node: HTMLElement; anim?: Animation } | null = null;
   private root: HTMLElement | null = null;
   private grid: HTMLElement | null = null;
@@ -154,7 +164,7 @@ export class StarKitchenGame extends MiniGameScene {
     this.laidOut = '';
     this.handScrolled = false;
     this.fade = { a: 1 };
-    this.fading = [];
+    this.veils.clear();
     this.state = newBoard(this.miniInit.seed, this.difficulty);
     this.buildDom();
     this.render();
@@ -165,7 +175,7 @@ export class StarKitchenGame extends MiniGameScene {
       this.dropGlow();
       this.root = this.grid = this.goalEl = this.status = null;
       this.cells = [];
-      this.fading = [];
+      this.veils.clear();
     });
   }
 
@@ -194,11 +204,10 @@ export class StarKitchenGame extends MiniGameScene {
 
   protected override onReducedMotionChange(on: boolean): void {
     if (!on) return;
-    const wasFading = this.fading.length > 0;
+    const wasFading = this.veils.size > 0;
     this.tweens.killTweensOf(this.fade);
     this.fade.a = 1;
-    this.applyFade();
-    this.fading = [];
+    this.dropVeils();
     this.dropGlow();
     // A fade cut short must still end in the win it was waiting for.
     if (wasFading && this.state.status === 'won') this.celebrate();
@@ -262,17 +271,19 @@ export class StarKitchenGame extends MiniGameScene {
     this.render();
     this.animateMerge([a, b]);
     if (this.state.status === 'won') {
-      if (this.fading.length === 0) this.celebrate();
+      if (this.veils.size === 0) this.celebrate();
     }
   }
 
   /**
-   * The two tiles fade back in while a soft light draws together into the first one, where the new
-   * atom is. Under reduced motion the light only fades, in place. Reads reduced motion every time.
+   * The two tiles' pictures fade back in while a soft light draws together into the first one,
+   * where the new atom is. Under reduced motion the light only fades, in place. Reads reduced motion
+   * every time.
    */
   private animateMerge(at: number[]): void {
     this.tweens.killTweensOf(this.fade);
-    this.fading = [];
+    // A fuse cut short by this one gives its two pictures back first.
+    this.dropVeils();
     this.dropGlow();
     const [into, other] = at.map((i) => this.cells[i]);
     if (!into || !other) return;
@@ -312,7 +323,14 @@ export class StarKitchenGame extends MiniGameScene {
       node.style.transform = `translate(${dx}px,${dy}px) scale(${sx},${sy})`;
       node.style.opacity = String(1 - k * k);
     };
-    this.fading = [into, other] as HTMLButtonElement[];
+    for (const tile of [into, other]) {
+      const veil = document.createElement('span');
+      veil.setAttribute('data-kitchen-veil', '');
+      veil.setAttribute('aria-hidden', 'true');
+      veil.style.cssText = VEIL_CSS;
+      tile.append(veil);
+      this.veils.set(tile, veil);
+    }
     this.fade.a = 0;
     this.applyFade();
     draw();
@@ -326,8 +344,7 @@ export class StarKitchenGame extends MiniGameScene {
       },
       onComplete: () => {
         this.fade.a = 1;
-        this.applyFade();
-        this.fading = [];
+        this.dropVeils();
         this.dropGlow();
         if (this.state.status === 'won') this.celebrate();
       },
@@ -341,7 +358,12 @@ export class StarKitchenGame extends MiniGameScene {
   }
 
   private applyFade(): void {
-    for (const c of this.fading) c.style.opacity = String(this.fade.a);
+    for (const veil of this.veils.values()) veil.style.opacity = String(1 - this.fade.a);
+  }
+
+  private dropVeils(): void {
+    for (const veil of this.veils.values()) veil.remove();
+    this.veils.clear();
   }
 
   private celebrate(): void {
@@ -379,7 +401,13 @@ export class StarKitchenGame extends MiniGameScene {
       const text = `${LOOK[t].glyph} ${LOOK[t].letter}`;
       const picked = this.selected === i;
       c.replaceChildren();
+      // The button's own text first: the label element below takes its place on the page.
       c.textContent = text;
+      const label = document.createElement('span');
+      label.textContent = text;
+      // The same cell as the unseen sizing label (SIZER_CSS).
+      label.style.cssText = 'grid-area:1/1;';
+      c.replaceChildren(label);
       if (picked) {
         // A shape cue that does not rely on colour: a visible "✓" (aria-hidden, the label says it).
         const check = document.createElement('span');
@@ -387,10 +415,10 @@ export class StarKitchenGame extends MiniGameScene {
         check.setAttribute('data-kitchen-check', '');
         check.textContent = '✓';
         check.style.cssText = TICK_CSS;
-        const label = document.createElement('span');
-        label.textContent = text;
         c.replaceChildren(check, label);
       }
+      const veil = this.veils.get(c);
+      if (veil) c.append(veil);
       c.setAttribute('aria-label', `${this.describe(i)}${picked ? ', picked' : ''}`);
       c.setAttribute('aria-pressed', this.selected === i ? 'true' : 'false');
       c.setAttribute('tabindex', i === this.focusAt ? '0' : '-1');
@@ -543,15 +571,15 @@ export class StarKitchenGame extends MiniGameScene {
       const b = document.createElement('button');
       b.type = 'button';
       b.setAttribute('data-kitchen-tile', String(i));
-      b.style.cssText = `position:relative;font:${uiFont(1.25)} sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000;border:2px solid #fff;border-radius:8px;min-width:${HIT_CSS};min-height:${HIT_CSS};padding:6px;pointer-events:auto;scroll-margin-bottom:${RING_CLEAR}px;`;
+      b.style.cssText = `position:relative;display:grid;place-items:center;isolation:isolate;font:${uiFont(1.25)} sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000;border:2px solid #fff;border-radius:8px;min-width:${HIT_CSS};min-height:${HIT_CSS};padding:6px;pointer-events:auto;scroll-margin-bottom:${RING_CLEAR}px;`;
       b.addEventListener('click', () => this.pick(i));
       return b;
     });
     grid.append(...this.cells);
-    const contrast = document.createElement('style');
-    contrast.textContent = CONTRAST_CSS;
-    document.head?.append(contrast);
-    this.onTeardown(() => contrast.remove());
+    const rules = document.createElement('style');
+    rules.textContent = SIZER_CSS + CONTRAST_CSS;
+    document.head?.append(rules);
+    this.onTeardown(() => rules.remove());
     introLine(this.miniInit.spec, root);
     root.append(how, this.goalEl, this.status, grid);
     this.mountOverlay(root);

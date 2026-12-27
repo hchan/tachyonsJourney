@@ -1015,3 +1015,115 @@ describe('StarKitchenGame art', () => {
     expect(merge()).toBeUndefined();
   });
 });
+
+describe('StarKitchenGame tiles keep their place and stay bright', () => {
+  type Doc = { head?: FakeNode; createElement(t: string): FakeNode };
+  const veil = (i: number): FakeNode | undefined =>
+    tiles()[i]!.children.find((c) => c.attrs['data-kitchen-veil'] !== undefined);
+  /** The tiles that are themselves faded: that would dim their focus ring too. */
+  const faint = (): number[] =>
+    tiles().flatMap((t, i) => ((t.style.opacity ?? '1') === '1' ? [] : [i]));
+  const veiled = (): number[] => tiles().flatMap((_, i) => (veil(i) ? [i] : []));
+  type Tween = { targets: { a: number }; onUpdate(): void; onComplete(): void };
+  const tween = (): Tween => h!.tweens.at(-1)!.config as Tween;
+  /** A board of hydrogen only, so any two neighbours fuse and none of them wins. */
+  function hydrogen(): void {
+    priv().state = { ...priv().state, tiles: priv().state.tiles.map(() => 'H') };
+  }
+  const fuseAt = (a: number, b: number): void => {
+    pick(a);
+    pick(b);
+  };
+  function startWithHead(): string {
+    h = createSceneHarness(StarKitchenGame, { init: mk() });
+    const doc = (globalThis as unknown as { document: Doc }).document;
+    const head = doc.createElement('head');
+    doc.head = head;
+    h.create();
+    return head
+      .all()
+      .map((n) => n.textContent)
+      .join('');
+  }
+
+  // A column is as wide as its widest tile and a row as tall as its tallest, so every tile holds
+  // the room of the longest label, laid over its own.
+  it('sizes every tile as a helium-3 one, with that label unseen under its own', () => {
+    const rules = startWithHead();
+    const rule = /\[data-kitchen-tile\]::after\{([^}]*)\}/.exec(rules)?.[1] ?? '';
+    expect(rule).toContain("content:'▲ He-3';");
+    expect(rule).toContain('grid-area:1/1;');
+    expect(rule).toContain('visibility:hidden;');
+    hydrogen();
+    pick(3);
+    for (const t of tiles()) {
+      expect(t.style['cssText']).toContain('display:grid;');
+      const label = t.children.find((c) => c.attrs['aria-hidden'] === undefined);
+      expect(label?.style['cssText']).toContain('grid-area:1/1;');
+      // The unseen label is no part of what a tile says.
+      expect(label?.textContent).toBe('● H');
+    }
+  });
+
+  it('clears the pictures of the two fusing tiles, never the tiles or their rings', () => {
+    start();
+    hydrogen();
+    fuseAt(0, 1);
+    expect(faint()).toEqual([]);
+    expect(veiled()).toEqual([0, 1]);
+    expect(veil(0)!.attrs['aria-hidden']).toBe('true');
+    // Under the words and inside the border; the picked edge shows through it.
+    expect(veil(0)!.style['cssText']).toContain('z-index:-1;');
+    expect(veil(0)!.style['cssText']).toContain('box-shadow:inherit;');
+    expect(veil(0)!.style['cssText']).toContain('pointer-events:none;');
+    expect(tiles()[0]!.style['cssText']).toContain('isolation:isolate;');
+    expect(veil(0)!.style.opacity).toBe('1');
+    tween().targets.a = 0.75;
+    tween().onUpdate();
+    expect(veil(1)!.style.opacity).toBe('0.25');
+    expect(faint()).toEqual([]);
+    tween().onComplete();
+    expect(veiled()).toEqual([]);
+  });
+
+  it('keeps a picture clearing when a key redraws the board mid-fuse', () => {
+    start();
+    hydrogen();
+    fuseAt(0, 1);
+    press('ArrowRight');
+    pick(1);
+    expect(veiled()).toEqual([0, 1]);
+    expect(tiles()[1]!.textContent).toContain('H');
+  });
+
+  it('leaves every tile bright after a second fuse cuts the first one short', () => {
+    start();
+    hydrogen();
+    fuseAt(0, 1);
+    fuseAt(10, 11);
+    expect(faint()).toEqual([]);
+    // The first pair is back at once; only the new pair is still clearing.
+    expect(veiled()).toEqual([10, 11]);
+    tween().onComplete();
+    expect(faint()).toEqual([]);
+    expect(veiled()).toEqual([]);
+  });
+
+  it('takes the covers off when reduced motion is turned on mid-fuse', () => {
+    h = createSceneHarness(StarKitchenGame, { init: mk() });
+    const events = new FakeEmitter();
+    Object.assign(h.scene as object, { registry: { get: () => undefined, events } });
+    h.create();
+    hydrogen();
+    fuseAt(0, 1);
+    events.emit('changedata-reducedMotion', null, true);
+    expect(veiled()).toEqual([]);
+    expect(faint()).toEqual([]);
+  });
+
+  it('puts no cover on a tile in high contrast, where there is no picture', () => {
+    expect(startWithHead()).toContain(
+      'html[data-high-contrast="true"] [data-kitchen-veil]{display:none !important}',
+    );
+  });
+});

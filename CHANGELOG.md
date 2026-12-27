@@ -1636,3 +1636,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The fossil game now shows wavy, pebbled rock layers with rough dug-out hollows, and each layer button is tinted to match its layer. (T-1956)
 - The magnet game has a chunky copper wire with a clear current arrow and softer field marks, and the wire's wobble no longer gives away the next answer. (T-1957)
 - The redshift game now shows a small galaxy on each card and strips coloured from violet to red. (T-1958)
+- Star Kitchen tiles now stay where they are and stay bright when two atoms fuse, even when you fuse twice in quick succession. (T-1983)
