@@ -2,7 +2,7 @@
 id: T-1971
 title: Give chapter 7 Earth's date on the cosmic calendar, not the Milky Way's
 kind: bug
-status: ready
+status: done
 chapter: ch07
 priority: high
 size: S

@@ -14,6 +14,8 @@ export interface CosmicEvent {
   readonly body: string;
   readonly tag: FactTag;
   readonly chapterId?: ChapterId;
+  /** This event dates its chapter; without a marked event the chapter's earliest one does. */
+  readonly datesChapter?: boolean;
 }
 
 export const COSMIC_EVENTS: readonly CosmicEvent[] = [
@@ -80,6 +82,7 @@ export const COSMIC_EVENTS: readonly CosmicEvent[] = [
     body: 'Dust and rock around the young Sun stuck together and grew into our planet, Earth, about 4.54 billion years ago.',
     tag: 'established',
     chapterId: 'ch07-a-planet-called-earth',
+    datesChapter: true,
   },
   {
     id: 'moon-forms',

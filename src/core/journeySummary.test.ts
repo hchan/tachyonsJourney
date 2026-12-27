@@ -46,6 +46,21 @@ describe('journeySummary', () => {
     expect(rows.filter((r) => r.calendar === null)).toHaveLength(1);
   });
 
+  it('sorts a chapter by the event that dates it, not by an earlier one', () => {
+    const [a, b] = CHAPTERS as readonly [(typeof CHAPTERS)[number], (typeof CHAPTERS)[number]];
+    const ev = (id: string, chapterId: (typeof CHAPTERS)[number]['id'], yearsAgo: number) =>
+      ({ id, yearsAgo, title: id, body: '', tag: 'established', chapterId }) as const;
+    const events = [ev('old', a.id, 13e9), { ...ev('marked', a.id, 1e9), datesChapter: true }];
+    const rows = journeySummary([a, b], undefined, [...events, ev('mid', b.id, 5e9)]);
+    expect(rows.map((r) => r.chapterId)).toEqual([b.id, a.id]);
+  });
+
+  it('puts chapter 7 between chapters 5 and 6 with the real events', () => {
+    const numbers = journeySummary(CHAPTERS).map((r) => r.number);
+    const at = numbers.indexOf(5);
+    expect(numbers.slice(at, at + 3)).toEqual([5, 7, 6]);
+  });
+
   it('keeps registry order for chapters with the same date', () => {
     const [a, b] = CHAPTERS as readonly [(typeof CHAPTERS)[number], (typeof CHAPTERS)[number]];
     const ev = (id: string, chapterId: (typeof CHAPTERS)[number]['id']) =>
