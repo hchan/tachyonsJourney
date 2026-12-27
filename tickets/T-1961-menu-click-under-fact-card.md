@@ -2,10 +2,10 @@
 id: T-1961
 title: The Menu button can be clicked while a fact card is up
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: none
-priority: normal
+priority: high
 size: S
 model: sonnet
 depends: []

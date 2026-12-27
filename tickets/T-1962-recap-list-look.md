@@ -2,7 +2,7 @@
 id: T-1962
 title: The "What did we learn?" recap matches the fact card
 kind: task
-status: draft
+status: ready
 chapter: all
 parent: T-1933
 priority: normal
