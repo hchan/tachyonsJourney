@@ -68,7 +68,7 @@ const BUTTON_PAD_TIGHT = '8px';
 const TEXT_BLOCK_LABEL = 'Instructions and messages';
 /** 720px at normal text; wider at larger sizes, so the bottom lines do not stack so high. */
 const LINE_WIDTH = 'max(720px,45rem)';
-/** Lines closer than this (nm) are one doublet: sodium's 589.0 and 589.6 are 0.6 nm apart. */
+/** One element's lines closer than this (nm) are a doublet: sodium's 589.0 and 589.6 (0.6 apart). */
 const DOUBLET_NM = 1.5;
 /** Pixels between the two strokes of a doublet, so the pair never merges into one blur. */
 export const DOUBLET_GAP_PX = 10;
@@ -127,14 +127,21 @@ export function spectrumColour(nm: number): number {
   return mix(16) | mix(8) | mix(0);
 }
 
-/** Groups lines into marks: lines under 1.5 nm apart become one doublet drawn with a clear gap. */
+/** Both lines are one element's own: helium's 587.6 is near sodium's 589.0 but is not its pair. */
+const oneElement = (a: number, b: number): boolean =>
+  ELEMENT_IDS.some((e) => ELEMENT_LINES_NM[e].includes(a) && ELEMENT_LINES_NM[e].includes(b));
+
+/**
+ * Groups lines into marks: two lines of one element under 1.5 nm apart become one doublet drawn with
+ * a clear gap. So a line sits at the same place in the star as in its element row.
+ */
 export function layoutLines(nms: readonly number[]): LineMark[] {
   const sorted = [...nms].sort((a, b) => a - b);
   const marks: LineMark[] = [];
   for (let i = 0; i < sorted.length; i++) {
     const a = sorted[i]!;
     const b = sorted[i + 1];
-    if (b !== undefined && b - a < DOUBLET_NM) {
+    if (b !== undefined && b - a < DOUBLET_NM && oneElement(a, b)) {
       const cx = xOf((a + b) / 2);
       marks.push({ nm: [a, b], xs: [cx - DOUBLET_GAP_PX / 2, cx + DOUBLET_GAP_PX / 2] });
       i++;
