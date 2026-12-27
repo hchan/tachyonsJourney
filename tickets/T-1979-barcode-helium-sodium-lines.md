@@ -2,7 +2,7 @@
 id: T-1979
 title: The barcode star pairs helium's line with sodium's
 kind: bug
-status: draft
+status: ready
 chapter: ch04
 parent: T-1933
 priority: normal
