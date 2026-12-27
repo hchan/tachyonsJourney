@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ChapterRecapCard } from './ChapterRecapCard';
+import { FACT_CARD_CSS } from './FactCardView';
 import type { ChapterRecap } from '../../core/chapterRecap';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
@@ -61,7 +62,62 @@ function mount(r: ChapterRecap = recap): { parent: FakeEl; card: ChapterRecapCar
   return { parent, card, el: card.element as unknown as FakeEl };
 }
 
+const HC = 'html[data-high-contrast="true"]';
+
+/** Declarations of the first rule whose selector list includes `selector`. */
+function rule(css: string, selector: string): Record<string, string> {
+  for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!selectors!.split(',').some((s) => s.trim() === selector)) continue;
+    return Object.fromEntries(
+      body!
+        .split(';')
+        .filter((d) => d.includes(':'))
+        .map((d) => [d.slice(0, d.indexOf(':')).trim(), d.slice(d.indexOf(':') + 1).trim()]),
+    );
+  }
+  return {};
+}
+
+/** The CSS the card carries inside itself. */
+function cardCss(el: FakeEl): string {
+  return el.kids.find((k) => k.tag === 'style')?.textContent ?? '';
+}
+
 describe('ChapterRecapCard', () => {
+  it('has the fact card surface, heading colour and left alignment', () => {
+    const css = cardCss(mount().el);
+    const recapBox = rule(css, '.chapter-recap');
+    const factBox = rule(FACT_CARD_CSS, '.fact-card');
+    for (const key of [
+      'background',
+      'color',
+      'border',
+      'border-radius',
+      'box-shadow',
+      'text-align',
+      'padding',
+    ]) {
+      expect(factBox[key], key).toBeTruthy();
+      expect(recapBox[key], key).toBe(factBox[key]);
+    }
+    expect(rule(css, '.chapter-recap__heading')['color']).toBe(
+      rule(FACT_CARD_CSS, '.fact-card__title')['color'],
+    );
+  });
+
+  it('is plain black and white in high contrast', () => {
+    const css = cardCss(mount().el);
+    expect(rule(css, `${HC} .chapter-recap`)).toEqual({
+      background: '#000000',
+      color: '#ffffff',
+      'border-color': '#ffffff',
+      'box-shadow': 'none',
+    });
+    for (const part of ['heading', 'calendar']) {
+      expect(rule(css, `${HC} .chapter-recap__${part}`)).toEqual({ color: '#ffffff' });
+    }
+  });
+
   it('is a section named by its h2 heading', () => {
     const { el } = mount();
     expect(el.tag).toBe('section');
