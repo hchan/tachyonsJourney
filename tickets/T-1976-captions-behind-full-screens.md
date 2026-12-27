@@ -9,7 +9,7 @@ priority: normal
 size: S
 model: sonnet
 depends: []
-files: [src/game/ui/SoundCaption.ts, src/game/ui/SoundCaption.test.ts]
+files: [src/game/ui/SoundCaption.ts, src/game/ui/SoundCaption.test.ts, src/game/ui/EndingChoicePanel.ts, src/game/ui/EndingChoicePanel.test.ts]
 ---
 
 ## Goal
@@ -22,3 +22,4 @@ A sound caption sits at `z-index: 4`, under the full-window dimmed screens: the 
 
 ## Notes / DO NOT
 - DO NOT change caption wording or the live region.
+- Added 2026-12-27: the room left for the caption made the choice screen open past most of its question at 640x360 with the largest text, because the first option takes focus and the browser scrolls to it. Fixed here: it opens with the heading and the start of the question in view, and the first option still has focus.
