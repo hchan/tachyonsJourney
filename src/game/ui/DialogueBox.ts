@@ -134,8 +134,11 @@ export class DialogueBox {
       margin: '0 auto',
       maxWidth: 'calc(60rem * var(--ui-scale,1))',
       padding: '0.75rem max(1rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left))',
-      background: 'rgba(0, 0, 0, 0.8)',
+      background: 'rgba(27, 37, 64, 0.94)',
       color: '#ffffff',
+      borderRadius: '16px',
+      // Drawn inside, not a border: a border would narrow the text and move its line breaks.
+      boxShadow: 'inset 0 0 0 2px #7f9cf0, 0 6px 18px rgba(0, 0, 0, 0.45)',
       cursor: 'pointer',
     });
 

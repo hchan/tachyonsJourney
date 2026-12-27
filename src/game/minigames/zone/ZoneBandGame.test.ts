@@ -1593,13 +1593,15 @@ describe('ZoneBandGame buttons rest visibly after a win (T-1877)', () => {
         b.style['webkitTextFillColor'],
       ]);
     // Faded colours, never the button's own opacity: that fades its focus ring too (T-1918).
+    // The faded fill and edge come from the page's aria-disabled rule (index.html, T-1934);
+    // no light grey of the button's own.
     const resting = [
       'true',
-      'default',
-      'rgba(239,239,239,0.6)',
-      '2px solid rgba(118,118,118,0.6)',
+      undefined,
+      undefined,
+      undefined,
       // High contrast forces `color`; this greys whatever colour the word has.
-      'color-mix(in srgb, currentColor 60%, black)',
+      'color-mix(in srgb, currentColor 70%, black)',
     ];
     const opacities = (): unknown[] => buttons().map((b) => b.style['opacity']);
     const unfaded = labels.map(() => undefined);

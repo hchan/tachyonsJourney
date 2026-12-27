@@ -24,7 +24,7 @@
       body {
         margin: 0;
         height: 100%;
-        background: black;
+        background: #0B0E2A;
         overflow: hidden;
       }
       /* `hidden` always wins. !important beats an inline display (the miss panel's flex). */
@@ -49,6 +49,52 @@
         touch-action: none;
         /* An inline canvas sits on the text baseline, and the room under it (8px at the largest text) made the page taller than the window: a focus scrolled it, and `overflow: hidden` left it there. */
         vertical-align: top;
+      }
+      /* One look for every button (T-1934). :where() has no specificity, so a scene's inline style, the dialog sizes and high contrast all win. Colour, corner, edge style and shadow only: never size, padding, font or border width, which the text layouts are tuned to. */
+      :where(button) {
+        background: #24346b;
+        color: #ffffff;
+        border-style: solid;
+        border-color: #7f9cf0;
+        border-radius: 12px;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 8px rgba(0, 0, 0, 0.45);
+        transition: background-color 0.12s, border-color 0.12s;
+      }
+      :where(button:hover) {
+        background: #34489a;
+        border-color: #c3d2ff;
+      }
+      /* Being pressed. */
+      :where(button:active) {
+        background: #182354;
+        box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.55);
+      }
+      /* Switched on. A white ring inside the button: not the yellow focus ring, and not colour alone. */
+      :where(button[aria-pressed="true"]) {
+        background: #4a61b5;
+        border-color: #ffffff;
+        box-shadow: inset 0 0 0 3px #ffffff;
+      }
+      /* Not usable now: darker, duller and flat. Below the rules above, so hover and pressing change nothing. */
+      :where(button:disabled, button[aria-disabled="true"]) {
+        background: #161b38;
+        color: #c3cae3;
+        border-color: #6b77a3;
+        box-shadow: none;
+        cursor: default;
+      }
+      /* A choice already made keeps a quieter ring. */
+      :where(button[aria-pressed="true"]:disabled) {
+        box-shadow: inset 0 0 0 3px #c3cae3;
+      }
+      /* The speaker's name, as a tag apart from the line. Padding is sideways only, so the box is no taller. */
+      .dialogue-box__speaker {
+        width: fit-content;
+        margin-left: -0.5em;
+        padding: 0 0.5em;
+        border-radius: 999px;
+        background: #3a4f9e;
+        color: #ffe9a8;
       }
       /* Short landscape screens (phones): the dialogue box must not cover most of the canvas. !important beats the inline cap. */
       @media (max-height: 500px) {
@@ -108,6 +154,23 @@
       html[data-high-contrast="true"] button {
         border: 2px solid #ffffff !important;
       }
+      /* No soft shadows or blue edges here. A switched-on button keeps its ring. */
+      html[data-high-contrast="true"] .dialogue-box {
+        box-shadow: inset 0 0 0 2px #ffffff !important;
+      }
+      html[data-high-contrast="true"] [role="dialog"],
+      html[data-high-contrast="true"] [role="alertdialog"] {
+        border-color: #ffffff !important;
+        box-shadow: none !important;
+      }
+      html[data-high-contrast="true"] button:not([aria-pressed="true"]) {
+        box-shadow: none !important;
+      }
+      /* The name stays a tag apart from the line: black on white. */
+      html[data-high-contrast="true"] .dialogue-box__speaker {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
       html[data-high-contrast="true"] :focus-visible {
         outline: 3px solid #ffe14d !important;
         outline-offset: 2px !important;
@@ -140,10 +203,13 @@
         max-height: calc(100dvh - 2rem);
         overflow-y: auto;
         padding: 1rem;
-        background: #10131f;
-        color: #ffffff;
-        border: 2px solid #ffffff;
-        border-radius: 8px;
+        background: #1b2540;
+        color: #e8eefc;
+        border: 2px solid #7f9cf0;
+        border-radius: 16px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+        /* A light track would cut across the round corners. */
+        scrollbar-color: #7f9cf0 transparent;
         font: calc(1rem * var(--ui-scale, 1)) / 1.4 system-ui, sans-serif;
       }
       [role="alertdialog"] {
@@ -205,8 +271,8 @@
         padding: 2px 8px;
         font: calc(0.875rem * var(--ui-scale, 1)) system-ui, sans-serif;
         color: #ffffff;
-        background: rgba(0, 0, 0, 0.7);
-        border-radius: 4px;
+        background: rgba(11, 14, 42, 0.85);
+        border-radius: 12px;
       }
       #privacy-link:focus-visible {
         outline: 3px solid #ffe14d;
