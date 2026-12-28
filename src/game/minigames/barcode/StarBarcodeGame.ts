@@ -262,7 +262,7 @@ export class StarBarcodeGame extends MiniGameScene {
   /** High contrast only: the plain strips. */
   private gfx: Gfx | null = null;
   private art: Art | null = null;
-  /** html[data-high-contrast="true"], read at build. */
+  /** html[data-high-contrast="true"], read at build and kept up to date while running. */
   private highContrast = false;
   private status: HTMLElement | null = null;
   /** The text block above the buttons; it scrolls only when the space under the strips is short. */
@@ -298,17 +298,13 @@ export class StarBarcodeGame extends MiniGameScene {
     this.highContrast =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
-    if (this.highContrast) this.gfx = this.add.graphics();
-    else this.art = this.paintArt();
+    this.paintLook();
     this.buildDom();
     this.bindInput();
     this.buttons.get(ELEMENT_IDS[0]!)?.focus();
     this.onTeardown(() => {
       this.tweens.killTweensOf(this.fade);
-      if (this.gfx?.scene) this.gfx.destroy();
-      this.gfx = null;
-      for (const art of this.art ? [this.art.stage, ...this.art.rows] : []) art.destroy();
-      this.art = null;
+      this.dropLook();
       this.status = this.textEl = this.padEl = this.checkButton = this.roundLine = null;
       this.buttons = new Map();
     });
@@ -339,6 +335,14 @@ export class StarBarcodeGame extends MiniGameScene {
       this.tweens.killTweensOf(this.fade);
       this.fade.k = 1;
     }
+    this.draw();
+  }
+
+  /** The Menu pauses the scene, so the look is changed and drawn here and now. */
+  protected override onHighContrastChange(on: boolean): void {
+    this.highContrast = on;
+    this.dropLook();
+    this.paintLook();
     this.draw();
   }
 
@@ -428,6 +432,19 @@ export class StarBarcodeGame extends MiniGameScene {
   }
 
   // --- drawing and DOM ----------------------------------------------------------------------
+
+  /** The strips for the current look: plain Graphics in high contrast, else baked pictures. */
+  private paintLook(): void {
+    if (this.highContrast) this.gfx = this.add.graphics();
+    else this.art = this.paintArt();
+  }
+
+  private dropLook(): void {
+    if (this.gfx?.scene) this.gfx.destroy();
+    this.gfx = null;
+    for (const art of this.art ? [this.art.stage, ...this.art.rows] : []) art.destroy();
+    this.art = null;
+  }
 
   private paintArt(): Art {
     const lines = mysteryLines(this.round);
