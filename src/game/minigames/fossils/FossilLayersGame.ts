@@ -94,7 +94,8 @@ const ROOMY_ART =
 const TIGHT_ART = `display:inline-block;vertical-align:middle;width:calc(${EMOJI_ROOM} + 8px);height:calc((${EMOJI_ROOM} + 8px) * 0.71);margin:-0.3em -4px;`;
 /**
  * Strength of a placed card's contents and colours. Never the button's own opacity, which would
- * fade its focus ring too. High contrast forces the colours back, so there only the contents fade.
+ * fade its focus ring too. High contrast fades nothing: its CSS forces the colours back, the
+ * contents stay at full strength, and "(placed)" says the state.
  */
 const PLACED_FADE = 0.4;
 /** Rock colours, bottom layer first; its button takes the same one. White text is 4.5:1 on each. */
@@ -796,9 +797,13 @@ export class FossilLayersGame extends MiniGameScene {
     this.draw();
   }
 
-  /** Switched from the pause menu: the cards follow the page's CSS, the rock is painted again. */
+  /**
+   * Switched from the pause menu. The page's CSS colours the cards, but their fade is inline, so
+   * they are marked again; the rock is painted again.
+   */
   protected override onHighContrastChange(on: boolean): void {
     this.highContrast = on;
+    for (const [id, b] of this.cards) this.markCard(id, b);
     this.artKey = ''; // The key leaves contrast out.
     this.draw();
   }
@@ -1028,8 +1033,9 @@ export class FossilLayersGame extends MiniGameScene {
     const edge = used ? `rgba(255,255,255,${PLACED_FADE})` : '#fff';
     b.style.border = this.selected === id ? '4px solid #ffee88' : `2px solid ${edge}`;
     b.style.background = used ? `rgba(27,27,58,${PLACED_FADE})` : '#1b1b3a';
+    const strength = used && !this.highContrast ? String(PLACED_FADE) : '1';
     for (const part of Array.from(b.children)) {
-      (part as HTMLElement).style.opacity = used ? String(PLACED_FADE) : '1';
+      (part as HTMLElement).style.opacity = strength;
     }
   }
 

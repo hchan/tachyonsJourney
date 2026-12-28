@@ -2,7 +2,7 @@
 id: T-2006
 title: Keep placed fossil cards readable in high contrast
 kind: bug
-status: ready
+status: done
 chapter: ch08
 parent: T-1970
 priority: normal
