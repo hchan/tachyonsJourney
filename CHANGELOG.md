@@ -1679,3 +1679,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - If the 3D picture drops out while the title screen is open, a star field now fades in behind the menu until the planet comes back. (T-2013)
 - In very small windows with very large text, all four arrow buttons in the spin game now stay on one row, so the last one no longer drops out of sight. (T-2017)
 - In the black hole game, Tachyon now moves round his oval as in a real orbit, fastest close to the black hole and slowest far from it, and a lit stretch of path shows when to tap. (T-1975)
+- In a very small window with large text the title now opens with the game's name in view, and an arrow key or Tab brings the buttons into view. (T-2018)

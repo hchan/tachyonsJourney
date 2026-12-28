@@ -2,7 +2,7 @@
 id: T-2018
 title: The title keeps the game's name in view when it opens in a very small window with large text
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: low
