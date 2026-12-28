@@ -2,7 +2,7 @@
 id: T-2077
 title: Mini-game controls beside an open dialog cannot be used
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: high
