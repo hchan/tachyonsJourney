@@ -2,7 +2,7 @@
 id: T-1977
 title: Title shows its star field when the 3D context is lost
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: T-1933
 priority: low
