@@ -2,7 +2,7 @@
 id: T-2074
 title: An Enter held on Resume does not press the game's control
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: none
 priority: normal
