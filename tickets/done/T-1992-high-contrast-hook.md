@@ -2,7 +2,7 @@
 id: T-1992
 title: Tell the running mini-game when high contrast changes
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1970
 priority: normal
