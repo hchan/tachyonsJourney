@@ -2,7 +2,7 @@
 id: T-2104
 title: Recap quiz, calendar, discoveries and Word book panels clean up after a throwing open
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

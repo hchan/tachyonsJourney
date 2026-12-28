@@ -347,14 +347,19 @@ export function openCosmicCalendarPanel(
     return ring;
   };
 
-  const close = (): void => {
-    if (closed) return;
-    closed = true;
+  // Takes the panel off the page without telling anyone.
+  const remove = (): void => {
     for (const c of listCleanups) c();
     listCleanups = [];
     for (const c of cleanups) c();
     cleanups.length = 0;
     root.remove();
+  };
+
+  const close = (): void => {
+    if (closed) return;
+    closed = true;
+    remove();
     opts.onClose();
     if (previous?.isConnected) previous.focus?.();
   };
@@ -393,9 +398,15 @@ export function openCosmicCalendarPanel(
     }
   });
 
-  host.appendChild(root);
-  setShown(backBtn, false);
-  drawList();
-  ((eventButtons[0] ?? zoomBtn) as Focusable).focus();
+  // A throw here leaves the caller no handle to close with, so the panel goes before the error does.
+  try {
+    host.appendChild(root);
+    setShown(backBtn, false);
+    drawList();
+    ((eventButtons[0] ?? zoomBtn) as Focusable).focus();
+  } catch (error) {
+    remove();
+    throw error;
+  }
   return { root, close };
 }

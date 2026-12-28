@@ -113,6 +113,46 @@ function setup(entries: readonly DiscoveryEntry[] = ENTRIES) {
 }
 
 describe('openDiscoveriesPanel', () => {
+  it.each(['append', 'focus'] as const)(
+    'takes its overlay and listeners back when the %s throws, without calling onClose (T-2104)',
+    (step) => {
+      const doc = new FakeDoc();
+      const host = doc.createElement('div');
+      const onClose = vi.fn();
+      const error = new Error('open failed');
+      let overlay: FakeEl | undefined;
+      let atThrow: number[] = [];
+      const fail = (): never => {
+        overlay = host.kids[0];
+        atThrow = [host.kids.length, doc.count()];
+        throw error;
+      };
+      const spy =
+        step === 'append'
+          ? vi.spyOn(host, 'appendChild').mockImplementation((c) => {
+              // Attach first, so the test also proves a half-done append is taken back.
+              c.parent = host;
+              host.kids.push(c);
+              return fail();
+            })
+          : vi.spyOn(FakeEl.prototype, 'focus').mockImplementation(fail);
+      let caught: unknown;
+      try {
+        openDiscoveriesPanel(doc as unknown as Document, host as unknown as HTMLElement, { entries: ENTRIES, onClose });
+      } catch (e) {
+        caught = e;
+      } finally {
+        spy.mockRestore();
+      }
+      expect(caught).toBe(error);
+      expect(atThrow).toEqual([1, 1]); // the overlay and the key handler were in place
+      expect(host.kids).toHaveLength(0);
+      expect(doc.count()).toBe(0);
+      expect(overlay?.all().every((e) => e.count() === 0)).toBe(true);
+      expect(onClose).not.toHaveBeenCalled();
+    },
+  );
+
   it('is a labelled modal dialog and moves focus to non-button content', () => {
     const { root, host, doc } = setup();
     expect(root.attrs.role).toBe('dialog');
