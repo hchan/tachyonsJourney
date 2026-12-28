@@ -2,7 +2,7 @@
 id: T-2059
 title: The Big Bang glow draws slowly in software on dense screens
 kind: task
-status: draft
+status: dropped
 chapter: ch01
 parent: T-1933
 priority: low
@@ -28,3 +28,14 @@ ratio 2 (old scene 24.8 to 34.4, load 15 to 22). A real graphics chip has not be
 ## Notes / DO NOT
 
 - The sky mottle and the clumps cost the most; the caption shade costs nothing measurable.
+
+## Dropped
+
+Measured on 2026-12-28 on an Apple M4 Pro graphics chip in headless Chrome: a steady 60 fps at 1280x720 and 1920x1080,
+each at device pixel ratio 1 and 2, with a worst gap of 17 ms over the first four seconds (load about 12 to 15). Software
+drawing at 1280x720 and ratio 1 gave 54 fps.
+
+The slow case is therefore only software drawing on a dense screen, which is not worth making the glow plainer for.
+
+Not measured: software drawing at ratio 2 again, the old scene side by side, and weaker graphics chips. File a new ticket
+if a real graphics chip is found below 60 fps.
