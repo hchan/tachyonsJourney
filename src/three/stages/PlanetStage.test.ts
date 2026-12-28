@@ -6,6 +6,7 @@ import {
   REDUCED_MOTION_FACTOR,
   planetPixels,
   type PlanetOptions,
+  type WordsBox,
 } from './PlanetStage';
 
 const surfaceOf = (stage: PlanetStage): THREE.DataTexture =>
@@ -206,19 +207,13 @@ describe('the air, clouds and stars', () => {
 describe('the calm patch behind the words', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  const box = (top: number, height: number) => ({
-    getBoundingClientRect: () => ({ top, height, bottom: top + height }),
+  /** Words from `titleTop` to 135 px lower, on a screen 720 px tall. */
+  const words = (titleTop: number, screenHeight = 720): WordsBox => ({
+    screenTop: 0,
+    screenHeight,
+    top: titleTop,
+    bottom: titleTop + 135,
   });
-
-  /** A title screen 720 px tall with the title at `titleTop` and a 25 px line under it. */
-  function titleScreen(titleTop: number, screenHeight = 720): void {
-    const title = {
-      ...box(titleTop, 90),
-      parentElement: box(0, screenHeight),
-      nextElementSibling: box(titleTop + 110, 25),
-    };
-    vi.stubGlobal('document', { querySelector: () => title });
-  }
 
   function uniformsOf(stage: PlanetStage): Record<string, { value: number }> {
     const uniforms: Record<string, { value: number }> = {};
@@ -230,11 +225,12 @@ describe('the calm patch behind the words', () => {
   }
 
   it('follows the title when the text size or the buttons move it', () => {
-    const stage = new PlanetStage(THREE);
+    let box: WordsBox | null = null;
+    const stage = new PlanetStage(THREE, { words: () => box });
     const uniforms = uniformsOf(stage);
     const radiusPx = (720 * 1.6) / (12 * Math.tan(Math.PI / 9));
     for (const titleTop of [244, 1]) {
-      titleScreen(titleTop);
+      box = words(titleTop);
       stage.update(0);
       expect(uniforms['uWordsTop']!.value).toBeCloseTo((360 - titleTop) / radiusPx, 6);
       expect(uniforms['uWordsBottom']!.value).toBeCloseTo((360 - titleTop - 135) / radiusPx, 6);
@@ -243,16 +239,50 @@ describe('the calm patch behind the words', () => {
   });
 
   it('stays where it was while the title screen is hidden or gone', () => {
-    const stage = new PlanetStage(THREE);
+    let box: WordsBox | null = words(100);
+    const stage = new PlanetStage(THREE, { words: () => box });
     const uniforms = uniformsOf(stage);
-    titleScreen(100);
     stage.update(0);
     const top = uniforms['uWordsTop']!.value;
-    titleScreen(0, 0);
+    box = words(0, 0);
     stage.update(100);
-    vi.stubGlobal('document', { querySelector: () => null });
+    box = null;
     stage.update(200);
     expect(uniforms['uWordsTop']!.value).toBe(top);
     stage.dispose();
+  });
+
+  it('counts from the screen, wherever its top is on the page', () => {
+    const at = (screenTop: number): number[] => {
+      const box = words(200);
+      const stage = new PlanetStage(THREE, {
+        words: () => ({
+          ...box,
+          screenTop,
+          top: box.top + screenTop,
+          bottom: box.bottom + screenTop,
+        }),
+      });
+      const uniforms = uniformsOf(stage);
+      stage.update(0);
+      stage.dispose();
+      return [uniforms['uWordsTop']!.value, uniforms['uWordsBottom']!.value];
+    };
+    expect(at(90)).toEqual(at(0));
+  });
+
+  it('asks for no words after dispose, and never searches the page for them', () => {
+    const querySelector = vi.fn(() => null);
+    vi.stubGlobal('document', { querySelector });
+    const ask = vi.fn(() => words(100));
+    const stage = new PlanetStage(THREE, { words: ask });
+    const silent = new PlanetStage(THREE);
+    stage.update(0);
+    silent.update(0);
+    stage.dispose();
+    silent.dispose();
+    stage.update(100);
+    expect(ask).toHaveBeenCalledOnce();
+    expect(querySelector).not.toHaveBeenCalled();
   });
 });

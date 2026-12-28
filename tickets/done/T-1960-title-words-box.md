@@ -2,7 +2,7 @@
 id: T-1960
 title: Let the title screen tell the planet where its words are
 kind: task
-status: ready
+status: done
 chapter: none
 parent: T-1933
 priority: low

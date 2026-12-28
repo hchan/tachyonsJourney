@@ -17,6 +17,21 @@ export interface PlanetOptions {
   readonly reducedMotion?: boolean;
   /** Seed for the surface pattern. Same seed, same planet. */
   readonly seed?: number;
+  /**
+   * Where the words over the planet are now, or null when there are none. Asked on every
+   * update, and the planet is calmed behind them.
+   */
+  readonly words?: () => WordsBox | null;
+}
+
+/** Where the words over the planet are on the page, in CSS pixels. */
+export interface WordsBox {
+  /** Top and height of the screen the planet fills, so the planet's middle is half way down. */
+  readonly screenTop: number;
+  readonly screenHeight: number;
+  /** Top of the first words and bottom of the last. */
+  readonly top: number;
+  readonly bottom: number;
 }
 
 export const REDUCED_MOTION_FACTOR = 0.25;
@@ -508,23 +523,19 @@ const CAMERA_FOV_DEG = 40;
 const CAMERA_Z = 6;
 
 /**
- * Where the title and the line under it are, in planet radii up from the middle of the
- * planet, or null when they cannot be found. The text size, the window and the number of
- * buttons all move them (and the title screen can scroll), so the stage looks each frame.
+ * The words' box in planet radii up from the middle of the planet, or null when there is no
+ * box or its screen is not shown. The text size, the window and the number of buttons all
+ * move the words (and their screen can scroll), so the stage asks each frame.
  * `radiusOfHeight` is the planet's radius as a share of the picture's height.
  */
-function wordsBand(radiusOfHeight: number): { top: number; bottom: number } | null {
-  if (typeof document === 'undefined') return null;
-  const title = document.querySelector?.('section[aria-label="Title"] h1');
-  const screen = title?.parentElement?.getBoundingClientRect();
-  if (!title || !screen || !(screen.height > 0)) return null;
-  const middle = screen.top + screen.height / 2;
-  const up = (y: number): number => (middle - y) / (screen.height * radiusOfHeight);
-  const under = title.nextElementSibling ?? title;
-  return {
-    top: up(title.getBoundingClientRect().top),
-    bottom: up(under.getBoundingClientRect().bottom),
-  };
+function wordsBand(
+  box: WordsBox | null,
+  radiusOfHeight: number,
+): { top: number; bottom: number } | null {
+  if (!box || !(box.screenHeight > 0)) return null;
+  const middle = box.screenTop + box.screenHeight / 2;
+  const up = (y: number): number => (middle - y) / (box.screenHeight * radiusOfHeight);
+  return { top: up(box.top), bottom: up(box.bottom) };
 }
 
 export class PlanetStage extends ThreeStage {
@@ -542,6 +553,7 @@ export class PlanetStage extends ThreeStage {
   private readonly wordsTopUniform = { value: 0.44 };
   private readonly wordsBottomUniform = { value: -0.09 };
   private readonly radiusOfHeight: number;
+  private readonly words: PlanetOptions['words'];
 
   constructor(three: ThreeModule, options: PlanetOptions = {}) {
     super(three);
@@ -549,6 +561,7 @@ export class PlanetStage extends ThreeStage {
     const seed = options.seed ?? 7;
     this.turnsPerMinute = options.turnsPerMinute ?? 2;
     this.reducedMotion = options.reducedMotion ?? false;
+    this.words = options.words;
 
     this.camera = new three.PerspectiveCamera(CAMERA_FOV_DEG, 16 / 9, 0.1, 100);
     this.camera.position.set(0, 0, CAMERA_Z);
@@ -632,7 +645,7 @@ export class PlanetStage extends ThreeStage {
     this.planet.rotation.y = this.angle;
     const drift = planetAngle(dt, CLOUD_TURNS_PER_MINUTE, this.reducedMotion) / (Math.PI * 2);
     this.cloudUniform.value = (this.cloudUniform.value + drift) % 1;
-    const words = wordsBand(this.radiusOfHeight);
+    const words = wordsBand(this.words?.() ?? null, this.radiusOfHeight);
     if (words) {
       this.wordsTopUniform.value = words.top;
       this.wordsBottomUniform.value = words.bottom;

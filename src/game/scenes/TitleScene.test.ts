@@ -7,7 +7,10 @@ vi.mock('phaser', () => ({
 
 const hostMock = vi.hoisted(() => ({
   getThreeHost: vi.fn(),
-  stages: [] as Array<{ dispose: ReturnType<typeof vi.fn> }>,
+  stages: [] as Array<{
+    dispose: ReturnType<typeof vi.fn>;
+    options: { words?: () => unknown };
+  }>,
 }));
 const exploreMod = vi.hoisted(() => ({ loaded: 0, open: vi.fn() }));
 vi.mock('../ui/ExplorePanel', () => {
@@ -31,7 +34,10 @@ vi.mock('../../three/stages/PlanetStage', () => ({
   PlanetStage: class {
     dispose = vi.fn();
     setReducedMotion = vi.fn();
-    constructor() {
+    constructor(
+      _three: unknown,
+      readonly options: { words?: () => unknown },
+    ) {
       hostMock.stages.push(this);
     }
   },
@@ -1405,6 +1411,56 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
     t.shutdown();
     expect(t.listeners.size).toBe(0);
     expect(t.starLayers[1]?.destroy).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
+
+  it('hands the planet the box of its words, and nothing once the title is gone (T-1960)', async () => {
+    const t = boot(false);
+    await t.start();
+    /** Puts the newest title section, its heading and its preview line on the page. */
+    const place = (move: number): void => {
+      const parent = (t.scene['game'] as { canvas: { parentElement: FakeEl } }).canvas
+        .parentElement;
+      const section = parent.children.at(-1)!;
+      const put = (el: FakeEl, top: number, height: number): void => {
+        Object.assign(el, {
+          getBoundingClientRect: () => ({ top, height, bottom: top + height }),
+        });
+      };
+      put(section, 10, 720);
+      Object.assign(section, { isConnected: true });
+      put(
+        section.children.find((c) => c.tag === 'h1')!,
+        200 + move,
+        90,
+      );
+      put(
+        section.children.find((c) => c.textContent === PREVIEW_LABEL_TEXT)!,
+        310 + move,
+        25,
+      );
+    };
+    const box = (move: number) => ({
+      screenTop: 10,
+      screenHeight: 720,
+      top: 200 + move,
+      bottom: 335 + move,
+    });
+    const words = hostMock.stages[0]!.options.words!;
+    place(0);
+    expect(words()).toEqual(box(0));
+    place(-60); // the words moved: the next ask sees it
+    expect(words()).toEqual(box(-60));
+    t.change(true); // a lost and restored 3D context keeps the stage, and so the words
+    t.change(false);
+    expect(hostMock.stages).toHaveLength(1);
+    expect(words()).toEqual(box(-60));
+    t.shutdown();
+    expect(words()).toBeNull();
+    await t.start(); // a restart: the new stage reads the new title
+    place(5);
+    expect(hostMock.stages[1]!.options.words!()).toEqual(box(5));
+    t.shutdown();
     vi.unstubAllGlobals();
   });
 

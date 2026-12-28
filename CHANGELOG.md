@@ -1696,3 +1696,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Docs now say the chapter 1 dodge game is about hot clumps, and asteroids are only in chapter 11. (T-2030)
 - In Settings, the text size you are choosing now stays in view when the panel changes size, even in a small window. (T-2031)
 - The backdrop pixel painters now live in their own three-free module, `backdropPixels.ts`, with the pictures unchanged. (T-1951)
+- The title screen now tells the planet where its words are, so a change to its markup can no longer silently lose the dimmed patch behind them. (T-1960)
