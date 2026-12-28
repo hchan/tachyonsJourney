@@ -1270,6 +1270,7 @@ describe('RedshiftGame high contrast switched mid-game', () => {
       const node = make(tag) as unknown as FakeNode;
       // The fake style is a plain record: give it the one method a custom property needs.
       Object.defineProperty(node.style, 'setProperty', {
+        configurable: true,
         value: (name: string, value: string) => void (node.style[name] = value),
       });
       return node;
@@ -1472,5 +1473,101 @@ describe('RedshiftGame high contrast switched mid-game', () => {
     expect(h!.sceneListeners()).toBe(0);
     expect(h!.windowListeners()).toBe(0);
     expect(priv().input.keyboard.listenerCount()).toBe(0);
+  });
+
+  /**
+   * The fake style is a plain record: give a card's border the priority a browser keeps with it, so
+   * that any later plain write drops it again. Returns a reader of that priority.
+   */
+  function withPriority(card: FakeNode): () => string {
+    let border = card.style.border;
+    let priority = '';
+    Object.defineProperties(card.style, {
+      border: {
+        enumerable: true,
+        get: () => border,
+        set: (value: string) => {
+          border = value;
+          priority = '';
+        },
+      },
+      setProperty: {
+        value: (_name: string, value: string, important = '') => {
+          border = value;
+          priority = important;
+        },
+      },
+    });
+    return () => priority;
+  }
+
+  it.each([false, true])(
+    'a miss marks two cards past the high contrast button border (started in it: %s)',
+    (from) => {
+      startIn(from);
+      const priorities = cards().map(withPriority);
+      /** In high contrast, the page gives every button its own border over a plain inline one. */
+      const dashed = (): number[] =>
+        cards().flatMap((c, i) => {
+          const beaten = hcAttr && priorities[i]!() !== 'important';
+          return !beaten && c.style.border?.includes('dashed') ? [i] : [];
+        });
+      const first = judgeOrder(priv().order as never).firstWrong;
+      emit('keydown-ENTER');
+      for (const on of [from, !from, from]) {
+        switchTo(on);
+        expect(dashed()).toEqual([first, first + 1]);
+      }
+      emit('keydown-RIGHT'); // a move clears the marks, and their hold on the border with them
+      expect(dashed()).toEqual([]);
+      expect(priorities.map((p) => p())).toEqual(['', '', '', '']);
+    },
+  );
+
+  it('measures each card with its mark as it will show, and leaves no hold behind', () => {
+    startIn(true);
+    const priorities = cards().map(withPriority);
+    const measured = new Set<string>();
+    cards().forEach((c, i) => {
+      c.firstElementChild!.getBoundingClientRect = () => {
+        measured.add(`${c.style.border} ${priorities[i]!()}`);
+        return { left: 0, top: 0, width: 0, height: 0 };
+      };
+    });
+    (h!.scene as unknown as { game: { scale: FakeEmitter } }).game.scale.emit('resize');
+    expect([...measured]).toEqual(['6px dashed #ffd23f important']);
+    expect(priorities.map((p) => p())).toEqual(['', '', '', '']);
+  });
+
+  it('points the strips picture at the new paint on each switch', () => {
+    startIn(false);
+    const strips = live()[0]! as Img & { setTexture: (key: string) => unknown };
+    let shown = textures.get(strips.key);
+    strips.setTexture = (key) => {
+      shown = textures.get(key);
+      return strips;
+    };
+    for (const on of [true, false]) {
+      const before = shown;
+      switchTo(on);
+      expect(shown).toBeDefined();
+      expect(shown).not.toBe(before);
+      expect(shown).toBe(textures.get(strips.key));
+    }
+  });
+
+  it('after a shutdown and restart, switches leave one picture and one texture', () => {
+    startIn(false);
+    switchTo(true);
+    h!.shutdown();
+    expect([live().length, textures.size]).toEqual([0, 0]);
+    hcAttr = false;
+    h!.create();
+    for (const on of [true, false, true]) {
+      switchTo(on);
+      expect([live().length, textures.size]).toEqual([1, 1]);
+    }
+    h!.shutdown();
+    expect([live().length, textures.size]).toEqual([0, 0]);
   });
 });
