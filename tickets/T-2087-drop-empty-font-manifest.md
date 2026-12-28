@@ -2,7 +2,7 @@
 id: T-2087
 title: Remove the empty font list from the asset manifest
 kind: task
-status: draft
+status: ready
 chapter: none
 parent: T-1933
 priority: low

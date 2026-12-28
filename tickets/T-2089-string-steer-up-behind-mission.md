@@ -27,3 +27,5 @@ top, not from the mission line. Found while building T-2082; the limit is the sa
 ## Notes / DO NOT
 
 - Changing the steering limit changes how much he slows. Say how in the report.
+- Small leftovers from the T-2082 reviews, for the same builder: `resetAttempt()` should clear `heldY`, and a pointer held
+  about 30 game px above a swaying string moves in and out of the "home" zone, so Tachyon swings slowly (add a test).
