@@ -19,6 +19,7 @@ export const ch02: Chapter = {
   beats: [
     {
       id: 'ch02.alone',
+      art: { cast: ['tachyon'] },
       lines: [
         {
           id: 'ch02.alone.1',
@@ -57,6 +58,7 @@ export const ch02: Chapter = {
     },
     {
       id: 'ch02.shine',
+      art: { backdrop: 'star-core', joined: ['harry', 'helen'] },
       lines: [
         {
           id: 'ch02.shine.1',

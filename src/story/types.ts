@@ -73,6 +73,8 @@ export interface StoryLine {
 export interface StoryBeat {
   readonly id: string;
   readonly lines: readonly StoryLine[];
+  /** Who and what is really there in this scene; laid over the chapter's `art` (`beatArt`). */
+  readonly art?: BeatArt;
 }
 
 /** A tagged science fact. Shown with its tier label. */
@@ -122,6 +124,29 @@ export interface ChapterArt {
   readonly backdrop: string;
   readonly props: readonly ChapterArtProp[];
   readonly cast: readonly string[];
+}
+
+/** One beat's changes to the chapter art. A field given replaces the chapter's; `[]` means none. */
+export interface BeatArt extends Partial<ChapterArt> {
+  /** Two cast ids, neighbours in `cast`, drawn pressed together as one. */
+  readonly joined?: readonly [string, string];
+}
+
+/** The art one story scene is built from. */
+export type StagedArt = ChapterArt & Pick<BeatArt, 'joined'>;
+
+/** The chapter's art with the beat's laid over it; the chapter's own object when the beat has none. */
+export function beatArt(
+  art: ChapterArt | undefined,
+  beat: BeatArt | undefined,
+): StagedArt | undefined {
+  if (!beat) return art;
+  return {
+    backdrop: beat.backdrop ?? art?.backdrop ?? 'backdrop-none',
+    props: beat.props ?? art?.props ?? [],
+    cast: beat.cast ?? art?.cast ?? [],
+    ...(beat.joined ? { joined: beat.joined } : {}),
+  };
 }
 
 export interface Chapter {

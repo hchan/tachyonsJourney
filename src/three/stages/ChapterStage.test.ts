@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS } from '../../story/chapters';
-import type { ChapterArt } from '../../story/types';
+import { beatArt, type ChapterArt, type StagedArt } from '../../story/types';
 import type { GltfLike, GltfSource } from '../assets/GltfAssets';
 import { SPEAK_SCALE, sharedCastGeometryRefs } from '../cast/CastOrb';
 import { BOB_AMPLITUDE, CAST_IDS } from '../cast/castLooks';
@@ -143,6 +143,112 @@ describe('ChapterStage.highlightSpeaker', () => {
       for (const n of ['cast-harry', 'cast-helen', 'cast-garry-green']) expect(glowOf(stage, n)).toBe(0);
     }
     stage.dispose();
+  });
+});
+
+describe('ChapterStage joined pair', () => {
+  const joinedArt: StagedArt = {
+    backdrop: 'star-core',
+    props: [],
+    cast: ['tachyon', 'harry', 'helen'],
+    joined: ['harry', 'helen'],
+  };
+  let t = 0;
+  const run = (stage: ChapterStage): void => {
+    for (let i = 0; i < 20; i++) stage.update((t += 50));
+  };
+  const mesh = (stage: ChapterStage, name: string): THREE.Mesh =>
+    stage.scene.getObjectByName(name) as THREE.Mesh;
+  const glow = (stage: ChapterStage, name: string): number =>
+    (mesh(stage, name).material as THREE.ShaderMaterial).uniforms['uGlow']!.value;
+  const lit = (stage: ChapterStage): number[] =>
+    ['cast-tachyon', 'cast-harry', 'cast-helen'].map((n) => glow(stage, n));
+  const x = (stage: ChapterStage, name: string): number =>
+    mesh(stage, name).getWorldPosition(new THREE.Vector3()).x;
+
+  it('harry-and-helen lights both, and the narrator lights nobody', () => {
+    const stage = new ChapterStage(THREE, joinedArt);
+    stage.highlightSpeaker('harry-and-helen');
+    run(stage);
+    expect(lit(stage)).toEqual([0, 1, 1]);
+    stage.highlightSpeaker('narrator');
+    run(stage);
+    expect(lit(stage)).toEqual([0, 0, 0]);
+    stage.highlightSpeaker('tachyon');
+    run(stage);
+    expect(lit(stage)).toEqual([1, 0, 0]);
+    stage.dispose();
+  });
+
+  it('girl-tachyon lights tera, who is the same character', () => {
+    const stage = new ChapterStage(THREE, {
+      backdrop: 'wormhole',
+      props: [],
+      cast: ['tachyon', 'tera'],
+    });
+    stage.highlightSpeaker('girl-tachyon');
+    run(stage);
+    expect(glow(stage, 'cast-tera')).toBe(1);
+    expect(glow(stage, 'cast-tachyon')).toBe(0);
+    stage.dispose();
+  });
+
+  it('presses the two together, overlapping slightly, with the row still centred', () => {
+    const stage = new ChapterStage(THREE, joinedArt);
+    stage.scene.updateMatrixWorld(true);
+    const r = mesh(stage, 'cast-harry').scale.x;
+    const gap = x(stage, 'cast-helen') - x(stage, 'cast-harry');
+    expect(gap).toBeLessThan(2 * r);
+    // The seam is at half the gap: it must stay outside each face (half a radius wide, and some).
+    expect(gap / 2).toBeGreaterThan(0.7 * r);
+    expect(x(stage, 'cast-tachyon') + x(stage, 'cast-helen')).toBeCloseTo(0, 6);
+    expect(x(stage, 'cast-harry') - x(stage, 'cast-tachyon')).toBeGreaterThan(2 * r);
+    stage.dispose();
+  });
+
+  it('bobs the two as one shape', () => {
+    const stage = new ChapterStage(THREE, joinedArt);
+    for (let ms = 0; ms <= 3000; ms += 100) {
+      stage.update(ms);
+      expect(mesh(stage, 'cast-helen').position.y).toBe(mesh(stage, 'cast-harry').position.y);
+    }
+    stage.dispose();
+  });
+
+  it('adds one soft glow behind the pair, and none without one', () => {
+    const count = (stage: ChapterStage): THREE.Object3D[] =>
+      stage.scene.children.filter((o) => o.name === 'joined-glow');
+    const stage = new ChapterStage(THREE, joinedArt);
+    expect(count(stage)).toHaveLength(1);
+    const halo = count(stage)[0] as THREE.Mesh;
+    expect(halo.position.z).toBeLessThan(0);
+    const material = halo.material as THREE.MeshBasicMaterial;
+    expect(material.depthWrite).toBe(false);
+    const opacity = material.opacity;
+    run(stage);
+    expect(material.opacity).toBe(opacity);
+    stage.dispose();
+    const plain = new ChapterStage(THREE, { ...joinedArt, joined: undefined });
+    expect(count(plain)).toHaveLength(0);
+    plain.dispose();
+  });
+
+  it('frees everything, the glow included, over two restarts', () => {
+    for (let cycle = 0; cycle < 2; cycle++) {
+      const stage = new ChapterStage(THREE, joinedArt);
+      const mem = countMemory(stage);
+      const halo = stage.scene.getObjectByName('joined-glow') as THREE.Mesh;
+      let freed = 0;
+      const material = halo.material as THREE.MeshBasicMaterial;
+      for (const res of [halo.geometry, material, material.map!]) {
+        (res as THREE.EventDispatcher<{ dispose: object }>).addEventListener('dispose', () => freed++);
+      }
+      stage.update(0);
+      stage.dispose();
+      expect(freed).toBe(3);
+      expect(mem.live).toBe(0);
+      expect(sharedCastGeometryRefs()).toBe(0);
+    }
   });
 });
 
@@ -474,6 +580,15 @@ describe('ChapterStage framing at 1280x720', () => {
     },
   );
 
+  const staged = CHAPTERS.flatMap((c) =>
+    c.beats.filter((b) => b.art).map((b) => [b.id, beatArt(c.art, b.art)!] as const),
+  );
+
+  it.each(staged)('beat %s: whole cast and props in frame, only a joined pair touching', (_id, art) => {
+    const allowed = art.joined ? [`${art.joined[0]} overlaps ${art.joined[1]}`] : [];
+    expect(problems(art)).toEqual(allowed);
+  });
+
   /** Clear sky kept between the planet's edge and a prop or a cast member. */
   const PLANET_GAP = 16;
 
@@ -500,9 +615,10 @@ describe('ChapterStage framing at 1280x720', () => {
     return { x: (l + r) / 2, y: (t + b) / 2, r: Math.max(r - l, b - t) / 2 };
   }
 
-  const onPlanet = CHAPTERS.filter((c) => c.art?.backdrop === 'planet').map(
-    (c) => [c.id, c.art!] as const,
-  );
+  const onPlanet = [
+    ...CHAPTERS.filter((c) => c.art).map((c) => [c.id, c.art!] as const),
+    ...staged,
+  ].filter(([, art]) => art.backdrop === 'planet');
 
   it('finds the chapters that use the planet backdrop', () => {
     expect(onPlanet.length).toBeGreaterThanOrEqual(2);
