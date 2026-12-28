@@ -1464,6 +1464,35 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
     vi.unstubAllGlobals();
   });
 
+  it('ends the box under the name once the preview line is in the corner (T-2038)', async () => {
+    const t = boot(false);
+    await t.start();
+    const parent = (t.scene['game'] as { canvas: { parentElement: FakeEl } }).canvas.parentElement;
+    const section = parent.children.at(-1)!;
+    const put = (el: FakeEl, left: number, top: number, width: number, height: number): void => {
+      const rect = { left, top, width, height, right: left + width, bottom: top + height };
+      Object.assign(el, { getBoundingClientRect: () => rect });
+    };
+    const heading = section.children.find((c) => c.tag === 'h1')!;
+    const preview = section.children.find((c) => c.textContent === PREVIEW_LABEL_TEXT)!;
+    put(section, 0, 0, 480, 270);
+    Object.assign(section, { isConnected: true });
+    put(heading, 24, 40, 432, 40);
+    const words = hostMock.stages[0]!.options.words!;
+    const box = (bottom: number) => ({ screenTop: 0, screenHeight: 270, top: 40, bottom });
+
+    put(preview, 130, 84, 220, 40); // in the column, centred under the name
+    expect(words()).toEqual(box(124));
+    put(preview, 8, 218, 220, 44); // fixed at the bottom left, its right end near the middle
+    expect(words()).toEqual(box(80));
+    put(preview, 8, 218, 250, 44); // so wide that it passes the middle: still in the corner
+    expect(words()).toEqual(box(80));
+    put(preview, 130.4, 84, 220, 40); // back in the column, give or take part of a pixel
+    expect(words()).toEqual(box(124));
+    t.shutdown();
+    vi.unstubAllGlobals();
+  });
+
   it('draws no star field while the context is fine', async () => {
     const t = boot(false);
     await t.start();

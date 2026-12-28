@@ -1701,3 +1701,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Opening the Menu while the ending choice or the wormhole is still loading now keeps the keyboard in the Menu, and the focus moves to the scene when the Menu closes. (T-2037)
 - Clicking the small arrow under the story box now moves the story on, the same as clicking the box, and clicks on the box or the arrow no longer move the story while the Menu or another window is open. (T-2035)
 - If a mini-game finishes loading while the Menu is open, the keyboard now stays in the Menu, and the game gets it when the Menu closes. (T-2036)
+- On the title screen at huge or largest text in a short window, the lower half of the planet is no longer darkened behind words that are not there. (T-2038)

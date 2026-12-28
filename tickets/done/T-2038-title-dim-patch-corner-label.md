@@ -2,7 +2,7 @@
 id: T-2038
 title: Do not dim the whole planet for the corner "Early preview" label
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: T-1933
 priority: low
