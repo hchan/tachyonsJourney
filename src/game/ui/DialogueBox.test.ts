@@ -17,6 +17,7 @@ class FakeEl {
   tabIndex = 0;
   textContent = '';
   scrollTop = 0;
+  hidden = false;
   constructor(public ownerDocument: unknown) {}
   setAttribute(k: string, v: string): void {
     this.attrs[k] = v;
@@ -828,5 +829,232 @@ describe('words below the fold of the box (T-2025)', () => {
     doc.key('Enter');
     expect(text()).toBe('Two.');
     box.destroy();
+  });
+});
+
+describe('the cue for more words, and the box in short windows (T-2026)', () => {
+  beforeEach(() => {
+    FakeEl.active = null;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const LINE = 35;
+  const PAD = 24;
+  const BOX_TOP = 100;
+  const two = [
+    { id: 'a', speaker: 'narrator', text: 'A very long line that wraps in a small window.' },
+    { id: 'b', speaker: 'narrator', text: 'Two.' },
+  ] as never;
+
+  /** A window with a ResizeObserver, animation frames and computed styles that the test drives by hand. */
+  const makeWindow = () => {
+    const frames = new Map<number, () => void>();
+    const observers: { seen: unknown[]; fire: () => void }[] = [];
+    let id = 0;
+    const style = { fontSize: '30px' };
+    class Observer {
+      seen: unknown[] = [];
+      constructor(readonly fire: () => void) {
+        observers.push(this);
+      }
+      observe(el: unknown): void {
+        this.seen.push(el);
+      }
+      disconnect(): void {
+        this.seen = [];
+      }
+    }
+    const win = {
+      ResizeObserver: Observer,
+      requestAnimationFrame: (f: () => void) => {
+        frames.set((id += 1), f);
+        return id;
+      },
+      cancelAnimationFrame: (n: number) => frames.delete(n),
+      getComputedStyle: () => style,
+    };
+    const resize = () => observers.filter((o) => o.seen.length).forEach((o) => o.fire());
+    const frame = () => {
+      const due = [...frames.values()];
+      frames.clear();
+      due.forEach((f) => f());
+    };
+    return { win, style, frames, observers, resize, frame };
+  };
+
+  /** A box `view` px high holding `lines` wrapped lines; `reach` caps how far it can scroll. */
+  const setup = (view: number, lines: number, opts: { reducedMotion?: boolean; reach?: number; doc?: FakeDoc; win?: ReturnType<typeof makeWindow> } = {}) => {
+    const doc = opts.doc ?? makeDoc();
+    const win = opts.win ?? makeWindow();
+    Object.assign(doc, { defaultView: win.win });
+    const parent = new FakeEl(doc);
+    const box = new DialogueBox(parent as unknown as HTMLElement, { reducedMotion: opts.reducedMotion ?? true, onDone: () => {} });
+    const el = box.element as unknown as FakeEl;
+    const max = opts.reach ?? Math.max(0, PAD + lines * LINE + PAD - view);
+    let scroll = 0;
+    Object.defineProperty(el, 'scrollTop', {
+      get: () => scroll,
+      set: (v: number) => {
+        scroll = Math.min(max, Math.max(0, v));
+      },
+    });
+    Object.assign(el, { clientHeight: view, clientTop: 0, getBoundingClientRect: () => ({ top: BOX_TOP }) });
+    const visual = el.kids[1] as FakeEl & { clientWidth: number };
+    visual.clientWidth = 400;
+    const rects = () =>
+      Array.from({ length: visual.textContent ? lines : 0 }, (_, i) => {
+        const top = BOX_TOP + PAD + i * LINE - scroll;
+        return { top, bottom: top + LINE, height: LINE };
+      });
+    Object.assign(doc, { createRange: () => ({ selectNodeContents: () => {}, getClientRects: rects }) });
+    const cue = parent.kids.find((k) => k.className === 'dialogue-box__more') as FakeEl;
+    const scrolled = () => el.listeners.scroll?.forEach((f) => f({}));
+    return { doc, win, parent, box, el, visual, cue, scrolled, text: () => visual.textContent };
+  };
+
+  it('is a shape hidden from screen readers, outside the button, that never takes a click', () => {
+    const { box, el, cue } = setup(126, 4);
+    expect(cue.attrs['aria-hidden']).toBe('true');
+    expect(cue.style.pointerEvents).toBe('none');
+    expect(el.contains(cue)).toBe(false);
+    expect(cue.kids).toHaveLength(1); // the chevron: the sign is a shape, not only a colour
+    expect(cue.textContent).toBe('');
+    box.destroy();
+  });
+
+  it('sits under the box, clear of its words and its focus ring', () => {
+    const { box, el, cue } = setup(126, 4);
+    const [, gap, height] = /^calc\((\d+)px - (.+)\)$/.exec(cue.style.bottom ?? '') ?? [];
+    expect(height).toBe(cue.style.height);
+    // 2px offset and 3px outline, in index.html.
+    expect(parseFloat(el.style.bottom!) - Number(gap)).toBeGreaterThanOrEqual(5);
+    box.destroy();
+  });
+
+  it('waits for the line to finish typing, shows while words are below and goes with the last part', () => {
+    const { doc, box, cue } = setup(126, 4, { reducedMotion: false });
+    box.show(two);
+    vi.advanceTimersByTime(500);
+    expect(cue.hidden).toBe(true);
+    vi.advanceTimersByTime(5000);
+    expect(cue.hidden).toBe(false);
+    doc.key('Enter');
+    expect(cue.hidden).toBe(true);
+    box.destroy();
+  });
+
+  it('is not shown for a line that fits, or one with only the tails of letters below', () => {
+    for (const lines of [2, 3]) {
+      const { box, cue } = setup(126, lines);
+      box.show(two);
+      expect(cue.hidden).toBe(true);
+      box.destroy();
+    }
+  });
+
+  it('goes and comes back with scrolling by hand', () => {
+    const { box, el, cue, scrolled } = setup(95, 6);
+    box.show(two);
+    expect(cue.hidden).toBe(false);
+    el.scrollTop = 10_000;
+    scrolled();
+    expect(cue.hidden).toBe(true);
+    el.scrollTop = 0;
+    scrolled();
+    expect(cue.hidden).toBe(false);
+    box.destroy();
+  });
+
+  it('a press after a small hand scroll moves at least half a line', () => {
+    const { doc, box, el, text } = setup(70, 5);
+    box.show(two);
+    el.scrollTop = PAD - 10; // the first line, already read, is 10px under the top
+    doc.key('Enter');
+    expect(text()).not.toBe('Two.');
+    expect(el.scrollTop - (PAD - 10)).toBeGreaterThanOrEqual(LINE / 2);
+    box.destroy();
+  });
+
+  it('a press that could only nudge the box goes on', () => {
+    const { doc, box, text } = setup(95, 6, { reach: 5 });
+    box.show(two);
+    doc.key('Enter');
+    expect(text()).toBe('Two.');
+    box.destroy();
+  });
+
+  it.each(['window width', 'text size'])('a change of %s goes back to the first word, one frame later', (what) => {
+    const { doc, box, el, visual, cue, win } = setup(95, 6);
+    box.show(two);
+    doc.key('Enter');
+    const at = el.scrollTop;
+    expect(at).toBeGreaterThan(0);
+    win.resize(); // same wrapping (a height change): the player keeps the place
+    win.frame();
+    expect(el.scrollTop).toBe(at);
+    if (what === 'text size') win.style.fontSize = '22px';
+    else visual.clientWidth = 300;
+    win.resize();
+    win.resize();
+    expect(el.scrollTop).toBe(at);
+    expect(win.frames.size).toBe(1);
+    win.frame();
+    expect(el.scrollTop).toBe(0);
+    expect(cue.hidden).toBe(false);
+    box.destroy();
+  });
+
+  it('a resize updates the cue', () => {
+    const { box, el, cue, win } = setup(95, 4);
+    box.show(two);
+    expect(cue.hidden).toBe(false);
+    Object.assign(el, { clientHeight: 300 });
+    win.resize();
+    win.frame();
+    expect(cue.hidden).toBe(true);
+    box.destroy();
+  });
+
+  it('leaves no observer, frame, listener or node behind, over two restarts', () => {
+    const doc = makeDoc();
+    const win = makeWindow();
+    for (let start = 0; start < 3; start += 1) {
+      const { box, el, parent } = setup(95, 6, { doc, win });
+      box.show(two);
+      expect(win.observers.filter((o) => o.seen.length)).toHaveLength(1);
+      win.resize(); // a frame is waiting when the scene shuts down
+      expect(win.frames.size).toBe(1);
+      box.destroy();
+      expect(win.observers.filter((o) => o.seen.length)).toHaveLength(0);
+      expect(win.frames.size).toBe(0);
+      expect(el.listeners.scroll).toHaveLength(0);
+      expect(el.listeners.click).toHaveLength(0);
+      expect(parent.kids).toHaveLength(0);
+    }
+    expect(doc.listeners.keydown).toHaveLength(0);
+  });
+
+  describe('index.html', () => {
+    const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rules = [...html.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+      sels: (m[1] ?? '').split(',').map((x) => x.trim().replace(/\s+/g, ' ')),
+      body: (m[2] ?? '').replace(/\s+/g, ' ').trim(),
+    }));
+
+    it('a short window with the largest text has less room above the line, unless it only holds two lines', () => {
+      expect(html).toMatch(
+        /@media \(max-height: 500px\) and \(min-height: 340px\) \{\s*html\[data-text-size="max"\] \.dialogue-box \{\s*padding-top: 0\.5rem !important;\s*\}\s*\}/,
+      );
+      expect(rules.filter((r) => r.body.includes('padding-top: 0.5rem !important'))).toHaveLength(1);
+    });
+
+    it('the cue is black with a white edge in high contrast', () => {
+      const r = rules.find((x) => x.sels.includes('html[data-high-contrast="true"] .dialogue-box__more'));
+      expect(r?.body).toContain('background: #000000 !important');
+      expect(r?.body).toContain('box-shadow: inset 0 0 0 2px #ffffff !important');
+    });
   });
 });
