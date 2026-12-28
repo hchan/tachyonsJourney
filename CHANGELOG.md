@@ -1670,3 +1670,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In a very short window with large text, the Star Kitchen board has room for a whole tile and its focus ring. (T-1989)
 - In the chapter 1 spin game, the Privacy link no longer covers the right arrow button in small windows with large text. (T-2010)
 - For maintainers, the rainbow colours that the barcode and redshift games share now have their own file, with no change for players. (T-1988)
+- docs/MINIGAMES.md's StarBarcode section now describes the rainbow strips and the high-contrast look the game draws. (T-1978)

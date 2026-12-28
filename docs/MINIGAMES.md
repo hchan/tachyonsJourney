@@ -117,7 +117,7 @@ Pure rules: `src/core/fusionChain.ts`. `newBoard(seed, difficulty)` builds the 5
 
 ## StarBarcode (ch04, `ch04.barcode`)
 
-Read the starlight barcode. Phaser draws the star's dark lines in black and white; ruler numbers, row labels and buttons are DOM text. Each element has its own row with its name and key, so position and a label tell elements apart, and lines under 1.5 nm apart (sodium's doublet) are drawn as a pair with a gap. Pick the elements that make the lines with a click, a tap or keys `1` to `4`; `Enter` or the Check button checks. A wrong answer says where the unexplained lines sit and calls `missed()`; the right set calls `win()`. Reduced motion: the line fade is drawn at once, and it reacts live.
+Read the starlight barcode. Phaser draws the star as a soft rainbow strip over the 380 to 700 nm scale, with rounded corners and dark lines, in a dark rounded frame. Each element has its own row with its name and key, so position and a label tell elements apart: an empty framed bar until it is picked, then the rainbow with that element's dark lines, inside a bright rim. Lines under 1.5 nm apart (sodium's doublet) are drawn as a pair with a gap. In high contrast the star and a picked row are plain white bands with black lines, and unpicked rows are dark grey with a white outline. Ruler numbers, row labels and buttons are DOM text. Pick the elements that make the lines with a click, a tap or keys `1` to `4`; `Enter` or the Check button checks. A wrong answer says where the unexplained lines sit and calls `missed()`; the right set calls `win()` on the last round, and an earlier round moves on to a busier star. Reduced motion: the line fade is drawn at once, and it reacts live.
 
 ## FossilLayers (ch08, `ch08.fossils`)
 
