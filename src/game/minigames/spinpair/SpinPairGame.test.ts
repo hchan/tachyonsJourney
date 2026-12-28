@@ -7,6 +7,7 @@ vi.mock('phaser', async () => (await import('../testing/sceneHarness')).phaserMo
 vi.mock('../winSparkle', () => ({ winSparkle: vi.fn() }));
 const { winSparkle } = await import('../winSparkle');
 const { createSceneHarness } = await import('../testing/sceneHarness');
+const { HIT_CSS } = await import('../../../core/uiScale');
 const { SpinPairGame, ruleLine } = await import('./SpinPairGame');
 const { linkedSpin, roundRule, ROUND_LENGTHS, highlightsPerSecond } =
   await import('../../../core/spinPair');
@@ -893,6 +894,96 @@ describe('SpinPairGame ring clear of the words', () => {
       }
     }
     expect(vi.mocked(winSparkle).mock.calls[0]?.slice(1, 3)).toEqual([x, y]);
+  });
+
+  /**
+   * Lays the buttons out as a browser does in a window `width` px wide (16:9): in the column beside
+   * the ring, centred, 66 px wide at the largest text, with the Privacy link over the bottom right.
+   * Measured in Chrome at 480x270, where the link is 389,218 to 472,262.
+   */
+  function layButtons(width: number, inset = 90.6, buttonWidth = 66) {
+    const height = (width * 9) / 16;
+    const link = { left: width - inset, right: width - 8, top: height - 52, bottom: height - 8 };
+    Object.assign(document, {
+      getElementById: (id: string) =>
+        id === 'privacy-link' ? { getBoundingClientRect: () => link } : null,
+    });
+    const buttons = ui()
+      .all()
+      .filter((n) => n.tag === 'button');
+    const pad = buttons[0]!.parentElement!;
+    const column = (width * 240) / 1280;
+    pad.getBoundingClientRect = () => ({ left: column, top: 0, width, height: 74, right: width });
+    const margin = (b: FakeNode): number => parseFloat(b.style['margin']?.split(' ').at(-1) ?? '4');
+    // Narrower padding lets a button shrink to its least width.
+    const wide = (b: FakeNode): number =>
+      b.style['padding'] === '10px 4px' ? parseFloat(b.style['minWidth']!) : buttonWidth;
+    const need = (): number => buttons.reduce((n, b) => n + wide(b) + 2 * margin(b), 0);
+    const room = (): number => width - column - parseFloat(pad.style['paddingRight'] || '0');
+    const rows = (): number => (need() > room() ? 2 : 1);
+    buttons.forEach((b, i) => {
+      Object.defineProperty(b, 'offsetTop', {
+        configurable: true,
+        get: () => (rows() === 2 && i === 3 ? 74 : 0),
+      });
+      b.getBoundingClientRect = () => {
+        const before = i * (wide(b) + 2 * margin(b));
+        const left = column + (room() - need()) / 2 + before + margin(b);
+        const box = { left, top: height - 82, width: wide(b), height: 66 };
+        return { ...box, right: left + wide(b), bottom: height - 16 };
+      };
+    });
+    /** The gap from the last button to the link, in px. */
+    const gap = (): number => {
+      const last = buttons[3]!.getBoundingClientRect();
+      return link.left - (last.left + last.width);
+    };
+    return { pad, buttons, rows, gap };
+  }
+
+  it('keeps the right arrow button off the Privacy link at 480x270 with the largest text', () => {
+    open('max');
+    const row = layButtons(480);
+    for (let i = 0; i < 2; i++) {
+      refit();
+      // A focus ring's 5px stays clear too, and the buttons keep their margins and one row.
+      expect(row.gap()).toBeGreaterThanOrEqual(5);
+      expect(row.pad.style['paddingRight']).toBe('92px');
+      expect(row.buttons.map((b) => b.style['margin'])).toEqual(Array(4).fill('4px'));
+      expect(row.rows()).toBe(1);
+    }
+  });
+
+  it('tightens the margins only where the row would wrap left of the link', () => {
+    open('max');
+    const row = layButtons(468);
+    refit();
+    expect(row.rows()).toBe(1);
+    expect(row.gap()).toBeGreaterThanOrEqual(5);
+    expect(row.buttons.map((b) => b.style['margin'])).toEqual(Array(4).fill('4px 1px'));
+  });
+
+  // At 440x248 even the tight row is wider than the room, and a second row would leave the window.
+  it('narrows the buttons, to no less than 44px, where tight margins are not enough', () => {
+    open('max');
+    const row = layButtons(440);
+    refit();
+    expect(row.rows()).toBe(1);
+    expect(row.gap()).toBeGreaterThanOrEqual(5);
+    expect(row.buttons.map((b) => b.style['minWidth'])).toEqual(Array(4).fill('44px'));
+  });
+
+  it('gives the buttons the whole width back once the link is out of their way', () => {
+    open('max');
+    layButtons(440);
+    refit();
+    const row = layButtons(1280, 112.2, 88);
+    (h!.scene as unknown as { game: { scale: FakeEmitter } }).game.scale.emit('resize');
+    runFrames();
+    expect(row.pad.style['paddingRight']).toBe('');
+    expect(row.buttons.map((b) => b.style['margin'])).toEqual(Array(4).fill('4px'));
+    expect(row.buttons.map((b) => b.style['padding'])).toEqual(Array(4).fill('10px 16px'));
+    expect(row.buttons.map((b) => b.style['minWidth'])).toEqual(Array(4).fill(HIT_CSS));
   });
 
   it('leaves no observer, resize listener or pending frame across two restarts', () => {

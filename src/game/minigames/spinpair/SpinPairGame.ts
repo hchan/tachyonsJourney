@@ -64,6 +64,15 @@ const SIDE_COLUMN = 240;
 const LINE_GAP = 6;
 /** Kept between the Hint button and the side ring's lit "up" dot (CSS px): a focus ring reaches 5px. */
 const HINT_GAP = 6;
+/**
+ * The arrow buttons' looks, and the tighter ones for a row that would otherwise wrap left of the
+ * Privacy link: first less space between them, then narrower ones (44px, never less).
+ */
+const ROOMY = { margin: '4px', side: 4, padding: '10px 16px', minWidth: HIT_CSS };
+const TIGHT = { ...ROOMY, margin: '4px 1px', side: 1 };
+const BUTTON_FITS = [ROOMY, TIGHT, { ...TIGHT, padding: '10px 4px', minWidth: '44px' }];
+/** A focus ring reaches this far out of a button (CSS px); it stays off the Privacy link. */
+const RING_PX = 5;
 /** Pause after a finished round. */
 const ROUND_PAUSE_MS = 900;
 /** Where this game's text may start: clears its one-line mission, even wrapped to two. */
@@ -483,6 +492,42 @@ export class SpinPairGame extends MiniGameScene {
     const side = large || this.wordsReachRing(root);
     this.ring = side ? this.sideRing(root.parentElement) : MIDDLE;
     root.style.left = side ? `${(SIDE_COLUMN / DESIGN_WIDTH) * 100}%` : '0';
+    this.clearPrivacyLink();
+  }
+
+  /**
+   * Keeps the buttons left of the fixed Privacy link (index.html), bottom right above the game.
+   * They get tighter only where that is needed to keep them in one row: a second row would end
+   * below a small window.
+   */
+  private clearPrivacyLink(): void {
+    const pad = this.buttons[0]?.parentElement;
+    if (!pad) return;
+    const dress = ({ margin, padding, minWidth }: (typeof BUTTON_FITS)[number]): void => {
+      for (const b of this.buttons) Object.assign(b.style, { margin, padding, minWidth });
+    };
+    // Measured as if nothing had moved, so the answer cannot flip between two calls.
+    pad.style.paddingRight = '';
+    dress(ROOMY);
+    const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
+    if (!link) return;
+    const under = this.buttons.some((b) => {
+      const r = b.getBoundingClientRect();
+      return (
+        r.right + RING_PX > link.left &&
+        r.left < link.right &&
+        r.bottom > link.top &&
+        r.top < link.bottom
+      );
+    });
+    if (!under) return;
+    const reach = pad.getBoundingClientRect().right - link.left + RING_PX;
+    for (const fit of BUTTON_FITS) {
+      dress(fit);
+      // The button's own side margin is part of the gap.
+      pad.style.paddingRight = `${Math.ceil(reach - fit.side)}px`;
+      if (this.buttons.every((b) => b.offsetTop === this.buttons[0]!.offsetTop)) return;
+    }
   }
 
   /** Whether the words, spread across the stage, would start above the foot of a middle ring. */
@@ -573,7 +618,7 @@ export class SpinPairGame extends MiniGameScene {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = label;
-    b.style.cssText = `font:inherit;margin:4px;padding:10px 16px;min-width:${HIT_CSS};min-height:${HIT_CSS};pointer-events:auto;`;
+    b.style.cssText = `font:inherit;margin:${ROOMY.margin};padding:${ROOMY.padding};min-width:${ROOMY.minWidth};min-height:${HIT_CSS};pointer-events:auto;`;
     b.addEventListener('click', fn);
     return b;
   }

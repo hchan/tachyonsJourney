@@ -1668,3 +1668,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The title screen shows its star field, not an empty backdrop, when it opens while the browser has lost the 3D graphics context. (T-1977)
 - With very high browser zoom and the largest text, the fossil game now shows the fossil card you are on, with its picture and name, instead of a thin sliver. (T-2002)
 - In a very short window with large text, the Star Kitchen board has room for a whole tile and its focus ring. (T-1989)
+- In the chapter 1 spin game, the Privacy link no longer covers the right arrow button in small windows with large text. (T-2010)
