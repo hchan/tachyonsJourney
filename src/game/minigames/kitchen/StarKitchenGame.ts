@@ -38,6 +38,8 @@ const TICK_CSS =
 const RING_CLEAR = 8;
 /** What the ring itself takes. A very short view keeps no more than this beside a tile. */
 const RING = 5;
+/** The buttons in the game's top corners: a view that starts high must start under them. */
+const CORNER_BUTTONS = '[data-hint-button],[data-keep-going],[aria-haspopup="dialog"]';
 /** Letter and shape per tile, so colour is never the only clue. */
 const LOOK: Record<Tile, { glyph: string; letter: string; name: string }> = {
   H: { glyph: '●', letter: 'H', name: 'hydrogen, circle' },
@@ -155,6 +157,9 @@ export class StarKitchenGame extends MiniGameScene {
   private goalEl: HTMLElement | null = null;
   private status: HTMLElement | null = null;
   private cells: HTMLButtonElement[] = [];
+  /** Set while the mission line is in the scrolling view: how to put it back. */
+  private moved: { line: HTMLElement; home: HTMLElement; next: Node | null; css: string } | null =
+    null;
 
   constructor() {
     super(KITCHEN_SCENE_KEY);
@@ -174,6 +179,7 @@ export class StarKitchenGame extends MiniGameScene {
     this.handScrolled = false;
     this.fade = { a: 1 };
     this.veils.clear();
+    this.moved = null;
     this.state = newBoard(this.miniInit.seed, this.difficulty);
     this.buildDom();
     this.render();
@@ -185,6 +191,7 @@ export class StarKitchenGame extends MiniGameScene {
       this.root = this.grid = this.goalEl = this.status = null;
       this.cells = [];
       this.veils.clear();
+      this.moved = null;
     });
   }
 
@@ -450,6 +457,12 @@ export class StarKitchenGame extends MiniGameScene {
   private keepMessageInView(): void {
     const { root, status } = this;
     if (!root || !status) return;
+    // Every layout is decided with the view and the mission line in their usual places, so it cannot
+    // answer differently once applied. Going back there must lose neither the scroll nor the focus.
+    const at = root.scrollTop;
+    const line = this.missionText();
+    const held = !!line && document.activeElement === line;
+    this.usualPlaces();
     this.clearSides();
     const tile = this.cells[this.focusAt]?.offsetHeight || 0;
     this.makeRoom(tile);
@@ -461,6 +474,27 @@ export class StarKitchenGame extends MiniGameScene {
     status.style.position = tooTall ? 'static' : 'sticky';
     root.style.scrollPaddingTop = `${tooTall ? room : taken}px`;
     for (const c of this.cells) c.style.scrollMarginBottom = `${room}px`;
+    root.scrollTop = at;
+    if (held && document.activeElement !== line) line.focus({ preventScroll: true });
+  }
+
+  /** The mission line, in its own place or in the scrolling view. */
+  private missionText(): HTMLElement | undefined {
+    return this.root?.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+  }
+
+  /** The view at its usual size, and the mission line back where the base class mounted it. */
+  private usualPlaces(): void {
+    const { root, moved } = this;
+    if (!root) return;
+    root.style.top = MISSION_CLEAR;
+    root.style.bottom = '0';
+    root.style.paddingBottom = LINK_CLEAR;
+    if (!moved) return;
+    this.moved = null;
+    const { line, home, next, css } = moved;
+    line.style.cssText = css;
+    home.insertBefore(line, next?.parentNode === home ? next : null);
   }
 
   /** A grid with less than the ring's room at its sides would have the ring cut off there. */
@@ -478,13 +512,53 @@ export class StarKitchenGame extends MiniGameScene {
    * In a short window with large text the usual top leaves less than a tile and its ring showing.
    * The view then starts higher by what is missing, never above the mission line's real last line.
    * CSS compares that with the window's height, so a taller window keeps the usual top.
+   *
+   * Where the Privacy link reaches the columns, the view also ends at the link's top, so no tile is
+   * ever under it, and takes that height back above as far as the mission line allows. If there is
+   * then no room for a tile (480x270, largest text), the line scrolls with the view.
    */
   private makeRoom(tile: number): void {
-    const { root } = this;
-    const mission = root?.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
-    const end = (mission?.offsetTop || 0) + (mission?.offsetHeight || 0);
-    if (!root || !tile || !end) return;
-    root.style.top = `min(${MISSION_CLEAR}, max(${end}px, calc(100% - ${tile + 2 * RING}px)))`;
+    const { root, grid } = this;
+    const home = root?.parentElement;
+    const line = this.missionText();
+    const end = (line?.offsetTop || 0) + (line?.offsetHeight || 0);
+    if (!root || !grid || !home || !line || !tile || !end) return;
+    const need = tile + 2 * RING;
+    const under = this.underLink(home, grid);
+    if (!under) {
+      root.style.top = `min(${MISSION_CLEAR}, max(${end}px, calc(100% - ${need}px)))`;
+      return;
+    }
+    root.style.bottom = `${under}px`;
+    root.style.paddingBottom = '0';
+    if (home.clientHeight - under - end >= need) {
+      root.style.top = `max(${end}px, min(calc(${MISSION_CLEAR} - ${under}px), calc(100% - ${need + under}px)))`;
+      return;
+    }
+    const homeTop = home.getBoundingClientRect().top;
+    let below = line.offsetTop;
+    for (const b of Array.from(document.querySelectorAll?.(CORNER_BUTTONS) ?? [])) {
+      const box = b.getBoundingClientRect();
+      // A hidden button has no height, and one lower down is not in a corner.
+      if (box.height && box.top - homeTop < end) {
+        below = Math.max(below, box.top + box.height - homeTop);
+      }
+    }
+    const css = line.style.cssText;
+    this.moved = { line, home, next: line.nextSibling, css };
+    root.prepend(line);
+    line.style.cssText = `${css};position:static;margin:0 0 6px;padding:0 8px;`;
+    root.style.top = `${Math.ceil(below) + RING}px`;
+  }
+
+  /** How far up from the game's foot the Privacy link reaches, if it is over the grid's columns. */
+  private underLink(home: HTMLElement, grid: HTMLElement): number {
+    const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
+    if (!link) return 0;
+    const box = grid.getBoundingClientRect();
+    if (box.left + box.width + RING <= link.left || box.left - RING >= link.right) return 0;
+    const foot = home.getBoundingClientRect();
+    return Math.max(0, Math.ceil(foot.top + foot.height - link.top));
   }
 
   /**
