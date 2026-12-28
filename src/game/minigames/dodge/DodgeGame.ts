@@ -62,15 +62,32 @@ const LUMP_STEPS = 5;
 /** How much larger than their circles the characters are drawn (not in high contrast). */
 const PLAYER_ART = 1.15; // close to the hit circle, so no near miss looks like a hit
 const TERA_ART = 1.6; // Tera is never hit: only the range ring counts
+/**
+ * A pale rim inside the edge of what flies, so it stays easy to see through the words panel. Not
+ * in high contrast, which has its own outlines.
+ */
+const PALE_RIM = 0xfff6dc;
+/** Its width in the world; wider where that would show as less than RIM_PX CSS px. */
+const RIM_W = 3;
+const RIM_PX = 2;
+/** The characters' rim is this much thinner: their bodies are brighter. */
+const CHAR_RIM_LESS = 0.5;
+/** A clump's dark body edge inside the rim, as a part of its radius: it is no pickup. */
+const CLUMP_EDGE = 0.14;
 /** The progress bar: along the bottom, under the words, as the sound caption has the top. */
 export const BAR_Y = 711;
 /** The panel behind the words. See-through, so nothing flying under it is lost. */
-const PANEL = 'rgba(11,14,42,0.6)';
+const PANEL = 'rgba(11,14,42,0.58)';
 const PANEL_HC = 'rgba(0,0,0,0.65)';
 /** The panel stands this far above its usual place, clear of the progress bar. */
 const PANEL_LIFT = '8px';
 const PANEL_PAD = '6px 10px 0';
 const PANEL_MAX = 'calc(100% - 10px)';
+const PANEL_CORNER = '16px';
+/** With no padding, a round corner would cut into the words. */
+const BARE_CORNER = '4px';
+/** Holds the mission line, which has no panel, over a pale rim flying behind it. */
+const TEXT_HALO = '0 0 2px #0b0e2a,0 0 3px #0b0e2a,0 0 6px #0b0e2a';
 
 /** A right or ctrl press opens a menu, which can swallow the release: it never steers. */
 const opensMenu = (button: number | undefined, ctrlKey: boolean | undefined): boolean =>
@@ -113,29 +130,36 @@ function fillShape(
 }
 
 /** ch11: a rounded asteroid, lit warm from the upper left with a cool rim, and a few craters. */
-function drawRock(g: Phaser.GameObjects.Graphics, h: Hazard): void {
+function drawRock(g: Phaser.GameObjects.Graphics, h: Hazard, hc: boolean, rimW: number): void {
   const pick = shapeRng(h);
   const outline = lumps(pick, h.r);
-  const { x, y, r } = h;
-  // The rim shows where the body, a little smaller and higher, does not cover it.
+  const { x, y } = h;
+  // The pale rim is the outer edge; all the rest fits inside it.
+  const k = hc ? 1 : (h.r - rimW) / h.r;
+  const r = h.r * k;
+  if (!hc) {
+    g.fillStyle(PALE_RIM, 1);
+    fillShape(g, outline, x, y);
+  }
+  // The cool rim shows where the body, a little smaller and higher, does not cover it.
   g.fillStyle(0x84a8de, 1);
-  fillShape(g, outline, x, y);
+  fillShape(g, outline, x, y, k);
   g.fillStyle(0x5f5872, 1);
-  fillShape(g, outline, x - r * 0.04, y - r * 0.045, 0.94);
+  fillShape(g, outline, x - r * 0.04, y - r * 0.045, 0.94 * k);
   g.fillStyle(0x7d7590, 1);
-  fillShape(g, outline, x - r * 0.1, y - r * 0.11, 0.8);
+  fillShape(g, outline, x - r * 0.1, y - r * 0.11, 0.8 * k);
   g.fillStyle(0x968da2, 1);
-  fillShape(g, outline, x - r * 0.17, y - r * 0.19, 0.62);
+  fillShape(g, outline, x - r * 0.17, y - r * 0.19, 0.62 * k);
   g.fillStyle(0xada2ab, 1);
-  fillShape(g, outline, x - r * 0.24, y - r * 0.27, 0.42);
+  fillShape(g, outline, x - r * 0.24, y - r * 0.27, 0.42 * k);
   g.fillStyle(0xd3c6bd, 1);
   g.fillCircle(x - r * 0.4, y - r * 0.44, r * 0.11);
-  // One crater in each of three thirds, so they never pile up.
+  // Three craters in an arc, each much smaller than the last, so they never look like a face.
   const turn = pick() * Math.PI * 2;
-  for (let i = 0; i < 3; i += 1) {
-    const a = turn + (i * Math.PI * 2) / 3;
-    const far = r * (0.34 + pick() * 0.2);
-    const size = r * (0.12 + pick() * 0.09);
+  for (const [i, part] of [0.2, 0.13, 0.08].entries()) {
+    const a = turn + i * 0.85;
+    const far = r * (0.45 + pick() * 0.08);
+    const size = r * part;
     const cx = x + Math.cos(a) * far;
     const cy = y + Math.sin(a) * far;
     // The lit lip shows below and to the right of the dark hollow.
@@ -147,27 +171,36 @@ function drawRock(g: Phaser.GameObjects.Graphics, h: Hazard): void {
 }
 
 /** ch01: a soft hot clump with a glowing heart (no glow in high contrast). No flashing. */
-function drawClump(g: Phaser.GameObjects.Graphics, h: Hazard, hc: boolean): void {
+function drawClump(g: Phaser.GameObjects.Graphics, h: Hazard, hc: boolean, rimW: number): void {
   const outline = lumps(shapeRng(h), h.r);
-  const { x, y, r } = h;
-  if (!hc) {
+  const { x, y } = h;
+  // The orange body: inside the pale rim and a dark edge, or all of it in high contrast.
+  const rim = (h.r - rimW) / h.r;
+  const k = hc ? 1 : rim - CLUMP_EDGE;
+  const r = h.r * k;
+  if (hc) {
+    // A dusky rose rim on the side away from the light.
+    g.fillStyle(0xc25a72, 1);
+    fillShape(g, outline, x, y);
+  } else {
     // Six faint discs, so the glow fades out without reading as rings.
     for (let i = 0; i < 6; i++) {
-      g.fillStyle(0xffa02f, 0.03 + i * 0.015);
-      g.fillCircle(x, y, r * (1.62 - i * 0.11));
+      g.fillStyle(0xffa02f, 0.018 + i * 0.009);
+      g.fillCircle(x, y, h.r * (1.62 - i * 0.11));
     }
+    g.fillStyle(PALE_RIM, 1);
+    fillShape(g, outline, x, y);
+    g.fillStyle(0x7a3e2c, 1);
+    fillShape(g, outline, x, y, rim);
   }
-  // A dusky rose rim on the side away from the light.
-  g.fillStyle(0xc25a72, 1);
-  fillShape(g, outline, x, y);
   g.fillStyle(0xe8781c, 1);
-  fillShape(g, outline, x - r * 0.035, y - r * 0.04, 0.94);
+  fillShape(g, outline, x - r * 0.035, y - r * 0.04, 0.94 * k);
   g.fillStyle(0xf88f22, 1);
-  fillShape(g, outline, x - r * 0.06, y - r * 0.07, 0.83);
+  fillShape(g, outline, x - r * 0.06, y - r * 0.07, 0.83 * k);
   g.fillStyle(0xffa62b, 1);
-  fillShape(g, outline, x - r * 0.08, y - r * 0.09, 0.71);
+  fillShape(g, outline, x - r * 0.08, y - r * 0.09, 0.71 * k);
   g.fillStyle(0xffbd3c, 1);
-  fillShape(g, outline, x - r * 0.1, y - r * 0.11, 0.57);
+  fillShape(g, outline, x - r * 0.1, y - r * 0.11, 0.57 * k);
   // The heart: rings of light, brightest in the middle.
   const cx = x - r * 0.12;
   const cy = y - r * 0.14;
@@ -214,6 +247,24 @@ function larger(g: Phaser.GameObjects.Graphics, at: Vec, k: number, paint: () =>
   g.scaleCanvas(k, k);
   paint();
   g.restore();
+}
+
+/** A pale ring out to `outer`, lapping just under a glyph of radius `inner`. */
+function paleRing(
+  g: Phaser.GameObjects.Graphics,
+  at: Vec,
+  inner: number,
+  outer: number,
+  alpha: number,
+): void {
+  const circle = (r: number): Vec[] =>
+    Array.from({ length: 49 }, (_, i) => {
+      const a = (i / 48) * Math.PI * 2;
+      return { x: at.x + Math.cos(a) * r, y: at.y + Math.sin(a) * r };
+    });
+  g.fillStyle(PALE_RIM, alpha);
+  const ring = [...circle(outer), ...circle(inner - 0.5).reverse()];
+  g.fillPoints(ring as Phaser.Math.Vector2[], true);
 }
 
 /** A soft round light: rings that add up to about `alpha` in the middle and fade to nothing. */
@@ -303,22 +354,20 @@ function halo(name: string, inner: number, outer: number, color: number, alpha: 
   };
 }
 
-/** ch11: the goal's beacon, long thin rays and a ring about a warm light. */
+/** ch11: the goal's beacon, short soft rays about a warm light. */
 const BEACON: Scenery = {
   name: 'leaderHalo',
   box: { x: -160, y: -160, width: 320, height: 320 },
   paint: (g) => {
     softLight(g, { x: 0, y: 0 }, 30, 135, 0xffd866, 0.3);
-    g.fillStyle(0xfff0b0, 0.3);
+    g.fillStyle(0xfff0b0, 0.22);
     for (let i = 0; i < 8; i += 1) {
       const a = (i * Math.PI) / 4;
-      const long = i % 2 === 0 ? 156 : 104;
+      const long = i % 2 === 0 ? 84 : 66;
       const cos = Math.cos(a);
       const sin = Math.sin(a);
-      g.fillTriangle(cos * long, sin * long, -sin * 5, cos * 5, sin * 5, -cos * 5);
+      g.fillTriangle(cos * long, sin * long, -sin * 11, cos * 11, sin * 11, -cos * 11);
     }
-    g.lineStyle(2, 0xffe9a0, 0.4);
-    g.strokeCircle(0, 0, 80);
   },
 };
 
@@ -400,6 +449,8 @@ export class DodgeGame extends MiniGameScene {
   private dress(): void {
     for (const art of this.scenery) art.image.setVisible(!this.highContrast);
     if (this.root) this.root.style.background = this.highContrast ? PANEL_HC : PANEL;
+    const mission = this.root?.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+    if (mission) mission.style.textShadow = this.highContrast ? '' : TEXT_HALO;
   }
 
   protected resetAttempt(): void {
@@ -514,6 +565,12 @@ export class DodgeGame extends MiniGameScene {
     this.notesPlayed += 1;
   }
 
+  /** The pale rim's width in the world, for the size the game is shown at. */
+  private rimWidth(): number {
+    const shown = this.game.scale.displaySize?.width || DODGE_PLAY_W;
+    return Math.max(RIM_W, (RIM_PX * DODGE_PLAY_W) / Math.max(shown, DODGE_PLAY_W / 3));
+  }
+
   private draw(dt: number): void {
     const g = this.gfx;
     if (!g) return;
@@ -531,6 +588,8 @@ export class DodgeGame extends MiniGameScene {
     // Leader: Girl Tachyon (ch01) or the receding star (ch11). Soft ring, no flashing.
     // In range is also a shape cue: a thick solid ring, against a thin one when out of range.
     const hc = this.highContrast;
+    const rimW = this.rimWidth();
+    const charRim = rimW - CHAR_RIM_LESS;
     const ringW = near ? RING_NEAR_W : RING_FAR_W;
     g.lineStyle(hc ? Math.max(ringW, HC_OUTLINE_W) : ringW, near ? 0x66ffcc : 0xffcc66, hc ? 1 : 0.6);
     if (!star) g.strokeCircle(leader.x, leader.y, RANGE_RADIUS);
@@ -539,7 +598,11 @@ export class DodgeGame extends MiniGameScene {
     // ch01: the friend to keep near is Tera.
     if (star) drawFarStar(g, leader, leaderR, hc);
     else {
-      larger(g, leader, hc ? 1 : TERA_ART, () =>
+      // Out to TERA_ART, the pale rim included.
+      const outer = leaderR * TERA_ART;
+      const k = hc ? 1 : (outer - charRim) / leaderR;
+      if (!hc) paleRing(g, leader, leaderR * k, outer, 1);
+      larger(g, leader, k, () =>
         drawCastGlyph(g, leader.x, leader.y, leaderR, CAST_GLYPHS.tera),
       );
     }
@@ -548,8 +611,8 @@ export class DodgeGame extends MiniGameScene {
       g.strokeCircle(leader.x, leader.y, leaderR);
     }
     for (const h of this.hazards) {
-      if (star) drawRock(g, h);
-      else drawClump(g, h, hc);
+      if (star) drawRock(g, h, hc, rimW);
+      else drawClump(g, h, hc, rimW);
       if (hc) {
         g.lineStyle(HC_OUTLINE_W, 0xffffff, 1);
         g.strokeCircle(h.x, h.y, h.r);
@@ -559,7 +622,10 @@ export class DodgeGame extends MiniGameScene {
     const faded = star && this.state.slowLeftMs > 0 && !hc;
     const alpha = faded ? 0.5 : 1;
     this.playerHalo?.image.setPosition(this.player.x, this.player.y).setAlpha(alpha);
-    larger(g, this.player, hc ? 1 : PLAYER_ART, () =>
+    const outer = PLAYER_RADIUS * PLAYER_ART;
+    const k = hc ? 1 : (outer - charRim) / PLAYER_RADIUS;
+    if (!hc) paleRing(g, this.player, PLAYER_RADIUS * k, outer, alpha);
+    larger(g, this.player, k, () =>
       drawCastGlyph(g, this.player.x, this.player.y, PLAYER_RADIUS, CAST_GLYPHS.tachyon, alpha),
     );
     if (hc) {
@@ -679,7 +745,7 @@ export class DodgeGame extends MiniGameScene {
     const root = document.createElement('div');
     root.setAttribute('data-dodge-ui', '');
     root.style.cssText =
-      `position:absolute;left:0;right:0;bottom:12px;width:fit-content;max-width:${PANEL_MAX};margin:0 auto ${PANEL_LIFT};padding:${PANEL_PAD};box-sizing:border-box;border-radius:16px;text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
+      `position:absolute;left:0;right:0;bottom:12px;width:fit-content;max-width:${PANEL_MAX};margin:0 auto ${PANEL_LIFT};padding:${PANEL_PAD};box-sizing:border-box;border-radius:${PANEL_CORNER};text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     const progress = document.createElement('p');
     progress.setAttribute('data-dodge-progress', '');
     progress.style.cssText = 'margin:0 auto 4px;max-width:640px;font-weight:bold;';
@@ -770,6 +836,7 @@ export class DodgeGame extends MiniGameScene {
       padding: on ? PANEL_PAD : '0',
       maxWidth: on ? PANEL_MAX : '100%',
       marginBottom: on ? PANEL_LIFT : '0',
+      borderRadius: on ? PANEL_CORNER : BARE_CORNER,
     });
   }
 
