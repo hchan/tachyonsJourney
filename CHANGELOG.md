@@ -1718,3 +1718,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the climbing game Garry now turns green when he becomes green light, the goal flag no longer hides behind the winner or crowds the top of the screen, and high contrast shows the arrows pointing to Molly's home. (T-2063)
 - Tachyon now looks sad when he is alone, everyone's closed eyes are gentle curves, and Harry's bow tie in the story scenes is dark blue and white. (T-2053)
 - Turning on reduced motion during the Big Bang now fades the sparks and Tachyon out smoothly, and the title wraps instead of being cut off in very narrow windows. (T-2060)
+- Win sparkles, story stars and trailer dust now sit in the right place on large or sharp screens. (T-2068)

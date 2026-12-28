@@ -216,6 +216,13 @@ describe('RedshiftGame', () => {
     expect(h!.results).toHaveLength(1);
   });
 
+  it('puts the win sparkle mid-world, not mid-buffer, on a 2560x1440 scale', () => {
+    start();
+    (h!.scene as unknown as { scale: unknown }).scale = { width: 2560, height: 1440 };
+    solveAll();
+    expect(vi.mocked(winSparkle).mock.calls[0]?.slice(1, 3)).toEqual([640, 360]);
+  });
+
   it('cards carry a shape and a nanometre value as text, not only colour', () => {
     start();
     const texts = all().flatMap((n) => [n.textContent, n.attrs['aria-label'] ?? '']);

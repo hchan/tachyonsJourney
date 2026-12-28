@@ -11,6 +11,7 @@ import {
   type ColourPickRound,
   type ParticleShape,
 } from '../../../core/colourpick';
+import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 
 export const COLOURPICK_SCENE_KEY = 'minigame-colourpick';
 
@@ -426,11 +427,7 @@ export class ColourPickGame extends MiniGameScene {
       if (this.roundIndex + 1 >= ROUND_COUNT) {
         this.won = true;
         this.setMessage('You found Garry!');
-        // The scale size is absent in a bare test scene, so fall back to the 1280x720 game centre.
-        const size = this.scale as { width?: number; height?: number } | undefined;
-        const cx = (size?.width ?? 1280) / 2;
-        const cy = (size?.height ?? 720) / 2;
-        winSparkle(this, cx, cy, this.miniInit.reducedMotion);
+        winSparkle(this, DESIGN_WIDTH / 2, DESIGN_HEIGHT / 2, this.miniInit.reducedMotion);
         this.win();
         return;
       }
