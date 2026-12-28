@@ -60,6 +60,10 @@ const HEAD_LONG = 19;
 const HEAD_WIDE = 26;
 /** Width of the ring's column in game px; the words and buttons start after it. */
 const SIDE_COLUMN = 240;
+/** The gap under each line of words (CSS px). */
+const LINE_GAP = 6;
+/** Kept between the Hint button and the side ring's lit "up" dot (CSS px): a focus ring reaches 5px. */
+const HINT_GAP = 6;
 /** Pause after a finished round. */
 const ROUND_PAUSE_MS = 900;
 /** Where this game's text may start: clears its one-line mission, even wrapped to two. */
@@ -477,7 +481,7 @@ export class SpinPairGame extends MiniGameScene {
     const size = document.documentElement?.getAttribute?.('data-text-size');
     const large = size === 'large' || size === 'huge' || size === 'max';
     const side = large || this.wordsReachRing(root);
-    this.ring = side ? SIDE : MIDDLE;
+    this.ring = side ? this.sideRing(root.parentElement) : MIDDLE;
     root.style.left = side ? `${(SIDE_COLUMN / DESIGN_WIDTH) * 100}%` : '0';
   }
 
@@ -490,13 +494,36 @@ export class SpinPairGame extends MiniGameScene {
     const scrolled = text.scrollTop;
     // Always measured across the stage: measured in the column, the two layouts could take turns.
     root.style.left = '0';
-    // The move line is empty until her first move: leave room for it, so the ring stays put then.
-    const spare = this.moveLine?.textContent ? 0 : (this.status?.offsetHeight ?? 0);
+    // The move line is empty until her first move: leave room for it and the gap under it (an
+    // empty line has neither), so the ring stays put then.
+    const spare = this.moveLine?.textContent ? 0 : (this.status?.offsetHeight ?? 0) + LINE_GAP;
     const top = root.offsetTop - spare;
     root.style.left = left;
     text.scrollTop = scrolled;
     // The overlay covers the canvas exactly. Nothing measured (no layout) counts as room enough.
     return top < (MIDDLE_FOOT * overlay.clientHeight) / DESIGN_HEIGHT;
+  }
+
+  /**
+   * The ring at the side, with Tachyon under it: set lower where a small window's Hint button, in
+   * the top left corner, would reach down over the lit "up" dot.
+   */
+  private sideRing(overlay: HTMLElement | null): typeof SIDE {
+    const hint = overlay?.querySelectorAll<HTMLElement>('[data-hint-button]')[0];
+    if (!overlay || !hint) return SIDE;
+    // Hidden at a miss and at the win: measured as if shown, so the ring stays put then.
+    const { hidden } = hint;
+    hint.hidden = false;
+    const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = hint;
+    hint.hidden = hidden;
+    // CSS px in one game px.
+    const px = overlay.clientHeight / DESIGN_HEIGHT;
+    const dot = DOT_PX * (1 + DOT_SWELL) * SIDE.k;
+    const across =
+      offsetLeft < (SIDE.x + dot) * px && offsetLeft + offsetWidth > (SIDE.x - dot) * px;
+    if (!across) return SIDE;
+    const down = (offsetTop + offsetHeight + HINT_GAP) / px - (SIDE.y - REACH_PX * SIDE.k - dot);
+    return down > 0 ? { ...SIDE, y: SIDE.y + down, ty: SIDE.ty + down } : SIDE;
   }
 
   /** A text size change resizes the overlay; the scale manager reports moves it cannot see. */
@@ -558,7 +585,7 @@ export class SpinPairGame extends MiniGameScene {
     const para = (attr: string, extra = ''): HTMLElement => {
       const p = document.createElement('p');
       p.setAttribute(attr, '');
-      p.style.cssText = `margin:0 auto 6px;max-width:${LINE_WIDTH};${extra}`;
+      p.style.cssText = `margin:0 auto ${LINE_GAP}px;max-width:${LINE_WIDTH};${extra}`;
       return p;
     };
     const how = para('data-spin-how');
