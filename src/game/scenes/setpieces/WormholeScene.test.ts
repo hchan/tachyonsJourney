@@ -1176,6 +1176,255 @@ describe('WormholeScene sound caption place (T-2055)', () => {
   });
 });
 
+describe('WormholeScene very small stages (T-2097)', () => {
+  type El = Record<string, unknown> & { tag: string; className: string; style: Style };
+  type Style = Record<string, string | undefined>;
+
+  /** A stage whose story words wrap as their letters and side room say, in CSS pixels. */
+  interface Stage {
+    width: number;
+    height: number;
+    /** The letters uiFont(2) gives the story words. */
+    letters: number;
+    /** The side of the square Skip button, 12px in from the top left. */
+    skip: number;
+    /** How far in from the right edge the Privacy link starts. */
+    link: number;
+    /** Where a centred sound caption ends, and how wide it is. */
+    line: number;
+    centred: number;
+  }
+
+  const stage = (width: number, height: number, largest = true): Stage =>
+    largest
+      ? { width, height, letters: 48, skip: 66, link: 91, line: 69, centred: width }
+      : {
+          width,
+          height,
+          letters: 24,
+          skip: 44,
+          link: 61,
+          line: width < 480 ? 34 : 39,
+          centred: 210,
+        };
+
+  /** The words on one line at 24px, as Chrome measured them. */
+  const WORDS_AT_24 = 487;
+  /** The long swell caption on one line at 16px, with 8px each side. */
+  const PROBE = 261;
+
+  function onStage(first: Stage) {
+    let page = first;
+    const t = build(false);
+    const root = uiRoot.el as Record<string, unknown>;
+    Object.defineProperties(root, {
+      clientWidth: { get: () => page.width },
+      clientHeight: { get: () => page.height },
+    });
+    root['getBoundingClientRect'] = () => ({
+      left: 0,
+      top: 0,
+      right: page.width,
+      bottom: page.height,
+    });
+    const link = () => ({
+      ...linkAt(page.width, page.height),
+      left: page.width - page.link,
+      right: page.width - 8,
+    });
+    const doc = document as unknown as Record<string, unknown>;
+    doc['getElementById'] = () => ({ getBoundingClientRect: link });
+    let story: El | undefined;
+    /** The story words as laid out: letters, line boxes and top, from their inline style. */
+    const words = () => {
+      const style = story!.style;
+      const set = style['fontSize'] ?? '';
+      // A fitted size is min(the player's size, so many px).
+      const capped = /(\d+)px\)$/.exec(set);
+      const font = capped ? Math.min(Number(capped[1]), page.letters) : page.letters;
+      const room = page.width - parseFloat(style['right'] || '0');
+      const count = Math.ceil((WORDS_AT_24 * font) / 24 / room);
+      const tall = count * font * 1.15;
+      const top =
+        style['bottom'] === 'auto' ? parseFloat(style['top']!) : page.height * 0.88 - tall;
+      // Two lines break as Chrome broke them: the second is the shorter one.
+      const first = ((room >= (289 * font) / 24 ? 289 : 271) * font) / 24;
+      const lines = Array.from({ length: count }, (_v, i) => {
+        const even = Math.min(room, (WORDS_AT_24 * font) / 24 / count);
+        const wide = count !== 2 ? even : i === 0 ? first : (480 * font) / 24 - first;
+        return {
+          left: (room - wide) / 2,
+          right: (room + wide) / 2,
+          top: top + (i * tall) / count,
+          bottom: top + ((i + 1) * tall) / count,
+          height: tall / count,
+        };
+      });
+      return { font, top, tall, right: room, lines };
+    };
+    doc['createRange'] = () => ({
+      selectNodeContents: vi.fn(),
+      getClientRects: () => words().lines,
+    });
+    const make = doc['createElement'] as () => El;
+    doc['createElement'] = (tag: string) => {
+      const el = make();
+      el.tag = tag;
+      const is = (name: string): boolean => el.className === name;
+      const read = (): { top: number; height: number; width: number } => {
+        if (is('wormhole-caption-probe')) return { top: 0, height: page.line, width: PROBE };
+        if (is('wormhole-centred-probe')) return { top: 0, height: 0, width: page.centred };
+        if (el.tag === 'button') return { top: 12, height: page.skip, width: page.skip };
+        const w = words();
+        return { top: Math.round(w.top), height: Math.round(w.tall), width: page.width };
+      };
+      Object.defineProperties(el, {
+        offsetLeft: { get: () => 12 },
+        offsetTop: { get: () => read().top },
+        offsetHeight: { get: () => read().height },
+        offsetWidth: { get: () => read().width },
+      });
+      if (tag === 'div' && !story) story = el;
+      return el;
+    };
+    const all = t.els as El[];
+    return {
+      ...t,
+      link,
+      words,
+      style: (): Style => story!.style,
+      show: (next: Stage): void => void (page = next),
+      rule: (): string | undefined =>
+        all.find((e) => e.tag === 'style' && !e['removed'])?.['textContent'] as string | undefined,
+      start(): void {
+        t.scene.init({});
+        t.scene.create();
+        t.scene.update(0, m.HEART_START_MS + m.HEART_FORM_MS);
+      },
+    };
+  }
+
+  const px = (rule: string, name: string): number =>
+    Number(new RegExp(`[{;]${name}:(?:calc\\(50% - )?([\\d.]+)px`).exec(rule)![1]);
+
+  /** The words are under Skip and Menu, clear of the link, with the sound caption below them. */
+  function expectAllReadable(t: ReturnType<typeof onStage>, page: Stage): void {
+    const w = t.words();
+    expect(w.font).toBeGreaterThanOrEqual(12);
+    // Menu's box ends 4px under Skip's with the largest text.
+    expect(w.top).toBeGreaterThanOrEqual(12 + page.skip + 4);
+    for (const line of w.lines) {
+      const link = t.link();
+      expect(line.right > link.left && line.bottom > link.top).toBe(false);
+    }
+    const rule = t.rule()!;
+    const rows = rule.includes('white-space:normal') ? 2 : 1;
+    const tall = rows * px(rule, 'font-size') * 1.2 + 2;
+    expect(page.height - px(rule, 'bottom') - tall).toBeGreaterThanOrEqual(w.top + w.tall);
+  }
+
+  it.each([
+    [320, 180],
+    [400, 225],
+    [280, 158],
+    [300, 169],
+  ])('%ix%i with the largest text: every story word can be read', (width, height) => {
+    const page = stage(width, height);
+    const t = onStage(page);
+    t.start();
+    expectAllReadable(t, page);
+  });
+
+  it('300x169 with the largest text: the sound caption has its smallest letters, 12px', () => {
+    const t = onStage(stage(300, 169));
+    t.start();
+    const rule = t.rule()!;
+    expect(rule).toContain('font-size:12px !important');
+    expect(rule).toContain('white-space:nowrap !important');
+    // The line, 12px letters with 4px sides, ends left of the Privacy link.
+    const wide = ((PROBE - 16) * 12) / 16 + 8;
+    expect(300 / 2 - px(rule, 'left') + wide / 2).toBeLessThanOrEqual(t.link().left);
+  });
+
+  it('280x158 with the largest text: the sound caption takes two 12px lines left of the link', () => {
+    const t = onStage(stage(280, 158));
+    t.start();
+    const rule = t.rule()!;
+    expect(rule).toContain('font-size:12px !important');
+    expect(rule).toContain('white-space:normal !important');
+    const wide = px(rule, 'max-width');
+    // Two lines hold it, and it stays inside the stage and left of the link.
+    expect(wide).toBeGreaterThanOrEqual(((PROBE - 16) * 12) / 16 / 2 + 8);
+    expect(280 / 2 - px(rule, 'left') + wide / 2).toBeLessThanOrEqual(t.link().left);
+    expect(280 / 2 - px(rule, 'left') - wide / 2).toBeGreaterThanOrEqual(0);
+  });
+
+  it('320x180 with normal text: the sound caption leaves Skip alone, the words stay put', () => {
+    const t = onStage(stage(320, 180, false));
+    t.start();
+    expect(t.rule()).toContain('bottom:');
+    expect(t.style()['bottom']).toBe('12%');
+    expect(t.style()['fontSize']).toContain('--ui-scale');
+  });
+
+  it('280x158 with normal text: the words move out from under the Privacy link', () => {
+    const page = stage(280, 158, false);
+    const t = onStage(page);
+    t.start();
+    for (const line of t.words().lines) {
+      expect(line.right > t.link().left && line.bottom > t.link().top + line.height / 4).toBe(
+        false,
+      );
+    }
+  });
+
+  it.each([
+    [480, 270, true],
+    [640, 360, true],
+    [400, 225, false],
+    [1280, 720, false],
+  ])('%ix%i (largest text %s): the words are as they were', (width, height, largest) => {
+    const t = onStage(stage(width, height, largest));
+    t.start();
+    expect(t.style()).toMatchObject({ bottom: '12%', left: '0', right: '0' });
+    expect(t.style()['fontSize']).toContain('--ui-scale');
+  });
+
+  it('refits after a resize or a new text size, then leaves the words alone', () => {
+    const big = stage(1280, 720);
+    const t = onStage(big);
+    t.start();
+    const usual = { ...t.style() };
+    for (let round = 0; round < 2; round++) {
+      t.show(stage(320, 180));
+      t.scene.update(0, 16);
+      expectAllReadable(t, stage(320, 180));
+      let writes = 0;
+      const set = t.style();
+      const font = set['fontSize'];
+      Object.defineProperty(set, 'fontSize', {
+        configurable: true,
+        enumerable: true,
+        get: () => font,
+        set: () => void writes++,
+      });
+      for (let frame = 0; frame < 3; frame++) t.scene.update(0, 16);
+      expect(writes).toBe(0);
+      Object.defineProperty(set, 'fontSize', {
+        configurable: true,
+        enumerable: true,
+        writable: true,
+        value: font,
+      });
+      t.show(big);
+      t.scene.update(0, 16);
+      expect(t.style()).toMatchObject(usual);
+    }
+    t.shutdown();
+    expect(t.rule()).toBeUndefined();
+  });
+});
+
 describe('WormholeScene sound', () => {
   const swell = [SOUND_CUE_EVENT, 'wormhole-swell'];
   const heart = [SOUND_CUE_EVENT, 'wormhole-heart'];
