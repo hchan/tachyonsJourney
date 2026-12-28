@@ -2,7 +2,7 @@
 id: T-1951
 title: Move the backdrop texture painters into their own module
 kind: task
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: low
