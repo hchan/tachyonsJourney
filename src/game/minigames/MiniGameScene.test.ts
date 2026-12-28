@@ -1487,3 +1487,190 @@ describe('shared sky (T-1941)', () => {
     expect(t.liveStyles()).toBe(0);
   });
 });
+
+describe('created behind an open dialog (T-2036)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** The page's elements: `focus()` sits on the prototype, as in a browser. */
+  function boot(opts: { dialog?: boolean; winsInBuild?: boolean; throws?: boolean } = {}) {
+    const doc = {
+      activeElement: null as unknown,
+      createElement: (tag: string): FakeElement => new FakeElement(tag),
+      querySelector: (s: string) => (dialog.open && s === '[aria-modal="true"]' ? {} : null),
+    };
+    const dialog = { open: opts.dialog ?? true };
+    /** Every time the focus moved: where to, and with what options. */
+    const moves: [string, FocusOptions | undefined][] = [];
+    class FakeElement {
+      textContent = '';
+      hidden = false;
+      style: Record<string, string> = {};
+      listeners: Record<string, (e: unknown) => void> = {};
+      constructor(readonly tag: string) {}
+      focus(options?: FocusOptions): void {
+        doc.activeElement = this;
+        moves.push([this.textContent, options]);
+      }
+      setAttribute(): void {}
+      appendChild(): void {}
+      addEventListener(type: string, f: (e: unknown) => void): void {
+        this.listeners[type] = f;
+      }
+      remove(): void {}
+    }
+    const realFocus = FakeElement.prototype.focus;
+    const watching = new Set<() => void>();
+    class Observer {
+      constructor(private readonly fire: () => void) {}
+      observe(): void {
+        watching.add(this.fire);
+      }
+      disconnect(): void {
+        watching.delete(this.fire);
+      }
+    }
+    const resume = new FakeElement('button');
+    resume.textContent = 'Resume';
+    const menu = new FakeElement('button');
+    menu.textContent = 'Menu';
+    doc.activeElement = dialog.open ? resume : null;
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('HTMLElement', FakeElement);
+    vi.stubGlobal('MutationObserver', Observer);
+    const made: FakeElement[] = [];
+    const results: MiniGameResult[] = [];
+    let shutdown: (() => void) | undefined;
+    /** Was `focus()` still the page's own while the game built itself? */
+    const ownFocus: boolean[] = [];
+    class Probe extends (MiniGameScene as unknown as new () => Record<string, unknown>) {
+      build(): void {
+        ownFocus.push(FakeElement.prototype.focus === realFocus);
+        if (opts.throws) throw new Error('broken game');
+        const control = new FakeElement('button');
+        control.textContent = 'Play';
+        control.focus({ preventScroll: true });
+        if (opts.winsInBuild) (this as unknown as { win(): void }).win();
+      }
+      resetAttempt(): void {}
+    }
+    const scene = Object.assign(new Probe(), {
+      game: { events: { emit: () => {} }, canvas: {}, scale: {} },
+      events: {
+        once: (e: string, f: () => void) => {
+          if (e === 'shutdown') shutdown = f;
+        },
+        off: () => {},
+        emit: () => {},
+      },
+      registry: { get: () => undefined, events: { on() {}, off() {} } },
+      time: { removeAllEvents: () => {} },
+      tweens: { killAll: () => {} },
+      mountOverlay(node: FakeElement): FakeElement {
+        made.push(node);
+        return node;
+      },
+    }) as unknown as { init(d: unknown): void; create(): void; win(): void };
+    const mutate = (): void => [...watching].forEach((f) => f());
+    return {
+      scene,
+      doc,
+      dialog,
+      moves,
+      watching,
+      made,
+      results,
+      ownFocus,
+      restored: (): boolean => FakeElement.prototype.focus === realFocus,
+      init: (): void => scene.init({ init, onFinish: (r: MiniGameResult) => results.push(r) }),
+      start(): void {
+        this.init();
+        scene.create();
+      },
+      shutdown: (): void => shutdown?.(),
+      mutate,
+      /** As PauseMenu: the dialog goes, its opener gets the focus back, then observers run. */
+      close(): void {
+        dialog.open = false;
+        menu.focus();
+        mutate();
+      },
+      focused: (): string => (doc.activeElement as FakeElement | null)?.textContent ?? '',
+    };
+  }
+
+  it('leaves the focus in the dialog, then gives it to the game’s control when it closes', () => {
+    const t = boot();
+    t.start();
+    expect(t.moves).toEqual([]);
+    expect(t.focused()).toBe('Resume');
+    expect(t.restored()).toBe(true);
+    // Something else changed while the dialog is still up (a confirm over the Menu).
+    t.mutate();
+    expect(t.moves).toEqual([]);
+    t.close();
+    expect(t.focused()).toBe('Play');
+    expect(t.moves.at(-1)).toEqual(['Play', { preventScroll: true }]);
+    expect(t.watching.size).toBe(0);
+  });
+
+  it('leaves no watcher after shutdown with the dialog open, over two restarts', () => {
+    const t = boot();
+    for (let run = 0; run < 2; run++) {
+      t.start();
+      expect(t.watching.size).toBe(1);
+      t.shutdown();
+      expect(t.watching.size).toBe(0);
+    }
+    // Started again with no shutdown first.
+    t.start();
+    t.init();
+    expect(t.watching.size).toBe(0);
+    t.scene.create();
+    expect(t.watching.size).toBe(1);
+    expect(t.moves).toEqual([]);
+    t.close();
+    expect(t.focused()).toBe('Play');
+    expect(t.watching.size).toBe(0);
+  });
+
+  it.each(['after build()', 'inside build()'])(
+    'a win %s under the dialog ends on Keep going, which waits from the close',
+    (when) => {
+      let now = 1000;
+      vi.spyOn(performance, 'now').mockImplementation(() => now);
+      const t = boot({ winsInBuild: when === 'inside build()' });
+      t.start();
+      if (when === 'after build()') t.scene.win();
+      expect(t.focused()).toBe('Resume');
+      expect(t.watching.size).toBe(1);
+      now = 5000;
+      t.close();
+      expect(t.focused()).toBe('Keep going');
+      expect(t.watching.size).toBe(0);
+      const keep = t.made.find((e) => e.textContent === 'Keep going')!;
+      keep.listeners['click']!({ timeStamp: 5799, detail: 0 });
+      expect(t.results).toEqual([]);
+      keep.listeners['click']!({ timeStamp: 5800, detail: 0 });
+      expect(t.results).toHaveLength(1);
+    },
+  );
+
+  it('gives the page its own focus() back when build() throws', () => {
+    const t = boot({ throws: true });
+    expect(() => t.start()).toThrow('broken game');
+    expect(t.restored()).toBe(true);
+    expect(t.watching.size).toBe(0);
+  });
+
+  it('with no dialog open the game takes the focus at once, with focus() untouched', () => {
+    const t = boot({ dialog: false });
+    t.start();
+    expect(t.moves).toEqual([['Play', { preventScroll: true }]]);
+    expect(t.ownFocus).toEqual([true]);
+    expect(t.watching.size).toBe(0);
+  });
+});
