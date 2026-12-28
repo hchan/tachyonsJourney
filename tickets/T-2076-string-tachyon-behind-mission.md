@@ -2,7 +2,7 @@
 id: T-2076
 title: Tachyon stays clear of the mission line in tiny windows of the string game
 kind: task
-status: draft
+status: ready
 chapter: ch12
 parent: T-1933
 priority: low

@@ -2,7 +2,7 @@
 id: T-2069
 title: At 400% zoom the Big Bang caption goes under Skip and Menu
 kind: code
-status: draft
+status: dropped
 chapter: ch01
 parent: none
 priority: low
@@ -21,3 +21,6 @@ In a 320x180 window (a 1280x720 window at 400% zoom) with the largest text, the 
 ## Notes / DO NOT
 - One option is to cap the font by the window height, as `SHORT_FONT` in `src/game/ui/SoundCaption.ts` does.
 - The Privacy link overlap is also in T-2058.
+
+## Dropped
+Merged into T-2058, which changes the same caption in the same two files.
