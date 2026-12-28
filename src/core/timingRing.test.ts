@@ -16,6 +16,7 @@ import {
   phaseAt,
   startWindow,
   tap,
+  windowForPeriod,
 } from './timingRing';
 
 const FAR = FAR_PHASE * ORBIT_MS;
@@ -96,6 +97,44 @@ describe('timingRing', () => {
     expect(offsetFromFar(FAR - ORBIT_MS)).toBeCloseTo(0);
     expect(offsetFromFar(-ORBIT_MS + FAR - 100)).toBeCloseTo(-100);
     expect(isOnTime(newTiming(), FAR - 5 * ORBIT_MS)).toBe(true);
+  });
+});
+
+describe('orbitPeriodMs with an oval: a calm lap under reduced motion', () => {
+  /** The fastest Tachyon goes on that lap and oval, in px a second. */
+  function topSpeed(period: number, rx: number, ry: number): number {
+    let top = 0;
+    for (let i = 0; i < 4000; i += 1) {
+      const a = orbitPosition(i / 4000, rx, ry);
+      const b = orbitPosition((i + 1) / 4000, rx, ry);
+      top = Math.max(top, (Math.hypot(a.x - b.x, a.y - b.y) * 4000 * 1000) / period);
+    }
+    return top;
+  }
+
+  it('keeps the top speed on the game oval at 640 px a second, not slower than need be', () => {
+    const top = topSpeed(orbitPeriodMs(true, 280, 192), 280, 192);
+    expect(top).toBeLessThanOrEqual(640);
+    expect(top).toBeGreaterThan(639);
+  });
+
+  it('keeps it at or under 640 on other ovals too, round, tall or wide', () => {
+    for (const [rx, ry] of [[300, 200], [400, 400], [150, 600], [500, 150]] as const) {
+      expect(topSpeed(orbitPeriodMs(true, rx, ry), rx, ry)).toBeLessThanOrEqual(640);
+    }
+  });
+
+  it('never makes the lap, or the tap window in ms, shorter than the calm one', () => {
+    for (const [rx, ry] of [[280, 192], [10, 10], [0, 0], [NaN, 192], [280, Infinity]] as const) {
+      const period = orbitPeriodMs(true, rx, ry);
+      expect(Number.isFinite(period)).toBe(true);
+      expect(period).toBeGreaterThanOrEqual(orbitPeriodMs(true));
+      expect(windowForPeriod(420, period)).toBeGreaterThanOrEqual(630);
+    }
+  });
+
+  it('changes nothing with reduced motion off', () => {
+    expect(orbitPeriodMs(false, 280, 192)).toBe(ORBIT_MS);
   });
 });
 

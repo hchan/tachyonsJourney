@@ -14,6 +14,10 @@ const { ch06 } = await import('../../../story/chapters/ch06-circle-of-life');
 const { SOUND_CUE_EVENT } = await import('../../../core/audio/cueEvents');
 const { progressNoteId } = await import('../../../core/audio/progressNotes');
 
+/** The lap under reduced motion on the game's oval, 280 by 192 (see 'draws the oval'). */
+const CALM_LAP = orbitPeriodMs(true, 280, 192);
+const lapMs = (calm: boolean): number => (calm ? CALM_LAP : ORBIT_MS);
+
 const spec: MiniGameSpec = {
   id: 'ch09.game',
   family: 'tap-sync',
@@ -268,8 +272,8 @@ describe('TimingRingGame full teardown', () => {
     h.shutdown();
     h.create();
     const sceneListeners = h.sceneListeners();
-    // The game's own three, and two for each of its three baked pictures (stillArt).
-    expect(sceneListeners).toBeLessThanOrEqual(3 + 3 * 2);
+    // The game's own three, and two for each of its four baked pictures (stillArt).
+    expect(sceneListeners).toBeLessThanOrEqual(3 + 4 * 2);
     for (let i = 0; i < 3; i++) {
       h.shutdown();
       h.create();
@@ -293,7 +297,7 @@ describe('TimingRingGame win sparkle', () => {
     const sc = h.scene as unknown as { onTap(): void; startedAt: number };
     sc.startedAt = 0;
     for (let i = 0; i < 20 && h.results.length === 0; i++) {
-      h.scene.time.now = orbitPeriodMs(reducedMotion) * (FAR_PHASE + i);
+      h.scene.time.now = lapMs(reducedMotion) * (FAR_PHASE + i);
       sc.onTap();
     }
     expect(winSparkle).toHaveBeenCalledTimes(1);
@@ -372,9 +376,9 @@ const of = (pictures: Painted[], name: string): Call[] =>
 const all = (calls: Call[], m: string): number[][] => calls.filter((c) => c.m === m).map((c) => c.a);
 
 describe('TimingRingGame pictures', () => {
-  it('bakes three pictures and no live shapes: orbit with black hole, timing ring, Tachyon', () => {
+  it('bakes four pictures and no live shapes: orbit with black hole, lit stretch, ring, Tachyon', () => {
     const pictures = paint(false);
-    expect(pictures.map((p) => p.name)).toEqual(['orbit', 'ring', 'tachyon']);
+    expect(pictures.map((p) => p.name)).toEqual(['orbit', 'zone', 'ring', 'tachyon']);
     expect(liveCircles).toBe(0);
   });
 
@@ -441,7 +445,7 @@ describe('TimingRingGame pictures', () => {
 describe('TimingRingGame high contrast', () => {
   it('draws the oval, black hole and ring as opaque white lines of at least 3 px, no glows', () => {
     const pictures = paint(true);
-    for (const name of ['orbit', 'ring']) {
+    for (const name of ['orbit', 'zone', 'ring']) {
       const calls = of(pictures, name);
       for (const [width, colour, alpha] of all(calls, 'lineStyle')) {
         expect(width).toBeGreaterThanOrEqual(3);
@@ -476,9 +480,9 @@ describe('TimingRingGame reduced motion', () => {
     return [t.x, t.y];
   };
 
-  it('orbits 1.5x slower: he reaches the same place 1.5 times later', () => {
+  it('orbits slower: he reaches the same place later, by the longer lap', () => {
     const normal = placeAfter(false, 600);
-    const calm = placeAfter(true, 900);
+    const calm = placeAfter(true, (600 * CALM_LAP) / ORBIT_MS);
     expect(calm[0]).toBeCloseTo(normal[0]!, 9);
     expect(calm[1]).toBeCloseTo(normal[1]!, 9);
     // At the same time he has not got as far along the way to the target (the right-hand end).
@@ -490,7 +494,7 @@ describe('TimingRingGame reduced motion', () => {
     h.create();
     const s = h.scene as unknown as { startedAt: number; onTap(): void; state: { onTime: number; windowMs: number } };
     s.startedAt = 0;
-    h.scene.time.now = orbitPeriodMs(true) * FAR_PHASE + s.state.windowMs * 1.4;
+    h.scene.time.now = CALM_LAP * FAR_PHASE + s.state.windowMs * 1.4;
     s.onTap();
     expect(s.state.onTime).toBe(1);
     h.restore();
@@ -894,6 +898,73 @@ describe('TimingRingGame words clear of the mission line and Privacy', () => {
     expect(alphas.at(-1)).toBe(0.4);
   });
 
+  it('gives the words a dark edge only while they reach over the art', () => {
+    const { root } = start(250);
+    const scene = h.scene as unknown as {
+      game: { canvas: { getBoundingClientRect(): unknown } };
+    };
+    scene.game.canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 640, height: 360 });
+    const mission = (document.body as unknown as FakeDocument['body'])
+      .all()
+      .find((n) => n.attrs['data-mission'] !== undefined)!;
+    mission.getBoundingClientRect = () => ({ left: 0, top: 72, width: 640, height: 40 });
+    const edges = (wordsTop: number): string[] => {
+      root.getBoundingClientRect = () => ({ left: 0, top: wordsTop, width: 625, height: 90 });
+      report();
+      return [root.style.textShadow ?? '', mission.style.textShadow ?? ''];
+    };
+    for (const edge of edges(200)) expect(edge).toContain('#0b0e2a');
+    expect(edges(250)).toEqual(['', '']);
+  });
+
+  it('keeps the lit stretch at full strength while the rest of the black hole fades back', () => {
+    h = createSceneHarness(TimingRingGame, { init });
+    const add = (h.scene as unknown as { add: Record<string, unknown> }).add;
+    // Which pictures have the lit stretch in them (the only run of lines right of the middle),
+    // and how strong each image is.
+    const lit = new Set<string>();
+    const alphas = new Map<string, number>();
+    let drew = false;
+    const g: unknown = new Proxy(() => g, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              if (m === 'moveTo' && (a[0] as number) > 640) drew = true;
+              if (m === 'generateTexture') {
+                if (drew) lit.add(String(a[0]));
+                drew = false;
+              }
+              return g;
+            },
+    });
+    add.graphics = () => g;
+    add.image = (_x: number, _y: number, key: string) => {
+      alphas.set(key, 1);
+      const node: unknown = new Proxy(() => node, {
+        get: (_t, m) =>
+          m === 'then'
+            ? undefined
+            : (...a: unknown[]) => {
+                if (m === 'setAlpha') alphas.set(key, a[0] as number);
+                return node;
+              },
+      });
+      return node;
+    };
+    h.create();
+    const { root } = measure(200);
+    const scene = h.scene as unknown as {
+      game: { canvas: { getBoundingClientRect(): unknown } };
+    };
+    scene.game.canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 640, height: 360 });
+    root.getBoundingClientRect = () => ({ left: 0, top: 200, width: 625, height: 90 });
+    report();
+    expect([...alphas.values()]).toContain(0.4);
+    expect(lit.size).toBe(1);
+    for (const key of lit) expect(alphas.get(key)).toBe(1);
+  });
+
   it('is left as it was when it fits under the mission line', () => {
     const { root, msg } = start(280);
     const before = { ...root.style };
@@ -1118,7 +1189,7 @@ describe('TimingRingGame high contrast switched mid-game', () => {
 
   function goodTap(game: Scene, lap: number, reducedMotion = false): void {
     game.startedAt = 0;
-    h.scene.time.now = orbitPeriodMs(reducedMotion) * (FAR_PHASE + lap);
+    h.scene.time.now = lapMs(reducedMotion) * (FAR_PHASE + lap);
     game.onTap();
   }
   const untouched = (game: Scene) =>
@@ -1190,8 +1261,8 @@ describe('TimingRingGame high contrast switched mid-game', () => {
     const live = open(false);
     for (let lap = 0; lap < TAPS_TO_ESCAPE; lap++) goodTap(live.game, lap);
     for (const on of [true, false, true]) live.game.onHighContrastChange(on);
-    expect(live.images).toHaveLength(3);
-    expect(live.textures.size).toBe(3);
+    expect(live.images).toHaveLength(4);
+    expect(live.textures.size).toBe(4);
     h.shutdown();
     expect(live.images).toHaveLength(0);
     expect(live.textures.size).toBe(0);
@@ -1200,6 +1271,104 @@ describe('TimingRingGame high contrast switched mid-game', () => {
     // The handles are dropped, so a late switch paints nothing.
     live.game.onHighContrastChange(false);
     expect(live.textures.size).toBe(0);
+  });
+});
+
+describe('TimingRingGame and the Menu', () => {
+  type Place = { x: number; y: number };
+  const far = ORBIT_MS * FAR_PHASE;
+
+  /**
+   * A built scene with a Menu that pauses it as Phaser does: the clock stands still to the scene,
+   * then its first frame after resuming jumps over all the time the Menu was open.
+   */
+  async function open(reducedMotion = false) {
+    const { FakeEmitter } = await import('../testing/sceneHarness');
+    h = createSceneHarness(TimingRingGame, { init: { ...init, reducedMotion } as MiniGameInit });
+    const bus = new FakeEmitter();
+    (h.scene as unknown as { registry: Record<string, unknown> }).registry.events = bus;
+    h.create();
+    let paused = false;
+    Object.assign(h.scene, { sys: { isPaused: () => paused, settings: { key: '' } } });
+    const at = { x: 0, y: 0 };
+    const game = h.scene as unknown as {
+      startedAt: number;
+      tachyon: unknown;
+      onTap(): void;
+      state: { onTime: number };
+    };
+    game.startedAt = 0;
+    game.tachyon = { setPosition: (x: number, y: number) => Object.assign(at, { x, y }) };
+    return {
+      game,
+      frame(ms: number): Place {
+        h.scene.time.now = ms;
+        (h.scene as unknown as { update(): void }).update();
+        return { ...at };
+      },
+      menu(): void {
+        paused = true;
+        h.scene.events.emit('pause');
+      },
+      resume(): void {
+        paused = false;
+      },
+      calm: (on: boolean): void => void bus.emit('changedata-reducedMotion', undefined, on),
+    };
+  }
+  const same = (a: Place, b: Place): void => {
+    expect(a.x).toBeCloseTo(b.x, 6);
+    expect(a.y).toBeCloseTo(b.y, 6);
+  };
+
+  it('leaves Tachyon where he was, and goes on from there', async () => {
+    const game = await open();
+    const later = game.frame(800);
+    const before = game.frame(700);
+    game.menu();
+    game.resume();
+    same(game.frame(10_700), before);
+    same(game.frame(10_800), later);
+  });
+
+  it('does so every time the Menu is opened', async () => {
+    const game = await open();
+    const later = game.frame(900);
+    game.frame(700);
+    game.menu();
+    game.resume();
+    game.frame(10_700);
+    game.menu();
+    game.resume();
+    game.frame(30_000);
+    same(game.frame(30_200), later);
+  });
+
+  it.each([0, 1])('judges a tap where he is drawn, %i frames after resuming', async (frames) => {
+    const game = await open();
+    game.frame(far);
+    game.menu();
+    game.resume();
+    // The first frame comes half a lap and more later: he must still count as far out.
+    for (let i = 0; i < frames; i += 1) game.frame(far + 4500);
+    game.game.onTap();
+    expect(game.game.state.onTime).toBe(1);
+  });
+
+  it('keeps him in place when reduced motion is switched in the Menu', async () => {
+    const game = await open();
+    const before = game.frame(700);
+    game.menu();
+    game.calm(true);
+    game.resume();
+    same(game.frame(10_700), before);
+  });
+
+  it('keeps him moving when only the window loses focus', async () => {
+    const game = await open();
+    const before = game.frame(700);
+    (h.scene as unknown as { game: { events: { emit(e: string): void } } }).game.events.emit('blur');
+    expect(game.frame(1700).x).not.toBeCloseTo(before.x, 0);
   });
 });
 
@@ -1263,14 +1432,14 @@ describe('TimingRingGame real orbit', () => {
   it.each([false, true])(
     'lights the stretch of path he is on during the window, and no more (reducedMotion %s)',
     (calm) => {
-      const period = orbitPeriodMs(calm);
+      const period = lapMs(calm);
       const pictures = paint(false, () => {
         const s = h.scene as unknown as { startedAt: number; onTap(): void };
         s.startedAt = 0;
         h.scene.time.now = ORBIT_MS * FAR_PHASE;
         s.onTap();
       });
-      const lit = pictures.filter((p) => p.name === 'orbit');
+      const lit = pictures.filter((p) => p.name === 'zone');
       // Painted again, shorter, once the window has shrunk.
       expect(lit).toHaveLength(2);
       const where = open(calm);
@@ -1291,10 +1460,22 @@ describe('TimingRingGame real orbit', () => {
       h.scene.time.now = ORBIT_MS * FAR_PHASE;
       for (let i = 0; i < TAPS_TO_ESCAPE; i += 1) s.onTap();
     });
-    const lit = pictures.filter((p) => p.name === 'orbit');
+    const lit = pictures.filter((p) => p.name === 'zone');
     expect(lit).toHaveLength(TAPS_TO_ESCAPE + 1);
-    expect(lit.at(-1)!.calls.filter((c) => c.m === 'moveTo' && c.a[0]! > 640)).toEqual([]);
+    expect(lit.at(-1)!.calls.filter((c) => c.m === 'moveTo')).toEqual([]);
     // The path itself stays.
-    expect(lit.at(-1)!.calls.some((c) => c.m === 'strokeEllipse')).toBe(true);
+    const paths = pictures.filter((p) => p.name === 'orbit');
+    expect(paths.at(-1)!.calls.some((c) => c.m === 'strokeEllipse')).toBe(true);
+  });
+
+  it('under reduced motion never goes faster than 640 px a second', () => {
+    const where = open(true);
+    let top = 0;
+    // Ten seconds: more than one whole lap.
+    for (let ms = 5; ms < 10_000; ms += 5) {
+      top = Math.max(top, gap(where(ms - 5), where(ms + 5)) * 100);
+    }
+    expect(top).toBeGreaterThan(500);
+    expect(top).toBeLessThanOrEqual(640);
   });
 });

@@ -53,6 +53,11 @@ const ZONE_END = 15;
 const POINTER = 22;
 /** How faint the orbit and black hole turn when words reach over the black hole. */
 const BEHIND_WORDS = 0.4;
+/** A dark edge for the words while they lie over the art: the lit stretch behind them stays bright. */
+const TEXT_HALO = '0 0 2px #0b0e2a,0 0 3px #0b0e2a,0 0 6px #0b0e2a';
+
+/** The lap on this oval: under reduced motion, slow enough for its fastest stretch. */
+const lapMs = (reducedMotion: boolean): number => orbitPeriodMs(reducedMotion, RX, RY);
 
 /** Point on the oval at a phase; the far point (phase 0.5) is the right-hand end. */
 function ovalPoint(phase: number): { x: number; y: number } {
@@ -240,12 +245,15 @@ export class TimingRingGame extends MiniGameScene {
   private startedAt = 0;
   /** The orbit period last used to place Tachyon, so a period change can keep his phase. */
   private lastPeriod = orbitPeriodMs(false);
+  /** How far into the orbit he was when the Menu paused the game; null while it runs. */
+  private frozenMs: number | null = null;
   /** The picture of the orbit and the black hole. */
   private backdrop: Phaser.GameObjects.Image | null = null;
   private tachyon: Phaser.GameObjects.Image | null = null;
   private ring: Phaser.GameObjects.Image | null = null;
-  /** The three pictures' handles, to paint them again when high contrast changes. */
+  /** The four pictures' handles, to paint them again when high contrast changes. */
   private backdropArt: StillArt | null = null;
+  private zoneArt: StillArt | null = null;
   private ringArt: StillArt | null = null;
   private tachyonArt: StillArt | null = null;
   /** The radius the timing ring was last painted at, so it is painted only when that changes. */
@@ -275,7 +283,8 @@ export class TimingRingGame extends MiniGameScene {
     super.init(data);
     this.state = newTiming(data.init.difficulty);
     this.startedAt = 0;
-    this.lastPeriod = orbitPeriodMs(this.miniInit.reducedMotion);
+    this.frozenMs = null;
+    this.lastPeriod = lapMs(this.miniInit.reducedMotion);
     this.waitingOnPanel = false;
     this.freeTryUsed = false;
     this.flashed = false;
@@ -285,10 +294,13 @@ export class TimingRingGame extends MiniGameScene {
   /* What each picture shows now, for the build and for any later repaint. */
   private readonly paintBackdrop: StillPaint = (g) => {
     paintOrbit(g, this.highContrast);
+    paintHole(g, this.highContrast);
+  };
+  /** The lit stretch is a picture of its own, so it stays bright when the rest fades (shade). */
+  private readonly paintLit: StillPaint = (g) => {
     // windowMs is for the normal lap, and a calm lap stretches it alike: the same stretch.
     // None once he is free: there is nothing left to aim for.
     if (this.zonePainted > 0) paintZone(g, this.zonePainted / ORBIT_MS, this.highContrast);
-    paintHole(g, this.highContrast);
   };
   private readonly paintTimingRing: StillPaint = (g) =>
     paintRing(g, this.ringPainted, this.highContrast);
@@ -301,6 +313,7 @@ export class TimingRingGame extends MiniGameScene {
     this.zonePainted = this.state.windowMs;
     this.backdropArt = stillArt(this, 'orbit', ORBIT_BOX, this.paintBackdrop);
     this.backdrop = this.backdropArt.image;
+    this.zoneArt = stillArt(this, 'zone', ORBIT_BOX, this.paintLit);
     const far = ovalPoint(FAR_PHASE);
     const radius = this.ringRadius();
     this.ringPainted = radius;
@@ -346,15 +359,36 @@ export class TimingRingGame extends MiniGameScene {
   }
 
   update(): void {
+    if (this.frozenMs !== null) {
+      // The first frame after the Menu: the time it was open does not count.
+      this.startedAt = this.time.now - this.frozenMs;
+      this.frozenMs = null;
+    }
     if (!this.isFinished) this.placeTachyon();
   }
 
   private elapsed(): number {
-    return this.time.now - this.startedAt;
+    return this.frozenMs ?? this.time.now - this.startedAt;
+  }
+
+  /** Puts the orbit `ms` in, as of now, or of when the Menu closes. */
+  private setElapsed(ms: number): void {
+    this.startedAt = this.time.now - ms;
+    if (this.frozenMs !== null) this.frozenMs = ms;
+  }
+
+  /**
+   * Called when the Menu pauses the scene, among other times. The clock jumps over the pause on
+   * the first frame after it, so the time into the orbit is held until then.
+   */
+  protected override releaseHeldInput(): void {
+    if ((this as { sys?: Phaser.Scenes.Systems }).sys?.isPaused()) this.frozenMs = this.elapsed();
   }
 
   private ringRadius(): number {
-    return Math.max(14, windowForPeriod(this.state.windowMs, this.period()) / 8);
+    // Sized by the short calm lap: the long one would make the ring too big for its place.
+    const lap = orbitPeriodMs(this.miniInit.reducedMotion);
+    return Math.max(14, windowForPeriod(this.state.windowMs, lap) / 8);
   }
 
   /** Paints the lit stretch and the timing ring again when their sizes have changed. */
@@ -362,7 +396,7 @@ export class TimingRingGame extends MiniGameScene {
     const zone = this.state.status === 'escaped' ? 0 : this.state.windowMs;
     if (zone !== this.zonePainted) {
       this.zonePainted = zone;
-      this.backdropArt?.repaint(this.paintBackdrop);
+      this.zoneArt?.repaint(this.paintLit);
     }
     const radius = this.ringRadius();
     if (radius === this.ringPainted) return;
@@ -370,9 +404,9 @@ export class TimingRingGame extends MiniGameScene {
     this.ringArt?.repaint(this.paintTimingRing, ringBox(radius));
   }
 
-  /** Orbit period now: 1.5 times longer under reduced motion (read live, so a switch applies at once). */
+  /** Orbit period now: longer under reduced motion (read live, so a switch applies at once). */
   private period(): number {
-    return orbitPeriodMs(this.miniInit.reducedMotion);
+    return lapMs(this.miniInit.reducedMotion);
   }
 
   private placeTachyon(): void {
@@ -424,7 +458,7 @@ export class TimingRingGame extends MiniGameScene {
     this.waitingOnPanel = false;
     this.freeTryUsed = false;
     // Progress and the widened window stay; only the orbit restarts.
-    this.startedAt = this.time.now;
+    this.setElapsed(0);
     this.sizeRing();
     this.say(this.miniInit.spec.howToPlay);
   }
@@ -432,10 +466,9 @@ export class TimingRingGame extends MiniGameScene {
   protected override onReducedMotionChange(on: boolean): void {
     // Keep Tachyon's phase across the period change: re-anchor the start time (still time-based).
     // Re-anchor only when the period really changed (the hook can fire with an unchanged value).
-    const next = orbitPeriodMs(on);
+    const next = lapMs(on);
     if (next !== this.lastPeriod) {
-      const phase = phaseAt(this.time.now - this.startedAt, this.lastPeriod);
-      this.startedAt = this.time.now - phase * next;
+      this.setElapsed(phaseAt(this.elapsed(), this.lastPeriod) * next);
       this.lastPeriod = next;
       this.sizeRing();
     }
@@ -449,6 +482,7 @@ export class TimingRingGame extends MiniGameScene {
   protected override onHighContrastChange(on: boolean): void {
     this.highContrast = on;
     this.backdropArt?.repaint(this.paintBackdrop);
+    this.zoneArt?.repaint(this.paintLit);
     this.ringArt?.repaint(this.paintTimingRing);
     this.tachyonArt?.repaint(this.paintHero);
   }
@@ -505,7 +539,7 @@ export class TimingRingGame extends MiniGameScene {
       this.progress = null;
       // The pictures take themselves away (stillArt).
       this.backdrop = this.tachyon = this.ring = null;
-      this.backdropArt = this.ringArt = this.tachyonArt = null;
+      this.backdropArt = this.zoneArt = this.ringArt = this.tachyonArt = null;
     });
   }
 
@@ -558,6 +592,9 @@ export class TimingRingGame extends MiniGameScene {
       above.top + above.height > onScreen(HOLE.y - GAS_R) ||
       root.getBoundingClientRect().top < onScreen(HOLE.y + GAS_R);
     this.backdrop?.setAlpha(covered ? BEHIND_WORDS : 1);
+    const halo = covered ? TEXT_HALO : '';
+    root.style.textShadow = halo;
+    mission.style.textShadow = halo;
   }
 
   /**

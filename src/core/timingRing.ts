@@ -6,8 +6,10 @@
  * a miss gently widens it again. Three on-time taps escape. There is no game over.
  */
 export const ORBIT_MS = 3000;
-/** Under reduced motion the orbit period is this many times longer, and the window widens to match. */
+/** Under reduced motion the orbit period is at least this many times longer, and the window widens to match. */
 export const CALM_FACTOR = 1.5;
+/** The fastest Tachyon may go across the screen under reduced motion, in game px a second. */
+export const CALM_TOP_SPEED = 640;
 export const FAR_PHASE = 0.5;
 export const TAPS_TO_ESCAPE = 3;
 export const MIN_WINDOW_MS = 120;
@@ -34,9 +36,18 @@ export function newTiming(difficulty: Difficulty = 'normal'): TimingState {
   return { onTime: 0, misses: 0, windowMs: startWindow(difficulty), status: 'aiming' };
 }
 
-/** Orbit period in ms: ORBIT_MS, or CALM_FACTOR times longer under reduced motion. */
-export function orbitPeriodMs(reducedMotion: boolean): number {
-  return reducedMotion ? ORBIT_MS * CALM_FACTOR : ORBIT_MS;
+/**
+ * Orbit period in ms: ORBIT_MS. Under reduced motion it is CALM_FACTOR times longer, or, for an
+ * oval with half-width rx and half-height ry, as much longer as keeps Tachyon at or under
+ * CALM_TOP_SPEED where he is fastest (see orbitPosition).
+ */
+export function orbitPeriodMs(reducedMotion: boolean, rx = 0, ry = 0): number {
+  if (!reducedMotion) return ORBIT_MS;
+  const calm = ORBIT_MS * CALM_FACTOR;
+  if (!(rx > 0 && rx < Infinity && ry > 0 && ry < Infinity)) return calm;
+  // Top speed is 2 pi `reach` a lap: at the near point of a stretched oval, else the longer half.
+  const reach = Math.max(rx, ry / (1 - ovalEccentricity(rx, ry)));
+  return Math.max(calm, (Math.PI * 2 * reach * 1000) / CALM_TOP_SPEED);
 }
 
 /**
