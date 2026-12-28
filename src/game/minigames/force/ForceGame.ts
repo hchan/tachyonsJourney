@@ -463,6 +463,17 @@ export class ForceGame extends MiniGameScene {
     else this.draw();
   }
 
+  /** Switched from the pause menu: paint both pictures again, and any back behind the words. */
+  protected override onHighContrastChange(on: boolean): void {
+    this.highContrast = on;
+    // Mid-wobble this repaints the answered picture where it stands, and the wobble goes on.
+    this.draw(true);
+    // Only recolour a back that is there: measuring again could move the picture.
+    const mission = this.missionNode();
+    if (mission?.style.background) this.backLine(mission, true);
+    if (this.root && this.size === 'cramped') this.root.style.background = this.backColour;
+  }
+
   // --- play ---------------------------------------------------------------------------------
 
   private get roundLength(): number {
@@ -594,6 +605,22 @@ export class ForceGame extends MiniGameScene {
     this.fitPicture();
   }
 
+  private missionNode(): HTMLElement | undefined {
+    return this.root?.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+  }
+
+  private backLine(mission: HTMLElement, backed: boolean): void {
+    mission.style.background = backed ? this.backColour : '';
+    // Only behind the words, not the side padding under Hint and Menu. Set after `background`,
+    // which resets it.
+    mission.style.backgroundClip = backed ? 'content-box' : '';
+  }
+
+  /** The solid colour put behind words that would otherwise lie on the picture. */
+  private get backColour(): string {
+    return this.highContrast ? '#000' : PAGE_COLOUR;
+  }
+
   /**
    * Keeps the picture off the mission line: moved down, and made smaller where the panel leaves too
    * little room. Where no readable picture would fit, the line gets a solid back instead.
@@ -601,7 +628,7 @@ export class ForceGame extends MiniGameScene {
   private fitPicture(): void {
     const root = this.root;
     const overlay = root?.parentElement;
-    const mission = overlay?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+    const mission = this.missionNode();
     if (!root || !overlay || !mission) return;
     // The overlay covers the canvas exactly, so its pixels scale straight to design pixels.
     const k = DESIGN_HEIGHT / overlay.clientHeight;
@@ -615,9 +642,7 @@ export class ForceGame extends MiniGameScene {
       if (scale >= MIN_PICTURE_SCALE) place = { scale, y: top + (CY - PICTURE_TOP) * scale };
       else backed = true;
     }
-    // Only behind the words, not the side padding under Hint and Menu.
-    mission.style.background = backed ? (this.highContrast ? '#000' : PAGE_COLOUR) : '';
-    mission.style.backgroundClip = backed ? 'content-box' : '';
+    this.backLine(mission, backed);
     if (place.scale === this.place.scale && place.y === this.place.y) return;
     this.place = place;
     this.placeField();
@@ -636,7 +661,7 @@ export class ForceGame extends MiniGameScene {
       // Cramped, the panel is as tall as one line and the buttons need, over the foot of the wire.
       maxHeight: cramped ? 'none' : panelMaxHeight(bottom),
       // It then reaches the mission line too: a solid back keeps the two texts apart.
-      background: cramped ? (this.highContrast ? '#000' : PAGE_COLOUR) : '',
+      background: cramped ? this.backColour : '',
     });
     // One line of the status text's size at its line height of 1.25; the rest scrolls.
     Object.assign(textEl.style, {
@@ -751,15 +776,15 @@ export class ForceGame extends MiniGameScene {
 
   /**
    * Shows the field and wire of the question asked, or of the one whose wire is still wobbling. A
-   * picture is painted again only when it has changed.
+   * picture is painted again only when it has changed, or when `anew` asks (high contrast).
    */
-  private draw(): void {
+  private draw(anew = false): void {
     const art = this.art;
     if (!art) return;
     const q = this.held ?? this.question;
-    if (q.field !== art.shown.field)
+    if (anew || q.field !== art.shown.field)
       art.mark.repaint((g) => paintMark(g, q.field, this.highContrast));
-    if (q.current !== art.shown.current) {
+    if (anew || q.current !== art.shown.current) {
       const [box, paint] = this.wirePicture(q.current);
       art.wire.repaint(paint, box);
     }

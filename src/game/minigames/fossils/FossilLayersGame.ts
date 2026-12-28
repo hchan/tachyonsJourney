@@ -712,7 +712,7 @@ export class FossilLayersGame extends MiniGameScene {
   private artKey = '';
   /** Size and place of the painted layers, fitted to the room above the words. */
   private painted = FULL_SIZE;
-  /** html[data-high-contrast="true"], read at build. */
+  /** html[data-high-contrast="true"], read at build and when the menu switches it. */
   private highContrast = false;
   private status: HTMLElement | null = null;
   private factEl: HTMLElement | null = null;
@@ -793,6 +793,13 @@ export class FossilLayersGame extends MiniGameScene {
       }
       if (this.digging) this.dig.k = 1;
     }
+    this.draw();
+  }
+
+  /** Switched from the pause menu: the cards follow the page's CSS, the rock is painted again. */
+  protected override onHighContrastChange(on: boolean): void {
+    this.highContrast = on;
+    this.artKey = ''; // The key leaves contrast out.
     this.draw();
   }
 
