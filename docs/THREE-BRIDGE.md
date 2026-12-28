@@ -92,10 +92,10 @@ Phaser owns all input. The back canvas and `#three-layer` both have `pointer-eve
 
 ## Size and pixel ratio
 
-`ThreeHost.sync()` runs on construction, on Phaser scale `resize` and `orientationchange`, and on `visible`.
+`ThreeHost.sync()` runs on construction, on Phaser scale `resize` and `orientationchange`, on `visible`, and when the slow-frame rule (below) steps down.
 
 1. `domView.measure()` reads the Phaser canvas rect relative to `#three-layer`.
-2. Pixel ratio is `min(1280k / cssWidth, maxPixelRatio)`, where `k = computeRenderScale({ displayWidth, dpr })` (`src/core/renderScale.ts`) is the same scale Phaser uses, so the Phaser canvas has a 1280k x 720k buffer (at most about 2560x1440) and the three canvas matches it unless the cap below applies. It may be below 1 on big displays (3840x2160@1 gives 2/3, a 2560-wide buffer). `DEFAULT_MAX_PIXEL_RATIO` is 2.
+2. Pixel ratio is `min(1280k / cssWidth, maxPixelRatio) * step`, where `k = computeRenderScale({ displayWidth, dpr })` (`src/core/renderScale.ts`) is the same scale Phaser uses, so the Phaser canvas has a 1280k x 720k buffer (at most about 2560x1440) and the three canvas matches it unless the cap below applies or a slow-frame step is in place. It may be below 1 on big displays (3840x2160@1 gives 2/3, a 2560-wide buffer). `DEFAULT_MAX_PIXEL_RATIO` is 2. `step` is 1, 0.75 or 0.5 under the slow-frame rule (see Slow frames).
 
    Phone cost: the Phaser-matching buffer can ask for more pixels than the old `min(dpr, 2)` rule (for example 1920x1080@1.25 now gets 2560 wide, was 2400). The cap of 2 still bounds the three canvas on small phones, where its buffer can end up smaller than Phaser's. The QA matrix accepts that smaller buffer (T-1417).
 
@@ -103,6 +103,26 @@ Phaser owns all input. The back canvas and `#three-layer` both have `pointer-eve
 4. The mounted stage gets `resize(w, h)`; the base class updates a `PerspectiveCamera` aspect.
 
 A zero-size rect or an unchanged size is skipped.
+
+### Slow frames
+
+`src/three/renderScale.ts` lowers the pixel ratio when frames are slow. The step is `scaleOf()` of the host's state: one of `SCALE_STEPS`, 1, 0.75 or 0.5. It starts at 1 and only ever steps down.
+
+- Each Phaser `poststep` counts as a frame, timed by Phaser's own time, not its smoothed delta. A frame counts for at most 100 ms (`MAX_SAMPLE_MS`). A gap over 500 ms (`STALL_MS`) is not a frame.
+- Frames count only while a stage is mounted and the host is not paused, context lost or occluded.
+- The first 2000 ms (`WARMUP_MS`) after a mount, a `visible` event, an occlusion ending, a context restore or a step are ignored.
+- Frames are averaged in windows of 1500 ms (`WINDOW_MS`). A window averaging over 36 ms (`SLOW_FRAME_MS`) is slow. Two slow windows in a row (`SLOW_WINDOWS`) step down one level. A fast window clears the count.
+- The lowest step is 0.5 with antialiasing and 0.75 without it (see Software drawing).
+- A step calls `sync()` at once, so the buffer changes before the next frame draws.
+- The step lasts until the page reloads. It carries over to the next scene, because the host lives for the whole game.
+
+### Software drawing
+
+`defaultRenderer` decides antialiasing once, when the host creates the renderer. `askGraphics()` asks for one throwaway WebGL2 context: first with `failIfMajorPerformanceCaveat`, and without that flag only if the first is refused. The context is released at once.
+
+`drawsInSoftware()` answers yes when a context is given and either the strict one was refused, or the GL renderer name contains `swiftshader`, `llvmpipe`, `softpipe`, `software` or `basic render` (any case). With no context at all the answer is no.
+
+On a yes, the renderer is created with `antialias: false`, and the slow-frame rule stops at 0.75 instead of 0.5. Without antialiasing the last step shows stair-stepped edges on the text. The floor is read from the real context's antialias setting, so it follows what the browser gave.
 
 ## Disposal
 
