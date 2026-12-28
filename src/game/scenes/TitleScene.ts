@@ -150,18 +150,19 @@ const AT_NORMAL_TEXT = 'html[data-text-size="normal"] ';
  * dialogs (20). The section's scroll box starts below the caption's line, with or without words in
  * it, so no button jumps when a caption comes and nothing scrolls under one. Two spacers keep the
  * column centred in the whole picture while there is room to spare.
- * In a short window the line would push the focused button out of view, and the browser would scroll
- * the game's name away on opening: the rows are drawn closer there to win the height back.
+ * In a short window the line would push the focused button below the bottom edge: the rows are drawn
+ * closer there to win the height back.
  * One column of buttons at normal text (the other side of TITLE_BUTTONS_CSS) needs the whole
  * height, so there no line is left and the caption takes the empty top-left corner, narrow enough
- * to stop before the heading.
+ * to stop before the heading. `not (... or ...)` leaves no size between the two: a zoomed window
+ * can be a fraction of a pixel past 762 or 1355.
  */
 export const TITLE_CAPTION_CSS =
   `${TITLE_SOUND_CAPTION}{z-index:11 !important}` +
   `${TITLE_SECTION}{border-top:${CAPTION_CLEAR} solid transparent}` +
   `${TITLE_SECTION}::before{content:"";flex:1 1 0px;margin-bottom:-${TITLE_GAP}}` +
   `${TITLE_SECTION}::after{content:"";flex:1 1 ${CAPTION_CLEAR};margin-top:-${TITLE_GAP}}` +
-  '@media (min-height:763px) and (min-width:1356px){' +
+  '@media not ((max-height:762px) or (max-width:1355px)){' +
   `${AT_NORMAL_TEXT}${TITLE_SECTION}{border-top:0}` +
   `${AT_NORMAL_TEXT}${TITLE_SECTION}::before,${AT_NORMAL_TEXT}${TITLE_SECTION}::after{content:none}` +
   `${AT_NORMAL_TEXT}${TITLE_SOUND_CAPTION}` +
@@ -261,6 +262,7 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
         b.style.maxWidth = '100%';
         b.style.whiteSpace = 'normal';
         b.style.padding = '0.6rem 1.6rem';
+        b.style.scrollMargin = '0.5rem'; // room for the focus ring when scrolled into view
         b.addEventListener('click', fn);
         cleanups.push(() => b.removeEventListener('click', fn));
         made.push(b);
@@ -813,7 +815,21 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
   };
   const dom = buildTitleDom(doc, handlers());
   (deps.uiRoot ?? host).appendChild(dom.root);
-  (dom.continueButton ?? dom.newButton).focus();
+  // The title opens at its top, so the name shows. In a very small window with large text the
+  // focused button can then be below the edge: Tab scrolls to the next one by itself, and the first
+  // arrow key brings the focused one into view. Only the first: after that the arrows scroll as
+  // usual, also back up to the name.
+  (dom.continueButton ?? dom.newButton).focus({ preventScroll: true });
+  const revealFocused = (e: KeyboardEvent): void => {
+    if (!e.key.startsWith('Arrow') || e.altKey || e.ctrlKey || e.metaKey) return;
+    const focused = dom.buttons.find((b) => b === e.target);
+    if (!focused) return;
+    dom.root.removeEventListener('keydown', revealFocused);
+    if (dom.root.scrollTop > 0) return; // scrolled by wheel or Tab already
+    focused.scrollIntoView?.({ block: 'nearest' });
+    if (dom.root.scrollTop > 0) e.preventDefault(); // that was this press's scroll
+  };
+  dom.root.addEventListener('keydown', revealFocused);
   return {
     dom,
     openExplore,
@@ -824,6 +840,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
     },
     dispose() {
       closeOpen();
+      dom.root.removeEventListener('keydown', revealFocused);
       dom.dispose();
       dom.root.remove();
     },
@@ -1108,6 +1125,9 @@ export class TitleScene extends Phaser.Scene {
     this.stopOsWatch?.();
     this.stopOsWatch = undefined;
     this.registryEvents()?.off(REDUCED_MOTION_CHANGE_EVENT, this.onRegistryReducedMotion, this);
+    // Before the unmount: if that throws, no watcher or star picture is left behind.
+    this.stopContextWatch();
+    this.removeStars();
     // SHUTDOWN also unmounts through the host's own hook; DESTROY has none, so unmount here
     // (safe to repeat: it hides the canvas and disposes the stage once).
     if (this.stage) this.host?.unmount(this.stage);
@@ -1115,8 +1135,6 @@ export class TitleScene extends Phaser.Scene {
     this.host = undefined;
     this.pulse?.remove();
     this.pulse = undefined;
-    this.stopContextWatch();
-    this.removeStars();
     if (this.controller) this.controller.dom.status.textContent = '';
     this.controller?.dispose();
     this.controller = undefined;

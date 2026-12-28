@@ -262,10 +262,9 @@ describe('sound captions over the title (T-1991)', () => {
   });
 
   it('gives one column at normal text no line, and the top-left corner instead', () => {
-    const rows = /@media \(max-height:(\d+)px\), \(max-width:(\d+)px\)/.exec(TITLE_BUTTONS_CSS)!;
-    expect(column().split('{')[0]).toBe(
-      `(min-height:${Number(rows[1]) + 1}px) and (min-width:${Number(rows[2]) + 1}px)`,
-    );
+    // The exact other side of the rows query: no size, whole or fractional, is left between them.
+    const rows = /@media ([^{]+)\{/.exec(TITLE_BUTTONS_CSS)![1]!;
+    expect(column().split('{')[0]).toBe(`not (${rows.split(', ').join(' or ')})`);
     const inside = column().slice(column().indexOf('{') + 1, -1);
     const normal = 'html[data-text-size="normal"] ';
     expect(body(inside, `${normal}${SECTION}`)).toBe('border-top:0');
@@ -1294,7 +1293,7 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
       init(): void;
       create(): void;
     };
-    let shutdown: (() => void) | undefined;
+    const events = new CtxEmitter();
     Object.assign(scene, {
       game: { canvas: { parentElement: parent } },
       registry: { get: () => undefined, events: new CtxEmitter() },
@@ -1329,10 +1328,7 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
           return g;
         },
       },
-      events: {
-        once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
-        off: () => {},
-      },
+      events,
     });
     const start = async (): Promise<void> => {
       scene.init();
@@ -1355,6 +1351,7 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
       host,
       scene,
       listeners,
+      events,
       starLayers,
       paint,
       timers,
@@ -1363,7 +1360,7 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
       fadeTo,
       start,
       change,
-      shutdown: () => shutdown?.(),
+      shutdown: () => events.emit('shutdown'),
     };
   }
 
@@ -1532,6 +1529,71 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
     vi.unstubAllGlobals();
   });
 
+  /** How many teardown listeners the scene holds. */
+  const held = (t: ReturnType<typeof boot>): number[] => [
+    t.events.listenerCount('shutdown'),
+    t.events.listenerCount('destroy'),
+  ];
+
+  it('restarts cleanly during the wait for the stars', async () => {
+    const t = boot(false);
+    await t.start();
+    t.change(true);
+    const [first] = t.timers;
+    t.shutdown();
+    expect(first?.remove).toHaveBeenCalledOnce();
+    expect(held(t)).toEqual([0, 0]);
+    expect(t.listeners.size).toBe(0);
+
+    t.change(false);
+    await t.start();
+    expect(held(t)).toEqual([1, 1]);
+    t.change(true); // the cancelled wait does not block a new one
+    t.wait();
+    expect(t.starLayers).toHaveLength(1);
+    expect(t.fades()).toHaveLength(1);
+    expect(t.listeners.size).toBe(1);
+    t.shutdown();
+    expect(held(t)).toEqual([0, 0]);
+    vi.unstubAllGlobals();
+  });
+
+  it('restarts cleanly during the star fade', async () => {
+    const t = boot(false);
+    await t.start();
+    t.change(true);
+    t.wait();
+    t.fadeTo(0.5);
+    t.shutdown();
+    expect(t.fades()[0]?.remove).toHaveBeenCalledOnce();
+    expect(t.starLayers[0]?.destroy).toHaveBeenCalledOnce();
+    expect(held(t)).toEqual([0, 0]);
+
+    await t.start(); // still lost: the stars are there at once, with no fade
+    expect(held(t)).toEqual([1, 1]);
+    expect(t.starLayers).toHaveLength(2);
+    expect(t.starLayers[1]?.alpha).toBe(1);
+    expect(t.timers).toHaveLength(0);
+    expect(t.fades()).toHaveLength(1);
+    expect(t.listeners.size).toBe(1);
+    t.shutdown();
+    expect(t.starLayers[1]?.destroy).toHaveBeenCalledOnce();
+    expect(t.listeners.size).toBe(0);
+    vi.unstubAllGlobals();
+  });
+
+  it('drops the context watch and the stars even when the unmount throws (T-2018)', async () => {
+    const t = boot(true);
+    await t.start();
+    t.host.unmount.mockImplementation(() => {
+      throw new Error('unmount failed');
+    });
+    expect(() => t.shutdown()).toThrow('unmount failed');
+    expect(t.listeners.size).toBe(0);
+    expect(t.starLayers[0]?.destroy).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
+
   it('takes the planet off the host when drawing the stars throws', async () => {
     const t = boot(true);
     const add = t.scene['add'] as { graphics: () => unknown };
@@ -1626,6 +1688,91 @@ describe('title focus moves', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+});
+
+describe('title opening in a very small window (T-2018)', () => {
+  it.each([
+    ['Continue with a save', mid],
+    ['New game without one', fresh],
+  ])('focuses %s without scrolling the name away', (_label, state) => {
+    const focus = vi.spyOn(FakeEl.prototype, 'focus');
+    try {
+      setup(state);
+      expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    } finally {
+      focus.mockRestore();
+    }
+  });
+
+  /** A title at its top; bringing the button into view scrolls by `by` px. */
+  function opened(by: number) {
+    const a = setup(mid);
+    const root = a.ctl.dom.root as unknown as FakeEl & { scrollTop: number };
+    const button = a.ctl.dom.continueButton as unknown as FakeEl & {
+      scrollIntoView: (o: unknown) => void;
+    };
+    root.scrollTop = 0;
+    button.scrollIntoView = vi.fn(() => {
+      root.scrollTop += by;
+    });
+    const press = (key: string, more: object = {}) => {
+      const preventDefault = vi.fn();
+      const listener = root.listeners.get('keydown') as ((e: unknown) => void) | undefined;
+      listener?.({ key, target: button, preventDefault, ...more });
+      return preventDefault;
+    };
+    return { ...a, root, button, press };
+  }
+
+  it.each(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'])(
+    '%s brings the focused button into view, instead of its own scroll',
+    (key) => {
+      const t = opened(116);
+      expect(t.press(key)).toHaveBeenCalledOnce();
+      expect(t.button.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' });
+    },
+  );
+
+  it('reveals on the first arrow only, so the arrows can scroll back up to the name', () => {
+    const t = opened(116);
+    t.press('ArrowDown');
+    t.root.scrollTop = 0;
+    expect(t.press('ArrowUp')).not.toHaveBeenCalled();
+    expect(t.button.scrollIntoView).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the arrows to scroll when the title has been scrolled by other means', () => {
+    const t = opened(116);
+    t.root.scrollTop = 40;
+    expect(t.press('ArrowDown')).not.toHaveBeenCalled();
+    expect(t.button.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('leaves the key alone when the button is in view already', () => {
+    const t = opened(0);
+    expect(t.press('ArrowDown')).not.toHaveBeenCalled();
+  });
+
+  it('ignores Tab, Enter, browser shortcuts and keys from outside the buttons', () => {
+    const t = opened(116);
+    t.press('Tab');
+    t.press('Enter');
+    t.press('ArrowLeft', { altKey: true });
+    t.press('ArrowDown', { ctrlKey: true });
+    t.press('ArrowDown', { metaKey: true });
+    t.press('ArrowDown', { target: t.root });
+    expect(t.button.scrollIntoView).not.toHaveBeenCalled();
+    // None of them used up the one reveal.
+    t.press('ArrowDown');
+    expect(t.button.scrollIntoView).toHaveBeenCalledOnce();
+  });
+
+  it('drops the key listener with the title', () => {
+    const t = opened(116);
+    expect(t.root.listeners.has('keydown')).toBe(true);
+    t.ctl.dispose();
+    expect(t.root.listeners.has('keydown')).toBe(false);
   });
 });
 
@@ -1782,9 +1929,14 @@ describe('an old title error goes on the next try (T-1862)', () => {
 
 /** Minimal emitter that honours the context argument, like Phaser's. */
 class CtxEmitter {
-  private fns: { event: string; fn: (...a: unknown[]) => void; ctx: unknown }[] = [];
+  private fns: { event: string; fn: (...a: unknown[]) => void; ctx: unknown; once?: boolean }[] =
+    [];
   on(event: string, fn: (...a: unknown[]) => void, ctx?: unknown): this {
     this.fns.push({ event, fn, ctx });
+    return this;
+  }
+  once(event: string, fn: (...a: unknown[]) => void, ctx?: unknown): this {
+    this.fns.push({ event, fn, ctx, once: true });
     return this;
   }
   off(event: string, fn: (...a: unknown[]) => void, ctx?: unknown): this {
@@ -1792,7 +1944,11 @@ class CtxEmitter {
     return this;
   }
   emit(event: string, ...args: unknown[]): void {
-    for (const l of [...this.fns]) if (l.event === event) l.fn.apply(l.ctx, args);
+    for (const l of [...this.fns]) {
+      if (l.event !== event) continue;
+      if (l.once) this.fns = this.fns.filter((other) => other !== l);
+      l.fn.apply(l.ctx, args);
+    }
   }
   listenerCount(event: string): number {
     return this.fns.filter((l) => l.event === event).length;
