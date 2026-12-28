@@ -1682,3 +1682,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In a very small window with large text the title now opens with the game's name in view, and an arrow key or Tab brings the buttons into view. (T-2018)
 - In the star barcode game, the corner buttons no longer cover the ends of the mystery star in small windows with the largest text. (T-2019)
 - In small windows with large text, the Privacy link no longer covers the Star Kitchen's right-hand tiles. (T-2016)
+- In the black hole game, reduced motion now gives a slower swing with a longer tap window, closing the Menu no longer makes Tachyon jump ahead, and the lit stretch of the path stays bright behind large words. (T-2021)

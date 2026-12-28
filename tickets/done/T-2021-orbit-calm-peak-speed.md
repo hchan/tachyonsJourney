@@ -2,7 +2,7 @@
 id: T-2021
 title: Calmer orbit under reduced motion, no jump after a pause, and a lit path that stays bright
 kind: task
-status: ready
+status: done
 chapter: ch06
 parent: T-1933
 priority: normal
