@@ -40,7 +40,7 @@ checks this. Epic: [T-0090](../tickets/T-0090-public-web-build.md).
 | 1 | ~~Music "Loving Everything I Find" licence UNKNOWN~~ RESOLVED, T-0092 done: music dropped | T-0092 | D1 (decided) |
 | 2 | ~~Stoney Billy font licence UNKNOWN~~ RESOLVED, T-0092 done: dropped | T-0092 | D2 (decided) |
 | 3 | ~~Three sound effects and `particle.png` have no provenance~~ RESOLVED, T-0092 done: dropped; the particle is drawn at runtime | T-0092 | D3 (decided) |
-| 4 | DONE: owner-made sprites recorded as `owner-made`; Tangerine OFL-1.1 checked against upstream and its text shipped | T-0095 (done) | none |
+| 4 | DONE: owner-made sprites recorded as `owner-made`; Tangerine OFL-1.1 was checked against upstream, and the unused font was later removed, so no font files ship | T-0095, T-2065 (done) | none |
 | 5 | DONE: deploy refuses any non-`cleared` shipped asset (`release-assets.ts`) | T-0091 (done) | none |
 | 6 | DONE: automated browser smoke test on the Pages base path (loads, no errors, no 404, no outside requests, Title to first beat); `node tools/qa/run.ts smoke --local --base /tachyonsJourney/` printed "smoke: ok" in the 2026-12-20 dry run | T-0093 (dropped; uses the `tools/qa` runner) | none |
 | 7 | DONE: two-canvas browser verification passed headless 2026-12-20 (alignment matrix 30/30, 50 Title cycles, context loss, no-WebGL2 fallback; memory back to baseline, one context) | T-0022 (done; the checks ran against its Title backdrop; ADR 0002 accepted) | none |
@@ -67,10 +67,10 @@ On 2026-12-01 the owner delegated these questions ("you decide"). All of D1 to D
 | Id | Question | Default if no answer | Decision (2026-12-01) |
 |---|---|---|---|
 | D1 | Music: where did it come from and may a public web game use it? Or replace (CC0 track, commission) or ship silent? | Drop it; ship without music | DECIDED: drop. Ship without music. |
-| D2 | Stoney Billy: source and licence (web embedding, commercial)? Or replace with an OFL display font? | Drop it; use the Tangerine/serif stack | DECIDED: drop. Use the Tangerine/serif stack. |
+| D2 | Stoney Billy: source and licence (web embedding, commercial)? Or replace with an OFL display font? | Drop it; use the Tangerine/serif stack | DECIDED: drop. Use the Tangerine/serif stack. Since T-2065: the serif stack only. |
 | D3 | The three sound effects and `particle.png`: who made them? | Drop the sounds; draw the particle at runtime | DECIDED: drop the sounds; draw the particle at runtime. |
 | D4 | Confirm in writing that the Tachyon sprites and the two balls are your own work | Not cleared; blocks release | DECIDED 2026-12-01: the legacy sprites, balls and icon are the owner's own work, made in a simple paint program; they will be replaced by new art. Rows are `owner-made` in ASSET-LICENSES.md. |
-| D5 | Where was Tangerine downloaded (to prove OFL-1.1)? | Builder checks the upstream Google Fonts release | DECIDED: the builder checks the upstream Google Fonts OFL-1.1 release. |
+| D5 | Where was Tangerine downloaded (to prove OFL-1.1)? | Builder checks the upstream Google Fonts release | DECIDED: the builder checks the upstream Google Fonts OFL-1.1 release. No longer needed: T-2065 removed the font. |
 | D6 | Contact line on the privacy page (none, or a project address) | Placeholder; blocks release | DECIDED: no contact. The page says no data is collected and gives no contact line. |
 | D7 | Is the GitHub repo public? The unlicensed music and font sit in `legacy/` and git history, which is distribution in itself if the repo is public | Ask before any push | DECIDED 2026-12-01: rewrite history to remove the unlicensed music, font, Arial bitmap fonts, sound effects and particle texture, then force-push. The rewrite itself is `(planned)`; the main session runs it. The files are already out of `public/`. |
 | D8 | If three fails the browser checks (frame rate on laptop and desktop browsers, alignment; phone play was cancelled 2026-12-17), accept plan B from ADR 0002 (bake 3D to sprites or video)? | Hold the release on the 3D planet | DECIDED: accept plan B from ADR 0002 (bake the 3D to sprites or video) instead of holding the release. |
