@@ -2,7 +2,7 @@
 id: T-2009
 title: Spin pair ring in small windows, clear of Hint and steady during a round
 kind: bug
-status: draft
+status: ready
 chapter: ch01
 parent: none
 priority: low

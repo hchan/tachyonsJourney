@@ -2,7 +2,7 @@
 id: T-1987
 title: Keep five redshift cards inside a tiny window at the largest text
 kind: bug
-status: draft
+status: ready
 chapter: ch10
 parent: none
 priority: low
