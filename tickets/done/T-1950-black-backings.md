@@ -2,7 +2,7 @@
 id: T-1950
 title: Match the leftover black backings to the deep-blue page
 kind: task
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: low

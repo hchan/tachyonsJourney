@@ -38,6 +38,7 @@ vi.mock('../../three/stages/PlanetStage', () => ({
 }));
 
 import { newSave } from '../../core/contracts';
+import { contrastRatio } from '../../core/contrast';
 import { SAVE_KEY } from '../../core/save';
 
 const {
@@ -1572,5 +1573,109 @@ describe('TitleScene real lazy Credits focus', () => {
     close.click();
     expect(doc.activeElement).toBe(creditsBtn);
     ctl.dispose();
+  });
+});
+
+describe('plain star field backing (T-1950)', () => {
+  /** The page colour as `index.html` writes it. */
+  const page = /html,\s*body \{[^}]*?background: (#[0-9a-fA-F]{6});/.exec(
+    readFileSync('index.html', 'utf8'),
+  )![1]!;
+
+  /** A Title with no WebGL2, so it draws the plain star field. */
+  function boot(highContrast: boolean) {
+    const attrs = { 'data-high-contrast': String(highContrast) };
+    const parent = new FakeEl('div');
+    vi.stubGlobal('document', {
+      createElement: (t: string) => (t === 'canvas' ? { getContext: () => null } : new FakeEl(t)),
+      body: new FakeEl('body'),
+      documentElement: { getAttribute: (k: string) => attrs[k as keyof typeof attrs] ?? null },
+    });
+    vi.stubGlobal('window', {
+      matchMedia: () => ({
+        matches: false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+      localStorage: { getItem: () => null },
+    });
+    const director = {
+      state: { ...fresh, settings: { textSize: 'normal', reducedMotion: false, highContrast } },
+      updateSettings: (patch: { highContrast: boolean }) => {
+        attrs['data-high-contrast'] = String(patch.highContrast);
+      },
+    };
+    const paint = vi.fn<(colour: number) => void>();
+    const graphics = vi.fn(() => ({ fillStyle() {}, fillCircle() {}, destroy() {} }));
+    const scene = new TitleScene() as unknown as Record<string, unknown> & { create(): void };
+    Object.assign(scene, {
+      game: { canvas: { parentElement: parent } },
+      registry: {
+        get: (k: string) => (k === 'director' ? director : undefined),
+        events: new CtxEmitter(),
+      },
+      tweens: { addCounter: () => ({ remove: () => {} }) },
+      scale: { width: 100, height: 100 },
+      cameras: { main: { setBackgroundColor: paint } },
+      add: { graphics },
+      events: { once: () => {}, off: () => {} },
+    });
+    scene.create();
+    const root = parent.children[0] as FakeEl;
+    const settingsButton = (root.children[2] as FakeEl).children.find(
+      (b) => b.textContent === 'Settings',
+    )!;
+    const backing = (): string => `#${paint.mock.lastCall![0].toString(16).padStart(6, '0')}`;
+    return { paint, graphics, settingsButton, backing };
+  }
+  const drawn = (graphics: ReturnType<typeof vi.fn>): Promise<void> =>
+    vi.waitFor(() => expect(graphics).toHaveBeenCalledOnce());
+
+  it('is the page colour outside high contrast', async () => {
+    const { graphics, backing } = boot(false);
+    await drawn(graphics);
+    expect(backing()).toBe(page.toLowerCase());
+    vi.unstubAllGlobals();
+  });
+
+  it('stays black in high contrast', async () => {
+    const { graphics, backing } = boot(true);
+    await drawn(graphics);
+    expect(backing()).toBe('#000000');
+    vi.unstubAllGlobals();
+  });
+
+  it('follows high contrast when it is switched in Settings', async () => {
+    // An earlier test's doUnmock dropped the file's mock of the panel: put it back.
+    vi.resetModules();
+    vi.doMock('../ui/SettingsPanel', () => ({ openSettingsPanel: panelMod.settings }));
+    panelMod.settings.mockReset();
+    panelMod.settings.mockReturnValue({ close() {} });
+    const { graphics, settingsButton, backing } = boot(false);
+    await drawn(graphics);
+    settingsButton.listeners.get('click')?.();
+    await vi.waitFor(() => expect(panelMod.settings).toHaveBeenCalledOnce());
+    const opts = panelMod.settings.mock.calls[0]![2] as {
+      onChange(patch: { highContrast: boolean }): void;
+    };
+    opts.onChange({ highContrast: true });
+    expect(backing()).toBe('#000000');
+    opts.onChange({ highContrast: false });
+    expect(backing()).toBe(page.toLowerCase());
+    expect(graphics).toHaveBeenCalledOnce(); // the stars are not drawn twice
+    vi.doUnmock('../ui/SettingsPanel');
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the title text at 4.5:1 or more on the page colour', () => {
+    const { root, heading, preview, status } = buildTitleDom(fakeDoc, {
+      showContinue: false,
+      onNewGame: vi.fn(),
+      onContinue: vi.fn(),
+    }) as unknown as { root: FakeEl; heading: FakeEl; preview: FakeEl; status: FakeEl };
+    expect(root.style['background']).toBeUndefined(); // the text sits straight on the backing
+    for (const el of [heading, preview, status]) {
+      expect(contrastRatio(el.style['color']!, page)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
