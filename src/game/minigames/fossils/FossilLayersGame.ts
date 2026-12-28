@@ -699,6 +699,10 @@ export class FossilLayersGame extends MiniGameScene {
   private awaitingRetry = false;
   /** True once this attempt's free first miss has been spent (reset on retry and restart). */
   private freeTryUsed = false;
+  /** True while the words are the hint of that free miss. */
+  private missHint = false;
+  /** Where the words scroll returns to when the focus comes back to the hint; 0, its first line. */
+  private hintPlace = 0;
   private digging = false;
   private dig = { k: 0 };
   private pending: Phaser.Time.TimerEvent[] = [];
@@ -830,7 +834,9 @@ export class FossilLayersGame extends MiniGameScene {
 
   private say(text: string): void {
     if (!this.status) return;
-    // New words: the hint is no longer a focus stop (see holdHint).
+    // New words: the hint is no longer a focus stop (see holdHint), and its place is gone.
+    this.missHint = false;
+    this.hintPlace = 0;
     this.status.removeAttribute?.('tabindex');
     this.status.style.padding = '';
     this.status.textContent = text;
@@ -897,6 +903,7 @@ export class FossilLayersGame extends MiniGameScene {
       // Free first miss: hint only; the stack stays (lift a fossil to change it), nothing is reported.
       this.freeTryUsed = true;
       this.say(`${hint} ${LIFT_HINT}`);
+      this.missHint = true;
       this.focusFirstCard();
       this.holdHint();
       return;
@@ -1062,11 +1069,17 @@ export class FossilLayersGame extends MiniGameScene {
       hint.bottom <= view.bottom + 1 &&
       next.getBoundingClientRect().bottom <= view.bottom + 1;
     if (fits) return;
-    status.setAttribute('tabindex', '0');
-    // The focus ring is drawn inside the hint; this keeps the words clear of it.
-    status.style.padding = '0 5px';
+    this.makeHintStop('0');
     status.focus();
     root.scrollTop = 0;
+  }
+
+  private makeHintStop(tabindex: '0' | '-1'): void {
+    const { status } = this;
+    if (!status) return;
+    status.setAttribute('tabindex', tabindex);
+    // The focus ring is drawn inside the hint; this keeps the words clear of it.
+    status.style.padding = '0 5px';
   }
 
   private makeButton(): HTMLButtonElement {
@@ -1081,6 +1094,8 @@ export class FossilLayersGame extends MiniGameScene {
     // In a scrolling box focus() leaves a button that is partly cut off where it is; keyboard
     // players must see it all, with its ring. A mouse click must not move it from under them.
     b.addEventListener('focus', () => {
+      // The player has moved on: coming back, the hint starts at its first line.
+      this.hintPlace = 0;
       if (this.compactFor !== null && b.matches?.(':focus-visible')) this.reveal(b);
     });
     return b;
@@ -1127,9 +1142,15 @@ export class FossilLayersGame extends MiniGameScene {
       e.preventDefault();
       if (!e.repeat) this.focusFirstCard();
     });
+    // The Menu and a change of browser tab take the focus away and give it back: keep the place.
+    this.status.addEventListener('blur', () => {
+      this.hintPlace = this.root?.scrollTop ?? 0;
+    });
     // The browser's own focus scroll shows the end of a hint taller than the view.
     this.status.addEventListener('focus', () => {
-      if (this.root && this.status?.matches?.(':focus-visible')) this.root.scrollTop = 0;
+      if (this.root && this.status?.matches?.(':focus-visible')) {
+        this.root.scrollTop = this.hintPlace;
+      }
     });
     this.factEl = para('data-fossil-fact', `font-size:${uiFont(1)};`);
     this.factEl.hidden = true;
@@ -1138,6 +1159,12 @@ export class FossilLayersGame extends MiniGameScene {
     this.status.style.order = '-2';
     this.factEl.style.order = '-1';
     this.textBox = document.createElement('div');
+    this.textBox.setAttribute('role', 'group');
+    this.textBox.setAttribute('aria-label', 'Instructions and hints');
+    // The browser makes a scrolling column a Tab stop by itself; the game's focus ring needs a
+    // tabindex. Set only while the column has the focus, it adds no stop.
+    this.textBox.addEventListener('focus', () => this.textBox?.setAttribute('tabindex', '0'));
+    this.textBox.addEventListener('blur', () => this.textBox?.removeAttribute('tabindex'));
     this.layerBox = document.createElement('div');
     this.layerBox.setAttribute('role', 'group');
     this.layerBox.setAttribute('aria-label', 'Rock layers');
@@ -1361,8 +1388,9 @@ export class FossilLayersGame extends MiniGameScene {
       this.markCard(id, b);
     }
     // A held hint is a Tab stop only in the one scroll; elsewhere it just keeps any focus it has.
-    if (this.status?.hasAttribute?.('tabindex')) {
-      this.status.setAttribute('tabindex', one ? '0' : '-1');
+    // A miss whose window shrinks into one scroll afterwards gets the stop here, focus unmoved.
+    if (this.status?.hasAttribute?.('tabindex') || (one && this.missHint)) {
+      this.makeHintStop(one ? '0' : '-1');
     }
     // The painted rock layers would lie behind the text in two columns.
     this.art?.image.setVisible(!two);

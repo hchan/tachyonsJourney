@@ -2,7 +2,7 @@
 id: T-2040
 title: The held fossil hint keeps its place and stays reachable after a resize
 kind: bug
-status: ready
+status: done
 chapter: ch08
 parent: T-1933
 priority: low
