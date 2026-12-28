@@ -45,16 +45,14 @@ const CAPTION_TOP = 'max(0.75rem, env(safe-area-inset-top))';
 const CAPTION_END = `calc(${CAPTION_CLEAR} - 0.25rem)`;
 /**
  * In a small window at the largest text (a stage under 344px tall) the sound caption and the corner
- * buttons reach down over the star, so the text round it moves to the sides (T-2011). CSS has no
- * "if": the middle of each clamp is hugely positive or negative, so one of its bounds wins.
+ * buttons reach down over the star, so the text round it moves to the sides (T-2011) and the strips
+ * narrow to pass between the buttons (T-2019). CSS has no "if": each product below is hugely
+ * positive or negative, so one side of the min() wins.
  */
 const CROWDED_FROM = ofStageH(144);
-/** `tight` when crowded, else `usual`. `tight` must be the larger of the two. */
-const grows = (usual: string, tight: string): string =>
-  `clamp(${usual}, calc((${CAPTION_END} - ${CROWDED_FROM}) * 9999), ${tight})`;
-/** The same, for a `tight` that is the smaller of the two. */
-const shrinks = (usual: string, tight: string): string =>
-  `clamp(${tight}, calc((${CROWDED_FROM} - ${CAPTION_END}) * 9999), ${usual})`;
+/** `tight` when crowded, else `usual`. */
+const orTight = (usual: string, tight: string): string =>
+  `min(max(${usual}, calc((${CAPTION_END} - ${CROWDED_FROM}) * 9999)), max(${tight}, calc((${CROWDED_FROM} - ${CAPTION_END}) * 9999)))`;
 /**
  * Caps for text squeezed between the canvas art. --ui-scale stops shrinking under 960px wide while
  * the art does not, so each cap also follows the canvas itself; none bites from 960px up, except
@@ -115,6 +113,17 @@ const xOf = (nm: number): number => X0 + (nm - NM_MIN) * PX_PER_NM;
 /** Width of every strip, in design px. */
 const SPAN = (NM_MAX - NM_MIN) * PX_PER_NM;
 
+/** Where the strips run. All of them and the nm scale share it, so the lines stay level. */
+interface Strip {
+  readonly x: number;
+  readonly w: number;
+}
+const WIDE: Strip = { x: X0, w: SPAN };
+/** Crowded: right of Keep going and left of Menu, which reach x 328 and 1035 at 480x270. */
+const NARROW: Strip = { x: 350, w: 660 };
+/** An x on the wide strips, moved to the same wavelength on `s`. */
+const xOn = (s: Strip, x: number): number => x + (s.x - X0) + (x - X0) * (s.w / SPAN - 1);
+
 /** Both lines are one element's own: helium's 587.6 is near sodium's 589.0 but is not its pair. */
 const oneElement = (a: number, b: number): boolean =>
   ELEMENT_IDS.some((e) => ELEMENT_LINES_NM[e].includes(a) && ELEMENT_LINES_NM[e].includes(b));
@@ -148,49 +157,59 @@ export const INK = 0x0b0714;
 const BRACKET_ROOM = 6;
 const PALE_RIM = 0xcfd8ff;
 
-function strokeMarks(g: Gfx, y: number, h: number, nms: readonly number[]): void {
+function strokeMarks(g: Gfx, s: Strip, y: number, h: number, nms: readonly number[]): void {
   for (const m of layoutLines(nms)) {
-    for (const x of m.xs) g.lineBetween(x, y, x, y + h);
-    if (m.xs.length === 2) {
+    // The mark moves whole: a doublet keeps its gap on a narrow strip.
+    const mid = (m.xs[0]! + m.xs.at(-1)!) / 2;
+    const xs = m.xs.map((x) => x + (xOn(s, mid) - mid));
+    for (const x of xs) g.lineBetween(x, y, x, y + h);
+    if (xs.length === 2) {
       // Bracket under a doublet: two lines, one pair.
-      g.lineBetween(m.xs[0]!, y + h + 3, m.xs[1]!, y + h + 3);
+      g.lineBetween(xs[0]!, y + h + 3, xs[1]!, y + h + 3);
     }
   }
 }
 
 /** A strip of starlight with round corners and its dark lines. */
-function paintSpectrum(g: Gfx, y: number, h: number, r: number, nms: readonly number[]): void {
+function paintSpectrum(
+  g: Gfx,
+  s: Strip,
+  y: number,
+  h: number,
+  r: number,
+  nms: readonly number[],
+): void {
   // One px columns: generateTexture leaves out gradient fills.
-  for (let i = 0; i < SPAN; i++) {
-    const fromEnd = Math.min(i + 0.5, SPAN - i - 0.5);
+  for (let i = 0; i < s.w; i++) {
+    const fromEnd = Math.min(i + 0.5, s.w - i - 0.5);
     const inset = fromEnd < r ? r - Math.sqrt(r * r - (r - fromEnd) ** 2) : 0;
-    g.fillStyle(spectrumColour(NM_MIN + (i + 0.5) / PX_PER_NM), 1);
-    g.fillRect(X0 + i, y + inset, 1, h - 2 * inset);
+    g.fillStyle(spectrumColour(NM_MIN + (i + 0.5) / (s.w / (NM_MAX - NM_MIN))), 1);
+    g.fillRect(s.x + i, y + inset, 1, h - 2 * inset);
   }
   // One soft light from above and one soft shade below, as on a rounded toy.
-  g.fillStyle(0xffffff, 0.28).fillRoundedRect(X0 + 5, y + 2, SPAN - 10, h * 0.2, h * 0.1);
-  g.fillStyle(INK, 0.1).fillRoundedRect(X0 + 5, y + h * 0.8, SPAN - 10, h * 0.16, h * 0.08);
+  g.fillStyle(0xffffff, 0.28).fillRoundedRect(s.x + 5, y + 2, s.w - 10, h * 0.2, h * 0.1);
+  g.fillStyle(INK, 0.1).fillRoundedRect(s.x + 5, y + h * 0.8, s.w - 10, h * 0.16, h * 0.08);
   g.lineStyle(3, INK, 1);
-  strokeMarks(g, y, h - BRACKET_ROOM, nms);
+  strokeMarks(g, s, y, h - BRACKET_ROOM, nms);
 }
 
 /** Pixels of frame round the mystery star's light. */
 const STAR_PAD = 6;
 /** The star's strip, its glow and the four empty element rows never move apart: one picture. */
-const STAGE_BOX: StillBox = {
-  x: X0 - 14,
+const stageBox = (s: Strip): StillBox => ({
+  x: s.x - 14,
   y: STAR_Y - 14,
-  width: SPAN + 28,
+  width: s.w + 28,
   height: ROWS_END + 4 - (STAR_Y - 14),
-};
-/** A picked row and its bright rim, round (0, 0) at the row's top. */
-const ROW_BOX: StillBox = { x: X0 - 6, y: -5, width: SPAN + 12, height: ROW_H + 10 };
+});
+/** A picked row and its bright rim, round y 0 at the row's top. */
+const rowBox = (s: Strip): StillBox => ({ x: s.x - 6, y: -5, width: s.w + 12, height: ROW_H + 10 });
 
-function paintStage(g: Gfx, mystery: readonly number[]): void {
+function paintStage(g: Gfx, s: Strip, mystery: readonly number[]): void {
   const frame = (pad: number): [number, number, number, number] => [
-    X0 - pad,
+    s.x - pad,
     STAR_Y - pad,
-    SPAN + 2 * pad,
+    s.w + 2 * pad,
     STAR_H + 2 * pad,
   ];
   // A faint glow: this strip is the light of a star.
@@ -199,23 +218,23 @@ function paintStage(g: Gfx, mystery: readonly number[]): void {
   }
   g.fillStyle(0x15101f, 1).fillRoundedRect(...frame(STAR_PAD), 15);
   g.lineStyle(2, PALE_RIM, 1).strokeRoundedRect(...frame(STAR_PAD), 15);
-  paintSpectrum(g, STAR_Y, STAR_H, 10, mystery);
+  paintSpectrum(g, s, STAR_Y, STAR_H, 10, mystery);
   // The scale: a tick over each ruler number.
   g.fillStyle(PALE_RIM, 1);
-  for (const nm of RULER_NM) g.fillRect(xOf(nm) - 1, STAR_Y + STAR_H, 2, STAR_PAD + 2);
+  for (const nm of RULER_NM) g.fillRect(xOn(s, xOf(nm)) - 1, STAR_Y + STAR_H, 2, STAR_PAD + 2);
   // Empty framed rows, one for each element; a picked element's light fills its row.
   ELEMENT_IDS.forEach((_, i) => {
     const y = ROW_Y + i * ROW_STEP - 3;
-    g.fillStyle(0x222747, 1).fillRoundedRect(X0 - 4, y, SPAN + 8, ROW_H + 6, 11);
-    g.fillStyle(INK, 0.35).fillRoundedRect(X0, y + 3, SPAN, 7, 3.5);
-    g.lineStyle(2, 0x6d77ae, 1).strokeRoundedRect(X0 - 4, y, SPAN + 8, ROW_H + 6, 11);
+    g.fillStyle(0x222747, 1).fillRoundedRect(s.x - 4, y, s.w + 8, ROW_H + 6, 11);
+    g.fillStyle(INK, 0.35).fillRoundedRect(s.x, y + 3, s.w, 7, 3.5);
+    g.lineStyle(2, 0x6d77ae, 1).strokeRoundedRect(s.x - 4, y, s.w + 8, ROW_H + 6, 11);
   });
 }
 
 /** A picked element: its own dark lines in the same light, inside a bright rim. */
-function paintRow(g: Gfx, e: ElementId): void {
-  paintSpectrum(g, 0, ROW_H, 8, ELEMENT_LINES_NM[e]);
-  g.lineStyle(3, 0xffe9a8, 1).strokeRoundedRect(X0 - 2.5, -2.5, SPAN + 5, ROW_H + 5, 10);
+function paintRow(g: Gfx, s: Strip, e: ElementId): void {
+  paintSpectrum(g, s, 0, ROW_H, 8, ELEMENT_LINES_NM[e]);
+  g.lineStyle(3, 0xffe9a8, 1).strokeRoundedRect(s.x - 2.5, -2.5, s.w + 5, ROW_H + 5, 10);
 }
 
 /** The baked pictures. None in high contrast, which is drawn plainly. */
@@ -225,6 +244,8 @@ interface Art {
   readonly rows: readonly StillArt[];
   /** The mystery lines the stage was last painted with. */
   lines: string;
+  /** Where the strips were last painted. */
+  strip: Strip;
 }
 
 const pct = (v: number, of: number): string => `${((v / of) * 100).toFixed(2)}%`;
@@ -250,6 +271,9 @@ export class StarBarcodeGame extends MiniGameScene {
   /** High contrast only: the plain strips. */
   private gfx: Gfx | null = null;
   private art: Art | null = null;
+  private strip = WIDE;
+  /** An empty box with a width only while the window is crowded, so the art can follow the CSS. */
+  private probe: HTMLElement | null = null;
   /** html[data-high-contrast="true"], read at build and kept up to date while running. */
   private highContrast = false;
   private status: HTMLElement | null = null;
@@ -282,6 +306,7 @@ export class StarBarcodeGame extends MiniGameScene {
     this.padEl = null;
     this.textTabStop = false;
     this.roundLine = null;
+    this.strip = WIDE;
     this.round = makeRound(this.miniInit.seed, this.difficulty, this.roundNo);
     this.highContrast =
       typeof document !== 'undefined' &&
@@ -294,9 +319,11 @@ export class StarBarcodeGame extends MiniGameScene {
       this.tweens.killTweensOf(this.fade);
       this.dropLook();
       this.status = this.textEl = this.padEl = this.checkButton = this.roundLine = null;
+      this.probe = null;
       this.buttons = new Map();
     });
     this.say(this.roundIntroText());
+    this.syncStrip();
     this.draw();
   }
 
@@ -398,7 +425,12 @@ export class StarBarcodeGame extends MiniGameScene {
     if (verdict.correct) {
       this.say(BARCODE_LINES.won);
       this.setEnabled(false);
-      winSparkle(this, WIDTH / 2, STAR_Y + STAR_H / 2, this.miniInit.reducedMotion);
+      winSparkle(
+        this,
+        this.strip.x + this.strip.w / 2,
+        STAR_Y + STAR_H / 2,
+        this.miniInit.reducedMotion,
+      );
       this.win();
       return;
     }
@@ -436,17 +468,20 @@ export class StarBarcodeGame extends MiniGameScene {
 
   private paintArt(): Art {
     const lines = mysteryLines(this.round);
-    const stage = stillArt(this, 'barcode-stage', STAGE_BOX, (g) => paintStage(g, lines));
+    const strip = this.strip;
+    const stage = stillArt(this, 'barcode-stage', stageBox(strip), (g) =>
+      paintStage(g, strip, lines),
+    );
     stage.image.setDepth(-2);
     const rows = ELEMENT_IDS.map((e, i) => {
-      const row = stillArt(this, `barcode-row-${e}`, ROW_BOX, (g) => paintRow(g, e));
+      const row = stillArt(this, `barcode-row-${e}`, rowBox(strip), (g) => paintRow(g, strip, e));
       row.image
         .setPosition(0, ROW_Y + i * ROW_STEP)
         .setDepth(-1)
         .setVisible(false);
       return row;
     });
-    return { stage, rows, lines: lines.join() };
+    return { stage, rows, lines: lines.join(), strip };
   }
 
   /** How solid a picked row is: the one just picked fades in. */
@@ -459,11 +494,19 @@ export class StarBarcodeGame extends MiniGameScene {
     if (this.gfx) this.drawPlain(this.gfx);
     const art = this.art;
     if (!art) return;
-    // A new round is a new star: only then is the stage painted again.
+    // Pictures are painted again only for a new round's star, or where the window moves the strips.
     const lines = mysteryLines(this.round);
-    if (art.lines !== lines.join()) {
+    const strip = this.strip;
+    const moved = art.strip !== strip;
+    if (moved) {
+      ELEMENT_IDS.forEach((e, i) =>
+        art.rows[i]!.repaint((g) => paintRow(g, strip, e), rowBox(strip)),
+      );
+    }
+    if (moved || art.lines !== lines.join()) {
       art.lines = lines.join();
-      art.stage.repaint((g) => paintStage(g, lines));
+      art.strip = strip;
+      art.stage.repaint((g) => paintStage(g, strip, lines), stageBox(strip));
     }
     ELEMENT_IDS.forEach((e, i) => {
       art.rows[i]!.image.setVisible(this.picked.includes(e)).setAlpha(this.rowAlpha(e));
@@ -473,25 +516,26 @@ export class StarBarcodeGame extends MiniGameScene {
   /** High contrast: white bands, black lines and white outlines. */
   private drawPlain(g: Gfx): void {
     g.clear();
+    const s = this.strip;
     // The mystery star: white band, black lines.
     g.fillStyle(0xffffff, 1);
-    g.fillRect(X0, STAR_Y, SPAN, STAR_H);
+    g.fillRect(s.x, STAR_Y, s.w, STAR_H);
     g.lineStyle(3, 0x000000, 1);
     // Room under the lines, so a pair's bracket shows on the white band.
-    strokeMarks(g, STAR_Y, STAR_H - BRACKET_ROOM, mysteryLines(this.round));
+    strokeMarks(g, s, STAR_Y, STAR_H - BRACKET_ROOM, mysteryLines(this.round));
     // One row per element: the row is the label, so colour is never the only cue.
     ELEMENT_IDS.forEach((e, i) => {
       const y = ROW_Y + i * ROW_STEP;
       const on = this.picked.includes(e);
       g.fillStyle(on ? 0xffffff : 0x303030, 1);
-      g.fillRect(X0, y, SPAN, ROW_H);
+      g.fillRect(s.x, y, s.w, ROW_H);
       if (!on) {
         g.lineStyle(2, 0xffffff, 1);
-        g.strokeRect(X0, y, SPAN, ROW_H);
+        g.strokeRect(s.x, y, s.w, ROW_H);
         return;
       }
       g.lineStyle(3, 0x000000, this.rowAlpha(e));
-      strokeMarks(g, y, ROW_H - BRACKET_ROOM, ELEMENT_LINES_NM[e]);
+      strokeMarks(g, s, y, ROW_H - BRACKET_ROOM, ELEMENT_LINES_NM[e]);
     });
   }
 
@@ -553,7 +597,7 @@ export class StarBarcodeGame extends MiniGameScene {
     const below = `calc(${ofStageH(60)} + 1.25em)`;
     // 1.25em is the line's own height, so large text ends above the star, clear of the ruler.
     // Crowded, it wraps in the column right of the star and rows, under Menu.
-    roundLine.style.cssText = `position:absolute;left:${grows('0px', pct(X0 + SPAN + STAR_PAD, WIDTH))};right:0;top:min(${MISSION_CLEAR}, calc(${pct(STAR_Y, HEIGHT)} - 1.25em));margin:0;margin-top:${grows('0px', below)};text-align:center;font-size:${capped(1.25, '--barcode-round-cap')};`;
+    roundLine.style.cssText = `position:absolute;left:${orTight('0px', pct(NARROW.x + NARROW.w + STAR_PAD, WIDTH))};right:0;top:min(${MISSION_CLEAR}, calc(${pct(STAR_Y, HEIGHT)} - 1.25em));margin:0;margin-top:${orTight('0px', below)};text-align:center;font-size:${capped(1.25, '--barcode-round-cap')};`;
     this.roundLine = roundLine;
     root.append(roundLine);
 
@@ -564,37 +608,44 @@ export class StarBarcodeGame extends MiniGameScene {
       const t = this.label(
         String(nm),
         // Crowded, 700 ends at its tick, clear of the round line beside the star.
-        `left:${pct(xOf(nm), WIDTH)};top:${pct(STAR_Y + STAR_H + 8, HEIGHT)};transform:translateX(${nm === 700 ? shrinks('-50%', '-100%') : '-50%'});`,
+        `left:${orTight(pct(xOf(nm), WIDTH), pct(xOn(NARROW, xOf(nm)), WIDTH))};top:${pct(STAR_Y + STAR_H + 8, HEIGHT)};transform:translateX(${nm === 700 ? orTight('-50%', '-100%') : '-50%'});`,
         capped(0.85, '--barcode-ruler-cap'),
       );
       ruler.append(t);
     }
     const nameSize = capped(0.85, '--barcode-name-cap');
     const unitLeft = `max(${pct(X0, WIDTH)}, 4rem)`;
+    // The column left of the strips, where their names end.
+    const beside = orTight(pct(X0 - 10, WIDTH), pct(NARROW.x - 10, WIDTH));
     ruler.append(
       this.label(
         'nanometres (nm)',
         // At least 4rem in, clear of Hint and Keep going, top left in small windows (T-1864).
         // Crowded, it ends left of the ruler numbers, under the star's label.
-        `left:${shrinks(unitLeft, pct(X0 - 10, WIDTH))};top:${grows(pct(STAR_Y - 28, HEIGHT), pct(STAR_Y + 76, HEIGHT))};transform:translateX(${shrinks('0%', '-100%')});`,
+        `left:${orTight(unitLeft, pct(NARROW.x - 10, WIDTH))};top:${orTight(pct(STAR_Y - 28, HEIGHT), pct(STAR_Y + 76, HEIGHT))};transform:translateX(${orTight('0%', '-100%')});`,
         nameSize,
       ),
     );
     ruler.append(
       this.label(
         'The mystery star',
-        `left:0;width:${pct(X0 - 10, WIDTH)};top:${grows(pct(STAR_Y + 18, HEIGHT), pct(STAR_Y + 54, HEIGHT))};text-align:right;`,
+        `left:0;width:${beside};top:${orTight(pct(STAR_Y + 18, HEIGHT), pct(STAR_Y + 54, HEIGHT))};text-align:right;`,
         nameSize,
       ),
     );
     root.append(ruler);
+    const probe = document.createElement('div');
+    probe.setAttribute('data-barcode-crowded', '');
+    probe.style.cssText = `position:absolute;width:${orTight('0px', '2px')};height:0;`;
+    this.probe = probe;
+    root.append(probe);
 
     // Row labels: name, key, and the doublet written out for sodium.
     ELEMENT_IDS.forEach((e, i) => {
       const doublet = e === 'sodium' ? '\n589.0 + 589.6 pair' : '';
       const row = this.label(
         `${NAMES[e]} (key ${i + 1})${doublet}`,
-        `left:0;width:${pct(X0 - 10, WIDTH)};top:${pct(ROW_Y + i * ROW_STEP, HEIGHT)};text-align:right;white-space:pre-line;`,
+        `left:0;width:${beside};top:${pct(ROW_Y + i * ROW_STEP, HEIGHT)};text-align:right;white-space:pre-line;`,
         nameSize,
       );
       row.setAttribute('data-barcode-row', e);
@@ -648,7 +699,7 @@ export class StarBarcodeGame extends MiniGameScene {
     this.mountOverlay(root);
     this.padEl = pad;
     this.capMission(root);
-    this.watchSizes([root, this.textEl, how, this.status]);
+    this.watchSizes([root, probe, this.textEl, how, this.status]);
   }
 
   /**
@@ -691,7 +742,16 @@ export class StarBarcodeGame extends MiniGameScene {
     });
   }
 
+  /** Moves the art to the strips the CSS has made room for. */
+  private syncStrip(): void {
+    const strip = (this.probe?.offsetWidth ?? 0) > 0 ? NARROW : WIDE;
+    if (strip === this.strip) return;
+    this.strip = strip;
+    this.draw();
+  }
+
   private fit(): void {
+    this.syncStrip();
     this.fitButtons();
     this.syncTextTabStop();
     this.showMessage();

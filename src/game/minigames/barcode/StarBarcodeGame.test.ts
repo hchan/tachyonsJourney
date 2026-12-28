@@ -98,6 +98,29 @@ const elementButton = (e: ElementId): FakeNode | undefined =>
   all().find((n) => n.attrs['data-element'] === e);
 const wrongElement = (): ElementId => ELEMENT_IDS.find((e) => !priv().round.elements.includes(e))!;
 
+const byAttr = (attr: string): FakeNode => all().find((n) => n.attrs[attr] !== undefined)!;
+const cssOf = (n: FakeNode | undefined): string => n?.style['cssText'] ?? '';
+const byText = (text: string): FakeNode => all().find((n) => n.textContent.startsWith(text))!;
+/** The value in px of a CSS size on a window `w` by `ht` (16:9 canvas), at a text size. */
+const px = (css: string, w: number, ht: number, textScale = 1): number => {
+  const ui = Math.min(3, Math.max(0.75, w / 1280));
+  let v = css;
+  const vars = /var\((--barcode-[a-z-]+)\)/g;
+  const root = cssOf(byAttr('data-barcode-ui'));
+  v = v.replace(vars, (_, name: string) => new RegExp(`${name}:([^;]+);`).exec(root)![1]!);
+  v = v
+    .replace(/env\([^)]*\)/g, '0px')
+    .replace(/([\d.]+)%/g, (_, n: string) => String((Number(n) / 100) * w))
+    .replace(/var\(--ui-scale,1\)/g, String(ui))
+    .replace(/var\(--stage-w,1280px\)/g, `${w}px`)
+    .replace(/var\(--stage-h,720px\)/g, `${ht}px`)
+    .replace(/([\d.]+)rem/g, (_, n: string) => String(Number(n) * 16 * textScale))
+    .replace(/px|calc/g, '')
+    .replace(/min|max/g, 'Math.$&');
+  const clamp = (lo: number, x: number, hi: number): number => Math.max(lo, Math.min(x, hi));
+  return Number(new Function('clamp', `return ${v};`)(clamp));
+};
+
 describe('StarBarcodeGame', () => {
   it('shows the howToPlay line as visible text', () => {
     start();
@@ -279,28 +302,6 @@ describe('StarBarcodeGame', () => {
     expect(h!.tweens).toHaveLength(1);
   });
 
-  const byAttr = (attr: string): FakeNode => all().find((n) => n.attrs[attr] !== undefined)!;
-  const cssOf = (n: FakeNode | undefined): string => n?.style['cssText'] ?? '';
-  const byText = (text: string): FakeNode => all().find((n) => n.textContent.startsWith(text))!;
-  /** The value in px of a CSS size on a window `w` by `ht` (16:9 canvas), at a text size. */
-  const px = (css: string, w: number, ht: number, textScale = 1): number => {
-    const ui = Math.min(3, Math.max(0.75, w / 1280));
-    let v = css;
-    const vars = /var\((--barcode-[a-z-]+)\)/g;
-    const root = cssOf(byAttr('data-barcode-ui'));
-    v = v.replace(vars, (_, name: string) => new RegExp(`${name}:([^;]+);`).exec(root)![1]!);
-    v = v
-      .replace(/env\([^)]*\)/g, '0px')
-      .replace(/([\d.]+)%/g, (_, n: string) => String((Number(n) / 100) * w))
-      .replace(/var\(--ui-scale,1\)/g, String(ui))
-      .replace(/var\(--stage-w,1280px\)/g, `${w}px`)
-      .replace(/var\(--stage-h,720px\)/g, `${ht}px`)
-      .replace(/([\d.]+)rem/g, (_, n: string) => String(Number(n) * 16 * textScale))
-      .replace(/px|calc/g, '')
-      .replace(/min|max/g, 'Math.$&');
-    const clamp = (lo: number, x: number, hi: number): number => Math.max(lo, Math.min(x, hi));
-    return Number(new Function('clamp', `return ${v};`)(clamp));
-  };
   /** The mission line's top edge and font size in px; `em` in its `top` is its own font size. */
   const missionAt = (w: number, ht: number, scale: number): { top: number; size: number } => {
     const { fontSize, top } = byAttr('data-mission').style;
@@ -527,14 +528,14 @@ describe('StarBarcodeGame', () => {
     const buttons = px('calc(.5rem + 2.75rem * var(--ui-scale,1))', w, ht, 2) + 5;
     const under = Math.max(captionBottom, buttons);
     const d = w / 1280;
-    // The round line is right of the star's frame and rows, under Menu.
-    expect(at.roundLeft).toBeGreaterThanOrEqual(1126 * d - 0.01);
+    // The round line is right of the star's frame and rows, narrow here (T-2019), under Menu.
+    expect(at.roundLeft).toBeGreaterThanOrEqual(1016 * d - 0.01);
     expect(at.roundTop).toBeGreaterThanOrEqual(under);
     // The label and then the unit, both ending left of the star, above the first strip name.
     expect(at.nameTop).toBeGreaterThanOrEqual(under);
     expect(at.unitTop).toBeGreaterThanOrEqual(at.nameTop + 1.1 * at.nameSize);
     expect(at.unitTop + 1.1 * at.nameSize).toBeLessThanOrEqual(280 * d);
-    expect(at.unitLeft).toBeCloseTo(150 * d, 1);
+    expect(at.unitLeft).toBeCloseTo(340 * d, 1);
     expect(at.shift).toBe(-100);
     // 700 ends at its tick, so it does not run into the round line.
     expect(at.lastShift).toBe(-100);
@@ -682,11 +683,7 @@ describe('StarBarcodeGame', () => {
     // The block's least height and the buttons, with their margins, fit under the strips.
     const controls = byAttr('data-barcode-text').parentElement!;
     const room = px(/max-height:([^;]+);/.exec(cssOf(controls))![1]!, 480, 270);
-    const font = px(
-      /font:(.*?) sans-serif;/.exec(cssOf(byAttr('data-barcode-ui')))![1]!,
-      480,
-      270,
-    );
+    const font = px(/font:(.*?) sans-serif;/.exec(cssOf(byAttr('data-barcode-ui')))![1]!, 480, 270);
     const margin = parseFloat(pad.children[0]!.style['margin']!.split(' ')[0]!);
     expect(3 * font + 44 + 2 * margin).toBeLessThanOrEqual(room);
   });
@@ -1189,6 +1186,125 @@ describe('StarBarcodeGame starlight', () => {
     expect(s.images).toHaveLength(0);
     expect(s.baked).toHaveLength(0);
     expect(s.drawn).toHaveLength(1);
+  });
+
+  /**
+   * A window of this size, as the browser would lay it out: the probe takes its CSS width, and the
+   * game hears of the resize.
+   */
+  const windowOf = (w: number, ht: number, scale: number): void => {
+    const probe = byAttr('data-barcode-crowded');
+    const width = /(?:^|;)width:([^;]+);/.exec(cssOf(probe))![1]!;
+    Object.assign(probe, { offsetWidth: px(width, w, ht, scale) });
+    (h!.scene as unknown as { game: { scale: FakeEmitter } }).game.scale.emit('resize');
+    flushFrames();
+  };
+  /** From the left edge of the strip's columns to the right edge of the last one, in design px. */
+  const extent = (fills: Picture['fills']): [number, number] => {
+    const xs = fills.filter((f) => f.width === 1).map((f) => f.x);
+    return [Math.min(...xs), Math.max(...xs) + 1];
+  };
+  /** Design x of the ruler's ticks, one for each number. */
+  const ticks = (stage: Picture): number[] =>
+    stage.fills.filter((f) => f.width === 2).map((f) => f.x + 1);
+  const RULER = [400, 450, 500, 550, 600, 650, 700];
+  /** Where the ruler's numbers are anchored, in design px. */
+  const numbers = (w: number, ht: number, scale: number): number[] =>
+    RULER.map((nm) => {
+      const left = /(?:^|;)left:([^;]+);/.exec(cssOf(byText(String(nm))))![1]!;
+      const inPx = left.replace(/([\d.]+)%/g, (_, p: string) => `${(Number(p) / 100) * w}px`);
+      return px(inPx, w, ht, scale) / (w / 1280);
+    });
+
+  it.each([
+    [480, 270],
+    [560, 315],
+    [600, 338],
+  ])('passes every strip between the corner buttons at %ix%i, largest text', (w, ht) => {
+    stubFrames();
+    const s = starlight(mk({ difficulty: 'gentle' }));
+    for (const e of priv().round.elements) emit(keyFor(e));
+    emit('keydown-ENTER');
+    windowOf(w, ht, 2);
+    // Keep going is the widest button on the left: .5rem in, with a focus ring 5px out.
+    const keep = cssOf(all().find((n) => n.attrs['data-keep-going'] !== undefined));
+    const most = /max-width:([^;]+);/.exec(keep)![1]!;
+    const left = px(`calc(.5rem + ${most})`, w, ht, 2) + 5;
+    // Menu, top right: 76px wide and .5rem in (measured), and its focus ring.
+    const right = w - 16 - 76 - 5;
+    const d = w / 1280;
+    for (const name of ['barcode-stage', ...ELEMENT_IDS.map((e) => `barcode-row-${e}`)]) {
+      const [from, to] = extent(s.picture(name).fills);
+      // The star's frame is 6px wider than its light on each side.
+      expect((from - 6) * d).toBeGreaterThan(left);
+      expect((to + 6) * d).toBeLessThan(right);
+    }
+  });
+
+  it('keeps the dark lines, ticks and ruler numbers level when the strips narrow and widen', () => {
+    stubFrames();
+    const s = starlight(mk({ seed: 4 }));
+    const names = ['barcode-stage', ...ELEMENT_IDS.map((e) => `barcode-row-${e}`)];
+    const wide = names.map((n) => s.picture(n));
+    windowOf(480, 270, 2);
+    const stage = s.picture('barcode-stage');
+    const [from, to] = extent(stage.fills);
+    expect(to - from).toBeLessThan(960);
+    const xAt = (nm: number): number => from + ((nm - 380) / 320) * (to - from);
+    ticks(stage).forEach((x, i) => expect(x).toBeCloseTo(xAt(RULER[i]!)));
+    numbers(480, 270, 2).forEach((x, i) => expect(x).toBeCloseTo(xAt(RULER[i]!), 0));
+    for (const e of ELEMENT_IDS) {
+      const row = s.picture(`barcode-row-${e}`);
+      expect(extent(row.fills)).toEqual([from, to]);
+      // A single line stands at its wavelength; a pair stands round it, as far apart as ever.
+      const marks = layoutLines(ELEMENT_LINES_NM[e]);
+      const want = marks.flatMap((m) => {
+        const mid = (m.xs[0]! + m.xs.at(-1)!) / 2;
+        const nm = 380 + (mid - 160) / 3;
+        return m.xs.map((x) => xAt(nm) + (x - mid));
+      });
+      darkXs(row).forEach((x, i) => expect(x).toBeCloseTo(want[i]!));
+      expect(darkXs(row)).toHaveLength(want.length);
+    }
+    for (const e of ['helium', 'sodium'] as const)
+      expect(darkXs(stage)).toEqual(expect.arrayContaining(darkXs(s.picture(`barcode-row-${e}`))));
+    expect(brackets(stage.lines)).toEqual(brackets(s.picture('barcode-row-sodium').lines));
+    expect(stage.fills.find((f) => f.width === 1 && f.x === from)!.colour).toBe(
+      spectrumColour(380 + (0.5 * 320) / (to - from)),
+    );
+
+    windowOf(960, 540, 2);
+    expect(names.map((n) => s.picture(n))).toEqual(wide);
+    numbers(960, 540, 2).forEach((x, i) => expect(x).toBeCloseTo(160 + (RULER[i]! - 380) * 3, 0));
+  });
+
+  it('narrows the high contrast strips too, and pictures baked after the switch', () => {
+    stubFrames();
+    const s = starlight(mk({ seed: 4 }), true);
+    const plain = s.drawn[0]!;
+    const before = plain.fills.length;
+    windowOf(480, 270, 2);
+    const fills = plain.fills.slice(before);
+    // The star's band and the four rows.
+    expect(fills.map((f) => [f.x, f.width])).toEqual(Array(5).fill([350, 660]));
+    (h!.scene as unknown as { onHighContrastChange(on: boolean): void }).onHighContrastChange(
+      false,
+    );
+    for (const name of ['barcode-stage', 'barcode-row-sodium'])
+      expect(extent(s.picture(name).fills)).toEqual([350, 1010]);
+  });
+
+  it.each([
+    [480, 270, 1],
+    [640, 360, 2],
+    [960, 540, 2],
+    [1280, 720, 2],
+  ])('leaves the strips wide at %ix%i, text x%i', (w, ht, scale) => {
+    stubFrames();
+    const s = starlight(mk());
+    windowOf(w, ht, scale);
+    expect(extent(s.picture('barcode-stage').fills)).toEqual([160, 1120]);
+    expect(s.baked).toHaveLength(1 + ELEMENT_IDS.length);
   });
 
   it('in high contrast keeps the star lines inside the band, with room for a pair bracket', () => {
