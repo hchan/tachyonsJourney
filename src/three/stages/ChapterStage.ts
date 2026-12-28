@@ -13,7 +13,7 @@ import { ArtSlot, type ArtSlotOptions } from '../assets/ArtSlot';
 import { buildPropLook } from '../assets/propLooks';
 import { CastOrb, EAR_RADIUS, EAR_Y, SPEAK_SCALE } from '../cast/CastOrb';
 import { BOB_AMPLITUDE, CAST_IDS, CAST_LOOKS, type CastId } from '../cast/castLooks';
-import { buildBackdrop, hashId } from './backdrops';
+import { PLANET_DISC, buildBackdrop, hashId, placePlanet, type Disc } from './backdrops';
 import { REDUCED_MOTION_FACTOR } from './PlanetStage';
 
 export interface ChapterStageOptions {
@@ -43,6 +43,19 @@ const LEFT_EDGE = SIDE_MARGIN - HALF_WIDTH;
 const BESIDE_PLANET = 2.4;
 /** Least sky between the lowest face and the box, in world units (6 px at 720). */
 const BOX_GAP = 0.05;
+/** A planet that rises above a tall box keeps at least this share of its height above it. */
+const PLANET_SHOWN = 0.75;
+/** Sky kept round a risen planet: from the cast, the Menu button and the side of the frame. */
+const PLANET_CLEAR = 0.1;
+/** The smallest a risen planet gets, in percent of its usual size. */
+const PLANET_MIN_PERCENT = 30;
+/*
+ * The Menu button, going by the sound caption's line above the free band: it ends at most this
+ * share of the height lower, and is at most MENU_WIDE of the width for each share of the height
+ * down to its lower edge. Measured in the game at 1280x720, 640x360 and 480x270.
+ */
+const MENU_UNDER_CAPTION = 0.07;
+const MENU_WIDE = 0.65;
 /** The cast are not shrunk below this to stay under the sound caption: it only shows briefly. */
 const CAPTION_MIN_SCALE = 0.7;
 const CAST_Y = -0.4;
@@ -93,6 +106,33 @@ function warmPixels(size: number): Uint8Array {
     pixels.set([...JOINED_GLOW_RGB, Math.round(alpha * 255)], i * 4);
   }
   return pixels;
+}
+
+/** The height at z = 0 that shows this share of the way down the picture. */
+function atShare(share: number): number {
+  return HALF_HEIGHT * (1 - 2 * share);
+}
+
+/**
+ * Where the planet stands in a lifted picture: raised until PLANET_SHOWN of it is above the box,
+ * and only as small as it must be to fit between the picture's right end, the frame and Menu.
+ */
+function risenPlanet(front: number, { top, bottom }: ClearBand): Disc {
+  const menuBottom = top + MENU_UNDER_CAPTION;
+  const menuLeft = HALF_WIDTH * (1 - 2 * MENU_WIDE * menuBottom);
+  let disc = PLANET_DISC;
+  for (let percent = 100; percent >= PLANET_MIN_PERCENT; percent -= 2) {
+    const r = (PLANET_DISC.r * percent) / 100;
+    const y = Math.max(PLANET_DISC.y, atShare(bottom) + r * (2 * PLANET_SHOWN - 1));
+    // Level with Menu it stands to the left; lower, only the button's corner is in its way.
+    const clear = r + PLANET_CLEAR;
+    const under = Math.max(0, atShare(menuBottom) - y);
+    const beside = under < clear ? menuLeft - Math.sqrt(clear ** 2 - under ** 2) : Infinity;
+    const x = Math.min(PLANET_DISC.x, beside, HALF_WIDTH - clear);
+    disc = { x, y, r };
+    if (x - clear >= front && y + clear <= HALF_HEIGHT) break;
+  }
+  return disc;
 }
 
 /** Distance between neighbours in a centred row of `count`. */
@@ -354,11 +394,12 @@ export class ChapterStage extends ThreeStage {
    * Keeps the cast clear of what the DOM covers. While the usual picture is clear of the box it
    * stays as it is. Otherwise the hanging props come down beside the cast, one to each side (a
    * lone one to the left), and all of them rise, shrinking if need be, and stand left of a planet.
-   * The backdrop never moves. Placement is instant: call it only when the covered share changes.
+   * The planet then rises too, beside them; the rest of the backdrop never moves. Placement is
+   * instant: call it only when the covered share changes.
    */
-  frame({ top, bottom }: ClearBand): void {
+  frame(band: ClearBand): void {
     if (this.isDisposed || this.friends.length === 0) return;
-    const atShare = (share: number) => HALF_HEIGHT * (1 - 2 * share);
+    const { top, bottom } = band;
     const floor = atShare(bottom) + BOX_GAP;
     const grounds = this.props.filter((p) => p.ground);
     let low = Math.min(this.row.low, ...grounds.map((p) => p.y - p.below));
@@ -386,6 +427,7 @@ export class ChapterStage extends ThreeStage {
     if (!lift) {
       this.scene.add(...all);
       this.scene.remove(this.lifted);
+      if (this.backdrop) placePlanet(this.three, this.backdrop);
       return;
     }
     const height = high - low;
@@ -402,6 +444,10 @@ export class ChapterStage extends ThreeStage {
     );
     this.lifted.position.y = floor - low * scale;
     this.scene.add(this.lifted);
+    if (this.backdrop) {
+      const end = this.lifted.position.x + right * scale;
+      placePlanet(this.three, this.backdrop, risenPlanet(end, band));
+    }
   }
 
   /** Procedural stand-in for a prop or cast member. The slot adopts its resources. */
