@@ -22,7 +22,11 @@ vi.mock('../ui/DialogueBox', () => ({
     destroy = vi.fn();
     constructor(
       public parent: unknown,
-      public opts: { onDone: () => void; reducedMotion: boolean; onLine?: (l: { speaker: string }) => void },
+      public opts: {
+        onDone: () => void;
+        reducedMotion: boolean;
+        onLine?: (l: { speaker: string }) => void;
+      },
     ) {
       boxes.push(this);
     }
@@ -65,11 +69,15 @@ const mountStoryStage = vi.fn<(req: unknown) => Promise<unknown>>(async () => un
 const fade = vi.hoisted(() => ({
   override: undefined as undefined | { durationMs: number; twinkle: boolean },
 }));
+type Watch = typeof import('./storyStage').watchClearBand;
+const clearBand = vi.hoisted(() => ({ watch: undefined as unknown }));
 vi.mock('./storyStage', async (orig) => {
   const actual = await orig<typeof import('./storyStage')>();
   return {
     ...actual,
     mountStoryStage: (req: unknown) => mountStoryStage(req),
+    watchClearBand: (...args: Parameters<Watch>) =>
+      ((clearBand.watch as Watch | undefined) ?? actual.watchClearBand)(...args),
     starFallbackFade: (r: boolean) => fade.override ?? actual.starFallbackFade(r),
   };
 });
@@ -400,6 +408,36 @@ describe('StoryScene', () => {
     };
     expect(artFor('c')).toEqual({ backdrop: 'star-core', props: [], cast: ['tachyon'] });
     expect(artFor('b')).toBe(art);
+  });
+
+  it('gives the stage the part the box leaves free, also a late one, until shutdown', async () => {
+    const watches: { apply: (band: unknown) => void; stop: ReturnType<typeof vi.fn> }[] = [];
+    clearBand.watch = ((_box, _root, _lines, apply) => {
+      const stop = vi.fn();
+      watches.push({ apply: apply as (band: unknown) => void, stop });
+      apply({ top: 0.1, bottom: 0.6 });
+      return stop;
+    }) as Watch;
+    try {
+      const s = makeScene();
+      const step: StepRef = { kind: 'story', beatId: 'b' };
+      for (let run = 0; run < 2; run++) {
+        const stage = { highlightSpeaker: vi.fn(), frame: vi.fn() };
+        mountStoryStage.mockResolvedValueOnce(stage);
+        s.scene.create({ chapter, step, stepIndex: 1, onDone: vi.fn() });
+        await new Promise((r) => setTimeout(r, 0));
+        expect(stage.frame.mock.calls).toEqual([[{ top: 0.1, bottom: 0.6 }]]);
+        // A resize or a new text size while the beat is read.
+        watches[run]!.apply({ top: 0.2, bottom: 0.5 });
+        expect(stage.frame).toHaveBeenLastCalledWith({ top: 0.2, bottom: 0.5 });
+        expect(watches[run]!.stop).not.toHaveBeenCalled();
+        s.shutdown();
+        expect(watches[run]!.stop).toHaveBeenCalledOnce();
+      }
+      expect(watches).toHaveLength(2);
+    } finally {
+      clearBand.watch = undefined;
+    }
   });
 
   describe('a friend who leaves at a line', () => {

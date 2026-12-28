@@ -4,9 +4,9 @@ import { CHAPTERS } from '../../story/chapters';
 import { beatArt, type ChapterArt, type StagedArt } from '../../story/types';
 import { PROP_LOOKS } from '../assets/propLooks';
 import type { GltfLike, GltfSource } from '../assets/GltfAssets';
-import { SPEAK_SCALE, sharedCastGeometryRefs } from '../cast/CastOrb';
-import { BOB_AMPLITUDE, CAST_IDS } from '../cast/castLooks';
-import { ChapterStage } from './ChapterStage';
+import { EAR_RADIUS, EAR_Y, SPEAK_SCALE, sharedCastGeometryRefs } from '../cast/CastOrb';
+import { BOB_AMPLITUDE, CAST_IDS, CAST_LOOKS, type CastId } from '../cast/castLooks';
+import { ChapterStage, type ClearBand } from './ChapterStage';
 import { REDUCED_MOTION_FACTOR } from './PlanetStage';
 import { BACKDROP_IDS, starPositions } from './backdrops';
 
@@ -106,7 +106,8 @@ describe('ChapterStage.highlightSpeaker', () => {
   const glowOf = (stage: ChapterStage, name: string): number => {
     let v = -1;
     stage.scene.traverse((o) => {
-      if (o.name === name) v = ((o as THREE.Mesh).material as THREE.ShaderMaterial).uniforms['uGlow']!.value;
+      if (o.name === name)
+        v = ((o as THREE.Mesh).material as THREE.ShaderMaterial).uniforms['uGlow']!.value;
     });
     return v;
   };
@@ -132,7 +133,11 @@ describe('ChapterStage.highlightSpeaker', () => {
   });
 
   it('lights garry-green for the speaker garry, and both for harry-and-helen not joined', () => {
-    const art = { backdrop: 'sky-a', props: [], cast: ['harry', 'helen', 'garry-green'] } as ChapterArt;
+    const art = {
+      backdrop: 'sky-a',
+      props: [],
+      cast: ['harry', 'helen', 'garry-green'],
+    } as ChapterArt;
     const stage = new ChapterStage(THREE, art);
     stage.highlightSpeaker('garry');
     run(stage);
@@ -246,7 +251,10 @@ describe('ChapterStage joined pair', () => {
       let freed = 0;
       const material = halo.material as THREE.MeshBasicMaterial;
       for (const res of [halo.geometry, material, material.map!]) {
-        (res as THREE.EventDispatcher<{ dispose: object }>).addEventListener('dispose', () => freed++);
+        (res as THREE.EventDispatcher<{ dispose: object }>).addEventListener(
+          'dispose',
+          () => freed++,
+        );
       }
       stage.update(0);
       stage.dispose();
@@ -842,10 +850,13 @@ describe('ChapterStage framing at 1280x720', () => {
     c.beats.filter((b) => b.art).map((b) => [b.id, beatArt(c.art, b.art)!] as const),
   );
 
-  it.each(staged)('beat %s: whole cast and props in frame, only a joined pair touching', (_id, art) => {
-    const allowed = art.joined ? [`${art.joined[0]} overlaps ${art.joined[1]}`] : [];
-    expect(problems(art)).toEqual(allowed);
-  });
+  it.each(staged)(
+    'beat %s: whole cast and props in frame, only a joined pair touching',
+    (_id, art) => {
+      const allowed = art.joined ? [`${art.joined[0]} overlaps ${art.joined[1]}`] : [];
+      expect(problems(art)).toEqual(allowed);
+    },
+  );
 
   /** Clear sky kept between the planet's edge and a prop or a cast member. */
   const PLANET_GAP = 16;
@@ -1008,4 +1019,188 @@ describe('ChapterStage framing at 1280x720', () => {
       }
     },
   );
+});
+
+describe('ChapterStage with a tall dialogue box (T-2056)', () => {
+  const W = 1280;
+  const H = 720;
+  const beats = CHAPTERS.flatMap((c) =>
+    c.beats.map((b) => [b.id, beatArt(c.art, b.art)!] as const),
+  );
+
+  /*
+   * The free part of the picture as measured in the game, as shares of its height: from under the
+   * sound caption to the top of the box at its tallest.
+   */
+  const SMALL: readonly (readonly [string, ClearBand])[] = [
+    ['640x360', { top: 0.094, bottom: 229 / 360 }],
+    ['480x270', { top: 0.126, bottom: 122 / 270 }],
+    ['1280x720, largest text', { top: 0.111, bottom: 432 / 720 }],
+    ['640x360, largest text', { top: 0.18, bottom: 178 / 360 }],
+    ['480x270, largest text', { top: 0.256, bottom: 120 / 270 }],
+  ];
+  const USUAL: ClearBand = { top: 0.054, bottom: 574 / 720 };
+
+  interface Rect {
+    name: string;
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+  }
+
+  function build(art: StagedArt, band?: ClearBand): ChapterStage {
+    const stage = new ChapterStage(THREE, art);
+    stage.resize(W, H);
+    if (band) stage.frame(band);
+    stage.camera.updateMatrixWorld();
+    stage.scene.updateMatrixWorld(true);
+    return stage;
+  }
+
+  /** Where everybody and everything is on screen, speaking and at both ends of the bob. */
+  function rects(stage: ChapterStage, art: StagedArt): Rect[] {
+    const rect = (name: string, points: [number, number][]): Rect => {
+      const screen = points.map(([x, y]) => new THREE.Vector3(x, y, 0).project(stage.camera));
+      const xs = screen.map((v) => ((v.x + 1) / 2) * W);
+      const ys = screen.map((v) => ((1 - v.y) / 2) * H);
+      return {
+        name,
+        left: Math.min(...xs),
+        right: Math.max(...xs),
+        top: Math.min(...ys),
+        bottom: Math.max(...ys),
+      };
+    };
+    const props = art.props.map((prop, i) => {
+      const root = stage.slots[1 + i]!.root;
+      const box = new THREE.Box3().setFromObject(root);
+      const at = root.getWorldPosition(new THREE.Vector3());
+      // A prop turns about its vertical axis, so take its widest reach to each side.
+      const reach = Math.hypot(
+        Math.max(box.max.x - at.x, at.x - box.min.x),
+        Math.max(box.max.z, -box.min.z),
+      );
+      return rect(prop.id, [
+        [at.x - reach, box.min.y],
+        [at.x + reach, box.max.y],
+      ]);
+    });
+    const cast = art.cast.map((id, i) => {
+      const mesh = stage.slots[1 + art.props.length + i]!.root.children[0]!;
+      const at = mesh.getWorldPosition(new THREE.Vector3());
+      const world = mesh.getWorldScale(new THREE.Vector3()).x;
+      const r = world * SPEAK_SCALE;
+      const bob = (BOB_AMPLITUDE * world) / mesh.scale.x;
+      const up = CAST_LOOKS[id as CastId].animal ? r * (EAR_Y + EAR_RADIUS) : r;
+      return rect(id, [
+        [at.x - r, at.y + up + bob],
+        [at.x + r, at.y - r - bob],
+      ]);
+    });
+    return [...cast, ...props];
+  }
+
+  function problems(art: StagedArt, band: ClearBand): string[] {
+    const stage = build(art, band);
+    const all = rects(stage, art);
+    stage.dispose();
+    const out: string[] = [];
+    all.forEach((a, i) => {
+      if (a.bottom > band.bottom * H) out.push(`${a.name} is behind the box`);
+      if (a.left < 0 || a.right > W || a.top < 0) out.push(`${a.name} is cut off`);
+      // Big enough to read the face.
+      if (i < art.cast.length && a.right - a.left < 110) out.push(`${a.name} is too small`);
+      for (const b of all.slice(i + 1)) {
+        const touch = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        if (
+          touch &&
+          !(art.joined?.includes(a.name as CastId) && art.joined.includes(b.name as CastId))
+        )
+          out.push(`${a.name} overlaps ${b.name}`);
+      }
+    });
+    return out;
+  }
+
+  it.each(SMALL)('%s: every story beat is clear of the box, whole and apart', (_size, band) => {
+    const bad = beats.flatMap(([id, art]) => problems(art, band).map((p) => `${id}: ${p}`));
+    expect(bad).toEqual([]);
+  });
+
+  /** How far right the planet backdrop's left edge is on screen. */
+  function planetLeft(stage: ChapterStage): number {
+    let left = W;
+    stage.slots[0]!.root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!(mesh.geometry instanceof THREE.SphereGeometry)) return;
+      const position = mesh.geometry.getAttribute('position');
+      for (let i = 0; i < position.count; i++) {
+        const v = new THREE.Vector3().fromBufferAttribute(position, i);
+        v.applyMatrix4(mesh.matrixWorld).project(stage.camera);
+        left = Math.min(left, ((v.x + 1) / 2) * W);
+      }
+    });
+    return left;
+  }
+
+  it.each(SMALL)('%s: a lifted picture stands left of the planet', (_size, band) => {
+    const onPlanet = beats.filter(([, art]) => art.backdrop === 'planet');
+    expect(onPlanet.length).toBeGreaterThanOrEqual(2);
+    const over = onPlanet.flatMap(([id, art]) => {
+      const stage = build(art, band);
+      const edge = planetLeft(stage);
+      const all = rects(stage, art);
+      stage.dispose();
+      return all.filter((r) => r.right >= edge).map((r) => `${id}: ${r.name}`);
+    });
+    expect(over).toEqual([]);
+  });
+
+  const places = (stage: ChapterStage): number[] =>
+    stage.slots.flatMap((slot) => {
+      const at = slot.root.getWorldPosition(new THREE.Vector3());
+      const size = slot.root.getWorldScale(new THREE.Vector3());
+      return [...at.toArray(), size.x];
+    });
+
+  it('leaves the usual 1280x720 picture alone', () => {
+    for (const [id, art] of beats) {
+      const plain = build(art);
+      const framed = build(art, USUAL);
+      expect(places(framed), id).toEqual(places(plain));
+      expect(framed.scene.children.length, id).toBe(plain.scene.children.length);
+      plain.dispose();
+      framed.dispose();
+    }
+  });
+
+  it('goes back when the window grows again, and moves nothing but the front', () => {
+    const [, art] = beats.find(([id]) => id === 'ch08.home')!;
+    const plain = build(art);
+    const stage = build(art, SMALL[1]![1]);
+    expect(places(stage)).not.toEqual(places(plain));
+    // The backdrop is not lifted.
+    expect(places(stage).slice(0, 4)).toEqual(places(plain).slice(0, 4));
+    stage.frame(USUAL);
+    stage.scene.updateMatrixWorld(true);
+    expect(places(stage)).toEqual(places(plain));
+    plain.dispose();
+    stage.dispose();
+  });
+
+  it('frees everything after lifting, and ignores a late call', () => {
+    for (let visit = 0; visit < 2; visit++) {
+      const [, art] = beats.find(([id]) => id === 'ch02.shine')!;
+      const stage = new ChapterStage(THREE, art);
+      const state = countMemory(stage);
+      expect(state.live).toBeGreaterThan(0);
+      stage.frame(SMALL[4]![1]);
+      stage.dispose();
+      expect(state.live).toBe(0);
+      expect(sharedCastGeometryRefs()).toBe(0);
+      stage.frame(SMALL[0]![1]);
+      expect(stage.scene.children).toHaveLength(0);
+    }
+  });
 });
