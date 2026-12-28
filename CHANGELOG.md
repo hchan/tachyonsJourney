@@ -1647,3 +1647,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Mini-games can now be told when high contrast is switched on or off while they are running, ready for each game to repaint itself. (T-1992)
 - The cosmic calendar's event buttons now have a small gap between them at every zoom level instead of touching. (T-1980)
 - When 3D cannot start, the title screen's stars now sit on the same deep blue as the rest of the page instead of black (high contrast stays black). (T-1950)
+- docs/THREE-BRIDGE.md now says the 3D pixel ratio steps down on slow frames (1, 0.75, 0.5) and that software drawing turns antialiasing off. (T-1973)
