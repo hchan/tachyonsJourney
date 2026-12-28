@@ -20,7 +20,7 @@ T-1975 lit the stretch of path where a tap counts, but the words still talk abou
 |---|---|---|
 | `miniGameLines.ts`, `timingOnTimeLine` | The ring gets smaller. | The lit path gets shorter. |
 | ch06 howToPlay | Each time he is as far out as he goes, tap or press Space; three good taps set him free! | When he is on the lit path at the far end, tap or press Space; three good taps set him free! |
-| `ch06.escape.1`, first sentence | Real black holes let nothing out, not even light. | Nothing can leave a real black hole, not even light. |
+| `ch06.escape.1`, first sentence | Real black holes let nothing out, not even light. | Nothing leaves a real black hole, not even light. |
 
 `dialogue-tone-editor` and `science-fact-checker` have reviewed the wording. The first two use the tone review's words. The third was shortened after the first build: the whole line may have at most 25 words (story tests), and it has to fit the dialogue box at 640x360 with the largest text as well as the old line did.
 
