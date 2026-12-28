@@ -39,7 +39,8 @@ const { SceneKey } = await import('../keys');
  *     emitter is made.
  *  2. Built with motion on and stepped, then the registry `reducedMotion` key flips on through
  *     `changedata-reducedMotion`: every running tween is removed or its targets killed, and
- *     every particle emitter is stopped or destroyed.
+ *     every particle emitter is destroyed, killed, paused or held at timeScale 0. A stop() alone
+ *     is not enough: particles already out keep moving.
  *
  * Reuses the mini-game harness (FakeEmitter, fake document, scene.time/tweens/input); the
  * setpiece-only systems (cameras, scale, add.rectangle/particles, game.events) are added here.
@@ -121,8 +122,53 @@ interface Probe {
   stillRunning: string[];
 }
 
+/**
+ * The parts of a Phaser ParticleEmitter the check reads. In Phaser 4, stop() only ends emission
+ * (ParticleEmitter.stop clears `emitting`); preUpdate scales delta by `timeScale`, and pause()
+ * clears `active`, so particles already out keep moving unless one of those holds them.
+ */
 interface Emitter {
-  live: boolean;
+  timeScale: number;
+  active: boolean;
+  /** Set by killAll() or stop(true): the particles already out are removed. */
+  killed: boolean;
+  destroyed: boolean;
+  stop(kill?: boolean): Emitter;
+  killAll(): Emitter;
+  pause(): Emitter;
+  destroy(): void;
+  explode(): void;
+}
+
+function makeEmitter(): Emitter {
+  const e: Emitter = {
+    timeScale: 1,
+    active: true,
+    killed: false,
+    destroyed: false,
+    explode: () => undefined,
+    stop(kill = false) {
+      if (kill) e.killed = true;
+      return e;
+    },
+    killAll() {
+      e.killed = true;
+      return e;
+    },
+    pause() {
+      e.active = false;
+      return e;
+    },
+    destroy() {
+      e.destroyed = true;
+    },
+  };
+  return e;
+}
+
+/** Still moving particles: not destroyed or killed, and neither paused nor held at timeScale 0. */
+function isRunning(e: Emitter): boolean {
+  return !e.destroyed && !e.killed && e.active && e.timeScale !== 0;
 }
 
 /** Distinct argument sets seen per `<object id>.<method or prop>`; more than one means it moved. */
@@ -215,16 +261,7 @@ function fakeSystems(
       zone: chain,
       rectangle: chain,
       particles: () => {
-        const e: Emitter & Record<string, unknown> = {
-          live: true,
-          explode: () => undefined,
-          stop: () => {
-            e.live = false;
-          },
-          destroy: () => {
-            e.live = false;
-          },
-        };
+        const e = makeEmitter();
         emitters.push(e);
         return e;
       },
@@ -320,7 +357,7 @@ function runCase(Scene: SceneClass): Probe {
       ...b.h.tweens
         .filter((t) => !t.removed && !targetsOf(t.config).some((x) => killed.has(x)))
         .map(() => 'tween'),
-      ...b.emitters.filter((e) => e.live).map(() => 'particles'),
+      ...b.emitters.filter((e) => isRunning(e)).map(() => 'particles'),
     ];
   } finally {
     b.h.restore();
@@ -352,6 +389,42 @@ type Sys = {
   tweens: { add(c: unknown): void };
   cameras: { main: Record<string, unknown> & { startFollow(): void } };
 };
+
+/** Deliberately broken: under reduced motion it only calls stop(), so particles already out drift on. */
+class StopOnlyStub {
+  private burst?: { stop(): unknown };
+  init(): void {}
+  create(
+    this: StopOnlyStub & {
+      add: { particles(): { stop(): unknown } };
+      registry: { events: { on(...a: unknown[]): void } };
+    },
+  ): void {
+    this.burst = this.add.particles();
+    this.registry.events.on('changedata-reducedMotion', (_p: unknown, v: unknown) => {
+      if (v === true) this.burst?.stop();
+    });
+  }
+}
+
+/** Like StopOnlyStub, but also holds the particles already out at timeScale 0, as BigBangScene does. */
+class StopAndFreezeStub {
+  private burst?: { stop(): unknown; timeScale: number };
+  init(): void {}
+  create(
+    this: StopAndFreezeStub & {
+      add: { particles(): { stop(): unknown; timeScale: number } };
+      registry: { events: { on(...a: unknown[]): void } };
+    },
+  ): void {
+    this.burst = this.add.particles();
+    this.registry.events.on('changedata-reducedMotion', (_p: unknown, v: unknown) => {
+      if (v !== true || !this.burst) return;
+      this.burst.stop();
+      this.burst.timeScale = 0;
+    });
+  }
+}
 
 /** Deliberately broken: no tween, but moves an object from update() every frame. */
 class UpdateMoverStub {
@@ -461,6 +534,17 @@ describe('every setpiece scene honours reduced motion', () => {
     expect(p.motionTweens).toEqual([['x']]);
     expect(p.otherMotion).toEqual(['shake']);
     expect(p.stillRunning).toEqual(['tween']);
+  });
+
+  it('the checker catches a stub that only calls stop() on reduced motion', () => {
+    const p = runCase(StopOnlyStub as unknown as SceneClass);
+    expect(p.stillRunning).toEqual(['particles']);
+  });
+
+  it('the checker accepts particles that stop() and then hold at timeScale 0', () => {
+    const p = runCase(StopAndFreezeStub as unknown as SceneClass);
+    expect(p.started).toBeGreaterThan(0);
+    expect(p.stillRunning).toEqual([]);
   });
 
   const flagged = (p: Probe): boolean => p.motionTweens.length > 0 || p.otherMotion.length > 0;

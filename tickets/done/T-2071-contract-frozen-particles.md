@@ -2,7 +2,7 @@
 id: T-2071
 title: The reduced-motion contract cannot tell whether stopped particles still move
 kind: test
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low
