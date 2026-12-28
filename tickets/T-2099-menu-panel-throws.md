@@ -9,7 +9,7 @@ priority: normal
 size: S
 model: sonnet
 depends: []
-files: [src/game/shell.ts, src/game/shell.test.ts]
+files: [src/game/shell.ts, src/game/shell.test.ts, src/game/ui/SettingsPanel.ts, src/game/ui/SettingsPanel.test.ts, src/game/ui/FactBookPanel.ts, src/game/ui/FactBookPanel.test.ts]
 ---
 
 ## Goal
@@ -22,6 +22,7 @@ so the Menu stays inert and the player is stuck.
 
 - [ ] Failing-first tests for both panels: when opening throws, the Menu is no longer inert, focus returns to the button
       that was pressed, and pressing it again tries again.
+- [ ] A panel that throws while opening removes its own overlay and listeners, then throws the error on.
 - [ ] A panel that opens, and a load that fails, behave as before.
 - [ ] A late failure after the Menu was closed or the shell destroyed changes nothing.
 
