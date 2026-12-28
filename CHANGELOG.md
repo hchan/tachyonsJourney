@@ -1759,3 +1759,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - If Credits, the chapter list or Explore cannot open from the title screen, no hidden panel is left behind. (T-2102)
 - If Bonus games or Friends cannot open, no hidden panel is left behind, and focus returns to the Explore menu. (T-2103)
 - If the recap quiz, cosmic calendar, discoveries or Word book cannot open in Explore, no hidden panel is left behind. (T-2104)
+- In the last chapter's string game, in a very small window with the largest text, the words that describe a sound no longer cover the two friends at the top. (T-2098)

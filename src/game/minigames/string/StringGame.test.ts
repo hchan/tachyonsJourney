@@ -13,6 +13,7 @@ const { createSceneHarness } = await import('../testing/sceneHarness');
 const { StringGame, stringY, BEAD_FRIENDS, TUG_PROMPT, TUG_LINES, TUG_SKIP_LABEL } =
   await import('./StringGame');
 const { stringNoteId } = await import('../../../core/audio/stringNotes');
+const { uiFont } = await import('../../../core/uiScale');
 const { memoryBeads, beadCountText, beadText, beadLabel } = await import('./beads');
 const { STRING_MAX_DURATION_MS } = await import('../../../core/stringPath');
 
@@ -3193,5 +3194,113 @@ describe('StringGame at 480x270 with the largest text (T-2081)', () => {
     expect(fresh.root.style['display']).toBe('flex');
     expect(layout(fresh)).toBe(first);
     expectVisible(fresh);
+  });
+
+  /** The string game's own place for the shared sound caption ('' while it has none). */
+  const captionRule = (): string =>
+    (globalThis as unknown as { document: FakeDocument }).document.body
+      .all()
+      .find((n) => n.attrs['data-string-caption'] !== undefined)?.textContent ?? '';
+
+  it('keeps the sound caption between the friends and above the mission words (T-2098)', () => {
+    tiny();
+    const rule = captionRule();
+    // Only at the largest text: elsewhere the mission words start higher than at 72.
+    expect(rule.startsWith('html[data-text-size="max"] .ui-root > .sound-caption{')).toBe(true);
+    // The caption sets its own place inline, so every part of the rule has to win over that.
+    const parts = rule.slice(rule.indexOf('{') + 1, rule.indexOf('}')).split(';');
+    for (const part of parts) expect(part).toMatch(/ !important$/);
+    const value = (name: string): string =>
+      parts.find((part) => part.startsWith(`${name}:`))?.slice(name.length + 1) ?? '';
+    const pxIn = (name: string): number => Number(/(\d+)px/.exec(value(name))?.[1]);
+    expect(value('white-space')).toContain('normal');
+    expect(value('box-sizing')).toContain('border-box');
+    // Measured in the build, in CSS px: the faces' inner edges are at 151.7 and 328.3, the
+    // progress bar ends at 9 and the mission words start at 72.
+    expect(pxIn('max-width')).toBeLessThanOrEqual(328 - 152);
+    // Its foot sits at `end`, above the words: it is moved up by its own height, `most` at most,
+    // so that a caption too long for two lines runs down instead of off the screen.
+    const end = pxIn('top');
+    expect(end).toBeLessThan(72);
+    expect(value('transform')).toMatch(/^translate\(-50%,max\(-100%,-\d+px\)\) /);
+    const most = pxIn('transform');
+    expect(end - most).toBeGreaterThan(9);
+    // Never larger than the caption's own size, and still easy to read.
+    expect(value('font-size')).toContain(uiFont(1));
+    expect(pxIn('font-size')).toBeGreaterThanOrEqual(18);
+    const [padY] = value('padding').split(' ').map((v) => Number.parseFloat(v));
+    const twoLines = 2 * 1.2 * pxIn('font-size') + 2 * (padY as number);
+    expect(twoLines).toBeLessThanOrEqual(most);
+  });
+
+  /** A window `width` wide, at 16:9, whose mission line leaves the block room or not. */
+  const window16by9 = (s: ReturnType<typeof tiny>, width: number, missionEnd: number): void => {
+    Object.assign(s.at, {
+      width,
+      height: Math.round((width * 9) / 16),
+      missionEnd,
+      linkLeft: width - 91,
+    });
+    s.resize();
+  };
+
+  it('has the caption rule wherever the faces are beside it, squeezed or not (T-2098)', () => {
+    const s = tiny();
+    const rule = captionRule();
+    expect(rule).not.toBe('');
+    expect(s.root.style['display']).toBe('flex');
+    // A mission line in fewer lines leaves room for the block, but the faces have not moved.
+    window16by9(s, 480, 112);
+    expect(s.root.style['display']).toBe('');
+    expect(captionRule()).toBe(rule);
+    // In the build the faces are 225, 249 and 269 CSS px apart in these windows, and the
+    // longest caption is 272 wide.
+    for (const width of [533, 560, 600]) {
+      window16by9(s, width, 132);
+      expect(captionRule()).toBe(rule);
+    }
+    // 286 apart and more: the caption keeps its own size and place.
+    for (const width of [640, 1280]) {
+      window16by9(s, width, 132);
+      expect(captionRule()).toBe('');
+    }
+    window16by9(s, 480, 192);
+    expect(captionRule()).toBe(rule);
+  });
+
+  it('writes the caption rule only when it changes, and drops it at shutdown (T-2098)', () => {
+    let s = tiny();
+    const rule = captionRule();
+    const style = (): FakeNode[] =>
+      (globalThis as unknown as { document: FakeDocument }).document.body
+        .all()
+        .filter((n) => n.attrs['data-string-caption'] !== undefined);
+    const writes: string[] = [];
+    let text = rule;
+    Object.defineProperty(style()[0], 'textContent', {
+      configurable: true,
+      get: () => text,
+      set: (next: string) => {
+        text = next;
+        writes.push(next);
+      },
+    });
+    s.resize();
+    skipOpening(s.hh);
+    s.resize();
+    expect(writes).toEqual([]);
+    window16by9(s, 640, 132);
+    s.resize();
+    window16by9(s, 480, 192);
+    s.resize();
+    expect(writes).toEqual(['', rule]);
+    for (let i = 0; i < 2; i += 1) {
+      s.hh.shutdown();
+      expect(style()).toHaveLength(0);
+      s.hh.create();
+      expect(captionRule()).toBe('');
+      s = wire(s.hh, s.at, s.pics);
+      expect(captionRule()).toBe(rule);
+    }
   });
 });
