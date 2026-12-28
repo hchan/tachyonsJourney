@@ -373,6 +373,83 @@ describe('ForceGame', () => {
       expect(root().style['background']).toBe('#000');
     });
 
+    describe('at 480x270 with the largest text, the mission on two lines', () => {
+      const FONT = 24;
+      /** The first number of "1.05", "2px" or "calc(1.25rem * ...)". */
+      const num = (v: string | undefined, unset: number): number =>
+        v === undefined ? unset : Number(/[\d.]+/.exec(v)?.[0] ?? 0);
+      /** A button's top and bottom margins from the shorthand. */
+      const margins = (b: FakeNode): [number, number] => {
+        const [top = '', , bottom = top] = (b.style['margin'] ?? '').split(' ');
+        return [num(top, 0), num(bottom, 0)];
+      };
+      /** A row of buttons: the long labels take two lines of text, inside a 2 px border. */
+      const row = (dir: string, lines: number): number => {
+        const b = dirBtn(dir);
+        const [top, bottom] = margins(b);
+        return top + bottom + Math.max(44, lines * num(b.style['lineHeight'], 1.15) * FONT + 2 * 2);
+      };
+      /** The panel's top as headless Chrome lays it out: 131.6 with the cramped buttons. */
+      const panelTop = (): number =>
+        270 -
+        num(root().style['bottom'], 12) -
+        (num(root().style['paddingTop'], 2) +
+          num(text().style['height'], 0) * FONT +
+          row('up', 1) +
+          row('out', 2) +
+          2);
+      /** Room under the lowest button, which its focus ring (3 px, 2 px off) needs. */
+      const under = (): number => margins(dirBtn('out'))[1] + 2 + num(root().style['bottom'], 12);
+      const missionAt = (offsetTop: number, offsetHeight: number): void => {
+        const mission = nodes().find((n) => n.attrs['data-mission'] !== undefined)!;
+        Object.assign(mission, { offsetTop, offsetHeight });
+        resized();
+      };
+      const cramp = (): void => {
+        vi.stubGlobal('getComputedStyle', () => ({ fontSize: `${FONT}px` }));
+        start();
+        Object.defineProperty(root(), 'offsetTop', { configurable: true, get: panelTop });
+        size(600, 0);
+      };
+
+      it('starts the panel at or below the bottom of the mission line', () => {
+        cramp();
+        missionAt(36, 30);
+        expect(panelTop()).toBeCloseTo(131.6);
+        missionAt(82, 60);
+        expect(panelTop()).toBeGreaterThanOrEqual(142);
+        // Measuring again gives the same answer.
+        resized();
+        expect(panelTop()).toBeGreaterThanOrEqual(142);
+        expect(under()).toBeGreaterThanOrEqual(5);
+        for (const d of DIRS) {
+          expect(dirBtn(d).style['minHeight']).toBe('44px');
+          expect(dirBtn(d).style['minWidth']).toBe('44px');
+          expect(dirBtn(d).style['font']).toBe('calc(1rem * var(--ui-scale,1)) sans-serif');
+        }
+        // Still a whole line of words: its letters are no taller than the box they are read in.
+        const line = num(text().style['height'], 0);
+        expect(line).toBeGreaterThanOrEqual(1.15);
+        for (const node of [question(), statusNode()])
+          expect(num(node.style['lineHeight'], 9)).toBeLessThanOrEqual(line);
+        contrast(true);
+        expect(root().style['background']).toBe('#000');
+      });
+
+      it('gives the usual spacing back when the line leaves the room', () => {
+        cramp();
+        missionAt(82, 60);
+        missionAt(36, 30);
+        expect(panelTop()).toBeCloseTo(131.6);
+        expect(statusNode().style['lineHeight']).toBe('1.25');
+        size(600, 300);
+        resized();
+        expect(root().style['paddingTop']).toBe('2px');
+        expect(statusNode().style['lineHeight']).toBe('1.25');
+        for (const d of DIRS) expect(dirBtn(d).style['margin']).toBe('4px');
+      });
+    });
+
     it('measures again on a window resize, one frame later, across two restarts', () => {
       const frames = new Map<number, () => void>();
       let next = 0;
