@@ -2,7 +2,7 @@
 id: T-new
 title: The Big Bang flash rectangle never shows
 kind: bug
-status: draft
+status: ready
 chapter: ch01
 parent: T-1933
 priority: normal
@@ -19,16 +19,16 @@ drawn alpha is fill alpha times object alpha, so `setAlpha` never shows anything
 0.55, fading over 900 ms) has not been on screen. A capture at 0.3 s of the build before T-2043 is pure black. The flash
 rate tests only read the values passed to `setAlpha`, so they pass either way.
 
-T-2043 left this alone ("no brighter than now"): the glow's 450 ms rise is now the one brightening. Decide whether
-that is enough (then remove the dead rectangle and its flash rules, keeping a test on the glow) or whether the designed
-flash should show.
+T-2043 left this alone: the glow's 450 ms rise is now the one brightening. Decided by the main session: that is enough.
+Remove the dead rectangle and its flash handling, and point the flash rate tests at the glow that is really drawn.
 
 ## Acceptance
 
-- [ ] Either the rectangle and its dead handling are gone and the flash rate tests watch the glow, or the flash shows and
-      the flash plus the glow together are never brighter than the designed flash over black.
+- [ ] The rectangle and its dead handling are gone, and the flash rate tests watch the glow: they fail if the glow
+      brightens more than once or faster than now.
 - [ ] Still at most one brightening, and no large saturated red.
 
 ## Notes / DO NOT
 
-- Do not just change the 0 to 1: the flash would then be drawn over the glow and add to it.
+- Do not make the old flash visible: it would add to the glow.
+- Not at the same time as the scream frames ticket (same files).

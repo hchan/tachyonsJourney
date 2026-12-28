@@ -2,7 +2,7 @@
 id: T-new
 title: The screaming Tachyon is cut into the wrong frames
 kind: bug
-status: draft
+status: ready
 chapter: ch01
 parent: T-1933
 priority: high
