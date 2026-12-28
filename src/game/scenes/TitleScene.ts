@@ -14,6 +14,7 @@ import type { ChapterSelectOptions } from '../ui/ChapterSelectPanel';
 import type { openFactBookPanel } from '../ui/FactBookPanel';
 import { openConfirm } from '../ui/ConfirmDialog';
 import { displayFontStack } from '../ui/fonts';
+import { CAPTION_CLEAR } from '../ui/SoundCaption';
 import { watchOsReducedMotion } from '../ui/applySettings';
 import type { SettingsPanelOptions } from '../ui/SettingsPanel';
 import { findUiRoot } from '../ui/uiRoot';
@@ -136,6 +137,40 @@ export const TITLE_LINK_CLEAR_CSS =
   '{border-bottom:max(0px, max(44px, 1.1rem * var(--ui-scale,1) + 4px) + 8px' +
   ' - max(0px, (100vh - 56.25vw) / 2)) solid transparent}';
 
+/** Between the title's rows. */
+const TITLE_GAP = '1.5rem';
+const SHORT_WINDOW_GAP = '0.5rem';
+const TITLE_SECTION = '.ui-root > section[aria-label="Title"]';
+const TITLE_SOUND_CAPTION = '.ui-root:has(> section[aria-label="Title"]) > .sound-caption';
+const AT_NORMAL_TEXT = 'html[data-text-size="normal"] ';
+
+/**
+ * Sound captions over the title (T-1991): the caption is lifted above the section (10), under the
+ * dialogs (20). The section's scroll box starts below the caption's line, with or without words in
+ * it, so no button jumps when a caption comes and nothing scrolls under one. Two spacers keep the
+ * column centred in the whole picture while there is room to spare.
+ * In a short window the line would push the focused button out of view, and the browser would scroll
+ * the game's name away on opening: the rows are drawn closer there to win the height back.
+ * One column of buttons at normal text (the other side of TITLE_BUTTONS_CSS) needs the whole
+ * height, so there no line is left and the caption takes the empty top-left corner, narrow enough
+ * to stop before the heading.
+ */
+export const TITLE_CAPTION_CSS =
+  `${TITLE_SOUND_CAPTION}{z-index:11 !important}` +
+  `${TITLE_SECTION}{border-top:${CAPTION_CLEAR} solid transparent}` +
+  `${TITLE_SECTION}::before{content:"";flex:1 1 0px;margin-bottom:-${TITLE_GAP}}` +
+  `${TITLE_SECTION}::after{content:"";flex:1 1 ${CAPTION_CLEAR};margin-top:-${TITLE_GAP}}` +
+  '@media (min-height:763px) and (min-width:1356px){' +
+  `${AT_NORMAL_TEXT}${TITLE_SECTION}{border-top:0}` +
+  `${AT_NORMAL_TEXT}${TITLE_SECTION}::before,${AT_NORMAL_TEXT}${TITLE_SECTION}::after{content:none}` +
+  `${AT_NORMAL_TEXT}${TITLE_SOUND_CAPTION}` +
+  '{left:max(0.75rem, env(safe-area-inset-left)) !important;transform:none !important;' +
+  'max-width:calc(18% - 1.5rem) !important}}' +
+  '@media (max-height:450px), (max-width:800px){' +
+  `${TITLE_SECTION}{gap:${SHORT_WINDOW_GAP} !important}` +
+  `${TITLE_SECTION}::before{margin-bottom:-${SHORT_WINDOW_GAP}}` +
+  `${TITLE_SECTION}::after{margin-top:-${SHORT_WINDOW_GAP}}}`;
+
 /** Readable title text is DOM. The heading is scaled by transform from the tween. */
 export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom {
   const root = doc.createElement('section');
@@ -150,7 +185,7 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
     alignItems: 'center',
     // `safe` keeps the heading reachable when the content overflows and scrolls.
     justifyContent: 'safe center',
-    gap: '1.5rem',
+    gap: TITLE_GAP,
     textAlign: 'center',
     boxSizing: 'border-box',
     // Short viewports (a phone on its side) scroll rather than lose buttons.
@@ -199,6 +234,9 @@ export function buildTitleDom(doc: Document, handlers: TitleHandlers): TitleDom 
   const layout = doc.createElement('style');
   layout.textContent = TITLE_BUTTONS_CSS + TITLE_LINK_CLEAR_CSS;
   root.appendChild(layout);
+  const captionLine = doc.createElement('style');
+  captionLine.textContent = TITLE_CAPTION_CSS;
+  root.appendChild(captionLine);
 
   let cleanups: Array<() => void> = [];
   const dom: TitleDom = {

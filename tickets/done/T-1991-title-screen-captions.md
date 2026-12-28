@@ -2,7 +2,7 @@
 id: T-1991
 title: Sound captions can be read over the title screen
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: low

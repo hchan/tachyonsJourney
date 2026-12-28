@@ -7,6 +7,7 @@
  * It is one line at the top of the stage; CAPTION_CLEAR is the room it needs there.
  * It is centred, unless a game asks for the place beside Menu: see askCaptionAside.
  * Over the full-window screens it is lifted above them, and they leave it its line: see SCREEN_CSS.
+ * The title screen does the same for itself: see TITLE_CAPTION_CSS in TitleScene.
  */
 import type { CueRecipe } from '../../core/audio/recipes';
 import { uiFont } from '../../core/uiScale';
