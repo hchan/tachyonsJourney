@@ -26,6 +26,12 @@ export function visibleChars(total: number, elapsedMs: number, cps: number, redu
 /** A wrapped line counts as read while no more than this share of its height is below the box: the tails of g or y. */
 const UNREAD_SHARE = 0.15;
 
+/** The box's distance from the bottom of the UI root: clears the fixed privacy link (bottom 8px + min-height 44px = 52px, z-index 2). */
+const BOX_BOTTOM = 56;
+/** From the box down to the cue: more than the focus ring (2px offset + 3px outline, index.html). */
+const CUE_GAP = 7;
+const CUE_HEIGHT = 'min(1.25rem, 28px)';
+
 let hintCounter = 0;
 
 // Any dialog other than the story (pause, settings, fact book, confirm) marks itself aria-modal.
@@ -39,7 +45,10 @@ export const PORTRAIT_SHEET_CSS =
   "html[data-portrait='true'] .dialogue-box{position:fixed !important;left:0 !important;right:0 !important;" +
   'bottom:0 !important;top:calc((100dvh + var(--stage-h,100dvh)) / 2) !important;max-width:none !important;' +
   'max-height:none !important;margin:0 !important;' +
-  'padding-bottom:max(0.75rem, env(safe-area-inset-bottom)) !important;}';
+  'padding-bottom:max(0.75rem, env(safe-area-inset-bottom)) !important;}' +
+  // The sheet reaches the bottom of the window, so the cue for more words sits on its top edge instead.
+  "html[data-portrait='true'] .dialogue-box__more{position:fixed !important;bottom:auto !important;" +
+  `top:calc((100dvh + var(--stage-h,100dvh)) / 2 - ${CUE_HEIGHT}) !important;}`;
 
 const SHEET_STYLE_ATTR = 'data-dialogue-sheet';
 const sheets = new WeakMap<object, { el: HTMLElement; users: number }>();
@@ -90,6 +99,12 @@ export class DialogueBox {
   private readonly hintEl: HTMLElement;
   private readonly copyEl: HTMLElement;
   private readonly visualEl: HTMLElement;
+  /** A down chevron under the box while words are below it. */
+  private readonly cueEl: HTMLElement;
+  private observer: ResizeObserver | undefined;
+  private frame: number | undefined;
+  /** Width and font size the words were last wrapped to. */
+  private wrap = '';
   private readonly doc: Document;
   private readonly cps: number;
   private lines: readonly StoryLine[] = [];
@@ -128,7 +143,7 @@ export class DialogueBox {
       pointerEvents: 'auto',
       left: '0',
       right: '0',
-      bottom: '56px', // clears the fixed privacy link (bottom 8px + min-height 44px = 52px, z-index 2)
+      bottom: `${BOX_BOTTOM}px`,
       zIndex: '3',
       boxSizing: 'border-box',
       minHeight: HIT_CSS,
@@ -169,14 +184,56 @@ export class DialogueBox {
     this.visualEl.className = 'dialogue-box__text';
     this.visualEl.setAttribute('aria-hidden', 'true');
 
+    // A sibling, so it covers no words and the box keeps its layout. A shape, so it is not colour alone.
+    this.cueEl = this.doc.createElement('div');
+    this.cueEl.className = 'dialogue-box__more';
+    this.cueEl.setAttribute('aria-hidden', 'true');
+    this.cueEl.hidden = true;
+    Object.assign(this.cueEl.style, {
+      position: 'absolute',
+      left: '50%',
+      transform: 'translateX(-50%)',
+      bottom: `calc(${BOX_BOTTOM - CUE_GAP}px - ${CUE_HEIGHT})`,
+      width: 'min(3.5rem, 76px)',
+      height: CUE_HEIGHT,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: '999px',
+      background: 'rgba(27, 37, 64, 0.94)',
+      color: '#ffffff',
+      boxShadow: 'inset 0 0 0 2px #7f9cf0, 0 3px 8px rgba(0, 0, 0, 0.45)',
+      pointerEvents: 'none',
+      zIndex: '3',
+    });
+    const chevron = this.doc.createElement('span');
+    Object.assign(chevron.style, {
+      width: 'min(0.5rem, 11px)',
+      height: 'min(0.5rem, 11px)',
+      borderRight: '3px solid currentColor',
+      borderBottom: '3px solid currentColor',
+      borderRadius: '2px',
+      // Raised so that the turned corner is centred.
+      transform: 'translateY(-25%) rotate(45deg)',
+    });
+    this.cueEl.append(chevron);
+
     el.append(this.speakerEl, this.visualEl);
     el.addEventListener('click', this.onAdvance);
+    el.addEventListener('scroll', this.updateCue);
     // On the document, so Enter/Space work after a click on the canvas (focus on the body).
     this.doc.addEventListener('keydown', this.onKey);
     // The live region is a sibling, not a child: screen readers flatten a button's children.
-    parent.append(el, this.liveEl, this.copyEl, this.hintEl);
+    parent.append(el, this.cueEl, this.liveEl, this.copyEl, this.hintEl);
     this.element = el;
     acquireSheet(this.doc);
+    const Observer = this.doc.defaultView?.ResizeObserver;
+    if (Observer) {
+      // The box for the window, the words for their wrapping.
+      this.observer = new Observer(this.onResize);
+      this.observer.observe(el);
+      this.observer.observe(this.visualEl);
+    }
   }
 
   /** Show a run of lines from the first one. An empty run finishes at once. */
@@ -231,6 +288,8 @@ export class DialogueBox {
     }
     this.render();
     this.timer = setInterval(() => this.tick(), 30);
+    this.wrap = this.wrapKey();
+    this.updateCue();
   }
 
   private tick(): void {
@@ -250,6 +309,8 @@ export class DialogueBox {
     this.timer = undefined;
     this.shown = this.line?.text.length ?? 0;
     this.render();
+    this.wrap = this.wrapKey();
+    this.updateCue();
     const ms = this.opts.autoAdvanceMs;
     if (ms !== undefined && ms > 0) {
       this.autoTimer = setTimeout(() => this.next(), ms);
@@ -267,29 +328,63 @@ export class DialogueBox {
     this.beginLine();
   }
 
-  /**
-   * Jumps down to words still below the box, with the last line already read at the top. False when there is
-   * nothing more to show: the line fits, or the box has no layout or cannot scroll further.
-   */
-  private showMore(): boolean {
+  /** The wrapped lines where they are now (so scrolling by hand counts), and the first with words still below the box, or -1. */
+  private findBelow(): { rows: DOMRect[]; top: number; next: number } {
     const box = this.element;
     const range = this.doc.createRange?.();
-    if (!range || !box.clientHeight) return false;
+    if (!range || !box.clientHeight) return { rows: [], top: 0, next: -1 };
     range.selectNodeContents(this.visualEl);
-    // One rect for each wrapped line, where it is now, so scrolling by hand is counted.
+    // One rect for each wrapped line.
     const rows = Array.from(range.getClientRects());
     const top = box.getBoundingClientRect().top + box.clientTop;
     const bottom = top + box.clientHeight;
-    const next = rows.findIndex((r) => r.bottom - bottom > r.height * UNREAD_SHARE);
+    return { rows, top, next: rows.findIndex((r) => r.bottom - bottom > r.height * UNREAD_SHARE) };
+  }
+
+  /**
+   * Jumps down to words still below the box, with the last line already read at the top. False when there is
+   * nothing more to show: the line fits, the box has no layout, or it cannot move as much as half a line.
+   */
+  private showMore(): boolean {
+    const box = this.element;
+    const { rows, top, next } = this.findBelow();
     const hidden = rows[next];
     if (!hidden) return false;
     const read = rows[next - 1];
-    // A box too short for two lines has the last read line at the top already: move on to the hidden one.
-    const step = read && read.top - top >= 1 ? read.top - top : hidden.top - top;
+    const half = hidden.height / 2;
+    // A short box, or one scrolled by hand, has the last read line at the top already: move on to the hidden one.
+    const step = read && read.top - top >= half ? read.top - top : hidden.top - top;
     const before = box.scrollTop;
     box.scrollTop = before + Math.max(0, step);
-    return box.scrollTop > before;
+    this.updateCue();
+    return box.scrollTop - before >= half;
   }
+
+  /** Shown once the line has finished typing, while words are below the box. */
+  private readonly updateCue = (): void => {
+    this.cueEl.hidden = this.timer !== undefined || this.findBelow().next < 0;
+  };
+
+  private wrapKey(): string {
+    const size = this.doc.defaultView?.getComputedStyle?.(this.visualEl).fontSize;
+    return `${this.visualEl.clientWidth}|${size}`;
+  }
+
+  /** One frame later, so that nothing is changed from inside the observer's own callback. */
+  private readonly onResize = (): void => {
+    const win = this.doc.defaultView;
+    if (!win || this.destroyed || this.frame !== undefined) return;
+    this.frame = win.requestAnimationFrame(() => {
+      this.frame = undefined;
+      const wrap = this.wrapKey();
+      // Rewrapped words (window or text size): back to the first one, so none are left unread above the view.
+      if (wrap !== this.wrap) {
+        this.wrap = wrap;
+        this.element.scrollTop = 0;
+      }
+      this.updateCue();
+    });
+  };
 
   private readonly onAdvance = (): void => {
     const line = this.line;
@@ -335,6 +430,12 @@ export class DialogueBox {
     releaseSheet(this.doc);
     this.clearTimers();
     this.element.removeEventListener('click', this.onAdvance);
+    this.element.removeEventListener('scroll', this.updateCue);
+    this.observer?.disconnect();
+    this.observer = undefined;
+    if (this.frame !== undefined) this.doc.defaultView?.cancelAnimationFrame(this.frame);
+    this.frame = undefined;
+    this.cueEl.remove();
     this.doc.removeEventListener('keydown', this.onKey);
     this.element.remove();
     if (this.liveTimer !== undefined) clearTimeout(this.liveTimer);

@@ -2,7 +2,7 @@
 id: T-2026
 title: Dialogue box in short windows with the largest text, a cue for more words and fewer presses
 kind: task
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: low

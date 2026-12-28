@@ -103,6 +103,12 @@
           max-height: 35dvh !important;
         }
       }
+      /* The largest text: less room above the line, so the third wrapped line is whole and not cut at its foot. Not in lower windows, which hold two lines: there it would only let the tops of the third one peek in. */
+      @media (max-height: 500px) and (min-height: 340px) {
+        html[data-text-size="max"] .dialogue-box {
+          padding-top: 0.5rem !important;
+        }
+      }
       /* Small windows (zoom, large text): Hint and Keep going take the top-left corner, level with Menu, off the game picture. !important beats the inline styles. */
       @media (max-width: 1023px), (max-height: 575px) {
         [data-hint-button],
@@ -156,6 +162,10 @@
       }
       /* No soft shadows or blue edges here. A switched-on button keeps its ring. */
       html[data-high-contrast="true"] .dialogue-box {
+        box-shadow: inset 0 0 0 2px #ffffff !important;
+      }
+      html[data-high-contrast="true"] .dialogue-box__more {
+        background: #000000 !important;
         box-shadow: inset 0 0 0 2px #ffffff !important;
       }
       html[data-high-contrast="true"] [role="dialog"],
