@@ -2,7 +2,7 @@
 id: T-2089
 title: Tachyon steered fully up goes behind the mission line with largest text
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: T-1933
 priority: low
