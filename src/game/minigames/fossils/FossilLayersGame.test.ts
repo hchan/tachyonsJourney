@@ -694,6 +694,38 @@ describe('FossilLayersGame placed cards in high contrast (T-2006)', () => {
     ],
   ];
 
+  /** Every fossil card as it stands: attributes, styles and words. A style never set is full. */
+  const cardsNow = () =>
+    byAge(mk()).map((name) => {
+      const b = card(name)!;
+      return {
+        name,
+        attrs: { ...b.attrs },
+        style: { opacity: '1', ...b.style },
+        parts: b.children.map((c) => ({
+          style: { opacity: '1', ...c.style },
+          text: c.textContent,
+        })),
+      };
+    });
+
+  it.each([false, true])(
+    'leaves the cards as in a fresh game after a switch and a retry, from high contrast %s',
+    (from) => {
+      begin(!from);
+      const fresh = cardsNow();
+      begin(from);
+      byAge(mk())
+        .slice(0, 2)
+        .forEach((name, i) => place(name, i));
+      wrong();
+      missAgain();
+      contrast(!from);
+      h!.click(h!.panelButton('Try again'));
+      expect(cardsNow()).toEqual(fresh);
+    },
+  );
+
   it.each(stages)('updates cards already placed at each switch, %s', (_name, placed, play) => {
     const names = byAge(mk()).slice(0, placed);
     for (const from of [false, true]) {

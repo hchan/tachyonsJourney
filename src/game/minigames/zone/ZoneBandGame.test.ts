@@ -2014,6 +2014,23 @@ describe('ZoneBandGame follows high contrast mid-game (T-1997)', () => {
     }
   });
 
+  it.each(
+    [init05, push].flatMap((which) =>
+      [false, true].map((startedHigh) => [which.spec.id, startedHigh, which] as const),
+    ),
+  )('%s: a shutdown in high contrast leaves nothing, begun high %s', (_id, startedHigh, which) => {
+    const live = open(startedHigh, which);
+    some(live.game);
+    if (!startedHigh) live.game.onHighContrastChange(true);
+    h.shutdown();
+    expect(live.images.size).toBe(0);
+    expect(live.textures.size).toBe(0);
+    // The one Graphics the game draws on is on the display list, which Phaser empties itself.
+    // Every Graphics used to bake a picture is already gone.
+    expect([...live.layers].map((l) => l.depth)).toEqual([-2]);
+    expect(h.sceneListeners()).toBe(0);
+  });
+
   it.each([
     ['ch05', init05],
     ['ch07', push],
