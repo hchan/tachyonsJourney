@@ -766,6 +766,82 @@ describe('SpinPairGame ring clear of the words', () => {
     expect(ringX()).toBe(120);
   });
 
+  // Measured in a browser at normal text, in an 800x450 window: the words start 251px down with
+  // no move line and 228px with one, so the line takes its height (17) and the gap under it (6).
+  it('does not jump aside when her first move fills the move line', () => {
+    open('normal');
+    const scene = h!.scene as unknown as {
+      status: { offsetHeight: number };
+      moveLine: { textContent: string };
+    };
+    scene.status.offsetHeight = 17;
+    layOut(450, 251);
+    refit();
+    expect(ringX()).toBe(120);
+    scene.moveLine.textContent = 'Move 1 of 4: UP';
+    layOut(450, 228);
+    refit();
+    expect(ringX()).toBe(120);
+  });
+
+  /** Gives the shared Hint button a box in CSS px; hidden, it measures as nothing. */
+  function placeHint(left: number, top: number, width: number, height: number): FakeNode {
+    const hint = ui().parent!.children.find((n) => n.attrs['data-hint-button'] !== undefined)!;
+    const box = { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height };
+    for (const [key, value] of Object.entries(box))
+      Object.defineProperty(hint, key, {
+        configurable: true,
+        get: () => (hint.hidden ? 0 : value),
+      });
+    return hint;
+  }
+  /** The lit "up" dot's top edge in CSS px, in an overlay of this height. */
+  const dotTop = (height: number): number => {
+    const [, y, r] = circles('up').at(-1)!;
+    return ((y - r) * height) / 720;
+  };
+
+  // Measured in a browser: at 480x270 with the largest text, Hint is 16,16 to 103,82.
+  it('sets the side ring low enough for its lit up dot to clear the Hint button', () => {
+    open('max');
+    layOut(270, 0);
+    placeHint(16, 16, 87, 66);
+    // The middle of the pulse, where the lit dot is biggest.
+    (h!.scene as unknown as { pulse: { k: number } }).pulse.k = 0.5;
+    refit();
+    expect(dotTop(270)).toBeGreaterThan(82);
+    // Tachyon moves down with her, and both stay on the stage.
+    const ringY = circles('up')[0]![1];
+    expect(pics.you().y - ringY).toBeCloseTo(508 - 320);
+    expect(pics.you().y + 44 * pics.you().scale).toBeLessThan(720);
+  });
+
+  it('keeps the ring there while Hint is hidden, and leaves it hidden', () => {
+    open('max');
+    layOut(270, 0);
+    const hint = placeHint(16, 16, 87, 66);
+    refit();
+    const low = circles('up')[0]![1];
+    expect(low).toBeGreaterThan(320);
+    hint.hidden = true; // a miss panel, or the win
+    refit();
+    expect(circles('up')[0]![1]).toBe(low);
+    expect(hint.hidden).toBe(true);
+  });
+
+  // Measured in a browser: at 1280x720 with the largest text, Hint is at the top right.
+  it('leaves the side ring where it was where Hint is out of its way', () => {
+    open('max');
+    layOut(270, 0);
+    placeHint(16, 16, 87, 66);
+    refit();
+    layOut(720, 0);
+    placeHint(1164, 104, 100, 88);
+    refit();
+    expect(circles('up')[0]!.slice(0, 2)).toEqual([120, 320]);
+    expect(pics.you().y).toBe(508);
+  });
+
   it('keeps the place the text is scrolled to while it measures', () => {
     open('normal');
     const text = ui()

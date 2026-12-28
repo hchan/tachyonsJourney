@@ -1661,3 +1661,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In high contrast, Harry and Helen keep their square and round outlines in the fusion game until their last flight ends. (T-2007)
 - In high contrast, the two redshift cards named after a missed Check have their thick dashed border again. (T-2008)
 - A new test checks that every mini-game with its own high-contrast drawing follows the setting when it changes mid-game. (T-2001)
+- In small windows the spin pair ring now sits clear of the Hint button and no longer jumps aside on her first move. (T-2009)
