@@ -36,12 +36,16 @@ const STEAM_CYCLE_MS = 1600;
 const PICTURE_HALF = 90;
 /** In the fitted layout the picture may be drawn flatter, but no smaller than this. */
 const MIN_PICTURE_SCALE = 0.6;
+/** And flatter still where it must be, to leave one line of the how-to (480x270, largest text). */
+const SQUEEZED_PICTURE_SCALE = 0.33;
 /** Space (CSS px) kept between the lines, the picture and the buttons in the fitted layout. */
 const LAYOUT_GAP = 4;
 /** Below this frame height (CSS px) text stops shrinking with the picture, so it crowds it. */
 const SHORT_FRAME = DESIGN_HEIGHT * UI_SCALE_MIN;
 /** Below this frame height the largest text leaves no two lines of the how-to: it is capped. */
 const CAPPED_FRAME = 450;
+/** The largest the capped text is (CSS px) in a frame this tall: see capText. */
+const capPx = (height: number): number => Math.max(16, height / 9 - 20);
 /** A paragraph's own 1em at normal text size, smaller as text grows. */
 const LINE_MARGIN = 'clamp(4px, calc((32px - 0.75rem) * var(--ui-scale,1)), 1em) 0';
 /** How far in from its own side, and how far down, a corner button reaches (CSS px). */
@@ -327,6 +331,9 @@ export class ZoneBandGame extends MiniGameScene {
   private dom!: HTMLElement;
   /** The intro and how-to: the only part that scrolls when large text leaves too little room. */
   private about!: HTMLElement;
+  private how!: HTMLElement;
+  /** Line height (CSS px) while that box is one line tall; else 0, and the browser scrolls it. */
+  private lineStep = 0;
   /** The status region: the hint line and "In the zone". */
   private live!: HTMLElement;
   private bar!: HTMLElement;
@@ -403,6 +410,7 @@ export class ZoneBandGame extends MiniGameScene {
     this.intro = intro;
     if (intro) intro.style.maxWidth = 'max(720px, 30em)';
     const how = document.createElement('p');
+    this.how = how;
     how.textContent = this.miniInit.spec.howToPlay;
     this.msg = document.createElement('p');
     this.zoneEl = document.createElement('p');
@@ -417,6 +425,7 @@ export class ZoneBandGame extends MiniGameScene {
     live.append(this.msg, this.zoneEl);
     this.live = live;
     this.about.append(how);
+    this.about.addEventListener('wheel', (e: WheelEvent) => this.onWheel(e));
     this.dom.append(this.about, live);
     const bar = document.createElement('div');
     this.bar = bar;
@@ -599,6 +608,13 @@ export class ZoneBandGame extends MiniGameScene {
       p.style.display = '';
       p.style.margin = LINE_MARGIN;
     }
+    this.lineStep = 0;
+    this.how.style.margin = LINE_MARGIN;
+    this.how.style.lineHeight = '';
+    if (this.intro) {
+      this.intro.style.margin = '0 auto 6px';
+      this.intro.style.lineHeight = '';
+    }
     this.setBarTight(false);
     this.bar.style.paddingRight = '';
     this.pictureY = Y;
@@ -640,7 +656,7 @@ export class ZoneBandGame extends MiniGameScene {
    * at 20px in a 360px frame, rising to 30px at 450px. Normal text is already smaller.
    */
   private capText(height: number): void {
-    const px = Math.max(16, height / 9 - 20);
+    const px = capPx(height);
     this.dom.style.fontSize = `min(${uiFont(1.25)}, ${px}px)`;
     // The concept line stays a step smaller than the how-to, as at full size.
     if (this.intro) this.intro.style.fontSize = `min(${uiFont(1)}, ${px * 0.8}px)`;
@@ -702,28 +718,84 @@ export class ZoneBandGame extends MiniGameScene {
     const overflows = (): boolean => about.scrollHeight > about.clientHeight;
     this.clearPrivacyLink();
     about.style.cssText = scrollCss();
+    let gap = LAYOUT_GAP;
+    let smallest = MIN_PICTURE_SCALE;
     if (overflows()) {
       // Still too much: slim the bar, then let the intro and how-to scroll in what is left.
       this.setBarTight(true);
       this.clearPrivacyLink();
       about.style.cssText = scrollCss();
       if (overflows()) {
+        // Less than a line left: with no gaps and a flatter picture there may be room for one.
+        const oneLine = Math.ceil(1.25 * capPx(box.height));
+        const under = top - LAYOUT_GAP;
+        if (
+          box.height < CAPPED_FRAME &&
+          barTop() - top - rest < oneLine &&
+          barTop() - under - oneLine - this.statusRoom >=
+            2 * PICTURE_HALF * SQUEEZED_PICTURE_SCALE * k
+        ) {
+          this.showOneLine(oneLine, under, side);
+          gap = 0;
+          smallest = SQUEEZED_PICTURE_SCALE;
+        }
         about.style.cssText += 'pointer-events:auto;';
         about.tabIndex = 0;
-        about.scrollTop = scrolled;
+        // In the one-line box, back to the start of the line it was on: never two half lines.
+        about.scrollTop = this.lineStep
+          ? Math.floor((scrolled + 1) / this.lineStep) * this.lineStep
+          : scrolled;
       }
     }
 
     const liveBox = live.getBoundingClientRect();
-    const slotTop = (liveBox.top + liveBox.height - box.top + LAYOUT_GAP) / k;
-    const slotBottom = (barTop() - LAYOUT_GAP) / k;
+    const slotTop = (liveBox.top + liveBox.height - box.top + gap) / k;
+    const slotBottom = (barTop() - gap) / k;
     const fits = (slotBottom - slotTop) / (2 * PICTURE_HALF);
-    this.pictureScale = Math.min(1, Math.max(MIN_PICTURE_SCALE, fits));
+    this.pictureScale = Math.min(1, Math.max(smallest, fits));
     const half = PICTURE_HALF * this.pictureScale;
     this.pictureY =
-      fits < MIN_PICTURE_SCALE
+      fits < smallest
         ? (slotTop + slotBottom) / 2
         : Math.min(slotBottom - half, Math.max(slotTop + half, Y));
+  }
+
+  /**
+   * The intro and how-to from `top` down as one line: every line in the box is as tall as the box,
+   * with no gaps, so each step of a key or the wheel shows the next one whole.
+   */
+  private showOneLine(line: number, top: number, side: number): void {
+    this.lineStep = line;
+    this.dom.style.paddingTop = `${top}px`;
+    this.live.style.cssText = `margin:0;min-height:${this.statusRoom}px;`;
+    for (const p of this.intro ? [this.intro, this.how] : [this.how]) {
+      p.style.margin = '0 auto';
+      p.style.lineHeight = `${line}px`;
+    }
+    this.about.style.cssText = `max-height:${line}px;overflow:auto;margin:0 ${side}px;`;
+    // Slim, so that beside one line it does not look like a white block.
+    this.about.style.cssText +=
+      'scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.7) transparent;';
+    // The page's focus ring reaches 5px out, across the status line: this one hugs the box.
+    this.about.style.cssText += 'outline-offset:-1px !important;';
+  }
+
+  /** A wheel notch is several of those lines tall: it moves one. Ctrl and wheel is zoom. */
+  private onWheel(e: WheelEvent): void {
+    if (!this.lineStep || e.ctrlKey || !e.deltaY) return;
+    e.preventDefault();
+    // Firefox counts a notch in lines, not px.
+    const far = e.deltaMode ? this.lineStep : Math.min(Math.abs(e.deltaY), this.lineStep);
+    this.about.scrollTop += Math.sign(e.deltaY) * far;
+  }
+
+  /** Which way a key scrolls the how-to: 1 down, -1 up, 0 not one of its line keys. */
+  private lineKey(e: KeyboardEvent): number {
+    // With these held it is the browser's shortcut, such as Cmd and Down.
+    if (e.ctrlKey || e.metaKey || e.altKey) return 0;
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') return 1;
+    if (e.key === 'ArrowUp' || e.key === 'PageUp') return -1;
+    return e.key === ' ' ? (e.shiftKey ? -1 : 1) : 0;
   }
 
   protected override releaseHeldInput(): void {
@@ -738,6 +810,17 @@ export class ZoneBandGame extends MiniGameScene {
     if (sys && !sys.isActive()) return;
     const target = e.target as { closest?: (sel: string) => unknown } | null;
     if (target?.closest?.('[role=dialog]')) return;
+    // In the one-line box the browser's own steps would jump over lines.
+    const way = this.lineStep && e.target === this.about ? this.lineKey(e) : 0;
+    if (way) {
+      e.preventDefault();
+      // The next line start that way, also from part-way through a line (a touchpad's scroll).
+      // The added px is leeway: a scroll position can be a fraction off.
+      const at = (this.about.scrollTop + way) / this.lineStep;
+      const line = way > 0 ? Math.floor(at) + 1 : Math.ceil(at) - 1;
+      this.about.scrollTop = line * this.lineStep;
+      return;
+    }
     const onButton = (e.target as HTMLElement | null)?.tagName === 'BUTTON';
     const activate = e.key === ' ' || e.key === 'Enter';
     // On the scrolling text these keys scroll it: they never shoot or change the strength.

@@ -2,7 +2,7 @@
 id: T-2109
 title: Zone game hides its intro and how-to at 480x270 with largest text
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: low
