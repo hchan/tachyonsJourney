@@ -64,16 +64,41 @@ function fakeEl(): Record<string, unknown> {
   return el;
 }
 
+/** One shape of a painted picture: its colour, how solid it is, and which spots it covers. */
+interface Fill {
+  colour: number;
+  alpha: number;
+  covers: (x: number, y: number) => boolean;
+}
+
+/** What a Graphics painted. `left` and `top` are where its (0, 0) sits in the baked texture. */
+interface Painting {
+  width: number;
+  height: number;
+  left: number;
+  top: number;
+  fills: Fill[];
+}
+
 /** A picture on screen: the last value given to each setter, and how many transforms it got. */
 interface Pic {
   key: string;
   x: number;
   y: number;
   scale: number;
+  scaleY: number;
+  rotation: number;
   alpha: number;
   visible: boolean;
   moves: number;
   destroyed: boolean;
+  depth: number;
+  tint: number;
+  blend: string;
+  originX: number;
+  originY: number;
+  colours: number[];
+  alphas: number[];
 }
 
 function fakePic(key: string): Pic & Record<string, unknown> {
@@ -82,21 +107,87 @@ function fakePic(key: string): Pic & Record<string, unknown> {
     x: 0,
     y: 0,
     scale: 1,
+    scaleY: 1,
+    rotation: 0,
     alpha: 1,
     visible: true,
     moves: 0,
     destroyed: false,
+    depth: 0,
+    tint: 0xffffff,
+    blend: 'NORMAL',
+    originX: 0,
+    originY: 0,
+    colours: [],
+    alphas: [],
   };
-  for (const k of ['setDepth', 'setTint', 'setBlendMode', 'setDisplayOrigin', 'once'])
-    pic[k] = () => pic;
+  pic['once'] = () => pic;
+  pic['setDepth'] = (d: number) => ((pic.depth = d), pic);
+  pic['setTint'] = (c: number) => ((pic.tint = c), pic);
+  pic['setBlendMode'] = (b: string) => ((pic.blend = b), pic);
+  pic['setDisplayOrigin'] = (x: number, y: number) => ((pic.originX = x), (pic.originY = y), pic);
   pic['setVisible'] = (v: boolean) => ((pic.visible = v), pic);
-  pic['setColors'] = pic['setAlphas'] = () => pic;
+  pic['setColors'] = (c: number[]) => ((pic.colours = c), pic);
+  pic['setAlphas'] = (a: number[]) => ((pic.alphas = a), pic);
   pic['setPosition'] = (x: number, y: number) => ((pic.x = x), (pic.y = y), pic.moves++, pic);
-  pic['setScale'] = (s: number) => ((pic.scale = s), pic.moves++, pic);
-  pic['setRotation'] = () => (pic.moves++, pic);
+  pic['setScale'] = (x: number, y = x) => ((pic.scale = x), (pic.scaleY = y), pic.moves++, pic);
+  pic['setRotation'] = (r: number) => ((pic.rotation = r), pic.moves++, pic);
   pic['setAlpha'] = (a: number) => ((pic.alpha = a), pic.moves++, pic);
   pic['destroy'] = () => void (pic.destroyed = true);
   return pic;
+}
+
+function inPolygon(pts: { x: number; y: number }[], x: number, y: number): boolean {
+  let inside = false;
+  pts.forEach((a, i) => {
+    const b = pts[(i + 1) % pts.length]!;
+    if (a.y <= y !== b.y <= y && x < a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x))
+      inside = !inside;
+  });
+  return inside;
+}
+
+/**
+ * A Graphics that keeps the shapes it was asked to fill; also a picture, as one that is not baked
+ * stays on screen. A fill method missing here fails the scene, rather than going unmeasured.
+ */
+function fakeGraphics(bake: (key: string, painting: Painting) => void) {
+  const g = fakePic('graphics');
+  const fills: Fill[] = [];
+  let style = { colour: 0, alpha: 1 };
+  let path: { x: number; y: number }[] = [];
+  let left = 0;
+  let top = 0;
+  const does = (name: string, f: (...a: number[]) => void): void => {
+    g[name] = (...a: number[]) => (f(...a), g);
+  };
+  does('translateCanvas', (x, y) => ((left = x!), (top = y!)));
+  does('fillStyle', (colour, alpha = 1) => (style = { colour: colour!, alpha }));
+  does('fillRect', (x, y, w, h) =>
+    fills.push({
+      ...style,
+      covers: (px, py) => px >= x! && px < x! + w! && py >= y! && py < y! + h!,
+    }),
+  );
+  does('fillCircle', (x, y, r) =>
+    fills.push({ ...style, covers: (px, py) => Math.hypot(px - x!, py - y!) <= r! }),
+  );
+  does('beginPath', () => (path = []));
+  does('moveTo', (x, y) => path.push({ x: x!, y: y! }));
+  does('lineTo', (x, y) => path.push({ x: x!, y: y! }));
+  does('fillPath', () => {
+    const pts = [...path];
+    fills.push({ ...style, covers: (px, py) => inPolygon(pts, px, py) });
+  });
+  // Outlines and arcs are thin lines here: they cannot brighten a whole picture.
+  for (const name of ['lineStyle', 'arc', 'closePath', 'strokePath', 'clear'])
+    does(name, () => undefined);
+  g['generateTexture'] = (key: string, width: number, height: number) => (
+    bake(key, { width, height, left, top, fills }),
+    g
+  );
+  g['destroy'] = vi.fn(() => void (g.destroyed = true));
+  return Object.assign(g, { fills });
 }
 
 /** How many times any picture has been placed, turned, sized or faded. */
@@ -123,8 +214,8 @@ function build(
       return e;
     },
   });
-  const g: Record<string, unknown> = {};
   const textures = new Set<string>();
+  const paintings = new Map<string, Painting>();
   const baked: string[] = [];
   const pics: (Pic & Record<string, unknown>)[] = [];
   const pic = (key: string): Pic & Record<string, unknown> => {
@@ -134,32 +225,22 @@ function build(
   };
   const ropes: { pic: Pic; points: { x: number; y: number }[] }[] = [];
   const rects: number[][] = [];
-  for (const k of [
-    'translateCanvas',
-    'fillCircle',
-    'fillRect',
-    'setDepth',
-    'clear',
-    'lineStyle',
-    'beginPath',
-    'arc',
-    'strokePath',
-    'fillStyle',
-    'moveTo',
-    'lineTo',
-    'closePath',
-    'fillPath',
-  ])
-    g[k] = () => g;
-  g['destroy'] = vi.fn();
-  g['generateTexture'] = (key: string) => (textures.add(key), baked.push(key), g);
-  // stillArt destroys one Graphics for each picture; `g` is the first, the others are copies.
-  let graphics = 0;
-  const addGraphics = () => (graphics++ === 0 ? g : { ...g, destroy: vi.fn() });
-  const rect: Record<string, unknown> = {};
-  const alphas: number[] = [];
-  rect['setDepth'] = () => rect;
-  rect['setAlpha'] = (a: number) => (alphas.push(a), rect);
+  const rectPics: { pic: Pic; colour: number; fillAlpha: number; w: number; h: number }[] = [];
+  const bake = (key: string, painting: Painting): void => {
+    textures.add(key);
+    baked.push(key);
+    paintings.set(key, painting);
+  };
+  // stillArt destroys one Graphics for each picture; `g` is the first.
+  const g = fakeGraphics(bake);
+  const graphics = [g];
+  let asked = 0;
+  const addGraphics = () => {
+    if (asked++ === 0) return g;
+    const next = fakeGraphics(bake);
+    graphics.push(next);
+    return next;
+  };
   const cam = {
     setBackgroundColor: vi.fn(),
     off: vi.fn(),
@@ -192,7 +273,13 @@ function build(
     cameras: { main: cam },
     add: {
       graphics: addGraphics,
-      rectangle: (x: number, y: number, w: number, h: number) => (rects.push([x, y, w, h]), rect),
+      rectangle: (x: number, y: number, w: number, h: number, colour = 0, fillAlpha = 1) => {
+        const p = fakePic('rectangle');
+        Object.assign(p, { x, y });
+        rects.push([x, y, w, h]);
+        rectPics.push({ pic: p, colour, fillAlpha, w, h });
+        return p;
+      },
       image: (_x: number, _y: number, key: string) => pic(key),
       rope: (
         _x: number,
@@ -233,7 +320,6 @@ function build(
     cam,
     tweens,
     time,
-    alphas,
     sounds,
     handlers,
     change,
@@ -243,6 +329,9 @@ function build(
     pics,
     ropes,
     rects,
+    rectPics,
+    graphics,
+    paintings,
     resumers,
     resume: (): void => resumers.forEach((f) => f()),
   };
@@ -489,20 +578,6 @@ describe('WormholeScene', () => {
     expect(skip.removeEventListener.mock.calls[0]).toEqual(added);
   });
 
-  it('flashes once after the heart forms: alpha peaks, then fades back to 0', () => {
-    const t = build(false);
-    t.scene.init({});
-    t.scene.create();
-    t.scene.update(0, m.HEART_START_MS + m.HEART_FORM_MS);
-    const peak = Math.max(...t.alphas);
-    expect(peak).toBeGreaterThan(0);
-    expect(peak).toBeLessThan(0.6);
-    t.scene.update(0, 450);
-    t.scene.update(0, 1000);
-    expect(t.alphas.at(-1)).toBe(0);
-    expect(t.alphas.filter((a) => a === peak)).toHaveLength(1);
-  });
-
   it('stopping mid-fade removes the fade listener and never reports done', () => {
     const t = build(false);
     const onDone = vi.fn();
@@ -607,7 +682,7 @@ describe('WormholeScene pictures (T-2042)', () => {
     for (const { pic } of t.ropes) expect(pic).toMatchObject({ x: 640, y: 360 });
     expect(named(t.pics, 'wh-shade')).toMatchObject({ x: 640, y: 612.5 });
     expect(named(t.pics, 'wh-heart').scale).toBeCloseTo(1, 1);
-    expect(t.rects).toEqual([[640, 360, 1280, 720]]);
+    expect(t.rects).toEqual([]);
   });
 
   it('lets the bands pass any spot at most 3 times in any second', () => {
@@ -686,6 +761,175 @@ describe('WormholeScene pictures (T-2042)', () => {
     expect(inPatch.length).toBeGreaterThan(0);
     for (const s of inPatch) expect(s.alpha).toBe(0);
     expect(Math.max(...sparkles.map((s) => s.alpha))).toBeGreaterThan(0.5);
+  });
+});
+
+type Built = ReturnType<typeof build>;
+
+const channels = (c: number): number[] => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+/** Relative luminance of a colour given as 0 to 255 for each channel. */
+const luminance = (rgb: number[]): number =>
+  rgb
+    .map((v) => v / 255)
+    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+
+/** The colour and solidness a painted picture has at one spot of its own. */
+function texel(fills: Fill[], x: number, y: number): { rgb: number[]; alpha: number } {
+  let rgb = [0, 0, 0];
+  let alpha = 0;
+  for (const f of fills) {
+    if (!f.covers(x, y)) continue;
+    rgb = channels(f.colour).map((v, i) => v * f.alpha + rgb[i]! * (1 - f.alpha));
+    alpha = f.alpha + alpha * (1 - f.alpha);
+  }
+  return { rgb: rgb.map((v) => (alpha ? v / alpha : 0)), alpha };
+}
+
+/** Lays one spot of one picture, rectangle or Graphics over the colour already there. */
+type Layer = { depth: number; over: (under: number[], x: number, y: number) => number[] };
+
+function lay(p: Pic, under: number[], rgb: number[], alpha: number): number[] {
+  const tint = channels(p.tint);
+  const solid = alpha * p.alpha;
+  return under.map((v, i) => {
+    const top = (rgb[i]! * tint[i]!) / 255;
+    return p.blend === 'ADD' ? Math.min(255, v + top * solid) : top * solid + v * (1 - solid);
+  });
+}
+
+/** A spot of the screen in a picture's own units, from the point it was placed at. */
+function local(p: Pic, x: number, y: number): [number, number] {
+  const cos = Math.cos(p.rotation);
+  const sin = Math.sin(p.rotation);
+  return [
+    ((x - p.x) * cos + (y - p.y) * sin) / p.scale,
+    ((y - p.y) * cos - (x - p.x) * sin) / p.scaleY,
+  ];
+}
+
+/** Everything on screen, back to front. */
+function layers(t: Built): Layer[] {
+  const shown = (p: Pic): boolean => p.visible && !p.destroyed && p.alpha > 0 && p.scale > 0;
+  const out: Layer[] = [];
+  for (const p of t.pics) {
+    const art = t.paintings.get(p.key)!;
+    const rope = t.ropes.find((r) => r.pic === p);
+    if (!shown(p)) continue;
+    out.push({
+      depth: p.depth,
+      over: (under, x, y) => {
+        if (!rope) {
+          const [lx, ly] = local(p, x, y);
+          const u = lx + p.originX;
+          const v = ly + p.originY;
+          if (u < 0 || v < 0 || u >= art.width || v >= art.height) return under;
+          const c = texel(art.fills, u - art.left, v - art.top);
+          return c.alpha ? lay(p, under, c.rgb, c.alpha) : under;
+        }
+        // A band is a ring: the picture's height lies across it, one colour and alpha a point.
+        const radius = Math.hypot(rope.points[0]!.x, rope.points[0]!.y);
+        const v = (Math.hypot(x - p.x, y - p.y) / p.scale) - radius + art.height / 2;
+        if (v < 0 || v >= art.height) return under;
+        const c = texel(art.fills, art.width / 2 - art.left, v - art.top);
+        if (!c.alpha) return under;
+        const [lx, ly] = local(p, x, y);
+        const angle = Math.atan2(ly, lx);
+        const gap = (q: { x: number; y: number }): number =>
+          1 - Math.cos(angle - Math.atan2(q.y, q.x));
+        const near = rope.points.reduce(
+          (best, q, i) => (gap(q) < gap(rope.points[best]!) ? i : best),
+          0,
+        );
+        const colour = channels(p.colours[near] ?? 0xffffff);
+        const rgb = c.rgb.map((n, i) => (n * colour[i]!) / 255);
+        return lay(p, under, rgb, c.alpha * (p.alphas[near] ?? 1));
+      },
+    });
+  }
+  for (const r of t.rectPics) {
+    if (!shown(r.pic)) continue;
+    out.push({
+      depth: r.pic.depth,
+      over: (under, x, y) => {
+        const [lx, ly] = local(r.pic, x, y);
+        return Math.abs(lx) <= r.w / 2 && Math.abs(ly) <= r.h / 2
+          ? lay(r.pic, under, channels(r.colour), r.fillAlpha)
+          : under;
+      },
+    });
+  }
+  // A Graphics that was never baked and destroyed draws itself.
+  for (const g of t.graphics) {
+    if (!shown(g)) continue;
+    out.push({
+      depth: g.depth,
+      over: (under, x, y) => {
+        const c = texel(g.fills, ...local(g, x, y));
+        return c.alpha ? lay(g, under, c.rgb, c.alpha) : under;
+      },
+    });
+  }
+  return out.sort((a, b) => a.depth - b.depth);
+}
+
+/** A grid over the whole 1280x720 picture, out to its corners. */
+const SPOTS = Array.from({ length: 17 * 9 }, (_v, i) => ({
+  x: 1 + (i % 17) * (1278 / 16),
+  y: 1 + Math.floor(i / 17) * (718 / 8),
+}));
+
+/** How bright the drawn picture is at each spot, darkest first. */
+function brightness(t: Built): number[] {
+  const sky = channels(t.cam.setBackgroundColor.mock.calls.at(-1)?.[0] as number);
+  const stack = layers(t);
+  return SPOTS.map(({ x, y }) =>
+    luminance(stack.reduce((under, layer) => layer.over(under, x, y), sky)),
+  ).sort((a, b) => a - b);
+}
+
+describe('WormholeScene never covers the picture (T-2091)', () => {
+  // Luminance, 0 to 1. The bare sky is 0.0026; today the darkest spot peaks at 0.0028 and the
+  // middle one at 0.0066. A warm white cover at 2% over everything is past the first limit.
+  const DARKEST_MAX = 0.004;
+  const MEDIAN_MAX = 0.02;
+  const STEP_MS = 50;
+
+  it.each([
+    ['full motion', false, undefined, m.WORMHOLE_END_MS],
+    ['reduced motion', true, undefined, m.WORMHOLE_REDUCED_HOLD_MS],
+    ['reduced motion switched on in the tunnel', false, 1000, m.WORMHOLE_REDUCED_HOLD_MS + 1000],
+    ['reduced motion switched on after the heart forms', false, 6100, 6500],
+  ])('%s: most of the picture stays dark, start to end', (_name, reduced, switchAt, endMs) => {
+    const t = build(reduced);
+    t.scene.init({});
+    t.scene.create();
+    let brightest = 0;
+    for (let ms = 0; ms <= endMs + 500; ms += STEP_MS) {
+      if (ms > 0) t.scene.update(0, STEP_MS);
+      if (ms === switchAt) t.change(true);
+      const spots = brightness(t);
+      brightest = Math.max(brightest, spots.at(-1)!);
+      // A cover over everything lifts even the darkest spot; a near-full one lifts the middle one.
+      expect(spots[0], `darkest spot at ${ms} ms`).toBeLessThan(DARKEST_MAX);
+      expect(spots[spots.length >> 1], `middle spot at ${ms} ms`).toBeLessThan(MEDIAN_MAX);
+    }
+    // The measure does see the pictures: somewhere in the run a spot is bright.
+    expect(brightest).toBeGreaterThan(0.1);
+    // No bright full-screen rectangle waiting to be shown, even while it is see-through.
+    for (const r of t.rectPics) {
+      if (r.w < 1280 || r.h < 720) continue;
+      expect(luminance(channels(r.colour)), 'full-screen rectangle').toBeLessThan(DARKEST_MAX);
+    }
+    // The end fades to black, never to a bright colour.
+    expect(t.cam.fadeOut).toHaveBeenCalledOnce();
+    expect(t.cam.fadeOut.mock.calls[0]?.slice(1)).toEqual([0, 0, 0]);
+    // The page gets the caption and Skip only, neither with a backing that could fill the screen.
+    expect(t.els).toHaveLength(2);
+    for (const el of t.els)
+      expect(Object.keys(el['style'] as object).join()).not.toMatch(
+        /background|filter|boxShadow|mixBlend|cssText/i,
+      );
   });
 });
 

@@ -2,7 +2,7 @@
 id: T-2091
 title: Remove the wormhole flash that never shows
 kind: cleanup
-status: ready
+status: done
 chapter: ch12
 parent: T-1933
 priority: normal

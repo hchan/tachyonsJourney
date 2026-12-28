@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { SOUND_CUE_EVENT, SOUND_CUE_STOP_EVENT } from '../../../core/audio/cueEvents';
 import type { WormholeCueId } from '../../../core/audio/wormholeCue';
-import { FLASH_COLOUR, canFlash, flashAlpha, isSaturatedRed } from '../../../core/bigbangBeats';
+import { isSaturatedRed } from '../../../core/bigbangBeats';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { displayFontStack } from '../../ui/fonts';
@@ -290,14 +290,11 @@ export class WormholeScene extends Phaser.Scene {
   private elapsedMs = 0;
   private finished = false;
   private reduced = false;
-  private flashStarts: number[] = [];
-  private flashed = false;
   private heartCued = false;
   private art?: Art;
   private uiParent?: HTMLElement;
   /** The layout of the last draw, so a calm frame is redrawn only when the caption moves. */
   private drawnLayout = '';
-  private flashOverlay?: Phaser.GameObjects.Rectangle;
   private caption?: HTMLElement;
   private skipButton?: HTMLButtonElement;
   /** Set by a fresh non-repeat keydown on Skip; a key held from the previous screen never arms it (T-1099). */
@@ -348,8 +345,6 @@ export class WormholeScene extends Phaser.Scene {
   create(): void {
     this.elapsedMs = 0;
     this.finished = false;
-    this.flashStarts = [];
-    this.flashed = false;
     this.heartCued = false;
     this.reduced = this.readReducedMotion();
     this.refs = {
@@ -359,16 +354,6 @@ export class WormholeScene extends Phaser.Scene {
       events: this.game.events,
     };
     this.cameras.main.setBackgroundColor(SPACE_COLOUR);
-    this.flashOverlay = this.add
-      .rectangle(
-        DESIGN_WIDTH / 2,
-        DESIGN_HEIGHT / 2,
-        DESIGN_WIDTH,
-        DESIGN_HEIGHT,
-        FLASH_COLOUR,
-        0,
-      )
-      .setDepth(10);
     this.createDom();
     this.art = this.createArt();
     // Reduced motion: one calm frame (heart formed), no flow.
@@ -389,10 +374,7 @@ export class WormholeScene extends Phaser.Scene {
     this.reduced = value;
     if (this.finished) return;
     this.draw(value ? HEART_START_MS + HEART_FORM_MS : this.elapsedMs);
-    if (value) {
-      this.flashOverlay?.setAlpha(0);
-      this.emitHeartCue();
-    }
+    if (value) this.emitHeartCue();
   }
 
   update(_time: number, delta: number): void {
@@ -408,14 +390,6 @@ export class WormholeScene extends Phaser.Scene {
     }
     this.draw(this.elapsedMs);
     if (this.elapsedMs >= HEART_START_MS) this.emitHeartCue();
-    if (!this.flashed && this.elapsedMs >= HEART_START_MS + HEART_FORM_MS) {
-      this.flashed = true;
-      if (canFlash(this.flashStarts, this.elapsedMs)) this.flashStarts.push(this.elapsedMs);
-    }
-    if (this.flashOverlay) {
-      const last = Math.max(-Infinity, ...this.flashStarts);
-      this.flashOverlay.setAlpha(flashAlpha(this.elapsedMs - last, false) * 0.5);
-    }
     if (this.elapsedMs >= WORMHOLE_END_MS) this.finish();
   }
 
@@ -732,7 +706,6 @@ export class WormholeScene extends Phaser.Scene {
     for (const band of this.art?.bands ?? []) band.destroy();
     this.art = undefined;
     this.uiParent = undefined;
-    this.flashOverlay = undefined;
     refs?.cam?.off(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, this.complete, this);
     refs?.cam?.resetFX?.();
     refs?.tweens?.killAll();
