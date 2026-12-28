@@ -19,6 +19,7 @@ class FakeEl {
   type = '';
   constructor(readonly tag: string) {}
   setAttribute(): void {}
+  removeAttribute(): void {}
   replaceChildren(...c: FakeEl[]): void {
     this.children = c;
   }

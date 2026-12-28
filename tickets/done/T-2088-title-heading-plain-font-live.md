@@ -2,7 +2,7 @@
 id: T-2088
 title: The title heading follows Plain font as soon as it is ticked
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: T-1933
 priority: normal

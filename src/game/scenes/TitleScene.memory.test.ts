@@ -41,6 +41,7 @@ class FakeEl {
   textContent = '';
   type = '';
   setAttribute(): void {}
+  removeAttribute(): void {}
   replaceChildren(...c: FakeEl[]): void {
     this.children = c;
   }

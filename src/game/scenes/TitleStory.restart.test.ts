@@ -42,6 +42,9 @@ class FakeEl {
   setAttribute(k: string, v: string): void {
     this.attrs[k] = v;
   }
+  removeAttribute(k: string): void {
+    delete this.attrs[k];
+  }
   appendChild(c: FakeEl): void {
     c.parent = this;
     this.children.push(c);

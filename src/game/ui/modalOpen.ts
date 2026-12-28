@@ -13,7 +13,10 @@ export function otherModalOpen(
   return !!doc.querySelector?.(selector);
 }
 
-/** On the game box while a mini-game is up: index.html then draws the sheet described below. */
+/**
+ * On the game box while a mini-game or the Title is up: index.html then draws the sheet described
+ * below.
+ */
 const SHIELD_ATTR = 'data-dialog-shield';
 
 /** The dialogs the game box holds itself. The opening card sits deeper and keeps its own buttons. */
