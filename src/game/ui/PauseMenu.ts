@@ -60,14 +60,21 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
   let dialog: HTMLElement | null = null;
   let returnFocus: Focusable | null = null;
   let inert = false;
+  // Is Enter down, and are its repeats to be dropped because the Menu closed meanwhile.
+  let enterDown = false;
+  let dropRepeats = false;
   const cleanups: Array<() => void> = [];
   const listen = (
-    target: { addEventListener: (t: string, f: never) => void; removeEventListener: (t: string, f: never) => void },
+    target: {
+      addEventListener: (t: string, f: never, capture?: boolean) => void;
+      removeEventListener: (t: string, f: never, capture?: boolean) => void;
+    },
     type: string,
     fn: (e: never) => void,
+    capture = false,
   ): void => {
-    target.addEventListener(type, fn as never);
-    cleanups.push(() => target.removeEventListener(type, fn as never));
+    target.addEventListener(type, fn as never, capture);
+    cleanups.push(() => target.removeEventListener(type, fn as never, capture));
   };
 
   const sized = (b: HTMLElement): void => {
@@ -171,6 +178,7 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
   const closeMenu = (resume: boolean): void => {
     if (!open) return;
     open = false;
+    dropRepeats = enterDown;
     inert = false;
     confirm?.close();
     confirm = null;
@@ -239,6 +247,44 @@ export function mountPauseMenu(doc: Document, host: HTMLElement, opts: PauseMenu
     const tag = String(a.tagName ?? '').toUpperCase();
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || a.isContentEditable === true;
   };
+
+  // An Enter held on whatever closed the Menu (Resume, Done, Close, Yes) repeats onto the control that
+  // gets the focus, and would press it. Followed from mount: closing cannot ask which keys are down.
+  // Capture phase, so a dropped repeat reaches no control (some steer for as long as a key repeats).
+  // Also for a lost window or tab: the keyup may never arrive.
+  const forgetEnter = (): void => {
+    enterDown = false;
+    dropRepeats = false;
+  };
+  listen(
+    doc,
+    'keydown',
+    (e: KeyboardEvent) => {
+      if (e.key !== 'Enter') {
+        dropRepeats = false;
+        return;
+      }
+      enterDown = true;
+      if (!e.repeat) dropRepeats = false;
+      else if (dropRepeats) {
+        e.preventDefault();
+        e.stopPropagation?.(); // optional: some tests' key events are bare objects
+      }
+    },
+    true,
+  );
+  listen(
+    doc,
+    'keyup',
+    (e: KeyboardEvent) => {
+      if (e.key === 'Enter') forgetEnter();
+    },
+    true,
+  );
+  if (doc.defaultView) {
+    listen(doc.defaultView, 'blur', forgetEnter);
+    listen(doc.defaultView, 'visibilitychange', forgetEnter); // the document's event bubbles to the window
+  }
 
   listen(menuButton, 'click', openMenu);
   listen(doc, 'keydown', (e: KeyboardEvent) => {

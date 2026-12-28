@@ -69,6 +69,7 @@ class FakeEl {
 
 class FakeDoc extends FakeEl {
   activeElement: FakeEl | null = null;
+  defaultView = new FakeEl('window', this);
   constructor() {
     super('#document', null as unknown as FakeDoc);
     this.doc = this;
@@ -478,5 +479,166 @@ describe('mountPauseMenu feedback', () => {
     expect(dialogs()).toEqual([pause]);
     expect(pause?.attrs.inert).toBeUndefined();
     expect(doc.activeElement).toBe(fb);
+  });
+});
+
+// What a browser does with a key: the document hears it first (capture), then the focused element,
+// and an Enter that nobody cancelled clicks the focused button.
+function keyboard(doc: FakeDoc) {
+  const down = (key = 'Enter', repeat = false): { prevented: boolean } => {
+    const target = doc.activeElement;
+    let prevented = false;
+    let stopped = false;
+    const e = {
+      key,
+      repeat,
+      preventDefault: () => void (prevented = true),
+      stopPropagation: () => void (stopped = true),
+    };
+    doc.dispatch('keydown', e);
+    if (!stopped) target?.dispatch('keydown', e);
+    if (key === 'Enter' && !prevented && target?.tag === 'button') target.dispatch('click');
+    return { prevented };
+  };
+  const up = (key = 'Enter'): void => doc.dispatch('keyup', { key });
+  const hold = (repeats = 3): void => {
+    down();
+    for (let i = 0; i < repeats; i++) down('Enter', true);
+  };
+  return { down, up, hold };
+}
+
+describe('mountPauseMenu: an Enter held while the Menu closes', () => {
+  /** The game's control has the focus; `presses` counts its clicks, `heard` the keydowns that reach it. */
+  const game = () => {
+    const s = setup();
+    const control = s.doc.createElement('button');
+    const seen = { presses: 0, heard: 0 };
+    control.addEventListener('click', () => void seen.presses++);
+    control.addEventListener('keydown', () => void seen.heard++);
+    control.focus();
+    const keys = keyboard(s.doc);
+    const openMenu = (): void => s.doc.dispatch('keydown', { key: 'Escape' });
+    return { ...s, control, seen, keys, openMenu };
+  };
+
+  it('on Resume presses nothing behind the Menu; a new press after keyup does', () => {
+    const { keys, seen, openMenu, h, doc, control } = game();
+    openMenu();
+    keys.hold();
+    expect(h.isOpen()).toBe(false);
+    expect(doc.activeElement).toBe(control);
+    expect(seen).toEqual({ presses: 0, heard: 0 }); // not even a keydown: a "hold to move" button stays still
+    keys.up();
+    keys.down();
+    expect(seen.presses).toBe(1);
+  });
+
+  it.each(['Done', 'Close'])('on %s in a dialog opened from the Menu presses nothing behind', () => {
+    const { keys, seen, openMenu, h, doc, host } = game();
+    openMenu();
+    h.setInert(true);
+    const b = host.appendChild(doc.createElement('button'));
+    // What the shell does when Settings or the Fact book closes.
+    b.addEventListener('click', () => {
+      b.remove();
+      doc.activeElement = null; // a browser drops the focus of a removed node to the body
+      h.setInert(false);
+      h.close({ resume: true });
+    });
+    b.focus();
+    keys.hold();
+    expect(h.isOpen()).toBe(false);
+    expect(seen.presses).toBe(0);
+    keys.up();
+    keys.down();
+    expect(seen.presses).toBe(1);
+  });
+
+  it('does not reopen the Menu when the focus goes back to the Menu button', () => {
+    const { keys, btn, opts, h } = game();
+    btn('Menu').focus();
+    btn('Menu').dispatch('click');
+    keys.hold();
+    expect(h.isOpen()).toBe(false);
+    expect(opts.onPause).toHaveBeenCalledTimes(1);
+    keys.up();
+    keys.down();
+    expect(h.isOpen()).toBe(true);
+  });
+
+  it('on "Yes, go back" presses nothing on the screen that follows', () => {
+    const { keys, seen, openMenu, btn, opts, control } = game();
+    opts.onExitToTitle.mockImplementation(() => control.focus());
+    openMenu();
+    btn('Exit to title').dispatch('click');
+    btn('Yes, go back').focus();
+    keys.hold();
+    expect(opts.onExitToTitle).toHaveBeenCalledTimes(1);
+    expect(seen.presses).toBe(0);
+  });
+
+  it('leaves repeats alone when no Enter was held as the Menu closed', () => {
+    const { keys, seen, openMenu, btn } = game();
+    keys.down();
+    keys.up();
+    openMenu();
+    btn('Resume').dispatch('click'); // a mouse click
+    keys.hold(2);
+    expect(seen).toEqual({ presses: 1 + 1 + 2, heard: 1 + 1 + 2 });
+  });
+
+  it.each([
+    ['the key is let go', (d: FakeDoc) => d.dispatch('keyup', { key: 'Enter' })],
+    ['another key goes down', (d: FakeDoc) => d.dispatch('keydown', { key: 'a' })],
+    ['the window loses focus', (d: FakeDoc) => d.defaultView.dispatch('blur')],
+    ['the tab is hidden', (d: FakeDoc) => d.defaultView.dispatch('visibilitychange')],
+  ])('the guard ends when %s', (_name, end) => {
+    const { keys, openMenu, doc } = game();
+    openMenu();
+    keys.hold(1);
+    expect(keys.down('Enter', true).prevented).toBe(true);
+    end(doc);
+    expect(keys.down('Enter', true).prevented).toBe(false);
+  });
+
+  it('a fresh Enter is never swallowed, even when the keyup was lost', () => {
+    const { keys, seen, openMenu } = game();
+    openMenu();
+    keys.hold();
+    keys.down();
+    expect(seen.presses).toBe(1);
+    expect(keys.down('Enter', true).prevented).toBe(false);
+  });
+
+  it.each([
+    ['the window loses focus', (d: FakeDoc) => d.defaultView.dispatch('blur')],
+    ['the tab is hidden', (d: FakeDoc) => d.defaultView.dispatch('visibilitychange')],
+  ])('an Enter whose keyup is lost because %s does not start a guard later', (_name, lose) => {
+    const { keys, openMenu, btn, doc } = game();
+    keys.down();
+    lose(doc);
+    openMenu();
+    btn('Resume').dispatch('click');
+    expect(keys.down('Enter', true).prevented).toBe(false);
+  });
+
+  it('opening and closing quickly adds no listeners, and destroy removes them all', () => {
+    const { keys, openMenu, btn, doc, h } = game();
+    const listeners = (): number[] => [doc.count(), doc.defaultView.count()];
+    const mounted = listeners();
+    keys.down();
+    for (let i = 0; i < 5; i++) {
+      openMenu();
+      btn('Resume').dispatch('click');
+    }
+    expect(listeners()).toEqual(mounted);
+    keys.up();
+    expect(keys.down('Enter', true).prevented).toBe(false); // one keyup ends it
+    openMenu();
+    keys.hold();
+    h.destroy();
+    expect(listeners()).toEqual([0, 0]);
+    expect(keys.down('Enter', true).prevented).toBe(false);
   });
 });
