@@ -120,6 +120,20 @@ describe('every ThreeStage subclass disposes everything it made', () => {
     });
   }
 
+  it('ChapterStage with the burrow and the oak returns memory to its earlier value', () => {
+    const make = () =>
+      new ChapterStage(THREE, {
+        backdrop: 'planet',
+        props: [
+          { id: 'burrow', slot: 'ground' },
+          { id: 'acorn-tree', slot: 'center' },
+        ],
+        cast: ['molly', 'tachyon'],
+      });
+    expect(disposalProblems(make)).toEqual([]);
+    expect(disposalProblems(make)).toEqual([]);
+  });
+
   it('the factory list matches the source scan for "extends ThreeStage"', () => {
     const texts = sourceFiles(join(process.cwd(), 'src')).map((f) => readFileSync(f, 'utf8'));
     expect(stageClassNames(texts)).toEqual(Object.keys(FACTORIES).sort());

@@ -185,6 +185,13 @@ describe('propLooks', () => {
     expect(span(solidVertices('cosmic-string', 1).map((v) => v.y))).toBeGreaterThan(2);
   });
 
+  it('cosmic-string: cheap to draw, at most 45,000 vertices', () => {
+    const counts = meshesOf(buildPropLook(THREE, 'cosmic-string', 1)).map(
+      (m) => m.geometry.getAttribute('position').count,
+    );
+    expect(counts.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(45_000);
+  });
+
   it.each(SWAYING)('%s: keeps its face to the viewer while the slot turns', (id) => {
     for (let angle = 0; angle < Math.PI * 4; angle += 0.4) {
       const { prop } = placed(id, angle);

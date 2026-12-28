@@ -2,7 +2,7 @@
 id: T-2062
 title: Give Molly's burrow a bigger door and make the web cheaper to draw
 kind: task
-status: ready
+status: done
 chapter: ch08
 parent: T-1933
 priority: low

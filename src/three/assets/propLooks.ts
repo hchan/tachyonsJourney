@@ -224,8 +224,9 @@ function glow(
   radius: number,
   color: number,
   strength: number,
+  segments: readonly [number, number] = [32, 8],
 ): THREE.Mesh {
-  const spot = new three.RingGeometry(0, radius, 32, 8);
+  const spot = new three.RingGeometry(0, radius, ...segments);
   const from = spot.getAttribute('position');
   const index = spot.getIndex()!;
   const c = new three.Color(color);
@@ -756,11 +757,20 @@ const cosmicString: Builder = (three, s, look) => {
   const along = (curve: THREE.CatmullRomCurve3, count: number) =>
     curve.getSpacedPoints(count).map((p) => [p.x, p.y, p.z - behind] as const);
   const at = ([x, y, z]: Point) => [x * s, y * s, z * s - behind] as const;
+  // The long runs are hundreds of faint overlapping spots, so each needs very few segments.
+  const run = [16, 4] as const;
   return [
     // Unshaded: the lines are light, not cord.
     solid(three, parts, { shade: 0, rim: 0 }),
-    glow(three, along(line, 70), 0.3 * s, look.color, 0.17),
-    glow(three, branches.flatMap((b) => along(b, 18)), 0.14 * s, look.color, 0.15),
+    glow(three, along(line, 70), 0.3 * s, look.color, 0.17, run),
+    glow(
+      three,
+      branches.flatMap((b) => along(b, 18)),
+      0.14 * s,
+      look.color,
+      0.15,
+      run,
+    ),
     glow(three, STRING_JOINTS.map(at), 0.28 * s, look.color, 0.5),
     glow(three, [at(STRING_SPOT)], 0.85 * s, look.color, 0.9),
   ];
@@ -1128,44 +1138,61 @@ const blackHole: Builder = (three, s, look) => {
 };
 
 /**
- * A grassy mound with a round wooden door and a lit window: a small home. Its flat foot sits at
- * the height of the cast's feet on the ground beside them, clear of the dialogue box.
+ * A grassy mound round a big front door with a lit porthole: a small home that its owner fits
+ * into. The door is round, cut flat where it meets the step. Its foot sits at the height of the
+ * cast's feet on the ground beside them, clear of the dialogue box. It is shallow, so that it can
+ * be wide without reaching its neighbour.
  */
 const burrow: Builder = (three, s, look) => {
   const wood = look.accent;
   const stone = 0xecd3a0;
-  const mound = roundLathe(three, [
-    [0, -0.95 * s],
-    [0.98 * s, -0.95 * s],
-    [1.12 * s, -0.82 * s],
-    [1.08 * s, -0.46 * s],
-    [0.93 * s, 0.2 * s],
-    [0.62 * s, 0.72 * s],
-    [0, 0.95 * s],
-  ]).scale(1, 1, 0.46);
+  const slab = 0xbcae98;
+  const floor = -0.9;
+  const mound = roundLathe(
+    three,
+    (
+      [
+        [0, floor],
+        [1.17, floor],
+        [1.29, -0.7],
+        [1.29, -0.2],
+        [1.27, 0.24],
+        [1.15, 0.76],
+        [0.86, 1.18],
+        [0.46, 1.42],
+        [0, 1.48],
+      ] as const
+    ).map(([x, y]) => [x * s, y * s] as const),
+  ).scale(1, 1, 0.46);
+  // Flattened after its normals are set, so that the hill keeps its round shading.
+  const hill = mound.getAttribute('position');
+  for (let i = 0; i < hill.count; i++) hill.setZ(i, hill.getZ(i) * 0.55);
   const grass = new three.Color(look.color);
   const dark = new three.Color(shift(three, look.color, -0.18));
   const light = new three.Color(shift(three, look.color, 0.14));
   paint(three, mound, (x, y, z) =>
     grass
       .clone()
-      .lerp(light, smooth(0, 0.9 * s, y))
+      .lerp(light, smooth(0, 1.4 * s, y))
       .lerp(dark, smooth(0.55, 0.7, noise((x / s) * 3.4, (y / s) * 3.4, (z / s) * 3.4))),
   );
   const parts: THREE.BufferGeometry[] = [mound];
   const add = (geo: THREE.BufferGeometry, color: number, x: number, y: number, z: number) =>
     parts.push(tint(three, geo.translate(x * s, y * s, z * s), color));
   const tuft = (r: number) => new three.SphereGeometry(r * s, 16, 12).scale(1, 0.8, 1);
-  add(tuft(0.2), shift(three, look.color, -0.1), -0.9, -0.82, 0.26);
-  add(tuft(0.14), look.color, -0.76, -0.86, 0.46);
-  add(tuft(0.22), shift(three, look.color, -0.1), 0.89, -0.8, 0.24);
-  add(tuft(0.13), look.color, -0.16, 0.92, 0);
-  add(tuft(0.16), shift(three, look.color, 0.14), 0.08, 0.94, 0.02);
+  // Grass at both corners: [x, height above the floor, z, radius, shade].
+  for (const [x, up, z, r, k] of [
+    [-1.08, 0.17, 0.24, 0.2, -0.1],
+    [-0.99, 0.07, 0.34, 0.13, 0.08],
+    [1.07, 0.19, 0.24, 0.22, -0.1],
+    [1.02, 0.07, 0.34, 0.12, 0.08],
+  ] as const)
+    add(tuft(r).scale(1, 1, 0.5), shift(three, look.color, k), x, floor + up, z);
   // Flowers: [x, y, z, petal colour].
   for (const [x, y, z, petal] of [
-    [-0.66, 0.32, 0.31, 0xffffff],
-    [0.12, 0.52, 0.36, 0xe9a6e4],
-    [0.6, 0.36, 0.31, 0xffffff],
+    [-0.93, 0.79, 0.15, 0xffffff],
+    [-0.12, 1.3, 0.16, 0xe9a6e4],
+    [0.78, 0.97, 0.16, 0xffffff],
   ] as const) {
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * TAU;
@@ -1176,42 +1203,67 @@ const burrow: Builder = (three, s, look) => {
 
   const disc = (r: number, depth: number) =>
     new three.CylinderGeometry(r * s, r * s, depth * s, 48).rotateX(Math.PI / 2);
-  const hoop = (r: number, tube: number) =>
-    new three.TorusGeometry(r * s, tube * s, 16, 64);
-  // The door, with its planks, frame, knob and step.
-  const [dx, dy, dr] = [-0.26, -0.33, 0.52];
-  add(disc(dr, 0.34), wood, dx, dy, 0.45);
-  for (const x of [-0.18, 0.18]) {
-    const half = Math.sqrt(dr * dr - x * x) * 0.9;
+  const hoop = (r: number, tube: number, arc = TAU) =>
+    new three.TorusGeometry(r * s, tube * s, 12, 64, arc);
+  // The door stands a little right of the hill's middle, so that perspective shows it centred
+  // at the left of the screen.
+  const dx = 0.1;
+  // A patch of bare earth and a stone step.
+  add(new three.SphereGeometry(s, 32, 16).scale(1.24, 0.14, 0.2), 0xbf925f, 0, floor, 0.2);
+  add(roundedBox(three, 1.96 * s, 0.14 * s, 0.14 * s, 0.06 * s), slab, dx, floor + 0.11, 0.33);
+
+  // The door: its middle, the radius of its frame, the frame's thickness and the step's top.
+  const [dy, ring, tube, sill] = [-0.11, 1.135, 0.047, floor + 0.16];
+  const inside = ring - tube;
+  const door = disc(ring, 0.2).translate(dx * s, dy * s, 0.24 * s);
+  const leaf = door.getAttribute('position');
+  for (let i = 0; i < leaf.count; i++) leaf.setY(i, Math.max(leaf.getY(i), sill * s));
+  parts.push(tint(three, door, wood));
+  for (const x of [-0.74, -0.38, 0.38, 0.74]) {
+    const half = Math.sqrt(inside * inside - x * x) * 0.94;
     parts.push(
       ...stroke(
         three,
         [
-          [(dx + x) * s, (dy - half) * s, 0.62 * s],
-          [(dx + x) * s, (dy + half) * s, 0.62 * s],
+          [(dx + x) * s, Math.max(sill + 0.06, dy - half) * s, 0.34 * s],
+          [(dx + x) * s, (dy + half) * s, 0.34 * s],
         ],
         0.022 * s,
         shift(three, wood, -0.35),
       ),
     );
   }
-  add(hoop(dr + 0.03, 0.075), stone, dx, dy, 0.6);
-  add(tuft(0.075), 0xffd76a, dx + 0.32, dy - 0.02, 0.65);
-  add(tuft(0.2).scale(2, 0.4, 1), 0xbcae98, dx, -0.93, 0.46);
-  // The window frame and its cross.
-  const [wx, wy, wr] = [0.65, -0.16, 0.22];
-  add(hoop(wr + 0.02, 0.05), stone, wx, wy, 0.56);
-  add(roundedBox(three, wr * 2 * s, 0.045 * s, 0.05 * s, 0.02 * s), wood, wx, wy, 0.57);
-  add(roundedBox(three, 0.045 * s, wr * 2 * s, 0.05 * s, 0.02 * s), wood, wx, wy, 0.57);
+  // The frame runs from the step, over the top and down to the step again.
+  const dip = Math.asin((dy - sill) / ring);
+  add(hoop(ring, tube, Math.PI + 2 * dip).rotateZ(-dip), stone, dx, dy, 0.34);
+  for (const side of [-1, 1])
+    add(
+      new three.SphereGeometry(tube * s, 12, 8),
+      stone,
+      dx + side * ring * Math.cos(dip),
+      sill,
+      0.34,
+    );
+  add(
+    new three.SphereGeometry(0.09 * s, 16, 12).scale(1, 1, 0.6),
+    0xffd76a,
+    dx + 0.89,
+    dy - 0.14,
+    0.35,
+  );
+
+  // The porthole in the door: its frame and cross.
+  const [wy, wr] = [dy + 0.48, 0.25];
+  add(hoop(wr + 0.02, 0.05), stone, dx, wy, 0.36);
+  const bar = () => new three.CylinderGeometry(0.028 * s, 0.028 * s, 2 * wr * s, 8);
+  add(bar().rotateZ(Math.PI / 2), wood, dx, wy, 0.36);
+  add(bar(), wood, dx, wy, 0.36);
   // Lit from inside: the pane is unshaded and has a still, warm glow.
-  const pane = tint(three, disc(wr, 0.3).translate(wx * s, wy * s, 0.4 * s), 0xffe27c);
-  // Drawn round the origin, then raised.
-  const lift = 0.22 * s;
-  for (const geo of [...parts, pane]) geo.translate(0, lift, 0);
+  const pane = tint(three, disc(wr, 0.1).translate(dx * s, wy * s, 0.31 * s), 0xffe27c);
   return [
     solid(three, parts, { shade: 0.34, rim: 0.3 }),
     solid(three, [pane], { shade: 0, rim: 0 }),
-    glow(three, [[wx * s, wy * s + lift, 0.64 * s]], 0.5 * s, 0xffa933, 0.6),
+    glow(three, [[dx * s, wy * s, 0.41 * s]], 0.48 * s, 0xffa933, 0.5),
   ];
 };
 

@@ -1719,3 +1719,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Tachyon now looks sad when he is alone, everyone's closed eyes are gentle curves, and Harry's bow tie in the story scenes is dark blue and white. (T-2053)
 - Turning on reduced motion during the Big Bang now fades the sparks and Tachyon out smoothly, and the title wraps instead of being cut off in very narrow windows. (T-2060)
 - Win sparkles, story stars and trailer dust now sit in the right place on large or sharp screens. (T-2068)
+- Molly's burrow now has a big round front door that she fits through, and the glowing cosmic string is quicker to draw. (T-2062)
