@@ -431,8 +431,7 @@ describe('SpinPairGame Girl Tachyon and Tachyon', () => {
     expect(pics.yourArrows().visible).toBe(true);
     expect(pics.yourArrows().angle).toBe(turns[answer]);
     const rest = priv().state.sequence.slice(1);
-    for (const spin of rest)
-      priv().input.keyboard.emit(press[linkedSpin(spin, priv().state.rule)]);
+    for (const spin of rest) priv().input.keyboard.emit(press[linkedSpin(spin, priv().state.rule)]);
     // The round is won: her next turn starts, and Tachyon waits bare.
     play(h!);
     expect(pics.yourArrows().visible).toBe(false);
@@ -700,6 +699,92 @@ describe('SpinPairGame ring clear of the words', () => {
         expect(y - r, dir).toBeGreaterThan(70);
         expect(y + r, dir).toBeLessThan(412);
       }
+  });
+
+  /**
+   * Gives the fake elements a layout: the overlay's height, and where the words start in CSS px,
+   * spread across the stage and (never higher) in the narrower column beside the ring.
+   */
+  function layOut(height: number, across: number, column = across): void {
+    Object.defineProperty(ui().parent!, 'clientHeight', { configurable: true, value: height });
+    Object.defineProperty(ui(), 'offsetTop', {
+      configurable: true,
+      get: () => (ui().style['left'] === '0' ? across : column),
+    });
+  }
+  const refit = (): void => {
+    resized();
+    runFrames();
+  };
+
+  // Measured in a browser at normal text: in a 640x360 window the words start 138px down.
+  it('moves the ring beside the words where a small window brings them up to it', () => {
+    open('normal');
+    layOut(360, 138);
+    refit();
+    expect(ringX()).toBe(120);
+    for (const dir of ['up', 'down', 'left', 'right'] as Spin[])
+      for (const [x, , r] of circles(dir)) expect(x + r, dir).toBeLessThanOrEqual(wordsStart());
+  });
+
+  it('goes back to the middle when the window grows again', () => {
+    open('normal');
+    layOut(360, 138);
+    refit();
+    layOut(720, 412);
+    (h!.scene as unknown as { game: { scale: FakeEmitter } }).game.scale.emit('resize');
+    runFrames();
+    expect(ringX()).toBe(640);
+    expect(wordsStart()).toBe(0);
+  });
+
+  it('judges by the words spread across the stage, so it does not swap back and forth', () => {
+    open('normal');
+    // In the column the words would start low enough for a middle ring; across the stage, not.
+    layOut(360, 138, 200);
+    for (let i = 0; i < 3; i++) {
+      refit();
+      expect(ringX()).toBe(120);
+      expect(wordsStart()).toBeGreaterThan(200);
+    }
+  });
+
+  it('leaves room for the move line before her first move, so the ring stays put', () => {
+    open('normal');
+    const scene = h!.scene as unknown as {
+      status: { offsetHeight: number };
+      moveLine: { textContent: string };
+    };
+    scene.status.offsetHeight = 28;
+    // Just under the ring as it stands, but not once a line is added above the buttons.
+    layOut(720, 380);
+    refit();
+    expect(ringX()).toBe(120);
+    scene.moveLine.textContent = 'Move 1 of 4: UP';
+    layOut(720, 352);
+    refit();
+    expect(ringX()).toBe(120);
+  });
+
+  it('keeps the place the text is scrolled to while it measures', () => {
+    open('normal');
+    const text = ui()
+      .all()
+      .find((n) => n.attrs['data-spin-text'] !== undefined) as unknown as {
+      scrollTop: number;
+    };
+    layOut(270, 72);
+    // As a browser does, spreading the words out leaves less to scroll and drops the place.
+    Object.defineProperty(ui(), 'offsetTop', {
+      configurable: true,
+      get: () => {
+        text.scrollTop = 0;
+        return 72;
+      },
+    });
+    text.scrollTop = 55;
+    refit();
+    expect(text.scrollTop).toBe(55);
   });
 
   it('follows a text size change, from the observer and from the scale resize', () => {
