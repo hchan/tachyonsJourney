@@ -297,12 +297,13 @@ function paintSky(g: Pen): void {
     const y = scatter(i + 900) * 260;
     disc(g, scatter(i + 1000) * VIEW_W, y, 1 + scatter(i + 1100), 0xffffff, 0.8 - y / 400);
   }
-  // A low sun glow, and a small moon up on the left.
+  // A low sun glow, and a small moon.
   for (let r = 300; r > 40; r -= 26) disc(g, 940, 540, r, 0xffc48a, 0.015);
-  disc(g, 196, 122, 26, 0xdfe8ff, 0.08);
-  disc(g, 196, 122, 14, 0xf4ecd0);
-  disc(g, 190, 118, 3, 0xd8ceae);
-  disc(g, 201, 128, 2, 0xd8ceae);
+  // High on the left: above the Mission line at every text size, and between the corner buttons.
+  disc(g, 400, 22, 26, 0xdfe8ff, 0.08);
+  disc(g, 400, 22, 14, 0xf4ecd0);
+  disc(g, 394, 18, 3, 0xd8ceae);
+  disc(g, 405, 28, 2, 0xd8ceae);
 }
 
 /** One cloud, to stand at height `y` in the sky. */
