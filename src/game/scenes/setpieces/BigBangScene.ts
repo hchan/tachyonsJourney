@@ -211,7 +211,7 @@ export function captionShade(ms: number): string {
   const level = Math.min(1, (SCREAM_AT_MS - ms) / SHADE_FADE_MS);
   if (level <= 0) return 'none';
   const alpha = (0.72 * level).toFixed(3);
-  // The height is a share of the box, so it follows a caption that wraps (one line: 1.25em).
+  // The height is a share of the box, so it follows a caption that wraps (one line: about 1.18em).
   return `radial-gradient(10em 49% at 50% 50%, rgba(8,6,20,${alpha}) 65%, rgba(8,6,20,0))`;
 }
 
@@ -230,6 +230,23 @@ const CAPTION_EDGE = [
   }),
   '0 0 0.25em #080614',
 ].join(', ');
+
+/** Room a one-line caption needs at each side to clear the Privacy link and its margin. */
+const PRIVACY_ROOM = 'calc(25px + 3rem * var(--ui-scale,1))';
+
+/**
+ * That room as padding, so a caption that cannot fit one line between the two sides wraps. Never
+ * less than 5.6em between them, which holds "THE BIG" in either font.
+ */
+const CAPTION_SIDE = `max(0px, min(${PRIVACY_ROOM}, calc(50% - 2.8em)))`;
+
+/**
+ * Where a full-size line fits the picture (7.2em) but would run under Privacy, the font shrinks
+ * to keep one low line (7.5em holds it in either font); wrapping there would cover Tachyon's face.
+ * Narrower pictures wrap at full size (the last term is then huge). Under about 225px tall the font also stops
+ * short, or the wrapped caption would reach up under Skip and Menu (36px in a 180px frame).
+ */
+const CAPTION_FONT = `min(${uiFont(2.5)}, max(24px, calc(var(--stage-h, 100vh) * 0.55 - 63px)), max(calc((var(--stage-w, 100vw) - 2 * ${PRIVACY_ROOM}) / 7.5), calc((7.2 * ${uiFont(2.5)} - var(--stage-w, 100vw)) * 1000)))`;
 
 /**
  * Chapter 1 set piece. Beats come from core/bigbangBeats and are driven by elapsed
@@ -533,14 +550,14 @@ export class BigBangScene extends Phaser.Scene {
       right: '0',
       // The padding gives the shade room; the text itself stays 12% up.
       bottom: 'calc(12% - 0.7em)',
-      padding: '0.7em 0',
+      padding: `0.7em ${CAPTION_SIDE}`,
       backgroundImage: CAPTION_SHADE,
       textShadow: CAPTION_EDGE,
       textAlign: 'center',
       textTransform: 'uppercase',
       color: '#ffe84a',
       fontFamily: displayFontStack(),
-      fontSize: uiFont(2.5),
+      fontSize: CAPTION_FONT,
       // Tight lines: a wrapped caption would otherwise reach up under Skip and Menu.
       lineHeight: '1',
       pointerEvents: 'none',
