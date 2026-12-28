@@ -561,8 +561,10 @@ export class RatioMixerGame extends MiniGameScene {
     }
     if (verdict === 'balanced') {
       this.say(RATIO_LINES.twiceStillBalances);
-      winSparkle(this, this.at.x, this.at.y, this.miniInit.reducedMotion);
       this.win();
+      // The win closes an open hint: place the drawing first, so the sparkle lands on it.
+      this.place();
+      winSparkle(this, this.at.x, this.at.y, this.miniInit.reducedMotion);
       this.setDisabled(true);
       return;
     }

@@ -908,58 +908,75 @@ describe('RatioMixerGame drawing', () => {
     expect(shown.map((i) => i.alpha)).toEqual(shown.map(() => 0.25));
   });
 
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Stands in for the browser telling the game that something under the stage changed. */
+  function watchStage() {
+    const watches: { cb(): void; target: unknown; options: unknown; off: boolean }[] = [];
+    vi.stubGlobal(
+      'MutationObserver',
+      class {
+        private readonly mine: (typeof watches)[number][] = [];
+        constructor(private readonly cb: () => void) {}
+        observe(target: unknown, options: unknown): void {
+          const watch = { cb: this.cb, target, options, off: false };
+          this.mine.push(watch);
+          watches.push(watch);
+        }
+        disconnect(): void {
+          for (const watch of this.mine) watch.off = true;
+        }
+        takeRecords(): [] {
+          return [];
+        }
+      },
+    );
+    /** The game's own watches: the shared base class has others. */
+    const hint = () => watches.filter((w) => JSON.stringify(w.options).includes('"childList"'));
+    const changed = () => {
+      for (const w of hint()) if (!w.off) w.cb();
+    };
+    return { hint, changed };
+  }
+  const ring = () => {
+    const { x, y, scale, alpha } = one('ring');
+    return { x, y, scale, alpha };
+  };
+  /**
+   * Opens the hint on a laid-out page, its panel covering everything from 500px down.
+   * Returns where the drawing sat before.
+   */
+  function openHint(changed: () => void) {
+    layOut(218, 575);
+    const never = ring();
+    h.click(h.panelButton('Hint'));
+    type N = { attrs: Record<string, string>; hidden?: boolean; all(): N[] };
+    const panel = (document as unknown as { body: N }).body
+      .all()
+      .find((n) => 'data-attempt-panel' in n.attrs)!;
+    Object.assign(panel, {
+      getBoundingClientRect: () =>
+        panel.hidden
+          ? { left: 0, top: 0, width: 0, height: 0 }
+          : { left: 0, top: 500, width: 1280, height: 220 },
+    });
+    changed();
+    expect(ring().y + 128 * ring().scale).toBeLessThanOrEqual(500);
+    expect(ring()).not.toEqual(never);
+    return never;
+  }
+
   it.each(['Close', 'Hint'])(
     'refits when the hint opens, and puts the drawing back when %s closes it',
     (closer) => {
-      // Stands in for the browser telling the game that something under the stage changed.
-      const watches: { cb(): void; target: unknown; options: unknown; off: boolean }[] = [];
-      vi.stubGlobal(
-        'MutationObserver',
-        class {
-          private readonly mine: (typeof watches)[number][] = [];
-          constructor(private readonly cb: () => void) {}
-          observe(target: unknown, options: unknown): void {
-            const watch = { cb: this.cb, target, options, off: false };
-            this.mine.push(watch);
-            watches.push(watch);
-          }
-          disconnect(): void {
-            for (const watch of this.mine) watch.off = true;
-          }
-          takeRecords(): [] {
-            return [];
-          }
-        },
-      );
+      const { hint, changed } = watchStage();
       startDrawn();
       const stage = (h.scene['root'] as unknown as { parentElement: unknown }).parentElement;
-      const hintWatch = watches.filter((w) => w.target === stage);
-      expect(hintWatch.map((w) => w.options)).toEqual([
-        { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] },
+      expect(hint().map((w) => [w.target === stage, w.options])).toEqual([
+        [true, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] }],
       ]);
-      const changed = () => hintWatch.forEach((w) => w.cb());
-      layOut(218, 575);
-      const ring = () => {
-        const { x, y, scale, alpha } = one('ring');
-        return { x, y, scale, alpha };
-      };
-      const never = ring();
-      h.click(h.panelButton('Hint'));
-      type N = { attrs: Record<string, string>; hidden?: boolean; all(): N[] };
-      const panel = (document as unknown as { body: N }).body
-        .all()
-        .find((n) => 'data-attempt-panel' in n.attrs)!;
-      // The panel covers the page from 500px down while it is up.
-      Object.assign(panel, {
-        getBoundingClientRect: () =>
-          panel.hidden
-            ? { left: 0, top: 0, width: 0, height: 0 }
-            : { left: 0, top: 500, width: 1280, height: 220 },
-      });
-      changed();
+      const never = openHint(changed);
       const above = ring();
-      expect(above.y + 128 * above.scale).toBeLessThanOrEqual(500);
-      expect(above).not.toEqual(never);
       // A new mood line while the hint is open fits the drawing above the panel again.
       press('keydown-M', 2);
       press('keydown-E', 5);
@@ -968,11 +985,53 @@ describe('RatioMixerGame drawing', () => {
       h.click(h.panelButton(closer));
       changed();
       expect(ring()).toEqual(never);
-      h.shutdown();
-      expect(hintWatch.map((w) => w.off)).toEqual([true]);
-      vi.unstubAllGlobals();
     },
   );
+
+  it('puts the drawing back, and the sparkle on it, when a win closes the hint', () => {
+    const { changed } = watchStage();
+    startDrawn();
+    press('keydown-M', 2);
+    press('keydown-E', 5);
+    press('keydown-ENTER', 1);
+    const never = openHint(changed);
+    press('keydown-M', 4);
+    press('keydown-E', 10);
+    changed();
+    sparkle.mockClear();
+    press('keydown-ENTER', 1);
+    expect(h.results.at(-1)?.outcome).toBe('won');
+    expect(sparkle.mock.calls.map((c) => c.slice(1))).toEqual([[never.x, never.y, true]]);
+    expect(ring()).toEqual(never);
+  });
+
+  it('puts the drawing back after a miss closes the hint and Try again closes the miss', () => {
+    const { changed } = watchStage();
+    startDrawn();
+    const never = openHint(changed);
+    wrongMix();
+    changed();
+    // The miss panel has taken the hint's place, so the drawing stays above it.
+    expect(h.panelButton('Close')?.hidden).toBe(true);
+    expect(h.panelButton('Try again')?.hidden).toBe(false);
+    expect(ring().y + 128 * ring().scale).toBeLessThanOrEqual(500);
+    h.click(h.panelButton('Try again'));
+    changed();
+    expect(ring()).toEqual(never);
+  });
+
+  it('stops watching the stage on shutdown, across two restarts', () => {
+    const { hint } = watchStage();
+    startDrawn();
+    const live = () => hint().filter((w) => !w.off);
+    for (let run = 0; run < 3; run++) {
+      if (run > 0) h.create();
+      expect(live()).toHaveLength(1);
+      h.shutdown();
+      expect(live()).toHaveLength(0);
+    }
+    expect(hint()).toHaveLength(3);
+  });
 
   it('tells pull, push and balance apart by shape, not only colour', () => {
     startDrawn();
