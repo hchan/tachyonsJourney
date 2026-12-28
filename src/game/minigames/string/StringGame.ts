@@ -41,6 +41,8 @@ const TEXT_COLUMN = 'max(720px,min(45rem,100% - 7rem - 16px))';
 const FRIEND_R = 27;
 /** A friend still on the string, and a reached one with no room to rise. */
 const FRIEND_SMALL_R = 19;
+/** As small as that gets, on a string squeezed between the mission line and the text block. */
+const FRIEND_MIN_R = 13;
 /** Pictures with pixel positions of their own are drawn for this radius, then scaled up. */
 const DRAWN_R = 19;
 /** The ring round a friend whose picture stays inside its body. */
@@ -58,8 +60,8 @@ const TACHYON_PX = FRIEND_R + 3;
 /** How close steering brings his judged point to an edge; his picture stops TACHYON_PX short. */
 const STEER_EDGE_PX = 19;
 const TACHYON_RIM = 0xfff6dc;
-/** How far below the string Tachyon rides under risen friends: clear of the beads they left. */
-const TACHYON_HANG_PX = 40;
+/** Full Up or Down always moves his picture at least this far, in CSS px, to be seen. */
+const MIN_TRAVEL_CSS_PX = 5;
 
 // `css` below is the canvas's CSS px per game px: small windows need wider lines in game px.
 /** The reached ring is at least 2 CSS px wide, with a dark gap inside it. */
@@ -68,22 +70,21 @@ const ringGap = (css: number): number => Math.max(1.5, 1.5 / css);
 const ringRadius = (ring: number, scale: number, css: number): number =>
   (ring - RING_MARGIN) * scale + ringGap(css) + ringWidth(css) / 2;
 const beadRadius = (css: number): number => Math.max(6, 3 / css);
-/** How far a friend still on the string reaches from it, ring and all. */
-const friendReach = (css: number): number =>
-  Math.ceil(ringRadius(WIDEST_RING_R, FRIEND_SMALL_R / FRIEND_R, css) + ringWidth(css) / 2);
+/** How far a friend of radius `r`, still on the string, reaches from it, ring and all. */
+const friendReach = (css: number, r: number): number =>
+  Math.ceil(ringRadius(WIDEST_RING_R, r / FRIEND_R, css) + ringWidth(css) / 2);
+/** The radius of a friend on the string, `band` px of room between mission line and block. */
+const friendSize = (band: number, css: number): number => {
+  const scale = (band / 2 - ringGap(css) - ringWidth(css)) / (WIDEST_RING_R - RING_MARGIN);
+  return Math.max(FRIEND_MIN_R, Math.min(FRIEND_SMALL_R, Math.floor(scale * FRIEND_R)));
+};
 /** How far a friend rises off the string when there is room for all of it. */
 const liftFor = (ring: number, css: number): number =>
   Math.max(FRIEND_LIFT_PX, ringRadius(ring, 1, css) + Math.max(THREAD_PX, beadRadius(css) + 2));
 /** The room above the string (beyond friendReach) that a full rise needs. */
-const liftRoom = (css: number): number =>
+const liftRoom = (css: number, r: number): number =>
   Math.ceil(liftFor(WIDEST_RING_R, css) + ringRadius(WIDEST_RING_R, 1, css) + ringWidth(css) / 2) -
-  friendReach(css);
-/**
- * The least a capped text block leaves for the string, under the mission line: a friend's reach
- * above it, and below it Tachyon under a friend. No friend has a ring during the tugs.
- */
-const capClear = (css: number, opening: boolean): number =>
-  friendReach(css) + (opening ? FRIEND_SMALL_R : friendReach(css)) + 2 * TACHYON_PX;
+  friendReach(css, r);
 
 /** Kept between a button and the progress bar, or the ring of an end friend. */
 const BUTTON_GAP_PX = 8;
@@ -97,6 +98,10 @@ const MENU_SELECTOR = '.ui-root > [aria-haspopup="dialog"]';
 /** The text block's gap from the bottom of the screen, and its own padding above and below. */
 const BLOCK_BOTTOM_PX = 8;
 const BLOCK_PAD_PX = 4;
+/** Under the mission line a capped block leaves this much for the string (game px)... */
+const STRING_ROOM_PX = 37;
+/** ...and this much more when its text has to scroll. */
+const SCROLL_CLEAR_PX = 24;
 /** The least a scrolling box is ever given: one touch target. */
 const MIN_BOX_PX = 44;
 /** Kept between the block's text and the Privacy link. */
@@ -282,6 +287,8 @@ export class StringGame extends MiniGameScene {
   private roofY = 0;
   /** The canvas's CSS px per game px, as last measured. */
   private cssPx = 1;
+  /** The radius of a friend on the string: smaller where the string is squeezed. */
+  private smallR = FRIEND_SMALL_R;
   private msg: HTMLElement | null = null;
   private gameArea: HTMLElement | null = null;
   private count: HTMLElement | null = null;
@@ -341,6 +348,7 @@ export class StringGame extends MiniGameScene {
     this.view = '';
     this.roofY = 0;
     this.cssPx = 1;
+    this.smallR = FRIEND_SMALL_R;
     this.gfx = this.add.graphics();
     this.paintCast();
     this.buildDom();
@@ -538,7 +546,7 @@ export class StringGame extends MiniGameScene {
     const key = (this.keys.up ? 1 : 0) - (this.keys.down ? 1 : 0);
     if (key !== 0) return key;
     if (this.pointerY === null) return 0;
-    const diff = this.tachyonY() - this.pointerY;
+    const diff = this.tachyonDrawnY() - this.pointerY;
     return Math.abs(diff) < 12 ? 0 : Math.sign(diff);
   }
 
@@ -551,29 +559,38 @@ export class StringGame extends MiniGameScene {
     return this.startX + (this.endX - this.startX) * p;
   }
 
+  /** The judged height of Tachyon: on the string, or `offset` of the way to the edge. */
   private tachyonY(): number {
     const y = this.stringAt(this.tachyonX());
-    // Less room under a raised string (keep Tachyon on screen) or above the text block (keep it clear).
+    return y - this.state.offset * this.steerRange(this.state.offset > 0);
+  }
+
+  /** How far full steering takes the judged height from the string. */
+  private steerRange(up: boolean): number {
+    // Less room under a raised string (keep Tachyon on screen) or above the text block.
     const floor = this.glideTop ?? this.blockTop;
-    const room = this.state.offset > 0 ? this.midY - this.sway : floor - y;
-    const range = Math.max(0, Math.min(STEER_RANGE_PX, room - STEER_EDGE_PX));
-    return y - this.state.offset * range;
+    const room = up ? this.midY - this.sway : floor - this.stringAt(this.tachyonX());
+    return Math.max(0, Math.min(STEER_RANGE_PX, room - STEER_EDGE_PX));
   }
 
   /**
-   * Where Tachyon is drawn: below the string, so that he covers no reached friend, and back at
-   * his steered height at either end of it. Steering and judging still use tachyonY().
+   * Where Tachyon is drawn. At rest the top of his ring touches the string, or he rides higher on
+   * it where the text block leaves too little room. Steering takes him from there towards the
+   * judged height, always far enough to be seen. The pointer is compared with this height.
    */
   private tachyonDrawnY(): number {
     const y = this.stringAt(this.tachyonX());
-    // Friends with no room to rise stay round the string: he has to go under their rings.
-    const below = this.rise() < 1 ? friendReach(this.cssPx) + TACHYON_PX : TACHYON_HANG_PX;
-    const floor = this.glideTop ?? this.blockTop;
-    const hang = Math.max(0, Math.min(below, floor - TACHYON_PX - y));
-    const drawn = this.tachyonY() + hang * (1 - Math.abs(this.state.offset));
     // His picture is wider than the judged point: it stays on screen and off the block.
-    const lowest = Math.max(y, floor - TACHYON_PX);
-    return Math.max(Math.min(y, TACHYON_PX), Math.min(drawn, lowest));
+    const lowest = (this.glideTop ?? this.blockTop) - TACHYON_PX;
+    const travel = MIN_TRAVEL_CSS_PX / this.cssPx;
+    const rest = Math.max(TACHYON_PX, Math.min(y + TACHYON_PX, lowest - travel));
+    const { offset } = this.state;
+    const up = offset > 0;
+    const full = y + (up ? -1 : 1) * this.steerRange(up);
+    const end = up
+      ? Math.max(TACHYON_PX, Math.min(full, rest - travel))
+      : Math.min(lowest, Math.max(full, rest + travel));
+    return rest + Math.abs(offset) * (end - rest);
   }
 
   private stringAt(x: number): number {
@@ -629,8 +646,8 @@ export class StringGame extends MiniGameScene {
 
   /** 0 to 1: how much of the full rise fits under the mission line and the buttons. */
   private rise(): number {
-    const room = this.midY - this.sway - friendReach(this.cssPx) - this.roofY;
-    return Math.max(0, Math.min(1, room / liftRoom(this.cssPx)));
+    const room = this.midY - this.sway - friendReach(this.cssPx, this.smallR) - this.roofY;
+    return Math.max(0, Math.min(1, room / liftRoom(this.cssPx, this.smallR)));
   }
 
   /**
@@ -648,7 +665,8 @@ export class StringGame extends MiniGameScene {
     rise: number,
   ): void {
     const css = this.cssPx;
-    const r = reached ? FRIEND_SMALL_R + (FRIEND_R - FRIEND_SMALL_R) * rise : FRIEND_SMALL_R;
+    const small = this.smallR;
+    const r = reached ? small + (FRIEND_R - small) * rise : small;
     const scale = r / FRIEND_R;
     const lift = reached ? liftFor(friend.ring, css) * rise : 0;
     friend.image.setPosition(x, y - lift).setScale(scale);
@@ -663,7 +681,8 @@ export class StringGame extends MiniGameScene {
     g.lineStyle(ringWidth(css), 0xffffff, 1);
     g.strokeCircle(x, y - lift, ring);
     const bead = beadRadius(css);
-    let at = { x, y };
+    let beadX = x;
+    let beadY = y;
     if (rise >= 1) {
       // A thread down to the lit bead it left on the string.
       g.lineBetween(x, y - lift + ring, x, y);
@@ -671,12 +690,13 @@ export class StringGame extends MiniGameScene {
       // Up and to the right, across the ring and clear of the picture, with a dark edge so
       // that it is not lost on the white.
       const out = (ring - ringWidth(css) / 2 + bead) * Math.SQRT1_2;
-      at = { x: x + out, y: y - lift - out };
+      beadX = x + out;
+      beadY = y - lift - out;
       g.fillStyle(0x10163a, 1);
-      g.fillCircle(at.x, at.y, bead + ringGap(css));
+      g.fillCircle(beadX, beadY, bead + ringGap(css));
     }
     g.fillStyle(0xffee88, 1);
-    g.fillCircle(at.x, at.y, bead);
+    g.fillCircle(beadX, beadY, bead);
   }
 
   private bindInput(): void {
@@ -861,7 +881,7 @@ export class StringGame extends MiniGameScene {
     const room =
       overlay.clientHeight -
       BLOCK_BOTTOM_PX -
-      Math.max(missionEnd + capClear(cssPx, this.opening) * cssPx, buttonsEnd);
+      Math.max(missionEnd + STRING_ROOM_PX * cssPx, buttonsEnd);
     // All of the block but the box: its padding and, during the tugs, the Skip button.
     const around = root.offsetHeight - box.offsetHeight - (this.blockPad - BLOCK_PAD_PX);
     const full = around + box.scrollHeight;
@@ -887,7 +907,10 @@ export class StringGame extends MiniGameScene {
       this.blockPad = pad;
       root.style.paddingBottom = `${pad}px`;
     }
-    const max = Math.max(MIN_BOX_PX, Math.floor(room - around - (pad - BLOCK_PAD_PX)));
+    const max = Math.max(
+      MIN_BOX_PX,
+      Math.floor(room - SCROLL_CLEAR_PX * cssPx - around - (pad - BLOCK_PAD_PX)),
+    );
     const css = over
       ? `display:flex;flex-direction:column;max-height:${max}px;overflow-y:auto;position:relative;pointer-events:auto;`
       : '';
@@ -961,24 +984,19 @@ export class StringGame extends MiniGameScene {
     this.blockTop = Math.min(this.blockTop, top);
     if (!this.opening) this.glideTop = Math.min(this.glideTop ?? H, top);
     const missionEnd = mission ? (mission.offsetTop + mission.offsetHeight) * scale : 0;
-    const reach = friendReach(this.cssPx);
-    const highest = missionEnd + reach;
+    this.smallR = friendSize(this.blockTop - missionEnd, this.cssPx);
+    const highest = missionEnd + friendReach(this.cssPx, this.smallR);
     // Like blockTop, this only moves one way, so the friends do not bob when a button changes.
     this.roofY = Math.max(
       this.roofY,
       missionEnd,
       ...this.shownButtons(overlay).map((b) => (b.offsetTop + b.offsetHeight) * scale),
     );
-    /** Puts the string where `below` px stay clear between it and the block. */
-    const place = (below: number): void => {
-      const lowest = this.blockTop - below;
-      // Short of room, the sway shrinks first; then the midline stops under the mission line.
-      this.sway = Math.max(0, Math.min(SWAY_PX, (lowest - highest) / 2));
-      this.midY = Math.max(highest, Math.min(MID_Y, lowest - this.sway));
-    };
-    place(TACHYON_HANG_PX + TACHYON_PX);
-    // No room to lift the friends: Tachyon needs the room to pass under their rings.
-    if (this.rise() < 1) place(reach + 2 * TACHYON_PX);
+    // Room below the string for him to hang from it and still be seen to steer down.
+    const lowest = this.blockTop - 2 * TACHYON_PX - MIN_TRAVEL_CSS_PX / this.cssPx;
+    // Short of room, the sway shrinks first; then the midline stops under the mission line.
+    this.sway = Math.max(0, Math.min(SWAY_PX, (lowest - highest) / 2));
+    this.midY = Math.max(highest, Math.min(MID_Y, lowest - this.sway));
     this.stopShortOfButtons(overlay, scale);
   }
 
@@ -1010,7 +1028,7 @@ export class StringGame extends MiniGameScene {
    * that room is kept in Hint's corner from the start and nothing moves at the win.
    */
   private stopShortOfButtons(overlay: HTMLElement, scale: number): void {
-    const reach = friendReach(this.cssPx);
+    const reach = friendReach(this.cssPx, this.smallR);
     const stringTop = this.midY - this.sway - reach;
     const mission = overlay.querySelectorAll<HTMLElement>('[data-mission]')[0];
     const side =
