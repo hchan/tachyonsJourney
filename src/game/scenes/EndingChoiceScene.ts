@@ -66,6 +66,8 @@ export class EndingChoiceScene extends Phaser.Scene {
     this.registry.events.off(this.changeEvent, this.onReducedMotionChanged, this);
     this.registry.events.on(this.changeEvent, this.onReducedMotionChanged, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
+    // The panel loads late and can mount under the pause menu (T-2037).
+    this.events.on(Phaser.Scenes.Events.RESUME, this.onResume, this);
 
     const root = document.createElement('div');
     root.className = 'ending-choice';
@@ -134,6 +136,11 @@ export class EndingChoiceScene extends Phaser.Scene {
     return readReducedMotion(this.registry) || data.reducedMotion;
   }
 
+  /** The pause menu has closed: the panel takes the focus it did not take under it. */
+  private onResume(): void {
+    this.panel?.takeFocus();
+  }
+
   private onReducedMotionChanged(_parent: unknown, value: unknown): void {
     if (typeof value === 'boolean') this.reduced = value;
   }
@@ -152,6 +159,7 @@ export class EndingChoiceScene extends Phaser.Scene {
 
   private teardown(): void {
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
+    this.events.off(Phaser.Scenes.Events.RESUME, this.onResume, this);
     this.generation++;
     this.registry.events.off(this.changeEvent, this.onReducedMotionChanged, this);
     this.mods = undefined;

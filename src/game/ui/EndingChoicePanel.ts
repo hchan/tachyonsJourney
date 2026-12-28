@@ -1,6 +1,7 @@
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import type { FateOption, FateQuestion } from '../../story/endingChoices';
 import { FactCardView } from './FactCardView';
+import { otherModalOpen } from './modalOpen';
 
 /** DOM panel for one chapter 12 "fate" question. No score, no timer, no wrong answer. */
 
@@ -49,6 +50,8 @@ export class EndingChoicePanel {
   private picked: FateOption | null = null;
   private done = false;
   private destroyed = false;
+  /** Set until the first choice has taken the focus. */
+  private focusOwed = true;
 
   constructor(
     parent: HTMLElement,
@@ -130,6 +133,16 @@ export class EndingChoicePanel {
     // past most of the question at large text in a small window (T-1976). A second question starts at
     // its top too, wherever the first one was left. Tab still scrolls to what it focuses.
     root.scrollIntoView?.({ block: 'start' });
+    this.takeFocus();
+  }
+
+  /**
+   * Gives the first choice the focus, once. Does nothing while a dialog such as the pause menu is
+   * open (the panel can load under it, T-2037), so the scene calls this again when it resumes.
+   */
+  takeFocus(): void {
+    if (!this.focusOwed || this.destroyed || otherModalOpen(this.element.ownerDocument)) return;
+    this.focusOwed = false;
     this.buttons[0]?.focus({ preventScroll: true });
   }
 

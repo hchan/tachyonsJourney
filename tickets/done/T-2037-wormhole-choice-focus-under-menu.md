@@ -2,7 +2,7 @@
 id: T-2037
 title: The wormhole and the ending choice leave the focus in an open Menu
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal
