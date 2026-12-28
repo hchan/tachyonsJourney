@@ -1673,3 +1673,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - docs/MINIGAMES.md's StarBarcode section now describes the rainbow strips and the high-contrast look the game draws. (T-1978)
 - Sound captions can now be read over the title screen, without covering the game's name or a button. (T-1991)
 - In the dark matter and dark energy mixing game, small windows with the largest text now show the mission, the counts and the buttons without overlapping. (T-2012)
+- In a very small window with the largest text, the fossil game's rock layers now use the full width, so a focused layer shows its whole name and age. (T-2014)

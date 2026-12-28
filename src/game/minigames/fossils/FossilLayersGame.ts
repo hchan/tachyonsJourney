@@ -155,10 +155,7 @@ const DRAWING: Record<FossilId, { readonly turn: number; readonly parts: readonl
       ...segments(),
       fill('bone', 'M17 24.5C16 29 20 31.5 24 31.5C28 31.5 32 29 31 24.5Q24 27 17 24.5Z'),
       line('hole', 0.8, 'M19.5 28Q24 30 28.5 28'),
-      fill(
-        'bone',
-        'M9.5 11C9.5 4 16 0.5 24 0.5C32 0.5 38.5 4 38.5 11C39 14 39 17 38 20Q35.5 14.5 31 13Q24 11.5 17 13Q12.5 14.5 10 20C9 17 9 14 9.5 11Z',
-      ),
+      fill('bone', 'M9.5 11C9.5 4 16 0.5 24 0.5C32 0.5 38.5 4 38.5 11C39 14 39 17 38 20Q35.5 14.5 31 13Q24 11.5 17 13Q12.5 14.5 10 20C9 17 9 14 9.5 11Z'),
       line('hole', 1, 'M20.5 12C19 3 29 3 27.5 12'),
       line('hole', 1, 'M20.8 13.5L22.5 28'),
       line('hole', 1, 'M27.2 13.5L25.5 28'),
@@ -197,10 +194,7 @@ const DRAWING: Record<FossilId, { readonly turn: number; readonly parts: readonl
       fill('bone', 'M41 20.5Q44 16 46.5 14Q46.5 18 45 21Z'),
       fill('mid', 'M18 22L22 22L21.5 29.5L17.5 29.5Z'),
       fill('mid', 'M34 21L38 21L37.5 29L33.5 29Z'),
-      fill(
-        'bone',
-        'M8 21.5C11 21 13 20 15 17.5C19 12.5 29 12 34 16C38 19 41 19.5 46.5 19C43.5 23 39 24 35 23.5C30 26.5 19 27 14 24C12 26 10 27 8.5 26.5Z',
-      ),
+      fill('bone', 'M8 21.5C11 21 13 20 15 17.5C19 12.5 29 12 34 16C38 19 41 19.5 46.5 19C43.5 23 39 24 35 23.5C30 26.5 19 27 14 24C12 26 10 27 8.5 26.5Z'),
       fill('bone', 'M1.5 24C1.5 21 5 19.5 8 21L11 22.5L10 26.5C7 28 1.5 27 1.5 24Z'),
       fill('bone', 'M11.5 18.5Q9.5 14.5 11.5 11.5Q15 13 15.5 16.5Z'),
       fill('bone', 'M16 15.5Q14.5 9.5 17.5 6Q21 9 21 13.8Z'),
@@ -234,10 +228,7 @@ const DRAWING: Record<FossilId, { readonly turn: number; readonly parts: readonl
           `M${x - 2} 18Q${x - 1.8} ${19.5 + drop} ${x} ${19.5 + drop}Q${x + 1.8} ${19.5 + drop} ${x + 2} 18Z`,
         ),
       ),
-      fill(
-        'bone',
-        'M2.5 16C2 10 7 8.5 13 8C18 7.5 22 6 26 3.5C31 0.5 41 0.5 45 6C48 11 46 17 42 20L37 19.5C30 18.5 20 20 5 20C3 19.5 2.5 18 2.5 16Z',
-      ),
+      fill('bone', 'M2.5 16C2 10 7 8.5 13 8C18 7.5 22 6 26 3.5C31 0.5 41 0.5 45 6C48 11 46 17 42 20L37 19.5C30 18.5 20 20 5 20C3 19.5 2.5 18 2.5 16Z'),
       fill('hole', oval(33, 8.5, 3.4, 4.2)),
       fill('hole', 'M17 15C18 11 23 9.5 26.5 11C28 14 25 16.5 21 16.5C18 16.5 16.5 16.5 17 15Z'),
       fill('hole', oval(41, 10.5, 2, 3.8)),
@@ -404,6 +395,9 @@ function mix(colour: number, toward: number, t: number): number {
 }
 
 const hex = (colour: number): string => `#${colour.toString(16).padStart(6, '0')}`;
+
+/** A dug-open layer's words. */
+const ageLabel = (f: Fossil): string => `${f.name}: ${f.ageText}`;
 
 /** 0 at both ends of a span, rounding up to 1 within `corner` of them: a soft corner. */
 function rounded(x: number, from: number, to: number, corner: number): number {
@@ -941,7 +935,7 @@ export class FossilLayersGame extends MiniGameScene {
     const id = this.stack[slot];
     const btn = this.layerBtns[this.layerBtns.length - 1 - slot];
     const fossil = this.deck.find((f) => f.id === id);
-    if (btn && fossil) btn.textContent = `${fossil.name}: ${fossil.ageText}`;
+    if (btn && fossil) btn.textContent = ageLabel(fossil);
   }
 
   private revealAll(): void {
@@ -1081,6 +1075,8 @@ export class FossilLayersGame extends MiniGameScene {
   private lowDeck = false;
   /** Lower even then: the words and the cards scroll as one, to give a card the whole height. */
   private oneScroll = false;
+  /** In one scroll, the layers' column is too narrow as well: layers and cards go full width. */
+  private stacked = false;
 
   private buildDom(): void {
     const root = document.createElement('div');
@@ -1115,7 +1111,7 @@ export class FossilLayersGame extends MiniGameScene {
     root.append(this.textBox, this.layerBox, this.noteEl, this.deckBox);
     this.root = root;
     this.compactFor = null;
-    this.lowDeck = this.oneScroll = false;
+    this.lowDeck = this.oneScroll = this.stacked = false;
     this.fillControls();
     this.applyLayout(null);
     this.mountOverlay(root);
@@ -1139,7 +1135,7 @@ export class FossilLayersGame extends MiniGameScene {
     const screen = `${box.width}x${box.height}:${missionBottom - box.top}`;
     const top = Math.ceil(missionBottom - box.top) + 4;
     if (this.compactFor === screen) return this.applyLayout(top);
-    this.lowDeck = this.oneScroll = false;
+    this.lowDeck = this.oneScroll = this.stacked = false;
     this.applyLayout(null);
     this.clearPrivacyLink();
     const covers = root.getBoundingClientRect().top < missionBottom;
@@ -1156,8 +1152,9 @@ export class FossilLayersGame extends MiniGameScene {
   /**
    * In a very short window the layer note leaves the cards' box lower than a card, so no scrolling
    * shows one whole. There the note joins the scrolling words and the cards get its room. If that is
-   * still too little (the words keep a line or two for themselves), words and cards scroll as one.
-   * Cards are measured at their fullest, so picking or placing one does not switch the layout.
+   * still too little (the words keep a line or two for themselves), words and cards scroll as one;
+   * if a rock layer is then taller than its own column, the layers join that scroll too.
+   * Buttons are measured at their fullest, so play does not switch the layout.
    */
   private holdWholeCard(top: number): void {
     const deck = this.deckBox;
@@ -1177,7 +1174,28 @@ export class FossilLayersGame extends MiniGameScene {
     if (!this.lowDeck) return;
     this.applyLayout(top);
     this.oneScroll = deck.clientHeight < need;
-    if (this.oneScroll) this.applyLayout(top);
+    if (!this.oneScroll) return;
+    this.applyLayout(top);
+    this.stacked = this.layerTooTall();
+    if (this.stacked) this.applyLayout(top);
+  }
+
+  /** Whether a layer button, with any words it can come to hold, is too tall for the layers' box. */
+  private layerTooTall(): boolean {
+    const view = this.layerBox?.clientHeight ?? 0;
+    const b = this.layerBtns[0];
+    // Nothing measurable (not laid out): leave the layers beside the words.
+    if (!b || !(view > 0)) return false;
+    const was = b.textContent;
+    let tallest = 0;
+    for (const f of this.deck) {
+      for (const words of [ageLabel(f), fossilLayerLabel(1, ', bottom', f.name)]) {
+        b.textContent = words;
+        tallest = Math.max(tallest, b.getBoundingClientRect().height);
+      }
+    }
+    b.textContent = was;
+    return tallest + 2 * RING_PX > view;
   }
 
   /**
@@ -1235,12 +1253,13 @@ export class FossilLayersGame extends MiniGameScene {
     if (!root || !textBox || !noteEl || !layerBox || !deckBox) return;
     const two = top !== null;
     const one = two && this.oneScroll;
+    const stacked = one && this.stacked;
     // Two columns hide the painted layers; the win sparkle then keeps its usual place.
     if (two) this.setPainted(FULL_SIZE);
     const text = `text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
     const scroll = 'min-height:0;overflow:hidden auto;pointer-events:auto;';
     const place = `position:absolute;left:12px;right:${COMPACT_SIDE};top:${top}px;`;
-    const columns = 'display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);';
+    const columns = `display:grid;grid-template-columns:${stacked ? 'minmax(0,1fr)' : 'minmax(0,2fr) minmax(0,3fr)'};`;
     // As one scroll, the whole game is the box that scrolls, and takes a little more height.
     root.style.cssText = one
       ? `${place}bottom:4px;${columns}grid-auto-rows:max-content;column-gap:12px;container-type:size;${text}${scroll}${RING_SCROLL}`
@@ -1256,18 +1275,23 @@ export class FossilLayersGame extends MiniGameScene {
     // as negative margin: the buttons stay where they were. Cards add their own 2px margin, so
     // their 4px leaves the same spare pixel at the two ends of the scroll.
     // In one scroll the layers stick beside it, as high as the game, and scroll on their own.
-    layerBox.style.cssText = one
-      ? `grid-column:1;grid-row:1 / span 6;position:sticky;top:0;align-self:start;box-sizing:border-box;height:100cqh;${scroll}padding:${RING_PX}px;margin:0 -1px;${RING_SCROLL}`
-      : two
-        ? `grid-column:1;grid-row:1 / span 3;${scroll}padding:${RING_PX}px;margin:-1px;${RING_SCROLL}`
-        : '';
+    // Stacked, they are part of it, and come before the cards as they do for Tab.
+    layerBox.style.cssText = stacked
+      ? `order:-1;padding:${RING_PX}px;`
+      : one
+        ? `grid-column:1;grid-row:1 / span 6;position:sticky;top:0;align-self:start;box-sizing:border-box;height:100cqh;${scroll}padding:${RING_PX}px;margin:0 -1px;${RING_SCROLL}`
+        : two
+          ? `grid-column:1;grid-row:1 / span 3;${scroll}padding:${RING_PX}px;margin:-1px;${RING_SCROLL}`
+          : '';
     noteEl.style.cssText = `margin:0 auto 6px;max-width:720px;font-size:${uiFont(1)};${two && !one ? 'grid-column:2;grid-row:2;' : ''}`;
     // The order puts the cards after the status line and the fact; Tab still goes layers, cards.
-    deckBox.style.cssText = one
-      ? 'grid-column:2;order:-1;padding:4px;margin:-4px;'
-      : two
-        ? `grid-column:2;grid-row:3;${scroll}padding:4px;margin:-4px;${RING_SCROLL}`
-        : '';
+    deckBox.style.cssText = stacked
+      ? `order:-1;padding:4px ${RING_PX}px;margin:-4px 0;`
+      : one
+        ? 'grid-column:2;order:-1;padding:4px;margin:-4px;'
+        : two
+          ? `grid-column:2;grid-row:3;${scroll}padding:4px;margin:-4px;${RING_SCROLL}`
+          : '';
     // The note is a child of the game, or in a very short window the last of the words.
     if (two && this.lowDeck) {
       if (noteEl.parentElement !== textBox) textBox.append(noteEl);
@@ -1275,7 +1299,7 @@ export class FossilLayersGame extends MiniGameScene {
       root.insertBefore(noteEl, deckBox);
     }
     for (const words of Array.from(textBox.children)) {
-      (words as HTMLElement).style.gridColumn = one ? '2' : '';
+      (words as HTMLElement).style.gridColumn = one && !stacked ? '2' : '';
     }
     const base = two ? TIGHT : ROOMY;
     for (const [i, b] of this.layerBtns.entries()) {

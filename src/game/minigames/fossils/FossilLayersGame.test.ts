@@ -868,6 +868,8 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
   let resized: () => void = () => {};
   let missionBottom = 132;
   let columnTop = -196;
+  /** The height of the layers' own box. 0 (not measured) unless a test sets it. */
+  let layersView = 0;
   type Patched = {
     clientHeight?: number;
     insertBefore?: (n: FakeNode, ref: FakeNode) => void;
@@ -894,6 +896,7 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
     bare = DECK_WITHOUT_NOTE;
     missionBottom = 132;
     columnTop = -196;
+    layersView = 0;
     scrolled.length = 0;
     blocks.length = 0;
     vi.stubGlobal(
@@ -915,6 +918,12 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
         >;
       if (this.attrs['data-mission'] !== undefined) return rect(0, missionBottom);
       if (this.attrs['data-fossil-ui'] !== undefined) return rect(columnTop, 348);
+      if (this.attrs['data-fossil-layer'] !== undefined && layersView > 0) {
+        // As Chrome measured them at 480x270: beside the words 102px wide, else the whole width.
+        if (!this.parentElement!.style['cssText']!.includes('sticky')) return rect(0, 67);
+        const text = this.textContent;
+        return rect(0, text.includes('million') ? 205 : text.includes('mammoth') ? 150 : 95);
+      }
       if (this.attrs['aria-label']?.startsWith('Fossil: ')) {
         const long = /(mammoth|Stegosaurus) \(/.test(this.children[1]!.textContent);
         return rect(0, long ? TWO_LINES : ONE_LINE);
@@ -924,6 +933,7 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
     Object.defineProperty(proto, 'clientHeight', {
       configurable: true,
       get(this: FakeNode) {
+        if (this.attrs['aria-label'] === 'Rock layers') return layersView;
         if (this.attrs['aria-label'] !== 'Fossil cards') return 0;
         return note().parentElement === this.parentElement ? room : bare;
       },
@@ -1151,6 +1161,78 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
         expect(css(textBox())).toBe('display:contents;');
         expect(cards()).toHaveLength(5);
       }
+    });
+  });
+
+  describe('rock layer names at 480x270 and the largest text (T-2014)', () => {
+    /** The height of the layers' box as Chrome measured it there. */
+    const VIEW = 100;
+    const rocks = (): FakeNode => ofLabel('Rock layers');
+    const css = (n: FakeNode): string => n.style['cssText'] ?? '';
+    const texts = (): string[] => layers().map((b) => b.textContent);
+    const seenWhole = (): boolean =>
+      layers().every((b) => b.getBoundingClientRect().height + 10 <= VIEW);
+
+    beforeEach(() => {
+      room = bare = 9;
+      layersView = VIEW;
+    });
+
+    it('gives the layers the whole width, in the one scroll with the cards', () => {
+      start();
+      expect(seenWhole()).toBe(true);
+      expect(css(ui())).toContain('grid-template-columns:minmax(0,1fr);');
+      expect(css(ui())).toMatch(/overflow:hidden auto;pointer-events:auto;/);
+      // No box or scroll of their own, and room at both sides for the focus ring.
+      expect(css(rocks())).toBe('order:-1;padding:5px;');
+      // Layers then cards, as Tab goes, after the status line and the fact.
+      expect(css(deck())).toBe('order:-1;padding:4px 5px;margin:-4px 0;');
+      expect(ui().children).toEqual([textBox(), rocks(), deck()]);
+      expect([...textBox().children].every((n) => !n.style['gridColumn'])).toBe(true);
+    });
+
+    it('leaves the layers reading as they did after measuring them', () => {
+      start();
+      expect(texts()).toEqual([
+        'Layer 5, top: empty',
+        'Layer 4: empty',
+        'Layer 3: empty',
+        'Layer 2: empty',
+        'Layer 1, bottom: empty',
+      ]);
+    });
+
+    it('keeps the ages when the window changes after the win', () => {
+      start(mk({ reducedMotion: true }));
+      solve();
+      const won = texts();
+      expect(won.every((t) => t.includes('million'))).toBe(true);
+      missionBottom = 140;
+      resized();
+      expect(texts()).toEqual(won);
+      expect(css(rocks())).toBe('order:-1;padding:5px;');
+    });
+
+    it('keeps the layers beside the words where each is seen whole there', () => {
+      layersView = 220;
+      start();
+      expect(css(rocks())).toContain('position:sticky;top:0;');
+      expect(css(ui())).toContain('minmax(0,2fr) minmax(0,3fr)');
+    });
+
+    it('goes back to one column when the window grows, and holds over two restarts', () => {
+      start();
+      for (let run = 0; run < 2; run++) {
+        h!.shutdown();
+        h!.create();
+        expect(css(rocks())).toBe('order:-1;padding:5px;');
+      }
+      missionBottom = 69;
+      columnTop = 200;
+      resized();
+      expect(css(ui())).not.toContain('grid');
+      expect(css(rocks())).toBe('');
+      expect(css(deck())).toBe('');
     });
   });
 });
