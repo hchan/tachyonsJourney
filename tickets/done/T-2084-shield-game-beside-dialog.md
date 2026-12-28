@@ -2,7 +2,7 @@
 id: T-2084
 title: Mini-game controls beside an open dialog cannot be used, second landing
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: high

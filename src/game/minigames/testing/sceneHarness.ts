@@ -41,7 +41,7 @@
  *   h.domSnapshot()         the same plus each node's tag, attributes (aria-pressed...) and hidden flag
  *
  * Fakes cover scene.add.graphics/circle/zone/image, time (with .now), tweens (with killTweensOf),
- * document.createElementNS, FakeNode.replaceChildren/firstElementChild/querySelectorAll, tweens, input, input.keyboard and events. They record
+ * document.createElementNS, FakeNode.replaceChildren/firstElementChild/querySelector(All)/removeAttribute/removeEventListener, tweens, input, input.keyboard and events. They record
  * calls and accept any method (graphics is a chainable no-op), so a game under test needs no
  * Phaser. This file has no vitest import, so it stays a plain module.
  */
@@ -107,6 +107,21 @@ export class FakeEmitter {
   }
 }
 
+/** `tag`, `.class`, `[attr]`, `[attr="value"]` and `:not()` of one, alone or run together. */
+function fits(n: FakeNode, compound: string): boolean {
+  const parts: string[] = compound.match(/:not\([^)]*\)|\[[^\]]*\]|\.?[\w-]+/g) ?? [];
+  if (parts.join('') !== compound) return false;
+  return parts.every((part) => {
+    if (part.startsWith(':not(')) return !fits(n, part.slice(5, -1));
+    if (part.startsWith('.')) return n.className.split(/\s+/).includes(part.slice(1));
+    const attr = /^\[([^\]=]+)(?:="([^"]*)")?\]$/.exec(part);
+    if (!attr) return n.tag === part;
+    const [, name = '', value] = attr;
+    if (value !== undefined) return n.attrs[name] === value;
+    return n.attrs[name] !== undefined || (name === 'hidden' && n.hidden);
+  });
+}
+
 /** Tiny fake element tree: enough for attemptPanel and stageFrame. */
 export class FakeNode {
   parent: FakeNode | undefined;
@@ -128,6 +143,9 @@ export class FakeNode {
   setAttribute(name: string, value: string): void {
     this.attrs[name] = value;
   }
+  removeAttribute(name: string): void {
+    delete this.attrs[name];
+  }
   append(...nodes: FakeNode[]): void {
     for (const n of nodes) {
       n.remove();
@@ -147,6 +165,9 @@ export class FakeNode {
   addEventListener(type: string, fn: Listener): void {
     (this.listeners[type] ??= []).push(fn);
   }
+  removeEventListener(type: string, fn: Listener): void {
+    this.listeners[type] = (this.listeners[type] ?? []).filter((f) => f !== fn);
+  }
   focus(): void {
     this.doc.activeElement = this;
   }
@@ -160,19 +181,20 @@ export class FakeNode {
   get firstElementChild(): FakeNode | null {
     return this.children[0] ?? null;
   }
-  /** Supports `tag`, `.class`, `[attr]` and comma lists, which is all the games use. */
+  /** Supports what `fits` does, a leading `:scope > ` and comma lists. */
   querySelectorAll(selector: string): FakeNode[] {
+    const child = ':scope > ';
     const tests = selector.split(',').map((raw) => {
       const sel = raw.trim();
-      if (sel.startsWith('.'))
-        return (n: FakeNode) => n.className.split(/\s+/).includes(sel.slice(1));
-      const attr = /^\[([^\]=]+)\]$/.exec(sel);
-      if (attr) return (n: FakeNode) => n.attrs[attr[1] as string] !== undefined;
-      return (n: FakeNode) => n.tag === sel;
+      if (!sel.startsWith(child)) return (n: FakeNode) => fits(n, sel);
+      return (n: FakeNode) => n.parent === this && fits(n, sel.slice(child.length));
     });
     return this.all()
       .slice(1)
       .filter((n) => tests.some((t) => t(n)));
+  }
+  querySelector(selector: string): FakeNode | null {
+    return this.querySelectorAll(selector)[0] ?? null;
   }
   get parentElement(): FakeNode | null {
     return this.parent ?? null;

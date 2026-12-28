@@ -1289,7 +1289,6 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
     type Scroller = FakeNode & { scrollTop?: number };
     type Keys = Patched & {
       focus: (this: FakeNode) => void;
-      removeAttribute?: (name: string) => void;
       hasAttribute?: (name: string) => boolean;
     };
     const keys = FakeNode.prototype as unknown as Keys;
@@ -1347,9 +1346,6 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
         }
         return rect(0, 44);
       });
-      keys.removeAttribute = function (this: FakeNode, name: string): void {
-        delete this.attrs[name];
-      };
       keys.hasAttribute = function (this: FakeNode, name: string): boolean {
         return name in this.attrs;
       };
@@ -1373,7 +1369,6 @@ describe('FossilLayersGame cards in a very short window (T-1907)', () => {
     });
     afterEach(() => {
       keys.focus = realFocus;
-      delete keys.removeAttribute;
       delete keys.hasAttribute;
     });
 

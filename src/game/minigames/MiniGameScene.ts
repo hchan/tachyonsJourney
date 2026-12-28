@@ -3,7 +3,7 @@ import { skipOffered } from '../../core/contracts';
 import { SOUND_CUE_EVENT, type OutcomeCueId } from '../../core/audio/cueEvents';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { createStageFrame, type StageFrame } from '../ui/stageFrame';
-import { otherModalOpen } from '../ui/modalOpen';
+import { otherModalOpen, shieldDialogs } from '../ui/modalOpen';
 import { dismissWinLine } from '../ui/WinMoment';
 import { button as panelButton, buildAttemptPanel, type AttemptPanel } from './attemptPanel';
 import { mountMiniGameSky } from './miniGameSky';
@@ -281,6 +281,7 @@ export abstract class MiniGameScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.onTeardown(shieldDialogs(this.game.canvas?.parentElement));
     for (const node of mountMiniGameSky(document, this.miniInit.spec.family)) this.trackDom(node);
     this.mountMission();
     this.mountHintButton();
