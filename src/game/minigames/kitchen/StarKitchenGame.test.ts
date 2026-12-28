@@ -742,13 +742,6 @@ describe('StarKitchenGame', () => {
     expect(h!.results[0]).toMatchObject({ outcome: 'won' });
   });
 
-  it('puts the win sparkle mid-world, not mid-buffer, on a 2560x1440 scale', () => {
-    start({ reducedMotion: true });
-    (h!.scene as unknown as { scale: unknown }).scale = { width: 2560, height: 1440 };
-    playToWin();
-    expect(sparkle.mock.calls[0]?.slice(1, 3)).toEqual([640, 360]);
-  });
-
   it('reads reduced motion live through the registry: turning it on stops the fade', () => {
     h = createSceneHarness(StarKitchenGame, { init: mk({ reducedMotion: false }) });
     const values: Record<string, unknown> = {};

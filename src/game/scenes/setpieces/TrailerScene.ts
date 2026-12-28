@@ -11,7 +11,6 @@ import { ensureParticleTexture } from '../../ui/particleTexture';
 import { tagLabel } from '../../ui/FactCardView';
 import { uiRootFor } from '../../ui/uiRoot';
 import { SceneKey } from '../keys';
-import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import { REDUCED_MOTION_REGISTRY_KEY, readReducedMotion } from '../../reducedMotionRead';
 
 const REDUCED_MOTION_CHANGE_EVENT = `changedata-${REDUCED_MOTION_REGISTRY_KEY}`;
@@ -96,6 +95,7 @@ export class TrailerScene extends Phaser.Scene {
     this.skipArmed = false;
     this.reduced = this.initialReduced || readReducedMotion(this.registry);
 
+    const { width, height } = this.scale;
     this.refs = {
       events: this.events,
       registry: (this.registry as { events?: Phaser.Events.EventEmitter } | undefined)?.events,
@@ -104,9 +104,9 @@ export class TrailerScene extends Phaser.Scene {
       time: this.time,
     };
     this.overlay = this.add
-      .rectangle(DESIGN_WIDTH / 2, DESIGN_HEIGHT / 2, DESIGN_WIDTH, DESIGN_HEIGHT, 0x000000, 1)
+      .rectangle(width / 2, height / 2, width, height, 0x000000, 1)
       .setDepth(10);
-    if (!this.reduced) this.makeDust();
+    if (!this.reduced) this.makeDust(width, height);
     this.createDom();
     this.hostPromise = getThreeHost(this.game).catch(() => null);
 
@@ -151,11 +151,11 @@ export class TrailerScene extends Phaser.Scene {
     this.apply(fadeAlpha(this.elapsedMs, this.reduced));
   }
 
-  private makeDust(): void {
+  private makeDust(width: number, height: number): void {
     // Slow and faint, default depth is below the black overlay (depth 10), so it fades with the shot. No flashing.
     this.dust = this.add.particles(0, 0, ensureParticleTexture(this), {
-      x: { min: 0, max: DESIGN_WIDTH },
-      y: { min: 0, max: DESIGN_HEIGHT },
+      x: { min: 0, max: width },
+      y: { min: 0, max: height },
       speedX: { min: -8, max: 8 },
       speedY: { min: -8, max: 8 },
       lifespan: 6000,

@@ -219,7 +219,7 @@ describe('ColourPickGame', () => {
     expect(h.results.filter((r) => r.outcome === 'won')).toHaveLength(1);
     expect(winSparkle).toHaveBeenCalledTimes(1);
     expect(vi.mocked(winSparkle).mock.calls[0]?.[3]).toBe(false);
-    // The centre of the 1280x720 world.
+    // No scale on the bare scene: the 1280x720 centre.
     expect(vi.mocked(winSparkle).mock.calls[0]?.slice(1, 3)).toEqual([640, 360]);
     h.shutdown();
     expect(h.liveDomNodes()).toBe(0);
@@ -281,14 +281,14 @@ describe('ColourPickGame gentle level and retry reseed', () => {
 });
 
 describe('ColourPickGame win sparkle position', () => {
-  it('puts the win sparkle mid-world, not mid-buffer, on a 2560x1440 scale', () => {
+  it('sparkles at the centre of the scale size', () => {
     h = createSceneHarness(ColourPickGame, { init });
-    (h.scene as unknown as { scale: unknown }).scale = { width: 2560, height: 1440 };
+    (h.scene as unknown as { scale: unknown }).scale = { width: 800, height: 400 };
     h.create();
     rightPick();
     rightPick();
     rightPick();
-    expect(vi.mocked(winSparkle).mock.calls[0]?.slice(1, 3)).toEqual([640, 360]);
+    expect(vi.mocked(winSparkle).mock.calls[0]?.slice(1, 3)).toEqual([400, 200]);
   });
 });
 

@@ -17,7 +17,6 @@ import { SceneKey } from '../../scenes/keys';
 import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 import { spectrumColour } from '../spectrum';
 import { stillArt, type StillArt, type StillBox } from '../stillArt';
-import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 
 const WIDTH = 1280;
 const HEIGHT = 720;
@@ -458,7 +457,13 @@ export class RedshiftGame extends MiniGameScene {
       }
       this.say(this.winLine());
       this.setEnabled(false);
-      winSparkle(this, DESIGN_WIDTH / 2, DESIGN_HEIGHT / 2, this.miniInit.reducedMotion);
+      const size = this.scale as { width?: number; height?: number } | undefined;
+      winSparkle(
+        this,
+        (size?.width ?? WIDTH) / 2,
+        (size?.height ?? HEIGHT) / 2,
+        this.miniInit.reducedMotion,
+      );
       this.win();
       return;
     }

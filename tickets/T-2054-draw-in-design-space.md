@@ -2,7 +2,7 @@
 id: T-2054
 title: Win sparkles, stars and trailer dust sit in the right place on larger screens
 kind: bug
-status: done
+status: ready
 chapter: all
 parent: T-1933
 priority: high

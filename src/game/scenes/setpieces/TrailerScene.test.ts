@@ -103,9 +103,7 @@ function rig(
   opts: {
     reduced?: boolean;
     onDone?: () => void;
-    particles?: (x?: number, y?: number, key?: string, config?: unknown) => unknown;
-    scale?: { width: number; height: number };
-    rectangle?: (...args: number[]) => void;
+    particles?: () => unknown;
     /** false leaves the first caption's timer pending. */
     tick?: boolean;
     /** A dialog (the pause menu) is already open when the scene is created. */
@@ -158,14 +156,8 @@ function rig(
       get: (k: string) => (k === 'reducedMotion' ? opts.reduced === true : undefined),
       events: regEvents,
     },
-    scale: opts.scale ?? { width: 1280, height: 720 },
-    add: {
-      rectangle: (...args: number[]) => (opts.rectangle?.(...args), rect),
-      particles: (x: number, y: number, key: string, config: unknown) => (
-        opts.particles?.(x, y, key, config),
-        dust
-      ),
-    },
+    scale: { width: 1280, height: 720 },
+    add: { rectangle: () => rect, particles: () => (opts.particles?.(), dust) },
     input,
     tweens: { killAll: vi.fn() },
     time: { removeAllEvents: vi.fn() },
@@ -285,17 +277,6 @@ describe('TrailerScene captions', () => {
     expect(particles).not.toHaveBeenCalled();
     expect(rig({ particles }).dust).toBeDefined();
     expect(particles).toHaveBeenCalledOnce();
-  });
-
-  it('keeps the black cover and the dust in the 1280x720 world on a 2560x1440 scale', () => {
-    const rectangle = vi.fn();
-    const particles = vi.fn();
-    rig({ scale: { width: 2560, height: 1440 }, rectangle, particles });
-    expect(rectangle.mock.calls[0]?.slice(0, 4)).toEqual([640, 360, 1280, 720]);
-    expect(particles.mock.calls[0]?.[3]).toMatchObject({
-      x: { min: 0, max: 1280 },
-      y: { min: 0, max: 720 },
-    });
   });
 
   it('keeps the same shot when reduced motion turns on mid-trailer', () => {

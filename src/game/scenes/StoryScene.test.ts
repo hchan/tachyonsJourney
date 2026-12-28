@@ -140,7 +140,17 @@ function makeScene() {
   let shutdown: (() => void) | undefined;
   scene['game'] = { canvas: { parentElement: {} } };
   scene['cameras'] = { main: { setBackgroundColor: vi.fn() } };
-  scene['scale'] = { width: 800, height: 600 };
+  const scaleListeners: { f: (...a: unknown[]) => void; c: unknown }[] = [];
+  const scale = {
+    width: 800,
+    height: 600,
+    on: (_e: string, f: (...a: unknown[]) => void, c: unknown) => scaleListeners.push({ f, c }),
+    off: (_e: string, f: (...a: unknown[]) => void, c: unknown) => {
+      const i = scaleListeners.findIndex((l) => l.f === f && l.c === c);
+      if (i >= 0) scaleListeners.splice(i, 1);
+    },
+  };
+  scene['scale'] = scale;
   const veils: Array<{
     destroy: ReturnType<typeof vi.fn>;
     setSize: ReturnType<typeof vi.fn>;
@@ -205,6 +215,13 @@ function makeScene() {
     tweenAdd,
     shutdown: () => shutdown?.(),
     veils,
+    scale,
+    scaleListeners,
+    resize: (w: number, h: number) => {
+      scale.width = w;
+      scale.height = h;
+      scaleListeners.slice().forEach((l) => l.f.call(l.c, { width: w, height: h }));
+    },
     pendingTimers: () => timers.filter((t) => !t.removed),
     advance: (ms: number) => {
       for (const t of timers.filter((x) => !x.removed && x.ms <= ms)) {
@@ -753,57 +770,57 @@ describe('StoryScene star fallback on context loss', () => {
     s.shutdown();
   });
 
-  /** A Story whose buffer is twice the world: records where the veil and stars are put. */
-  function onLargeBuffer() {
-    const s = makeScene();
-    const scale = Object.assign(new ContextEmitter(), { width: 2560, height: 1440 });
-    s.scene['scale'] = scale;
-    const circles: number[][] = [];
-    const rects: number[][] = [];
-    const add = s.scene['add'] as {
-      circle: (...a: number[]) => unknown;
-      rectangle: (...a: number[]) => unknown;
-    };
-    s.scene['add'] = {
-      circle: (...a: number[]) => {
-        circles.push(a.slice(0, 2));
-        return add.circle(...a);
-      },
-      rectangle: (...a: number[]) => {
-        rects.push(a.slice(0, 4));
-        return add.rectangle(...a);
-      },
-    };
-    return { s, scale, circles, rects };
-  }
-  const inWorld = starField(80).map((st) => [st.x * 1280, st.y * 720]);
-
-  it('puts the fallback stars in the 1280x720 world on a 2560x1440 scale', async () => {
-    const { s, scale, circles } = onLargeBuffer();
-    mountStoryStage.mockResolvedValueOnce(undefined);
-    s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
-    await tick();
-    expect(circles).toEqual(inWorld);
-    expect(scale.listenerCount('resize')).toBe(0);
+  it('veil and stars follow a resize, and the listener goes on shutdown', async () => {
+    const { s, host } = await start(false);
+    host.lose();
+    s.advance(2000);
+    expect(s.scaleListeners).toHaveLength(1);
+    s.resize(1000, 500);
+    expect(s.veils[0]!.setSize).toHaveBeenCalledWith(1000, 500);
+    expect(s.veils[0]!.setPosition).toHaveBeenCalledWith(500, 250);
+    expect(s.circle.setPosition).toHaveBeenCalled();
     s.shutdown();
+    expect(s.scaleListeners).toHaveLength(0);
   });
 
-  it('puts the context-loss veil and stars in the world, across restarts, with no listener', async () => {
+  it('with a real Phaser Scale emitter: one resize listener, none after shutdown, one per restart', async () => {
     const host = new FakeHost();
     hostState.host = host;
-    const { s, scale, circles, rects } = onLargeBuffer();
+    const s = makeScene();
+    const scale = Object.assign(new ContextEmitter(), { width: 800, height: 600 });
+    s.scene['scale'] = scale;
+    for (let i = 0; i < 3; i++) {
+      mountStoryStage.mockResolvedValueOnce({ reducedMotion: false, highlightSpeaker: vi.fn() });
+      s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
+      await tick();
+      host.lose();
+      s.advance(2000);
+      expect(scale.listenerCount('resize')).toBe(1);
+      // One emit reaches the handler with the scene as this: the veil is resized.
+      const veil = s.veils[s.veils.length - 1]!;
+      veil.setSize.mockClear();
+      scale.emit('resize', { width: 800, height: 600 });
+      expect(veil.setSize).toHaveBeenCalledWith(800, 600);
+      s.shutdown();
+      expect(scale.listenerCount('resize')).toBe(0);
+    }
+  });
+
+  it('create() twice with no shutdown between keeps one resize listener', async () => {
+    const host = new FakeHost();
+    hostState.host = host;
+    const s = makeScene();
+    const scale = Object.assign(new ContextEmitter(), { width: 800, height: 600 });
+    s.scene['scale'] = scale;
     for (let i = 0; i < 2; i++) {
       mountStoryStage.mockResolvedValueOnce({ reducedMotion: false, highlightSpeaker: vi.fn() });
       s.scene.create({ chapter, step, stepIndex: 0, onDone: vi.fn() });
       await tick();
-      circles.length = 0;
-      rects.length = 0;
       host.lose();
       s.advance(2000);
-      expect(rects).toEqual([[640, 360, 1280, 720]]);
-      expect(circles).toEqual(inWorld);
-      expect(scale.listenerCount('resize')).toBe(0);
-      s.shutdown();
     }
+    expect(scale.listenerCount('resize')).toBe(1);
+    s.shutdown();
+    expect(scale.listenerCount('resize')).toBe(0);
   });
 });
