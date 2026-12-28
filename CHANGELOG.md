@@ -1665,3 +1665,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In a very small or highly zoomed window, the starlight barcode game's buttons now fit in one row, so its text no longer covers the element rows. (T-1990)
 - The redshift cards now stay inside a tiny window at large text sizes, and a missed Check no longer shifts them. (T-1987)
 - In the dark matter and dark energy mixer, the drawing returns to its place when the hint closes, and the win sparkle lands on it. (T-1982)
+- The title screen shows its star field, not an empty backdrop, when it opens while the browser has lost the 3D graphics context. (T-1977)

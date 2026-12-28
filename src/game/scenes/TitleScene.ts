@@ -791,7 +791,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
   };
 }
 
-/** Pulsing yellow title over the planet backdrop (stars when WebGL2 is missing). */
+/** Pulsing yellow title over the planet backdrop (stars when 3D cannot show). */
 export class TitleScene extends Phaser.Scene {
   private controller?: TitleController;
   private heading?: HTMLElement;
@@ -802,6 +802,8 @@ export class TitleScene extends Phaser.Scene {
   private osReduced = false;
   private stopOsWatch?: () => void;
   private stars?: Phaser.GameObjects.Graphics;
+  /** Set while the star field stands in for a lost 3D context. */
+  private unwatchContext?: () => void;
   private alive = false;
   /** Bumped in init and teardown so a backdrop mount that awaited across a restart bails. */
   private generation = 0;
@@ -884,6 +886,8 @@ export class TitleScene extends Phaser.Scene {
       this.stage = stage;
       this.host = host;
       host.mountForScene(this.events, stage);
+      // The host keeps its canvas hidden while the context is lost.
+      if (host.isContextLost) this.drawStarsUntilRestored(host);
     } catch {
       if (stage) {
         if (this.stage === stage) this.stage = undefined;
@@ -952,6 +956,27 @@ export class TitleScene extends Phaser.Scene {
     this.stars = g;
   }
 
+  /** Stars stand in for the hidden 3D canvas; they and their opaque backing go on restore. */
+  private drawStarsUntilRestored(host: ThreeHost): void {
+    this.drawStars();
+    this.unwatchContext = host.onContextChange((lost) => {
+      if (lost) return;
+      this.stopContextWatch();
+      this.removeStars();
+      this.cameras.main.setBackgroundColor(); // see-through again: the planet is behind
+    });
+  }
+
+  private stopContextWatch(): void {
+    this.unwatchContext?.();
+    this.unwatchContext = undefined;
+  }
+
+  private removeStars(): void {
+    this.stars?.destroy();
+    this.stars = undefined;
+  }
+
   private paintStarBacking(): void {
     const highContrast = document.documentElement?.getAttribute('data-high-contrast') === 'true';
     this.cameras.main.setBackgroundColor(highContrast ? 0x000000 : PAGE_COLOUR);
@@ -1001,8 +1026,8 @@ export class TitleScene extends Phaser.Scene {
     this.host = undefined;
     this.pulse?.remove();
     this.pulse = undefined;
-    this.stars?.destroy();
-    this.stars = undefined;
+    this.stopContextWatch();
+    this.removeStars();
     if (this.controller) this.controller.dom.status.textContent = '';
     this.controller?.dispose();
     this.controller = undefined;
