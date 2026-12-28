@@ -395,7 +395,8 @@ export class FusionGame extends MiniGameScene {
     const g = this.outlines;
     if (!g) return;
     g.clear();
-    if (!this.actors || this.state.status === 'won') return;
+    // `won` is set at the second launch; the outlines stay until the atoms meet (the reveal).
+    if (!this.actors || (this.state.status === 'won' && !this.revealing)) return;
     const hp = this.actors.harry.position;
     const lp = this.actors.helen.position;
     g.lineStyle(4, 0xffff00, 1);

@@ -978,6 +978,43 @@ describe('FusionGame high contrast switched mid-game', () => {
     );
   });
 
+  it.each([
+    ['a game started in high contrast', true],
+    ['high contrast switched on mid-flight', false],
+  ])('%s keeps both outlines through the last flight, until the atoms meet', (_name, first) => {
+    startIn(first);
+    attempt(500);
+    const outlines = (): Call[] =>
+      alive()
+        .filter((t) => t.kind === 'graphics')
+        .flatMap((t) => t.calls.slice(t.calls.map((c) => c.m).lastIndexOf('clear') + 1))
+        .filter((c) => c.m.startsWith('stroke'));
+    const both = [
+      { m: 'strokeRect', a: [266, 226, 68, 68] },
+      { m: 'strokeCircle', a: [900, 280, 34] },
+    ];
+    const before = h.timers.length;
+    setNow(0);
+    actorsMade[0]!.tap();
+    setNow(500);
+    actorsMade[1]!.tap();
+    expect((scene().state as { status: string }).status).toBe('won');
+    place();
+    if (!first) {
+      change(true); // the Menu has paused the scene: no update() follows
+      expect(outlines()).toEqual(both);
+    }
+    h.update(16);
+    expect(outlines()).toEqual(both);
+
+    (h.timers[before]?.config as [number, () => void])[1](); // the atoms meet
+    h.update(16);
+    expect(outlines()).toEqual([]);
+    change(false);
+    change(true);
+    expect(outlines()).toEqual([]);
+  });
+
   it('a switch ends a running bloom, and the next fusion blooms on the new picture', () => {
     startIn(false);
     const bloomImage = (): unknown => alive().find((t) => t.key?.endsWith('fusion-bloom'))?.self;
