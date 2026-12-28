@@ -9,7 +9,7 @@ priority: low
 size: S
 model: sonnet
 depends: [T-2081, T-2089]
-files: [src/game/minigames/MiniGameScene.ts, src/game/minigames/MiniGameScene.test.ts]
+files: [src/game/minigames/MiniGameScene.ts, src/game/minigames/MiniGameScene.test.ts, src/game/minigames/colourpick/ColourPickGame.ts, src/game/minigames/colourpick/ColourPickGame.test.ts]
 ---
 
 ## Goal
@@ -25,6 +25,9 @@ wide: it shows "Tug the string" and the rest has to be scrolled to.
       buttons.
 - [ ] Layouts at the other tested sizes do not change.
 - [ ] The string game is checked at this size: its block has more room for words.
+- [ ] The colour pick game (ch04.game) still shows all six buttons at 480x270 with the largest text. Its `fitButtons()`
+      uses the sideways row only when not even one upright button fits under the mission line; it must use it when the
+      whole upright group does not fit. A failing-first test covers this.
 
 ## Notes / DO NOT
 
