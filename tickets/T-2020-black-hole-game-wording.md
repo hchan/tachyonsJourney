@@ -1,6 +1,6 @@
 ---
 id: T-2020
-title: Black hole game words match the real orbit and the lit path
+title: Black hole game words name the lit path
 kind: task
 status: ready
 chapter: ch06
@@ -8,34 +8,30 @@ parent: T-1933
 priority: normal
 size: S
 model: sonnet
-depends: [T-1975]
+depends: [T-1975, T-2021]
 files: [src/story/chapters/ch06-circle-of-life.ts, src/story/miniGameLines.ts, src/story/miniGameLines.test.ts, src/game/minigames/timing/TimingRingGame.test.ts]
 ---
 
 ## Goal
 
-T-1975 gave Tachyon a real orbit and lit the stretch of path where a tap counts. The science check of that ticket found
-one line that no longer fits and three older lines that are not quite right. Change only these strings. The wording is
-delegated to the main session; show the owner the before and after.
+T-1975 lit the stretch of path where a tap counts, but the words still talk about the ring. Change only these three strings.
 
 | Where | Now | New |
 |---|---|---|
 | `miniGameLines.ts`, `timingOnTimeLine` | The ring gets smaller. | The lit path gets shorter. |
-| ch06 mission | Help Tachyon swing away before he reaches the black hole's horizon, the edge of no return. | Help Tachyon swing clear of the black hole's horizon, the edge of no return. |
-| ch06 howToPlay | Each time he is as far out as he goes, tap or press Space; three good taps set him free! | When he is far out, on the lit part, tap or press Space; three good taps set him free! |
-| `ch06.escape.1` | Real black holes let nothing out, not even light. | Nothing gets out from inside a real black hole's edge, not even light. |
-| `ch06.escape.2` | Phew! Not even light gets out of there, but I did! | Phew! That was close to the edge, but I got away! |
+| ch06 howToPlay | Each time he is as far out as he goes, tap or press Space; three good taps set him free! | When he is on the lit path at the far end, tap or press Space; three good taps set him free! |
+| `ch06.escape.1`, first sentence | Real black holes let nothing out, not even light. | Nothing gets out from inside a real black hole, not even light. |
 
-Why: his orbit never reaches the horizon, and only what is inside the horizon cannot get out.
+`dialogue-tone-editor` and `science-fact-checker` have reviewed the wording. The first two use the tone review's words. The third is shorter than either review's version and keeps the next sentence.
 
 ## Acceptance
 
-- [ ] The five strings read as in the table; the rest of each line is unchanged.
+- [ ] The three strings read as in the table; the rest of each line is unchanged.
 - [ ] Existing tests that quote the old words are updated to the new ones, not loosened.
-- [ ] `science-fact-checker` and `dialogue-tone-editor` are run by the main session before landing.
-- [ ] The words still fit at 1280x720, 640x360 and 480x270, normal and largest text (pictures).
+- [ ] The words fit at 1280x720, 640x360 and 480x270, normal and largest text, no worse than before (pictures).
 
 ## Notes / DO NOT
 
+- The owner's story spec (README, chapter 6) says Tachyon escapes the horizon because he is faster than light. Do not soften that: the mission, "But our story is a what-if...", `ch06.escape.2` and the tachyon fact card stay as they are.
 - Ids, tags and the hint stay as they are. No code changes beyond the strings.
 - If another file quotes an old line, stop and report it.
