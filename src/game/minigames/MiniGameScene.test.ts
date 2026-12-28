@@ -864,7 +864,7 @@ describe('Hint button', () => {
     expect((button?.style as Record<string, string>).cssText).toContain(
       'right:max(.5rem,env(safe-area-inset-right));top:',
     );
-    expect((button?.style as Record<string, string>).cssText).toMatch(/z-index:20/);
+    expect((button?.style as Record<string, string>).cssText).toMatch(/z-index:19/);
     expect((button?.attrs as Record<string, string>)['aria-expanded']).toBe('false');
     t.clicks['Hint']?.();
     expect((button?.attrs as Record<string, string>)['aria-expanded']).toBe('true');
@@ -1021,6 +1021,59 @@ describe('Hint button', () => {
           // From 1280px wide (scale 1) up, with no notch, the button stays where it always was.
           if (scale >= 1 && inset === 0) expect(at(hintTop), where).toBe(3.25 * rem * scale);
         }
+  });
+
+  it('draws Hint and Keep going under every dialog and over the picture (T-2073)', () => {
+    const t = boot();
+    t.scene.init(t.data);
+    t.scene.create();
+    t.scene.win();
+    const page = readFileSync('index.html', 'utf8');
+    const pageZ = (rule: RegExp): number => Number(rule.exec(page)?.[1]);
+    // A tie is not enough: a game that loads behind the Menu mounts its buttons after the dialog,
+    // and the later node is painted on top.
+    const dialog = pageZ(/\[role="dialog"\],\s*\[role="alertdialog"\] \{[^}]*?z-index: (\d+);/);
+    const alert = pageZ(/\n\s*\[role="alertdialog"\] \{\s*z-index: (\d+);/);
+    // The overlay root (story box, Menu button) is the highest thing Hint is meant to be over.
+    const overlays = pageZ(/\.ui-root \{[^}]*?z-index: (\d+);/);
+    const keep = t.created.find((e) => (e.attrs as object | undefined) && 'data-keep-going' in (e.attrs as object));
+    for (const [name, node] of [['Hint', t.buttons()[0]], ['Keep going', keep]] as const) {
+      const css = (node?.style as Record<string, string> | undefined)?.cssText ?? '';
+      const z = Number(/(?:^|;)z-index:(\d+);/.exec(css)?.[1]);
+      expect(z, name).toBeLessThan(Math.min(dialog, alert));
+      expect(z, name).toBeGreaterThan(overlays);
+    }
+  });
+
+  it('ignores a Hint press while a dialog is open, and takes it again once closed (T-2073)', () => {
+    const t = boot();
+    t.scene.init(t.data);
+    t.scene.create();
+    const button = t.buttons()[0] as unknown as FakeEl;
+    /** A pointer press on Hint: whether its default (moving the focus to the button) was cancelled. */
+    const pointerDown = (): boolean => {
+      let cancelled = false;
+      for (const f of button.listeners['pointerdown'] ?? [])
+        f({ preventDefault: () => (cancelled = true) });
+      return cancelled;
+    };
+    t.dialog.open = true;
+    expect(pointerDown()).toBe(true);
+    t.clicks['Hint']?.();
+    expect(t.focused).toEqual([]);
+    expect(button.attrs?.['aria-expanded']).toBe('false');
+    expect(t.created.some((e) => e.textContent === 'Gently')).toBe(false);
+    expect(t.winKeys).toHaveLength(0);
+    t.dialog.open = false;
+    expect(pointerDown()).toBe(false);
+    t.clicks['Hint']?.();
+    expect(button.attrs?.['aria-expanded']).toBe('true');
+    expect(t.focused).toEqual(['Close']);
+    // A dialog over an open hint: Hint does not close it behind the dialog either.
+    t.dialog.open = true;
+    t.clicks['Hint']?.();
+    expect(t.scene.panel.root.hidden).toBe(false);
+    expect(t.focused).toEqual(['Close']);
   });
 
   it('hides after a miss, returns on retry, and hides once finished', () => {
