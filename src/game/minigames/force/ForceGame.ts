@@ -522,6 +522,7 @@ export class ForceGame extends MiniGameScene {
       this.reveal(this.status);
       winSparkle(this, CX, this.place.y, !!this.miniInit.reducedMotion);
       this.win();
+      this.scrollFromKeepGoing();
       return;
     }
     this.showQuestion(`Yes! The wire is pushed ${SPOKEN[q.answer]}. `);
@@ -585,6 +586,84 @@ export class ForceGame extends MiniGameScene {
     if (!text || !q || !s) return;
     const both = s.offsetTop + s.offsetHeight - q.offsetTop <= text.clientHeight;
     this.reveal(both ? q : s);
+  }
+
+  private get overflows(): boolean {
+    const text = this.textEl;
+    return !!text && text.scrollHeight > text.clientHeight;
+  }
+
+  /** The rendered lines of the text box, top to bottom, measured from the top of its content. */
+  private lines(text: HTMLElement): { top: number; bottom: number }[] {
+    const from = text.getBoundingClientRect().top - text.scrollTop;
+    const range = document.createRange();
+    return Array.from(text.children)
+      .flatMap((p) => {
+        // The status's second part is heard only.
+        const seen = p === this.status ? p.firstElementChild : p;
+        if (!seen) return [];
+        range.selectNodeContents(seen);
+        return Array.from(range.getClientRects(), (r) => ({
+          top: r.top - from,
+          bottom: r.bottom - from,
+        }));
+      })
+      .sort((a, b) => a.top - b.top);
+  }
+
+  /**
+   * Scrolls on or back by a box less about a line, to the top of a line, so that no line is skipped
+   * even where the box holds only one. 1px allows for rounded scroll positions.
+   */
+  private page(way: 1 | -1): void {
+    const text = this.textEl;
+    if (!text) return;
+    const now = text.scrollTop;
+    const room = text.clientHeight + 1;
+    const lines = this.lines(text);
+    if (way > 0) {
+      const ahead = lines.filter((l) => l.top > now + 1);
+      // The last line that is whole in the box goes to its head.
+      const next = ahead.filter((l) => l.bottom <= now + room).at(-1) ?? ahead[0];
+      if (next) text.scrollTop = next.top;
+      return;
+    }
+    const behind = lines.filter((l) => l.top < now - 1);
+    // The line at the head of the box goes to its foot.
+    const head = lines.find((l) => l.top >= now - 1);
+    const next = behind.find((l) => head && head.bottom - l.top <= room) ?? behind.at(-1);
+    text.scrollTop = next?.top ?? 0;
+  }
+
+  /** Page Down and Page Up on the game's buttons, which cannot scroll themselves, scroll the text. */
+  private readonly scrollByKey = (event: KeyboardEvent): void => {
+    const way = event.key === 'PageDown' ? 1 : event.key === 'PageUp' ? -1 : 0;
+    if (!way || event.altKey || event.ctrlKey || event.metaKey || !this.overflows) return;
+    event.preventDefault();
+    this.page(way);
+  };
+
+  /**
+   * One notch of a mouse wheel is more than a small box holds, so it moves as Page Down does. A
+   * touchpad's small steps, and the wheel in a tall box, scroll as usual; Ctrl and wheel zooms.
+   */
+  private readonly scrollByWheel = (event: WheelEvent): void => {
+    const text = this.textEl;
+    if (!text || !event.deltaY || event.ctrlKey || !this.overflows) return;
+    // deltaMode 0 counts pixels; Firefox counts lines.
+    if (event.deltaMode === 0) {
+      const tallest = Math.max(0, ...this.lines(text).map((l) => l.bottom - l.top));
+      if (Math.abs(event.deltaY) <= text.clientHeight - tallest) return;
+    }
+    event.preventDefault();
+    this.page(event.deltaY > 0 ? 1 : -1);
+  };
+
+  /** A win moves the focus to Keep going, outside this game's panel: the Page keys work there too. */
+  private scrollFromKeepGoing(): void {
+    const keep = this.root?.parentElement?.querySelectorAll<HTMLElement>('[data-keep-going]')[0];
+    keep?.addEventListener('keydown', this.scrollByKey);
+    this.onTeardown(() => keep?.removeEventListener('keydown', this.scrollByKey));
   }
 
   /** Focus a button without moving the text the child is reading. */
@@ -890,6 +969,12 @@ export class ForceGame extends MiniGameScene {
     introLine(this.miniInit.spec, text, 'data-force-intro');
     text.append(how, legend, this.questionEl, this.progressEl, this.status);
     root.append(text, box);
+    root.addEventListener('keydown', this.scrollByKey);
+    text.addEventListener('wheel', this.scrollByWheel);
+    this.onTeardown(() => {
+      root.removeEventListener('keydown', this.scrollByKey);
+      text.removeEventListener('wheel', this.scrollByWheel);
+    });
     this.root = root;
     this.textEl = text;
     this.mountOverlay(root);

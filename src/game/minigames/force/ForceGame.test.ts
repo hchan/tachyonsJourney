@@ -1322,6 +1322,151 @@ describe('ForceGame', () => {
     });
   });
 
+  describe('scrolling the text without a mouse, or a line at a time with one', () => {
+    const find = (attr: string): FakeNode => nodes().find((n) => n.attrs[attr] !== undefined)!;
+    const text = (): FakeNode => find('data-force-text');
+    const at = (): number => (text() as unknown as { scrollTop: number }).scrollTop;
+
+    /**
+     * Gives the fake text box a size and `count` lines of text, `pitch` apart, the last in the part
+     * of the status that is seen. The heard-only part has a line that must not count.
+     */
+    function lines(clientHeight: number, count = 6, pitch = 30, ink = 28): void {
+      const box = text();
+      const scrollHeight = Math.max(clientHeight, count * pitch);
+      let top = 0;
+      Object.defineProperty(box, 'scrollTop', {
+        configurable: true,
+        get: () => top,
+        // As a browser does, never past either end.
+        set: (v: number) => (top = Math.max(0, Math.min(v, scrollHeight - clientHeight))),
+      });
+      Object.assign(box, { clientHeight, scrollHeight });
+      const [seen, heard] = statusNode().children;
+      const rows = new Map<FakeNode, number[]>([
+        [find('data-force-howto'), [0]],
+        [find('data-force-legend'), Array.from({ length: count - 3 }, (_, i) => (i + 1) * pitch)],
+        [find('data-force-question'), [(count - 2) * pitch]],
+        [seen!, [(count - 1) * pitch]],
+        [heard!, [7]],
+      ]);
+      (document as unknown as { createRange(): unknown }).createRange = () => {
+        let node: FakeNode;
+        return {
+          selectNodeContents: (n: FakeNode) => (node = n),
+          // Rects are where the lines are on screen now.
+          getClientRects: () =>
+            (rows.get(node) ?? []).map((y) => ({ top: y - top, bottom: y - top + ink })),
+        };
+      };
+    }
+
+    /** A key or wheel event on `from`, bubbling up to the body as in a browser. */
+    function fire(from: FakeNode, type: string, init: object): boolean {
+      let prevented = false;
+      const event = { ...init, preventDefault: () => (prevented = true) };
+      for (let n: FakeNode | undefined = from; n; n = n.parent)
+        for (const fn of n.listeners[type] ?? []) fn(event);
+      return prevented;
+    }
+    const press = (from: FakeNode, key: string, init: object = {}): boolean =>
+      fire(from, 'keydown', { key, ...init });
+    const wheel = (deltaY: number, init: object = {}): boolean =>
+      fire(find('data-force-howto'), 'wheel', { deltaY, deltaMode: 0, ...init });
+
+    it('Page Down and Page Up move one line in a one-line box, from any direction button', () => {
+      start();
+      lines(28);
+      for (const d of DIRS) {
+        dirBtn(d).focus();
+        Object.assign(text(), { scrollTop: 0 });
+        const down = [1, 2, 3, 4, 5, 6].map(() => {
+          expect(press(dirBtn(d), 'PageDown')).toBe(true);
+          return at();
+        });
+        // The last line is whole in view, so the sixth press stays there.
+        expect(down).toEqual([30, 60, 90, 120, 150, 150]);
+        const up = [1, 2, 3, 4, 5, 6].map(() => {
+          press(dirBtn(d), 'PageUp');
+          return at();
+        });
+        expect(up).toEqual([120, 90, 60, 30, 0, 0]);
+        expect(document.activeElement).toBe(dirBtn(d));
+      }
+    });
+
+    it('keeps one line in view from the box before, when more than one fits', () => {
+      start();
+      lines(90, 8);
+      press(dirBtn('up'), 'PageDown');
+      expect(at()).toBe(60);
+      press(dirBtn('up'), 'PageDown');
+      expect(at()).toBe(120);
+      press(dirBtn('up'), 'PageUp');
+      expect(at()).toBe(60);
+    });
+
+    it('leaves the keys alone while the text fits, and with Alt, Ctrl or Meta', () => {
+      start();
+      lines(300);
+      expect(press(dirBtn('up'), 'PageDown')).toBe(false);
+      expect(wheel(100)).toBe(false);
+      lines(28);
+      for (const mod of ['altKey', 'ctrlKey', 'metaKey'])
+        expect(press(dirBtn('up'), 'PageDown', { [mod]: true })).toBe(false);
+      expect(press(dirBtn('up'), 'ArrowDown')).toBe(false);
+      expect(at()).toBe(0);
+    });
+
+    it('takes one wheel notch a line at a time, and leaves small steps and zoom alone', () => {
+      start();
+      lines(28);
+      expect(wheel(100)).toBe(true);
+      expect(wheel(120)).toBe(true);
+      expect(at()).toBe(60);
+      expect(wheel(-100)).toBe(true);
+      expect(at()).toBe(30);
+      // Firefox counts a notch in lines.
+      expect(wheel(3, { deltaMode: 1 })).toBe(true);
+      expect(at()).toBe(60);
+      expect(wheel(100, { ctrlKey: true })).toBe(false);
+      expect(wheel(0)).toBe(false);
+      // A touchpad's step leaves a whole line of overlap, so the browser may scroll it.
+      lines(90);
+      expect(wheel(40)).toBe(false);
+      expect(wheel(100)).toBe(true);
+    });
+
+    it('works from Keep going after a win', () => {
+      start();
+      answers().forEach(pick);
+      lines(28);
+      const keep = nodes().find((n) => n.attrs['data-keep-going'] !== undefined)!;
+      keep.focus();
+      expect(press(keep, 'PageDown')).toBe(true);
+      expect(at()).toBe(30);
+    });
+
+    it('takes every listener away on shutdown, across two restarts', () => {
+      start();
+      for (let restart = 0; restart <= 2; restart++) {
+        if (restart) h!.create();
+        const root = find('data-force-ui');
+        const box = text();
+        expect(root.listeners['keydown']).toHaveLength(1);
+        expect(box.listeners['wheel']).toHaveLength(1);
+        answers().forEach(pick);
+        const keep = find('data-keep-going');
+        const own = keep.listeners['keydown']!.length;
+        h!.shutdown();
+        expect(root.listeners['keydown']).toHaveLength(0);
+        expect(box.listeners['wheel']).toHaveLength(0);
+        // The base's own listener stays on its button, which is gone with it.
+        expect(keep.listeners['keydown']).toHaveLength(own - 1);
+      }
+    });
+  });
+
   it('leaves no DOM nodes or listeners after shutdown', () => {
     start();
     h!.click(dirBtn(wrongFor(answers()[0]!)));
