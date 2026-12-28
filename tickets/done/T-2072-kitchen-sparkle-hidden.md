@@ -2,7 +2,7 @@
 id: T-2072
 title: Show the star kitchen win sparkle where the board does not cover it
 kind: bug
-status: ready
+status: done
 chapter: ch02
 parent: T-1933
 priority: low

@@ -890,6 +890,126 @@ describe('StarKitchenGame win sparkle', () => {
   });
 });
 
+// The sparkle is drawn on the canvas, under the DOM board: it must be placed where that shows.
+describe('StarKitchenGame win sparkle beside the board', () => {
+  type Rect = [left: number, top: number, width: number, height: number];
+  interface Screen {
+    canvas: Rect;
+    words: Rect;
+    board: Rect;
+  }
+  const rect =
+    ([left, top, width, height]: Rect) =>
+    () => ({ left, top, width, height });
+  const find = (attr: string): FakeNode =>
+    body()
+      .all()
+      .find((n) => n.attrs[attr] !== undefined)!;
+
+  /** Wins with the rects measured in the browser, and returns where the sparkle went. */
+  function sparkleAt(screen: Screen, rm = true): [number, number] {
+    start({ reducedMotion: rm });
+    const { canvas } = (h!.scene as unknown as { game: { canvas: FakeNode } }).game;
+    canvas.getBoundingClientRect = rect(screen.canvas);
+    find('data-kitchen-status').getBoundingClientRect = rect(screen.words);
+    find('data-kitchen-grid').getBoundingClientRect = rect(screen.board);
+    playToWin();
+    if (!rm) (h!.tweens[h!.tweens.length - 1]!.config as { onComplete(): void }).onComplete();
+    expect(sparkle).toHaveBeenCalledTimes(1);
+    return sparkle.mock.calls[0]!.slice(1, 3) as [number, number];
+  }
+
+  /**
+   * The point in screen px, and how far from it a spark is still seen: beyond 118 world px it is
+   * less than a tenth opaque.
+   */
+  function onScreen([x, y]: [number, number], [left, top, width]: Rect) {
+    const k = width / 1280;
+    return { x: left + x * k, y: top + y * k, reach: 118 * k };
+  }
+  const clearOf = (p: { x: number; y: number; reach: number }, [l, t, w, hgt]: Rect): boolean =>
+    p.x + p.reach <= l || p.x - p.reach >= l + w || p.y + p.reach <= t || p.y - p.reach >= t + hgt;
+
+  const WIDE: Screen = {
+    canvas: [0, 0, 1280, 720],
+    words: [280, 241, 720, 46],
+    board: [416, 293, 448, 254],
+  };
+  const BARS: Screen = {
+    canvas: [0, 96, 1024, 576],
+    words: [152, 279, 720, 36],
+    board: [322, 321, 380, 244],
+  };
+  const HALF: Screen = {
+    canvas: [0, 0, 640, 360],
+    words: [0, 135, 625, 34],
+    board: [131, 175, 363, 244],
+  };
+  const LARGE_TEXT: Screen = {
+    canvas: [0, 0, 1280, 720],
+    words: [273, 388, 720, 230],
+    board: [236, 624, 793, 464],
+  };
+
+  it.each([
+    ['a 1280x720 window', WIDE, false],
+    ['a 1280x720 window, reduced motion', WIDE, true],
+    ['a canvas below a letterbox bar', BARS, false],
+    ['a 640x360 window', HALF, false],
+    ['the largest text', LARGE_TEXT, false],
+  ])('keeps the whole burst off the board and the words: %s', (_, screen, rm) => {
+    const p = onScreen(sparkleAt(screen, rm), screen.canvas);
+    expect(clearOf(p, screen.board), 'board').toBe(true);
+    expect(clearOf(p, screen.words), 'words').toBe(true);
+    const [left, top, width, height] = screen.canvas;
+    expect(p.x - p.reach).toBeGreaterThanOrEqual(left);
+    expect(p.x + p.reach).toBeLessThanOrEqual(left + width);
+    expect(p.y - p.reach).toBeGreaterThanOrEqual(top);
+    expect(p.y + p.reach).toBeLessThanOrEqual(top + height);
+  });
+
+  it('puts it level with the middle of the board, left of it', () => {
+    expect(sparkleAt(WIDE)).toEqual([208, 420]);
+  });
+
+  it('centres it in the narrow strip left of the board at 480x270', () => {
+    const screen: Screen = {
+      canvas: [0, 0, 480, 270],
+      words: [0, 96, 465, 51],
+      board: [51, 21, 363, 244],
+    };
+    const p = onScreen(sparkleAt(screen), screen.canvas);
+    expect(p.x).toBeCloseTo(25.5, 0);
+    expect(p.y - p.reach).toBeGreaterThanOrEqual(147 - 0.5);
+    expect(p.y + p.reach).toBeLessThanOrEqual(270 + 0.5);
+  });
+
+  it.each<[string, Screen]>([
+    [
+      'the board fills the width',
+      { canvas: [0, 0, 640, 360], words: [0, 140, 625, 34], board: [8, 180, 609, 354] },
+    ],
+    [
+      'the words leave nothing under them',
+      { canvas: [0, 0, 640, 360], words: [0, 140, 625, 140], board: [131, 286, 363, 244] },
+    ],
+  ])('stays mid-world with no room: %s', (_, screen) => {
+    expect(sparkleAt(screen)).toEqual([640, 360]);
+  });
+
+  it('scrolls to the winning line before it measures, where the message is not pinned', () => {
+    let scrolledAt: number | undefined;
+    start({ reducedMotion: true });
+    const view = find('data-kitchen-ui') as unknown as { scrollTop: number };
+    Object.assign(find('data-kitchen-ui'), { clientHeight: 100 });
+    Object.assign(find('data-kitchen-status'), { offsetHeight: 90, offsetTop: 70 });
+    for (const t of tiles()) Object.assign(t, { offsetHeight: 60 });
+    sparkle.mockImplementationOnce(() => (scrolledAt = view.scrollTop));
+    playToWin();
+    expect(scrolledAt).toBe(70);
+  });
+});
+
 describe('StarKitchenGame art', () => {
   const find = (attr: string): FakeNode | undefined =>
     body()

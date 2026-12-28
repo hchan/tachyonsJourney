@@ -1728,3 +1728,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The Hint and Keep going buttons no longer cover the Paused menu in small windows, and clicking Hint while a menu is open no longer stops Tab and Escape from working. (T-2073)
 - Holding Enter to close the Menu no longer presses the button behind it, and after Exit to title it no longer takes you straight back into the chapter. (T-2074)
 - In small or zoomed windows the Big Bang caption is no longer covered by the Privacy link, Skip or Menu. (T-2058)
+- Winning the star kitchen now shows its sparkle beside the board, where it was hidden behind it before (small windows with the largest text still hide it). (T-2072)
