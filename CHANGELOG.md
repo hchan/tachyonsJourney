@@ -1676,3 +1676,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In a very small window with the largest text, the fossil game's rock layers now use the full width, so a focused layer shows its whole name and age. (T-2014)
 - In a 640x360 window with the largest text, the focus ring on the Star Kitchen's left and right columns is no longer cut off at the sides. (T-2015)
 - In a very small window with the largest text, the barcode game's "The mystery star" label, "nanometres (nm)" caption and round line are no longer covered by the Hint, Menu and "Keep going" buttons or the sound caption. (T-2011)
+- If the 3D picture drops out while the title screen is open, a star field now fades in behind the menu until the planet comes back. (T-2013)

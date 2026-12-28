@@ -2,7 +2,7 @@
 id: T-2013
 title: Title shows its star field when the 3D context is lost while it is open
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: low
