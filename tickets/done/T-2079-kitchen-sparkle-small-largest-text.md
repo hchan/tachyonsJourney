@@ -2,7 +2,7 @@
 id: T-2079
 title: Show the star kitchen win sparkle in small windows with the largest text
 kind: bug
-status: ready
+status: done
 chapter: ch02
 parent: T-1933
 priority: low

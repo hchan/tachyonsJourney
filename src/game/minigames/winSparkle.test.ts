@@ -87,6 +87,20 @@ describe('winSparkle', () => {
     expect(SPARKLE_MS).toBeLessThanOrEqual(1000);
   });
 
+  it('a given spread keeps the drift within it, and no spread keeps the usual one', () => {
+    const furthest = (spread?: number): number => {
+      const f = fakeScene();
+      winSparkle(f.scene, 100, 100, false, spread);
+      return Math.max(
+        ...f.tweens.map((t) =>
+          Math.hypot((t.config.x as number) - 100, (t.config.y as number) - 100),
+        ),
+      );
+    };
+    expect(furthest(60)).toBeCloseTo(60);
+    expect(furthest()).toBeCloseTo(120);
+  });
+
   it('shutdown leaves no live tweens, objects or listeners', () => {
     for (const reduced of [true, false]) {
       const f = fakeScene();

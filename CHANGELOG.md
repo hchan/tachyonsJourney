@@ -1739,3 +1739,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In the string game, Tachyon now holds still under a mouse held above or below the string instead of trembling. (T-2082)
 - On the title screen, clicking beside an open window such as Settings or the Fact book no longer presses the buttons behind it. (T-2083)
 - The asset manifest no longer has an empty FONTS or FONT_KEYS list, since no font files ship. (T-2087)
+- With the largest text in a small window, winning the Star Kitchen now shows its sparkle above the words instead of hiding it behind the board. (T-2079)

@@ -1010,6 +1010,130 @@ describe('StarKitchenGame win sparkle beside the board', () => {
   });
 });
 
+// With the largest text in a small window the board and the words fill the width: the sky is left.
+describe('StarKitchenGame win sparkle above the words', () => {
+  type Rect = [left: number, top: number, width: number, height: number];
+  interface Screen {
+    canvas: Rect;
+    view: Rect;
+    words: Rect;
+    board: Rect;
+    line: Rect;
+    keep: Rect;
+    menu: Rect;
+    /** The mission line has gone into the scrolling view, where it may be scrolled out of sight. */
+    lineInView: boolean;
+  }
+  /** As measured in the browser, after a win with the largest text. */
+  const LOW: Screen = {
+    canvas: [0, 0, 640, 360],
+    view: [0, 140, 640, 168],
+    words: [0, 140, 625, 140],
+    board: [8, 286, 609, 354],
+    line: [0, 72, 640, 60],
+    keep: [16, 16, 107, 66],
+    menu: [548, 16, 76, 66],
+    lineInView: false,
+  };
+  const SHORT: Screen = {
+    canvas: [0, 0, 480, 270],
+    view: [0, 87, 480, 131],
+    words: [0, 87, 465, 175],
+    board: [5, 268, 455, 504],
+    line: [0, -228, 465, 60],
+    keep: [16, 16, 107, 66],
+    menu: [388, 16, 76, 66],
+    lineInView: true,
+  };
+  const rect =
+    ([left, top, width, height]: Rect) =>
+    () => ({ left, top, width, height });
+  const find = (attr: string): FakeNode =>
+    body()
+      .all()
+      .find((n) => n.attrs[attr] !== undefined)!;
+
+  /** Wins on that screen, and returns what the sparkle was given after the scene. */
+  function sparkleArgs(screen: Screen, rm = false): [number, number, boolean, number?] {
+    start({ reducedMotion: rm });
+    const { canvas } = (h!.scene as unknown as { game: { canvas: FakeNode } }).game;
+    canvas.getBoundingClientRect = rect(screen.canvas);
+    const view = find('data-kitchen-ui');
+    const line = find('data-mission');
+    view.getBoundingClientRect = rect(screen.view);
+    line.getBoundingClientRect = rect(screen.line);
+    find('data-kitchen-status').getBoundingClientRect = rect(screen.words);
+    find('data-kitchen-grid').getBoundingClientRect = rect(screen.board);
+    const home = view.parentElement!;
+    Object.assign((globalThis as unknown as { document: object }).document, {
+      getElementById: (id: string) =>
+        id === 'privacy-link'
+          ? { getBoundingClientRect: () => ({ left: 389, right: 472, top: 218 }) }
+          : null,
+      querySelectorAll: () =>
+        [screen.keep, screen.menu].map((r) => ({ getBoundingClientRect: rect(r) })),
+    });
+    if (screen.lineInView) {
+      // What makes the game move the mission line into its view: no room left for a tile.
+      Object.assign(home, { getBoundingClientRect: rect(screen.canvas), insertBefore() {} });
+      Object.defineProperty(home, 'clientHeight', { value: screen.canvas[3] });
+      Object.assign(view, { prepend: (n: FakeNode) => view.append(n) });
+      Object.defineProperty(line, 'offsetTop', { value: 72 });
+      Object.defineProperty(line, 'offsetHeight', { value: 90 });
+      for (const t of tiles()) Object.defineProperty(t, 'offsetHeight', { value: 96 });
+      press('ArrowRight');
+      expect(line.parentElement).toBe(view);
+    }
+    playToWin();
+    if (!rm) (h!.tweens[h!.tweens.length - 1]!.config as { onComplete(): void }).onComplete();
+    expect(sparkle).toHaveBeenCalledTimes(1);
+    return sparkle.mock.calls[0]!.slice(1) as [number, number, boolean, number?];
+  }
+
+  /** How far the sparks go from their middle, in screen px: the drift, or one still spark. */
+  function box(screen: Screen, [x, y, rm, spread = 120]: [number, number, boolean, number?]): Rect {
+    const [left, top, width] = screen.canvas;
+    const k = width / 1280;
+    const reach = (rm ? 48 : spread + 10) * k;
+    return [left + x * k - reach, top + y * k - reach, 2 * reach, 2 * reach];
+  }
+  const meet = ([al, at, aw, ah]: Rect, [bl, bt, bw, bh]: Rect): boolean =>
+    al < bl + bw && al + aw > bl && at < bt + bh && at + ah > bt;
+
+  it.each<[string, Screen, boolean]>([
+    ['640x360', LOW, false],
+    ['640x360, reduced motion', LOW, true],
+    ['480x270', SHORT, false],
+    ['480x270, reduced motion', SHORT, true],
+  ])('keeps the sparks clear of the words and the buttons at %s', (_, screen, rm) => {
+    const args = sparkleArgs(screen, rm);
+    const sparks = box(screen, args);
+    const [left, top, width, height] = sparks;
+    for (const name of ['view', 'keep', 'menu'] as const) {
+      expect(meet(sparks, screen[name]), name).toBe(false);
+    }
+    if (!screen.lineInView) expect(meet(sparks, screen.line), 'mission line').toBe(false);
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(left + width).toBeLessThanOrEqual(screen.canvas[2]);
+    expect(top + height).toBeLessThanOrEqual(screen.canvas[3]);
+    // Still a burst, not a dot, and in the middle of the window.
+    expect(args[3]).toBeGreaterThanOrEqual(50);
+    expect(args[3]).toBeLessThan(120);
+    expect(args[0]).toBe(640);
+  });
+
+  it("keeps the shared sparkle's own spread where the sky is tall enough", () => {
+    const tall: Screen = { ...LOW, view: [0, 200, 640, 108], line: [0, 140, 640, 60] };
+    expect(sparkleArgs(tall)).toEqual([640, 140, false]);
+  });
+
+  it('stays mid-world where the sky is too thin to show it', () => {
+    const thin: Screen = { ...LOW, line: [0, 40, 640, 60] };
+    expect(sparkleArgs(thin)).toEqual([640, 360, false]);
+  });
+});
+
 describe('StarKitchenGame art', () => {
   const find = (attr: string): FakeNode | undefined =>
     body()
