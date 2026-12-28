@@ -402,6 +402,63 @@ describe('StoryScene', () => {
     expect(artFor('b')).toBe(art);
   });
 
+  describe('a friend who leaves at a line', () => {
+    const beats = [
+      {
+        id: 'b',
+        lines,
+        art: { leaves: { 'garry-green': 'b.3' } },
+      },
+    ];
+    const art = { backdrop: 'planet', props: [], cast: ['tachyon', 'garry-green'] };
+    const leaving = { ...chapter, beats, art } as unknown as Chapter;
+    const data = { chapter: leaving, step: { kind: 'story', beatId: 'b' }, stepIndex: 0 };
+    const fakeStage = () => ({ reducedMotion: true, highlightSpeaker: vi.fn(), leave: vi.fn() });
+    const settle = (): Promise<unknown> => new Promise((r) => setTimeout(r, 0));
+    const say = (id: string): void =>
+      boxes.at(-1)!.opts.onLine!({ id, speaker: 'narrator' } as { speaker: string });
+
+    it('goes when that line starts, not before, and is back after a restart', async () => {
+      const s = makeScene();
+      for (let run = 0; run < 2; run++) {
+        const stage = fakeStage();
+        mountStoryStage.mockResolvedValueOnce(stage);
+        s.scene.create({ ...data, onDone: vi.fn() });
+        await settle();
+        say('b.1');
+        say('b.2');
+        expect(stage.leave).not.toHaveBeenCalled();
+        say('b.3');
+        expect(stage.leave.mock.calls).toEqual([['garry-green']]);
+        s.shutdown();
+      }
+    });
+
+    it('is not there on a stage that mounts after the line has started', async () => {
+      const s = makeScene();
+      const stage = fakeStage();
+      let arrive!: (v: unknown) => void;
+      mountStoryStage.mockReturnValueOnce(new Promise((r) => (arrive = r)));
+      s.scene.create({ ...data, onDone: vi.fn() });
+      say('b.1');
+      say('b.2');
+      say('b.3');
+      say('b.4');
+      arrive(stage);
+      await settle();
+      expect(stage.leave.mock.calls).toEqual([['garry-green', true]]);
+      s.shutdown();
+      // The next run starts with everybody, however late its stage.
+      const next = fakeStage();
+      mountStoryStage.mockResolvedValueOnce(next);
+      s.scene.create({ ...data, onDone: vi.fn() });
+      say('b.1');
+      await settle();
+      expect(next.leave).not.toHaveBeenCalled();
+      s.shutdown();
+    });
+  });
+
   it('ignores a stage that resolves after shutdown or a restart', async () => {
     const step: StepRef = { kind: 'story', beatId: 'b' };
     const s = makeScene();

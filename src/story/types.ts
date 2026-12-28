@@ -135,10 +135,12 @@ export interface BeatArt extends Partial<ChapterArt> {
   readonly joined?: readonly [string, string];
   /** Cast ids in `cast` whose face differs in this beat. */
   readonly moods?: Readonly<Record<string, Mood>>;
+  /** Cast ids in `cast` who leave the stage, each when the line with that id (of this beat) starts. */
+  readonly leaves?: Readonly<Record<string, string>>;
 }
 
 /** The art one story scene is built from. */
-export type StagedArt = ChapterArt & Pick<BeatArt, 'joined' | 'moods'>;
+export type StagedArt = ChapterArt & Pick<BeatArt, 'joined' | 'moods' | 'leaves'>;
 
 /** The chapter's art with the beat's laid over it; the chapter's own object when the beat has none. */
 export function beatArt(
@@ -152,6 +154,7 @@ export function beatArt(
     cast: beat.cast ?? art?.cast ?? [],
     ...(beat.joined ? { joined: beat.joined } : {}),
     ...(beat.moods ? { moods: beat.moods } : {}),
+    ...(beat.leaves ? { leaves: beat.leaves } : {}),
   };
 }
 

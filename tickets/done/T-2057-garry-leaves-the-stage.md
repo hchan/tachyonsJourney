@@ -2,7 +2,7 @@
 id: T-2057
 title: Garry leaves the stage when the words say he has gone
 kind: task
-status: ready
+status: done
 chapter: ch06
 parent: T-1933
 priority: normal

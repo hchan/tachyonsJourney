@@ -1723,3 +1723,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - When a mini-game loads while the Menu is open, an Enter key still held from closing the Menu no longer presses the game's button, and the dodge games no longer show a stray glow in the top-left corner. (T-2041)
 - Harry's bow tie in the mini-games is now dark blue with a white edge, the same as in the story scenes. (T-2066)
 - On the last chapter's string the friends are bigger and easier to know, Tachyon is bigger with a pale rim so he is easier to find, and a stray white half-circle by him is gone. (T-2051)
+- In chapter 6 Garry now fades away when the story says he has gone, and Harry and Helen both light up when they speak together. (T-2057)
