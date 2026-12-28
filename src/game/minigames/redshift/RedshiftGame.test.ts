@@ -929,6 +929,91 @@ describe('RedshiftGame at a large text size', () => {
       }
     });
 
+    const columns = (): string =>
+      (parts().row.style as unknown as Record<string, string>).gridTemplateColumns!;
+    /** Gives each card a width, its own when chosen, in a row with `room` px across. */
+    function across(room: number, width: number, chosen = width): void {
+      place(parts().row, box(192, 190, 0, room));
+      for (const c of cards())
+        c.getBoundingClientRect = () =>
+          box(192, 190, 0, c.firstElementChild!.textContent.startsWith('Chosen') ? chosen : width);
+      resize();
+    }
+
+    it.each([
+      { name: 'all fit on one line', width: 80, chosen: 80, round1: 4, round2: 5 },
+      // Five cards: four at 80 and one "Chosen" at 100 are 436 across with the gaps; all chosen, 516.
+      { name: 'only the chosen card is wide', width: 80, chosen: 100, round1: 4, round2: 5 },
+      { name: 'they do not fit', width: 110, chosen: 120, round1: 2, round2: 3 },
+    ])('lays the cards on as many lines as they need: $name', ({ width, chosen, ...want }) => {
+      shortWindow();
+      across(440, width, chosen);
+      expect(columns()).toBe(`repeat(${want.round1},minmax(min-content,1fr))`);
+      for (const c of cards()) expect(c.style.width).toBe('auto');
+      finishRound1();
+      across(440, width, chosen);
+      expect(columns()).toBe(`repeat(${want.round2},minmax(min-content,1fr))`);
+      clearLayout();
+      resize();
+      expect(parts().row.style.cssText).not.toContain('grid');
+      for (const c of cards()) {
+        expect(c.style.width).toBe(`${(232 / 1280) * 100}%`);
+        expect(c.style.margin).toBe('0');
+      }
+    });
+
+    /** What each card takes beside its words: the room around or inside its border, and the border. */
+    const taken = (side: 'margin' | 'padding', hc: boolean): number[] =>
+      cards().map((c) => {
+        const border = Number.parseInt(c.style.border!);
+        // The page's high-contrast rule draws every unmarked card's border 2px.
+        const shown = hc && !c.style.border!.includes('dashed') ? 2 : border;
+        return Number.parseInt(c.style[side]!) + shown;
+      });
+
+    it.each([
+      { side: 'margin', hc: false, short: true },
+      { side: 'margin', hc: true, short: true },
+      { side: 'padding', hc: false, short: false },
+      { side: 'padding', hc: true, short: false },
+    ] as const)(
+      'a mark takes no more room than any other border (short: $short, high contrast: $hc)',
+      ({ side, hc, short }) => {
+        // A 100px card fits the 112px column, a 190px one does not.
+        shortWindow(short ? 190 : 100);
+        if (hc)
+          (h!.scene as unknown as { onHighContrastChange(on: boolean): void }).onHighContrastChange(
+            true,
+          );
+        // A short window: 6px for all. The column: 4px of padding inside the unmarked border.
+        const room = (chosen: number): number[] =>
+          cards().map((_, i) => (short ? 6 : 4 + (i === chosen && !hc ? 4 : 2)));
+        expect(taken(side, hc)).toEqual(room(0));
+        emit('keydown-ENTER');
+        expect(cards().filter((c) => c.style.border!.includes('dashed'))).toHaveLength(2);
+        expect(taken(side, hc)).toEqual(room(0));
+        h!.click(cards()[2]);
+        expect(taken(side, hc)).toEqual(room(2));
+      },
+    );
+
+    it('drops a dragged card on the card under the pointer, on either line', () => {
+      shortWindow();
+      // Three on the first line, one under them.
+      cards().forEach((c, i) =>
+        place(c, i < 3 ? box(192, 190, i * 130, 126) : box(386, 190, 0, 126)),
+      );
+      // The fake row has no height of its own: give it both lines.
+      place(parts().row, box(192, 384, 0, 390));
+      const first = ids()[0];
+      pointer(cards()[0], 'pointerdown', 60, 200);
+      pointer(cards()[0], 'pointerup', 60, 400); // under the first card: the second line
+      expect(ids()[3]).toBe(first);
+      pointer(cards()[3], 'pointerdown', 60, 400);
+      pointer(cards()[3], 'pointerup', 300, 200); // back to the third card
+      expect(ids()[2]).toBe(first);
+    });
+
     it('drops a dragged card on the card under the pointer', () => {
       shortWindow();
       cards().forEach((c, i) => place(c, box(192, 190, i * 130, 126)));
