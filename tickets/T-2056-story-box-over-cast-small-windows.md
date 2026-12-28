@@ -17,7 +17,8 @@ files: [src/three/stages/ChapterStage.ts, src/three/stages/ChapterStage.test.ts]
 In story scenes the dialogue box covers part of the characters. At 480x270 it hides their mouths and accessories, at
 640x360 their lower faces and Harry's bow tie, and at 1280x720 with the largest text the bow tie. T-1937 only promised
 1280x720 with normal text. These sizes are what browser zoom gives a player. T-2046 did not change it: pictures from
-before and after that ticket show the same overlap.
+before and after that ticket show the same overlap. At 480x270 the box also hides the door of Molly's burrow and the small
+acorn in `ch08.intro` (T-2052).
 
 ## Acceptance
 
