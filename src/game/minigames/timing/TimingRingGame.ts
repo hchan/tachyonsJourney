@@ -33,6 +33,10 @@ export const WIN_LINE = 'Tachyon swung free, well away from the horizon! Phew ..
 const LINE_MAX = 640;
 /** The space left between the message and the Privacy link. */
 const LINK_GAP = 4;
+/** The words' side room, in px, once the mission line has dropped below the corner buttons. */
+const DROPPED_SIDE = 8;
+/** The Menu button, which is not in the game's own layer. */
+const MENU_SELECTOR = '.ui-root > [aria-haspopup="dialog"]';
 
 /** The middle of the oval: between the mission line and the words along the bottom. */
 const CENTRE = { x: 640, y: 330 };
@@ -64,6 +68,40 @@ function ovalPoint(phase: number): { x: number; y: number } {
   const p = orbitPosition(phase, RX, RY);
   return { x: CENTRE.x + p.x, y: CENTRE.y + p.y };
 }
+
+type Point = { x: number; y: number };
+
+/** Step `i` of ZONE_STEPS along the lit stretch, `half` of a lap either side of the far point. */
+const zonePoint = (half: number, i: number): Point =>
+  ovalPoint(FAR_PHASE + half * ((2 * i) / ZONE_STEPS - 1));
+
+/** The bar across each end of the lit stretch, from one side of the path to the other. */
+function zoneBars(half: number): [Point, Point][] {
+  return [
+    [0, 1],
+    [ZONE_STEPS, ZONE_STEPS - 1],
+  ].map(([end, inward]) => {
+    const p = zonePoint(half, end!);
+    const q = zonePoint(half, inward!);
+    const length = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+    const across = { x: ((p.y - q.y) / length) * ZONE_END, y: ((q.x - p.x) / length) * ZONE_END };
+    return [
+      { x: p.x - across.x, y: p.y - across.y },
+      { x: p.x + across.x, y: p.y + across.y },
+    ];
+  });
+}
+
+/** How far up and down the lit stretch is drawn, its end bars included. */
+function zoneReach(half: number): { top: number; bottom: number } {
+  const ys = zoneBars(half)
+    .flat()
+    .map((p) => p.y);
+  return { top: Math.min(...ys), bottom: Math.max(...ys) };
+}
+
+/** Where the scrolling box for the words goes, in px in from the frame's edges. */
+type Room = { top: number; bottom: number; left: number; right: number };
 
 /*
  * The pictures, all drawn in code (docs/art/STYLE-BIBLE.md) and baked once (stillArt). In high
@@ -101,16 +139,14 @@ function paintOrbit(g: Pen, hc: boolean): void {
  * starts and stops.
  */
 function paintZone(g: Pen, half: number, hc: boolean): void {
-  const at = (i: number): { x: number; y: number } =>
-    ovalPoint(FAR_PHASE + half * ((2 * i) / ZONE_STEPS - 1));
   const colour = hc ? 0xffffff : 0x66ddff;
   const run = (width: number, alpha: number): void => {
     g.lineStyle(width, colour, alpha);
     g.beginPath();
-    const first = at(0);
+    const first = zonePoint(half, 0);
     g.moveTo(first.x, first.y);
     for (let i = 1; i <= ZONE_STEPS; i += 1) {
-      const p = at(i);
+      const p = zonePoint(half, i);
       g.lineTo(p.x, p.y);
     }
     g.strokePath();
@@ -122,16 +158,7 @@ function paintZone(g: Pen, half: number, hc: boolean): void {
     run(8, 0.9);
   }
   g.lineStyle(5, colour, 1);
-  for (const [end, inward] of [
-    [0, 1],
-    [ZONE_STEPS, ZONE_STEPS - 1],
-  ] as const) {
-    const p = at(end);
-    const q = at(inward);
-    const length = Math.hypot(q.x - p.x, q.y - p.y) || 1;
-    const across = { x: ((p.y - q.y) / length) * ZONE_END, y: ((q.x - p.x) / length) * ZONE_END };
-    g.lineBetween(p.x - across.x, p.y - across.y, p.x + across.x, p.y + across.y);
-  }
+  for (const [a, b] of zoneBars(half)) g.lineBetween(a.x, a.y, b.x, b.y);
 }
 
 /**
@@ -274,6 +301,8 @@ export class TimingRingGame extends MiniGameScene {
   private flashed = false;
   /** True while the words have their own scrolling box under the mission line. */
   private boxed = false;
+  /** The mission line's own place and padding, kept while it is below the corner buttons. */
+  private missionHome: { line: HTMLElement; top: string; padding: string } | null = null;
 
   constructor() {
     super(TIMING_SCENE_KEY);
@@ -289,6 +318,7 @@ export class TimingRingGame extends MiniGameScene {
     this.freeTryUsed = false;
     this.flashed = false;
     this.boxed = false;
+    this.missionHome = null;
   }
 
   /* What each picture shows now, for the build and for any later repaint. */
@@ -535,6 +565,7 @@ export class TimingRingGame extends MiniGameScene {
     });
     this.onTeardown(() => {
       this.gameArea = null;
+      this.missionHome = null;
       this.msg = null;
       this.progress = null;
       // The pictures take themselves away (stillArt).
@@ -570,15 +601,62 @@ export class TimingRingGame extends MiniGameScene {
       if (!mission) return;
       const top = mission.offsetTop + mission.offsetHeight;
       if (!(this.roomyTop(root) < top)) return;
-      this.layOut({ top, bottom: this.privacyClearance(root) });
+      const bottom = this.privacyClearance(root);
+      this.layOut(
+        this.tooLow(root, top, bottom)
+          ? this.dropMission(root, mission)
+          : { top, bottom, left: 0, right: 0 },
+      );
     }
     // The newest line is first in the box.
     root.scrollTop = 0;
   }
 
+  /** Whether a box from `top` down to `bottom` px off the frame's edge would hold under 2 lines. */
+  private tooLow(root: HTMLElement, top: number, bottom: number): boolean {
+    const frame = root.parentElement?.getBoundingClientRect();
+    if (!frame) return false;
+    const font =
+      typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(root).fontSize) : NaN;
+    return frame.height - top - bottom < 2 * 1.2 * (font || 16);
+  }
+
+  /**
+   * No room under the mission line (the largest text in a tiny window): it drops below the corner
+   * buttons, where it can use the whole width and so is much shorter, and the words' box runs down
+   * to the bottom edge, ending left of the Privacy link.
+   */
+  private dropMission(root: HTMLElement, mission: HTMLElement): Room {
+    const frame = root.parentElement!.getBoundingClientRect();
+    const corners = [
+      ...root.parentElement!.querySelectorAll<HTMLElement>('[data-hint-button], [data-keep-going]'),
+      document.querySelector?.<HTMLElement>(MENU_SELECTOR),
+    ];
+    const under = Math.max(
+      mission.offsetTop,
+      ...corners.map((button) => {
+        const r = button?.getBoundingClientRect();
+        return r ? r.top + r.height - frame.top : 0;
+      }),
+    );
+    const { top, padding } = mission.style;
+    this.missionHome = { line: mission, top, padding };
+    mission.style.top = `${Math.ceil(under)}px`;
+    mission.style.padding = `0 ${DROPPED_SIDE}px`;
+    const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
+    const inTheWay = !!link && link.top < frame.top + frame.height - 12;
+    return {
+      top: mission.offsetTop + mission.offsetHeight,
+      bottom: 12,
+      left: DROPPED_SIDE,
+      right: inTheWay ? Math.ceil(frame.left + frame.width - link.left) + LINK_GAP : 0,
+    };
+  }
+
   /**
    * White words must stay easy to read: the bright picture fades back when large text reaches
-   * over the black hole, from the mission line above or the game's own words below.
+   * over the black hole, from the mission line above or the game's own words below. The words also
+   * get a dark edge there, and where they cross the lit stretch, whose ends can reach further.
    */
   private shade(): void {
     const root = this.gameArea;
@@ -588,11 +666,13 @@ export class TimingRingGame extends MiniGameScene {
     /** A height in the game's 720 px picture, on screen. */
     const onScreen = (y: number): number => stage.top + (stage.height * y) / 720;
     const above = mission.getBoundingClientRect();
-    const covered =
-      above.top + above.height > onScreen(HOLE.y - GAS_R) ||
-      root.getBoundingClientRect().top < onScreen(HOLE.y + GAS_R);
+    const wordsTop = root.getBoundingClientRect().top;
+    const reaches = ({ top, bottom }: { top: number; bottom: number }): boolean =>
+      above.top + above.height > onScreen(top) || wordsTop < onScreen(bottom);
+    const covered = reaches({ top: HOLE.y - GAS_R, bottom: HOLE.y + GAS_R });
     this.backdrop?.setAlpha(covered ? BEHIND_WORDS : 1);
-    const halo = covered ? TEXT_HALO : '';
+    const onLit = this.zonePainted > 0 && reaches(zoneReach(this.zonePainted / ORBIT_MS));
+    const halo = covered || onLit ? TEXT_HALO : '';
     root.style.textShadow = halo;
     mission.style.textShadow = halo;
   }
@@ -611,15 +691,22 @@ export class TimingRingGame extends MiniGameScene {
   }
 
   /** The scrolling box between `room`'s edges, or (null) the usual block on the bottom edge. */
-  private layOut(room: { top: number; bottom: number } | null): void {
-    const { gameArea: root, msg, progress } = this;
+  private layOut(room: Room | null): void {
+    const { gameArea: root, msg, progress, missionHome } = this;
     if (!root || !msg || !progress) return;
+    if (!room && missionHome) {
+      const { line, top, padding } = missionHome;
+      Object.assign(line.style, { top, padding });
+      this.missionHome = null;
+    }
     this.boxed = room !== null;
     // The box ends above the Privacy link, so it needs no room beside it.
     if (room) this.setMessageWidth(LINE_MAX);
     Object.assign(root.style, {
       top: room ? `${room.top}px` : '',
       bottom: room ? `${room.bottom}px` : '12px',
+      left: room ? `${room.left}px` : '0',
+      right: room ? `${room.right}px` : '0',
       display: room ? 'flex' : '',
       flexDirection: room ? 'column' : '',
       overflowY: room ? 'auto' : '',
