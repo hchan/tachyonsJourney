@@ -609,8 +609,17 @@ export class WormholeScene extends Phaser.Scene {
     const probe = (this.captionProbe ??= this.createCaptionProbe(parent));
     const stage = parent.getBoundingClientRect();
     const link = document.getElementById('privacy-link')?.getBoundingClientRect();
+    // Where the link is in the stage: a new window width alone moves it sideways.
     const sizes = (): string =>
-      [width, height, skip.offsetHeight, probe.offsetHeight, link?.top, words.offsetHeight].join();
+      [
+        width,
+        height,
+        skip.offsetHeight,
+        probe.offsetHeight,
+        link && link.top - stage.top,
+        link && stage.right - link.left,
+        words.offsetHeight,
+      ].join();
     if (sizes() === this.fitted) return;
     Object.assign(words.style, STORY_PLACE);
     if (height < SMALL_STAGE_HEIGHT) {

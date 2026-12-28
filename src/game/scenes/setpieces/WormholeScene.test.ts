@@ -1193,6 +1193,8 @@ describe('WormholeScene very small stages (T-2097)', () => {
     /** Where a centred sound caption ends, and how wide it is. */
     line: number;
     centred: number;
+    /** How far the window's right edge is past the stage's. */
+    beyond?: number;
   }
 
   const stage = (width: number, height: number, largest = true): Stage =>
@@ -1229,8 +1231,8 @@ describe('WormholeScene very small stages (T-2097)', () => {
     });
     const link = () => ({
       ...linkAt(page.width, page.height),
-      left: page.width - page.link,
-      right: page.width - 8,
+      left: page.width + (page.beyond ?? 0) - page.link,
+      right: page.width + (page.beyond ?? 0) - 8,
     });
     const doc = document as unknown as Record<string, unknown>;
     doc['getElementById'] = () => ({ getBoundingClientRect: link });
@@ -1293,10 +1295,14 @@ describe('WormholeScene very small stages (T-2097)', () => {
       link,
       words,
       style: (): Style => story!.style,
+      story: (): El => story!,
+      live: (name: string): El[] => all.filter((e) => e.className === name && !e['removed']),
       show: (next: Stage): void => void (page = next),
       rule: (): string | undefined =>
         all.find((e) => e.tag === 'style' && !e['removed'])?.['textContent'] as string | undefined,
       start(): void {
+        // The first box a new scene makes is its story words.
+        story = undefined;
         t.scene.init({});
         t.scene.create();
         t.scene.update(0, m.HEART_START_MS + m.HEART_FORM_MS);
@@ -1390,7 +1396,7 @@ describe('WormholeScene very small stages (T-2097)', () => {
     expect(t.style()['fontSize']).toContain('--ui-scale');
   });
 
-  it('refits after a resize or a new text size, then leaves the words alone', () => {
+  it('refits after a resize, then leaves the words alone', () => {
     const big = stage(1280, 720);
     const t = onStage(big);
     t.start();
@@ -1422,6 +1428,51 @@ describe('WormholeScene very small stages (T-2097)', () => {
     }
     t.shutdown();
     expect(t.rule()).toBeUndefined();
+  });
+
+  it('refits after a new text size alone, and back', () => {
+    const normal = stage(320, 180, false);
+    const largest = stage(320, 180);
+    const t = onStage(normal);
+    t.start();
+    const usual = { ...t.style() };
+    t.show(largest);
+    t.scene.update(0, 16);
+    expectAllReadable(t, largest);
+    t.show(normal);
+    t.scene.update(0, 16);
+    expect(t.style()).toMatchObject(usual);
+  });
+
+  it('refits when the window width alone moves the Privacy link, and back', () => {
+    // A window wider than the stage: the link starts past the stage's right edge.
+    const wide = { ...stage(320, 180), beyond: 100 };
+    const narrow = stage(320, 180);
+    const t = onStage(wide);
+    t.start();
+    const usual = { ...t.style() };
+    t.show(narrow);
+    t.scene.update(0, 16);
+    expectAllReadable(t, narrow);
+    t.show(wide);
+    t.scene.update(0, 16);
+    expect(t.style()).toMatchObject(usual);
+  });
+
+  it('leaves no probe, rule or words behind on shutdown, across two restarts', () => {
+    const t = onStage(stage(320, 180, false));
+    for (let round = 0; round < 2; round++) {
+      t.start();
+      expect(t.live('wormhole-caption-probe')).toHaveLength(1);
+      expect(t.live('wormhole-centred-probe')).toHaveLength(1);
+      expect(t.rule()).toBeDefined();
+      const words = t.story();
+      t.shutdown();
+      expect(t.live('wormhole-caption-probe')).toEqual([]);
+      expect(t.live('wormhole-centred-probe')).toEqual([]);
+      expect(t.rule()).toBeUndefined();
+      expect(words['removed']).toBe(1);
+    }
   });
 });
 
