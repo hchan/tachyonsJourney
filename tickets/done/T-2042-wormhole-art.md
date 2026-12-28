@@ -2,7 +2,7 @@
 id: T-2042
 title: The wormhole looks like a glowing tunnel with a soft heart
 kind: feature
-status: ready
+status: done
 chapter: ch12
 parent: T-1933
 priority: high

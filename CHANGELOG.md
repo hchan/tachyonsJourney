@@ -1706,3 +1706,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - QA tool saves for chapters 7 to 12 now count every earlier chapter as done, including chapter 9, so the title offers Continue. (T-2045)
 - Molly now looks like a little mouse, with big round ears, a pale muzzle, a small dark nose and a soft tummy, in the story scenes and in her mini-games. (T-2044)
 - In a very short window, the fossil game's hint now keeps your place when you close the Menu or come back to the tab, can still be reached with Shift+Tab after the window gets smaller, and the column of words shows the yellow focus ring. (T-2040)
+- The wormhole at the end of the story now looks like a glowing tunnel with drifting stars and a soft, rounded heart, and its caption is easier to read. (T-2042)
