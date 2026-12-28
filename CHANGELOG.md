@@ -1669,3 +1669,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - With very high browser zoom and the largest text, the fossil game now shows the fossil card you are on, with its picture and name, instead of a thin sliver. (T-2002)
 - In a very short window with large text, the Star Kitchen board has room for a whole tile and its focus ring. (T-1989)
 - In the chapter 1 spin game, the Privacy link no longer covers the right arrow button in small windows with large text. (T-2010)
+- For maintainers, the rainbow colours that the barcode and redshift games share now have their own file, with no change for players. (T-1988)
