@@ -31,3 +31,5 @@ In `game-ch12.game` a white half-disc sticks out of the large Tachyon. It is alm
 ## Notes / DO NOT
 
 - Do not change wording, rules, hit areas, focus order or text layout. Do not loosen an assertion.
+- From the T-2044 review: Molly's ear tips cross the reached ring (`StringGame.ts`, radius 23, ears about 26 px out). Make
+  the ring clear them.

@@ -35,3 +35,5 @@ goal window is cut off at the top of the screen.
 
 - T-2041 edits the same file: never run both at once.
 - Do not change wording, rules, hit areas, focus order or text layout. Do not loosen an assertion.
+- From the T-2044 review: in high contrast Molly's ears pass the ring drawn round her (`PlatformerGame.ts`, ring radius 14,
+  ears about 16 px from her centre). Make the ring clear them, without changing what counts as a hit.
