@@ -24,7 +24,10 @@ In the Big Bang scene the screaming Tachyon shows as yellow and black pieces, no
 - [ ] Every frame shown is one whole face, checked in captures at 11, 12 and 13 s.
 - [ ] The face keeps its shape: a 600x800 frame is not squeezed into a square.
 - [ ] Frame count in `bigbangBeats` matches the sheet; a test compares the frame size and count with the PNG's size.
+- [ ] The caption's dark shade no longer dims Tachyon (draw it behind him, or fade it before he arrives), and the caption
+      still has at least 4.5:1 contrast wherever he passes behind it, in normal and reduced motion.
 
 ## Notes / DO NOT
 
 - Do not edit the picture.
+- The face has two eyes, unlike the one-eyed Tachyon of the style bible. It is the owner's picture: leave it.
