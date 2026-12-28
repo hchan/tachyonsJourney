@@ -1526,6 +1526,24 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
     vi.unstubAllGlobals();
   });
 
+  it('spreads the stand-in stars over the 1280x720 world on a 2560x1440 scale', async () => {
+    const t = boot(true);
+    const dots: number[][] = [];
+    t.scene['scale'] = { width: 2560, height: 1440 };
+    t.scene['add'] = {
+      graphics: () => ({
+        setAlpha() {},
+        fillStyle() {},
+        fillCircle: (x: number, y: number) => void dots.push([x, y]),
+        destroy() {},
+      }),
+    };
+    await t.start();
+    expect(dots).toEqual(starField(dots.length).map((s) => [s.x * 1280, s.y * 720]));
+    expect(dots.length).toBeGreaterThan(0);
+    vi.unstubAllGlobals();
+  });
+
   it('draws nothing for a loss that is over before the wait ends', async () => {
     const t = boot(false);
     await t.start();
