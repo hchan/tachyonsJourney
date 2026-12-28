@@ -36,6 +36,8 @@ const TICK_CSS =
   'position:absolute;top:-7px;right:-7px;font-size:.7em;line-height:1;min-width:1em;padding:2px;border:1px solid #fff;border-radius:50%;background:#000;';
 /** Room for a tile's focus ring (2px offset + 3px line), under the pinned message and at the foot. */
 const RING_CLEAR = 8;
+/** What the ring itself takes. A very short view keeps no more than this beside a tile. */
+const RING = 5;
 /** Letter and shape per tile, so colour is never the only clue. */
 const LOOK: Record<Tile, { glyph: string; letter: string; name: string }> = {
   H: { glyph: '●', letter: 'H', name: 'hydrogen, circle' },
@@ -101,6 +103,13 @@ const CONTRAST_CSS =
  * of a helium-3 tile, wrapped or not, and no tile moves when one appears.
  */
 const SIZER_CSS = `[data-kitchen-tile]::after{content:'${LOOK.He3.glyph} ${LOOK.He3.letter}';grid-area:1/1;visibility:hidden;}`;
+/**
+ * For a grid that fills its view: columns close enough to leave the focus ring room at both sides,
+ * and the focused tile over its neighbour, so the narrower gap cuts none of its ring.
+ */
+const CLOSE_CSS =
+  '[data-kitchen-close="true"]{column-gap:3px !important;margin-inline:5px !important;isolation:isolate}' +
+  '[data-kitchen-close="true"] [data-kitchen-tile]:focus{z-index:1}';
 /** A tile's dark square, laid over its picture and cleared, so the picture fades and no ring does. */
 const VEIL_CSS =
   'position:absolute;inset:0;z-index:-1;border-radius:6px;box-shadow:inherit;pointer-events:none;background:#171a45;';
@@ -441,10 +450,41 @@ export class StarKitchenGame extends MiniGameScene {
   private keepMessageInView(): void {
     const { root, status } = this;
     if (!root || !status) return;
+    this.clearSides();
+    const tile = this.cells[this.focusAt]?.offsetHeight || 0;
+    this.makeRoom(tile);
     const taken = (status.offsetHeight || 0) + RING_CLEAR;
-    const tooTall = taken + (this.cells[this.focusAt]?.offsetHeight || 0) > root.clientHeight;
+    const tooTall = taken + tile > root.clientHeight;
+    // The same at both ends, so the browser's own focus scroll shows the whole ring too.
+    const spare = Math.floor((root.clientHeight - tile) / 2);
+    const room = spare < RING_CLEAR ? Math.max(RING, spare) : RING_CLEAR;
     status.style.position = tooTall ? 'static' : 'sticky';
-    root.style.scrollPaddingTop = `${tooTall ? RING_CLEAR : taken}px`;
+    root.style.scrollPaddingTop = `${tooTall ? room : taken}px`;
+    for (const c of this.cells) c.style.scrollMarginBottom = `${room}px`;
+  }
+
+  /** A grid as wide as the view would have the ring cut off beside its end columns. */
+  private clearSides(): void {
+    const { root, grid } = this;
+    if (!root || !grid) return;
+    // Measured at the usual spacing, or a closed-up grid would open and shut by turns.
+    grid.setAttribute('data-kitchen-close', 'false');
+    if (grid.offsetWidth > 0 && grid.offsetWidth >= root.clientWidth) {
+      grid.setAttribute('data-kitchen-close', 'true');
+    }
+  }
+
+  /**
+   * In a short window with large text the usual top leaves less than a tile and its ring showing.
+   * The view then starts higher by what is missing, never above the mission line's real last line.
+   * CSS compares that with the window's height, so a taller window keeps the usual top.
+   */
+  private makeRoom(tile: number): void {
+    const { root } = this;
+    const mission = root?.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+    const end = (mission?.offsetTop || 0) + (mission?.offsetHeight || 0);
+    if (!root || !tile || !end) return;
+    root.style.top = `min(${MISSION_CLEAR}, max(${end}px, calc(100% - ${tile + 2 * RING}px)))`;
   }
 
   /**
@@ -577,7 +617,7 @@ export class StarKitchenGame extends MiniGameScene {
     });
     grid.append(...this.cells);
     const rules = document.createElement('style');
-    rules.textContent = SIZER_CSS + CONTRAST_CSS;
+    rules.textContent = SIZER_CSS + CONTRAST_CSS + CLOSE_CSS;
     document.head?.append(rules);
     this.onTeardown(() => rules.remove());
     introLine(this.miniInit.spec, root);

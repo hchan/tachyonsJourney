@@ -2,7 +2,7 @@
 id: T-1989
 title: Show a whole Star Kitchen tile at 480x270 with the largest text
 kind: bug
-status: ready
+status: done
 chapter: ch02
 parent: T-1933
 priority: low
