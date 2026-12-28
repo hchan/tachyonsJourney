@@ -1677,3 +1677,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In a 640x360 window with the largest text, the focus ring on the Star Kitchen's left and right columns is no longer cut off at the sides. (T-2015)
 - In a very small window with the largest text, the barcode game's "The mystery star" label, "nanometres (nm)" caption and round line are no longer covered by the Hint, Menu and "Keep going" buttons or the sound caption. (T-2011)
 - If the 3D picture drops out while the title screen is open, a star field now fades in behind the menu until the planet comes back. (T-2013)
+- In very small windows with very large text, all four arrow buttons in the spin game now stay on one row, so the last one no longer drops out of sight. (T-2017)

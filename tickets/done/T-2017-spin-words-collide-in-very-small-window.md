@@ -2,7 +2,7 @@
 id: T-2017
 title: The spin pair game keeps all four arrow buttons on one row in very small windows with the largest text
 kind: bug
-status: ready
+status: done
 chapter: ch01
 parent: none
 priority: low
