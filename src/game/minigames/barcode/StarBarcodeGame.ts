@@ -50,9 +50,18 @@ const CAPTION_END = `calc(${CAPTION_CLEAR} - 0.25rem)`;
  * positive or negative, so one side of the min() wins.
  */
 const CROWDED_FROM = ofStageH(144);
+/** `past` where the CSS length `over` is above 0, else `usual`. */
+const orPast = (over: string, usual: string, past: string): string =>
+  `min(max(${usual}, calc((${over}) * 9999)), max(${past}, calc((${over}) * -9999)))`;
 /** `tight` when crowded, else `usual`. */
 const orTight = (usual: string, tight: string): string =>
-  `min(max(${usual}, calc((${CAPTION_END} - ${CROWDED_FROM}) * 9999)), max(${tight}, calc((${CROWDED_FROM} - ${CAPTION_END}) * 9999)))`;
+  orPast(`${CAPTION_END} - ${CROWDED_FROM}`, usual, tight);
+/**
+ * Keep going's right and bottom edges where it wraps to two lines: .5rem in and down, then
+ * MiniGameScene's max width across, and two lines of its font with 8px of padding and border down.
+ */
+const KEEP_RIGHT = 'max(calc(2.5rem + 43px), calc(3rem * var(--ui-scale,1) + 1rem - 5px))';
+const KEEP_END = `calc(.5rem + max(44px, calc(${uiFont(2.34)} + 8px)))`;
 /**
  * Caps for text squeezed between the canvas art. --ui-scale stops shrinking under 960px wide while
  * the art does not, so each cap also follows the canvas itself; none bites from 960px up, except
@@ -615,14 +624,18 @@ export class StarBarcodeGame extends MiniGameScene {
     }
     const nameSize = capped(0.85, '--barcode-name-cap');
     const unitLeft = `max(${pct(X0, WIDTH)}, 4rem)`;
+    // Above 0 only if Keep going reaches the unit label both across and down: huge text in a window
+    // about 480x270 (T-2023). The unit then ends left of the strips, level with the ruler numbers.
+    const covered = `min(${KEEP_RIGHT} - max(${ofStageW(X0)}, 4rem), ${KEEP_END} - ${ofStageH(STAR_Y - 28)})`;
+    const offButton = (usual: string, moved: string): string => orPast(covered, usual, moved);
     // The column left of the strips, where their names end.
     const beside = orTight(pct(X0 - 10, WIDTH), pct(NARROW.x - 10, WIDTH));
     ruler.append(
       this.label(
         'nanometres (nm)',
-        // At least 4rem in, clear of Hint and Keep going, top left in small windows (T-1864).
+        // At least 4rem in, clear of Hint and, but for `covered`, Keep going (T-1864).
         // Crowded, it ends left of the ruler numbers, under the star's label.
-        `left:${orTight(unitLeft, pct(NARROW.x - 10, WIDTH))};top:${orTight(pct(STAR_Y - 28, HEIGHT), pct(STAR_Y + 76, HEIGHT))};transform:translateX(${orTight('0%', '-100%')});`,
+        `left:${orTight(offButton(unitLeft, pct(X0 - 10, WIDTH)), pct(NARROW.x - 10, WIDTH))};top:${orTight(offButton(pct(STAR_Y - 28, HEIGHT), pct(STAR_Y + 76, HEIGHT)), pct(STAR_Y + 76, HEIGHT))};transform:translateX(${orTight(offButton('0%', '-100%'), '-100%')});`,
         nameSize,
       ),
     );

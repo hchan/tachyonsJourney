@@ -563,6 +563,45 @@ describe('StarBarcodeGame', () => {
     expect(at.lastShift).toBe(-50);
   });
 
+  it('keeps the unit label clear of Keep going at 480x270, huge text', () => {
+    start(mk({ difficulty: 'gentle' }));
+    for (const e of priv().round.elements) emit(keyFor(e));
+    emit('keydown-ENTER');
+    const keep = cssOf(all().find((n) => n.attrs['data-keep-going'] !== undefined));
+    const right = px(`calc(.5rem + ${/max-width:([^;]+);/.exec(keep)![1]!})`, 480, 270, 1.5);
+    // .5rem down, and 50px of button for its two lines there (measured).
+    const bottom = 0.5 * 16 * 1.5 + 50;
+    const at = starText(480, 270, 1.5);
+    // Where the label starts and ends; `shift` -100 hangs it left of its `left`.
+    const starts = at.shift === 0 ? at.unitLeft : 0;
+    expect(starts >= right || at.unitTop >= bottom).toBe(true);
+    // Left of the strips, under the star's frame and the star's label, above the first strip name.
+    const d = 480 / 1280;
+    expect(at.shift).toBe(-100);
+    expect(at.unitLeft).toBeCloseTo(150 * d, 1);
+    expect(at.unitTop).toBeGreaterThanOrEqual(246 * d);
+    expect(at.unitTop).toBeGreaterThanOrEqual(at.nameTop + 1.1 * at.nameSize);
+    expect(at.unitTop + 1.1 * at.nameSize).toBeLessThanOrEqual(280 * d);
+    // The strips and the rest of the star text stay as they were.
+    expect(at.roundLeft).toBe(0);
+    expect(at.nameTop).toBeCloseTo(198 * d, 0);
+    expect(at.lastShift).toBe(-50);
+  });
+
+  it.each([
+    [480, 270, 1.25],
+    [560, 315, 1.5],
+    [640, 360, 1.5],
+    [960, 540, 1.5],
+    [1280, 720, 1.5],
+  ])('leaves the unit label over the star at %ix%i, text x%f', (w, ht, scale) => {
+    start();
+    const at = starText(w, ht, scale);
+    expect(at.unitTop).toBeCloseTo((152 / 720) * ht, 0);
+    expect(at.unitLeft).toBeCloseTo(Math.max(w / 8, 4 * 16 * scale));
+    expect(at.shift).toBe(0);
+  });
+
   const statusAt = (offsetHeight: number, clientHeight: number): void => {
     Object.assign(byAttr('data-barcode-status'), { offsetTop: 66, offsetHeight });
     Object.assign(byAttr('data-barcode-text'), { clientHeight, scrollTop: 0 });
@@ -1292,6 +1331,26 @@ describe('StarBarcodeGame starlight', () => {
     );
     for (const name of ['barcode-stage', 'barcode-row-sodium'])
       expect(extent(s.picture(name).fills)).toEqual([350, 1010]);
+  });
+
+  it('keeps five pictures through narrow, wide and high contrast switches, none after', () => {
+    stubFrames();
+    const s = starlight(mk());
+    const contrast = (on: boolean): void =>
+      (h!.scene as unknown as { onHighContrastChange(on: boolean): void }).onHighContrastChange(on);
+    for (let i = 0; i < 3; i += 1) {
+      windowOf(480, 270, 2);
+      contrast(true);
+      windowOf(960, 540, 2);
+      contrast(false);
+      windowOf(480, 270, 2);
+      windowOf(960, 540, 2);
+    }
+    expect(s.textures.size).toBe(5);
+    expect(s.images.filter((i) => !i.destroyed)).toHaveLength(5);
+    h!.shutdown();
+    expect(s.textures.size).toBe(0);
+    expect(s.images.filter((i) => !i.destroyed)).toHaveLength(0);
   });
 
   it.each([
