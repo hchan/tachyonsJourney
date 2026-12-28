@@ -837,7 +837,9 @@ export class FossilLayersGame extends MiniGameScene {
   private say(text: string): void {
     if (!this.status) return;
     this.status.textContent = text;
+    // Read from the top, whichever box scrolls the words.
     if (this.textBox) this.textBox.scrollTop = 0;
+    if (this.root) this.root.scrollTop = 0;
     this.fit();
   }
 
@@ -1057,11 +1059,15 @@ export class FossilLayersGame extends MiniGameScene {
     // In a scrolling box focus() leaves a button that is partly cut off where it is; keyboard
     // players must see it all, with its ring. A mouse click must not move it from under them.
     b.addEventListener('focus', () => {
-      if (this.compactFor !== null && b.matches?.(':focus-visible')) {
-        b.scrollIntoView?.({ block: 'nearest' });
-      }
+      if (this.compactFor !== null && b.matches?.(':focus-visible')) this.reveal(b);
     });
     return b;
+  }
+
+  private reveal(b: HTMLButtonElement): void {
+    // In the one shared scroll a card goes to the top: the next one then shows there is more.
+    const toTop = this.oneScroll && b.parentElement === this.deckBox;
+    b.scrollIntoView?.({ block: toTop ? 'start' : 'nearest' });
   }
 
   private root: HTMLElement | null = null;
@@ -1073,6 +1079,8 @@ export class FossilLayersGame extends MiniGameScene {
   private compactFor: string | null = null;
   /** Two columns only: the cards' box would be lower than a card, so the layer note makes room. */
   private lowDeck = false;
+  /** Lower even then: the words and the cards scroll as one, to give a card the whole height. */
+  private oneScroll = false;
 
   private buildDom(): void {
     const root = document.createElement('div');
@@ -1107,7 +1115,7 @@ export class FossilLayersGame extends MiniGameScene {
     root.append(this.textBox, this.layerBox, this.noteEl, this.deckBox);
     this.root = root;
     this.compactFor = null;
-    this.lowDeck = false;
+    this.lowDeck = this.oneScroll = false;
     this.fillControls();
     this.applyLayout(null);
     this.mountOverlay(root);
@@ -1131,7 +1139,7 @@ export class FossilLayersGame extends MiniGameScene {
     const screen = `${box.width}x${box.height}:${missionBottom - box.top}`;
     const top = Math.ceil(missionBottom - box.top) + 4;
     if (this.compactFor === screen) return this.applyLayout(top);
-    this.lowDeck = false;
+    this.lowDeck = this.oneScroll = false;
     this.applyLayout(null);
     this.clearPrivacyLink();
     const covers = root.getBoundingClientRect().top < missionBottom;
@@ -1141,13 +1149,15 @@ export class FossilLayersGame extends MiniGameScene {
     this.holdWholeCard(top);
     // The focused button may now be out of sight.
     const buttons = [...this.cards.values(), ...this.layerBtns];
-    buttons.find((b) => b === document.activeElement)?.scrollIntoView?.({ block: 'nearest' });
+    const focused = buttons.find((b) => b === document.activeElement);
+    if (focused) this.reveal(focused);
   }
 
   /**
    * In a very short window the layer note leaves the cards' box lower than a card, so no scrolling
-   * shows one whole. There the note joins the scrolling words and the cards get its room. Cards are
-   * measured at their fullest, so picking or placing one does not switch the layout.
+   * shows one whole. There the note joins the scrolling words and the cards get its room. If that is
+   * still too little (the words keep a line or two for themselves), words and cards scroll as one.
+   * Cards are measured at their fullest, so picking or placing one does not switch the layout.
    */
   private holdWholeCard(top: number): void {
     const deck = this.deckBox;
@@ -1161,9 +1171,13 @@ export class FossilLayersGame extends MiniGameScene {
       b.style.border = '4px solid #ffee88';
       tallest = Math.max(tallest, b.getBoundingClientRect().height);
     }
-    this.lowDeck = deck.clientHeight < tallest + 2 * RING_PX;
+    const need = tallest + 2 * RING_PX;
+    this.lowDeck = deck.clientHeight < need;
     this.refresh();
-    if (this.lowDeck) this.applyLayout(top);
+    if (!this.lowDeck) return;
+    this.applyLayout(top);
+    this.oneScroll = deck.clientHeight < need;
+    if (this.oneScroll) this.applyLayout(top);
   }
 
   /**
@@ -1220,31 +1234,48 @@ export class FossilLayersGame extends MiniGameScene {
     const { root, textBox, noteEl, layerBox, deckBox } = this;
     if (!root || !textBox || !noteEl || !layerBox || !deckBox) return;
     const two = top !== null;
+    const one = two && this.oneScroll;
     // Two columns hide the painted layers; the win sparkle then keeps its usual place.
     if (two) this.setPainted(FULL_SIZE);
     const text = `text-align:center;color:#fff;font:${uiFont(1.25)} sans-serif;pointer-events:none;`;
-    root.style.cssText = two
-      ? `position:absolute;left:12px;right:${COMPACT_SIDE};top:${top}px;bottom:12px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:minmax(2.5em,1fr) auto auto;gap:8px 12px;${text}`
-      : `position:absolute;left:0;right:0;bottom:12px;${text}`;
     const scroll = 'min-height:0;overflow:hidden auto;pointer-events:auto;';
-    textBox.style.cssText = two
-      ? `grid-column:2;grid-row:1;display:flex;flex-direction:column;${scroll}`
-      : '';
+    const place = `position:absolute;left:12px;right:${COMPACT_SIDE};top:${top}px;`;
+    const columns = 'display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);';
+    // As one scroll, the whole game is the box that scrolls, and takes a little more height.
+    root.style.cssText = one
+      ? `${place}bottom:4px;${columns}grid-auto-rows:max-content;column-gap:12px;container-type:size;${text}${scroll}${RING_SCROLL}`
+      : two
+        ? `${place}bottom:12px;${columns}grid-template-rows:minmax(2.5em,1fr) auto auto;gap:8px 12px;${text}`
+        : `position:absolute;left:0;right:0;bottom:12px;${text}`;
+    textBox.style.cssText = one
+      ? 'display:contents;'
+      : two
+        ? `grid-column:2;grid-row:1;display:flex;flex-direction:column;${scroll}`
+        : '';
     // The boxes clip at their padding edge, so each pads out to the ring and takes the same back
     // as negative margin: the buttons stay where they were. Cards add their own 2px margin, so
     // their 4px leaves the same spare pixel at the two ends of the scroll.
-    layerBox.style.cssText = two
-      ? `grid-column:1;grid-row:1 / span 3;${scroll}padding:${RING_PX}px;margin:-1px;${RING_SCROLL}`
-      : '';
-    noteEl.style.cssText = `margin:0 auto 6px;max-width:720px;font-size:${uiFont(1)};${two ? 'grid-column:2;grid-row:2;' : ''}`;
-    deckBox.style.cssText = two
-      ? `grid-column:2;grid-row:3;${scroll}padding:4px;margin:-4px;${RING_SCROLL}`
-      : '';
+    // In one scroll the layers stick beside it, as high as the game, and scroll on their own.
+    layerBox.style.cssText = one
+      ? `grid-column:1;grid-row:1 / span 6;position:sticky;top:0;align-self:start;box-sizing:border-box;height:100cqh;${scroll}padding:${RING_PX}px;margin:0 -1px;${RING_SCROLL}`
+      : two
+        ? `grid-column:1;grid-row:1 / span 3;${scroll}padding:${RING_PX}px;margin:-1px;${RING_SCROLL}`
+        : '';
+    noteEl.style.cssText = `margin:0 auto 6px;max-width:720px;font-size:${uiFont(1)};${two && !one ? 'grid-column:2;grid-row:2;' : ''}`;
+    // The order puts the cards after the status line and the fact; Tab still goes layers, cards.
+    deckBox.style.cssText = one
+      ? 'grid-column:2;order:-1;padding:4px;margin:-4px;'
+      : two
+        ? `grid-column:2;grid-row:3;${scroll}padding:4px;margin:-4px;${RING_SCROLL}`
+        : '';
     // The note is a child of the game, or in a very short window the last of the words.
     if (two && this.lowDeck) {
       if (noteEl.parentElement !== textBox) textBox.append(noteEl);
     } else if (noteEl.parentElement !== root) {
       root.insertBefore(noteEl, deckBox);
+    }
+    for (const words of Array.from(textBox.children)) {
+      (words as HTMLElement).style.gridColumn = one ? '2' : '';
     }
     const base = two ? TIGHT : ROOMY;
     for (const [i, b] of this.layerBtns.entries()) {
@@ -1253,6 +1284,8 @@ export class FossilLayersGame extends MiniGameScene {
     }
     for (const [id, b] of this.cards) {
       b.style.cssText = base;
+      // In one scroll, a card at the top must not show the foot of the one before it.
+      if (one) b.style.margin = '4px 2px';
       const pic = b.firstElementChild as HTMLElement | null;
       if (pic) {
         pic.style.cssText = two
