@@ -2,7 +2,7 @@
 id: T-2035
 title: The arrow under the story box takes clicks, and the box stays put behind the Menu
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal

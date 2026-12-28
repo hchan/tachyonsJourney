@@ -1699,3 +1699,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The title screen now tells the planet where its words are, so a change to its markup can no longer silently lose the dimmed patch behind them. (T-1960)
 - In very short windows, you can now press Shift+Tab to go back to the fossil hint and use the arrow keys to read all of it. (T-2033)
 - Opening the Menu while the ending choice or the wormhole is still loading now keeps the keyboard in the Menu, and the focus moves to the scene when the Menu closes. (T-2037)
+- Clicking the small arrow under the story box now moves the story on, the same as clicking the box, and clicks on the box or the arrow no longer move the story while the Menu or another window is open. (T-2035)
