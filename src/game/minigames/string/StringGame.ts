@@ -68,6 +68,8 @@ const HOLD_STEER = Number.MIN_VALUE;
 const TACHYON_RIM = 0xfff6dc;
 /** Full Up or Down always moves his picture at least this far, in CSS px, to be seen. */
 const MIN_TRAVEL_CSS_PX = 5;
+/** As small as he gets to stay under the mission line: no smaller than any waiting friend. */
+const TACHYON_UNDER_R = 14;
 
 // `css` below is the canvas's CSS px per game px: small windows need wider lines in game px.
 /** The reached ring is at least 2 CSS px wide, with a dark gap inside it. */
@@ -290,6 +292,8 @@ export class StringGame extends MiniGameScene {
   private pointerY: number | null = null;
   /** The height he is kept at under a pointer held away from the string. */
   private heldY: number | null = null;
+  /** Where that pointer was when last judged away: until it moves it stays away. */
+  private awayY: number | null = null;
   private ended = false;
   private tugs = 0;
   private tugFx = { k: 0 };
@@ -318,7 +322,8 @@ export class StringGame extends MiniGameScene {
   private boxCss = '';
   private boxTabStop = false;
   private blockPad = BLOCK_PAD_PX;
-  private squeezed = false;
+  /** The overlay size and font at which the block is squeezed, or '' when it is not. */
+  private squeezedFor = '';
   private skipBtn: HTMLButtonElement | null = null;
   private skipText: HTMLElement | null = null;
   private readonly keys = { up: false, down: false };
@@ -450,7 +455,7 @@ export class StringGame extends MiniGameScene {
     this.elapsed = 0;
     this.reachedCount = 0;
     this.ended = false;
-    this.pointerY = null;
+    this.pointerY = this.heldY = this.awayY = null;
     this.tugs = 0;
     this.readMs = 0;
     this.heldLine = null;
@@ -569,29 +574,32 @@ export class StringGame extends MiniGameScene {
    * -1 down, 1 up, 0 none. Keys win while held, otherwise the pointer. On the string, on him at
    * rest, or between the two, it brings him home and no further. Anywhere else it takes him to
    * within the dead zone and keeps him at that height, with no drift home, as the string sways.
+   * The sway alone, coming near a pointer that has not moved, does not bring him home again.
    */
   private steer(dtMs: number): number {
     const key = (this.keys.up ? 1 : 0) - (this.keys.down ? 1 : 0);
     if (key !== 0 || this.pointerY === null) {
-      this.heldY = null;
+      this.heldY = this.awayY = null;
       return key;
     }
     const string = this.stringAt(this.tachyonX());
     const rest = this.tachyonRestY();
+    // Only as much of a full step as he needs, so that he lands there and does not overshoot.
+    const step = (STRING_TUNING[this.difficulty].steerPerSecond * dtMs) / 1000;
     const home =
+      this.pointerY !== this.awayY &&
       this.pointerY > Math.min(string, rest) - STEER_DEAD_PX &&
       this.pointerY < Math.max(string, rest) + STEER_DEAD_PX;
     if (home) {
       this.heldY = null;
-      const diff = this.tachyonDrawnY() - rest;
-      return Math.abs(diff) < STEER_DEAD_PX ? 0 : Math.sign(diff);
+      // By offset, not by his picture's height: where he moves little it is all near home.
+      return -this.state.offset / step || 0;
     }
+    this.awayY = this.pointerY;
     this.heldY = Math.max(
       this.pointerY - STEER_DEAD_PX,
       Math.min(this.pointerY + STEER_DEAD_PX, this.heldY ?? this.tachyonDrawnY()),
     );
-    // Only as much of a full step as he needs, so that he lands there and does not overshoot.
-    const step = (STRING_TUNING[this.difficulty].steerPerSecond * dtMs) / 1000;
     return (this.offsetFor(this.heldY) - this.state.offset) / step || HOLD_STEER;
   }
 
@@ -619,8 +627,12 @@ export class StringGame extends MiniGameScene {
 
   /** His drawn radius: smaller where the mission line and the block leave too little room. */
   private tachyonRadius(): number {
-    const room = this.tachyonFloor() - this.missionEnd - MIN_TRAVEL_CSS_PX / this.cssPx;
-    return Math.max(FRIEND_MIN_R, Math.min(TACHYON_PX, room / 2));
+    const travel = MIN_TRAVEL_CSS_PX / this.cssPx;
+    // Between the two, with room to be seen to steer down.
+    const room = this.tachyonFloor() - this.missionEnd - travel;
+    // And up, under the mission line, at the cost of some size. Rounded: it divides inexactly.
+    const under = Math.max(TACHYON_UNDER_R, Math.round((room - travel) * 500) / 1000);
+    return Math.max(FRIEND_MIN_R, Math.min(TACHYON_PX, room / 2, under));
   }
 
   /**
@@ -634,7 +646,10 @@ export class StringGame extends MiniGameScene {
     return Math.max(r, Math.min(this.stringAt(this.tachyonX()) + r, lowest));
   }
 
-  /** Where full Up or Down takes his picture: always far enough from rest to be seen. */
+  /**
+   * Where full Up or Down takes his picture: always far enough from rest to be seen, and short of
+   * the mission line where that leaves room.
+   */
   private fullSteerY(up: boolean): number {
     const y = this.stringAt(this.tachyonX());
     const r = this.tachyonRadius();
@@ -644,7 +659,7 @@ export class StringGame extends MiniGameScene {
     const rest = this.tachyonRestY();
     const full = y + (up ? -1 : 1) * this.steerRange(up);
     return up
-      ? Math.max(r, Math.min(full, rest - travel))
+      ? Math.max(r, Math.min(Math.max(full, this.missionEnd + r), rest - travel))
       : Math.min(lowest, Math.max(full, rest + travel));
   }
 
@@ -778,7 +793,7 @@ export class StringGame extends MiniGameScene {
   private bindInput(): void {
     const down = (p: Phaser.Input.Pointer): void => {
       this.pointerY = p.worldY;
-      this.heldY = null;
+      this.heldY = this.awayY = null;
       // Phaser keeps a canvas tap from moving focus: give the keys back to the game.
       if (this.textBox && document.activeElement === this.textBox) this.gameArea?.focus();
     };
@@ -899,7 +914,7 @@ export class StringGame extends MiniGameScene {
     this.boxCss = '';
     this.boxTabStop = false;
     this.blockPad = BLOCK_PAD_PX;
-    this.squeezed = false;
+    this.squeezedFor = '';
     // A focusable group: the game's keys already work, so focus here changes nothing in play.
     root.setAttribute('tabindex', '0');
     root.setAttribute('role', 'group');
@@ -1016,9 +1031,13 @@ export class StringGame extends MiniGameScene {
     const under = onLink ? bottom - BLOCK_BOTTOM_PX - link.top + LINK_GAP_PX : 0;
     const skipRow = skip.hidden ? 0 : skip.offsetHeight + SKIP_MARGIN_PX;
     const least = MIN_BOX_PX + Math.max(2 * BLOCK_PAD_PX + skipRow, BLOCK_PAD_PX + under);
-    const squeeze = least > room;
-    if (!squeeze && !this.squeezed) return false;
-    this.squeezed = squeeze;
+    const font = typeof getComputedStyle === 'function' ? getComputedStyle(root).fontSize : '';
+    const size = `${overlay.clientWidth}x${overlay.clientHeight} ${font}`;
+    // Skip going after the tugs does not end it at the same size and font: the string would move
+    // just as the glide starts.
+    const squeeze = least > room || (skip.hidden && this.squeezedFor === size);
+    if (!squeeze && !this.squeezedFor) return false;
+    this.squeezedFor = squeeze ? size : '';
     const inset = `${RING_PX}px`;
     const pad = squeeze ? SQUEEZE_PAD_PX : BLOCK_PAD_PX;
     Object.assign(root.style, {

@@ -2652,6 +2652,29 @@ describe('StringGame friend sizes', () => {
       expect(height, f.name).toBeGreaterThanOrEqual(f.height);
   });
 
+  it.each([
+    ...REAL,
+    ['480x270, largest text', { height: 270, missionEnd: 192, blockTop: 217 }] as [string, Screen],
+  ])('stays off the mission line when steered fully up (%s) (T-2089)', (name, screen) => {
+    for (const how of ['Up', 'a far drag']) {
+      const { game, s, keys, wait, css, string } = still(screen);
+      const rest = game.tachyon().y;
+      if (how === 'Up') keys.emit('keydown-UP');
+      else s.input.emit('pointerdown', { worldY: -500 });
+      wait();
+      const { y, reach } = game.tachyon();
+      // Still a move that can be seen.
+      expect((rest - y) * css, how).toBeGreaterThanOrEqual(5 - 1e-9);
+      expect(y - reach, how).toBeGreaterThanOrEqual(-1e-9);
+      // 480x270 has no room under the line for a move both ways: he moves the least he may.
+      if (name === '480x270') expect((rest - y) * css, how).toBeCloseTo(5);
+      else expect(y - reach, how).toBeGreaterThanOrEqual(screen.missionEnd / css - 1e-9);
+      // Where the line is not in the way he goes as far as before.
+      if (name === '1280x720') expect(string - y, how).toBeCloseTo(220);
+      leave();
+    }
+  });
+
   it.each(REAL)('does not steer for a pointer held on the string (%s)', (_, screen) => {
     const { game, s, css } = still(screen);
     const scene = s as unknown as { stringAt(x: number): number; tachyonX(): number };
@@ -2781,6 +2804,72 @@ describe('StringGame friend sizes', () => {
       leave();
     }
   });
+
+  /** A game on a swaying string, after the tugs, with the scene's insides. */
+  function swaying() {
+    const game = built(false, REAL[0]![1]);
+    skipOpening(h!);
+    h!.update(50);
+    const s = h!.scene as unknown as {
+      midY: number;
+      state: { offset: number };
+      input: { emit(e: string, p?: { worldY: number }): void };
+      stringAt(x: number): number;
+      tachyonX(): number;
+    };
+    return { game, s };
+  }
+
+  it.each([-45, -30, -20, 75])(
+    'holds still under a still pointer the swaying string comes near (%i from its middle) (T-2089)',
+    (off) => {
+      // Frames at 60 a second, held from three points of the sway.
+      for (const wait of [0, 3000, 7000]) {
+        const { game, s } = swaying();
+        for (let t = 0; t < wait; t += 50) h!.update(50);
+        const ptr = s.midY + off;
+        s.input.emit('pointerdown', { worldY: ptr });
+        // Time for the string to pass by once.
+        heights(game, 720, 1000 / 60);
+        const strings: number[] = [];
+        const held = Array.from({ length: 900 }, () => {
+          h!.update(1000 / 60);
+          strings.push(s.stringAt(s.tachyonX()));
+          return game.tachyon().y;
+        });
+        expect(spread(strings), `${wait}`).toBeGreaterThan(60);
+        expect(spread(held), `${wait}`).toBeLessThan(1.5);
+        leave();
+      }
+    },
+  );
+
+  it('comes home when a pointer held away is dragged slowly back to the string (T-2089)', () => {
+    const { s } = swaying();
+    s.input.emit('pointerdown', { worldY: s.stringAt(s.tachyonX()) - 200 });
+    for (let t = 0; t < 1000; t += 50) h!.update(50);
+    expect(s.state.offset).toBeGreaterThan(0.5);
+    // One game px a frame, as a real drag does, then held on the string.
+    for (let off = -200; off <= 0; off += 1) {
+      s.input.emit('pointermove', { worldY: s.stringAt(s.tachyonX()) + off });
+      h!.update(1000 / 60);
+    }
+    for (let t = 0; t < 1000; t += 50) {
+      s.input.emit('pointermove', { worldY: s.stringAt(s.tachyonX()) });
+      h!.update(50);
+    }
+    expect(s.state.offset).toBe(0);
+  });
+
+  it('forgets the height it held him at on a retry (T-2089)', () => {
+    const { s } = swaying();
+    const inner = s as unknown as { heldY: number | null; resetAttempt(): void };
+    s.input.emit('pointerdown', { worldY: 0 });
+    h!.update(50);
+    expect(inner.heldY).not.toBeNull();
+    inner.resetAttempt();
+    expect(inner.heldY).toBeNull();
+  });
 });
 
 describe('StringGame at 480x270 with the largest text (T-2081)', () => {
@@ -2797,12 +2886,21 @@ describe('StringGame at 480x270 with the largest text (T-2081)', () => {
     const hh = createSceneHarness(StringGame, { init });
     h = hh;
     const pics = pictures(hh);
+    return wire(hh, at, pics);
+  }
+
+  /** Gives the overlay and what is in it, as created, their places; then lays out again. */
+  function wire(
+    hh: NonNullable<typeof h>,
+    at: { width: number; height: number; missionEnd: number; linkLeft: number; wrapped: boolean },
+    pics: ReturnType<typeof pictures>,
+  ) {
     const linkRect = () => ({ left: at.linkLeft, top: at.height - 52, height: 44 });
     Object.assign(document, {
       getElementById: (id: string) =>
         id === 'privacy-link' ? { getBoundingClientRect: linkRect } : null,
     });
-    hh.create();
+    if (!skipButton()) hh.create();
     const doc = (globalThis as unknown as { document: FakeDocument }).document;
     const find = (attr: string): FakeNode =>
       doc.body.all().find((n) => n.attrs[attr] !== undefined) as FakeNode;
@@ -2955,14 +3053,53 @@ describe('StringGame at 480x270 with the largest text (T-2081)', () => {
     expect(layout(s)).toBe(first);
   });
 
-  it('leaves the side-by-side layout when Skip goes after the tugs and there is then room', () => {
+  /** Too low for the text with Skip under it, but not for the text alone. */
+  function squeezedForSkip() {
     const s = tiny();
-    // Too low for the text with Skip under it, but not for the text alone.
     s.at.missionEnd = 149;
     s.resize();
     expect(s.root.style['display']).toBe('flex');
+    return s;
+  }
+
+  it('keeps the side-by-side layout and the string where they are when Skip goes (T-2089)', () => {
+    const s = squeezedForSkip();
+    const where = () => {
+      const scene = s.hh.scene as unknown as { midY: number; sway: number };
+      return [scene.midY, scene.sway, s.top(), s.right(), s.bottom()];
+    };
+    const before = where();
     skipOpening(s.hh);
     expect(s.skip.hidden).toBe(true);
+    for (let i = 0; i < 2; i += 1) {
+      s.resize();
+      expect(s.root.style['display']).toBe('flex');
+      expect(where()).toEqual(before);
+    }
+  });
+
+  it('measures the squeeze afresh when the font changes (T-2089)', () => {
+    let fontSize = '33px';
+    vi.stubGlobal('getComputedStyle', () => ({ fontSize, paddingLeft: '0px' }));
+    try {
+      const s = squeezedForSkip();
+      skipOpening(s.hh);
+      s.resize();
+      expect(s.root.style['display']).toBe('flex');
+      fontSize = '22px';
+      s.resize();
+      expect(s.root.style['display']).toBe('');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('leaves the side-by-side layout when the window changes after Skip has gone, if there is room', () => {
+    const s = squeezedForSkip();
+    skipOpening(s.hh);
+    expect(s.skip.hidden).toBe(true);
+    s.at.height = 272;
+    s.resize();
     expect(s.root.style['display']).toBe('');
     expect(s.root.style['flexWrap']).toBe('');
     expect(s.root.style['left']).toBe('0px');
@@ -2987,5 +3124,11 @@ describe('StringGame at 480x270 with the largest text (T-2081)', () => {
     expect(skip).not.toBe(s.skip);
     expect(caption(skip)).toBe(`S ${TUG_SKIP_LABEL}`);
     expect(skip.parent?.style['display']).toBeUndefined();
+    // The new nodes get their places too, and a resize squeezes them as the first ones were.
+    const fresh = wire(s.hh, s.at, s.pics);
+    expect(fresh.skip).toBe(skip);
+    expect(fresh.root.style['display']).toBe('flex');
+    expect(layout(fresh)).toBe(first);
+    expectVisible(fresh);
   });
 });
