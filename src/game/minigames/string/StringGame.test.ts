@@ -3233,25 +3233,70 @@ describe('StringGame at 480x270 with the largest text (T-2081)', () => {
     expect(twoLines).toBeLessThanOrEqual(most);
   });
 
-  it('has the caption rule only while squeezed, through Skip, restarts and shutdown (T-2098)', () => {
-    let s = tiny();
+  /** A window `width` wide, at 16:9, whose mission line leaves the block room or not. */
+  const window16by9 = (s: ReturnType<typeof tiny>, width: number, missionEnd: number): void => {
+    Object.assign(s.at, {
+      width,
+      height: Math.round((width * 9) / 16),
+      missionEnd,
+      linkLeft: width - 91,
+    });
+    s.resize();
+  };
+
+  it('has the caption rule wherever the faces are beside it, squeezed or not (T-2098)', () => {
+    const s = tiny();
     const rule = captionRule();
     expect(rule).not.toBe('');
-    skipOpening(s.hh);
-    s.resize();
+    expect(s.root.style['display']).toBe('flex');
+    // A mission line in fewer lines leaves room for the block, but the faces have not moved.
+    window16by9(s, 480, 112);
+    expect(s.root.style['display']).toBe('');
     expect(captionRule()).toBe(rule);
-    Object.assign(s.at, { width: 640, height: 360, missionEnd: 132, linkLeft: 549 });
-    s.resize();
-    expect(captionRule()).toBe('');
-    Object.assign(s.at, { width: 480, height: 270, missionEnd: 192, linkLeft: 389 });
-    s.resize();
+    // In the build the faces are 225, 249 and 269 CSS px apart in these windows, and the
+    // longest caption is 272 wide.
+    for (const width of [533, 560, 600]) {
+      window16by9(s, width, 132);
+      expect(captionRule()).toBe(rule);
+    }
+    // 286 apart and more: the caption keeps its own size and place.
+    for (const width of [640, 1280]) {
+      window16by9(s, width, 132);
+      expect(captionRule()).toBe('');
+    }
+    window16by9(s, 480, 192);
     expect(captionRule()).toBe(rule);
-    for (let i = 0; i < 2; i += 1) {
-      s.hh.shutdown();
-      const styles = (globalThis as unknown as { document: FakeDocument }).document.body
+  });
+
+  it('writes the caption rule only when it changes, and drops it at shutdown (T-2098)', () => {
+    let s = tiny();
+    const rule = captionRule();
+    const style = (): FakeNode[] =>
+      (globalThis as unknown as { document: FakeDocument }).document.body
         .all()
         .filter((n) => n.attrs['data-string-caption'] !== undefined);
-      expect(styles).toHaveLength(0);
+    const writes: string[] = [];
+    let text = rule;
+    Object.defineProperty(style()[0], 'textContent', {
+      configurable: true,
+      get: () => text,
+      set: (next: string) => {
+        text = next;
+        writes.push(next);
+      },
+    });
+    s.resize();
+    skipOpening(s.hh);
+    s.resize();
+    expect(writes).toEqual([]);
+    window16by9(s, 640, 132);
+    s.resize();
+    window16by9(s, 480, 192);
+    s.resize();
+    expect(writes).toEqual(['', rule]);
+    for (let i = 0; i < 2; i += 1) {
+      s.hh.shutdown();
+      expect(style()).toHaveLength(0);
       s.hh.create();
       expect(captionRule()).toBe('');
       s = wire(s.hh, s.at, s.pics);

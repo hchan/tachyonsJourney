@@ -37,15 +37,20 @@ const TEXT_BACKING = 'rgba(20,30,60,0.75)';
 /** Behind the mission line's words above normal Text size: inline, so each line is as wide as its words. */
 const MISSION_BACKING = `background:${TEXT_BACKING};border-radius:8px;padding:0 8px;box-decoration-break:clone;-webkit-box-decoration-break:clone;`;
 /**
- * In a squeezed window the friends stand near the middle, where the sound caption goes. At 480x270
- * with the largest text (CSS px) there are 177 between their faces, the faces end at 35, the
- * progress bar at 9 and the mission words start at 72. So the caption is smaller there and its
- * foot stays at 68: one line passes under the faces, and two are narrow enough to pass between
- * them. It never starts above 12 (68 - 56), so a longer one stays on the screen and runs down
- * instead. It sets its place inline, hence !important. Only at the largest text: at other sizes
- * the words start higher, and a window squeezed at normal text has no faces in the way.
+ * A stage narrower than this (CSS px) has the two faces beside the sound caption at the largest
+ * text: there the longest caption is 272 wide, and the faces are 286 apart at 640 but 269 at 600,
+ * 225 at 533 and 177 at 480. The stage decides, not the text block: whether the block is squeezed
+ * depends on the mission line's length, and the faces do not move with it.
  */
-const SQUEEZED_CAPTION_CSS =
+const FACES_BESIDE_CAPTION_PX = 620;
+/**
+ * There the caption is smaller and its foot stays at 68 (CSS px): at 480x270 the faces end at 35,
+ * the progress bar at 9 and the mission words start at 72 or lower. One line passes under the
+ * faces, and two are narrow enough to pass between them. It never starts above 12 (68 - 56), so
+ * a longer one stays on the screen and runs down instead. It sets its place inline, hence
+ * !important. Only at the largest text: at other sizes the words can start higher.
+ */
+const BESIDE_FACES_CAPTION_CSS =
   'html[data-text-size="max"] .ui-root > .sound-caption{top:68px !important;transform:translate(-50%,max(-100%,-56px)) !important;' +
   `font-size:min(20px,${uiFont(1)}) !important;padding:4px 8px !important;` +
   'white-space:normal !important;max-width:168px !important;box-sizing:border-box !important}';
@@ -337,7 +342,7 @@ export class StringGame extends MiniGameScene {
   private blockPad = BLOCK_PAD_PX;
   /** The overlay size and font at which the block is squeezed, or '' when it is not. */
   private squeezedFor = '';
-  /** Holds SQUEEZED_CAPTION_CSS while the block is squeezed; part of the overlay, so it goes with it. */
+  /** Holds BESIDE_FACES_CAPTION_CSS in a narrow stage; part of the overlay, so it goes with it. */
   private captionStyle: HTMLStyleElement | null = null;
   private skipBtn: HTMLButtonElement | null = null;
   private skipText: HTMLElement | null = null;
@@ -984,6 +989,7 @@ export class StringGame extends MiniGameScene {
     const box = this.textBox;
     const overlay = root?.parentElement;
     if (!root || !box || !overlay?.clientHeight) return;
+    this.placeCaption(overlay.clientWidth);
     const mission = overlay.querySelectorAll<HTMLElement>('[data-mission]')[0];
     const missionEnd = mission ? mission.offsetTop + mission.offsetHeight : 0;
     const cssPx = overlay.clientHeight / H;
@@ -1034,6 +1040,13 @@ export class StringGame extends MiniGameScene {
     );
   }
 
+  /** Keeps the sound caption off the two faces; written only when it changes. */
+  private placeCaption(stageWidth: number): void {
+    const style = this.captionStyle!;
+    const css = stageWidth < FACES_BESIDE_CAPTION_PX ? BESIDE_FACES_CAPTION_CSS : '';
+    if (style.textContent !== css) style.textContent = css;
+  }
+
   /**
    * Where even the smallest block would reach up over the string (a tiny window with the largest
    * text), the one-line box and the Skip button, with fewer words, sit side by side, left of the
@@ -1058,7 +1071,6 @@ export class StringGame extends MiniGameScene {
     const squeeze = least > room || (skip.hidden && this.squeezedFor === size);
     if (!squeeze && !this.squeezedFor) return false;
     this.squeezedFor = squeeze ? size : '';
-    this.captionStyle!.textContent = squeeze ? SQUEEZED_CAPTION_CSS : '';
     const inset = `${RING_PX}px`;
     const pad = squeeze ? SQUEEZE_PAD_PX : BLOCK_PAD_PX;
     Object.assign(root.style, {
