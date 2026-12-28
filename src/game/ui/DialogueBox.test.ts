@@ -915,10 +915,10 @@ describe('the cue for more words, and the box in short windows (T-2026)', () => 
     return { doc, win, parent, box, el, visual, cue, scrolled, text: () => visual.textContent };
   };
 
-  it('is a shape hidden from screen readers, outside the button, that takes a click', () => {
+  it('is a shape hidden from screen readers, outside the button, that never takes a click', () => {
     const { box, el, cue } = setup(126, 4);
     expect(cue.attrs['aria-hidden']).toBe('true');
-    expect(cue.style.pointerEvents).toBe('auto');
+    expect(cue.style.pointerEvents).toBe('none');
     expect(el.contains(cue)).toBe(false);
     expect(cue.kids).toHaveLength(1); // the chevron: the sign is a shape, not only a colour
     expect(cue.textContent).toBe('');
@@ -1035,91 +1035,6 @@ describe('the cue for more words, and the box in short windows (T-2026)', () => 
       expect(parent.kids).toHaveLength(0);
     }
     expect(doc.listeners.keydown).toHaveLength(0);
-  });
-
-  describe('a click on the arrow (T-2032)', () => {
-    /** A click that bubbles from `target` to the document. `detail` counts quick clicks in one spot. */
-    const click = (doc: FakeDoc, target: FakeEl, detail = 1) => {
-      const path: { listeners: FakeEl['listeners'] }[] = [];
-      for (let n: FakeEl | null = target; n; n = n.parent) path.push(n);
-      for (const n of [...path, doc]) for (const f of [...(n.listeners.click ?? [])]) f({ target, detail });
-    };
-    /** The middle of the arrow is its chevron, so that is what a real click hits. */
-    const chevron = (cue: FakeEl) => cue.kids[0] as FakeEl;
-
-    it('does what a click on the box does, once', () => {
-      const run = (on: 'box' | 'arrow') => {
-        const { doc, box, el, cue, text } = setup(95, 6);
-        box.show(two);
-        const seen: [number, string][] = [];
-        for (let n = 0; n < 6 && text() !== 'Two.'; n += 1) {
-          click(doc, on === 'box' || cue.hidden ? el : chevron(cue));
-          seen.push([el.scrollTop, text()]);
-        }
-        box.destroy();
-        return seen;
-      };
-      const onBox = run('box');
-      expect(onBox.length).toBeGreaterThan(1);
-      expect(run('arrow')).toEqual(onBox);
-    });
-
-    it('has the pointer of the box and leaves the keyboard focus alone', () => {
-      const { box, el, cue } = setup(95, 6);
-      box.show(two);
-      expect(cue.style.cursor).toBe(el.style.cursor);
-      expect(cue.attrs.tabindex).toBeUndefined();
-      const preventDefault = vi.fn();
-      cue.listeners.mousedown?.forEach((f) => f({ preventDefault }));
-      expect(preventDefault).toHaveBeenCalledOnce();
-      expect(FakeEl.active).toBe(el);
-      box.destroy();
-    });
-
-    it.each(['box', 'arrow'])('a quick double click on the %s shows the rest and goes on', (on) => {
-      const { doc, box, el, cue, text } = setup(126, 4);
-      box.show(two);
-      const spot = on === 'box' ? el : chevron(cue);
-      click(doc, spot);
-      expect(text()).not.toBe('Two.');
-      expect(cue.hidden).toBe(true);
-      // The arrow has gone, so the second click falls through to the picture.
-      click(doc, on === 'box' ? el : doc.body, 2);
-      expect(text()).toBe('Two.');
-      box.destroy();
-    });
-
-    it('a double click that goes from the arrow to the box moves on only once for each click', () => {
-      const run = (first: 'box' | 'arrow') => {
-        const { doc, box, el, cue, text } = setup(95, 6);
-        box.show(two);
-        click(doc, first === 'box' ? el : chevron(cue));
-        click(doc, el, 2);
-        const after = [el.scrollTop, text()];
-        box.destroy();
-        return after;
-      };
-      expect(run('arrow')).toEqual(run('box'));
-    });
-
-    it('a click elsewhere, or a double click that began elsewhere, does nothing', () => {
-      const { doc, box, el, text } = setup(95, 4);
-      box.show(two);
-      const first = text();
-      click(doc, doc.body);
-      click(doc, doc.body, 2);
-      expect(el.scrollTop).toBe(0);
-      expect(text()).toBe(first);
-      box.destroy();
-    });
-
-    it('destroy() removes its listeners', () => {
-      const { doc, box, cue } = setup(95, 6);
-      box.destroy();
-      expect(cue.listeners.click).toHaveLength(0);
-      expect(cue.listeners.mousedown).toHaveLength(0);
-      expect(doc.listeners.click).toHaveLength(0);
-    });
   });
 
   describe('index.html', () => {
