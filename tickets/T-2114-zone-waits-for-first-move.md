@@ -9,7 +9,7 @@ priority: high
 size: S
 model: sonnet
 depends: []
-files: [src/core/zone.ts, src/core/zone.test.ts, src/game/minigames/zone/ZoneBandGame.ts, src/game/minigames/zone/ZoneBandGame.test.ts, src/game/minigames/winSparkle.contract.test.ts, src/game/minigames/keyboardWin.contract.test.ts]
+files: [src/core/zone.ts, src/core/zone.test.ts, src/game/minigames/zone/ZoneBandGame.ts, src/game/minigames/zone/ZoneBandGame.test.ts, src/game/minigames/winSparkle.contract.test.ts, src/game/minigames/keyboardWin.contract.test.ts, src/game/minigames/retryLive.contract.test.ts]
 ---
 
 ## Goal
@@ -38,5 +38,7 @@ Each attempt should hold still until the child first steers. Then it plays exact
 - Keep the rule in `src/core/zone.ts` (pure), not in the scene.
 - No new or changed wording, and no change to the speeds, band, grace or hold times.
 - `tools/qa/suites/playthrough.ts` holds ArrowLeft as its first action, so it needs no change.
-- The two contract tests only change `> 0.5` to `>= 0.5` in their chapter 5 scripts, so that they steer a planet that is
+- `winSparkle` and `keyboardWin` contract tests only change `> 0.5` to `>= 0.5` in their chapter 5 scripts, so that they steer a planet that is
   waiting in the middle. Nothing in them is loosened.
+- `retryLive.contract.test.ts` only drops `ch05.game` from `NO_KEY_PROBE`: a key press now changes a fresh scene, so the
+  game gets the full Try again check. That is stricter than before.
