@@ -1169,6 +1169,130 @@ describe('TitleScene backdrop races', () => {
   });
 });
 
+describe('title backdrop with the 3D context lost (T-1977)', () => {
+  /** A Title whose WebGL2 question says yes, on a shared host that may have lost its context. */
+  function boot(lost: boolean, highContrast = false) {
+    const parent = new FakeEl('div');
+    vi.stubGlobal('document', {
+      createElement: (t: string) =>
+        t === 'canvas' ? { getContext: () => ({}) } : new FakeEl(t),
+      body: new FakeEl('body'),
+      documentElement: {
+        getAttribute: (k: string) => (k === 'data-high-contrast' ? String(highContrast) : null),
+      },
+    });
+    vi.stubGlobal('window', {
+      matchMedia: () => ({
+        matches: false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+      localStorage: { getItem: () => null },
+    });
+    const listeners = new Set<(lost: boolean) => void>();
+    const host = {
+      three: {},
+      isContextLost: lost,
+      mountForScene: vi.fn(),
+      unmount: vi.fn(),
+      onContextChange: (fn: (lost: boolean) => void) => {
+        listeners.add(fn);
+        return () => void listeners.delete(fn);
+      },
+    };
+    hostMock.stages.length = 0;
+    hostMock.getThreeHost.mockResolvedValue(host);
+    const starLayers: Array<{ destroy: ReturnType<typeof vi.fn> }> = [];
+    const paint = vi.fn<(colour?: number) => void>();
+    const scene = new TitleScene() as unknown as Record<string, unknown> & {
+      init(): void;
+      create(): void;
+    };
+    let shutdown: (() => void) | undefined;
+    Object.assign(scene, {
+      game: { canvas: { parentElement: parent } },
+      registry: { get: () => undefined, events: new CtxEmitter() },
+      tweens: { addCounter: () => ({ remove: () => {} }) },
+      scale: { width: 100, height: 100 },
+      cameras: { main: { setBackgroundColor: paint } },
+      add: {
+        graphics: () => {
+          const g = { fillStyle() {}, fillCircle() {}, destroy: vi.fn() };
+          starLayers.push(g);
+          return g;
+        },
+      },
+      events: {
+        once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
+        off: () => {},
+      },
+    });
+    const start = async (): Promise<void> => {
+      scene.init();
+      scene.create();
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+    };
+    const change = (now: boolean): void => {
+      host.isContextLost = now;
+      for (const fn of [...listeners]) fn(now);
+    };
+    return { host, listeners, starLayers, paint, start, change, shutdown: () => shutdown?.() };
+  }
+
+  it('shows the star field, with the planet mounted for later', async () => {
+    const t = boot(true);
+    await t.start();
+    expect(t.starLayers).toHaveLength(1);
+    expect(t.paint).toHaveBeenLastCalledWith(0x0b0e2a);
+    expect(t.host.mountForScene).toHaveBeenCalledOnce();
+    expect(hostMock.stages[0]?.dispose).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the star field black in high contrast', async () => {
+    const t = boot(true, true);
+    await t.start();
+    expect(t.paint).toHaveBeenLastCalledWith(0x000000);
+    vi.unstubAllGlobals();
+  });
+
+  it('uncovers the planet when the context is back', async () => {
+    const t = boot(true);
+    await t.start();
+    t.change(false);
+    expect(t.starLayers[0]?.destroy).toHaveBeenCalledOnce();
+    // No argument is Phaser's see-through camera, so the 3D canvas behind shows again.
+    expect(t.paint.mock.lastCall).toEqual([]);
+    expect(t.listeners.size).toBe(0);
+    vi.unstubAllGlobals();
+  });
+
+  it('leaves nothing behind on shutdown while still lost, across restarts', async () => {
+    const t = boot(true);
+    await t.start();
+    t.shutdown();
+    expect(t.listeners.size).toBe(0);
+    expect(t.starLayers[0]?.destroy).toHaveBeenCalledOnce();
+    await t.start();
+    expect(t.listeners.size).toBe(1);
+    expect(t.starLayers).toHaveLength(2);
+    t.shutdown();
+    expect(t.listeners.size).toBe(0);
+    expect(t.starLayers[1]?.destroy).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+  });
+
+  it('draws no star field while the context is fine', async () => {
+    const t = boot(false);
+    await t.start();
+    expect(t.host.mountForScene).toHaveBeenCalledOnce();
+    expect(t.starLayers).toHaveLength(0);
+    expect(t.paint).not.toHaveBeenCalled();
+    expect(t.listeners.size).toBe(0);
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('early preview label', () => {
   it('is DOM text on the title section, scales with the text size, and goes with the DOM', () => {
     const root = new FakeEl('div');
