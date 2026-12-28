@@ -237,6 +237,8 @@ export function openCosmicCalendarPanel(
 
   const eventButton = (entry: CosmicPanelEntry, parent: HTMLElement): void => {
     const li = doc.createElement('li');
+    // Without this, neighbouring buttons touch. It folds into the list's own bottom margin.
+    li.style.marginBottom = '0.5rem';
     const b = doc.createElement('button');
     b.type = 'button';
     b.setAttribute('aria-expanded', 'false');
