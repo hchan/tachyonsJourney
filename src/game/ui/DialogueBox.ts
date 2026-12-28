@@ -23,6 +23,9 @@ export function visibleChars(total: number, elapsedMs: number, cps: number, redu
   return Math.min(total, Math.max(0, Math.floor((elapsedMs / 1000) * cps)));
 }
 
+/** A wrapped line counts as read while no more than this share of its height is below the box: the tails of g or y. */
+const UNREAD_SHARE = 0.15;
+
 let hintCounter = 0;
 
 // Any dialog other than the story (pause, settings, fact book, confirm) marks itself aria-modal.
@@ -78,7 +81,7 @@ const HIDDEN_STYLE = {
 /**
  * DOM dialogue box. The full line goes into an aria-live region one tick after the line starts (screen readers do not
  * hear the typewriter); the animated copy is aria-hidden. Tap, Enter or Space first completes
- * the line, then advances.
+ * the line, then shows any words below the fold, then advances.
  */
 export class DialogueBox {
   readonly element: HTMLElement;
@@ -264,6 +267,30 @@ export class DialogueBox {
     this.beginLine();
   }
 
+  /**
+   * Jumps down to words still below the box, with the last line already read at the top. False when there is
+   * nothing more to show: the line fits, or the box has no layout or cannot scroll further.
+   */
+  private showMore(): boolean {
+    const box = this.element;
+    const range = this.doc.createRange?.();
+    if (!range || !box.clientHeight) return false;
+    range.selectNodeContents(this.visualEl);
+    // One rect for each wrapped line, where it is now, so scrolling by hand is counted.
+    const rows = Array.from(range.getClientRects());
+    const top = box.getBoundingClientRect().top + box.clientTop;
+    const bottom = top + box.clientHeight;
+    const next = rows.findIndex((r) => r.bottom - bottom > r.height * UNREAD_SHARE);
+    const hidden = rows[next];
+    if (!hidden) return false;
+    const read = rows[next - 1];
+    // A box too short for two lines has the last read line at the top already: move on to the hidden one.
+    const step = read && read.top - top >= 1 ? read.top - top : hidden.top - top;
+    const before = box.scrollTop;
+    box.scrollTop = before + Math.max(0, step);
+    return box.scrollTop > before;
+  }
+
   private readonly onAdvance = (): void => {
     const line = this.line;
     if (!line) return;
@@ -271,6 +298,8 @@ export class DialogueBox {
       this.finishLine();
       return;
     }
+    // A pending auto-advance keeps its time: it is only cancelled when this press moves on.
+    if (this.showMore()) return;
     if (this.autoTimer !== undefined) clearTimeout(this.autoTimer);
     this.autoTimer = undefined;
     this.next();
