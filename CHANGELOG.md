@@ -1715,3 +1715,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Garry and Molly are drawn larger with a light rim in their climbs, Garry's way out is shown whole, and a glow with arrows points to Molly's home while it is off screen. (T-2049)
 - In the Big Bang, the screaming Tachyon is now a whole face instead of yellow and black pieces, changes expression more gently, and is no longer dimmed by the caption's shadow. (T-2061)
 - The chapter 1 and 11 dodge games have new art with pale rims that stay easy to see behind a slimmer see-through text panel, larger characters and a progress bar along the bottom. (T-2048)
+- In the climbing game Garry now turns green when he becomes green light, the goal flag no longer hides behind the winner or crowds the top of the screen, and high contrast shows the arrows pointing to Molly's home. (T-2063)

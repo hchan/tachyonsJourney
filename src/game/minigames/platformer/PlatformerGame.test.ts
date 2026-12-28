@@ -600,7 +600,7 @@ describe('PlatformerGame cast glyph hero', () => {
   ])('draws the %s player as an orb in the cast colour, not a box', (id, body) => {
     const calls = frame(id);
     expect(circleFills(calls)).toContain(body);
-    // The old player box was 36 px tall; platforms are 14, flag 56, background 720.
+    // The old player box was 36 px tall; platforms are 14, flag 46 to 88, background 720.
     expect(calls.some((c) => c.m === 'fillRect' && c.a[3] === 36)).toBe(false);
   });
 
@@ -1395,6 +1395,24 @@ describe('PlatformerGame at large text', () => {
       expect(left).toBeLessThan(700);
       // Short of the canvas edge, so no word touches it.
       expect(notesBox().style.marginRight).toBe('12px');
+    },
+  );
+
+  it.each([
+    ['normal', 'normal'],
+    ['normal', 'gentle'],
+    ['large', 'normal'],
+    ['max', 'normal'],
+    ['max', 'gentle'],
+  ] as const)(
+    'keeps the ch03 words off the light rim of a climber on the end of a ledge (%s text, %s)',
+    (textSize, difficulty) => {
+      open(textSize, 'ch03.game', difficulty);
+      // swept() reaches a body past the furthest ledge; their middle is half a body back.
+      const { right } = swept('ch03.game', difficulty === 'gentle');
+      const rim = right - PLAYER_WIDTH / 2 + DRAWN_R + 3.5;
+      expect((parseFloat(notesBox().style.marginLeft!) / 100) * 1280).toBeGreaterThan(rim);
+      expect((parseFloat(moved()!) / 100) * 1280).toBeGreaterThan(rim);
     },
   );
 
@@ -2776,5 +2794,229 @@ describe('PlatformerGame scenery', () => {
       expect(textures.size).toBe(0);
       expect(shown()).toHaveLength(0);
     });
+  });
+});
+
+describe('PlatformerGame green Garry, the flag and the high contrast arrows', () => {
+  type Call = { m: string; a: number[] };
+  const VIOLET = 0x8a4dff;
+  const GREEN = 0x3ddc5a;
+  interface Inner {
+    level: ReturnType<typeof levelFor>;
+    onHighContrastChange(on: boolean): void;
+  }
+  const inner = (): Inner => h.scene as unknown as Inner;
+
+  function begin(id: string, hc = false): H {
+    h?.shutdown();
+    h?.restore();
+    h = createSceneHarness(PlatformerGame, { init: initFor(id) });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    h.create();
+    return h;
+  }
+  /** What the ledges' Graphics has drawn in its last frame, from now on. */
+  function watch(): () => Call[] {
+    let calls: Call[] = [];
+    const gfx: unknown = new Proxy(() => gfx, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: number[]) => {
+              if (m === 'clear') calls = [];
+              else calls.push({ m: String(m), a });
+              return gfx;
+            },
+    });
+    (h.scene as unknown as { gfx: unknown }).gfx = gfx;
+    return () => calls;
+  }
+  function stand(idx: number): void {
+    const ledge = inner().level.platforms[idx]!;
+    const at = platformAt(ledge, player().time);
+    Object.assign(player(), {
+      x: at.x + ledge.width / 2,
+      y: at.y + 0.1,
+      vy: -10,
+      grounded: false,
+    });
+    h.update(16);
+  }
+  /** The fill in force when the hero's body, the one circle of the drawn radius, was painted. */
+  function bodyColour(calls: Call[]): number {
+    let fill = -1;
+    for (const c of calls) {
+      if (c.m === 'fillStyle') fill = c.a[0]!;
+      if (c.m === 'fillCircle' && c.a[2] === DRAWN_R) return fill;
+    }
+    return -1;
+  }
+  const words = (): string =>
+    (
+      document.body as unknown as {
+        all(): { attrs: Record<string, string>; textContent: string }[];
+      }
+    )
+      .all()
+      .find((n) => 'data-platformer-stage' in n.attrs)!.textContent;
+  /** Stands in a stage table whose green begins at ledge 3: the real one begins at the goal. */
+  function greenFromLedge3(): void {
+    const { level } = inner();
+    inner().level = {
+      ...level,
+      stages: level.stages!.map((s) =>
+        s.label === 'Green light' ? { ...s, fromPlatform: 3 } : s,
+      ),
+    };
+  }
+
+  it.each([false, true])(
+    'turns Garry green on the ledge where the words call him green light (high contrast %s)',
+    (hc) => {
+      begin('ch03.game', hc);
+      const drawn = watch();
+      for (let idx = 1; idx < inner().level.goal; idx += 1) {
+        stand(idx);
+        expect(bodyColour(drawn()), `ledge ${idx}`).toBe(VIOLET);
+      }
+      stand(inner().level.goal);
+      expect(words()).toBe('Garry is now: Green light');
+      expect(bodyColour(drawn())).toBe(GREEN);
+      // Won: nothing more is stepped, and a redraw keeps him green in either look.
+      h.update(16);
+      inner().onHighContrastChange(!hc);
+      expect(bodyColour(drawn())).toBe(GREEN);
+    },
+  );
+
+  it('keeps the colour the words give him after a fall to a checkpoint', () => {
+    begin('ch03.game');
+    let drawn = watch();
+    stand(5);
+    fall();
+    expect(words()).toBe('Garry is now: Ultraviolet');
+    expect(bodyColour(drawn())).toBe(VIOLET);
+
+    begin('ch03.game');
+    greenFromLedge3();
+    drawn = watch();
+    stand(3);
+    fall();
+    expect(words()).toBe('Garry is now: Green light');
+    expect(bodyColour(drawn())).toBe(GREEN);
+    // Back down on a lower ledge, his best one still counts, as in the words.
+    stand(1);
+    expect(bodyColour(drawn())).toBe(GREEN);
+  });
+
+  it('is violet again after a restart, and after Try it easier', () => {
+    begin('ch03.game');
+    stand(inner().level.goal);
+    for (let run = 0; run < 2; run += 1) {
+      h.shutdown();
+      h.create();
+      const drawn = watch();
+      h.update(16);
+      expect(words()).toBe('Garry is now: Gamma ray');
+      expect(bodyColour(drawn())).toBe(VIOLET);
+      stand(inner().level.goal);
+      expect(bodyColour(drawn())).toBe(GREEN);
+    }
+
+    begin('ch03.game');
+    greenFromLedge3();
+    const drawn = watch();
+    stand(3);
+    expect(bodyColour(drawn())).toBe(GREEN);
+    fall();
+    fall();
+    h.click(h.panelButton('Try it easier'));
+    h.update(16);
+    expect(words()).toBe('Garry is now: Gamma ray');
+    expect(bodyColour(drawn())).toBe(VIOLET);
+  });
+
+  it('leaves Molly her own colour all the way home', () => {
+    begin('ch08.game');
+    const drawn = watch();
+    stand(inner().level.goal);
+    expect(bodyColour(drawn())).toBe(0x9c6b3c);
+  });
+
+  it.each([
+    ['ch03.game', 3.5],
+    // Her ears reach a little further than her orb.
+    ['ch08.game', 0.095 * DRAWN_R + 3.5],
+  ] as const)(
+    'keeps the %s flag off the top edge, and its cloth above the winner',
+    (id, past) => {
+      begin(id);
+      const drawn = watch();
+      /** The top of the pole, and the foot of the cloth. */
+      const flag = (): { top: number; cloth: number } => {
+        const pole = drawn().find((c) => c.m === 'fillRect' && c.a[2] === 4)!;
+        const cloth = drawn().find((c) => c.m === 'fillTriangle')!;
+        return { top: pole.a[1]!, cloth: cloth.a[5]! };
+      };
+      for (let idx = 0; idx < inner().level.goal; idx += 1) {
+        stand(idx);
+        expect(flag().top, `ledge ${idx}`).toBeGreaterThanOrEqual(12);
+      }
+      stand(inner().level.goal);
+      const hero = drawn().find((c) => c.m === 'fillCircle' && c.a[2] === DRAWN_R)!;
+      expect(flag().top).toBeGreaterThanOrEqual(12);
+      expect(flag().cloth).toBeLessThan(hero.a[1]! - DRAWN_R - past);
+    },
+  );
+
+  /** The arrow heads drawn on the ledges' Graphics: each one's line style and points. */
+  function arrows(calls: Call[]): { style: number[]; xs: number[] }[] {
+    const out: { style: number[]; xs: number[] }[] = [];
+    let style: number[] = [];
+    let xs: number[] = [];
+    for (const c of calls) {
+      if (c.m === 'lineStyle') style = c.a;
+      if (c.m === 'beginPath') xs = [];
+      if (c.m === 'moveTo' || c.m === 'lineTo') xs.push(c.a[0]!);
+      if (c.m === 'strokePath') out.push({ style, xs });
+    }
+    return out;
+  }
+
+  it('draws the way home arrows plain white in high contrast, until home is in sight', () => {
+    begin('ch08.game', true);
+    const drawn = watch();
+    h.update(16);
+    const found = arrows(drawn());
+    expect(found).toHaveLength(2);
+    for (const { style, xs } of found) {
+      expect(style).toEqual([6, 0xffffff, 1]);
+      expect(Math.min(...xs)).toBeGreaterThan(1200);
+      expect(Math.max(...xs)).toBeLessThanOrEqual(1280);
+      // They point to the right: the middle point reaches furthest.
+      expect(xs[1]).toBeGreaterThan(xs[0]!);
+      expect(xs[1]).toBeGreaterThan(xs[2]!);
+    }
+    stand(4);
+    expect(arrows(drawn())).toHaveLength(0);
+  });
+
+  it('draws those arrows only in high contrast, and only on the run', () => {
+    begin('ch08.game');
+    let drawn = watch();
+    h.update(16);
+    // Otherwise they are part of the way hint's picture.
+    expect(arrows(drawn())).toHaveLength(0);
+    inner().onHighContrastChange(true);
+    expect(arrows(drawn())).toHaveLength(2);
+    inner().onHighContrastChange(false);
+    expect(arrows(drawn())).toHaveLength(0);
+
+    begin('ch03.game', true);
+    drawn = watch();
+    h.update(16);
+    expect(arrows(drawn())).toHaveLength(0);
   });
 });

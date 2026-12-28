@@ -2,7 +2,7 @@
 id: T-2063
 title: Garry turns green in his climb, and small fixes to both climbing games
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal
