@@ -38,6 +38,8 @@ export const PULSE_MIN = 0.7;
 export const TITLE_FONT_PX = 80;
 export const PULSE_MAX = 1;
 export const STAR_COUNT = 120;
+/** The page colour in `index.html`, behind the plain star field. High contrast keeps black. */
+const PAGE_COLOUR = 0x0b0e2a;
 /** Shown on the title screen until the playtest and the release decision have happened. */
 export const PREVIEW_LABEL_TEXT = 'Early preview';
 
@@ -833,7 +835,10 @@ export class TitleScene extends Phaser.Scene {
       director: () => this.director(),
       storage: this.readStorage(),
       osPrefersReduced: () => osPrefersReducedMotion(),
-      onSettingsChange: () => this.refreshReducedMotion(),
+      onSettingsChange: () => {
+        this.refreshReducedMotion();
+        if (this.stars) this.paintStarBacking();
+      },
       onNewTry: () => this.cancelNotice(),
     });
     this.stopOsWatch = watchOsReducedMotion(window, (os) => {
@@ -940,11 +945,16 @@ export class TitleScene extends Phaser.Scene {
 
   private drawStars(): void {
     const { width, height } = this.scale;
-    this.cameras.main.setBackgroundColor(0x000000);
+    this.paintStarBacking();
     const g = this.add.graphics();
     g.fillStyle(0xffffff, 1);
     for (const s of starField(STAR_COUNT)) g.fillCircle(s.x * width, s.y * height, s.r);
     this.stars = g;
+  }
+
+  private paintStarBacking(): void {
+    const highContrast = document.documentElement?.getAttribute('data-high-contrast') === 'true';
+    this.cameras.main.setBackgroundColor(highContrast ? 0x000000 : PAGE_COLOUR);
   }
 
   private setScale(value: number): void {
