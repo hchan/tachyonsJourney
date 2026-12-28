@@ -8,7 +8,7 @@ Scope: the game's accessibility commitments (DOM text, reduced motion, flash lim
 |---|---|---|
 | 1 | Readable text is DOM text, not canvas text (screen readers, browser zoom) | current |
 | 2 | Respect `prefers-reduced-motion` and the in-game setting | current; live change is per scene (see [REDUCED-MOTION.md](REDUCED-MOTION.md)) |
-| 3 | Flashes stay at or under 3 per second; no large saturated red flashes; fade, never cut | current for the Big Bang |
+| 3 | Flashes stay at or under 3 per second; no large saturated red flashes; fade, never cut | current: no scene shows a flash today (the Big Bang's glow rises once; see Flashes) |
 | 4 | Every scene can be played with keyboard, mouse or touch | current for every mini-game (see Input); title, dialogs and the Fact book are keyboard-operable |
 | 5 | Text size can be raised (`normal`, `large`, `huge`, `max`, label "Biggest (200 %)") | current: the Settings panel sets it and the root `font-size` follows; the dialogue box follows through the root rem; `DialogueBox` has no text scale option of its own |
 | 6 | Colour is never the only cue | current where audited (see Colour cues); not every scene has a test |
@@ -84,12 +84,12 @@ The limits live as constants in `src/core/bigbangBeats.ts` and are unit tested. 
 | `MAX_FLASHES_PER_SECOND` | 3 | Cap from WCAG 2.3.1 "three flashes" |
 | `MIN_FLASH_GAP_MS` | 335 | `ceil(1000 / 3) + 1`, enforced by `canFlash()` |
 | `FLASH_COLOUR` | `0xfff0d0` | Warm white, never saturated red |
-| `FLASH_PEAK_ALPHA` | 0.55 | Overlay never goes fully opaque |
+| `FLASH_PEAK_ALPHA` | 0.55 | Peak alpha, used only inside `flashAlpha()`; never fully opaque |
 | `FLASH_FADE_MS` | 900 | Every flash fades out; no hard cut |
 
-Who still uses them: `WormholeScene` is the only scene that flashes with them (its overlay, through `canFlash()`, `flashAlpha()`, `FLASH_COLOUR` and `FLASH_PEAK_ALPHA`), and `src/core/audio/bigbangCue.ts` uses `FLASH_FADE_MS` as the length of each bang's tail. `BigBangScene` reads `FLASH_FADE_MS` only for the fade of its caption. `MAX_FLASHES_PER_SECOND` and `MIN_FLASH_GAP_MS` reach the game only through `canFlash()`.
+No scene shows a flash today. `WormholeScene` calls `canFlash()` and `flashAlpha()` and sets its overlay to `FLASH_COLOUR`, but the overlay rectangle is created with a fill alpha of 0, so nothing is drawn. That overlay is invisible for this reason and is to be removed (planned). `src/core/audio/bigbangCue.ts` uses `FLASH_FADE_MS` as the length of each bang's tail, and `BigBangScene` uses it only for the fade of its caption. `FLASH_PEAK_ALPHA` is used only inside `flashAlpha()`. `MAX_FLASHES_PER_SECOND` and `MIN_FLASH_GAP_MS` reach the game only through `canFlash()`.
 
-With reduced motion a flash peaks at about a third of that alpha and rises and falls smoothly. Any new flash anywhere in the game must reuse `canFlash()` and these constants. `src/game/photosensitivity.test.ts` enforces the rule by scanning the non-test files of `src/game`: it fails on a camera flash or shake, an alpha tween that repeats faster than 500 ms per leg, and a saturated red fill, unless the file is in its allowlist, and every allowlist entry must name `canFlash` or reduced motion. The allowlist is empty today. The win sparkle (`src/game/minigames/winSparkle.ts`, used by every mini-game except Fusion: `DodgeGame`, `PlatformerGame`, `ColourPickGame`, `ZoneBandGame`, `TimingRingGame`, `RatioMixerGame`, `SpinPairGame`, `StringGame`, `RedshiftGame`, `StarKitchenGame`, `StarBarcodeGame`, `FossilLayersGame` and `ForceGame`; Fusion keeps its own burst; `winSparkle.contract.test.ts` checks this) is white, fades within 1 s and does not flash; with reduced motion it is one spark that fades in place.
+Rule for any new flash anywhere in the game: it must reuse `canFlash()` and these constants, and with reduced motion it must peak at about a third of its full-motion alpha and rise and fall smoothly, as `flashAlpha()` does. `src/game/photosensitivity.test.ts` enforces the rule by scanning the non-test files of `src/game`: it fails on a camera flash or shake, an alpha tween that repeats faster than 500 ms per leg, and a saturated red fill, unless the file is in its allowlist, and every allowlist entry must name `canFlash` or reduced motion. The allowlist is empty today. The win sparkle (`src/game/minigames/winSparkle.ts`, used by every mini-game except Fusion: `DodgeGame`, `PlatformerGame`, `ColourPickGame`, `ZoneBandGame`, `TimingRingGame`, `RatioMixerGame`, `SpinPairGame`, `StringGame`, `RedshiftGame`, `StarKitchenGame`, `StarBarcodeGame`, `FossilLayersGame` and `ForceGame`; Fusion keeps its own burst; `winSparkle.contract.test.ts` checks this) is white, fades within 1 s and does not flash; with reduced motion it is one spark that fades in place.
 
 ## Colour cues
 
