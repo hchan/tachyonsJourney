@@ -2,7 +2,7 @@
 id: T-2001
 title: Contract test for high contrast switched mid-game
 kind: test
-status: ready
+status: done
 chapter: all
 parent: T-1970
 priority: normal

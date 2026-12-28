@@ -2581,5 +2581,60 @@ describe('PlatformerGame scenery', () => {
       expect(shown()).toHaveLength(0);
       expect(textures.size).toBe(0);
     });
+
+    it('paints the easier level when Try it easier was pressed in high contrast', () => {
+      const easier = (switching: boolean) => {
+        open(false);
+        h.update(16);
+        fall();
+        fall();
+        if (switching) game().onHighContrastChange(true);
+        h.click(h.panelButton('Try it easier'));
+        h.update(16);
+        if (switching) game().onHighContrastChange(false);
+        return look();
+      };
+      const normal = (() => {
+        open(false);
+        h.update(16);
+        return look();
+      })();
+      const expected = easier(false);
+      expect(expected).not.toEqual(normal);
+      expect(easier(true)).toEqual(expected);
+    });
+
+    it.each([
+      ['left on', true],
+      ['switched back off', false],
+    ])('leaves nothing extra after two restarts, high contrast %s', (_how, stays) => {
+      open(false);
+      h.update(16);
+      const normal = census();
+      // The page attribute a restarted game reads, as the real page would have it.
+      let on = false;
+      (document as unknown as { documentElement: unknown }).documentElement = {
+        getAttribute: (k: string) => (k === 'data-high-contrast' ? String(on) : null),
+      };
+      for (const next of stays ? [true] : [true, false]) {
+        on = next;
+        game().onHighContrastChange(on);
+      }
+      const bare = JSON.stringify({ textures: [], pictures: [] });
+      for (let run = 0; run < 2; run++) {
+        h.shutdown();
+        expect(textures.size).toBe(0);
+        expect(shown()).toHaveLength(0);
+        h.create();
+        h.update(16);
+        expect(census()).toBe(stays ? bare : normal);
+      }
+      on = false;
+      game().onHighContrastChange(on);
+      expect(census()).toBe(normal);
+      h.shutdown();
+      expect(textures.size).toBe(0);
+      expect(shown()).toHaveLength(0);
+    });
   });
 });
