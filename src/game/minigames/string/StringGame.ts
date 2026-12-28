@@ -591,7 +591,8 @@ export class StringGame extends MiniGameScene {
       this.pointerY > Math.min(string, rest) - STEER_DEAD_PX &&
       this.pointerY < Math.max(string, rest) + STEER_DEAD_PX;
     if (home) {
-      this.heldY = null;
+      // Having been home, a pointer put back where it was held away is judged afresh.
+      this.heldY = this.awayY = null;
       // By offset, not by his picture's height: where he moves little it is all near home.
       return -this.state.offset / step || 0;
     }
@@ -1033,8 +1034,8 @@ export class StringGame extends MiniGameScene {
     const least = MIN_BOX_PX + Math.max(2 * BLOCK_PAD_PX + skipRow, BLOCK_PAD_PX + under);
     const font = typeof getComputedStyle === 'function' ? getComputedStyle(root).fontSize : '';
     const size = `${overlay.clientWidth}x${overlay.clientHeight} ${font}`;
-    // Skip going after the tugs does not end it at the same size and font: the string would move
-    // just as the glide starts.
+    // Skip going after the tugs does not end it: the string would move just as the glide starts.
+    // It stays until the size or font changes, or a retry brings Skip back and it is measured afresh.
     const squeeze = least > room || (skip.hidden && this.squeezedFor === size);
     if (!squeeze && !this.squeezedFor) return false;
     this.squeezedFor = squeeze ? size : '';

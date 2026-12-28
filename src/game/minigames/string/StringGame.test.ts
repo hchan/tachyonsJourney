@@ -2861,14 +2861,49 @@ describe('StringGame friend sizes', () => {
     expect(s.state.offset).toBe(0);
   });
 
-  it('forgets the height it held him at on a retry (T-2089)', () => {
+  it('comes home for a pointer put back where it was once held away, if home since (T-2089)', () => {
     const { s } = swaying();
-    const inner = s as unknown as { heldY: number | null; resetAttempt(): void };
-    s.input.emit('pointerdown', { worldY: 0 });
-    h!.update(50);
-    expect(inner.heldY).not.toBeNull();
-    inner.resetAttempt();
-    expect(inner.heldY).toBeNull();
+    const mid = s.midY;
+    let string = mid;
+    vi.spyOn(s, 'stringAt').mockImplementation(() => string);
+    const at = (event: string, worldY: number): void => {
+      s.input.emit(event, { worldY });
+      h!.update(50);
+    };
+    at('pointerdown', mid - 200);
+    for (let t = 0; t < 1000; t += 50) h!.update(50);
+    // Just out of reach of the string, then within reach.
+    at('pointermove', mid - 13);
+    at('pointermove', mid - 10);
+    expect(s.state.offset).toBeGreaterThan(0.5);
+    // The string sways up: the first of those places is now 7 px from it.
+    string = mid - 20;
+    for (let t = 0; t < 2000; t += 50) at('pointermove', mid - 13);
+    expect(s.state.offset).toBe(0);
+  });
+
+  it('forgets the pointer it held him under on a retry and on two restarts (T-2089)', () => {
+    const { s } = swaying();
+    const inner = s as unknown as {
+      heldY: number | null;
+      awayY: number | null;
+      resetAttempt(): void;
+    };
+    const restart = (): void => {
+      h!.shutdown();
+      h!.create();
+    };
+    for (const again of [() => inner.resetAttempt(), restart, restart]) {
+      skipOpening(h!);
+      s.input.emit('pointerdown', { worldY: 0 });
+      h!.update(50);
+      expect(inner.heldY).not.toBeNull();
+      expect(inner.awayY).not.toBeNull();
+      // By the fields: the next press clears both, so play cannot show a leftover.
+      again();
+      expect(inner.heldY).toBeNull();
+      expect(inner.awayY).toBeNull();
+    }
   });
 });
 
@@ -3107,6 +3142,34 @@ describe('StringGame at 480x270 with the largest text (T-2081)', () => {
     expect(s.skip.style['margin']).toBe('6px auto 0');
     expect(s.box.style['cssText']).not.toContain('flex:1');
     expect(caption(s.skip)).toBe(`S ${TUG_SKIP_LABEL}`);
+  });
+
+  it('measures the squeeze afresh after a retry (T-2089)', () => {
+    const s = squeezedForSkip();
+    skipOpening(s.hh);
+    // Room again at the same size and font: with Skip gone the squeeze stays.
+    s.at.missionEnd = 100;
+    s.resize();
+    expect(s.root.style['display']).toBe('flex');
+    (s.hh.scene as unknown as { resetAttempt(): void }).resetAttempt();
+    expect(s.root.style['display']).toBe('');
+    skipOpening(s.hh);
+    s.resize();
+    expect(s.root.style['display']).toBe('');
+  });
+
+  it('carries no squeeze into either of two restarts (T-2089)', () => {
+    let s = squeezedForSkip();
+    for (let i = 0; i < 2; i += 1) {
+      skipOpening(s.hh);
+      s.hh.shutdown();
+      s.hh.create();
+      expect(skipButton()?.parent?.style['display']).toBeUndefined();
+      // By the field too: the new nodes have no size yet, so a leftover would not show.
+      expect((s.hh.scene as unknown as { squeezedFor: string }).squeezedFor).toBe('');
+      s = wire(s.hh, s.at, s.pics);
+      expect(s.root.style['display']).toBe('flex');
+    }
   });
 
   it('starts clean after a retry or a restart while squeezed', () => {
