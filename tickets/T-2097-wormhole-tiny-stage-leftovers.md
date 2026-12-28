@@ -9,7 +9,7 @@ priority: normal
 size: S
 model: sonnet
 depends: [T-2094]
-files: [src/game/scenes/setpieces/WormholeScene.ts, src/game/scenes/setpieces/WormholeScene.test.ts]
+files: [src/game/scenes/setpieces/WormholeScene.ts, src/game/scenes/setpieces/WormholeScene.test.ts, docs/ACCESSIBILITY.md]
 ---
 ## Goal
 Seen while measuring T-2094 in headless Chrome. T-2094 did not cause any of these.
