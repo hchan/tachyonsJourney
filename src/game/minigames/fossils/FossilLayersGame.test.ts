@@ -644,6 +644,72 @@ describe('FossilLayersGame high contrast switched in the pause menu (T-1996)', (
   });
 });
 
+describe('FossilLayersGame placed cards in high contrast (T-2006)', () => {
+  function begin(highContrast: boolean): void {
+    h?.restore();
+    h = createSceneHarness(FossilLayersGame, { init: mk() });
+    if (highContrast)
+      (document as unknown as { documentElement: unknown }).documentElement = {
+        getAttribute: (k: string) => (k === 'data-high-contrast' ? 'true' : null),
+      };
+    h.create();
+  }
+  const contrast = (on: boolean): void =>
+    (h!.scene as unknown as { onHighContrastChange(on: boolean): void }).onHighContrastChange(on);
+  /** The button's own strength, then its picture's and its name's. */
+  const strengths = (name: string): string[] => {
+    const b = card(name)!;
+    return [b.style['opacity'] ?? '1', ...b.children.map((c) => c.style['opacity'] ?? '1')];
+  };
+  const FULL = ['1', '1', '1'];
+
+  it('does not fade the name and picture of a placed card', () => {
+    begin(true);
+    const first = byAge(mk())[0]!;
+    place(first, 0);
+    expect(card(first)!.attrs['aria-disabled']).toBe('true');
+    expect(card(first)!.children[1]!.textContent).toBe(`${first} (placed)`);
+    expect(strengths(first)).toEqual(FULL);
+  });
+
+  const stages: [string, number, () => void][] = [
+    [
+      'mid-game',
+      2,
+      () => {
+        byAge(mk())
+          .slice(0, 2)
+          .forEach((name, i) => place(name, i));
+      },
+    ],
+    [
+      'after the win',
+      byAge(mk()).length,
+      () => {
+        solve();
+        (h!.scene as unknown as { dig: { k: number } }).dig.k = 1;
+        runTimers();
+        expect(h!.results.length).toBe(1);
+      },
+    ],
+  ];
+
+  it.each(stages)('updates cards already placed at each switch, %s', (_name, placed, play) => {
+    const names = byAge(mk()).slice(0, placed);
+    for (const from of [false, true]) {
+      begin(from);
+      play();
+      for (const on of [!from, from, !from]) {
+        contrast(on);
+        for (const name of names) {
+          if (on) expect(strengths(name)).toEqual(FULL);
+          else expectPlacedLook(card(name)!);
+        }
+      }
+    }
+  });
+});
+
 describe('FossilLayersGame at large text (T-1805)', () => {
   /** Where the fake browser puts the mission line, and the top of the one-column game. */
   let screen = { width: 1280, missionBottom: 69, columnTop: 247 };
