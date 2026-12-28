@@ -444,6 +444,7 @@ export class FusionGame extends MiniGameScene {
       this.showPictures(true, true);
       this.say(FUSION_LINES.won);
       this.win();
+      this.scrollFromKeepGoing();
       return;
     }
     if (this.state.status === 'aiming' && this.state.joins < JOINS_NEEDED) {
@@ -504,18 +505,49 @@ export class FusionGame extends MiniGameScene {
       this.helenBtn.textContent = second
         ? FUSION_LINES.launchNewHydrogen
         : FUSION_LINES.launchHelen;
-    this.clearPrivacyLink();
+    this.fit();
+  }
+
+  /**
+   * Places the words and buttons clear of the Privacy link and under the mission line. In a short
+   * window with large text they are taller than the room there (T-2108): the two buttons then share
+   * one row with slimmer sides, and the words scroll in what is left.
+   */
+  private fit(): void {
+    const row = this.harryBtn?.parentElement;
+    const words = this.msg?.parentElement;
+    const root = words?.parentElement;
+    if (!row || !words || !root) return;
+    const sides = (padding: string): void => {
+      for (const button of [this.harryBtn, this.helenBtn])
+        if (button) button.style.padding = padding;
+    };
+    const scrolled = words.scrollTop;
+    // Measured as if nothing had moved, so the answer cannot flip between two calls.
+    row.style.display = row.style.justifyContent = row.style.paddingRight = '';
+    words.style.maxHeight = words.style.overflowY = words.style.pointerEvents = '';
+    sides('0 16px');
+    this.clearPrivacyLink(row);
+    const mission = root.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+    if (!mission) return;
+    const edge = mission.offsetTop + mission.offsetHeight;
+    if (!(root.offsetTop < edge)) return; // it fits, or there is no layout (test double)
+    row.style.display = 'flex';
+    row.style.justifyContent = 'center';
+    sides('0 8px');
+    this.clearPrivacyLink(row);
+    const room = root.offsetTop + root.offsetHeight - edge - row.offsetHeight;
+    words.style.maxHeight = `${Math.max(32, room)}px`;
+    words.style.overflowY = 'auto';
+    words.style.pointerEvents = 'auto'; // for the wheel and the scrollbar
+    words.scrollTop = scrolled;
   }
 
   /**
    * The fixed Privacy link sits bottom right, over the game. When a launch button would be under it
    * (long names, large text, small window) the two share the room left of it, their words wrapping.
    */
-  private clearPrivacyLink(): void {
-    const row = this.harryBtn?.parentElement;
-    if (!row) return;
-    // Measured as if nothing had moved, so the answer cannot flip between two calls.
-    row.style.display = row.style.justifyContent = row.style.paddingRight = '';
+  private clearPrivacyLink(row: HTMLElement): void {
     const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
     if (!link) return;
     const under = [this.harryBtn, this.helenBtn].some((button) => {
@@ -534,14 +566,32 @@ export class FusionGame extends MiniGameScene {
     row.style.paddingRight = `${Math.ceil(row.getBoundingClientRect().right - link.left)}px`;
   }
 
+  /** Arrow keys on the game's buttons, which cannot scroll themselves, scroll the words. */
+  private readonly scrollWords = (event: KeyboardEvent): void => {
+    const words = this.msg?.parentElement;
+    const way = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    if (!words || !way || words.style.overflowY !== 'auto') return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    // Short of the box by about a line, so no line is skipped.
+    words.scrollTop += way * Math.max(8, words.clientHeight - 32);
+  };
+
+  /** A win moves the focus to Keep going, outside this game's group: the arrows work there too. */
+  private scrollFromKeepGoing(): void {
+    const frame = this.harryBtn?.parentElement?.parentElement?.parentElement;
+    const keep = frame?.querySelectorAll<HTMLElement>('[data-keep-going]')[0];
+    keep?.addEventListener('keydown', this.scrollWords);
+  }
+
   /** Text size, zoom and window changes move the buttons or the link; all of it stops on shutdown. */
   private watchButtons(root: HTMLElement): void {
     let frame = 0;
     const later = (): void => {
       // A frame later: resizing what is observed inside the callback raises a window error.
-      if (typeof requestAnimationFrame !== 'function') return this.clearPrivacyLink();
+      if (typeof requestAnimationFrame !== 'function') return this.fit();
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => this.clearPrivacyLink());
+      frame = requestAnimationFrame(() => this.fit());
     };
     // After the stage frame's own listener, so the frame is already on the new canvas box.
     const scale = this.game.scale;
@@ -631,8 +681,12 @@ export class FusionGame extends MiniGameScene {
     const msg = document.createElement('p');
     msg.setAttribute('aria-live', 'polite');
     msg.style.cssText = 'margin:0 auto 8px;max-width:640px;';
-    introLine(this.miniInit.spec, root);
-    root.append(msg);
+    // A box of their own: it scrolls when the room runs out, and stays out of the Tab order.
+    const words = document.createElement('div');
+    words.setAttribute('tabindex', '-1');
+    introLine(this.miniInit.spec, words);
+    words.append(msg);
+    root.append(words);
     const harryBtn = this.launchButton(FUSION_LINES.launchHarry, 'harry', 'H');
     this.harryBtn = harryBtn;
     const helenBtn = this.launchButton(FUSION_LINES.launchHelen, 'helen', 'L');
@@ -650,7 +704,8 @@ export class FusionGame extends MiniGameScene {
     root.setAttribute('tabindex', '0');
     root.setAttribute('role', 'group');
     root.setAttribute('aria-label', FUSION_LINES.groupLabel);
-    this.clearPrivacyLink();
+    root.addEventListener('keydown', this.scrollWords);
+    this.fit();
     this.watchButtons(root);
     harryBtn.focus();
   }
@@ -670,6 +725,11 @@ export class FusionGame extends MiniGameScene {
   }
 
   private say(text: string): void {
-    if (this.msg) this.msg.textContent = text;
+    if (!this.msg) return;
+    this.msg.textContent = text;
+    this.fit();
+    // A new message is read from its top.
+    const words = this.msg.parentElement;
+    if (words) words.scrollTop = 0;
   }
 }
