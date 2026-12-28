@@ -1127,3 +1127,83 @@ describe('StarKitchenGame tiles keep their place and stay bright', () => {
     );
   });
 });
+
+// At 480x270 with the largest text the usual top left 78px, and a tile is 96.
+describe('StarKitchenGame in a window too short for a tile', () => {
+  const find = (attr: string): FakeNode =>
+    body()
+      .all()
+      .find((n) => n.attrs[attr] !== undefined)!;
+  /** The mission line's and a tile's measured sizes there, in a board view of the given height. */
+  function sized(space: number): void {
+    start();
+    Object.assign(find('data-mission'), { offsetTop: 72, offsetHeight: 90 });
+    Object.assign(find('data-kitchen-status'), { offsetHeight: 140 });
+    Object.assign(find('data-kitchen-ui'), { clientHeight: space });
+    for (const t of tiles()) Object.assign(t, { offsetHeight: 96 });
+    press('ArrowRight');
+  }
+  const margins = (): (string | undefined)[] => [
+    ...new Set(tiles().map((t) => t.style['scrollMarginBottom'])),
+  ];
+
+  it('starts higher only by what a tile and its ring need, never over the mission line', async () => {
+    sized(78);
+    const { MISSION_CLEAR } = await import('../MiniGameScene');
+    expect(find('data-kitchen-ui').style['top']).toBe(
+      `min(${MISSION_CLEAR}, max(162px, calc(100% - 106px)))`,
+    );
+  });
+
+  it.each([
+    [106, '5px'],
+    [108, '6px'],
+    [168, '8px'],
+  ])('in a %ipx view keeps %s of scroll room each side of a 96px tile', (space, room) => {
+    sized(space);
+    expect(find('data-kitchen-ui').style['scrollPaddingTop']).toBe(room);
+    expect(margins()).toEqual([room]);
+  });
+});
+
+// A grid as wide as the view cut the focus ring off at the sides of its end columns.
+describe('StarKitchenGame grid as wide as its view', () => {
+  const find = (attr: string): FakeNode =>
+    body()
+      .all()
+      .find((n) => n.attrs[attr] !== undefined)!;
+  function sized(grid: number): void {
+    start();
+    Object.assign(find('data-kitchen-ui'), { clientWidth: 465 });
+    Object.assign(find('data-kitchen-grid'), { offsetWidth: grid });
+    press('ArrowRight');
+  }
+  const close = (): boolean => find('data-kitchen-grid').attrs['data-kitchen-close'] === 'true';
+
+  it('brings the columns closer, and lets them out again when there is room', () => {
+    sized(465);
+    expect(close()).toBe(true);
+    Object.assign(find('data-kitchen-grid'), { offsetWidth: 362 });
+    press('ArrowRight');
+    expect(close()).toBe(false);
+  });
+
+  it('leaves a narrower grid as it is', () => {
+    sized(362);
+    expect(close()).toBe(false);
+  });
+
+  it('keeps 5px at each side then, with the focused ring over the tile beside it', () => {
+    const added: FakeNode[] = [];
+    h = createSceneHarness(StarKitchenGame, { init: mk() });
+    Object.assign((globalThis as unknown as { document: object }).document, {
+      head: { append: (n: FakeNode) => added.push(n) },
+    });
+    h.create();
+    const css = added[0]!.textContent;
+    expect(css).toContain(
+      '[data-kitchen-close="true"]{column-gap:3px !important;margin-inline:5px !important;isolation:isolate}',
+    );
+    expect(css).toContain('[data-kitchen-close="true"] [data-kitchen-tile]:focus{z-index:1}');
+  });
+});
