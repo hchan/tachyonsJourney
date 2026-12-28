@@ -30,7 +30,7 @@ Ch03 and ch04 to ch06 appearances follow the "Who appears where" table in CAST.m
 | Chapter | Asset | Route | Tier | Frames or expressions | Status |
 |---|---|---|---|---|---|
 | ch01-she-said-yes | Big Bang set piece (fade, never a hard flash) | P | - | slow fade, at most 3 flashes a second | (planned) |
-| ch01-she-said-yes | Asteroids | P | - | noise-displaced icosahedra, 3 variants | (planned) |
+| ch01-she-said-yes | Hot clumps | P | - | lumpy orange blobs with a soft warm glow (drawn in Phaser by `drawClump`) | (planned) |
 | ch01-she-said-yes | Star field | P | - | no file | (planned) |
 | ch02-lost-and-alone | Harry and Helen (see Cast) | P + F | - | see Cast | (planned) |
 | ch02-lost-and-alone | Fusion flash (Harry and Helen merge) | P | - | soft glow, slow | (planned) |
@@ -53,7 +53,7 @@ Ch03 and ch04 to ch06 appearances follow the "Who appears where" table in CAST.m
 | ch09-smartest-man | Stylised scientist (see Cast) | F or M | hero | see Cast | (planned) |
 | ch09-smartest-man | Gravity and expansion mixer art | S | - | two icons; labels are DOM text | (planned) |
 | ch10-the-runaway-galaxies | Approved chapter (T-0040 closed, owner 2026-12-17); art not yet made | - | - | - | ready (ch10 approved) |
-| ch11-war-within-the-universe | Asteroids and furthest star | P | - | as ch01 asteroids | (planned) |
+| ch11-war-within-the-universe | Asteroids and furthest star | P | - | noise-displaced icosahedra, 3 variants | (planned) |
 | ch12-you-found-me | Wormhole | P | - | shader tunnel | (planned) |
 | ch12-you-found-me | Heart shape over the wormhole | S | - | line art, one sprite | (planned) |
 | ch12-you-found-me | Cosmic string | P | - | line geometry or Phaser graphics | (planned) |
