@@ -1,5 +1,5 @@
 ---
-id: T-2056
+id: T-2086
 title: Keep faces above the story box in small windows and at the largest text
 kind: bug
 status: ready
@@ -9,7 +9,7 @@ priority: normal
 size: M
 model: sonnet
 depends: [T-2046]
-files: [src/three/stages/ChapterStage.ts, src/three/stages/ChapterStage.test.ts, src/game/scenes/storyStage.ts, src/game/scenes/storyStage.test.ts, src/game/scenes/StoryScene.ts, src/game/scenes/StoryScene.test.ts]
+files: [src/three/stages/ChapterStage.ts, src/three/stages/ChapterStage.test.ts, src/game/scenes/storyStage.ts, src/game/scenes/storyStage.test.ts, src/game/scenes/StoryScene.ts, src/game/scenes/StoryScene.test.ts, src/game/keyboardChapter.test.ts, src/game/screenReaderChapter.test.ts, src/game/scenes/TitleStory.restart.test.ts]
 ---
 
 ## Goal
@@ -31,3 +31,7 @@ acorn in `ch08.intro` (T-2052).
 - Do not change wording, rules, hit areas, focus order or text layout.
 - The stage may need to know how much of the picture the box covers; the story scene files are listed for that only.
 - The stage must follow a resize or a text-size change, and stay still while a line is being read.
+- This replaces T-2056, which was reverted. Its work is `ce76f4e1`: bring over only its six source and test files with
+  `git checkout ce76f4e1 -- <files>`. Then add `watchClearBand: () => () => undefined` to the `storyStage` fakes in
+  `keyboardChapter.test.ts`, `screenReaderChapter.test.ts` and `TitleStory.restart.test.ts`. The missing export in those
+  fakes is what turned the landing red. Run all of `src/game` before committing.
