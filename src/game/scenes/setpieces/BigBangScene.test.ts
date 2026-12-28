@@ -20,6 +20,7 @@ const {
   BigBangScene,
   CAPTION_SHADE,
   SHADE_FADE_MS,
+  SPARK_FADE_MS,
 } = await import('./BigBangScene');
 const { FLASH_COLOUR, FLASH_PEAK_ALPHA, SCREAM_AT_MS, isSaturatedRed } =
   await import('../../../core/bigbangBeats');
@@ -110,7 +111,7 @@ describe('BigBangScene teardown (T-0275)', () => {
     Object.assign(scene, {
       scale: { width: 1280, height: 720 },
       cameras: { main: cam },
-      add: { rectangle: () => chain, image: () => chain },
+      add: { image: () => chain },
       textures: { exists: () => true },
       game: { events: gameEvents },
       tweens,
@@ -167,7 +168,7 @@ describe('BigBangScene teardown (T-0275)', () => {
           fadeOut: vi.fn(),
         },
       },
-      add: { rectangle: () => chain, image: () => chain },
+      add: { image: () => chain },
       textures: { exists: () => true },
       game: { events: { emit: vi.fn() } },
       tweens: { killAll: vi.fn() },
@@ -245,7 +246,6 @@ describe('BigBangScene sound cues (T-0154)', () => {
       createElement: () => fakeEl(),
     });
     const chain: Record<string, unknown> = {};
-    const flash = { alpha: -1 };
     const skip = fakeEl();
     vi.stubGlobal('document', {
       get activeElement() {
@@ -284,19 +284,7 @@ describe('BigBangScene sound cues (T-0154)', () => {
     Object.assign(scene, {
       scale: { width: 1280, height: 720 },
       cameras: { main: cam },
-      add: {
-        rectangle: () => ({
-          setDepth() {
-            return this;
-          },
-          setAlpha(a: number) {
-            flash.alpha = a;
-            return this;
-          },
-        }),
-        image,
-        particles,
-      },
+      add: { image, particles },
       textures: { exists: () => present },
       make: {
         graphics: () => ({
@@ -323,7 +311,6 @@ describe('BigBangScene sound cues (T-0154)', () => {
       particles,
       image,
       reg: regEvents,
-      flash,
       skip,
       shutdown: () => shutdown(),
     };
@@ -388,18 +375,28 @@ describe('BigBangScene sound cues (T-0154)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('reduced motion turning on mid-scene clears the flash and keeps it clear', () => {
-    const { scene, reg, flash, particles } = build();
+  it('reduced motion turning on mid-scene freezes the sparks, then removes them after a fade', () => {
+    const { scene, reg, particles } = build();
     scene.update(0, 0);
-    scene.update(0, 100);
-    expect(flash.alpha).toBeGreaterThan(0);
+    scene.update(0, 1000);
+    const sparks = particles.mock.results[0]!.value as {
+      alpha: number;
+      stop: ReturnType<typeof vi.fn>;
+      timeScale?: number;
+      destroy: ReturnType<typeof vi.fn>;
+    };
+    expect(sparks.alpha).toBe(1);
     reg.events.emit('changedata-reducedMotion', undefined, true);
-    expect(flash.alpha).toBe(0);
-    scene.update(0, 100);
-    expect(flash.alpha).toBe(0);
+    expect(sparks.stop).toHaveBeenCalledOnce();
+    expect(sparks.timeScale).toBe(0);
+    expect(sparks.destroy).not.toHaveBeenCalled();
+    scene.update(0, SPARK_FADE_MS / 2);
+    expect(sparks.alpha).toBeCloseTo(0.5, 6);
+    scene.update(0, SPARK_FADE_MS / 2);
+    expect(sparks.destroy).toHaveBeenCalledOnce();
     scene.update(0, 20000);
-    expect(flash.alpha).toBe(0);
-    expect(particles).toHaveBeenCalled();
+    expect(sparks.destroy).toHaveBeenCalledOnce();
+    expect(particles).toHaveBeenCalledOnce();
     vi.unstubAllGlobals();
   });
 
@@ -579,7 +576,7 @@ describe('BigBangScene young universe (T-2043)', () => {
     const textures = new Set<string>();
     const images: FakeImage[] = [];
     const emitters: Array<{ live: boolean; x: number; y: number; config: SparkConfig }> = [];
-    let flash: FakeImage | undefined;
+    const rectangle = vi.fn();
     const background = { colour: 0 };
     const reg = makeRegistry();
     const removed: string[] = [];
@@ -601,11 +598,7 @@ describe('BigBangScene young universe (T-2043)', () => {
         },
       },
       add: {
-        rectangle: (x: number, y: number, w: number, h: number) => {
-          flash = fakeImage(x, y, 'flash');
-          Object.assign(flash, { w, h });
-          return flash;
-        },
+        rectangle,
         image: (x: number, y: number, key: string) => {
           const img = fakeImage(x, y, key);
           images.push(img);
@@ -675,7 +668,7 @@ describe('BigBangScene young universe (T-2043)', () => {
       textures,
       images,
       emitters,
-      flash: () => flash!,
+      rectangle,
       background,
       reg,
       removed,
@@ -696,18 +689,21 @@ describe('BigBangScene young universe (T-2043)', () => {
   it('keeps a lit glow over the whole view from the bang to the end, and only fades it', () => {
     const t = build();
     const flash = luminance(channels(FLASH_COLOUR).map((v) => v * FLASH_PEAK_ALPHA));
-    let last = Infinity;
+    let last = 0;
     t.runTo(12600, (at) => {
       const [sky] = t.of('bigbang-mottle');
       expect(sky).toBeDefined();
       expect(sky!.w).toBeGreaterThanOrEqual(1280);
       expect(sky!.h).toBeGreaterThanOrEqual(720);
-      if (at < 500) return;
       const light = channels(sky!.tint);
       const deep = channels(t.background.colour);
       const middle = luminance(light.map((v, i) => (v + deep[i]!) / 2));
-      expect(middle).toBeGreaterThan(0.008);
-      expect(middle).toBeLessThanOrEqual(Math.min(last, flash));
+      expect(middle).toBeLessThanOrEqual(flash);
+      if (at <= 450) expect(middle).toBeGreaterThan(last);
+      else {
+        expect(middle).toBeGreaterThan(0.008);
+        expect(middle).toBeLessThanOrEqual(last);
+      }
       last = middle;
     });
     expect(luminance(channels(t.background.colour))).toBeGreaterThan(0.003);
@@ -833,11 +829,13 @@ describe('BigBangScene young universe (T-2043)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('reduced motion turned on mid-scene stops the stretching and removes the sparks', () => {
+  it('reduced motion turned on mid-scene stops the stretching and fades the sparks out', () => {
     const t = build();
     t.runTo(3000);
     t.reg.events.emit('changedata-reducedMotion', undefined, true);
     const still = shape(t);
+    t.runTo(3050);
+    expect(t.emitters.map((e) => e.live)).toEqual([true]);
     t.runTo(9000);
     expect(shape(t)).toEqual(still);
     expect(t.emitters.map((e) => e.live)).toEqual([false]);
@@ -877,10 +875,12 @@ describe('BigBangScene young universe (T-2043)', () => {
     t.runTo(SCREAM_AT_MS - SHADE_FADE_MS, () => {
       const style = t.caption().style;
       const m =
-        /radial-gradient\(([\d.]+)em ([\d.]+)em at 50% 50%, rgba\((\d+),(\d+),(\d+),([\d.]+)\) ([\d.]+)%/.exec(
+        /radial-gradient\(([\d.]+)em ([\d.]+)% at 50% 50%, rgba\((\d+),(\d+),(\d+),([\d.]+)\) ([\d.]+)%/.exec(
           style['backgroundImage']!,
         )!;
-      const [rx, ry, r, g, b, alpha, core] = m.slice(1).map(Number) as number[];
+      const [rx, tall, r, g, b, alpha, core] = m.slice(1).map(Number) as number[];
+      // The box is at least one line of 1em and 0.7em of padding above and below.
+      const ry = (tall! / 100) * 2.4;
       // The letters reach about 4.5em to each side and 0.4em above and below the middle.
       const edge = Math.hypot(4.5 / rx!, 0.4 / ry!);
       const shade = alpha! * Math.min(1, (1 - edge) / (1 - core! / 100));
@@ -894,6 +894,55 @@ describe('BigBangScene young universe (T-2043)', () => {
     });
     expect(worst).toBeGreaterThanOrEqual(4.5);
     t.shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('draws no see-through overlay: the glow is the only brightening (T-2060)', () => {
+    const t = build();
+    t.runTo(2000);
+    expect(t.rectangle).not.toHaveBeenCalled();
+    t.shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('lets the caption wrap, with a shade as tall as its box', () => {
+    const t = build();
+    t.runTo(2000);
+    expect(t.caption().style.whiteSpace).not.toBe('nowrap');
+    // Tight lines keep the top of a wrapped caption under Skip and Menu.
+    expect(t.caption().style.lineHeight).toBe('1');
+    expect(t.caption().style.backgroundImage).toMatch(/^radial-gradient\(10em [\d.]+% at 50% 50%/);
+    t.shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('writes the caption shade only when it changes, also after a restart', () => {
+    const t = build();
+    for (let round = 0; round < 2; round++) {
+      if (round > 0) t.scene.create();
+      const writes: string[] = [];
+      const style = t.caption().style;
+      let shade = style.backgroundImage!;
+      Object.defineProperty(style, 'backgroundImage', {
+        get: () => shade,
+        set: (v: string) => {
+          writes.push(v);
+          shade = v;
+        },
+      });
+      const step = (ms: number, frames: number): void => {
+        for (let i = 0; i < frames; i++) t.scene.update(0, ms);
+      };
+      step(50, 180); // to 9000 ms, where the fade begins
+      expect(writes).toEqual([]);
+      step(50, 20); // to 10000 ms, where it ends
+      expect(writes).toHaveLength(20);
+      expect(new Set(writes).size).toBe(20);
+      expect(writes.at(-1)).toBe('none');
+      step(50, 40);
+      expect(writes).toHaveLength(20);
+      t.shutdown();
+    }
     vi.unstubAllGlobals();
   });
 
@@ -921,14 +970,18 @@ describe('BigBangScene young universe (T-2043)', () => {
     plain.shutdown();
 
     const t = build(false, { width: 2560, height: 1440 });
-    const flash = t.flash();
-    expect([flash.x, flash.y, flash.w, flash.h]).toEqual([640, 360, 1280, 720]);
     const [scream] = t.of('tachyonScreaming');
     expect([scream!.x, scream!.y]).toEqual([640, 360]);
     const [sky] = t.of('bigbang-mottle');
     expect([sky!.x, sky!.y, sky!.w, sky!.h]).toEqual([640, 360, 1280, 720]);
     t.runTo(2000);
     expect([t.emitters[0]!.x, t.emitters[0]!.y]).toEqual([640, 360]);
+    for (let i = 0; i < 200; i++) {
+      const p: { x?: number; y?: number } = {};
+      t.emitters[0]!.config.emitZone.source.getRandomPoint(p);
+      expect(Math.abs(p.x!)).toBeLessThanOrEqual(640);
+      expect(Math.abs(p.y!)).toBeLessThanOrEqual(360);
+    }
     expect(shape(t)).toEqual(expected);
     t.shutdown();
     vi.unstubAllGlobals();
@@ -963,10 +1016,16 @@ describe('BigBangScene young universe (T-2043)', () => {
     const t = build(false, undefined, CANVAS);
     const colours: number[] = [];
     let lowest = Infinity;
+    let rising = 0;
     t.runTo(12600, (at) => {
-      if (at < 500) return;
-      colours.push(t.background.colour);
       const now = luminance(channels(t.background.colour));
+      if (at <= 450) {
+        expect(now).toBeGreaterThan(rising);
+        rising = now;
+        return;
+      }
+      colours.push(t.background.colour);
+      expect(now).toBeLessThanOrEqual(rising);
       expect(now).toBeGreaterThan(0.003);
       // 0.0005 is one 8-bit rounding step of green here; against the lowest so far, so it cannot add up.
       expect(now).toBeLessThanOrEqual(lowest + 0.0005);

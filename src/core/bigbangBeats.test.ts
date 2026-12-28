@@ -72,6 +72,33 @@ describe('reduced motion', () => {
   });
 });
 
+describe('reduced motion turned on during the scream (T-2060)', () => {
+  const AT = 11500;
+  const held = screamState(AT, W, H, false);
+
+  it('starts from the size, angle, opacity and face on screen', () => {
+    expect(held.alpha).toBe(1);
+    expect(held.size).toBeLessThan(0.9 * H);
+    expect(screamState(AT, W, H, true, AT)).toEqual({ ...held, done: false });
+  });
+
+  it('only fades, over 1200 ms, and is done when gone', () => {
+    let last = held.alpha;
+    for (let t = AT; t < AT + 1200; t += 16) {
+      const s = screamState(t, W, H, true, AT);
+      expect(s).toEqual({ ...held, alpha: s.alpha, done: false });
+      expect(last - s.alpha).toBeGreaterThanOrEqual(0);
+      expect(last - s.alpha).toBeLessThanOrEqual(16 / 1200 + 1e-9);
+      last = s.alpha;
+    }
+    expect(screamState(AT + 1200, W, H, true, AT)).toMatchObject({ alpha: 0, done: true });
+  });
+
+  it('turned on before he arrives, he fades in as usual', () => {
+    expect(screamState(10100, W, H, true, 3000)).toEqual(screamState(10100, W, H, true));
+  });
+});
+
 describe('changing faces (T-2061)', () => {
   it('changes face at most 3 times in any second, so nothing flashes faster', () => {
     const changes: number[] = [];
