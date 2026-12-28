@@ -72,11 +72,10 @@ const ROWS: Readonly<Record<string, Row>> = {
     miniGameId: 'ch02.game',
     load: async () => (await import('./fusion/FusionGame')).FusionGame,
     mode: 'still',
-    // Electron orbit: the x of the last setPosition on Harry's electron (proton and electron are swapped for plain recorders, as the harness sprites are proxies).
+    // Electron orbit: the x of the last setPosition on Harry's electron (the electron is swapped for a plain recorder, as the harness sprites are proxies).
     probe: (s) => {
-      const harry = (s.actors as { harry: { electron: Any; proton: Any } }).harry;
+      const harry = (s.actors as { harry: { electron: Any } }).harry;
       if (!('__recorder' in harry.electron)) {
-        harry.proton = { x: 300, y: 300, depth: 0 };
         harry.electron = {
           __recorder: true,
           __x: 0,
