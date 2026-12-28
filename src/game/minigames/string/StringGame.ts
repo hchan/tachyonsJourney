@@ -57,8 +57,10 @@ const FRIEND_LIFT_PX = 38;
 const THREAD_PX = 8;
 /** Tachyon is a friend's full size, with a pale rim so that he is easy to find among them. */
 const TACHYON_PX = FRIEND_R + 3;
-/** How close steering brings his judged point to an edge; his picture stops TACHYON_PX short. */
+/** How close steering brings the judged point to an edge; his picture stops its radius short. */
 const STEER_EDGE_PX = 19;
+/** A pointer this close to him, or to where he rests and hangs from, does not steer him away (game px). */
+const STEER_DEAD_PX = 12;
 const TACHYON_RIM = 0xfff6dc;
 /** Full Up or Down always moves his picture at least this far, in CSS px, to be seen. */
 const MIN_TRAVEL_CSS_PX = 5;
@@ -287,6 +289,8 @@ export class StringGame extends MiniGameScene {
   private roofY = 0;
   /** The canvas's CSS px per game px, as last measured. */
   private cssPx = 1;
+  /** Where the mission line ends (game px), as last measured. */
+  private missionEnd = 0;
   /** The radius of a friend on the string: smaller where the string is squeezed. */
   private smallR = FRIEND_SMALL_R;
   private msg: HTMLElement | null = null;
@@ -348,6 +352,7 @@ export class StringGame extends MiniGameScene {
     this.view = '';
     this.roofY = 0;
     this.cssPx = 1;
+    this.missionEnd = 0;
     this.smallR = FRIEND_SMALL_R;
     this.gfx = this.add.graphics();
     this.paintCast();
@@ -541,13 +546,21 @@ export class StringGame extends MiniGameScene {
     this.pointerY = null;
   }
 
-  /** -1 down, 1 up, 0 none. Keys win while held, otherwise a pointer above or below Tachyon. */
+  /**
+   * -1 down, 1 up, 0 none. Keys win while held, otherwise a pointer above or below Tachyon. A
+   * pointer on the string, on him at rest, or between the two brings him home and no further.
+   */
   private steer(): number {
     const key = (this.keys.up ? 1 : 0) - (this.keys.down ? 1 : 0);
     if (key !== 0) return key;
     if (this.pointerY === null) return 0;
-    const diff = this.tachyonDrawnY() - this.pointerY;
-    return Math.abs(diff) < 12 ? 0 : Math.sign(diff);
+    const string = this.stringAt(this.tachyonX());
+    const rest = this.tachyonRestY();
+    const home =
+      this.pointerY > Math.min(string, rest) - STEER_DEAD_PX &&
+      this.pointerY < Math.max(string, rest) + STEER_DEAD_PX;
+    const diff = this.tachyonDrawnY() - (home ? rest : this.pointerY);
+    return Math.abs(diff) < STEER_DEAD_PX ? 0 : Math.sign(diff);
   }
 
   private tachyonX(): number {
@@ -559,12 +572,6 @@ export class StringGame extends MiniGameScene {
     return this.startX + (this.endX - this.startX) * p;
   }
 
-  /** The judged height of Tachyon: on the string, or `offset` of the way to the edge. */
-  private tachyonY(): number {
-    const y = this.stringAt(this.tachyonX());
-    return y - this.state.offset * this.steerRange(this.state.offset > 0);
-  }
-
   /** How far full steering takes the judged height from the string. */
   private steerRange(up: boolean): number {
     // Less room under a raised string (keep Tachyon on screen) or above the text block.
@@ -573,22 +580,44 @@ export class StringGame extends MiniGameScene {
     return Math.max(0, Math.min(STEER_RANGE_PX, room - STEER_EDGE_PX));
   }
 
+  /** The lowest his picture reaches: the top of the text block, without Skip once it has gone. */
+  private tachyonFloor(): number {
+    return this.glideTop ?? this.blockTop;
+  }
+
+  /** His drawn radius: smaller where the mission line and the block leave too little room. */
+  private tachyonRadius(): number {
+    const room = this.tachyonFloor() - this.missionEnd - MIN_TRAVEL_CSS_PX / this.cssPx;
+    return Math.max(FRIEND_MIN_R, Math.min(TACHYON_PX, room / 2));
+  }
+
   /**
-   * Where Tachyon is drawn. At rest the top of his ring touches the string, or he rides higher on
-   * it where the text block leaves too little room. Steering takes him from there towards the
-   * judged height, always far enough to be seen. The pointer is compared with this height.
+   * Where he is drawn with no steering: the top of his ring touches the string, or he rides higher
+   * on it where the text block leaves too little room.
+   */
+  private tachyonRestY(): number {
+    const r = this.tachyonRadius();
+    // Room below him to be seen to steer down.
+    const lowest = this.tachyonFloor() - r - MIN_TRAVEL_CSS_PX / this.cssPx;
+    return Math.max(r, Math.min(this.stringAt(this.tachyonX()) + r, lowest));
+  }
+
+  /**
+   * Where Tachyon is drawn. Steering takes him from his resting height towards the judged height,
+   * always far enough to be seen. The pointer is compared with this height.
    */
   private tachyonDrawnY(): number {
     const y = this.stringAt(this.tachyonX());
+    const r = this.tachyonRadius();
     // His picture is wider than the judged point: it stays on screen and off the block.
-    const lowest = (this.glideTop ?? this.blockTop) - TACHYON_PX;
+    const lowest = this.tachyonFloor() - r;
     const travel = MIN_TRAVEL_CSS_PX / this.cssPx;
-    const rest = Math.max(TACHYON_PX, Math.min(y + TACHYON_PX, lowest - travel));
+    const rest = this.tachyonRestY();
     const { offset } = this.state;
     const up = offset > 0;
     const full = y + (up ? -1 : 1) * this.steerRange(up);
     const end = up
-      ? Math.max(TACHYON_PX, Math.min(full, rest - travel))
+      ? Math.max(r, Math.min(full, rest - travel))
       : Math.min(lowest, Math.max(full, rest + travel));
     return rest + Math.abs(offset) * (end - rest);
   }
@@ -631,7 +660,9 @@ export class StringGame extends MiniGameScene {
       const x = this.alongX(p);
       this.drawFriend(g, friend, x, this.stringAt(x), i < this.reachedCount, rise);
     });
-    this.tachyon?.setPosition(this.tachyonX(), this.tachyonDrawnY());
+    this.tachyon
+      ?.setPosition(this.tachyonX(), this.tachyonDrawnY())
+      .setScale(this.tachyonRadius() / TACHYON_PX);
     // High contrast: a black empty track with a 2 px white outline, so the mint fill stands out.
     g.fillStyle(hc ? 0x000000 : 0xffffff, hc ? 1 : 0.2);
     const length = this.barEnd - this.barStart;
@@ -983,13 +1014,13 @@ export class StringGame extends MiniGameScene {
     }
     this.blockTop = Math.min(this.blockTop, top);
     if (!this.opening) this.glideTop = Math.min(this.glideTop ?? H, top);
-    const missionEnd = mission ? (mission.offsetTop + mission.offsetHeight) * scale : 0;
-    this.smallR = friendSize(this.blockTop - missionEnd, this.cssPx);
-    const highest = missionEnd + friendReach(this.cssPx, this.smallR);
+    this.missionEnd = mission ? (mission.offsetTop + mission.offsetHeight) * scale : 0;
+    this.smallR = friendSize(this.blockTop - this.missionEnd, this.cssPx);
+    const highest = this.missionEnd + friendReach(this.cssPx, this.smallR);
     // Like blockTop, this only moves one way, so the friends do not bob when a button changes.
     this.roofY = Math.max(
       this.roofY,
-      missionEnd,
+      this.missionEnd,
       ...this.shownButtons(overlay).map((b) => (b.offsetTop + b.offsetHeight) * scale),
     );
     // Room below the string for him to hang from it and still be seen to steer down.
