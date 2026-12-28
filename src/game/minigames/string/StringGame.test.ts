@@ -595,6 +595,187 @@ describe('StringGame high contrast', () => {
   });
 });
 
+describe('StringGame high contrast switched mid-game', () => {
+  type Call = { m: string; a: unknown[] };
+  type S = {
+    state: { progress: number; offset: number };
+    elapsed: number;
+    reachedCount: number;
+    tugs: number;
+    ended: boolean;
+    hintOpen: boolean;
+    msg: { textContent: string };
+    count: { textContent: string };
+    onHighContrastChange(on: boolean): void;
+  };
+  let restoreRoot = (): void => undefined;
+
+  /** A built game whose graphics and pictures are recorded. */
+  function start(hc: boolean) {
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    h = createSceneHarness(StringGame, { init });
+    const doc = document as unknown as { documentElement: unknown };
+    const root = doc.documentElement;
+    doc.documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    restoreRoot = () => {
+      doc.documentElement = root;
+    };
+    (h.scene as unknown as { add: Record<string, unknown> }).add.graphics = () => proxy;
+    const shown = pictures(h);
+    h.create();
+    const s = h.scene as unknown as S;
+    /** What is on screen: the paint since the last clear, and where the pictures are. */
+    const drawing = (): unknown => ({
+      paint: calls.slice(calls.map((c) => c.m).lastIndexOf('clear')),
+      pictures: shown.all.map((p) => ({ ...p })),
+    });
+    return { s, shown, calls, drawing };
+  }
+
+  function end(): void {
+    h!.shutdown();
+    restoreRoot();
+    h!.restore();
+    h = undefined;
+  }
+
+  function play(): void {
+    skipOpening(h!);
+    for (let i = 0; i < 300; i += 1) h!.update(50);
+  }
+
+  const PHASES = {
+    'before the first input': () => undefined,
+    'during the tugs': () => {
+      (h!.scene.input.keyboard as unknown as { emit(e: string): void }).emit('keydown-SPACE');
+      h!.update(50);
+    },
+    'mid-play': play,
+    'with the hint open': () => {
+      play();
+      h!.click(h!.panelButton('Hint'));
+      h!.update(50);
+    },
+    'after a win': () => {
+      play();
+      run(h!, STRING_MAX_DURATION_MS + 2000);
+      expect(h!.results).toHaveLength(1);
+    },
+  };
+
+  const progress = (s: S): string =>
+    JSON.stringify([
+      s.state,
+      s.elapsed,
+      s.reachedCount,
+      s.tugs,
+      s.ended,
+      s.hintOpen,
+      s.msg.textContent,
+      s.count.textContent,
+      h!.results,
+      h!.cues,
+    ]);
+
+  function fresh(hc: boolean, phase: () => void): unknown {
+    const game = start(hc);
+    phase();
+    const out = game.drawing();
+    end();
+    return out;
+  }
+
+  it.each(Object.entries(PHASES))('%s: repaints at once, both ways', (_name, phase) => {
+    const plain = fresh(false, phase);
+    const strong = fresh(true, phase);
+    expect(strong).not.toEqual(plain);
+
+    for (const startedHigh of [false, true]) {
+      const { s, drawing } = start(startedHigh);
+      phase();
+      const before = progress(s);
+      const focused = document.activeElement;
+      s.onHighContrastChange(!startedHigh);
+      expect(drawing()).toEqual(startedHigh ? plain : strong);
+      s.onHighContrastChange(startedHigh);
+      expect(drawing()).toEqual(startedHigh ? strong : plain);
+      expect(progress(s)).toBe(before);
+      expect(document.activeElement).toBe(focused);
+      end();
+    }
+  });
+
+  it('outlines the friends not reached yet in white, only in high contrast', () => {
+    const { s, shown, calls } = start(false);
+    play();
+    const rings = (): { style: unknown[]; at: unknown[] }[] => {
+      const paint = calls.slice(calls.map((c) => c.m).lastIndexOf('clear'));
+      return paint.flatMap((c, i) =>
+        c.m === 'strokeCircle' ? [{ style: paint[i - 1]!.a, at: c.a.slice(0, 2) }] : [],
+      );
+    };
+    const friends = shown.friends();
+    expect(s.reachedCount).toBeGreaterThan(0);
+    expect(s.reachedCount).toBeLessThan(friends.length);
+    expect(rings()).toHaveLength(s.reachedCount);
+
+    s.onHighContrastChange(true);
+    expect(rings()).toHaveLength(friends.length);
+    expect(rings().slice(s.reachedCount)).toEqual(
+      friends.slice(s.reachedCount).map((f) => ({ style: [2, 0xffffff, 1], at: [f.x, f.y] })),
+    );
+    end();
+  });
+
+  it('adds nothing however often it switches, and shutdown removes everything', () => {
+    const { s, shown, calls } = start(false);
+    PHASES['after a win']();
+    let added = 0;
+    const scene = h!.scene as unknown as { add: object };
+    scene.add = new Proxy(scene.add, {
+      get: (t, k) => {
+        added += 1;
+        return Reflect.get(t, k) as unknown;
+      },
+    });
+    const counts = (): number[] => [
+      shown.all.length,
+      h!.liveDomNodes(),
+      h!.windowListeners(),
+      h!.sceneListeners(),
+      h!.timers.length,
+      h!.tweens.length,
+    ];
+    const before = counts();
+    for (let i = 0; i < 8; i += 1) s.onHighContrastChange(i % 2 === 0);
+    expect(counts()).toEqual(before);
+    expect(added).toBe(0);
+    h!.shutdown();
+    expect(shown.all).toHaveLength(0);
+    expect(h!.liveDomNodes()).toBe(0);
+    expect(h!.windowListeners()).toBe(0);
+    expect(h!.sceneListeners()).toBe(0);
+    expect(h!.timers.every((t) => t.removed)).toBe(true);
+    expect(h!.tweens.every((t) => t.removed)).toBe(true);
+    // The graphics are gone: a late change paints nothing and does not throw.
+    const painted = calls.length;
+    s.onHighContrastChange(true);
+    expect(calls).toHaveLength(painted);
+    restoreRoot();
+  });
+});
+
 describe('StringGame blur releases a pointer drag', () => {
   it('keeps the pointer unset when a pointermove follows a blur', () => {
     h = createSceneHarness(StringGame, { init });

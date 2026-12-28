@@ -334,6 +334,163 @@ describe('DodgeGame high contrast', () => {
   });
 });
 
+describe('DodgeGame high contrast switched mid-game', () => {
+  type Call = { m: string; a: unknown[] };
+  type S = {
+    gfx: unknown;
+    cfg: { winMs: number };
+    state: { progressMs: number; slowLeftMs: number };
+    player: object;
+    hazards: { x: number; y: number; vx: number; vy: number; r: number }[];
+    stars: object[];
+    elapsed: number;
+    spawnIn: number;
+    ended: boolean;
+    onHighContrastChange(on: boolean): void;
+  };
+  const init11 = { ...init, spec: { ...spec, id: 'ch11.game', family: 'dodge' } } as MiniGameInit;
+
+  afterEach(() => {
+    vi.mocked(drawCastGlyph).mockReset();
+  });
+
+  /** A built game whose graphics (the glyphs included) are recorded. */
+  function start(hc: boolean, which: MiniGameInit) {
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    vi.mocked(drawCastGlyph).mockImplementation((g, ...a) => {
+      (g as unknown as { glyph(...args: unknown[]): void }).glyph(...a);
+    });
+    h = createSceneHarness(DodgeGame, { init: which });
+    (document as unknown as { documentElement: unknown }).documentElement = {
+      getAttribute: (k: string) => (k === 'data-high-contrast' && hc ? 'true' : null),
+    };
+    h.create();
+    const s = h.scene as unknown as S;
+    s.gfx = proxy;
+    /** What is on screen: everything painted since the last clear. */
+    const drawing = (): Call[] => calls.slice(calls.map((c) => c.m).lastIndexOf('clear'));
+    return { s, drawing };
+  }
+
+  /** Some frames of play with an obstacle on screen, ending slowed by a hit. */
+  function play(s: S): void {
+    s.hazards = [{ x: 900, y: 300, vx: -0.1, vy: 0, r: 41 }];
+    for (let i = 0; i < 20; i += 1) h.update(16);
+    s.state = { ...s.state, slowLeftMs: 1000 };
+    h.update(16);
+  }
+  const PHASES = {
+    'mid-play': () => undefined,
+    'after a win': (s: S) => {
+      s.state = { ...s.state, progressMs: s.cfg.winMs };
+      h.update(16);
+    },
+    'with the Try again panel open': () => forceMiss(h),
+  } as const;
+  const progress = (s: S): string =>
+    JSON.stringify([s.state, s.player, s.hazards, s.stars, s.elapsed, s.spawnIn, s.ended]);
+
+  function fresh(hc: boolean, which: MiniGameInit, phase: (s: S) => void): Call[] {
+    const game = start(hc, which);
+    play(game.s);
+    phase(game.s);
+    const out = game.drawing();
+    h.shutdown();
+    h.restore();
+    return out;
+  }
+
+  const cases = [init, init11].flatMap((which) =>
+    Object.entries(PHASES).map(([name, phase]) => [which.spec.id, name, which, phase] as const),
+  );
+
+  it.each(cases)('%s %s: repaints at once, both ways', (_id, _name, which, phase) => {
+    const plain = fresh(false, which, phase);
+    const strong = fresh(true, which, phase);
+    expect(strong).not.toEqual(plain);
+
+    for (const startedHigh of [false, true]) {
+      const { s, drawing } = start(startedHigh, which);
+      play(s);
+      phase(s);
+      const before = progress(s);
+      s.onHighContrastChange(!startedHigh);
+      expect(drawing()).toEqual(startedHigh ? plain : strong);
+      s.onHighContrastChange(startedHigh);
+      expect(drawing()).toEqual(startedHigh ? strong : plain);
+      expect(progress(s)).toBe(before);
+      h.shutdown();
+      h.restore();
+    }
+  });
+
+  it('paints the first frame when switched before any update', () => {
+    const first = start(true, init);
+    h.update(0);
+    const strong = first.drawing();
+    h.shutdown();
+    h.restore();
+
+    const { s, drawing } = start(false, init);
+    s.onHighContrastChange(true);
+    expect(drawing()).toEqual(strong);
+    h.shutdown();
+  });
+
+  it('paints the new attempt, not the old one, after Try again', () => {
+    const { s, drawing } = start(false, init);
+    forceMiss(h);
+    h.click(h.panelButton('Try again'));
+    s.onHighContrastChange(true);
+    const leader = leaderPos(0, false);
+    const tera = drawing().find((c) => c.m === 'glyph' && c.a[3] === CAST_GLYPHS.tera);
+    expect(tera?.a.slice(0, 2)).toEqual([leader.x, leader.y]);
+    h.shutdown();
+  });
+
+  it('adds nothing however often it switches, and shutdown removes everything', () => {
+    const { s } = start(false, init);
+    play(s);
+    PHASES['after a win'](s);
+    let added = 0;
+    const scene = h.scene as unknown as { add: object };
+    scene.add = new Proxy(scene.add, {
+      get: (t, k) => {
+        added += 1;
+        return Reflect.get(t, k) as unknown;
+      },
+    });
+    const counts = (): number[] => [
+      h.liveDomNodes(),
+      h.windowListeners(),
+      h.sceneListeners(),
+      h.timers.length,
+      h.tweens.length,
+    ];
+    const before = counts();
+    for (let i = 0; i < 8; i += 1) s.onHighContrastChange(i % 2 === 0);
+    expect(counts()).toEqual(before);
+    expect(added).toBe(0);
+    h.shutdown();
+    expect(h.liveDomNodes()).toBe(0);
+    expect(h.windowListeners()).toBe(0);
+    expect(h.sceneListeners()).toBe(0);
+    expect(h.timers.every((t) => t.removed)).toBe(true);
+    expect(h.tweens.every((t) => t.removed)).toBe(true);
+    // The graphics are gone: a late change paints nothing and does not throw.
+    s.onHighContrastChange(true);
+  });
+});
+
 describe('DodgeGame chapter 11 (the receding star)', () => {
   const spec11: MiniGameSpec = {
     id: 'ch11.game',
