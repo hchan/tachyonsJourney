@@ -2,7 +2,7 @@
 id: T-2103
 title: Bonus games and Friends panels clean up after a throwing open
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: low

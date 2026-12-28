@@ -219,11 +219,13 @@ export function openExplorePanel(
         root.remove();
         try {
           sub = opener(doc, host, restore);
-        } catch {
+        } catch (error) {
+          console.error('Explore panel could not open', error);
           sub = null;
           host.appendChild(root);
           listenKeys();
           status.textContent = EXPLORE_TEXT.loadFailed;
+          (content as Focusable).focus();
         }
       },
       () => {

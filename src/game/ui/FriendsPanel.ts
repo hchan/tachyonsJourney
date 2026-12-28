@@ -99,13 +99,18 @@ export function openFriendsPanel(
   closeButton.style.fontSize = uiFont(1.2);
   root.appendChild(closeButton);
 
-  function close(): void {
-    if (closed) return;
-    closed = true;
+  // Takes the panel off the page without telling anyone.
+  const remove = (): void => {
     doc.removeEventListener('keydown', onKey);
     for (const c of cleanups) c();
     cleanups.length = 0;
     root.remove();
+  };
+
+  function close(): void {
+    if (closed) return;
+    closed = true;
+    remove();
     opts.onClose();
     if (previous?.isConnected) previous.focus?.();
   }
@@ -130,7 +135,13 @@ export function openFriendsPanel(
   }
 
   doc.addEventListener('keydown', onKey);
-  host.appendChild(root);
-  (content as Focusable).focus();
+  // A throw here leaves the caller no handle to close with, so the panel goes before the error does.
+  try {
+    host.appendChild(root);
+    (content as Focusable).focus();
+  } catch (error) {
+    remove();
+    throw error;
+  }
   return { root, close };
 }

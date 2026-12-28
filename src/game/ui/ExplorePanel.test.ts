@@ -313,6 +313,32 @@ describe('openExplorePanel', () => {
     expect(a.onClose).toHaveBeenCalledOnce();
   });
 
+  it('logs a throwing panel once and puts the focus back in the hub (T-2103)', async () => {
+    const a = setup();
+    const body = a.doc.createElement('body');
+    const error = new Error('boom');
+    (a.loaders.words as ReturnType<typeof vi.fn>).mockResolvedValueOnce(() => {
+      body.focus(); // a real page drops focus to the body once the hub is off it
+      throw error;
+    });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    a.byText(EXPLORE_TEXT.words).dispatch('click');
+    await a.flush();
+    expect(log.mock.calls).toEqual([['Explore panel could not open', error]]);
+    log.mockRestore();
+    expect(a.doc.activeElement).toBe(a.root.all().find((e) => e.attrs.tabindex === '-1'));
+  });
+
+  it('logs nothing when a panel fails to load (T-2103)', async () => {
+    const a = setup();
+    (a.loaders.words as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('x'));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    a.byText(EXPLORE_TEXT.words).dispatch('click');
+    await a.flush();
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+
   it('traps Tab inside the hub', () => {
     const { doc, byText } = setup();
     const close = byText(EXPLORE_TEXT.close);
