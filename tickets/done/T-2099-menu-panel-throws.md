@@ -2,7 +2,7 @@
 id: T-2099
 title: The Menu stays usable when Settings or the Fact Book fails to open
 kind: bug
-status: ready
+status: done
 chapter: none
 parent: none
 priority: normal

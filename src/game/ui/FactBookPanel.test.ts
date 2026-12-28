@@ -90,6 +90,29 @@ function setup(completed: (typeof CHAPTERS)[number]['id'][], quizSeed = 1) {
 }
 
 describe('openFactBookPanel', () => {
+  it('takes its overlay and key handler back when opening throws, without calling onClose (T-2099)', () => {
+    const doc = new FakeDoc();
+    const host = doc.createElement('div');
+    const onClose = vi.fn();
+    const error = new Error('open failed');
+    let atThrow: number[] = [];
+    const focus = vi.spyOn(FakeEl.prototype, 'focus').mockImplementation(() => {
+      atThrow = [host.kids.length, doc.count()];
+      throw error;
+    });
+    expect(() =>
+      openFactBookPanel(doc as unknown as Document, host as unknown as HTMLElement, {
+        groups: [],
+        onClose,
+      }),
+    ).toThrow(error);
+    focus.mockRestore();
+    expect(atThrow).toEqual([1, 1]); // the overlay and the key handler were in place
+    expect(host.kids).toHaveLength(0);
+    expect(doc.count()).toBe(0);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('is a labelled dialog with a kind line when nothing is finished', () => {
     const { root, host } = setup([]);
     expect(root.attrs.role).toBe('dialog');

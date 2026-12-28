@@ -1753,3 +1753,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In most very small windows with large text, the wormhole scene's sound caption now sits at the bottom in smaller letters, so it no longer covers Skip, Menu or the story words. (T-2094)
 - In small windows the two friends in the last chapter's string game no longer sit under Keep going, and a tugged string no longer swings up across the mission words. (T-2095)
 - In very small windows, the wormhole's story words can now all be read, and the sound caption no longer covers them, the heart or the buttons. (T-2097)
+- If Settings or the Fact book cannot open from the Menu, the Menu now keeps working, so you can try again. (T-2099)
