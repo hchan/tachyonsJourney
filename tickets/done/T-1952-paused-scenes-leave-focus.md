@@ -2,7 +2,7 @@
 id: T-1952
 title: A scene that starts paused leaves focus in the pause menu
 kind: bug
-status: draft
+status: dropped
 chapter: all
 parent: none
 priority: normal
@@ -38,3 +38,9 @@ focus alone while another dialog is open, and take it on the scene's `resume` ev
 - Related edge, also not reproduced: `FusionGame.preload` queues an image only if Preload failed to
   load it. The scene is then still loading when `lazySceneRunner` applies the pause, so Phaser
   ignores that pause.
+
+## Dropped
+
+Split into T-2036 (all mini-games) and T-2037 (wormhole and ending choice).
+
+Left out: the `FusionGame.preload` edge. It is real in the code, but needs a failed image, a slow retry and the Menu opened during that retry.
