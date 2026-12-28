@@ -132,6 +132,8 @@ const LEAF_DARK = 0x2f6b3c;
 const LEAF_LIGHT = 0x3d7a44;
 const BARK = 0x6a452a;
 const DRIFT_WRAP = 1600;
+/** Behind the ledges' Graphics (depth 0), also for pictures made after it. */
+const SCENERY_DEPTH = -1;
 /** The clouds pass to the left and the motes rise; each comes round again from the far side. */
 const CLOUD_DRIFT: Drift = { x: 7, y: 0, wrap: DRIFT_WRAP, lead: 200 };
 const MOTE_DRIFT: Drift = { x: 0, y: 12, wrap: DRIFT_WRAP, lead: 20 };
@@ -500,6 +502,8 @@ export class PlatformerGame extends MiniGameScene {
   private gfx: Phaser.GameObjects.Graphics | null = null;
   /** The pictures behind the ledges, back to front. None in high contrast. */
   private scenery: Scenery[] = [];
+  /** Every picture painted for the scenery, the halo and the glows too, to take them away by. */
+  private arts: StillArt[] = [];
   /** Those of them that stand in the level itself, as levelPieces() lists them. */
   private levelArts: StillArt[] = [];
   private halo: Phaser.GameObjects.Image | null = null;
@@ -507,7 +511,7 @@ export class PlatformerGame extends MiniGameScene {
   private readonly glows = new Map<number, Phaser.GameObjects.Image>();
   /** Time the drifting scenery has run, in ms. */
   private driftMs = 0;
-  /** html[data-high-contrast="true"], read once in build(). */
+  /** html[data-high-contrast="true"]: read in build(), then kept by onHighContrastChange(). */
   private highContrast = false;
   private msg: HTMLElement | null = null;
   private jumpButton: HTMLButtonElement | null = null;
@@ -562,6 +566,7 @@ export class PlatformerGame extends MiniGameScene {
     this.stepTimer = null;
     this.hintDown = 0;
     this.shift = 0;
+    this.driftMs = 0;
     this.highContrast =
       typeof document !== 'undefined' &&
       document.documentElement?.getAttribute('data-high-contrast') === 'true';
@@ -587,14 +592,22 @@ export class PlatformerGame extends MiniGameScene {
     this.draw();
   }
 
-  /** Painted once, then only moved. Made before the ledges' Graphics, so they lie behind it. */
+  /**
+   * Painted once, then only moved, behind the ledges; none in high contrast. Replaces what there
+   * was, so it serves build() and a switch of high contrast alike.
+   */
   private buildScenery(): void {
+    for (const art of this.arts.splice(0)) art.destroy();
     this.scenery = [];
     this.levelArts = [];
     this.halo = null;
     this.glows.clear();
-    this.driftMs = 0;
     if (this.highContrast) return;
+    const paintArt = (name: string, box: StillBox, paint: StillPaint): StillArt => {
+      const art = stillArt(this, name, box, paint);
+      this.arts.push(art);
+      return art;
+    };
     const place = (
       image: Phaser.GameObjects.Image,
       follow: number,
@@ -605,8 +618,8 @@ export class PlatformerGame extends MiniGameScene {
       this.scenery.push({ image, follow, x, y, ...(drift ? { drift } : {}) });
     };
     if (this.level.direction === 'up') {
-      place(stillArt(this, 'star', STAR_BOX, paintStar).image, 0.25);
-      const mote = stillArt(this, 'mote', MOTE_BOX, paintMote);
+      place(paintArt('star', STAR_BOX, paintStar).image, 0.25);
+      const mote = paintArt('mote', MOTE_BOX, paintMote);
       for (let i = 0; i < MOTES; i++) {
         const image = i === 0 ? mote.image : mote.copy();
         image.setScale((1.5 + scatter(i + 500) * 2) / MOTE_R);
@@ -615,23 +628,23 @@ export class PlatformerGame extends MiniGameScene {
       }
     } else {
       // The far hills are part of the sky's picture: one see-through pass over the screen less.
-      const sky = stillArt(this, 'sky', SKY_BOX, (g) => {
+      const sky = paintArt('sky', SKY_BOX, (g) => {
         paintSky(g);
         paintFarHills(g);
       });
       place(sky.image, 0);
       CLOUDS.forEach(([x, y], i) => {
-        const cloud = stillArt(this, `cloud-${i}`, CLOUD_BOX, (g) => paintCloud(g, y));
+        const cloud = paintArt(`cloud-${i}`, CLOUD_BOX, (g) => paintCloud(g, y));
         place(cloud.image, 0, x, y, CLOUD_DRIFT);
       });
-      place(stillArt(this, 'near-hills', NEAR_BOX, paintNearHills).image, 0.45);
+      place(paintArt('near-hills', NEAR_BOX, paintNearHills).image, 0.45);
     }
     this.levelArts = levelPieces(this.level).map(({ name, box, paint }) => {
-      const art = stillArt(this, name, box, paint);
+      const art = paintArt(name, box, paint);
       place(art.image, 1);
       return art;
     });
-    this.halo = stillArt(this, 'halo', HALO_BOX, paintHalo).image;
+    this.halo = paintArt('halo', HALO_BOX, paintHalo).image;
     // One picture for each width of window, copied for the others.
     const made = new Map<number, StillArt>();
     this.level.platforms.forEach((p, i) => {
@@ -640,15 +653,21 @@ export class PlatformerGame extends MiniGameScene {
       const reach = p.width / 2 + 28;
       const art =
         old ??
-        stillArt(
-          this,
-          `glow-${p.width}`,
-          { x: -reach, y: -28, width: reach * 2, height: 56 },
-          (g) => paintGlow(g, p.width),
+        paintArt(`glow-${p.width}`, { x: -reach, y: -28, width: reach * 2, height: 56 }, (g) =>
+          paintGlow(g, p.width),
         );
       made.set(p.width, art);
       this.glows.set(i, old ? art.copy() : art.image);
     });
+    const images = [...this.scenery.map((s) => s.image), this.halo, ...this.glows.values()];
+    for (const image of images) image.setDepth(SCENERY_DEPTH);
+  }
+
+  /** The menu has the game paused, so the new look is drawn here and now. */
+  protected override onHighContrastChange(on: boolean): void {
+    this.highContrast = on;
+    this.buildScenery();
+    this.draw();
   }
 
   /** The level as it is now (easier, or standing still), painted over the old picture. */
@@ -849,6 +868,7 @@ export class PlatformerGame extends MiniGameScene {
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
       this.halo = null;
+      this.arts = [];
       this.levelArts = [];
       this.scenery = [];
       this.glows.clear();

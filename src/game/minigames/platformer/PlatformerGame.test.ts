@@ -2105,6 +2105,8 @@ describe('PlatformerGame scenery', () => {
     key: string;
     at?: [number, number];
     hidden?: boolean;
+    scale?: number;
+    depth?: number;
     destroys: number;
   }
   let layers: Layer[] = [];
@@ -2113,6 +2115,8 @@ describe('PlatformerGame scenery', () => {
   let textures = new Set<string>();
   /** How many textures have been painted, repaints included. */
   let paints = 0;
+  /** What each texture was last painted with. */
+  let painted = new Map<string, Call[]>();
 
   /** An Image that remembers its texture, where it was last put and how often it was destroyed. */
   function picture(key: string): unknown {
@@ -2120,7 +2124,8 @@ describe('PlatformerGame scenery', () => {
     pictures.push(state);
     return {
       setDisplayOrigin: () => undefined,
-      setScale: () => undefined,
+      setScale: (scale: number) => (state.scale = scale),
+      setDepth: (depth: number) => (state.depth = depth),
       setVisible: (on: boolean) => (state.hidden = !on),
       setTexture: (next: string) => (state.key = next),
       setPosition: (x: number, y: number) => (state.at = [x, y]),
@@ -2137,6 +2142,7 @@ describe('PlatformerGame scenery', () => {
     pictures = [];
     textures = new Set();
     paints = 0;
+    painted = new Map();
     h = createSceneHarness(PlatformerGame, {
       init: initFor(id, opts.reducedMotion ?? true),
     });
@@ -2159,6 +2165,7 @@ describe('PlatformerGame scenery', () => {
             if (key === 'destroy') layer.alive = false;
             if (key === 'generateTexture') {
               textures.add(a[0] as string);
+              painted.set(a[0] as string, [...layer.calls]);
               paints += 1;
             }
             layer.calls.push({ m: String(key), a });
@@ -2418,5 +2425,161 @@ describe('PlatformerGame scenery', () => {
     player().x = 1200;
     h.update(16);
     expect(shown().map((p) => p.at)).toContainEqual([-560, 0]);
+  });
+
+  describe.each(['ch03.game', 'ch08.game'])('%s high contrast switched mid-game', (id) => {
+    type Game = Inner & {
+      onHighContrastChange(on: boolean): void;
+      bestLedge: number;
+      falls: number;
+      driftMs: number;
+      msg: { textContent: string };
+      stageEl: { textContent: string };
+      ledgeEl: { textContent: string };
+    };
+    const game = (): Game => h.scene as unknown as Game;
+    const open = (hc: boolean): H => record(id, { hc, reducedMotion: false });
+    const land = (idx: number): void => {
+      const { level } = inner();
+      const at = platformAt(level.platforms[idx]!, player().time);
+      const x = at.x + level.platforms[idx]!.width / 2;
+      Object.assign(player(), { x, y: at.y + 0.1, vy: -10, grounded: false });
+      h.update(16);
+    };
+    /** What is on the canvas: the ledges' last frame, and the pictures in draw order. */
+    const look = () => {
+      const { calls } = main();
+      return {
+        frame: calls.slice(calls.map((c) => c.m).lastIndexOf('clear')),
+        pictures: shown()
+          .filter((p) => !p.hidden)
+          .map(({ key, at, scale, depth }) => ({
+            key,
+            at,
+            scale,
+            depth,
+            paint: painted.get(key),
+          })),
+      };
+    };
+    const progress = () =>
+      JSON.stringify({
+        player: player(),
+        bestLedge: game().bestLedge,
+        falls: game().falls,
+        driftMs: game().driftMs,
+        text: [game().msg, game().stageEl, game().ledgeEl].map((el) => el.textContent),
+        focus: (document as unknown as { activeElement: { attrs: object } }).activeElement?.attrs,
+        results: h.results,
+        sparkles: vi.mocked(winSparkle).mock.calls.length,
+      });
+
+    const moments: [string, () => void][] = [
+      ['before the first input', () => {}],
+      [
+        'in mid-climb',
+        () => {
+          h.update(16);
+          land(2);
+          h.update(700);
+        },
+      ],
+      [
+        'with the Try again panel up',
+        () => {
+          h.update(16);
+          land(2);
+          fall();
+          fall();
+        },
+      ],
+      [
+        'with the hint open',
+        () => {
+          h.update(16);
+          land(2);
+          h.click(h.panelButton('Hint'));
+        },
+      ],
+      [
+        'after Try it easier',
+        () => {
+          h.update(16);
+          fall();
+          fall();
+          h.click(h.panelButton('Try it easier'));
+          h.update(16);
+        },
+      ],
+      [
+        'after a win',
+        () => {
+          h.update(16);
+          landOnGoal();
+        },
+      ],
+    ];
+
+    it.each(moments)('looks as a game begun in that mode, %s', (_when, reach) => {
+      const fresh = [false, true].map((hc) => {
+        vi.mocked(winSparkle).mockClear();
+        open(hc);
+        reach();
+        return look();
+      });
+      expect(fresh[1]!.pictures).toHaveLength(0);
+      expect(fresh[0]!.pictures.length).toBeGreaterThan(5);
+      for (const start of [false, true]) {
+        vi.mocked(winSparkle).mockClear();
+        open(start);
+        reach();
+        const before = progress();
+        for (const on of [!start, start, !start, start]) {
+          game().onHighContrastChange(on);
+          const now = look();
+          expect(now).toEqual(fresh[on ? 1 : 0]);
+          // The ledges' Graphics is at depth 0: every picture lies behind it, late ones too.
+          for (const p of now.pictures) expect(p.depth).toBeLessThan(0);
+          if (on) expect(textures.size).toBe(0);
+          expect(progress()).toBe(before);
+        }
+      }
+    });
+
+    it('leaves nothing extra after many switches on a won game, and removes it all', () => {
+      open(false);
+      h.update(16);
+      landOnGoal();
+      const first = census();
+      const listeners = h.sceneListeners();
+      const nodes = h.liveDomNodes();
+      const layer = main();
+      for (let i = 0; i < 4; i++) {
+        game().onHighContrastChange(true);
+        expect(shown()).toHaveLength(0);
+        expect(textures.size).toBe(0);
+        game().onHighContrastChange(false);
+        expect(census()).toBe(first);
+        expect(h.sceneListeners()).toBe(listeners);
+        expect(h.liveDomNodes()).toBe(nodes);
+        expect(main()).toBe(layer);
+      }
+      h.shutdown();
+      expect(textures.size).toBe(0);
+      expect(pictures.map((p) => p.destroys)).toEqual(pictures.map(() => 1));
+      for (const one of layers) expect(one.calls.filter((c) => c.m === 'destroy')).toHaveLength(1);
+      expect(h.sceneListeners()).toBe(0);
+      expect(h.liveDomNodes()).toBe(0);
+    });
+
+    it('brings no scenery back when reduced motion changes in high contrast', () => {
+      open(false);
+      h.update(16);
+      game().onHighContrastChange(true);
+      game().onReducedMotionChange(true);
+      h.update(16);
+      expect(shown()).toHaveLength(0);
+      expect(textures.size).toBe(0);
+    });
   });
 });
