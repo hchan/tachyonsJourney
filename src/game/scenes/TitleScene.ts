@@ -8,7 +8,7 @@ import { mulberry32 } from '../../core/rng';
 import { resolveReducedMotion } from '../../core/settings';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { getThreeHost, type ThreeHost } from '../../three/ThreeHost';
-import { PlanetStage } from '../../three/stages/PlanetStage';
+import { PlanetStage, type WordsBox } from '../../three/stages/PlanetStage';
 import type { TitleSceneData } from '../Director';
 import type { ChapterSelectOptions } from '../ui/ChapterSelectPanel';
 import type { openFactBookPanel } from '../ui/FactBookPanel';
@@ -986,7 +986,10 @@ export class TitleScene extends Phaser.Scene {
       if (!webgl2Available()) throw new Error('no webgl2');
       host = await getThreeHost(this.game);
       if (!this.alive || gen !== this.generation) return;
-      stage = new PlanetStage(host.three, { reducedMotion: this.reduced });
+      stage = new PlanetStage(host.three, {
+        reducedMotion: this.reduced,
+        words: () => this.wordsBox(),
+      });
       this.stage = stage;
       this.host = host;
       host.mountForScene(this.events, stage);
@@ -1004,6 +1007,22 @@ export class TitleScene extends Phaser.Scene {
       }
       if (this.alive && gen === this.generation) this.drawStars();
     }
+  }
+
+  /**
+   * The name and the "Early preview" line, which the planet is dimmed behind. Read from the
+   * current title on each call, so the stage keeps no element and gets null once it is gone.
+   */
+  private wordsBox(): WordsBox | null {
+    const dom = this.controller?.dom;
+    if (!dom?.root.isConnected) return null; // gone, or not on the page
+    const screen = dom.root.getBoundingClientRect();
+    return {
+      screenTop: screen.top,
+      screenHeight: screen.height,
+      top: dom.heading.getBoundingClientRect().top,
+      bottom: dom.preview.getBoundingClientRect().bottom,
+    };
   }
 
   private startPulse(reduced: boolean): void {
