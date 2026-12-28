@@ -2459,3 +2459,264 @@ describe('plain star field backing (T-1950)', () => {
     }
   });
 });
+
+describe('held Enter on the Title and its dialogs (T-2078)', () => {
+  type Handler = (e: unknown) => void;
+
+  /**
+   * A page with a keyboard: document listeners keep their capture flag (removing one needs the
+   * same flag), and Enter clicks the focused button unless a listener prevented it.
+   */
+  function page() {
+    const listeners: Array<{ type: string; fn: Handler; capture: boolean }> = [];
+    const find = (type: string, fn: Handler, capture: boolean): number =>
+      listeners.findIndex((l) => l.type === type && l.fn === fn && l.capture === capture);
+    class KeyEl extends FakeEl {
+      clicks = new Set<Handler>();
+      override addEventListener(n: string, f: Handler): void {
+        if (n === 'click') this.clicks.add(f);
+      }
+      override removeEventListener(n: string, f?: Handler): void {
+        if (n === 'click' && f) this.clicks.delete(f);
+      }
+      override focus(): void {
+        doc.activeElement = this;
+      }
+    }
+    const doc = {
+      activeElement: null as KeyEl | null,
+      createElement: (t: string): KeyEl =>
+        t === 'canvas' ? ({ getContext: () => null } as unknown as KeyEl) : new KeyEl(t),
+      body: new FakeEl('body'),
+      addEventListener(type: string, fn: Handler, capture = false) {
+        if (find(type, fn, capture) < 0) listeners.push({ type, fn, capture });
+      },
+      removeEventListener(type: string, fn: Handler, capture = false) {
+        const i = find(type, fn, capture);
+        if (i >= 0) listeners.splice(i, 1);
+      },
+    };
+    /** One keydown on the focused element; true when it was prevented. */
+    const key = (name: string, repeat = false): boolean => {
+      const target = doc.activeElement;
+      let prevented = false;
+      let stopped = false;
+      const e = {
+        key: name,
+        repeat,
+        target,
+        preventDefault: () => (prevented = true),
+        stopPropagation: () => (stopped = true),
+      };
+      for (const capture of [true, false]) {
+        if (!capture && stopped) break;
+        for (const l of [...listeners]) {
+          if (l.type === 'keydown' && l.capture === capture) l.fn(e);
+        }
+      }
+      if (!prevented && name === 'Enter' && target?.tag === 'button') {
+        for (const f of [...target.clicks]) f({});
+      }
+      return prevented;
+    };
+    const press = (): boolean => key('Enter');
+    /** Enter held: the press, then its auto-repeats, each on whatever has the focus by then. */
+    const hold = (): void => {
+      key('Enter');
+      for (let i = 0; i < 4; i++) key('Enter', true);
+    };
+    return { doc, listeners, key, press, hold };
+  }
+
+  /** The Title with stand-in dialogs that take the focus and give it back, like the real ones. */
+  function boot(state: unknown) {
+    const kb = page();
+    const { doc } = kb;
+    const shown: string[] = [];
+    let opens = 0;
+    let buttonsUp: Array<NonNullable<typeof doc.activeElement>> = [];
+    const dialog = (buttons: Array<[string, () => void]>) => {
+      const opener = doc.activeElement;
+      const id = `dialog ${++opens}`;
+      shown.push(id);
+      const close = (): void => {
+        const i = shown.indexOf(id);
+        if (i < 0) return;
+        shown.splice(i, 1);
+        opener?.focus();
+      };
+      const made = buttons.map(([label, then]) => {
+        const b = doc.createElement('button');
+        b.textContent = label;
+        b.addEventListener('click', () => {
+          close();
+          then();
+        });
+        return b;
+      });
+      made[0]?.focus();
+      buttonsUp = made;
+      return { root: doc.createElement('div'), close };
+    };
+    const panel = (_d: unknown, _h: unknown, o: { onClose(): void }) =>
+      dialog([['Close', () => o.onClose()]]);
+    const confirm = (_d: unknown, _h: unknown, o: { onNo(): void; onYes(): void }) =>
+      dialog([
+        ['No', () => o.onNo()],
+        ['Yes', () => o.onYes()],
+      ]);
+    const dir = {
+      state,
+      begin: vi.fn(),
+      newGame: vi.fn(),
+      eraseSave: vi.fn(() => {
+        dir.state = fresh;
+        return true;
+      }),
+      updateSettings: vi.fn(),
+      chapterChoices: vi.fn(() => []),
+      replayChapter: vi.fn(() => true),
+    };
+    const ctl = createTitleController({
+      doc: doc as unknown as Document,
+      host: doc.createElement('div') as unknown as HTMLElement,
+      director: () => dir as never,
+      storage: undefined,
+      osPrefersReduced: () => false,
+      panels: {
+        confirm,
+        settings: panel,
+        chapters: panel,
+        credits: panel,
+        factBook: panel,
+        explore: panel,
+      } as never,
+    });
+    const button = (label: string) =>
+      ctl.dom.buttons.find((b) => b.textContent === label) as unknown as NonNullable<
+        typeof doc.activeElement
+      >;
+    const inDialog = (label: string) => buttonsUp.find((b) => b.textContent === label)!;
+    return { ...kb, ctl, dir, shown, button, inDialog, opened: () => opens };
+  }
+
+  const openers = [
+    'Settings',
+    'Fact book',
+    'Credits',
+    'Chapters',
+    'Explore the universe',
+    'New game',
+    'Erase save',
+  ];
+
+  it.each(openers)('%s: Enter held on the close button does not reopen it', (label) => {
+    const t = boot(done);
+    t.button(label).focus();
+    t.press();
+    expect(t.shown).toHaveLength(1);
+    t.hold(); // on Close (or No)
+    expect(t.shown).toEqual([]);
+    expect(t.opened()).toBe(1);
+    expect(t.doc.activeElement).toBe(t.button(label));
+    t.press(); // released and pressed again
+    expect(t.opened()).toBe(2);
+    expect(t.shown).toHaveLength(1);
+  });
+
+  it.each(openers)('%s: Enter held on the button opens it once and leaves it open', (label) => {
+    const t = boot(done);
+    t.button(label).focus();
+    t.hold();
+    expect(t.opened()).toBe(1);
+    expect(t.shown).toHaveLength(1);
+  });
+
+  it('Enter held on Erase save, Yes, does not go on to start a new game', () => {
+    const t = boot(done);
+    t.button('Erase save').focus();
+    t.press();
+    t.inDialog('Yes').focus();
+    t.hold();
+    expect(t.dir.eraseSave).toHaveBeenCalledOnce();
+    expect(t.doc.activeElement).toBe(t.ctl.dom.newButton);
+    expect(t.dir.newGame).not.toHaveBeenCalled();
+    t.press();
+    expect(t.dir.newGame).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the repeats of a press that stays on its button, and every other key', () => {
+    const t = boot(done);
+    const own = t.doc.createElement('button');
+    const clicked = vi.fn();
+    own.addEventListener('click', clicked);
+    own.focus();
+    t.hold();
+    expect(clicked).toHaveBeenCalledTimes(5);
+
+    t.button('Settings').focus();
+    t.press();
+    t.hold(); // closes it; Enter is still down on the Settings button
+    for (const name of ['ArrowDown', 'Tab', ' ', 'Escape']) {
+      expect(t.key(name, true)).toBe(false);
+      expect(t.key(name)).toBe(false);
+    }
+  });
+
+  it('a Title that appears with Enter already held does not take the repeats', () => {
+    const t = boot(mid);
+    t.key('Enter', true);
+    t.key('Enter', true);
+    expect(t.dir.begin).not.toHaveBeenCalled();
+    t.press();
+    expect(t.dir.begin).toHaveBeenCalledOnce();
+  });
+
+  it('dispose takes the document listener away', () => {
+    const t = boot(done);
+    expect(t.listeners.filter((l) => l.type === 'keydown')).toHaveLength(1);
+    t.ctl.dispose();
+    expect(t.listeners).toEqual([]);
+  });
+
+  it('a scene restarted twice has one listener while it is up and none after shutdown', () => {
+    const kb = page();
+    const parent = new FakeEl('div');
+    vi.stubGlobal('document', kb.doc);
+    vi.stubGlobal('window', {
+      matchMedia: () => ({
+        matches: false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+      localStorage: { getItem: () => null },
+    });
+    let shutdown: (() => void) | undefined;
+    const scene = new TitleScene() as unknown as Record<string, unknown> & {
+      init(): void;
+      create(): void;
+    };
+    Object.assign(scene, {
+      game: { canvas: { parentElement: parent } },
+      registry: { get: () => undefined, events: new CtxEmitter() },
+      tweens: { addCounter: () => ({ remove: () => {} }) },
+      scale: { width: 100, height: 100 },
+      cameras: { main: { setBackgroundColor: () => {} } },
+      add: { graphics: () => ({ fillStyle() {}, fillCircle() {}, destroy() {} }) },
+      events: {
+        once: (_e: string, f: () => void, c: unknown) => (shutdown = f.bind(c)),
+        off: () => {},
+      },
+    });
+    for (let run = 0; run < 3; run++) {
+      scene.init();
+      scene.create();
+      expect(kb.listeners).toHaveLength(1);
+      expect(kb.key('Enter', true)).toBe(true);
+      shutdown?.();
+      expect(kb.listeners).toEqual([]);
+      expect(kb.key('Enter', true)).toBe(false);
+    }
+    vi.unstubAllGlobals();
+  });
+});
