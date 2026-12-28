@@ -20,7 +20,7 @@ T-2065 removed the script font. `FONTS` and `FONT_KEYS` in `src/game/assets.ts` 
 ## Acceptance
 
 - [ ] `grep -rnE '\b(FONTS|FONT_KEYS)\b' src` finds nothing.
-- [ ] The other manifest tests still pass, and `manifestUrls()` returns the same URLs as before.
+- [ ] The other manifest tests still pass, and `allAssetPaths()` returns the same paths as before.
 
 ## Notes / DO NOT
 
