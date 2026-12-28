@@ -2,14 +2,14 @@
 id: T-2103
 title: Bonus games and Friends panels clean up after a throwing open
 kind: bug
-status: draft
+status: ready
 chapter: none
 parent: none
 priority: low
 size: M
 model: sonnet
 depends: [T-2102]
-files: [src/game/ui/BonusGamesPanel.ts, src/game/ui/BonusGamesPanel.test.ts, src/game/ui/FriendsPanel.ts, src/game/ui/FriendsPanel.test.ts]
+files: [src/game/ui/BonusGamesPanel.ts, src/game/ui/BonusGamesPanel.test.ts, src/game/ui/FriendsPanel.ts, src/game/ui/FriendsPanel.test.ts, src/game/ui/ExplorePanel.ts, src/game/ui/ExplorePanel.test.ts]
 ---
 
 ## Goal
@@ -23,3 +23,6 @@ remove the overlay and listeners, then rethrow, without calling `onClose`. Read 
 
 - [ ] Failing-first test for each panel: a throw late in the open leaves no overlay and no document listener.
 - [ ] The error still reaches the caller, and `onClose` is not called.
+- [ ] When a sub panel throws while opening, Explore (`choose` in `ExplorePanel.ts`) logs the error once with
+      `console.error` and moves the focus into the hub it brings back, as `restore` does. Today the error is dropped and
+      the focus falls to the body. A failed load behaves as it does today.
