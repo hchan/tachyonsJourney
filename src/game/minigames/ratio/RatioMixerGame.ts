@@ -850,6 +850,18 @@ export class RatioMixerGame extends MiniGameScene {
       watch.observe(document.body);
       this.onTeardown(() => watch.disconnect());
     }
+    // The hint panel opens and closes without resizing any of those, so watch the stage for it.
+    const stage = root.parentElement;
+    if (typeof MutationObserver === 'function' && stage) {
+      const hint = new MutationObserver(() => this.place());
+      hint.observe(stage, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['hidden'],
+      });
+      this.onTeardown(() => hint.disconnect());
+    }
     this.onTeardown(() => {
       this.root = this.msg = this.counts = this.countsSaid = this.controls = null;
       this.topBlock = this.head = this.notes = this.row = null;

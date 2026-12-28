@@ -737,10 +737,32 @@ describe('RatioMixerGame high contrast', () => {
     return calls;
   }
 
+  /** The calls baked into one picture: those since the picture made before it. */
+  function painted(calls: Call[], name: string): Call[] {
+    let from = 0;
+    for (const [i, c] of calls.entries()) {
+      if (c.m !== 'generateTexture') continue;
+      if (String(c.a[0]).endsWith(name)) return calls.slice(from, i);
+      from = i + 1;
+    }
+    return [];
+  }
+
   it('draws a white opaque 4 px base ring and an opaque fill when on', () => {
     const calls = frame(true);
-    const ring = calls.filter((c) => c.m === 'lineStyle').find((c) => c.a[0] === 4)?.a as number[];
-    expect(ring).toEqual([4, 0xffffff, 1]);
+    const ring = painted(calls, 'ratio-ring');
+    expect(ring.filter((c) => c.m === 'lineStyle')).toEqual([
+      { m: 'lineStyle', a: [4, 0xffffff, 1] },
+    ]);
+    // All 24 dashes, each one stroked, on the balanced radius.
+    const arcs = ring.filter((c) => c.m === 'arc').map((c) => c.a as number[]);
+    expect(arcs).toHaveLength(24);
+    arcs.forEach(([x, y, r, from, to], i) => {
+      expect([x, y, r]).toEqual([0, 0, 88]);
+      expect(from).toBeCloseTo((i / 24) * Math.PI * 2);
+      expect(to! - from!).toBeCloseTo(0.16);
+    });
+    expect(ring.filter((c) => c.m === 'strokePath')).toHaveLength(24);
     const fill = calls.find(
       (c) => c.m === 'fillStyle' && [0xdd9944, 0x66cc88, 0x5577dd].includes(c.a[0] as number),
     );
@@ -885,6 +907,72 @@ describe('RatioMixerGame drawing', () => {
     const shown = images.filter((i) => i.visible);
     expect(shown.map((i) => i.alpha)).toEqual(shown.map(() => 0.25));
   });
+
+  it.each(['Close', 'Hint'])(
+    'refits when the hint opens, and puts the drawing back when %s closes it',
+    (closer) => {
+      // Stands in for the browser telling the game that something under the stage changed.
+      const watches: { cb(): void; target: unknown; options: unknown; off: boolean }[] = [];
+      vi.stubGlobal(
+        'MutationObserver',
+        class {
+          private readonly mine: (typeof watches)[number][] = [];
+          constructor(private readonly cb: () => void) {}
+          observe(target: unknown, options: unknown): void {
+            const watch = { cb: this.cb, target, options, off: false };
+            this.mine.push(watch);
+            watches.push(watch);
+          }
+          disconnect(): void {
+            for (const watch of this.mine) watch.off = true;
+          }
+          takeRecords(): [] {
+            return [];
+          }
+        },
+      );
+      startDrawn();
+      const stage = (h.scene['root'] as unknown as { parentElement: unknown }).parentElement;
+      const hintWatch = watches.filter((w) => w.target === stage);
+      expect(hintWatch.map((w) => w.options)).toEqual([
+        { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] },
+      ]);
+      const changed = () => hintWatch.forEach((w) => w.cb());
+      layOut(218, 575);
+      const ring = () => {
+        const { x, y, scale, alpha } = one('ring');
+        return { x, y, scale, alpha };
+      };
+      const never = ring();
+      h.click(h.panelButton('Hint'));
+      type N = { attrs: Record<string, string>; hidden?: boolean; all(): N[] };
+      const panel = (document as unknown as { body: N }).body
+        .all()
+        .find((n) => 'data-attempt-panel' in n.attrs)!;
+      // The panel covers the page from 500px down while it is up.
+      Object.assign(panel, {
+        getBoundingClientRect: () =>
+          panel.hidden
+            ? { left: 0, top: 0, width: 0, height: 0 }
+            : { left: 0, top: 500, width: 1280, height: 220 },
+      });
+      changed();
+      const above = ring();
+      expect(above.y + 128 * above.scale).toBeLessThanOrEqual(500);
+      expect(above).not.toEqual(never);
+      // A new mood line while the hint is open fits the drawing above the panel again.
+      press('keydown-M', 2);
+      press('keydown-E', 5);
+      changed();
+      expect(ring()).toEqual(above);
+      h.click(h.panelButton(closer));
+      changed();
+      expect(ring()).toEqual(never);
+      h.shutdown();
+      expect(hintWatch.map((w) => w.off)).toEqual([true]);
+      vi.unstubAllGlobals();
+    },
+  );
 
   it('tells pull, push and balance apart by shape, not only colour', () => {
     startDrawn();
@@ -1185,6 +1273,21 @@ describe('RatioMixerGame high contrast switched mid-game', () => {
     expect(textures.get([...textures.keys()].find((k) => k.endsWith('ratio-ring'))!)).toContain(
       `["lineStyle",[4,${0xffffff},1]]`,
     );
+  });
+
+  it('removes its pictures on shutdown, and again after two restarts', () => {
+    startIn(false);
+    // The scientist, two trays, the universe, its ring, the balance mark and six arrows.
+    const PICTURES = 12;
+    for (let run = 0; run < 3; run++) {
+      if (run > 0) h.create();
+      expect(live()).toHaveLength(PICTURES);
+      expect(textures.size).toBe(PICTURES);
+      h.shutdown();
+      expect(live()).toHaveLength(0);
+      expect(textures.size).toBe(0);
+    }
+    expect(images).toHaveLength(3 * PICTURES);
   });
 
   it('after a win, many switches add nothing, and shutdown removes everything', () => {
