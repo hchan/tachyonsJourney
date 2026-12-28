@@ -1,6 +1,6 @@
 ---
 id: T-new
-title: In short windows with the largest text, most story lines do not fit the dialogue box
+title: Dialogue box in short windows with the largest text, a cue for more words and fewer presses
 kind: task
 status: draft
 chapter: all
@@ -9,6 +9,7 @@ priority: low
 size: S
 model: sonnet
 depends: [T-2025]
+files: [src/game/ui/DialogueBox.ts, src/game/ui/DialogueBox.test.ts, index.html]
 ---
 
 ## Goal
@@ -25,7 +26,17 @@ Measured in headless Chrome while building T-2025, with all 174 story lines:
 
 The cap is `max-height: 35vh` for windows up to 500 px high (`index.html`), and the padding grows with the text size.
 
+From the T-2025 review, by reading only (not reproduced):
+
+- Only the scrollbar and a cut-off sentence say there is more. macOS can hide scrollbars.
+- After scrolling by hand, a press may move the text by only a few pixels and look as if it did nothing.
+- Resizing the window or changing the text size after a press can rewrap unread words above the view.
+
 ## Acceptance
+
+- [ ] A visible cue, hidden from screen readers, shows while words are still below the box, and goes when they are not.
+- [ ] A press that shows more always moves at least about half a line, or goes on.
+- [ ] After a resize or text size change no unread words are left above the view.
 
 - [ ] A choice with pictures at 640 x 360 and 480 x 270 with the largest text, or the ticket is dropped.
 
