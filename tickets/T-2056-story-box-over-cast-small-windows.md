@@ -2,14 +2,14 @@
 id: T-2056
 title: Keep faces above the story box in small windows and at the largest text
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: T-1933
-priority: low
-size: S
+priority: normal
+size: M
 model: sonnet
 depends: [T-2046]
-files: [src/three/stages/ChapterStage.ts, src/three/stages/ChapterStage.test.ts]
+files: [src/three/stages/ChapterStage.ts, src/three/stages/ChapterStage.test.ts, src/game/scenes/storyStage.ts, src/game/scenes/storyStage.test.ts, src/game/scenes/StoryScene.ts, src/game/scenes/StoryScene.test.ts]
 ---
 
 ## Goal
@@ -29,3 +29,5 @@ acorn in `ch08.intro` (T-2052).
 ## Notes / DO NOT
 
 - Do not change wording, rules, hit areas, focus order or text layout.
+- The stage may need to know how much of the picture the box covers; the story scene files are listed for that only.
+- The stage must follow a resize or a text-size change, and stay still while a line is being read.
