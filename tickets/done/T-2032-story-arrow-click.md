@@ -2,7 +2,7 @@
 id: T-2032
 title: Clicking the small arrow under the story box moves the story on
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal
