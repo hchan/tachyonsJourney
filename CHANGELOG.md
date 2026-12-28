@@ -1770,3 +1770,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The release dry run no longer reports a false memory leak when a later story scene has more on stage, or a false unreachable button from a fraction of a pixel. (T-2113)
 - The chapter 5 planet now stays put until you first steer it, so there is time to read how to play. (T-2114)
 - In the last chapter's string game, Tachyon and Tera now look at each other instead of away. (T-2115)
+- The force game now shows the magnet it talks about, with a north pole and a south pole around the field arrows. (T-2116)

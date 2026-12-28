@@ -138,6 +138,8 @@ type Graphics = Phaser.GameObjects.Graphics;
 type Point = readonly [number, number];
 
 const FIELD_SPACING = 90;
+/** The rows of a field that points up or down, drawn closer to leave room for the poles. */
+const CLOSE_ROWS = 78;
 const FIELD_ROWS = [-1, 0, 1] as const;
 const FIELD_COLS = [-3, -2, -1, 0, 1, 2, 3] as const;
 /** Radius of a dot or cross marker; an arrow marker is twice this long. */
@@ -160,8 +162,18 @@ const PICTURE_BOTTOM = CY + TUBE_HALF + 8;
 const MISSION_GAP = 4;
 /** Smaller than this the marks are hard to see: the mission line gets a solid back instead. */
 const MIN_PICTURE_SCALE = 0.4;
-/** Where the picture is drawn: how big, and the height of its middle. */
-const FULL_SIZE = { scale: 1, y: CY };
+/** Where the picture is drawn: how big, the height of its middle, and whether the magnet fits. */
+const FULL_SIZE = { scale: 1, y: CY, magnet: true };
+
+/**
+ * A pole piece: from the picture's middle to its face, how deep it is, and half the face's length.
+ * The poles stay inside the picture's top and foot, so they need no room of their own.
+ */
+const SIDE_POLE = { inner: 302, depth: 86, half: 124 };
+const END_POLE = { inner: 101, depth: 39, half: 306 };
+/** A field into or out of the screen: half the width and height of the pole face behind. */
+const POLE_FACE = { x: 326, y: 136 };
+const MAGNET_BOX: StillBox = { x: -396, y: -146, width: 792, height: 292 };
 
 /** Soft blues for the field, warm copper for the wire, cream for what flows in it. */
 const SHADOW = 0x040618;
@@ -181,6 +193,47 @@ const CREAM_SHADE = 0xf0c96e;
 const HC_FIELD = 0xffffff;
 const HC_WIRE = 0xffff00;
 const HC_BACK = 0x000000;
+
+/**
+ * The two ends of the magnet differ in shape and marks as well as colour: north has a round back
+ * and one band, south a flatter back and two. The red is a soft one, well short of saturated.
+ */
+interface Pole {
+  readonly body: number;
+  readonly shade: number;
+  readonly shine: number;
+  /** The radius of the two corners away from the field: for a deep pole and for a thin one. */
+  readonly back: { readonly deep: number; readonly thin: number };
+  /** The pole face seen from the front: its corner radius. */
+  readonly face: number;
+  /** The bands near each end of the face: how far in from the end, and how wide. */
+  readonly bands: readonly (readonly [number, number])[];
+}
+const NORTH: Pole = {
+  body: 0xc8636b,
+  shade: 0x9d4356,
+  shine: 0xf0a9a6,
+  back: { deep: 46, thin: 32 },
+  face: 60,
+  bands: [[40, 12]],
+};
+const SOUTH: Pole = {
+  body: 0x4a78c2,
+  shade: 0x32558f,
+  shine: 0x9cc0f5,
+  back: { deep: 18, thin: 12 },
+  face: 14,
+  bands: [
+    [30, 6],
+    [43, 6],
+  ],
+};
+const STEEL = 0xd3d9e8;
+const STEEL_SHADE = 0x99a3bd;
+const BAND = 0xf3f4e0;
+const OUTLINE = 0x15101f;
+/** The corners next to the field. */
+const FRONT_RADIUS = 6;
 
 /** Graphics only reads x and y, though its types ask for Vector2. */
 const vectors = (points: readonly Point[]): Phaser.Math.Vector2[] =>
@@ -282,6 +335,120 @@ function paintMark(g: Graphics, dir: Dir, plain: boolean): void {
   } else cross(g, 7, plain ? 3 : 4.5, sign);
 }
 
+/** One pole piece, painted already turned: `side` points from the field's middle to the pole. */
+function paintPole(g: Graphics, pole: Pole, [sx, sy]: Point, plain: boolean): void {
+  const flat = sx === 0;
+  const { inner, depth, half } = flat ? END_POLE : SIDE_POLE;
+  const back = flat ? pole.back.thin : pole.back.deep;
+  const sign = flat ? sy : sx;
+  /** The rectangle from `from` to `to` in depth, `a` to `b` along the face. */
+  const rect = (
+    from: number,
+    to: number,
+    a: number,
+    b: number,
+  ): [number, number, number, number] => {
+    const near = sign > 0 ? from : -to;
+    return flat ? [a, near, b - a, to - from] : [near, a, to - from, b - a];
+  };
+  /** Corner radii: `front` for the two next to the field, `rear` for the other two. */
+  const radii = (
+    front: number,
+    rear: number,
+  ): Phaser.Types.GameObjects.Graphics.RoundedRectRadius => {
+    // The two corners at the low end of the depth axis, which is x or y.
+    const low = sign > 0 ? front : rear;
+    const high = sign > 0 ? rear : front;
+    return flat
+      ? { tl: low, tr: low, bl: high, br: high }
+      : { tl: low, bl: low, tr: high, br: high };
+  };
+  const whole = rect(inner, inner + depth, -half, half);
+  const corners = radii(FRONT_RADIUS, back);
+  /** How deep the steel end is. */
+  const tip = Math.round(depth * 0.22) + 2;
+  const steel = rect(inner, inner + tip, -half, half);
+  const bands = pole.bands.flatMap(([inset, wide]) => [
+    [-half + inset, wide] as const,
+    [half - inset - wide, wide] as const,
+  ]);
+  if (plain) {
+    g.fillStyle(HC_BACK, 1);
+    g.fillRoundedRect(...whole, corners);
+    g.lineStyle(3, HC_FIELD, 1);
+    g.strokeRoundedRect(...whole, corners);
+    g.strokeRoundedRect(...steel, radii(FRONT_RADIUS, 0));
+    for (const [at, wide] of bands) {
+      const [x, y, w, h] = rect(inner + tip, inner + depth, at + wide / 2, at + wide / 2);
+      g.lineBetween(x, y, x + w, y + h);
+    }
+    return;
+  }
+  const [x, y, w, h] = whole;
+  g.fillStyle(SHADOW, 0.5);
+  g.fillRoundedRect(x + 3, y + 4, w, h, corners);
+  g.fillStyle(OUTLINE, 1);
+  g.fillRoundedRect(x - 2.5, y - 2.5, w + 5, h + 5, radii(FRONT_RADIUS + 2.5, back + 2.5));
+  // One shadow step: the shade shows where the lit shape, short of it, leaves it bare.
+  g.fillStyle(pole.shade, 1);
+  g.fillRoundedRect(x, y, w, h, corners);
+  g.fillStyle(pole.body, 1);
+  g.fillRoundedRect(x, y, w - (flat ? 3 : 7), h - (flat ? 6 : 4), corners);
+  // The shine, high or left, between the bands.
+  g.fillStyle(pole.shine, 1);
+  if (flat) g.fillRoundedRect(-half + 66, y + (sign > 0 ? tip + 3 : 4), 150, 5, 2.5);
+  else g.fillRoundedRect(x + (sign > 0 ? tip + 10 : 12), y + 62, 10, 44, 5);
+  g.fillStyle(BAND, 1);
+  for (const [at, wide] of bands) g.fillRect(...rect(inner + tip, inner + depth, at, at + wide));
+  // The steel end that faces the field.
+  g.fillStyle(STEEL_SHADE, 1);
+  g.fillRoundedRect(...steel, radii(FRONT_RADIUS, 0));
+  g.fillStyle(STEEL, 1);
+  g.fillRoundedRect(
+    steel[0],
+    steel[1],
+    steel[2] - 4,
+    steel[3] - (flat ? 3 : 4),
+    radii(FRONT_RADIUS, 0),
+  );
+}
+
+/** A field into or out of the screen: one faint pole face behind the marks. */
+function paintFace(g: Graphics, pole: Pole, plain: boolean): void {
+  /** One ring for north, two for south. */
+  const rings = pole.bands.map((_, i) => i * 11);
+  const rect = (inset: number): [number, number, number, number, number] => [
+    inset - POLE_FACE.x,
+    inset - POLE_FACE.y,
+    2 * (POLE_FACE.x - inset),
+    2 * (POLE_FACE.y - inset),
+    pole.face - inset / 2,
+  ];
+  if (plain) {
+    g.lineStyle(3, HC_FIELD, 1);
+    for (const inset of rings) g.strokeRoundedRect(...rect(inset));
+    return;
+  }
+  g.fillStyle(pole.body, 0.17);
+  g.fillRoundedRect(...rect(0));
+  g.lineStyle(5, pole.body, 0.75);
+  for (const inset of rings) g.strokeRoundedRect(...rect(inset));
+}
+
+/**
+ * The magnet: a north pole where the field starts and a south pole where it ends. Into or out of
+ * the screen the near pole would hide the picture, so only the far one is drawn, behind it.
+ */
+function paintMagnet(g: Graphics, field: Dir, plain: boolean): void {
+  const v = SCREEN[field];
+  if (!v) {
+    paintFace(g, field === 'out' ? NORTH : SOUTH, plain);
+    return;
+  }
+  paintPole(g, NORTH, [-v[0], -v[1]], plain);
+  paintPole(g, SOUTH, v, plain);
+}
+
 /** A wire seen end on: a copper ring, with a big dot or cross for the way the current goes. */
 function paintWireEnd(g: Graphics, current: Dir, plain: boolean): void {
   if (plain) {
@@ -380,11 +547,12 @@ function behindWire(current: Dir, col: number, row: number): boolean {
 }
 
 interface Pictures {
+  readonly magnet: StillArt;
   readonly mark: StillArt;
   /** The marker's images, one for each place in the grid. */
   readonly field: readonly { col: number; row: number; image: Phaser.GameObjects.Image }[];
   readonly wire: StillArt;
-  /** What the two pictures show now. */
+  /** What the pictures show now. */
   shown: { field: Dir; current: Dir };
 }
 
@@ -473,7 +641,7 @@ export class ForceGame extends MiniGameScene {
     else this.draw();
   }
 
-  /** Switched from the pause menu: paint both pictures again, and any back behind the words. */
+  /** Switched from the pause menu: paint the pictures again, and any back behind the words. */
   protected override onHighContrastChange(on: boolean): void {
     this.highContrast = on;
     // Mid-wobble this repaints the answered picture where it stands, and the wobble goes on.
@@ -743,11 +911,17 @@ export class ForceGame extends MiniGameScene {
     let backed = false;
     if (top > PICTURE_TOP) {
       const scale = Math.min(1, (bottom - top) / (PICTURE_BOTTOM - PICTURE_TOP));
-      if (scale >= MIN_PICTURE_SCALE) place = { scale, y: top + (CY - PICTURE_TOP) * scale };
-      else backed = true;
+      if (scale >= MIN_PICTURE_SCALE)
+        place = { scale, y: top + (CY - PICTURE_TOP) * scale, magnet: true };
+      // No room: the words lie over the picture, and the magnet is left out.
+      else {
+        backed = true;
+        place = { ...FULL_SIZE, magnet: false };
+      }
     }
     this.backLine(mission, backed);
-    if (place.scale === this.place.scale && place.y === this.place.y) return;
+    const { scale, y, magnet } = this.place;
+    if (place.scale === scale && place.y === y && place.magnet === magnet) return;
     this.place = place;
     this.placeField();
     this.endWobble();
@@ -856,10 +1030,16 @@ export class ForceGame extends MiniGameScene {
 
   // --- drawing ------------------------------------------------------------------------------
 
-  /** Bakes the two pictures of the first question: a field marker, shown many times, and the wire. */
+  /**
+   * Bakes the pictures of the first question: the magnet, a field marker, shown many times, and
+   * the wire.
+   */
   private paintPictures(): Pictures {
     const { field, current } = this.question;
-    // The field first, so that the wire lies over it.
+    // The magnet, then the field, then the wire, each over the one before.
+    const magnet = stillArt(this, 'force-magnet', MAGNET_BOX, (g) =>
+      paintMagnet(g, field, this.highContrast),
+    );
     const mark = stillArt(this, 'force-mark', MARK_BOX, (g) =>
       paintMark(g, field, this.highContrast),
     );
@@ -870,14 +1050,20 @@ export class ForceGame extends MiniGameScene {
     });
     const [box, paint] = this.wirePicture(current);
     const wire = stillArt(this, 'force-wire', box, paint);
-    return { mark, field: grid, wire, shown: { field, current } };
+    return { magnet, mark, field: grid, wire, shown: { field, current } };
   }
 
-  /** Puts the field marks in their grid, at the picture's size and height. */
+  /** Puts the magnet and the field marks in their places, at the picture's size and height. */
   private placeField(): void {
-    const { scale, y } = this.place;
-    for (const { col, row, image } of this.art?.field ?? []) {
-      image.setPosition(CX + col * FIELD_SPACING * scale, y + row * FIELD_SPACING * scale);
+    const art = this.art;
+    if (!art) return;
+    const { scale, y, magnet } = this.place;
+    art.magnet.image.setPosition(CX, y);
+    art.magnet.image.setScale(scale);
+    art.magnet.image.setVisible(magnet);
+    const rows = SCREEN[art.shown.field]?.[0] === 0 ? CLOSE_ROWS : FIELD_SPACING;
+    for (const { col, row, image } of art.field) {
+      image.setPosition(CX + col * FIELD_SPACING * scale, y + row * rows * scale);
       image.setScale(scale);
     }
   }
@@ -890,20 +1076,24 @@ export class ForceGame extends MiniGameScene {
   }
 
   /**
-   * Shows the field and wire of the question asked, or of the one whose wire is still wobbling. A
-   * picture is painted again only when it has changed, or when `anew` asks (high contrast).
+   * Shows the magnet, field and wire of the question asked, or of the one whose wire is still
+   * wobbling. A picture is painted again only when it has changed, or when `anew` asks (high contrast).
    */
   private draw(anew = false): void {
     const art = this.art;
     if (!art) return;
     const q = this.held ?? this.question;
-    if (anew || q.field !== art.shown.field)
+    const turned = q.field !== art.shown.field;
+    if (anew || turned) {
+      art.magnet.repaint((g) => paintMagnet(g, q.field, this.highContrast));
       art.mark.repaint((g) => paintMark(g, q.field, this.highContrast));
+    }
     if (anew || q.current !== art.shown.current) {
       const [box, paint] = this.wirePicture(q.current);
       art.wire.repaint(paint, box);
     }
     art.shown = { field: q.field, current: q.current };
+    if (turned) this.placeField();
     for (const { col, row, image } of art.field) image.setVisible(!behindWire(q.current, col, row));
     // The wire, nudged while it wobbles (in-plane pushes only).
     const { scale, y } = this.place;

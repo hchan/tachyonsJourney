@@ -723,13 +723,13 @@ describe('ForceGame', () => {
       }
     }
 
-    it('keeps no live Graphics: 21 marks and a wire are images, gone on shutdown', () => {
+    it('keeps no live Graphics: a magnet, 21 marks and a wire are images, gone on shutdown', () => {
       show();
       expect(graphics.length).toBeGreaterThan(0);
       for (const g of graphics)
         expect(g.map((c) => c.m)).toEqual(expect.arrayContaining(['generateTexture', 'destroy']));
       expect(field()).toHaveLength(21);
-      expect(images).toHaveLength(22);
+      expect(images).toHaveLength(23);
       h!.shutdown();
       for (const i of images) expect(i.calls.map((c) => c.m)).toContain('destroy');
     });
@@ -796,10 +796,189 @@ describe('ForceGame', () => {
       expect(seen.size).toBe(6);
     });
 
+    describe('the magnet', () => {
+      const NORTH = 0xc8636b;
+      const SOUTH = 0x4a78c2;
+      const ALONG = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as const;
+      const inPlane = (dir: string): dir is keyof typeof ALONG => dir in ALONG;
+      const magnet = () => images.find((i) => i.key.endsWith('force-magnet'))!;
+      interface Block {
+        colour: number;
+        alpha: number;
+        x: number;
+        y: number;
+        w: number;
+        h: number;
+        round: number;
+      }
+      /** Each rounded rectangle drawn by `m`, with the colour and alpha set for it. */
+      function blocks(calls: Call[], m = 'fillRoundedRect'): Block[] {
+        let [colour, alpha] = [0, 1];
+        const out: Block[] = [];
+        for (const c of calls) {
+          if (c.m === 'fillStyle') [colour, alpha = 1] = c.a as number[] as [number, number];
+          if (c.m !== m) continue;
+          const [x, y, w, hh, r] = c.a as [number, number, number, number, number | object];
+          const round = typeof r === 'number' ? r : Math.max(...(Object.values(r) as number[]));
+          out.push({ colour, alpha, x, y, w, h: hh, round });
+        }
+        return out;
+      }
+      const poles = (calls: Call[], colour: number): Block[] =>
+        blocks(calls).filter((b) => b.colour === colour);
+
+      it('puts a north pole where the field arrows start and a south pole where they end', () => {
+        const seen = new Set<string>();
+        eachQuestion(({ field: dir }) => {
+          if (!inPlane(dir)) return;
+          seen.add(dir);
+          const [vx, vy] = ALONG[dir];
+          const calls = painted('force-magnet');
+          /** How far along the field each pole's middle lies from the picture's middle. */
+          const where = (colour: number): number[] =>
+            poles(calls, colour).map((b) => (b.x + b.w / 2) * vx + (b.y + b.h / 2) * vy);
+          expect(where(NORTH)).toHaveLength(1);
+          expect(where(SOUTH)).toHaveLength(1);
+          expect(where(NORTH)[0]).toBeLessThan(-100);
+          expect(where(SOUTH)[0]).toBeGreaterThan(100);
+        });
+        expect([...seen].sort()).toEqual(['down', 'left', 'right', 'up']);
+      });
+
+      it('keeps the poles clear of every field mark that shows', () => {
+        eachQuestion(({ field: dir }) => {
+          if (!inPlane(dir)) return;
+          const calls = painted('force-magnet');
+          for (const b of [...poles(calls, NORTH), ...poles(calls, SOUTH)])
+            for (const i of field()) {
+              if (last(i.calls, 'setVisible')[0] === false) continue;
+              const [x, y] = last(i.calls, 'setPosition') as [number, number];
+              // The mark's middle, from the picture's; its arrow reaches 22 px each way.
+              const apart = Math.max(
+                b.x - (x - 640),
+                x - 640 - (b.x + b.w),
+                b.y - (y - 250),
+                y - 250 - (b.y + b.h),
+              );
+              expect(apart).toBeGreaterThanOrEqual(22);
+            }
+        });
+      });
+
+      it('shows one faint face behind the marks for a field into or out of the screen', () => {
+        const seen = new Set<string>();
+        eachQuestion(({ field: dir }) => {
+          if (inPlane(dir)) return;
+          seen.add(dir);
+          const calls = painted('force-magnet');
+          const [mine, other] = dir === 'out' ? [NORTH, SOUTH] : [SOUTH, NORTH];
+          expect(poles(calls, other)).toHaveLength(0);
+          const [face] = poles(calls, mine);
+          expect(face!.alpha).toBeLessThanOrEqual(0.25);
+          expect([face!.x + face!.w / 2, face!.y + face!.h / 2]).toEqual([0, 0]);
+          // Wider and taller than the grid of marks.
+          expect(face!.w).toBeGreaterThan(6 * 90 + 40);
+          expect(face!.h).toBeGreaterThan(2 * 90 + 40);
+        });
+        expect([...seen].sort()).toEqual(['into', 'out']);
+      });
+
+      it.each([false, true])('gives north and south different shapes (high contrast %s)', (hc) => {
+        const seen = new Set<string>();
+        for (let seed = 1; seed <= 40; seed++) {
+          const dir = makeRound(seed, 5)[0]!.field;
+          if (seen.has(dir)) continue;
+          seen.add(dir);
+          show(mk({ seed }), hc);
+          const calls = painted('force-magnet');
+          const drawn = blocks(calls, hc ? 'strokeRoundedRect' : 'fillRoundedRect');
+          h!.restore();
+          if (inPlane(dir)) {
+            const [vx, vy] = ALONG[dir];
+            const side = (sign: number): Block[] =>
+              drawn.filter((b) => sign * ((b.x + b.w / 2) * vx + (b.y + b.h / 2) * vy) > 100);
+            const roundest = (sign: number): number => Math.max(...side(sign).map((b) => b.round));
+            expect(roundest(-1)).toBeGreaterThan(roundest(1));
+          } else {
+            const face = drawn.reduce((a, b) => (b.w > a.w ? b : a));
+            expect(face.round > 30).toBe(dir === 'out');
+          }
+        }
+        expect(seen.size).toBe(6);
+      });
+
+      it('lies under the marks and is painted again only when the field changes', () => {
+        const seed = 3;
+        const round = makeRound(seed, 5);
+        show(mk({ seed }));
+        expect(images[0]).toBe(magnet());
+        for (const q of round) pick(q.answer);
+        const changes = round.filter((q, i) => i > 0 && q.field !== round[i - 1]!.field).length;
+        const bakes = graphics.filter((g) =>
+          String(last(g, 'generateTexture')[0]).endsWith('force-magnet'),
+        );
+        expect(bakes).toHaveLength(1 + changes);
+        expect(images.filter((i) => i.key.endsWith('force-magnet'))).toHaveLength(1);
+      });
+
+      it('brings the rows closer only for a field up or down, to make room for the poles', () => {
+        const seen = new Set<boolean>();
+        eachQuestion(({ field: dir }) => {
+          const rows = field().map((i) => (last(i.calls, 'setPosition') as number[])[1]!);
+          const upright = dir === 'up' || dir === 'down';
+          seen.add(upright);
+          expect([...new Set(rows)]).toEqual(upright ? [172, 250, 328] : [160, 250, 340]);
+        });
+        expect(seen.size).toBe(2);
+      });
+
+      describe('where the window is small', () => {
+        let resized: () => void = () => {};
+        beforeEach(() => {
+          vi.stubGlobal(
+            'ResizeObserver',
+            class {
+              constructor(fn: () => void) {
+                resized = fn;
+              }
+              observe(): void {}
+              disconnect(): void {}
+            },
+          );
+        });
+        afterEach(() => vi.unstubAllGlobals());
+
+        it('shrinks with the picture, and is left out where no picture fits', () => {
+          show();
+          const node = (attr: string): FakeNode =>
+            nodes().find((n) => n.attrs[attr] !== undefined)!;
+          const window_ = (height: number, top: number, lines: number, panelTop: number): void => {
+            Object.assign(node('data-mission').parent!, { clientHeight: height });
+            Object.assign(node('data-mission'), { offsetTop: top, offsetHeight: lines });
+            Object.assign(node('data-force-ui'), { offsetTop: panelTop });
+            resized();
+          };
+          const shows = (): unknown => last(magnet().calls, 'setVisible')[0];
+          window_(270, 36, 30, 150);
+          const [, y] = last(wire().calls, 'setPosition') as number[];
+          expect(last(magnet().calls, 'setPosition')).toEqual([640, y]);
+          expect(last(magnet().calls, 'setScale')).toEqual(last(wire().calls, 'setScale'));
+          expect(last(magnet().calls, 'setScale')[0]).toBeLessThan(1);
+          expect(shows()).toBe(true);
+          window_(270, 72, 120, 132);
+          expect(shows()).toBe(false);
+          window_(720, 48, 21, 401);
+          expect(shows()).toBe(true);
+          expect(last(magnet().calls, 'setPosition')).toEqual([640, 250]);
+        });
+      });
+    });
+
     describe('when high contrast is switched in the pause menu (T-1996)', () => {
       /** Everything on the canvas: both paintings, and where each image is and whether it shows. */
       const look = (): string =>
         JSON.stringify([
+          painted('force-magnet'),
           painted('force-mark'),
           painted('force-wire'),
           // The wire image is never shown or hidden, so some calls are missing.
@@ -902,7 +1081,7 @@ describe('ForceGame', () => {
           h!.windowListeners(),
         ]).toEqual(count);
         const keys = graphics.map((g) => String(last(g, 'generateTexture')[0]));
-        expect(new Set(keys).size).toBe(2);
+        expect(new Set(keys).size).toBe(3);
         h!.shutdown();
         for (const i of images) expect(i.calls.map((c) => c.m)).toContain('destroy');
         for (const key of new Set(keys))
@@ -1096,7 +1275,7 @@ describe('ForceGame', () => {
         expect(h!.timers.every((t) => t.removed)).toBe(true);
         for (const i of images) expect(i.calls.map((c) => c.m)).toContain('destroy');
         expect(removedTextures.at(-1)).toBeDefined();
-        for (const name of ['force-mark', 'force-wire'])
+        for (const name of ['force-magnet', 'force-mark', 'force-wire'])
           expect(removedTextures.filter((k) => k.endsWith(name)).length).toBeGreaterThan(1);
         graphics = [];
         images = [];
@@ -1175,7 +1354,7 @@ describe('ForceGame', () => {
         window_(720, 48, 21, 401);
         expect(scaleOf(wire())).toBe(1);
         expect(place(wire())).toEqual([640, 250]);
-        expect(place(field()[0]!)).toEqual([370, 160]);
+        expect(place(field()[0]!)).toEqual([370, 172]);
         expect(mission().style['background']).toBeFalsy();
       });
 

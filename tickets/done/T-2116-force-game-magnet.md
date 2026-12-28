@@ -2,7 +2,7 @@
 id: T-2116
 title: The force game shows the magnet it talks about
 kind: art
-status: ready
+status: done
 chapter: ch09
 parent: T-1933
 priority: normal
