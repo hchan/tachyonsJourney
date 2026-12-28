@@ -1,13 +1,13 @@
 ---
 id: T-1975
 title: Make the black hole game's orbit move as a real oval orbit does
-kind: idea
-status: draft
+kind: feature
+status: ready
 chapter: ch06
 parent: T-1933
 priority: low
 size: S
-model: opus
+model: sonnet
 depends: [T-1943]
 files: [src/core/timingRing.ts, src/core/timingRing.test.ts, src/game/minigames/timing/TimingRingGame.ts, src/game/minigames/timing/TimingRingGame.test.ts]
 ---
