@@ -38,6 +38,7 @@ const TEXT_BACKING = 'rgba(20,30,60,0.75)';
 const MISSION_BACKING = `background:${TEXT_BACKING};border-radius:8px;padding:0 8px;box-decoration-break:clone;-webkit-box-decoration-break:clone;`;
 /** The text column: the intro's 720px at normal size, wider at large text so the block stays low. */
 const TEXT_COLUMN = 'max(720px,min(45rem,100% - 7rem - 16px))';
+const BLOCK_WIDTH = `calc(${TEXT_COLUMN} + 16px)`;
 /** A friend's radius when reached with room to spare; pictures are painted at this size. */
 const FRIEND_R = 27;
 /** A friend still on the string, and a reached one with no room to rise. */
@@ -95,6 +96,15 @@ const liftRoom = (css: number, r: number): number =>
 const BUTTON_GAP_PX = 8;
 /** The page's focus ring reaches this far out of a button (3px wide, 2px off it), in CSS px. */
 const RING_PX = 5;
+/** Skip's place under the text, and the room that margin takes. */
+const SKIP_MARGIN = '6px auto 0';
+const SKIP_MARGIN_PX = 6;
+/** The block's top and bottom padding when it is squeezed (see squeezeBlock). */
+const SQUEEZE_PAD_PX = 2;
+/** The squeezed text box keeps room for a few words; Skip drops below it rather than take that. */
+const SQUEEZE_BOX_MIN_WIDTH = 'min(5em,100%)';
+/** A slim scrollbar, so that beside one line of words it does not look like a text cursor. */
+const SQUEEZE_SCROLLBAR = 'scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.7) transparent;';
 /** The progress bar across the top. */
 const BAR_Y = 16;
 const BAR_H = 8;
@@ -252,6 +262,8 @@ const TUG_READ_MS = 5000;
 const TUG_SHAKE_MS = 400;
 const TUG_SHAKE_PX = 14;
 export const TUG_SKIP_LABEL = 'Skip the tugs';
+/** The button's visible words while it sits beside the text (see squeezeBlock). */
+const TUG_SKIP_SHORT = 'Skip';
 
 /** Height of the string at x. Pure of frame count; amplitude is 0 under reduced motion. */
 export function stringY(
@@ -306,7 +318,9 @@ export class StringGame extends MiniGameScene {
   private boxCss = '';
   private boxTabStop = false;
   private blockPad = BLOCK_PAD_PX;
+  private squeezed = false;
   private skipBtn: HTMLButtonElement | null = null;
+  private skipText: HTMLElement | null = null;
   private readonly keys = { up: false, down: false };
   /** html[data-high-contrast="true"], read at create and on each change. */
   private highContrast = false;
@@ -835,6 +849,7 @@ export class StringGame extends MiniGameScene {
       this.count = null;
       this.textBox = null;
       this.skipBtn = null;
+      this.skipText = null;
       this.tweens.killTweensOf(this.tugFx);
     });
   }
@@ -847,7 +862,7 @@ export class StringGame extends MiniGameScene {
     box.setAttribute('data-string-text', '');
     const intro = introLine(this.miniInit.spec, box);
     if (intro) intro.style.maxWidth = 'none';
-    root.style.cssText = `position:absolute;left:0;right:0;bottom:${BLOCK_BOTTOM_PX}px;margin:0 auto;width:calc(${TEXT_COLUMN} + 16px);max-width:100%;box-sizing:border-box;padding:${BLOCK_PAD_PX}px 8px;background:${TEXT_BACKING};border-radius:8px;text-align:center;color:#fff;font:${uiFont(1.375)} sans-serif;pointer-events:none;`;
+    root.style.cssText = `position:absolute;left:0;right:0;bottom:${BLOCK_BOTTOM_PX}px;margin:0 auto;width:${BLOCK_WIDTH};max-width:100%;box-sizing:border-box;padding:${BLOCK_PAD_PX}px 8px;background:${TEXT_BACKING};border-radius:8px;text-align:center;color:#fff;font:${uiFont(1.375)} sans-serif;pointer-events:none;`;
     const count = document.createElement('p');
     count.setAttribute('data-string-count', '');
     count.style.cssText = 'margin:0 auto 4px;';
@@ -870,10 +885,11 @@ export class StringGame extends MiniGameScene {
     visible.textContent = stringSkipVisibleLine(TUG_SKIP_LABEL);
     skip.append(visible);
     // The block's font, so the label follows Text size; the tight line height keeps the block low.
-    skip.style.cssText =
-      'pointer-events:auto;margin:6px auto 0;min-height:44px;min-width:44px;font:inherit;line-height:1.1;';
+    // Never wraps, so its height is the same in both layouts and squeezeBlock cannot flip-flop.
+    skip.style.cssText = `pointer-events:auto;margin:${SKIP_MARGIN};min-height:44px;min-width:44px;font:inherit;line-height:1.1;white-space:nowrap;`;
     skip.addEventListener('click', () => this.skipTugs());
     this.skipBtn = skip;
+    this.skipText = visible;
     box.append(count, how, msg);
     // The Skip button stays outside the box, so it never scrolls out of reach.
     root.append(box, skip);
@@ -883,6 +899,7 @@ export class StringGame extends MiniGameScene {
     this.boxCss = '';
     this.boxTabStop = false;
     this.blockPad = BLOCK_PAD_PX;
+    this.squeezed = false;
     // A focusable group: the game's keys already work, so focus here changes nothing in play.
     root.setAttribute('tabindex', '0');
     root.setAttribute('role', 'group');
@@ -945,12 +962,13 @@ export class StringGame extends MiniGameScene {
       overlay.clientHeight -
       BLOCK_BOTTOM_PX -
       Math.max(missionEnd + STRING_ROOM_PX * cssPx, buttonsEnd);
+    const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
+    if (this.squeezeBlock(overlay, room, link)) return;
     // All of the block but the box: its padding and, during the tugs, the Skip button.
     const around = root.offsetHeight - box.offsetHeight - (this.blockPad - BLOCK_PAD_PX);
     const full = around + box.scrollHeight;
     if (!Number.isFinite(full - room)) return;
     // Without the Skip button under it, the text would reach down behind the Privacy link.
-    const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
     const edge = root.getBoundingClientRect();
     /** The bottom padding that text reaching as far right as `right` needs. */
     const padFor = (right: number): number => {
@@ -974,9 +992,68 @@ export class StringGame extends MiniGameScene {
       MIN_BOX_PX,
       Math.floor(room - SCROLL_CLEAR_PX * cssPx - around - (pad - BLOCK_PAD_PX)),
     );
-    const css = over
-      ? `display:flex;flex-direction:column;max-height:${max}px;overflow-y:auto;position:relative;pointer-events:auto;`
-      : '';
+    this.styleBox(
+      over
+        ? `display:flex;flex-direction:column;max-height:${max}px;overflow-y:auto;position:relative;pointer-events:auto;`
+        : '',
+    );
+  }
+
+  /**
+   * Where even the smallest block would reach up over the string (a tiny window with the largest
+   * text), the one-line box and the Skip button, with fewer words, sit side by side, left of the
+   * Privacy link and closer to the bottom. Returns whether they do; otherwise it takes those
+   * styles off again.
+   */
+  private squeezeBlock(overlay: HTMLElement, room: number, link: DOMRect | undefined): boolean {
+    const root = this.gameArea!;
+    const skip = this.skipBtn!;
+    const frame = overlay.getBoundingClientRect();
+    const right = frame.left + overlay.clientWidth;
+    const bottom = frame.top + overlay.clientHeight;
+    const onLink = !!link && link.height > 0 && link.left < right && link.top < bottom;
+    // The smallest the block can be laid out the usual way.
+    const under = onLink ? bottom - BLOCK_BOTTOM_PX - link.top + LINK_GAP_PX : 0;
+    const skipRow = skip.hidden ? 0 : skip.offsetHeight + SKIP_MARGIN_PX;
+    const least = MIN_BOX_PX + Math.max(2 * BLOCK_PAD_PX + skipRow, BLOCK_PAD_PX + under);
+    const squeeze = least > room;
+    if (!squeeze && !this.squeezed) return false;
+    this.squeezed = squeeze;
+    const inset = `${RING_PX}px`;
+    const pad = squeeze ? SQUEEZE_PAD_PX : BLOCK_PAD_PX;
+    Object.assign(root.style, {
+      left: squeeze ? inset : '0px',
+      right: squeeze ? (onLink ? `${right - link.left + RING_PX}px` : inset) : '0px',
+      bottom: squeeze ? inset : `${BLOCK_BOTTOM_PX}px`,
+      margin: squeeze ? '0px' : '0px auto',
+      width: squeeze ? 'auto' : BLOCK_WIDTH,
+      display: squeeze ? 'flex' : '',
+      flexWrap: squeeze ? 'wrap' : '',
+      justifyContent: squeeze ? 'center' : '',
+      alignItems: squeeze ? 'center' : '',
+      gap: squeeze ? `${LINK_GAP_PX}px` : '',
+      paddingTop: `${pad}px`,
+      paddingBottom: `${pad}px`,
+      paddingLeft: squeeze ? '4px' : '8px',
+      paddingRight: squeeze ? '4px' : '8px',
+    });
+    this.blockPad = pad;
+    skip.style.margin = squeeze ? '0px' : SKIP_MARGIN;
+    skip.style.flex = squeeze ? 'none' : '';
+    // The accessible name stays TUG_SKIP_LABEL.
+    this.skipText!.textContent = stringSkipVisibleLine(squeeze ? TUG_SKIP_SHORT : TUG_SKIP_LABEL);
+    if (squeeze) {
+      this.styleBox(
+        `display:flex;flex-direction:column;flex:1 1 0;min-width:${SQUEEZE_BOX_MIN_WIDTH};max-height:${MIN_BOX_PX}px;overflow-y:auto;overflow-wrap:anywhere;position:relative;pointer-events:auto;${SQUEEZE_SCROLLBAR}`,
+      );
+    }
+    return squeeze;
+  }
+
+  /** Caps the box (`css`) or lets it be (''). A capped box shows the newest message first. */
+  private styleBox(css: string): void {
+    const box = this.textBox!;
+    const over = css !== '';
     if (css !== this.boxCss) {
       const newlyCapped = over && !this.boxCss;
       this.boxCss = css;

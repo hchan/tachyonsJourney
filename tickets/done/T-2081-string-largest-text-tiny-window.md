@@ -2,7 +2,7 @@
 id: T-2081
 title: The string stays visible at 480x270 with largest text
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: T-1933
 priority: low
