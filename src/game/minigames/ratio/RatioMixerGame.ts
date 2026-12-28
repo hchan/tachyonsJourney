@@ -387,7 +387,7 @@ function paintScientist(g: Graphics, x: number, mood: EinsteinMood, plain: boole
   }
 }
 
-/** The baked pictures (plain ones in high contrast), and what each now shows. */
+/** The baked pictures, and what each now shows. */
 interface Pictures {
   readonly face: StillArt;
   readonly matter: StillArt;
@@ -396,7 +396,7 @@ interface Pictures {
   readonly ring: StillArt;
   readonly mark: StillArt;
   readonly arrows: readonly StillArt[];
-  shown: { mood: EinsteinMood; matter: number; energy: number; side: Side };
+  shown: { plain: boolean; mood: EinsteinMood; matter: number; energy: number; side: Side };
 }
 
 const FACE_BOX = { x: -86, y: -86, width: 172, height: 160 };
@@ -442,7 +442,7 @@ export class RatioMixerGame extends MiniGameScene {
   private art: Pictures | null = null;
   /** Where the drawing is now: the universe's middle, its size and how strong it is. */
   private at = { ...CENTRE, scale: 1, alpha: 1 };
-  /** html[data-high-contrast="true"], read once when the game starts. */
+  /** html[data-high-contrast="true"], read at build and kept up by onHighContrastChange. */
   private highContrast = false;
   /** Currently drawn lean (-1..1), tweened unless reduced motion. */
   private shown = { lean: 0 };
@@ -581,6 +581,12 @@ export class RatioMixerGame extends MiniGameScene {
     this.missed();
   }
 
+  /** The Menu pauses the scene while this changes, so paint now. */
+  protected override onHighContrastChange(on: boolean): void {
+    this.highContrast = on;
+    this.draw();
+  }
+
   protected override onReducedMotionChange(on: boolean): void {
     if (!on) return; // OFF does not restart a tween.
     this.tweens.killTweensOf(this.shown);
@@ -648,7 +654,8 @@ export class RatioMixerGame extends MiniGameScene {
     const arrows = ARROW_ANGLES.map((a, i) =>
       mk(`arrow-${i}`, ARROW_BOX, (g) => paintArrow(g, MATTER, a, plain)),
     );
-    const shown = { mood: 'puzzled' as EinsteinMood, matter: 0, energy: 0, side: 'none' as Side };
+    const mood: EinsteinMood = 'puzzled';
+    const shown = { plain, mood, matter: 0, energy: 0, side: 'none' as Side };
     return { face, matter, energy, ball, ring, mark, arrows, shown };
   }
 
@@ -675,12 +682,19 @@ export class RatioMixerGame extends MiniGameScene {
     const was = art.shown;
     const mood = this.mood ?? 'puzzled';
     const { matter, energy } = this.mix;
-    // A picture is painted again only when what it shows has changed.
-    if (mood !== was.mood) art.face.repaint((g) => paintScientist(g, 0, mood, plain));
-    if (matter !== was.matter) art.matter.repaint((g) => paintTray(g, 0, 'matter', matter, plain));
-    if (energy !== was.energy) art.energy.repaint((g) => paintTray(g, 0, 'energy', energy, plain));
-    if (side !== was.side) art.ball.repaint((g) => this.paintBall(g, side));
-    art.shown = { mood, matter, energy, side };
+    // A picture is painted again only when what it shows has changed, or high contrast has.
+    const restyle = plain !== was.plain;
+    if (restyle) {
+      art.ring.repaint((g) => paintSizeRing(g, plain));
+      art.mark.repaint((g) => paintBalanceMark(g, plain));
+    }
+    if (restyle || mood !== was.mood) art.face.repaint((g) => paintScientist(g, 0, mood, plain));
+    if (restyle || matter !== was.matter)
+      art.matter.repaint((g) => paintTray(g, 0, 'matter', matter, plain));
+    if (restyle || energy !== was.energy)
+      art.energy.repaint((g) => paintTray(g, 0, 'energy', energy, plain));
+    if (restyle || side !== was.side) art.ball.repaint((g) => this.paintBall(g, side));
+    art.shown = { plain, mood, matter, energy, side };
 
     const { x, y, scale, alpha } = this.at;
     const put = (image: Phaser.GameObjects.Image, dx: number, dy: number, size = 1): void => {
@@ -700,10 +714,12 @@ export class RatioMixerGame extends MiniGameScene {
     const turn = side === 'pull' ? Math.PI : 0;
     const colour = side === 'push' ? ENERGY : MATTER;
     art.arrows.forEach((arrow, i) => {
+      const a = ARROW_ANGLES[i]!;
+      // A hidden arrow is restyled too, so no picture keeps the old look.
+      if (restyle || (pointing && side !== was.side))
+        arrow.repaint((g) => paintArrow(g, colour, a + turn, plain));
       arrow.image.setVisible(pointing);
       if (!pointing) return;
-      const a = ARROW_ANGLES[i]!;
-      if (side !== was.side) arrow.repaint((g) => paintArrow(g, colour, a + turn, plain));
       put(arrow.image, Math.cos(a) * (radius + ARROW_GAP), Math.sin(a) * (radius + ARROW_GAP));
     });
   }
