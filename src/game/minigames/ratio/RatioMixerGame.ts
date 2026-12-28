@@ -418,6 +418,10 @@ const BUTTON_CSS =
 /** Squeezed: one row, the same text size, each label wrapping onto two lines. Still at least 44px. */
 const BUTTON_SQUEEZED_CSS =
   'font:inherit;line-height:1;margin:1px 2px;padding:0 2px;flex:1 1 0;min-width:min-content;min-height:44px;pointer-events:auto;';
+/** Smaller text and gaps, so that the five stay in one row where even that row covers the mission. */
+const BUTTON_TIGHT_CSS = `${BUTTON_SQUEEZED_CSS}margin:1px;font-size:${uiFont(0.875)};`;
+/** Space (CSS px) under Hint or Keep going for its focus ring, above the scrolling block. */
+const BUTTON_RING = 6;
 
 interface KeyBinding {
   readonly key: string;
@@ -456,6 +460,15 @@ export class RatioMixerGame extends MiniGameScene {
   private counts: HTMLElement | null = null;
   /** The five buttons. */
   private row: HTMLElement | null = null;
+  /** The mission line's place in the scrolling block, for a window with no room above it. */
+  private missionSlot: HTMLElement | null = null;
+  /** The mission line while it is in that place, with what puts it back. */
+  private moved: {
+    line: HTMLElement;
+    home: HTMLElement;
+    next: ChildNode | null;
+    css: string;
+  } | null = null;
   /** Visually hidden copy of the counts inside the live region, so changes are heard. */
   private countsSaid: HTMLElement | null = null;
   /** Last mood posted: the mood line only changes when this does. */
@@ -562,8 +575,9 @@ export class RatioMixerGame extends MiniGameScene {
     if (verdict === 'balanced') {
       this.say(RATIO_LINES.twiceStillBalances);
       this.win();
-      // The win closes an open hint: place the drawing first, so the sparkle lands on it.
-      this.place();
+      // The win closes an open hint and puts Keep going where Hint was: lay out again, which
+      // also places the drawing first, so the sparkle lands on it.
+      this.fit();
       winSparkle(this, this.at.x, this.at.y, this.miniInit.reducedMotion);
       this.setDisabled(true);
       return;
@@ -829,6 +843,8 @@ export class RatioMixerGame extends MiniGameScene {
     const row = document.createElement('div');
     row.append(...buttons, this.mixBtn);
     controls.append(head, row);
+    const missionSlot = document.createElement('div');
+    topBlock.append(missionSlot);
     introLine(this.miniInit.spec, topBlock);
     topBlock.append(live);
     root.append(topBlock, controls);
@@ -839,14 +855,31 @@ export class RatioMixerGame extends MiniGameScene {
     this.head = head;
     this.notes = notes;
     this.row = row;
+    this.missionSlot = missionSlot;
     this.msg = msg;
     this.counts = counts;
     this.countsSaid = countsSaid;
+    // A resize is laid out one frame later, once the canvas and the page have settled.
+    let frame = 0;
+    const later = (): void => {
+      if (typeof requestAnimationFrame !== 'function') {
+        this.fit();
+        return;
+      }
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => this.fit());
+    };
+    const scale = this.game.scale;
+    scale.on('resize', later);
+    this.onTeardown(() => {
+      scale.off('resize', later);
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame);
+    });
     // The root follows the canvas and text size, the page the window, and the counts the miss panel
-    // hiding the controls. fit() only resizes the counts when the squeeze turns on or off, and the
-    // next call then finds the same answer, so it settles.
+    // hiding the controls. fit() ends every call with the same sizes for the same room, so it
+    // settles.
     if (typeof ResizeObserver === 'function') {
-      const watch = new ResizeObserver(() => this.fit());
+      const watch = new ResizeObserver(later);
       watch.observe(root);
       watch.observe(counts);
       watch.observe(document.body);
@@ -866,7 +899,8 @@ export class RatioMixerGame extends MiniGameScene {
     }
     this.onTeardown(() => {
       this.root = this.msg = this.counts = this.countsSaid = this.controls = null;
-      this.topBlock = this.head = this.notes = this.row = null;
+      this.topBlock = this.head = this.notes = this.row = this.missionSlot = null;
+      this.moved = null;
       this.mixBtn = null;
       this.firstControl = null;
     });
@@ -933,16 +967,68 @@ export class RatioMixerGame extends MiniGameScene {
     if (over > 0) row.style.paddingRight = `${Math.ceil(over) + 4}px`;
   }
 
+  /** The mission line, in its own place or in the scrolling block. */
+  private missionText(): HTMLElement | undefined {
+    return this.root?.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+  }
+
+  /**
+   * Shorter still (480 by 270 at the largest text): even the squeezed controls run up over the
+   * mission line. The mission joins the message in the scrolling block, which starts under the Hint
+   * or Keep going button, and the buttons take smaller text so that they stay in one row.
+   */
+  private tighten(): void {
+    const { root, topBlock, missionSlot, row } = this;
+    const line = this.missionText();
+    const home = line?.parentElement;
+    if (!root || !topBlock || !missionSlot || !row || !line || !home) return;
+    let below = line.offsetTop;
+    const buttons = home.querySelectorAll<HTMLElement>('[data-hint-button], [data-keep-going]');
+    for (const b of Array.from(buttons)) {
+      if (!b.hidden) below = Math.max(below, b.offsetTop + b.offsetHeight || 0);
+    }
+    const css = line.style.cssText;
+    this.moved = { line, home, next: line.nextSibling, css };
+    missionSlot.append(line);
+    line.style.cssText = `${css};position:static;padding:0 8px;`;
+    root.style.top = `${below + BUTTON_RING}px`;
+    topBlock.style.marginTop = '';
+    // The browser lets Tab land on a scrolling block: keep the sides of its ring on screen.
+    topBlock.style.marginLeft = topBlock.style.marginRight = `${BUTTON_RING}px`;
+    for (const b of Array.from(row.children) as HTMLElement[]) b.style.cssText = BUTTON_TIGHT_CSS;
+  }
+
+  /** Puts the mission line and the column back; squeeze() restores the buttons. */
+  private loosen(): void {
+    const { root, topBlock, moved } = this;
+    if (!root || !topBlock || !moved) return;
+    this.moved = null;
+    const { line, home, next, css } = moved;
+    line.style.cssText = css;
+    if (typeof home.insertBefore === 'function') {
+      home.insertBefore(line, next?.parentNode === home ? next : null);
+    } else {
+      home.append(line);
+    }
+    root.style.top = MISSION_CLEAR;
+    topBlock.style.marginLeft = topBlock.style.marginRight = '';
+  }
+
   /**
    * Keeps the message readable: the notes move into the scrolling top block when it is too short,
-   * the controls squeeze up if two lines still do not fit, then the block is scrolled to the start
-   * of the message. Scrolling is instant and moves no focus.
+   * the controls squeeze up if two lines still do not fit, and the mission line moves into the block
+   * if they still cover it. Then the block is scrolled to the start of the message, or to the
+   * mission while the how-to-play line is up. Scrolling is instant and moves no focus.
    */
   private fit(): void {
-    const { topBlock, msg, head, notes, controls } = this;
-    if (!topBlock || !msg || !head || !notes || !controls) return;
+    const { root, topBlock, msg, head, notes, controls } = this;
+    if (!root || !topBlock || !msg || !head || !notes || !controls) return;
+    // Moving the mission line must not cost it the focus (it takes it after a finish).
+    const mission = this.missionText();
+    const held = !!mission && document.activeElement === mission;
     // Measure with everything in its usual place: the notes under the counts, no squeeze.
     head.append(notes);
+    this.loosen();
     this.squeeze(false);
     this.clearPrivacyLink();
     const line =
@@ -954,7 +1040,18 @@ export class RatioMixerGame extends MiniGameScene {
       this.squeeze(true);
       this.clearPrivacyLink();
     }
-    topBlock.scrollTop = msg.offsetTop;
+    // Less than a message line between the mission and the controls.
+    if (
+      !controls.hidden &&
+      mission &&
+      root.offsetTop + controls.offsetTop - (mission.offsetTop + mission.offsetHeight) < line
+    ) {
+      this.tighten();
+      this.clearPrivacyLink();
+    }
+    if (held) mission.focus({ preventScroll: true });
+    topBlock.scrollTop =
+      this.moved && msg.textContent === this.miniInit.spec.howToPlay ? 0 : msg.offsetTop;
     this.place();
   }
 }
