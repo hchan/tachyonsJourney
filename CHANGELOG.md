@@ -1742,3 +1742,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - With the largest text in a small window, winning the Star Kitchen now shows its sparkle above the words instead of hiding it behind the board. (T-2079)
 - In small windows and with large text, the planet in the story now rises above the story box instead of hiding behind it. (T-2085)
 - The fusion game no longer draws the hidden red proton and grey second dot under Harry and Helen. (T-1968)
+- Developer docs now say the Big Bang only brightens its glow, and that the Title screen also ignores clicks beside its open dialogs. (T-2070)

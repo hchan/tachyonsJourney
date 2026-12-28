@@ -2,7 +2,7 @@
 id: T-2070
 title: Docs still describe a Big Bang flash overlay
 kind: docs
-status: ready
+status: done
 chapter: ch01
 parent: none
 priority: low
