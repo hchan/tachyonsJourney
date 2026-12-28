@@ -2,14 +2,14 @@
 id: T-2083
 title: Title screen buttons cannot be pressed beside an open dialog
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: none
 priority: low
 size: S
 model: sonnet
 depends: [T-2084]
-files: [src/game/scenes/TitleScene.ts, src/game/scenes/TitleScene.test.ts, docs/ACCESSIBILITY.md]
+files: [src/game/scenes/TitleScene.ts, src/game/scenes/TitleScene.test.ts]
 ---
 
 ## Goal
@@ -31,3 +31,5 @@ not clicked there, so confirm what a click does first.
 
 - Story scenes, set pieces and the ending screen were not checked beside the Menu, apart from the story's dialogue box,
   which already ignores presses while another dialog is open (`DialogueBox.ts`).
+- `docs/ACCESSIBILITY.md` is updated by T-2070. Do not edit it here: T-2065 is open on it.
+- The Title and a mini-game never run together, but the undo must run before the next scene sets the attribute again.
