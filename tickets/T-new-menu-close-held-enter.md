@@ -19,6 +19,7 @@ T-2041 fixed only the case where the game loads behind the Menu (`MiniGameScene.
 ## Acceptance
 - [ ] A test that fails without the change: Enter held on Resume presses nothing behind the Menu, and a new press after keyup still does.
 - [ ] The same for Done in Settings opened from the Menu (not tried yet with a loaded game).
+- [ ] Also covered: Enter held while closing the Fact book, and repeats that land on the Menu button itself.
 
 ## Notes / DO NOT
 - Do not change what Enter does when no dialog was just closed.
