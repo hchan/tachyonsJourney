@@ -1249,8 +1249,11 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
       if (node.attrs['data-hint-button'] !== undefined)
         return box(screen.hintLeft ? 10 : screen.w - 100, 80, 90, 80);
       if (node === parts.about) return aboutBox();
-      if (node === parts.live)
-        return box(0, aboutBox().top + aboutBox().height + 4, screen.w, tall(screen.status));
+      if (node === parts.live) {
+        // The status line's own margin: none in the tightest window.
+        const gap = /^margin:0;/.test(parts.live.style['cssText'] ?? '') ? 0 : 4;
+        return box(0, aboutBox().top + aboutBox().height + gap, screen.w, tall(screen.status));
+      }
       if (node === parts.bar) return box(0, barTop(), screen.w, screen.h - barTop());
       if (node.tag === 'button') return box(screen.w - 140, barTop(), 130, 44);
       return box(0, 0, 0, 0);
@@ -1344,6 +1347,119 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
     const status = t.rect(t.parts.live);
     expect(t.picture().top).toBeGreaterThanOrEqual(status.top + status.height);
     expect(t.picture().bottom).toBeLessThanOrEqual(t.barTop());
+  });
+
+  /** 480x270 with the largest text, as measured: two mission lines under Hint and Menu. */
+  const TINY: Screen = {
+    w: 480,
+    h: 270,
+    mission: 142,
+    about: 96,
+    status: 18,
+    bar: [70, 44],
+    hintLeft: true,
+  };
+  /** The intro and how-to's paragraphs. */
+  const paragraphs = (parts: Parts): FakeNode[] => parts.about.all().filter((n) => n.tag === 'p');
+  /** A 16px line, the game's cap in this frame, is about 18px tall. */
+  const LINE = 18;
+
+  it.each([
+    ['ch05', init05, 18],
+    ['ch07', push, 18],
+    ['ch05 (two status lines)', init05, 36],
+  ])('shows one whole line of the %s how-to at 480x270 largest text (T-2109)', (_n, i, tall) => {
+    const t = start({ ...TINY, status: tall }, i);
+    const about = t.rect(t.parts.about);
+    expect(about.height).toBeGreaterThanOrEqual(LINE);
+    expect(t.parts.about.style['cssText']).toContain('overflow:auto');
+    expect(t.parts.about.style['cssText']).toContain('pointer-events:auto');
+    expect(t.parts.about.tabIndex).toBe(0);
+    // A full-width scrollbar one line tall is a white block beside the words.
+    expect(t.parts.about.style['cssText']).toContain('scrollbar-width:thin');
+    // With no gap below, the page's ring (5px out) would cross out the status line.
+    expect(t.parts.about.style['cssText']).toContain('outline-offset:-1px !important');
+    // Each line is as tall as the box, with no gaps, so each step shows one whole line.
+    for (const p of paragraphs(t.parts))
+      expect([p.style['margin'], p.style['lineHeight']]).toEqual(['0 auto', `${about.height}px`]);
+    const status = t.rect(t.parts.live);
+    expect(status.top).toBeGreaterThanOrEqual(about.top + about.height);
+    const picture = t.picture();
+    expect(picture.top).toBeGreaterThanOrEqual(status.top + status.height);
+    expect(picture.bottom).toBeLessThanOrEqual(t.barTop());
+    expect(picture.bottom - picture.top).toBeGreaterThanOrEqual(20);
+  });
+
+  /** The how-to as a scroller: where it is, and a wheel turn or key press on it. */
+  const scroller = (parts: Parts) => {
+    const about = parts.about as unknown as FakeNode & { scrollTop: number };
+    about.scrollTop = 0;
+    return {
+      at: () => about.scrollTop,
+      key: (k: string, shiftKey = false): boolean => {
+        const preventDefault = vi.fn();
+        parts.onKeyDown({ key: k, shiftKey, target: about, preventDefault });
+        return preventDefault.mock.calls.length > 0;
+      },
+      wheel: (deltaY: number, more: { deltaMode?: number; ctrlKey?: boolean } = {}): boolean => {
+        const preventDefault = vi.fn();
+        for (const fn of about.listeners['wheel'] ?? [])
+          fn({ deltaY, deltaMode: 0, ctrlKey: false, preventDefault, ...more } as never);
+        return preventDefault.mock.calls.length > 0;
+      },
+    };
+  };
+
+  it('scrolls that one line at a time, by key and by wheel (T-2109)', () => {
+    const t = start(TINY, push);
+    const s = scroller(t.parts);
+    const line = t.rect(t.parts.about).height;
+    for (const [k, shift, lines] of [
+      ['ArrowDown', false, 1],
+      ['PageDown', false, 2],
+      [' ', false, 3],
+      [' ', true, 2],
+      ['PageUp', false, 1],
+      ['ArrowUp', false, 0],
+    ] as const) {
+      expect(s.key(k, shift)).toBe(true);
+      expect(s.at()).toBe(lines * line);
+    }
+    // A wheel notch is several lines tall: it moves one. A touchpad's small steps pass as they are.
+    expect(s.wheel(100)).toBe(true);
+    expect(s.at()).toBe(line);
+    s.wheel(6);
+    expect(s.at()).toBe(line + 6);
+    s.wheel(-3, { deltaMode: 1 });
+    expect(s.at()).toBe(6);
+    // Ctrl and wheel zooms the page.
+    expect(s.wheel(100, { ctrlKey: true })).toBe(false);
+    expect(s.key('Home')).toBe(false);
+    expect(s.at()).toBe(6);
+    expect(t.parts.strength).toBe(5);
+  });
+
+  it('leaves scrolling to the browser where the box has room for more (T-2109)', () => {
+    const t = start(SHORT);
+    const s = scroller(t.parts);
+    expect([s.key('ArrowDown'), s.wheel(100), s.at()]).toEqual([false, false, 0]);
+    for (const p of paragraphs(t.parts)) expect(p.style['lineHeight'] ?? '').toBe('');
+  });
+
+  it('gives the lines their gaps back in a window with room (T-2109)', () => {
+    const screen = { ...TINY };
+    const t = start(screen, init05);
+    const s = scroller(t.parts);
+    textSize = 'normal';
+    Object.assign(screen, { w: 1280, h: 720, mission: 69 });
+    t.scale.emit('resize');
+    t.runFrames();
+    expect(paragraphs(t.parts).map((p) => [p.style['margin'], p.style['lineHeight']])).toEqual([
+      ['0 auto 6px', ''],
+      ['clamp(4px, calc((32px - 0.75rem) * var(--ui-scale,1)), 1em) 0', ''],
+    ]);
+    expect(t.parts.live.style['cssText']).toBe('');
+    expect([s.key('ArrowDown'), s.wheel(100)]).toEqual([false, false]);
   });
 
   it('caps the text only in a very short window, and lifts the cap when it grows (T-1842)', () => {
@@ -2330,7 +2446,9 @@ describe('ZoneBandGame curved band, Tachyon and water cues (T-2047)', () => {
         for (const speed of [0, 0.02, 0.6])
           for (const clock of [0, 550, 1650]) {
             const t = pushing(position, 1, speed, clock, hc);
-            expect(Math.hypot(t.x - 80, t.y - 380)).toBeGreaterThanOrEqual(66 * scale + t.r * scale);
+            expect(Math.hypot(t.x - 80, t.y - 380)).toBeGreaterThanOrEqual(
+              66 * scale + t.r * scale,
+            );
             const toEarth = Math.hypot(t.x - (160 + 960 * position), t.y - 380);
             expect(toEarth).toBeGreaterThanOrEqual(32 * scale + t.r * scale);
           }
@@ -2354,9 +2472,9 @@ describe('ZoneBandGame curved band, Tachyon and water cues (T-2047)', () => {
     expect(calls.filter((c) => c.m === 'fillPoints')).toHaveLength(0);
     expect(calls.filter((c) => c.m === 'fillStyle' && (c.a[1] as number) < 1)).toHaveLength(0);
     expect(calls.filter((c) => c.m === 'fillCircle').length).toBeLessThan(12);
-    expect(
-      calls.filter((c) => c.m === 'strokeCircle' && c.a[0] === 928 && c.a[1] === 380),
-    ).toEqual([{ m: 'strokeCircle', a: [928, 380, 33.5] }]);
+    expect(calls.filter((c) => c.m === 'strokeCircle' && c.a[0] === 928 && c.a[1] === 380)).toEqual(
+      [{ m: 'strokeCircle', a: [928, 380, 33.5] }],
+    );
   });
 
   it('draws curls and six-armed flakes, not blobs and crosses', () => {
