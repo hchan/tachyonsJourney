@@ -34,8 +34,26 @@ const VIEW_H = 720;
 const GROUND_SCREEN_Y = 600;
 const PLATFORM_THICKNESS = 14;
 const FLAG_HEIGHT = 56;
-/** Picture px the hero's high-contrast ring, and Molly's acorn, reach past the orb. */
-const HERO_EDGE = 4;
+/**
+ * The radius the hero is drawn at: half as big again as the body the physics has, which stays
+ * PLAYER_WIDTH wide. The drawn feet stay on the ledge; only the picture is larger.
+ */
+const HERO_RADIUS = 18;
+/** The light rim round the drawn hero, so they stand out at 3:1 or more over any scenery. */
+const HERO_RIM = 3.5;
+const RIM_COLOUR = 0xfff6dc;
+/** Where castGlyph.ts draws Molly's ears and acorn: [right, down, radius], in orb radii. */
+const MOLLY_PARTS = [
+  [-0.65, -0.65, 0.445],
+  [0.65, -0.65, 0.445],
+  [0.75, 0.45, 0.3],
+] as const;
+/**
+ * The high contrast ring: its radius, and how far above the orb's middle it is centred. Molly's
+ * ears reach further than her orb, so her ring is wider and a little higher.
+ */
+const RINGS = { up: { r: HERO_RADIUS + 3, lift: 0 }, sideways: { r: 26, lift: 3 } } as const;
+const RING_WIDTH = 3;
 /**
  * On-screen buttons, and the margin round them and gap between them, in CSS px. buildDom() writes
  * the same numbers out, where accessibilityDoc.test.ts reads them.
@@ -157,13 +175,23 @@ const NEAR_BOX: StillBox = { x: -20, y: 480, width: 2200, height: 214 };
 const GROUND_BOX: StillBox = { x: -200, y: 676, width: 3200, height: VIEW_H - 676 };
 const CLOUD_BOX: StillBox = { x: -32, y: -44, width: 152, height: 72 };
 const MOTE_BOX: StillBox = { x: -12, y: -12, width: 24, height: 24 };
-const HALO_REACH = PLAYER_WIDTH / 2 + 14;
+const HALO_REACH = HERO_RADIUS + 14;
 const HALO_BOX: StillBox = {
   x: -HALO_REACH,
   y: -HALO_REACH,
   width: HALO_REACH * 2,
   height: HALO_REACH * 2,
 };
+/** How far above the goal ledge the middle of the way out is. */
+const WAY_OUT_RISE = 60;
+/** The least height of that middle on screen, so the whole window is in the picture. */
+const WAY_OUT_ROOM = 164;
+/** The hint of Molly's home, its middle on the screen's right edge. */
+const WAY_HINT_BOX: StillBox = { x: -84, y: -84, width: 84, height: 168 };
+/** The home ledge counts as in sight once this much of it is in the picture. */
+const IN_SIGHT = 60;
+/** How far above its ledge the home door's middle is. */
+const DOOR_RISE = 30;
 /** How far down the evening sky keeps changing colour. */
 const SKY_DEPTH = 540;
 
@@ -224,7 +252,7 @@ function paintMote(g: Pen): void {
 function paintWayOut(g: Pen, level: Level): void {
   const goal = level.platforms[level.goal]!;
   const x = goal.x + goal.width / 2;
-  const y = GROUND_SCREEN_Y - goal.y - 60;
+  const y = GROUND_SCREEN_Y - goal.y - WAY_OUT_RISE;
   for (const [r, alpha] of [
     [232, 0.04],
     [204, 0.06],
@@ -236,11 +264,17 @@ function paintWayOut(g: Pen, level: Level): void {
   disc(g, x, y, 148, 0x5c3c24);
   disc(g, x, y, 140, 0x0b0e2a);
   disc(g, x - 24, y - 20, 90, 0x1a2150, 0.6);
+  // Where the hero stands on the goal ledge, from the middle of the way out.
+  const standing = WAY_OUT_RISE - HERO_RADIUS;
   for (let i = 0; i < 44; i++) {
     const a = scatter(i + 600) * Math.PI * 2;
     const d = Math.sqrt(scatter(i + 700)) * 128;
     const r = 1 + scatter(i + 800) * 1.6;
-    disc(g, x + Math.cos(a) * d, y + Math.sin(a) * d, r, 0xffffff, 0.85);
+    const dx = Math.cos(a) * d;
+    const dy = Math.sin(a) * d;
+    // No star right beside the winner: a white dot there would blur their light rim.
+    if (Math.hypot(dx, dy - standing) < HERO_RADIUS + 22) continue;
+    disc(g, x + dx, y + dy, r, 0xffffff, 0.85);
   }
 }
 
@@ -420,7 +454,7 @@ function levelPieces(level: Level): Piece[] {
   const goal = ledges[level.goal]!;
   if (level.direction === 'up') {
     const x = goal.x + goal.width / 2;
-    const box = { x: x - 232, y: goal.top - 60 - 232, width: 464, height: 464 };
+    const box = { x: x - 232, y: goal.top - WAY_OUT_RISE - 232, width: 464, height: 464 };
     return [{ name: 'way-out', box, paint: (g) => paintWayOut(g, level) }];
   }
   const oak = ledges[0]!.top;
@@ -481,12 +515,41 @@ function paintGlow(g: Pen, width: number): void {
   g.fillEllipse(0, 0, width + 24, 30, 48);
 }
 
-/** A light rim and a soft glow, so a small hero stands out. The orb itself is not made bigger. */
+/** A soft glow round the hero, outside the light rim. */
 function paintHalo(g: Pen): void {
-  const r = PLAYER_WIDTH / 2;
-  disc(g, 0, 0, r + 12, 0xfff0c8, 0.09);
-  disc(g, 0, 0, r + 7, 0xfff0c8, 0.14);
-  disc(g, 0, 0, r + 2, 0xfff6dc);
+  disc(g, 0, 0, HERO_RADIUS + 14, 0xfff0c8, 0.06);
+  disc(g, 0, 0, HERO_RADIUS + 8, 0xfff0c8, 0.1);
+}
+
+/** The rim: the hero's outline a little larger, drawn before them. */
+function drawRim(g: Pen, x: number, y: number, mouse: boolean): void {
+  g.fillStyle(RIM_COLOUR, 1);
+  g.fillCircle(x, y, HERO_RADIUS + HERO_RIM);
+  if (!mouse) return;
+  for (const [right, down, r] of MOLLY_PARTS) {
+    g.fillCircle(x + right * HERO_RADIUS, y + down * HERO_RADIUS, r * HERO_RADIUS + HERO_RIM);
+  }
+}
+
+/**
+ * Light spilling in from off the right of the screen, with two arrow heads pointing that way, so
+ * it does not rely on colour.
+ */
+function paintWayHint(g: Pen): void {
+  disc(g, 0, 0, 82, 0xffc766, 0.08);
+  disc(g, 0, 0, 58, 0xffc766, 0.12);
+  disc(g, 0, 0, 36, 0xffd98a, 0.16);
+  for (const [at, alpha] of [
+    [-50, 0.7],
+    [-30, 1],
+  ] as const) {
+    g.lineStyle(6, RIM_COLOUR, alpha);
+    g.beginPath();
+    g.moveTo(at, -15);
+    g.lineTo(at + 14, 0);
+    g.lineTo(at, 15);
+    g.strokePath();
+  }
 }
 
 /**
@@ -507,6 +570,10 @@ export class PlatformerGame extends MiniGameScene {
   /** Those of them that stand in the level itself, as levelPieces() lists them. */
   private levelArts: StillArt[] = [];
   private halo: Phaser.GameObjects.Image | null = null;
+  /** The way out of the star on the climb, kept in the picture while the view is low. */
+  private wayOut: Phaser.GameObjects.Image | null = null;
+  /** The hint of Molly's home at the right edge, while that is off screen. */
+  private wayHint: Phaser.GameObjects.Image | null = null;
   /** The glow behind each moving window, by the window's place in the level. */
   private readonly glows = new Map<number, Phaser.GameObjects.Image>();
   /** Time the drifting scenery has run, in ms. */
@@ -601,6 +668,8 @@ export class PlatformerGame extends MiniGameScene {
     this.scenery = [];
     this.levelArts = [];
     this.halo = null;
+    this.wayOut = null;
+    this.wayHint = null;
     this.glows.clear();
     if (this.highContrast) return;
     const paintArt = (name: string, box: StillBox, paint: StillPaint): StillArt => {
@@ -642,8 +711,12 @@ export class PlatformerGame extends MiniGameScene {
     this.levelArts = levelPieces(this.level).map(({ name, box, paint }) => {
       const art = paintArt(name, box, paint);
       place(art.image, 1);
+      if (name === 'way-out') this.wayOut = art.image;
       return art;
     });
+    if (this.level.direction === 'sideways') {
+      this.wayHint = paintArt('way-hint', WAY_HINT_BOX, paintWayHint).image;
+    }
     this.halo = paintArt('halo', HALO_BOX, paintHalo).image;
     // One picture for each width of window, copied for the others.
     const made = new Map<number, StillArt>();
@@ -660,6 +733,7 @@ export class PlatformerGame extends MiniGameScene {
       this.glows.set(i, old ? art.copy() : art.image);
     });
     const images = [...this.scenery.map((s) => s.image), this.halo, ...this.glows.values()];
+    if (this.wayHint) images.push(this.wayHint);
     for (const image of images) image.setDepth(SCENERY_DEPTH);
   }
 
@@ -700,9 +774,24 @@ export class PlatformerGame extends MiniGameScene {
       const atY = drift ? round(y - run * drift.y, drift) : y;
       image.setPosition(
         (follow === 1 ? this.shift : 0) - view.x * share + atX,
-        view.y * share + atY,
+        image === this.wayOut ? Math.max(view.y, this.wayOutDrop()) : view.y * share + atY,
       );
     }
+    this.placeWayHint();
+  }
+
+  /** How far the way out is lowered from its place in the level for all of it to show. */
+  private wayOutDrop(): number {
+    const goal = this.level.platforms[this.level.goal]!;
+    return WAY_OUT_ROOM - (GROUND_SCREEN_Y - goal.y - WAY_OUT_RISE);
+  }
+
+  /** At the right edge while the home ledge is past it; else well out of the picture. */
+  private placeWayHint(): void {
+    if (!this.wayHint) return;
+    const goal = this.level.platforms[this.level.goal]!;
+    const off = goal.x - this.view().x > VIEW_W - IN_SIGHT;
+    this.wayHint.setPosition(off ? VIEW_W : VIEW_W * 2, GROUND_SCREEN_Y - goal.y - DOOR_RISE);
   }
 
   protected override playFocus(): HTMLElement | null {
@@ -868,6 +957,8 @@ export class PlatformerGame extends MiniGameScene {
       if (this.gfx?.scene) this.gfx.destroy();
       this.gfx = null;
       this.halo = null;
+      this.wayOut = null;
+      this.wayHint = null;
       this.arts = [];
       this.levelArts = [];
       this.scenery = [];
@@ -1264,7 +1355,7 @@ export class PlatformerGame extends MiniGameScene {
   /** The middle of the drawn hero on screen. The level holds the place of their feet. */
   private heroOnScreen(): { x: number; y: number } {
     const feet = this.toScreen(this.player.x, this.player.y);
-    return { x: feet.x, y: feet.y - PLAYER_WIDTH / 2 };
+    return { x: feet.x, y: feet.y - HERO_RADIUS };
   }
 
   /** The flag and the hero as drawn, for the win line to keep off. */
@@ -1283,10 +1374,13 @@ export class PlatformerGame extends MiniGameScene {
     const ledge = this.toScreen(at.x, at.y);
     const pole = ledge.x + goal.width / 2;
     const hero = this.heroOnScreen();
-    const reach = PLAYER_WIDTH / 2 + HERO_EDGE;
+    // The high contrast ring is the widest thing drawn of the hero, so it boxes all the rest.
+    const ring = RINGS[this.level.direction];
+    const reach = ring.r + RING_WIDTH / 2;
+    const middle = hero.y - ring.lift;
     return [
       box(pole - 2, ledge.y - FLAG_HEIGHT, pole + 2 + FLAG_HEIGHT / 2, ledge.y),
-      box(hero.x - reach, hero.y - reach, hero.x + reach, hero.y + reach),
+      box(hero.x - reach, middle - reach, hero.x + reach, middle + reach),
     ];
   }
 
@@ -1302,6 +1396,10 @@ export class PlatformerGame extends MiniGameScene {
       g.fillRect(0, 0, VIEW_W, VIEW_H);
     }
     this.placeScenery();
+    const hero = this.heroOnScreen();
+    const mouse = level.direction !== 'up';
+    // Before the ledges, so a ledge covers the rim under the hero's feet.
+    if (!hc) drawRim(g, hero.x, hero.y, mouse);
     level.platforms.forEach((p, i) => {
       const at = platformAt(p, player.time);
       const screen = this.toScreen(at.x, at.y);
@@ -1331,18 +1429,12 @@ export class PlatformerGame extends MiniGameScene {
         );
       }
     });
-    const hero = this.heroOnScreen();
     this.halo?.setPosition(hero.x, hero.y);
-    drawCastGlyph(
-      g,
-      hero.x,
-      hero.y,
-      PLAYER_WIDTH / 2,
-      level.direction === 'up' ? CAST_GLYPHS.garry : CAST_GLYPHS.molly,
-    );
+    drawCastGlyph(g, hero.x, hero.y, HERO_RADIUS, mouse ? CAST_GLYPHS.molly : CAST_GLYPHS.garry);
     if (hc) {
-      g.lineStyle(3, 0xff00ff, 1);
-      g.strokeCircle(hero.x, hero.y, PLAYER_WIDTH / 2 + 2);
+      const ring = RINGS[level.direction];
+      g.lineStyle(RING_WIDTH, 0xff00ff, 1);
+      g.strokeCircle(hero.x, hero.y - ring.lift, ring.r);
     }
   }
 }

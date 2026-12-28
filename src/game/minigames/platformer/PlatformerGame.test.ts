@@ -30,6 +30,9 @@ function initFor(id: string, reducedMotion = true): MiniGameInit {
   } as MiniGameInit;
 }
 
+/** The radius the hero is drawn at, over a body still PLAYER_WIDTH wide. */
+const DRAWN_R = 18;
+
 type H = ReturnType<typeof createSceneHarness<InstanceType<typeof PlatformerGame>>>;
 let h: H;
 afterEach(() => {
@@ -90,7 +93,7 @@ function watchHero(): () => { x: number; y: number } {
       key === 'then'
         ? undefined
         : (x: number, y: number, r: number) => {
-            if (key === 'fillCircle' && r === PLAYER_WIDTH / 2) at = { x, y };
+            if (key === 'fillCircle' && r === DRAWN_R) at = { x, y };
             return gfx;
           },
   });
@@ -607,10 +610,13 @@ describe('PlatformerGame cast glyph hero', () => {
     expect(circleFills(frame('ch03.game'))).not.toContain(acorn);
   });
 
-  it('draws the orb inside the 24 px collision width and gives Garry no blush', () => {
+  it('draws Garry half as big again as the 24 px body, and gives him no blush', () => {
     const calls = frame('ch03.game');
     const radii = calls.filter((c) => c.m === 'fillCircle').map((c) => c.a[2] as number);
-    expect(Math.max(...radii.filter((r) => r > 5 && r < 30))).toBeLessThanOrEqual(12);
+    expect(PLAYER_WIDTH).toBe(24);
+    expect(radii).toContain(DRAWN_R);
+    // Nothing larger than the rim, which reaches 3.5 px past the orb.
+    expect(Math.max(...radii)).toBe(DRAWN_R + 3.5);
     expect(calls.some((c) => c.m === 'fillStyle' && c.a[0] === 0xff8fa3)).toBe(false);
   });
 
@@ -635,7 +641,7 @@ describe('PlatformerGame cast glyph hero', () => {
     h.shutdown();
     const ring = calls.find((c) => c.m === 'strokeCircle');
     expect(ring).toBeDefined();
-    expect(ring!.a[2] as number).toBeLessThanOrEqual(15);
+    expect(ring!.a[2]).toBe(DRAWN_R + 3);
     expect(calls.some((c) => c.m === 'strokeRect' && c.a[2] === 24 && c.a[3] === 36)).toBe(false);
   });
 });
@@ -1057,7 +1063,7 @@ describe('PlatformerGame names its flag and hero for the win line', () => {
           : (...a: number[]) => {
               if (key === 'fillRect' && a[2] === 4) drawn.pole = a;
               if (key === 'fillTriangle') drawn.cloth = a;
-              if (key === 'fillCircle' && a[2] === PLAYER_WIDTH / 2) drawn.body = a;
+              if (key === 'fillCircle' && a[2] === DRAWN_R) drawn.body = a;
               return gfx;
             },
     });
@@ -1087,9 +1093,10 @@ describe('PlatformerGame names its flag and hero for the win line', () => {
       [0, r],
     ] as const)
       expect(holds(hero!, onScreen(x + dx, y + dy))).toBe(true);
-    // Snug: not so large that the line has nowhere to go.
+    // Snug: not so large that the line has nowhere to go. The hero's box is as wide as the high
+    // contrast ring and its line: 45 picture px for Garry, 55 for Molly, halved on this page.
     expect(flag!.right - flag!.left).toBeLessThanOrEqual(20);
-    expect(hero!.right - hero!.left).toBeLessThanOrEqual(20);
+    expect(hero!.right - hero!.left).toBeCloseTo(id === 'ch03.game' ? 22.5 : 27.5);
   });
 
   it('asks only while it is on screen, across two restarts', () => {
@@ -2395,6 +2402,139 @@ describe('PlatformerGame scenery', () => {
           f.a[1]! < top,
       );
   }
+
+  /** What the ledges' Graphics drew in its last frame. */
+  const lastFrame = (): Call[] => {
+    const { calls } = main();
+    return calls.slice(calls.map((c) => c.m).lastIndexOf('clear'));
+  };
+  interface Dot {
+    colour: number;
+    x: number;
+    y: number;
+    r: number;
+  }
+  const dots = (): Dot[] =>
+    fills({ calls: lastFrame(), alive: true })
+      .filter((f) => f.m === 'fillCircle')
+      .map((f) => ({ colour: f.colour, x: f.a[0]!, y: f.a[1]!, r: f.a[2]! }));
+  /** The first circle in the cast colour at the drawn size: the hero's body. */
+  const bodyOf = (id: string): Dot =>
+    dots().find((d) => d.colour === (id === 'ch03.game' ? 0x8a4dff : 0x9c6b3c) && d.r === DRAWN_R)!;
+  const covers = (outer: Dot, d: Dot, margin: number): boolean =>
+    Math.hypot(d.x - outer.x, d.y - outer.y) + d.r + margin <= outer.r + 1e-9;
+  const pictureOf = (name: string): Picture | undefined =>
+    shown().find((p) => p.key.endsWith(`:${name}`));
+
+  describe.each(['ch03.game', 'ch08.game'])('%s hero', (id) => {
+    it('is drawn half as big again as its body, with its feet still on the ledge', () => {
+      record(id);
+      h.update(16);
+      const body = bodyOf(id);
+      expect(body).toBeDefined();
+      expect(body.r * 2).toBeGreaterThanOrEqual(PLAYER_WIDTH * 1.5);
+      const feet = inner().toScreen(player().x, inner().level.platforms[0]!.y);
+      expect(body.x).toBeCloseTo(feet.x);
+      expect(body.y + body.r).toBeCloseTo(feet.y);
+    });
+
+    it('has a light rim of 3 px or more round the orb, Molly\'s ears and acorn too', () => {
+      record(id);
+      h.update(16);
+      const body = bodyOf(id);
+      const all = dots();
+      const under = all.slice(0, all.findIndex((d) => d.r === DRAWN_R && d.colour === body.colour));
+      const rim = under.filter((d) => d.colour === 0xfff6dc);
+      expect(rim.length).toBe(id === 'ch03.game' ? 1 : 4);
+      // Light enough to stand out on the lightest shell of the star and on the dark of space.
+      for (const back of [0x85621c, 0x0b0e2a])
+        expect(ratio(0xfff6dc, back)).toBeGreaterThanOrEqual(3);
+      const outline = all.filter(
+        (d) =>
+          (d.colour === body.colour && d.r >= DRAWN_R * 0.29) || d.colour === 0xc08a3e,
+      );
+      expect(outline.length).toBe(id === 'ch03.game' ? 1 : 4);
+      for (const part of outline) expect(rim.some((r) => covers(r, part, 3))).toBe(true);
+      // Under the ledges, so the feet line stays where the ledge starts.
+      const calls = lastFrame();
+      const firstLedge = calls.findIndex((c) => c.m === 'fillRoundedRect');
+      const firstRim = calls.findIndex((c) => c.m === 'fillStyle' && c.a[0] === 0xfff6dc);
+      expect(firstRim).toBeLessThan(firstLedge);
+    });
+
+    it('is ringed in high contrast clear of everything drawn of it', () => {
+      record(id, { hc: true });
+      h.update(16);
+      const ring = lastFrame().find((c) => c.m === 'strokeCircle')!.a as number[];
+      const inside: Dot = { colour: 0, x: ring[0]!, y: ring[1]!, r: ring[2]! - 1.5 };
+      const hero = dots();
+      expect(hero.length).toBeGreaterThan(5);
+      for (const part of hero) expect(covers(inside, part, 1), JSON.stringify(part)).toBe(true);
+    });
+  });
+
+  /** Where the way out's solid rim is drawn on screen: its top and its bottom. */
+  const wayOut = (): [number, number] => {
+    const { key, at } = pictureOf('way-out')!;
+    const solid = fills({ calls: painted.get(key)!, alive: true })
+      .filter((f) => f.m === 'fillCircle' && f.alpha === 1)
+      .sort((a, b) => b.a[2]! - a.a[2]!)[0]!;
+    const middle = at![1] + solid.a[1]!;
+    return [middle - solid.a[2]!, middle + solid.a[2]!];
+  };
+  const stand = (idx: number): void => {
+    const { level } = inner();
+    const where = platformAt(level.platforms[idx]!, player().time);
+    const x = where.x + level.platforms[idx]!.width / 2;
+    Object.assign(player(), { x, y: where.y + 0.1, vy: -10, grounded: false });
+    h.update(16);
+  };
+
+  it.each(['normal', 'easier'])('draws the whole way out all the way up the %s climb', (kind) => {
+    record('ch03.game');
+    if (kind === 'easier') {
+      fall();
+      fall();
+      h.click(h.panelButton('Try it easier'));
+    }
+    h.update(16);
+    for (let idx = 0; idx < inner().level.platforms.length - 1; idx += 1) {
+      stand(idx);
+      const [top, bottom] = wayOut();
+      expect(top, `ledge ${idx}`).toBeGreaterThanOrEqual(0);
+      expect(bottom).toBeLessThanOrEqual(720);
+    }
+  });
+
+  it('lets the way out travel with the level again once the view has climbed to it', () => {
+    record('ch03.game');
+    stand(6);
+    expect(pictureOf('way-out')!.at).toEqual([0, player().y - 260]);
+  });
+
+  it('points the way to Molly\'s home while it is off screen, with a shape as well as light', () => {
+    record('ch08.game');
+    h.update(16);
+    const hint = (): Picture => pictureOf('way-hint')!;
+    const goal = inner().level.platforms[inner().level.goal]!;
+    // At the start the home ledge is past the right edge: the hint sits there, at its height.
+    expect(goal.x).toBeGreaterThan(1280);
+    expect(hint().at![0]).toBe(1280);
+    expect(hint().at![1]).toBeGreaterThan(600 - goal.y - 100);
+    expect(hint().at![1]).toBeLessThan(600 - goal.y);
+    expect(painted.get(hint().key)!.some((c) => c.m === 'strokePath')).toBe(true);
+    player().x = 1200;
+    h.update(16);
+    // Home is on screen: the hint is well out of the picture.
+    expect(hint().at![0]).toBeGreaterThan(1280 + 100);
+    expect(hint().hidden).toBeFalsy();
+  });
+
+  it('gives the climb no way hint: its goal is never off screen', () => {
+    record('ch03.game');
+    h.update(16);
+    expect(pictureOf('way-hint')).toBeUndefined();
+  });
 
   it('has the same ch03 windows at both difficulties, so Try it easier can keep their glows', () => {
     const windows = (gentle: boolean): number[] =>
