@@ -45,13 +45,6 @@
         height: 100dvh;
         overscroll-behavior: none;
       }
-      /* A dialog covers only part of the page. While a mini-game is up and a dialog is open, this clear sheet lies over everything else in the game box, under the dialog, so no press beside it does anything (src/game/ui/modalOpen.ts, T-2077). Direct children only: the opening card sits deeper and keeps its buttons. */
-      #game[data-dialog-shield]:has(> [aria-modal="true"]:not([hidden]))::after {
-        content: "";
-        position: fixed;
-        inset: 0;
-        z-index: 19;
-      }
       #game canvas {
         touch-action: none;
         /* An inline canvas sits on the text baseline, and the room under it (8px at the largest text) made the page taller than the window: a focus scrolled it, and `overflow: hidden` left it there. */

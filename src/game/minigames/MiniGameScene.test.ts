@@ -1548,9 +1548,7 @@ describe('created behind an open dialog (T-2036)', () => {
   });
 
   /** The page's elements: `focus()` sits on the prototype, as in a browser. */
-  function boot(
-    opts: { dialog?: boolean; winsInBuild?: boolean; throws?: boolean; host?: object } = {},
-  ) {
+  function boot(opts: { dialog?: boolean; winsInBuild?: boolean; throws?: boolean } = {}) {
     const doc = {
       activeElement: null as unknown,
       createElement: (tag: string): FakeElement => new FakeElement(tag),
@@ -1613,7 +1611,7 @@ describe('created behind an open dialog (T-2036)', () => {
       resetAttempt(): void {}
     }
     const scene = Object.assign(new Probe(), {
-      game: { events: { emit: () => {} }, canvas: { parentElement: opts.host }, scale: {} },
+      game: { events: { emit: () => {} }, canvas: {}, scale: {} },
       events: {
         once: (e: string, f: () => void) => {
           if (e === 'shutdown') shutdown = f;
@@ -1719,35 +1717,6 @@ describe('created behind an open dialog (T-2036)', () => {
     expect(() => t.start()).toThrow('broken game');
     expect(t.restored()).toBe(true);
     expect(t.watching.size).toBe(0);
-  });
-
-  it('shields the game box from presses beside a dialog, once over restarts (T-2077)', () => {
-    const marks = new Set<string>();
-    const listeners = new Set<unknown>();
-    const t = boot({
-      dialog: false,
-      host: {
-        setAttribute: (k: string) => void marks.add(k),
-        removeAttribute: (k: string) => void marks.delete(k),
-        addEventListener: (_type: string, f: unknown) => void listeners.add(f),
-        removeEventListener: (_type: string, f: unknown) => void listeners.delete(f),
-        querySelector: () => null,
-      },
-    });
-    for (let run = 0; run < 2; run++) {
-      t.start();
-      expect([...marks]).toEqual(['data-dialog-shield']);
-      expect(listeners.size).toBe(1);
-      t.shutdown();
-      expect(marks.size).toBe(0);
-      expect(listeners.size).toBe(0);
-    }
-    // Started again with no shutdown first.
-    t.start();
-    t.start();
-    expect(listeners.size).toBe(1);
-    t.shutdown();
-    expect(listeners.size).toBe(0);
   });
 
   it('with no dialog open the game takes the focus at once, with focus() untouched', () => {
