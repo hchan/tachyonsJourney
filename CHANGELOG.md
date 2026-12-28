@@ -1740,3 +1740,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - On the title screen, clicking beside an open window such as Settings or the Fact book no longer presses the buttons behind it. (T-2083)
 - The asset manifest no longer has an empty FONTS or FONT_KEYS list, since no font files ship. (T-2087)
 - With the largest text in a small window, winning the Star Kitchen now shows its sparkle above the words instead of hiding it behind the board. (T-2079)
+- In small windows and with large text, the planet in the story now rises above the story box instead of hiding behind it. (T-2085)

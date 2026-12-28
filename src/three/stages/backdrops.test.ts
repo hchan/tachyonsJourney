@@ -11,6 +11,7 @@ import {
   REDSHIFT_LAYERS,
   redshiftLook,
   galaxyPixels,
+  placePlanet,
 } from './backdrops';
 
 /** Free everything under the object; returns counts of what it freed. */
@@ -442,6 +443,46 @@ describe('backdrops', () => {
       expect(Math.abs(span(planet, t)[0] - span(rim, t)[0])).toBeLessThan(12);
     }
     freeAll(g);
+  });
+
+  it('moves the planet to show as the disc asked for, and nothing in another backdrop', () => {
+    const drawn = (root: THREE.Object3D): number[][] => {
+      const out: number[][] = [];
+      root.updateMatrixWorld(true);
+      root.traverse((o) => out.push([...o.matrixWorld.elements]));
+      return out;
+    };
+    const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 200);
+    camera.position.set(0, 0, 8);
+    camera.updateMatrixWorld();
+    // Half the picture's height on the z = 0 plane.
+    const half = 8 * Math.tan(THREE.MathUtils.degToRad(20));
+    const disc = { x: 2, y: 0.5, r: 0.6 };
+    const planet = buildBackdrop(THREE, 'planet');
+    const usual = drawn(planet);
+    placePlanet(THREE, planet, disc);
+    planet.updateMatrixWorld(true);
+    const ball = meshes(planet).find((m) => m.geometry instanceof THREE.SphereGeometry)!;
+    const position = ball.geometry.getAttribute('position');
+    const box = new THREE.Box2();
+    for (let i = 0; i < position.count; i++) {
+      const v = new THREE.Vector3().fromBufferAttribute(position, i);
+      v.applyMatrix4(ball.matrixWorld).project(camera);
+      box.expandByPoint(new THREE.Vector2(v.x * half * camera.aspect, v.y * half));
+    }
+    const centre = box.getCenter(new THREE.Vector2());
+    expect(centre.x).toBeCloseTo(disc.x, 1);
+    expect(centre.y).toBeCloseTo(disc.y, 1);
+    expect(box.getSize(new THREE.Vector2()).y / 2).toBeCloseTo(disc.r, 1);
+    placePlanet(THREE, planet);
+    expect(drawn(planet)).toEqual(usual);
+    freeAll(planet);
+
+    const galaxies = buildBackdrop(THREE, 'galaxies');
+    const before = drawn(galaxies);
+    placePlanet(THREE, galaxies, disc);
+    expect(drawn(galaxies)).toEqual(before);
+    freeAll(galaxies);
   });
 
   it.each(['star-system', 'wormhole', 'lensing'])('%s rings have soft edges', (id) => {

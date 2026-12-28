@@ -1157,6 +1157,88 @@ describe('ChapterStage with a tall dialogue box (T-2056)', () => {
     expect(over).toEqual([]);
   });
 
+  /** The Menu button's left and lower edge as measured in the game, as shares of the picture. */
+  const MENU: Readonly<Record<string, readonly [left: number, bottom: number]>> = {
+    '640x360': [0.916, 0.144],
+    '480x270': [0.887, 0.193],
+    '1280x720, largest text': [0.912, 0.144],
+    '640x360, largest text': [0.856, 0.228],
+    '480x270, largest text': [0.808, 0.304],
+  };
+
+  /** The planet's sphere on screen. */
+  function planet(stage: ChapterStage): Rect {
+    const xs: number[] = [];
+    const ys: number[] = [];
+    stage.slots[0]!.root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!(mesh.geometry instanceof THREE.SphereGeometry)) return;
+      const position = mesh.geometry.getAttribute('position');
+      for (let i = 0; i < position.count; i++) {
+        const v = new THREE.Vector3().fromBufferAttribute(position, i);
+        v.applyMatrix4(mesh.matrixWorld).project(stage.camera);
+        xs.push(((v.x + 1) / 2) * W);
+        ys.push(((1 - v.y) / 2) * H);
+      }
+    });
+    return {
+      name: 'planet',
+      left: Math.min(...xs),
+      right: Math.max(...xs),
+      top: Math.min(...ys),
+      bottom: Math.max(...ys),
+    };
+  }
+
+  const onPlanetBeats = beats.filter(([, art]) => art.backdrop === 'planet');
+
+  it.each(SMALL)('%s: most of the planet is above the box, clear of it all', (size, band) => {
+    const [menuLeft, menuBottom] = MENU[size]!;
+    const bad = onPlanetBeats.flatMap(([id, art]) => {
+      const stage = build(art, band);
+      const p = planet(stage);
+      const front = rects(stage, art);
+      stage.dispose();
+      const out: string[] = [];
+      const d = p.bottom - p.top;
+      const above = (band.bottom * H - p.top) / d;
+      if (above < 2 / 3) out.push(`${above.toFixed(2)} of the planet is above the box`);
+      // Still a planet, not a dot: the tightest case leaves it about a third of its usual size.
+      if (d < 90) out.push(`planet is only ${Math.round(d)}px`);
+      if (Math.abs((p.right - p.left) / d - 1) > 0.02) out.push('planet is not round');
+      if (p.top < 0 || p.right > W) out.push('planet is cut off');
+      // The planet is round, the Menu button is not: how near its nearest point comes.
+      const dx = Math.max(menuLeft * W - (p.left + p.right) / 2, 0);
+      const dy = Math.max((p.top + p.bottom) / 2 - menuBottom * H, 0);
+      if (Math.hypot(dx, dy) <= d / 2) out.push('planet is under Menu');
+      out.push(...front.filter((r) => r.right >= p.left).map((r) => `planet meets ${r.name}`));
+      return out.map((problem) => `${id}: ${problem}`);
+    });
+    expect(bad).toEqual([]);
+  });
+
+  /** Where the parts of the planet backdrop are drawn. */
+  const sky = (stage: ChapterStage): number[][] => {
+    const out: number[][] = [];
+    stage.scene.updateMatrixWorld(true);
+    stage.slots[0]!.root.traverse((o) => out.push([...o.matrixWorld.elements]));
+    return out;
+  };
+
+  it('puts the planet back exactly, and never moves the stars', () => {
+    const [, art] = beats.find(([id]) => id === 'ch06.donum')!;
+    const plain = build(art);
+    const stage = build(art, SMALL[4]![1]);
+    const stars = (s: ChapterStage): number[] =>
+      s.scene.getObjectByName('stars')!.matrixWorld.elements;
+    expect(stars(stage)).toEqual(stars(plain));
+    expect(sky(stage)).not.toEqual(sky(plain));
+    stage.frame(USUAL);
+    expect(sky(stage)).toEqual(sky(plain));
+    plain.dispose();
+    stage.dispose();
+  });
+
   const places = (stage: ChapterStage): number[] =>
     stage.slots.flatMap((slot) => {
       const at = slot.root.getWorldPosition(new THREE.Vector3());

@@ -78,6 +78,85 @@ export function fadeLevel(elapsedSeconds: number, periodSeconds: number, min = 0
   return min + (1 - min) * wave;
 }
 
+/*
+ * The planet of the 'planet' backdrop: low on the right, where the props hang above it and the
+ * cast stand to its left, so each reads as its own thing (T-1959). It is whole, because a wide
+ * window's side bars are sky-coloured and a planet cut by the frame would look sliced. It is near
+ * enough that the stars, on their shell further out, cannot show through it.
+ */
+const PLANET_CENTRE = [17.6, -3.8, -30.4] as const;
+const PLANET_RADIUS = 5.85;
+/** The stage camera stands at (0, 0, EYE_Z), looking along -z. */
+const EYE_Z = 8;
+/** How far in front of the camera the planet's centre is. */
+const PLANET_DEPTH = EYE_Z - PLANET_CENTRE[2];
+/** The camera looks down on it, so the north pole leans away: ice seen edge-on is a white line. */
+const PLANET_TILT = -0.35;
+
+/** A round thing as the stage camera sees it, measured on the z = 0 plane. */
+export interface Disc {
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+}
+
+/** A ball looks this much further from the middle than its centre alone would. */
+const PLANET_OUT =
+  (EYE_Z * PLANET_DEPTH) / (PLANET_DEPTH * PLANET_DEPTH - PLANET_RADIUS * PLANET_RADIUS);
+
+/** Where the planet usually shows. */
+export const PLANET_DISC: Disc = {
+  x: PLANET_CENTRE[0] * PLANET_OUT,
+  y: PLANET_CENTRE[1] * PLANET_OUT,
+  r: (EYE_Z * PLANET_RADIUS) / Math.sqrt(PLANET_DEPTH * PLANET_DEPTH - PLANET_RADIUS ** 2),
+};
+
+/**
+ * Poses the planet's holder (the ball first, then its rim of air) with the ball's centre at
+ * `x`, `y` and its usual depth; `size` is a share of the usual size. Far from the middle of the
+ * view a ball projects as an egg. So the holder faces the camera, x pointing away from the
+ * middle, and is narrowed by the cosine of that angle.
+ */
+function posePlanet(
+  three: ThreeModule,
+  globe: THREE.Object3D,
+  x: number,
+  y: number,
+  size: number,
+): void {
+  const centre = new three.Vector3(x, y, PLANET_CENTRE[2]);
+  const eye = new three.Vector3(0, 0, EYE_Z);
+  const sight = centre.clone().sub(eye).normalize();
+  const outward = new three.Vector3(x, y, 0);
+  outward.addScaledVector(sight, -outward.dot(sight)).normalize();
+  const back = sight.clone().negate();
+  const up = back.clone().cross(outward);
+  globe.position.copy(centre);
+  globe.quaternion.setFromRotationMatrix(new three.Matrix4().makeBasis(outward, up, back));
+  globe.scale.set(-sight.z * size, size, size); // the camera looks along -z
+  const [sphere, air] = globe.children as [THREE.Object3D, THREE.Object3D];
+  // The surface is not turned with its holder, so its baked light still comes from the upper left.
+  const tilt = new three.Quaternion().setFromAxisAngle(new three.Vector3(1, 0, 0), PLANET_TILT);
+  sphere.quaternion.copy(globe.quaternion).invert().multiply(tilt);
+  // The rim of air sits just behind, on the same line of sight, its lit side upper left.
+  air.position.z = -0.05 * centre.distanceTo(eye);
+  air.rotation.z = -Math.atan2(outward.y, outward.x);
+}
+
+/**
+ * Moves the planet of a 'planet' backdrop to show as `disc`, or back to its usual place with
+ * none. The stars stay. Any other backdrop is left alone.
+ */
+export function placePlanet(three: ThreeModule, backdrop: THREE.Object3D, disc?: Disc): void {
+  const globe = backdrop.getObjectByName('planet');
+  if (!globe) return;
+  if (!disc) return posePlanet(three, globe, PLANET_CENTRE[0], PLANET_CENTRE[1], 1);
+  // The radius and centre that show as the disc: the two sums above, the other way round.
+  const radius = (disc.r * PLANET_DEPTH) / Math.hypot(EYE_Z, disc.r);
+  const out = (EYE_Z * PLANET_DEPTH) / (PLANET_DEPTH * PLANET_DEPTH - radius * radius);
+  posePlanet(three, globe, disc.x / out, disc.y / out, radius / PLANET_RADIUS);
+}
+
 /** Number of galaxy layers in the 'redshift-field' backdrop, near to far. */
 export const REDSHIFT_LAYERS = 5;
 
@@ -320,51 +399,35 @@ export function buildBackdrop(three: ThreeModule, id: string): THREE.Object3D {
     );
     fade(m, 12);
   } else if (id === 'planet') {
-    // Low on the right: the props hang above it and the cast stand to its left, so each reads
-    // as its own thing (T-1959). It is whole, because a wide window's side bars are sky-coloured
-    // and a planet cut by the frame would look sliced. It is near enough that the stars, on
-    // their shell further out, cannot show through it.
-    const centre = new three.Vector3(17.6, -3.8, -30.4);
-    const radius = 5.85;
-    const eye = new three.Vector3(0, 0, 8);
-    // The camera looks down on it, so the north pole leans away: ice seen edge-on is a white line.
-    const tilt = new three.Quaternion().setFromAxisAngle(new three.Vector3(1, 0, 0), -0.35);
-    const toEye = eye.clone().sub(centre).applyQuaternion(tilt.clone().invert()).toArray();
+    // The camera's direction from the ball, as its tilted surface sees it, for the baked light.
+    const tilt = new three.Quaternion().setFromAxisAngle(new three.Vector3(1, 0, 0), PLANET_TILT);
+    const toEye = new three.Vector3(0, 0, EYE_Z)
+      .sub(new three.Vector3(...PLANET_CENTRE))
+      .applyQuaternion(tilt.invert())
+      .toArray();
     const tex = dataTexture(three, litPlanetPixels(seed, 512, 256, toEye), 512, 256);
     tex.wrapS = three.RepeatWrapping;
     tex.anisotropy = 4;
-    // Far from the middle of the view a ball projects as an egg. So its holder faces the
-    // camera, x pointing away from the middle, and is narrowed by the cosine of that angle.
-    const sight = centre.clone().sub(eye).normalize();
-    const outward = new three.Vector3(centre.x, centre.y, 0);
-    outward.addScaledVector(sight, -outward.dot(sight)).normalize();
-    const back = sight.clone().negate();
-    const up = back.clone().cross(outward);
     const globe = new three.Group();
-    globe.position.copy(centre);
-    globe.quaternion.setFromRotationMatrix(new three.Matrix4().makeBasis(outward, up, back));
-    globe.scale.x = -sight.z; // the camera looks along -z
+    globe.name = 'planet';
     group.add(globe);
     const sphere = new three.Mesh(
-      new three.SphereGeometry(radius, 96, 64),
+      new three.SphereGeometry(PLANET_RADIUS, 96, 64),
       new three.MeshBasicMaterial({ map: tex }),
     );
-    // The surface is not turned with its holder, so its baked light still comes from the upper left.
-    sphere.quaternion.copy(globe.quaternion).invert().multiply(tilt);
     globe.add(sphere);
-    // The rim of air sits just behind, on the same line of sight.
     const reach = 1.3;
+    const edge = PLANET_RADIUS * 2 * reach * 1.05;
     const air = new three.Mesh(
-      new three.PlaneGeometry(radius * 2 * reach * 1.05, radius * 2 * reach * 1.05),
+      new three.PlaneGeometry(edge, edge),
       new three.MeshBasicMaterial({
         map: roundTexture(three, airPixels(256, reach)),
         transparent: true,
         depthWrite: false,
       }),
     );
-    air.position.z = -0.05 * centre.distanceTo(eye);
-    air.rotation.z = -Math.atan2(outward.y, outward.x); // its lit side stays upper left
     globe.add(air);
+    placePlanet(three, group);
   } else if (id === 'galaxies') {
     // Size on screen, place and picture size for each.
     const looks: [number, number, number, number][] = [

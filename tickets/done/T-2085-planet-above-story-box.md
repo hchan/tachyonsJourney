@@ -2,7 +2,7 @@
 id: T-2085
 title: The story planet rises above a tall story box
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal
