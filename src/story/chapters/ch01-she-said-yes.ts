@@ -80,7 +80,7 @@ export const ch01: Chapter = {
     },
     {
       id: 'ch01.apart',
-      art: { cast: ['tachyon'] },
+      art: { cast: ['tachyon'], moods: { tachyon: 'sad' } },
       lines: [
         {
           id: 'ch01.apart.1',
