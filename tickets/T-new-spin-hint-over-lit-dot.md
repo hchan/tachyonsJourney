@@ -1,6 +1,6 @@
 ---
 id: T-new
-title: Spin pair lit up dot dips under Hint at 480x270 with the largest text
+title: Spin pair ring in small windows, clear of Hint and steady during a round
 kind: bug
 status: draft
 chapter: ch01
@@ -18,10 +18,13 @@ In a 480x270 window at the largest text size, the side ring's lit "up" dot reach
 
 Seen in headless Chrome while building T-2005; T-2005 did not change the side ring's place.
 
+Also, from the leak review of T-2005 (by reading `wordsReachRing()`, not seen happening): near the window size where the ring changes sides, a status or rule line that wraps differently could change the height of the words, so the ring might jump between the middle and the side during a round. First check whether it can happen. If it can, change sides only on a resize or a text size change, or leave room for the tallest line.
+
 ## Acceptance
 
 - [ ] A test that fails without the change.
 - [ ] A picture at 480x270, largest text, with the "up" dot lit, shows it clear of the Hint button.
+- [ ] The ring stays on one side through a whole round at window sizes near the change, shown by a test, or a note here says why it cannot jump.
 
 ## Notes / DO NOT
 
