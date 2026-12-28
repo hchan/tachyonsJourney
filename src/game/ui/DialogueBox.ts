@@ -99,8 +99,10 @@ export class DialogueBox {
   private readonly hintEl: HTMLElement;
   private readonly copyEl: HTMLElement;
   private readonly visualEl: HTMLElement;
-  /** A down chevron under the box while words are below it. */
+  /** A down chevron under the box while words are below it. A click on it does what a click on the box does. */
   private readonly cueEl: HTMLElement;
+  /** Whether the latest single click was on the chevron. */
+  private fromCue = false;
   private observer: ResizeObserver | undefined;
   private frame: number | undefined;
   /** Width and font size the words were last wrapped to. */
@@ -203,7 +205,8 @@ export class DialogueBox {
       background: 'rgba(27, 37, 64, 0.94)',
       color: '#ffffff',
       boxShadow: 'inset 0 0 0 2px #7f9cf0, 0 3px 8px rgba(0, 0, 0, 0.45)',
-      pointerEvents: 'none',
+      pointerEvents: 'auto',
+      cursor: 'pointer',
       zIndex: '3',
     });
     const chevron = this.doc.createElement('span');
@@ -221,6 +224,9 @@ export class DialogueBox {
     el.append(this.speakerEl, this.visualEl);
     el.addEventListener('click', this.onAdvance);
     el.addEventListener('scroll', this.updateCue);
+    this.cueEl.addEventListener('click', this.onAdvance);
+    this.cueEl.addEventListener('mousedown', this.onCueDown);
+    this.doc.addEventListener('click', this.onDocClick);
     // On the document, so Enter/Space work after a click on the canvas (focus on the body).
     this.doc.addEventListener('keydown', this.onKey);
     // The live region is a sibling, not a child: screen readers flatten a button's children.
@@ -400,6 +406,20 @@ export class DialogueBox {
     this.next();
   };
 
+  /** A press on the chevron must not take the keyboard focus off the box. */
+  private readonly onCueDown = (e: Event): void => {
+    e.preventDefault();
+  };
+
+  /** The chevron goes once the last words are up, so the second click of a double click lands behind it. */
+  private readonly onDocClick = (e: MouseEvent): void => {
+    const target = e.target as Node | null;
+    const onCue = this.cueEl.contains(target);
+    if (e.detail === 1) this.fromCue = onCue;
+    // A click on the box has already moved on through its own listener.
+    else if (e.detail > 1 && this.fromCue && !onCue && !this.element.contains(target)) this.onAdvance();
+  };
+
   private readonly onKey = (e: KeyboardEvent): void => {
     // After the last line there is nothing to advance, so leave the key alone.
     if (!this.line) return;
@@ -435,6 +455,9 @@ export class DialogueBox {
     this.observer = undefined;
     if (this.frame !== undefined) this.doc.defaultView?.cancelAnimationFrame(this.frame);
     this.frame = undefined;
+    this.cueEl.removeEventListener('click', this.onAdvance);
+    this.cueEl.removeEventListener('mousedown', this.onCueDown);
+    this.doc.removeEventListener('click', this.onDocClick);
     this.cueEl.remove();
     this.doc.removeEventListener('keydown', this.onKey);
     this.element.remove();
