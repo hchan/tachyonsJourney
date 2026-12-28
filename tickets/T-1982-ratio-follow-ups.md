@@ -2,7 +2,7 @@
 id: T-1982
 title: Ratio mixer test gaps and refit when the hint toggles
 kind: bug
-status: draft
+status: ready
 chapter: ch09
 parent: T-1933
 priority: low
