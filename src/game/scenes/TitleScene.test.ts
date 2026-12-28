@@ -61,6 +61,7 @@ const {
   TITLE_BUTTONS_CSS,
   TITLE_LINK_CLEAR_CSS,
   TITLE_CAPTION_CSS,
+  TITLE_FIT_CSS,
 } = await import('./TitleScene');
 
 class FakeEl {
@@ -1725,14 +1726,43 @@ describe('title opening in a very small window (T-2018)', () => {
     return { ...a, root, button, press };
   }
 
-  it.each(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'])(
-    '%s brings the focused button into view, instead of its own scroll',
+  it('ArrowDown brings the focused button into view, instead of its own scroll', () => {
+    const t = opened(116);
+    expect(t.press('ArrowDown')).toHaveBeenCalledOnce();
+    expect(t.button.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' });
+  });
+
+  it.each(['ArrowUp', 'ArrowLeft', 'ArrowRight'])(
+    '%s does not scroll down from the top, and leaves ArrowDown its reveal',
     (key) => {
       const t = opened(116);
-      expect(t.press(key)).toHaveBeenCalledOnce();
-      expect(t.button.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'nearest' });
+      expect(t.press(key)).not.toHaveBeenCalled();
+      expect(t.button.scrollIntoView).not.toHaveBeenCalled();
+      expect(t.press('ArrowDown')).toHaveBeenCalledOnce();
+      expect(t.button.scrollIntoView).toHaveBeenCalledOnce();
     },
   );
+
+  it('comes back from the trailer with the name still in view', () => {
+    const { ctl, dir } = setup(mid);
+    ctl.dispose();
+    Object.assign(dir, { playTrailer: () => true });
+    const next = createTitleController({
+      doc: fakeDoc,
+      host: new FakeEl('div') as unknown as HTMLElement,
+      director: () => dir as never,
+      storage: undefined,
+      osPrefersReduced: () => false,
+    });
+    const focus = vi.spyOn(FakeEl.prototype, 'focus');
+    try {
+      expect(next.focusTrailer()).toBe(true);
+      expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+    } finally {
+      focus.mockRestore();
+      next.dispose();
+    }
+  });
 
   it('reveals on the first arrow only, so the arrows can scroll back up to the name', () => {
     const t = opened(116);
@@ -1773,6 +1803,117 @@ describe('title opening in a very small window (T-2018)', () => {
     expect(t.root.listeners.has('keydown')).toBe(true);
     t.ctl.dispose();
     expect(t.root.listeners.has('keydown')).toBe(false);
+  });
+});
+
+describe('name and button together in a tiny window (T-2022)', () => {
+  const TINY = '(max-height:330px), (max-width:586px)';
+  const ABOVE = 'html[data-text-size]:not([data-text-size="normal"]) ';
+  const BIG = 'html:is([data-text-size="huge"],[data-text-size="max"]) ';
+  const SECTION = '.ui-root > section[aria-label="Title"]';
+  const BUTTON = `${SECTION} [data-title-buttons]>button`;
+  /** The rules inside the media block with this query: each selector's declarations, joined. */
+  const block = (query: string): Map<string, string> => {
+    const css = String(TITLE_FIT_CSS)
+      .split('@media ')
+      .find((part) => part.startsWith(`${query}{`));
+    const inside = (css ?? '').slice(query.length + 1, -1);
+    const rules = new Map<string, string>();
+    for (const [, selector, body] of inside.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const before = rules.get(selector!);
+      rules.set(selector!, before ? `${before};${body}` : body!);
+    }
+    return rules;
+  };
+  /** A CSS length in px, for a 480x270 window, a root font size and the smallest UI scale. */
+  const px = (value: string, rem: number): number => {
+    const sum = value
+      .replaceAll('var(--ui-scale,1)', '0.75')
+      .replaceAll('var(--stage-w, 100vw)', '480')
+      .replaceAll('var(--stage-h, 100vh)', '270')
+      .replaceAll('env(safe-area-inset-top)', '0')
+      .replaceAll('100vh', '270')
+      .replaceAll('56.25vw', '270')
+      .replace(/([\d.]+)rem/g, `($1 * ${rem})`)
+      .replaceAll('px', '')
+      .replaceAll('calc(', '(')
+      .replaceAll('max(', 'Math.max(')
+      .replaceAll('min(', 'Math.min(');
+    return new Function(`return ${sum}`)() as number;
+  };
+  const nameSize = (rem: number): number => {
+    const rule = block(TINY).get(`${ABOVE}${SECTION}>h1`) ?? '';
+    return px(/font-size:(.*?) !important/.exec(rule)?.[1] ?? '0', rem);
+  };
+
+  it('puts its sheet in the section, so it goes when the title does', () => {
+    const { root } = buildTitleDom(fakeDoc, {
+      showContinue: false,
+      onNewGame: vi.fn(),
+      onContinue: vi.fn(),
+    }) as unknown as { root: FakeEl };
+    expect(root.children.map((c) => c.textContent)).toContain(TITLE_FIT_CSS);
+  });
+
+  it('leaves normal text, and any window over 800x450, as they were', () => {
+    const queries = [...String(TITLE_FIT_CSS).matchAll(/@media ([^{]+)\{/g)].map((m) => m[1]);
+    expect(queries).toEqual(['(max-height:450px), (max-width:800px)', TINY, '(max-height:330px)']);
+    expect(String(TITLE_FIT_CSS).startsWith('@media ')).toBe(true);
+    for (const query of queries) {
+      for (const selector of block(query!).keys()) {
+        expect([ABOVE, BIG].some((at) => selector.startsWith(at))).toBe(true);
+      }
+    }
+  });
+
+  it.each([
+    ['large', 20, 1.25],
+    ['huge', 24, 1.5],
+    ['largest', 32, 2],
+  ])('keeps the name bigger than the button text at %s text', (_label, rem) => {
+    const button = 1.5 * rem * 0.75;
+    expect(nameSize(rem)).toBeGreaterThan(button);
+    // One line: the name is about 9.7 of its font sizes wide in the serif, 10.5 in the plain font.
+    expect(nameSize(rem) * 10.5).toBeLessThan(480 - 15);
+  });
+
+  it('holds the name and a two-line button above the edge at 480x270, largest text', () => {
+    const rem = 32;
+    const rules = block(TINY);
+    const button = rules.get(`${ABOVE}${BUTTON}`) ?? '';
+    const padding = px(/padding:(\S+)/.exec(button)?.[1] ?? '99px', rem);
+    const lineHeight = Number(/line-height:([\d.]+)/.exec(button)?.[1]);
+    const gap = px(/gap:(\S+)/.exec(rules.get(`${ABOVE}${SECTION}`) ?? '')?.[1] ?? '99px', rem);
+    // Two 2px borders, two lines of text.
+    const buttonHeight = 4 + 2 * padding + 2 * 1.5 * rem * 0.75 * lineHeight;
+    const caption = px(CAPTION_CLEAR, rem);
+    const link = px(/border-bottom:(.*) solid transparent\}/.exec(TITLE_LINK_CLEAR_CSS)![1]!, rem);
+    const ring = 5;
+    expect(nameSize(rem) + gap + buttonHeight + ring).toBeLessThanOrEqual(270 - caption - link);
+  });
+
+  it('keeps the name on one line in a short window at huge and largest text', () => {
+    const rule = block('(max-height:450px), (max-width:800px)').get(`${BIG}${SECTION}>h1`) ?? '';
+    const size = /font-size:(.*?) !important/.exec(rule)?.[1] ?? '0';
+    // The wider plain font: about 10.5 of its font sizes.
+    expect(px(size, 32) * 10.5).toBeLessThan(480 - 15);
+    expect(px(size, 32)).toBeGreaterThan(1.5 * 32 * 0.75);
+  });
+
+  it('leaves room beside a full-width button for its focus ring', () => {
+    // The tiny windows are all inside this one. !important: the button has its own inline width.
+    const rules = block('(max-height:450px), (max-width:800px)');
+    expect(rules.get(`${ABOVE}${BUTTON}`)).toBe('max-width:calc(100% - 10px) !important');
+  });
+
+  it('moves "Early preview" to the corner only where height is shortest and text is largest', () => {
+    const rules = block('(max-height:330px)');
+    // Out of the scroll box it would show half hidden behind a panel, so it goes while one is open.
+    // Panels mount outside the title and its `.ui-root`, so the whole page is searched.
+    const underPanel = `${BIG}body:has([aria-modal="true"]:not([hidden],[hidden] *)) ${SECTION}>h1+p`;
+    expect([...rules.keys()]).toEqual([`${BIG}${SECTION}>h1+p`, underPanel]);
+    expect(rules.get(`${BIG}${SECTION}>h1+p`)).toContain('position:fixed;left:8px;bottom:8px');
+    expect(rules.get(underPanel)).toBe('visibility:hidden');
   });
 });
 
