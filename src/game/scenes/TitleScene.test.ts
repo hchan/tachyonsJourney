@@ -40,6 +40,7 @@ vi.mock('../../three/stages/PlanetStage', () => ({
 import { newSave } from '../../core/contracts';
 import { contrastRatio } from '../../core/contrast';
 import { SAVE_KEY } from '../../core/save';
+import { CAPTION_CLEAR } from '../ui/SoundCaption';
 
 const {
   titleScale,
@@ -58,6 +59,7 @@ const {
   openChapterSelectLazy,
   TITLE_BUTTONS_CSS,
   TITLE_LINK_CLEAR_CSS,
+  TITLE_CAPTION_CSS,
 } = await import('./TitleScene');
 
 class FakeEl {
@@ -214,6 +216,75 @@ describe('title button layout switch', () => {
     [1920, 1080],
   ])('keeps one column at %ix%i, where it fits', (width, height) => {
     expect(rows(width, height)).toBe(false);
+  });
+});
+
+describe('sound captions over the title (T-1991)', () => {
+  const SECTION = '.ui-root > section[aria-label="Title"]';
+  const CAPTION = '.ui-root:has(> section[aria-label="Title"]) > .sound-caption';
+  const build = (): FakeEl =>
+    buildTitleDom(fakeDoc, { showContinue: false, onNewGame: vi.fn(), onContinue: vi.fn() })
+      .root as unknown as FakeEl;
+  /** The rules outside the media block, and the block itself. */
+  const plain = (): string => String(TITLE_CAPTION_CSS).split('@media ')[0]!;
+  const column = (): string => String(TITLE_CAPTION_CSS).split('@media ')[1] ?? '';
+  const body = (css: string, selector: string): string => {
+    const found = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((m) => m[1] === selector);
+    return found?.[2] ?? '';
+  };
+
+  it('puts its sheet in the section, so it goes when the title does', () => {
+    const sheets = build().children.filter((c) => c.tag === 'style');
+    expect(sheets.map((c) => c.textContent)).toContain(TITLE_CAPTION_CSS);
+  });
+
+  it('lifts the caption above the section, under the dialogs, and never lets it take a click', () => {
+    const z = Number(/z-index:(\d+) !important/.exec(body(plain(), CAPTION))?.[1]);
+    expect(z).toBeGreaterThan(Number(build().style['zIndex']));
+    expect(z).toBeLessThan(20);
+    expect(TITLE_CAPTION_CSS).not.toContain('pointer-events');
+  });
+
+  it('always leaves the caption its line, outside the scroll box, so nothing jumps or passes under', () => {
+    expect(body(plain(), SECTION)).toBe(`border-top:${CAPTION_CLEAR} solid transparent`);
+  });
+
+  it('keeps the column centred in the whole picture while there is room to spare', () => {
+    const gap = build().style['gap'];
+    // Both spacers take back the gap they add; the lower one starts a caption line taller.
+    expect(body(plain(), `${SECTION}::before`)).toBe(
+      `content:"";flex:1 1 0px;margin-bottom:-${gap}`,
+    );
+    expect(body(plain(), `${SECTION}::after`)).toBe(
+      `content:"";flex:1 1 ${CAPTION_CLEAR};margin-top:-${gap}`,
+    );
+  });
+
+  it('gives one column at normal text no line, and the top-left corner instead', () => {
+    const rows = /@media \(max-height:(\d+)px\), \(max-width:(\d+)px\)/.exec(TITLE_BUTTONS_CSS)!;
+    expect(column().split('{')[0]).toBe(
+      `(min-height:${Number(rows[1]) + 1}px) and (min-width:${Number(rows[2]) + 1}px)`,
+    );
+    const inside = column().slice(column().indexOf('{') + 1, -1);
+    const normal = 'html[data-text-size="normal"] ';
+    expect(body(inside, `${normal}${SECTION}`)).toBe('border-top:0');
+    expect(body(inside, `${normal}${SECTION}::before,${normal}${SECTION}::after`)).toBe(
+      'content:none',
+    );
+    expect(body(inside, `${normal}${CAPTION}`)).toBe(
+      'left:max(0.75rem, env(safe-area-inset-left)) !important;transform:none !important;' +
+        // The heading starts about a fifth of the stage in: the box, padding and all, stops short.
+        'max-width:calc(18% - 1.5rem) !important',
+    );
+  });
+
+  it('draws the rows closer in a short window, so the title still opens at its top', () => {
+    const short = String(TITLE_CAPTION_CSS).split('@media ')[2] ?? '';
+    expect(short.split('{')[0]).toBe('(max-height:450px), (max-width:800px)');
+    const inside = short.slice(short.indexOf('{') + 1, -1);
+    expect(body(inside, SECTION)).toBe('gap:0.5rem !important');
+    expect(body(inside, `${SECTION}::before`)).toBe('margin-bottom:-0.5rem');
+    expect(body(inside, `${SECTION}::after`)).toBe('margin-top:-0.5rem');
   });
 });
 
