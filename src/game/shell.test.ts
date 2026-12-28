@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../core/contracts';
 import type { ChapterId, Settings } from '../story/types';
 import { uiFont } from '../core/uiScale';
@@ -530,6 +530,99 @@ describe('createShell', () => {
     s.btn('Settings').dispatch('click');
     vi.doUnmock('./ui/SettingsPanel');
     vi.resetModules();
+  });
+});
+
+describe('a Fact book whose code fails to load (T-2080)', () => {
+  afterEach(() => {
+    vi.doUnmock('./ui/FactBookPanel');
+    vi.resetModules();
+  });
+
+  const dialog = (s: { parent: FakeEl }, title: string): FakeEl | undefined =>
+    s.parent.all().find((e) => e.attrs['aria-labelledby'] === title);
+
+  function pressFactBook(s: { btn(t: string): FakeEl }): FakeEl {
+    s.btn('Menu').dispatch('click');
+    const button = s.btn('Fact book');
+    button.focus();
+    button.dispatch('click');
+    return button;
+  }
+
+  /** A shell whose Fact book load stays pending until `fail()`. */
+  async function held() {
+    vi.resetModules();
+    let reject: ((e: Error) => void) | undefined;
+    vi.doMock('./ui/FactBookPanel', () => new Promise((_, r) => (reject = r)));
+    const { createShell: fresh } = await import('./shell');
+    const s = setup({ create: fresh });
+    pressFactBook(s);
+    await vi.waitFor(() => expect(reject).toBeDefined(), WAIT);
+    const fail = async (): Promise<void> => {
+      reject?.(new Error('chunk failed'));
+      // The rejection reaches the shell through microtasks only, so any timer runs after it.
+      await new Promise((r) => setTimeout(r, 20));
+    };
+    return { s, fail };
+  }
+
+  it('leaves the menu usable, focus on the Fact book button, and a second press tries again', async () => {
+    vi.resetModules();
+    let loads = 0;
+    vi.doMock('./ui/FactBookPanel', async () => {
+      if (++loads === 1) throw new Error('chunk failed');
+      return vi.importActual('./ui/FactBookPanel');
+    });
+    const { createShell: fresh } = await import('./shell');
+    const s = setup({ create: fresh });
+    const button = pressFactBook(s);
+    s.doc.activeElement = null; // a browser drops the focus from an inert dialog
+    await vi.waitFor(() => expect(dialog(s, 'pause-title')?.attrs.inert).toBeUndefined(), WAIT);
+    expect(dialog(s, 'pause-title')?.attrs['aria-hidden']).toBeUndefined();
+    expect(s.doc.activeElement).toBe(button);
+    expect(s.director.resume).not.toHaveBeenCalled();
+    button.dispatch('click');
+    await vi.waitFor(() => expect(dialog(s, 'fact-book-title')).toBeDefined(), WAIT);
+    expect(loads).toBe(2);
+  });
+
+  it('changes nothing when it arrives after Resume', async () => {
+    const { s, fail } = await held();
+    s.btn('Resume').dispatch('click');
+    s.btn('Menu').focus(); // the player has moved on
+    await fail();
+    expect(s.doc.activeElement).toBe(s.btn('Menu'));
+    expect(s.director.resume).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not release a reopened Menu that has Settings on top', async () => {
+    const { s, fail } = await held();
+    s.btn('Resume').dispatch('click');
+    s.btn('Menu').dispatch('click');
+    s.btn('Settings').dispatch('click');
+    await settingsUp(s);
+    const focus = s.doc.activeElement;
+    await fail();
+    expect(dialog(s, 'pause-title')?.attrs.inert).toBe('');
+    expect(s.doc.activeElement).toBe(focus);
+  });
+
+  it('changes nothing when it arrives after the shell is destroyed', async () => {
+    const { s, fail } = await held();
+    s.shell.destroy();
+    s.doc.activeElement = null;
+    await fail();
+    expect(s.doc.activeElement).toBeNull();
+    expect(s.parent.kids).toHaveLength(0);
+  });
+
+  it('two quick presses open one Fact book', async () => {
+    const s = setup();
+    pressFactBook(s).dispatch('click');
+    await vi.waitFor(() => expect(dialog(s, 'fact-book-title')).toBeDefined(), WAIT);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(s.parent.all().filter((e) => e.attrs['aria-labelledby'] === 'fact-book-title')).toHaveLength(1);
   });
 });
 

@@ -2,7 +2,7 @@
 id: T-2080
 title: The Menu works again if the Fact book fails to load
 kind: bug
-status: ready
+status: done
 chapter: all
 parent: none
 priority: normal

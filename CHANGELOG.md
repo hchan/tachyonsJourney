@@ -1733,3 +1733,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In Molly's climb, the moon now sits higher in the sky, so it is no longer behind the mission words when the text is large. (T-2064)
 - During a mini-game, clicking beside the open Menu, Settings or Fact book no longer presses the game's buttons or skips the game. (T-2084)
 - On the title screen, holding Enter no longer reopens the window you just closed, and no longer goes on by itself to start a new game, pick a chapter or answer the fact quiz. (T-2078)
+- If the Fact book fails to load from the pause menu, the menu no longer gets stuck, so you can carry on without reloading the page. (T-2080)

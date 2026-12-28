@@ -158,19 +158,28 @@ export function createShell({ doc, win, game, director, uiRoot }: ShellOptions):
     onOpenFactBook: () => {
       if (factPanel) return;
       const seq = ++factSeq;
+      const opener = doc.activeElement as (HTMLElement & { focus(): void }) | null;
       menu.setInert(true);
-      // Lazy, as TitleScene's Fact book will be once it stops importing the panel statically.
-      void import('./ui/FactBookPanel').then(({ openFactBookPanel }) => {
-        if (destroyed || seq !== factSeq || factPanel) return;
-        factPanel = openFactBookPanel(doc, host, {
-          groups: factBook(CHAPTERS, director.state),
-          onClose: () => {
-            factPanel = null;
-            menu.setInert(false);
-            if (!silent && !destroyed && menu.isOpen()) menu.close({ resume: true });
-          },
-        });
-      });
+      // Lazy: the panel's code is fetched on the click, so it stays out of the entry chunk.
+      import('./ui/FactBookPanel').then(
+        ({ openFactBookPanel }) => {
+          if (destroyed || seq !== factSeq || factPanel) return;
+          factPanel = openFactBookPanel(doc, host, {
+            groups: factBook(CHAPTERS, director.state),
+            onClose: () => {
+              factPanel = null;
+              menu.setInert(false);
+              if (!silent && !destroyed && menu.isOpen()) menu.close({ resume: true });
+            },
+          });
+        },
+        () => {
+          // The code could not be loaded: leave the menu usable.
+          if (destroyed || seq !== factSeq) return;
+          menu.setInert(false);
+          if (opener && typeof opener.focus === 'function') opener.focus();
+        },
+      );
     },
     onExitToTitle: () => {
       closePanel();
