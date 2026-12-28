@@ -1642,3 +1642,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The redshift game now marks with dashes where each galaxy's line was before space stretched its light. (T-1986)
 - In the magnet-and-wire game, a press made while the wire is still wobbling now only brings up the next picture and is not counted as an answer. (T-1985)
 - The woolly mammoth fossil is now drawn as a skull with curved tusks, without ears or a trunk. (T-1984)
+- Give the two long memory tests a longer time limit (T-2003)

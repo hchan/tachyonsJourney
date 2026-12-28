@@ -2,7 +2,7 @@
 id: T-2003
 title: Give the two long memory tests a longer time limit
 kind: test
-status: ready
+status: done
 chapter: all
 priority: high
 size: S

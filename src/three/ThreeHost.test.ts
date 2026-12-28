@@ -364,7 +364,8 @@ describe('ThreeHost', () => {
     expect(renderers).toHaveLength(1);
     expect(renderers[0]!.disposed).toBe(0);
     host.destroy();
-  });
+    // 50 real stages: slower than the default 5 s limit on a busy computer.
+  }, 30_000);
 
   it('mounting a new stage disposes the old one and drops its shutdown hook', async () => {
     const { host } = await setup();

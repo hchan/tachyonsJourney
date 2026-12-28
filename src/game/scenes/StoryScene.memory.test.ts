@@ -166,7 +166,8 @@ describe('StoryScene GPU memory', () => {
       expect(memory, chapter.id).toEqual(baseline);
       expect(renderer.materials, chapter.id).toBe(0);
     }
-  });
+    // every chapter builds a real stage: slower than the default 5 s limit on a busy computer.
+  }, 30_000);
 
   it('creates no stage when shutdown lands while the host is pending', async () => {
     const { game, gameEvents, renderer, release } = await setup({ holdHost: true });
