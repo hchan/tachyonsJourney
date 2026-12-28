@@ -2694,4 +2694,91 @@ describe('StringGame friend sizes', () => {
     expect(offsets.every((v, i) => v >= 0 && v <= (offsets[i - 1] ?? 1))).toBe(true);
     expect(s.state.offset).toBe(0);
   });
+
+  /** His height in each of `n` frames of `dt` ms. */
+  const heights = (game: ReturnType<typeof built>, n: number, dt: number): number[] =>
+    Array.from({ length: n }, () => {
+      h!.update(dt);
+      return game.tachyon().y;
+    });
+  const spread = (v: number[]): number => Math.max(...v) - Math.min(...v);
+  /** Frame lengths (ms) at 30, 60 and 120 frames a second. */
+  const RATES = [1000 / 30, 1000 / 60, 1000 / 120];
+  /** Longer than update() allows one step to be. */
+  const LONG_FRAME = 250;
+
+  /** Ends a game, so that the next one starts from a fresh string. */
+  const leave = (): void => {
+    h!.shutdown();
+    h!.restore();
+    h = undefined;
+  };
+
+  it.each(REAL)('holds still under a pointer held away from the string (%s)', (_, screen) => {
+    // Above and below, from just outside the string's zone to past anywhere he can go.
+    for (const off of [-300, -100, -45, -20, 50, 70, 120, 300]) {
+      for (const dt of RATES) {
+        const at = `${off} at ${dt.toFixed(1)} ms`;
+        const { game, s, string } = still(screen);
+        const rest = game.tachyon().y;
+        const ptr = string + off;
+        // Which way the pointer is from him. In a tight window it can already be on him.
+        const toward = Math.abs(ptr - rest) > 12 ? Math.sign(ptr - rest) : 0;
+        s.input.emit('pointerdown', { worldY: ptr });
+        const way = [rest, ...heights(game, 1, LONG_FRAME), ...heights(game, 2000 / dt, dt)];
+        // Straight there: never back the way he came.
+        way.slice(1).forEach((y, i) => expect((y - way[i]!) * toward, at).toBeGreaterThan(-1e-6));
+        const there = way.at(-1)!;
+        if (toward) expect((there - rest) * toward, at).toBeGreaterThan(0);
+        else expect(there, at).toBe(rest);
+        const held = [there, ...heights(game, 60, dt), ...heights(game, 1, LONG_FRAME)];
+        expect(spread(held), at).toBeLessThan(1e-6);
+        s.input.emit('pointerup');
+        heights(game, 40, 100);
+        expect(game.tachyon().y, at).toBeCloseTo(rest);
+        leave();
+      }
+    }
+  });
+
+  it.each(REAL.filter(([name]) => name === '1280x720' || name === '640x360'))(
+    'stays where he is for a pointer put on him away from the string (%s)',
+    (_, screen) => {
+      const { game, s, keys, css } = still(screen);
+      keys.emit('keydown-UP');
+      heights(game, 20, 50);
+      keys.emit('keyup-UP');
+      const y = game.tachyon().y;
+      // Just off his middle, either way, inside the dead zone.
+      for (const off of [0, -2 / css, 2 / css]) {
+        s.input.emit('pointerdown', { worldY: y + off });
+        for (const now of heights(game, 60, 1000 / 60)) expect(now, `${off}`).toBeCloseTo(y, 6);
+        s.input.emit('pointerup');
+      }
+    },
+  );
+
+  it.each([-100, 100])('holds still while the string sways under him (pointer %i)', (off) => {
+    for (const dt of RATES) {
+      const game = built(false, REAL[0]![1]);
+      skipOpening(h!);
+      h!.update(50);
+      const s = h!.scene as unknown as {
+        input: { emit(e: string, p: { worldY: number }): void };
+        stringAt(x: number): number;
+        tachyonX(): number;
+      };
+      const string = (): number => s.stringAt(s.tachyonX());
+      const start = string();
+      const ptr = start + off;
+      s.input.emit('pointerdown', { worldY: ptr });
+      heights(game, 1500 / dt, dt);
+      const held = [...heights(game, 5000 / dt, dt), ...heights(game, 1, LONG_FRAME)];
+      // The string has moved on, and he has not gone with it.
+      expect(Math.abs(string() - start)).toBeGreaterThan(20);
+      expect(spread(held), `${dt}`).toBeLessThan(1.5);
+      expect(Math.abs(held.at(-1)! - ptr), `${dt}`).toBeLessThan(13);
+      leave();
+    }
+  });
 });

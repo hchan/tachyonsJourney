@@ -8,6 +8,7 @@ import {
   beadPositions,
   isStringEnd,
   stepString,
+  STRING_TUNING,
   type StringDifficulty,
   type StringState,
 } from '../../../core/stringPath';
@@ -61,6 +62,8 @@ const TACHYON_PX = FRIEND_R + 3;
 const STEER_EDGE_PX = 19;
 /** A pointer this close to him, or to where he rests and hangs from, does not steer him away (game px). */
 const STEER_DEAD_PX = 12;
+/** Too small to move him, but not 0, which would drift him home. */
+const HOLD_STEER = Number.MIN_VALUE;
 const TACHYON_RIM = 0xfff6dc;
 /** Full Up or Down always moves his picture at least this far, in CSS px, to be seen. */
 const MIN_TRAVEL_CSS_PX = 5;
@@ -273,6 +276,8 @@ export class StringGame extends MiniGameScene {
   private elapsed = 0;
   private reachedCount = 0;
   private pointerY: number | null = null;
+  /** The height he is kept at under a pointer held away from the string. */
+  private heldY: number | null = null;
   private ended = false;
   private tugs = 0;
   private tugFx = { k: 0 };
@@ -507,7 +512,7 @@ export class StringGame extends MiniGameScene {
     }
     const reading = this.readMs > 0;
     this.readMs = Math.max(0, this.readMs - dt);
-    const next = stepString(this.state, this.steer(), dt, this.difficulty);
+    const next = stepString(this.state, this.steer(dt), dt, this.difficulty);
     this.state = reading ? { ...next, progress: this.state.progress } : next;
 
     while (
@@ -547,20 +552,33 @@ export class StringGame extends MiniGameScene {
   }
 
   /**
-   * -1 down, 1 up, 0 none. Keys win while held, otherwise a pointer above or below Tachyon. A
-   * pointer on the string, on him at rest, or between the two brings him home and no further.
+   * -1 down, 1 up, 0 none. Keys win while held, otherwise the pointer. On the string, on him at
+   * rest, or between the two, it brings him home and no further. Anywhere else it takes him to
+   * within the dead zone and keeps him at that height, with no drift home, as the string sways.
    */
-  private steer(): number {
+  private steer(dtMs: number): number {
     const key = (this.keys.up ? 1 : 0) - (this.keys.down ? 1 : 0);
-    if (key !== 0) return key;
-    if (this.pointerY === null) return 0;
+    if (key !== 0 || this.pointerY === null) {
+      this.heldY = null;
+      return key;
+    }
     const string = this.stringAt(this.tachyonX());
     const rest = this.tachyonRestY();
     const home =
       this.pointerY > Math.min(string, rest) - STEER_DEAD_PX &&
       this.pointerY < Math.max(string, rest) + STEER_DEAD_PX;
-    const diff = this.tachyonDrawnY() - (home ? rest : this.pointerY);
-    return Math.abs(diff) < STEER_DEAD_PX ? 0 : Math.sign(diff);
+    if (home) {
+      this.heldY = null;
+      const diff = this.tachyonDrawnY() - rest;
+      return Math.abs(diff) < STEER_DEAD_PX ? 0 : Math.sign(diff);
+    }
+    this.heldY = Math.max(
+      this.pointerY - STEER_DEAD_PX,
+      Math.min(this.pointerY + STEER_DEAD_PX, this.heldY ?? this.tachyonDrawnY()),
+    );
+    // Only as much of a full step as he needs, so that he lands there and does not overshoot.
+    const step = (STRING_TUNING[this.difficulty].steerPerSecond * dtMs) / 1000;
+    return (this.offsetFor(this.heldY) - this.state.offset) / step || HOLD_STEER;
   }
 
   private tachyonX(): number {
@@ -602,24 +620,37 @@ export class StringGame extends MiniGameScene {
     return Math.max(r, Math.min(this.stringAt(this.tachyonX()) + r, lowest));
   }
 
-  /**
-   * Where Tachyon is drawn. Steering takes him from his resting height towards the judged height,
-   * always far enough to be seen. The pointer is compared with this height.
-   */
-  private tachyonDrawnY(): number {
+  /** Where full Up or Down takes his picture: always far enough from rest to be seen. */
+  private fullSteerY(up: boolean): number {
     const y = this.stringAt(this.tachyonX());
     const r = this.tachyonRadius();
     // His picture is wider than the judged point: it stays on screen and off the block.
     const lowest = this.tachyonFloor() - r;
     const travel = MIN_TRAVEL_CSS_PX / this.cssPx;
     const rest = this.tachyonRestY();
-    const { offset } = this.state;
-    const up = offset > 0;
     const full = y + (up ? -1 : 1) * this.steerRange(up);
-    const end = up
+    return up
       ? Math.max(r, Math.min(full, rest - travel))
       : Math.min(lowest, Math.max(full, rest + travel));
-    return rest + Math.abs(offset) * (end - rest);
+  }
+
+  /**
+   * Where Tachyon is drawn. Steering takes him from his resting height towards the judged height.
+   * The pointer is compared with this height.
+   */
+  private tachyonDrawnY(): number {
+    const rest = this.tachyonRestY();
+    const { offset } = this.state;
+    return rest + Math.abs(offset) * (this.fullSteerY(offset > 0) - rest);
+  }
+
+  /** The offset that draws him nearest to height `y`: tachyonDrawnY() backwards. */
+  private offsetFor(y: number): number {
+    const rest = this.tachyonRestY();
+    const up = y < rest;
+    const span = this.fullSteerY(up) - rest;
+    const far = span === 0 ? 0 : Math.max(0, Math.min(1, (y - rest) / span));
+    return up ? far : -far;
   }
 
   private stringAt(x: number): number {
@@ -733,6 +764,7 @@ export class StringGame extends MiniGameScene {
   private bindInput(): void {
     const down = (p: Phaser.Input.Pointer): void => {
       this.pointerY = p.worldY;
+      this.heldY = null;
       // Phaser keeps a canvas tap from moving focus: give the keys back to the game.
       if (this.textBox && document.activeElement === this.textBox) this.gameArea?.focus();
     };
