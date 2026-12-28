@@ -1750,3 +1750,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In small windows with the largest text, sound captions no longer hide the heart in the last chapter's wormhole. (T-2055)
 - In small windows, the two friends tugging the string in the last chapter now sit above the mission line instead of over its words. (T-2093)
 - In the string game, Tachyon no longer goes behind the mission words when steered up in small windows with large text, holds steady under a still pointer while the string sways, and the string no longer shifts when the Skip button goes. (T-2089)
+- In most very small windows with large text, the wormhole scene's sound caption now sits at the bottom in smaller letters, so it no longer covers Skip, Menu or the story words. (T-2094)

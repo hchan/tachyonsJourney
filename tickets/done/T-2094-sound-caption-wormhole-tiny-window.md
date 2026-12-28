@@ -2,7 +2,7 @@
 id: T-2094
 title: The sound caption covers Skip, Menu and words in very small wormhole stages with largest text
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: T-1933
 priority: low
