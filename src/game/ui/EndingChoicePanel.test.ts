@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FATE_QUESTIONS } from '../../story/endingChoices';
-import { ENDING_CHOICE_PANEL_CSS, ENDING_CHOICE_TEXT, EndingChoicePanel } from './EndingChoicePanel';
+import {
+  ENDING_CHOICE_PANEL_CSS,
+  ENDING_CHOICE_TEXT,
+  EndingChoicePanel,
+} from './EndingChoicePanel';
 import { textScale } from '../../core/settings';
 
 // Minimal fake DOM: vitest runs in node here and jsdom is not a dependency.
@@ -351,8 +355,11 @@ describe('EndingChoicePanel', () => {
           expect(art.attrs['aria-hidden']).toBe('true');
           expect(art.innerHTML).toMatch(/^<svg viewBox="0 0 120 56" focusable="false">.+<\/svg>$/);
           expect(art.innerHTML).not.toMatch(/\bid=|url\(|<text|<animate|<image|href/);
-          // The words are still the whole name of the button.
+          // The label is the whole name of the button: the art adds no words to it. This fake
+          // textContent ignores children, so the art itself is checked too.
           expect(b.textContent).toBe(q.options[i]?.label);
+          expect(art.innerHTML).not.toMatch(/<(text|tspan|title|desc|foreignObject)\b|aria-label/);
+          expect(art.innerHTML.replace(/<[^>]*>/g, '')).toBe('');
           seen.push(art.innerHTML);
         }
       }
@@ -374,8 +381,46 @@ describe('EndingChoicePanel', () => {
       );
     });
 
-    it('draws them still, out of the pointer\'s way, and fades the drawing rather than the button', () => {
-      expect(ENDING_CHOICE_PANEL_CSS).toMatch(/\.ending-choice-panel__art \{[^}]*pointer-events: none/);
+    it('shrinks the drawings in a very short window, after the other size rules', () => {
+      const rules = ENDING_CHOICE_PANEL_CSS.split('\n');
+      const short = rules.findIndex((l) => l.startsWith('@media (max-height: 300px)'));
+      expect(rules[short]).toContain('--ending-art: min(4.2em, 11vh, 6rem)');
+      expect(short).toBeGreaterThan(
+        rules.findIndex((l) => l.startsWith('@media (min-width: 560px)')),
+      );
+    });
+
+    it('draws each idea so that it matches its label', () => {
+      const art = (id: string) =>
+        questions
+          .flatMap((q) => draw(q).options)
+          .find((b) => b.dataset.optionId === id)!
+          .all()
+          .find((k) => k.className === 'ending-choice-panel__art')!.innerHTML;
+      const widths = (svg: string) =>
+        [...svg.matchAll(/stroke-width="([\d.]+)"/g)].map((m) => Number(m[1]));
+      // Stronger: three pushes, each thicker than the one to its left.
+      expect(widths(art('fate.q1.stronger'))).toEqual([3, 5, 8]);
+      // Calm and quiet: only cool colours, nothing like a bedtime sky.
+      expect(art('fate.q2.calm')).not.toContain('#ffd866');
+      // Forever: its stars stay small beside the other drawings.
+      expect(Math.max(...widths(art('fate.q2.forever')).filter((w) => w < 4))).toBeLessThan(2);
+    });
+
+    it('is grey on black in high contrast', () => {
+      const rule = ENDING_CHOICE_PANEL_CSS.split('\n').find(
+        (l) =>
+          l.startsWith('html[data-high-contrast="true"]') &&
+          l.includes('.ending-choice-panel__art {'),
+      );
+      expect(rule).toContain('background: #000000');
+      expect(rule).toContain('filter: grayscale(1)');
+    });
+
+    it("draws them still, out of the pointer's way, and fades the drawing rather than the button", () => {
+      expect(ENDING_CHOICE_PANEL_CSS).toMatch(
+        /\.ending-choice-panel__art \{[^}]*pointer-events: none/,
+      );
       expect(ENDING_CHOICE_PANEL_CSS).not.toMatch(/animation|transition|@keyframes/);
       const faded = ENDING_CHOICE_PANEL_CSS.split('\n').filter((l) => l.includes('opacity'));
       expect(faded.length).toBeGreaterThan(0);
