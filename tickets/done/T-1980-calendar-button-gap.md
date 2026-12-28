@@ -2,7 +2,7 @@
 id: T-1980
 title: Leave a gap between the cosmic calendar's event buttons
 kind: bug
-status: ready
+status: done
 chapter: all
 priority: low
 size: S

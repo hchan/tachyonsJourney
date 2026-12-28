@@ -1645,3 +1645,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Give the two long memory tests a longer time limit (T-2003)
 - Give the whole test suite a 30 second limit per test (T-2004)
 - Mini-games can now be told when high contrast is switched on or off while they are running, ready for each game to repaint itself. (T-1992)
+- The cosmic calendar's event buttons now have a small gap between them at every zoom level instead of touching. (T-1980)

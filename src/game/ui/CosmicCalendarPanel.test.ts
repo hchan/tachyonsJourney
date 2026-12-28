@@ -295,6 +295,26 @@ describe('openCosmicCalendarPanel', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves a gap under each event button at every zoom level (T-1980)', () => {
+    const { root, find } = setup();
+    // Buttons sit one to a list item, so the item's margin is the space between neighbours.
+    const items = () => root.all().filter((e) => e.tag === 'li' && e.kids[0]?.tag === 'button');
+    const check = (count: number) => {
+      expect(items()).toHaveLength(count);
+      for (const li of items()) {
+        expect(li.style.marginBottom).toBe('0.5rem');
+        expect(li.kids[0]?.style.minHeight).toBe(HIT_CSS);
+      }
+    };
+    check(entries.length);
+    find(COSMIC_PANEL_TEXT.zoomOn).dispatch('click');
+    check(6);
+    find(COSMIC_PANEL_TEXT.zoomMinute).dispatch('click');
+    check(
+      entries.filter((e) => e.month === 12 && e.day === 31 && e.hh === 23 && e.mm === 59).length,
+    );
+  });
+
   it('uses no motion: no transition or animation styles anywhere', () => {
     const { root } = setup();
     for (const e of root.all()) {
