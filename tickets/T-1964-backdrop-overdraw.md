@@ -2,7 +2,7 @@
 id: T-1964
 title: Find and trim wasted layers in the 3D backdrops
 kind: task
-status: draft
+status: ready
 chapter: all
 parent: T-1933
 priority: normal

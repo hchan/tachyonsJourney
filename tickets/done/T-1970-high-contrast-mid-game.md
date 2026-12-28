@@ -2,7 +2,7 @@
 id: T-1970
 title: Mini-games follow high contrast when it is switched on mid-game
 kind: epic
-status: draft
+status: done
 chapter: all
 parent: T-1933
 priority: normal
@@ -19,9 +19,9 @@ Games: barcode, dodge, force, fossils, fusion, platformer, ratio, redshift, spin
 
 ## Acceptance
 
-- [ ] Turning the setting on, and off again, from the pause menu changes the running game to the matching look, with no restart and no lost progress.
-- [ ] Nothing is left watching after the scene shuts down.
-- [ ] A contract test over every game above that fails without the change.
+- [x] Turning the setting on, and off again, from the pause menu changes the running game to the matching look, with no restart and no lost progress.
+- [x] Nothing is left watching after the scene shuts down.
+- [x] A contract test over every game above that fails without the change.
 
 ## Notes / DO NOT
 
@@ -29,3 +29,8 @@ Games: barcode, dodge, force, fossils, fusion, platformer, ratio, redshift, spin
 - Baked pictures come from `src/game/minigames/stillArt.ts`; the sky (`miniGameSky.ts`) already follows the setting through CSS.
 - `StringGame.ts` (T-1946): in high contrast, friends not reached yet no longer have a white outline, as the old beads did. Give them one.
 - Split on 2026-12-27 into T-1992 (shared hook), T-1993 to T-2000 (the games) and T-2001 (contract test).
+
+## Results
+
+Done through T-1992 to T-2001 and the follow-ups T-2006 to T-2008. `watchHighContrast()` in `MiniGameScene` calls
+`onHighContrastChange` on the running game, and the contract test from T-2001 covers the 12 games in both directions.
