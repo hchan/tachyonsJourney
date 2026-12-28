@@ -1396,9 +1396,10 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
     about.scrollTop = 0;
     return {
       at: () => about.scrollTop,
-      key: (k: string, shiftKey = false): boolean => {
+      to: (top: number) => void (about.scrollTop = top),
+      key: (k: string, shiftKey = false, held: Record<string, boolean> = {}): boolean => {
         const preventDefault = vi.fn();
-        parts.onKeyDown({ key: k, shiftKey, target: about, preventDefault });
+        parts.onKeyDown({ key: k, shiftKey, target: about, preventDefault, ...held });
         return preventDefault.mock.calls.length > 0;
       },
       wheel: (deltaY: number, more: { deltaMode?: number; ctrlKey?: boolean } = {}): boolean => {
@@ -1437,6 +1438,73 @@ describe('ZoneBandGame picture and text room at large text (T-1827)', () => {
     expect(s.key('Home')).toBe(false);
     expect(s.at()).toBe(6);
     expect(t.parts.strength).toBe(5);
+  });
+
+  it.each(['ctrlKey', 'metaKey', 'altKey'])(
+    'leaves a line key with %s held to the browser (T-2109)',
+    (held) => {
+      const t = start(TINY, push);
+      const s = scroller(t.parts);
+      const line = t.rect(t.parts.about).height;
+      s.to(line);
+      for (const k of ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' '])
+        expect([k, s.key(k, false, { [held]: true }), s.at()]).toEqual([k, false, line]);
+      expect(t.parts.strength).toBe(5);
+    },
+  );
+
+  it('goes to the next line from part-way through one, skipping none (T-2109)', () => {
+    const t = start(TINY, push);
+    const s = scroller(t.parts);
+    const line = t.rect(t.parts.about).height;
+    // From, key, the line it lands on. A position a fraction of a px off a line counts as on it.
+    for (const [from, k, to] of [
+      [1.3, 'ArrowDown', 2],
+      [1.7, 'ArrowDown', 2],
+      [1.3, 'ArrowUp', 1],
+      [1.7, 'ArrowUp', 1],
+      [(line - 0.4) / line, 'ArrowDown', 2],
+      [(line + 0.4) / line, 'ArrowUp', 0],
+    ] as const) {
+      s.to(from * line);
+      s.key(k);
+      expect([from, k, s.at()]).toEqual([from, k, to * line]);
+    }
+  });
+
+  it('lands on a line when a refit puts the scroll position back (T-2109)', () => {
+    const screen = { ...ZOOMED };
+    const t = start(screen, init05);
+    const s = scroller(t.parts);
+    // 30px into the taller box at 640x360, then the window shrinks to 480x270.
+    s.to(30);
+    Object.assign(screen, TINY);
+    t.scale.emit('resize');
+    t.runFrames();
+    const line = t.rect(t.parts.about).height;
+    expect(s.at()).toBe(line);
+    // A later refit leaves a line start where it is.
+    s.to(3 * line);
+    t.scale.emit('resize');
+    t.runFrames();
+    expect(s.at()).toBe(3 * line);
+  });
+
+  it('keeps one wheel listener and gives normal lines after two restarts (T-2109)', () => {
+    const screen = { ...TINY };
+    const t = start(screen, init05);
+    const first = t.parts.about;
+    h.shutdown();
+    h.create();
+    h.shutdown();
+    textSize = 'normal';
+    Object.assign(screen, { w: 1280, h: 720, mission: 69 });
+    h.create();
+    expect(t.parts.about).not.toBe(first);
+    expect((t.parts.about as unknown as FakeNode).listeners['wheel']).toHaveLength(1);
+    expect(paragraphs(t.parts).map((p) => p.style['lineHeight'] ?? '')).toEqual(['', '']);
+    const s = scroller(t.parts);
+    expect([s.key('ArrowDown'), s.wheel(100), s.at()]).toEqual([false, false, 0]);
   });
 
   it('leaves scrolling to the browser where the box has room for more (T-2109)', () => {
@@ -2446,9 +2514,7 @@ describe('ZoneBandGame curved band, Tachyon and water cues (T-2047)', () => {
         for (const speed of [0, 0.02, 0.6])
           for (const clock of [0, 550, 1650]) {
             const t = pushing(position, 1, speed, clock, hc);
-            expect(Math.hypot(t.x - 80, t.y - 380)).toBeGreaterThanOrEqual(
-              66 * scale + t.r * scale,
-            );
+            expect(Math.hypot(t.x - 80, t.y - 380)).toBeGreaterThanOrEqual(66 * scale + t.r * scale);
             const toEarth = Math.hypot(t.x - (160 + 960 * position), t.y - 380);
             expect(toEarth).toBeGreaterThanOrEqual(32 * scale + t.r * scale);
           }
@@ -2472,9 +2538,9 @@ describe('ZoneBandGame curved band, Tachyon and water cues (T-2047)', () => {
     expect(calls.filter((c) => c.m === 'fillPoints')).toHaveLength(0);
     expect(calls.filter((c) => c.m === 'fillStyle' && (c.a[1] as number) < 1)).toHaveLength(0);
     expect(calls.filter((c) => c.m === 'fillCircle').length).toBeLessThan(12);
-    expect(calls.filter((c) => c.m === 'strokeCircle' && c.a[0] === 928 && c.a[1] === 380)).toEqual(
-      [{ m: 'strokeCircle', a: [928, 380, 33.5] }],
-    );
+    expect(
+      calls.filter((c) => c.m === 'strokeCircle' && c.a[0] === 928 && c.a[1] === 380),
+    ).toEqual([{ m: 'strokeCircle', a: [928, 380, 33.5] }]);
   });
 
   it('draws curls and six-armed flakes, not blobs and crosses', () => {

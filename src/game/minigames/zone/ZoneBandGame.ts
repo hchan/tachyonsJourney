@@ -741,7 +741,10 @@ export class ZoneBandGame extends MiniGameScene {
         }
         about.style.cssText += 'pointer-events:auto;';
         about.tabIndex = 0;
-        about.scrollTop = scrolled;
+        // In the one-line box, back to the start of the line it was on: never two half lines.
+        about.scrollTop = this.lineStep
+          ? Math.floor((scrolled + 1) / this.lineStep) * this.lineStep
+          : scrolled;
       }
     }
 
@@ -788,6 +791,8 @@ export class ZoneBandGame extends MiniGameScene {
 
   /** Which way a key scrolls the how-to: 1 down, -1 up, 0 not one of its line keys. */
   private lineKey(e: KeyboardEvent): number {
+    // With these held it is the browser's shortcut, such as Cmd and Down.
+    if (e.ctrlKey || e.metaKey || e.altKey) return 0;
     if (e.key === 'ArrowDown' || e.key === 'PageDown') return 1;
     if (e.key === 'ArrowUp' || e.key === 'PageUp') return -1;
     return e.key === ' ' ? (e.shiftKey ? -1 : 1) : 0;
@@ -809,8 +814,11 @@ export class ZoneBandGame extends MiniGameScene {
     const way = this.lineStep && e.target === this.about ? this.lineKey(e) : 0;
     if (way) {
       e.preventDefault();
-      const at = Math.round(this.about.scrollTop / this.lineStep);
-      this.about.scrollTop = (at + way) * this.lineStep;
+      // The next line start that way, also from part-way through a line (a touchpad's scroll).
+      // The added px is leeway: a scroll position can be a fraction off.
+      const at = (this.about.scrollTop + way) / this.lineStep;
+      const line = way > 0 ? Math.floor(at) + 1 : Math.ceil(at) - 1;
+      this.about.scrollTop = line * this.lineStep;
       return;
     }
     const onButton = (e.target as HTMLElement | null)?.tagName === 'BUTTON';
