@@ -1107,6 +1107,114 @@ describe('TimingRingGame words clear of the mission line and Privacy', () => {
     expect([msg.style.order, progress.style.order]).toEqual(['', '']);
   });
 
+  /**
+   * A 480x270 frame with the largest text: the mission line, a narrow column beside the corner
+   * buttons, ends at 252, below the top of Privacy (389, 218). Below the buttons, which end at 82,
+   * it has the whole width and is half as tall.
+   */
+  function startTiny(): { root: Box; msg: Box; progress: Box; mission: Box } {
+    h = createSceneHarness(TimingRingGame, { init });
+    h.create();
+    const boxes = measure(200, { width: 480, linkLeft: 389, linkTop: 218 });
+    const frame = boxes.root.parent!;
+    frame.getBoundingClientRect = () => ({ left: 0, top: 0, width: 480, height: 270 });
+    const mission = frame.all().find((n) => n.attrs['data-mission'] !== undefined) as Box;
+    Object.defineProperties(mission, {
+      offsetTop: { configurable: true, get: () => Number.parseFloat(mission.style.top ?? '') || 72 },
+      offsetHeight: {
+        configurable: true,
+        get: () => (mission.style.padding === '0 8px' ? 90 : 180),
+      },
+    });
+    const corner = { left: 16, top: 16, width: 87, height: 66 };
+    frame.querySelectorAll('[data-hint-button]')[0]!.getBoundingClientRect = () => corner;
+    Object.assign(document, {
+      querySelector: (selector: string) =>
+        selector === '.ui-root > [aria-haspopup="dialog"]'
+          ? { getBoundingClientRect: () => ({ ...corner, left: 388 }) }
+          : null,
+    });
+    return { ...boxes, mission };
+  }
+
+  it('drops the mission line under the corner buttons when no words would show below it', () => {
+    const { root, msg, mission } = startTiny();
+    report();
+    expect(mission.style).toMatchObject({ top: '82px', padding: '0 8px' });
+    // Under the mission line, down to the bottom edge and short of Privacy.
+    expect(root.style).toMatchObject({
+      top: '172px',
+      bottom: '12px',
+      left: '8px',
+      right: '95px',
+      overflowY: 'auto',
+    });
+    expect(msg.style.order).toBe('-2');
+    const shown = 270 - Number.parseFloat(root.style.top!) - Number.parseFloat(root.style.bottom!);
+    expect(shown).toBeGreaterThan(2 * 1.2 * 16);
+    // A new message and a second size report leave it all in place.
+    tapWrong(h);
+    report();
+    expect(mission.style.top).toBe('82px');
+    expect(root.style.top).toBe('172px');
+  });
+
+  it('puts the mission line back when the window grows', () => {
+    const { root, mission } = startTiny();
+    const home = { top: mission.style.top, padding: mission.style.padding };
+    report();
+    root.parent!.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1280, height: 720 });
+    Object.defineProperty(root, 'offsetTop', { configurable: true, get: () => 600 });
+    scale().emit('resize');
+    flush();
+    expect({ top: mission.style.top, padding: mission.style.padding }).toEqual(home);
+    expect(root.style).toMatchObject({
+      top: '',
+      bottom: '12px',
+      left: '0',
+      right: '0',
+      overflowY: '',
+    });
+  });
+
+  it('gives the words a dark edge over the ends of the lit stretch, past the glow', () => {
+    const { root } = start(250);
+    const alphas: number[] = [];
+    const scene = h.scene as unknown as {
+      backdrop: unknown;
+      game: { canvas: { getBoundingClientRect(): unknown } };
+      startedAt: number;
+      onTap(): void;
+    };
+    scene.backdrop = { setAlpha: (a: number) => void alphas.push(a) };
+    scene.game.canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 640, height: 360 });
+    const mission = (document.body as unknown as FakeDocument['body'])
+      .all()
+      .find((n) => n.attrs['data-mission'] !== undefined)!;
+    // On a 360 px stage the glow runs from 121 to 209, the lit stretch from about 113 to 217.
+    const edges = (missionBottom: number, wordsTop: number): string[] => {
+      mission.getBoundingClientRect = () => ({
+        left: 0,
+        top: 72,
+        width: 640,
+        height: missionBottom - 72,
+      });
+      root.getBoundingClientRect = () => ({ left: 0, top: wordsTop, width: 625, height: 90 });
+      report();
+      return [root.style.textShadow ?? '', mission.style.textShadow ?? ''];
+    };
+    for (const edge of edges(117, 250)) expect(edge).toContain('#0b0e2a');
+    for (const edge of edges(100, 213)) expect(edge).toContain('#0b0e2a');
+    // The hole itself is clear of both, so it stays at full strength.
+    expect(alphas.at(-1)).toBe(1);
+    expect(edges(100, 250)).toEqual(['', '']);
+    // Once he is free there is no lit stretch to cross.
+    scene.startedAt = 0;
+    h.scene.time.now = ORBIT_MS * FAR_PHASE;
+    for (let i = 0; i < TAPS_TO_ESCAPE; i += 1) scene.onTap();
+    expect(edges(117, 213)).toEqual(['', '']);
+  });
+
   it('drops its observer, resize listener and pending frame on each of two restarts', () => {
     h = createSceneHarness(TimingRingGame, { init });
     for (let run = 0; run < 3; run++) {
@@ -1366,6 +1474,24 @@ describe('TimingRingGame and the Menu', () => {
     game.calm(true);
     game.resume();
     same(game.frame(10_700), before);
+  });
+
+  it('starts his lap afresh after a shutdown from the Menu', async () => {
+    const game = await open();
+    const lapStart = game.frame(0);
+    game.frame(700);
+    game.menu();
+    h.shutdown();
+    game.resume();
+    h.scene.time.now = 10_000;
+    h.create();
+    // The new build made a new Tachyon: watch that one.
+    const at = { x: 0, y: 0 };
+    (h.scene as unknown as { tachyon: unknown }).tachyon = {
+      setPosition: (x: number, y: number) => Object.assign(at, { x, y }),
+    };
+    (h.scene as unknown as { update(): void }).update();
+    same(at, lapStart);
   });
 
   it('keeps him moving when only the window loses focus', async () => {

@@ -131,7 +131,7 @@ const ROWS: Readonly<Record<string, Row>> = {
     miniGameId: 'ch06.game',
     load: async () => (await import('./timing/TimingRingGame')).TimingRingGame,
     exempt:
-      'the orbit IS the game (a tap is timed to it), so it cannot stand still; under reduced motion it runs 1.5x slower with a matching window, asserted in TimingRingGame.test.ts',
+      'the orbit IS the game (a tap is timed to it), so it cannot stand still; under reduced motion its lap is at least 1.5x longer (longer still on this oval, to cap his top speed) with a matching window, asserted in TimingRingGame.test.ts',
   },
   [SceneKey.Zone]: {
     miniGameId: 'ch05.game',
