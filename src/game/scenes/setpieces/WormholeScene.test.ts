@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SOUND_CUE_EVENT, SOUND_CUE_STOP_EVENT } from '../../../core/audio/cueEvents';
 import { WORMHOLE_CUES, wormholeLayers } from '../../../core/audio/wormholeCue';
+import { CAPTION_CLEAR } from '../../ui/SoundCaption';
 import { END_FADE_MS, END_FADE_REDUCED_MS } from './BigBangScene';
 import type { SceneKey as SceneKeyT } from '../keys';
 
@@ -930,6 +931,193 @@ describe('WormholeScene never covers the picture (T-2091)', () => {
       expect(Object.keys(el['style'] as object).join()).not.toMatch(
         /background|filter|boxShadow|mixBlend|cssText/i,
       );
+  });
+});
+
+/** A stage as Chrome lays it out, in CSS pixels. */
+interface Page {
+  width: number;
+  height: number;
+  /** The story caption's top and height. */
+  story: [top: number, height: number];
+  /** Where a centred one-line sound caption ends. */
+  line: number;
+  /** The Privacy link, fixed at the bottom right of the window. */
+  link?: { left: number; top: number; bottom: number };
+}
+
+const linkAt = (width: number, height: number) => ({
+  left: width - 91,
+  top: height - 52,
+  bottom: height - 8,
+});
+/** The long swell caption on one line at 16px. */
+const LONGEST_WIDTH = 261;
+const SMALL_MAX: Page = {
+  width: 480,
+  height: 270,
+  story: [73, 165],
+  line: 69,
+  link: linkAt(480, 270),
+};
+const BIG_NORMAL: Page = {
+  width: 1280,
+  height: 720,
+  story: [598, 36],
+  line: 39,
+  link: linkAt(1280, 720),
+};
+
+describe('WormholeScene sound caption place (T-2055)', () => {
+  type El = Record<string, unknown> & { tag: string; className: string; textContent?: string };
+
+  /** A built scene whose page measures as `page` says; `show` changes it, as a resize does. */
+  function onPage(first: Page, reduced = false) {
+    let page = first;
+    const t = build(reduced);
+    const root = uiRoot.el as Record<string, unknown>;
+    Object.defineProperties(root, {
+      clientWidth: { get: () => page.width, configurable: true },
+      clientHeight: { get: () => page.height, configurable: true },
+    });
+    root['getBoundingClientRect'] = () => ({
+      left: 0,
+      top: 0,
+      right: page.width,
+      bottom: page.height,
+      width: page.width,
+      height: page.height,
+    });
+    const doc = document as unknown as Record<string, unknown>;
+    doc['getElementById'] = (id: string) =>
+      id === 'privacy-link' && page.link ? { getBoundingClientRect: () => page.link } : null;
+    const make = doc['createElement'] as () => El;
+    doc['createElement'] = (tag: string) => {
+      const el = make();
+      el.tag = tag;
+      const probe = (): boolean => el.className === 'wormhole-caption-probe';
+      Object.defineProperties(el, {
+        offsetTop: { get: () => (probe() ? 0 : page.story[0]) },
+        offsetHeight: { get: () => (probe() ? page.line : page.story[1]) },
+        offsetWidth: { get: () => (probe() ? LONGEST_WIDTH : page.width) },
+      });
+      return el;
+    };
+    const all = t.els as El[];
+    const live = (): El[] => all.filter((e) => !e['removed']);
+    return {
+      ...t,
+      show: (next: Page): void => void (page = next),
+      rules: (): string[] =>
+        live()
+          .filter((e) => e.tag === 'style')
+          .map((e) => e.textContent ?? ''),
+      probes: (): El[] => live().filter((e) => e.className === 'wormhole-caption-probe'),
+      all,
+      start(): void {
+        t.scene.init({});
+        t.scene.create();
+      },
+    };
+  }
+
+  it.each([
+    ['full motion', false],
+    ['reduced motion', true],
+  ])('%s: at 480x270 with the largest text it goes to the bottom', (_name, reduced) => {
+    const t = onPage(SMALL_MAX, reduced);
+    t.start();
+    expect(t.rules()).toHaveLength(1);
+    const rule = t.rules()[0]!;
+    expect(rule.startsWith('.ui-root > .sound-caption{')).toBe(true);
+    for (const part of [
+      'top:auto !important',
+      'bottom:4px !important',
+      'left:calc(50% - 0px) !important',
+      'transform:translateX(-50%) !important',
+      'font-size:16px !important',
+      'white-space:nowrap !important',
+    ])
+      expect(rule).toContain(part);
+    // Under the story caption: 4px up, and the line is 16px * 1.2 with 2px above and below.
+    expect(270 - 4 - (16 * 1.2 + 4)).toBeGreaterThanOrEqual(73 + 165);
+  });
+
+  it.each([
+    ['1280x720 with normal text', BIG_NORMAL],
+    // The heart starts some 74px down here: the centred line ends above it.
+    [
+      '640x360 with the largest text',
+      { width: 640, height: 360, story: [207, 110], line: 69, link: linkAt(640, 360) },
+    ],
+    ['no room under the story caption', { ...SMALL_MAX, story: [73, 171] }],
+    ['no room beside the Privacy link', { ...SMALL_MAX, width: 340, link: linkAt(340, 270) }],
+  ] as [string, Page][])('it stays centred: %s', (_name, page) => {
+    const t = onPage(page);
+    t.start();
+    t.scene.update(0, m.HEART_START_MS + m.HEART_FORM_MS);
+    expect(t.rules()).toEqual([]);
+  });
+
+  it('moves left of the Privacy link where a line in the middle would meet it', () => {
+    const t = onPage({ ...SMALL_MAX, width: 420, link: linkAt(420, 270) });
+    t.start();
+    // The link takes 91px and a 4px gap: 261 / 2 + 95 - 420 / 2, rounded up.
+    expect(t.rules()[0]).toContain('left:calc(50% - 16px) !important');
+  });
+
+  it('stays in the middle when the Privacy link is below the stage', () => {
+    const t = onPage({ ...SMALL_MAX, width: 420, link: { left: 300, top: 320, bottom: 364 } });
+    t.start();
+    expect(t.rules()[0]).toContain('left:calc(50% - 0px) !important');
+  });
+
+  it.each([
+    ['full motion', false],
+    ['reduced motion', true],
+  ])('%s: follows a resize or a new text size while the scene runs', (_name, reduced) => {
+    const t = onPage(BIG_NORMAL, reduced);
+    t.start();
+    expect(t.rules()).toEqual([]);
+    for (let round = 0; round < 2; round++) {
+      t.show(SMALL_MAX);
+      t.scene.update(0, 16);
+      expect(t.rules()).toHaveLength(1);
+      t.show(BIG_NORMAL);
+      t.scene.update(0, 16);
+      expect(t.rules()).toEqual([]);
+    }
+  });
+
+  it('takes its rule and measuring box back on shutdown, across two restarts', () => {
+    const t = onPage(SMALL_MAX);
+    for (let round = 0; round < 2; round++) {
+      t.start();
+      t.scene.update(0, 100);
+      expect(t.rules()).toHaveLength(1);
+      expect(t.probes()).toHaveLength(1);
+      t.shutdown();
+      expect(t.rules()).toEqual([]);
+      expect(t.probes()).toEqual([]);
+    }
+    for (const el of t.all) expect(el['removed'], el.tag).toBe(1);
+  });
+
+  it('measures with a hidden box that holds the longest caption of the scene', () => {
+    const t = onPage(SMALL_MAX);
+    t.start();
+    const probe = t.probes()[0]!;
+    const longest = [...WORMHOLE_CUES].sort((a, b) => b.caption.length - a.caption.length)[0]!;
+    expect(probe.textContent).toBe(longest.caption);
+    expect(probe['setAttribute']).toHaveBeenCalledWith('aria-hidden', 'true');
+    expect(probe['style']).toMatchObject({
+      visibility: 'hidden',
+      pointerEvents: 'none',
+      // Where SoundCaption's own centred line ends.
+      minHeight: `calc(${CAPTION_CLEAR} - 0.25rem)`,
+      fontSize: '16px',
+      whiteSpace: 'nowrap',
+    });
   });
 });
 

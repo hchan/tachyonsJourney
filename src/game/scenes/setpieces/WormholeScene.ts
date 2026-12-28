@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { SOUND_CUE_EVENT, SOUND_CUE_STOP_EVENT } from '../../../core/audio/cueEvents';
-import type { WormholeCueId } from '../../../core/audio/wormholeCue';
+import { WORMHOLE_CUES, type WormholeCueId } from '../../../core/audio/wormholeCue';
 import { isSaturatedRed } from '../../../core/bigbangBeats';
 import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
-import { displayFontStack } from '../../ui/fonts';
+import { bodyFontStack, displayFontStack } from '../../ui/fonts';
+import { CAPTION_CLEAR } from '../../ui/SoundCaption';
 import { stillArt, type StillBox, type StillPaint } from '../../minigames/stillArt';
 import { otherModalOpen } from '../../ui/modalOpen';
 import { uiRootFor } from '../../ui/uiRoot';
@@ -56,6 +57,21 @@ const SEAM_STEP = 0.012;
 /** Half-width of the dimmed patch behind the caption. */
 const SHADE_HALF_WIDTH = DESIGN_WIDTH * 0.62;
 const GOLDEN_ANGLE = 2.39996;
+/** The sound caption at the bottom of the stage: its letters, box and edge, in CSS pixels. */
+const LOW_FONT = 16;
+const LOW_PAD = 2;
+const LOW_EDGE = 4;
+const LOW_LINE = LOW_FONT * 1.2 + LOW_PAD * 2;
+const LONGEST_CUE_CAPTION = WORMHOLE_CUES.map((c) => c.caption).reduce((a, b) =>
+  b.length > a.length ? b : a,
+);
+
+/** Puts the sound caption on one line at the bottom, `shift` pixels left of the middle. */
+const lowCaptionCss = (shift: number): string =>
+  '.ui-root > .sound-caption{top:auto !important;right:auto !important;' +
+  `bottom:${LOW_EDGE}px !important;left:calc(50% - ${shift}px) !important;` +
+  'transform:translateX(-50%) !important;max-width:none !important;white-space:nowrap !important;' +
+  `font-size:${LOW_FONT}px !important;padding:${LOW_PAD}px 8px !important;}`;
 
 /** 0 before the heart starts forming, 1 once formed; smooth in between. Pure, time-based. */
 export function heartProgress(elapsedMs: number): number {
@@ -267,6 +283,8 @@ interface Layout {
   /** Middle and height of the dimmed patch behind the caption. */
   shadeY: number;
   shadeHeight: number;
+  /** The sound caption's place at the bottom (see `lowCaption`), or null for its own place. */
+  soundShift: number | null;
 }
 
 /** The still pictures of one run of the scene. */
@@ -296,6 +314,9 @@ export class WormholeScene extends Phaser.Scene {
   /** The layout of the last draw, so a calm frame is redrawn only when the caption moves. */
   private drawnLayout = '';
   private caption?: HTMLElement;
+  /** A hidden box that measures the sound caption, and the rule that moves it (T-2055). */
+  private captionProbe?: HTMLElement;
+  private captionRule?: HTMLElement;
   private skipButton?: HTMLButtonElement;
   /** Set by a fresh non-repeat keydown on Skip; a key held from the previous screen never arms it (T-1099). */
   private skipArmed = false;
@@ -490,7 +511,8 @@ export class WormholeScene extends Phaser.Scene {
 
   /**
    * The far end sits mid-screen with a full-size heart. When large text or a small window makes
-   * the caption tall, both move up and the heart shrinks, so the words never cover it.
+   * the caption tall, both move up and the heart shrinks, so the words never cover it. A heart
+   * up against the top sends the sound caption to the bottom.
    */
   private layout(): Layout {
     // The page's caption box is in CSS pixels of a root that covers the canvas.
@@ -515,7 +537,79 @@ export class WormholeScene extends Phaser.Scene {
       reach: Math.hypot(cx, Math.max(cy, DESIGN_HEIGHT - cy)),
       shadeY: captionTop + captionHeight / 2,
       shadeHeight: captionHeight * 1.5 + DESIGN_HEIGHT * 0.11,
+      // 0.78: the heart's top, at the height of its pulse.
+      soundShift: this.lowCaption(cy - heart * 0.78),
     };
+  }
+
+  /**
+   * Where the sound caption goes (T-2055). Null leaves it centred at the top: wherever that line
+   * ends above the heart, or no line fits at the bottom. A number puts it at the bottom, that many
+   * CSS pixels left of the middle so that it misses the Privacy link.
+   */
+  private lowCaption(heartTop: number): number | null {
+    const parent = this.uiParent;
+    const width = parent?.clientWidth;
+    const height = parent?.clientHeight;
+    if (!parent || !width || !height) return null;
+    const probe = (this.captionProbe ??= this.createCaptionProbe(parent));
+    // The probe ends where the centred line ends.
+    if (probe.offsetHeight <= (heartTop / DESIGN_HEIGHT) * height) return null;
+    // The story caption must leave room for the line under it.
+    const storyEnd = this.caption ? this.caption.offsetTop + this.caption.offsetHeight : 0;
+    if (height - storyEnd < LOW_LINE + LOW_EDGE) return null;
+    // The Privacy link is fixed to the window's corner and can reach into the stage.
+    const stage = parent.getBoundingClientRect();
+    const link = document.getElementById('privacy-link')?.getBoundingClientRect();
+    const taken =
+      link && link.top < stage.bottom - LOW_EDGE && link.bottom > stage.bottom - LOW_EDGE - LOW_LINE
+        ? Math.max(0, stage.right - link.left + LOW_EDGE)
+        : 0;
+    const wide = probe.offsetWidth;
+    if (wide + taken > width) return null;
+    return Math.ceil(Math.max(0, wide / 2 + taken - width / 2));
+  }
+
+  /**
+   * Never seen or read out. It is as tall as where the centred caption ends, and as wide as the
+   * scene's longest caption in the bottom line's letters.
+   */
+  private createCaptionProbe(parent: HTMLElement): HTMLElement {
+    const probe = document.createElement('div');
+    probe.className = 'wormhole-caption-probe';
+    probe.setAttribute('aria-hidden', 'true');
+    probe.textContent = LONGEST_CUE_CAPTION;
+    Object.assign(probe.style, {
+      position: 'absolute',
+      left: '0',
+      top: '0',
+      visibility: 'hidden',
+      pointerEvents: 'none',
+      boxSizing: 'border-box',
+      minHeight: `calc(${CAPTION_CLEAR} - 0.25rem)`,
+      whiteSpace: 'nowrap',
+      fontFamily: bodyFontStack(),
+      fontSize: `${LOW_FONT}px`,
+      lineHeight: '1.2',
+      padding: `${LOW_PAD}px 8px`,
+    });
+    parent.append(probe);
+    return probe;
+  }
+
+  /** Adds, changes or takes back the rule that puts the sound caption at the bottom. */
+  private placeCaption(shift: number | null): void {
+    if (shift === null) {
+      this.captionRule?.remove();
+      this.captionRule = undefined;
+      return;
+    }
+    if (!this.captionRule) {
+      this.captionRule = document.createElement('style');
+      this.uiParent?.append(this.captionRule);
+    }
+    const css = lowCaptionCss(shift);
+    if (this.captionRule.textContent !== css) this.captionRule.textContent = css;
   }
 
   /** Places every picture for a moment of the scene. Reduced motion: one fixed calm moment. */
@@ -524,6 +618,7 @@ export class WormholeScene extends Phaser.Scene {
     if (!art) return;
     const at = this.layout();
     this.drawnLayout = JSON.stringify(at);
+    this.placeCaption(at.soundShift);
     const { cx, cy, reach } = at;
     const still = this.reduced;
     const moving = still ? 0 : atMs;
@@ -693,6 +788,9 @@ export class WormholeScene extends Phaser.Scene {
     refs?.events.emit(SOUND_CUE_STOP_EVENT);
     this.events.off(Phaser.Scenes.Events.RESUME, this.onResume);
     this.caption?.remove();
+    this.placeCaption(null);
+    this.captionProbe?.remove();
+    this.captionProbe = undefined;
     this.skipButton?.removeEventListener('click', this.onSkip);
     this.skipButton?.removeEventListener('keydown', this.onSkipKey);
     this.skipButton?.removeEventListener('keypress', this.onSkipActivate);
