@@ -1025,7 +1025,12 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
       // Steered all the way down: resting on the block, not stuck on the string.
       expect(game.balls[0]).toBeCloseTo(top - TACHYON);
       // The judged point, which keys and pointer move, keeps its own limit however big he is drawn.
-      const judged = (h!.scene as unknown as { tachyonY(): number }).tachyonY();
+      const s = h!.scene as unknown as {
+        tachyonX(): number;
+        stringAt(x: number): number;
+        steerRange(up: boolean): number;
+      };
+      const judged = s.stringAt(s.tachyonX()) + s.steerRange(false);
       expect(judged).toBeCloseTo(top - 19);
       run(h!, STRING_MAX_DURATION_MS);
       expect(h!.results).toHaveLength(1);
@@ -2400,9 +2405,18 @@ describe('StringGame friend sizes', () => {
         return lit ? [{ x: x!, y: y!, r: r! }] : [];
       });
     };
+    /** Tachyon as drawn now; `reach` is his drawn radius. */
     const tachyon = () => {
       const p = shown.tachyon();
-      return { x: p.x, y: p.y, ...baked.get(p.key)! };
+      const art = baked.get(p.key)!;
+      return {
+        x: p.x,
+        y: p.y,
+        width: art.width * p.scale,
+        height: art.height * p.scale,
+        reach: art.reach * p.scale,
+        colours: art.colours,
+      };
     };
     return { friends, beads, tachyon };
   }
@@ -2589,10 +2603,10 @@ describe('StringGame friend sizes', () => {
     ] as const) {
       keys.emit(`keydown-${key}`);
       wait();
-      const y = game.tachyon().y;
+      const { y, reach } = game.tachyon();
       expect((y - rest) * sign * css, key).toBeGreaterThanOrEqual(5 - 1e-9);
-      expect(y + TACHYON, key).toBeLessThanOrEqual(floor + 1e-9);
-      expect(y - TACHYON, key).toBeGreaterThanOrEqual(-1e-9);
+      expect(y + reach, key).toBeLessThanOrEqual(floor + 1e-9);
+      expect(y - reach, key).toBeGreaterThanOrEqual(-1e-9);
       keys.emit(`keyup-${key}`);
       wait();
       expect(game.tachyon().y).toBeCloseTo(rest);
@@ -2621,11 +2635,63 @@ describe('StringGame friend sizes', () => {
 
   it.each(REAL)('rests on the string, clear of the text block (%s)', (_, screen) => {
     const { game, floor, string, css } = still(screen);
-    const { y } = game.tachyon();
-    expect(Math.abs(y - string)).toBeLessThanOrEqual(TACHYON);
-    expect(y + TACHYON).toBeLessThanOrEqual(floor + 1e-9);
+    const { y, reach } = game.tachyon();
+    expect(Math.abs(y - string)).toBeLessThanOrEqual(reach);
+    expect(y + reach).toBeLessThanOrEqual(floor + 1e-9);
     // Every friend still waiting is under the mission line.
     for (const f of game.friends().slice(1))
       expect(f.y - f.reach, f.name).toBeGreaterThanOrEqual(screen.missionEnd / css - 0.5);
+  });
+
+  it.each(REAL)('rests clear of the mission line (%s)', (_, screen) => {
+    const { game, css } = still(screen);
+    const { y, reach, height } = game.tachyon();
+    expect(y - reach).toBeGreaterThanOrEqual(screen.missionEnd / css - 1e-9);
+    // Smaller where he must be, but never smaller than the friends still waiting.
+    for (const f of game.friends().slice(1))
+      expect(height, f.name).toBeGreaterThanOrEqual(f.height);
+  });
+
+  it.each(REAL)('does not steer for a pointer held on the string (%s)', (_, screen) => {
+    const { game, s, css } = still(screen);
+    const scene = s as unknown as { stringAt(x: number): number; tachyonX(): number };
+    const advance = (): number => {
+      const from = s.state.progress;
+      for (let t = 0; t < 500; t += 50) h!.update(50);
+      return s.state.progress - from;
+    };
+    const alone = advance();
+    const rest = game.tachyon().y;
+    // A few CSS px either side of the string under him, and anywhere between it and him.
+    for (const off of [0, -4 / css, 4 / css, null]) {
+      const string = scene.stringAt(scene.tachyonX());
+      const at = off === null ? (string + game.tachyon().y) / 2 : string + off;
+      s.input.emit('pointerdown', { worldY: at });
+      expect(advance(), `${at}`).toBeCloseTo(alone, 10);
+      expect(s.state.offset, `${at}`).toBe(0);
+      expect(game.tachyon().y, `${at}`).toBe(rest);
+      s.input.emit('pointerup');
+    }
+  });
+
+  it.each(REAL)('comes straight home for a pointer put back on the string (%s)', (_, screen) => {
+    const { s, keys } = still(screen);
+    const scene = s as unknown as { stringAt(x: number): number; tachyonX(): number };
+    keys.emit('keydown-UP');
+    for (let t = 0; t < 1000; t += 50) h!.update(50);
+    keys.emit('keyup-UP');
+    expect(s.state.offset).toBe(1);
+    const string = (): { worldY: number } => ({ worldY: scene.stringAt(scene.tachyonX()) });
+    s.input.emit('pointerdown', string());
+    const offsets: number[] = [];
+    for (let t = 0; t < 1000; t += 50) {
+      s.input.emit('pointermove', string());
+      h!.update(50);
+      offsets.push(s.state.offset);
+    }
+    // Steering speed, not the slow drift home (either difficulty), and never past rest.
+    expect(offsets[9]).toBeLessThan(0.3);
+    expect(offsets.every((v, i) => v >= 0 && v <= (offsets[i - 1] ?? 1))).toBe(true);
+    expect(s.state.offset).toBe(0);
   });
 });
