@@ -19,12 +19,13 @@ At 480x270 with the largest text and sound captions on, the sound caption at the
 - [ ] The sound caption stays readable and on screen.
 
 - [ ] Where the centred caption does not reach the heart, it stays where it is today.
-- [ ] The request is taken back on shutdown, tested across two restarts.
+- [ ] The rule goes on shutdown, tested across two restarts.
 
 ## Notes / DO NOT
 
-- `askCaptionAside(when)` in `src/game/ui/SoundCaption.ts` already moves the caption beside the Menu button for games whose
-  picture a centred line would cover. Ask for it from the wormhole scene, only while the heart would be covered.
-- Do not change `SoundCaption.ts`: every scene shares it. If the place beside Menu still covers the heart, or meets Skip or
-  the story caption, stop and report with pictures and measurements.
+- Beside the Menu button (`askCaptionAside`) was measured and is too narrow: two of the three captions still cover the heart.
+  So the scene moves the caption to one line at the bottom, left of the Privacy link, with its own style rule (as
+  `TITLE_CAPTION_CSS` in `src/game/scenes/TitleScene.ts` does), only while the centred caption would reach the heart.
+- Do not change `src/game/ui/SoundCaption.ts`: every scene shares it.
+- The caption must not meet the story caption, Skip, Menu or the Privacy link, and stays right after a resize.
 - The heart's size, place and timing stay as they are.

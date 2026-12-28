@@ -8,7 +8,7 @@ parent: T-1933
 priority: low
 size: S
 model: sonnet
-depends: [T-2081]
+depends: [T-2081, T-2089]
 files: [src/game/minigames/MiniGameScene.ts, src/game/minigames/MiniGameScene.test.ts]
 ---
 

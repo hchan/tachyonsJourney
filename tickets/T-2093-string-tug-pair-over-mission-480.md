@@ -2,7 +2,7 @@
 id: T-2093
 title: The tug friends cover the mission line at 480x270 with normal text
 kind: bug
-status: draft
+status: ready
 chapter: ch12
 parent: T-1933
 priority: low
