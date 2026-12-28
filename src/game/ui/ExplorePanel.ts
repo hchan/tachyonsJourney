@@ -300,23 +300,34 @@ export function openExplorePanel(
     keyCleanup = null;
   }
 
+  // Takes the panel off the page without telling anyone.
+  const remove = (): void => {
+    unlistenKeys();
+    for (const c of cleanups) c();
+    cleanups.length = 0;
+    root.remove();
+  };
+
   function close(): void {
     if (closed) return;
     closed = true;
     const s = sub;
     sub = null;
     s?.close();
-    unlistenKeys();
-    for (const c of cleanups) c();
-    cleanups.length = 0;
-    root.remove();
+    remove();
     opts.onClose();
     if (opts.returnFocus) opts.returnFocus.focus();
     else if (previous?.isConnected) previous.focus?.();
   }
 
-  listenKeys();
-  host.appendChild(root);
-  (content as Focusable).focus();
+  // A throw here leaves the caller no handle to close with, so the panel goes before the error does.
+  try {
+    listenKeys();
+    host.appendChild(root);
+    (content as Focusable).focus();
+  } catch (error) {
+    remove();
+    throw error;
+  }
   return { root, close };
 }

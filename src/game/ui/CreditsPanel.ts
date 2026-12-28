@@ -72,14 +72,19 @@ export function openCreditsPanel(
   button.style.minWidth = HIT_CSS;
   root.appendChild(button);
 
+  // Takes the panel off the page without telling anyone.
+  const remove = (): void => {
+    for (const c of cleanups) c();
+    cleanups.length = 0;
+    root.remove();
+  };
+
   const close = (): void => {
     if (closed) return;
     closed = true;
     const active = doc.activeElement;
     const ours = !active || active === doc.body || root.contains(active);
-    for (const c of cleanups) c();
-    cleanups.length = 0;
-    root.remove();
+    remove();
     opts.onClose();
     if (previous?.isConnected && ours) previous.focus?.(); // only if focus is still ours
   };
@@ -99,7 +104,13 @@ export function openCreditsPanel(
     }
   });
 
-  host.appendChild(root);
-  (button as Focusable).focus();
+  // A throw here leaves the caller no handle to close with, so the panel goes before the error does.
+  try {
+    host.appendChild(root);
+    (button as Focusable).focus();
+  } catch (error) {
+    remove();
+    throw error;
+  }
   return { root, close };
 }
