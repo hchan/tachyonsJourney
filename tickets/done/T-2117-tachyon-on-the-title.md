@@ -2,7 +2,7 @@
 id: T-2117
 title: Tachyon appears on the title screen
 kind: art
-status: ready
+status: done
 chapter: none
 parent: T-1933
 priority: normal

@@ -9,7 +9,7 @@ const hostMock = vi.hoisted(() => ({
   getThreeHost: vi.fn(),
   stages: [] as Array<{
     dispose: ReturnType<typeof vi.fn>;
-    options: { words?: () => unknown };
+    options: { words?: () => unknown; tachyon?: () => unknown };
   }>,
 }));
 const exploreMod = vi.hoisted(() => ({ loaded: 0, open: vi.fn() }));
@@ -36,7 +36,7 @@ vi.mock('../../three/stages/PlanetStage', () => ({
     setReducedMotion = vi.fn();
     constructor(
       _three: unknown,
-      readonly options: { words?: () => unknown },
+      readonly options: { words?: () => unknown; tachyon?: () => unknown },
     ) {
       hostMock.stages.push(this);
     }
@@ -1263,8 +1263,7 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
   function boot(lost: boolean, highContrast = false, reducedMotion = false) {
     const parent = new FakeEl('div');
     vi.stubGlobal('document', {
-      createElement: (t: string) =>
-        t === 'canvas' ? { getContext: () => ({}) } : new FakeEl(t),
+      createElement: (t: string) => (t === 'canvas' ? { getContext: () => ({}) } : new FakeEl(t)),
       body: new FakeEl('body'),
       documentElement: {
         getAttribute: (k: string) => (k === 'data-high-contrast' ? String(highContrast) : null),
@@ -1358,7 +1357,9 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
       for (const t of timers.splice(0)) if (t.remove.mock.calls.length === 0) t.fn();
     };
     const fadeTo = (value: number): void =>
-      fades().at(-1)?.onUpdate({ getValue: () => value });
+      fades()
+        .at(-1)
+        ?.onUpdate({ getValue: () => value });
     return {
       host,
       scene,
@@ -1466,6 +1467,67 @@ describe('title backdrop with the 3D context lost (T-1977)', () => {
     place(5);
     expect(hostMock.stages[1]!.options.words!()).toEqual(box(5));
     t.shutdown();
+    vi.unstubAllGlobals();
+  });
+
+  it('tells the planet where Tachyon may float, and nothing once the title is gone (T-2117)', async () => {
+    const t = boot(false);
+    const box = (left: number, top: number, right: number, bottom: number) => ({
+      left,
+      top,
+      right,
+      bottom,
+    });
+    const put = (el: object, left: number, top: number, width: number, height: number): void => {
+      const rect = { ...box(left, top, left + width, top + height), width, height };
+      Object.assign(el, { getBoundingClientRect: () => rect });
+    };
+    const link = {};
+    put(link, 1200, 700, 70, 20);
+    Object.assign(document, {
+      getElementById: (id: string) => (id === 'privacy-link' ? link : null),
+    });
+    await t.start();
+    const parent = (t.scene['game'] as { canvas: { parentElement: FakeEl } }).canvas.parentElement;
+    const section = parent.children.at(-1)!;
+    put(section, 0, 10, 1280, 720);
+    Object.assign(section, { isConnected: true, clientTop: 40 });
+    const heading = section.children.find((c) => c.tag === 'h1')!;
+    // Drawn small by the pulse; its full size is 900 x 90 about the same middle.
+    put(heading, 325, 268.5, 630, 63);
+    Object.assign(heading, { offsetWidth: 900, offsetHeight: 90 });
+    put(
+      section.children.find((c) => c.textContent === PREVIEW_LABEL_TEXT)!,
+      560,
+      360,
+      160,
+      25,
+    );
+    const list = section.children.find((c) => c.attrs['data-title-buttons'] !== undefined)!;
+    list.children.forEach((button, i) => put(button, 60 + i * 150, 420, 140, 50));
+    put(
+      section.children.find((c) => c.attrs['role'] === 'status')!,
+      640,
+      490,
+      0,
+      0,
+    );
+
+    const sky = hostMock.stages[0]!.options.tachyon!;
+    expect(sky()).toEqual({
+      screen: box(0, 10, 1280, 730),
+      ceiling: 50, // under the caption's line
+      taken: [
+        box(190, 255, 1090, 345),
+        box(560, 360, 720, 385),
+        ...list.children.map((_, i) => box(60 + i * 150, 420, 200 + i * 150, 470)),
+        box(640, 490, 640, 490),
+        box(1200, 700, 1270, 720),
+      ],
+    });
+    expect(list.children.length).toBeGreaterThan(1);
+    t.shutdown();
+    expect(sky()).toBeNull();
     vi.unstubAllGlobals();
   });
 

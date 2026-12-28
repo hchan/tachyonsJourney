@@ -8,7 +8,12 @@ import { mulberry32 } from '../../core/rng';
 import { resolveReducedMotion } from '../../core/settings';
 import { HIT_CSS, uiFont } from '../../core/uiScale';
 import { getThreeHost, type ThreeHost } from '../../three/ThreeHost';
-import { PlanetStage, type WordsBox } from '../../three/stages/PlanetStage';
+import {
+  PlanetStage,
+  type PageBox,
+  type SkyRoom,
+  type WordsBox,
+} from '../../three/stages/PlanetStage';
 import type { TitleSceneData } from '../Director';
 import type { ChapterSelectOptions } from '../ui/ChapterSelectPanel';
 import type { openFactBookPanel } from '../ui/FactBookPanel';
@@ -995,6 +1000,7 @@ export class TitleScene extends Phaser.Scene {
       stage = new PlanetStage(host.three, {
         reducedMotion: this.reduced,
         words: () => this.wordsBox(),
+        tachyon: () => this.skyRoom(),
       });
       this.stage = stage;
       this.host = host;
@@ -1033,6 +1039,41 @@ export class TitleScene extends Phaser.Scene {
       screenHeight: screen.height,
       top: name.top,
       bottom: offCentre > 2 ? name.bottom : line.bottom,
+    };
+  }
+
+  /**
+   * The open sky on the title, for Tachyon beside the planet: the screen, the line under the room
+   * kept for captions, and everything he must not cover. Read afresh on each call, as above.
+   */
+  private skyRoom(): SkyRoom | null {
+    const dom = this.controller?.dom;
+    if (!dom?.root.isConnected) return null;
+    const boxOf = (el: Element): PageBox => {
+      const { left, top, right, bottom } = el.getBoundingClientRect();
+      return { left, top, right, bottom };
+    };
+    const screen = boxOf(dom.root);
+    // The name pulses: keep clear of its full size, so that he does not breathe with it.
+    const name = boxOf(dom.heading);
+    const x = (name.left + name.right) / 2;
+    const y = (name.top + name.bottom) / 2;
+    const { offsetWidth: width, offsetHeight: height } = dom.heading;
+    const fullName = {
+      left: x - width / 2,
+      top: y - height / 2,
+      right: x + width / 2,
+      bottom: y + height / 2,
+    };
+    const privacy = document.getElementById('privacy-link');
+    return {
+      screen,
+      ceiling: screen.top + dom.root.clientTop,
+      taken: [
+        fullName,
+        ...[dom.preview, ...dom.buttons, dom.status].map(boxOf),
+        ...(privacy ? [boxOf(privacy)] : []),
+      ],
     };
   }
 

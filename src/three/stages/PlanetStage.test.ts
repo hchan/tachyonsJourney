@@ -1,11 +1,16 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { sharedCastGeometryRefs } from '../cast/CastOrb';
+import { BLINK_DURATION_MS, BOB_AMPLITUDE, CAST_REDUCED_MOTION_FACTOR } from '../cast/castLooks';
 import {
   AIR_SHELL,
   PlanetStage,
   REDUCED_MOTION_FACTOR,
+  TACHYON_SMALLEST_PX,
   planetPixels,
+  type PageBox,
   type PlanetOptions,
+  type SkyRoom,
   type WordsBox,
 } from './PlanetStage';
 
@@ -284,5 +289,258 @@ describe('the calm patch behind the words', () => {
     stage.update(100);
     expect(ask).toHaveBeenCalledOnce();
     expect(querySelector).not.toHaveBeenCalled();
+  });
+});
+
+describe('Tachyon in the sky beside the planet (T-2117)', () => {
+  const box = (left: number, top: number, right: number, bottom: number): PageBox => ({
+    left,
+    top,
+    right,
+    bottom,
+  });
+
+  /** A 16:9 picture `height` px tall, with the name's top at `nameTop` (a share of the height). */
+  const room = (height: number, taken?: PageBox[], ceiling = 0.06 * height): SkyRoom => {
+    const width = (height * 16) / 9;
+    return {
+      screen: box(0, 0, width, height),
+      ceiling,
+      taken: taken ?? [box(0.04 * width, 0.34 * height, 0.96 * width, 0.46 * height)],
+    };
+  };
+
+  /** A stage sized to the sky it is given, updated once. */
+  function shown(sky: () => SkyRoom | null, options: PlanetOptions = {}): PlanetStage {
+    const stage = new PlanetStage(THREE, { ...options, tachyon: sky });
+    const screen = sky()?.screen ?? box(0, 0, 1280, 720);
+    stage.resize(screen.right - screen.left, screen.bottom - screen.top);
+    stage.update(1000);
+    return stage;
+  }
+
+  const orbOf = (stage: PlanetStage): THREE.Mesh | undefined =>
+    stage.scene.getObjectByName('cast-tachyon') as THREE.Mesh | undefined;
+
+  const isShown = (stage: PlanetStage): boolean => {
+    let node: THREE.Object3D | null = orbOf(stage) ?? null;
+    if (!node) return false;
+    for (; node; node = node.parent) if (!node.visible) return false;
+    return true;
+  };
+
+  /** His middle and radius as drawn, in the picture's CSS pixels. */
+  function drawn(stage: PlanetStage, sky: SkyRoom): { x: number; y: number; r: number } {
+    const width = sky.screen.right - sky.screen.left;
+    const height = sky.screen.bottom - sky.screen.top;
+    stage.scene.updateMatrixWorld(true);
+    stage.camera.updateMatrixWorld(true);
+    const orb = orbOf(stage)!;
+    const middle = orb.getWorldPosition(new THREE.Vector3());
+    const radius = orb.getWorldScale(new THREE.Vector3()).x;
+    const toPage = (p: THREE.Vector3): { x: number; y: number } => {
+      const n = p.clone().project(stage.camera);
+      return { x: ((n.x + 1) / 2) * width, y: ((1 - n.y) / 2) * height };
+    };
+    const c = toPage(middle);
+    const edge = toPage(middle.clone().add(new THREE.Vector3(radius, 0, 0)));
+    return { x: c.x, y: c.y, r: edge.x - c.x };
+  }
+
+  it('is not there unless asked for', () => {
+    const stage = new PlanetStage(THREE);
+    stage.update(0);
+    expect(orbOf(stage)).toBeUndefined();
+    expect(stage.ownedCount).toBe(5);
+    expect(sharedCastGeometryRefs()).toBe(0);
+    stage.dispose();
+  });
+
+  it('floats at the upper right, 90 to 140 px across at 1280x720', () => {
+    const sky = room(720);
+    const stage = shown(() => sky);
+    const at = drawn(stage, sky);
+    expect(isShown(stage)).toBe(true);
+    expect(at.r * 2).toBeGreaterThan(90);
+    expect(at.r * 2).toBeLessThan(140);
+    expect(at.x).toBeGreaterThan(900);
+    expect(at.y).toBeLessThan(200);
+    stage.dispose();
+  });
+
+  it('clears the planet, the screen edge, the caption line and every box, at each size', () => {
+    for (const height of [270, 360, 720, 1080]) {
+      for (const nameTop of [0.3, 0.34, 0.42]) {
+        const width = (height * 16) / 9;
+        const name = box(0.04 * width, nameTop * height, 0.96 * width, (nameTop + 0.12) * height);
+        const sky = room(height, [name]);
+        const stage = shown(() => sky);
+        expect(isShown(stage)).toBe(true);
+        const at = drawn(stage, sky);
+        const reach = at.r * (1 + BOB_AMPLITUDE);
+        expect(at.y - reach).toBeGreaterThan(sky.ceiling);
+        expect(at.y + reach).toBeLessThan(name.top);
+        expect(at.x + reach).toBeLessThan(width);
+        const earth = height * 0.41; // the planet and its glow
+        expect(Math.hypot(at.x - width / 2, at.y - height / 2) - reach).toBeGreaterThan(earth);
+        stage.dispose();
+      }
+    }
+  });
+
+  it('counts from the screen, wherever it is on the page', () => {
+    const still = room(720);
+    const moved: SkyRoom = {
+      screen: box(30, 90, 30 + 1280, 90 + 720),
+      ceiling: still.ceiling + 90,
+      taken: still.taken.map((b) => box(b.left + 30, b.top + 90, b.right + 30, b.bottom + 90)),
+    };
+    const a = shown(() => still);
+    const b = shown(() => moved);
+    expect(drawn(b, moved).x).toBeCloseTo(drawn(a, still).x, 6);
+    expect(drawn(b, moved).y).toBeCloseTo(drawn(a, still).y, 6);
+    a.dispose();
+    b.dispose();
+  });
+
+  it('shrinks under words that come higher, and leaves when there is no room', () => {
+    let sky = room(720);
+    const stage = shown(() => sky);
+    const full = drawn(stage, sky).r;
+    sky = room(720, [box(0, 150, 1280, 300)]);
+    stage.update(1100);
+    expect(isShown(stage)).toBe(true);
+    expect(drawn(stage, sky).r).toBeLessThan(full * 0.95);
+    expect(drawn(stage, sky).r * 2).toBeGreaterThanOrEqual(TACHYON_SMALLEST_PX * 0.98);
+    sky = room(720, [box(0, 60, 1280, 300)]);
+    stage.update(1200);
+    expect(isShown(stage)).toBe(false);
+    sky = room(720);
+    stage.update(1300);
+    expect(isShown(stage)).toBe(true);
+    expect(drawn(stage, sky).r).toBeCloseTo(full, 6);
+    stage.dispose();
+  });
+
+  it('moves further out before it shrinks, when the words reach into its spot', () => {
+    const plain = room(720);
+    // A tall name at the largest text: up to the top of the sky, ending at 993 px.
+    const name = box(275, 90, 993, 165);
+    const sky = room(720, [name], 86);
+    const a = shown(() => plain);
+    const b = shown(() => sky);
+    const at = drawn(b, sky);
+    expect(isShown(b)).toBe(true);
+    expect(at.r).toBeCloseTo(drawn(a, plain).r, 6);
+    expect(at.x - at.r).toBeGreaterThan(name.right);
+    expect(at.x + at.r).toBeLessThan(1280 - 15); // a scroll bar may be there
+    a.dispose();
+    b.dispose();
+  });
+
+  it('takes no notice of boxes elsewhere, or of empty ones', () => {
+    const plain = room(720);
+    const busy = room(720, [
+      ...plain.taken,
+      box(0, 0, 320, 80), // a caption in the other corner
+      box(1200, 660, 1270, 710), // the Privacy link
+      box(1000, 100, 1000, 100), // an empty status line
+    ]);
+    const a = shown(() => plain);
+    const b = shown(() => busy);
+    expect(drawn(b, busy)).toEqual(drawn(a, plain));
+    a.dispose();
+    b.dispose();
+  });
+
+  it('is left out while there is no sky to ask about', () => {
+    let sky: SkyRoom | null = null;
+    const stage = shown(() => sky);
+    expect(isShown(stage)).toBe(false);
+    sky = room(720);
+    stage.update(1100);
+    expect(isShown(stage)).toBe(true);
+    sky = room(0);
+    stage.update(1200);
+    expect(isShown(stage)).toBe(false);
+    stage.dispose();
+  });
+
+  it('faces us, turned a little down and towards the middle', () => {
+    const sky = room(720);
+    const stage = shown(() => sky);
+    stage.scene.updateMatrixWorld(true);
+    const orb = orbOf(stage)!;
+    const face = new THREE.Vector3(0, 0, 1).applyQuaternion(
+      orb.getWorldQuaternion(new THREE.Quaternion()),
+    );
+    const toCamera = stage.camera.position
+      .clone()
+      .sub(orb.getWorldPosition(new THREE.Vector3()))
+      .normalize();
+    const turn = face.angleTo(toCamera);
+    expect(turn).toBeGreaterThan(0.2);
+    expect(turn).toBeLessThan(0.6); // the whole face stays in view
+    expect(face.x).toBeLessThan(toCamera.x);
+    expect(face.y).toBeLessThan(toCamera.y);
+    stage.dispose();
+  });
+
+  it('bobs and blinks as the cast does, and bobs less with reduced motion', () => {
+    const travel = (reducedMotion: boolean): { bob: number; shut: number } => {
+      const stage = shown(() => room(720), { reducedMotion });
+      const orb = orbOf(stage)!;
+      const open = (): number =>
+        (orb.material as THREE.ShaderMaterial).uniforms['uOpen']!.value as number;
+      let bob = 0;
+      let shut = 1;
+      for (let t = 1000 + BLINK_DURATION_MS / 4; t < 9000; t += BLINK_DURATION_MS / 4) {
+        stage.update(t);
+        bob = Math.max(bob, Math.abs(orb.position.y));
+        shut = Math.min(shut, open());
+      }
+      stage.dispose();
+      return { bob, shut };
+    };
+    const full = travel(false);
+    const reduced = travel(true);
+    expect(full.bob).toBeCloseTo(BOB_AMPLITUDE, 3);
+    expect(reduced.bob).toBeCloseTo(BOB_AMPLITUDE * CAST_REDUCED_MOTION_FACTOR, 3);
+    expect(full.shut).toBeLessThan(0.5);
+    expect(reduced.shut).toBeLessThan(0.5);
+  });
+
+  it('frees the orb and its share of the sphere, twice over', () => {
+    for (let round = 0; round < 2; round++) {
+      const stage = shown(() => room(720));
+      const orb = orbOf(stage)!;
+      const freed = vi.fn();
+      orb.geometry.addEventListener('dispose', freed);
+      (orb.material as THREE.Material).addEventListener('dispose', freed);
+      expect(sharedCastGeometryRefs()).toBe(1);
+      stage.dispose();
+      stage.dispose();
+      expect(freed).toHaveBeenCalledTimes(2);
+      expect(sharedCastGeometryRefs()).toBe(0);
+    }
+  });
+
+  it('frees what it made when building fails after the orb', () => {
+    const freed = vi.spyOn(THREE.ShaderMaterial.prototype, 'dispose');
+    const textureFreed = vi.spyOn(THREE.DataTexture.prototype, 'dispose');
+    const broken = {
+      ...THREE,
+      Group: class {
+        constructor() {
+          throw new Error('no group');
+        }
+      },
+    } as unknown as typeof THREE;
+    expect(() => new PlanetStage(broken, { tachyon: () => null })).toThrow('no group');
+    expect(sharedCastGeometryRefs()).toBe(0);
+    expect(freed).toHaveBeenCalledOnce();
+    expect(textureFreed).toHaveBeenCalledOnce();
+    freed.mockRestore();
+    textureFreed.mockRestore();
   });
 });

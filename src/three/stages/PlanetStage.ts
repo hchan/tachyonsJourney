@@ -5,8 +5,11 @@
  *
  * The planet is one mesh, so one draw: its geometry holds the surface sphere and the air
  * shell round it, and its one texture holds the surface colour (RGB) and the clouds (A).
+ *
+ * When asked to, the stage also floats Tachyon, the story's own orb, in the sky beside the planet.
  */
 import type * as THREE from 'three';
+import { CastOrb } from '../cast/CastOrb';
 import { MAX_STEP_MS, ThreeStage, type ThreeModule } from '../ThreeStage';
 
 export interface PlanetOptions {
@@ -22,6 +25,28 @@ export interface PlanetOptions {
    * update, and the planet is calmed behind them.
    */
   readonly words?: () => WordsBox | null;
+  /**
+   * The sky Tachyon may float in, or null when there is none to show him in. Asked on every
+   * update. Left out, the stage has no Tachyon at all.
+   */
+  readonly tachyon?: () => SkyRoom | null;
+}
+
+/** A box on the page, in CSS pixels. */
+export interface PageBox {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+export interface SkyRoom {
+  /** The screen the planet fills. */
+  readonly screen: PageBox;
+  /** Nothing may float above this line: the screen's top, or the foot of the room for captions. */
+  readonly ceiling: number;
+  /** Words and buttons to keep clear of. Empty ones, and ones scrolled away above, do not count. */
+  readonly taken: readonly PageBox[];
 }
 
 /** Where the words over the planet are on the page, in CSS pixels. */
@@ -522,6 +547,62 @@ const CLOUD_TURNS_PER_MINUTE = 0.45;
 const CAMERA_FOV_DEG = 40;
 const CAMERA_Z = 6;
 
+/** Tachyon's size across, as a share of the picture's height: 120 px at 1280x720. */
+const TACHYON_HEIGHT_SHARE = 1 / 6;
+/** Smaller than this he no longer reads as a character, so he is left out. */
+export const TACHYON_SMALLEST_PX = 36;
+/** His middle: this far right of the picture's middle and down from its top, in picture heights. */
+const TACHYON_ACROSS = 0.52;
+const TACHYON_DOWN = 0.19;
+/** Room he takes from his middle, in radii: the bob, and the stretch away from mid view. */
+const TACHYON_REACH = 1.15;
+const TACHYON_MARGIN_PX = 4;
+/** Kept free at the right edge, where a scrolling screen has its bar. */
+const TACHYON_EDGE_PX = 12;
+/** Turns from facing the camera, in radians: towards the middle, and down towards the words. */
+const TACHYON_TURN = 0.35;
+const TACHYON_NOD = 0.2;
+
+/**
+ * Where Tachyon floats, in CSS pixels from the screen's top left corner: in the open sky at the
+ * upper right of the planet (captions have the upper left). Where words reach into that spot he
+ * moves out past their end, then shrinks until he fits, and is left out (null) when he cannot.
+ * `planetShare` is the planet's radius, air and all, as a share of the picture's height.
+ */
+function tachyonSpot(
+  room: SkyRoom,
+  planetShare: number,
+): { x: number; y: number; size: number } | null {
+  const { screen, ceiling } = room;
+  const width = screen.right - screen.left;
+  const height = screen.bottom - screen.top;
+  if (!(width > 0 && height > 0)) return null;
+  const taken = room.taken.filter(
+    (box) => box.right > box.left && box.bottom > box.top && box.bottom > ceiling,
+  );
+  const full = height * TACHYON_HEIGHT_SHARE;
+  for (let size = full; size >= TACHYON_SMALLEST_PX; size *= 0.9) {
+    const reach = (size / 2) * TACHYON_REACH + TACHYON_MARGIN_PX;
+    const furthest = width - reach - TACHYON_EDGE_PX;
+    const nearest = Math.min(width / 2 + TACHYON_ACROSS * height, furthest);
+    const past = taken.map((box) => box.right - screen.left + reach);
+    const highest = ceiling - screen.top + reach;
+    for (const x of [nearest, ...past.filter((x) => x > nearest && x <= furthest)].sort(
+      (a, b) => a - b,
+    )) {
+      let lowest = height - reach;
+      for (const box of taken) {
+        if (box.right - screen.left <= x - reach || box.left - screen.left >= x + reach) continue;
+        lowest = Math.min(lowest, box.top - screen.top - reach);
+      }
+      const y = Math.min(Math.max(TACHYON_DOWN * height, highest), lowest);
+      const clear = Math.hypot(x - width / 2, y - height / 2) - reach;
+      if (y >= highest && clear >= planetShare * height) return { x, y, size };
+    }
+  }
+  return null;
+}
+
 /**
  * The words' box in planet radii up from the middle of the planet, or null when there is no
  * box or its screen is not shown. The text size, the window and the number of buttons all
@@ -554,6 +635,9 @@ export class PlanetStage extends ThreeStage {
   private readonly wordsBottomUniform = { value: -0.09 };
   private readonly radiusOfHeight: number;
   private readonly words: PlanetOptions['words'];
+  private hero?: { orb: CastOrb; place: THREE.Group; room: () => SkyRoom | null };
+  private readonly planetShare: number;
+  private clockMs = 0;
 
   constructor(three: ThreeModule, options: PlanetOptions = {}) {
     super(three);
@@ -565,7 +649,9 @@ export class PlanetStage extends ThreeStage {
 
     this.camera = new three.PerspectiveCamera(CAMERA_FOV_DEG, 16 / 9, 0.1, 100);
     this.camera.position.set(0, 0, CAMERA_Z);
-    this.radiusOfHeight = radius / (2 * CAMERA_Z * Math.tan((CAMERA_FOV_DEG * Math.PI) / 360));
+    const halfView = Math.tan((CAMERA_FOV_DEG * Math.PI) / 360);
+    this.radiusOfHeight = radius / (2 * CAMERA_Z * halfView);
+    this.planetShare = Math.tan(Math.asin((radius * AIR_SHELL) / CAMERA_Z)) / (2 * halfView);
 
     const texture = this.own(
       new three.DataTexture(surfacePixels(seed), SURFACE_WIDTH, SURFACE_HEIGHT, three.RGBAFormat),
@@ -623,6 +709,47 @@ export class PlanetStage extends ThreeStage {
     this.stars = new three.Points(starGeometry, starMaterial);
 
     this.scene.add(this.stars, this.planet);
+    if (options.tachyon) this.addTachyon(three, options.tachyon);
+  }
+
+  /** The story's own orb, hidden until the sky has a place for it. */
+  private addTachyon(three: ThreeModule, room: () => SkyRoom | null): void {
+    try {
+      const orb = this.own(new CastOrb(three, 'tachyon'));
+      // The group places and sizes him; the orb inside keeps its own bob.
+      const place = new three.Group();
+      place.visible = false;
+      place.add(orb.mesh);
+      this.scene.add(place);
+      this.hero = { orb, place, room };
+    } catch (error) {
+      try {
+        this.dispose(); // a half-built stage: free what it has made
+      } catch {
+        // the first error is the one to report
+      }
+      throw error;
+    }
+  }
+
+  private floatTachyon(): void {
+    if (!this.hero) return;
+    const { orb, place } = this.hero;
+    const room = this.hero.room();
+    const spot = room && tachyonSpot(room, this.planetShare);
+    place.visible = !!spot;
+    if (!room || !spot) return;
+    const width = room.screen.right - room.screen.left;
+    const height = room.screen.bottom - room.screen.top;
+    // World units in one CSS pixel, at the planet's own depth.
+    const unit = (2 * CAMERA_Z * Math.tan((CAMERA_FOV_DEG * Math.PI) / 360)) / height;
+    place.position.set((spot.x - width / 2) * unit, (height / 2 - spot.y) * unit, 0);
+    place.scale.setScalar((spot.size / 2) * unit);
+    orb.update(this.clockMs, this.reducedMotion);
+    // Away from mid view, a ball that faces straight ahead seems to look outward.
+    orb.mesh.lookAt(this.camera.position);
+    orb.mesh.rotateY(-TACHYON_TURN);
+    orb.mesh.rotateX(TACHYON_NOD);
   }
 
   /** How far the clouds have drifted over the surface, in turns (0 to 1). */
@@ -650,5 +777,7 @@ export class PlanetStage extends ThreeStage {
       this.wordsTopUniform.value = words.top;
       this.wordsBottomUniform.value = words.bottom;
     }
+    this.clockMs += dt;
+    this.floatTachyon();
   }
 }

@@ -7,6 +7,7 @@ vi.mock('phaser', () => ({
 }));
 
 const { TitleScene } = await import('./TitleScene');
+const { sharedCastGeometryRefs } = await import('../../three/cast/CastOrb');
 const { GameEvent, getThreeHost } = await import('../../three/ThreeHost');
 import type { GameLike } from '../../three/ThreeHost';
 import { MemoryRenderer, TestView } from '../../three/testing/memoryRenderer';
@@ -138,9 +139,13 @@ describe('TitleScene GPU memory', () => {
       expect(memory.geometries).toBeGreaterThan(baseline.geometries);
       expect(memory.textures).toBeGreaterThan(baseline.textures);
       expect(renderer.materials).toBeGreaterThan(0);
+      // Tachyon is in the sky, and goes with the title (T-2117).
+      expect(host.activeStage!.scene.getObjectByName('cast-tachyon')).toBeDefined();
+      expect(sharedCastGeometryRefs()).toBe(1);
       events.emit('shutdown');
       expect(memory).toEqual(baseline);
       expect(renderer.materials).toBe(0);
+      expect(sharedCastGeometryRefs()).toBe(0);
     }
   });
 
