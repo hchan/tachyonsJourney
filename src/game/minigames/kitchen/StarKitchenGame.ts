@@ -21,6 +21,7 @@ import {
   kitchenWonLine,
 } from '../../../story/miniGameLines';
 import { introLine } from '../introLine';
+import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 
 export const KITCHEN_SCENE_KEY = 'minigame-kitchen';
 
@@ -386,14 +387,7 @@ export class StarKitchenGame extends MiniGameScene {
     if (this.isFinished) return;
     // Only in the live message: it is read out, and it describes Keep going.
     this.say(kitchenWonLine(FUSION_FACT.text, tagLabel(FUSION_FACT.tag).toLowerCase()));
-    // The scale size is absent in a bare test scene, so fall back to the 1280x720 game centre.
-    const size = this.scale as { width?: number; height?: number } | undefined;
-    winSparkle(
-      this,
-      (size?.width ?? 1280) / 2,
-      (size?.height ?? 720) / 2,
-      !!this.miniInit.reducedMotion,
-    );
+    winSparkle(this, DESIGN_WIDTH / 2, DESIGN_HEIGHT / 2, !!this.miniInit.reducedMotion);
     this.win();
     // The press that won is not scrolling.
     this.handScrolled = false;

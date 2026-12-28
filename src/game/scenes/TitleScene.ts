@@ -26,6 +26,7 @@ import {
   readReducedMotion,
 } from '../reducedMotionRead';
 import { webgl2Available } from '../webgl2Available';
+import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../core/design';
 
 /** Registry key where the main session stores the Director (wiring is not done here). */
 export const DIRECTOR_REGISTRY_KEY = 'director';
@@ -1077,12 +1078,12 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private drawStars(alpha = 1): void {
-    const { width, height } = this.scale;
     this.paintStarBacking(alpha);
     const g = this.add.graphics();
     if (alpha < 1) g.setAlpha(alpha);
     g.fillStyle(0xffffff, 1);
-    for (const s of starField(STAR_COUNT)) g.fillCircle(s.x * width, s.y * height, s.r);
+    for (const s of starField(STAR_COUNT))
+      g.fillCircle(s.x * DESIGN_WIDTH, s.y * DESIGN_HEIGHT, s.r);
     this.stars = g;
   }
 
