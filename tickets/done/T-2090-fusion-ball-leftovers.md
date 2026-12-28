@@ -2,7 +2,7 @@
 id: T-2090
 title: Remove the unused red ball image and the test leftovers of the fusion balls
 kind: task
-status: ready
+status: done
 chapter: ch02
 parent: T-1933
 priority: low

@@ -1744,3 +1744,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - The fusion game no longer draws the hidden red proton and grey second dot under Harry and Helen. (T-1968)
 - Developer docs now say the Big Bang only brightens its glow, and that the Title screen also ignores clicks beside its open dialogs. (T-2070)
 - Ticking "Plain font" in the title screen's Settings now changes the "Tachyon's Journey" name straight away. (T-2088)
+- The game no longer downloads the unused red ball image. (T-2090)

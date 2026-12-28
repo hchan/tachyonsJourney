@@ -4,14 +4,13 @@
  * Frame sizes are measured from the PNG dimensions: each sheet is one row of frames.
  */
 
-export const IMAGE_KEYS = ['redBall', 'blueBall'] as const;
+export const IMAGE_KEYS = ['blueBall'] as const;
 export const SPRITESHEET_KEYS = ['tachyonWatching', 'tachyonScreaming'] as const;
 
 export type ImageKey = (typeof IMAGE_KEYS)[number];
 export type SpritesheetKey = (typeof SPRITESHEET_KEYS)[number];
 
 export const IMAGES: Record<ImageKey, string> = {
-  redBall: 'assets/img/redBall.png',
   blueBall: 'assets/img/blueBall.png',
 };
 

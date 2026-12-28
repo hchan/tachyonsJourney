@@ -8,5 +8,4 @@ Status: `unknown`, `owner-made-unconfirmed` (presumed owner's own work, not conf
 |---|---|---|---|---|
 | `img/spritemap/tachyonWatching.png` | legacy/android/assets/img/spritemap; made from gimp/sprites/tachyonWatching.xcf | owner | owner states own work, made in a simple paint program, 2026-12-01; to be replaced by new art | owner-made |
 | `img/spritemap/tachyonScreaming.png` | legacy/android/assets/img/spritemap; made from gimp/sprites/tachyonScreaming.xcf | owner | owner states own work, made in a simple paint program, 2026-12-01; to be replaced by new art | owner-made |
-| `img/redBall.png` | legacy/android/assets/img; made from gimp/redBall.xcf | owner | owner states own work, made in a simple paint program, 2026-12-01; to be replaced by new art | owner-made |
 | `img/blueBall.png` | legacy/android/assets/img; made from gimp/blueBall.xcf | owner | owner states own work, made in a simple paint program, 2026-12-01; to be replaced by new art | owner-made |

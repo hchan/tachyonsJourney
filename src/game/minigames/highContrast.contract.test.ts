@@ -14,7 +14,6 @@ vi.mock('../actors/Hydrogen', () => ({
     position = { x: 100, y: 200 };
     launch(): void {}
     reset(): void {}
-    setHeavy(): void {}
     setHidden(): void {}
     syncOrbit(): void {}
     destroy(): void {}

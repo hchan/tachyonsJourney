@@ -659,10 +659,16 @@ describe('FusionGame art', () => {
   it("draws each atom's picture on the atom, so the tap area stays on the character", () => {
     startDrawing();
     h.update(16);
-    for (const name of ['harry', 'helen']) {
-      const placed = picture(name).calls.filter((c) => c.m === 'setPosition');
-      expect(placed.at(-1)?.a).toEqual([100, 200]);
-    }
+    const placed = (name: string): unknown =>
+      picture(name)
+        .calls.filter((c) => c.m === 'setPosition')
+        .at(-1)?.a;
+    for (const name of ['harry', 'helen']) expect(placed(name)).toEqual([100, 200]);
+    expect(placed('neutron')).toEqual([132, 200]);
+    Object.assign(actorsMade[0]!, { position: { x: 300, y: 260 } }); // Harry moves
+    h.update(16);
+    expect(placed('harry')).toEqual([300, 260]);
+    expect(placed('neutron')).toEqual([332, 260]);
   });
 
   it('keeps every dot of both lanes inside the star picture', () => {
