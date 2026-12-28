@@ -2,7 +2,7 @@
 id: T-2041
 title: Check the games that load behind the Menu in small windows
 kind: bug
-status: ready
+status: done
 parent: T-1933
 priority: low
 size: M

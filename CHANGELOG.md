@@ -1720,3 +1720,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - Turning on reduced motion during the Big Bang now fades the sparks and Tachyon out smoothly, and the title wraps instead of being cut off in very narrow windows. (T-2060)
 - Win sparkles, story stars and trailer dust now sit in the right place on large or sharp screens. (T-2068)
 - Molly's burrow now has a big round front door that she fits through, and the glowing cosmic string is quicker to draw. (T-2062)
+- When a mini-game loads while the Menu is open, an Enter key still held from closing the Menu no longer presses the game's button, and the dodge games no longer show a stray glow in the top-left corner. (T-2041)
