@@ -2,7 +2,7 @@
 id: T-1984
 title: Draw the fossils instead of using emoji on the fossil cards
 kind: feature
-status: ready
+status: done
 chapter: ch08
 parent: T-1933
 priority: normal
