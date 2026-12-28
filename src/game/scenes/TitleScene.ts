@@ -858,6 +858,21 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
       },
     };
   };
+  // A dialog that closes hands the focus back to its opener, and one that opens takes it: the
+  // repeats of a held Enter would then press that button (close, open, close, or Yes and then New
+  // game). Drop a repeat once the focus has left the button the press was on. One listener on the
+  // document covers every dialog, the ones inside Explore and the Fact book too. Capture: it runs
+  // before the dialogs' own listeners.
+  let pressedOn: EventTarget | null | undefined; // undefined: Enter was down before the title came
+  const dropMovedEnter = (e: KeyboardEvent): void => {
+    if (e.key !== 'Enter') return;
+    if (!e.repeat) pressedOn = e.target;
+    else if (e.target !== pressedOn) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+  doc.addEventListener?.('keydown', dropMovedEnter, true);
   const dom = buildTitleDom(doc, handlers());
   (deps.uiRoot ?? host).appendChild(dom.root);
   // The title opens at its top, so the name shows. In a very small window with large text the
@@ -885,6 +900,7 @@ export function createTitleController(deps: TitleControllerDeps): TitleControlle
     },
     dispose() {
       closeOpen();
+      doc.removeEventListener?.('keydown', dropMovedEnter, true);
       dom.root.removeEventListener('keydown', revealFocused);
       dom.dispose();
       dom.root.remove();
