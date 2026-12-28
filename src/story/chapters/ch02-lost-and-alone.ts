@@ -19,7 +19,7 @@ export const ch02: Chapter = {
   beats: [
     {
       id: 'ch02.alone',
-      art: { cast: ['tachyon'] },
+      art: { cast: ['tachyon'], moods: { tachyon: 'sad' } },
       lines: [
         {
           id: 'ch02.alone.1',

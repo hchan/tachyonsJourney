@@ -74,6 +74,15 @@ describe('beatArt', () => {
     expect(beatArt(art, { props: [], cast: [] })).toEqual({ ...art, props: [], cast: [] });
   });
 
+  it('keeps a mood for its own beat only', () => {
+    expect(beatArt(art, { moods: { tachyon: 'sad' } })).toEqual({
+      ...art,
+      moods: { tachyon: 'sad' },
+    });
+    expect(beatArt(art, {})).not.toHaveProperty('moods');
+    expect(beatArt(art, undefined)).not.toHaveProperty('moods');
+  });
+
   it('leaves the chapter art unchanged', () => {
     const before = structuredClone(art);
     beatArt(art, { backdrop: 'wormhole', props: [], cast: [] });
@@ -116,6 +125,21 @@ describe('story beat art', () => {
           : !castFor(s).every((c) => art.cast.includes(c)),
       );
     expect(missing).toEqual([]);
+  });
+
+  it.each(BEATS)('%s gives a mood only to someone in its cast', (_id, _beat, art) => {
+    for (const [who, mood] of Object.entries(art.moods ?? {})) {
+      expect(art.cast).toContain(who);
+      expect(['sad']).toContain(mood);
+    }
+  });
+
+  it('shows Tachyon sad in the beats where he is alone and low, and in no other', () => {
+    const moods = BEATS.filter(([, , art]) => art.moods).map(([id, , art]) => [id, art.moods]);
+    expect(moods).toEqual([
+      ['ch02.alone', { tachyon: 'sad' }],
+      ['ch12.intro', { tachyon: 'sad' }],
+    ]);
   });
 
   interface Staging {

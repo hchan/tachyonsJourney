@@ -1,4 +1,4 @@
-import type { ChapterArt } from '../../story/types';
+import type { StagedArt } from '../../story/types';
 import {
   getThreeHost,
   type GameLike,
@@ -12,7 +12,7 @@ export interface StoryStageRequest {
   readonly game: GameLike;
   /** The scene's event emitter: the host disposes the stage on its `shutdown`. */
   readonly events: OnceEmitterLike;
-  readonly art: ChapterArt | undefined;
+  readonly art: StagedArt | undefined;
   readonly reducedMotion: boolean;
   /** False once the scene shut down or restarted: a late stage is then never mounted. */
   readonly isCurrent: () => boolean;

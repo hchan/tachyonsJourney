@@ -252,6 +252,34 @@ describe('ChapterStage joined pair', () => {
   });
 });
 
+describe('ChapterStage moods', () => {
+  const sadArt: StagedArt = {
+    backdrop: 'nebula',
+    props: [],
+    cast: ['tachyon', 'harry'],
+    moods: { tachyon: 'sad' },
+  };
+  const sad = (stage: ChapterStage): unknown[] =>
+    ['cast-tachyon', 'cast-harry'].map(
+      (n) =>
+        ((stage.scene.getObjectByName(n) as THREE.Mesh).material as THREE.ShaderMaterial).uniforms[
+          'uSad'
+        ]!.value,
+    );
+
+  it('gives the mood to the one named, and the next stage is back to the default', () => {
+    const stage = new ChapterStage(THREE, sadArt);
+    stage.update(0);
+    expect(sad(stage)).toEqual([1, 0]);
+    stage.dispose();
+    const next = new ChapterStage(THREE, { ...sadArt, moods: undefined });
+    next.update(0);
+    expect(sad(next)).toEqual([0, 0]);
+    next.dispose();
+    expect(sharedCastGeometryRefs()).toBe(0);
+  });
+});
+
 describe('ChapterStage cast orbs after dispose and under a model', () => {
   const cast: ChapterArt = { backdrop: 'sky-a', props: [], cast: ['ingrid'] };
 

@@ -2,7 +2,7 @@
 id: T-2053
 title: Tachyon can look sad, and closed eyes are curved
 kind: task
-status: ready
+status: done
 chapter: all
 parent: T-1933
 priority: normal

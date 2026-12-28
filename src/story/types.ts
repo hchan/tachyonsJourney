@@ -126,14 +126,19 @@ export interface ChapterArt {
   readonly cast: readonly string[];
 }
 
+/** How a cast member's face looks for one beat; no mood is the usual face. */
+export type Mood = 'sad';
+
 /** One beat's changes to the chapter art. A field given replaces the chapter's; `[]` means none. */
 export interface BeatArt extends Partial<ChapterArt> {
   /** Two cast ids, neighbours in `cast`, drawn pressed together as one. */
   readonly joined?: readonly [string, string];
+  /** Cast ids in `cast` whose face differs in this beat. */
+  readonly moods?: Readonly<Record<string, Mood>>;
 }
 
 /** The art one story scene is built from. */
-export type StagedArt = ChapterArt & Pick<BeatArt, 'joined'>;
+export type StagedArt = ChapterArt & Pick<BeatArt, 'joined' | 'moods'>;
 
 /** The chapter's art with the beat's laid over it; the chapter's own object when the beat has none. */
 export function beatArt(
@@ -146,6 +151,7 @@ export function beatArt(
     props: beat.props ?? art?.props ?? [],
     cast: beat.cast ?? art?.cast ?? [],
     ...(beat.joined ? { joined: beat.joined } : {}),
+    ...(beat.moods ? { moods: beat.moods } : {}),
   };
 }
 

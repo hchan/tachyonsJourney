@@ -5,6 +5,7 @@
  * geometry is disposed with the last orb that uses it. Motion is a pure function of time
  * (castLooks.ts).
  */
+import type { Mood } from '../../story/types';
 import type { ThreeModule } from '../ThreeStage';
 import { CAST_LOOKS, bobOffset, blinkOpenness, type CastId } from './castLooks';
 import { createCastMaterial } from './castMaterial';
@@ -128,6 +129,11 @@ export class CastOrb {
 
   get isSpeaking(): boolean {
     return this.speaking;
+  }
+
+  /** The face for this mood; undefined is the usual one. */
+  setMood(mood: Mood | undefined): void {
+    this.material.uniforms['uSad']!.value = mood === 'sad' ? 1 : 0;
   }
 
   /** Pose the orb for `timeMs`. Reduced motion shrinks the bob; blinks stay slow and fade. */

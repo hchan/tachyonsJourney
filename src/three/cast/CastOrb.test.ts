@@ -109,6 +109,21 @@ describe('CastOrb', () => {
     orb.dispose();
   });
 
+  it('takes a mood on its own material, and gives it up again', () => {
+    const orb = new CastOrb(THREE, 'tachyon');
+    const material = orb.mesh.material as THREE.ShaderMaterial;
+    const sad = (): unknown => material.uniforms['uSad']!.value;
+    expect(sad()).toBe(0);
+    orb.setMood('sad');
+    orb.update(1000, false);
+    expect(sad()).toBe(1);
+    expect(orb.mesh.material).toBe(material);
+    orb.setMood(undefined);
+    expect(sad()).toBe(0);
+    orb.dispose();
+    expect(sharedCastGeometryRefs()).toBe(0);
+  });
+
   describe("Molly's ears", () => {
     const uniforms = (mesh: unknown): THREE.ShaderMaterial['uniforms'] =>
       ((mesh as THREE.Mesh).material as THREE.ShaderMaterial).uniforms;
