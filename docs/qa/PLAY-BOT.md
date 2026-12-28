@@ -5,7 +5,7 @@
 ## What the suite checks
 
 - 20 Title enter/exit cycles (`--cycles`) keep exactly one WebGL context and a flat memory baseline.
-- `renderer.info.memory` stays steady within each chapter, and Title after the ending matches the first Title reading.
+- `renderer.info.memory` stays steady within each story beat, and Title after the ending matches the first Title reading.
 - No page error, `console.error`, HTTP status of 400 or more, or off-origin request.
 - No screen is stuck (see the stuck rule below).
 - The run reaches the ending within `--max-ms` (20 minutes by default).
