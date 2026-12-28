@@ -1012,16 +1012,21 @@ export class TitleScene extends Phaser.Scene {
   /**
    * The name and the "Early preview" line, which the planet is dimmed behind. Read from the
    * current title on each call, so the stage keeps no element and gets null once it is gone.
+   * In the column the line is centred under the name. Off that centre it is in the corner
+   * (`TITLE_FIT_CSS`), and the box ends with the name (T-2038).
    */
   private wordsBox(): WordsBox | null {
     const dom = this.controller?.dom;
     if (!dom?.root.isConnected) return null; // gone, or not on the page
     const screen = dom.root.getBoundingClientRect();
+    const name = dom.heading.getBoundingClientRect();
+    const line = dom.preview.getBoundingClientRect();
+    const offCentre = Math.abs(line.left + line.width / 2 - (name.left + name.width / 2));
     return {
       screenTop: screen.top,
       screenHeight: screen.height,
-      top: dom.heading.getBoundingClientRect().top,
-      bottom: dom.preview.getBoundingClientRect().bottom,
+      top: name.top,
+      bottom: offCentre > 2 ? name.bottom : line.bottom,
     };
   }
 
