@@ -2,7 +2,7 @@
 id: T-2070
 title: Docs still describe a Big Bang flash overlay
 kind: docs
-status: draft
+status: ready
 chapter: ch01
 parent: none
 priority: low
@@ -20,6 +20,7 @@ T-2060 removed the Big Bang flash rectangle, which never showed. The only bright
 - [ ] `docs/TESTING.md`: the `BigBangScene.flashRate.test.ts` entry says it measures what is drawn (sky, clumps, sparks, Tachyon), not flash starts.
 - [ ] `docs/REDUCED-MOTION.md`: the `BigBangScene` row says that turning the setting on mid-scene freezes the sparks and fades them over 600 ms, and that Tachyon, if on screen, holds still and fades over 1200 ms.
 - [ ] `docs/ACCESSIBILITY.md`, "Focus" part: the point about a click beside an open dialog also covers the Title screen, as T-2083 built it.
+- [ ] `docs/TESTING.md` (from T-2075): `castGlyph.test.ts` is no longer said to use inline snapshots. It records the calls with a fake Graphics and asserts on them directly.
 
 ## Notes / DO NOT
 - Docs only.

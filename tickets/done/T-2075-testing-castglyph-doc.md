@@ -2,7 +2,7 @@
 id: T-2075
 title: Correct what docs/TESTING.md says about the castGlyph tests
 kind: docs
-status: draft
+status: dropped
 chapter: none
 parent: none
 priority: low
@@ -19,3 +19,6 @@ files: [docs/TESTING.md]
 
 ## Notes / DO NOT
 - Docs only. Do not add snapshots to the test.
+
+## Dropped
+Moved into T-2070, which edits the same file (`docs/TESTING.md`).
