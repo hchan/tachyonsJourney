@@ -2,7 +2,7 @@
 id: T-1988
 title: Move the rainbow colours out of the barcode game and test the redshift strips
 kind: cleanup
-status: draft
+status: ready
 chapter: all
 parent: T-1933
 priority: low

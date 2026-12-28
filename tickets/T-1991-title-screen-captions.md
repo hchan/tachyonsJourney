@@ -2,14 +2,14 @@
 id: T-1991
 title: Sound captions can be read over the title screen
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: T-1933
 priority: low
 size: S
 model: sonnet
 depends: []
-files: [src/game/ui/SoundCaption.ts, src/game/ui/SoundCaption.test.ts]
+files: [src/game/ui/SoundCaption.ts, src/game/ui/SoundCaption.test.ts, src/game/scenes/TitleScene.ts, src/game/scenes/TitleScene.test.ts]
 ---
 
 ## Goal
