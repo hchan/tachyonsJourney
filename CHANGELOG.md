@@ -1658,3 +1658,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In small windows the spin game's words no longer cover the ring or the two Tachyons; the ring moves to the left of them. (T-2005)
 - Turning high contrast on or off from the pause menu now changes the planet-zone and star-barcode games straight away. (T-1997)
 - In high contrast, the fossil cards you have placed are now as bright and easy to read as the others, also when you switch it on or off mid-game. (T-2006)
+- In high contrast, Harry and Helen keep their square and round outlines in the fusion game until their last flight ends. (T-2007)
