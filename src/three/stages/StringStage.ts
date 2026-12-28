@@ -5,8 +5,9 @@
  * not taken for the 2D string the player steers. Shape and glow come from core/stringResonance; this stage adds the clock,
  * the smoothing and the meshes. At the largest Text size, and at every other size in a small
  * window, the pair and its string are drawn higher and smaller, clear of the DOM text and
- * buttons. The stage never mounts itself: ThreeHost does, and calls `dispose()` on scene
- * shutdown.
+ * buttons. In smaller windows still the two also move in from Keep going's corner, and where
+ * the words are near a tug only pulls the string down. The stage never mounts itself: ThreeHost
+ * does, and calls `dispose()` on scene shutdown.
  */
 import type * as THREE from 'three';
 import {
@@ -18,7 +19,9 @@ import {
   sampleString,
   tugEnvelope,
 } from '../../core/stringResonance';
+import { DESIGN_WIDTH } from '../../core/design';
 import { TEXT_SCALE } from '../../core/settings';
+import { UI_SCALE_MIN } from '../../core/uiScale';
 import { MAX_STEP_MS, ThreeStage, type ThreeModule } from '../ThreeStage';
 import { collectGltfResources } from '../assets/GltfAssets';
 import { CastOrb } from '../cast/CastOrb';
@@ -79,6 +82,21 @@ const PX_PER_WORLD = 360 / HALF_VIEW;
 const FACE_REACH_PX = (ORB_SCALE + BOB_AMPLITUDE) * PX_PER_WORLD;
 /** Where the top of a moved face is kept (design px): just under the progress bar. */
 const FACE_TOP_PX = 25;
+/**
+ * In a small window Keep going takes the top-left corner at the win. Its focus ring reaches in,
+ * in CSS px, 2.5rem (40px times the text scale) and 48px: the mission line's side room.
+ */
+const KEEP_REACH_REM_PX = 40;
+const KEEP_REACH_CSS = 48;
+/** CSS px of air between that ring and Tachyon's face. */
+const KEEP_GAP_CSS = 2;
+/** The two never come nearer the middle than this (world units): a tiny canvas has no room. */
+const MIN_ORB_X = 1.5;
+/**
+ * A canvas narrower than this (CSS px) keeps its words at the same size while the picture
+ * shrinks, so in the usual place a tugged string would swing up into the mission line.
+ */
+const WORDS_SHRINK_FROM = UI_SCALE_MIN * DESIGN_WIDTH;
 
 /** Fastest the core envelope itself rises and falls, per ms; the stage never moves faster. */
 const ENV_RISE_PER_MS = 1.5 / TUG_ATTACK_MS;
@@ -110,6 +128,12 @@ export class StringStage extends ThreeStage {
   private readonly pair: THREE.Group;
   /** The canvas width in CSS px; unknown (never narrow) until the host says. */
   private canvasWidth = Number.POSITIVE_INFINITY;
+  /** The line and its glow, narrowed together when the two move in. */
+  private readonly thread: THREE.Object3D[];
+  /** How far each of the two is from the middle, before the pair's scale. */
+  private orbX = ORB_X;
+  /** Set where a tug only pulls the string down, away from the words above it. */
+  private bowed = false;
 
   constructor(three: ThreeModule, options: StringStageOptions = {}) {
     super(three);
@@ -184,6 +208,7 @@ export class StringStage extends ThreeStage {
       this.bead.name = 'string-bead';
       this.bead.position.set(-HALF_LENGTH, STRING_Y, STRING_Z);
       this.pair.add(line, halo, this.bead);
+      this.thread = [line, halo];
 
       this.tinted = [
         { material: lineMaterial, hex: STRING_COLOUR },
@@ -233,8 +258,8 @@ export class StringStage extends ThreeStage {
     const lit = tugged && msSinceTug < TUG_ATTACK_MS + TUG_RELEASE_MS ? 1 : 0;
     this.fadeGlow(glowLevel(progress, this.reducedMotion ? lit : this.envelope), step);
     this.tint();
-    this.shapeString(harmonicCount(reachedCount), progress);
     this.placePair();
+    this.shapeString(harmonicCount(reachedCount), progress);
 
     const fade = this.backdrop.userData.update as
       ((elapsedSeconds: number, reducedMotion: boolean) => void) | undefined;
@@ -275,22 +300,36 @@ export class StringStage extends ThreeStage {
 
   /** Read on each update: the Text size can change from the Menu while the game is up. */
   private placePair(): void {
-    const { scale, y } = this.placing();
-    this.pair.scale.setScalar(scale);
-    this.pair.position.set(0, y - scale * STRING_Y, STRING_Z * (1 - scale));
-  }
-
-  /** How big the pair is drawn, and the world height of its resting string. */
-  private placing(): { scale: number; y: number } {
     const size =
       typeof document === 'undefined'
         ? null
         : document.documentElement?.getAttribute('data-text-size');
-    if (size === 'max') return { scale: LARGEST_TEXT_SCALE, y: LARGEST_TEXT_Y };
-    const text = size === 'large' || size === 'huge' ? size : 'normal';
+    const text = size === 'large' || size === 'huge' || size === 'max' ? size : 'normal';
+    const { scale, y } = this.placing(text);
+    this.pair.scale.setScalar(scale);
+    this.pair.position.set(0, y - scale * STRING_Y, STRING_Z * (1 - scale));
+    this.bowed = scale === 1 && this.canvasWidth < WORDS_SHRINK_FROM;
+
+    // The two stay as far apart as Keep going's corner allows, the string joined to both.
+    const keep = KEEP_REACH_REM_PX * TEXT_SCALE[text] + KEEP_REACH_CSS + KEEP_GAP_CSS;
+    const room = DESIGN_WIDTH / 2 - (keep * DESIGN_WIDTH) / this.canvasWidth;
+    const most = room / (scale * PX_PER_WORLD) - ORB_SCALE;
+    this.orbX = Math.min(ORB_X, Math.max(MIN_ORB_X, most));
+    for (const [i, orb] of this.orbs.entries()) orb.mesh.position.x = (2 * i - 1) * this.orbX;
+    for (const part of this.thread) part.scale.x = this.stringScale();
+  }
+
+  /** The string ends as far inside each face as it does with the two fully apart. */
+  private stringScale(): number {
+    return (this.orbX - (ORB_X - HALF_LENGTH)) / HALF_LENGTH;
+  }
+
+  /** How big the pair is drawn, and the world height of its resting string. */
+  private placing(text: keyof typeof TEXT_SCALE): { scale: number; y: number } {
+    if (text === 'max') return { scale: LARGEST_TEXT_SCALE, y: LARGEST_TEXT_Y };
     if (this.canvasWidth >= NARROW_CANVAS[text]) return { scale: 1, y: STRING_Y };
     // The line stays put in CSS px while the faces scale with the canvas: fit them above it.
-    const lineTop = (LINE_TOP_CSS * TEXT_SCALE[text] * 1280) / this.canvasWidth;
+    const lineTop = (LINE_TOP_CSS * TEXT_SCALE[text] * DESIGN_WIDTH) / this.canvasWidth;
     const scale = Math.min(LARGEST_TEXT_SCALE, (lineTop - FACE_TOP_PX) / (2 * FACE_REACH_PX));
     return { scale, y: (360 - FACE_TOP_PX - scale * FACE_REACH_PX) / PX_PER_WORLD };
   }
@@ -305,18 +344,27 @@ export class StringStage extends ThreeStage {
     const reduced = this.reducedMotion;
     sampleString(this.samples, this.clockMs, harmonics, this.envelope, reduced);
     for (let i = 0; i < POINTS; i++) {
-      this.positions.setY(i, STRING_Y + STRING_AMPLITUDE * this.samples[i]!);
+      const height = this.bend(i / (POINTS - 1), this.samples[i]!);
+      this.positions.setY(i, STRING_Y + STRING_AMPLITUDE * height);
     }
     this.positions.needsUpdate = true;
     const u = Number.isNaN(progress) ? 0 : Math.min(1, Math.max(0, progress));
-    this.bead.position.x = HALF_LENGTH * (2 * u - 1);
-    this.bead.position.y =
-      STRING_Y +
-      STRING_AMPLITUDE * displacement(u, this.clockMs, harmonics, this.envelope, reduced);
+    this.bead.position.x = this.stringScale() * HALF_LENGTH * (2 * u - 1);
+    const height = displacement(u, this.clockMs, harmonics, this.envelope, reduced);
+    this.bead.position.y = STRING_Y + STRING_AMPLITUDE * this.bend(u, height);
     // The string ends inside the faces: there the bead shrinks away, so it never sits on one.
-    const room = ORB_X - ORB_SCALE - BEAD_GAP - Math.abs(this.bead.position.x);
+    const room = this.orbX - ORB_SCALE - BEAD_GAP - Math.abs(this.bead.position.x);
     const size = Math.min(1, Math.max(0, room / BEAD_RADIUS));
     this.bead.scale.setScalar(size);
     this.bead.visible = size > 0;
+  }
+
+  /**
+   * The string's height at `u` for a displacement. Bowed, it swings half as far about a curve
+   * pulled down by the tug's strength, which keeps every point at or under the resting line.
+   */
+  private bend(u: number, height: number): number {
+    if (!this.bowed || this.reducedMotion) return height;
+    return height / 2 - this.envelope * Math.sin(Math.PI * u);
   }
 }

@@ -2,7 +2,7 @@
 id: T-2095
 title: Keep going covers part of Tachyon's face after the string game in the smallest windows
 kind: bug
-status: ready
+status: done
 chapter: ch12
 parent: T-1933
 priority: low
