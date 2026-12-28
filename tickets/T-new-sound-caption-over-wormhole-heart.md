@@ -4,7 +4,7 @@ title: The sound caption covers the wormhole heart in a small window with larges
 kind: bug
 status: draft
 chapter: ch12
-parent: none
+parent: T-1933
 priority: low
 size: S
 model: sonnet

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { SOUND_CUE_EVENT, SOUND_CUE_STOP_EVENT } from '../../../core/audio/cueEvents';
 import type { WormholeCueId } from '../../../core/audio/wormholeCue';
 import { FLASH_COLOUR, canFlash, flashAlpha, isSaturatedRed } from '../../../core/bigbangBeats';
+import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import { displayFontStack } from '../../ui/fonts';
 import { stillArt, type StillBox, type StillPaint } from '../../minigames/stillArt';
@@ -43,7 +44,17 @@ const SPARKLE_COUNT = 12;
 const HEART_SIZE = 0.2;
 /** Radius of a tunnel band in its own picture space; a band is scaled from this. */
 const BAND_RADIUS = 256;
-const BAND_HEIGHT = 64;
+const BAND_HEIGHT = 48;
+/** The inner and outer edge of a band's strip, as shares of its radius. */
+const BAND_INNER = 1 - BAND_HEIGHT / 2 / BAND_RADIUS;
+const BAND_OUTER = 1 + BAND_HEIGHT / 2 / BAND_RADIUS;
+/**
+ * Angle between a band's first two points (and its last two). The strip turns to its neighbours
+ * there; with a shorter step it folds over itself and draws a hair-thin scratch.
+ */
+const SEAM_STEP = 0.012;
+/** Half-width of the dimmed patch behind the caption. */
+const SHADE_HALF_WIDTH = DESIGN_WIDTH * 0.62;
 const GOLDEN_ANGLE = 2.39996;
 
 /** 0 before the heart starts forming, 1 once formed; smooth in between. Pure, time-based. */
@@ -139,7 +150,7 @@ const square = (half: number): StillBox => ({
 const paintBand: StillPaint = (g) => {
   for (let row = 0; row < BAND_HEIGHT; row += 1) {
     const d = Math.abs(row + 0.5 - BAND_HEIGHT / 2) / (BAND_HEIGHT / 2);
-    g.fillStyle(0xffffff, 0.45 * (1 - d) ** 2 + 0.55 * Math.exp(-((d / 0.2) ** 2)) * (1 - d));
+    g.fillStyle(0xffffff, 0.45 * (1 - d) ** 2 + 0.55 * Math.exp(-((d / 0.26) ** 2)) * (1 - d));
     g.fillRect(0, row, 16, 1);
   }
 };
@@ -159,14 +170,14 @@ function paintHeartGlow(size: number): StillPaint {
       40,
       (at) => {
         const round = Math.sqrt(at);
-        const reach = size * (1 + 1.05 * at);
+        const reach = size * (1 + 0.6 * at);
         fillPoints(
           g,
           outline.map((q) => {
             const a = Math.atan2(q.y, q.x);
             return {
-              x: q.x * (1 + 0.9 * at) * (1 - round) + Math.cos(a) * reach * round,
-              y: q.y * (1 + 0.9 * at) * (1 - round) + Math.sin(a) * reach * round,
+              x: q.x * (1 + 0.5 * at) * (1 - round) + Math.cos(a) * reach * round,
+              y: q.y * (1 + 0.5 * at) * (1 - round) + Math.sin(a) * reach * round,
             };
           }),
         );
@@ -244,7 +255,7 @@ function paintHeart(size: number): StillPaint {
   };
 }
 
-/** Where things go this frame, in game pixels. */
+/** Where things go this frame, in the 1280x720 world (the buffer may be bigger). */
 interface Layout {
   /** The far end of the tunnel, where the heart forms. */
   cx: number;
@@ -341,7 +352,6 @@ export class WormholeScene extends Phaser.Scene {
     this.flashed = false;
     this.heartCued = false;
     this.reduced = this.readReducedMotion();
-    const { width, height } = this.scale;
     this.refs = {
       cam: this.cameras.main,
       tweens: this.tweens,
@@ -350,10 +360,17 @@ export class WormholeScene extends Phaser.Scene {
     };
     this.cameras.main.setBackgroundColor(SPACE_COLOUR);
     this.flashOverlay = this.add
-      .rectangle(width / 2, height / 2, width, height, FLASH_COLOUR, 0)
+      .rectangle(
+        DESIGN_WIDTH / 2,
+        DESIGN_HEIGHT / 2,
+        DESIGN_WIDTH,
+        DESIGN_HEIGHT,
+        FLASH_COLOUR,
+        0,
+      )
       .setDepth(10);
     this.createDom();
-    this.art = this.createArt(height);
+    this.art = this.createArt();
     // Reduced motion: one calm frame (heart formed), no flow.
     this.draw(this.reduced ? HEART_START_MS + HEART_FORM_MS : 0);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
@@ -403,8 +420,8 @@ export class WormholeScene extends Phaser.Scene {
   }
 
   /** Paints every picture once. stillArt removes its images and textures on shutdown. */
-  private createArt(height: number): Art {
-    const size = height * HEART_SIZE;
+  private createArt(): Art {
+    const size = DESIGN_HEIGHT * HEART_SIZE;
     const far = stillArt(
       this,
       'wh-far',
@@ -428,12 +445,16 @@ export class WormholeScene extends Phaser.Scene {
     // Two extra points hug the seam, so the band's ends meet squarely.
     const steps = 56;
     const angles = Array.from({ length: steps + 1 }, (_v, i) => (i / steps) * Math.PI * 2);
-    angles.splice(1, 0, 0.002);
-    angles.splice(-1, 0, Math.PI * 2 - 0.002);
+    angles.splice(1, 0, SEAM_STEP);
+    angles.splice(-1, 0, Math.PI * 2 - SEAM_STEP);
     const points = angles.map((a) => ({
       x: Math.cos(a) * BAND_RADIUS,
       y: Math.sin(a) * BAND_RADIUS,
     }));
+    // Those two sit on the tangent at the seam, so the strip's ends are exactly square to the
+    // ring and meet with no gap, which would show as a fine dashed line.
+    points[1] = { x: BAND_RADIUS, y: BAND_RADIUS * SEAM_STEP };
+    points[points.length - 2] = { x: BAND_RADIUS, y: -BAND_RADIUS * SEAM_STEP };
     const bands = Array.from({ length: RING_COUNT }, (_v, i) => {
       const colour = RING_COLOURS[i % RING_COLOURS.length]!;
       const next = RING_COLOURS[(i + 1) % RING_COLOURS.length]!;
@@ -462,7 +483,7 @@ export class WormholeScene extends Phaser.Scene {
     const glow = stillArt(
       this,
       'wh-glow',
-      square(Math.ceil(size * 2)),
+      square(Math.ceil(size * 1.65)),
       paintHeartGlow(size),
     ).image.setDepth(4);
     const shade = stillArt(
@@ -498,28 +519,28 @@ export class WormholeScene extends Phaser.Scene {
    * the caption tall, both move up and the heart shrinks, so the words never cover it.
    */
   private layout(): Layout {
-    const { width, height } = this.scale;
+    // The page's caption box is in CSS pixels of a root that covers the canvas.
     const rootHeight = this.uiParent?.clientHeight;
-    const toGame = rootHeight ? height / rootHeight : 0;
-    const top = toGame ? (this.caption?.offsetTop ?? 0) * toGame : 0;
-    const tall = toGame ? (this.caption?.offsetHeight ?? 0) * toGame : 0;
-    const captionTop = top > 0 ? top : height * 0.82;
-    const captionHeight = tall > 0 ? tall : height * 0.06;
+    const toWorld = rootHeight ? DESIGN_HEIGHT / rootHeight : 0;
+    const top = toWorld ? (this.caption?.offsetTop ?? 0) * toWorld : 0;
+    const tall = toWorld ? (this.caption?.offsetHeight ?? 0) * toWorld : 0;
+    const captionTop = top > 0 ? top : DESIGN_HEIGHT * 0.82;
+    const captionHeight = tall > 0 ? tall : DESIGN_HEIGHT * 0.06;
     // The heart spans 0.75 of its half-size above the middle and 1 below, plus its pulse.
-    const gap = height * 0.012;
+    const gap = DESIGN_HEIGHT * 0.012;
     const heart = Math.max(
-      height * 0.05,
-      Math.min(height * HEART_SIZE, (captionTop - gap * 2) / 1.8),
+      DESIGN_HEIGHT * 0.05,
+      Math.min(DESIGN_HEIGHT * HEART_SIZE, (captionTop - gap * 2) / 1.8),
     );
-    const cx = width / 2;
-    const cy = Math.min(height / 2, captionTop - gap - heart * 1.04);
+    const cx = DESIGN_WIDTH / 2;
+    const cy = Math.min(DESIGN_HEIGHT / 2, captionTop - gap - heart * 1.04);
     return {
       cx,
       cy,
       heart,
-      reach: Math.hypot(cx, Math.max(cy, height - cy)),
+      reach: Math.hypot(cx, Math.max(cy, DESIGN_HEIGHT - cy)),
       shadeY: captionTop + captionHeight / 2,
-      shadeHeight: captionHeight * 1.5 + height * 0.11,
+      shadeHeight: captionHeight * 1.5 + DESIGN_HEIGHT * 0.11,
     };
   }
 
@@ -527,7 +548,6 @@ export class WormholeScene extends Phaser.Scene {
   private draw(atMs: number): void {
     const art = this.art;
     if (!art) return;
-    const { width, height } = this.scale;
     const at = this.layout();
     this.drawnLayout = JSON.stringify(at);
     const { cx, cy, reach } = at;
@@ -536,21 +556,30 @@ export class WormholeScene extends Phaser.Scene {
     const p = heartProgress(atMs);
     const pulse = still ? 1 : 1 + 0.035 * Math.sin(atMs / 400);
 
+    // The heart's glow takes over from the far light, which is then not drawn at all.
     art.far
       .setPosition(cx, cy)
-      .setScale(((height * 0.55) / 192) * (1 + 0.04 * Math.sin(moving / 900)));
+      .setScale(((DESIGN_HEIGHT * 0.48) / 192) * (1 + 0.04 * Math.sin(moving / 900)))
+      .setAlpha(1 - p)
+      .setVisible(p < 1);
 
     ringFractions(moving).forEach((f, i) => {
       const band = art.bands[i];
       if (!band) return;
       // At f = 1 a band is wholly off screen, so it can start again unseen.
       const r = reach * 1.2 * f * f + 6;
+      // Fades in at the far end and brightens on its way to the viewer.
+      const alpha = clamp01(f / 0.2) * (0.35 + 0.65 * clamp01(f / 0.7));
+      // Not drawn while too faint to see, past the corners, or behind the middle of the whole
+      // heart: see-through pictures are the slow ones to draw.
+      const unseen =
+        alpha < 0.04 || r * BAND_INNER > reach || (p === 1 && r * BAND_OUTER < at.heart * 0.27);
       band
         .setPosition(cx, cy)
         .setScale(r / BAND_RADIUS)
         .setRotation((moving / 1500) * (0.3 + 0.4 * f) + i * 0.7)
-        // Fades in at the far end and brightens on its way to the viewer.
-        .setAlpha(clamp01(f / 0.2) * (0.35 + 0.65 * clamp01(f / 0.7)));
+        .setAlpha(alpha)
+        .setVisible(!unseen);
     });
 
     art.stars.forEach((star, i) => {
@@ -567,12 +596,14 @@ export class WormholeScene extends Phaser.Scene {
         .setAlpha(clamp01(s / 0.25) * (0.4 + 0.6 * s));
     });
 
-    const grown = at.heart / (height * HEART_SIZE);
+    const grown = at.heart / (DESIGN_HEIGHT * HEART_SIZE);
     art.glow
       .setPosition(cx, cy)
       .setScale(grown * (0.45 + 0.55 * p) * pulse)
       .setAlpha(p);
-    art.shade.setPosition(width / 2, at.shadeY).setScale((width * 0.62) / 96, at.shadeHeight / 96);
+    art.shade
+      .setPosition(DESIGN_WIDTH / 2, at.shadeY)
+      .setScale(SHADE_HALF_WIDTH / 96, at.shadeHeight / 96);
     art.heart
       .setPosition(cx, cy)
       .setScale(grown * p * pulse)
@@ -583,11 +614,19 @@ export class WormholeScene extends Phaser.Scene {
     art.sparkles.forEach((spark, i) => {
       const angle = (i / SPARKLE_COUNT) * Math.PI * 2 + 0.35;
       const r = at.heart * (1.05 + 0.3 * (i % 3) + 0.45 * born);
-      const size = (at.heart / (height * HEART_SIZE)) * (i % 3 === 0 ? 1.25 : 0.8);
+      const size = grown * (i % 3 === 0 ? 1.25 : 0.8);
+      const x = cx + Math.cos(angle) * r;
+      const y = cy + Math.sin(angle) * r * 0.85;
+      // Gone before it reaches the middle of the dimmed patch, so no light sits behind the words.
+      const inPatch = Math.hypot(
+        (x - DESIGN_WIDTH / 2) / SHADE_HALF_WIDTH,
+        (y - at.shadeY) / at.shadeHeight,
+      );
+      const clear = clamp01((inPatch - 0.55) / 0.35);
       spark
-        .setPosition(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r * 0.85)
+        .setPosition(x, y)
         .setScale(size)
-        .setAlpha(Math.sin(Math.PI * born) * (p > 0 ? 0.95 : 0));
+        .setAlpha(Math.sin(Math.PI * born) * (p > 0 ? 0.95 : 0) * clear);
     });
   }
 

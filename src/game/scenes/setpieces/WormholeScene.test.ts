@@ -70,6 +70,8 @@ interface Pic {
   x: number;
   y: number;
   scale: number;
+  alpha: number;
+  visible: boolean;
   moves: number;
   destroyed: boolean;
 }
@@ -80,23 +82,31 @@ function fakePic(key: string): Pic & Record<string, unknown> {
     x: 0,
     y: 0,
     scale: 1,
+    alpha: 1,
+    visible: true,
     moves: 0,
     destroyed: false,
   };
-  for (const k of ['setDepth', 'setVisible', 'setTint', 'setBlendMode', 'setDisplayOrigin', 'once'])
+  for (const k of ['setDepth', 'setTint', 'setBlendMode', 'setDisplayOrigin', 'once'])
     pic[k] = () => pic;
+  pic['setVisible'] = (v: boolean) => ((pic.visible = v), pic);
   pic['setColors'] = pic['setAlphas'] = () => pic;
   pic['setPosition'] = (x: number, y: number) => ((pic.x = x), (pic.y = y), pic.moves++, pic);
   pic['setScale'] = (s: number) => ((pic.scale = s), pic.moves++, pic);
-  pic['setRotation'] = pic['setAlpha'] = () => (pic.moves++, pic);
+  pic['setRotation'] = () => (pic.moves++, pic);
+  pic['setAlpha'] = (a: number) => ((pic.alpha = a), pic.moves++, pic);
   pic['destroy'] = () => void (pic.destroyed = true);
   return pic;
 }
+
+/** How many times any picture has been placed, turned, sized or faded. */
+const moves = (pics: Pic[]): number => pics.reduce((n, p) => n + p.moves, 0);
 
 /** `captionBox`: where the page lays the caption out, in CSS pixels of a `rootHeight` tall stage. */
 function build(
   reduced: boolean,
   captionBox?: { rootHeight: number; offsetTop: number; offsetHeight: number },
+  buffer = { width: 1280, height: 720 },
 ) {
   uiRoot.el = { append: vi.fn(), clientHeight: captionBox?.rootHeight };
   const els: Record<string, unknown>[] = [];
@@ -122,6 +132,8 @@ function build(
     pics.push(p);
     return p;
   };
+  const ropes: { pic: Pic; points: { x: number; y: number }[] }[] = [];
+  const rects: number[][] = [];
   for (const k of [
     'translateCanvas',
     'fillCircle',
@@ -176,13 +188,23 @@ function build(
   };
   const resumers = new Set<() => void>();
   Object.assign(scene, {
-    scale: { width: 1280, height: 720 },
+    scale: buffer,
     cameras: { main: cam },
     add: {
       graphics: addGraphics,
-      rectangle: () => rect,
+      rectangle: (x: number, y: number, w: number, h: number) => (rects.push([x, y, w, h]), rect),
       image: (_x: number, _y: number, key: string) => pic(key),
-      rope: (_x: number, _y: number, key: string) => pic(key),
+      rope: (
+        _x: number,
+        _y: number,
+        key: string,
+        _frame: unknown,
+        points: { x: number; y: number }[],
+      ) => {
+        const p = pic(key);
+        ropes.push({ pic: p, points });
+        return p;
+      },
     },
     textures: {
       exists: (k: string) => textures.has(k),
@@ -219,6 +241,8 @@ function build(
     textures,
     baked,
     pics,
+    ropes,
+    rects,
     resumers,
     resume: (): void => resumers.forEach((f) => f()),
   };
@@ -421,9 +445,9 @@ describe('WormholeScene', () => {
     t.scene.init({});
     t.scene.create();
     expect(t.els[0]?.['textContent']).toBe(m.WORMHOLE_CAPTION);
-    const draws = vi.spyOn(t.g as { clear: () => void }, 'clear');
+    const before = moves(t.pics);
     t.scene.update(0, 1000);
-    expect(draws).not.toHaveBeenCalled();
+    expect(moves(t.pics)).toBe(before);
     t.scene.update(0, m.WORMHOLE_REDUCED_HOLD_MS);
     expect(t.cam.fadeOut).toHaveBeenCalledTimes(1);
     expect(t.cam.fadeOut.mock.calls[0]?.[0]).toBe(300);
@@ -435,9 +459,9 @@ describe('WormholeScene', () => {
     t.scene.create();
     t.scene.update(0, 1000);
     t.change(true);
-    const draws = vi.spyOn(t.g as { clear: () => void }, 'clear');
+    const before = moves(t.pics);
     t.scene.update(0, 100);
-    expect(draws).not.toHaveBeenCalled();
+    expect(moves(t.pics)).toBe(before);
     t.scene.update(0, m.WORMHOLE_REDUCED_HOLD_MS);
     expect(t.cam.fadeOut).toHaveBeenCalledTimes(1);
     expect(t.cam.fadeOut.mock.calls[0]?.[0]).toBe(300);
@@ -495,7 +519,6 @@ describe('WormholeScene', () => {
 describe('WormholeScene pictures (T-2042)', () => {
   /** The key of a scene's picture ends in its name. */
   const named = (pics: Pic[], name: string): Pic => pics.find((p) => p.key.endsWith(name))!;
-  const moves = (pics: Pic[]): number => pics.reduce((n, p) => n + p.moves, 0);
   const start = (...args: Parameters<typeof build>) => {
     const t = build(...args);
     t.scene.init({});
@@ -569,6 +592,100 @@ describe('WormholeScene pictures (T-2042)', () => {
     Object.assign(t.els[0]!, { offsetTop: 200, offsetHeight: 300 });
     t.scene.update(0, 16);
     expect(heart.y).toBeLessThan(middle);
+  });
+
+  // A sharper screen has a bigger buffer; the camera zooms it onto the same 1280x720 world.
+  it('stays centred in the 1280x720 world when the buffer is 2560x1440', () => {
+    const t = start(
+      false,
+      { rootHeight: 720, offsetTop: 590, offsetHeight: 45 },
+      { width: 2560, height: 1440 },
+    );
+    t.scene.update(0, m.HEART_START_MS + m.HEART_FORM_MS);
+    for (const name of ['wh-far', 'wh-glow', 'wh-heart'])
+      expect(named(t.pics, name), name).toMatchObject({ x: 640, y: 360 });
+    for (const { pic } of t.ropes) expect(pic).toMatchObject({ x: 640, y: 360 });
+    expect(named(t.pics, 'wh-shade')).toMatchObject({ x: 640, y: 612.5 });
+    expect(named(t.pics, 'wh-heart').scale).toBeCloseTo(1, 1);
+    expect(t.rects).toEqual([[640, 360, 1280, 720]]);
+  });
+
+  it('lets the bands pass any spot at most 3 times in any second', () => {
+    const t = start(false);
+    const stepMs = 10;
+    const radius = (): number[] => t.ropes.map((r) => r.pic.scale * 256);
+    const probes = Array.from({ length: 70 }, (_v, i) => 10 + i * 10);
+    const passes: number[][] = probes.map(() => []);
+    let last = radius();
+    for (let ms = stepMs; ms < m.WORMHOLE_END_MS; ms += stepMs) {
+      t.scene.update(0, stepMs);
+      const now = radius();
+      probes.forEach((at, k) =>
+        now.forEach((r, i) => void (last[i]! < at && r >= at && passes[k]!.push(ms))),
+      );
+      last = now;
+    }
+    expect(passes.every((times) => times.length > 0)).toBe(true);
+    for (const times of passes)
+      for (const from of times)
+        expect(times.filter((ms) => ms >= from && ms < from + 1000).length).toBeLessThanOrEqual(3);
+  });
+
+  it('never folds a band strip over itself, which draws a hair-thin scratch', () => {
+    const { ropes } = start(false);
+    for (const { points } of ropes) {
+      // The strip's two edges, worked out as Phaser's Rope does: half the picture height to each
+      // side, square to the line from the point before to the point after.
+      for (const side of [24, -24]) {
+        const edge = points.map((q, i) => {
+          const a = points[Math.max(0, i - 1)]!;
+          const b = points[Math.min(points.length - 1, i + 1)]!;
+          const length = Math.hypot(b.x - a.x, b.y - a.y);
+          return [q.x + ((b.y - a.y) / length) * side, q.y - ((b.x - a.x) / length) * side];
+        });
+        // The two ends meet exactly, or a gap shows as a fine dashed line.
+        expect(edge.at(-1)![0]).toBeCloseTo(edge[0]![0]!, 6);
+        expect(edge.at(-1)![1]).toBeCloseTo(edge[0]![1]!, 6);
+        const turned = edge.map(([x, y]) => Math.atan2(y!, x!));
+        for (let i = 1; i < turned.length; i++) {
+          const step = turned[i]! - turned[i - 1]!;
+          expect(Math.atan2(Math.sin(step), Math.cos(step))).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it('hides the bands that cannot be seen, and only those', () => {
+    const t = start(false);
+    const hidden = new Set<number>();
+    for (let ms = 100; ms < m.WORMHOLE_END_MS; ms += 100) {
+      t.scene.update(0, 100);
+      const formed = ms >= m.HEART_START_MS + m.HEART_FORM_MS;
+      t.ropes.forEach(({ pic }, i) => {
+        if (pic.visible) return;
+        hidden.add(i);
+        const r = pic.scale * 256;
+        const faint = pic.alpha < 0.05;
+        // Past the furthest corner, or wholly behind the middle of the formed heart.
+        const offScreen = r * (1 - 24 / 256) > Math.hypot(640, 360);
+        const behindHeart = formed && r * (1 + 24 / 256) < 40;
+        expect(faint || offScreen || behindHeart, `band ${i} at ${ms} ms`).toBe(true);
+      });
+    }
+    expect(hidden.size).toBeGreaterThan(0);
+  });
+
+  it('fades the little lights out over the dimmed patch behind the caption', () => {
+    const t = start(false, { rootHeight: 720, offsetTop: 590, offsetHeight: 45 });
+    t.scene.update(0, m.HEART_START_MS + m.HEART_FORM_MS * 0.7 + 1500);
+    const sparkles = t.pics.filter((p) => p.key.endsWith('wh-star')).slice(-12);
+    // The patch: 0.62 of the width to each side, and 45 * 1.5 + 720 * 0.11 above and below.
+    const inPatch = sparkles.filter(
+      (s) => Math.hypot((s.x - 640) / 793.6, (s.y - 612.5) / 146.7) < 0.55,
+    );
+    expect(inPatch.length).toBeGreaterThan(0);
+    for (const s of inPatch) expect(s.alpha).toBe(0);
+    expect(Math.max(...sparkles.map((s) => s.alpha))).toBeGreaterThan(0.5);
   });
 });
 
