@@ -12,7 +12,7 @@ import {
   type SpinDifficulty,
   type SpinPairState,
 } from '../../../core/spinPair';
-import { DESIGN_WIDTH } from '../../../core/design';
+import { DESIGN_HEIGHT, DESIGN_WIDTH } from '../../../core/design';
 import { HIT_CSS, uiFont } from '../../../core/uiScale';
 import {
   SPIN_LINES,
@@ -33,15 +33,23 @@ const CX = 640;
 const REACH_PX = 110;
 /**
  * Where her ring is drawn (game px), at what size, and where Tachyon sits (tx, ty). At normal
- * text the ring sits high, so the lit "down" dot ends above the words and the "up" dot starts
- * below the mission line.
+ * text in a roomy window the ring sits high, so the lit "down" dot ends above the words and the
+ * "up" dot starts below the mission line.
  */
 const MIDDLE = { x: CX, y: 230, k: 1, tx: CX + 270, ty: 230 };
-/** Large text fills the middle of the stage, so the ring moves, a little smaller, to the left. */
+/**
+ * Large text, or any text in a small window, fills the middle of the stage, so the ring moves, a
+ * little smaller, to the left.
+ */
 const SIDE = { x: 120, y: 320, k: 0.8, tx: 120, ty: 508 };
 /** The radius of the Girl Tachyon (in the ring) and of Tachyon, at ring size 1. */
 const HER_R = 44;
 const YOUR_R = 34;
+/** The lit dot's radius at ring size 1, and how much it swells at the height of the pulse. */
+const DOT_PX = 22;
+const DOT_SWELL = 0.3;
+/** The lowest a middle ring draws (game px): its lit "down" dot, swollen. */
+const MIDDLE_FOOT = MIDDLE.y + REACH_PX + DOT_PX * (1 + DOT_SWELL);
 /** How far a spinner leans towards its spin, and how far it tips for a sideways one. */
 const LEAN_PX = 14;
 const TILT_DEG = 18;
@@ -412,7 +420,7 @@ export class SpinPairGame extends MiniGameScene {
     if (this.lit) {
       const [dx, dy] = OFFSET[this.lit];
       g.fillStyle(0xffee88, 1);
-      const r = 22 * (1 + 0.3 * grow) * k;
+      const r = DOT_PX * (1 + DOT_SWELL * grow) * k;
       g.fillCircle(x + dx * reach, y + dy * reach, r);
       if (hc) {
         g.lineStyle(4, 0xffffff, 1);
@@ -459,13 +467,36 @@ export class SpinPairGame extends MiniGameScene {
       .setVisible(dir !== null);
   }
 
-  /** The words are drawn over the canvas, so from large text up the ring gets its own column. */
+  /**
+   * The words are drawn over the canvas, so where they would reach the ring (from large text up,
+   * or in a small window) the ring gets its own column.
+   */
   private placeRing(): void {
-    if (!this.rootEl) return;
+    const root = this.rootEl;
+    if (!root) return;
     const size = document.documentElement?.getAttribute?.('data-text-size');
-    const side = size === 'large' || size === 'huge' || size === 'max';
+    const large = size === 'large' || size === 'huge' || size === 'max';
+    const side = large || this.wordsReachRing(root);
     this.ring = side ? SIDE : MIDDLE;
-    this.rootEl.style.left = side ? `${(SIDE_COLUMN / DESIGN_WIDTH) * 100}%` : '0';
+    root.style.left = side ? `${(SIDE_COLUMN / DESIGN_WIDTH) * 100}%` : '0';
+  }
+
+  /** Whether the words, spread across the stage, would start above the foot of a middle ring. */
+  private wordsReachRing(root: HTMLElement): boolean {
+    const overlay = root.parentElement;
+    const text = this.textEl;
+    if (!overlay || !text) return false;
+    const { left } = root.style;
+    const scrolled = text.scrollTop;
+    // Always measured across the stage: measured in the column, the two layouts could take turns.
+    root.style.left = '0';
+    // The move line is empty until her first move: leave room for it, so the ring stays put then.
+    const spare = this.moveLine?.textContent ? 0 : (this.status?.offsetHeight ?? 0);
+    const top = root.offsetTop - spare;
+    root.style.left = left;
+    text.scrollTop = scrolled;
+    // The overlay covers the canvas exactly. Nothing measured (no layout) counts as room enough.
+    return top < (MIDDLE_FOOT * overlay.clientHeight) / DESIGN_HEIGHT;
   }
 
   /** A text size change resizes the overlay; the scale manager reports moves it cannot see. */

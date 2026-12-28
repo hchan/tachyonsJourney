@@ -2,7 +2,7 @@
 id: T-2005
 title: Spin pair words cross the ring and faces at 640x360
 kind: bug
-status: ready
+status: done
 chapter: ch01
 parent: none
 priority: normal
