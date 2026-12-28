@@ -22,7 +22,7 @@ import { MiniGameScene, MISSION_CLEAR } from '../MiniGameScene';
 import { winSparkle } from '../winSparkle';
 import { introLine } from '../introLine';
 import { stillArt, type StillArt, type StillBox, type StillPaint } from '../stillArt';
-import { drawCastGlyph, CAST_GLYPHS } from '../castGlyph';
+import { drawCastGlyph, CAST_GLYPHS, type CastLook } from '../castGlyph';
 import { askCaptionAside } from '../../ui/SoundCaption';
 import { askWinLineClear, type ArtBox } from '../../ui/WinMoment';
 
@@ -33,7 +33,11 @@ const VIEW_H = 720;
 /** Screen height of the take-off surface when the view is at its lowest. */
 const GROUND_SCREEN_Y = 600;
 const PLATFORM_THICKNESS = 14;
-const FLAG_HEIGHT = 56;
+/** The flag pole where there is room: the cloth then flies clear over the winner's head. */
+const FLAG_HEIGHT = 88;
+const FLAG_CLOTH = 28;
+/** The least screen height of the pole's top, so the flag stays off the top edge. */
+const FLAG_TOP_ROOM = 14;
 /**
  * The radius the hero is drawn at: half as big again as the body the physics has, which stays
  * PLAYER_WIDTH wide. The drawn feet stay on the ledge; only the picture is larger.
@@ -92,8 +96,8 @@ function ledgeReach(id: string, gentle: boolean): { right: number; bottom: numbe
   const right = Math.max(...platforms.map((p) => p.x + p.width + Math.abs(p.move?.ax ?? 0)));
   const lowest = Math.min(...platforms.map((p) => p.y - Math.abs(p.move?.ay ?? 0)));
   return {
-    // A player at the very end of a ledge sticks out past it.
-    right: right + PLAYER_WIDTH,
+    // A player half a body past the end of a ledge still stands on it, drawn out to their rim.
+    right: right + PLAYER_WIDTH / 2 + HERO_RADIUS + HERO_RIM,
     bottom: GROUND_SCREEN_Y - lowest + PLATFORM_THICKNESS,
   };
 }
@@ -109,6 +113,9 @@ function ledgeLeft(id: string, gentle: boolean, down: number): number {
   );
   return Math.min(...high.map((p) => p.x - Math.abs(p.move?.ax ?? 0)));
 }
+
+/** The pole's length on a goal ledge at screen height `y`. */
+const flagHeight = (y: number): number => Math.min(FLAG_HEIGHT, y - FLAG_TOP_ROOM);
 
 const percent = (part: number, whole: number): string => `${((part / whole) * 100).toFixed(2)}%`;
 
@@ -531,6 +538,21 @@ function drawRim(g: Pen, x: number, y: number, mouse: boolean): void {
   }
 }
 
+/** Two arrow heads pointing right, just left of (x, y). */
+function drawArrows(g: Pen, x: number, y: number, colour: number, behind: number): void {
+  for (const [at, alpha] of [
+    [-50, behind],
+    [-30, 1],
+  ] as const) {
+    g.lineStyle(6, colour, alpha);
+    g.beginPath();
+    g.moveTo(x + at, y - 15);
+    g.lineTo(x + at + 14, y);
+    g.lineTo(x + at, y + 15);
+    g.strokePath();
+  }
+}
+
 /**
  * Light spilling in from off the right of the screen, with two arrow heads pointing that way, so
  * it does not rely on colour.
@@ -539,17 +561,7 @@ function paintWayHint(g: Pen): void {
   disc(g, 0, 0, 82, 0xffc766, 0.08);
   disc(g, 0, 0, 58, 0xffc766, 0.12);
   disc(g, 0, 0, 36, 0xffd98a, 0.16);
-  for (const [at, alpha] of [
-    [-50, 0.7],
-    [-30, 1],
-  ] as const) {
-    g.lineStyle(6, RIM_COLOUR, alpha);
-    g.beginPath();
-    g.moveTo(at, -15);
-    g.lineTo(at + 14, 0);
-    g.lineTo(at, 15);
-    g.strokePath();
-  }
+  drawArrows(g, 0, 0, RIM_COLOUR, 0.7);
 }
 
 /**
@@ -786,12 +798,20 @@ export class PlatformerGame extends MiniGameScene {
     return WAY_OUT_ROOM - (GROUND_SCREEN_Y - goal.y - WAY_OUT_RISE);
   }
 
+  /** The height of the way home, and whether the home ledge is still past the right edge. */
+  private wayHome(): { off: boolean; y: number } {
+    const goal = this.level.platforms[this.level.goal]!;
+    return {
+      off: goal.x - this.view().x > VIEW_W - IN_SIGHT,
+      y: GROUND_SCREEN_Y - goal.y - DOOR_RISE,
+    };
+  }
+
   /** At the right edge while the home ledge is past it; else well out of the picture. */
   private placeWayHint(): void {
     if (!this.wayHint) return;
-    const goal = this.level.platforms[this.level.goal]!;
-    const off = goal.x - this.view().x > VIEW_W - IN_SIGHT;
-    this.wayHint.setPosition(off ? VIEW_W : VIEW_W * 2, GROUND_SCREEN_Y - goal.y - DOOR_RISE);
+    const { off, y } = this.wayHome();
+    this.wayHint.setPosition(off ? VIEW_W : VIEW_W * 2, y);
   }
 
   protected override playFocus(): HTMLElement | null {
@@ -857,7 +877,6 @@ export class PlatformerGame extends MiniGameScene {
       { move, jumpPressed },
       deltaMs / 1000,
     );
-    this.draw();
     // A jump pressed just before landing fires on the landing frame, so the player is
     // already airborne again: read that landing from the step's result.
     const ledge = res.landed ? (this.player.respawn.platform ?? -1) : this.player.platform;
@@ -870,6 +889,8 @@ export class PlatformerGame extends MiniGameScene {
         this.game.events.emit(SOUND_CUE_EVENT, progressNoteId(this.bestLedge - 1));
       }
     }
+    // After the stage: the frame that wins is the last one drawn, in the colour the words name.
+    this.draw();
 
     if (ledge === this.level.goal) {
       this.say(
@@ -1379,9 +1400,16 @@ export class PlatformerGame extends MiniGameScene {
     const reach = ring.r + RING_WIDTH / 2;
     const middle = hero.y - ring.lift;
     return [
-      box(pole - 2, ledge.y - FLAG_HEIGHT, pole + 2 + FLAG_HEIGHT / 2, ledge.y),
+      box(pole - 2, ledge.y - flagHeight(ledge.y), pole + 2 + FLAG_CLOTH, ledge.y),
       box(hero.x - reach, middle - reach, hero.x + reach, middle + reach),
     ];
+  }
+
+  /** Garry is green from the last energy step, as the words say; Molly stays as she is. */
+  private heroLook(): CastLook {
+    if (this.level.direction !== 'up') return CAST_GLYPHS.molly;
+    const { stages } = this.level;
+    return CAST_GLYPHS[stages && this.stageIdx === stages.length - 1 ? 'garry-green' : 'garry'];
   }
 
   private draw(): void {
@@ -1400,6 +1428,11 @@ export class PlatformerGame extends MiniGameScene {
     const mouse = level.direction !== 'up';
     // Before the ledges, so a ledge covers the rim under the hero's feet.
     if (!hc) drawRim(g, hero.x, hero.y, mouse);
+    // High contrast has no picture of the way home: its arrow heads alone, plain white.
+    if (hc && mouse) {
+      const way = this.wayHome();
+      if (way.off) drawArrows(g, VIEW_W, way.y, 0xffffff, 1);
+    }
     level.platforms.forEach((p, i) => {
       const at = platformAt(p, player.time);
       const screen = this.toScreen(at.x, at.y);
@@ -1416,21 +1449,22 @@ export class PlatformerGame extends MiniGameScene {
       if (i === level.goal) {
         // A flag, so the goal does not rely on colour alone.
         const poleX = screen.x + p.width / 2;
-        const top = screen.y - FLAG_HEIGHT;
+        const height = flagHeight(screen.y);
+        const top = screen.y - height;
         g.fillStyle(0xffffff, 1);
-        g.fillRect(poleX - 2, top, 4, FLAG_HEIGHT);
+        g.fillRect(poleX - 2, top, 4, height);
         g.fillTriangle(
           poleX + 2,
           top,
-          poleX + 2 + FLAG_HEIGHT / 2,
-          top + FLAG_HEIGHT / 4,
+          poleX + 2 + FLAG_CLOTH,
+          top + FLAG_CLOTH / 2,
           poleX + 2,
-          top + FLAG_HEIGHT / 2,
+          top + FLAG_CLOTH,
         );
       }
     });
     this.halo?.setPosition(hero.x, hero.y);
-    drawCastGlyph(g, hero.x, hero.y, HERO_RADIUS, mouse ? CAST_GLYPHS.molly : CAST_GLYPHS.garry);
+    drawCastGlyph(g, hero.x, hero.y, HERO_RADIUS, this.heroLook());
     if (hc) {
       const ring = RINGS[level.direction];
       g.lineStyle(RING_WIDTH, 0xff00ff, 1);
