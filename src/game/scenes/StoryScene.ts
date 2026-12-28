@@ -6,9 +6,9 @@ import { ChapterOpeningCard } from '../ui/ChapterOpeningCard';
 import { displayNumber } from '../../story/chapters';
 import { SceneKey } from './keys';
 import { beatArt } from '../../story/types';
-import type { ChapterStage } from '../../three/stages/ChapterStage';
+import type { ChapterStage, ClearBand } from '../../three/stages/ChapterStage';
 import { linesForStep, starField } from './storyBeat';
-import { mountStoryStage, starFallbackFade, watchContextLoss } from './storyStage';
+import { mountStoryStage, starFallbackFade, watchClearBand, watchContextLoss } from './storyStage';
 import { peekThreeHost, type GameLike } from '../../three/ThreeHost';
 import {
   REDUCED_MOTION_REGISTRY_KEY,
@@ -30,6 +30,9 @@ export class StoryScene extends Phaser.Scene {
   private generation = 0;
   private alive = false;
   private unwatchContext?: () => void;
+  private unwatchBand?: () => void;
+  /** The part of the picture the box leaves free, kept for a stage that mounts late. */
+  private band?: ClearBand;
   private veil?: Phaser.GameObjects.Rectangle;
   /** The current line's speaker, kept so a stage that mounts late still highlights it. */
   private speaker: string | null = null;
@@ -49,6 +52,9 @@ export class StoryScene extends Phaser.Scene {
     this.veil = undefined;
     this.unwatchContext?.();
     this.unwatchContext = undefined;
+    this.unwatchBand?.();
+    this.unwatchBand = undefined;
+    this.band = undefined;
     this.stage = undefined;
     this.speaker = null;
     this.gone.clear();
@@ -73,6 +79,11 @@ export class StoryScene extends Phaser.Scene {
         onDone: () => this.finish(data),
       });
       this.box.show(lines);
+      // After show(), so the box is on the page and can be measured.
+      this.unwatchBand = watchClearBand(this.box.element, parent, lines, (band) => {
+        this.band = band;
+        this.stage?.frame(band);
+      });
     };
     // The opening card comes only before the chapter's first story step.
     const firstStory = data.chapter.steps?.findIndex((s) => s.kind === 'story') ?? -1;
@@ -148,6 +159,7 @@ export class StoryScene extends Phaser.Scene {
       this.stage = stage;
       // Whoever left while the stage was still loading is simply not there.
       for (const who of this.gone) stage.leave(who, true);
+      if (this.band) stage.frame(this.band);
       stage.highlightSpeaker(this.speaker);
       this.watchContext();
       return;
@@ -267,6 +279,9 @@ export class StoryScene extends Phaser.Scene {
     this.stage = undefined;
     this.unwatchContext?.();
     this.unwatchContext = undefined;
+    this.unwatchBand?.();
+    this.unwatchBand = undefined;
+    this.band = undefined;
     this.registry.events.off(
       `changedata-${STORY_REDUCED_MOTION_KEY}`,
       this.onReducedMotionChanged,

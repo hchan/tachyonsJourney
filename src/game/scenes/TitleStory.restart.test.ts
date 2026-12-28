@@ -13,7 +13,10 @@ vi.mock('../ui/uiRoot', () => ({
 }));
 // The backdrops never resolve: this test is about DOM, listeners and input, not 3D.
 vi.mock('../../three/ThreeHost', () => ({ getThreeHost: () => new Promise(() => undefined) }));
-vi.mock('./storyStage', () => ({ mountStoryStage: () => new Promise(() => undefined) }));
+vi.mock('./storyStage', () => ({
+  mountStoryStage: () => new Promise(() => undefined),
+  watchClearBand: () => () => undefined,
+}));
 
 const { TitleScene } = await import('./TitleScene');
 const { StoryScene } = await import('./StoryScene');
