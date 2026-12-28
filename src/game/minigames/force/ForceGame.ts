@@ -30,10 +30,11 @@ const PANEL_ROOM = (100 * (DESIGN_HEIGHT - CY - WIRE_LEN)) / DESIGN_HEIGHT;
 const panelMaxHeight = (bottom: number): string => `calc(${PANEL_ROOM.toFixed(2)}% - ${bottom}px)`;
 
 /**
- * Button sizes: the usual ones, the small ones for when the text would get under two lines, and the
- * cramped ones for when the small ones leave not even one line.
+ * Button sizes: the usual ones, the small ones for when the text would get under two lines, the
+ * cramped ones for when the small ones leave not even one line, and the squeezed ones for when the
+ * cramped panel still reaches over the mission line.
  */
-type Size = 'roomy' | 'tight' | 'cramped';
+type Size = 'roomy' | 'tight' | 'cramped' | 'squeezed';
 /**
  * What only the cramped buttons set, cleared by the other two sizes. It goes last in each: assigning
  * `font` resets the line height.
@@ -64,6 +65,11 @@ const CRAMPED_BUTTON = {
   verticalAlign: 'top',
   textWrap: 'balance',
 };
+/**
+ * Cramped, with the spare height taken out. The margin under the buttons stays: with the panel's
+ * padding and bottom gap it is the room their focus ring needs.
+ */
+const SQUEEZED_BUTTON = { ...CRAMPED_BUTTON, margin: '0 2px 1px', lineHeight: '0.95' };
 /** Cramped, the two long labels wrap, so that the six buttons take two rows and not three. */
 const LONG_DIRS: readonly Dir[] = ['into', 'out'];
 const WRAPPED_WIDTH = '7em';
@@ -71,6 +77,8 @@ const WRAPPED_WIDTH = '7em';
 const TWO_LINES_EM = 2.5;
 /** The least that shows one line of it: the letters, without all of the space between lines. */
 const ONE_LINE_EM = 1.15;
+/** The line height of the question and the status in the small layouts. */
+const LINE_HEIGHT = '1.25';
 
 const LABEL: Record<Dir, string> = {
   up: 'Up',
@@ -471,7 +479,7 @@ export class ForceGame extends MiniGameScene {
     // Only recolour a back that is there: measuring again could move the picture.
     const mission = this.missionNode();
     if (mission?.style.background) this.backLine(mission, true);
-    if (this.root && this.size === 'cramped') this.root.style.background = this.backColour;
+    if (this.root && this.isCramped) this.root.style.background = this.backColour;
   }
 
   // --- play ---------------------------------------------------------------------------------
@@ -598,6 +606,7 @@ export class ForceGame extends MiniGameScene {
     this.layOut('roomy');
     if (under(TWO_LINES_EM)) this.layOut('tight');
     if (under(ONE_LINE_EM)) this.layOut('cramped');
+    if (this.size === 'cramped' && this.overMissionLine()) this.layOut('squeezed');
     // Measuring can move the scroll position: put it back, or find the line again in a new layout.
     if (this.size === wasSize) text.scrollTop = top;
     else this.reveal(this.shown);
@@ -607,6 +616,18 @@ export class ForceGame extends MiniGameScene {
 
   private missionNode(): HTMLElement | undefined {
     return this.root?.parentElement?.querySelectorAll<HTMLElement>('[data-mission]')[0];
+  }
+
+  private get isCramped(): boolean {
+    return this.size === 'cramped' || this.size === 'squeezed';
+  }
+
+  /** True when the panel starts above the mission line's bottom edge. */
+  private overMissionLine(): boolean {
+    const root = this.root;
+    const mission = this.missionNode();
+    // False in a test double with no layout.
+    return !!root && !!mission && root.offsetTop < mission.offsetTop + mission.offsetHeight;
   }
 
   private backLine(mission: HTMLElement, backed: boolean): void {
@@ -654,25 +675,36 @@ export class ForceGame extends MiniGameScene {
     if (!root || !textEl || !questionEl) return;
     this.size = size;
     const small = size !== 'roomy';
-    const cramped = size === 'cramped';
+    const cramped = this.isCramped;
+    const squeezed = size === 'squeezed';
     const bottom = small ? TIGHT_BOTTOM_PX : PANEL_BOTTOM_PX;
     Object.assign(root.style, {
       bottom: `${bottom}px`,
       // Cramped, the panel is as tall as one line and the buttons need, over the foot of the wire.
       maxHeight: cramped ? 'none' : panelMaxHeight(bottom),
-      // It then reaches the mission line too: a solid back keeps the two texts apart.
+      // It may then reach the mission line too: a solid back keeps the two texts apart.
       background: cramped ? this.backColour : '',
+      // The 2px of the panel's own style, but none above the words when squeezed.
+      paddingTop: squeezed ? '0' : '2px',
     });
-    // One line of the status text's size at its line height of 1.25; the rest scrolls.
+    // One line of the status text's size at its line height; the rest scrolls.
+    const line = squeezed ? String(ONE_LINE_EM) : LINE_HEIGHT;
     Object.assign(textEl.style, {
       flex: cramped ? 'none' : '',
-      height: cramped ? uiFont(1.25) : '',
+      height: cramped ? uiFont(Number(line)) : '',
     });
     Object.assign(questionEl.style, {
       fontSize: small ? uiFont(1) : '',
-      lineHeight: small ? '1.25' : '',
+      lineHeight: small ? line : '',
     });
-    const look = cramped ? CRAMPED_BUTTON : small ? TIGHT_BUTTON : ROOMY_BUTTON;
+    if (this.status) this.status.style.lineHeight = line;
+    const look = squeezed
+      ? SQUEEZED_BUTTON
+      : cramped
+        ? CRAMPED_BUTTON
+        : small
+          ? TIGHT_BUTTON
+          : ROOMY_BUTTON;
     this.dirBtns.forEach((b, i) => {
       const wrap = cramped && LONG_DIRS.includes(DIRS[i]!);
       Object.assign(b.style, look, { maxWidth: wrap ? WRAPPED_WIDTH : '' });
@@ -840,7 +872,7 @@ export class ForceGame extends MiniGameScene {
     // Two lines are reserved so the panel above the buttons does not jump.
     this.status = para(
       'data-force-status',
-      `position:relative;font-size:${uiFont(1)};line-height:1.25;min-height:2.5em;`,
+      `position:relative;font-size:${uiFont(1)};line-height:${LINE_HEIGHT};min-height:2.5em;`,
     );
     this.status.setAttribute('aria-live', 'polite');
     this.status.setAttribute('aria-atomic', 'true');

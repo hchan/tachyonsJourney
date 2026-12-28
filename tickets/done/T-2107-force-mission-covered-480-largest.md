@@ -2,7 +2,7 @@
 id: T-2107
 title: Force game panel covers the second mission line at 480x270 with largest text
 kind: bug
-status: ready
+status: done
 chapter: ch09
 parent: none
 priority: low
