@@ -2,7 +2,7 @@
 id: T-2098
 title: The sound caption covers part of both string friends at 480x270 with the largest text
 kind: bug
-status: draft
+status: ready
 chapter: ch12
 parent: T-1933
 priority: low
