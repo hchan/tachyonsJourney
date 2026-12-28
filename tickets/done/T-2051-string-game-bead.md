@@ -2,7 +2,7 @@
 id: T-2051
 title: The string game loses the stray half-disc and its friends get bigger
 kind: task
-status: ready
+status: done
 chapter: ch12
 parent: T-1933
 priority: normal

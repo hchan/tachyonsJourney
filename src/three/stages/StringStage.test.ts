@@ -109,6 +109,33 @@ describe('StringStage layout', () => {
     }
     stage.dispose();
   });
+
+  it('never lets the bead touch a face, at any progress', () => {
+    const stage = new StringStage(THREE);
+    const mesh = bead(stage);
+    const radius = (mesh.geometry as THREE.SphereGeometry).parameters.radius;
+    const at = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
+    const size = (o: THREE.Object3D) => o.getWorldScale(new THREE.Vector3()).x;
+    for (let i = 0; i <= 200; i += 1) {
+      const progress = i / 200;
+      // Tugged on the way, so the string and the bead swing too.
+      stage.setState({ progress, tugs: 1, msSinceTug: (i * FRAME) % 1500, reachedCount: 5 });
+      stage.update(i * FRAME);
+      stage.scene.updateMatrixWorld();
+      if (mesh.visible) {
+        for (const name of ['cast-tachyon', 'cast-tera']) {
+          const face = named(stage, name);
+          const gap = at(mesh).distanceTo(at(face)) - size(face) - radius * size(mesh);
+          expect(gap, `${name} at ${progress}`).toBeGreaterThan(0.04);
+        }
+      }
+      // Away from the two ends it is there, at full size.
+      if (progress >= 0.05 && progress <= 0.95) {
+        expect([mesh.visible, mesh.scale.x], `at ${progress}`).toEqual([true, 1]);
+      }
+    }
+    stage.dispose();
+  });
 });
 
 describe('StringStage shape', () => {

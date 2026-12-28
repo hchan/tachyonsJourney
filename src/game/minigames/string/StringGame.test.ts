@@ -47,7 +47,9 @@ function run(hh: NonNullable<typeof h>, maxMs: number): void {
 }
 
 /** Tachyon's radius on the string: how close his centre comes to an edge. */
-const TACHYON = 19;
+const TACHYON = 30;
+/** How far below the string he is drawn at rest: the top of his ring touches it. */
+const HANG = 30;
 
 interface Picture {
   key: string;
@@ -271,7 +273,7 @@ describe('StringGame', () => {
     sc.onReducedMotionChange(true);
     // Redrawn at once, with no sway: every friend is on the middle line, or a full rise above it.
     for (const { y } of pics.friends()) expect([360, 322]).toContain(y);
-    expect(pics.tachyon().y).toBe(360);
+    expect(pics.tachyon().y).toBe(360 + HANG);
   });
 
   it('emits string-note-i once when bead i is reached, nothing otherwise, and restarts at note 0', () => {
@@ -932,7 +934,7 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
   it('leaves the string where it was when the block is below it', () => {
     const game = laidOut();
     game.layOut(483);
-    expect(game.balls).toEqual([stringY(100, 0, false)]);
+    expect(game.balls).toEqual([stringY(100, 0, false) + HANG]);
     expect(game.beads[0]).toBe(stringY(100, 0, false));
   });
 
@@ -954,6 +956,31 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
     h!.update(100);
     expect(Math.max(...game.beads) + 11).toBeLessThan(178);
     expect(Math.max(...game.beads) - Math.min(...game.beads)).toBeLessThan(20);
+  });
+
+  it('keeps every friend, ring and all, between the mission line and a tall block', () => {
+    const game = laidOut();
+    skipOpening(h!);
+    game.layOut(246);
+    const circles: number[][] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              if (m === 'strokeCircle') circles.push(a as number[]);
+              return proxy;
+            },
+    });
+    const s = h!.scene as unknown as { gfx: unknown; onHighContrastChange(on: boolean): void };
+    s.gfx = proxy;
+    s.onHighContrastChange(true);
+    for (let t = 0; t < 3000; t += 100) h!.update(100);
+    expect(circles.length).toBeGreaterThan(0);
+    for (const [, y, r] of circles) {
+      expect(y! - r!).toBeGreaterThan(136);
+      expect(y! + r!).toBeLessThan(246);
+    }
   });
 
   it('keeps Tachyon on screen when steered up from a raised string', () => {
@@ -997,6 +1024,9 @@ describe('StringGame text block over the stars and the string (T-1810)', () => {
       }
       // Steered all the way down: resting on the block, not stuck on the string.
       expect(game.balls[0]).toBeCloseTo(top - TACHYON);
+      // The judged point, which keys and pointer move, keeps its own limit however big he is drawn.
+      const judged = (h!.scene as unknown as { tachyonY(): number }).tachyonY();
+      expect(judged).toBeCloseTo(top - 19);
       run(h!, STRING_MAX_DURATION_MS);
       expect(h!.results).toHaveLength(1);
       const sc = h!.scene as unknown as { count: { textContent: string } };
@@ -1169,7 +1199,7 @@ describe('StringGame text block on a short screen (T-1821)', () => {
    * `link` is where the Privacy link is; `column` is where the message's lines end on the right,
    * without and with the box capped (`bar`: the width its scrollbar then takes).
    */
-  function shortScreen(height = 360, content = 300) {
+  function shortScreen(height = 360, content = 300, missionEnd = 132) {
     const game = { content, scroll: 0 };
     const link = { left: 549, top: height - 52, height: 44 };
     const privacy = { getBoundingClientRect: () => ({ ...link }) };
@@ -1218,7 +1248,7 @@ describe('StringGame text block on a short screen (T-1821)', () => {
           delete box.attrs[name];
         },
       });
-      Object.assign(find('data-mission'), { offsetTop: 72, offsetHeight: 60 });
+      Object.assign(find('data-mission'), { offsetTop: missionEnd - 60, offsetHeight: 60 });
       const capped = (): boolean => (box.style['cssText'] ?? '').includes('max-height');
       Object.defineProperties(box, {
         offsetWidth: { configurable: true, get: () => 624 },
@@ -1307,6 +1337,21 @@ describe('StringGame text block on a short screen (T-1821)', () => {
     // The newest message is shown first.
     expect(s.msg().style['order']).toBe('-2');
     expect(find('data-string-count').style['order']).toBe('-1');
+  });
+
+  // Measured in the build before the friends grew: the window's height, where the mission line
+  // ends and where a capped text block then starts, all in CSS px.
+  it.each([
+    ['640x360, largest text', 360, 132, 163],
+    ['480x270', 270, 51, 74],
+  ])('starts a capped block no lower for the bigger friends (%s)', (_, height, mission, top) => {
+    const s = shortScreen(height, 300, mission);
+    s.measure();
+    s.resize();
+    expect(s.blockTop()).toBe(top);
+    skipOpening(h!);
+    s.resize();
+    expect(s.blockTop()).toBeLessThanOrEqual(top);
   });
 
   it('scrolls back to each new message, and otherwise leaves the scroll alone', () => {
@@ -2230,5 +2275,357 @@ describe('StringGame second tug highlight under reduced motion (T-1885)', () => 
       h!.create();
       expect(frames(500)).not.toContain(true);
     }
+  });
+});
+
+describe('StringGame friend sizes', () => {
+  type Call = { m: string; a: unknown[] };
+
+  /** What one painting call covers: left, top, right, bottom and how far from (0, 0). */
+  function covered({ m, a }: Call): number[][] {
+    const [x, y, w, t] = a as number[];
+    const box = (cx: number, cy: number, rx: number, ry: number): number[] => [
+      cx - rx,
+      cy - ry,
+      cx + rx,
+      cy + ry,
+      Math.hypot(cx, cy) + Math.max(rx, ry),
+    ];
+    if (m === 'fillCircle' || m === 'strokeCircle') return [box(x!, y!, w!, w!)];
+    if (m === 'fillEllipse') {
+      // Its furthest point from (0, 0), taken round the outline: a flat ellipse is not a circle.
+      const rim = Array.from({ length: 64 }, (_, i) => (i * Math.PI) / 32).map((a) =>
+        Math.hypot(x! + (w! / 2) * Math.cos(a), y! + (t! / 2) * Math.sin(a)),
+      );
+      return [[x! - w! / 2, y! - t! / 2, x! + w! / 2, y! + t! / 2, Math.max(...rim)]];
+    }
+    if (m === 'fillPoints')
+      return (a[0] as { x: number; y: number }[]).map((p) => box(p.x, p.y, 0, 0));
+    return [];
+  }
+
+  /** A small window, in CSS px: its height, where the mission line ends and the text starts. */
+  type Screen = { height: number; missionEnd: number; blockTop: number };
+  const SMALL_WINDOWS: [string, Screen][] = [
+    ['480x270', { height: 270, missionEnd: 49, blockTop: 150 }],
+    ['640x360, largest text, no room to rise', { height: 360, missionEnd: 132, blockTop: 205 }],
+  ];
+
+  /** Gives the overlay, the mission line and the text block their places, then lays out again. */
+  function layOut(hh: NonNullable<typeof h>, at: Screen): void {
+    const doc = (globalThis as unknown as { document: FakeDocument }).document;
+    const root = doc.body.all().find((n) => n.attrs['data-string-ui'] !== undefined) as FakeNode;
+    const overlay = root.parent as FakeNode;
+    const mission = overlay.all().find((n) => n.attrs['data-mission'] !== undefined) as FakeNode;
+    const width = (at.height * 16) / 9;
+    Object.assign(overlay, { clientWidth: width, clientHeight: at.height });
+    Object.assign(mission, { offsetTop: at.missionEnd - 20, offsetHeight: 20 });
+    Object.assign(root, { offsetTop: at.blockTop, offsetWidth: width * 0.9 });
+    (hh.scene.game as unknown as { scale: FakeEmitter }).scale.emit('resize');
+  }
+
+  /** A built game; in high contrast every friend has a circle round it. */
+  function built(highContrast: boolean, screen?: Screen, reducedMotion = false) {
+    const calls: Call[] = [];
+    const proxy: unknown = new Proxy(() => proxy, {
+      get: (_t, m) =>
+        m === 'then'
+          ? undefined
+          : (...a: unknown[]) => {
+              calls.push({ m: String(m), a });
+              return proxy;
+            },
+    });
+    h = createSceneHarness(StringGame, { init: { ...init, reducedMotion } as MiniGameInit });
+    (h.scene as unknown as { add: Record<string, unknown> }).add.graphics = () => proxy;
+    const shown = pictures(h);
+    h.create();
+    const s = h.scene as unknown as { onHighContrastChange(on: boolean): void };
+    s.onHighContrastChange(highContrast);
+    if (screen) layOut(h, screen);
+
+    /** The size of each baked picture, by texture key. */
+    const baked = new Map<
+      string,
+      { width: number; height: number; reach: number; colours: unknown[] }
+    >();
+    let from = 0;
+    calls.forEach((call, i) => {
+      if (call.m !== 'generateTexture') return;
+      const segment = calls.slice(from, i);
+      from = i + 1;
+      const k = (segment.find((c) => c.m === 'scaleCanvas')?.a[0] as number | undefined) ?? 1;
+      const all = segment.flatMap(covered);
+      const least = (n: number): number => Math.min(...all.map((b) => b[n]!));
+      const most = (n: number): number => Math.max(...all.map((b) => b[n]!));
+      baked.set(call.a[0] as string, {
+        width: k * (most(2) - least(0)),
+        height: k * (most(3) - least(1)),
+        reach: k * most(4),
+        colours: segment.filter((c) => c.m === 'fillStyle').map((c) => c.a[0]),
+      });
+    });
+
+    /** Each friend as drawn now: its picture and the circle round it. */
+    const friends = () => {
+      const paint = calls.slice(calls.map((c) => c.m).lastIndexOf('clear'));
+      const circles = paint.flatMap((c, i) =>
+        c.m === 'strokeCircle' ? [{ line: paint[i - 1]!.a[0] as number, a: c.a as number[] }] : [],
+      );
+      return shown.friends().map((p, i) => {
+        const art = baked.get(p.key)!;
+        const circle = circles[i];
+        return {
+          name: p.key.slice('still::string-'.length),
+          x: p.x,
+          y: p.y,
+          width: art.width * p.scale,
+          height: art.height * p.scale,
+          reach: art.reach * p.scale,
+          circle: circle && {
+            x: circle.a[0]!,
+            y: circle.a[1]!,
+            r: circle.a[2]!,
+            line: circle.line,
+          },
+        };
+      });
+    };
+    /** The lit beads as drawn now. */
+    const beads = () => {
+      const paint = calls.slice(calls.map((c) => c.m).lastIndexOf('clear'));
+      return paint.flatMap((c, i) => {
+        const [x, y, r] = c.a as number[];
+        const lit = c.m === 'fillCircle' && paint[i - 1]!.a[0] === 0xffee88;
+        return lit ? [{ x: x!, y: y!, r: r! }] : [];
+      });
+    };
+    const tachyon = () => {
+      const p = shown.tachyon();
+      return { x: p.x, y: p.y, ...baked.get(p.key)! };
+    };
+    return { friends, beads, tachyon };
+  }
+
+  /** Runs a game to its end, looking at every step. */
+  function watch(look: () => void): void {
+    skipOpening(h!);
+    for (let t = 0; t < STRING_MAX_DURATION_MS + 2000 && h!.results.length === 0; t += 100) {
+      h!.update(100);
+      look();
+    }
+    expect(h!.results).toHaveLength(1);
+  }
+
+  /** Width and height of each picture at full size before the friends grew (px). */
+  const BEFORE: Record<string, [number, number]> = {
+    'girl-tachyon': [38, 38],
+    'harry-and-helen': [45, 26],
+    garry: [38, 38],
+    'garry-green': [38, 38],
+    earth: [38, 38],
+    molly: [41.7, 39.7],
+    scientist: [38, 38],
+    ingrid: [38, 38],
+    stars: [37, 33.4],
+  };
+
+  it('draws them at least 1.4 times as large, waiting and reached', () => {
+    const game = built(false);
+    skipOpening(h!);
+    h!.update(50);
+    const [reached, ...waiting] = game.friends();
+    const least = (f: { name: string; width: number; height: number }, was: number): void => {
+      const [width, height] = BEFORE[f.name]!;
+      expect(f.width, f.name).toBeGreaterThanOrEqual(1.4 * width * was);
+      expect(f.height, f.name).toBeGreaterThanOrEqual(1.4 * height * was);
+    };
+    least(reached!, 1);
+    // A waiting friend was drawn at 13 of the 19 px its picture was painted at.
+    for (const f of waiting) least(f, 13 / 19);
+    run(h!, STRING_MAX_DURATION_MS + 2000);
+    for (const f of game.friends()) least(f, 1);
+  });
+
+  it('keeps every circle clear of its picture and of the other friends, all the way', () => {
+    const game = built(true);
+    skipOpening(h!);
+    for (let t = 0; t < STRING_MAX_DURATION_MS + 2000 && h!.results.length === 0; t += 100) {
+      h!.update(100);
+      const friends = game.friends();
+      friends.forEach((f, i) => {
+        const c = f.circle!;
+        // The picture's furthest point stays inside the line of the circle.
+        expect(f.reach, f.name).toBeLessThanOrEqual(c.r - c.line / 2 + 0.5);
+        for (const other of friends.slice(i + 1)) {
+          const o = other.circle!;
+          expect(Math.hypot(c.x - o.x, c.y - o.y), `${f.name}/${other.name}`).toBeGreaterThan(
+            c.r + o.r + (c.line + o.line) / 2,
+          );
+        }
+      });
+    }
+    expect(h!.results).toHaveLength(1);
+  });
+
+  it('draws Tachyon at least as large as a friend, with a pale rim', () => {
+    const game = built(false);
+    skipOpening(h!);
+    run(h!, STRING_MAX_DURATION_MS + 2000);
+    const tachyon = game.tachyon();
+    expect(tachyon.colours).toContain(0xfff6dc);
+    for (const f of game.friends()) {
+      expect(tachyon.width, f.name).toBeGreaterThanOrEqual(f.height);
+      expect(tachyon.height, f.name).toBeGreaterThanOrEqual(f.height);
+    }
+  });
+
+  it('keeps Tachyon off every reached ring as he follows the string (1280x720)', () => {
+    const game = built(false);
+    watch(() => {
+      const tachyon = game.tachyon();
+      for (const { circle, name } of game.friends()) {
+        if (!circle) continue;
+        const gap = Math.hypot(tachyon.x - circle.x, tachyon.y - circle.y);
+        expect(gap, name).toBeGreaterThanOrEqual(tachyon.reach + circle.r + circle.line / 2 - 0.5);
+      }
+    });
+  });
+
+  it.each(SMALL_WINDOWS)(
+    'shows a reached friend by a wide ring, a dark gap and a lit bead (%s)',
+    (_name, screen) => {
+      const game = built(false, screen);
+      const css = screen.height / 720;
+      watch(() => {
+        const rings = game.friends().filter((f) => f.circle);
+        const beads = game.beads();
+        expect(beads).toHaveLength(rings.length);
+        rings.forEach((f, i) => {
+          const c = f.circle!;
+          expect(c.line * css, f.name).toBeGreaterThanOrEqual(2 - 1e-9);
+          expect((c.r - c.line / 2 - f.reach) * css, f.name).toBeGreaterThanOrEqual(1.25);
+          expect(beads[i]!.r * css, f.name).toBeGreaterThanOrEqual(3 - 1e-9);
+          // Off the picture: on the string it left, or on the ring itself.
+          expect(Math.hypot(beads[i]!.x - f.x, beads[i]!.y - f.y), f.name).toBeGreaterThan(
+            f.reach + beads[i]!.r,
+          );
+        });
+      });
+    },
+  );
+
+  it.each(
+    SMALL_WINDOWS.flatMap(([name, screen]): [string, boolean, Screen][] => [
+      [name, false, screen],
+      [name, true, screen],
+    ]),
+  )('keeps the friends off each other (%s, high contrast %s)', (_name, highContrast, screen) => {
+    const game = built(highContrast, screen);
+    watch(() => {
+      const circles = game.friends().flatMap((f) => (f.circle ? [{ ...f.circle, f }] : []));
+      circles.forEach((c, i) => {
+        for (const o of circles.slice(i + 1)) {
+          expect(Math.hypot(c.x - o.x, c.y - o.y), `${c.f.name}/${o.f.name}`).toBeGreaterThan(
+            c.r + o.r + (c.line + o.line) / 2,
+          );
+        }
+      });
+    });
+  });
+
+  /** Real windows: canvas height, end of the mission line and top of the text, in CSS px. */
+  const REAL: [string, Screen][] = [
+    ['1280x720', { height: 720, missionEnd: 69, blockTop: 554 }],
+    ['1280x720, largest text', { height: 720, missionEnd: 136, blockTop: 250 }],
+    ['640x360', { height: 360, missionEnd: 51, blockTop: 186 }],
+    ['640x360, largest text', { height: 360, missionEnd: 132, blockTop: 163 }],
+    ['480x270', { height: 270, missionEnd: 51, blockTop: 68 }],
+  ];
+
+  /** A still string (reduced motion) after the tugs, drawn once. */
+  function still(screen: Screen) {
+    const game = built(false, screen, true);
+    skipOpening(h!);
+    h!.update(50);
+    const s = h!.scene as unknown as {
+      state: { offset: number; progress: number };
+      input: { emit(e: string, p?: { worldY: number }): void };
+      keyboard: unknown;
+    };
+    const keys = h!.scene.input.keyboard as unknown as { emit(e: string): void };
+    const wait = (): void => {
+      for (let t = 0; t < 1500; t += 100) h!.update(100);
+    };
+    /** In game px: one CSS px, the block's top, and the string itself (the last friend's). */
+    const css = screen.height / 720;
+    const floor = screen.blockTop / css;
+    const string = game.friends().at(-1)!.y;
+    return { game, s, keys, wait, css, floor, string };
+  }
+
+  it.each(REAL)('lets the pointer rest on the drawn Tachyon (%s)', (_, screen) => {
+    const { game, s } = still(screen);
+    const advance = (): number => {
+      const from = s.state.progress;
+      for (let t = 0; t < 500; t += 50) h!.update(50);
+      return s.state.progress - from;
+    };
+    const alone = advance();
+    expect(alone).toBeGreaterThan(0);
+    const { x, y } = game.tachyon();
+    s.input.emit('pointerdown', { worldX: x, worldY: y } as { worldY: number });
+    expect(advance()).toBeCloseTo(alone, 10);
+    expect(s.state.offset).toBe(0);
+    expect(game.tachyon().y).toBe(y);
+  });
+
+  it.each(REAL)('visibly moves his picture for Down and Up (%s)', (_, screen) => {
+    const { game, keys, wait, css, floor } = still(screen);
+    const rest = game.tachyon().y;
+    for (const [key, sign] of [
+      ['DOWN', 1],
+      ['UP', -1],
+    ] as const) {
+      keys.emit(`keydown-${key}`);
+      wait();
+      const y = game.tachyon().y;
+      expect((y - rest) * sign * css, key).toBeGreaterThanOrEqual(5 - 1e-9);
+      expect(y + TACHYON, key).toBeLessThanOrEqual(floor + 1e-9);
+      expect(y - TACHYON, key).toBeGreaterThanOrEqual(-1e-9);
+      keys.emit(`keyup-${key}`);
+      wait();
+      expect(game.tachyon().y).toBeCloseTo(rest);
+    }
+  });
+
+  it.each(REAL)('visibly moves his picture for a drag down and up (%s)', (_, screen) => {
+    const { game, s, wait, css } = still(screen);
+    const rest = game.tachyon().y;
+    s.input.emit('pointerdown', { worldY: rest });
+    s.input.emit('pointermove', { worldY: rest + 100 });
+    wait();
+    expect((game.tachyon().y - rest) * css).toBeGreaterThanOrEqual(5 - 1e-9);
+    s.input.emit('pointermove', { worldY: rest - 100 });
+    wait();
+    expect((rest - game.tachyon().y) * css).toBeGreaterThanOrEqual(5 - 1e-9);
+  });
+
+  it.each(REAL.filter(([name]) => name === '1280x720' || name === '640x360'))(
+    'rests with the top of his ring touching the string (%s)',
+    (_, screen) => {
+      const { game, string } = still(screen);
+      expect(game.tachyon().y - TACHYON).toBeCloseTo(string);
+    },
+  );
+
+  it.each(REAL)('rests on the string, clear of the text block (%s)', (_, screen) => {
+    const { game, floor, string, css } = still(screen);
+    const { y } = game.tachyon();
+    expect(Math.abs(y - string)).toBeLessThanOrEqual(TACHYON);
+    expect(y + TACHYON).toBeLessThanOrEqual(floor + 1e-9);
+    // Every friend still waiting is under the mission line.
+    for (const f of game.friends().slice(1))
+      expect(f.y - f.reach, f.name).toBeGreaterThanOrEqual(screen.missionEnd / css - 0.5);
   });
 });

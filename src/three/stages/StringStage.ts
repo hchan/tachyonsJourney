@@ -1,8 +1,8 @@
 /**
  * The chapter 12 string in 3D (T-1760): a glowing line between Tachyon (left) and Tera
- * (right) with a rider bead at `progress`, in front of the wormhole backdrop (whose own thin
- * line is hidden here). It sits high and far back, so it is not taken for the 2D string the
- * player steers. Shape and glow come from core/stringResonance; this stage adds the clock,
+ * (right) with a rider bead at `progress` (gone while it would touch a face), in front of the
+ * wormhole backdrop (whose own thin line is hidden here). It sits high and far back, so it is
+ * not taken for the 2D string the player steers. Shape and glow come from core/stringResonance; this stage adds the clock,
  * the smoothing and the meshes. At the largest Text size, and at large and huge in a small
  * window, the pair and its string are drawn higher and smaller, clear of the DOM text and
  * buttons. The stage never mounts itself: ThreeHost does, and calls `dispose()` on scene
@@ -46,6 +46,12 @@ const STRING_Z = -8;
 const HALF_LENGTH = 5.5;
 const ORB_X = 6;
 const ORB_SCALE = 0.55;
+const BEAD_RADIUS = 0.18;
+/**
+ * Kept between the bead and a face, in world units. An orb is nearer the edge of the view than
+ * its centre suggests (perspective), so a gap much smaller than this still touches on screen.
+ */
+const BEAD_GAP = 0.08;
 const POINTS = 97;
 const STRING_COLOUR = 0xffd27a;
 const BEAD_COLOUR = 0xfff4d6;
@@ -171,7 +177,10 @@ export class StringStage extends ThreeStage {
 
       const beadMaterial = this.own(new three.MeshBasicMaterial());
       beadMaterial.color.setHex(BEAD_COLOUR, three.LinearSRGBColorSpace);
-      this.bead = new three.Mesh(this.own(new three.SphereGeometry(0.18, 16, 12)), beadMaterial);
+      this.bead = new three.Mesh(
+        this.own(new three.SphereGeometry(BEAD_RADIUS, 16, 12)),
+        beadMaterial,
+      );
       this.bead.name = 'string-bead';
       this.bead.position.set(-HALF_LENGTH, STRING_Y, STRING_Z);
       this.pair.add(line, halo, this.bead);
@@ -305,5 +314,10 @@ export class StringStage extends ThreeStage {
     this.bead.position.y =
       STRING_Y +
       STRING_AMPLITUDE * displacement(u, this.clockMs, harmonics, this.envelope, reduced);
+    // The string ends inside the faces: there the bead shrinks away, so it never sits on one.
+    const room = ORB_X - ORB_SCALE - BEAD_GAP - Math.abs(this.bead.position.x);
+    const size = Math.min(1, Math.max(0, room / BEAD_RADIUS));
+    this.bead.scale.setScalar(size);
+    this.bead.visible = size > 0;
   }
 }
