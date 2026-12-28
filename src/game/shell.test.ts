@@ -51,6 +51,9 @@ class FakeEl {
     this.kids.push(c);
     return c;
   }
+  get children(): FakeEl[] {
+    return this.kids;
+  }
   contains(n: FakeEl): boolean {
     return this.all().includes(n);
   }
@@ -518,6 +521,7 @@ describe('createShell', () => {
       throw new Error('chunk failed');
     });
     const { createShell: fresh } = await import('./shell');
+    const log = vi.spyOn(console, 'error');
     const s = setup({ create: fresh });
     s.btn('Menu').dispatch('click');
     const pause = () => s.parent.all().find((e) => e.attrs['aria-labelledby'] === 'pause-title');
@@ -527,6 +531,8 @@ describe('createShell', () => {
     await vi.waitFor(() => expect(pause()?.attrs.inert).toBeUndefined(), WAIT);
     expect(s.doc.activeElement).toBe(settings);
     expect(s.director.resume).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled(); // a failed load reports nothing
+    log.mockRestore();
     s.btn('Settings').dispatch('click');
     vi.doUnmock('./ui/SettingsPanel');
     vi.resetModules();
@@ -623,6 +629,85 @@ describe('a Fact book whose code fails to load (T-2080)', () => {
     await vi.waitFor(() => expect(dialog(s, 'fact-book-title')).toBeDefined(), WAIT);
     await new Promise((r) => setTimeout(r, 20));
     expect(s.parent.all().filter((e) => e.attrs['aria-labelledby'] === 'fact-book-title')).toHaveLength(1);
+  });
+});
+
+describe('a panel that throws while it opens (T-2099)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const PANELS = [
+    { button: 'Settings', title: 'settings-title' },
+    { button: 'Fact book', title: 'fact-book-title' },
+  ];
+
+  const dialog = (s: { parent: FakeEl }, title: string): FakeEl | undefined =>
+    s.parent.all().find((e) => e.attrs['aria-labelledby'] === title);
+
+  /**
+   * Opens the Menu and makes the panel's own first focus() throw. That is its last step, so its
+   * overlay and its key handler are already in place.
+   */
+  function broken(panel: (typeof PANELS)[number]) {
+    const s = setup();
+    s.btn('Menu').dispatch('click');
+    const button = s.btn(panel.button);
+    button.focus();
+    const error = new Error('open failed');
+    const focus = vi.spyOn(FakeEl.prototype, 'focus').mockImplementation(function (this: FakeEl) {
+      if (dialog(s, panel.title)?.contains(this)) throw error;
+      this.doc.activeElement = this;
+    });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    return { s, button, error, focus, log };
+  }
+
+  it.each(PANELS)('$button: the Menu is usable again, and a second press tries again', async (panel) => {
+    const { s, button, error, focus, log } = broken(panel);
+    const listeners = s.doc.count();
+    const nodes = [...s.parent.kids];
+    button.dispatch('click');
+    s.doc.activeElement = null; // a browser drops the focus from an inert dialog
+    await vi.waitFor(() => expect(log).toHaveBeenCalledWith(expect.any(String), error), WAIT);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(dialog(s, 'pause-title')?.attrs.inert).toBeUndefined();
+    expect(dialog(s, 'pause-title')?.attrs['aria-hidden']).toBeUndefined();
+    expect(s.doc.activeElement).toBe(button);
+    // Nothing left behind: no overlay over the Menu, and no key handler trapping Tab.
+    expect(s.parent.kids).toEqual(nodes);
+    expect(s.doc.count()).toBe(listeners);
+    expect(s.director.resume).not.toHaveBeenCalled();
+
+    focus.mockRestore();
+    button.dispatch('click');
+    await vi.waitFor(() => expect(dialog(s, panel.title)).toBeDefined(), WAIT);
+    expect(dialog(s, 'pause-title')?.attrs.inert).toBe('');
+    s.shell.destroy();
+    expect(s.doc.count()).toBe(0);
+  });
+
+  it.each(PANELS)('$button: nothing happens if the Menu was closed first', async (panel) => {
+    const { s, button, log } = broken(panel);
+    button.dispatch('click');
+    s.btn('Resume').dispatch('click');
+    s.btn('Menu').focus();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(s.doc.activeElement).toBe(s.btn('Menu'));
+    expect(dialog(s, panel.title)).toBeUndefined();
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it.each(PANELS)('$button: nothing happens if the shell was destroyed first', async (panel) => {
+    const { s, button, log } = broken(panel);
+    button.dispatch('click');
+    s.shell.destroy();
+    s.doc.activeElement = null;
+    await new Promise((r) => setTimeout(r, 20));
+    expect(s.doc.activeElement).toBeNull();
+    expect(s.parent.kids).toHaveLength(0);
+    expect(s.doc.count()).toBe(0);
+    expect(log).not.toHaveBeenCalled();
   });
 });
 
