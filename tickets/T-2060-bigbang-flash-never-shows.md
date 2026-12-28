@@ -9,7 +9,7 @@ priority: normal
 size: S
 model: sonnet
 depends: [T-2061]
-files: [src/game/scenes/setpieces/BigBangScene.ts, src/game/scenes/setpieces/BigBangScene.test.ts, src/game/scenes/setpieces/BigBangScene.flashRate.test.ts]
+files: [src/game/scenes/setpieces/BigBangScene.ts, src/game/scenes/setpieces/BigBangScene.test.ts, src/game/scenes/setpieces/BigBangScene.flashRate.test.ts, src/core/bigbangBeats.ts, src/core/bigbangBeats.test.ts]
 ---
 
 ## Goal
@@ -30,6 +30,9 @@ Remove the dead rectangle and its flash handling, and point the flash rate tests
 - [ ] The flash tests cover the first 500 ms (now skipped), the clumps, the sparks, reduced motion and Tachyon's arrival.
 - [ ] Turning reduced motion on mid-scene fades the sparks out instead of removing them at once.
 - [ ] The caption may wrap, and its shade follows, in windows under about 430 px wide with the largest text.
+- [ ] Turning reduced motion on during the scream fades from the size, angle and opacity on screen, without a jump or a
+      sudden end (`src/core/bigbangBeats.ts:65-67`). A test covers it.
+- [ ] The caption shade is written only when it changes, not every frame (`BigBangScene.ts:417`).
 
 ## Notes / DO NOT
 
