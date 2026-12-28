@@ -2,7 +2,7 @@
 id: T-2007
 title: Fusion high contrast outlines stay on during the last flight
 kind: bug
-status: draft
+status: ready
 chapter: all
 parent: T-1970
 priority: low
