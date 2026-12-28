@@ -49,6 +49,7 @@ Ch03 and ch04 to ch06 appearances follow the "Who appears where" table in CAST.m
 | ch08-dinosaurs-to-mammals | Molly (see Cast) | M | hero | see Cast | (planned) |
 | ch08-dinosaurs-to-mammals | Acorn | M | prop | one render; first smoke-test asset (T-0119) | (planned) |
 | ch08-dinosaurs-to-mammals | Acorn tree | M or S | hero | one render | (planned) |
+| ch08-dinosaurs-to-mammals | Molly's burrow (grassy mound, round wooden door, lit window) | P | - | still; drawn in code (`propLooks.ts`) | (planned) |
 | ch08-dinosaurs-to-mammals | Dinosaurs, 3 kinds (a big meat-eater, a horned plant-eater, a small feathered one), Late Cretaceous only | M | hero | idle, walk (2 each) | (planned) |
 | ch09-smartest-man | Stylised scientist (see Cast) | F or M | hero | see Cast | (planned) |
 | ch09-smartest-man | Gravity and expansion mixer art | S | - | two icons; labels are DOM text | (planned) |
@@ -56,7 +57,7 @@ Ch03 and ch04 to ch06 appearances follow the "Who appears where" table in CAST.m
 | ch11-war-within-the-universe | Asteroids and furthest star | P | - | noise-displaced icosahedra, 3 variants | (planned) |
 | ch12-you-found-me | Wormhole | P | - | shader tunnel | (planned) |
 | ch12-you-found-me | Heart shape over the wormhole | S | - | line art, one sprite | (planned) |
-| ch12-you-found-me | Cosmic string | P | - | line geometry or Phaser graphics | (planned) |
+| ch12-you-found-me | Cosmic string | P | - | glowing web: one bright line and thin branches, still; drawn in code (`propLooks.ts`) | (planned) |
 | ch12-you-found-me | Tera (see Cast) | P + F | - | see Cast | (planned) |
 
 ## Science notes for the checker

@@ -11,6 +11,7 @@ const PROPS = [
   'earth',
   'acorn',
   'acorn-tree',
+  'burrow',
   'blackboard',
   'distant-star',
   'asteroid',
@@ -141,6 +142,7 @@ describe('story beat art', () => {
     'ch06.donum': { backdrop: 'planet', cast: ['tachyon', 'garry-green'], props: [] },
     'ch06.star': { backdrop: 'planet', cast: alone, props: ['white-dwarf', 'black-hole'] },
     'ch06.escape': { backdrop: 'planet', cast: alone, props: ['black-hole'] },
+    'ch08.home': { backdrop: 'planet', cast: ['molly', 'tachyon'], props: ['burrow', 'acorn-tree'] },
     'ch11.intro': { backdrop: 'cosmic-web', cast: alone, props: [] },
     'ch11.quest': { backdrop: 'cosmic-web', cast: alone, props: ['distant-star', 'asteroid'] },
     'ch11.beyond': { backdrop: 'cosmic-web', cast: alone, props: ['distant-star'] },
@@ -148,6 +150,13 @@ describe('story beat art', () => {
     'ch12.string': { backdrop: 'cosmic-web', cast: alone, props: ['cosmic-string'] },
     'ch12.reunion': { backdrop: 'wormhole', cast: ['tachyon', 'tera'], props: [] },
   };
+
+  it("puts Molly's burrow on the ground on her side of the stage", () => {
+    const art = BEATS.find(([id]) => id === 'ch08.home')![2];
+    // The first ground prop stands left of the cast, so Molly has to be first in the row.
+    expect(art.props.filter((p) => p.slot === 'ground').map((p) => p.id)).toEqual(['burrow']);
+    expect(art.cast[0]).toBe('molly');
+  });
 
   it.each(Object.entries(staging))('%s shows only who and what is there', (id, want) => {
     const art = BEATS.find(([beatId]) => beatId === id)![2];

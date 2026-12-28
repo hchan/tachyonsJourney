@@ -2,7 +2,7 @@
 id: T-2052
 title: Molly gets a burrow with a door, and the cosmic string becomes a glowing web
 kind: task
-status: ready
+status: done
 chapter: ch08
 parent: T-1933
 priority: high

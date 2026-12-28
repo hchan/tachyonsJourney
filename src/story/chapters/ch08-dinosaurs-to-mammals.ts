@@ -70,6 +70,15 @@ export const ch08: Chapter = {
     },
     {
       id: 'ch08.home',
+      // Home: the burrow on the ground by Molly, who stands first so that it is on her side.
+      // The acorn has gone indoors with her.
+      art: {
+        cast: ['molly', 'tachyon'],
+        props: [
+          { id: 'burrow', slot: 'ground' },
+          { id: 'acorn-tree', slot: 'center' },
+        ],
+      },
       lines: [
         {
           id: 'ch08.home.1',
