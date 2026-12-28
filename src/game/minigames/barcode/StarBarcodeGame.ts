@@ -61,9 +61,17 @@ const TEXT_CAPS = [
 ].join(';');
 /** Buttons keep their usual size, but in a small window never grow past the space there. */
 const HIT_CAPPED_CSS = `max(44px, min(calc(2.75rem * var(--ui-scale,1)), ${ofStageH(88)}))`;
-/** Side padding of a button, and the narrower one used only when a row would wrap. */
-const BUTTON_PAD = '16px';
-const BUTTON_PAD_TIGHT = '8px';
+/**
+ * A button's side padding and margin. Each next, tighter pair is used only when the row would wrap:
+ * a second row leaves no room between the strips and the buttons at 480x270 (T-1990).
+ */
+const BUTTON_FITS = [
+  ['16px', '4px'],
+  ['8px', '2px 4px'],
+  ['6px', '2px'],
+  ['4px', '2px 1px'], // the largest text, where the Privacy link is wider
+] as const;
+const [BUTTON_PAD, BUTTON_MARGIN] = BUTTON_FITS[0];
 /** Accessible name of the text block while it scrolls (draft for owner). */
 const TEXT_BLOCK_LABEL = 'Instructions and messages';
 /** 720px at normal text; wider at larger sizes, so the bottom lines do not stack so high. */
@@ -537,7 +545,7 @@ export class StarBarcodeGame extends MiniGameScene {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = label;
-    b.style.cssText = `font:inherit;margin:4px;padding:10px ${BUTTON_PAD};min-width:${HIT_CAPPED_CSS};min-height:${HIT_CAPPED_CSS};pointer-events:auto;`;
+    b.style.cssText = `font:inherit;margin:${BUTTON_MARGIN};padding:10px ${BUTTON_PAD};min-width:${HIT_CAPPED_CSS};min-height:${HIT_CAPPED_CSS};pointer-events:auto;`;
     // A held Enter or Space repeats the click on a focused button; swallow the repeats.
     // Registered before click: some test fakes keep only the last listener.
     b.addEventListener('keydown', (e: KeyboardEvent) => {
@@ -705,16 +713,19 @@ export class StarBarcodeGame extends MiniGameScene {
 
   /**
    * Keeps the buttons left of the fixed Privacy link (index.html), bottom right above the game.
-   * Narrower button sides are used only if that keeps them in one row.
+   * Tighter buttons are used only if that keeps them in one row.
    */
   private fitButtons(): void {
     const pad = this.padEl;
     if (!pad) return;
     const buttons = [...this.buttons.values(), ...(this.checkButton ? [this.checkButton] : [])];
     /** Lays the row out; true when it wraps. */
-    const wraps = (side: string): boolean => {
+    const wraps = ([side, margin]: (typeof BUTTON_FITS)[number]): boolean => {
       pad.style.paddingRight = '';
-      for (const b of buttons) b.style.paddingLeft = b.style.paddingRight = side;
+      for (const b of buttons) {
+        b.style.paddingLeft = b.style.paddingRight = side;
+        b.style.margin = margin;
+      }
       const link = document.getElementById?.('privacy-link')?.getBoundingClientRect();
       const under =
         link &&
@@ -729,7 +740,8 @@ export class StarBarcodeGame extends MiniGameScene {
         pad.style.paddingRight = `${Math.ceil(pad.getBoundingClientRect().right - link.left) + 4}px`;
       return buttons.some((b) => b.offsetTop !== buttons[0]!.offsetTop);
     };
-    if (wraps(BUTTON_PAD) && wraps(BUTTON_PAD_TIGHT)) wraps(BUTTON_PAD);
+    // every() stops at the first pair that fits; if none does, the usual buttons come back.
+    if (BUTTON_FITS.every(wraps)) wraps(BUTTON_FITS[0]);
   }
 
   /**

@@ -2,7 +2,7 @@
 id: T-1990
 title: At 480x270 the barcode game's text covers the element rows
 kind: bug
-status: ready
+status: done
 chapter: ch04
 parent: T-1933
 priority: low
