@@ -466,26 +466,26 @@ describe('StringStage in a small window', () => {
     }
   }
 
-  /** The lowest point of the string in design px, where the camera draws it. */
-  const threadBottom = (stage: StringStage): number => {
+  /** The height of every string point in design px, where the camera draws it. */
+  const threadYs = (stage: StringStage): number[] => {
     stage.scene.updateMatrixWorld();
     stage.camera.updateMatrixWorld();
     const p = line(stage).geometry.getAttribute('position');
     const at = new THREE.Vector3();
-    return Math.max(
-      ...Array.from({ length: p.count }, (_, i) => {
-        line(stage).localToWorld(at.fromBufferAttribute(p, i)).project(stage.camera);
-        return (1 - at.y) * 360;
-      }),
-    );
+    return Array.from({ length: p.count }, (_, i) => {
+      line(stage).localToWorld(at.fromBufferAttribute(p, i)).project(stage.camera);
+      return (1 - at.y) * 360;
+    });
   };
+  const threadBottom = (stage: StringStage): number => Math.max(...threadYs(stage));
+  const threadTop = (stage: StringStage): number => Math.min(...threadYs(stage));
 
   /**
    * Normal text: the line is one row, 298 CSS px wide from 36 px down, in every window from 480
    * wide. At 480 it reaches both faces where they usually are (T-2093).
    */
   for (const reduced of [false, true]) {
-    for (const width of [480, 540, 599, 600, 640]) {
+    for (const width of [480, 540, 599, 600, 620, 640, 720, 800]) {
       const motion = reduced ? 'reduced' : 'full';
       it(`keeps the pair off the mission words at normal text, ${width} px wide (${motion} motion)`, () => {
         textSize('normal');
@@ -519,12 +519,29 @@ describe('StringStage in a small window', () => {
             expect(y <= lineTop || y >= 51).toBe(true);
           },
         );
-        // A tug swings the thread. The line's box has 2px of air above its letters.
-        const state = (t: number): StringStageState => ({ ...IDLE, tugs: 1, msSinceTug: t - 2616 });
-        run(stage, 2616, 4200, state, () => {
-          check();
-          if (width < 600) expect(threadBottom(stage) * css).toBeLessThanOrEqual(lineTop + 2);
-        });
+        // A tug swings the thread. The line's box has 2px of air above its letters, and ends
+        // 51px down. Tugs at many times, so that every phase of the swing is seen.
+        const tugs = tugsAt(Array.from({ length: 12 }, (_, k) => 2616 + k * 912));
+        let from = 2616;
+        for (const reachedCount of [0, 3]) {
+          let moved = 0;
+          run(
+            stage,
+            from,
+            from + 5456,
+            (t) => ({ ...tugs(t), reachedCount }),
+            () => {
+              check();
+              if (width < 600) expect(threadBottom(stage) * css).toBeLessThanOrEqual(lineTop + 2);
+              else expect(threadTop(stage) * css).toBeGreaterThanOrEqual(51);
+              moved = Math.max(moved, reach(shape(stage)));
+            },
+          );
+          // It still swings, unless motion is reduced.
+          if (reduced) expect(moved).toBe(0);
+          else expect(moved).toBeGreaterThan(0.25);
+          from += 5472;
+        }
         stage.dispose();
       });
     }
@@ -565,6 +582,145 @@ describe('StringStage in a small window', () => {
       at.forEach((box, i) => expect(box.top).toBeCloseTo(usual[i]!.top, 5));
       at.forEach((box, i) => expect(box.left).toBeCloseTo(usual[i]!.left, 5));
     }
+  });
+
+  /**
+   * Keep going takes the top-left corner of a small window once the game is won, and its focus
+   * ring reaches 40px times the text scale plus 48px in: 83 + 5 at normal text, 123 + 5 at the
+   * largest (measured boxes [8, 8, 83, 52] and [16, 16, 123, 82]).
+   */
+  const CORNER = [
+    { size: 'normal', width: 320, keep: { right: 88, bottom: 57 } },
+    { size: 'max', width: 480, keep: { right: 128, bottom: 87 } },
+    { size: 'max', width: 320, keep: { right: 128, bottom: 87 } },
+    { size: 'huge', width: 320, keep: { right: 108, bottom: 75 } },
+    { size: 'large', width: 320, keep: { right: 98, bottom: 67 } },
+  ];
+  for (const reduced of [false, true]) {
+    for (const { size, width, keep } of CORNER) {
+      const motion = reduced ? 'reduced' : 'full';
+      it(`keeps both faces clear of Keep going at ${size} text, ${width} px wide (${motion} motion)`, () => {
+        textSize(size);
+        const stage = new StringStage(THREE, { reducedMotion: reduced });
+        stage.resize(width, (width * 9) / 16);
+        const css = width / 1280;
+        run(
+          stage,
+          0,
+          2600,
+          () => IDLE,
+          () => {
+            const tachyon = faceBox(stage, 'cast-tachyon');
+            const tera = faceBox(stage, 'cast-tera');
+            const meets = tachyon.left * css < keep.right && tachyon.top * css < keep.bottom;
+            expect(meets).toBe(false);
+            // Still two faces, apart, left and right of the middle.
+            expect(tachyon.right).toBeLessThan(tera.left);
+            expect(tachyon.left + tera.right).toBeCloseTo(1280, 3);
+          },
+        );
+        stage.dispose();
+      });
+    }
+  }
+
+  /** The ends of the string and the faces they meet, in world x. */
+  const joins = (stage: StringStage) => {
+    stage.scene.updateMatrixWorld();
+    const p = line(stage).geometry.getAttribute('position');
+    const end = (i: number) =>
+      line(stage).localToWorld(new THREE.Vector3().fromBufferAttribute(p, i)).x;
+    const face = (name: string) => {
+      const orb = named(stage, name);
+      const x = orb.getWorldPosition(new THREE.Vector3()).x;
+      return { x, r: orb.getWorldScale(new THREE.Vector3()).x };
+    };
+    return { left: end(0), right: end(p.count - 1), a: face('cast-tachyon'), b: face('cast-tera') };
+  };
+
+  it('keeps the string and bead joined to the two when they move in from the corner', () => {
+    textSize('max');
+    const stage = new StringStage(THREE);
+    stage.resize(480, 270);
+    const rider = bead(stage);
+    const radius = (rider.geometry as THREE.SphereGeometry).parameters.radius;
+    for (let i = 0; i <= 100; i += 1) {
+      const progress = i / 100;
+      stage.setState({ progress, tugs: 1, msSinceTug: (i * FRAME) % 700, reachedCount: 3 });
+      stage.update(i * FRAME);
+      const { left, right, a, b } = joins(stage);
+      // Each end lies just inside its face.
+      expect(Math.abs(left - a.x)).toBeLessThan(a.r);
+      expect(Math.abs(right - b.x)).toBeLessThan(b.r);
+      expect(left).toBeGreaterThan(a.x);
+      expect(right).toBeLessThan(b.x);
+      const at = rider.getWorldPosition(new THREE.Vector3());
+      if (rider.visible) {
+        const size = radius * rider.getWorldScale(new THREE.Vector3()).x;
+        expect(at.x - size).toBeGreaterThan(a.x + a.r);
+        expect(at.x + size).toBeLessThan(b.x - b.r);
+        expect(at.x).toBeCloseTo(left + (right - left) * progress, 5);
+      }
+    }
+    stage.dispose();
+  });
+
+  it('pulls a tugged string down, ends held, with the bead on it, where the words are near', () => {
+    textSize('normal');
+    const stage = new StringStage(THREE);
+    stage.resize(640, 360);
+    let lowest = 0;
+    run(
+      stage,
+      0,
+      6000,
+      (t) => ({ ...tugsAt([16, 900, 2100, 3300, 4400])(t), progress: 0.3, reachedCount: 3 }),
+      () => {
+        const ys = shape(stage);
+        expect(Math.max(...ys)).toBeLessThanOrEqual(1e-6);
+        expect(ys[0]).toBeCloseTo(0, 6);
+        expect(ys.at(-1)).toBeCloseTo(0, 5);
+        lowest = Math.min(lowest, ...ys);
+        // The bead is at the string's height where it rides.
+        const at = bead(stage).position.y - STRING_Y;
+        const i = Math.round(0.3 * (ys.length - 1));
+        expect(Math.abs(at - ys[i]!)).toBeLessThan(0.05);
+      },
+    );
+    expect(lowest).toBeLessThan(-0.5);
+    stage.dispose();
+  });
+
+  it('swings the string both ways as before from 960 px wide', () => {
+    textSize('normal');
+    const shapes = (width?: number): number[] => {
+      const stage = new StringStage(THREE);
+      if (width !== undefined) stage.resize(width, (width * 9) / 16);
+      run(stage, 0, 1968, tugsAt([1808]));
+      const out = shape(stage);
+      stage.dispose();
+      return out;
+    };
+    const usual = shapes();
+    expect(shapes(960)).toEqual(usual);
+    expect(shapes(1280)).toEqual(usual);
+    expect(shapes(959)).not.toEqual(usual);
+  });
+
+  it('crosses from the small placing to the usual one and back at 600 px', () => {
+    textSize('normal');
+    const stage = new StringStage(THREE);
+    const at = (width: number) => {
+      stage.resize(width, (width * 9) / 16);
+      stage.update(0);
+      return boxes(stage);
+    };
+    const small = at(599);
+    const usual = at(600);
+    expect(usual).not.toEqual(small);
+    expect(usual).toEqual(boxesAt('normal'));
+    expect(at(599)).toEqual(small);
+    stage.dispose();
   });
 
   it('moves and goes back when the window is resized', () => {
