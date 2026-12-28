@@ -242,7 +242,7 @@ export class StringGame extends MiniGameScene {
   private blockPad = BLOCK_PAD_PX;
   private skipBtn: HTMLButtonElement | null = null;
   private readonly keys = { up: false, down: false };
-  /** html[data-high-contrast="true"], read once when the game starts. */
+  /** html[data-high-contrast="true"], read at create and on each change. */
   private highContrast = false;
   /** The 3D string behind the game, once loaded. The 2D string stays the playfield. */
   private stage: StringStage | null = null;
@@ -568,6 +568,7 @@ export class StringGame extends MiniGameScene {
   /**
    * A friend waits small on the string. Once reached it grows, gets a white ring and rises off
    * the string over a lit bead, so it differs by size, shape and place, not only by colour.
+   * In high contrast a waiting friend has a thin white outline, so it stands out too.
    */
   private drawFriend(
     g: Phaser.GameObjects.Graphics,
@@ -581,7 +582,13 @@ export class StringGame extends MiniGameScene {
     const scale = r / FRIEND_R;
     const lift = reached ? FRIEND_LIFT_PX * rise : 0;
     friend.image.setPosition(x, y - lift).setScale(scale);
-    if (!reached) return;
+    if (!reached) {
+      if (!this.highContrast) return;
+      // Just outside the picture, which covers the graphics. The reached ring is thicker and wider.
+      g.lineStyle(2, 0xffffff, 1);
+      g.strokeCircle(x, y, r + 1);
+      return;
+    }
     const ring = friend.ring * scale;
     g.lineStyle(3, 0xffffff, 1);
     g.strokeCircle(x, y - lift, ring);
@@ -950,6 +957,12 @@ export class StringGame extends MiniGameScene {
 
   private showCount(): void {
     if (this.count) this.count.textContent = beadCountText(this.reachedCount, this.beads.length);
+  }
+
+  /** The menu pauses the scene, so repaint now. Unlike reduced motion, after the win too. */
+  protected override onHighContrastChange(on: boolean): void {
+    this.highContrast = on;
+    this.draw();
   }
 
   /** The base class already updated miniInit; redraw now so sway stops or resumes at once. */

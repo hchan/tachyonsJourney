@@ -187,8 +187,11 @@ export class DodgeGame extends MiniGameScene {
   private target: Vec | null = null;
   private dragging = false;
   private ended = false;
-  /** html[data-high-contrast="true"], read at create. */
+  /** html[data-high-contrast="true"], read at create and on each change. */
   private highContrast = false;
+  /** The leader's place and whether the player is close to it, as last worked out. */
+  private leader: Vec = { x: 0, y: 0 };
+  private near = false;
   private gfx: Phaser.GameObjects.Graphics | null = null;
   /** The focusable game group that holds the words. */
   private root: HTMLElement | null = null;
@@ -231,6 +234,7 @@ export class DodgeGame extends MiniGameScene {
     this.hazards = [];
     this.spawnIn = 800;
     this.elapsed = 0;
+    this.followLeader();
     this.releaseHeldInput();
     this.ended = false;
     this.notesPlayed = 0;
@@ -265,6 +269,17 @@ export class DodgeGame extends MiniGameScene {
     this.target = null;
   }
 
+  /** The menu pauses the scene, so repaint now: dt 0 leaves the stars where they are. */
+  protected override onHighContrastChange(on: boolean): void {
+    this.highContrast = on;
+    this.draw(0);
+  }
+
+  private followLeader(): void {
+    this.leader = leaderPos(this.elapsed, this.reduced);
+    this.near = this.cfg.variant === 'star' ? true : inRange(this.player, this.leader);
+  }
+
   protected override onReducedMotionChange(on: boolean): void {
     this.setStarCount(on ? Math.floor(STAR_COUNT / 4) : STAR_COUNT);
   }
@@ -289,11 +304,10 @@ export class DodgeGame extends MiniGameScene {
     }
     this.hazards = this.hazards.map((h) => moveHazard(h, dt)).filter((h) => !hazardGone(h));
 
-    const leader = leaderPos(this.elapsed, slowMotion);
+    this.followLeader();
     const hit = this.hazards.some((h) => circlesOverlap(this.player, PLAYER_RADIUS, h, h.r));
-    const near = this.cfg.variant === 'star' ? true : inRange(this.player, leader);
-    this.state = stepDodge(this.state, dt, { hit, inRange: near }, this.cfg);
-    this.draw(leader, near, dt);
+    this.state = stepDodge(this.state, dt, { hit, inRange: this.near }, this.cfg);
+    this.draw(dt);
     this.showProgress();
 
     if (this.state.status === 'won') {
@@ -322,9 +336,10 @@ export class DodgeGame extends MiniGameScene {
     this.notesPlayed += 1;
   }
 
-  private draw(leader: Vec, near: boolean, dt: number): void {
+  private draw(dt: number): void {
     const g = this.gfx;
     if (!g) return;
+    const { leader, near } = this;
     g.clear();
     // Pixels per millisecond: 0.5 and 0.15 per frame at 60 Hz, times 60 per second.
     const drift = this.reduced ? 0.009 : 0.03;
