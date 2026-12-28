@@ -1726,3 +1726,4 @@ One line per merge, newest last, under the heading for its release. Format: `- <
 - In chapter 6 Garry now fades away when the story says he has gone, and Harry and Helen both light up when they speak together. (T-2057)
 - The reduced-motion check now treats particles that stop() leaves drifting as still running, so a setpiece must destroy, kill, pause or freeze its emitters when reduced motion is turned on. (T-2071)
 - The Hint and Keep going buttons no longer cover the Paused menu in small windows, and clicking Hint while a menu is open no longer stops Tab and Escape from working. (T-2073)
+- Holding Enter to close the Menu no longer presses the button behind it, and after Exit to title it no longer takes you straight back into the chapter. (T-2074)
