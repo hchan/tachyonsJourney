@@ -2,7 +2,7 @@
 id: T-1968
 title: Stop drawing the unused balls under Harry and Helen in the fusion game
 kind: task
-status: ready
+status: done
 chapter: ch02
 parent: T-1933
 priority: low

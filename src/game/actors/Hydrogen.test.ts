@@ -4,17 +4,16 @@ import { orbitPoint } from '../../core/orbit';
 vi.mock('phaser', async () => (await import('../minigames/testing/sceneHarness')).phaserMock());
 
 const { FakeEmitter } = await import('../minigames/testing/sceneHarness');
-const { Hydrogen, NEUTRON_TINT } = await import('./Hydrogen');
+const { Hydrogen } = await import('./Hydrogen');
 
 class FakeImage {
   depth = 0;
-  tint: number | null = null;
-  tintMode = 0;
   visible = true;
   destroyed = false;
   constructor(
     public x: number,
     public y: number,
+    readonly key: string,
   ) {}
   setDisplaySize(): this {
     return this;
@@ -22,14 +21,6 @@ class FakeImage {
   setPosition(x: number, y: number): this {
     this.x = x;
     this.y = y;
-    return this;
-  }
-  setTint(t: number): this {
-    this.tint = t;
-    return this;
-  }
-  setTintMode(m: number): this {
-    this.tintMode = m;
     return this;
   }
   setDepth(d: number): this {
@@ -93,8 +84,8 @@ function setup(reducedMotion = false) {
       },
     },
     add: {
-      image: (x: number, y: number) => {
-        const i = new FakeImage(x, y);
+      image: (x: number, y: number, key: string) => {
+        const i = new FakeImage(x, y, key);
         images.push(i);
         return i;
       },
@@ -127,7 +118,7 @@ function setup(reducedMotion = false) {
   };
   const setMotion = (v: boolean): void =>
     handlers.get('changedata-reducedMotion')?.(undefined, v);
-  return { h, tweens, zone, images, onTap, run, centre, setMotion };
+  return { h, tweens, zone, images, handlers, onTap, run, centre, setMotion };
 }
 
 describe('Hydrogen', () => {
@@ -144,11 +135,12 @@ describe('Hydrogen', () => {
   });
 
   it('moves in a straight line to the centre and arrives once', () => {
-    const { h, tweens, run, centre } = setup();
+    const { h, tweens, zone, run, centre } = setup();
     const arrive = vi.fn();
     h.launch(arrive);
     run(tweens[0] as FakeTween, 0.5);
     expect(h.position).toEqual({ x: 50, y: 100 });
+    expect([zone.x, zone.y]).toEqual([50, 100]);
     run(tweens[0] as FakeTween, 1);
     expect(h.position).toEqual(centre);
     expect(arrive).toHaveBeenCalledTimes(1);
@@ -192,8 +184,8 @@ describe('Hydrogen', () => {
     a.h.syncOrbit(250);
     for (let i = 0; i < 50; i++) b.h.syncOrbit(i * 5);
     b.h.syncOrbit(250);
-    const electronA = a.images[1] as FakeImage;
-    const electronB = b.images[1] as FakeImage;
+    const electronA = a.images[0] as FakeImage;
+    const electronB = b.images[0] as FakeImage;
     expect(electronB.x).toBeCloseTo(electronA.x, 9);
     expect(electronB.y).toBeCloseTo(electronA.y, 9);
     const expected = orbitPoint({ x: 0, y: 0 }, 250, 0.3);
@@ -207,10 +199,10 @@ describe('Hydrogen', () => {
   it('reduced motion holds the electron still', () => {
     const { h, images } = setup(true);
     h.syncOrbit(0);
-    const { x, y } = images[1] as FakeImage;
+    const { x, y } = images[0] as FakeImage;
     h.syncOrbit(333);
-    expect(images[1]?.x).toBe(x);
-    expect(images[1]?.y).toBe(y);
+    expect(images[0]?.x).toBe(x);
+    expect(images[0]?.y).toBe(y);
   });
 
   it('reduced motion on then off: launch tweens again', () => {
@@ -223,46 +215,50 @@ describe('Hydrogen', () => {
     expect(arrive).not.toHaveBeenCalled();
   });
 
-  it('heavy adds a second core dot that follows the first; round-1 look has it hidden', () => {
+  it('adds only the electron picture: the scene draws the atom itself', () => {
     const { h, images, tweens, run } = setup();
-    const extra = images[2] as FakeImage;
-    expect(extra.visible).toBe(false);
-    h.setHeavy(true);
-    expect(extra.visible).toBe(true);
+    h.launch(() => {});
+    run(tweens[0] as FakeTween, 1);
+    h.reset();
+    expect(images.map((i) => i.key)).toEqual(['blueBall']);
+  });
+
+  it('the electron passes behind the atom (depth 0) on the far half and in front on the near', () => {
+    const { h, images } = setup();
+    h.syncOrbit(250);
+    expect(images[0]?.depth).toBe(-1);
+    h.syncOrbit(750);
+    expect(images[0]?.depth).toBe(1);
+  });
+
+  it('the orbit goes with the atom in flight, and reset brings both back', () => {
+    const { h, images, tweens, run } = setup();
     h.launch(() => {});
     run(tweens[0] as FakeTween, 0.5);
-    expect(extra.x).toBeGreaterThan(h.position.x);
-    expect(extra.y).toBe(h.position.y);
-    h.setHidden(true);
-    expect(extra.visible).toBe(false);
-    h.setHidden(false);
-    expect(extra.visible).toBe(true);
-    h.setHeavy(false);
-    expect(extra.visible).toBe(false);
+    h.syncOrbit(250);
+    const expected = orbitPoint({ x: 50, y: 100 }, 250, 0.3);
+    expect(images[0]?.x).toBeCloseTo(expected.x, 9);
+    expect(images[0]?.y).toBeCloseTo(expected.y, 9);
+    h.reset();
+    expect(h.position).toEqual({ x: 0, y: 0 });
   });
 
-  it('the second core dot is tinted grey like a neutron, not left proton red', () => {
-    const { images } = setup();
-    expect((images[2] as FakeImage).tint).toBe(NEUTRON_TINT);
-    // FILL paints solid grey; the default multiply mode would leave the red ball red.
-    expect((images[2] as FakeImage).tintMode).toBe(1);
-    expect((images[0] as FakeImage).tintMode).toBe(0);
-    expect((images[0] as FakeImage).tint).toBeNull();
-    expect(NEUTRON_TINT).not.toBe(0xff0000);
-  });
-
-  it('destroy destroys the second core dot', () => {
-    const { h, images } = setup();
+  it('destroy leaves no picture, zone or registry listener', () => {
+    const { h, images, zone, handlers } = setup();
     h.destroy();
-    expect((images[2] as FakeImage).destroyed).toBe(true);
+    expect(images.every((i) => i.destroyed)).toBe(true);
+    expect(zone.destroyed).toBe(true);
+    expect(handlers.size).toBe(0);
   });
 
-  it('setHidden hides both balls and freezes the orbit', () => {
+  it('setHidden hides the electron and freezes the orbit', () => {
     const { h, images } = setup();
     h.setHidden(true);
-    expect(images.every((i) => !i.visible)).toBe(true);
-    const { x } = images[1] as FakeImage;
+    expect(images[0]?.visible).toBe(false);
+    const x = images[0]?.x;
     h.syncOrbit(123);
-    expect(images[1]?.x).toBe(x);
+    expect(images[0]?.x).toBe(x);
+    h.setHidden(false);
+    expect(images[0]?.visible).toBe(true);
   });
 });
